@@ -30,6 +30,9 @@ void *dl_ambient_color(void *list, unsigned int color);
 void *draw_set_offsets(void *list, int tw, int th, int w, int h);
 void *draw_sprite(void *list, int x, int y, int z, int u, int v, int a, int b);
 
+#ifndef __MWERKS__
+unsigned short host_fade_frames(unsigned short frames);   /* port: shorter fades when the player asks for fast loading */
+#endif
 void *fade_begin(void *list, unsigned int color);
 void *fade_end(void *list);
 void *fade_fill(void *list, unsigned int color);
@@ -44,6 +47,9 @@ void fade_start(unsigned char type, unsigned int color, unsigned short frames)
         fade_state.duration = 16;
     else
         fade_state.duration = frames;
+#ifndef __MWERKS__
+    fade_state.duration = host_fade_frames(fade_state.duration);
+#endif
     fade_state.in = 0;
 }
 
@@ -56,6 +62,9 @@ void fade_start_in(unsigned char type, unsigned int color, unsigned short frames
         fade_state.duration = 16;
     else
         fade_state.duration = frames;
+#ifndef __MWERKS__
+    fade_state.duration = host_fade_frames(fade_state.duration);
+#endif
     fade_state.in = 1;
 }
 

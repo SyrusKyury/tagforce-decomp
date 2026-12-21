@@ -36,6 +36,9 @@ int st_id_to_rec(int id);
 void st_mail_receive(int id);
 void sysflag_set2(int id, int v);
 void st_fade(int out, int wait, int frames);
+#ifndef __MWERKS__
+int host_wait_frames(int frames);   /* port: shorter script waits when the player asks for fast loading */
+#endif
 void st_chr_away_set(int i, int on);
 int st_chr_x(int chr);
 int st_chr_y(int chr);
@@ -477,6 +480,9 @@ void op_wait(int unused, int n)
     char res[4];
 
     arg.frames = CMD.a;
+#ifndef __MWERKS__
+    arg.frames = host_wait_frames(arg.frames);
+#endif
     switch (CMD.b) {
     case 1:
         n = 0;

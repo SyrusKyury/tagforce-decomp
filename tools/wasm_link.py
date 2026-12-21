@@ -26,8 +26,8 @@ from wasm_obj import WasmObj  # noqa: E402
 
 EMSDK = os.environ.get("EMSDK", os.path.expanduser("~/opt/emsdk"))
 EMCC = os.path.join(EMSDK, "upstream/emscripten/emcc")
-OUT = "build/wasmhost"
-CFLAGS = ["-pthread", "-std=gnu89", "-w", os.environ.get("WASM_OPT", "-O0"), "-DNON_MATCHING", "-Wno-error", "-Wno-incompatible-function-pointer-types",
+OUT = os.environ.get("WASM_OUT", "build/wasmhost")
+CFLAGS = ["-pthread", "-std=gnu89", "-w", *os.environ.get("WASM_OPT", "-O1").split(), "-DNON_MATCHING", "-Wno-error", "-Wno-incompatible-function-pointer-types",
           "-Wno-int-conversion", "-Wno-incompatible-pointer-types", "-Iinclude"]
 WASM_INTERNAL = {"__stack_pointer", "__memory_base", "__table_base", "__indirect_function_table", "__heap_base",
                  "__data_end", "__tls_base", "__wasm_call_ctors"}
@@ -372,7 +372,7 @@ def main():
             # address above it (data from 128 MB; stack and heap come after the data)
             "-sGLOBAL_BASE=134217728",
             "-sSTACK_SIZE=4MB", "-sDEFAULT_PTHREAD_STACK_SIZE=2MB", "-sMIN_WEBGL_VERSION=2", "-sMAX_WEBGL_VERSION=2",
-            "-sEXPORTED_FUNCTIONS=_main,_web_set_pad,_web_set_text_instant,_web_set_speed,_web_frames,_web_pad_polls,_host_dump_threads", "-sEXPORTED_RUNTIME_METHODS=ccall,cwrap,FS,ENV,HEAPU8,UTF8ToString",
+            "-sEXPORTED_FUNCTIONS=_main,_web_set_pad,_web_set_text_instant,_web_set_speed,_web_set_skip_loading,_web_frames,_web_pad_polls,_host_dump_threads", "-sEXPORTED_RUNTIME_METHODS=ccall,cwrap,FS,ENV,HEAPU8,UTF8ToString",
             "-sASSERTIONS=1", "-sEMULATE_FUNCTION_POINTER_CASTS=1", "-sFORCE_FILESYSTEM=1", "--profiling-funcs", "-lidbfs.js", "--pre-js", "platform/web/pre.js", "-lnodefs.js",
             f"-Wl,-Map,{OUT}/{target}.map", "-o", f"{OUT}/{target}.js"] + allo
     # the virtual disc (platform/web/web_disc.c); fixed memory size: the I/O worker keeps one view of the shared memory

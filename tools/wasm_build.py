@@ -58,7 +58,7 @@ def check():
 
 
 def web():
-    out = ROOT / "build/web"
+    out = ROOT / os.environ.get("WEB_OUT", "build/web")
     out.mkdir(parents=True, exist_ok=True)
     objs = []
     for name in ("ds", "shop", "title", "duel"):
@@ -83,7 +83,7 @@ def web():
     shutil.copytree(ROOT / "platform/web/ui", ui)
     scripts = [f"ui/{d}/{p.name}" for d in ("lib", "features") for p in sorted((ui / d).glob("*.js"))]
     (ui / "manifest.json").write_text(json.dumps({"scripts": scripts}, indent=1) + "\n")
-    game = ROOT / "build/wasmhost"
+    game = ROOT / os.environ.get("WASM_OUT", "build/wasmhost")
     for ext in ("js", "wasm", "data"):   # the game, when tools/wasm_link.py has built it
         if (game / f"tagforce.{ext}").exists():
             shutil.copy(game / f"tagforce.{ext}", out / f"tagforce.{ext}")
@@ -95,7 +95,7 @@ def web():
 def serve():
     """http.server with the headers that make the page cross-origin isolated (SharedArrayBuffer, threads)."""
     import http.server
-    os.chdir(ROOT / "build/web")
+    os.chdir(ROOT / os.environ.get("WEB_OUT", "build/web"))
 
     class Handler(http.server.SimpleHTTPRequestHandler):
         def end_headers(self):

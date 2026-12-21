@@ -871,6 +871,7 @@ int sceRtcGetCurrentTick(unsigned long long *tick)
 /* --- display, input: 60 Hz from the host clock, buttons from the keyboard (window.c) --- */
 
 #define VBLANK_US 16683   /* 59.94 Hz */
+#define LOADING_SPEED 8
 
 /* Test aid: run the game faster by shortening the vblank period (1 = real time). The count is anchored at the last
    change so it never jumps. */
@@ -879,16 +880,65 @@ static long long vb_n0;
 static long long vb_period(void) { return VBLANK_US / vb_speed; }
 static long long vb_count(long long now) { return vb_n0 + (now - vb_t0_us) / vb_period(); }
 
-void host_set_speed(int speed)
-{
-    long long now;
+static int vb_user = 1;         /* the speed the player chose */
+static int vb_loading;          /* the game is showing its loading icon (Ojama Yellow on the disc) */
+static int vb_skip_loading;     /* fast loading screens, fades and script waits: off until the page turns it on */
 
-    if (speed < 1) speed = 1;
-    if (speed > 16) speed = 16;
-    now = host_now_us();
+/* Re-anchors the vblank count at the moment the effective speed changes. */
+static void vb_apply(void)
+{
+    long long now = host_now_us();
+    int speed = vb_user;
+
+    if (vb_loading && vb_skip_loading && speed < LOADING_SPEED)
+        speed = LOADING_SPEED;
+    if (speed == vb_speed)
+        return;
     vb_n0 = vb_count(now);
     vb_t0_us = now - (now - vb_t0_us) % vb_period();
     vb_speed = speed;
+}
+
+void host_set_speed(int speed)
+{
+    if (speed < 1) speed = 1;
+    if (speed > 16) speed = 16;
+    vb_user = speed;
+    vb_apply();
+}
+
+/* The game's loading overlay (gfx_overlay_enable) turns this on and off: there is no disc to wait for here, so the
+   loading screens, which count frames, run at LOADING_SPEED unless the player chose something faster. */
+void host_loading(int on)
+{
+    vb_loading = on != 0;
+    vb_apply();
+}
+
+/* Fades (src/BOOT/fade.c) last FADE_DIV times fewer frames when fast loading is on: the game counts them. */
+#define FADE_DIV 4
+unsigned short host_fade_frames(unsigned short frames)
+{
+    unsigned short f;
+
+    if (!vb_skip_loading)
+        return frames;
+    f = frames / FADE_DIV;
+    return f < 2 ? (frames < 2 ? frames : 2) : f;
+}
+
+/* The story scripts' "wait N frames" (op_wait, libstory): the same cut; a wait never turns into no wait. */
+int host_wait_frames(int frames)
+{
+    if (!vb_skip_loading || frames <= 1)
+        return frames;
+    return frames / FADE_DIV > 0 ? frames / FADE_DIV : 1;
+}
+
+void host_set_skip_loading(int on)
+{
+    vb_skip_loading = on != 0;
+    vb_apply();
 }
 
 int host_speed(void) { return vb_speed; }

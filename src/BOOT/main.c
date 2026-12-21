@@ -56,6 +56,9 @@ void loading_screen_init(void);
 void gfx_overlay_enable(int on);
 void frame_tick(void);
 static void loading_overlay_draw(void);
+#ifndef __MWERKS__
+void host_loading(int on);
+#endif
 void cfg_defaults_apply(void); /* also called from newgame_init (asm) */
 void rand_seed_from_rtc(void);
 
@@ -285,8 +288,14 @@ void gfx_overlay_enable(int on)
         ehf_set_frame_alias(g_game.loading_ehf, 0);
         ehf_set_anim(g_game.loading_ehf, 0, 0x35);
         g_game.overlay_enabled = 1;
+#ifndef __MWERKS__
+        host_loading(1);
+#endif
     } else if (g_game.overlay_enabled) {
         g_game.overlay_enabled = 0;
+#ifndef __MWERKS__
+        host_loading(0);
+#endif
     }
 }
 

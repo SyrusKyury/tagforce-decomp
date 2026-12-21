@@ -77,6 +77,9 @@ int duel_088711BC(DuelAct *a, DuelAct *b);
 int duel_088AD5F4();
 void duel_08835A54(unsigned int p, unsigned short id, int (*fn)(DuelAct *a, unsigned int p, int z));
 
+#ifndef __MWERKS__
+__attribute__((used))   /* another file of the module calls it by name (asm): optimizing builds must keep it */
+#endif
 static void duel_088A8B94(DuelAct *a, unsigned short loc)
 {
     a->w[a->n7++] = loc;

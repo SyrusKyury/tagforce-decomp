@@ -122,9 +122,25 @@ escalonador cooperativo, que a 2x disputa tempo com o loop principal (código em
 
 ## Otimização do código do jogo
 
-`WASM_OPT=-O1 python3 tools/wasm_link.py` recompila o código do jogo com outra flag (padrão `-O0`). Com `-O1` o link
-falha (`undefined symbol: duel_088A8B94` em `libduel_eng/effects_088AF390.o`): o clang elimina/inlina símbolos
-`static` que os módulos referenciam pelo nome. Enquanto isso não for tratado, o padrão continua `-O0`.
+O código do jogo é compilado com `-O1` (padrão). `WASM_OPT="-O0"` (ou outra flag, separada por espaço) o troca. O link
+com `-O1` falhava (`undefined symbol: duel_088A8B94` em `libduel_eng/effects_088AF390.o`) porque o clang elimina um
+`static` que outro arquivo do módulo chama pelo nome; `__attribute__((used))` (só fora do mwcc) o mantém. Um `static`
+assim, se aparecer outro, tem o mesmo conserto. `WASM_OUT` e `WEB_OUT` escolhem outras pastas de saída (uma segunda
+compilação ao lado, sem tocar a primeira).
+
+### Carregamentos, dissolvências e esperas
+
+A opção da página "Fast loading and fades" (padrão ligada; no build nativo fica desligada) faz três coisas, todas só no
+port (`#ifndef __MWERKS__`, a comparação byte a byte não muda):
+
+- enquanto o ícone de carregamento (Ojama Yellow no disco, `gfx_overlay_enable` em `src/BOOT/main.c`) está aceso, o jogo
+  roda a 8x (`host_loading`, `platform/pc/kernel.c`); acima disso o tempo não cai, porque os quadros extras tomam a CPU do
+  carregamento (medido: 8x ≈ 1 s; 64x ≈ 1,7 s) e a leitura do disco pesa 22 ms de 1,7 s;
+- as dissolvenças (`fade_start`/`fade_start_in`, `src/BOOT/fade.c`) duram um quarto dos quadros;
+- o "espere N quadros" dos roteiros da história (`op_wait`, `src/libstory/s_vmops.c`) também.
+
+Ainda lento: o título com a data ("1st May (Mon.) Transference first day.", cerca de 5 s no início de "Start from Part 1");
+não passa por nenhuma das três.
 
 ### Velocidade 4x/8x (medido)
 
