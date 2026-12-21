@@ -17,6 +17,7 @@ into a duel slot or onto an effect target is the same pointer interaction the ga
 
 ### Resolution changing
 The game can be rendered at a resolution of your choice, up to 1080p (1920×1088 internal), instead of the PSP's 480×272.
+Plan: [resolution.md](resolution.md).
 The native build already has `TAGFORCE_RENDER_SCALE` (see the README); this item makes it available from the page and
 the desktop app, and covers what breaks above the original size (UI scaling, texture packs made for higher resolutions,
 frame cost in the browser).
