@@ -1,0 +1,19 @@
+function,configuration,test,contract,counterexample
+duel_journal.c/journal_init,c17,commit_keeps_order_and_event_numbers,"Empty, closed, ids restart",Keep old events
+duel_journal.c/journal_begin,c17,transaction_calls_out_of_order_are_rejected,Begin twice rejected,Nest silently
+duel_journal.c/journal_begin,c17,discard_drops_events_and_returns_their_ids,Remembers id position,Forget position
+duel_journal.c/journal_append,c17,commit_keeps_order_and_event_numbers,Ordered events with increasing ids,Reorder
+duel_journal.c/journal_append,c17,full_journal_reports_full_and_changes_nothing,"Full reported, nothing changed",Overwrite
+duel_journal.c/journal_append,c17,exhausted_event_ids_are_reported,Id exhaustion reported,Wrap ids
+duel_journal.c/journal_append,c17,transaction_calls_out_of_order_are_rejected,No transaction rejected,Append outside
+duel_journal.c/journal_commit,c17,commit_keeps_order_and_event_numbers,Staged become final,Lose staged
+duel_journal.c/journal_commit,c17,transaction_calls_out_of_order_are_rejected,Second commit rejected,Double commit
+duel_journal.c/journal_discard,c17,discard_drops_events_and_returns_their_ids,"Events dropped, ids returned",Keep ids
+duel_journal.c/journal_count,c17,staged_events_are_invisible_until_commit,Counts committed only,Count staged
+duel_journal.c/journal_get,c17,null_and_out_of_range_are_invalid_arguments,Out of range rejected,Read staged
+duel_journal.c/journal_get,c17,staged_events_are_invisible_until_commit,Staged invisible,Expose staged
+duel_journal.c/journal_begin,c17,null_and_out_of_range_are_invalid_arguments,Null handled,Dereference null
+duel_journal.c/journal_append,c17,null_and_out_of_range_are_invalid_arguments,Null handled,Dereference null
+duel_journal.c/journal_commit,c17,null_and_out_of_range_are_invalid_arguments,Null handled,Dereference null
+duel_journal.c/journal_discard,c17,null_and_out_of_range_are_invalid_arguments,Null handled,Dereference null
+duel_journal.c/journal_count,c17,null_and_out_of_range_are_invalid_arguments,Null handled,Dereference null

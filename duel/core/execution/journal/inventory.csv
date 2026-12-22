@@ -1,0 +1,8 @@
+function,configuration
+duel_journal.c/journal_append,c17
+duel_journal.c/journal_begin,c17
+duel_journal.c/journal_commit,c17
+duel_journal.c/journal_count,c17
+duel_journal.c/journal_discard,c17
+duel_journal.c/journal_get,c17
+duel_journal.c/journal_init,c17
