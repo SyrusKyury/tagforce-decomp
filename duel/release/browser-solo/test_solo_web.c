@@ -47,12 +47,13 @@ static void test_same_seed_same_bytes_other_seed_other_text(void)
     PASS("the_same_seed_gives_the_same_text_and_other_seeds_other_text");
 }
 
-static void test_the_transcript_equals_the_golden_text(void)
+static void read_golden(const char *name, char *golden, size_t capacity)
 {
-    char golden[2048];
-    FILE *f = fopen("expected_output.txt", "rb");
+    char rel[128];
+    (void)snprintf(rel, sizeof rel, "duel/release/browser-solo/%s", name);
+    FILE *f = fopen(name, "rb");
     if (f == NULL) {
-        f = fopen("duel/release/browser-solo/expected_output.txt", "rb");
+        f = fopen(rel, "rb");
     }
     if (f == NULL) {
         const char *here = __FILE__;
@@ -63,12 +64,14 @@ static void test_the_transcript_equals_the_golden_text(void)
         size_t n = slash == NULL ? 0u : (size_t)(slash - here) + 1u;
         if (n + 20u < sizeof path) {
             memcpy(path, here, n);
-            strcpy(path + n, "expected_output.txt");
+            if (strlen(name) + n + 1u < sizeof path) {
+                strcpy(path + n, name);
+            }
             f = fopen(path, "rb");
         }
     }
     CHECK(f != NULL);
-    size_t got = fread(golden, 1u, sizeof golden - 1u, f);
+    size_t got = fread(golden, 1u, capacity - 1u, f);
     fclose(f);
     size_t w = 0u;
     for (size_t r = 0u; r < got; r++) {
@@ -77,9 +80,38 @@ static void test_the_transcript_equals_the_golden_text(void)
         }
     }
     golden[w] = '\0';
+}
+
+static void test_the_transcript_equals_the_golden_text(void)
+{
+    char golden[2048];
+    read_golden("expected_output.txt", golden, sizeof golden);
     CHECK(solo_web_run(20260101u, a, sizeof a) == SOLO_WEB_OK);
     CHECK(strcmp(a, golden) == 0);
     PASS("the_transcript_equals_the_golden_text_recorded_for_the_wasm_comparison");
+}
+
+static void test_the_tag_transcript_equals_its_golden_text(void)
+{
+    char golden[2048];
+    read_golden("expected_tag.txt", golden, sizeof golden);
+    CHECK(solo_web_run_tag(20260101u, a, sizeof a) == SOLO_WEB_OK);
+    CHECK(strcmp(a, golden) == 0);
+    PASS("the_tag_transcript_equals_its_golden_text");
+}
+
+static void test_tag_duels_rotate_partners_and_stay_clean(void)
+{
+    for (unsigned s = 1u; s <= 20u; s++) {
+        CHECK(solo_web_run_tag(s, a, sizeof a) == SOLO_WEB_OK);
+        CHECK(field(a, "hidden_info_violations ") == 0u && field(a, "role_errors ") == 0u);
+        CHECK(field(a, "winner ") <= 2u);
+        CHECK(field(a, "rotations ") >= 1u || field(a, "turns ") < 3u);
+    }
+    CHECK(solo_web_run_tag(5u, a, sizeof a) == SOLO_WEB_OK && solo_web_run_tag(5u, b, sizeof b) == SOLO_WEB_OK && strcmp(a, b) == 0);
+    CHECK(solo_web_run_tag(5u, a, SOLO_WEB_MIN_OUTPUT - 1u) == SOLO_WEB_INVALID_ARGUMENT);
+    CHECK(solo_web_run_tag(5u, NULL, 4096u) == SOLO_WEB_INVALID_ARGUMENT);
+    PASS("tag_duels_rotate_partners_are_deterministic_and_refuse_bad_buffers");
 }
 
 static void test_many_seeds_finish_cleanly(void)
@@ -105,6 +137,8 @@ int main(void)
     test_a_duel_reaches_a_result_with_clean_invariants();
     test_same_seed_same_bytes_other_seed_other_text();
     test_the_transcript_equals_the_golden_text();
+    test_the_tag_transcript_equals_its_golden_text();
+    test_tag_duels_rotate_partners_and_stay_clean();
     test_many_seeds_finish_cleanly();
     test_bad_arguments();
     return 0;

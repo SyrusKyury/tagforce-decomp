@@ -8,5 +8,7 @@ life_points 0 200
 journal_digest 5430e550
 legal_digest 9ecf0074
 rng_cursor 38
+rotations 0
+partner_attacks 0
 hidden_info_violations 0
 role_errors 0
