@@ -1,0 +1,6 @@
+function,configuration
+duel_procedure.c/proc_table_init,c17
+duel_procedure.c/proc_find,c17
+duel_procedure.c/slot_valid,c17
+duel_procedure.c/proc_define,c17
+duel_procedure.c/proc_material_total,c17
