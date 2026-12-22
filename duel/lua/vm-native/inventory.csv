@@ -8,6 +8,7 @@ duel_lua.c/luasb_host_state,c17
 duel_lua.c/luasb_memory_used,c17
 duel_lua.c/luasb_open,c17
 duel_lua.c/luasb_run,c17
+duel_lua.c/luasb_run_with,c17
 duel_lua.c/open_surface,c17
 duel_lua.c/remove_field,c17
 duel_lua.c/unset_global,c17

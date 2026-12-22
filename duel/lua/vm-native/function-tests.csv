@@ -23,3 +23,4 @@ duel_lua.c/luasb_has_global,c17,scripts_see_only_the_allowed_libraries,Reports r
 duel_lua.c/luasb_has_global,c17,null_and_zero_arguments_are_rejected,NULL handled,Crash
 duel_lua.c/luasb_has_global,c17,sandboxes_share_nothing,Per-sandbox globals,Shared globals
 duel_lua.c/luasb_host_state,c17,sandboxes_share_nothing,Returns the state of this sandbox; NULL for NULL,Return a shared state
+duel_lua.c/luasb_run_with,c17,an_inspect_callback_can_accept_or_refuse_any_result,Hands any single result to a callback; budget still applies,Hang or crash on a table result
