@@ -1,0 +1,20 @@
+function,configuration,test,contract,counterexample
+duel_history.c/hist_init,c17,bounds_and_bad_arguments_are_refused,Zeroed history,Stale records
+duel_history.c/hist_init,c17,empty_histories_are_equal,Zeroed history,Stale records
+duel_history.c/hist_add,c17,the_first_difference_wins_over_later_ones,Append with bound,Overflow
+duel_history.c/hist_add,c17,bounds_and_bad_arguments_are_refused,Append with bound,Overflow
+duel_history.c/hist_from_order,c17,a_different_choice_is_reported_at_the_first_step_that_differs,Choices then final sequence recorded,Lost choice
+duel_history.c/hist_from_order,c17,equal_histories_report_no_divergence,Choices then final sequence recorded,Lost choice
+duel_history.c/hist_from_order,c17,bounds_and_bad_arguments_are_refused,Choices then final sequence recorded,Lost choice
+duel_history.c/pack_perm,c17,a_different_choice_is_reported_at_the_first_step_that_differs,Permutation packed per position,Order lost
+duel_history.c/hist_compare,c17,a_different_choice_is_reported_at_the_first_step_that_differs,First divergence only,Later noise reported
+duel_history.c/hist_compare,c17,the_first_difference_wins_over_later_ones,First divergence only,Later noise reported
+duel_history.c/hist_compare,c17,each_field_is_named,First divergence only,Later noise reported
+duel_history.c/hist_compare,c17,a_missing_or_extra_step_is_reported_at_the_first_absent_index,First divergence only,Later noise reported
+duel_history.c/hist_compare,c17,empty_histories_are_equal,First divergence only,Later noise reported
+duel_history.c/hist_compare,c17,bounds_and_bad_arguments_are_refused,First divergence only,Later noise reported
+duel_history.c/hist_digest,c17,equal_histories_report_no_divergence,Stable digest,Digest collides on trivial change
+duel_history.c/hist_digest,c17,a_different_choice_is_reported_at_the_first_step_that_differs,Stable digest,Digest collides on trivial change
+duel_history.c/hist_digest,c17,bounds_and_bad_arguments_are_refused,Stable digest,Digest collides on trivial change
+duel_history.c/fnv_word,c17,equal_histories_report_no_divergence,Little endian bytes,Endian dependence
+duel_history.c/fnv_word,c17,a_different_choice_is_reported_at_the_first_step_that_differs,Little endian bytes,Endian dependence
