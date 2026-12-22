@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+enum { MAX_ERROR_BYTES = 4096 };
+
 BudgetLimits budget_defaults(void)
 {
     BudgetLimits l = {1000000u, 4u * 1024u * 1024u, 256u};
@@ -12,7 +14,7 @@ int budget_limits_valid(const BudgetLimits *limits)
 {
     return limits != NULL && limits->instructions >= 1000u && limits->instructions <= 100000000u &&
            limits->memory_bytes >= 64u * 1024u && limits->memory_bytes <= 256u * 1024u * 1024u &&
-           limits->output_bytes >= 16u && limits->output_bytes <= 4096u;
+           limits->output_bytes >= 16u && limits->output_bytes <= MAX_ERROR_BYTES;
 }
 
 BudgetOutcome budget_classify(LuaSbStatus status, const char *error)
@@ -59,7 +61,17 @@ BudgetOutcome budget_run(const BudgetLimits *limits, const char *chunk, size_t l
         error[0] = '\0';
         return BUDGET_MEMORY;
     }
-    LuaSbStatus status = luasb_run(sb, chunk, length, chunk_name, limits->instructions, result, error, limits->output_bytes);
+    /* Lua reports recursion in the message. Classify it before applying the host's display limit. */
+    char diagnostic[MAX_ERROR_BYTES];
+    LuaSbStatus status = luasb_run(sb, chunk, length, chunk_name, limits->instructions, result, diagnostic,
+                                 sizeof diagnostic);
     luasb_close(sb);
-    return budget_classify(status, error);
+    BudgetOutcome outcome = budget_classify(status, diagnostic);
+    size_t copied = strlen(diagnostic);
+    if (copied >= limits->output_bytes) {
+        copied = limits->output_bytes - 1u;
+    }
+    memcpy(error, diagnostic, copied);
+    error[copied] = '\0';
+    return outcome;
 }

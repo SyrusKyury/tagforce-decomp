@@ -132,8 +132,29 @@ static void test_arguments_and_open_transaction(void)
     PASS("bad_arguments_and_an_already_open_transaction_are_refused");
 }
 
+/* A faulty callback must not turn a failed draw into a successful commit. */
+static StepResult ignore_draw_error(StepContext *ctx)
+{
+    uint32_t value = 0u;
+    step_draw(ctx, 6u, &value);
+    step_draw(ctx, 0u, &value);
+    return STEP_DONE;
+}
+
+static void test_draw_errors_block_commit(void)
+{
+    fresh();
+    CHECK(duel_step_run(&rng, &j, ignore_draw_error, NULL, 1u) == STEP_FAULT_INJECTED);
+    CHECK(rng.cursor == 0u && journal_count(&j) == 0u && j.ids.last == 0u && !j.open);
+    CHECK(duel_step_run(&rng, &j, ignore_draw_error, NULL, 0u) == STEP_DRAW_REFUSED);
+    CHECK(rng.cursor == 0u && journal_count(&j) == 0u && j.ids.last == 0u && !j.open);
+    CHECK(duel_step_run(&rng, &j, three_draws, NULL, 0u) == STEP_DONE);
+    PASS("ignored_draw_errors_cannot_commit_partial_steps");
+}
+
 int main(void)
 {
+    test_draw_errors_block_commit();
     test_a_good_step_commits_everything();
     test_failure_after_the_first_draw_leaves_no_trace();
     test_failure_at_every_point();
