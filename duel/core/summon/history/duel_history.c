@@ -52,8 +52,16 @@ const SummonRecord *history_latest(const SummonHistory *h, uint32_t instance, ui
     return NULL;
 }
 
-int history_revival_allowed(const SummonHistory *h, uint32_t instance, uint32_t incarnation)
+int history_revival_allowed(const SummonHistory *h, uint32_t instance)
 {
-    const SummonRecord *r = history_latest(h, instance, incarnation);
-    return r != NULL && r->completed && r->proper;
+    if (h == NULL) {
+        return 0;
+    }
+    for (uint32_t i = h->count; i > 0u; i--) {
+        const SummonRecord *r = &h->rec[i - 1u];
+        if (r->instance == instance) {
+            return r->completed && r->proper;
+        }
+    }
+    return 0;
 }

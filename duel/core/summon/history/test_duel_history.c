@@ -69,21 +69,23 @@ static void test_revival_needs_a_proper_summon_not_a_direct_transfer(void)
     setup();
     CHECK(history_record(&h, &j, &ok, 10u, 1u, 0u, ORIGIN_DIRECT, 0u) == HISTORY_OK);
     CHECK(history_record(&h, &j, &no, 11u, 1u, 0u, ORIGIN_DIRECT, 0u) == HISTORY_OK);
-    CHECK(history_revival_allowed(&h, 10u, 1u) == 1);                          /* properly summoned */
-    CHECK(history_revival_allowed(&h, 11u, 1u) == 0);                          /* the summon was negated: not proper */
-    CHECK(history_revival_allowed(&h, 12u, 1u) == 0 && history_latest(&h, 12u, 1u) == NULL);   /* sent to the graveyard directly: no record */
+    CHECK(history_revival_allowed(&h, 10u) == 1);                          /* properly summoned */
+    CHECK(history_revival_allowed(&h, 11u) == 0);                          /* the summon was negated: not proper */
+    CHECK(history_revival_allowed(&h, 12u) == 0 && history_latest(&h, 12u, 1u) == NULL);   /* sent to the graveyard directly: no record */
     PASS("revival_is_allowed_after_a_proper_summon_and_refused_after_a_negation_or_a_direct_transfer");
 }
 
-static void test_a_new_incarnation_needs_its_own_proper_summon(void)
+static void test_the_history_follows_the_card_to_the_graveyard(void)
 {
-    SummonAttempt ok = completed(WINDOW_SPECIAL);
+    SummonAttempt ok = completed(WINDOW_FUSION), no = denied(WINDOW_FUSION);
     setup();
     CHECK(history_record(&h, &j, &ok, 10u, 1u, 0u, ORIGIN_DIRECT, 0u) == HISTORY_OK);
-    CHECK(history_revival_allowed(&h, 10u, 1u) == 1 && history_revival_allowed(&h, 10u, 2u) == 0);
-    CHECK(history_record(&h, &j, &ok, 10u, 2u, 0u, ORIGIN_BY_EFFECT, 9u) == HISTORY_OK);
-    CHECK(history_revival_allowed(&h, 10u, 2u) == 1 && history_latest(&h, 10u, 2u)->origin == ORIGIN_BY_EFFECT);
-    PASS("each_stay_of_a_card_needs_its_own_proper_summon");
+    CHECK(history_latest(&h, 10u, 1u) != NULL && history_latest(&h, 10u, 2u) == NULL);     /* in the graveyard it is incarnation 2 */
+    CHECK(history_revival_allowed(&h, 10u) == 1);
+    CHECK(history_record(&h, &j, &ok, 10u, 3u, 0u, ORIGIN_BY_EFFECT, 9u) == HISTORY_OK && history_revival_allowed(&h, 10u) == 1);
+    CHECK(history_record(&h, &j, &no, 10u, 5u, 0u, ORIGIN_DIRECT, 0u) == HISTORY_OK);      /* the latest summon was negated */
+    CHECK(history_revival_allowed(&h, 10u) == 0);
+    PASS("a_properly_summoned_card_can_be_revived_after_it_went_to_the_graveyard");
 }
 
 static void test_a_refused_record_changes_nothing(void)
@@ -123,7 +125,7 @@ static void test_full_history_and_queries_on_null(void)
         CHECK(history_record(&h, &j, &ok, i + 1u, 1u, 0u, ORIGIN_DIRECT, 0u) == HISTORY_OK);
     }
     CHECK(history_record(&h, &j, &ok, 999u, 1u, 0u, ORIGIN_DIRECT, 0u) == HISTORY_FULL && h.count == HISTORY_MAX);
-    CHECK(history_latest(NULL, 1u, 1u) == NULL && history_revival_allowed(NULL, 1u, 1u) == 0);
+    CHECK(history_latest(NULL, 1u, 1u) == NULL && history_revival_allowed(NULL, 1u) == 0);
     history_init(NULL);
     PASS("a_full_history_refuses_and_queries_on_nothing_answer_no");
 }
@@ -133,7 +135,7 @@ int main(void)
     test_direct_and_effect_driven_summons_are_told_apart();
     test_the_journal_event_carries_the_packed_fact();
     test_revival_needs_a_proper_summon_not_a_direct_transfer();
-    test_a_new_incarnation_needs_its_own_proper_summon();
+    test_the_history_follows_the_card_to_the_graveyard();
     test_a_refused_record_changes_nothing();
     test_full_history_and_queries_on_null();
     return 0;

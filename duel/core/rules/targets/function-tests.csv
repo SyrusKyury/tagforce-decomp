@@ -6,3 +6,4 @@ duel_targets.c/targets_recheck,c17,under_the_all_policy_one_missing_target_stops
 duel_targets.c/targets_recheck,c17,under_the_survivors_policy_the_effect_goes_on_until_none_is_left,SURVIVORS goes on,Fizzle too early
 duel_targets.c/targets_recheck,c17,a_new_card_or_a_new_incarnation_in_the_slot_is_never_taken_for_the_target,Never redirected to new occupant,Redirect to new card
 duel_targets.c/targets_recheck,c17,declaring_is_bounded_and_bad_arguments_or_policy_are_refused,Arguments and policy,Crash
+duel_targets.c/still_there,c17,a_target_in_a_pile_survives_a_shift_but_not_a_move_or_a_new_incarnation,Identity in piles and slot on the field,Lost when another card leaves the graveyard

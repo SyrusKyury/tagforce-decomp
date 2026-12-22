@@ -49,3 +49,4 @@ duel_board.c/announce_partner,c17
 duel_board.c/on_field,c17
 duel_board.c/shared_zones_hold,c17
 duel_board.c/board_action_legal,c17
+duel_board.c/finish_by_life_points,c17

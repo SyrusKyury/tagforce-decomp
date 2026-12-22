@@ -42,8 +42,22 @@ duel existed. Now `duel/core/board` is the only one:
 - Battle damage is applied before the destroyed monsters go to the graveyard, as the Phase 7 closure of the EU module states
   (event 0x0F, then 0x16). The first version of the board did the opposite.
 
-Behavior changes against W12-K and W12-L: the first player draws on turn 1 (U-BOARD-1), there is a second main phase, digests differ,
+Behavior changes against W12-K and W12-L: the first player draws on turn 1, there is a second main phase, digests differ,
 and the handoffs of both tasks describe the earlier code.
+
+## Corrections against the knowledge base and the US code
+
+Static evidence only (EU study in `reference/knowledge`, reconstructed US C in `src/`); nothing was observed in the running game.
+
+| Module | Before | Now | Evidence |
+|---|---|---|---|
+| `summon/history` | A proper summon was forgotten when the card left the field, so revival was always refused | Looked up across incarnations | KB: runtime identity and summon history are separate |
+| `rules/targets` | 4 targets at most | 31 | `duel_0884C718` in `duel_pick.c` |
+| `rules/targets` | A pile target was lost when its index shifted | Found again by identity | `duel_grave_find_uid` |
+| `rules/cost` | All life points could be paid | The payer must keep at least 1 | `duel_can_pay` in `rules_check.c` |
+| `core/board` | Equal life points at the turn limit: draw | The duel goes on until they differ | `duel_0884D050`, `duel_08833DC0` |
+
+Open: whether the summon fact is cleared when a card returns to the hand or deck (U-W08I-2).
 
 ## Compatibility
 
@@ -58,7 +72,7 @@ and the handoffs of both tasks describe the earlier code.
 - `duel_session_*` still answers `DUEL_NOT_IMPLEMENTED`. The board is the state it can own.
 - The board has no face-down sets, position changes after the summon, Spell or Trap cards, chains, special summons or hand limit. Cost payment (`CostPool`) and
   Lua life-point operations (`ops_apply`) still take life points as arguments: their callers must pass the board's values.
-- Unknowns U-BOARD-1 to U-BOARD-3 and U-W09I-2 are listed in the headers.
+- Unknowns U-BOARD-3, U-BOARD-4, U-BOARD-7, U-W08I-2 and U-W09I-2 are listed in the headers.
 - Older files do not follow the clang-format profile. They were not reformatted, to avoid conflicts with work in progress.
 
 ## Reproduce

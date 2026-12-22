@@ -37,11 +37,13 @@ static void test_unaffordable_changes_nothing(void)
     cost_ledger_init(&l);
     before = p;
     CHECK(cost_pay(&l, &p, L1, P0, COST_LP, 1001u) == COST_UNAFFORDABLE);
+    CHECK(cost_pay(&l, &p, L1, P0, COST_LP, 1000u) == COST_UNAFFORDABLE);             /* exactly all life points */
     CHECK(cost_pay(&l, &p, L1, P0, COST_DISCARD, 2u) == COST_UNAFFORDABLE);
     CHECK(cost_pay(&l, &p, L1, P1, COST_DISCARD, 1u) == COST_UNAFFORDABLE);
     CHECK(memcmp(&p, &before, sizeof p) == 0 && l.count == 0u);
-    CHECK(cost_pay(&l, &p, L1, P0, COST_LP, 1000u) == COST_OK && p.lp[0] == 0);       /* all of it is allowed */
-    PASS("an_unaffordable_cost_changes_nothing_and_paying_everything_is_allowed");
+    CHECK(cost_pay(&l, &p, L1, P0, COST_DISCARD, 1u) == COST_OK && p.hand[0] == 0u);       /* the last card may be discarded */
+    CHECK(cost_pay(&l, &p, L1, P0, COST_LP, 999u) == COST_OK && p.lp[0] == 1);
+    PASS("an_unaffordable_cost_changes_nothing_and_the_last_life_point_cannot_be_paid");
 }
 
 static void test_a_negated_activation_keeps_the_cost(void)

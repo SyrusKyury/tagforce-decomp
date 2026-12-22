@@ -4,7 +4,8 @@
  * changes and nothing is recorded. Each payment is recorded against the link in a ledger. Once paid a cost is never refunded:
  * not when the activation is negated, not when the effect faults at resolution (the caller decides about rollback of the whole
  * step; this module has no refund operation by design).
- * Resources are life points (must stay >= 0 after payment... paying all LP leaves 0) and the number of cards in hand (a discard
+ * Resources are life points (the payer must hold MORE than the amount: a payment never brings life points to 0. Evidence in
+ * libduel_eng: duel_can_pay in rules_check.c, `cost < lp`, and the upkeep costs in ai_088451E8.c, `lp <= cost` cannot pay) and the number of cards in hand (a discard
  * cost counts cards; which cards move is the caller's business).
  *
  * Threading: one duel; not thread safe. No allocation.

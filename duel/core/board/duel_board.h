@@ -20,17 +20,22 @@
  * action is refused before it reaches the journal and the decision stays open. Every step is atomic
  * over journal, generator AND board.
  *
- * Unknowns, all engineering defaults: U-BOARD-1 the starting side draws on its first turn;
- * U-BOARD-2 opening hand and life points are parameters; U-BOARD-3 a summoned monster may attack in
- * the same turn. No attack on the first turn agrees with the CPU code
- * (`duel_turn == 0` returns early in ai_08836868.c), but the rule for a human player was not
- * traced. U-BOARD-4 a face-up summon in defense position is allowed
- * (the usual rule is a face-down set); U-BOARD-5 the turn limit is decided by life points.
- * U-BOARD-6 a battle that ends the duel sends nobody to the graveyard.
- * Battle damage is applied before the destroyed monsters leave the field. Evidence: the static
- * battle closure of the EU module (reference/knowledge, Phase 7): event 0x0F damage applied, then
- * 0x16. Not in this layer yet: sets, position changes, Spell and Trap cards, chains, special
- * summons, the hand limit.
+ * Rules read in the reconstructed US code (static evidence, not observed in the running game):
+ *   - the starting side draws on its first turn: duel_0883F3A0 (ai_0883F0DC.c) has no turn test;
+ *   - nobody attacks on the first turn: duel_08836868, also used for the human player's phase menu;
+ *   - five opening cards, and life points as given by the setup: duel_start.c;
+ *   - battle damage, then the win test, then the destroyed monsters: duel_0883AEF8 and
+ *     duel_0883BB00 are separate steps (ai_08839360.c); duel_0884D72C (duel_end.c) looks for a
+ *     winner between them, so a battle that ends the duel sends nobody to the graveyard. The EU
+ *     study agrees: event 0x0F, then 0x16 (reference/knowledge, Phase 7);
+ *   - at the turn limit more life points win, and with equal ones the duel goes on until they
+ *     differ: duel_0884D050 and duel_08833DC0. In the original the limit starts when the time of
+ *     the duel runs out; here it is a number of turns.
+ * Unknowns, engineering defaults: U-BOARD-3 a summoned monster may attack in the same turn;
+ * U-BOARD-4 a face-up summon in defense position is allowed (the usual rule is a face-down set);
+ * U-BOARD-7 the hand limit at the end of a turn was not found, so there is none.
+ * The original also has wins by card effects (reasons 3 to 8 of duel_0884D050): not modelled.
+ * Not in this layer yet: sets, position changes, Spell and Trap cards, chains, special summons.
  *
  * Threading: one duel; not thread safe. No allocation. DuelSessionState is large (above 150 KB):
  * keep it in static or heap memory.
@@ -135,8 +140,8 @@ typedef struct BoardSetup {
     uint8_t first_side;
     int32_t life_points;
     uint32_t opening_hand;
-    uint32_t
-        max_turns; /* after this many turns the side with more life points wins; equal = draw */
+    uint32_t max_turns; /* after this many turns the side with more life points wins; while they are
+                           equal the duel goes on until they differ */
     uint64_t seed;
     BoardDeck deck[TEAMS_MAX_PLAYERS]; /* one per seat */
 } BoardSetup;

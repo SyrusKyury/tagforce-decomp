@@ -341,14 +341,7 @@ static void test_deck_out_turn_limit_and_zero_attack(void) {
           duel.board.winner == 1u);
     save_and_restore(&duel, &other);
     CHECK(board_advance(&other) == BOARD_FINISHED);
-    BoardSetup setup = setup_with(2u, CARDS);
-    setup.max_turns = 1u;
-    CHECK(board_start(&duel, &setup, &CATALOG) == BOARD_OK &&
-          board_advance(&duel) == BOARD_WAITING);
-    CHECK(act(&duel, BOARD_ACTION_NEXT_PHASE, 0u, 0u) == BOARD_WAITING);
-    CHECK(act(&duel, BOARD_ACTION_END_TURN, 0u, 0u) == BOARD_FINISHED &&
-          duel.board.finish == BOARD_TURN_LIMIT && duel.board.winner == BOARD_NOBODY);
-    PASS("an_empty_deck_loses_the_turn_limit_draws_and_zero_against_zero_destroys_nobody");
+    PASS("an_empty_deck_loses_and_zero_against_zero_destroys_nobody");
 }
 
 /* Recomputes the hash so that the content checks, not the hash, must refuse the file. */
@@ -541,6 +534,18 @@ static void test_turn_limit_by_life_points(void) {
     CHECK(duel.board.finish == BOARD_TURN_LIMIT && duel.board.winner == 1u);
     Action any = {BOARD_ACTION_END_TURN, {0u, 0u}};
     CHECK(!board_action_legal(&duel, &any) && !board_action_legal(NULL, &any));
+    /* equal life points: the duel goes on, and the first difference decides it */
+    CHECK(board_start(&duel, &setup, &CATALOG) == BOARD_OK &&
+          board_advance(&duel) == BOARD_WAITING);
+    InstanceId attacker = first_in_hand(&duel);
+    CHECK(act(&duel, BOARD_ACTION_SUMMON, attacker.value, 0u) == BOARD_WAITING);
+    CHECK(act(&duel, BOARD_ACTION_END_TURN, 0u, 0u) == BOARD_WAITING && duel.board.turn.turn == 2u);
+    CHECK(act(&duel, BOARD_ACTION_END_TURN, 0u, 0u) == BOARD_WAITING);
+    save_and_restore(&duel, &other);
+    CHECK(act(&other, BOARD_ACTION_NEXT_PHASE, 0u, 0u) == BOARD_WAITING);
+    CHECK(act(&other, BOARD_ACTION_ATTACK, attacker.value, 0u) == BOARD_FINISHED);
+    CHECK(other.board.finish == BOARD_TURN_LIMIT && other.board.winner == 0u &&
+          other.board.lp[1] == 6200);
     PASS("the_turn_limit_goes_to_the_side_with_more_life_points");
 }
 

@@ -19,7 +19,7 @@ CostStatus cost_pay(CostLedger *ledger, CostPool *pool, ChainLinkId link, Player
         return COST_LEDGER_FULL;
     }
     if (kind == COST_LP) {
-        if (amount > (uint32_t)INT32_MAX || pool->lp[payer.value] < (int32_t)amount) {
+        if (amount > (uint32_t)INT32_MAX || pool->lp[payer.value] <= (int32_t)amount) {      /* a payment never takes the last life point */
             return COST_UNAFFORDABLE;
         }
         pool->lp[payer.value] -= (int32_t)amount;

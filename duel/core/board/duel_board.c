@@ -108,6 +108,12 @@ static int finish_duel(DuelBoard *board, StepContext *ctx, uint8_t winner, Board
     return emit(ctx, JOURNAL_KIND_FINISHED, board->turn.player, winner, (uint32_t)reason);
 }
 
+/* The turn limit: the side with more life points wins. The two totals must differ. */
+static int finish_by_life_points(DuelBoard *board, StepContext *ctx) {
+    uint8_t winner = (uint8_t)(board->lp[0] > board->lp[1] ? 0u : 1u);
+    return finish_duel(board, ctx, winner, BOARD_TURN_LIMIT);
+}
+
 static int lose_life_points(DuelBoard *board, StepContext *ctx, uint8_t side, uint32_t amount) {
     if (amount == 0u) {
         return 1;
@@ -117,8 +123,12 @@ static int lose_life_points(DuelBoard *board, StepContext *ctx, uint8_t side, ui
     if (!emit(ctx, JOURNAL_KIND_LIFE_POINTS, side, JOURNAL_LP_LOSS, amount)) {
         return 0;
     }
-    return board->lp[side] > 0 ||
-           finish_duel(board, ctx, (uint8_t)(1u - side), BOARD_WON_BY_LIFE_POINTS);
+    if (board->lp[side] == 0) {
+        return finish_duel(board, ctx, (uint8_t)(1u - side), BOARD_WON_BY_LIFE_POINTS);
+    }
+    /* past the limit the first difference decides */
+    return board->turn.turn <= board->turn.max_turns || board->lp[0] == board->lp[1] ||
+           finish_by_life_points(board, ctx);
 }
 
 /* Moves a monster to its OWNER's graveyard as a new incarnation and ends the statuses that do not
@@ -196,12 +206,8 @@ static int close_turn(DuelBoard *board, StepContext *ctx) {
     if (!fire_time(board, TIME_TURN_CLOSE)) {
         return 0;
     }
-    if (turn->turn >= turn->max_turns) {
-        uint8_t winner = BOARD_NOBODY;
-        if (board->lp[0] != board->lp[1]) {
-            winner = (uint8_t)(board->lp[0] > board->lp[1] ? 0u : 1u);
-        }
-        return finish_duel(board, ctx, winner, BOARD_TURN_LIMIT);
+    if (turn->turn >= turn->max_turns && board->lp[0] != board->lp[1]) {
+        return finish_by_life_points(board, ctx);
     }
     turn->turn += 1u;
     turn->player = (uint8_t)(1u - turn->player);
@@ -660,9 +666,10 @@ int board_invariant_holds(const DuelSessionState *s) {
         board->zones.player_count != board->layout.player_count ||
         board->first_side >= BOARD_SIDES || board->turn.player >= BOARD_SIDES ||
         board->turn.phase >= PHASE_COUNT || board->turn.turn == 0u ||
-        board->turn.turn > board->turn.max_turns || board->finish > BOARD_TURN_LIMIT ||
-        board->winner > BOARD_NOBODY || !zones_invariant_holds(&board->zones) ||
-        !shared_zones_hold(board)) {
+        (board->turn.turn > board->turn.max_turns && board->finish == BOARD_RUNNING &&
+         board->lp[0] != board->lp[1]) ||
+        board->finish > BOARD_TURN_LIMIT || board->winner > BOARD_NOBODY ||
+        !zones_invariant_holds(&board->zones) || !shared_zones_hold(board)) {
         return 0;
     }
     int new_turn = board->turn.phase == PHASE_DRAW &&

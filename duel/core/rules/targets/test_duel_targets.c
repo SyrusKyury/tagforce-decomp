@@ -89,6 +89,25 @@ static void test_new_occupant_is_never_the_target(void)
     PASS("a_new_card_or_a_new_incarnation_in_the_slot_is_never_taken_for_the_target");
 }
 
+static void test_a_target_in_a_pile_is_found_by_identity(void)
+{
+    static const ZoneId GONE = {1u, (uint8_t)ZONE_BANISHED};
+    TargetCheck c;
+    TargetSet s;
+    CardRef fresh;
+    setup();
+    CHECK(zones_move(&zones, a.instance, GY1, 0u) == ZONES_OK && zones_move(&zones, b.instance, GY1, 1u) == ZONES_OK);
+    targets_init(&s, TARGET_POLICY_ALL);
+    CHECK(targets_declare(&s, b, GY1, 1u) == TARGETS_OK);
+    CHECK(zones_move(&zones, a.instance, GONE, 0u) == ZONES_OK);              /* b shifts from position 1 to 0 */
+    CHECK(targets_recheck(&s, &ids, &zones, &c) == TARGETS_OK && c.resolves == 1 && c.survivor[0].value == b.instance.value);
+    CHECK(zones_move(&zones, b.instance, GONE, 1u) == ZONES_OK);              /* another pile: no longer the target */
+    CHECK(targets_recheck(&s, &ids, &zones, &c) == TARGETS_OK && c.resolves == 0);
+    CHECK(stale_leave_and_return(&ids, &zones, b.instance, GY1, 0u, &fresh) == STALE_OK);     /* back as a new incarnation */
+    CHECK(targets_recheck(&s, &ids, &zones, &c) == TARGETS_OK && c.resolves == 0);
+    PASS("a_target_in_a_pile_survives_a_shift_but_not_a_move_or_a_new_incarnation");
+}
+
 static void test_declare_limits_and_arguments(void)
 {
     TargetCheck c;
@@ -117,6 +136,7 @@ int main(void)
     test_removed_target_all_policy_fizzles();
     test_removed_target_survivors_policy_goes_on();
     test_new_occupant_is_never_the_target();
+    test_a_target_in_a_pile_is_found_by_identity();
     test_declare_limits_and_arguments();
     return 0;
 }

@@ -1,8 +1,9 @@
 /* Declared targets of an effect, rechecked right before it resolves.
  *
  * At activation the effect declares up to TARGETS_MAX targets: each is a held CardRef plus the zone and position where the card
- * was when chosen. Before resolution each one is rechecked with stale_resolve: the very same incarnation must still be at the
- * very same place. A card that left and a different card (or the same card, new incarnation) that now occupies the slot is
+ * was when chosen. Before resolution each one is rechecked: the very same incarnation must still be in the same zone, and in a
+ * slot zone also in the same slot. In a pile (hand, deck, graveyard, banished, extra) the position is not compared: it shifts when
+ * another card leaves, and the original finds the card by its id (duel_grave_find_uid). A card that left and a different card (or the same card, new incarnation) that now occupies the slot is
  * NOT the target: the reference is never redirected to the new occupant.
  * The declared policy says what a missing target does:
  *   TARGET_POLICY_ALL      every target must still be valid, otherwise the effect does not resolve (fizzles) with nothing applied;
@@ -19,7 +20,9 @@
 
 #include "../../state/stale/duel_stale.h"
 
-#define TARGETS_MAX 4u
+/* The largest exact or "up to" count the original selector encodes: kinds 7..0x25 mean 1..31 cards and 0x28..0x46 mean up to
+ * 1..31 (duel_0884C718 in libduel_eng/duel_pick.c; reference/knowledge, master section 36). */
+#define TARGETS_MAX 31u
 
 typedef enum TargetPolicy { TARGET_POLICY_ALL = 1, TARGET_POLICY_SURVIVORS = 2 } TargetPolicy;
 

@@ -1,7 +1,7 @@
 function,configuration,test,contract,counterexample
 duel_cost.c/cost_ledger_init,c17,bad_arguments_are_refused_and_a_full_ledger_changes_nothing,NULL safe,Crash
 duel_cost.c/cost_pay,c17,a_payment_is_subtracted_and_recorded_against_its_link,Subtract and record,Not recorded
-duel_cost.c/cost_pay,c17,an_unaffordable_cost_changes_nothing_and_paying_everything_is_allowed,All or nothing,Partial payment
+duel_cost.c/cost_pay,c17,an_unaffordable_cost_changes_nothing_and_the_last_life_point_cannot_be_paid,All or nothing,Partial payment
 duel_cost.c/cost_pay,c17,bad_arguments_are_refused_and_a_full_ledger_changes_nothing,Arguments and full ledger,Overflow
 duel_cost.c/cost_paid,c17,a_payment_is_subtracted_and_recorded_against_its_link,Sum per link and kind,Wrong link
 duel_cost.c/cost_paid,c17,bad_arguments_are_refused_and_a_full_ledger_changes_nothing,NULL gives 0,Crash

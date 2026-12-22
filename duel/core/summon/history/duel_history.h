@@ -5,8 +5,14 @@
  * whether the attempt completed, and whether it counts as a PROPER summon (completed through the route's own procedure). A Fusion
  * type alone proves nothing: `proper` is set only from the attempt that really completed.
  * A card put into the graveyard directly, or placed by an effect without a procedure, has NO record, so it was never properly
- * summoned and a revival that requires a proper summon is refused for it. A new incarnation is a different stay: records are
- * matched by instance and incarnation, so a card that left and came back needs a new proper summon.
+ * summoned and a revival that requires a proper summon is refused for it.
+ * The incarnation answers "is this the card I targeted?"; the summon history answers "was this card ever summoned properly?". They
+ * are different questions: a card gets a new incarnation when it goes to the graveyard, and must keep its history there, because
+ * that is where a revival asks. history_latest is per stay; history_revival_allowed looks at the latest summon of the card.
+ * Evidence: reference/knowledge, master sections 18 and 32, and duel_card_b14 (card_find.c), read on a graveyard card in
+ * effects_088A49F8.c: the original keeps the fact in bit 0x4000 of the card itself. Only Fusion, Ritual and similar restricted
+ * monsters ask for it: the caller decides whether the question applies to the card.
+ * Unknown U-W08I-2: whether the original clears the fact when the card goes back to the hand or the deck. It is kept here.
  * history_record also appends one journal event (kind SUMMON_EVENT_KIND, actor = summoning player, value[0] = instance,
  * value[1] = packed route window | origin << 8 | completed << 16 | proper << 24) inside the caller's open transaction; if the
  * journal refuses, nothing is recorded.
@@ -55,7 +61,7 @@ HistoryStatus history_record(SummonHistory *h, Journal *journal, const SummonAtt
 /* The latest record of this instance and incarnation, or NULL. */
 const SummonRecord *history_latest(const SummonHistory *h, uint32_t instance, uint32_t incarnation);
 
-/* 1 when this stay of the card began with a completed proper summon. */
-int history_revival_allowed(const SummonHistory *h, uint32_t instance, uint32_t incarnation);
+/* 1 when the latest recorded summon of this card, in any stay, was completed and proper. */
+int history_revival_allowed(const SummonHistory *h, uint32_t instance);
 
 #endif

@@ -27,6 +27,17 @@ TargetsStatus targets_declare(TargetSet *set, CardRef held, ZoneId zone, uint32_
     return TARGETS_OK;
 }
 
+static int still_there(const IdsRegistry *ids, const ZoneTable *zones, const DeclaredTarget *t, InstanceId *found)
+{
+    if (zones_is_slot_zone((ZoneKind)t->zone.kind)) {
+        return stale_resolve(ids, zones, t->zone, t->position, t->held, found) == STALE_OK;
+    }
+    ZoneId at = {0u, 0u};
+    *found = t->held.instance;
+    return ids_ref_check(ids, t->held) == IDS_OK && zones_locate(zones, t->held.instance, &at) == ZONES_OK &&
+           at.player == t->zone.player && at.kind == t->zone.kind;
+}
+
 TargetsStatus targets_recheck(const TargetSet *set, const IdsRegistry *ids, const ZoneTable *zones, TargetCheck *out)
 {
     if (out != NULL) {
@@ -39,7 +50,7 @@ TargetsStatus targets_recheck(const TargetSet *set, const IdsRegistry *ids, cons
     for (uint32_t i = 0u; i < set->count; i++) {
         InstanceId found = {0u};
         const DeclaredTarget *t = &set->target[i];
-        if (stale_resolve(ids, zones, t->zone, t->position, t->held, &found) == STALE_OK) {
+        if (still_there(ids, zones, t, &found)) {
             out->valid[i] = 1u;
             out->survivor[out->valid_count++] = found;
         }
