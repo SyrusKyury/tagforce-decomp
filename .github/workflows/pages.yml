@@ -4,7 +4,7 @@ name: Progress site
 on:
   push:
     branches: [main]
-    paths: [site/**, docs/duel-engine/BACKLOG.csv, docs/duel-engine/SUBTASKS.csv, tools/taskgraph.py, tools/progress_site.py, .github/workflows/pages.yml]
+    paths: [site/**, docs/duel-engine/BACKLOG.csv, docs/duel-engine/SUBTASKS.csv, tools/taskgraph.py, tools/progress_site.py, .github/workflows/pages.yml, duel/release/browser-solo/**]
   issues:
     types: [opened, edited, closed, reopened, assigned, unassigned, labeled]
   workflow_run:            # a PR was checked: runs on main, so it may publish
@@ -37,6 +37,20 @@ jobs:
       - run: python3 tools/progress_site.py build --repo "$GITHUB_REPOSITORY" --out _site
         env:
           GITHUB_TOKEN: ${{ github.token }}
+      # The synthetic duel page (no game data) as /demo/. A failure here must not stop the progress site: the steps are optional.
+      - name: Install emsdk
+        id: emsdk
+        continue-on-error: true
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install latest
+          "$RUNNER_TEMP/emsdk/emsdk" activate latest
+      - name: Build the wasm demo
+        if: steps.emsdk.outcome == 'success'
+        continue-on-error: true
+        env:
+          EMSDK: ${{ runner.temp }}/emsdk
+        run: python3 duel/release/browser-solo/build_demo.py _site/demo
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
