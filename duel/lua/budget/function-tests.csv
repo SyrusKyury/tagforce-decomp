@@ -1,0 +1,14 @@
+function,configuration,test,contract,counterexample
+script_budget.c/budget_defaults,c17,limits_have_ranges_and_sensible_defaults,Defaults are valid,Out of range
+script_budget.c/budget_limits_valid,c17,limits_have_ranges_and_sensible_defaults,Ranges enforced,Accept 0
+script_budget.c/budget_classify,c17,classification_and_the_diagnostic_code_follow_the_table,Maps statuses and messages,Recursion as fault
+script_budget.c/budget_classify,c17,runaway_recursion_is_a_budget_failure_not_a_crash,Stack overflow is recursion,Fault
+script_budget.c/budget_classify,c17,script_errors_and_bad_results_are_faults_not_budget_failures,Plain errors are faults,Budget
+script_budget.c/budget_code,c17,classification_and_the_diagnostic_code_follow_the_table,Code only for budget outcomes,Always a code
+script_budget.c/budget_run,c17,a_script_inside_its_limits_returns_its_value,Returns value inside limits,Fail
+script_budget.c/budget_run,c17,an_endless_loop_is_an_instruction_budget_failure,Instruction limit,Hang
+script_budget.c/budget_run,c17,a_script_that_eats_memory_stops_at_the_ceiling,Memory limit,Exhaust host
+script_budget.c/budget_run,c17,runaway_recursion_is_a_budget_failure_not_a_crash,Recursion limit,Crash
+script_budget.c/budget_run,c17,error_text_never_exceeds_the_output_limit,Output cut,Overflow
+script_budget.c/budget_run,c17,bad_limits_and_arguments_are_invalid,Invalid rejected,Crash
+script_budget.c/budget_run,c17,every_run_gets_a_fresh_state_and_a_full_budget,Fresh state each run,Leak globals
