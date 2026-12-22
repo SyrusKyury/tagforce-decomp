@@ -1,0 +1,9 @@
+function,configuration,test,contract,counterexample
+duel_stale.c/stale_resolve,c17,a_current_reference_at_its_slot_resolves,Exact current incarnation at the slot,Accept any card there
+duel_stale.c/stale_resolve,c17,the_same_card_in_the_same_slot_is_refused_for_an_old_reference,Old incarnation refused though slot and instance equal,Compare instance only
+duel_stale.c/stale_resolve,c17,wrong_slot_unknown_instance_and_bad_input_have_their_own_statuses,Distinct statuses,One generic error
+duel_stale.c/stale_leave_and_return,c17,the_same_card_in_the_same_slot_is_refused_for_an_old_reference,"Same slot, new incarnation",Reuse incarnation
+duel_stale.c/stale_leave_and_return,c17,moving_to_another_zone_creates_a_new_incarnation_too,"Other zone, new incarnation",n/a
+duel_stale.c/stale_leave_and_return,c17,an_unplaced_card_enters_as_a_new_incarnation,Unplaced card may enter,Refuse
+duel_stale.c/stale_leave_and_return,c17,a_refused_return_restores_registry_and_zones_exactly,Failure restores everything,Half applied
+duel_stale.c/stale_leave_and_return,c17,null_pointers_and_a_zero_instance_are_invalid,Bad input refused,Crash
