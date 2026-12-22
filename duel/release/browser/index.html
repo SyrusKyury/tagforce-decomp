@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TF1 card engine slice</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 24px; max-width: 70rem; }
+  pre { background: #f4f4f4; padding: 12px; border: 1px solid #ccc; white-space: pre-wrap; }
+  .ok { color: #176f2c; } .bad { color: #a11; }
+</style>
+</head>
+<body>
+<h1>TF1 card engine slice (wasm)</h1>
+<p>Synthetic scenario, no game data. The line <code>state_hash</code> must equal the native and node runs for the same seed.</p>
+<p id="status">loading…</p>
+<pre id="out"></pre>
+<script src="slice.js"></script>
+<script>
+  // The module is built with MODULARIZE (factory createSlice) and a synchronous, embedded wasm, so no network access is needed.
+  var statusEl = document.getElementById("status");
+  // createSlice() returns a promise; the wasm is embedded and compiled synchronously, so it settles at once.
+  createSlice().then(function (m) {
+    var text = m.UTF8ToString(m._tf1_slice_run(20260101));
+    document.getElementById("out").textContent = text;
+    var ok = text.indexOf("FAILED") < 0 && text.indexOf("state_hash ") >= 0;
+    statusEl.textContent = ok ? "scenario completed" : "scenario failed";
+    statusEl.className = ok ? "ok" : "bad";
+  }).catch(function (e) {
+    statusEl.textContent = "error: " + e;
+    statusEl.className = "bad";
+  });
+</script>
+</body>
+</html>

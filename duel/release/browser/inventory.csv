@@ -1,0 +1,6 @@
+function,configuration
+slice.c/say,c17
+slice.c/fail,c17
+slice.c/put,c17
+slice.c/die_rule,c17
+slice.c/slice_run,c17
