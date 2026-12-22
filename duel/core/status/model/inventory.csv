@@ -1,0 +1,10 @@
+function,configuration
+duel_status.c/status_init,c17
+duel_status.c/find,c17
+duel_status.c/status_apply,c17
+duel_status.c/move,c17
+duel_status.c/status_suspend,c17
+duel_status.c/status_resume,c17
+duel_status.c/status_expire,c17
+duel_status.c/status_get,c17
+duel_status.c/status_count_in,c17
