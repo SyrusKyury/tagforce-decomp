@@ -1,0 +1,37 @@
+name: Browser pages
+# Builds the wasm module and uses the published pages in Chromium: the duel page and the custom card patches.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['duel/**', '.github/workflows/browser-pages.yml']
+  pull_request:
+    branches: [main]
+    paths: ['duel/**', '.github/workflows/browser-pages.yml']
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install emsdk
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install latest
+          "$RUNNER_TEMP/emsdk/emsdk" activate latest
+          echo "EMSDK=$RUNNER_TEMP/emsdk" >> "$GITHUB_ENV"
+      - name: Duel page
+        run: python3 duel/release/browser-solo/cdp_check.py
+      - name: Custom cards page
+        run: python3 duel/release/browser-solo/cards_check.py --shots shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: custom-cards-page
+          path: shots
+          if-no-files-found: ignore

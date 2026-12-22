@@ -17,15 +17,29 @@ typedef enum SoloWebStatus {
     SOLO_WEB_INVALID_ARGUMENT, /* null buffer or one smaller than SOLO_WEB_MIN_OUTPUT */
     SOLO_WEB_DUEL_FAILED,      /* the duel stopped on an engine error; the transcript says which */
     SOLO_WEB_BAD_TABLE,        /* the card table text is malformed (custom runs only) */
-    SOLO_WEB_BAD_CATALOG       /* the catalog file cannot be read or holds no usable card */
+    SOLO_WEB_BAD_CATALOG,      /* the catalog file cannot be read or holds no usable card */
+    SOLO_WEB_BAD_DECK,         /* a line of the deck names no card that can be in a main deck */
+    SOLO_WEB_OUTPUT_FULL       /* the list of cards does not fit: the buffer holds the first whole lines */
 } SoloWebStatus;
 
 #define SOLO_WEB_MIN_OUTPUT 512u
+#define SOLO_WEB_MIN_LIST 64u /* solo_web_check_catalog */
 
 /* A duel with the cards of a compiled catalog file (duel/content/compile): real scripts, real effects. The deck of every seat is the
  * usable cards (no fusion monster) in the order of their ids, cycling for LOCAL_DECK_SIZE cards. Bad bytes give SOLO_WEB_BAD_CATALOG.
- * The transcript starts with "catalog" and adds the number of usable cards, effects whose script failed, and the catalog identity. */
+ * The transcript starts with "catalog" and adds the number of usable cards, effects whose script failed, and the catalog identity.
+ * When a script failed, a last line "script_error" gives its message. */
 SoloWebStatus solo_web_run_catalog(unsigned long long seed, const void *data, size_t length, unsigned seats, char *out, size_t capacity);
+
+/* The same duel with a deck the caller chooses: `deck_text` has one card id per line, 1 to LOCAL_DECK_SIZE lines, repeated in turn
+ * until the deck is full. An unknown id, a fusion monster, a card whose scripts do not load, an empty line or too many lines give
+ * SOLO_WEB_BAD_DECK and the text names the line. "usable_cards" counts the lines. */
+SoloWebStatus solo_web_run_deck(unsigned long long seed, const void *data, size_t length, unsigned seats, const char *deck_text, char *out,
+                                size_t capacity);
+
+/* Loads every script and writes one line per card, in the order of the ids: "deck ID" (can be in a main deck), "extra ID" (a fusion
+ * monster) or "problem ID MESSAGE" (the card cannot be played; the message names the script and the line). No duel is played. */
+SoloWebStatus solo_web_check_catalog(const void *data, size_t length, char *out, size_t capacity);
 
 /* A duel (2 seats solo, 4 Tag) with the cards of a card table (see duel/bridge/custom: numbers only, no effects). Bad table text
  * gives SOLO_WEB_BAD_TABLE and the transcript names the line. The transcript starts with "custom" instead of "solo"/"tag". */

@@ -14,3 +14,8 @@ solo_web.c/solo_web_run_catalog,c17,a_compiled_catalog_plays_with_real_effects_i
 solo_web.c/solo_web_run_catalog,c17,a_damaged_or_truncated_catalog_is_refused_and_bad_arguments_too,Damaged bytes and bad arguments refused,Crash on a damaged file
 solo_web.c/solo_web_run_catalog,c17,the_catalog_transcript_equals_its_golden_text,Exact bytes,Platform dependent output
 solo_web.c/format_result,c17,the_catalog_transcript_equals_its_golden_text,Same fields for catalog duels,Missing field
+solo_web.c/open_catalog,c17,the_check_lists_every_card_with_its_state_and_the_line_of_a_mistake,An unreadable file is refused with its status,Crash on a truncated file
+solo_web.c/deck_card,c17,a_chosen_deck_is_played_and_a_bad_line_is_named,A fusion monster and a card with a wrong script are not deck cards,A duel started with an unusable card
+solo_web.c/play_catalog,c17,the_check_lists_every_card_with_its_state_and_the_line_of_a_mistake,A script that fails in the duel gives its message,A failure without a reason
+solo_web.c/solo_web_run_deck,c17,a_chosen_deck_is_played_and_a_bad_line_is_named,The listed cards are the deck; a bad line is named,A deck silently different from the list
+solo_web.c/solo_web_check_catalog,c17,the_check_lists_every_card_with_its_state_and_the_line_of_a_mistake,One line per card with its state and the mistake,A broken card shown as playable

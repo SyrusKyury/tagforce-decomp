@@ -93,7 +93,7 @@ def node_run(tmp, env):
 
 
 WEB_FLAGS = ["-sENVIRONMENT=web", "-sMODULARIZE=1", "-sEXPORT_NAME=createSolo", "-sSINGLE_FILE=1", "-sWASM_ASYNC_COMPILATION=0",
-             "-sEXPORTED_FUNCTIONS=_tf1_solo_run,_tf1_tag_run,_tf1_custom_run,_tf1_catalog_run,_malloc,_free,_main",
+             "-sEXPORTED_FUNCTIONS=_tf1_solo_run,_tf1_tag_run,_tf1_custom_run,_tf1_catalog_run,_tf1_deck_run,_tf1_catalog_check,_malloc,_free,_main",
              "-sEXPORTED_RUNTIME_METHODS=UTF8ToString,stringToUTF8,lengthBytesUTF8,ccall,HEAPU8"]
 
 

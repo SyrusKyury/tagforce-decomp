@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Custom cards</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(oklch(98% .003 250), oklch(15% .006 250));
+    --card: light-dark(oklch(100% 0 0), oklch(20% .008 250));
+    --line: light-dark(oklch(89% .006 250), oklch(30% .01 250));
+    --ink: light-dark(oklch(22% .01 250), oklch(95% .004 250));
+    --muted: light-dark(oklch(48% .01 250), oklch(72% .01 250));
+    --accent: light-dark(oklch(50% .16 250), oklch(76% .13 245));
+    --good: light-dark(oklch(48% .13 150), oklch(78% .14 150));
+    --bad: light-dark(oklch(50% .17 30), oklch(76% .14 35));
+    font: 15px/1.5 "SF Pro Text", "Avenir Next", Inter, "Segoe UI Variable Text", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink); }
+  header, main { width: min(1080px, 100% - 32px); margin: 0 auto; }
+  header { padding: 40px 0 0; }
+  main { display: grid; gap: 36px; padding: 28px 0 56px; }
+  h1, h2, h3 { margin: 0; letter-spacing: -.015em; }
+  h1 { font-size: clamp(30px, 5vw, 44px); font-weight: 680; }
+  h2 { font-size: 18px; margin-bottom: 10px; }
+  h3 { font-size: 16px; }
+  p { margin: 0; }
+  a { color: var(--accent); }
+  .lede { margin-top: 10px; max-width: 44rem; color: var(--muted); }
+  .muted { color: var(--muted); }
+  .bad { color: var(--bad); }
+  .good { color: var(--good); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button, .pick { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 16px; min-height: 40px; cursor: pointer; }
+  button.main, .pick.main { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  button:disabled { opacity: .5; cursor: default; }
+  .pick { display: inline-flex; align-items: center; }
+  .pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .pick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #drop { border: 1px dashed var(--line); border-radius: 14px; padding: 24px; display: grid; gap: 14px; }
+  #drop.over { border-color: var(--accent); background: var(--card); }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  #patches { list-style: none; margin: 0; padding: 0; }
+  #patches li { border-top: 1px solid var(--line); padding: 12px 0; display: grid; gap: 4px 16px; grid-template-columns: 1fr auto; align-items: center; }
+  #patches li:last-child { border-bottom: 1px solid var(--line); }
+  #patches label { display: flex; gap: 10px; align-items: baseline; font-weight: 600; overflow-wrap: anywhere; cursor: pointer; }
+  #patches .notes { grid-column: 1 / -1; margin: 0; padding-left: 20px; color: var(--bad); font-size: 14px; overflow-wrap: anywhere; }
+  #cards { display: grid; gap: 20px 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); }
+  .tile { display: grid; gap: 4px; align-content: start; }
+  .tile .art { aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--line); display: grid; place-items: center; color: var(--muted); font-size: 13px; margin-bottom: 4px; }
+  .tile img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .tile p { font-size: 14px; overflow-wrap: anywhere; }
+  .numbers { font-variant-numeric: tabular-nums; }
+  .settings { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; margin: 12px 0; }
+  .settings label { display: grid; gap: 4px; font-size: 14px; }
+  .settings label.check { display: flex; gap: 8px; align-items: center; min-height: 40px; }
+  input[type=number], select { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; min-height: 40px; }
+  input[type=number] { width: 7rem; }
+  #errors { margin: 8px 0 0; padding-left: 20px; }
+  pre { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; overflow: auto; font: 13px/1.5 ui-monospace, monospace; }
+  summary { cursor: pointer; color: var(--muted); margin-top: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Custom cards</h1>
+  <p class="lede">Add your own cards as a patch and try them in the duel engine. Patches stay in this browser: nothing is sent anywhere.
+    <a href="https://github.com/SyrusKyury/tagforce-decomp/blob/main/docs/duel-engine/CARD-AUTHORING.md">How to write a card</a></p>
+</header>
+<main>
+  <section aria-labelledby="h-add">
+    <h2 id="h-add">Add a patch</h2>
+    <div id="drop">
+      <p>A patch is a <strong>.zip of your card folders</strong>. Each folder holds <code>card.toml</code>, the effect scripts and one
+        picture called <code>artwork.png</code>. Drop it here or choose it.</p>
+      <div class="actions">
+        <label class="pick main">Choose a file<input id="file" type="file" accept=".zip,.tfcards" multiple></label>
+        <label class="pick">Choose a folder<input id="folder" type="file" webkitdirectory multiple></label>
+      </div>
+      <p id="message" role="status" class="muted">Loading the duel engine…</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-patches" id="patches-section" hidden>
+    <h2 id="h-patches">Your patches</h2>
+    <ul id="patches"></ul>
+    <p class="muted" id="order-note" hidden>When two patches have a card with the same id, the lower one in the list wins.</p>
+  </section>
+
+  <section aria-labelledby="h-cards" id="cards-section" hidden>
+    <h2 id="h-cards">Your cards</h2>
+    <div id="cards"></div>
+  </section>
+
+  <section aria-labelledby="h-try" id="try-section" hidden>
+    <h2 id="h-try">Try them in duels</h2>
+    <p class="muted">The computer plays both sides with your cards and reports every script that fails. You cannot play by hand yet, and
+      the rules are the new engine's, not the original game.</p>
+    <div class="settings">
+      <label>Duels<input id="rounds" type="number" min="1" max="500" value="50"></label>
+      <label>Players<select id="seats"><option value="2">2, solo</option><option value="4">4, Tag</option></select></label>
+      <label class="check"><input id="fill" type="checkbox" checked>Complete the deck with example cards</label>
+      <button id="run" type="button" class="main">Run the duels</button>
+    </div>
+    <p id="result" role="status"></p>
+    <ul id="errors" class="bad" hidden></ul>
+    <details id="last" hidden><summary>Last duel in detail</summary><pre id="out"></pre></details>
+  </section>
+</main>
+<script src="compile_catalog.js"></script>
+<script src="card_patch.js"></script>
+<script src="sample_cards.js"></script>
+<script src="solo.js"></script>
+<script src="cards.js"></script>
+</body>
+</html>

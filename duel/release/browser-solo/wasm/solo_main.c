@@ -46,6 +46,25 @@ const char *tf1_catalog_run(unsigned seed, const void *data, unsigned length, un
     return text;
 }
 
+#ifdef __EMSCRIPTEN__
+EMSCRIPTEN_KEEPALIVE
+#endif
+const char *tf1_deck_run(unsigned seed, const void *data, unsigned length, unsigned seats, const char *deck_text)
+{
+    static char text[2048];
+    (void)solo_web_run_deck(seed, data, length, seats, deck_text, text, sizeof text);
+    return text;
+}
+
+/* Returns a SoloWebStatus; the caller owns `out`. */
+#ifdef __EMSCRIPTEN__
+EMSCRIPTEN_KEEPALIVE
+#endif
+int tf1_catalog_check(const void *data, unsigned length, char *out, unsigned capacity)
+{
+    return (int)solo_web_check_catalog(data, length, out, capacity);
+}
+
 int main(int argc, char **argv)
 {
     unsigned seed = argc > 1 ? (unsigned)strtoul(argv[1], NULL, 10) : 20260101u;

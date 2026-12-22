@@ -201,8 +201,73 @@ static void test_the_catalog_transcript_equals_its_golden_text(void)
     PASS("the_catalog_transcript_equals_its_golden_text");
 }
 
+static void test_a_chosen_deck_is_played_and_a_bad_line_is_named(void)
+{
+    size_t n = read_file("sample.tfcards", catalog_bytes, sizeof catalog_bytes, 0);
+    CHECK(solo_web_run_deck(3u, catalog_bytes, n, 2u, "lab.sky-whelp\nlab.lancer", a, sizeof a) == SOLO_WEB_OK);
+    CHECK(strncmp(a, "catalog duel seed 3\n", 20) == 0 && field(a, "usable_cards ") == 2u && field(a, "scripts_failed ") == 0u);
+    CHECK(strstr(a, "script_error") == NULL);
+    CHECK(solo_web_run_deck(3u, catalog_bytes, n, 2u, "lab.sky-whelp\nlab.lancer\n", b, sizeof b) == SOLO_WEB_OK && strcmp(a, b) == 0);
+    CHECK(solo_web_run_deck(3u, catalog_bytes, n, 2u, "lab.sky-whelp\n", b, sizeof b) == SOLO_WEB_OK && strcmp(a, b) != 0);
+    CHECK(solo_web_run_deck(3u, catalog_bytes, n, 4u, "lab.lancer\n", b, sizeof b) == SOLO_WEB_OK && field(b, "seats ") == 4u);
+    char full[21u * 11u + 1u] = "";
+    for (int i = 0; i < 20; i++) {
+        strcat(full, "lab.lancer\n");
+    }
+    CHECK(solo_web_run_deck(3u, catalog_bytes, n, 4u, full, a, sizeof a) == SOLO_WEB_OK && field(a, "usable_cards ") == 20u);
+    strcat(full, "lab.lancer\n");
+    CHECK(solo_web_run_deck(3u, catalog_bytes, n, 2u, full, a, sizeof a) == SOLO_WEB_BAD_DECK && strstr(a, "line 21") != NULL);
+    CHECK(solo_web_run_deck(3u, catalog_bytes, n, 2u, "lab.lancer\nlab.nobody", a, sizeof a) == SOLO_WEB_BAD_DECK);
+    CHECK(strcmp(a, "FAILED deck: line 2\n") == 0);
+    CHECK(solo_web_run_deck(3u, catalog_bytes, n, 2u, "lab.twin-dragon", a, sizeof a) == SOLO_WEB_BAD_DECK); /* a fusion monster */
+    CHECK(solo_web_run_deck(3u, catalog_bytes, n, 2u, "", a, sizeof a) == SOLO_WEB_BAD_DECK);
+    CHECK(solo_web_run_deck(3u, catalog_bytes, n, 2u, "\nlab.lancer", a, sizeof a) == SOLO_WEB_BAD_DECK);
+    char longer[200];
+    memset(longer, 'x', sizeof longer - 1u);
+    longer[sizeof longer - 1u] = '\0';
+    CHECK(solo_web_run_deck(3u, catalog_bytes, n, 2u, longer, a, sizeof a) == SOLO_WEB_BAD_DECK);
+    CHECK(solo_web_run_deck(3u, catalog_bytes, 10u, 2u, "lab.lancer", a, sizeof a) == SOLO_WEB_BAD_CATALOG);
+    CHECK(solo_web_run_deck(3u, catalog_bytes, n, 3u, "lab.lancer", a, sizeof a) == SOLO_WEB_INVALID_ARGUMENT);
+    CHECK(solo_web_run_deck(3u, catalog_bytes, n, 2u, NULL, a, sizeof a) == SOLO_WEB_INVALID_ARGUMENT);
+    CHECK(solo_web_run_deck(3u, NULL, n, 2u, "lab.lancer", a, sizeof a) == SOLO_WEB_INVALID_ARGUMENT);
+    CHECK(solo_web_run_deck(3u, catalog_bytes, n, 2u, "lab.lancer", a, SOLO_WEB_MIN_OUTPUT - 1u) == SOLO_WEB_INVALID_ARGUMENT);
+    PASS("a_chosen_deck_is_played_and_a_bad_line_is_named");
+}
+
+static void test_the_check_lists_every_card_with_its_state(void)
+{
+    size_t n = read_file("sample.tfcards", catalog_bytes, sizeof catalog_bytes, 0);
+    CHECK(solo_web_check_catalog(catalog_bytes, n, a, sizeof a) == SOLO_WEB_OK);
+    unsigned lines = 0u;
+    for (const char *p = a; *p != '\0'; p++) {
+        lines += *p == '\n' ? 1u : 0u;
+    }
+    CHECK(lines == 23u && strncmp(a, "deck lab.ambush\n", 16) == 0 && strstr(a, "\nextra lab.twin-dragon\n") != NULL);
+    CHECK(strstr(a, "problem") == NULL);
+    /* a card with a wrong script: made by the compiler from fixtures/broken, see test_sample.py */
+    n = read_file("broken.tfcards", catalog_bytes, sizeof catalog_bytes, 0);
+    CHECK(solo_web_check_catalog(catalog_bytes, n, a, sizeof a) == SOLO_WEB_OK);
+    CHECK(strstr(a, "problem lab.wrong effect-wrong.lua:2:") != NULL && strstr(a, "deck lab.late\n") != NULL);
+    CHECK(solo_web_run_deck(1u, catalog_bytes, n, 2u, "lab.wrong", a, sizeof a) == SOLO_WEB_BAD_DECK);
+    CHECK(solo_web_run_deck(1u, catalog_bytes, n, 2u, "lab.late", a, sizeof a) == SOLO_WEB_OK); /* loads, then fails when it resolves */
+    CHECK(field(a, "scripts_failed ") > 0u && strstr(a, "\nscript_error effect-late.lua:3:") != NULL);
+    n = read_file("sample.tfcards", catalog_bytes, sizeof catalog_bytes, 0);
+    char small[100];
+    CHECK(solo_web_check_catalog(catalog_bytes, n, small, sizeof small) == SOLO_WEB_OUTPUT_FULL);
+    CHECK(strlen(small) > 64u && small[strlen(small) - 1u] == '\n'); /* whole lines only */
+    CHECK(solo_web_check_catalog(catalog_bytes, n, a, sizeof a) == SOLO_WEB_OK && strncmp(a, small, strlen(small)) == 0);
+    CHECK(solo_web_check_catalog(catalog_bytes, 10u, a, sizeof a) == SOLO_WEB_BAD_CATALOG);
+    CHECK(solo_web_check_catalog(NULL, n, a, sizeof a) == SOLO_WEB_INVALID_ARGUMENT);
+    CHECK(solo_web_check_catalog(catalog_bytes, 0u, a, sizeof a) == SOLO_WEB_INVALID_ARGUMENT);
+    CHECK(solo_web_check_catalog(catalog_bytes, n, a, SOLO_WEB_MIN_LIST - 1u) == SOLO_WEB_INVALID_ARGUMENT);
+    CHECK(solo_web_check_catalog(catalog_bytes, n, NULL, 4096u) == SOLO_WEB_INVALID_ARGUMENT);
+    PASS("the_check_lists_every_card_with_its_state_and_the_line_of_a_mistake");
+}
+
 int main(void)
 {
+    test_a_chosen_deck_is_played_and_a_bad_line_is_named();
+    test_the_check_lists_every_card_with_its_state();
     test_a_duel_reaches_a_result_with_clean_invariants();
     test_same_seed_same_bytes_other_seed_other_text();
     test_the_transcript_equals_the_golden_text();

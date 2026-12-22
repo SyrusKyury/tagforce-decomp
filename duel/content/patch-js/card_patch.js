@@ -1,0 +1,285 @@
+/* A card patch: a set of custom cards that a page adds to the cards it already has.
+ *
+ * A patch is what an author already has on disk, nothing to prepare: a .zip of card folders, a card folder (or a folder of them), or a
+ * .tfcards file made by the compiler. This file reads one, checks it, and puts several together; it keeps no state and touches no page.
+ *
+ *   unzip(bytes)            -> Promise of [{ path, bytes }]; throws PatchError on a damaged or oversized archive
+ *   open(files)             -> { catalog, cards, art, refused, files }
+ *                              files: [{ path, bytes }]; a single *.tfcards entry is taken as a compiled catalog (it has no artwork)
+ *                              catalog: decoded cards (see decode), art: { id: { type, width, height, bytes } }
+ *                              refused: [[where, reason]]; a wrong artwork refuses only the picture, a wrong card refuses that card
+ *                              files: the entries worth keeping, so that a stored patch can be opened again by a newer compiler
+ *   decode(bytes)           -> { archetypes, cards }; the exact reverse of the TFCC encoding, checks the hash and every length
+ *   merge([catalog, ...])   -> { bytes, count, replaced }; later catalogs win: a card replaces the earlier card with the same id
+ *   probeImage(bytes)       -> { type, width, height }; the rules of duel/import/art/art.py
+ *
+ * Merging happens on decoded cards, so a compiled catalog and a card folder can be combined. Merging one catalog gives back its bytes.
+ * Needs compile_catalog.js (TFCompile). No DOM and no Node API besides TextDecoder, Response and DecompressionStream. */
+(function (root) {
+  "use strict";
+  var compiler = typeof module !== "undefined" && module.exports ? require("../compile-js/compile_catalog.js") : root.TFCompile;
+
+  var MAX_ARCHIVE_ENTRIES = 20000, MAX_UNPACKED_BYTES = 256 * 1024 * 1024, MAX_FILE_BYTES = 8 * 1024 * 1024;
+  var MAX_ART_BYTES = 8 * 1024 * 1024, MAX_DIMENSION = 8192, MAX_ARCHETYPES = 32, VERSION = 1, FIXED_BYTES = 24;
+
+  function PatchError(message) { this.message = message; }
+  PatchError.prototype.toString = function () { return this.message; };
+  function fail(message) { throw new PatchError(message); }
+  function text(bytes) { return new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+  function view(bytes) { return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength); }
+
+  // ---------------------------------------------------------------- zip
+
+  var CRC_TABLE = (function () {
+    var table = new Uint32Array(256);
+    for (var n = 0; n < 256; n++) {
+      var c = n;
+      for (var k = 0; k < 8; k++) { c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; }
+      table[n] = c >>> 0;
+    }
+    return table;
+  })();
+  function crc32(bytes) {
+    var c = 0xffffffff;
+    for (var i = 0; i < bytes.length; i++) { c = CRC_TABLE[(c ^ bytes[i]) & 255] ^ (c >>> 8); }
+    return (c ^ 0xffffffff) >>> 0;
+  }
+
+  /* Stops as soon as the output passes the size the archive announced, so that a small file cannot fill the memory. */
+  async function inflate(raw, size, name) {
+    var reader = new Response(raw).body.pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+    var out = new Uint8Array(size), at = 0;
+    try {
+      for (;;) {
+        var step = await reader.read();
+        if (step.done) { break; }
+        if (at + step.value.length > size) { reader.cancel().catch(function () {}); fail(name + ": larger than the archive says"); }
+        out.set(step.value, at);
+        at += step.value.length;
+      }
+    } catch (e) { if (e instanceof PatchError) { throw e; } fail(name + ": damaged data"); }
+    if (at !== size) { fail(name + ": shorter than the archive says"); }
+    return out;
+  }
+
+  /* What operating systems add to an archive and no author means. */
+  function isLitter(path) { return /(^|\/)(__MACOSX\/|\.DS_Store$|Thumbs\.db$|desktop\.ini$|\._)/.test(path); }
+
+  async function unzip(bytes) {
+    var v = view(bytes), end = bytes.length - 22, lowest = Math.max(0, end - 65535);
+    while (end >= lowest && v.getUint32(end, true) !== 0x06054b50) { end--; }
+    if (end < lowest || end < 0) { fail("not a zip archive"); }
+    var count = v.getUint16(end + 10, true), size = v.getUint32(end + 12, true), at = v.getUint32(end + 16, true);
+    if (count === 0xffff || at === 0xffffffff) { fail("zip64 archives are not supported"); }
+    if (count > MAX_ARCHIVE_ENTRIES) { fail("more than " + MAX_ARCHIVE_ENTRIES + " files in the archive"); }
+    if (at + size > end) { fail("damaged archive: its list of files is outside the file"); }
+    var files = [], seen = Object.create(null), total = 0, limit = at + size;
+    for (var i = 0; i < count; i++) {
+      if (at + 46 > limit || v.getUint32(at, true) !== 0x02014b50) { fail("damaged archive: bad list of files"); }
+      var flags = v.getUint16(at + 8, true), method = v.getUint16(at + 10, true), crc = v.getUint32(at + 16, true);
+      var packed = v.getUint32(at + 20, true), unpacked = v.getUint32(at + 24, true), nameLength = v.getUint16(at + 28, true);
+      var next = at + 46 + nameLength + v.getUint16(at + 30, true) + v.getUint16(at + 32, true), local = v.getUint32(at + 42, true), name;
+      if (next > limit) { fail("damaged archive: bad list of files"); }
+      try { name = text(bytes.subarray(at + 46, at + 46 + nameLength)).normalize("NFC"); } catch (e) { fail("a file name in the archive is not UTF-8"); }
+      at = next;
+      name = name.replace(/\\/g, "/");                    // some Windows tools write backslashes
+      if (/\/$/.test(name) || isLitter(name)) { continue; }
+      if (name[0] === "/" || /^[A-Za-z]:/.test(name) || name.split("/").some(function (p) { return p === "" || p === "." || p === ".."; })) {
+        fail("unsafe path in the archive: " + name);
+      }
+      if (seen[name]) { fail("two files with the same name in the archive: " + name); }
+      seen[name] = true;
+      if (flags & 1) { fail(name + ": encrypted archives are not supported"); }
+      if (unpacked > MAX_FILE_BYTES) { fail(name + ": larger than " + MAX_FILE_BYTES + " bytes"); }
+      total += unpacked;
+      if (total > MAX_UNPACKED_BYTES) { fail("the archive unpacks to more than " + MAX_UNPACKED_BYTES + " bytes"); }
+      if (local + 30 > bytes.length || v.getUint32(local, true) !== 0x04034b50) { fail(name + ": damaged archive"); }
+      var start = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
+      if (start + packed > bytes.length) { fail(name + ": damaged archive"); }
+      var raw = bytes.subarray(start, start + packed), data;
+      if (method === 0) { data = raw.slice(); if (data.length !== unpacked) { fail(name + ": damaged archive"); } }
+      else if (method === 8) { data = await inflate(raw, unpacked, name); }
+      else { fail(name + ": compression method " + method + " is not supported"); }
+      if (crc32(data) !== crc) { fail(name + ": wrong checksum"); }
+      files.push({ path: name, bytes: data });
+    }
+    return files;
+  }
+
+  // ---------------------------------------------------------------- artwork (port of art.py)
+
+  function dimensions(type, width, height) {
+    if (width < 1 || height < 1 || width > MAX_DIMENSION || height > MAX_DIMENSION) {
+      fail("dimensions " + width + "x" + height + " outside 1.." + MAX_DIMENSION);
+    }
+    return { type: type, width: width, height: height };
+  }
+
+  function probePng(d) {
+    var v = view(d), pos = 8, found = null, data = false;
+    while (pos + 12 <= d.length) {
+      var length = v.getUint32(pos), kind = String.fromCharCode(d[pos + 4], d[pos + 5], d[pos + 6], d[pos + 7]);
+      if (length > d.length - pos - 12) { fail("PNG chunk runs past the end of the file"); }
+      if (crc32(d.subarray(pos + 4, pos + 8 + length)) !== v.getUint32(pos + 8 + length)) { fail("PNG chunk " + kind + " is damaged"); }
+      if (!found) {
+        if (kind !== "IHDR" || length !== 13) { fail("PNG does not start with its header"); }
+        found = dimensions("image/png", v.getUint32(pos + 8), v.getUint32(pos + 12));
+      } else if (kind === "IHDR") { fail("PNG has a second header"); }
+      else if (kind === "acTL") { fail("animated PNG is not supported for artwork yet"); }
+      else if (kind === "IDAT") { data = true; }
+      else if (kind === "IEND") {
+        if (length !== 0 || pos + 12 !== d.length) { fail("PNG has data after its end"); }
+        if (!data) { fail("PNG has no image data"); }
+        return found;
+      }
+      pos += 12 + length;
+    }
+    return fail("PNG ends too early");
+  }
+
+  function probeJpeg(d) {
+    var v = view(d), pos = 2, found = null, scan = false;
+    while (pos + 2 <= d.length) {
+      if (d[pos] !== 0xff) { fail("JPEG marker expected"); }
+      var marker = d[pos + 1];
+      if (marker === 0xff) { pos++; continue; }
+      if (marker === 0xd9) { if (!found || !scan) { fail("JPEG ends without an image"); } return found; }
+      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) { pos += 2; continue; }
+      if (pos + 4 > d.length) { fail("JPEG segment runs past the end of the file"); }
+      var length = v.getUint16(pos + 2);
+      if (length < 2 || pos + 2 + length > d.length) { fail("JPEG segment runs past the end of the file"); }
+      if (marker >= 0xc0 && marker <= 0xc2) {
+        if (length < 8) { fail("JPEG frame header too short"); }
+        found = dimensions("image/jpeg", v.getUint16(pos + 7), v.getUint16(pos + 5));
+      } else if (marker === 0xc3 || (marker >= 0xc5 && marker <= 0xcf && marker !== 0xc8 && marker !== 0xcc)) {
+        fail("this JPEG coding process is not supported");
+      } else if (marker === 0xda) {
+        if (!found) { fail("JPEG scan before the frame header"); }
+        scan = true;
+        pos += 2 + length;
+        while (pos + 1 < d.length && !(d[pos] === 0xff && d[pos + 1] !== 0 && d[pos + 1] !== 0xff && !(d[pos + 1] >= 0xd0 && d[pos + 1] <= 0xd7))) { pos++; }
+        continue;
+      }
+      pos += 2 + length;
+    }
+    return fail("JPEG ends too early");
+  }
+
+  function probeImage(d) {
+    var png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+    if (d.length === 0 || d.length > MAX_ART_BYTES) { fail("image size " + d.length + " outside 1.." + MAX_ART_BYTES); }
+    if (png.every(function (b, i) { return d[i] === b; })) { return probePng(d); }
+    if (d[0] === 0xff && d[1] === 0xd8) { return probeJpeg(d); }
+    return fail("not a PNG or a JPEG (GIF and WebP are not supported yet)");
+  }
+
+  // ---------------------------------------------------------------- catalogs
+
+  function decode(bytes) {
+    var v = view(bytes), at = 20;
+    if (bytes.length < 52 || v.getUint32(0, false) !== 0x54464343) { fail("not a .tfcards file"); }
+    if (v.getUint32(4, true) !== VERSION) { fail("catalog version " + v.getUint32(4, true) + " is not supported"); }
+    var cardCount = v.getUint32(8, true), archetypeCount = v.getUint32(12, true), end = 20 + v.getUint32(16, true);
+    if (end + 32 !== bytes.length || archetypeCount > MAX_ARCHETYPES) { fail("damaged catalog"); }
+    if (!compiler.sha256(bytes.subarray(0, end)).every(function (b, i) { return b === bytes[end + i]; })) { fail("damaged catalog: wrong hash"); }
+    function u32() { if (at + 4 > end) { fail("damaged catalog"); } at += 4; return v.getUint32(at - 4, true); }
+    function blob() { var n = u32(); if (n > end - at) { fail("damaged catalog"); } at += n; return bytes.slice(at - n, at); }
+    function word() { try { return text(blob()); } catch (e) { return fail("damaged catalog"); } }
+    var archetypes = [], cards = [], i;
+    for (i = 0; i < archetypeCount; i++) { archetypes.push(word()); }
+    for (i = 0; i < cardCount; i++) {
+      var card = { id: word(), name: word(), description: word() };
+      if (at + FIXED_BYTES > end) { fail("damaged catalog"); }
+      card.head = bytes.slice(at, at + 8);                // kind, subtype, race, attribute, level, abilities, flags, 0
+      card.atk = v.getInt32(at + 8, true);
+      card.def = v.getInt32(at + 12, true);
+      at += 16;
+      var bits = u32(), scripts = u32();
+      card.archetypes = archetypes.filter(function (_a, bit) { return bits >>> bit & 1; });
+      card.scripts = [];
+      while (scripts-- > 0) { card.scripts.push([word(), blob()]); }
+      cards.push(card);
+    }
+    if (at !== end) { fail("damaged catalog"); }
+    return { archetypes: archetypes, cards: cards };
+  }
+
+  function encode(cards) {
+    var names = {}, parts = [], size = 0;
+    cards.forEach(function (c) { c.archetypes.forEach(function (a) { names[a] = true; }); });
+    var archetypes = Object.keys(names).sort(), encoder = new TextEncoder();
+    if (archetypes.length > MAX_ARCHETYPES) { fail("together the cards use " + archetypes.length + " archetypes, the engine knows " + MAX_ARCHETYPES); }
+    function put(b) { parts.push(b); size += b.length; }
+    function u32(n) { var b = new Uint8Array(4); view(b).setUint32(0, n >>> 0, true); put(b); }
+    function blob(b) { u32(b.length); put(b); }
+    function word(s) { blob(encoder.encode(s)); }
+    archetypes.forEach(word);
+    cards.forEach(function (c) {
+      word(c.id); word(c.name); word(c.description);
+      put(c.head); u32(c.atk); u32(c.def);
+      u32(c.archetypes.reduce(function (bits, a) { return bits | 1 << archetypes.indexOf(a); }, 0));
+      u32(c.scripts.length);
+      c.scripts.forEach(function (s) { word(s[0]); blob(s[1]); });
+    });
+    var body = size, out = new Uint8Array(20 + body + 32), v = view(out), at = 20;
+    out.set(encoder.encode("TFCC"));
+    [VERSION, cards.length, archetypes.length, body].forEach(function (n, i) { v.setUint32(4 + 4 * i, n, true); });
+    parts.forEach(function (p) { out.set(p, at); at += p.length; });
+    out.set(compiler.sha256(out.subarray(0, at)), at);
+    return out;
+  }
+
+  function merge(catalogs) {
+    var byId = Object.create(null), replaced = [];
+    catalogs.forEach(function (catalog) {
+      catalog.cards.forEach(function (card) {
+        if (byId[card.id]) { replaced.push(card.id); }
+        byId[card.id] = card;
+      });
+    });
+    var cards = Object.keys(byId).sort().map(function (id) { return byId[id]; });
+    if (!cards.length) { fail("no card to play"); }
+    return { bytes: encode(cards), count: cards.length, replaced: replaced };
+  }
+
+  // ---------------------------------------------------------------- patches
+
+  function open(files) {
+    var compiled = files.filter(function (f) { return /\.tfcards$/i.test(f.path); });
+    if (compiled.length) {
+      if (files.length > 1) { fail("a compiled .tfcards file must be alone in a patch"); }
+      return { catalog: decode(compiled[0].bytes), art: {}, refused: [], files: files };
+    }
+    files = files.filter(function (f) { return !isLitter(f.path); });
+    if (!files.some(function (f) { return /(^|\/)card\.toml$/.test(f.path); })) { fail("no card.toml in it: a patch holds card folders"); }
+    var built = compiler.compile(files), refused = built.refused.slice(), art = {};
+    var catalog = built.bytes ? decode(built.bytes) : { archetypes: [], cards: [] }, known = {};
+    catalog.cards.forEach(function (c) { known[c.id] = true; });
+    var bad = {};
+    built.refused.forEach(function (r) { bad[r[0]] = true; });
+    var kept = files.filter(function (f) { return /(^|\/)(card\.toml|artwork\.[a-z0-9]{1,8}|(effect|summon)-[a-z0-9-]+\.lua)$/.test(f.path); });
+    files.forEach(function (f) {
+      var m = /^(?:(.*)\/)?artwork\.[a-z0-9]{1,8}$/.exec(f.path);
+      if (!m) { return; }
+      var folder = m[1] || "", label = folder || ".", at = folder ? folder + "/card.toml" : "card.toml";
+      var toml = files.filter(function (x) { return x.path === at; })[0];
+      if (!toml || bad[label]) { return; }                 // its card is refused already, or it belongs to no card
+      var id = compiler.parseToml(text(toml.bytes)).id;
+      if (!known[id]) { return; }
+      try { art[id] = Object.assign(probeImage(f.bytes), { bytes: f.bytes }); }
+      catch (e) { if (!(e instanceof PatchError)) { throw e; } refused.push([label, "the card works, its picture does not: " + e.message]); }
+    });
+    files.forEach(function (f) {                           // a picture with another name would be missed without a word
+      var m = /^(?:(.*)\/)?([^/]+\.(?:png|jpe?g|gif|webp|bmp))$/i.exec(f.path);
+      if (!m || /^(artwork|summon|attack)\.[a-z0-9]{1,8}$/.test(m[2])) { return; }
+      if (files.some(function (x) { return x.path === (m[1] ? m[1] + "/" : "") + "card.toml"; })) {
+        refused.push([m[1] || ".", m[2] + " is not used: the picture of a card must be called artwork.png or artwork.jpg, in lower case"]);
+      }
+    });
+    return { catalog: catalog, art: art, refused: refused, files: kept };
+  }
+
+  var api = { unzip: unzip, open: open, decode: decode, merge: merge, probeImage: probeImage, crc32: crc32, PatchError: PatchError };
+  if (typeof module !== "undefined" && module.exports) { module.exports = api; }
+  root.TFPatch = api;
+})(typeof globalThis !== "undefined" ? globalThis : this);

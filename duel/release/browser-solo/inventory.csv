@@ -4,3 +4,8 @@ solo_web.c/solo_web_run_tag,c17
 solo_web.c/format_result,c17
 solo_web.c/solo_web_run_custom,c17
 solo_web.c/solo_web_run_catalog,c17
+solo_web.c/open_catalog,c17
+solo_web.c/deck_card,c17
+solo_web.c/play_catalog,c17
+solo_web.c/solo_web_run_deck,c17
+solo_web.c/solo_web_check_catalog,c17

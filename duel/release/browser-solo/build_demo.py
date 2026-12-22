@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Builds the browser page of the synthetic duel (solo.js with the wasm embedded, index.html) into a directory (W-demo).
+"""Builds the browser page of the synthetic duel (solo.js with the wasm embedded, index.html, and cards.html with
+its scripts: the custom card patches) into a directory (W-demo).
 
 usage: build_demo.py OUTDIR      needs emcc: $EMSDK (default ~/opt/emsdk) or emcc already on the PATH
 Exit 0 with the files written; exit 2 and nothing written when no emcc is found, so a missing tool is never taken for a build.
 The page holds only synthetic cards (no game data): it is safe to publish. Stdlib only, Python 3.11+.
 """
+import base64
 import os
 import shutil
 import sys
@@ -25,6 +27,16 @@ def find_env():
     return None
 
 
+def copy_pages(out):
+    """Everything of the pages except solo.js."""
+    content = HERE.parents[1] / "content"
+    for source in (HERE / "index.html", HERE / "cards.html", HERE / "cards.js", content / "compile-js" / "compile_catalog.js",
+                   content / "patch-js" / "card_patch.js"):
+        shutil.copy(source, out / source.name)
+    sample = base64.b64encode((HERE / "sample.tfcards").read_bytes()).decode()
+    (out / "sample_cards.js").write_text(f'var TF_SAMPLE = "{sample}";\n', encoding="ascii")
+
+
 def build(outdir, env):
     out = Path(outdir)
     out.mkdir(parents=True, exist_ok=True)
@@ -34,8 +46,7 @@ def build(outdir, env):
         if cc.returncode or not js.exists():
             return False, cc.stderr[-1500:]
         shutil.copy(js, out / "solo.js")
-    shutil.copy(HERE / "index.html", out / "index.html")
-    shutil.copy(HERE.parents[1] / "content" / "compile-js" / "compile_catalog.js", out / "compile_catalog.js")
+    copy_pages(out)
     return True, ""
 
 

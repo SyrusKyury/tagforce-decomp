@@ -4,7 +4,7 @@ name: Progress site
 on:
   push:
     branches: [main]
-    paths: [site/**, docs/duel-engine/BACKLOG.csv, docs/duel-engine/SUBTASKS.csv, tools/taskgraph.py, tools/progress_site.py, .github/workflows/pages.yml, duel/release/browser-solo/**]
+    paths: [site/**, docs/duel-engine/BACKLOG.csv, docs/duel-engine/SUBTASKS.csv, tools/taskgraph.py, tools/progress_site.py, .github/workflows/pages.yml, 'duel/**']
   issues:
     types: [opened, edited, closed, reopened, assigned, unassigned, labeled]
   workflow_run:            # a PR was checked: runs on main, so it may publish

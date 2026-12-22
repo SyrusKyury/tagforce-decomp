@@ -1,0 +1,4 @@
+id = "lab.late"
+name = "Late Mistake"
+description = "Its script loads and fails when the effect resolves."
+type = "spell"

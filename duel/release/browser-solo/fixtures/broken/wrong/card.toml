@@ -1,0 +1,4 @@
+id = "lab.wrong"
+name = "Wrong Script"
+description = "Its script has a mistake: the card must be listed with the line."
+type = "spell"

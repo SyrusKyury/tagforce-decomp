@@ -1,4 +1,6 @@
+import base64
 import os
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -42,6 +44,11 @@ class BuildDemoTests(unittest.TestCase):
             self.assertEqual((Path(tmp) / "demo" / "solo.js").read_text(), "// wasm")
             self.assertIn("createSolo", (Path(tmp) / "demo" / "index.html").read_text())
             self.assertIn("TFCompile", (Path(tmp) / "demo" / "compile_catalog.js").read_text())
+            page = (Path(tmp) / "demo" / "cards.html").read_text()
+            for script in re.findall(r'<script src="([^"]+)"', page):
+                self.assertTrue((Path(tmp) / "demo" / script).exists(), script)
+            sample = re.search(r'"([^"]+)"', (Path(tmp) / "demo" / "sample_cards.js").read_text()).group(1)
+            self.assertEqual(base64.b64decode(sample), (build_demo.HERE / "sample.tfcards").read_bytes())
 
     def test_the_exported_functions_are_the_ones_the_page_calls(self):
         page = (Path(build_demo.HERE) / "index.html").read_text()
@@ -49,6 +56,12 @@ class BuildDemoTests(unittest.TestCase):
             self.assertIn(name, ",".join(check_solo.WEB_FLAGS))
         for call in ("m._tf1_solo_run", "m._tf1_tag_run", "m._tf1_catalog_run", "tf1_custom_run"):
             self.assertIn(call, page)
+
+    def test_the_functions_of_the_card_page_are_exported(self):
+        script = (Path(build_demo.HERE) / "cards.js").read_text()
+        for name in ("tf1_catalog_check", "tf1_deck_run"):
+            self.assertIn("_" + name, ",".join(check_solo.WEB_FLAGS))
+            self.assertIn(name, script)
 
 
 if __name__ == "__main__":

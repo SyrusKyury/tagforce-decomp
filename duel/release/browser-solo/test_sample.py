@@ -18,6 +18,13 @@ class SampleTests(unittest.TestCase):
                             str(REPO / "duel" / "catalog" / "fixtures" / "cards"), str(out)], check=True, capture_output=True)
             self.assertEqual(out.read_bytes(), (HERE / "sample.tfcards").read_bytes())
 
+    def test_the_broken_catalog_is_what_the_compiler_makes_from_its_cards(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "x.tfcards"
+            subprocess.run([sys.executable, str(REPO / "duel" / "content" / "compile" / "compile_catalog.py"), str(HERE / "fixtures" / "broken"),
+                            str(out)], check=True, capture_output=True)
+            self.assertEqual(out.read_bytes(), (HERE / "broken.tfcards").read_bytes())
+
     def test_the_page_embeds_the_same_sample(self):
         page = (HERE / "index.html").read_text(encoding="utf-8")
         m = re.search(r'<script id="sample" type="text/plain">([^<]+)</script>', page)

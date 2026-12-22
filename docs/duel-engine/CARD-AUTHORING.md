@@ -10,6 +10,19 @@ python3 duel/catalog/check/check_cards.py MY_CARDS --duels 50 --output my.tfcard
 This checks the folders, loads every script in the engine, plays random duels with the cards and writes the catalog file. It names the
 file and the line of a mistake.
 
+## In the browser
+
+The page `demo/cards.html` of the project site takes the same folders as a patch, with nothing to install: a `.zip` of card folders, one
+folder, or a `.tfcards` file. It lists what is wrong, shows the cards with their pictures, keeps the patch in that browser and plays test
+duels between two computer players. A patch can be switched off or removed; when two have a card with the same `id`, the lower one in the
+list wins. Adding a file with the name of an existing patch replaces it. The original game's port does not read these patches.
+
+## The picture
+
+One file per card, `artwork.png` or `artwork.jpg` (lower case), next to `card.toml`. At most 8 MB and 8192 pixels per side; no GIF, WebP or
+animated PNG. It is optional and never changes what the card does. Two `artwork` files make the whole card invalid. The `.tfcards` file
+does not contain pictures: share the `.zip` when they matter.
+
 ## card.toml
 
 `id`, `name`, `type` (`monster`, `spell`, `trap`) are required; `description` is display text. A monster also needs `race`, `attribute`,
@@ -29,6 +42,7 @@ special = "restricted"  # effects may summon it only after a proper first summon
 |---|---|
 | `effect-KEY.lua` | one `Effect` |
 | `summon-KEY.lua` | one `Summon` |
+| `artwork.png` or `artwork.jpg` | nothing: the picture, see above |
 
 A card has at most 4 effects and 2 continuous effects.
 
