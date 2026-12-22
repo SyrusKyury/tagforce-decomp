@@ -1,0 +1,8 @@
+function,configuration
+duel_status_cp.c/put,c17
+duel_status_cp.c/get,c17
+duel_status_cp.c/body_write,c17
+duel_status_cp.c/stcp_write,c17
+duel_status_cp.c/bounded,c17
+duel_status_cp.c/body_read,c17
+duel_status_cp.c/stcp_restore,c17
