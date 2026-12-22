@@ -1,0 +1,18 @@
+function,configuration,test,contract,counterexample
+lua_queries.c/entries_of,c17,repeating_a_query_gives_the_same_answer_and_cannot_change_the_view,Reads the copy,Reads host memory
+lua_queries.c/entries_of,c17,installing_again_replaces_the_copy_and_arguments_are_checked,Copy replaced,Stale view
+lua_queries.c/data_of,c17,bad_player_or_zone_arguments_raise_errors_and_leave_the_sandbox_usable,Missing view is an error,Null dereference
+lua_queries.c/data_of,c17,installing_again_replaces_the_copy_and_arguments_are_checked,Reads the latest copy,Stale view
+lua_queries.c/check_player,c17,bad_player_or_zone_arguments_raise_errors_and_leave_the_sandbox_usable,Players 0..3 only,Out of range read
+lua_queries.c/check_zone,c17,bad_player_or_zone_arguments_raise_errors_and_leave_the_sandbox_usable,Known names only,Unknown zone accepted
+lua_queries.c/q_count,c17,count_reports_every_card_of_a_zone_hidden_ones_too,Counts hidden too,Hidden cards omitted
+lua_queries.c/q_count,c17,bad_player_or_zone_arguments_raise_errors_and_leave_the_sandbox_usable,Bad args raise,Crash
+lua_queries.c/q_cards,c17,cards_and_at_return_visible_ids_zero_for_hidden_and_nil_for_empty,Visible ids only,Hidden id leaked
+lua_queries.c/q_cards,c17,repeating_a_query_gives_the_same_answer_and_cannot_change_the_view,Fresh table each call,Shared mutable table
+lua_queries.c/q_at,c17,cards_and_at_return_visible_ids_zero_for_hidden_and_nil_for_empty,"0 hidden, nil empty",Identity leak
+lua_queries.c/q_at,c17,bad_player_or_zone_arguments_raise_errors_and_leave_the_sandbox_usable,Bad position type raises,Crash
+lua_queries.c/q_locate,c17,locate_finds_only_visible_cards,Hidden cards not found,Hidden card located
+lua_queries.c/install,c17,installing_again_replaces_the_copy_and_arguments_are_checked,Copy and globals installed,Half installed
+lua_queries.c/install,c17,repeating_a_query_gives_the_same_answer_and_cannot_change_the_view,Host view untouched,Aliased view
+lua_queries.c/qry_install,c17,installing_again_replaces_the_copy_and_arguments_are_checked,"Arguments checked, tiny limit survived",Crash
+lua_queries.c/qry_install,c17,count_reports_every_card_of_a_zone_hidden_ones_too,Ready after install,Missing View

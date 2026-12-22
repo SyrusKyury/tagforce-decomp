@@ -1,0 +1,11 @@
+function,configuration
+lua_queries.c/entries_of,c17
+lua_queries.c/data_of,c17
+lua_queries.c/check_player,c17
+lua_queries.c/check_zone,c17
+lua_queries.c/q_count,c17
+lua_queries.c/q_cards,c17
+lua_queries.c/q_at,c17
+lua_queries.c/q_locate,c17
+lua_queries.c/install,c17
+lua_queries.c/qry_install,c17
