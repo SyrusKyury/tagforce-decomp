@@ -105,7 +105,7 @@ W11-C,W11,media,W11-B,duel/media/formats,"Format validation, PNG and JPEG first"
 W11-D,W11,media,W11-C,duel/media/bounds,"Bounds on dimensions, pixels, frames, duration and memory",T23,ACCEPTED,
 W11-E,W11,media,W11-C,duel/media/fallback,MEDIA_DECODE warning and a stable fallback,T23,ACCEPTED,
 W11-F,W11,media,W11-D,duel/media/animated,"Animated formats: GIF, WebP, APNG",T23 T24,ACCEPTED,
-W11-G,W11,media,W11-E W04-H,duel/media/cues,"Independent summon and attack clips, optional",T23,PLANNED,
+W11-G,W11,media,W11-E W04-H,duel/media/cues,"Independent summon and attack clips, optional",T23,ACCEPTED,
 W11-H,W11,media,W11-G,duel/media/neutral,Skipping or failing media changes no decision or RNG draw,T23,PLANNED,
 W11-I,W11,media,W11-B W05-F,duel/media/crash,Worker crash leaves the host responsive and the save intact,T23,PLANNED,
 W12-A,W12,bridge,W01-K,duel/bridge/negotiation,C API version negotiation and the rules for compatible versions,T02,ACCEPTED,
