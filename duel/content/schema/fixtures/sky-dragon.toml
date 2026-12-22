@@ -1,0 +1,15 @@
+id = "lab.sky-dragon"
+name = "Sky Dragon"
+description = "Gains 300 ATK for each Dragon in your Graveyard."
+type = "monster"
+race = "dragon"
+attribute = "light"
+level = 6
+atk = 1800
+def = 1200
+abilities = ["effect"]
+archetypes = ["sky"]
+
+[[distribution]]
+pack = "lab.sky"
+rarity = "rare"

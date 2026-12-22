@@ -1,0 +1,4 @@
+id = "lab.sweeping-wind"
+name = "Sweeping Wind"
+description = "Destroy all monsters on the field."
+type = "spell"
