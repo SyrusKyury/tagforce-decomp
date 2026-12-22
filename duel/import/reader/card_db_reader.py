@@ -24,13 +24,20 @@ def parse_ehp(data):
     total, = struct.unpack_from("<I", data, 4)
     if total > len(data):
         raise PackError("declared size is larger than the file")
+    # Physical padding is outside the archive, even when it contains a valid terminator.
+    if total < 16:
+        raise PackError("declared size is smaller than the header")
+    data = data[:total]
     count, = struct.unpack_from("<I", data, 12)
-    if 16 + 8 * count > len(data):
+    table_end = 16 + 8 * count
+    if table_end > total:
         raise PackError("entry table runs past the file")
     entries = [struct.unpack_from("<II", data, 16 + 8 * i) for i in range(count)]
     out = {}
     for i, (name_off, data_off) in enumerate(entries):
-        end = data.find(b"\0", name_off) if name_off < len(data) else -1
+        if name_off < table_end or data_off < table_end:
+            raise PackError(f"entry {i}: offset overlaps the archive directory")
+        end = data.find(b"\0", name_off)
         if end < 0:
             raise PackError(f"entry {i}: name is not terminated")
         name = data[name_off:end].decode("ascii", "replace")
@@ -57,7 +64,7 @@ class RawRecord:
     atk_raw: int            # 9 bits, value / 10, 0x1FF = unknown
     def_raw: int
     flag31: int
-    attribute: int          # bit fields of word 1 as named in include/card_db.h; meaning is not mapped here
+    attribute: int          # semantic names follow the TF1Effects packer, not legacy C labels
     kind: int
     level: int
     type_: int
@@ -66,6 +73,14 @@ class RawRecord:
     sort: int
     name: str
     description: str
+    icon: int
+    rarity_raw: int
+    reserved_raw: int
+
+    @property
+    def active(self):
+        """Expose the presence bit without discarding flag31 or filtering raw rows."""
+        return bool(self.flag31)
 
 
 @dataclass
@@ -111,13 +126,26 @@ def read_database(files, language="E"):
     idx_t, pass_t, genre_t, sort_t = (files[f"CARD_Indx_{language}.bin"], files["CARD_Pass.bin"],
                                       files["CARD_Genre.bin"], files[f"CARD_Sort_{language}.bin"])
     names, descs = files[f"CARD_Name_{language}.bin"], files[f"CARD_Desc_{language}.bin"]
+    # Some localized packs append a pair of stream lengths after the final row.
+    if len(idx_t) == (n + 1) * 8:
+        if struct.unpack_from("<II", idx_t, n * 8) != (len(names), len(descs)):
+            db.problems.append("CARD_Indx: terminal offsets disagree with text lengths")
+    elif len(idx_t) != n * 8:
+        db.problems.append("CARD_Indx: unexpected trailing data")
+
     for i in range(n):
         p0, p1 = struct.unpack_from("<II", prop, 8 * i)
         name_off, desc_off = struct.unpack_from("<II", idx_t, 8 * i)
         rec = RawRecord(
             index=i, card_id=p0 & 0x1FFF, prop0=p0, prop1=p1,
             atk_raw=p0 >> 13 & 0x1FF, def_raw=p0 >> 22 & 0x1FF, flag31=p0 >> 31,
-            attribute=p1 & 0xF, kind=p1 >> 4 & 0xF, level=p1 >> 8 & 0xF, type_=p1 >> 15 & 0x1F,
+            kind=p1 & 0xF,
+            attribute=(p1 >> 4) & 0xF,
+            level=(p1 >> 8) & 0xF,
+            icon=(p1 >> 12) & 0x7,
+            type_=(p1 >> 15) & 0x1F,
+            rarity_raw=(p1 >> 20) & 0x7,
+            reserved_raw=p1 >> 23,
             password=struct.unpack_from("<I", pass_t, 4 * i)[0],
             genre=struct.unpack_from("<3H", genre_t, 6 * i),
             sort=struct.unpack_from("<H", sort_t, 2 * i)[0],
@@ -135,9 +163,10 @@ def read_database(files, language="E"):
         if idx >= n:
             db.problems.append(f"id {cid}: index {idx} is outside the {n} records")
             continue
-        db.id_to_index[cid] = idx
         if db.records[idx].card_id != cid:
             db.problems.append(f"id {cid}: record {idx} says id {db.records[idx].card_id}")
+            continue
+        db.id_to_index[cid] = idx
     return db
 
 
@@ -152,7 +181,11 @@ def main(argv):
     if len(argv) not in (2, 3):
         print("usage: card_db_reader.py cardinfo_e.ehp [LANG]", file=sys.stderr)
         return 2
-    db = read_file(argv[1], argv[2] if len(argv) == 3 else "E")
+    try:
+        db = read_file(argv[1], argv[2] if len(argv) == 3 else "E")
+    except (OSError, PackError) as error:
+        print(f"cannot read card database: {error}", file=sys.stderr)
+        return 2
     print(f"{len(db.records)} records, {len(db.id_to_index)} ids, {len(db.problems)} problems")
     for p in db.problems[:20]:
         print(" ", p)
