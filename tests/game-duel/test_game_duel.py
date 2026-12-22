@@ -26,7 +26,7 @@ class GameDuelTests(unittest.TestCase):
             done = subprocess.run([str(program), str(cards)], capture_output=True, text=True, timeout=120)
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             self.assertNotIn("FAIL", done.stdout)
-            self.assertEqual(done.stdout.count("PASS "), 23, done.stdout)
+            self.assertEqual(done.stdout.count("PASS "), 45, done.stdout)
 
 
 if __name__ == "__main__":

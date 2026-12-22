@@ -1625,7 +1625,8 @@ int duel_ai_atk_update(void)
                         break;
                     }
 #ifndef __MWERKS__
-                    if (host_card_effect(id, kind) != 0) { /* the player's own cards, include/host_effects.h */
+                    /* the player's own cards, include/host_effects.h; a flip effect is posted by the Flip Summon itself */
+                    if (host_card_effect(id, kind) != 0 && HOST_EFFECT_WHEN(host_card_effect(id, kind)) != HOST_WHEN_FLIPPED) {
                         duel_0884F30C(DUEL_EV2(a->player, a->zone, kind, id), ev.uid, *(unsigned int *)&ev);
                     }
 #endif

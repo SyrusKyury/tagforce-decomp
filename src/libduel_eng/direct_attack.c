@@ -2,6 +2,9 @@
 /* Direct attacks: allowed for monster z of player p, and blocked while the opponent has a monster
    that can be attacked. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 #include "card_db.h"
 
 int duel_has_faceup_attr6(unsigned int p);
@@ -131,6 +134,11 @@ int duel_direct_attack_kind(unsigned int p, int z, int arg)
     if ((int)(ref & 2) <= 0 && duel_slot_has_effect(p, 11, 0x17FD)) {
         return 2;
     }
+#ifndef __MWERKS__
+    if (arg != 0 && host_slot_rule(p, z, HOST_ACTION_DIRECT_ATTACK)) { /* the player's own cards */
+        return 1;
+    }
+#endif
     if (arg != 0 && SLOT_ACTIVE(&duel.players[p & 1].field[z])) {
         switch (field_get_card(p, z)) {
         case 0x14FE:

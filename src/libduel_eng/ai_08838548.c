@@ -1,6 +1,9 @@
 // @range 0x08838548-0x08839360
 /* Battle: effects at the attack declaration (cards that end the battle phase or deal damage). */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 extern unsigned int duel_w_0891964C;
 extern int duel_w_0891960C;
@@ -274,6 +277,11 @@ int duel_08838A84(unsigned int p)
             }
             break;
         }
+#ifndef __MWERKS__
+        if (duel_atk_w28 == 0 && host_card_effect(field_get_card(p, duel_atk_zone), HOST_MOMENT_ATTACK) != 0) {
+            f = 1; /* the player's own cards; not again when only the target changes */
+        }
+#endif
         if (f) {
             duel_0884F30C(((p << 31 & 0x80000000) | 0x24200000 | (duel_atk_zone << 16 & 0x1F0000)) | (field_get_card(p, duel_atk_zone) & 0xFFFF),
                           CARD_UID(duel.players[p & 1].field[duel_atk_zone].card), !duel_atk_w28);

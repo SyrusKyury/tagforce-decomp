@@ -3,6 +3,9 @@
    duel_088BFC64 appends a card and its zone to duel_w_08915258 (at most 0x1FF), and duel_088BFF78 runs the list handler of an effect key from the sorted table at
    0x08912988 (binary search over 0x16D entries) and returns the count. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 int duel_list_card_level(unsigned int p, int i);
 int duel_card_dfac8(unsigned int p, int id, int field);
@@ -26,6 +29,9 @@ int duel_card_e59b0(int id);
 int duel_pick_st_zone(unsigned int p);
 int duel_slot_effect_with(unsigned int, int, int, int);
 unsigned int duel_card_locate(unsigned int);
+#ifndef __MWERKS__
+void host_effect_list(unsigned int p, int what); /* include/host_effects.h */
+#endif
 int card_is_in_group_1a6x(int id);
 int card_is_in_group_1a6f(int id);
 int card_get_attribute_icon(int id);
@@ -880,6 +886,11 @@ int duel_088BFF78(unsigned int p, int key, int c)
     if (k >= 0) {
         duel_w_08912988[k].fn(p, key, c);
     }
+#ifndef __MWERKS__
+    if (host_card_slot(key & 0xFFFF) >= 0) { /* the player's own cards */
+        host_effect_list(p, c);
+    }
+#endif
     return duel_w_08915258.n;
 }
 
@@ -892,6 +903,11 @@ int duel_088BFFD8(unsigned int p, unsigned int key, int c)
     if (k >= 0) {
         duel_w_08912988[k].fn(p, key, c);
     }
+#ifndef __MWERKS__
+    if (host_card_slot(key & 0xFFFF) >= 0) { /* the player's own cards */
+        host_effect_list(p, c);
+    }
+#endif
     m = duel_w_08915258.n;
     duel_w_08915258.n = n;
     return m - n;

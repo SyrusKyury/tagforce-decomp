@@ -2,6 +2,9 @@
 /* Cards leaving the hand: to the graveyard, the D zone or the field, with the command to the
    presentation (0x33) and the event of the move. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 #include "card_db.h"
 
 typedef struct DuelMoveEv {            /* event argument of a card leaving a zone */
@@ -120,6 +123,11 @@ void duel_088CA4E8(unsigned int p, DuelCard *c, int a, int z, int b, int d)
             f = !d && b != 0;
             break;
         }
+#ifndef __MWERKS__
+        if (host_card_effect(c->id, k) != 0) { /* the player's own cards, include/host_effects.h */
+            f = 1;
+        }
+#endif
         if (f) {
             unsigned char o = (int)c->owner;
 

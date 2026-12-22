@@ -324,8 +324,15 @@ void duel_088CC8EC(struct DuelActX1 x, DuelSlot *s, int cause, unsigned int f)
         break;
     }
 #ifndef __MWERKS__
-    if (special && destroyed && to_grave && host_card_effect(id, HOST_MOMENT_BATTLE) != 0) {
-        trig = 1; /* the player's own cards, include/host_effects.h */
+    if (to_grave) { /* the player's own cards, include/host_effects.h */
+        switch (HOST_EFFECT_WHEN(host_card_effect(id, kind))) {
+        case HOST_WHEN_DESTROYED_BATTLE:
+            trig = destroyed;
+            break;
+        case HOST_WHEN_TO_GRAVEYARD:
+            trig = 1;
+            break;
+        }
     }
 #endif
     if (duel_slot_has_effect(p, z, 0x19AE)) {
@@ -581,6 +588,11 @@ int duel_act_hits_slot(DuelAct *a, unsigned int p, int z, int kind, int check)
     if (check && duel_act_can_affect(a, p, z, 0) == 0) {
         return 0;
     }
+#ifndef __MWERKS__
+    if (check && a->id != 0 && host_slot_rule(p, z, HOST_ACTION_EFFECT_PROOF)) { /* the player's own cards */
+        return 0;
+    }
+#endif
     if (kind == 0xF && duel_slot_efacc(p, z, a->id) == 0) {
         return 0;
     }

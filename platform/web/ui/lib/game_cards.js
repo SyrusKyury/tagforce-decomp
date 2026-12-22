@@ -2,10 +2,10 @@
 // keeps the installed patches in the browser (OPFS, folder tagforce-cards). pre.js hands the file to the game when it starts.
 //
 // The file (little endian; every offset is from its start, pictures at multiples of 16):
-//   "TFGC", version 2, number of cards, offset of the small pictures
-//   per card, 32 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
-//   offsets of the name and the text (UTF-16, ended by 0), of the illustration (GIM) and of the medium picture, and two effects (words,
-//   see "effects" below; 0 = none). A word can name the card of the game whose effect it uses (patch file original-effect.txt)
+//   "TFGC", version 3, number of cards, offset of the small pictures
+//   per card, 56 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
+//   offsets of the name and the text (UTF-16, ended by 0), of the illustration (GIM) and of the medium picture, and four effects (two words
+//   each, see "effects" below; 0 = none). An effect can name the card of the game whose effect it uses (patch file original-effect.txt)
 //   the pictures have the formats of the game's own files (docs/formats.md):
 //   - illustration: GIM, 128x64 DXT1. It holds the 78x78 picture and the 96x12 name strip in the pieces of src/BOOT/cardlist.c
 //   - medium picture: the whole card, 64x64 DXT1 without a header
@@ -15,7 +15,7 @@
 'use strict';
 if (typeof module !== 'undefined' && module.exports && !globalThis.TFWriter) require('../../../../duel/content/patch-js/card_writer.js');
 const GC = (() => {
-  const VERSION = 2, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
+  const VERSION = 3, RECORD = 56, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
 
   // ---- which cards can enter, and why not
   function refusal(c) {
@@ -27,23 +27,28 @@ const GC = (() => {
   }
 
   // ---- effects: only the ones made from the editor's choices, and only those the game can run (include/host_effects.h).
-  // A word: when (4 bits), what (6), counted by (3), may refuse (1), 2 bits 0, amount (16); or 6 and the number of a card of the game (16)
-  const WHEN = { normal_summon: 1, summon: 2, destroyed_battle: 3, ignition: 4, always: 5 }, BORROWED = 6;
-  const ACTION = { damage: 1, gain_lp: 2, draw: 3, destroy_all: 4, atk: 5, def: 6, destroy_monster: 7, banish_monster: 8, bounce: 9, boost_atk: 10, boost_def: 11 };
-  const PER = { own_graveyard: 1, own_hand: 2, their_field: 3 };
-  /* { words: [at most 2], problems: [text] } of a decoded card; like: the card of the game whose effect it uses, or 0 */
+  // First word: when (4 bits), what (6), counted by (3), may refuse (1), 2 bits 0, amount (16); or 6 and the number of a card of the game (16).
+  // Second word: the cost, what (16) and how much (16)
+  const WHEN = { normal_summon: 1, summon: 2, destroyed_battle: 3, ignition: 4, always: 5, attacks: 7, to_graveyard: 8, standby: 9, flipped: 10 }, BORROWED = 6;
+  const ACTION = { damage: 1, gain_lp: 2, draw: 3, destroy_all: 4, atk: 5, def: 6, destroy_monster: 7, banish_monster: 8, bounce: 9, boost_atk: 10, boost_def: 11,
+    destroy_spell_trap: 12, revive: 13, search: 14, all_atk: 15, all_def: 16, piercing: 17, two_attacks: 18, direct_attack: 19, battle_proof: 20, effect_proof: 21,
+    untargetable: 22, cannot_attack: 23 };
+  const PER = { own_graveyard: 1, own_hand: 2, their_field: 3 }, COST = { life: 1, discard: 2, tribute: 3 };
+  // the moments the game cannot tell apart: a card has one effect for each
+  const SAME = [['normal_summon', 'summon'], ['summon', 'flipped'], ['destroyed_battle', 'to_graveyard']];
+  /* { words: [[effect, cost], at most 4], problems: [text] } of a decoded card; like: the card of the game whose effect it uses, or 0 */
   function effects(c, like = 0) {
-    const words = like >= 4000 && like <= 6957 ? [(BORROWED | like << 16) >>> 0] : [], problems = [], moments = new Set(), decoder = new TextDecoder();
+    const words = like >= 4000 && like <= 6957 ? [[(BORROWED | like << 16) >>> 0, 0]] : [], problems = [], moments = [], decoder = new TextDecoder();
     for (const [name, bytes] of c.scripts) {
       const r = TFWriter.parse(decoder.decode(bytes)), bad = (why) => problems.push(`${name}: ${why}`);
       if (!r) { bad('a script written by hand does not work in the game yet'); continue; }
-      if (!WHEN[r.timing] || !ACTION[r.action]) { bad('this effect does not work in the game yet'); continue; }
-      if (r.cost) { bad('an effect with a cost does not work in the game yet'); continue; }
-      const moment = r.timing === 'always' ? r.action : r.timing === 'summon' ? 'normal_summon' : r.timing;
-      if (moments.has(moment)) { bad('the game takes only one effect for the same moment'); continue; }
-      if (words.length === 2) { bad('the game takes at most 2 effects, a borrowed one included'); continue; }
-      moments.add(moment);
-      words.push((WHEN[r.timing] | ACTION[r.action] << 4 | (PER[r.per] || 0) << 10 | (r.optional ? 1 : 0) << 13 | (r.n || 1) << 16) >>> 0);
+      if (!WHEN[r.timing] || !ACTION[r.action] || (r.cost && !COST[r.cost])) { bad('this effect does not work in the game yet'); continue; }
+      const clash = (t) => t === r.timing || SAME.some((pair) => pair.includes(t) && pair.includes(r.timing));
+      if (r.timing !== 'always' && moments.some(clash)) { bad('the game takes only one effect for the same moment'); continue; }
+      if (words.length === EFFECTS) { bad(`the game takes at most ${EFFECTS} effects, a borrowed one included`); continue; }
+      moments.push(r.timing);
+      words.push([(WHEN[r.timing] | ACTION[r.action] << 4 | (PER[r.per] || 0) << 10 | (r.optional ? 1 : 0) << 13 | (r.n || 1) << 16) >>> 0,
+        r.cost ? (COST[r.cost] | (r.costN || 0) << 16) >>> 0 : 0]);
     }
     return { words, problems };
   }
@@ -133,7 +138,7 @@ const GC = (() => {
   function build(cards) {
     if (!cards.length) return new Uint8Array(0);
     const parts = [], records = [];
-    let at = 16 + 32 * cards.length;
+    let at = 16 + RECORD * cards.length;
     const add = (bytes, align) => { const pad = -at & (align - 1); if (pad) parts.push(new Uint8Array(pad)); at += pad; const o = at; parts.push(bytes); at += bytes.length; return o; };
     const text = (s, max) => {
       const chars = Array.from(s.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ')).slice(0, max).join('');
@@ -154,13 +159,13 @@ const GC = (() => {
     out.set(new TextEncoder().encode('TFGC'));
     v.setUint32(4, VERSION, true); v.setUint32(8, cards.length, true); v.setUint32(12, atlasAt, true);
     records.forEach(([c, ...offsets], i) => {
-      const o = 16 + 32 * i;
+      const o = 16 + RECORD * i;
       out.set([c.slot, c.card.head[4], c.card.head[2], c.card.head[3]], o);
       v.setUint16(o + 4, stat(c.card.atk), true); v.setUint16(o + 6, stat(c.card.def), true);
       offsets.forEach((n, k) => v.setUint32(o + 8 + 4 * k, n, true));
-      effects(c.card, c.like).words.forEach((w, k) => v.setUint32(o + 24 + 4 * k, w, true));
+      effects(c.card, c.like).words.flat().forEach((w, k) => v.setUint32(o + 24 + 4 * k, w, true));
     });
-    let pos = 16 + 32 * cards.length;
+    let pos = 16 + RECORD * cards.length;
     for (const p of parts) { out.set(p, pos); pos += p.length; }
     return out;
   }

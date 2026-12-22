@@ -4,6 +4,9 @@
    then applies the cards that change the outcome. show: send the cards' animations to the host;
    check: only a prediction (no change that must happen once). */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 typedef struct DuelFighter {           /* duel_special.act[p] seen as a monster in battle */
     int player;
@@ -514,6 +517,11 @@ static inline void duel_battle_keep(DuelFighter *me, unsigned int mp, const int 
     if (me->destroyed && card_is_in_group_158d(me->id) && duel_slot_has_effect(mp, 0xB, 0x1594)) {
         me->destroyed = 0;
     }
+#ifndef __MWERKS__
+    if (host_slot_rule(mp, *mz, HOST_ACTION_BATTLE_PROOF)) { /* the player's own cards */
+        me->destroyed = 0;
+    }
+#endif
     if (duel_slot_affected_ex(mp, *mz, 0x150A)) {
         me->destroyed = 0;
     }
@@ -656,6 +664,11 @@ void duel_088482F8(int show, int check)
                         break;
                     }
                 }
+#ifndef __MWERKS__
+                if (host_slot_rule(p, ATK_ZONE, HOST_ACTION_PIERCING)) { /* the player's own cards */
+                    bypass = 1;
+                }
+#endif
                 if (REF_OPEN(ref, 1) && duel_slot_has_effect(p, 0xB, 0x15F2)) {
                     bypass = 1;
                 }

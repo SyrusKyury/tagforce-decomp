@@ -6,6 +6,9 @@
 #include "psp.h"
 #include "game.h"
 #include "card_db.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 int card_is_in_group_198c(int id)
 {
@@ -269,6 +272,9 @@ int card_get_special_group(int id)
     case 0x16AB: case 0x17EE:
         return 2;
     default:
+#ifndef __MWERKS__
+        return host_card_flips(id); /* the player's own cards, platform/pc/cards.c */
+#endif
         return 0;
     }
 }

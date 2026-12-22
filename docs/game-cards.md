@@ -17,7 +17,7 @@ Take the cards out of the decks before removing a patch. A deck with a card that
 | | |
 |---|---|
 | Monsters of the main deck | yes: name, text, type, attribute, level, ATK, DEF, picture |
-| Effects | those made from the editor's choices in the next table, at most 2 per card. The console names the others; the card enters without them. Or the effect of a card of the game, see *Borrowing* |
+| Effects | those made from the editor's choices in the next table, at most 4 per card. The console names the others; the card enters without them. Or the effect of a card of the game, see *Borrowing* |
 | Spells, Traps, Fusion and Ritual Monsters, monsters that cannot be Normal Summoned | refused, with the reason |
 | How many | 120, counting every card ever installed in that browser |
 | Shops, passwords, trades, card album, opponents' decks | the cards do not appear there |
@@ -25,13 +25,18 @@ Take the cards out of the decks before removing a patch. A deck with a card that
 
 ### Effects
 
-| When | Normal Summoned; Summoned in any way; destroyed by battle; once per turn in your Main Phase; as long as it is face-up |
+| When | Normal Summoned; Summoned in any way; flipped face-up; attacks; destroyed by battle; sent to the Graveyard (from the field, the hand or the deck); in your Standby Phase; once per turn in your Main Phase; as long as it is face-up |
 |---|---|
-| **What** | damage, life points, draw, destroy all monsters of the opponent; choose 1 monster of the opponent: destroy, banish, return to the hand; choose 1 of yours: ATK or DEF until the end of the turn; as long as it is face-up: own ATK, own DEF |
+| **What** | damage, life points, draw, destroy all monsters of the opponent, add a monster from the deck to the hand |
+| **With a choice** | 1 monster of the opponent: destroy, banish, return to the hand; 1 Spell or Trap of the opponent: destroy; 1 of your monsters: ATK or DEF until the end of the turn; 1 monster of your Graveyard: Special Summon |
+| **As long as it is face-up** | ATK or DEF for itself or for all your monsters; piercing damage; two attacks; direct attacks; not destroyed by battle; not destroyed by effects; not chosen by the opponent's effects; cannot attack |
 | **How much** | fixed, or for each monster in your Graveyard, card in your hand, monster your opponent controls, where the editor offers it |
+| **Cost** | life points (never the last ones), discarded cards, the card itself |
 | **You can** | the game asks the person; the computer player decides by the game's own rules |
 
-Not yet: the other choices, costs, scripts written by hand. A card has at most one effect for the same moment.
+Not yet: effects usable in the opponent's turn, scripts written by hand. A card has one effect for the same moment. The game cannot tell
+some moments apart, so these pairs do not fit on one card: Normal Summoned and Summoned in any way, flipped and Summoned in any way,
+destroyed by battle and sent to the Graveyard. A card with an effect for being flipped is a Flip monster for the game's other cards.
 
 ### Borrowing the effect of a card of the game
 
@@ -48,7 +53,7 @@ resolves its effect with the functions of that card.
 - **Only effects that the person activates by hand can start** (tested with a stand-in effect). What happens when a card is Summoned, attacks,
   is destroyed, or as long as it is on the field is a `switch` on the card's own number in the summon, battle and `field_stats.c` code, which
   never asks for the donor: borrowing such an effect does nothing. Use the editor's choices for those.
-- A borrowed effect takes one of the two places. An effect from the editor for the same moment comes first.
+- A borrowed effect takes one of the four places. An effect from the editor for the same moment comes first.
 - Side effect: from that call on, the action of the card carries the donor's number, so something that shows or looks up the card by
   `a->id` afterwards sees the donor (its name in a message, for instance) and not the card of the player.
 - **Unknown, not tested in a duel:** some of the game's effect handlers read the card's number or compare it with lists of the game's cards,
@@ -62,8 +67,8 @@ resolves its effect with the functions of that card.
 - `platform/pc/cards.c` checks the file and extends the card tables when the game has loaded them (`card_db_load`). The pictures, the
   collection and the lists ask it through `include/host_cards.h`. All of it is outside of what the original compiler sees.
 - `include/host_effects.h` runs the effects: one set of handlers for the engine's card tables (`src/libduel_eng/card_desc.c`), reading the
-  word the page wrote. The moments come from the summon (`ai_08820618.c`) and the battle (`leave_field.c`), continuous and temporary ATK and
-  DEF from `field_stats.c`. Asking, choosing, answering and protections are the game's own functions.
+  words the page wrote. The places where the engine names its own cards one by one (summon, attack, battle, Graveyard, Standby Phase, ATK and
+  DEF, rules of a monster) ask `host_card_effect` or `host_slot_rule` too. Asking, choosing, paying and protections are the game's own functions.
 - A card gets a number the disc does not use and no rule mentions (`platform/pc/card_ids.h`). **The order of that table is part of the save
   format**; `python3 tools/free_card_ids.py` checks it when new code is decompiled.
 - The browser remembers the place of each card by its `id`, so a save finds the same card after patches come and go. Clearing the site's
@@ -74,5 +79,5 @@ resolves its effect with the functions of that card.
 `python3 -m unittest discover -s tests/game-cards` compiles the game's card code for wasm32 and runs it, `card_desc.c` with synthetic effect
 tables too, to check the borrowed number (needs clang, wasm-ld, node).
 `python3 -m unittest discover -s tests/game-duel` links the game's whole duel engine for i386 Linux and plays the effects, the person's and
-the computer's (needs gcc and ld for i386, node). Its tables of card effects are zeros, so how these effects mix with the game's own cards is
+the computer's, with whole battles (needs gcc and ld for i386, node). Its tables of card effects are zeros, so how these effects mix with the game's own cards is
 not tested. `python3 tests/game-cards/page_check.py` uses the menu in Chromium. All run in the workflow *Browser pages*.

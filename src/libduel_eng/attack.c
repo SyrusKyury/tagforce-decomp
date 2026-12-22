@@ -1,6 +1,9 @@
 // @range 0x088EBF44-0x088EC5D8
 /* Whether monster z of player p may declare an attack: restrictions by card, state and effects. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 #include "card_db.h"
 
 int duel_count_monsters(unsigned int p);
@@ -58,6 +61,11 @@ int duel_attack_forbidden(unsigned int p, int z)
                 break;
             }
         }
+#ifndef __MWERKS__
+        if (host_slot_rule(p, z, HOST_ACTION_TWO_ATTACKS)) { /* the player's own cards */
+            return 0;
+        }
+#endif
         if (duel_slot_effect_kind(p, z, 0x16CB, 4)) {
             return 0;
         }

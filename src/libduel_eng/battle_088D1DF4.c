@@ -2,6 +2,9 @@
 /* Results of a battle: destroying or moving the cards that fought (duel_special.slot[i]: 0 attacker,
    1 target) and the commands to the presentation. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 #include "card_db.h"
 
 void duel_cmd(unsigned short cmd, unsigned short a, unsigned short b, unsigned short c);
@@ -94,6 +97,11 @@ int duel_088D1F1C(DuelAct *a, int i)
     if (duel_act_immune(a, q, z) != 0) {
         return 0;
     }
+#ifndef __MWERKS__
+    if (host_slot_rule(q, z, HOST_ACTION_EFFECT_PROOF)) { /* the player's own cards */
+        return 0;
+    }
+#endif
     if (id != 0) {
         unsigned int f = 2;
         int grave = !((duel_088DFCC8(uid) != 0 ^ 1) || card_is_attribute9(id) != 0);

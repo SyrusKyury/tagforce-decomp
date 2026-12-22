@@ -36,11 +36,11 @@ return Effect.trigger {
 }
 """
 
-# the effect words of the first two cards
+# the effects of the first two cards: word and cost
 WORDS = """(async () => {
   const f = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('tagforce-cards')).getFileHandle('cards.bin');
   const v = new DataView(await (await f.getFile()).arrayBuffer());
-  return JSON.stringify([40, 44, 72, 76].map((at) => v.getUint32(at, true)));
+  return JSON.stringify([40, 44, 96, 100].map((at) => v.getUint32(at, true)));
 })()"""
 
 HANDOVER = """(async () => {

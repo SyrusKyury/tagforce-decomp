@@ -2,6 +2,9 @@
 /* Whether the card being activated may target or affect monster z of player p, and a few counts of
    cards on the field. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 #include "card_db.h"
 
 extern int duel_targeting_off;         /* 0x08914910 */
@@ -31,6 +34,11 @@ int duel_act_can_target(DuelAct *a, unsigned int p, int z)
     if (duel_targeting_off) {
         return 1;
     }
+#ifndef __MWERKS__
+    if (p != (a->player ^ a->opp) && host_slot_rule(p, z, HOST_ACTION_UNTARGETABLE)) { /* the player's own cards */
+        return 0;
+    }
+#endif
     if (z < 5) {
         if (!(duel.players[p & 1].field[z].flags >> 5 & 1)) {
             switch (field_get_card(p, z)) {

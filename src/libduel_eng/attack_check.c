@@ -2,6 +2,9 @@
 /* Monster z of player p may attack now: protections, effects that stop attacks, card-specific
    conditions, and (when `arg`) the conditions that depend on its stats and on life points. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 #include "card_db.h"
 
 extern unsigned int duel_view_player;
@@ -50,6 +53,11 @@ int duel_attack_check(unsigned int p, int z, int arg)
     if (duel.players[p & 1].field[z].flags >> 24 & 1) {
         goto fail;
     }
+#ifndef __MWERKS__
+    if (host_slot_rule(p, z, HOST_ACTION_CANNOT_ATTACK)) { /* the player's own cards */
+        goto fail;
+    }
+#endif
     if (duel_field_protected(p, z)) {
         if (p == duel_view_player) {
             duel_err = 0x10;

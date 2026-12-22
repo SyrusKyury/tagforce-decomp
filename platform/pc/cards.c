@@ -33,7 +33,7 @@ void __libc_free(void *);
 #define MEDIUM_BYTES 2048
 #define ATLAS_BYTES (0x80 + 512 * 256 * 2)
 #define HEADER_BYTES 16
-#define RECORD_BYTES 32
+#define RECORD_BYTES 56             /* the last 8 words: word and cost of each effect */
 #define FILE_MAX_BYTES (4 * 1024 * 1024)
 
 typedef unsigned char u8;
@@ -73,28 +73,37 @@ static int block_ok(u32 off, u32 bytes, u32 size)
     return off >= HEADER_BYTES && (off & 15) == 0 && off <= size && size - off >= bytes;
 }
 
-static int effect_ok(u32 e)
+static int effect_ok(u32 e, u32 cost)
 {
-    u32 when = HOST_EFFECT_WHEN(e), action = HOST_EFFECT_ACTION(e);
+    u32 when = HOST_EFFECT_WHEN(e), action = HOST_EFFECT_ACTION(e), n = HOST_COST_AMOUNT(cost);
 
     if (e == 0)
-        return 1;
+        return cost == 0;
     if (when == HOST_WHEN_BORROWED)
-        return (e & 0xFFF0) == 0 && HOST_EFFECT_AMOUNT(e) >= FIRST_ID && HOST_EFFECT_AMOUNT(e) < GAME_ID_END;
-    if (when < 1 || when > HOST_WHEN_ALWAYS || action < 1 || action > HOST_ACTION_BOOST_DEF || HOST_EFFECT_PER(e) > HOST_PER_THEIR_FIELD
+        return (e & 0xFFF0) == 0 && HOST_EFFECT_AMOUNT(e) >= FIRST_ID && HOST_EFFECT_AMOUNT(e) < GAME_ID_END && cost == 0;
+    if (when < 1 || when > HOST_WHEN_FLIPPED || action < 1 || action > HOST_ACTION_CANNOT_ATTACK || HOST_EFFECT_PER(e) > HOST_PER_THEIR_FIELD
         || HOST_EFFECT_AMOUNT(e) < 1 || HOST_EFFECT_AMOUNT(e) > 10000)
         return 0;
-    return (when == HOST_WHEN_ALWAYS) == (action == HOST_ACTION_ATK || action == HOST_ACTION_DEF);
+    switch (HOST_COST_KIND(cost)) {
+    case HOST_COST_NONE: if (n != 0) return 0; break;
+    case HOST_COST_LIFE: if (n < 1 || n > 10000) return 0; break;
+    case HOST_COST_DISCARD: if (n < 1 || n > 10) return 0; break;
+    case HOST_COST_TRIBUTE: if (n != 0 || when != HOST_WHEN_MANUAL) return 0; break;
+    default: return 0;
+    }
+    if (when == HOST_WHEN_ALWAYS && cost != 0)
+        return 0;
+    return (when == HOST_WHEN_ALWAYS) == (action == HOST_ACTION_ATK || action == HOST_ACTION_DEF || action >= HOST_ACTION_ALL_ATK);
 }
 
 static const char *problem(u32 size)
 {
-    u32 n, i;
+    u32 n, i, k;
     u8 used[HOST_CARDS_MAX] = { 0 };
 
     if (size < HEADER_BYTES || memcmp(file, "TFGC", 4) != 0)
         return "not a card file";
-    if (rd32(file + 4) != 2)
+    if (rd32(file + 4) != 3)
         return "made for another version";
     n = rd32(file + 8);
     if (n < 1 || n > HOST_CARDS_MAX || size < HEADER_BYTES + n * RECORD_BYTES)
@@ -112,8 +121,9 @@ static const char *problem(u32 size)
             return "wrong text";
         if (!block_ok(rd32(r + 16), GIM_BYTES, size) || !block_ok(rd32(r + 20), MEDIUM_BYTES, size))
             return "wrong picture";
-        if (!effect_ok(rd32(r + 24)) || !effect_ok(rd32(r + 28)))
-            return "wrong effect";
+        for (k = 0; k < HOST_EFFECTS; k++)
+            if (!effect_ok(rd32(r + 24 + 8 * k), rd32(r + 28 + 8 * k)))
+                return "wrong effect";
     }
     return 0;
 }
@@ -254,35 +264,63 @@ unsigned int host_card_effect_at(int id, int i)
 {
     int slot = host_card_slot(id);
 
-    return slot >= 0 ? rd32(record_of_slot[slot] + 24 + 4 * i) : 0;
+    return slot >= 0 ? rd32(record_of_slot[slot] + 24 + 8 * i) : 0;
 }
 
-unsigned int host_card_effect(int id, int moment)
+static int is_flip(int moment)
+{
+    return moment == HOST_MOMENT_FLIP_SUMMON || moment == HOST_MOMENT_FLIPPED_POSITION || moment == HOST_MOMENT_FLIPPED || moment == HOST_MOMENT_FLIPPED_BATTLE;
+}
+
+/* The effect of a card for a moment, -1 when it has none. */
+static int find_effect(int id, int moment)
 {
     int i;
 
-    for (i = 0; i < 2; i++) {
-        u32 e = host_card_effect_at(id, i);
+    for (i = 0; i < HOST_EFFECTS; i++) {
         int fits = 0;
 
-        switch (HOST_EFFECT_WHEN(e)) {
+        switch (HOST_EFFECT_WHEN(host_card_effect_at(id, i))) {
         case HOST_WHEN_NORMAL_SUMMON: fits = moment == HOST_MOMENT_NORMAL_SUMMON; break;
         case HOST_WHEN_SUMMON: fits = moment >= HOST_MOMENT_NORMAL_SUMMON && moment <= HOST_MOMENT_SPECIAL_SUMMON; break;
         case HOST_WHEN_DESTROYED_BATTLE: fits = moment == HOST_MOMENT_BATTLE; break;
         case HOST_WHEN_MANUAL: fits = moment == HOST_MOMENT_MANUAL; break;
         case HOST_WHEN_ALWAYS: fits = moment == HOST_MOMENT_ALWAYS; break;
+        case HOST_WHEN_ATTACKS: fits = moment == HOST_MOMENT_ATTACK; break;
+        case HOST_WHEN_TO_GRAVEYARD: fits = moment == HOST_MOMENT_BATTLE || (moment >= HOST_MOMENT_FROM_FIELD && moment <= HOST_MOMENT_SENT); break;
+        case HOST_WHEN_STANDBY: fits = moment == HOST_MOMENT_STANDBY; break;
+        case HOST_WHEN_FLIPPED: fits = is_flip(moment); break;
         }
         if (fits)
-            return e;
+            return i;
     }
-    return 0;
+    return -1;
+}
+
+unsigned int host_card_effect(int id, int moment)
+{
+    int i = find_effect(id, moment);
+
+    return i >= 0 ? host_card_effect_at(id, i) : 0;
+}
+
+unsigned int host_card_cost(int id, int moment)
+{
+    int i = find_effect(id, moment);
+
+    return i >= 0 ? rd32(record_of_slot[host_card_slot(id)] + 28 + 8 * i) : 0;
+}
+
+int host_card_flips(int id)
+{
+    return HOST_EFFECT_WHEN(host_card_effect(id, HOST_MOMENT_FLIPPED)) == HOST_WHEN_FLIPPED;
 }
 
 int host_card_effect_donor(int id)
 {
     int i;
 
-    for (i = 0; i < 2; i++) {
+    for (i = 0; i < HOST_EFFECTS; i++) {
         u32 e = host_card_effect_at(id, i);
 
         if (HOST_EFFECT_WHEN(e) == HOST_WHEN_BORROWED)

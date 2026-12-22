@@ -1,6 +1,9 @@
 // @range 0x088420F4-0x08842C24
 /* Computer player: step machine of the standby phase (cards that act at the start of the turn, then the check tables). */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 typedef int (*DuelAiCheck)(unsigned int p);
 
@@ -34,6 +37,9 @@ void duel_088CC594(unsigned int p, int z, int n, int id);
 int duel_slot_value_1909(unsigned int p, int z);
 int duel_card_can_affect(unsigned int p, int z, unsigned short id, int zone, int arg);
 unsigned int duel_slot_min_1130(unsigned int, int);
+#ifndef __MWERKS__
+int duel_0884F30C(unsigned int code, int uid, int arg);
+#endif
 
 /* duel_w_08919600 (passo da máquina) é duel.unk37a4: lido como campo por ponteiro, o mwcc mantém o duel_w_08919600++ do fim
    do caso 6 que o caso 7 sobrescreve (com o símbolo avulso ele elimina o store) */
@@ -229,6 +235,17 @@ int duel_088420F4(void)
         }
         DSTEP = 10;
     case 10:
+#ifndef __MWERKS__
+        for (; duel_w_08919608 < 5; duel_w_08919608++) { /* the player's own cards, include/host_effects.h */
+            z = duel_w_08919608;
+            id = duel.players[me].field[z].card.id;
+            if (SLOT_ACTIVE(&duel.players[me].field[z]) && host_card_effect(id, HOST_MOMENT_STANDBY) != 0 &&
+                duel_0884F30C((p << 31 & 0x80000000) | 0xA200000 | (z << 16 & 0x1F0000) | id, CARD_UID(duel.players[me].field[z].card), 0) != 0) {
+                duel_w_08919608++;
+                return 0;
+            }
+        }
+#endif
         DSTEP++;
         duel_w_08919604 = 0;
         duel_w_08919608 = 0;

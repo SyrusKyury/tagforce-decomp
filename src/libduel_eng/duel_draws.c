@@ -3,6 +3,9 @@
 /* LP payment, drawing cards, sending cards from the deck and the D zone, with their commands to the
    presentation. The long step functions are kept in asm. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 #include "card_db.h"
 
 typedef struct DuelLpEv {
@@ -497,6 +500,11 @@ void duel_088C5E78(unsigned int p, unsigned int n, int x, int y)
 #endif
                 break;
             }
+#ifndef __MWERKS__
+            if (host_card_effect(id, HOST_MOMENT_FROM_DECK) != 0) { /* the player's own cards, include/host_effects.h */
+                duel_0884F30C((p << 31 & 0x80000000 | 0x384E0000) | id, CARD_UID(*c), *(int *)&ev);
+            }
+#endif
             if (card_get_type(id) == 9) {
                 for (z = 0; z <= 4; z++) {
                     if (duel_slot_e8170((int)c->owner, z, 0x1A8D)) {
@@ -562,6 +570,11 @@ void duel_088C626C(unsigned int p, unsigned int uid, int x)
 #endif
         break;
     }
+#ifndef __MWERKS__
+    if (host_card_effect(id, HOST_MOMENT_FROM_DECK) != 0) {
+        duel_0884F30C((o << 31 & 0x80000000 | 0x384E0000) | id, uid, *(int *)&ev);
+    }
+#endif
     if (card_get_type(id) == 9) {
         for (i = 0; i <= 4; i++) {
             if (duel_slot_e8170(o, i, 0x1A8D)) {
@@ -795,6 +808,13 @@ void duel_088C6BC8(unsigned int p, int z, int i, DuelCard *c, int x)
             f = 1;
         }
         break;
+#ifndef __MWERKS__
+    default:
+        if (!ban && host_card_effect(id, HOST_MOMENT_SENT) != 0) { /* the player's own cards */
+            f = 1;
+        }
+        break;
+#endif
     case 0x1A62:
         if (!ban) {
             duel_088C77D4(o, id, (unsigned short)((unsigned char)((o == duel_turn_player) + 1) << 4 | 1), CARD_UID(*c));
