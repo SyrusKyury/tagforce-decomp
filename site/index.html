@@ -5,7 +5,7 @@
 <title>YuGiOh Ultimate Force · project progress</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=contribution-prompts-1">
 </head>
 <body>
 <header class="top">
@@ -14,7 +14,7 @@
     <h1>YuGiOh Ultimate Force</h1>
     <p class="lede">Follow community feature proposals and the data-driven duel module: cards you can inspect, edit and create without rebuilding the game.</p>
   </div>
-  <nav><a href="demo/cards.html">Card editor</a><a id="repo-link" href="#">Repository</a><a id="how-link" href="#">How to contribute</a><a href="#features">Feature roadmap</a></nav>
+  <nav><a href="demo/cards.html">Card editor</a><a id="repo-link" href="#">Repository</a><a id="how-link" href="#">How to contribute</a><a href="#features">Feature roadmap</a><a href="#contribute">LLM prompts</a></nav>
 </header>
 
 <main>
@@ -37,18 +37,32 @@
     <div class="filters" id="feature-filters" role="group" aria-label="Filter community features"></div>
     <div id="feature-list" class="items" aria-live="polite"><p class="empty">Loading community roadmap…</p></div>
   </section>
-  <section aria-labelledby="h-join" class="join">
-    <h2 id="h-join">Help with Claude</h2>
-    <ol class="steps">
-      <li><strong>Install Docker</strong> and git. Docker holds every tool, so Windows, macOS and Linux work the same.</li>
-      <li>Fork the repository, clone it, and run <code>docker compose run --rm dev</code>. Log in once with <code>gh auth login</code> and <code>claude</code>.</li>
-      <li><strong>Paste this prompt</strong> into Claude. It offers you the parts that are ready, then does the claim, the work and the pull request with you. You stay responsible for what it sends.</li>
-    </ol>
-    <div class="prompt">
-      <pre id="prompt" tabindex="0"></pre>
-      <button type="button" id="copy-prompt" class="copy">Copy prompt</button>
+  <section id="contribute" aria-labelledby="h-join" class="join">
+    <h2 id="h-join">Contribute with your LLM</h2>
+    <p>Use your preferred coding agent with GitHub access. Choose the prompt that matches what you want to do.</p>
+    <p class="hint">Install git and Python, and authenticate with <code>gh auth login</code>.
+      For tasks needing the project toolchain, use <code>docker compose run --rm dev</code>.
+      <a id="win-link" href="https://github.com/SyrusKyury/tagforce-decomp/blob/main/docs/COLLABORATION.md#quick-start-install-docker-then-paste-a-prompt">Setup guide</a></p>
+    <div class="prompt-grid">
+      <article class="prompt-card">
+        <h3>Create a new feature</h3>
+        <p>Describe an idea. Your agent submits a request, waits for approval and prepares a complete engineering plan.</p>
+        <div class="prompt">
+          <pre id="create-feature-prompt" tabindex="0" aria-label="Create a feature prompt">Loading prompt…</pre>
+          <button type="button" id="copy-create-feature" class="copy" disabled>Copy prompt</button>
+        </div>
+        <p class="meta"><a href="https://github.com/SyrusKyury/tagforce-decomp/blob/main/site/prompts/create-feature.md">Source in repository</a><a href="prompts/create-feature.md">Open prompt</a></p>
+      </article>
+      <article class="prompt-card">
+        <h3>Contribute to existing work</h3>
+        <p>Find a ready task, claim it, implement the approved contract, run tests and submit a PR.</p>
+        <div class="prompt">
+          <pre id="contribute-prompt" tabindex="0" aria-label="Contribute to existing work prompt">Loading prompt…</pre>
+          <button type="button" id="copy-contribute" class="copy" disabled>Copy prompt</button>
+        </div>
+        <p class="meta"><a href="https://github.com/SyrusKyury/tagforce-decomp/blob/main/site/prompts/contribute.md">Source in repository</a><a href="prompts/contribute.md">Open prompt</a></p>
+      </article>
     </div>
-    <p class="hint">Only reading and writing text or portable code? Git and Python are enough, no Docker. <a id="win-link" href="#">Step by step</a></p>
   </section>
 
   <section aria-labelledby="h-progress">
@@ -89,6 +103,6 @@
 </main>
 
 <footer><span id="stamp"></span><span id="note"></span></footer>
-<script src="app.js"></script>
+<script src="app.js?v=contribution-prompts-1"></script>
 </body>
 </html>

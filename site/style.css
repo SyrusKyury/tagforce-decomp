@@ -103,3 +103,10 @@ code { font: 13px ui-monospace, monospace; background: var(--card); border: 1px 
 .feature-map .bar [data-s="pending publication"] {
   background: repeating-linear-gradient(45deg, var(--sq0) 0 3px, var(--blocked) 3px 4px);
 }
+
+.prompt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr)); gap: 16px; }
+.prompt-card { display: grid; align-content: start; gap: 10px; padding: 16px; border: 1px solid var(--line); background: var(--card); border-radius: 12px; }
+.prompt-card h3, .prompt-card p { margin: 0; }
+.prompt-card h3 { font-size: 17px; }
+.prompt-card .prompt pre { height: 18rem; padding-top: 40px; padding-right: 16px !important; }
+.copy:disabled { opacity: .5; cursor: not-allowed; }

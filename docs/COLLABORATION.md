@@ -27,8 +27,9 @@ claude                       # log in to Claude Code
 # 4. paste the prompt from the progress page (or the one of a part) into Claude
 ```
 
-The [progress page](https://syruskyury.github.io/tagforce-decomp/) has the prompt with a *Copy* button, and one for each
-part that is ready. The agent then proposes a part, opens the claim, works in its own worktree and opens the pull
+The [progress page](https://syruskyury.github.io/tagforce-decomp/#contribute) has two official copyable prompts:
+[create a feature](../site/prompts/create-feature.md) or [contribute to existing work](../site/prompts/contribute.md).
+It also offers a task-specific prompt for each ready part. The agent then proposes a part, opens the claim, works in its own worktree and opens the pull
 request. Your disc is not needed unless the part asks for runtime evidence. Then **put your ISO in the repository folder**
 (`*.iso` is gitignored and `.dockerignore` keeps it out of the image), run `python3 tools/prepare_disc.py <file>.iso`
 inside the container, and follow [Running the game from the container](#running-the-game-from-the-container).

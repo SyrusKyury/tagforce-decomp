@@ -124,6 +124,10 @@ amend the approved plan through review and add new task IDs before final accepta
 
 ## Copyable prompts
 
+Start with the complete [feature request and design prompt](../../site/prompts/create-feature.md)
+or [existing work prompt](../../site/prompts/contribute.md). The shorter prompts below
+apply to specific assigned design or implementation tasks.
+
 Design lead:
 
 ```text

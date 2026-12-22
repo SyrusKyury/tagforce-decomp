@@ -9,7 +9,7 @@ function element(tag) {
   return {tag, dataset: {}, children: [], append(...children) { this.children.push(...children); }};
 }
 const context = vm.createContext({
-  document: {createElement: element},
+  document: {createElement: element, getElementById: () => element("div")},
   // The data loader is exercised by the Python progress-site selftest.
   fetch: () => new Promise(() => {})
 });
@@ -43,3 +43,35 @@ const proposed = context.featureCard({id: 'F8', title: 'Idea', number: 8, state:
   plan: false, tasks: []}, 'https://github.com/example/repo');
 assert.equal(descendants(proposed, n => n.className === 'sq').length, 0);
 console.log('Feature map tests passed');
+
+// The two starter prompts are loaded independently of the progress data.
+async function testPrompts() {
+  let copied;
+  context.navigator = {clipboard: {writeText: async (value) => { copied = value; }}};
+  context.setTimeout = () => {};
+  for (const filename of ['create-feature.md', 'contribute.md']) {
+    const expected = fs.readFileSync(path.join(__dirname, '../site/prompts', filename), 'utf8');
+    context.fetch = async (url, options) => {
+      assert.equal(url, 'prompts/' + filename);
+      assert.equal(options.cache, 'no-cache');
+      return {ok: true, text: async () => expected};
+    };
+    const pre = element('pre'), button = {disabled: true, textContent: 'Copy prompt'};
+    await context.loadPrompt('prompts/' + filename, pre, button);
+    assert.equal(pre.textContent, expected);
+    assert.equal(button.disabled, false);
+    await button.onclick();
+    assert.equal(copied, expected);
+  }
+  for (const fetch of [async () => ({ok: false, status: 404}),
+    async () => ({ok: true, text: async () => '   '}),
+    async () => { throw Error('offline'); }]) {
+    context.fetch = fetch;
+    const pre = element('pre'), button = {disabled: true};
+    await context.loadPrompt('prompts/create-feature.md', pre, button);
+    assert.equal(button.disabled, true);
+    assert.match(pre.textContent, /repository source link/);
+  }
+  console.log('Starter prompt tests passed');
+}
+testPrompts().catch(error => { console.error(error); process.exitCode = 1; });
