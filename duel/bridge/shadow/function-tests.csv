@@ -1,0 +1,42 @@
+function,configuration,test,contract,counterexample
+duel_shadow.c/is_ws,c17,formatting_that_does_not_change_meaning_is_not_a_difference,JSON whitespace,Space inside strings ignored
+duel_shadow.c/string_end,c17,formatting_that_does_not_change_meaning_is_not_a_difference,Closing quote with escapes,Escaped quote ends string
+duel_shadow.c/string_end,c17,malformed_json_is_refused_with_the_line_and_the_side,Closing quote with escapes,Escaped quote ends string
+duel_shadow.c/value_end,c17,malformed_json_is_refused_with_the_line_and_the_side,"Value extent, bounded depth",Unbounded recursion
+duel_shadow.c/value_end,c17,fields_are_walked_in_sorted_order_and_nested_paths_are_named,"Value extent, bounded depth",Unbounded recursion
+duel_shadow.c/split,c17,fields_are_walked_in_sorted_order_and_nested_paths_are_named,"Members of an object or array, bounded",Overflow
+duel_shadow.c/split,c17,a_field_present_on_one_side_only_is_reported_as_absent,"Members of an object or array, bounded",Overflow
+duel_shadow.c/split,c17,malformed_json_is_refused_with_the_line_and_the_side,"Members of an object or array, bounded",Overflow
+duel_shadow.c/normalise,c17,formatting_that_does_not_change_meaning_is_not_a_difference,"Whitespace removed outside strings, bounded",Meaning change by formatting
+duel_shadow.c/normalise,c17,long_values_are_cut_in_the_report_and_bad_arguments_refused,"Whitespace removed outside strings, bounded",Meaning change by formatting
+duel_shadow.c/raw_equal,c17,formatting_that_does_not_change_meaning_is_not_a_difference,Meaning equality,False difference
+duel_shadow.c/raw_equal,c17,equal_traces_report_no_difference,Meaning equality,False difference
+duel_shadow.c/set_text,c17,long_values_are_cut_in_the_report_and_bad_arguments_refused,Bounded copy,Overflow
+duel_shadow.c/set_text,c17,the_repository_fixture_difference_is_found,Bounded copy,Overflow
+duel_shadow.c/key_cmp,c17,fields_are_walked_in_sorted_order_and_nested_paths_are_named,Total order of keys,Unstable order
+duel_shadow.c/sort_items,c17,fields_are_walked_in_sorted_order_and_nested_paths_are_named,Sorted keys,Order dependence
+duel_shadow.c/fill,c17,the_repository_fixture_difference_is_found,Report fields with <absent>,Wrong side filled
+duel_shadow.c/fill,c17,a_field_present_on_one_side_only_is_reported_as_absent,Report fields with <absent>,Wrong side filled
+duel_shadow.c/walk,c17,the_repository_fixture_difference_is_found,"First differing leaf, depth first, sorted keys",Later difference reported first
+duel_shadow.c/walk,c17,only_the_first_difference_is_reported,"First differing leaf, depth first, sorted keys",Later difference reported first
+duel_shadow.c/walk,c17,fields_are_walked_in_sorted_order_and_nested_paths_are_named,"First differing leaf, depth first, sorted keys",Later difference reported first
+duel_shadow.c/walk,c17,a_field_present_on_one_side_only_is_reported_as_absent,"First differing leaf, depth first, sorted keys",Later difference reported first
+duel_shadow.c/walk,c17,formatting_that_does_not_change_meaning_is_not_a_difference,"First differing leaf, depth first, sorted keys",Later difference reported first
+duel_shadow.c/seq_of,c17,the_repository_fixture_difference_is_found,seq of the record,Wrong seq
+duel_shadow.c/seq_of,c17,a_missing_or_extra_record_is_reported_at_the_first_absent_line,seq of the record,Wrong seq
+duel_shadow.c/next_line,c17,blank_lines_do_not_shift_the_reported_line,Skips blank lines,Line shift
+duel_shadow.c/next_line,c17,a_missing_or_extra_record_is_reported_at_the_first_absent_line,Skips blank lines,Line shift
+duel_shadow.c/object_line,c17,malformed_json_is_refused_with_the_line_and_the_side,A line is exactly one object,Garbage accepted
+duel_shadow.c/trim,c17,formatting_that_does_not_change_meaning_is_not_a_difference,Whitespace trimmed,Padding differences
+duel_shadow.c/trim,c17,malformed_json_is_refused_with_the_line_and_the_side,Whitespace trimmed,Padding differences
+duel_shadow.c/shadow_compare,c17,equal_traces_report_no_difference,First difference or none; no partial report on bad input,Wrong first difference
+duel_shadow.c/shadow_compare,c17,the_repository_fixture_difference_is_found,First difference or none; no partial report on bad input,Wrong first difference
+duel_shadow.c/shadow_compare,c17,only_the_first_difference_is_reported,First difference or none; no partial report on bad input,Wrong first difference
+duel_shadow.c/shadow_compare,c17,a_missing_or_extra_record_is_reported_at_the_first_absent_line,First difference or none; no partial report on bad input,Wrong first difference
+duel_shadow.c/shadow_compare,c17,malformed_json_is_refused_with_the_line_and_the_side,First difference or none; no partial report on bad input,Wrong first difference
+duel_shadow.c/shadow_compare,c17,long_values_are_cut_in_the_report_and_bad_arguments_refused,First difference or none; no partial report on bad input,Wrong first difference
+duel_shadow.c/shadow_compare,c17,blank_lines_do_not_shift_the_reported_line,First difference or none; no partial report on bad input,Wrong first difference
+duel_shadow.c/shadow_describe,c17,equal_traces_report_no_difference,"One line of text, bounded",Overflow
+duel_shadow.c/shadow_describe,c17,the_repository_fixture_difference_is_found,"One line of text, bounded",Overflow
+duel_shadow.c/shadow_describe,c17,a_missing_or_extra_record_is_reported_at_the_first_absent_line,"One line of text, bounded",Overflow
+duel_shadow.c/shadow_describe,c17,long_values_are_cut_in_the_report_and_bad_arguments_refused,"One line of text, bounded",Overflow
