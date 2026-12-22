@@ -81,7 +81,7 @@ W08-F,W08,core,W08-E,duel/core/summon/solver,"Material solver: flexible versus c
 W08-G,W08,core,W08-F W03-D,duel/core/summon/destinations,Material destinations by route,T10,PLANNED,
 W08-H,W08,core,W08-B W08-C,duel/core/summon/denied,Denied summon and its distinct windows,T10,PLANNED,
 W08-I,W08,core,W08-G W05-A,duel/core/summon/history,Direct and effect-driven summon history,T10,PLANNED,
-W09-A,W09,core,W05-I W03-F,duel/core/rules/chain-model,"Chain link model: links, spell speed and the chain state",T12,PLANNED,
+W09-A,W09,core,W05-I W03-F,duel/core/rules/chain-model,"Chain link model: links, spell speed and the chain state",T12,ACCEPTED,
 W09-B,W09,core,W09-A,duel/core/rules/chain-order,Chain resolution order and one activation per link,T12 T13,PLANNED,
 W09-C,W09,core,W09-A W05-J,duel/core/rules/cost,Cost payment; a negated activation keeps the paid cost,T11,PLANNED,
 W09-D,W09,core,W09-B W08-I,duel/core/rules/windows,Trigger windows after events,T11 T12,PLANNED,
