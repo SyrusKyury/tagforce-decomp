@@ -1,0 +1,6 @@
+function,configuration
+duel_windows.c/trig_init,c17
+duel_windows.c/trig_define,c17
+duel_windows.c/matches,c17
+duel_windows.c/trig_event,c17
+duel_windows.c/trig_open_window,c17
