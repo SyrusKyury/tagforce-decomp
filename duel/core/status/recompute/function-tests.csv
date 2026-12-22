@@ -1,0 +1,6 @@
+function,configuration,test,contract,counterexample
+duel_recompute.c/status_effective,c17,t14_observes_2600_2100_then_2300_1800_then_2600_2100_and_back_to_1800,T14 sequence without saved values,Restores a stale old value
+duel_recompute.c/status_effective,c17,only_active_contributions_of_the_same_kind_and_incarnation_count,Filter by state kind incarnation,New incarnation inherits
+duel_recompute.c/status_effective,c17,creation_order_does_not_change_the_result,Order independent,Order dependent result
+duel_recompute.c/status_effective,c17,results_are_clamped_and_large_sums_do_not_wrap,Clamp and 64-bit sum,Wraparound
+duel_recompute.c/status_effective,c17,bad_arguments_are_refused_and_an_empty_store_gives_the_base,Arguments,Crash
