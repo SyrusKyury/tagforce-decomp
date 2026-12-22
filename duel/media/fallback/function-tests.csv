@@ -1,0 +1,20 @@
+function,configuration,test,contract,counterexample
+media_fallback.c/mwarn_init,c17,a_valid_decoded_file_is_used_without_a_warning,Empty log,Stale warnings
+media_fallback.c/mwarn_init,c17,bad_arguments_and_unbounded_limits_are_refused,Empty log,Stale warnings
+media_fallback.c/warn,c17,each_media_fault_falls_back_to_the_same_default_with_one_warning,"One entry per (definition, reason), counted; bounded",Warning flood
+media_fallback.c/warn,c17,a_repeated_failure_warns_once_and_counts,"One entry per (definition, reason), counted; bounded",Warning flood
+media_fallback.c/warn,c17,a_full_log_counts_lost_warnings_but_still_falls_back,"One entry per (definition, reason), counted; bounded",Warning flood
+media_fallback.c/fallback,c17,each_media_fault_falls_back_to_the_same_default_with_one_warning,"Default asset, no dimensions",Reason-dependent fallback
+media_fallback.c/fallback,c17,the_fallback_is_stable_whatever_the_reason,"Default asset, no dimensions",Reason-dependent fallback
+media_fallback.c/fallback,c17,an_absent_optional_file_and_a_down_worker_are_normal_and_do_not_warn,"Default asset, no dimensions",Reason-dependent fallback
+media_fallback.c/media_resolve,c17,a_valid_decoded_file_is_used_without_a_warning,Use or default; MEDIA_DECODE only when the media is wrong,Normal absence warned or corrupt media used
+media_fallback.c/media_resolve,c17,an_absent_optional_file_and_a_down_worker_are_normal_and_do_not_warn,Use or default; MEDIA_DECODE only when the media is wrong,Normal absence warned or corrupt media used
+media_fallback.c/media_resolve,c17,each_media_fault_falls_back_to_the_same_default_with_one_warning,Use or default; MEDIA_DECODE only when the media is wrong,Normal absence warned or corrupt media used
+media_fallback.c/media_resolve,c17,a_file_over_a_bound_falls_back_and_names_the_bound,Use or default; MEDIA_DECODE only when the media is wrong,Normal absence warned or corrupt media used
+media_fallback.c/media_resolve,c17,a_repeated_failure_warns_once_and_counts,Use or default; MEDIA_DECODE only when the media is wrong,Normal absence warned or corrupt media used
+media_fallback.c/media_resolve,c17,a_full_log_counts_lost_warnings_but_still_falls_back,Use or default; MEDIA_DECODE only when the media is wrong,Normal absence warned or corrupt media used
+media_fallback.c/media_resolve,c17,the_fallback_is_stable_whatever_the_reason,Use or default; MEDIA_DECODE only when the media is wrong,Normal absence warned or corrupt media used
+media_fallback.c/media_resolve,c17,bad_arguments_and_unbounded_limits_are_refused,Use or default; MEDIA_DECODE only when the media is wrong,Normal absence warned or corrupt media used
+media_fallback.c/reason_text,c17,the_warning_text_uses_only_fixed_vocabulary,Fixed vocabulary,Free text from the file
+media_fallback.c/media_warning_text,c17,the_warning_text_uses_only_fixed_vocabulary,Inspector line without private state,Path or hidden data leaked
+media_fallback.c/media_warning_text,c17,bad_arguments_and_unbounded_limits_are_refused,Inspector line without private state,Path or hidden data leaked
