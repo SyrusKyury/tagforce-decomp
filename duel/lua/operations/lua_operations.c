@@ -28,8 +28,15 @@ static int propose(lua_State *L, OpKind kind)
 {
     OpState *st = state_of(L);
     luaL_checktype(L, 1, LUA_TTABLE);       /* called as ctx:method(...) */
-    lua_Integer player = luaL_checkinteger(L, 2);
-    lua_Integer amount = luaL_checkinteger(L, 3);
+    /* luaL_checkinteger also converts numeric strings and integral floats. */
+    if (!lua_isinteger(L, 2)) {
+        return luaL_argerror(L, 2, "player must be an integer");
+    }
+    if (!lua_isinteger(L, 3)) {
+        return luaL_argerror(L, 3, "amount must be an integer");
+    }
+    lua_Integer player = lua_tointeger(L, 2);
+    lua_Integer amount = lua_tointeger(L, 3);
     if ((st->context.capabilities & OPCAP_LIFE_POINTS) == 0u) {
         return luaL_error(L, "this effect has no life point capability");
     }

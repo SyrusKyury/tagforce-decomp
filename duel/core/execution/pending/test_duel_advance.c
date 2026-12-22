@@ -194,10 +194,40 @@ static void test_unknown_rule_output_is_a_fault(void)
     PASS("an_unknown_rule_output_is_refused_and_rolled_back");
 }
 
+static void test_decision_needs_space_for_the_answer(void)
+{
+    /* The rule writes two events. The answer needs one additional slot. */
+    for (uint32_t free_slots = 2u; free_slots <= 3u; free_slots++) {
+        fresh(&ca, &ra, 3u);
+        CHECK(journal_begin(&ca.journal) == JOURNAL_OK);
+        uint32_t initial = JOURNAL_CAPACITY - free_slots;
+        for (uint32_t i = 0u; i < initial; i++) {
+            CHECK(journal_append(&ca.journal, 1u, 0u, i, 0u, NULL) == JOURNAL_OK);
+        }
+        CHECK(journal_commit(&ca.journal) == JOURNAL_OK);
+        Script sc = {1u, 1u, 0u, 0u, 0u, 0u};
+        AdvanceReport report;
+        AdvanceStatus status = duel_advance(&ca, &ra, rule, &sc, 1u, &report);
+        if (free_slots == 2u) {
+            CHECK(status == ADVANCE_FAULT && report.steps == 0u);
+            CHECK(!ca.pending.active && ca.revision == 0u && ra.cursor == 0u);
+            CHECK(journal_count(&ca.journal) == initial && ca.journal.ids.last == initial && !ca.journal.open);
+        } else {
+            CHECK(status == ADVANCE_DECISION_PENDING);
+            SubmittedDecision who = {{7u}, 1u, {1u}};
+            Action action = {2u, {0u, 0u}};
+            CHECK(duel_submit(&ca, &who, &action, NULL) == SUBMIT_OK);
+            CHECK(journal_count(&ca.journal) == JOURNAL_CAPACITY && !ca.pending.active);
+        }
+    }
+    PASS("a_decision_must_leave_room_for_its_answer");
+}
+
 int main(void)
 {
     test_yield_after_the_allowance();
     test_chunking_does_not_change_the_result();
+    test_decision_needs_space_for_the_answer();
     test_stops_at_a_decision_and_resumes_after_submit();
     test_failed_step_leaves_no_trace();
     test_unusable_decision_request_rolls_the_step_back();

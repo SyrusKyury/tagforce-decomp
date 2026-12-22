@@ -33,6 +33,15 @@ static void test_init_and_open(void)
     core_init(&core);
     CHECK(core_open_decision(&core, (DecisionId){0u}, P(0u)) == SUBMIT_INVALID_ARGUMENT);
     CHECK(core_open_decision(NULL, (DecisionId){1u}, P(0u)) == SUBMIT_INVALID_ARGUMENT);
+    core.journal.committed = JOURNAL_CAPACITY;
+    CHECK(core_open_decision(&core, (DecisionId){1u}, P(0u)) == SUBMIT_JOURNAL_ERROR);
+    core_init(&core);
+    core.journal.ids.last = UINT32_MAX;
+    CHECK(core_open_decision(&core, (DecisionId){1u}, P(0u)) == SUBMIT_JOURNAL_ERROR);
+    CHECK(!core.pending.active && core.revision == 0u);
+    core_init(&core);
+    core.revision = UINT32_MAX - 1u;
+    CHECK(core_open_decision(&core, (DecisionId){1u}, P(0u)) == SUBMIT_REVISION_LIMIT && !core.pending.active);
     core.revision = UINT32_MAX;
     CHECK(core_open_decision(&core, (DecisionId){1u}, P(0u)) == SUBMIT_REVISION_LIMIT && !core.pending.active);
     PASS("a_decision_is_opened_once_with_the_next_revision");

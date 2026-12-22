@@ -46,6 +46,10 @@ static void test_each_call_is_validated_when_made(void)
     LuaSandbox *sb = fresh();
     LuaSbStatus st;
     char err[160];
+    CHECK(RESOLVE(sb, &ctx2, "ctx:gain_lp(0, 5) ctx:gain_lp(0, '300')", &list, &st, err) == OPS_SCRIPT_FAILED);
+    CHECK(st == LUASB_SCRIPT_ERROR && list.count == 0u);
+    CHECK(RESOLVE(sb, &ctx2, "ctx:lose_lp('1', 50)", &list, &st, err) == OPS_SCRIPT_FAILED);
+    CHECK(RESOLVE(sb, &ctx2, "ctx:gain_lp(0, 300.0)", &list, &st, err) == OPS_SCRIPT_FAILED);
     CHECK(RESOLVE(sb, &ctx2, "ctx:gain_lp(2, 100)", &list, &st, err) == OPS_SCRIPT_FAILED && st == LUASB_SCRIPT_ERROR && list.count == 0u);
     CHECK(RESOLVE(sb, &ctx2, "ctx:gain_lp(-1, 100)", &list, &st, err) == OPS_SCRIPT_FAILED);
     CHECK(RESOLVE(sb, &ctx2, "ctx:gain_lp(0, 0)", &list, &st, err) == OPS_SCRIPT_FAILED);

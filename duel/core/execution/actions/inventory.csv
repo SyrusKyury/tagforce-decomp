@@ -2,3 +2,4 @@ function,configuration
 duel_actions.c/core_init,c17
 duel_actions.c/core_open_decision,c17
 duel_actions.c/duel_submit,c17
+duel_actions.c/core_check_decision,c17

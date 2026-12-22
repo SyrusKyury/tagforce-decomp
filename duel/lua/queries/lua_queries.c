@@ -34,7 +34,10 @@ static const QryData *data_of(lua_State *L)
 
 static int check_player(lua_State *L, int arg)
 {
-    lua_Integer p = luaL_checkinteger(L, arg);
+    if (!lua_isinteger(L, arg)) {
+        return luaL_argerror(L, arg, "player must be an integer");
+    }
+    lua_Integer p = lua_tointeger(L, arg);
     if (p < 0 || p >= (lua_Integer)ZONES_MAX_PLAYERS) {
         return luaL_argerror(L, arg, "no such player");
     }
@@ -43,9 +46,11 @@ static int check_player(lua_State *L, int arg)
 
 static int check_zone(lua_State *L, int arg)
 {
-    const char *name = luaL_checkstring(L, arg);
+    /* Lua strings may contain NUL bytes. Match the entire zone name. */
+    size_t length = 0u;
+    const char *name = luaL_checklstring(L, arg, &length);
     for (int k = 0; k < (int)ZONE_KIND_COUNT; k++) {
-        if (strcmp(name, ZONE_NAMES[k]) == 0) {
+        if (length == strlen(ZONE_NAMES[k]) && memcmp(name, ZONE_NAMES[k], length) == 0) {
             return k;
         }
     }

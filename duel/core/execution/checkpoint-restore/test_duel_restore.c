@@ -38,15 +38,16 @@ static size_t seal(const char *text)
 static void make_core(DuelCore *c, uint32_t events, int pending)
 {
     core_init(c);
-    for (uint32_t i = 0u; i < events; i++) {
-        CHECK(journal_begin(&c->journal) == JOURNAL_OK);
-        CHECK(journal_append(&c->journal, 1u, (uint8_t)(i % 2u), i, 4000000000u + i, NULL) == JOURNAL_OK);
-        CHECK(journal_commit(&c->journal) == JOURNAL_OK);
-    }
+    /* Exercise full legacy checkpoints by opening before the final journal slots fill. */
     if (pending) {
         DecisionId d = {7u};
         PlayerId p = {1u};
         CHECK(core_open_decision(c, d, p) == SUBMIT_OK);
+    }
+    for (uint32_t i = 0u; i < events; i++) {
+        CHECK(journal_begin(&c->journal) == JOURNAL_OK);
+        CHECK(journal_append(&c->journal, 1u, (uint8_t)(i % 2u), i, 4000000000u + i, NULL) == JOURNAL_OK);
+        CHECK(journal_commit(&c->journal) == JOURNAL_OK);
     }
 }
 

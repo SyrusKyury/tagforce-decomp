@@ -104,6 +104,10 @@ static void test_bad_arguments_are_script_errors(void)
     LuaSandbox *sb = fresh();
     int64_t r = 0;
     char err[160];
+    CHECK(RUN(sb, "return View.count(0, 'hand\\0extra')", &r, err) == LUASB_SCRIPT_ERROR);
+    CHECK(RUN(sb, "return View.cards(0, 'deck\\0')", &r, err) == LUASB_SCRIPT_ERROR);
+    CHECK(RUN(sb, "return View.at(0, 'hand\\0extra', 0)", &r, err) == LUASB_SCRIPT_ERROR);
+    CHECK(RUN(sb, "return View.count('0', 'hand')", &r, err) == LUASB_SCRIPT_ERROR);
     CHECK(RUN(sb, "return View.count(7, 'hand')", &r, err) == LUASB_SCRIPT_ERROR);
     CHECK(RUN(sb, "return View.count(-1, 'hand')", &r, err) == LUASB_SCRIPT_ERROR);
     CHECK(RUN(sb, "return View.count(0, 'sideboard')", &r, err) == LUASB_SCRIPT_ERROR);
