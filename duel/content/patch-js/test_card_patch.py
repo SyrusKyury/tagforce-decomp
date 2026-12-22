@@ -117,7 +117,7 @@ class CardPatchTests(unittest.TestCase):
             self.assertIn(word, result["refused"][0][0][1])
         entries = {"a/card.toml": toml("me.a"), "a/artwork.png": png(), "a/artwork.jpg": jpeg(), "b/card.toml": toml("me.b")}
         result, _ = self.run_js(self.file(pack(entries)))
-        self.assertEqual((result["count"], result["refused"]), (1, [[["a", "more than one artwork"]]]))
+        self.assertEqual((result["count"], result["refused"]), (2, [[]]))   # C04: two artworks drop the art, both cards stay
 
     def test_a_packed_folder_is_a_normal_zip_and_reads_back(self):
         folder = self.tmp / "carte"

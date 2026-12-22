@@ -9,15 +9,15 @@ Artwork is presentation: replacing it must not change what the card does. Three 
                         a write to a temporary file in the cards root, an fsync and os.replace. A refused image changes nothing.
                         The folder ends with exactly one artwork.* file. When the extension differs from the old art the new file
                         the old file is removed first and the new one put in place after, so a crash leaves the card with NO art (the default
-                        presentation) and never with two: the content scan rejects a folder with two artwork files as a whole
+                        presentation) and never with two: the content scan would drop the art of a folder with two artwork files
                         (U-W13I-1, below), which must not happen because of a crash here.
   remove_artwork(...)   removes artwork.* (the card shows the default presentation).
 Only artwork changes here: card.toml and the scripts are never opened for writing. GIF, WebP and animated formats need a verified
 decoder (specification, section on artwork) and are refused with the reason until a part brings one; this is the Python side of
 the C media probe and is not a decoder.
-Finding U-W13I-1: card_paths.check_folder (W04-C, used by the scan) reports "more than one artwork" as an ERROR, so such a folder
-rejects the whole card, while the content contract (C04) says ambiguous art is rejected and gameplay preserved: art ambiguity
-should be a warning that disables the art only. Not changed here; this module never leaves two files.
+Finding U-W13I-1 (closed): card_paths.check_folder used to report "more than one artwork" as an ERROR that rejected the whole
+card, against contract C04 (ambiguous art is rejected, gameplay preserved). It is now a warning that drops the art only; this
+module still never leaves two files, so a crash here leaves no art, never an ambiguous pair.
 """
 import hashlib
 import json
