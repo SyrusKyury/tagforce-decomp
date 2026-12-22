@@ -1,0 +1,7 @@
+function,configuration
+duel_deccap.c/deccap_init,c17
+duel_deccap.c/request_valid,c17
+duel_deccap.c/answer_legal,c17
+duel_deccap.c/deccap_ask,c17
+duel_deccap.c/is_digest,c17
+duel_deccap.c/deccap_format,c17
