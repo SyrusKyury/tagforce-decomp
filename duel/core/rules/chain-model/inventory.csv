@@ -1,0 +1,7 @@
+function,configuration
+duel_chain.c/chain_init,c17
+duel_chain.c/chain_can_respond,c17
+duel_chain.c/chain_add_link,c17
+duel_chain.c/chain_begin_resolution,c17
+duel_chain.c/chain_resolve_next,c17
+duel_chain.c/chain_top,c17
