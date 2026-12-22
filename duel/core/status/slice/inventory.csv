@@ -1,0 +1,9 @@
+function,configuration
+sky_slice.c/race_table_init,c17
+sky_slice.c/race_table_set,c17
+sky_slice.c/is_dragon,c17
+sky_slice.c/sky_init,c17
+sky_slice.c/bad,c17
+sky_slice.c/sky_reevaluate,c17
+sky_slice.c/sky_atk,c17
+sky_slice.c/sky_remove,c17
