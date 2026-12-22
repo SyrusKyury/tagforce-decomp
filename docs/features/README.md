@@ -5,6 +5,10 @@ before designing or implementing one. The existing duel work graph and claim sys
 
 ## Live dashboard
 
+The [YuGiOh Ultimate Force feature map](https://syruskyury.github.io/tagforce-decomp/#features)
+is generated automatically from each approved design and its task issues. One work package
+row contains one square per task; accepted tasks turn green. No manual upkeep is required.
+
 - [Propose a feature](https://github.com/SyrusKyury/tagforce-decomp/issues/new?template=feature-request.yml)
 - [Feature requests](https://github.com/SyrusKyury/tagforce-decomp/issues?q=is%3Aissue+label%3Afeature-request)
 - [Approved designs in progress](https://github.com/SyrusKyury/tagforce-decomp/issues?q=is%3Aissue+is%3Aopen+label%3Afeature-design)

@@ -72,6 +72,13 @@ After a design lands on main, the Features workflow creates one issue per task. 
 body includes the approved scope, acceptance and evidence. Use the issue rather than editing
 a CSV to reserve work.
 
+The [project website](https://syruskyury.github.io/tagforce-decomp/#features) automatically
+shows an equivalent progress map grouped by work package (W01, W02, etc.) from the
+merged plan. Each task has one square; accepted tasks are green, and claimed, ready,
+blocked and not-yet-published tasks use distinct states. The square links to its task
+details. The map is a read-only projection of the plan and bot-managed issue state;
+there is no additional manifest, manual publication, or per-task design approval.
+
 - `feature-task-ready`: all dependencies accepted. Comment exactly `/claim` on the task issue.
 - `feature-task-claimed`: assigned by the bot; only the assigned contributor should implement.
 - `feature-task-blocked`: at least one dependency has not been accepted.

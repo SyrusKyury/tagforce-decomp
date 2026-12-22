@@ -4,7 +4,7 @@ name: Progress site
 on:
   push:
     branches: [main]
-    paths: [site/**, docs/duel-engine/BACKLOG.csv, docs/duel-engine/SUBTASKS.csv, tools/taskgraph.py, tools/progress_site.py, tools/feature_workflow.py, docs/features/**, .github/workflows/pages.yml, 'duel/**']
+    paths: [site/**, docs/duel-engine/BACKLOG.csv, docs/duel-engine/SUBTASKS.csv, tools/taskgraph.py, tools/progress_site.py, tools/test_feature_map.js, tools/feature_workflow.py, docs/features/**, .github/workflows/pages.yml, 'duel/**']
   issues:
     types: [opened, edited, closed, reopened, assigned, unassigned, labeled]
   workflow_run:            # a PR was checked: runs on main, so it may publish
@@ -34,6 +34,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: python3 tools/progress_site.py selftest
+      - run: node tools/test_feature_map.js
       - run: python3 tools/progress_site.py build --repo "$GITHUB_REPOSITORY" --out _site
         env:
           GITHUB_TOKEN: ${{ github.token }}

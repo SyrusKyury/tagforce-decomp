@@ -84,13 +84,47 @@ function featureCard(feature, base) {
   const ready = feature.tasks.filter((task) => task.state === 'ready').length;
   const details = feature.tasks.length ? h('details', {open: featureFilter === 'ready jobs'},
     h('summary', {textContent: `${accepted}/${feature.tasks.length} jobs accepted · ${ready} ready`}),
-    h('ul', {className: 'rows parts'}, ...feature.tasks
-      .filter((task) => featureFilter !== 'ready jobs' || task.state === 'ready')
-      .map((task) => featureTask(task, base)))) : '';
+    h('ul', {className: 'rows parts'}, ...feature.tasks.map((task) => featureTask(task, base)))) : '';
   return h('article', {className: 'item feature-item', dataset: {s: feature.state}},
     h('header', {}, h('span', {className: 'id', textContent: feature.id}),
       h('strong', {textContent: feature.title}), h('span', {className: 'state', textContent: feature.state})),
-    meta, details);
+    meta, feature.plan && feature.tasks.length ? featureMap(feature, details) : '', details);
+}
+
+const FEATURE_TASK_STATES = ['accepted', 'claimed', 'ready', 'blocked', 'pending publication'];
+
+// Use the approved task IDs to group work packages; no second manifest or
+// independently maintained progress counters are needed.
+function featureGroups(tasks) {
+  const groups = new Map();
+  for (const task of tasks) {
+    const workPackage = task.id.split('-').slice(0, 2).join('-');
+    if (!groups.has(workPackage)) groups.set(workPackage, []);
+    groups.get(workPackage).push(task);
+  }
+  return groups;
+}
+
+function featureMap(feature, details) {
+  const counts = Object.fromEntries(FEATURE_TASK_STATES.map((state) =>
+    [state, feature.tasks.filter((task) => task.state === state).length]));
+  const legend = h('ul', {className: 'legend'}, ...FEATURE_TASK_STATES.map((state) =>
+    h('li', {dataset: {s: state}}, h('span', {className: 'dot'}), `${counts[state]} ${state}`)));
+  const mapRows = [...featureGroups(feature.tasks)].map(([name, tasks]) =>
+    h('div', {className: 'map-row feature-map-row'},
+      h('span', {className: 'map-id', textContent: name.replace(feature.id + '-', '')}),
+      h('div', {className: 'squares'}, ...tasks.map((task) => h('a', {
+        className: 'sq', href: '#task-' + task.id, dataset: {s: task.state},
+        title: `${task.id} · ${task.state}\n${task.title}`,
+        ariaLabel: `${task.id}: ${task.state} — ${task.title}`,
+        onclick: () => { details.open = true; }
+      }))),
+      h('span', {className: 'map-n', textContent: `${tasks.filter((task) => task.state === 'accepted').length}/${tasks.length}`})
+    ));
+  return h('div', {className: 'feature-map', role: 'group', ariaLabel: feature.id + ' work package progress'},
+    h('div', {className: 'bar feature-bar', role: 'img', ariaLabel: FEATURE_TASK_STATES.map((s) => `${counts[s]} ${s}`).join(', ')},
+      ...FEATURE_TASK_STATES.filter((s) => counts[s]).map((s) => h('span', {title: `${counts[s]} ${s}`, style: `flex:${counts[s]}`, dataset: {s}}))),
+    legend, h('div', {className: 'map'}, ...mapRows));
 }
 
 function featureTask(task, base) {
@@ -103,7 +137,7 @@ function featureTask(task, base) {
     button.onclick = () => copy(`Read AGENTS.md and docs/engineering/CONTRIBUTION-FRAMEWORK.md in ${base}. Read ${url}. Confirm the task is ready, comment /claim on this issue and wait for assignment before work. Implement ${task.id} from its approved plan, stay within scope, test every function and write the handoff. Open feature/${task.id} with Feature task: ${task.id} and Task issue: #${task.number}. Do not merge.`, button);
     meta.append(link('Open issue to claim', url), button);
   }
-  return h('li', {dataset: {s: task.state}}, h('div', {className: 'line'},
+  return h('li', {id: 'task-' + task.id, dataset: {s: task.state}}, h('div', {className: 'line'},
     url ? link(task.id, url) : h('strong', {textContent: task.id}), h('span', {textContent: task.title}),
     h('span', {className: 'chip', textContent: task.state})), meta);
 }
@@ -115,7 +149,7 @@ function refs(i, meta) {
 
 // The prompts. They only point at files of the repository, so they never go stale: the rules live in COLLABORATION.md.
 function promptHead() {
-  return `I want to contribute to the open-source project "Yu-Gi-Oh! GX Tag Force: decompilation, PC port and custom card engine"
+  return `I want to contribute to the open-source project "YuGiOh Ultimate Force"
 (https://github.com/${data.repo}). I will run what you propose, and I am responsible for what is sent in my name.
 
 Hard rules:

@@ -37,3 +37,7 @@ body:
       value: |
         The maintainer decides whether to approve this proposal for design.
         Do not start implementation until the engineering design is reviewed and merged.
+        Once the complete design is merged, automation creates the task issues from
+        WORKPACKAGES.csv and publishes a color-coded progress map on the project site.
+        Every approved task gets one square, turning green only after task acceptance.
+        No separate approval or manual dashboard maintenance is needed to publish each task.
