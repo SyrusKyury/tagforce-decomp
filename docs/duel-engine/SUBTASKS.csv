@@ -33,7 +33,7 @@ W04-B,W04,content,W04-A,duel/content/errors,"Error catalog as data: stable codes
 W04-C,W04,content,W04-A,duel/content/paths,"Path rules: traversal, case-folded duplicates, size and nesting limits",T07 T08,ACCEPTED,
 W04-D,W04,content,W04-A W04-B,duel/content/parse,Validation of one card file with CARD_SCHEMA diagnostics,T08,ACCEPTED,
 W04-E,W04,content,W04-D W04-C,duel/content/scan,Staged discovery of card folders; same identity under any directory order and case,T07,ACCEPTED,
-W04-F,W04,content,W04-E,duel/content/collisions,CARD_COLLISION and CARD_DEPENDENCY without relying on scan order,T07 T08,PLANNED,
+W04-F,W04,content,W04-E,duel/content/collisions,CARD_COLLISION and CARD_DEPENDENCY without relying on scan order,T07 T08,ACCEPTED,
 W04-G,W04,content,W04-A,duel/content/pack,Pack and distribution schema with PACK_REFERENCE,T08,ACCEPTED,
 W04-H,W04,content,W04-A,duel/content/fixture-card,The synthetic Sky Dragon folder with its expected catalog entry,T07 T14,ACCEPTED,
 W04-I,W04,content,W04-G,duel/content/fixture-pack,"Synthetic pack fixture, including a missing reference",T08,ACCEPTED,
