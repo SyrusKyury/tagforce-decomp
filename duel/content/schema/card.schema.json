@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "title": "card.toml, schema version 1",
+  "notes": [
+    "The file is the parsed TOML table. `schema` is optional; a missing value means 1. A different value is rejected until a migration exists.",
+    "atk and def are an integer from 0 to 5100 in steps of 10, or the text \"?\" for an unknown stat. The original database stores value/10 in 9 bits and reserves 511 for the unknown stat (W01-B), so a value that cannot be stored is rejected and an unknown stat is never coerced to 0.",
+    "Monsters need race, attribute, level, atk and def. Spells and traps must not carry them."
+  ],
+  "fields": {
+    "schema":      { "type": "integer", "const": 1 },
+    "id":          { "type": "string", "required": true, "pattern": "^[a-z][a-z0-9_-]*[.][a-z0-9][a-z0-9._-]*$", "maxLength": 96 },
+    "name":        { "type": "string", "required": true, "minLength": 1, "maxLength": 64 },
+    "description": { "type": "string", "maxLength": 2000 },
+    "type":        { "type": "string", "required": true, "enum": ["monster", "spell", "trap"] },
+    "subtype":     { "type": "string", "enum": ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"] },
+    "race":        { "type": "string", "monster": true, "enum": ["aqua", "beast", "beast-warrior", "dinosaur", "dragon", "fairy", "fiend", "fish", "insect", "machine", "plant", "pyro", "reptile", "rock", "sea-serpent", "spellcaster", "thunder", "warrior", "winged-beast", "zombie"] },
+    "attribute":   { "type": "string", "monster": true, "enum": ["light", "dark", "earth", "water", "fire", "wind", "divine"] },
+    "level":       { "type": "integer", "monster": true, "minimum": 1, "maximum": 12 },
+    "atk":         { "stat": true, "monster": true },
+    "def":         { "stat": true, "monster": true },
+    "abilities":   { "type": "array", "item": { "type": "string", "enum": ["normal", "effect", "fusion", "ritual", "spirit", "union", "gemini", "flip", "toon"] }, "maxItems": 8, "unique": true },
+    "archetypes":  { "type": "array", "item": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$" }, "maxItems": 16, "unique": true },
+    "distribution": { "type": "table-array", "maxItems": 64,
+      "fields": {
+        "pack":   { "type": "string", "required": true, "pattern": "^[a-z][a-z0-9_-]*[.][a-z0-9][a-z0-9._-]*$" },
+        "rarity": { "type": "string", "required": true, "enum": ["common", "rare", "super-rare", "ultra-rare", "secret-rare"] }
+      },
+      "unique_by": "pack" }
+  },
+  "monster_only": ["race", "attribute", "level", "atk", "def"]
+}
