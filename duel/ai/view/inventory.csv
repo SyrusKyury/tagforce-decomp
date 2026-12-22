@@ -1,0 +1,5 @@
+function,configuration
+ai_view.c/ai_observe,c17
+ai_view.c/ai_decide_first,c17
+ai_view.c/ai_decide_seeded,c17
+ai_view.c/public_list,c17
