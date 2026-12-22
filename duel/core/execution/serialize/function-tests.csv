@@ -39,3 +39,5 @@ duel_serialize.c/canon_key,c17,misplaced_values_and_unfinished_text_are_rejected
 duel_serialize.c/canon_u32,c17,misplaced_values_and_unfinished_text_are_rejected,Rejects bad calls,Crash
 duel_serialize.c/canon_end_object,c17,misplaced_values_and_unfinished_text_are_rejected,Rejects bad calls,Crash
 duel_serialize.c/canon_end_array,c17,misplaced_values_and_unfinished_text_are_rejected,Rejects bad calls,Crash
+duel_serialize.c/canon_key,c17,null_input_preserves_the_first_writer_error,Null input blocks finalization and preserves earlier errors,Hash incomplete state after null input
+duel_serialize.c/canon_string,c17,null_input_preserves_the_first_writer_error,Null input blocks finalization and preserves earlier errors,Hash incomplete state after null input

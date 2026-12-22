@@ -1,7 +1,13 @@
+import io
+import struct
+import tempfile
 import unittest
+from contextlib import redirect_stderr
+from pathlib import Path
 
 import map_card as m  # sets sys.path for the reader and the schema
 import card_db_reader as r
+from test_card_db_reader import pack_ehp, synthetic
 
 
 def rec(**kw):
@@ -57,6 +63,7 @@ class MapTests(unittest.TestCase):
 
     def test_database_mapping_validates_against_the_schema_and_counts(self):
         db = r.RawDatabase("E", [rec(index=0, card_id=0, flag31=0), rec(), rec(index=2, card_id=4008, name=""), rec(index=3, card_id=4009, kind=9)])
+        db.id_to_index = {4007: 1, 4008: 2, 4009: 3}
         res = m.map_database(db)
         self.assertEqual([c["id"] for c in res.cards], ["original.4007"])
         self.assertEqual([(i, why.split(":")[0].split(" ")[0]) for i, _, why in res.skipped], [(0, "inactive"), (2, "schema"), (3, "token")])
@@ -64,23 +71,53 @@ class MapTests(unittest.TestCase):
             self.assertEqual(m.card_schema.validate(card), [])
 
     def test_provisional_ids_do_not_depend_on_row_order(self):
-        a = m.map_database(r.RawDatabase("E", [rec(index=1, card_id=4007), rec(index=2, card_id=4008, name="B")])).cards
-        b = m.map_database(r.RawDatabase("E", [rec(index=2, card_id=4008, name="B"), rec(index=1, card_id=4007)])).cards
-        self.assertEqual(sorted(c["id"] for c in a), sorted(c["id"] for c in b))
+        rows = [rec(), rec(index=2, card_id=4008, name="B")]
+        lookup = {4007: 1, 4008: 2}
+        for order in (rows, rows[::-1]):
+            result = m.map_database(r.RawDatabase("E", order, lookup))
+            self.assertEqual(sorted(c["id"] for c in result.cards), ["original.4007", "original.4008"])
+
+    def test_swapped_ids_are_never_mapped(self):
+        swapped = struct.pack("<9H", *([0] * 7 + [2, 1]))
+        db = r.read_database(synthetic(**{"CARD_IntID.bin": swapped}))
+        self.assertTrue(db.problems)
+        self.assertEqual(db.id_to_index, {})
+        result = m.map_database(db)
+        self.assertEqual(result.cards, [])
+        self.assertTrue(any(cid == 4007 and "CARD_IntID" in why for _, cid, why in result.skipped))
+
+    def test_missing_and_conflicting_links_do_not_hide_valid_neighbors(self):
+        rows = [rec(index=2, name="Wrong row"), rec(), rec(index=3, card_id=4009)]
+        db = r.RawDatabase("E", rows, {4007: 1})
+        result = m.map_database(db)
+        self.assertEqual([c["name"] for c in result.cards], ["Alpha"])
+        self.assertEqual([i for i, _, _ in result.skipped], [2, 3])
+        self.assertEqual(result.invalid_links, 2)
+
+    def test_reserved_zero_row_cannot_be_published(self):
+        db = r.RawDatabase("E", [rec(index=0)], {4007: 0})
+        result = m.map_database(db)
+        self.assertEqual(result.invalid_links, 1)
+        self.assertFalse(result.cards)
 
     def test_main_on_a_synthetic_pack_file(self):
-        import os, tempfile
-        sys_path = os.path.join(os.path.dirname(r.__file__))
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("trd", os.path.join(sys_path, "test_card_db_reader.py"))
-        trd = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(trd)
-        with tempfile.TemporaryDirectory() as d:
-            p = os.path.join(d, "cardinfo_e.ehp")
-            with open(p, "wb") as fh:
-                fh.write(trd.pack_ehp(trd.synthetic()))
-            self.assertEqual(m.main(["x", p]), 0)
-        self.assertEqual(m.main(["x"]), 2)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "pack.ehp"
+            path.write_bytes(pack_ehp(synthetic()))
+            self.assertEqual(m.main(["reader", path]), 0)
+            with redirect_stderr(io.StringIO()) as errors:
+                swapped = struct.pack("<9H", *([0] * 7 + [2, 1]))
+                path.write_bytes(pack_ehp(synthetic(**{"CARD_IntID.bin": swapped})))
+                self.assertEqual(m.main(["reader", path]), 1)
+                self.assertIn("4007", errors.getvalue())
+                # Zero entries are absent from the reader index without a reader error.
+                path.write_bytes(pack_ehp(synthetic(**{"CARD_IntID.bin": bytes(18)})))
+                self.assertEqual(m.main(["reader", path]), 1)
+                path.write_bytes(b"invalid")
+                self.assertEqual(m.main(["reader", path]), 2)
+                path.unlink()
+                self.assertEqual(m.main(["reader", path]), 2)
+                self.assertEqual(m.main(["reader"]), 2)
 
 
 if __name__ == "__main__":

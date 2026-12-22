@@ -10,3 +10,4 @@ duel_rng.c/rng_below,c17,below_stays_in_range_and_checks_arguments,Result below 
 duel_rng.c/rng_below,c17,below_six_is_uniform_within_five_percent,No modulo bias,Plain raw % bound
 duel_rng.c/rng_below,c17,rejection_sampling_is_deterministic_and_reports_its_cursor,Rejections are deterministic and visible in the cursor,Use a hidden second generator
 duel_rng.c/rng_below,c17,below_reports_exhaustion,Exhaustion leaves output and cursor alone,Return a stale value
+duel_rng.c/rng_below,c17,exhaustion_after_rejection_preserves_last_draw,Exhaustion after rejection preserves the last draw,Commit the cursor before retrying
