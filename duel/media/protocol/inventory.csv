@@ -1,0 +1,13 @@
+function,configuration
+media_proto.c/put32,c17
+media_proto.c/get32,c17
+media_proto.c/mproto_init,c17
+media_proto.c/mproto_encode,c17
+media_proto.c/mproto_decode,c17
+media_proto.c/find,c17
+media_proto.c/mproto_request,c17
+media_proto.c/mproto_reply,c17
+media_proto.c/mproto_tick,c17
+media_proto.c/mproto_poll_worker,c17
+media_proto.c/mproto_result,c17
+media_proto.c/mproto_release,c17
