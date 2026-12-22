@@ -1,0 +1,5 @@
+function,configuration
+duel_accept.c/accept_init,c17
+duel_accept.c/accept_open_decision,c17
+duel_accept.c/same_submission,c17
+duel_accept.c/accept_submit,c17
