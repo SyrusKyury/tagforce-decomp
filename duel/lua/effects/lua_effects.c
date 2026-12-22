@@ -750,6 +750,7 @@ static void read_material(lua_State *L, int index, CardMaterial *m) {
     m->constraint.level_max = f.level_max;
     m->constraint.race = f.race;
     m->constraint.attribute = f.attribute;
+    m->constraint.archetypes = f.archetypes;
 }
 
 static int take_materials(lua_State *L, Loading *card, CardRecipeKind kind) {

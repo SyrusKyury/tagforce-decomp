@@ -11,7 +11,8 @@
  *   build(recipe)              -> the Lua text. Its first line holds the recipe, so that an editor can show the choices again
  *   parse(text)                -> the recipe when the text is exactly what build writes, null for a script changed by hand
  *   normalizeSummon(recipe)    -> the same for the way a monster is Summoned: { summon, materials, consume }, summon one of SUMMONS;
- *                                 a material is { count, zone, attribute, race, level_min, named }, every field optional
+ *                                 a material is { count, zone, archetype, attribute, race, level_min, named }, every field optional
+ *   archetype(text)            -> the name of an archetype as card.toml takes it: "Sky Lord" is sky-lord
  *   SUMMONS, MATERIAL_ZONES, CONSUMES, MATERIALS_MAX -> the choices of such a recipe. build and parse take it too
  *
  * The scripts use only what docs/duel-engine/CARD-AUTHORING.md describes. No DOM and no Node API. */
@@ -178,6 +179,8 @@
   var CONSUMES = { banish: "They are banished", send_to_graveyard: "They go to the Graveyard", shuffle_into_deck: "They go back to the deck" };
   var MATERIALS_MAX = 5;
 
+  function archetype(text) { return String(text || "").trim().toLowerCase().replace(/[\s_]+/g, "-"); }
+
   function normalizeSummon(r) {
     var way = SUMMONS[r.summon] ? r.summon : "special", out = { summon: way }, left = MATERIALS_MAX;
     if (way !== "contact") {
@@ -190,6 +193,7 @@
         if (way === "special" && MATERIAL_ZONES[m.zone]) { one.zone = m.zone; }        // elsewhere the kind of Summon decides
         if (m.named) { one.named = String(m.named).trim(); }
         else {
+          if (archetype(m.archetype)) { one.archetype = archetype(m.archetype); }
           if (m.attribute) { one.attribute = m.attribute; }
           if (m.race) { one.race = m.race; }
           if (Number(m.level_min) > 1) { one.level_min = Math.min(12, Math.round(Number(m.level_min))); }
@@ -206,7 +210,7 @@
     if (r.summon === "special") { fields.push('from = "hand"'); }
     if (r.materials) {
       fields.push("materials = {\n        " + r.materials.map(function (m) {
-        var keys = ["count", "attribute", "race", "level_min", "named", "zone"].filter(function (k) { return m[k] !== undefined; });
+        var keys = ["count", "archetype", "attribute", "race", "level_min", "named", "zone"].filter(function (k) { return m[k] !== undefined; });
         return "Material {" + (keys.length ? " " + keys.map(function (k) { return k + " = " + value(m[k]); }).join(", ") + " " : "") + "}";
       }).join(",\n        ") + "\n    }");
     }
@@ -245,7 +249,7 @@
   }
 
   var api = { toToml: toToml, slug: slug, timings: timings, actions: actions, counts: counts, costs: costs, canBeOptional: canBeOptional,
-    normalize: normalize, build: build, parse: parse, normalizeSummon: normalizeSummon, SUMMONS: SUMMONS, MATERIAL_ZONES: MATERIAL_ZONES, CONSUMES: CONSUMES, MATERIALS_MAX: MATERIALS_MAX };
+    normalize: normalize, build: build, parse: parse, normalizeSummon: normalizeSummon, archetype: archetype, SUMMONS: SUMMONS, MATERIAL_ZONES: MATERIAL_ZONES, CONSUMES: CONSUMES, MATERIALS_MAX: MATERIALS_MAX };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; }
   root.TFWriter = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

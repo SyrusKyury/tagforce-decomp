@@ -16,7 +16,7 @@ for (const kind of kinds) {
         const lua = w.build(recipe), again = w.parse(lua);
         if (JSON.stringify(again) !== JSON.stringify(recipe) || w.parse(lua + " ") !== null) { throw new Error("does not read back: " + lua); }
         const card = Object.assign({ id: "all.c" + String(n).padStart(4, "0"), name: 'Card "' + n + '" \\ é', description: [t.label, per.label, a.label].join("\n") }, kind,
-          kind.type === "monster" ? { race: "dragon", attribute: "light", level: 4, atk: 1000 + n % 10 * 100, def: 1000, abilities: ["effect"] } : {});
+          kind.type === "monster" ? { race: "dragon", attribute: "light", level: 4, atk: 1000 + n % 10 * 100, def: 1000, abilities: ["effect"], archetypes: ["test-group"] } : {});
         const dir = path.join(process.argv[2], card.id.slice(4));
         fs.mkdirSync(dir, { recursive: true });
         fs.writeFileSync(path.join(dir, "card.toml"), w.toToml(card));
@@ -30,6 +30,7 @@ for (const kind of kinds) {
 const named = "all.c0000", ways = [
   { summon: "special" }, { summon: "special", materials: [{ zone: "hand", attribute: "dark" }, { zone: "monster", race: "dragon", level_min: 3 }], consume: "send_to_graveyard" },
   { summon: "special", materials: [{ named, zone: "graveyard" }, { count: 2 }], consume: "shuffle_into_deck" },
+  { summon: "special", materials: [{ archetype: "Test Group", zone: "hand" }] }, { summon: "fusion", materials: [{ archetype: "test-group", level_min: 2 }, {}] },
   { summon: "fusion" }, { summon: "fusion", materials: [{ named }, { count: 4, attribute: "light" }] }];
 for (const way of ways) {
   for (const contact of way.summon === "fusion" ? [null, "banish", "shuffle_into_deck", "send_to_graveyard"] : [null]) {

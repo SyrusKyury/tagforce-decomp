@@ -47,7 +47,7 @@ return Effect.trigger {
 WORDS = """(async () => {
   const f = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('tagforce-cards')).getFileHandle('cards.bin');
   const v = new DataView(await (await f.getFile()).arrayBuffer());
-  return JSON.stringify([40, 44, 144, 148].map((at) => v.getUint32(at, true)));
+  return JSON.stringify([40, 44, 148, 152].map((at) => v.getUint32(at, true)));
 })()"""
 
 HANDOVER = """(async () => {

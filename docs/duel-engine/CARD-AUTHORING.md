@@ -98,7 +98,8 @@ return Summon.fusion {
 return Summon.contact_fusion { recipe = "fusion", consume = "shuffle_into_deck", counts_as = "special" }
 ```
 
-- `materials`: 1 to 5. A `Material` takes `count` (1 to 5, at most 5 cards in all), `race`, `attribute`, `level`, `level_min`, `level_max`,
+- `materials`: 1 to 5. A `Material` takes `count` (1 to 5, at most 5 cards in all), `archetype` (a name that at
+  least one loaded card has in `archetypes`), `race`, `attribute`, `level`, `level_min`, `level_max`,
   `named` and, in `Summon.special` only, `zone`: `"hand"`, `"monster"` (the own field) or `"graveyard"`; without it any of the three.
 - `consume`: `"send_to_graveyard"`, `"banish"`, `"shuffle_into_deck"`. Fusion materials always go to the Graveyard.
 - One recipe per card: a card has `Summon.special` or `Summon.fusion`, not both.

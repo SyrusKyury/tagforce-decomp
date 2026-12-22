@@ -2,14 +2,15 @@
 // keeps the installed patches in the browser (OPFS, folder tagforce-cards). pre.js hands the file to the game when it starts.
 //
 // The file (little endian; every offset is from its start, pictures at multiples of 16):
-//   "TFGC", version 4, number of cards, offset of the small pictures
-//   per card, 104 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
+//   "TFGC", version 5, number of cards, offset of the small pictures
+//   per card, 108 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
 //   offsets of the name and the text (UTF-16, ended by 0), of the illustration (GIM) and of the medium picture, and four effects (two words
 //   each, see "effects" below; 0 = none). An effect can name the card of the game whose effect it uses (patch file original-effect.txt)
 //   at 56: kind of card (0 main deck, 1 Fusion, 2 Ritual, 3 Spell, 4 Trap), icon of a Spell or Trap (the game's), limits (1 no Normal Summon,
 //   2 only after a proper Summon), own way (0 none, 1 from the hand, 2 from the extra deck), what happens to its materials (1 Graveyard,
 //   2 banished, 3 deck), number of materials, 2 bytes 0; then 5 materials of 8 bytes: places (1 hand, 2 field, 4 Graveyard), attribute,
-//   race, lowest and highest level, slot + 1 of a card (each 0 = any), 2 bytes 0
+//   race, lowest and highest level, slot + 1 of a card, number of an archetype (each 0 = any), 1 byte 0
+//   at 104: the archetypes of the card (u32, bit number - 1). Only those that a material asks for have a number, 1 to 32
 //   the pictures have the formats of the game's own files (docs/formats.md):
 //   - illustration: GIM, 128x64 DXT1. It holds the 78x78 picture and the 96x12 name strip in the pieces of src/BOOT/cardlist.c
 //   - medium picture: the whole card, 64x64 DXT1 without a header
@@ -22,7 +23,7 @@ if (typeof module !== 'undefined' && module.exports) {
   if (!globalThis.TFCompile) require('../../../../duel/content/compile-js/compile_catalog.js');
 }
 const GC = (() => {
-  const VERSION = 4, RECORD = 104, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
+  const VERSION = 5, RECORD = 108, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
 
   // ---- which cards can enter, and why not. monsters: the ids that a material can name
   function refusal(c, monsters = new Set()) {
@@ -54,11 +55,11 @@ const GC = (() => {
     return out;
   }
   const ICON = [0, 4, 3, 2, 5, 6, 1];                    // subtype of the catalog -> icon of the game
-  function putSummoning(out, o, c, slots) {
+  function putSummoning(out, o, c, slots, archetypes) {
     const s = summoning(c, new Set(slots.keys())), kind = c.head[0] !== 1 ? c.head[0] + 1 : c.head[5] & 2 ? 1 : c.head[5] & 4 ? 2 : 0, races = TFCompile.tables.RACE, attributes = TFCompile.tables.ATTRIBUTE;
     const code = (names, name) => (name ? Number(Object.keys(names).find((k) => names[k] === name)) : 0);
     out.set([kind, c.head[0] === 1 ? 0 : ICON[c.head[1]], c.head[0] === 1 ? c.head[6] : 0, s.way, s.consume, s.materials.length], o + 56);
-    s.materials.forEach((m, i) => out.set([PLACE[m.zone] || 0, code(attributes, m.attribute), code(races, m.race), m.level_min || 0, 0, m.named ? slots.get(m.named) + 1 : 0], o + 64 + 8 * i));
+    s.materials.forEach((m, i) => out.set([PLACE[m.zone] || 0, code(attributes, m.attribute), code(races, m.race), m.level_min || 0, 0, m.named ? slots.get(m.named) + 1 : 0, archetypes.indexOf(m.archetype) + 1], o + 64 + 8 * i));
   }
 
   // ---- effects: only the ones made from the editor's choices, and only those the game can run (include/host_effects.h).
@@ -187,7 +188,9 @@ const GC = (() => {
     for (const c of cards) for (let y = 0; y < TILE_H; y++) {
       atlas.set(c.small.subarray(y * TILE_W * 4, (y + 1) * TILE_W * 4), (((c.slot / TILES | 0) * TILE_H + y) * 512 + c.slot % TILES * TILE_W) * 4);
     }
-    const slots = new Map(cards.map((c) => [c.card.id, c.slot]));
+    const slots = new Map(cards.map((c) => [c.card.id, c.slot])), ids = new Set(slots.keys());
+    const archetypes = [...new Set(cards.flatMap((c) => summoning(c.card, ids).materials.map((m) => m.archetype)))].filter(Boolean).sort();
+    if (archetypes.length > ARCHETYPES) throw new Error(`the materials of all installed cards ask for ${archetypes.length} archetypes, the game takes ${ARCHETYPES}`);
     const atlasAt = add(gim(0, 16, 512, 256, rgb565(atlas, 512, 256)), 16);
     for (const c of cards) {
       records.push([c, add(text(c.card.name, NAME_MAX), 2), add(text(c.card.description, TEXT_MAX), 2),
@@ -201,7 +204,8 @@ const GC = (() => {
       const monster = c.card.head[0] === 1;              // a Spell or Trap has the codes the game gives them
       out.set(monster ? [c.slot, c.card.head[4], c.card.head[2], c.card.head[3]] : [c.slot, 0, c.card.head[0] + 20, c.card.head[0] + 6], o);
       if (monster) { v.setUint16(o + 4, stat(c.card.atk), true); v.setUint16(o + 6, stat(c.card.def), true); }
-      putSummoning(out, o, c.card, slots);
+      putSummoning(out, o, c.card, slots, archetypes);
+      v.setUint32(o + 104, archetypes.reduce((bits, a, bit) => (bits | ((c.card.archetypes || []).includes(a) ? 1 << bit : 0)) >>> 0, 0), true);
       offsets.forEach((n, k) => v.setUint32(o + 8 + 4 * k, n, true));
       effects(c.card, c.like).words.flat().forEach((w, k) => v.setUint32(o + 24 + 4 * k, w, true));
     });

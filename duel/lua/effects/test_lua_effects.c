@@ -64,7 +64,7 @@ static const TestCard CARDS[] = {
       "  apply = { Status.atk(200), Status.rule('piercing') } }",
       NULL}},
     {"lab.twins", LCARD_MONSTER, LCARD_NORMAL, 1, 1, 8, 2800,
-     {"return Summon.fusion { materials = { Material.named('lab.sky'), Material { race = 'dragon' } } }",
+     {"return Summon.fusion { materials = { Material.named('lab.sky'), Material { race = 'dragon', archetype = 'sky' } } }",
       "return Summon.contact_fusion { recipe = 'fusion', consume = 'shuffle_into_deck', counts_as = 'special' }"}},
     {"lab.merge", LCARD_SPELL, LCARD_NORMAL, 0, 0, 0, 0, {"return Effect.activate { summon = 'fusion' }", NULL}},
     {"lab.broken", LCARD_SPELL, LCARD_NORMAL, 0, 0, 0, 0,
@@ -131,6 +131,7 @@ static CardFacts printed(const TestCard *c) {
     memset(&f, 0, sizeof f);
     f.is_monster = c->kind == LCARD_MONSTER;
     f.race = c->race;
+    f.archetypes = c->race == 1 ? 1u : 0u; /* the dragons are "sky" */
     f.level = c->level;
     f.atk = c->atk;
     f.special_only = c->fusion;
@@ -237,6 +238,7 @@ static void test_files_become_facts(void) {
           !banner->aura[0].scripted);
     const CardFacts *twins = &facts_table[TWINS - 1];
     CHECK(twins->recipe.slot_count == 2u && twins->recipe.slot[0].definition == SKY && twins->recipe.slot[1].constraint.race == 1u &&
+          twins->recipe.slot[0].constraint.archetypes == 0u && twins->recipe.slot[1].constraint.archetypes == 1u &&
           twins->recipe.contact == 1u && twins->recipe.consume == PROC_RETURN_TO_DECK);
     CHECK(facts_table[STOP - 1].effect[0].timing == EFFECT_COUNTER_TRAP);
     CHECK(facts_table[SKY - 1].aura[0].scripted == 1u && facts_table[PUP - 1].effect_count == 0u);
@@ -314,6 +316,7 @@ static void test_bad_files(void) {
         {LCARD_SPELL, LCARD_NORMAL, "return Effect.activate { target = Target.select { zone = 'monster', named = 'lab.nobody' }, resolve = function() end }", "no card has the id"},
         {LCARD_SPELL, LCARD_NORMAL, "return Effect.activate { summon = 'fusion', resolve = function() end }", "summon replaces"},
         {LCARD_MONSTER, LCARD_NORMAL, "return Summon.fusion { materials = { Material { level = 4 } } }", "does not fit the kind"},
+        {LCARD_MONSTER, LCARD_NORMAL, "return Summon.special { materials = { Material { archetype = 'sea' } } }", "no card belongs to the archetype"},
         {LCARD_MONSTER, LCARD_NORMAL, "counter = 1 return Effect.ignition { resolve = function() end }", "no globals"},
         {LCARD_MONSTER, LCARD_NORMAL, "string.rep = nil return 1", "read only"},
         {LCARD_MONSTER, LCARD_NORMAL, "return os.time()", "unknown name os"},

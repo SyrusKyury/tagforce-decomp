@@ -29,7 +29,7 @@ static Procedure recipe(void)
 
 static MaterialCandidate cand(uint32_t inst, uint32_t def, uint8_t loc)
 {
-    MaterialCandidate c = {inst, def, loc, 0u, 0u, 4u, 0u};
+    MaterialCandidate c = {inst, def, loc, 0u, 0u, 4u, 0u, 0u};
     return c;
 }
 
@@ -39,7 +39,7 @@ static FusionInput input(void)
     return i;
 }
 
-static const SlotConstraint ANY2[2] = {{MAT_LOC_ALL, 0u, 0u, 0u, 0u, 0u}, {MAT_LOC_ALL, 0u, 0u, 0u, 0u, 0u}};
+static const SlotConstraint ANY2[2] = {{MAT_LOC_ALL, 0u, 0u, 0u, 0u, 0u, 0u}, {MAT_LOC_ALL, 0u, 0u, 0u, 0u, 0u, 0u}};
 
 static void test_a_fusion_with_hand_and_field_materials(void)
 {

@@ -76,12 +76,15 @@ const more = [
   trap(0, { timing: "activate", action: "destroy_monster" }),
   spell(0, { timing: "activate", action: "damage", n: 100, per: "own_hand" }),
   monster(4, 3, 4),
+  { ...monster(0, 0, 4), archetypes: ["sky", "sea"] },
+  monster(1, 3, 4, { summon: "special", materials: [{ zone: "graveyard", archetype: "sky", count: 2 }], consume: "banish" }),
+  monster(2, 3, 8, { summon: "fusion", materials: [{ archetype: "sky" }, {}] }),
 ];
-more.forEach(({ head, list }) => {
+more.forEach(({ head, list, archetypes = [] }) => {
   const type = ["", "monster", "spell", "trap"][head[0]], subtype = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]];
   const scripts = list.map((r, i) => [r.summon ? W.SUMMONS[r.summon].file : "effect-" + "ab"[i] + ".lua",
     new TextEncoder().encode(W.build(r.summon ? W.normalizeSummon(r) : W.normalize({ type, subtype }, r)))]);
-  const card = { ...cards[0].card, id: "t." + cards.length, head, scripts }, monsters = new Set(cards.map((c) => c.card.id));
+  const card = { ...cards[0].card, id: "t." + cards.length, head, scripts, archetypes }, monsters = new Set(cards.map((c) => c.card.id));
   const why = [GC.refusal(card, monsters), ...GC.effects(card).problems, ...GC.summoning(card, monsters).problems].filter(Boolean);
   if (why.length) { throw new Error(card.id + ": " + why.join()); }
   cards.push({ ...cards[0], slot: cards.length, card });

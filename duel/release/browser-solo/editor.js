@@ -4,6 +4,7 @@
  *     host.check(draft)           -> { why } where why is null when the engine accepts the card; called while the author types
  *     host.preview(draft, why)    -> an element that shows the card
  *     host.save(draft)            -> Promise; rejects with a message that stays on screen
+ *     host.archetypes()           -> the archetypes of those cards, to offer them for a material
  *     host.cards()                -> [[id, name]] of the monsters that can be named as materials
  *     host.remove(), host.close()
  *   draft: { card, scripts, art, files } where files are the files of the card folder, paths relative to it
@@ -27,7 +28,7 @@ const TFEditor = (() => {
   function read() {
     const kind = $("e-type").value, old = card, category = $("e-category").value;
     card = { ...(old.schema ? { schema: old.schema } : {}), id: $("e-id").value.trim(), name: $("e-name").value.trim(), description: $("e-text").value.trim(), type: kind };
-    const archetypes = $("e-archetypes").value.split(",").map((s) => s.trim().toLowerCase().replace(/\s+/g, "-")).filter(Boolean);
+    const archetypes = $("e-archetypes").value.split(",").map(TFWriter.archetype).filter(Boolean);
     if (kind === "monster") {
       const stat = (id) => { const v = $(id).value.trim(); return v === "?" ? "?" : /^\d+$/.test(v) ? Number(v) : v; };
       Object.assign(card, { race: $("e-race").value, attribute: $("e-attribute").value, level: Number($("e-level").value), atk: stat("e-atk"), def: stat("e-def") });
@@ -64,9 +65,15 @@ const TFEditor = (() => {
     $("e-preview").replaceChildren(host.preview(now, why));
     $("e-toml").textContent = TFWriter.toToml(card);
   }
+  /* The names a material can take: those of this card and of the others. */
+  function offerArchetypes() {
+    const own = $("e-archetypes").value.split(",").map(TFWriter.archetype).filter(Boolean);
+    $("e-known-archetypes").replaceChildren(...[...new Set([...own, ...(host.archetypes ? host.archetypes() : [])])].sort().map((value) => make("option", { value })));
+  }
   function changed() {
     dirty = true;
     read();
+    offerArchetypes();
     clearTimeout(timer);
     timer = setTimeout(show, 250);
   }
@@ -182,7 +189,10 @@ const TFEditor = (() => {
         row.append(choose("named", "Which monster", [["", "Any that fits"], ...names], m.named));
       }
       if (!m.named) {
-        row.append(choose("attribute", "Attribute", [["", "Any"], ...F.attribute.enum.map((a) => [a, title(a)])], m.attribute),
+        const e = make("input", { type: "text", value: m.archetype || "", maxLength: 32, autocomplete: "off", spellcheck: false, placeholder: "Any", onchange: () => set({ archetype: e.value }) });
+        e.dataset.part = "archetype";
+        e.setAttribute("list", "e-known-archetypes");
+        row.append(field("Archetype", e), choose("attribute", "Attribute", [["", "Any"], ...F.attribute.enum.map((a) => [a, title(a)])], m.attribute),
           choose("race", "Type", [["", "Any"], ...F.race.enum.map((r) => [r, title(r)])], m.race),
           choose("level_min", "Level", [["", "Any"], ...Array.from({ length: F.level.maximum - 1 }, (_, k) => [String(k + 2), `${k + 2} or higher`])], m.level_min));
       }
@@ -229,6 +239,7 @@ const TFEditor = (() => {
     });
     $("e-scripts").replaceChildren(...draw(false));
     $("e-summons").replaceChildren(...draw(true));
+    offerArchetypes();
     $("e-add").disabled = scripts.length >= MAX_SCRIPTS;
   }
 

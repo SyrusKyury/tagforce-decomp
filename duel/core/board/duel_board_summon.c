@@ -230,7 +230,8 @@ static int as_candidate(const DuelSessionState *s, uint8_t side, InstanceId card
         return 0;
     }
     *out = (MaterialCandidate){card.value, definition.value,     at.kind,        side,
-                               facts.race, (uint8_t)facts.level, facts.attribute};
+                               facts.race, (uint8_t)facts.level, facts.attribute,
+                               facts.archetypes};
     return 1;
 }
 

@@ -247,7 +247,7 @@ static const char *const EFFECTS_PRELUDE[] = {
     "  __newindex = function() error('Material is read only', 2) end,\n",
     "  __index = {named = function(id) return {made_by = 'Material', count = 1, zones = 0, filter = filter({named = id}, 'Material.named')} end},\n",
     "  __call = function(_, t)\n",
-    "    check_keys(t, {type=1, race=1, attribute=1, level=1, level_min=1, level_max=1, named=1, count=1, zone=1}, 'Material')\n",
+    "    check_keys(t, {type=1, race=1, attribute=1, level=1, level_min=1, level_max=1, archetype=1, named=1, count=1, zone=1}, 'Material')\n",
     "    if t.type ~= nil and t.type ~= 'monster' then fail('Material', 'only monsters are materials') end\n",
     "    return {made_by = 'Material', count = int(t, 'count', 'Material', 1, 5, 1),\n",
     "            zones = choice(t, 'zone', 'Material', K.material_zone, 0), filter = filter(t, 'Material')}\n",

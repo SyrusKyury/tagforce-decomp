@@ -252,6 +252,14 @@ const tests = {
     const fits = (...a) => g.e.host_material_fits(...a);
     assert.deepStrictEqual([fits(n(1), 0, OLD[0], 1, 4, 4, 4), fits(n(1), 0, OLD[0], 1, 4, 4, 1), fits(n(1), 0, OLD[0], 1, 5, 4, 4), fits(n(1), 1, OLD[0], 9, 5, 1, 1), fits(n(1), 2, OLD[0], 1, 4, 4, 4)], [1, 0, 0, 1, 0]);
     assert.deepStrictEqual([fits(n(2), 0, n(0), 11, 4, 4, 2), fits(n(2), 0, n(1), 11, 4, 4, 2), fits(n(2), 0, OLD[0], 11, 4, 4, 2), fits(n(2), 1, OLD[0], 1, 1, 5, 2), fits(n(2), 2, OLD[0], 1, 1, 4, 2)], [1, 0, 0, 1, 0]);
+    // archetypes: only the installed cards have them, and only those a material asks for get a number
+    const group = (list) => ({ ...monster(1, 0), archetypes: list }), wants = monster(1, 3, { summon: "special", materials: [{ archetype: "sky" }, { archetype: "abyss", race: "beast" }] });
+    const a = start(GC.build([card(0, "A", 0, group(["other", "sky"])), card(1, "B", 0, group(["abyss", "sky"])), card(2, "C", 0, group(["other"])), card(3, "D", 0, wants)]));
+    assert.deepStrictEqual([0, 1].map((i) => [n(0), n(1), n(2), OLD[0]].map((k) => a.e.host_material_fits(n(3), i, k, 11, 4, 4, 1))), [[1, 1, 0, 0], [0, 1, 0, 0]]);
+    assert.strictEqual(a.e.host_material_fits(n(3), 1, n(1), 1, 4, 4, 1), 0);
+    const many = Array.from({ length: 7 }, (_, i) => card(i, "M", 0, monster(1, 3, { summon: "special", materials: Array.from({ length: 5 }, (_, k) => ({ archetype: `g-${i}-${k}` })) })));
+    assert.throws(() => GC.build(many), /35 archetypes, the game takes 32/);
+    assert.doesNotThrow(() => GC.build(many.slice(0, 6)));
     // the Ritual Monsters follow the game's: number, Spell nobody has, level
     const table = g.alloc(12); g.mem().setUint32(table, 4100 | 4101 << 13 | 7 << 26, true); g.mem().setUint32(table + 4, 0, true);
     const all = g.e.host_rituals(table);
@@ -272,7 +280,7 @@ const tests = {
       assert.strictEqual(g.e.host_card_slot(FREE[0]), -1);
       assert.strictEqual(g.wide(g.e.card_get_name(OLD[0])), "Old 1");
     }
-    for (let at = 0; at < 16 + 104; at++) for (const flip of [1, 0x80, 0xff]) {
+    for (let at = 0; at < 16 + 108; at++) for (const flip of [1, 0x80, 0xff]) {
       const bytes = small.slice();
       bytes[at] ^= flip;
       const g = start(bytes);
@@ -284,7 +292,7 @@ const tests = {
       }
     }
     const twice = GC.build([list[0], card(1, "B", 100)]);
-    twice[16 + 104] = 0;                                                      // the same slot twice
+    twice[16 + 108] = 0;                                                      // the same slot twice
     assert.strictEqual(start(twice).e.host_card_slot(FREE[0]), -1);
   },
   "a card uses the effect of the game's card it names, and every other number stays as it is"() {

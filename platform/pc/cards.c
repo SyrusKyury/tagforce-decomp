@@ -33,7 +33,7 @@ void __libc_free(void *);
 #define MEDIUM_BYTES 2048
 #define ATLAS_BYTES (0x80 + 512 * 256 * 2)
 #define HEADER_BYTES 16
-#define RECORD_BYTES 104            /* at 24 four effects: word and cost; at 56 how it is Summoned: platform/web/ui/lib/game_cards.js */
+#define RECORD_BYTES 108            /* at 24 four effects: word and cost; at 56 how it is Summoned: platform/web/ui/lib/game_cards.js */
 #define MATERIALS_MAX 5
 #define FILE_MAX_BYTES (4 * 1024 * 1024)
 
@@ -115,7 +115,7 @@ static int summoning_ok(const u8 *r)
     for (i = 0; i < r[61]; i++) {
         const u8 *m = r + 64 + 8 * i;
 
-        if (m[0] > 7 || m[1] > 7 || m[2] > 20 || m[3] > 12 || m[4] > 12 || m[5] > HOST_CARDS_MAX)
+        if (m[0] > 7 || m[1] > 7 || m[2] > 20 || m[3] > 12 || m[4] > 12 || m[5] > HOST_CARDS_MAX || m[6] > 32)
             return 0;
     }
     return r[1] >= 1 && r[1] <= 12 && r[2] >= 1 && r[2] <= 20 && r[3] >= 1 && r[3] <= 7 && r[57] == 0;
@@ -128,7 +128,7 @@ static const char *problem(u32 size)
 
     if (size < HEADER_BYTES || memcmp(file, "TFGC", 4) != 0)
         return "not a card file";
-    if (rd32(file + 4) != 4)
+    if (rd32(file + 4) != 5)
         return "made for another version";
     n = rd32(file + 8);
     if (n < 1 || n > HOST_CARDS_MAX || size < HEADER_BYTES + n * RECORD_BYTES)
@@ -400,6 +400,14 @@ int host_card_materials(int id)
     return r != 0 ? r[61] : 0;
 }
 
+/* The card belongs to archetype n (1..32); n 0 asks for none. Only cards of the player have archetypes. */
+static int in_archetype(int card, int n)
+{
+    const u8 *r = record_of(card);
+
+    return n == 0 || (r != 0 && (rd32(r + 104) >> (n - 1) & 1));
+}
+
 int host_material_fits(int id, int i, int card, int race, int attribute, int level, int place)
 {
     const u8 *m = record_of(id);
@@ -408,7 +416,7 @@ int host_material_fits(int id, int i, int card, int race, int attribute, int lev
         return 0;
     m += 64 + 8 * i;
     return (m[0] == 0 || (m[0] & place)) && (m[1] == 0 || m[1] == attribute) && (m[2] == 0 || m[2] == race) && level >= m[3]
-        && (m[4] == 0 || level <= m[4]) && (m[5] == 0 || m[5] - 1 == host_card_slot(card));
+        && (m[4] == 0 || level <= m[4]) && (m[5] == 0 || m[5] - 1 == host_card_slot(card)) && in_archetype(card, m[6]);
 }
 
 void *host_rituals(void *game)

@@ -38,7 +38,8 @@ The rules are those of the [authoring guide](duel-engine/CARD-AUTHORING.md#how-a
 | Contact fusion | from the extra deck in your Main Phase, when the materials are on your field |
 | Ritual | with your Ritual Spell: any Ritual Monster in the hand, Tributes of at least its level. The game's Ritual Spells bring the monster they name, not yours |
 
-A material named by its card has to be among the installed cards. The computer player Summons in these ways only if his deck has the
+A material named by its card has to be among the installed cards. A material of an archetype can only be a card of yours that has it in its
+*Archetypes*: the game's own cards belong to none, not even when their names look like it. The computer player Summons in these ways only if his deck has the
 cards, and the decks of the game do not.
 
 ### Effects

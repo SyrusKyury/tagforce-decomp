@@ -223,7 +223,7 @@ static void new_cards(uint32_t id, CardFacts *out) {
             .kind = CARD_RECIPE_SPECIAL,
             .consume = PROC_BANISH,
             .slot_count = 1u,
-            .slot = {{.count = 1u, .constraint = {.location_mask = MAT_LOC_GRAVEYARD}}}};
+            .slot = {{.count = 1u, .constraint = {.location_mask = MAT_LOC_GRAVEYARD, .archetypes = 6u}}}};
         break;
     case HATCH:
         e->timing = EFFECT_QUICK;
@@ -405,6 +405,7 @@ static int effect_facts(const void *catalog, DefinitionId definition, CardFacts 
         }
     }
     out->race = out->is_monster ? 1u : 0u;
+    out->archetypes = id == VANILLA ? 2u : 0u;
     out->def = 1200;
     while (out->effect_count < CARD_EFFECTS_MAX &&
            out->effect[out->effect_count].timing != EFFECT_NONE) {
@@ -1010,6 +1011,10 @@ static void test_direct_summons(void) {
     /* from the hand, by banishing a card of the graveyard */
     uint32_t risen = hold(0u, 0u, RISEN);
     CHECK(act(&duel, BOARD_ACTION_SPECIAL, risen) == BOARD_ILLEGAL);
+    uint32_t stranger = hold(0u, 1u, KNIGHT);
+    CHECK(zones_move(&duel.board.zones, (InstanceId){stranger}, (ZoneId){0u, ZONE_GRAVEYARD}, 0u) ==
+          ZONES_OK);
+    CHECK(act(&duel, BOARD_ACTION_SPECIAL, risen) == BOARD_ILLEGAL); /* not of the archetype */
     uint32_t dead = hold(0u, 1u, VANILLA);
     CHECK(zones_move(&duel.board.zones, (InstanceId){dead}, (ZoneId){0u, ZONE_GRAVEYARD}, 0u) ==
           ZONES_OK);

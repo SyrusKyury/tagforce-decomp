@@ -112,6 +112,11 @@
     return [...byId].sort((a, b) => a[1].localeCompare(b[1]));
   }
 
+  /* What those cards belong to, in any patch that is on. */
+  function archetypes() {
+    return [...new Set(patches.filter((p) => p.on).flatMap((p) => p.opened.catalog.cards.flatMap((c) => c.archetypes)))];
+  }
+
   function edit(patch, id) {
     const name = patch ? patch.name : MINE;
     let files = patch ? patch.files : (patches.find((p) => p.name === MINE) || { files: [] }).files, folder = id ? folderOf(files, id) : null;
@@ -150,6 +155,7 @@
     }, {
       check: checkDraft,
       cards: () => monsters(id),
+      archetypes,
       preview: (draft, why) => tile(cardLike(draft.card), draft.art, why === null ? { state: "deck" } : { state: "problem", why }),
       save: async (draft) => {
         if (!draft.card.name) { throw new Error("Give the card a name first."); }

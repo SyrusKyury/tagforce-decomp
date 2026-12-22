@@ -31,6 +31,9 @@ MatStatus material_accepts(const MaterialSlot *slot, const SlotConstraint *const
     if (constraint->attribute != 0u && candidate->attribute != constraint->attribute) {
         return MAT_REJECTED;
     }
+    if (constraint->archetypes != 0u && (candidate->archetypes & constraint->archetypes) == 0u) {
+        return MAT_REJECTED;
+    }
     if (constraint->own_only && candidate->controller != player) {
         return MAT_REJECTED;
     }

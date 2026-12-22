@@ -62,6 +62,11 @@ class CardWriterTests(unittest.TestCase):
         self.assertEqual(call("w.parse(a[0])", text), want)
         self.assertIsNone(call("w.parse(a[0])", text.replace('"banish"\n}', '"eat"\n}')))
 
+    def test_a_material_can_ask_for_an_archetype(self):
+        made = call("w.normalizeSummon({summon: 'fusion', materials: [{archetype: ' Sky  Lord ', race: 'dragon'}, {named: 'me.a', archetype: 'sky'}, {archetype: '  '}]})")
+        self.assertEqual(made["materials"], [{"archetype": "sky-lord", "race": "dragon"}, {"named": "me.a"}, {}])
+        self.assertIn('Material { archetype = "sky-lord", race = "dragon" }', call("w.build(a[0])", made))
+
     def test_a_script_changed_by_hand_is_not_taken_for_a_recipe(self):
         text = call("w.build(w.normalize({type: 'monster'}, {timing: 'summon', action: 'draw', n: 2}))")
         self.assertEqual(call("w.parse(a[0])", text)["n"], 2)

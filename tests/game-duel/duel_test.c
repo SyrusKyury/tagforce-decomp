@@ -349,7 +349,7 @@ enum { DAMAGE, DAMAGE_PER_GRAVE, DRAW_ANY_SUMMON, LP_BATTLE, DRAW_OPTIONAL, DEST
        ATTACKS, TO_GRAVE, STANDBY, FLIPPED, COST_LIFE, COST_DISCARD, COST_TRIBUTE, COST_OPTIONAL, COST_BOOST, DESTROY_ST, REVIVE, SEARCH,
        ALL, PIERCING, DIRECT, BATTLE_PROOF, EFFECT_PROOF, UNTARGETABLE, CANNOT_ATTACK, BORROWED, LEVEL_8,
        WAY_GRAVE, WAY_FIELD, WAY_DECK, FUSION, FUSION_NAMED, RITUAL, RITUAL_SPELL, FUSION_SPELL, SPELL, QUICK, CONTINUOUS, FIELD_SPELL, EQUIP,
-       TRAP_ATTACK, TRAP_SUMMON, COUNTER, TRAP_FREE, SPELL_HAND, RITUAL_4 };
+       TRAP_ATTACK, TRAP_SUMMON, COUNTER, TRAP_FREE, SPELL_HAND, RITUAL_4, SKY, WAY_SKY, FUSION_SKY };
 
 /* A stand-in for an effect of the game, in the last place of its table of effects by hand. */
 #define DONOR 4078
@@ -467,6 +467,26 @@ static void summons(void)
     in_hand(1, OLD); in_hand(1, card(PLAIN));
     play(1, card(FUSION_SPELL));
     check("it is on the field", where_is(1, id) >= 0, 1);
+    end();
+
+    begin("materials of an archetype, for its own way and for a Fusion Summon");
+    id = card(WAY_SKY);
+    uid = in_hand(0, id);
+    in_grave(0, card(SKY)); in_grave(0, OLD); in_grave(0, card(PLAIN));
+    check("one of the archetype is not enough", duel_08828740(0, uid), 0);
+    in_grave(0, card(SKY));
+    own_way(0, uid);
+    check("it is on the field", where_is(0, id) >= 0, 1);
+    check("the others stay in the Graveyard", duel.players[0].n_grave, 2);
+    id = card(FUSION_SKY);
+    in_extra(0, id);
+    in_hand(0, OLD); in_hand(0, card(PLAIN));
+    on_field(0, where_is(0, card(WAY_SKY)), OLD);
+    play(0, card(FUSION_SPELL));
+    check("no Fusion without the archetype", where_is(0, id), -1);
+    in_hand(0, card(SKY));
+    play(0, card(FUSION_SPELL));
+    check("with it", where_is(0, id) >= 0, 1);
     end();
 
     begin("contact fusion: from the extra deck, the materials go back to the deck");

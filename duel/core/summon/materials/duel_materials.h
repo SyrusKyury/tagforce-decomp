@@ -1,12 +1,13 @@
 /* Material candidates and the constraints a procedure puts on them.
  *
  * A MaterialCandidate describes one physical card that could be used: instance, definition, where it is, who controls it and
- * the attributes constraints can look at (race, level). A SlotConstraint refines one MaterialSlot of a procedure:
+ * the attributes constraints can look at (race, attribute, level, archetypes). A SlotConstraint refines one MaterialSlot of a procedure:
  *   location mask  which zones the card may come from (bit = 1 << ZoneKind number, see MAT_LOC_*; 0 is invalid: a slot that
  *                  accepts nothing is a definition error, not a silent "no solution");
  *   level range    min..max (max 0 = no upper bound);
  *   race           0 = any, otherwise the exact race code;
  *   attribute      0 = any, otherwise the exact attribute code;
+ *   archetypes     0 = any, otherwise at least one bit in common;
  *   own_only       1 = the controller must be the summoning player.
  * The slot's own matcher (flexible or a definition id) is applied too. A GroupRule constrains the chosen set as a whole:
  *   MAT_ALL_SAME_RACE        all chosen cards share one race (param unused);
@@ -45,6 +46,7 @@ typedef struct MaterialCandidate {
     uint8_t race;
     uint8_t level;
     uint8_t attribute;
+    uint32_t archetypes;        /* one bit each */
 } MaterialCandidate;
 
 typedef struct SlotConstraint {
@@ -54,6 +56,7 @@ typedef struct SlotConstraint {
     uint8_t race;               /* 0 = any */
     uint8_t own_only;
     uint8_t attribute;          /* 0 = any */
+    uint32_t archetypes;        /* 0 = any */
 } SlotConstraint;
 
 typedef enum GroupRuleKind { MAT_ALL_SAME_RACE = 1, MAT_LEVEL_SUM_AT_LEAST, MAT_DISTINCT_DEFINITIONS, MAT_FROM_FIELD_AT_LEAST } GroupRuleKind;

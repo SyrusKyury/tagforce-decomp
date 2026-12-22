@@ -15,7 +15,7 @@
 
 static MaterialCandidate cand(uint32_t inst, uint32_t def, uint8_t loc, uint8_t ctl, uint8_t race, uint8_t level)
 {
-    MaterialCandidate c = {inst, def, loc, ctl, race, level, 0u};
+    MaterialCandidate c = {inst, def, loc, ctl, race, level, 0u, 0u};
     return c;
 }
 
@@ -24,18 +24,18 @@ static const MaterialSlot FIXED = {1u, 0u, 777u, (uint8_t)PROC_TO_GRAVEYARD};
 
 static void test_slot_matcher_and_location(void)
 {
-    SlotConstraint k = {MAT_LOC_HAND | MAT_LOC_MONSTER, 0u, 0u, 0u, 0u, 0u};
-    CHECK(material_accepts(&FLEX, &k, &(MaterialCandidate){1u, 5u, 1u, 0u, 0u, 4u, 0u}, 0u) == MAT_OK);
-    CHECK(material_accepts(&FLEX, &k, &(MaterialCandidate){1u, 5u, 2u, 0u, 0u, 4u, 0u}, 0u) == MAT_OK);
-    CHECK(material_accepts(&FLEX, &k, &(MaterialCandidate){1u, 5u, 5u, 0u, 0u, 4u, 0u}, 0u) == MAT_REJECTED);        /* graveyard not allowed */
-    CHECK(material_accepts(&FIXED, &k, &(MaterialCandidate){1u, 5u, 1u, 0u, 0u, 4u, 0u}, 0u) == MAT_REJECTED);       /* wrong definition */
-    CHECK(material_accepts(&FIXED, &k, &(MaterialCandidate){1u, 777u, 1u, 0u, 0u, 4u, 0u}, 0u) == MAT_OK);
+    SlotConstraint k = {MAT_LOC_HAND | MAT_LOC_MONSTER, 0u, 0u, 0u, 0u, 0u, 0u};
+    CHECK(material_accepts(&FLEX, &k, &(MaterialCandidate){1u, 5u, 1u, 0u, 0u, 4u, 0u, 0u}, 0u) == MAT_OK);
+    CHECK(material_accepts(&FLEX, &k, &(MaterialCandidate){1u, 5u, 2u, 0u, 0u, 4u, 0u, 0u}, 0u) == MAT_OK);
+    CHECK(material_accepts(&FLEX, &k, &(MaterialCandidate){1u, 5u, 5u, 0u, 0u, 4u, 0u, 0u}, 0u) == MAT_REJECTED);        /* graveyard not allowed */
+    CHECK(material_accepts(&FIXED, &k, &(MaterialCandidate){1u, 5u, 1u, 0u, 0u, 4u, 0u, 0u}, 0u) == MAT_REJECTED);       /* wrong definition */
+    CHECK(material_accepts(&FIXED, &k, &(MaterialCandidate){1u, 777u, 1u, 0u, 0u, 4u, 0u, 0u}, 0u) == MAT_OK);
     PASS("a_flexible_slot_takes_any_card_a_constrained_one_only_its_definition_and_the_location_mask_applies");
 }
 
 static void test_level_race_and_owner(void)
 {
-    SlotConstraint k = {MAT_LOC_ALL, 3u, 6u, 2u, 1u, 0u};
+    SlotConstraint k = {MAT_LOC_ALL, 3u, 6u, 2u, 1u, 0u, 0u};
     MaterialCandidate ok = cand(1u, 5u, 2u, 0u, 2u, 4u);
     CHECK(material_accepts(&FLEX, &k, &ok, 0u) == MAT_OK);
     CHECK(material_accepts(&FLEX, &k, &ok, 1u) == MAT_REJECTED);                            /* own_only: controlled by player 0 */
@@ -55,12 +55,17 @@ static void test_level_race_and_owner(void)
     CHECK(material_accepts(&FLEX, &k, &ok, 0u) == MAT_REJECTED);
     ok.attribute = 5u;
     CHECK(material_accepts(&FLEX, &k, &ok, 0u) == MAT_OK);
+    ok.archetypes = 5u;
+    k.archetypes = 2u;
+    CHECK(material_accepts(&FLEX, &k, &ok, 0u) == MAT_REJECTED);
+    k.archetypes = 6u;
+    CHECK(material_accepts(&FLEX, &k, &ok, 0u) == MAT_OK);                                   /* one in common is enough */
     PASS("level_range_race_and_ownership_are_checked_with_inclusive_bounds");
 }
 
 static void test_invalid_input_is_not_a_silent_no(void)
 {
-    SlotConstraint k = {MAT_LOC_ALL, 0u, 0u, 0u, 0u, 0u}, none = {0u, 0u, 0u, 0u, 0u, 0u}, inverted = {MAT_LOC_ALL, 5u, 3u, 0u, 0u, 0u};
+    SlotConstraint k = {MAT_LOC_ALL, 0u, 0u, 0u, 0u, 0u, 0u}, none = {0u, 0u, 0u, 0u, 0u, 0u, 0u}, inverted = {MAT_LOC_ALL, 5u, 3u, 0u, 0u, 0u, 0u};
     MaterialCandidate c = cand(1u, 5u, 2u, 0u, 0u, 4u), z = cand(0u, 5u, 2u, 0u, 0u, 4u);
     MaterialSlot empty = {0u, 1u, 0u, (uint8_t)PROC_KEEP};
     CHECK(material_accepts(NULL, &k, &c, 0u) == MAT_INVALID_ARGUMENT && material_accepts(&FLEX, NULL, &c, 0u) == MAT_INVALID_ARGUMENT);
