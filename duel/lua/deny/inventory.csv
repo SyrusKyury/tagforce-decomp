@@ -1,0 +1,4 @@
+function,configuration
+lua_deny.c/deny_count,c17
+lua_deny.c/deny_is_denied,c17
+lua_deny.c/deny_name,c17

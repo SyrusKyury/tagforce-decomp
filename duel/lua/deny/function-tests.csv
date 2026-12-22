@@ -1,0 +1,8 @@
+function,configuration,test,contract,counterexample
+lua_deny.c/deny_count,c17,the_deny_table_has_unique_named_entries,Counts the table,Wrong count
+lua_deny.c/deny_name,c17,the_deny_table_has_unique_named_entries,Name and reason by index; NULL out of range,Overrun
+lua_deny.c/deny_is_denied,c17,denied_names_are_found_exactly,"Exact match, NULL false",Prefix match
+lua_deny.c/deny_is_denied,c17,every_denied_name_is_absent_from_the_sandbox,Table equals the sandbox,Drift
+lua_deny.c/deny_name,c17,every_denied_name_is_absent_from_the_sandbox,Each entry is checked against the sandbox,Skip entries
+lua_deny.c/deny_count,c17,known_escape_routes_all_fail_without_effect,Escape routes are separate from the table,n/a
+lua_deny.c/deny_name,c17,known_escape_routes_all_fail_without_effect,Table entries are the routes tested,n/a
