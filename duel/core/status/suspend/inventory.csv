@@ -1,0 +1,4 @@
+function,configuration
+duel_suspend.c/sweep,c17
+duel_suspend.c/status_suspend_source,c17
+duel_suspend.c/status_resume_source,c17
