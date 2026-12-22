@@ -1,0 +1,4 @@
+function,configuration
+duel_rngrec.c/rngrec_count,c17
+duel_rngrec.c/rngrec_draw_below,c17
+duel_rngrec.c/rngrec_replay,c17

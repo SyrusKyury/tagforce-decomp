@@ -1,0 +1,13 @@
+function,configuration,test,contract,counterexample
+duel_rngrec.c/rngrec_draw_below,c17,each_draw_stages_one_event_with_cursor_after_and_value,Stages cursor-after and value,Record cursor before
+duel_rngrec.c/rngrec_draw_below,c17,a_draw_that_cannot_be_recorded_does_not_move_the_cursor,Failure restores the cursor,Lose a draw
+duel_rngrec.c/rngrec_draw_below,c17,null_and_zero_bound_are_invalid,Invalid args rejected,Crash
+duel_rngrec.c/rngrec_draw_below,c17,a_discarded_draw_is_redrawn_identically_after_seeking_back,Redraw after seek is identical,Different value
+duel_rngrec.c/rngrec_count,c17,each_draw_stages_one_event_with_cursor_after_and_value,Counts RNG events,Count all
+duel_rngrec.c/rngrec_count,c17,only_rng_events_take_part_in_replay,Ignores other kinds,Count staged
+duel_rngrec.c/rngrec_count,c17,null_and_zero_bound_are_invalid,NULL gives 0,Crash
+duel_rngrec.c/rngrec_replay,c17,replay_of_the_same_seed_and_bounds_is_exact,Exact replay passes,False mismatch
+duel_rngrec.c/rngrec_replay,c17,replay_names_the_first_differing_draw,Reports the first differing draw,Report last
+duel_rngrec.c/rngrec_replay,c17,a_different_number_of_bounds_is_reported,Bound count must match,Ignore extra events
+duel_rngrec.c/rngrec_replay,c17,only_rng_events_take_part_in_replay,Skips other events,Treat them as draws
+duel_rngrec.c/rngrec_replay,c17,null_and_zero_bound_are_invalid,Invalid args rejected,Crash
