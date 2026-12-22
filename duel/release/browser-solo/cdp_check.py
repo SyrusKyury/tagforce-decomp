@@ -8,7 +8,9 @@ the page, then
      with the native golden transcript (the first block of expected_catalog.txt, seed 20260101);
   2. picks a copy of the file with one changed byte: the page must show a FAILED catalog message and the status "duel failed";
   3. picks nothing (clears the input): the embedded sample must give the same text as step 1;
-  4. switches to Tag with the custom table: the text must start with "custom duel" and show seats 4.
+  4. picks a folder of cards (the page compiles it with compile_catalog.js): the text must equal the catalog duel of the compiled
+     sample; with an extra broken card the others must still play and the broken one must be listed as refused;
+  5. switches to Tag with the custom table: the text must start with "custom duel" and show seats 4.
 Chromium comes from $CHROME, the PATH, or the Playwright cache (~/.cache/ms-playwright/chromium-*/chrome-linux64/chrome).
 The WebSocket client below is the minimum the protocol needs (text frames, client masking); it is not a general client.
 """
@@ -114,16 +116,18 @@ def wait_for(cdp, expression, seconds=30):
     raise RuntimeError(f"timeout waiting for {expression}")
 
 
-def play(cdp, mode, files):
+def play(cdp, mode, files, input_id="#catalogfile"):
     """Selects the mode, sets the files of the file input (a list of paths, may be empty), presses Play, returns (status, text)."""
     cdp.eval("document.getElementById('out').textContent='';document.getElementById('status').textContent='running'")
     cdp.eval(f"document.getElementById('mode').value='{mode}'")
     root = cdp.call("DOM.getDocument")["root"]["nodeId"]
-    node = cdp.call("DOM.querySelector", nodeId=root, selector="#catalogfile")["nodeId"]
+    node = cdp.call("DOM.querySelector", nodeId=root, selector=input_id)["nodeId"]
+    cdp.eval("document.querySelector('" + input_id + "').value = ''")       # forget the earlier choice before the new one is listed
     if files:
         cdp.call("DOM.setFileInputFiles", files=[str(f) for f in files], nodeId=node)
+        wait_for(cdp, f"document.querySelector('{input_id}').files.length > 0")      # a directory is listed asynchronously
     else:
-        cdp.eval("document.getElementById('catalogfile').value = ''")      # the same as the user clearing the choice
+        cdp.eval("document.querySelector('" + input_id + "').value = ''")      # the same as the user clearing the choice
     cdp.eval("document.getElementById('play').click()")
     wait_for(cdp, "document.getElementById('out').textContent.length > 0")
     return cdp.eval("document.getElementById('status').textContent"), cdp.eval("document.getElementById('out').textContent")
@@ -180,6 +184,19 @@ def main():
             print("no file (embedded sample):", status)
             if status != "duel completed" or text2.strip() != first.strip():
                 failures.append("the embedded sample does not give the native transcript")
+            cards = HERE.parents[1] / "catalog" / "fixtures" / "cards"
+            status, text = play(cdp, "folder2", [cards], "#cardsdir")
+            print("picked a card folder (compiled in the page):", status)
+            if status != "duel completed" or not text.startswith(first.strip()) or "compiled_here 23 cards" not in text:
+                failures.append("a picked card folder does not compile in the page to the native transcript")
+            broken = Path(tmp) / "cards-with-a-broken-one"
+            shutil.copytree(cards, broken)
+            (broken / "broken").mkdir()
+            (broken / "broken" / "card.toml").write_text("id = [", encoding="utf-8")
+            status, text = play(cdp, "folder2", [broken], "#cardsdir")
+            print("picked a card folder with a broken card:", status)
+            if status != "duel completed" or "refused broken" not in text or "compiled_here 23 cards" not in text:
+                failures.append("a broken card in a picked folder is not reported, or it stops the others")
             status, text = play(cdp, "custom4", [])
             print("custom cards, Tag:", status)
             if status != "duel completed" or not text.startswith("custom duel") or "seats 4" not in text:

@@ -35,6 +35,7 @@ def build(outdir, env):
             return False, cc.stderr[-1500:]
         shutil.copy(js, out / "solo.js")
     shutil.copy(HERE / "index.html", out / "index.html")
+    shutil.copy(HERE.parents[1] / "content" / "compile-js" / "compile_catalog.js", out / "compile_catalog.js")
     return True, ""
 
 
