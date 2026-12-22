@@ -1,6 +1,9 @@
 // @range 0x088B153C-0x088B1EAC
 /* Ritual summon helpers: the ritual table at 0x0891291C (monster and spell of each ritual). */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 typedef struct DuelRitual {             /* 4 */
     unsigned int monster : 13;
@@ -9,6 +12,9 @@ typedef struct DuelRitual {             /* 4 */
 } DuelRitual;
 
 extern DuelRitual duel_rituals[];       /* 0x0891291C */
+#ifndef __MWERKS__
+#define duel_rituals ((DuelRitual *)host_rituals(duel_rituals)) /* with the player's own cards, platform/pc/cards.c */
+#endif
 
 int duel_card_e5b88(int id, int kind);
 int duel_card_protected(int id, int uid);
@@ -31,6 +37,11 @@ int duel_088B153C(unsigned int id, int i)
     if (id == r->spell) {
         return 1;
     }
+#ifndef __MWERKS__
+    if (HOST_EFFECT_ACTION(host_card_effect(id, HOST_MOMENT_ACTIVATED)) == HOST_ACTION_RITUAL) {
+        return 1; /* a Ritual Spell of the player: any Ritual Monster */
+    }
+#endif
     switch (id) {
     case 0x1698:
         return duel_card_e5b88(r->monster, 2);

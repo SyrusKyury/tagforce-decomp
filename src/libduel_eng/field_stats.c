@@ -503,22 +503,22 @@ void duel_field_stats(unsigned int p, int z, DuelStats *st)
                 b = duel_card_bonus(st, q, i, p, z);
                 atk_bon += (short)(b & 0xFFFF);
                 def_bon += (short)(b >> 16 & 0xFFFF);
-#ifndef __MWERKS__
-                if (q == p && i < 5 && AFFECTS(IMMUNE(st->imm, p, q))) { /* the player's own cards: all monsters of their player */
-                    for (n = 0; n < HOST_EFFECTS; n++) {
-                        unsigned int e = host_card_effect_at(duel.players[q & 1].field[i].card.id, n);
-
-                        if (HOST_EFFECT_ACTION(e) == HOST_ACTION_ALL_ATK) {
-                            atk_bon += host_effect_amount(e, q);
-                        } else if (HOST_EFFECT_ACTION(e) == HOST_ACTION_ALL_DEF) {
-                            def_bon += host_effect_amount(e, q);
-                        }
-                    }
-                }
-#endif
             }
         }
     }
+#ifndef __MWERKS__
+    for (i = 0; i <= 10 && AFFECTS(IMMUNE(st->imm, p, p)); i++) { /* the player's own cards: all monsters of their player */
+        for (n = 0; n < HOST_EFFECTS && SLOT_ACTIVE(&duel.players[p & 1].field[i]); n++) {
+            unsigned int e = host_card_effect_at(duel.players[p & 1].field[i].card.id, n);
+
+            if (HOST_EFFECT_ACTION(e) == HOST_ACTION_ALL_ATK) {
+                atk_bon += host_effect_amount(e, p);
+            } else if (HOST_EFFECT_ACTION(e) == HOST_ACTION_ALL_DEF) {
+                def_bon += host_effect_amount(e, p);
+            }
+        }
+    }
+#endif
     if (card_is_in_group_1aad(st->id)) {
         atk_bon += duel_grave_count_id_b21(p, 0x1AAA) * 300;
     }
@@ -946,6 +946,17 @@ void duel_field_stats(unsigned int p, int z, DuelStats *st)
                     } else if (!AFFECTS(IMMUNE(st->imm, p, sp))) {
                         break;
                     }
+#ifndef __MWERKS__
+                    for (n = 0; n < HOST_EFFECTS; n++) { /* the player's own Equip Spells */
+                        unsigned int e2 = host_card_effect_at(id, n);
+
+                        if (HOST_EFFECT_WHEN(e2) == HOST_WHEN_EQUIPPED && HOST_EFFECT_ACTION(e2) == HOST_ACTION_ATK) {
+                            atk_eq += host_effect_amount(e2, sp);
+                        } else if (HOST_EFFECT_WHEN(e2) == HOST_WHEN_EQUIPPED && HOST_EFFECT_ACTION(e2) == HOST_ACTION_DEF) {
+                            def_eq += host_effect_amount(e2, sp);
+                        }
+                    }
+#endif
                     switch (id) {
                     case 0x1496:
                     case 0x165C:

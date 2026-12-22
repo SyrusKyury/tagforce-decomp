@@ -40,13 +40,18 @@ enum { HOST_COST_NONE, HOST_COST_LIFE, HOST_COST_DISCARD, HOST_COST_TRIBUTE /* t
 
 enum { HOST_WHEN_NORMAL_SUMMON = 1, HOST_WHEN_SUMMON, HOST_WHEN_DESTROYED_BATTLE, HOST_WHEN_MANUAL, HOST_WHEN_ALWAYS,
        HOST_WHEN_BORROWED /* the effect of a card of the game: its number is the amount, the rest is 0 */,
-       HOST_WHEN_ATTACKS, HOST_WHEN_TO_GRAVEYARD, HOST_WHEN_STANDBY, HOST_WHEN_FLIPPED };
+       HOST_WHEN_ATTACKS, HOST_WHEN_TO_GRAVEYARD, HOST_WHEN_STANDBY, HOST_WHEN_FLIPPED,
+       /* the activation of a Spell or Trap: freely, or in answer to an attack, a Summon, another card of the opponent */
+       HOST_WHEN_ACTIVATED, HOST_WHEN_THEY_ATTACK, HOST_WHEN_THEY_SUMMON, HOST_WHEN_THEY_ACTIVATE,
+       HOST_WHEN_EQUIPPED /* like HOST_WHEN_ALWAYS, for the monster that has the Equip Spell */ };
 enum { HOST_ACTION_DAMAGE = 1, HOST_ACTION_GAIN_LP, HOST_ACTION_DRAW, HOST_ACTION_DESTROY_ALL, HOST_ACTION_ATK, HOST_ACTION_DEF,
        HOST_ACTION_DESTROY_ONE, HOST_ACTION_BANISH_ONE, HOST_ACTION_RETURN_ONE, HOST_ACTION_BOOST_ATK, HOST_ACTION_BOOST_DEF,
        HOST_ACTION_DESTROY_SPELL_TRAP, HOST_ACTION_REVIVE, HOST_ACTION_SEARCH,
        /* as long as the card is face-up, HOST_WHEN_ALWAYS like ATK and DEF */
        HOST_ACTION_ALL_ATK, HOST_ACTION_ALL_DEF, HOST_ACTION_PIERCING, HOST_ACTION_TWO_ATTACKS, HOST_ACTION_DIRECT_ATTACK,
-       HOST_ACTION_BATTLE_PROOF, HOST_ACTION_EFFECT_PROOF, HOST_ACTION_UNTARGETABLE, HOST_ACTION_CANNOT_ATTACK };
+       HOST_ACTION_BATTLE_PROOF, HOST_ACTION_EFFECT_PROOF, HOST_ACTION_UNTARGETABLE, HOST_ACTION_CANNOT_ATTACK,
+       /* Spells and Traps */
+       HOST_ACTION_DESTROY_ATTACKER, HOST_ACTION_DESTROY_SUMMONED, HOST_ACTION_NEGATE, HOST_ACTION_FUSION, HOST_ACTION_RITUAL };
 enum { HOST_PER_NOTHING, HOST_PER_OWN_GRAVEYARD, HOST_PER_OWN_HAND, HOST_PER_THEIR_FIELD };
 
 /* ATK or DEF until the end of the turn is an entry of kind 2 on the zone, with the number of the card and this word: points, bit 15 for DEF. */
@@ -57,7 +62,33 @@ enum { HOST_MOMENT_STANDBY = 5, HOST_MOMENT_NORMAL_SUMMON = 6, HOST_MOMENT_FLIP_
        HOST_MOMENT_FLIPPED_POSITION = 0xB, HOST_MOMENT_FLIPPED = 0xC, HOST_MOMENT_ATTACK = 0x12, HOST_MOMENT_FLIPPED_BATTLE = 0x15,
        HOST_MOMENT_BATTLE = 0x16, HOST_MOMENT_FROM_FIELD = 0x1B, HOST_MOMENT_FROM_DECK = 0x1C, HOST_MOMENT_FROM_HAND = 0x1D,
        HOST_MOMENT_SENT = 0x1E /* from the hand by a rule, or by some effects from any pile */,
-       HOST_MOMENT_MANUAL = 0x100, HOST_MOMENT_ALWAYS = 0x101 };
+       HOST_MOMENT_MANUAL = 0x100, HOST_MOMENT_ALWAYS = 0x101, HOST_MOMENT_ACTIVATED = 0x102 };
+
+/* What the card is; HOST_CARD_NONE for the game's cards. */
+enum { HOST_CARD_NONE = -1, HOST_CARD_MAIN, HOST_CARD_FUSION, HOST_CARD_RITUAL, HOST_CARD_SPELL, HOST_CARD_TRAP };
+int host_card_kind(int id);
+
+/* 1 no Normal Summon and no Set. 2 effects may Special Summon it only after a proper Summon. */
+#define HOST_NO_NORMAL 1
+#define HOST_RESTRICTED 2
+int host_card_limits(int id);
+
+/* A Summon of its own (HOST_WAY_*) and the materials of it or of a Fusion Summon: how many, and whether a monster can be material i.
+   place: 1 hand, 2 field, 4 Graveyard. */
+enum { HOST_WAY_NONE, HOST_WAY_HAND, HOST_WAY_EXTRA };
+enum { HOST_PLACE_HAND = 1, HOST_PLACE_FIELD = 2, HOST_PLACE_GRAVEYARD = 4 };
+enum { HOST_CONSUME_GRAVEYARD = 1, HOST_CONSUME_BANISH, HOST_CONSUME_DECK };
+int host_card_way(int id);
+int host_card_consume(int id);
+int host_card_materials(int id);
+int host_material_fits(int id, int i, int card, int race, int attribute, int level, int place);
+
+/* The game's table of Ritual Monsters (words: monster 13 bits, Spell 13, level 6; ended by 0) with those of the player after it. */
+void *host_rituals(void *game);
+
+/* include/host_effects.h: an own way of Summoning is possible now; one step of it (1 done, 0 goes on). */
+int host_way_open(unsigned int p, int uid);
+int host_way_step(void);
 
 /* The effect of a card of the player at a moment, 0 when it has none. A card has at most one for each moment. */
 unsigned int host_card_effect(int id, int moment);

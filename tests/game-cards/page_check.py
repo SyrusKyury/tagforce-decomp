@@ -27,6 +27,13 @@ import cards_check  # noqa: E402
 import cdp_check  # noqa: E402
 
 # what the editor writes for "When it is Normal Summoned: draw 2 cards"
+SPELL = """-- editor: {"timing":"activate","action":"draw","n":1}
+return Effect.activate {
+    resolve = function(ctx, event, targets, picks)
+        ctx:draw(ctx.controller, 1)
+    end
+}
+"""
 EFFECT = """-- editor: {"timing":"normal_summon","action":"draw","n":2}
 return Effect.trigger {
     on = Event.normal_summon,
@@ -40,7 +47,7 @@ return Effect.trigger {
 WORDS = """(async () => {
   const f = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('tagforce-cards')).getFileHandle('cards.bin');
   const v = new DataView(await (await f.getFile()).arrayBuffer());
-  return JSON.stringify([40, 44, 96, 100].map((at) => v.getUint32(at, true)));
+  return JSON.stringify([40, 44, 144, 148].map((at) => v.getUint32(at, true)));
 })()"""
 
 HANDOVER = """(async () => {
@@ -96,7 +103,8 @@ def main(argv):
         spell = b'id = "me.s"\nname = "Lampo"\ntype = "spell"\n'
         first = patch(tmp, "prima.zip", {"drago": {"card.toml": cards_check.monster("me.drago", "Drago di Brace", 1700, "Testo"), "artwork.png": art, "effect-a.lua": EFFECT},
                                          "golem": {"card.toml": cards_check.monster("me.golem", "Golem", 1200), "effect-a.lua": EFFECT.split("\n", 1)[1]}, "lampo": {"card.toml": spell}})
-        second = patch(tmp, "seconda.zip", {"alba": {"card.toml": cards_check.monster("me.alba", "Alba", 900)}})
+        second = patch(tmp, "seconda.zip", {"alba": {"card.toml": cards_check.monster("me.alba", "Alba", 900)},
+                                              "folata": {"card.toml": spell.replace(b"Lampo", b"Folata").replace(b"me.s", b"me.t"), "effect-a.lua": SPELL}})
 
         class Handler(http.server.SimpleHTTPRequestHandler):
             def __init__(self, *a):
@@ -155,7 +163,7 @@ def main(argv):
             page.expect("without cards the game gets nothing", handover() == (None, "[]\n"))
             load()
             log = install(first)
-            page.expect("a patch is installed and says what enters", "prima installed, 2 cards for the game" in log and "Lampo: Spells and Traps need their effect" in log
+            page.expect("a patch is installed and says what enters", "prima installed, 2 cards for the game" in log and "Lampo: its effect cannot run in the game" in log
                         and "Golem: effect-a.lua: a script written by hand does not work in the game yet" in log and "Drago di Brace: " not in log, log)
             page.expect("the effect is in the file of the game", cdp.eval(WORDS) == "[131121,0,0,0]", cdp.eval(WORDS))
             load()
@@ -165,12 +173,12 @@ def main(argv):
             install(second)
             load()
             cards = handover()[1]
-            page.expect("a second patch adds to it", json.loads(cards) == [[0, "Drago di Brace", 1700], [1, "Golem", 1200], [2, "Alba", 900]], cards)
+            page.expect("a second patch adds to it", json.loads(cards) == [[0, "Drago di Brace", 1700], [1, "Golem", 1200], [2, "Alba", 900], [3, "Folata", 0]], cards)
             load()
             cdp.eval("GC.remove('prima')")
             load()
             cards = handover()[1]
-            page.expect("removing a patch leaves the other cards in their places", json.loads(cards) == [[2, "Alba", 900]], cards)
+            page.expect("removing a patch leaves the other cards in their places", json.loads(cards) == [[2, "Alba", 900], [3, "Folata", 0]], cards)
             load()
             install(first)
             load()

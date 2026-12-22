@@ -66,6 +66,7 @@ void duel_08825DE0(unsigned int p, int uid, int z, int keep, int f);      /* Nor
 void duel_field_stats(unsigned int p, int z, DuelStats *st);
 int duel_0884E340(int id);
 int duel_0886AE08(unsigned int p, int z, int id);
+int duel_0886AF00(unsigned int p, int z, int id);
 int duel_0884F30C(unsigned int code, int uid, int arg);
 void duel_effects_tick(void);
 int duel_slot_has_effect(unsigned int p, int z, int id);
@@ -90,28 +91,48 @@ int duel_088D1438(unsigned int p, int z, unsigned int opp, unsigned short id); /
 int duel_0883F174(unsigned int p);                                        /* one step of a battle */
 extern int (*duel_ev_funcs[16])(unsigned int);
 extern int duel_w_0891960C, duel_w_08919610, duel_atk_w28;
-extern int duel_zone_order[5];                                            /* where a Special Summon puts the monster first */
+extern int duel_zone_order[5], duel_zone_order_st[5];                                            /* where a Special Summon puts the monster first */
 int duel_088385C8(unsigned int p), duel_08838980(unsigned int p), duel_08838A84(unsigned int p), duel_08839360(unsigned int p), duel_0883A2BC(unsigned int p),
     duel_0883AEF8(unsigned int p), duel_0883B4A8(unsigned int p), duel_0883BB00(unsigned int p), duel_0883D798(unsigned int p);
 void duel_088D1DF4(DuelCard *c, struct DuelActX x);                       /* a card of the battle leaves the field */
 
+void duel_0884F398(unsigned int code, int uid);                          /* activates a Spell or Trap */
+int duel_088C7548(unsigned int p, int i, int faceup);                     /* hand card i to the Spell and Trap zones */
+int duel_0883628C(unsigned int p, int a, int uid);                        /* starts a Summon of its own */
+void duel_088367A8(unsigned int p, int z, int id, int uid);               /* and does it */
+void duel_08836370(unsigned int p, int a, int z);                         /* what can be done from a pile */
+unsigned int duel_08834A84(int id, unsigned int p, int i);                /* and with a card of the hand */
+int duel_08835740(int a, unsigned int p, int z, unsigned int i);          /* a card that can answer */
+int duel_08828740(unsigned int p, int uid);
+int duel_grave_card_usable(unsigned int p, unsigned int q, int i);
+int duel_card_dfac8(unsigned int p, int id, int a);
+extern unsigned int duel_view_player, duel_turn_player;
+
 static int answer, asked, choice, offered, choice_hand, choice_list, listed;
+static int pressing;                                              /* 1: the game has a card that can answer, 2: one that waits for this */
+static int respond, responded;                                    /* the zone of the card the person answers with, -1 none */
 static void host(void)
 {
     int a[4];
 
     duel_host_args_get(a);
-    if (a[0] == 0x31 && a[1] == 1) {                                /* a question with yes and no */
+    if (a[0] == 0x31 && a[1] == 2 && a[3] != 0 && respond >= 0) {
+        duel_w_08919624 = 1;
+        pressing = a[3];
+    } else if (a[0] == 0x31 && a[1] == 1) {                                /* a question with yes and no */
         asked++;
         duel_w_08919624 = answer;
     } else if (a[0] == 0x31) {                                      /* "answer with a card?": no */
         duel_w_08919624 = 0;
     } else if (a[0] == 0x32) {                                      /* a list of cards: the choice_list-th */
         listed = duel_0884C824();
-        duel_0884C7C0(choice_list);
+        duel_0884C7C0(choice_list < listed ? choice_list : 0);
         duel_w_08919624 = 1;
     }
 }
+
+#define LP(p) duel.players[p].lp
+#define FIELD(p, z) duel.players[p].field[z].card.id
 
 static int failed;
 static const char *where;
@@ -128,6 +149,18 @@ static void cursor(void)
     int at;
 
     if (duel_w_08919630 == 9 && duel_w_08919660((void *)(duel_ev_player & 1), 0xB, choice_hand)) duel_08835F34(duel_ev_player, 0xB, choice_hand, 0xB);
+    if ((duel_w_08919630 == 4 || duel_w_08919630 == 5) && respond >= 0) {
+        at = respond;
+        respond = -1;
+        responded++;
+        duel_08835F34(0, at, 0, 3);
+    }
+    if (duel_w_08919630 == 7 || duel_w_08919630 == 9) {                                     /* one card after the other: materials, Tributes */
+        for (at = 0; at < 5; at++)
+            if (((int (*)(unsigned int, int, int))duel_w_08919660)(0, at, 0)) { duel_08835F34(0, at, 0, 0xB); return; }
+        for (at = 0; at < (int)duel.players[0].n_hand; at++)
+            if (((int (*)(unsigned int, int, int))duel_w_08919660)(0, 0xB, at)) { duel_08835F34(0, 0xB, at, 0xB); return; }
+    }
     if (duel_w_08919630 != 8) return;
     for (at = offered = 0; at < 32; at++)
         if ((at & 15) < 11 && duel_w_08919660(duel_w_089147DC, at >> 4, at & 15)) offered |= 1 << at;
@@ -180,7 +213,8 @@ static void begin(const char *name)
     memset(&duel, 0, sizeof duel);
     memset(&duel_chain, 0, sizeof duel_chain);
     memset(&duel_special, 0, sizeof duel_special);
-    next_uid[0] = next_uid[1] = asked = answer = choice = offered = choice_hand = choice_list = listed = 0;
+    next_uid[0] = next_uid[1] = asked = answer = choice = offered = choice_hand = choice_list = listed = responded = 0;
+    respond = -1;
     duel.players[0].lp = duel.players[1].lp = 8000;
     duel.turn = 3;
     duel.phase = 2;
@@ -242,6 +276,7 @@ static void battle(int p, int z, int tz)
     duel_special.player[1] = 1 - p;
     duel_special.unk8 = tz < 0;
     duel_special.zone[0] = z;
+    duel_special.uid = uid_of(duel.players[p].field[z].card);
     duel_special.zone[1] = tz;
     duel_atk_w28 = new_target;
     duel.phase = 3;
@@ -254,6 +289,33 @@ static void battle(int p, int z, int tz)
     settle();
     check("the battle ends", duel_w_0891960C, 1);
 }
+
+/* A Spell from the hand, or a Set card, is activated. */
+static int play(int p, int id)
+{
+    int uid = in_hand(p, id), z = duel_088C7548(p, duel.players[p].n_hand - 1, 1);
+
+    settle();
+    duel_0884F398((unsigned)p << 31 | z << 16 | id, uid);
+    settle();
+    return z;
+}
+static void own_way(int p, int uid)
+{
+    check("it is offered", duel_08828740(p, uid) & 4, 4);
+    duel_0883628C(p, duel.list[uid].id, uid);
+    settle();
+}
+/* How many cards of the pile the person can use now. */
+static int from_pile(int z)
+{
+    int before = duel_0884C824();
+
+    duel_08836370(0, 0, z);
+    return duel_0884C824() - before;
+}
+static int in_extra(int p, int id) { DuelCard c = give(p, id); duel.players[p].zone_c[duel.players[p].n_18++] = c; return uid_of(c); }
+static int where_is(int p, int id) { int z; for (z = 0; z <= 10; z++) if (FIELD(p, z) == id) return z; return -1; }
 
 static int nothing(unsigned int p) { (void)p; return 1; }
 static void standby(int p)
@@ -285,7 +347,9 @@ static int card(int slot)
 
 enum { DAMAGE, DAMAGE_PER_GRAVE, DRAW_ANY_SUMMON, LP_BATTLE, DRAW_OPTIONAL, DESTROY_ALL, MANUAL_DAMAGE, ALWAYS, PLAIN, TWO, DESTROY_ONE, BANISH_ONE, BOUNCE, BOOST,
        ATTACKS, TO_GRAVE, STANDBY, FLIPPED, COST_LIFE, COST_DISCARD, COST_TRIBUTE, COST_OPTIONAL, COST_BOOST, DESTROY_ST, REVIVE, SEARCH,
-       ALL, PIERCING, DIRECT, BATTLE_PROOF, EFFECT_PROOF, UNTARGETABLE, CANNOT_ATTACK, BORROWED, LEVEL_8 };
+       ALL, PIERCING, DIRECT, BATTLE_PROOF, EFFECT_PROOF, UNTARGETABLE, CANNOT_ATTACK, BORROWED, LEVEL_8,
+       WAY_GRAVE, WAY_FIELD, WAY_DECK, FUSION, FUSION_NAMED, RITUAL, RITUAL_SPELL, FUSION_SPELL, SPELL, QUICK, CONTINUOUS, FIELD_SPELL, EQUIP,
+       TRAP_ATTACK, TRAP_SUMMON, COUNTER, TRAP_FREE, SPELL_HAND, RITUAL_4 };
 
 /* A stand-in for an effect of the game, in the last place of its table of effects by hand. */
 #define DONOR 4078
@@ -294,8 +358,332 @@ extern Desc duel_desc_3[0xD5];
 void duel_088C5424(unsigned int p, int n);
 static int gains(DuelAct *a, int b) { (void)b; if (a->id == DONOR) duel_088C5424(a->player, 600); return 0; }
 
-#define LP(p) duel.players[p].lp
-#define FIELD(p, z) duel.players[p].field[z].card.id
+
+static void summons(void)
+{
+    int id, uid, i;
+
+    begin("its own way: from the hand, by banishing two monsters of the Graveyard");
+    id = card(WAY_GRAVE);
+    uid = in_hand(0, id);
+    in_grave(0, OLD);
+    check("one material is missing", duel_08828740(0, uid), 0);
+    in_grave(0, OLD);
+    check("two for the same material", duel_08828740(0, uid), 0);
+    in_grave(0, card(PLAIN));
+    check("no Normal Summon: the hand offers only its way", duel_08834A84(id, 0, 0), 4);
+    duel.phase = 3;
+    check("not in the Battle Phase", duel_08828740(0, uid), 0);
+    duel.phase = 2;
+    duel.turn_player = 1;
+    check("not in the opponent's turn", duel_08828740(0, uid), 0);
+    duel.turn_player = 0;
+    choice_list = 2;
+    own_way(0, uid);
+    check("then only the other material", listed, 2);
+    check("it is on the field", where_is(0, id) >= 0, 1);
+    check("the Graveyard", duel.players[0].n_grave, 1);
+    check("banished", duel.players[0].n_f, 2);
+    check("the hand", duel.players[0].n_hand, 0);
+    duel_088D1438(0, where_is(0, id), 1, OLD);
+    settle();
+    check("properly Summoned once: it can come back", duel_grave_card_usable(0, 0, duel.players[0].n_grave - 1) != 0, 1);
+    in_grave(0, id);
+    check("one that never was cannot", duel_grave_card_usable(0, 0, duel.players[0].n_grave - 1), 0);
+    check("nor from the hand or the deck", duel_card_dfac8(0, id, 0), 0);
+    check("a card with only no Normal Summon can", duel_card_dfac8(0, card(WAY_FIELD), 0) != 0, 1);
+    end();
+
+    begin("its own way: two monsters of a full field");
+    id = card(WAY_FIELD);
+    uid = in_hand(0, id);
+    for (i = 0; i < 5; i++) on_field(0, i, i == 2 ? card(TO_GRAVE) : OLD);
+    choice_list = 1;
+    own_way(0, uid);
+    check("monsters", monsters(0), 4);
+    check("Graveyard", duel.players[0].n_grave, 2);
+    check("it is there", where_is(0, id) >= 0, 1);
+    end();
+
+    begin("a full field: one material has to come from it");
+    id = card(WAY_DECK);                                            /* a beast and any monster, from anywhere */
+    uid = in_hand(0, id);
+    for (i = 0; i < 5; i++) on_field(0, i, OLD);
+    in_hand(0, card(PLAIN));
+    in_grave(0, card(PLAIN));
+    choice_list = 5;
+    own_way(0, uid);
+    check("after the beast only the field is offered", listed, 5);
+    check("nothing is left in the hand", duel.players[0].n_hand, 0);
+    check("monsters", monsters(0), 5);
+    check("the deck", duel.players[0].n_d, 12);
+    check("the Graveyard", duel.players[0].n_grave, 1);
+    end();
+
+    begin("the computer Summons in its own way");
+    id = card(WAY_GRAVE);
+    duel.turn_player = 1;
+    uid = in_hand(1, id);
+    in_grave(1, OLD); in_grave(1, card(PLAIN));
+    own_way(1, uid);
+    check("it is on the field", where_is(1, id) >= 0, 1);
+    check("banished", duel.players[1].n_f, 2);
+    end();
+
+    begin("Fusion Summon with a Fusion Spell of the player");
+    id = card(FUSION);
+    in_extra(0, id);
+    in_hand(0, OLD); in_hand(0, OLD);
+    play(0, card(FUSION_SPELL));
+    check("without a beast it does not happen", duel.players[0].n_18, 1);
+    in_hand(0, card(PLAIN));
+    play(0, card(FUSION_SPELL));
+    check("it is on the field", where_is(0, id) >= 0, 1);
+    check("the hand", duel.players[0].n_hand, 1);
+    check("the extra deck", duel.players[0].n_18, 0);
+    check("both materials and the Spell", duel.players[0].n_grave >= 3, 1);
+    duel_088D1438(0, where_is(0, id), 1, OLD);
+    settle();
+    check("it can come back", duel_grave_card_usable(0, 0, duel.players[0].n_grave - 1) != 0, 1);
+    end();
+
+    begin("Fusion Summon with a named material, from the field and the hand");
+    id = card(FUSION_NAMED);
+    in_extra(0, id);
+    on_field(0, 1, OLD);
+    in_hand(0, card(ALWAYS));
+    play(0, card(FUSION_SPELL));
+    check("another beast is not the named one", where_is(0, id), -1);
+    in_hand(0, card(PLAIN));
+    play(0, card(FUSION_SPELL));
+    check("it is on the field", where_is(0, id) >= 0, 1);
+    check("the other card stays", duel.players[0].n_hand, 1);
+    end();
+
+    begin("the computer Fusion Summons");
+    duel.turn_player = 1;
+    id = card(FUSION);
+    in_extra(1, id);
+    in_hand(1, OLD); in_hand(1, card(PLAIN));
+    play(1, card(FUSION_SPELL));
+    check("it is on the field", where_is(1, id) >= 0, 1);
+    end();
+
+    begin("contact fusion: from the extra deck, the materials go back to the deck");
+    id = card(FUSION);
+    uid = in_extra(0, id);
+    on_field(0, 0, OLD);
+    in_hand(0, card(PLAIN));
+    check("only the field counts", duel_08828740(0, uid), 0);
+    check("the pile offers nothing", from_pile(0xC), 0);
+    on_field(0, 3, card(PLAIN));
+    check("the pile offers it", from_pile(0xC), 1);
+    check("in the own Main Phase", duel_08828740(0, uid) & 4, 4);
+    duel_088367A8(0, 0xC, id, uid);
+    settle();
+    check("monsters", monsters(0), 1);
+    check("it has been properly Summoned", duel.players[0].field[where_is(0, id)].card.b14, 1);
+    check("it is there", where_is(0, id) >= 0, 1);
+    check("the deck", duel.players[0].n_d, 12);
+    check("the hand", duel.players[0].n_hand, 1);
+    check("a Fusion Monster without that way", duel_08828740(0, in_extra(0, card(FUSION_NAMED))), 0);
+    end();
+
+    begin("Ritual Summon");
+    id = card(RITUAL);                                              /* level 7 */
+    uid = in_hand(0, id);
+    check("no other way", duel_08834A84(id, 0, 0), 0);
+    in_hand(0, OLD);
+    play(0, card(RITUAL_SPELL));
+    check("4 levels are not enough", where_is(0, id), -1);
+    on_field(0, 1, OLD);
+    play(0, card(RITUAL_SPELL));
+    check("it is on the field", where_is(0, id) >= 0, 1);
+    check("monsters", monsters(0), 1);
+    check("the hand", duel.players[0].n_hand, 0);
+    check("it has been properly Summoned", duel.players[0].field[where_is(0, id)].card.b14, 1);
+    duel_088D1438(0, where_is(0, id), 1, OLD);
+    settle();
+    in_hand(0, id); in_hand(0, card(RITUAL_4)); in_hand(0, OLD); in_hand(0, OLD);
+    choice_hand = 0;
+    play(0, card(RITUAL_SPELL));
+    check("of two Ritual Monsters the chosen one comes", where_is(0, id) >= 0, 1);
+    end();
+}
+
+static void spells(void)
+{
+    DuelStats st;
+    int id, z;
+
+    begin("a Normal Spell with a cost");
+    id = card(SPELL);
+    in_hand(0, id);
+    check("it cannot pay with itself", duel_08834A84(id, 0, 0) & 8, 0);
+    in_hand(0, OLD);
+    check("with another card", duel_08834A84(id, 0, 0) & 8, 8);
+    duel.players[0].n_hand = 0;
+    in_hand(0, OLD);
+    z = play(0, id);
+    check("damage", LP(1), 7500);
+    check("the zone is free again", FIELD(0, z), 0);
+    check("both in the Graveyard", duel.players[0].n_grave, 2);
+    end();
+
+    begin("a Spell that counts the hand does not count itself");
+    id = card(SPELL_HAND);
+    in_hand(0, id);
+    check("alone", duel_08834A84(id, 0, 0) & 8, 0);
+    in_hand(0, OLD);
+    check("with another card", duel_08834A84(id, 0, 0) & 8, 8);
+    duel.players[0].n_hand = 0;
+    in_hand(0, OLD); in_hand(0, OLD);
+    play(0, id);
+    check("damage", LP(1), 7800);
+    end();
+
+    begin("a Quick-Play Spell");
+    id = card(QUICK);
+    in_hand(0, id);
+    duel.phase = 3;
+    check("in the Battle Phase too", duel_08834A84(id, 0, 0) & 8, 8);
+    in_hand(0, card(SPELL_HAND));
+    check("not a Normal Spell", duel_08834A84(card(SPELL_HAND), 0, 1) & 8, 0);
+    duel.phase = 2;
+    duel.players[0].n_hand = 0;
+    play(0, id);
+    check("the hand", duel.players[0].n_hand, 1);
+    end();
+
+    begin("a Continuous and a Field Spell for all own monsters");
+    on_field(0, 1, OLD); on_field(1, 1, OLD);
+    z = play(0, card(CONTINUOUS));
+    check("it stays", FIELD(0, z), card(CONTINUOUS));
+    z = play(0, card(FIELD_SPELL));
+    check("the field zone", z, 10);
+    check("it stays too", FIELD(0, 10), card(FIELD_SPELL));
+    duel_field_stats(0, 1, &st);
+    check("ATK", st.atk, 1500);
+    check("DEF", st.def, 1000);
+    duel_field_stats(1, 1, &st);
+    check("not theirs", st.atk, 1200);
+    duel_088D1438(0, where_is(0, card(CONTINUOUS)), 1, OLD);
+    settle();
+    duel_field_stats(0, 1, &st);
+    check("ATK without it", st.atk, 1200);
+    end();
+
+    begin("an Equip Spell");
+    in_hand(0, card(EQUIP));
+    check("without a monster", duel_08834A84(card(EQUIP), 0, 0) & 8, 0);
+    duel.players[0].n_hand = 0;
+    on_field(0, 1, OLD); on_field(0, 2, OLD); on_field(1, 1, OLD);
+    choice = 2;
+    z = play(0, card(EQUIP));
+    check("what can be chosen", offered, 1 << 1 | 1 << 2 | 1 << 17);
+    check("it stays", FIELD(0, z), card(EQUIP));
+    duel_field_stats(0, 2, &st);
+    check("ATK", st.atk, 1700);
+    duel_field_stats(0, 1, &st);
+    check("the other monster", st.atk, 1200);
+    check("its rule", host_slot_rule(0, 2, HOST_ACTION_BATTLE_PROOF), 1);
+    check("not for the other", host_slot_rule(0, 1, HOST_ACTION_BATTLE_PROOF), 0);
+    duel_088D1438(0, 2, 1, OLD);
+    settle();
+    check("it goes with its monster", FIELD(0, z), 0);
+    end();
+
+    begin("a Trap: the attacker is destroyed");
+    id = card(TRAP_ATTACK);
+    on_field(0, 6, id);
+    duel.players[0].field[6].faceup = 0;
+    on_field(1, 2, OLD);
+    check("not by itself", duel_0886AF00(0, 6, id), 0);
+    duel.turn_player = 1;
+    respond = 6;
+    battle(1, 2, -1);
+    check("answered", responded, 1);
+    check("it is a moment the card waits for", pressing, 2);
+    check("the attacker", FIELD(1, 2), 0);
+    check("no damage", LP(0), 8000);
+    check("the Trap is used", FIELD(0, 6), 0);
+    end();
+
+    begin("not against the own attack");
+    on_field(0, 6, id);
+    duel.players[0].field[6].faceup = 0;
+    on_field(0, 2, OLD);
+    respond = 6;
+    battle(0, 2, -1);
+    check("the attacker", FIELD(0, 2), OLD);
+    check("damage", LP(1), 6800);
+    check("the Trap", FIELD(0, 6), id);
+    end();
+
+    begin("a Trap: the Summoned monster is destroyed");
+    id = card(TRAP_SUMMON);
+    on_field(0, 6, id);
+    duel.players[0].field[6].faceup = 0;
+    on_field(1, 1, OLD);
+    duel.turn_player = 1;
+    respond = 6;
+    summon(0, 4, OLD);
+    check("not at the own Summon", responded, 0);
+    summon(1, 3, OLD);
+    check("answered", responded, 1);
+    check("it is a moment the card waits for", pressing, 2);
+    check("it", FIELD(1, 3), 0);
+    check("the other", FIELD(1, 1), OLD);
+    end();
+
+    begin("a Counter Trap negates a Spell");
+    id = card(COUNTER);
+    on_field(0, 6, id);
+    duel.players[0].field[6].faceup = 0;
+    in_hand(0, OLD); in_hand(1, OLD);
+    respond = 6;
+    play(0, card(SPELL));
+    check("not at the own Spell", responded, 0);
+    check("which does its damage", LP(1), 7500);
+    duel.turn_player = 1;
+    z = play(1, card(SPELL));
+    check("answered", responded, 1);
+    check("it is a moment the card waits for", pressing, 2);
+    check("no damage", LP(0), 8000);
+    check("the Spell is gone", FIELD(1, z), 0);
+    check("the cost is paid", duel.players[1].n_grave, 2);
+    end();
+
+    begin("it negates a Continuous Spell, and the effect of a monster, which stays");
+    on_field(0, 6, id); on_field(0, 7, id);
+    duel.players[0].field[6].faceup = duel.players[0].field[7].faceup = 0;
+    duel.turn_player = 1;
+    respond = 6;
+    z = play(1, card(CONTINUOUS));
+    check("the Spell is gone", FIELD(1, z), 0);
+    on_field(1, 2, card(MANUAL_DAMAGE));
+    respond = 7;
+    activate(1, 2);
+    check("answered", responded, 2);
+    check("no damage", LP(0), 8000);
+    check("the monster", FIELD(1, 2), card(MANUAL_DAMAGE));
+    end();
+
+    begin("a Trap activated freely");
+    id = card(TRAP_FREE);
+    on_field(0, 6, id);
+    duel.players[0].field[6].faceup = 0;
+    check("nothing to destroy", duel_0886AF00(0, 6, id), 0);
+    on_field(1, 2, OLD);
+    check("it can be activated", duel_0886AF00(0, 6, id) != 0, 1);
+    choice = 16 + 2;
+    duel.players[0].field[6].faceup = 1;
+    duel_0884F398(6 << 16 | id, uid_of(duel.players[0].field[6].card));
+    settle();
+    check("the monster", FIELD(1, 2), 0);
+    check("the Trap", FIELD(0, 6), 0);
+    end();
+}
 
 static void more(void)
 {
@@ -303,7 +691,7 @@ static void more(void)
     DuelAct act = { 0 };
     int id, i;
 
-    for (i = 0; i < 5; i++) duel_zone_order[i] = i;
+    
 
     begin("a whole battle: a monster is destroyed and its effect follows");
     on_field(0, 1, OLD); on_field(1, 3, card(LP_BATTLE));           /* 1200 against 1000 */
@@ -805,6 +1193,8 @@ static void tests(void)
     check("the others have none", duel_0884E340(card(PLAIN)), 0);
     end();
     more();
+    summons();
+    spells();
 }
 
 /* ---- a disc with one card */
@@ -830,9 +1220,12 @@ static void disc(void)
 
 void start(int *stack)
 {
+    int i;
+
     cards_path = (char *)stack[2];
     duel_host_cb_set(host);
     disc();
+    for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
     tests();
     sys(1, failed != 0, 0, 0);
 }

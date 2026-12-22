@@ -3,6 +3,9 @@
 /* Summon options of a card of the hand (0x10 normal summon, 0x40 set): the checks of the special
    summon conditions per card, then the tributes by level. Sets duel_err for the viewing player. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 extern unsigned int duel_view_player;
 extern int duel_err;                   /* 0x0891965C reason of the last refused action */
@@ -90,6 +93,11 @@ unsigned int duel_08827DA4(unsigned int p, int uid, int mode, int tribute)
     if (card_is_group_b(id) == 0) {
         return 0;
     }
+#ifndef __MWERKS__
+    if (host_card_limits(id) != 0) { /* the player's own cards: no Normal Summon */
+        return 0;
+    }
+#endif
     if (duel_count_active(0x135D) != 0) {
         sum = 0x50;
         set = 0;
@@ -393,6 +401,11 @@ int duel_08828740(unsigned int p, int uid)
         return 0;
     }
 check:
+#ifndef __MWERKS__
+    if (host_card_way(id) != HOST_WAY_NONE) { /* the player's own cards, include/host_effects.h */
+        return host_way_open(p, uid) ? 4 : 0;
+    }
+#endif
     switch (id) {
     case 0x1488:
         if (duel_count_free_monster_zones(p) != 0) {

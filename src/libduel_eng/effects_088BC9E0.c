@@ -30,7 +30,7 @@ int duel_pick_st_zone(unsigned int p);
 int duel_slot_effect_with(unsigned int, int, int, int);
 unsigned int duel_card_locate(unsigned int);
 #ifndef __MWERKS__
-void host_effect_list(unsigned int p, int what); /* include/host_effects.h */
+void host_effect_list(unsigned int p, int id, int what); /* include/host_effects.h */
 #endif
 int card_is_in_group_1a6x(int id);
 int card_is_in_group_1a6f(int id);
@@ -888,7 +888,7 @@ int duel_088BFF78(unsigned int p, int key, int c)
     }
 #ifndef __MWERKS__
     if (host_card_slot(key & 0xFFFF) >= 0) { /* the player's own cards */
-        host_effect_list(p, c);
+        host_effect_list(p, key & 0xFFFF, c);
     }
 #endif
     return duel_w_08915258.n;
@@ -905,7 +905,7 @@ int duel_088BFFD8(unsigned int p, unsigned int key, int c)
     }
 #ifndef __MWERKS__
     if (host_card_slot(key & 0xFFFF) >= 0) { /* the player's own cards */
-        host_effect_list(p, c);
+        host_effect_list(p, key & 0xFFFF, c);
     }
 #endif
     m = duel_w_08915258.n;

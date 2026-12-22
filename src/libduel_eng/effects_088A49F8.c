@@ -1,6 +1,9 @@
 // @range 0x088A49F8-0x088A6464
 /* Card effect handlers (DuelAct *a), after effects_088A3430.c. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 extern int duel_step;
 extern int duel_w_089148FC;
@@ -645,10 +648,18 @@ int duel_088A62AC(int k, unsigned int p, int z)
     return duel_field_same_name(p, z, k);
 }
 
+#ifndef __MWERKS__
+void host_fusion_start(void); /* include/host_effects.h */
+#endif
 int duel_088A6300(int id)
 {
     DuelIdTbl *e;
 
+#ifndef __MWERKS__
+    if (host_card_kind(id) == HOST_CARD_FUSION) {
+        return host_card_materials(id);
+    }
+#endif
     switch (id) {
     case 0x157E:
         return 5;
@@ -701,6 +712,9 @@ void duel_088A63F8(void)
 {
     int i;
 
+#ifndef __MWERKS__
+    host_fusion_start();
+#endif
     for (i = 0; i < (duel_w_089149F0 > 5 ? 5 : duel_w_089149F0); i++) {
         ((int *)&duel_chain)[0x6B0 / 4 + i] = duel_088A6360(duel_w_089149E8, i);
     }

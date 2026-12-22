@@ -2,6 +2,9 @@
 /* Rule checks for a player: cards that forbid drawing, summoning or activating, cards that can be
    used from the hand, locks on both players, who must answer now. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 int duel_count_active(int id);
 int duel_slot_has_effect(unsigned int p, int z, int id);
@@ -326,6 +329,11 @@ int duel_card_dfac8(unsigned int p, int id, int field)
         }
         return 0;
     }
+#ifndef __MWERKS__
+    if (host_card_limits(id) & HOST_RESTRICTED) { /* the player's own cards: only after a proper Summon */
+        return 0;
+    }
+#endif
     switch (id) {
     case 0x158B:
     case 0x160F:

@@ -2,6 +2,9 @@
 // @data 0x08907A30-0x08907A9C
 /* What the computer (or the local player) may pick for the current choice (duel_w_08919630). */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 unsigned int duel_zone_count(unsigned int p, int z);
 
 extern unsigned int duel_view_player;
@@ -315,6 +318,17 @@ void duel_08836370(unsigned int p, int a, int z)
             }
         } while (k != 0);
     }
+#ifndef __MWERKS__
+    if (z == 0xC && !big && duel_turn_player == p && (duel_phase == 2 || duel_phase == 4)) { /* the player's own cards */
+        for (n2 = duel_zone_count(p, z) - 1; n2 >= 0; n2--) {
+            if (host_card_way(duel_zone_card_id(p, z, n2)) == HOST_WAY_EXTRA && duel_08828740(p, CARD_UID(*duel_field_card_deb2c(p, z, n2))) != 0) {
+                duel_w_0891524C.cards[duel_w_0891524C.n] = *duel_field_card_deb2c(p, z, n2);
+                duel_w_0891524C.zones[duel_w_0891524C.n] = z;
+                duel_w_0891524C.n += duel_w_0891524C.n < 0x1FF;
+            }
+        }
+    }
+#endif
     for (big = 0; big < n; big++) {
         v = list[big];
         if (v < 0) {
@@ -353,6 +367,12 @@ void duel_088367A8(unsigned int p, int z, int id, int uid)
         duel_088362FC(p, id, uid);
         return;
     }
+#ifndef __MWERKS__
+    if (z == 0xC && host_card_way(id) == HOST_WAY_EXTRA) { /* the player's own cards */
+        duel_0883628C(p, id, uid);
+        return;
+    }
+#endif
     for (i = 0, t = duel_ai_tab; i < 0x17; i++, t++) {
         if (id == t->id && t->apply(p, id, uid)) {
             return;

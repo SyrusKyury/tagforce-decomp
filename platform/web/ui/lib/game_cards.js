@@ -2,10 +2,14 @@
 // keeps the installed patches in the browser (OPFS, folder tagforce-cards). pre.js hands the file to the game when it starts.
 //
 // The file (little endian; every offset is from its start, pictures at multiples of 16):
-//   "TFGC", version 3, number of cards, offset of the small pictures
-//   per card, 56 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
+//   "TFGC", version 4, number of cards, offset of the small pictures
+//   per card, 104 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
 //   offsets of the name and the text (UTF-16, ended by 0), of the illustration (GIM) and of the medium picture, and four effects (two words
 //   each, see "effects" below; 0 = none). An effect can name the card of the game whose effect it uses (patch file original-effect.txt)
+//   at 56: kind of card (0 main deck, 1 Fusion, 2 Ritual, 3 Spell, 4 Trap), icon of a Spell or Trap (the game's), limits (1 no Normal Summon,
+//   2 only after a proper Summon), own way (0 none, 1 from the hand, 2 from the extra deck), what happens to its materials (1 Graveyard,
+//   2 banished, 3 deck), number of materials, 2 bytes 0; then 5 materials of 8 bytes: places (1 hand, 2 field, 4 Graveyard), attribute,
+//   race, lowest and highest level, slot + 1 of a card (each 0 = any), 2 bytes 0
 //   the pictures have the formats of the game's own files (docs/formats.md):
 //   - illustration: GIM, 128x64 DXT1. It holds the 78x78 picture and the 96x12 name strip in the pieces of src/BOOT/cardlist.c
 //   - medium picture: the whole card, 64x64 DXT1 without a header
@@ -13,38 +17,71 @@
 //
 // The slot of a card is remembered by its id for ever, also after its patch is removed: a save knows the card by it.
 'use strict';
-if (typeof module !== 'undefined' && module.exports && !globalThis.TFWriter) require('../../../../duel/content/patch-js/card_writer.js');
+if (typeof module !== 'undefined' && module.exports) {
+  if (!globalThis.TFWriter) require('../../../../duel/content/patch-js/card_writer.js');
+  if (!globalThis.TFCompile) require('../../../../duel/content/compile-js/compile_catalog.js');
+}
 const GC = (() => {
-  const VERSION = 3, RECORD = 56, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
+  const VERSION = 4, RECORD = 104, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
 
-  // ---- which cards can enter, and why not
-  function refusal(c) {
-    if (c.head[0] !== 1) return 'Spells and Traps need their effect, which the game cannot run yet';
-    if (c.head[5] & 2) return 'Fusion Monsters are not supported in the game yet';
-    if (c.head[5] & 4) return 'Ritual Monsters are not supported in the game yet';
-    if (c.head[6]) return 'it cannot be Normal Summoned, and the game cannot run its own way yet';
+  // ---- which cards can enter, and why not. monsters: the ids that a material can name
+  function refusal(c, monsters = new Set()) {
+    if (c.head[0] !== 1) return effects(c).words.length ? null : 'its effect cannot run in the game' + (effects(c).problems.length ? ': ' + effects(c).problems[0] : '');
+    const way = summoning(c, monsters);
+    if (c.head[5] & 2 && !way.materials.length) return 'a Fusion Monster needs its materials' + (way.problems.length ? ': ' + way.problems[0] : '');
+    if (!(c.head[5] & 6) && c.head[6] & 2 && !way.way) return 'it could never be Summoned' + (way.problems.length ? ': ' + way.problems[0] : ', it has no way of its own');
     return null;
+  }
+
+  // ---- how a monster is Summoned (docs/duel-engine/CARD-AUTHORING.md)
+  const PLACE = { hand: 1, monster: 2, graveyard: 4 }, CONSUME = { send_to_graveyard: 1, banish: 2, shuffle_into_deck: 3 };
+  /* { way, consume, materials: [at most 5, count is always 1], problems } */
+  function summoning(c, monsters = new Set()) {
+    const out = { way: 0, consume: 1, materials: [], problems: [] }, decoder = new TextDecoder(), fusion = Boolean(c.head[5] & 2);
+    for (const [name, bytes] of c.scripts) {
+      if (!name.startsWith('summon-')) continue;
+      const r = TFWriter.parse(decoder.decode(bytes)), bad = (why) => out.problems.push(`${name}: ${why}`);
+      if (!r || !r.summon) { bad('a script written by hand does not work in the game yet'); continue; }
+      const lost = (r.materials || []).find((m) => m.named && !monsters.has(m.named));
+      if (lost) { bad(`the material ${lost.named} is not among the installed cards`); continue; }
+      if (r.summon === 'special' && r.consume === 'send_to_graveyard' && r.materials.some((m) => m.zone === 'graveyard' || !m.zone)) {
+        bad('materials of the Graveyard cannot be sent to the Graveyard'); continue;
+      }
+      if (r.materials) out.materials = r.materials.flatMap((m) => Array(m.count || 1).fill(m));
+      if (r.summon !== 'fusion') { out.way = r.summon === 'contact' ? 2 : 1; out.consume = CONSUME[r.consume]; }
+    }
+    if (fusion && !out.materials.length) out.way = 0;
+    return out;
+  }
+  const ICON = [0, 4, 3, 2, 5, 6, 1];                    // subtype of the catalog -> icon of the game
+  function putSummoning(out, o, c, slots) {
+    const s = summoning(c, new Set(slots.keys())), kind = c.head[0] !== 1 ? c.head[0] + 1 : c.head[5] & 2 ? 1 : c.head[5] & 4 ? 2 : 0, races = TFCompile.tables.RACE, attributes = TFCompile.tables.ATTRIBUTE;
+    const code = (names, name) => (name ? Number(Object.keys(names).find((k) => names[k] === name)) : 0);
+    out.set([kind, c.head[0] === 1 ? 0 : ICON[c.head[1]], c.head[0] === 1 ? c.head[6] : 0, s.way, s.consume, s.materials.length], o + 56);
+    s.materials.forEach((m, i) => out.set([PLACE[m.zone] || 0, code(attributes, m.attribute), code(races, m.race), m.level_min || 0, 0, m.named ? slots.get(m.named) + 1 : 0], o + 64 + 8 * i));
   }
 
   // ---- effects: only the ones made from the editor's choices, and only those the game can run (include/host_effects.h).
   // First word: when (4 bits), what (6), counted by (3), may refuse (1), 2 bits 0, amount (16); or 6 and the number of a card of the game (16).
   // Second word: the cost, what (16) and how much (16)
-  const WHEN = { normal_summon: 1, summon: 2, destroyed_battle: 3, ignition: 4, always: 5, attacks: 7, to_graveyard: 8, standby: 9, flipped: 10 }, BORROWED = 6;
+  const WHEN = { normal_summon: 1, summon: 2, destroyed_battle: 3, ignition: 4, always: 5, attacks: 7, to_graveyard: 8, standby: 9, flipped: 10,
+    activate: 11, ritual: 11, on_attack: 12, on_summon: 13, on_activation: 14, equipped: 15 }, BORROWED = 6;
   const ACTION = { damage: 1, gain_lp: 2, draw: 3, destroy_all: 4, atk: 5, def: 6, destroy_monster: 7, banish_monster: 8, bounce: 9, boost_atk: 10, boost_def: 11,
     destroy_spell_trap: 12, revive: 13, search: 14, all_atk: 15, all_def: 16, piercing: 17, two_attacks: 18, direct_attack: 19, battle_proof: 20, effect_proof: 21,
-    untargetable: 22, cannot_attack: 23 };
+    untargetable: 22, cannot_attack: 23, destroy_attacker: 24, destroy_summoned: 25, negate: 26, fusion: 27, ritual: 28 };
   const PER = { own_graveyard: 1, own_hand: 2, their_field: 3 }, COST = { life: 1, discard: 2, tribute: 3 };
   // the moments the game cannot tell apart: a card has one effect for each
-  const SAME = [['normal_summon', 'summon'], ['summon', 'flipped'], ['destroyed_battle', 'to_graveyard']];
+  const SAME = [['normal_summon', 'summon'], ['summon', 'flipped'], ['destroyed_battle', 'to_graveyard'], ['activate', 'ritual', 'on_attack', 'on_summon', 'on_activation']];
   /* { words: [[effect, cost], at most 4], problems: [text] } of a decoded card; like: the card of the game whose effect it uses, or 0 */
   function effects(c, like = 0) {
     const words = like >= 4000 && like <= 6957 ? [[(BORROWED | like << 16) >>> 0, 0]] : [], problems = [], moments = [], decoder = new TextDecoder();
     for (const [name, bytes] of c.scripts) {
+      if (!name.startsWith('effect-')) continue;
       const r = TFWriter.parse(decoder.decode(bytes)), bad = (why) => problems.push(`${name}: ${why}`);
       if (!r) { bad('a script written by hand does not work in the game yet'); continue; }
       if (!WHEN[r.timing] || !ACTION[r.action] || (r.cost && !COST[r.cost])) { bad('this effect does not work in the game yet'); continue; }
-      const clash = (t) => t === r.timing || SAME.some((pair) => pair.includes(t) && pair.includes(r.timing));
-      if (r.timing !== 'always' && moments.some(clash)) { bad('the game takes only one effect for the same moment'); continue; }
+      const clash = (t) => t === r.timing || SAME.some((group) => group.includes(t) && group.includes(r.timing));
+      if (r.timing !== 'always' && r.timing !== 'equipped' && moments.some(clash)) { bad('the game takes only one effect for the same moment'); continue; }
       if (words.length === EFFECTS) { bad(`the game takes at most ${EFFECTS} effects, a borrowed one included`); continue; }
       moments.push(r.timing);
       words.push([(WHEN[r.timing] | ACTION[r.action] << 4 | (PER[r.per] || 0) << 10 | (r.optional ? 1 : 0) << 13 | (r.n || 1) << 16) >>> 0,
@@ -150,6 +187,7 @@ const GC = (() => {
     for (const c of cards) for (let y = 0; y < TILE_H; y++) {
       atlas.set(c.small.subarray(y * TILE_W * 4, (y + 1) * TILE_W * 4), (((c.slot / TILES | 0) * TILE_H + y) * 512 + c.slot % TILES * TILE_W) * 4);
     }
+    const slots = new Map(cards.map((c) => [c.card.id, c.slot]));
     const atlasAt = add(gim(0, 16, 512, 256, rgb565(atlas, 512, 256)), 16);
     for (const c of cards) {
       records.push([c, add(text(c.card.name, NAME_MAX), 2), add(text(c.card.description, TEXT_MAX), 2),
@@ -160,8 +198,10 @@ const GC = (() => {
     v.setUint32(4, VERSION, true); v.setUint32(8, cards.length, true); v.setUint32(12, atlasAt, true);
     records.forEach(([c, ...offsets], i) => {
       const o = 16 + RECORD * i;
-      out.set([c.slot, c.card.head[4], c.card.head[2], c.card.head[3]], o);
-      v.setUint16(o + 4, stat(c.card.atk), true); v.setUint16(o + 6, stat(c.card.def), true);
+      const monster = c.card.head[0] === 1;              // a Spell or Trap has the codes the game gives them
+      out.set(monster ? [c.slot, c.card.head[4], c.card.head[2], c.card.head[3]] : [c.slot, 0, c.card.head[0] + 20, c.card.head[0] + 6], o);
+      if (monster) { v.setUint16(o + 4, stat(c.card.atk), true); v.setUint16(o + 6, stat(c.card.def), true); }
+      putSummoning(out, o, c.card, slots);
       offsets.forEach((n, k) => v.setUint32(o + 8 + 4 * k, n, true));
       effects(c.card, c.like).words.flat().forEach((w, k) => v.setUint32(o + 24 + 4 * k, w, true));
     });
@@ -221,8 +261,10 @@ const GC = (() => {
     for (const name of s.order) {
       if (s.disabled.includes(name)) continue;
       const p = await open(name);
-      p.catalog.cards.forEach((c) => byId.set(c.id, { card: c, art: p.art[c.id], like: (p.like || {})[c.id] || 0, why: refusal(c) }));
+      p.catalog.cards.forEach((c) => byId.set(c.id, { card: c, art: p.art[c.id], like: (p.like || {})[c.id] || 0 }));
     }
+    const monsters = new Set([...byId.values()].filter((c) => c.card.head[0] === 1).map((c) => c.card.id));
+    byId.forEach((c) => { c.why = refusal(c.card, monsters); });
     return byId;
   }
   /* Gives a slot to every card that has none; returns the ids that found no room. */
@@ -243,7 +285,7 @@ const GC = (() => {
     const bytes = build(list.sort((a, b) => a.slot - b.slot));
     await write('state.json', JSON.stringify(s));        // first the slots: a file must never use one that is not remembered
     await write('cards.bin', bytes);
-    return { count: list.length, full };
+    return { count: list.length, full, monsters: new Set([...all.values()].filter((c) => c.card.head[0] === 1).map((c) => c.card.id)) };
   }
   async function install(file) {
     if (/\.tfcards$/i.test(file.name)) throw new Error('choose the .zip: a .tfcards file has no pictures');
@@ -253,8 +295,8 @@ const GC = (() => {
     await write(fileOf(name), bytes);
     s.order = s.order.filter((x) => x !== name).concat(name);
     s.disabled = s.disabled.filter((x) => x !== name);
-    const r = await rebuild(s), skipped = p.catalog.cards.filter(refusal).map((c) => [c.name, refusal(c)]);
-    const silent = p.catalog.cards.filter((c) => !refusal(c)).flatMap((c) => effects(c, p.like[c.id]).problems.map((why) => [c.name, why]));
+    const r = await rebuild(s), why = (c) => refusal(c, r.monsters), skipped = p.catalog.cards.filter(why).map((c) => [c.name, why(c)]);
+    const silent = p.catalog.cards.filter((c) => !why(c)).flatMap((c) => [...effects(c, p.like[c.id]).problems, ...summoning(c, r.monsters).problems].map((text) => [c.name, text]));
     return { name, added: p.catalog.cards.length - skipped.length, skipped: p.refused.concat(skipped, silent), full: r.full };
   }
   async function remove(name) {
@@ -275,6 +317,6 @@ const GC = (() => {
     try { head = new DataView(await (await read('cards.bin')).slice(0, 8).arrayBuffer()); } catch (e) { return; }      // nothing installed
     if (head.byteLength === 8 && head.getUint32(4, true) !== VERSION) await rebuild(await state());
   }
-  return { SLOTS, refusal, effects, refresh, dxt1, rgb565, gim, cutUp, build, giveSlots, state, open, install, remove, setEnabled };
+  return { SLOTS, refusal, effects, summoning, refresh, dxt1, rgb565, gim, cutUp, build, giveSlots, state, open, install, remove, setEnabled };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = GC;

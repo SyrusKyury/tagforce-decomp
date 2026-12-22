@@ -1,6 +1,9 @@
 // @range 0x088B1EAC-0x088B2D0C
 /* Ritual summon checks (after duel_088B1854): level sums, the ritual table and the ritual summon step machine. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 typedef struct DuelRitual {             /* 4 */
     unsigned int monster : 13;
@@ -9,6 +12,9 @@ typedef struct DuelRitual {             /* 4 */
 } DuelRitual;
 
 extern DuelRitual duel_rituals[];       /* 0x0891291C */
+#ifndef __MWERKS__
+#define duel_rituals ((DuelRitual *)host_rituals(duel_rituals)) /* with the player's own cards, platform/pc/cards.c */
+#endif
 extern DuelAct *duel_w_089147DC;
 extern int duel_w_089148FC;
 extern int duel_w_08914900;
@@ -194,7 +200,11 @@ int duel_088B2460(DuelAct *a)
         if (!duel_088B23AC(a, 0)) {
             return 0;
         }
+#ifndef __MWERKS__
+        switch (host_card_slot(a->id) >= 0 ? 0x1698 : a->id) { /* the player's own Ritual Spells ask for the monster too */
+#else
         switch (a->id) {
+#endif
         case 0x1698:
         case 0x1716:
         case 0x19D9:

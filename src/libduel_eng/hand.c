@@ -2,6 +2,9 @@
 /* Cards that can be taken from the graveyard or zone F, the hand (adding, removing, searching,
    counting, shuffling) and the level of a card in the work list after reductions. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 #include "card_db.h"
 
 int duel_count_active(int id);
@@ -53,6 +56,12 @@ int duel_grave_card_usable(unsigned int p, unsigned int q, int i)
             }
             break;
         }
+#ifndef __MWERKS__
+    } else if (host_card_limits(id) & HOST_RESTRICTED) { /* the player's own cards */
+        if (c->b14 == 0) {
+            return 0;
+        }
+#endif
     } else {
         if (duel_card_dfac8(p, id, 0) == 0) {
             return 0;
@@ -108,6 +117,12 @@ int duel_zone_f_card_usable(unsigned int p, unsigned int q, int i)
             }
             break;
         }
+#ifndef __MWERKS__
+    } else if (host_card_limits(id) & HOST_RESTRICTED) { /* the player's own cards */
+        if (c->b14 == 0) {
+            return 0;
+        }
+#endif
     } else {
         if (duel_card_dfac8(p, id, 0) == 0) {
             return 0;

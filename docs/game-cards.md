@@ -16,19 +16,39 @@ Take the cards out of the decks before removing a patch. A deck with a card that
 
 | | |
 |---|---|
-| Monsters of the main deck | yes: name, text, type, attribute, level, ATK, DEF, picture |
+| Monsters | yes, of the main deck, Fusion and Ritual: name, text, type, attribute, level, ATK, DEF, picture |
+| Ways to Summon them | all those of the editor, see *Summons* |
+| Spells and Traps | with an effect from the editor's choices: Normal, Quick-Play, Ritual, Continuous, Field and Equip Spells, Normal and Counter Traps |
 | Effects | those made from the editor's choices in the next table, at most 4 per card. The console names the others; the card enters without them. Or the effect of a card of the game, see *Borrowing* |
-| Spells, Traps, Fusion and Ritual Monsters, monsters that cannot be Normal Summoned | refused, with the reason |
+| Refused, with the reason | a Spell or Trap without an effect that can run; a Fusion Monster without materials; a monster that could never be Summoned |
 | How many | 120, counting every card ever installed in that browser |
 | Shops, passwords, trades, card album, opponents' decks | the cards do not appear there |
 | Name and text | cut at 40 and 500 characters |
+
+### Summons
+
+The rules are those of the [authoring guide](duel-engine/CARD-AUTHORING.md#how-a-monster-is-summoned).
+
+| | In the game |
+|---|---|
+| Normal Summon, Set, Flip Summon, Tributes | the game's own; not offered for a card with `normal = false` |
+| Special Summon by an effect | the game's own; a `restricted` monster only comes back after one proper Summon (its own way, Fusion, Ritual) |
+| Its own way, from the hand | *Special Summon* on the card in the hand. A list asks for each material |
+| Fusion | with your Fusion Spell or the game's Polymerization (this one follows from its code, no test plays it), which know the materials of your monsters. The game's cards that replace a Fusion material do not replace those of your monsters |
+| Contact fusion | from the extra deck in your Main Phase, when the materials are on your field |
+| Ritual | with your Ritual Spell: any Ritual Monster in the hand, Tributes of at least its level. The game's Ritual Spells bring the monster they name, not yours |
+
+A material named by its card has to be among the installed cards. The computer player Summons in these ways only if his deck has the
+cards, and the decks of the game do not.
 
 ### Effects
 
 | When | Normal Summoned; Summoned in any way; flipped face-up; attacks; destroyed by battle; sent to the Graveyard (from the field, the hand or the deck); in your Standby Phase; once per turn in your Main Phase; as long as it is face-up |
 |---|---|
+| **When: Spells and Traps** | activated; the opponent attacks, Summons, activates a card (Traps); as long as it is on the field (Continuous and Field Spells); for the monster it is equipped to |
 | **What** | damage, life points, draw, destroy all monsters of the opponent, add a monster from the deck to the hand |
 | **With a choice** | 1 monster of the opponent: destroy, banish, return to the hand; 1 Spell or Trap of the opponent: destroy; 1 of your monsters: ATK or DEF until the end of the turn; 1 monster of your Graveyard: Special Summon |
+| **Only Spells and Traps** | destroy the attacking or the Summoned monster; negate the activation (a Spell or Trap is destroyed too); Fusion Summon; Ritual Summon |
 | **As long as it is face-up** | ATK or DEF for itself or for all your monsters; piercing damage; two attacks; direct attacks; not destroyed by battle; not destroyed by effects; not chosen by the opponent's effects; cannot attack |
 | **How much** | fixed, or for each monster in your Graveyard, card in your hand, monster your opponent controls, where the editor offers it |
 | **Cost** | life points (never the last ones), discarded cards, the card itself |
@@ -36,7 +56,7 @@ Take the cards out of the decks before removing a patch. A deck with a card that
 
 Not yet: effects usable in the opponent's turn, scripts written by hand. A card has one effect for the same moment. The game cannot tell
 some moments apart, so these pairs do not fit on one card: Normal Summoned and Summoned in any way, flipped and Summoned in any way,
-destroyed by battle and sent to the Graveyard. A card with an effect for being flipped is a Flip monster for the game's other cards.
+destroyed by battle and sent to the Graveyard. A Spell or Trap has one effect for its activation. A card with an effect for being flipped is a Flip monster for the game's other cards.
 
 ### Borrowing the effect of a card of the game
 
@@ -67,7 +87,8 @@ resolves its effect with the functions of that card.
 - `platform/pc/cards.c` checks the file and extends the card tables when the game has loaded them (`card_db_load`). The pictures, the
   collection and the lists ask it through `include/host_cards.h`. All of it is outside of what the original compiler sees.
 - `include/host_effects.h` runs the effects: one set of handlers for the engine's card tables (`src/libduel_eng/card_desc.c`), reading the
-  words the page wrote. The places where the engine names its own cards one by one (summon, attack, battle, Graveyard, Standby Phase, ATK and
+  words the page wrote, and the Summons of a card's own way. The game's own Fusion and Ritual code asks it for the materials
+  (`effects_088A6464.c`) and gets a longer table of rituals (`host_rituals`). The places where the engine names its own cards one by one (summon, attack, battle, Graveyard, Standby Phase, ATK and
   DEF, rules of a monster) ask `host_card_effect` or `host_slot_rule` too. Asking, choosing, paying and protections are the game's own functions.
 - A card gets a number the disc does not use and no rule mentions (`platform/pc/card_ids.h`). **The order of that table is part of the save
   format**; `python3 tools/free_card_ids.py` checks it when new code is decompiled.
@@ -78,6 +99,6 @@ resolves its effect with the functions of that card.
 
 `python3 -m unittest discover -s tests/game-cards` compiles the game's card code for wasm32 and runs it, `card_desc.c` with synthetic effect
 tables too, to check the borrowed number (needs clang, wasm-ld, node).
-`python3 -m unittest discover -s tests/game-duel` links the game's whole duel engine for i386 Linux and plays the effects, the person's and
+`python3 -m unittest discover -s tests/game-duel` links the game's whole duel engine for i386 Linux and plays the Summons, Spells, Traps and effects, the person's and
 the computer's, with whole battles (needs gcc and ld for i386, node). Its tables of card effects are zeros, so how these effects mix with the game's own cards is
 not tested. `python3 tests/game-cards/page_check.py` uses the menu in Chromium. All run in the workflow *Browser pages*.

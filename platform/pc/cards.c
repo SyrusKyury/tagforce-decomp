@@ -33,7 +33,8 @@ void __libc_free(void *);
 #define MEDIUM_BYTES 2048
 #define ATLAS_BYTES (0x80 + 512 * 256 * 2)
 #define HEADER_BYTES 16
-#define RECORD_BYTES 56             /* the last 8 words: word and cost of each effect */
+#define RECORD_BYTES 104            /* at 24 four effects: word and cost; at 56 how it is Summoned: platform/web/ui/lib/game_cards.js */
+#define MATERIALS_MAX 5
 #define FILE_MAX_BYTES (4 * 1024 * 1024)
 
 typedef unsigned char u8;
@@ -73,7 +74,7 @@ static int block_ok(u32 off, u32 bytes, u32 size)
     return off >= HEADER_BYTES && (off & 15) == 0 && off <= size && size - off >= bytes;
 }
 
-static int effect_ok(u32 e, u32 cost)
+static int effect_ok(u32 e, u32 cost, int spell)
 {
     u32 when = HOST_EFFECT_WHEN(e), action = HOST_EFFECT_ACTION(e), n = HOST_COST_AMOUNT(cost);
 
@@ -81,7 +82,9 @@ static int effect_ok(u32 e, u32 cost)
         return cost == 0;
     if (when == HOST_WHEN_BORROWED)
         return (e & 0xFFF0) == 0 && HOST_EFFECT_AMOUNT(e) >= FIRST_ID && HOST_EFFECT_AMOUNT(e) < GAME_ID_END && cost == 0;
-    if (when < 1 || when > HOST_WHEN_FLIPPED || action < 1 || action > HOST_ACTION_CANNOT_ATTACK || HOST_EFFECT_PER(e) > HOST_PER_THEIR_FIELD
+    if (when != HOST_WHEN_ALWAYS && spell != (when >= HOST_WHEN_ACTIVATED))
+        return 0;
+    if (when < 1 || when > HOST_WHEN_EQUIPPED || action < 1 || action > HOST_ACTION_RITUAL || HOST_EFFECT_PER(e) > HOST_PER_THEIR_FIELD
         || HOST_EFFECT_AMOUNT(e) < 1 || HOST_EFFECT_AMOUNT(e) > 10000)
         return 0;
     switch (HOST_COST_KIND(cost)) {
@@ -91,9 +94,31 @@ static int effect_ok(u32 e, u32 cost)
     case HOST_COST_TRIBUTE: if (n != 0 || when != HOST_WHEN_MANUAL) return 0; break;
     default: return 0;
     }
-    if (when == HOST_WHEN_ALWAYS && cost != 0)
+    if (when == HOST_WHEN_ALWAYS || when == HOST_WHEN_EQUIPPED)
+        return cost == 0 && (action == HOST_ACTION_ATK || action == HOST_ACTION_DEF || (action >= HOST_ACTION_ALL_ATK && action <= HOST_ACTION_CANNOT_ATTACK));
+    if (action == HOST_ACTION_ATK || action == HOST_ACTION_DEF || (action >= HOST_ACTION_ALL_ATK && action <= HOST_ACTION_CANNOT_ATTACK))
         return 0;
-    return (when == HOST_WHEN_ALWAYS) == (action == HOST_ACTION_ATK || action == HOST_ACTION_DEF || action >= HOST_ACTION_ALL_ATK);
+    return (action != HOST_ACTION_DESTROY_ATTACKER || when == HOST_WHEN_THEY_ATTACK) && (action != HOST_ACTION_DESTROY_SUMMONED || when == HOST_WHEN_THEY_SUMMON)
+        && (action != HOST_ACTION_NEGATE || when == HOST_WHEN_THEY_ACTIVATE) && (action < HOST_ACTION_FUSION || when == HOST_WHEN_ACTIVATED);
+}
+
+/* The part of a record about the kind of the card and its Summons. */
+static int summoning_ok(const u8 *r)
+{
+    int i;
+
+    if (r[56] > HOST_CARD_TRAP || r[57] > 6 || r[58] > (HOST_NO_NORMAL | HOST_RESTRICTED) || r[59] > HOST_WAY_EXTRA || r[60] > HOST_CONSUME_DECK
+        || r[61] > MATERIALS_MAX || (r[59] != HOST_WAY_NONE && (r[60] == 0 || r[61] == 0)))
+        return 0;
+    if (r[56] >= HOST_CARD_SPELL)
+        return r[1] == 0 && r[2] == 19 + r[56] && r[3] == 5 + r[56] && r[58] == 0 && r[59] == 0 && r[61] == 0;
+    for (i = 0; i < r[61]; i++) {
+        const u8 *m = r + 64 + 8 * i;
+
+        if (m[0] > 7 || m[1] > 7 || m[2] > 20 || m[3] > 12 || m[4] > 12 || m[5] > HOST_CARDS_MAX)
+            return 0;
+    }
+    return r[1] >= 1 && r[1] <= 12 && r[2] >= 1 && r[2] <= 20 && r[3] >= 1 && r[3] <= 7 && r[57] == 0;
 }
 
 static const char *problem(u32 size)
@@ -103,7 +128,7 @@ static const char *problem(u32 size)
 
     if (size < HEADER_BYTES || memcmp(file, "TFGC", 4) != 0)
         return "not a card file";
-    if (rd32(file + 4) != 3)
+    if (rd32(file + 4) != 4)
         return "made for another version";
     n = rd32(file + 8);
     if (n < 1 || n > HOST_CARDS_MAX || size < HEADER_BYTES + n * RECORD_BYTES)
@@ -115,14 +140,14 @@ static const char *problem(u32 size)
 
         if (r[0] >= HOST_CARDS_MAX || used[r[0]]++)
             return "wrong slot";
-        if (r[1] < 1 || r[1] > 12 || r[2] < 1 || r[2] > 20 || r[3] < 1 || r[3] > 7 || rd16(r + 4) > 0x1FF || rd16(r + 6) > 0x1FF)
+        if (!summoning_ok(r) || rd16(r + 4) > 0x1FF || rd16(r + 6) > 0x1FF)
             return "wrong values";
         if (!text_ok(rd32(r + 8), size) || !text_ok(rd32(r + 12), size))
             return "wrong text";
         if (!block_ok(rd32(r + 16), GIM_BYTES, size) || !block_ok(rd32(r + 20), MEDIUM_BYTES, size))
             return "wrong picture";
         for (k = 0; k < HOST_EFFECTS; k++)
-            if (!effect_ok(rd32(r + 24 + 8 * k), rd32(r + 28 + 8 * k)))
+            if (!effect_ok(rd32(r + 24 + 8 * k), rd32(r + 28 + 8 * k), r[56] >= HOST_CARD_SPELL))
                 return "wrong effect";
     }
     return 0;
@@ -212,7 +237,9 @@ void host_cards_install(CardDb *db)
         p->atk = rd16(r + 4);
         p->def = rd16(r + 6);
         p->in_game = 1;
-        p->attribute = rd32(r + 24) != 0;          /* 0 Normal Monster, 1 Effect Monster */
+        /* 0 Normal, 1 Effect, 2 Fusion, 3 Fusion with an effect, 4 Ritual, 5 with an effect, 13 Spell, 14 Trap */
+        p->attribute = r[56] >= HOST_CARD_SPELL ? 10 + r[56] : 2 * r[56] + (rd32(r + 24) != 0);
+        p->prop5_hi = r[57];
         p->kind = r[3];
         p->level = r[1];
         p->type = r[2];
@@ -290,6 +317,8 @@ static int find_effect(int id, int moment)
         case HOST_WHEN_TO_GRAVEYARD: fits = moment == HOST_MOMENT_BATTLE || (moment >= HOST_MOMENT_FROM_FIELD && moment <= HOST_MOMENT_SENT); break;
         case HOST_WHEN_STANDBY: fits = moment == HOST_MOMENT_STANDBY; break;
         case HOST_WHEN_FLIPPED: fits = is_flip(moment); break;
+        case HOST_WHEN_ACTIVATED: case HOST_WHEN_THEY_ATTACK: case HOST_WHEN_THEY_SUMMON: case HOST_WHEN_THEY_ACTIVATE:
+            fits = moment == HOST_MOMENT_ACTIVATED; break;
         }
         if (fits)
             return i;
@@ -327,4 +356,76 @@ int host_card_effect_donor(int id)
             return (int)HOST_EFFECT_AMOUNT(e);
     }
     return id;
+}
+
+static const u8 *record_of(int id)
+{
+    int slot = host_card_slot(id);
+
+    return slot >= 0 ? record_of_slot[slot] : 0;
+}
+
+int host_card_kind(int id)
+{
+    const u8 *r = record_of(id);
+
+    return r != 0 ? r[56] : HOST_CARD_NONE;
+}
+
+int host_card_limits(int id)
+{
+    const u8 *r = record_of(id);
+
+    return r != 0 ? r[58] : 0;
+}
+
+int host_card_way(int id)
+{
+    const u8 *r = record_of(id);
+
+    return r != 0 ? r[59] : HOST_WAY_NONE;
+}
+
+int host_card_consume(int id)
+{
+    const u8 *r = record_of(id);
+
+    return r != 0 ? r[60] : 0;
+}
+
+int host_card_materials(int id)
+{
+    const u8 *r = record_of(id);
+
+    return r != 0 ? r[61] : 0;
+}
+
+int host_material_fits(int id, int i, int card, int race, int attribute, int level, int place)
+{
+    const u8 *m = record_of(id);
+
+    if (m == 0 || i < 0 || i >= m[61])
+        return 0;
+    m += 64 + 8 * i;
+    return (m[0] == 0 || (m[0] & place)) && (m[1] == 0 || m[1] == attribute) && (m[2] == 0 || m[2] == race) && level >= m[3]
+        && (m[4] == 0 || level <= m[4]) && (m[5] == 0 || m[5] - 1 == host_card_slot(card));
+}
+
+void *host_rituals(void *game)
+{
+    static u32 all[256 + HOST_CARDS_MAX + 1];
+    static const u8 *made_of;
+    const u32 *from = game;
+    int i, n = 0;
+
+    if (made_of == file && all[0] == from[0])
+        return all;
+    for (; from[n] != 0 && n < 256; n++)
+        all[n] = from[n];
+    for (i = GAME_ID_END - 1; i >= FIRST_ID; i--)
+        if (host_card_kind(i) == HOST_CARD_RITUAL)
+            all[n++] = (u32)i | 0x1FFFu << 13 | (u32)record_of(i)[1] << 26;        /* no Spell of the game names it */
+    all[n] = 0;
+    made_of = file;
+    return all;
 }

@@ -50,6 +50,40 @@ const cards = recipes.map((list, slot) => {
   if (found.problems.length || found.words.length !== list.length) { throw new Error(slot + ": " + found.problems.join()); }
   return { slot, card, picture: plain(78, 78), strip: plain(96, 12), medium: plain(64, 64), small: plain(22, 30) };
 });
-cards.push({ ...cards[8], slot: cards.length, like: LIKE });
-cards.push({ ...cards[8], slot: cards.length, card: { ...cards[8].card, head: [1, 0, 11, 4, 8, 0, 0, 0] } });     // level 8
+cards.push({ ...cards[8], slot: cards.length, card: { ...cards[8].card, id: "t.33" }, like: LIKE });
+cards.push({ ...cards[8], slot: cards.length, card: { ...cards[8].card, id: "t.34", head: [1, 0, 11, 4, 8, 0, 0, 0] } });     // level 8
+// Summons, Spells and Traps. head of the catalog: type, subtype, race, attribute, level, kinds (1 effect, 2 Fusion, 4 Ritual), limits
+const monster = (kinds, limits, level, ...list) => ({ head: [1, 0, 11, 4, level, kinds, limits, 0], list });
+const spell = (subtype, ...list) => ({ head: [2, subtype, 0, 0, 0, 0, 0, 0], list });
+const trap = (subtype, ...list) => ({ head: [3, subtype, 0, 0, 0, 0, 0, 0], list });
+const more = [
+  monster(1, 3, 4, { summon: "special", materials: [{ zone: "graveyard", race: "dragon" }, { zone: "graveyard", attribute: "fire" }], consume: "banish" }),
+  monster(1, 1, 8, { summon: "special", materials: [{ zone: "monster", count: 2 }], consume: "send_to_graveyard" }),
+  monster(1, 0, 4, { summon: "special", materials: [{}, { race: "beast" }], consume: "shuffle_into_deck" }),
+  monster(2, 3, 8, { summon: "fusion", materials: [{}, { race: "beast" }] }, { summon: "contact", consume: "shuffle_into_deck" }),
+  monster(2, 3, 8, { summon: "fusion", materials: [{ named: "t.8" }, { race: "dragon", level_min: 4 }] }),
+  monster(4, 3, 7),
+  spell(5, { timing: "ritual", action: "ritual" }),
+  spell(0, { timing: "activate", action: "fusion" }),
+  spell(0, { timing: "activate", action: "damage", n: 500, cost: "discard", costN: 1 }),
+  spell(4, { timing: "activate", action: "draw", n: 1 }),
+  spell(1, { timing: "always", action: "all_atk", n: 300 }),
+  spell(3, { timing: "always", action: "all_def", n: 200 }),
+  spell(2, { timing: "equipped", action: "atk", n: 500 }, { timing: "equipped", action: "battle_proof" }),
+  trap(0, { timing: "on_attack", action: "destroy_attacker" }),
+  trap(0, { timing: "on_summon", action: "destroy_summoned" }),
+  trap(6, { timing: "on_activation", action: "negate" }),
+  trap(0, { timing: "activate", action: "destroy_monster" }),
+  spell(0, { timing: "activate", action: "damage", n: 100, per: "own_hand" }),
+  monster(4, 3, 4),
+];
+more.forEach(({ head, list }) => {
+  const type = ["", "monster", "spell", "trap"][head[0]], subtype = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]];
+  const scripts = list.map((r, i) => [r.summon ? W.SUMMONS[r.summon].file : "effect-" + "ab"[i] + ".lua",
+    new TextEncoder().encode(W.build(r.summon ? W.normalizeSummon(r) : W.normalize({ type, subtype }, r)))]);
+  const card = { ...cards[0].card, id: "t." + cards.length, head, scripts }, monsters = new Set(cards.map((c) => c.card.id));
+  const why = [GC.refusal(card, monsters), ...GC.effects(card).problems, ...GC.summoning(card, monsters).problems].filter(Boolean);
+  if (why.length) { throw new Error(card.id + ": " + why.join()); }
+  cards.push({ ...cards[0], slot: cards.length, card });
+});
 fs.writeFileSync(process.argv[2], GC.build(cards));

@@ -2,6 +2,9 @@
 /* Summoning a monster (duel_summon), end: summons that send cards of the field (0x19A3, 0x19A4,
    0x19C8) and duel_summon_run, which picks the step machine of the card being summoned. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 extern int duel_player_type[2];
 extern int duel_w_08919624;            /* answer of the last question */
@@ -280,6 +283,11 @@ int duel_summon_run(void)
     int any;
     unsigned int id = duel_summon.id;
 
+#ifndef __MWERKS__
+    if (duel_summon.f1 && host_card_way(id) != HOST_WAY_NONE) { /* the player's own cards, include/host_effects.h */
+        r = host_way_step();
+    } else
+#endif
     switch (id) {
     case 0xFDE:
     case 0xFDF:

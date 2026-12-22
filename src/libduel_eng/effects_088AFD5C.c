@@ -2,6 +2,9 @@
 // @rodata 0x08911A68-0x08911AF0
 /* Pending duel events (duel_chain.kinds / srcs) and their network echo. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 extern int duel_w_089195EC;
 extern unsigned int duel_turn_player;
@@ -85,6 +88,12 @@ int duel_088AFF8C(unsigned int p, int id)
     unsigned int i;
 
     for (i = 0; i < duel_w_08914920; i++) {
+#ifndef __MWERKS__
+        if (duel_chain.kinds[i] >= HOST_MOMENT_NORMAL_SUMMON && duel_chain.kinds[i] <= HOST_MOMENT_SPECIAL_SUMMON &&
+            HOST_EFFECT_WHEN(host_card_effect(id, HOST_MOMENT_ACTIVATED)) == HOST_WHEN_THEY_SUMMON) {
+            return 1; /* a Trap of the player waits for this */
+        }
+#endif
         switch (duel_chain.kinds[i]) {
         case 1:
             return duel_player_type[p] == 1;
@@ -265,6 +274,11 @@ int duel_088AFF8C(unsigned int p, int id);
 
 int duel_088B0504(DuelAct *a, int id)
 {
+#ifndef __MWERKS__
+    if (HOST_EFFECT_WHEN(host_card_effect(id, HOST_MOMENT_ACTIVATED)) == HOST_WHEN_THEY_ACTIVATE) {
+        return 1; /* a Trap of the player waits for this */
+    }
+#endif
     switch (a->id) {
     case 0x17BC:
         return 1;
