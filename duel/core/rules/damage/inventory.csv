@@ -1,0 +1,6 @@
+function,configuration
+duel_damage.c/dmg_begin,c17
+duel_damage.c/compute,c17
+duel_damage.c/dmg_advance,c17
+duel_damage.c/dmg_window_open,c17
+duel_damage.c/dmg_outcome,c17
