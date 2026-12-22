@@ -1,0 +1,7 @@
+function,configuration
+media_crash.c/crash_host_init,c17
+media_crash.c/crash_host_frame,c17
+media_crash.c/crash_host_request,c17
+media_crash.c/crash_host_reply,c17
+media_crash.c/crash_host_result,c17
+media_crash.c/crash_host_new_duel,c17
