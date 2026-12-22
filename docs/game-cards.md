@@ -31,8 +31,12 @@ resolves its effect with the functions of that card.
 
 - Without the file nothing changes. A number outside 4000..6956, or anything else in the file, is reported in the console and the card enters
   without an effect.
-- `src/libduel_eng/card_desc.c` (`duel_card_desc`) asks `host_card_effect_donor(id)` (`platform/pc/cards.c`) and looks up that number instead
-  of the card's own; the other cards, and every card without a donor, get their own number back. The lines are under `#ifndef __MWERKS__`.
+- `src/libduel_eng/card_desc.c` (`duel_card_desc`) asks `host_card_effect_donor(id)` (`platform/pc/cards.c`), looks up that number instead
+  of the card's own **and writes it into the action** (`a->id`): the game's handlers tell cards by that number (a shared handler such as
+  `duel_0887F8E4` is a `switch` on it, `0x11C2` = 4546 draws one card), so only the search would not be enough. The other cards, and every
+  card without a donor, get their own number back. The lines are under `#ifndef __MWERKS__`.
+- Side effect: from that call on, the action of the card carries the donor's number, so something that shows or looks up the card by
+  `a->id` afterwards sees the donor (its name in a message, for instance) and not the card of the player.
 - **Unknown, not tested in a duel:** some of the game's effect handlers read the card's number or compare it with lists of the game's cards,
   and may answer differently for a card of yours. Try a simple donor first (a monster whose effect only draws or gives ATK) and send the
   *Save report* if the duel misbehaves.
