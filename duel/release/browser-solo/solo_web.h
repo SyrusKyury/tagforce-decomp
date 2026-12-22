@@ -16,10 +16,16 @@ typedef enum SoloWebStatus {
     SOLO_WEB_OK = 0,
     SOLO_WEB_INVALID_ARGUMENT, /* null buffer or one smaller than SOLO_WEB_MIN_OUTPUT */
     SOLO_WEB_DUEL_FAILED,      /* the duel stopped on an engine error; the transcript says which */
-    SOLO_WEB_BAD_TABLE         /* the card table text is malformed (custom runs only) */
+    SOLO_WEB_BAD_TABLE,        /* the card table text is malformed (custom runs only) */
+    SOLO_WEB_BAD_CATALOG       /* the catalog file cannot be read or holds no usable card */
 } SoloWebStatus;
 
 #define SOLO_WEB_MIN_OUTPUT 512u
+
+/* A duel with the cards of a compiled catalog file (duel/content/compile): real scripts, real effects. The deck of every seat is the
+ * usable cards (no fusion monster) in the order of their ids, cycling for LOCAL_DECK_SIZE cards. Bad bytes give SOLO_WEB_BAD_CATALOG.
+ * The transcript starts with "catalog" and adds the number of usable cards, effects whose script failed, and the catalog identity. */
+SoloWebStatus solo_web_run_catalog(unsigned long long seed, const void *data, size_t length, unsigned seats, char *out, size_t capacity);
 
 /* A duel (2 seats solo, 4 Tag) with the cards of a card table (see duel/bridge/custom: numbers only, no effects). Bad table text
  * gives SOLO_WEB_BAD_TABLE and the transcript names the line. The transcript starts with "custom" instead of "solo"/"tag". */

@@ -10,3 +10,7 @@ solo_web.c/format_result,c17,a_solo_duel_reaches_a_result_with_no_hidden_informa
 solo_web.c/format_result,c17,the_transcript_equals_the_golden_text_recorded_for_the_wasm_comparison,Exact bytes,Platform dependent output
 solo_web.c/solo_web_run_custom,c17,custom_cards_play_in_solo_and_tag_and_a_bad_table_names_its_line,"Table cards played in 2 and 4 seats, bad table reported, bad arguments refused",Table ignored; crash on bad text
 solo_web.c/format_result,c17,custom_cards_play_in_solo_and_tag_and_a_bad_table_names_its_line,Custom transcript has the same fields,Missing field
+solo_web.c/solo_web_run_catalog,c17,a_compiled_catalog_plays_with_real_effects_in_solo_and_tag_without_failed_scripts,Real scripted cards play in 2 and 4 seats with no failed script,Effects not run; hidden info leak
+solo_web.c/solo_web_run_catalog,c17,a_damaged_or_truncated_catalog_is_refused_and_bad_arguments_too,Damaged bytes and bad arguments refused,Crash on a damaged file
+solo_web.c/solo_web_run_catalog,c17,the_catalog_transcript_equals_its_golden_text,Exact bytes,Platform dependent output
+solo_web.c/format_result,c17,the_catalog_transcript_equals_its_golden_text,Same fields for catalog duels,Missing field

@@ -13,8 +13,8 @@
     } while (0)
 #define PASS(name) printf("PASS %s\n", name)
 
-static char a[2048];
-static char b[2048];
+static char a[4096];
+static char b[4096];
 
 static unsigned field(const char *text, const char *name)
 {
@@ -47,7 +47,7 @@ static void test_same_seed_same_bytes_other_seed_other_text(void)
     PASS("the_same_seed_gives_the_same_text_and_other_seeds_other_text");
 }
 
-static void read_golden(const char *name, char *golden, size_t capacity)
+static size_t read_file(const char *name, char *golden, size_t capacity, int strip_cr)
 {
     char rel[128];
     (void)snprintf(rel, sizeof rel, "duel/release/browser-solo/%s", name);
@@ -75,11 +75,17 @@ static void read_golden(const char *name, char *golden, size_t capacity)
     fclose(f);
     size_t w = 0u;
     for (size_t r = 0u; r < got; r++) {
-        if (golden[r] != '\r') {
+        if (!strip_cr || golden[r] != '\r') {
             golden[w++] = golden[r];
         }
     }
     golden[w] = '\0';
+    return w;
+}
+
+static void read_golden(const char *name, char *golden, size_t capacity)
+{
+    (void)read_file(name, golden, capacity, 1);
 }
 
 static void test_the_transcript_equals_the_golden_text(void)
@@ -149,6 +155,52 @@ static void test_custom_cards_run_in_both_modes_and_bad_tables_are_reported(void
     PASS("custom_cards_play_in_solo_and_tag_and_a_bad_table_names_its_line");
 }
 
+static char catalog_bytes[16384];
+
+static void test_a_compiled_catalog_plays_with_real_effects_in_both_modes(void)
+{
+    size_t n = read_file("sample.tfcards", catalog_bytes, sizeof catalog_bytes, 0);
+    CHECK(n > 1000u);
+    for (unsigned seats = 2u; seats <= 4u; seats += 2u) {
+        for (unsigned s = 1u; s <= 6u; s++) {
+            CHECK(solo_web_run_catalog(s, catalog_bytes, n, seats, a, sizeof a) == SOLO_WEB_OK);
+            CHECK(strncmp(a, "catalog duel seed", 17) == 0 && field(a, "usable_cards ") > 10u && field(a, "seats ") == seats);
+            CHECK(field(a, "scripts_failed ") == 0u && field(a, "hidden_info_violations ") == 0u && field(a, "role_errors ") == 0u);
+        }
+    }
+    CHECK(solo_web_run_catalog(3u, catalog_bytes, n, 2u, a, sizeof a) == SOLO_WEB_OK);
+    CHECK(solo_web_run_catalog(3u, catalog_bytes, n, 2u, b, sizeof b) == SOLO_WEB_OK && strcmp(a, b) == 0);
+    CHECK(solo_web_run_catalog(4u, catalog_bytes, n, 2u, b, sizeof b) == SOLO_WEB_OK && strcmp(a, b) != 0);
+    PASS("a_compiled_catalog_plays_with_real_effects_in_solo_and_tag_without_failed_scripts");
+}
+
+static void test_a_bad_catalog_is_refused_without_a_crash(void)
+{
+    size_t n = read_file("sample.tfcards", catalog_bytes, sizeof catalog_bytes, 0);
+    CHECK(solo_web_run_catalog(1u, catalog_bytes, 10u, 2u, a, sizeof a) == SOLO_WEB_BAD_CATALOG);   /* truncated */
+    catalog_bytes[n / 2u] ^= 0x55;                                                                  /* one byte changed: the hash fails */
+    CHECK(solo_web_run_catalog(1u, catalog_bytes, n, 2u, a, sizeof a) == SOLO_WEB_BAD_CATALOG && strstr(a, "FAILED catalog") != NULL);
+    CHECK(solo_web_run_catalog(1u, "TFCC", 4u, 2u, a, sizeof a) == SOLO_WEB_BAD_CATALOG);
+    CHECK(solo_web_run_catalog(1u, NULL, 4u, 2u, a, sizeof a) == SOLO_WEB_INVALID_ARGUMENT);
+    CHECK(solo_web_run_catalog(1u, catalog_bytes, 0u, 2u, a, sizeof a) == SOLO_WEB_INVALID_ARGUMENT);
+    CHECK(solo_web_run_catalog(1u, catalog_bytes, n, 3u, a, sizeof a) == SOLO_WEB_INVALID_ARGUMENT);
+    CHECK(solo_web_run_catalog(1u, catalog_bytes, n, 2u, a, SOLO_WEB_MIN_OUTPUT - 1u) == SOLO_WEB_INVALID_ARGUMENT);
+    CHECK(solo_web_run_catalog(1u, catalog_bytes, n, 2u, NULL, 4096u) == SOLO_WEB_INVALID_ARGUMENT);
+    PASS("a_damaged_or_truncated_catalog_is_refused_and_bad_arguments_too");
+}
+
+static void test_the_catalog_transcript_equals_its_golden_text(void)
+{
+    char golden[4096];
+    read_golden("expected_catalog.txt", golden, sizeof golden);
+    size_t n = read_file("sample.tfcards", catalog_bytes, sizeof catalog_bytes, 0);
+    CHECK(solo_web_run_catalog(20260101u, catalog_bytes, n, 2u, a, sizeof a) == SOLO_WEB_OK);
+    size_t len = strlen(a);
+    CHECK(solo_web_run_catalog(20260101u, catalog_bytes, n, 4u, a + len, sizeof a - len) == SOLO_WEB_OK);
+    CHECK(strcmp(a, golden) == 0);
+    PASS("the_catalog_transcript_equals_its_golden_text");
+}
+
 int main(void)
 {
     test_a_duel_reaches_a_result_with_clean_invariants();
@@ -158,6 +210,9 @@ int main(void)
     test_tag_duels_rotate_partners_and_stay_clean();
     test_many_seeds_finish_cleanly();
     test_custom_cards_run_in_both_modes_and_bad_tables_are_reported();
+    test_a_compiled_catalog_plays_with_real_effects_in_both_modes();
+    test_a_bad_catalog_is_refused_without_a_crash();
+    test_the_catalog_transcript_equals_its_golden_text();
     test_bad_arguments();
     return 0;
 }
