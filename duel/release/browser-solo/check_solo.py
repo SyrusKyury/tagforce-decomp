@@ -46,8 +46,8 @@ def native(tmp):
     if cc.returncode:
         print(cc.stderr)
         return None
-    out = run([exe, SEED])
-    return out.stdout if out.returncode == 0 else None
+    outs = [run([exe, SEED]), run([exe, SEED, "tag"])]
+    return "".join(o.stdout for o in outs) if all(o.returncode == 0 for o in outs) else None
 
 
 def emcc_env():
@@ -73,14 +73,15 @@ def node_run(tmp, env):
     cc = emcc_build(env, js, ["-sENVIRONMENT=node"])
     if cc.returncode:
         return "build failed", cc.stderr[-2000:]
-    out = run([node, js, SEED])
-    return ("ok", out.stdout) if out.returncode == 0 else ("run failed", out.stderr[-1000:])
+    outs = [run([node, js, SEED]), run([node, js, SEED, "tag"])]
+    bad = [o for o in outs if o.returncode]
+    return ("ok", "".join(o.stdout for o in outs)) if not bad else ("run failed", bad[0].stderr[-1000:])
 
 
 def browser(tmp, env, keep):
     js = str(Path(tmp) / "solo.js")
     cc = emcc_build(env, js, ["-sENVIRONMENT=web", "-sMODULARIZE=1", "-sEXPORT_NAME=createSolo", "-sSINGLE_FILE=1",
-                              "-sWASM_ASYNC_COMPILATION=0", "-sEXPORTED_FUNCTIONS=_tf1_solo_run,_main",
+                              "-sWASM_ASYNC_COMPILATION=0", "-sEXPORTED_FUNCTIONS=_tf1_solo_run,_tf1_tag_run,_main",
                               "-sEXPORTED_RUNTIME_METHODS=UTF8ToString"])
     if cc.returncode:
         return "build failed: " + cc.stderr[-1500:]
@@ -103,13 +104,13 @@ def main():
     if "--keep" in sys.argv:
         keep = Path(sys.argv[sys.argv.index("--keep") + 1])
         keep.mkdir(parents=True, exist_ok=True)
-    expected = (HERE / "expected_output.txt").read_text()
+    expected = (HERE / "expected_output.txt").read_text() + (HERE / "expected_tag.txt").read_text()
     with tempfile.TemporaryDirectory() as tmp:
         nat = native(tmp)
         if nat is None:
             print("native: BUILD OR RUN FAILED")
             return 1
-        print("native:", "equals expected_output.txt" if nat == expected else "DIFFERS from expected_output.txt")
+        print("native:", "equals expected_output.txt + expected_tag.txt" if nat == expected else "DIFFERS from the golden files")
         if nat != expected:
             return 1
         env = emcc_env()

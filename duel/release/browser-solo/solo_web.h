@@ -1,4 +1,4 @@
-/* A complete synthetic solo duel, as one call for a page or a test: it plays duel/bridge/solo from the shuffle to a result with both
+/* A complete synthetic solo or Tag duel, as one call for a page or a test: it plays duel/bridge/solo from the shuffle to a result with both
  * sides chosen by the baseline AI and writes a text transcript of the result. The text depends only on the seed: the same seed gives
  * the same bytes on every platform (native, wasm under node, wasm in a browser).
  *
@@ -19,6 +19,9 @@ typedef enum SoloWebStatus {
 } SoloWebStatus;
 
 #define SOLO_WEB_MIN_OUTPUT 512u
+
+/* Tag duel (four seats, two sides, partner rotation) with the same transcript shape plus the rotation counts. */
+SoloWebStatus solo_web_run_tag(unsigned long long seed, char *out, size_t capacity);
 
 /* Plays one duel for `seed` (the AI seeds are derived from it) and writes the transcript, newline separated and terminated. */
 SoloWebStatus solo_web_run(unsigned long long seed, char *out, size_t capacity);

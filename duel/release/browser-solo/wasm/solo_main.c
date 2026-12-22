@@ -16,9 +16,20 @@ const char *tf1_solo_run(unsigned seed)
     return text;
 }
 
+#ifdef __EMSCRIPTEN__
+EMSCRIPTEN_KEEPALIVE
+#endif
+const char *tf1_tag_run(unsigned seed)
+{
+    static char text[2048];
+    (void)solo_web_run_tag(seed, text, sizeof text);
+    return text;
+}
+
 int main(int argc, char **argv)
 {
     unsigned seed = argc > 1 ? (unsigned)strtoul(argv[1], NULL, 10) : 20260101u;
-    fputs(tf1_solo_run(seed), stdout);
+    int tag = argc > 2 && argv[2][0] == 't';
+    fputs(tag ? tf1_tag_run(seed) : tf1_solo_run(seed), stdout);
     return 0;
 }
