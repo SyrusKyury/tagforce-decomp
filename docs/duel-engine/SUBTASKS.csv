@@ -47,7 +47,7 @@ W05-D,W05,core,W05-C W05-A,duel/core/execution/rng-cursor,RNG cursor recorded pe
 W05-E,W05,core,W05-B,duel/core/execution/checkpoint-write,"Checkpoint at a safe boundary: temporary file, validation, atomic replace",T22,PLANNED,
 W05-F,W05,core,W05-E,duel/core/execution/checkpoint-restore,Validated restore; incompatible major schema refused; no partial restore,T22,PLANNED,
 W05-G,W05,core,W03-I,duel/core/execution/actions,Action type and the one submit path,T05,ACCEPTED,
-W05-H,W05,core,W05-G W05-A,duel/core/execution/pending,Pending decision state and a bounded advance that yields,T01 T05,PLANNED,
+W05-H,W05,core,W05-G W05-A,duel/core/execution/pending,Pending decision state and a bounded advance that yields,T01 T05,ACCEPTED,
 W05-I,W05,core,W05-H W03-I,duel/core/execution/accept,submit_decision accepted once; duplicate and stale decisions change nothing,T05,PLANNED,
 W05-J,W05,core,W05-A W05-D,duel/core/execution/fault,Failure injected after a draw rolls back pending work,T06,ACCEPTED,
 W05-K,W05,core,W05-D W05-F W05-I W05-J,duel/core/execution/turn,A headless turn run twice with identical traces,T01 T05 T06 T22,PLANNED,
