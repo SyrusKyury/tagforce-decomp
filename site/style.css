@@ -90,3 +90,16 @@ code { font: 13px ui-monospace, monospace; background: var(--card); border: 1px 
 [data-s="design"], [data-s="implementation"], [data-s="claimed"] { --c: var(--progress); }
 [data-s="final review"] { --c: var(--review); }
 @media (max-width: 500px) { .feature-hub { padding: 12px; } .feature-flow { grid-template-columns: 1fr; } }
+
+/* The feature map uses the same state palette as the custom card work map. */
+.feature-map { display: grid; gap: 8px; padding: 8px 0; }
+.feature-map .legend { margin: 0; }
+.feature-map-row { grid-template-columns: 3rem 1fr auto; }
+.sq[data-s="claimed"] { --sq: var(--progress); }
+.sq[data-s="pending publication"] { --sq: var(--sq0); border: 1px dashed var(--muted); box-sizing: border-box; }
+.sq:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.feature-map .parts li:target, .feature-item .parts li:target { outline: 2px solid var(--accent); }
+.feature-map [data-s="pending publication"] .dot,
+.feature-map .bar [data-s="pending publication"] {
+  background: repeating-linear-gradient(45deg, var(--sq0) 0 3px, var(--blocked) 3px 4px);
+}

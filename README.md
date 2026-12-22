@@ -1,4 +1,6 @@
-# Yu-Gi-Oh! GX Tag Force: decompilation, PC port and custom card engine
+# YuGiOh Ultimate Force
+
+Community project for decompilation, PC port and extensible game systems.
 
 **Community features:** [propose a feature, lead a design or claim a task](docs/features/README.md). See the [engineering contribution framework](docs/engineering/CONTRIBUTION-FRAMEWORK.md).
 
