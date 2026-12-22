@@ -107,7 +107,7 @@ W11-E,W11,media,W11-C,duel/media/fallback,MEDIA_DECODE warning and a stable fall
 W11-F,W11,media,W11-D,duel/media/animated,"Animated formats: GIF, WebP, APNG",T23 T24,ACCEPTED,
 W11-G,W11,media,W11-E W04-H,duel/media/cues,"Independent summon and attack clips, optional",T23,ACCEPTED,
 W11-H,W11,media,W11-G,duel/media/neutral,Skipping or failing media changes no decision or RNG draw,T23,ACCEPTED,
-W11-I,W11,media,W11-B W05-F,duel/media/crash,Worker crash leaves the host responsive and the save intact,T23,PLANNED,
+W11-I,W11,media,W11-B W05-F,duel/media/crash,Worker crash leaves the host responsive and the save intact,T23,ACCEPTED,
 W12-A,W12,bridge,W01-K,duel/bridge/negotiation,C API version negotiation and the rules for compatible versions,T02,ACCEPTED,
 W12-B,W12,bridge,W12-A W02-A,duel/bridge/header,"The in-process C boundary as a header: no raw bitfields, addresses or layouts cross it",T02,ACCEPTED,
 W12-C,W12,bridge,W12-B,duel/bridge/capture-move,"Capture of draw, move and summon boundaries; no change to decisions",T01,ACCEPTED,
