@@ -1,0 +1,14 @@
+id = "lab.lost-pup"
+name = "Lost Pup"
+description = "Synthetic fixture card."
+type = "monster"
+race = "dragon"
+attribute = "light"
+level = 4
+atk = 1000
+def = 1000
+abilities = []
+
+[[distribution]]
+pack = "lab.missing"
+rarity = "common"
