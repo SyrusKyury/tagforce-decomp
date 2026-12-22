@@ -1,0 +1,24 @@
+function,configuration,test,contract,counterexample
+duel_tag.c/member,c17,the_participant_alternates_inside_each_team,The n-th member of a team: team + 2*(n mod 2),partners on the wrong team
+duel_tag.c/team_of,c17,the_participant_alternates_inside_each_team,"Team of a player is player mod 2 (seat order 0,2 / 1,3)",opponent derived by subtraction
+duel_tag.c/tag_participant,c17,the_participant_alternates_inside_each_team,Participant of a turn alternates inside each team,the same partner twice in a row
+duel_tag.c/tag_owner,c17,the_participant_alternates_inside_each_team,Owner of an instance is (id-1)/deck size,a card credited to the wrong player
+duel_tag.c/card_atk,c17,a_tag_duel_finishes_with_a_partner_rotation_and_a_team_result,Synthetic ATK formula,unstable values
+duel_tag.c/card_def,c17,a_tag_duel_finishes_with_a_partner_rotation_and_a_team_result,Synthetic DEF formula,unstable values
+duel_tag.c/zone,c17,no_card_is_in_two_places_and_all_eighty_exist,Builds a ZoneId,wrong zone
+duel_tag.c/ev,c17,the_chooser_of_every_decision_event_is_the_participant_of_its_turn,Commits one journal event or reports failure,a staged event left open
+duel_tag.c/mix,c17,the_same_seed_replays_to_the_same_events_legal_actions_cursor_and_result,Deterministic FNV mixing,digest differing between runs
+duel_tag.c/finish,c17,a_tag_duel_finishes_with_a_partner_rotation_and_a_team_result,Records winning team and reason,a duel with no result
+duel_tag.c/setup,c17,the_ai_never_touches_the_duel_generator,Shuffles four decks with recorded duel draws only: 76,AI draws moving the duel cursor
+duel_tag.c/draw_card,c17,no_card_is_in_two_places_and_all_eighty_exist,Draws from the participant's deck; an empty deck loses for the team,drawing from the partner's deck
+duel_tag.c/first_free_slot,c17,a_tag_duel_finishes_with_a_partner_rotation_and_a_team_result,First empty slot of the participant's own monster zone,summon onto an occupied slot
+duel_tag.c/add_choice,c17,a_tag_duel_finishes_with_a_partner_rotation_and_a_team_result,Adds a choice up to the limit,overflow of the choice array
+duel_tag.c/build_request,c17,private_hands_and_roles_hold_in_every_decision,Summons from the participant's hand only; attackers of both partners; targets of both opponents; direct only when none,a partner's hand card offered
+duel_tag.c/digest_list,c17,the_same_seed_replays_to_the_same_events_legal_actions_cursor_and_result,Hashes every legal list shown,an uncovered legal list
+duel_tag.c/check_roles,c17,private_hands_and_roles_hold_in_every_decision,"Chooser, participant, controller, affected player and team validated by teams_roles_validate",a role mix-up between chooser and controller
+duel_tag.c/destroy,c17,no_card_is_in_two_places_and_all_eighty_exist,Moves a destroyed monster to its owner's graveyard,a destroyed card left on the field
+duel_tag.c/apply_summon,c17,a_tag_duel_finishes_with_a_partner_rotation_and_a_team_result,Moves hand card to the participant's monster slot with an event,a summon without an event
+duel_tag.c/apply_attack,c17,a_tag_duel_finishes_with_a_partner_rotation_and_a_team_result,"Damage on team life points, destruction, win check, partner attacks counted",life points below zero
+duel_tag.c/run_phase,c17,the_chooser_of_every_decision_event_is_the_participant_of_its_turn,"Decisions through legal list, AI and duel_submit with the participant as actor",a decision submitted by the partner
+duel_tag.c/play_turn,c17,the_rotation_event_names_the_new_and_the_previous_participant,"Rotation event from turn 3, turn event, draw (not turn 1), main, battle from turn 2",a missing rotation event
+duel_tag.c/tag_play,c17,bad_arguments_are_refused,Runs a whole Tag Duel; invalid arguments refused; turn limit by team life points,a duel that never ends
