@@ -1,0 +1,14 @@
+function,configuration
+duel_handles.c/advance,c17
+duel_handles.c/handles_effect_definition_valid,c17
+duel_handles.c/handles_effect_instance_issued,c17
+duel_handles.c/handles_effect_instance_valid,c17
+duel_handles.c/handles_init,c17
+duel_handles.c/handles_next_effect_instance,c17
+duel_handles.c/handles_next_schedule,c17
+duel_handles.c/handles_next_status,c17
+duel_handles.c/handles_schedule_issued,c17
+duel_handles.c/handles_schedule_valid,c17
+duel_handles.c/handles_status_issued,c17
+duel_handles.c/handles_status_valid,c17
+duel_handles.c/issued,c17
