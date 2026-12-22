@@ -8,3 +8,5 @@ solo_web.c/solo_web_run_tag,c17,the_tag_transcript_equals_its_golden_text,Exact 
 solo_web.c/solo_web_run_tag,c17,tag_duels_rotate_partners_are_deterministic_and_refuse_bad_buffers,"Rotation, determinism, bad arguments",Partner never changes; write past the buffer
 solo_web.c/format_result,c17,a_solo_duel_reaches_a_result_with_no_hidden_information_violation,A duel ends with a result and clean invariants,A duel that never ends or leaks a hand
 solo_web.c/format_result,c17,the_transcript_equals_the_golden_text_recorded_for_the_wasm_comparison,Exact bytes,Platform dependent output
+solo_web.c/solo_web_run_custom,c17,custom_cards_play_in_solo_and_tag_and_a_bad_table_names_its_line,"Table cards played in 2 and 4 seats, bad table reported, bad arguments refused",Table ignored; crash on bad text
+solo_web.c/format_result,c17,custom_cards_play_in_solo_and_tag_and_a_bad_table_names_its_line,Custom transcript has the same fields,Missing field

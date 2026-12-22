@@ -1,0 +1,14 @@
+function,configuration,test,contract,counterexample
+duel_custom.c/is_space,c17,a_table_text_is_parsed_ignoring_blank_lines_and_comments,"Spaces and tabs skipped, CR tolerated",CR kept as data
+duel_custom.c/read_number,c17,malformed_tables_are_refused_with_the_line_number,"Digits only, overflow stopped",Overflow or junk accepted
+duel_custom.c/read_number,c17,more_cards_than_the_limit_are_refused,Large numbers bounded,Wrap around
+duel_custom.c/custom_table_parse,c17,a_table_text_is_parsed_ignoring_blank_lines_and_comments,Cards read in order,Comments become cards
+duel_custom.c/custom_table_parse,c17,malformed_tables_are_refused_with_the_line_number,"First bad line named, table emptied",Partial table kept
+duel_custom.c/custom_table_parse,c17,more_cards_than_the_limit_are_refused,At most 64 cards,65th card accepted
+duel_custom.c/custom_table_identity,c17,the_catalog_identity_follows_the_numbers_and_the_count,Identity changes with any number or count,Identity ignores a stat
+duel_custom.c/custom_facts,c17,duels_with_table_cards_finish_in_solo_and_tag_without_violations,Each definition is a vanilla monster,Unknown definition accepted
+duel_custom.c/custom_facts,c17,the_card_numbers_change_the_duel_and_the_same_input_repeats_it,Numbers reach the rules,Numbers ignored
+duel_custom.c/custom_play,c17,duels_with_table_cards_finish_in_solo_and_tag_without_violations,Duel ends clean in 2 and 4 seats,Hidden-info violation
+duel_custom.c/custom_play,c17,the_card_numbers_change_the_duel_and_the_same_input_repeats_it,Same input repeats the duel,Nondeterminism
+duel_custom.c/custom_play,c17,a_deck_of_cards_that_need_a_tribute_ends_by_the_turn_limit,No hang,Endless duel
+duel_custom.c/custom_play,c17,play_refuses_null_arguments_an_empty_table_and_a_bad_seat_count,Bad input refused,Null dereference

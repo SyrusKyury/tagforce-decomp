@@ -132,6 +132,23 @@ static void test_bad_arguments(void)
     PASS("a_missing_or_small_buffer_is_refused");
 }
 
+static void test_custom_cards_run_in_both_modes_and_bad_tables_are_reported(void)
+{
+    const char *table = "1800 1200 4\n2400 1000 4\n1000 2000 3\n";
+    CHECK(solo_web_run_custom(7u, table, 2u, a, sizeof a) == SOLO_WEB_OK);
+    CHECK(strncmp(a, "custom duel seed 7", 18) == 0 && field(a, "cards ") == 3u && field(a, "seats ") == 2u);
+    CHECK(field(a, "hidden_info_violations ") == 0u && field(a, "role_errors ") == 0u);
+    CHECK(solo_web_run_custom(7u, table, 2u, b, sizeof b) == SOLO_WEB_OK && strcmp(a, b) == 0);
+    CHECK(solo_web_run_custom(7u, table, 4u, b, sizeof b) == SOLO_WEB_OK && field(b, "seats ") == 4u && strcmp(a, b) != 0);
+    CHECK(solo_web_run_custom(7u, "100 100 4\n", 2u, b, sizeof b) == SOLO_WEB_OK && strcmp(a, b) != 0);
+    CHECK(solo_web_run_custom(7u, "1800 1200\n", 2u, a, sizeof a) == SOLO_WEB_BAD_TABLE && strstr(a, "line 1") != NULL);
+    CHECK(solo_web_run_custom(7u, table, 3u, a, sizeof a) == SOLO_WEB_INVALID_ARGUMENT);
+    CHECK(solo_web_run_custom(7u, NULL, 2u, a, sizeof a) == SOLO_WEB_INVALID_ARGUMENT);
+    CHECK(solo_web_run_custom(7u, table, 2u, a, SOLO_WEB_MIN_OUTPUT - 1u) == SOLO_WEB_INVALID_ARGUMENT);
+    CHECK(solo_web_run_custom(7u, table, 2u, NULL, 4096u) == SOLO_WEB_INVALID_ARGUMENT);
+    PASS("custom_cards_play_in_solo_and_tag_and_a_bad_table_names_its_line");
+}
+
 int main(void)
 {
     test_a_duel_reaches_a_result_with_clean_invariants();
@@ -140,6 +157,7 @@ int main(void)
     test_the_tag_transcript_equals_its_golden_text();
     test_tag_duels_rotate_partners_and_stay_clean();
     test_many_seeds_finish_cleanly();
+    test_custom_cards_run_in_both_modes_and_bad_tables_are_reported();
     test_bad_arguments();
     return 0;
 }

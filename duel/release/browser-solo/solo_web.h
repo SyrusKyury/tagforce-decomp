@@ -15,10 +15,15 @@
 typedef enum SoloWebStatus {
     SOLO_WEB_OK = 0,
     SOLO_WEB_INVALID_ARGUMENT, /* null buffer or one smaller than SOLO_WEB_MIN_OUTPUT */
-    SOLO_WEB_DUEL_FAILED       /* the duel stopped on an engine error; the transcript says which */
+    SOLO_WEB_DUEL_FAILED,      /* the duel stopped on an engine error; the transcript says which */
+    SOLO_WEB_BAD_TABLE         /* the card table text is malformed (custom runs only) */
 } SoloWebStatus;
 
 #define SOLO_WEB_MIN_OUTPUT 512u
+
+/* A duel (2 seats solo, 4 Tag) with the cards of a card table (see duel/bridge/custom: numbers only, no effects). Bad table text
+ * gives SOLO_WEB_BAD_TABLE and the transcript names the line. The transcript starts with "custom" instead of "solo"/"tag". */
+SoloWebStatus solo_web_run_custom(unsigned long long seed, const char *table_text, unsigned seats, char *out, size_t capacity);
 
 /* Tag duel (four seats, two sides, partner rotation) with the same transcript shape plus the rotation counts. */
 SoloWebStatus solo_web_run_tag(unsigned long long seed, char *out, size_t capacity);

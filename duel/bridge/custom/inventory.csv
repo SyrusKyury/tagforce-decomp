@@ -1,0 +1,7 @@
+function,configuration
+duel_custom.c/is_space,c17
+duel_custom.c/read_number,c17
+duel_custom.c/custom_table_parse,c17
+duel_custom.c/custom_table_identity,c17
+duel_custom.c/custom_facts,c17
+duel_custom.c/custom_play,c17
