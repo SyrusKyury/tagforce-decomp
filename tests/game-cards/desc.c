@@ -1,0 +1,33 @@
+/* Synthetic effect tables for src/libduel_eng/card_desc.c in the test: the four tables the game has (sorted by card number), here with the
+   numbers 4000, 4003, 4006 ... and one handler that records the number of the action it was given. Not the game's data. */
+#include "duel.h"
+
+typedef struct DuelCardDesc {
+    unsigned int id;
+    int (*resolve)(DuelAct *a, int b);
+    int (*target)(DuelAct *a, unsigned int p, int z);
+    int (*cond)(DuelAct *a, int b);
+    int (*fn10)(DuelAct *a, int b);
+    int (*fn14)(DuelAct *a, int b);
+} DuelCardDesc;
+
+DuelCardDesc duel_desc_main[0x2FC], duel_desc_1[0x1C6], duel_desc_2[0xAF], duel_desc_3[0xD5];
+int duel_targeting_off;
+DuelAct *duel_w_089147DC;
+unsigned int probe_seen;
+
+static int probe_cond(DuelAct *a, int b)
+{
+    probe_seen = a->id;
+    return 7 + b;
+}
+
+void desc_init(void)
+{
+    int i;
+
+    for (i = 0; i < 0x2FC; i++) { duel_desc_main[i].id = 4000 + 3 * i; duel_desc_main[i].cond = probe_cond; }
+    for (i = 0; i < 0x1C6; i++) { duel_desc_1[i].id = 4000 + 3 * i; duel_desc_1[i].cond = probe_cond; }
+    for (i = 0; i < 0xAF; i++) { duel_desc_2[i].id = 4000 + 3 * i; duel_desc_2[i].cond = probe_cond; }
+    for (i = 0; i < 0xD5; i++) { duel_desc_3[i].id = 4000 + 3 * i; duel_desc_3[i].cond = probe_cond; }
+}
