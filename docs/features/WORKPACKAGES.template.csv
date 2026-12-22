@@ -1,0 +1,4 @@
+id,title,depends_on,paths,acceptance,tests
+F123-W01-A,Define interfaces,,module/include/,Reviewed interface and documented failure behavior,Contract fixtures
+F123-W01-B,Implement first component,F123-W01-A,module/src/ module/tests/,Component fulfills R01,Module unit and failure tests
+F123-W02-A,Integrate and verify,F123-W01-B,module/integration/,R01 passes end-to-end,Integration and platform matrix

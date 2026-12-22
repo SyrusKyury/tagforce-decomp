@@ -1,5 +1,7 @@
 # Yu-Gi-Oh! GX Tag Force: decompilation, PC port and custom card engine
 
+**Community features:** [propose a feature, lead a design or claim a task](docs/features/README.md). See the [engineering contribution framework](docs/engineering/CONTRIBUTION-FRAMEWORK.md).
+
 *Yu-Gi-Oh! GX Tag Force* (PSP, Konami 2006, ULUS-10136) rebuilt as C source, running on a PC with no emulator, and
 being turned into a game whose cards are data you can edit.
 

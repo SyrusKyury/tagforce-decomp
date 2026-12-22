@@ -1,5 +1,7 @@
 # Collaborating with other contributors and their LLM agents
 
+For new product capabilities, use the [feature engineering workflow](engineering/CONTRIBUTION-FRAMEWORK.md). The existing claim system continues to govern duel work items and decompilation ranges.
+
 Everyone works from their own fork or clone, with their own agent, and meets in GitHub issues and pull requests. Nothing
 here needs a shared machine or a shared chat. An agent starts from the repository alone: `AGENTS.md`, this file and the
 documents they link.

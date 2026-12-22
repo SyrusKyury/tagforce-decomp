@@ -23,8 +23,10 @@ jobs:
           python3 tools/claim_guard.py selftest
           python3 tools/progress_site.py selftest
           python3 tools/taskgraph.py validate
+          python3 -B -m unittest discover -s tools -p test_feature_workflow.py
       - name: Pull request rules
         env:
+          GITHUB_TOKEN: ${{ github.token }}
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           PR_BRANCH: ${{ github.head_ref }}
@@ -33,6 +35,7 @@ jobs:
         run: |
           printf '%s' "$PR_BODY" > "$RUNNER_TEMP/body.txt"
           python3 tools/collab.py check --base "$BASE" --body "$RUNNER_TEMP/body.txt" --author "$PR_AUTHOR" --branch "$PR_BRANCH" --online "$REPO"
+          python3 tools/feature_workflow.py guard --base "$BASE" --branch "$PR_BRANCH" --body "$RUNNER_TEMP/body.txt" --author "$PR_AUTHOR" --online
       - name: Duel documentation checks
         run: |
           if git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -q '^docs/duel-engine/'; then
