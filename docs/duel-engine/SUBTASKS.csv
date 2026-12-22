@@ -41,7 +41,7 @@ W04-J,W04,content,W04-E,duel/content/atomic,Atomic catalog replacement; the last
 W04-K,W04,content,W04-B,duel/content/dedupe,Deduplicated diagnostics and redaction of private state in messages,T08,ACCEPTED,
 W04-L,W04,content,W04-F W04-I W04-J W04-H,duel/content/recovery,Valid neighbors load after a broken install; warnings visible; no loss,T07 T08,PLANNED,
 W05-A,W05,core,W03-F,duel/core/execution/journal,Journal of committed events,T01,ACCEPTED,
-W05-B,W05,core,W03-C W02-D,duel/core/execution/serialize,Canonical snapshot serialization with the trace hash,T01 T22,PLANNED,
+W05-B,W05,core,W03-C W02-D,duel/core/execution/serialize,Canonical snapshot serialization with the trace hash,T01 T22,ACCEPTED,
 W05-C,W05,core,W02-B,duel/core/execution/rng,Deterministic RNG algorithm and seed,T01,ACCEPTED,
 W05-D,W05,core,W05-C W05-A,duel/core/execution/rng-cursor,RNG cursor recorded per draw and replayed exactly,T01 T06,PLANNED,
 W05-E,W05,core,W05-B,duel/core/execution/checkpoint-write,"Checkpoint at a safe boundary: temporary file, validation, atomic replace",T22,PLANNED,
