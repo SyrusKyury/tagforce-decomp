@@ -1,0 +1,24 @@
+function,configuration,test,contract,counterexample
+duel_snapshots.c/viewer_valid,c17,bad_arguments_unknown_viewers_and_unplaced_cards_are_refused,Seated player or public only,Unknown viewer reads
+duel_snapshots.c/viewer_valid,c17,a_face_down_card_is_hidden_from_the_opponent_but_not_the_owner,Seated player or public only,Unknown viewer reads
+duel_snapshots.c/snap_can_read,c17,a_face_down_card_is_hidden_from_the_opponent_but_not_the_owner,Zone rule plus face-down owner only,Face-down leaks
+duel_snapshots.c/snap_can_read,c17,hand_and_deck_cards_are_hidden_from_the_opponent_and_the_deck_from_everybody,Zone rule plus face-down owner only,Face-down leaks
+duel_snapshots.c/snap_can_read,c17,a_card_that_left_face_down_stays_hidden_to_the_opponent_in_lki,Zone rule plus face-down owner only,Face-down leaks
+duel_snapshots.c/fill,c17,printed_and_effective_data_stay_apart_for_a_face_up_monster,Hidden snapshot is zeroed,Hidden field leaks
+duel_snapshots.c/fill,c17,a_face_down_card_is_hidden_from_the_opponent_but_not_the_owner,Hidden snapshot is zeroed,Hidden field leaks
+duel_snapshots.c/fill,c17,lki_keeps_the_data_as_it_was_when_the_card_left,Hidden snapshot is zeroed,Hidden field leaks
+duel_snapshots.c/snap_take,c17,printed_and_effective_data_stay_apart_for_a_face_up_monster,"Location public, data filtered",Data leak
+duel_snapshots.c/snap_take,c17,a_face_down_card_is_hidden_from_the_opponent_but_not_the_owner,"Location public, data filtered",Data leak
+duel_snapshots.c/snap_take,c17,hand_and_deck_cards_are_hidden_from_the_opponent_and_the_deck_from_everybody,"Location public, data filtered",Data leak
+duel_snapshots.c/snap_take,c17,bad_arguments_unknown_viewers_and_unplaced_cards_are_refused,"Location public, data filtered",Data leak
+duel_snapshots.c/lki_init,c17,bad_arguments_unknown_viewers_and_unplaced_cards_are_refused,Empty store,Stale record
+duel_snapshots.c/lki_init,c17,lki_keeps_the_data_as_it_was_when_the_card_left,Empty store,Stale record
+duel_snapshots.c/lki_record,c17,lki_keeps_the_data_as_it_was_when_the_card_left,Record kept as it left,Later data overwrites
+duel_snapshots.c/lki_record,c17,lki_answers_only_for_the_exact_incarnation_and_the_newest_record,Record kept as it left,Later data overwrites
+duel_snapshots.c/lki_record,c17,the_store_replaces_the_oldest_record_when_full,Record kept as it left,Later data overwrites
+duel_snapshots.c/lki_record,c17,bad_arguments_unknown_viewers_and_unplaced_cards_are_refused,Record kept as it left,Later data overwrites
+duel_snapshots.c/lki_get,c17,lki_keeps_the_data_as_it_was_when_the_card_left,"Exact reference, newest, filtered",Other incarnation answered
+duel_snapshots.c/lki_get,c17,a_card_that_left_face_down_stays_hidden_to_the_opponent_in_lki,"Exact reference, newest, filtered",Other incarnation answered
+duel_snapshots.c/lki_get,c17,lki_answers_only_for_the_exact_incarnation_and_the_newest_record,"Exact reference, newest, filtered",Other incarnation answered
+duel_snapshots.c/lki_get,c17,the_store_replaces_the_oldest_record_when_full,"Exact reference, newest, filtered",Other incarnation answered
+duel_snapshots.c/lki_get,c17,bad_arguments_unknown_viewers_and_unplaced_cards_are_refused,"Exact reference, newest, filtered",Other incarnation answered
