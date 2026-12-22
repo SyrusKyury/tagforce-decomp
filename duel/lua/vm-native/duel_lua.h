@@ -43,6 +43,16 @@ size_t luasb_memory_used(const LuaSandbox *sandbox);
 LuaSbStatus luasb_run(LuaSandbox *sandbox, const char *chunk, size_t length, const char *chunk_name,
                       uint32_t instruction_budget, int64_t *result, char *error, size_t error_size);
 
+/* Like luasb_run, but the returned value is not required to be an integer: `inspect` is called with the lua_State whose stack
+ * top is the chunk's single return value and returns 0 to accept it or nonzero to refuse it (status LUASB_BAD_RESULT). The
+ * callback runs after the instruction budget has ended, must not call back into the sandbox, and must leave the stack
+ * balanced. For the other modules of duel/lua only. `result` may be NULL when `inspect` is given. */
+struct lua_State;
+typedef int (*LuaSbInspect)(struct lua_State *state, void *context);
+LuaSbStatus luasb_run_with(LuaSandbox *sandbox, const char *chunk, size_t length, const char *chunk_name,
+                           uint32_t instruction_budget, LuaSbInspect inspect, void *inspect_ctx, int64_t *result,
+                           char *error, size_t error_size);
+
 /* The raw state, for the other modules of duel/lua only (determinism, registration). Nothing outside duel/lua may call
  * this: the duel core, the bridge and the trace layer never see a lua_State. */
 struct lua_State;

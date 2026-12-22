@@ -144,13 +144,14 @@ static void copy_error(lua_State *L, char *error, size_t error_size)
     error[n] = '\0';
 }
 
-LuaSbStatus luasb_run(LuaSandbox *sandbox, const char *chunk, size_t length, const char *chunk_name,
-                      uint32_t instruction_budget, int64_t *result, char *error, size_t error_size)
+LuaSbStatus luasb_run_with(LuaSandbox *sandbox, const char *chunk, size_t length, const char *chunk_name,
+                           uint32_t instruction_budget, LuaSbInspect inspect, void *inspect_ctx, int64_t *result,
+                           char *error, size_t error_size)
 {
     if (error != NULL && error_size > 0u) {
         error[0] = '\0';
     }
-    if (sandbox == NULL || chunk == NULL || chunk_name == NULL || result == NULL || instruction_budget == 0u ||
+    if (sandbox == NULL || chunk == NULL || chunk_name == NULL || (inspect == NULL && result == NULL) || instruction_budget == 0u ||
         (error == NULL && error_size != 0u)) {
         return LUASB_INVALID_ARGUMENT;
     }
@@ -173,6 +174,10 @@ LuaSbStatus luasb_run(LuaSandbox *sandbox, const char *chunk, size_t length, con
     } else if (rc != LUA_OK) {
         status = sandbox->budget_hit ? LUASB_BUDGET_EXCEEDED : LUASB_SCRIPT_ERROR;
         copy_error(L, error, error_size);
+    } else if (inspect != NULL) {
+        if (inspect(L, inspect_ctx) != 0) {
+            status = LUASB_BAD_RESULT;
+        }
     } else if (!lua_isinteger(L, -1)) {
         status = LUASB_BAD_RESULT;
     } else {
@@ -180,6 +185,12 @@ LuaSbStatus luasb_run(LuaSandbox *sandbox, const char *chunk, size_t length, con
     }
     lua_settop(L, top);
     return status;
+}
+
+LuaSbStatus luasb_run(LuaSandbox *sandbox, const char *chunk, size_t length, const char *chunk_name,
+                      uint32_t instruction_budget, int64_t *result, char *error, size_t error_size)
+{
+    return luasb_run_with(sandbox, chunk, length, chunk_name, instruction_budget, NULL, NULL, result, error, error_size);
 }
 
 int luasb_has_global(LuaSandbox *sandbox, const char *name)

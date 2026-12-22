@@ -1,0 +1,21 @@
+function,configuration,test,contract,counterexample
+lua_register.c/field_string,c17,the_observer_example_registers_with_all_its_fields,Reads a text field,Crash on non-text
+lua_register.c/has_function,c17,the_observer_example_registers_with_all_its_fields,Detects functions,Any value
+lua_register.c/refuse,c17,invalid_descriptors_are_rejected_with_the_first_problem_and_register_nothing,Keeps the first problem,Overwrite
+lua_register.c/read_descriptor,c17,a_table_built_by_hand_is_checked_by_the_host_too,Host validates a hand-made table,Trust the table
+lua_register.c/read_descriptor,c17,every_event_name_maps_to_its_code,Event names map,Wrong code
+lua_register.c/read_descriptor,c17,scope_and_zone_default_and_ignition_has_no_event,Defaults,Garbage
+lua_register.c/put_error,c17,invalid_descriptors_are_rejected_with_the_first_problem_and_register_nothing,Copies and terminates the message,Overflow
+lua_register.c/reg_table_init,c17,a_stem_registers_once,Empty table,Old entries
+lua_register.c/reg_stem_valid,c17,stem_grammar_and_the_per_card_limit_are_enforced,Stem grammar,Accept spaces
+lua_register.c/reg_install,c17,the_observer_example_registers_with_all_its_fields,Effect and Event installed,Missing globals
+lua_register.c/reg_install,c17,null_arguments_are_rejected_and_a_tiny_sandbox_does_not_crash,Null refused,Crash
+lua_register.c/reg_find,c17,a_stem_registers_once,Finds by stem,Wrong entry
+lua_register.c/reg_find,c17,null_arguments_are_rejected_and_a_tiny_sandbox_does_not_crash,Null safe,Crash
+lua_register.c/reg_load,c17,the_observer_example_registers_with_all_its_fields,Registers the descriptor,Drop fields
+lua_register.c/reg_load,c17,invalid_descriptors_are_rejected_with_the_first_problem_and_register_nothing,"Rejects with first problem, table unchanged",Partial
+lua_register.c/reg_load,c17,a_stem_registers_once,Duplicate stems refused,Overwrite
+lua_register.c/reg_load,c17,only_the_returned_descriptor_registers_anything,No side effect registration,Global hook
+lua_register.c/reg_load,c17,stem_grammar_and_the_per_card_limit_are_enforced,Table limit,Overflow
+lua_register.c/reg_load,c17,an_endless_registration_file_hits_the_instruction_budget,Budget applies,Hang
+lua_register.c/reg_load,c17,null_arguments_are_rejected_and_a_tiny_sandbox_does_not_crash,Bad arguments,Crash

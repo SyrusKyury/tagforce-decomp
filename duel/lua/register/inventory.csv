@@ -1,0 +1,11 @@
+function,configuration
+lua_register.c/field_string,c17
+lua_register.c/has_function,c17
+lua_register.c/put_error,c17
+lua_register.c/read_descriptor,c17
+lua_register.c/refuse,c17
+lua_register.c/reg_find,c17
+lua_register.c/reg_install,c17
+lua_register.c/reg_load,c17
+lua_register.c/reg_stem_valid,c17
+lua_register.c/reg_table_init,c17

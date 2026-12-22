@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "duel_lua.h"
+#include "lua.h"
 
 #define CHECK(cond)                                                   \
     do {                                                              \
@@ -174,6 +175,24 @@ static void test_two_sandboxes_do_not_share(void)
     PASS("sandboxes_share_nothing");
 }
 
+static int accept_table(struct lua_State *L, void *ctx)
+{
+    (void)ctx;
+    return lua_istable(L, -1) ? 0 : 1;
+}
+
+static void test_a_non_integer_result_can_be_inspected(void)
+{
+    LuaSandbox *sb = luasb_open(2u * MB);
+    char err[64];
+    CHECK(luasb_run_with(sb, "return {a = 1}", 14u, "t", 1000u, accept_table, NULL, NULL, err, sizeof err) == LUASB_OK);
+    CHECK(luasb_run_with(sb, "return 5", 8u, "t", 1000u, accept_table, NULL, NULL, err, sizeof err) == LUASB_BAD_RESULT);
+    CHECK(luasb_run_with(sb, "while true do end", 17u, "t", 1000u, accept_table, NULL, NULL, err, sizeof err) == LUASB_BUDGET_EXCEEDED);
+    CHECK(luasb_run_with(sb, "return 5", 8u, "t", 1000u, NULL, NULL, NULL, err, sizeof err) == LUASB_INVALID_ARGUMENT);
+    luasb_close(sb);
+    PASS("an_inspect_callback_can_accept_or_refuse_any_result");
+}
+
 int main(void)
 {
     test_trivial_script();
@@ -187,5 +206,6 @@ int main(void)
     test_only_integers_come_back();
     test_invalid_arguments();
     test_two_sandboxes_do_not_share();
+    test_a_non_integer_result_can_be_inspected();
     return 0;
 }
