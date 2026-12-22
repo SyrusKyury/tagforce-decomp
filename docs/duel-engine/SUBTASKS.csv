@@ -119,7 +119,7 @@ W12-H,W12,bridge,W12-B,duel/bridge/provider,Provider resolution: exactly one wri
 W12-I,W12,bridge,W12-H W09-A,duel/bridge/rebind,Rebinding requested during a chain waits for the next compatible duel,T02,ACCEPTED,
 W12-J,W12,bridge,W12-G W12-H W09-J,duel/bridge/binding-verify,Per-effect binding verification,T01 T20,ACCEPTED,
 W12-K,W12,bridge,W12-J W10-H,duel/bridge/solo,A complete solo duel locally,T01 T02,ACCEPTED,
-W12-L,W12,bridge,W12-K W03-B,duel/bridge/tag,"A complete Tag Duel locally, including a partner rotation",T19,PLANNED,
+W12-L,W12,bridge,W12-K W03-B,duel/bridge/tag,"A complete Tag Duel locally, including a partner rotation",T19,ACCEPTED,
 W13-A,W13,import,W01-A,duel/import/reader,"Read-only reader of the original card database, as raw records",T07,ACCEPTED,
 W13-B,W13,import,W13-A W04-A,duel/import/map,"Mapping of the raw fields to the card schema, with widths and scale",T07 T08,ACCEPTED,
 W13-C,W13,import,W13-B,duel/import/provenance,Source provenance recorded per definition,T08,ACCEPTED,
