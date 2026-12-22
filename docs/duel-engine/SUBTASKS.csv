@@ -56,7 +56,7 @@ W06-B,W06,lua,W06-A,duel/lua/vm-native,"The embedded VM builds and runs a trivia
 W06-C,W06,lua,W06-A,duel/lua/vm-wasm,The same VM builds for wasm32 and runs the same script in the browser build,T18,ACCEPTED,
 W06-D,W06,lua,W06-B,duel/lua/deny,"Denied libraries: filesystem, network, OS, debug, native modules, dynamic loading",T18,ACCEPTED,
 W06-E,W06,lua,W06-B,duel/lua/budget,"SCRIPT_BUDGET: instructions, memory, recursion and output limits",T18,ACCEPTED,
-W06-F,W06,lua,W06-D W05-C,duel/lua/determinism,Deterministic iteration and engine-owned randomness in allowed contexts,T06,PLANNED,
+W06-F,W06,lua,W06-D W05-C,duel/lua/determinism,Deterministic iteration and engine-owned randomness in allowed contexts,T06,ACCEPTED,
 W06-G,W06,lua,W06-D W04-E,duel/lua/register,Registration from file-name stems; no duplicate registration tables,T06,PLANNED,
 W06-H,W06,lua,W06-G W03-H,duel/lua/queries,Pure queries over read views; repeating a query changes nothing,T06,PLANNED,
 W06-I,W06,lua,W06-G W03-I,duel/lua/operations,Typed proposed operations with validation,T06 T18,PLANNED,
