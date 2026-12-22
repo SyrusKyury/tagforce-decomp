@@ -1,0 +1,6 @@
+function,configuration
+duel_rebind.c/rebind_open,c17
+duel_rebind.c/rebind_request,c17
+duel_rebind.c/rebind_pending_count,c17
+duel_rebind.c/rebind_start_next,c17
+duel_rebind.c/rebind_state,c17

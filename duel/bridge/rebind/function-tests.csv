@@ -1,0 +1,17 @@
+function,configuration,test,contract,counterexample
+duel_rebind.c/rebind_open,c17,a_request_in_any_chain_state_leaves_the_active_manifest_alone,Active manifest validated and kept,Corrupt manifest accepted
+duel_rebind.c/rebind_open,c17,bad_arguments_and_bounds_are_refused,Active manifest validated and kept,Corrupt manifest accepted
+duel_rebind.c/rebind_request,c17,a_request_in_any_chain_state_leaves_the_active_manifest_alone,"Stored only, with chain state; claimant once",Mid-duel rebinding
+duel_rebind.c/rebind_request,c17,a_claimant_id_is_used_once,"Stored only, with chain state; claimant once",Mid-duel rebinding
+duel_rebind.c/rebind_request,c17,bad_arguments_and_bounds_are_refused,"Stored only, with chain state; claimant once",Mid-duel rebinding
+duel_rebind.c/rebind_pending_count,c17,a_request_in_any_chain_state_leaves_the_active_manifest_alone,Pending entries,Applied counted pending
+duel_rebind.c/rebind_pending_count,c17,the_next_compatible_duel_applies_the_requests_once,Pending entries,Applied counted pending
+duel_rebind.c/rebind_pending_count,c17,bad_arguments_and_bounds_are_refused,Pending entries,Applied counted pending
+duel_rebind.c/rebind_start_next,c17,the_next_compatible_duel_applies_the_requests_once,Applies pending once if agreement compatible,Applied twice or lost
+duel_rebind.c/rebind_start_next,c17,an_incompatible_next_duel_keeps_everything_pending,Applies pending once if agreement compatible,Applied twice or lost
+duel_rebind.c/rebind_start_next,c17,a_stale_or_competing_request_is_rejected_with_the_providers_reason,Applies pending once if agreement compatible,Applied twice or lost
+duel_rebind.c/rebind_start_next,c17,requests_made_after_a_start_wait_for_the_following_one,Applies pending once if agreement compatible,Applied twice or lost
+duel_rebind.c/rebind_start_next,c17,bad_arguments_and_bounds_are_refused,Applies pending once if agreement compatible,Applied twice or lost
+duel_rebind.c/rebind_state,c17,a_request_in_any_chain_state_leaves_the_active_manifest_alone,State and reason of a claimant,Unknown claimant found
+duel_rebind.c/rebind_state,c17,a_stale_or_competing_request_is_rejected_with_the_providers_reason,State and reason of a claimant,Unknown claimant found
+duel_rebind.c/rebind_state,c17,bad_arguments_and_bounds_are_refused,State and reason of a claimant,Unknown claimant found
