@@ -1,0 +1,10 @@
+function,configuration,test,contract,counterexample
+lua_failure.c/cost_is_payable,c17,an_unpayable_or_failed_cost_changes_nothing_and_the_resolution_never_runs,"Sum per player within life points, losses only",Gain or overdraft accepted
+lua_failure.c/cost_is_payable,c17,a_paid_cost_and_a_valid_resolution_both_commit,Payable cost passes,Valid cost refused
+lua_failure.c/effect_run,c17,a_paid_cost_and_a_valid_resolution_both_commit,Both phases commit,Partial
+lua_failure.c/effect_run,c17,a_resolve_script_error_discards_its_operations_and_the_cost_stays_paid,Resolve failure keeps cost,Refund or partial resolve
+lua_failure.c/effect_run,c17,a_resolution_the_life_points_cannot_take_applies_nothing_and_keeps_the_cost,Invalid list applies nothing,Half applied
+lua_failure.c/effect_run,c17,a_resolve_that_runs_out_of_budget_leaves_only_the_cost,Budget failure like error,Hang
+lua_failure.c/effect_run,c17,an_unpayable_or_failed_cost_changes_nothing_and_the_resolution_never_runs,Cost failure changes nothing,Resolve runs anyway
+lua_failure.c/effect_run,c17,an_effect_without_cost_runs_and_a_full_journal_fails_the_phase_that_needs_it,No cost; journal full,Silent loss
+lua_failure.c/effect_run,c17,arguments_are_checked_and_an_open_transaction_is_refused,Bad arguments refused,Crash
