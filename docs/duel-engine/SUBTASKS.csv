@@ -23,7 +23,7 @@ W03-B,W03,core,W02-B,duel/core/state/teams,"PlayerId and TeamId; chooser, curren
 W03-C,W03,core,W03-A,duel/core/state/zones,Zones with the single-primary-location invariant,T03,ACCEPTED,
 W03-D,W03,core,W03-C W03-B,duel/core/state/control,"Ownership, control and possession as separate facts",T04,PLANNED,
 W03-E,W03,core,W03-A,duel/core/state/handles,"EffectDefinitionId, EffectInstanceId, StatusId and ScheduleId headers",T04,ACCEPTED,
-W03-F,W03,core,W03-A,duel/core/state/ids2,"EventId, GroupId, ChainLinkId and DecisionId headers",T05,PLANNED,
+W03-F,W03,core,W03-A,duel/core/state/ids2,"EventId, GroupId, ChainLinkId and DecisionId headers",T05,ACCEPTED,
 W03-G,W03,core,W03-C,duel/core/state/snapshots,Printed versus effective data and last-known-information snapshots that never expose hidden fields,T03 T19,PLANNED,
 W03-H,W03,core,W03-C W03-B,duel/core/state/views,Immutable views filtered by viewer identity,T19,PLANNED,
 W03-I,W03,core,W03-F W03-B,duel/core/state/validate,"Decision validation: actor, state revision and decision id",T05,PLANNED,
