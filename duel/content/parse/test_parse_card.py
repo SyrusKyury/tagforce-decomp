@@ -8,6 +8,12 @@ SKY = (Path(__file__).parents[1] / "schema" / "fixtures" / "sky-dragon.toml").re
 
 
 class ParseCardTests(unittest.TestCase):
+    def test_parser_limits_quarantine_only_the_invalid_card(self):
+        for value in ("[" * 2000 + "]" * 2000, "9" * 4500):
+            card, errors = pc.parse_card_text("level = " + value)
+            self.assertIsNone(card)
+            self.assertEqual(errors[0]["code"], "CARD_SCHEMA")
+
     def test_valid_card_returns_the_table(self):
         card, diags = pc.parse_card_text(SKY)
         self.assertEqual(diags, [])

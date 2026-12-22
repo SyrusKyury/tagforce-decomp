@@ -19,6 +19,18 @@ def pack(**kw):
 
 
 class PackSchemaTests(unittest.TestCase):
+    def test_invalid_rarity_names_are_diagnosed(self):
+        for name in ([], {}):
+            errors = ps.validate_pack(pack(rarity=[{"name": name, "weight": 1}]))
+            self.assertTrue(any("rarity[0].name" in e for e in errors))
+
+    def test_schema_version_is_an_integer(self):
+        for version in (True, 1.0):
+            self.assertTrue(ps.validate_pack(pack(schema=version)))
+
+    def test_parser_limits_are_reported(self):
+        self.assertTrue(ps.validate_pack_text("price = " + "[" * 2000 + "]" * 2000))
+
     def test_fixture_is_valid(self):
         self.assertEqual(ps.validate_pack(SKY), [])
 
@@ -60,6 +72,15 @@ CARDS = {
 
 
 class DistributionTests(unittest.TestCase):
+    def test_bad_reference_types_keep_valid_neighbors(self):
+        pid = SKY["id"]
+        rarity = SKY["rarity"][0]["name"]
+        rows = [42, {"pack": [], "rarity": rarity}, {"pack": pid, "rarity": {}}, {"pack": pid, "rarity": rarity}]
+        cards = {"lab.card": {"distribution": rows}, "lab.other": {"distribution": 42}}
+        members, problems = ps.index_distributions(cards, {pid: SKY})
+        self.assertEqual(members[pid], [("lab.card", rarity)])
+        self.assertEqual(len(ps.reference_diagnostics(problems)), 4)
+
     def test_valid_links_are_indexed_and_broken_ones_dropped_with_a_reason(self):
         membership, problems = ps.index_distributions(CARDS, {"lab.sky": SKY})
         self.assertEqual(membership["lab.sky"], [("lab.a", "rare"), ("lab.b", "common")])

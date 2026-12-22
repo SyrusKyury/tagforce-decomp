@@ -19,3 +19,4 @@ lua_register.c/reg_load,c17,only_the_returned_descriptor_registers_anything,No s
 lua_register.c/reg_load,c17,stem_grammar_and_the_per_card_limit_are_enforced,Table limit,Overflow
 lua_register.c/reg_load,c17,an_endless_registration_file_hits_the_instruction_budget,Budget applies,Hang
 lua_register.c/reg_load,c17,null_arguments_are_rejected_and_a_tiny_sandbox_does_not_crash,Bad arguments,Crash
+lua_register.c/field_string,c17,a_table_built_by_hand_is_checked_by_the_host_too,Read complete enum names,Accept a prefix before an embedded NUL

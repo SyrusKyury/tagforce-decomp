@@ -36,7 +36,8 @@ def parse_card_text(text, file="card.toml"):
                                       expected=f"at most {MAX_CARD_FILE_BYTES} bytes", fix="Shorten the file")]
     try:
         table = tomllib.loads(text)
-    except tomllib.TOMLDecodeError as e:
+    # tomllib may hit Python's integer conversion or nesting limit before reporting a syntax error.
+    except (ValueError, RecursionError) as e:
         m = _LINE.search(str(e))
         return None, [diagnostic.make("CARD_SCHEMA", definition=definition, file=file, location=f"line {m.group(1)}" if m else None,
                                       observed=str(e), expected="valid TOML", fix="Correct the syntax at the reported line")]

@@ -20,6 +20,14 @@ def card(**kw):
 
 
 class CardSchemaTests(unittest.TestCase):
+    def test_parser_limits_and_missing_files_are_diagnostics(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "card.toml"
+            self.assertTrue(cs.validate_file(path))
+            path.write_text("x = " + "[" * 2000 + "]" * 2000, encoding="utf-8")
+            self.assertTrue(cs.validate_file(path))
+
     def test_malformed_pack_reference_is_a_diagnostic(self):
         for value in ([], {"id": "bad"}):
             with self.subTest(value=value):
