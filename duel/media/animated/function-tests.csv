@@ -1,0 +1,12 @@
+function,configuration,test,contract,counterexample
+media_animated.c/le16,c17,the_three_animated_vectors_report_canvas_frames_and_duration,Reads little-endian 16 bit: GIF canvas and delays match Pillow values,a swapped byte order gives wrong width/duration
+media_animated.c/le24,c17,the_three_animated_vectors_report_canvas_frames_and_duration,Reads little-endian 24 bit WebP fields: canvas and duration match,a wrong width gives a canvas other than 4x3
+media_animated.c/le32,c17,webp_structure_faults,Reads the RIFF size: a changed size is refused,ignoring the size would accept a corrupted container
+media_animated.c/be32,c17,apng_structure_faults,Reads PNG chunk fields: sequence/count corruption is refused,wrong endianness would accept a bad sequence
+media_animated.c/bad,c17,every_truncation_of_every_vector_is_refused_never_accepted,Failure result is zeroed with a fault set,stale dimensions left on a refused file
+media_animated.c/add_duration,c17,the_three_animated_vectors_report_canvas_frames_and_duration,Sums frame durations to 600 ms without wrap,a wrapped sum would pass the bounds
+media_animated.c/skip_sub_blocks,c17,every_truncation_of_every_vector_is_refused_never_accepted,"A sub-block running past the end is truncation, never read",an over-read past the buffer
+media_animated.c/probe_gif,c17,gif_structure_faults,"GIF blocks walked by length; faults for trailer, size, canvas, frames",an accepted GIF with trailing data or a frame outside the canvas
+media_animated.c/probe_apng,c17,apng_structure_faults,"APNG sequence, count and CRC checked; plain PNG is not animated",an accepted APNG with a gap in the sequence
+media_animated.c/probe_webp,c17,webp_structure_faults,"RIFF size, VP8X flag, ANIM order, frame inside canvas",an accepted WebP whose frame exceeds the canvas
+media_animated.c/media_anim_probe,c17,other_bytes_and_bad_arguments,Dispatch by signature; unknown bytes and null arguments handled,a crash on NULL or a misrouted format
