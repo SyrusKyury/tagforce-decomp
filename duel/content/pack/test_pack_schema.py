@@ -1,0 +1,93 @@
+import copy
+import tomllib
+import unittest
+from pathlib import Path
+
+import pack_schema as ps
+
+SKY = tomllib.loads((Path(__file__).parent / "fixtures" / "sky.toml").read_text(encoding="utf-8"))
+
+
+def pack(**kw):
+    p = copy.deepcopy(SKY)
+    for k, v in kw.items():
+        if v is ps:
+            p.pop(k, None)
+        else:
+            p[k] = v
+    return p
+
+
+class PackSchemaTests(unittest.TestCase):
+    def test_fixture_is_valid(self):
+        self.assertEqual(ps.validate_pack(SKY), [])
+
+    def test_required_fields_and_ranges(self):
+        for key in ("id", "name", "price", "slots", "rarity"):
+            self.assertTrue(ps.validate_pack(pack(**{key: ps})), key)
+        for bad in (-1, 1_000_001, 1.5, True):
+            self.assertTrue(ps.validate_pack(pack(price=bad)), bad)
+        for bad in (0, 21, "5"):
+            self.assertTrue(ps.validate_pack(pack(slots=bad)), bad)
+        self.assertEqual(ps.validate_pack(pack(price=0)), [])
+
+    def test_id_name_and_unknown_fields(self):
+        self.assertTrue(ps.validate_pack(pack(id="Sky")))
+        self.assertTrue(ps.validate_pack(pack(name="")))
+        self.assertTrue(ps.validate_pack(pack(color="blue")))
+        self.assertTrue(ps.validate_pack(pack(schema=2)))
+        self.assertEqual(ps.validate_pack(pack(schema=1)), [])
+
+    def test_rarity_rules(self):
+        self.assertTrue(ps.validate_pack(pack(rarity=[])))
+        self.assertTrue(ps.validate_pack(pack(rarity=[{"name": "mythic", "weight": 1}])))
+        self.assertTrue(ps.validate_pack(pack(rarity=[{"name": "rare", "weight": 0}])))
+        self.assertTrue(ps.validate_pack(pack(rarity=[{"name": "rare", "weight": 1}, {"name": "rare", "weight": 2}])))
+        self.assertTrue(ps.validate_pack(pack(rarity=[{"name": "rare", "weight": 1, "x": 1}])))
+        self.assertTrue(ps.validate_pack(pack(rarity=["rare"])))
+
+    def test_bad_toml(self):
+        self.assertTrue(any("TOML" in p for p in ps.validate_pack_text("id = ")))
+        self.assertEqual(ps.validate_pack_text((Path(__file__).parent / "fixtures" / "sky.toml").read_text()), [])
+
+
+CARDS = {
+    "lab.a": {"distribution": [{"pack": "lab.sky", "rarity": "rare"}]},
+    "lab.b": {"distribution": [{"pack": "lab.sky", "rarity": "common"}, {"pack": "lab.gone", "rarity": "common"}]},
+    "lab.c": {"distribution": [{"pack": "lab.sky", "rarity": "ultra-rare"}]},
+    "lab.d": {},
+}
+
+
+class DistributionTests(unittest.TestCase):
+    def test_valid_links_are_indexed_and_broken_ones_dropped_with_a_reason(self):
+        membership, problems = ps.index_distributions(CARDS, {"lab.sky": SKY})
+        self.assertEqual(membership["lab.sky"], [("lab.a", "rare"), ("lab.b", "common")])
+        self.assertEqual(sorted(problems), [("lab.b", "lab.gone", "unknown pack"),
+                                           ("lab.c", "lab.sky", "rarity 'ultra-rare' is not offered by the pack")])
+
+    def test_the_card_with_a_broken_link_stays_in_its_other_packs(self):
+        membership, _ = ps.index_distributions(CARDS, {"lab.sky": SKY})
+        self.assertIn(("lab.b", "common"), membership["lab.sky"])
+
+    def test_result_does_not_depend_on_card_order(self):
+        rev = dict(reversed(list(CARDS.items())))
+        self.assertEqual(ps.index_distributions(CARDS, {"lab.sky": SKY}), ps.index_distributions(rev, {"lab.sky": SKY}))
+
+    def test_problems_become_pack_reference_warnings(self):
+        _, problems = ps.index_distributions(CARDS, {"lab.sky": SKY})
+        diags = ps.reference_diagnostics(problems)
+        self.assertEqual({d["code"] for d in diags}, {"PACK_REFERENCE"})
+        self.assertEqual({d["severity"] for d in diags}, {"warning"})
+        self.assertEqual(ps.reference_diagnostics([]), [])
+
+    def test_empty_pool_cannot_sell(self):
+        membership, _ = ps.index_distributions(CARDS, {"lab.sky": SKY})
+        self.assertFalse(ps.can_sell(SKY, membership["lab.sky"]))
+        full = [("a", "common"), ("b", "rare"), ("c", "super-rare")]
+        self.assertTrue(ps.can_sell(SKY, full))
+        self.assertFalse(ps.can_sell(SKY, []))
+
+
+if __name__ == "__main__":
+    unittest.main()

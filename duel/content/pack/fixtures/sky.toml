@@ -1,0 +1,16 @@
+id = "lab.sky"
+name = "Sky Pack"
+price = 300
+slots = 5
+
+[[rarity]]
+name = "common"
+weight = 70
+
+[[rarity]]
+name = "rare"
+weight = 25
+
+[[rarity]]
+name = "super-rare"
+weight = 5
