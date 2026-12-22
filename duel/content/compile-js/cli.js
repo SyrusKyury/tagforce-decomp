@@ -21,6 +21,7 @@ function main(argv) {
   walk(argv[2], "", files);
   const r = compile(files);
   r.refused.forEach((x) => console.log("refused " + x[0] + ": " + x[1]));
+  r.warnings.forEach((x) => console.log("warning " + x[0] + ": " + x[1]));
   if (!r.bytes) { console.error("no valid card"); return 1; }
   fs.writeFileSync(argv[3], r.bytes);
   console.log(r.count + " cards, " + r.refused.length + " problems, " + r.bytes.length + " bytes");

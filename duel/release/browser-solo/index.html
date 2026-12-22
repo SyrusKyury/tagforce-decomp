@@ -47,7 +47,8 @@ itself with the same rules as <code>compile_catalog.py</code> and plays a duel w
           return f.arrayBuffer().then(function (b) { return { path: rel, bytes: new Uint8Array(b) }; });
         })).then(function (files) {
           var r = TFCompile.compile(files);
-          var note = r.refused.map(function (x) { return "refused " + x[0] + ": " + x[1]; }).join("\n");
+          var note = r.refused.map(function (x) { return "refused " + x[0] + ": " + x[1]; })
+            .concat(r.warnings.map(function (x) { return "warning " + x[0] + ": " + x[1]; })).join("\n");
           if (!r.bytes) { show("FAILED: no valid card in the folder\n" + note); return; }
           var ptr = m._malloc(r.bytes.length);
           m.HEAPU8.set(r.bytes, ptr);

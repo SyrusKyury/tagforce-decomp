@@ -1,6 +1,6 @@
 /* JavaScript port of duel/content/compile/compile_catalog.py (and the rules it uses), so that a page can compile a card folder itself.
  *
- * compile(files) -> { bytes: Uint8Array | null, count, refused: [[folder, reason]] }
+ * compile(files) -> { bytes: Uint8Array | null, count, refused: [[folder, reason]], warnings: [[folder, text]] }
  *   files: [{ path: "folder/card.toml", bytes: Uint8Array }]  paths are relative to the cards root, with "/" separators.
  * It follows the Python compiler: card folders are the directories that hold a card.toml (no deeper than 4 levels, a card folder is
  * not searched further), the path rules and the schema of card.schema.json judge each folder, two ids that fold to the same text
@@ -526,7 +526,7 @@
 
   /* entries: [[path, kind, size]] with kind "file" or "dir". Returns { errors, roles } (roles: path -> [role, key]). */
   function checkFolder(entries) {
-    var errors = [], roles = {}, seen = {}, total = 0;
+    var errors = [], warnings = [], roles = {}, seen = {}, total = 0;
     if (entries.length > MAX_ENTRIES) { errors.push("more than " + MAX_ENTRIES + " entries"); }
     entries.forEach(function (e) {
       var path = e[0], why = pathProblem(path);
@@ -551,9 +551,9 @@
     });
     ["artwork", "summon-clip", "attack-clip"].forEach(function (role) {
       var same = names.filter(function (p) { return roles[p] && roles[p][0] === role; });
-      if (same.length > 1) { same.forEach(function (p) { delete roles[p]; }); }   // C04: ambiguous media is dropped, the card stays
+      if (same.length > 1) { warnings.push("more than one " + role + ": none is used"); same.forEach(function (p) { delete roles[p]; }); }   // C04: ambiguous media is dropped, the card stays
     });
-    return { errors: errors, roles: roles };
+    return { errors: errors, warnings: warnings, roles: roles };
   }
 
   // ---------------------------------------------------------------- SHA-256
@@ -682,9 +682,9 @@
   }
 
   function compile(files) {
-    var refused = [], found = [];
+    var refused = [], warnings = [], found = [];
     var folders = cardFolders(files);
-    if (folders.length > MAX_FOLDERS) { return { bytes: null, count: 0, refused: [[".", "more than " + MAX_FOLDERS + " card folders"]] }; }
+    if (folders.length > MAX_FOLDERS) { return { bytes: null, count: 0, refused: [[".", "more than " + MAX_FOLDERS + " card folders"]], warnings: [] }; }
     folders.forEach(function (folder) {
       var depth = folder === "" ? 0 : folder.split("/").length;
       if (depth > SCAN_DEPTH) { return; }
@@ -698,6 +698,7 @@
       Object.keys(dirs).forEach(function (d) { entries.push([d, "dir", 0]); });
       var label = folder || ".", check = checkFolder(entries);
       if (check.errors.length) { refused.push([label, check.errors[0]]); return; }
+      check.warnings.forEach(function (w) { warnings.push([label, w]); });
       var cardFile = inside.filter(function (f) { return f.path === prefix + "card.toml"; })[0];
       if (cardFile.bytes.length > MAX_CARD_FILE_BYTES) { refused.push([label, "card.toml larger than the limit"]); return; }
       var text, card;
@@ -731,9 +732,9 @@
       if (why) { refused.push([items[0].folder, why]); } else { cards.push([items[0].card, items[0].scripts]); }
     });
     refused.sort(function (a, b) { return byCodePoint(a[0], b[0]) || byCodePoint(a[1], b[1]); });
-    if (!cards.length) { return { bytes: null, count: 0, refused: refused }; }
-    try { return { bytes: encode(cards), count: cards.length, refused: refused }; }
-    catch (e) { return { bytes: null, count: 0, refused: refused.concat([[".", e.message]]) }; }
+    if (!cards.length) { return { bytes: null, count: 0, refused: refused, warnings: warnings }; }
+    try { return { bytes: encode(cards), count: cards.length, refused: refused, warnings: warnings }; }
+    catch (e) { return { bytes: null, count: 0, refused: refused.concat([[".", e.message]]), warnings: warnings }; }
   }
 
   var api = { compile: compile, parseToml: parseToml, validate: validate, checkFolder: checkFolder, pathProblem: pathProblem, classify: classify,
