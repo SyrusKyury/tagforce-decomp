@@ -8,6 +8,9 @@
 #include "game.h"
 
 int card_get_flag31(int id);
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 int card_is_attribute9(int id);
 int card_is_excluded(unsigned short id);
 
@@ -195,6 +198,10 @@ unsigned short inv_collection_permille(void)
             continue;
         if (card_is_excluded(id))
             continue;
+#ifndef __MWERKS__
+        if (host_card_slot(id) >= 0) /* the player's own cards are not part of the collection */
+            continue;
+#endif
         if (inv_get_state(id))
             owned++;
         total++;

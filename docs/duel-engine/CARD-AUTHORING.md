@@ -20,7 +20,8 @@ plain text in the editor, and everything on this page can be used.
 It also takes the same folders as a patch, with nothing to install: a `.zip` of card folders, one
 folder, or a `.tfcards` file. It lists what is wrong, shows the cards with their pictures, keeps the patch in that browser and plays test
 duels between two computer players. A patch can be switched off or removed; when two have a card with the same `id`, the lower one in the
-list wins. Adding a file with the name of an existing patch replaces it. The original game's port does not read these patches.
+list wins. Adding a file with the name of an existing patch replaces it. The same
+`.zip` can be installed in the original game's port: [Cards of your own in the game](../game-cards.md) says what works there.
 
 ## The picture
 

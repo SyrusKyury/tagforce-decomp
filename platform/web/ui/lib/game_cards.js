@@ -1,0 +1,243 @@
+// Cards of the player in the real game: turns card patches (duel/content/patch-js) into the one file platform/pc/cards.c reads, and
+// keeps the installed patches in the browser (OPFS, folder tagforce-cards). pre.js hands the file to the game when it starts.
+//
+// The file (little endian; every offset is from its start, pictures at multiples of 16):
+//   "TFGC", version 1, number of cards, offset of the small pictures
+//   per card, 32 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
+//   offsets of the name and the text (UTF-16, ended by 0), of the illustration (GIM) and of the medium picture, 8 bytes unused
+//   the pictures have the formats of the game's own files (docs/formats.md):
+//   - illustration: GIM, 128x64 DXT1. It holds the 78x78 picture and the 96x12 name strip in the pieces of src/BOOT/cardlist.c
+//   - medium picture: the whole card, 64x64 DXT1 without a header
+//   - small pictures: one GIM, 512x256 RGB565, tiles of 22x30 in rows of 23, tile number = slot
+//
+// The slot of a card is remembered by its id for ever, also after its patch is removed: a save knows the card by it.
+'use strict';
+const GC = (() => {
+  const SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
+
+  // ---- which cards can enter, and why not
+  function refusal(c) {
+    if (c.head[0] !== 1) return 'Spells and Traps need their effect, which the game cannot run yet';
+    if (c.head[5] & 2) return 'Fusion Monsters are not supported in the game yet';
+    if (c.head[5] & 4) return 'Ritual Monsters are not supported in the game yet';
+    if (c.head[6]) return 'it cannot be Normal Summoned, and the game cannot run its own way yet';
+    return null;
+  }
+
+  // ---- pictures: RGBA in, the game's formats out
+  function dxt1(rgba, w, h) {
+    const out = new Uint8Array(w * h / 2), v = new DataView(out.buffer), px = new Int32Array(64);
+    const pack = (i) => (px[i * 4] >> 3) << 11 | (px[i * 4 + 1] >> 2) << 5 | px[i * 4 + 2] >> 3;
+    const wide = (c) => [(c >> 11) * 255 / 31, (c >> 5 & 63) * 255 / 63, (c & 31) * 255 / 31];
+    for (let by = 0, at = 0; by < h; by += 4) for (let bx = 0; bx < w; bx += 4, at += 8) {
+      const solid = [];
+      for (let i = 0; i < 16; i++) {
+        const o = ((by + (i >> 2)) * w + bx + (i & 3)) * 4;
+        for (let k = 0; k < 4; k++) px[i * 4 + k] = rgba[o + k];
+        if (px[i * 4 + 3] >= 128) solid.push(i);
+      }
+      // the ends are the two colors that are farthest apart
+      let a = solid[0] || 0, b = a, far = -1;
+      for (const i of solid) for (const j of solid) {
+        const d = (px[i * 4] - px[j * 4]) ** 2 + (px[i * 4 + 1] - px[j * 4 + 1]) ** 2 + (px[i * 4 + 2] - px[j * 4 + 2]) ** 2;
+        if (j > i && d > far) { far = d; a = i; b = j; }
+      }
+      let c0 = solid.length ? pack(a) : 0, c1 = solid.length ? pack(b) : 0;
+      const holes = solid.length < 16;                   // the first color not above the second: 3 colors and transparent
+      if (holes ? c0 > c1 : c0 < c1) [c0, c1] = [c1, c0];
+      const p = wide(c0), q = wide(c1), mix = (s, t) => p.map((x, k) => (x * s + q[k] * t) / (s + t));
+      const colors = c0 > c1 ? [p, q, mix(2, 1), mix(1, 2)] : [p, q, mix(1, 1)];
+      let bits = 0;
+      for (let i = 0; i < 16; i++) {
+        let best = 3;
+        if (px[i * 4 + 3] >= 128) {
+          let low = Infinity;
+          colors.forEach((c, k) => {
+            const d = (px[i * 4] - c[0]) ** 2 + (px[i * 4 + 1] - c[1]) ** 2 + (px[i * 4 + 2] - c[2]) ** 2;
+            if (d < low) { low = d; best = k; }
+          });
+        }
+        bits |= best << 2 * i;
+      }
+      v.setUint32(at, bits >>> 0, true);                 // the PSP has the indices first
+      v.setUint16(at + 4, c0, true);
+      v.setUint16(at + 6, c1, true);
+    }
+    return out;
+  }
+
+  function rgb565(rgba, w, h) {                          // red in the low bits, unlike DXT1
+    const out = new Uint8Array(w * h * 2);
+    for (let i = 0; i < w * h; i++) {
+      const c = rgba[i * 4] >> 3 | (rgba[i * 4 + 1] >> 2) << 5 | (rgba[i * 4 + 2] >> 3) << 11;
+      out[i * 2] = c; out[i * 2 + 1] = c >> 8;
+    }
+    return out;
+  }
+
+  /* One image: magic, root, picture and image blocks, pixels at 0x80. */
+  function gim(format, bpp, w, h, pixels) {
+    const out = new Uint8Array(0x80 + pixels.length), v = new DataView(out.buffer);
+    out.set(new TextEncoder().encode('MIG.00.1PSP'));
+    const block = (at, id, size, child) => { v.setUint16(at, id, true); v.setUint32(at + 4, size, true); v.setUint32(at + 8, child, true); v.setUint32(at + 12, 0x10, true); };
+    block(0x10, 2, out.length - 0x10, 0x10);
+    block(0x20, 3, out.length - 0x20, 0x10);
+    block(0x30, 4, out.length - 0x30, out.length - 0x30);
+    [[0, 0x30], [4, format], [6, 0], [8, w], [10, h], [12, bpp], [14, 16], [16, 1], [18, 2], [0x2A, 1], [0x2C, 1], [0x2E, 1]]
+      .forEach(([at, n]) => v.setUint16(0x40 + at, n, true));
+    v.setUint32(0x58, 0x30, true);                       // where the offset of the only frame is
+    v.setUint32(0x5C, 0x40, true);
+    v.setUint32(0x60, pixels.length + 0x40, true);
+    v.setUint32(0x70, 0x40, true);                       // that offset
+    out.set(pixels, 0x80);
+    return out;
+  }
+
+  /* 78x78 picture and 96x12 name strip -> the 128x64 texture. [source, sx, sy, w, h, x, y], from cardlist_v_pict and cardlist_v_pict2. */
+  const PIECES = [[0, 0, 0, 78, 60, 0, 0], [0, 0, 60, 48, 18, 80, 0], [0, 48, 60, 30, 18, 80, 20],
+    [1, 0, 0, 48, 12, 80, 40], [1, 48, 0, 48, 8, 80, 52], [1, 48, 8, 48, 4, 0, 60]];
+  function cutUp(picture, strip) {
+    const out = new Uint8ClampedArray(128 * 64 * 4), from = [[picture, 78], [strip, 96]];
+    for (const [k, sx, sy, w, h, x, y] of PIECES) {
+      const [src, sw] = from[k];
+      for (let r = 0; r < h; r++) out.set(src.subarray(((sy + r) * sw + sx) * 4, ((sy + r) * sw + sx + w) * 4), ((y + r) * 128 + x) * 4);
+    }
+    return out;
+  }
+
+  // ---- the file. cards: [{ slot, card (decoded, card_patch.js), picture 78x78, strip 96x12, medium 64x64, small 22x30 }], RGBA
+  function build(cards) {
+    if (!cards.length) return new Uint8Array(0);
+    const parts = [], records = [];
+    let at = 16 + 32 * cards.length;
+    const add = (bytes, align) => { const pad = -at & (align - 1); if (pad) parts.push(new Uint8Array(pad)); at += pad; const o = at; parts.push(bytes); at += bytes.length; return o; };
+    const text = (s, max) => {
+      const chars = Array.from(s.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ')).slice(0, max).join('');
+      const b = new Uint8Array(chars.length * 2 + 2), v = new DataView(b.buffer);
+      for (let i = 0; i < chars.length; i++) v.setUint16(i * 2, chars.charCodeAt(i), true);
+      return b;
+    };
+    const atlas = new Uint8ClampedArray(512 * 256 * 4);
+    for (const c of cards) for (let y = 0; y < TILE_H; y++) {
+      atlas.set(c.small.subarray(y * TILE_W * 4, (y + 1) * TILE_W * 4), (((c.slot / TILES | 0) * TILE_H + y) * 512 + c.slot % TILES * TILE_W) * 4);
+    }
+    const atlasAt = add(gim(0, 16, 512, 256, rgb565(atlas, 512, 256)), 16);
+    for (const c of cards) {
+      records.push([c, add(text(c.card.name, NAME_MAX), 2), add(text(c.card.description, TEXT_MAX), 2),
+        add(gim(8, 4, 128, 64, dxt1(cutUp(c.picture, c.strip), 128, 64)), 16), add(dxt1(c.medium, 64, 64), 16)]);
+    }
+    const out = new Uint8Array(at), v = new DataView(out.buffer), stat = (n) => (n < 0 ? 0x1FF : n / 10);
+    out.set(new TextEncoder().encode('TFGC'));
+    v.setUint32(4, 1, true); v.setUint32(8, cards.length, true); v.setUint32(12, atlasAt, true);
+    records.forEach(([c, ...offsets], i) => {
+      const o = 16 + 32 * i;
+      out.set([c.slot, c.card.head[4], c.card.head[2], c.card.head[3]], o);
+      v.setUint16(o + 4, stat(c.card.atk), true); v.setUint16(o + 6, stat(c.card.def), true);
+      offsets.forEach((n, k) => v.setUint32(o + 8 + 4 * k, n, true));
+    });
+    let pos = 16 + 32 * cards.length;
+    for (const p of parts) { out.set(p, pos); pos += p.length; }
+    return out;
+  }
+
+  // ---- drawing (needs a canvas): a plain card of our own, no image of the game
+  function canvas(w, h, draw) {
+    const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d', { willReadFrequently: true });
+    draw(g);
+    return g.getImageData(0, 0, w, h).data;
+  }
+  function picture(g, image, x, y, w, h) {               // the middle square of the image
+    if (!image) { g.fillStyle = '#6d6a78'; g.fillRect(x, y, w, h); return; }
+    const s = Math.min(image.width, image.height);
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(image, (image.width - s) / 2, (image.height - s) / 2, s, s, x, y, w, h);
+  }
+  function wholeCard(w, h, image) {                      // drawn in the 108x154 of a card on the screen
+    return canvas(w, h, (g) => {
+      const fill = (color, ...r) => { g.fillStyle = color; g.fillRect(...r); };
+      g.scale(w / 108, h / 154);
+      fill('#3b2b1c', 0, 0, 108, 154); fill('#cda766', 4, 4, 100, 146); fill('#ecd9ab', 8, 9, 92, 14);
+      fill('#5c4426', 13, 32, 82, 82); picture(g, image, 15, 34, 78, 78); fill('#f0e2bd', 8, 119, 92, 26);
+    });
+  }
+  async function draw(card, art) {
+    let image = null;
+    if (art) try { image = await createImageBitmap(new Blob([art.bytes], { type: art.type })); } catch (e) { image = null; }
+    return {
+      picture: canvas(78, 78, (g) => picture(g, image, 0, 0, 78, 78)),
+      strip: canvas(96, 12, (g) => { g.font = '600 10px "Liberation Sans", Arial, sans-serif'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(Array.from(card.name).slice(0, NAME_MAX).join(''), 1, 6.5, 77); }),
+      medium: wholeCard(64, 64, image), small: wholeCard(TILE_W, TILE_H, image),
+    };
+  }
+
+  // ---- installed patches: state.json { order, disabled, slots: { card id: slot } }, one file per patch, and the result cards.bin
+  const dir = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('tagforce-cards', { create: true });
+  const read = async (name) => (await (await dir()).getFileHandle(name)).getFile();
+  async function write(name, data) {
+    const w = await (await (await dir()).getFileHandle(name, { create: true })).createWritable();
+    await w.write(data); await w.close();
+  }
+  async function state() {
+    let text;
+    try { text = await (await read('state.json')).text(); } catch (e) { return { order: [], disabled: [], slots: {} }; }
+    return JSON.parse(text);                             // a damaged list is an error: guessing the slots again would mix up the decks
+  }
+  const fileOf = (name) => 'patch-' + encodeURIComponent(name) + '.zip';
+  async function open(name) { return TFPatch.open(await TFPatch.unzip(new Uint8Array(await (await read(fileOf(name))).arrayBuffer()))); }
+
+  /* The cards of the patches that are on; for equal ids the patch installed last wins. */
+  async function cards(s) {
+    const byId = new Map();
+    for (const name of s.order) {
+      if (s.disabled.includes(name)) continue;
+      const p = await open(name);
+      p.catalog.cards.forEach((c) => byId.set(c.id, { card: c, art: p.art[c.id], why: refusal(c) }));
+    }
+    return byId;
+  }
+  /* Gives a slot to every card that has none; returns the ids that found no room. */
+  function giveSlots(slots, ids) {
+    const used = new Set(Object.values(slots)), left = [];
+    let next = 0;
+    for (const id of [...ids].sort()) {
+      if (id in slots) continue;
+      while (used.has(next)) next++;
+      if (next >= SLOTS) { left.push(id); continue; }
+      slots[id] = next; used.add(next);
+    }
+    return left;
+  }
+  async function rebuild(s) {
+    const all = await cards(s), ready = [...all].filter(([, c]) => !c.why), full = giveSlots(s.slots, ready.map(([id]) => id)), list = [];
+    for (const [id, c] of ready) if (id in s.slots) list.push({ slot: s.slots[id], card: c.card, ...await draw(c.card, c.art) });
+    const bytes = build(list.sort((a, b) => a.slot - b.slot));
+    await write('state.json', JSON.stringify(s));        // first the slots: a file must never use one that is not remembered
+    await write('cards.bin', bytes);
+    return { count: list.length, full };
+  }
+  async function install(file) {
+    if (/\.tfcards$/i.test(file.name)) throw new Error('choose the .zip: a .tfcards file has no pictures');
+    const bytes = new Uint8Array(await file.arrayBuffer()), p = TFPatch.open(await TFPatch.unzip(bytes));
+    if (!p.catalog.cards.length) throw new Error('no card in it can be read. ' + p.refused.map((r) => r.join(': ')).join('; '));
+    const name = file.name.replace(/\.zip$/i, '').replace(/ \(\d+\)$/, ''), s = await state();
+    await write(fileOf(name), bytes);
+    s.order = s.order.filter((x) => x !== name).concat(name);
+    s.disabled = s.disabled.filter((x) => x !== name);
+    const r = await rebuild(s), skipped = p.catalog.cards.filter(refusal).map((c) => [c.name, refusal(c)]);
+    return { name, added: p.catalog.cards.length - skipped.length, skipped: p.refused.concat(skipped), full: r.full };
+  }
+  async function remove(name) {
+    const s = await state();
+    s.order = s.order.filter((x) => x !== name); s.disabled = s.disabled.filter((x) => x !== name);
+    await rebuild(s);
+    try { await (await dir()).removeEntry(fileOf(name)); } catch (e) { /* already gone */ }
+  }
+  async function setEnabled(name, on) {
+    const s = await state();
+    s.disabled = s.disabled.filter((x) => x !== name);
+    if (!on) s.disabled.push(name);
+    await rebuild(s);
+  }
+  return { SLOTS, refusal, dxt1, rgb565, gim, cutUp, build, giveSlots, state, open, install, remove, setEnabled };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = GC;

@@ -45,7 +45,12 @@ unsigned short (*dt_list_builders[6])(DtList *l) = {
     dt_list_build_deck1, dt_list_build_deck3, dt_list_build_deck2, dt_list_build_owned, 0, dt_list_build_rented,
 };
 
+#ifdef __MWERKS__
 unsigned short dt_list_caps[6] = { 0x55, 0x23, 0x14, 0x993, 0, 3 };
+#else
+#include "host_cards.h" /* the player's own cards add to the owned ones */
+unsigned short dt_list_caps[6] = { 0x55, 0x23, 0x14, HOST_CARDS_LIST, 0, 3 };
+#endif
 
 void dt_list_alloc(DtList *l, unsigned short tab)
 {

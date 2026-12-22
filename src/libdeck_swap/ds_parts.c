@@ -11,6 +11,10 @@
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
+#ifndef __MWERKS__
+#include "host_cards.h" /* the player's own cards, platform/pc/cards.c */
+#endif
+
 /* row of id in a sorted id table (count, ids...), 0 when absent */
 unsigned short ds_sort_key(unsigned short id, unsigned short *tab)
 {
@@ -20,6 +24,10 @@ unsigned short ds_sort_key(unsigned short id, unsigned short *tab)
 
     if (tab == 0)
         return r;
+#ifndef __MWERKS__
+    if (host_card_tile(id) >= 0)
+        return host_card_tile(id);
+#endif
     t = tab + 1;
     lo = 0;
     hi = tab[0] - 1;

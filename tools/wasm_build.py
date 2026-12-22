@@ -81,6 +81,9 @@ def web():
     ui = out / "ui"
     shutil.rmtree(ui, ignore_errors=True)
     shutil.copytree(ROOT / "platform/web/ui", ui)
+    # the readers of card patches, shared with the card editor (duel/release/browser-solo); the numbers give the load order
+    for n, source in enumerate(("compile-js/compile_catalog.js", "patch-js/card_patch.js")):
+        shutil.copy(ROOT / "duel/content" / source, ui / "lib" / f"{n:02d}-{Path(source).name}")
     scripts = [f"ui/{d}/{p.name}" for d in ("lib", "features") for p in sorted((ui / d).glob("*.js"))]
     (ui / "manifest.json").write_text(json.dumps({"scripts": scripts}, indent=1) + "\n")
     game = ROOT / os.environ.get("WASM_OUT", "build/wasmhost")

@@ -173,6 +173,7 @@ When the game asks for your name, type it and press `Enter` (`Esc` cancels). The
 | `TAGFORCE_SCALE` | `2` | window size per PSP pixel (`3` = 1440×816) |
 | `TAGFORCE_RENDER_SCALE` | `TAGFORCE_SCALE` | internal resolution per PSP pixel (`4` = 1920×1088): sharper 3D, needed for HD textures |
 | `TAGFORCE_MODS` | `mods` | folder with the mods |
+| `TAGFORCE_CARDS` | none | file with your own cards ([docs/game-cards.md](docs/game-cards.md)) |
 | `TAGFORCE_AUDIO` | default ALSA device | ALSA device name, or `0` for no sound |
 | `TAGFORCE_TTF` | Liberation Sans, then DejaVu Sans | font file for the in-game text |
 

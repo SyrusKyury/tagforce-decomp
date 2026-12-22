@@ -27,6 +27,9 @@ void cip_prefetch(Cip *c, int idx);
 int cip_prefetch_cb(void *handle, int n);
 static int cip_is_cpm(Cip *c);             /* static: lets the compiler keep t-registers live across the call in cip_draw */
 void *cip_draw(void *list, Cip *c, void *data);
+#ifndef __MWERKS__
+#include "host_cards.h" /* the player's own cards, platform/pc/cards.c */
+#endif
 
 const char *scene_module_name(int id)
 {
@@ -188,6 +191,10 @@ unsigned int cip_read_card(void *handle, int id, int variant)
         return 0;
     if (cip_is_cpm(c))
         return 0;
+#ifndef __MWERKS__
+    if (host_card_picture(id, 0) != 0)
+        return (unsigned int)host_card_picture(id, 0);
+#endif
     idx = id - c->hdr.first_id;
     base = (unsigned char *)&c->hdr;
     e = &cip_table(c)[idx];
@@ -226,6 +233,13 @@ unsigned int *cip_get_image(unsigned int *list, void *handle, int id, int varian
     first = c->hdr.first_id;
     if (id < first || c->hdr.last_id < id)
         return list;
+#ifndef __MWERKS__
+    if (host_card_picture(id, cip_is_cpm(c)) != 0) {
+        if (loaded_out != 0)
+            *loaded_out = 1;
+        return cip_draw(list, c, host_card_picture(id, cip_is_cpm(c)));
+    }
+#endif
     base = (unsigned char *)&c->hdr;
     e = &cip_table(c)[id - first];
     if (e->chunk == 0) {
@@ -267,6 +281,10 @@ int cip_query(void *handle, int id, int variant)
     first = c->hdr.first_id;
     if (id < first || c->hdr.last_id < id)
         return -3;
+#ifndef __MWERKS__
+    if (host_card_picture(id, cip_is_cpm(c)) != 0)
+        return 0;
+#endif
     e = &cip_table(c)[id - first];
     if (e == 0 || e->chunk == 0)
         return -3;

@@ -28,6 +28,9 @@ void model_update(void *model, void *dt);
 void model_draw(void *model, void *params);
 int u16_cmp(const void *a, const void *b);
 static int card_db_loaded(void *arg, int size);
+#ifndef __MWERKS__
+#include "host_cards.h" /* the player's own cards, platform/pc/cards.c */
+#endif
 
 const char lang_codes[6][8] = { "jpn", "eng", "ger", "fra", "ita", "spa" };
 
@@ -427,6 +430,9 @@ int card_db_load(void)
     card_db_ptr->password = ehp_find(pack, "CARD_Pass.bin", 0);
     card_db_ptr->int_id = ehp_find(pack, "CARD_IntID.bin", 0);
     card_db_ptr->genre = ehp_find(pack, "CARD_Genre.bin", 0);
+#ifndef __MWERKS__
+    host_cards_install(card_db_ptr);
+#endif
     return 1;
 }
 
@@ -454,6 +460,10 @@ unsigned short *card_get_name(int id)
     CardDb *db = card_db_ptr;
     int i = card_index_from_id(id);
 
+#ifndef __MWERKS__
+    if (host_card_text(i, 0) != 0)
+        return host_card_text(i, 0);
+#endif
     return (unsigned short *)(db->name + db->index[i].name_off);
 }
 
@@ -471,6 +481,10 @@ unsigned short *card_get_desc(int id)
     CardDb *db = card_db_ptr;
     int i = card_index_from_id(id);
 
+#ifndef __MWERKS__
+    if (host_card_text(i, 1) != 0)
+        return host_card_text(i, 1);
+#endif
     return (unsigned short *)(db->desc + *(unsigned int *)((char *)db->index + i * 8 + 4));
 }
 

@@ -46,7 +46,12 @@ unsigned short (*dk_list_builders[6])(DkList *l) = {
     dk_list_build_deck1, dk_list_build_deck3, dk_list_build_deck2, dk_list_build_owned, 0, dk_list_build_rented,
 };
 
+#ifdef __MWERKS__
 unsigned short dk_list_caps[6] = { 0x55, 0x23, 0x14, 0x993, 0, 3 };
+#else
+#include "host_cards.h" /* the player's own cards add to the owned ones */
+unsigned short dk_list_caps[6] = { 0x55, 0x23, 0x14, HOST_CARDS_LIST, 0, 3 };
+#endif
 
 void dk_list_alloc(DkList *l, unsigned short tab)
 {

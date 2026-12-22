@@ -1,0 +1,40 @@
+// The Cards menu: installs card patches (.zip of the card editor) into the game, switches them on and off, removes them.
+// Needs ui/lib/game_cards.js (GC) and the patch reader the build copies next to it (TFPatch).
+(() => {
+  const el = (tag, props) => Object.assign(document.createElement(tag), props);
+  const idle = () => TF.status(TF.state.phase === 'running' ? 'running' : 'waiting', TF.state.phase === 'running' ? 'running' : 'idle');
+  const again = () => (TF.state.phase === 'idle' ? '' : '. Reload the page and open the disc again to use them');
+  const say = (e) => TF.log('cards: ' + (e.message || e), 'err');
+
+  TF.add({ id: 'cards-install', group: 'Cards', section: 'Your cards', kind: 'file', order: 10, icon: 'import', label: 'Install card patch…',
+    accept: '.zip', hint: 'A .zip made with the card editor. Monsters enter the game as Normal Monsters: their effects do not work here yet. You own 3 copies of each. First take a copy of your saves (Tools)',
+    async onFiles([f]) {
+      if (!f) return;
+      TF.status('installing cards', 'busy');
+      try {
+        const r = await GC.install(f);
+        TF.log(`cards: ${r.name} installed, ${r.added} card${r.added === 1 ? '' : 's'} for the game${again()}`, 'ok');
+        r.skipped.forEach(([what, why]) => TF.log(`cards: ${what}: ${why}`));
+        if (r.full.length) TF.log(`cards: no room for ${r.full.join(', ')}: the save has places for ${GC.SLOTS} added cards`, 'err');
+      } catch (e) { say(e); }
+      idle();
+      TF.emit('change');
+    } });
+
+  TF.add({ id: 'cards-list', group: 'Cards', kind: 'panel', order: 20,
+    async render(box) {
+      let s;
+      try { s = await GC.state(); } catch (e) { box.append(el('div', { className: 'muted', textContent: 'The list of installed cards is damaged' })); return; }
+      if (!s.order.length) { box.append(el('div', { className: 'muted', textContent: 'No cards installed' })); return; }
+      for (const name of s.order) {
+        const row = el('div', { className: 'row' }), cb = el('input', { type: 'checkbox', className: 'switch', checked: !s.disabled.includes(name), title: 'Enabled' });
+        cb.onchange = async () => {
+          try { await GC.setEnabled(name, cb.checked); TF.log(`cards: ${name} ${cb.checked ? 'enabled' : 'disabled'}${again()}`); } catch (e) { say(e); }
+        };
+        const rm = el('button', { textContent: 'Remove', title: 'Take its cards out of your decks first' });
+        rm.onclick = async () => { try { await GC.remove(name); TF.log(`cards: ${name} removed${again()}`); } catch (e) { say(e); } TF.emit('change'); };
+        row.append(cb, el('span', { textContent: name, title: name }), rm);
+        box.append(row);
+      }
+    } });
+})();

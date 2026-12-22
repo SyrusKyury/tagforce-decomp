@@ -96,6 +96,18 @@ Module.preRun.push(function () {
     // texture packs installed from the Textures menu (OPFS, platform/web/textures.js) are copied into /mods at start
     ENV.TAGFORCE_MODS = '/mods';
     FS.mkdir('/mods');
+    // the player's own cards, made ready by the Cards menu (ui/lib/game_cards.js) for platform/pc/cards.c
+    if (navigator.storage && navigator.storage.getDirectory) {
+      addRunDependency('cards');
+      (async function () {
+        try {
+          var dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('tagforce-cards');
+          var bytes = new Uint8Array(await (await (await dir.getFileHandle('cards.bin')).getFile()).arrayBuffer());
+          if (bytes.length) { FS.writeFile('/cards.bin', bytes); ENV.TAGFORCE_CARDS = '/cards.bin'; }
+        } catch (e) { /* no cards installed */ }
+        removeRunDependency('cards');
+      })();
+    }
     if (navigator.storage && navigator.storage.getDirectory) {
       addRunDependency('packs');
       (async function () {

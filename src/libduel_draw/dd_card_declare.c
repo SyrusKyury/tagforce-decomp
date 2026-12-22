@@ -5,7 +5,11 @@
 #include "dd_duelui.h"
 
 typedef struct DeclareList {           /* 0x26CC, heap */
+#ifdef __MWERKS__
     int ids[2480];
+#else
+    int ids[2600]; /* with the player's own cards, platform/pc/cards.c */
+#endif
     int count;                         /* 0x26C0 */
     int result;                        /* 0x26C4 menu_update */
     MenuWidget *menu;                  /* 0x26C8 */

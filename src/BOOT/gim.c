@@ -51,6 +51,9 @@ void *dl_clut_load(void *list, int n, void *clut);
 
 GimBlock *gim_block_find(GimBlock *b, GimBlock *end, unsigned int id, int nth);
 void *gim_set_texture_frame(void *list, Gim *g, int frame);
+#ifndef __MWERKS__
+#include "host_cards.h" /* the player's own cards, platform/pc/cards.c */
+#endif
 
 void gim_reset(Gim *g)
 {
@@ -120,6 +123,11 @@ void *gim_set_texture_frame(void *list, Gim *g, int frame)
     int mask;
     int n;
 
+#ifndef __MWERKS__
+    /* the atlas of the small card pictures (cis_all.gim: 512 wide, 7 pages) asked for the page of the player's cards */
+    if (img->type == 3 && img->frames == 7 && img->width == 512 && host_card_atlas(frame) != 0)
+        return gim_set_texture_frame(list, (Gim *)host_card_atlas(frame), 0);
+#endif
     if (img->type == 3) {
         off = ((int *)((char *)img + img->offsets))[frame % img->frames];
     } else {

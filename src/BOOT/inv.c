@@ -11,6 +11,9 @@ int card_is_attribute9(int id);
 int card_attribute_icon_is3(int id);
 unsigned short *wcsncpy(unsigned short *, const unsigned short *, int);
 unsigned short *sysmsg_get(int i);
+#ifndef __MWERKS__
+#include "host_cards.h" /* the player's own cards, platform/pc/cards.c */
+#endif
 
 static InvRec *inv_rec(int id)
 {
@@ -26,6 +29,10 @@ int inv_get_count(unsigned short id)
 {
     InvRec *r = inv_rec(id);
 
+#ifndef __MWERKS__
+    if (r && host_card_slot(id) >= 0 && r->count < HOST_CARDS_OWNED)
+        return HOST_CARDS_OWNED; /* always owned; the save is not touched */
+#endif
     if (r)
         return r->count;
     return 0;
@@ -218,6 +225,10 @@ int inv_get_limit(unsigned short id)
 {
     InvRec *r = inv_rec(id);
 
+#ifndef __MWERKS__
+    if (host_card_slot(id) >= 0)
+        return 3; /* the limits are written when a new game starts, maybe before the card was there */
+#endif
     if (r)
         return r->limit;
     return 3;

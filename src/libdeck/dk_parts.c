@@ -47,6 +47,10 @@ void *dk_draw_digits(void *list, DkPt pos, int pad, unsigned int value, unsigned
 void *dk_draw_sprite(void *list, DkSprite *s, void *gim);
 void *dk_draw_box(void *list, int x, int y, int w, int h, void *gim);
 
+#ifndef __MWERKS__
+#include "host_cards.h" /* the player's own cards, platform/pc/cards.c */
+#endif
+
 unsigned short dk_sort_key(unsigned short id, unsigned short *tab)
 {
     unsigned short r = 0;
@@ -55,6 +59,10 @@ unsigned short dk_sort_key(unsigned short id, unsigned short *tab)
 
     if (tab == 0)
         return r;
+#ifndef __MWERKS__
+    if (host_card_tile(id) >= 0)
+        return host_card_tile(id);
+#endif
     t = tab + 1;
     lo = 0;
     hi = tab[0] - 1;
