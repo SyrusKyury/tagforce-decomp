@@ -67,6 +67,23 @@ Module.preRun.push(function () {
     }
     return;
   }
+  // every IDBFS sync (populate at start, flush every 5 s) goes through one queue: a new one starts only when the
+  // previous has finished, so they never overlap ("2 FS.syncfs operations in flight at once")
+  var syncQueue = [], syncBusy = false, persistTimer = 0;
+  function queueSync(populate, done) {
+    syncQueue.push({ populate: populate, done: done });
+    if (!syncBusy) nextSync();
+  }
+  function nextSync() {
+    var job = syncQueue.shift();
+    if (!job) { syncBusy = false; return; }
+    syncBusy = true;
+    FS.syncfs(job.populate, function () { if (job.done) job.done(); nextSync(); });
+  }
+  function startPersist() {
+    if (persistTimer) return;
+    persistTimer = setInterval(function () { if (!syncBusy) queueSync(false); }, 5000);
+  }
   ENV.TAGFORCE_ROOT = '/iso';
   ENV.TAGFORCE_SAVE = '/saves/ms0';
   // extracted assets (textures as PNG, platform/pc/texmod.c): persistent in IndexedDB, never replaced once written
@@ -75,8 +92,7 @@ Module.preRun.push(function () {
     FS.mkdir('/assets');
     FS.mount(IDBFS, {}, '/assets');
     addRunDependency('assets');
-    FS.syncfs(true, function () { removeRunDependency('assets'); });
-    setInterval(function () { FS.syncfs(false, function () {}); }, 15000);
+    queueSync(true, function () { removeRunDependency('assets'); });
     // texture packs installed from the Textures menu (OPFS, platform/web/textures.js) are copied into /mods at start
     ENV.TAGFORCE_MODS = '/mods';
     FS.mkdir('/mods');
@@ -112,11 +128,11 @@ Module.preRun.push(function () {
     FS.mkdir('/saves');
     FS.mount(IDBFS, {}, '/saves');
     addRunDependency('saves');
-    FS.syncfs(true, function () {
+    queueSync(true, function () {
       try { FS.mkdir('/saves/ms0'); } catch (e) {}
       removeRunDependency('saves');
     });
-    setInterval(function () { FS.syncfs(false, function () {}); }, 5000);
+    startPersist();
   } else {
     FS.mkdir('/saves');
     FS.mkdir('/saves/ms0');

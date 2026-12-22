@@ -178,6 +178,25 @@ static int err(void)
     return errno == ENOENT || errno == ENOTDIR ? (int)ERR_NOENT : (int)(0x80010000 | errno);
 }
 
+/* the game reopens the same card image file for every card (hundreds per duel); one line per run of identical
+   opens ("(xN)" when it ends), because each line goes to the browser console in the web build */
+static void log_open(const char *file, int fd)
+{
+    static char last[1024];
+    static int repeat;
+
+    if (!strcmp(file, last)) {
+        repeat++;
+        return;
+    }
+    if (repeat)
+        dprintf(2, "io: open %s (x%d more)\n", last, repeat);
+    repeat = 0;
+    strncpy(last, file, sizeof last - 1);
+    last[sizeof last - 1] = 0;
+    dprintf(2, "io: open %s = %d\n", file, fd);
+}
+
 int sceIoOpen(const char *file, int flags, int mode)
 {
     char path[1024];
@@ -211,7 +230,7 @@ int sceIoOpen(const char *file, int flags, int mode)
     fd = new_file(1);
     files[fd].fd = h;
     strncpy(files[fd].path, path, sizeof files[fd].path - 1);
-    dprintf(2, "io: open %s = %d\n", file, fd);
+    log_open(file, fd);
     return fd;
 }
 
