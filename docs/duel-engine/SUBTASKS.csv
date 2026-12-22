@@ -111,7 +111,7 @@ W11-I,W11,media,W11-B W05-F,duel/media/crash,Worker crash leaves the host respon
 W12-A,W12,bridge,W01-K,duel/bridge/negotiation,C API version negotiation and the rules for compatible versions,T02,ACCEPTED,
 W12-B,W12,bridge,W12-A W02-A,duel/bridge/header,"The in-process C boundary as a header: no raw bitfields, addresses or layouts cross it",T02,ACCEPTED,
 W12-C,W12,bridge,W12-B,duel/bridge/capture-move,"Capture of draw, move and summon boundaries; no change to decisions",T01,PLANNED,
-W12-D,W12,bridge,W12-B,duel/bridge/capture-decision,"Capture of decisions: chooser, choices, answer",T01 T19,PLANNED,
+W12-D,W12,bridge,W12-B,duel/bridge/capture-decision,"Capture of decisions: chooser, choices, answer",T01 T19,ACCEPTED,
 W12-E,W12,bridge,W12-B,duel/bridge/capture-rng,Capture of RNG consumption without changing it,T01,ACCEPTED,
 W12-F,W12,bridge,W12-C W12-D W12-E W02-B,duel/bridge/translate,Translation of captures into the trace schema,T01,PLANNED,
 W12-G,W12,bridge,W12-F W02-F,duel/bridge/shadow,Shadow comparison run and its first-difference report,T01,PLANNED,
