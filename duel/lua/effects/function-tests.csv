@@ -56,3 +56,4 @@ lua_effects.c/lcard_condition,c17,continuous_values_conditions_and_triggers_run_
 lua_effects.c/lcard_resolve,c17,a_script_that_fails_leaves_the_duel_as_if_it_had_done_nothing,Failure proposes nothing,Partial
 lua_effects.c/lcard_aura,c17,continuous_values_conditions_and_triggers_run_from_lua,Value of the function,Zero
 lua_effects.c/lcard_last_error,c17,a_script_that_fails_leaves_the_duel_as_if_it_had_done_nothing,Message kept,Lost
+lua_effects.c/push_stat,c17,a_continuous_effect_reads_printed_values_only,Refused in a continuous effect,Endless recursion

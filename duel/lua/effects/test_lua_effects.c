@@ -415,6 +415,27 @@ static void test_no_memory_between_calls(void) {
     PASS("a_script_remembers_nothing_from_one_call_to_the_next");
 }
 
+static void test_an_aura_cannot_depend_on_itself(void) {
+    static const char TEXT[] = "return Effect.continuous { apply = Status.atk(function(ctx) return ctx.card.%s end) }";
+    char error[200], text[200];
+    EffectCall call;
+    int32_t atk = 0, def = 0;
+    begin();
+    uint32_t card = put(0u, ZONE_MONSTER, 0u, PUP);
+    memset(&call, 0, sizeof call);
+    call.card.value = card;
+    call.definition.value = PUP;
+    CardFacts f = printed(&CARDS[PUP - 1]);
+    snprintf(text, sizeof text, TEXT, "atk");
+    CHECK(load_text(LCARD_MONSTER, LCARD_NORMAL, text, &f, error, sizeof error) == LCARD_OK);
+    CHECK(lcard_aura(cards, &duel, &call, &atk, &def) != 0 && strstr(lcard_last_error(cards), "base_atk") != NULL);
+    f = printed(&CARDS[PUP - 1]);
+    snprintf(text, sizeof text, TEXT, "base_atk");
+    CHECK(load_text(LCARD_MONSTER, LCARD_NORMAL, text, &f, error, sizeof error) == LCARD_OK);
+    CHECK(lcard_aura(cards, &duel, &call, &atk, &def) == 0 && atk == 1000);
+    PASS("a_continuous_effect_reads_printed_values_only");
+}
+
 static void test_arguments(void) {
     LuaCards *none = NULL;
     CardFacts f;
@@ -445,6 +466,7 @@ int main(void) {
     test_bad_files();
     test_what_a_script_may_do();
     test_no_memory_between_calls();
+    test_an_aura_cannot_depend_on_itself();
     test_arguments();
     lcard_close(cards);
     return 0;
