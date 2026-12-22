@@ -1,0 +1,5 @@
+function,configuration
+duel_movecap.c/movecap_init,c17
+duel_movecap.c/movecap_run,c17
+duel_movecap.c/is_digest,c17
+duel_movecap.c/movecap_format,c17

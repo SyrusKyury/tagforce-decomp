@@ -1,0 +1,12 @@
+function,configuration,test,contract,counterexample
+duel_movecap.c/movecap_init,c17,bad_arguments_never_reach_the_host,Zeroed capture,Stale records
+duel_movecap.c/movecap_init,c17,records_keep_kind_card_source_and_destination_in_order,Zeroed capture,Stale records
+duel_movecap.c/movecap_run,c17,capture_runs_the_host_once_and_changes_nothing,Host once unchanged; record only after success,Move altered or failure recorded
+duel_movecap.c/movecap_run,c17,records_keep_kind_card_source_and_destination_in_order,Host once unchanged; record only after success,Move altered or failure recorded
+duel_movecap.c/movecap_run,c17,a_failed_operation_is_not_recorded_and_is_passed_on,Host once unchanged; record only after success,Move altered or failure recorded
+duel_movecap.c/movecap_run,c17,a_full_buffer_drops_records_but_the_moves_still_happen,Host once unchanged; record only after success,Move altered or failure recorded
+duel_movecap.c/movecap_run,c17,bad_arguments_never_reach_the_host,Host once unchanged; record only after success,Move altered or failure recorded
+duel_movecap.c/is_digest,c17,each_kind_formats_as_its_own_trace_event,64 lowercase hex,Malformed hash in trace
+duel_movecap.c/is_digest,c17,format_refuses_bad_input_and_short_buffers,64 lowercase hex,Malformed hash in trace
+duel_movecap.c/movecap_format,c17,each_kind_formats_as_its_own_trace_event,Valid trace event line per kind,Wrong event name or truncated line
+duel_movecap.c/movecap_format,c17,format_refuses_bad_input_and_short_buffers,Valid trace event line per kind,Wrong event name or truncated line
