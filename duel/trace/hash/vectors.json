@@ -1,0 +1,63 @@
+{
+ "version": 1,
+ "vectors": [
+  {
+   "name": "empty state",
+   "state": {},
+   "canonical": "{}",
+   "hash": "3d6583d46f40a8887c5a07b9b3b72157b4c7b2f2c403beea3fa934877ff7641a"
+  },
+  {
+   "name": "one counter",
+   "state": {
+    "turn": 1
+   },
+   "canonical": "{\"turn\":1}",
+   "hash": "3a91130949453684450e902afee335adb6027aa3c94a7475dd6792a7d5ba7e16"
+  },
+  {
+   "name": "key order does not matter",
+   "state": {
+    "b": 2,
+    "a": 1
+   },
+   "canonical": "{\"a\":1,\"b\":2}",
+   "hash": "68c0c4c224b0120fa54044b4cb7a9632373de574f347cce494c81daa90995cc3"
+  },
+  {
+   "name": "nested and list",
+   "state": {
+    "players": [
+     {
+      "id": "p0",
+      "lp": 8000
+     },
+     {
+      "id": "p1",
+      "lp": 8000
+     }
+    ],
+    "rng_cursor": 0,
+    "turn": 1
+   },
+   "canonical": "{\"players\":[{\"id\":\"p0\",\"lp\":8000},{\"id\":\"p1\",\"lp\":8000}],\"rng_cursor\":0,\"turn\":1}",
+   "hash": "f83691c66c439eb5ef6efdf54d85efe3c2a89e05720b93e60d8e546564f5239b"
+  },
+  {
+   "name": "64-bit value as text",
+   "state": {
+    "seed": "18446744073709551615"
+   },
+   "canonical": "{\"seed\":\"18446744073709551615\"}",
+   "hash": "1a3a5817fc0914a81ff8269814990fcaa42392b32c09e077e858a6264d37aa33"
+  },
+  {
+   "name": "non-ASCII text kept as is",
+   "state": {
+    "name": "Dragon é"
+   },
+   "canonical": "{\"name\":\"Dragon é\"}",
+   "hash": "60e48fb4a6989319a48b066dd8ddb8d344667e1dbd9d4aede4fc5253b2ac4d24"
+  }
+ ]
+}
