@@ -1,0 +1,3 @@
+function,configuration
+lua_failure.c/cost_is_payable,c17
+lua_failure.c/effect_run,c17
