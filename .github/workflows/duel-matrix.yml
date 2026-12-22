@@ -1,0 +1,37 @@
+name: Duel engine platform matrix
+# Runs every duel suite (duel/release/linux/matrix.py) on a hosted runner of each non-Linux platform and keeps the JSON summary as an
+# artifact. It is evidence for the platform matrix (W14-B Windows; macOS joins in W14-C), not a claim about anything it does not run.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "duel/**"
+      - ".github/workflows/duel-matrix.yml"
+permissions:
+  contents: read
+jobs:
+  matrix:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Toolchain on this host
+        shell: bash
+        run: |
+          python --version
+          gcc --version || echo "gcc: not found"
+      - name: Run every duel suite
+        shell: bash
+        run: python duel/release/linux/matrix.py --json "matrix-${{ runner.os }}.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: duel-matrix-${{ runner.os }}
+          path: matrix-${{ runner.os }}.json
