@@ -1,0 +1,9 @@
+function,configuration
+duel_translate.c/timeline_init,c17
+duel_translate.c/timeline_add,c17
+duel_translate.c/is_digest,c17
+duel_translate.c/name_ok,c17
+duel_translate.c/revision_ok,c17
+duel_translate.c/trans_header,c17
+duel_translate.c/fail,c17
+duel_translate.c/trans_build,c17
