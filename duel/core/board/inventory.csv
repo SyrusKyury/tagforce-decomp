@@ -227,3 +227,8 @@ duel_effect.c/timing_valid,c17
 duel_effect.c/costs_valid,c17
 duel_effect.c/effect_plan_valid,c17
 duel_effect.c/effect_aura_valid,c17
+duel_board.c/second_parameters,c17
+duel_board.c/arrival_order,c17
+duel_board.c/list_action,c17
+duel_board.c/board_list_actions,c17
+duel_board_chain.c/board_order_triggers,c17

@@ -1,0 +1,5 @@
+id = "lab.grave-mist"
+name = "Grave Mist"
+description = "Cards that would go to the Graveyard of your opponent are banished instead."
+type = "trap"
+subtype = "continuous"

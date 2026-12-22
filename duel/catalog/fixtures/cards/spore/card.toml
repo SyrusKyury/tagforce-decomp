@@ -1,0 +1,10 @@
+id = "lab.spore"
+name = "Shield Spore"
+description = "During either turn: discard this card; 1 monster you control gains 500 DEF until the end of the turn."
+type = "monster"
+race = "plant"
+attribute = "earth"
+level = 1
+atk = 300
+def = 200
+abilities = ["effect"]

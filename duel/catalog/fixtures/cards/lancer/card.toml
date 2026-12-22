@@ -1,0 +1,10 @@
+id = "lab.lancer"
+name = "Reef Lancer"
+description = "Deals piercing battle damage. Once per turn: pay 500 LP; destroy 1 monster your opponent controls."
+type = "monster"
+race = "warrior"
+attribute = "water"
+level = 4
+atk = 1700
+def = 1000
+abilities = ["effect"]

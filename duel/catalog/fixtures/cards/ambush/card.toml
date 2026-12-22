@@ -1,0 +1,5 @@
+id = "lab.ambush"
+name = "Reed Ambush"
+description = "When your opponent attacks: destroy the attacking monster."
+type = "trap"
+subtype = "normal"

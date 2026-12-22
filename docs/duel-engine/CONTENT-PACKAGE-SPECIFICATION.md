@@ -8,6 +8,11 @@ On first import, extract supported definitions from the player's authorized loca
 
 The browser presents this same logical tree through import, inspect and export. Desktop exposes its effective directory and supports opening it. Importing a folder must never execute scripts with filesystem privileges.
 
+## From folders to the engine
+
+`duel/content/compile/compile_catalog.py` turns the valid folders into one catalog file and lists the refused ones. `duel/catalog` reads that file
+at run time and runs the scripts. See [CARD-AUTHORING](CARD-AUTHORING.md).
+
 ## Author workflow
 
 1. Copy the [example definition](examples/sky-dragon/card.toml) and [continuous effect](examples/sky-dragon/effect-dragon-power.lua) into a single child folder. Choose a unique ID when cloning. The example uses a synthetic pack. Without it only the distribution link produces a warning.

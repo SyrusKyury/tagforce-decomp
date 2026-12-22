@@ -1,0 +1,10 @@
+id = "lab.hollow-king"
+name = "Hollow King"
+description = "ATK is 200 times the number of monsters in both Graveyards."
+type = "monster"
+race = "fiend"
+attribute = "dark"
+level = 8
+atk = "?"
+def = 0
+abilities = ["effect"]

@@ -1,4 +1,7 @@
-# In-process C interface · proposed version 1
+# In-process C interface · version 1.1
+
+Declared in `duel/bridge/header/duel_api.h` and implemented by `duel/bridge/session`. `catalog` and `manifest` are a `const Catalog *` of
+`duel/catalog`; `bindings` is not used yet. Version 1.1 added the decks, the format of a view and the tokens of the choices.
 
 Use an opaque session with one owner on the simulation thread. These names describe the intended header. They are not exported by the reviewed game. No live JSON transport is required.
 

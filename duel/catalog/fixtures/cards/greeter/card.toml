@@ -1,0 +1,10 @@
+id = "lab.greeter"
+name = "Harbor Greeter"
+description = "When you Normal Summon another monster: gain 300 LP."
+type = "monster"
+race = "warrior"
+attribute = "water"
+level = 4
+atk = 1200
+def = 1200
+abilities = ["effect"]

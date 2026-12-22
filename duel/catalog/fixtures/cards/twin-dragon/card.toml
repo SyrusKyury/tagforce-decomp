@@ -1,0 +1,11 @@
+id = "lab.twin-dragon"
+name = "Twin Sky Dragon"
+description = "Fusion: Sky Dragon + 1 Dragon monster. It can attack twice."
+type = "monster"
+race = "dragon"
+attribute = "light"
+level = 9
+atk = 2800
+def = 2200
+abilities = ["fusion", "effect"]
+archetypes = ["sky"]

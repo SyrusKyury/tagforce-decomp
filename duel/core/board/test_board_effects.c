@@ -656,6 +656,13 @@ static void test_trigger_order(void) {
         uint32_t third = field(1u, 0u, WATCHER);
         CHECK(act(&duel, BOARD_ACTION_SUMMON, hold(0u, 0u, VANILLA)) == BOARD_WAITING);
         CHECK(asked(BOARD_ASK_ORDER, 0u));
+        InstanceId waiting[ORDER_SEG_MAX];
+        uint32_t listed = 0u;
+        Action only;
+        CHECK(board_order_triggers(&duel, waiting) == 2u && waiting[0].value == a &&
+              waiting[1].value == b);
+        board_list_actions(&duel, &only, 1u, &listed);
+        CHECK(listed == 1u && only.kind == BOARD_ACTION_ORDER && only.param[0] == 0x10u);
         CHECK(act(&duel, BOARD_ACTION_ORDER, 0x11u) == BOARD_ILLEGAL &&
               act(&duel, BOARD_ACTION_ORDER, 0x210u) == BOARD_ILLEGAL &&
               act(&duel, BOARD_ACTION_PASS, 0u) == BOARD_ILLEGAL);
@@ -1220,36 +1227,12 @@ static void test_plans(void) {
     PASS("an_effect_plan_that_contradicts_itself_is_refused");
 }
 
-/* The largest second parameter worth trying: a target, tributed slots or an effect. */
-static uint32_t last_second_parameter(const DuelSessionState *s, uint16_t kind) {
-    switch (kind) {
-    case BOARD_ACTION_ATTACK:
-        return s->board.ids.count;
-    case BOARD_ACTION_SUMMON:
-    case BOARD_ACTION_SET_MONSTER:
-        return 31u;
-    case BOARD_ACTION_ACTIVATE:
-        return CARD_EFFECTS_MAX - 1u;
-    default:
-        return 0u;
-    }
-}
-
-/* Any legal action, chosen by `*seed`; attacks and summons get their second parameter too. */
+/* Any legal action, chosen by `*seed`. */
 static Action random_action(const DuelSessionState *s, uint32_t *seed) {
-    Action legal[512];
+    static Action legal[1024];
     uint32_t n = 0u;
-    for (uint16_t kind = BOARD_ACTION_SUMMON; kind <= BOARD_ACTION_SPECIAL; kind++) {
-        for (uint32_t p0 = 0u; p0 <= s->board.ids.count; p0++) {
-            for (uint32_t p1 = 0u; p1 <= last_second_parameter(s, kind); p1++) {
-                Action a = {kind, {p0, p1}};
-                if (n < 512u && board_action_legal(s, &a)) {
-                    legal[n++] = a;
-                }
-            }
-        }
-    }
-    CHECK(n > 0u); /* a question always has an answer */
+    board_list_actions(s, legal, 1024u, &n);
+    CHECK(n > 0u && n <= 1024u); /* a question always has an answer */
     *seed = *seed * 1103515245u + 12345u;
     Action a = legal[(*seed >> 16) % n];
     if (n > 2u && (a.kind == BOARD_ACTION_END_TURN || a.kind == BOARD_ACTION_NEXT_PHASE)) {

@@ -1,0 +1,10 @@
+id = "lab.tide-oracle"
+name = "Tide Oracle"
+description = "Ritual monster of Tide Rite."
+type = "monster"
+race = "spellcaster"
+attribute = "water"
+level = 6
+atk = 2300
+def = 2000
+abilities = ["ritual"]

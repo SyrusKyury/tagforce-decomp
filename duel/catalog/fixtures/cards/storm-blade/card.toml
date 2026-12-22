@@ -1,0 +1,5 @@
+id = "lab.storm-blade"
+name = "Storm Blade"
+description = "The equipped monster gains 500 ATK. Trap Cards do not affect it."
+type = "spell"
+subtype = "equip"

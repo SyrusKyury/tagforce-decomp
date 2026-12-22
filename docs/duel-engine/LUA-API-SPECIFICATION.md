@@ -1,4 +1,8 @@
-# Lua authoring contract · proposed API 1
+# Lua authoring contract · API 1
+
+Implemented by `duel/lua/effects`. What an author can write today is in [CARD-AUTHORING](CARD-AUTHORING.md); this page is the contract behind
+it. Differences from the proposal below: a resolve function never resumes, because every choice is declared (`target`, `pick`, `summon`);
+restriction and rule are refused, use `Effect.continuous` with `Status.rule`.
 
 Evaluate embedded Lua 5.4 in W06. Pin a reviewed version only after threaded web and native tests. A file returns a descriptor. Registration has no duel handle. Validate all keys, event combinations and capability requirements before activation. Section 7 defines the other effect families, summons and CPU hints.
 

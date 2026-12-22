@@ -247,6 +247,65 @@ int board_action_legal(const DuelSessionState *s, const Action *action) {
            s->board.finish == BOARD_RUNNING && s->core.pending.active && check_action(s, action);
 }
 
+/* How many values of the second parameter are worth asking about. */
+static uint32_t second_parameters(const DuelSessionState *s, uint16_t kind) {
+    switch (kind) {
+    case BOARD_ACTION_SUMMON:
+    case BOARD_ACTION_SET_MONSTER:
+        return 1u << ORD_SLOTS;
+    case BOARD_ACTION_ATTACK:
+        return s->board.ids.count + 1u;
+    case BOARD_ACTION_ACTIVATE:
+        return CARD_EFFECTS_MAX;
+    default:
+        return 1u;
+    }
+}
+
+/* The action that puts the triggers on the chain as they came. */
+static Action arrival_order(const DuelSessionState *s) {
+    InstanceId trigger[ORDER_SEG_MAX];
+    Action action = {BOARD_ACTION_ORDER, {0u, 0u}};
+    uint32_t n = board_order_triggers(s, trigger);
+    for (uint32_t i = 0u; i < n; i++) {
+        action.param[0] |= i << (4u * i);
+    }
+    return action;
+}
+
+static void list_action(const DuelSessionState *s, Action action, Action *out, uint32_t capacity,
+                        uint32_t *count) {
+    if (!board_action_legal(s, &action)) {
+        return;
+    }
+    if (*count < capacity) {
+        out[*count] = action;
+    }
+    (*count)++;
+}
+
+void board_list_actions(const DuelSessionState *s, Action *out, uint32_t capacity,
+                        uint32_t *count) {
+    if (count == NULL) {
+        return;
+    }
+    *count = 0u;
+    if (s == NULL || (out == NULL && capacity > 0u) || !s->core.pending.active) {
+        return;
+    }
+    if (s->board.fx.question == BOARD_ASK_ORDER) {
+        list_action(s, arrival_order(s), out, capacity, count);
+        return;
+    }
+    for (uint16_t kind = BOARD_ACTION_SUMMON; kind <= BOARD_ACTION_SPECIAL; kind++) {
+        for (uint32_t card = 0u; card <= s->board.ids.count; card++) {
+            for (uint32_t p = 0u; p < second_parameters(s, kind); p++) {
+                list_action(s, (Action){kind, {card, p}}, out, capacity, count);
+            }
+        }
+    }
+}
+
 /* BattleReadFn: the ATK of the attacker, and the ATK or DEF of the target by its position. */
 static int read_battle_values(void *user, int32_t *attacker_atk, int32_t *target_value) {
     const BattleValues *values = (const BattleValues *)user;

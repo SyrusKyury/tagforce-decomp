@@ -131,6 +131,7 @@ typedef struct CardRecipe {
 typedef struct CardFacts {
     uint8_t is_monster;
     uint8_t special_only; /* no ordinary summon, and no revival before a proper summon */
+    uint8_t no_ordinary;  /* no ordinary summon and no set; effects may summon it freely */
     uint8_t race;         /* codes of duel/import/map/map_card.py; 0 for a Spell or Trap card */
     uint8_t attribute;
     uint32_t level; /* 1..12 for a monster */
@@ -409,6 +410,15 @@ BoardStatus board_submit(DuelSessionState *s, const SubmittedDecision *who, cons
 /* Whether board_submit would accept `action` for the open decision. The one source of legality: a
  * chooser or an interface lists actions by asking here, never by its own copy of the rules. */
 int board_action_legal(const DuelSessionState *s, const Action *action);
+
+/* Every action board_submit would accept for the open decision, in a fixed order. For BOARD_ASK_ORDER
+ * only the order of arrival is listed: see board_order_triggers. `*count` is how many there are, even
+ * when only `capacity` of them fit. */
+void board_list_actions(const DuelSessionState *s, Action *out, uint32_t capacity, uint32_t *count);
+
+/* The cards whose triggers the open BOARD_ASK_ORDER is about, by arrival; 0 for another question.
+ * Position k of BOARD_ACTION_ORDER names one of them. */
+uint32_t board_order_triggers(const DuelSessionState *s, InstanceId out[ORDER_SEG_MAX]);
 
 /* The seat that plays for `side` in the current turn. */
 uint8_t board_active_seat(const DuelBoard *board, uint8_t side);

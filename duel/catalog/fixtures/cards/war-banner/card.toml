@@ -1,0 +1,5 @@
+id = "lab.war-banner"
+name = "War Banner"
+description = "Warriors you control gain 200 ATK and DEF."
+type = "spell"
+subtype = "continuous"

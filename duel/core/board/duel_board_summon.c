@@ -55,7 +55,7 @@ int board_can_summon(const DuelSessionState *s, uint8_t side, InstanceId card, u
     CardFacts facts;
     OrdinaryDecision verdict;
     if (slots >= 1u << ORD_SLOTS || !board_in_hand(board, side, card) ||
-        !board_facts(s, card, &facts) || !facts.is_monster || facts.special_only ||
+        !board_facts(s, card, &facts) || !facts.is_monster || facts.special_only || facts.no_ordinary ||
         board->summons.count >= HISTORY_MAX) {
         return 0;
     }

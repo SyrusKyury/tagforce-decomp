@@ -30,7 +30,8 @@ DuelStatus duel_session_create(const DuelCreateParams *params, DuelSession **out
     }
     *out_session = NULL;
     if (!size_ok(params->struct_size, sizeof *params) || params->reserved != 0u ||
-        (params->player_count != 2u && params->player_count != 4u) || params->catalog == NULL) {
+        (params->player_count != 2u && params->player_count != 4u) || params->catalog == NULL || params->decks == NULL ||
+        params->life_points < 0 || params->first_side > 1u || params->reserved3 != 0u) {
         return DUEL_INVALID_ARGUMENT;
     }
     DuelStatus v = check_version(params->api_major, params->api_minor);

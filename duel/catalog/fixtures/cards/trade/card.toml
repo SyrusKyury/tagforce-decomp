@@ -1,0 +1,5 @@
+id = "lab.trade"
+name = "Fair Trade"
+description = "Discard 1 card; draw 2 cards."
+type = "spell"
+subtype = "normal"

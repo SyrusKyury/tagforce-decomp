@@ -1,4 +1,6 @@
-/* Typed operations proposed by a resolving effect (LUA-API-SPECIFICATION.md, callback lifecycle step 4).
+/* The first slice of W06, life points only; card scripts use ../effects. Kept for the browser release slice.
+ *
+ * Typed operations proposed by a resolving effect (LUA-API-SPECIFICATION.md, callback lifecycle step 4).
  *
  * A resolving script does not change the duel: `ctx:gain_lp(player, amount)` and `ctx:lose_lp(player, amount)` only append a
  * typed operation to a list owned by the sandbox. Each call is validated when it is made (recipient inside the duel, amount an

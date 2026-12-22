@@ -1,0 +1,11 @@
+id = "lab.sky-whelp"
+name = "Sky Whelp"
+description = "A small dragon without effects."
+type = "monster"
+race = "dragon"
+attribute = "light"
+level = 4
+atk = 1000
+def = 1000
+abilities = ["normal"]
+archetypes = ["sky"]

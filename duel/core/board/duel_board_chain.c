@@ -787,6 +787,23 @@ static int order_answer_valid(const DuelBoard *board, uint32_t packed) {
     return order_choose(&plan, (uint32_t)open, perm, count) == ORDER_OK;
 }
 
+uint32_t board_order_triggers(const DuelSessionState *s, InstanceId out[ORDER_SEG_MAX]) {
+    OrderPlan plan;
+    uint8_t taken[BOARD_TRIGGERS_MAX];
+    if (s == NULL || !s->core.pending.active || s->board.fx.question != BOARD_ASK_ORDER ||
+        !build_order(&s->board, &plan, taken)) {
+        return 0u;
+    }
+    int open = order_next_choice(&plan);
+    if (open < 0) {
+        return 0u;
+    }
+    for (uint32_t i = 0u; i < plan.seg[open].count; i++) {
+        out[i].value = plan.seg[open].item[i].key / CARD_EFFECTS_MAX;
+    }
+    return plan.seg[open].count;
+}
+
 int board_answer_legal(const DuelSessionState *s, const Action *action) {
     const BoardChain *fx = &s->board.fx;
     InstanceId card = {action->param[0]};

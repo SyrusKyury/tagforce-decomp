@@ -1,0 +1,14 @@
+id = "lab.ash-colossus"
+name = "Ash Colossus"
+description = "Cannot be Normal Summoned. Banish 1 FIRE and 1 EARTH monster from your Graveyard to Special Summon it."
+type = "monster"
+race = "rock"
+attribute = "fire"
+level = 7
+atk = 2600
+def = 2000
+abilities = ["effect"]
+
+[summon]
+normal = false
+special = "restricted"

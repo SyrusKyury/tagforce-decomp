@@ -1,0 +1,5 @@
+id = "lab.return-light"
+name = "Returning Light"
+description = "Special Summon 1 monster from your Graveyard."
+type = "spell"
+subtype = "normal"

@@ -1,0 +1,5 @@
+id = "lab.tide-rite"
+name = "Tide Rite"
+description = "Ritual Summon 1 Ritual Monster by tributing monsters with at least its level in total."
+type = "spell"
+subtype = "ritual"

@@ -1,0 +1,58 @@
+function,configuration,test,contract,counterexample
+lua_effects.c/push_names,c17,card_files_become_plans_auras_and_recipes,Numbers come from the C enumerations,Second list in Lua
+lua_effects.c/push_number,c17,card_files_become_plans_auras_and_recipes,One number,Lost
+lua_effects.c/push_events,c17,card_files_become_plans_auras_and_recipes,Event names carry their cause,Every summon
+lua_effects.c/push_pools,c17,card_files_become_plans_auras_and_recipes,Pool by controller and zone,Wrong side
+lua_effects.c/push_constants,c17,card_files_become_plans_auras_and_recipes,Every table present,Missing table
+lua_effects.c/vm_of,c17,scripts_read_and_propose_within_their_limits,The state of this sandbox,Other sandbox
+lua_effects.c/running,c17,a_bad_file_is_refused_with_its_reason_and_changes_nothing,No duel while loading,Null session
+lua_effects.c/h_archetype,c17,a_bad_file_is_refused_with_its_reason_and_changes_nothing,Unknown archetype refused,Zero filter
+lua_effects.c/h_definition,c17,a_bad_file_is_refused_with_its_reason_and_changes_nothing,Unknown card refused,Definition 0
+lua_effects.c/h_compile,c17,a_bad_file_is_refused_with_its_reason_and_changes_nothing,Text only with its own environment,Bytecode
+lua_effects.c/name_of,c17,scripts_work_on_their_targets_and_picks_and_read_current_values,Name of a code,Wrong name
+lua_effects.c/check_instance,c17,scripts_read_and_propose_within_their_limits,Known card,Out of range
+lua_effects.c/push_stat,c17,scripts_work_on_their_targets_and_picks_and_read_current_values,Current value,Printed value
+lua_effects.c/push_place,c17,scripts_read_and_propose_within_their_limits,Zone and side,Leak
+lua_effects.c/h_card,c17,scripts_read_and_propose_within_their_limits,Known properties only,Silent nil
+lua_effects.c/h_call,c17,continuous_values_conditions_and_triggers_run_from_lua,Side and event of the call,Other side
+lua_effects.c/h_chosen,c17,scripts_work_on_their_targets_and_picks_and_read_current_values,Targets then picks,Mixed
+lua_effects.c/zone_arg,c17,scripts_read_and_propose_within_their_limits,Zone of the active seat,Out of range
+lua_effects.c/h_hidden,c17,scripts_read_and_propose_within_their_limits,Opponent hand and decks,Leak
+lua_effects.c/h_zone,c17,continuous_values_conditions_and_triggers_run_from_lua,Cards in order,Missing card
+lua_effects.c/h_life_points,c17,scripts_read_and_propose_within_their_limits,Life points of a side,Other side
+lua_effects.c/field,c17,card_files_become_plans_auras_and_recipes,Checked integer,Negative
+lua_effects.c/signed_field,c17,card_files_become_plans_auras_and_recipes,Signed value,Lost sign
+lua_effects.c/read_filter,c17,card_files_become_plans_auras_and_recipes,Whole filter,Field dropped
+lua_effects.c/h_matches,c17,continuous_values_conditions_and_triggers_run_from_lua,Same filter as the board,Second filter
+lua_effects.c/h_propose,c17,scripts_read_and_propose_within_their_limits,Bounded list,Overflow
+lua_effects.c/entry,c17,continuous_values_conditions_and_triggers_run_from_lua,Right function,Describe again
+lua_effects.c/install,c17,card_files_become_plans_auras_and_recipes,Interface installed,Missing
+lua_effects.c/vm_open,c17,arguments_are_checked_and_a_missing_script_is_a_failure,Two sandboxes,Shared
+lua_effects.c/run,c17,a_bad_file_is_refused_with_its_reason_and_changes_nothing,Budget and memory reported,Hang
+lua_effects.c/lcard_open,c17,arguments_are_checked_and_a_missing_script_is_a_failure,Arguments checked,Crash
+lua_effects.c/lcard_close,c17,arguments_are_checked_and_a_missing_script_is_a_failure,NULL safe,Crash
+lua_effects.c/refuse,c17,a_bad_file_is_refused_with_its_reason_and_changes_nothing,File and reason,No reason
+lua_effects.c/activation_timing,c17,card_files_become_plans_auras_and_recipes,Counter trap is speed 3,Trap
+lua_effects.c/placement_of,c17,card_files_become_plans_auras_and_recipes,Continuous stays,Spent
+lua_effects.c/has,c17,card_files_become_plans_auras_and_recipes,Function found,Missed
+lua_effects.c/read_choice,c17,card_files_become_plans_auras_and_recipes,Pool count and policy,Lost
+lua_effects.c/read_cost,c17,card_files_become_plans_auras_and_recipes,Cost read,Free
+lua_effects.c/read_plan,c17,card_files_become_plans_auras_and_recipes,Plan complete,Field dropped
+lua_effects.c/take_effect,c17,a_bad_file_is_refused_with_its_reason_and_changes_nothing,Activation first and once,Two activations
+lua_effects.c/take_aura,c17,card_files_become_plans_auras_and_recipes,Aura read,Lost
+lua_effects.c/take_redirect,c17,card_files_become_plans_auras_and_recipes,One replacement,Overwritten
+lua_effects.c/read_material,c17,card_files_become_plans_auras_and_recipes,Definition or filter,Any card
+lua_effects.c/take_materials,c17,a_bad_file_is_refused_with_its_reason_and_changes_nothing,Recipe fits the card,Recipe on any monster
+lua_effects.c/take_contact,c17,card_files_become_plans_auras_and_recipes,Contact of a fusion,Other card
+lua_effects.c/take_file,c17,a_bad_file_is_refused_with_its_reason_and_changes_nothing,Known values only,Number accepted
+lua_effects.c/add_silent_activation,c17,card_files_become_plans_auras_and_recipes,Continuous card without words,Refused
+lua_effects.c/what_is_wrong,c17,a_bad_file_is_refused_with_its_reason_and_changes_nothing,Contradictions named,Accepted
+lua_effects.c/put_error,c17,arguments_are_checked_and_a_missing_script_is_a_failure,NULL safe,Crash
+lua_effects.c/lcard_load,c17,a_bad_file_is_refused_with_its_reason_and_changes_nothing,All or nothing,Half loaded
+lua_effects.c/take_answer,c17,continuous_values_conditions_and_triggers_run_from_lua,Truth and numbers,Always true
+lua_effects.c/invoke,c17,a_script_that_fails_leaves_the_duel_as_if_it_had_done_nothing,Failure reported,Ignored
+lua_effects.c/scripts_of,c17,arguments_are_checked_and_a_missing_script_is_a_failure,Known card,Out of range
+lua_effects.c/lcard_condition,c17,continuous_values_conditions_and_triggers_run_from_lua,Condition decides,Always
+lua_effects.c/lcard_resolve,c17,a_script_that_fails_leaves_the_duel_as_if_it_had_done_nothing,Failure proposes nothing,Partial
+lua_effects.c/lcard_aura,c17,continuous_values_conditions_and_triggers_run_from_lua,Value of the function,Zero
+lua_effects.c/lcard_last_error,c17,a_script_that_fails_leaves_the_duel_as_if_it_had_done_nothing,Message kept,Lost

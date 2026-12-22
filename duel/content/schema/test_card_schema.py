@@ -50,6 +50,14 @@ class CardSchemaTests(unittest.TestCase):
         doc = HERE.parents[2] / "docs" / "duel-engine" / "examples" / "sky-dragon" / "card.toml"
         self.assertEqual(doc.read_text(), (HERE / "fixtures" / "sky-dragon.toml").read_text())
 
+    def test_summon_table(self):
+        for good in ({}, {"normal": False}, {"normal": False, "set": False, "special": "restricted"}, {"special": "standard"}):
+            self.assertEqual(cs.validate(card(summon=good)), [], good)
+        for bad in (5, {"normal": 0}, {"normal": False, "set": True}, {"special": "exclusive"}, {"cost": 1}):
+            self.assertTrue(any(p.startswith("summon") for p in cs.validate(card(summon=bad))), bad)
+        spell = {"type": "spell", "id": "lab.demo", "name": "Demo", "summon": {"normal": False}}
+        self.assertTrue(any("summon" in p for p in cs.validate(spell)))
+
     def test_required_fields(self):
         for key in ("id", "name", "type"):
             self.assertTrue(any(key in p for p in cs.validate(card(**{key: cs}))), key)

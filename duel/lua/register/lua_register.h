@@ -1,5 +1,8 @@
 /* Registration of card effects from Lua files (LUA-API-SPECIFICATION.md).
  *
+ * The first slice of W06: it only describes triggers and ignitions. The engine loads cards with ../effects, which covers the whole
+ * interface and runs the functions; do not extend this module.
+ *
  * An effect file `effect-KEY.lua` returns ONE descriptor built by a constructor of the global `Effect` (for example
  * `Effect.trigger{...}`). The file has no duel handle and no way to register anything by side effect: there is no
  * `Effect.register`, and the only product of the run is the returned table. The host then reads it into a RegDescriptor

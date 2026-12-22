@@ -1,0 +1,5 @@
+id = "lab.veto"
+name = "Royal Veto"
+description = "Pay 1000 LP; negate the activation your opponent just made."
+type = "trap"
+subtype = "counter"

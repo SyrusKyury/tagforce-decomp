@@ -1,0 +1,5 @@
+id = "lab.fuse"
+name = "Star Fusion"
+description = "Fusion Summon 1 Fusion Monster with materials from your hand or field."
+type = "spell"
+subtype = "normal"

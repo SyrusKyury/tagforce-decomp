@@ -1,0 +1,10 @@
+id = "lab.ember-heir"
+name = "Ember Heir"
+description = "When this card is destroyed by battle: you can draw 1 card."
+type = "monster"
+race = "pyro"
+attribute = "fire"
+level = 3
+atk = 900
+def = 600
+abilities = ["effect"]

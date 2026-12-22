@@ -77,7 +77,7 @@ An effect is data (`duel_effect.h`), supplied by the catalog together with the p
 | `rules/battle` | the attack stops for responses between declaration and damage |
 
 New actions: `SET`, `ACTIVATE`, `PASS`, `CHOOSE`, `ORDER`. New journal codes 24 to 27. A tribute is now recorded as `MOVED`, not as
-`DESTROYED`: the knowledge base keeps the two apart. The checkpoint format is version 3; older files are refused.
+`DESTROYED`: the knowledge base keeps the two apart. The checkpoint format is version 4 by now; older files are refused.
 The CPU duels of `bridge/solo` and `bridge/tag` play Spell and Trap cards and answer each other.
 
 Defect found on the way: `status/checkpoint` refused to restore any state in which a deadline had already fired, so a duel saved after
@@ -97,6 +97,18 @@ Damaged files that pass the hash are restored and played on under the sanitizers
 - `CardCatalog.hooks`: conditions, operations and continuous values may come from a script. The board checks what a script proposes.
 - Removed: the face-up summon in defense position (it was U-BOARD-4); a monster is set face down instead.
 
+### From a card folder to a duel (third step)
+
+- `duel/lua/effects`: the authoring interface (`Effect`, `Target`, `Cost`, `Status`, `Summon`). Data becomes plans, functions stay in Lua.
+- `duel/content/compile`: valid card folders to one catalog file; the same cards always give the same bytes.
+- `duel/catalog`: loads that file, runs the scripts and serves the board. A broken card is kept out without stopping the others.
+- `duel/catalog/check`: one command for authors; it also plays random duels.
+- `duel/bridge/session`: `duel_session_*` works: create with decks by card id, step, masked view with the legal choices, answer with receipts,
+  checkpoint and restore. The stub in `bridge/header` stays as the reference of the argument checks.
+
+Still open: nothing in the decompiled game or in a host calls `duel_session_*` yet; the importer does not produce effects for the original
+cards; no trace of the original game exists to compare with; `status/grants`, `status/suspend`, `status/copy` and `state/control` are not used.
+
 ## Compatibility
 
 - Journal codes for summons (2 to 17) and phases (3 to 16) changed. Checkpoints written by earlier development builds that hold them
@@ -107,9 +119,8 @@ Damaged files that pass the hash are restored and played on under the sanitizers
 
 - wasm32 and browser builds: emsdk not available. The new golden text was compared with a native build only.
 - No TF1 reference trace exists, so nothing here proves parity with the game.
-- `duel_session_*` still answers `DUEL_NOT_IMPLEMENTED`. The board is the state it can own.
-- What the board does not model is listed under "Still to connect". `ops_apply` still takes life points as an argument.
-- Unknowns U-BOARD-3, U-BOARD-4, U-BOARD-7 to U-BOARD-10, U-W08I-2 and U-W09I-2 are listed in the headers.
+- What the board does not model is listed in `duel_board.h` and `duel_effect.h`.
+- Unknowns U-BOARD-3, U-BOARD-7 to U-BOARD-12, U-W08I-2 and U-W09I-2 are listed in the headers.
 - Older files do not follow the clang-format profile. They were not reformatted, to avoid conflicts with work in progress.
 
 ## Reproduce

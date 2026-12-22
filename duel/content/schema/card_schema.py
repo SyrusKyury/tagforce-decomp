@@ -89,6 +89,8 @@ def validate(card, schema=None):
                 _scalar(f"{key}[{i}]", item, spec["item"], out)
         elif spec["type"] == "table-array":
             _distribution(key, v, spec, out)
+        elif spec["type"] == "table":
+            _summon(key, v, spec, out)
     kind = card.get("type")
     if kind == "monster":
         for key in schema["monster_only"]:
@@ -97,10 +99,27 @@ def validate(card, schema=None):
     elif kind in ("spell", "trap"):
         if "subtype" in card and card["subtype"] not in schema["subtypes_by_family"][kind]:
             out.append(f"subtype: not allowed on a {kind}")
-        for key in schema["monster_only"]:
+        for key in schema["monster_only"] + ["summon"]:
             if key in card:
                 out.append(f"{key}: not allowed on a {kind}")
     return out
+
+
+def _summon(key, v, spec, out):
+    if not isinstance(v, dict):
+        out.append(f"{key}: expected a table")
+        return
+    for name, value in v.items():
+        fs = spec["fields"].get(name)
+        if fs is None:
+            out.append(f"{key}.{name}: unknown field")
+        elif fs["type"] == "boolean":
+            if not isinstance(value, bool):
+                out.append(f"{key}.{name}: expected true or false")
+        else:
+            _scalar(f"{key}.{name}", value, fs, out)
+    if isinstance(v.get("set"), bool) and v["set"] != v.get("normal", True):
+        out.append(f"{key}.set: must be the same as {key}.normal")
 
 
 def _distribution(key, v, spec, out):

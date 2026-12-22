@@ -23,7 +23,8 @@ static DuelStatus sink(void *user, const void *data, size_t length)
 
 static DuelCreateParams good_create(void)
 {
-    DuelCreateParams p = {sizeof(DuelCreateParams), DUEL_API_VERSION_MAJOR, DUEL_API_VERSION_MINOR, 2u, 1u, &token, NULL, 0u, 0u};
+    static const DuelDeckList decks = {NULL, NULL, 0u, 0u};
+    DuelCreateParams p = {sizeof(DuelCreateParams), DUEL_API_VERSION_MAJOR, DUEL_API_VERSION_MINOR, 2u, 1u, &token, NULL, 0u, 0u, &decks, 0, 0u, 0u, 0u};
     return p;
 }
 
@@ -42,6 +43,12 @@ static void test_create_checks_arguments_then_version(void)
     CHECK(duel_session_create(&p, &s) == DUEL_INVALID_ARGUMENT);
     p = good_create();
     p.catalog = NULL;
+    CHECK(duel_session_create(&p, &s) == DUEL_INVALID_ARGUMENT);
+    p = good_create();
+    p.decks = NULL;
+    CHECK(duel_session_create(&p, &s) == DUEL_INVALID_ARGUMENT);
+    p = good_create();
+    p.first_side = 2u;
     CHECK(duel_session_create(&p, &s) == DUEL_INVALID_ARGUMENT);
     p = good_create();
     p.reserved = 1u;
@@ -158,7 +165,7 @@ static void test_destroy_clears_the_handle(void)
 
 static void test_header_contract_values(void)
 {
-    CHECK(DUEL_API_VERSION_MAJOR == 1u && DUEL_API_VERSION_MINOR == 0u);
+    CHECK(DUEL_API_VERSION_MAJOR == 1u && DUEL_API_VERSION_MINOR == 1u);
     CHECK((DUEL_CAP_CHECKPOINT & DUEL_CAP_LUA_EXTENSIONS) == 0u && (DUEL_CAP_LUA_EXTENSIONS & DUEL_CAP_CPU_ASSIST) == 0u);
     CHECK(sizeof(DuelStepResult) == 32u && sizeof(DuelReceipt) == 24u);
     PASS("header_constants_and_struct_sizes_are_fixed");

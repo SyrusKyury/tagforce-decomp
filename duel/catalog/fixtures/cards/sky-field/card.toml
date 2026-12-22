@@ -1,0 +1,5 @@
+id = "lab.sky-field"
+name = "Open Sky"
+description = "All Dragons gain 300 ATK."
+type = "spell"
+subtype = "field"

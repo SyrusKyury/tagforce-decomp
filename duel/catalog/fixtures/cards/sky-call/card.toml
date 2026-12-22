@@ -1,0 +1,5 @@
+id = "lab.sky-call"
+name = "Sky Call"
+description = "Add 1 Sky monster from your Deck to your hand."
+type = "spell"
+subtype = "normal"

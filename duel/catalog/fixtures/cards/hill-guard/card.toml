@@ -1,0 +1,10 @@
+id = "lab.hill-guard"
+name = "Hill Guard"
+description = "Cannot be destroyed by battle."
+type = "monster"
+race = "rock"
+attribute = "earth"
+level = 4
+atk = 400
+def = 2000
+abilities = ["effect"]

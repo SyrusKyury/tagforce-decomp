@@ -1,0 +1,5 @@
+id = "lab.surge"
+name = "Sudden Surge"
+description = "1 monster you control gains 700 ATK until the end of the turn."
+type = "spell"
+subtype = "quick-play"
