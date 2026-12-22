@@ -138,4 +138,4 @@ W14-E,W14,release,W05-F W04-J,duel/release/save-recovery,Interrupted save exerci
 W14-F,W14,release,W04-L W06-K,duel/release/malformed,Malformed content and malicious script exercise,T18,ACCEPTED,
 W14-G,W14,release,W02-F,duel/release/report-generator,"Generator of the acceptance report: toolchain, revision, scenario ids, cases reached, seeds, first differences",T01 T02,ACCEPTED,
 W14-H,W14,release,W14-G W14-A W14-B W14-C W14-D W14-E W14-F W12-L W13-J W13-E,duel/release,First reproducible run of the acceptance report on every platform,T01 T02 T18 T22 T23 T24,ACCEPTED,
-W14-I,W14,release,W14-H,duel/release/limits,"Published list of supported formats, measured limits and known gaps",T24,PLANNED,
+W14-I,W14,release,W14-H,duel/release/limits,"Published list of supported formats, measured limits and known gaps",T24,ACCEPTED,
