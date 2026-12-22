@@ -25,3 +25,6 @@ Use “not run” for missing execution evidence and “unknown” for unresolve
 ## C quality evidence
 
 C code and function mapping: see the files above; where a part adds no C code this section does not apply.
+
+Update: U-W11I-1 is fixed in `duel_submit` (an accepted action now zeroes the whole inactive pending decision); the workaround in
+`test_media_crash.c` was removed and the test passes without it.
