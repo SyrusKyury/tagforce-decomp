@@ -2,6 +2,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 import scan
@@ -24,6 +25,24 @@ class ScanTests(unittest.TestCase):
 
     def ids(self, res):
         return [c["entry"]["id"] for c in res["cards"]]
+
+    def test_invalid_files_do_not_hide_valid_neighbors(self):
+        make_card(self.tmp / "z", "lab.valid")
+        for folder, data in [("a", b"id = ["), ("b", b"\xff"), ("c", b"id = " + b"1" * 4500)]:
+            path = self.tmp / folder
+            path.mkdir()
+            (path / "card.toml").write_bytes(data)
+        result = scan.discover(self.tmp)
+        self.assertEqual(self.ids(result), ["lab.valid"])
+        self.assertEqual([name for name, _ in result["rejected"]], ["a", "b", "c"])
+        for _, errors in result["rejected"]:
+            self.assertEqual(errors[0]["code"], "CARD_SCHEMA")
+
+    @patch("scan.fixture_entry.list_folder", side_effect=PermissionError)
+    def test_unreadable_folder_is_a_local_diagnostic(self, _list_folder):
+        entry, errors, _ = scan.read_stage(self.tmp, "gone")
+        self.assertIsNone(entry)
+        self.assertEqual(errors[0]["code"], "CARD_SCHEMA")
 
     def test_finds_cards_and_builds_entries(self):
         make_card(self.tmp / "a" / "one", "lab.one")

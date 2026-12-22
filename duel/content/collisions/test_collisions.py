@@ -61,7 +61,14 @@ class DependencyTests(unittest.TestCase):
     def test_cycle_excludes_every_member(self):
         ex, d = c.check_dependencies(["a", "b", "c", "z"], {"a": ["b"], "b": ["c"], "c": ["a"]})
         self.assertEqual(ex, ["a", "b", "c"])
-        self.assertIn("cycle: a -> b -> c", d[0]["observed"])
+        self.assertIn("cycle members: a, b, c", d[0]["observed"])
+
+    def test_sorted_cycle_members_are_not_a_dependency_path(self):
+        edges = {"a": ["c"], "c": ["b"], "b": ["a"]}
+        excluded, diagnostics = c.check_dependencies(["c", "a", "b"], edges)
+        self.assertEqual(excluded, ["a", "b", "c"])
+        for diag in diagnostics:
+            self.assertIn("cycle members: a, b, c", diag["observed"])
 
     def test_self_loop_is_a_cycle(self):
         ex, _ = c.check_dependencies(["a"], {"a": ["a"]})

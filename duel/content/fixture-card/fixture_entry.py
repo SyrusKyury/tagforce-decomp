@@ -32,7 +32,13 @@ def catalog_entry(folder):
     errors, _warnings, roles = card_paths.check_folder(entries, sizes)
     if errors:
         return None, errors
-    card = tomllib.loads((folder / "card.toml").read_text(encoding="utf-8"))
+    try:
+        card = tomllib.loads((folder / "card.toml").read_text(encoding="utf-8"))
+    except UnicodeDecodeError:
+        return None, ["card.toml contains invalid UTF-8"]
+    except (ValueError, RecursionError) as error:
+        # tomllib may also hit Python's integer digit or nesting limits.
+        return None, [f"Cannot parse card.toml ({type(error).__name__})"]
     problems = card_schema.validate(card)
     if problems:
         return None, problems
