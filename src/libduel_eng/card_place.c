@@ -6,7 +6,7 @@
 
 typedef struct DuelListCard {          /* view of duel.list[] entries */
     unsigned short id : 13;
-    unsigned short placed : 2;         /* times put on the field, saturating at 3 */
+    unsigned short placed : 2;         /* placement count modulo 4, not a unique incarnation */
     unsigned short b15 : 1;
     unsigned short hi;
 } DuelListCard;

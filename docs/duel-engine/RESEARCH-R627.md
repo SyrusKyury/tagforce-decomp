@@ -2,6 +2,8 @@
 
 This curated transfer uses the EU master knowledge compilation through R6.27, its final corrections, and the later [TF1Effects snapshot](../../reference/TF1Effects/README.md). Historical runtime observations are bounded by the exercised EU path. They do not qualify a US implementation. Original binaries, traces, private prompts and installation details are excluded.
 
+Follow-up: [R6.28–R6.33 and US target checks](TARGETS-AND-IMMUNITY.md). The universal immunity question remains open.
+
 ## How to apply the evidence
 
 Read the [field map](CARD-DATABASE.md) before assigning a name. For every transferred rule, identify the US reader and writer, capture the same inputs and a negative control, and report the first difference. Record unknowns instead of importing addresses. Keep base statistics, current field statistics and the state of a physical instance separate. Never use a definition ID to identify a specific copy.

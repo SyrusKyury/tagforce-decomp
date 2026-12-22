@@ -2,6 +2,8 @@
 
 For database, import, identity or effect work read CARD-DATABASE.md and RESEARCH-R627.md. Check prior evidence and record any disagreement with current code before naming a field or capability.
 
+For W03-J, W06, W07 and W09, read TARGETS-AND-IMMUNITY.md before implementing references, selectors or immunity.
+
 Read PRODUCT.md and CONTRIBUTING.md first. Use INTEGRATION-AUDIT.md and CONTRACTS.md to match a claim to existing code. Never require prior chat history.
 
 Apply within the proposed duel module. Keep documentation, diagnostics, comments and identifiers in English. Then read TF1-Duel-Engine-Specification.md sections 9–12, C-ENGINEERING-STANDARD.md and LOGGING-AND-HOST.md. For integration work read DUEL-HOST-INTERFACE.md, DUEL-STATE-MODEL.md and DUEL-C-API.md.

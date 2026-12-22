@@ -1,5 +1,7 @@
 # Duel state model · draft 1.1.0
 
+Apply [the four-placement counterexample](TARGETS-AND-IMMUNITY.md) to S1. Keep a separate monotonic incarnation identifier.
+
 The authoritative state is a single committed revision. External commands enter one writer. Renderers and CPU planners receive filtered immutable views. The host owns storage and presentation. The C scheduler owns rule transitions.
 
 | Aggregate | Persisted fields | Validation |

@@ -11,6 +11,8 @@ Read the [product and release criteria](PRODUCT.md), then the [current integrati
 For W13-B and related reviews, start with the [card field map](CARD-DATABASE.md),
 [historical research and limitations](RESEARCH-R627.md) and [prior contribution audit](PR-AUDIT-R627.md).
 
+Read the [target and immunity evidence](TARGETS-AND-IMMUNITY.md) for the placement counterexample and the R6.28–R6.33 experiments.
+
 ## Reading guide
 
 | Question | Contract |
