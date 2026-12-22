@@ -1,0 +1,5 @@
+function,configuration
+duel_history.c/history_init,c17
+duel_history.c/history_record,c17
+duel_history.c/history_latest,c17
+duel_history.c/history_revival_allowed,c17
