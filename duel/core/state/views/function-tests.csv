@@ -1,0 +1,11 @@
+function,configuration,test,contract,counterexample
+duel_views.c/view_can_see,c17,who_sees_which_zone_follows_the_table,Per-zone visibility table,Partner sees hand
+duel_views.c/view_can_see,c17,a_tag_partner_does_not_see_the_other_partners_hand,Hands private to owner,Partner leak
+duel_views.c/view_entry_count,c17,the_owner_sees_hand_and_extra_but_not_the_deck,Counts every placed card,Hidden cards dropped
+duel_views.c/view_entry_count,c17,bad_arguments_and_unknown_viewers_are_refused,NULL gives 0,Crash
+duel_views.c/view_build,c17,the_owner_sees_hand_and_extra_but_not_the_deck,Owner view,Deck order exposed
+duel_views.c/view_build,c17,the_opponent_and_a_spectator_see_only_public_zones_and_their_own_cards,Opponent and spectator views,Opponent hand exposed
+duel_views.c/view_build,c17,hidden_cards_keep_their_place_in_the_list_with_instance_zero,"Hidden entries keep place, id 0",Identity leak
+duel_views.c/view_build,c17,shuffling_a_deck_does_not_change_the_opponents_view,Shuffle invisible,Correlatable shuffle
+duel_views.c/view_build,c17,building_a_view_changes_nothing_and_a_short_buffer_gets_the_required_size_only,"Pure, short buffer untouched",Partial write
+duel_views.c/view_build,c17,bad_arguments_and_unknown_viewers_are_refused,Bad inputs refused,Crash
