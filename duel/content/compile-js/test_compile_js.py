@@ -125,6 +125,21 @@ class CompileJsTests(unittest.TestCase):
         self.assertEqual(js_data, py_data)
         self.assertGreaterEqual(len(py_refused), 10)
 
+    def test_two_artworks_drop_the_art_with_a_warning_and_keep_the_card(self):
+        root = self.tmp / "art"
+        root.mkdir()
+        card(root, "two-artworks")
+        (root / "two-artworks" / "artwork.png").write_bytes(b"x")
+        (root / "two-artworks" / "artwork.jpg").write_bytes(b"x")
+        card(root, "plain")
+        py_data, py_refused, js_data, js_refused = self.both(root)
+        self.assertEqual((py_refused, js_refused), ([], []))
+        self.assertEqual(js_data, py_data)
+        r = subprocess.run([NODE, str(HERE / "cli.js"), str(root), str(self.tmp / "w.tfcards")], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0)
+        self.assertIn("warning two-artworks: more than one artwork: none is used", r.stdout)
+        self.assertNotIn("warning plain", r.stdout)
+
     def test_folder_level_rules_agree(self):
         root = self.tmp / "rules"
         root.mkdir()

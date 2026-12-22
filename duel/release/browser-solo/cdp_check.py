@@ -142,7 +142,8 @@ def main():
     golden = (HERE / "expected_catalog.txt").read_text(encoding="utf-8").replace("\r\n", "\n")
     first = golden[: golden.index("catalog duel seed 20260101", 10)]
     failures = []
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        # Chromium child processes may still write into the profile when it is removed: a leftover temporary folder is not a failure
         site = Path(tmp) / "site"
         ok, err = build_demo.build(site, env)
         if not ok:
