@@ -1,0 +1,5 @@
+{"kind":"header","schema":1,"duel":"fixture-01","build_revision":"synthetic","edition":"US","logic_manifest":"08e4e1c34e288c718c5688a1ad59b4de4e4b92f94074e499d6960ddeba9c672d","strategy_manifest":"73dff70e25ad51ca765a584eef93a1cd909527e2ef4860e0b12f0a7e7ae1979a","presentation_manifest":"bfac314fefdc07451af1792a81cbaeda24a9363f7d4d4b7ff2938c4231ea7e36","initial_snapshot":"16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112","rng":{"algorithm":"lcg32","seed":"12345"}}
+{"kind":"decision","seq":1,"revision":1,"actor":"p0","decision":"d1","choices":["choice-0"],"rng_cursor":0,"state_hash":"e8bc163c82eee18733288c7d4ac636db3a6deb013ef2d37b68322be20edc45cc"}
+{"kind":"event","seq":2,"cause":1,"revision":2,"event":"card_moved","rng_cursor":0,"state_hash":"ad328846aa18b32a335816374511cac1063c704b8c57999e51da9f908290a7a4"}
+{"kind":"rng","seq":3,"cause":2,"revision":2,"rng_cursor":1,"state_hash":"41242b9fae56fad4e6e77dfe33cb18d1c3fc583f988cf25ef9f2d9be0d440bbb"}
+{"kind":"hash","seq":4,"revision":2,"state_hash":"41242b9fae56fad4e6e77dfe33cb18d1c3fc583f988cf25ef9f2d9be0d440bbb"}
