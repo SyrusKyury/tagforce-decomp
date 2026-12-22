@@ -1,0 +1,3 @@
+function,configuration
+duel_validate.c/validate_is_stale,c17
+duel_validate.c/validate_submission,c17
