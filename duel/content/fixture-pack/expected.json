@@ -1,0 +1,7 @@
+{
+  "membership": {"lab.sky": [["lab.sky-drake", "rare"], ["lab.sky-whelp", "common"]]},
+  "problems": [
+    ["lab.lost-pup", "lab.missing", "unknown pack"],
+    ["lab.odd-rarity", "lab.sky", "rarity 'secret-rare' is not offered by the pack"]
+  ]
+}
