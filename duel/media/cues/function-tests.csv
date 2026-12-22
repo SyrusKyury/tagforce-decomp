@@ -1,0 +1,8 @@
+function,configuration,test,contract,counterexample
+media_cues.c/lower,c17,only_summon_and_attack_stems_with_media_extensions_are_clips,Lowercases ASCII for extension match: GIF/Png found,uppercase extension missed
+media_cues.c/same_ci,c17,each_kind_is_found_at_its_position_independently,Case-insensitive equality of equal length,a prefix match would accept pngx
+media_cues.c/ext_class,c17,video_extension_is_found_and_always_skipped,"Image, video, other classification of extensions",mp4 treated as an image
+media_cues.c/clip_kind,c17,only_summon_and_attack_stems_with_media_extensions_are_clips,Only stems summon/attack with media extension are clips,summon-ritual.lua or summonx.png taken as clip
+media_cues.c/cue_discover,c17,two_candidates_are_ambiguous_in_any_order_without_touching_the_other_kind,"Absent/found/ambiguous per kind, independent, order free",first-wins on duplicates
+media_cues.c/skip,c17,absent_unreadable_and_worker_down_skip_without_a_warning,Fills a zeroed skip plan with reason and warn,stale dimensions in a skip
+media_cues.c/cue_plan,c17,valid_still_and_animated_clips_are_played_with_their_facts,"Play or skip with reason, facts and bound; bad arguments refused",corrupt or oversized clip played
