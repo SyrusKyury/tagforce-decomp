@@ -37,3 +37,11 @@ integration task. Identify the owner of cross-cutting changes.
 
 ## Delivery and rollback
 Deployment or migration steps, compatibility, rollback and criteria for maintainer acceptance.
+
+## Revision impact (when amending a merged design)
+
+Explain what changed and why; identify affected existing contracts and coordinate
+with their owners. Increase the task revision for every directly changed contract, including changes
+only described in this document or linked design documents. Do not change published task IDs.
+Record the output of the impact command and justify any other semantic changes.
+The maintainer reviews the impact report before merging the amended plan.
