@@ -1,7 +1,7 @@
 // Fast-forward: shortens the game's vblank period (host_set_speed). The music follows up to 2x (pre.js).
 (() => {
   const apply = (v) => {
-    if (!window.Module || !Module._web_set_speed) return;
+    if (!TF.runtimeUp || !window.Module || !Module._web_set_speed) return;
     Module._web_set_speed(+v);
     Module.webAudioSpeed = +v;
   };

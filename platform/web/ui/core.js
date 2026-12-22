@@ -139,7 +139,7 @@ let kb = 0, gp = 0, sent = -1;
 function send() {
   const v = kb | gp;
   if (v === sent) return; sent = v;
-  if (window.Module && Module._web_set_pad) Module._web_set_pad(v);
+  if (TF.runtimeUp && window.Module && Module._web_set_pad) Module._web_set_pad(v);   // before the runtime is up the call aborts the whole game
 }
 function key(e, down) {
   if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
@@ -225,7 +225,7 @@ TF.start = function (file) {
     canvas: $('canvas'),
     print: (t) => TF.log(t),
     printErr: (t) => TF.log(t, /error|abort|fail|unreachable/i.test(t) ? 'err' : ''),
-    onRuntimeInitialized: () => { setPhase('running'); TF.status('running', 'running'); TF.emit('running'); $('view').focus(); },
+    onRuntimeInitialized: () => { TF.runtimeUp = true; sent = -1; send(); setPhase('running'); TF.status('running', 'running'); TF.emit('running'); $('view').focus(); },
     onAbort: (w) => { setPhase('aborted'); TF.status('aborted', 'error'); TF.log('abort: ' + w, 'err'); },
     // ?env=NAME=VALUE,NAME=VALUE passes debugging variables (TAGFORCE_*) to the game
     webEnv: Object.assign({
