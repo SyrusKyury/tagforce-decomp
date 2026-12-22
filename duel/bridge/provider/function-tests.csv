@@ -1,0 +1,30 @@
+function,configuration,test,contract,counterexample
+duel_provider.c/prov_key_compare,c17,the_manifest_is_sorted_and_keys_are_unique,Total order on keys,Unstable sort
+duel_provider.c/prov_manifest_init,c17,the_manifest_is_sorted_and_keys_are_unique,Empty manifest,Stale entries
+duel_provider.c/prov_manifest_init,c17,bounds_and_bad_arguments_are_refused,Empty manifest,Stale entries
+duel_provider.c/find,c17,the_manifest_is_sorted_and_keys_are_unique,Key lookup,Wrong binding
+duel_provider.c/find,c17,only_the_active_provider_commits_and_an_occurrence_commits_once,Key lookup,Wrong binding
+duel_provider.c/insert_sorted,c17,the_manifest_is_sorted_and_keys_are_unique,Sorted insert with bound,Overflow
+duel_provider.c/insert_sorted,c17,an_add_in_a_free_slot_and_a_replace_with_the_right_revision_are_accepted,Sorted insert with bound,Overflow
+duel_provider.c/insert_sorted,c17,bounds_and_bad_arguments_are_refused,Sorted insert with bound,Overflow
+duel_provider.c/prov_manifest_add_original,c17,the_manifest_is_sorted_and_keys_are_unique,"Unique keys, original revision 1",Duplicate key
+duel_provider.c/prov_manifest_add_original,c17,bounds_and_bad_arguments_are_refused,"Unique keys, original revision 1",Duplicate key
+duel_provider.c/reject,c17,competing_claims_are_all_rejected_and_the_original_stays,Rejections sorted by claimant,Order dependence
+duel_provider.c/reject,c17,the_result_does_not_depend_on_the_order_of_the_claims,Rejections sorted by claimant,Order dependence
+duel_provider.c/reject,c17,a_replace_without_a_target_and_malformed_claims_are_rejected,Rejections sorted by claimant,Order dependence
+duel_provider.c/base_valid,c17,bounds_and_bad_arguments_are_refused,Sorted unique known providers,Corrupt base accepted
+duel_provider.c/prov_resolve,c17,an_add_in_a_free_slot_and_a_replace_with_the_right_revision_are_accepted,Order independent; every claimant of a conflict reported; base kept on rejection,First claimant wins
+duel_provider.c/prov_resolve,c17,competing_claims_are_all_rejected_and_the_original_stays,Order independent; every claimant of a conflict reported; base kept on rejection,First claimant wins
+duel_provider.c/prov_resolve,c17,the_result_does_not_depend_on_the_order_of_the_claims,Order independent; every claimant of a conflict reported; base kept on rejection,First claimant wins
+duel_provider.c/prov_resolve,c17,a_replace_without_a_target_and_malformed_claims_are_rejected,Order independent; every claimant of a conflict reported; base kept on rejection,First claimant wins
+duel_provider.c/prov_resolve,c17,bounds_and_bad_arguments_are_refused,Order independent; every claimant of a conflict reported; base kept on rejection,First claimant wins
+duel_provider.c/prov_session_open,c17,only_the_active_provider_commits_and_an_occurrence_commits_once,Freezes a manifest,Mutable manifest
+duel_provider.c/prov_session_open,c17,bounds_and_bad_arguments_are_refused,Freezes a manifest,Mutable manifest
+duel_provider.c/prov_commit,c17,only_the_active_provider_commits_and_an_occurrence_commits_once,Only the active provider; once per occurrence,Two writers commit
+duel_provider.c/prov_commit,c17,a_rebind_request_waits_for_the_next_duel,Only the active provider; once per occurrence,Two writers commit
+duel_provider.c/prov_commit,c17,bounds_and_bad_arguments_are_refused,Only the active provider; once per occurrence,Two writers commit
+duel_provider.c/prov_request_rebind,c17,a_rebind_request_waits_for_the_next_duel,Stored only,Mid-duel rebinding
+duel_provider.c/prov_request_rebind,c17,bounds_and_bad_arguments_are_refused,Stored only,Mid-duel rebinding
+duel_provider.c/prov_next,c17,a_rebind_request_waits_for_the_next_duel,Pending claims resolved against frozen manifest,Silent fallback
+duel_provider.c/prov_next,c17,a_stale_rebind_is_rejected_against_the_frozen_revision,Pending claims resolved against frozen manifest,Silent fallback
+duel_provider.c/prov_next,c17,bounds_and_bad_arguments_are_refused,Pending claims resolved against frozen manifest,Silent fallback
