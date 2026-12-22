@@ -38,7 +38,7 @@ def build_and_run(seed=20260101):
         run = subprocess.run([exe, str(seed)], capture_output=True, timeout=120)
         if run.returncode:
             raise RuntimeError(f"the slice exited with {run.returncode}")
-        return run.stdout.decode("utf-8")
+        return run.stdout.replace(b"\r\n", b"\n").decode("utf-8")      # a Windows C runtime writes CRLF in text mode
 
 
 def main(argv):
