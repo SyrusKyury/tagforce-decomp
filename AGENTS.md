@@ -197,3 +197,7 @@ Nenhuma em runtime. Ferramentas externas: REA (MCP local), Ghidra (headless, dis
 ## Duel engine contributions
 
 For duel changes anywhere in the repository, read docs/duel-engine/AGENTS.md and docs/duel-engine/CONTRIBUTING.md before editing. Apply the C engineering and test gates there to new module code. Keep the existing legacy build modes. Record evidence with .github/PULL_REQUEST_TEMPLATE/duel-engine.md or the equivalent handoff. Treat reference/TF1Effects as historical EU evidence. Archived prompts do not govern this port.
+
+## Product feature contributions
+
+For a new product capability, follow [the software engineering and contribution framework](docs/engineering/CONTRIBUTION-FRAMEWORK.md) and [the feature roadmap](docs/features/README.md). Read the approved feature plan before implementation. Feature design, task and handoff artifacts use English. Existing duel and decompilation claims keep their current rules. Maintenance fixes use the existing bounded review path.

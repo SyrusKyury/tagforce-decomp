@@ -5,3 +5,7 @@
 /docs/duel-engine/CONTRACTS.md          @SyrusKyury
 /docs/duel-engine/C-ENGINEERING-STANDARD.md @SyrusKyury
 /tools/collab.py                        @SyrusKyury
+/docs/engineering/                      @SyrusKyury
+/docs/features/                         @SyrusKyury
+/tools/feature_workflow.py              @SyrusKyury
+/tools/test_feature_workflow.py         @SyrusKyury

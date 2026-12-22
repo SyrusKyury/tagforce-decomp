@@ -1,0 +1,39 @@
+name: Feature request
+description: Propose a new product capability; no implementation experience required
+title: "Feature: "
+labels: ["feature-request"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and proposed capability
+      description: Explain what you would like to do and why.
+    validations:
+      required: true
+  - type: textarea
+    id: journey
+    attributes:
+      label: User experience and examples
+      description: Describe the desired end result from a user's perspective.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and relevant modules
+      description: Optional technical context, related requests and non-goals.
+  - type: dropdown
+    id: design
+    attributes:
+      label: Can you lead the engineering design?
+      options:
+        - Yes, including with an LLM
+        - I can collaborate on the design
+        - I am proposing an idea only
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: |
+        The maintainer decides whether to approve this proposal for design.
+        Do not start implementation until the engineering design is reviewed and merged.

@@ -1,5 +1,7 @@
 # Contributing
 
+For new product capabilities, use the [feature engineering workflow](docs/engineering/CONTRIBUTION-FRAMEWORK.md). The existing claim system continues to govern duel work items and decompilation ranges.
+
 Thanks for helping. This guide covers what a contribution looks like, how to find work, the
 workflow from asm to matching C, and the checks a change must pass. Set up the toolchain and the
 build first ([README → Getting started](README.md#getting-started)); you are ready when
