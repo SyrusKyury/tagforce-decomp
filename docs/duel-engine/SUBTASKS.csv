@@ -93,7 +93,7 @@ W09-I,W09,core,W09-H,duel/core/rules/battle,ATK change during calculation and a 
 W09-J,W09,core,W09-E W09-F W09-G W09-I W02-E,duel/core/rules,Comparison with captured history; first divergence reported,T10 T11 T12 T13 T20,PLANNED,
 W10-A,W10,ai,W03-I,duel/ai/legal,Generic legal action list from a view,T19 T21,ACCEPTED,
 W10-B,W10,ai,W10-A,duel/ai/baseline,A baseline chooser that always picks a legal action,T21,ACCEPTED,
-W10-C,W10,ai,W10-B,duel/ai/rank,Heuristic ranking over legal actions,T21,PLANNED,
+W10-C,W10,ai,W10-B,duel/ai/rank,Heuristic ranking over legal actions,T21,ACCEPTED,
 W10-D,W10,ai,W10-A W03-H,duel/ai/view,The AI sees only the player view,T25,ACCEPTED,
 W10-E,W10,ai,W10-C W06-H,duel/ai/hint,Optional ai.lua hints within the permitted view,T21,PLANNED,
 W10-F,W10,ai,W10-E,duel/ai/fallback,"AI_HINT: invalid or non-finite hints ignored, legal fallback",T21,PLANNED,
