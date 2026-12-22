@@ -1,0 +1,13 @@
+function,configuration
+duel_provider.c/prov_key_compare,c17
+duel_provider.c/prov_manifest_init,c17
+duel_provider.c/find,c17
+duel_provider.c/insert_sorted,c17
+duel_provider.c/prov_manifest_add_original,c17
+duel_provider.c/reject,c17
+duel_provider.c/base_valid,c17
+duel_provider.c/prov_resolve,c17
+duel_provider.c/prov_session_open,c17
+duel_provider.c/prov_commit,c17
+duel_provider.c/prov_request_rebind,c17
+duel_provider.c/prov_next,c17
