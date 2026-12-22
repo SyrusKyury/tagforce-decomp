@@ -1,0 +1,16 @@
+../../ai/legal
+../../ai/baseline
+../../core/rules/damage
+../../core/execution/rng
+../../core/execution/rng-cursor
+../../core/execution/actions
+../../core/execution/journal
+../../core/execution/turn
+../../core/execution/pending
+../../core/execution/fault
+../../core/state/zones
+../../core/state/views
+../../core/state/ids
+../../core/state/ids2
+../../core/state/teams
+../../core/state/validate
