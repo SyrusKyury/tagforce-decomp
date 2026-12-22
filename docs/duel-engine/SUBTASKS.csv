@@ -66,7 +66,7 @@ W07-A,W07,core,W03-E,duel/core/status/model,"Status model: continuous source, te
 W07-B,W07,core,W07-A W06-H,duel/core/status/recompute,Dependency recomputation (T14: 2600/2100),T14,ACCEPTED,
 W07-C,W07,core,W07-A W05-A,duel/core/status/time,"Time model and deadlines: End Phase, Standby skip, extra turn",T15,ACCEPTED,
 W07-D,W07,core,W07-B W07-C,duel/core/status/suspend,Suspension and resume without double expiry,T14 T15,ACCEPTED,
-W07-E,W07,core,W07-A W03-D,duel/core/status/reset,"Reset policies on control change, face-down and leaving play",T04,PLANNED,
+W07-E,W07,core,W07-A W03-D,duel/core/status/reset,"Reset policies on control change, face-down and leaving play",T04,ACCEPTED,
 W07-F,W07,core,W07-A W06-H,duel/core/status/copy,Copy modes: snapshot versus linked behavior,T16,PLANNED,
 W07-G,W07,core,W07-F,duel/core/status/grants,Granted effects survive removal of an unrelated source; expiry of the copy,T16,PLANNED,
 W07-H,W07,core,W07-B,duel/core/status/cycle,STATUS_CYCLE detection within budget on oscillating modifiers,T17,PLANNED,
