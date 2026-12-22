@@ -133,7 +133,7 @@ W13-J,W13,import,W13-D W13-I,duel/import/reset,Reset of an edited card and reimp
 W14-A,W14,release,W12-B,duel/release/linux,Linux entry of the platform matrix,T24,PLANNED,
 W14-B,W14,release,W12-B,duel/release/windows,Windows entry of the platform matrix,T24,PLANNED,
 W14-C,W14,release,W12-B,duel/release/macos,macOS entry of the platform matrix,T24,PLANNED,
-W14-D,W14,release,W12-B,duel/release/browser,Browser entry of the platform matrix,T24,PLANNED,
+W14-D,W14,release,W12-B,duel/release/browser,Browser entry of the platform matrix,T24,ACCEPTED,
 W14-E,W14,release,W05-F W04-J,duel/release/save-recovery,Interrupted save exercise,T22 T23,PLANNED,
 W14-F,W14,release,W04-L W06-K,duel/release/malformed,Malformed content and malicious script exercise,T18,PLANNED,
 W14-G,W14,release,W02-F,duel/release/report-generator,"Generator of the acceptance report: toolchain, revision, scenario ids, cases reached, seeds, first differences",T01 T02,PLANNED,
