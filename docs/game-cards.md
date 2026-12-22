@@ -17,6 +17,7 @@ Take the cards out of the decks before removing a patch. A deck with a card that
 | | |
 |---|---|
 | Monsters | yes, of the main deck, Fusion and Ritual: name, text, type, attribute, level, ATK, DEF, picture |
+| Small pictures | the frame has the usual color of the kind of card: Normal, Effect, Fusion, Ritual, Spell, Trap. A monster with a rule about its own Summon is an Effect Monster |
 | Ways to Summon them | all those of the editor, see *Summons* |
 | Spells and Traps | with an effect from the editor's choices: Normal, Quick-Play, Ritual, Continuous, Field and Equip Spells, Normal and Counter Traps |
 | Effects | those made from the editor's choices in the next table, at most 4 per card. The console names the others; the card enters without them. Or the effect of a card of the game, see *Borrowing* |

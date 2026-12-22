@@ -246,8 +246,10 @@ const tests = {
     assert.deepStrictEqual(each((k) => g.e.card_get_type(k)), [11, 11, 11, 11, 0x16, 0x17, 0x16]);
     assert.deepStrictEqual(each((k) => g.e.card_get_kind(k)), [4, 4, 4, 4, 8, 9, 8]);
     assert.deepStrictEqual(each((k) => g.e.card_get_prop5_hi(k)), [0, 0, 0, 0, 5, 1, 3]);
-    assert.deepStrictEqual(each((k) => g.e.card_get_attribute(k)), [0, 0, 2, 4, 13, 14, 13]);
+    assert.deepStrictEqual(each((k) => g.e.card_get_attribute(k)), [0, 1, 2, 4, 13, 14, 13]);
     assert.deepStrictEqual(each((k) => g.e.card_get_attribute_icon(k)).slice(0, 4), [0, 0, 3, 2]);
+    assert.deepStrictEqual(cards.map((c) => GC.frameOf(c.card)), ['normal', 'effect', 'fusion', 'ritual', 'spell', 'trap', 'spell']);
+    assert.strictEqual(GC.frameOf(card(9, 'E', 0, { head: [1, 0, 11, 4, 4, 1, 0, 0], scripts: [['effect-a.lua', lua({ timing: 'summon', action: 'draw', n: 1 })]] }).card), 'effect');
     assert.deepStrictEqual(each((k) => g.e.host_card_limits(k)), [0, 3, 3, 3, 0, 0, 0]);
     assert.deepStrictEqual(each((k) => [g.e.host_card_way(k), g.e.host_card_materials(k)].join()), ["0,0", "1,2", "2,3", "0,0", "0,0", "0,0", "0,0"]);
     assert.deepStrictEqual([g.e.host_card_consume(n(1)), g.e.host_card_consume(n(2))], [3, 2]);

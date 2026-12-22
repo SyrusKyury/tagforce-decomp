@@ -2,7 +2,7 @@
 // keeps the installed patches in the browser (OPFS, folder tagforce-cards). pre.js hands the file to the game when it starts.
 //
 // The file (little endian; every offset is from its start, pictures at multiples of 16):
-//   "TFGC", version 7, number of cards, offset of the small pictures
+//   "TFGC", version 8, number of cards, offset of the small pictures
 //   per card, 112 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
 //   offsets of the name and the text (UTF-16, ended by 0), of the illustration (GIM) and of the medium picture, and four effects (two words
 //   each, see "effects" below; 0 = none). An effect can name the card of the game whose effect it uses (patch file original-effect.txt)
@@ -25,7 +25,7 @@ if (typeof module !== 'undefined' && module.exports) {
   if (!globalThis.TFCompile) require('../../../../duel/content/compile-js/compile_catalog.js');
 }
 const GC = (() => {
-  const VERSION = 7, RECORD = 112, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
+  const VERSION = 8, RECORD = 112, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
 
   // ---- which cards can enter, and why not. monsters: the ids that a material can name
   function refusal(c, monsters = new Set()) {
@@ -232,21 +232,29 @@ const GC = (() => {
     g.imageSmoothingQuality = 'high';
     g.drawImage(image, (image.width - s) / 2, (image.height - s) / 2, s, s, x, y, w, h);
   }
-  function wholeCard(w, h, image) {                      // drawn in the 108x154 of a card on the screen
+  // frame and name bar: the usual color of each kind of card
+  const FRAMES = { normal: ['#dcb04f', '#f0d38a'], effect: ['#c2622b', '#e39a68'], fusion: ['#8a4fae', '#b98bd3'], ritual: ['#3f74c4', '#86ace3'],
+    spell: ['#1f9a76', '#6cc7ab'], trap: ['#b93680', '#dc83b3'] };
+  function frameOf(c) {
+    if (c.head[0] !== 1) return c.head[0] === 2 ? 'spell' : 'trap';
+    return c.head[5] & 2 ? 'fusion' : c.head[5] & 4 ? 'ritual' : c.head[6] || c.scripts.some(([name]) => name.startsWith('summon-')) || effects(c).words.length ? 'effect' : 'normal';
+  }
+  function wholeCard(w, h, image, [frame, bar]) {        // drawn in the 108x154 of a card on the screen
     return canvas(w, h, (g) => {
       const fill = (color, ...r) => { g.fillStyle = color; g.fillRect(...r); };
       g.scale(w / 108, h / 154);
-      fill('#3b2b1c', 0, 0, 108, 154); fill('#cda766', 4, 4, 100, 146); fill('#ecd9ab', 8, 9, 92, 14);
+      fill('#3b2b1c', 0, 0, 108, 154); fill(frame, 4, 4, 100, 146); fill(bar, 8, 9, 92, 14);
       fill('#5c4426', 13, 32, 82, 82); picture(g, image, 15, 34, 78, 78); fill('#f0e2bd', 8, 119, 92, 26);
     });
   }
-  async function draw(card, art) {
+  async function draw(card, art, like) {
+    const frame = FRAMES[like && card.head[0] === 1 && frameOf(card) === 'normal' ? 'effect' : frameOf(card)];
     let image = null;
     if (art) try { image = await createImageBitmap(new Blob([art.bytes], { type: art.type })); } catch (e) { image = null; }
     return {
       picture: canvas(78, 78, (g) => picture(g, image, 0, 0, 78, 78)),
       strip: canvas(96, 12, (g) => { g.font = '600 10px "Liberation Sans", Arial, sans-serif'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(Array.from(card.name).slice(0, NAME_MAX).join(''), 1, 6.5, 77); }),
-      medium: wholeCard(64, 64, image), small: wholeCard(TILE_W, TILE_H, image),
+      medium: wholeCard(64, 64, image, frame), small: wholeCard(TILE_W, TILE_H, image, frame),
     };
   }
 
@@ -291,7 +299,7 @@ const GC = (() => {
   }
   async function rebuild(s) {
     const all = await cards(s), ready = [...all].filter(([, c]) => !c.why), full = giveSlots(s.slots, ready.map(([id]) => id)), list = [];
-    for (const [id, c] of ready) if (id in s.slots) list.push({ slot: s.slots[id], card: c.card, like: c.like, ...await draw(c.card, c.art) });
+    for (const [id, c] of ready) if (id in s.slots) list.push({ slot: s.slots[id], card: c.card, like: c.like, ...await draw(c.card, c.art, c.like) });
     const bytes = build(list.sort((a, b) => a.slot - b.slot));
     await write('state.json', JSON.stringify(s));        // first the slots: a file must never use one that is not remembered
     await write('cards.bin', bytes);
@@ -338,6 +346,6 @@ const GC = (() => {
     }
     return out;
   }
-  return { SLOTS, numbers, refusal, effects, summoning, refresh, dxt1, rgb565, gim, cutUp, build, giveSlots, state, open, install, remove, setEnabled };
+  return { SLOTS, numbers, frameOf, refusal, effects, summoning, refresh, dxt1, rgb565, gim, cutUp, build, giveSlots, state, open, install, remove, setEnabled };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = GC;

@@ -132,7 +132,7 @@ static const char *problem(u32 size)
 
     if (size < HEADER_BYTES || memcmp(file, "TFGC", 4) != 0)
         return "not a card file";
-    if (rd32(file + 4) != 7)
+    if (rd32(file + 4) != 8)
         return "made for another version";
     n = rd32(file + 8);
     if (n < 1 || n > HOST_CARDS_MAX || size < HEADER_BYTES + n * RECORD_BYTES)
@@ -244,8 +244,8 @@ void host_cards_install(CardDb *db)
         p->atk = rd16(r + 4);
         p->def = rd16(r + 6);
         p->in_game = 1;
-        /* 0 Normal, 1 Effect, 2 Fusion, 3 Fusion with an effect, 4 Ritual, 5 with an effect, 13 Spell, 14 Trap */
-        p->attribute = r[56] >= HOST_CARD_SPELL ? 10 + r[56] : 2 * r[56] + (rd32(r + 24) != 0);
+        /* a rule about its Summon makes it an Effect Monster too. 0 Normal, 1 Effect, 2 Fusion, 3 Fusion with an effect, 4 Ritual, 5 with an effect, 13 Spell, 14 Trap */
+        p->attribute = r[56] >= HOST_CARD_SPELL ? 10 + r[56] : 2 * r[56] + (rd32(r + 24) != 0 || (r[56] == HOST_CARD_MAIN && (r[58] != 0 || r[59] != HOST_WAY_NONE)));
         p->prop5_hi = r[57];
         p->kind = r[3];
         p->level = r[1];

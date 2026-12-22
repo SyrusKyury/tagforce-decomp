@@ -899,7 +899,13 @@ flag = 0;
 #ifdef __MWERKS__ /* declaração só para o matching; o port usa o protótipo do arquivo */
             extern int func_08822838(void *, unsigned short, int);
 #endif
+#ifdef __MWERKS__
             func_08822838(msg, arg, (unsigned short)(arg >> 16));
+#else
+            /* port: without a prototype arg goes on whole, and wasm leaves it to the caller to cut it to the 16 bits of the card: the
+               window showed the card of an entry far behind the list */
+            func_08822838(msg, (unsigned short)arg, (unsigned short)(arg >> 16));
+#endif
         }
         dd_info_select_uid(arg & 0xFFFF);
         break;
