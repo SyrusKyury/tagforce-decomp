@@ -1,0 +1,27 @@
+# Handoff W03-D
+
+- **Work ID and status:** W03-D, implemented, submitted for acceptance by the maintainer.
+- **Author, coordinator and independent reviewer:** author an LLM agent (Claude Code) supervised by the maintainer
+  SyrusKyury; coordinator the maintainer; independent reviewer not assigned. This is **not an independent review**.
+- **UTC timestamp and authoritative claim reference:** 2026-12-22; claim SyrusKyury/tagforce-decomp#95.
+- **Repository, branch, starting SHA and final SHA:** SyrusKyury/tagforce-decomp, branch `agent/W03-D`, starting SHA `c3a9b84b`;
+  the final SHA is the head of the pull request.
+- **Claimed paths and actual changes:** duel/core/state/control/{duel_control.h,duel_control.c,test_duel_control.c,run_tests.py,deps.txt,inventory.csv,function-tests.csv}
+- **Requirement IDs, test IDs and decision records:** see the part's row in `docs/duel-engine/SUBTASKS.csv`. No decision record.
+- **Evidence with revision, symbol, fixture and confidence:** the synthetic fixtures and tests in the changed paths. No game data.
+- **Behavioral change or preserved invariant:** Owner, controller and holder per instance as three independent facts; dense registration in id order; return_to_owner when leaving play; players checked against the 2/4 seat layout; failed calls leave the table unchanged
+- **Alternatives considered and failed hypotheses:** none beyond the choices named in the files.
+- **Exact commands, tool versions, platform, seeds and exit codes:** Linux (Fedora), Python 3.13, gcc 15.2. run_tests.py: 7 tests PASS, map (9,23), gcc strict only
+- **Expected and observed results, first divergence and reproduction steps:** the commands above pass on the PR head.
+  Negative cases covered: out-of-order and full registration, unknown instance/player, zero id, null, bad player counts
+- **Tests not run and reasons:** sanitizers, clang-format, static analysis, second compiler; the rules for WHEN control returns (effects duration) belong to later parts
+- **Dependencies, conflicts and blockers:** none.
+- **Compatibility impact and rollback steps:** new files only under the claimed path; roll back by reverting the commit.
+- **Next safe action:** W03-G snapshots can record these three facts
+- **Acceptance decision and evidence link:** the maintainer's blanket delegation (2026-12-22); not an independent review.
+
+Use “not run” for missing execution evidence and “unknown” for unresolved semantics.
+
+## C quality evidence
+
+C code and function mapping: see the files above; where a part adds no C code this section does not apply.
