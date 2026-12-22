@@ -1,0 +1,26 @@
+function,configuration,test,contract,counterexample
+duel_translate.c/timeline_init,c17,bad_header_parameters_and_arguments_are_refused,Empty timeline,Stale entries
+duel_translate.c/timeline_init,c17,the_three_captures_become_one_ordered_trace,Empty timeline,Stale entries
+duel_translate.c/timeline_add,c17,the_three_captures_become_one_ordered_trace,Bounded append of known streams,Overflow or unknown stream
+duel_translate.c/timeline_add,c17,bad_header_parameters_and_arguments_are_refused,Bounded append of known streams,Overflow or unknown stream
+duel_translate.c/is_digest,c17,the_header_and_records_form_one_trace_text,64 lowercase hex,Malformed digest in trace
+duel_translate.c/is_digest,c17,bad_header_parameters_and_arguments_are_refused,64 lowercase hex,Malformed digest in trace
+duel_translate.c/is_digest,c17,a_failing_or_malformed_state_hash_is_an_error,64 lowercase hex,Malformed digest in trace
+duel_translate.c/name_ok,c17,the_header_and_records_form_one_trace_text,Schema name patterns,Invalid duel or algorithm name
+duel_translate.c/name_ok,c17,bad_header_parameters_and_arguments_are_refused,Schema name patterns,Invalid duel or algorithm name
+duel_translate.c/revision_ok,c17,the_header_and_records_form_one_trace_text,1..64 safe characters,Quote injection in header
+duel_translate.c/revision_ok,c17,bad_header_parameters_and_arguments_are_refused,1..64 safe characters,Quote injection in header
+duel_translate.c/trans_header,c17,the_header_and_records_form_one_trace_text,"Valid header line, seed as decimal text",Invalid header written
+duel_translate.c/trans_header,c17,bad_header_parameters_and_arguments_are_refused,"Valid header line, seed as decimal text",Invalid header written
+duel_translate.c/fail,c17,a_timeline_that_skips_repeats_or_reorders_a_record_is_refused,Output cleared and length zero on error,Partial trace left
+duel_translate.c/fail,c17,a_lossy_capture_cannot_make_a_trace,Output cleared and length zero on error,Partial trace left
+duel_translate.c/fail,c17,a_failing_or_malformed_state_hash_is_an_error,Output cleared and length zero on error,Partial trace left
+duel_translate.c/fail,c17,a_small_output_buffer_is_refused_without_partial_text,Output cleared and length zero on error,Partial trace left
+duel_translate.c/trans_build,c17,the_three_captures_become_one_ordered_trace,"Every record once in timeline order with cause, revision, cursor and hash",Reordered or lossy trace
+duel_translate.c/trans_build,c17,the_header_and_records_form_one_trace_text,"Every record once in timeline order with cause, revision, cursor and hash",Reordered or lossy trace
+duel_translate.c/trans_build,c17,a_timeline_that_skips_repeats_or_reorders_a_record_is_refused,"Every record once in timeline order with cause, revision, cursor and hash",Reordered or lossy trace
+duel_translate.c/trans_build,c17,a_lossy_capture_cannot_make_a_trace,"Every record once in timeline order with cause, revision, cursor and hash",Reordered or lossy trace
+duel_translate.c/trans_build,c17,a_failing_or_malformed_state_hash_is_an_error,"Every record once in timeline order with cause, revision, cursor and hash",Reordered or lossy trace
+duel_translate.c/trans_build,c17,a_small_output_buffer_is_refused_without_partial_text,"Every record once in timeline order with cause, revision, cursor and hash",Reordered or lossy trace
+duel_translate.c/trans_build,c17,an_empty_timeline_makes_an_empty_trace_body,"Every record once in timeline order with cause, revision, cursor and hash",Reordered or lossy trace
+duel_translate.c/trans_build,c17,bad_header_parameters_and_arguments_are_refused,"Every record once in timeline order with cause, revision, cursor and hash",Reordered or lossy trace
