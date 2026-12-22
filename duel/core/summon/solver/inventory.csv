@@ -1,0 +1,5 @@
+function,configuration
+duel_solver.c/fits,c17
+duel_solver.c/complete_ok,c17
+duel_solver.c/dfs,c17
+duel_solver.c/solver_solve,c17
