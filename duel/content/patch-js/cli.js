@@ -31,6 +31,7 @@ async function main([output, ...sources]) {
   console.log(JSON.stringify({
     count: merged.count, replaced: merged.replaced, refused: opened.map((o) => o.refused), files: opened.map((o) => o.files.map((f) => f.path).sort()),
     art: opened.map((o) => Object.fromEntries(Object.entries(o.art).map(([id, a]) => [id, [a.type, a.width, a.height, a.bytes.length]]))),
+    like: opened.map((o) => o.like || {}),
   }));
 }
 main(process.argv.slice(2)).catch((e) => {

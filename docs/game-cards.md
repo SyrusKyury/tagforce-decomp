@@ -17,11 +17,25 @@ Take the cards out of the decks before removing a patch. A deck with a card that
 | | |
 |---|---|
 | Monsters of the main deck | yes, as Normal Monsters: name, text, type, attribute, level, ATK, DEF, picture |
-| Effects | **no**: the text is shown, nothing happens |
+| Effects | only by borrowing: a card with `original-effect.txt` uses the effect of a card of the game (see below). **Not seen working in a duel yet.** Otherwise the text is shown and nothing happens |
 | Spells, Traps, Fusion and Ritual Monsters, monsters that cannot be Normal Summoned | refused, with the reason |
 | How many | 120, counting every card ever installed in that browser |
 | Shops, passwords, trades, card album, opponents' decks | the cards do not appear there |
 | Name and text | cut at 40 and 500 characters |
+
+## Borrowing the effect of a card of the game
+
+Put a file `original-effect.txt` in the card's folder with one number from 4000 to 6956, the number of the game's card whose effect should run
+(the card numbers of the game's own tables; the effect tables of the duel are sorted by them). The text of the card is yours; the duel
+resolves its effect with the functions of that card.
+
+- Without the file nothing changes. A number outside 4000..6956, or anything else in the file, is reported in the console and the card enters
+  without an effect.
+- `src/libduel_eng/card_desc.c` (`duel_card_desc`) asks `host_card_effect_donor(id)` (`platform/pc/cards.c`) and looks up that number instead
+  of the card's own; the other cards, and every card without a donor, get their own number back. The lines are under `#ifndef __MWERKS__`.
+- **Unknown, not tested in a duel:** some of the game's effect handlers read the card's number or compare it with lists of the game's cards,
+  and may answer differently for a card of yours. Try a simple donor first (a monster whose effect only draws or gives ATK) and send the
+  *Save report* if the duel misbehaves.
 
 ## How
 

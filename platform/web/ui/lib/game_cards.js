@@ -4,7 +4,8 @@
 // The file (little endian; every offset is from its start, pictures at multiples of 16):
 //   "TFGC", version 1, number of cards, offset of the small pictures
 //   per card, 32 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
-//   offsets of the name and the text (UTF-16, ended by 0), of the illustration (GIM) and of the medium picture, 8 bytes unused
+//   offsets of the name and the text (UTF-16, ended by 0), of the illustration (GIM) and of the medium picture, then the number (u16) of
+//   the game's card whose effect it uses (0 = none; patch file original-effect.txt), 6 bytes unused
 //   the pictures have the formats of the game's own files (docs/formats.md):
 //   - illustration: GIM, 128x64 DXT1. It holds the 78x78 picture and the 96x12 name strip in the pieces of src/BOOT/cardlist.c
 //   - medium picture: the whole card, 64x64 DXT1 without a header
@@ -134,6 +135,7 @@ const GC = (() => {
       out.set([c.slot, c.card.head[4], c.card.head[2], c.card.head[3]], o);
       v.setUint16(o + 4, stat(c.card.atk), true); v.setUint16(o + 6, stat(c.card.def), true);
       offsets.forEach((n, k) => v.setUint32(o + 8 + 4 * k, n, true));
+      v.setUint16(o + 24, c.like || 0, true);            // the game's card whose effect it uses, 0 = none
     });
     let pos = 16 + 32 * cards.length;
     for (const p of parts) { out.set(p, pos); pos += p.length; }
@@ -191,7 +193,7 @@ const GC = (() => {
     for (const name of s.order) {
       if (s.disabled.includes(name)) continue;
       const p = await open(name);
-      p.catalog.cards.forEach((c) => byId.set(c.id, { card: c, art: p.art[c.id], why: refusal(c) }));
+      p.catalog.cards.forEach((c) => byId.set(c.id, { card: c, art: p.art[c.id], like: (p.like || {})[c.id] || 0, why: refusal(c) }));
     }
     return byId;
   }
@@ -209,7 +211,7 @@ const GC = (() => {
   }
   async function rebuild(s) {
     const all = await cards(s), ready = [...all].filter(([, c]) => !c.why), full = giveSlots(s.slots, ready.map(([id]) => id)), list = [];
-    for (const [id, c] of ready) if (id in s.slots) list.push({ slot: s.slots[id], card: c.card, ...await draw(c.card, c.art) });
+    for (const [id, c] of ready) if (id in s.slots) list.push({ slot: s.slots[id], card: c.card, like: c.like, ...await draw(c.card, c.art) });
     const bytes = build(list.sort((a, b) => a.slot - b.slot));
     await write('state.json', JSON.stringify(s));        // first the slots: a file must never use one that is not remembered
     await write('cards.bin', bytes);

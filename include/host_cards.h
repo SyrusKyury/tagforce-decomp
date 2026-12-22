@@ -27,4 +27,8 @@ int host_card_tile(int id);
 /* The GIM with the small pictures when `page` is HOST_CARDS_TILE_PAGE, else 0. */
 void *host_card_atlas(int page);
 
+/* The card whose effect a card of the player uses (patch file original-effect.txt), as the number the duel's effect tables are
+   sorted by; the same number when the card is the game's or has no donor. Only duel_card_desc (libduel_eng) asks. */
+int host_card_effect_donor(int id);
+
 #endif
