@@ -1,0 +1,41 @@
+function,configuration,test,contract,counterexample
+duel_serialize.c/rotr,c17,sha256_matches_the_standard_vectors,Rotate right as in FIPS 180-4,Rotate left
+duel_serialize.c/sha256_block,c17,sha256_matches_the_standard_vectors,One compression round matches the standard,Wrong constants
+duel_serialize.c/sha256_init,c17,sha256_matches_the_standard_vectors,Initial hash values,Wrong IV
+duel_serialize.c/sha256_update,c17,sha256_matches_the_standard_vectors,Streaming equals one-shot,Drop partial block
+duel_serialize.c/sha256_final,c17,sha256_matches_the_standard_vectors,"Padding and length, two-block case",Bad length bits
+duel_serialize.c/sha256_to_hex,c17,sha256_matches_the_standard_vectors,64 lowercase hex plus terminator,Uppercase
+duel_serialize.c/fail,c17,keys_must_strictly_increase,First error sticks,Overwrite first error
+duel_serialize.c/put,c17,limits_overflow_depth_and_null_arguments,Overflow reported,Write past buffer
+duel_serialize.c/utf8_text_ok,c17,arrays_escaping_and_utf8_checks,"Rejects bad UTF-8, controls, surrogates, overlong",Accept 0xC0 0xAF
+duel_serialize.c/put_quoted,c17,arrays_escaping_and_utf8_checks,Escapes quote and backslash,Emit raw
+duel_serialize.c/begin_value,c17,misplaced_values_and_unfinished_text_are_rejected,Value only where allowed,Second root
+duel_serialize.c/end_value,c17,misplaced_values_and_unfinished_text_are_rejected,Root completes once,Reopen
+duel_serialize.c/canon_init,c17,limits_overflow_depth_and_null_arguments,Rejects null and zero capacity,Zero cap
+duel_serialize.c/begin_container,c17,limits_overflow_depth_and_null_arguments,Depth limit,Overflow stack
+duel_serialize.c/end_container,c17,misplaced_values_and_unfinished_text_are_rejected,Mismatch rejected,Close wrong kind
+duel_serialize.c/canon_begin_object,c17,state_hash_matches_the_python_golden_vectors,Object opens,Wrong brace
+duel_serialize.c/canon_end_object,c17,state_hash_matches_the_python_golden_vectors,Object closes,Wrong brace
+duel_serialize.c/canon_begin_array,c17,state_hash_matches_the_python_golden_vectors,Array opens,Wrong brace
+duel_serialize.c/canon_end_array,c17,state_hash_matches_the_python_golden_vectors,Array closes,Wrong brace
+duel_serialize.c/canon_key,c17,keys_must_strictly_increase,Strictly increasing keys,Allow duplicates
+duel_serialize.c/put_decimal,c17,state_hash_matches_the_python_golden_vectors,Decimal with no leading zero,Pad
+duel_serialize.c/canon_u32,c17,state_hash_matches_the_python_golden_vectors,u32 as decimal,Hex
+duel_serialize.c/canon_u64_text,c17,state_hash_matches_the_python_golden_vectors,64-bit as decimal text,JSON number
+duel_serialize.c/canon_string,c17,arrays_escaping_and_utf8_checks,Strings quoted and checked,No check
+duel_serialize.c/canon_finish,c17,a_failed_writer_never_yields_a_hash,Only after the root closes,Return partial text
+duel_serialize.c/canon_state_hash,c17,state_hash_matches_the_python_golden_vectors,"Domain tag, newline, text",Skip tag
+duel_serialize.c/canon_begin_object,c17,limits_overflow_depth_and_null_arguments,Rejects bad calls,Crash
+duel_serialize.c/canon_end_object,c17,limits_overflow_depth_and_null_arguments,Rejects bad calls,Crash
+duel_serialize.c/canon_begin_array,c17,limits_overflow_depth_and_null_arguments,Rejects bad calls,Crash
+duel_serialize.c/canon_end_array,c17,limits_overflow_depth_and_null_arguments,Rejects bad calls,Crash
+duel_serialize.c/canon_key,c17,limits_overflow_depth_and_null_arguments,Rejects bad calls,Crash
+duel_serialize.c/canon_u32,c17,limits_overflow_depth_and_null_arguments,Rejects bad calls,Crash
+duel_serialize.c/canon_u64_text,c17,limits_overflow_depth_and_null_arguments,Rejects bad calls,Crash
+duel_serialize.c/canon_string,c17,limits_overflow_depth_and_null_arguments,Rejects bad calls,Crash
+duel_serialize.c/canon_state_hash,c17,a_failed_writer_never_yields_a_hash,Rejects bad calls,Crash
+duel_serialize.c/canon_finish,c17,misplaced_values_and_unfinished_text_are_rejected,Rejects bad calls,Crash
+duel_serialize.c/canon_key,c17,misplaced_values_and_unfinished_text_are_rejected,Rejects bad calls,Crash
+duel_serialize.c/canon_u32,c17,misplaced_values_and_unfinished_text_are_rejected,Rejects bad calls,Crash
+duel_serialize.c/canon_end_object,c17,misplaced_values_and_unfinished_text_are_rejected,Rejects bad calls,Crash
+duel_serialize.c/canon_end_array,c17,misplaced_values_and_unfinished_text_are_rejected,Rejects bad calls,Crash
