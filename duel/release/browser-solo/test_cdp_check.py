@@ -81,6 +81,13 @@ class CdpTests(unittest.TestCase):
         with mock.patch.object(cdp_check, "find_chrome", return_value="/x"), mock.patch.object(cdp_check.build_demo, "find_env", return_value=None):
             self.assertEqual(cdp_check.main(), 2)
 
+    def test_the_debugging_port_is_one_the_system_gives_free(self):
+        ports = {cdp_check.free_port() for _ in range(5)}
+        self.assertTrue(all(1024 <= p < 65536 for p in ports))
+        port = cdp_check.free_port()
+        with socket.socket() as taken:                                   # a port that is free can be bound at once
+            taken.bind(("127.0.0.1", port))
+
 
 if __name__ == "__main__":
     unittest.main()

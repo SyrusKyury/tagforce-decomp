@@ -33,6 +33,13 @@ sys.path.insert(0, str(HERE))
 import build_demo  # noqa: E402
 
 
+def free_port():
+    """A port the system says is free now (a port derived from the process id could be taken on a busy runner)."""
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
 def find_chrome():
     if os.environ.get("CHROME") and Path(os.environ["CHROME"]).exists():
         return os.environ["CHROME"]
@@ -153,7 +160,7 @@ def main():
         data = bytearray((HERE / "sample.tfcards").read_bytes())
         data[len(data) // 2] ^= 0x55
         damaged.write_bytes(bytes(data))
-        port = 9300 + os.getpid() % 500
+        port = free_port()
         proc = subprocess.Popen([chrome, "--headless=new", "--no-sandbox", "--disable-gpu", f"--remote-debugging-port={port}",
                                  f"--user-data-dir={Path(tmp) / 'profile'}", "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
