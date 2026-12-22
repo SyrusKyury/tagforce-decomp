@@ -37,6 +37,12 @@ LIMITS = [
     ("Scripts", "duel/lua/malicious/lua_malicious.h", "MALG_MAX_PATTERN", "bytes of a string pattern"),
     ("Scripts", "duel/lua/malicious/lua_malicious.h", "MALG_MAX_SUBJECT", "bytes matched against a pattern"),
     ("Scripts", "duel/lua/malicious/lua_malicious.h", "MALG_MAX_QUANTIFIERS", "quantifiers in a pattern"),
+    ("Scripts", "duel/lua/effects/lua_effects.h", "LCARD_INSTRUCTIONS", "instructions of one script call"),
+    ("Scripts", "duel/lua/effects/lua_effects.h", "LCARD_FILE_MAX", "bytes of one script file"),
+    ("Cards", "duel/core/board/duel_board.h", "CARD_EFFECTS_MAX", "effects of one card"),
+    ("Cards", "duel/core/board/duel_board.h", "CARD_AURAS_MAX", "continuous effects of one card"),
+    ("Cards", "duel/content/compile/compile_catalog.py", "MAX_ARCHETYPES", "different archetypes in one catalog"),
+    ("Cards", "duel/catalog/duel_catalog.h", "CATALOG_CARDS_MAX", "cards in one catalog"),
     ("Duel state", "duel/core/state/ids/duel_ids.h", "IDS_MAX_INSTANCES", "card instances in a duel"),
     ("Duel state", "duel/core/state/teams/duel_teams.h", "TEAMS_MAX_PLAYERS", "players in a duel"),
     ("Duel state", "duel/core/rules/chain-model/duel_chain.h", "CHAIN_MAX_LINKS", "links in one chain"),
@@ -52,6 +58,7 @@ LIMITS = [
 FORMATS = [
     ("Card definition", "card.toml (TOML subset of the content package specification), UTF-8", "validated by the schema"),
     ("Card script", "Lua 5.4 in a restricted sandbox with an instruction, memory and recursion budget", "run in a fresh sandbox"),
+    ("Card catalog", "TFCC version 1, compiled from card folders by duel/content/compile", "a refused card is listed and kept out"),
     ("Artwork", "PNG and JPEG (structure walked: signature, header, data, end marker; bounds checked)", "decoded only by the media worker"),
     ("Animated artwork", "GIF, APNG and animated WebP are probed structurally (frames, duration); not decoded", "optional, skipped on failure"),
     ("Summon and attack clips", "files named summon.* and attack.* discovered next to the card; video extensions flagged", "optional, never change the duel"),
@@ -61,7 +68,7 @@ FORMATS = [
 ]
 
 GAPS = [
-    ("U-W12K-1", "Solo duel rules are a synthetic subset (no tribute, set, spells, traps or chains in the full flow)."),
+    ("U-W12K-1", "The solo and Tag drivers play synthetic cards only. Cards of a catalog are played through duel/bridge/session, which no host calls yet."),
     ("U-W12L-1", "Tag Duel sharing rules at a partner rotation are not verified against the original (Q01 open)."),
     ("U-W11H-1", "The media presenter is not interleaved with duel advancement; media is not wired into the wasm build."),
     ("U-W13G-1", "Original monster effects are migrated as opaque original code; running each one is not shown."),
