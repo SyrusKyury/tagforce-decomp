@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Builds this directory's C17 sources with strict diagnostics and sanitizers, runs the tests and reconciles the
+function inventory with the executed assertions (docs/duel-engine/quality/check_mapping.py). Stdlib only.
+
+usage: run_tests.py            exit 0 only when every test passed and every function is mapped to a passing test
+Test names are the lines "PASS <name>" printed by the test program; any other output line is shown as is.
+"""
+import csv
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+CHECK = next(p for p in HERE.parents if (p / "docs" / "duel-engine" / "quality" / "check_mapping.py").exists()) \
+    / "docs" / "duel-engine" / "quality" / "check_mapping.py"
+FLAGS = ["-std=c17", "-Wall", "-Wextra", "-Wpedantic", "-Wconversion", "-Wshadow", "-Werror", "-O1", "-g"]
+SANITIZE = ["-fsanitize=address,undefined", "-fno-sanitize-recover=all"]
+
+
+def main():
+    sources = sorted(str(p) for p in HERE.glob("*.c"))
+    revision = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=HERE, capture_output=True, text=True).stdout.strip() or "unknown"
+    with tempfile.TemporaryDirectory() as tmp:
+        exe = str(Path(tmp) / "tests")
+        evidence = "gcc strict + asan + ubsan"
+        cc = subprocess.run(["gcc", *FLAGS, *SANITIZE, f"-I{HERE}", *sources, "-o", exe], capture_output=True, text=True)
+        if cc.returncode:
+            # A host without the sanitizer runtimes still gets the strict build; the evidence says so.
+            cc = subprocess.run(["gcc", *FLAGS, f"-I{HERE}", *sources, "-o", exe], capture_output=True, text=True)
+            evidence = "gcc strict only (sanitizer runtimes not available on this host)"
+            if cc.returncode:
+                print(cc.stderr)
+                return 1
+        print(f"build: {evidence}")
+        run = subprocess.run([exe], capture_output=True, text=True)
+        print(run.stdout, end="")
+        if run.returncode:
+            print(run.stderr)
+            print(f"tests exited with {run.returncode}")
+            return 1
+        passed = [ln[5:] for ln in run.stdout.splitlines() if ln.startswith("PASS ")]
+        results = Path(tmp) / "results.csv"
+        with results.open("w", newline="") as fh:
+            w = csv.writer(fh)
+            w.writerow(["configuration", "test", "revision", "status", "evidence"])
+            for name in passed:
+                w.writerow(["c17", name, revision, "PASS", evidence])
+        chk = subprocess.run([sys.executable, str(CHECK), str(HERE / "inventory.csv"), str(HERE / "function-tests.csv"),
+                              str(results), revision], capture_output=True, text=True)
+        print(chk.stdout.strip() or chk.stderr.strip())
+        return chk.returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main())
