@@ -118,6 +118,7 @@ static void test_declare_limits_and_arguments(void)
     CHECK(targets_recheck(&s, &ids, &zones, &c) == TARGETS_OK && c.resolves == 0);              /* no targets: nothing to resolve for */
     CHECK(targets_declare(&s, zero, MON1, 0u) == TARGETS_INVALID_ARGUMENT && s.count == 0u);
     CHECK(targets_declare(NULL, a, MON1, 0u) == TARGETS_INVALID_ARGUMENT);
+    CHECK(TARGETS_MAX == 31u);      /* the widest selection of duel_0884C718: kinds 7 to 0x25 ask for 1 to 31 cards */
     for (uint32_t i = 0u; i < TARGETS_MAX; i++) {
         CHECK(targets_declare(&s, a, MON1, 0u) == TARGETS_OK);
     }

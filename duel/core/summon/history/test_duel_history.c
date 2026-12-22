@@ -72,6 +72,9 @@ static void test_revival_needs_a_proper_summon_not_a_direct_transfer(void)
     CHECK(history_revival_allowed(&h, 10u) == 1);                          /* properly summoned */
     CHECK(history_revival_allowed(&h, 11u) == 0);                          /* the summon was negated: not proper */
     CHECK(history_revival_allowed(&h, 12u) == 0 && history_latest(&h, 12u, 1u) == NULL);   /* sent to the graveyard directly: no record */
+    ok.proper = 0u;                                                        /* completed, but without its procedure */
+    CHECK(history_record(&h, &j, &ok, 13u, 1u, 0u, ORIGIN_BY_EFFECT, 9u) == HISTORY_OK);
+    CHECK(history_latest(&h, 13u, 1u)->completed == 1u && history_revival_allowed(&h, 13u) == 0);
     PASS("revival_is_allowed_after_a_proper_summon_and_refused_after_a_negation_or_a_direct_transfer");
 }
 
