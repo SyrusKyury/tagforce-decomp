@@ -231,6 +231,10 @@ def editor(page, tmp):
     preview("Ready")
     page.shot("editor.png")
     page.shot("editor-phone.png", 390, 844)
+    fill("e-donor", "12")
+    click("#e-form button[type=submit]")
+    page.expect("a wrong number for the effect of a card of the game is explained and not saved", "four digits" in wait("document.getElementById('e-message').textContent") and not ev("document.getElementById('editor').hidden"))
+    fill("e-donor", "4546")
     click("#e-form button[type=submit]")
     page.expect("the card is saved", wait("document.getElementById('message').textContent") == 'Volpe "Rossa" saved in My cards.', page.text("#message"))
 
@@ -241,6 +245,7 @@ def editor(page, tmp):
     click("#cards button", "Edit")
     page.expect("the effect opens as choices again", ev("document.querySelector('[data-part=timing]').value + document.querySelector('[data-part=n]').value") == "destroyed_battle2")
     page.expect("the fields hold the saved card", ev("document.getElementById('e-id').value + document.getElementById('e-text').value") == "custom.volpe-rossaPrima riga\nSeconda riga")
+    page.expect("the number of the game's card whose effect it uses comes back", ev("document.getElementById('e-donor').value") == "4546")
     click("#e-scripts button", "Edit the script")
     ev("(() => { const a = document.querySelector('#e-scripts textarea'); a.value = a.value.replace('ctx:draw(', 'ctx:draw(('); a.dispatchEvent(new Event('input', {bubbles: true})); })()")
     page.expect("a mistake in the script names the line", preview("effect-e1.lua:6:"), page.text("#e-preview"))
@@ -275,7 +280,7 @@ def editor(page, tmp):
     with zipfile.ZipFile(out) as z:
         names = sorted(z.namelist())
         page.expect("the patch is a normal zip of card folders", z.testzip() is None and names == ["lampo/card.toml", "lampo/effect-e1.lua",
-                    "volpe-rossa/artwork.png", "volpe-rossa/card.toml", "volpe-rossa/effect-e1.lua"], str(names))
+                    "volpe-rossa/artwork.png", "volpe-rossa/card.toml", "volpe-rossa/effect-e1.lua", "volpe-rossa/original-effect.txt"], str(names))
     page.shot("editor-cards.png")
     click("#patches button", "Remove")
     wait("document.getElementById('patches-section').hidden")

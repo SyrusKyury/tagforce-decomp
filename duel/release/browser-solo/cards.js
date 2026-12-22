@@ -139,6 +139,7 @@
     TFEditor.open({
       card: id ? parse(inside.find((f) => f.path === "card.toml")) : { id: "custom.card", name: "", type: "monster" },
       scripts: scripts.map((f) => [f.path, new TextDecoder().decode(f.bytes)]), art: picture, isNew: !id,
+      donor: ((inside.find((f) => f.path === "original-effect.txt") || {}).bytes ? new TextDecoder().decode(inside.find((f) => f.path === "original-effect.txt").bytes).trim() : ""),
     }, {
       check: checkDraft,
       preview: (draft, why) => tile(cardLike(draft.card), draft.art, why === null ? { state: "deck" } : { state: "problem", why }),
