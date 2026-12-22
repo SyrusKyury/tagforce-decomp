@@ -1,0 +1,10 @@
+function,configuration
+duel_checkpoint.c/encode_events,c17
+duel_checkpoint.c/checkpoint_encode,c17
+duel_checkpoint.c/checkpoint_verify,c17
+duel_checkpoint.c/checkpoint_write,c17
+duel_checkpoint.c/stdio_write,c17
+duel_checkpoint.c/stdio_read,c17
+duel_checkpoint.c/stdio_replace,c17
+duel_checkpoint.c/stdio_remove,c17
+duel_checkpoint.c/checkpoint_stdio_store,c17
