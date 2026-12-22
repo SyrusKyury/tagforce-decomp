@@ -92,11 +92,14 @@ def node_run(tmp, env):
     return ("ok", "".join(o.stdout for o in outs)) if not bad else ("run failed", bad[0].stderr[-1000:])
 
 
+WEB_FLAGS = ["-sENVIRONMENT=web", "-sMODULARIZE=1", "-sEXPORT_NAME=createSolo", "-sSINGLE_FILE=1", "-sWASM_ASYNC_COMPILATION=0",
+             "-sEXPORTED_FUNCTIONS=_tf1_solo_run,_tf1_tag_run,_tf1_custom_run,_tf1_catalog_run,_malloc,_free,_main",
+             "-sEXPORTED_RUNTIME_METHODS=UTF8ToString,stringToUTF8,lengthBytesUTF8,ccall,HEAPU8"]
+
+
 def browser(tmp, env, keep):
     js = str(Path(tmp) / "solo.js")
-    cc = emcc_build(env, js, ["-sENVIRONMENT=web", "-sMODULARIZE=1", "-sEXPORT_NAME=createSolo", "-sSINGLE_FILE=1",
-                              "-sWASM_ASYNC_COMPILATION=0", "-sEXPORTED_FUNCTIONS=_tf1_solo_run,_tf1_tag_run,_tf1_custom_run,_tf1_catalog_run,_malloc,_free,_main",
-                              "-sEXPORTED_RUNTIME_METHODS=UTF8ToString,stringToUTF8,lengthBytesUTF8,ccall,HEAPU8"])
+    cc = emcc_build(env, js, WEB_FLAGS)
     if cc.returncode:
         return "build failed: " + cc.stderr[-1500:]
     shutil.copy(HERE / "index.html", Path(tmp) / "index.html")
