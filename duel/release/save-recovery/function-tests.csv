@@ -1,0 +1,6 @@
+function,configuration,test,contract,counterexample
+save_recovery.c/save_recover,c17,a_crash_at_every_storage_step_and_every_torn_length_leaves_the_old_save_and_a_finished_save_the_new_one,"Old or new, temp removed",Garbage save
+save_recovery.c/save_recover,c17,a_crash_after_the_replace_keeps_the_new_save,New save kept,Lost save
+save_recovery.c/save_recover,c17,an_interrupted_first_save_is_reported_as_no_save_and_the_target_is_untouched,No save reported,Half loaded
+save_recovery.c/save_recover,c17,a_damaged_save_file_is_reported_as_corrupt_and_never_half_loaded,Corrupt reported,Half loaded
+save_recovery.c/save_recover,c17,a_stale_file_that_cannot_be_removed_and_bad_arguments_are_reported,Cleanup failure and arguments,Crash
