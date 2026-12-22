@@ -1,0 +1,9 @@
+function,configuration,test,contract,counterexample
+duel_negotiate.c/version_compare,c17,versions_compare_by_major_then_minor,Orders by major then minor,Compare minor only
+duel_negotiate.c/negotiate,c17,compatible_versions_agree_on_the_capability_intersection,Agreement is intersection of offered and wanted,Union
+duel_negotiate.c/negotiate,c17,a_newer_engine_serves_an_older_client_at_the_clients_minor,Lower minor wins,Use engine minor
+duel_negotiate.c/negotiate,c17,an_engine_below_the_client_minimum_is_refused,Engine too old refused,Accept
+duel_negotiate.c/negotiate,c17,a_different_major_is_incompatible_and_clears_the_output,"Major mismatch refused, output cleared",Accept across majors
+duel_negotiate.c/negotiate,c17,missing_required_capabilities_are_named,Missing bits named,Silently drop
+duel_negotiate.c/negotiate,c17,null_and_inconsistent_client_declarations_are_invalid,Invalid input rejected,Crash
+duel_negotiate.c/negotiate,c17,negotiation_has_no_side_effects,Repeatable,Hidden state

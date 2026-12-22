@@ -1,0 +1,3 @@
+function,configuration
+duel_negotiate.c/negotiate,c17
+duel_negotiate.c/version_compare,c17
