@@ -45,6 +45,7 @@ jobs:
           path: acceptance/${{ runner.os }}
   compare:
     needs: matrix
+    if: ${{ always() }}          # a hosted runner that is never assigned (seen on macOS) must not hide the other platforms
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -56,4 +57,9 @@ jobs:
           pattern: duel-matrix-*
           path: platforms
       - name: Compare the platforms
-        run: python duel/release/acceptance/compare.py platforms/duel-matrix-*
+        shell: bash
+        run: |
+          for os in Linux Windows macOS; do
+            [ -d "platforms/duel-matrix-$os" ] || echo "NOT RUN: $os (no artifact: the job failed or never got a runner)"
+          done
+          python duel/release/acceptance/compare.py platforms/duel-matrix-*
