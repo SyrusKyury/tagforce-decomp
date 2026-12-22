@@ -1,0 +1,7 @@
+function,configuration
+media_fallback.c/mwarn_init,c17
+media_fallback.c/warn,c17
+media_fallback.c/fallback,c17
+media_fallback.c/media_resolve,c17
+media_fallback.c/reason_text,c17
+media_fallback.c/media_warning_text,c17
