@@ -1,0 +1,17 @@
+function,configuration
+duel_zones.c/check_destination,c17
+duel_zones.c/erase_placement,c17
+duel_zones.c/index_in_zone,c17
+duel_zones.c/instance_in_range,c17
+duel_zones.c/write_placement,c17
+duel_zones.c/zone_valid,c17
+duel_zones.c/zones_at,c17
+duel_zones.c/zones_capacity,c17
+duel_zones.c/zones_count,c17
+duel_zones.c/zones_init,c17
+duel_zones.c/zones_invariant_holds,c17
+duel_zones.c/zones_is_slot_zone,c17
+duel_zones.c/zones_locate,c17
+duel_zones.c/zones_move,c17
+duel_zones.c/zones_place,c17
+duel_zones.c/zones_remove,c17

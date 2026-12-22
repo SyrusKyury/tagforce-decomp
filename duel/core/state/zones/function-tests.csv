@@ -1,0 +1,30 @@
+function,configuration,test,contract,counterexample
+duel_zones.c/zone_valid,c17,queries_report_why_they_have_no_answer,A zone is valid only for an existing player and kind,Accept player 3 in a two-player duel
+duel_zones.c/zone_valid,c17,refused_placements_change_nothing,Bad zones are refused before any write,Write before validating
+duel_zones.c/instance_in_range,c17,move_of_unplaced_or_bad_instances_is_rejected,Instance ids 1..IDS_MAX_INSTANCES only,Index the tables with id 0 or above the maximum
+duel_zones.c/zones_capacity,c17,capacities_and_slot_kinds,"Five slots, one field slot, pile capacity, zero for unknown",Return a pile capacity for an unknown kind
+duel_zones.c/zones_is_slot_zone,c17,capacities_and_slot_kinds,"Only monster, spell/trap and field are slot zones",Treat the hand as slots
+duel_zones.c/zones_init,c17,init_gives_an_empty_consistent_table,Two or four players and an empty consistent table,Allow three players or keep old cards
+duel_zones.c/check_destination,c17,refused_placements_change_nothing,Judges a destination without touching the table,Mutate during the check
+duel_zones.c/check_destination,c17,pile_insert_keeps_order,Pile positions 0..count are accepted,Reject a middle insert
+duel_zones.c/check_destination,c17,slot_zone_rejects_occupied_and_out_of_range,A slot must exist and be empty,Overwrite an occupied slot
+duel_zones.c/check_destination,c17,full_pile_reports_full,A full pile reports FULL,Insert past capacity
+duel_zones.c/write_placement,c17,pile_insert_keeps_order,Inserts and shifts later cards up,Overwrite the card at the position
+duel_zones.c/write_placement,c17,slot_zone_rejects_occupied_and_out_of_range,Writes one slot and counts it,Shift neighbours in a slot zone
+duel_zones.c/index_in_zone,c17,remove_closes_gaps_in_piles_and_frees_slots,Finds the position inside the holding zone,Return a position from another zone
+duel_zones.c/index_in_zone,c17,refused_move_restores_the_exact_position,Position survives a refused move,Restore at the end of the pile
+duel_zones.c/erase_placement,c17,remove_closes_gaps_in_piles_and_frees_slots,Closes pile gaps and frees slots and records,Leave a gap or a stale record
+duel_zones.c/zones_place,c17,pile_insert_keeps_order,Places an unplaced card at a legal position,Place a card twice
+duel_zones.c/zones_place,c17,refused_placements_change_nothing,Refusals leave the table identical,Partially place before failing
+duel_zones.c/zones_place,c17,full_pile_reports_full,A full zone refuses,Silently drop the card
+duel_zones.c/zones_remove,c17,remove_closes_gaps_in_piles_and_frees_slots,Removes one card and keeps the rest ordered,Remove the wrong card
+duel_zones.c/zones_move,c17,move_leaves_exactly_one_location,A move leaves one location,Leave the card in both zones
+duel_zones.c/zones_move,c17,refused_move_restores_the_exact_position,A refused move puts the card back where it was,Lose the card when the put is refused (legacy take then put)
+duel_zones.c/zones_move,c17,move_inside_one_zone,Moves inside one zone and onto itself work,Refuse a move into the same zone
+duel_zones.c/zones_locate,c17,move_leaves_exactly_one_location,Reports the single zone of a card,Report the previous zone
+duel_zones.c/zones_locate,c17,queries_report_why_they_have_no_answer,Unplaced and bad ids are reported,Return a zone for an unplaced card
+duel_zones.c/zones_at,c17,pile_insert_keeps_order,Reads a position of a pile,Return a neighbour
+duel_zones.c/zones_at,c17,queries_report_why_they_have_no_answer,Empty slot and out-of-range are distinct answers,Return 0 as a card
+duel_zones.c/zones_count,c17,queries_report_why_they_have_no_answer,"Counts cards, zero for bad zones",Count empty slots
+duel_zones.c/zones_invariant_holds,c17,audit_detects_duplicates_gaps_and_stale_records,"Detects duplicates, gaps, wrong counts, stale marks and wrong records",Return true without looking
+duel_zones.c/zones_invariant_holds,c17,random_operations_never_break_the_invariant,Holds after 5000 random operations,Only test the happy path
