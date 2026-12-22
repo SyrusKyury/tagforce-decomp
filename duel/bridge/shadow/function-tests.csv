@@ -40,3 +40,4 @@ duel_shadow.c/shadow_describe,c17,equal_traces_report_no_difference,"One line of
 duel_shadow.c/shadow_describe,c17,the_repository_fixture_difference_is_found,"One line of text, bounded",Overflow
 duel_shadow.c/shadow_describe,c17,a_missing_or_extra_record_is_reported_at_the_first_absent_line,"One line of text, bounded",Overflow
 duel_shadow.c/shadow_describe,c17,long_values_are_cut_in_the_report_and_bad_arguments_refused,"One line of text, bounded",Overflow
+duel_shadow.c/number_end,c17,malformed_json_is_refused_with_the_line_and_the_side,Strict JSON decimal syntax,Accept invalid primitive

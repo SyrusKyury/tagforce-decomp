@@ -113,6 +113,18 @@ static void test_malformed_json_is_refused_with_the_line_and_the_side(void)
     CHECK(shadow_compare("{\"a\":1} extra\n", "{\"a\":1}\n", &rep) == SHADOW_BAD_JSON);
     CHECK(shadow_compare("{\"a\":{\"b\":{\"c\":{\"d\":{\"e\":{\"f\":{\"g\":1}}}}}}}\n", "{\"a\":1}\n", &rep) == SHADOW_BAD_JSON);
     CHECK(rep.reason == SHADOW_SAME && rep.path[0] == '\0');
+    const char *invalid[] = {
+        "{\"a\":1,}\n", "{,\"a\":1}\n", "{\"a\":1 \"b\":2}\n",
+        "{\"a\":[1,,2]}\n", "{\"a\":wat}\n", "{\"a\":01}\n",
+        "{\"a\":1e}\n", "{\"a\":\"\\q\"}\n", "{\"a\":\"\\u12ZZ\"}\n",
+        "{\"a\":\"\t\"}\n"
+    };
+    for (size_t i = 0u; i < sizeof invalid / sizeof invalid[0]; i++) {
+        CHECK(shadow_compare(invalid[i], invalid[i], &rep) == SHADOW_BAD_JSON);
+        CHECK(rep.bad_line == 1u && rep.bad_side == 1u);
+    }
+    CHECK(shadow_compare("{\"a\":[1,-2,3.0,4e+2,true,false,null,\"\\u0041\"]}\n",
+                         "{\"a\":[1,-2,3.0,4e+2,true,false,null,\"\\u0041\"]}\n", &rep) == SHADOW_OK);
     PASS("malformed_json_is_refused_with_the_line_and_the_side");
 }
 
