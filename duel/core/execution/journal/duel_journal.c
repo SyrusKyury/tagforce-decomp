@@ -16,6 +16,8 @@ const char *journal_trace_kind(uint16_t kind)
     case JOURNAL_KIND_ATTACK:
     case JOURNAL_KIND_DESTROYED:
     case JOURNAL_KIND_FINISHED:
+    case JOURNAL_KIND_POSITION:
+    case JOURNAL_KIND_PARTNER:
         return "event";
     case JOURNAL_KIND_HASH:
     default:

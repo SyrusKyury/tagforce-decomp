@@ -3,13 +3,15 @@
 
 usage: duel_check.py [--allow-no-sanitizers] [--jobs N]
   1. header names are unique and every C header of duel/ compiles in ONE translation unit (conflicting names, shared guards);
-  2. every duel/**/run_tests.py passes. A suite that fell back to a build without sanitizers is a failure, because its evidence
+  2. no module defines its own numeric journal event code (they belong in journal/duel_event_kinds.h);
+  3. every duel/**/run_tests.py passes. A suite that fell back to a build without sanitizers is a failure, because its evidence
      says less than the standard asks for (--allow-no-sanitizers accepts it and reports the count);
-  3. every duel/**/test_*.py passes.
+  4. every duel/**/test_*.py passes.
 Exit 0 only when all of it holds. Needs gcc. Stdlib only.
 """
 import argparse
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -42,6 +44,16 @@ def check_headers():
     return problems
 
 
+PRIVATE_CODE = re.compile(r"^\s*#\s*define\s+(\w*(?:_EV_|EVENT)\w*)\s+\(?(?:0[xX][0-9a-fA-F]+|\d+)[uU]?\b", re.M)
+
+
+def check_event_codes():
+    """Return the event codes defined as plain numbers outside the registry."""
+    return [f"{p.relative_to(REPO)}: {name} is a private event code; add it to journal/duel_event_kinds.h"
+            for p in sorted(DUEL.rglob("*.[ch]")) if not p.name.startswith("test_")
+            for name in PRIVATE_CODE.findall(p.read_text(encoding="utf-8"))]
+
+
 def run_suite(directory, command):
     done = subprocess.run([sys.executable, "-B", *command], cwd=directory, capture_output=True, text=True)
     return directory, done.returncode, done.stdout + done.stderr
@@ -52,7 +64,7 @@ def main():
     parser.add_argument("--allow-no-sanitizers", action="store_true")
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
     args = parser.parse_args()
-    problems = check_headers()
+    problems = check_headers() + check_event_codes()
     print(f"headers: {len(headers())} checked together")
     suites = [(p.parent, ["run_tests.py"]) for p in sorted(DUEL.rglob("run_tests.py"))]
     suites += [(d, ["-m", "unittest"]) for d in sorted({p.parent for p in DUEL.rglob("test_*.py")})]

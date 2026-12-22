@@ -374,9 +374,9 @@ static void test_damaged_checkpoints(void) {
     saved[n / 2u] ^= 1u;
     CHECK(board_cp_restore(&other, &scratch, saved, n) == BOARD_CP_BAD_HASH);
     saved[n / 2u] ^= 1u;
-    saved[4] = 2u;
-    CHECK(board_cp_restore(&other, &scratch, saved, n) == BOARD_CP_BAD_VERSION);
     saved[4] = 1u;
+    CHECK(board_cp_restore(&other, &scratch, saved, n) == BOARD_CP_BAD_VERSION);
+    saved[4] = BOARD_CP_VERSION;
     other.catalog.identity = 78u;
     CHECK(board_cp_restore(&other, &scratch, saved, n) == BOARD_CP_OTHER_CATALOG);
     other.catalog.identity = 77u;
@@ -455,6 +455,95 @@ static void test_setup_arguments(void) {
     PASS("bad_setups_and_broken_invariants_are_reported");
 }
 
+/* Attack 1000, defense 1800 for the defender; the catalog of the other tests has no defense. */
+static int guard_facts(const void *catalog, DefinitionId definition, CardFacts *out) {
+    int unknown = facts(catalog, definition, out);
+    out->def = 1800;
+    return unknown;
+}
+
+static void test_defense_position(void) {
+    static const uint32_t CARDS[2] = {4100u, 4150u};
+    BoardSetup setup = setup_with(2u, CARDS);
+    const CardCatalog guarded = {guard_facts, NULL, 77u};
+    CHECK(board_start(&duel, &setup, &guarded) == BOARD_OK &&
+          board_advance(&duel) == BOARD_WAITING);
+    InstanceId wall = first_in_hand(&duel);
+    Action probe = {BOARD_ACTION_SUMMON_DEFENSE, {wall.value, 0u}};
+    CHECK(board_action_legal(&duel, &probe) && duel.board.in_defense[wall.value - 1u] == 0u);
+    CHECK(act(&duel, BOARD_ACTION_SUMMON_DEFENSE, wall.value, 0u) == BOARD_WAITING);
+    CHECK(duel.board.in_defense[wall.value - 1u] == 1u &&
+          events_of(&duel, JOURNAL_KIND_POSITION) == 1u && !board_action_legal(&duel, &probe));
+    save_and_restore(&duel, &other);
+    CHECK(other.board.in_defense[wall.value - 1u] == 1u);
+    CHECK(act(&duel, BOARD_ACTION_END_TURN, 0u, 0u) == BOARD_WAITING);
+    InstanceId foe = first_in_hand(&duel);
+    CHECK(act(&duel, BOARD_ACTION_SUMMON, foe.value, 0u) == BOARD_WAITING);
+    CHECK(act(&duel, BOARD_ACTION_NEXT_PHASE, 0u, 0u) == BOARD_WAITING);
+    /* 1500 beats the wall's 1000 attack but not its 1800 defense: the attacker's side loses 300 */
+    CHECK(act(&duel, BOARD_ACTION_ATTACK, foe.value, wall.value) == BOARD_WAITING);
+    CHECK(duel.board.lp[0] == 8000 && duel.board.lp[1] == 7700 &&
+          events_of(&duel, JOURNAL_KIND_DESTROYED) == 0u);
+    /* with 500 less defense (1300) the same attack destroys it, without damage */
+    StatusSpec weaken;
+    StatusId id;
+    memset(&weaken, 0, sizeof weaken);
+    weaken.source_effect = 1u;
+    weaken.beneficiary = (CardRef){wall, duel.board.ids.incarnation[wall.value - 1u]};
+    weaken.kind = STATUS_DEF;
+    weaken.value = -500;
+    weaken.reset = STATUS_RESET_ON_LEAVE;
+    CHECK(status_apply(&duel.board.statuses, &weaken, &id) == STATUS_OK);
+    CHECK(act(&duel, BOARD_ACTION_END_TURN, 0u, 0u) == BOARD_WAITING);
+    CHECK(act(&duel, BOARD_ACTION_END_TURN, 0u, 0u) == BOARD_WAITING);
+    CHECK(act(&duel, BOARD_ACTION_NEXT_PHASE, 0u, 0u) == BOARD_WAITING);
+    CHECK(act(&duel, BOARD_ACTION_ATTACK, foe.value, wall.value) == BOARD_WAITING);
+    CHECK(duel.board.lp[0] == 8000 && duel.board.lp[1] == 7700 &&
+          events_of(&duel, JOURNAL_KIND_DESTROYED) == 1u);
+    CHECK(duel.board.in_defense[wall.value - 1u] == 0u);
+    /* a monster in defense position cannot attack */
+    CHECK(act(&duel, BOARD_ACTION_END_TURN, 0u, 0u) == BOARD_WAITING);
+    wall = first_in_hand(&duel);
+    CHECK(act(&duel, BOARD_ACTION_SUMMON_DEFENSE, wall.value, 0u) == BOARD_WAITING);
+    CHECK(act(&duel, BOARD_ACTION_NEXT_PHASE, 0u, 0u) == BOARD_WAITING);
+    CHECK(act(&duel, BOARD_ACTION_ATTACK, wall.value, foe.value) == BOARD_ILLEGAL);
+    duel.board.in_defense[duel.board.ids.count - 1u] = 1u;
+    CHECK(!board_invariant_holds(&duel));
+    PASS("a_defending_monster_uses_its_defense_cannot_attack_and_survives_a_restore");
+}
+
+static void test_partner_events_and_shared_field(void) {
+    static const uint32_t CARDS[4] = {4180u, 4100u, 4150u, 4090u};
+    begin(&duel, 4u, CARDS);
+    for (uint32_t t = 1u; t < 7u; t++) {
+        CHECK(act(&duel, BOARD_ACTION_END_TURN, 0u, 0u) == BOARD_WAITING);
+    }
+    CHECK(events_of(&duel, JOURNAL_KIND_PARTNER) == 5u); /* turns 3 to 7 */
+    for (uint32_t i = 0u; i < duel.core.journal.committed; i++) {
+        const JournalEvent *e = &duel.core.journal.events[i];
+        CHECK(e->kind != JOURNAL_KIND_PARTNER ||
+              (e->actor == (e->value[0] - 1u) % 4u && e->value[1] == (e->value[0] + 1u) % 4u));
+    }
+    InstanceId card = first_in_hand(&duel);
+    CHECK(zones_move(&duel.board.zones, card, (ZoneId){2u, ZONE_MONSTER}, 0u) == ZONES_OK);
+    CHECK(!board_invariant_holds(&duel)); /* a partner has no field of its own */
+    PASS("every_partner_change_is_recorded_and_a_separate_partner_field_is_an_error");
+}
+
+static void test_turn_limit_by_life_points(void) {
+    static const uint32_t CARDS[2] = {4180u, 4100u};
+    BoardSetup setup = setup_with(2u, CARDS);
+    setup.max_turns = 1u;
+    CHECK(board_start(&duel, &setup, &CATALOG) == BOARD_OK &&
+          board_advance(&duel) == BOARD_WAITING);
+    duel.board.lp[0] = 7999;
+    CHECK(act(&duel, BOARD_ACTION_END_TURN, 0u, 0u) == BOARD_FINISHED);
+    CHECK(duel.board.finish == BOARD_TURN_LIMIT && duel.board.winner == 1u);
+    Action any = {BOARD_ACTION_END_TURN, {0u, 0u}};
+    CHECK(!board_action_legal(&duel, &any) && !board_action_legal(NULL, &any));
+    PASS("the_turn_limit_goes_to_the_side_with_more_life_points");
+}
+
 int main(void) {
     test_a_duel_is_played_to_its_end();
     test_random_draws_replay_in_a_real_duel();
@@ -466,5 +555,8 @@ int main(void) {
     test_damaged_checkpoints();
     test_write_limits_and_faults();
     test_setup_arguments();
+    test_defense_position();
+    test_partner_events_and_shared_field();
+    test_turn_limit_by_life_points();
     return 0;
 }

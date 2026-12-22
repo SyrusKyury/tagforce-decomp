@@ -92,6 +92,7 @@ static void pass_cards(Stream *io, DuelBoard *board) {
         pass_u32(io, &board->ids.incarnation[i].value, UINT32_MAX);
         pass_u8(io, &board->owner_seat[i], TEAMS_MAX_PLAYERS - 1u);
         pass_u32(io, &board->attacked_turn[i], UINT32_MAX);
+        pass_u8(io, &board->in_defense[i], 1u);
         io->bad |= board->ids.definition[i].value == 0u || board->ids.incarnation[i].value == 0u;
     }
 }

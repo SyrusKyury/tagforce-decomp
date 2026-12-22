@@ -45,3 +45,7 @@ duel_board_cp.c/pass_body,c17
 duel_board_cp.c/digest_of,c17
 duel_board_cp.c/board_cp_write,c17
 duel_board_cp.c/board_cp_restore,c17
+duel_board.c/announce_partner,c17
+duel_board.c/on_field,c17
+duel_board.c/shared_zones_hold,c17
+duel_board.c/board_action_legal,c17

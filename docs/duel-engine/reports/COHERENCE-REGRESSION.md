@@ -26,6 +26,22 @@ Every suite passed before this change. The defects appear only when modules meet
   `Duel.players[2]`, `duel_piles_swap`, `duel_tag_slot`. The rules modules that accept players 0 and 1 take sides.
 - `tools/duel_check.py` and the `Duel engine` workflow: all headers in one translation unit, then every suite with sanitizers.
 
+## Second pass: the local duels (W12-K, W12-L)
+
+The solo and Tag duels had been merged with their own life points, turns, positions and event codes, so three versions of the same
+duel existed. Now `duel/core/board` is the only one:
+
+- `duel/bridge/local` drives a duel with the baseline AI for two or four seats. It asks `board_action_legal` what is allowed and
+  holds no rules. `solo_play` and `tag_play` are its two entries.
+- Partners share one field and one graveyard, as `Duel.players[2]` and `duel_piles_swap` show. W12-L gave each player a field of
+  its own and marked that as unverified (U-W12L-1). The board now treats a card in a partner's own field as a broken invariant.
+- The board gained the defense position (summon, DEF in battle, no attack), an event for every partner change, and a turn limit
+  decided by life points. Its checkpoint format is version 2; version 1 files are refused.
+- Private event codes 30 to 47 are gone. `tools/duel_check.py` refuses a numeric event code outside the registry.
+
+Behavior changes against W12-K and W12-L: the first player draws on turn 1 (U-BOARD-1), there is a second main phase, digests differ,
+and the handoffs of both tasks describe the earlier code.
+
 ## Compatibility
 
 - Journal codes for summons (2 to 17) and phases (3 to 16) changed. Checkpoints written by earlier development builds that hold them
@@ -37,7 +53,7 @@ Every suite passed before this change. The defects appear only when modules meet
 - wasm32 and browser builds: emsdk not available. The new golden text was compared with a native build only.
 - No TF1 reference trace exists, so nothing here proves parity with the game.
 - `duel_session_*` still answers `DUEL_NOT_IMPLEMENTED`. The board is the state it can own.
-- The board has no sets, position changes, Spell or Trap cards, chains, special summons or hand limit. Cost payment (`CostPool`) and
+- The board has no face-down sets, position changes after the summon, Spell or Trap cards, chains, special summons or hand limit. Cost payment (`CostPool`) and
   Lua life-point operations (`ops_apply`) still take life points as arguments: their callers must pass the board's values.
 - Unknowns U-BOARD-1 to U-BOARD-3 and U-W09I-2 are listed in the headers.
 - Older files do not follow the clang-format profile. They were not reformatted, to avoid conflicts with work in progress.

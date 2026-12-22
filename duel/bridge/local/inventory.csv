@@ -1,0 +1,16 @@
+function,configuration
+duel_local.c/local_card_atk,c17
+duel_local.c/local_card_def,c17
+duel_local.c/local_deck_card,c17
+duel_local.c/synthetic_facts,c17
+duel_local.c/mix,c17
+duel_local.c/digest_list,c17
+duel_local.c/offer,c17
+duel_local.c/offer_summons,c17
+duel_local.c/offer_attacks,c17
+duel_local.c/build_request,c17
+duel_local.c/check_choice,c17
+duel_local.c/answer,c17
+duel_local.c/start,c17
+duel_local.c/count_events,c17
+duel_local.c/local_play,c17

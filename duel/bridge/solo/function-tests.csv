@@ -1,19 +1,3 @@
 function,configuration,test,contract,counterexample
-duel_solo.c/solo_card_atk,c17,the_synthetic_card_values_follow_the_documented_formula,ATK follows 400+200*d with d=(id-1)%10+1,wrong formula changes every duel
-duel_solo.c/solo_card_def,c17,the_synthetic_card_values_follow_the_documented_formula,DEF follows 2600-200*d,swapped ATK and DEF
-duel_solo.c/zone,c17,a_card_never_stands_in_two_places_and_the_journal_ids_run_in_order,Builds a ZoneId from player and kind,wrong player zone
-duel_solo.c/ev,c17,a_duel_runs_to_a_result_with_draws_summons_battles_and_damage,"Commits one journal event or reports failure, discarding a partial one",a staged event left open
-duel_solo.c/mix,c17,the_same_seed_replays_to_the_same_events_legal_actions_cursor_and_result,FNV-1a mixing is deterministic,digest differing between runs
-duel_solo.c/finish,c17,different_seeds_give_different_duels_and_some_end_on_life_points,Records winner and reason once,a duel with no result
-duel_solo.c/setup,c17,the_ai_never_touches_the_duel_generator,Shuffles with recorded duel draws only: 19 per deck,AI draws moving the duel cursor
-duel_solo.c/draw_card,c17,a_duel_runs_to_a_result_with_draws_summons_battles_and_damage,Moves the top card to hand with a draw event; an empty deck loses,drawing from an empty deck
-duel_solo.c/first_free_slot,c17,a_duel_runs_to_a_result_with_draws_summons_battles_and_damage,Finds the first empty monster slot,summoning onto an occupied slot
-duel_solo.c/add_choice,c17,a_duel_runs_to_a_result_with_draws_summons_battles_and_damage,Adds a choice up to the list limit,overflow of the choice array
-duel_solo.c/build_request,c17,a_duel_runs_to_a_result_with_draws_summons_battles_and_damage,"Main: summons only before the turn's summon; battle: attack-position monsters once, direct only when no target",attacking twice or directly past a monster
-duel_solo.c/digest_list,c17,the_same_seed_replays_to_the_same_events_legal_actions_cursor_and_result,Hashes every legal list shown,a legal list not covered by the digest
-duel_solo.c/destroy,c17,a_card_never_stands_in_two_places_and_the_journal_ids_run_in_order,Moves a destroyed monster to its owner's graveyard,a destroyed card staying on the field
-duel_solo.c/apply_summon,c17,a_duel_runs_to_a_result_with_draws_summons_battles_and_damage,Moves hand to monster slot with position and event,a summon without an event
-duel_solo.c/apply_attack,c17,different_seeds_give_different_duels_and_some_end_on_life_points,"Damage step, life point change, destruction and win check",life points below zero or no winner at 0
-duel_solo.c/run_phase,c17,a_duel_runs_to_a_result_with_draws_summons_battles_and_damage,"Asks decisions through legal list, AI and duel_submit until nothing is left or decline",a decision that bypasses duel_submit
-duel_solo.c/play_turn,c17,the_turn_limit_ends_a_slow_duel_by_life_points,"Turn event, draw (not on turn 1), main, battle from turn 2",a battle on turn 1
-duel_solo.c/solo_play,c17,bad_arguments_are_refused,Runs a whole duel; invalid arguments refused; turn limit decided by life points,a duel that never ends
+duel_solo.c/solo_play,c17,a_duel_runs_to_a_result_with_draws_summons_battles_and_damage,Two seats on the shared engine,Four seats
+duel_solo.c/solo_play,c17,bad_arguments_are_refused,Null refused,Crash

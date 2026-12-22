@@ -24,7 +24,9 @@
  * U-BOARD-2 opening hand and life points are parameters; U-BOARD-3 a summoned monster may attack in
  * the same turn. No attack on the first turn agrees with the CPU code
  * (`duel_turn == 0` returns early in ai_08836868.c), but the rule for a human player was not
- * traced. Not in this layer yet: sets, position changes, Spell and Trap cards, chains, special
+ * traced. U-BOARD-4 a face-up summon in defense position is allowed
+ * (the usual rule is a face-down set); U-BOARD-5 the turn limit is decided by life points.
+ * Not in this layer yet: sets, position changes, Spell and Trap cards, chains, special
  * summons, the hand limit.
  *
  * Threading: one duel; not thread safe. No allocation. DuelSessionState is large (above 150 KB):
@@ -78,7 +80,8 @@ typedef enum BoardActionKind {
     BOARD_ACTION_ATTACK =
         2, /* param: attacking instance, target instance or 0 for a direct attack */
     BOARD_ACTION_NEXT_PHASE = 3,
-    BOARD_ACTION_END_TURN = 4
+    BOARD_ACTION_END_TURN = 4,
+    BOARD_ACTION_SUMMON_DEFENSE = 5 /* like BOARD_ACTION_SUMMON, in face-up defense position */
 } BoardActionKind;
 
 typedef enum BoardFinish {
@@ -97,6 +100,7 @@ typedef struct DuelBoard {
         zones; /* index = side for field zones and graveyards, seat for hand, deck and extra */
     uint8_t owner_seat[IDS_MAX_INSTANCES];     /* indexed by instance id - 1 */
     uint32_t attacked_turn[IDS_MAX_INSTANCES]; /* turn of the last attack, 0 = never */
+    uint8_t in_defense[IDS_MAX_INSTANCES];     /* 1 = in defense position; 0 off the field */
     TurnState turn;                            /* turn.player is a side */
     uint8_t phase_entered; /* 1 once the entry of turn.phase has been processed */
     OrdinaryState ordinary;
@@ -128,7 +132,8 @@ typedef struct BoardSetup {
     uint8_t first_side;
     int32_t life_points;
     uint32_t opening_hand;
-    uint32_t max_turns; /* the duel is a draw after this many turns */
+    uint32_t
+        max_turns; /* after this many turns the side with more life points wins; equal = draw */
     uint64_t seed;
     BoardDeck deck[TEAMS_MAX_PLAYERS]; /* one per seat */
 } BoardSetup;
@@ -154,6 +159,10 @@ BoardStatus board_advance(DuelSessionState *s);
 /* Checks and applies one action of the seat that owns the open decision. Only BOARD_OK changes
  * anything, except BOARD_FAULT. */
 BoardStatus board_submit(DuelSessionState *s, const SubmittedDecision *who, const Action *action);
+
+/* Whether board_submit would accept `action` for the open decision. The one source of legality: a
+ * chooser or an interface lists actions by asking here, never by its own copy of the rules. */
+int board_action_legal(const DuelSessionState *s, const Action *action);
 
 /* The seat that plays for `side` in the current turn. */
 uint8_t board_active_seat(const DuelBoard *board, uint8_t side);
