@@ -12,7 +12,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-GAME = ["src/BOOT/card_db.c", "src/BOOT/inv.c", "src/BOOT/cip.c", "src/BOOT/gim.c", "src/libdeck/dk_parts.c", "src/libdeck_swap/ds_parts.c",
+GAME = ["src/BOOT/card_db.c", "src/BOOT/card_groups.c", "src/BOOT/inv.c", "src/BOOT/cip.c", "src/BOOT/gim.c", "src/libdeck/dk_parts.c", "src/libdeck_swap/ds_parts.c",
         "src/libdeck_tutorial/dt_parts.c", "src/librecipe_viewer/rv_util.c", "src/libduel_eng/card_desc.c", "tests/game-cards/desc.c"]
 
 

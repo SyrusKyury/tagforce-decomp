@@ -86,6 +86,7 @@ const more = [
   monster(1, 0, 4, { timing: "normal_summon", action: "search", n: 4, archetype: "sky" }),
   monster(1, 0, 4, { timing: "normal_summon", action: "revive", archetype: "sky" }),
   monster(1, 0, 4, { timing: "always", action: "all_atk", n: 300, archetype: "sky" }, { timing: "ignition", action: "boost_def", n: 500, archetype: "sky" }),
+  { ...monster(1, 0, 4, { timing: "normal_summon", action: "search", n: 4, archetype: "monarch" }, { timing: "always", action: "all_atk", n: 300, archetype: "monarch" }), archetypes: ["elemental-hero"] },
 ];
 more.forEach(({ head, list, archetypes = [] }) => {
   const type = ["", "monster", "spell", "trap"][head[0]], subtype = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]];

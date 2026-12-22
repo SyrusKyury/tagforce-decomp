@@ -94,6 +94,14 @@
   .script-head h4 { margin: 0 auto 0 0; font-size: 15px; }
   .recipe { display: grid; gap: 12px 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
   #editor input[type=number] { width: 100%; }
+  .combo { position: relative; min-width: 0; }
+  .combo [role=listbox] { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; min-width: max(100%, 230px); max-width: calc(100vw - 32px); max-height: 268px; overflow: auto; overscroll-behavior: contain; margin: 0; padding: 4px; list-style: none; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / .18); }
+  .combo [role=option] { display: flex; justify-content: space-between; align-items: center; gap: 14px; min-height: 36px; padding: 6px 10px; border: 0; border-radius: 7px; font-size: 14px; cursor: pointer; }
+  .combo [role=option]:hover, .combo [aria-selected=true] { background: color-mix(in oklab, var(--accent) 16%, transparent); }
+  .combo [role=option] span { flex: none; font-size: 12.5px; color: var(--muted); }
+  .combo mark { background: none; color: inherit; font-weight: 700; }
+  #editor .about { grid-column: 1 / -1; margin: 0; font-size: 13px; }
+  .about:empty { display: none; }
   .face { width: 100%; display: block; aspect-ratio: 108 / 154; border-radius: 6px; }
   .tile .face { margin-bottom: 4px; }
   .ico { display: inline-block; width: 17px; height: 17px; flex: none; vertical-align: -3px; image-rendering: pixelated; }
@@ -140,8 +148,7 @@
           <label>DEF<input id="e-def" type="text" inputmode="numeric" size="6" autocomplete="off"></label>
         </div>
         <label>Card text<textarea id="e-text" rows="4" maxlength="2000"></textarea></label>
-        <label>Archetypes it belongs to, separated by commas<input id="e-archetypes" type="text" autocomplete="off" spellcheck="false"></label>
-        <datalist id="e-known-archetypes"></datalist>
+        <div class="combo"><label>Archetypes it belongs to, separated by commas<input id="e-archetypes" type="text" autocomplete="off" spellcheck="false" placeholder="Type to search, or invent one"></label></div>
         <div>
           <h3>Picture</h3>
           <div class="actions">

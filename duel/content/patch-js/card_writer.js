@@ -14,6 +14,9 @@
  *                                 a material is { count, zone, archetype, attribute, race, level_min, named, original }, every field optional
  *                                 (named: the id of a card; original: the number of a card of the game)
  *   archetype(text)            -> the name of an archetype as card.toml takes it: "Sky Lord" is sky-lord
+ *   archetypeLabel(name)       -> that name for a person to read: sky-lord is Sky Lord
+ *   archetypesOf(recipe)       -> the archetypes an effect or a Summon asks for
+ *   ARCHETYPES, FAMILIES       -> the names of the archetypes of the game's own cards, and those it has a list for, see below
  *   SUMMONS, MATERIAL_ZONES, CONSUMES, SUMMON_WHENS, MATERIALS_MAX -> the choices of such a recipe. build and parse take it too
  *
  * The scripts use only what docs/duel-engine/CARD-AUTHORING.md describes. No DOM and no Node API. */
@@ -182,7 +185,22 @@
   var SUMMON_WHENS = { no_own_monsters: "Only if you control no monster", only_opponent_monsters: "Only if your opponent controls a monster and you do not" };
   var MATERIALS_MAX = 5;
 
-  function archetype(text) { return String(text || "").trim().toLowerCase().replace(/[\s_]+/g, "-"); }
+  function archetype(text) {
+    return String(text || "").normalize("NFD").replace(/[\u0300-\u036f'\u2019]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-/, "").slice(0, 32).replace(/-$/, "");
+  }
+
+  /* Archetypes of the game's own cards. For the families the game has a list of its cards (src/BOOT/card_groups.c, card_db.c); their order is
+   * the one of HOST_FAMILY in include/host_cards.h. A card belongs to the others when its English name has these words. */
+  var FAMILIES = ["Toon", "Archfiend", "Gravekeeper", "Guardian", "Dark Scorpion", "Amazoness", "Ninja", "LV", "Elemental Hero", "Destiny Hero", "Ojama",
+    "Batteryman", "Dark World", "B.E.S.", "Ancient Gear", "Sphinx", "Machina", "Harpie", "Roid", "Vehicroid", "Chrysalis", "Neo-Spacian", "Alien", "White Knight",
+    "Phantom Beast"];
+  var BY_NAME = ["Armed Dragon", "Black Luster", "Blue-Eyes", "Buster Blader", "Chaos", "Charmer", "Chthonian", "Cyber Dragon", "Dark Magician", "Forbidden One",
+    "Gearfried", "Goblin", "Gradius", "Horus", "Jinzo", "Koala", "Kuriboh", "Magnet Warrior", "Mokey Mokey", "Monarch", "Mystic Swordsman", "Penguin", "Red-Eyes",
+    "Silent Magician", "Silent Swordsman", "Skull Servant", "Ultimate Insect", "Vampire"];
+  var LABELS = {}, ARCHETYPES = FAMILIES.concat(BY_NAME).map(function (label) { var name = archetype(label); LABELS[name] = label; return name; });
+  function archetypeLabel(name) { return LABELS[name] || name.replace(/(^|-)([a-z0-9])/g, function (_x, dash, c) { return (dash && " ") + c.toUpperCase(); }); }
+
+  function archetypesOf(r) { return !r ? [] : [r].concat(r.materials || []).map(function (x) { return x.archetype; }).filter(Boolean); }
 
   function normalizeSummon(r) {
     var way = SUMMONS[r.summon] ? r.summon : "special", out = { summon: way }, left = MATERIALS_MAX;
@@ -256,7 +274,7 @@
   }
 
   var api = { toToml: toToml, slug: slug, timings: timings, actions: actions, counts: counts, costs: costs, canBeOptional: canBeOptional,
-    normalize: normalize, build: build, parse: parse, normalizeSummon: normalizeSummon, archetype: archetype, SUMMONS: SUMMONS, MATERIAL_ZONES: MATERIAL_ZONES, CONSUMES: CONSUMES, SUMMON_WHENS: SUMMON_WHENS, MATERIALS_MAX: MATERIALS_MAX };
+    normalize: normalize, build: build, parse: parse, normalizeSummon: normalizeSummon, archetype: archetype, archetypeLabel: archetypeLabel, archetypesOf: archetypesOf, ARCHETYPES: ARCHETYPES, FAMILIES: FAMILIES.map(archetype), SUMMONS: SUMMONS, MATERIAL_ZONES: MATERIAL_ZONES, CONSUMES: CONSUMES, SUMMON_WHENS: SUMMON_WHENS, MATERIALS_MAX: MATERIALS_MAX };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; }
   root.TFWriter = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

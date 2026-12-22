@@ -103,10 +103,21 @@ unsigned int host_card_effect(int id, int moment);
 /* Its cost at that moment, 0 = none. */
 unsigned int host_card_cost(int id, int moment);
 
-/* The archetype the effect is about (1..32), 0 = any card; and whether a card belongs to it. The game's own cards belong to none. */
+/* The archetype the effect is about (1..32), 0 = any card; and whether a card belongs to it. For the game's own cards its lists decide, or their name. */
 int host_card_group(int id, int moment);
 int host_card_group_at(int id, int i);
 int host_in_archetype(int card, int n);
+/* The families the game has a list of its cards for (card_groups.c, card_db.c). A card of the player that belongs to one is in that list
+   too, for every rule and effect of the game. The order is the one of FAMILIES in duel/content/patch-js/card_writer.js. */
+enum HOST_FAMILY {
+    HOST_FAMILY_TOON, HOST_FAMILY_ARCHFIEND, HOST_FAMILY_GRAVEKEEPER, HOST_FAMILY_GUARDIAN, HOST_FAMILY_DARK_SCORPION,
+    HOST_FAMILY_AMAZONESS, HOST_FAMILY_NINJA, HOST_FAMILY_LV, HOST_FAMILY_ELEMENTAL_HERO, HOST_FAMILY_DESTINY_HERO,
+    HOST_FAMILY_OJAMA, HOST_FAMILY_BATTERYMAN, HOST_FAMILY_DARK_WORLD, HOST_FAMILY_B_E_S, HOST_FAMILY_ANCIENT_GEAR,
+    HOST_FAMILY_SPHINX, HOST_FAMILY_MACHINA, HOST_FAMILY_HARPIE, HOST_FAMILY_ROID, HOST_FAMILY_VEHICROID,
+    HOST_FAMILY_CHRYSALIS, HOST_FAMILY_NEO_SPACIAN, HOST_FAMILY_ALIEN, HOST_FAMILY_WHITE_KNIGHT, HOST_FAMILY_PHANTOM_BEAST,
+    HOST_FAMILIES
+};
+int host_in_family(int card, int family);
 
 /* The card has an effect by hand for both players' turns: the game lets it answer like its own Quick Effects. */
 int host_card_quick(int id);

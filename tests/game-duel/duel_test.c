@@ -19,6 +19,12 @@ int read(int fd, void *p, unsigned long n) { return sys(3, fd, (int)p, n); }
 int close(int fd) { return sys(6, fd, 0, 0); }
 void *memcpy(void *d, const void *s, unsigned long n) { unsigned long i; for (i = 0; i < n; i++) ((char *)d)[i] = ((const char *)s)[i]; return d; }
 void *memset(void *d, int c, unsigned long n) { unsigned long i; for (i = 0; i < n; i++) ((char *)d)[i] = c; return d; }
+int strcmp(const char *a, const char *b)
+{
+    while (*a != 0 && *a == *b)
+        a++, b++;
+    return (unsigned char)*a - (unsigned char)*b;
+}
 int memcmp(const void *a, const void *b, unsigned long n)
 {
     const unsigned char *x = a, *y = b;
@@ -349,7 +355,7 @@ enum { DAMAGE, DAMAGE_PER_GRAVE, DRAW_ANY_SUMMON, LP_BATTLE, DRAW_OPTIONAL, DEST
        ATTACKS, TO_GRAVE, STANDBY, FLIPPED, COST_LIFE, COST_DISCARD, COST_TRIBUTE, COST_OPTIONAL, COST_BOOST, DESTROY_ST, REVIVE, SEARCH,
        ALL, PIERCING, DIRECT, BATTLE_PROOF, EFFECT_PROOF, UNTARGETABLE, CANNOT_ATTACK, BORROWED, LEVEL_8,
        WAY_GRAVE, WAY_FIELD, WAY_DECK, FUSION, FUSION_NAMED, RITUAL, RITUAL_SPELL, FUSION_SPELL, SPELL, QUICK, CONTINUOUS, FIELD_SPELL, EQUIP,
-       TRAP_ATTACK, TRAP_SUMMON, COUNTER, TRAP_FREE, SPELL_HAND, RITUAL_4, SKY, WAY_SKY, FUSION_SKY, FUSION_OLD, WAY_THEIRS, WAY_ALONE, QUICK_DESTROY, SEARCH_SKY, REVIVE_SKY, ALL_SKY };
+       TRAP_ATTACK, TRAP_SUMMON, COUNTER, TRAP_FREE, SPELL_HAND, RITUAL_4, SKY, WAY_SKY, FUSION_SKY, FUSION_OLD, WAY_THEIRS, WAY_ALONE, QUICK_DESTROY, SEARCH_SKY, REVIVE_SKY, ALL_SKY, MONARCHS };
 
 /* A stand-in for an effect of the game, in the last place of its table of effects by hand. */
 #define DONOR 4078
@@ -823,6 +829,18 @@ static void quick(void)
     choice = 2;
     activate(0, 1);
     check("what can be chosen", offered, 1 << 2);
+    end();
+
+    begin("an archetype of the game's own cards");
+    duel.players[0].zone_d[6] = give(0, sky);                       /* the other nine are OLD */
+    summon(0, 1, card(MONARCHS));
+    check("the card of the game can be chosen, by its name", listed, 9);
+    check("the hand", duel.players[0].hand[0].id, OLD);
+    on_field(0, 2, OLD); on_field(0, 3, sky);
+    duel_field_stats(0, 2, &st);
+    check("its ATK", st.atk, 1500);
+    check("and the game takes the player's card for one of its family", card_is_in_group_1a6f(card(MONARCHS)), 1);
+    check("only that one", card_is_in_group_1a6f(sky), 0);
     end();
 }
 
@@ -1343,7 +1361,7 @@ static void tests(void)
 static CardProp prop[2480];
 static CardIndex index_[2481];
 static unsigned int password[2480], dialogs[0x1000];
-static unsigned short sort[2480], genre[2480 * 3], int_id[2958], top[2], blank[2];
+static unsigned short sort[2480], genre[2480 * 3], int_id[2958], top[2], blank[2], first_name[] = u"Thestalos the Firestorm Monarch";
 
 static void disc(void)
 {
@@ -1356,6 +1374,7 @@ static void disc(void)
     card_db_ptr->prop = prop; card_db_ptr->index = index_; card_db_ptr->password = password; card_db_ptr->sort = sort;
     card_db_ptr->genre = genre; card_db_ptr->int_id = int_id; card_db_ptr->top = top;
     card_db_ptr->name = card_db_ptr->desc = card_db_ptr->dlg_text = (unsigned char *)blank;
+    card_db_ptr->name = (unsigned char *)first_name;                /* row 0 has it too, but no card has row 0 */
     card_db_ptr->dlg_index = dialogs;
     host_cards_install(card_db_ptr);
 }

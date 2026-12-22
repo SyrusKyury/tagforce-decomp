@@ -16,7 +16,18 @@ const FREE = IDS.filter((n) => holes.has(n)), OLD = [];
 for (let n = 4007; n < 6958; n++) if (!holes.has(n)) OLD.push(n);
 assert.strictEqual(OLD.length, 2479);
 
-function start(file) {
+/* The function of the game for each family. */
+const FAMILY = {
+  "toon": "card_is_in_group_1566", "archfiend": "card_is_in_group_1911", "gravekeeper": "card_is_in_group_158d", "guardian": "card_is_in_group_170b",
+  "dark-scorpion": "card_is_in_group_16a3", "amazoness": "card_is_in_group_160f", "ninja": "card_is_in_group_18be", "lv": "card_is_in_group_198c",
+  "elemental-hero": "card_is_in_group_1a6f", "destiny-hero": "card_is_in_group_1a6x", "ojama": "card_is_in_group_1946", "batteryman":
+  "card_is_in_group_1a2f", "dark-world": "card_is_in_group_1973", "b-e-s": "card_is_in_group_19bf", "ancient-gear": "card_is_in_group_19bb", "sphinx":
+  "card_is_in_group_18b2", "machina": "card_is_in_group_18a4", "harpie": "card_is_in_group_183f", "roid": "card_is_in_group_1a5c", "vehicroid":
+  "card_is_1a5c_or_1a53", "chrysalis": "card_is_1a6c", "neo-spacian": "card_is_in_group_1a75", "alien": "card_is_in_group_1a90", "white-knight":
+  "card_is_in_group_1aad", "phantom-beast": "card_is_in_group_1b2d"
+};
+
+function start(file, first = "Old 1") {                  // first: the name of the first card of the disc
   let top = 24 << 20, position = 0, e;
   const state = { textures: [], images: [] };
   const mem = () => new DataView(e.memory.buffer), u8 = () => new Uint8Array(e.memory.buffer);
@@ -42,7 +53,7 @@ function start(file) {
   const row = new Map(OLD.map((n, i) => [n, i + 1]));
   const text = (s) => { const p = []; for (const c of s + "\0") p.push(c.charCodeAt(0)); return p; };
   const names = [], index = [];
-  for (let r = 0; r < ROWS; r++) { index.push(names.length * 2, names.length * 2); names.push(...text(r ? "Old " + r : "")); }
+  for (let r = 0; r < ROWS; r++) { index.push(names.length * 2, names.length * 2); names.push(...text(r === 1 ? first : r ? "Old " + r : "")); }
   index.push(names.length * 2, names.length * 2);
   pack["CARD_Name_E.bin"] = pack["CARD_Desc_E.bin"] = words(names, 2);
   pack["CARD_Indx_E.bin"] = words(index, 4);
@@ -263,6 +274,28 @@ const tests = {
     const a = start(GC.build([card(0, "A", 0, group(["other", "sky"])), card(1, "B", 0, group(["abyss", "sky"])), card(2, "C", 0, group(["other"])), card(3, "D", 0, wants)]));
     assert.deepStrictEqual([0, 1].map((i) => [n(0), n(1), n(2), OLD[0]].map((k) => a.e.host_material_fits(n(3), i, k, 11, 4, 4, 1))), [[1, 1, 0, 0], [0, 1, 0, 0]]);
     assert.strictEqual(a.e.host_material_fits(n(3), 1, n(1), 1, 4, 4, 1), 0);
+    // the archetypes of the game's own cards: the game's lists for its families, both ways; for the others the words of the name
+    for (let k = 0; k < W.FAMILIES.length; k += 5) {
+      const some = W.FAMILIES.slice(k, k + 5), f = start(GC.build([card(0, "A", 0, group([some[0], "sky"])), card(3, "D", 0, monster(1, 3, { summon: "special", materials: some.map((archetype) => ({ archetype })) }))]));
+      some.forEach((family, i) => {
+        const has = f.e[FAMILY[family]], fit = (id) => f.e.host_material_fits(n(3), i, id, 11, 4, 4, 1), theirs = OLD.filter((id) => fit(id));
+        assert.deepStrictEqual(theirs, OLD.filter((id) => has(id)), family);
+        assert(theirs.length || !["toon", "elemental-hero", "ojama", "dark-world"].includes(family), family);
+        assert.deepStrictEqual([has(n(0)), has(n(3)), fit(n(0)), has(4000), has(0)], [i ? 0 : 1, 0, i ? 0 : 1, 0, 0], family);      // the game takes a card of the player for one of the family
+      });
+    }
+    assert.deepStrictEqual(Object.keys(FAMILY), W.FAMILIES);
+    const known = ["skull-servant", "monarch", "blue-eyes"], asks = monster(1, 3, { summon: "special", materials: known.map((archetype) => ({ archetype })) });
+    const list = GC.build([card(0, "Skull Servant", 0, group(["sky"])), card(1, "B", 0, group(["skull-servant"])), card(3, "D", 0, asks)]);
+    for (const [name, ...of] of [["King of the Skull Servants", "skull-servant"], ["SKULL SERVANT", "skull-servant"], ["Skull Servantess"], ["Skull"], ["Numskull Servant"], ["Zaborg the Thunder Monarch", "monarch"],
+      ["Monarchy"], ["Blue-Eyes White Dragon", "blue-eyes"], ["Blue"], [""], ["Blue ".repeat(40) + "Eyes"]]) {
+      const w = start(list, name);
+      assert.deepStrictEqual(known.filter((_a, i) => w.e.host_material_fits(n(3), i, OLD[0], 11, 4, 4, 1)), of, name);
+      assert.deepStrictEqual([0, 1].map((k) => w.e.host_material_fits(n(3), 0, n(k), 11, 4, 4, 1)), [0, 1]);     // a card of the player says it itself
+    }
+    assert.strictEqual(start(GC.build([card(0, "A", 0, group(["old"])), card(3, "D", 0, monster(1, 3, { summon: "special", materials: [{ archetype: "old" }] }))])).e.host_material_fits(n(3), 0, OLD[0], 11, 4, 4, 1), 0);
+    const spoiled = list.slice(); new DataView(spoiled.buffer).setUint32(16 + 3 * 116, spoiled.length, true);
+    assert.strictEqual(start(spoiled).e.host_card_slot(n(0)), -1);
     const many = Array.from({ length: 7 }, (_, i) => card(i, "M", 0, monster(1, 3, { summon: "special", materials: Array.from({ length: 5 }, (_, k) => ({ archetype: `g-${i}-${k}` })) })));
     assert.throws(() => GC.build(many), /35 archetypes, the game takes 32/);
     assert.doesNotThrow(() => GC.build(many.slice(0, 6)));
@@ -295,7 +328,7 @@ const tests = {
       assert.strictEqual(g.e.host_card_slot(FREE[0]), -1);
       assert.strictEqual(g.wide(g.e.card_get_name(OLD[0])), "Old 1");
     }
-    for (let at = 0; at < 16 + 112; at++) for (const flip of [1, 0x80, 0xff]) {
+    for (let at = 0; at < 16 + 116; at++) for (const flip of [1, 0x80, 0xff]) {
       const bytes = small.slice();
       bytes[at] ^= flip;
       const g = start(bytes);
@@ -307,7 +340,7 @@ const tests = {
       }
     }
     const twice = GC.build([list[0], card(1, "B", 100)]);
-    twice[16 + 112] = 0;                                                      // the same slot twice
+    twice[16 + 116] = 0;                                                      // the same slot twice
     assert.strictEqual(start(twice).e.host_card_slot(FREE[0]), -1);
   },
   "a card uses the effect of the game's card it names, and every other number stays as it is"() {

@@ -4,7 +4,8 @@
  *     host.check(draft)           -> { why } where why is null when the engine accepts the card; called while the author types
  *     host.preview(draft, why)    -> an element that shows the card
  *     host.save(draft)            -> Promise; rejects with a message that stays on screen
- *     host.archetypes()           -> the archetypes of those cards, to offer them for a material
+ *     host.archetypes()           -> the archetypes of those cards, to offer them while the author types
+ *     host.asked()                -> those their effects and materials ask for
  *     host.cards()                -> [[id, name]] of the monsters that can be named as materials
  *     host.remove(), host.close()
  *   draft: { card, scripts, art, files } where files are the files of the card folder, paths relative to it
@@ -70,15 +71,99 @@ const TFEditor = (() => {
     $("e-preview").replaceChildren(host.preview(now, why));
     $("e-toml").textContent = TFWriter.toToml(card);
   }
-  /* The names a material can take: those of this card and of the others. */
-  function offerArchetypes() {
-    const own = $("e-archetypes").value.split(",").map(TFWriter.archetype).filter(Boolean);
-    $("e-known-archetypes").replaceChildren(...[...new Set([...own, ...(host.archetypes ? host.archetypes() : [])])].sort().map((value) => make("option", { value })));
+
+  // ---- archetypes: the known ones are offered, any other name is as good
+  const ownArchetypes = () => $("e-archetypes").value.split(",").map(TFWriter.archetype).filter(Boolean);
+  const cardArchetypes = () => new Set(host.archetypes ? host.archetypes() : []);
+  const ofGame = (name) => TFWriter.ARCHETYPES.includes(name);
+  /* What the author is typing -> [[name, where it comes from]]: first the names that begin with it, then those with a word that does, then the rest. */
+  function findArchetypes(typed, except, mine) {
+    const query = TFWriter.archetype(typed), rank = (name) => (name.startsWith(query) ? 0 : name.includes("-" + query) ? 1 : name.includes(query) ? 2 : 3);
+    const found = [...new Set([...mine, ...TFWriter.ARCHETYPES])].filter((name) => !except.includes(name) && rank(name) < 3)
+      .sort((a, b) => rank(a) - rank(b) || mine.has(b) - mine.has(a) || a.localeCompare(b));
+    const list = found.map((name) => [name, mine.has(name) ? (ofGame(name) ? "yours and the game's" : "yours") : "the game's"]);
+    if (/^[a-z]/.test(query) && !except.includes(query) && !found.includes(query)) { list.push([query, "new"]); }
+    return list;
+  }
+  /* Suggestions under a text field. several: the field holds a list with commas, and they are about the part with the cursor. taken(): after a choice. */
+  function suggest(input, several, taken) {
+    const list = make("ul", { hidden: true, id: "e-list-" + next++ });
+    let shown = [], at = -1;
+    list.setAttribute("role", "listbox");
+    list.setAttribute("aria-label", "Archetypes");
+    Object.entries({ role: "combobox", "aria-autocomplete": "list", "aria-expanded": "false", "aria-controls": list.id }).forEach(([k, v]) => input.setAttribute(k, v));
+    const part = () => {                               // where the part with the cursor begins and ends
+      if (!several) { return [0, input.value.length]; }
+      const cursor = input.selectionStart, end = input.value.indexOf(",", cursor);
+      return [input.value.lastIndexOf(",", cursor - 1) + 1, end < 0 ? input.value.length : end];
+    };
+    const hide = () => { list.hidden = true; at = -1; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); };
+    const mark = (n) => {
+      at = n;
+      [...list.children].forEach((o, i) => o.setAttribute("aria-selected", String(i === at)));
+      if (at >= 0) { input.setAttribute("aria-activedescendant", list.children[at].id); list.children[at].scrollIntoView({ block: "nearest" }); }
+      else { input.removeAttribute("aria-activedescendant"); }
+    };
+    const take = ([name]) => {
+      const [from, to] = part(), label = TFWriter.archetypeLabel(name);
+      if (several) {
+        const before = input.value.slice(0, from), after = input.value.slice(to);
+        input.value = before + (before ? " " : "") + label + (after || ", ");
+        const cursor = input.value.length - after.length;
+        input.setSelectionRange(cursor, cursor);
+      } else { input.value = label; }
+      hide();
+      taken();
+    };
+    const open = () => {
+      const [from, to] = part(), typed = input.value.slice(from, to);
+      const mine = new Set([...cardArchetypes(), ...(host.asked ? host.asked() : []), ...scripts.flatMap((s) => TFWriter.archetypesOf(TFWriter.parse(s.text)))]);
+      const others = several ? (input.value.slice(0, from) + "," + input.value.slice(to)).split(",").map(TFWriter.archetype).filter(Boolean) : [];
+      if (!several) { ownArchetypes().forEach((name) => mine.add(name)); }
+      // a field that is filled shows everything when it is opened, not only what it has
+      shown = findArchetypes(!several && TFWriter.archetype(typed) === input.dataset.chosen ? "" : typed, others, mine);
+      list.replaceChildren(...shown.map((one, i) => {
+        const label = TFWriter.archetypeLabel(one[0]), k = typed.trim() ? label.toLowerCase().indexOf(typed.trim().toLowerCase()) : -1, n = typed.trim().length;
+        const words = make("b", { style: "font-weight: inherit" }, ...(k < 0 || one[1] === "new" ? [label] : [label.slice(0, k), make("mark", { textContent: label.slice(k, k + n) }), label.slice(k + n)]));
+        const o = make("li", { id: list.id + "-" + i, onclick: () => take(one) }, words, make("span", { textContent: one[1] }));
+        o.setAttribute("role", "option");
+        return o;
+      }));
+      mark(-1);
+      list.scrollTop = 0;
+      list.hidden = !shown.length;
+      input.setAttribute("aria-expanded", String(!list.hidden));
+    };
+    list.onpointerdown = (e) => { if (e.pointerType === "mouse") { e.preventDefault(); } };        // the field keeps the cursor
+    input.addEventListener("input", open);
+    input.addEventListener("click", open);
+    input.addEventListener("blur", (e) => { if (!list.contains(e.relatedTarget)) { setTimeout(hide, 150); } });
+    input.addEventListener("keydown", (e) => {
+      if (e.isComposing) { return; }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (list.hidden) { open(); }
+        if (shown.length) { mark(e.key === "ArrowDown" ? (at + 1) % shown.length : (at < 1 ? shown.length : at) - 1); }
+      } else if (e.key === "Enter" && !list.hidden) {
+        e.preventDefault();                            // not the form's Save
+        if (at >= 0) { take(shown[at]); } else { hide(); taken(); }
+      } else if (e.key === "Escape" && !list.hidden) { e.preventDefault(); hide(); }
+    });
+    return list;
+  }
+  /* Under each effect and material with an archetype: which cards count. */
+  function explainArchetypes() {
+    const mine = new Set([...cardArchetypes(), ...ownArchetypes()]);
+    document.querySelectorAll("#editor .about").forEach((p) => {
+      const name = p.dataset.archetype, label = TFWriter.archetypeLabel(name);
+      p.textContent = ofGame(name) ? `Your cards of ${label} and, in the game itself, the ones it has.`
+        : mine.has(name) ? "" : `No card belongs to ${label} yet. Write it in the Archetypes field of the cards that should count.`;
+    });
   }
   function changed() {
     dirty = true;
     read();
-    offerArchetypes();
+    explainArchetypes();
     clearTimeout(timer);
     timer = setTimeout(show, 250);
   }
@@ -138,20 +223,32 @@ const TFEditor = (() => {
   const field = (label, control) => make("label", { textContent: label }, control);
 
   function archetypeField(label, chosen, set) {
-    const e = make("input", { type: "text", value: chosen || "", maxLength: 32, autocomplete: "off", spellcheck: false, placeholder: "Any", onchange: () => set(e.value) });
+    const e = make("input", { type: "text", value: chosen ? TFWriter.archetypeLabel(chosen) : "", maxLength: 40, autocomplete: "off", spellcheck: false, placeholder: "Any" });
+    let last = chosen || "";
+    const take = () => { const now = TFWriter.archetype(e.value); if (now !== last) { last = now; set(now); } };
+    e.onchange = take;
     e.dataset.part = "archetype";
-    e.setAttribute("list", "e-known-archetypes");
-    return field(label, e);
+    e.dataset.chosen = last;
+    return make("div", { className: "combo" }, field(label, e), suggest(e, false, take));
+  }
+  function aboutArchetype(name) {
+    const p = make("p", { className: "about muted" });
+    p.dataset.archetype = name;
+    return p;
+  }
+  /* Draws the choices again and gives the cursor back to the field it was in. */
+  function redraw(s) {
+    const all = (part) => [...document.querySelectorAll(`[data-script="${s.key}"] [data-part="${part}"]`)];
+    const e = document.activeElement, part = e && e.dataset.part, n = part ? all(part).indexOf(e) : -1;
+    drawScripts();
+    if (n >= 0 && all(part)[n]) { all(part)[n].focus(); }
   }
 
   function recipeForm(s, recipe) {
     const box = make("div", { className: "recipe" });
     const put = (change) => {
-      const focus = document.activeElement && document.activeElement.dataset.part;
       s.text = TFWriter.build(TFWriter.normalize(card, { ...recipe, ...change }));
-      drawScripts();
-      const again = focus && document.querySelector(`[data-script="${s.key}"] [data-part="${focus}"]`);
-      if (again) { again.focus(); }
+      redraw(s);
       changed();
     };
     const choose = (part, list, chosen) => {
@@ -178,13 +275,14 @@ const TFEditor = (() => {
       e.dataset.part = "optional";
       box.append(make("label", { className: "check" }, e, "The player may choose not to"));
     }
+    if (recipe.archetype) { box.append(aboutArchetype(recipe.archetype)); }
     return box;
   }
 
   /* The materials of a Summon, one row each. */
   function summonForm(s, recipe) {
     const box = make("div", {}), M = TFWriter.MATERIAL_ZONES, special = recipe.summon === "special", known = host.cards ? host.cards() : [];
-    const put = (change) => { s.text = TFWriter.build(TFWriter.normalizeSummon({ ...recipe, ...change })); drawScripts(); changed(); };
+    const put = (change) => { s.text = TFWriter.build(TFWriter.normalizeSummon({ ...recipe, ...change })); redraw(s); changed(); };
     const total = (recipe.materials || []).reduce((n, m) => n + (m.count || 1), 0);
     if (special) {
       const e = make("select", { onchange: () => put({ when: e.value }) });
@@ -223,6 +321,7 @@ const TFEditor = (() => {
         row.append(archetypeField("Archetype", m.archetype, (archetype) => set({ archetype })), choose("attribute", "Attribute", [["", "Any"], ...F.attribute.enum.map((a) => [a, title(a)])], m.attribute, "attribute"),
           choose("race", "Type", [["", "Any"], ...F.race.enum.map((r) => [r, title(r)])], m.race, "race"),
           choose("level_min", "Level", [["", "Any"], ...Array.from({ length: F.level.maximum - 1 }, (_, k) => [String(k + 2), `${k + 2} or higher`])], m.level_min, "level"));
+        if (m.archetype) { row.append(aboutArchetype(m.archetype)); }
       }
       const wrap = make("div", { className: "material-row" }, row);
       if (recipe.materials.length > 1 || recipe.when) {
@@ -270,7 +369,7 @@ const TFEditor = (() => {
     });
     $("e-scripts").replaceChildren(...draw(false));
     $("e-summons").replaceChildren(...draw(true));
-    offerArchetypes();
+    explainArchetypes();
     $("e-add").disabled = scripts.length >= MAX_SCRIPTS;
   }
 
@@ -328,7 +427,7 @@ const TFEditor = (() => {
     $("e-def").value = card.def === undefined ? 1000 : card.def;
     $("e-text").value = card.description || "";
     $("e-id").value = card.id;
-    $("e-archetypes").value = (card.archetypes || []).join(", ");
+    $("e-archetypes").value = (card.archetypes || []).map(TFWriter.archetypeLabel).join(", ");
     $("e-summon").querySelector("[value=written]").hidden = true;
     $("e-summon").value = summonChoice(summon);
     if ($("e-summon").value === "written") { $("e-summon").querySelector("[value=written]").hidden = false; }
@@ -361,6 +460,7 @@ const TFEditor = (() => {
   }
   ["e-text", "e-atk", "e-def", "e-archetypes", "e-donor"].forEach((id) => { $(id).oninput = changed; });
   ["e-race", "e-attribute"].forEach((id) => { $(id).onchange = changed; });
+  $("e-archetypes").closest(".combo").append(suggest($("e-archetypes"), true, changed));
   $("e-level").onchange = () => { explainSummon(); changed(); };
   $("e-name").oninput = () => { if (!ownId) { $("e-id").value = "custom." + TFWriter.slug($("e-name").value); } changed(); };
   $("e-id").oninput = () => { ownId = true; changed(); };

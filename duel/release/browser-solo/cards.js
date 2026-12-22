@@ -115,9 +115,14 @@
     return [...byId].sort((a, b) => a[1].localeCompare(b[1]));
   }
 
-  /* What those cards belong to, in any patch that is on. */
+  /* What the cards belong to, in any patch that is on. */
   function archetypes() {
     return [...new Set(patches.filter((p) => p.on).flatMap((p) => p.opened.catalog.cards.flatMap((c) => c.archetypes)))];
+  }
+  /* What their effects and materials ask for, whether a card belongs to it or not. */
+  function asked() {
+    const decoder = new TextDecoder(), scripts = patches.filter((p) => p.on).flatMap((p) => p.opened.catalog.cards.flatMap((c) => c.scripts));
+    return scripts.flatMap(([, bytes]) => TFWriter.archetypesOf(TFWriter.parse(decoder.decode(bytes))));
   }
 
   function edit(patch, id) {
@@ -158,7 +163,7 @@
     }, {
       check: checkDraft,
       cards: () => monsters(id),
-      archetypes,
+      archetypes, asked,
       preview: (draft, why) => tile(cardLike(draft.card, draft.files), draft.art, why === null ? { state: "deck" } : { state: "problem", why }),
       save: async (draft) => {
         if (!draft.card.name) { throw new Error("Give the card a name first."); }

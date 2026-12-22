@@ -19,6 +19,9 @@ int card_is_in_group_198c(int id)
     case 0x198C:
         return 1;
     default:
+#ifndef __MWERKS__
+        return host_in_family(id, HOST_FAMILY_LV); /* the player's own cards */
+#endif
         return 0;
     }
 }
@@ -32,6 +35,9 @@ int card_is_in_group_1a6f(int id)
     case 0x19FF: case 0x1A00: case 0x1A01: case 0x1A6D: case 0x1A6E: case 0x1A6F:
         return 1;
     default:
+#ifndef __MWERKS__
+        return host_in_family(id, HOST_FAMILY_ELEMENTAL_HERO); /* the player's own cards */
+#endif
         return 0;
     }
 }
@@ -53,6 +59,9 @@ int card_is_in_group_1a6x(int id)
     case 0x1A63: case 0x1A64: case 0x1A65:
         return 1;
     default:
+#ifndef __MWERKS__
+        return host_in_family(id, HOST_FAMILY_DESTINY_HERO); /* the player's own cards */
+#endif
         return 0;
     }
 }
@@ -64,6 +73,9 @@ int card_is_in_group_1946(int id)
     case 0x16CF: case 0x17EE: case 0x1945: case 0x1946:
         return 1;
     default:
+#ifndef __MWERKS__
+        return host_in_family(id, HOST_FAMILY_OJAMA); /* the player's own cards */
+#endif
         return 0;
     }
 }
@@ -74,6 +86,9 @@ int card_is_in_group_1a2f(int id)
     case 0x18C3: case 0x191C: case 0x1A2F:
         return 1;
     default:
+#ifndef __MWERKS__
+        return host_in_family(id, HOST_FAMILY_BATTERYMAN); /* the player's own cards */
+#endif
         return 0;
     }
 }
@@ -85,6 +100,9 @@ int card_is_in_group_1973(int id)
     case 0x1970: case 0x1973:
         return 1;
     default:
+#ifndef __MWERKS__
+        return host_in_family(id, HOST_FAMILY_DARK_WORLD); /* the player's own cards */
+#endif
         return 0;
     }
 }
@@ -95,6 +113,9 @@ int card_is_in_group_19bf(int id)
     case 0x1837: case 0x1913: case 0x1962: case 0x19BF:
         return 1;
     default:
+#ifndef __MWERKS__
+        return host_in_family(id, HOST_FAMILY_B_E_S); /* the player's own cards */
+#endif
         return 0;
     }
 }
@@ -106,6 +127,9 @@ int card_is_in_group_19bb(int id)
     case 0x19BB:
         return 1;
     default:
+#ifndef __MWERKS__
+        return host_in_family(id, HOST_FAMILY_ANCIENT_GEAR); /* the player's own cards */
+#endif
         return 0;
     }
 }
@@ -116,6 +140,9 @@ int card_is_in_group_18b2(int id)
     case 0x152E: case 0x17C7: case 0x17C8: case 0x17C9: case 0x18B1: case 0x18B2:
         return 1;
     default:
+#ifndef __MWERKS__
+        return host_in_family(id, HOST_FAMILY_SPHINX); /* the player's own cards */
+#endif
         return 0;
     }
 }
@@ -126,6 +153,9 @@ int card_is_in_group_18a4(int id)
     case 0x189E: case 0x189F: case 0x18A0: case 0x18A4:
         return 1;
     default:
+#ifndef __MWERKS__
+        return host_in_family(id, HOST_FAMILY_MACHINA); /* the player's own cards */
+#endif
         return 0;
     }
 }
@@ -137,6 +167,9 @@ int card_is_in_group_183f(int id)
     case 0x182B: case 0x182C: case 0x183F:
         return 1;
     default:
+#ifndef __MWERKS__
+        return host_in_family(id, HOST_FAMILY_HARPIE); /* the player's own cards */
+#endif
         return 0;
     }
 }
@@ -149,6 +182,9 @@ int card_is_in_group_1a5c(int id)
     case 0x1A56: case 0x1A58: case 0x1A59: case 0x1A5C:
         return 1;
     default:
+#ifndef __MWERKS__
+        return host_in_family(id, HOST_FAMILY_ROID); /* the player's own cards */
+#endif
         return 0;
     }
 }
@@ -159,6 +195,9 @@ int card_is_1a5c_or_1a53(int id)
     case 0x1A53: case 0x1A5C:
         return 1;
     default:
+#ifndef __MWERKS__
+        return host_in_family(id, HOST_FAMILY_VEHICROID); /* the player's own cards */
+#endif
         return 0;
     }
 }
@@ -169,6 +208,9 @@ int card_is_1a6c(int id)
     case 0x1A6C:
         return 1;
     default:
+#ifndef __MWERKS__
+        return host_in_family(id, HOST_FAMILY_CHRYSALIS); /* the player's own cards */
+#endif
         return 0;
     }
 }
@@ -179,6 +221,9 @@ int card_is_in_group_1a75(int id)
     case 0x1A70: case 0x1A74: case 0x1A75:
         return 1;
     default:
+#ifndef __MWERKS__
+        return host_in_family(id, HOST_FAMILY_NEO_SPACIAN); /* the player's own cards */
+#endif
         return 0;
     }
 }
@@ -189,6 +234,9 @@ int card_is_in_group_1a90(int id)
     case 0x1A90: case 0x1A91: case 0x1A92: case 0x1A93: case 0x1A94: case 0x1A95:
         return 1;
     default:
+#ifndef __MWERKS__
+        return host_in_family(id, HOST_FAMILY_ALIEN); /* the player's own cards */
+#endif
         return 0;
     }
 }
@@ -199,6 +247,9 @@ int card_is_in_group_1aad(int id)
     case 0x1AAA: case 0x1AAB: case 0x1AAC: case 0x1AAD:
         return 1;
     default:
+#ifndef __MWERKS__
+        return host_in_family(id, HOST_FAMILY_WHITE_KNIGHT); /* the player's own cards */
+#endif
         return 0;
     }
 }
@@ -209,6 +260,9 @@ int card_is_in_group_1b2d(int id)
     case 0x1291: case 0x1294: case 0x1B2A: case 0x1B2B: case 0x1B2C: case 0x1B2D:
         return 1;
     default:
+#ifndef __MWERKS__
+        return host_in_family(id, HOST_FAMILY_PHANTOM_BEAST); /* the player's own cards */
+#endif
         return 0;
     }
 }

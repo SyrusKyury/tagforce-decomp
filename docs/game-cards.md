@@ -40,8 +40,7 @@ The rules are those of the [authoring guide](duel-engine/CARD-AUTHORING.md#how-a
 | Ritual | with your Ritual Spell: any Ritual Monster in the hand, Tributes of at least its level. The game's Ritual Spells bring the monster they name, not yours |
 
 A material can also be a card of the game, by its number: menu *Cards*, *Save the list of card numbers* writes the numbers and names of your
-disc into a text file once the game is running. A material named by its card has to be among the installed cards. A material of an archetype can only be a card of yours that has it in its
-*Archetypes*: the game's own cards belong to none, not even when their names look like it. The computer player Summons in these ways only if his deck has the
+disc into a text file once the game is running. A material named by its card has to be among the installed cards. The computer player Summons in these ways only if his deck has the
 cards, and the decks of the game do not.
 
 ### Effects
@@ -61,7 +60,19 @@ An effect for both players' turns can start in your Main Phase and answer what t
 by itself at those moments; at the others (a phase begins, your own card is activated) it asks only while you hold the confirm button, as
 it does for its own cards. It does not work while damage is calculated.
 
-Search, Special Summon from the Graveyard, and ATK or DEF for your monsters can be limited to an archetype. Only your cards have one.
+Search, Special Summon from the Graveyard, and ATK or DEF for your monsters can be limited to an archetype.
+
+### Archetypes
+
+The editor suggests archetypes while you type; any other name makes a new one.
+
+- Your cards belong to those in their *Archetypes* field, whatever their name is.
+- 25 archetypes are the game's own: it has a list of the cards of each (`src/BOOT/card_groups.c`, `card_db.c`), for example *Elemental Hero*, *Toon*, *Archfiend*,
+  *LV*. Your effects and materials use that list. It works the other way too: the game takes a card of yours with that archetype for
+  one of the family, so its own cards that look for an Elemental Hero can find yours.
+- For other known families (*Monarch*, *Blue-Eyes*...) the game has no list: its cards count when their English name has these words, and
+  its own effects do not know the archetype. `duel/content/patch-js/card_writer.js` has both lists.
+- An archetype of your own never includes a card of the game. A single one can be a material, by its number.
 
 Not yet: scripts written by hand. A card has one effect for the same moment. The game cannot tell
 some moments apart, so these pairs do not fit on one card: Normal Summoned and Summoned in any way, once per turn and in both players' turns, flipped and Summoned in any way,

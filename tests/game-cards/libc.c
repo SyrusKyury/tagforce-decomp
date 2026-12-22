@@ -7,6 +7,13 @@ void __libc_free(void *p) { (void)p; }
 void reset_heap(void) { used = 0; }
 void *memcpy(void *d, const void *s, size n) { size i; for (i = 0; i < n; i++) ((char *)d)[i] = ((const char *)s)[i]; return d; }
 void *memset(void *d, int c, size n) { size i; for (i = 0; i < n; i++) ((char *)d)[i] = (char)c; return d; }
+int strcmp(const char *a, const char *b)
+{
+    while (*a != 0 && *a == *b)
+        a++, b++;
+    return (unsigned char)*a - (unsigned char)*b;
+}
+
 int memcmp(const void *a, const void *b, size n)
 {
     const unsigned char *x = a, *y = b;

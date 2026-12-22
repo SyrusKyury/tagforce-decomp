@@ -327,10 +327,45 @@ def editor(page, tmp):
     choose_material("original", "")
     choose_material("race", "beast")
     choose_material("archetype", "Sky  Lord")
-    page.expect("an archetype nobody has is explained", preview("no card belongs to the archetype sky-lord"), page.text("#e-preview"))
+    page.expect("an archetype nobody has is explained, the card stays good", preview("Ready") and "No card belongs to Sky Lord yet" in page.text("#e-summons"), page.text("#e-preview") + page.text("#e-summons"))
+
+    def names():
+        return ev("[...document.querySelectorAll('.combo [role=listbox]:not([hidden]) [role=option]')].map(o => o.querySelector('b').textContent + '/' + o.querySelector('span').textContent)")
+
+    def type_in(where, value):
+        ev(f"(() => {{ const e = document.querySelector({json.dumps(where)}); e.focus(); e.value = {json.dumps(value)}; e.setSelectionRange(e.value.length, e.value.length);"
+           "e.dispatchEvent(new Event('input', {bubbles: true})); })()")
+
+    def key(where, name):
+        return ev(f"document.querySelector({json.dumps(where)}).dispatchEvent(new KeyboardEvent('keydown', {{key: {json.dumps(name)}, bubbles: true, cancelable: true}}))")
+
+    own, material_field = "#e-archetypes", "#e-summons [data-part=archetype]"
+    type_in(own, "sky")
+    page.expect("what a material asks for is offered while typing", names() == ["Sky Lord/yours", "Sky/new"], names())
+    type_in(own, "hero")
+    page.expect("the game's archetypes are offered, and the new name", names() == ["Destiny Hero/the game's", "Elemental Hero/the game's", "Hero/new"], names())
+    page.shot("editor-archetypes.png")
+    key(own, "ArrowDown")
+    key(own, "ArrowDown")
+    page.expect("Enter takes the marked one and does not save", key(own, "Enter") is False and ev(f"document.querySelector('{own}').value") == "Elemental Hero, "
+                and not names() and not ev("document.getElementById('editor').hidden"), ev(f"document.querySelector('{own}').value"))
+    type_in(own, "Elemental Hero, elem")
+    page.expect("one that is there already is not offered again", names() == ["Elem/new"], names())
+    type_in(own, "Elemental Hero, Volpi d'Oro")
+    page.expect("a new name can be taken as it is", names() == ["Volpi Doro/new"] and key(own, "Enter") is False and 'archetypes = ["elemental-hero", "volpi-doro"]' in toml(), toml())
+    type_in(material_field, "vol")
+    page.expect("the card's own are offered to a material", names() == ["Volpi Doro/yours", "Vol/new"], names())
+    ev("document.querySelector('.combo [role=listbox]:not([hidden]) [role=option]').click()")
+    page.expect("a click takes it", preview("Ready") and "No card belongs" not in page.text("#e-summons") and 'volpi-doro' in ev(f"document.querySelector('{material_field}').dataset.chosen"))
+    type_in(material_field, "elemental hero")
+    key(material_field, "Enter")
+    page.expect("the game's cards are mentioned", preview("Ready") and "the ones it has" in page.text("#e-summons"), page.text("#e-summons"))
+    type_in(material_field, "x")
+    key(material_field, "Escape")
+    page.expect("Escape closes the list", not names())
+    choose_material("archetype", "Sky  Lord")
     fill("e-archetypes", "Sky Lord, sea")
-    page.expect("the card's own archetype counts and is offered", preview("Ready") and 'archetypes = ["sky-lord", "sea"]' in toml()
-                and "sky-lord" in ev("[...document.querySelectorAll('#e-known-archetypes option')].map(o => o.value).join()"), page.text("#e-preview") + toml())
+    page.expect("the card's own archetype counts", preview("Ready") and 'archetypes = ["sky-lord", "sea"]' in toml() and "No card belongs" not in page.text("#e-summons"), page.text("#e-preview") + toml())
     page.shot("editor-summon.png")
     page.shot("editor-summon-phone.png", 390, 844)
     fill("e-summon", "effect")

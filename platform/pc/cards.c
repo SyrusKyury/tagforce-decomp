@@ -33,8 +33,10 @@ void __libc_free(void *);
 #define MEDIUM_BYTES 2048
 #define ATLAS_BYTES (0x80 + 512 * 256 * 2)
 #define HEADER_BYTES 16
-#define RECORD_BYTES 112            /* at 24 four effects: word and cost; at 56 how it is Summoned: platform/web/ui/lib/game_cards.js */
+#define RECORD_BYTES 116            /* at 24 four effects: word and cost; at 56 how it is Summoned: platform/web/ui/lib/game_cards.js */
 #define MATERIALS_MAX 5
+#define ARCHETYPES 32
+#define ARCHETYPE_NAME_MAX 33
 #define FILE_MAX_BYTES (4 * 1024 * 1024)
 
 typedef unsigned char u8;
@@ -65,6 +67,19 @@ static int text_ok(u32 off, u32 size)
         return 0;
     for (; off + 2 <= size; off += 2)
         if (rd16(file + off) == 0)
+            return 1;
+    return 0;
+}
+
+/* the name of an archetype of the game's cards, 0 = only the player's cards have it */
+static int archetype_ok(u32 off, u32 size)
+{
+    u32 end = off + ARCHETYPE_NAME_MAX;
+
+    if (off == 0)
+        return 1;
+    for (; off >= HEADER_BYTES && off < size && off < end; off++)
+        if (file[off] == 0)
             return 1;
     return 0;
 }
@@ -132,11 +147,14 @@ static const char *problem(u32 size)
 
     if (size < HEADER_BYTES || memcmp(file, "TFGC", 4) != 0)
         return "not a card file";
-    if (rd32(file + 4) != 9)
+    if (rd32(file + 4) != 10)
         return "made for another version";
     n = rd32(file + 8);
-    if (n < 1 || n > HOST_CARDS_MAX || size < HEADER_BYTES + n * RECORD_BYTES)
+    if (n < 1 || n > HOST_CARDS_MAX || size < HEADER_BYTES + n * RECORD_BYTES + 4 * ARCHETYPES)
         return "wrong number of cards";
+    for (i = 0; i < ARCHETYPES; i++)
+        if (!archetype_ok(rd32(file + HEADER_BYTES + n * RECORD_BYTES + 4 * i), size))
+            return "wrong archetype";
     if (!block_ok(rd32(file + 12), ATLAS_BYTES, size))
         return "wrong small pictures";
     for (i = 0; i < n; i++) {
@@ -433,12 +451,90 @@ int host_card_materials(int id)
     return r != 0 ? r[61] : 0;
 }
 
-/* The card belongs to archetype n (1..32); n 0 asks for none. Only cards of the player have archetypes. */
-int host_in_archetype(int card, int n)
+/* Whether a name has the words of an archetype, "blue-eyes". Capitals do not count, every other sign is a space, and the last word can have
+   an s more. */
+static int named_like(const u16 *name, const char *archetype)
+{
+    char words[96];
+    int n = 1, i, k;
+
+    words[0] = ' ';
+    for (; *name != 0 && n < (int)sizeof words - 3; name++) {
+        int c = *name >= 'A' && *name <= 'Z' ? *name + 32 : *name;
+
+        if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'))
+            words[n++] = (char)c;
+        else if (words[n - 1] != ' ')
+            words[n++] = ' ';
+    }
+    words[n] = ' ';
+    words[n + 1] = 0;
+    for (i = 1; i < n; i++) {
+        for (k = 0; archetype[k] != 0 && words[i + k] == (archetype[k] == '-' ? ' ' : archetype[k]); k++)
+            ;
+        if (words[i - 1] == ' ' && archetype[k] == 0 && words[i + k + (words[i + k] == 's')] == ' ')
+            return 1;
+    }
+    return 0;
+}
+
+static const struct { const char *name; int (*has)(int id); } families[HOST_FAMILIES] = {
+    { "toon", card_is_in_group_1566 },
+    { "archfiend", card_is_in_group_1911 },
+    { "gravekeeper", card_is_in_group_158d },
+    { "guardian", card_is_in_group_170b },
+    { "dark-scorpion", card_is_in_group_16a3 },
+    { "amazoness", card_is_in_group_160f },
+    { "ninja", card_is_in_group_18be },
+    { "lv", card_is_in_group_198c },
+    { "elemental-hero", card_is_in_group_1a6f },
+    { "destiny-hero", card_is_in_group_1a6x },
+    { "ojama", card_is_in_group_1946 },
+    { "batteryman", card_is_in_group_1a2f },
+    { "dark-world", card_is_in_group_1973 },
+    { "b-e-s", card_is_in_group_19bf },
+    { "ancient-gear", card_is_in_group_19bb },
+    { "sphinx", card_is_in_group_18b2 },
+    { "machina", card_is_in_group_18a4 },
+    { "harpie", card_is_in_group_183f },
+    { "roid", card_is_in_group_1a5c },
+    { "vehicroid", card_is_1a5c_or_1a53 },
+    { "chrysalis", card_is_1a6c },
+    { "neo-spacian", card_is_in_group_1a75 },
+    { "alien", card_is_in_group_1a90 },
+    { "white-knight", card_is_in_group_1aad },
+    { "phantom-beast", card_is_in_group_1b2d },
+};
+
+int host_in_family(int card, int family)
 {
     const u8 *r = record_of(card);
 
-    return n == 0 || (r != 0 && (rd32(r + 104) >> (n - 1) & 1));
+    return r != 0 && (rd32(r + 112) >> family & 1);
+}
+
+/* The card belongs to archetype n (1..32); n 0 asks for none. The cards of the player say it themselves; for the others the game has a list,
+   or else it is their name. */
+int host_in_archetype(int card, int n)
+{
+    const u8 *r = record_of(card);
+    const u16 *name;
+    const char *archetype;
+    u32 at;
+    int i;
+
+    if (n == 0 || r != 0)
+        return n == 0 || (rd32(r + 104) >> (n - 1) & 1);
+    if (file == 0 || (name = host_original_name(card)) == 0)
+        return 0;
+    at = rd32(file + HEADER_BYTES + rd32(file + 8) * RECORD_BYTES + 4 * (n - 1));
+    if (at == 0)
+        return 0;
+    archetype = (const char *)file + at;
+    for (i = 0; i < HOST_FAMILIES; i++)
+        if (strcmp(families[i].name, archetype) == 0)
+            return families[i].has(card);
+    return named_like(name, archetype);
 }
 
 int host_material_fits(int id, int i, int card, int race, int attribute, int level, int place)

@@ -881,6 +881,9 @@ int card_is_in_group_1566(int id)
     case 0x1561: case 0x1562: case 0x1563: case 0x1564: case 0x1565: case 0x1566:
         return 1;
     default:
+#ifndef __MWERKS__
+        return host_in_family(id, HOST_FAMILY_TOON); /* the player's own cards */
+#endif
         return 0;
     }
 }
@@ -894,6 +897,9 @@ int card_is_in_group_1911(int id)
     case 0x169D: case 0x16A4: case 0x1911:
         return 1;
     default:
+#ifndef __MWERKS__
+        return host_in_family(id, HOST_FAMILY_ARCHFIEND); /* the player's own cards */
+#endif
         return 0;
     }
 }
@@ -905,6 +911,9 @@ int card_is_in_group_158d(int id)
     case 0x158B: case 0x158C: case 0x158D:
         return 1;
     default:
+#ifndef __MWERKS__
+        return host_in_family(id, HOST_FAMILY_GRAVEKEEPER); /* the player's own cards */
+#endif
         return 0;
     }
 }
@@ -917,6 +926,9 @@ int card_is_in_group_170b(int id)
     case 0x152E: case 0x170B: /* appended after the sorted list: tests run in reverse source order */
         return 1;
     default:
+#ifndef __MWERKS__
+        return host_in_family(id, HOST_FAMILY_GUARDIAN); /* the player's own cards */
+#endif
         return 0;
     }
 }
@@ -928,6 +940,9 @@ int card_is_in_group_16a3(int id)
     case 0x169E: case 0x16A3:
         return 1;
     default:
+#ifndef __MWERKS__
+        return host_in_family(id, HOST_FAMILY_DARK_SCORPION); /* the player's own cards */
+#endif
         return 0;
     }
 }
@@ -939,6 +954,9 @@ int card_is_in_group_160f(int id)
     case 0x160D: case 0x160E: case 0x160F:
         return 1;
     default:
+#ifndef __MWERKS__
+        return host_in_family(id, HOST_FAMILY_AMAZONESS); /* the player's own cards */
+#endif
         return 0;
     }
 }
@@ -949,6 +967,9 @@ int card_is_in_group_18be(int id)
     case 0x117B: case 0x16B8: case 0x16B9: case 0x1754: case 0x17DF: case 0x18BE:
         return 1;
     default:
+#ifndef __MWERKS__
+        return host_in_family(id, HOST_FAMILY_NINJA); /* the player's own cards */
+#endif
         return 0;
     }
 }

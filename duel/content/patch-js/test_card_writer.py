@@ -1,4 +1,5 @@
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -41,6 +42,15 @@ class CardWriterTests(unittest.TestCase):
     def test_a_name_becomes_a_valid_id(self):
         for name, want in (("Volpe delle Lanterne", "volpe-delle-lanterne"), ("  È già!  ", "e-gia"), ("青眼", "card"), ("a" * 80, "a" * 60), ("7 Colors", "7-colors")):
             self.assertEqual(call("w.slug(a[0])", name), want)
+
+    def test_an_archetype_becomes_a_valid_name_and_reads_back(self):
+        for text, want in (("Sky  Lord", "sky-lord"), ("Volpi d'Oro", "volpi-doro"), ("  \u00c8 gi\u00e0! ", "e-gia"), ("Blue-Eyes", "blue-eyes"), ("a" * 31 + " b", "a" * 31), ("...", "")):
+            self.assertEqual(call("w.archetype(a[0])", text), want)
+        known = call("w.ARCHETYPES")
+        self.assertTrue(all(re.fullmatch("[a-z][a-z0-9-]{0,31}", name) for name in known), known)
+        self.assertEqual((len(set(known)), known[8], known[:25]), (len(known), "elemental-hero", call("w.FAMILIES")))
+        self.assertEqual(call("w.ARCHETYPES.concat('sky-lord').filter(x => w.archetype(w.archetypeLabel(x)) !== x)"), [])
+        self.assertEqual(call("['blue-eyes', 'sky-lord'].map(w.archetypeLabel)"), ["Blue-Eyes", "Sky Lord"])
 
     def test_an_impossible_choice_is_replaced_and_amounts_are_bounded(self):
         spell = {"type": "spell", "subtype": "normal"}
