@@ -24,11 +24,12 @@ void *host_card_picture(int id, int medium);
 /* Position in the atlas of small pictures as the lists store it (page * 391 + tile), -1 when the card is the game's. */
 int host_card_tile(int id);
 
-/* An effect: when (4 bits), what (6), counted by (3), the player may refuse (1), 2 bits unused, amount (16). */
+/* An effect: when (4 bits), what (6), counted by (3), the player may refuse (1), usable in both players' turns (1), 1 bit unused, amount (16). */
 #define HOST_EFFECT_WHEN(e) ((e) & 15)
 #define HOST_EFFECT_ACTION(e) ((e) >> 4 & 63)
 #define HOST_EFFECT_PER(e) ((e) >> 10 & 7)
 #define HOST_EFFECT_OPTIONAL(e) ((e) >> 13 & 1)
+#define HOST_EFFECT_QUICK(e) ((e) >> 14 & 1)
 #define HOST_EFFECT_AMOUNT(e) ((e) >> 16)
 
 #define HOST_EFFECTS 4             /* per card */
@@ -79,6 +80,9 @@ enum { HOST_WAY_NONE, HOST_WAY_HAND, HOST_WAY_EXTRA };
 enum { HOST_PLACE_HAND = 1, HOST_PLACE_FIELD = 2, HOST_PLACE_GRAVEYARD = 4 };
 enum { HOST_CONSUME_GRAVEYARD = 1, HOST_CONSUME_BANISH, HOST_CONSUME_DECK };
 int host_card_way(int id);
+/* When the way from the hand is open; with a condition it may have no materials. */
+enum { HOST_WAY_ALWAYS, HOST_WAY_NO_OWN_MONSTER, HOST_WAY_ONLY_THEIRS };
+int host_card_way_when(int id);
 int host_card_consume(int id);
 int host_card_materials(int id);
 int host_material_fits(int id, int i, int card, int race, int attribute, int level, int place);
@@ -98,6 +102,14 @@ unsigned int host_card_effect(int id, int moment);
 
 /* Its cost at that moment, 0 = none. */
 unsigned int host_card_cost(int id, int moment);
+
+/* The archetype the effect is about (1..32), 0 = any card; and whether a card belongs to it. The game's own cards belong to none. */
+int host_card_group(int id, int moment);
+int host_card_group_at(int id, int i);
+int host_in_archetype(int card, int n);
+
+/* The card has an effect by hand for both players' turns: the game lets it answer like its own Quick Effects. */
+int host_card_quick(int id);
 
 /* Effect i of the card (0..HOST_EFFECTS-1), for the continuous ones, which add up. */
 unsigned int host_card_effect_at(int id, int i);

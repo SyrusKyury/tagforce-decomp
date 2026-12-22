@@ -2,15 +2,17 @@
 // keeps the installed patches in the browser (OPFS, folder tagforce-cards). pre.js hands the file to the game when it starts.
 //
 // The file (little endian; every offset is from its start, pictures at multiples of 16):
-//   "TFGC", version 6, number of cards, offset of the small pictures
-//   per card, 108 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
+//   "TFGC", version 7, number of cards, offset of the small pictures
+//   per card, 112 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
 //   offsets of the name and the text (UTF-16, ended by 0), of the illustration (GIM) and of the medium picture, and four effects (two words
 //   each, see "effects" below; 0 = none). An effect can name the card of the game whose effect it uses (patch file original-effect.txt)
 //   at 56: kind of card (0 main deck, 1 Fusion, 2 Ritual, 3 Spell, 4 Trap), icon of a Spell or Trap (the game's), limits (1 no Normal Summon,
 //   2 only after a proper Summon), own way (0 none, 1 from the hand, 2 from the extra deck), what happens to its materials (1 Graveyard,
-//   2 banished, 3 deck), number of materials, 2 bytes 0; then 5 materials of 8 bytes: places (1 hand, 2 field, 4 Graveyard), attribute,
+//   2 banished, 3 deck), number of materials, condition of the own way (0 none, 1 no own monster,
+//   2 only the opponent has monsters), 1 byte 0; then 5 materials of 8 bytes: places (1 hand, 2 field, 4 Graveyard), attribute,
 //   race, lowest and highest level, number of an archetype, then one card (u16): slot + 1, or the number of a card of the game (each 0 = any)
-//   at 104: the archetypes of the card (u32, bit number - 1). Only those that a material asks for have a number, 1 to 32
+//   at 104: the archetypes of the card (u32, bit number - 1). Only those that a material or an effect asks for have a number, 1 to 32
+//   at 108: the archetype each of the four effects is about (its number, 0 = any)
 //   the pictures have the formats of the game's own files (docs/formats.md):
 //   - illustration: GIM, 128x64 DXT1. It holds the 78x78 picture and the 96x12 name strip in the pieces of src/BOOT/cardlist.c
 //   - medium picture: the whole card, 64x64 DXT1 without a header
@@ -23,7 +25,7 @@ if (typeof module !== 'undefined' && module.exports) {
   if (!globalThis.TFCompile) require('../../../../duel/content/compile-js/compile_catalog.js');
 }
 const GC = (() => {
-  const VERSION = 6, RECORD = 108, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
+  const VERSION = 7, RECORD = 112, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
 
   // ---- which cards can enter, and why not. monsters: the ids that a material can name
   function refusal(c, monsters = new Set()) {
@@ -36,9 +38,10 @@ const GC = (() => {
 
   // ---- how a monster is Summoned (docs/duel-engine/CARD-AUTHORING.md)
   const PLACE = { hand: 1, monster: 2, graveyard: 4 }, CONSUME = { send_to_graveyard: 1, banish: 2, shuffle_into_deck: 3 };
-  /* { way, consume, materials: [at most 5, count is always 1], problems } */
+  const WAY_WHEN = { no_own_monsters: 1, only_opponent_monsters: 2 };
+  /* { way, consume, when, materials: [at most 5, count is always 1], problems } */
   function summoning(c, monsters = new Set()) {
-    const out = { way: 0, consume: 1, materials: [], problems: [] }, decoder = new TextDecoder(), fusion = Boolean(c.head[5] & 2);
+    const out = { way: 0, consume: 1, when: 0, materials: [], problems: [] }, decoder = new TextDecoder(), fusion = Boolean(c.head[5] & 2);
     for (const [name, bytes] of c.scripts) {
       if (!name.startsWith('summon-')) continue;
       const r = TFWriter.parse(decoder.decode(bytes)), bad = (why) => out.problems.push(`${name}: ${why}`);
@@ -49,7 +52,7 @@ const GC = (() => {
         bad('materials of the Graveyard cannot be sent to the Graveyard'); continue;
       }
       if (r.materials) out.materials = r.materials.flatMap((m) => Array(m.count || 1).fill(m));
-      if (r.summon !== 'fusion') { out.way = r.summon === 'contact' ? 2 : 1; out.consume = CONSUME[r.consume]; }
+      if (r.summon !== 'fusion') { out.way = r.summon === 'contact' ? 2 : 1; out.consume = CONSUME[r.consume] || 1; out.when = WAY_WHEN[r.when] || 0; }
     }
     if (fusion && !out.materials.length) out.way = 0;
     return out;
@@ -58,25 +61,25 @@ const GC = (() => {
   function putSummoning(out, o, c, slots, archetypes) {
     const s = summoning(c, new Set(slots.keys())), kind = c.head[0] !== 1 ? c.head[0] + 1 : c.head[5] & 2 ? 1 : c.head[5] & 4 ? 2 : 0, races = TFCompile.tables.RACE, attributes = TFCompile.tables.ATTRIBUTE;
     const code = (names, name) => (name ? Number(Object.keys(names).find((k) => names[k] === name)) : 0);
-    out.set([kind, c.head[0] === 1 ? 0 : ICON[c.head[1]], c.head[0] === 1 ? c.head[6] : 0, s.way, s.consume, s.materials.length], o + 56);
+    out.set([kind, c.head[0] === 1 ? 0 : ICON[c.head[1]], c.head[0] === 1 ? c.head[6] : 0, s.way, s.consume, s.materials.length, s.when], o + 56);
     const one = (m) => (m.named ? slots.get(m.named) + 1 : m.original || 0);
     s.materials.forEach((m, i) => out.set([PLACE[m.zone] || 0, code(attributes, m.attribute), code(races, m.race), m.level_min || 0, 0, archetypes.indexOf(m.archetype) + 1, one(m) & 255, one(m) >> 8], o + 64 + 8 * i));
   }
 
   // ---- effects: only the ones made from the editor's choices, and only those the game can run (include/host_effects.h).
-  // First word: when (4 bits), what (6), counted by (3), may refuse (1), 2 bits 0, amount (16); or 6 and the number of a card of the game (16).
+  // First word: when (4 bits), what (6), counted by (3), may refuse (1), usable in both players' turns (1), 1 bit 0, amount (16); or 6 and the number of a card of the game (16).
   // Second word: the cost, what (16) and how much (16)
-  const WHEN = { normal_summon: 1, summon: 2, destroyed_battle: 3, ignition: 4, always: 5, attacks: 7, to_graveyard: 8, standby: 9, flipped: 10,
+  const WHEN = { normal_summon: 1, summon: 2, destroyed_battle: 3, ignition: 4, quick: 4, always: 5, attacks: 7, to_graveyard: 8, standby: 9, flipped: 10,
     activate: 11, ritual: 11, on_attack: 12, on_summon: 13, on_activation: 14, equipped: 15 }, BORROWED = 6;
   const ACTION = { damage: 1, gain_lp: 2, draw: 3, destroy_all: 4, atk: 5, def: 6, destroy_monster: 7, banish_monster: 8, bounce: 9, boost_atk: 10, boost_def: 11,
     destroy_spell_trap: 12, revive: 13, search: 14, all_atk: 15, all_def: 16, piercing: 17, two_attacks: 18, direct_attack: 19, battle_proof: 20, effect_proof: 21,
     untargetable: 22, cannot_attack: 23, destroy_attacker: 24, destroy_summoned: 25, negate: 26, fusion: 27, ritual: 28 };
   const PER = { own_graveyard: 1, own_hand: 2, their_field: 3 }, COST = { life: 1, discard: 2, tribute: 3 };
   // the moments the game cannot tell apart: a card has one effect for each
-  const SAME = [['normal_summon', 'summon'], ['summon', 'flipped'], ['destroyed_battle', 'to_graveyard'], ['activate', 'ritual', 'on_attack', 'on_summon', 'on_activation']];
-  /* { words: [[effect, cost], at most 4], problems: [text] } of a decoded card; like: the card of the game whose effect it uses, or 0 */
+  const SAME = [['normal_summon', 'summon'], ['summon', 'flipped'], ['destroyed_battle', 'to_graveyard'], ['activate', 'ritual', 'on_attack', 'on_summon', 'on_activation'], ['ignition', 'quick']];
+  /* { words: [[effect, cost], at most 4], groups: [archetype of each, or ''], problems: [text] } of a decoded card; like: the card of the game whose effect it uses, or 0 */
   function effects(c, like = 0) {
-    const words = like >= 4000 && like <= 6957 ? [[(BORROWED | like << 16) >>> 0, 0]] : [], problems = [], moments = [], decoder = new TextDecoder();
+    const words = like >= 4000 && like <= 6957 ? [[(BORROWED | like << 16) >>> 0, 0]] : [], groups = words.map(() => ''), problems = [], moments = [], decoder = new TextDecoder();
     for (const [name, bytes] of c.scripts) {
       if (!name.startsWith('effect-')) continue;
       const r = TFWriter.parse(decoder.decode(bytes)), bad = (why) => problems.push(`${name}: ${why}`);
@@ -86,10 +89,11 @@ const GC = (() => {
       if (r.timing !== 'always' && r.timing !== 'equipped' && moments.some(clash)) { bad('the game takes only one effect for the same moment'); continue; }
       if (words.length === EFFECTS) { bad(`the game takes at most ${EFFECTS} effects, a borrowed one included`); continue; }
       moments.push(r.timing);
-      words.push([(WHEN[r.timing] | ACTION[r.action] << 4 | (PER[r.per] || 0) << 10 | (r.optional ? 1 : 0) << 13 | (r.n || 1) << 16) >>> 0,
+      groups.push(r.archetype || '');
+      words.push([(WHEN[r.timing] | ACTION[r.action] << 4 | (PER[r.per] || 0) << 10 | (r.optional ? 1 : 0) << 13 | (r.timing === 'quick' ? 1 : 0) << 14 | (r.n || 1) << 16) >>> 0,
         r.cost ? (COST[r.cost] | (r.costN || 0) << 16) >>> 0 : 0]);
     }
-    return { words, problems };
+    return { words, groups, problems };
   }
 
   // ---- pictures: RGBA in, the game's formats out
@@ -190,8 +194,8 @@ const GC = (() => {
       atlas.set(c.small.subarray(y * TILE_W * 4, (y + 1) * TILE_W * 4), (((c.slot / TILES | 0) * TILE_H + y) * 512 + c.slot % TILES * TILE_W) * 4);
     }
     const slots = new Map(cards.map((c) => [c.card.id, c.slot])), ids = new Set(slots.keys());
-    const archetypes = [...new Set(cards.flatMap((c) => summoning(c.card, ids).materials.map((m) => m.archetype)))].filter(Boolean).sort();
-    if (archetypes.length > ARCHETYPES) throw new Error(`the materials of all installed cards ask for ${archetypes.length} archetypes, the game takes ${ARCHETYPES}`);
+    const archetypes = [...new Set(cards.flatMap((c) => [...summoning(c.card, ids).materials.map((m) => m.archetype), ...effects(c.card, c.like).groups]))].filter(Boolean).sort();
+    if (archetypes.length > ARCHETYPES) throw new Error(`the materials and effects of all installed cards ask for ${archetypes.length} archetypes, the game takes ${ARCHETYPES}`);
     const atlasAt = add(gim(0, 16, 512, 256, rgb565(atlas, 512, 256)), 16);
     for (const c of cards) {
       records.push([c, add(text(c.card.name, NAME_MAX), 2), add(text(c.card.description, TEXT_MAX), 2),
@@ -208,6 +212,7 @@ const GC = (() => {
       putSummoning(out, o, c.card, slots, archetypes);
       v.setUint32(o + 104, archetypes.reduce((bits, a, bit) => (bits | ((c.card.archetypes || []).includes(a) ? 1 << bit : 0)) >>> 0, 0), true);
       offsets.forEach((n, k) => v.setUint32(o + 8 + 4 * k, n, true));
+      out.set(effects(c.card, c.like).groups.map((a) => archetypes.indexOf(a) + 1), o + 108);
       effects(c.card, c.like).words.flat().forEach((w, k) => v.setUint32(o + 24 + 4 * k, w, true));
     });
     let pos = 16 + RECORD * cards.length;

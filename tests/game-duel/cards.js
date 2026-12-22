@@ -80,6 +80,12 @@ const more = [
   monster(1, 3, 4, { summon: "special", materials: [{ zone: "graveyard", archetype: "sky", count: 2 }], consume: "banish" }),
   monster(2, 3, 8, { summon: "fusion", materials: [{ archetype: "sky" }, {}] }),
   monster(2, 3, 8, { summon: "fusion", materials: [{ original: 4700, count: 2 }] }),
+  monster(1, 1, 5, { summon: "special", when: "only_opponent_monsters", materials: [] }),
+  monster(1, 0, 4, { summon: "special", when: "no_own_monsters", materials: [{ zone: "hand" }], consume: "banish" }),
+  monster(1, 0, 4, { timing: "quick", action: "destroy_monster" }),
+  monster(1, 0, 4, { timing: "normal_summon", action: "search", n: 4, archetype: "sky" }),
+  monster(1, 0, 4, { timing: "normal_summon", action: "revive", archetype: "sky" }),
+  monster(1, 0, 4, { timing: "always", action: "all_atk", n: 300, archetype: "sky" }, { timing: "ignition", action: "boost_def", n: 500, archetype: "sky" }),
 ];
 more.forEach(({ head, list, archetypes = [] }) => {
   const type = ["", "monster", "spell", "trap"][head[0]], subtype = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]];

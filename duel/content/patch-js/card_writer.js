@@ -10,11 +10,11 @@
  *   normalize(card, recipe)    -> the recipe with every choice that is not possible replaced by the first one that is
  *   build(recipe)              -> the Lua text. Its first line holds the recipe, so that an editor can show the choices again
  *   parse(text)                -> the recipe when the text is exactly what build writes, null for a script changed by hand
- *   normalizeSummon(recipe)    -> the same for the way a monster is Summoned: { summon, materials, consume }, summon one of SUMMONS;
+ *   normalizeSummon(recipe)    -> the same for the way a monster is Summoned: { summon, materials, consume, when }, summon one of SUMMONS;
  *                                 a material is { count, zone, archetype, attribute, race, level_min, named, original }, every field optional
  *                                 (named: the id of a card; original: the number of a card of the game)
  *   archetype(text)            -> the name of an archetype as card.toml takes it: "Sky Lord" is sky-lord
- *   SUMMONS, MATERIAL_ZONES, CONSUMES, MATERIALS_MAX -> the choices of such a recipe. build and parse take it too
+ *   SUMMONS, MATERIAL_ZONES, CONSUMES, SUMMON_WHENS, MATERIALS_MAX -> the choices of such a recipe. build and parse take it too
  *
  * The scripts use only what docs/duel-engine/CARD-AUTHORING.md describes. No DOM and no Node API. */
 (function (root) {
@@ -71,7 +71,7 @@
 
   var OWN_MONSTER = 'Target.select { controller = "self", zone = "monster", face = "up" }';
   var THEIR_MONSTER = 'Target.select { controller = "opponent", zone = "monster" }';
-  /* does: the lines of resolve, N stands for the amount; only: the timings it needs; not: the timings it cannot have */
+  /* does: the lines of resolve, N stands for the amount; group: the cards it is about can be limited to an archetype; only: the timings it needs; not: the timings it cannot have */
   var ACTIONS = {
     damage: { label: "Damage your opponent", amount: points(500), grows: true, does: "ctx:damage(ctx.opponent, N)" },
     gain_lp: { label: "Gain life points", amount: points(500), grows: true, does: "ctx:gain_lp(ctx.controller, N)" },
@@ -84,20 +84,20 @@
     destroy_attacker: { label: "Destroy the attacking monster", only: ["on_attack"], target: "Target.attacker()", does: "ctx:destroy(targets)" },
     destroy_summoned: { label: "Destroy the Summoned monster", only: ["on_summon"], target: "Target.summoned()", does: "ctx:destroy(targets)" },
     negate: { label: "Negate that activation", only: ["on_activation"], does: "ctx:negate()" },
-    boost_atk: { label: "1 of your monsters gains ATK until the end of the turn", amount: points(500), target: OWN_MONSTER,
+    boost_atk: { group: true, label: "1 of your monsters gains ATK until the end of the turn", amount: points(500), target: OWN_MONSTER,
       does: "ctx:apply(targets, { Status.atk(N) }, { duration = Duration.end_of_turn() })" },
-    boost_def: { label: "1 of your monsters gains DEF until the end of the turn", amount: points(500), target: OWN_MONSTER,
+    boost_def: { group: true, label: "1 of your monsters gains DEF until the end of the turn", amount: points(500), target: OWN_MONSTER,
       does: "ctx:apply(targets, { Status.def(N) }, { duration = Duration.end_of_turn() })" },
-    revive: { label: "Special Summon 1 monster from your Graveyard", does: "ctx:special_summon(targets)",
+    revive: { group: true, label: "Special Summon 1 monster from your Graveyard", does: "ctx:special_summon(targets)",
       target: 'Target.select { controller = "self", zone = "graveyard", type = "monster", summonable = true }' },
-    search: { label: "Add 1 monster from your deck to your hand", amount: { label: "Highest level", low: 1, high: 12, step: 1, start: 4 },
+    search: { group: true, label: "Add 1 monster from your deck to your hand", amount: { label: "Highest level", low: 1, high: 12, step: 1, start: 4 },
       pick: 'Target.select { controller = "self", zone = "deck", type = "monster", level_max = N }', does: "ctx:return_to_hand(picks)" },
     fusion: { label: "Fusion Summon 1 monster", only: ["activate"], summon: "fusion" },
     ritual: { label: "Ritual Summon 1 monster", only: ["ritual"], summon: "ritual" },
     atk: { label: "Gains ATK", amount: points(300), grows: true, status: "Status.atk(N)" },
     def: { label: "Gains DEF", amount: points(300), grows: true, status: "Status.def(N)" },
-    all_atk: { label: "All your monsters gain ATK", amount: points(300), only: ["always"], all: true, status: "Status.atk(N)" },
-    all_def: { label: "All your monsters gain DEF", amount: points(300), only: ["always"], all: true, status: "Status.def(N)" },
+    all_atk: { group: true, label: "All your monsters gain ATK", amount: points(300), only: ["always"], all: true, status: "Status.atk(N)" },
+    all_def: { group: true, label: "All your monsters gain DEF", amount: points(300), only: ["always"], all: true, status: "Status.def(N)" },
     piercing: { label: "Deals piercing battle damage", status: 'Status.rule("piercing")' },
     two_attacks: { label: "Can attack twice", status: 'Status.rule("two_attacks")' },
     direct_attack: { label: "Can attack directly", status: 'Status.rule("direct_attack")' },
@@ -121,7 +121,7 @@
   };
 
   function list(table, keep) {
-    return Object.keys(table).filter(keep).map(function (k) { return { key: k, label: table[k].label, amount: table[k].amount || null }; });
+    return Object.keys(table).filter(keep).map(function (k) { return { key: k, label: table[k].label, amount: table[k].amount || null, group: Boolean(table[k].group) }; });
   }
   function timings(card) {
     var keys;
@@ -163,6 +163,7 @@
     if (amount) { out.n = r.action === out.action ? bounded(amount, r.n) : amount.start; }
     per = pickKey(counts(out.action), r.per);
     if (per && per !== "fixed") { out.per = per; }
+    if (ACTIONS[out.action].group && archetype(r.archetype)) { out.archetype = archetype(r.archetype); }
     cost = pickKey(costs(out.timing), r.cost);
     if (cost && cost !== "none") {
       out.cost = cost;
@@ -174,19 +175,21 @@
 
   // ---------------------------------------------------------------- Lua
 
-  var SUMMONS = { special: { label: "From the hand, with materials", file: "summon-special.lua" }, fusion: { label: "Fusion Summon", file: "summon-fusion.lua" },
+  var SUMMONS = { special: { label: "From the hand, as a Special Summon", file: "summon-special.lua" }, fusion: { label: "Fusion Summon", file: "summon-fusion.lua" },
     contact: { label: "From the extra deck, without a Fusion card", file: "summon-contact.lua" } };
   var MATERIAL_ZONES = { graveyard: "Your Graveyard", monster: "Your field", hand: "Your hand" };
   var CONSUMES = { banish: "They are banished", send_to_graveyard: "They go to the Graveyard", shuffle_into_deck: "They go back to the deck" };
+  var SUMMON_WHENS = { no_own_monsters: "Only if you control no monster", only_opponent_monsters: "Only if your opponent controls a monster and you do not" };
   var MATERIALS_MAX = 5;
 
   function archetype(text) { return String(text || "").trim().toLowerCase().replace(/[\s_]+/g, "-"); }
 
   function normalizeSummon(r) {
     var way = SUMMONS[r.summon] ? r.summon : "special", out = { summon: way }, left = MATERIALS_MAX;
+    if (way === "special" && SUMMON_WHENS[r.when]) { out.when = r.when; }
     if (way !== "contact") {
       out.materials = [];
-      (Array.isArray(r.materials) && r.materials.length ? r.materials : way === "special" ? [{ zone: "graveyard" }] : [{ race: "dragon" }, { race: "warrior" }]).forEach(function (m) {
+      (Array.isArray(r.materials) && (r.materials.length || out.when) ? r.materials : way === "special" ? [{ zone: "graveyard" }] : [{ race: "dragon" }, { race: "warrior" }]).forEach(function (m) {
         if (left < 1) { return; }
         var one = {}, count = Math.min(left, Math.max(1, Math.round(Number(m.count)) || 1));
         left -= count;
@@ -203,14 +206,15 @@
         out.materials.push(one);
       });
     }
-    if (way !== "fusion") { out.consume = CONSUMES[r.consume] ? r.consume : way === "contact" ? "shuffle_into_deck" : "banish"; }
+    if (way === "contact" || (way === "special" && out.materials.length)) { out.consume = CONSUMES[r.consume] ? r.consume : way === "contact" ? "shuffle_into_deck" : "banish"; }
     return out;
   }
 
   function buildSummon(r) {
     var fields = [];
     if (r.summon === "special") { fields.push('from = "hand"'); }
-    if (r.materials) {
+    if (r.when) { fields.push("when = " + value(r.when)); }
+    if (r.materials && r.materials.length) {
       fields.push("materials = {\n        " + r.materials.map(function (m) {
         var keys = ["count", "archetype", "attribute", "race", "level_min", "named", "original", "zone"].filter(function (k) { return m[k] !== undefined; });
         return "Material {" + (keys.length ? " " + keys.map(function (k) { return k + " = " + value(m[k]); }).join(", ") + " " : "") + "}";
@@ -225,15 +229,16 @@
     if (r.summon) { return buildSummon(r); }
     var t = TIMINGS[r.timing], a = ACTIONS[r.action], fields = t.head.slice(), per = r.per && COUNTS[r.per].of;
     function fill(s, n) { return s.replace("N", n); }
+    function among(s) { return r.archetype ? s.replace(/ \}$/, ", archetype = " + value(r.archetype) + " }") : s; }
     if (r.optional) { fields.push("optional = true"); }
     if (r.cost) { fields.push("cost = " + fill(COSTS[r.cost].lua, r.costN)); }
     if (a.summon) { fields.push('summon = "' + a.summon + '"'); }
     else if (a.status) {
-      if (a.all) { fields.push('target = Target.all { controller = "self" }'); }
+      if (a.all) { fields.push(among('target = Target.all { controller = "self" }')); }
       fields.push("apply = " + fill(a.status, per ? "function(ctx)\n        return " + r.n + " * ctx:count " + per + "\n    end" : r.n));
     } else {
-      if (a.target) { fields.push("target = " + a.target); }
-      if (a.pick) { fields.push("pick = " + fill(a.pick, r.n)); }
+      if (a.target) { fields.push("target = " + among(a.target)); }
+      if (a.pick) { fields.push("pick = " + among(fill(a.pick, r.n))); }
       if (per) { fields.push("condition = function(ctx)\n        return ctx:count " + per + " > 0\n    end"); }
       fields.push("resolve = function(ctx, event, targets, picks)\n        " + (per
         ? "local count = ctx:count " + per + "\n        if count > 0 then " + fill(a.does, r.n + " * count") + " end"      // it may have changed since
@@ -251,7 +256,7 @@
   }
 
   var api = { toToml: toToml, slug: slug, timings: timings, actions: actions, counts: counts, costs: costs, canBeOptional: canBeOptional,
-    normalize: normalize, build: build, parse: parse, normalizeSummon: normalizeSummon, archetype: archetype, SUMMONS: SUMMONS, MATERIAL_ZONES: MATERIAL_ZONES, CONSUMES: CONSUMES, MATERIALS_MAX: MATERIALS_MAX };
+    normalize: normalize, build: build, parse: parse, normalizeSummon: normalizeSummon, archetype: archetype, SUMMONS: SUMMONS, MATERIAL_ZONES: MATERIAL_ZONES, CONSUMES: CONSUMES, SUMMON_WHENS: SUMMON_WHENS, MATERIALS_MAX: MATERIALS_MAX };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; }
   root.TFWriter = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

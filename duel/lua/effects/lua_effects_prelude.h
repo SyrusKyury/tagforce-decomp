@@ -273,9 +273,10 @@ static const char *const EFFECTS_PRELUDE[] = {
     "    return {is = 'contact', consume = choice(t, 'consume', 'Summon.contact_fusion', K.consume, K.consume.shuffle_into_deck)}\n",
     "  end,\n",
     "  special = function(t)\n",
-    "    check_keys(t, {from=1, materials=1, consume=1}, 'Summon.special')\n",
+    "    check_keys(t, {from=1, materials=1, consume=1, when=1}, 'Summon.special')\n",
     "    if t.from ~= nil and t.from ~= 'hand' then fail('Summon.special', 'only from = \"hand\" is supported') end\n",
-    "    return {is = 'special', materials = materials(t, 'Summon.special'),\n",
+    "    local when = choice(t, 'when', 'Summon.special', K.way_when, 0)\n",
+    "    return {is = 'special', when = when, materials = (when ~= 0 and t.materials == nil) and {} or materials(t, 'Summon.special'),\n",
     "            consume = choice(t, 'consume', 'Summon.special', K.consume, K.consume.send_to_graveyard)}\n",
     "  end}, 'Summon')\n",
 

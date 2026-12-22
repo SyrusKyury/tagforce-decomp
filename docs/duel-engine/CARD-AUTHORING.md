@@ -104,7 +104,9 @@ return Summon.contact_fusion { recipe = "fusion", consume = "shuffle_into_deck",
   [game](../game-cards.md), this engine has none of those cards) and, in `Summon.special` only, `zone`: `"hand"`, `"monster"` (the own field) or `"graveyard"`; without it any of the three.
 - `consume`: `"send_to_graveyard"`, `"banish"`, `"shuffle_into_deck"`. Fusion materials always go to the Graveyard.
 - One recipe per card: a card has `Summon.special` or `Summon.fusion`, not both.
-- Not possible yet: a way without materials ("if you control no monster"), one that costs life points, one from the Graveyard or the deck,
+- `when`, in `Summon.special` only: `"no_own_monsters"` (you control none) or `"only_opponent_monsters"` (your opponent has one and you
+  have none). With it `materials` may be left out: `return Summon.special { when = "only_opponent_monsters" }`.
+- Not possible yet: a way that costs life points, from the Graveyard or the deck,
   `special = "exclusive"` and `"forbidden"` of the [specification](TF1-Duel-Engine-Specification.md) §7.3.
 
 The numbers of Tributes are those of the original game's code (`duel_08827DA4`). In the editor all this is the section *How it is Summoned*.

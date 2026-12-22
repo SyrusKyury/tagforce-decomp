@@ -316,6 +316,8 @@ static void test_bad_files(void) {
         {LCARD_SPELL, LCARD_NORMAL, "return Effect.activate { target = Target.select { zone = 'monster', named = 'lab.nobody' }, resolve = function() end }", "no card has the id"},
         {LCARD_SPELL, LCARD_NORMAL, "return Effect.activate { summon = 'fusion', resolve = function() end }", "summon replaces"},
         {LCARD_MONSTER, LCARD_NORMAL, "return Summon.fusion { materials = { Material { level = 4 } } }", "does not fit the kind"},
+        {LCARD_MONSTER, LCARD_NORMAL, "return Summon.special { from = 'hand' }", "expected 1 to 5 materials"},
+        {LCARD_MONSTER, LCARD_NORMAL, "return Summon.special { when = 'raining' }", "when"},
         {LCARD_MONSTER, LCARD_NORMAL, "return Summon.special { materials = { Material { original = 3999 } } }", "original must be an integer from 4000 to 6956"},
         {LCARD_MONSTER, LCARD_NORMAL, "return Summon.special { materials = { Material { archetype = 'sea' } } }", "no card belongs to the archetype"},
         {LCARD_MONSTER, LCARD_NORMAL, "counter = 1 return Effect.ignition { resolve = function() end }", "no globals"},

@@ -291,6 +291,10 @@ int board_passes_filter(const DuelSessionState *s, InstanceId source, const Effe
 
 static int recipe_valid(const CardFacts *facts) {
     const CardRecipe *r = &facts->recipe;
+    if (r->when != CARD_WAY_ALWAYS &&
+        (r->kind != CARD_RECIPE_SPECIAL || r->when > CARD_WAY_ONLY_THEIR_MONSTERS)) {
+        return 0;
+    }
     if (r->kind == CARD_RECIPE_NONE) {
         return r->slot_count == 0u && r->contact == 0u;
     }
@@ -310,7 +314,7 @@ static int recipe_valid(const CardFacts *facts) {
         total += r->slot[i].count;
     }
     int direct = r->contact || r->kind == CARD_RECIPE_SPECIAL;
-    return total >= 1u && total <= SOLVER_MAX_POSITIONS &&
+    return (total >= 1u || r->when != CARD_WAY_ALWAYS) && total <= SOLVER_MAX_POSITIONS &&
            (!direct || (r->consume >= PROC_TO_GRAVEYARD && r->consume <= PROC_RETURN_TO_DECK));
 }
 

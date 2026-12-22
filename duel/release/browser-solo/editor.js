@@ -132,6 +132,13 @@ const TFEditor = (() => {
   // ---- effects
   const field = (label, control) => make("label", { textContent: label }, control);
 
+  function archetypeField(label, chosen, set) {
+    const e = make("input", { type: "text", value: chosen || "", maxLength: 32, autocomplete: "off", spellcheck: false, placeholder: "Any", onchange: () => set(e.value) });
+    e.dataset.part = "archetype";
+    e.setAttribute("list", "e-known-archetypes");
+    return field(label, e);
+  }
+
   function recipeForm(s, recipe) {
     const box = make("div", { className: "recipe" });
     const put = (change) => {
@@ -157,6 +164,7 @@ const TFEditor = (() => {
     const action = actions.find((a) => a.key === recipe.action), cost = costs.find((c) => c.key === recipe.cost);
     box.append(field("When", choose("timing", timings, recipe.timing)), field("What happens", choose("action", actions, recipe.action)));
     if (action.amount) { box.append(number("n", action.amount, recipe.n)); }
+    if (action.group) { box.append(archetypeField("Only of the archetype", recipe.archetype, (archetype) => put({ archetype }))); }
     if (counts.length) { box.append(field("How much", choose("per", counts, recipe.per || "fixed"))); }
     if (costs.length) { box.append(field("Cost", choose("cost", costs, recipe.cost || "none"))); }
     if (cost && cost.amount) { box.append(number("costN", cost.amount, recipe.costN)); }
@@ -173,6 +181,13 @@ const TFEditor = (() => {
     const box = make("div", {}), M = TFWriter.MATERIAL_ZONES, special = recipe.summon === "special", known = host.cards ? host.cards() : [];
     const put = (change) => { s.text = TFWriter.build(TFWriter.normalizeSummon({ ...recipe, ...change })); drawScripts(); changed(); };
     const total = (recipe.materials || []).reduce((n, m) => n + (m.count || 1), 0);
+    if (special) {
+      const e = make("select", { onchange: () => put({ when: e.value }) });
+      e.dataset.part = "when";
+      options(e, [["", "Whenever the materials are there"], ...Object.entries(TFWriter.SUMMON_WHENS)], recipe.when || "");
+      box.append(field("When", e));
+      if (recipe.when) { box.append(make("p", { className: "muted", textContent: recipe.materials.length ? "The materials are needed too: remove them if the condition is enough." : "It needs no materials." })); }
+    }
     (recipe.materials || []).forEach((m, i) => {
       const set = (change) => put({ materials: recipe.materials.map((x, k) => (k === i ? { ...x, ...change } : x)) });
       const choose = (part, label, list, chosen) => {
@@ -200,15 +215,12 @@ const TFEditor = (() => {
         row.append(field("Or a card of the game, by number", e));
       }
       if (!m.named && !m.original) {
-        const e = make("input", { type: "text", value: m.archetype || "", maxLength: 32, autocomplete: "off", spellcheck: false, placeholder: "Any", onchange: () => set({ archetype: e.value }) });
-        e.dataset.part = "archetype";
-        e.setAttribute("list", "e-known-archetypes");
-        row.append(field("Archetype", e), choose("attribute", "Attribute", [["", "Any"], ...F.attribute.enum.map((a) => [a, title(a)])], m.attribute),
+        row.append(archetypeField("Archetype", m.archetype, (archetype) => set({ archetype })), choose("attribute", "Attribute", [["", "Any"], ...F.attribute.enum.map((a) => [a, title(a)])], m.attribute),
           choose("race", "Type", [["", "Any"], ...F.race.enum.map((r) => [r, title(r)])], m.race),
           choose("level_min", "Level", [["", "Any"], ...Array.from({ length: F.level.maximum - 1 }, (_, k) => [String(k + 2), `${k + 2} or higher`])], m.level_min));
       }
       const wrap = make("div", { className: "material-row" }, row);
-      if (recipe.materials.length > 1) {
+      if (recipe.materials.length > 1 || recipe.when) {
         const remove = make("button", { type: "button", textContent: "Remove", onclick: () => put({ materials: recipe.materials.filter((_, k) => k !== i) }) });
         remove.setAttribute("aria-label", "Remove material " + (i + 1));
         wrap.append(remove);

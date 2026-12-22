@@ -33,7 +33,7 @@ void __libc_free(void *);
 #define MEDIUM_BYTES 2048
 #define ATLAS_BYTES (0x80 + 512 * 256 * 2)
 #define HEADER_BYTES 16
-#define RECORD_BYTES 108            /* at 24 four effects: word and cost; at 56 how it is Summoned: platform/web/ui/lib/game_cards.js */
+#define RECORD_BYTES 112            /* at 24 four effects: word and cost; at 56 how it is Summoned: platform/web/ui/lib/game_cards.js */
 #define MATERIALS_MAX 5
 #define FILE_MAX_BYTES (4 * 1024 * 1024)
 
@@ -82,6 +82,8 @@ static int effect_ok(u32 e, u32 cost, int spell)
         return cost == 0;
     if (when == HOST_WHEN_BORROWED)
         return (e & 0xFFF0) == 0 && HOST_EFFECT_AMOUNT(e) >= FIRST_ID && HOST_EFFECT_AMOUNT(e) < GAME_ID_END && cost == 0;
+    if (HOST_EFFECT_QUICK(e) && when != HOST_WHEN_MANUAL)
+        return 0;
     if (when != HOST_WHEN_ALWAYS && spell != (when >= HOST_WHEN_ACTIVATED))
         return 0;
     if (when < 1 || when > HOST_WHEN_EQUIPPED || action < 1 || action > HOST_ACTION_RITUAL || HOST_EFFECT_PER(e) > HOST_PER_THEIR_FIELD
@@ -108,7 +110,8 @@ static int summoning_ok(const u8 *r)
     int i;
 
     if (r[56] > HOST_CARD_TRAP || r[57] > 6 || r[58] > (HOST_NO_NORMAL | HOST_RESTRICTED) || r[59] > HOST_WAY_EXTRA || r[60] > HOST_CONSUME_DECK
-        || r[61] > MATERIALS_MAX || (r[59] != HOST_WAY_NONE && (r[60] == 0 || r[61] == 0)))
+        || r[61] > MATERIALS_MAX || (r[59] != HOST_WAY_NONE && (r[60] == 0 || (r[61] == 0 && r[62] == 0)))
+        || r[62] > HOST_WAY_ONLY_THEIRS || (r[62] != 0 && r[59] != HOST_WAY_HAND))
         return 0;
     if (r[56] >= HOST_CARD_SPELL)
         return r[1] == 0 && r[2] == 19 + r[56] && r[3] == 5 + r[56] && r[58] == 0 && r[59] == 0 && r[61] == 0;
@@ -129,7 +132,7 @@ static const char *problem(u32 size)
 
     if (size < HEADER_BYTES || memcmp(file, "TFGC", 4) != 0)
         return "not a card file";
-    if (rd32(file + 4) != 6)
+    if (rd32(file + 4) != 7)
         return "made for another version";
     n = rd32(file + 8);
     if (n < 1 || n > HOST_CARDS_MAX || size < HEADER_BYTES + n * RECORD_BYTES)
@@ -148,7 +151,7 @@ static const char *problem(u32 size)
         if (!block_ok(rd32(r + 16), GIM_BYTES, size) || !block_ok(rd32(r + 20), MEDIUM_BYTES, size))
             return "wrong picture";
         for (k = 0; k < HOST_EFFECTS; k++)
-            if (!effect_ok(rd32(r + 24 + 8 * k), rd32(r + 28 + 8 * k), r[56] >= HOST_CARD_SPELL))
+            if (!effect_ok(rd32(r + 24 + 8 * k), rd32(r + 28 + 8 * k), r[56] >= HOST_CARD_SPELL) || r[108 + k] > 32)
                 return "wrong effect";
     }
     return 0;
@@ -344,6 +347,25 @@ unsigned int host_card_cost(int id, int moment)
     return i >= 0 ? rd32(record_of_slot[host_card_slot(id)] + 28 + 8 * i) : 0;
 }
 
+int host_card_group_at(int id, int i)
+{
+    int slot = host_card_slot(id);
+
+    return slot >= 0 ? record_of_slot[slot][108 + i] : 0;
+}
+
+int host_card_group(int id, int moment)
+{
+    int i = find_effect(id, moment);
+
+    return i >= 0 ? host_card_group_at(id, i) : 0;
+}
+
+int host_card_quick(int id)
+{
+    return HOST_EFFECT_QUICK(host_card_effect(id, HOST_MOMENT_MANUAL));
+}
+
 int host_card_flips(int id)
 {
     return HOST_EFFECT_WHEN(host_card_effect(id, HOST_MOMENT_FLIPPED)) == HOST_WHEN_FLIPPED;
@@ -390,6 +412,13 @@ int host_card_way(int id)
     return r != 0 ? r[59] : HOST_WAY_NONE;
 }
 
+int host_card_way_when(int id)
+{
+    const u8 *r = record_of(id);
+
+    return r != 0 ? r[62] : 0;
+}
+
 int host_card_consume(int id)
 {
     const u8 *r = record_of(id);
@@ -405,7 +434,7 @@ int host_card_materials(int id)
 }
 
 /* The card belongs to archetype n (1..32); n 0 asks for none. Only cards of the player have archetypes. */
-static int in_archetype(int card, int n)
+int host_in_archetype(int card, int n)
 {
     const u8 *r = record_of(card);
 
@@ -422,7 +451,7 @@ int host_material_fits(int id, int i, int card, int race, int attribute, int lev
     m += 64 + 8 * i;
     one = rd16(m + 6);
     return (m[0] == 0 || (m[0] & place)) && (m[1] == 0 || m[1] == attribute) && (m[2] == 0 || m[2] == race) && level >= m[3]
-        && (m[4] == 0 || level <= m[4]) && in_archetype(card, m[5])
+        && (m[4] == 0 || level <= m[4]) && host_in_archetype(card, m[5])
         && (one == 0 || (one <= HOST_CARDS_MAX ? one - 1 == host_card_slot(card) : card_same_name(one, card)));
 }
 

@@ -281,13 +281,34 @@ static int list_candidates(const DuelSessionState *s, const BoardSummon *summon,
     return 1;
 }
 
+/* The board is as the recipe wants it. Nothing leaves the field before the last material is chosen. */
+static int way_is_open(const DuelSessionState *s, uint8_t side, const CardRecipe *recipe) {
+    const ZoneTable *zones = &s->board.zones;
+    if (recipe->when == CARD_WAY_ALWAYS) {
+        return 1;
+    }
+    return zones_count(zones, board_side_zone(side, ZONE_MONSTER)) == 0u &&
+           (recipe->when != CARD_WAY_ONLY_THEIR_MONSTERS ||
+            zones_count(zones, board_side_zone((uint8_t)(1u - side), ZONE_MONSTER)) != 0u);
+}
+
 /* Whether the summon can be completed after the chosen materials and, when not 0, `next`. */
 static int solvable(const DuelSessionState *s, const BoardSummon *summon, InstanceId next) {
     static const uint32_t IN_ORDER[SOLVER_MAX_POSITIONS] = {0u, 1u, 2u, 3u, 4u, 5u, 6u, 7u};
     Search search;
     SolveResult result;
     uint32_t prefix = summon->count + (next.value != 0u ? 1u : 0u);
+    CardFacts facts;
     memset(&search, 0, sizeof search);
+    if (summon->kind == BOARD_SUMMON_SPECIAL) {
+        if (!board_facts(s, summon->monster.instance, &facts) ||
+            !way_is_open(s, summon->side, &facts.recipe)) {
+            return 0;
+        }
+        if (facts.recipe.slot_count == 0u) { /* only the condition */
+            return prefix == 0u && board_free_slots(&s->board, summon->side, ZONE_MONSTER) != 0u;
+        }
+    }
     if (prefix > SOLVER_MAX_POSITIONS ||
         !fill_procedure(s, (BoardSummonKind)summon->kind, summon->monster.instance, &search) ||
         prefix > proc_material_total(&search.procedure) ||

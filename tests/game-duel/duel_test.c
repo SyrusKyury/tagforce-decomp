@@ -349,7 +349,7 @@ enum { DAMAGE, DAMAGE_PER_GRAVE, DRAW_ANY_SUMMON, LP_BATTLE, DRAW_OPTIONAL, DEST
        ATTACKS, TO_GRAVE, STANDBY, FLIPPED, COST_LIFE, COST_DISCARD, COST_TRIBUTE, COST_OPTIONAL, COST_BOOST, DESTROY_ST, REVIVE, SEARCH,
        ALL, PIERCING, DIRECT, BATTLE_PROOF, EFFECT_PROOF, UNTARGETABLE, CANNOT_ATTACK, BORROWED, LEVEL_8,
        WAY_GRAVE, WAY_FIELD, WAY_DECK, FUSION, FUSION_NAMED, RITUAL, RITUAL_SPELL, FUSION_SPELL, SPELL, QUICK, CONTINUOUS, FIELD_SPELL, EQUIP,
-       TRAP_ATTACK, TRAP_SUMMON, COUNTER, TRAP_FREE, SPELL_HAND, RITUAL_4, SKY, WAY_SKY, FUSION_SKY, FUSION_OLD };
+       TRAP_ATTACK, TRAP_SUMMON, COUNTER, TRAP_FREE, SPELL_HAND, RITUAL_4, SKY, WAY_SKY, FUSION_SKY, FUSION_OLD, WAY_THEIRS, WAY_ALONE, QUICK_DESTROY, SEARCH_SKY, REVIVE_SKY, ALL_SKY };
 
 /* A stand-in for an effect of the game, in the last place of its table of effects by hand. */
 #define DONOR 4078
@@ -467,6 +467,31 @@ static void summons(void)
     in_hand(1, OLD); in_hand(1, card(PLAIN));
     play(1, card(FUSION_SPELL));
     check("it is on the field", where_is(1, id) >= 0, 1);
+    end();
+
+    begin("its own way without materials: only the opponent has monsters");
+    id = card(WAY_THEIRS);
+    uid = in_hand(0, id);
+    check("nobody has one", duel_08828740(0, uid), 0);
+    on_field(1, 0, OLD);
+    on_field(0, 3, OLD);
+    check("both have one", duel_08828740(0, uid), 0);
+    duel.players[0].field[3].card.id = 0;
+    own_way(0, uid);
+    check("it is on the field", where_is(0, id) >= 0, 1);
+    check("no list", listed, 0);
+    check("nothing is given up", duel.players[0].n_grave + duel.players[0].n_f, 0);
+    end();
+
+    begin("a condition and a material");
+    id = card(WAY_ALONE);
+    uid = in_hand(0, id);
+    check("without the material", duel_08828740(0, uid), 0);
+    in_hand(0, OLD);
+    own_way(0, uid);
+    check("it is on the field", where_is(0, id) >= 0, 1);
+    check("banished", duel.players[0].n_f, 1);
+    check("not with a monster on the field", duel_08828740(0, in_hand(0, id)), 0);
     end();
 
     begin("materials of an archetype, for its own way and for a Fusion Summon");
@@ -714,6 +739,90 @@ static void spells(void)
     settle();
     check("the monster", FIELD(1, 2), 0);
     check("the Trap", FIELD(0, 6), 0);
+    end();
+}
+
+static void quick(void)
+{
+    DuelStats st;
+    int id = card(QUICK_DESTROY), sky = card(SKY);
+
+    begin("an effect for both players' turns, when the opponent attacks");
+    on_field(0, 1, id);
+    on_field(1, 2, OLD); on_field(1, 3, OLD);
+    check("in the own turn", duel_0886AE08(0, 1, id) != 0, 1);
+    duel.turn_player = 1;
+    check("the opponent cannot start with it", duel_0886AE08(0, 1, card(MANUAL_DAMAGE)), 0);
+    respond = 1;
+    choice = 16 + 2;
+    battle(1, 2, 1);
+    check("answered", responded, 1);
+    check("the game always asks", pressing, 2);
+    check("the attacker", FIELD(1, 2), 0);
+    check("no damage", LP(0), 8000);
+    check("it stays", FIELD(0, 1), id);
+    respond = 1;
+    choice = 16 + 3;
+    battle(1, 3, 1);
+    check("once per turn", FIELD(1, 3), OLD);
+    end();
+
+    begin("an ordinary effect by hand cannot answer an attack");
+    on_field(0, 1, card(MANUAL_DAMAGE));
+    on_field(1, 2, OLD);
+    duel.turn_player = 1;
+    respond = 1;
+    battle(1, 2, 1);
+    check("no damage to the opponent", LP(1), 8000);
+    check("damage", LP(0), 7800);
+    end();
+
+    begin("in a chain on a Spell, and at a Summon, of the opponent");
+    on_field(0, 1, id);
+    on_field(1, 2, OLD);
+    in_hand(1, OLD);
+    duel.turn_player = 1;
+    respond = 1;
+    choice = 16 + 2;
+    play(1, card(SPELL));
+    check("answered", responded, 1);
+    check("the monster", FIELD(1, 2), 0);
+    check("the Spell still does its damage", LP(0), 7500);
+    duel_effects_tick();
+    respond = 1;
+    choice = 16 + 4;
+    summon(1, 4, OLD);
+    check("answered again in another turn", responded, 2);
+    check("the Summoned monster", FIELD(1, 4), 0);
+    end();
+
+    begin("the cards of an archetype: from the deck");
+    duel.players[0].zone_d[2] = give(0, card(PLAIN));
+    duel.players[0].zone_d[6] = give(0, sky);
+    summon(0, 1, card(SEARCH_SKY));
+    check("one can be chosen", listed, 1);
+    check("the hand", duel.players[0].hand[0].id, sky);
+    end();
+
+    begin("from the Graveyard");
+    in_grave(0, OLD);
+    summon(0, 1, card(REVIVE_SKY));
+    check("nothing without one", monsters(0), 1);
+    in_grave(0, sky);
+    summon(0, 2, card(REVIVE_SKY));
+    check("one can be chosen", listed, 1);
+    check("it is back", where_is(0, sky) >= 0, 1);
+    end();
+
+    begin("and on the field");
+    on_field(0, 1, card(ALL_SKY)); on_field(0, 2, sky); on_field(0, 3, OLD);
+    duel_field_stats(0, 2, &st);
+    check("ATK of the archetype", st.atk, 1300);
+    duel_field_stats(0, 3, &st);
+    check("ATK of another", st.atk, 1200);
+    choice = 2;
+    activate(0, 1);
+    check("what can be chosen", offered, 1 << 2);
     end();
 }
 
@@ -1227,6 +1336,7 @@ static void tests(void)
     more();
     summons();
     spells();
+    quick();
 }
 
 /* ---- a disc with one card */

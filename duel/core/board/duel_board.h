@@ -119,11 +119,19 @@ typedef struct CardMaterial {
     SlotConstraint constraint; /* `location_mask` 0 = the usual place of the recipe */
 } CardMaterial;
 
+/* When a CARD_RECIPE_SPECIAL is possible. With a condition it may have no materials at all. */
+typedef enum CardWayWhen {
+    CARD_WAY_ALWAYS = 0,
+    CARD_WAY_NO_OWN_MONSTER,
+    CARD_WAY_ONLY_THEIR_MONSTERS /* the opponent has one, the player none */
+} CardWayWhen;
+
 typedef struct CardRecipe {
     uint8_t kind;    /* a CardRecipeKind */
     uint8_t consume; /* a ProcConsume, for the direct summons */
     uint8_t contact; /* fusion only: 1 = direct summon with materials of the own field */
     uint8_t slot_count;
+    uint8_t when; /* a CardWayWhen */
     CardMaterial slot[PROC_MAX_SLOTS];
 } CardRecipe;
 

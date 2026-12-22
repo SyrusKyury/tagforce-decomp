@@ -511,6 +511,9 @@ void duel_field_stats(unsigned int p, int z, DuelStats *st)
         for (n = 0; n < HOST_EFFECTS && SLOT_ACTIVE(&duel.players[p & 1].field[i]); n++) {
             unsigned int e = host_card_effect_at(duel.players[p & 1].field[i].card.id, n);
 
+            if (!host_in_archetype(duel.players[p & 1].field[z].card.id, host_card_group_at(duel.players[p & 1].field[i].card.id, n))) {
+                continue;
+            }
             if (HOST_EFFECT_ACTION(e) == HOST_ACTION_ALL_ATK) {
                 atk_bon += host_effect_amount(e, p);
             } else if (HOST_EFFECT_ACTION(e) == HOST_ACTION_ALL_DEF) {

@@ -33,7 +33,7 @@ The rules are those of the [authoring guide](duel-engine/CARD-AUTHORING.md#how-a
 |---|---|
 | Normal Summon, Set, Flip Summon, Tributes | the game's own; not offered for a card with `normal = false` |
 | Special Summon by an effect | the game's own; a `restricted` monster only comes back after one proper Summon (its own way, Fusion, Ritual) |
-| Its own way, from the hand | *Special Summon* on the card in the hand. A list asks for each material |
+| Its own way, from the hand | *Special Summon* on the card in the hand. A list asks for each material. It can have a condition (you control no monster, or only your opponent does), and then no materials |
 | Fusion | with your Fusion Spell or the game's Polymerization (this one follows from its code, no test plays it), which know the materials of your monsters. The game's cards that replace a Fusion material do not replace those of your monsters |
 | Contact fusion | from the extra deck in your Main Phase, when the materials are on your field |
 | Ritual | with your Ritual Spell: any Ritual Monster in the hand, Tributes of at least its level. The game's Ritual Spells bring the monster they name, not yours |
@@ -45,7 +45,7 @@ cards, and the decks of the game do not.
 
 ### Effects
 
-| When | Normal Summoned; Summoned in any way; flipped face-up; attacks; destroyed by battle; sent to the Graveyard (from the field, the hand or the deck); in your Standby Phase; once per turn in your Main Phase; as long as it is face-up |
+| When | Normal Summoned; Summoned in any way; flipped face-up; attacks; destroyed by battle; sent to the Graveyard (from the field, the hand or the deck); in your Standby Phase; once per turn in your Main Phase, or in both players' turns; as long as it is face-up |
 |---|---|
 | **When: Spells and Traps** | activated; the opponent attacks, Summons, activates a card (Traps); as long as it is on the field (Continuous and Field Spells); for the monster it is equipped to |
 | **What** | damage, life points, draw, destroy all monsters of the opponent, add a monster from the deck to the hand |
@@ -56,8 +56,14 @@ cards, and the decks of the game do not.
 | **Cost** | life points (never the last ones), discarded cards, the card itself |
 | **You can** | the game asks the person; the computer player decides by the game's own rules |
 
-Not yet: effects usable in the opponent's turn, scripts written by hand. A card has one effect for the same moment. The game cannot tell
-some moments apart, so these pairs do not fit on one card: Normal Summoned and Summoned in any way, flipped and Summoned in any way,
+An effect for both players' turns can start in your Main Phase and answer what the opponent does: an attack, a Summon, a card. The game asks
+by itself at those moments; at the others (a phase begins, your own card is activated) it asks only while you hold the confirm button, as
+it does for its own cards. It does not work while damage is calculated.
+
+Search, Special Summon from the Graveyard, and ATK or DEF for your monsters can be limited to an archetype. Only your cards have one.
+
+Not yet: scripts written by hand. A card has one effect for the same moment. The game cannot tell
+some moments apart, so these pairs do not fit on one card: Normal Summoned and Summoned in any way, once per turn and in both players' turns, flipped and Summoned in any way,
 destroyed by battle and sent to the Graveyard. A Spell or Trap has one effect for its activation. A card with an effect for being flipped is a Flip monster for the game's other cards.
 
 ### Borrowing the effect of a card of the game

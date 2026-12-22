@@ -389,6 +389,10 @@ int card_get_type_class(int id)
             return 2;
         return 1;
     default:
+#ifndef __MWERKS__
+        if (host_card_quick(id)) /* the player's own cards */
+            return 2;
+#endif
         switch (id) {
     case 0xFE0: case 0x1119: case 0x111A: case 0x111B: case 0x148C: case 0x13A7: case 0x14B6:
     case 0x14C7: case 0x158A: case 0x1594: case 0x15FC: case 0x168F: case 0x16B9: case 0x1771:

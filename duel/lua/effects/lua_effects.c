@@ -87,6 +87,8 @@ static const Name COUNT_ZONES[] = {{"hand", ZONE_HAND}, {"deck", ZONE_DECK}, {"g
 static const Name MATERIAL_ZONES[] = {{"hand", MAT_LOC_HAND}, {"monster", MAT_LOC_MONSTER}, {"graveyard", MAT_LOC_GRAVEYARD}, {NULL, 0}};
 static const Name CONSUMES[] = {{"send_to_graveyard", PROC_TO_GRAVEYARD}, {"banish", PROC_BANISH},
                                 {"shuffle_into_deck", PROC_RETURN_TO_DECK}, {NULL, 0}};
+static const Name WAY_WHENS[] = {{"no_own_monsters", CARD_WAY_NO_OWN_MONSTER},
+                                 {"only_opponent_monsters", CARD_WAY_ONLY_THEIR_MONSTERS}, {NULL, 0}};
 static const Name PASSIVES[] = {
     {"cannot_attack", EFFECT_PASSIVE_CANNOT_ATTACK}, {"cannot_change_position", EFFECT_PASSIVE_CANNOT_CHANGE_POSITION},
     {"not_targeted", EFFECT_PASSIVE_NOT_TARGETED}, {"not_destroyed_by_battle", EFFECT_PASSIVE_NO_BATTLE_DESTRUCTION},
@@ -185,6 +187,7 @@ static void push_constants(lua_State *L) {
     push_names(L, "count_zone", COUNT_ZONES);
     push_names(L, "material_zone", MATERIAL_ZONES);
     push_names(L, "consume", CONSUMES);
+    push_names(L, "way_when", WAY_WHENS);
     push_names(L, "passive", PASSIVES);
     push_names(L, "op", OPS);
     push_number(L, "event_phase", EV_PHASE_STARTED);
@@ -756,7 +759,7 @@ static void read_material(lua_State *L, int index, CardMaterial *m) {
 static int take_materials(lua_State *L, Loading *card, CardRecipeKind kind) {
     CardRecipe *recipe = &card->facts.recipe;
     int fusion = recipe->kind == CARD_RECIPE_FUSION; /* set by the abilities of the card */
-    if ((kind == CARD_RECIPE_FUSION) != fusion || recipe->slot_count != 0u) {
+    if ((kind == CARD_RECIPE_FUSION) != fusion || recipe->slot_count != 0u || recipe->when != CARD_WAY_ALWAYS) {
         return refuse(card, fusion == (kind == CARD_RECIPE_FUSION) ? "a card has one recipe" : "the recipe does not fit the kind of card");
     }
     recipe->kind = (uint8_t)kind;
@@ -771,6 +774,7 @@ static int take_materials(lua_State *L, Loading *card, CardRecipeKind kind) {
     lua_pop(L, 1);
     if (kind == CARD_RECIPE_SPECIAL) {
         recipe->consume = (uint8_t)field(L, 1, "consume");
+        recipe->when = (uint8_t)field(L, 1, "when");
     }
     return 0;
 }

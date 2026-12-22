@@ -12,7 +12,7 @@ for (const kind of kinds) {
     for (const a of w.actions(t.key, kind)) {
       const pers = w.counts(a.key).length ? w.counts(a.key) : [{ key: undefined }], costs = w.costs(t.key).length ? w.costs(t.key) : [{ key: undefined }];
       for (const per of pers) { for (const cost of costs) { for (const optional of w.canBeOptional(t.key) ? [false, true] : [false]) {
-        const recipe = w.normalize(kind, { timing: t.key, action: a.key, per: per.key, cost: cost.key, optional });
+        const recipe = w.normalize(kind, { timing: t.key, action: a.key, per: per.key, cost: cost.key, optional, archetype: n % 2 ? "Test Group" : "" });
         const lua = w.build(recipe), again = w.parse(lua);
         if (JSON.stringify(again) !== JSON.stringify(recipe) || w.parse(lua + " ") !== null) { throw new Error("does not read back: " + lua); }
         const card = Object.assign({ id: "all.c" + String(n).padStart(4, "0"), name: 'Card "' + n + '" \\ é', description: [t.label, per.label, a.label].join("\n") }, kind,
@@ -30,6 +30,7 @@ for (const kind of kinds) {
 const named = "all.c0000", ways = [
   { summon: "special" }, { summon: "special", materials: [{ zone: "hand", attribute: "dark" }, { zone: "monster", race: "dragon", level_min: 3 }], consume: "send_to_graveyard" },
   { summon: "special", materials: [{ named, zone: "graveyard" }, { count: 2 }, { original: 4007 }], consume: "shuffle_into_deck" },
+  { summon: "special", when: "only_opponent_monsters", materials: [] }, { summon: "special", when: "no_own_monsters", materials: [{ zone: "hand" }] },
   { summon: "special", materials: [{ archetype: "Test Group", zone: "hand" }] }, { summon: "fusion", materials: [{ archetype: "test-group", level_min: 2 }, {}] },
   { summon: "fusion" }, { summon: "fusion", materials: [{ named }, { count: 4, attribute: "light" }] }];
 for (const way of ways) {

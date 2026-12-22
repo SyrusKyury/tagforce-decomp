@@ -344,6 +344,16 @@ int host_way_open(unsigned int p, int uid)
     if ((extra ? (int)duel_c_find_uid(p, uid) : duel_hand_find_uid(p, uid)) < 0) {
         return 0;
     }
+    if (host_card_way_when(id) != HOST_WAY_ALWAYS && duel_count_monsters(p) != 0) {
+        return 0;
+    }
+    if (host_card_way_when(id) == HOST_WAY_ONLY_THEIRS && duel_count_monsters(1 - p) == 0) {
+        return 0;
+    }
+    if (host_card_materials(id) == 0) {
+        host_way_clear();
+        return duel_count_free_monster_zones(p) != 0;
+    }
     host_way_clear();
     n = host_way_find(p, id, uid);
     for (i = 0; i < n; i++) {
@@ -391,6 +401,10 @@ int host_way_step(void)
     if (step == 0) {
         if (!host_way_open(p, duel_summon.uid)) {
             return -1;
+        }
+        if (host_card_materials(id) == 0) {
+            duel_summon.step = 0x10;
+            return 0;
         }
         duel_0884ACD8(p, 0x5E);
     } else if (step < 0x10 && (step & 1)) {                      /* two steps for each material */
@@ -440,14 +454,17 @@ int host_way_step(void)
 }
 
 /* The cards of p that card id lets him choose: Fusion Monsters (0), HOST_LIST_REVIVE, HOST_LIST_MATERIAL, or the monsters of the deck up
-   to a level. */
+   to a level. The number of an archetype can stand above bit 16 (HOST_LIST_OF). */
+#define HOST_LIST_OF(n) ((n) << 16)
 #define HOST_LIST_FUSION 0
 #define HOST_LIST_REVIVE 0x100
 void host_effect_list(unsigned int p, int id, int what)
 {
+    int group = what >> 16;
     unsigned int i;
     int n;
 
+    what &= 0xFFFF;
     if (what == HOST_LIST_FUSION) {
         for (i = 0; i < (unsigned int)duel_zone_count(p, 0xC); i++) {
             if (duel_088A6B5C(p, duel.players[p & 1].zone_c[i].id)) {
@@ -468,7 +485,7 @@ void host_effect_list(unsigned int p, int id, int what)
 
     if (what == HOST_LIST_REVIVE) {
         for (i = 0; i < duel.players[p & 1].n_grave; i++) {
-            if (card_is_monster(duel.players[p & 1].grave[i].id) && duel_grave_card_usable(p, p, i)) {
+            if (card_is_monster(duel.players[p & 1].grave[i].id) && host_in_archetype(duel.players[p & 1].grave[i].id, group) && duel_grave_card_usable(p, p, i)) {
                 duel_088BFC64(p, 0xE, i);
             }
         }
@@ -477,7 +494,7 @@ void host_effect_list(unsigned int p, int id, int what)
     for (i = 0; i < (unsigned int)duel.players[p & 1].n_d; i++) {
         int c = duel.players[p & 1].zone_d[i].id;
 
-        if (card_is_monster(c) && card_get_level(c) <= what) {
+        if (card_is_monster(c) && card_get_level(c) <= what && host_in_archetype(c, group)) {
             duel_088BFC64(p, 0xD, i);
         }
     }
@@ -491,6 +508,12 @@ static int host_effect_moment(DuelAct *a)
 static unsigned int host_effect_of(DuelAct *a)
 {
     return host_card_effect(a->id, host_effect_moment(a));
+}
+
+/* the archetype its cards have to be of, for the lists */
+static int host_effect_group(DuelAct *a)
+{
+    return HOST_LIST_OF(host_card_group(a->id, host_effect_moment(a)));
 }
 
 /* the player the effect belongs to */
@@ -529,7 +552,7 @@ static int host_effect_target(DuelAct *a, unsigned int p, int z)
     if (action != HOST_ACTION_BOOST_ATK && action != HOST_ACTION_BOOST_DEF) {
         return !own;
     }
-    return own && duel.players[p & 1].field[z].faceup &&
+    return own && duel.players[p & 1].field[z].faceup && host_in_archetype(duel.players[p & 1].field[z].card.id, host_card_group(a->id, host_effect_moment(a))) &&
            !(p == a->player && z == a->zone && HOST_COST_KIND(host_card_cost(a->id, host_effect_moment(a))) == HOST_COST_TRIBUTE);
 }
 
@@ -608,10 +631,10 @@ static int host_effect_cond(DuelAct *a, int b)
     case HOST_ACTION_DESTROY_ALL:
         return host_effect_monsters(a, 1 - p) != 0;
     case HOST_ACTION_REVIVE:
-        return duel_phase_ok2(p) != 0 && duel_088BFFD8(p, a->id, HOST_LIST_REVIVE) != 0 &&
+        return duel_phase_ok2(p) != 0 && duel_088BFFD8(p, a->id, HOST_LIST_REVIVE | host_effect_group(a)) != 0 &&
                (duel_count_free_monster_zones(p) != 0 || HOST_COST_KIND(host_card_cost(a->id, host_effect_moment(a))) == HOST_COST_TRIBUTE);
     case HOST_ACTION_SEARCH:
-        return duel_088BFFD8(p, a->id, HOST_EFFECT_AMOUNT(e)) != 0;
+        return duel_088BFFD8(p, a->id, HOST_EFFECT_AMOUNT(e) | host_effect_group(a)) != 0;
     case HOST_ACTION_DESTROY_ATTACKER:
     case HOST_ACTION_DESTROY_SUMMONED:
         z = host_effect_culprit(a, e, &q);
@@ -649,7 +672,7 @@ static int host_effect_choose_dead(DuelAct *a)
         duel_w_08914908++;
         return 0;
     case 1:
-        duel_0884C588(p, 6, a->id, HOST_LIST_REVIVE);
+        duel_0884C588(p, 6, a->id, HOST_LIST_REVIVE | host_effect_group(a));
         duel_w_08914908++;
         return 0;
     }
@@ -718,17 +741,17 @@ static void host_effect_revive(DuelAct *a, unsigned int p)
 }
 
 /* The next step of the engine's effects, 0 = done. */
-static int host_effect_search(DuelAct *a, unsigned int p, int level)
+static int host_effect_search(DuelAct *a, unsigned int p, int what)
 {
     switch (duel_step) {
     case 0x80:
-        if (duel_088BFF78(p, a->id, level) == 0) {
+        if (duel_088BFF78(p, a->id, what) == 0) {
             return 0;
         }
         duel_0884ACD8(p, 0x5E);
         return 0x7F;
     case 0x7F:
-        duel_0884C588(p, 6, a->id, level);
+        duel_0884C588(p, 6, a->id, what);
         return 0x7E;
     case 0x7E:
         duel_088CB55C(p, duel_0884C7CC(), 1);
@@ -787,7 +810,7 @@ static int host_effect_resolve(DuelAct *a, int b)
         host_effect_revive(a, p);
         break;
     case HOST_ACTION_SEARCH:
-        return host_effect_search(a, p, HOST_EFFECT_AMOUNT(e));
+        return host_effect_search(a, p, HOST_EFFECT_AMOUNT(e) | host_effect_group(a));
     case HOST_ACTION_DESTROY_ATTACKER:
     case HOST_ACTION_DESTROY_SUMMONED:
         z = host_effect_culprit(a, e, &q);

@@ -140,6 +140,8 @@ static void aura(CardFacts *out, EffectAuraScope scope, int32_t atk, uint32_t pa
     out->aura[0].passives = passives;
 }
 
+static uint8_t risen_when; /* not 0: RISEN has this condition and no materials */
+
 static void new_cards(uint32_t id, CardFacts *out) {
     EffectPlan *e = &out->effect[0];
     EffectPlan *second = &out->effect[1];
@@ -224,6 +226,10 @@ static void new_cards(uint32_t id, CardFacts *out) {
             .consume = PROC_BANISH,
             .slot_count = 1u,
             .slot = {{.count = 1u, .constraint = {.location_mask = MAT_LOC_GRAVEYARD, .archetypes = 6u}}}};
+        if (risen_when != 0u) {
+            out->recipe.when = risen_when;
+            out->recipe.slot_count = 0u;
+        }
         break;
     case HATCH:
         e->timing = EFFECT_QUICK;
@@ -1024,6 +1030,27 @@ static void test_direct_summons(void) {
     PASS("a_direct_procedure_summons_without_a_chain_and_uses_its_materials");
 }
 
+static void test_a_way_with_only_a_condition(void) {
+    begin();
+    risen_when = CARD_WAY_ONLY_THEIR_MONSTERS;
+    uint32_t risen = hold(0u, 0u, RISEN);
+    CHECK(act(&duel, BOARD_ACTION_SPECIAL, risen) == BOARD_ILLEGAL); /* nobody has a monster */
+    uint32_t mine = field(0u, 2u, VANILLA);
+    (void)field(1u, 0u, VANILLA);
+    risen = hold(0u, 0u, RISEN); /* a card for the field comes out of the hand */
+    CHECK(act(&duel, BOARD_ACTION_SPECIAL, risen) == BOARD_ILLEGAL);
+    risen_when = CARD_WAY_NO_OWN_MONSTER;
+    CHECK(act(&duel, BOARD_ACTION_SPECIAL, risen) == BOARD_ILLEGAL);
+    CHECK(zones_move(&duel.board.zones, (InstanceId){mine}, (ZoneId){0u, ZONE_GRAVEYARD}, 0u) ==
+          ZONES_OK);
+    risen_when = CARD_WAY_ONLY_THEIR_MONSTERS;
+    CHECK(act(&duel, BOARD_ACTION_SPECIAL, risen) == BOARD_WAITING &&
+          kind_of(risen) == ZONE_MONSTER && kind_of(mine) == ZONE_GRAVEYARD &&
+          asked(BOARD_ASK_ACTION, 0u));
+    risen_when = 0u;
+    PASS("a_way_with_a_condition_needs_no_materials");
+}
+
 static void test_ritual(void) {
     begin();
     uint32_t spell = hold(0u, 0u, RITE);
@@ -1341,6 +1368,7 @@ void test_board_effects(void) {
     test_search();
     test_fusion();
     test_direct_summons();
+    test_a_way_with_only_a_condition();
     test_ritual();
     test_scripts();
     test_tribute_cost();

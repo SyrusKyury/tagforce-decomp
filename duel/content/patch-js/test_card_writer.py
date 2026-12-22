@@ -72,6 +72,22 @@ class CardWriterTests(unittest.TestCase):
         self.assertEqual(made["materials"], [{"count": 2, "original": 4007}, {}, {}])
         self.assertIn("Material { count = 2, original = 4007 }", call("w.build(a[0])", made))
 
+    def test_an_effect_can_be_about_an_archetype(self):
+        monster = {"type": "monster"}
+        for action, timing, want in (("search", "summon", 'level_max = 4, archetype = "sky-lord" }'), ("revive", "summon", 'summonable = true, archetype = "sky-lord" }'),
+                                     ("all_atk", "always", 'controller = "self", archetype = "sky-lord" }'), ("boost_def", "quick", 'face = "up", archetype = "sky-lord" }')):
+            made = call("w.normalize(a[0], a[1])", monster, {"timing": timing, "action": action, "archetype": "Sky Lord"})
+            self.assertEqual(made["archetype"], "sky-lord")
+            self.assertIn(want, call("w.build(a[0])", made))
+        self.assertNotIn("archetype", call("w.normalize(a[0], a[1])", monster, {"timing": "summon", "action": "draw", "archetype": "sky"}))
+
+    def test_a_way_with_a_condition_may_have_no_materials(self):
+        made = call("w.normalizeSummon({summon: 'special', when: 'no_own_monsters', materials: [], consume: 'banish'})")
+        self.assertEqual(made, {"summon": "special", "when": "no_own_monsters", "materials": []})
+        self.assertIn('from = "hand",\n    when = "no_own_monsters"\n}', call("w.build(a[0])", made))
+        self.assertEqual(len(call("w.normalizeSummon({summon: 'special', when: 'raining', materials: []})")["materials"]), 1)
+        self.assertNotIn("when", call("w.normalizeSummon({summon: 'fusion', when: 'no_own_monsters'})"))
+
     def test_a_script_changed_by_hand_is_not_taken_for_a_recipe(self):
         text = call("w.build(w.normalize({type: 'monster'}, {timing: 'summon', action: 'draw', n: 2}))")
         self.assertEqual(call("w.parse(a[0])", text)["n"], 2)
