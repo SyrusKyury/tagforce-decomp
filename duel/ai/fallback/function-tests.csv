@@ -1,0 +1,9 @@
+function,configuration,test,contract,counterexample
+ai_fallback.c/ai_decide,c17,valid_hints_are_used,Always a listed action; bad hints ignored with AI_HINT_IGNORED; refused ranking falls back to first,Illegal or no action returned
+ai_fallback.c/ai_decide,c17,no_hints_is_a_hinted_decision_equal_to_the_plain_best,Always a listed action; bad hints ignored with AI_HINT_IGNORED; refused ranking falls back to first,Illegal or no action returned
+ai_fallback.c/ai_decide,c17,a_bad_hint_set_is_ignored_with_a_diagnostic,Always a listed action; bad hints ignored with AI_HINT_IGNORED; refused ranking falls back to first,Illegal or no action returned
+ai_fallback.c/ai_decide,c17,a_non_finite_script_number_never_becomes_a_hint,Always a listed action; bad hints ignored with AI_HINT_IGNORED; refused ranking falls back to first,Illegal or no action returned
+ai_fallback.c/ai_decide,c17,a_refused_table_falls_back_to_the_first_listed_action,Always a listed action; bad hints ignored with AI_HINT_IGNORED; refused ranking falls back to first,Illegal or no action returned
+ai_fallback.c/ai_decide,c17,a_bad_token_falls_back_to_the_first_listed_action,Always a listed action; bad hints ignored with AI_HINT_IGNORED; refused ranking falls back to first,Illegal or no action returned
+ai_fallback.c/ai_decide,c17,the_result_is_always_a_listed_action,Always a listed action; bad hints ignored with AI_HINT_IGNORED; refused ranking falls back to first,Illegal or no action returned
+ai_fallback.c/ai_decide,c17,nothing_legal_or_null_arguments_give_no_index,Always a listed action; bad hints ignored with AI_HINT_IGNORED; refused ranking falls back to first,Illegal or no action returned
