@@ -26,8 +26,25 @@ static size_t string_end(const char *s, size_t n, size_t i)
     }
     i++;
     while (i < n) {
+        if ((unsigned char)s[i] < 0x20u) {
+            return 0u;
+        }
         if (s[i] == '\\') {
-            i += 2u;
+            i++;
+            if (i >= n) {
+                return 0u;
+            }
+            if (s[i] == 'u') {
+                for (unsigned k = 0u; k < 4u; k++) {
+                    i++;
+                    if (i >= n || !strchr("0123456789abcdefABCDEF", s[i]) || s[i] == '\0') {
+                        return 0u;
+                    }
+                }
+            } else if (s[i] == '\0' || !strchr("\"\\/bfnrt", s[i])) {
+                return 0u;
+            }
+            i++;
             continue;
         }
         if (s[i] == '"') {
@@ -38,60 +55,116 @@ static size_t string_end(const char *s, size_t n, size_t i)
     return 0u;
 }
 
-/* Returns the end of the value starting at i (index after it) or 0. */
+/* JSON numbers have a strict decimal grammar. Stop at the first delimiter. */
+static size_t number_end(const char *s, size_t n, size_t i)
+{
+    if (i < n && s[i] == '-') {
+        i++;
+    }
+    if (i >= n || s[i] < '0' || s[i] > '9') {
+        return 0u;
+    }
+    if (s[i] == '0') {
+        i++;
+    } else {
+        while (i < n && s[i] >= '0' && s[i] <= '9') {
+            i++;
+        }
+    }
+    if (i < n && s[i] == '.') {
+        size_t start = ++i;
+        while (i < n && s[i] >= '0' && s[i] <= '9') {
+            i++;
+        }
+        if (i == start) {
+            return 0u;
+        }
+    }
+    if (i < n && (s[i] == 'e' || s[i] == 'E')) {
+        i++;
+        if (i < n && (s[i] == '+' || s[i] == '-')) {
+            i++;
+        }
+        size_t start = i;
+        while (i < n && s[i] >= '0' && s[i] <= '9') {
+            i++;
+        }
+        if (i == start) {
+            return 0u;
+        }
+    }
+    return i;
+}
+
+/* Return the end of one syntactically valid value. Enforce depth and item bounds
+ * at every container, even when the comparison will not descend into it. */
 static size_t value_end(const char *s, size_t n, size_t i, uint32_t depth)
 {
-    size_t j;
     if (depth > SHADOW_DEPTH || i >= n) {
         return 0u;
     }
     if (s[i] == '"') {
         return string_end(s, n, i);
     }
-    if (s[i] == '{' || s[i] == '[') {
-        char close = s[i] == '{' ? '}' : ']';
-        j = i + 1u;
-        for (;;) {
-            while (j < n && is_ws(s[j])) {
-                j++;
-            }
-            if (j >= n) {
-                return 0u;
-            }
-            if (s[j] == close) {
-                return j + 1u;
-            }
-            if (s[j] == ',') {
-                j++;
-                continue;
-            }
-            if (close == '}') {
-                j = string_end(s, n, j);
-                if (j == 0u) {
-                    return 0u;
-                }
-                while (j < n && is_ws(s[j])) {
-                    j++;
-                }
-                if (j >= n || s[j] != ':') {
-                    return 0u;
-                }
-                j++;
-                while (j < n && is_ws(s[j])) {
-                    j++;
-                }
-            }
-            j = value_end(s, n, j, depth + 1u);
+    if (s[i] != '{' && s[i] != '[') {
+        if (n - i >= 4u && (memcmp(s + i, "true", 4u) == 0 || memcmp(s + i, "null", 4u) == 0)) {
+            return i + 4u;
+        }
+        if (n - i >= 5u && memcmp(s + i, "false", 5u) == 0) {
+            return i + 5u;
+        }
+        return number_end(s, n, i);
+    }
+
+    const char close = s[i] == '{' ? '}' : ']';
+    size_t j = i + 1u;
+    unsigned count = 0u;
+    while (j < n && is_ws(s[j])) {
+        j++;
+    }
+    if (j < n && s[j] == close) {
+        return j + 1u;
+    }
+    for (;;) {
+        if (j >= n || count >= SHADOW_ITEMS) {
+            return 0u;
+        }
+        if (close == '}') {
+            j = string_end(s, n, j);
             if (j == 0u) {
                 return 0u;
             }
+            while (j < n && is_ws(s[j])) {
+                j++;
+            }
+            if (j >= n || s[j++] != ':') {
+                return 0u;
+            }
+            while (j < n && is_ws(s[j])) {
+                j++;
+            }
+        }
+        j = value_end(s, n, j, depth + 1u);
+        if (j == 0u) {
+            return 0u;
+        }
+        count++;
+        while (j < n && is_ws(s[j])) {
+            j++;
+        }
+        if (j >= n) {
+            return 0u;
+        }
+        if (s[j] == close) {
+            return j + 1u;
+        }
+        if (s[j++] != ',') {
+            return 0u;
+        }
+        while (j < n && is_ws(s[j])) {
+            j++;
         }
     }
-    j = i;
-    while (j < n && s[j] != ',' && s[j] != '}' && s[j] != ']' && !is_ws(s[j])) {
-        j++;
-    }
-    return j > i ? j : 0u;
 }
 
 /* Splits the container text s[0..n) (starting with { or [) into items. Returns the count, or -1. */
