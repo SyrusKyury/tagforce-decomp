@@ -74,7 +74,7 @@ W07-I,W07,core,W07-D W07-F W05-F,duel/core/status/checkpoint,Checkpoint and rest
 W07-J,W07,core,W07-B W07-D W07-E W06-I,duel/core/status,T14 vertical slice with the Sky Dragon fixture end to end,T04 T14 T15 T16 T17 T26,ACCEPTED,
 W08-A,W08,core,W03-C,duel/core/summon/model,Procedure model as data,T09,ACCEPTED,
 W08-B,W08,core,W08-A,duel/core/summon/ordinary,Ordinary summon route and its window,T10,ACCEPTED,
-W08-C,W08,core,W08-A,duel/core/summon/special,Special and contact summon route,T10,PLANNED,
+W08-C,W08,core,W08-A,duel/core/summon/special,Special and contact summon route,T10,ACCEPTED,
 W08-D,W08,core,W08-A,duel/core/summon/fusion,Fusion procedure,T10,PLANNED,
 W08-E,W08,core,W08-A,duel/core/summon/materials,Material model and constraints,T09,ACCEPTED,
 W08-F,W08,core,W08-E,duel/core/summon/solver,"Material solver: flexible versus constrained slot, never the same instance twice",T09,ACCEPTED,
