@@ -1,0 +1,37 @@
+function,configuration,test,contract,counterexample
+media_proto.c/put32,c17,a_header_round_trips_and_has_a_fixed_layout,Little endian write,Endian dependence
+media_proto.c/get32,c17,a_header_round_trips_and_has_a_fixed_layout,Little endian read,Endian dependence
+media_proto.c/get32,c17,a_bad_or_oversized_header_is_refused_before_any_payload,Little endian read,Endian dependence
+media_proto.c/mproto_init,c17,a_request_gets_an_increasing_id_and_a_reply_completes_it,Validated limits,Zero timeout
+media_proto.c/mproto_init,c17,bad_arguments_are_refused,Validated limits,Zero timeout
+media_proto.c/mproto_encode,c17,a_header_round_trips_and_has_a_fixed_layout,16 byte header within limit,Oversized frame written
+media_proto.c/mproto_encode,c17,a_bad_or_oversized_header_is_refused_before_any_payload,16 byte header within limit,Oversized frame written
+media_proto.c/mproto_encode,c17,bad_arguments_are_refused,16 byte header within limit,Oversized frame written
+media_proto.c/mproto_decode,c17,a_header_round_trips_and_has_a_fixed_layout,Header checked before payload,Trusted length
+media_proto.c/mproto_decode,c17,a_bad_or_oversized_header_is_refused_before_any_payload,Header checked before payload,Trusted length
+media_proto.c/mproto_decode,c17,bad_arguments_are_refused,Header checked before payload,Trusted length
+media_proto.c/find,c17,late_repeated_and_foreign_replies_are_ignored,Slot by nonzero id,Id 0 matches a free slot
+media_proto.c/find,c17,slots_are_bounded_and_freed_by_release,Slot by nonzero id,Id 0 matches a free slot
+media_proto.c/mproto_request,c17,a_request_gets_an_increasing_id_and_a_reply_completes_it,"Increasing ids, bounded size and slots",Reused id or overflow
+media_proto.c/mproto_request,c17,an_oversized_request_or_reply_is_refused,"Increasing ids, bounded size and slots",Reused id or overflow
+media_proto.c/mproto_request,c17,slots_are_bounded_and_freed_by_release,"Increasing ids, bounded size and slots",Reused id or overflow
+media_proto.c/mproto_request,c17,bad_arguments_are_refused,"Increasing ids, bounded size and slots",Reused id or overflow
+media_proto.c/mproto_reply,c17,a_request_gets_an_increasing_id_and_a_reply_completes_it,Only a pending request is answered,Late reply overwrites result
+media_proto.c/mproto_reply,c17,an_oversized_request_or_reply_is_refused,Only a pending request is answered,Late reply overwrites result
+media_proto.c/mproto_reply,c17,a_worker_error_reply_is_a_failed_result_not_a_success,Only a pending request is answered,Late reply overwrites result
+media_proto.c/mproto_reply,c17,late_repeated_and_foreign_replies_are_ignored,Only a pending request is answered,Late reply overwrites result
+media_proto.c/mproto_reply,c17,bad_arguments_are_refused,Only a pending request is answered,Late reply overwrites result
+media_proto.c/mproto_tick,c17,late_repeated_and_foreign_replies_are_ignored,"Marks passed deadlines once, wrap safe",Double counting
+media_proto.c/mproto_tick,c17,a_timeout_is_counted_once_and_reports_the_worker_unresponsive,"Marks passed deadlines once, wrap safe",Double counting
+media_proto.c/mproto_tick,c17,the_deadline_survives_a_wrap_of_the_tick_counter,"Marks passed deadlines once, wrap safe",Double counting
+media_proto.c/mproto_tick,c17,bad_arguments_are_refused,"Marks passed deadlines once, wrap safe",Double counting
+media_proto.c/mproto_poll_worker,c17,a_timeout_is_counted_once_and_reports_the_worker_unresponsive,Timeout reports worker unresponsive,Hang never handled
+media_proto.c/mproto_poll_worker,c17,a_stopped_worker_is_not_killed_again_by_a_timeout,Timeout reports worker unresponsive,Hang never handled
+media_proto.c/mproto_result,c17,a_request_gets_an_increasing_id_and_a_reply_completes_it,State and reply length,Free slot read
+media_proto.c/mproto_result,c17,an_oversized_request_or_reply_is_refused,State and reply length,Free slot read
+media_proto.c/mproto_result,c17,a_worker_error_reply_is_a_failed_result_not_a_success,State and reply length,Free slot read
+media_proto.c/mproto_result,c17,late_repeated_and_foreign_replies_are_ignored,State and reply length,Free slot read
+media_proto.c/mproto_result,c17,bad_arguments_are_refused,State and reply length,Free slot read
+media_proto.c/mproto_release,c17,a_request_gets_an_increasing_id_and_a_reply_completes_it,Frees a slot,Leaked slots
+media_proto.c/mproto_release,c17,slots_are_bounded_and_freed_by_release,Frees a slot,Leaked slots
+media_proto.c/mproto_release,c17,bad_arguments_are_refused,Frees a slot,Leaked slots
