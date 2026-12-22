@@ -1,0 +1,7 @@
+function,configuration
+duel_order.c/log_choice,c17
+duel_order.c/order_begin,c17
+duel_order.c/order_next_choice,c17
+duel_order.c/order_choose,c17
+duel_order.c/order_default,c17
+duel_order.c/order_finish,c17
