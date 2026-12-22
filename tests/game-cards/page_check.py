@@ -192,6 +192,8 @@ def main(argv):
             result = json.loads(cdp.eval(SAVES))
             page.expect("the saves go into a zip and come back the same", result["back"] == [["PSP/SAVEDATA/A/DATA.BIN", "1,2,3"], ["PSP/SAVEDATA/B/DATA.BIN", "4"]], str(result))
             page.expect("a zip of something else restores nothing", result["other"] == 0, str(result))
+            copied = cdp.eval("(async () => { TF.log('linea di prova'); window.__copied = null; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => { window.__copied = t; } }, configurable: true }); const b = document.getElementById('console-copy'); b.click(); await new Promise((r) => setTimeout(r, 100)); return JSON.stringify([window.__copied === document.getElementById('log').textContent, window.__copied.includes('linea di prova'), b.textContent]); })()")
+            page.expect("the console has a button that copies all of it", json.loads(copied) == [True, True, "Copied"], copied)
             if args.shots:
                 cdp.eval("[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Cards').click()")
                 time.sleep(0.6)

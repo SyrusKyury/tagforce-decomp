@@ -289,6 +289,21 @@ if (navigator.userAgentData) document.documentElement.classList.add('lg');
   TF.console = (open) => { win.hidden = open === undefined ? !win.hidden : !open; TF.emit('change'); if (!win.hidden) { const b = $('log'); b.scrollTop = b.scrollHeight; } };
   TF.consoleOpen = () => !win.hidden;
   $('console-close').onclick = () => TF.console(false);
+  // everything in the console as plain text, for a bug report; the textarea way is for a page without the clipboard API
+  const copyAll = $('console-copy');
+  copyAll.onclick = async () => {
+    const text = $('log').textContent;
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
+      const t = Object.assign(document.createElement('textarea'), { value: text });
+      t.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+      document.body.append(t); t.select();
+      try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+      t.remove();
+    }
+    copyAll.textContent = ok ? 'Copied' : 'Copy failed';
+    setTimeout(() => { copyAll.textContent = 'Copy all'; }, 1500);
+  };
   head.addEventListener('pointerdown', (e) => {
     if (e.target.closest('button')) return;
     const s = stage.getBoundingClientRect(), w = win.getBoundingClientRect(), dx = e.clientX - w.left, dy = e.clientY - w.top;
