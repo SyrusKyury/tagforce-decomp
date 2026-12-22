@@ -1,0 +1,7 @@
+function,configuration
+duel_rng.c/mix64,c17
+duel_rng.c/rng_below,c17
+duel_rng.c/rng_init,c17
+duel_rng.c/rng_next_u32,c17
+duel_rng.c/rng_seek,c17
+duel_rng.c/rng_value_at,c17

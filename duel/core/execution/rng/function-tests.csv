@@ -1,0 +1,12 @@
+function,configuration,test,contract,counterexample
+duel_rng.c/mix64,c17,splitmix64_golden_vectors,Matches the published SplitMix64 output function,Use a different mixer
+duel_rng.c/rng_value_at,c17,splitmix64_golden_vectors,Draw i of a seed equals the published sequence,Start at seed instead of seed + gamma
+duel_rng.c/rng_value_at,c17,value_at_is_a_pure_function_of_seed_and_index,Pure in seed and index,Depend on earlier calls
+duel_rng.c/rng_init,c17,next_takes_the_high_half_and_advances_the_cursor,Starts at cursor 0 with the seed,Leave the old cursor
+duel_rng.c/rng_seek,c17,seek_to_a_recorded_cursor_reproduces_the_draws,Jumps to any cursor and reproduces later draws,Require replaying earlier draws
+duel_rng.c/rng_next_u32,c17,next_takes_the_high_half_and_advances_the_cursor,"High half of draw[cursor], cursor + 1",Return the low half or forget to advance
+duel_rng.c/rng_next_u32,c17,exhaustion_and_null_change_nothing,Refuses at the maximum cursor without changing anything,Wrap the cursor to zero
+duel_rng.c/rng_below,c17,below_stays_in_range_and_checks_arguments,Result below the bound; bound 0 and null rejected,Return bound or accept zero
+duel_rng.c/rng_below,c17,below_six_is_uniform_within_five_percent,No modulo bias,Plain raw % bound
+duel_rng.c/rng_below,c17,rejection_sampling_is_deterministic_and_reports_its_cursor,Rejections are deterministic and visible in the cursor,Use a hidden second generator
+duel_rng.c/rng_below,c17,below_reports_exhaustion,Exhaustion leaves output and cursor alone,Return a stale value
