@@ -103,7 +103,7 @@ W11-A,W11,media,W04-A,duel/media/process,Isolated media worker: process or threa
 W11-B,W11,media,W11-A,duel/media/protocol,Request and reply protocol with timeouts and size limits,T23,ACCEPTED,
 W11-C,W11,media,W11-B,duel/media/formats,"Format validation, PNG and JPEG first",T23,ACCEPTED,
 W11-D,W11,media,W11-C,duel/media/bounds,"Bounds on dimensions, pixels, frames, duration and memory",T23,ACCEPTED,
-W11-E,W11,media,W11-C,duel/media/fallback,MEDIA_DECODE warning and a stable fallback,T23,PLANNED,
+W11-E,W11,media,W11-C,duel/media/fallback,MEDIA_DECODE warning and a stable fallback,T23,ACCEPTED,
 W11-F,W11,media,W11-D,duel/media/animated,"Animated formats: GIF, WebP, APNG",T23 T24,PLANNED,
 W11-G,W11,media,W11-E W04-H,duel/media/cues,"Independent summon and attack clips, optional",T23,PLANNED,
 W11-H,W11,media,W11-G,duel/media/neutral,Skipping or failing media changes no decision or RNG draw,T23,PLANNED,
