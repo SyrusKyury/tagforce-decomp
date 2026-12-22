@@ -1,0 +1,4 @@
+function,configuration,test,contract,counterexample
+media_neutral.c/plan_one,c17,the_media_conditions_really_differ_in_what_is_shown,Plans one cue and counts played/skipped/warned/frames,a skipped cue counted as played
+media_neutral.c/neutral_present,c17,presenting_does_not_change_a_single_byte_of_the_duel,"Reads the journal only, plans summon at DRAW and attack at BATTLE; disabled plans nothing",the duel core changed by presenting
+media_neutral.c/neutral_run,c17,every_media_condition_gives_the_same_journal_digest_and_rng_events,"Same journal, digest and rng events for every media condition; duel failure reported apart",a media failure altering the digest
