@@ -1,0 +1,8 @@
+function,configuration
+duel_snapshots.c/viewer_valid,c17
+duel_snapshots.c/snap_can_read,c17
+duel_snapshots.c/fill,c17
+duel_snapshots.c/snap_take,c17
+duel_snapshots.c/lki_init,c17
+duel_snapshots.c/lki_record,c17
+duel_snapshots.c/lki_get,c17

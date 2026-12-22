@@ -1,0 +1,4 @@
+../views
+../zones
+../ids
+../teams
