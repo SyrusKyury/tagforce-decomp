@@ -27,7 +27,7 @@ W03-F,W03,core,W03-A,duel/core/state/ids2,"EventId, GroupId, ChainLinkId and Dec
 W03-G,W03,core,W03-C,duel/core/state/snapshots,Printed versus effective data and last-known-information snapshots that never expose hidden fields,T03 T19,PLANNED,
 W03-H,W03,core,W03-C W03-B,duel/core/state/views,Immutable views filtered by viewer identity,T19,PLANNED,
 W03-I,W03,core,W03-F W03-B,duel/core/state/validate,"Decision validation: actor, state revision and decision id",T05,ACCEPTED,
-W03-J,W03,core,W03-A W03-C W03-I,duel/core/state/stale,Stale-reference rejection demonstration: remove and return a card to the same slot,T03 T05,PLANNED,
+W03-J,W03,core,W03-A W03-C W03-I,duel/core/state/stale,Stale-reference rejection demonstration: remove and return a card to the same slot,T03 T05,ACCEPTED,
 W04-A,W04,content,W01-B,duel/content/schema,card.toml schema with version and the synthetic example,T07,ACCEPTED,
 W04-B,W04,content,W04-A,duel/content/errors,"Error catalog as data: stable codes, severity and the inspector fields",T08,ACCEPTED,
 W04-C,W04,content,W04-A,duel/content/paths,"Path rules: traversal, case-folded duplicates, size and nesting limits",T07 T08,ACCEPTED,
