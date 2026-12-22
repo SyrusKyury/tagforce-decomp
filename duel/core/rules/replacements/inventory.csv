@@ -1,0 +1,8 @@
+function,configuration
+duel_replace.c/repl_init,c17
+duel_replace.c/repl_define,c17
+duel_replace.c/applies,c17
+duel_replace.c/candidates,c17
+duel_replace.c/repl_resolve,c17
+duel_replace.c/reach,c17
+duel_replace.c/repl_payment_possible,c17
