@@ -1,0 +1,5 @@
+function,configuration
+duel_cycle.c/holds,c17
+duel_cycle.c/step,c17
+duel_cycle.c/same,c17
+duel_cycle.c/cycle_evaluate,c17
