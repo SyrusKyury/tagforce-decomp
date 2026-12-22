@@ -59,6 +59,15 @@ static void test_the_transcript_matches_the_recorded_golden_text(void)
     size_t got = fread(golden, 1u, sizeof golden - 1u, f);
     fclose(f);
     golden[got] = '\0';
+    {   /* a checkout with CRLF conversion (Windows autocrlf) must not change the golden text */
+        size_t w = 0u;
+        for (size_t r = 0u; r < got; r++) {
+            if (golden[r] != '\r') {
+                golden[w++] = golden[r];
+            }
+        }
+        golden[w] = '\0';
+    }
     CHECK(slice_run(SEED, a, sizeof a) == SLICE_OK);
     CHECK(strcmp(a, golden) == 0);
     PASS("the_transcript_equals_the_golden_text_recorded_for_the_wasm_comparison");
