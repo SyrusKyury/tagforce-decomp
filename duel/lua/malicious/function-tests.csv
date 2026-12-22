@@ -1,0 +1,13 @@
+function,configuration,test,contract,counterexample
+lua_malicious.c/malg_install,c17,arguments_are_checked_and_a_tiny_memory_limit_is_survived,"Null refused, tiny limit safe",Crash
+lua_malicious.c/malg_install,c17,guard_limits_are_exact_at_the_boundary,Guards in force after install,Unguarded library
+lua_malicious.c/malg_install,c17,honest_calls_of_the_guarded_functions_behave_as_before,Honest calls unchanged,Broken library
+lua_malicious.c/guard_install,c17,guard_limits_are_exact_at_the_boundary,Exact limits,Off by one
+lua_malicious.c/guard_install,c17,a_guard_error_leaves_the_sandbox_usable_and_small,Rejected call leaves state usable,Corrupt state
+lua_malicious.c/mal_case_count,c17,every_malicious_fixture_ends_with_its_expected_status_in_bounded_time,Fixture count at least 30,Missing fixtures
+lua_malicious.c/mal_case,c17,arguments_are_checked_and_a_tiny_memory_limit_is_survived,NULL out of range,Out of bounds read
+lua_malicious.c/cat,c17,every_malicious_fixture_ends_with_its_expected_status_in_bounded_time,"Script assembled from prefix, repeats, suffix",Truncated script
+lua_malicious.c/cat,c17,an_oversized_error_text_is_cut_and_terminated,Bounded copy,Overflow
+lua_malicious.c/mal_run,c17,every_malicious_fixture_ends_with_its_expected_status_in_bounded_time,"Exact status each, under 5 s",Hang or wrong status
+lua_malicious.c/mal_run,c17,arguments_are_checked_and_a_tiny_memory_limit_is_survived,Bad index or null refused,Crash
+lua_malicious.c/mal_run,c17,an_oversized_error_text_is_cut_and_terminated,Error text cut and terminated,Overflow
