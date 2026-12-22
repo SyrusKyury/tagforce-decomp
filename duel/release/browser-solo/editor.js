@@ -48,6 +48,8 @@ const TFEditor = (() => {
     const encoder = new TextEncoder(), files = [{ path: "card.toml", bytes: encoder.encode(TFWriter.toToml(card)) }];
     scripts.forEach((s) => files.push({ path: s.name, bytes: encoder.encode(s.text) }));
     if (art) { files.push({ path: art.type === "image/png" ? "artwork.png" : "artwork.jpg", bytes: art.bytes }); }
+    const donor = $("e-donor").value.trim();
+    if ($("e-type").value === "monster" && donor !== "") { files.push({ path: "original-effect.txt", bytes: encoder.encode(donor + "\n") }); }
     return { card, art, files };
   }
 
@@ -201,6 +203,7 @@ const TFEditor = (() => {
     $("e-archetypes").value = (card.archetypes || []).join(", ");
     $("e-no-summon").checked = summon.normal === false;
     $("e-restricted").checked = summon.special === "restricted";
+    $("e-donor").value = start.donor || "";
     $("e-art-remove").hidden = !art;
     $("e-delete").hidden = isNew;
     $("e-message").textContent = $("e-art-note").textContent = "";
@@ -218,7 +221,7 @@ const TFEditor = (() => {
   }
 
   // ---- once
-  ["e-text", "e-atk", "e-def", "e-archetypes"].forEach((id) => { $(id).oninput = changed; });
+  ["e-text", "e-atk", "e-def", "e-archetypes", "e-donor"].forEach((id) => { $(id).oninput = changed; });
   ["e-race", "e-attribute", "e-level", "e-no-summon", "e-restricted"].forEach((id) => { $(id).onchange = changed; });
   $("e-name").oninput = () => { if (!ownId) { $("e-id").value = "custom." + TFWriter.slug($("e-name").value); } changed(); };
   $("e-id").oninput = () => { ownId = true; changed(); };
@@ -236,6 +239,11 @@ const TFEditor = (() => {
   $("e-form").onsubmit = async (e) => {
     e.preventDefault();
     read();
+    const donor = $("e-donor").value.trim();
+    if ($("e-type").value === "monster" && donor !== "" && !(/^\d{4}$/.test(donor) && Number(donor) >= 4000 && Number(donor) <= 6956)) {
+      $("e-message").textContent = "The number of the game's card is four digits, from 4000 to 6956; or leave it empty.";
+      return;
+    }
     try { await host.save(draft()); close(); } catch (error) { $("e-message").textContent = error.message || String(error); }
   };
   addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); } });

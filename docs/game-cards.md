@@ -40,7 +40,7 @@ destroyed by battle and sent to the Graveyard. A card with an effect for being f
 
 ### Borrowing the effect of a card of the game
 
-Put a file `original-effect.txt` in the card's folder with one number from 4000 to 6956, the number of the game's card whose effect should run
+In the card editor, *More* has the field *Use the effect of a card of the game*; it writes the file below for you. Or put a file `original-effect.txt` in the card's folder with one number from 4000 to 6956, the number of the game's card whose effect should run
 (the card numbers of the game's own tables; the effect tables of the duel are sorted by them). The text of the card is yours; the duel
 resolves its effect with the functions of that card.
 
