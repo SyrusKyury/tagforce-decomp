@@ -26,6 +26,18 @@ for (const kind of kinds) {
     }
   }
 }
+// the rules of a monster, and those an Equip Spell gives
+for (const kind of [{ type: "monster", race: "dragon", attribute: "light", level: 4, atk: 1000, def: 1000, abilities: ["effect"], rarity: "ultra" }, { type: "spell", subtype: "equip" }]) {
+  for (const keys of [...w.RULES.map((r) => [r.key]), w.RULES.map((r) => r.key)]) {
+    const lua = w.build(w.normalizeRules(kind, keys));
+    if (w.parse(lua) === null || w.rulesOf(w.parse(lua)).join() !== keys.join()) { throw new Error("does not read back: " + lua); }
+    const dir = path.join(process.argv[2], "r" + n);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, "card.toml"), w.toToml(Object.assign({ id: "all.r" + n, name: "Rules " + n }, kind)));
+    fs.writeFileSync(path.join(dir, w.RULES_FILE), lua);
+    n++;
+  }
+}
 // the ways to Summon a monster
 const named = "all.c0000", ways = [
   { summon: "special" }, { summon: "special", materials: [{ zone: "hand", attribute: "dark" }, { zone: "monster", race: "dragon", level_min: 3 }], consume: "send_to_graveyard" },

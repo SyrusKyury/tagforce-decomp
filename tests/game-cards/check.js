@@ -27,6 +27,8 @@ const FAMILY = {
   "card_is_in_group_1aad", "phantom-beast": "card_is_in_group_1b2d"
 };
 
+const HEADER = fs.readFileSync(path.join(__dirname, "../../include/host_cards.h"), "utf8"), W_rules = (keys) => new TextEncoder().encode(W.build(W.normalizeRules({ type: "monster" }, keys)));
+
 function start(file, first = "Old 1") {                  // first: the name of the first card of the disc
   let top = 24 << 20, position = 0, e;
   const state = { textures: [], images: [] };
@@ -215,8 +217,17 @@ const tests = {
     }
     const four = ["normal_summon", "ignition", "attacks", "standby"].map((timing) => ({ ...hit, timing }));
     assert.deepStrictEqual(all(...four).problems, []);
-    assert.match(all(...four, { timing: "always", action: "piercing" }).problems[0], /at most 4/);
-    assert.strictEqual(all({ timing: "always", action: "piercing" }, { timing: "always", action: "two_attacks" }).words.length, 2);
+    assert.match(all(...four, { timing: "always", action: "atk", n: 100 }).problems[0], /at most 4/);
+    // rules have their own place, also those of the time when each was an effect
+    const both_ = all(...four, { timing: "always", action: "piercing" }, { timing: "always", action: "two_attacks" });
+    assert.deepStrictEqual([both_.words.length, both_.problems.length, both_.rules], [4, 0, 1 << 11 | 1 << 13]);
+    W.RULES.forEach((rule, i) => {
+      const r = start(GC.build([card(0, "Regola", 1000, { scripts: [[W.RULES_FILE, W_rules([rule.key])]], rarity: "ultra" }), card(1, "Senza", 1000, { rarity: "rare" })]));
+      assert.deepStrictEqual(W.RULES.map((_, k) => r.e.host_card_rule(FREE[0], k)), W.RULES.map((_, k) => (k === i ? 1 : 0)), rule.key);
+      assert.deepStrictEqual([r.e.host_card_rule(FREE[1], i), r.e.host_card_rule(OLD[0], i), r.e.card_get_attribute(FREE[0]), r.e.card_get_attribute(FREE[1])], [0, 0, 1, 0]);
+      assert.deepStrictEqual([FREE[0], FREE[1]].map((n) => r.e.card_get_prop6_hi(n)), [4, 1]);
+      assert(HEADER.includes("HOST_RULE_" + rule.key.toUpperCase()) && HEADER.split("enum HOST_RULE {")[1].match(/HOST_RULE_\w+/g)[i] === "HOST_RULE_" + rule.key.toUpperCase(), rule.key);
+    });
     const scripts = [["effect-a.lua", lua({ ...hit, per: "own_graveyard" })], ["effect-b.lua", lua({ timing: "destroyed_battle", action: "draw", n: 1, optional: true, cost: "life", costN: 300 })]];
     const file = GC.build([card(5, "Effetto", 1000, { scripts }), card(6, "Senza", 1000)]), g = start(file), n = FREE[5];
     assert.deepStrictEqual([0, 1].map((i) => g.e.host_card_effect_at(n, i) >>> 0), [1 | 1 << 4 | 1 << 10 | 500 << 16, 3 | 3 << 4 | 1 << 13 | 1 << 16]);
@@ -294,7 +305,7 @@ const tests = {
       assert.deepStrictEqual([0, 1].map((k) => w.e.host_material_fits(n(3), 0, n(k), 11, 4, 4, 1)), [0, 1]);     // a card of the player says it itself
     }
     assert.strictEqual(start(GC.build([card(0, "A", 0, group(["old"])), card(3, "D", 0, monster(1, 3, { summon: "special", materials: [{ archetype: "old" }] }))])).e.host_material_fits(n(3), 0, OLD[0], 11, 4, 4, 1), 0);
-    const spoiled = list.slice(); new DataView(spoiled.buffer).setUint32(16 + 3 * 116, spoiled.length, true);
+    const spoiled = list.slice(); new DataView(spoiled.buffer).setUint32(16 + 3 * 120, spoiled.length, true);
     assert.strictEqual(start(spoiled).e.host_card_slot(n(0)), -1);
     const many = Array.from({ length: 7 }, (_, i) => card(i, "M", 0, monster(1, 3, { summon: "special", materials: Array.from({ length: 5 }, (_, k) => ({ archetype: `g-${i}-${k}` })) })));
     assert.throws(() => GC.build(many), /35 archetypes, the game takes 32/);
@@ -328,7 +339,7 @@ const tests = {
       assert.strictEqual(g.e.host_card_slot(FREE[0]), -1);
       assert.strictEqual(g.wide(g.e.card_get_name(OLD[0])), "Old 1");
     }
-    for (let at = 0; at < 16 + 116; at++) for (const flip of [1, 0x80, 0xff]) {
+    for (let at = 0; at < 16 + 120; at++) for (const flip of [1, 0x80, 0xff]) {
       const bytes = small.slice();
       bytes[at] ^= flip;
       const g = start(bytes);
@@ -340,7 +351,7 @@ const tests = {
       }
     }
     const twice = GC.build([list[0], card(1, "B", 100)]);
-    twice[16 + 116] = 0;                                                      // the same slot twice
+    twice[16 + 120] = 0;                                                      // the same slot twice
     assert.strictEqual(start(twice).e.host_card_slot(FREE[0]), -1);
   },
   "a card uses the effect of the game's card it names, and every other number stays as it is"() {

@@ -4,6 +4,9 @@
    its list that change control), and two placement checks. */
 #include "duel.h"
 #include "card_db.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 int duel_count_active(int id);
 int duel_count_attr(unsigned int p, int attr);
@@ -174,6 +177,11 @@ int duel_slot_eef84(unsigned int p, int z)
 {
     int id;
 
+#ifndef __MWERKS__
+    if (host_slot_rule(p, z, HOST_RULE_CANNOT_CHANGE_CONTROL)) { /* the player's own cards */
+        return 1;
+    }
+#endif
     if (SLOT_ACTIVE(&duel.players[p & 1].field[z])) {
         id = field_get_card(p, z);
         if (card_is_in_group_17d2(id)) {

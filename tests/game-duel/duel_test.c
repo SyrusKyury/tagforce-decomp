@@ -355,7 +355,8 @@ enum { DAMAGE, DAMAGE_PER_GRAVE, DRAW_ANY_SUMMON, LP_BATTLE, DRAW_OPTIONAL, DEST
        ATTACKS, TO_GRAVE, STANDBY, FLIPPED, COST_LIFE, COST_DISCARD, COST_TRIBUTE, COST_OPTIONAL, COST_BOOST, DESTROY_ST, REVIVE, SEARCH,
        ALL, PIERCING, DIRECT, BATTLE_PROOF, EFFECT_PROOF, UNTARGETABLE, CANNOT_ATTACK, BORROWED, LEVEL_8,
        WAY_GRAVE, WAY_FIELD, WAY_DECK, FUSION, FUSION_NAMED, RITUAL, RITUAL_SPELL, FUSION_SPELL, SPELL, QUICK, CONTINUOUS, FIELD_SPELL, EQUIP,
-       TRAP_ATTACK, TRAP_SUMMON, COUNTER, TRAP_FREE, SPELL_HAND, RITUAL_4, SKY, WAY_SKY, FUSION_SKY, FUSION_OLD, WAY_THEIRS, WAY_ALONE, QUICK_DESTROY, SEARCH_SKY, REVIVE_SKY, ALL_SKY, MONARCHS };
+       TRAP_ATTACK, TRAP_SUMMON, COUNTER, TRAP_FREE, SPELL_HAND, RITUAL_4, SKY, WAY_SKY, FUSION_SKY, FUSION_OLD, WAY_THEIRS, WAY_ALONE, QUICK_DESTROY, SEARCH_SKY, REVIVE_SKY, ALL_SKY, MONARCHS,
+       NO_POSITION, NO_TRIBUTE_SUMMON, NO_TRIBUTE, NO_BANISH, NO_SPELLS, NO_TRAPS, NO_CONTROL, NO_DAMAGE };
 
 /* A stand-in for an effect of the game, in the last place of its table of effects by hand. */
 #define DONOR 4078
@@ -649,8 +650,8 @@ static void spells(void)
     check("ATK", st.atk, 1700);
     duel_field_stats(0, 1, &st);
     check("the other monster", st.atk, 1200);
-    check("its rule", host_slot_rule(0, 2, HOST_ACTION_BATTLE_PROOF), 1);
-    check("not for the other", host_slot_rule(0, 1, HOST_ACTION_BATTLE_PROOF), 0);
+    check("its rule", host_slot_rule(0, 2, HOST_RULE_NOT_DESTROYED_BY_BATTLE), 1);
+    check("not for the other", host_slot_rule(0, 1, HOST_RULE_NOT_DESTROYED_BY_BATTLE), 0);
     duel_088D1438(0, 2, 1, OLD);
     settle();
     check("it goes with its monster", FIELD(0, z), 0);
@@ -1135,9 +1136,44 @@ static void more(void)
     choice = 0;
     summon(0, 2, card(BOOST));
     check("by its player", offered & 1, 1);
-    check("the rule holds", host_slot_rule(0, 0, HOST_ACTION_UNTARGETABLE), 1);
+    check("the rule holds", host_slot_rule(0, 0, HOST_RULE_NOT_TARGETED), 1);
     duel.players[0].field[0].flags |= 1 << 5;                       /* its effect is negated */
-    check("not when it is negated", host_slot_rule(0, 0, HOST_ACTION_UNTARGETABLE), 0);
+    check("not when it is negated", host_slot_rule(0, 0, HOST_RULE_NOT_TARGETED), 0);
+    end();
+
+    begin("the battle position, the control");
+    on_field(0, 0, card(NO_POSITION)); on_field(0, 1, OLD); on_field(0, 2, card(NO_CONTROL));
+    check("its position stays", duel_monster_can_act(0, 0), 0);
+    check("another's does not", duel_monster_can_act(0, 1), 1);
+    duel.players[0].field[0].faceup = 0;
+    check("face-down it has no rule", duel_monster_can_act(0, 0), 1);
+    check("its control stays", duel_slot_ef098(0, 2), 0);
+    check("another's may change", duel_slot_ef098(0, 1), 1);
+    end();
+
+    begin("Tributes");
+    on_field(0, 0, card(NO_TRIBUTE_SUMMON)); on_field(0, 1, card(NO_TRIBUTE)); on_field(0, 2, OLD);
+    check("one for a Tribute Summon", duel_count_tributes(0, card(LEVEL_8), 0), 1);
+    check("not the first", duel_can_tribute(0, 0, 0), 0);
+    check("which can pay a cost", duel_tributable(0, 0, 0), 1);
+    check("the second cannot", duel_tributable(0, 0, 1), 0);
+    end();
+
+    begin("banishing, Spells and Traps");
+    on_field(0, 0, card(NO_BANISH)); on_field(0, 1, card(NO_SPELLS)); on_field(0, 2, card(NO_TRAPS)); on_field(0, 3, OLD);
+    for (i = 0; i < 4; i++) {
+        check("banished", duel_slot_efacc(0, i), i != 0);
+        check("reached by a Spell", duel_slot_immune(0, i, 1), i == 1);
+        check("of its own side too", duel_slot_immune(0, i, 0), i == 1);
+        check("reached by a Trap", duel_slot_ref_immune(0, i, 1), i == 2);
+    }
+    end();
+
+    begin("no damage from its battles");
+    on_field(0, 0, card(NO_DAMAGE)); on_field(1, 0, OLD);
+    battle(1, 0, 0);
+    check("LP", LP(0), 8000);
+    check("it is destroyed", FIELD(0, 0), 0);
     end();
 
     begin("cannot attack");

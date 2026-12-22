@@ -95,7 +95,9 @@ static const Name PASSIVES[] = {
     {"not_destroyed_by_effects", EFFECT_PASSIVE_NO_EFFECT_DESTRUCTION}, {"unaffected_by_spells", EFFECT_PASSIVE_UNAFFECTED_BY_SPELLS},
     {"unaffected_by_traps", EFFECT_PASSIVE_UNAFFECTED_BY_TRAPS}, {"direct_attack", EFFECT_PASSIVE_DIRECT_ATTACK},
     {"two_attacks", EFFECT_PASSIVE_TWO_ATTACKS}, {"piercing", EFFECT_PASSIVE_PIERCING},
-    {"no_battle_damage", EFFECT_PASSIVE_NO_BATTLE_DAMAGE}, {NULL, 0}};
+    {"no_battle_damage", EFFECT_PASSIVE_NO_BATTLE_DAMAGE}, {"not_tributed_for_summon", EFFECT_PASSIVE_NOT_TRIBUTED_FOR_SUMMON},
+    {"not_tributed", EFFECT_PASSIVE_NOT_TRIBUTED}, {"not_banished", EFFECT_PASSIVE_NOT_BANISHED},
+    {"cannot_change_control", EFFECT_PASSIVE_CANNOT_CHANGE_CONTROL}, {NULL, 0}};
 static const Name OPS[] = {
     {"gain_lp", EFFECT_OP_GAIN_LP}, {"damage", EFFECT_OP_DAMAGE}, {"draw", EFFECT_OP_DRAW}, {"destroy", EFFECT_OP_DESTROY},
     {"banish", EFFECT_OP_BANISH}, {"send", EFFECT_OP_SEND}, {"discard", EFFECT_OP_DISCARD}, {"to_hand", EFFECT_OP_RETURN_TO_HAND},

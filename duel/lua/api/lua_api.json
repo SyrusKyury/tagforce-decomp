@@ -131,7 +131,11 @@
     "direct_attack": "It can attack past monsters",
     "two_attacks": "In each Battle Phase",
     "piercing": "Damage through a monster in Defense Position",
-    "no_battle_damage": "You take none from its battles"
+    "no_battle_damage": "You take none from its battles",
+   "not_tributed_for_summon": "For the Tribute Summon of another monster",
+   "not_tributed": "Neither for a Tribute Summon, nor for a Ritual Summon, nor as a cost. An effect that costs this card cannot be used",
+   "not_banished": "From the field",
+   "cannot_change_control": "In the game itself: in this engine nothing changes control yet"
    }
   },
   "material_zone": {"text": "Where a material comes from", "items": {"hand": "", "monster": "Your field", "graveyard": ""}},

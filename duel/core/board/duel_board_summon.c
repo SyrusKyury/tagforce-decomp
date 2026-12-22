@@ -66,6 +66,11 @@ int board_can_summon(const DuelSessionState *s, uint8_t side, InstanceId card, u
                 ZONES_OK) {
             return 0;
         }
+        if (tribute.value != 0u &&
+            (board_passives(s, tribute) &
+             (EFFECT_PASSIVE_NOT_TRIBUTED_FOR_SUMMON | EFFECT_PASSIVE_NOT_TRIBUTED)) != 0u) {
+            return 0;
+        }
     }
     return ordinary_check(&board->ordinary, side, facts.level, count_bits(slots),
                           board_free_slots(board, side, ZONE_MONSTER), &verdict) == ORD_ALLOWED;
@@ -213,8 +218,9 @@ static int fill_procedure(const DuelSessionState *s, BoardSummonKind kind, Insta
     return 1;
 }
 
-/* The card as a material; 0 when it lies nowhere a material of `side` can come from. */
-static int as_candidate(const DuelSessionState *s, uint8_t side, InstanceId card,
+/* The card as a material; 0 when it lies nowhere a material of `side` can come from, or when it
+ * stands on the field with one of the rules `refused`. */
+static int as_candidate(const DuelSessionState *s, uint8_t side, InstanceId card, uint32_t refused,
                         MaterialCandidate *out) {
     const DuelBoard *board = &s->board;
     CardFacts facts;
@@ -226,7 +232,8 @@ static int as_candidate(const DuelSessionState *s, uint8_t side, InstanceId card
         return 0;
     }
     if (zones_locate(&board->zones, card, &at) != ZONES_OK || !board_facts(s, card, &facts) ||
-        !facts.is_monster || ids_definition_of(&board->ids, card, &definition) != IDS_OK) {
+        !facts.is_monster || ids_definition_of(&board->ids, card, &definition) != IDS_OK ||
+        (refused != 0u && (board_passives(s, card) & refused) != 0u)) {
         return 0;
     }
     *out = (MaterialCandidate){card.value, definition.value,     at.kind,        side,
@@ -260,12 +267,19 @@ static int already_listed(const Search *search, uint32_t instance) {
 static int list_candidates(const DuelSessionState *s, const BoardSummon *summon, InstanceId next,
                            Search *out) {
     MaterialCandidate c;
+    CardFacts facts;
+    if (!board_facts(s, summon->monster.instance, &facts)) {
+        return 0;
+    }
+    uint32_t refused = summon->kind != BOARD_SUMMON_FUSION && facts.recipe.consume == PROC_BANISH
+                           ? EFFECT_PASSIVE_NOT_BANISHED
+                           : 0u;
     for (uint32_t i = 0u; i <= summon->count; i++) {
         InstanceId card = i < summon->count ? summon->material[i] : next;
         if (card.value == 0u) {
             continue;
         }
-        if (!as_candidate(s, summon->side, card, &c)) {
+        if (!as_candidate(s, summon->side, card, refused, &c)) {
             return 0;
         }
         out->candidate[out->candidates++] = c;
@@ -273,7 +287,7 @@ static int list_candidates(const DuelSessionState *s, const BoardSummon *summon,
     for (uint32_t id = 1u; id <= s->board.ids.count && out->candidates < SOLVER_MAX_CANDIDATES;
          id++) {
         if (id != summon->monster.instance.value && !already_listed(out, id) &&
-            as_candidate(s, summon->side, (InstanceId){id}, &c) &&
+            as_candidate(s, summon->side, (InstanceId){id}, refused, &c) &&
             accepted_somewhere(out, &c, summon->side)) {
             out->candidate[out->candidates++] = c;
         }
@@ -349,7 +363,7 @@ static Tributes count_tributes(const DuelSessionState *s, const BoardSummon *sum
     for (uint32_t id = 1u; id <= s->board.ids.count; id++) {
         MaterialCandidate c;
         if (id == summon->monster.instance.value ||
-            !as_candidate(s, summon->side, (InstanceId){id}, &c) ||
+            !as_candidate(s, summon->side, (InstanceId){id}, EFFECT_PASSIVE_NOT_TRIBUTED, &c) ||
             c.location == (uint8_t)ZONE_GRAVEYARD) {
             continue;
         }
@@ -372,7 +386,8 @@ static int ritual_possible(const DuelSessionState *s, const BoardSummon *summon,
         facts.recipe.kind != CARD_RECIPE_RITUAL || summon->count >= SOLVER_MAX_POSITIONS ||
         (next.value != 0u &&
          (next.value == summon->monster.instance.value ||
-          !as_candidate(s, summon->side, next, &c) || c.location == (uint8_t)ZONE_GRAVEYARD ||
+          !as_candidate(s, summon->side, next, EFFECT_PASSIVE_NOT_TRIBUTED, &c) ||
+          c.location == (uint8_t)ZONE_GRAVEYARD ||
           is_chosen(summon, next.value)))) {
         return 0;
     }

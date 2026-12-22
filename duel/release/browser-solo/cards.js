@@ -187,7 +187,7 @@
   /* A card table in the shape of a decoded card, for the preview. */
   function cardLike(c, files) {
     const at = (names, v) => Number(Object.keys(names).find((k) => names[k] === v) || 0), sub = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"];
-    return { id: c.id, name: c.name || "Unnamed card", description: c.description, atk: c.atk === "?" ? -1 : c.atk, def: c.def === "?" ? -1 : c.def,
+    return { id: c.id, name: c.name || "Unnamed card", rarity: c.rarity, description: c.description, atk: c.atk === "?" ? -1 : c.atk, def: c.def === "?" ? -1 : c.def,
       head: [["", "monster", "spell", "trap"].indexOf(c.type), Math.max(0, sub.indexOf(c.subtype)), at(RACES, c.race), at(ATTRIBUTES, c.attribute), c.level || 0,
         ["effect", "fusion", "ritual"].reduce((bits, a, i) => bits | ((c.abilities || []).includes(a) ? 1 << i : 0), 0), 0], scripts: files.filter((f) => /\.lua$/.test(f.path)) };
   }

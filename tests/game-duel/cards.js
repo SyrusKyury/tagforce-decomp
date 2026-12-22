@@ -47,7 +47,7 @@ const cards = recipes.map((list, slot) => {
   const scripts = list.map((r, i) => ["effect-" + "ab"[i] + ".lua", new TextEncoder().encode(W.build(W.normalize({ type: "monster" }, r)))]);
   const card = { id: "t." + slot, name: "Card " + slot, description: "", head: [1, 0, 11, 4, 4, 0, 0, 0], atk: 1000, def: 1000, scripts };
   const found = GC.effects(card);
-  if (found.problems.length || found.words.length !== list.length) { throw new Error(slot + ": " + found.problems.join()); }
+  if (found.problems.length || found.words.length + (found.rules ? list.filter((r) => W.rulesOf(r).length).length : 0) !== list.length) { throw new Error(slot + ": " + found.problems.join()); }
   return { slot, card, picture: plain(78, 78), strip: plain(96, 12), medium: plain(64, 64), small: plain(22, 30) };
 });
 cards.push({ ...cards[8], slot: cards.length, card: { ...cards[8].card, id: "t.33" }, like: LIKE });
@@ -87,11 +87,19 @@ const more = [
   monster(1, 0, 4, { timing: "normal_summon", action: "revive", archetype: "sky" }),
   monster(1, 0, 4, { timing: "always", action: "all_atk", n: 300, archetype: "sky" }, { timing: "ignition", action: "boost_def", n: 500, archetype: "sky" }),
   { ...monster(1, 0, 4, { timing: "normal_summon", action: "search", n: 4, archetype: "monarch" }, { timing: "always", action: "all_atk", n: 300, archetype: "monarch" }), archetypes: ["elemental-hero"] },
+  monster(1, 0, 4, { rules: ["cannot_change_position"] }),
+  monster(1, 0, 4, { rules: ["not_tributed_for_summon"] }),
+  monster(1, 0, 4, { rules: ["not_tributed"] }),
+  monster(1, 0, 4, { rules: ["not_banished"] }),
+  monster(1, 0, 4, { rules: ["unaffected_by_spells"] }),
+  monster(1, 0, 4, { rules: ["unaffected_by_traps"] }),
+  monster(1, 0, 4, { rules: ["cannot_change_control"] }),
+  monster(1, 0, 4, { rules: ["no_battle_damage"] }),
 ];
 more.forEach(({ head, list, archetypes = [] }) => {
   const type = ["", "monster", "spell", "trap"][head[0]], subtype = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]];
   const scripts = list.map((r, i) => [r.summon ? W.SUMMONS[r.summon].file : "effect-" + "ab"[i] + ".lua",
-    new TextEncoder().encode(W.build(r.summon ? W.normalizeSummon(r) : W.normalize({ type, subtype }, r)))]);
+    new TextEncoder().encode(W.build(r.summon ? W.normalizeSummon(r) : r.rules ? W.normalizeRules({ type }, r.rules) : W.normalize({ type, subtype }, r)))]);
   const card = { ...cards[0].card, id: "t." + cards.length, head, scripts, archetypes }, monsters = new Set(cards.map((c) => c.card.id));
   const why = [GC.refusal(card, monsters), ...GC.effects(card).problems, ...GC.summoning(card, monsters).problems].filter(Boolean);
   if (why.length) { throw new Error(card.id + ": " + why.join()); }

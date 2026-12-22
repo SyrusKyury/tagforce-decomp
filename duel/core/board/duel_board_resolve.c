@@ -178,6 +178,9 @@ static int run_on_card(DuelSessionState *s, StepContext *ctx, const Resolving *r
     case EFFECT_OP_DESTROY:
         return destroy_card(s, ctx, card.instance);
     case EFFECT_OP_BANISH:
+        if ((board_passives(s, card.instance) & EFFECT_PASSIVE_NOT_BANISHED) != 0u) {
+            return 1;
+        }
         return move_with_deck(s, ctx, card.instance, ZONE_BANISHED, CAUSE_EFFECT);
     case EFFECT_OP_SEND:
         return move_with_deck(s, ctx, card.instance, ZONE_GRAVEYARD, CAUSE_EFFECT);

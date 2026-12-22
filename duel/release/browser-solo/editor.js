@@ -51,6 +51,7 @@ const TFEditor = (() => {
       }
       if (Object.keys(summon).length) { card.summon = summon; }
     } else { card.subtype = $("e-subtype").value; }
+    if ($("e-rarity").value !== "common") { card.rarity = $("e-rarity").value; }
     if (archetypes.length) { card.archetypes = [...new Set(archetypes)]; }
     if (old.distribution) { card.distribution = old.distribution; }
   }
@@ -172,6 +173,38 @@ const TFEditor = (() => {
     timer = setTimeout(show, 250);
   }
 
+  // ---- rules: what the monster can and cannot do as long as it is face-up, all in one script (TFWriter.RULES_FILE)
+  const rulesScript = () => scripts.find((s) => (TFWriter.parse(s.text) || {}).rules);
+  const canHaveRules = () => $("e-type").value === "monster" || ($("e-type").value === "spell" && $("e-subtype").value === "equip");
+  function setRules(keys) {
+    const old = rulesScript(), { rules } = TFWriter.normalizeRules({ type: $("e-type").value }, keys);
+    if (!rules.length || !canHaveRules()) { scripts = scripts.filter((s) => s !== old); return; }
+    const text = TFWriter.build(TFWriter.normalizeRules({ type: $("e-type").value }, keys));
+    if (old) { old.text = text; } else { scripts.push({ key: next++, name: TFWriter.RULES_FILE, text }); }
+  }
+  /* Cards of the time when each rule was an effect of its own: the rules move here. */
+  function gatherRules() {
+    const has = scripts.map((s) => TFWriter.rulesOf(TFWriter.parse(s.text))), all = has.flat(), own = rulesScript();
+    if (!all.length || scripts.some((s) => s !== own && s.name === TFWriter.RULES_FILE)) { return; }
+    scripts = scripts.filter((s, i) => s === own || !has[i].length);
+    setRules(all);
+  }
+  function drawRules() {
+    const s = rulesScript(), has = s ? TFWriter.parse(s.text).rules : [];
+    $("e-rules-box").hidden = !canHaveRules();
+    $("e-rules-help").textContent = $("e-type").value === "monster" ? "They hold as long as the card is face-up. They do not use up the effects of the card." : "The monster it is equipped to has them.";
+    $("e-rules").replaceChildren(...[["battle", "Battle"], ["protection", "Protection"], ["restriction", "Restrictions"]].map(([group, words]) => make("fieldset", {}, make("legend", { textContent: words }),
+      ...TFWriter.RULES.filter((r) => r.group === group).map((r) => {
+        const e = make("input", { type: "checkbox", checked: has.includes(r.key), onchange: () => {
+          setRules([...document.querySelectorAll("#e-rules input:checked")].map((x) => x.dataset.rule));
+          drawScripts();
+          changed();
+        } });
+        e.dataset.rule = r.key;
+        return make("label", { className: "check" }, e, r.label);
+      }))));
+  }
+
   // ---- fields that depend on the kind of card
   function layout() {
     const monster = $("e-type").value === "monster";
@@ -186,8 +219,11 @@ const TFEditor = (() => {
   function refit() {
     scripts.forEach((s) => {
       const recipe = TFWriter.parse(s.text);
-      if (recipe && !recipe.summon) { s.text = TFWriter.build(TFWriter.normalize(card, recipe)); }
+      if (recipe && !recipe.summon && !recipe.rules) { s.text = TFWriter.build(TFWriter.normalize(card, recipe)); }
     });
+    const rules = rulesScript();
+    if (rules) { setRules(TFWriter.parse(rules.text).rules); }
+    drawRules();
     const category = card.type === "monster" ? $("e-category").value : "", way = $("e-summon").value;
     needSummon("fusion", category === "fusion");
     needSummon("contact", category === "fusion" && $("e-contact").checked);
@@ -266,7 +302,8 @@ const TFEditor = (() => {
       e.dataset.part = part;
       return field(rule.label, e);
     };
-    const timings = TFWriter.timings(card), actions = TFWriter.actions(recipe.timing, card), costs = TFWriter.costs(recipe.timing), counts = TFWriter.counts(recipe.action);
+    const timings = TFWriter.timings(card), costs = TFWriter.costs(recipe.timing), counts = TFWriter.counts(recipe.action);
+    const actions = TFWriter.actions(recipe.timing, card).filter((a) => a.key === recipe.action || !TFWriter.rulesOf({ action: a.key }).length);      // the rules have their own place
     const action = actions.find((a) => a.key === recipe.action), cost = costs.find((c) => c.key === recipe.cost);
     box.append(choose("timing", "When", timings, recipe.timing), choose("action", "What happens", actions, recipe.action));
     if (action.amount) { box.append(number("n", action.amount, recipe.n)); }
@@ -359,7 +396,7 @@ const TFEditor = (() => {
   }
 
   function drawScripts() {
-    const draw = (summon) => scripts.map((s, i) => [s, i]).filter(([s]) => isSummon(s) === summon).map(([s, i], n) => {
+    const draw = (summon) => scripts.map((s, i) => [s, i]).filter(([s]) => isSummon(s) === summon && s !== rulesScript()).map(([s, i], n) => {
       const recipe = s.asCode ? null : TFWriter.parse(s.text), ghost = (textContent, onclick) => make("button", { type: "button", className: "ghost", textContent, onclick });
       const item = make("li", {}), head = make("div", { className: "script-head" }, make("h4", { textContent: summon ? (recipe ? TFWriter.SUMMONS[recipe.summon].label : "Written by hand") : "Effect " + (n + 1) }));
       item.dataset.script = s.key;
@@ -434,6 +471,7 @@ const TFEditor = (() => {
     $("e-type").value = card.type;
     options($("e-race"), F.race.enum.map((r) => [r, title(r)]), card.race || "dragon", "race");
     options($("e-attribute"), F.attribute.enum.map((a) => [a, title(a)]), card.attribute || "light", "attribute");
+    options($("e-rarity"), Object.entries(TFWriter.RARITIES).map(([key, r]) => [key, r.label]), card.rarity || "common");
     options($("e-level"), Array.from({ length: F.level.maximum }, (_, i) => [String(i + 1), String(i + 1)]), String(card.level || 4), "level");
     options($("e-subtype"), (SUBTYPES[card.type] || SUBTYPES.spell).map((s) => [s, title(s)]), card.subtype || "normal", "subtype");
     $("e-category").value = abilities.includes("fusion") ? "fusion" : abilities.includes("ritual") ? "ritual" : "main";
@@ -455,6 +493,8 @@ const TFEditor = (() => {
     $("e-more").open = $("e-files").open = false;
     $("editor").hidden = false;
     layout();
+    gatherRules();
+    drawRules();
     read();
     drawScripts();
     show();
@@ -473,7 +513,7 @@ const TFEditor = (() => {
     });
   }
   ["e-text", "e-atk", "e-def", "e-archetypes", "e-donor"].forEach((id) => { $(id).oninput = changed; });
-  ["e-race", "e-attribute"].forEach((id) => { $(id).onchange = changed; });
+  ["e-race", "e-attribute", "e-rarity"].forEach((id) => { $(id).onchange = changed; });
   $("e-archetypes").closest(".combo").append(suggest($("e-archetypes"), true, changed));
   $("e-level").onchange = () => { explainSummon(); changed(); };
   $("e-name").oninput = () => { if (!ownId) { $("e-id").value = "custom." + TFWriter.slug($("e-name").value); } changed(); };

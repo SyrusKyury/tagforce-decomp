@@ -15,6 +15,8 @@
  *                                 (named: the id of a card; original: the number of a card of the game)
  *   archetype(text)            -> the name of an archetype as card.toml takes it: "Sky Lord" is sky-lord
  *   archetypeLabel(name)       -> that name for a person to read: sky-lord is Sky Lord
+ *   RULES, normalizeRules(card, keys), rulesOf(recipe), RULES_FILE    what the monster can and cannot do as long as it is face-up
+ *   RARITIES, nameInk(card, rarity)     the rarities, and { fill, edge } of the name on the card
  *   archetypesOf(recipe)       -> the archetypes an effect or a Summon asks for
  *   ARCHETYPES, FAMILIES       -> the names of the archetypes of the game's own cards, and those it has a list for, see below
  *   SUMMONS, MATERIAL_ZONES, CONSUMES, SUMMON_WHENS, MATERIALS_MAX -> the choices of such a recipe. build and parse take it too
@@ -32,7 +34,7 @@
   function value(v) { return Array.isArray(v) ? "[" + v.map(value).join(", ") + "]" : typeof v === "string" ? quoted(v) : String(v); }
 
   function toToml(card) {
-    var order = ["schema", "id", "name", "description", "type", "subtype", "race", "attribute", "level", "atk", "def", "abilities", "archetypes"];
+    var order = ["schema", "id", "name", "description", "type", "subtype", "race", "attribute", "level", "atk", "def", "abilities", "archetypes", "rarity"];
     var lines = order.filter(function (k) { return card[k] !== undefined; }).map(function (k) { return k + " = " + value(card[k]); });
     function table(head, t) {
       lines.push("", head);
@@ -109,6 +111,46 @@
     untargetable: { label: "Cannot be chosen as a target", status: 'Status.rule("not_targeted")' },
     cannot_attack: { label: "Cannot attack", status: 'Status.rule("cannot_attack")' }
   };
+
+  /* The rules a monster has as long as it is face-up: name in the engine, words, group. A card has them all in one file, RULES_FILE. The order is the one of
+   * HOST_RULE in include/host_cards.h; the first twelve are the rule keys 0x6001 to 0x600C of the project's notes on the game. */
+  var RULES_FILE = "effect-rules.lua", RULES = [
+    ["cannot_attack", "Cannot attack", "restriction"],
+    ["cannot_change_position", "Its battle position cannot be changed", "restriction"],
+    ["not_tributed_for_summon", "Cannot be Tributed for a Tribute Summon", "restriction"],
+    ["not_targeted", "Cannot be targeted by the opponent's effects", "protection"],
+    ["not_destroyed_by_effects", "Cannot be destroyed by effects", "protection"],
+    ["not_banished", "Cannot be banished", "protection"],
+    ["unaffected_by_spells", "Unaffected by Spells", "protection"],
+    ["unaffected_by_traps", "Unaffected by Traps", "protection"],
+    ["cannot_change_control", "Its control cannot change", "protection"],
+    ["not_tributed", "Cannot be Tributed at all", "restriction"],
+    ["not_destroyed_by_battle", "Cannot be destroyed by battle", "protection"],
+    ["two_attacks", "Attacks twice in each Battle Phase", "battle"],
+    ["direct_attack", "Can attack directly", "battle"],
+    ["piercing", "Deals piercing damage", "battle"],
+    ["no_battle_damage", "You take no damage from its battles", "battle"]
+  ].map(function (r) { return { key: r[0], label: r[1], group: r[2] }; });
+  function normalizeRules(card, keys) {
+    var out = { rules: RULES.map(function (r) { return r.key; }).filter(function (k) { return keys.indexOf(k) >= 0; }) };
+    if (card.type === "spell") { out.equipped = true; }        // an Equip Spell gives them to its monster
+    return out;
+  }
+  /* The rules a recipe gives, also one of the time when each rule was an effect. */
+  function rulesOf(r) {
+    var m = r && !r.rules && ACTIONS[r.action] && /^Status\.rule\("(\w+)"\)$/.exec(ACTIONS[r.action].status);
+    return r && r.rules ? r.rules : m ? [m[1]] : [];
+  }
+
+  /* The four rarities of Tag Force, with the number the game keeps in a card (CardProp.prop6_hi). The name has the color of the printed cards: silver
+   * for rare, gold for ultra, with a dark edge that keeps them readable on the light frames; for the others the color that is read best on the frame,
+   * black on monsters and white on Spells and Traps. */
+  var RARITIES = { common: { label: "Common", raw: 0 }, rare: { label: "Rare", raw: 1, fill: "#eef1f6", edge: "#23272e" }, "super": { label: "Super", raw: 3 },
+    ultra: { label: "Ultra", raw: 4, fill: "#ffd84d", edge: "#3a2600" } };
+  function nameInk(card, rarity) {
+    var r = RARITIES[rarity] || RARITIES.common;
+    return r.fill ? { fill: r.fill, edge: r.edge } : { fill: card.type === "monster" ? "#000000" : "#ffffff", edge: null };
+  }
 
   var COUNTS = {
     fixed: { label: "in total" },
@@ -245,6 +287,10 @@
 
   function build(r) {
     if (r.summon) { return buildSummon(r); }
+    if (r.rules) {
+      return MARK + JSON.stringify(r) + "\nreturn Effect.continuous {\n" + (r.equipped ? "    target = EquippedCard,\n" : "") + "    apply = {\n        "
+        + r.rules.map(function (k) { return "Status.rule(" + value(k) + ")"; }).join(",\n        ") + "\n    }\n}\n";
+    }
     var t = TIMINGS[r.timing], a = ACTIONS[r.action], fields = t.head.slice(), per = r.per && COUNTS[r.per].of;
     function fill(s, n) { return s.replace("N", n); }
     function among(s) { return r.archetype ? s.replace(/ \}$/, ", archetype = " + value(r.archetype) + " }") : s; }
@@ -274,6 +320,7 @@
   }
 
   var api = { toToml: toToml, slug: slug, timings: timings, actions: actions, counts: counts, costs: costs, canBeOptional: canBeOptional,
+    RULES: RULES, RULES_FILE: RULES_FILE, normalizeRules: normalizeRules, rulesOf: rulesOf, RARITIES: RARITIES, nameInk: nameInk,
     normalize: normalize, build: build, parse: parse, normalizeSummon: normalizeSummon, archetype: archetype, archetypeLabel: archetypeLabel, archetypesOf: archetypesOf, ARCHETYPES: ARCHETYPES, FAMILIES: FAMILIES.map(archetype), SUMMONS: SUMMONS, MATERIAL_ZONES: MATERIAL_ZONES, CONSUMES: CONSUMES, SUMMON_WHENS: SUMMON_WHENS, MATERIALS_MAX: MATERIALS_MAX };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; }
   root.TFWriter = api;

@@ -35,7 +35,7 @@ int duel_act_can_target(DuelAct *a, unsigned int p, int z)
         return 1;
     }
 #ifndef __MWERKS__
-    if (p != (a->player ^ a->opp) && host_slot_rule(p, z, HOST_ACTION_UNTARGETABLE)) { /* the player's own cards */
+    if (p != (a->player ^ a->opp) && host_slot_rule(p, z, HOST_RULE_NOT_TARGETED)) { /* the player's own cards */
         return 0;
     }
 #endif
@@ -132,6 +132,11 @@ int duel_card_can_affect(unsigned int p, int z, unsigned short id, unsigned char
 
 int duel_slot_efacc(unsigned int p, int z)
 {
+#ifndef __MWERKS__
+    if (host_slot_rule(p, z, HOST_RULE_NOT_BANISHED)) { /* the player's own cards */
+        return 0;
+    }
+#endif
     if (duel.players[p & 1].field[z].faceup != 0) {
         switch (field_get_card(p, z)) {
         case 0x1A8D:

@@ -5,6 +5,7 @@
  *
  *   unzip(bytes)            -> Promise of [{ path, bytes }]; throws PatchError on a damaged or oversized archive
  *   zip(files)              -> the bytes of an archive that unzip reads back
+ *                              a card of `catalog` has also `rarity` when its card.toml says it
  *   open(files)             -> { catalog, cards, art, like, refused, files }   (like: card id -> number of the game's card whose effect it uses)
  *                              files: [{ path, bytes }]; a single *.tfcards entry is taken as a compiled catalog (it has no artwork)
  *                              catalog: decoded cards (see decode), art: { id: { type, width, height, bytes } }
@@ -293,6 +294,12 @@
       if (!known[id]) { return; }
       try { art[id] = Object.assign(probeImage(f.bytes), { bytes: f.bytes }); }
       catch (e) { if (!(e instanceof PatchError)) { throw e; } refused.push([label, "the card works, its picture does not: " + e.message]); }
+    });
+    files.forEach(function (f) {                           // the compiled form has no rarity: only the look of the name depends on it
+      if (!/(^|\/)card\.toml$/.test(f.path)) { return; }
+      var t;
+      try { t = compiler.parseToml(text(f.bytes)); } catch (e) { return; }
+      catalog.cards.forEach(function (c) { if (c.id === t.id && t.rarity) { c.rarity = t.rarity; } });
     });
     files.forEach(function (f) {                           // original-effect.txt: the number of the game's card whose effect this card uses
       var m = /^(?:(.*)\/)?original-effect\.txt$/.exec(f.path);

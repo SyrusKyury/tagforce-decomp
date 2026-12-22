@@ -62,7 +62,7 @@ int duel_attack_forbidden(unsigned int p, int z)
             }
         }
 #ifndef __MWERKS__
-        if (host_slot_rule(p, z, HOST_ACTION_TWO_ATTACKS)) { /* the player's own cards */
+        if (host_slot_rule(p, z, HOST_RULE_TWO_ATTACKS)) { /* the player's own cards */
             return 0;
         }
 #endif

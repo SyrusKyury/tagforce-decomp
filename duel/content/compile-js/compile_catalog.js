@@ -121,6 +121,15 @@
    "stat": true,
    "monster": true
   },
+  "rarity": {
+   "type": "string",
+   "enum": [
+    "common",
+    "rare",
+    "super",
+    "ultra"
+   ]
+  },
   "abilities": {
    "type": "array",
    "item": {

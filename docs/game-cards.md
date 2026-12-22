@@ -62,6 +62,21 @@ it does for its own cards. It does not work while damage is calculated.
 
 Search, Special Summon from the Graveyard, and ATK or DEF for your monsters can be limited to an archetype.
 
+### Rules and rarity
+
+*Rules* are what a monster can and cannot do as long as it is face-up; an Equip Spell gives them to its monster. They have a place of their own and do not
+use up the 4 effects.
+
+| Rule | Where the game asks (`HOST_RULE_*`) |
+|---|---|
+| attacks twice, attacks directly, piercing, no damage from its battles, not destroyed by battle, cannot attack | the calculation and the checks of a battle |
+| battle position cannot be changed | the player's change of position. An effect still turns it |
+| not Tributed for a Tribute Summon; not Tributed at all | the two checks for Tributes: Summons, and costs too |
+| not targeted, not destroyed by effects, not banished, control cannot change | the checks before an effect chooses or moves a monster |
+| unaffected by Spells, by Traps | the immunity of the game's own cards, such as Horus LV6: what these have, no more. An Equip Spell cannot give the first |
+
+The rarity is one of the game's four. The game keeps it in the card and the name has its color; cards of yours are not sold in packs.
+
 ### Archetypes
 
 The editor suggests archetypes while you type; any other name makes a new one.

@@ -4,6 +4,9 @@
    same for the effects that target it (0x19C3, 0x194E, 0x1437). */
 #include "duel.h"
 #include "card_db.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 extern int duel_effects_off;           /* 0x08914914 */
 
@@ -34,6 +37,11 @@ unsigned int duel_slot_immunity(unsigned int p, int z)
     if (duel.players[p & 1].field[z].faceup == 0) {
         return 0;
     }
+#ifndef __MWERKS__
+    if (host_slot_rule(p, z, HOST_RULE_UNAFFECTED_BY_SPELLS)) { /* the player's own cards */
+        return 3;
+    }
+#endif
     if (!(duel.players[p & 1].field[z].flags >> 5 & 1) && !(duel.players[p & 1].field[z].flags >> 1 & 1)) {
         switch (id) {
         case 0x13CD:
@@ -97,6 +105,11 @@ unsigned int duel_slot_ref(unsigned int p, int z)
     if (duel.players[p & 1].field[z].faceup == 0) {
         return 0;
     }
+#ifndef __MWERKS__
+    if (host_slot_rule(p, z, HOST_RULE_UNAFFECTED_BY_TRAPS)) { /* the player's own cards */
+        return 3;
+    }
+#endif
     if (!(duel.players[p & 1].field[z].flags >> 5 & 1) && !(duel.players[p & 1].field[z].flags >> 1 & 1)) {
         switch (id) {
         case 0x1437:

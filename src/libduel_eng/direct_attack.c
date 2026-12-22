@@ -135,7 +135,7 @@ int duel_direct_attack_kind(unsigned int p, int z, int arg)
         return 2;
     }
 #ifndef __MWERKS__
-    if (arg != 0 && host_slot_rule(p, z, HOST_ACTION_DIRECT_ATTACK)) { /* the player's own cards */
+    if (arg != 0 && host_slot_rule(p, z, HOST_RULE_DIRECT_ATTACK)) { /* the player's own cards */
         return 1;
     }
 #endif

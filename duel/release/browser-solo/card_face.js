@@ -98,10 +98,12 @@ const TFFace = (() => {
     }
     // around the hole of the frame, so that nothing depends on how the PNG fills it
     [[0, 0, W, 34], [0, 34, 15, 78], [93, 34, 15, 78], [0, 112, W, 42]].forEach(([l, t, w, h]) => { if (sheet) { g.drawImage(sheet, 111 * at + l, t, w, h, l, t, w, h); } else { fill(color, l, t, w, h); } });
-    g.fillStyle = "#111";
     g.textBaseline = "alphabetic";
     g.font = `600 10.5px ${SERIF}`;
     if ("fontVariantCaps" in g) { g.fontVariantCaps = "small-caps"; }
+    const ink = TFWriter.nameInk({ type: monster ? "monster" : kind }, c.rarity);
+    if (ink.edge) { g.strokeStyle = ink.edge; g.lineWidth = 1.5; g.lineJoin = "round"; g.strokeText(c.name, 10, 18.6, 75); }
+    g.fillStyle = ink.fill;
     g.fillText(c.name, 10, 18.6, 75);
     if ("fontVariantCaps" in g) { g.fontVariantCaps = "normal"; }
     const symbol = (set, key, x, y, size) => { const p = sheet && place(set, key); if (p) { g.drawImage(sheet, ...p, x, y, size, size); } };

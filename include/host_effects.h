@@ -103,19 +103,7 @@ int host_effect_amount(unsigned int e, unsigned int p)
     return n;
 }
 
-static int host_card_rule(int id, int action)
-{
-    int i;
-
-    for (i = 0; i < HOST_EFFECTS; i++) {
-        if (HOST_EFFECT_ACTION(host_card_effect_at(id, i)) == action) {
-            return 1;
-        }
-    }
-    return 0;
-}
-
-int host_slot_rule(unsigned int p, int z, int action)
+int host_slot_rule(unsigned int p, int z, int rule)
 {
     DuelSlot *s = &duel.players[p & 1].field[z];
     unsigned int e;
@@ -123,13 +111,16 @@ int host_slot_rule(unsigned int p, int z, int action)
     if (z > 4 || s->card.id == 0) {
         return 0;
     }
-    if (SLOT_ACTIVE(s) && host_card_rule(s->card.id, action)) {
+    if (SLOT_ACTIVE(s) && host_card_rule(s->card.id, rule)) {
         return 1;
+    }
+    if (rule == HOST_RULE_UNAFFECTED_BY_SPELLS) { /* not from a Spell: it would not reach the monster either */
+        return 0;
     }
     for (e = s->effects; e != 0; e = duel.effects[e].next) { /* its Equip Spells: entries of kind 10 */
         DuelSlot *q = &duel.players[EFF_PLAYER(&duel.effects[e]) & 1].field[EFF_ZONE(&duel.effects[e])];
 
-        if ((duel.effects[e].kind & 0xF) == 10 && SLOT_ACTIVE(q) && host_card_rule(q->card.id, action)) {
+        if ((duel.effects[e].kind & 0xF) == 10 && SLOT_ACTIVE(q) && host_card_rule(q->card.id, rule)) {
             return 1;
         }
     }

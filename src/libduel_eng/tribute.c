@@ -2,6 +2,9 @@
 /* Free monster zones in placement order, and the monsters that can be tributed. */
 #include "duel.h"
 #include "card_db.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 extern int duel_zone_order[5];         /* 0x08911DA0 center first */
 
@@ -85,6 +88,11 @@ int duel_can_tribute(unsigned int p, unsigned int q, int z)
         }
         break;
     }
+#ifndef __MWERKS__
+    if (host_slot_rule(q, z, HOST_RULE_NOT_TRIBUTED_FOR_SUMMON)) { /* the player's own cards */
+        return 0;
+    }
+#endif
     return duel_tributable(p, q, z);
 }
 
@@ -104,6 +112,11 @@ int duel_tributable(unsigned int p, unsigned int q, int z)
     if (p != q && duel_slot_effect_with(q, z, 0x13EB, p) == 0) {
         return 0;
     }
+#ifndef __MWERKS__
+    if (host_slot_rule(q, z, HOST_RULE_NOT_TRIBUTED)) { /* the player's own cards */
+        return 0;
+    }
+#endif
     if (duel_slot_has_effect(q, z, 0x16A4)) {
         return 0;
     }

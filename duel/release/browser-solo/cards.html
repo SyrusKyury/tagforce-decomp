@@ -189,6 +189,10 @@
   .lua-doc a { font-size: 12.5px; color: var(--muted-foreground); }
   .lua-bad { padding: 10px 12px 0; color: var(--destructive); overflow-wrap: anywhere; } .lua-bad:last-child { padding-bottom: 10px; }
   @media (max-width: 620px) { .lua-side { display: none; } }
+  .rules { display: grid; gap: 20px 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); align-items: start; }
+  .rules fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 10px; }
+  .rules legend { padding: 0; margin-bottom: 10px; font-weight: 500; }
+  .rules label.check { align-items: start; line-height: 20px; } .rules input { margin-top: 2px; }
   .material-row { display: grid; gap: 12px; padding: 12px 16px 16px; background: var(--muted); border-radius: var(--radius-md); container-type: inline-size; }
   .material-row > header { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
   .material-row > header button { margin-right: -8px; }
@@ -246,6 +250,7 @@
             <label class="s6">ATK<input id="e-atk" type="text" inputmode="numeric" autocomplete="off"></label>
             <label class="s6">DEF<input id="e-def" type="text" inputmode="numeric" autocomplete="off"></label>
           </div>
+          <label>Rarity<select id="e-rarity"></select></label>
           <label>Card text<textarea id="e-text" rows="4" maxlength="2000"></textarea></label>
           <div class="combo"><label>Archetypes<input id="e-archetypes" type="text" autocomplete="off" spellcheck="false" placeholder="Type to search, or invent one" aria-describedby="e-archetypes-help"></label></div>
           <p class="help" id="e-archetypes-help">Separate them with commas.</p>
@@ -269,6 +274,10 @@
           </select></label>
           <label id="e-contact-box" class="check"><input id="e-contact" type="checkbox">Also without a Fusion Spell, with the materials on your field</label>
           <ul id="e-summons" class="scripts"></ul>
+        </section>
+        <section class="panel" id="e-rules-box">
+          <header><div><h3>Rules</h3><p id="e-rules-help"></p></div></header>
+          <div id="e-rules" class="rules"></div>
         </section>
         <section class="panel">
           <header><div><h3>Effects</h3><p>What the card does, and when.</p></div><button id="e-add" type="button">Add an effect</button></header>

@@ -33,7 +33,7 @@ void __libc_free(void *);
 #define MEDIUM_BYTES 2048
 #define ATLAS_BYTES (0x80 + 512 * 256 * 2)
 #define HEADER_BYTES 16
-#define RECORD_BYTES 116            /* at 24 four effects: word and cost; at 56 how it is Summoned: platform/web/ui/lib/game_cards.js */
+#define RECORD_BYTES 120            /* at 24 four effects: word and cost; at 56 how it is Summoned: platform/web/ui/lib/game_cards.js */
 #define MATERIALS_MAX 5
 #define ARCHETYPES 32
 #define ARCHETYPE_NAME_MAX 33
@@ -112,8 +112,8 @@ static int effect_ok(u32 e, u32 cost, int spell)
     default: return 0;
     }
     if (when == HOST_WHEN_ALWAYS || when == HOST_WHEN_EQUIPPED)
-        return cost == 0 && (action == HOST_ACTION_ATK || action == HOST_ACTION_DEF || (action >= HOST_ACTION_ALL_ATK && action <= HOST_ACTION_CANNOT_ATTACK));
-    if (action == HOST_ACTION_ATK || action == HOST_ACTION_DEF || (action >= HOST_ACTION_ALL_ATK && action <= HOST_ACTION_CANNOT_ATTACK))
+        return cost == 0 && (action == HOST_ACTION_ATK || action == HOST_ACTION_DEF || action == HOST_ACTION_ALL_ATK || action == HOST_ACTION_ALL_DEF);
+    if (action == HOST_ACTION_ATK || action == HOST_ACTION_DEF || (action >= HOST_ACTION_ALL_ATK && action < HOST_ACTION_DESTROY_ATTACKER))
         return 0;
     return (action != HOST_ACTION_DESTROY_ATTACKER || when == HOST_WHEN_THEY_ATTACK) && (action != HOST_ACTION_DESTROY_SUMMONED || when == HOST_WHEN_THEY_SUMMON)
         && (action != HOST_ACTION_NEGATE || when == HOST_WHEN_THEY_ACTIVATE) && (action < HOST_ACTION_FUSION || when == HOST_WHEN_ACTIVATED);
@@ -126,6 +126,7 @@ static int summoning_ok(const u8 *r)
 
     if (r[56] > HOST_CARD_TRAP || r[57] > 6 || r[58] > (HOST_NO_NORMAL | HOST_RESTRICTED) || r[59] > HOST_WAY_EXTRA || r[60] > HOST_CONSUME_DECK
         || r[61] > MATERIALS_MAX || (r[59] != HOST_WAY_NONE && (r[60] == 0 || (r[61] == 0 && r[62] == 0)))
+        || r[63] > 4 || rd32(r + 116) >> HOST_RULES != 0 || (r[56] == HOST_CARD_TRAP && rd32(r + 116) != 0)
         || r[62] > HOST_WAY_ONLY_THEIRS || (r[62] != 0 && r[59] != HOST_WAY_HAND))
         return 0;
     if (r[56] >= HOST_CARD_SPELL)
@@ -147,7 +148,7 @@ static const char *problem(u32 size)
 
     if (size < HEADER_BYTES || memcmp(file, "TFGC", 4) != 0)
         return "not a card file";
-    if (rd32(file + 4) != 10)
+    if (rd32(file + 4) != 11)
         return "made for another version";
     n = rd32(file + 8);
     if (n < 1 || n > HOST_CARDS_MAX || size < HEADER_BYTES + n * RECORD_BYTES + 4 * ARCHETYPES)
@@ -263,7 +264,8 @@ void host_cards_install(CardDb *db)
         p->def = rd16(r + 6);
         p->in_game = 1;
         /* a rule about its Summon makes it an Effect Monster too. 0 Normal, 1 Effect, 2 Fusion, 3 Fusion with an effect, 4 Ritual, 5 with an effect, 13 Spell, 14 Trap */
-        p->attribute = r[56] >= HOST_CARD_SPELL ? 10 + r[56] : 2 * r[56] + (rd32(r + 24) != 0 || (r[56] == HOST_CARD_MAIN && (r[58] != 0 || r[59] != HOST_WAY_NONE)));
+        p->prop6_hi = r[63];
+        p->attribute = r[56] >= HOST_CARD_SPELL ? 10 + r[56] : 2 * r[56] + (rd32(r + 24) != 0 || rd32(r + 116) != 0 || (r[56] == HOST_CARD_MAIN && (r[58] != 0 || r[59] != HOST_WAY_NONE)));
         p->prop5_hi = r[57];
         p->kind = r[3];
         p->level = r[1];
@@ -377,6 +379,13 @@ int host_card_group(int id, int moment)
     int i = find_effect(id, moment);
 
     return i >= 0 ? host_card_group_at(id, i) : 0;
+}
+
+int host_card_rule(int id, int rule)
+{
+    int slot = host_card_slot(id);
+
+    return slot >= 0 && (rd32(record_of_slot[slot] + 116) >> rule & 1);
 }
 
 int host_card_quick(int id)

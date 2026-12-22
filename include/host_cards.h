@@ -49,10 +49,9 @@ enum { HOST_ACTION_DAMAGE = 1, HOST_ACTION_GAIN_LP, HOST_ACTION_DRAW, HOST_ACTIO
        HOST_ACTION_DESTROY_ONE, HOST_ACTION_BANISH_ONE, HOST_ACTION_RETURN_ONE, HOST_ACTION_BOOST_ATK, HOST_ACTION_BOOST_DEF,
        HOST_ACTION_DESTROY_SPELL_TRAP, HOST_ACTION_REVIVE, HOST_ACTION_SEARCH,
        /* as long as the card is face-up, HOST_WHEN_ALWAYS like ATK and DEF */
-       HOST_ACTION_ALL_ATK, HOST_ACTION_ALL_DEF, HOST_ACTION_PIERCING, HOST_ACTION_TWO_ATTACKS, HOST_ACTION_DIRECT_ATTACK,
-       HOST_ACTION_BATTLE_PROOF, HOST_ACTION_EFFECT_PROOF, HOST_ACTION_UNTARGETABLE, HOST_ACTION_CANNOT_ATTACK,
+       HOST_ACTION_ALL_ATK, HOST_ACTION_ALL_DEF,
        /* Spells and Traps */
-       HOST_ACTION_DESTROY_ATTACKER, HOST_ACTION_DESTROY_SUMMONED, HOST_ACTION_NEGATE, HOST_ACTION_FUSION, HOST_ACTION_RITUAL };
+       HOST_ACTION_DESTROY_ATTACKER = 24, HOST_ACTION_DESTROY_SUMMONED, HOST_ACTION_NEGATE, HOST_ACTION_FUSION, HOST_ACTION_RITUAL };
 enum { HOST_PER_NOTHING, HOST_PER_OWN_GRAVEYARD, HOST_PER_OWN_HAND, HOST_PER_THEIR_FIELD };
 
 /* ATK or DEF until the end of the turn is an entry of kind 2 on the zone, with the number of the card and this word: points, bit 15 for DEF. */
@@ -128,8 +127,17 @@ unsigned int host_card_effect_at(int id, int i);
 /* 1 when the card has an effect for the moment it is flipped: the game treats it as one of its Flip monsters. */
 int host_card_flips(int id);
 
-/* include/host_effects.h: the face-up monster in the zone has the rule (HOST_ACTION_PIERCING and after). */
-int host_slot_rule(unsigned int p, int z, int action);
+/* What a monster can and cannot do as long as it is face-up. The order is the one of RULES in duel/content/patch-js/card_writer.js. */
+enum HOST_RULE {
+    HOST_RULE_CANNOT_ATTACK, HOST_RULE_CANNOT_CHANGE_POSITION, HOST_RULE_NOT_TRIBUTED_FOR_SUMMON, HOST_RULE_NOT_TARGETED,
+    HOST_RULE_NOT_DESTROYED_BY_EFFECTS, HOST_RULE_NOT_BANISHED, HOST_RULE_UNAFFECTED_BY_SPELLS, HOST_RULE_UNAFFECTED_BY_TRAPS,
+    HOST_RULE_CANNOT_CHANGE_CONTROL, HOST_RULE_NOT_TRIBUTED, HOST_RULE_NOT_DESTROYED_BY_BATTLE, HOST_RULE_TWO_ATTACKS,
+    HOST_RULE_DIRECT_ATTACK, HOST_RULE_PIERCING, HOST_RULE_NO_BATTLE_DAMAGE,
+    HOST_RULES
+};
+int host_card_rule(int id, int rule);
+/* include/host_effects.h: the face-up monster in the zone has the rule, by itself or by its Equip Spells. */
+int host_slot_rule(unsigned int p, int z, int rule);
 
 /* The GIM with the small pictures when `page` is HOST_CARDS_TILE_PAGE, else 0. */
 void *host_card_atlas(int page);

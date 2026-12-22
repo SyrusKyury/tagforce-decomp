@@ -589,7 +589,7 @@ int duel_act_hits_slot(DuelAct *a, unsigned int p, int z, int kind, int check)
         return 0;
     }
 #ifndef __MWERKS__
-    if (check && a->id != 0 && host_slot_rule(p, z, HOST_ACTION_EFFECT_PROOF)) { /* the player's own cards */
+    if (check && a->id != 0 && host_slot_rule(p, z, HOST_RULE_NOT_DESTROYED_BY_EFFECTS)) { /* the player's own cards */
         return 0;
     }
 #endif

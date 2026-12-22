@@ -195,7 +195,11 @@ typedef struct EffectPlan {
 #define EFFECT_PASSIVE_TWO_ATTACKS (1u << 8)
 #define EFFECT_PASSIVE_PIERCING (1u << 9)
 #define EFFECT_PASSIVE_NO_BATTLE_DAMAGE (1u << 10) /* in battles of this monster, to its side */
-#define EFFECT_PASSIVE_ALL ((1u << 11) - 1u)
+#define EFFECT_PASSIVE_NOT_TRIBUTED_FOR_SUMMON (1u << 11)
+#define EFFECT_PASSIVE_NOT_TRIBUTED (1u << 12) /* for nothing: summons, rituals, costs */
+#define EFFECT_PASSIVE_NOT_BANISHED (1u << 13) /* from the field */
+#define EFFECT_PASSIVE_CANNOT_CHANGE_CONTROL (1u << 14) /* no operation changes it yet */
+#define EFFECT_PASSIVE_ALL ((1u << 15) - 1u)
 
 typedef enum EffectAuraScope {
     EFFECT_AURA_SELF = 1,

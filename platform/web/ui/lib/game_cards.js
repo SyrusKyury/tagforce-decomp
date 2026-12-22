@@ -2,18 +2,19 @@
 // keeps the installed patches in the browser (OPFS, folder tagforce-cards). pre.js hands the file to the game when it starts.
 //
 // The file (little endian; every offset is from its start, pictures at multiples of 16):
-//   "TFGC", version 10, number of cards, offset of the small pictures
-//   per card, 116 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
+//   "TFGC", version 11, number of cards, offset of the small pictures
+//   per card, 120 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
 //   offsets of the name and the text (UTF-16, ended by 0), of the illustration (GIM) and of the medium picture, and four effects (two words
 //   each, see "effects" below; 0 = none). An effect can name the card of the game whose effect it uses (patch file original-effect.txt)
 //   at 56: kind of card (0 main deck, 1 Fusion, 2 Ritual, 3 Spell, 4 Trap), icon of a Spell or Trap (the game's), limits (1 no Normal Summon,
 //   2 only after a proper Summon), own way (0 none, 1 from the hand, 2 from the extra deck), what happens to its materials (1 Graveyard,
 //   2 banished, 3 deck), number of materials, condition of the own way (0 none, 1 no own monster,
-//   2 only the opponent has monsters), 1 byte 0; then 5 materials of 8 bytes: places (1 hand, 2 field, 4 Graveyard), attribute,
+//   2 only the opponent has monsters), rarity; then 5 materials of 8 bytes: places (1 hand, 2 field, 4 Graveyard), attribute,
 //   race, lowest and highest level, number of an archetype, then one card (u16): slot + 1, or the number of a card of the game (each 0 = any)
 //   at 104: the archetypes of the card (u32, bit number - 1). Only those that a material or an effect asks for have a number, 1 to 32
 //   at 108: the archetype each of the four effects is about (its number, 0 = any)
 //   at 112: the families of the game it belongs to (u32, bits in the order of TFWriter.FAMILIES), also those nothing asks for
+//   at 116: its rules (u32, bits in the order of TFWriter.RULES)
 //   after the cards, 32 offsets: for each number of an archetype its name (ASCII, ended by 0) when it is one of the game's own cards, or 0
 //   the pictures have the formats of the game's own files (docs/formats.md):
 //   - illustration: GIM, 128x64 DXT1. It holds the 78x78 picture and the 96x12 name strip in the pieces of src/BOOT/cardlist.c
@@ -27,11 +28,11 @@ if (typeof module !== 'undefined' && module.exports) {
   if (!globalThis.TFCompile) require('../../../../duel/content/compile-js/compile_catalog.js');
 }
 const GC = (() => {
-  const VERSION = 10, RECORD = 116, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
+  const VERSION = 11, RECORD = 120, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
 
   // ---- which cards can enter, and why not. monsters: the ids that a material can name
   function refusal(c, monsters = new Set()) {
-    if (c.head[0] !== 1) return effects(c).words.length ? null : 'its effect cannot run in the game' + (effects(c).problems.length ? ': ' + effects(c).problems[0] : '');
+    if (c.head[0] !== 1) return effects(c).words.length || effects(c).rules ? null : 'its effect cannot run in the game' + (effects(c).problems.length ? ': ' + effects(c).problems[0] : '');
     const way = summoning(c, monsters);
     if (c.head[5] & 2 && !way.materials.length) return 'a Fusion Monster needs its materials' + (way.problems.length ? ': ' + way.problems[0] : '');
     if (!(c.head[5] & 6) && c.head[6] & 2 && !way.way) return 'it could never be Summoned' + (way.problems.length ? ': ' + way.problems[0] : ', it has no way of its own');
@@ -74,18 +75,19 @@ const GC = (() => {
   const WHEN = { normal_summon: 1, summon: 2, destroyed_battle: 3, ignition: 4, quick: 4, always: 5, attacks: 7, to_graveyard: 8, standby: 9, flipped: 10,
     activate: 11, ritual: 11, on_attack: 12, on_summon: 13, on_activation: 14, equipped: 15 }, BORROWED = 6;
   const ACTION = { damage: 1, gain_lp: 2, draw: 3, destroy_all: 4, atk: 5, def: 6, destroy_monster: 7, banish_monster: 8, bounce: 9, boost_atk: 10, boost_def: 11,
-    destroy_spell_trap: 12, revive: 13, search: 14, all_atk: 15, all_def: 16, piercing: 17, two_attacks: 18, direct_attack: 19, battle_proof: 20, effect_proof: 21,
-    untargetable: 22, cannot_attack: 23, destroy_attacker: 24, destroy_summoned: 25, negate: 26, fusion: 27, ritual: 28 };
+    destroy_spell_trap: 12, revive: 13, search: 14, all_atk: 15, all_def: 16, destroy_attacker: 24, destroy_summoned: 25, negate: 26, fusion: 27, ritual: 28 };
   const PER = { own_graveyard: 1, own_hand: 2, their_field: 3 }, COST = { life: 1, discard: 2, tribute: 3 };
   // the moments the game cannot tell apart: a card has one effect for each
   const SAME = [['normal_summon', 'summon'], ['summon', 'flipped'], ['destroyed_battle', 'to_graveyard'], ['activate', 'ritual', 'on_attack', 'on_summon', 'on_activation'], ['ignition', 'quick']];
-  /* { words: [[effect, cost], at most 4], groups: [archetype of each, or ''], problems: [text] } of a decoded card; like: the card of the game whose effect it uses, or 0 */
+  /* { words: [[effect, cost], at most 4], groups: [archetype of each, or ''], rules: bits, problems: [text] } of a decoded card; like: the card of the game whose effect it uses, or 0 */
   function effects(c, like = 0) {
     const words = like >= 4000 && like <= 6957 ? [[(BORROWED | like << 16) >>> 0, 0]] : [], groups = words.map(() => ''), problems = [], moments = [], decoder = new TextDecoder();
+    let rules = 0;
     for (const [name, bytes] of c.scripts) {
       if (!name.startsWith('effect-')) continue;
       const r = TFWriter.parse(decoder.decode(bytes)), bad = (why) => problems.push(`${name}: ${why}`);
       if (!r) { bad('a script written by hand does not work in the game yet'); continue; }
+      if (TFWriter.rulesOf(r).length) { rules |= TFWriter.RULES.reduce((bits, x, i) => bits | (TFWriter.rulesOf(r).includes(x.key) ? 1 << i : 0), 0); continue; }
       if (!WHEN[r.timing] || !ACTION[r.action] || (r.cost && !COST[r.cost])) { bad('this effect does not work in the game yet'); continue; }
       const clash = (t) => t === r.timing || SAME.some((group) => group.includes(t) && group.includes(r.timing));
       if (r.timing !== 'always' && r.timing !== 'equipped' && moments.some(clash)) { bad('the game takes only one effect for the same moment'); continue; }
@@ -95,7 +97,7 @@ const GC = (() => {
       words.push([(WHEN[r.timing] | ACTION[r.action] << 4 | (PER[r.per] || 0) << 10 | (r.optional ? 1 : 0) << 13 | (r.timing === 'quick' ? 1 : 0) << 14 | (r.n || 1) << 16) >>> 0,
         r.cost ? (COST[r.cost] | (r.costN || 0) << 16) >>> 0 : 0]);
     }
-    return { words, groups, problems };
+    return { words, groups, rules, problems };
   }
 
   // ---- pictures: RGBA in, the game's formats out
@@ -217,6 +219,8 @@ const GC = (() => {
       const belongs = (list) => list.reduce((bits, a, bit) => (bits | ((c.card.archetypes || []).includes(a) ? 1 << bit : 0)) >>> 0, 0);
       v.setUint32(o + 104, belongs(archetypes), true);
       v.setUint32(o + 112, belongs(TFWriter.FAMILIES), true);
+      v.setUint32(o + 116, effects(c.card, c.like).rules, true);
+      out[o + 63] = (TFWriter.RARITIES[c.card.rarity] || TFWriter.RARITIES.common).raw;
       offsets.forEach((n, k) => v.setUint32(o + 8 + 4 * k, n, true));
       out.set(effects(c.card, c.like).groups.map((a) => archetypes.indexOf(a) + 1), o + 108);
       effects(c.card, c.like).words.flat().forEach((w, k) => v.setUint32(o + 24 + 4 * k, w, true));
@@ -244,7 +248,7 @@ const GC = (() => {
     ritual: ['#3f74c4', '#86ace3', 0x4695ca], spell: ['#1f9a76', '#6cc7ab', 0x31a888], trap: ['#b93680', '#dc83b3', 0xc5629c] };
   function frameOf(c) {
     if (c.head[0] !== 1) return c.head[0] === 2 ? 'spell' : 'trap';
-    return c.head[5] & 2 ? 'fusion' : c.head[5] & 4 ? 'ritual' : c.head[6] || c.scripts.some(([name]) => name.startsWith('summon-')) || effects(c).words.length ? 'effect' : 'normal';
+    return c.head[5] & 2 ? 'fusion' : c.head[5] & 4 ? 'ritual' : c.head[6] || c.scripts.some(([name]) => name.startsWith('summon-')) || effects(c).words.length || effects(c).rules ? 'effect' : 'normal';
   }
   function wholeCard(w, h, image, [frame, bar]) {        // drawn in the 108x154 of a card on the screen
     return canvas(w, h, (g) => {
@@ -256,18 +260,20 @@ const GC = (() => {
   }
   /* The name on the large card. A pixel of this texture is there or not, nothing between: the soft edges of the letters are mixed with the
      color behind them, instead of turning into black steps. */
-  function nameStrip(name, behind) {
+  function nameStrip(name, behind, ink) {
     const data = canvas(96, 12, (g) => {
       g.font = '600 11px "Palatino Linotype", Palatino, "Book Antiqua", "Noto Serif", Georgia, serif';
       if ('fontVariantCaps' in g) g.fontVariantCaps = 'small-caps';
-      g.textBaseline = 'alphabetic'; g.fillStyle = '#000'; g.fillText(name, 1.5, 9.6, 76);
+      g.textBaseline = 'alphabetic';
+      if (ink.edge) { g.strokeStyle = ink.edge; g.lineWidth = 1.2; g.lineJoin = 'round'; g.strokeText(name, 1.5, 9.6, 76); }
+      g.fillStyle = ink.fill; g.fillText(name, 1.5, 9.6, 76);
     });
     return softEdges(data, behind);
   }
   function softEdges(data, behind) {
     for (let i = 0; i < data.length; i += 4) {
       const a = data[i + 3];
-      for (let k = 0; k < 3; k++) data[i + k] = a < 40 ? 0 : (behind >> 16 - 8 * k & 255) * (255 - a) / 255;
+      for (let k = 0; k < 3; k++) data[i + k] = a < 40 ? 0 : (data[i + k] * a + (behind >> 16 - 8 * k & 255) * (255 - a)) / 255;
       data[i + 3] = a < 40 ? 0 : 255;
     }
     return data;
@@ -278,7 +284,7 @@ const GC = (() => {
     if (art) try { image = await createImageBitmap(new Blob([art.bytes], { type: art.type })); } catch (e) { image = null; }
     return {
       picture: canvas(78, 78, (g) => picture(g, image, 0, 0, 78, 78)),
-      strip: nameStrip(Array.from(card.name).slice(0, NAME_MAX).join(''), frame[2]),
+      strip: nameStrip(Array.from(card.name).slice(0, NAME_MAX).join(''), frame[2], TFWriter.nameInk({ type: card.head[0] === 1 ? 'monster' : 'spell' }, card.rarity)),
       medium: wholeCard(64, 64, image, frame), small: wholeCard(TILE_W, TILE_H, image, frame),
     };
   }

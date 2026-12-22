@@ -518,7 +518,7 @@ static inline void duel_battle_keep(DuelFighter *me, unsigned int mp, const int 
         me->destroyed = 0;
     }
 #ifndef __MWERKS__
-    if (host_slot_rule(mp, *mz, HOST_ACTION_BATTLE_PROOF)) { /* the player's own cards */
+    if (host_slot_rule(mp, *mz, HOST_RULE_NOT_DESTROYED_BY_BATTLE)) { /* the player's own cards */
         me->destroyed = 0;
     }
 #endif
@@ -665,7 +665,7 @@ void duel_088482F8(int show, int check)
                     }
                 }
 #ifndef __MWERKS__
-                if (host_slot_rule(p, ATK_ZONE, HOST_ACTION_PIERCING)) { /* the player's own cards */
+                if (host_slot_rule(p, ATK_ZONE, HOST_RULE_PIERCING)) { /* the player's own cards */
                     bypass = 1;
                 }
 #endif
@@ -793,6 +793,13 @@ void duel_088482F8(int show, int check)
             r->w0 = 0;
             continue;
         }
+#ifndef __MWERKS__
+        if ((r->b[0] == p && host_slot_rule(p, ATK_ZONE, HOST_RULE_NO_BATTLE_DAMAGE)) || /* the player's own cards */
+            (ATK_DIRECT == 0 && r->b[0] == tp && host_slot_rule(tp, ATK_TZ, HOST_RULE_NO_BATTLE_DAMAGE))) {
+            r->w0 = 0;
+            continue;
+        }
+#endif
         if (duel_count_monsters(r->b[0]) && duel_find_effect_card(r->b[0], 0x17FE, -1)) {
             r->w0 = 0;
             continue;

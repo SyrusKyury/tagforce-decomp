@@ -142,6 +142,8 @@ static void aura(CardFacts *out, EffectAuraScope scope, int32_t atk, uint32_t pa
 
 static uint8_t risen_when; /* not 0: RISEN has this condition and no materials */
 
+static uint32_t ward_too;  /* more rules of WARD */
+
 static void new_cards(uint32_t id, CardFacts *out) {
     EffectPlan *e = &out->effect[0];
     EffectPlan *second = &out->effect[1];
@@ -249,7 +251,7 @@ static void new_cards(uint32_t id, CardFacts *out) {
         break;
     case WARD:
         aura(out, EFFECT_AURA_SELF, 0,
-             EFFECT_PASSIVE_UNAFFECTED_BY_SPELLS | EFFECT_PASSIVE_NO_BATTLE_DAMAGE);
+             EFFECT_PASSIVE_UNAFFECTED_BY_SPELLS | EFFECT_PASSIVE_NO_BATTLE_DAMAGE | ward_too);
         break;
     case STONE:
         aura(out, EFFECT_AURA_SELF, 0, EFFECT_PASSIVE_NO_EFFECT_DESTRUCTION);
@@ -1106,6 +1108,30 @@ static void test_tribute_cost(void) {
     PASS("a_tribute_is_a_cost_and_never_the_target");
 }
 
+static void test_what_cannot_be_tributed_or_banished(void) {
+    begin();
+    Action altar = {BOARD_ACTION_ACTIVATE, {hold(0u, 5u, ALTAR), 0u}};
+    InstanceId big = {hold(0u, 4u, 6150u)};
+    (void)field(0u, 0u, WARD);
+    (void)field(0u, 1u, VANILLA);
+    CHECK(board_action_legal(&duel, &(Action){BOARD_ACTION_SUMMON, {big.value, 1u}}) && board_action_legal(&duel, &(Action){BOARD_ACTION_SUMMON, {big.value, 2u}}));
+    ward_too = EFFECT_PASSIVE_NOT_TRIBUTED_FOR_SUMMON;
+    CHECK(!board_action_legal(&duel, &(Action){BOARD_ACTION_SUMMON, {big.value, 1u}}) && board_action_legal(&duel, &(Action){BOARD_ACTION_SUMMON, {big.value, 2u}}));
+    CHECK(board_action_legal(&duel, &altar)); /* a cost is not a summon */
+    ward_too = EFFECT_PASSIVE_NOT_TRIBUTED;
+    CHECK(!board_action_legal(&duel, &(Action){BOARD_ACTION_SUMMON, {big.value, 1u}}) && board_action_legal(&duel, &(Action){BOARD_ACTION_SUMMON, {big.value, 2u}}));
+    CHECK(!board_action_legal(&duel, &altar));
+    begin();
+    ward_too = EFFECT_PASSIVE_NOT_BANISHED;
+    uint32_t trap = field(1u, 0u, PITFALL);
+    uint32_t mine = hold(0u, 0u, WARD);
+    CHECK(act(&duel, BOARD_ACTION_SUMMON, mine) == BOARD_WAITING &&
+          act(&duel, BOARD_ACTION_ACTIVATE, trap) == BOARD_WAITING);
+    CHECK(kind_of(mine) == ZONE_MONSTER && kind_of(trap) == ZONE_GRAVEYARD);
+    ward_too = 0u;
+    PASS("a_monster_that_cannot_be_tributed_or_banished_stays");
+}
+
 static void test_protection_details(void) {
     begin();
     uint32_t ward = field(1u, 0u, WARD);
@@ -1372,6 +1398,7 @@ void test_board_effects(void) {
     test_ritual();
     test_scripts();
     test_tribute_cost();
+    test_what_cannot_be_tributed_or_banished();
     test_protection_details();
     test_hidden_and_turned_monsters();
     test_chain_details();

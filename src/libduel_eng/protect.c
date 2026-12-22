@@ -3,6 +3,9 @@
    player p can be targeted by its controller's action (reason codes in duel_err for the viewer). */
 #include "duel.h"
 #include "card_db.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 extern unsigned int duel_view_player;  /* 0x089139F4 */
 extern int duel_err;                   /* 0x0891965C */
@@ -89,6 +92,14 @@ int duel_monster_can_act(unsigned int p, int z)
         }
         return 0;
     }
+#ifndef __MWERKS__
+    if (host_slot_rule(p, z, HOST_RULE_CANNOT_CHANGE_POSITION)) { /* the player's own cards */
+        if (p == duel_view_player) {
+            duel_err = 0x12;
+        }
+        return 0;
+    }
+#endif
     imm = duel_slot_immunity(p, z);
     ref = duel_slot_ref(p, z);
     if (duel_slot_has_effect(p, 11, 0x12CE) == 0 && duel_slot_has_effect(p, 11, 0x131E) == 0 &&

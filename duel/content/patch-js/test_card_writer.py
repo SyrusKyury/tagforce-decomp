@@ -52,6 +52,13 @@ class CardWriterTests(unittest.TestCase):
         self.assertEqual(call("w.ARCHETYPES.concat('sky-lord').filter(x => w.archetype(w.archetypeLabel(x)) !== x)"), [])
         self.assertEqual(call("['blue-eyes', 'sky-lord'].map(w.archetypeLabel)"), ["Blue-Eyes", "Sky Lord"])
 
+    def test_rules_and_rarities(self):
+        self.assertEqual(call("w.normalizeRules({type: 'monster'}, ['piercing', 'nothing', 'cannot_attack'])"), {"rules": ["cannot_attack", "piercing"]})
+        self.assertEqual(call("w.rulesOf({timing: 'always', action: 'battle_proof'}).concat(w.rulesOf({action: 'draw'}))"), ["not_destroyed_by_battle"])
+        self.assertIn("EquippedCard", call("w.build(w.normalizeRules({type: 'spell', subtype: 'equip'}, ['piercing']))"))
+        self.assertEqual(call("Object.keys(w.RARITIES).map(k => w.RARITIES[k].raw)"), [0, 1, 3, 4])
+        self.assertEqual(call("[w.nameInk({type: 'monster'}), w.nameInk({type: 'trap'}, 'super')].map(x => x.fill)"), ["#000000", "#ffffff"])
+
     def test_an_impossible_choice_is_replaced_and_amounts_are_bounded(self):
         spell = {"type": "spell", "subtype": "normal"}
         self.assertEqual(call("w.normalize(a[0], a[1])", spell, {"timing": "destroyed_battle", "action": "piercing", "optional": True, "cost": "tribute"}),

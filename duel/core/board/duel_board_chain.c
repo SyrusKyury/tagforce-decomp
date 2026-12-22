@@ -192,7 +192,8 @@ static int can_choose_for_activation(const DuelSessionState *s, uint8_t question
         return act->tribute_count < plan->tribute_cost && !itself &&
                !is_among(act->tribute, act->tribute_count, card) &&
                !is_declared(act->target, act->target_count, card) &&
-               board_is_at(&s->board, card, board_side_zone(act->side, ZONE_MONSTER));
+               board_is_at(&s->board, card, board_side_zone(act->side, ZONE_MONSTER)) &&
+               (board_passives(s, card) & EFFECT_PASSIVE_NOT_TRIBUTED) == 0u;
     case BOARD_ASK_DISCARD:
         return act->discard_count < plan->discard_cost && !itself &&
                !is_among(act->discard, act->discard_count, card) &&
@@ -317,7 +318,9 @@ static int enough_monsters(const DuelSessionState *s, uint8_t side, InstanceId c
         int target = plan->target.count > 0u && !(plan->self_cost && id == card.value) &&
                      is_target(s, side, card, &plan->target, c);
         int tribute =
-            id != card.value && board_is_at(&s->board, c, board_side_zone(side, ZONE_MONSTER));
+            plan->tribute_cost != 0u && id != card.value &&
+            board_is_at(&s->board, c, board_side_zone(side, ZONE_MONSTER)) &&
+            (board_passives(s, c) & EFFECT_PASSIVE_NOT_TRIBUTED) == 0u;
         targets += target ? 1u : 0u;
         tributes += tribute ? 1u : 0u;
         both += target && tribute ? 1u : 0u;
@@ -334,6 +337,9 @@ static int effect_possible(const DuelSessionState *s, uint8_t side, InstanceId c
     ZoneId hand = board_zone(board, board_active_seat(board, side), ZONE_HAND);
     uint32_t usable = zones_count(&board->zones, hand) - (board_is_at(board, card, hand) ? 1u : 0u);
     CostPool pool;
+    if (plan->self_cost && (board_passives(s, card) & EFFECT_PASSIVE_NOT_TRIBUTED) != 0u) {
+        return 0; /* a monster of the field pays with itself by a tribute */
+    }
     return pay_in_pool(board, side, plan, usable, (ChainLinkId){1u}, &pool) &&
            enough_monsters(s, side, card, plan) && board_ops_possible(s, side, card, plan);
 }

@@ -331,6 +331,28 @@ def editor(page, tmp):
         ev(f"({material})({json.dumps(name)}, {json.dumps(value)})")
 
     click("#new")
+    fill("e-name", "Bastione")
+    for rule in ("not_destroyed_by_battle", "piercing"):
+        click(f"[data-rule={rule}]")
+    page.expect("rules are checkboxes and one script", preview("Ready") and "effect" in toml() and not ev("!!document.querySelector('#e-scripts li')"), toml() + page.text("#e-preview"))
+    page.expect("the actions of an effect do not repeat them", (click("#e-add"), choose(0, "timing", "always"), ev("[...document.querySelectorAll('[data-part=action] option')].map(o => o.value).join()"))[2] == "atk,def,all_atk,all_def",
+                ev("[...document.querySelectorAll('[data-part=action] option')].map(o => o.value).join()"))
+    name_color = "(() => { const g = document.querySelector('#e-preview .face').getContext('2d'), d = g.getImageData(30, 30, 200, 30).data; let gold = 0; for (let i = 0; i < d.length; i += 4) { if (d[i] > 235 && d[i + 1] > 195 && d[i + 2] < 120) { gold++; } } return gold; })()"
+    before = (preview("Ready"), ev(name_color))[1]
+    fill("e-rarity", "ultra")
+    page.expect("the rarity colors the name", 'rarity = "ultra"' in toml() and ev(name_color) > before + 100, f"{before} {ev(name_color)} {toml()}")
+    page.shot("editor-rules.png")
+    click("#e-form button[type=submit]")
+    wait("document.getElementById('cards').textContent.includes('Bastione')")
+    ev("[...document.querySelectorAll('#cards button')].find(b => b.getAttribute('aria-label') === 'Edit Bastione').click()")
+    page.expect("rules and rarity come back", ev("[...document.querySelectorAll('#e-rules input:checked')].map(e => e.dataset.rule).join() + document.getElementById('e-rarity').value") == "piercing,not_destroyed_by_battleultra")
+    fill("e-type", "trap")
+    page.expect("a Trap has no rules", ev("document.getElementById('e-rules-box').hidden"))
+    click("#e-delete")
+    click("#e-delete")
+    wait("!document.getElementById('cards').textContent.includes('Bastione')")
+
+    click("#new")
     fill("e-name", "Colosso")
     fill("e-level", "7")
     page.expect("the Tributes of a Normal Summon are explained", "with 2 Tributes (level 7)" in page.text("#e-summon-help"), page.text("#e-summon-help"))
