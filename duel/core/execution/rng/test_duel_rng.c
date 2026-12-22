@@ -122,6 +122,21 @@ static void test_below_exhaustion(void)
     PASS("below_reports_exhaustion");
 }
 
+static void test_exhaustion_after_rejection(void)
+{
+    DuelRng rng = {1u, UINT32_MAX - 1u};
+    uint32_t value = 42u;
+
+    /* The only remaining draw is below the rejection threshold for this bound. */
+    CHECK(rng_below(&rng, 0x80000001u, &value) == RNG_EXHAUSTED);
+    CHECK(rng.seed == 1u && rng.cursor == UINT32_MAX - 1u && value == 42u);
+
+    /* A retry with a power-of-two bound can still consume that last draw. */
+    CHECK(rng_below(&rng, 8u, &value) == RNG_OK);
+    CHECK(rng.cursor == UINT32_MAX && value < 8u);
+    PASS("exhaustion_after_rejection_preserves_last_draw");
+}
+
 int main(void)
 {
     test_golden_vectors();
@@ -133,5 +148,6 @@ int main(void)
     test_below_is_unbiased_enough();
     test_below_rejection_is_replayable();
     test_below_exhaustion();
+    test_exhaustion_after_rejection();
     return 0;
 }

@@ -234,6 +234,8 @@ static void test_limits_and_arguments(void)
     canon_begin_object(&w);
     CHECK(canon_key(&w, NULL) == CANON_INVALID_ARGUMENT);
     CHECK(canon_string(&w, NULL) == CANON_INVALID_ARGUMENT);
+    begin();
+    canon_begin_object(&w);
     char longkey[CANON_MAX_KEY + 2];
     memset(longkey, 'k', sizeof longkey);
     longkey[sizeof longkey - 1u] = '\0';
@@ -258,6 +260,32 @@ static void test_failed_writer_gives_no_hash(void)
     PASS("a_failed_writer_never_yields_a_hash");
 }
 
+static void test_null_input_stops_writes(void)
+{
+    char hex[SHA256_HEX_SIZE] = "unchanged";
+    size_t n = 7u;
+    begin();
+    canon_begin_array(&w);
+    canon_u32(&w, 1u);
+    CHECK(canon_string(&w, NULL) == CANON_INVALID_ARGUMENT);
+    CHECK(canon_u32(&w, 2u) == CANON_INVALID_ARGUMENT);
+    CHECK(canon_end_array(&w) == CANON_INVALID_ARGUMENT);
+    CHECK(canon_finish(&w, &n) == CANON_INVALID_ARGUMENT && n == 7u);
+    CHECK(canon_state_hash(&w, hex) == CANON_INVALID_ARGUMENT && strcmp(hex, "unchanged") == 0);
+
+    begin();
+    canon_begin_object(&w);
+    CHECK(canon_key(&w, NULL) == CANON_INVALID_ARGUMENT);
+    CHECK(canon_end_object(&w) == CANON_INVALID_ARGUMENT);
+    CHECK(canon_state_hash(&w, hex) == CANON_INVALID_ARGUMENT && strcmp(hex, "unchanged") == 0);
+
+    begin();
+    CHECK(canon_end_array(&w) == CANON_BAD_STATE);
+    CHECK(canon_key(&w, NULL) == CANON_BAD_STATE);
+    CHECK(canon_string(&w, NULL) == CANON_BAD_STATE);
+    PASS("null_input_preserves_the_first_writer_error");
+}
+
 int main(void)
 {
     test_sha256_vectors();
@@ -267,5 +295,6 @@ int main(void)
     test_arrays_and_strings();
     test_limits_and_arguments();
     test_failed_writer_gives_no_hash();
+    test_null_input_stops_writes();
     return 0;
 }

@@ -284,8 +284,11 @@ CanonStatus canon_end_array(CanonWriter *w) { return end_container(w, 0u); }
 
 CanonStatus canon_key(CanonWriter *w, const char *key)
 {
-    if (w == NULL || key == NULL) {
+    if (w == NULL) {
         return CANON_INVALID_ARGUMENT;
+    }
+    if (key == NULL) {
+        return fail(w, CANON_INVALID_ARGUMENT);
     }
     if (w->status != CANON_OK) {
         return w->status;
@@ -361,8 +364,11 @@ CanonStatus canon_u64_text(CanonWriter *w, uint64_t value)
 
 CanonStatus canon_string(CanonWriter *w, const char *text)
 {
-    if (w == NULL || text == NULL) {
+    if (w == NULL) {
         return CANON_INVALID_ARGUMENT;
+    }
+    if (text == NULL) {
+        return fail(w, CANON_INVALID_ARGUMENT);
     }
     if (begin_value(w) != CANON_OK) {
         return w->status;
