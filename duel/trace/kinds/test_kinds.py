@@ -17,6 +17,11 @@ def with_line(i, fn):
 
 
 class KindTests(unittest.TestCase):
+    def test_invalid_kind_is_reported_without_hashing_an_array(self):
+        for kind in ([], {}):
+            text = with_line(1, lambda row: row.update(kind=kind))
+            self.assertTrue(any("line 2" in problem for problem in ck.check_records(text)))
+
     def test_catalog_agrees_with_the_schema(self):
         self.assertEqual(ck.catalog_problems(), [])
 

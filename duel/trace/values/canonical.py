@@ -13,6 +13,8 @@ def _check_string(s, where):
     if unicodedata.normalize("NFC", s) != s:
         raise CanonicalError(f"{where}: string is not NFC")
     for ch in s:
+        if 0xD800 <= ord(ch) <= 0xDFFF:
+            raise CanonicalError(f"{where}: unpaired Unicode surrogate")
         if ord(ch) < 0x20 or ord(ch) == 0x7F:
             raise CanonicalError(f"{where}: control character U+{ord(ch):04X}")
 
@@ -37,10 +39,11 @@ def _encode(value, where):
         return "[" + ",".join(_encode(v, f"{where}[{i}]") for i, v in enumerate(value)) + "]"
     if isinstance(value, dict):
         parts = []
-        for key in sorted(value):
+        for key in value:
             if not isinstance(key, str):
                 raise CanonicalError(f"{where}: key {key!r} is not text")
             _check_string(key, where)
+        for key in sorted(value):
             parts.append(json.dumps(key, ensure_ascii=False) + ":" + _encode(value[key], f"{where}.{key}"))
         return "{" + ",".join(parts) + "}"
     raise CanonicalError(f"{where}: unsupported type {type(value).__name__}")
@@ -78,5 +81,5 @@ def is_canonical(line):
     """True when the line is exactly its own canonical form."""
     try:
         return dumps(loads(line)) == line
-    except (CanonicalError, json.JSONDecodeError):
+    except (ValueError, RecursionError):
         return False

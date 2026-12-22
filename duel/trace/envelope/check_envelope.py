@@ -82,7 +82,7 @@ def check_trace(text):
     """Return (errors, record_count) for a whole trace."""
     root = json.loads(SCHEMA.read_text(encoding="utf-8"))
     errs = []
-    lines = [ln for ln in text.split("\n") if ln != ""]
+    lines = text.removesuffix("\n").split("\n") if text else []
     if not lines:
         return ["empty trace"], 0
     expected_seq = 1
@@ -91,6 +91,9 @@ def check_trace(text):
             obj = json.loads(line)
         except json.JSONDecodeError as e:
             errs.append(f"line {n}: not JSON ({e.msg})")
+            continue
+        except (ValueError, RecursionError):
+            errs.append(f"line {n}: JSON exceeds parser limits")
             continue
         errs += [f"line {n}: {m}" for m in errors_for(obj, root, root)]
         if not isinstance(obj, dict):
