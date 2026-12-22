@@ -1,0 +1,10 @@
+function,configuration
+media_worker.c/backend_ok,c17
+media_worker.c/worker_init,c17
+media_worker.c/worker_start,c17
+media_worker.c/crashed,c17
+media_worker.c/worker_tick,c17
+media_worker.c/worker_stop,c17
+media_worker.c/worker_report_unresponsive,c17
+media_worker.c/worker_reset,c17
+media_worker.c/worker_available,c17
