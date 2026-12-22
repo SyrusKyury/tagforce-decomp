@@ -20,7 +20,7 @@ typedef struct Host {
     uint32_t last_bound;
 } Host;
 
-static int host_draw(void *user, uint32_t bound, uint32_t *out)
+static int host_draw(void *user, uint32_t bound, uint32_t *out, uint32_t *cursor_after)
 {
     Host *h = (Host *)user;
     h->calls++;
@@ -30,6 +30,7 @@ static int host_draw(void *user, uint32_t bound, uint32_t *out)
     }
     h->state = h->state * 1103515245u + 12345u;
     *out = (h->state >> 8) % bound;
+    *cursor_after = h->calls - (h->fail_at != 0u && h->calls > h->fail_at ? 1u : 0u);
     return 0;
 }
 
@@ -140,9 +141,29 @@ static void test_bad_arguments_are_refused_before_the_host_is_called(void)
     PASS("bad_arguments_are_refused_before_the_host_is_called");
 }
 
+static int consuming_failure(void *user, uint32_t bound, uint32_t *out, uint32_t *cursor_after)
+{
+    (void)user;
+    (void)bound;
+    (void)out;
+    *cursor_after = 2u;
+    return 1;
+}
+
+static void test_failed_consumption_marks_capture_lossy(void)
+{
+    RngCapture cap;
+    uint32_t value = 99u;
+    rngcap_init(&cap);
+    CHECK(rngcap_draw(&cap, consuming_failure, NULL, 6u, &value) == RNGCAP_HOST_FAILED);
+    CHECK(value == 99u && cap.cursor == 2u && cap.count == 0u && cap.dropped == 1u);
+    PASS("failed_consumption_marks_capture_lossy");
+}
+
 int main(void)
 {
     test_capture_does_not_change_values_or_call_count();
+    test_failed_consumption_marks_capture_lossy();
     test_records_keep_cursor_bound_and_value_in_order();
     test_a_failed_draw_is_not_a_draw();
     test_a_full_buffer_drops_records_but_keeps_drawing_and_counting();

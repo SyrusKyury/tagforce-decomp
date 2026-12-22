@@ -16,15 +16,22 @@ RngCapStatus rngcap_draw(RngCapture *cap, HostDraw draw, void *user, uint32_t bo
     if (draw == NULL || out == NULL || bound == 0u || (cap != NULL && cap->count > RNGCAP_MAX)) {
         return RNGCAP_INVALID_ARGUMENT;
     }
-    if (draw(user, bound, &value) != 0) {
+    uint32_t cursor_after = cap != NULL ? cap->cursor : 0u;
+    if (draw(user, bound, &value, &cursor_after) != 0) {
         if (cap != NULL) {
             cap->failed++;
+            if (cursor_after != cap->cursor) {
+                cap->dropped++;
+                cap->cursor = cursor_after;
+            }
         }
         return RNGCAP_HOST_FAILED;
     }
     if (cap != NULL) {
-        cap->cursor++;
-        if (cap->count < RNGCAP_MAX) {
+        /* Preserve the host result even if the capture cannot describe it. */
+        const int cursor_valid = cursor_after > cap->cursor;
+        cap->cursor = cursor_after;
+        if (cursor_valid && cap->count < RNGCAP_MAX) {
             cap->rec[cap->count].cursor = cap->cursor;
             cap->rec[cap->count].bound = bound;
             cap->rec[cap->count].value = value;
