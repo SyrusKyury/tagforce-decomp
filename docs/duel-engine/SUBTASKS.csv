@@ -99,7 +99,7 @@ W10-E,W10,ai,W10-C W06-H,duel/ai/hint,Optional ai.lua hints within the permitted
 W10-F,W10,ai,W10-E,duel/ai/fallback,"AI_HINT: invalid or non-finite hints ignored, legal fallback",T21,ACCEPTED,
 W10-G,W10,ai,W10-D,duel/ai/hidden,Probe: a request for a hidden opponent card id is denied; tokens and errors reveal nothing,T25,ACCEPTED,
 W10-H,W10,ai,W10-F W10-G,duel/ai/permute,Permuted invisible cards give identical decisions under the same seed,T21 T25,ACCEPTED,
-W11-A,W11,media,W04-A,duel/media/process,Isolated media worker: process or thread boundary and its lifetime,T23,PLANNED,
+W11-A,W11,media,W04-A,duel/media/process,Isolated media worker: process or thread boundary and its lifetime,T23,ACCEPTED,
 W11-B,W11,media,W11-A,duel/media/protocol,Request and reply protocol with timeouts and size limits,T23,PLANNED,
 W11-C,W11,media,W11-B,duel/media/formats,"Format validation, PNG and JPEG first",T23,PLANNED,
 W11-D,W11,media,W11-C,duel/media/bounds,"Bounds on dimensions, pixels, frames, duration and memory",T23,PLANNED,
