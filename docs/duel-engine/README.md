@@ -8,6 +8,9 @@ The editor should show every card. Each imported or authored card has one editab
 
 Read the [product and release criteria](PRODUCT.md), then the [current integration audit](INTEGRATION-AUDIT.md). Contributors using any LLM can start with the [shared workflow and task prompt](CONTRIBUTING.md). The [function contracts](CONTRACTS.md) define the initial implementation boundary.
 
+For W13-B and related reviews, start with the [card field map](CARD-DATABASE.md),
+[historical research and limitations](RESEARCH-R627.md) and [prior contribution audit](PR-AUDIT-R627.md).
+
 ## Reading guide
 
 | Question | Contract |

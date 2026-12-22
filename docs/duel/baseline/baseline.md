@@ -21,7 +21,7 @@ The field-by-field table is in [field-ledger.md](field-ledger.md). Reports: [A](
 | 1 | The card catalog is one language pack read into one static buffer; the table pointers are not cleared on reload | A catalog reload needs an explicit generation; a reader must not keep a pointer across a reload | A |
 | 2 | Base stats are 9 bits of value/10; 511 means unknown; two getters disagree on it (0 or 65535) | One representation of "unknown"; reject 1801 and 5110, never round or coerce | B |
 | 3 | `card_index_from_id` reads an index with no upper bound | Every id lookup is bounds-checked | B |
-| 4 | Ids 0 and attribute 9 are dropped silently by some puts; the uid wraps past 255; capacities are unchecked | Instances are never reused in a duel; a failed put is an error | C |
+| 4 | Hand, grave and zone F skip ID zero and kind 9 (Token). The UID counter can wrap. Check capacities | Distinguish intentional Token removal from a failed move. Never reuse live instances | C |
 | 5 | A send uses the requested zone and a uid-derived index with no uid check | Moves are by instance id and verified | D |
 | 6 | Four descriptor tables, kind `0x23` goes to the main table with no fallback; defaults are asymmetric | Resolution tables are explicit data with documented defaults | E |
 | 7 | `duel_0884EC10` has three callers and three declarations; the step result is shared and dropped by two helpers | One signature and a typed step result | F |

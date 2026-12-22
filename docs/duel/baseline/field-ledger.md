@@ -11,11 +11,12 @@ reports traced, not everything that exists. Confidence is always `static-only` o
 | `CardProp.atk` | 9 bits | no | value / 10; `0x1FF` = unknown | `card_get_atk`, `card_get_atk_q` | none in the game | ordinary: x10, `?` -> 0; query: x10, `?` -> 0xFFFF | static-only | T07 | W01-B |
 | `CardProp.def` | 9 bits | no | value / 10; `0x1FF` = unknown | `card_get_def`, `card_get_def_q` | none in the game | as `atk` | static-only | T07 | W01-B |
 | `CardProp.in_game` | 1 bit | no | flag | `card_get_flag31` | none | 0 or 0xFFFF | static-only | T07 | W01-B |
-| `CardProp.attribute`, `kind`, `level`, `type` | 4, 4, 4, 5 bits | no | enumerations, unmapped | stat getters | none | none | static-only | T07 | W01-B |
+| `CardProp.attribute`, `kind`, `level`, `type` | 4, 4, 4, 5 bits | no | legacy names for category, attribute, level and type | stat getters | none | none | static-only | T07 | W01-B |
+| `CardProp.prop5_hi`, `prop6_hi` | 3 bits each | no | icon and raw rarity | activation and shop | none | [field map](../../duel-engine/CARD-DATABASE.md) | static-only | T07 | W13-A |
 | `CardIndex.name_off`, `desc_off` | 32 bits | no | byte offset into the text blob | `card_get_name`, `card_get_desc` | none | none; offset not checked against the blob | static-only | T07 | W01-A, W01-B |
 | `CARD_IntID.bin[id - 4000]` | 16 bits | no | table index | `card_index_from_id` | none | id below 4000 -> 0; **no upper bound** on the index read | static-only | T07 | W01-B |
 | `card_db` table pointers (14) | pointer | n/a | into `card_db_buffer` | every card lookup | `card_db_load` | not cleared when a reload starts; one buffer, no generation number | static-only | T01 | W01-A |
-| `DuelCard.id` | 13 bits | no | card id | the whole engine | deck builders, take/put | id 0 and attribute 9 dropped by put to hand, grave, zone F | static-only | T03 | W01-C |
+| `DuelCard.id` | 13 bits | no | card id | the whole engine | deck builders, take/put | ID zero and kind 9 (Token) skipped in hand, grave and zone F | static-only | T03 | W01-C |
 | `DuelCard.owner` | 1 bit | no | player | uid derivation | builders | bit 0 of the uid | static-only | T03 | W01-C |
 | `DuelCard.uid_hi` | 8 bits | no | uid bits 1-8 | uid derivation | `duel_uid_next` | wraps at 0x100 into live uids | static-only | T03 | W01-C |
 | instance id (`uid`) | 9 bits (derived) | no | `owner + uid_hi * 2` | `duel.list[uid]` | builders | index into 512 entries, unchecked | static-only | T03 | W01-C |

@@ -17,6 +17,10 @@ def mutate(line_no, fn):
 
 
 class EnvelopeTests(unittest.TestCase):
+    def test_blank_line_is_not_a_record(self):
+        errors, _ = ce.check_trace(GOOD.replace("\n", "\n\n", 1))
+        self.assertTrue(any("line 2" in error for error in errors))
+
     def test_example_trace_conforms(self):
         errs, n = ce.check_trace(GOOD)
         self.assertEqual(errs, [])

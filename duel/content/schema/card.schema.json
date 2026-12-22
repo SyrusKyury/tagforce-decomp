@@ -27,5 +27,9 @@
       },
       "unique_by": "pack" }
   },
+  "subtypes_by_family": {
+    "spell": ["normal", "field", "equip", "continuous", "quick-play", "ritual"],
+    "trap": ["normal", "continuous", "counter"]
+  },
   "monster_only": ["race", "attribute", "level", "atk", "def"]
 }

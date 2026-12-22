@@ -37,12 +37,18 @@ def catalog_problems(catalog=CATALOG):
 def check_records(text, catalog=CATALOG):
     """Return per-line problems against the catalog (the envelope shape is checked separately)."""
     out = []
-    for n, line in enumerate((ln for ln in text.split("\n") if ln), 1):
+    for n, line in enumerate(text.split("\n"), 1):
         try:
             obj = json.loads(line)
-        except json.JSONDecodeError:
+        except (ValueError, RecursionError):
             continue
-        spec = catalog["kinds"].get(obj.get("kind")) if isinstance(obj, dict) else None
+        if not isinstance(obj, dict):
+            continue
+        kind = obj.get("kind")
+        if not isinstance(kind, str):
+            out.append(f"line {n}: kind must be text")
+            continue
+        spec = catalog["kinds"].get(kind)
         if spec is None:
             continue
         for f in spec["required"]:

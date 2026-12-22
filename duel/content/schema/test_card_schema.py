@@ -20,6 +20,20 @@ def card(**kw):
 
 
 class CardSchemaTests(unittest.TestCase):
+    def test_malformed_pack_reference_is_a_diagnostic(self):
+        for value in ([], {"id": "bad"}):
+            with self.subTest(value=value):
+                errors = cs.validate(card(distribution=[{"pack": value, "rarity": "rare"}]))
+                self.assertTrue(any("pack" in error for error in errors))
+
+    def test_subtype_must_match_card_family(self):
+        for family, allowed, denied in (("spell", "quick-play", "counter"),
+                                        ("trap", "counter", "equip")):
+            item = {"type": family, "id": "lab.demo", "name": "Demo"}
+            for subtype in ("normal", "continuous", allowed):
+                self.assertEqual(cs.validate(dict(item, subtype=subtype)), [])
+            self.assertTrue(cs.validate(dict(item, subtype=denied)))
+
     def test_both_fixtures_are_valid(self):
         self.assertEqual(cs.validate_file(HERE / "fixtures" / "sky-dragon.toml"), [])
         self.assertEqual(cs.validate_file(HERE / "fixtures" / "dark-hole-like.toml"), [])

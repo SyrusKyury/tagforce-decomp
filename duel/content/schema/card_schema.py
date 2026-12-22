@@ -95,6 +95,8 @@ def validate(card, schema=None):
             if key not in card:
                 out.append(f"{key}: required for a monster")
     elif kind in ("spell", "trap"):
+        if "subtype" in card and card["subtype"] not in schema["subtypes_by_family"][kind]:
+            out.append(f"subtype: not allowed on a {kind}")
         for key in schema["monster_only"]:
             if key in card:
                 out.append(f"{key}: not allowed on a {kind}")
@@ -121,6 +123,9 @@ def _distribution(key, v, spec, out):
             elif name in row:
                 _scalar(f"{key}[{i}].{name}", row[name], fs, out)
         by = row.get(spec["unique_by"])
+        # Invalid pack values were diagnosed above and may not be hashable.
+        if not isinstance(by, str):
+            continue
         if by in seen:
             out.append(f"{key}[{i}]: second entry for {spec['unique_by']} {by!r}")
         seen.add(by)

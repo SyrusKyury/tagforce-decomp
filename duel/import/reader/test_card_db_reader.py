@@ -30,7 +30,7 @@ def utf16(s):
 def synthetic(**override):
     """Three records: index 0 empty, index 1 a 3000/2500 level 8 monster id 4007, index 2 a '?' monster id 4008."""
     p0 = [0, 4007 | (300 << 13) | (250 << 22) | (1 << 31), 4008 | (r.UNKNOWN_STAT << 13) | (0 << 22)]
-    p1 = [0, 8 | (1 << 4) | (8 << 8) | (1 << 15), 4 | (2 << 8)]
+    p1 = [0, 0x00408810, 4 | (2 << 8)]
     prop = b"".join(struct.pack("<II", a, b) for a, b in zip(p0, p1))
     t0, t1, t2 = utf16(""), utf16("Alpha"), utf16("Beta")
     names = t0 + t1 + t2
@@ -56,8 +56,71 @@ class ReaderTests(unittest.TestCase):
         self.assertEqual(db.problems, [])
         a = db.records[1]
         self.assertEqual((a.card_id, a.atk_raw, a.def_raw, a.flag31, a.level, a.type_), (4007, 300, 250, 1, 8, 1))
+        # Independently documented US word in docs/formats.md, not the decoder in reverse.
+        self.assertEqual((a.kind, a.attribute), (0, 1))
+        self.assertEqual((a.icon, a.rarity_raw, a.reserved_raw), (0, 4, 0))
+        self.assertTrue(a.active)
+        self.assertFalse(db.records[0].active)
         self.assertEqual((a.name, a.description, a.password, a.genre, a.sort), ("Alpha", "A synthetic card.", 11111111, (1, 2, 3), 2))
         self.assertEqual(db.id_to_index, {4007: 1, 4008: 2})
+
+    def test_all_second_word_bits_have_one_owner(self):
+        fields = ("kind", "attribute", "level", "icon", "type_", "rarity_raw", "reserved_raw")
+        for bit in range(32):
+            with self.subTest(bit=bit):
+                files = synthetic()
+                prop = bytearray(files["CARD_Prop.bin"])
+                struct.pack_into("<I", prop, 12, 1 << bit)
+                files["CARD_Prop.bin"] = bytes(prop)
+                record = r.read_database(files).records[1]
+                self.assertEqual(record.prop1, 1 << bit)
+                shift = 0
+                for field, width in zip(fields, (4, 4, 4, 3, 5, 3, 9)):
+                    expected = 1 << (bit - shift) if shift <= bit < shift + width else 0
+                    self.assertEqual(getattr(record, field), expected, field)
+                    shift += width
+
+    def test_declared_size_bounds_entries_even_with_trailing_bytes(self):
+        data = bytearray(pack_ehp({"table": b"abc"}))
+        self.assertEqual(r.parse_ehp(bytes(data) + b"padding"), {"table": b"abc"})
+        for size in (0, 16, 24, 31, len(data) - 1):
+            with self.subTest(size=size), self.assertRaises(r.PackError):
+                struct.pack_into("<I", data, 4, size)
+                r.parse_ehp(bytes(data))
+
+    def test_offsets_cannot_point_into_the_directory(self):
+        for field in (16, 20):
+            data = bytearray(pack_ehp({"table": b"abc"}))
+            struct.pack_into("<I", data, field, 16)
+            with self.subTest(field=field), self.assertRaises(r.PackError):
+                r.parse_ehp(bytes(data))
+
+    def test_token_and_trap_use_different_nibbles(self):
+        files = synthetic()
+        prop = bytearray(files["CARD_Prop.bin"])
+        struct.pack_into("<I", prop, 12, 0x09)
+        struct.pack_into("<I", prop, 20, 0x9E)
+        files["CARD_Prop.bin"] = bytes(prop)
+        token, trap = r.read_database(files).records[1:]
+        self.assertEqual((token.kind, token.attribute), (9, 0))
+        self.assertEqual((trap.kind, trap.attribute), (14, 9))
+
+    def test_optional_terminal_pair_is_not_a_card(self):
+        files = synthetic()
+        for delta in (0, 2):
+            end = struct.pack("<II", len(files["CARD_Name_E.bin"]) + delta,
+                              len(files["CARD_Desc_E.bin"]))
+            db = r.read_database(synthetic(**{"CARD_Indx_E.bin": files["CARD_Indx_E.bin"] + end}))
+            self.assertEqual(len(db.records), 3)
+            self.assertEqual(bool(db.problems), bool(delta))
+
+    def test_bad_pack_is_a_controlled_cli_error(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "bad.ehp")
+            with open(path, "wb") as stream:
+                stream.write(b"bad")
+            self.assertEqual(r.main(["reader", path]), 2)
+            self.assertEqual(r.main(["reader", path + ".missing"]), 2)
 
     def test_unknown_stat_stays_raw(self):
         db = r.read_database(r.parse_ehp(pack_ehp(synthetic())))
@@ -73,6 +136,7 @@ class ReaderTests(unittest.TestCase):
     def test_id_mismatch_is_reported(self):
         bad = synthetic(**{"CARD_IntID.bin": struct.pack("<H", 0) * 7 + struct.pack("<HH", 2, 1)})
         db = r.read_database(r.parse_ehp(pack_ehp(bad)))
+        self.assertEqual(db.id_to_index, {})
         self.assertTrue(any("says id" in p for p in db.problems))
 
     def test_text_offset_out_of_range_and_unterminated(self):

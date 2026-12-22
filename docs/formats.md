@@ -27,7 +27,7 @@ Uso no jogo: 161 texturas INDEX8 swizzled, 83 INDEX4 swizzled, 5 lineares, 1 de 
 
 Carregado por `card_db_load` (`0x0884d4f8`) em uma struct global (`PTR_DAT_088eee88`): `+4 Name, +0xc Indx, +0x14 Desc, +0x18 Sort, +0x1c DLG_Indx, +0x20 DLG_Text, +0x24 Genre, +0x28 Top, +0x2c SamePict, +0x30 Prop, +0x34 Pass, +0x38 IntID`. Sufixo de idioma (`_E`, `_J`...) vem de `cfg_get_language`.
 
-IDs de carta começam em 4000. `card_index_from_id(id)` (`0x0884d794`) = `CARD_IntID.bin[id − 4000]` (u16, 2958 entradas: ids 4000..6957). Índice 0 é nulo; 2480 cartas.
+IDs de carta começam em 4000. `card_index_from_id(id)` (`0x0884d794`) = `CARD_IntID.bin[id − 4000]` (u16, 2958 entradas: ids 4000..6957). Índice 0 é nulo; 2480 registros incluindo o índice 0.
 
 | Arquivo | Registro | Conteúdo |
 |---|---|---|
@@ -41,15 +41,9 @@ IDs de carta começam em 4000. `card_index_from_id(id)` (`0x0884d794`) = `CARD_I
 | `CARD_SamePict_E.bin` | {u16 índice, u16 n} | cartas que compartilham arte (`card_get_samepict`) |
 | `CARD_IntID.bin` | u16 × 2958 | id → índice |
 
-`CARD_Prop.bin`, por carta (acessores em `0x0884d8xx..0x0884dcxx`, todos via `card_prop_cur`):
-
-```
-u32 @0: bits 0-12 id (4007 para Blue-Eyes), bits 13-21 ATK/10 (0x1ff = "?"), bits 22-30 DEF/10, bit 31 flag (card_get_flag31)
-byte @4: nibble baixo [?], nibble alto [?]
-u32 @4: bits 15-19 tipo de monstro (card_get_type; Dragon=1, Spellcaster=18 [inf])
-byte @5: nibble baixo = nível (card_get_level), bits 4-6 [?]
-byte @6: bits 4-6 [?]  (Blue-Eyes 4, Mystical Elf 0: não é atributo)
-```
+See [the card database evidence map](duel-engine/CARD-DATABASE.md) for all 64 bits.
+The legacy C names for category and attribute are reversed relative to the import vocabulary.
+Keep the original getter behavior. The first nibble of word 1 is category, the second is attribute.
 
 Verificado: Blue-Eyes (índice 1) → `0xbea58fa7 0x00408810` = id 4007, ATK 3000, DEF 2500, nível 8. Mystical Elf → 800/2000, nível 4.
 

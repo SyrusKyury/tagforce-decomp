@@ -10,16 +10,16 @@ typedef struct CardIndex {             /* CARD_Indx_<l>.bin[idx] */
 } CardIndex;
 
 typedef struct CardProp {              /* CARD_Prop.bin[idx], 8 bytes */
-    unsigned int unk0 : 13;
+    unsigned int unk0 : 13;           /* external card ID */
     unsigned int atk : 9;              /* x10; 0x1FF = "?" */
     unsigned int def : 9;
     unsigned int in_game : 1;
-    unsigned int attribute : 4;        /* 0..9 monster attributes, 10+ spell/trap kinds */
-    unsigned int kind : 4;             /* < 8 monster */
+    unsigned int attribute : 4;        /* legacy name: low nibble = card category (kind) */
+    unsigned int kind : 4;             /* legacy name: high nibble = attribute, 8/9 spell/trap */
     unsigned int level : 4;
-    unsigned int prop5_hi : 3;
+    unsigned int prop5_hi : 3;        /* spell/trap icon */
     unsigned int type : 5;
-    unsigned int prop6_hi : 3;
+    unsigned int prop6_hi : 3;        /* raw rarity */
     unsigned int pad : 1;
     unsigned int byte7 : 8;
 } CardProp;

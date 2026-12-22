@@ -27,15 +27,20 @@
    (tokens and similar) draw `uid_hi` from a per-player counter that **wraps past 0xFF** and restarts at
    `unk8 + 2` (`card_place.c:145-157`). After the wrap a new card can get the same uid as a live card created earlier in
    the same duel. This is the only path where two live cards of one player can share a uid that this report found.
-5. **Reserved ids.** `id == 0` is silently ignored by `duel_hand_add`, `duel_grave_add` and `duel_zone_f_add`. Those
-   three functions also silently ignore any card whose attribute is 9. `duel_card_put` does not report either case, and
-   `duel_card_take` has already removed the card. A `take` followed by such a `put` therefore **loses the card with no
-   error**.
-6. **Counterexample (required by the part).** A card with id 0, or with attribute 9, taken from one zone and put into
+5. **Destination filters.** The hand, grave and zone F helpers reject ID zero and
+   `card_is_attribute9(id)`. The latter reads the low nibble of property word 1, corresponding to
+   **kind 9 (Token)**. A Trap has attribute 9 but kind 14. See the [field map](../../CARD-DATABASE.md).
+   A missing destination record alone does not establish a lost ordinary card.
+6. **Counterexample (required by the part).** A zero ID or a Token taken from a zone and put into
    the hand, the graveyard or zone F, is removed from the first zone and never appears in the second
    (`deck_setup.c:196-276`, `hand.c:120-138`, `grave.c:129-151`). Separately, a deck of 80 + 30 cards uses
    `uid_hi` 1…110 and fills 220 of the 512 list entries for the two players, so the 512-entry limit is not reached by
    decks. It is reached only by uid_hi arithmetic: 255 is the last value, and the counter wraps back into live uids.
+
+**Terminology correction.** In this report, side and extra in recipe counts refer to the
+legacy C field names. The 30-card `side_ids` array feeds zone 0xC, described as the extra deck
+in `leave_field.c` near line 1002. The 15-card `extra_ids` array is checked conditionally
+with `with_side` in `deck_validate`. Do not export those labels directly as player-facing names.
 
 ## Where the identity is written
 
@@ -84,11 +89,11 @@ by index:
 
 | Zone | Callee | Capacity check | Silent drop |
 |---|---|---|---|
-| 0xB hand | `duel_hand_add` (`hand.c:120-138`) | none | id 0 and attribute 9 are dropped; an attribute-icon 3 card is pushed to zone C of its **owner** instead |
+| 0xB hand | `duel_hand_add` (`hand.c:120-138`) | none | id 0 and kind 9 are dropped; a Fusion (kind 2 or 3, legacy class 3) is pushed to zone C of its **owner** instead |
 | 0xC | `duel_c_push` (`piles.c:93-97`) | none | no |
 | 0xD | `duel_d_push` or `duel_d_push_top` (`piles.c:75-91`) | none; `arg != 0` means bottom, `0` means top | no |
-| 0xE | `duel_grave_add` (`grave.c:129-139`), goes to the owner's graveyard | none | id 0 and attribute 9 |
-| 0xF | `duel_zone_f_add` (`grave.c:141-151`), owner's zone F | none | id 0 and attribute 9 |
+| 0xE | `duel_grave_add` (`grave.c:129-139`), goes to the owner's graveyard | none | id 0 and kind 9 |
+| 0xF | `duel_zone_f_add` (`grave.c:141-151`), owner's zone F | none | id 0 and kind 9 |
 | 0..4 | `duel_place_monster` (`card_place.c:160-`) | the slot is overwritten without a check | no |
 | 5..10 | `duel_place_st` | same | no |
 | 0x10 | nothing | | the card is lost |
@@ -96,7 +101,7 @@ by index:
 Two consequences that matter for a custom card:
 
 - `put` into the hand, graveyard or zone F uses `c->owner`, not the `p` argument, for the graveyard, zone F and the
-  attribute-icon-3 redirect. A card whose owner differs from `p` (a control-changed monster) lands in its owner's
+  Fusion redirect. A card whose owner differs from `p` (a control-changed monster) lands in its owner's
   graveyard. For the hand, `p` is used for the index and `c->owner` for the redirect.
 - After a `put` into zones B, C or D, `duel_088E0890(uid)` frees the effect entries of kind 3 of that uid
   (`effect_scan.c:36-50`). A card that returns to hand, deck or zone C **drops its kind-3 effects**.
@@ -119,8 +124,9 @@ place that gives out of range: 255 uids per player, wrapping.
 
 ## Counterexamples and hypotheses
 
-- **C1 (lost card):** `take` from a pile, `put` of a card whose `id` is 0 or whose attribute is 9 into hand, graveyard or
-  zone F. Expected by the audit: no card disappears. Source: the card disappears. `static-only`.
+- **C1 (destination filter):** compare a Token (kind 9) and a Trap (kind 14, attribute 9).
+  Only the former matches the low-nibble filter. The zero-ID check is separate. Verify actual
+  removal and cleanup in a reached duel before declaring a regression. `static-only`.
 - **C2 (stale flag bits after Tag rotation):** `duel_piles_swap` restores `id`, `owner` and `uid_hi` but does **not**
   write the other bits of the `DuelCard` word (`b14`…`b21`, `f30`). `duel_card_same` compares all bits
   (`card_place.c:139-142`). A card put in a slot that held another card keeps that card's `b14`. `b14` is set from

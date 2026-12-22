@@ -35,7 +35,7 @@
 | `CardProp.atk` | `card_db.h:14` | 9 bits (13–21) | ATK / 10; `0x1FF` = `?` | static-only |
 | `CardProp.def` | `card_db.h:15` | 9 bits (22–30) | DEF / 10; `0x1FF` = `?` (same getter shape as ATK) | static-only |
 | `CardProp.in_game` | `card_db.h:16` | 1 bit (31) | `card_get_flag31` turns it into 0 or 0xFFFF (`card_db.c:483-486`) | static-only |
-| `CardProp.attribute`, `kind`, `level`, `type` | `card_db.h:17-22` | 4, 4, 4, 5 bits | outside this part's scope; listed for width only | static-only |
+| `CardProp.attribute`, `kind`, `level`, `type` | `card_db.h:17-22` | 4, 4, 4, 5 bits | legacy names in layout order. Read these as category, attribute, level and card type. See [field map](../../CARD-DATABASE.md) | static-only |
 | `CARD_IntID.bin` entry | `card_db.h:42`, `card_db.c:449` | u16 | id − 4000 → table index | static-only |
 | `CardIndex` | `card_db.h:7-10` | 2 × u32 | name and description byte offsets | static-only |
 | `DuelCard.id` | `include/duel.h:9` | 13 bits | card id inside the duel (max 8191, so the whole id range 4000–6957 fits) | static-only |

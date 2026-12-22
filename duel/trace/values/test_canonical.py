@@ -4,6 +4,12 @@ import canonical as c
 
 
 class CanonicalTests(unittest.TestCase):
+    def test_invalid_unicode_and_mixed_keys_raise_contract_errors(self):
+        for value in ("\ud800", {"x": 1, 2: 3}):
+            with self.subTest(value=repr(value)), self.assertRaises(c.CanonicalError):
+                c.dumps(value)
+        self.assertFalse(c.is_canonical("1" * 5000))
+
     def test_keys_are_sorted_without_whitespace(self):
         self.assertEqual(c.dumps({"b": 1, "a": [2, "x"]}), '{"a":[2,"x"],"b":1}')
 
