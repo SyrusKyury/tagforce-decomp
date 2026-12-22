@@ -1,0 +1,7 @@
+function,configuration
+lua_malicious.c/malg_install,c17
+lua_malicious.c/guard_install,c17
+lua_malicious.c/mal_case_count,c17
+lua_malicious.c/mal_case,c17
+lua_malicious.c/cat,c17
+lua_malicious.c/mal_run,c17
