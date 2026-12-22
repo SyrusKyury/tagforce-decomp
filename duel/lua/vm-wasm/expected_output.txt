@@ -1,0 +1,18 @@
+arith 0 42
+intdiv 0 -4
+mod 0 2
+overflow_wrap 0 -9223372036854775808
+shift 0 4611686018427387904
+strlen 0 2000
+utf8 0 5
+sort 0 1359
+find 0 7
+closure 0 6765
+pcall 0 2
+syntax 4 [string "syntax"]:1: unexpected symbol near '+'
+runtime 4 [string "runtime"]:1: attempt to index a nil value (local 'x')
+budget 3 instruction budget exceeded
+memory 2 
+float 5 
+nobyte 4 [string "nobyte"]:1: attempt to call a nil value (global 'load')
+noos 4 [string "noos"]:1: attempt to index a nil value (global 'os')
