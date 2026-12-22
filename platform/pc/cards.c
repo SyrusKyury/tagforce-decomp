@@ -222,6 +222,15 @@ void *host_card_picture(int id, int medium)
     return slot >= 0 ? file + rd32(record_of_slot[slot] + (medium ? 20 : 16)) : 0;
 }
 
+/* bytes 24-25 of the record: number of the original card whose effect is used, 0 = none. Only a number the game has can be one. */
+int host_card_effect_donor(int id)
+{
+    int slot = host_card_slot(id);
+    unsigned int donor = slot >= 0 ? rd16(record_of_slot[slot] + 24) : 0;
+
+    return donor >= FIRST_ID && donor < GAME_ID_END ? (int)donor : id;
+}
+
 int host_card_tile(int id)
 {
     int slot = host_card_slot(id);

@@ -3,6 +3,9 @@
    each entry with the handlers of the card. duel_card_desc finds the entry of an action; the other
    functions call one handler or count the zones its target test accepts. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h" /* the player's own cards, platform/pc/cards.c */
+#endif
 
 typedef struct DuelCardDesc {          /* 0x18 */
     unsigned int id;
@@ -47,6 +50,9 @@ static DuelCardDesc *duel_card_desc(DuelAct *a)
     DuelCardDesc *t;
     unsigned int id = a->id;
 
+#ifndef __MWERKS__
+    id = (unsigned int)host_card_effect_donor((int)id);   /* a card of the player uses the effect of an original card */
+#endif
     switch (a->b3_4) {
     case 0:
         t = duel_desc_main;

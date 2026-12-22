@@ -214,6 +214,18 @@ const tests = {
     twice[16 + 32] = 0;                                                      // the same slot twice
     assert.strictEqual(start(twice).e.host_card_slot(FREE[0]), -1);
   },
+  "a card uses the effect of the game's card it names, and every other number stays as it is"() {
+    const g = start(GC.build([card(0, "Sem doador", 1000)]));
+    const withDonor = GC.build([{ ...card(0, "Com doador", 1000), like: OLD[10] }, card(1, "Sem doador", 1000), { ...card(2, "Fora", 1000), like: 7000 }, { ...card(3, "Baixo", 1000), like: 3999 }]);
+    const h = start(withDonor);
+    assert.strictEqual(h.e.host_card_effect_donor(FREE[0]), OLD[10]);              // a card of the player: the donor
+    assert.strictEqual(h.e.host_card_effect_donor(FREE[1]), FREE[1]);              // no donor: itself
+    assert.strictEqual(h.e.host_card_effect_donor(FREE[2]), FREE[2]);              // above the game's numbers: ignored
+    assert.strictEqual(h.e.host_card_effect_donor(FREE[3]), FREE[3]);              // below them: ignored
+    for (const n of [OLD[0], OLD[500], 4078, 6956, 0, -1, 9000]) assert.strictEqual(h.e.host_card_effect_donor(n), n);   // the game's cards and nonsense
+    assert.strictEqual(g.e.host_card_effect_donor(FREE[0]), FREE[0]);              // a file whose cards have no donor
+    assert.strictEqual(start(null).e.host_card_effect_donor(FREE[0]), FREE[0]);    // no file at all
+  },
   "120 cards fit"() {
     const g = start(GC.build(Array.from({ length: 120 }, (_, i) => card(i, "Carta " + i, 1000))));
     for (let i = 0; i < 120; i++) assert.strictEqual(g.wide(g.e.card_get_name(FREE[i])), "Carta " + i);

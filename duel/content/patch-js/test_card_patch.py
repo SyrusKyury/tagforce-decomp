@@ -108,6 +108,18 @@ class CardPatchTests(unittest.TestCase):
         alone, _ = self.run_js(self.file(pack({"card.toml": toml("me.a"), "artwork.png": png()})))      # the card folder itself
         self.assertEqual((alone["count"], list(alone["art"][0])), (1, ["me.a"]))
 
+    def test_original_effect_names_the_game_card_whose_effect_a_card_uses(self):
+        ok, _ = self.run_js(self.file(pack({"a/card.toml": toml("me.a"), "a/original-effect.txt": b" 4078\n", "b/card.toml": toml("me.b")})))
+        self.assertEqual((ok["count"], ok["like"], ok["refused"]), (2, [{"me.a": 4078}], [[]]))
+        for word in (b"3999", b"6957", b"12", b"abcd", b"", b"4078 4079", b"40780"):
+            bad, _ = self.run_js(self.file(pack({"a/card.toml": toml("me.a"), "a/original-effect.txt": word})))
+            self.assertEqual((bad["count"], bad["like"]), (1, [{}]), word)
+            self.assertEqual([r[1] for r in bad["refused"][0]], ["original-effect.txt must hold one card number from 4000 to 6956"], word)
+        alone, _ = self.run_js(self.file(pack({"card.toml": toml("me.a"), "original-effect.txt": b"6956"})))   # the card folder itself
+        self.assertEqual(alone["like"], [{"me.a": 6956}])
+        lost, _ = self.run_js(self.file(pack({"a/card.toml": toml("me.a"), "z/original-effect.txt": b"4078"})))  # belongs to no card
+        self.assertEqual(lost["like"], [{}])
+
     def test_a_wrong_picture_is_reported_and_the_card_stays(self):
         for name, data, word in (("artwork.png", png()[:-3], "too early"), ("artwork.gif", b"GIF89a", "GIF"), ("photo.png", png(), "artwork.png"),
                                  ("artwork.PNG", png(), "lower case")):

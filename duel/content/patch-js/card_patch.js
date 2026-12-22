@@ -5,7 +5,7 @@
  *
  *   unzip(bytes)            -> Promise of [{ path, bytes }]; throws PatchError on a damaged or oversized archive
  *   zip(files)              -> the bytes of an archive that unzip reads back
- *   open(files)             -> { catalog, cards, art, refused, files }
+ *   open(files)             -> { catalog, cards, art, like, refused, files }   (like: card id -> number of the game's card whose effect it uses)
  *                              files: [{ path, bytes }]; a single *.tfcards entry is taken as a compiled catalog (it has no artwork)
  *                              catalog: decoded cards (see decode), art: { id: { type, width, height, bytes } }
  *                              refused: [[where, reason]]; a wrong artwork refuses only the picture, a wrong card refuses that card
@@ -273,16 +273,16 @@
     var compiled = files.filter(function (f) { return /\.tfcards$/i.test(f.path); });
     if (compiled.length) {
       if (files.length > 1) { fail("a compiled .tfcards file must be alone in a patch"); }
-      return { catalog: decode(compiled[0].bytes), art: {}, refused: [], files: files };
+      return { catalog: decode(compiled[0].bytes), art: {}, like: {}, refused: [], files: files };
     }
     files = files.filter(function (f) { return !isLitter(f.path); });
     if (!files.some(function (f) { return /(^|\/)card\.toml$/.test(f.path); })) { fail("no card.toml in it: a patch holds card folders"); }
     var built = compiler.compile(files), refused = built.refused.slice(), art = {};
     var catalog = built.bytes ? decode(built.bytes) : { archetypes: [], cards: [] }, known = {};
     catalog.cards.forEach(function (c) { known[c.id] = true; });
-    var bad = {};
+    var bad = {}, like = {};
     built.refused.forEach(function (r) { bad[r[0]] = true; });
-    var kept = files.filter(function (f) { return /(^|\/)(card\.toml|artwork\.[a-z0-9]{1,8}|(effect|summon)-[a-z][a-z0-9-]*\.lua)$/.test(f.path); });
+    var kept = files.filter(function (f) { return /(^|\/)(card\.toml|original-effect\.txt|artwork\.[a-z0-9]{1,8}|(effect|summon)-[a-z][a-z0-9-]*\.lua)$/.test(f.path); });
     files.forEach(function (f) {
       var m = /^(?:(.*)\/)?artwork\.[a-z0-9]{1,8}$/.exec(f.path);
       if (!m) { return; }
@@ -293,6 +293,21 @@
       if (!known[id]) { return; }
       try { art[id] = Object.assign(probeImage(f.bytes), { bytes: f.bytes }); }
       catch (e) { if (!(e instanceof PatchError)) { throw e; } refused.push([label, "the card works, its picture does not: " + e.message]); }
+    });
+    files.forEach(function (f) {                           // original-effect.txt: the number of the game's card whose effect this card uses
+      var m = /^(?:(.*)\/)?original-effect\.txt$/.exec(f.path);
+      if (!m) { return; }
+      var folder = m[1] || "", label = folder || ".", at = folder ? folder + "/card.toml" : "card.toml";
+      var toml = files.filter(function (x) { return x.path === at; })[0];
+      if (!toml || bad[label]) { return; }
+      var id = compiler.parseToml(text(toml.bytes)).id;
+      if (!known[id]) { return; }
+      var word = text(f.bytes).trim();
+      if (!/^[0-9]{4}$/.test(word) || Number(word) < 4000 || Number(word) > 6956) {
+        refused.push([label, "original-effect.txt must hold one card number from 4000 to 6956"]);
+        return;
+      }
+      like[id] = Number(word);
     });
     files.forEach(function (f) {                           // the same for a script
       var m = /^(?:(.*)\/)?([^/]+\.lua)$/i.exec(f.path);
@@ -308,7 +323,7 @@
         refused.push([m[1] || ".", m[2] + " is not used: the picture of a card must be called artwork.png or artwork.jpg, in lower case"]);
       }
     });
-    return { catalog: catalog, art: art, refused: refused, files: kept };
+    return { catalog: catalog, art: art, like: like, refused: refused, files: kept };
   }
 
   var api = { unzip: unzip, zip: zip, open: open, decode: decode, merge: merge, probeImage: probeImage, crc32: crc32, PatchError: PatchError };
