@@ -1,0 +1,7 @@
+function,configuration
+duel_verify.c/verify_init,c17
+duel_verify.c/find,c17
+duel_verify.c/verify_run,c17
+duel_verify.c/verify_state,c17
+duel_verify.c/verify_first_difference,c17
+duel_verify.c/verify_gate,c17

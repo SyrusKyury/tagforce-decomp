@@ -1,0 +1,22 @@
+function,configuration,test,contract,counterexample
+duel_verify.c/verify_init,c17,bad_arguments_and_bounds_are_refused,Empty book,Stale results
+duel_verify.c/verify_init,c17,a_binding_is_qualified_only_when_all_four_scenarios_match,Empty book,Stale results
+duel_verify.c/find,c17,keys_are_verified_independently,Key lookup,Wrong key
+duel_verify.c/find,c17,bad_arguments_and_bounds_are_refused,Key lookup,Wrong key
+duel_verify.c/verify_run,c17,a_binding_is_qualified_only_when_all_four_scenarios_match,"Compare reference with produced trace, store per scenario",Mismatch recorded as match
+duel_verify.c/verify_run,c17,a_missed_scenario_stays_unqualified,"Compare reference with produced trace, store per scenario",Mismatch recorded as match
+duel_verify.c/verify_run,c17,one_difference_diverges_and_keeps_the_first_report,"Compare reference with produced trace, store per scenario",Mismatch recorded as match
+duel_verify.c/verify_run,c17,a_later_matching_run_replaces_the_failed_one,"Compare reference with produced trace, store per scenario",Mismatch recorded as match
+duel_verify.c/verify_run,c17,a_malformed_trace_records_nothing,"Compare reference with produced trace, store per scenario",Mismatch recorded as match
+duel_verify.c/verify_run,c17,bad_arguments_and_bounds_are_refused,"Compare reference with produced trace, store per scenario",Mismatch recorded as match
+duel_verify.c/verify_state,c17,a_binding_is_qualified_only_when_all_four_scenarios_match,Qualified only if all four ran and matched,Qualified with a missed path
+duel_verify.c/verify_state,c17,a_missed_scenario_stays_unqualified,Qualified only if all four ran and matched,Qualified with a missed path
+duel_verify.c/verify_state,c17,one_difference_diverges_and_keeps_the_first_report,Qualified only if all four ran and matched,Qualified with a missed path
+duel_verify.c/verify_state,c17,keys_are_verified_independently,Qualified only if all four ran and matched,Qualified with a missed path
+duel_verify.c/verify_state,c17,bad_arguments_and_bounds_are_refused,Qualified only if all four ran and matched,Qualified with a missed path
+duel_verify.c/verify_first_difference,c17,one_difference_diverges_and_keeps_the_first_report,First difference of lowest diverging scenario,Wrong scenario
+duel_verify.c/verify_first_difference,c17,a_later_matching_run_replaces_the_failed_one,First difference of lowest diverging scenario,Wrong scenario
+duel_verify.c/verify_first_difference,c17,bad_arguments_and_bounds_are_refused,First difference of lowest diverging scenario,Wrong scenario
+duel_verify.c/verify_gate,c17,the_gate_lists_only_unqualified_script_bindings,"Unqualified script bindings only, full count",Original or qualified listed
+duel_verify.c/verify_gate,c17,a_short_gate_buffer_still_reports_the_full_count,"Unqualified script bindings only, full count",Original or qualified listed
+duel_verify.c/verify_gate,c17,bad_arguments_and_bounds_are_refused,"Unqualified script bindings only, full count",Original or qualified listed
