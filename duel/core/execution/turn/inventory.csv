@@ -1,0 +1,5 @@
+function,configuration
+duel_turn.c/turn_state_init,c17
+duel_turn.c/turn_rule,c17
+duel_turn.c/turn_digest,c17
+duel_turn.c/turn_play,c17

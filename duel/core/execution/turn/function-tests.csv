@@ -1,0 +1,14 @@
+function,configuration,test,contract,counterexample
+duel_turn.c/turn_state_init,c17,bad_arguments_and_bad_answers_are_refused,"Turn 1, player 0, draw",Wrong start
+duel_turn.c/turn_rule,c17,a_full_turn_walks_the_phases_in_order_for_alternating_players,"One phase per step, draw only in DRAW, state changes after success",Phase skipped or double draw
+duel_turn.c/turn_rule,c17,ending_the_turn_from_main_one_skips_battle_and_main_two,"One phase per step, draw only in DRAW, state changes after success",Phase skipped or double draw
+duel_turn.c/turn_rule,c17,a_corrupt_turn_state_is_a_fault_that_leaves_the_journal_alone,"One phase per step, draw only in DRAW, state changes after success",Phase skipped or double draw
+duel_turn.c/turn_rule,c17,bad_arguments_and_bad_answers_are_refused,"One phase per step, draw only in DRAW, state changes after success",Phase skipped or double draw
+duel_turn.c/turn_digest,c17,the_same_seed_and_answers_give_the_same_turn_twice,Digest of every event,Order-insensitive digest
+duel_turn.c/turn_digest,c17,bad_arguments_and_bad_answers_are_refused,Digest of every event,Order-insensitive digest
+duel_turn.c/turn_play,c17,the_same_seed_and_answers_give_the_same_turn_twice,Deterministic headless duel,Different journal for same input
+duel_turn.c/turn_play,c17,a_full_turn_walks_the_phases_in_order_for_alternating_players,Deterministic headless duel,Different journal for same input
+duel_turn.c/turn_play,c17,ending_the_turn_from_main_one_skips_battle_and_main_two,Deterministic headless duel,Different journal for same input
+duel_turn.c/turn_play,c17,different_answers_or_seeds_change_the_journal,Deterministic headless duel,Different journal for same input
+duel_turn.c/turn_play,c17,missing_answers_default_to_ending_the_turn,Deterministic headless duel,Different journal for same input
+duel_turn.c/turn_play,c17,bad_arguments_and_bad_answers_are_refused,Deterministic headless duel,Different journal for same input
