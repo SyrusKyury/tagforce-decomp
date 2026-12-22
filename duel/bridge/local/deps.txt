@@ -30,3 +30,9 @@
 ../../core/summon/denied
 ../../core/summon/history
 ../../core/summon/ordinary
+../../core/rules/chain-model
+../../core/rules/chain-order
+../../core/rules/cost
+../../core/rules/replacements
+../../core/rules/simultaneous
+../../core/rules/windows

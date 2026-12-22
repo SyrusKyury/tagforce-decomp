@@ -6,9 +6,11 @@
  * ../solo and ../tag are the two ways to start it.
  *
  * Cards are SYNTHETIC: definition d (1..10) is a level 4 monster with ATK 400 + 200d and DEF 2600 -
- * 200d. Each seat's deck holds LOCAL_DECK_SIZE of them. All are level 4, so no summon needs a
- * tribute and the driver offers none. Declining ends the phase. The AI uses its own generators and
- * never moves the duel's.
+ * 200d; definitions 11..16 are Spell and Trap cards that use every part of the chain, and
+ * definitions 1 and 2 have trigger effects. Each seat's deck holds LOCAL_DECK_SIZE of them. All
+ * monsters are level 4, so no summon needs a tribute and the driver offers none. Declining ends the
+ * phase, or passes when the question is a response. The AI uses its own generators and never moves
+ * the duel's.
  *
  * Every decision is checked with teams_roles_validate. A monster on the shared field is controlled
  * by the partner who is playing; attacking with a card that came from the other partner's deck is

@@ -7,9 +7,10 @@
 
 #define FNV_BASIS 2166136261u
 #define FNV_PRIME 16777619u
-#define SYNTHETIC_DEFINITIONS 10u
+#define SYNTHETIC_MONSTERS 10u
+#define SYNTHETIC_DEFINITIONS (SYNTHETIC_MONSTERS + 6u)
 #define SYNTHETIC_LEVEL 4u
-#define SYNTHETIC_CATALOG_ID 0x4C4F43414C303031u /* "LOCAL001" */
+#define SYNTHETIC_CATALOG_ID 0x4C4F43414C303032u /* "LOCAL002" */
 
 int32_t local_card_atk(uint32_t definition) {
     return 400 + 200 * (int32_t)definition;
@@ -23,12 +24,69 @@ uint32_t local_deck_card(uint32_t n) {
     return n % SYNTHETIC_DEFINITIONS + 1u;
 }
 
+/* The effects of definitions 1, 2 and 11 to 16, all of kinds the board already knows. */
+static void synthetic_effect(uint32_t definition, EffectPlan *e) {
+    static const EffectPlan PLANS[SYNTHETIC_DEFINITIONS - SYNTHETIC_MONSTERS] = {
+        {.timing = EFFECT_NORMAL_SPELL, /* 500 life points: destroy a monster of the opponent */
+         .lp_cost = 500u,
+         .pool = EFFECT_POOL_OPPONENT_MONSTER,
+         .target_count = 1u,
+         .target_policy = TARGET_POLICY_ALL,
+         .op_count = 1u,
+         .op = {{EFFECT_OP_DESTROY, EFFECT_SELF, 0}}},
+        {.timing = EFFECT_TRAP, /* destroy the attacking monster */
+         .when = EFFECT_WHEN_OPPONENT_ATTACKS,
+         .pool = EFFECT_POOL_WINDOW_MONSTER,
+         .target_count = 1u,
+         .target_policy = TARGET_POLICY_ALL,
+         .op_count = 1u,
+         .op = {{EFFECT_OP_DESTROY, EFFECT_SELF, 0}}},
+        {.timing = EFFECT_COUNTER_TRAP, /* 1000 life points: negate an activation */
+         .when = EFFECT_WHEN_OPPONENT_ACTIVATES,
+         .lp_cost = 1000u,
+         .op_count = 1u,
+         .op = {{EFFECT_OP_NEGATE, EFFECT_SELF, 0}}},
+        {.timing = EFFECT_NORMAL_SPELL, /* summon a monster from the own graveyard */
+         .pool = EFFECT_POOL_OWN_GRAVE_MONSTER,
+         .target_count = 1u,
+         .target_policy = TARGET_POLICY_ALL,
+         .op_count = 1u,
+         .op = {{EFFECT_OP_SPECIAL_SUMMON, EFFECT_SELF, 0}}},
+        {.timing = EFFECT_NORMAL_SPELL, /* discard a card: draw 2 */
+         .discard_cost = 1u,
+         .op_count = 1u,
+         .op = {{EFFECT_OP_DRAW, EFFECT_SELF, 2}}},
+        {.timing = EFFECT_QUICK_SPELL, /* an own monster gains 600 until the end of the turn */
+         .pool = EFFECT_POOL_OWN_MONSTER,
+         .target_count = 1u,
+         .target_policy = TARGET_POLICY_ALL,
+         .op_count = 1u,
+         .op = {{EFFECT_OP_CHANGE_ATK, EFFECT_SELF, 600}}}};
+    if (definition > SYNTHETIC_MONSTERS) {
+        *e = PLANS[definition - SYNTHETIC_MONSTERS - 1u];
+    } else if (definition == 1u) { /* destroyed by battle: its owner may draw a card */
+        e->timing = EFFECT_TRIGGER;
+        e->on = (EffectTrigger){EV_DESTROYED, 1u, 0u, CAUSE_BATTLE, 0u};
+        e->op_count = 1u;
+        e->op[0] = (EffectOp){EFFECT_OP_DRAW, EFFECT_SELF, 1};
+    } else if (definition == 2u) { /* whenever another card is destroyed: 100 damage */
+        e->timing = EFFECT_TRIGGER;
+        e->on = (EffectTrigger){EV_DESTROYED, 0u, 1u, 0u, 0u};
+        e->op_count = 1u;
+        e->op[0] = (EffectOp){EFFECT_OP_DAMAGE, EFFECT_OPPONENT, 100};
+    }
+}
+
 /* CardFactsFn of the synthetic catalog. */
 static int synthetic_facts(const void *catalog, DefinitionId definition, CardFacts *out) {
     (void)catalog;
     memset(out, 0, sizeof *out);
     if (definition.value == 0u || definition.value > SYNTHETIC_DEFINITIONS) {
         return 1;
+    }
+    synthetic_effect(definition.value, &out->effect);
+    if (definition.value > SYNTHETIC_MONSTERS) {
+        return 0;
     }
     out->is_monster = 1u;
     out->level = SYNTHETIC_LEVEL;
@@ -104,15 +162,37 @@ static int offer_attacks(const DuelSessionState *s, uint8_t side, DecisionReques
     return 1;
 }
 
-/* The open decision as the AI layer wants it. Declining means "next phase". */
+/* Every card about which `kind` is legal now. The board decides; hidden cards show only their place
+ * (ai/legal). */
+static int offer_cards(const DuelSessionState *s, uint16_t kind, DecisionRequest *request) {
+    for (uint32_t card = 1u; card <= s->board.ids.count; card++) {
+        if (!offer(s, request, kind, card, 0u)) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* The open decision as the AI layer wants it. Declining means "next phase" for an action and
+ * "pass" for a response or a trigger. The order of triggers is not a choice about cards: see
+ * answer_order. */
 static int build_request(const DuelSessionState *s, DecisionRequest *request) {
     const PendingDecision *open = &s->core.pending;
     memset(request, 0, sizeof *request);
     request->id = open->id;
     request->actor = open->actor;
     request->revision = open->revision;
+    uint8_t question = s->board.fx.question;
+    if (question == BOARD_ASK_TARGET || question == BOARD_ASK_DISCARD) {
+        return offer_cards(s, BOARD_ACTION_CHOOSE, request);
+    }
     request->optional = true;
-    return offer_summons(s, board_zone(&s->board, open->actor.value, ZONE_HAND), request) &&
+    if (question != BOARD_ASK_ACTION) {
+        return offer_cards(s, BOARD_ACTION_ACTIVATE, request);
+    }
+    return offer_cards(s, BOARD_ACTION_SET, request) &&
+           offer_cards(s, BOARD_ACTION_ACTIVATE, request) &&
+           offer_summons(s, board_zone(&s->board, open->actor.value, ZONE_HAND), request) &&
            offer_attacks(s, s->board.turn.player, request);
 }
 
@@ -127,12 +207,32 @@ static void check_choice(LocalDuel *duel, uint8_t chooser, const Choice *choice)
         roles.affected_team.value = opposing;
         roles.affected_player.value =
             choice->amount != 0u ? board_active_seat(board, opposing) : TEAMS_NONE;
-    } else if (board->owner_seat[choice->instance - 1u] != chooser) {
-        duel->stats.foreign_hand_choices++;
+    } else {
+        ZoneId at = {0u, 0u};
+        InstanceId card = {choice->instance};
+        duel->stats.foreign_hand_choices += zones_locate(&board->zones, card, &at) != ZONES_OK ||
+                                            (at.kind == (uint8_t)ZONE_HAND && at.player != chooser);
     }
     if (teams_roles_validate(&board->layout, &roles) != TEAMS_OK) {
         duel->stats.role_errors++;
     }
+}
+
+/* The AI has no opinion about the order of simultaneous triggers: arrival order. The number of
+ * triggers is found by asking the board, longest order first. */
+static int answer_order(DuelSessionState *s) {
+    const PendingDecision *open = &s->core.pending;
+    SubmittedDecision who = {open->id, open->revision, open->actor};
+    for (uint32_t count = ORDER_SEG_MAX; count >= 2u; count--) {
+        Action order = {BOARD_ACTION_ORDER, {0u, 0u}};
+        for (uint32_t i = 0u; i < count; i++) {
+            order.param[0] |= i << (4u * i);
+        }
+        if (board_action_legal(s, &order)) {
+            return board_submit(s, &who, &order) == BOARD_OK;
+        }
+    }
+    return 0;
 }
 
 /* Lets the AI of the asked seat answer the open decision. Returns 0 on an engine error. */
@@ -142,6 +242,10 @@ static int answer(LocalDuel *duel, int first_only) {
     LegalList list;
     Action action;
     uint32_t index = 0u;
+    if (s->board.fx.question == BOARD_ASK_ORDER) {
+        duel->stats.decisions++;
+        return answer_order(s);
+    }
     if (!build_request(s, &request) || legal_build(&s->core.pending, &request, &s->board.zones,
                                                    request.actor, &list) != LEGAL_OK) {
         return 0;
@@ -157,7 +261,8 @@ static int answer(LocalDuel *duel, int first_only) {
         return 0;
     }
     if (action.kind == LEGAL_KIND_DECLINE) {
-        action.kind = BOARD_ACTION_NEXT_PHASE;
+        action.kind =
+            s->board.fx.question == BOARD_ASK_ACTION ? BOARD_ACTION_NEXT_PHASE : BOARD_ACTION_PASS;
     }
     if (action.kind == BOARD_ACTION_ATTACK &&
         s->board.owner_seat[action.param[0] - 1u] != chooser) {

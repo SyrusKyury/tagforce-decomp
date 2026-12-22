@@ -197,8 +197,9 @@ static StcpStatus body_read(In *in, Temp *t)
         if (in->bad) {
             return STCP_TRUNCATED;
         }
+        /* a deadline that fired or was cancelled stays in the list: only a live one needs closures left */
         if (!bounded(e->status.value, 1u, st->count) || !bounded(kind, SCHED_TURN_CLOSE, SCHED_PHASE_ENTRY) || player > 1u || phase > 255u ||
-            live > 1u || !bounded(e->remaining, 1u, 1000u) || e->created_turn == 0u || inc > 1u) {
+            live > 1u || !bounded(e->remaining, live ? 1u : 0u, 1000u) || e->created_turn == 0u || inc > 1u) {
             return STCP_INVALID_CONTENT;
         }
         e->kind = (uint8_t)kind;

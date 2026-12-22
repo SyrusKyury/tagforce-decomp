@@ -18,6 +18,10 @@ const char *journal_trace_kind(uint16_t kind)
     case JOURNAL_KIND_FINISHED:
     case JOURNAL_KIND_POSITION:
     case JOURNAL_KIND_PARTNER:
+    case JOURNAL_KIND_MOVED:
+    case JOURNAL_KIND_SET:
+    case JOURNAL_KIND_ACTIVATED:
+    case JOURNAL_KIND_RESOLVED:
         return "event";
     case JOURNAL_KIND_HASH:
     default:

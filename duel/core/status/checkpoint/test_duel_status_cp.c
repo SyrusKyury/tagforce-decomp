@@ -132,6 +132,22 @@ static void test_writing_is_deterministic_and_a_restored_state_rewrites_the_same
     PASS("the_same_state_writes_the_same_bytes_and_restore_then_write_is_a_fixed_point");
 }
 
+static void test_a_fired_deadline_can_be_restored(void)
+{
+    World a, b;
+    size_t n;
+    build(&a);
+    advance(&a, 4u);
+    advance(&a, 5u);                                  /* both deadlines fired: remaining 0, no longer live */
+    n = save(&a);
+    memset(&b, 0, sizeof b);
+    CHECK(stcp_restore(&b.st, &b.sc, &b.bk, buf, n) == STCP_OK && b.sc.count == 2u && sched_pending(&b.sc) == 0u);
+    a.sc.entry[0].live = 1u;                          /* a live deadline with nothing left is still impossible */
+    n = save(&a);
+    CHECK(stcp_restore(&b.st, &b.sc, &b.bk, buf, n) == STCP_INVALID_CONTENT);
+    PASS("a_checkpoint_after_a_deadline_fired_can_be_restored");
+}
+
 static void test_damage_is_refused_and_nothing_changes(void)
 {
     World a;
@@ -236,6 +252,7 @@ int main(void)
 {
     test_t26_restore_then_advance_equals_the_uninterrupted_run();
     test_writing_is_deterministic_and_a_restored_state_rewrites_the_same_bytes();
+    test_a_fired_deadline_can_be_restored();
     test_damage_is_refused_and_nothing_changes();
     test_valid_hash_with_invalid_content_is_refused();
     test_write_limits_and_arguments();

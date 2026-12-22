@@ -164,6 +164,7 @@ static void test_the_chooser_of_every_decision_event_is_the_participant_of_its_t
     TagConfig c = cfg(6u);
     uint32_t i;
     uint32_t turn = 0u;
+    uint32_t responses = 0u;
     CHECK(tag_play(&da, &c, &ra) == LOCAL_OK);
     for (i = 0u; i < da.session.core.journal.committed; i++) {
         const JournalEvent *e = &da.session.core.journal.events[i];
@@ -171,9 +172,13 @@ static void test_the_chooser_of_every_decision_event_is_the_participant_of_its_t
             turn = e->value[0];
             CHECK(e->actor == (turn - 1u) % 2u);
         } else if (e->kind == ACTION_EVENT_KIND && turn > 0u) {
-            CHECK(e->actor == seat_of_turn(turn));
+            /* a response comes from the partner who played the last turn of the other side */
+            int answers = e->actor == (turn + 2u) % TAG_PLAYERS;
+            CHECK(answers || e->actor == seat_of_turn(turn));
+            responses += answers ? 1u : 0u;
         }
     }
+    CHECK(responses > 0u);
     PASS("the_chooser_of_every_decision_event_is_the_participant_of_its_turn");
 }
 

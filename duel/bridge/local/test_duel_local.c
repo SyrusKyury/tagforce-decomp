@@ -34,17 +34,24 @@ static void test_card_values(void) {
     CardFacts facts;
     CHECK(local_card_atk(1u) == 600 && local_card_def(1u) == 2400 && local_card_atk(10u) == 2400 &&
           local_card_def(10u) == 600);
-    CHECK(local_deck_card(0u) == 1u && local_deck_card(9u) == 10u && local_deck_card(10u) == 1u);
+    CHECK(local_deck_card(0u) == 1u && local_deck_card(15u) == 16u && local_deck_card(16u) == 1u);
     CHECK(LOCAL_CATALOG.facts(NULL, (DefinitionId){10u}, &facts) == 0 && facts.level == 4u &&
           facts.atk == 2400 && facts.def == 600);
     CHECK(LOCAL_CATALOG.facts(NULL, (DefinitionId){0u}, &facts) != 0 &&
-          LOCAL_CATALOG.facts(NULL, (DefinitionId){11u}, &facts) != 0);
+          LOCAL_CATALOG.facts(NULL, (DefinitionId){17u}, &facts) != 0);
+    for (uint32_t d = 1u; d <= 16u; d++) {
+        CHECK(LOCAL_CATALOG.facts(NULL, (DefinitionId){d}, &facts) == 0 &&
+              facts.is_monster == (d <= 10u) && effect_plan_valid(&facts.effect, facts.is_monster));
+        CHECK((facts.effect.timing != EFFECT_NONE) == (d <= 2u || d > 10u));
+    }
     PASS("the_synthetic_catalog_follows_its_formula_and_refuses_other_cards");
 }
 
 static void test_many_duels(void) {
     uint32_t reasons[BOARD_TURN_LIMIT + 1u] = {0u};
     uint32_t defended = 0u;
+    uint32_t ended[JOURNAL_LINK_NO_TARGET + 1u] = {0u};
+    uint32_t sets = 0u;
     for (uint8_t seats = 2u; seats <= 4u; seats = (uint8_t)(seats + 2u)) {
         for (uint64_t seed = 1u; seed <= 40u; seed++) {
             LocalConfig c = cfg(seats, seed);
@@ -58,6 +65,10 @@ static void test_many_duels(void) {
                 uint16_t kind = duel.session.core.journal.events[i].kind;
                 CHECK(journal_trace_kind(kind) != NULL); /* only registered codes */
                 defended += kind == JOURNAL_KIND_POSITION ? 1u : 0u;
+                sets += kind == JOURNAL_KIND_SET ? 1u : 0u;
+                if (kind == JOURNAL_KIND_RESOLVED) {
+                    ended[duel.session.core.journal.events[i].value[1]]++;
+                }
             }
             CHECK(r.reason != BOARD_RUNNING && r.reason <= BOARD_TURN_LIMIT);
             reasons[r.reason]++;
@@ -68,7 +79,8 @@ static void test_many_duels(void) {
                   memcmp(saved, again, n) == 0);
         }
     }
-    CHECK(reasons[BOARD_WON_BY_LIFE_POINTS] > 0u && defended > 0u);
+    CHECK(reasons[BOARD_WON_BY_LIFE_POINTS] > 0u && defended > 0u && sets > 0u);
+    CHECK(ended[JOURNAL_LINK_DONE] > 0u && ended[JOURNAL_LINK_NEGATED] > 0u);
     PASS("solo_and_tag_duels_finish_with_registered_events_and_can_be_saved");
 }
 

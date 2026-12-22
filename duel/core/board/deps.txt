@@ -9,8 +9,14 @@
 ../execution/serialize
 ../execution/turn
 ../rules/battle
+../rules/chain-model
+../rules/chain-order
+../rules/cost
 ../rules/damage
+../rules/replacements
+../rules/simultaneous
 ../rules/targets
+../rules/windows
 ../state/ids
 ../state/ids2
 ../state/stale

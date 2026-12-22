@@ -5,6 +5,7 @@
 #include "../execution/serialize/duel_serialize.h"
 #include "duel_board.h"
 #include "duel_board_cp.h"
+#include "test_board_effects.h"
 
 #define CHECK(cond)                                                                                \
     do {                                                                                           \
@@ -595,5 +596,6 @@ int main(void) {
     test_partner_events_and_shared_field();
     test_turn_limit_by_life_points();
     test_damage_comes_before_destruction();
+    test_board_effects();
     return 0;
 }

@@ -59,6 +59,43 @@ Static evidence only (EU study in `reference/knowledge`, reconstructed US C in `
 
 Open: whether the summon fact is cleared when a card returns to the hand or deck (U-W08I-2).
 
+## Effects and chains on the board
+
+The rule modules that existed but were used by nothing now run inside the duel. `core/board` has three source files: `duel_board.c`
+(turn, summons, attacks), `duel_board_moves.c` (life points, movement of cards, events) and `duel_board_chain.c` (activations and chain).
+An effect is data (`duel_effect.h`), supplied by the catalog together with the printed facts. No code of a single card is in the engine.
+
+| Module | What the board uses it for |
+|---|---|
+| `rules/chain-model`, `rules/chain-order` | spell speeds, links, resolution from the newest link |
+| `rules/cost` | life points and discards, checked before the activation and paid once |
+| `rules/targets` | targets held at activation and checked again at resolution |
+| `rules/windows`, `rules/simultaneous` | trigger effects and their order |
+| `rules/replacements` | a monster that sends cards elsewhere than to the graveyard |
+| `summon/denied`, `summon/history` | special summon by an effect, revival |
+| `status/model`, `status/time` | a change of ATK until the end of the turn |
+| `rules/battle` | the attack stops for responses between declaration and damage |
+
+New actions: `SET`, `ACTIVATE`, `PASS`, `CHOOSE`, `ORDER`. New journal codes 24 to 27. A tribute is now recorded as `MOVED`, not as
+`DESTROYED`: the knowledge base keeps the two apart. The checkpoint format is version 3; older files are refused.
+The CPU duels of `bridge/solo` and `bridge/tag` play Spell and Trap cards and answer each other.
+
+Defect found on the way: `status/checkpoint` refused to restore any state in which a deadline had already fired, so a duel saved after
+the first "until the end of the turn" effect could not be loaded. Fixed, with a test.
+
+Evidence: 15 scenario tests and random duels in which one copy is saved and restored before every decision and must end in the same bytes.
+Damaged files that pass the hash are restored and played on under the sanitizers.
+
+### Still to connect before cards can be written as content
+
+1. `duel_session_*` (`bridge/header`) is a stub. `DuelCreateParams` has no field for the decks, so it needs a decision on the interface first.
+2. The content packages and the importer are Python only: no loader turns them into the `CardFacts` and `EffectPlan` of the board.
+3. Lua operations know only life points; `ops_resolve` must be able to propose the operations of `EffectOpKind`.
+4. `summon/special`, `summon/fusion`, `summon/materials`, `summon/solver`, `summon/destinations`: the extra deck is empty and no action uses them.
+5. `status/grants`, `status/suspend`, `status/copy`, `state/control`: no operation reaches them.
+6. Rules not modelled: set monsters, flip and position changes, continuous, field and equip cards, protections and immunities, attack
+   permissions, piercing and prevented damage, negated summons, responses at the end of a phase.
+
 ## Compatibility
 
 - Journal codes for summons (2 to 17) and phases (3 to 16) changed. Checkpoints written by earlier development builds that hold them
@@ -70,9 +107,8 @@ Open: whether the summon fact is cleared when a card returns to the hand or deck
 - wasm32 and browser builds: emsdk not available. The new golden text was compared with a native build only.
 - No TF1 reference trace exists, so nothing here proves parity with the game.
 - `duel_session_*` still answers `DUEL_NOT_IMPLEMENTED`. The board is the state it can own.
-- The board has no face-down sets, position changes after the summon, Spell or Trap cards, chains, special summons or hand limit. Cost payment (`CostPool`) and
-  Lua life-point operations (`ops_apply`) still take life points as arguments: their callers must pass the board's values.
-- Unknowns U-BOARD-3, U-BOARD-4, U-BOARD-7, U-W08I-2 and U-W09I-2 are listed in the headers.
+- What the board does not model is listed under "Still to connect". `ops_apply` still takes life points as an argument.
+- Unknowns U-BOARD-3, U-BOARD-4, U-BOARD-7 to U-BOARD-10, U-W08I-2 and U-W09I-2 are listed in the headers.
 - Older files do not follow the clang-format profile. They were not reformatted, to avoid conflicts with work in progress.
 
 ## Reproduce
