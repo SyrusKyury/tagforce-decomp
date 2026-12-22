@@ -93,10 +93,14 @@ static void pass_cards(Stream *io, DuelBoard *board) {
         pass_u32(io, &board->ids.incarnation[i].value, UINT32_MAX);
         pass_u8(io, &board->owner_seat[i], TEAMS_MAX_PLAYERS - 1u);
         pass_u32(io, &board->attacked_turn[i], UINT32_MAX);
+        pass_u8(io, &board->attacks[i], UINT8_MAX);
         pass_u8(io, &board->in_defense[i], 1u);
         pass_u8(io, &board->face_down[i], 1u);
         pass_u32(io, &board->set_turn[i], UINT32_MAX);
+        pass_u32(io, &board->position_turn[i], UINT32_MAX);
         pass_u32(io, &board->used_turn[i], UINT32_MAX);
+        pass_u8(io, &board->used_effects[i], UINT8_MAX);
+        pass_u32(io, &board->equipped_to[i], IDS_MAX_INSTANCES);
         io->bad |= board->ids.definition[i].value == 0u || board->ids.incarnation[i].value == 0u;
     }
 }
@@ -225,24 +229,46 @@ static void pass_targets(Stream *io, uint32_t *count, DeclaredTarget *target) {
     }
 }
 
+static void pass_cards_of(Stream *io, uint32_t *count, InstanceId *card, uint32_t max) {
+    pass_u32(io, count, max);
+    for (uint32_t i = 0u; !io->bad && i < *count; i++) {
+        pass_u32(io, &card[i].value, IDS_MAX_INSTANCES);
+    }
+}
+
+static void pass_subject(Stream *io, InstanceId *card, uint8_t *side) {
+    pass_u32(io, &card->value, IDS_MAX_INSTANCES);
+    pass_u8(io, side, BOARD_SIDES - 1u);
+}
+
 static void pass_triggers(Stream *io, uint32_t *count, BoardTrigger *list, uint32_t max) {
     pass_u32(io, count, max);
     for (uint32_t i = 0u; !io->bad && i < *count; i++) {
         PendingTrigger *p = &list[i].pending;
         pass_u32(io, &p->seq, UINT32_MAX);
-        pass_u32(io, &p->key, IDS_MAX_INSTANCES);
+        pass_u32(io, &p->key, UINT32_MAX);
         pass_u8(io, &p->controller, BOARD_SIDES - 1u);
         pass_u8(io, &p->mandatory, 1u);
         pass_u32(io, &p->event_id, UINT32_MAX);
         pass_u32(io, &p->group, UINT32_MAX);
         pass_ref(io, &list[i].card);
+        pass_subject(io, &list[i].event_card, &list[i].event_side);
     }
+}
+
+static void pass_link(Stream *io, BoardLink *link) {
+    pass_ref(io, &link->card);
+    pass_u8(io, &link->effect, CARD_EFFECTS_MAX - 1u);
+    pass_u8(io, &link->negated, 1u);
+    pass_u8(io, &link->stays, 1u);
+    pass_subject(io, &link->event_card, &link->event_side);
+    pass_targets(io, &link->target_count, link->target);
 }
 
 static void pass_chain(Stream *io, BoardChain *fx) {
     Chain *chain = &fx->chain;
     uint32_t state = (uint32_t)chain->state;
-    pass_u32(io, &state, CHAIN_BUILDING); /* a chain resolves within one step */
+    pass_u32(io, &state, CHAIN_RESOLVING);
     chain->state = (ChainState)state;
     pass_u32(io, &chain->ids.last, UINT32_MAX);
     pass_u32(io, &chain->count, CHAIN_MAX_LINKS);
@@ -253,14 +279,28 @@ static void pass_chain(Stream *io, BoardChain *fx) {
         pass_u8(io, &link->controller.value, BOARD_SIDES - 1u);
         pass_u8(io, &link->spell_speed, CHAIN_SPEED_MAX);
         pass_u32(io, &link->effect_key, UINT32_MAX);
-        pass_ref(io, &fx->link[i].card);
-        pass_targets(io, &fx->link[i].target_count, fx->link[i].target);
     }
+    pass_u32(io, &fx->link_count, CHAIN_MAX_LINKS);
+    for (uint32_t i = 0u; !io->bad && i < fx->link_count; i++) {
+        pass_link(io, &fx->link[i]);
+    }
+    pass_targets(io, &fx->pick.count, fx->pick.card);
+}
+
+static void pass_activation(Stream *io, BoardActivation *act) {
+    pass_u8(io, &act->active, 1u);
+    pass_u8(io, &act->side, BOARD_SIDES - 1u);
+    pass_u8(io, &act->trigger, 1u);
+    pass_u8(io, &act->effect, CARD_EFFECTS_MAX - 1u);
+    pass_ref(io, &act->card);
+    pass_subject(io, &act->event_card, &act->event_side);
+    pass_targets(io, &act->target_count, act->target);
+    pass_cards_of(io, &act->tribute_count, act->tribute, EFFECT_MAX_COST_CARDS);
+    pass_cards_of(io, &act->discard_count, act->discard, EFFECT_MAX_COST_CARDS);
 }
 
 static void pass_effects(Stream *io, BoardChain *fx) {
-    BoardActivation *act = &fx->act;
-    pass_u8(io, &fx->question, BOARD_ASK_ORDER);
+    pass_u8(io, &fx->question, BOARD_ASK_MATERIAL);
     pass_u8(io, &fx->asked_side, BOARD_SIDES - 1u);
     pass_u8(io, &fx->window, BOARD_WINDOW_ATTACK);
     pass_u8(io, &fx->window_side, BOARD_SIDES - 1u);
@@ -269,15 +309,11 @@ static void pass_effects(Stream *io, BoardChain *fx) {
     pass_u32(io, &fx->attack_slot, ORD_SLOTS - 1u);
     pass_u8(io, &fx->priority, BOARD_SIDES - 1u);
     pass_u8(io, &fx->passes, BOARD_SIDES);
-    pass_u8(io, &act->active, 1u);
-    pass_u8(io, &act->side, BOARD_SIDES - 1u);
-    pass_u8(io, &act->trigger, 1u);
-    pass_ref(io, &act->card);
-    pass_targets(io, &act->target_count, act->target);
-    pass_u32(io, &act->discard_count, EFFECT_MAX_DISCARD);
-    for (uint32_t i = 0u; !io->bad && i < act->discard_count; i++) {
-        pass_u32(io, &act->discard[i].value, IDS_MAX_INSTANCES);
-    }
+    pass_activation(io, &fx->act);
+    pass_u8(io, &fx->summon.kind, BOARD_SUMMON_CONTACT);
+    pass_u8(io, &fx->summon.side, BOARD_SIDES - 1u);
+    pass_ref(io, &fx->summon.monster);
+    pass_cards_of(io, &fx->summon.count, fx->summon.material, SOLVER_MAX_POSITIONS);
     pass_chain(io, fx);
     pass_u32(io, &fx->next_arrival, UINT32_MAX);
     pass_triggers(io, &fx->waiting_count, fx->waiting, BOARD_TRIGGERS_MAX);

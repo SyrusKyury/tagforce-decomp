@@ -15,7 +15,7 @@
 
 static MaterialCandidate cand(uint32_t inst, uint32_t def, uint8_t loc, uint8_t ctl, uint8_t race, uint8_t level)
 {
-    MaterialCandidate c = {inst, def, loc, ctl, race, level};
+    MaterialCandidate c = {inst, def, loc, ctl, race, level, 0u};
     return c;
 }
 
@@ -24,18 +24,18 @@ static const MaterialSlot FIXED = {1u, 0u, 777u, (uint8_t)PROC_TO_GRAVEYARD};
 
 static void test_slot_matcher_and_location(void)
 {
-    SlotConstraint k = {MAT_LOC_HAND | MAT_LOC_MONSTER, 0u, 0u, 0u, 0u};
-    CHECK(material_accepts(&FLEX, &k, &(MaterialCandidate){1u, 5u, 1u, 0u, 0u, 4u}, 0u) == MAT_OK);
-    CHECK(material_accepts(&FLEX, &k, &(MaterialCandidate){1u, 5u, 2u, 0u, 0u, 4u}, 0u) == MAT_OK);
-    CHECK(material_accepts(&FLEX, &k, &(MaterialCandidate){1u, 5u, 5u, 0u, 0u, 4u}, 0u) == MAT_REJECTED);        /* graveyard not allowed */
-    CHECK(material_accepts(&FIXED, &k, &(MaterialCandidate){1u, 5u, 1u, 0u, 0u, 4u}, 0u) == MAT_REJECTED);       /* wrong definition */
-    CHECK(material_accepts(&FIXED, &k, &(MaterialCandidate){1u, 777u, 1u, 0u, 0u, 4u}, 0u) == MAT_OK);
+    SlotConstraint k = {MAT_LOC_HAND | MAT_LOC_MONSTER, 0u, 0u, 0u, 0u, 0u};
+    CHECK(material_accepts(&FLEX, &k, &(MaterialCandidate){1u, 5u, 1u, 0u, 0u, 4u, 0u}, 0u) == MAT_OK);
+    CHECK(material_accepts(&FLEX, &k, &(MaterialCandidate){1u, 5u, 2u, 0u, 0u, 4u, 0u}, 0u) == MAT_OK);
+    CHECK(material_accepts(&FLEX, &k, &(MaterialCandidate){1u, 5u, 5u, 0u, 0u, 4u, 0u}, 0u) == MAT_REJECTED);        /* graveyard not allowed */
+    CHECK(material_accepts(&FIXED, &k, &(MaterialCandidate){1u, 5u, 1u, 0u, 0u, 4u, 0u}, 0u) == MAT_REJECTED);       /* wrong definition */
+    CHECK(material_accepts(&FIXED, &k, &(MaterialCandidate){1u, 777u, 1u, 0u, 0u, 4u, 0u}, 0u) == MAT_OK);
     PASS("a_flexible_slot_takes_any_card_a_constrained_one_only_its_definition_and_the_location_mask_applies");
 }
 
 static void test_level_race_and_owner(void)
 {
-    SlotConstraint k = {MAT_LOC_ALL, 3u, 6u, 2u, 1u};
+    SlotConstraint k = {MAT_LOC_ALL, 3u, 6u, 2u, 1u, 0u};
     MaterialCandidate ok = cand(1u, 5u, 2u, 0u, 2u, 4u);
     CHECK(material_accepts(&FLEX, &k, &ok, 0u) == MAT_OK);
     CHECK(material_accepts(&FLEX, &k, &ok, 1u) == MAT_REJECTED);                            /* own_only: controlled by player 0 */
@@ -51,12 +51,16 @@ static void test_level_race_and_owner(void)
     ok.race = 2u;
     ok.level = 12u;
     CHECK(material_accepts(&FLEX, &k, &ok, 0u) == MAT_OK);                                   /* no upper bound */
+    k.attribute = 5u;
+    CHECK(material_accepts(&FLEX, &k, &ok, 0u) == MAT_REJECTED);
+    ok.attribute = 5u;
+    CHECK(material_accepts(&FLEX, &k, &ok, 0u) == MAT_OK);
     PASS("level_range_race_and_ownership_are_checked_with_inclusive_bounds");
 }
 
 static void test_invalid_input_is_not_a_silent_no(void)
 {
-    SlotConstraint k = {MAT_LOC_ALL, 0u, 0u, 0u, 0u}, none = {0u, 0u, 0u, 0u, 0u}, inverted = {MAT_LOC_ALL, 5u, 3u, 0u, 0u};
+    SlotConstraint k = {MAT_LOC_ALL, 0u, 0u, 0u, 0u, 0u}, none = {0u, 0u, 0u, 0u, 0u, 0u}, inverted = {MAT_LOC_ALL, 5u, 3u, 0u, 0u, 0u};
     MaterialCandidate c = cand(1u, 5u, 2u, 0u, 0u, 4u), z = cand(0u, 5u, 2u, 0u, 0u, 4u);
     MaterialSlot empty = {0u, 1u, 0u, (uint8_t)PROC_KEEP};
     CHECK(material_accepts(NULL, &k, &c, 0u) == MAT_INVALID_ARGUMENT && material_accepts(&FLEX, NULL, &c, 0u) == MAT_INVALID_ARGUMENT);
@@ -117,6 +121,16 @@ static void test_group_arguments(void)
     PASS("bad_group_input_is_an_error_and_the_group_size_is_bounded");
 }
 
+static void test_from_field_rule(void)
+{
+    MaterialCandidate set[2] = {cand(1u, 5u, 1u, 0u, 0u, 4u), cand(2u, 6u, 1u, 0u, 0u, 4u)};
+    GroupRule one = {MAT_FROM_FIELD_AT_LEAST, 1u};
+    CHECK(group_check(&one, 1u, set, 2u) == MAT_REJECTED);
+    set[1].location = 2u;
+    CHECK(group_check(&one, 1u, set, 2u) == MAT_OK);
+    PASS("a_set_that_must_make_room_needs_a_card_from_the_monster_zone");
+}
+
 int main(void)
 {
     test_slot_matcher_and_location();
@@ -125,5 +139,6 @@ int main(void)
     test_group_rules();
     test_the_same_instance_never_passes_twice();
     test_group_arguments();
+    test_from_field_rule();
     return 0;
 }

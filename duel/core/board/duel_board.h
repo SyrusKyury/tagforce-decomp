@@ -15,17 +15,24 @@
  * board_active_seat reproduces its tables. board_zone turns (seat, kind) into the ZoneId of that
  * rule.
  *
- * What runs: shuffle, opening hands, draw, phases, ordinary summon with tributes, set Spell and
- * Trap cards, activations with costs and targets, chains, trigger effects, attacks, life points,
- * victory. An illegal action is refused before it reaches the journal and the decision stays open.
- * Every step is atomic over journal, generator AND board.
+ * What runs: shuffle, opening hands, draw, phases, ordinary summon with tributes, set monsters, flip
+ * summon, position changes, fusion, ritual and direct special summons, Spell and Trap cards that are
+ * spent or stay (continuous, equip, field), activations with costs and targets, chains, trigger and
+ * continuous effects, attacks, life points, victory. An illegal action is refused before it reaches
+ * the journal and the decision stays open. Every step is atomic over journal, generator AND board.
  *
- * Effects are data (duel_effect.h). An activation asks for its targets, then for its discards, and
+ * Effects are data (duel_effect.h). An activation asks for its targets, tributes and discards, and
  * only then pays and joins the chain. After an attack, a summon or an activation each side may
  * answer with a fast effect; two passes in a row close the window or resolve the chain, newest link
- * first. A side that has no legal answer is not asked. Triggers wait until the chain is over, their
- * sides order them, and they start the next chain. An attack whose target left the field does not
- * count: the attacker may attack again. If the attacker left, the attack ends.
+ * first. A link may ask for more cards while it resolves (a search, a fusion monster and its
+ * materials). A side that has no legal answer is not asked. Triggers wait until the chain is over,
+ * their sides order them, and they start the next chain. An attack whose target left the field does
+ * not count: the attacker may attack again. If the attacker left, the attack ends.
+ *
+ * Continuous effects are never stored: board_stats and board_passives read them from the face-up
+ * cards every time, so nothing has to be undone when a card leaves. A Spell or Trap effect does not
+ * reach a monster that is unaffected by it, at resolution and as a continuous effect alike; the
+ * activation stays legal (reference/knowledge, R6.28 to R6.31).
  *
  * Rules read in the reconstructed US code (static evidence, not observed in the running game):
  *   - the starting side draws on its first turn: duel_0883F3A0 (ai_0883F0DC.c) has no turn test;
@@ -43,13 +50,15 @@
  *   - the card of a negated link leaves the field when that link is reached: duel_link_negate
  *     (chain_resolve.c). The other Spell and Trap cards leave after the whole chain (U-BOARD-9).
  * Unknowns, engineering defaults: U-BOARD-3 a summoned monster may attack in the same turn;
- * U-BOARD-4 a face-up summon in defense position is allowed (the usual rule is a face-down set);
  * U-BOARD-7 the hand limit at the end of a turn was not found, so there is none.
- * U-BOARD-8 targets are chosen before discards, and the cost is paid when both are known;
+ * U-BOARD-8 targets are chosen before the cards that pay, and the cost is paid when both are known;
  * U-BOARD-10 when several replacements fit one movement the first by field position applies.
  * The original also has wins by card effects (reasons 3 to 8 of duel_0884D050): not modelled.
- * Not in this layer yet: set monsters, position changes, continuous, field and equip cards, the
- * summon procedures of summon/special and summon/fusion, responses at the end of a phase, and what
+ * U-BOARD-11 a monster changes position once per turn, not in the turn it arrived or attacked;
+ * U-BOARD-12 an effect turns a set monster up in defense position; fusion materials come from the
+ * hand and the field; the original fills the center zone first (duel_zone_order), this board the
+ * first free one.
+ * Not in this layer yet: unions, responses at the end of a phase, set field cards, and what
  * duel_effect.h lists as not expressible.
  *
  * Threading: one duel; not thread safe. No allocation. DuelSessionState is large (above 200 KB):
@@ -75,6 +84,7 @@
 #include "../status/time/duel_time.h"
 #include "../summon/history/duel_history.h"
 #include "../summon/ordinary/duel_ordinary.h"
+#include "../summon/solver/duel_solver.h"
 #include "duel_effect.h"
 
 #define BOARD_SIDES 2u
@@ -83,30 +93,107 @@
 #define BOARD_EVENT_ROOM                                                                           \
     32u /* free journal events required before an action is accepted; one action writes fewer */
 
+#define CARD_EFFECTS_MAX 4u
+#define CARD_AURAS_MAX 2u
+
+/* A continuous effect that changes where cards go: while the card is face up on the field, cards of
+ * `who` that would go to the zone `from` go to `to` instead (ZoneKind numbers). */
+typedef struct CardRedirect {
+    uint8_t active;
+    uint8_t who; /* an EffectSide */
+    uint8_t from;
+    uint8_t to;
+} CardRedirect;
+
+/* How a monster can be summoned besides the ordinary summon. */
+typedef enum CardRecipeKind {
+    CARD_RECIPE_NONE = 0,
+    CARD_RECIPE_FUSION, /* extra deck; by EFFECT_OP_FUSION_SUMMON, and directly when `contact` */
+    CARD_RECIPE_RITUAL, /* by EFFECT_OP_RITUAL_SUMMON; tributes with at least its level in total */
+    CARD_RECIPE_SPECIAL /* directly from the hand, by using the materials */
+} CardRecipeKind;
+
+typedef struct CardMaterial {
+    uint8_t count;
+    uint32_t definition;       /* 0 = any card the constraint accepts */
+    SlotConstraint constraint; /* `location_mask` 0 = the usual place of the recipe */
+} CardMaterial;
+
+typedef struct CardRecipe {
+    uint8_t kind;    /* a CardRecipeKind */
+    uint8_t consume; /* a ProcConsume, for the direct summons */
+    uint8_t contact; /* fusion only: 1 = direct summon with materials of the own field */
+    uint8_t slot_count;
+    CardMaterial slot[PROC_MAX_SLOTS];
+} CardRecipe;
+
 /* Printed facts of a card. The host supplies them; the board never guesses one. */
 typedef struct CardFacts {
     uint8_t is_monster;
     uint8_t special_only; /* no ordinary summon, and no revival before a proper summon */
-    uint32_t level;       /* 1..12 for a monster */
+    uint8_t race;         /* codes of duel/import/map/map_card.py; 0 for a Spell or Trap card */
+    uint8_t attribute;
+    uint32_t level; /* 1..12 for a monster */
     int32_t atk;
     int32_t def;
-    EffectPlan effect;
-    /* While this monster is on the field, cards of `redirect_who` that would go to the zone
-     * `redirect_from` go to `redirect_to` instead (ZoneKind numbers). */
-    uint8_t redirects;
-    uint8_t redirect_who; /* an EffectSide */
-    uint8_t redirect_from;
-    uint8_t redirect_to;
+    uint32_t archetypes; /* one bit each; the catalog gives them their meaning */
+    uint8_t effect_count;
+    uint8_t aura_count;
+    EffectPlan effect[CARD_EFFECTS_MAX]; /* a Spell or Trap card: the first is its activation */
+    EffectAura aura[CARD_AURAS_MAX];
+    CardRedirect redirect;
+    CardRecipe recipe;
 } CardFacts;
 
 /* Returns 0 and fills `out`, or nonzero for an unknown definition. Must be pure. */
 typedef int (*CardFactsFn)(const void *catalog, DefinitionId definition, CardFacts *out);
+
+struct DuelSessionState;
+
+/* What a scripted effect is told. `event_card` is 0 when there was no event or no subject. */
+typedef struct EffectCall {
+    InstanceId card;
+    DefinitionId definition;
+    uint8_t effect; /* index in CardFacts.effect, or in CardFacts.aura */
+    uint8_t side;   /* the side that uses the effect */
+    InstanceId event_card;
+    uint8_t event_side;
+    uint32_t target_count;
+    InstanceId target[EFFECT_MAX_TARGETS];
+    uint32_t pick_count;
+    InstanceId pick[EFFECT_MAX_TARGETS];
+} EffectCall;
+
+typedef struct ProposedOp {
+    EffectOp op; /* `on` is not used */
+    uint32_t card_count;
+    InstanceId card[2u * EFFECT_MAX_TARGETS + 1u];
+} ProposedOp;
+
+typedef struct EffectProposal {
+    uint32_t count;
+    ProposedOp op[EFFECT_MAX_PROPOSED];
+} EffectProposal;
+
+/* Hooks for scripted effects. All are pure functions of the session: same state, same answer. They
+ * get a card only from the call or from queries, and change nothing: the board applies what they
+ * propose, and refuses an operation on a card that is neither a target, a pick nor the source. */
+typedef struct EffectHooks {
+    int (*condition)(const void *data, const struct DuelSessionState *s, const EffectCall *call);
+    /* nonzero = the script failed: the link ends without any operation */
+    int (*resolve)(const void *data, const struct DuelSessionState *s, const EffectCall *call,
+                   EffectProposal *out);
+    /* the change an aura makes now; nonzero = failed, no change */
+    int (*aura)(const void *data, const struct DuelSessionState *s, const EffectCall *call,
+                int32_t *atk, int32_t *def);
+} EffectHooks;
 
 typedef struct CardCatalog {
     CardFactsFn facts;
     const void *data;
     uint64_t identity; /* names the exact catalog contents; a checkpoint restores only with the same
                           one */
+    EffectHooks hooks; /* needed only by catalogs with scripted effects */
 } CardCatalog;
 
 typedef enum BoardActionKind {
@@ -116,22 +203,27 @@ typedef enum BoardActionKind {
         2, /* param: attacking instance, target instance or 0 for a direct attack */
     BOARD_ACTION_NEXT_PHASE = 3,
     BOARD_ACTION_END_TURN = 4,
-    BOARD_ACTION_SUMMON_DEFENSE = 5, /* like BOARD_ACTION_SUMMON, in face-up defense position */
-    BOARD_ACTION_SET = 6,            /* param: Spell or Trap card of the hand, 0 */
-    BOARD_ACTION_ACTIVATE = 7,       /* param: card, 0. Targets and discards are asked afterwards */
-    BOARD_ACTION_PASS = 8,           /* no response, or no optional trigger */
-    BOARD_ACTION_CHOOSE = 9,         /* param: one target or one card to discard, 0 */
-    BOARD_ACTION_ORDER = 10 /* param: order of the triggers, 4 bits each from the lowest; 0 */
+    BOARD_ACTION_SET_MONSTER = 5, /* like BOARD_ACTION_SUMMON, face down in defense position */
+    BOARD_ACTION_SET = 6,         /* param: Spell or Trap card of the hand, 0 */
+    BOARD_ACTION_ACTIVATE = 7,  /* param: card, index of its effect. Choices are asked afterwards */
+    BOARD_ACTION_PASS = 8,      /* no response, or no optional trigger */
+    BOARD_ACTION_CHOOSE = 9,    /* param: one card, 0 */
+    BOARD_ACTION_ORDER = 10,    /* param: order of the triggers, 4 bits each from the lowest; 0 */
+    BOARD_ACTION_POSITION = 11, /* param: own monster, 0. A face-down one is flip summoned */
+    BOARD_ACTION_SPECIAL = 12   /* param: monster with a direct procedure, 0. Materials follow */
 } BoardActionKind;
 
 /* What the open decision asks. */
 typedef enum BoardQuestion {
-    BOARD_ASK_ACTION = 0, /* the turn player: summon, set, activate, attack, next phase, end */
+    BOARD_ASK_ACTION = 0, /* the turn player: any action that starts something */
     BOARD_ASK_RESPONSE,   /* activate a fast effect, or pass */
     BOARD_ASK_TRIGGER,    /* activate the optional trigger effect `queue[0]`, or pass */
-    BOARD_ASK_TARGET,     /* choose one target */
-    BOARD_ASK_DISCARD,    /* choose one card of the own hand */
-    BOARD_ASK_ORDER       /* order the simultaneous triggers of one side */
+    BOARD_ASK_ORDER,      /* order the simultaneous triggers of one side */
+    BOARD_ASK_TARGET,     /* from here on: choose one card */
+    BOARD_ASK_TRIBUTE,    /* a monster of the own side, as a cost */
+    BOARD_ASK_DISCARD,    /* a card of the own hand, as a cost */
+    BOARD_ASK_PICK,       /* a card the resolving effect works on */
+    BOARD_ASK_MATERIAL    /* a material or tribute of the summon that is being made */
 } BoardQuestion;
 
 /* The event that both sides may answer. */
@@ -150,31 +242,65 @@ typedef enum BoardFinish {
 
 #define BOARD_TRIGGERS_MAX 64u
 
-/* An activation whose targets and discards are being chosen. Nothing is paid or moved before all of
+/* An activation whose targets and costs are being chosen. Nothing is paid or moved before all of
  * them are known. */
 typedef struct BoardActivation {
     uint8_t active;
     uint8_t side;
     uint8_t trigger;
+    uint8_t effect; /* index in CardFacts.effect */
     CardRef card;
+    InstanceId event_card;
+    uint8_t event_side;
     uint32_t target_count;
     DeclaredTarget target[EFFECT_MAX_TARGETS];
+    uint32_t tribute_count;
+    InstanceId tribute[EFFECT_MAX_COST_CARDS];
     uint32_t discard_count;
-    InstanceId discard[EFFECT_MAX_DISCARD];
+    InstanceId discard[EFFECT_MAX_COST_CARDS];
 } BoardActivation;
 
 /* What a chain link needs to resolve besides the entry of the chain itself. */
 typedef struct BoardLink {
     CardRef card;
-    uint8_t negated; /* set and read while the chain resolves, never between steps */
+    uint8_t effect;
+    uint8_t negated;
+    uint8_t stays; /* the card stays on the field after the chain */
+    InstanceId event_card;
+    uint8_t event_side;
     uint32_t target_count;
     DeclaredTarget target[EFFECT_MAX_TARGETS];
 } BoardLink;
 
 typedef struct BoardTrigger {
-    PendingTrigger pending; /* key = instance id */
+    PendingTrigger pending; /* key = instance id * CARD_EFFECTS_MAX + effect index */
     CardRef card;
+    InstanceId event_card;
+    uint8_t event_side;
 } BoardTrigger;
+
+/* The choices of the link that is resolving. */
+typedef struct BoardPicks {
+    uint32_t count;
+    DeclaredTarget card[EFFECT_MAX_TARGETS];
+} BoardPicks;
+
+typedef enum BoardSummonKind {
+    BOARD_SUMMON_NONE = 0,
+    BOARD_SUMMON_FUSION, /* inside a resolving link */
+    BOARD_SUMMON_RITUAL, /* inside a resolving link */
+    BOARD_SUMMON_SPECIAL,
+    BOARD_SUMMON_CONTACT
+} BoardSummonKind;
+
+/* A summon whose materials are being chosen. */
+typedef struct BoardSummon {
+    uint8_t kind; /* a BoardSummonKind */
+    uint8_t side;
+    CardRef monster;
+    uint32_t count;
+    InstanceId material[SOLVER_MAX_POSITIONS];
+} BoardSummon;
 
 typedef struct BoardChain {
     uint8_t question;   /* a BoardQuestion; meaningful while a decision is open */
@@ -187,9 +313,12 @@ typedef struct BoardChain {
     uint8_t priority; /* the side asked next for a response */
     uint8_t passes;   /* passes in a row; two close the window or start the resolution */
     BoardActivation act;
-    Chain chain;
+    BoardSummon summon;
+    Chain chain;                     /* RESOLVING between steps only while a choice is open */
+    uint32_t link_count;             /* links of this chain, also those that already resolved */
     BoardLink link[CHAIN_MAX_LINKS]; /* parallel to chain.link */
-    uint32_t waiting_count;          /* triggers that wait for the next window, by arrival */
+    BoardPicks pick;
+    uint32_t waiting_count; /* triggers that wait for the next window, by arrival */
     BoardTrigger waiting[BOARD_TRIGGERS_MAX];
     uint32_t next_arrival;
     uint8_t ordered[ORDER_SEGMENTS];   /* 1: that side has chosen */
@@ -207,10 +336,14 @@ typedef struct DuelBoard {
         zones; /* index = side for field zones and graveyards, seat for hand, deck and extra */
     uint8_t owner_seat[IDS_MAX_INSTANCES];     /* indexed by instance id - 1 */
     uint32_t attacked_turn[IDS_MAX_INSTANCES]; /* turn of the last attack, 0 = never */
+    uint8_t attacks[IDS_MAX_INSTANCES];        /* attacks in `attacked_turn` */
     uint8_t in_defense[IDS_MAX_INSTANCES];     /* 1 = in defense position; 0 off the field */
-    uint8_t face_down[IDS_MAX_INSTANCES];      /* 1 = set Spell or Trap card */
-    uint32_t set_turn[IDS_MAX_INSTANCES];      /* turn it was set, 0 = not set */
-    uint32_t used_turn[IDS_MAX_INSTANCES];     /* turn of the last ignition effect, 0 = never */
+    uint8_t face_down[IDS_MAX_INSTANCES];      /* 1 = set card */
+    uint32_t set_turn[IDS_MAX_INSTANCES];      /* turn a Spell or Trap card was set, 0 = not set */
+    uint32_t position_turn[IDS_MAX_INSTANCES]; /* turn a monster arrived or last changed position */
+    uint32_t used_turn[IDS_MAX_INSTANCES];     /* turn of the bits in `used_effects` */
+    uint8_t used_effects[IDS_MAX_INSTANCES];   /* once-per-turn effects used, one bit each */
+    uint32_t equipped_to[IDS_MAX_INSTANCES];   /* instance this equip card is attached to, or 0 */
     TurnState turn;                            /* turn.player is a side */
     uint8_t phase_entered; /* 1 once the entry of turn.phase has been processed */
     OrdinaryState ordinary;
@@ -246,7 +379,8 @@ typedef struct BoardSetup {
     uint32_t max_turns; /* after this many turns the side with more life points wins; while they are
                            equal the duel goes on until they differ */
     uint64_t seed;
-    BoardDeck deck[TEAMS_MAX_PLAYERS]; /* one per seat */
+    BoardDeck deck[TEAMS_MAX_PLAYERS];  /* one per seat */
+    BoardDeck extra[TEAMS_MAX_PLAYERS]; /* fusion monsters; may be empty */
 } BoardSetup;
 
 typedef enum BoardStatus {
@@ -282,6 +416,25 @@ uint8_t board_active_seat(const DuelBoard *board, uint8_t side);
 /* The zone of `kind` that belongs to `seat`: its own hand, deck and extra deck; its side's field,
  * graveyard and banished pile. */
 ZoneId board_zone(const DuelBoard *board, uint8_t seat, ZoneKind kind);
+
+/* The ATK and DEF of a monster now: printed values, statuses and continuous effects, never below 0.
+ * For a card that is not on the field: the printed values. */
+int board_stats(const DuelSessionState *s, InstanceId card, int32_t *atk, int32_t *def);
+
+/* The EFFECT_PASSIVE_* rules that hold for a monster of the field. */
+uint32_t board_passives(const DuelSessionState *s, InstanceId card);
+
+/* Whether `card` passes `filter`; `source` is the card that asks. `printed` ignores
+ * everything that changed the values. */
+int board_passes_filter(const DuelSessionState *s, InstanceId source, const EffectFilter *filter,
+                        InstanceId card, int printed);
+
+/* Whether `seat` may know what `card` is: open cards, the own hand and extra deck, and the set
+ * cards of the own side. Nobody knows a deck. */
+int board_can_see(const DuelBoard *board, uint8_t seat, InstanceId card);
+
+/* Whether the facts of a card are complete and do not contradict each other. */
+int board_card_valid(const CardFacts *facts);
 
 /* Everything that must hold between steps, across all parts of the board. */
 int board_invariant_holds(const DuelSessionState *s);

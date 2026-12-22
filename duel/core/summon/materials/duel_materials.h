@@ -6,10 +6,12 @@
  *                  accepts nothing is a definition error, not a silent "no solution");
  *   level range    min..max (max 0 = no upper bound);
  *   race           0 = any, otherwise the exact race code;
+ *   attribute      0 = any, otherwise the exact attribute code;
  *   own_only       1 = the controller must be the summoning player.
  * The slot's own matcher (flexible or a definition id) is applied too. A GroupRule constrains the chosen set as a whole:
  *   MAT_ALL_SAME_RACE        all chosen cards share one race (param unused);
  *   MAT_LEVEL_SUM_AT_LEAST   the sum of levels is at least `param`;
+ *   MAT_FROM_FIELD_AT_LEAST  at least `param` chosen cards are in a monster zone (they make room for the summoned one);
  *   MAT_DISTINCT_DEFINITIONS no two chosen cards have the same definition.
  * Every function is a pure check: no state, no search. Choosing distinct instances is done by the solver (W08-F); group_check
  * also refuses a set that names the same instance twice, so a double use can never pass.
@@ -42,6 +44,7 @@ typedef struct MaterialCandidate {
     uint8_t controller;         /* 0 or 1 */
     uint8_t race;
     uint8_t level;
+    uint8_t attribute;
 } MaterialCandidate;
 
 typedef struct SlotConstraint {
@@ -50,9 +53,10 @@ typedef struct SlotConstraint {
     uint8_t level_max;          /* 0 = no upper bound */
     uint8_t race;               /* 0 = any */
     uint8_t own_only;
+    uint8_t attribute;          /* 0 = any */
 } SlotConstraint;
 
-typedef enum GroupRuleKind { MAT_ALL_SAME_RACE = 1, MAT_LEVEL_SUM_AT_LEAST, MAT_DISTINCT_DEFINITIONS } GroupRuleKind;
+typedef enum GroupRuleKind { MAT_ALL_SAME_RACE = 1, MAT_LEVEL_SUM_AT_LEAST, MAT_DISTINCT_DEFINITIONS, MAT_FROM_FIELD_AT_LEAST } GroupRuleKind;
 
 typedef struct GroupRule {
     GroupRuleKind kind;

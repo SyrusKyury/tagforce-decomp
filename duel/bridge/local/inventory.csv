@@ -17,3 +17,4 @@ duel_local.c/local_play,c17
 duel_local.c/synthetic_effect,c17
 duel_local.c/offer_cards,c17
 duel_local.c/answer_order,c17
+duel_local.c/hide_set_cards,c17

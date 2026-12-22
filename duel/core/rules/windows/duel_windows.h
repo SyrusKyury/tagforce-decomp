@@ -24,12 +24,18 @@
 #define CAUSE_BATTLE 4u
 #define CAUSE_RULE 8u
 #define CAUSE_DISCARD 16u
-#define CAUSE_ALL 31u
+/* how a summoned monster arrived */
+#define CAUSE_NORMAL_SUMMON 32u
+#define CAUSE_FLIP_SUMMON 64u
+#define CAUSE_SPECIAL_SUMMON 128u
+#define CAUSE_ALL 255u
 
 #define TRIG_MAX_DEFS 32u
 #define TRIG_MAX_PENDING 64u
 
-typedef enum EventKind { EV_DISCARDED = 1, EV_SENT_TO_GRAVEYARD, EV_SUMMONED, EV_DESTROYED } EventKind;
+typedef enum EventKind { EV_DISCARDED = 1, EV_SENT_TO_GRAVEYARD, EV_SUMMONED, EV_DESTROYED,
+                         EV_FLIPPED, EV_ATTACK_DECLARED, EV_PHASE_STARTED } EventKind;
+#define EV_KIND_LAST EV_PHASE_STARTED       /* EV_PHASE_STARTED is about no card: its instance is 0 */
 
 typedef struct GameEvent {
     uint32_t id;                /* nonzero */

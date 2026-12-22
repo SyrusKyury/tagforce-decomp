@@ -115,7 +115,7 @@ static void test_every_kind_maps_to_one_trace_kind(void)
 {
     CHECK(strcmp(journal_trace_kind(JOURNAL_KIND_DECISION), "decision") == 0 && strcmp(journal_trace_kind(JOURNAL_KIND_RNG), "rng") == 0);
     CHECK(strcmp(journal_trace_kind(JOURNAL_KIND_LIFE_POINTS), "event") == 0);
-    for (uint16_t k = JOURNAL_KIND_PHASE; k <= JOURNAL_KIND_RESOLVED; k++) {
+    for (uint16_t k = JOURNAL_KIND_PHASE; k <= JOURNAL_KIND_FLIPPED; k++) {
         CHECK(journal_trace_kind(k) != NULL && strcmp(journal_trace_kind(k), "event") == 0);
     }
     CHECK(journal_trace_kind(JOURNAL_KIND_HASH) == NULL && journal_trace_kind(15u) == NULL && journal_trace_kind(65535u) == NULL);

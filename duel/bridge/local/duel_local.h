@@ -62,6 +62,7 @@ typedef struct LocalResult {
     uint32_t partner_attacks;
     uint32_t foreign_hand_choices; /* choices naming a card outside the chooser's hand: must be 0 */
     uint32_t role_errors;          /* must be 0 */
+    uint32_t hidden_set_cards;     /* choices about a set card, shown without its identity */
     int32_t lp[BOARD_SIDES];
 } LocalResult;
 

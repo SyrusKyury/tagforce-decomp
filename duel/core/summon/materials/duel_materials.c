@@ -28,6 +28,9 @@ MatStatus material_accepts(const MaterialSlot *slot, const SlotConstraint *const
     if (constraint->race != 0u && candidate->race != constraint->race) {
         return MAT_REJECTED;
     }
+    if (constraint->attribute != 0u && candidate->attribute != constraint->attribute) {
+        return MAT_REJECTED;
+    }
     if (constraint->own_only && candidate->controller != player) {
         return MAT_REJECTED;
     }
@@ -64,6 +67,16 @@ MatStatus group_check(const GroupRule *rules, size_t rule_count, const MaterialC
                 sum += chosen[i].level;
             }
             if (sum < rules[r].param) {
+                return MAT_REJECTED;
+            }
+            break;
+        }
+        case MAT_FROM_FIELD_AT_LEAST: {
+            uint32_t from_field = 0u;
+            for (size_t i = 0u; i < chosen_count; i++) {
+                from_field += (1u << chosen[i].location) == MAT_LOC_MONSTER ? 1u : 0u;
+            }
+            if (from_field < rules[r].param) {
                 return MAT_REJECTED;
             }
             break;

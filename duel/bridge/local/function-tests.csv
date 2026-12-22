@@ -18,3 +18,4 @@ duel_local.c/local_play,c17,bad_configurations_are_refused,Bad input refused,Thr
 duel_local.c/synthetic_effect,c17,the_synthetic_catalog_follows_its_formula_and_refuses_other_cards,Valid plans,Plan of another card
 duel_local.c/offer_cards,c17,solo_and_tag_duels_finish_with_registered_events_and_can_be_saved,Only what the board accepts,Illegal activation
 duel_local.c/answer_order,c17,solo_and_tag_duels_finish_with_registered_events_and_can_be_saved,Arrival order,Duel stops
+duel_local.c/hide_set_cards,c17,solo_and_tag_duels_finish_with_registered_events_and_can_be_saved,Set cards of the opponent unknown,Identity shown to the AI

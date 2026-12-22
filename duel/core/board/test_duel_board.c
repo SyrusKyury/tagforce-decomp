@@ -35,7 +35,7 @@ static int facts(const void *catalog, DefinitionId definition, CardFacts *out) {
     return out->level < 1u || out->level > 12u;
 }
 
-static const CardCatalog CATALOG = {facts, NULL, 77u};
+static const CardCatalog CATALOG = {facts, NULL, 77u, {NULL, NULL, NULL}};
 
 static BoardSetup setup_with(uint8_t seats, const uint32_t *definition_of_seat) {
     BoardSetup setup;
@@ -459,15 +459,16 @@ static int guard_facts(const void *catalog, DefinitionId definition, CardFacts *
 static void test_defense_position(void) {
     static const uint32_t CARDS[2] = {4100u, 4150u};
     BoardSetup setup = setup_with(2u, CARDS);
-    const CardCatalog guarded = {guard_facts, NULL, 77u};
+    const CardCatalog guarded = {guard_facts, NULL, 77u, {NULL, NULL, NULL}};
     CHECK(board_start(&duel, &setup, &guarded) == BOARD_OK &&
           board_advance(&duel) == BOARD_WAITING);
     InstanceId wall = first_in_hand(&duel);
-    Action probe = {BOARD_ACTION_SUMMON_DEFENSE, {wall.value, 0u}};
+    Action probe = {BOARD_ACTION_SET_MONSTER, {wall.value, 0u}};
     CHECK(board_action_legal(&duel, &probe) && duel.board.in_defense[wall.value - 1u] == 0u);
-    CHECK(act(&duel, BOARD_ACTION_SUMMON_DEFENSE, wall.value, 0u) == BOARD_WAITING);
+    CHECK(act(&duel, BOARD_ACTION_SET_MONSTER, wall.value, 0u) == BOARD_WAITING);
     CHECK(duel.board.in_defense[wall.value - 1u] == 1u &&
-          events_of(&duel, JOURNAL_KIND_POSITION) == 1u && !board_action_legal(&duel, &probe));
+          events_of(&duel, JOURNAL_KIND_SET) == 1u && duel.board.face_down[wall.value - 1u] == 1u &&
+          !board_action_legal(&duel, &probe));
     save_and_restore(&duel, &other);
     CHECK(other.board.in_defense[wall.value - 1u] == 1u);
     CHECK(act(&duel, BOARD_ACTION_END_TURN, 0u, 0u) == BOARD_WAITING);
@@ -498,7 +499,7 @@ static void test_defense_position(void) {
     /* a monster in defense position cannot attack */
     CHECK(act(&duel, BOARD_ACTION_END_TURN, 0u, 0u) == BOARD_WAITING);
     wall = first_in_hand(&duel);
-    CHECK(act(&duel, BOARD_ACTION_SUMMON_DEFENSE, wall.value, 0u) == BOARD_WAITING);
+    CHECK(act(&duel, BOARD_ACTION_SET_MONSTER, wall.value, 0u) == BOARD_WAITING);
     CHECK(act(&duel, BOARD_ACTION_NEXT_PHASE, 0u, 0u) == BOARD_WAITING);
     CHECK(act(&duel, BOARD_ACTION_ATTACK, wall.value, foe.value) == BOARD_ILLEGAL);
     duel.board.in_defense[duel.board.ids.count - 1u] = 1u;

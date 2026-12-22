@@ -71,6 +71,10 @@ uint32_t sched_cancel(Schedule *s, StatusId status);
 
 TimeStatus time_fire(Schedule *s, StatusStore *store, const TimeEvent *ev, TimeResult *out);
 
+/* Drops what is over: expired statuses and deadlines that fired or were cancelled. The rest keeps its order and gets new,
+ * smaller ids, in the store and in the schedule, so no caller may keep a StatusId across this call. */
+TimeStatus time_compact(Schedule *s, StatusStore *store);
+
 /* Entries still waiting. */
 uint32_t sched_pending(const Schedule *s);
 

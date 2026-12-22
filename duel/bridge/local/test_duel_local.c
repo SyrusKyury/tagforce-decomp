@@ -41,8 +41,8 @@ static void test_card_values(void) {
           LOCAL_CATALOG.facts(NULL, (DefinitionId){17u}, &facts) != 0);
     for (uint32_t d = 1u; d <= 16u; d++) {
         CHECK(LOCAL_CATALOG.facts(NULL, (DefinitionId){d}, &facts) == 0 &&
-              facts.is_monster == (d <= 10u) && effect_plan_valid(&facts.effect, facts.is_monster));
-        CHECK((facts.effect.timing != EFFECT_NONE) == (d <= 2u || d > 10u));
+              facts.is_monster == (d <= 10u) && board_card_valid(&facts));
+        CHECK((facts.effect_count != 0u) == (d <= 2u || d > 10u));
     }
     PASS("the_synthetic_catalog_follows_its_formula_and_refuses_other_cards");
 }
@@ -52,6 +52,7 @@ static void test_many_duels(void) {
     uint32_t defended = 0u;
     uint32_t ended[JOURNAL_LINK_NO_TARGET + 1u] = {0u};
     uint32_t sets = 0u;
+    uint32_t hidden = 0u;
     for (uint8_t seats = 2u; seats <= 4u; seats = (uint8_t)(seats + 2u)) {
         for (uint64_t seed = 1u; seed <= 40u; seed++) {
             LocalConfig c = cfg(seats, seed);
@@ -64,7 +65,7 @@ static void test_many_duels(void) {
             for (uint32_t i = 0u; i < duel.session.core.journal.committed; i++) {
                 uint16_t kind = duel.session.core.journal.events[i].kind;
                 CHECK(journal_trace_kind(kind) != NULL); /* only registered codes */
-                defended += kind == JOURNAL_KIND_POSITION ? 1u : 0u;
+                defended += kind == JOURNAL_KIND_FLIPPED ? 1u : 0u;
                 sets += kind == JOURNAL_KIND_SET ? 1u : 0u;
                 if (kind == JOURNAL_KIND_RESOLVED) {
                     ended[duel.session.core.journal.events[i].value[1]]++;
@@ -72,6 +73,7 @@ static void test_many_duels(void) {
             }
             CHECK(r.reason != BOARD_RUNNING && r.reason <= BOARD_TURN_LIMIT);
             reasons[r.reason]++;
+            hidden += r.hidden_set_cards;
             restored.catalog = LOCAL_CATALOG;
             CHECK(board_cp_write(&duel.session, saved, sizeof saved, &n) == BOARD_CP_OK);
             CHECK(board_cp_restore(&restored, &scratch, saved, n) == BOARD_CP_OK);
@@ -79,7 +81,7 @@ static void test_many_duels(void) {
                   memcmp(saved, again, n) == 0);
         }
     }
-    CHECK(reasons[BOARD_WON_BY_LIFE_POINTS] > 0u && defended > 0u && sets > 0u);
+    CHECK(reasons[BOARD_WON_BY_LIFE_POINTS] > 0u && defended > 0u && sets > 0u && hidden > 0u);
     CHECK(ended[JOURNAL_LINK_DONE] > 0u && ended[JOURNAL_LINK_NEGATED] > 0u);
     PASS("solo_and_tag_duels_finish_with_registered_events_and_can_be_saved");
 }

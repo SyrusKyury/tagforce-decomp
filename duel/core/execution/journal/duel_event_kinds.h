@@ -24,13 +24,15 @@ typedef enum JournalKind {
     JOURNAL_KIND_MOVED = 24,        /* value: instance, final zone kind | causes << 8 (rules/windows); a card that left its place and
                                        was not destroyed, or was destroyed and went elsewhere than the graveyard */
     JOURNAL_KIND_SET = 25,          /* value: instance, slot */
-    JOURNAL_KIND_ACTIVATED = 26,    /* value: instance, chain link id */
+    JOURNAL_KIND_ACTIVATED = 26,    /* value: instance, chain link id * 4 + index of the effect */
     JOURNAL_KIND_RESOLVED = 27,     /* value: chain link id, a JournalLinkEnd code */
+    JOURNAL_KIND_FLIPPED = 28,      /* value: instance, causes (rules/windows); a face-down monster was turned up */
     JOURNAL_KIND_FINISHED = 21      /* value: winning side (2 = draw), reason */
 } JournalKind;
 
-/* How a chain link ended: its operations ran, it was negated, or its targets were gone. */
-typedef enum JournalLinkEnd { JOURNAL_LINK_DONE = 1, JOURNAL_LINK_NEGATED = 2, JOURNAL_LINK_NO_TARGET = 3 } JournalLinkEnd;
+/* How a chain link ended: its operations ran, it was negated, its targets were gone, or its script failed. */
+typedef enum JournalLinkEnd { JOURNAL_LINK_DONE = 1, JOURNAL_LINK_NEGATED = 2, JOURNAL_LINK_NO_TARGET = 3,
+                               JOURNAL_LINK_SCRIPT_FAILED = 4 } JournalLinkEnd;
 
 typedef enum JournalLifePoints { JOURNAL_LP_GAIN = 1, JOURNAL_LP_LOSS = 2 } JournalLifePoints;
 

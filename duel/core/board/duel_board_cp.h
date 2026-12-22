@@ -6,7 +6,7 @@
  * (../status/checkpoint) and adds everything else, so a restored duel continues exactly like one
  * that was never interrupted.
  *
- * Format (version 3): "TFBD", version, catalog identity (u64), body length, body, SHA-256 of all
+ * Format (version 4): "TFBD", version, catalog identity (u64), body length, body, SHA-256 of all
  * the bytes before it. Integers are little-endian u32 unless noted; no struct padding is written.
  * One function describes the body for both directions, so writing and reading cannot disagree about
  * the order. Reading checks size, magic, version, catalog identity and hash, then every field
@@ -27,7 +27,7 @@
 
 #include "duel_board.h"
 
-#define BOARD_CP_VERSION 3u  /* 3 added effects, chains and set cards */
+#define BOARD_CP_VERSION 4u  /* 4: several effects per card, equips, set monsters, summons */
 #define BOARD_CP_MAX 524288u /* a full journal, a full status layer and 1024 cards fit */
 
 typedef enum BoardCpStatus {

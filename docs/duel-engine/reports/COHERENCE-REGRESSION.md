@@ -86,15 +86,16 @@ the first "until the end of the turn" effect could not be loaded. Fixed, with a 
 Evidence: 15 scenario tests and random duels in which one copy is saved and restored before every decision and must end in the same bytes.
 Damaged files that pass the hash are restored and played on under the sanitizers.
 
-### Still to connect before cards can be written as content
+### More rules (second step)
 
-1. `duel_session_*` (`bridge/header`) is a stub. `DuelCreateParams` has no field for the decks, so it needs a decision on the interface first.
-2. The content packages and the importer are Python only: no loader turns them into the `CardFacts` and `EffectPlan` of the board.
-3. Lua operations know only life points; `ops_resolve` must be able to propose the operations of `EffectOpKind`.
-4. `summon/special`, `summon/fusion`, `summon/materials`, `summon/solver`, `summon/destinations`: the extra deck is empty and no action uses them.
-5. `status/grants`, `status/suspend`, `status/copy`, `state/control`: no operation reaches them.
-6. Rules not modelled: set monsters, flip and position changes, continuous, field and equip cards, protections and immunities, attack
-   permissions, piercing and prevented damage, negated summons, responses at the end of a phase.
+- A card has up to 4 effects and 2 continuous effects. An effect may pick cards while it resolves.
+- Set monsters, flip summon, position changes; continuous, equip and field cards; effects from the hand and the graveyard; tributes and
+  the card itself as a cost; phase, flip and attack triggers.
+- Passive rules: cannot attack, cannot change position, not targeted, not destroyed (by battle, by effects), unaffected by Spell or Trap
+  cards, direct attack, two attacks, piercing, no battle damage.
+- Fusion, ritual and direct special summons through `summon/solver`, `summon/materials`, `summon/special`.
+- `CardCatalog.hooks`: conditions, operations and continuous values may come from a script. The board checks what a script proposes.
+- Removed: the face-up summon in defense position (it was U-BOARD-4); a monster is set face down instead.
 
 ## Compatibility
 

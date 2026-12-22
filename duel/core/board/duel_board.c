@@ -4,9 +4,6 @@
 #include <string.h>
 
 #include "../rules/battle/duel_battle.h"
-#include "../state/stale/duel_stale.h"
-#include "../status/recompute/duel_recompute.h"
-#include "../summon/denied/duel_denied.h"
 #include "duel_board_internal.h"
 
 /* The two phase enumerations describe the same phases; the summon rules count from 1 so that 0 is
@@ -19,21 +16,9 @@ _Static_assert((int)PHASE_DRAW + 1 == (int)ORD_PHASE_DRAW &&
                    (int)PHASE_END + 1 == (int)ORD_PHASE_END,
                "turn phases and summon phases must stay in step");
 
-/* An action whose legality has been established, with the references it needs. */
-typedef struct CheckedAction {
-    uint16_t kind;
-    uint8_t side;
-    InstanceId card; /* summoned card or attacker */
-    uint32_t level;
-    uint32_t tribute_count;
-    InstanceId tribute[ORD_SLOTS];
-    InstanceId target; /* zero = direct attack */
-    uint32_t target_slot;
-} CheckedAction;
-
 typedef struct ActionStep {
     DuelSessionState *session;
-    const CheckedAction *action;
+    const Action *action;
 } ActionStep;
 
 typedef struct BattleValues {
@@ -95,7 +80,8 @@ static int announce_partner(DuelBoard *board, StepContext *ctx) {
     return board_emit(ctx, JOURNAL_KIND_PARTNER, now, board->turn.turn, before);
 }
 
-static int enter_phase(DuelBoard *board, StepContext *ctx) {
+static int enter_phase(DuelSessionState *s, StepContext *ctx) {
+    DuelBoard *board = &s->board;
     TurnState *turn = &board->turn;
     if (turn->phase == PHASE_DRAW) {
         ordinary_new_turn(&board->ordinary, turn->player);
@@ -107,8 +93,12 @@ static int enter_phase(DuelBoard *board, StepContext *ctx) {
         !fire_time(board, TIME_PHASE_ENTER)) {
         return 0;
     }
-    return turn->phase != PHASE_DRAW ||
-           (announce_partner(board, ctx) && board_draw(board, ctx, turn->player));
+    if (turn->phase == PHASE_DRAW &&
+        (!announce_partner(board, ctx) || !board_draw(board, ctx, turn->player))) {
+        return 0;
+    }
+    return board->finish != BOARD_RUNNING ||
+           board_raise(s, EV_PHASE_STARTED, CAUSE_RULE, (InstanceId){0u}, turn->player);
 }
 
 static int close_turn(DuelBoard *board, StepContext *ctx) {
@@ -140,7 +130,7 @@ static int run_phase(DuelSessionState *s, StepContext *ctx, RuleOutput *out) {
             return 0;
         }
     } else if (!board->phase_entered) {
-        if (!enter_phase(board, ctx)) {
+        if (!enter_phase(s, ctx)) {
             return 0;
         }
     } else if (phase_asks(board->turn.phase)) {
@@ -196,174 +186,146 @@ BoardStatus board_advance(DuelSessionState *s) {
     }
 }
 
-static int check_summon(const DuelSessionState *s, const Action *action, CheckedAction *out) {
+static int check_attack(const DuelSessionState *s, const Action *action) {
     const DuelBoard *board = &s->board;
-    uint8_t seat = board_active_seat(board, out->side);
-    ZoneId hand = board_zone(board, seat, ZONE_HAND);
-    ZoneId at = {0u, 0u};
-    CardFacts facts;
-    OrdinaryDecision verdict;
-    out->card.value = action->param[0];
-    if (action->param[1] >= (1u << ORD_SLOTS) ||
-        zones_locate(&board->zones, out->card, &at) != ZONES_OK || at.kind != hand.kind ||
-        at.player != hand.player || !board_facts(s, out->card, &facts) || !facts.is_monster ||
-        facts.special_only) {
+    uint8_t side = board->turn.player;
+    uint8_t defender = (uint8_t)(1u - side);
+    InstanceId card = {action->param[0]};
+    InstanceId target = {action->param[1]};
+    if (board->turn.phase != PHASE_BATTLE || board->turn.turn < 2u || card.value == 0u ||
+        monster_slot(board, side, card) == ORD_SLOTS) {
         return 0;
     }
-    for (uint32_t slot = 0u; slot < ORD_SLOTS; slot++) {
-        if ((action->param[1] >> slot & 1u) == 0u) {
-            continue;
-        }
-        if (zones_at(&board->zones, board_side_zone(out->side, ZONE_MONSTER), slot,
-                     &out->tribute[out->tribute_count]) != ZONES_OK) {
-            return 0;
-        }
-        out->tribute_count++;
-    }
-    out->level = facts.level;
-    uint32_t free_slots =
-        ORD_SLOTS - zones_count(&board->zones, board_side_zone(out->side, ZONE_MONSTER));
-    return board->summons.count < HISTORY_MAX &&
-           ordinary_check(&board->ordinary, out->side, out->level, out->tribute_count, free_slots,
-                          &verdict) == ORD_ALLOWED;
-}
-
-static int check_attack(const DuelSessionState *s, const Action *action, CheckedAction *out) {
-    const DuelBoard *board = &s->board;
-    uint8_t defender = (uint8_t)(1u - out->side);
-    out->card.value = action->param[0];
-    out->target.value = action->param[1];
-    if (board->turn.phase != PHASE_BATTLE || board->turn.turn < 2u || out->card.value == 0u ||
-        monster_slot(board, out->side, out->card) == ORD_SLOTS ||
-        board->attacked_turn[out->card.value - 1u] == board->turn.turn ||
-        board->in_defense[out->card.value - 1u]) {
+    uint32_t i = card.value - 1u;
+    uint32_t passives = board_passives(s, card);
+    uint32_t allowed = (passives & EFFECT_PASSIVE_TWO_ATTACKS) != 0u ? 2u : 1u;
+    if (board->in_defense[i] || (passives & EFFECT_PASSIVE_CANNOT_ATTACK) != 0u ||
+        (board->attacked_turn[i] == board->turn.turn && board->attacks[i] >= allowed)) {
         return 0;
     }
-    if (out->target.value == 0u) {
-        return zones_count(&board->zones, board_side_zone(defender, ZONE_MONSTER)) == 0u;
+    if (target.value == 0u) {
+        return zones_count(&board->zones, board_side_zone(defender, ZONE_MONSTER)) == 0u ||
+               (passives & EFFECT_PASSIVE_DIRECT_ATTACK) != 0u;
     }
-    out->target_slot = monster_slot(board, defender, out->target);
-    return out->target_slot != ORD_SLOTS;
+    return monster_slot(board, defender, target) != ORD_SLOTS;
 }
 
-/* Pure: decides legality and collects what the application needs. */
-static int check_action(const DuelSessionState *s, const Action *action, CheckedAction *out) {
-    memset(out, 0, sizeof *out);
-    out->kind = action->kind;
-    out->side = s->board.turn.player;
-    out->card.value = action->param[0];
-    if (s->board.fx.question != BOARD_ASK_ACTION) {
+/* Pure: whether the rules allow the action now. */
+static int check_action(const DuelSessionState *s, const Action *action) {
+    const DuelBoard *board = &s->board;
+    uint8_t side = board->turn.player;
+    InstanceId card = {action->param[0]};
+    int plain = action->param[1] == 0u;
+    int main = board->turn.phase == PHASE_MAIN1 || board->turn.phase == PHASE_MAIN2;
+    if (board->fx.question != BOARD_ASK_ACTION) {
         return board_answer_legal(s, action);
     }
     switch (action->kind) {
     case BOARD_ACTION_SUMMON:
-    case BOARD_ACTION_SUMMON_DEFENSE:
-        return check_summon(s, action, out);
+    case BOARD_ACTION_SET_MONSTER:
+        return board_can_summon(s, side, card, action->param[1]);
     case BOARD_ACTION_ATTACK:
-        return check_attack(s, action, out);
+        return check_attack(s, action);
     case BOARD_ACTION_SET:
-        return action->param[1] == 0u &&
-               (s->board.turn.phase == PHASE_MAIN1 || s->board.turn.phase == PHASE_MAIN2) &&
-               board_can_set(s, out->side, out->card);
+        return plain && main && board_can_set(s, side, card);
     case BOARD_ACTION_ACTIVATE:
-        return action->param[1] == 0u && board_can_activate(s, out->side, out->card);
+        return board_can_activate(s, side, card, action->param[1]);
+    case BOARD_ACTION_POSITION:
+        return plain && board_can_change_position(s, side, card);
+    case BOARD_ACTION_SPECIAL:
+        return plain && board_can_special(s, side, card);
     case BOARD_ACTION_NEXT_PHASE:
     case BOARD_ACTION_END_TURN:
-        return action->param[0] == 0u && action->param[1] == 0u;
+        return card.value == 0u && plain;
     default:
         return 0;
     }
 }
 
 int board_action_legal(const DuelSessionState *s, const Action *action) {
-    CheckedAction checked;
     return s != NULL && action != NULL && s->catalog.facts != NULL && !s->faulted &&
-           s->board.finish == BOARD_RUNNING && s->core.pending.active &&
-           check_action(s, action, &checked);
+           s->board.finish == BOARD_RUNNING && s->core.pending.active && check_action(s, action);
 }
 
-static int apply_summon(DuelSessionState *s, StepContext *ctx, const CheckedAction *action) {
-    DuelBoard *board = &s->board;
-    SummonAttempt attempt;
-    OrdinaryDecision verdict;
-    CardRef summoned;
-    uint32_t free_slots =
-        ORD_SLOTS - zones_count(&board->zones, board_side_zone(action->side, ZONE_MONSTER));
-    if (ordinary_commit(&board->ordinary, action->side, action->level, action->tribute_count,
-                        free_slots, &verdict) != ORD_ALLOWED ||
-        attempt_init(&attempt, verdict.window) != ATT_OK) {
-        return 0;
-    }
-    for (uint32_t i = 0u; i < action->tribute_count; i++) {
-        if (!board_move_card(s, ctx, action->tribute[i], ZONE_GRAVEYARD, CAUSE_RULE, 0)) {
-            return 0;
-        }
-    }
-    uint32_t slot = board_free_slot(board, board_side_zone(action->side, ZONE_MONSTER));
-    if (action->kind == BOARD_ACTION_SUMMON_DEFENSE) {
-        board->in_defense[action->card.value - 1u] = 1u;
-        if (!board_emit(ctx, JOURNAL_KIND_POSITION, action->side, action->card.value, 2u)) {
-            return 0;
-        }
-    }
-    return attempt_pay(&attempt, action->tribute_count) == ATT_OK &&
-           stale_leave_and_return(&board->ids, &board->zones, action->card,
-                                  board_side_zone(action->side, ZONE_MONSTER), slot,
-                                  &summoned) == STALE_OK &&
-           attempt_complete(&attempt) == ATT_OK &&
-           history_record(&board->summons, ctx->journal, &attempt, summoned.instance.value,
-                          summoned.incarnation.value, action->side, ORIGIN_DIRECT,
-                          0u) == HISTORY_OK &&
-           board_raise(s, EV_SUMMONED, CAUSE_RULE, action->card, action->side) &&
-           board_open_window(board, BOARD_WINDOW_SUMMON, action->side, action->card);
-}
-
-/* BattleReadFn: the effective ATK of the attacker, and the ATK or DEF of the target by its
- * position. */
+/* BattleReadFn: the ATK of the attacker, and the ATK or DEF of the target by its position. */
 static int read_battle_values(void *user, int32_t *attacker_atk, int32_t *target_value) {
     const BattleValues *values = (const BattleValues *)user;
-    const DuelSessionState *s = values->session;
-    CardFacts facts;
-    Effective effective;
-    if (!board_facts(s, values->battle->attacker.instance, &facts) ||
-        status_effective(&s->board.statuses, values->battle->attacker, STATUS_ATK, facts.atk,
-                         &effective) != RECOMPUTE_OK) {
+    const Battle *battle = values->battle;
+    int32_t atk = 0;
+    int32_t def = 0;
+    if (!board_stats(values->session, battle->attacker.instance, attacker_atk, &def)) {
         return 1;
     }
-    *attacker_atk = effective.value;
     *target_value = 0;
-    if (values->battle->mode == TARGET_DIRECT) {
+    if (battle->mode == TARGET_DIRECT) {
         return 0;
     }
-    CardRef target = values->battle->target.target[0].held;
-    int defends = values->battle->mode == TARGET_DEFENSE;
-    if (!board_facts(s, target.instance, &facts) ||
-        status_effective(&s->board.statuses, target, defends ? STATUS_DEF : STATUS_ATK,
-                         defends ? facts.def : facts.atk, &effective) != RECOMPUTE_OK) {
+    if (!board_stats(values->session, battle->target.target[0].held.instance, &atk, &def)) {
         return 1;
     }
-    *target_value = effective.value;
+    *target_value = battle->mode == TARGET_DEFENSE ? def : atk;
     return 0;
 }
 
 /* Declares the attack and opens the window for responses. */
-static int apply_attack(DuelBoard *board, StepContext *ctx, const CheckedAction *action) {
+static int apply_attack(DuelSessionState *s, StepContext *ctx, const Action *action) {
+    DuelBoard *board = &s->board;
     BoardChain *fx = &board->fx;
+    uint8_t side = board->turn.player;
+    InstanceId card = {action->param[0]};
+    InstanceId target = {action->param[1]};
+    uint32_t i = card.value - 1u;
     memset(&fx->attack_target, 0, sizeof fx->attack_target);
-    fx->attack_slot = action->target_slot;
-    board->attacked_turn[action->card.value - 1u] = board->turn.turn;
-    return (action->target.value == 0u ||
-            board_current_ref(board, action->target, &fx->attack_target)) &&
-           board_emit(ctx, JOURNAL_KIND_ATTACK, action->side, action->card.value,
-                      action->target.value) &&
-           board_open_window(board, BOARD_WINDOW_ATTACK, action->side, action->card);
+    fx->attack_slot = 0u;
+    if (board->attacked_turn[i] != board->turn.turn) {
+        board->attacks[i] = 0u;
+    }
+    board->attacked_turn[i] = board->turn.turn;
+    board->attacks[i]++;
+    if (target.value != 0u) {
+        fx->attack_slot = monster_slot(board, (uint8_t)(1u - side), target);
+        if (fx->attack_slot == ORD_SLOTS || !board_current_ref(board, target, &fx->attack_target)) {
+            return 0;
+        }
+    }
+    return board_emit(ctx, JOURNAL_KIND_ATTACK, side, card.value, target.value) &&
+           board_open_window(board, BOARD_WINDOW_ATTACK, side, card) &&
+           board_raise(s, EV_ATTACK_DECLARED, CAUSE_BATTLE, card, side);
+}
+
+/* What continuous effects change in the result of the damage calculation. */
+static void apply_battle_rules(const DuelSessionState *s, const Battle *battle,
+                               DamageOutcome *outcome) {
+    uint32_t attacker = board_passives(s, battle->attacker.instance);
+    uint32_t target = 0u;
+    if (battle->mode != TARGET_DIRECT) {
+        target = board_passives(s, battle->target.target[0].held.instance);
+    }
+    if (battle->mode == TARGET_DEFENSE && (attacker & EFFECT_PASSIVE_PIERCING) != 0u &&
+        battle->dmg.frozen_atk > battle->dmg.frozen_value) {
+        outcome->damage = (uint32_t)(battle->dmg.frozen_atk - battle->dmg.frozen_value);
+        outcome->damaged_player = battle->defender_player;
+    }
+    if ((attacker & EFFECT_PASSIVE_NO_BATTLE_DESTRUCTION) != 0u) {
+        outcome->attacker_destroyed = 0u;
+    }
+    if ((target & EFFECT_PASSIVE_NO_BATTLE_DESTRUCTION) != 0u) {
+        outcome->target_destroyed = 0u;
+    }
+    uint32_t loser = outcome->damaged_player == battle->attacker_player ? attacker : target;
+    if ((loser & EFFECT_PASSIVE_NO_BATTLE_DAMAGE) != 0u) {
+        outcome->damage = 0u;
+    }
 }
 
 /* Damage first, then the destroyed monsters; nobody leaves when the damage ended the duel. */
 static int apply_outcome(DuelSessionState *s, StepContext *ctx, const Battle *battle) {
     DamageOutcome outcome;
-    if (battle_result(battle, &outcome) != BATTLE_OK ||
-        !board_lose_life_points(&s->board, ctx, outcome.damaged_player, outcome.damage)) {
+    if (battle_result(battle, &outcome) != BATTLE_OK) {
+        return 0;
+    }
+    apply_battle_rules(s, battle, &outcome);
+    if (!board_lose_life_points(&s->board, ctx, outcome.damaged_player, outcome.damage)) {
         return 0;
     }
     if (s->board.finish != BOARD_RUNNING) {
@@ -376,23 +338,28 @@ static int apply_outcome(DuelSessionState *s, StepContext *ctx, const Battle *ba
                             CAUSE_BATTLE, 1));
 }
 
+/* The attack did not take place: it does not count for its monster. */
+static int take_attack_back(DuelBoard *board, InstanceId attacker) {
+    board->attacks[attacker.value - 1u]--;
+    return 1;
+}
+
 int board_resolve_attack(DuelSessionState *s, StepContext *ctx) {
     DuelBoard *board = &s->board;
     const BoardChain *fx = &board->fx;
+    CardRef attacker = fx->window_card;
     CardRef target = fx->attack_target;
     uint8_t defender = (uint8_t)(1u - fx->window_side);
     TargetMode mode = TARGET_DIRECT;
     if (target.instance.value != 0u) {
         mode = board->in_defense[target.instance.value - 1u] ? TARGET_DEFENSE : TARGET_ATTACK;
-    } else if (zones_count(&board->zones, board_side_zone(defender, ZONE_MONSTER)) != 0u) {
-        mode = TARGET_ATTACK; /* a monster appeared in front of a direct attack */
-    }
-    if (mode != TARGET_DIRECT && target.instance.value == 0u) {
-        board->attacked_turn[fx->window_card.instance.value - 1u] = 0u;
-        return 1;
+    } else if (ids_ref_check(&board->ids, attacker) == IDS_OK &&
+               zones_count(&board->zones, board_side_zone(defender, ZONE_MONSTER)) != 0u &&
+               (board_passives(s, attacker.instance) & EFFECT_PASSIVE_DIRECT_ATTACK) == 0u) {
+        return take_attack_back(board, attacker.instance); /* a monster appeared in the way */
     }
     Battle battle;
-    if (battle_declare(&battle, fx->window_card, fx->window_side, defender, mode, target,
+    if (battle_declare(&battle, attacker, fx->window_side, defender, mode, target,
                        board_side_zone(defender, ZONE_MONSTER), fx->attack_slot) != BATTLE_OK) {
         return 0;
     }
@@ -402,9 +369,15 @@ int board_resolve_attack(DuelSessionState *s, StepContext *ctx) {
     case BATTLE_CANCELLED:
         return 1; /* the attacker left */
     case BATTLE_TARGET_GONE:
-        board->attacked_turn[fx->window_card.instance.value - 1u] = 0u; /* it may attack again */
-        return 1;
+        return take_attack_back(board, attacker.instance);
     default:
+        return 0;
+    }
+    if (board->in_defense[attacker.instance.value - 1u]) {
+        return 1; /* turned to defense position by a response: the attack ends */
+    }
+    if (mode != TARGET_DIRECT && board->face_down[target.instance.value - 1u] &&
+        !board_turn_up(s, ctx, target.instance, CAUSE_BATTLE)) {
         return 0;
     }
     BattleValues values = {s, &battle};
@@ -417,30 +390,43 @@ int board_resolve_attack(DuelSessionState *s, StepContext *ctx) {
     return apply_outcome(s, ctx, &battle);
 }
 
-static int apply_action(DuelSessionState *s, StepContext *ctx, const CheckedAction *action) {
+static int leave_phase(DuelBoard *board, uint8_t next) {
+    board->turn.phase = next;
+    board->phase_entered = 0u;
+    return 1;
+}
+
+static int apply_action(DuelSessionState *s, StepContext *ctx, const Action *action) {
     DuelBoard *board = &s->board;
+    uint8_t side = board->turn.player;
+    InstanceId card = {action->param[0]};
+    CardFacts facts;
     if (board->fx.question != BOARD_ASK_ACTION) {
-        Action answer = {action->kind, {action->card.value, 0u}};
-        return board_apply_answer(s, ctx, &answer);
+        return board_apply_answer(s, ctx, action);
     }
     switch (action->kind) {
     case BOARD_ACTION_SUMMON:
-    case BOARD_ACTION_SUMMON_DEFENSE:
-        return apply_summon(s, ctx, action);
+    case BOARD_ACTION_SET_MONSTER:
+        return board_ordinary_summon(s, ctx, side, card, action->param[1],
+                                     action->kind == BOARD_ACTION_SET_MONSTER);
     case BOARD_ACTION_ATTACK:
-        return apply_attack(board, ctx, action);
+        return apply_attack(s, ctx, action);
     case BOARD_ACTION_SET:
-        return board_set_card(s, ctx, action->side, action->card);
+        return board_set_card(s, ctx, side, card);
     case BOARD_ACTION_ACTIVATE:
-        return board_begin_activation(s, action->side, action->card, 0);
+        return board_begin_activation(s, side, card, (uint8_t)action->param[1]);
+    case BOARD_ACTION_POSITION:
+        return board_change_position(s, ctx, side, card);
+    case BOARD_ACTION_SPECIAL:
+        return board_facts(s, card, &facts) &&
+               board_begin_summon(board,
+                                  facts.recipe.kind == CARD_RECIPE_SPECIAL ? BOARD_SUMMON_SPECIAL
+                                                                           : BOARD_SUMMON_CONTACT,
+                                  side, card);
     case BOARD_ACTION_NEXT_PHASE:
-        board->turn.phase = (uint8_t)(board->turn.phase + 1u);
-        board->phase_entered = 0u;
-        return 1;
+        return leave_phase(board, (uint8_t)(board->turn.phase + 1u));
     case BOARD_ACTION_END_TURN:
-        board->turn.phase = PHASE_END;
-        board->phase_entered = 0u;
-        return 1;
+        return leave_phase(board, PHASE_END);
     default:
         return 0;
     }
@@ -458,7 +444,6 @@ static StepResult action_step(StepContext *ctx) {
 }
 
 BoardStatus board_submit(DuelSessionState *s, const SubmittedDecision *who, const Action *action) {
-    CheckedAction checked;
     if (s == NULL || who == NULL || action == NULL || s->catalog.facts == NULL) {
         return BOARD_INVALID_ARGUMENT;
     }
@@ -471,7 +456,7 @@ BoardStatus board_submit(DuelSessionState *s, const SubmittedDecision *who, cons
     if (validate_submission(&s->core.pending, who) != VALIDATE_OK) {
         return BOARD_STALE;
     }
-    if (!check_action(s, action, &checked)) {
+    if (!check_action(s, action)) {
         return BOARD_ILLEGAL;
     }
     if (s->core.journal.committed + BOARD_EVENT_ROOM > JOURNAL_CAPACITY) {
@@ -480,7 +465,7 @@ BoardStatus board_submit(DuelSessionState *s, const SubmittedDecision *who, cons
     if (duel_submit(&s->core, who, action, NULL) != SUBMIT_OK) {
         return BOARD_LIMIT;
     }
-    ActionStep step = {s, &checked};
+    ActionStep step = {s, action};
     if (duel_step_run(&s->rng, &s->core.journal, action_step, &step, 0u) != STEP_DONE) {
         s->faulted =
             1u; /* the decision is already final, so there is no earlier state to offer again */
@@ -489,22 +474,11 @@ BoardStatus board_submit(DuelSessionState *s, const SubmittedDecision *who, cons
     return BOARD_OK;
 }
 
-static int is_pile(uint8_t kind) {
-    return kind < (uint8_t)ZONE_KIND_COUNT && !zones_is_slot_zone((ZoneKind)kind);
-}
-
-int board_card_valid(const CardFacts *facts) {
-    if (facts->redirects && (!facts->is_monster || facts->redirect_who > EFFECT_BOTH ||
-                             facts->redirect_from == facts->redirect_to ||
-                             !is_pile(facts->redirect_from) || !is_pile(facts->redirect_to))) {
-        return 0;
-    }
-    return effect_plan_valid(&facts->effect, facts->is_monster);
-}
-
-static BoardStatus create_deck(DuelSessionState *s, uint8_t seat, const BoardDeck *deck) {
+/* Fusion monsters belong in the extra deck and nothing else does. */
+static BoardStatus create_deck(DuelSessionState *s, uint8_t seat, const BoardDeck *deck,
+                               ZoneKind kind) {
     DuelBoard *board = &s->board;
-    ZoneId zone = board_zone(board, seat, ZONE_DECK);
+    ZoneId zone = board_zone(board, seat, kind);
     for (uint32_t i = 0u; i < deck->count; i++) {
         CardRef card;
         CardFacts facts;
@@ -512,7 +486,8 @@ static BoardStatus create_deck(DuelSessionState *s, uint8_t seat, const BoardDec
             IDS_OK) {
             return BOARD_LIMIT;
         }
-        if (!board_facts(s, card.instance, &facts) || !board_card_valid(&facts)) {
+        if (!board_facts(s, card.instance, &facts) || !board_card_valid(&facts) ||
+            (facts.recipe.kind == CARD_RECIPE_FUSION) != (kind == ZONE_EXTRA)) {
             return BOARD_UNKNOWN_CARD;
         }
         board->owner_seat[card.instance.value - 1u] = seat;
@@ -521,22 +496,6 @@ static BoardStatus create_deck(DuelSessionState *s, uint8_t seat, const BoardDec
         }
     }
     return BOARD_OK;
-}
-
-/* Fisher-Yates over the pile, one recorded draw per swap. */
-static int shuffle_deck(DuelBoard *board, StepContext *ctx, uint8_t seat) {
-    ZoneId deck = board_zone(board, seat, ZONE_DECK);
-    for (uint32_t last = zones_count(&board->zones, deck); last > 1u; last--) {
-        uint32_t pick = 0u;
-        InstanceId card = {0u};
-        if (step_draw(ctx, last, &pick) != STEP_DONE ||
-            zones_at(&board->zones, deck, pick, &card) != ZONES_OK ||
-            zones_move(&board->zones, card, deck, zones_count(&board->zones, deck) - 1u) !=
-                ZONES_OK) {
-            return 0;
-        }
-    }
-    return 1;
 }
 
 typedef struct OpeningStep {
@@ -548,7 +507,7 @@ static StepResult opening_step(StepContext *ctx) {
     const OpeningStep *opening = (const OpeningStep *)ctx->user;
     DuelBoard *board = opening->board;
     for (uint8_t seat = 0u; seat < board->layout.player_count; seat++) {
-        if (!shuffle_deck(board, ctx, seat)) {
+        if (!board_shuffle(board, ctx, seat)) {
             return STEP_FAULT;
         }
         ZoneId deck = board_zone(board, seat, ZONE_DECK);
@@ -575,7 +534,8 @@ BoardStatus board_start(DuelSessionState *s, const BoardSetup *setup, const Card
     for (uint8_t seat = 0u; seat < setup->seat_count; seat++) {
         const BoardDeck *deck = &setup->deck[seat];
         if (deck->definitions == NULL || deck->count == 0u || deck->count > ZONES_PILE_CAPACITY ||
-            deck->count < setup->opening_hand) {
+            deck->count < setup->opening_hand || setup->extra[seat].count > ZONES_PILE_CAPACITY ||
+            (setup->extra[seat].count > 0u && setup->extra[seat].definitions == NULL)) {
             return BOARD_INVALID_ARGUMENT;
         }
     }
@@ -603,7 +563,10 @@ BoardStatus board_start(DuelSessionState *s, const BoardSetup *setup, const Card
     board->lp[0] = setup->life_points;
     board->lp[1] = setup->life_points;
     for (uint8_t seat = 0u; seat < setup->seat_count; seat++) {
-        BoardStatus made = create_deck(s, seat, &setup->deck[seat]);
+        BoardStatus made = create_deck(s, seat, &setup->deck[seat], ZONE_DECK);
+        if (made == BOARD_OK) {
+            made = create_deck(s, seat, &setup->extra[seat], ZONE_EXTRA);
+        }
         if (made != BOARD_OK) {
             return made;
         }
@@ -635,6 +598,22 @@ static int shared_zones_hold(const DuelBoard *board) {
     return 1;
 }
 
+/* What is stored about one card fits the place it is in. */
+static int card_state_holds(const DuelBoard *board, uint32_t id) {
+    uint32_t i = id - 1u;
+    uint32_t turn = board->turn.turn;
+    int monster = on_field(board, id, ZONE_MONSTER);
+    int spell = on_field(board, id, ZONE_SPELL_TRAP);
+    uint32_t host = board->equipped_to[i];
+    return board->owner_seat[i] < board->layout.player_count && board->attacked_turn[i] <= turn &&
+           board->attacks[i] <= 2u && board->set_turn[i] <= turn &&
+           board->position_turn[i] <= turn && board->used_turn[i] <= turn &&
+           (!board->in_defense[i] || monster) && (!board->face_down[i] || monster || spell) &&
+           (!(monster && board->face_down[i]) || board->in_defense[i]) &&
+           (host == 0u ||
+            (host <= board->ids.count && spell && on_field(board, host, ZONE_MONSTER)));
+}
+
 /* The open question fits the state it is asked in. */
 static int question_holds(const DuelBoard *board) {
     const BoardChain *fx = &board->fx;
@@ -647,11 +626,17 @@ static int question_holds(const DuelBoard *board) {
                (fx->chain.state == CHAIN_BUILDING || fx->window != BOARD_WINDOW_NONE);
     case BOARD_ASK_TRIGGER:
         return !fx->act.active && fx->queue_count > 0u;
-    case BOARD_ASK_TARGET:
-    case BOARD_ASK_DISCARD:
-        return fx->act.active != 0u && fx->asked_side == fx->act.side;
     case BOARD_ASK_ORDER:
         return !fx->act.active && fx->waiting_count > 0u && fx->chain.state == CHAIN_IDLE;
+    case BOARD_ASK_TARGET:
+    case BOARD_ASK_TRIBUTE:
+    case BOARD_ASK_DISCARD:
+        return fx->act.active != 0u && fx->asked_side == fx->act.side;
+    case BOARD_ASK_PICK:
+        return fx->chain.state == CHAIN_RESOLVING &&
+               fx->asked_side == fx->chain.link[fx->chain.count - 1u].controller.value;
+    case BOARD_ASK_MATERIAL:
+        return fx->summon.kind != BOARD_SUMMON_NONE && fx->asked_side == fx->summon.side;
     default:
         return 0;
     }
@@ -690,12 +675,7 @@ int board_invariant_holds(const DuelSessionState *s) {
         if (board->zones.placed[id] && !exists) {
             return 0;
         }
-        if (exists && (board->owner_seat[id - 1u] >= board->layout.player_count ||
-                       board->attacked_turn[id - 1u] > board->turn.turn ||
-                       (board->in_defense[id - 1u] && !on_field(board, id, ZONE_MONSTER)) ||
-                       (board->face_down[id - 1u] && !on_field(board, id, ZONE_SPELL_TRAP)) ||
-                       board->set_turn[id - 1u] > board->turn.turn ||
-                       board->used_turn[id - 1u] > board->turn.turn)) {
+        if (exists && !card_state_holds(board, id)) {
             return 0;
         }
     }

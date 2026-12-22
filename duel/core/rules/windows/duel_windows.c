@@ -13,7 +13,7 @@ void trig_init(TriggerTable *t)
 
 TrigStatus trig_define(TriggerTable *t, const TriggerDef *d)
 {
-    if (t == NULL || d == NULL || d->key == 0u || d->controller > 1u || d->kind < EV_DISCARDED || d->kind > EV_DESTROYED ||
+    if (t == NULL || d == NULL || d->key == 0u || d->controller > 1u || d->kind < EV_DISCARDED || d->kind > EV_KIND_LAST ||
         (d->cause_all & ~CAUSE_ALL) != 0u || (d->cause_none & ~CAUSE_ALL) != 0u || (d->cause_all & d->cause_none) != 0u || d->mandatory > 1u) {
         return TRIG_INVALID_ARGUMENT;
     }
@@ -39,8 +39,8 @@ TrigStatus trig_event(TriggerTable *t, const GameEvent *ev, uint32_t *queued)
     if (queued != NULL) {
         *queued = 0u;
     }
-    if (t == NULL || ev == NULL || ev->id == 0u || ev->kind < EV_DISCARDED || ev->kind > EV_DESTROYED || ev->causes == 0u ||
-        (ev->causes & ~CAUSE_ALL) != 0u || ev->player > 1u || ev->group == 0u || ev->instance == 0u) {
+    if (t == NULL || ev == NULL || ev->id == 0u || ev->kind < EV_DISCARDED || ev->kind > EV_KIND_LAST || ev->causes == 0u ||
+        (ev->causes & ~CAUSE_ALL) != 0u || ev->player > 1u || ev->group == 0u || (ev->instance == 0u) != (ev->kind == EV_PHASE_STARTED)) {
         return TRIG_INVALID_ARGUMENT;
     }
     uint32_t n = 0u;

@@ -108,3 +108,32 @@ TimeStatus time_fire(Schedule *s, StatusStore *store, const TimeEvent *ev, TimeR
     }
     return TIME_OK;
 }
+
+TimeStatus time_compact(Schedule *s, StatusStore *store)
+{
+    uint32_t new_id[STATUS_MAX + 1u] = {0u};
+    uint32_t kept = 0u;
+    if (s == NULL || store == NULL || store->count > STATUS_MAX || s->count > SCHED_MAX) {
+        return TIME_INVALID_ARGUMENT;
+    }
+    for (uint32_t i = 0u; i < store->count; i++) {
+        if (store->entry[i].state != STATUS_EXPIRED) {
+            store->entry[kept] = store->entry[i];
+            store->entry[kept].id.value = kept + 1u;
+            new_id[i + 1u] = ++kept;
+        }
+    }
+    memset(&store->entry[kept], 0, (STATUS_MAX - kept) * sizeof store->entry[0]);
+    store->count = kept;
+    kept = 0u;
+    for (uint32_t i = 0u; i < s->count; i++) {
+        SchedEntry e = s->entry[i];
+        if (e.live && e.status.value <= STATUS_MAX && new_id[e.status.value] != 0u) {
+            e.status.value = new_id[e.status.value];
+            s->entry[kept++] = e;
+        }
+    }
+    memset(&s->entry[kept], 0, (SCHED_MAX - kept) * sizeof s->entry[0]);
+    s->count = kept;
+    return TIME_OK;
+}

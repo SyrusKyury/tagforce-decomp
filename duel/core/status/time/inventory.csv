@@ -5,3 +5,4 @@ duel_time.c/sched_cancel,c17
 duel_time.c/sched_pending,c17
 duel_time.c/matches,c17
 duel_time.c/time_fire,c17
+duel_time.c/time_compact,c17

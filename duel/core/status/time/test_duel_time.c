@@ -173,6 +173,25 @@ static void test_bad_input_and_limits(void)
     PASS("bad_arguments_and_a_full_schedule_are_refused_without_changes");
 }
 
+static void test_compaction(void)
+{
+    StatusId a, b, c;
+    StatusEntry e;
+    setup();
+    a = mk(1u);
+    b = mk(2u);
+    c = mk(3u);
+    CHECK(sched_add(&sc, a, SCHED_TURN_CLOSE, 0u, 0u, 1u, 1u, 1) == TIME_OK);
+    CHECK(sched_add(&sc, c, SCHED_TURN_CLOSE, 0u, 0u, 2u, 1u, 1) == TIME_OK);
+    CHECK(status_suspend(&st, b) == STATUS_OK && close_turn(1u, 0u).expired == 1u);
+    CHECK(time_compact(&sc, &st) == TIME_OK && st.count == 2u && sc.count == 1u && sched_pending(&sc) == 1u);
+    CHECK(status_get(&st, (StatusId){1u}, &e) == STATUS_OK && e.spec.source_effect == 2u && e.state == STATUS_SUSPENDED && e.id.value == 1u);
+    CHECK(close_turn(2u, 1u).expired == 1u);                                   /* the deadline still finds its status */
+    CHECK(status_get(&st, (StatusId){2u}, &e) == STATUS_OK && e.spec.source_effect == 3u && e.state == STATUS_EXPIRED);
+    CHECK(time_compact(NULL, &st) == TIME_INVALID_ARGUMENT && time_compact(&sc, NULL) == TIME_INVALID_ARGUMENT);
+    PASS("compaction_drops_what_is_over_and_keeps_every_deadline_on_its_status");
+}
+
 int main(void)
 {
     test_worked_example_end_phase_removes_nothing_closing_does();
@@ -181,5 +200,6 @@ int main(void)
     test_duplicate_close_and_player_filter();
     test_cancel_and_stale_entries();
     test_bad_input_and_limits();
+    test_compaction();
     return 0;
 }

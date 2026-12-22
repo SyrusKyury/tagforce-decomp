@@ -15,13 +15,13 @@
 
 static MaterialCandidate cand(uint32_t inst, uint32_t def, uint8_t race, uint8_t level)
 {
-    MaterialCandidate c = {inst, def, 2u, 0u, race, level};
+    MaterialCandidate c = {inst, def, 2u, 0u, race, level, 0u};
     return c;
 }
 
 static SlotConstraint anywhere(void)
 {
-    SlotConstraint k = {MAT_LOC_ALL, 0u, 0u, 0u, 0u};
+    SlotConstraint k = {MAT_LOC_ALL, 0u, 0u, 0u, 0u, 0u};
     return k;
 }
 

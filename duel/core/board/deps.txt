@@ -30,5 +30,10 @@
 ../status/reset
 ../status/time
 ../summon/denied
+../summon/fusion
 ../summon/history
+../summon/materials
+../summon/model
 ../summon/ordinary
+../summon/solver
+../summon/special

@@ -122,7 +122,7 @@ static void test_definitions_and_arguments(void)
     CHECK(trig_define(&t, &bad) == TRIG_INVALID_ARGUMENT);
     bad = d; bad.key = 2u; bad.cause_all = CAUSE_COST; bad.cause_none = CAUSE_COST;
     CHECK(trig_define(&t, &bad) == TRIG_INVALID_ARGUMENT);                    /* contradictory */
-    bad = d; bad.key = 2u; bad.cause_all = 64u;
+    bad = d; bad.key = 2u; bad.cause_all = CAUSE_ALL + 1u;
     CHECK(trig_define(&t, &bad) == TRIG_INVALID_ARGUMENT);
     bad = d; bad.key = 2u; bad.mandatory = 2u;
     CHECK(trig_define(&t, &bad) == TRIG_INVALID_ARGUMENT);
@@ -135,6 +135,10 @@ static void test_definitions_and_arguments(void)
     CHECK(trig_event(&t, &be, &q) == TRIG_INVALID_ARGUMENT);
     be = e; be.player = 2u;
     CHECK(trig_event(&t, &be, &q) == TRIG_INVALID_ARGUMENT);
+    be = e; be.kind = EV_PHASE_STARTED;                                      /* a phase is about no card */
+    CHECK(trig_event(&t, &be, &q) == TRIG_INVALID_ARGUMENT);
+    be.instance = 0u;
+    CHECK(trig_event(&t, &be, &q) == TRIG_OK && q == 0u);
     be = e; be.instance = 0u;
     CHECK(trig_event(&t, &be, &q) == TRIG_INVALID_ARGUMENT);
     be = e; be.kind = (EventKind)0;

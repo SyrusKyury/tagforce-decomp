@@ -11,36 +11,6 @@ _Static_assert(DEST_DECK == (unsigned)ZONE_DECK && DEST_HAND == (unsigned)ZONE_H
                    DEST_BANISHED == (unsigned)ZONE_BANISHED && DEST_EXTRA == (unsigned)ZONE_EXTRA,
                "replacement destinations are zone kinds");
 
-ZoneId board_side_zone(uint8_t side, ZoneKind kind) {
-    return (ZoneId){side, (uint8_t)kind};
-}
-
-int board_current_ref(const DuelBoard *board, InstanceId card, CardRef *out) {
-    if (card.value == 0u || card.value > board->ids.count) {
-        return 0;
-    }
-    out->instance = card;
-    out->incarnation = board->ids.incarnation[card.value - 1u];
-    return 1;
-}
-
-int board_facts(const DuelSessionState *s, InstanceId card, CardFacts *out) {
-    DefinitionId definition = {0u};
-    memset(out, 0, sizeof *out);
-    return ids_definition_of(&s->board.ids, card, &definition) == IDS_OK &&
-           s->catalog.facts(s->catalog.data, definition, out) == 0;
-}
-
-uint32_t board_free_slot(const DuelBoard *board, ZoneId zone) {
-    uint32_t slots = zones_capacity((ZoneKind)zone.kind);
-    uint32_t slot = 0u;
-    InstanceId occupant = {0u};
-    while (slot < slots && zones_at(&board->zones, zone, slot, &occupant) == ZONES_OK) {
-        slot++;
-    }
-    return slot;
-}
-
 int board_emit(StepContext *ctx, JournalKind kind, uint8_t actor, uint32_t v0, uint32_t v1) {
     return journal_append(ctx->journal, (uint16_t)kind, actor, v0, v1, NULL) == JOURNAL_OK;
 }
@@ -102,33 +72,44 @@ int board_draw(DuelBoard *board, StepContext *ctx, uint8_t side) {
            board_emit(ctx, JOURNAL_KIND_DRAW, seat, card.value, left - 1u);
 }
 
-/* The replacements that hold now: read from the monsters on the field, never stored. Their order is
- * side 0 slot 0..4, then side 1. The card that moves does not count. */
+int board_shuffle(DuelBoard *board, StepContext *ctx, uint8_t seat) {
+    ZoneId deck = board_zone(board, seat, ZONE_DECK);
+    for (uint32_t last = zones_count(&board->zones, deck); last > 1u; last--) {
+        uint32_t pick = 0u;
+        InstanceId card = {0u};
+        if (step_draw(ctx, last, &pick) != STEP_DONE ||
+            zones_at(&board->zones, deck, pick, &card) != ZONES_OK ||
+            zones_move(&board->zones, card, deck, zones_count(&board->zones, deck) - 1u) !=
+                ZONES_OK) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* The replacements that hold now: read from the cards on the field, never stored. Their order is
+ * the one of the field cursor. The card that moves does not count. */
 static int collect_replacements(const DuelSessionState *s, InstanceId moving, ReplTable *table) {
+    BoardFieldCursor cursor = {0u, 0u, {0u}};
+    CardFacts facts;
     repl_init(table);
-    for (uint8_t side = 0u; side < BOARD_SIDES; side++) {
-        for (uint32_t slot = 0u; slot < ORD_SLOTS; slot++) {
-            InstanceId card = {0u};
-            CardFacts facts;
-            if (zones_at(&s->board.zones, board_side_zone(side, ZONE_MONSTER), slot, &card) !=
-                    ZONES_OK ||
-                card.value == moving.value || !board_facts(s, card, &facts) || !facts.redirects) {
+    while (board_next_active(s, &cursor, &facts)) {
+        if (!facts.redirect.active || cursor.card.value == moving.value) {
+            continue;
+        }
+        for (uint8_t owner = 0u; owner < BOARD_SIDES; owner++) {
+            uint8_t relation = owner == cursor.side ? EFFECT_SELF : EFFECT_OPPONENT;
+            Replacement rule = {cursor.card.value * 2u + owner, owner, facts.redirect.from,
+                                facts.redirect.to, 0u};
+            if (facts.redirect.who != EFFECT_BOTH && facts.redirect.who != relation) {
                 continue;
             }
-            for (uint8_t owner = 0u; owner < BOARD_SIDES; owner++) {
-                uint8_t relation = owner == side ? EFFECT_SELF : EFFECT_OPPONENT;
-                Replacement r = {card.value * 2u + owner, owner, facts.redirect_from,
-                                 facts.redirect_to, 0u};
-                if (facts.redirect_who != EFFECT_BOTH && facts.redirect_who != relation) {
-                    continue;
-                }
-                ReplStatus defined = repl_define(table, &r);
-                if (defined == REPL_FULL) {
-                    return 1; /* REPL_MAX replacements apply; the rest have no room */
-                }
-                if (defined != REPL_OK) {
-                    return 0;
-                }
+            ReplStatus defined = repl_define(table, &rule);
+            if (defined == REPL_FULL) {
+                return 1; /* REPL_MAX replacements apply; the rest have no room */
+            }
+            if (defined != REPL_OK) {
+                return 0;
             }
         }
     }
@@ -138,31 +119,53 @@ static int collect_replacements(const DuelSessionState *s, InstanceId moving, Re
 static int destination(const DuelSessionState *s, InstanceId card, uint8_t side, ZoneKind dest,
                        uint32_t causes, ZoneKind *out) {
     static const uint8_t FIRST[REPL_MAX_STEPS] = {0u}; /* U-BOARD-10 */
+    CardFacts facts;
     ReplTable table;
     ReplResult result;
-    MoveRequest move = {card.value, side, (uint8_t)dest, causes};
+    MoveRequest move = {card.value, side, (uint8_t)dest, causes & 31u};
     if (!collect_replacements(s, card, &table) ||
         repl_resolve(&table, &move, FIRST, REPL_MAX_STEPS, &result) != REPL_OK) {
         return 0;
     }
     *out = (ZoneKind)result.dest;
+    if (!board_facts(s, card, &facts)) {
+        return 0;
+    }
+    if (facts.recipe.kind == CARD_RECIPE_FUSION && (*out == ZONE_HAND || *out == ZONE_DECK)) {
+        *out = ZONE_EXTRA; /* a fusion monster has no place in the hand or the deck */
+    }
     return 1;
 }
 
-/* Whether the trigger effect of `holder` waits for this event about `card`. */
-static int define_trigger(const DuelSessionState *s, TriggerTable *table, InstanceId holder,
-                          uint8_t side, InstanceId card) {
-    CardFacts facts;
-    if (!board_facts(s, holder, &facts)) {
-        return 0;
-    }
-    const EffectTrigger *on = &facts.effect.on;
-    if (facts.effect.timing != EFFECT_TRIGGER || (on->self != 0u) != (holder.value == card.value)) {
+typedef struct RaisedEvent {
+    EventKind kind;
+    uint32_t causes;
+    InstanceId card; /* 0 for a phase */
+    uint8_t side;
+} RaisedEvent;
+
+static int scope_matches(uint8_t scope, int same) {
+    return scope == EFFECT_SCOPE_ANY || (scope == EFFECT_SCOPE_SELF) == same;
+}
+
+/* A trigger about the card itself works wherever the event left it; any other one works from its
+ * place, and on the field only face up. */
+static int place_matches(const DuelBoard *board, const EffectPlan *plan, InstanceId holder,
+                         ZoneId at, int about_itself) {
+    if (about_itself) {
         return 1;
     }
-    TriggerDef def = {holder.value,  side,           (EventKind)on->event,
-                      on->cause_all, on->cause_none, on->mandatory};
-    return trig_define(table, &def) == TRIG_OK;
+    if (zones_is_slot_zone((ZoneKind)at.kind)) {
+        return plan->place == EFFECT_FROM_FIELD && !board->face_down[holder.value - 1u];
+    }
+    return (plan->place == EFFECT_FROM_HAND && at.kind == (uint8_t)ZONE_HAND) ||
+           (plan->place == EFFECT_FROM_GRAVEYARD && at.kind == (uint8_t)ZONE_GRAVEYARD);
+}
+
+static int phase_matches(const DuelBoard *board, const EffectTrigger *on, uint8_t side) {
+    int own = board->turn.player == side;
+    return (on->phase == 0u || on->phase == board->turn.phase + 1u) &&
+           (on->turn == 0u || (on->turn == 1u) == own);
 }
 
 static int already_waits(const BoardChain *fx, uint32_t key) {
@@ -174,57 +177,129 @@ static int already_waits(const BoardChain *fx, uint32_t key) {
     return 0;
 }
 
-int board_raise(DuelSessionState *s, EventKind kind, uint32_t causes, InstanceId card,
-                uint8_t player) {
-    BoardChain *fx = &s->board.fx;
-    TriggerTable table;
-    trig_init(&table);
-    ZoneId at = {0u, 0u};
-    if (zones_locate(&s->board.zones, card, &at) != ZONES_OK) {
+static int queue_trigger(DuelBoard *board, const PendingTrigger *pending, InstanceId holder,
+                         const RaisedEvent *event) {
+    BoardChain *fx = &board->fx;
+    if (already_waits(fx, pending->key)) {
+        return 1; /* one activation per window */
+    }
+    if (fx->waiting_count >= BOARD_TRIGGERS_MAX || fx->next_arrival == UINT32_MAX) {
         return 0;
     }
-    for (uint8_t side = 0u; side < BOARD_SIDES; side++) {
-        for (uint32_t slot = 0u; slot < ORD_SLOTS; slot++) {
-            InstanceId holder = {0u};
-            if (zones_at(&s->board.zones, board_side_zone(side, ZONE_MONSTER), slot, &holder) ==
-                    ZONES_OK &&
-                !define_trigger(s, &table, holder, side, card)) {
-                return 0;
-            }
+    BoardTrigger *t = &fx->waiting[fx->waiting_count];
+    t->pending = *pending;
+    t->pending.seq = ++fx->next_arrival;
+    t->event_card = event->card;
+    t->event_side = event->side;
+    fx->waiting_count++;
+    return board_current_ref(board, holder, &t->card);
+}
+
+/* Queues the trigger effects of one card that this event satisfies. */
+static int raise_for(DuelSessionState *s, InstanceId holder, ZoneId at, const RaisedEvent *event) {
+    uint8_t side = (uint8_t)(at.player % BOARD_SIDES);
+    TriggerTable table;
+    CardFacts facts;
+    if (!board_facts(s, holder, &facts)) {
+        return 0;
+    }
+    trig_init(&table);
+    int same = holder.value == event->card.value;
+    for (uint8_t i = 0u; i < facts.effect_count; i++) {
+        const EffectPlan *plan = &facts.effect[i];
+        const EffectTrigger *on = &plan->on;
+        TriggerDef def = {holder.value * CARD_EFFECTS_MAX + i,
+                          side,
+                          (EventKind)on->event,
+                          on->cause_all,
+                          on->cause_none,
+                          on->mandatory};
+        if (plan->timing != EFFECT_TRIGGER || on->event != (uint8_t)event->kind ||
+            (event->card.value != 0u && !scope_matches(on->scope, same)) ||
+            !place_matches(&s->board, plan, holder, at, same) ||
+            (event->card.value == 0u && !phase_matches(&s->board, on, side)) ||
+            !board_condition_holds(s, &facts, holder, i, side, event->card, event->side)) {
+            continue;
+        }
+        if (trig_define(&table, &def) != TRIG_OK) {
+            return 0;
         }
     }
-    /* a card that left the field still answers its own destruction; its owner's side controls it */
-    if (at.kind != (uint8_t)ZONE_MONSTER &&
-        !define_trigger(s, &table, card, (uint8_t)(at.player % BOARD_SIDES), card)) {
-        return 0;
-    }
-    GameEvent event = {1u, kind, causes, card.value, player, 1u};
-    PendingTrigger queued[TRIG_MAX_DEFS];
+    GameEvent happened = {1u, event->kind, event->causes, event->card.value, event->side, 1u};
+    PendingTrigger pending[CARD_EFFECTS_MAX];
     uint32_t n = 0u;
-    if (trig_event(&table, &event, NULL) != TRIG_OK ||
-        trig_open_window(&table, queued, TRIG_MAX_DEFS, &n) != TRIG_OK) {
+    if (trig_event(&table, &happened, NULL) != TRIG_OK ||
+        trig_open_window(&table, pending, CARD_EFFECTS_MAX, &n) != TRIG_OK) {
         return 0;
     }
     for (uint32_t i = 0u; i < n; i++) {
-        if (already_waits(fx, queued[i].key)) {
-            continue; /* one activation per window */
-        }
-        if (fx->waiting_count >= BOARD_TRIGGERS_MAX || fx->next_arrival == UINT32_MAX) {
+        if (!queue_trigger(&s->board, &pending[i], holder, event)) {
             return 0;
         }
-        BoardTrigger *t = &fx->waiting[fx->waiting_count];
-        t->pending = queued[i];
-        t->pending.seq = ++fx->next_arrival;
-        if (!board_current_ref(&s->board, (InstanceId){queued[i].key}, &t->card)) {
-            return 0;
-        }
-        fx->waiting_count++;
     }
     return 1;
 }
 
-static int is_field_zone(uint8_t kind) {
-    return kind == (uint8_t)ZONE_MONSTER || kind == (uint8_t)ZONE_SPELL_TRAP;
+int board_raise(DuelSessionState *s, EventKind kind, uint32_t causes, InstanceId card,
+                uint8_t side) {
+    RaisedEvent event = {kind, causes, card, side};
+    for (uint32_t id = 1u; id <= s->board.ids.count; id++) {
+        ZoneId at = {0u, 0u};
+        InstanceId holder = {id};
+        if (zones_locate(&s->board.zones, holder, &at) != ZONES_OK ||
+            (id != card.value && (at.kind == (uint8_t)ZONE_DECK || at.kind == (uint8_t)ZONE_EXTRA ||
+                                  at.kind == (uint8_t)ZONE_BANISHED))) {
+            continue;
+        }
+        if (!raise_for(s, holder, at, &event)) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* Forgets everything that belonged to the stay on the field that ends or begins. */
+static void clear_stay(DuelBoard *board, InstanceId card) {
+    uint32_t i = card.value - 1u;
+    board->attacks[i] = 0u;
+    board->attacked_turn[i] = 0u;
+    board->in_defense[i] = 0u;
+    board->face_down[i] = 0u;
+    board->set_turn[i] = 0u;
+    board->position_turn[i] = 0u;
+    board->used_turn[i] = 0u;
+    board->used_effects[i] = 0u;
+    board->equipped_to[i] = 0u;
+}
+
+int board_put_on_field(DuelBoard *board, InstanceId card, ZoneId zone, CardRef *out) {
+    clear_stay(board, card);
+    if (zone.kind == (uint8_t)ZONE_MONSTER) {
+        board->position_turn[card.value - 1u] = board->turn.turn;
+    }
+    return stale_leave_and_return(&board->ids, &board->zones, card, zone,
+                                  board_free_slot(board, zone), out) == STALE_OK;
+}
+
+int board_turn_up(DuelSessionState *s, StepContext *ctx, InstanceId card, uint32_t causes) {
+    ZoneId at = {0u, 0u};
+    if (!board_on_field(&s->board, card, &at)) {
+        return 0;
+    }
+    s->board.face_down[card.value - 1u] = 0u;
+    return board_emit(ctx, JOURNAL_KIND_FLIPPED, at.player, card.value, causes) &&
+           board_raise(s, EV_FLIPPED, causes, card, at.player);
+}
+
+/* The equip cards of a monster that left have nothing to be attached to. */
+static int drop_equips(DuelSessionState *s, StepContext *ctx, InstanceId monster) {
+    for (uint32_t id = 1u; id <= s->board.ids.count; id++) {
+        if (s->board.equipped_to[id - 1u] == monster.value &&
+            !board_move_card(s, ctx, (InstanceId){id}, ZONE_GRAVEYARD, CAUSE_RULE, 1)) {
+            return 0;
+        }
+    }
+    return 1;
 }
 
 int board_move_card(DuelSessionState *s, StepContext *ctx, InstanceId card, ZoneKind dest,
@@ -238,23 +313,20 @@ int board_move_card(DuelSessionState *s, StepContext *ctx, InstanceId card, Zone
         zones_locate(&board->zones, card, &from) != ZONES_OK) {
         return 0;
     }
-    uint32_t index = card.value - 1u;
-    uint8_t seat = board->owner_seat[index];
+    uint8_t seat = board->owner_seat[card.value - 1u];
     uint8_t side = board_zone(board, seat, ZONE_GRAVEYARD).player;
     ResetReport report;
     if (!destination(s, card, side, dest, causes, &final) ||
-        (is_field_zone(from.kind) && status_card_event(&board->statuses, &board->schedule, held,
-                                                       CARD_LEFT_PLAY, &report) != RESET_OK)) {
+        (zones_is_slot_zone((ZoneKind)from.kind) &&
+         status_card_event(&board->statuses, &board->schedule, held, CARD_LEFT_PLAY, &report) !=
+             RESET_OK)) {
         return 0;
     }
-    board->in_defense[index] = 0u;
-    board->face_down[index] = 0u;
-    board->set_turn[index] = 0u;
-    board->used_turn[index] = 0u;
+    clear_stay(board, card);
     ZoneId to = board_zone(board, seat, final);
     /* inside one pile the count drops by one when the card leaves it */
-    uint32_t top = zones_count(&board->zones, to) -
-                   (from.player == to.player && from.kind == to.kind ? 1u : 0u);
+    int same_pile = from.player == to.player && from.kind == to.kind;
+    uint32_t top = zones_count(&board->zones, to) - (same_pile ? 1u : 0u);
     if (stale_leave_and_return(&board->ids, &board->zones, card, to, top, &fresh) != STALE_OK) {
         return 0;
     }
@@ -268,5 +340,6 @@ int board_move_card(DuelSessionState *s, StepContext *ctx, InstanceId card, Zone
     }
     return (!destroyed || board_raise(s, EV_DESTROYED, causes, card, side)) &&
            ((causes & CAUSE_DISCARD) == 0u || board_raise(s, EV_DISCARDED, causes, card, side)) &&
-           (final != ZONE_GRAVEYARD || board_raise(s, EV_SENT_TO_GRAVEYARD, causes, card, side));
+           (final != ZONE_GRAVEYARD || board_raise(s, EV_SENT_TO_GRAVEYARD, causes, card, side)) &&
+           (from.kind != (uint8_t)ZONE_MONSTER || drop_equips(s, ctx, card));
 }

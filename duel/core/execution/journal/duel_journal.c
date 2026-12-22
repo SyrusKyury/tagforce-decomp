@@ -22,6 +22,7 @@ const char *journal_trace_kind(uint16_t kind)
     case JOURNAL_KIND_SET:
     case JOURNAL_KIND_ACTIVATED:
     case JOURNAL_KIND_RESOLVED:
+    case JOURNAL_KIND_FLIPPED:
         return "event";
     case JOURNAL_KIND_HASH:
     default:

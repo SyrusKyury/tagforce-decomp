@@ -36,3 +36,8 @@
 ../../core/rules/replacements
 ../../core/rules/simultaneous
 ../../core/rules/windows
+../../core/summon/fusion
+../../core/summon/materials
+../../core/summon/model
+../../core/summon/solver
+../../core/summon/special
