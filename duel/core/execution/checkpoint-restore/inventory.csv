@@ -1,0 +1,8 @@
+function,configuration
+duel_restore.c/lit,c17
+duel_restore.c/num,c17
+duel_restore.c/schema_major,c17
+duel_restore.c/parse,c17
+duel_restore.c/consistent,c17
+duel_restore.c/checkpoint_restore,c17
+duel_restore.c/checkpoint_read,c17
