@@ -1,0 +1,33 @@
+{
+  "original_sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "evidence": "STATIC ORIGINAL DISASSEMBLY; ADAPTER HOST TESTED; LIVE PENDING",
+  "native_function": "0xC1AD0",
+  "arguments": [
+    "packed source coordinates",
+    "packed new-target coordinates"
+  ],
+  "native_flow": [
+    "DA350 queries old target",
+    "DA1DC recovers existing relation class",
+    "C15C4 removes source-bound old relation",
+    "C1884 creates new relation using recovered class"
+  ],
+  "adapter_policy": "Reject no relation instead of accepting native default class 10; revalidate source/new target physical identities; skip duplicate retarget to same target",
+  "anchors": {
+    "0xc1af0": "0x80a821",
+    "0xc1b00": "0xa0b021",
+    "0xc1b0c": "0xc0368d4",
+    "0xc1b10": "0x2202821",
+    "0xc1b18": "0x3402ffff",
+    "0xc1b20": "0x2413000a",
+    "0xc1b38": "0xc036877",
+    "0xc1b3c": "0x2803021",
+    "0xc1b50": "0xc030571",
+    "0xc1b54": "0x24070001",
+    "0xc1b58": "0x2802021",
+    "0xc1b5c": "0x2a02821",
+    "0xc1b60": "0x2c03021",
+    "0xc1b64": "0xc030621",
+    "0xc1b68": "0x2603821"
+  }
+}

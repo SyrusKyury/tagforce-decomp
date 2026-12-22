@@ -1,0 +1,8 @@
+PASS 5G10.175:48 original st_place cases;controlled external leaves,host-only
+PASS 5G10.274: 8 CMD44 field construction and ID replacement cases
+PASS 5G10.274: 2 CMD44 Graveyard constructions without source removal
+PASS 5G10.281: 16 native CMD3F/CMD40 Hand append boundary cases
+PASS 5G10.280: 16 native CMD33/CMD3F banishment append and visibility cases
+PASS 5G10.381: 12 original Deck and Fusion Deck commits
+PASS 5G10.382: eight Deck construction and Hand redirection cases
+PASS 5G10.387: eight native FIFO Deck reorder and zone mismatch cases

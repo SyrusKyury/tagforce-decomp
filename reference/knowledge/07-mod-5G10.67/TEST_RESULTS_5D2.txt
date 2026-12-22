@@ -1,0 +1,14 @@
+TF1Effects 5D2 Shared Native Archetype Bridge - local verifications
+BASE: 5D1 user-confirmed working. No changes to the old baseline.
+PASS: 25/25 NID -> import stub positions verified on original EU libduel_eng.prx.
+PASS: 5D0 archetypes optional TOML validation, custom registry tests.
+PASS: simulated PSP stub installer: two native families, guards, rollback-before-write, vanilla and custom matching.
+PASS: entire tests/run_host_tests.sh suite.
+PASS: tests/run_native_recipes.sh against original EU PRX.
+PASS: tests/run_rental_persist.sh.
+PASS: tests/run_dynamic_5a1.sh and tests/run_dynamic_5a2.sh.
+PASS: freestanding MIPS compilation (unit only, mocked PSP declarations).
+NOT RUN: PSPDEV PRX link/package and PPSSPP runtime test.
+LIMIT: only callsites passing through the libduel_eng import stubs are intercepted.
+LIMIT: native runtime installer requires direct J / nop resolution; unsupported stubs fail closed.
+LIMIT: special LV relations and custom effects are not included in 5D2.

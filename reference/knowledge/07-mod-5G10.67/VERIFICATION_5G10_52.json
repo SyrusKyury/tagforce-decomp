@@ -1,0 +1,19 @@
+{
+  "date": "2026-11-11",
+  "milestone": "5G10.52",
+  "original_prx_sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "host_production_registry": "PASS",
+  "host_real_lua_5_4": "PASS",
+  "native_flip_opcode_assertions": 14,
+  "native_fallback_branch_decoded": "PASS",
+  "MIPS32r2_bridge_assembled": "PASS (Clang warning PIC no cprestore)",
+  "regressions": [
+    "5G10.50 PASS",
+    "5G10.51 PASS",
+    "Normal trigger PASS",
+    "explicit on event PASS"
+  ],
+  "pspdev_build": "NOT RUN (toolchain unavailable)",
+  "PPSSPP_runtime": "NOT YET TESTED",
+  "card": "6839 flip-only +700 LP"
+}

@@ -1,0 +1,6 @@
+PASS 5G10.158:48 original move_consumer cases;explicit controlled endpoints,no game proof
+PASS 5G10.462: 40 source-zone captures, movement and continuation cases
+PASS 5G10.463: Hand-only transfer of native 5575 record and payload
+PASS 5G10.465: source zone and physical key survive field insertion
+PASS 5G10.152:256 original emit_stages cases;explicit controlled endpoints,no game proof
+PASS 5G10.159:18 constructor->native Special scheduler->2D consumer cases;actual Hand removal/compaction and field insertion,physical reindex,same-ID copies;controlled delivery/DB/UI,no game or G1 admission proof

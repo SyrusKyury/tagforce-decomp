@@ -1,0 +1,29 @@
+{
+  "crc": "PASS",
+  "manifest": "PASS",
+  "privacy": "PASS",
+  "five_heroes": "PASS",
+  "root_makefile": "PASS",
+  "patch_files": [
+    "CODEX_START_HERE.md",
+    "RAPPORTO_5G10_180.md",
+    "RAPPORTO_5G10_181.md",
+    "RAPPORTO_5G10_182.md",
+    "RAPPORTO_5G10_183.md",
+    "docs/CODEX_HANDOFF/CODEX_PROGRESS.md",
+    "docs/CODEX_HANDOFF/EFFECT_SYSTEM_COVERAGE.md",
+    "docs/CODEX_HANDOFF/KNOWN_BUGS_AND_GUARDS.md",
+    "docs/CODEX_HANDOFF/NATIVE_G1_CONDITION_QUERIES.md",
+    "docs/CODEX_HANDOFF/NATIVE_RE_MAP.md",
+    "docs/CODEX_HANDOFF/PRIMITIVE_COVERAGE.md",
+    "docs/CODEX_HANDOFF/STATUS_AND_ROADMAP.md",
+    "docs/CODEX_HANDOFF/TESTING.md",
+    "scripts/codex/run_checks.sh",
+    "tests/native_g1_condition_cases.py",
+    "tests/test_native_g1_condition_admission_mips.py",
+    "tests/test_native_g1_condition_candidates_mips.py",
+    "tests/test_native_g1_condition_lookup_mips.py",
+    "tests/test_native_g1_condition_side_gate_mips.py"
+  ],
+  "zip_sha256": "f09d8eb7267ed29a7756e7ff0f3b18b92193ccc26555b400fb3d890307a9ecd6"
+}

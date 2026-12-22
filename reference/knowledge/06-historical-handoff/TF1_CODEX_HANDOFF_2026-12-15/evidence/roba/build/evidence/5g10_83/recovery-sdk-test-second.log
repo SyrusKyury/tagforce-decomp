@@ -1,0 +1,9 @@
+sdk: tests/test_banished_recovery_sdk.c:55: main: Assertion `effect_move_selected_to_hand(&ctx,0,TF1_ZONE_BANISHED)==TF1_STATUS_TARGET_UNAVAILABLE && calls==before+1' failed.
+Traceback (most recent call last):
+  File "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/tests/test_banished_recovery_sdk.py", line 11, in <module>
+    subprocess.run([binary],check=True,timeout=20)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.13/subprocess.py", line 577, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['/tmp/tf1-hand-banish-fguildjr/sdk']' died with <Signals.SIGABRT: 6>.

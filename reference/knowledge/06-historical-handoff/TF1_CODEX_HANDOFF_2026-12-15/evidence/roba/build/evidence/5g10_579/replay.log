@@ -1,0 +1,13 @@
+PASS movement flags 0x2, G1 code 0x1b: 16 native pre/post Graveyard placement and G1 admission scenarios
+PASS movement flags 0x2, G1 code 0x1c: 16 native pre/post Graveyard placement and G1 admission scenarios
+PASS movement flags 0x0, G1 code 0x1c: 16 native pre/post Graveyard placement and G1 admission scenarios
+PASS Graveyard append from D4C68: 8 original positive and rejection cases
+PASS 5G10.319: 8 deck-mill append commit and rejection cases
+PASS 5G10.320: 12 CMD56 destination commits and busy retries
+PASS 5G10.349: 4 original field-to-buffer-to-Graveyard transfers
+PASS 5G10.511: sixteen visibility and candidate extension G1 admission and promotion cases
+PASS 5G10.512: six local same-owner same-code pairs survive admission and promotion
+PASS 5G10.512: six deferred same-owner same-code pairs survive admission and promotion
+PASS 5G10.511: eight deferred G1 visibility and candidate extension materializations
+PASS 5G10.448: four original command 9 notification boundary cases
+PASS 5G10.579: 24 token removal cases include the banishment route without a destination entry

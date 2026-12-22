@@ -1,0 +1,63 @@
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=table cost=nil
+[TF1M] 5G4 plan READY card=4348 group=0 ops=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=67
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G4 plan READY card=6831 group=3 ops=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=6831 lua loaded size=67
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=table cost=nil
+[TF1M] 5G3 card=4348 unsupported program; vanilla retained
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=table cost=nil
+[TF1M] 5G3 card=4348 unsupported program; vanilla retained
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=table cost=nil
+[TF1M] 5G3 card=4348 unsupported program; vanilla retained
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=table cost=nil
+[TF1M] 5G3 card=4348 unsupported program; vanilla retained
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=table cost=table
+[TF1M] 5G3 card=4348 unsupported program; vanilla retained
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=table cost=nil
+[TF1M] 5G3 card=4348 unsupported program; vanilla retained
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=table cost=nil
+[TF1M] 5G3 card=4348 unsupported program; vanilla retained
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=table cost=nil
+[TF1M] 5G5.2 card=4348 rejected root keys (cost enabled)
+[TF1M] 5G3 card=4348 unsupported program; vanilla retained
+PASS native Lua procedure:manual G0/G3,single original resolver,exact phase returns,no worker replay,invalid contexts and mixed descriptors rejected

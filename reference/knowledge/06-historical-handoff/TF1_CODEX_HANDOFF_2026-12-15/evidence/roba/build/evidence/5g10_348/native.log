@@ -1,0 +1,7 @@
+PASS movement flags 0x2, G1 code 0x1b: 16 native pre/post Graveyard placement and G1 admission scenarios
+PASS movement flags 0x2, G1 code 0x1c: 16 native pre/post Graveyard placement and G1 admission scenarios
+PASS movement flags 0x0, G1 code 0x1c: 16 native pre/post Graveyard placement and G1 admission scenarios
+PASS Graveyard append from D4C68: 8 original positive and rejection cases
+PASS 5G10.319: 8 deck-mill append commit and rejection cases
+PASS 5G10.320: 12 CMD56 destination commits and busy retries
+PASS 5G10.348: 4 virtual battle descriptor arrivals in Graveyard

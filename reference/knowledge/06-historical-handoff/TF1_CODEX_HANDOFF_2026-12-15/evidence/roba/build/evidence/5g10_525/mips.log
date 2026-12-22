@@ -1,0 +1,6 @@
+PASS 5G10.218: 240 original attack G1 producer cases
+PASS 5G10.521: 24 frame-to-publication defender identity and bypass cases
+PASS 5G10.523: direct selection normalizes stale defender and bypass values on both sides
+PASS 5G10.524: six temporary battle coordinate save/write/restore cases
+PASS 5G10.524: 12 cached attack-selection acceptance and rejection cases
+PASS 5G10.525: four native repeat-selection-to-declaration cases

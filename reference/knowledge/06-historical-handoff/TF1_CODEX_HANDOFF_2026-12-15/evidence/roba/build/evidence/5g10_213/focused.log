@@ -1,0 +1,3 @@
+PASS 5G10.213: 90 candidate cases, 40 resolve cases
+PASS 5G10.214: 40 original registry-to-mask cases
+PASS 5G10.215: 80 native prepared-subject identity cases

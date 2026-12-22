@@ -1,0 +1,3 @@
+PASS 5G10.218: 240 original attack G1 producer cases
+PASS 5G10.521: 24 frame-to-publication defender identity and bypass cases
+PASS 5G10.522: original CMD 0x1A direct attack coordinates on both sides

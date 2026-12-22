@@ -1,0 +1,13 @@
+PASS 24 original FIFO commits (replace_source=False)
+PASS 24 original FIFO commits (replace_source=True)
+PASS 5G10.371: eight complete field-helper notifications
+PASS six native off-field FIFO lookups (missing=False)
+PASS six native off-field FIFO lookups (missing=True)
+PASS 5G10.377: eight native departure-to-arrival cases
+PASS 5G10.436: 12 native origin, notification and packet comparisons
+PASS native release flag selects CMD 0x46: 8 contrasts
+PASS native battle-buffer CMD 0x46 shares release packet fields: 4 contrasts
+PASS 5G10.378: four original direct banish append cases
+PASS 5G10.434: eight native destruction replacement branch cases
+PASS 5G10.435: 28 native card-specific destruction-marked movement cases
+PASS 5G10.437: eight native terminal departure queue argument cases

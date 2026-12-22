@@ -1,0 +1,5 @@
+PASS original CMD55 draw consumer: 192 player/Deck/request/Hand cases,UI-busy retries,full physical Deck->Hand transfer,shortfall flag,zero/unknown-phase/redirect negatives; property/UI/visibility/redirect endpoints controlled,no game/event-admission proof
+PASS original BEBFC/BE2B8/CD700 producer: 40 request cases,prevention and native6092 queued-trigger positives/6312 negatives; collector before movement,oversize request schedules but skips collector; queries/batch/trigger admission controlled,no generic draw-event proof
+PASS draw FIFO admission: eight partial, full, blocked, and overdraw contrasts
+PASS Watapon original resolver+physical Hand lookup: 16 reindex/same-ID/key/capacity/permission cases; synthetic context,constructor controlled,no trigger admission or summon arrival proof
+PASS 5G10.393: four opening hand batches from native producer through FIFO and draw commit

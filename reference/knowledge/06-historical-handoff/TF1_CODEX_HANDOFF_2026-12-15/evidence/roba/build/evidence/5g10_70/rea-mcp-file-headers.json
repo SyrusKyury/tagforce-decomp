@@ -1,0 +1,111 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"evidence_id\":\"ev_a1f79e3aa695e2feaa5d51d5a11d1db652b7f76c020a64f5497053606f29764e\",\"subject\":{\"name\":\"libduel_eng.prx\",\"digest\":{\"sha256\":\"6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91\"},\"local_path\":\"/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/originals/gmodule/libduel_eng.prx\",\"format\":\"unknown\",\"architecture\":null},\"provider\":{\"id\":\"rea-analysis-view\",\"name\":\"REA analysis view projection\",\"version\":\"1\"},\"analysis_profile\":null,\"predicate_type\":\"rea.analysis-view\",\"operation\":\"inspect_analysis_view\",\"parameters\":{\"parent_evidence_id\":\"ev_f6e074da19c387cfc21e454360d0a6efb5e6d232f49df86614721feb498dd232\",\"view\":{\"kind\":\"summary\"}},\"raw_result\":null,\"normalized_result\":{\"kind\":\"summary\",\"view\":{\"kind\":\"summary\"},\"parent_evidence_id\":\"ev_f6e074da19c387cfc21e454360d0a6efb5e6d232f49df86614721feb498dd232\",\"parent_operation\":\"inspect_with_objdump\",\"parent_digest\":\"f6e074da19c387cfc21e454360d0a6efb5e6d232f49df86614721feb498dd232\",\"view_digest\":\"b8d284581fb2c39c7df20d0d4bc147b19b4ba712c835ad0afcfb494293dff4d5\",\"artifact\":{\"path\":\"/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/originals/gmodule/libduel_eng.prx\",\"sha256\":\"6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91\"},\"coverage\":{\"status\":\"complete-within-view\",\"examined\":1,\"total\":1,\"next_offset\":null,\"exhausted\":true},\"limitations\":[\"A non-zero process exit is preserved as an observed command result.\",\"The executable implementation, version and supported formats are unknown because no reliable identity probe was performed.\",\"When both are available, pre-run and post-run digests detect artifact changes across the provider call but cannot prove the exact bytes consumed during the call.\"],\"unknowns\":[\"This retained command observation does not establish current target state or global analysis coverage.\"],\"source_provider\":{\"id\":\"objdump.command\",\"name\":\"objdump command\",\"version\":null},\"source_analysis_profile_digest\":null,\"source_parameters\":{\"path\":\"/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/originals/gmodule/libduel_eng.prx\",\"operation\":\"file_headers\",\"follow_debug_links\":false,\"max_output_bytes\":16384,\"provider_executable\":\"objdump\",\"command_arguments\":[\"-f\",\"/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/originals/gmodule/libduel_eng.prx\"]},\"summary\":{\"stdout\":\"\\n/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/originals/gmodule/libduel_eng.prx:     formato del file elf32-little\\narchitettura: UNKNOWN!, flag 0x00000100:\\nD_PAGED\\nindirizzo di partenza 0x00000000\\n\\n\",\"stderr\":\"\",\"exit_code\":0,\"signal\":null,\"output_budget_bytes\":16384,\"output_budget_source\":\"request\",\"output_truncated\":false,\"completion_status\":\"complete\",\"artifact_sha256_after\":\"6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91\",\"artifact_changed\":false}},\"confidence\":\"derived\",\"authority\":\"shipped-artifact\",\"environment\":null,\"limitations\":[\"A non-zero process exit is preserved as an observed command result.\",\"The executable implementation, version and supported formats are unknown because no reliable identity probe was performed.\",\"When both are available, pre-run and post-run digests detect artifact changes across the provider call but cannot prove the exact bytes consumed during the call.\"],\"relationship_coverage\":null,\"locations\":[{\"kind\":\"artifact-path\",\"path\":\"/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/originals/gmodule/libduel_eng.prx\"}],\"evidence_links\":[\"ev_f6e074da19c387cfc21e454360d0a6efb5e6d232f49df86614721feb498dd232\"]}"
+    }
+  ],
+  "structuredContent": {
+    "evidence_id": "ev_a1f79e3aa695e2feaa5d51d5a11d1db652b7f76c020a64f5497053606f29764e",
+    "subject": {
+      "name": "libduel_eng.prx",
+      "digest": {
+        "sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91"
+      },
+      "local_path": "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/originals/gmodule/libduel_eng.prx",
+      "format": "unknown",
+      "architecture": null
+    },
+    "provider": {
+      "id": "rea-analysis-view",
+      "name": "REA analysis view projection",
+      "version": "1"
+    },
+    "analysis_profile": null,
+    "predicate_type": "rea.analysis-view",
+    "operation": "inspect_analysis_view",
+    "parameters": {
+      "parent_evidence_id": "ev_f6e074da19c387cfc21e454360d0a6efb5e6d232f49df86614721feb498dd232",
+      "view": {
+        "kind": "summary"
+      }
+    },
+    "raw_result": null,
+    "normalized_result": {
+      "kind": "summary",
+      "view": {
+        "kind": "summary"
+      },
+      "parent_evidence_id": "ev_f6e074da19c387cfc21e454360d0a6efb5e6d232f49df86614721feb498dd232",
+      "parent_operation": "inspect_with_objdump",
+      "parent_digest": "f6e074da19c387cfc21e454360d0a6efb5e6d232f49df86614721feb498dd232",
+      "view_digest": "b8d284581fb2c39c7df20d0d4bc147b19b4ba712c835ad0afcfb494293dff4d5",
+      "artifact": {
+        "path": "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/originals/gmodule/libduel_eng.prx",
+        "sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91"
+      },
+      "coverage": {
+        "status": "complete-within-view",
+        "examined": 1,
+        "total": 1,
+        "next_offset": null,
+        "exhausted": true
+      },
+      "limitations": [
+        "A non-zero process exit is preserved as an observed command result.",
+        "The executable implementation, version and supported formats are unknown because no reliable identity probe was performed.",
+        "When both are available, pre-run and post-run digests detect artifact changes across the provider call but cannot prove the exact bytes consumed during the call."
+      ],
+      "unknowns": [
+        "This retained command observation does not establish current target state or global analysis coverage."
+      ],
+      "source_provider": {
+        "id": "objdump.command",
+        "name": "objdump command",
+        "version": null
+      },
+      "source_analysis_profile_digest": null,
+      "source_parameters": {
+        "path": "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/originals/gmodule/libduel_eng.prx",
+        "operation": "file_headers",
+        "follow_debug_links": false,
+        "max_output_bytes": 16384,
+        "provider_executable": "objdump",
+        "command_arguments": [
+          "-f",
+          "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/originals/gmodule/libduel_eng.prx"
+        ]
+      },
+      "summary": {
+        "stdout": "\n/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/originals/gmodule/libduel_eng.prx:     formato del file elf32-little\narchitettura: UNKNOWN!, flag 0x00000100:\nD_PAGED\nindirizzo di partenza 0x00000000\n\n",
+        "stderr": "",
+        "exit_code": 0,
+        "signal": null,
+        "output_budget_bytes": 16384,
+        "output_budget_source": "request",
+        "output_truncated": false,
+        "completion_status": "complete",
+        "artifact_sha256_after": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+        "artifact_changed": false
+      }
+    },
+    "confidence": "derived",
+    "authority": "shipped-artifact",
+    "environment": null,
+    "limitations": [
+      "A non-zero process exit is preserved as an observed command result.",
+      "The executable implementation, version and supported formats are unknown because no reliable identity probe was performed.",
+      "When both are available, pre-run and post-run digests detect artifact changes across the provider call but cannot prove the exact bytes consumed during the call."
+    ],
+    "relationship_coverage": null,
+    "locations": [
+      {
+        "kind": "artifact-path",
+        "path": "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/originals/gmodule/libduel_eng.prx"
+      }
+    ],
+    "evidence_links": [
+      "ev_f6e074da19c387cfc21e454360d0a6efb5e6d232f49df86614721feb498dd232"
+    ]
+  }
+}

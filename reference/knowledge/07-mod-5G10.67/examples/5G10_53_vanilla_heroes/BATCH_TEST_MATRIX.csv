@@ -1,0 +1,13 @@
+carta,evento,codice_evento,lp_attesi_dallo_script,lp_osservati,esito_PASS_FAIL,note,card_id_sorgente
+Avian,Normal Summon,0x06,100,,,,card.toml
+Avian,Flip Summon manuale,0x07,0,,,,card.toml
+Avian,Special Summon,0x08,0,,,,card.toml
+Burstinatrix,Normal Summon,0x06,0,,,,card.toml
+Burstinatrix,Flip Summon manuale,0x07,0,,,,card.toml
+Burstinatrix,Special Summon,0x08,200,,,,card.toml
+Clayman,Normal Summon,0x06,0,,,,card.toml
+Clayman,Flip Summon manuale,0x07,300,,,,card.toml
+Clayman,Special Summon,0x08,0,,,,card.toml
+Sparkman,Normal Summon,0x06,400,,,,card.toml
+Sparkman,Flip Summon manuale,0x07,400,,,,card.toml
+Sparkman,Special Summon,0x08,400,,,,card.toml

@@ -1,0 +1,56 @@
+python3 tests/test_5g10_50_multi.py --original "/mnt/data/work_5g10_50/libduel_eng.prx"
+make[1]: Entering directory '/mnt/data/work_5g10_50/src27'
+python3 tools/embed_lua_collections.py
+Embedded Lua helpers ready
+5G3: no card-specific C sources
+python3 tools/prepare_new_card_list.py 
+new-card metadata: 0 opt-in cards
+python3 tools/generate_spell_group_map.py
+Original Spell group map: 429 unambiguous; 47 multiple; 30 no primary
+python3 tools/generate_card_group_map.py
+Original all-card group masks: 1459
+python3 tools/generate_lua_original_groups.py
+5G3 original unique native groups: 1322
+python3 tools/generate_secondary_map.py
+Ordered secondary rows: 941, across 8 original tables
+make[1]: Leaving directory '/mnt/data/work_5g10_50/src27'
+PASS 5G10.50 broker host: same card normal+special, fail-closed, one G1 count
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=function
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G7.1 dynamic cost READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=349
+[TF1M] 5G8.1 native target READY card=4349 group=0
+[TF1M] 5G7.1 dynamic cost READY card=4349 group=0
+[TF1M] 5G5 runtime READY card=4349 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4349 lua loaded size=349
+[TF1M] 5G8.1 native target READY card=6830 group=0
+[TF1M] 5G7.1 dynamic cost READY card=6830 group=0
+[TF1M] 5G5 runtime READY card=6830 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=6830 lua loaded size=349
+[TF1M] 5G8.1 native target READY card=6831 group=3
+[TF1M] 5G7.1 dynamic cost READY card=6831 group=3
+[TF1M] 5G5 runtime READY card=6831 group=3 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=6831 lua loaded size=349
+[TF1M] 5F1 card=6833 invalid effect manifest
+[TF1M] 5G8.1 native target READY card=6833 group=3
+[TF1M] 5G5 runtime READY card=6833 group=3 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=6833 lua loaded size=183
+[TF1M] 5G9 card=6832 no supported native group; effect rejected
+[TF1M] 5G3 card=6835 unsupported program; vanilla retained
+[TF1M] 5G3 card=6834 unsupported program; vanilla retained
+[TF1M] 5G3 card=6834 unsupported program; vanilla retained
+[TF1M] 5G3 card=6834 unsupported program; vanilla retained
+[TF1TRIG] card=6834 on=monster_summoned GROUP1_ONLY
+[TF1M] 5G5 runtime READY card=6834 group=3 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=6834 lua loaded size=601
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=6
+[TF1M] 5F1 duel end gen=1 text=09000000
+5G.9 + 5G.10 generic multi-card + native return-to-hand PASS
+PASS original PRX: 13 fixed MIPS words, Normal and Special both reach 0x49E40
+PASS original hash negative-control
+PASS 5G10.50: one G1 for native code 6 + 8; Lua script loaded as ordinary monster; resolves tested

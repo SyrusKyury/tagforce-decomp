@@ -1,0 +1,166 @@
+{
+  "evidence": "static instruction-word inventory",
+  "sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "section": {
+    "name": ".text",
+    "address": 0,
+    "file_offset": 96,
+    "size": 1024536
+  },
+  "target": "0xC40F4",
+  "direct_call_count": 21,
+  "calls": [
+    {
+      "address": "0x28EB8",
+      "file_offset": "0x28F18",
+      "word": "0x0C03103D",
+      "delay_word": "0x30440001",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x5E4D8",
+      "file_offset": "0x5E538",
+      "word": "0x0C03103D",
+      "delay_word": "0x30440001",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x5E874",
+      "file_offset": "0x5E8D4",
+      "word": "0x0C03103D",
+      "delay_word": "0x30640001",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x6109C",
+      "file_offset": "0x610FC",
+      "word": "0x0C03103D",
+      "delay_word": "0x24450710",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x62430",
+      "file_offset": "0x62490",
+      "word": "0x0C03103D",
+      "delay_word": "0x30640001",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x62730",
+      "file_offset": "0x62790",
+      "word": "0x0C03103D",
+      "delay_word": "0x30440001",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x62BF0",
+      "file_offset": "0x62C50",
+      "word": "0x0C03103D",
+      "delay_word": "0x30440001",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x631CC",
+      "file_offset": "0x6322C",
+      "word": "0x0C03103D",
+      "delay_word": "0x24450710",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x63EC8",
+      "file_offset": "0x63F28",
+      "word": "0x0C03103D",
+      "delay_word": "0x30440001",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x63F6C",
+      "file_offset": "0x63FCC",
+      "word": "0x0C03103D",
+      "delay_word": "0x24450710",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x80614",
+      "file_offset": "0x80674",
+      "word": "0x0C03103D",
+      "delay_word": "0x0006302B",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x8EAF8",
+      "file_offset": "0x8EB58",
+      "word": "0x0C03103D",
+      "delay_word": "0x24450710",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x8F3FC",
+      "file_offset": "0x8F45C",
+      "word": "0x0C03103D",
+      "delay_word": "0x0006302B",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x92200",
+      "file_offset": "0x92260",
+      "word": "0x0C03103D",
+      "delay_word": "0x24060001",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x95FBC",
+      "file_offset": "0x9601C",
+      "word": "0x0C03103D",
+      "delay_word": "0x30440001",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x96970",
+      "file_offset": "0x969D0",
+      "word": "0x0C03103D",
+      "delay_word": "0x0006302B",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x9A7F8",
+      "file_offset": "0x9A858",
+      "word": "0x0C03103D",
+      "delay_word": "0x0006302B",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x9EFE8",
+      "file_offset": "0x9F048",
+      "word": "0x0C03103D",
+      "delay_word": "0x24450710",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xF1698",
+      "file_offset": "0xF16F8",
+      "word": "0x0C03103D",
+      "delay_word": "0x0006302B",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xF1960",
+      "file_offset": "0xF19C0",
+      "word": "0x0C03103D",
+      "delay_word": "0x30440001",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xF25E0",
+      "file_offset": "0xF2640",
+      "word": "0x0C03103D",
+      "delay_word": "0x24450710",
+      "nearby_lui_1020": []
+    }
+  ],
+  "limitations": [
+    "Direct aligned JAL words only; indirect calls are not enumerated.",
+    "Nearby LUI 0x1020 is a bounded 96-byte candidate search, not value-flow proof.",
+    "No admission, summon method, or runtime coverage is established."
+  ]
+}

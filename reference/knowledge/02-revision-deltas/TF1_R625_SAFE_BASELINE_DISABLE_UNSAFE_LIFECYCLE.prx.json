@@ -1,0 +1,52 @@
+{
+  "revision": "R6.25 SAFE BASELINE - disable unsafe R6.13 automatic passive lifecycle hooks",
+  "status": "STATIC_AUDITED HOTFIX; RUNTIME VALIDATION REQUIRED",
+  "input_sha256": "183560b1e90956d5bc9530ceb08197bc61e768b1e7a469f0d35f03b1bcfe5e94",
+  "output_sha256": "43f4a3fb39004c087f557510f1a9009a69ac652df02c54f679c22bbc4ed555c8",
+  "runtime_regression_observed": {
+    "symptom": "Normal Summon or Monster Set causes every card in turn player hand to animate into the same monster-zone position repeatedly; game effectively loops. Spell/Trap placement unaffected.",
+    "scope_inference": "monster Hand->field state machine; first cumulative hook matching scope is R6.13 Normal lifecycle hook at 0x1E0A4",
+    "consequence": "R6.13 automatic intrinsic passive lifetime architecture is INVALIDATED pending redesign."
+  },
+  "disabled_hooks": [
+    {
+      "va": "0x1e0a4",
+      "old_generated_target": "0x1138e0",
+      "restored": "pristine 8 bytes",
+      "reason": "directly intersects Normal Summon/Monster Set internal state-machine exit"
+    },
+    {
+      "va": "0x1f218",
+      "old_generated_target": "0x1139d0",
+      "restored": "pristine 8 bytes + native JAL relocation restored at 0x1F21C",
+      "reason": "same unvalidated direct-lifecycle design family"
+    },
+    {
+      "va": "0x1fd34",
+      "old_generated_target": "0x113ad0",
+      "restored": "pristine 8 bytes",
+      "reason": "located before E0B38 success/eligibility gate, not a safe post-success seam"
+    },
+    {
+      "va": "0xc2398",
+      "old_generated_target": "0x113bc0",
+      "restored": "pristine 8 bytes; existing relocation retained",
+      "reason": "automatic lifetime path disabled as a unit until redesigned"
+    }
+  ],
+  "preserved": "All R6.10-R6.12 rule-gate/interception hooks and R6.14-R6.24 multi-attack/stat/relation hooks remain byte-for-byte except dead R6.13 installer code is no longer reachable from these four lifecycle seams.",
+  "semantic_status_change": {
+    "0x6004..0x600B_gate_queries": "remain STATIC_PROVEN/DESIGN_READY as engine eligibility seams",
+    "automatic_intrinsic_ONLYFACE_installation": "OPEN / INVALIDATED BY RUNTIME REGRESSION",
+    "future_fix": "reinstall only at confirmed success/reveal seams, preferably after native summon success admission; do not hook generic Hand->Monster state-machine exits."
+  },
+  "audit": {
+    "duplicate_relocations": false,
+    "restored_native_flip_relocation": true,
+    "faceup_native_relocation_preserved": true,
+    "section_header_overlap": false,
+    "p_paddr": "0xfc9b0",
+    "rel_text_entries_before": 39638,
+    "rel_text_entries_after": 39636
+  }
+}

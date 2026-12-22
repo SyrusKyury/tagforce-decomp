@@ -1,0 +1,2 @@
+PASS 5G10.196: 20 native 6550 resolution checkpoints
+PASS command 0x33: original dispatch, GY reorder and phase-1 wait for both owners

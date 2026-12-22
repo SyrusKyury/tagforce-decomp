@@ -1,0 +1,3973 @@
+{
+  "schema_version": 1,
+  "updated": "2026-10-26",
+  "scope": "TF1 EU ULES00600, effetti delle carte esistenti",
+  "notes": [
+    "Registro iniziale consolidato dalle evidenze locali: non una tassonomia esaustiva di tutte le primitive del gioco.",
+    "LIVE_REPORTED significa solo percorso riferito dall’utente; hash installato non verificato indipendentemente salvo evidenza esplicita.",
+    "Un carrier custom riuscito non certifica il suo effetto originale.",
+    "Una nuova build non riapre automaticamente la richiesta di test dei percorsi già accettati.",
+    "2026-10-20: utente esclude il nuovo test cambio Tipo Guerriero perché già coperto con Drago. Una variante di Tipo non è una nuova capability; nessun nuovo test live richiesto per il solo valore del Tipo.",
+    "2026-10-26: risultati congelati su richiesta utente. Nessun nuovo probe/fix/build autorizzato in questa pausa. Campi vuoti restano non testati; Nero è parziale/da chiarire, non guasto diagnosticato."
+  ],
+  "states": {
+    "LIVE_REPORTED": "Provato nel gioco nel percorso riportato: non riproporre senza difetto concreto.",
+    "IMPLEMENTED_LIVE_PENDING": "Implementato/verificato localmente, prova nel gioco assente.",
+    "BUG_OPEN": "Difetto riportato, eventuale correzione non ancora confermata nel gioco.",
+    "OPEN": "Requisito mancante o non generalizzato, non un numero esatto di primitive.",
+    "STATIC_AUDITED": "Infrastruttura verificata staticamente; non una certificazione semantica o un nuovo test live da chiedere."
+  },
+  "capabilities": [
+    {
+      "id": "deck_to_hand",
+      "family": "selection",
+      "kind": "operation",
+      "label": "Selezione dal Deck e aggiunta alla Mano",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "common_api_probe",
+          "prx_sha256": "f1f183c60a9bbbf375e0ed24a265e38000e40e2acb9dbe64eef31a231660caa9",
+          "carrier_ids": [
+            4348
+          ],
+          "manifest": "release/common_api_live_probe/BUILD.json",
+          "test_instructions": "release/common_api_live_probe/TEST.md",
+          "report": "RUNTIME PROVEN ON TESTED PATH — user confirms Deck-to-Hand and normal game operation"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "stats_add_end_turn",
+      "family": "stats",
+      "kind": "operation",
+      "label": "Bonus additivo ATK/DEF fino a fine turno",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "stat_boost",
+          "prx_sha256": "1e0638a526d3c36b77842af87b9c2a6a9704813c77c9f5418c0f4bfae02f8221",
+          "carrier_ids": [
+            4348
+          ],
+          "manifest": "release/stat_boost_live_probe/BUILD.json",
+          "test_instructions": "release/stat_boost_live_probe/TEST.md",
+          "report": "RUNTIME PROVEN ON TESTED PATH — user confirms +500 ATK/DEF and End-Turn retirement, including a face-down monster"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "source_formula_native_provider",
+      "family": "continuous",
+      "kind": "operation",
+      "label": "Sostituire il contributo statistico di un provider continuo nativo",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Provider Magia Ombra4675: non equivale a lifecycle generico di nuove Continue/Terreno/Equip/Union.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "continuous_formula_probe",
+          "prx_sha256": "0d5089019d5ad75d377615d937f3f6234c9f07d159c78dadf032ef0e87d57d8d",
+          "carrier_ids": [
+            4675
+          ],
+          "manifest": "release/continuous_formula_live_probe/BUILD.json",
+          "test_instructions": "release/continuous_formula_live_probe/TEST.md",
+          "report": "USER CONFIRMED: +500 ATK/+300 DEF instead of -700 ATK on target only, persists next turn, removed when Shadow Spell leaves field, repeated activation works, Graveyards and second duel usable"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "source_formula_dynamic",
+      "family": "continuous",
+      "kind": "operation",
+      "label": "Formula dinamica al variare dei mostri sul campo, legata alla fonte",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Magia Ombra4675 nel percorso integration; non ogni formula o classe di record.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "integration_probe",
+          "prx_sha256": "5157966d74cd17013b04c05d76919990ea93492e44830db4f3786a2ee316287e",
+          "carrier_ids": [
+            4675
+          ],
+          "manifest": "release/integration_live_probe/BUILD.json",
+          "test_instructions": "release/integration_live_probe/TEST.md",
+          "report": "USER CONFIRMED: Shadow Spell works; Curry transfers opposing monster until End Turn; Red Medicine works on normal targets but incorrectly accepts Tokens"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "control_temporary",
+      "family": "control",
+      "kind": "operation",
+      "label": "Prendere temporaneamente un mostro avversario",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato trasferimento fino a fine turno; sovrapposizione di politiche esclusa.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "integration_probe",
+          "prx_sha256": "5157966d74cd17013b04c05d76919990ea93492e44830db4f3786a2ee316287e",
+          "carrier_ids": [
+            4344
+          ],
+          "manifest": "release/integration_live_probe/BUILD.json",
+          "test_instructions": "release/integration_live_probe/TEST.md",
+          "report": "USER CONFIRMED: Shadow Spell works; Curry transfers opposing monster until End Turn; Red Medicine works on normal targets but incorrectly accepts Tokens"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "reveal_monster",
+      "family": "position",
+      "kind": "operation",
+      "label": "Scoprire un mostro senza cambiare la posizione di battaglia",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "five_primitives_probe",
+          "prx_sha256": "46a095e9c244715d219aa7dbc1f9db42814137904e81f25fb014f91d5db4d46e",
+          "carrier_ids": [
+            4346
+          ],
+          "manifest": "release/five_primitives_live_probe/BUILD.json",
+          "test_instructions": "release/five_primitives_live_probe/TEST.md",
+          "report": "USER CONFIRMED: reveal without changing battle position; attack restriction works; Token-safe face-down works. FAILURE: Dian Keto changes Defense to face-down Attack. Counters not tested."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "prevent_attack",
+      "family": "position",
+      "kind": "operation",
+      "label": "Impedire temporaneamente di attaccare",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "five_primitives_probe",
+          "prx_sha256": "46a095e9c244715d219aa7dbc1f9db42814137904e81f25fb014f91d5db4d46e",
+          "carrier_ids": [
+            4347
+          ],
+          "manifest": "release/five_primitives_live_probe/BUILD.json",
+          "test_instructions": "release/five_primitives_live_probe/TEST.md",
+          "report": "USER CONFIRMED: reveal without changing battle position; attack restriction works; Token-safe face-down works. FAILURE: Dian Keto changes Defense to face-down Attack. Counters not tested."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "set_monster_facedown",
+      "family": "position",
+      "kind": "operation",
+      "label": "Mettere un mostro coperto con esclusione dei Token",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Il percorso coperto è accettato nei resoconti successivi; il difetto posizione di Dian di quel batch era distinto.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "five_primitives_probe",
+          "prx_sha256": "46a095e9c244715d219aa7dbc1f9db42814137904e81f25fb014f91d5db4d46e",
+          "carrier_ids": [
+            4345
+          ],
+          "manifest": "release/five_primitives_live_probe/BUILD.json",
+          "test_instructions": "release/five_primitives_live_probe/TEST.md",
+          "report": "USER CONFIRMED: reveal without changing battle position; attack restriction works; Token-safe face-down works. FAILURE: Dian Keto changes Defense to face-down Attack. Counters not tested."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "field_to_hand",
+      "family": "movement",
+      "kind": "operation",
+      "label": "Terreno → Mano del proprietario",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "next_primitives_probe",
+          "prx_sha256": "f0a24201de754f747918acd3f4f27d70b0e5d9ec0d14634266165c94c910e2e5",
+          "carrier_ids": [
+            4346
+          ],
+          "manifest": "release/next_primitives_live_probe/BUILD.json",
+          "test_instructions": "release/next_primitives_live_probe/TEST.md",
+          "report": "USER CONFIRMED: own-GY Special Summon (including Effect Monsters), field->Hand, banish destination, send-to-GY, counter toggle. Dian battle change works but invalid Attack targets selectable. USER REPORT: Deck-bottom appears to return to top; order unconfirmed/failed expectation."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "field_send_gy",
+      "family": "movement",
+      "kind": "operation",
+      "label": "Invio dal terreno al Cimitero senza distruzione",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "next_primitives_probe",
+          "prx_sha256": "f0a24201de754f747918acd3f4f27d70b0e5d9ec0d14634266165c94c910e2e5",
+          "carrier_ids": [
+            4349
+          ],
+          "manifest": "release/next_primitives_live_probe/BUILD.json",
+          "test_instructions": "release/next_primitives_live_probe/TEST.md",
+          "report": "USER CONFIRMED: own-GY Special Summon (including Effect Monsters), field->Hand, banish destination, send-to-GY, counter toggle. Dian battle change works but invalid Attack targets selectable. USER REPORT: Deck-bottom appears to return to top; order unconfirmed/failed expectation."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "gy_special_summon",
+      "family": "movement",
+      "kind": "operation",
+      "label": "Evocazione Speciale dal proprio Cimitero",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "next_primitives_probe",
+          "prx_sha256": "f0a24201de754f747918acd3f4f27d70b0e5d9ec0d14634266165c94c910e2e5",
+          "carrier_ids": [
+            4350
+          ],
+          "manifest": "release/next_primitives_live_probe/BUILD.json",
+          "test_instructions": "release/next_primitives_live_probe/TEST.md",
+          "report": "USER CONFIRMED: own-GY Special Summon (including Effect Monsters), field->Hand, banish destination, send-to-GY, counter toggle. Dian battle change works but invalid Attack targets selectable. USER REPORT: Deck-bottom appears to return to top; order unconfirmed/failed expectation."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "native_counter_delta",
+      "family": "counters",
+      "kind": "operation",
+      "label": "Aggiungere/rimuovere segnalini del canale nativo",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Solo canale nativo supportato; non tutti i tipi di segnalino.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "next_primitives_probe",
+          "prx_sha256": "f0a24201de754f747918acd3f4f27d70b0e5d9ec0d14634266165c94c910e2e5",
+          "carrier_ids": [
+            4344
+          ],
+          "manifest": "release/next_primitives_live_probe/BUILD.json",
+          "test_instructions": "release/next_primitives_live_probe/TEST.md",
+          "report": "USER CONFIRMED: own-GY Special Summon (including Effect Monsters), field->Hand, banish destination, send-to-GY, counter toggle. Dian battle change works but invalid Attack targets selectable. USER REPORT: Deck-bottom appears to return to top; order unconfirmed/failed expectation."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "field_banish_pure",
+      "family": "movement",
+      "kind": "operation",
+      "label": "Bandire dal terreno senza distruzione",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "more_primitives_probe",
+          "prx_sha256": "671c14fa9f7d92e386b070a0e2377507185a3d590cca3eecb1a622ac50c32d4f",
+          "carrier_ids": [
+            4345
+          ],
+          "manifest": "release/more_primitives_live_probe/BUILD.json",
+          "test_instructions": "release/more_primitives_live_probe/TEST.md",
+          "report": "USER CONFIRMED all seven reported paths: bottom Deck, Deck Special Summon, pure banish without destruction animation, Banished->Hand, Banished Special Summon, Defense-only Dian, Release cost/draw"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "field_to_deck_bottom",
+      "family": "movement",
+      "kind": "operation",
+      "label": "Terreno → fondo Deck",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "more_primitives_probe",
+          "prx_sha256": "671c14fa9f7d92e386b070a0e2377507185a3d590cca3eecb1a622ac50c32d4f",
+          "carrier_ids": [
+            4347
+          ],
+          "manifest": "release/more_primitives_live_probe/BUILD.json",
+          "test_instructions": "release/more_primitives_live_probe/TEST.md",
+          "report": "USER CONFIRMED all seven reported paths: bottom Deck, Deck Special Summon, pure banish without destruction animation, Banished->Hand, Banished Special Summon, Defense-only Dian, Release cost/draw"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "banished_to_hand",
+      "family": "movement",
+      "kind": "operation",
+      "label": "Bandite → Mano",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "more_primitives_probe",
+          "prx_sha256": "671c14fa9f7d92e386b070a0e2377507185a3d590cca3eecb1a622ac50c32d4f",
+          "carrier_ids": [
+            4346
+          ],
+          "manifest": "release/more_primitives_live_probe/BUILD.json",
+          "test_instructions": "release/more_primitives_live_probe/TEST.md",
+          "report": "USER CONFIRMED all seven reported paths: bottom Deck, Deck Special Summon, pure banish without destruction animation, Banished->Hand, Banished Special Summon, Defense-only Dian, Release cost/draw"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "deck_special_summon",
+      "family": "movement",
+      "kind": "operation",
+      "label": "Evocazione Speciale dal proprio Deck",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "more_primitives_probe",
+          "prx_sha256": "671c14fa9f7d92e386b070a0e2377507185a3d590cca3eecb1a622ac50c32d4f",
+          "carrier_ids": [
+            4349
+          ],
+          "manifest": "release/more_primitives_live_probe/BUILD.json",
+          "test_instructions": "release/more_primitives_live_probe/TEST.md",
+          "report": "USER CONFIRMED all seven reported paths: bottom Deck, Deck Special Summon, pure banish without destruction animation, Banished->Hand, Banished Special Summon, Defense-only Dian, Release cost/draw"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "banished_special_summon",
+      "family": "movement",
+      "kind": "operation",
+      "label": "Evocazione Speciale dalle proprie Bandite",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "more_primitives_probe",
+          "prx_sha256": "671c14fa9f7d92e386b070a0e2377507185a3d590cca3eecb1a622ac50c32d4f",
+          "carrier_ids": [
+            4350
+          ],
+          "manifest": "release/more_primitives_live_probe/BUILD.json",
+          "test_instructions": "release/more_primitives_live_probe/TEST.md",
+          "report": "USER CONFIRMED all seven reported paths: bottom Deck, Deck Special Summon, pure banish without destruction animation, Banished->Hand, Banished Special Summon, Defense-only Dian, Release cost/draw"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "defense_to_attack",
+      "family": "position",
+      "kind": "operation",
+      "label": "Difesa scoperta → Attacco scoperto con filtro corretto",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "more_primitives_probe",
+          "prx_sha256": "671c14fa9f7d92e386b070a0e2377507185a3d590cca3eecb1a622ac50c32d4f",
+          "carrier_ids": [
+            4348
+          ],
+          "manifest": "release/more_primitives_live_probe/BUILD.json",
+          "test_instructions": "release/more_primitives_live_probe/TEST.md",
+          "report": "USER CONFIRMED all seven reported paths: bottom Deck, Deck Special Summon, pure banish without destruction animation, Banished->Hand, Banished Special Summon, Defense-only Dian, Release cost/draw"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "release_cost",
+      "family": "cost",
+      "kind": "operation",
+      "label": "Rilascio selezionato come costo",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "more_primitives_probe",
+          "prx_sha256": "671c14fa9f7d92e386b070a0e2377507185a3d590cca3eecb1a622ac50c32d4f",
+          "carrier_ids": [
+            4344
+          ],
+          "manifest": "release/more_primitives_live_probe/BUILD.json",
+          "test_instructions": "release/more_primitives_live_probe/TEST.md",
+          "report": "USER CONFIRMED all seven reported paths: bottom Deck, Deck Special Summon, pure banish without destruction animation, Banished->Hand, Banished Special Summon, Defense-only Dian, Release cost/draw"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "destroy_banish",
+      "family": "movement",
+      "kind": "operation",
+      "label": "Distruzione con destinazione Bandite",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "field_operations_probe",
+          "prx_sha256": "3a1238af7633c2ffbf2eec74c4cf41a003cd3fcaef02047bd2bec3f9d455e8a1",
+          "carrier_ids": [
+            4344
+          ],
+          "manifest": "release/field_operations_live_probe/BUILD.json",
+          "test_instructions": "release/field_operations_live_probe/TEST.md",
+          "report": "USER CONFIRMED all seven card paths: destroy+banish, collective destruction, collective owner-Hand return, own Deck shuffle, face-up Defense, Deck top, Hand Special Summon"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "monster_batch_destroy",
+      "family": "movement",
+      "kind": "operation",
+      "label": "Distruzione collettiva dei mostri",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "field_operations_probe",
+          "prx_sha256": "3a1238af7633c2ffbf2eec74c4cf41a003cd3fcaef02047bd2bec3f9d455e8a1",
+          "carrier_ids": [
+            4345
+          ],
+          "manifest": "release/field_operations_live_probe/BUILD.json",
+          "test_instructions": "release/field_operations_live_probe/TEST.md",
+          "report": "USER CONFIRMED all seven card paths: destroy+banish, collective destruction, collective owner-Hand return, own Deck shuffle, face-up Defense, Deck top, Hand Special Summon"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "monster_batch_hand",
+      "family": "movement",
+      "kind": "operation",
+      "label": "Ritorno collettivo dei mostri alle Mani dei proprietari",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "field_operations_probe",
+          "prx_sha256": "3a1238af7633c2ffbf2eec74c4cf41a003cd3fcaef02047bd2bec3f9d455e8a1",
+          "carrier_ids": [
+            4346
+          ],
+          "manifest": "release/field_operations_live_probe/BUILD.json",
+          "test_instructions": "release/field_operations_live_probe/TEST.md",
+          "report": "USER CONFIRMED all seven card paths: destroy+banish, collective destruction, collective owner-Hand return, own Deck shuffle, face-up Defense, Deck top, Hand Special Summon"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "deck_shuffle",
+      "family": "movement",
+      "kind": "operation",
+      "label": "Mescolare il Deck",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "field_operations_probe",
+          "prx_sha256": "3a1238af7633c2ffbf2eec74c4cf41a003cd3fcaef02047bd2bec3f9d455e8a1",
+          "carrier_ids": [
+            4347
+          ],
+          "manifest": "release/field_operations_live_probe/BUILD.json",
+          "test_instructions": "release/field_operations_live_probe/TEST.md",
+          "report": "USER CONFIRMED all seven card paths: destroy+banish, collective destruction, collective owner-Hand return, own Deck shuffle, face-up Defense, Deck top, Hand Special Summon"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "field_to_deck_top",
+      "family": "movement",
+      "kind": "operation",
+      "label": "Terreno → cima Deck",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "field_operations_probe",
+          "prx_sha256": "3a1238af7633c2ffbf2eec74c4cf41a003cd3fcaef02047bd2bec3f9d455e8a1",
+          "carrier_ids": [
+            4349
+          ],
+          "manifest": "release/field_operations_live_probe/BUILD.json",
+          "test_instructions": "release/field_operations_live_probe/TEST.md",
+          "report": "USER CONFIRMED all seven card paths: destroy+banish, collective destruction, collective owner-Hand return, own Deck shuffle, face-up Defense, Deck top, Hand Special Summon"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "hand_special_summon",
+      "family": "movement",
+      "kind": "operation",
+      "label": "Evocazione Speciale dalla Mano",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "field_operations_probe",
+          "prx_sha256": "3a1238af7633c2ffbf2eec74c4cf41a003cd3fcaef02047bd2bec3f9d455e8a1",
+          "carrier_ids": [
+            4350
+          ],
+          "manifest": "release/field_operations_live_probe/BUILD.json",
+          "test_instructions": "release/field_operations_live_probe/TEST.md",
+          "report": "USER CONFIRMED all seven card paths: destroy+banish, collective destruction, collective owner-Hand return, own Deck shuffle, face-up Defense, Deck top, Hand Special Summon"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "attack_to_defense",
+      "family": "position",
+      "kind": "operation",
+      "label": "Attacco scoperto → Difesa scoperta",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "field_operations_probe",
+          "prx_sha256": "3a1238af7633c2ffbf2eec74c4cf41a003cd3fcaef02047bd2bec3f9d455e8a1",
+          "carrier_ids": [
+            4348
+          ],
+          "manifest": "release/field_operations_live_probe/BUILD.json",
+          "test_instructions": "release/field_operations_live_probe/TEST.md",
+          "report": "USER CONFIRMED all seven card paths: destroy+banish, collective destruction, collective owner-Hand return, own Deck shuffle, face-up Defense, Deck top, Hand Special Summon"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "spell_trap_target",
+      "family": "selection",
+      "kind": "operation",
+      "label": "Selezione di Magia/Trappola sul terreno",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "selection_extensions_probe",
+          "prx_sha256": "d1b4233d9807035a1c82f813485c09963b881c2b8019a3502358a703529ff346",
+          "carrier_ids": [
+            4344
+          ],
+          "manifest": "release/selection_extensions_live_probe/BUILD.json",
+          "test_instructions": "release/selection_extensions_live_probe/TEST.md",
+          "report": "USER FINAL CONFIRMATION 2026-10-15: all previous seven behaviors accepted as intended, including recovered same-card quota. User blanket confirmation accepted for outstanding distinct-copy/second-duel expectations; no separate log supplied."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "selection_exact_two",
+      "family": "selection",
+      "kind": "operation",
+      "label": "Scelta di esattamente2 carte fuori campo",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "selection_extensions_probe",
+          "prx_sha256": "d1b4233d9807035a1c82f813485c09963b881c2b8019a3502358a703529ff346",
+          "carrier_ids": [
+            4345
+          ],
+          "manifest": "release/selection_extensions_live_probe/BUILD.json",
+          "test_instructions": "release/selection_extensions_live_probe/TEST.md",
+          "report": "USER FINAL CONFIRMATION 2026-10-15: all previous seven behaviors accepted as intended, including recovered same-card quota. User blanket confirmation accepted for outstanding distinct-copy/second-duel expectations; no separate log supplied."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "selection_up_to_two",
+      "family": "selection",
+      "kind": "operation",
+      "label": "Scelta fino a2 carte fuori campo",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "selection_extensions_probe",
+          "prx_sha256": "d1b4233d9807035a1c82f813485c09963b881c2b8019a3502358a703529ff346",
+          "carrier_ids": [
+            4346
+          ],
+          "manifest": "release/selection_extensions_live_probe/BUILD.json",
+          "test_instructions": "release/selection_extensions_live_probe/TEST.md",
+          "report": "USER FINAL CONFIRMATION 2026-10-15: all previous seven behaviors accepted as intended, including recovered same-card quota. User blanket confirmation accepted for outstanding distinct-copy/second-duel expectations; no separate log supplied."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "equipment_retarget",
+      "family": "relations",
+      "kind": "operation",
+      "label": "Riassegnare una relazione Equipaggiamento esistente",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Probe con una sola fonte Equip identificata; non una procedura Equip/Union completa o selezione fra fonti multiple.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "selection_extensions_probe",
+          "prx_sha256": "d1b4233d9807035a1c82f813485c09963b881c2b8019a3502358a703529ff346",
+          "carrier_ids": [
+            4347
+          ],
+          "manifest": "release/selection_extensions_live_probe/BUILD.json",
+          "test_instructions": "release/selection_extensions_live_probe/TEST.md",
+          "report": "USER FINAL CONFIRMATION 2026-10-15: all previous seven behaviors accepted as intended, including recovered same-card quota. User blanket confirmation accepted for outstanding distinct-copy/second-duel expectations; no separate log supplied."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "equipment_detach_records",
+      "family": "relations",
+      "kind": "operation",
+      "label": "Rimuovere relazione e modificatori della fonte Equipaggiamento",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Probe con una sola fonte Equip identificata; non una procedura Equip/Union completa o selezione fra fonti multiple.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "selection_extensions_probe",
+          "prx_sha256": "d1b4233d9807035a1c82f813485c09963b881c2b8019a3502358a703529ff346",
+          "carrier_ids": [
+            4348
+          ],
+          "manifest": "release/selection_extensions_live_probe/BUILD.json",
+          "test_instructions": "release/selection_extensions_live_probe/TEST.md",
+          "report": "USER FINAL CONFIRMATION 2026-10-15: all previous seven behaviors accepted as intended, including recovered same-card quota. User blanket confirmation accepted for outstanding distinct-copy/second-duel expectations; no separate log supplied."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "quota_duel_name_player",
+      "family": "quota",
+      "kind": "operation",
+      "label": "Quota per nome/giocatore nella sessione di duello",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Quota consumata dal programma in risoluzione, non limite generico sui tentativi negati.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "selection_extensions_probe",
+          "prx_sha256": "d1b4233d9807035a1c82f813485c09963b881c2b8019a3502358a703529ff346",
+          "carrier_ids": [
+            4349
+          ],
+          "manifest": "release/selection_extensions_live_probe/BUILD.json",
+          "test_instructions": "release/selection_extensions_live_probe/TEST.md",
+          "report": "USER FINAL CONFIRMATION 2026-10-15: all previous seven behaviors accepted as intended, including recovered same-card quota. User blanket confirmation accepted for outstanding distinct-copy/second-duel expectations; no separate log supplied."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "quota_duel_physical_copy",
+      "family": "quota",
+      "kind": "operation",
+      "label": "Quota per copia fisica nella sessione di duello",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Quota consumata dal programma in risoluzione, non limite generico sui tentativi negati.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "selection_extensions_probe",
+          "prx_sha256": "d1b4233d9807035a1c82f813485c09963b881c2b8019a3502358a703529ff346",
+          "carrier_ids": [
+            4350
+          ],
+          "manifest": "release/selection_extensions_live_probe/BUILD.json",
+          "test_instructions": "release/selection_extensions_live_probe/TEST.md",
+          "report": "USER FINAL CONFIRMATION 2026-10-15: all previous seven behaviors accepted as intended, including recovered same-card quota. User blanket confirmation accepted for outstanding distinct-copy/second-duel expectations; no separate log supplied."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "restrict_manual_position",
+      "family": "restrictions",
+      "kind": "operation",
+      "label": "Divieto di cambio posizione manuale",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Gate specifico e durata del probe: non immunità universale né protezione da comandi che bypassano il gate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "restrictions_turn_probe",
+          "prx_sha256": "98c4546ad63911958f535f35bacf5469b2c29680c554f519579dce9e80a7dc27",
+          "carrier_ids": [
+            4344
+          ],
+          "manifest": "release/restrictions_turn_live_probe/BUILD.json",
+          "test_instructions": "release/restrictions_turn_live_probe/TEST.md",
+          "report": "USER CONFIRMED all seven reported effects: Hinotama, Anima, Cura, Curry, Dian Keto, Pozione, Scintille. Confirmation applies to tested paths; no separate logs or individual negative/expiration subcase reports supplied."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "restrict_release",
+      "family": "restrictions",
+      "kind": "operation",
+      "label": "Divieto di rilascio/tributo",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Gate specifico e durata del probe: non immunità universale né protezione da comandi che bypassano il gate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "restrictions_turn_probe",
+          "prx_sha256": "98c4546ad63911958f535f35bacf5469b2c29680c554f519579dce9e80a7dc27",
+          "carrier_ids": [
+            4345
+          ],
+          "manifest": "release/restrictions_turn_live_probe/BUILD.json",
+          "test_instructions": "release/restrictions_turn_live_probe/TEST.md",
+          "report": "USER CONFIRMED all seven reported effects: Hinotama, Anima, Cura, Curry, Dian Keto, Pozione, Scintille. Confirmation applies to tested paths; no separate logs or individual negative/expiration subcase reports supplied."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "restrict_effect_destruction",
+      "family": "restrictions",
+      "kind": "operation",
+      "label": "Protezione dalla distruzione per effetto nel gate supportato",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Gate specifico e durata del probe: non immunità universale né protezione da comandi che bypassano il gate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "restrictions_turn_probe",
+          "prx_sha256": "98c4546ad63911958f535f35bacf5469b2c29680c554f519579dce9e80a7dc27",
+          "carrier_ids": [
+            4346
+          ],
+          "manifest": "release/restrictions_turn_live_probe/BUILD.json",
+          "test_instructions": "release/restrictions_turn_live_probe/TEST.md",
+          "report": "USER CONFIRMED all seven reported effects: Hinotama, Anima, Cura, Curry, Dian Keto, Pozione, Scintille. Confirmation applies to tested paths; no separate logs or individual negative/expiration subcase reports supplied."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "restrict_control_change",
+      "family": "restrictions",
+      "kind": "operation",
+      "label": "Divieto di cambio controllo",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Gate specifico e durata del probe: non immunità universale né protezione da comandi che bypassano il gate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "restrictions_turn_probe",
+          "prx_sha256": "98c4546ad63911958f535f35bacf5469b2c29680c554f519579dce9e80a7dc27",
+          "carrier_ids": [
+            4347
+          ],
+          "manifest": "release/restrictions_turn_live_probe/BUILD.json",
+          "test_instructions": "release/restrictions_turn_live_probe/TEST.md",
+          "report": "USER CONFIRMED all seven reported effects: Hinotama, Anima, Cura, Curry, Dian Keto, Pozione, Scintille. Confirmation applies to tested paths; no separate logs or individual negative/expiration subcase reports supplied."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "restrict_targeting",
+      "family": "restrictions",
+      "kind": "operation",
+      "label": "Divieto di bersagliamento",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Gate specifico e durata del probe: non immunità universale né protezione da comandi che bypassano il gate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "restrictions_turn_probe",
+          "prx_sha256": "98c4546ad63911958f535f35bacf5469b2c29680c554f519579dce9e80a7dc27",
+          "carrier_ids": [
+            4348
+          ],
+          "manifest": "release/restrictions_turn_live_probe/BUILD.json",
+          "test_instructions": "release/restrictions_turn_live_probe/TEST.md",
+          "report": "USER CONFIRMED all seven reported effects: Hinotama, Anima, Cura, Curry, Dian Keto, Pozione, Scintille. Confirmation applies to tested paths; no separate logs or individual negative/expiration subcase reports supplied."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "hand_send_gy",
+      "family": "movement",
+      "kind": "operation",
+      "label": "Invio della carta scelta dalla Mano al Cimitero",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "restrictions_turn_probe",
+          "prx_sha256": "98c4546ad63911958f535f35bacf5469b2c29680c554f519579dce9e80a7dc27",
+          "carrier_ids": [
+            4350
+          ],
+          "manifest": "release/restrictions_turn_live_probe/BUILD.json",
+          "test_instructions": "release/restrictions_turn_live_probe/TEST.md",
+          "report": "USER CONFIRMED all seven reported effects: Hinotama, Anima, Cura, Curry, Dian Keto, Pozione, Scintille. Confirmation applies to tested paths; no separate logs or individual negative/expiration subcase reports supplied."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "quota_turn_shared",
+      "family": "quota",
+      "kind": "operation",
+      "label": "Quota condivisa per nome/giocatore con reset per turno",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "restrictions_turn_probe",
+          "prx_sha256": "98c4546ad63911958f535f35bacf5469b2c29680c554f519579dce9e80a7dc27",
+          "carrier_ids": [
+            4349
+          ],
+          "manifest": "release/restrictions_turn_live_probe/BUILD.json",
+          "test_instructions": "release/restrictions_turn_live_probe/TEST.md",
+          "report": "USER CONFIRMED all seven reported effects: Hinotama, Anima, Cura, Curry, Dian Keto, Pozione, Scintille. Confirmation applies to tested paths; no separate logs or individual negative/expiration subcase reports supplied."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "deck_mill_effect",
+      "family": "deck",
+      "kind": "operation",
+      "label": "Mandare le prime N carte del Deck al Cimitero per effetto",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "choices_deck_probe",
+          "prx_sha256": "c69cd83289c5de2ced1523444dcf9f4b6cbbd81f9895f88bd3b8b4041a09484f",
+          "carrier_ids": [
+            4344
+          ],
+          "manifest": "release/choices_deck_live_probe/BUILD.json",
+          "test_instructions": "release/choices_deck_live_probe/TEST.md",
+          "report": "USER REPORT: Curry, Hinotama, Cura, Scintille and Dian Keto work. Anima FAILS: swaps then immediately swaps back. User also states all work except Anima; Red Medicine has no individual report, so discard-trigger subcase is not independently confirmed."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "deck_reorder_top",
+      "family": "deck",
+      "kind": "operation",
+      "label": "Riordinare le prime carte del Deck",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "choices_deck_probe",
+          "prx_sha256": "c69cd83289c5de2ced1523444dcf9f4b6cbbd81f9895f88bd3b8b4041a09484f",
+          "carrier_ids": [
+            4346
+          ],
+          "manifest": "release/choices_deck_live_probe/BUILD.json",
+          "test_instructions": "release/choices_deck_live_probe/TEST.md",
+          "report": "USER REPORT: Curry, Hinotama, Cura, Scintille and Dian Keto work. Anima FAILS: swaps then immediately swaps back. User also states all work except Anima; Red Medicine has no individual report, so discard-trigger subcase is not independently confirmed."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "mode_activation_one",
+      "family": "modes",
+      "kind": "operation",
+      "label": "Scegliere una modalità durante attivazione/costo",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Testi nativi e storage limitato; non testi custom o modalità multiple.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "choices_deck_probe",
+          "prx_sha256": "c69cd83289c5de2ced1523444dcf9f4b6cbbd81f9895f88bd3b8b4041a09484f",
+          "carrier_ids": [
+            4348
+          ],
+          "manifest": "release/choices_deck_live_probe/BUILD.json",
+          "test_instructions": "release/choices_deck_live_probe/TEST.md",
+          "report": "USER REPORT: Curry, Hinotama, Cura, Scintille and Dian Keto work. Anima FAILS: swaps then immediately swaps back. User also states all work except Anima; Red Medicine has no individual report, so discard-trigger subcase is not independently confirmed."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "stats_swap_original",
+      "family": "stats",
+      "kind": "operation",
+      "label": "Scambiare ATK/DEF ORIGINALI fino a fine turno",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "monster_rules_probe",
+          "prx_sha256": "d01ea704f6a0978c2b3b1a8976e4e36ce698f084657a5f8c024dfe41c3fe0b97",
+          "carrier_ids": [
+            4344
+          ],
+          "manifest": "release/monster_rules_live_probe/BUILD.json",
+          "test_instructions": "release/monster_rules_live_probe/TEST.md",
+          "report": "USER CONFIRMED 2026-10-16: all seven reported paths work. Anima works with exactly one own monster and chosen opposing face-up monster; more than one own monster blocks as scoped. Curry original-stat swap lasts until End Turn; Pozione works; Cura grants two attacks until End Turn; Dian works; Scintille leaves the monster targetable but prevents its banishment; Hinotama works."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "stats_half_original_atk",
+      "family": "stats",
+      "kind": "operation",
+      "label": "Dimezzare ATK ORIGINALE fino a fine turno",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "monster_rules_probe",
+          "prx_sha256": "d01ea704f6a0978c2b3b1a8976e4e36ce698f084657a5f8c024dfe41c3fe0b97",
+          "carrier_ids": [
+            4345
+          ],
+          "manifest": "release/monster_rules_live_probe/BUILD.json",
+          "test_instructions": "release/monster_rules_live_probe/TEST.md",
+          "report": "USER CONFIRMED 2026-10-16: all seven reported paths work. Anima works with exactly one own monster and chosen opposing face-up monster; more than one own monster blocks as scoped. Curry original-stat swap lasts until End Turn; Pozione works; Cura grants two attacks until End Turn; Dian works; Scintille leaves the monster targetable but prevents its banishment; Hinotama works."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "attack_twice",
+      "family": "combat",
+      "kind": "operation",
+      "label": "Due attacchi tramite la politica nativa supportata",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "monster_rules_probe",
+          "prx_sha256": "d01ea704f6a0978c2b3b1a8976e4e36ce698f084657a5f8c024dfe41c3fe0b97",
+          "carrier_ids": [
+            4346
+          ],
+          "manifest": "release/monster_rules_live_probe/BUILD.json",
+          "test_instructions": "release/monster_rules_live_probe/TEST.md",
+          "report": "USER CONFIRMED 2026-10-16: all seven reported paths work. Anima works with exactly one own monster and chosen opposing face-up monster; more than one own monster blocks as scoped. Curry original-stat swap lasts until End Turn; Pozione works; Cura grants two attacks until End Turn; Dian works; Scintille leaves the monster targetable but prevents its banishment; Hinotama works."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "type_dragon",
+      "family": "characteristics",
+      "kind": "operation",
+      "label": "Trattare un mostro come Tipo Drago",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Politica nativa Tribù D: non selezione di un Tipo arbitrario. Cambio Tipo già coperto: non richiedere un nuovo test solo perché cambia il Tipo di destinazione.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "monster_rules_probe",
+          "prx_sha256": "d01ea704f6a0978c2b3b1a8976e4e36ce698f084657a5f8c024dfe41c3fe0b97",
+          "carrier_ids": [
+            4348
+          ],
+          "manifest": "release/monster_rules_live_probe/BUILD.json",
+          "test_instructions": "release/monster_rules_live_probe/TEST.md",
+          "report": "USER CONFIRMED 2026-10-16: all seven reported paths work. Anima works with exactly one own monster and chosen opposing face-up monster; more than one own monster blocks as scoped. Curry original-stat swap lasts until End Turn; Pozione works; Cura grants two attacks until End Turn; Dian works; Scintille leaves the monster targetable but prevents its banishment; Hinotama works."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "restrict_field_banish",
+      "family": "restrictions",
+      "kind": "operation",
+      "label": "Protezione dal banimento nel gate di campo supportato",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "monster_rules_probe",
+          "prx_sha256": "d01ea704f6a0978c2b3b1a8976e4e36ce698f084657a5f8c024dfe41c3fe0b97",
+          "carrier_ids": [
+            4349
+          ],
+          "manifest": "release/monster_rules_live_probe/BUILD.json",
+          "test_instructions": "release/monster_rules_live_probe/TEST.md",
+          "report": "USER CONFIRMED 2026-10-16: all seven reported paths work. Anima works with exactly one own monster and chosen opposing face-up monster; more than one own monster blocks as scoped. Curry original-stat swap lasts until End Turn; Pozione works; Cura grants two attacks until End Turn; Dian works; Scintille leaves the monster targetable but prevents its banishment; Hinotama works."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "gy_shuffle_deck",
+      "family": "movement",
+      "kind": "operation",
+      "label": "Carta scelta nel GY → Deck mescolato",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "monster_rules_probe",
+          "prx_sha256": "d01ea704f6a0978c2b3b1a8976e4e36ce698f084657a5f8c024dfe41c3fe0b97",
+          "carrier_ids": [
+            4350
+          ],
+          "manifest": "release/monster_rules_live_probe/BUILD.json",
+          "test_instructions": "release/monster_rules_live_probe/TEST.md",
+          "report": "USER CONFIRMED 2026-10-16: all seven reported paths work. Anima works with exactly one own monster and chosen opposing face-up monster; more than one own monster blocks as scoped. Curry original-stat swap lasts until End Turn; Pozione works; Cura grants two attacks until End Turn; Dian works; Scintille leaves the monster targetable but prevents its banishment; Hinotama works."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "exchange_selected_pair",
+      "family": "control",
+      "kind": "operation",
+      "label": "Scambio controllo con scelta separata dei due mostri",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "resolution_inputs_probe",
+          "prx_sha256": "a9af9434f30d77ccbab5c68a3f4d800b1e83fa0f264aaa5de35587875322dd88",
+          "carrier_ids": [
+            4347
+          ],
+          "manifest": "release/resolution_inputs_live_probe/BUILD.json",
+          "test_instructions": "release/resolution_inputs_live_probe/TEST.md",
+          "report": "USER CONFIRMED 2026-10-16: all seven reported paths work: Anima perfect, Dian works, Cura perfect with native Level wording mismatch, Curry works, Pozione works, Scintille works, Hinotama works."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "mode_resolution_one",
+      "family": "modes",
+      "kind": "operation",
+      "label": "Scegliere una modalità durante risoluzione",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "resolution_inputs_probe",
+          "prx_sha256": "a9af9434f30d77ccbab5c68a3f4d800b1e83fa0f264aaa5de35587875322dd88",
+          "carrier_ids": [
+            4348
+          ],
+          "manifest": "release/resolution_inputs_live_probe/BUILD.json",
+          "test_instructions": "release/resolution_inputs_live_probe/TEST.md",
+          "report": "USER CONFIRMED 2026-10-16: all seven reported paths work: Anima perfect, Dian works, Cura perfect with native Level wording mismatch, Curry works, Pozione works, Scintille works, Hinotama works."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "declare_level",
+      "family": "inputs",
+      "kind": "operation",
+      "label": "Dichiarare Livello1–12 tramite UI nativa",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "UI/range nativi; conferma del percorso osservato, non distribuzione casuale o ogni esito.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "resolution_inputs_probe",
+          "prx_sha256": "a9af9434f30d77ccbab5c68a3f4d800b1e83fa0f264aaa5de35587875322dd88",
+          "carrier_ids": [
+            4346
+          ],
+          "manifest": "release/resolution_inputs_live_probe/BUILD.json",
+          "test_instructions": "release/resolution_inputs_live_probe/TEST.md",
+          "report": "USER CONFIRMED 2026-10-16: all seven reported paths work: Anima perfect, Dian works, Cura perfect with native Level wording mismatch, Curry works, Pozione works, Scintille works, Hinotama works."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "coin_guess",
+      "family": "inputs",
+      "kind": "operation",
+      "label": "Lancio moneta con previsione nativa",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "UI/range nativi; conferma del percorso osservato, non distribuzione casuale o ogni esito.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "resolution_inputs_probe",
+          "prx_sha256": "a9af9434f30d77ccbab5c68a3f4d800b1e83fa0f264aaa5de35587875322dd88",
+          "carrier_ids": [
+            4344
+          ],
+          "manifest": "release/resolution_inputs_live_probe/BUILD.json",
+          "test_instructions": "release/resolution_inputs_live_probe/TEST.md",
+          "report": "USER CONFIRMED 2026-10-16: all seven reported paths work: Anima perfect, Dian works, Cura perfect with native Level wording mismatch, Curry works, Pozione works, Scintille works, Hinotama works."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "die_roll",
+      "family": "inputs",
+      "kind": "operation",
+      "label": "Lancio dado nativo",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "UI/range nativi; conferma del percorso osservato, non distribuzione casuale o ogni esito.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "resolution_inputs_probe",
+          "prx_sha256": "a9af9434f30d77ccbab5c68a3f4d800b1e83fa0f264aaa5de35587875322dd88",
+          "carrier_ids": [
+            4345
+          ],
+          "manifest": "release/resolution_inputs_live_probe/BUILD.json",
+          "test_instructions": "release/resolution_inputs_live_probe/TEST.md",
+          "report": "USER CONFIRMED 2026-10-16: all seven reported paths work: Anima perfect, Dian works, Cura perfect with native Level wording mismatch, Curry works, Pozione works, Scintille works, Hinotama works."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "discard_random_opponent",
+      "family": "hand",
+      "kind": "operation",
+      "label": "Scarto casuale dalla Mano avversaria",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "resolution_inputs_probe",
+          "prx_sha256": "a9af9434f30d77ccbab5c68a3f4d800b1e83fa0f264aaa5de35587875322dd88",
+          "carrier_ids": [
+            4349
+          ],
+          "manifest": "release/resolution_inputs_live_probe/BUILD.json",
+          "test_instructions": "release/resolution_inputs_live_probe/TEST.md",
+          "report": "USER CONFIRMED 2026-10-16: all seven reported paths work: Anima perfect, Dian works, Cura perfect with native Level wording mismatch, Curry works, Pozione works, Scintille works, Hinotama works."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "exchange_deck_gy",
+      "family": "deck",
+      "kind": "operation",
+      "label": "Scambio Deck/Cimitero di entrambi i giocatori",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "resolution_inputs_probe",
+          "prx_sha256": "a9af9434f30d77ccbab5c68a3f4d800b1e83fa0f264aaa5de35587875322dd88",
+          "carrier_ids": [
+            4350
+          ],
+          "manifest": "release/resolution_inputs_live_probe/BUILD.json",
+          "test_instructions": "release/resolution_inputs_live_probe/TEST.md",
+          "report": "USER CONFIRMED 2026-10-16: all seven reported paths work: Anima perfect, Dian works, Cura perfect with native Level wording mismatch, Curry works, Pozione works, Scintille works, Hinotama works."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "player_piercing",
+      "family": "combat",
+      "kind": "operation",
+      "label": "Perforazione per i mostri del giocatore nel turno",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "mixed_monsters_probe",
+          "prx_sha256": "c948d45dd42f413b6bd91b17a1069b385c373ebff4199fc36aada6970c38683b",
+          "carrier_ids": [
+            4344
+          ],
+          "manifest": "release/mixed_monsters_live_probe/BUILD.json",
+          "test_instructions": "release/mixed_monsters_live_probe/TEST.md",
+          "report": "PARTIAL USER REPORT 2026-10-17: Dian, Curry, Chainsaw Insect, Red Medicine, Sparks, Hinotama, Soul of the Pure, Skilled White Magician and Skilled Dark Magician work on reported paths. Giant Kozaky destroys itself and deals no damage but fails to return to Hand. After Goblin Secret Remedy user cannot attack; attacker identified as Man-Eater Bug (interpretation of follow-up). Man-Eater Bug negation and Mystic Tomato have no explicit result."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "player_battle_protection",
+      "family": "combat",
+      "kind": "operation",
+      "label": "Protezione globale da distruzione in battaglia e danno",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "mixed_monsters_probe",
+          "prx_sha256": "c948d45dd42f413b6bd91b17a1069b385c373ebff4199fc36aada6970c38683b",
+          "carrier_ids": [
+            4346
+          ],
+          "manifest": "release/mixed_monsters_live_probe/BUILD.json",
+          "test_instructions": "release/mixed_monsters_live_probe/TEST.md",
+          "report": "Conferma successiva in conversazione: «cura: funziona, protegge tutti i mostri avversari». Prevale sulla precedente osservazione ambigua del manifest iniziale."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "banish_next_standby",
+      "family": "timing",
+      "kind": "operation",
+      "label": "Bandire con ritorno nella prossima propria Standby nativa",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "mixed_monsters_probe",
+          "prx_sha256": "c948d45dd42f413b6bd91b17a1069b385c373ebff4199fc36aada6970c38683b",
+          "carrier_ids": [
+            4345
+          ],
+          "manifest": "release/mixed_monsters_live_probe/BUILD.json",
+          "test_instructions": "release/mixed_monsters_live_probe/TEST.md",
+          "report": "PARTIAL USER REPORT 2026-10-17: Dian, Curry, Chainsaw Insect, Red Medicine, Sparks, Hinotama, Soul of the Pure, Skilled White Magician and Skilled Dark Magician work on reported paths. Giant Kozaky destroys itself and deals no damage but fails to return to Hand. After Goblin Secret Remedy user cannot attack; attacker identified as Man-Eater Bug (interpretation of follow-up). Man-Eater Bug negation and Mystic Tomato have no explicit result."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "skip_next_draw",
+      "family": "timing",
+      "kind": "operation",
+      "label": "Saltare la prossima pesca normale tramite politica nativa",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "mixed_monsters_probe",
+          "prx_sha256": "c948d45dd42f413b6bd91b17a1069b385c373ebff4199fc36aada6970c38683b",
+          "carrier_ids": [
+            4349
+          ],
+          "manifest": "release/mixed_monsters_live_probe/BUILD.json",
+          "test_instructions": "release/mixed_monsters_live_probe/TEST.md",
+          "report": "PARTIAL USER REPORT 2026-10-17: Dian, Curry, Chainsaw Insect, Red Medicine, Sparks, Hinotama, Soul of the Pure, Skilled White Magician and Skilled Dark Magician work on reported paths. Giant Kozaky destroys itself and deals no damage but fails to return to Hand. After Goblin Secret Remedy user cannot attack; attacker identified as Man-Eater Bug (interpretation of follow-up). Man-Eater Bug negation and Mystic Tomato have no explicit result."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "redraw_both_hands",
+      "family": "hand",
+      "kind": "operation",
+      "label": "Scartare entrambe le Mani e ripescare le quantità iniziali",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "mixed_monsters_probe",
+          "prx_sha256": "c948d45dd42f413b6bd91b17a1069b385c373ebff4199fc36aada6970c38683b",
+          "carrier_ids": [
+            4347
+          ],
+          "manifest": "release/mixed_monsters_live_probe/BUILD.json",
+          "test_instructions": "release/mixed_monsters_live_probe/TEST.md",
+          "report": "PARTIAL USER REPORT 2026-10-17: Dian, Curry, Chainsaw Insect, Red Medicine, Sparks, Hinotama, Soul of the Pure, Skilled White Magician and Skilled Dark Magician work on reported paths. Giant Kozaky destroys itself and deals no damage but fails to return to Hand. After Goblin Secret Remedy user cannot attack; attacker identified as Man-Eater Bug (interpretation of follow-up). Man-Eater Bug negation and Mystic Tomato have no explicit result."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "inspect_opponent_hand",
+      "family": "hand",
+      "kind": "operation",
+      "label": "Ispezione temporanea della Mano avversaria",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "mixed_monsters_probe",
+          "prx_sha256": "c948d45dd42f413b6bd91b17a1069b385c373ebff4199fc36aada6970c38683b",
+          "carrier_ids": [
+            4350
+          ],
+          "manifest": "release/mixed_monsters_live_probe/BUILD.json",
+          "test_instructions": "release/mixed_monsters_live_probe/TEST.md",
+          "report": "PARTIAL USER REPORT 2026-10-17: Dian, Curry, Chainsaw Insect, Red Medicine, Sparks, Hinotama, Soul of the Pure, Skilled White Magician and Skilled Dark Magician work on reported paths. Giant Kozaky destroys itself and deals no damage but fails to return to Hand. After Goblin Secret Remedy user cannot attack; attacker identified as Man-Eater Bug (interpretation of follow-up). Man-Eater Bug negation and Mystic Tomato have no explicit result."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "single_sheep_token",
+      "family": "tokens",
+      "kind": "operation",
+      "label": "Creare un Segna-Pecora nativo",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "mixed_monsters_probe",
+          "prx_sha256": "c948d45dd42f413b6bd91b17a1069b385c373ebff4199fc36aada6970c38683b",
+          "carrier_ids": [
+            4348
+          ],
+          "manifest": "release/mixed_monsters_live_probe/BUILD.json",
+          "test_instructions": "release/mixed_monsters_live_probe/TEST.md",
+          "report": "PARTIAL USER REPORT 2026-10-17: Dian, Curry, Chainsaw Insect, Red Medicine, Sparks, Hinotama, Soul of the Pure, Skilled White Magician and Skilled Dark Magician work on reported paths. Giant Kozaky destroys itself and deals no damage but fails to return to Hand. After Goblin Secret Remedy user cannot attack; attacker identified as Man-Eater Bug (interpretation of follow-up). Man-Eater Bug negation and Mystic Tomato have no explicit result."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "source_attribute_choice",
+      "family": "characteristics",
+      "kind": "operation",
+      "label": "Cambiare Attributo della fonte tramite scelta nativa",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "extended_mixed_probe",
+          "prx_sha256": "29b14acf75e43c4b66534d9cb47fc5e3eab50e5cff5c76b4a2bf930042b2cc6a",
+          "carrier_ids": [
+            5649
+          ],
+          "manifest": "release/extended_mixed_live_probe/BUILD.json",
+          "test_instructions": "release/extended_mixed_live_probe/TEST.md",
+          "report": "USER REPORT 2026-10-18: 10 positive paths, 3 failures"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "hand_level_exact",
+      "family": "characteristics",
+      "kind": "operation",
+      "label": "Impostare Livello della copia scelta in Mano",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "extended_mixed_probe",
+          "prx_sha256": "29b14acf75e43c4b66534d9cb47fc5e3eab50e5cff5c76b4a2bf930042b2cc6a",
+          "carrier_ids": [
+            5648
+          ],
+          "manifest": "release/extended_mixed_live_probe/BUILD.json",
+          "test_instructions": "release/extended_mixed_live_probe/TEST.md",
+          "report": "USER REPORT 2026-10-18: 10 positive paths, 3 failures"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "hand_levels_reduce",
+      "family": "characteristics",
+      "kind": "operation",
+      "label": "Ridurre i livelli dei mostri in Mano tramite politica nativa",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "extended_mixed_probe",
+          "prx_sha256": "29b14acf75e43c4b66534d9cb47fc5e3eab50e5cff5c76b4a2bf930042b2cc6a",
+          "carrier_ids": [
+            4344
+          ],
+          "manifest": "release/extended_mixed_live_probe/BUILD.json",
+          "test_instructions": "release/extended_mixed_live_probe/TEST.md",
+          "report": "USER REPORT 2026-10-18: 10 positive paths, 3 failures"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "prevent_battle_phase",
+      "family": "restrictions",
+      "kind": "operation",
+      "label": "Impedire la Battle Phase tramite politica nativa",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "extended_mixed_probe",
+          "prx_sha256": "29b14acf75e43c4b66534d9cb47fc5e3eab50e5cff5c76b4a2bf930042b2cc6a",
+          "carrier_ids": [
+            4345
+          ],
+          "manifest": "release/extended_mixed_live_probe/BUILD.json",
+          "test_instructions": "release/extended_mixed_live_probe/TEST.md",
+          "report": "USER REPORT 2026-10-18: 10 positive paths, 3 failures"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "prevent_player_attacks",
+      "family": "restrictions",
+      "kind": "operation",
+      "label": "Impedire le dichiarazioni di attacco del giocatore",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "extended_mixed_probe",
+          "prx_sha256": "29b14acf75e43c4b66534d9cb47fc5e3eab50e5cff5c76b4a2bf930042b2cc6a",
+          "carrier_ids": [
+            4346
+          ],
+          "manifest": "release/extended_mixed_live_probe/BUILD.json",
+          "test_instructions": "release/extended_mixed_live_probe/TEST.md",
+          "report": "USER REPORT 2026-10-18: 10 positive paths, 3 failures"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "lock_spell_trap_activation_set",
+      "family": "restrictions",
+      "kind": "operation",
+      "label": "Blocco nativo di attivazione/Set Magie e Trappole",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "extended_mixed_probe",
+          "prx_sha256": "29b14acf75e43c4b66534d9cb47fc5e3eab50e5cff5c76b4a2bf930042b2cc6a",
+          "carrier_ids": [
+            4347
+          ],
+          "manifest": "release/extended_mixed_live_probe/BUILD.json",
+          "test_instructions": "release/extended_mixed_live_probe/TEST.md",
+          "report": "USER REPORT 2026-10-18: 10 positive paths, 3 failures"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "deck_banish_facedown",
+      "family": "movement",
+      "kind": "operation",
+      "label": "Carta scelta dal Deck → Bandite coperte",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "extended_mixed_probe",
+          "prx_sha256": "29b14acf75e43c4b66534d9cb47fc5e3eab50e5cff5c76b4a2bf930042b2cc6a",
+          "carrier_ids": [
+            4350
+          ],
+          "manifest": "release/extended_mixed_live_probe/BUILD.json",
+          "test_instructions": "release/extended_mixed_live_probe/TEST.md",
+          "report": "USER REPORT 2026-10-18: 10 positive paths, 3 failures"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "source_gy_to_hand",
+      "family": "movement",
+      "kind": "operation",
+      "label": "Recuperare la copia fisica della fonte dal GY in Mano",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "extended_mixed_probe",
+          "prx_sha256": "29b14acf75e43c4b66534d9cb47fc5e3eab50e5cff5c76b4a2bf930042b2cc6a",
+          "carrier_ids": [
+            6420
+          ],
+          "manifest": "release/extended_mixed_live_probe/BUILD.json",
+          "test_instructions": "release/extended_mixed_live_probe/TEST.md",
+          "report": "USER REPORT 2026-10-18: 10 positive paths, 3 failures"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "fusion_deck_to_gy",
+      "family": "movement",
+      "kind": "operation",
+      "label": "Carta scelta nel Fusion Deck → GY",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "extended_mixed_probe",
+          "prx_sha256": "29b14acf75e43c4b66534d9cb47fc5e3eab50e5cff5c76b4a2bf930042b2cc6a",
+          "carrier_ids": [
+            6599
+          ],
+          "manifest": "release/extended_mixed_live_probe/BUILD.json",
+          "test_instructions": "release/extended_mixed_live_probe/TEST.md",
+          "report": "USER REPORT 2026-10-18: 10 positive paths, 3 failures"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "deck_summon_opponent",
+      "family": "summon",
+      "kind": "operation",
+      "label": "Evocare un proprio mostro del Deck sul terreno avversario",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "extended_mixed_probe",
+          "prx_sha256": "29b14acf75e43c4b66534d9cb47fc5e3eab50e5cff5c76b4a2bf930042b2cc6a",
+          "carrier_ids": [
+            4930
+          ],
+          "manifest": "release/extended_mixed_live_probe/BUILD.json",
+          "test_instructions": "release/extended_mixed_live_probe/TEST.md",
+          "report": "USER REPORT 2026-10-18: 10 positive paths, 3 failures"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "spell_trap_batch_hand",
+      "family": "movement",
+      "kind": "operation",
+      "label": "Ritorno collettivo di S/T e Terreno alle Mani",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "custom_composition_probe",
+          "prx_sha256": "0b3a5a5dcdc8dd5065327257be2435c0158a5a3c5352190203c60a30c2b14808",
+          "carrier_ids": [
+            4349
+          ],
+          "manifest": "release/custom_composition_live_probe/BUILD.json",
+          "test_instructions": "release/custom_composition_live_probe/TEST.md",
+          "report": "USER FEEDBACK: 11 positive paths; Cura wrong Token face/position/stats; Tomato Set succeeds but buff absent"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "spell_trap_batch_destroy",
+      "family": "movement",
+      "kind": "operation",
+      "label": "Distruzione collettiva di S/T e Terreno",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riportato; non estendere automaticamente a tutti i casi limite, sostituzioni o durate.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "custom_composition_probe",
+          "prx_sha256": "0b3a5a5dcdc8dd5065327257be2435c0158a5a3c5352190203c60a30c2b14808",
+          "carrier_ids": [
+            4507
+          ],
+          "manifest": "release/custom_composition_live_probe/BUILD.json",
+          "test_instructions": "release/custom_composition_live_probe/TEST.md",
+          "report": "USER FEEDBACK: 11 positive paths; Cura wrong Token face/position/stats; Tomato Set succeeds but buff absent"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "deck_mill_exact_cost",
+      "family": "cost",
+      "kind": "operation",
+      "label": "Inviare esattamente le prime3 carte del Deck al GY come costo",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Rifiuto preflight se le carte non possono raggiungere il GY; nessuna garanzia universale di pagamento atomico.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "custom_composition_probe",
+          "prx_sha256": "0b3a5a5dcdc8dd5065327257be2435c0158a5a3c5352190203c60a30c2b14808",
+          "carrier_ids": [
+            4348
+          ],
+          "manifest": "release/custom_composition_live_probe/BUILD.json",
+          "test_instructions": "release/custom_composition_live_probe/TEST.md",
+          "report": "USER FEEDBACK: 11 positive paths; Cura wrong Token face/position/stats; Tomato Set succeeds but buff absent"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "observed_banish_draw",
+      "family": "composition",
+      "kind": "composition",
+      "label": "Banish Mano → riscontro stessa copia → pesca",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Conferma del percorso custom riportato; non una ricevuta generica di successo né tutti i rami/interazioni.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "custom_composition_probe",
+          "prx_sha256": "0b3a5a5dcdc8dd5065327257be2435c0158a5a3c5352190203c60a30c2b14808",
+          "carrier_ids": [
+            4350
+          ],
+          "manifest": "release/custom_composition_live_probe/BUILD.json",
+          "test_instructions": "release/custom_composition_live_probe/TEST.md",
+          "report": "USER FEEDBACK: 11 positive paths; Cura wrong Token face/position/stats; Tomato Set succeeds but buff absent"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "observed_recover_disrupt",
+      "family": "composition",
+      "kind": "composition",
+      "label": "Recupero GY → riscontro in Mano → scarto avversario",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Conferma del percorso custom riportato; non una ricevuta generica di successo né tutti i rami/interazioni.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "custom_composition_probe",
+          "prx_sha256": "0b3a5a5dcdc8dd5065327257be2435c0158a5a3c5352190203c60a30c2b14808",
+          "carrier_ids": [
+            4345
+          ],
+          "manifest": "release/custom_composition_live_probe/BUILD.json",
+          "test_instructions": "release/custom_composition_live_probe/TEST.md",
+          "report": "USER FEEDBACK: 11 positive paths; Cura wrong Token face/position/stats; Tomato Set succeeds but buff absent"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "observed_source_summon",
+      "family": "composition",
+      "kind": "composition",
+      "label": "Fonte GY → Mano → Evocazione Speciale coperta",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Conferma del percorso custom riportato; non una ricevuta generica di successo né tutti i rami/interazioni.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "custom_composition_probe",
+          "prx_sha256": "0b3a5a5dcdc8dd5065327257be2435c0158a5a3c5352190203c60a30c2b14808",
+          "carrier_ids": [
+            6420
+          ],
+          "manifest": "release/custom_composition_live_probe/BUILD.json",
+          "test_instructions": "release/custom_composition_live_probe/TEST.md",
+          "report": "USER FEEDBACK: 11 positive paths; Cura wrong Token face/position/stats; Tomato Set succeeds but buff absent"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "die_fusion_branch",
+      "family": "composition",
+      "kind": "composition",
+      "label": "Dado con due percorsi sulla copia scelta nel Fusion Deck",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Conferma del percorso custom riportato; non una ricevuta generica di successo né tutti i rami/interazioni.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "custom_composition_probe",
+          "prx_sha256": "0b3a5a5dcdc8dd5065327257be2435c0158a5a3c5352190203c60a30c2b14808",
+          "carrier_ids": [
+            4344
+          ],
+          "manifest": "release/custom_composition_live_probe/BUILD.json",
+          "test_instructions": "release/custom_composition_live_probe/TEST.md",
+          "report": "USER FEEDBACK: 11 positive paths; Cura wrong Token face/position/stats; Tomato Set succeeds but buff absent"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "name_count_mill",
+      "family": "composition",
+      "kind": "composition",
+      "label": "Nome dichiarato + conteggio GY + mill calcolato",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Conferma del percorso custom riportato; non una ricevuta generica di successo né tutti i rami/interazioni.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "custom_composition_probe",
+          "prx_sha256": "0b3a5a5dcdc8dd5065327257be2435c0158a5a3c5352190203c60a30c2b14808",
+          "carrier_ids": [
+            4347
+          ],
+          "manifest": "release/custom_composition_live_probe/BUILD.json",
+          "test_instructions": "release/custom_composition_live_probe/TEST.md",
+          "report": "USER FEEDBACK: 11 positive paths; Cura wrong Token face/position/stats; Tomato Set succeeds but buff absent"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "zone_count_stats",
+      "family": "composition",
+      "kind": "composition",
+      "label": "Bonus area da conteggi di zone",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Conferma del percorso custom riportato; non una ricevuta generica di successo né tutti i rami/interazioni.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "custom_composition_probe",
+          "prx_sha256": "0b3a5a5dcdc8dd5065327257be2435c0158a5a3c5352190203c60a30c2b14808",
+          "carrier_ids": [
+            5649
+          ],
+          "manifest": "release/custom_composition_live_probe/BUILD.json",
+          "test_instructions": "release/custom_composition_live_probe/TEST.md",
+          "report": "USER FEEDBACK: 11 positive paths; Cura wrong Token face/position/stats; Tomato Set succeeds but buff absent"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "paid_counter_snapshot",
+      "family": "composition",
+      "kind": "composition",
+      "label": "Costo variabile in segnalini conservato prima della scelta",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Conferma del percorso custom riportato; non una ricevuta generica di successo né tutti i rami/interazioni.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "custom_composition_probe",
+          "prx_sha256": "0b3a5a5dcdc8dd5065327257be2435c0158a5a3c5352190203c60a30c2b14808",
+          "carrier_ids": [
+            5648
+          ],
+          "manifest": "release/custom_composition_live_probe/BUILD.json",
+          "test_instructions": "release/custom_composition_live_probe/TEST.md",
+          "report": "USER FEEDBACK: 11 positive paths; Cura wrong Token face/position/stats; Tomato Set succeeds but buff absent"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "source_posture_followup",
+      "family": "composition",
+      "kind": "composition",
+      "label": "Fonte in Difesa dopo battaglia → mill calcolato",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Conferma del percorso custom riportato; non una ricevuta generica di successo né tutti i rami/interazioni.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "custom_composition_probe",
+          "prx_sha256": "0b3a5a5dcdc8dd5065327257be2435c0158a5a3c5352190203c60a30c2b14808",
+          "carrier_ids": [
+            6599
+          ],
+          "manifest": "release/custom_composition_live_probe/BUILD.json",
+          "test_instructions": "release/custom_composition_live_probe/TEST.md",
+          "report": "USER FEEDBACK: 11 positive paths; Cura wrong Token face/position/stats; Tomato Set succeeds but buff absent"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "set_deck_spell",
+      "family": "movement",
+      "kind": "operation",
+      "label": "Settare una Magia non-Terreno dal Deck",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Set esplicitamente riuscito nel resoconto parziale; il bonus successivo NON è riuscito.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "custom_composition_probe",
+          "prx_sha256": "0b3a5a5dcdc8dd5065327257be2435c0158a5a3c5352190203c60a30c2b14808",
+          "carrier_ids": [
+            4930
+          ],
+          "manifest": "release/custom_composition_live_probe/BUILD.json",
+          "test_instructions": "release/custom_composition_live_probe/TEST.md",
+          "report": "USER FEEDBACK: 11 positive paths; Cura wrong Token face/position/stats; Tomato Set succeeds but buff absent"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "parameterized_token_batch",
+      "family": "tokens",
+      "kind": "operation",
+      "label": "Batch di Token base Pecora con posizione/statistiche configurabili",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato dall’utente nel percorso del bundle backend_diversified. Non estende la conferma a tutti i casi limite. ",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "custom_composition_probe",
+          "prx_sha256": "0b3a5a5dcdc8dd5065327257be2435c0158a5a3c5352190203c60a30c2b14808",
+          "carrier_ids": [
+            4346
+          ],
+          "manifest": "release/custom_composition_live_probe/BUILD.json",
+          "test_instructions": "release/custom_composition_live_probe/TEST.md",
+          "report": "USER FEEDBACK: 11 positive paths; Cura wrong Token face/position/stats; Tomato Set succeeds but buff absent"
+        },
+        {
+          "kind": "host_static_build",
+          "profile": "backend_diversified_probe",
+          "prx_sha256": "b853a2893023e876337597182a815306baf196bef14f0ba59f1b3888ce05cf1e",
+          "carrier_ids": [
+            4346
+          ],
+          "manifest": "release/backend_diversified_live_probe/BUILD.json",
+          "test_instructions": "release/backend_diversified_live_probe/TEST.md",
+          "report": "Host/static/PSPDEV PASS; ALL13 LIVE PENDING. Two defect sources retained unchanged."
+        },
+        {
+          "kind": "user_report",
+          "profile": "backend_diversified_probe",
+          "prx_sha256": "b853a2893023e876337597182a815306baf196bef14f0ba59f1b3888ce05cf1e",
+          "carrier_ids": [
+            4346
+          ],
+          "manifest": "release/backend_diversified_live_probe/BUILD.json",
+          "test_instructions": "release/backend_diversified_live_probe/TEST.md",
+          "report": "cura: funziona"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "observed_set_count_buff",
+      "family": "composition",
+      "kind": "composition",
+      "label": "Set dal Deck → riscontro copia → bonus DEF area",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato dall’utente nel percorso del bundle backend_diversified. Non estende la conferma a tutti i casi limite. ",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "custom_composition_probe",
+          "prx_sha256": "0b3a5a5dcdc8dd5065327257be2435c0158a5a3c5352190203c60a30c2b14808",
+          "carrier_ids": [
+            4930
+          ],
+          "manifest": "release/custom_composition_live_probe/BUILD.json",
+          "test_instructions": "release/custom_composition_live_probe/TEST.md",
+          "report": "USER FEEDBACK: 11 positive paths; Cura wrong Token face/position/stats; Tomato Set succeeds but buff absent"
+        },
+        {
+          "kind": "host_static_build",
+          "profile": "backend_diversified_probe",
+          "prx_sha256": "b853a2893023e876337597182a815306baf196bef14f0ba59f1b3888ce05cf1e",
+          "carrier_ids": [
+            4930
+          ],
+          "manifest": "release/backend_diversified_live_probe/BUILD.json",
+          "test_instructions": "release/backend_diversified_live_probe/TEST.md",
+          "report": "Host/static/PSPDEV PASS; ALL13 LIVE PENDING. Two defect sources retained unchanged."
+        },
+        {
+          "kind": "user_report",
+          "profile": "backend_diversified_probe",
+          "prx_sha256": "b853a2893023e876337597182a815306baf196bef14f0ba59f1b3888ce05cf1e",
+          "carrier_ids": [
+            4930
+          ],
+          "manifest": "release/backend_diversified_live_probe/BUILD.json",
+          "test_instructions": "release/backend_diversified_live_probe/TEST.md",
+          "report": "pomodoro: funziona"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "stats_set_current_atk",
+      "family": "stats",
+      "kind": "operation",
+      "label": "Impostare ATK corrente nel livello nativo",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato dall’utente nel percorso del bundle backend_diversified. Non estende la conferma a tutti i casi limite. ",
+      "evidence": [
+        {
+          "kind": "host_static_build",
+          "profile": "backend_expansion_probe",
+          "prx_sha256": "5252707f35f50ca379a28cb927be4ef76992eaaf8452040521cfcab3c76783e7",
+          "carrier_ids": [
+            4348
+          ],
+          "manifest": "release/backend_expansion_live_probe/BUILD.json",
+          "test_instructions": "release/backend_expansion_live_probe/TEST.md",
+          "report": "ALL13 PENDING"
+        },
+        {
+          "kind": "host_static_build",
+          "profile": "backend_diversified_probe",
+          "prx_sha256": "b853a2893023e876337597182a815306baf196bef14f0ba59f1b3888ce05cf1e",
+          "carrier_ids": [
+            4348
+          ],
+          "manifest": "release/backend_diversified_live_probe/BUILD.json",
+          "test_instructions": "release/backend_diversified_live_probe/TEST.md",
+          "report": "Host/static/PSPDEV PASS; ALL13 LIVE PENDING. Two defect sources retained unchanged."
+        },
+        {
+          "kind": "user_report",
+          "profile": "backend_diversified_probe",
+          "prx_sha256": "b853a2893023e876337597182a815306baf196bef14f0ba59f1b3888ce05cf1e",
+          "carrier_ids": [
+            4348
+          ],
+          "manifest": "release/backend_diversified_live_probe/BUILD.json",
+          "test_instructions": "release/backend_diversified_live_probe/TEST.md",
+          "report": "dian: funziona"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "stats_set_current_def",
+      "family": "stats",
+      "kind": "operation",
+      "label": "Impostare DEF corrente nel livello nativo",
+      "state": "IMPLEMENTED_LIVE_PENDING",
+      "scope_limit": "Host, statica, bridge e build verificati; nessuna conferma nel gioco di questo nuovo percorso.",
+      "evidence": [
+        {
+          "kind": "host_static_build",
+          "profile": "backend_expansion_probe",
+          "prx_sha256": "5252707f35f50ca379a28cb927be4ef76992eaaf8452040521cfcab3c76783e7",
+          "carrier_ids": [
+            4349
+          ],
+          "manifest": "release/backend_expansion_live_probe/BUILD.json",
+          "test_instructions": "release/backend_expansion_live_probe/TEST.md",
+          "report": "ALL13 PENDING"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "stats_half_current_atk",
+      "family": "stats",
+      "kind": "operation",
+      "label": "Dimezzare ATK corrente nel livello nativo",
+      "state": "IMPLEMENTED_LIVE_PENDING",
+      "scope_limit": "Host, statica, bridge e build verificati; nessuna conferma nel gioco di questo nuovo percorso.",
+      "evidence": [
+        {
+          "kind": "host_static_build",
+          "profile": "backend_expansion_probe",
+          "prx_sha256": "5252707f35f50ca379a28cb927be4ef76992eaaf8452040521cfcab3c76783e7",
+          "carrier_ids": [
+            4350
+          ],
+          "manifest": "release/backend_expansion_live_probe/BUILD.json",
+          "test_instructions": "release/backend_expansion_live_probe/TEST.md",
+          "report": "ALL13 PENDING"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "stats_double_current_atk",
+      "family": "stats",
+      "kind": "operation",
+      "label": "Raddoppiare ATK corrente nel livello nativo",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato dall’utente nel percorso del bundle backend_diversified. Non estende la conferma a tutti i casi limite. ",
+      "evidence": [
+        {
+          "kind": "host_static_build",
+          "profile": "backend_expansion_probe",
+          "prx_sha256": "5252707f35f50ca379a28cb927be4ef76992eaaf8452040521cfcab3c76783e7",
+          "carrier_ids": [
+            4345
+          ],
+          "manifest": "release/backend_expansion_live_probe/BUILD.json",
+          "test_instructions": "release/backend_expansion_live_probe/TEST.md",
+          "report": "ALL13 PENDING"
+        },
+        {
+          "kind": "host_static_build",
+          "profile": "backend_diversified_probe",
+          "prx_sha256": "b853a2893023e876337597182a815306baf196bef14f0ba59f1b3888ce05cf1e",
+          "carrier_ids": [
+            4345
+          ],
+          "manifest": "release/backend_diversified_live_probe/BUILD.json",
+          "test_instructions": "release/backend_diversified_live_probe/TEST.md",
+          "report": "Host/static/PSPDEV PASS; ALL13 LIVE PENDING. Two defect sources retained unchanged."
+        },
+        {
+          "kind": "user_report",
+          "profile": "backend_diversified_probe",
+          "prx_sha256": "b853a2893023e876337597182a815306baf196bef14f0ba59f1b3888ce05cf1e",
+          "carrier_ids": [
+            4345
+          ],
+          "manifest": "release/backend_diversified_live_probe/BUILD.json",
+          "test_instructions": "release/backend_diversified_live_probe/TEST.md",
+          "report": "pozione: funziona"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "stats_half_current_def",
+      "family": "stats",
+      "kind": "operation",
+      "label": "Dimezzare DEF corrente nel livello nativo",
+      "state": "IMPLEMENTED_LIVE_PENDING",
+      "scope_limit": "Host, statica, bridge e build verificati; nessuna conferma nel gioco di questo nuovo percorso.",
+      "evidence": [
+        {
+          "kind": "host_static_build",
+          "profile": "backend_expansion_probe",
+          "prx_sha256": "5252707f35f50ca379a28cb927be4ef76992eaaf8452040521cfcab3c76783e7",
+          "carrier_ids": [
+            6599
+          ],
+          "manifest": "release/backend_expansion_live_probe/BUILD.json",
+          "test_instructions": "release/backend_expansion_live_probe/TEST.md",
+          "report": "ALL13 PENDING"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "battle_survive_individual",
+      "family": "combat",
+      "kind": "operation",
+      "label": "Protezione individuale dalla sola distruzione in battaglia",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato dall’utente nel percorso del bundle backend_diversified. Non estende la conferma a tutti i casi limite. ",
+      "evidence": [
+        {
+          "kind": "host_static_build",
+          "profile": "backend_expansion_probe",
+          "prx_sha256": "5252707f35f50ca379a28cb927be4ef76992eaaf8452040521cfcab3c76783e7",
+          "carrier_ids": [
+            4344
+          ],
+          "manifest": "release/backend_expansion_live_probe/BUILD.json",
+          "test_instructions": "release/backend_expansion_live_probe/TEST.md",
+          "report": "ALL13 PENDING"
+        },
+        {
+          "kind": "host_static_build",
+          "profile": "backend_diversified_probe",
+          "prx_sha256": "b853a2893023e876337597182a815306baf196bef14f0ba59f1b3888ce05cf1e",
+          "carrier_ids": [
+            4344
+          ],
+          "manifest": "release/backend_diversified_live_probe/BUILD.json",
+          "test_instructions": "release/backend_diversified_live_probe/TEST.md",
+          "report": "Host/static/PSPDEV PASS; ALL13 LIVE PENDING. Two defect sources retained unchanged."
+        },
+        {
+          "kind": "user_report",
+          "profile": "backend_diversified_probe",
+          "prx_sha256": "b853a2893023e876337597182a815306baf196bef14f0ba59f1b3888ce05cf1e",
+          "carrier_ids": [
+            4344
+          ],
+          "manifest": "release/backend_diversified_live_probe/BUILD.json",
+          "test_instructions": "release/backend_diversified_live_probe/TEST.md",
+          "report": "curry: funziona"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "battle_attack_each",
+      "family": "combat",
+      "kind": "operation",
+      "label": "Attaccare ogni mostro avversario una volta con storia bersagli",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato dall’utente nel percorso del bundle backend_diversified. Non estende la conferma a tutti i casi limite. ",
+      "evidence": [
+        {
+          "kind": "host_static_build",
+          "profile": "backend_expansion_probe",
+          "prx_sha256": "5252707f35f50ca379a28cb927be4ef76992eaaf8452040521cfcab3c76783e7",
+          "carrier_ids": [
+            4507
+          ],
+          "manifest": "release/backend_expansion_live_probe/BUILD.json",
+          "test_instructions": "release/backend_expansion_live_probe/TEST.md",
+          "report": "ALL13 PENDING"
+        },
+        {
+          "kind": "host_static_build",
+          "profile": "backend_diversified_probe",
+          "prx_sha256": "b853a2893023e876337597182a815306baf196bef14f0ba59f1b3888ce05cf1e",
+          "carrier_ids": [
+            4507
+          ],
+          "manifest": "release/backend_diversified_live_probe/BUILD.json",
+          "test_instructions": "release/backend_diversified_live_probe/TEST.md",
+          "report": "Host/static/PSPDEV PASS; ALL13 LIVE PENDING. Two defect sources retained unchanged."
+        },
+        {
+          "kind": "user_report",
+          "profile": "backend_diversified_probe",
+          "prx_sha256": "b853a2893023e876337597182a815306baf196bef14f0ba59f1b3888ce05cf1e",
+          "carrier_ids": [
+            4507
+          ],
+          "manifest": "release/backend_diversified_live_probe/BUILD.json",
+          "test_instructions": "release/backend_diversified_live_probe/TEST.md",
+          "report": "mangia: funziona"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "battle_attack_per_equip",
+      "family": "combat",
+      "kind": "operation",
+      "label": "Attacchi aggiuntivi per Equipaggiamenti vivi",
+      "state": "IMPLEMENTED_LIVE_PENDING",
+      "scope_limit": "Protocollo backend_expansion implementato ma mai confermato live. Ora da provare su destinatario fresco nella propria Battle Phase. HOST/STATIC/BUILD, live pendente.",
+      "evidence": [
+        {
+          "kind": "host_static_build",
+          "profile": "backend_expansion_probe",
+          "prx_sha256": "5252707f35f50ca379a28cb927be4ef76992eaaf8452040521cfcab3c76783e7",
+          "carrier_ids": [
+            5649
+          ],
+          "manifest": "release/backend_expansion_live_probe/BUILD.json",
+          "test_instructions": "release/backend_expansion_live_probe/TEST.md",
+          "report": "ALL13 PENDING"
+        },
+        {
+          "kind": "host_static_build",
+          "profile": "authoring_protocols_probe",
+          "prx_sha256": "f190c61d0a204e3669f85d795f17d717fed2ecf2703413abdbd969863b2d5be0",
+          "carrier_ids": [
+            4930
+          ],
+          "manifest": "release/authoring_protocols_live_probe/BUILD.json",
+          "test_instructions": "release/authoring_protocols_live_probe/TEST.md",
+          "report": "New authoring protocols bundle: ALL13 LIVE PENDING; no earlier user report promoted to this artifact."
+        }
+      ],
+      "source_refs": [
+        "src/tf1_advanced_effects.c"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "battle_attack_per_gy_copy",
+      "family": "combat",
+      "kind": "operation",
+      "label": "Attacchi aggiuntivi per copie del destinatario nel GY",
+      "state": "IMPLEMENTED_LIVE_PENDING",
+      "scope_limit": "Protocollo backend_expansion mai confermato live; copie del nome del destinatario, non della fonte. HOST/STATIC/BUILD, live pendente.",
+      "evidence": [
+        {
+          "kind": "host_static_build",
+          "profile": "backend_expansion_probe",
+          "prx_sha256": "5252707f35f50ca379a28cb927be4ef76992eaaf8452040521cfcab3c76783e7",
+          "carrier_ids": [
+            6420
+          ],
+          "manifest": "release/backend_expansion_live_probe/BUILD.json",
+          "test_instructions": "release/backend_expansion_live_probe/TEST.md",
+          "report": "ALL13 PENDING"
+        },
+        {
+          "kind": "host_static_build",
+          "profile": "authoring_protocols_probe",
+          "prx_sha256": "f190c61d0a204e3669f85d795f17d717fed2ecf2703413abdbd969863b2d5be0",
+          "carrier_ids": [
+            6420
+          ],
+          "manifest": "release/authoring_protocols_live_probe/BUILD.json",
+          "test_instructions": "release/authoring_protocols_live_probe/TEST.md",
+          "report": "New authoring protocols bundle: ALL13 LIVE PENDING; no earlier user report promoted to this artifact."
+        }
+      ],
+      "source_refs": [
+        "src/tf1_advanced_effects.c"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "battle_attack_cap",
+      "family": "combat",
+      "kind": "operation",
+      "label": "Limite attacchi ai mostri e percorso diretto alternativo",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel solo percorso riferito del bundle authoring_protocols. Nessuna prova aggiuntiva attribuita a redirect, negazione, durata o reset non descritti. Hash installato non verificato indipendentemente.",
+      "evidence": [
+        {
+          "kind": "host_static_build",
+          "profile": "backend_expansion_probe",
+          "prx_sha256": "5252707f35f50ca379a28cb927be4ef76992eaaf8452040521cfcab3c76783e7",
+          "carrier_ids": [
+            5648
+          ],
+          "manifest": "release/backend_expansion_live_probe/BUILD.json",
+          "test_instructions": "release/backend_expansion_live_probe/TEST.md",
+          "report": "ALL13 PENDING"
+        },
+        {
+          "kind": "host_static_build",
+          "profile": "authoring_protocols_probe",
+          "prx_sha256": "f190c61d0a204e3669f85d795f17d717fed2ecf2703413abdbd969863b2d5be0",
+          "carrier_ids": [
+            6599
+          ],
+          "manifest": "release/authoring_protocols_live_probe/BUILD.json",
+          "test_instructions": "release/authoring_protocols_live_probe/TEST.md",
+          "report": "New authoring protocols bundle: ALL13 LIVE PENDING; no earlier user report promoted to this artifact."
+        },
+        {
+          "kind": "user_report",
+          "profile": "authoring_protocols_probe",
+          "prx_sha256": "f190c61d0a204e3669f85d795f17d717fed2ecf2703413abdbd969863b2d5be0",
+          "carrier_ids": [
+            6599
+          ],
+          "manifest": "release/authoring_protocols_live_probe/BUILD.json",
+          "test_instructions": "release/authoring_protocols_live_probe/TEST.md",
+          "report": "sega: funziona"
+        }
+      ],
+      "source_refs": [
+        "src/tf1_advanced_effects.c"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "mode_distinct_k_of_n",
+      "family": "modes",
+      "kind": "operation",
+      "label": "Scegliere K opzioni distinte su N",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato dall’utente nel percorso del bundle backend_diversified. Non estende la conferma a tutti i casi limite. Testi dei menu non corretti: lacuna UI separata ancora aperta.",
+      "evidence": [
+        {
+          "kind": "host_static_build",
+          "profile": "backend_expansion_probe",
+          "prx_sha256": "5252707f35f50ca379a28cb927be4ef76992eaaf8452040521cfcab3c76783e7",
+          "carrier_ids": [
+            4347
+          ],
+          "manifest": "release/backend_expansion_live_probe/BUILD.json",
+          "test_instructions": "release/backend_expansion_live_probe/TEST.md",
+          "report": "ALL13 PENDING"
+        },
+        {
+          "kind": "host_static_build",
+          "profile": "backend_diversified_probe",
+          "prx_sha256": "b853a2893023e876337597182a815306baf196bef14f0ba59f1b3888ce05cf1e",
+          "carrier_ids": [
+            4347
+          ],
+          "manifest": "release/backend_diversified_live_probe/BUILD.json",
+          "test_instructions": "release/backend_diversified_live_probe/TEST.md",
+          "report": "Host/static/PSPDEV PASS; ALL13 LIVE PENDING. Two defect sources retained unchanged."
+        },
+        {
+          "kind": "user_report",
+          "profile": "backend_diversified_probe",
+          "prx_sha256": "b853a2893023e876337597182a815306baf196bef14f0ba59f1b3888ce05cf1e",
+          "carrier_ids": [
+            4347
+          ],
+          "manifest": "release/backend_diversified_live_probe/BUILD.json",
+          "test_instructions": "release/backend_diversified_live_probe/TEST.md",
+          "report": "anima: Il testo è sbagliato quando lo attivo, ma funziona"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "fusion_material_procedure",
+      "family": "summon",
+      "kind": "requirement",
+      "label": "Fusione completa con scelta materiali e corretta storia evocazione",
+      "state": "OPEN",
+      "scope_limit": "Lacuna di supporto generale; non annulla le capacità specifiche già provate della stessa famiglia.",
+      "evidence": [],
+      "source_refs": [
+        "docs/ALL_CARD_SDK_PLAN.md"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "ritual_material_procedure",
+      "family": "summon",
+      "kind": "requirement",
+      "label": "Rituale completo con materiali e restrizioni",
+      "state": "OPEN",
+      "scope_limit": "Lacuna di supporto generale; non annulla le capacità specifiche già provate della stessa famiglia.",
+      "evidence": [],
+      "source_refs": [
+        "docs/ALL_CARD_SDK_PLAN.md"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "additional_normal_summon",
+      "family": "summon",
+      "kind": "operation",
+      "label": "Evocazione Normale aggiuntiva tramite effetto",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riferito il26 ottobre2026; nessun ramo negativo, durata o caso limite non descritto viene automaticamente certificato. Hash installato non verificato indipendentemente.",
+      "evidence": [
+        {
+          "kind": "host_static_build",
+          "profile": "authoring_protocols_probe",
+          "prx_sha256": "f190c61d0a204e3669f85d795f17d717fed2ecf2703413abdbd969863b2d5be0",
+          "carrier_ids": [
+            4348
+          ],
+          "manifest": "release/authoring_protocols_live_probe/BUILD.json",
+          "test_instructions": "release/authoring_protocols_live_probe/TEST.md",
+          "report": "New authoring protocols bundle: ALL13 LIVE PENDING; no earlier user report promoted to this artifact."
+        },
+        {
+          "kind": "user_report",
+          "profile": "authoring_protocols_probe",
+          "prx_sha256": "f190c61d0a204e3669f85d795f17d717fed2ecf2703413abdbd969863b2d5be0",
+          "carrier_ids": [
+            4348
+          ],
+          "manifest": "release/authoring_protocols_live_probe/BUILD.json",
+          "test_instructions": "release/authoring_protocols_live_probe/TEST.md",
+          "report": "dian: il secondo mostro viene posizionato"
+        },
+        {
+          "kind": "user_report",
+          "profile": "capability_gaps_relational_probe",
+          "prx_sha256": "decdb6945c94442061e01054c173e8cda4ed02621d11610c25bdbf2ceec11649",
+          "carrier_ids": [
+            4348
+          ],
+          "manifest": "release/capability_gaps_relational_live_probe/BUILD.json",
+          "test_instructions": "release/capability_gaps_relational_live_probe/TEST.md",
+          "report": "2026-10-26: dian: ok"
+        }
+      ],
+      "source_refs": [
+        "src/tf1_authoring_protocols.c"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "generic_event_admission",
+      "family": "events",
+      "kind": "requirement",
+      "label": "Registrare nuovi trigger/finestre rapide senza dipendere dal carrier nativo",
+      "state": "OPEN",
+      "scope_limit": "Lacuna di supporto generale; non annulla le capacità specifiche già provate della stessa famiglia.",
+      "evidence": [],
+      "source_refs": [
+        "docs/ALL_CARD_SDK_PLAN.md"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "simultaneous_triggers",
+      "family": "events",
+      "kind": "requirement",
+      "label": "Eventi simultanei, ordinamento e dati attore/causa",
+      "state": "OPEN",
+      "scope_limit": "Lacuna di supporto generale; non annulla le capacità specifiche già provate della stessa famiglia.",
+      "evidence": [],
+      "source_refs": [
+        "docs/ALL_CARD_SDK_PLAN.md"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "negate_only",
+      "family": "chain",
+      "kind": "requirement",
+      "label": "Negazione senza distruzione e distinzione attivazione/effetto",
+      "state": "OPEN",
+      "scope_limit": "Lacuna di supporto generale; non annulla le capacità specifiche già provate della stessa famiglia.",
+      "evidence": [],
+      "source_refs": [
+        "docs/ALL_CARD_SDK_PLAN.md"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "negate_summon",
+      "family": "chain",
+      "kind": "requirement",
+      "label": "Negazione delle evocazioni e relative finestre",
+      "state": "OPEN",
+      "scope_limit": "Lacuna di supporto generale; non annulla le capacità specifiche già provate della stessa famiglia.",
+      "evidence": [],
+      "source_refs": [
+        "docs/ALL_CARD_SDK_PLAN.md"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "generic_source_lifecycle",
+      "family": "continuous",
+      "kind": "requirement",
+      "label": "Lifecycle e rivalutazione generici Continue/Terreno/Equip/Union",
+      "state": "OPEN",
+      "scope_limit": "Lacuna di supporto generale; non annulla le capacità specifiche già provate della stessa famiglia.",
+      "evidence": [],
+      "source_refs": [
+        "docs/ALL_CARD_SDK_PLAN.md"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "generic_replacements",
+      "family": "replacement",
+      "kind": "requirement",
+      "label": "Sostituzioni configurabili con precedenze, scelte ed esiti",
+      "state": "OPEN",
+      "scope_limit": "Lacuna di supporto generale; non annulla le capacità specifiche già provate della stessa famiglia.",
+      "evidence": [],
+      "source_refs": [
+        "docs/ALL_CARD_SDK_PLAN.md"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "selective_immunity",
+      "family": "restrictions",
+      "kind": "requirement",
+      "label": "Immunità selettive complete oltre i gate già coperti",
+      "state": "OPEN",
+      "scope_limit": "Lacuna di supporto generale; non annulla le capacità specifiche già provate della stessa famiglia.",
+      "evidence": [],
+      "source_refs": [
+        "docs/ALL_CARD_SDK_PLAN.md"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "arbitrary_type",
+      "family": "characteristics",
+      "kind": "requirement",
+      "label": "Cambio Tipo arbitrario oltre la politica Drago",
+      "state": "IMPLEMENTED_LIVE_PENDING",
+      "scope_limit": "Setter generico implementato/verificato localmente, senza conferma live attribuita a questo backend. Probe Guerriero RITIRATO come ridondante su richiesta utente: la capability cambio Tipo è già coperta da Drago. Non riproporre valori diversi come test nuovo.",
+      "evidence": [],
+      "source_refs": [
+        "include/tf1_capability_extensions.h",
+        "src/tf1_capability_extensions.c"
+      ],
+      "retest_rule": "NON_RIPROPORRE_VARIANTI_DI_TIPO_GIA_COPERTO"
+    },
+    {
+      "id": "field_level",
+      "family": "characteristics",
+      "kind": "requirement",
+      "label": "Modifica Livello di un mostro già sul terreno",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riferito il26 ottobre2026; nessun ramo negativo, durata o caso limite non descritto viene automaticamente certificato. Hash installato non verificato indipendentemente.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "capability_gaps_relational_probe",
+          "prx_sha256": "decdb6945c94442061e01054c173e8cda4ed02621d11610c25bdbf2ceec11649",
+          "carrier_ids": [
+            4344
+          ],
+          "manifest": "release/capability_gaps_relational_live_probe/BUILD.json",
+          "test_instructions": "release/capability_gaps_relational_live_probe/TEST.md",
+          "report": "2026-10-26: curry: ok"
+        }
+      ],
+      "source_refs": [
+        "include/tf1_capability_extensions.h",
+        "src/tf1_capability_extensions.c"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "name_effect_copy",
+      "family": "characteristics",
+      "kind": "requirement",
+      "label": "Cambio/copia di nome, caratteristiche ed effetti",
+      "state": "OPEN",
+      "scope_limit": "Lacuna di supporto generale; non annulla le capacità specifiche già provate della stessa famiglia.",
+      "evidence": [],
+      "source_refs": [
+        "docs/ALL_CARD_SDK_PLAN.md"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "stats_swap_current",
+      "family": "stats",
+      "kind": "operation",
+      "label": "Scambiare ATK/DEF correnti nel livello nativo",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato dall’utente nel percorso del bundle backend_diversified. Non estende la conferma a tutti i casi limite. ",
+      "evidence": [
+        {
+          "kind": "host_static_build",
+          "profile": "backend_diversified_probe",
+          "prx_sha256": "b853a2893023e876337597182a815306baf196bef14f0ba59f1b3888ce05cf1e",
+          "carrier_ids": [
+            4349
+          ],
+          "manifest": "release/backend_diversified_live_probe/BUILD.json",
+          "test_instructions": "release/backend_diversified_live_probe/TEST.md",
+          "report": "Host/static/PSPDEV PASS; ALL13 LIVE PENDING. Two defect sources retained unchanged."
+        },
+        {
+          "kind": "user_report",
+          "profile": "backend_diversified_probe",
+          "prx_sha256": "b853a2893023e876337597182a815306baf196bef14f0ba59f1b3888ce05cf1e",
+          "carrier_ids": [
+            4349
+          ],
+          "manifest": "release/backend_diversified_live_probe/BUILD.json",
+          "test_instructions": "release/backend_diversified_live_probe/TEST.md",
+          "report": "scintille: funziona"
+        }
+      ],
+      "source_refs": [
+        "src/tf1_stat_bridge.S",
+        "include/tf1_advanced_effects.h"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "stats_double_current_def",
+      "family": "stats",
+      "kind": "requirement",
+      "label": "Raddoppio DEF corrente nel livello appropriato",
+      "state": "OPEN",
+      "scope_limit": "Lacuna di supporto generale; non annulla le capacità specifiche già provate della stessa famiglia.",
+      "evidence": [],
+      "source_refs": [
+        "docs/ALL_CARD_SDK_PLAN.md"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "selection_general",
+      "family": "selection",
+      "kind": "requirement",
+      "label": "Cardinalità arbitrarie, zone miste e scelte dell’avversario",
+      "state": "OPEN",
+      "scope_limit": "Lacuna di supporto generale; non annulla le capacità specifiche già provate della stessa famiglia.",
+      "evidence": [],
+      "source_refs": [
+        "docs/ALL_CARD_SDK_PLAN.md"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "modes_custom_text_order",
+      "family": "modes",
+      "kind": "requirement",
+      "label": "Testi custom, ordine delle modalità e costi/bersagli indipendenti",
+      "state": "OPEN",
+      "scope_limit": "Lacuna di supporto generale; non annulla le capacità specifiche già provate della stessa famiglia.",
+      "evidence": [],
+      "source_refs": [
+        "docs/ALL_CARD_SDK_PLAN.md"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "generic_payment_outcomes",
+      "family": "cost",
+      "kind": "requirement",
+      "label": "Pagamento completo e ricevute affidabili per successi parziali",
+      "state": "OPEN",
+      "scope_limit": "Lacuna di supporto generale; non annulla le capacità specifiche già provate della stessa famiglia.",
+      "evidence": [],
+      "source_refs": [
+        "docs/ALL_CARD_SDK_PLAN.md"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "generic_delays",
+      "family": "timing",
+      "kind": "requirement",
+      "label": "Durate e operazioni ritardate arbitrarie, memoria per istanza",
+      "state": "OPEN",
+      "scope_limit": "Lacuna di supporto generale; non annulla le capacità specifiche già provate della stessa famiglia.",
+      "evidence": [],
+      "source_refs": [
+        "docs/ALL_CARD_SDK_PLAN.md"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "stacked_control",
+      "family": "control",
+      "kind": "requirement",
+      "label": "Controllo legato alla fonte e ripristino di politiche sovrapposte",
+      "state": "OPEN",
+      "scope_limit": "Lacuna di supporto generale; non annulla le capacità specifiche già provate della stessa famiglia.",
+      "evidence": [],
+      "source_refs": [
+        "docs/ALL_CARD_SDK_PLAN.md"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "arbitrary_token_properties",
+      "family": "tokens",
+      "kind": "requirement",
+      "label": "Definizione di nome/Tipo/Attributo dei Token oltre la base nativa",
+      "state": "OPEN",
+      "scope_limit": "Lacuna di supporto generale; non annulla le capacità specifiche già provate della stessa famiglia.",
+      "evidence": [],
+      "source_refs": [
+        "docs/ALL_CARD_SDK_PLAN.md"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "counter_channels",
+      "family": "counters",
+      "kind": "requirement",
+      "label": "Tipi/canali di segnalino oltre quello nativo supportato",
+      "state": "OPEN",
+      "scope_limit": "Lacuna di supporto generale; non annulla le capacità specifiche già provate della stessa famiglia.",
+      "evidence": [],
+      "source_refs": [
+        "docs/ALL_CARD_SDK_PLAN.md"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "battle_targets_damage",
+      "family": "combat",
+      "kind": "requirement",
+      "label": "Attacchi obbligati/deviazioni e modifiche/sostituzioni del danno",
+      "state": "OPEN",
+      "scope_limit": "Lacuna di supporto generale; non annulla le capacità specifiche già provate della stessa famiglia.",
+      "evidence": [],
+      "source_refs": [
+        "docs/ALL_CARD_SDK_PLAN.md"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "native_rules_more",
+      "family": "rules",
+      "kind": "requirement",
+      "label": "Salti di fasi/turni e condizioni di vittoria ulteriori",
+      "state": "OPEN",
+      "scope_limit": "Lacuna di supporto generale; non annulla le capacità specifiche già provate della stessa famiglia.",
+      "evidence": [],
+      "source_refs": [
+        "docs/ALL_CARD_SDK_PLAN.md"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "native_card_semantic_audit",
+      "family": "catalog",
+      "kind": "requirement",
+      "label": "Analisi originale carta per carta e collegamento alle capacità",
+      "state": "OPEN",
+      "scope_limit": "Lacuna di supporto generale; non annulla le capacità specifiche già provate della stessa famiglia.",
+      "evidence": [],
+      "source_refs": [
+        "docs/ALL_CARD_SDK_PLAN.md"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "registration_inventory",
+      "family": "infrastructure",
+      "kind": "infrastructure",
+      "label": "Inventario statico main/secondary e registrazioni originali",
+      "state": "STATIC_AUDITED",
+      "scope_limit": "Audit statico delle registrazioni; non equivale a copertura semantica dei loro effetti.",
+      "evidence": [],
+      "source_refs": [
+        "research/all_card_registration_inventory.json",
+        "research/primary_binary_audit.json",
+        "research/secondary_binary_audit.json"
+      ],
+      "retest_rule": "NESSUN_TEST_EFFETTO_DEDOTTO_DALL_INVENTARIO"
+    },
+    {
+      "id": "lp_gain",
+      "family": "lp",
+      "kind": "operation",
+      "label": "Guadagno LP: percorso stabile, escluso da nuovi test ripetitivi",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Baseline Dian2000 LP confermata; non tutti i percorsi di danno/sostituzione.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "release",
+          "prx_sha256": "451d7225b05c6b8507fb862d069cdaea0c431b1ccf2e4bdafd12d2d4b0c9e8eb",
+          "carrier_ids": [
+            4348
+          ],
+          "manifest": "release/M1_DISCARD_DESTROY_BUILD.json",
+          "test_instructions": "docs/ALL_CARD_COVERAGE_MATRIX.md",
+          "report": "user confirmed +2000 LP, no crash in tested scenario, Graveyard browsing working"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "stats_onlyface",
+      "family": "stats",
+      "kind": "operation",
+      "label": "Bonus ATK/DEF mentre il mostro resta scoperto",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Questa evidenza riguarda selezione/durata/cleanup; il vecchio difetto delle ripetizioni è corretto nel checkpoint successivo.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "onlyface_stats_probe",
+          "prx_sha256": "fa3922bf55c77c3ee53f5f08413cab83e75bf6a6445f585cdc0c395854922a73",
+          "carrier_ids": [
+            4348
+          ],
+          "manifest": "release/onlyface_stats_live_probe/BUILD.json",
+          "test_instructions": "release/onlyface_stats_live_probe/TEST.md",
+          "report": "USER CONFIRMED: face-up targeting, persistence past End Turn, retirement on covering, no restoration on later reveal, no inheritance by replacement monster"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "stats_onlyface_repeat_stack",
+      "family": "stats",
+      "kind": "operation",
+      "label": "Ripetizione su più mostri e accumulo sulla stessa copia",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Fix verificato nel percorso riportato; non riaprire il vecchio difetto risolto.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "onlyface_repeat_fix",
+          "prx_sha256": "6bc8f01bf2189fdb7070e568adb58c949579d7682e6b91b525b29586de455624",
+          "carrier_ids": [
+            4348
+          ],
+          "manifest": "release/onlyface_repeat_fix/BUILD.json",
+          "test_instructions": "release/onlyface_repeat_fix/TEST.md",
+          "report": "USER CONFIRMED: repeated applications on different monsters and cumulative +1000 ATK/DEF on the same monster"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "counter_response_native",
+      "family": "chain",
+      "kind": "operation",
+      "label": "Risposta Contro-Trappola con annullamento/distruzione e seguito custom",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Utente conferma il test e+500 LP dopo risoluzione; pagamento netto/distruzione e negativi non separatamente descritti. Non è negazione generica o negate-only.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "counter_response_probe",
+          "prx_sha256": "e306b101c4cc4155bb6b52dedfa4554546566175a726a97ce236139115a4ef76",
+          "carrier_ids": [
+            4863
+          ],
+          "manifest": "release/counter_response_live_probe/BUILD.json",
+          "test_instructions": "release/counter_response_live_probe/TEST.md",
+          "report": "RUNTIME PROVEN ON REPORTED PATH: user confirms successful test and +500 LP after resolution"
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "source_counter_cost",
+      "family": "cost",
+      "kind": "operation",
+      "label": "Pagare segnalini nativi dalla fonte prima della risoluzione",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Costo fonte nel percorso riportato, non tutte le transazioni.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "mixed_monsters_probe",
+          "prx_sha256": "c948d45dd42f413b6bd91b17a1069b385c373ebff4199fc36aada6970c38683b",
+          "carrier_ids": [
+            5649
+          ],
+          "manifest": "release/mixed_monsters_live_probe/BUILD.json",
+          "test_instructions": "release/mixed_monsters_live_probe/TEST.md",
+          "report": "PARTIAL USER REPORT 2026-10-17: Dian, Curry, Chainsaw Insect, Red Medicine, Sparks, Hinotama, Soul of the Pure, Skilled White Magician and Skilled Dark Magician work on reported paths. Giant Kozaky destroys itself and deals no damage but fails to return to Hand. After Goblin Secret Remedy user cannot attack; attacker identified as Man-Eater Bug (interpretation of follow-up). Man-Eater Bug negation and Mystic Tomato have no explicit result."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "source_counter_release_cost",
+      "family": "cost",
+      "kind": "operation",
+      "label": "Costo composto: segnalino e rilascio della stessa fonte",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Entrambe le precondizioni controllate; non rollback universale.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "mixed_monsters_probe",
+          "prx_sha256": "c948d45dd42f413b6bd91b17a1069b385c373ebff4199fc36aada6970c38683b",
+          "carrier_ids": [
+            5648
+          ],
+          "manifest": "release/mixed_monsters_live_probe/BUILD.json",
+          "test_instructions": "release/mixed_monsters_live_probe/TEST.md",
+          "report": "PARTIAL USER REPORT 2026-10-17: Dian, Curry, Chainsaw Insect, Red Medicine, Sparks, Hinotama, Soul of the Pure, Skilled White Magician and Skilled Dark Magician work on reported paths. Giant Kozaky destroys itself and deals no damage but fails to return to Hand. After Goblin Secret Remedy user cannot attack; attacker identified as Man-Eater Bug (interpretation of follow-up). Man-Eater Bug negation and Mystic Tomato have no explicit result."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "inspect_opponent_deck_top",
+      "family": "inputs",
+      "kind": "operation",
+      "label": "Ispezionare la cima del Deck avversario nel trigger di battaglia",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Solo UI e trigger nativi supportati.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "mixed_monsters_probe",
+          "prx_sha256": "c948d45dd42f413b6bd91b17a1069b385c373ebff4199fc36aada6970c38683b",
+          "carrier_ids": [
+            6599
+          ],
+          "manifest": "release/mixed_monsters_live_probe/BUILD.json",
+          "test_instructions": "release/mixed_monsters_live_probe/TEST.md",
+          "report": "PARTIAL USER REPORT 2026-10-17: Dian, Curry, Chainsaw Insect, Red Medicine, Sparks, Hinotama, Soul of the Pure, Skilled White Magician and Skilled Dark Magician work on reported paths. Giant Kozaky destroys itself and deals no damage but fails to return to Hand. After Goblin Secret Remedy user cannot attack; attacker identified as Man-Eater Bug (interpretation of follow-up). Man-Eater Bug negation and Mystic Tomato have no explicit result."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "negate_defense_monsters",
+      "family": "chain",
+      "kind": "operation",
+      "label": "Annullare temporaneamente effetti dei mostri in Difesa",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Politica nativa globale per mostri in Difesa; non negazione arbitraria del singolo mostro.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "mixed_monsters_probe",
+          "prx_sha256": "c948d45dd42f413b6bd91b17a1069b385c373ebff4199fc36aada6970c38683b",
+          "carrier_ids": [
+            4507
+          ],
+          "manifest": "release/mixed_monsters_live_probe/BUILD.json",
+          "test_instructions": "release/mixed_monsters_live_probe/TEST.md",
+          "report": "Conferma successiva in conversazione: «insetto mangia-uomini: funziona». Prevale sul manifest iniziale che lo lasciava senza esito."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "deck_recruit_facedown",
+      "family": "summon",
+      "kind": "operation",
+      "label": "Trigger di distruzione in battaglia: reclutare dal Deck coperto in Difesa",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "La posizione coperta è quella prevista dal nuovo probe, non un difetto.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "mixed_monsters_probe",
+          "prx_sha256": "c948d45dd42f413b6bd91b17a1069b385c373ebff4199fc36aada6970c38683b",
+          "carrier_ids": [
+            4930
+          ],
+          "manifest": "release/mixed_monsters_live_probe/BUILD.json",
+          "test_instructions": "release/mixed_monsters_live_probe/TEST.md",
+          "report": "Conferma successiva in conversazione: «pomodoro: evoca coperto un mostro dal deck»."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "opponent_hand_selected_shuffle",
+      "family": "movement",
+      "kind": "operation",
+      "label": "Carta scelta dalla Mano avversaria → Deck mescolato",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Selezione avversaria supportata nel percorso scelto; non ogni scelta di gruppi.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "choices_deck_probe",
+          "prx_sha256": "c69cd83289c5de2ced1523444dcf9f4b6cbbd81f9895f88bd3b8b4041a09484f",
+          "carrier_ids": [
+            4349
+          ],
+          "manifest": "release/choices_deck_live_probe/BUILD.json",
+          "test_instructions": "release/choices_deck_live_probe/TEST.md",
+          "report": "USER REPORT: Curry, Hinotama, Cura, Scintille and Dian Keto work. Anima FAILS: swaps then immediately swaps back. User also states all work except Anima; Red Medicine has no individual report, so discard-trigger subcase is not independently confirmed."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "gy_selected_banish",
+      "family": "movement",
+      "kind": "operation",
+      "label": "Bandire la carta scelta dal Cimitero",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Carta singola; non esiti di tutte le sostituzioni.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "choices_deck_probe",
+          "prx_sha256": "c69cd83289c5de2ced1523444dcf9f4b6cbbd81f9895f88bd3b8b4041a09484f",
+          "carrier_ids": [
+            4350
+          ],
+          "manifest": "release/choices_deck_live_probe/BUILD.json",
+          "test_instructions": "release/choices_deck_live_probe/TEST.md",
+          "report": "USER REPORT: Curry, Hinotama, Cura, Scintille and Dian Keto work. Anima FAILS: swaps then immediately swaps back. User also states all work except Anima; Red Medicine has no individual report, so discard-trigger subcase is not independently confirmed."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "hand_selected_discard",
+      "family": "movement",
+      "kind": "operation",
+      "label": "Scarto per effetto della carta scelta dalla Mano",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Accettazione globale «tutto tranne Anima»; trigger Mondo Oscuro non confermato separatamente.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "choices_deck_probe",
+          "prx_sha256": "c69cd83289c5de2ced1523444dcf9f4b6cbbd81f9895f88bd3b8b4041a09484f",
+          "carrier_ids": [
+            4345
+          ],
+          "manifest": "release/choices_deck_live_probe/BUILD.json",
+          "test_instructions": "release/choices_deck_live_probe/TEST.md",
+          "report": "Manifest: accettazione globale del batch tranne Anima; nessun resoconto individuale del trigger da scarto."
+        }
+      ],
+      "source_refs": [],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "counter_transfer",
+      "evidence": [
+        {
+          "kind": "host_static_build",
+          "profile": "backend_diversified_probe",
+          "prx_sha256": "b853a2893023e876337597182a815306baf196bef14f0ba59f1b3888ce05cf1e",
+          "carrier_ids": [
+            4350
+          ],
+          "manifest": "release/backend_diversified_live_probe/BUILD.json",
+          "test_instructions": "release/backend_diversified_live_probe/TEST.md",
+          "report": "Host/static/PSPDEV PASS; ALL13 LIVE PENDING. Two defect sources retained unchanged."
+        },
+        {
+          "kind": "user_report",
+          "profile": "backend_diversified_probe",
+          "prx_sha256": "b853a2893023e876337597182a815306baf196bef14f0ba59f1b3888ce05cf1e",
+          "carrier_ids": [
+            4350
+          ],
+          "manifest": "release/backend_diversified_live_probe/BUILD.json",
+          "test_instructions": "release/backend_diversified_live_probe/TEST.md",
+          "report": "hino: funziona"
+        }
+      ],
+      "family": "counters",
+      "kind": "operation",
+      "label": "Trasferire segnalini fra due copie distinte",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato dall’utente nel percorso del bundle backend_diversified. Non estende la conferma a tutti i casi limite. ",
+      "source_refs": [
+        "src/tf1_counters.c"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "read_effective_monster_state",
+      "evidence": [
+        {
+          "kind": "host_static_build",
+          "profile": "backend_diversified_probe",
+          "prx_sha256": "b853a2893023e876337597182a815306baf196bef14f0ba59f1b3888ce05cf1e",
+          "carrier_ids": [
+            5648
+          ],
+          "manifest": "release/backend_diversified_live_probe/BUILD.json",
+          "test_instructions": "release/backend_diversified_live_probe/TEST.md",
+          "report": "Host/static/PSPDEV PASS; ALL13 LIVE PENDING. Two defect sources retained unchanged."
+        },
+        {
+          "kind": "user_report",
+          "profile": "backend_diversified_probe",
+          "prx_sha256": "b853a2893023e876337597182a815306baf196bef14f0ba59f1b3888ce05cf1e",
+          "carrier_ids": [
+            5648
+          ],
+          "manifest": "release/backend_diversified_live_probe/BUILD.json",
+          "test_instructions": "release/backend_diversified_live_probe/TEST.md",
+          "report": "bianco: funziona"
+        }
+      ],
+      "family": "composition",
+      "kind": "operation",
+      "label": "Leggere statistiche effettive di un mostro",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato dall’utente nel percorso del bundle backend_diversified. Non estende la conferma a tutti i casi limite. ",
+      "source_refs": [
+        "src/tf1_state.c"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "field_counter_payment",
+      "evidence": [
+        {
+          "kind": "host_static_build",
+          "profile": "backend_diversified_probe",
+          "prx_sha256": "b853a2893023e876337597182a815306baf196bef14f0ba59f1b3888ce05cf1e",
+          "carrier_ids": [
+            5649
+          ],
+          "manifest": "release/backend_diversified_live_probe/BUILD.json",
+          "test_instructions": "release/backend_diversified_live_probe/TEST.md",
+          "report": "Host/static/PSPDEV PASS; ALL13 LIVE PENDING. Two defect sources retained unchanged."
+        },
+        {
+          "kind": "user_report",
+          "profile": "backend_diversified_probe",
+          "prx_sha256": "b853a2893023e876337597182a815306baf196bef14f0ba59f1b3888ce05cf1e",
+          "carrier_ids": [
+            5649
+          ],
+          "manifest": "release/backend_diversified_live_probe/BUILD.json",
+          "test_instructions": "release/backend_diversified_live_probe/TEST.md",
+          "report": "nero: funziona"
+        }
+      ],
+      "family": "cost",
+      "kind": "operation",
+      "label": "Pagare segnalini da una risorsa diversa dalla fonte",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato dall’utente nel percorso del bundle backend_diversified. Non estende la conferma a tutti i casi limite. ",
+      "source_refs": [
+        "src/tf1_monster_tools.c",
+        "probes/backend_expansion/provider.c"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "release_effect_group",
+      "evidence": [
+        {
+          "kind": "host_static_build",
+          "profile": "backend_diversified_probe",
+          "prx_sha256": "b853a2893023e876337597182a815306baf196bef14f0ba59f1b3888ce05cf1e",
+          "carrier_ids": [
+            6420
+          ],
+          "manifest": "release/backend_diversified_live_probe/BUILD.json",
+          "test_instructions": "release/backend_diversified_live_probe/TEST.md",
+          "report": "Host/static/PSPDEV PASS; ALL13 LIVE PENDING. Two defect sources retained unchanged."
+        },
+        {
+          "kind": "user_report",
+          "profile": "backend_diversified_probe",
+          "prx_sha256": "b853a2893023e876337597182a815306baf196bef14f0ba59f1b3888ce05cf1e",
+          "carrier_ids": [
+            6420
+          ],
+          "manifest": "release/backend_diversified_live_probe/BUILD.json",
+          "test_instructions": "release/backend_diversified_live_probe/TEST.md",
+          "report": "koza: muore e poi dopo che va al cimitero mi fa sacrificare un mostro scoperto"
+        }
+      ],
+      "family": "movement",
+      "kind": "operation",
+      "label": "Rilasciare in risoluzione con contesto reale",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato dall’utente nel percorso del bundle backend_diversified. Non estende la conferma a tutti i casi limite. ",
+      "source_refs": [
+        "src/tf1_field_set.c"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "control_persistent_instance",
+      "evidence": [
+        {
+          "kind": "host_static_build",
+          "profile": "backend_diversified_probe",
+          "prx_sha256": "b853a2893023e876337597182a815306baf196bef14f0ba59f1b3888ce05cf1e",
+          "carrier_ids": [
+            6599
+          ],
+          "manifest": "release/backend_diversified_live_probe/BUILD.json",
+          "test_instructions": "release/backend_diversified_live_probe/TEST.md",
+          "report": "Host/static/PSPDEV PASS; ALL13 LIVE PENDING. Two defect sources retained unchanged."
+        },
+        {
+          "kind": "user_report",
+          "profile": "backend_diversified_probe",
+          "prx_sha256": "b853a2893023e876337597182a815306baf196bef14f0ba59f1b3888ce05cf1e",
+          "carrier_ids": [
+            6599
+          ],
+          "manifest": "release/backend_diversified_live_probe/BUILD.json",
+          "test_instructions": "release/backend_diversified_live_probe/TEST.md",
+          "report": "sega: funziona"
+        }
+      ],
+      "family": "control",
+      "kind": "operation",
+      "label": "Controllo persistente legato alla copia",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato dall’utente nel percorso del bundle backend_diversified. Non estende la conferma a tutti i casi limite. ",
+      "source_refs": [
+        "src/tf1_control.c"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "quota_logical_group",
+      "evidence": [
+        {
+          "kind": "host_static_build",
+          "profile": "authoring_protocols_probe",
+          "prx_sha256": "f190c61d0a204e3669f85d795f17d717fed2ecf2703413abdbd969863b2d5be0",
+          "carrier_ids": [
+            4344
+          ],
+          "manifest": "release/authoring_protocols_live_probe/BUILD.json",
+          "test_instructions": "release/authoring_protocols_live_probe/TEST.md",
+          "report": "New authoring protocols bundle: ALL13 LIVE PENDING; no earlier user report promoted to this artifact."
+        },
+        {
+          "kind": "user_report",
+          "profile": "authoring_protocols_probe",
+          "prx_sha256": "f190c61d0a204e3669f85d795f17d717fed2ecf2703413abdbd969863b2d5be0",
+          "carrier_ids": [
+            4344
+          ],
+          "manifest": "release/authoring_protocols_live_probe/BUILD.json",
+          "test_instructions": "release/authoring_protocols_live_probe/TEST.md",
+          "report": "curry: funziona"
+        }
+      ],
+      "family": "quota",
+      "kind": "operation",
+      "label": "Gruppo di utilizzo condiviso fra nomi diversi",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel solo percorso riferito del bundle authoring_protocols. Nessuna prova aggiuntiva attribuita a redirect, negazione, durata o reset non descritti. Hash installato non verificato indipendentemente.",
+      "source_refs": [
+        "src/tf1_usage.c"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "public_reveal_selected",
+      "evidence": [
+        {
+          "kind": "host_static_build",
+          "profile": "authoring_protocols_probe",
+          "prx_sha256": "f190c61d0a204e3669f85d795f17d717fed2ecf2703413abdbd969863b2d5be0",
+          "carrier_ids": [
+            4345
+          ],
+          "manifest": "release/authoring_protocols_live_probe/BUILD.json",
+          "test_instructions": "release/authoring_protocols_live_probe/TEST.md",
+          "report": "New authoring protocols bundle: ALL13 LIVE PENDING; no earlier user report promoted to this artifact."
+        },
+        {
+          "kind": "user_report",
+          "profile": "authoring_protocols_probe",
+          "prx_sha256": "f190c61d0a204e3669f85d795f17d717fed2ecf2703413abdbd969863b2d5be0",
+          "carrier_ids": [
+            4345
+          ],
+          "manifest": "release/authoring_protocols_live_probe/BUILD.json",
+          "test_instructions": "release/authoring_protocols_live_probe/TEST.md",
+          "report": "pozione: ok"
+        }
+      ],
+      "family": "inputs",
+      "kind": "operation",
+      "label": "Rivelare pubblicamente una copia fuori campo",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel solo percorso riferito del bundle authoring_protocols. Nessuna prova aggiuntiva attribuita a redirect, negazione, durata o reset non descritti. Hash installato non verificato indipendentemente.",
+      "source_refs": [
+        "src/tf1_authoring_protocols.c"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "set_selected_hand_trap",
+      "evidence": [
+        {
+          "kind": "host_static_build",
+          "profile": "authoring_protocols_probe",
+          "prx_sha256": "f190c61d0a204e3669f85d795f17d717fed2ecf2703413abdbd969863b2d5be0",
+          "carrier_ids": [
+            4346
+          ],
+          "manifest": "release/authoring_protocols_live_probe/BUILD.json",
+          "test_instructions": "release/authoring_protocols_live_probe/TEST.md",
+          "report": "New authoring protocols bundle: ALL13 LIVE PENDING; no earlier user report promoted to this artifact."
+        }
+      ],
+      "family": "movement",
+      "kind": "operation",
+      "label": "Set di Magia/Trappola fuori campo nella zona S/T",
+      "state": "IMPLEMENTED_LIVE_PENDING",
+      "scope_limit": "Adapter Hand/Deck/GY con serial e slot libero, non-Terreno; nuova prova Hand Trap e lifetime di attivazione. HOST/STATIC/BUILD, live pendente.",
+      "source_refs": [
+        "src/tf1_authoring_protocols.c"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "mode_ordered_choices",
+      "evidence": [
+        {
+          "kind": "host_static_build",
+          "profile": "authoring_protocols_probe",
+          "prx_sha256": "f190c61d0a204e3669f85d795f17d717fed2ecf2703413abdbd969863b2d5be0",
+          "carrier_ids": [
+            4347
+          ],
+          "manifest": "release/authoring_protocols_live_probe/BUILD.json",
+          "test_instructions": "release/authoring_protocols_live_probe/TEST.md",
+          "report": "New authoring protocols bundle: ALL13 LIVE PENDING; no earlier user report promoted to this artifact."
+        },
+        {
+          "kind": "user_report",
+          "profile": "authoring_protocols_probe",
+          "prx_sha256": "f190c61d0a204e3669f85d795f17d717fed2ecf2703413abdbd969863b2d5be0",
+          "carrier_ids": [
+            4347
+          ],
+          "manifest": "release/authoring_protocols_live_probe/BUILD.json",
+          "test_instructions": "release/authoring_protocols_live_probe/TEST.md",
+          "report": "anima: mi fa attivare entrambi gli effetti e il testo del prompt che viene mostrato è sbagliato"
+        }
+      ],
+      "family": "modes",
+      "kind": "operation",
+      "label": "Scelte ordinate con esecuzione nell’ordine richiesto",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermata esecuzione di entrambi i modi, prevista dal probe. Nessun risultato numerico distinto per i due ordini fornito. Testi del menu segnalati errati; UI generica resta aperta.",
+      "source_refs": [
+        "src/tf1_modes.c"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "invocation_physical_receipts",
+      "evidence": [
+        {
+          "kind": "host_static_build",
+          "profile": "authoring_protocols_probe",
+          "prx_sha256": "f190c61d0a204e3669f85d795f17d717fed2ecf2703413abdbd969863b2d5be0",
+          "carrier_ids": [
+            4349
+          ],
+          "manifest": "release/authoring_protocols_live_probe/BUILD.json",
+          "test_instructions": "release/authoring_protocols_live_probe/TEST.md",
+          "report": "New authoring protocols bundle: ALL13 LIVE PENDING; no earlier user report promoted to this artifact."
+        },
+        {
+          "kind": "user_report",
+          "profile": "authoring_protocols_probe",
+          "prx_sha256": "f190c61d0a204e3669f85d795f17d717fed2ecf2703413abdbd969863b2d5be0",
+          "carrier_ids": [
+            4349
+          ],
+          "manifest": "release/authoring_protocols_live_probe/BUILD.json",
+          "test_instructions": "release/authoring_protocols_live_probe/TEST.md",
+          "report": "scintille: funziona"
+        }
+      ],
+      "family": "composition",
+      "kind": "operation",
+      "label": "Storage per invocazione e osservazione fisica generalizzata",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel solo percorso riferito del bundle authoring_protocols. Nessuna prova aggiuntiva attribuita a redirect, negazione, durata o reset non descritti. Hash installato non verificato indipendentemente.",
+      "source_refs": [
+        "src/tf1_invocation.c"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "composite_payment_preflight",
+      "evidence": [
+        {
+          "kind": "host_static_build",
+          "profile": "authoring_protocols_probe",
+          "prx_sha256": "f190c61d0a204e3669f85d795f17d717fed2ecf2703413abdbd969863b2d5be0",
+          "carrier_ids": [
+            4350
+          ],
+          "manifest": "release/authoring_protocols_live_probe/BUILD.json",
+          "test_instructions": "release/authoring_protocols_live_probe/TEST.md",
+          "report": "New authoring protocols bundle: ALL13 LIVE PENDING; no earlier user report promoted to this artifact."
+        },
+        {
+          "kind": "user_report",
+          "profile": "authoring_protocols_probe",
+          "prx_sha256": "f190c61d0a204e3669f85d795f17d717fed2ecf2703413abdbd969863b2d5be0",
+          "carrier_ids": [
+            4350
+          ],
+          "manifest": "release/authoring_protocols_live_probe/BUILD.json",
+          "test_instructions": "release/authoring_protocols_live_probe/TEST.md",
+          "report": "hino: quelli dell'avversario. Conferma solo i destinatari; pagamento e ramo negativo non dettagliati."
+        }
+      ],
+      "family": "cost",
+      "kind": "operation",
+      "label": "Preflight aggregato di costi composti",
+      "state": "IMPLEMENTED_LIVE_PENDING",
+      "scope_limit": "Utente menziona i mostri avversari, destinatario previsto. Non attribuito successo completo di costi aggregati o rifiuto pagamento parziale.",
+      "source_refs": [
+        "src/tf1_authoring_protocols.c"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "selection_field_then_offfield",
+      "evidence": [
+        {
+          "kind": "host_static_build",
+          "profile": "authoring_protocols_probe",
+          "prx_sha256": "f190c61d0a204e3669f85d795f17d717fed2ecf2703413abdbd969863b2d5be0",
+          "carrier_ids": [
+            4507
+          ],
+          "manifest": "release/authoring_protocols_live_probe/BUILD.json",
+          "test_instructions": "release/authoring_protocols_live_probe/TEST.md",
+          "report": "New authoring protocols bundle: ALL13 LIVE PENDING; no earlier user report promoted to this artifact."
+        },
+        {
+          "kind": "user_report",
+          "profile": "authoring_protocols_probe",
+          "prx_sha256": "f190c61d0a204e3669f85d795f17d717fed2ecf2703413abdbd969863b2d5be0",
+          "carrier_ids": [
+            4507
+          ],
+          "manifest": "release/authoring_protocols_live_probe/BUILD.json",
+          "test_instructions": "release/authoring_protocols_live_probe/TEST.md",
+          "report": "mangia: funziona"
+        }
+      ],
+      "family": "selection",
+      "kind": "operation",
+      "label": "Selezione mista terreno e fuori campo",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel solo percorso riferito del bundle authoring_protocols. Nessuna prova aggiuntiva attribuita a redirect, negazione, durata o reset non descritti. Hash installato non verificato indipendentemente.",
+      "source_refs": [
+        "src/tf1_candidate_registry.c",
+        "src/tf1_authoring_protocols.c"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "explicit_continuous_source",
+      "evidence": [
+        {
+          "kind": "host_static_build",
+          "profile": "authoring_protocols_probe",
+          "prx_sha256": "f190c61d0a204e3669f85d795f17d717fed2ecf2703413abdbd969863b2d5be0",
+          "carrier_ids": [
+            5648
+          ],
+          "manifest": "release/authoring_protocols_live_probe/BUILD.json",
+          "test_instructions": "release/authoring_protocols_live_probe/TEST.md",
+          "report": "New authoring protocols bundle: ALL13 LIVE PENDING; no earlier user report promoted to this artifact."
+        },
+        {
+          "kind": "user_report",
+          "profile": "authoring_protocols_probe",
+          "prx_sha256": "f190c61d0a204e3669f85d795f17d717fed2ecf2703413abdbd969863b2d5be0",
+          "carrier_ids": [
+            5648
+          ],
+          "manifest": "release/authoring_protocols_live_probe/BUILD.json",
+          "test_instructions": "release/authoring_protocols_live_probe/TEST.md",
+          "report": "bianco: funziona"
+        }
+      ],
+      "family": "continuous",
+      "kind": "operation",
+      "label": "Creazione esplicita di contributi continui legati a fonte",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel solo percorso riferito del bundle authoring_protocols. Nessuna prova aggiuntiva attribuita a redirect, negazione, durata o reset non descritti. Hash installato non verificato indipendentemente.",
+      "source_refs": [
+        "src/tf1_authoring_protocols.c",
+        "src/tf1_stat_formula_backend.c"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "equipment_formula_custom",
+      "evidence": [
+        {
+          "kind": "host_static_build",
+          "profile": "authoring_protocols_probe",
+          "prx_sha256": "f190c61d0a204e3669f85d795f17d717fed2ecf2703413abdbd969863b2d5be0",
+          "carrier_ids": [
+            5649
+          ],
+          "manifest": "release/authoring_protocols_live_probe/BUILD.json",
+          "test_instructions": "release/authoring_protocols_live_probe/TEST.md",
+          "report": "New authoring protocols bundle: ALL13 LIVE PENDING; no earlier user report promoted to this artifact."
+        },
+        {
+          "kind": "user_report",
+          "profile": "authoring_protocols_probe",
+          "prx_sha256": "f190c61d0a204e3669f85d795f17d717fed2ecf2703413abdbd969863b2d5be0",
+          "carrier_ids": [
+            5649
+          ],
+          "manifest": "release/authoring_protocols_live_probe/BUILD.json",
+          "test_instructions": "release/authoring_protocols_live_probe/TEST.md",
+          "report": "nero: funziona"
+        }
+      ],
+      "family": "relations",
+      "kind": "operation",
+      "label": "Contributo custom Equip/Union con ciclo di vita nativo",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel solo percorso riferito del bundle authoring_protocols. Nessuna prova aggiuntiva attribuita a redirect, negazione, durata o reset non descritti. Hash installato non verificato indipendentemente.",
+      "source_refs": [
+        "src/tf1_equipment_formula.c",
+        "src/tf1_stat_equipment_bridge.S"
+      ],
+      "retest_rule": "PROVA_MIRATA_O_IMPLEMENTAZIONE_NECESSARIA"
+    },
+    {
+      "id": "mode_independent_branches",
+      "family": "selection",
+      "kind": "composition",
+      "label": "Menu singolo con rami e cardinalità indipendenti",
+      "state": "BUG_OPEN",
+      "scope_limit": "Cambio posizione del proprio mostro confermato. Ramo rilascio/controllo: selezione e sacrificio avvengono, ma il mostro avversario non viene acquisito. Difetto aperto; nessuna correzione applicata. Testi non commentati in questo resoconto.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "authoring_protocols_probe",
+          "prx_sha256": "f190c61d0a204e3669f85d795f17d717fed2ecf2703413abdbd969863b2d5be0",
+          "carrier_ids": [
+            4347
+          ],
+          "manifest": "release/authoring_protocols_live_probe/BUILD.json",
+          "test_instructions": "release/authoring_protocols_live_probe/TEST.md",
+          "report": "anima: mi fa attivare entrambi gli effetti e il testo del prompt che viene mostrato è sbagliato"
+        },
+        {
+          "kind": "user_report",
+          "profile": "capability_gaps_relational_probe",
+          "prx_sha256": "decdb6945c94442061e01054c173e8cda4ed02621d11610c25bdbf2ceec11649",
+          "carrier_ids": [
+            4347
+          ],
+          "manifest": "release/capability_gaps_relational_live_probe/BUILD.json",
+          "test_instructions": "release/capability_gaps_relational_live_probe/TEST.md",
+          "report": "2026-10-26: anima: cambia la pos di un mio mostro. Nell'altro caso sacrifico il mostro dopo aver selezioanto il target ma non mi da il mostro avversario"
+        }
+      ],
+      "source_refs": [
+        "probes/capability_gaps/cards/card_4347.c",
+        "include/tf1_field_roles.h"
+      ],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "individual_piercing",
+      "family": "combat",
+      "kind": "operation",
+      "label": "Perforazione per singolo destinatario",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riferito il26 ottobre2026; nessun ramo negativo, durata o caso limite non descritto viene automaticamente certificato. Hash installato non verificato indipendentemente.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "capability_gaps_relational_probe",
+          "prx_sha256": "decdb6945c94442061e01054c173e8cda4ed02621d11610c25bdbf2ceec11649",
+          "carrier_ids": [
+            4349
+          ],
+          "manifest": "release/capability_gaps_relational_live_probe/BUILD.json",
+          "test_instructions": "release/capability_gaps_relational_live_probe/TEST.md",
+          "report": "2026-10-26: scintille: funziona"
+        }
+      ],
+      "source_refs": [
+        "include/tf1_capability_extensions.h",
+        "src/tf1_capability_extensions.c"
+      ],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "alternative_payment_plans",
+      "family": "cost",
+      "kind": "composition",
+      "label": "Pagamento a piani alternativi senza mescolare risorse",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riferito il26 ottobre2026; nessun ramo negativo, durata o caso limite non descritto viene automaticamente certificato. Hash installato non verificato indipendentemente.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "capability_gaps_relational_probe",
+          "prx_sha256": "decdb6945c94442061e01054c173e8cda4ed02621d11610c25bdbf2ceec11649",
+          "carrier_ids": [
+            4350
+          ],
+          "manifest": "release/capability_gaps_relational_live_probe/BUILD.json",
+          "test_instructions": "release/capability_gaps_relational_live_probe/TEST.md",
+          "report": "2026-10-26: hino: funziona"
+        }
+      ],
+      "source_refs": [
+        "include/tf1_authoring_protocols.h"
+      ],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "equipment_source_selection",
+      "family": "selection",
+      "kind": "composition",
+      "label": "Selezionare una fonte Equip fra più fonti",
+      "state": "IMPLEMENTED_LIVE_PENDING",
+      "scope_limit": "Discovery validata della fonte scelta e ruoli FIELD. Chiude il limite della precedente identificazione automatica con un solo Equip; non una nuova primitiva filtro.",
+      "evidence": [],
+      "source_refs": [
+        "include/tf1_relations.h",
+        "probes/capability_gaps/cards/card_4507.c"
+      ],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "union_formula_custom",
+      "family": "relations",
+      "kind": "operation",
+      "label": "Contributo custom Union nel consumatore classe11",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riferito il26 ottobre2026; nessun ramo negativo, durata o caso limite non descritto viene automaticamente certificato. Hash installato non verificato indipendentemente. Fonte Bianco esclusa dalla selezione: previsto dal probe; nessuna richiesta di correzione.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "capability_gaps_relational_probe",
+          "prx_sha256": "decdb6945c94442061e01054c173e8cda4ed02621d11610c25bdbf2ceec11649",
+          "carrier_ids": [
+            5648
+          ],
+          "manifest": "release/capability_gaps_relational_live_probe/BUILD.json",
+          "test_instructions": "release/capability_gaps_relational_live_probe/TEST.md",
+          "report": "2026-10-26: bianco: funziona, ma non mi fa scegliere se stesso (giusto anche così se intended)"
+        }
+      ],
+      "source_refs": [
+        "probes/capability_gaps/provider.c",
+        "probes/capability_gaps/cards/card_5648.c"
+      ],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "continuous_source_reassignment",
+      "family": "continuous",
+      "kind": "composition",
+      "label": "Riassegnazione contributo continuo per fonte fisica",
+      "state": "BUG_OPEN",
+      "scope_limit": "Selezionando il Nero stesso, utente riferisce nessun cambio ATK; il payload previsto è DEF, non ATK. Su un altro mostro il bonus DEF funziona. Auto-selezione e riassegnazione completa restano da chiarire: non classificati come successo totale né come difetto diagnosticato. Nessuna correzione applicata.",
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "capability_gaps_relational_probe",
+          "prx_sha256": "decdb6945c94442061e01054c173e8cda4ed02621d11610c25bdbf2ceec11649",
+          "carrier_ids": [
+            5649
+          ],
+          "manifest": "release/capability_gaps_relational_live_probe/BUILD.json",
+          "test_instructions": "release/capability_gaps_relational_live_probe/TEST.md",
+          "report": "2026-10-26: nero: non funziona. Scelgo l'abile nero e l'attacco non cambia. La seconda volta scelgo un altro e aumenta la difesa. Sugli altri funziona quindi"
+        }
+      ],
+      "source_refs": [
+        "probes/capability_gaps/cards/card_5649.c"
+      ],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "receipt_set_conjunction",
+      "family": "movement",
+      "kind": "composition",
+      "label": "Ricevute congiunte e riscontri parziali di più istanze",
+      "state": "IMPLEMENTED_LIVE_PENDING",
+      "scope_limit": "Ricevute FIELD/offfield, maschera del sottoinsieme osservato. Followup solo se tutte arrivate; non prova di causalità.",
+      "evidence": [],
+      "source_refs": [
+        "include/tf1_invocation.h",
+        "src/tf1_invocation.c"
+      ],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    },
+    {
+      "id": "dependent_field_pair",
+      "family": "selection",
+      "kind": "composition",
+      "label": "Selezione dipendente di una coppia con esclusione dei vicoli ciechi",
+      "state": "LIVE_REPORTED",
+      "scope_limit": "Confermato nel percorso riferito il26 ottobre2026; nessun ramo negativo, durata o caso limite non descritto viene automaticamente certificato. Hash installato non verificato indipendentemente.",
+      "source_refs": [
+        "include/tf1_dependent_selection.h",
+        "src/tf1_dependent_selection.c",
+        "probes/capability_gaps/cards/card_4345.c"
+      ],
+      "evidence": [
+        {
+          "kind": "user_report",
+          "profile": "capability_gaps_relational_probe",
+          "prx_sha256": "decdb6945c94442061e01054c173e8cda4ed02621d11610c25bdbf2ceec11649",
+          "carrier_ids": [
+            4345
+          ],
+          "manifest": "release/capability_gaps_relational_live_probe/BUILD.json",
+          "test_instructions": "release/capability_gaps_relational_live_probe/TEST.md",
+          "report": "2026-10-26: pozione: funziona"
+        }
+      ],
+      "retest_rule": "NON_RIPROPORRE_SENZA_DIFETTO_CONCRETO"
+    }
+  ],
+  "current_batch": {
+    "profile": "capability_gaps_relational_probe",
+    "prx_sha256": "decdb6945c94442061e01054c173e8cda4ed02621d11610c25bdbf2ceec11649",
+    "manifest": "release/capability_gaps_relational_live_probe/BUILD.json",
+    "instructions": "release/capability_gaps_relational_live_probe/TEST.md",
+    "cards": [
+      {
+        "card_id": 4344,
+        "capability_id": "field_level",
+        "reason": "NEW_BACKEND_OPERATION",
+        "live_state": "PASSED",
+        "user_report": "curry: ok",
+        "result_note": "Livello sul terreno: OK."
+      },
+      {
+        "card_id": 4345,
+        "capability_id": "dependent_field_pair",
+        "reason": "NEW_BACKEND_OPERATION",
+        "live_state": "PASSED",
+        "user_report": "pozione: funziona",
+        "result_note": "Selezione dipendente: funziona."
+      },
+      {
+        "card_id": 4346,
+        "capability_id": "set_selected_hand_trap",
+        "reason": "UNTESTED_CARRY_FORWARD",
+        "live_state": "PENDING",
+        "result_note": "Non testato: campo lasciato vuoto dall’utente."
+      },
+      {
+        "card_id": 4347,
+        "capability_id": "mode_independent_branches",
+        "reason": "KNOWN_DEFECT",
+        "live_state": "PARTIAL",
+        "user_report": "anima: cambia la pos di un mio mostro. Nell'altro caso sacrifico il mostro dopo aver selezioanto il target ma non mi da il mostro avversario",
+        "result_note": "Cambio posizione riuscito. Nel secondo ramo il sacrificio avviene, ma non viene acquisito il mostro avversario."
+      },
+      {
+        "card_id": 4348,
+        "capability_id": "additional_normal_summon",
+        "reason": "KNOWN_DEFECT",
+        "live_state": "PASSED",
+        "user_report": "dian: ok",
+        "result_note": "Evocazione Normale aggiuntiva: OK."
+      },
+      {
+        "card_id": 4349,
+        "capability_id": "individual_piercing",
+        "reason": "NEW_BACKEND_OPERATION",
+        "live_state": "PASSED",
+        "user_report": "scintille: funziona",
+        "result_note": "Perforazione individuale: funziona."
+      },
+      {
+        "card_id": 4350,
+        "capability_id": "alternative_payment_plans",
+        "reason": "NEW_BACKEND_OPERATION",
+        "live_state": "PASSED",
+        "user_report": "hino: funziona",
+        "result_note": "Funziona; i due pagamenti alternativi non sono descritti separatamente."
+      },
+      {
+        "card_id": 4507,
+        "capability_id": "equipment_source_selection",
+        "reason": "NEW_BACKEND_OPERATION",
+        "live_state": "PENDING",
+        "result_note": "Non testato: campo lasciato vuoto dall’utente."
+      },
+      {
+        "card_id": 4930,
+        "capability_id": "battle_attack_per_equip",
+        "reason": "UNTESTED_CARRY_FORWARD",
+        "live_state": "PENDING",
+        "result_note": "Non testato: campo lasciato vuoto dall’utente."
+      },
+      {
+        "card_id": 5648,
+        "capability_id": "union_formula_custom",
+        "reason": "NEW_BACKEND_OPERATION",
+        "live_state": "PASSED",
+        "user_report": "bianco: funziona, ma non mi fa scegliere se stesso (giusto anche così se intended)",
+        "result_note": "Funziona. Esclusione di se stesso prevista."
+      },
+      {
+        "card_id": 5649,
+        "capability_id": "continuous_source_reassignment",
+        "reason": "NEW_BACKEND_OPERATION",
+        "live_state": "PARTIAL",
+        "user_report": "nero: non funziona. Scelgo l'abile nero e l'attacco non cambia. La seconda volta scelgo un altro e aumenta la difesa. Sugli altri funziona quindi",
+        "result_note": "Bonus DEF sugli altri riuscito. Su se stesso osservato ATK invariato, ma era prevista DEF: auto-selezione e riassegnazione completa da chiarire."
+      },
+      {
+        "card_id": 6420,
+        "capability_id": "battle_attack_per_gy_copy",
+        "reason": "UNTESTED_CARRY_FORWARD",
+        "live_state": "PENDING",
+        "result_note": "Non testato: campo lasciato vuoto dall’utente."
+      },
+      {
+        "card_id": 6599,
+        "capability_id": "receipt_set_conjunction",
+        "reason": "NEW_BACKEND_OPERATION",
+        "live_state": "PENDING",
+        "result_note": "Non testato: campo lasciato vuoto dall’utente."
+      }
+    ],
+    "work_status": "FROZEN_BY_USER_2026-10-26",
+    "results_date": "2026-10-26",
+    "freeze_report": "docs/RESULTS_FREEZE_2026-10-26.md"
+  },
+  "native_sources": {
+    "cards": "research/all_card_registration_inventory.json",
+    "registrations": "research/registration_records_tf1_eu.csv"
+  }
+}

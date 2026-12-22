@@ -1,0 +1,1 @@
+PASS original C0B88/D8044/D5E0C:72 producer/consumer cases,both sides,positions0/4/10,bits0/2/31,set/clear/equal,immediate write despite queue0,duplicate producer suppression,unconditional consumer signal,no serial revalidation; queue/sync controlled,no gameplay bit meaning claimed

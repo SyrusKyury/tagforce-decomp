@@ -1,0 +1,6 @@
+Fixture-development finding, not a game regression:
+Initial expected removal for class0 was empty, based on an incorrect branch reading.
+Actual original-code result: (player0,position0,class0,removed[1,2],command[(55,256,5658,1)]).
+D16E8 computes slti(v1,selector,6); D16EC bnezl goes toD1734 ->D8F5C (low<6).
+C16C8 selector1 therefore removes low<6, consistent with DAAC8 lookup.
+Expectation corrected; original instructions unchanged. Mixed/high-only cases retained.

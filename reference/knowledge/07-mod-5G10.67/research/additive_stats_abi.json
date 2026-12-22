@@ -1,0 +1,47 @@
+{
+  "original_sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "evidence": "STATIC ORIGINAL ABI, HOST AND ASSEMBLED BRIDGE TESTED; +500 BOTH END-TURN PATH RUNTIME PROVEN",
+  "hook": "0xED250 unknown-key fallback",
+  "continuation": "0xEE264",
+  "registers": {
+    "key": "v1",
+    "unsigned16_magnitude": "s0",
+    "attack_accumulator": "s1",
+    "defense_accumulator": "s5"
+  },
+  "native_register_record": "C14E4(context, target_player, position, key, class, value), EABI t0=class t1=value; E7FD8 applicability gate",
+  "duration": "native class 2, End Turn; user confirms +500 ATK/DEF and retirement, including face-down target",
+  "keys": {
+    "6400": "ATK add",
+    "6800": "ATK subtract",
+    "6C00": "DEF add",
+    "7000": "DEF subtract",
+    "7400": "both add",
+    "7800": "both subtract"
+  },
+  "anchors": {
+    "0xed250": "0x10000404",
+    "0xed254": "0x0",
+    "0xecd74": "0x94b02770",
+    "0xee264": "0x8fa300c4",
+    "0xc14e4": "0x27bdffe0",
+    "0xc1500": "0xe08821",
+    "0xc1504": "0x1009021",
+    "0xc1508": "0x1208021",
+    "0xc1510": "0xc039ff6",
+    "0xc1518": "0x10400003",
+    "0xc1554": "0xc0335c0",
+    "0xc1558": "0x2003821",
+    "0xc155c": "0x24020001"
+  },
+  "live_prx_sha256": "1e0638a526d3c36b77842af87b9c2a6a9704813c77c9f5418c0f4bfae02f8221",
+  "live_limits": "Negative deltas, single-stat operations, stacking and extreme magnitudes not separately runtime-proven",
+  "onlyface_adapter": {
+    "api": "effect_modify_stats_while_face_up",
+    "class": 3,
+    "consumer": "Class3 uses ECDC4 operation-key branch and existing ED250 bridge",
+    "cleanup": "CMD35 face-down -> D9730 -> class3 match -> D8AE0",
+    "evidence": "HOST TESTED; STATIC CLEANUP VERIFIED; LIVE PENDING",
+    "not_supported": "Automatic passive admission/reinstallation; source-bound continuous modifiers"
+  }
+}

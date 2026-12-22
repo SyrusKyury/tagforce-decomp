@@ -1,0 +1,5 @@
+PASS 5G10.253: 12 native summon negation target cases
+PASS 5G10.254: 12 native summon negation target cases
+PASS 5G10.298: 16 original physical negation-mark cases
+PASS 5G10.298: 18 original stage-8 occupancy and mark contrasts
+PASS 5G10.300: 4 FIFO provenance contrasts plus 12 stage-8 exits

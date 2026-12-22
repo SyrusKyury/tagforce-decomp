@@ -1,0 +1,84 @@
+PASS Arena LP mode-2 producer, FIFO and commit: 16 contrasts
+PASS code-zero battle producers: 78 MIPS contrasts
+PASS 5G10.241: 10 original damage completion scenarios
+PASS 5G10.270: 10 original effect-damage commit scenarios
+PASS 5G10.271: 6 native LP gain and busy cases
+PASS native LP producer, busy/commit at mode 2, both sides
+PASS native LP producer, busy/commit at mode 3, both sides
+PASS 5G10.538: 20 native battle protection and alternate zeroing cases
+PASS 5G10.539: battle stage 4 and two commands share the calculator with different arguments
+PASS 5G10.541: 16 native damage stage transitions with notification enabled or skipped
+PASS 5G10.542: 12 native stage 2 special request paths on both sides
+PASS 5G10.549: Rocket Warrior commit link destinations and original delay slot
+PASS 5G10.554: Amazoness selection, applicability gate, commit and ATK on both sides
+PASS 5G10.555: Exarion checks its own instance, commits class 2 and loses 400 ATK
+PASS 5G10.562: Insect Queen class 1 record gates its original condition
+PASS 5G10.563: Insect Queen issues its token request only after two gates
+PASS 5G10.584: source 4768 token 5115 through placement and Special result
+PASS 5G10.584: source 5119 token 5370 through placement and Special result
+PASS 5G10.584: source 5443 token 5454 through placement and Special result
+PASS 5G10.584: source 5525 token 5565 through placement and Special result
+PASS 5G10.584: source 5564 token 5566 through placement and Special result
+PASS 5G10.584: source 5589 token 5635 through placement and Special result
+PASS 5G10.584: source 5632 token 5689 through placement and Special result
+PASS 5G10.584: source 6565 token 6490 through placement and Special result
+PASS 5G10.584: source 6711 token 6299 through placement and Special result
+PASS 5G10.586: zero-origin token producers reach the native placement notification
+bash "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/scripts/codex/container_engine.sh" version >/dev/null 2>&1 || { \
+	echo "Container engine unavailable: start Docker or rootless Podman (see docs/CODEX_HANDOFF/TESTING.md)." >&2; \
+	exit 1; \
+}
+if [ "1" = "1" ] && { [ "1" != "1" ] || [ "1" != "1" ] || [ "1" != "1" ]; }; then echo "LUA_NATIVE_SELECTION requires LUA_FIELD_QUERY, LUA_RUNTIME_CTX and LUA_COST_V1" >&2; exit 1; fi
+if [ "1" = "1" ] && [ "1" != "1" ]; then echo 'LUA_FIELD_QUERY=1 requires LUA_RUNTIME_CTX=1' >&2; exit 1; fi
+python3 tools/embed_lua_collections.py
+if [ "1" = "1" ]; then \
+      test -z "" || { echo 'LUA_NATIVE_V2 requires ACTIVE_CARD_IDS empty' >&2; exit 1; }; \
+      echo '5G3: no card-specific C sources'; \
+    else python3 tools/validate_existing_card_ids.py ; fi
+python3 tools/prepare_new_card_list.py 
+python3 tools/generate_spell_group_map.py
+python3 tools/generate_card_group_map.py
+python3 tools/generate_lua_original_groups.py
+python3 tools/generate_original_g1_ids.py
+python3 tools/generate_secondary_map.py
+mkdir -p build
+set -eu; \
+tmp=build/tf1_cards.inc.tmp; \
+: > "$tmp"; \
+for id in ; do \
+	case "$id" in *[!0-9]*|'') echo "Invalid card ID: $id" >&2; exit 1 ;; esac; \
+	test -f "src/cards/card_$id.c" || { echo "Missing card source: $id" >&2; exit 1; }; \
+	printf 'TF1_CARD(%s)\n' "$id" >> "$tmp"; \
+done; \
+if [ "1" != "1" ]; then test -s "$tmp" || { echo "No active cards selected" >&2; exit 1; }; fi; \
+mv "$tmp" build/tf1_cards.inc
+python3 tools/fetch_lua.py
+if [ "1" = "1" ] && [ "0" = "1" ]; then echo 'R5 Lua bridge and legacy no-op probe are mutually exclusive' >&2; exit 1; fi
+echo '[TF1] Building PRX and release tree (effective configured features)'
+bash "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/scripts/codex/container_engine.sh" run --rm --platform linux/amd64 --user 1000:1000 --env HOME=/tmp --volume "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14:/project" --workdir /project docker.io/pspdev/pspdev:latest make -f Makefile.psp PADDING_SIZE=0x400000 ACTIVE_CARD_IDS="" ACTIVE_NEW_CARD_IDS="" CARD_DIR="src/cards" BUILD_PROFILE="additive_stats_class2_probe" IMAGE_PROBE=1 IMAGE_SWAP_TEST=0 PASSWORD_PROBE=0 PASSWORD_DONOR_TEST=0 CARD_DB_ENABLE=1 DYNAMIC_CARDS=1 NATIVE_RECIPES=1 LUA_ENGINE=1 LUA_MINIMAL_TEST=1 LUA_NATIVE_V2=1 LUA_COST_V1=1 LUA_RUNTIME_CTX=1 LUA_FIELD_QUERY=1 LUA_NATIVE_SELECTION=1 LUA_LEGACY_SELECTOR_PROBE=0 LUA_R5_LUA_BRIDGE=1 RENTAL_PERSIST=1 NATIVE_ARCHETYPES=1 IMAGE_NEW_CARD_DONOR=1 DB_DIAG_HIDE_ID=0 GRAPHICS_IO=1 GRAPHICS_RAM_ALIAS=1 THUMBNAIL_DONOR=1 THUMB_DIRECT_GIM=1 EXTERNAL_GIM_PREFLIGHT=1 GRAPHICS_DECODE_TRACE=0 FUSION_OBSERVER=0 SUMMON_ROUTE_PROBE=0 FUSION_TRIGGER_PROBE=1 SUMMON_EVENT_TRACE=0 FUSION_AB_VARIANT=1 NATIVE_NORMAL_TRIGGER_PROBE=1 NORMAL_PROBE_CARD_ID=0 NATIVE_MULTI_TRIGGER_PROBE=0 MULTI_PROBE_CARD_ID=0 NATIVE_TRIGGER_SUBSCRIPTIONS=1 NATIVE_FLIP_TRIGGER_PROBE=1 VANILLA_HERO_BATCH=1 NATIVE_STANDBY_TRIGGER=1 NATIVE_END_PHASE_TRIGGER=1 NATIVE_BATTLE_SUBSCRIPTIONS=1 NATIVE_NORMAL_OTHER=1 GRAPHICS_DIRECT_GIM=1 PREGENERATED_METADATA=1 package
+make --no-print-directory stage-cards
+python3 tools/stage_cards.py --project . \
+	--output release/PSP/PLUGINS/TF1Effects/cards \
+	--include-heroes 1 --include-standby 1 \
+        --include-event-batch 0 \
+        --include-symbolic-batch 0 \
+        --include-end-phase-batch 0 \
+        --include-battle-batch 0 --include-identity-batch 0 \
+        --include-scoped-observers 1 --lua-engine 1
+echo '[TF1] Ready: build/TF1Effects.prx and release/PSP/PLUGINS/TF1Effects/'
+python3 tools/stage_cards.py --project . \
+	--output release/PSP/PLUGINS/TF1Effects/cards \
+	--include-heroes 1 --include-standby 1 \
+        --include-event-batch 0 \
+        --include-symbolic-batch 0 \
+        --include-end-phase-batch 0 \
+        --include-battle-batch 0 --include-identity-batch 0 \
+        --include-scoped-observers 1 --lua-engine 1
+[TF1CARDS] staged=7
+[TF1CARDS] id=4661 directory=4661
+[TF1CARDS] id=4665 directory=4665
+[TF1CARDS] id=6310 directory=hero-avian
+[TF1CARDS] id=6311 directory=hero-burstinatrix
+[TF1CARDS] id=6312 directory=hero-clayman
+[TF1CARDS] id=6313 directory=hero-sparkman
+[TF1CARDS] id=6478 directory=hero-wildheart

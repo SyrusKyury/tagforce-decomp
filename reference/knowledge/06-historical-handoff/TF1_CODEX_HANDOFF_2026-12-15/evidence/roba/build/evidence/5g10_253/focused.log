@@ -1,0 +1,3 @@
+PASS 5G10.253: 12 native summon negation target cases
+PASS 5G10.251: 12 original summon-attempt publication cases
+PASS 5G10.252: 16 native summon origin caller-to-constructor cases

@@ -1,0 +1,2 @@
+PASS 5G10.245: 20 original chain negation cases and null negative
+PASS 5G10.357: 30 native prepare/resolve cases for ordinals 0–14

@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/tests/test_native_field_routing_mips.py", line 30, in <module>
+    assert u.reg_read(UC_MIPS_REG_PC)==0xF1B00
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

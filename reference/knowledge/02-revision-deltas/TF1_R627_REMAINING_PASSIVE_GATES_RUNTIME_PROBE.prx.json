@@ -1,0 +1,63 @@
+{
+  "revision": "R6.27 focused runtime validation probe - remaining passive protection/restriction gates via runtime-proven Normal Summon success seam",
+  "status": "STATIC_AUDITED; RUNTIME TEST REQUIRED",
+  "input": "R6.25 SAFE BASELINE",
+  "input_sha256": "43f4a3fb39004c087f557510f1a9009a69ac652df02c54f679c22bbc4ed555c8",
+  "output_sha256": "0204afeab1a098dc99f38a07ae05f23ed66a2d859312d5e803473160b145648d",
+  "hook": {
+    "va": "0x1e828",
+    "semantic": "ON_NORMAL_SUMMON_SUCCESS fallback / R6.3 runtime-proven seam",
+    "trampoline": "0x115710",
+    "resume": "0x1e898"
+  },
+  "fixtures": [
+    {
+      "card_id": 4008,
+      "name_it": "Elfo Mistico",
+      "keys": [
+        "0x6006",
+        "0x6007",
+        "0x600a"
+      ],
+      "semantics": [
+        "CANNOT_BE_BANISHED",
+        "UNAFFECTED_BY_SPELL_EFFECTS",
+        "CANNOT_BE_RELEASED"
+      ]
+    },
+    {
+      "card_id": 5090,
+      "name_it": "Abisso Splendente",
+      "keys": [
+        "0x6008",
+        "0x6009"
+      ],
+      "semantics": [
+        "UNAFFECTED_BY_TRAP_EFFECTS",
+        "CANNOT_CHANGE_CONTROL"
+      ]
+    }
+  ],
+  "installation": "C14B4(player,pos,key,class=3 ONLYFACE,value=0) only after successful Normal Summon of the two fixture Card IDs; no Monster Set hook and no generic Hand->field lifecycle hook.",
+  "expected_live": [
+    "Normal Summon/Monster Set regression remains absent.",
+    "Normal Summon Elfo Mistico: Spell effects do not affect it; a Trap/monster effect that would banish it must fail to banish it; Elfo cannot be selected/used as a Release/Tribute cost where the broad Release gate is consulted.",
+    "Normal Summon Abisso Splendente: Trap effects do not affect it; a Spell/monster effect that changes control must fail to take control of it.",
+    "Other monsters remain vanilla."
+  ],
+  "test_design": {
+    "spell_immunity_control": "Dark Hole is ideal with Elfo + an ordinary monster: ordinary monster should be destroyed, Elfo should remain. This does not rely on 0x6005.",
+    "banish_control": "Interdimensional Matter Transporter is ideal on Elfo because Elfo is NOT Trap-immune in this probe; if the Trap resolves but Elfo is not banished, 0x6006 is isolated.",
+    "trap_immunity_control": "Mirror Force or Sakuretsu Armor against Abisso is ideal because Abisso has NO effect-destruction key in this probe.",
+    "control_change_control": "Change of Heart on Abisso is ideal because Abisso is NOT Spell-immune in this probe.",
+    "release_control": "Enemy Controller second effect / Cannon Soldier / Monster Gate / a Tribute Summon are acceptable Release-family exercises; prefer an effect-cost Release to distinguish broad CANNOT_BE_RELEASED from the already runtime-proven Tribute-Summon-only key."
+  },
+  "audit": {
+    "prior_relocations_preserved": true,
+    "duplicate_relocations": false,
+    "section_header_overlap": false,
+    "p_paddr": "0xfc9b0",
+    "unsafe_R613_hooks_remain_disabled": true,
+    "new_rel_text_entries": 7
+  }
+}

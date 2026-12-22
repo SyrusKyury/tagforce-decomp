@@ -1,0 +1,22 @@
+# Code and generated project artifacts
+/build/
+/release/
+*.o
+*.elf
+*.prx
+*.pyc
+__pycache__/
+.pytest_cache/
+.DS_Store
+# The copyrighted reference originals are locally bundled in ZIP, but NOT for git publication.
+/originals/gmodule/
+/originals/database/
+/originals/full_extract/
+/originals/USER_SUPPLIED_ORIGINAL_SELECTION.zip
+# User-provided PSP game images (private local test inputs)
+*.iso
+*.ISO
+*.cso
+*.CSO
+*.chd
+*.CHD

@@ -1,0 +1,59 @@
+{
+  "revision": "R6.32 retire redundant direct E7FD8 immunity hooks",
+  "status": "STATIC_AUDITED; RUNTIME TEST REQUIRED",
+  "input": "TF1_R631_IMMUNITY_ACTIVATION_RESOLUTION_SPLIT_PROBE.prx",
+  "input_sha256": "e5d1ccc6c21129cbffe154d19afc95e4de66fbaa87d54b28c6e97d0d4a140cc4",
+  "output": "TF1_R632_RETIRE_REDUNDANT_E7FD8_IMMUNITY_HOOKS_PROBE.prx",
+  "output_sha256": "d422a4547e7bc29004fedce35e3cb63c6a29f11867655a7c75ba4b6497e7120a",
+  "root_cause": {
+    "finding": "R6.31 correctly split custom immunity in the lower mask producers, but the older R6.12 direct E7FD8 hooks at 0xE8038/0xE800C still queried 0x6007/0x6008 first and returned immune during activation feasibility.",
+    "consequence": "Dark Hole still saw zero applicable monsters when an immune Elfo Mistico was the only monster, so activation remained unavailable.",
+    "classification": "R6.31 incomplete due to redundant earlier gate, not a failure of the mode split itself."
+  },
+  "fix": {
+    "trap_site": "0xe800c",
+    "trap_restored_words": [
+      "0x92420002",
+      "0x2002821"
+    ],
+    "spell_site": "0xe8038",
+    "spell_restored_words": [
+      "0x24030016",
+      "0x5043000c"
+    ],
+    "removed_relocations": [
+      [
+        "0xe800c",
+        "R_MIPS_26"
+      ],
+      [
+        "0xe8038",
+        "R_MIPS_26"
+      ]
+    ],
+    "remaining_immunity_layers": [
+      "R6.31 mode-aware lower native mask producer hooks at E7C54/E7EC0",
+      "R6.28 source-bound RuntimeEffectRecord/stat filter at ECD98",
+      "native E7FD8 and direct relation consumers now receive the custom mask only through the shared lower helper path"
+    ]
+  },
+  "runtime_test": {
+    "fixture": "Normal Summon Elfo Mistico; it is the only monster on the field",
+    "action": "Activate Dark Hole",
+    "expected": [
+      "Dark Hole is activatable",
+      "Dark Hole resolves",
+      "Elfo Mistico remains on the field"
+    ]
+  },
+  "audit": {
+    "obsolete_hook_relocations_removed": true,
+    "duplicate_relocations": false,
+    "R631_lower_mask_hooks_preserved": true,
+    "R628_stat_filter_preserved": true,
+    "R630_fixture_installer_preserved": true,
+    "unsafe_R613_hooks_remain_disabled": true,
+    "p_paddr": "0xfc9b0",
+    "file_size": 1513490
+  }
+}

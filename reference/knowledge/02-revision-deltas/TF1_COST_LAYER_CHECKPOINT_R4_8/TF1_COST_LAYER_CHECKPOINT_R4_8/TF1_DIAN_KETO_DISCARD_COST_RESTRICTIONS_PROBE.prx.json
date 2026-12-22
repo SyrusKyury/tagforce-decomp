@@ -1,0 +1,59 @@
+{
+  "input": "/mnt/data/rev4_full/latest_runtime_proof/libduel_eng.relocated-control-v2.prx",
+  "output": "/mnt/data/TF1_DIAN_KETO_DISCARD_COST_RESTRICTIONS_PROBE.prx",
+  "input_sha256": "a989fb545ec32de775a9a8bc74f1f9498c479b5957fe5809f8e784685f661f34",
+  "output_sha256": "1b654cbd68624b492bb943ffcc26ac75a77087b27c0cc3be3cfbc42ff8587497",
+  "new_memsz": "0x11c2e0",
+  "entry_va": "0x112d00",
+  "old_package": [
+    "0x10fc",
+    "0x79ce4",
+    "0x0",
+    "0x0",
+    "0x0",
+    "0xa4934"
+  ],
+  "new_package": [
+    "0x10fc",
+    "0x11c200",
+    "0x11c180",
+    "0x67844",
+    "0x5c440",
+    "0xa4330"
+  ],
+  "effectkeys": {
+    "cannot_attack": "0x6001",
+    "cannot_change_position": "0x6002",
+    "cannot_tribute_summon": "0x6003",
+    "class": 2,
+    "value": 0
+  },
+  "engine_seams": {
+    "E4418": "0x11c000",
+    "E4994": "0x11c070",
+    "E2D74": "0x11c0e0",
+    "5BAB8_cost_count": "0x11c150"
+  },
+  "discard_cost": {
+    "count": 1,
+    "slot2": "0x67844",
+    "slot3": "0x5c440"
+  },
+  "layout": {
+    "wrap_position": "0x11c000",
+    "wrap_attack": "0x11c070",
+    "wrap_tribute": "0x11c0e0",
+    "wrap_cost_count": "0x11c150",
+    "slot1": "0x11c180",
+    "slot0": "0x11c200"
+  },
+  "relocations_added": {
+    "text": 4,
+    "data": 16
+  },
+  "audit": {
+    "section_overlap": false,
+    "relocation_duplicates": false,
+    "original_relocation_prefixes_preserved": true
+  }
+}

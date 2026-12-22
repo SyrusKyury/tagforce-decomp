@@ -1,0 +1,1 @@
+PASS actual PSP header rebuild:registry object regenerated after header-only touch; PRX byte-identical

@@ -1,0 +1,16 @@
+PASS 5G10.243: 4 discard/movement, 4 summon-result and 3 attempt-filter cases
+PASS 5G10.277: 16 identical FIFO packet contrasts for discard and movement
+PASS four physical summon-result publication cases for code 0x09
+PASS four physical summon-result publication cases for code 0x08
+PASS four physical summon-result publication cases for code 0x08
+PASS four physical summon-result publication cases for code 0x07
+PASS four physical summon-result publication cases for code 0x08
+PASS 5G10.312: 4 native forced request and pending-copy cases
+PASS 5G10.313: 8 original proxy request and feasibility cases
+PASS 5G10.315: 8 proxy admission, promotion and resolver cases
+PASS 5G10.452: mode 4 reaches the same result with and without follow-up
+PASS 5G10.450: Special result route reached with and without the earlier request
+PASS 5G10.454: six native mode-2 command and result classifier contrasts
+PASS 5G10.455: eight native mode-2 consumer contrasts with busy and release
+PASS 5G10.456: shared native collector and busy gate for both mode-2 variants
+PASS 5G10.458: mode-2 result, busy retention and next-tick promotion for both codes

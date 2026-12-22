@@ -1,0 +1,432 @@
+{
+  "libduel_eng:09eb4574": {
+    "name": "FindEffectEntry",
+    "what": "Find the sorted 24-byte effect record by external card ID and effective group. Group 2 with event 0x23 uses group 0. Return zero on miss.",
+    "watch_out": "Bounds are inclusive final indices, not counts. Group bits are byte 3 bits 4–5. Do not equate group with trigger timing."
+  },
+  "libduel_eng:09eb4f44": {
+    "name": "DispatchEffectResolution",
+    "what": "Dispatch the resolution callback. Zero completes; nonzero is a native continuation value.",
+    "watch_out": "Operational slot name (slot0), not an original symbol. Callback return is not the outer scheduler state."
+  },
+  "libduel_eng:09eb471c": {
+    "name": "DispatchCandidatePredicate",
+    "what": "Dispatch the candidate predicate for the current effect; a null callback permits the candidate.",
+    "watch_out": "Operational slot name (slot1), not an original symbol. Callback return is not the outer scheduler state."
+  },
+  "libduel_eng:09eb46d0": {
+    "name": "DispatchEffectFeasibility",
+    "what": "Dispatch feasibility callback; zero rejects, one requires ordinary candidate validation, values at least two bypass ordinary enumeration in the matcher.",
+    "watch_out": "Operational slot name (slot2), not an original symbol. Callback return is not the outer scheduler state."
+  },
+  "libduel_eng:09eb4e44": {
+    "name": "DispatchEffectPreparation",
+    "what": "Dispatch the cost or pre-resolution preparation callback.",
+    "watch_out": "Operational slot name (slot3), not an original symbol. Callback return is not the outer scheduler state."
+  },
+  "libduel_eng:09eb4ec4": {
+    "name": "DispatchOperandSelection",
+    "what": "Dispatch the operand selection callback.",
+    "watch_out": "Operational slot name (slot4), not an original symbol. Callback return is not the outer scheduler state."
+  },
+  "libduel_eng:09eb4d20": {
+    "name": "MatchEffectFeasibility",
+    "what": "Resolve the effect record, evaluate slot2, and when necessary enumerate two players and 11 positions through slot1. No record or absent candidate predicate allows the path.",
+    "watch_out": "Slot2 result >=2 bypasses ordinary enumeration; the 11 positions are not all monster slots."
+  },
+  "libduel_eng:09eb5640": {
+    "name": "AdmitAndQueueEffectRequest",
+    "what": "Normalize low-halfword serial 0/1 when needed, evaluate admission, insert only if admitted, and return Boolean 1/0.",
+    "watch_out": "Not a completion receipt; invalid high bits can bypass normalization but truncate to nine bits. Alternate routing and real allocator not covered by the bounded tests."
+  },
+  "libduel_eng:09ed12e0": {
+    "name": "BuildAdmissionContextAndCheck",
+    "what": "Construct a zeroed 24-byte stack context with packed request fields and nine-bit serial, then call the admission predicate.",
+    "watch_out": "Reaching this function does not guarantee admission. Individual condition and resource leaves may be controlled."
+  },
+  "libduel_eng:09ed0cb0": {
+    "name": "EvaluateEffectAdmission",
+    "what": "On documented admission paths, invoke the registry-based feasibility matcher.",
+    "watch_out": "Do not treat as a generic legality API or universal trigger admission."
+  },
+  "libduel_eng:09eb53b0": {
+    "name": "InsertEffectContext",
+    "what": "For mode 0, append a zeroed 24-byte pending context, preserve packed fields, physical key and opaque payload, and increment pending count.",
+    "watch_out": "Mode 1, deferred transport, malformed capacity and full scheduler require separate review. Serial normalization may run again."
+  },
+  "libduel_eng:09f4a5a4": {
+    "name": "FindSerialByCardId",
+    "what": "Scan the 512-entry ID table by preferred parity first, then the opposite parity. Return smallest matching serial within preferred parity; return zero on miss.",
+    "watch_out": "Stored ID masked to 13 bits, input comparison ID is not. Zero may be both a miss and an index-zero match; not physical liveness or exact instance selection."
+  },
+  "libduel_eng:09eb9654": {
+    "name": "PromotePendingEffectContexts",
+    "what": "Copy up to sixteen 24-byte pending records to active storage and update scheduler fields. At n>=16, compaction starts at original index 15, retaining the last copied record.",
+    "watch_out": "Do not fix the observed retention as a presumed bug. Copy helper controlled; full scheduler meaning unresolved."
+  },
+  "libduel_eng:09f24358": {
+    "name": "FindCandidateEnumeratorIndex",
+    "what": "Lower-bound search of the sorted eight-byte enumerator table; return the matching row index. Native search also checks position 364, whose 0xFFFF sentinel returns 364.",
+    "watch_out": "364 ordinary rows do not imply sentinel lookup fails. Sentinel callback not executed."
+  },
+  "libduel_eng:09f24428": {
+    "name": "CountCandidateDelta",
+    "what": "Lookup and invoke native candidate callback; return count delta and restore saved count.",
+    "watch_out": "Not a pure query. At saturation callback can overwrite slot 511 without increasing count."
+  },
+  "libduel_eng:09f243c8": {
+    "name": "ResetAndEnumerateCandidates",
+    "what": "Reset candidate count to zero and dispatch original enumerator, keeping the resulting count.",
+    "watch_out": "Different from B8C28 save/delta/restore; callback-specific legality not generalized."
+  },
+  "libduel_eng:09f240b4": {
+    "name": "AppendNativeCandidate",
+    "what": "Append full descriptor and location metadata for the candidate. On the observed graveyard route, store location 14. Increment count only below 511.",
+    "watch_out": "Slot 511 can be overwritten repeatedly at saturation; not a bounds-safe generic API."
+  },
+  "libduel_eng:09f21cdc": {
+    "name": "EnumerateOppositeGraveyardFor6550",
+    "what": "Enumerate opposite player graveyard entries whose imported classification equals 22; append coordinates using B88B4.",
+    "watch_out": "Classification provider FC0F0 was controlled; literal 22 is not generalized to every selector."
+  },
+  "libduel_eng:09f44114": {
+    "name": "Check6550SideRuleGate",
+    "what": "For the observed 6550 caller, reject if E0C90 finds 5248 on the opposite side; allow if E0F04 finds no 5533; otherwise require E0C90 for 5515 on the saved second-argument side.",
+    "watch_out": "16 tested gate combinations with leaf queries controlled; not generic Special Summon legality."
+  },
+  "libduel_eng:09eb3020": {
+    "name": "FindCandidateByRank",
+    "what": "Scan candidate metadata high byte for requested ordinal. Return descriptor pointer of first match; on miss return pointer one past counted entries.",
+    "watch_out": "Miss is NOT NULL; rank zero can match unset metadata; duplicate rank selects first. Caller establishes rank/count validity."
+  },
+  "libduel_eng:09f2fdc8": {
+    "name": "EnqueueSelectedOperandCommand",
+    "what": "Forward command 0x29, owner bit, zone, key and ordinal to command queue.",
+    "watch_out": "Construction/enqueue is not consumer completion. Full inputs are not the same as packed CardRef masks."
+  },
+  "libduel_eng:09eb28f0": {
+    "name": "InitializeNativeCandidateSelection",
+    "what": "Store selection owner and argument, clear bounded initial storage, reset/enumerate candidate list, then take UI/transport route according to native state.",
+    "watch_out": "Observed clearing lengths 512/256 bytes, not entire allocation. UI completion and other modes untested."
+  },
+  "libduel_eng:09f24ff4": {
+    "name": "CollectOtherSummonObservers",
+    "what": "Scan both players and five monster positions; skip summoned subject coordinate; query native observer example 4172 and queue eligible requests.",
+    "watch_out": "Called by both Normal and Flip paths. Originating caller is required to distinguish the event; not generic observer admission."
+  },
+  "libduel_eng:09f158c0": {
+    "name": "CheckPendingNotificationEligibility",
+    "what": "Scan pending code bytes and return eligibility. Skip codes 00,0A,0C,11,1A,1C,1E; codes >=0x22 bypass the 34-entry table.",
+    "watch_out": "A skipped notification may have another native producer. Not universal admission; 1A alone never qualifies in this helper."
+  },
+  "libduel_eng:09f15694": {
+    "name": "PublishNativeNotification",
+    "what": "If active route2, submit deferred six-byte code/payload before local block check. Ordinary mode appends or replaces the pending notification and updates scheduler state.",
+    "watch_out": "Buffered saturation overwrites slot 31; replay command9 re-enters publisher. External transport controlled."
+  },
+  "libduel_eng:09f2c0c4": {
+    "name": "OpenNativeNotificationBatch",
+    "what": "Increment batch depth; first open resets pending count and scheduler field and advances epoch. Active route2 sends deferred command10 instead.",
+    "watch_out": "Local block is checked before deferred route (unlike publisher); no generic batch ownership guarantee."
+  },
+  "libduel_eng:09f2c210": {
+    "name": "CloseNativeNotificationBatch",
+    "what": "Decrement native batch depth or serialize deferred command10 close.",
+    "watch_out": "Unmatched close underflows to 0xFFFFFFFF; closing alone does not scan or resolve Group1."
+  },
+  "libduel_eng:09f38f00": {
+    "name": "EnqueueNativeActionPacket",
+    "what": "Unless mode3 or count >=256, write four halfwords to pending storage, call packet endpoint and increment count.",
+    "watch_out": "High16 truncation; mode3/full rejection does not establish a Boolean result. No synchronous consumer execution."
+  },
+  "libduel_eng:09f3987c": {
+    "name": "PumpNativeActionQueue",
+    "what": "Run native staged fetch, dispatch, completion handshake. Compact pending packets after copying first to active storage; retain active command while busy.",
+    "watch_out": "Alternate transport and real UI/copy imports controlled. Completion stage does not fetch another packet in same invocation."
+  },
+  "libduel_eng:09f390c4": {
+    "name": "DispatchNativeActionPacket",
+    "what": "Mask active command to 12 bits, check against 104-entry dispatch bound, invoke corresponding consumer or clear active flag on tested invalid command.",
+    "watch_out": "Do not conflate active command with producer or guaranteed operation completion."
+  },
+  "libduel_eng:09f40d68": {
+    "name": "ConsumeDeckShuffleCommand",
+    "what": "Read player bit and seed halves, request UI in phase0 for decks with >=2 cards, wait for ready phase1, install seed, permute deck and clear active flag.",
+    "watch_out": "Phase1 remains 1; direct replay repeats shuffle. UI endpoints controlled; no random-uniformity claim."
+  },
+  "libduel_eng:09f4af94": {
+    "name": "PermuteDeckDescriptors",
+    "what": "Mask player to one bit and iterate from count-1 down to zero, selecting bounded index and swapping full four-byte descriptors.",
+    "watch_out": "No guarantee for malformed counts; preserves identity by swapping complete descriptor."
+  },
+  "libduel_eng:09f49e50": {
+    "name": "SwapDescriptorWords",
+    "what": "Swap two full 32-bit words via COP1 load/store, including final delay-slot store.",
+    "watch_out": "No floating-point arithmetic; use a model with FPU support. Aliasing tested; arbitrary invalid pointers not tested."
+  },
+  "libduel_eng:09eb3084": {
+    "name": "AdvanceDuelRandomState",
+    "what": "Update seed=(seed*0x343FD+0x269EC3) modulo 2^32; return bits 16–30.",
+    "watch_out": "Not a pure read; no random-uniformity claim."
+  },
+  "libduel_eng:09eb30b8": {
+    "name": "BoundedDuelRandom",
+    "what": "Return (bound * next random value) >>15 using low32-bit product.",
+    "watch_out": "Tested bounds <=80; do not generalize overflow behavior."
+  },
+  "libduel_eng:09f5e8e4": {
+    "name": "ResolveElectrumBanishedReturn",
+    "what": "Native phased resolver: open batch, process last banished descriptor for each player, shuffle each nonempty processed deck, advance side and close batch.",
+    "watch_out": "Repeating phase 0x7E without applying movement re-emits same key; movement completion modeled in isolated tests."
+  },
+  "libduel_eng:09f0e80c": {
+    "name": "AppendSelectedOperandAndRequest",
+    "what": "If CardRef count below five, append through A2E18; at five save overflow token; emit selection request through C45C8; increment context byte +6 modulo 256.",
+    "watch_out": "No general safe growth guarantee; packet retains wider fields than packed inline operand."
+  },
+  "libduel_eng:09f0e618": {
+    "name": "AppendPackedCardRef",
+    "what": "Append a packed halfword at context+8+2*old operand count; increment byte +7.",
+    "watch_out": "Helper lacks a demonstrated independent bound check."
+  },
+  "libduel_eng:09f4c704": {
+    "name": "CountEffectiveCardIdBothSides",
+    "what": "Count matching effective card IDs in native classification-selected slots on both sides, using raw slot eligibility and exclusion mask.",
+    "watch_out": "Halfword eligibility is bitwise, not simply face-up/active. Classifier imports controlled, effective-ID getter controlled in isolated test and original in later integration."
+  },
+  "libduel_eng:09f4c188": {
+    "name": "FindSpellTrapOrFieldIndex",
+    "what": "Scan positions 5..10 inclusive, return first matching positive effective ID with nonzero eligibility halfword, or 0xFFFFFFFF.",
+    "watch_out": "Unlike other count queries, does not consult the same exclusion mask/flag gates."
+  },
+  "libduel_eng:09f4c490": {
+    "name": "CountEffectiveCardIdOnSide",
+    "what": "Count matching eligible effective IDs on one side, using a position exclusion for monster and ordinary S/T loops.",
+    "watch_out": "Dedicated field slot10 does not check the exclusion index; count not a physical subject identity."
+  },
+  "libduel_eng:09f55a98": {
+    "name": "CountHandImportedPropertyMatches",
+    "what": "Count hand descriptors whose imported comparison FC148 returns nonzero.",
+    "watch_out": "FC148 is not proven to be simple equality; classification provider controlled."
+  },
+  "libduel_eng:09f4679c": {
+    "name": "HasFieldRecordOfRuleAndTag",
+    "what": "Read 16-bit list head from slot and call DAB1C with head, requested rule ID and tag; normalize pointer to Boolean.",
+    "watch_out": "Standalone fixture stub can return nonzero even for head0; real traversal tested separately."
+  },
+  "libduel_eng:09f4db54": {
+    "name": "CountOccupiedMonsterRecords",
+    "what": "Count nonzero 13-bit IDs in five monster slots; no activation, classifier or global exclusion filters.",
+    "watch_out": "Not a legal summon capacity check; ignores occupied S/T/field slots."
+  },
+  "libduel_eng:09f49388": {
+    "name": "BuildContextSideMask",
+    "what": "Decode target operands and OR owner/opposite-side bits for position 14, with native ID-specific overrides.",
+    "watch_out": "Mask is not physical identity. Other positions and override IDs must retain original branches."
+  },
+  "libduel_eng:09f4abf0": {
+    "name": "ReadEffectiveFieldCardId",
+    "what": "Read low13 descriptor ID, with monster-slot exceptions and inherited ID lookup for specific original IDs.",
+    "watch_out": "Not always printed ID; DB098/E42EC were controlled in isolated cases; positions >=5 bypass monster identity exceptions."
+  },
+  "libduel_eng:09f4631c": {
+    "name": "FindLinkedRuleRecordByTag",
+    "what": "Follow eight-byte linked records by 16-bit head/next index; match rule ID and low-nibble tag <6; return first pointer or zero.",
+    "watch_out": "High tag nibble ignored. No cycle detection, arbitrary-head safety or allocation bounds established."
+  },
+  "libduel_eng:09f4e2c4": {
+    "name": "CheckMonsterZoneAvailable",
+    "what": "Reject occupied slot, check battle reservations, then call E2778 for native inhibition.",
+    "watch_out": "Other slot classes, restrictions and complete summon legality not proven."
+  },
+  "libduel_eng:09f4df78": {
+    "name": "CheckZoneRestrictionRecords",
+    "what": "Scan both sides for native linked tag6 restrictions; tested original IDs 6126/5170 can inhibit destination mask under eligible source state.",
+    "watch_out": "Only bounded monster path; S/T branch and other inhibition paths not verified."
+  },
+  "libduel_eng:09f4e500": {
+    "name": "FindPreferredAvailableMonsterSlot",
+    "what": "Query availability in original order [2,3,1,4,0]; return first valid index or 0xFFFFFFFF.",
+    "watch_out": "Not a card-specific summon legality check."
+  },
+  "libduel_eng:09f4a214": {
+    "name": "LocatePhysicalCardKey",
+    "what": "Locate matching nine-bit physical key, field first then off-field arrays in native order; return packed coordinate or not-found sentinel 0x1000.",
+    "watch_out": "Field excludes ID0; off-field counts do not independently exclude ID0. Empty battle snapshot with key0 can match. No blanket stale-key authentication."
+  },
+  "libduel_eng:09e8d3e4": {
+    "name": "EnterPolicy2SummonConstructor",
+    "what": "Forward caller flags and select native policy2 before entering 219D8.",
+    "watch_out": "Request construction, not arrival or method proof."
+  },
+  "libduel_eng:09e8d1d8": {
+    "name": "BuildNativeSummonAction",
+    "what": "Find native destination slot; reject before writes if unavailable; build 28-byte action record with card ID, key, flags and face/policy state and forward to submission.",
+    "watch_out": "213DC controlled in isolated test; origin flags and source zone are not a definitive summon-method classification."
+  },
+  "libduel_eng:09e88d4c": {
+    "name": "IsSideInversionPolicyCard",
+    "what": "Return one for IDs 6802, 6644, 5738, 5496 and zero for other tested 13-bit IDs.",
+    "watch_out": "This is a specific submission policy, not Fusion/Ritual/revival classification."
+  },
+  "libduel_eng:09f56da8": {
+    "name": "CalculateFieldCardStatistics",
+    "what": "Compute card statistics using effective ID, base property imports and linked rule records. In tested 6550 cases, ATK additions affect only the targeted instance and DEF is preserved.",
+    "watch_out": "The entire native formula is not characterized; provider metadata and rule responses controlled. UI/display not proven."
+  },
+  "libduel_eng:09f5a204": {
+    "name": "ReadCalculatedAttack",
+    "what": "Call original EB5A8 into stack output buffer and return calculated ATK.",
+    "watch_out": "Not proven pure in every path; rule/provider assumptions from full calculation remain."
+  },
+  "libduel_eng:09f5a244": {
+    "name": "ReadCalculatedDefense",
+    "what": "Call original EB5A8 into stack output buffer and return calculated DEF.",
+    "watch_out": "Not proven pure in every path; rule/provider assumptions from full calculation remain."
+  },
+  "libduel_eng:09f44f30": {
+    "name": "CleanCoveredMonsterRecordClasses",
+    "what": "Walk record list of occupied slot, selecting types 2,3,7,9 for D8AE0 unlink.",
+    "watch_out": "Duration and every removal reason not established; initial direct cleanup tested with leaf controlled, later native unlink tested."
+  },
+  "libduel_eng:09f442e0": {
+    "name": "UnlinkNativeRecord",
+    "what": "Save successor, zero record and repair head/pool links in tested field list removals.",
+    "watch_out": "Imported zeroing and D8ED4 controlled. General allocation ownership/cycle safety not proven."
+  },
+  "libduel_eng:09f3c9fc": {
+    "name": "ConsumeFieldFaceToggleCommand",
+    "what": "In documented command 0x35 phase2, wait for ready state, toggle face halfword when packet flag zero; on newly covered monster invoke cleanup.",
+    "watch_out": "Reverse transition does not recreate records. Only documented phase/flag branches; actual UI pending."
+  },
+  "libduel_eng:09ec29a0": {
+    "name": "SakuretsuAttackerCandidatePredicate",
+    "what": "Accept only appropriate opposing live monster slot matching battle side/slot, subject to two native helper responses.",
+    "watch_out": "57270 and 5728C controlled in replay; no generic trap timing or battle context creation proof."
+  },
+  "libduel_eng:09f10188": {
+    "name": "SelectSakuretsuBattleOperand",
+    "what": "Pass battle player and slot to native A2EAC for persistence of selected physical target.",
+    "watch_out": "This is a specific native callback path, not universal target selection."
+  },
+  "libduel_eng:09ee3b5c": {
+    "name": "ResolveThroughSharedTargetHelper",
+    "what": "Invoke 780D8 and return zero. In documented Sakuretsu case the helper revalidates the target before requesting destruction.",
+    "watch_out": "Shared callback: do not name it only for Sakuretsu or assert the same card behavior for all registered IDs."
+  },
+  "libduel_eng:09ee38d8": {
+    "name": "ResolveRevalidatedFieldTarget",
+    "what": "Read first operand with A3174, dispatch registry predicate through 48F78, then call CA1AC when accepted.",
+    "watch_out": "Changing key, metadata or emptying slot rejects before predicate. Shared effect semantics require card-specific review."
+  },
+  "libduel_eng:09f0e974": {
+    "name": "ResolveAndValidateFieldOperand",
+    "what": "On the documented path, read persisted operand and compare physical key and metadata with current field slot before accepting.",
+    "watch_out": "Same printed ID is insufficient; changed metadata or empty slot rejects. No universal stale-reference safety promise."
+  },
+  "libduel_eng:09eb4778": {
+    "name": "RevalidateCandidatePredicate",
+    "what": "Reinvoke the registry candidate predicate at resolution-time on the documented selected-target path.",
+    "watch_out": "Call occurs only after operand authentication on Sakuretsu path. Do not treat callback as pure."
+  },
+  "libduel_eng:09f359ac": {
+    "name": "RequestSingleFieldSlotDestruction",
+    "what": "Query E8290, forward mask for the requested slot to CA0C0, and return one when requested bit remains in result.",
+    "watch_out": "E8290 and CA0C0 controlled in initial callback replay; subsequent masked movement/consumer tests are separate."
+  },
+  "libduel_eng:09f0fb30": {
+    "name": "SelectFieldTargetCoroutine",
+    "what": "Delegate field-target selection for native slot4 callbacks; preserve native wait/re-entry and completion result.",
+    "watch_out": "Not the same framework as modal off-field modes. Do not assume all card IDs use the same selection constraints."
+  },
+  "libduel_eng:09f0e918": {
+    "name": "ReadPersistedOperandIdentity",
+    "what": "Read persisted identity from effect context inline/overflow storage.",
+    "watch_out": "Native getter lacks its own operand count check; validate caller bounds."
+  },
+  "libduel_eng:09eb3d08": {
+    "name": "ReadNativeSetupKey",
+    "what": "Reads word storage for keys below 53; higher observed keys use packed bits indexed by key-54.",
+    "watch_out": "Key 53 and arbitrary indices not characterized here. Historical historical_original_mips; bounded report review only, tests not rerun."
+  },
+  "libduel_eng:09eb3d74": {
+    "name": "WriteNativeSetupKey",
+    "what": "Writes corresponding word or sets/clears packed bit.",
+    "watch_out": "Not a validated arbitrary-index public setter. Historical historical_original_mips; bounded report review only, tests not rerun."
+  },
+  "libduel_eng:09eb3e88": {
+    "name": "AddNativeSetupKey",
+    "what": "Reads key, adds requested value, writes via native helper; tested word wrap.",
+    "watch_out": "Repeat is not idempotent; use only observed key classes. Historical historical_original_mips; bounded report review only, tests not rerun."
+  },
+  "libduel_eng:09eb3efc": {
+    "name": "ApplyResolverSetupCounters",
+    "what": "Checks side gate, queries original classification imports and updates native keys 31–34, 57–58 according to branches.",
+    "watch_out": "Not idempotent: repeat adds again; 32-bit counters wrap. Numeric classification values not renamed. Historical historical_original_mips; bounded report review only, tests not rerun."
+  },
+  "libduel_eng:09eb5008": {
+    "name": "HasNativeResolverCallback",
+    "what": "Uses 48D74 and tests whether row+4 (slot0) is present.",
+    "watch_out": "Does not call resolver or check effect feasibility; evidence from bounded admission path. Historical historical_original_mips; bounded report review only, tests not rerun."
+  },
+  "libduel_eng:09eb536c": {
+    "name": "IsResolverExecutionDeferred",
+    "what": "Returns zero if global 111C7C is zero, else compares current side against context side XOR context byte3 bit6.",
+    "watch_out": "Does not serialize a command; transport meaning not proven. Historical historical_original_mips; bounded report review only, tests not rerun."
+  },
+  "libduel_eng:09eb5eac": {
+    "name": "CheckStage7SourcePolicy",
+    "what": "Group 2 rejects; byte4 bit3 accepts before imports; otherwise category and native ID exceptions decide.",
+    "watch_out": "This is a stage-7 source policy, not universal type classification; later cleanup remains outside tested slice. Historical historical_original_mips; bounded report review only, tests not rerun."
+  },
+  "libduel_eng:09ed13f0": {
+    "name": "CheckSourceFrameAdmission",
+    "what": "Checks context flags, slot0 existence, classification and, for tested ordinary classification-2 path, full nine-bit physical signature against field descriptor.",
+    "watch_out": "Category imports controlled; not every exceptional ID branch exercised. Not an effect predicate or summon method. Historical historical_original_mips; bounded report review only, tests not rerun."
+  },
+  "libduel_eng:09f3d580": {
+    "name": "ConsumeSourceReorderCommand29",
+    "what": "Three stages reorder source, wait for presentation, optionally append packed reference to 128-entry ring for ordinal>=6, then clear active flag.",
+    "watch_out": "Missing key may still notify. Tested GY/banish paths, not Hand path; CMD 0x29 is not destruction or banishment. Historical historical_original_mips; bounded report review only, tests not rerun."
+  },
+  "libduel_eng:09f4a7a0": {
+    "name": "FindGraveyardByPhysicalReference",
+    "what": "Scans counted graveyard descriptors; reference combines bit13 with bits22–29.",
+    "watch_out": "Older six-bit interpretation was corrected by actual replay; not an ID lookup. Historical historical_original_mips; bounded report review only, tests not rerun."
+  },
+  "libduel_eng:09f4a814": {
+    "name": "FindBanishedByPhysicalReference",
+    "what": "Scans counted banished descriptors using full nine-bit key.",
+    "watch_out": "Distinct same-ID cards differing only at bit29 must not alias. Historical historical_original_mips; bounded report review only, tests not rerun."
+  },
+  "libduel_eng:09f549c0": {
+    "name": "RotateGraveyardReferenceToEnd",
+    "what": "Searches backward and moves selected descriptor to last counted position, preserving count; missing/empty no-op.",
+    "watch_out": "Uses scratch index=count; not a deletion or capacity-safe general interface. Duplicate-key behavior not established. Historical historical_original_mips; bounded report review only, tests not rerun."
+  },
+  "libduel_eng:09f54ab4": {
+    "name": "RotateBanishedReferenceToEnd",
+    "what": "Analogous rotation for banished pile, moving parallel halfword metadata with descriptors.",
+    "watch_out": "Preserve sidecar order and count; duplicate-reference semantics not established. Historical historical_original_mips; bounded report review only, tests not rerun."
+  },
+  "libduel_eng:09f5b110": {
+    "name": "UpdateDeferredCommandAccounting",
+    "what": "Increments on send and decrements on receive for listed commands, modulo 16 in field mask 0x00078000; preserves unrelated bits.",
+    "watch_out": "Not a durable-storage receipt or confirmed network counter; preserve command whitelist. Historical historical_original_mips; bounded report review only, tests not rerun."
+  },
+  "libduel_eng:09f5b280": {
+    "name": "EncodeDeferredCommand",
+    "what": "Packs 16-bit command, optional 16-bit argument omitted for -1, then payload; 24/48 frame bytes become 26/50 command bytes in tested completion path.",
+    "watch_out": "Not evidence of durable storage; exact other call shapes require review. Historical historical_original_mips; bounded report review only, tests not rerun."
+  },
+  "libduel_eng:09f620ac": {
+    "name": "SubmitDeferredCommandEnvelope",
+    "what": "Builds a 256-byte local staging envelope, type 6, stores length and copies input; submits via FC858 with length input+12.",
+    "watch_out": "A return of 1 is not an acknowledgement; no arbitrary-length safety or provider semantics established. Historical historical_static_abi; bounded report review only, tests not rerun."
+  },
+  "libduel_eng:09f621f8": {
+    "name": "ReadDeferredCommandSnapshot",
+    "what": "Copies four imported 260-byte snapshots, selects one via F66C8, copies its length and payload to caller.",
+    "watch_out": "Four readback slots do not prove queue capacity. Native imported provider is not reconstructed. Historical historical_static_abi; bounded report review only, tests not rerun."
+  }
+}

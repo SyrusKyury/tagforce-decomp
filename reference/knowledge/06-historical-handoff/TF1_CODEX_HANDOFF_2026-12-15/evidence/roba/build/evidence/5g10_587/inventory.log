@@ -1,0 +1,4 @@
+PASS static notifications:43 direct sites,34 code-resolved,9 unknown,native feasibility-before-insert
+PASS static hand, Graveyard and banished direct append inventory
+PASS shared placement callers, destination jump table and literal pointer audit
+PASS alternate placement consumers CMD 0x32, 0x46 and 0x5A

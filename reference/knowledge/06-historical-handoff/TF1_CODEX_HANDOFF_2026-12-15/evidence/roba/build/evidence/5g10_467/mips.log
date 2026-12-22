@@ -1,0 +1,17 @@
+PASS original CD700->CE07C->CD8C4->CMD54->RNG/swap: 5 two-command FIFO scenarios, busy retries, shift/reset/no replay,full256 compaction,bit3 handshake,256-slot/truncation/mode3 negatives; UI/copy/packet-callback endpoints controlled,no game proof
+PASS 5G10.388: six native Hand shuffle cases through the FIFO
+PASS 5G10.390: four original turn transitions through the FIFO
+PASS 5G10.392: four opening-duel side and initial draw batch cases
+PASS 5G10.394: four opening handoff mode contrasts
+PASS 5G10.395: CMD 0x66 dispatches the opening UI request once per side
+PASS 5G10.396: mode 3 opening tail commits phase before its UI request
+PASS 48 native phase commits across CMD 0x0C–0x11
+PASS 5G10.407: four outer-frame commits before phase callback
+PASS 5G10.419: eight FIFO cases distinguish original and replacement physical keys
+PASS 5G10.467: identical FIFO packets have distinct enqueue/dequeue positions
+PASS 5G10.178:2 original fifo_move cases;controlled external leaves,host-only
+PASS 5G10.464:2 native FIFO transitions from Hand to Deck provenance
+PASS 5G10.158:48 original move_consumer cases;explicit controlled endpoints,no game proof
+PASS 5G10.462: 40 source-zone captures, movement and continuation cases
+PASS 5G10.463: Hand-only transfer of native 5575 record and payload
+PASS 5G10.465: source zone and physical key survive field insertion

@@ -1,0 +1,71 @@
+{
+  "revision": "Phase 7.5 cumulative POST_CALC battle-damage transform layer",
+  "status": "STATIC_AUDITED; RUNTIME DEFERRED BY USER",
+  "input": "TF1_PHASE7_4_REBASED_CUMULATIVE_ATTACK_ENGINE_PROBE.prx",
+  "input_sha256": "56672d0e7cfda527a0d8efebb10807e50951f1c9b9a5c85e158050ff3e3fd17a",
+  "output": "TF1_PHASE7_5_CUMULATIVE_DAMAGE_TRANSFORM_PROBE.prx",
+  "output_sha256": "4c3ffeed22a28bc002176e5df15c32e5fab52e300422f35f90a49c451db3faa3",
+  "inherited": [
+    "R6.33 composite Spell/Trap immunity",
+    "Phase7.4 attack engine semantics",
+    "0x6011..0x6015 Battle keys"
+  ],
+  "new_semantics": {
+    "DOUBLE_OUTGOING_BATTLE_DAMAGE": {
+      "key": "0x6016",
+      "scope": "physical attacker identity from BattleDamageRecord",
+      "layer": "POST_CALC before event 0x0E",
+      "operation": "amount *= 2"
+    },
+    "HALF_OUTGOING_BATTLE_DAMAGE": {
+      "key": "0x6017",
+      "scope": "physical attacker identity from BattleDamageRecord",
+      "layer": "POST_CALC before event 0x0E",
+      "operation": "amount = ceil(amount/2)"
+    }
+  },
+  "record_abi": {
+    "base": "0x10c63c",
+    "stride": 20,
+    "amount": 0,
+    "attacker_player": 4,
+    "attacker_pos": 8,
+    "receiver_player": 12,
+    "receiver_pos": 16,
+    "records": 2,
+    "direct_target_pos": 5
+  },
+  "fixture_delta": {
+    "Elfo_Mistico": "0x6016",
+    "Abisso_Splendente": "0x6017"
+  },
+  "hook": {
+    "native_call_site": "0x36548",
+    "native_original_callee": "0xc08c4",
+    "wrapper": "0x1168f0",
+    "event_after_hook": "0x0E BATTLE_DAMAGE_PENDING"
+  },
+  "ordering_contract": {
+    "proven": "custom transform runs after native battle calculation/record mutation visible at this point and before event 0x0E publication",
+    "capability_gate": "compiler v1 rejects simultaneous custom HALF+DOUBLE on the same attacker",
+    "open": "exact precedence interaction versus every possible concurrent vanilla damage-transform/replacement effect is not claimed"
+  },
+  "addresses": {
+    "fixture_damage_supplement": "0x116840",
+    "damage_postprocessor": "0x1168f0",
+    "load_end": "0x116ae0"
+  },
+  "audit": {
+    "old_relocations_preserved": true,
+    "reused_native_relocation": "0x36548",
+    "new_relocations": 24,
+    "duplicates": false,
+    "section_header_overlap": false,
+    "p_paddr": "0xfc9b0",
+    "file_size": 1516866,
+    "phase7_4_hooks_byte_identical": true,
+    "R633_R628_R632_byte_identical": true,
+    "unsafe_R613_untouched": true
+  },
+  "runtime": "DEFERRED; this supersedes Phase7.4 as the newest cumulative runtime candidate, but do not test until the user is available."
+}

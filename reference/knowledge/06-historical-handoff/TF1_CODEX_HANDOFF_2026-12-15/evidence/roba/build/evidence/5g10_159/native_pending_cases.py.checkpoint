@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+"""Original pending Special workflow and native Hand-to-field state mutation."""
+import native_constructor_cases as c
+q=c.q;f=c.f;call=c.call;enable=c.enable;ACTION=c.ACTION
+
+def setup():
+ c.setup();f.ZERO_SIZES={4,20,24};f.put(0x111C5C,0)
+ f.put(0x10D8CC,1);f.put(0x10D8D0,0);f.put(0x111C6C,0)
+ f.u.mem_write(f.BASE+0x1F6C,b'\0'*(512*4))
+ f.EXTRA_WRITE_RANGES+=((0x10D8D0,0x10D8DC),(f.BASE+0x1F6C,f.BASE+0x1F6C+512*4),(0x111C5C,0x111C60))
+
+def action(p=0,slot=2,key=258,face=1,policy=2,phase=0,origin=6092,flags=4):
+ f.put(ACTION,p|(slot<<1)|(face<<5)|(policy<<6)|(6092<<8)|(key<<23))
+ f.put(ACTION+4,flags|(origin<<16))
+ f.u.mem_write(ACTION+23,b'\x03');f.u.mem_write(ACTION+24,bytes([phase,0,0,0]))
+ f.u.mem_write(ACTION+22,b'\x40')
+
+def scheduler():
+ n=0;routes={1:0x1D910,2:0x1E9EC,3:0x1F324,4:0x200D0}
+ for p in (0,1):
+  for current in (0,1):
+   for kind in routes:
+    for flags in (0,0x40,0x80,0xc0):
+     setup();action(p);f.put(0x10C084,current)
+     f.u.mem_write(ACTION+23,bytes([kind]));f.u.mem_write(ACTION+22,bytes([flags]))
+     expected=flags&0x40 and not (flags&0x80 and p==1-current)
+     result=call(0x20530,())
+     observed=[pc for pc,a in f.calls if pc in routes.values()]
+     assert observed==([routes[kind]] if expected else [])
+     assert result==int(bool(flags&0x40))
+     assert f.u.mem_read(ACTION+22,1)[0]==flags
+     n+=1
+ for ready in (0,1):
+  setup();action();f.u.mem_write(ACTION+22,b'\x41');f.snapshot_queries[0x2AD94]=ready
+  assert call(0x20530,())==1
+  assert f.u.mem_read(ACTION+22,1)[0]==(0x40 if ready else 0x41)
+  assert [pc for pc,a in f.calls]==[0x2AD94];n+=1
+ return n
+
+def choice_stage():
+ enable(0x1F324);n=0
+ for p in (0,1):
+  for permitted in (0,1):
+   for policy in (0,1,2,3):
+    for choice in (0,1,2,3):
+     setup();action(p,policy=policy);f.put(0x10C088+4*p,1)
+     f.snapshot_queries[0xD82B4]=permitted;f.snapshot_queries[0xB030]=choice
+     assert call(0x1F324,())==0
+     assert f.u.mem_read(ACTION+24,1)==b'\x01'
+     observed=[a for pc,a in f.calls if pc==0xB030]
+     if policy==2 and permitted:
+      assert len(observed)==1 and observed[0][:3]==(p,6092,1)
+      assert f.word(0x111CB4)==choice
+     else:assert not observed
+     if policy==2 and not permitted:assert f.u.mem_read(ACTION,1)[0]>>6==0
+     n+=1
+ return n
+
+def emit_stages():
+ enable(0x1F324,0x1D54C);n=0
+ for p in (0,1):
+  for face in (0,1):
+   for origin in (6092,6802):
+    for flags in (4,5):
+     setup();action(p,face=face,policy=1,phase=1,origin=origin,flags=flags)
+     assert call(0x1F324,())==0
+     commands=[a for pc,a in f.calls if pc==0xCD700]
+     assert commands==([(0x60|((p^int(origin==6802))<<15),6092,1,5+(flags&1))] if face else [])
+     assert f.u.mem_read(ACTION+24,1)==b'\x02';n+=1
+ for p in (0,1):
+  for slot in range(5):
+   for key in (0,258,511):
+    for face in (0,1):
+     for policy in (0,1,2,3):
+      setup();action(p,slot,key,face,policy,phase=2)
+      assert call(0x1F324,())==0
+      assert [a for pc,a in f.calls if pc==0xCD700]==[(0x2d,p|(slot<<8),key,face|(policy<<8))]
+      assert f.u.mem_read(ACTION+24,1)==b'\x08';n+=1
+ return n
+
+def zone_pointer():
+ enable(0xD761C);n=0
+ for p in (0,1):
+  for zone,offset in [(11,0x120),(12,0x620),(13,0x3a0),(14,0x710),(15,0xa80)]:
+   for index in (0,1,4):
+    setup();assert call(0xD761C,(p,zone,index))==f.BASE+p*0xFAC+offset+4*index;n+=1
+  for slot in range(11):
+   setup();assert call(0xD761C,(p,slot,0))==f.BASE+p*0xFAC+0x30+20*slot;n+=1
+ return n
+
+def descriptor_ops():
+ enable(0xDE644,0xDE664);setup();n=0
+ values=[0,f.descriptor(258),f.descriptor(511),0x7fc00001,0xffffffff,0x80000000]
+ for a in values:
+  for b in values:
+   f.put(0x201400,a);f.put(0x201404,b)
+   assert call(0xDE664,(0x201400,0x201404))==int(a==b)
+   call(0xDE644,(0x201400,0x201404))
+   assert f.word(0x201400)==b and f.word(0x201404)==b
+   f.put(0x201400,a)
+   call(0xDE650,(0x201400,0x201404))
+   assert f.word(0x201400)==b and f.word(0x201404)==a
+   n+=1
+ return n
+
+def hand_remove():
+ enable(0xE9ED8,0xDE644,0xDE664);n=0
+ for p in (0,1):
+  for count in (0,1,2,5):
+   for index in range(count+1):
+    setup();values=[f.descriptor(258+i) for i in range(count)]
+    f.put(f.BASE+p*0xFAC+12,count)
+    if values:f.u.mem_write(f.BASE+p*0xFAC+0x120,f.struct.pack('<'+'I'*count,*values))
+    target=values[index] if index<count else f.descriptor(511)
+    f.put(0x201400,target)
+    assert call(0xE9ED8,(p,0x201400))==int(index<count)
+    expected=values[:index]+values[index+1:] if index<count else values
+    assert f.word(f.BASE+p*0xFAC+12)==len(expected)
+    for i,value in enumerate(expected):assert f.word(f.BASE+p*0xFAC+0x120+4*i)==value
+    if index<count:assert f.word(f.BASE+p*0xFAC+0x120+4*len(expected))==0
+    n+=1
+ # Same physical key/card but differing other bits is not exact descriptor equality.
+ setup();f.put(f.BASE+12,1);f.put(f.BASE+0x120,f.descriptor(258))
+ f.put(0x201400,f.descriptor(258)^0x4000)
+ assert call(0xE9ED8,(0,0x201400))==0 and f.word(f.BASE+12)==1;n+=1
+ return n
+
+def remove_wrapper():
+ enable(0xE0650,0xD761C,0xE9ED8,0xDE644,0xDE664);n=0
+ for p in (0,1):
+  for index in (0,1,2):
+   setup();values=[f.descriptor(k) for k in (258,511,17)]
+   f.put(f.BASE+p*0xFAC+12,3);f.u.mem_write(f.BASE+p*0xFAC+0x120,f.struct.pack('<3I',*values))
+   call(0xE0650,(p,11,index))
+   assert f.word(f.BASE+p*0xFAC+12)==2
+   assert f.u.mem_read(f.BASE+p*0xFAC+0x120,12)==f.struct.pack('<3I',*(values[:index]+values[index+1:]+[0]))
+   n+=1
+ return n
+
+def place_field():
+ enable(0xE07F8,0xDE644,0xD8044);n=0
+ for p in (0,1):
+  for slot in range(5):
+   for key in (258,511):
+    for face in (0,1):
+     for policy in (0,1,2,3):
+      setup();src=0x201400;desc=f.descriptor(key);f.put(src,desc)
+      dst=f.BASE+p*0xFAC+0x30+20*slot
+      f.u.mem_write(dst,b'\xa5'*20)
+      call(0xE07F8,(p,slot,face|(policy<<8),src))
+      assert f.word(dst)==desc and f.word(src)==desc
+      assert f.u.mem_read(dst+4,6)==f.struct.pack('<3H',1,policy,face)
+      assert f.word(dst+12)==0
+      assert f.word(dst+16)==0x200000|(face<<7)|int(p!=(key&1))
+      assert f.word(0x111C5C)==1
+      assert f.u.mem_read(f.BASE+0x1F6D+4*key,1)[0]&0x60==0x20
+      n+=1
+ # Per-key generation wraps in its native two-bit lane; timestamp remains distinct.
+ setup();key=258;f.put(0x201400,f.descriptor(key))
+ f.u.mem_write(f.BASE+0x1F6D+4*key,b'\x83')
+ for i in range(1,6):
+  call(0xE07F8,(0,2,1,0x201400))
+  assert f.u.mem_read(f.BASE+0x1F6D+4*key,1)[0]==0x83|((i&3)<<5)
+  assert f.word(0x111C5C)==i
+ n+=1
+ return n
+
+def deliver(packet):
+ f.u.mem_write(0x10D0C0,f.struct.pack('<4H',*packet))
+ return call(0xCD8C4,())
+
+def move_consumer():
+ enable(0xDEA14,0xD761C,0xDE644,0xDE664,0xE0650,0xE9ED8,0xE07F8,0xD8044)
+ n=0
+ assert f.word(0x10A21C+0x2D*4)==0xCDBCC
+ assert f.word(0xCDBCC)==0x0C03310A
+ for p in (0,1):
+  for slot in (0,2,4):
+   for key in (258,511):
+    for order in ((258,511),(511,258)):
+     for face in (0,1):
+      setup();values=[f.descriptor(k) for k in order]
+      f.put(f.BASE+p*0xFAC+12,2)
+      f.u.mem_write(f.BASE+p*0xFAC+0x120,f.struct.pack('<2I',*values))
+      packet=(0x2d,p|(slot<<8),key,face)
+      # Busy UI gate holds stage0 without changing the source.
+      f.snapshot_queries[0xF75D0]=1
+      deliver(packet)
+      assert f.word(0x10D8D0)==0 and f.word(f.BASE+p*0xFAC+12)==2
+      f.snapshot_queries[0xF75D0]=0
+      deliver(packet)
+      assert f.word(0x10D8D0)==1
+      assert f.word(f.BASE+p*0xFAC+12)==1
+      assert f.word(f.BASE+p*0xFAC+0x120)==f.descriptor(511 if key==258 else 258)
+      dst=f.BASE+p*0xFAC+0x30+20*slot
+      assert f.word(dst)==f.descriptor(key)
+      assert (f.word(dst)>>22)&255==key>>1
+      deliver(packet);assert f.word(0x10D8D0)==2
+      f.snapshot_queries[0xF75D0]=1
+      deliver(packet);assert f.word(0x10D8CC)==1
+      f.snapshot_queries[0xF75D0]=0
+      deliver(packet);assert f.word(0x10D8CC)==0
+      assert f.word(f.BASE+p*0xFAC+12)==1 and f.word(dst)==f.descriptor(key)
+      n+=1
+ return n
+
+def integrated_move():
+ enable(*q.ALL_HELPERS,0x21BE4,0xE2D00,0xE2778,0xDEA14,0x213DC,0x1D54C,0xC0AF4,0xD7FD0,
+        0x1F324,0xD82B4,0xD761C,0xDE644,0xDE664,0xE0650,0xE9ED8,0xE07F8,0xD8044)
+ f.DEPENDENCY_LEVEL=4;n=0
+ for p in (0,1):
+  for key in (258,511):
+   for reverse in (0,1):
+    for face in (0,1):
+     setup();keys=[511,258] if reverse else [258,511]
+     start=f.BASE+p*0xFAC+0x120
+     f.put(f.BASE+p*0xFAC+12,2)
+     f.u.mem_write(start,f.struct.pack('<2I',*(f.descriptor(k) for k in keys)))
+     f.put(0x10C088+4*p,1);f.put(0x10C084,p)
+     f.snapshot_queries[0xB030]=1
+     call(0x21BE4,(p,start+4*keys.index(key),face,6092<<16))
+     assert f.u.mem_read(ACTION+24,1)==b'\0'
+     for phase in (0,1,2):
+      assert f.u.mem_read(ACTION+24,1)[0]==phase
+      assert call(0x20530,())==1
+      if phase==2:
+       packets=[a for pc,a in f.calls if pc==0xCD700 and a[0]==0x2d]
+       assert packets==[(0x2d,p|(2<<8),key,face|(1<<8))]
+       packet=packets[0]
+     assert f.u.mem_read(ACTION+24,1)==b'\x08'
+     assert f.word(f.BASE+p*0xFAC+12)==2
+     # Controlled Hand reindex AFTER native producer; consumer must resolve key anew.
+     keys.reverse();f.u.mem_write(start,f.struct.pack('<2I',*(f.descriptor(k) for k in keys)))
+     for stage in (0,1,2):
+      assert f.word(0x10D8D0)==stage
+      deliver(packet)
+     assert f.word(0x10D8CC)==0
+     dst=f.BASE+p*0xFAC+0x30+40
+     assert f.word(dst)==f.descriptor(key)
+     assert f.word(f.BASE+p*0xFAC+12)==1
+     assert f.word(start)==f.descriptor(511 if key==258 else 258)
+     assert f.word(start+4)==0
+     assert f.u.mem_read(dst+6,4)==f.struct.pack('<HH',1,face)
+     # Next native Special stage sees the now-populated destination and emits45.
+     assert call(0x20530,())==1
+     assert f.u.mem_read(ACTION+24,1)==b'\x09'
+     assert [a for pc,a in f.calls if pc==0xCD700]==[(0x45|(p<<15),2,4,0)]
+     assert f.u.mem_read(ACTION+22,1)[0]&0x40
+     n+=1
+ # Empty destination at phase8 is an early-return case, not positive arrival.
+ for p in (0,1):
+  setup();action(p,phase=8)
+  assert call(0x1F324,())==1
+  assert f.u.mem_read(ACTION+24,1)==b'\x08' and not f.calls
+  n+=1
+ return n

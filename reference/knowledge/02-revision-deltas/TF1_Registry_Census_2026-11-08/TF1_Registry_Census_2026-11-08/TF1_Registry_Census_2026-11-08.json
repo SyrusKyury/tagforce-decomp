@@ -1,0 +1,170 @@
+{
+  "source": "registration_records_tf1_eu.csv",
+  "archival_rows_verified": 2551,
+  "main_rows": 1610,
+  "secondary_rows": 941,
+  "archival_tables": [
+    {
+      "family": "main",
+      "group": 0,
+      "address": "0x100644",
+      "count": 765,
+      "stride": 24,
+      "distinct_card_ids": 765,
+      "repeated_ids_within_group": 0,
+      "sorted_by_card_id": true,
+      "non_null_callback_slots": 2050
+    },
+    {
+      "family": "main",
+      "group": 1,
+      "address": "0x104DFC",
+      "count": 455,
+      "stride": 24,
+      "distinct_card_ids": 455,
+      "repeated_ids_within_group": 0,
+      "sorted_by_card_id": true,
+      "non_null_callback_slots": 1024
+    },
+    {
+      "family": "main",
+      "group": 2,
+      "address": "0x1078A4",
+      "count": 176,
+      "stride": 24,
+      "distinct_card_ids": 176,
+      "repeated_ids_within_group": 0,
+      "sorted_by_card_id": true,
+      "non_null_callback_slots": 361
+    },
+    {
+      "family": "main",
+      "group": 3,
+      "address": "0x108924",
+      "count": 214,
+      "stride": 24,
+      "distinct_card_ids": 214,
+      "repeated_ids_within_group": 0,
+      "sorted_by_card_id": true,
+      "non_null_callback_slots": 796
+    },
+    {
+      "family": "secondary",
+      "group": 0,
+      "address": "0xFE1C0",
+      "count": 257,
+      "stride": 8,
+      "distinct_card_ids": 255,
+      "repeated_ids_within_group": 2,
+      "sorted_by_card_id": false,
+      "non_null_callback_slots": 257
+    },
+    {
+      "family": "secondary",
+      "group": 1,
+      "address": "0xFE9C8",
+      "count": 86,
+      "stride": 8,
+      "distinct_card_ids": 86,
+      "repeated_ids_within_group": 0,
+      "sorted_by_card_id": false,
+      "non_null_callback_slots": 86
+    },
+    {
+      "family": "secondary",
+      "group": 2,
+      "address": "0xFEC78",
+      "count": 61,
+      "stride": 8,
+      "distinct_card_ids": 60,
+      "repeated_ids_within_group": 1,
+      "sorted_by_card_id": false,
+      "non_null_callback_slots": 61
+    },
+    {
+      "family": "secondary",
+      "group": 3,
+      "address": "0xFEE60",
+      "count": 182,
+      "stride": 8,
+      "distinct_card_ids": 181,
+      "repeated_ids_within_group": 1,
+      "sorted_by_card_id": false,
+      "non_null_callback_slots": 182
+    },
+    {
+      "family": "secondary",
+      "group": 4,
+      "address": "0xFF410",
+      "count": 4,
+      "stride": 8,
+      "distinct_card_ids": 4,
+      "repeated_ids_within_group": 0,
+      "sorted_by_card_id": false,
+      "non_null_callback_slots": 4
+    },
+    {
+      "family": "secondary",
+      "group": 5,
+      "address": "0xFF430",
+      "count": 5,
+      "stride": 8,
+      "distinct_card_ids": 5,
+      "repeated_ids_within_group": 0,
+      "sorted_by_card_id": false,
+      "non_null_callback_slots": 5
+    },
+    {
+      "family": "secondary",
+      "group": 6,
+      "address": "0xFF458",
+      "count": 259,
+      "stride": 8,
+      "distinct_card_ids": 258,
+      "repeated_ids_within_group": 1,
+      "sorted_by_card_id": false,
+      "non_null_callback_slots": 259
+    },
+    {
+      "family": "secondary",
+      "group": 7,
+      "address": "0xFFC70",
+      "count": 87,
+      "stride": 8,
+      "distinct_card_ids": 86,
+      "repeated_ids_within_group": 1,
+      "sorted_by_card_id": false,
+      "non_null_callback_slots": 87
+    }
+  ],
+  "other_documented_tables_not_part_of_2551": [
+    {
+      "name": "candidate_enumerator",
+      "address": "0x10b018",
+      "rows": 364,
+      "stride": 8
+    },
+    {
+      "name": "fusion_recipes",
+      "address": "0x10acb4",
+      "rows": 94,
+      "stride": 8
+    },
+    {
+      "name": "ritual_recipes_plus_terminator",
+      "address": "0x10afac",
+      "rows": 27,
+      "stride": 4
+    },
+    {
+      "name": "record_class_dispatch",
+      "address": "0x10a578",
+      "rows": 14,
+      "stride": 4
+    }
+  ],
+  "binary_reaudit": "NOT_PERFORMED: exact original module not supplied",
+  "additional_candidates": null,
+  "additional_secondary_heuristics": null,
+  "scope": "Only known EU libduel_eng.prx card-keyed callback arrays; no proof of completeness across other modules or encoded/implicit dispatch"
+}

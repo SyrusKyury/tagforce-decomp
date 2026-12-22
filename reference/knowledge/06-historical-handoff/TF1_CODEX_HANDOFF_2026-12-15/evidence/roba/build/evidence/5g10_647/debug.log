@@ -1,0 +1,39 @@
+python3 tools/embed_lua_collections.py
+Embedded Lua helpers ready
+5G3: no card-specific C sources
+python3 tools/prepare_new_card_list.py 
+new-card metadata: 0 opt-in cards
+python3 tools/generate_spell_group_map.py
+Original Spell group map: 429 unambiguous; 47 multiple; 30 no primary
+python3 tools/generate_card_group_map.py
+Original all-card group masks: 1459
+python3 tools/generate_lua_original_groups.py
+5G3 original unique native groups: 1322
+python3 tools/generate_original_g1_ids.py
+Native G1 guard: 455 original IDs
+python3 tools/generate_secondary_map.py
+Ordered secondary rows: 941, across 8 original tables
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1LUA] card=6310 effects=8
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5G5 card=6310 runtime failure=2 [string "/tmp/tf1-multi-runtime-deo43qbr/cards/hero-av..."]:1: isolated shuffle
+[TF1M] 5G5 card=6310 runtime failure=2 [string "/tmp/tf1-multi-runtime-deo43qbr/cards/hero-av..."]:1: isolated
+cleanup 53 53 head 0 face 0
+test: tests/test_multi_effect_runtime.c:917: check_graveyard_departure_observer: Assertion `exchange_requests==54u && exchange_accepted==54u' failed.
+Traceback (most recent call last):
+  File "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/tests/test_multi_effect_runtime.py", line 57, in <module>
+    if __name__=='__main__':main()
+                            ~~~~^^
+  File "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/tests/test_multi_effect_runtime.py", line 35, in main
+    reset();run([str(exe),str(card.parent),'1'])
+            ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/tests/test_5g10_50_multi.py", line 31, in run
+    subprocess.run(cmd, cwd=ROOT, check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.13/subprocess.py", line 577, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['/tmp/tf1-multi-runtime-deo43qbr/test', '/tmp/tf1-multi-runtime-deo43qbr/cards', '1']' died with <Signals.SIGABRT: 6>.

@@ -1,0 +1,36 @@
+{
+  "sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "library": "libehsys",
+  "descriptor": "0xFC934",
+  "imports": {
+    "0xfc0f0": {
+      "index": 987,
+      "nid": "0x98e07d26"
+    },
+    "0xfc108": {
+      "index": 990,
+      "nid": "0xa72d71bf"
+    },
+    "0xfc148": {
+      "index": 998,
+      "nid": "0x6f2c8118"
+    },
+    "0xfc150": {
+      "index": 999,
+      "nid": "0xe5738c32"
+    },
+    "0xfc158": {
+      "index": 1000,
+      "nid": "0xd934bb27"
+    },
+    "0xfa278": {
+      "index": 12,
+      "nid": "0x10f3bb61"
+    },
+    "0xfa288": {
+      "index": 14,
+      "nid": "0xab7592ff"
+    }
+  },
+  "provider": "absent from22 supplied PRX export inventories;no EBOOT/ISO accessed"
+}

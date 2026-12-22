@@ -1,0 +1,12 @@
+PASS direct active-record dispatch: 12 depth/stage/return cases
+PASS direct substituted-card dispatch: 4 ID restoration cases
+PASS registry copy admission and ID restoration: 22 cases
+PASS proxy nested gate: 6 normal and raw 0x23 cases
+PASS native lookup and admission: 12 primary and group-2 raw 0x23 cases
+PASS upstream candidate producer: 14 cases, with and without a pending raw 0x23
+PASS paired and unpaired source forwarding: 16 caller and selector cases
+PASS selector source is the active tail: 12 depth/side/stage cases
+PASS source dispatch after tail selection: 4 keep/reject cases
+PASS field confirmation command and group selection: 12 cases
+PASS 5G10.422: six original replay completions and no-repeat checks
+PASS 5G10.427: eight original replay scheduler route contrasts

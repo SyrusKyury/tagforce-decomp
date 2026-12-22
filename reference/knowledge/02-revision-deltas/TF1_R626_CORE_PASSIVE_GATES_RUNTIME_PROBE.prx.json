@@ -1,0 +1,54 @@
+{
+  "revision": "R6.26 focused runtime validation probe - core passive gates via runtime-proven Normal Summon success seam",
+  "status": "STATIC_AUDITED; RUNTIME TEST REQUIRED",
+  "input": "R6.25 SAFE BASELINE",
+  "input_sha256": "43f4a3fb39004c087f557510f1a9009a69ac652df02c54f679c22bbc4ed555c8",
+  "output_sha256": "5c83ff7792e57f5a1efee917aee8390e89e354a930c375664fa6acd3dab0ed01",
+  "hook": {
+    "va": "0x1e828",
+    "semantic": "ON_NORMAL_SUMMON_SUCCESS fallback / R6.3 runtime-proven seam",
+    "trampoline": "0x115710",
+    "resume": "0x1e898"
+  },
+  "fixtures": [
+    {
+      "card_id": 4008,
+      "name_it": "Elfo Mistico",
+      "keys": [
+        "0x6004",
+        "0x600c"
+      ],
+      "semantics": [
+        "CANNOT_BE_TARGETED_BY_CARD_EFFECTS",
+        "CAN_ATTACK_TWICE_PER_BATTLE_PHASE"
+      ]
+    },
+    {
+      "card_id": 5090,
+      "name_it": "Abisso Splendente",
+      "keys": [
+        "0x6005",
+        "0x600b"
+      ],
+      "semantics": [
+        "CANNOT_BE_DESTROYED_BY_CARD_EFFECTS",
+        "CANNOT_BE_DESTROYED_BY_BATTLE"
+      ]
+    }
+  ],
+  "installation": "C14B4(player,pos,key,class=3 ONLYFACE,value=0) only after successful Normal Summon of the two fixture Card IDs; no Monster Set hook and no generic Hand->field lifecycle hook.",
+  "expected_live": [
+    "Normal Summon/Monster Set regression remains absent.",
+    "Normal Summon Elfo Mistico: targeted card-effect selection must reject Elfo; with legal battle state Elfo can declare exactly two attacks, not a third.",
+    "Normal Summon Abisso Splendente: a non-targeting effect destruction must not destroy it; losing battle must not destroy it, while ordinary battle damage/rules continue.",
+    "Other monsters remain vanilla."
+  ],
+  "audit": {
+    "prior_relocations_preserved": true,
+    "duplicate_relocations": false,
+    "section_header_overlap": false,
+    "p_paddr": "0xfc9b0",
+    "unsafe_R613_hooks_remain_disabled": true,
+    "new_rel_text_entries": 6
+  }
+}

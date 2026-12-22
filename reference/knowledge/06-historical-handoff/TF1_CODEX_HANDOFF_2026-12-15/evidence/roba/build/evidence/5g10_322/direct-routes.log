@@ -1,0 +1,2 @@
+PASS direct active-record dispatch: 12 depth/stage/return cases
+PASS direct substituted-card dispatch: 4 ID restoration cases

@@ -1,0 +1,47 @@
+python3 tools/embed_lua_collections.py
+Embedded Lua helpers ready
+5G3: no card-specific C sources
+python3 tools/prepare_new_card_list.py 
+new-card metadata: 0 opt-in cards
+python3 tools/generate_spell_group_map.py
+Original Spell group map: 429 unambiguous; 47 multiple; 30 no primary
+python3 tools/generate_card_group_map.py
+Original all-card group masks: 1459
+python3 tools/generate_lua_original_groups.py
+5G3 original unique native groups: 1322
+python3 tools/generate_original_g1_ids.py
+Native G1 guard: 455 original IDs
+python3 tools/generate_secondary_map.py
+Ordered secondary rows: 941, across 8 original tables
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1LUA] card=6310 effects=8
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5G5 card=6310 runtime failure=2 [string "/tmp/tf1-multi-runtime-wt9kgdr8/cards/hero-av..."]:1: isolated shuffle
+[TF1M] 5G5 card=6310 runtime failure=2 [string "/tmp/tf1-multi-runtime-wt9kgdr8/cards/hero-av..."]:1: isolated
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 duel begin gen=2 text=09000000 scripts=1
+PASS multi-effect: separate files, one G1, exact dispatch, rollback, sibling isolation, duel reset
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1LUA] card=6310 effects=8
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5G5 card=6310 runtime failure=2 [string "/tmp/tf1-multi-runtime-wt9kgdr8/cards/hero-av..."]:1: isolated shuffle
+[TF1M] 5G5 card=6310 runtime failure=2 [string "/tmp/tf1-multi-runtime-wt9kgdr8/cards/hero-av..."]:1: isolated
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 duel begin gen=2 text=09000000 scripts=1
+PASS multi-effect: separate files, one G1, exact dispatch, rollback, sibling isolation, duel reset
+PASS generic-only ATK penalties for all four verified record keys
+PASS lifecycle result files with and without G1, deduplication and callback isolation
+Traceback (most recent call last):
+  File "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/tests/test_multi_effect_runtime.py", line 91, in <module>
+    if __name__=='__main__':main()
+                            ~~~~^^
+  File "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/tests/test_multi_effect_runtime.py", line 75, in main
+    assert proc.returncode == 0, (name, proc.stdout, proc.stderr)
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('ATTACK_DECLARED', '', "[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1\n[TF1M] 5G5.2 compile flags: runtime=1\n[TF1M] 5G5.2 compile flags: lp_cost=1\n[TF1M] 5G6.1 compile flags: field_query=1\n[TF1LUA] card=6310 effects=1\ntest: tests/test_multi_effect_runtime.c:1203: main: Assertion `plan && plan->group == 1u' failed.\n")

@@ -26,7 +26,10 @@
  * (`duel_turn == 0` returns early in ai_08836868.c), but the rule for a human player was not
  * traced. U-BOARD-4 a face-up summon in defense position is allowed
  * (the usual rule is a face-down set); U-BOARD-5 the turn limit is decided by life points.
- * Not in this layer yet: sets, position changes, Spell and Trap cards, chains, special
+ * U-BOARD-6 a battle that ends the duel sends nobody to the graveyard.
+ * Battle damage is applied before the destroyed monsters leave the field. Evidence: the static
+ * battle closure of the EU module (reference/knowledge, Phase 7): event 0x0F damage applied, then
+ * 0x16. Not in this layer yet: sets, position changes, Spell and Trap cards, chains, special
  * summons, the hand limit.
  *
  * Threading: one duel; not thread safe. No allocation. DuelSessionState is large (above 150 KB):

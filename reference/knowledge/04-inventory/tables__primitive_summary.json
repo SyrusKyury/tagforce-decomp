@@ -1,0 +1,27 @@
+{
+  "taxonomy_version": "TF1-universal-v1",
+  "total": 50,
+  "implementation_counts": {
+    "PRESENT": 10,
+    "PARTIAL": 30,
+    "ABSENT": 10
+  },
+  "remaining_implementation": 40,
+  "current_batch_primitive_count": 11,
+  "current_batch_mapping": {
+    "4344": "change_characteristic",
+    "4345": "select_cards",
+    "4346": "set_spell_trap",
+    "4347": "choose_modes",
+    "4348": "normal_summon",
+    "4349": "piercing",
+    "4350": "pay_cost",
+    "4507": "select_cards",
+    "4930": "attack_allowance",
+    "5648": "equip",
+    "5649": "continuous_rule",
+    "6420": "attack_allowance",
+    "6599": "sequence"
+  },
+  "validation": "Independent evidence in coverage/registry.json; no live status inferred."
+}

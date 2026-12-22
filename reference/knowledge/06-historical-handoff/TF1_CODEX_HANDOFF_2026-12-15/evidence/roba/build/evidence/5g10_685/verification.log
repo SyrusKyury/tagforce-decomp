@@ -1,0 +1,11 @@
+PASS static summon-origin:31/72 callers,4 original routes,shared flag1,phase-vs-method,release counter,payload data-loss
+PASS 5G10.252: 16 native summon origin caller-to-constructor cases
+PASS 5G10.461: 40 source-zone lookups and constructor projection cases
+PASS Normal Summon material loop and release mask: 10 cases
+PASS Black Luster Ritual material routing: 12 field and Hand contrasts
+PASS Valkyrion material routing: three dispatch contrasts and 8 release cases
+PASS material procedure handoff: 18 slot, route, target key and state contrasts
+PASS material procedure constructors: 24 identity, mode and slot contrasts
+PASS material procedure initializer: 8 pending-to-constructor contrasts
+PASS Valkyrion hand selector: 8 admission contrasts including four release-to-result replays
+PASS shared Ritual phase 0x63: 20 spell, recipe and physical Hand contrasts

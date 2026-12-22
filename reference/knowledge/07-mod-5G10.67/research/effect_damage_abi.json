@@ -1,0 +1,24 @@
+{
+  "original_sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "evidence": "STATIC ORIGINAL ROUTER/ABI; HOST ADAPTER TESTED; LIVE PENDING",
+  "router": "BD388(actual native context, recipient player, positive amount); native interception/proxy branches retained",
+  "caller": "F1C0C original Monster resolver calls directly with opponent controller and amount500 atF1C2C; shared Spell resolver79CE4 also calls router for negative LP changes",
+  "core": "BD4B4 handles existing prevention rules and saturates signed positive amounts >=65536 to65535; adapter supports exact positive1..65535 only",
+  "result": "Adapter status OK denotes native call dispatch, not HP change. Native return/interception outcomes are not exposed as a universal damage-applied boolean.",
+  "proxy_context": "Router can read native extended context fields +18/+1A when native lifecycle bit5 is set; always forward real callback context, never a copied/fabricated24-byte object",
+  "anchors": {
+    "0xf1c28": "0x240601f4",
+    "0xf1c2c": "0xc02f4e2",
+    "0xf1c30": "0x432823",
+    "0x79d2c": "0xc02f4e2",
+    "0xbd390": "0x90870004",
+    "0xbd3a4": "0x94830018",
+    "0xbd47c": "0x94870000",
+    "0xbd49c": "0xc02821",
+    "0xbd4a0": "0xc02f52d",
+    "0xbd4eC": "0xc036b70",
+    "0xbd55c": "0x221082a",
+    "0xbd568": "0x3411ffff",
+    "0xbd578": "0x34420025"
+  }
+}

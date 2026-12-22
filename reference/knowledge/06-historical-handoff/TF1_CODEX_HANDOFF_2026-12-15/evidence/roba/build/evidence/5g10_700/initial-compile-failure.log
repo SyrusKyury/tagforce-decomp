@@ -1,0 +1,30 @@
+6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91  originals/gmodule/libduel_eng.prx
+src/tf1_lua_engine.c:61:29: error: ‘TF1_LUA_EVENT_CAPACITY’ undeclared here (not in a function)
+   61 |     uint8_t effect_by_event[TF1_LUA_EVENT_CAPACITY]; /* 1-based bundle file index, zero if absent */
+      |                             ^~~~~~~~~~~~~~~~~~~~~~
+src/tf1_lua_engine.c: In function ‘lua_event_symbol_lookup’:
+src/tf1_lua_engine.c:1119:40: error: ‘TF1_NATIVE_EVENT_STANDBY_PHASE’ undeclared (first use in this function)
+ 1119 |         lua_pushinteger(L,(lua_Integer)TF1_NATIVE_EVENT_STANDBY_PHASE);
+      |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+src/tf1_lua_engine.c:1119:40: note: each undeclared identifier is reported only once for each function it appears in
+src/tf1_lua_engine.c:1121:40: error: ‘TF1_NATIVE_EVENT_END_PHASE’ undeclared (first use in this function)
+ 1121 |         lua_pushinteger(L,(lua_Integer)TF1_NATIVE_EVENT_END_PHASE);
+      |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~~
+src/tf1_lua_engine.c:1123:40: error: ‘TF1_NATIVE_EVENT_NORMAL_SUMMON’ undeclared (first use in this function)
+ 1123 |         lua_pushinteger(L,(lua_Integer)TF1_NATIVE_EVENT_NORMAL_SUMMON);
+      |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+src/tf1_lua_engine.c:1125:40: error: ‘TF1_NATIVE_EVENT_FLIP_SUMMON’ undeclared (first use in this function)
+ 1125 |         lua_pushinteger(L,(lua_Integer)TF1_NATIVE_EVENT_FLIP_SUMMON);
+      |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+src/tf1_lua_engine.c:1127:40: error: ‘TF1_NATIVE_EVENT_SPECIAL_SUMMON’ undeclared (first use in this function)
+ 1127 |         lua_pushinteger(L,(lua_Integer)TF1_NATIVE_EVENT_SPECIAL_SUMMON);
+      |                                        ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Host integration: using vendored official Lua 5.4.9 sources
+Traceback (most recent call last):
+  File "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/tests/test_5f1_bridge.py", line 29, in <module>
+    subprocess.run(cmd,cwd=ROOT,check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.13/subprocess.py", line 577, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['cc', '-std=gnu99', '-O1', '-g', '-Wall', '-Wextra', '-Werror', '-DTF1_HOST_TEST', '-Iinclude', 'src/tf1_lua_engine.c', 'tests/test_5f1_bridge.c', '-Ivendor/lua54', '/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/vendor/lua54/lapi.c', '/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/vendor/lua54/lcode.c', '/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/vendor/lua54/lctype.c', '/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/vendor/lua54/ldebug.c', '/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/vendor/lua54/ldo.c', '/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/vendor/lua54/ldump.c', '/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/vendor/lua54/lfunc.c', '/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/vendor/lua54/lgc.c', '/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/vendor/lua54/llex.c', '/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/vendor/lua54/lmem.c', '/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/vendor/lua54/lobject.c', '/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/vendor/lua54/lopcodes.c', '/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/vendor/lua54/lparser.c', '/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/vendor/lua54/lstate.c', '/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/vendor/lua54/lstring.c', '/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/vendor/lua54/ltable.c', '/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/vendor/lua54/ltm.c', '/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/vendor/lua54/lundump.c', '/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/vendor/lua54/lvm.c', '/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/vendor/lua54/lzio.c', '/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/vendor/lua54/lauxlib.c', '/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/vendor/lua54/lbaselib.c', '/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/vendor/lua54/ltablib.c', '/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/vendor/lua54/lstrlib.c', '/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/vendor/lua54/lmathlib.c', '/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/vendor/lua54/lutf8lib.c', '-lm', '-o', '/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/build/5f1_bridge_host_test']' returned non-zero exit status 1.

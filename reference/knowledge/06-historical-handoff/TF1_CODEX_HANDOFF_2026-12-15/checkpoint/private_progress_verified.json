@@ -1,0 +1,12 @@
+{
+  "source": "Live all.json, 2026-12-15T18:22:45+00:00; exact ID intersection of KB v0.2 with done/review sets (all libduel_eng and 25 known non-duel IDs).",
+  "private_count": 2488,
+  "done_ours": 509,
+  "done_others": 46,
+  "review_ours": 10,
+  "review_others": 0,
+  "not_done_or_review": 1923,
+  "done_pct": 22.3071,
+  "done_or_review_pct": 22.709,
+  "note": "Not done/review includes todo, claimed, working or absent. This is coverage of upstream statuses, not runtime validation or new semantic review."
+}

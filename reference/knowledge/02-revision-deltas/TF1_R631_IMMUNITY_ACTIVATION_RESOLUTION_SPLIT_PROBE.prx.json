@@ -1,0 +1,62 @@
+{
+  "revision": "R6.31 activation-vs-resolution immunity split runtime probe",
+  "status": "STATIC_AUDITED; RUNTIME TEST REQUIRED",
+  "input": "TF1_R630_FULL_IMMUNITY_RUNTIME_PROBE.prx",
+  "input_sha256": "852ec8114ac146751f15f77c387b66eeb4f275ea8214441518f90f75dfc53365",
+  "output_sha256": "e5d1ccc6c21129cbffe154d19afc95e4de66fbaa87d54b28c6e97d0d4a140cc4",
+  "finding": {
+    "dark_hole_slot1": "0x503E8 calls E7FD8 then E8290",
+    "activation_wrapper": "0x48F1C invokes slot1 with native mode word 0x10CFA0 = 0",
+    "resolution_revalidation_wrapper": "0x48F78 invokes slot1 with mode 1",
+    "resolution_enumerator": "0x4901C sets mode 1 before enumerating slot1 candidates",
+    "consequence": "R6.29 mask=3 was visible during activation feasibility, so an immune sole monster could make board-wide destruction appear to have zero candidates."
+  },
+  "fix": {
+    "spell_hook": "0xe7c54",
+    "spell_trampoline": "0x115ce0",
+    "trap_hook": "0xe7ec0",
+    "trap_trampoline": "0x115e60",
+    "policy": "When the custom immunity key is reached through E7FD8 during slot1 mode 0, replay vanilla immunity mask behavior and do not inject the custom mask. In mode 1, inject mask 3. Direct lower-helper consumers outside E7FD8 still receive the custom mask, preserving relation/equip immunity."
+  },
+  "expected_semantics": [
+    "An unaffected monster remains a legal activation/target attempt unless a separate targeting/legality rule forbids it.",
+    "At resolution/revalidation, Spell/Trap immunity prevents the effect from applying.",
+    "Source-bound Equip/relation/stat effects remain suppressed by R6.28 and direct lower-helper custom-mask consumers."
+  ],
+  "fixtures_inherited_from_R630": [
+    "Normal Summon Elfo Mistico -> 0x6007",
+    "Normal Summon Abisso Splendente -> 0x6008"
+  ],
+  "runtime_tests": [
+    {
+      "id": 1,
+      "test": "Normal Summon Elfo Mistico as the only monster, then activate Dark Hole",
+      "expected": "Dark Hole must be activatable; it resolves and Elfo remains on the field."
+    },
+    {
+      "id": 2,
+      "test": "Elfo Mistico + Stim-Pack",
+      "expected": "Stim-Pack may target/equip according to normal card legality, but must not change Elfo ATK now or in later recomputation."
+    },
+    {
+      "id": 3,
+      "test": "If available: Abisso Splendente is the only relevant monster when a Trap destruction effect such as Mirror Force/Torrential Tribute can activate",
+      "expected": "Trap activation must remain legal; Abisso remains unaffected."
+    },
+    {
+      "id": 4,
+      "test": "Normal Summon / Monster Set regression",
+      "expected": "Normal; no R6.13 hand-pile loop."
+    }
+  ],
+  "audit": {
+    "prior_relocations_preserved": true,
+    "duplicate_relocations": false,
+    "p_paddr": "0xfc9b0",
+    "R628_stat_hook_preserved": true,
+    "R630_fixture_hook_preserved": true,
+    "unsafe_R613_hooks_remain_disabled": true,
+    "added_relocations": 12,
+    "hook_relocations_reused_not_duplicated": true
+  }
+}

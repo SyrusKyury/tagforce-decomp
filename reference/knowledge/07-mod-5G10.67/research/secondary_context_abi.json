@@ -1,0 +1,39 @@
+{
+  "original_sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "evidence": "STATIC DISASSEMBLY; LIVE PENDING",
+  "helpers": [
+    "0x10C20",
+    "0x1BF60"
+  ],
+  "buffer_size": 24,
+  "verified_identity_fields": {
+    "card_id": "u16 at +0",
+    "player": "bit0 at +2",
+    "location": "bits1..5 at +2 (field 0..10, Hand=11)",
+    "serial": "bits6..14 at +4"
+  },
+  "callback_signature": "int (native_policy_candidate_context*, int argument)",
+  "note": "Same identity prefix as EffectContext; admission flags/events are not synthesized or aliased.",
+  "instruction_anchors": {
+    "0x10D88": "0x24020018",
+    "0x10D9C": "0x93A4003A",
+    "0x10DB0": "0xA3A2003A",
+    "0x10DD0": "0xA3A2003A",
+    "0x10DEC": "0xA7B40038",
+    "0x10E24": "0xA7A3003C",
+    "0x10E64": "0x27A40038",
+    "0x10E68": "0x0040F809",
+    "0x10E6C": "0x02002821",
+    "0x10F14": "0x00821024",
+    "0x10F64": "0xA7A20024",
+    "0x10F70": "0xA7B40020",
+    "0x10F94": "0x0040F809",
+    "0x1BFF0": "0x24030018",
+    "0x1C02C": "0xA7B30038",
+    "0x1C038": "0xA3A3003A",
+    "0x1C098": "0xA7A3003C",
+    "0x1C0D8": "0x27A40038",
+    "0x1C0DC": "0x0040F809",
+    "0x1C0E0": "0x00002821"
+  }
+}

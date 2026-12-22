@@ -1,0 +1,214 @@
+/* Host-only contract tests of explicit Lua selection -> native slot1/4 -> CardRef. */
+#include "tf1_lua_engine.h"
+#include "tf1_lua_native.h"
+#include "tf1_registry.h"
+#include "tf1_api.h"
+#include "tf1_relations.h"
+#include "tf1_dynamic_cards.h"
+#include "tf1_fusion_trigger_probe.h"
+#include "tf1_normal_trigger_probe.h"
+#include "tf1_multi_trigger_probe.h"
+#include "tf1_flip_trigger_probe.h"
+#include "tf1_standby_trigger_probe.h"
+#include "tf1_card_manifest.h"
+#include <assert.h>
+#include <pthread.h>
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+void tf1_ftp_bridge(void) {}
+void tf1_ntp_bridge(void) {} /* Host-only stub for production MIPS bridge. */
+void tf1_flp_bridge(void) {}
+void tf1_stb_bridge(void) {}
+static volatile int active;
+static pthread_t worker_thread;
+static int lp[2]={5000,3500};
+static uint16_t field_serial=321;
+static int monster_atk=2500;
+static int monster_face_up=1;
+static uint16_t selected_serial;
+static unsigned destroyed, bounced, native_calls, pays;
+static int allow_native=1;
+static void *worker(void *arg) { (void)arg;while(active) {tf1_lua_runtime_worker_tick();usleep(1000);}return NULL; }
+int tf1_lua_collect_monster_snapshot(Tf1EffectContext *c,Tf1LuaRuntimeSnapshot *s) {
+    Tf1LuaMonsterSnapshot *m; (void)c;
+    /* A vacant board must be genuinely vacant in the Lua snapshot. */
+    if (!field_serial) {s->monster_count=0;return 1;}
+    s->monster_count=1; m=&s->monsters[0];
+    m->player=(uint8_t)s->opponent;m->position=0;m->serial=field_serial;
+    m->face_up=(uint8_t)monster_face_up;m->available=1;m->id=777;m->atk=monster_atk;m->def=1800;
+    return 1;
+}
+Tf1Status tf1_capture_field_identity(int player,int position,Tf1FieldIdentity *out) {
+    if (!out || player!=1 || position!=0 || !field_serial) return TF1_STATUS_TARGET_UNAVAILABLE;
+    memset(out,0,sizeof(*out));out->serial=field_serial;out->card_id=777;out->player=1;out->position=0;
+    return TF1_STATUS_OK;
+}
+uint16_t get_field_card_id(int p,int pos) {return p==1 && pos==0 && field_serial ? 777u : 0u;}
+int condition_is_targetable_monster(Tf1EffectContext *c,int p,int pos) {(void)c;return allow_native && p==1 && pos==0 && field_serial!=0;}
+int select_target(Tf1EffectContext *c,Tf1EffectContext *prev) {
+    (void)prev; ++native_calls;
+    c->cardref_count=1;c->operand_count=1;
+    selected_serial=field_serial; /* vanilla A2EAC stores the physical identity */
+    return 1;
+}
+Tf1Status get_selected_target(Tf1EffectContext *c,unsigned index,Tf1Target *out) {
+    if(!c || !out || index!=0 || c->cardref_count!=1 || !field_serial ||
+       field_serial!=selected_serial) return TF1_STATUS_TARGET_UNAVAILABLE;
+    out->player=1;out->position=0;return TF1_STATUS_OK;
+}
+Tf1Status effect_destroy(Tf1EffectContext *c,Tf1Target t) {
+    (void)c; assert(t.player==1 && t.position==0);++destroyed;return TF1_STATUS_OK;
+}
+Tf1Status effect_return_to_hand(Tf1EffectContext *c,Tf1Target t) {
+    (void)c; assert(t.player==1 && t.position==0);++bounced;return TF1_STATUS_OK;
+}
+int get_effect_controller(const Tf1EffectContext *c){return c->source_event&1u;}
+int get_effect_opponent(const Tf1EffectContext *c){return get_effect_controller(c)^1;}
+int get_lifepoints(int p){return lp[p];}
+Tf1Status effect_gain_lifepoints_for_player(int p,unsigned n){lp[p]+=(int)n;return TF1_STATUS_OK;}
+Tf1Status effect_draw_for_player(int p,unsigned n){(void)p;(void)n;return TF1_STATUS_OK;}
+Tf1Status effect_gain_lifepoints(Tf1EffectContext *c,unsigned n){return effect_gain_lifepoints_for_player(get_effect_controller(c),n);}
+Tf1Status effect_draw(Tf1EffectContext *c,unsigned n){return effect_draw_for_player(get_effect_controller(c),n);}
+int tf1_spell_cost_is_feasible(const Tf1EffectContext *c,const Tf1SpellCost *cost){return cost && cost->kind==TF1_SPELL_COST_LIFEPOINTS && lp[get_effect_controller(c)]>(int)cost->amount;}
+int tf1_spell_prepare_cost(Tf1EffectContext *c,const Tf1SpellCost *cost){if (!tf1_spell_cost_is_feasible(c,cost))return 0; lp[get_effect_controller(c)]-=(int)cost->amount; ++pays;return 1;}
+
+/* TOML discovery fixture: no linked per-card C objects, exactly as on PSP. */
+static Tf1NewCard custom_spell={.card_id=6830,.properties={.kind=13}};
+static Tf1NewCard custom_monster={.card_id=6831,.properties={.kind=1}};
+static Tf1NewCard custom_normal={.card_id=6832,.properties={.kind=0}};
+static Tf1NewCard custom_fusion={.card_id=6833,.properties={.kind=3}};
+static Tf1NewCard custom_fusion_on={.card_id=6834,.properties={.kind=1}};
+static Tf1NewCard custom_effect_invalid={.card_id=6835,.properties={.kind=0}};
+static Tf1NewCard custom_subscribed={.card_id=6836,.properties={.kind=1}};
+static Tf1NewCard custom_flip={.card_id=6839,.properties={.kind=1}};
+const Tf1NewCard *tf1_dynamic_find(uint16_t id) {
+    if(id==6830) return &custom_spell;
+    if(id==6831) return &custom_monster;
+    if(id==6832) return &custom_normal;
+    if(id==6833) return &custom_fusion;
+    if(id==6834) return &custom_fusion_on;
+    if(id==6835) return &custom_effect_invalid;
+    if(id==6836) return &custom_subscribed;
+    if(id==6839) return &custom_flip;
+    return NULL;
+}
+
+int get_card_kind(uint16_t id) {
+    /* Original cardinfo checked independently in the Python host driver. */
+    if((id>=6310 && id<=6313)||id==6653)return 0;
+    return 1;
+}
+static const Tf1CardEffectEntry *find_entry(unsigned group,unsigned card_id){
+    unsigned i;
+    for(i=0;i<g_tf1_custom_group_count[group];++i){
+        const Tf1CardEffectEntry *e=&g_tf1_custom_group_table[group][i];
+        if(e->card_id==card_id)return e;
+    }
+    return NULL;
+}
+static void check_trigger(unsigned id,unsigned code,unsigned amount){
+    Tf1EffectContext ctx={0};
+    unsigned old;
+    ctx.card_id=(uint16_t)id;
+    ctx.runtime_flags=0x1980;
+    ctx.source_event=(uint16_t)((1u<<12)|(code<<6));
+    lp[0]=5000;old=(unsigned)lp[0];
+    if(amount){
+        assert(tf1_mtp_check(&ctx,0)==1);
+        assert(tf1_mtp_resolve(&ctx,NULL)==0);
+        assert((unsigned)lp[0]==old+amount);
+    }else{
+        assert(tf1_mtp_check(&ctx,0)==0);
+        assert((unsigned)lp[0]==old);
+    }
+}
+static void check_standby_context(int starting_lp, int has_opponent,
+                                  unsigned a, unsigned b, unsigned c) {
+    static const unsigned ids[3]={6312,6313,6478};
+    unsigned expected[3]={a,b,c};
+    unsigned i;
+    for(i=0;i<3;++i) {
+        Tf1EffectContext ctx={0};
+        ctx.card_id=ids[i];ctx.runtime_flags=0x1980;
+        ctx.source_event=(uint16_t)((1u<<12)|(TF1_NATIVE_EVENT_STANDBY_PHASE<<6));
+        lp[0]=starting_lp;
+        field_serial=has_opponent?321:0;
+        if (expected[i]) {
+            assert(tf1_mtp_check(&ctx,0)==1);
+            assert(tf1_mtp_resolve(&ctx,NULL)==0);
+            assert(lp[0]==starting_lp+(int)expected[i]);
+        } else {
+            assert(tf1_mtp_check(&ctx,0)==0);
+            assert(lp[0]==starting_lp);
+        }
+    }
+    field_serial=321;
+}
+int main(void){
+    const char *root="build/5g10_58_heroes/cards";
+    unsigned i,j;
+    static const unsigned ids[3]={6312,6313,6478};
+    static const unsigned amounts[3][4]={{0,0,300,0},
+                                          {400,400,400,400},
+                                          {500,0,0,500}};
+    static const unsigned codes[4]={2,6,7,8};
+    assert(tf1_manifest_scan_once(root)==3);
+    assert(tf1_manifest_errors()==0);
+    assert(tf1_manifest_count()==3);
+    for(i=0;i<3;++i){
+        const Tf1Manifest *e=tf1_manifest_find((uint16_t)ids[i]);
+        const char *folder;
+        char path[240];
+        assert(e && e->vanilla_effect);
+        folder=tf1_manifest_dirname((uint16_t)ids[i]);
+        assert(folder && strncmp(folder,"hero-",5)==0);
+        assert(tf1_manifest_path(path,sizeof(path),root,(uint16_t)ids[i],"effect.lua")==0);
+        assert(strstr(path,folder)!=NULL);
+        assert(tf1_dynamic_find((uint16_t)ids[i])==NULL); /* NOT new card info */
+    }
+    assert(tf1_lua_start()==0);
+    assert(tf1_lua_native_scan_vanilla_manifests(root)==3);
+    assert(tf1_lua_native_program_count()==3);
+    for(i=0;i<3;++i){
+        const Tf1LuaNativeProgram *p=tf1_lua_native_program_find((uint16_t)ids[i]);
+        assert(p&&p->group==3&&p->runtime_mode&&p->on_kind==TF1_LUA_ON_SUMMON_AND_STANDBY&&p->dynamic_condition);
+    }
+    tf1_mtp_prepare();tf1_ftp_prepare();tf1_ntp_prepare();tf1_flp_prepare();tf1_stb_prepare();
+    assert(tf1_mtp_count()==3 && tf1_ftp_count()==3 && tf1_ntp_count()==3 && tf1_flp_count()==3 && tf1_stb_count()==3);
+    for(i=0;i<3;++i) assert(tf1_mtp_card_at(i)==ids[i]);
+    assert(tf1_registry_bind(0x09000000)==TF1_REGISTRY_OK);
+    assert(g_tf1_custom_group_count[1]==3 && g_tf1_custom_group_count[3]==0);
+    for(i=0;i<3;++i){
+        const Tf1CardEffectEntry *e=find_entry(1,ids[i]);
+        assert(e&&e->slot0==(uint32_t)(uintptr_t)&tf1_mtp_resolve);
+        assert(e->slot2==(uint32_t)(uintptr_t)&tf1_mtp_check);
+        assert(!e->slot1&&!e->slot3&&!e->slot4);
+        assert(!find_entry(3,ids[i]));
+    }
+    tf1_mtp_set_ready(1);
+    tf1_lua_duel_begin(0x09000000);
+    active=1;assert(!pthread_create(&worker_thread,NULL,worker,NULL));
+    /* Default 5000 LP, opponent has one live monster. */
+    for(i=0;i<3;++i)for(j=0;j<4;++j)check_trigger(ids[i],codes[j],amounts[i][j]);
+    /* Lower LP enables Burstinatrix's extra Standby subscription. */
+    check_standby_context(3500,1,300,400,500);
+    check_standby_context(5000,0,0,400,0);
+    check_standby_context(3500,0,0,400,0);
+    /* Revisit one native window on the host: the broker never locks its G1
+       subscription after a first successful activation. PPSSPP must still
+       establish true once-per-window timing and any original native gate. */
+    check_standby_context(5000,1,0,400,500);
+    /* Never admit a manually activated effect or another group. */
+    {Tf1EffectContext bad={0};bad.card_id=6312;bad.source_event=6u<<6;
+     assert(tf1_mtp_check(&bad,0)==0);bad.source_event=(1u<<12)|(6u<<6);
+     bad.cardref_count=1;assert(tf1_mtp_check(&bad,0)==0);
+     bad.cardref_count=0;bad.card_id=6310;assert(tf1_mtp_check(&bad,0)==0);}
+    assert(tf1_stb_match(6312)==0);tf1_stb_test_set_installed(1);
+    for(i=0;i<3;++i)assert(tf1_stb_match(ids[i])==1);
+    assert(tf1_stb_match(6653)==0 && tf1_stb_match(6310)==0);
+    active=0;assert(!pthread_join(worker_thread,NULL));
+    tf1_lua_duel_end();tf1_registry_clear();tf1_lua_stop();
+    puts("PASS 5G10.58: 3 vanilla level-4 heroes, 12 base + 12 context Standby cases; shared G1 and real Lua multi-family");
+    return 0;
+}

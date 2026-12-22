@@ -1,0 +1,23 @@
+{
+  "original_sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "evidence": "HOST/STATIC adapter; LIVE PENDING",
+  "producer": "C14B4(target player, target position, key, class, value) emits CMD36 -> D1568 -> D8D2C; native resolver81038 uses class1, key=context CardID and value=context controller",
+  "policy": "Adapter explicitly requests original key4817 policy. It does not generalize arbitrary keys, control durations or ownership restoration. Transfer, expiry, original-side restoration and restrictions need live verification.",
+  "gate": "E7B58 native control eligibility, plus opposing controller and free own Monster Zone",
+  "anchors": {
+    "0x81078": "0x02202821",
+    "0x8107c": "0x0c0123de",
+    "0x8108c": "0x92420002",
+    "0x81090": "0x96460000",
+    "0x81094": "0x02202021",
+    "0x81098": "0x02002821",
+    "0x8109c": "0x24070001",
+    "0x810a0": "0x0c03052d",
+    "0x810a4": "0x30480001",
+    "0xc14c0": "0x34420036",
+    "0xc14dc": "0x080335c0",
+    "0xc14e0": "0x01003821",
+    "0xd15cc": "0x0c03634b",
+    "0xd15e0": "0x0c03dd62"
+  }
+}

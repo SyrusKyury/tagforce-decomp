@@ -1,0 +1,3 @@
+PASS 5G10.417: 48 original attack response resolve cases
+PASS 5G10.418: 12 original command 0x20 consumer cases
+PASS 5G10.420: 12 original command 0x1B marking and clearing cases

@@ -1,0 +1,12 @@
+5G10.57 — Validation snapshot (host, 2026-11-11)
+Original libduel_eng.prx SHA-256: 6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91
+PASS 14 fixed MIPS instructions, verified b 0x3FED4 and jal 0x49E40, hash tamper negative
+PASS Neos (6653) vanilla Normal Monster in cardinfo_eng,ita,fra,ger,spa,jpn
+PASS five vanilla HERO Lua programs and 20 event/code combinations (2,6,7,8)
+PASS one Group1 entry per vanilla HERO, each independent subscription
+PASS stage_cards includes Neos and the four preexisting vanilla HERO examples
+PASS MIPS32r2 assembler (clang mipsel-unknown-elf) on tf1_standby_trigger_probe_bridge.S
+PASS legacy host regressions 5G10.51, 5G10.52, 5G10.53, 5G10.54, 5G10.55, 5G10.56
+PASS make -n all includes NATIVE_STANDBY_TRIGGER=1 and host include-standby 1
+NOT RUN: final PRX compile with PSPDEV; runtime test in PPSSPP; native +0x38 gate on vanilla Neos
+Baseline already confirmed in PPSSPP by user: 5G10.56 with Normal/Flip/Special for four HERO cards

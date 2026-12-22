@@ -1,0 +1,3 @@
+PASS original C16C8/DADC0/DAAC8 +action37 walkers:64 class/side/position cases,high-only/wrong-key/empty negatives,mixed and adjacent lists,first/all; low<6 producer witness and consumer selection,high>=6 preserved
+PASS actual D8AE0 unlink:zero8,24 field-head slots,battle aliases,physical1..511 and record-next1..511 scans exercised; selected aliases relink to cached next,unrelated aliases retained; zero/signal/queue imports controlled,no allocator/game proof
+PASS CA8C8:72 descriptor/mask cases,both sides,positions0/4/10,cause0/1,ID0/6831,returned subset; C9D80 controlled,no destination or record-removal semantics claimed

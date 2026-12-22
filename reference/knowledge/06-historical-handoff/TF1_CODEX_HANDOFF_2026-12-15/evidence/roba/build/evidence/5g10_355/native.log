@@ -1,0 +1,17 @@
+PASS 5G10.247: 10 Spell/Trap scheduler cases
+PASS 5G10.248: 10 Spell/Trap scheduler cases
+PASS 5G10.250: 10 Spell/Trap scheduler cases
+PASS 5G10.331: 10 Spell/Trap scheduler cases
+PASS 5G10.332: 10 Spell/Trap scheduler cases
+PASS 5G10.334: 10 Spell/Trap scheduler cases
+PASS 5G10.335 paired: 10 Spell/Trap scheduler cases
+PASS 5G10.335 unpaired: 10 Spell/Trap scheduler cases
+PASS 5G10.292: 80 scheduler and selector cases at depths 1–3
+PASS 5G10.301: 24 selector commit cases at depths 1–3 response_window=False
+PASS 5G10.301: 24 selector commit cases at depths 1–3 response_window=True
+PASS 5G10.336: 8 original group-2 Hand-to-request cases
+PASS 5G10.355: 8 selector response matrices with original admission
+PASS 5G10.339: 10 original descriptor lookups and 2 independent clears
+PASS 5G10.340: 12 original descriptor-copy stage/side/role cases
+PASS 5G10.341: 8 original descriptor-command producer cases
+PASS 5G10.342: 8 native virtual-role removal cases

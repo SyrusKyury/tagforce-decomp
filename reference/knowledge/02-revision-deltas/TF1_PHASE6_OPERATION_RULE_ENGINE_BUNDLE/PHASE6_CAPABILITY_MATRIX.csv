@@ -1,0 +1,27 @@
+family,semantic,status,backend/evidence,public_v1
+movement,DESTROY,RUNTIME_PROVEN,CA1AC + E8290 + destruction transition,yes
+movement,SEND_FIELD_TO_GRAVE,STATIC_PROVEN,CA94C,yes
+movement,SEND_HAND_TO_GRAVE_EFFECT,STATIC_PROVEN,C3B08 event1E mode0,yes
+movement,SEND_HAND_TO_GRAVE_COST,RUNTIME_PROVEN,C3B18 event1E mode1 + A5 generated composition,yes
+movement,DISCARD_EFFECT,STATIC_PROVEN,C37E8 event1D mode0,yes
+movement,DISCARD_COST,RUNTIME_PROVEN,C388C event1D mode1,yes
+movement,DISCARD_RULE,STATIC_PROVEN,mode2 maintenance family,bounded
+movement,RELEASE_COST,RUNTIME_PROVEN,2DF0C + CA7A4/CA854,yes
+movement,BANISH_EFFECT,RUNTIME_PROVEN,CA378,yes
+movement,BANISH_FROM_GY_COST,STATIC_PROVEN,A45F8/list + C40F4 Bazoo/Lekunga,yes
+movement,RETURN_HAND,STATIC_PROVEN,CA534,yes
+movement,RETURN_DECK_TOP,STATIC_PROVEN,CA608,yes
+movement,RETURN_DECK_BOTTOM,STATIC_PROVEN,CA64C,yes
+movement,SHUFFLE_DECK,STATIC_PROVEN,C05F8 CMD54 DF794,yes
+negation,NEGATE_EFFECT,DESIGN_READY,suppress-only 0x80C2C vanilla family,yes
+negation,NEGATE_ACTIVATION,DESIGN_READY,Goblin Out of Frying Pan 0xF2C78 separation,yes
+negation,NEGATE_ACTIVATION_AND_DESTROY,STATIC_PROVEN,0x79DC8 + CA2A8 composition,yes
+replacement,PREVENT_EFFECT_DAMAGE,DESIGN_READY,InterceptionPolicyRegistry/Ring of Defense compatible,yes
+replacement,REDIRECT_DAMAGE_SPELL_OF_PAIN_COMPAT,COMPAT_ONLY,bounded interception policy,no-general
+replacement,REDIRECT_DAMAGE_BARREL_BEHIND_DOOR_COMPAT,COMPAT_ONLY,bounded interception policy,no-general
+replacement,PREVENT_DAMAGE_BOARD_ERASER_COMPAT,COMPAT_ONLY,bounded interception policy,no-general
+replacement,REPLACE_PREVIOUS_OPERATION_DARK_DEAL_COMPAT,COMPAT_ONLY,bounded operation replacement,no-general
+replacement,REPLACE_DESTRUCTION,OPEN,Fake Trap specific; Union substitution deferred,no
+replacement,REPLACE_EFFECT_WITH,OPEN,arbitrary operation replacement not normalized,no
+immunity,UNAFFECTED_BY_SPELL_EFFECTS,DESIGN_READY,R6.28-R6.33 composite backend awaiting live validation,yes-after-proof
+immunity,UNAFFECTED_BY_TRAP_EFFECTS,DESIGN_READY,R6.28-R6.33 composite backend awaiting live validation,yes-after-proof

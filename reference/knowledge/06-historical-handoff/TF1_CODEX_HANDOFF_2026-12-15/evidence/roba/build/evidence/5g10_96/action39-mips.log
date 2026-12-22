@@ -1,0 +1,2 @@
+PASS original frame100..104:24 source cases,repeat39 counterexample,busy barriers,pop depths2/4,last-pop fallthrough,nonempty102 reverse sources/native bit clear/record requests,shared scratch unchanged; CPU24Kc executes original EXT,queue/busy/DB/record/snapshot controlled,no full game scheduler proof
+PASS action39 integration:actual D1794/D8044 clears occupied source bit1 and allows100->101,32-bit global/16-bit stamp wrap,replay restamps,empty-slot negative; dequeue/signal controlled,no full queue proof

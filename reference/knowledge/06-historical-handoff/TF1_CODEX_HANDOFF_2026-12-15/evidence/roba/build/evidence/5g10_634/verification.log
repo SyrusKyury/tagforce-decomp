@@ -1,0 +1,2 @@
+PASS native CMD 0x3C counter commit: 28 cases
+PASS native CMD 0x3C record channels: 8 add/remove and mixed-tag contrasts

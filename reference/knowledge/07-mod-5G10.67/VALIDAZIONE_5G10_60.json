@@ -1,0 +1,37 @@
+{
+  "milestone": "5G10.60",
+  "base": "5G10.59",
+  "original_prx_sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "fixes": [
+    "producer_ready_skipped_hook_and_standby_order",
+    "read_only_symbolic_event_table"
+  ],
+  "host": {
+    "symbolic_heroes_scenarios": 40,
+    "event_mutation_attempts_rejected": 3,
+    "readiness_status_cases": 12,
+    "regressions_passed": [
+      "test_5g10_50_multi",
+      "test_5g10_51_subscriptions",
+      "test_5g10_52_flip",
+      "test_5g10_53_manifest",
+      "test_5g10_53_vanilla_heroes",
+      "test_5g10_54_default_build",
+      "test_5g10_55_release",
+      "test_5g10_56_host_packaging",
+      "test_5g10_57_standby",
+      "test_5g10_58_multi",
+      "test_5g10_58_reject_on",
+      "test_5g10_59_reject_on"
+    ],
+    "cross_mips32_header_compile": "PASS",
+    "staging_directories": 7,
+    "make_all_dry_run": "PASS"
+  },
+  "runtime": {
+    "pspdev_build": "NOT_RUN",
+    "ppsspp": "NOT_RUN",
+    "standby": "UNVERIFIED",
+    "baseline": "5G10.56"
+  }
+}

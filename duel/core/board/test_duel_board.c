@@ -544,6 +544,37 @@ static void test_turn_limit_by_life_points(void) {
     PASS("the_turn_limit_goes_to_the_side_with_more_life_points");
 }
 
+static uint32_t first_event(const DuelSessionState *s, uint16_t kind) {
+    uint32_t i = 0u;
+    while (i < s->core.journal.committed && s->core.journal.events[i].kind != kind) {
+        i++;
+    }
+    return i;
+}
+
+static void test_damage_comes_before_destruction(void) {
+    static const uint32_t CARDS[2] = {4180u, 4100u};
+    for (uint32_t lethal = 0u; lethal < 2u; lethal++) {
+        begin(&duel, 2u, CARDS);
+        uint32_t attacker = first_in_hand(&duel).value;
+        CHECK(act(&duel, BOARD_ACTION_SUMMON, attacker, 0u) == BOARD_WAITING);
+        CHECK(act(&duel, BOARD_ACTION_END_TURN, 0u, 0u) == BOARD_WAITING);
+        uint32_t victim = first_in_hand(&duel).value;
+        CHECK(act(&duel, BOARD_ACTION_SUMMON, victim, 0u) == BOARD_WAITING);
+        CHECK(act(&duel, BOARD_ACTION_END_TURN, 0u, 0u) == BOARD_WAITING);
+        CHECK(act(&duel, BOARD_ACTION_NEXT_PHASE, 0u, 0u) == BOARD_WAITING);
+        duel.board.lp[1] = lethal ? 800 : 8000;
+        CHECK(act(&duel, BOARD_ACTION_ATTACK, attacker, victim) ==
+              (lethal ? BOARD_FINISHED : BOARD_WAITING));
+        CHECK(first_event(&duel, JOURNAL_KIND_LIFE_POINTS) < duel.core.journal.committed);
+        CHECK(first_event(&duel, JOURNAL_KIND_LIFE_POINTS) <
+              first_event(&duel, JOURNAL_KIND_DESTROYED));
+        CHECK(events_of(&duel, JOURNAL_KIND_DESTROYED) == (lethal ? 0u : 1u));
+        CHECK(!lethal || (duel.board.winner == 0u && duel.board.lp[1] == 0));
+    }
+    PASS("battle_damage_is_applied_before_the_destroyed_monster_leaves");
+}
+
 int main(void) {
     test_a_duel_is_played_to_its_end();
     test_random_draws_replay_in_a_real_duel();
@@ -558,5 +589,6 @@ int main(void) {
     test_defense_position();
     test_partner_events_and_shared_field();
     test_turn_limit_by_life_points();
+    test_damage_comes_before_destruction();
     return 0;
 }

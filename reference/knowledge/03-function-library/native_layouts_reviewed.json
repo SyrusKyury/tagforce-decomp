@@ -1,0 +1,246 @@
+[
+  {
+    "name": "EffectContext",
+    "size_bytes": 24,
+    "scope": "native layout reconstructed by TF1Effects; names operational",
+    "fields": [
+      {
+        "offset": "0x00",
+        "width": 2,
+        "name": "card_id"
+      },
+      {
+        "offset": "0x02",
+        "width": 2,
+        "name": "source_event",
+        "encoding": {
+          "event_code": "(word >> 6) & 0x3F",
+          "effect_group": "(word >> 12) & 3"
+        }
+      },
+      {
+        "offset": "0x04",
+        "width": 2,
+        "name": "runtime_flags"
+      },
+      {
+        "offset": "0x06",
+        "width": 1,
+        "name": "cardref_count"
+      },
+      {
+        "offset": "0x07",
+        "width": 1,
+        "name": "operand_count"
+      },
+      {
+        "offset": "0x08",
+        "width": 10,
+        "name": "operand[5]"
+      },
+      {
+        "offset": "0x12",
+        "width": 2,
+        "name": "overflow_base"
+      },
+      {
+        "offset": "0x14",
+        "width": 4,
+        "name": "event_payload"
+      }
+    ],
+    "source": "roba.zip!include/tf1_effect.h",
+    "watch_out": "Count semantics and physical-key normalization depend on the caller. Not safe to manufacture arbitrary contexts."
+  },
+  {
+    "name": "CardEffectEntry",
+    "size_bytes": 24,
+    "fields": [
+      {
+        "offset": "0x00",
+        "width": 4,
+        "name": "card_id"
+      },
+      {
+        "offset": "0x04",
+        "width": 4,
+        "name": "slot0"
+      },
+      {
+        "offset": "0x08",
+        "width": 4,
+        "name": "slot1"
+      },
+      {
+        "offset": "0x0C",
+        "width": 4,
+        "name": "slot2"
+      },
+      {
+        "offset": "0x10",
+        "width": 4,
+        "name": "slot3"
+      },
+      {
+        "offset": "0x14",
+        "width": 4,
+        "name": "slot4"
+      }
+    ],
+    "source": "roba.zip!include/tf1_effect.h; docs/TF1_EFFECT_ABI.md",
+    "watch_out": "32-bit guest pointers, not host function pointers. The lookup key includes effective group, not just ID."
+  },
+  {
+    "name": "CandidateEnumeratorEntry",
+    "size_bytes": 8,
+    "fields": [
+      {
+        "offset": "0x00",
+        "width": 4,
+        "name": "card_id"
+      },
+      {
+        "offset": "0x04",
+        "width": 4,
+        "name": "callback"
+      }
+    ],
+    "source": "roba.zip!docs/TF1_EFFECT_ABI.md; docs/CODEX_HANDOFF/NATIVE_G1_CONDITION_QUERIES.md",
+    "watch_out": "364 ordinary rows; search also tests final sentinel index 364. Do not equate special system ID 0xFFFE with ordinary card ID."
+  },
+  {
+    "name": "NativeActionPacket",
+    "size_bytes": 8,
+    "fields": [
+      {
+        "offset": "0x00",
+        "width": 2,
+        "name": "command"
+      },
+      {
+        "offset": "0x02",
+        "width": 2,
+        "name": "parameter_1"
+      },
+      {
+        "offset": "0x04",
+        "width": 2,
+        "name": "parameter_2"
+      },
+      {
+        "offset": "0x06",
+        "width": 2,
+        "name": "parameter_3"
+      }
+    ],
+    "source": "roba.zip!docs/CODEX_HANDOFF/NATIVE_COMMAND_QUEUE_LIFECYCLE.md",
+    "watch_out": "CD700 truncates inputs to halfwords; dispatcher masks command to 12 bits. Command-specific parameters are not a universal typed ABI."
+  },
+  {
+    "name": "LinkedRuleRecord",
+    "size_bytes": 8,
+    "fields": [
+      {
+        "offset": "0x00",
+        "width": 2,
+        "name": "rule_id_or_class_specific_value"
+      },
+      {
+        "offset": "0x02",
+        "width": 1,
+        "name": "tag_byte",
+        "encoding": "low nibble tag on DAB1C path"
+      },
+      {
+        "offset": "0x03",
+        "width": 3,
+        "name": "unknown_or_class_specific"
+      },
+      {
+        "offset": "0x06",
+        "width": 2,
+        "name": "next_index"
+      }
+    ],
+    "source": "roba.zip!docs/CODEX_HANDOFF/NATIVE_STATE_QUERY_HELPERS.md",
+    "watch_out": "Class-specific meaning differs. No cycle safety, ownership or general allocation limits established."
+  },
+  {
+    "name": "NativeSummonActionRecord",
+    "size_bytes": 28,
+    "fields": [
+      {
+        "offset": "0x00",
+        "width": 4,
+        "name": "packed_player_slot_face_policy_card_id_key"
+      },
+      {
+        "offset": "0x04",
+        "width": 2,
+        "name": "flags_low16"
+      },
+      {
+        "offset": "0x06",
+        "width": 2,
+        "name": "flags_high16"
+      },
+      {
+        "offset": "0x08",
+        "width": 2,
+        "name": "zeroed_on_observed_constructor"
+      },
+      {
+        "offset": "0x0A",
+        "width": 13,
+        "name": "unknown"
+      },
+      {
+        "offset": "0x17",
+        "width": 1,
+        "name": "low_three_bits_set_to_3"
+      },
+      {
+        "offset": "0x18",
+        "width": 4,
+        "name": "unknown"
+      }
+    ],
+    "source": "roba.zip!docs/CODEX_HANDOFF/NATIVE_CONSTRUCTOR_AND_PROTOCOL.md",
+    "watch_out": "Layout is bounded to the observed 219D8 policy2 path; other fields unknown. Successful construction is not completed summon."
+  },
+  {
+    "name": "NativeSecondaryCandidatePrefix",
+    "size_bytes": 24,
+    "fields": [
+      {
+        "offset": "0x00",
+        "width": 2,
+        "name": "card_id"
+      },
+      {
+        "offset": "0x02",
+        "width": 2,
+        "name": "source_player_location",
+        "encoding": {
+          "player": "bit 0",
+          "location": "bits 1..5"
+        }
+      },
+      {
+        "offset": "0x04",
+        "width": 2,
+        "name": "source_serial_field",
+        "encoding": {
+          "serial": "bits 6..14"
+        }
+      },
+      {
+        "offset": "0x06",
+        "width": 18,
+        "name": "opaque"
+      }
+    ],
+    "source": "roba.zip!docs/TF1_SECONDARY_REGISTRY.md; research/secondary_context_abi.json",
+    "watch_out": "Do not cast secondary policy context to admitted main activation context; event and chain bits not established."
+  }
+]

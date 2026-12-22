@@ -1,0 +1,23 @@
+{
+  "original_sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "evidence": "Original operation lowering inspected; HOST tested; LIVE pending",
+  "mass": "Original Dark Hole/Raigeki7837C -> CA0C0 -> C9D80(ctx,mask,destGY14,flags2). API also selects destHand11 flags0 and destBanished15 flags2, retaining shared native routing.",
+  "shuffle": "C05F8(player) -> CMD54 -> D5568 -> DF794 with native seed from111C58. Event24 is not a synthetic shuffle request.",
+  "anchors": {
+    "0xca0c0": "0x2406000e",
+    "0xca0c4": "0x8032760",
+    "0xca0c8": "0x24070002",
+    "0xc9db4": "0xe0b821",
+    "0xc9db8": "0x32f10002",
+    "0xc9dc8": "0xc031e94",
+    "0xc9dcc": "0x11382b",
+    "0xc05f8": "0x3c020011",
+    "0xc0610": "0x34420054",
+    "0xc0620": "0x80335c0",
+    "0xc0624": "0x3821",
+    "0xd557c": "0x9464d0c0",
+    "0xd5584": "0x9466d0c2",
+    "0xd5594": "0x9465d0c4",
+    "0xd5638": "0xc037de5"
+  }
+}

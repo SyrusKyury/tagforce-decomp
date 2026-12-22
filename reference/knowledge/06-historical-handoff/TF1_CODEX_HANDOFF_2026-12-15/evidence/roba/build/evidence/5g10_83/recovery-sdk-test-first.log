@@ -1,0 +1,21 @@
+tests/test_banished_recovery_sdk.c: In function ‘main’:
+tests/test_banished_recovery_sdk.c:46:15: error: right-hand operand of comma expression has no effect [-Werror=unused-value]
+   46 |   before=calls,missing;
+      |               ^
+tests/test_banished_recovery_sdk.c:48:26: error: unused variable ‘expected_context’ [-Werror=unused-variable]
+   48 | static Tf1EffectContext *expected_context;identity=30+player; /* same ID, different physical reference */
+      |                          ^~~~~~~~~~~~~~~~
+tests/test_banished_recovery_sdk.c:47:12: error: unused variable ‘move_result’ [-Werror=unused-variable]
+   47 | static int move_result=1;
+      |            ^~~~~~~~~~~
+cc1: all warnings being treated as errors
+Traceback (most recent call last):
+  File "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/tests/test_banished_recovery_sdk.py", line 9, in <module>
+    subprocess.run(['cc','-std=gnu99','-Wall','-Wextra','-Werror','-ffunction-sections','-fdata-sections','-Wl,--gc-sections',
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    '-Iinclude','tests/test_banished_recovery_sdk.c','src/tf1_api.c','-o',binary],cwd=ROOT,check=True,timeout=60)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.13/subprocess.py", line 577, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['cc', '-std=gnu99', '-Wall', '-Wextra', '-Werror', '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections', '-Iinclude', 'tests/test_banished_recovery_sdk.c', 'src/tf1_api.c', '-o', '/tmp/tf1-hand-banish-xk0dlivq/sdk']' returned non-zero exit status 1.

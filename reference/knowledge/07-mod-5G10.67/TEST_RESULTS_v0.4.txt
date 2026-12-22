@@ -1,0 +1,17 @@
+TF1Effects v0.4 — host verification
+2026-10-11
+
+Test command: make host-test
+Result: PASS
+- Existing Spell ID source gate: pass; rejects unknown/non-Spell/multi-group/unmapped.
+- Spell main-group generator: 429 unambiguous groups, 47 multiple, 30 no primary.
+- Candidate zero-persistent-hook registry test: pass.
+- Card-filter tests: pass.
+- Four-phase authoring tests: pass, including no targets, off-field accept_any,
+  composed draw + LP gain, seven carrier callback layouts, field revalidation,
+  costs and native selections.
+- Example source syntax-only compilation: pass.
+- Host compiler uses -Wall -Wextra -Werror.
+
+NOT PERFORMED: PSPDEV PRX compilation (Docker/PSPDEV not available here),
+PPSSPP live duel test, comprehensive rewrite of all 506 mapped Spell IDs.

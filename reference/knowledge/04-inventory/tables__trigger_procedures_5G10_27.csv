@@ -1,0 +1,5 @@
+category,selector,selector_value,producer,event,group,known_case,evidence
+normal_candidate,0x20530,1,0x1D910,0x06,1,0x1E684 Breaker; 0x1E720 Hannibal,verified static
+flip_candidate,0x20530,2,0x1E9EC,0x07,1,Card-specific catalog not fully traced in this milestone,previous static
+special_candidate,0x20530,3,0x1F324,0x08,1,0x1FD74 Electrum existing A/B bridge,verified previous + runtime A/B user
+stage4,0x20530,4,0x200D0,,,No direct call to 0x49E40 in body,verified no direct call; semantics open

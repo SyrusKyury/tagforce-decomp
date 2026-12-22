@@ -1,0 +1,4 @@
+PASS 5G10.158:48 original move_consumer cases;explicit controlled endpoints,no game proof
+PASS 5G10.462: 40 source-zone captures, movement and continuation cases
+PASS 5G10.463: Hand-only transfer of native 5575 record and payload
+PASS 5G10.465: source zone and physical key survive field insertion

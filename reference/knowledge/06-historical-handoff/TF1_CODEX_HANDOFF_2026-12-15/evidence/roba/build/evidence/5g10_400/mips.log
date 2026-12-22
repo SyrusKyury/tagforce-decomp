@@ -1,0 +1,20 @@
+PASS 5G10.249: 14 original phase and position notification contrasts
+PASS 5G10.306: 18 final Main Phase native publication cases
+PASS 5G10.307: draw request and draw-phase publication are separate on both sides
+PASS 5G10.360: six alternate phase publisher cases (raw 3, 2, 5)
+PASS 5G10.361: indirect raw-3 dispatch at indices 3 and 6, null control at 9
+PASS 5G10.362: 10 original outer phase dispatch cases
+PASS 5G10.363: both alternate publishers reached by the same dispatcher sequence
+PASS 5G10.364: original CMD 0x10 dispatch separates phase 2 and 4
+PASS 5G10.365: four native Standby candidate and notification contrasts
+PASS 5G10.366: four End Phase notification and later G1 cases
+PASS 5G10.398: nine native scheduler index and visible phase contrasts
+PASS 5G10.399: four native battle-stage permission and scheduling cases
+PASS original CD700->CE07C->CD8C4->CMD54->RNG/swap: 5 two-command FIFO scenarios, busy retries, shift/reset/no replay,full256 compaction,bit3 handshake,256-slot/truncation/mode3 negatives; UI/copy/packet-callback endpoints controlled,no game proof
+PASS 5G10.388: six native Hand shuffle cases through the FIFO
+PASS 5G10.390: four original turn transitions through the FIFO
+PASS 5G10.392: four opening-duel side and initial draw batch cases
+PASS 5G10.394: four opening handoff mode contrasts
+PASS 5G10.395: CMD 0x66 dispatches the opening UI request once per side
+PASS 5G10.396: mode 3 opening tail commits phase before its UI request
+PASS 5G10.397: six native phase-3 commits, including repeated phase

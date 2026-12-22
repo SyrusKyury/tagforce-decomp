@@ -1,0 +1,21 @@
+{
+  "milestone": "5G10.64",
+  "base": "5G10.63",
+  "native_codes": [
+    2,
+    5,
+    6,
+    7,
+    8,
+    18,
+    20,
+    22
+  ],
+  "host_lua_g1_cases": 80,
+  "battle_runtime_confirmed": false,
+  "fusion_ritual_method_detection": false,
+  "ppsspp_tested": false,
+  "full_pspdev_compiled": false,
+  "original_prx_sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "matrix_rows": 80
+}

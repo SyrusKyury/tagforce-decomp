@@ -445,11 +445,14 @@ static int apply_attack(DuelSessionState *s, StepContext *ctx, const CheckedActi
         }
     }
     if (battle_result(&battle, &outcome) != BATTLE_OK ||
-        (outcome.attacker_destroyed && !send_to_graveyard(board, ctx, action->card)) ||
-        (outcome.target_destroyed && !send_to_graveyard(board, ctx, action->target))) {
+        !lose_life_points(board, ctx, outcome.damaged_player, outcome.damage)) {
         return 0;
     }
-    return lose_life_points(board, ctx, outcome.damaged_player, outcome.damage);
+    if (board->finish != BOARD_RUNNING) {
+        return 1; /* the duel is over: nothing is sent to the graveyard any more */
+    }
+    return (!outcome.attacker_destroyed || send_to_graveyard(board, ctx, action->card)) &&
+           (!outcome.target_destroyed || send_to_graveyard(board, ctx, action->target));
 }
 
 static int apply_action(DuelSessionState *s, StepContext *ctx, const CheckedAction *action) {

@@ -1,0 +1,215 @@
+site,opcode,target,boundary,numeric_code,group,lua_event,status,evidence,traced_codes
+0x117C,JAL,0xA9E94,notification,,,MAIN_PHASE_END_EARLY,complete,5G10.360–364,3
+0x1C61C,JAL,0x31D18,off-field-effect-dispatch,,,OFF_FIELD_EFFECT_REQUEST_ADMITTED,partial,5G10.730; zone 12 and matched pending record,
+0x1CB1C,JAL,0x31D18,off-field-effect-dispatch,,,OFF_FIELD_EFFECT_REQUEST_ADMITTED,partial,5G10.730; zone 13 and matched pending record,
+0x1CBC8,JAL,0x31D18,off-field-effect-dispatch,,,OFF_FIELD_EFFECT_REQUEST_ADMITTED,partial,5G10.730; zone 14 and matched pending record,
+0x1D8D0,JAL,0xA9E94,notification,,,NORMAL_SUMMON_ATTEMPT|FLIP_SUMMON_ATTEMPT|SPECIAL_SUMMON_ATTEMPT,complete,5G10.448; scoped Lua,31|32|33
+0x1E2C4,JAL,0x49E40,g1-request,0,2,NORMAL_SUMMON,partial,"5G10.733; tribute record, group 2 and relative-side bit",
+0x1E3CC,JAL,0x49E40,g1-request,0,1,NORMAL_SUMMON,partial,"5G10.708; tribute observer, observer serial",
+0x1E890,JAL,0x49E40,g1-request,6,1,NORMAL_SUMMON,partial,5G10.709–710; native self and tribute payload,
+0x1EE20,JAL,0x49E40,g1-request,7,1,FLIP_SUMMON,partial,"5G10.727; recipient ID 6326, native-only scan",
+0x1EF1C,JAL,0x49E40,g1-request,,,FLIP_SUMMON,partial,5G10.746; field observer 6640 with physical slot exclusion,7
+0x1F20C,JAL,0x49E40,g1-request,7,1,FLIP_SUMMON,partial,self producer; exact group and code in native inventory,
+0x1F2D8,JAL,0x49E40,g1-request,,,FLIP_SUMMON,partial,5G10.746; feasibility and CMD 0x61 precede request,7
+0x200A0,JAL,0x49E40,g1-request,8,1,SPECIAL_SUMMON,partial,5G10.450–451; mode-3 result overlap,
+0x209E0,JAL,0x49E40,g1-request,,,NORMAL_SUMMON|FLIP_SUMMON|SPECIAL_SUMMON|MONSTER_SET,partial,"5G10.734; result scan, ID 5123 and batch gate",
+0x20B2C,JAL,0x49E40,g1-request,,,SPECIAL_SUMMON,partial,"5G10.734; result code 8, ID 5956 and field bit 4",8
+0x20CB8,JAL,0x49E40,g1-request,,,NORMAL_SUMMON|FLIP_SUMMON|SPECIAL_SUMMON|MONSTER_SET,partial,"5G10.734; result scan, ID 5840 and subject gates",
+0x20DE0,JAL,0x49E40,g1-request,,,NORMAL_SUMMON|SPECIAL_SUMMON,partial,"5G10.734; result 6 or 8, slot 10 and subject classifier",6|8
+0x20EF4,JAL,0x49E40,g1-request,,1,NORMAL_SUMMON|FLIP_SUMMON|SPECIAL_SUMMON|MONSTER_SET,partial,5G10.734; self request with admitted subject ID,
+0x20FF4,JAL,0x49E40,g1-request,,,NORMAL_SUMMON|SPECIAL_SUMMON|MONSTER_SET,partial,"5G10.734; result scan, ID 5016, excludes code 7",6|8|9
+0x210E8,JAL,0x49E40,g1-request,,,NORMAL_SUMMON|FLIP_SUMMON|MONSTER_SET,partial,"5G10.734; opposite side ID 4999, excludes code 8",6|7|9
+0x211CC,JAL,0x49E40,g1-request,,,NORMAL_SUMMON,partial,"5G10.734; opposite side ID 6565, requires code 6",6
+0x211E8,JAL,0xA9E94,notification,,,MONSTER_SET|FLIP_SUMMON|SPECIAL_SUMMON,partial,5G10.448; mode-gated hook,6|7|8|9
+0x2FAF8,JAL,0x4A16C,g1-event-aware-paired,,,SPELL_TRAP_REQUEST_ADMITTED,partial,paired matcher; scoped Lua,
+0x2FB60,JAL,0x49ECC,g1-event-aware,,,SPELL_TRAP_REQUEST_ADMITTED,partial,unpaired matcher; scoped Lua,
+0x2FC24,JAL,0x4A16C,g1-event-aware-paired,,,HAND_EFFECT_REQUEST_ADMITTED,partial,paired matcher and scoped Lua,
+0x2FC5C,JAL,0x49ECC,g1-event-aware,,,HAND_EFFECT_REQUEST_ADMITTED,partial,unpaired matcher and scoped Lua,
+0x2FD70,JAL,0x4A16C,g1-event-aware-paired,,,SPELL_TRAP_REQUEST_ADMITTED,partial,alternate paired matcher; scoped Lua,
+0x2FDB8,JAL,0x49ECC,g1-event-aware,,,SPELL_TRAP_REQUEST_ADMITTED,partial,alternate unpaired matcher; scoped Lua,
+0x2FF14,JAL,0x31D18,off-field-effect-dispatch,,,OFF_FIELD_EFFECT_REQUEST_ADMITTED,partial,5G10.730; dynamic zone from selector,
+0x317E0,J,0x49E40,g1-request,,,OFF_FIELD_EFFECT_REQUEST_ADMITTED,partial,5G10.730; location 16 only with matching normalized serial,0
+0x31808,J,0x49E40,g1-request,,,OFF_FIELD_EFFECT_REQUEST_ADMITTED,partial,5G10.730; Graveyard activation request with explicit serial,0
+0x318B8,JAL,0x49E40,g1-request,35,2,DIAMOND_DUDE_PROXY_REQUESTED,complete,5G10.312–315; request and pending record,
+0x32A54,JAL,0x49E40,g1-request,5,2,,unknown,,
+0x34658,JAL,0x49E40,g1-request,,,ATTACK_DECLARED,partial,5G10.218; attacker-native registration,
+0x34758,JAL,0x49E40,g1-request,,,ATTACK_TARGETED,partial,5G10.744; defender 6776 before common publisher,18
+0x34848,JAL,0x49E40,g1-request,,,ATTACK_DECLARED,partial,5G10.219; observer identity differs from attacker,
+0x34870,JAL,0xA9E94,notification,18,,ATTACK_DECLARED,complete,publisher hook; scoped Lua,
+0x348C4,JAL,0xA9E94,notification,19,,BATTLE_STEP,complete,publisher hook; scoped Lua,
+0x34E30,JAL,0x49E40,g1-request,20,1,DAMAGE_STEP_STARTED,partial,5G10.744; raw 0x14 with packed payload,
+0x34F14,JAL,0x49E40,g1-request,0,1,DAMAGE_STEP_STARTED,partial,5G10.733; defender 6185 and preserved payload,
+0x3570C,JAL,0x49E40,g1-request,20,1,DAMAGE_STEP_STARTED,partial,5G10.744; alternate raw 0x14 with packed payload,
+0x357F4,JAL,0x49E40,g1-request,20,1,DAMAGE_STEP_STARTED,partial,native separate responder path; NATIVE_ATTACK_PRODUCERS,
+0x35800,JAL,0xA9E94,notification,20,,DAMAGE_STEP_STARTED,complete,publisher hook; scoped Lua,
+0x35DE8,JAL,0x49E40,g1-request,0,1,DAMAGE_CALCULATION,partial,5G10.733; defender 4762 and opponent gate,
+0x35F40,JAL,0x49E40,g1-request,13,1,DAMAGE_CALCULATION,partial,native attacker modifiers; publisher hook 0x35FB0,
+0x35FA4,JAL,0x49E40,g1-request,13,1,DAMAGE_CALCULATION,partial,native second combatant modifiers; publisher hook 0x35FB0,
+0x35FB0,JAL,0xA9E94,notification,13,,DAMAGE_CALCULATION,complete,publisher hook; scoped Lua,
+0x36464,JAL,0x49E40,g1-request,,,BATTLE_REVEAL_REQUESTED,partial,"5G10.744; raw 0x15 with packed payload, outside Lua hook sites",21
+0x36610,JAL,0xA9E94,notification,14,,BATTLE_DAMAGE_PENDING,complete,publisher hook; scoped Lua,
+0x3672C,JAL,0x49E40,g1-request,15,1,ROCKET_WARRIOR_PENALTY_APPLIED,partial,5G10.542–544; separate record commit,
+0x36800,JAL,0x49E40,g1-request,15,1,BATTLE_DAMAGE,partial,"5G10.744; raw 0x0F, first combatant request",
+0x3687C,JAL,0x49E40,g1-request,15,1,BATTLE_DAMAGE,partial,"5G10.744; raw 0x0F, second combatant request",
+0x36BAC,JAL,0x49E40,g1-request,,,BATTLE_REVEAL_REQUESTED,complete,5G10.744; 5G10.311; first original hooked request,21
+0x36D30,JAL,0x49E40,g1-request,,,BATTLE_REVEAL_REQUESTED,complete,5G10.744; 5G10.311; second original hooked request,21
+0x36F6C,JAL,0x49E40,g1-request,,,BATTLE_REVEAL_REQUESTED,complete,5G10.744; 5G10.311; third original hooked request,21
+0x370A8,JAL,0x49E40,g1-request,,,BATTLE_REVEAL_REQUESTED,partial,"5G10.744; raw 0x15 after feasibility and CMD 0x61, outside Lua hook sites",21
+0x37FEC,JAL,0x49E40,g1-request,,,BATTLE_DESTROYED,partial,5G10.745; raw 0x16; owner snapshot and separate destroyed serial,22
+0x38220,JAL,0x49E40,g1-request,22,1,BATTLE_DESTROYED,partial,"5G10.736; field serial, battle payload from sp+148",
+0x38794,JAL,0x49E40,g1-request,,,BATTLE_DESTROYED,partial,"5G10.736; saved battle record, payload from sp+120",22
+0x38A14,JAL,0x49E40,g1-request,22,1,BATTLE_DESTROYED,partial,5G10.736; field serial via saved slot pointer,
+0x39280,JAL,0x49E40,g1-request,,,,partial,5G10.745; raw zero; attacker record with opposing coordinates,0
+0x39364,JAL,0x49E40,g1-request,,,,partial,5G10.745; raw zero; field scan with zero payload,0
+0x393F0,JAL,0x49E40,g1-request,,,,partial,5G10.745; raw zero; alternate side/slot derived after zone lookup,0
+0x394B4,JAL,0x49E40,g1-request,,,,partial,5G10.745; raw zero; Hand gate for 6721 and attacker record,0
+0x39504,JAL,0x49E40,g1-request,0,1,,partial,"5G10.705; attacker-slot request, upstream predicate open",
+0x39644,JAL,0x49E40,g1-request,0,1,,partial,"5G10.705; relation record type 10, card 6814",
+0x397BC,JAL,0x49E40,g1-request,0,1,,partial,5G10.705–706; Amazoness Arena payment resolver,
+0x398EC,JAL,0x49E40,g1-request,,,,partial,5G10.745; raw zero; defender record with opposing coordinates,0
+0x399D0,JAL,0x49E40,g1-request,,,,partial,5G10.745; raw zero; mirrored field scan with zero payload,0
+0x39A60,JAL,0x49E40,g1-request,,,,partial,5G10.745; raw zero; mirrored alternate side/slot after zone lookup,0
+0x39C4C,JAL,0xA9E94,notification,23,,BATTLE_PHASE_END,complete,publisher hook; scoped Lua,
+0x3A180,JAL,0x49E40,g1-request,0,2,HAND_EFFECT_REQUEST_ADMITTED,partial,5G10.732; native auto-request for hand card 5141,
+0x3A28C,JAL,0x49E40,g1-request,0,1,,partial,5G10.732; field card 6805 and subsequent command,
+0x3A5F8,JAL,0x49E40,g1-request,,,,unknown,,
+0x3AC78,JAL,0x49E40,g1-request,1,2,DRAW_PHASE,partial,"5G10.742; raw 1, Hand lookup 5373",
+0x3AD84,JAL,0x49E40,g1-request,,,,unknown,,
+0x3AE00,JAL,0x49E40,g1-request,,,,unknown,,
+0x3AE7C,JAL,0x49E40,g1-request,,,,unknown,,
+0x3AFC8,JAL,0xA9E94,notification,1,,DRAW_PHASE,complete,publisher hook; scoped Lua,
+0x3B10C,JAL,0x49E40,g1-request,,,,unknown,,
+0x3B258,JAL,0x49E40,g1-request,,,,unknown,,
+0x3B390,JAL,0x49E40,g1-request,,,,unknown,,
+0x3B4E0,JAL,0x49E40,g1-request,,,,unknown,,
+0x3B5B4,JAL,0x49E40,g1-request,5,2,END_PHASE|HAND_EFFECT_REQUEST_ADMITTED,partial,5G10.731; automatic Hand request before native command,
+0x3B76C,JAL,0x49E40,g1-request,5,1,END_PHASE,complete,5G10.366; native phase registry bridge,
+0x3B840,JAL,0x49E40,g1-request,5,2,END_PHASE|HAND_EFFECT_REQUEST_ADMITTED,partial,"5G10.731; ID 5560, automatic Hand request",
+0x3B8EC,JAL,0x49E40,g1-request,5,2,END_PHASE|HAND_EFFECT_REQUEST_ADMITTED,partial,"5G10.731; ID 5817, automatic Hand request",
+0x3BA1C,JAL,0x49E40,g1-request,,,END_PHASE,partial,"5G10.742; raw 5, visible banished descriptor",5
+0x3BAF4,JAL,0x49E40,g1-request,5,2,END_PHASE,partial,"5G10.742; raw 5, fixed recipient 6332",
+0x3BD80,JAL,0x49E40,g1-request,5,1,END_PHASE,partial,"5G10.742; raw 5, field slot and descriptor serial",
+0x3C048,JAL,0x49E40,g1-request,5,1,END_PHASE,partial,"5G10.742; raw 5, field slot and separate payload",
+0x3C8C8,JAL,0x49E40,g1-request,5,2,END_PHASE,partial,"5G10.742; raw 5, fixed recipient 5109, zero serial",
+0x3CB84,JAL,0x49E40,g1-request,5,2,END_PHASE,partial,5G10.657; Super Rejuvenation record and resolver,
+0x3CC64,JAL,0x49E40,g1-request,5,2,END_PHASE,partial,"5G10.742; raw 5, recipient 5030 keyed to Graveyard",
+0x3CDE8,JAL,0x49E40,g1-request,,,END_PHASE,partial,"5G10.742; raw 5, field slot and ID resolver",5
+0x3CFA8,JAL,0x49E40,g1-request,,,END_PHASE,partial,"5G10.742; raw 5, table ID and zero serial",5
+0x3D70C,JAL,0xA9E94,notification,,,END_PHASE,complete,5G10.366; G1 at 0x3B76C,5
+0x3E634,JAL,0xA9E94,notification,,,MAIN_PHASE_END_EARLY,complete,5G10.249,3
+0x3E770,JAL,0x49E40,g1-request,,,,unknown,,
+0x3E79C,JAL,0xA9E94,notification,4,,MAIN_PHASE_END_FINAL,complete,publisher hook; scoped Lua,
+0x3EDC4,JAL,0x49E40,g1-request,,,STANDBY_PHASE,partial,"5G10.743; field matcher, first slot scan",2
+0x3EF00,JAL,0x49E40,g1-request,,,STANDBY_PHASE,partial,"5G10.743; field matcher, alternate slot scan",2
+0x3F0A0,JAL,0x49E40,g1-request,2,1,STANDBY_PHASE,partial,5G10.727; recipient ID 6782 and flag gate,
+0x3F18C,JAL,0x49E40,g1-request,2,2,STANDBY_PHASE,partial,"5G10.743; Hand recipient 5132, lookup in payload",
+0x3F208,JAL,0x49E40,g1-request,2,2,STANDBY_PHASE,partial,"5G10.743; Hand recipient 6658, lookup in payload",
+0x3F45C,JAL,0x49E40,g1-request,,,STANDBY_PHASE,partial,5G10.743; Graveyard descriptor 5209,2
+0x3F5D0,JAL,0x49E40,g1-request,,,STANDBY_PHASE,partial,5G10.743; field descriptor and ID resolver,2
+0x3FA18,JAL,0x49E40,g1-request,,,STANDBY_PHASE,partial,5G10.743; Graveyard descriptor scan,2
+0x3FBFC,JAL,0x49E40,g1-request,,,STANDBY_PHASE,partial,5G10.743; Graveyard descriptor 6005 with feasibility check,2
+0x3FEB0,JAL,0x49E40,g1-request,2,1,STANDBY_PHASE,complete,5G10.365; native phase registry bridge,
+0x3FF94,JAL,0x49E40,g1-request,2,2,STANDBY_PHASE,partial,5G10.743; Hand lookup serial and dynamic recipient,
+0x40324,JAL,0x49E40,g1-request,,,STANDBY_PHASE,partial,5G10.743; alternate field descriptor and ID resolver,2
+0x40840,JAL,0xA9E94,notification,,,STANDBY_PHASE,complete,5G10.365; G1 at 0x3FEB0,2
+0x49EA8,JAL,0x49BB0,g1-insert,,,,excluded,forwarding from enumerated 0x49E40 ingress,
+0x4A0A0,JAL,0x49BB0,g1-insert,,,SPELL_TRAP_REQUEST_ADMITTED|HAND_EFFECT_REQUEST_ADMITTED,partial,unpaired matcher; buffered event,
+0x4A14C,JAL,0x49BB0,g1-insert,,,SPELL_TRAP_REQUEST_ADMITTED|HAND_EFFECT_REQUEST_ADMITTED,partial,unpaired matcher; empty buffer,
+0x4A348,JAL,0x49BB0,g1-insert,,,SPELL_TRAP_REQUEST_ADMITTED|HAND_EFFECT_REQUEST_ADMITTED,partial,paired matcher; buffered event,
+0x4A3F4,JAL,0x49BB0,g1-insert,,,SPELL_TRAP_REQUEST_ADMITTED|HAND_EFFECT_REQUEST_ADMITTED,partial,paired matcher; empty buffer,
+0x4A424,J,0x49BB0,g1-insert,,,FORCED_ACTIVATION_REQUESTED,partial,5G10.312/447; one of three callers covered,
+0x4B768,JAL,0x49BB0,g1-insert,,,CHAIN_LINK_NEGATED,partial,5G10.338/355–356; stage 11 field response,
+0x4B814,JAL,0x49BB0,g1-insert,,,CHAIN_LINK_NEGATED,partial,5G10.338/355–356; stage 11 saved attacker,
+0x4B8B0,JAL,0x49BB0,g1-insert,,,CHAIN_LINK_NEGATED,partial,5G10.338/355–356; stage 11 saved defender,
+0x4D654,JAL,0x49E40,g1-request,,,,unknown,,
+0x4D6A4,JAL,0x49E40,g1-request,,,,unknown,,
+0x4DA10,JAL,0x49E40,g1-request,0,2,,partial,5G10.732; chain follow-up 6410 and payload from prior record,
+0x4DB1C,JAL,0x49E40,g1-request,0,2,,partial,5G10.732; chain follow-up 6696 uses lookup key 6410,
+0x8391C,JAL,0xA9E94,notification,,,POSITION_CHANGED|MONSTER_TURNED_DOWN,partial,5G10.249; alternate route,9|11
+0x8392C,JAL,0xA9E94,notification,8,,SPECIAL_SUMMON,partial,"5G10.725; ID 4962 post-summon scan, no producer hook",
+0x8AAB8,JAL,0xA9E94,notification,36,,DECK_SHUFFLED,complete,5G10.388/724; CMD 0x54 commit,
+0x999E8,JAL,0x49E40,g1-request,,,,unknown,,
+0xB90E8,JAL,0x49E40,g1-request,0,1,,partial,5G10.711; field word snapshot then CMD 0x3A clear,
+0xB93A8,JAL,0x49E40,g1-request,0,1,,partial,5G10.711; field bit-4 gate then clear,
+0xB98D4,JAL,0x49E40,g1-request,,,NORMAL_SUMMON|FLIP_SUMMON,partial,"5G10.746; shared collector, native raw-zero observer 4172",0
+0xBA624,JAL,0x49E40,g1-request,,,HAND_DISCARD,partial,5G10.446/739; raw 0x1D writer upstream,29
+0xBACCC,JAL,0x49E40,g1-request,,,SPECIAL_SUMMON,partial,"5G10.746; native result request, source method unresolved",8
+0xBBFFC,JAL,0x49E40,g1-request,,,,unknown,,
+0xBC708,JAL,0x49E40,g1-request,,2,,unknown,,
+0xBC840,JAL,0x49E40,g1-request,0,1,ADDED_TO_HAND,partial,5G10.711–712; delayed Criosphinx record consumption,
+0xBD5C4,JAL,0xA9E94,notification,16,,EFFECT_DAMAGE,complete,5G10.270; LP commit,
+0xBDA1C,JAL,0x49E40,g1-request,15,1,BATTLE_DAMAGE,partial,5G10.731; battle descriptor and original responder,
+0xBDB0C,JAL,0x49E40,g1-request,,,BATTLE_DAMAGE,partial,5G10.446/731; original responder with shared LP payload,15
+0xBDBC8,JAL,0x49E40,g1-request,,,BATTLE_DAMAGE,partial,5G10.446/731; original responder with shared LP payload,15
+0xBDC4C,JAL,0x49E40,g1-request,,,BATTLE_DAMAGE,partial,5G10.446/731; original responder with shared LP payload,15
+0xBDCAC,JAL,0x49E40,g1-request,15,2,BATTLE_DAMAGE,partial,"5G10.731; attached record 5393, group 2 and zero serial argument",
+0xBDD74,JAL,0x49E40,g1-request,,,BATTLE_DAMAGE,partial,5G10.446/731; original responder with shared LP payload,15
+0xBDE08,JAL,0x49E40,g1-request,,,BATTLE_DAMAGE,partial,5G10.446/731; original responder with shared LP payload,15
+0xBDF00,JAL,0x49E40,g1-request,15,1,BATTLE_DAMAGE,partial,5G10.731; original responder with shared LP payload,
+0xBE0A4,JAL,0x49E40,g1-request,,,BATTLE_DAMAGE,partial,5G10.446/731; original responder with shared LP payload,15
+0xBE170,JAL,0x49E40,g1-request,,,BATTLE_DAMAGE,partial,5G10.446/731; original responder with shared LP payload,15
+0xBE19C,JAL,0xA9E94,notification,15,,BATTLE_DAMAGE,complete,5G10.269–270; LP commit,
+0xBE288,JAL,0xA9E94,notification,17,,LP_GAINED,complete,5G10.271; LP commit,
+0xBE4DC,JAL,0xA9E94,notification,25,,DRAW_REQUEST_ADMITTED,partial,5G10.620; queue hook at 0xBE454,
+0xBE708,JAL,0x49E40,g1-request,,,DRAW_REQUEST_ADMITTED,partial,"5G10.735; selected draw descriptor, raw 0x19 response",25
+0xBE788,JAL,0x49E40,g1-request,,,DRAW_REQUEST_ADMITTED,partial,"5G10.735; alternate card branch, same raw 0x19 header",25
+0xBE8B8,JAL,0x49E40,g1-request,,,DRAW_REQUEST_ADMITTED,partial,5G10.735; opponent responder scan after draw batch,25
+0xBEA04,JAL,0x49E40,g1-request,,,DRAW_REQUEST_ADMITTED,partial,"5G10.735; field responder 6417, raw 0x19",25
+0xBEAB8,JAL,0x49E40,g1-request,,,DRAW_REQUEST_ADMITTED,partial,"5G10.735; field responder 5837, raw zero",0
+0xBEB68,JAL,0x49E40,g1-request,,,OFF_FIELD_EFFECT_REQUEST_ADMITTED,partial,5G10.735; draw producer scans Graveyard 6753 outside dispatcher,0
+0xBEF28,JAL,0x49E40,g1-request,,,DECK_MILLED|SENT_TO_GRAVEYARD,partial,5G10.724; mill responder before commit,28
+0xBEF9C,JAL,0xA9E94,notification,28,,DECK_MILLED|SENT_TO_GRAVEYARD,partial,5G10.319/724; CMD 0x56 commit,
+0xBF20C,JAL,0x49E40,g1-request,28,2,SENT_TO_GRAVEYARD,partial,"5G10.746; native precursor, commit handled separately",
+0xBF270,JAL,0xA9E94,notification,28,,SENT_TO_GRAVEYARD,partial,5G10.259; pre-commit publication,
+0xBF520,JAL,0xA9E94,notification,36,,DECK_DEPARTURE|FUSION_DECK_DEPARTURE|CARD_BANISHED,partial,"5G10.741; selected CMD 0x33, Deck family source",
+0xBF6F8,JAL,0xA9E94,notification,36,,DECK_DEPARTURE|FUSION_DECK_DEPARTURE|CARD_BANISHED,partial,"5G10.741; CMD 0x33 batch, Deck family sources",
+0xBFCD0,JAL,0x49E40,g1-request,30,2,SENT_TO_GRAVEYARD|CARD_BANISHED,partial,"5G10.739; destination-dependent movement, zero request serial",
+0xBFD94,JAL,0x49E40,g1-request,30,1,SENT_TO_GRAVEYARD|CARD_BANISHED,partial,"5G10.739; movement observer 5791, field key",
+0xBFE58,JAL,0x49E40,g1-request,30,1,SENT_TO_GRAVEYARD|CARD_BANISHED,partial,"5G10.739; movement observer 6271, field key",
+0xC014C,JAL,0x49E40,g1-request,30,2,SENT_TO_GRAVEYARD,partial,5G10.740; card-specific G1 gated on destination 14,
+0xC0158,JAL,0xA9E94,notification,30,,SENT_TO_GRAVEYARD|CARD_BANISHED,partial,5G10.371; destination-dependent commit,
+0xC04B4,JAL,0xA9E94,notification,10,,SPELL_TRAP_SET,complete,5G10.273/720; commit at 0xD748C,
+0xC1A6C,JAL,0x49E40,g1-request,,,RELATION_ESTABLISHED,partial,"5G10.738; relation-specific request, separate from commit",24
+0xC1A98,JAL,0xA9E94,notification,24,,RELATION_ESTABLISHED,partial,relation consumer at 0xCDD1C,
+0xC2388,JAL,0x49E40,g1-request,12,1,MONSTER_REVEALED,partial,5G10.238/267; subject is the target of CMD 0x35,
+0xC2398,JAL,0xA9E94,notification,12,,MONSTER_REVEALED,complete,reveal commit at 0xD14C8,
+0xC23A8,JAL,0xA9E94,notification,9,,MONSTER_TURNED_DOWN,complete,5G10.238; CMD 0x35 commit at 0xD14C8,
+0xC27DC,JAL,0x49E40,g1-request,11,1,POSITION_CHANGED,partial,5G10.237/268; Crass Clown branch,
+0xC2854,JAL,0x49E40,g1-request,11,1,POSITION_CHANGED,partial,5G10.237/268; Dream Clown and Blade Rabbit branch,
+0xC291C,JAL,0x49E40,g1-request,11,1,POSITION_CHANGED,partial,5G10.746; card-specific request before common commit,
+0xC29C0,JAL,0xA9E94,notification,9,,MONSTER_TURNED_DOWN,partial,5G10.237; position/face XOR,
+0xC29D4,JAL,0xA9E94,notification,11,,POSITION_CHANGED,complete,position commit at 0xCDC3C,
+0xC2E20,JAL,0x49E40,g1-request,,,CONTROL_CHANGED,partial,5G10.246; relation helper alongside control transfer,0
+0xC30F0,JAL,0xA9E94,notification,36,,HAND_DEPARTURE|ADDED_TO_DECK,partial,"5G10.741; CMD 0x3F, zone 11 to 13",
+0xC31A8,JAL,0xA9E94,notification,36,,GRAVEYARD_DEPARTURE|ADDED_TO_DECK|ADDED_TO_FUSION_DECK,partial,"5G10.741; CMD 0x3F, zone 14 to 12 or 13",
+0xC3628,JAL,0x49E40,g1-request,,2,HAND_DISCARD|HAND_DEPARTURE,partial,"5G10.739; selected Hand descriptor, caller distinguishes discard",29|30
+0xC36D4,JAL,0xA9E94,notification,,,HAND_DISCARD,partial,5G10.276; raw 0x1D only,29|30
+0xC3AF4,JAL,0xA9E94,notification,30,,CARD_BANISHED,complete,selected Hand banish replay; append at 0xE088C,
+0xC3DF0,JAL,0x49E40,g1-request,,,ADDED_TO_HAND,partial,5G10.738; Graveyard recovery observer 6736,26
+0xC3E0C,JAL,0xA9E94,notification,26,,ADDED_TO_HAND,partial,Graveyard recovery; verified common append,
+0xC43C4,JAL,0x49E40,g1-request,,,ADDED_TO_HAND,partial,5G10.738; Deck search selected descriptor 6092,26
+0xC43D0,JAL,0xA9E94,notification,26,,ADDED_TO_HAND,partial,Deck search; verified common append,
+0xC513C,JAL,0x49E40,g1-request,0,1,COUNTERS_CHANGED,partial,5G10.733; threshold 4 before counter command commit,
+0xC55C4,JAL,0x49E40,g1-request,22,2,,partial,"5G10.736; opposing-side relation tag 10, card 6353, group 2",
+0xC643C,JAL,0x49E40,g1-request,,2,FIELD_DEPARTURE,partial,"5G10.737; linked record supplies payload, group 2",22|27
+0xC6514,JAL,0x49E40,g1-request,,2,FIELD_DEPARTURE,partial,5G10.737; alternate group-2 branch,22|27
+0xC6580,JAL,0x49E40,g1-request,,2,FIELD_DEPARTURE,partial,5G10.737; active source and Deck destination,22|27
+0xC669C,JAL,0x49E40,g1-request,,,FIELD_DEPARTURE,partial,5G10.444; shared dispatcher raw 0x16/0x1B,22|27
+0xC67A4,JAL,0x49E40,g1-request,,,FIELD_DEPARTURE,partial,5G10.444; shared dispatcher raw 0x16/0x1B,22|27
+0xC68AC,JAL,0x49E40,g1-request,,,FIELD_DEPARTURE,partial,5G10.444; shared dispatcher raw 0x16/0x1B,22|27
+0xC6A04,JAL,0x49E40,g1-request,,,FIELD_DEPARTURE,partial,5G10.444; shared dispatcher raw 0x16/0x1B,22|27
+0xC6AF0,JAL,0x49E40,g1-request,,,FIELD_DEPARTURE,partial,5G10.444; shared dispatcher raw 0x16/0x1B,22|27
+0xC6B64,JAL,0x49E40,g1-request,,2,FIELD_DEPARTURE,partial,5G10.746; recipient 5189 lookup; serial zero,22|27
+0xC6C70,JAL,0x49E40,g1-request,,,FIELD_DEPARTURE,partial,5G10.444; shared dispatcher raw 0x16/0x1B,22|27
+0xC6D10,JAL,0x49E40,g1-request,,,FIELD_DEPARTURE,partial,5G10.444; shared header via sp+64,22|27
+0xC7768,JAL,0x49E40,g1-request,,2,FIELD_DEPARTURE,partial,"5G10.437/737; terminal state 1, group 2",22|27
+0xC77BC,JAL,0x49E40,g1-request,,1,FIELD_DEPARTURE,partial,"5G10.437/737; terminal state 3, group 1",22|27
+0xC9D1C,JAL,0xA9E94,notification,27,,FIELD_DEPARTURE|DESTRUCTION_REQUESTED,complete,5G10.367; publisher hook,
+0xCABA0,JAL,0xA9E94,notification,22,,BATTLE_DESTROYED,complete,publisher hook; scoped Lua,
+0xCAF04,JAL,0xA9E94,notification,27,,FIELD_DEPARTURE,partial,"5G10.723; CMD 0x31 request, shared commit",
+0xCB3D8,JAL,0xA9E94,notification,27,,FIELD_DEPARTURE,partial,"5G10.723; CMD 0x46 request, shared commit",
+0xD4BB0,JAL,0xDE84C,spell-trap-placement,,,,excluded,5G10.721: construction only,
+0xD748C,JAL,0xDE84C,spell-trap-placement,,,SPELL_TRAP_SET,complete,5G10.720,
+0xE08E4,JAL,0xDE84C,spell-trap-placement,,,SPELL_TRAP_SET,partial,5G10.721–722,
+0xEFCF0,JAL,0xA9E94,notification,,,,excluded,5G10.448; CMD 9 receiver relays raw code,relayed
+0xEFF1C,JAL,0x49BB0,g1-insert,,,,excluded,5G10.338; receiver relays a constructed record,

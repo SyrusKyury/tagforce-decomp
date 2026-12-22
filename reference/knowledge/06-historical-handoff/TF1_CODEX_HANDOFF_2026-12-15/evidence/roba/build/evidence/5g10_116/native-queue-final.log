@@ -1,0 +1,1 @@
+PASS actual registry lookup:65536 group/event/ID cases; original49E40/admission/lookup/condition/49BB0:72 cases plus2 same-ID queue sequences; full24-byte key/payload preserved,negative insert isolation; resource/type/gates/memclear controlled,no game proof

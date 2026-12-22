@@ -1,0 +1,35 @@
+python3 tools/embed_lua_collections.py
+Embedded Lua helpers ready
+5G3: no card-specific C sources
+python3 tools/prepare_new_card_list.py 
+new-card metadata: 0 opt-in cards
+python3 tools/generate_spell_group_map.py
+Original Spell group map: 429 unambiguous; 47 multiple; 30 no primary
+python3 tools/generate_card_group_map.py
+Original all-card group masks: 1459
+python3 tools/generate_lua_original_groups.py
+5G3 original unique native groups: 1322
+python3 tools/generate_original_g1_ids.py
+Native G1 guard: 455 original IDs
+python3 tools/generate_secondary_map.py
+Ordered secondary rows: 941, across 8 original tables
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=136
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+Traceback (most recent call last):
+  File "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/tests/test_lua_allocation_boundaries.py", line 20, in <module>
+    for after in range(40):run([tmp+'/field-actions',mode,str(after)])
+                           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/tests/test_lua_allocation_boundaries.py", line 6, in run
+    def run(args):subprocess.run(args,cwd=ROOT,check=True,timeout=150)
+                  ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.13/subprocess.py", line 577, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['/tmp/tf1-field-actions-8mcul_wm/field-actions', 'runtime', '0']' died with <Signals.SIGABRT: 6>.

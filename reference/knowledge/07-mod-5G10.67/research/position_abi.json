@@ -1,0 +1,29 @@
+{
+  "original_sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "evidence": "STATIC ORIGINAL ABI; HOST TESTED; LIVE PENDING",
+  "helper": "C2A10(actual context, target player, Monster Zone position), original Book of Moon resolver 8CF70",
+  "semantics": "Native FC160 classification, card4957 gate via E0F04, E7FD8 applicability and branches to C2038/C24E4 retained; no universal outcome bool or complete position-change API claimed",
+  "anchors": {
+    "0x8cfec": "0x0c030a84",
+    "0x8cff0": "0x02203021",
+    "0xc2a28": "0x00c09021",
+    "0xc2a38": "0x00a09821",
+    "0xc2a50": "0x0080a021",
+    "0xc2a6c": "0x0c03f058",
+    "0xc2a7c": "0x0c0383c1",
+    "0xc2a80": "0x2404135d",
+    "0xc2a94": "0x0c039ff6",
+    "0xc2af0": "0x0c03080e",
+    "0xc2b08": "0x24070001",
+    "0xc2b0c": "0x0c030939",
+    "0xc2b10": "0x00004021",
+    "0xc2b44": "0x00003821",
+    "0xc2b48": "0x0c030939",
+    "0x7bcf8": "0x0c03080e",
+    "0x7bcfc": "0x24070001",
+    "0x8f4e0": "0x0c03080e",
+    "0x8f4e4": "0x24070001",
+    "0xc2058": "0x08030818"
+  },
+  "reveal": "C2038(ctx,player,position,1), direct callers at7BCF8 (Swords/Dark Piercing Light) and8F4E0 (Book of Taiyou); this is reveal, not manual Flip Summon"
+}

@@ -1,0 +1,33 @@
+{
+  "crc": "PASS",
+  "manifest": "PASS",
+  "privacy": "PASS",
+  "five_heroes": "PASS",
+  "root_makefile": "PASS",
+  "unchanged_product_files": 186,
+  "patch_files": [
+    "CODEX_START_HERE.md",
+    "RAPPORTO_5G10_192.md",
+    "RAPPORTO_5G10_193.md",
+    "RAPPORTO_5G10_194.md",
+    "RAPPORTO_5G10_195.md",
+    "docs/CODEX_HANDOFF/CODEX_PROGRESS.md",
+    "docs/CODEX_HANDOFF/EFFECT_SYSTEM_COVERAGE.md",
+    "docs/CODEX_HANDOFF/KNOWN_BUGS_AND_GUARDS.md",
+    "docs/CODEX_HANDOFF/NATIVE_COMMAND29_SOURCE_REORDER.md",
+    "docs/CODEX_HANDOFF/NATIVE_FIELD_RULE_G1_PROMOTION.md",
+    "docs/CODEX_HANDOFF/NATIVE_RE_MAP.md",
+    "docs/CODEX_HANDOFF/NATIVE_SELECTION_OPERANDS_AND_FIFO.md",
+    "docs/CODEX_HANDOFF/PRIMITIVE_COVERAGE.md",
+    "docs/CODEX_HANDOFF/STATUS_AND_ROADMAP.md",
+    "docs/CODEX_HANDOFF/TESTING.md",
+    "scripts/codex/run_checks.sh",
+    "tests/native_g1_command29_cases.py",
+    "tests/native_g1_selection_cases.py",
+    "tests/test_native_g1_command29_consumer_mips.py",
+    "tests/test_native_g1_command29_fifo_selection_mips.py",
+    "tests/test_native_g1_command29_index_queries_mips.py",
+    "tests/test_native_g1_command29_reorder_arrays_mips.py"
+  ],
+  "zip_sha256": "7edc8e757427516de3a2f5e6006db0183c876362fec0c891aef27b1e53f4e6c9"
+}

@@ -1,0 +1,28 @@
+{
+  "original_sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "evidence": "STATIC ORIGINAL DISASSEMBLY; HOST TESTED; LIVE PENDING",
+  "remove_function": "0xC15C4",
+  "query_function": "0xDA1DC",
+  "arguments": [
+    "target player",
+    "target position",
+    "packed source coordinates",
+    "native removal flag=1"
+  ],
+  "scope": "All class>=6 records on specified target with matching source key; includes dependent modifiers",
+  "anchors": {
+    "0xc15d8": "0xc08821",
+    "0xc15e0": "0xe08021",
+    "0xc15f4": "0xc036877",
+    "0xc15f8": "0x7c473a00",
+    "0xc15fc": "0x5040000d",
+    "0xc1610": "0x34420037",
+    "0xc161c": "0x34420a00",
+    "0xc1628": "0xc0335c0",
+    "0xc162c": "0x3207ffff",
+    "0xda244": "0x3042000f",
+    "0xda248": "0x28430006",
+    "0xda260": "0x14660005",
+    "0xda268": "0x14870003"
+  }
+}

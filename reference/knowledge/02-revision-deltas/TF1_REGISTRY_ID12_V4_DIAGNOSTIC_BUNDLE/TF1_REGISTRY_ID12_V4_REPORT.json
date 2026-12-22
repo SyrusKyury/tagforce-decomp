@@ -1,0 +1,52 @@
+{
+  "revision": "V4 native registry extension + native TF1 load-by-ID",
+  "input_sha256": "3f519d74348a1ec05c66c35624e00d7b2c56ab177cc29282ea4b8da085bb17b5",
+  "output_sha256": "10d41a83f1e8689e56750b5699af27b2c39e4e214a2368ea25a363a6a6843c12",
+  "output_size": 1103710,
+  "registry": {
+    "existing_ids": [
+      8,
+      9,
+      10,
+      11
+    ],
+    "new_entry": {
+      "id": 12,
+      "dir_index": 2,
+      "directory": "gmodule",
+      "filename": "tf",
+      "filename_va": "0xe8a7b",
+      "entry_va": "0xe8b08"
+    },
+    "termination": "0x53104 tests input +8 filename pointer; next existing struct at 0xE8B18 has +8 == 0 and therefore terminates the walk without moving data"
+  },
+  "loader_patch": {
+    "site": "0x5F020",
+    "old": "b 0x5F030; nop",
+    "new": "jal 0x52E28; addiu a0,zero,12",
+    "effect": "TF1 own module manager loads ID12 once after existing ID3/ID7/ID6 startup loads; original retry/yield code at 0x5F028 remains untouched"
+  },
+  "relocations_added": [
+    {
+      "section": ".rel.text",
+      "offset": "0x5F020",
+      "type": "R_MIPS_26"
+    },
+    {
+      "section": ".rel.data",
+      "offset": "0xe8b10",
+      "type": "R_MIPS_32"
+    }
+  ],
+  "vanilla_invariants": {
+    "ID8_11_unchanged": true,
+    "ID9_libduel_draw_unchanged": true,
+    "libduel_eng_filename_unchanged": true,
+    "old_data_cave_0x6F880_untouched": true,
+    "no_custom_kernel_loader": true
+  },
+  "diagnostic": {
+    "TEST_A_INERT": "place inert sidecar bytes as PSP_GAME/USRDIR/gmodule/tf (NO extension). Test tertiary NPC startup only.",
+    "TEST_B_ACTIVE": "only after A passes, replace gmodule/tf with active sidecar bytes; test tertiary startup then Dian +1000 and +1 draw."
+  }
+}

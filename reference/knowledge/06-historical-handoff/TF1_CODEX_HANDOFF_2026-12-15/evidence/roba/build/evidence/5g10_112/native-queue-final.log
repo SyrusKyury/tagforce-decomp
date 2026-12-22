@@ -1,0 +1,1 @@
+PASS original CD700->CE07C->CD8C4->CMD54->RNG/swap: 5 two-command FIFO scenarios, busy retries, shift/reset/no replay,full256 compaction,bit3 handshake,256-slot/truncation/mode3 negatives; UI/copy/packet-callback endpoints controlled,no game proof

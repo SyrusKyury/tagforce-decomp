@@ -1,0 +1,89 @@
+{
+  "evidence": "static instruction-word inventory",
+  "sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "section": {
+    "name": ".text",
+    "address": 0,
+    "file_offset": 96,
+    "size": 1024536
+  },
+  "target": "0xC310C",
+  "direct_call_count": 10,
+  "calls": [
+    {
+      "address": "0x7B730",
+      "file_offset": "0x7B790",
+      "word": "0x0C030C43",
+      "delay_word": "0x00022DC2",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x8975C",
+      "file_offset": "0x897BC",
+      "word": "0x0C030C43",
+      "delay_word": "0x30440001",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x897A0",
+      "file_offset": "0x89800",
+      "word": "0x0C030C43",
+      "delay_word": "0x30440001",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x8D3C4",
+      "file_offset": "0x8D424",
+      "word": "0x0C030C43",
+      "delay_word": "0x00622821",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x90794",
+      "file_offset": "0x907F4",
+      "word": "0x0C030C43",
+      "delay_word": "0x304501FF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x950A0",
+      "file_offset": "0x95100",
+      "word": "0x0C030C43",
+      "delay_word": "0x00022DC2",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x95AC0",
+      "file_offset": "0x95B20",
+      "word": "0x0C030C43",
+      "delay_word": "0x00622821",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x98C24",
+      "file_offset": "0x98C84",
+      "word": "0x0C030C43",
+      "delay_word": "0x30440001",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x98C3C",
+      "file_offset": "0x98C9C",
+      "word": "0x0C030C43",
+      "delay_word": "0x30440001",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xF098C",
+      "file_offset": "0xF09EC",
+      "word": "0x0C030C43",
+      "delay_word": "0x00622821",
+      "nearby_lui_1020": []
+    }
+  ],
+  "limitations": [
+    "Direct aligned JAL words only; indirect calls are not enumerated.",
+    "Nearby LUI 0x1020 is a bounded 96-byte candidate search, not value-flow proof.",
+    "No admission, summon method, or runtime coverage is established."
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "milestone": "5G10.61",
+  "date": "2026-11-12",
+  "baseline": "5G10.60",
+  "native_original_sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "test_suites": {
+    "50_multi": "PASS",
+    "51_subscriptions": "PASS",
+    "52_flip": "PASS",
+    "53_manifest": "PASS",
+    "53_vanilla_heroes": "PASS",
+    "54_default_build": "PASS",
+    "55_release": "PASS",
+    "56_host_packaging": "PASS",
+    "57_standby": "PASS",
+    "58_multi": "PASS",
+    "58_reject_on": "PASS",
+    "59_reject_on": "PASS",
+    "59_symbolic": "PASS",
+    "60_audit": "PASS",
+    "61_release_contract": "PASS"
+  },
+  "total_host_suites": 15,
+  "hero_event_context_scenarios": 40,
+  "original_prx_static_check": "PASS",
+  "six_EU_cardinfo_versions": "PASS",
+  "real_make_stage_cards": "PASS",
+  "make_all_dry_run": "PASS",
+  "PSPDEV_build": "NOT_RUN",
+  "PPSSPP_test": "NOT_RUN",
+  "runtime_proven_baseline": "5G10.56"
+}

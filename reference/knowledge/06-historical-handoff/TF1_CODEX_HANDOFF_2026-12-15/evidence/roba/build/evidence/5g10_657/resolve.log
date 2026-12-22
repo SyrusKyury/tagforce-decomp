@@ -1,0 +1,4 @@
+PASS 5G10.197: 56 native 0x36 dispatch and record cases
+PASS 5G10.282: 16 original CMD42 relation commit cases
+PASS native 5346 slot-11 record producers and commit: 6 cases
+PASS Super Ringiovanimento group-2 resolver: 6 draw-loop contrasts

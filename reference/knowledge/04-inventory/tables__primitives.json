@@ -1,0 +1,1139 @@
+{
+  "schema_version": 1,
+  "taxonomy_version": "TF1-universal-v1",
+  "updated": "2026-10-26",
+  "scope": "Primitive operative riutilizzabili per gli effetti TF1 EU; catalogo di lavoro finito, non prova di enumerazione esaustiva del motore.",
+  "counting_rules": [
+    "Quantità, giocatore, filtro, nome della carta portante e combinazioni di primitive NON creano nuove primitive.",
+    "Una primitiva è un contratto operativo con parametri. Differenze di semantica/evento possono richiedere primitive distinte: spostare, scartare e distruggere non sono equivalenti.",
+    "Attributo/Tipo/Livello/nome sono parametri di change_characteristic; gli ambiti ancora non supportati sono completamenti della stessa primitiva.",
+    "SET ATK/DEF è stat_set; metà/doppio e ATK/DEF sono parametri di stat_scale; le formule per il numero di attacchi sono parametri di attack_allowance.",
+    "PRESENT significa backend riutilizzabile entro il contratto dichiarato, non tutti i casi limite provati. Validazione live separata dall’implementazione.",
+    "PARTIAL significa primitiva già esistente con estensioni di codice mancanti; non è assente e non va ritestata da zero.",
+    "ABSENT significa nessun adapter autonomo per il contratto; il comportamento può esistere nel gioco vanilla.",
+    "Totali riferiti solo alla versione di questo perimetro; modificare il perimetro richiede una nuova versione e una motivazione."
+  ],
+  "states": {
+    "PRESENT": "Presente nel contratto dichiarato",
+    "PARTIAL": "Presente ma da completare",
+    "ABSENT": "Adapter assente"
+  },
+  "primitives": [
+    {
+      "id": "draw",
+      "label": "Pescare",
+      "implementation": "PRESENT",
+      "contract": "Pescare N carte per un giocatore usando il motore nativo.",
+      "parameters": [
+        "N",
+        "giocatore"
+      ],
+      "available_today": "Pesca parametrica; quantità e giocatore non creano nuove primitive.",
+      "missing_to_close": "",
+      "evidence_ids": [
+        "source_counter_cost",
+        "redraw_both_hands"
+      ],
+      "source_refs": [
+        "include/tf1_api.h"
+      ]
+    },
+    {
+      "id": "shuffle",
+      "label": "Mescolare il Deck",
+      "implementation": "PRESENT",
+      "contract": "Mescolare il Deck del giocatore senza cambiarne il contenuto.",
+      "parameters": [
+        "giocatore"
+      ],
+      "available_today": "Adapter nativo disponibile.",
+      "missing_to_close": "",
+      "evidence_ids": [
+        "deck_shuffle"
+      ],
+      "source_refs": [
+        "include/tf1_field_set.h"
+      ]
+    },
+    {
+      "id": "move",
+      "label": "Spostare carte fra zone",
+      "implementation": "PARTIAL",
+      "contract": "Spostare copie fisiche mantenendone identità, proprietario e destinazione.",
+      "parameters": [
+        "carte",
+        "zona origine",
+        "zona destinazione",
+        "cima/fondo/mescola",
+        "visibilità"
+      ],
+      "available_today": "Molte rotte terreno/Mano/Deck/GY/Bandite/Fusion Deck già provate.",
+      "missing_to_close": "Unificare le rotte ancora non esposte e gli spostamenti di gruppi; non ricontare ogni zona come una primitiva.",
+      "evidence_ids": [
+        "deck_to_hand",
+        "field_to_hand",
+        "field_send_gy",
+        "field_banish_pure",
+        "field_to_deck_bottom",
+        "field_to_deck_top",
+        "gy_shuffle_deck",
+        "banished_to_hand",
+        "fusion_deck_to_gy",
+        "deck_banish_facedown",
+        "opponent_hand_selected_shuffle",
+        "gy_selected_banish"
+      ],
+      "source_refs": [
+        "include/tf1_api.h",
+        "include/tf1_deck_tools.h"
+      ]
+    },
+    {
+      "id": "destroy",
+      "label": "Distruggere",
+      "implementation": "PRESENT",
+      "contract": "Distruggere le carte applicando eventi, protezioni e destinazioni native.",
+      "parameters": [
+        "carte",
+        "destinazione consentita"
+      ],
+      "available_today": "Distruzione individuale e a maschera, anche distruzione+banimento.",
+      "missing_to_close": "",
+      "evidence_ids": [
+        "destroy_banish",
+        "monster_batch_destroy",
+        "spell_trap_batch_destroy"
+      ],
+      "source_refs": [
+        "include/tf1_api.h",
+        "include/tf1_field_set.h"
+      ]
+    },
+    {
+      "id": "discard",
+      "label": "Scartare",
+      "implementation": "PRESENT",
+      "contract": "Scartare carte dalla Mano con semantica di scarto.",
+      "parameters": [
+        "carte/quantità",
+        "giocatore",
+        "selezione/casuale"
+      ],
+      "available_today": "Scarto scelto, casuale e di entrambe le Mani; non semplice invio al GY.",
+      "missing_to_close": "",
+      "evidence_ids": [
+        "hand_selected_discard",
+        "discard_random_opponent",
+        "redraw_both_hands"
+      ],
+      "source_refs": [
+        "include/tf1_deck_tools.h",
+        "include/tf1_resolution_inputs.h"
+      ]
+    },
+    {
+      "id": "release",
+      "label": "Rilasciare / tributare",
+      "implementation": "PARTIAL",
+      "contract": "Rilasciare carte come costo o operazione di risoluzione.",
+      "parameters": [
+        "carte",
+        "causa costo/effetto"
+      ],
+      "available_today": "Rilascio come costo già disponibile; rilascio in risoluzione con maschera e contesto reale implementato. Percorso del bundle backend_diversified confermato dall’utente.",
+      "missing_to_close": "Profili di autorizzazione per rilasci avversari e ricevute degli esiti; supporto generale oltre i release gates nativi.",
+      "evidence_ids": [
+        "release_cost",
+        "source_counter_release_cost",
+        "release_effect_group"
+      ],
+      "source_refs": [
+        "include/tf1_api.h",
+        "include/tf1_monster_tools.h",
+        "include/tf1_field_set.h"
+      ]
+    },
+    {
+      "id": "special_summon",
+      "label": "Evocare Specialmente",
+      "implementation": "PARTIAL",
+      "contract": "Evocazione Speciale con autorizzazione, posizione e provenienza corrette.",
+      "parameters": [
+        "carte",
+        "origine",
+        "destinatario",
+        "posizione",
+        "profilo di autorizzazione"
+      ],
+      "available_today": "Mano/Deck/GY/Bandite, coperto/scoperto, destinatario avversario e Fusion Deck in percorsi specifici.",
+      "missing_to_close": "Generalizzare le combinazioni/procedure ancora non esposte e verificare provenienza e interazioni; Fusion/Ritual propri sono procedure distinte.",
+      "evidence_ids": [
+        "gy_special_summon",
+        "deck_special_summon",
+        "banished_special_summon",
+        "hand_special_summon",
+        "deck_recruit_facedown",
+        "deck_summon_opponent",
+        "die_fusion_branch"
+      ],
+      "source_refs": [
+        "include/tf1_api.h",
+        "include/tf1_deck_tools.h"
+      ]
+    },
+    {
+      "id": "normal_summon",
+      "label": "Evocare Normalmente per effetto",
+      "implementation": "PARTIAL",
+      "contract": "Avviare una Evocazione Normale/Posizionamento con tributi, conteggio e permessi corretti.",
+      "parameters": [
+        "mostro",
+        "materiali/tributi",
+        "permesso aggiuntivo"
+      ],
+      "available_today": "Procedura nativa aggiuntiva da Mano e enumerazione per serial implementate. Dian confermato nel percorso riportato dopo la correzione Normal/Set; Tributi e tutti i lifetime non automaticamente certificati.",
+      "missing_to_close": "Generalizzare autorizzazioni e procedure aggiuntive; percorsi con Tributi e lifetime di evocazione da verificare.",
+      "evidence_ids": [
+        "additional_normal_summon"
+      ],
+      "source_refs": [
+        "include/tf1_authoring_protocols.h",
+        "src/tf1_authoring_protocols.c"
+      ]
+    },
+    {
+      "id": "fusion_summon",
+      "label": "Evocare per Fusione con materiali",
+      "implementation": "ABSENT",
+      "contract": "Selezionare e pagare materiali ed eseguire una vera Evocazione per Fusione.",
+      "parameters": [
+        "ricetta",
+        "materiali",
+        "mostro Fusione"
+      ],
+      "available_today": "Evocare dal Fusion Deck senza materiali non soddisfa questo contratto.",
+      "missing_to_close": "Procedura completa, restrizioni e storia di evocazione.",
+      "evidence_ids": [
+        "fusion_material_procedure"
+      ],
+      "source_refs": []
+    },
+    {
+      "id": "ritual_summon",
+      "label": "Evocare tramite Rituale",
+      "implementation": "ABSENT",
+      "contract": "Pagare materiali e avviare un Rituale valido.",
+      "parameters": [
+        "mostro",
+        "materiali",
+        "requisito livelli"
+      ],
+      "available_today": "Nessun adapter universale attuale.",
+      "missing_to_close": "Procedura completa e relative autorizzazioni.",
+      "evidence_ids": [
+        "ritual_material_procedure"
+      ],
+      "source_refs": []
+    },
+    {
+      "id": "create_token",
+      "label": "Creare Segnamostro",
+      "implementation": "PARTIAL",
+      "contract": "Creare N Segnamostro con caratteristiche e posizione dichiarate.",
+      "parameters": [
+        "N",
+        "destinatario",
+        "posizione",
+        "ATK/DEF",
+        "Tipo/Attributo/nome"
+      ],
+      "available_today": "Singola Pecora e batch parametrico due Token scoperti Attacco1100/700 confermati live; difetto posizione/statistiche chiuso.",
+      "missing_to_close": "Definizione delle caratteristiche oltre la base Pecora e procedure personalizzate dei Token.",
+      "evidence_ids": [
+        "single_sheep_token",
+        "parameterized_token_batch",
+        "arbitrary_token_properties"
+      ],
+      "source_refs": [
+        "include/tf1_composition_tools.h"
+      ]
+    },
+    {
+      "id": "set_spell_trap",
+      "label": "Settare Magie/Trappole per effetto",
+      "implementation": "PARTIAL",
+      "contract": "Posizionare una carta in una zona S/T applicando le regole di Set.",
+      "parameters": [
+        "carta",
+        "origine",
+        "zona destinazione"
+      ],
+      "available_today": "Set dal Deck di Magia non-Terreno osservato. Adapter Hand/Deck/GY per Magie non-Terreno e Trappole implementato; nuova prova Hand Trap.",
+      "missing_to_close": "Terreno, sovrascrittura e permessi di Set/attivazione nelle combinazioni non esposte.",
+      "evidence_ids": [
+        "set_deck_spell",
+        "set_selected_hand_trap"
+      ],
+      "source_refs": [
+        "include/tf1_deck_tools.h",
+        "include/tf1_authoring_protocols.h"
+      ]
+    },
+    {
+      "id": "change_control",
+      "label": "Cambiare / scambiare controllo",
+      "implementation": "PARTIAL",
+      "contract": "Trasferire il controllo con durata e ripristino definiti, incluso scambio di zone occupate.",
+      "parameters": [
+        "carte",
+        "controllore",
+        "durata",
+        "politica di ripristino"
+      ],
+      "available_today": "Temporaneo e scambio provati; controllo persistente per copia classe5 implementato, live pendente. Percorso del bundle backend_diversified confermato dall’utente.",
+      "missing_to_close": "Politiche legate alla fonte, sovrapposizioni e precedenze; lifecycle persistente con copertura/uscita dal terreno da verificare.",
+      "evidence_ids": [
+        "control_temporary",
+        "exchange_selected_pair",
+        "stacked_control",
+        "control_persistent_instance"
+      ],
+      "source_refs": [
+        "include/tf1_control.h",
+        "include/tf1_exchange.h"
+      ]
+    },
+    {
+      "id": "change_position",
+      "label": "Cambiare posizione e stato scoperto/coperto",
+      "implementation": "PRESENT",
+      "contract": "Cambiare la posizione applicando i gate e gli eventi nativi.",
+      "parameters": [
+        "mostro",
+        "Attacco/Difesa",
+        "scoperto/coperto",
+        "causa"
+      ],
+      "available_today": "Cambio Attacco/Difesa, copertura e scoperta disponibili; i valori non sono nuove primitive.",
+      "missing_to_close": "",
+      "evidence_ids": [
+        "defense_to_attack",
+        "attack_to_defense",
+        "set_monster_facedown",
+        "reveal_monster"
+      ],
+      "source_refs": [
+        "include/tf1_position.h"
+      ]
+    },
+    {
+      "id": "stat_add",
+      "label": "Aggiungere / sottrarre ATK e DEF",
+      "implementation": "PRESENT",
+      "contract": "Applicare una variazione numerica, distinta da impostazione o moltiplicazione.",
+      "parameters": [
+        "bersagli",
+        "ATK/DEF/entrambi",
+        "delta",
+        "durata supportata"
+      ],
+      "available_today": "Bonus/riduzioni, accumulo, fine turno e durata mentre scoperto già coperti.",
+      "missing_to_close": "",
+      "evidence_ids": [
+        "stats_add_end_turn",
+        "stats_onlyface",
+        "stats_onlyface_repeat_stack",
+        "zone_count_stats"
+      ],
+      "source_refs": [
+        "include/tf1_stats.h"
+      ]
+    },
+    {
+      "id": "stat_set",
+      "label": "Impostare statistiche",
+      "implementation": "PARTIAL",
+      "contract": "Impostare ATK/DEF nel livello scelto del calcolo, senza approssimarlo con un delta.",
+      "parameters": [
+        "bersaglio",
+        "ATK/DEF",
+        "valore",
+        "livello originale/corrente",
+        "durata"
+      ],
+      "available_today": "SET del livello corrente implementato, live pendente. Percorso del bundle backend_diversified confermato dall’utente.",
+      "missing_to_close": "Override generico del livello originale e precedenze fra più trasformazioni.",
+      "evidence_ids": [
+        "stats_set_current_atk",
+        "stats_set_current_def"
+      ],
+      "source_refs": [
+        "include/tf1_advanced_effects.h"
+      ]
+    },
+    {
+      "id": "stat_scale",
+      "label": "Moltiplicare / dividere statistiche",
+      "implementation": "PARTIAL",
+      "contract": "Applicare un fattore con livello e arrotondamento dichiarati.",
+      "parameters": [
+        "bersaglio",
+        "ATK/DEF",
+        "fattore",
+        "livello originale/corrente",
+        "arrotondamento"
+      ],
+      "available_today": "Metà ATK originale provato; metà/doppio ATK corrente e metà DEF corrente implementati. Percorso del bundle backend_diversified confermato dall’utente.",
+      "missing_to_close": "Fattore generico e doppio DEF corrente, oltre le trasformazioni attualmente esposte.",
+      "evidence_ids": [
+        "stats_half_original_atk",
+        "stats_half_current_atk",
+        "stats_double_current_atk",
+        "stats_half_current_def",
+        "stats_double_current_def"
+      ],
+      "source_refs": [
+        "include/tf1_monster_rules.h",
+        "include/tf1_advanced_effects.h"
+      ]
+    },
+    {
+      "id": "stat_swap",
+      "label": "Scambiare ATK e DEF",
+      "implementation": "PARTIAL",
+      "contract": "Scambiare i due valori nel livello dichiarato.",
+      "parameters": [
+        "bersaglio",
+        "livello originale/corrente",
+        "durata"
+      ],
+      "available_today": "Originali già provati; scambio dei correnti implementato nel livello nativo con test assembly, live pendente. Percorso del bundle backend_diversified confermato dall’utente.",
+      "missing_to_close": "Durate ulteriori e precedenze con altre trasformazioni non ancora esposte; non ripetere lo scambio degli originali.",
+      "evidence_ids": [
+        "stats_swap_original",
+        "stats_swap_current"
+      ],
+      "source_refs": [
+        "include/tf1_monster_rules.h",
+        "include/tf1_advanced_effects.h"
+      ]
+    },
+    {
+      "id": "change_characteristic",
+      "label": "Cambiare caratteristiche della carta",
+      "implementation": "PARTIAL",
+      "contract": "Modificare una proprietà dichiarata senza cambiare identità fisica.",
+      "parameters": [
+        "bersaglio",
+        "proprietà Tipo/Attributo/Livello/nome",
+        "valore",
+        "durata"
+      ],
+      "available_today": "Attributo fonte, cambio Tipo (Drago) e Livelli in Mano già provati. Implementati setter FIELD di Livello1..12 e Tipo1..21 con consumer propri; backend generico Tipo non confermato live e nessun nuovo test richiesto per il solo parametro Tipo. Livello sul terreno confermato nel percorso Curry del26 ottobre; nessuna conferma aggiuntiva attribuita alle precedenze.",
+      "missing_to_close": "Modifica/copia del nome, precedenze fra caratteristiche e procedure non esposte. Non ripetere Livello sul terreno base o cambio Tipo con un altro valore senza difetto concreto.",
+      "evidence_ids": [
+        "source_attribute_choice",
+        "type_dragon",
+        "hand_level_exact",
+        "hand_levels_reduce",
+        "arbitrary_type",
+        "field_level"
+      ],
+      "source_refs": [
+        "include/tf1_monster_rules.h",
+        "include/tf1_extended_tools.h",
+        "include/tf1_deck_tools.h",
+        "include/tf1_capability_extensions.h"
+      ]
+    },
+    {
+      "id": "copy_effect",
+      "label": "Copiare / sostituire effetti",
+      "implementation": "ABSENT",
+      "contract": "Copiare o sostituire il comportamento di un effetto con contesto e ammissione validi.",
+      "parameters": [
+        "fonte",
+        "destinatario",
+        "effetti",
+        "durata"
+      ],
+      "available_today": "Nessun adapter generale; non usare contesti falsificati o semplici puntatori a callback.",
+      "missing_to_close": "Copia sicura di comportamento, costi, trigger e ciclo di vita.",
+      "evidence_ids": [
+        "name_effect_copy"
+      ],
+      "source_refs": []
+    },
+    {
+      "id": "negate_effect",
+      "label": "Annullare attivazioni / effetti",
+      "implementation": "PARTIAL",
+      "contract": "Annullare l’attivazione o l’effetto nel contesto corretto; distruzione separata.",
+      "parameters": [
+        "contesto/bersaglio",
+        "tipo di negazione",
+        "durata"
+      ],
+      "available_today": "Risposta Contro-Trappola+destroy e negazione nativa dei mostri in Difesa provate.",
+      "missing_to_close": "Negate-only, distinzione attivazione/effetto e destinatari/finestre generiche.",
+      "evidence_ids": [
+        "counter_response_native",
+        "negate_defense_monsters",
+        "negate_only"
+      ],
+      "source_refs": [
+        "include/tf1_chain.h",
+        "include/tf1_monster_tools.h"
+      ]
+    },
+    {
+      "id": "negate_summon",
+      "label": "Annullare un’evocazione",
+      "implementation": "ABSENT",
+      "contract": "Intercettare e annullare una procedura di evocazione nella finestra valida.",
+      "parameters": [
+        "procedura",
+        "finestra",
+        "destinazione"
+      ],
+      "available_today": "Nessun adapter generale attuale.",
+      "missing_to_close": "Ammissione e operazione di annullamento dell’evocazione.",
+      "evidence_ids": [
+        "negate_summon"
+      ],
+      "source_refs": []
+    },
+    {
+      "id": "cancel_attack",
+      "label": "Annullare un attacco in corso",
+      "implementation": "ABSENT",
+      "contract": "Annullare un attacco già dichiarato; distinto dal vietarne la dichiarazione.",
+      "parameters": [
+        "attacco",
+        "gestione Battle Phase"
+      ],
+      "available_today": "Il blocco attacco già provato non annulla automaticamente un attacco in corso.",
+      "missing_to_close": "Adapter per il contesto di attacco e la sua finestra.",
+      "evidence_ids": [],
+      "source_refs": [
+        "include/tf1_attack.h"
+      ]
+    },
+    {
+      "id": "redirect_attack",
+      "label": "Cambiare il bersaglio di un attacco",
+      "implementation": "ABSENT",
+      "contract": "Riassegnare un attacco in corso a un bersaglio legale.",
+      "parameters": [
+        "attacco",
+        "nuovo bersaglio"
+      ],
+      "available_today": "Nessun adapter generale attuale.",
+      "missing_to_close": "Identità dell’attacco, cambio bersaglio e rivalidazione.",
+      "evidence_ids": [],
+      "source_refs": []
+    },
+    {
+      "id": "restrict_action",
+      "label": "Consentire / vietare azioni",
+      "implementation": "PARTIAL",
+      "contract": "Applicare una restrizione di regola su giocatori o carte per una durata.",
+      "parameters": [
+        "azione",
+        "soggetti",
+        "durata",
+        "condizione"
+      ],
+      "available_today": "Gate posizione, rilascio, controllo, bersagliamento, banimento, attacco e lock S/T già coperti.",
+      "missing_to_close": "Generalizzare le azioni/zone non esposte e le precedenze; non ripetere tutti i gate già provati.",
+      "evidence_ids": [
+        "restrict_manual_position",
+        "restrict_release",
+        "restrict_control_change",
+        "restrict_targeting",
+        "restrict_field_banish",
+        "prevent_attack",
+        "prevent_player_attacks",
+        "lock_spell_trap_activation_set"
+      ],
+      "source_refs": [
+        "include/tf1_restrictions.h",
+        "include/tf1_extended_tools.h"
+      ]
+    },
+    {
+      "id": "protect_destruction",
+      "label": "Impedire la distruzione",
+      "implementation": "PARTIAL",
+      "contract": "Proteggere carte dalla distruzione secondo causa e fonte specificate.",
+      "parameters": [
+        "carte",
+        "causa battaglia/effetto",
+        "fonte",
+        "durata"
+      ],
+      "available_today": "Protezione per effetto nel gate provata; ramo individuale di battaglia implementato. Percorso del bundle backend_diversified confermato dall’utente.",
+      "missing_to_close": "Copertura dei percorsi che bypassano i gate e interazioni non ancora esposte.",
+      "evidence_ids": [
+        "restrict_effect_destruction",
+        "battle_survive_individual",
+        "player_battle_protection"
+      ],
+      "source_refs": [
+        "include/tf1_restrictions.h",
+        "include/tf1_advanced_effects.h"
+      ]
+    },
+    {
+      "id": "effect_immunity",
+      "label": "Rendere immuni agli effetti",
+      "implementation": "ABSENT",
+      "contract": "Escludere applicazione di effetti in base alla fonte, senza confonderlo con non bersagliabile.",
+      "parameters": [
+        "destinatari",
+        "fonti",
+        "durata"
+      ],
+      "available_today": "I divieti di bersaglio/distruzione non sono immunità completa.",
+      "missing_to_close": "Immunità selettiva con copertura delle effettive applicazioni.",
+      "evidence_ids": [
+        "selective_immunity"
+      ],
+      "source_refs": []
+    },
+    {
+      "id": "gain_lp",
+      "label": "Guadagnare LP",
+      "implementation": "PRESENT",
+      "contract": "Aumentare LP tramite operazione nativa.",
+      "parameters": [
+        "giocatore",
+        "quantità"
+      ],
+      "available_today": "Percorso stabile già confermato; nessun nuovo test di quantità.",
+      "missing_to_close": "",
+      "evidence_ids": [
+        "lp_gain"
+      ],
+      "source_refs": [
+        "include/tf1_api.h"
+      ]
+    },
+    {
+      "id": "deal_effect_damage",
+      "label": "Infliggere danno da effetto",
+      "implementation": "PRESENT",
+      "contract": "Instradare danno da effetto con fonte e regole native.",
+      "parameters": [
+        "giocatore",
+        "quantità",
+        "fonte"
+      ],
+      "available_today": "Adapter nativo implementato e verificato localmente; prova live non attribuita.",
+      "missing_to_close": "",
+      "evidence_ids": [],
+      "source_refs": [
+        "include/tf1_damage.h",
+        "src/tf1_damage.c",
+        "tests/test_damage.c"
+      ]
+    },
+    {
+      "id": "modify_battle_damage",
+      "label": "Modificare il danno di battaglia",
+      "implementation": "ABSENT",
+      "contract": "Alterare il danno della battaglia in corso indipendentemente dalla distruzione.",
+      "parameters": [
+        "battaglia",
+        "operazione/fattore",
+        "destinatario"
+      ],
+      "available_today": "Esiste una protezione globale accoppiata tipo Waboku, non un adapter generale indipendente.",
+      "missing_to_close": "Valore/fattore, prevenzione o deviazione nel corretto livello di calcolo.",
+      "evidence_ids": [
+        "battle_targets_damage"
+      ],
+      "source_refs": [
+        "include/tf1_player_rules.h"
+      ]
+    },
+    {
+      "id": "modify_counters",
+      "label": "Modificare segnalini",
+      "implementation": "PARTIAL",
+      "contract": "Aggiungere, rimuovere o trasferire N segnalini del tipo dichiarato.",
+      "parameters": [
+        "carta",
+        "tipo/canale",
+        "delta/quantità"
+      ],
+      "available_today": "Aggiunta/rimozione/pagamento canale nativo provati; trasferimento tra copie con preflight implementato. Percorso del bundle backend_diversified confermato dall’utente.",
+      "missing_to_close": "Canali/tipi ulteriori e garanzie sugli esiti concorrenti; la quantità non crea nuove primitive.",
+      "evidence_ids": [
+        "native_counter_delta",
+        "source_counter_cost",
+        "counter_channels",
+        "counter_transfer"
+      ],
+      "source_refs": [
+        "include/tf1_counters.h"
+      ]
+    },
+    {
+      "id": "attack_allowance",
+      "label": "Definire gli attacchi consentiti",
+      "implementation": "PARTIAL",
+      "contract": "Definire limite e politica dei bersagli conservando la storia nativa.",
+      "parameters": [
+        "attaccante",
+        "N/formula",
+        "bersagli ammessi",
+        "ripetizioni",
+        "durata"
+      ],
+      "available_today": "Due attacchi provato; ogni mostro, per Equip/GY e limiteN implementati. Percorso del bundle backend_diversified confermato dall’utente.",
+      "missing_to_close": "Precedenze e composizione fra politiche, storia già iniziata e interazioni intrinseche; live nuovi rami.",
+      "evidence_ids": [
+        "attack_twice",
+        "battle_attack_each",
+        "battle_attack_per_equip",
+        "battle_attack_per_gy_copy",
+        "battle_attack_cap"
+      ],
+      "source_refs": [
+        "include/tf1_monster_rules.h",
+        "include/tf1_advanced_effects.h"
+      ]
+    },
+    {
+      "id": "piercing",
+      "label": "Applicare perforazione",
+      "implementation": "PARTIAL",
+      "contract": "Applicare il danno penetrante ai soggetti dichiarati.",
+      "parameters": [
+        "soggetti",
+        "durata"
+      ],
+      "available_today": "Politica nativa a livello giocatore provata. Grant per singolo destinatario e consumer battle43198 confermati nel percorso Scintille riportato il26 ottobre.",
+      "missing_to_close": "Generalizzazione a insiemi, composizione delle politiche e interazioni non ancora esposte; non ripetere il caso individuale già accettato.",
+      "evidence_ids": [
+        "player_piercing",
+        "individual_piercing"
+      ],
+      "source_refs": [
+        "include/tf1_player_rules.h",
+        "include/tf1_capability_extensions.h"
+      ]
+    },
+    {
+      "id": "inspect_cards",
+      "label": "Mostrare / ispezionare carte",
+      "implementation": "PARTIAL",
+      "contract": "Mostrare un insieme di carte al giocatore dichiarato e ripristinarne la visibilità.",
+      "parameters": [
+        "carte/zona",
+        "osservatore",
+        "durata visibilità"
+      ],
+      "available_today": "Mano avversaria e cima Deck avversario provate.",
+      "missing_to_close": "Rivelazione/ispezione generale di insiemi e visibilità persistente.",
+      "evidence_ids": [
+        "inspect_opponent_hand",
+        "inspect_opponent_deck_top",
+        "public_reveal_selected"
+      ],
+      "source_refs": [
+        "include/tf1_native_procedures.h",
+        "include/tf1_monster_tools.h",
+        "include/tf1_authoring_protocols.h"
+      ]
+    },
+    {
+      "id": "reorder_cards",
+      "label": "Riordinare carte note nel Deck",
+      "implementation": "PRESENT",
+      "contract": "Scegliere l’ordine delle prime N carte del Deck tramite UI nativa.",
+      "parameters": [
+        "giocatore",
+        "N",
+        "ordine"
+      ],
+      "available_today": "Riordino del prefisso disponibile nei limiti nativi1..32; le quantità non sono nuove primitive.",
+      "missing_to_close": "",
+      "evidence_ids": [
+        "deck_reorder_top"
+      ],
+      "source_refs": [
+        "include/tf1_deck_tools.h"
+      ]
+    },
+    {
+      "id": "random_result",
+      "label": "Ottenere un risultato casuale nativo",
+      "implementation": "PRESENT",
+      "contract": "Eseguire il protocollo nativo di moneta/dado.",
+      "parameters": [
+        "moneta/dado",
+        "giocatore"
+      ],
+      "available_today": "Moneta con previsione e dado disponibili; ripetizioni non sono nuove primitive.",
+      "missing_to_close": "",
+      "evidence_ids": [
+        "coin_guess",
+        "die_roll"
+      ],
+      "source_refs": [
+        "include/tf1_resolution_inputs.h"
+      ]
+    },
+    {
+      "id": "declare_value",
+      "label": "Dichiarare un valore / nome",
+      "implementation": "PARTIAL",
+      "contract": "Acquisire una dichiarazione in un dominio valido.",
+      "parameters": [
+        "dominio",
+        "valori ammessi",
+        "giocatore",
+        "testo"
+      ],
+      "available_today": "Nome carta, Livello1–12 e Attributo in procedure specifiche.",
+      "missing_to_close": "Domini/intervalli e testi generici senza spostare il momento della dichiarazione.",
+      "evidence_ids": [
+        "declare_level",
+        "name_count_mill",
+        "source_attribute_choice"
+      ],
+      "source_refs": [
+        "include/tf1_resolution_inputs.h",
+        "include/tf1_expansion_tools.h"
+      ]
+    },
+    {
+      "id": "select_cards",
+      "label": "Selezionare carte / bersagli",
+      "implementation": "PARTIAL",
+      "contract": "Scegliere copie fisiche con cardinalità e vincoli, rivalidate in risoluzione.",
+      "parameters": [
+        "zone",
+        "filtro",
+        "min/max",
+        "ruoli",
+        "giocatore che sceglie"
+      ],
+      "available_today": "Campo, fuori campo,2 esatte/fino a2 e ruoli ordinati coperti. Percorso misto FIELD→OFFFIELD con CardRefs preservati confermato. Coppia FIELD dipendente confermata nel percorso Pozione riportato; nessuna prova negativa non descritta attribuita.",
+      "missing_to_close": "Cardinalità e gruppi misti generici, scelte dell’avversario e relazioni oltre una coppia FIELD; esclusione vicoli ciechi/invalidazione in catena non descritti separatamente nel resoconto.",
+      "evidence_ids": [
+        "selection_exact_two",
+        "selection_up_to_two",
+        "spell_trap_target",
+        "exchange_selected_pair",
+        "selection_general",
+        "selection_field_then_offfield",
+        "equipment_source_selection",
+        "dependent_field_pair"
+      ],
+      "source_refs": [
+        "include/tf1_card_program.h",
+        "include/tf1_field_roles.h",
+        "include/tf1_authoring_protocols.h",
+        "include/tf1_dependent_selection.h"
+      ]
+    },
+    {
+      "id": "choose_modes",
+      "label": "Scegliere effetti da una lista",
+      "implementation": "PARTIAL",
+      "contract": "Scegliere K modalità su N nel momento corretto con disponibilità e stato per attivazione.",
+      "parameters": [
+        "N",
+        "K",
+        "ripetizioni",
+        "ordine",
+        "momento",
+        "etichette"
+      ],
+      "available_today": "Una modalità all’attivazione/in risoluzione e K distinte provate. Esecuzione di entrambi i modi ordinati riportata, risultati numerici dei due ordini non dettagliati. Nel nuovo Anima il ramo posizione funziona; il ramo rilascio non ottiene il controllo avversario: difetto aperto.",
+      "missing_to_close": "Testi custom e costi/bersagli indipendenti per ciascuna modalità.",
+      "evidence_ids": [
+        "mode_activation_one",
+        "mode_resolution_one",
+        "mode_distinct_k_of_n",
+        "modes_custom_text_order",
+        "mode_ordered_choices",
+        "mode_independent_branches"
+      ],
+      "source_refs": [
+        "include/tf1_modes.h",
+        "include/tf1_authoring_protocols.h"
+      ]
+    },
+    {
+      "id": "read_state",
+      "label": "Leggere stato e caratteristiche del duello",
+      "implementation": "PARTIAL",
+      "contract": "Interrogare stato nativo identificando copie, proprietà e conteggi.",
+      "parameters": [
+        "soggetto",
+        "proprietà",
+        "zona",
+        "livello originale/corrente"
+      ],
+      "available_today": "Identità, base, conteggi, LP, posizioni e segnalini disponibili; snapshot nativo di ATK/DEF/Tipo/Attributo/Livello effettivi implementato. Percorso del bundle backend_diversified confermato dall’utente.",
+      "missing_to_close": "Dati evento e proprietà effettive delle zone non ancora esposte; letture ricorsive nei provider non supportate.",
+      "evidence_ids": [
+        "read_effective_monster_state"
+      ],
+      "source_refs": [
+        "include/tf1_api.h",
+        "include/tf1_deck_tools.h",
+        "include/tf1_counters.h",
+        "include/tf1_state.h"
+      ]
+    },
+    {
+      "id": "continuous_rule",
+      "label": "Applicare una regola / formula continua",
+      "implementation": "PARTIAL",
+      "contract": "Applicare e rivalutare un contributo finché la fonte/condizione lo permette.",
+      "parameters": [
+        "fonte",
+        "destinatari",
+        "formula/regola",
+        "lifetime"
+      ],
+      "available_today": "Provider statistico nativo e formula dinamica provati. Creazione esplicita di record classe7 con fonte custom implementata; nessuna installazione passiva automatica. Nuova riassegnazione Nero parziale: bonus DEF sugli altri funziona, auto-selezione e trasferimento completo da chiarire.",
+      "missing_to_close": "Creazione/lifecycle generici per nuove Continue/Terreno/Equip/Union e tutte le classi.",
+      "evidence_ids": [
+        "source_formula_native_provider",
+        "source_formula_dynamic",
+        "generic_source_lifecycle",
+        "explicit_continuous_source",
+        "continuous_source_reassignment"
+      ],
+      "source_refs": [
+        "include/tf1_stat_formula.h",
+        "include/tf1_stat_formula_backend.h",
+        "include/tf1_authoring_protocols.h"
+      ]
+    },
+    {
+      "id": "schedule",
+      "label": "Programmare un’operazione futura",
+      "implementation": "PARTIAL",
+      "contract": "Eseguire un’operazione una volta alla scadenza dichiarata.",
+      "parameters": [
+        "operazione",
+        "scadenza",
+        "soggetti",
+        "condizioni"
+      ],
+      "available_today": "Ritorno nativo alla prossima propria Standby provato.",
+      "missing_to_close": "Scheduler e scadenze generiche, cancellazione e memoria delle istanze.",
+      "evidence_ids": [
+        "banish_next_standby",
+        "generic_delays"
+      ],
+      "source_refs": [
+        "include/tf1_native_procedures.h"
+      ]
+    },
+    {
+      "id": "register_trigger",
+      "label": "Registrare un effetto reattivo",
+      "implementation": "PARTIAL",
+      "contract": "Ammettere un effetto su evento/finestra con fonte, obbligatorietà e priorità definite.",
+      "parameters": [
+        "evento",
+        "fonte",
+        "finestra",
+        "condizione",
+        "facoltativo/obbligatorio"
+      ],
+      "available_today": "Riutilizzo di ammissioni native per Flip/battaglia/GY/ignition.",
+      "missing_to_close": "Registrazione generica e dati evento, simultaneità e nuove finestre.",
+      "evidence_ids": [
+        "generic_event_admission",
+        "simultaneous_triggers",
+        "counter_response_native"
+      ],
+      "source_refs": [
+        "include/tf1_card_program.h",
+        "include/tf1_chain.h",
+        "include/tf1_secondary_registry.h"
+      ]
+    },
+    {
+      "id": "replace_operation",
+      "label": "Sostituire un’operazione",
+      "implementation": "ABSENT",
+      "contract": "Intercettare un’operazione e sostituirla con precedenze e scelte corrette.",
+      "parameters": [
+        "operazione originale",
+        "sostituzione",
+        "priorità",
+        "facoltativo"
+      ],
+      "available_today": "Le sostituzioni vanilla sono rispettate; non possiamo ancora definirne di generiche.",
+      "missing_to_close": "Sistema di sostituzioni custom per movimento/distruzione/pesca/danno.",
+      "evidence_ids": [
+        "generic_replacements"
+      ],
+      "source_refs": []
+    },
+    {
+      "id": "usage_limit",
+      "label": "Applicare un limite di utilizzo",
+      "implementation": "PARTIAL",
+      "contract": "Registrare e controllare una quota nel punto di consumo dichiarato.",
+      "parameters": [
+        "soggetto nome/copia/giocatore",
+        "N",
+        "finestra di reset",
+        "punto di consumo"
+      ],
+      "available_today": "Limiti per turno/duello, nome e copia fisica provati. Gruppi logici condivisi fra nomi differenti implementati, con namespace separato.",
+      "missing_to_close": "Tentativi negati e reset ulteriori con integrazione automatica.",
+      "evidence_ids": [
+        "quota_duel_name_player",
+        "quota_duel_physical_copy",
+        "quota_turn_shared",
+        "quota_logical_group"
+      ],
+      "source_refs": [
+        "include/tf1_usage.h",
+        "include/tf1_authoring_protocols.h"
+      ]
+    },
+    {
+      "id": "pay_cost",
+      "label": "Pagare un costo",
+      "implementation": "PARTIAL",
+      "contract": "Verificare e pagare componenti prima della risoluzione con semantica corretta.",
+      "parameters": [
+        "componenti",
+        "quantità",
+        "soggetti",
+        "modalità pagamento"
+      ],
+      "available_today": "LP, rilascio, scarto, mill e segnalini supportati; pagamento da una carta-risorsa distinta dalla fonte implementato. Percorso del bundle backend_diversified confermato dall’utente. Preflight aggregato e report di dispatch di piani composti implementati. Hinotama con piani alternativi riferito funzionante il26 ottobre; i due rami non descritti separatamente.",
+      "missing_to_close": "Altri componenti di costo e ricevute affidabili degli esiti effettivi; rollback non esposto.",
+      "evidence_ids": [
+        "release_cost",
+        "source_counter_cost",
+        "source_counter_release_cost",
+        "deck_mill_exact_cost",
+        "generic_payment_outcomes",
+        "field_counter_payment",
+        "composite_payment_preflight",
+        "alternative_payment_plans"
+      ],
+      "source_refs": [
+        "include/tf1_api.h",
+        "include/tf1_monster_tools.h",
+        "include/tf1_deck_tools.h",
+        "include/tf1_authoring_protocols.h"
+      ]
+    },
+    {
+      "id": "skip_phase_turn",
+      "label": "Saltare fasi / turni",
+      "implementation": "PARTIAL",
+      "contract": "Impedire o saltare una fase/turno nella posizione temporale dichiarata.",
+      "parameters": [
+        "giocatore",
+        "fase/turno",
+        "quando",
+        "numero di applicazioni"
+      ],
+      "available_today": "Politiche native salto prossima pesca e blocco Battle Phase provate.",
+      "missing_to_close": "Politica generale delle altre fasi/turni e scadenze.",
+      "evidence_ids": [
+        "skip_next_draw",
+        "prevent_battle_phase"
+      ],
+      "source_refs": [
+        "include/tf1_player_rules.h",
+        "include/tf1_extended_tools.h"
+      ]
+    },
+    {
+      "id": "end_duel",
+      "label": "Terminare il duello per effetto",
+      "implementation": "ABSENT",
+      "contract": "Dichiarare vittoria/sconfitta/pareggio nel contesto valido.",
+      "parameters": [
+        "esito",
+        "giocatore",
+        "condizione"
+      ],
+      "available_today": "Nessun adapter generale dell’esito da effetto.",
+      "missing_to_close": "Esiti/condizioni alternative native senza simulare la vittoria con LP o Deck vuoto.",
+      "evidence_ids": [
+        "native_rules_more"
+      ],
+      "source_refs": []
+    },
+    {
+      "id": "equip",
+      "label": "Equipaggiare / riassegnare / dis-equipaggiare",
+      "implementation": "PARTIAL",
+      "contract": "Gestire carta Equip/Union, relazione e modificatori con ciclo di vita corretto.",
+      "parameters": [
+        "fonte",
+        "destinatario",
+        "tipo relazione",
+        "operazione"
+      ],
+      "available_today": "Relazioni e modificatori nativi, riassegnazione/rimozione già provate. Consumatori custom Equipment/Union e relazione da fonte-mostro implementati. Percorso custom Union del Bianco riferito funzionante il26 ottobre; fonte esclusa intenzionalmente dai destinatari. Non è una trasformazione completa in Union/Equip.",
+      "missing_to_close": "Procedura completa, più fonti, Union e contributi custom collegati.",
+      "evidence_ids": [
+        "equipment_retarget",
+        "equipment_detach_records",
+        "generic_source_lifecycle",
+        "equipment_formula_custom",
+        "union_formula_custom"
+      ],
+      "source_refs": [
+        "include/tf1_relations.h",
+        "include/tf1_authoring_protocols.h"
+      ]
+    },
+    {
+      "id": "sequence",
+      "label": "Comporre operazioni con esiti e memoria",
+      "implementation": "PARTIAL",
+      "contract": "Riprendere una sequenza per attivazione rispettando condizioni «poi/se lo fai» e identità fisiche.",
+      "parameters": [
+        "passi",
+        "dipendenze",
+        "memoria",
+        "esiti"
+      ],
+      "available_today": "Sequenze specifiche con identità osservata provate; Set→mescola→riscontro copia→bonus Pomodoro confermato, difetto chiuso. Arena per invocazione e ricevute seriali riutilizzabili implementate. Ricevute FIELD e insiemi con maschera esiti parziali implementati, live pendente.",
+      "missing_to_close": "Esiti generali delle operazioni, successi parziali/causalità, composizione di procedure con scratch incompatibili e capacità oltre i limiti dichiarati.",
+      "evidence_ids": [
+        "observed_banish_draw",
+        "observed_recover_disrupt",
+        "observed_source_summon",
+        "observed_set_count_buff",
+        "generic_payment_outcomes",
+        "invocation_physical_receipts",
+        "receipt_set_conjunction"
+      ],
+      "source_refs": [
+        "include/tf1_resolution.h",
+        "include/tf1_composition_tools.h",
+        "include/tf1_authoring_protocols.h"
+      ]
+    }
+  ],
+  "evidence_registry": "coverage/registry.json",
+  "excluded_from_count": [
+    "Effetti originali delle carte",
+    "Registrazioni main/secondary e callback",
+    "Varianti di quantità, giocatore o filtro",
+    "Probe e composizioni di primitive",
+    "Numero di carte nei bundle"
+  ]
+}

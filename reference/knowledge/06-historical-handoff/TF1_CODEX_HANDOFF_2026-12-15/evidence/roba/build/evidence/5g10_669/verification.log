@@ -1,0 +1,3 @@
+PASS 5G10.252: 16 native summon origin caller-to-constructor cases
+PASS 5G10.461: 40 source-zone lookups and constructor projection cases
+PASS Normal Summon material loop and release mask: 10 cases

@@ -1,0 +1,1 @@
+PASS real4BA48 selected-stage frame: 12 two-entry cases,last-active selection,phase init/owner deferral,previous-entry argument,original resolver/reindex,pop101+empty cleanup102/barrier103/default104;2 preflight negatives. Stages0..4/7..100 explicitly skipped;preflight/pop-helper/barrier/constructor/gates controlled,no full scheduler/game proof

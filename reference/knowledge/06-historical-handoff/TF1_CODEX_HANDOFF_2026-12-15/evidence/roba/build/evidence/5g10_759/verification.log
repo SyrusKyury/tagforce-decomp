@@ -1,0 +1,142 @@
++ python3 tests/test_native_event_inventory.py
+PASS static event inventory: exact numeric fields, delay-slot serial, unknown preservation, 500 seeded known-bit trials
++ python3 tests/test_native_draw_consumer_mips.py
+PASS original CMD55 draw consumer: 192 player/Deck/request/Hand cases,UI-busy retries,full physical Deck->Hand transfer,shortfall flag,zero/unknown-phase/redirect negatives; property/UI/visibility/redirect endpoints controlled,no game/event-admission proof
+PASS original BEBFC/BE2B8/CD700 producer: 40 request cases,prevention and native6092 queued-trigger positives/6312 negatives; collector before movement,oversize request schedules but skips collector; queries/batch/trigger admission controlled,no generic draw-event proof
+PASS draw FIFO admission: eight partial, full, blocked, and overdraw contrasts
+PASS six three-draw builder cases with full and partial FIFO admission
+PASS fixed opening draws: six ordered, capacity, and remote-gated cases
+PASS Watapon original resolver+physical Hand lookup: 16 reindex/same-ID/key/capacity/permission cases; synthetic context,constructor controlled,no trigger admission or summon arrival proof
+PASS 5G10.393: four opening hand batches from native producer through FIFO and draw commit
+PASS draw admission and dispatch latch: four empty/nonempty Deck cases
+PASS draw batch boundary: ten dispatcher cases including redirected completion
+PASS draw redirect: four native Fusion Deck commits including cross-side cases
++ python3 tests/test_multi_effect_runtime.py
+python3 tools/embed_lua_collections.py
+Embedded Lua helpers ready
+5G3: no card-specific C sources
+python3 tools/prepare_new_card_list.py 
+new-card metadata: 0 opt-in cards
+python3 tools/generate_spell_group_map.py
+Original Spell group map: 429 unambiguous; 47 multiple; 30 no primary
+python3 tools/generate_card_group_map.py
+Original all-card group masks: 1459
+python3 tools/generate_lua_original_groups.py
+5G3 original unique native groups: 1322
+python3 tools/generate_original_g1_ids.py
+Native G1 guard: 455 original IDs
+python3 tools/generate_secondary_map.py
+Ordered secondary rows: 941, across 8 original tables
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1LUA] card=6310 effects=8
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5G5 card=6310 runtime failure=2 [string "/tmp/tf1-multi-runtime-w5u78uq4/cards/hero-av..."]:1: isolated shuffle
+[TF1M] 5G5 card=6310 runtime failure=2 [string "/tmp/tf1-multi-runtime-w5u78uq4/cards/hero-av..."]:1: isolated
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 duel begin gen=2 text=09000000 scripts=1
+PASS multi-effect: separate files, one G1, exact dispatch, rollback, sibling isolation, duel reset
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1LUA] card=6310 effects=8
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5G5 card=6310 runtime failure=2 [string "/tmp/tf1-multi-runtime-w5u78uq4/cards/hero-av..."]:1: isolated shuffle
+[TF1M] 5G5 card=6310 runtime failure=2 [string "/tmp/tf1-multi-runtime-w5u78uq4/cards/hero-av..."]:1: isolated
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 duel begin gen=2 text=09000000 scripts=1
+PASS multi-effect: separate files, one G1, exact dispatch, rollback, sibling isolation, duel reset
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1LUA] card=6310 invalid effect bundle
+[TF1LUA] file=/tmp/tf1-multi-runtime-w5u78uq4/cards/hero-avian/effects/flip.lua
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1LUA] card=6310 invalid effect bundle
+[TF1LUA] file=/tmp/tf1-multi-runtime-w5u78uq4/cards/hero-avian/effects/flip.lua
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1LUA] card=6310 invalid effect bundle
+[TF1LUA] file=/tmp/tf1-multi-runtime-w5u78uq4/cards/hero-avian/effects/flip.lua
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1LUA] card=6310 invalid effect bundle
+[TF1LUA] file=/tmp/tf1-multi-runtime-w5u78uq4/cards/hero-avian/effects/normal.lua
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1LUA] card=6310 invalid effect bundle
+[TF1LUA] file=/tmp/tf1-multi-runtime-w5u78uq4/cards/hero-avian/effects/special.lua
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1LUA] card=6310 invalid effect bundle
+[TF1LUA] file=/tmp/tf1-multi-runtime-w5u78uq4/cards/hero-avian/effects/special.lua
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1LUA] card=6310 invalid effect bundle
+[TF1LUA] file=/tmp/tf1-multi-runtime-w5u78uq4/cards/hero-avian/effects/flip.lua
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 card=6310 rejected root keys (cost enabled)
+[TF1LUA] card=6310 invalid effect bundle
+[TF1LUA] file=/tmp/tf1-multi-runtime-w5u78uq4/cards/hero-avian/effects/flip.lua
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+PASS generic-only ATK penalties for all four verified record keys
+PASS lifecycle result files with and without G1, deduplication and callback isolation
+PASS full Lua event catalog: 109 symbols compile to exact G1 subscriptions
+PASS reject: unassigned extended code
+PASS reject: out-of-range event code
+PASS reject: generic and specific overlap
+PASS reject: overlapping triggers
+PASS reject: allocation failure
+PASS reject: bad last file
+PASS reject: mixed format
+PASS reject: invalid lifecycle callback
+PASS reject: lifecycle file with invalid native subscription
+PASS reject: empty directory
+PASS reject: unsafe filename
++ python3 tests/test_5g10_67_scoped.py --original originals/gmodule/libduel_eng.prx
+PASS original PRX: four scheduler pointer and nine JAL relocations
+Traceback (most recent call last):
+  File "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/tests/test_5g10_67_scoped.py", line 462, in <module>
+    if args.original:original(args.original)
+                     ~~~~~~~~^^^^^^^^^^^^^^^
+  File "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/tests/test_5g10_67_scoped.py", line 160, in original
+    phase_census_relocations(blob)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/tests/test_5g10_67_scoped.py", line 58, in phase_census_relocations
+    actual = {int(site, 16): int(target, 16) for site, kind, target, *_ in census(blob)
+                                                                           ~~~~~~^^^^^^
+  File "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/scripts/codex/inventory_event_coverage.py", line 553, in census
+    row = evidence[target].get(site, {})
+          ~~~~~~~~^^^^^^^^
+KeyError: 841472

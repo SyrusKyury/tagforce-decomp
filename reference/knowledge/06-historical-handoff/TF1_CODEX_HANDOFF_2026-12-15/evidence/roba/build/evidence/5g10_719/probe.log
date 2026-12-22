@@ -1,0 +1,7 @@
+PASS field-to-hand commit and Graveyard contrast: 16 MIPS cases
+PASS off-field sources into Hand: 32 MIPS cases
+PASS cross-side field sources into Hand: 8 MIPS cases
+PASS keyed field sources into Hand: 16 MIPS cases
+PASS keyed off-field sources into Hand: 32 MIPS cases
+PASS serial-routed CMD 0x41 into Hand: 24 MIPS cases
+PASS CMD 0x32 battle buffer into Hand: 4 MIPS cases

@@ -1,0 +1,527 @@
+21:43:213 Core/System.cpp:634 N[BOOT]: PPSSPP v1.20.4
+21:43:214 Core/System.cpp:378 I[LOADER]: ULES00600 : Yu-Gi-Oh!  GX Tag Force
+21:43:380 TF1Effects   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] module_start PSPModBase path profile=%s
+): "[TF1M] module_start PSPModBase path profile=additive_stats_class2_probe"
+): "[TF1M] module_start PSPModBase path profile=additive_stats_class2_probe"
+21:43:467 TF1Effects   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] TOML-id catalog=%u custom=%u vanilla_effect=%u
+): "[TF1M] TOML-id catalog=7 custom=2 vanilla_effect=5"
+): "[TF1M] TOML-id catalog=7 custom=2 vanilla_effect=5"
+21:43:467 TF1Effects   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5A2 discovered %d cards; native validation still required
+): "[TF1M] 5A2 discovered 2 cards; native validation still required"
+): "[TF1M] 5A2 discovered 2 cards; native validation still required"
+21:43:483 TF1Effects   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5A2 art id=%u kind=%d result=%d bytes=%u
+): "[TF1M] 5A2 art id=4661 kind=0 result=0 bytes=4224"
+): "[TF1M] 5A2 art id=4661 kind=0 result=0 bytes=4224"
+21:43:483 TF1Effects   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5A2 art id=%u kind=%d result=%d bytes=%u
+): "[TF1M] 5A2 art id=4661 kind=1 result=0 bytes=2176"
+): "[TF1M] 5A2 art id=4661 kind=1 result=0 bytes=2176"
+21:43:499 TF1Effects   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5A2 art id=%u kind=%d result=%d bytes=%u
+): "[TF1M] 5A2 art id=4661 kind=2 result=0 bytes=640"
+): "[TF1M] 5A2 art id=4661 kind=2 result=0 bytes=640"
+21:43:516 TF1Effects   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5A2 art id=%u kind=%d result=%d bytes=%u
+): "[TF1M] 5A2 art id=4665 kind=0 result=0 bytes=4224"
+): "[TF1M] 5A2 art id=4665 kind=0 result=0 bytes=4224"
+21:43:516 TF1Effects   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5A2 art id=%u kind=%d result=%d bytes=%u
+): "[TF1M] 5A2 art id=4665 kind=1 result=0 bytes=2176"
+): "[TF1M] 5A2 art id=4665 kind=1 result=0 bytes=2176"
+21:43:532 TF1Effects   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5A2 art id=%u kind=%d result=%d bytes=%u
+): "[TF1M] 5A2 art id=4665 kind=2 result=0 bytes=640"
+): "[TF1M] 5A2 art id=4665 kind=2 result=0 bytes=640"
+21:43:532 TF1Effects   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5A2 art ready count=%u
+): "[TF1M] 5A2 art ready count=2"
+): "[TF1M] 5A2 art ready count=2"
+21:43:549 TF1Effects   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] custom rental unlocks restored=%d (plugin-global)
+): "[TF1M] custom rental unlocks restored=0 (plugin-global)"
+): "[TF1M] custom rental unlocks restored=0 (plugin-global)"
+21:43:549 TF1Effects   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] card DB overlay armed base=%08X image_size=%08X
+): "[TF1M] card DB overlay armed base=08804000 image_size=00638380"
+): "[TF1M] card DB overlay armed base=08804000 image_size=00638380"
+21:43:549 TF1Effects   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] ownership lookup guard install=%d custom_records=%u mode=plugin-state
+): "[TF1M] ownership lookup guard install=0 custom_records=2 mode=plugin-state"
+): "[TF1M] ownership lookup guard install=0 custom_records=2 mode=plugin-state"
+21:43:549 TF1Effects   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] graphics RAM index alias install=%d donor=4007 targets=registry
+): "[TF1M] graphics RAM index alias install=0 donor=4007 targets=registry"
+): "[TF1M] graphics RAM index alias install=0 donor=4007 targets=registry"
+21:43:549 TF1Effects   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] image probe install=%d mode=%s target=4348 donor=4349
+): "[TF1M] image probe install=0 mode=observe-only target=4348 donor=4349"
+): "[TF1M] image probe install=0 mode=observe-only target=4348 donor=4349"
+21:43:549 TF1Effects   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] MainInit worker=%08X
+): "[TF1M] MainInit worker=00000126"
+): "[TF1M] MainInit worker=00000126"
+21:43:549 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5G9.1 pre-Lua CardInfo first count=%u
+): "[TF1M] 5G9.1 pre-Lua CardInfo first count=2"
+): "[TF1M] 5G9.1 pre-Lua CardInfo first count=2"
+21:43:549 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] card DB waiting reason=%d state=%d
+): "[TF1M] card DB waiting reason=3 state=0"
+): "[TF1M] card DB waiting reason=3 state=0"
+21:44:185 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] [5H] CardInfo DB PUBLISHED new_cards=%u
+): "[TF1M] [5H] CardInfo DB PUBLISHED new_cards=2"
+): "[TF1M] [5H] CardInfo DB PUBLISHED new_cards=2"
+21:44:185 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5A1 CardInfo RAM overlay attached count=%u
+): "[TF1M] 5A1 CardInfo RAM overlay attached count=2"
+): "[TF1M] 5A1 CardInfo RAM overlay attached count=2"
+21:44:185 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] card DB PSP arena bytes=%u uid=%d
+): "[TF1M] card DB PSP arena bytes=963448 uid=321"
+): "[TF1M] card DB PSP arena bytes=963448 uid=321"
+21:44:185 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] card DB published root=%08X mask=%u
+): "[TF1M] card DB published root=08BEF71C mask=255"
+): "[TF1M] card DB published root=08BEF71C mask=255"
+21:44:185 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] card DB source lengths name=%u desc=%u
+): "[TF1M] card DB source lengths name=85780 desc=801952"
+): "[TF1M] card DB source lengths name=85780 desc=801952"
+21:44:185 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5A2 CardInfo id=%u slot=%u kind=%u
+): "[TF1M] 5A2 CardInfo id=4661 slot=2480 kind=0"
+): "[TF1M] 5A2 CardInfo id=4661 slot=2480 kind=0"
+21:44:185 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5A2 CardInfo id=%u slot=%u kind=%u
+): "[TF1M] 5A2 CardInfo id=4665 slot=2481 kind=0"
+): "[TF1M] 5A2 CardInfo id=4665 slot=2481 kind=0"
+21:44:185 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5G9.1 pre-Lua CardInfo state=%d attempts=%u
+): "[TF1M] 5G9.1 pre-Lua CardInfo state=1 attempts=64"
+): "[TF1M] 5G9.1 pre-Lua CardInfo state=1 attempts=64"
+21:44:185 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5G9.1 pre-Lua memory free=%u max=%u
+): "[TF1M] 5G9.1 pre-Lua memory free=62352640 max=62195712"
+): "[TF1M] 5G9.1 pre-Lua memory free=62352640 max=62195712"
+21:44:185 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5F1 mem before Lua free=%u max=%u
+): "[TF1M] 5F1 mem before Lua free=62352640 max=62195712"
+): "[TF1M] 5F1 mem before Lua free=62352640 max=62195712"
+21:44:189 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5F1 vm ready lua=%s heap=%u bridge=%u
+): "[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1"
+): "[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1"
+21:44:189 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5G5.2 compile flags: runtime=1
+): "[TF1M] 5G5.2 compile flags: runtime=1"
+): "[TF1M] 5G5.2 compile flags: runtime=1"
+21:44:189 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5G5.2 compile flags: lp_cost=1
+): "[TF1M] 5G5.2 compile flags: lp_cost=1"
+): "[TF1M] 5G5.2 compile flags: lp_cost=1"
+21:44:189 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5G6.1 compile flags: field_query=1
+): "[TF1M] 5G6.1 compile flags: field_query=1"
+): "[TF1M] 5G6.1 compile flags: field_query=1"
+21:44:189 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5F1 vm startup status=%d free=%u max=%u
+): "[TF1M] 5F1 vm startup status=0 free=60255488 max=60098560"
+): "[TF1M] 5F1 vm startup status=0 free=60255488 max=60098560"
+21:44:189 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5G3.2 player recipient enabled (self/opponent)
+): "[TF1M] 5G3.2 player recipient enabled (self/opponent)"
+): "[TF1M] 5G3.2 player recipient enabled (self/opponent)"
+21:44:189 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5G3 original script scan plans=%d
+): "[TF1M] 5G3 original script scan plans=0"
+): "[TF1M] 5G3 original script scan plans=0"
+21:44:225 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1TRIG] card=%u on=monster_summoned GROUP1_ONLY
+): "[TF1TRIG] card=6310 on=monster_summoned GROUP1_ONLY"
+): "[TF1TRIG] card=6310 on=monster_summoned GROUP1_ONLY"
+21:44:225 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5G5 runtime READY card=%u group=%u cost_kind=%u cost_amount=%u
+): "[TF1M] 5G5 runtime READY card=6310 group=3 cost_kind=0 cost_amount=0"
+): "[TF1M] 5G5 runtime READY card=6310 group=3 cost_kind=0 cost_amount=0"
+21:44:225 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5F1 card=%u lua loaded size=%u
+): "[TF1M] 5F1 card=6310 lua loaded size=233"
+): "[TF1M] 5F1 card=6310 lua loaded size=233"
+21:44:227 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1TRIG] card=%u on=monster_summoned GROUP1_ONLY
+): "[TF1TRIG] card=6311 on=monster_summoned GROUP1_ONLY"
+): "[TF1TRIG] card=6311 on=monster_summoned GROUP1_ONLY"
+21:44:227 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5G5 runtime READY card=%u group=%u cost_kind=%u cost_amount=%u
+): "[TF1M] 5G5 runtime READY card=6311 group=3 cost_kind=0 cost_amount=0"
+): "[TF1M] 5G5 runtime READY card=6311 group=3 cost_kind=0 cost_amount=0"
+21:44:227 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5F1 card=%u lua loaded size=%u
+): "[TF1M] 5F1 card=6311 lua loaded size=905"
+): "[TF1M] 5F1 card=6311 lua loaded size=905"
+21:44:250 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1TRIG] card=%u on=monster_summoned GROUP1_ONLY
+): "[TF1TRIG] card=6312 on=monster_summoned GROUP1_ONLY"
+): "[TF1TRIG] card=6312 on=monster_summoned GROUP1_ONLY"
+21:44:250 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5G5 runtime READY card=%u group=%u cost_kind=%u cost_amount=%u
+): "[TF1M] 5G5 runtime READY card=6312 group=3 cost_kind=0 cost_amount=0"
+): "[TF1M] 5G5 runtime READY card=6312 group=3 cost_kind=0 cost_amount=0"
+21:44:250 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5F1 card=%u lua loaded size=%u
+): "[TF1M] 5F1 card=6312 lua loaded size=844"
+): "[TF1M] 5F1 card=6312 lua loaded size=844"
+21:44:251 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1TRIG] card=%u on=monster_summoned GROUP1_ONLY
+): "[TF1TRIG] card=6313 on=monster_summoned GROUP1_ONLY"
+): "[TF1TRIG] card=6313 on=monster_summoned GROUP1_ONLY"
+21:44:251 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5G5 runtime READY card=%u group=%u cost_kind=%u cost_amount=%u
+): "[TF1M] 5G5 runtime READY card=6313 group=3 cost_kind=0 cost_amount=0"
+): "[TF1M] 5G5 runtime READY card=6313 group=3 cost_kind=0 cost_amount=0"
+21:44:251 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5F1 card=%u lua loaded size=%u
+): "[TF1M] 5F1 card=6313 lua loaded size=387"
+): "[TF1M] 5F1 card=6313 lua loaded size=387"
+21:44:252 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1TRIG] card=%u on=monster_summoned GROUP1_ONLY
+): "[TF1TRIG] card=6478 on=monster_summoned GROUP1_ONLY"
+): "[TF1TRIG] card=6478 on=monster_summoned GROUP1_ONLY"
+21:44:252 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5G5 runtime READY card=%u group=%u cost_kind=%u cost_amount=%u
+): "[TF1M] 5G5 runtime READY card=6478 group=3 cost_kind=0 cost_amount=0"
+): "[TF1M] 5G5 runtime READY card=6478 group=3 cost_kind=0 cost_amount=0"
+21:44:252 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5F1 card=%u lua loaded size=%u
+): "[TF1M] 5F1 card=6478 lua loaded size=896"
+): "[TF1M] 5F1 card=6478 lua loaded size=896"
+21:44:252 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1HERO] original effect-only loaded=%d
+): "[TF1HERO] original effect-only loaded=5"
+): "[TF1HERO] original effect-only loaded=5"
+21:44:252 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5G5.1 boot 4348 plan=%u runtime=%u group=%d (expect 1,1,0)
+): "[TF1M] 5G5.1 boot 4348 plan=0 runtime=0 group=-1 (expect 1,1,0)"
+): "[TF1M] 5G5.1 boot 4348 plan=0 runtime=0 group=-1 (expect 1,1,0)"
+21:44:283 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5F1 script scan discovered=%u loaded=%u missing=%u errors=%u
+): "[TF1M] 5F1 script scan discovered=2 loaded=0 missing=2 errors=0"
+): "[TF1M] 5F1 script scan discovered=2 loaded=0 missing=2 errors=0"
+21:44:283 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5F1 WARNING no effect.lua loaded; check installed cards/<ID>/effect.lua
+): "[TF1M] 5F1 WARNING no effect.lua loaded; check installed cards/<ID>/effect.lua"
+): "[TF1M] 5F1 WARNING no effect.lua loaded; check installed cards/<ID>/effect.lua"
+21:44:283 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] ========== 5H.0 STARTUP REPORT ==========
+): "[TF1M] ========== 5H.0 STARTUP REPORT =========="
+): "[TF1M] ========== 5H.0 STARTUP REPORT =========="
+21:44:283 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] [5H] status=%s (native overrides checked at duel load)
+): "[TF1M] [5H] status=READY (native overrides checked at duel load)"
+): "[TF1M] [5H] status=READY (native overrides checked at duel load)"
+21:44:283 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] [5H] new cards TOML accepted=%u rejected=%u
+): "[TF1M] [5H] new cards TOML accepted=2 rejected=0"
+): "[TF1M] [5H] new cards TOML accepted=2 rejected=0"
+21:44:283 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] [5H] NEW id=%u name=%s (metadata validated; DB pending)
+): "[TF1M] [5H] NEW id=4661 name=Custom Dragon (metadata validated; DB pending)"
+): "[TF1M] [5H] NEW id=4661 name=Custom Dragon (metadata validated; DB pending)"
+21:44:283 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] [5H] NEW id=%u name=%s (metadata validated; DB pending)
+): "[TF1M] [5H] NEW id=4665 name=TOML SECOND DRAGON (metadata validated; DB pending)"
+): "[TF1M] [5H] NEW id=4665 name=TOML SECOND DRAGON (metadata validated; DB pending)"
+21:44:283 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] [5H] ART id=%u high=%s medium=%s thumb=%s
+): "[TF1M] [5H] ART id=4661 high=direct medium=direct thumb=direct"
+): "[TF1M] [5H] ART id=4661 high=direct medium=direct thumb=direct"
+21:44:283 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] [5H] ART id=%u high=%s medium=%s thumb=%s
+): "[TF1M] [5H] ART id=4665 high=direct medium=direct thumb=direct"
+): "[TF1M] [5H] ART id=4665 high=direct medium=direct thumb=direct"
+21:44:283 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] [5H] direct assets high=%u medium=%u thumbnail=%u of %u new cards
+): "[TF1M] [5H] direct assets high=2 medium=2 thumbnail=2 of 2 new cards"
+): "[TF1M] [5H] direct assets high=2 medium=2 thumbnail=2 of 2 new cards"
+21:44:283 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] [5H] Lua VM=%s total_loaded=%u new_loaded=%u new_missing=%u original_effects_prepared=%u
+): "[TF1M] [5H] Lua VM=ready total_loaded=5 new_loaded=0 new_missing=2 original_effects_prepared=5"
+): "[TF1M] [5H] Lua VM=ready total_loaded=5 new_loaded=0 new_missing=2 original_effects_prepared=5"
+21:44:283 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] [5H] errors TOML=%u original_Lua=%u new_Lua=%u
+): "[TF1M] [5H] errors TOML=0 original_Lua=0 new_Lua=0"
+): "[TF1M] [5H] errors TOML=0 original_Lua=0 new_Lua=0"
+21:44:283 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] [5H] ORIGINAL id=%u group=%u Lua ready; native override pending
+): "[TF1M] [5H] ORIGINAL id=6310 group=3 Lua ready; native override pending"
+): "[TF1M] [5H] ORIGINAL id=6310 group=3 Lua ready; native override pending"
+21:44:283 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] [5H] ORIGINAL id=%u group=%u Lua ready; native override pending
+): "[TF1M] [5H] ORIGINAL id=6311 group=3 Lua ready; native override pending"
+): "[TF1M] [5H] ORIGINAL id=6311 group=3 Lua ready; native override pending"
+21:44:283 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] [5H] ORIGINAL id=%u group=%u Lua ready; native override pending
+): "[TF1M] [5H] ORIGINAL id=6312 group=3 Lua ready; native override pending"
+): "[TF1M] [5H] ORIGINAL id=6312 group=3 Lua ready; native override pending"
+21:44:283 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] [5H] ORIGINAL id=%u group=%u Lua ready; native override pending
+): "[TF1M] [5H] ORIGINAL id=6313 group=3 Lua ready; native override pending"
+): "[TF1M] [5H] ORIGINAL id=6313 group=3 Lua ready; native override pending"
+21:44:283 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] [5H] ORIGINAL id=%u group=%u Lua ready; native override pending
+): "[TF1M] [5H] ORIGINAL id=6478 group=3 Lua ready; native override pending"
+): "[TF1M] [5H] ORIGINAL id=6478 group=3 Lua ready; native override pending"
+21:44:283 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] ========================================
+): "[TF1M] ========================================"
+): "[TF1M] ========================================"
+21:44:283 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] PSPModBase worker waiting for modduel_eng
+): "[TF1M] PSPModBase worker waiting for modduel_eng"
+): "[TF1M] PSPModBase worker waiting for modduel_eng"
+21:44:283 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] custom card %u rental state=%08X unlocked=%u deck_limit=%u (session-only)
+): "[TF1M] custom card 4661 rental state=00030000 unlocked=0 deck_limit=3 (session-only)"
+): "[TF1M] custom card 4661 rental state=00030000 unlocked=0 deck_limit=3 (session-only)"
+21:44:284 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] custom card %u rental state=%08X unlocked=%u deck_limit=%u (session-only)
+): "[TF1M] custom card 4665 rental state=00030000 unlocked=0 deck_limit=3 (session-only)"
+): "[TF1M] custom card 4665 rental state=00030000 unlocked=0 deck_limit=3 (session-only)"
+21:45:885 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] card DB root diverged mask=%u (expected 255)
+): "[TF1M] card DB root diverged mask=0 (expected 255)"
+): "[TF1M] card DB root diverged mask=0 (expected 255)"
+21:45:886 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5A2 card DB overlay REATTACHED count=%u
+): "[TF1M] 5A2 card DB overlay REATTACHED count=2"
+): "[TF1M] 5A2 card DB overlay REATTACHED count=2"
+23:37:598 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] duel LOADED uid=%08X base=%08X text=%08X
+): "[TF1M] duel LOADED uid=0000016C base=09F5C300 text=000FE1B4"
+): "[TF1M] duel LOADED uid=0000016C base=09F5C300 text=000FE1B4"
+23:37:598 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] secondary image verify=%08X span=%08X rows=941
+): "[TF1M] secondary image verify=00000000 span=00112910 rows=941"
+): "[TF1M] secondary image verify=00000000 span=00112910 rows=941"
+23:37:598 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1MULTI] prepared=%u first=%u
+): "[TF1MULTI] prepared=5 first=6310"
+): "[TF1MULTI] prepared=5 first=6310"
+23:37:598 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1SUB] id=%u N=%u
+): "[TF1SUB] id=6310 N=1"
+): "[TF1SUB] id=6310 N=1"
+23:37:598 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1SUB] id=%u S=%u
+): "[TF1SUB] id=6310 S=1"
+): "[TF1SUB] id=6310 S=1"
+23:37:598 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1SUB] id=%u E=%u
+): "[TF1SUB] id=6310 E=1"
+): "[TF1SUB] id=6310 E=1"
+23:37:598 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1SUB] id=%u N=%u
+): "[TF1SUB] id=6311 N=1"
+): "[TF1SUB] id=6311 N=1"
+23:37:598 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1SUB] id=%u S=%u
+): "[TF1SUB] id=6311 S=1"
+): "[TF1SUB] id=6311 S=1"
+23:37:598 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1SUB] id=%u E=%u
+): "[TF1SUB] id=6311 E=1"
+): "[TF1SUB] id=6311 E=1"
+23:37:598 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1SUB] id=%u N=%u
+): "[TF1SUB] id=6312 N=1"
+): "[TF1SUB] id=6312 N=1"
+23:37:598 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1SUB] id=%u S=%u
+): "[TF1SUB] id=6312 S=1"
+): "[TF1SUB] id=6312 S=1"
+23:37:598 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1SUB] id=%u E=%u
+): "[TF1SUB] id=6312 E=1"
+): "[TF1SUB] id=6312 E=1"
+23:37:599 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1SUB] id=%u N=%u
+): "[TF1SUB] id=6313 N=1"
+): "[TF1SUB] id=6313 N=1"
+23:37:599 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1SUB] id=%u S=%u
+): "[TF1SUB] id=6313 S=1"
+): "[TF1SUB] id=6313 S=1"
+23:37:599 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1SUB] id=%u E=%u
+): "[TF1SUB] id=6313 E=1"
+): "[TF1SUB] id=6313 E=1"
+23:37:599 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1SUB] id=%u N=%u
+): "[TF1SUB] id=6478 N=1"
+): "[TF1SUB] id=6478 N=1"
+23:37:599 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1SUB] id=%u S=%u
+): "[TF1SUB] id=6478 S=1"
+): "[TF1SUB] id=6478 S=1"
+23:37:599 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1SUB] id=%u E=%u
+): "[TF1SUB] id=6478 E=1"
+): "[TF1SUB] id=6478 E=1"
+23:37:599 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1OTHER] normal=%u flip=%u
+): "[TF1OTHER] normal=4 flip=2"
+): "[TF1OTHER] normal=4 flip=2"
+23:37:599 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1OTHER] special=%u
+): "[TF1OTHER] special=3"
+): "[TF1OTHER] special=3"
+23:37:599 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1FLIP] prepared=%u
+): "[TF1FLIP] prepared=2"
+): "[TF1FLIP] prepared=2"
+23:37:599 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1STANDBY] subscribed=%u
+): "[TF1STANDBY] subscribed=5"
+): "[TF1STANDBY] subscribed=5"
+23:37:599 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1END] subscribed=%u
+): "[TF1END] subscribed=5"
+): "[TF1END] subscribed=5"
+23:37:599 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1TRIG] group-1 Lua plans=%u (on may filter event)
+): "[TF1TRIG] group-1 Lua plans=3 (on may filter event)"
+): "[TF1TRIG] group-1 Lua plans=3 (on may filter event)"
+23:37:599 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1NORMAL] prepared=%u card=%u
+): "[TF1NORMAL] prepared=5 card=6310"
+): "[TF1NORMAL] prepared=5 card=6310"
+23:37:599 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5G5.1 bind 4348 plan=%u runtime=%u group=%d
+): "[TF1M] 5G5.1 bind 4348 plan=0 runtime=0 group=-1"
+): "[TF1M] 5G5.1 bind 4348 plan=0 runtime=0 group=-1"
+23:37:599 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] registry groups=%u,%u,%u,%u
+): "[TF1M] registry groups=0,5,0,0"
+): "[TF1M] registry groups=0,5,0,0"
+23:37:599 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] candidate backend ready custom=%u
+): "[TF1M] candidate backend ready custom=0"
+): "[TF1M] candidate backend ready custom=0"
+23:37:601 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5Bdiag preflight OK fusion=%u ritual=%u; no-recipes=%u
+): "[TF1M] 5Bdiag preflight OK fusion=0 ritual=0; no-recipes=1"
+): "[TF1M] 5Bdiag preflight OK fusion=0 ritual=0; no-recipes=1"
+23:37:601 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5Bdiag TOML id=%u kind=%u fusion_count=%u
+): "[TF1M] 5Bdiag TOML id=4661 kind=0 fusion_count=0"
+): "[TF1M] 5Bdiag TOML id=4661 kind=0 fusion_count=0"
+23:37:601 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5Bdiag TOML ritual_count=%u
+): "[TF1M] 5Bdiag TOML ritual_count=0"
+): "[TF1M] 5Bdiag TOML ritual_count=0"
+23:37:601 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5Bdiag TOML id=%u kind=%u fusion_count=%u
+): "[TF1M] 5Bdiag TOML id=4665 kind=0 fusion_count=0"
+): "[TF1M] 5Bdiag TOML id=4665 kind=0 fusion_count=0"
+23:37:601 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5Bdiag TOML ritual_count=%u
+): "[TF1M] 5Bdiag TOML ritual_count=0"
+): "[TF1M] 5Bdiag TOML ritual_count=0"
+23:37:601 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] native Fusion/Ritual recipes install=%d (optional)
+): "[TF1M] native Fusion/Ritual recipes install=0 (optional)"
+): "[TF1M] native Fusion/Ritual recipes install=0 (optional)"
+23:37:602 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5D2 native archetype bridge installed=%u
+): "[TF1M] 5D2 native archetype bridge installed=0"
+): "[TF1M] 5D2 native archetype bridge installed=0"
+23:37:602 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5D2 native archetype status=%d hooks=%u
+): "[TF1M] 5D2 native archetype status=0 hooks=0"
+): "[TF1M] 5D2 native archetype status=0 hooks=0"
+23:37:602 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1TRIG] gate install=%d site=1FD74 lua-group1=%u
+): "[TF1TRIG] gate install=0 site=1FD74 lua-group1=3"
+): "[TF1TRIG] gate install=0 site=1FD74 lua-group1=3"
+23:37:602 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1AB] variant=%u target_offset=%u
+): "[TF1AB] variant=1 target_offset=130716"
+): "[TF1AB] variant=1 target_offset=130716"
+23:37:602 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1NORMAL] install=%d site=1E684
+): "[TF1NORMAL] install=0 site=1E684"
+): "[TF1NORMAL] install=0 site=1E684"
+23:37:603 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1OTHER] install=%d site=1E45C
+): "[TF1OTHER] install=0 site=1E45C"
+): "[TF1OTHER] install=0 site=1E45C"
+23:37:603 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1OTHER] flip_install=%d site=1ED68
+): "[TF1OTHER] flip_install=0 site=1ED68"
+): "[TF1OTHER] flip_install=0 site=1ED68"
+23:37:603 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1OTHER] special_install=%d site=200A0
+): "[TF1OTHER] special_install=0 site=200A0"
+): "[TF1OTHER] special_install=0 site=200A0"
+23:37:603 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1FLIP] install=%d site=1F1B4
+): "[TF1FLIP] install=0 site=1F1B4"
+): "[TF1FLIP] install=0 site=1F1B4"
+23:37:603 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1STANDBY] install=%d site=3FE3C
+): "[TF1STANDBY] install=0 site=3FE3C"
+): "[TF1STANDBY] install=0 site=3FE3C"
+23:37:604 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1END] install=%d site=3B6DC
+): "[TF1END] install=0 site=3B6DC"
+): "[TF1END] install=0 site=3B6DC"
+23:37:604 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1MULTI] native_hooks_ready=%u other=%u
+): "[TF1MULTI] native_hooks_ready=1 other=1"
+): "[TF1MULTI] native_hooks_ready=1 other=1"
+23:37:604 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1MULTI] special=%u normal=%u
+): "[TF1MULTI] special=1 normal=1"
+): "[TF1MULTI] special=1 normal=1"
+23:37:604 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1MULTI] flip=%u standby=%u
+): "[TF1MULTI] flip=1 standby=1"
+): "[TF1MULTI] flip=1 standby=1"
+23:37:604 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1MULTI] end=%u
+): "[TF1MULTI] end=1"
+): "[TF1MULTI] end=1"
+23:37:604 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] hook install=%08X
+): "[TF1M] hook install=00000000"
+): "[TF1M] hook install=00000000"
+23:37:604 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] =========== 5H.0 DUEL REPORT ===========
+): "[TF1M] =========== 5H.0 DUEL REPORT ==========="
+): "[TF1M] =========== 5H.0 DUEL REPORT ==========="
+23:37:604 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] [5H] %s id=%u group=%u native effect registered
+): "[TF1M] [5H] ORIGINAL-PATCH id=6310 group=1 native effect registered"
+): "[TF1M] [5H] ORIGINAL-PATCH id=6310 group=1 native effect registered"
+23:37:604 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] [5H] %s id=%u group=%u native effect registered
+): "[TF1M] [5H] ORIGINAL-PATCH id=6311 group=1 native effect registered"
+): "[TF1M] [5H] ORIGINAL-PATCH id=6311 group=1 native effect registered"
+23:37:604 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] [5H] %s id=%u group=%u native effect registered
+): "[TF1M] [5H] ORIGINAL-PATCH id=6312 group=1 native effect registered"
+): "[TF1M] [5H] ORIGINAL-PATCH id=6312 group=1 native effect registered"
+23:37:604 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] [5H] %s id=%u group=%u native effect registered
+): "[TF1M] [5H] ORIGINAL-PATCH id=6313 group=1 native effect registered"
+): "[TF1M] [5H] ORIGINAL-PATCH id=6313 group=1 native effect registered"
+23:37:604 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] [5H] %s id=%u group=%u native effect registered
+): "[TF1M] [5H] ORIGINAL-PATCH id=6478 group=1 native effect registered"
+): "[TF1M] [5H] ORIGINAL-PATCH id=6478 group=1 native effect registered"
+23:37:604 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] [5H] native effect rows=%u original cards patched=%u new cards with effects=%u
+): "[TF1M] [5H] native effect rows=5 original cards patched=5 new cards with effects=0"
+): "[TF1M] [5H] native effect rows=5 original cards patched=5 new cards with effects=0"
+23:37:604 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] [5H] new card DB=%s (published=%u)
+): "[TF1M] [5H] new card DB=published (published=2)"
+): "[TF1M] [5H] new card DB=published (published=2)"
+23:37:604 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] [5H] native hook=installed; status=READY
+): "[TF1M] [5H] native hook=installed; status=READY"
+): "[TF1M] [5H] native hook=installed; status=READY"
+23:37:604 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] ========================================
+): "[TF1M] ========================================"
+): "[TF1M] ========================================"
+23:37:604 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5F1 duel begin gen=%u text=%08X scripts=%u
+): "[TF1M] 5F1 duel begin gen=1 text=09F5C300 scripts=5"
+): "[TF1M] 5F1 duel begin gen=1 text=09F5C300 scripts=5"
+23:37:604 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5G3 native registry active programs=%u (no field polling)
+): "[TF1M] 5G3 native registry active programs=5 (no field polling)"
+): "[TF1M] 5G3 native registry active programs=5 (no field polling)"
+23:37:832 ehscript     I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] image entry=%u id=%u hit=%u
+): "[TF1M] image entry=2 id=4207 hit=1"
+): "[TF1M] image entry=2 id=4207 hit=1"
+23:37:832 ehscript     I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5A2 direct cardm RAM id=%u installed
+): "[TF1M] 5A2 direct cardm RAM id=4661 installed"
+): "[TF1M] 5A2 direct cardm RAM id=4661 installed"
+23:37:833 ehscript     I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] image entry=%u id=%u hit=%u
+): "[TF1M] image entry=2 id=4336 hit=2"
+): "[TF1M] image entry=2 id=4336 hit=2"
+23:37:833 ehscript     I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] image entry=%u id=%u hit=%u
+): "[TF1M] image entry=2 id=4342 hit=3"
+): "[TF1M] image entry=2 id=4342 hit=3"
+23:37:833 ehscript     I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] image entry=%u id=%u hit=%u
+): "[TF1M] image entry=2 id=4348 hit=4"
+): "[TF1M] image entry=2 id=4348 hit=4"
+23:37:870 ehscript     I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] image entry=%u id=%u hit=%u
+): "[TF1M] image entry=2 id=4348 hit=86"
+): "[TF1M] image entry=2 id=4348 hit=86"
+23:37:897 ehscript     I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] image entry=%u id=%u hit=%u
+): "[TF1M] image entry=2 id=4348 hit=168"
+): "[TF1M] image entry=2 id=4348 hit=168"
+23:37:897 ehscript     I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5A2 direct cardh RAM id=%u installed
+): "[TF1M] 5A2 direct cardh RAM id=4661 installed"
+): "[TF1M] 5A2 direct cardh RAM id=4661 installed"
+23:37:898 ehscript     I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] image entry=%u id=%u hit=%u
+): "[TF1M] image entry=2 id=4348 hit=250"
+): "[TF1M] image entry=2 id=4348 hit=250"
+23:38:564 TF1ModBase   E[PRINTF]: HLE/sceKernelMemory.cpp:1037 0=sceKernelPrintf([TF1M] 5G3 lookup total=%u card4348 groups=%u,%u,%u,%u matched=%u resolve=%u badctx=%u lprc=%d
+): UNIMPL fmt ([TF1M] 5G3 lookup total=%u card4348 groups=%u,%u,%u,%u matched=%u resolve=%u badctx=%u lprc=%d, 00000000, 00000000, 00000000)
+): UNIMPL fmt ([TF1M] 5G3 lookup total=%u card4348 groups=%u,%u,%u,%u matched=%u resolve=%u badctx=%u lprc=%d, 00000000, 00000000, 00000000)
+23:38:564 TF1ModBase   E[PRINTF]: HLE/sceKernelMemory.cpp:1037 0=sceKernelPrintf([TF1M] 5G5.1 runtime enter=%u badctx=%u ok=%u fail=%u last_rc=%d actions=%u native_fail=%u
+): UNIMPL fmt ([TF1M] 5G5.1 runtime enter=%u badctx=%u ok=%u fail=%u last_rc=%d actions=%u native_fail=%u, 00000000, 00000000, 00000000)
+): UNIMPL fmt ([TF1M] 5G5.1 runtime enter=%u badctx=%u ok=%u fail=%u last_rc=%d actions=%u native_fail=%u, 00000000, 00000000, 00000000)
+23:38:564 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5G6.1 field ok=%u fail=%u
+): "[TF1M] 5G6.1 field ok=0 fail=0"
+): "[TF1M] 5G6.1 field ok=0 fail=0"
+23:39:566 TF1ModBase   E[PRINTF]: HLE/sceKernelMemory.cpp:1037 0=sceKernelPrintf([TF1M] 5G3 lookup total=%u card4348 groups=%u,%u,%u,%u matched=%u resolve=%u badctx=%u lprc=%d
+): UNIMPL fmt ([TF1M] 5G3 lookup total=%u card4348 groups=%u,%u,%u,%u matched=%u resolve=%u badctx=%u lprc=%d, 00000000, 00000000, 00000000)
+): UNIMPL fmt ([TF1M] 5G3 lookup total=%u card4348 groups=%u,%u,%u,%u matched=%u resolve=%u badctx=%u lprc=%d, 00000000, 00000000, 00000000)
+23:39:566 TF1ModBase   E[PRINTF]: HLE/sceKernelMemory.cpp:1037 0=sceKernelPrintf([TF1M] 5G5.1 runtime enter=%u badctx=%u ok=%u fail=%u last_rc=%d actions=%u native_fail=%u
+): UNIMPL fmt ([TF1M] 5G5.1 runtime enter=%u badctx=%u ok=%u fail=%u last_rc=%d actions=%u native_fail=%u, 00000000, 00000000, 00000000)
+): UNIMPL fmt ([TF1M] 5G5.1 runtime enter=%u badctx=%u ok=%u fail=%u last_rc=%d actions=%u native_fail=%u, 00000000, 00000000, 00000000)
+23:39:566 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5G6.1 field ok=%u fail=%u
+): "[TF1M] 5G6.1 field ok=0 fail=0"
+): "[TF1M] 5G6.1 field ok=0 fail=0"
+23:40:567 TF1ModBase   E[PRINTF]: HLE/sceKernelMemory.cpp:1037 0=sceKernelPrintf([TF1M] 5G3 lookup total=%u card4348 groups=%u,%u,%u,%u matched=%u resolve=%u badctx=%u lprc=%d
+): UNIMPL fmt ([TF1M] 5G3 lookup total=%u card4348 groups=%u,%u,%u,%u matched=%u resolve=%u badctx=%u lprc=%d, 00000000, 00000000, 00000000)
+): UNIMPL fmt ([TF1M] 5G3 lookup total=%u card4348 groups=%u,%u,%u,%u matched=%u resolve=%u badctx=%u lprc=%d, 00000000, 00000000, 00000000)
+23:40:567 TF1ModBase   E[PRINTF]: HLE/sceKernelMemory.cpp:1037 0=sceKernelPrintf([TF1M] 5G5.1 runtime enter=%u badctx=%u ok=%u fail=%u last_rc=%d actions=%u native_fail=%u
+): UNIMPL fmt ([TF1M] 5G5.1 runtime enter=%u badctx=%u ok=%u fail=%u last_rc=%d actions=%u native_fail=%u, 00000000, 00000000, 00000000)
+): UNIMPL fmt ([TF1M] 5G5.1 runtime enter=%u badctx=%u ok=%u fail=%u last_rc=%d actions=%u native_fail=%u, 00000000, 00000000, 00000000)
+23:40:567 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5G6.1 field ok=%u fail=%u
+): "[TF1M] 5G6.1 field ok=0 fail=0"
+): "[TF1M] 5G6.1 field ok=0 fail=0"
+23:41:568 TF1ModBase   E[PRINTF]: HLE/sceKernelMemory.cpp:1037 0=sceKernelPrintf([TF1M] 5G3 lookup total=%u card4348 groups=%u,%u,%u,%u matched=%u resolve=%u badctx=%u lprc=%d
+): UNIMPL fmt ([TF1M] 5G3 lookup total=%u card4348 groups=%u,%u,%u,%u matched=%u resolve=%u badctx=%u lprc=%d, 00000000, 00000000, 00000000)
+): UNIMPL fmt ([TF1M] 5G3 lookup total=%u card4348 groups=%u,%u,%u,%u matched=%u resolve=%u badctx=%u lprc=%d, 00000000, 00000000, 00000000)
+23:41:568 TF1ModBase   E[PRINTF]: HLE/sceKernelMemory.cpp:1037 0=sceKernelPrintf([TF1M] 5G5.1 runtime enter=%u badctx=%u ok=%u fail=%u last_rc=%d actions=%u native_fail=%u
+): UNIMPL fmt ([TF1M] 5G5.1 runtime enter=%u badctx=%u ok=%u fail=%u last_rc=%d actions=%u native_fail=%u, 00000000, 00000000, 00000000)
+): UNIMPL fmt ([TF1M] 5G5.1 runtime enter=%u badctx=%u ok=%u fail=%u last_rc=%d actions=%u native_fail=%u, 00000000, 00000000, 00000000)
+23:41:568 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5G6.1 field ok=%u fail=%u
+): "[TF1M] 5G6.1 field ok=0 fail=0"
+): "[TF1M] 5G6.1 field ok=0 fail=0"
+23:42:569 TF1ModBase   E[PRINTF]: HLE/sceKernelMemory.cpp:1037 0=sceKernelPrintf([TF1M] 5G3 lookup total=%u card4348 groups=%u,%u,%u,%u matched=%u resolve=%u badctx=%u lprc=%d
+): UNIMPL fmt ([TF1M] 5G3 lookup total=%u card4348 groups=%u,%u,%u,%u matched=%u resolve=%u badctx=%u lprc=%d, 00000000, 00000000, 00000000)
+): UNIMPL fmt ([TF1M] 5G3 lookup total=%u card4348 groups=%u,%u,%u,%u matched=%u resolve=%u badctx=%u lprc=%d, 00000000, 00000000, 00000000)
+23:42:569 TF1ModBase   E[PRINTF]: HLE/sceKernelMemory.cpp:1037 0=sceKernelPrintf([TF1M] 5G5.1 runtime enter=%u badctx=%u ok=%u fail=%u last_rc=%d actions=%u native_fail=%u
+): UNIMPL fmt ([TF1M] 5G5.1 runtime enter=%u badctx=%u ok=%u fail=%u last_rc=%d actions=%u native_fail=%u, 00000000, 00000000, 00000000)
+): UNIMPL fmt ([TF1M] 5G5.1 runtime enter=%u badctx=%u ok=%u fail=%u last_rc=%d actions=%u native_fail=%u, 00000000, 00000000, 00000000)
+23:42:569 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5G6.1 field ok=%u fail=%u
+): "[TF1M] 5G6.1 field ok=0 fail=0"
+): "[TF1M] 5G6.1 field ok=0 fail=0"
+23:43:602 TF1ModBase   E[PRINTF]: HLE/sceKernelMemory.cpp:1037 0=sceKernelPrintf([TF1M] 5G3 lookup total=%u card4348 groups=%u,%u,%u,%u matched=%u resolve=%u badctx=%u lprc=%d
+): UNIMPL fmt ([TF1M] 5G3 lookup total=%u card4348 groups=%u,%u,%u,%u matched=%u resolve=%u badctx=%u lprc=%d, 00000000, 00000000, 00000000)
+): UNIMPL fmt ([TF1M] 5G3 lookup total=%u card4348 groups=%u,%u,%u,%u matched=%u resolve=%u badctx=%u lprc=%d, 00000000, 00000000, 00000000)
+23:43:602 TF1ModBase   E[PRINTF]: HLE/sceKernelMemory.cpp:1037 0=sceKernelPrintf([TF1M] 5G5.1 runtime enter=%u badctx=%u ok=%u fail=%u last_rc=%d actions=%u native_fail=%u
+): UNIMPL fmt ([TF1M] 5G5.1 runtime enter=%u badctx=%u ok=%u fail=%u last_rc=%d actions=%u native_fail=%u, 00000000, 00000000, 00000000)
+): UNIMPL fmt ([TF1M] 5G5.1 runtime enter=%u badctx=%u ok=%u fail=%u last_rc=%d actions=%u native_fail=%u, 00000000, 00000000, 00000000)
+23:43:602 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5G6.1 field ok=%u fail=%u
+): "[TF1M] 5G6.1 field ok=0 fail=0"
+): "[TF1M] 5G6.1 field ok=0 fail=0"
+23:44:603 TF1ModBase   E[PRINTF]: HLE/sceKernelMemory.cpp:1037 0=sceKernelPrintf([TF1M] 5G3 lookup total=%u card4348 groups=%u,%u,%u,%u matched=%u resolve=%u badctx=%u lprc=%d
+): UNIMPL fmt ([TF1M] 5G3 lookup total=%u card4348 groups=%u,%u,%u,%u matched=%u resolve=%u badctx=%u lprc=%d, 00000000, 00000000, 00000000)
+): UNIMPL fmt ([TF1M] 5G3 lookup total=%u card4348 groups=%u,%u,%u,%u matched=%u resolve=%u badctx=%u lprc=%d, 00000000, 00000000, 00000000)
+23:44:603 TF1ModBase   E[PRINTF]: HLE/sceKernelMemory.cpp:1037 0=sceKernelPrintf([TF1M] 5G5.1 runtime enter=%u badctx=%u ok=%u fail=%u last_rc=%d actions=%u native_fail=%u
+): UNIMPL fmt ([TF1M] 5G5.1 runtime enter=%u badctx=%u ok=%u fail=%u last_rc=%d actions=%u native_fail=%u, 00000000, 00000000, 00000000)
+): UNIMPL fmt ([TF1M] 5G5.1 runtime enter=%u badctx=%u ok=%u fail=%u last_rc=%d actions=%u native_fail=%u, 00000000, 00000000, 00000000)
+23:44:603 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5G6.1 field ok=%u fail=%u
+): "[TF1M] 5G6.1 field ok=0 fail=0"
+): "[TF1M] 5G6.1 field ok=0 fail=0"
+23:45:638 TF1ModBase   E[PRINTF]: HLE/sceKernelMemory.cpp:1037 0=sceKernelPrintf([TF1M] 5G3 lookup total=%u card4348 groups=%u,%u,%u,%u matched=%u resolve=%u badctx=%u lprc=%d
+): UNIMPL fmt ([TF1M] 5G3 lookup total=%u card4348 groups=%u,%u,%u,%u matched=%u resolve=%u badctx=%u lprc=%d, 00000000, 00000000, 00000000)
+): UNIMPL fmt ([TF1M] 5G3 lookup total=%u card4348 groups=%u,%u,%u,%u matched=%u resolve=%u badctx=%u lprc=%d, 00000000, 00000000, 00000000)
+23:45:638 TF1ModBase   E[PRINTF]: HLE/sceKernelMemory.cpp:1037 0=sceKernelPrintf([TF1M] 5G5.1 runtime enter=%u badctx=%u ok=%u fail=%u last_rc=%d actions=%u native_fail=%u
+): UNIMPL fmt ([TF1M] 5G5.1 runtime enter=%u badctx=%u ok=%u fail=%u last_rc=%d actions=%u native_fail=%u, 00000000, 00000000, 00000000)
+): UNIMPL fmt ([TF1M] 5G5.1 runtime enter=%u badctx=%u ok=%u fail=%u last_rc=%d actions=%u native_fail=%u, 00000000, 00000000, 00000000)
+23:45:638 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5G6.1 field ok=%u fail=%u
+): "[TF1M] 5G6.1 field ok=0 fail=0"
+): "[TF1M] 5G6.1 field ok=0 fail=0"
+23:46:640 TF1ModBase   E[PRINTF]: HLE/sceKernelMemory.cpp:1037 0=sceKernelPrintf([TF1M] 5G3 lookup total=%u card4348 groups=%u,%u,%u,%u matched=%u resolve=%u badctx=%u lprc=%d
+): UNIMPL fmt ([TF1M] 5G3 lookup total=%u card4348 groups=%u,%u,%u,%u matched=%u resolve=%u badctx=%u lprc=%d, 00000000, 00000000, 00000000)
+): UNIMPL fmt ([TF1M] 5G3 lookup total=%u card4348 groups=%u,%u,%u,%u matched=%u resolve=%u badctx=%u lprc=%d, 00000000, 00000000, 00000000)
+23:46:640 TF1ModBase   E[PRINTF]: HLE/sceKernelMemory.cpp:1037 0=sceKernelPrintf([TF1M] 5G5.1 runtime enter=%u badctx=%u ok=%u fail=%u last_rc=%d actions=%u native_fail=%u
+): UNIMPL fmt ([TF1M] 5G5.1 runtime enter=%u badctx=%u ok=%u fail=%u last_rc=%d actions=%u native_fail=%u, 00000000, 00000000, 00000000)
+): UNIMPL fmt ([TF1M] 5G5.1 runtime enter=%u badctx=%u ok=%u fail=%u last_rc=%d actions=%u native_fail=%u, 00000000, 00000000, 00000000)
+23:46:640 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5G6.1 field ok=%u fail=%u
+): "[TF1M] 5G6.1 field ok=0 fail=0"
+): "[TF1M] 5G6.1 field ok=0 fail=0"
+23:47:643 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] 5F1 duel end gen=%u text=%08X
+): "[TF1M] 5F1 duel end gen=1 text=09F5C300"
+): "[TF1M] 5F1 duel end gen=1 text=09F5C300"
+23:47:643 TF1ModBase   I[PRINTF]: HLE/sceKernelMemory.cpp:1035 0=sceKernelPrintf([TF1M] duel unloaded; waiting next duel
+): "[TF1M] duel unloaded; waiting next duel"
+): "[TF1M] duel unloaded; waiting next duel"

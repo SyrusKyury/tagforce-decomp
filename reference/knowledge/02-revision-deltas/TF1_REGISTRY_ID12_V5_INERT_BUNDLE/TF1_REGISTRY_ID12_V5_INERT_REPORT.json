@@ -1,0 +1,41 @@
+{
+  "revision": "V5 ID12 native-load INERT, using existing vanilla tf suffix string",
+  "original": {
+    "sha256": "3f519d74348a1ec05c66c35624e00d7b2c56ab177cc29282ea4b8da085bb17b5",
+    "size": 1103694
+  },
+  "output": {
+    "sha256": "a20071d133ad38bc0edca5f7eb13aa4c2560db4b76b3931f062edad081bf969e",
+    "size": 1103694
+  },
+  "sidecar": {
+    "sha256": "80f007e2bfd92ee3a807150dc86429b1621bac38fc592c23bfc009618a2bed4c",
+    "size": 3704,
+    "module_name": "tf_effects",
+    "behavior": "INERT module_start returns immediately; no worker/no patch"
+  },
+  "registry": {
+    "entry_va": "0xe8b08",
+    "id": 12,
+    "directory_index": 2,
+    "directory": "gmodule",
+    "filename_ptr_va": "0x6d583",
+    "filename": "tf",
+    "filename_source": "existing suffix inside vanilla sqrtf\\0 string; no string bytes modified"
+  },
+  "load": {
+    "site": "0x5f020",
+    "target": "0x52e28",
+    "mechanism": "PC-relative BGEZAL/BAL to TF1 native load-by-ID",
+    "delay_slot": "li a0,12",
+    "rel_text_added": false,
+    "note": "returns to 0x5F028, causing the existing vanilla wait/poll helper to run once before the normal 0x5F030 check"
+  },
+  "geometry": {
+    "file_size_preserved": true,
+    "all_alloc_sections_unchanged": true,
+    "rel_text_identical": true,
+    "new_rel_data": "one R_MIPS_32 for ID12 filename pointer, size-preserving via .comment"
+  },
+  "expected": "Game boots; third-page NPC duel starts. Dian Keto remains vanilla because sidecar is inert."
+}

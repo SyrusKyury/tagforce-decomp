@@ -1,0 +1,24 @@
+{
+  "original_sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "evidence": "STATIC ORIGINAL DISASSEMBLY; GETTER AND SELECTION HOST TESTED; LIVE FILTER PENDING",
+  "field_instance_stride": 20,
+  "face_state_offset": 8,
+  "values": {
+    "0": "face-down",
+    "1": "face-up"
+  },
+  "native_writer": "CMD35 handler D11FC, bool toggle at D1448..D1454; reveal/retirement paths discriminate new value",
+  "anchors": {
+    "0xd1280": "0x24910030",
+    "0xd1448": "0x96230008",
+    "0xd144c": "0x3182b",
+    "0xd1450": "0x38630001",
+    "0xd1454": "0xa6230008",
+    "0xd1458": "0x96230008",
+    "0xd145c": "0x50600008",
+    "0xd1468": "0x8c641c5c",
+    "0xd147c": "0xa6240004",
+    "0xd1480": "0xc0365cc",
+    "0xd14bc": "0x96270008"
+  }
+}

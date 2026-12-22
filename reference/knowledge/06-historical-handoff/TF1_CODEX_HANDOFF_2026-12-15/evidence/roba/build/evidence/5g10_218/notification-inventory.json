@@ -1,0 +1,1771 @@
+{
+  "evidence": "local static notification-call construction; no execution",
+  "sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "target": "0xA9E94",
+  "direct_calls": 43,
+  "known_notification_codes": [
+    1,
+    4,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    30,
+    36
+  ],
+  "calls": [
+    {
+      "callsite": "0x117C",
+      "block_start": "0x117C",
+      "notification_code": null,
+      "code_argument": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0x117C",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0x1180",
+          "word": "0x00000000"
+        }
+      ]
+    },
+    {
+      "callsite": "0x1D8D0",
+      "block_start": "0x1D868",
+      "notification_code": null,
+      "code_argument": {
+        "known_value": "0x00000000",
+        "known_mask": "0xFFFF0000"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0x1D868",
+          "word": "0x93A6001E"
+        },
+        {
+          "address": "0x1D86C",
+          "word": "0x3064FFFF"
+        },
+        {
+          "address": "0x1D870",
+          "word": "0x2403FFFE"
+        },
+        {
+          "address": "0x1D874",
+          "word": "0x30450001"
+        },
+        {
+          "address": "0x1D878",
+          "word": "0x00C31824"
+        },
+        {
+          "address": "0x1D87C",
+          "word": "0x00651825"
+        },
+        {
+          "address": "0x1D880",
+          "word": "0x3C020011"
+        },
+        {
+          "address": "0x1D884",
+          "word": "0x9445D0A8"
+        },
+        {
+          "address": "0x1D888",
+          "word": "0xA3A3001E"
+        },
+        {
+          "address": "0x1D88C",
+          "word": "0x93A3001E"
+        },
+        {
+          "address": "0x1D890",
+          "word": "0x2402FFFD"
+        },
+        {
+          "address": "0x1D894",
+          "word": "0x30A50001"
+        },
+        {
+          "address": "0x1D898",
+          "word": "0x00621024"
+        },
+        {
+          "address": "0x1D89C",
+          "word": "0x0005182A"
+        },
+        {
+          "address": "0x1D8A0",
+          "word": "0x00031840"
+        },
+        {
+          "address": "0x1D8A4",
+          "word": "0x00431025"
+        },
+        {
+          "address": "0x1D8A8",
+          "word": "0xA3A2001E"
+        },
+        {
+          "address": "0x1D8AC",
+          "word": "0x3C020011"
+        },
+        {
+          "address": "0x1D8B0",
+          "word": "0x9043D0AD"
+        },
+        {
+          "address": "0x1D8B4",
+          "word": "0x93A5001E"
+        },
+        {
+          "address": "0x1D8B8",
+          "word": "0x2402FFF3"
+        },
+        {
+          "address": "0x1D8BC",
+          "word": "0x30630003"
+        },
+        {
+          "address": "0x1D8C0",
+          "word": "0x00A21024"
+        },
+        {
+          "address": "0x1D8C4",
+          "word": "0x00031880"
+        },
+        {
+          "address": "0x1D8C8",
+          "word": "0x00431025"
+        },
+        {
+          "address": "0x1D8CC",
+          "word": "0xA3A2001E"
+        },
+        {
+          "address": "0x1D8D0",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0x1D8D4",
+          "word": "0x8FA5001C"
+        }
+      ]
+    },
+    {
+      "callsite": "0x211E8",
+      "block_start": "0x211E8",
+      "notification_code": null,
+      "code_argument": {
+        "known_value": "0x00000000",
+        "known_mask": "0xFFFF0000"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0x211E8",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0x211EC",
+          "word": "0x3284FFFF"
+        }
+      ]
+    },
+    {
+      "callsite": "0x34870",
+      "block_start": "0x34860",
+      "notification_code": 18,
+      "code_argument": {
+        "known_value": "0x00000012",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0x34860",
+          "word": "0x3C020011"
+        },
+        {
+          "address": "0x34864",
+          "word": "0x8C42C5B8"
+        },
+        {
+          "address": "0x34868",
+          "word": "0x24040012"
+        },
+        {
+          "address": "0x3486C",
+          "word": "0x0002102B"
+        },
+        {
+          "address": "0x34870",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0x34874",
+          "word": "0x38450001"
+        }
+      ]
+    },
+    {
+      "callsite": "0x348C4",
+      "block_start": "0x348C0",
+      "notification_code": 19,
+      "code_argument": {
+        "known_value": "0x00000013",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "words": [
+        {
+          "address": "0x348C0",
+          "word": "0x24040013"
+        },
+        {
+          "address": "0x348C4",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0x348C8",
+          "word": "0x00002821"
+        }
+      ]
+    },
+    {
+      "callsite": "0x35800",
+      "block_start": "0x35800",
+      "notification_code": 20,
+      "code_argument": {
+        "known_value": "0x00000014",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0x35800",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0x35804",
+          "word": "0x24040014"
+        }
+      ]
+    },
+    {
+      "callsite": "0x35FB0",
+      "block_start": "0x35FB0",
+      "notification_code": 13,
+      "code_argument": {
+        "known_value": "0x0000000D",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0x35FB0",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0x35FB4",
+          "word": "0x2404000D"
+        }
+      ]
+    },
+    {
+      "callsite": "0x36610",
+      "block_start": "0x3658C",
+      "notification_code": 14,
+      "code_argument": {
+        "known_value": "0x0000000E",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0x3658C",
+          "word": "0x8CA300A0"
+        },
+        {
+          "address": "0x36590",
+          "word": "0xA7A2005C"
+        },
+        {
+          "address": "0x36594",
+          "word": "0x93A4005E"
+        },
+        {
+          "address": "0x36598",
+          "word": "0x2402FFFE"
+        },
+        {
+          "address": "0x3659C",
+          "word": "0x30630001"
+        },
+        {
+          "address": "0x365A0",
+          "word": "0x00821024"
+        },
+        {
+          "address": "0x365A4",
+          "word": "0x00431025"
+        },
+        {
+          "address": "0x365A8",
+          "word": "0xA3A2005E"
+        },
+        {
+          "address": "0x365AC",
+          "word": "0x8CA300A4"
+        },
+        {
+          "address": "0x365B0",
+          "word": "0x93A4005E"
+        },
+        {
+          "address": "0x365B4",
+          "word": "0x2402FFE1"
+        },
+        {
+          "address": "0x365B8",
+          "word": "0x3063000F"
+        },
+        {
+          "address": "0x365BC",
+          "word": "0x00821024"
+        },
+        {
+          "address": "0x365C0",
+          "word": "0x00031840"
+        },
+        {
+          "address": "0x365C4",
+          "word": "0x00431025"
+        },
+        {
+          "address": "0x365C8",
+          "word": "0xA3A2005E"
+        },
+        {
+          "address": "0x365CC",
+          "word": "0x8CA300A8"
+        },
+        {
+          "address": "0x365D0",
+          "word": "0x8CA200AC"
+        },
+        {
+          "address": "0x365D4",
+          "word": "0x30630001"
+        },
+        {
+          "address": "0x365D8",
+          "word": "0x93A5005E"
+        },
+        {
+          "address": "0x365DC",
+          "word": "0x00032140"
+        },
+        {
+          "address": "0x365E0",
+          "word": "0x3042000F"
+        },
+        {
+          "address": "0x365E4",
+          "word": "0x00021980"
+        },
+        {
+          "address": "0x365E8",
+          "word": "0x2402FFDF"
+        },
+        {
+          "address": "0x365EC",
+          "word": "0x00A21024"
+        },
+        {
+          "address": "0x365F0",
+          "word": "0x00441025"
+        },
+        {
+          "address": "0x365F4",
+          "word": "0xA3A2005E"
+        },
+        {
+          "address": "0x365F8",
+          "word": "0x97A5005E"
+        },
+        {
+          "address": "0x365FC",
+          "word": "0x2402FC3F"
+        },
+        {
+          "address": "0x36600",
+          "word": "0x00A21024"
+        },
+        {
+          "address": "0x36604",
+          "word": "0x00431025"
+        },
+        {
+          "address": "0x36608",
+          "word": "0xA7A2005E"
+        },
+        {
+          "address": "0x3660C",
+          "word": "0x8FA5005C"
+        },
+        {
+          "address": "0x36610",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0x36614",
+          "word": "0x2404000E"
+        }
+      ]
+    },
+    {
+      "callsite": "0x39C4C",
+      "block_start": "0x39C48",
+      "notification_code": 23,
+      "code_argument": {
+        "known_value": "0x00000017",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "words": [
+        {
+          "address": "0x39C48",
+          "word": "0x24040017"
+        },
+        {
+          "address": "0x39C4C",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0x39C50",
+          "word": "0x00002821"
+        }
+      ]
+    },
+    {
+      "callsite": "0x3AFC8",
+      "block_start": "0x3AFC4",
+      "notification_code": 1,
+      "code_argument": {
+        "known_value": "0x00000001",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "words": [
+        {
+          "address": "0x3AFC4",
+          "word": "0x24040001"
+        },
+        {
+          "address": "0x3AFC8",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0x3AFCC",
+          "word": "0x00002821"
+        }
+      ]
+    },
+    {
+      "callsite": "0x3D70C",
+      "block_start": "0x3D70C",
+      "notification_code": null,
+      "code_argument": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "words": [
+        {
+          "address": "0x3D70C",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0x3D710",
+          "word": "0x00002821"
+        }
+      ]
+    },
+    {
+      "callsite": "0x3E634",
+      "block_start": "0x3E634",
+      "notification_code": null,
+      "code_argument": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "words": [
+        {
+          "address": "0x3E634",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0x3E638",
+          "word": "0x00002821"
+        }
+      ]
+    },
+    {
+      "callsite": "0x3E79C",
+      "block_start": "0x3E798",
+      "notification_code": 4,
+      "code_argument": {
+        "known_value": "0x00000004",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "words": [
+        {
+          "address": "0x3E798",
+          "word": "0x24040004"
+        },
+        {
+          "address": "0x3E79C",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0x3E7A0",
+          "word": "0x00002821"
+        }
+      ]
+    },
+    {
+      "callsite": "0x40840",
+      "block_start": "0x40840",
+      "notification_code": null,
+      "code_argument": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0x40840",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0x40844",
+          "word": "0x00000000"
+        }
+      ]
+    },
+    {
+      "callsite": "0x8391C",
+      "block_start": "0x83918",
+      "notification_code": null,
+      "code_argument": {
+        "known_value": "0x00000000",
+        "known_mask": "0xFFFF0000"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0x83918",
+          "word": "0x8FA5001C"
+        },
+        {
+          "address": "0x8391C",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0x83920",
+          "word": "0x3064FFFF"
+        }
+      ]
+    },
+    {
+      "callsite": "0x8392C",
+      "block_start": "0x8392C",
+      "notification_code": 8,
+      "code_argument": {
+        "known_value": "0x00000008",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0x8392C",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0x83930",
+          "word": "0x24040008"
+        }
+      ]
+    },
+    {
+      "callsite": "0x8AAB8",
+      "block_start": "0x8AAB4",
+      "notification_code": 36,
+      "code_argument": {
+        "known_value": "0x00000024",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "words": [
+        {
+          "address": "0x8AAB4",
+          "word": "0x24040024"
+        },
+        {
+          "address": "0x8AAB8",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0x8AABC",
+          "word": "0x00002821"
+        }
+      ]
+    },
+    {
+      "callsite": "0xBD5C4",
+      "block_start": "0xBD5A8",
+      "notification_code": 16,
+      "code_argument": {
+        "known_value": "0x00000010",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0xBD5A8",
+          "word": "0x2402FFFE"
+        },
+        {
+          "address": "0xBD5AC",
+          "word": "0x32430001"
+        },
+        {
+          "address": "0xBD5B0",
+          "word": "0x00A21024"
+        },
+        {
+          "address": "0xBD5B4",
+          "word": "0x00431025"
+        },
+        {
+          "address": "0xBD5B8",
+          "word": "0xA7B1001C"
+        },
+        {
+          "address": "0xBD5BC",
+          "word": "0xA3A2001E"
+        },
+        {
+          "address": "0xBD5C0",
+          "word": "0x8FA5001C"
+        },
+        {
+          "address": "0xBD5C4",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0xBD5C8",
+          "word": "0x24040010"
+        }
+      ]
+    },
+    {
+      "callsite": "0xBE19C",
+      "block_start": "0xBE198",
+      "notification_code": 15,
+      "code_argument": {
+        "known_value": "0x0000000F",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0xBE198",
+          "word": "0x8FA5002C"
+        },
+        {
+          "address": "0xBE19C",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0xBE1A0",
+          "word": "0x2404000F"
+        }
+      ]
+    },
+    {
+      "callsite": "0xBE288",
+      "block_start": "0xBE268",
+      "notification_code": 17,
+      "code_argument": {
+        "known_value": "0x00000011",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0xBE268",
+          "word": "0x93A4001E"
+        },
+        {
+          "address": "0xBE26C",
+          "word": "0x2402FFFE"
+        },
+        {
+          "address": "0xBE270",
+          "word": "0x32030001"
+        },
+        {
+          "address": "0xBE274",
+          "word": "0x00821024"
+        },
+        {
+          "address": "0xBE278",
+          "word": "0x00431025"
+        },
+        {
+          "address": "0xBE27C",
+          "word": "0xA7B2001C"
+        },
+        {
+          "address": "0xBE280",
+          "word": "0xA3A2001E"
+        },
+        {
+          "address": "0xBE284",
+          "word": "0x8FA5001C"
+        },
+        {
+          "address": "0xBE288",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0xBE28C",
+          "word": "0x24040011"
+        }
+      ]
+    },
+    {
+      "callsite": "0xBE4DC",
+      "block_start": "0xBE468",
+      "notification_code": 25,
+      "code_argument": {
+        "known_value": "0x00000019",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0xBE468",
+          "word": "0x32A20001"
+        },
+        {
+          "address": "0xBE46C",
+          "word": "0x00021840"
+        },
+        {
+          "address": "0xBE470",
+          "word": "0x93A4004D"
+        },
+        {
+          "address": "0xBE474",
+          "word": "0x2402FFFD"
+        },
+        {
+          "address": "0xBE478",
+          "word": "0x00821024"
+        },
+        {
+          "address": "0xBE47C",
+          "word": "0x00431025"
+        },
+        {
+          "address": "0xBE480",
+          "word": "0xA3A2004D"
+        },
+        {
+          "address": "0xBE484",
+          "word": "0x0013102B"
+        },
+        {
+          "address": "0xBE488",
+          "word": "0x00022080"
+        },
+        {
+          "address": "0xBE48C",
+          "word": "0x92020001"
+        },
+        {
+          "address": "0xBE490",
+          "word": "0x93A5004D"
+        },
+        {
+          "address": "0xBE494",
+          "word": "0x2403FFFB"
+        },
+        {
+          "address": "0xBE498",
+          "word": "0x00021680"
+        },
+        {
+          "address": "0xBE49C",
+          "word": "0x00A31824"
+        },
+        {
+          "address": "0xBE4A0",
+          "word": "0x00641825"
+        },
+        {
+          "address": "0xBE4A4",
+          "word": "0xA3A3004D"
+        },
+        {
+          "address": "0xBE4A8",
+          "word": "0x96040002"
+        },
+        {
+          "address": "0xBE4AC",
+          "word": "0x00022FC2"
+        },
+        {
+          "address": "0xBE4B0",
+          "word": "0x97A3004C"
+        },
+        {
+          "address": "0xBE4B4",
+          "word": "0x2402FE00"
+        },
+        {
+          "address": "0xBE4B8",
+          "word": "0x00042480"
+        },
+        {
+          "address": "0xBE4BC",
+          "word": "0x00621024"
+        },
+        {
+          "address": "0xBE4C0",
+          "word": "0x00041E02"
+        },
+        {
+          "address": "0xBE4C4",
+          "word": "0x00031840"
+        },
+        {
+          "address": "0xBE4C8",
+          "word": "0x00A31821"
+        },
+        {
+          "address": "0xBE4CC",
+          "word": "0x306301FF"
+        },
+        {
+          "address": "0xBE4D0",
+          "word": "0x00431025"
+        },
+        {
+          "address": "0xBE4D4",
+          "word": "0xA7A2004C"
+        },
+        {
+          "address": "0xBE4D8",
+          "word": "0x8FA5004C"
+        },
+        {
+          "address": "0xBE4DC",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0xBE4E0",
+          "word": "0x24040019"
+        }
+      ]
+    },
+    {
+      "callsite": "0xBEF9C",
+      "block_start": "0xBEF9C",
+      "notification_code": 28,
+      "code_argument": {
+        "known_value": "0x0000001C",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0xBEF9C",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0xBEFA0",
+          "word": "0x2404001C"
+        }
+      ]
+    },
+    {
+      "callsite": "0xBF270",
+      "block_start": "0xBF270",
+      "notification_code": 28,
+      "code_argument": {
+        "known_value": "0x0000001C",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0xBF270",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0xBF274",
+          "word": "0x2404001C"
+        }
+      ]
+    },
+    {
+      "callsite": "0xBF520",
+      "block_start": "0xBF51C",
+      "notification_code": 36,
+      "code_argument": {
+        "known_value": "0x00000024",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "words": [
+        {
+          "address": "0xBF51C",
+          "word": "0x24040024"
+        },
+        {
+          "address": "0xBF520",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0xBF524",
+          "word": "0x00002821"
+        }
+      ]
+    },
+    {
+      "callsite": "0xBF6F8",
+      "block_start": "0xBF6F4",
+      "notification_code": 36,
+      "code_argument": {
+        "known_value": "0x00000024",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "words": [
+        {
+          "address": "0xBF6F4",
+          "word": "0x24040024"
+        },
+        {
+          "address": "0xBF6F8",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0xBF6FC",
+          "word": "0x00002821"
+        }
+      ]
+    },
+    {
+      "callsite": "0xC0158",
+      "block_start": "0xC0158",
+      "notification_code": 30,
+      "code_argument": {
+        "known_value": "0x0000001E",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0xC0158",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0xC015C",
+          "word": "0x2404001E"
+        }
+      ]
+    },
+    {
+      "callsite": "0xC04B4",
+      "block_start": "0xC03E4",
+      "notification_code": 10,
+      "code_argument": {
+        "known_value": "0x0000000A",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0xC03E4",
+          "word": "0x96C30000"
+        },
+        {
+          "address": "0xC03E8",
+          "word": "0x92E40000"
+        },
+        {
+          "address": "0xC03EC",
+          "word": "0x97A7003C"
+        },
+        {
+          "address": "0xC03F0",
+          "word": "0x00031C80"
+        },
+        {
+          "address": "0xC03F4",
+          "word": "0x00042680"
+        },
+        {
+          "address": "0xC03F8",
+          "word": "0x00031E02"
+        },
+        {
+          "address": "0xC03FC",
+          "word": "0x000427C2"
+        },
+        {
+          "address": "0xC0400",
+          "word": "0x00031840"
+        },
+        {
+          "address": "0xC0404",
+          "word": "0x00831821"
+        },
+        {
+          "address": "0xC0408",
+          "word": "0x306501FF"
+        },
+        {
+          "address": "0xC040C",
+          "word": "0x2403FE00"
+        },
+        {
+          "address": "0xC0410",
+          "word": "0x00E31824"
+        },
+        {
+          "address": "0xC0414",
+          "word": "0x00651825"
+        },
+        {
+          "address": "0xC0418",
+          "word": "0x32A20001"
+        },
+        {
+          "address": "0xC041C",
+          "word": "0x00022040"
+        },
+        {
+          "address": "0xC0420",
+          "word": "0xA7A3003C"
+        },
+        {
+          "address": "0xC0424",
+          "word": "0x3282000F"
+        },
+        {
+          "address": "0xC0428",
+          "word": "0x00023080"
+        },
+        {
+          "address": "0xC042C",
+          "word": "0x93A3003D"
+        },
+        {
+          "address": "0xC0430",
+          "word": "0x2402FFFD"
+        },
+        {
+          "address": "0xC0434",
+          "word": "0x2405FFC3"
+        },
+        {
+          "address": "0xC0438",
+          "word": "0x00621824"
+        },
+        {
+          "address": "0xC043C",
+          "word": "0x00641825"
+        },
+        {
+          "address": "0xC0440",
+          "word": "0xA3A3003D"
+        },
+        {
+          "address": "0xC0444",
+          "word": "0x93A7003D"
+        },
+        {
+          "address": "0xC0448",
+          "word": "0x30080001"
+        },
+        {
+          "address": "0xC044C",
+          "word": "0x2403FFBF"
+        },
+        {
+          "address": "0xC0450",
+          "word": "0x00E52824"
+        },
+        {
+          "address": "0xC0454",
+          "word": "0x00A62825"
+        },
+        {
+          "address": "0xC0458",
+          "word": "0xA3A5003D"
+        },
+        {
+          "address": "0xC045C",
+          "word": "0x93A7003D"
+        },
+        {
+          "address": "0xC0460",
+          "word": "0x00082180"
+        },
+        {
+          "address": "0xC0464",
+          "word": "0x2405FF7F"
+        },
+        {
+          "address": "0xC0468",
+          "word": "0x00E31824"
+        },
+        {
+          "address": "0xC046C",
+          "word": "0x00641825"
+        },
+        {
+          "address": "0xC0470",
+          "word": "0xA3A3003D"
+        },
+        {
+          "address": "0xC0474",
+          "word": "0x93A7003D"
+        },
+        {
+          "address": "0xC0478",
+          "word": "0x93A4003E"
+        },
+        {
+          "address": "0xC047C",
+          "word": "0x2403FFFE"
+        },
+        {
+          "address": "0xC0480",
+          "word": "0x000831C0"
+        },
+        {
+          "address": "0xC0484",
+          "word": "0x00831824"
+        },
+        {
+          "address": "0xC0488",
+          "word": "0x00E52824"
+        },
+        {
+          "address": "0xC048C",
+          "word": "0x00A62825"
+        },
+        {
+          "address": "0xC0490",
+          "word": "0x00681825"
+        },
+        {
+          "address": "0xC0494",
+          "word": "0xA3A3003E"
+        },
+        {
+          "address": "0xC0498",
+          "word": "0xA3A5003D"
+        },
+        {
+          "address": "0xC049C",
+          "word": "0x93A5003E"
+        },
+        {
+          "address": "0xC04A0",
+          "word": "0x00081840"
+        },
+        {
+          "address": "0xC04A4",
+          "word": "0x00A21024"
+        },
+        {
+          "address": "0xC04A8",
+          "word": "0x00431025"
+        },
+        {
+          "address": "0xC04AC",
+          "word": "0xA3A2003E"
+        },
+        {
+          "address": "0xC04B0",
+          "word": "0x8FA5003C"
+        },
+        {
+          "address": "0xC04B4",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0xC04B8",
+          "word": "0x2404000A"
+        }
+      ]
+    },
+    {
+      "callsite": "0xC1A98",
+      "block_start": "0xC1A90",
+      "notification_code": 24,
+      "code_argument": {
+        "known_value": "0x00000018",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0xC1A90",
+          "word": "0x00021400"
+        },
+        {
+          "address": "0xC1A94",
+          "word": "0x02C22825"
+        },
+        {
+          "address": "0xC1A98",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0xC1A9C",
+          "word": "0x24040018"
+        }
+      ]
+    },
+    {
+      "callsite": "0xC2398",
+      "block_start": "0xC2398",
+      "notification_code": 12,
+      "code_argument": {
+        "known_value": "0x0000000C",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0xC2398",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0xC239C",
+          "word": "0x2404000C"
+        }
+      ]
+    },
+    {
+      "callsite": "0xC23A8",
+      "block_start": "0xC23A8",
+      "notification_code": 9,
+      "code_argument": {
+        "known_value": "0x00000009",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0xC23A8",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0xC23AC",
+          "word": "0x24040009"
+        }
+      ]
+    },
+    {
+      "callsite": "0xC29C0",
+      "block_start": "0xC29BC",
+      "notification_code": 9,
+      "code_argument": {
+        "known_value": "0x00000009",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0xC29BC",
+          "word": "0x8FA5003C"
+        },
+        {
+          "address": "0xC29C0",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0xC29C4",
+          "word": "0x24040009"
+        }
+      ]
+    },
+    {
+      "callsite": "0xC29D4",
+      "block_start": "0xC29D4",
+      "notification_code": 11,
+      "code_argument": {
+        "known_value": "0x0000000B",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0xC29D4",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0xC29D8",
+          "word": "0x2404000B"
+        }
+      ]
+    },
+    {
+      "callsite": "0xC30F0",
+      "block_start": "0xC30EC",
+      "notification_code": 36,
+      "code_argument": {
+        "known_value": "0x00000024",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "words": [
+        {
+          "address": "0xC30EC",
+          "word": "0x24040024"
+        },
+        {
+          "address": "0xC30F0",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0xC30F4",
+          "word": "0x00002821"
+        }
+      ]
+    },
+    {
+      "callsite": "0xC31A8",
+      "block_start": "0xC31A4",
+      "notification_code": 36,
+      "code_argument": {
+        "known_value": "0x00000024",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "words": [
+        {
+          "address": "0xC31A4",
+          "word": "0x24040024"
+        },
+        {
+          "address": "0xC31A8",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0xC31AC",
+          "word": "0x00002821"
+        }
+      ]
+    },
+    {
+      "callsite": "0xC36D4",
+      "block_start": "0xC36D4",
+      "notification_code": null,
+      "code_argument": {
+        "known_value": "0x00000000",
+        "known_mask": "0xFFFF0000"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0xC36D4",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0xC36D8",
+          "word": "0x32E4FFFF"
+        }
+      ]
+    },
+    {
+      "callsite": "0xC3AF4",
+      "block_start": "0xC3AF0",
+      "notification_code": 30,
+      "code_argument": {
+        "known_value": "0x0000001E",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0xC3AF0",
+          "word": "0x8FA5001C"
+        },
+        {
+          "address": "0xC3AF4",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0xC3AF8",
+          "word": "0x2404001E"
+        }
+      ]
+    },
+    {
+      "callsite": "0xC3E0C",
+      "block_start": "0xC3E0C",
+      "notification_code": 26,
+      "code_argument": {
+        "known_value": "0x0000001A",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0xC3E0C",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0xC3E10",
+          "word": "0x2404001A"
+        }
+      ]
+    },
+    {
+      "callsite": "0xC43D0",
+      "block_start": "0xC43D0",
+      "notification_code": 26,
+      "code_argument": {
+        "known_value": "0x0000001A",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0xC43D0",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0xC43D4",
+          "word": "0x2404001A"
+        }
+      ]
+    },
+    {
+      "callsite": "0xC9D1C",
+      "block_start": "0xC9D18",
+      "notification_code": 27,
+      "code_argument": {
+        "known_value": "0x0000001B",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0xC9D18",
+          "word": "0x8FA5005C"
+        },
+        {
+          "address": "0xC9D1C",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0xC9D20",
+          "word": "0x2404001B"
+        }
+      ]
+    },
+    {
+      "callsite": "0xCABA0",
+      "block_start": "0xCAB9C",
+      "notification_code": 22,
+      "code_argument": {
+        "known_value": "0x00000016",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0xCAB9C",
+          "word": "0x02A02821"
+        },
+        {
+          "address": "0xCABA0",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0xCABA4",
+          "word": "0x24040016"
+        }
+      ]
+    },
+    {
+      "callsite": "0xCAF04",
+      "block_start": "0xCAF00",
+      "notification_code": 27,
+      "code_argument": {
+        "known_value": "0x0000001B",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0xCAF00",
+          "word": "0x8FA5003C"
+        },
+        {
+          "address": "0xCAF04",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0xCAF08",
+          "word": "0x2404001B"
+        }
+      ]
+    },
+    {
+      "callsite": "0xCB3D8",
+      "block_start": "0xCB3D4",
+      "notification_code": 27,
+      "code_argument": {
+        "known_value": "0x0000001B",
+        "known_mask": "0xFFFFFFFF"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0xCB3D4",
+          "word": "0x8FA5003C"
+        },
+        {
+          "address": "0xCB3D8",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0xCB3DC",
+          "word": "0x2404001B"
+        }
+      ]
+    },
+    {
+      "callsite": "0xEFCF0",
+      "block_start": "0xEFCD4",
+      "notification_code": null,
+      "code_argument": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "opaque_payload": {
+        "known_value": "0x00000000",
+        "known_mask": "0x00000000"
+      },
+      "words": [
+        {
+          "address": "0xEFCD4",
+          "word": "0x3C020011"
+        },
+        {
+          "address": "0xEFCD8",
+          "word": "0x9445C6D4"
+        },
+        {
+          "address": "0xEFCDC",
+          "word": "0x3C020011"
+        },
+        {
+          "address": "0xEFCE0",
+          "word": "0x9443C6D6"
+        },
+        {
+          "address": "0xEFCE4",
+          "word": "0x3C020011"
+        },
+        {
+          "address": "0xEFCE8",
+          "word": "0x9444C6D2"
+        },
+        {
+          "address": "0xEFCEC",
+          "word": "0x00031400"
+        },
+        {
+          "address": "0xEFCF0",
+          "word": "0x0C02A7A5"
+        },
+        {
+          "address": "0xEFCF4",
+          "word": "0x00A22825"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Native A9E94 buffers or defers code/payload under its own lifecycle gates.",
+    "a1 is an event-specific opaque payload, not a generic card ID or owner.",
+    "Notification existence does not establish G1 admission or a custom observer callback.",
+    "Each slice starts with unknown registers; memory loads remain unknown.",
+    "Slices reset after the last preceding control transfer and at observed direct branch targets.",
+    "Unmodeled indirect entries, jump tables and reachability are not established; results are local path facts."
+  ]
+}

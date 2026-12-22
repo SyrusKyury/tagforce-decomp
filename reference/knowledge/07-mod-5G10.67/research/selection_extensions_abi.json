@@ -1,0 +1,25 @@
+{
+  "original_sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "evidence": "Original ABI inspected; host gate/scope tested; exact2 native phase BODY LIVE PENDING",
+  "spell_trap": "Original MST52BA8 excludes same physical source serial and checks E80AC/E7FD8. New gate limits positions5..10 and kinds13/14, adds original destruction gate for destructive operations.",
+  "exact2": "Mode8 exact2; engine phase10CF98; selected count111CB4; rank47820 is1-based; persistent appendA300C stores serial before resolution. New backend extends only mode8 in custom exact2 scope, restoring all scoped native JALs before returning. Native phases not executed by host stub tests.",
+  "anchors": {
+    "0x52bc0": "0x2a010005",
+    "0x52c54": "0x621021",
+    "0x52c58": "0x54820003",
+    "0x52c6c": "0xc03a02b",
+    "0xa4660": "0xa2600007",
+    "0xa46cc": "0xc011c3c",
+    "0xa46d0": "0x24050006",
+    "0xa473c": "0xc028c03",
+    "0x47844": "0x54820005",
+    "0x47858": "0x24420010",
+    "0xa5be4": "0xc011e08",
+    "0xa5be8": "0x26040001",
+    "0xa5c10": "0xc028c03",
+    "0xa5c20": "0x8c421cb4",
+    "0x95f94": "0x24050029",
+    "0x95f98": "0xc011c3c"
+  },
+  "up_to2": "Mode41 (0x29) has direct original 470F0 caller95F94/95F98; selector persists selected count0..2, with ranks1..count. Scope restores mode8/41 after each callback. Native UI phase body remains live pending."
+}

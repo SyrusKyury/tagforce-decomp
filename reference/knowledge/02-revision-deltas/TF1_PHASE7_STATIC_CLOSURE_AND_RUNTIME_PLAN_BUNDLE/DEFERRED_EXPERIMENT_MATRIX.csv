@@ -1,0 +1,13 @@
+session,experiment,priority_class,probe_status,test_count,blocks_v1_promotion,notes
+S0,Universal regression baseline,EVERY_SESSION,existing baseline,5,No,R6.25 sanity; no pile/loop; ordinary battle
+S1,A1 non-summon generated trigger,DEFERRED_COVERAGE,build needed,3,Yes,ON_SENT_TO_GY self -> DRAW1
+S2,A3+A4 live Predicate + FIELD BOTH EXACT2,REQUIRED_PREVIOUSLY_PENDING,build needed from existing plan,7,Yes,highest-value compiler core gap
+S3,R6.33 composite immunity,REQUIRED_PREVIOUSLY_PENDING,existing R6.33,3 required + 2 optional,Yes,Dark Hole stop rule first
+S4,Phase7 Attack Engine,REQUIRED_NEW_STATIC_CLOSURE,assemble selective from Phase7.4+R6.33,4 + regression,Yes,"direct optional, target filter, must attack, cannot direct"
+S5,Phase7 Damage Engine,REQUIRED_NEW_STATIC_CLOSURE,assemble selective from Phase7.5,4,Yes,"piercing, half, double, record path"
+S6,Scoped battle-damage prevention/reflect/redirect,CONDITIONAL,custom adapters to build,5,No,"architecture closed, implementation probe pending"
+S7,Phase6 negation/interception,DEFERRED_COVERAGE,custom probe to build,3-4,No,"suppress-only, activation, prevent effect damage"
+S8,Advanced multi-attack R6.15-R6.19,DEFERRED_COVERAGE,purpose-built cumulative,5,No,exclude 0x600C already proven
+S9,Advanced stats + relation R6.21-R6.24,DEFERRED_COVERAGE,purpose-built cumulative,5,No,exclude simple additive already proven
+S10,A4 optional selector/info coverage,OPTIONAL,build if exposing surfaces,4,No,"UP_TO, Fusion Deck, mode5, mode3"
+S11,A3 extended live getter coverage,OPTIONAL,build if exposing getters,1 cumulative,No,attr/race/level/currentDEF/original stats

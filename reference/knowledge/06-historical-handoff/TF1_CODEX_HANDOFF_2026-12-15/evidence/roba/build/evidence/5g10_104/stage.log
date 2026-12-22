@@ -1,0 +1,16 @@
+python3 tools/stage_cards.py --project . \
+	--output release/PSP/PLUGINS/TF1Effects/cards \
+	--include-heroes 1 --include-standby 1 \
+        --include-event-batch 0 \
+        --include-symbolic-batch 0 \
+        --include-end-phase-batch 0 \
+        --include-battle-batch 0 --include-identity-batch 0 \
+        --include-scoped-observers 1 --lua-engine 1
+[TF1CARDS] staged=7
+[TF1CARDS] id=4661 directory=4661
+[TF1CARDS] id=4665 directory=4665
+[TF1CARDS] id=6310 directory=hero-avian
+[TF1CARDS] id=6311 directory=hero-burstinatrix
+[TF1CARDS] id=6312 directory=hero-clayman
+[TF1CARDS] id=6313 directory=hero-sparkman
+[TF1CARDS] id=6478 directory=hero-wildheart

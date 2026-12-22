@@ -1,0 +1,10 @@
+{
+  "cli_smoke_tests": "PASS",
+  "merge_conflict_preservation": "PASS",
+  "unique_function_ids": "PASS",
+  "source_document_hashes": "296/296 match",
+  "reviewed_test_sources_present": "PASS",
+  "native_test_reruns": "NOT RUN",
+  "regional_queue_partition": "PASS: 1541 exact + 922 non-exact = 2463",
+  "regional_cli_smoke_tests": "PASS"
+}

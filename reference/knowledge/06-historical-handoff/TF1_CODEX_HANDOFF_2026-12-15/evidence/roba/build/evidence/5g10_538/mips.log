@@ -1,0 +1,6 @@
+PASS 5G10.241: 10 original damage completion scenarios
+PASS 5G10.270: 10 original effect-damage commit scenarios
+PASS 5G10.271: 6 native LP gain and busy cases
+PASS native LP producer, busy/commit at mode 2, both sides
+PASS native LP producer, busy/commit at mode 3, both sides
+PASS 5G10.538: 20 native battle protection and alternate zeroing cases

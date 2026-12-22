@@ -1,0 +1,16 @@
+tests/test_offfield_monster_predicate_sdk.c: In function ‘jump’:
+tests/test_offfield_monster_predicate_sdk.c:17:59: error: excess elements in array initializer [-Werror]
+   17 |  unsigned char code[12]={0x48,0xB8,0,0,0,0,0,0,0,0,0,0xFF,0xE0};
+      |                                                           ^~~~
+tests/test_offfield_monster_predicate_sdk.c:17:59: note: (near initialization for ‘code’)
+cc1: all warnings being treated as errors
+Traceback (most recent call last):
+  File "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/tests/test_offfield_monster_predicate_sdk.py", line 9, in <module>
+    subprocess.run(['cc','-std=gnu99','-Wall','-Wextra','-Werror','-ffunction-sections','-fdata-sections','-Wl,--gc-sections',
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    '-Iinclude','tests/test_offfield_monster_predicate_sdk.c','src/tf1_api.c','-o',binary],cwd=ROOT,check=True,timeout=60)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.13/subprocess.py", line 577, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['cc', '-std=gnu99', '-Wall', '-Wextra', '-Werror', '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections', '-Iinclude', 'tests/test_offfield_monster_predicate_sdk.c', 'src/tf1_api.c', '-o', '/tmp/tf1-kind-sdk-6p096xpq/sdk']' returned non-zero exit status 1.

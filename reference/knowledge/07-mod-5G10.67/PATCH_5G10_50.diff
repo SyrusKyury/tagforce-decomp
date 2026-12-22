@@ -1,0 +1,1086 @@
+--- a/Makefile
++++ b/Makefile
+@@ -62,6 +62,9 @@
+ # 5G10.27 opt-in experiment: normal-summon hook for exactly one ordinary custom effect monster.
+ NATIVE_NORMAL_TRIGGER_PROBE ?= 0
+ NORMAL_PROBE_CARD_ID ?= 0
++# Experimental same-ID, two-native-event G1 broker (5G10.50). Default OFF.
++NATIVE_MULTI_TRIGGER_PROBE ?= 0
++MULTI_PROBE_CARD_ID ?= 0
+ 
+ CARD_IMAGE_ID ?= 4661
+ CARDS_ASSET_DIR ?= cards
+@@ -120,6 +123,8 @@
+ 	FUSION_AB_VARIANT=$(FUSION_AB_VARIANT) \
+ 	NATIVE_NORMAL_TRIGGER_PROBE=$(NATIVE_NORMAL_TRIGGER_PROBE) \
+ 	NORMAL_PROBE_CARD_ID=$(NORMAL_PROBE_CARD_ID) \
++	NATIVE_MULTI_TRIGGER_PROBE=$(NATIVE_MULTI_TRIGGER_PROBE) \
++	MULTI_PROBE_CARD_ID=$(MULTI_PROBE_CARD_ID) \
+ 	GRAPHICS_DIRECT_GIM=$(GRAPHICS_DIRECT_GIM) \
+ 	PREGENERATED_METADATA=1
+ 
+@@ -148,6 +153,11 @@
+ 	@$(DOCKER_RUN) make -f Makefile.psp $(PSP_FLAGS) clean
+ 
+ rebuild: probe
++
++# 5G10.50 experimental same-card Normal + Special G1 broker, host-only.
++.PHONY: test-multi-trigger
++test-multi-trigger:
++	python3 tests/test_5g10_50_multi.py $(if $(ORIGINAL_DUEL_PRX),--original "$(ORIGINAL_DUEL_PRX)",)
+ 
+ # 5G10.27 test uses the original PRX, host fixture and checks both native branch paths.
+ .PHONY: test-normal-trigger
+--- a/Makefile.psp
++++ b/Makefile.psp
+@@ -35,6 +35,8 @@
+ FUSION_AB_VARIANT ?= 0
+ NATIVE_NORMAL_TRIGGER_PROBE ?= 0
+ NORMAL_PROBE_CARD_ID ?= 0
++NATIVE_MULTI_TRIGGER_PROBE ?= 0
++MULTI_PROBE_CARD_ID ?= 0
+ ifneq ($(filter-out 0 1,$(FUSION_AB_VARIANT)),)
+ $(error FUSION_AB_VARIANT must be 0 or 1)
+ endif
+@@ -330,6 +332,23 @@
+ endif
+ OBJS += src/tf1_normal_trigger_probe.o src/tf1_normal_trigger_probe_bridge.o
+ CFLAGS_EXTRA_NEW += -DTF1_NATIVE_NORMAL_TRIGGER_PROBE -DTF1_NORMAL_PROBE_CARD_ID=$(NORMAL_PROBE_CARD_ID)
++endif
++# Same-card normal+special G1 broker. Both existing adapters MUST be built.
++ifeq ($(NATIVE_MULTI_TRIGGER_PROBE),1)
++ifneq ($(NATIVE_NORMAL_TRIGGER_PROBE),1)
++$(error NATIVE_MULTI_TRIGGER_PROBE requires NATIVE_NORMAL_TRIGGER_PROBE=1)
++endif
++ifneq ($(FUSION_AB_VARIANT),1)
++$(error NATIVE_MULTI_TRIGGER_PROBE requires FUSION_AB_VARIANT=1 for Special negative control)
++endif
++ifneq ($(LUA_COST_V1),1)
++$(error NATIVE_MULTI_TRIGGER_PROBE requires LUA_COST_V1=1)
++endif
++ifneq ($(NORMAL_PROBE_CARD_ID),$(MULTI_PROBE_CARD_ID))
++$(error NORMAL_PROBE_CARD_ID and MULTI_PROBE_CARD_ID must match)
++endif
++OBJS += src/tf1_multi_trigger_probe.o
++CFLAGS_EXTRA_NEW += -DTF1_NATIVE_MULTI_TRIGGER_PROBE -DTF1_MULTI_PROBE_CARD_ID=$(MULTI_PROBE_CARD_ID)
+ endif
+ # Opt-in observation-only hook at native image decode callsite.
+ ifeq ($(GRAPHICS_DECODE_TRACE),1)
+--- a/src/main.c
++++ b/src/main.c
+@@ -59,6 +59,9 @@
+ #endif
+ #ifdef TF1_NATIVE_NORMAL_TRIGGER_PROBE
+ #include "tf1_normal_trigger_probe.h"
++#ifdef TF1_NATIVE_MULTI_TRIGGER_PROBE
++#include "tf1_multi_trigger_probe.h"
++#endif
+ #endif
+ #include "tf1_candidate_registry.h"
+ #include "tf1_module.h"
+@@ -643,6 +646,10 @@
+     sceKernelPrintf("[TF1M] secondary image verify=%08X span=%08X rows=941\n",
+         secondary_status, duel->image_size);
+     if (secondary_status == TF1_SECONDARY_OK) tf1_secondary_forget();
++#ifdef TF1_NATIVE_MULTI_TRIGGER_PROBE
++    tf1_mtp_prepare();
++    sceKernelPrintf("[TF1MULTI] prepared=%u card=%u\n",tf1_mtp_count(),(unsigned)tf1_mtp_card());
++#endif
+ #ifdef TF1_FUSION_TRIGGER_PROBE
+     tf1_ftp_prepare();
+     sceKernelPrintf("[TF1TRIG] group-1 Lua plans=%u (on may filter event)\n",
+@@ -754,11 +761,17 @@
+ #endif
+     }
+ #endif
++#ifdef TF1_NATIVE_MULTI_TRIGGER_PROBE
++    int mtp_special_ok=0;
++#endif
+ #ifdef TF1_FUSION_TRIGGER_PROBE
+     {
+         int r = tf1_ftp_install(duel->text_addr, duel->text_size);
+         sceKernelPrintf("[TF1TRIG] gate install=%d site=1FD74 lua-group1=%u\n",
+             r, tf1_ftp_count());
++#ifdef TF1_NATIVE_MULTI_TRIGGER_PROBE
++        mtp_special_ok=(r==0);
++#endif
+         sceKernelPrintf("[TF1AB] variant=%u target_offset=%u\n",
+                         tf1_ftp_ab_variant(),(unsigned)tf1_ftp_ab_target_offset());
+     }
+@@ -767,6 +780,10 @@
+     {
+         int normal_status=tf1_ntp_install(duel->text_addr,duel->text_size);
+         sceKernelPrintf("[TF1NORMAL] install=%d site=1E684\n",normal_status);
++#ifdef TF1_NATIVE_MULTI_TRIGGER_PROBE
++        tf1_mtp_set_ready(mtp_special_ok && normal_status==0);
++        sceKernelPrintf("[TF1MULTI] both_installed=%u\n",(unsigned)(mtp_special_ok && normal_status==0));
++#endif
+     }
+ #endif
+     g_duel_module = *duel;
+@@ -776,6 +793,9 @@
+ 
+ static void forget_duel_hook(void)
+ {
++#ifdef TF1_NATIVE_MULTI_TRIGGER_PROBE
++    tf1_mtp_forget();
++#endif
+ #ifdef TF1_NATIVE_NORMAL_TRIGGER_PROBE
+     tf1_ntp_forget();
+ #endif
+@@ -1154,6 +1174,9 @@
+ #ifdef TF1_NATIVE_NORMAL_TRIGGER_PROBE
+             tf1_ntp_worker_tick();
+ #endif
++#ifdef TF1_NATIVE_MULTI_TRIGGER_PROBE
++            tf1_mtp_worker_tick();
++#endif
+ #ifdef TF1_FUSION_OBSERVER
+             tf1_fobs_worker_tick();
+ #endif
+--- a/src/tf1_registry.c
++++ b/src/tf1_registry.c
+@@ -8,6 +8,9 @@
+ #include "tf1_fusion_trigger_probe.h"
+ #ifdef TF1_NATIVE_NORMAL_TRIGGER_PROBE
+ #include "tf1_normal_trigger_probe.h"
++#ifdef TF1_NATIVE_MULTI_TRIGGER_PROBE
++#include "tf1_multi_trigger_probe.h"
++#endif
+ #endif
+ #endif
+ #ifdef TF1_LUA_NATIVE_V2
+@@ -292,7 +295,19 @@
+     group_count[TF1_EFFECT_GROUP_FIELD_REVEAL] += tf1_ftp_count();
+ #endif
+ #ifdef TF1_NATIVE_NORMAL_TRIGGER_PROBE
++    /* The shared card belongs to BOTH producer catalogs, but G1 can
++     * contain only ONE registration for (card_id, group). The Fusion loop
++     * below owns the shared callback record. */
++#ifdef TF1_NATIVE_MULTI_TRIGGER_PROBE
++    if (tf1_mtp_count() &&
++        (!tf1_ntp_is_eligible(tf1_mtp_card()) ||
++         !tf1_ftp_is_eligible(tf1_mtp_card())))
++        return TF1_REGISTRY_ERROR_CARD;
++    group_count[TF1_EFFECT_GROUP_FIELD_REVEAL] +=
++        tf1_ntp_count() - tf1_mtp_count();
++#else
+     group_count[TF1_EFFECT_GROUP_FIELD_REVEAL] += tf1_ntp_count();
++#endif
+ #endif
+     for (group = 0; group < TF1_MAIN_EFFECT_GROUP_COUNT; ++group) {
+         group_start[group] = &g_tf1_registry_storage[storage_used];
+@@ -391,9 +406,16 @@
+             Tf1CardEffectEntry *e=&group_start[TF1_EFFECT_GROUP_FIELD_REVEAL]
+                 [group_write[TF1_EFFECT_GROUP_FIELD_REVEAL]++];
+             e->card_id=tf1_ftp_card(i);
++#ifdef TF1_NATIVE_MULTI_TRIGGER_PROBE
++            e->slot0=(uint32_t)(uintptr_t)(tf1_mtp_is_eligible(e->card_id) ?
++                        &tf1_mtp_resolve : &tf1_ftp_lua_resolve);
++            e->slot2=(uint32_t)(uintptr_t)(tf1_mtp_is_eligible(e->card_id) ?
++                        &tf1_mtp_check : &tf1_ftp_check);
++#else
+             e->slot0=(uint32_t)(uintptr_t)&tf1_ftp_lua_resolve;
++            e->slot2=(uint32_t)(uintptr_t)&tf1_ftp_check;
++#endif
+             e->slot1=0u;
+-            e->slot2=(uint32_t)(uintptr_t)&tf1_ftp_check;
+             e->slot3=e->slot4=0u;
+         }
+     }
+@@ -402,6 +424,9 @@
+     {
+         unsigned i;
+         for (i=0;i<tf1_ntp_count();++i) {
++#ifdef TF1_NATIVE_MULTI_TRIGGER_PROBE
++            if (tf1_mtp_is_eligible(tf1_ntp_card(i))) continue;
++#endif
+             Tf1CardEffectEntry *e=&group_start[TF1_EFFECT_GROUP_FIELD_REVEAL]
+                 [group_write[TF1_EFFECT_GROUP_FIELD_REVEAL]++];
+             e->card_id=tf1_ntp_card(i);
+--- a/src/tf1_fusion_trigger_probe.c
++++ b/src/tf1_fusion_trigger_probe.c
+@@ -4,6 +4,9 @@
+ #include "tf1_dynamic_cards.h"
+ #include "tf1_lua_native.h"
+ #include "tf1_lua_engine.h"
++#ifdef TF1_NATIVE_MULTI_TRIGGER_PROBE
++#include "tf1_multi_trigger_probe.h"
++#endif
+ 
+ #ifndef TF1_FTP_AB_VARIANT
+ #define TF1_FTP_AB_VARIANT 0
+@@ -177,7 +180,11 @@
+             plan->cost.kind != TF1_SPELL_COST_NONE ||
+             plan->cost.amount != 0u) continue;
+         card=tf1_dynamic_find(plan->card_id);
+-        if (!card || card->properties.kind != 3u) continue; /* fusion_effect */
++        if (!card || !(card->properties.kind == 3u
++#ifdef TF1_NATIVE_MULTI_TRIGGER_PROBE
++            || (card->properties.kind==1u && tf1_mtp_is_eligible(plan->card_id))
++#endif
++            )) continue; /* fusion_effect or exact opt-in multi-event effect */
+         if (s_count < TF1_DYNAMIC_MAX_CARDS) s_cards[s_count++]=plan->card_id;
+     }
+     s_calls=s_matches=s_check_calls=s_resolve_calls=0u;
+--- a/src/tf1_lua_engine.c
++++ b/src/tf1_lua_engine.c
+@@ -378,7 +378,14 @@
+         const Tf1NewCard *card=tf1_dynamic_find(card_id);
+         /* This experiment has a validated native Group 1 path ONLY for
+          * TOML fusion_effect. No guessing about vanilla or other card kinds. */
+-        if (!card || card->properties.kind!=3u || group!=TF1_EFFECT_GROUP_FACEUP_MANUAL ||
++        if (!card ||
++#if defined(TF1_NATIVE_MULTI_TRIGGER_PROBE)
++            !(card->properties.kind==3u || (card->properties.kind==1u &&
++              card_id==(uint16_t)TF1_MULTI_PROBE_CARD_ID)) ||
++#else
++            card->properties.kind!=3u ||
++#endif
++            group!=TF1_EFFECT_GROUP_FACEUP_MANUAL ||
+             lua_type(L,-1)!=LUA_TSTRING || strcmp(lua_tostring(L,-1),"monster_summoned")!=0) {
+             lua_pop(L,1);return 0;
+         }
+--- a/include/tf1_multi_trigger_probe.h
++++ b/include/tf1_multi_trigger_probe.h
+@@ -0,0 +1,16 @@
++#ifndef TF1_MULTI_TRIGGER_PROBE_H
++#define TF1_MULTI_TRIGGER_PROBE_H
++#include <stdint.h>
++#include "tf1_effect.h"
++/* 5G10.50: compile-time diagnostic using one existing on=monster_summoned
++ * program and one native G1 entry for code 6 or 8. Not a public Lua DSL. */
++void tf1_mtp_prepare(void);
++void tf1_mtp_set_ready(int both_installed);
++void tf1_mtp_forget(void);
++unsigned tf1_mtp_count(void);
++uint16_t tf1_mtp_card(void);
++int tf1_mtp_is_eligible(uint32_t card_id);
++int tf1_mtp_check(Tf1EffectContext *ctx,int parameter);
++int tf1_mtp_resolve(Tf1EffectContext *ctx,Tf1EffectContext *previous);
++void tf1_mtp_worker_tick(void);
++#endif
+--- a/src/tf1_multi_trigger_probe.c
++++ b/src/tf1_multi_trigger_probe.c
+@@ -0,0 +1,86 @@
++/* 5G10.50: single native G1 callback pair for a NORMAL and a SPECIAL
++ * event produced by two independently validated vanilla producers.
++ * Explicit one-card diagnostic only; compiler option OFF by default.
++ * No Lua worker, game-state change, or effect action occurs in either producer.
++ */
++#include <stdint.h>
++#include "tf1_multi_trigger_probe.h"
++#include "tf1_dynamic_cards.h"
++#include "tf1_lua_native.h"
++#ifndef TF1_MULTI_PROBE_CARD_ID
++#define TF1_MULTI_PROBE_CARD_ID 0
++#endif
++#ifndef TF1_HOST_TEST
++#include <pspkernel.h>
++#endif
++static uint16_t s_card;
++static int s_ready;
++static volatile uint32_t s_checks_6,s_checks_8,s_resolves_6,s_resolves_8,s_rejected;
++static uint32_t s_last6,s_last8,s_last_r6,s_last_r8,s_last_rej;
++static unsigned s_ticks;
++
++void tf1_mtp_prepare(void) {
++    const Tf1LuaNativeProgram *plan;
++    const Tf1NewCard *card;
++    s_card=0; s_ready=0; s_checks_6=s_checks_8=s_resolves_6=s_resolves_8=s_rejected=0;
++    s_last6=s_last8=s_last_r6=s_last_r8=s_last_rej=0;
++    s_ticks=0;
++    if (TF1_MULTI_PROBE_CARD_ID < 6830u || TF1_MULTI_PROBE_CARD_ID > 8191u) return;
++    plan=tf1_lua_native_program_find((uint16_t)TF1_MULTI_PROBE_CARD_ID);
++    card=tf1_dynamic_find((uint16_t)TF1_MULTI_PROBE_CARD_ID);
++    if (!plan || !card || card->properties.kind!=1u ||
++        plan->card_id!=(uint16_t)TF1_MULTI_PROBE_CARD_ID ||
++        plan->group!=TF1_EFFECT_GROUP_FACEUP_MANUAL ||
++        plan->on_kind!=TF1_LUA_ON_MONSTER_SUMMONED ||
++        !plan->runtime_mode || plan->dynamic_target || plan->dynamic_cost ||
++        plan->cost.kind!=TF1_SPELL_COST_NONE || plan->cost.amount!=0u) return;
++    s_card=plan->card_id;
++}
++void tf1_mtp_set_ready(int both_installed) { s_ready=both_installed?1:0; }
++void tf1_mtp_forget(void) {s_ready=0;}
++unsigned tf1_mtp_count(void) { return s_card ? 1u : 0u; }
++uint16_t tf1_mtp_card(void) { return s_card; }
++int tf1_mtp_is_eligible(uint32_t id) {return s_card!=0u && id==s_card;}
++static unsigned source_code(const Tf1EffectContext *ctx) {
++    return ((unsigned)ctx->source_event>>6)&63u;
++}
++static int valid_ctx(const Tf1EffectContext *ctx) {
++    unsigned code;
++    if (!s_ready || !ctx || !tf1_mtp_is_eligible(ctx->card_id)) return 0;
++    if (((ctx->source_event>>12)&3u)!=1u) return 0;
++    code=source_code(ctx);
++    return code==6u || code==8u;
++}
++int tf1_mtp_check(Tf1EffectContext *ctx,int parameter) {
++    unsigned code;
++    (void)parameter;
++    if (!valid_ctx(ctx) || ctx->cardref_count!=0u) {++s_rejected;return 0;}
++    code=source_code(ctx);
++    if (code==6u) ++s_checks_6; else ++s_checks_8;
++#ifdef TF1_LUA_COST_V1
++    return tf1_lua_native_check_trigger(ctx);
++#else
++    return 0; /* fail closed if condition callback is not built */
++#endif
++}
++int tf1_mtp_resolve(Tf1EffectContext *ctx,Tf1EffectContext *previous) {
++    unsigned code;
++    if (!valid_ctx(ctx) || ctx->cardref_count!=0u) {++s_rejected;return 0;}
++    code=source_code(ctx);
++    if(code==6u) ++s_resolves_6; else ++s_resolves_8;
++    return tf1_lua_native_resolve(ctx,previous);
++}
++void tf1_mtp_worker_tick(void) {
++    if (++s_ticks<75u) return;
++    s_ticks=0;
++    if(s_last6==s_checks_6 && s_last8==s_checks_8 &&
++       s_last_r6==s_resolves_6 && s_last_r8==s_resolves_8 &&
++       s_last_rej==s_rejected) return;
++    s_last6=s_checks_6;s_last8=s_checks_8;
++    s_last_r6=s_resolves_6;s_last_r8=s_resolves_8;s_last_rej=s_rejected;
++#ifndef TF1_HOST_TEST
++    sceKernelPrintf("[TF1MULTI] check6=%u check8=%u\n",(unsigned)s_checks_6,(unsigned)s_checks_8);
++    sceKernelPrintf("[TF1MULTI] resolve6=%u resolve8=%u\n",(unsigned)s_resolves_6,(unsigned)s_resolves_8);
++    sceKernelPrintf("[TF1MULTI] rejected=%u card=%u\n",(unsigned)s_rejected,(unsigned)s_card);
++#endif
++}
+--- a/tests/test_tf1_multi_trigger_probe.c
++++ b/tests/test_tf1_multi_trigger_probe.c
+@@ -0,0 +1,109 @@
++#include <assert.h>
++#include <stdint.h>
++#include <stdio.h>
++#include <string.h>
++#include "tf1_multi_trigger_probe.h"
++#include "tf1_registry.h"
++#include "tf1_fusion_trigger_probe.h"
++#include "tf1_normal_trigger_probe.h"
++#include "tf1_lua_native.h"
++#include "tf1_dynamic_cards.h"
++
++static Tf1NewCard card;
++static Tf1LuaNativeProgram plan;
++static unsigned check_calls,resolve_calls,normal_resolves,special_resolves;
++static int condition_result=1;
++void tf1_ftp_bridge(void) {}
++void tf1_ntp_bridge(void) {}
++unsigned tf1_lua_native_program_count(void) {return 1u;}
++const Tf1LuaNativeProgram *tf1_lua_native_program_at(unsigned i) {return i?NULL:&plan;}
++const Tf1LuaNativeProgram *tf1_lua_native_program_find(uint16_t id) {
++    return id==plan.card_id?&plan:NULL;
++}
++const Tf1NewCard *tf1_dynamic_find(uint16_t id) {return id==card.card_id?&card:NULL;}
++int tf1_lua_native_check_cost(Tf1EffectContext *ctx,int parameter) { (void)ctx;(void)parameter;return 0; }
++int tf1_lua_native_prepare_cost(Tf1EffectContext *ctx,Tf1EffectContext *previous) {
++    (void)ctx;(void)previous;return 0;
++}
++int tf1_lua_native_check_trigger(Tf1EffectContext *ctx) {
++    assert(ctx && ctx->card_id==6834u);
++    ++check_calls;
++    return condition_result;
++}
++int tf1_lua_native_resolve(Tf1EffectContext *ctx,Tf1EffectContext *previous) {
++    unsigned code;
++    (void)previous;
++    assert(ctx && ctx->card_id==6834u);
++    ++resolve_calls;
++    code=(ctx->source_event>>6)&63u;
++    if(code==6u) ++normal_resolves;
++    else if(code==8u) ++special_resolves;
++    else assert(0);
++    return 0; /* exactly as native resolve can return zero on success */
++}
++int main(void) {
++    Tf1EffectContext ctx={0};
++    card.card_id=plan.card_id=6834u;
++    card.properties.kind=1u;
++    plan.group=TF1_EFFECT_GROUP_FACEUP_MANUAL;
++    plan.on_kind=TF1_LUA_ON_MONSTER_SUMMONED;
++    plan.runtime_mode=1u;
++    tf1_mtp_prepare();
++    tf1_ftp_prepare();
++    tf1_ntp_prepare();
++    assert(tf1_mtp_count()==1u && tf1_mtp_card()==6834u);
++    assert(tf1_ftp_count()==1u && tf1_ftp_card(0)==6834u);
++    assert(tf1_ntp_count()==1u && tf1_ntp_card(0)==6834u);
++    /* One register entry despite 2 native candidates = 1 + (1 - 1). */
++    assert(tf1_ftp_count()+tf1_ntp_count()-tf1_mtp_count()==1u);
++    /* Actual registry build, not a mocked count. Original code enforces unique G1. */
++    assert(tf1_registry_bind(0x10000u)==TF1_REGISTRY_OK);
++    assert(g_tf1_custom_group_count[TF1_EFFECT_GROUP_FIELD_REVEAL]==1u);
++    assert(g_tf1_custom_group_table[TF1_EFFECT_GROUP_FIELD_REVEAL][0].card_id==6834u);
++    assert(g_tf1_custom_group_table[TF1_EFFECT_GROUP_FIELD_REVEAL][0].slot0==
++           (uint32_t)(uintptr_t)&tf1_mtp_resolve);
++    assert(g_tf1_custom_group_table[TF1_EFFECT_GROUP_FIELD_REVEAL][0].slot2==
++           (uint32_t)(uintptr_t)&tf1_mtp_check);
++    assert(g_tf1_custom_group_count[TF1_EFFECT_GROUP_FACEUP_MANUAL]==0u);
++    assert(!tf1_mtp_is_eligible(6639u) && !tf1_ntp_is_eligible(5655u));
++    ctx.card_id=6834u;
++    ctx.source_event=(uint16_t)((6u<<6)|(1u<<12));
++    assert(tf1_mtp_check(&ctx,0)==0); /* disabled until both hooks installed */
++    tf1_mtp_set_ready(1);
++    assert(tf1_mtp_check(&ctx,0)==1);
++    assert(tf1_mtp_resolve(&ctx,NULL)==0);
++    assert(normal_resolves==1u && special_resolves==0u);
++    ctx.source_event=(uint16_t)((8u<<6)|(1u<<12));
++    assert(tf1_mtp_check(&ctx,0)==1);
++    assert(tf1_mtp_resolve(&ctx,NULL)==0);
++    assert(normal_resolves==1u && special_resolves==1u);
++    assert(check_calls==2u && resolve_calls==2u);
++    condition_result=0;
++    assert(tf1_mtp_check(&ctx,0)==0); /* condition rejection */
++    assert(resolve_calls==2u);        /* no resolution occurs in slot2 */
++    condition_result=1;
++    ctx.source_event=(uint16_t)((7u<<6)|(1u<<12));
++    assert(tf1_mtp_check(&ctx,0)==0 && tf1_mtp_resolve(&ctx,NULL)==0);
++    ctx.source_event=(uint16_t)((8u<<6)|(3u<<12));
++    assert(tf1_mtp_check(&ctx,0)==0 && tf1_mtp_resolve(&ctx,NULL)==0);
++    ctx.source_event=(uint16_t)((8u<<6)|(1u<<12));
++    ctx.cardref_count=1;
++    assert(tf1_mtp_check(&ctx,0)==0 && tf1_mtp_resolve(&ctx,NULL)==0);
++    ctx.cardref_count=0;ctx.card_id=6639;
++    assert(tf1_mtp_check(&ctx,0)==0 && tf1_mtp_resolve(&ctx,NULL)==0);
++    ctx.card_id=6834u;
++    tf1_mtp_set_ready(0); /* one hook failed to install */
++    assert(tf1_mtp_check(&ctx,0)==0 && tf1_mtp_resolve(&ctx,NULL)==0);
++    tf1_mtp_forget();
++    tf1_mtp_prepare();
++    plan.dynamic_target=1;tf1_mtp_prepare();tf1_ftp_prepare();tf1_ntp_prepare();
++    assert(tf1_mtp_count()==0u && tf1_ntp_count()==0u && tf1_ftp_count()==0u);
++    plan.dynamic_target=0;plan.dynamic_cost=1;
++    tf1_mtp_prepare();assert(tf1_mtp_count()==0u);
++    plan.dynamic_cost=0;plan.on_kind=TF1_LUA_ON_NONE;
++    tf1_mtp_prepare();assert(tf1_mtp_count()==0u);
++    plan.on_kind=TF1_LUA_ON_MONSTER_SUMMONED;card.properties.kind=3u;
++    tf1_mtp_prepare();assert(tf1_mtp_count()==0u);
++    puts("PASS 5G10.50 broker host: same card normal+special, fail-closed, one G1 count");
++    return 0;
++}
+--- a/tests/test_5g10_50_multi_lua.c
++++ b/tests/test_5g10_50_multi_lua.c
+@@ -0,0 +1,283 @@
++/* Host-only contract tests of explicit Lua selection -> native slot1/4 -> CardRef. */
++#include "tf1_lua_engine.h"
++#include "tf1_lua_native.h"
++#include "tf1_registry.h"
++#include "tf1_api.h"
++#include "tf1_relations.h"
++#include "tf1_dynamic_cards.h"
++#include "tf1_fusion_trigger_probe.h"
++#include "tf1_normal_trigger_probe.h"
++#include "tf1_multi_trigger_probe.h"
++#include <assert.h>
++#include <pthread.h>
++#include <stdio.h>
++#include <string.h>
++#include <unistd.h>
++void tf1_ftp_bridge(void) {}
++void tf1_ntp_bridge(void) {} /* Host-only stub for production MIPS bridge. */
++static volatile int active;
++static pthread_t worker_thread;
++static int lp[2]={5000,3500};
++static uint16_t field_serial=321;
++static int monster_atk=2500;
++static int monster_face_up=1;
++static uint16_t selected_serial;
++static unsigned destroyed, bounced, native_calls, pays;
++static int allow_native=1;
++static void *worker(void *arg) { (void)arg;while(active) {tf1_lua_runtime_worker_tick();usleep(1000);}return NULL; }
++int tf1_lua_collect_monster_snapshot(Tf1EffectContext *c,Tf1LuaRuntimeSnapshot *s) {
++    Tf1LuaMonsterSnapshot *m; (void)c;
++    /* A vacant board must be genuinely vacant in the Lua snapshot. */
++    if (!field_serial) {s->monster_count=0;return 1;}
++    s->monster_count=1; m=&s->monsters[0];
++    m->player=(uint8_t)s->opponent;m->position=0;m->serial=field_serial;
++    m->face_up=(uint8_t)monster_face_up;m->available=1;m->id=777;m->atk=monster_atk;m->def=1800;
++    return 1;
++}
++Tf1Status tf1_capture_field_identity(int player,int position,Tf1FieldIdentity *out) {
++    if (!out || player!=1 || position!=0 || !field_serial) return TF1_STATUS_TARGET_UNAVAILABLE;
++    memset(out,0,sizeof(*out));out->serial=field_serial;out->card_id=777;out->player=1;out->position=0;
++    return TF1_STATUS_OK;
++}
++uint16_t get_field_card_id(int p,int pos) {return p==1 && pos==0 && field_serial ? 777u : 0u;}
++int condition_is_targetable_monster(Tf1EffectContext *c,int p,int pos) {(void)c;return allow_native && p==1 && pos==0 && field_serial!=0;}
++int select_target(Tf1EffectContext *c,Tf1EffectContext *prev) {
++    (void)prev; ++native_calls;
++    c->cardref_count=1;c->operand_count=1;
++    selected_serial=field_serial; /* vanilla A2EAC stores the physical identity */
++    return 1;
++}
++Tf1Status get_selected_target(Tf1EffectContext *c,unsigned index,Tf1Target *out) {
++    if(!c || !out || index!=0 || c->cardref_count!=1 || !field_serial ||
++       field_serial!=selected_serial) return TF1_STATUS_TARGET_UNAVAILABLE;
++    out->player=1;out->position=0;return TF1_STATUS_OK;
++}
++Tf1Status effect_destroy(Tf1EffectContext *c,Tf1Target t) {
++    (void)c; assert(t.player==1 && t.position==0);++destroyed;return TF1_STATUS_OK;
++}
++Tf1Status effect_return_to_hand(Tf1EffectContext *c,Tf1Target t) {
++    (void)c; assert(t.player==1 && t.position==0);++bounced;return TF1_STATUS_OK;
++}
++int get_effect_controller(const Tf1EffectContext *c){return c->source_event&1u;}
++int get_effect_opponent(const Tf1EffectContext *c){return get_effect_controller(c)^1;}
++int get_lifepoints(int p){return lp[p];}
++Tf1Status effect_gain_lifepoints_for_player(int p,unsigned n){lp[p]+=(int)n;return TF1_STATUS_OK;}
++Tf1Status effect_draw_for_player(int p,unsigned n){(void)p;(void)n;return TF1_STATUS_OK;}
++Tf1Status effect_gain_lifepoints(Tf1EffectContext *c,unsigned n){return effect_gain_lifepoints_for_player(get_effect_controller(c),n);}
++Tf1Status effect_draw(Tf1EffectContext *c,unsigned n){return effect_draw_for_player(get_effect_controller(c),n);}
++int tf1_spell_cost_is_feasible(const Tf1EffectContext *c,const Tf1SpellCost *cost){return cost && cost->kind==TF1_SPELL_COST_LIFEPOINTS && lp[get_effect_controller(c)]>(int)cost->amount;}
++int tf1_spell_prepare_cost(Tf1EffectContext *c,const Tf1SpellCost *cost){if (!tf1_spell_cost_is_feasible(c,cost))return 0; lp[get_effect_controller(c)]-=(int)cost->amount; ++pays;return 1;}
++
++/* TOML discovery fixture: no linked per-card C objects, exactly as on PSP. */
++static Tf1NewCard custom_spell={.card_id=6830,.properties={.kind=13}};
++static Tf1NewCard custom_monster={.card_id=6831,.properties={.kind=1}};
++static Tf1NewCard custom_normal={.card_id=6832,.properties={.kind=0}};
++static Tf1NewCard custom_fusion={.card_id=6833,.properties={.kind=3}};
++static Tf1NewCard custom_fusion_on={.card_id=6834,.properties={.kind=1}};
++static Tf1NewCard custom_effect_invalid={.card_id=6835,.properties={.kind=1}};
++const Tf1NewCard *tf1_dynamic_find(uint16_t id) {
++    if(id==6830) return &custom_spell;
++    if(id==6831) return &custom_monster;
++    if(id==6832) return &custom_normal;
++    if(id==6833) return &custom_fusion;
++    if(id==6834) return &custom_fusion_on;
++    if(id==6835) return &custom_effect_invalid;
++    return NULL;
++}
++static void save_script(const char *path,const char *script) {
++    FILE *f=fopen(path,"wb");assert(f);
++    assert(fwrite(script,1,strlen(script),f)==strlen(script));
++    assert(!fclose(f));
++}
++static void write_script(unsigned card_id,unsigned amount,const char *path) {
++    char code[768];
++    int n=snprintf(code,sizeof(code),
++       "return effect{card_id=%u,condition=function(ctx) return ctx.player.lp>4000 end,"
++       "cost=function(ctx) ctx:pay_lp(%u) end,"
++       "target=function(ctx) local m=filter(ctx:monsters('opponent'),function(m) "
++       "return m.face_up and m.atk and m.atk>=2000 end);ctx:select_target(m,1) end,"
++       "resolve=function(ctx) if ctx.targets[1] then ctx:destroy(ctx.targets[1]) end end}",
++       card_id,amount);
++    assert(n>0 && n<(int)sizeof(code));save_script(path,code);
++}
++static const Tf1CardEffectEntry *lookup(unsigned group,unsigned id) {
++    unsigned i;
++    for(i=0;i<g_tf1_custom_group_count[group];++i)
++        if(g_tf1_custom_group_table[group][i].card_id==id)
++            return &g_tf1_custom_group_table[group][i];
++    return NULL;
++}
++static void assert_r5_registration(unsigned id,unsigned group) {
++    const Tf1CardEffectEntry *e=lookup(group,id);
++    const Tf1LuaNativeProgram *p=tf1_lua_native_program_find(id);
++    assert(p && p->group==group && p->dynamic_target && p->dynamic_cost && p->dynamic_condition);
++    assert(e && e->slot0==(uint32_t)(uintptr_t)&tf1_lua_native_resolve);
++    assert(e->slot1==(uint32_t)(uintptr_t)&tf1_lua_r5_lua_accept);
++    assert(e->slot2==(uint32_t)(uintptr_t)&tf1_lua_native_check_cost);
++    assert(e->slot3==(uint32_t)(uintptr_t)&tf1_lua_native_prepare_cost);
++    assert(e->slot4==(uint32_t)(uintptr_t)&tf1_lua_r5_lua_select);
++}
++int main(void) {
++    Tf1EffectContext a,b,c,d,e;
++    unsigned before;
++    assert(tf1_lua_start()==0);
++    write_script(4348,200,"build/5g9_a.lua");
++    write_script(4349,300,"build/5g9_b.lua");
++    write_script(6830,400,"build/5g9_c.lua");
++    write_script(6831,100,"build/5g9_d.lua");
++    save_script("build/5g9_e.lua","return effect{card_id=6832,resolve=function(ctx) ctx:draw(1) end}");
++    assert(tf1_lua_load_card(4348,"build/5g9_a.lua")==1);
++    assert(tf1_lua_load_card(4349,"build/5g9_b.lua")==1);
++    assert(tf1_lua_load_card(6830,"build/5g9_c.lua")==1);
++    assert(tf1_lua_load_card(6831,"build/5g9_d.lua")==1);
++    /* New Fusion Effect monster: runtime Lua bounce, one validated CardRef. */
++    assert(tf1_lua_load_card(6833,"examples/5G10_6830/effect.lua")==-5); /* explicit ID mismatch */
++    save_script("build/5g10_fusion.lua",
++        "return effect{card_id=6833,target=function(ctx) "
++        "ctx:select_target(ctx:monsters('both'),1) end, "
++        "resolve=function(ctx) if ctx.targets[1] then "
++        "ctx:return_to_hand(ctx.targets[1]) end end}");
++    assert(tf1_lua_load_card(6833,"build/5g10_fusion.lua")==1);
++    /* A Normal Monster must not silently accept a gameplay callback. */
++    assert(tf1_lua_load_card(6832,"build/5g9_e.lua")==-7);
++    assert(tf1_lua_native_program_find(6832)==NULL);
++    /* Reject unsupported kinds, malformed triggers and target/cost combos. */
++    save_script("build/5g106_bad_kind.lua", "return effect{card_id=6835,on='monster_summoned',resolve=function(ctx) ctx:gain_lp(1) end}");
++    assert(tf1_lua_load_card(6835,"build/5g106_bad_kind.lua")==-7);
++    save_script("build/5g106_bad_name.lua", "return effect{card_id=6834,on='fusion_summoned',resolve=function(ctx) ctx:gain_lp(1) end}");
++    assert(tf1_lua_load_card(6834,"build/5g106_bad_name.lua")==-7);
++    save_script("build/5g106_bad_cost.lua", "return effect{card_id=6834,on='monster_summoned',cost={pay_lp(100)},resolve=function(ctx) ctx:gain_lp(1) end}");
++    assert(tf1_lua_load_card(6834,"build/5g106_bad_cost.lua")==-7);
++    save_script("build/5g106_bad_target.lua", "return effect{card_id=6834,on='monster_summoned',target=function(ctx) ctx:select_target(ctx:monsters('both'),1) end,resolve=function(ctx) ctx:gain_lp(1) end}");
++    assert(tf1_lua_load_card(6834,"build/5g106_bad_target.lua")==-7);
++    save_script("build/5g106_event.lua",
++        "return effect{card_id=6834,on='monster_summoned',"
++        "condition=function(ctx,event) return event.type=='monster_summoned' "
++        "and event.card_id==ctx.card.id and (event.native_code==8 or event.native_code==6) "
++        "and event.method==nil and event.summon==nil "
++        "and ctx.self.id==6834 and ctx.self.controller==ctx.player.index "
++        "and event.card==ctx.self and event.card.id==ctx.card.id "
++        "and event.card~={id=6834} "
++        "and not summon_type(event,'fusion') and not summon_type(event,'special') "
++        "and not pcall(function() ctx.self.id=123 end) "
++        "and ctx.self.id==6834 and ctx.player.lp<6000 end,"
++        "resolve=function(ctx) ctx:gain_lp(1000) end}");
++    assert(tf1_lua_load_card(6834,"build/5g106_event.lua")==1);
++    assert(tf1_lua_native_program_count()==6);
++    {const Tf1LuaNativeProgram *plan=tf1_lua_native_program_find(6834);
++     assert(plan && plan->group==3 && plan->runtime_mode==1 &&
++            plan->on_kind==TF1_LUA_ON_MONSTER_SUMMONED && plan->dynamic_condition);}
++    tf1_mtp_prepare();
++    tf1_ftp_prepare();
++    tf1_ntp_prepare();
++    assert(tf1_mtp_count()==1 && tf1_mtp_card()==6834);
++    assert(tf1_ntp_count()==1 && tf1_ntp_card(0)==6834);
++    assert(tf1_ftp_count()==1 && tf1_ftp_card(0)==6834);
++    assert(tf1_registry_bind(0x09000000)==TF1_REGISTRY_OK);
++    assert(g_tf1_custom_group_count[0]==3 && g_tf1_custom_group_count[3]==2);
++    assert(g_tf1_custom_group_count[1]==1);
++    tf1_mtp_set_ready(1);
++    assert(lookup(3,6834)==NULL); /* The author opted out of manual activation. */
++    {const Tf1CardEffectEntry *trigger=lookup(1,6834);
++     assert(trigger && trigger->slot0==(uint32_t)(uintptr_t)&tf1_mtp_resolve);
++     assert(trigger->slot2==(uint32_t)(uintptr_t)&tf1_mtp_check);
++     assert(!trigger->slot1 && !trigger->slot3 && !trigger->slot4);}
++    assert_r5_registration(4348,0);
++    assert_r5_registration(4349,0);
++    assert_r5_registration(6830,0);
++    assert_r5_registration(6831,3);
++    {const Tf1CardEffectEntry *entry=lookup(3,6833);
++     const Tf1LuaNativeProgram *plan=tf1_lua_native_program_find(6833);
++     assert(plan && plan->runtime_mode && plan->dynamic_target && !plan->dynamic_cost && !plan->dynamic_condition);
++     assert(entry && entry->slot0==(uint32_t)(uintptr_t)&tf1_lua_native_resolve);
++     assert(entry->slot1==(uint32_t)(uintptr_t)&tf1_lua_r5_lua_accept);
++     assert(entry->slot4==(uint32_t)(uintptr_t)&tf1_lua_r5_lua_select);
++     assert(!entry->slot2 && !entry->slot3);}
++    tf1_lua_duel_begin(0x09000000);
++    active=1;assert(!pthread_create(&worker_thread,NULL,worker,NULL));
++    memset(&a,0,sizeof(a));a.card_id=4348;a.runtime_flags=0x0080;
++    memset(&b,0,sizeof(b));b.card_id=4349;b.runtime_flags=0x00c0;
++    memset(&c,0,sizeof(c));c.card_id=6830;c.runtime_flags=0x0100;
++    memset(&d,0,sizeof(d));d.card_id=6831;d.runtime_flags=0x0140;
++    memset(&e,0,sizeof(e));e.card_id=6833;e.runtime_flags=0x0180;
++    field_serial=321;monster_atk=2500;monster_face_up=1;allow_native=1;
++    lp[0]=5000;lp[1]=3500;selected_serial=0;
++    {Tf1EffectContext on={0};
++     on.card_id=6834;on.source_event=(uint16_t)((8u<<6)|(1u<<12));
++     /* Unverifiable source serial: event.card must be absent, not a guessed
++      * card or a fake ID-only match. The condition must fail closed. */
++     assert(tf1_mtp_check(&on,0)==0);
++     on.runtime_flags=0x1980; /* audited 9-bit source serial = 102 */
++     assert(tf1_mtp_check(&on,0)==1);
++     before=(unsigned)lp[0];
++     assert(tf1_mtp_resolve(&on,NULL)==0 && (unsigned)lp[0]==before+1000u);
++     /* Lua condition must reject a repeated trigger when its predicate fails. */
++     assert(tf1_mtp_check(&on,0)==0);
++     /* A second native event, code 6, uses the SAME G1 entry and Lua script. */
++     on.source_event=(uint16_t)((6u<<6)|(1u<<12));
++     lp[0]=5000;
++     assert(tf1_mtp_check(&on,0)==1);
++     before=(unsigned)lp[0];
++     assert(tf1_mtp_resolve(&on,NULL)==0 && (unsigned)lp[0]==before+1000u);
++     before=(unsigned)lp[0];
++     on.source_event=(uint16_t)((8u<<6)|(1u<<12));on.cardref_count=1;
++     assert(tf1_mtp_resolve(&on,NULL)==0 && (unsigned)lp[0]==before);
++     on.cardref_count=0;on.card_id=6833;
++     assert(tf1_mtp_check(&on,0)==0);
++     /* Event check must fail closed if Lua receives the wrong code. */
++    }
++    lp[0]=5000;
++    /* Interleaved slot2 checks MUST NOT destroy another card's cost plan. */
++    assert(tf1_lua_native_check_cost(&a,0)==1);
++    assert(tf1_lua_native_check_cost(&b,0)==1);
++    assert(tf1_lua_native_check_cost(&c,0)==1);
++    assert(tf1_lua_native_check_cost(&d,0)==1);
++    before=pays;
++    assert(tf1_lua_native_prepare_cost(&b,NULL)==1 && lp[0]==4700);
++    assert(tf1_lua_native_prepare_cost(&a,NULL)==1 && lp[0]==4500);
++    assert(tf1_lua_native_prepare_cost(&c,NULL)==1 && lp[0]==4100);
++    assert(tf1_lua_native_prepare_cost(&d,NULL)==1 && lp[0]==4000);
++    assert(pays==before+4);
++    assert(tf1_lua_native_prepare_cost(&a,NULL)==0);
++    assert(tf1_lua_native_prepare_cost(&b,NULL)==0);
++    lp[0]=5000;
++    /* Different Card IDs must get their own Lua target predicate and native
++     * CardRef operands, despite a shared bounded candidate memoization slot. */
++    assert(tf1_lua_r5_lua_accept(&a,1,0)==1);
++    assert(tf1_lua_r5_lua_accept(&b,1,0)==1);
++    assert(tf1_lua_r5_lua_accept(&c,1,0)==1);
++    assert(tf1_lua_r5_lua_accept(&d,1,0)==1);
++    assert(tf1_lua_r5_lua_select(&a,NULL)==1);
++    assert(tf1_lua_r5_lua_select(&b,NULL)==1);
++    assert(tf1_lua_r5_lua_select(&c,NULL)==1);
++    assert(tf1_lua_r5_lua_select(&d,NULL)==1);
++    assert(a.cardref_count==1 && b.cardref_count==1 &&
++           c.cardref_count==1 && d.cardref_count==1);
++    before=destroyed;
++    assert(tf1_lua_native_resolve(&c,NULL)==0);
++    assert(tf1_lua_native_resolve(&a,NULL)==0);
++    assert(tf1_lua_native_resolve(&d,NULL)==0);
++    assert(tf1_lua_native_resolve(&b,NULL)==0);
++    assert(destroyed==before+4);
++    /* Stale physical identity fails closed, also on a different Card ID. */
++    selected_serial=field_serial;field_serial=322;
++    before=destroyed;assert(tf1_lua_native_resolve(&d,NULL)==0 && destroyed==before);
++    /* Bounce must run through the exact same native CardRef validation as
++     * destroy; a changed serial must invalidate it at resolve. */
++    field_serial=901;selected_serial=0;allow_native=1;
++    assert(tf1_lua_r5_lua_accept(&e,1,0)==1);
++    assert(tf1_lua_r5_lua_select(&e,NULL)==1);
++    before=bounced;
++    assert(tf1_lua_native_resolve(&e,NULL)==0 && bounced==before+1);
++    field_serial=902;before=bounced;
++    assert(tf1_lua_native_resolve(&e,NULL)==0 && bounced==before);
++    active=0;assert(!pthread_join(worker_thread,NULL));
++    tf1_lua_duel_end();tf1_registry_clear();tf1_lua_stop();
++    remove("build/5g9_a.lua");remove("build/5g9_b.lua");remove("build/5g9_c.lua");
++    remove("build/5g9_d.lua");remove("build/5g9_e.lua");remove("build/5g10_fusion.lua");
++    remove("build/5g106_bad_kind.lua");remove("build/5g106_bad_name.lua");
++    remove("build/5g106_bad_cost.lua");remove("build/5g106_bad_target.lua");
++    remove("build/5g106_event.lua");
++    puts("5G.9 + 5G.10 generic multi-card + native return-to-hand PASS");
++    return 0;
++}
+--- a/tests/test_5g10_50_multi.py
++++ b/tests/test_5g10_50_multi.py
+@@ -0,0 +1,101 @@
++#!/usr/bin/env python3
++"""5G10.50 host verification. NO PPSSPP or PSP runtime is claimed.
++
++Exercises the actual G1 registry, both native producer adapters, the existing
++Lua 5.4 manifest loader and both callback phases with one ordinary monster.
++A verified original PRX is optional to check both hook sites byte-for-byte.
++"""
++from __future__ import annotations
++import argparse
++import ctypes.util
++import hashlib
++import os
++from pathlib import Path
++import shutil
++import struct
++import subprocess
++import tempfile
++
++ROOT = Path(__file__).resolve().parents[1]
++HASH = "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91"
++SIG = {
++    0x1E684: 0x24031617, 0x1E688: 0x10430070, 0x1E68C: 0x00000000,
++    0x1E84C: 0x92060000, 0x1E890: 0x0C012790,
++    0x1FD74: 0x240419EF, 0x1FD78: 0x10440060, 0x1FD7C: 0x00000000,
++    0x1FEFC: 0x3C020011, 0x1FE9C: 0x24030001, 0x200A0: 0x0C012790,
++    0x20650: 0x0C007644, 0x20680: 0x0C007CC9,
++}
++
++
++def run(cmd: list[str]) -> None:
++    subprocess.run(cmd, cwd=ROOT, check=True)
++
++
++def verify_native(path: Path) -> None:
++    blob = path.read_bytes()
++    assert hashlib.sha256(blob).hexdigest() == HASH, "Wrong or patched PRX"
++    for offset, expected in SIG.items():
++        actual = struct.unpack_from("<I", blob, offset + 0x60)[0]
++        assert actual == expected, f"MIPS signature at 0x{offset:X}: expected {expected:08X}, got {actual:08X}"
++    assert (SIG[0x1E890] & 0x3FFFFFF) << 2 == 0x49E40
++    assert (SIG[0x200A0] & 0x3FFFFFF) << 2 == 0x49E40
++    print(f"PASS original PRX: {len(SIG)} fixed MIPS words, Normal and Special both reach 0x49E40")
++    tampered = bytearray(blob)
++    tampered[0x1E684 + 0x60] ^= 1
++    assert hashlib.sha256(tampered).hexdigest() != HASH
++    print("PASS original hash negative-control")
++
++
++def lua_link_args() -> tuple[list[str], list[str]]:
++    v = ROOT / "vendor" / "lua54"
++    if (v / "lua.h").is_file():
++        names = "lapi lcode lctype ldebug ldo ldump lfunc lgc llex lmem lobject lopcodes lparser lstate lstring ltable ltm lundump lvm lzio lauxlib lbaselib ltablib lstrlib lmathlib lutf8lib".split()
++        return ["-Ivendor/lua54"], [str(v / (name + ".c")) for name in names]
++    for package in ("lua5.4", "lua-5.4"):
++        if shutil.which("pkg-config") and subprocess.run(["pkg-config", "--exists", package]).returncode == 0:
++            flags = subprocess.check_output(["pkg-config", "--cflags", "--libs", package], text=True).split()
++            return ["-Itests/host_lua_headers"], flags
++    lib = ctypes.util.find_library("lua5.4") or ctypes.util.find_library("lua-5.4")
++    if lib:
++        return ["-Itests/host_lua_headers"], ["-l:" + lib]
++    for absolute in ("/usr/lib/x86_64-linux-gnu/liblua5.4.so.0", "/usr/lib64/liblua-5.4.so"):
++        if Path(absolute).exists():
++            return ["-Itests/host_lua_headers"], [absolute]
++    raise RuntimeError("Host Lua 5.4 not found; use the vendored Lua 5.4 source for tests")
++
++
++def host_tests() -> None:
++    run(["make", "LUA_NATIVE_V2=1", "ACTIVE_CARD_IDS=", "prepare-metadata"])
++    cflags = ["-std=gnu99", "-O0", "-Wall", "-Wextra", "-Werror", "-fno-pie", "-no-pie", "-pthread", "-Iinclude", "-Ibuild",
++              "-DTF1_HOST_TEST", "-DTF1_LUA_MINIMAL_TEST", "-DTF1_LUA_NATIVE_V2", "-DTF1_DYNAMIC_CARDS",
++              "-DTF1_LUA_RUNTIME_CTX", "-DTF1_LUA_COST_V1", "-DTF1_FUSION_TRIGGER_PROBE",
++              "-DTF1_NATIVE_NORMAL_TRIGGER_PROBE", "-DTF1_NATIVE_MULTI_TRIGGER_PROBE",
++              "-DTF1_MULTI_PROBE_CARD_ID=6834", "-DTF1_NORMAL_PROBE_CARD_ID=6834",
++              "-DTF1_FTP_AB_VARIANT=1"]
++    with tempfile.TemporaryDirectory(prefix="tf1-5g1050-") as td:
++        bare = str(Path(td) / "broker")
++        run(["cc", *cflags,
++             "src/tf1_multi_trigger_probe.c", "src/tf1_fusion_trigger_probe.c",
++             "src/tf1_normal_trigger_probe.c", "src/tf1_registry.c",
++             "tests/test_tf1_multi_trigger_probe.c", "-o", bare])
++        run([bare])
++        includes, lua_link = lua_link_args()
++        executable = str(Path(td) / "lua")
++        run(["cc", *cflags, "-DTF1_LUA_FIELD_QUERY", "-DTF1_LUA_NATIVE_SELECTION", "-DTF1_LUA_R5_LUA_BRIDGE",
++             *includes,
++             "src/tf1_lua_engine.c", "src/tf1_lua_native.c", "src/tf1_registry.c",
++             "src/tf1_fusion_trigger_probe.c", "src/tf1_normal_trigger_probe.c", "src/tf1_multi_trigger_probe.c",
++             "tests/test_5g10_50_multi_lua.c", *lua_link, "-lm", "-o", executable])
++        run([executable])
++    print("PASS 5G10.50: one G1 for native code 6 + 8; Lua script loaded as ordinary monster; resolves tested")
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser()
++    parser.add_argument("--original", type=Path, help="optional untouched EU libduel_eng.prx")
++    parser.add_argument("--no-host", action="store_true", help="only check original PRX signatures")
++    args = parser.parse_args()
++    if args.original:
++        verify_native(args.original)
++    if not args.no_host:
++        host_tests()
+--- a/examples/5G10_50_6834/card.toml
++++ b/examples/5G10_50_6834/card.toml
+@@ -0,0 +1,18 @@
++# TEMPORARY experimental card. Pick another free ID if 6834 is already in use.
++schema_version = 2
++id = 6834
++name = "Multi-Event Trigger Probe 6834"
++description = "On Normal or Special Summon: gain 1000 Life Points. Experimental."
++password = "28316834"
++restriction = "unlimited"
++tags = []
++
++[properties]
++kind = "effect"
++attribute = "light"
++type = "warrior"
++level = 4
++icon = "normal"
++rarity = 0
++atk = 1500
++def = 1200
+--- a/examples/5G10_50_6834/effect.lua
++++ b/examples/5G10_50_6834/effect.lua
+@@ -0,0 +1,9 @@
++-- 5G10.50 diagnostic only. Native G1 callback handles codes 6 (Normal)
++-- and 8 (Special). This does NOT classify "proper Fusion" or "Ritual".
++return effect {
++    card_id = 6834,
++    on = "monster_summoned",
++    resolve = function(ctx)
++        ctx:gain_lp(1000)
++    end
++}
+--- a/README_5G10_50_NATIVE_MULTI_TRIGGER.md
++++ b/README_5G10_50_NATIVE_MULTI_TRIGGER.md
+@@ -0,0 +1,65 @@
++# TF1Effects 5G10.50 — One native G1 registration, two native summon windows
++
++**Status: HOST-VALIDATED EXPERIMENT; NOT YET TESTED IN PPSSPP.**
++
++This is the smallest controlled extension of the 5G10.27 source that allows the **same ordinary custom Effect Monster (example Card ID 6834)** to use the two vanilla candidate selectors: Normal Summon (`event code 0x06`) and Special Summon (`0x08`). Both are routed through **one** `(card_id, G1)` registry entry with shared `slot2` (condition) and `slot0` (resolution). No independent event bus, no per-card hard-coded assembly bridge, and no new Lua event syntax.
++
++## What was corrected
++
++- In 5G10.27, preparing the same ID in `tf1_ntp` and `tf1_ftp` would allocate two G1 entries, which `tf1_registry_bind()` must reject as a duplicate. 5G10.50 coalesces the shared ID into the FTP-owned G1 entry and assigns `tf1_mtp_check` / `tf1_mtp_resolve`.
++- In 5G10.27, the ordinary `kind="effect"` example included `on="monster_summoned"` but the *real Lua compiler* only accepted that key for `kind="fusion_effect"`. A host fixture that directly filled a `Tf1LuaNativeProgram` did not test actual parsing. With this **explicit opt-in experiment only**, the parser accepts the existing key for the one selected ordinary Effect Monster. All other kinds and IDs keep the old validation.
++- Two pre-existing native comparison hooks are left at their original offsets (`0x1E684` Normal; `0x1FD74` Special). Native Breaker and Electrum comparisons are preserved. A shared callback checks `source_event` group 1 and code 6 or 8; it never calls Lua at candidate selection. If either hook fails installation, the shared callbacks fail closed.
++- All new functionality is **default off**. No code changes to original game PRX, no new file-based `event` system.
++
++## Run reproducible host tests (recommended before building)
++
++From the extracted project root:
++
++```bash
++make test-multi-trigger ORIGINAL_DUEL_PRX=/path/to/unmodified/libduel_eng.prx
++```
++
++Without the optional PRX, the command runs two host tests: (1) C-level native bridge and actual G1 registry test; (2) **real Lua 5.4 manifest loader, existing callback pipeline, Normal and Special simulated native contexts, costs/target negative controls**. With the PRX, it also confirms its exact SHA-256 and 13 MIPS words at both original hook locations. This does **not** test PPSSPP execution.
++
++You may also run legacy regressions:
++
++```bash
++make test-normal-trigger ORIGINAL_DUEL_PRX=/path/to/unmodified/libduel_eng.prx
++make test-explicit-on
++```
++
++## Experimental PSP build — requires your PSPDEV/Docker installation
++
++**Back up your current working `TF1Effects.prx`, PPSSPP saves, and any `cards/6834/` directory before running.** Do not replace the working build until you are ready to run an isolated test. No PSP compiled binary is supplied in this release.
++
++Build as a **single shell command**, from the project root:
++
++```bash
++make probe FUSION_TRIGGER_PROBE=1 NATIVE_NORMAL_TRIGGER_PROBE=1 NATIVE_MULTI_TRIGGER_PROBE=1 NORMAL_PROBE_CARD_ID=6834 MULTI_PROBE_CARD_ID=6834 FUSION_AB_VARIANT=1 FUSION_OBSERVER=0 SUMMON_ROUTE_PROBE=0
++```
++
++This compiles `build/TF1Effects_UNIFIED_PROBE.prx` (provided PSPDEV/Docker is installed). Under PSPDEV `Makefile.psp`, both original producers and the shared broker are opt-in. Exactly 6834 must have a valid runtime Lua manifest; arbitrary cards cannot join via this diagnostic flag.
++
++Install only after host checks and backups, by copying the resulting PRX under the installed name `TF1Effects.prx`. Copy the two files from `examples/5G10_50_6834/` into the plugin's `cards/6834/` folder and provide the usual GIM artwork for your custom card. Use 6834 only if it is unused in your local custom cards. Fully restart PPSSPP before testing; do not hot-swap the PRX.
++
++## Proposed PPSSPP A/B checklist (NOT performed by this release)
++
++1. Startup console: `[TF1MULTI] prepared=1 card=6834`, `[TF1TRIG] gate install=0`, `[TF1NORMAL] install=0`, `[TF1MULTI] both_installed=1`; registry G1 count must include exactly one entry for ID 6834.
++2. Normal Summon 6834 from hand, verify **one** +1000 LP effect and native event code 6. It must not be manually activatable from the field.
++3. Send 6834 to GY and revive it with Monster Reborn, verify **one** +1000 LP and event code 8. **This tests Special Summon in general, NOT proper Fusion Summon**.
++4. Normal Summon Breaker (5655) and/or Hannibal (4750); their vanilla triggers must remain unchanged. Trigger Electrum (6639) if practical to confirm the second original branch remains intact.
++5. Repeat duels after restarting and with two copies of 6834; look for duplicate executions, missing requests, crashes, and stale registry entries.
++6. Collect `ppsspp-debug.log` and compare `[TF1MULTI] check6`, `check8`, `resolve6`, `resolve8`, `[TF1TRIG]`, and `[TF1NORMAL]`. **Counter changes alone do not prove successful LP modification**: observe actual UI/game state.
++
++## Limitations
++
++- `event code 0x08` is Special Summon, not a proof of Fusion/Ritual method. Revivals can reach it. The new broker only filters `0x06` / `0x08`; it intentionally does not expose `fusion_only`, `ritual_only`, or `self/other` as new public authoring concepts.
++- The same Lua `resolve(ctx)` runs for either code. The test is about reliable native timing and **a single registry entry**, not yet multiple independent effect bodies per one card. The existing `condition(ctx,event)` may inspect `event.native_code`, but the current `resolve(ctx)` does not receive `event` as a separate argument.
++- G1 slot1/slot3/slot4 remain unset. No target/cost mechanics are added. The plugin's native scheduler still governs feasibility, queueing, activation and resolution.
++- Host tests can simulate callbacks and execute real Lua, but cannot prove the native producer reaches them in PPSSPP. No PSPDEV or PPSSPP runtime was available for this release.
++
++## Rollback
++
++Restore your backed-up `TF1Effects.prx` and card files. The entire experiment is also disabled by `NATIVE_MULTI_TRIGGER_PROBE=0 NATIVE_NORMAL_TRIGGER_PROBE=0` on a fresh build (the legacy Fusion probe remains independently controlled by `FUSION_TRIGGER_PROBE`). Do not keep stale PRX binaries between changes: use `make probe` for a fresh build.
++
++**Original PRX integrity:** EU `libduel_eng.prx` SHA-256 `6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91`; the game PRX is never modified or redistributed here.
+--- a/RAPPORTO_5G10_50.md
++++ b/RAPPORTO_5G10_50.md
+@@ -0,0 +1,40 @@
++# TF1Effects 5G10.50 — Native multi-event G1 broker: proof on host
++
++**Date:** 10 November 2026. Target original: EU `libduel_eng.prx` (SHA-256 `6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91`). Baseline source: 5G10.27; new experiment is compile-time opt-in. **No PPSSPP runtime test and no PSP executable build in this environment.**
++
++## Objective and findings
++
++The previous 5G10.49 static analysis established two direct producer pathways for G1: Normal Summon event 6 (`0x1D910 → 0x1E890 → 0x49E40`) and Special Summon event 8 (`0x1F324 → 0x200A0 → 0x49E40`). The user wants a **generic way to attach custom effects to native timing windows** rather than ad hoc per-card triggers.
++
++The 5G10.27 prototype could not independently solve multi-trigger-on-one-ID: `tf1_ntp` and `tf1_ftp` each inserted a G1 record, causing an exact ID/group duplicate and rejection in `tf1_registry_bind()`. More significantly, its ordinary Effect Monster Lua example was not actually accepted by the production Lua compiler, despite the old mocked host test constructing an eligible native plan.
++
++**5G10.50 corrects both issues for ONE diagnostic card** without changing original MIPS comparator sites or the authoring syntax. Both producers can submit the same ID, while a single G1 entry binds `slot2=tf1_mtp_check` and `slot0=tf1_mtp_resolve`. Both callbacks inspect the **actual native `source_event`** for group1/code6 or8 and use the existing Lua worker pipeline. No separate dispatcher of synthetic events is introduced.
++
++## Static checks and negative controls
++
++- Verified original SHA-256 and **13 exact MIPS words** including two comparison sites and both calls to `0x49E40`.
++- The existing assembly bridges compiled for the `mipsel-linux-gnu` target via Clang (PIC-related assembler warnings; this is **not** a PSPDEV-compiled PRX).
++- Compile-time constraints prevent enabling the shared broker without both upstream selectors, require `FUSION_AB_VARIANT=1`, require `LUA_COST_V1=1`, and require the exact test IDs to agree.
++- The native registry's actual `tf1_registry_bind()` returns `TF1_REGISTRY_OK` with **one G1 entry** for 6834 and no Group3 manual entry. Both callback addresses point to the shared broker.
++- The callback rejects unknown Card ID, Group3 or other groups, event7, selected CardRef, or missing both-hook readiness. It performs no Lua action during candidate selection or when slot2 rejects a condition.
++- The real Lua 5.4 manifest compiler successfully loads the ordinary `kind=effect` 6834 program with **existing** `on="monster_summoned"` under the explicit build option only. The dynamic `condition(ctx,event)` in the extended host fixture can validate both native code6 and code8, and the same Lua `resolve(ctx)` grants 1000 LP in each simulated case.
++- Legacy `make test-normal-trigger` and `tests/test_5g10_6_explicit_on.py` passed with the new feature **off**, preserving baseline behavior in host fixtures.
++
++## What is and is not proven
++
++**Proven on host:** single group1 entry, callback selection by native code, correct Lua compile/runtime for an ordinary custom Effect Monster, no duplicate register error in that fixture, negative-condition behavior, and original MIPS signature compatibility. **Not proven in-game:** exact native invocation timing of both candidate selectors for 6834, correct visible LP changes, no duplicate trigger from queue/retry, native regressions, multi-duel stability, or proper Fusion/Ritual distinction. Host-fixture success cannot replace these PPSSPP experiments.
++
++## Implementation layout
++
++- `src/tf1_multi_trigger_probe.c`, `include/tf1_multi_trigger_probe.h`: shared G1 callback pair and opt-in eligibility.
++- `src/tf1_registry.c`: deduplicate shared ID between FTP/Normal loops and select shared callbacks.
++- `src/tf1_fusion_trigger_probe.c`: add exact ordinary custom ID only when multi probe enabled; the existing special native hook remains unchanged.
++- `src/tf1_lua_engine.c`: accept existing `on` for the *single* opt-in ordinary monster in this diagnostic build; no new DSL syntax.
++- `src/main.c`: order of broker/FTP/Normal preparation, both-hooks-ready gate, worker-console diagnostics and unload reset.
++- `Makefile`, `Makefile.psp`: explicit options and host test command; default off.
++- `tests/test_tf1_multi_trigger_probe.c`, `tests/test_5g10_50_multi_lua.c`, `tests/test_5g10_50_multi.py`: isolated C, real Lua, actual registry and native PRX checks.
++- `examples/5G10_50_6834/*`: temporary card/manifest without artwork assets.
++
++## Next pass/fail experiment
++
++Use the explicit PSPDEV build shown in `README_5G10_50_NATIVE_MULTI_TRIGGER.md`, test **normal summon 6834 and revival 6834** in PPSSPP, collect startup and callback log counters, and verify one +1000 LP for each only after the correct native activation. A single negative run with no Normal trigger must be treated as failed runtime validation rather than generalized to a global event API. Once successful, replace the one-ID diagnostic with a per-event subscription table, *without* changing native queue/chain dispatch.
+--- a/research/5g10_50/verification.json
++++ b/research/5g10_50/verification.json
+@@ -0,0 +1,27 @@
++{
++  "milestone": "5G10.50",
++  "date": "2026-11-10",
++  "original_prx_sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
++  "fixed_original_mips_words_checked": 13,
++  "native_producers": [
++    "Normal:0x1E890 → 0x49E40 event6 G1",
++    "Special:0x200A0 → 0x49E40 event8 G1"
++  ],
++  "host_tests": {
++    "actual_registry_deduplication": "PASS",
++    "native_callback_broker": "PASS",
++    "real_lua54_manifest_kind_effect": "PASS",
++    "real_lua54_two_simulated_native_event_resolves": "PASS",
++    "legacy_normal_baseline": "PASS",
++    "legacy_explicit_on_baseline": "PASS",
++    "original_prx_signature": "PASS",
++    "tampered_original_hash_rejected": "PASS",
++    "mips_asm_parse_clang": "PASS (PIC warning)"
++  },
++  "pspdev_build": "NOT RUN (toolchain unavailable)",
++  "ppsspp_runtime": "NOT RUN",
++  "production_ready": false,
++  "dsl_changed": false,
++  "original_game_prx_modified": false,
++  "notes": "Diagnostic exact ID 6834 only; Special event8 is not proper Fusion/Ritual method."
++}
+--- a/research/5g10_50/host_validation.log
++++ b/research/5g10_50/host_validation.log
+@@ -0,0 +1,56 @@
++python3 tests/test_5g10_50_multi.py --original "/mnt/data/work_5g10_50/libduel_eng.prx"
++make[1]: Entering directory '/mnt/data/work_5g10_50/src27'
++python3 tools/embed_lua_collections.py
++Embedded Lua helpers ready
++5G3: no card-specific C sources
++python3 tools/prepare_new_card_list.py 
++new-card metadata: 0 opt-in cards
++python3 tools/generate_spell_group_map.py
++Original Spell group map: 429 unambiguous; 47 multiple; 30 no primary
++python3 tools/generate_card_group_map.py
++Original all-card group masks: 1459
++python3 tools/generate_lua_original_groups.py
++5G3 original unique native groups: 1322
++python3 tools/generate_secondary_map.py
++Ordered secondary rows: 941, across 8 original tables
++make[1]: Leaving directory '/mnt/data/work_5g10_50/src27'
++PASS 5G10.50 broker host: same card normal+special, fail-closed, one G1 count
++[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
++[TF1M] 5G5.2 compile flags: runtime=1
++[TF1M] 5G5.2 compile flags: lp_cost=1
++[TF1M] 5G6.1 compile flags: field_query=1
++[TF1M] 5G5.2 input 4348 resolve=function cost=function
++[TF1M] 5G8.1 native target READY card=4348 group=0
++[TF1M] 5G7.1 dynamic cost READY card=4348 group=0
++[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
++[TF1M] 5F1 card=4348 lua loaded size=349
++[TF1M] 5G8.1 native target READY card=4349 group=0
++[TF1M] 5G7.1 dynamic cost READY card=4349 group=0
++[TF1M] 5G5 runtime READY card=4349 group=0 cost_kind=0 cost_amount=0
++[TF1M] 5F1 card=4349 lua loaded size=349
++[TF1M] 5G8.1 native target READY card=6830 group=0
++[TF1M] 5G7.1 dynamic cost READY card=6830 group=0
++[TF1M] 5G5 runtime READY card=6830 group=0 cost_kind=0 cost_amount=0
++[TF1M] 5F1 card=6830 lua loaded size=349
++[TF1M] 5G8.1 native target READY card=6831 group=3
++[TF1M] 5G7.1 dynamic cost READY card=6831 group=3
++[TF1M] 5G5 runtime READY card=6831 group=3 cost_kind=0 cost_amount=0
++[TF1M] 5F1 card=6831 lua loaded size=349
++[TF1M] 5F1 card=6833 invalid effect manifest
++[TF1M] 5G8.1 native target READY card=6833 group=3
++[TF1M] 5G5 runtime READY card=6833 group=3 cost_kind=0 cost_amount=0
++[TF1M] 5F1 card=6833 lua loaded size=183
++[TF1M] 5G9 card=6832 no supported native group; effect rejected
++[TF1M] 5G3 card=6835 unsupported program; vanilla retained
++[TF1M] 5G3 card=6834 unsupported program; vanilla retained
++[TF1M] 5G3 card=6834 unsupported program; vanilla retained
++[TF1M] 5G3 card=6834 unsupported program; vanilla retained
++[TF1TRIG] card=6834 on=monster_summoned GROUP1_ONLY
++[TF1M] 5G5 runtime READY card=6834 group=3 cost_kind=0 cost_amount=0
++[TF1M] 5F1 card=6834 lua loaded size=601
++[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=6
++[TF1M] 5F1 duel end gen=1 text=09000000
++5G.9 + 5G.10 generic multi-card + native return-to-hand PASS
++PASS original PRX: 13 fixed MIPS words, Normal and Special both reach 0x49E40
++PASS original hash negative-control
++PASS 5G10.50: one G1 for native code 6 + 8; Lua script loaded as ordinary monster; resolves tested

@@ -1,0 +1,77 @@
+{
+  "revision": "R6.21 advanced current-stat transform registry",
+  "status": "STATIC_PROVEN_IMPLEMENTATION / DESIGN_READY; NOT RUNTIME PROVEN",
+  "input_sha256": "6b481dc338dc4c41ef739172acdf680657092efade9389bc89989123be1e9c9b",
+  "output_sha256": "238c5a10ffd7de214cb12372398e467ee18d9c6e44f3bf6e4d170f79a777d116",
+  "transform_key_pool": {
+    "range": "0x2000..0x5FFF",
+    "capacity": 16384,
+    "reason": "above vanilla TF1 max Card ID 0x1B2D and below bit15 attachment-domain boundary; only compiler-registered keys are interpreted, unknown keys still delegate to vanilla/R6.20 no-op path"
+  },
+  "registry": {
+    "table_va": "0x1152f0",
+    "row_format": "{u16 key,u8 transform_op,u8 reserved}",
+    "dispatch_va": "0x115300",
+    "sentinel_rows": [
+      {
+        "key": "0x2000",
+        "op": 1
+      },
+      {
+        "key": "0x2001",
+        "op": 2
+      },
+      {
+        "key": "0x2002",
+        "op": 3
+      },
+      {
+        "key": "0x2003",
+        "op": 4
+      }
+    ]
+  },
+  "semantics": {
+    "SET_CURRENT_ATK(value)": {
+      "op": 1,
+      "native_anchor": "Coraggio dell Eroe 0x19AB -> ED4A4",
+      "ordering": "writes current ATK and clears all ATK accumulator groups already collected; later records may still modify it",
+      "copy_guard": "sp+0xB4 nonzero => native-compatible no-op"
+    },
+    "SET_CURRENT_DEF(value)": {
+      "op": 2,
+      "native_anchor": "Micro Raggio 0x1763 / Unita 0x167B -> ED304",
+      "ordering": "writes current DEF and clears all DEF accumulator groups already collected"
+    },
+    "SET_CURRENT_ATK_TO_HALF_ORIGINAL": {
+      "op": 3,
+      "native_anchor": "Rimpicciolire 0x14EB / Buco Trappola Adesivo 0x15F8 -> ED46C/ED488",
+      "formula": "(original_stage_ATK + 1) >> 1",
+      "ordering": "does not clear ATK accumulators; matches native Shrink layer semantics",
+      "copy_guard": "native-compatible"
+    },
+    "SET_CURRENT_ATK_TO_DOUBLE_ORIGINAL": {
+      "op": 4,
+      "native_anchor": "Karate Man 0x1337 -> ED3DC",
+      "formula": "original_stage_ATK << 1",
+      "ordering": "does not clear ATK accumulators",
+      "copy_guard": "native-compatible"
+    }
+  },
+  "preserved": {
+    "r620_additive_fallback": "0x115230",
+    "r620_additive_runtime_status": "underlying class2 EffectKey additive operations are already RUNTIME PROVEN",
+    "unknown_registry_key": "delegates to R6.20 additive fallback, which preserves vanilla unknown-key no-op"
+  },
+  "audit": {
+    "existing_ED250_relocation_reused_not_duplicated": true,
+    "all_prior_relocations_preserved": true,
+    "duplicate_relocations": false,
+    "loaded_prefix_changed_only_at_ED250": true,
+    "changed_byte_count": 1,
+    "added_relocations": 9,
+    "section_header_overlap": false,
+    "p_paddr": "0xfc9b0",
+    "new_filesz": "0x115400"
+  }
+}

@@ -1,0 +1,3 @@
+PASS 5G10.126:64 original outer-pump cycle cases,native dependencies level1;controlled imports,no game proof
+PASS 5G10.126:64+1 preflight counterexamples:flag,actual registry slot0,classification,group2 and9-bit physical signature
+PASS missing native group0 row for6092 rejected before classification

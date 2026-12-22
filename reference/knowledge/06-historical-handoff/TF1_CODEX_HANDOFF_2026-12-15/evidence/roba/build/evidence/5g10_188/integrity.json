@@ -1,0 +1,12 @@
+{
+  "product_files_unchanged_against_187": 186,
+  "plugin_sha256": "79e4caa1082af69b5126a45cb26549773c48f9d3854a7698ead5db65a40a7538",
+  "focused_total": 262,
+  "focused_logs": [
+    "build/evidence/5g10_188/focused-getter.log",
+    "build/evidence/5g10_188/focused-initializer.log",
+    "build/evidence/5g10_188/focused-operand.log",
+    "build/evidence/5g10_188/focused-stage3.log"
+  ],
+  "scope": "host-only; UI/catalog/memory-imports controlled; no command29 consumer"
+}

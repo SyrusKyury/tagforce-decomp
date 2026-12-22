@@ -1,0 +1,58 @@
+{
+  "ALL_DEFERRED_RUNTIME_EXPERIMENTS.md": {
+    "sha256": "ebcd041a4389c586b51d2de203c2e88ff97fec73f73aa6f8f51979ec206addd6",
+    "size": 16239
+  },
+  "DEFERRED_EXPERIMENT_MATRIX.csv": {
+    "sha256": "0a6b279e7b525d75434cb1639a3a21bdc542c76766234f778dc3b87b3761dad4",
+    "size": 1642
+  },
+  "PHASE7_BATTLE_ENGINE_STATIC_CLOSURE.md": {
+    "sha256": "68afd21aa4b2d7d75866b0ea3099aa1d5205d3f5e2b5086cb5e0406b5f136465",
+    "size": 12323
+  },
+  "PHASE7_BATTLE_IR_SPEC.md": {
+    "sha256": "b43404bfa8fc6df85fdd1bd8ad2b0b4fb56848e8209b33d2f25dee145b9ee28f",
+    "size": 2277
+  },
+  "PHASE7_BATTLE_IR_TEST_REPORT.txt": {
+    "sha256": "c670bdda099f85641c035376a87d92cd36e2ac16da69f274e5c8685b0c21e82e",
+    "size": 63
+  },
+  "PHASE7_CAPABILITY_MATRIX.csv": {
+    "sha256": "cf2f946c06445081cb91fd5aeb7abf0ce10b0f73713235e681da71d6d66a7240",
+    "size": 4619
+  },
+  "PHASE7_STATIC_EVIDENCE_NOTES.md": {
+    "sha256": "f143e6c7c2484d119955f78d3fd47ffc549ce60c7f0ad48d0f3d220ca8ad23d0",
+    "size": 1859
+  },
+  "STATIC_BRANCH_REFERENCES.md": {
+    "sha256": "8f3540093bc0e9b1471872c37e44d8055f9b5d6ac9becf962ae4df80150624ba",
+    "size": 753
+  },
+  "STATIC_EVIDENCE_PHASE7_4.json": {
+    "sha256": "7449fd96c393be5440414d5857d9a28f4935b70f6dfe68a4248b2c62cf4b41dc",
+    "size": 2373
+  },
+  "STATIC_EVIDENCE_PHASE7_5.json": {
+    "sha256": "2c317cb84c002cb5e6c5321d368b8651bb419933728907ccad41451a5b98d744",
+    "size": 2585
+  },
+  "test_tf1_battle_ir_v1.py": {
+    "sha256": "95a203025e167e756f4c482e0cc73ca76986930fae1ea1b7ed07b99388adaddc",
+    "size": 3203
+  },
+  "tf1_battle_ir_v1.py": {
+    "sha256": "3e1eb703bcf69abd58c0202aaed2f7caf7286672c92b6e56df09e0825db8c0f2",
+    "size": 7116
+  },
+  "_meta": {
+    "status": "PHASE7_STATICALLY_CLOSED_FOR_COMPILER_INTEGRATION",
+    "runtime_baseline": "R6.25",
+    "latest_static_evidence_branch": "Phase7.5",
+    "latest_static_evidence_sha256": "4c3ffeed22a28bc002176e5df15c32e5fab52e300422f35f90a49c451db3faa3",
+    "battle_ir_randomized_tests": 50000,
+    "battle_ir_test_result": "PASS"
+  }
+}

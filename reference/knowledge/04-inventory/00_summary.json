@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-14",
+  "target": "ULES-00600 EU; original libduel_eng PRX",
+  "original_prx_sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "public_catalog": {
+    "url": "https://github.com/sladjandroo/tagforce-decomp/blob/main/data/functions_index.json",
+    "blob_sha": "2fc6fd96499f26e013111b6567e15e6441432cd7",
+    "duel_base": "0x09E6B800",
+    "duel_functions": 3348,
+    "game_functions": 10851
+  },
+  "source_archives_opened": 37,
+  "file_manifest_entries": 7071,
+  "unique_text_sources_indexed": 1426,
+  "function_inventory": {
+    "total": 2469,
+    "duel": 2444,
+    "structural_duel": 2234,
+    "qualified_additional_duel": 71,
+    "inferred_duel": 139,
+    "other_modules": 25
+  },
+  "main_secondary_registration_rows": 2551,
+  "main_secondary_binary_mismatches": 0,
+  "nonzero_registered_pointers_with_R_MIPS_32": 5172,
+  "candidate_registry_rows": 364,
+  "candidate_registry_unique_callbacks": 220,
+  "candidate_registry_exact_catalog_starts": 220,
+  "candidate_registry_R_MIPS_32_count": 364,
+  "event_sites": 622,
+  "event_site_status_counts": {
+    "complete": 99,
+    "partial": 462,
+    "excluded": 42,
+    "unknown": 19
+  },
+  "historical_command_rows": 104,
+  "lua_subscription_symbols": 123,
+  "test_and_fixture_sources_indexed": 501,
+  "current_mips_named_test_files": 188,
+  "documents_indexed": 296,
+  "structure_declarations_indexed": 147,
+  "abi_json_files": 32,
+  "build_evidence_files": 3145,
+  "address_reference_occurrences": 34642,
+  "function_evidence_links": 9405,
+  "direct_R_MIPS_26_JAL_sites": 14479,
+  "direct_R_MIPS_26_J_sites": 241,
+  "distinct_JAL_destinations": 1401,
+  "tests_rerun": false,
+  "public_claims_created": false,
+  "private_inventory_only": true
+}

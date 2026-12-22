@@ -1,0 +1,29 @@
+{
+  "original_sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "plugin_sha256": "79e4caa1082af69b5126a45cb26549773c48f9d3854a7698ead5db65a40a7538",
+  "product_files_unchanged_against_159": 186,
+  "focused_cases": {
+    "160": 264,
+    "161": 16,
+    "162": 48,
+    "163": 12,
+    "164": 11,
+    "165": 24,
+    "166": 24,
+    "167": 24,
+    "168": 24,
+    "169": 32,
+    "170": 16,
+    "171": 56,
+    "172": 192,
+    "173": 4,
+    "174": 48,
+    "175": 48,
+    "176": 144,
+    "177": 32,
+    "178": 2,
+    "179": 20
+  },
+  "focused_total": 1041,
+  "scope": "host-only original MIPS; controlled leaves documented; no PPSSPP"
+}

@@ -1,0 +1,56 @@
+{
+  "input": "/mnt/data/rev4_extract/latest_runtime_proof/libduel_eng.relocated-control-v2.prx",
+  "input_sha256": "a989fb545ec32de775a9a8bc74f1f9498c479b5957fe5809f8e784685f661f34",
+  "output": "/mnt/data/TF1_DIAN_KETO_EFFECTKEY_STAT_PROBE_V3_FIXED_ELF.prx",
+  "output_sha256": "e7d9bdbf061258040c9cbda63c0b65c42155394ef54a7c53a2c9f22177c0541a",
+  "card_id": 4348,
+  "entry_va": "0x112d00",
+  "group0_index": 42,
+  "old_package": [
+    "0x79ce4",
+    "0x0",
+    "0x0",
+    "0x0",
+    "0xa4934"
+  ],
+  "new_package": [
+    "0x11c180",
+    "0x11c0c0",
+    "0x0",
+    "0x0",
+    "0xa4330"
+  ],
+  "architecture": {
+    "effectkey_namespace": "0x6000-0x7fff (bit15 clear)",
+    "effectkey_encoding": "0x6000 | (stat_op << 10) | uid10",
+    "scope": "class 1-4 self/instance-bound runtime effects only in this checkpoint",
+    "producer": "native C14E4 -> native CMD36 -> native d8d2c; no command hook, no custom record fields",
+    "single_engine_patch": "ED250, the existing class1-4 unknown-key no-op fallback, redirected once to generic EffectKey dispatcher",
+    "vanilla_transparency": "known vanilla keys branch to their original formulas before ED250 and never execute custom dispatcher; unknown non-0x6xxx/0x7xxx keys reproduce original no-op",
+    "ops": {
+      "1": "ATK += value",
+      "2": "ATK -= value",
+      "3": "DEF += value",
+      "4": "DEF -= value",
+      "5": "ATK += value; DEF += value",
+      "6": "ATK -= value; DEF -= value"
+    }
+  },
+  "probe": {
+    "effect_key": "0x7401",
+    "op": "BOTH_ADD",
+    "uid": 1,
+    "class": 2,
+    "value": 500
+  },
+  "expected_live_behavior": "select opponent monster; native runtime record is created; displayed ATK/DEF each +500; no LP gain; duel remains stable",
+  "patch_site": "0xed250",
+  "fallback_va": "0x11c000",
+  "new_memsz": "0x11c220",
+  "text_relocations_added": 1,
+  "data_relocations_added": 14,
+  "reused_existing_relocations": [
+    "0x112d04 R_MIPS_32"
+  ],
+  "static_verification": "PASS_ELF_LAYOUT_AND_RELOCATION_PREFIX_AUDIT_V3"
+}

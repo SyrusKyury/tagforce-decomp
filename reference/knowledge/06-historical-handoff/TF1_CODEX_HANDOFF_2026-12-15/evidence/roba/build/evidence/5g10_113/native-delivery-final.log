@@ -1,0 +1,1 @@
+PASS alternate action mailbox: 10 received shuffle cases,6 outgoing header7/ack-wait cases,header8 framing/counter,no replay,local FIFO preserved,mailbox overwrite/truncation,96 four-bit counter cases; original dispatch/RNG/swap/framing,UI/copy/F68AC controlled,no network/game proof

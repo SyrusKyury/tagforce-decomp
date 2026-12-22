@@ -1,0 +1,49 @@
+{
+  "input": "/mnt/data/TF1_DIAN_KETO_SAFE_TARGET_BANISH_PROBE.prx",
+  "output": "/mnt/data/TF1_DIAN_KETO_RELEASE_COST_BANISH_PROBE.prx",
+  "input_sha256": "e701ec42ae819722d19d9c2c509881cda8ac7e7b2eb349cbe42d7ac36d594125",
+  "output_sha256": "a99811ee4f7745cef6bac108fd49969e5c7257639e9cdea1296be034799ecbfd",
+  "entry_va": "0x112d00",
+  "old_package": [
+    "0x10fc",
+    "0x11c0c0",
+    "0x11c000",
+    "0x0",
+    "0x0",
+    "0xa4330"
+  ],
+  "new_package": [
+    "0x10fc",
+    "0x11c0c0",
+    "0x11c000",
+    "0x67bd8",
+    "0x5cb30",
+    "0xa4330"
+  ],
+  "release_cost": {
+    "slot2": "0x67bd8",
+    "slot2_semantics": "E345C(effect_controller, 0xFFFF) > 0; at least one legal Release candidate",
+    "slot3": "0x5cb30",
+    "slot3_semantics": "2DF0C(effect_controller, 0xFFFF, 1); exact-one native Release selector/commit",
+    "selector_mode": 8,
+    "excluded_coord": "0xFFFF (none)",
+    "count": 1
+  },
+  "effect_after_cost": "unchanged from runtime-proven safe-banish checkpoint: select opponent monster and banish it",
+  "relocations_added": [
+    {
+      "offset": "0x112d0c",
+      "type": 2
+    },
+    {
+      "offset": "0x112d10",
+      "type": 2
+    }
+  ],
+  "audit": {
+    "section_header_overlap": false,
+    "relocation_duplicates": false,
+    "original_rel_text_preserved": true,
+    "original_rel_data_prefix_preserved": true
+  }
+}

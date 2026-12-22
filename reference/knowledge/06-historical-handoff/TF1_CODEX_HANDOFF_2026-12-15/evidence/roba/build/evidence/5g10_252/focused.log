@@ -1,0 +1,3 @@
+PASS 5G10.252: 16 native summon origin caller-to-constructor cases
+PASS static summon-origin:31/72 callers,4 original routes,shared flag1,phase-vs-method,release counter,payload data-loss
+PASS 5G10.251: 12 original summon-attempt publication cases

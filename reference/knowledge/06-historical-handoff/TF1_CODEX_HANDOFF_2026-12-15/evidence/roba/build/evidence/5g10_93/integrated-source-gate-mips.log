@@ -1,0 +1,2 @@
+MODE original source gate + actual C0B88/D8044,CD700 controlled
+PASS original stage7 source gate +4A6AC:84 cases,both sides,positions0/4/10 vs11,nine-bit serials,physical mismatch,group/flags/property/class/ID policies; C0B88 args(2,1) captured,callee executes only in native-request mode,remaining cleanup not executed

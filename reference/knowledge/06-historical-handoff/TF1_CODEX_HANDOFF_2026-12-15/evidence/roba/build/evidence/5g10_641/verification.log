@@ -1,0 +1,6 @@
+PASS 5G10.202: 6 native bonus write, cover and reveal paths
+PASS native counter reset caller boundaries: 8 cover/busy cases
+PASS native CMD 0x35 face-write and notification gate: 64 cases
+PASS 5G10.238: 48 original reveal notification scenarios
+PASS 5G10.237: 128 original position notification cases
+PASS 5G10.268: 48 native position commit and busy cases

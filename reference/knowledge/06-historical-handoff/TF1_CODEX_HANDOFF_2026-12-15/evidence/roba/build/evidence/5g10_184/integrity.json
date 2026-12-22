@@ -1,0 +1,11 @@
+{
+  "product_files_unchanged_against_183": 186,
+  "plugin_sha256": "79e4caa1082af69b5126a45cb26549773c48f9d3854a7698ead5db65a40a7538",
+  "focused_cases": [
+    1372,
+    128,
+    4,
+    30
+  ],
+  "scope": "host-only;catalog and imported copy controlled"
+}

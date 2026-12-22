@@ -1,0 +1,40 @@
+{
+  "evidence": "static instruction-word inventory",
+  "sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "section": {
+    "name": ".text",
+    "address": 0,
+    "file_offset": 96,
+    "size": 1024536
+  },
+  "target": "0x49ECC",
+  "direct_call_count": 3,
+  "calls": [
+    {
+      "address": "0x2FB60",
+      "file_offset": "0x2FBC0",
+      "word": "0x0C0127B3",
+      "delay_word": "0x00642025",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x2FC5C",
+      "file_offset": "0x2FCBC",
+      "word": "0x0C0127B3",
+      "delay_word": "0x00832025",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x2FDB8",
+      "file_offset": "0x2FE18",
+      "word": "0x0C0127B3",
+      "delay_word": "0x00642025",
+      "nearby_lui_1020": []
+    }
+  ],
+  "limitations": [
+    "Direct aligned JAL words only; indirect calls are not enumerated.",
+    "Nearby LUI 0x1020 is a bounded 96-byte candidate search, not value-flow proof.",
+    "No admission, summon method, or runtime coverage is established."
+  ]
+}

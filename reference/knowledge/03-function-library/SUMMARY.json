@@ -1,0 +1,91 @@
+{
+  "version": "0.2",
+  "date": "2026-12-14",
+  "target": "Yu-Gi-Oh! GX Tag Force EU ULES-00600",
+  "catalog_sha": "2fc6fd96499f26e013111b6567e15e6441432cd7",
+  "original_duel_engine_sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "function_count": 2488,
+  "functions_added_from_source": [
+    "A300C",
+    "A2E18",
+    "E0988",
+    "EA298",
+    "E2354",
+    "DDB88",
+    "E2AC4",
+    "E2778",
+    "1D54C",
+    "EEA44"
+  ],
+  "modules": {
+    "BOOT": 22,
+    "libdeck": 1,
+    "libduel_eng": 2463,
+    "libpassword": 1,
+    "libselect_card": 1
+  },
+  "semantic_status": {
+    "reference_requires_review": 190,
+    "structural_association_only": 2210,
+    "source_contract_reviewed": 88
+  },
+  "reviewed_by_topic": {
+    "summon": 6,
+    "selection": 14,
+    "deck": 6,
+    "resolver": 8,
+    "registry": 8,
+    "effect-queue": 5,
+    "card-specific": 4,
+    "identity": 3,
+    "events": 5,
+    "movement": 5,
+    "command-fifo": 4,
+    "statistics": 6,
+    "state-query": 9,
+    "resolver-transport": 3,
+    "deferred-storage": 2
+  },
+  "reviewed_evidence_types": {
+    "historical_original_mips": 75,
+    "historical_static_abi": 13
+  },
+  "documents_reopened": 296,
+  "document_hashes_matching_previous_inventory": 296,
+  "source_sections": 15778,
+  "historical_structured_abi_notes": 32,
+  "native_layouts_reviewed": 7,
+  "evidence_links": 9424,
+  "slot_pointer_associations": 5172,
+  "candidate_associations": 364,
+  "tests_reexecuted": false,
+  "publication_performed": false,
+  "functions_added_in_0_2": [
+    "F68AC",
+    "49B6C",
+    "EF910",
+    "65BF0",
+    "49808",
+    "486FC",
+    "48508",
+    "48574",
+    "4A6AC"
+  ],
+  "regional_matches": {
+    "UNPAIRED": 219,
+    "PROBABLE": 434,
+    "RELATED_ONLY": 13,
+    "STRONG_EQUIVALENT": 256,
+    "EXACT_LAYOUT": 1541
+  },
+  "regional_reviewed": {
+    "UNPAIRED": 6,
+    "PROBABLE": 21,
+    "STRONG_EQUIVALENT": 18,
+    "EXACT_LAYOUT": 43
+  },
+  "regional_crosswalk_blob": "e2fa6a97bc706a32f405f9fae5f59c05b6024156",
+  "historical_main_commands": 104,
+  "deferred_command_interior_paths": 2,
+  "regional_policy": "All classes retained; non-exact prioritized, exact requires independent EU validation; no claim/done inference."
+}

@@ -1,0 +1,13 @@
+{
+  "sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "primary_rows": 1610,
+  "table_counts": [
+    765,
+    455,
+    176,
+    214
+  ],
+  "callback_R_MIPS_32_sites": 4231,
+  "effect_map_projection": "EXACT_MATCH",
+  "evidence": "STATIC_BINARY_AUDIT_PASS; DOES NOT PROVE ACTIVATION OR EFFECT SEMANTICS"
+}

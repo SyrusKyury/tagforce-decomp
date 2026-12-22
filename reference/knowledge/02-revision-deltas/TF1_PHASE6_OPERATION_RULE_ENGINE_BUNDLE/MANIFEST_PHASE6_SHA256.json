@@ -1,0 +1,41 @@
+{
+  "campaign": "Phase 6 Operation / Rule Engine",
+  "files": {
+    "CONTINUE_FROM_HERE_PHASE6.md": {
+      "size": 850,
+      "sha256": "0d3c6b1e7f35dd725508f225bf3de501beeb22e87c9494de941c364a588e4e34"
+    },
+    "PHASE6_CAPABILITY_MATRIX.csv": {
+      "size": 2118,
+      "sha256": "e1854e491cab67baf96eebb54bd5620c625911f81a3bb82a558b9346bb663c69"
+    },
+    "PHASE6_OPERATION_RULE_ENGINE_SPEC.md": {
+      "size": 5030,
+      "sha256": "ecad1a481973c029fffc79c9a54f5676c401a4a664856233d6aa75a87fd15318"
+    },
+    "PHASE6_RUNTIME_PROBE_PLAN.md": {
+      "size": 1435,
+      "sha256": "e9fbe615cd4e1e9a7ddf3277f97ca4ca190ef8a8c7db415a5c552a9c7116a19c"
+    },
+    "PHASE6_STATIC_EVIDENCE_NOTES.md": {
+      "size": 1907,
+      "sha256": "e68d9c7c38049f8865fbf3e9f2814bcdc7fa78a72d427dc10f631b77c992b1ef"
+    },
+    "TF1_R633_FIX_NATIVE_CALLER_RA_IMMUNITY_SPLIT_PROBE.prx": {
+      "size": 1513490,
+      "sha256": "16851787849ad653615b63f78a974b9666025149931515a3dd48c07deb7bc0e3"
+    },
+    "TF1_R633_FIX_NATIVE_CALLER_RA_IMMUNITY_SPLIT_PROBE.prx.json": {
+      "size": 2172,
+      "sha256": "8ec0456498d37ea51f907f33eadd4329282233221cfa14a17e7c94b8fc7de19a"
+    },
+    "test_tf1_operation_rule_ir_v1.py": {
+      "size": 2640,
+      "sha256": "3646439ce1b9f6b675d8d6865d4d446e7cec86f780ac4462a93f739b75540efa"
+    },
+    "tf1_operation_rule_ir_v1.py": {
+      "size": 10745,
+      "sha256": "f8386418f2fe6a70022cefee27edf4c1de984170d3392183e6f214885881162f"
+    }
+  }
+}

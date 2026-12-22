@@ -1,0 +1,2 @@
+PASS 5G10.243: 4 discard/movement, 3 summon-result and 3 attempt-filter cases
+PASS 5G10.277: 16 identical FIFO packet contrasts for discard and movement

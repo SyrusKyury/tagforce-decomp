@@ -1,0 +1,4 @@
+PASS direct active-record dispatch: 12 depth/stage/return cases
+PASS direct substituted-card dispatch: 4 ID restoration cases
+PASS registry copy admission and ID restoration: 22 cases
+PASS proxy nested gate: 6 normal and raw 0x23 cases

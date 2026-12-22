@@ -1,0 +1,2 @@
+PASS 5G10.202: 6 native bonus write, cover and reveal paths
+PASS native counter reset caller boundaries: 8 cover/busy cases

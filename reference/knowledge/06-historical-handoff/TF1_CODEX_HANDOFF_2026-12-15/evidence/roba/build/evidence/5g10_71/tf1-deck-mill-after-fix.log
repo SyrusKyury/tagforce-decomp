@@ -1,0 +1,282 @@
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=145
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=160
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=143
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=153
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=156
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=156
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=149
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=145
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=160
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=143
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=153
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=156
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=156
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=149
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=161
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5G5 card=4348 runtime failure=2 [string "build/5g81_script.lua"]:1: mill_top_deck amount out of supported range
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=162
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5G5 card=4348 runtime failure=2 [string "build/5g81_script.lua"]:1: mill_top_deck amount out of supported range
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=165
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5G5 card=4348 runtime failure=2 [string "build/5g81_script.lua"]:1: mill_top_deck amount out of supported range
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=163
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5G5 card=4348 runtime failure=2 [string "build/5g81_script.lua"]:1: mill_top_deck expects ctx:method(integer [, 'self'|'opponent'])
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=163
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5G5 card=4348 runtime failure=2 [string "build/5g81_script.lua"]:1: mill_top_deck expects ctx:method(integer [, 'self'|'opponent'])
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=169
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5G5 card=4348 runtime failure=2 [string "build/5g81_script.lua"]:1: mill_top_deck invalid player
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=163
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5G5 card=4348 runtime failure=2 [string "build/5g81_script.lua"]:1: mill_top_deck invalid player
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=160
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5G5 card=4348 runtime failure=2 [string "build/5g81_script.lua"]:1: shuffle_deck invalid player
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=166
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5G5 card=4348 runtime failure=2 [string "build/5g81_script.lua"]:1: shuffle_deck invalid player
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=162
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5G5 card=4348 runtime failure=2 [string "build/5g81_script.lua"]:1: shuffle_deck invalid player
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=167
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5G5 card=4348 runtime failure=2 [string "build/5g81_script.lua"]:1: shuffle_deck expects ctx:shuffle_deck(['self'|'opponent'])
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=161
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5F1 duel end gen=1 text=09000000
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1M] 5G5.2 input 4348 resolve=function cost=nil
+[TF1M] 5G8.1 native target READY card=4348 group=0
+[TF1M] 5G5 runtime READY card=4348 group=0 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=4348 lua loaded size=159
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5F1 duel end gen=1 text=09000000
+PASS host Lua + actual Deck adapters: both controllers, source attribution,1..65535/players, short-empty native dispatch, worker rollback/rejection stop

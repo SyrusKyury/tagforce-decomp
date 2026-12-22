@@ -1,0 +1,5 @@
+python3 tests/test_native_position_event_mips.py
+python3 tests/test_native_reveal_event_mips.py
+python3 tests/test_5g10_67_scoped.py --original originals/gmodule/libduel_eng.prx
+python3 tests/test_5g10_67_reject_observe.py
+make all

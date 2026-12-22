@@ -1,0 +1,13 @@
+PASS 5G10.252: 16 native summon origin caller-to-constructor cases
+PASS 5G10.461: 40 source-zone lookups and constructor projection cases
+PASS Normal Summon material loop and release mask: 10 cases
+PASS Black Luster Ritual material routing: 12 field and Hand contrasts
+PASS Valkyrion material routing: three dispatch contrasts and 8 release cases
+PASS material procedure handoff: 18 slot, route, target key and state contrasts
+PASS material procedure constructors: 24 identity, mode and slot contrasts
+PASS material procedure initializer: 8 pending-to-constructor contrasts
+PASS Valkyrion hand selector: 8 admission contrasts including four release-to-result replays
+PASS shared Ritual phase 0x63: 20 spell-to-result replays with physical Hand contrasts
+PASS shared Fusion spells and Future Fusion: 32 Fusion Deck-to-result replays with physical identity
+PASS revival and Deck summon: 16 physical source-to-result contrasts
+PASS shared return resolver: 12 Graveyard versus banished gate and result contrasts

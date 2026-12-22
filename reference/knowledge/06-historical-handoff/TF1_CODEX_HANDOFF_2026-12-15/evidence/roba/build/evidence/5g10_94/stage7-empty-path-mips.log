@@ -1,0 +1,1 @@
+PASS original full stage7 no-scan/no-target path:24 cases,depth1/2/4,both sides,positions0/11,flagbit1,stage7->100,phase/scratch/count preserved; DB imports controlled,other scans/card branches/stage100 teardown not executed

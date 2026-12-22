@@ -1,0 +1,20 @@
+PASS ZIP CRC, manifest hashes, Makefile root, private exclusion, five HERO, own PRXs only, unchanged product C/header/assembly/PRX, original EU hash; 19 changed source/docs files in cumulative patch
+CODEX_START_HERE.md
+RAPPORTO_5G10_126.md
+RAPPORTO_5G10_127.md
+RAPPORTO_5G10_128.md
+RAPPORTO_5G10_129.md
+docs/CODEX_HANDOFF/CODEX_PROGRESS.md
+docs/CODEX_HANDOFF/EFFECT_SYSTEM_COVERAGE.md
+docs/CODEX_HANDOFF/KNOWN_BUGS_AND_GUARDS.md
+docs/CODEX_HANDOFF/NATIVE_DRAW_NATIVE_DEPENDENCIES.md
+docs/CODEX_HANDOFF/NATIVE_RE_MAP.md
+docs/CODEX_HANDOFF/PRIMITIVE_COVERAGE.md
+docs/CODEX_HANDOFF/STATUS_AND_ROADMAP.md
+docs/CODEX_HANDOFF/TESTING.md
+scripts/codex/run_checks.sh
+tests/native_draw_completion_fixture.py
+tests/test_native_draw_native_bookkeeping_cycle_mips.py
+tests/test_native_draw_native_preflight_cycle_mips.py
+tests/test_native_draw_native_snapshot_cycle_mips.py
+tests/test_native_draw_native_source_cycle_mips.py

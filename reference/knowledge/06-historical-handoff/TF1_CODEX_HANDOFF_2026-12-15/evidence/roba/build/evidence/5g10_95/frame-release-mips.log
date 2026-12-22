@@ -1,0 +1,1 @@
+PASS original frame100..104:24 source cases,repeat39 counterexample,busy barriers,pop depths2/4,last-pop fallthrough,nonempty102 reverse sources/native bit clear/record requests,shared scratch unchanged; CPU24Kc executes original EXT,queue/busy/DB/record/snapshot controlled,no full game scheduler proof

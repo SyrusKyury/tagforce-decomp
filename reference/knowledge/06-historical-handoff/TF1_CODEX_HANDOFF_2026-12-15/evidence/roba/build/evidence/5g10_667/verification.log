@@ -1,0 +1,53 @@
+PASS 24 original FIFO commits (replace_source=False)
+PASS 24 original FIFO commits (replace_source=True)
+PASS 5G10.371: eight complete field-helper notifications
+PASS six native off-field FIFO lookups (missing=False)
+PASS six native off-field FIFO lookups (missing=True)
+PASS 5G10.377: eight native departure-to-arrival cases
+PASS 5G10.436: 12 native origin, notification and packet comparisons
+PASS native release flag selects CMD 0x46: 8 contrasts
+PASS native battle-buffer CMD 0x46 shares release packet fields: 4 contrasts
+PASS native FIFO ordinal disambiguates identical release packets: 4 contrasts
+PASS native hand release CMD 0x46 and non-discard notification: 4 cases
+PASS 5G10.378: four original direct banish append cases
+PASS 5G10.434: eight native destruction replacement branch cases
+PASS 5G10.435: 28 native card-specific destruction-marked movement cases
+PASS 5G10.437: eight native terminal departure queue argument cases
+python3 tools/embed_lua_collections.py
+Embedded Lua helpers ready
+5G3: no card-specific C sources
+python3 tools/prepare_new_card_list.py 
+new-card metadata: 0 opt-in cards
+python3 tools/generate_spell_group_map.py
+Original Spell group map: 429 unambiguous; 47 multiple; 30 no primary
+python3 tools/generate_card_group_map.py
+Original all-card group masks: 1459
+python3 tools/generate_lua_original_groups.py
+5G3 original unique native groups: 1322
+python3 tools/generate_original_g1_ids.py
+Native G1 guard: 455 original IDs
+python3 tools/generate_secondary_map.py
+Ordered secondary rows: 941, across 8 original tables
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1LUA] card=6310 effects=8
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=1
+[TF1M] 5G5 card=6310 runtime failure=2 [string "/tmp/tf1-multi-runtime-ru6flnbs/cards/hero-av..."]:1: isolated shuffle
+[TF1M] 5G5 card=6310 runtime failure=2 [string "/tmp/tf1-multi-runtime-ru6flnbs/cards/hero-av..."]:1: isolated
+test: tests/test_multi_effect_runtime.c:75: exchange_queue: Assertion `tf1_observe_unpack(identity,NULL,NULL,&serial) && serial==91u' failed.
+Traceback (most recent call last):
+  File "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/tests/test_multi_effect_runtime.py", line 57, in <module>
+    if __name__=='__main__':main()
+                            ~~~~^^
+  File "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/tests/test_multi_effect_runtime.py", line 35, in main
+    reset();run([str(exe),str(card.parent),'1'])
+            ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/tests/test_5g10_50_multi.py", line 31, in run
+    subprocess.run(cmd, cwd=ROOT, check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.13/subprocess.py", line 577, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['/tmp/tf1-multi-runtime-ru6flnbs/test', '/tmp/tf1-multi-runtime-ru6flnbs/cards', '1']' died with <Signals.SIGABRT: 6>.

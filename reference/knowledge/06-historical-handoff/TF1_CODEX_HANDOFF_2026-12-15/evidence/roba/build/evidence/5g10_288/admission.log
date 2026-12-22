@@ -1,0 +1,5 @@
+PASS 5G10.231: 8 original G1 code 0x12 private=False admission cases
+PASS 5G10.231: 8 original G1 code 0x18 private=False admission cases
+PASS 5G10.231: 8 original G1 code 0x19 private=False admission cases
+PASS 5G10.231: 8 original G1 code 0x19 private=True admission cases
+PASS 5G10.231: 8 original G1 code 0x24 private=True admission cases

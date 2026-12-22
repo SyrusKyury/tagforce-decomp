@@ -1,0 +1,39 @@
+family,semantic,status,backend,exposure,runtime_note
+Attack,CANNOT_ATTACK,RUNTIME_PROVEN,E4994 / 0x6001,public,Do not retest except regression
+Attack,MUST_ATTACK_IF_ABLE,STATIC_PROVEN_IMPLEMENTATION,0x31F4C + E4E0C / 0x6015,public,Runtime pending
+Attack,CAN_ATTACK_DIRECTLY_OPTIONAL,STATIC_PROVEN_IMPLEMENTATION,E6D24 / 0x6011,public,Runtime pending
+Attack,CANNOT_ATTACK_DIRECTLY,STATIC_PROVEN_IMPLEMENTATION,E6CE0 + E6D24 veto / 0x6014,public,Runtime pending
+Attack,ATTACK_TARGET_FILTER(predicate),STATIC_PROVEN_IMPLEMENTATION,E5D3C post-vanilla success + A3 Predicate IR / 0x6013,public,Runtime pending
+Attack,REDIRECT_ATTACK_TARGET,STATIC_PROVEN_ARCHITECTURE,CMD 0x19,public operation,Native primitive proven statically; custom adapter runtime pending
+Attack,ATTACK_REPLAY,BACKEND_INTERNAL,native revalidation after BattleContext mutation,not public,Do not expose raw flag
+Attack,FORCE_ATTACKER,BOUNDED_STATIC_ARCHITECTURE,CMD 0x1A,bounded,Mode contract not generalized
+Attack,UPDATE_MONSTER_ATTACK_STATE,BOUNDED_STATIC_ARCHITECTURE,CMD 0x1B,bounded,Mode enum not generalized
+Attack,CAN_ATTACK_TWICE_PER_BATTLE_PHASE,RUNTIME_PROVEN,0x600C,public,Already live proven
+Attack,ATTACK_EACH_OPPONENT_MONSTER_ONCE,STATIC_PROVEN_IMPLEMENTATION,0x600D,public,Runtime pending
+Attack,ADDITIONAL_ATTACK_PER_EQUIP_CARD,STATIC_PROVEN_IMPLEMENTATION,0x600E,public,Runtime pending
+Attack,ADDITIONAL_ATTACK_PER_COPY_OF_SELF_IN_GY,STATIC_PROVEN_IMPLEMENTATION,0x600F,public,Runtime pending
+Attack,MAX_MONSTER_ATTACKS_PER_BATTLE_PHASE(N),STATIC_PROVEN_IMPLEMENTATION,0x6010,public,Runtime pending
+Attack,TEMPORARY_MAX_MONSTER_ATTACKS_PER_BATTLE_PHASE,STATIC_PROVEN_IMPLEMENTATION,class2 valued helper,public operation,Runtime pending
+Damage,PIERCING_BATTLE_DAMAGE,STATIC_PROVEN_IMPLEMENTATION,native piercing generation gate / 0x6012,public,Runtime pending
+Damage,ZERO_CURRENT_BATTLE_DAMAGE,STATIC_PROVEN_NATIVE_OPERATION,CMD 0x27 / 0xCD678,public operation,Custom adapter runtime pending
+Damage,PREVENT_BATTLE_DAMAGE_TO_CONTROLLER(profile),STATIC_PROVEN_ARCHITECTURE,BattleDamageRecord prevention filters,bounded public,Must choose lifetime/scope profile
+Damage,PREVENT_BATTLE_DAMAGE_INVOLVING_SELF(profile),STATIC_PROVEN_ARCHITECTURE,participant-scoped record filters,bounded public,Distinct from player-wide prevention
+Damage,REFLECT_BATTLE_DAMAGE_INVOLVING_SELF(profile),STATIC_PROVEN_ARCHITECTURE,0x42BD4 receiver rewrite,bounded public,Custom extension runtime pending
+Damage,REDIRECT_CURRENT_BATTLE_DAMAGE_TO_OPPONENT,STATIC_PROVEN_ARCHITECTURE,BattleDamageRecord receiver rewrite,bounded public operation,Custom extension runtime pending
+Damage,DOUBLE_OUTGOING_BATTLE_DAMAGE_POST_NATIVE_FINAL,STATIC_PROVEN_IMPLEMENTATION,Phase7.5 hook 0x36548 / 0x6016,public bounded layer,Runtime pending
+Damage,HALF_OUTGOING_BATTLE_DAMAGE_POST_NATIVE_FINAL,STATIC_PROVEN_IMPLEMENTATION,Phase7.5 hook 0x36548 / 0x6017,public bounded layer,Runtime pending; ceil division
+Damage,GENERIC_NO_BATTLE_DAMAGE,OPEN_COMPILE_ERROR,multiple native scopes,not public,Use scoped semantics
+Damage,EXACT_UNIVERSAL_VANILLA_TRANSFORM_PRIORITY,OPEN_COMPILE_ERROR,multiple transform layers,not public,Do not claim
+Resolution,CANNOT_BE_DESTROYED_BY_BATTLE,RUNTIME_PROVEN,mirrored battle survival/result-clear seams / 0x600B,public,Already live proven
+Resolution,DESTROY_OPPONENT_AT_BATTLE_WINDOW,DESIGN_READY_COMPOSITION,Battle trigger + Phase6 DESTROY,public composition,Do not expose raw destruction marker
+Resolution,RAW_MARK_BATTLE_DESTROYED,OPEN_COMPILE_ERROR,battle state +0x2C,not public,backend-private
+Timing,ON_ATTACK_DECLARED,STATIC_PROVEN_ABI,event 0x12,public,A1 event ABI
+Timing,ON_BATTLE_STEP,STATIC_PROVEN_ABI,event 0x13,public,A1 event ABI
+Timing,ON_DAMAGE_STEP_STARTED,STATIC_PROVEN_ABI,event 0x14,public,A1 event ABI
+Timing,ON_DAMAGE_CALCULATION,STATIC_PROVEN_ABI,event 0x0D,public,A1 event ABI
+Timing,BATTLE_FACEUP_REVEAL_EFFECT_PROCESSING,STATIC_PROVEN_ABI + RUNTIME_LIFECYCLE,direct event/context 0x15,bounded public,Not ordinary queued trigger
+Timing,ON_BATTLE_DAMAGE_PENDING,STATIC_PROVEN_ABI,event 0x0E,public,"after damage transforms, before LP"
+Timing,ON_BATTLE_DAMAGE_APPLIED,STATIC_PROVEN_ABI,event 0x0F,public,after LP application
+Timing,ON_BATTLE_DESTROYED_AND_SENT,STATIC_PROVEN_ABI,event 0x16,public,battle destroyed/sent
+Timing,ON_BATTLE_PHASE_ENDING,STATIC_PROVEN_ABI,event 0x17,public,Battle Phase end window
+Timing,PRECISE_BEFORE_DAMAGE_CALCULATION_ALIAS,OPEN_COMPILE_ERROR,narrow subwindow not normalized generically,not public,Use known explicit window only when semantically correct

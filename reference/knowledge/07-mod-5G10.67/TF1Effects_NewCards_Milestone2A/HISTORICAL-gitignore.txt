@@ -1,0 +1,8 @@
+*.o
+__pycache__/
+*.pyc
+.aws/
+.codex/
+.agents/
+
+.private-research/

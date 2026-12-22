@@ -1,0 +1,2 @@
+Docker non disponibile o daemon non avviato.
+make: *** [Makefile:283: docker-check] Error 1

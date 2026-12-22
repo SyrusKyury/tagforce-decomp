@@ -1,0 +1,29 @@
+6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91  originals/gmodule/libduel_eng.prx
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5F1 card=6830 lua loaded size=1108
+[TF1M] 5F1 card=6831 lua loaded size=75
+[TF1M] 5F1 card=6832 lua loaded size=76
+[TF1M] 5F1 card=6833 lua loaded size=227
+[TF1M] 5F1 duel begin gen=1 text=0A147300 scripts=4
+[TF1M] 5F1 card=6830 on_duel_start OK gen=1
+[TF1M] 5F1 card=6833 on_duel_start OK gen=1
+[TF1M] 5F1 card=6831 on_fusion_summoned invalid return (boolean required)
+[TF1M] 5F1 card=6832 on_fusion_summoned callback error=2 message=TF1 Lua execution budget exceeded
+[TF1M] 5F1 card=6830 on_duel_result OK gen=1
+[TF1M] 5F1 duel end gen=1 text=0A147300
+[TF1M] 5F1 card=6830 on_duel_end OK gen=1
+[TF1M] 5F1 card=6833 on_duel_end OK gen=1
+[TF1M] 5F1 duel begin gen=2 text=0A148300 scripts=4
+[TF1M] 5F1 card=6830 on_duel_start OK gen=2
+[TF1M] 5F1 card=6833 on_duel_start OK gen=2
+[TF1M] 5F1 card=6831 on_fusion_summoned invalid return (boolean required)
+5f1_bridge_host_test: tests/test_5f1_bridge.c:72: main: Assertion `tf1_lua_observe_fusion(6831,0)==0' failed.
+Host integration: using vendored official Lua 5.4.9 sources
+Traceback (most recent call last):
+  File "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/tests/test_5f1_bridge.py", line 30, in <module>
+    subprocess.run([str(exe)],cwd=ROOT,check=True,timeout=15)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.13/subprocess.py", line 577, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/build/5f1_bridge_host_test']' died with <Signals.SIGABRT: 6>.

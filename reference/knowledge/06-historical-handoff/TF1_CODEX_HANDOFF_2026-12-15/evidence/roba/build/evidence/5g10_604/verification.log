@@ -1,0 +1,30 @@
+PASS 5G10.198: 8 native 0x33 phase-2 cases across Hand and Graveyard
+PASS 5G10.460: 24 Special-result origin projection cases and payload collisions
+PASS 5G10.243: 4 discard/movement, 4 summon-result and 3 attempt-filter cases
+PASS 5G10.277: 16 identical FIFO packet contrasts for discard and movement
+PASS four physical summon-result publication cases for code 0x09
+PASS four physical summon-result publication cases for code 0x08
+PASS four physical summon-result publication cases for code 0x08
+PASS four physical summon-result publication cases for code 0x07
+PASS four physical summon-result publication cases for code 0x08
+PASS 5G10.312: 4 native forced request and pending-copy cases
+PASS 5G10.313: 8 original proxy request and feasibility cases
+PASS 5G10.315: 8 proxy admission, promotion and resolver cases
+PASS 5G10.452: mode 4 reaches the same result with and without follow-up
+PASS 5G10.450: Special result route reached with and without the earlier request
+PASS 5G10.454: six native mode-2 command and result classifier contrasts
+PASS 5G10.455: eight native mode-2 consumer contrasts with busy and release
+PASS 5G10.456: shared native collector and busy gate for both mode-2 variants
+PASS 5G10.486: original Normal collector is independent of the action serial match
+PASS 5G10.459: mode-2 results retain and promote both physical observers in order
+PASS 5G10.473: encoded keys 0 and 1 survive Flip/Special admission and promotion
+PASS static notifications:43 direct sites,34 code-resolved,9 unknown,native feasibility-before-insert
+PASS static hand, Graveyard and banished direct append inventory
+PASS shared placement callers, destination jump table and literal pointer audit
+PASS twelve direct removal calls to E0650
+PASS hand removal: one direct call, no direct tail jump or literal pointer
+PASS Deck descriptor removal: shared transfer and separate reorder
+PASS Graveyard descriptor removal: shared transfer then index removal
+PASS Fusion Deck descriptor removal: one direct transfer call
+PASS banished descriptor removal: shared transfer then index removal
+PASS alternate placement consumers CMD 0x32, 0x46 and 0x5A

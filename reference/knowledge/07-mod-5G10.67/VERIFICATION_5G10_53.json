@@ -1,0 +1,30 @@
+{
+  "milestone": "5G10.53",
+  "date": "2026-11-11",
+  "status": "HOST VERIFIED; PSPDEV build not performed; PPSSPP not yet run",
+  "baseline": "5G10.51 runtime-proven Normal/Special; 5G10.52 Flip host-only",
+  "original_prx_sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "original_g1_guard_entries": 455,
+  "original_language_archives_checked": 6,
+  "test_cases": 12,
+  "vanilla_ids": {
+    "hero-avian": 6310,
+    "hero-burstinatrix": 6311,
+    "hero-clayman": 6312,
+    "hero-sparkman": 6313
+  },
+  "tests": {
+    "negative_manifest_parser": "PASS",
+    "real_host_c_lua_5_4_12_cases": "PASS",
+    "existing_5G10_52_host_regression": "PASS",
+    "native_mips_13_plus_14": "PASS",
+    "original_prx_tamper_rejected": "PASS",
+    "six_original_localizations_kind0": "PASS",
+    "vanilla_g1_absence": "PASS"
+  },
+  "notes": [
+    "No original game assets included",
+    "Effect-only vanilla mode does not add EHP cards",
+    "PSP and PPSSPP not tested"
+  ]
+}

@@ -1,0 +1,34 @@
+--- inspect_5g9/TF1Effects_5G9_GenericLuaEngine_2026-11-03/src/main.c	2026-11-03 10:18:26.000000000 +0000
++++ TF1Effects_5G9_1_PreLuaCardInfo_2026-11-03/src/main.c	2026-11-03 21:18:49.613647925 +0000
+@@ -939,6 +939,31 @@
+     unsigned tf1_diag_tick = 0;
+ #endif
+ 
++/* 5G9.1: Preserve the proven 5D.3 startup ordering for custom CardInfo.
++ * Before the Lua integration, the worker published the CardInfo arena before
++ * any Lua/newlib allocation. With custom TOML cards, restore precisely that
++ * order; original-card-only Lua builds are deliberately untouched.
++ * This is a bounded diagnostic regression fix, not a general sleep at boot. */
++#if defined(TF1_LUA_ENGINE) && defined(TF1_CARD_DB_ENABLE) && defined(TF1_DYNAMIC_CARDS)
++    if (s_tf1_ownership_guard_ready && tf1_dynamic_count() != 0u) {
++        unsigned attempts;
++        sceKernelPrintf("[TF1M] 5G9.1 pre-Lua CardInfo first count=%u\n",
++                        (unsigned)tf1_dynamic_count());
++        for (attempts = 0; attempts < 500u && s_tf1_db_state != 1 &&
++             s_tf1_db_state != -200 && s_tf1_db_state != -100; ++attempts) {
++            tf1_try_install_card_db();
++            if (s_tf1_db_state == 1) break;
++            sceKernelDelayThread(10000); /* Wait for the EBOOT CardInfo root. */
++        }
++        sceKernelPrintf("[TF1M] 5G9.1 pre-Lua CardInfo state=%d attempts=%u\n",
++                        s_tf1_db_state, attempts);
++        sceKernelPrintf("[TF1M] 5G9.1 pre-Lua memory free=%u max=%u\n",
++                        (unsigned)sceKernelTotalFreeMemSize(),
++                        (unsigned)sceKernelMaxFreeMemSize());
++        if (s_tf1_db_state != 1)
++            sceKernelPrintf("[TF1M] 5G9.1 WARNING CardInfo not published before Lua\n");
++    }
++#endif
+ #ifdef TF1_LUA_ENGINE
+     /* VM lifetime is the plugin lifetime. No Lua call is made from duel hooks. */
+     {

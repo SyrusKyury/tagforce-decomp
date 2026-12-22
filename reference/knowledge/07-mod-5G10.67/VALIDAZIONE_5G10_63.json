@@ -1,0 +1,33 @@
+{
+  "milestone": "5G10.63",
+  "date": "2026-11-12",
+  "target": "Yu-Gi-Oh! GX Tag Force 1 EU",
+  "source_baseline": "5G10.61, latest PPSSPP smoke-confirmed Standby",
+  "runtime_status": "End Phase host-verified only; NO PPSSPP test",
+  "original_prx_sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "new_native_event": {
+    "symbol": "EVENT.END_PHASE",
+    "code": 5,
+    "producer_start": "0x3B664",
+    "nonmatch_patch": "0x3B6DC",
+    "native_sink": "0x3B76C -> 0x49E40",
+    "native_gate": "record+0x38 preserved"
+  },
+  "host_validation": {
+    "integration_real_lua54": "PASS 65 scenarios",
+    "G1_records": "PASS 1 per each of 5 vanilla heroes",
+    "native_prx_signatures": "PASS 11 instructions original verified",
+    "mips_bridge_assembly": "PASS clang mips32r2",
+    "event_mask_legacy": "PASS isolated End vs historical combined mask",
+    "preexisting_regressions": "PASS (sequential runs)",
+    "staging": "PASS 5 vanilla HERO + 2 historical custom cards",
+    "make_dry_run": "PASS"
+  },
+  "not_verified": [
+    "No full PSPDEV build in this environment",
+    "No in-game PPSSPP confirmation of END_PHASE",
+    "Attack code 0x12 and battle-step code 0x13 generic emissions do not establish native Group1 admission",
+    "Destroy hooks not yet implemented"
+  ],
+  "batch_csv": "examples/5G10_63_end_phase_hero_batch/BATCH_TEST_MATRIX_65.csv"
+}

@@ -1,0 +1,7 @@
+PASS 5G10.179:20 original integrated_sources cases;controlled external leaves,host-only
+PASS 5G10.470:20 native Special actions preserve physical identity through publication
+PASS 5G10.471:20 native results with physical keys 0 and 1
+PASS 5G10.475:24 original mode-4 transfers and published identities
+PASS 5G10.476:24 mode-4 attempt-window result continuations
+PASS 5G10.477:24 empty destinations suppress a Special result after the attempt
+PASS 5G10.478:24 replacement subjects differ from the mode-4 action

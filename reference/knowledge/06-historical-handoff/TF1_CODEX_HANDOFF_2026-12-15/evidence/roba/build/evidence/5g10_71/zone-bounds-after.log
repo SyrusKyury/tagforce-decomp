@@ -1,0 +1,2 @@
+PASS original EU off-field selector: 62 exact anchors + three native registration records
+PASS off-field getter: absent/corrupt/count/ring bounds reject before native calls; inline/overflow references retained

@@ -39,6 +39,9 @@ duel existed. Now `duel/core/board` is the only one:
   decided by life points. Its checkpoint format is version 2; version 1 files are refused.
 - Private event codes 30 to 47 are gone. `tools/duel_check.py` refuses a numeric event code outside the registry.
 
+- Battle damage is applied before the destroyed monsters go to the graveyard, as the Phase 7 closure of the EU module states
+  (event 0x0F, then 0x16). The first version of the board did the opposite.
+
 Behavior changes against W12-K and W12-L: the first player draws on turn 1 (U-BOARD-1), there is a second main phase, digests differ,
 and the handoffs of both tasks describe the earlier code.
 

@@ -1,0 +1,27 @@
+{
+  "milestone": "5G10.50",
+  "date": "2026-11-10",
+  "original_prx_sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "fixed_original_mips_words_checked": 13,
+  "native_producers": [
+    "Normal:0x1E890 → 0x49E40 event6 G1",
+    "Special:0x200A0 → 0x49E40 event8 G1"
+  ],
+  "host_tests": {
+    "actual_registry_deduplication": "PASS",
+    "native_callback_broker": "PASS",
+    "real_lua54_manifest_kind_effect": "PASS",
+    "real_lua54_two_simulated_native_event_resolves": "PASS",
+    "legacy_normal_baseline": "PASS",
+    "legacy_explicit_on_baseline": "PASS",
+    "original_prx_signature": "PASS",
+    "tampered_original_hash_rejected": "PASS",
+    "mips_asm_parse_clang": "PASS (PIC warning)"
+  },
+  "pspdev_build": "NOT RUN (toolchain unavailable)",
+  "ppsspp_runtime": "NOT RUN",
+  "production_ready": false,
+  "dsl_changed": false,
+  "original_game_prx_modified": false,
+  "notes": "Diagnostic exact ID 6834 only; Special event8 is not proper Fusion/Ritual method."
+}

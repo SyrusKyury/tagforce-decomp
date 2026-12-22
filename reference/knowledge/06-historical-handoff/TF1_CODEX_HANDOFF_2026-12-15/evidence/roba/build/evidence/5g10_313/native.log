@@ -1,0 +1,5 @@
+PASS 5G10.243: 4 discard/movement, 4 summon-result and 3 attempt-filter cases
+PASS 5G10.277: 16 identical FIFO packet contrasts for discard and movement
+PASS 5G10.309: 4 physical set-publication cases
+PASS 5G10.312: 4 native forced request and pending-copy cases
+PASS 5G10.313: 8 original proxy request and feasibility cases

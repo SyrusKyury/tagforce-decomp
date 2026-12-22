@@ -1,0 +1,2 @@
+PASS 5G10.349: 12 original field-to-buffer-to-field transfers
+PASS 5G10.350: two original CMD 0x4F Hand-only transfers

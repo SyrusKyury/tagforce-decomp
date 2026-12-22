@@ -11,6 +11,8 @@ Read the [product and release criteria](PRODUCT.md), then the [current integrati
 For W13-B and related reviews, start with the [card field map](CARD-DATABASE.md),
 [historical research and limitations](RESEARCH-R627.md) and [prior contribution audit](PR-AUDIT-R627.md).
 
+The full research archive is in [reference/knowledge](../../reference/knowledge/START-HERE.md).
+
 ## Reading guide
 
 | Question | Contract |

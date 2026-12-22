@@ -1,0 +1,27 @@
+make: Entering directory '/tmp/tf1-71-clean-fg8xn0nl'
+python3 tools/embed_lua_collections.py
+Embedded Lua helpers ready
+5G3: no card-specific C sources
+python3 tools/prepare_new_card_list.py 
+new-card metadata: 0 opt-in cards
+python3 tools/generate_spell_group_map.py
+Original Spell group map: 429 unambiguous; 47 multiple; 30 no primary
+python3 tools/generate_card_group_map.py
+Original all-card group masks: 1459
+python3 tools/generate_lua_original_groups.py
+5G3 original unique native groups: 1322
+python3 tools/generate_original_g1_ids.py
+Native G1 guard: 455 original IDs
+python3 tools/generate_secondary_map.py
+Ordered secondary rows: 941, across 8 original tables
+python3 tools/fetch_lua.py
+Lua 5.4.9 source already verified
+[TF1] Building PRX and release tree (effective configured features)
+docker: Error response from daemon: Mounts denied: 
+The path /tmp/tf1-71-clean-fg8xn0nl is not shared from the host and is not known to Docker.
+You can configure shared paths from Docker -> Preferences... -> Resources -> File Sharing.
+See https://docs.docker.com/ for more info.
+
+Run 'docker run --help' for more information
+make: *** [Makefile:179: all] Error 125
+make: Leaving directory '/tmp/tf1-71-clean-fg8xn0nl'

@@ -1,0 +1,3 @@
+PASS 5G10.351: 12 original battle-buffer transfers cross_side=False
+PASS 5G10.351: 12 original battle-buffer transfers cross_side=True
+PASS 5G10.350: two original CMD 0x4F Hand-only transfers

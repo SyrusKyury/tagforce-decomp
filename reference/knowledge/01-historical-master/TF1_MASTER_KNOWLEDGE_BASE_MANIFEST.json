@@ -1,0 +1,34 @@
+{
+  "artifact": "TF1_MASTER_KNOWLEDGE_BASE_COMPLETE_FROM_BEGINNING_TO_R627.txt",
+  "sha256": "c6e61b32065f20aed1ec39b23e0e7803b8b8918593b0e4b7709d7107ead77348",
+  "size_bytes": 649334,
+  "line_count": 20690,
+  "sources": [
+    {
+      "name": "TF1_COMPLETE_CUSTOM_EFFECTS_HANDOFF_REV7_R624_FINAL.md",
+      "sha256": "42dc5602a911f6609c542c4bb7c3d243c3ba11816c21cc7e82940111cf60091d",
+      "size_bytes": 565563
+    },
+    {
+      "name": "TF1_SESSION_HANDOFF_R625_R627_RUNTIME_VALIDATION.md",
+      "sha256": "f2c1803bc58ad05892245e26652fcf84bf8aa691806686f446c2b283ada03f33",
+      "size_bytes": 27537
+    },
+    {
+      "name": "PHASE1_PHASE2_COMPLETE_SPEC_REV1_1.md",
+      "sha256": "452e11b753b95e2570eba2669624c59f00e246a1dba27521f52cd4e4b14d0482",
+      "size_bytes": 69453
+    },
+    {
+      "name": "TF1_COMPLETE_CUSTOM_EFFECTS_HANDOFF_REV2.md",
+      "sha256": "7855938225cdd04e36c42abe96b689aba38bfc5fca2dd9cb46f854e42947f9cf",
+      "size_bytes": 225214
+    }
+  ],
+  "precedence": [
+    "MASTER SYNTHESIS current state",
+    "R6.25-R6.27 session handoff",
+    "REV7/R6.24 corpus",
+    "historical nested handoffs"
+  ]
+}

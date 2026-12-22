@@ -1,0 +1,48 @@
+{
+  "original_sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "evidence": "STATIC ORIGINAL DISASSEMBLY; HOST TESTED; LIVE PENDING",
+  "query_argument": "raw previous EffectContext pointer for native 691E0 family, not universal query semantics",
+  "active_chain": {
+    "base": "0x10CCE0",
+    "count": "0x10CE60",
+    "capacity": 16,
+    "correction": "Historical prose claiming 32 active contexts is contradicted by 4DEA4 slti limit=16; pending list separate."
+  },
+  "generic_prefix": [
+    "non-null previous",
+    "previous source position<11",
+    "previous main group=0",
+    "native FC230 source exclusion returns zero"
+  ],
+  "source_filters": {
+    "Spell": "FC0F0 type=0x16",
+    "Trap": "FC0F0 type=0x17"
+  },
+  "not_implemented": [
+    "complete chain speed/timing admission",
+    "card-specific restrictions",
+    "costs",
+    "Monster/Summon counter branches"
+  ],
+  "anchors": {
+    "0x48ed8": "0xa04821",
+    "0x48efc": "0x40f809",
+    "0x48f00": "0x1202821",
+    "0x691f0": "0xa08021",
+    "0x69204": "0x92020002",
+    "0x69210": "0x2841000b",
+    "0x69228": "0x21680",
+    "0x69244": "0xc03f08c",
+    "0x6924c": "0x50400004",
+    "0x694cc": "0xc03f03c",
+    "0x694d4": "0x24030016",
+    "0x69500": "0xc03f03c",
+    "0x69508": "0x38420017",
+    "0x4de68": "0xac40ce60",
+    "0x4de80": "0x2442c9e0",
+    "0x4de88": "0x24a40300",
+    "0x4de90": "0x24060018",
+    "0x4dea4": "0x28610010",
+    "0x4deac": "0xac43ce60"
+  }
+}

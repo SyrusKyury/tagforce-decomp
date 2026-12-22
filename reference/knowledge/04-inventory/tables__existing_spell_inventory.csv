@@ -1,0 +1,507 @@
+card_id,name,main_groups,has_secondary_registry,secondary_group_codes,main_rows,source_override_present,review_note
+4307,Spada Leggendaria,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4308,Spada Distruttrice,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4309,Energia Oscura,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4310,Ascia di Distruzione,0;2,1,3,2,0,Inspect additional main/secondary registration behavior
+4311,Armatura Laser,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4312,Insetto Laser Corazzato,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4313,Luce dell'Elfo,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4314,Zanne della Bestia,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4315,Corazza d'Acciaio,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4316,Germi Malefici,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4317,Pendente Nero,0;2,1,3,2,0,Inspect additional main/secondary registration behavior
+4318,Arco d'Argento,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4319,Corno di Luce,0;2,1,3,2,0,Inspect additional main/secondary registration behavior
+4320,Corno dell'Unicorno,0;2,1,3,2,0,Inspect additional main/secondary registration behavior
+4321,Tesoro del Drago,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4322,Elettro-Frusta,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4323,Cyber Scudo,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4324,Egotista Elegante,0,1,6,1,0,Inspect additional main/secondary registration behavior
+4325,Luna Mistica,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4326,Blocca Difesa,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4327,Nuzzler Malevolo,0;2,1,3,2,0,Inspect additional main/secondary registration behavior
+4328,Cristallo Viola,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4329,Libro diArti Ascose,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4330,Rinvigorimento,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4331,Fabbrica di Macchine,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4332,Alza Calore Corporeo,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4333,Vento Inseguitore,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4334,Potere di Kaishin,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4336,Foresta,0,1,6,1,0,Inspect additional main/secondary registration behavior
+4337,Lande Desolate,0,1,6,1,0,Inspect additional main/secondary registration behavior
+4338,Montagna,0,1,6,1,0,Inspect additional main/secondary registration behavior
+4339,Sogen,0,1,6,1,0,Inspect additional main/secondary registration behavior
+4340,Umi,0,1,6,1,0,Inspect additional main/secondary registration behavior
+4341,Yami,0,1,6,1,0,Inspect additional main/secondary registration behavior
+4342,Buco Nero,0,1,2;3,1,0,Inspect additional main/secondary registration behavior
+4343,Raigeki,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4344,Curry di Mooyan,0,1,2;6,1,1,Inspect additional main/secondary registration behavior
+4345,Pozione Rossa,0,1,2;6,1,1,Inspect additional main/secondary registration behavior
+4346,Cura Segreta Goblin,0,1,2;6,1,1,Inspect additional main/secondary registration behavior
+4347,Anima del Puro,0,1,2;6,1,1,Inspect additional main/secondary registration behavior
+4348,Dian Keto il Curatore,0,1,2;6,1,1,Inspect additional main/secondary registration behavior
+4349,Scintille,0,1,2,1,1,Inspect additional main/secondary registration behavior
+4350,Hinotama,0,1,2,1,1,Inspect additional main/secondary registration behavior
+4351,Fiamme Finali,0,1,2,1,0,Inspect additional main/secondary registration behavior
+4352,Ookazi,0,1,2,1,0,Inspect additional main/secondary registration behavior
+4353,Fuoco Tremendo,0,1,2,1,0,Inspect additional main/secondary registration behavior
+4354,Spada Rivelatrice,0,1,7,1,0,Inspect additional main/secondary registration behavior
+4356,Luce Oscura Perforante,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4658,Labirinto Magico,0;3,1,6,2,0,Inspect additional main/secondary registration behavior
+4659,Eliminazione del Guerriero,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4660,Salamandra,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4662,Riposo Eterno,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4663,Megamorph,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4666,Pioggia Acida,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4668,Insetticida Sterminatore,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4669,Breath of Light,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4670,Siccità Eterna,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4674,Castello Splendente,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4676,Rito della Gloria Nera,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4677,Rito di Zera,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4678,Spolverino dell'Arpia,0,1,2,1,0,Inspect additional main/secondary registration behavior
+4679,Rito del Leone Guerriero,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4680,Rito dello Specchio,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4682,Inizio delle Danze,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4683,Ricetta dell'Hamburger,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4685,Preghiera di Novox,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4698,Giuramento della Tartaruga,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4700,Resurrezione di Chakra,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4702,Patto dello Scarabeo-Lancia,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4703,Giuramento della Spada Garma,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4705,Rinascita di Dokurorider,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4706,Giuramento della Balena Fortezza,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4727,Rito Magia Oscura,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4798,Mondo Toon,0,1,2,1,0,Inspect additional main/secondary registration behavior
+4802,Rito Illusione Nera,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4803,Controllo della Mente,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4805,Moltiplicatore,0,1,6,1,0,Inspect additional main/secondary registration behavior
+4806,7 Completati,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4810,Flauto Evoca-Draghi,0,1,6,1,0,Inspect additional main/secondary registration behavior
+4811,Scudo e Spada,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4812,Carità Graziosa,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4814,Controllo Mesmerico,0,1,7,1,0,Inspect additional main/secondary registration behavior
+4815,Dadi Graziosi,0,1,0;1,1,0,Inspect additional main/secondary registration behavior
+4817,Controlla Mente,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4818,Capro Espiatorio,0,1,0;1,1,0,Inspect additional main/secondary registration behavior
+4819,Amplificatore,0,1,6,1,0,Inspect additional main/secondary registration behavior
+4821,Distruggi-Carte,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4828,Ectoplasmer,1,1,7,1,0,Inspect additional main/secondary registration behavior
+4830,Sipario Magico Nero,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4832,Barriera per Insetti,,1,7,1,0,Inspect additional main/secondary registration behavior
+4835,Spaccatura,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4837,Polimerizzazione,0,1,6,1,0,Inspect additional main/secondary registration behavior
+4838,Rimuovi Trappola,0,1,2,1,0,Inspect additional main/secondary registration behavior
+4840,Medicina Blu,0,1,2;6,1,0,Inspect additional main/secondary registration behavior
+4841,Raimei,0,1,2,1,0,Inspect additional main/secondary registration behavior
+4842,Mostro Resuscitato,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4843,Annulla Carta Magia,0,1,2,1,0,Inspect additional main/secondary registration behavior
+4844,Anfora dell'Avidità,0,1,6,1,0,Inspect additional main/secondary registration behavior
+4845,Spirito Scava-Tombe,0,1,6,1,0,Inspect additional main/secondary registration behavior
+4846,Lancia Infuocata,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4847,Ventaglio Raffica,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4848,Spia Inesperta,0,0,,1,0,Review main resolver/conditions against original behavior
+4852,Antico Telescopio,0,0,,1,0,Review main resolver/conditions against original behavior
+4856,Tributo al Dannato,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4857,Rilascio delle Anime,0,1,2,1,0,Inspect additional main/secondary registration behavior
+4858,La Bara Ridente,0,0,,1,0,Review main resolver/conditions against original behavior
+4860,Cambiare Idea,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4868,Ultimo Giorno da Strega,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4869,Esilio degli Spiriti,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4871,Rivoluzione Restructer,0,0,,1,0,Review main resolver/conditions against original behavior
+4872,Saggio delle Fusioni,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4873,Spada Vendicatrice,0;2,1,3,2,0,Inspect additional main/secondary registration behavior
+4874,Blocca-Attacco,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4877,Infezione di Germi,0,1,7,1,0,Inspect additional main/secondary registration behavior
+4878,Pozione Paralizzante,0,1,7,1,0,Inspect additional main/secondary registration behavior
+4885,Ultimo Desiderio,0;2,1,7,2,0,Inspect additional main/secondary registration behavior
+4888,Anello del Magnetismo,0,1,7,1,0,Inspect additional main/secondary registration behavior
+4889,Dividi la Sofferenza,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4890,Stim-Pack,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4891,Tempesta Potente,0,1,2,1,0,Inspect additional main/secondary registration behavior
+4893,Servo del Custode di Tombe,,1,7,1,0,Inspect additional main/secondary registration behavior
+4894,Maledizione del Demone,0,1,0,1,0,Inspect additional main/secondary registration behavior
+4895,Riccastro Goblin,0,1,6,1,0,Inspect additional main/secondary registration behavior
+4896,Pedaggio,,1,7,1,0,Inspect additional main/secondary registration behavior
+4897,Destino Finale,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4898,Strappa Possesso,0;1,1,3,2,0,Inspect additional main/secondary registration behavior
+4899,Coro del Santuario,0,1,6,1,0,Inspect additional main/secondary registration behavior
+4900,Confisca,0,1,2,1,0,Inspect additional main/secondary registration behavior
+4901,Due di Meno,0,1,2,1,0,Inspect additional main/secondary registration behavior
+4902,L'Oscurità si Avvicina,0,0,,1,0,Review main resolver/conditions against original behavior
+4904,Il Sarto Incostante,0,0,,1,0,Review main resolver/conditions against original behavior
+4905,Corsa Avventata,0,1,0;1,1,0,Inspect additional main/secondary registration behavior
+4906,Guardiano Affidabile,0,1,0;1,1,0,Inspect additional main/secondary registration behavior
+4907,La Sentinella Potente,0,1,2,1,0,Inspect additional main/secondary registration behavior
+4908,Catena di Energia,,1,7,1,0,Inspect additional main/secondary registration behavior
+4909,Tifone Spaziale Mistico,0,1,0;1;2,1,0,Inspect additional main/secondary registration behavior
+4910,Ritorno Totale,0,1,2,1,0,Inspect additional main/secondary registration behavior
+4911,Scelta Dolorosa,0,1,2,1,0,Inspect additional main/secondary registration behavior
+4932,Potere di Gaia,0,1,6,1,0,Inspect additional main/secondary registration behavior
+4933,Umiiruka,0,1,6,1,0,Inspect additional main/secondary registration behavior
+4934,Distro-Fusione,0,1,6,1,0,Inspect additional main/secondary registration behavior
+4935,Corrente Ascendente,0,1,6,1,0,Inspect additional main/secondary registration behavior
+4936,Scintilla Luminosa,0,1,6,1,0,Inspect additional main/secondary registration behavior
+4937,Zona Mistica del Plasma,0,1,6,1,0,Inspect additional main/secondary registration behavior
+4938,Messaggero di Pace,,1,7,1,0,Inspect additional main/secondary registration behavior
+4963,Nobiluomo dello Scambio,0,1,2,1,0,Inspect additional main/secondary registration behavior
+4964,Nobiluomo dello Sterminio,0,1,2,1,0,Inspect additional main/secondary registration behavior
+4965,La Tomba Vuota,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4966,Sepoltura Prematura,0,1,3,1,0,Inspect additional main/secondary registration behavior
+4967,Ispezione,1,0,,1,0,Review main resolver/conditions against original behavior
+4968,Proibizione,0,0,,1,0,Review main resolver/conditions against original behavior
+5007,Benedizione di Sebek,0,1,0,1,0,Inspect additional main/secondary registration behavior
+5009,Riryoku,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5010,Spada Anima di Drago,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5011,Sigillo degli Antichi,0,0,,1,0,Review main resolver/conditions against original behavior
+5099,Scambio di Anime,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5101,Il Prescelto,0,0,,1,0,Review main resolver/conditions against original behavior
+5103,Maledizione della Bestia Mascherata,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5104,Maschera dell' Antimagia,0;1,1,7,2,0,Inspect additional main/secondary registration behavior
+5107,Maschera del Maledetto,0;1,1,7,2,0,Inspect additional main/secondary registration behavior
+5108,Maschera della Brutalità,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5109,Ritorno del Condannato,0;2,1,7,2,0,Inspect additional main/secondary registration behavior
+5110,Lama Accecante,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5116,Moltiplicazione delle Formiche,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5118,Defusione,0,1,0;5,1,0,Inspect additional main/secondary registration behavior
+5119,Macchina Genera Gelatina,1,1,7,1,0,Inspect additional main/secondary registration behavior
+5120,Gabbia d'Acciaio dell'Incubo,,1,7,1,0,Inspect additional main/secondary registration behavior
+5121,Carte Infinite,,1,7,1,0,Inspect additional main/secondary registration behavior
+5123,Carta del Ritorno Sicuro,1,1,2,1,0,Inspect additional main/secondary registration behavior
+5126,Terra Infuocata,0,1,7,1,0,Inspect additional main/secondary registration behavior
+5127,Ondata Gelida,0,1,2,1,0,Inspect additional main/secondary registration behavior
+5128,Pioggia di Meteore Fatate,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5129,Rimozione di Limite,0,1,0,1,0,Inspect additional main/secondary registration behavior
+5131,Imitazione di Insetto,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5132,Buco Dimensionale,0;2,0,,2,0,Inspect additional main/secondary registration behavior
+5151,Pioggia Misericordiosa,0,1,2;6,1,0,Inspect additional main/secondary registration behavior
+5152,Recupera-Mostri,0,1,0,1,0,Inspect additional main/secondary registration behavior
+5161,Scudo Giallo del Desiderio,,1,7,1,0,Inspect additional main/secondary registration behavior
+5162,Scambio-Creature,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5164,Primavera di Rinascita,1,1,7,1,0,Inspect additional main/secondary registration behavior
+5166,Mille Coltelli,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5168,Scatola Magica,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5170,Cedimento del Suolo,0,1,7,1,0,Inspect additional main/secondary registration behavior
+5173,Bottiglia di Salsa Piccante,0;2,0,,2,0,Inspect additional main/secondary registration behavior
+5174,Capovolgere il Tavolo,3,1,3,1,0,Inspect additional main/secondary registration behavior
+5176,Rituale di Lithmus,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5178,Bacio di Cupido,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5180,Matrimonio Felice,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5181,Cancello dell'Illusione,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5182,Arena delle Amazzoni,0;1,1,6,2,0,Inspect additional main/secondary registration behavior
+5184,Dark Scorpion - Tragedia d'Amore,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5186,Rituale del Matador,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5187,Arena Oscura,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5188,Pentola Alchemica: Distillato del Caos,,1,7,1,0,Inspect additional main/secondary registration behavior
+5189,Pietra Filosofale: Sabatier,0;2,1,6,2,0,Inspect additional main/secondary registration behavior
+5190,Sorgere del Sole della Roccia di Ayer,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5211,Pergamena della Malia,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5212,Uniti Resistiamo,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5213,Potere del Mago,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5214,Offerte al Condannato,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5216,Meteora Della Morte,0,1,2,1,0,Inspect additional main/secondary registration behavior
+5217,Fulmine Boltex,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5218,Scambio Illuminato,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5223,Libro di Magia del Mago Nero,0;2,1,3,2,0,Inspect additional main/secondary registration behavior
+5225,La Porta Oscura,,1,7,1,0,Inspect additional main/secondary registration behavior
+5231,Cattedrale dei Nobili,3,1,2;6,1,0,Inspect additional main/secondary registration behavior
+5236,Sepoltura Sciocca,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5237,Makiu,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5246,Spiritualismo,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5270,Laser Ciclonico,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5271,"Messaggio dello Spirito ""I""",0,0,,1,0,Review main resolver/conditions against original behavior
+5272,"Messaggio dello Spirito ""N""",0,0,,1,0,Review main resolver/conditions against original behavior
+5273,"Messaggio dello Spirito ""A""",0,0,,1,0,Review main resolver/conditions against original behavior
+5274,"Messaggio dello Spirito ""L""",0,0,,1,0,Review main resolver/conditions against original behavior
+5275,Bambola Esca,0,1,2,1,0,Inspect additional main/secondary registration behavior
+5276,Cancello della Fusione,0;3,1,6,2,0,Inspect additional main/secondary registration behavior
+5277,Ekibyo Drakmord,0,1,7,1,0,Inspect additional main/secondary registration behavior
+5278,Scavo Miracoloso,0,0,,1,0,Review main resolver/conditions against original behavior
+5279,Attacco Dragonico,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5281,Spirito Vendicativo della Palude,,1,0;7,1,0,Inspect additional main/secondary registration behavior
+5290,Freccia Incantata,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5296,Incantatrice Amazoness,0,0,,1,0,Review main resolver/conditions against original behavior
+5313,Il Pupazzo Magico del Sovrano Oscuro,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5315,Doppio Tranello,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5327,Le Truppe A.,,1,2,1,0,Inspect additional main/secondary registration behavior
+5328,Rinforzi dell' Esercito,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5329,Ordine della Luce Rivelatrice,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5330,Il Guerriero Sopravvissuto,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5343,Il Battito d'Ali del Drago Gigante,0,0,,1,0,Review main resolver/conditions against original behavior
+5344,Fiammata di Drago,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5345,Distruzione Schiacciante,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5346,Super Ringiovanimento,0;2,0,,2,0,Inspect additional main/secondary registration behavior
+5350,Rifornimenti d'Emergenza,0,1,1,1,0,Inspect additional main/secondary registration behavior
+5352,Trascinato nella Tomba,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5354,Riproduzione Magica,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5355,Rimpicciolire,0,1,0,1,0,Inspect additional main/secondary registration behavior
+5357,Cestus di Dagla,0;1,1,3,2,0,Inspect additional main/secondary registration behavior
+5367,Demone del Silenzio,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5385,Specchio Fengsheng,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5386,Cuore d'Acqua Chiara,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5387,Un Oceano Leggendario,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5388,Spada-Fusione Lama Murasame,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5389,Bomba Fumogena del Ladro,0;1,0,,2,0,Inspect additional main/secondary registration behavior
+5390,Energia Spirituale Sistema Macchina,,1,7,1,0,Inspect additional main/secondary registration behavior
+5391,Secondo Lancio della Moneta,,1,2,1,0,Inspect additional main/secondary registration behavior
+5392,Sconvolgimento della Natura,,1,7,1,0,Inspect additional main/secondary registration behavior
+5393,Il Segreto del Bandito,0;2,0,,2,0,Inspect additional main/secondary registration behavior
+5394,Dopo la Battaglia,0,0,,1,0,Review main resolver/conditions against original behavior
+5395,Riflettore Magico,0,1,7,1,0,Inspect additional main/secondary registration behavior
+5430,Libro della Vita,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5431,Libro di Taiyou,0,1,7,1,0,Inspect additional main/secondary registration behavior
+5432,Libro della Luna,0,1,0;1,1,0,Inspect additional main/secondary registration behavior
+5433,Miraggio d'Incubo,1,1,7,1,0,Inspect additional main/secondary registration behavior
+5435,Richiamo della Mummia,3,1,6,1,0,Inspect additional main/secondary registration behavior
+5436,Timidezza,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5437,Energia Piramide,0,1,0,1,0,Inspect additional main/secondary registration behavior
+5474,Foglio Illustrativo Toon,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5479,Carta di Santità,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5480,Designatore Oscuro,0,0,,1,0,Review main resolver/conditions against original behavior
+5486,Incantesimo del Dolore,0,0,,1,0,Review main resolver/conditions against original behavior
+5498,Duplicazione di Macchine,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5505,Controlla-Avversario,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5529,Mischia Carte,3,0,,1,0,Review main resolver/conditions against original behavior
+5530,Ragionando,0,1,2,1,0,Inspect additional main/secondary registration behavior
+5531,Camera Oscura dell' Incubo,1,1,2,1,0,Inspect additional main/secondary registration behavior
+5532,Differente Capsula Dimensionale,0,1,7,1,0,Inspect additional main/secondary registration behavior
+5533,Necrovalle,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5534,Lanciarazzi,0,0,,1,0,Review main resolver/conditions against original behavior
+5535,Geroglifico Litografo,0,1,7,1,0,Inspect additional main/secondary registration behavior
+5536,Sindrome Serpente Oscuro,,1,7,1,0,Inspect additional main/secondary registration behavior
+5537,Terraformare,0,1,2,1,0,Inspect additional main/secondary registration behavior
+5538,Stendardo del Coraggio,,1,2,1,0,Inspect additional main/secondary registration behavior
+5539,Metamorfosi,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5540,Tributo Reale,0,1,7,1,0,Inspect additional main/secondary registration behavior
+5541,Quiz Invertito,0,0,,1,0,Review main resolver/conditions against original behavior
+5575,Riduzione del Costo,0,1,2,1,0,Inspect additional main/secondary registration behavior
+5601,Rituale del Drago Bianco,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5602,Avamposto,3,1,6,1,0,Inspect additional main/secondary registration behavior
+5603,Degradazione,0,0,,1,0,Review main resolver/conditions against original behavior
+5604,Attacco Combinato,0,1,5,1,0,Inspect additional main/secondary registration behavior
+5606,Unità d'Azione Autonoma,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5607,Intruglio dell'Anziano,0,1,2;6,1,0,Inspect additional main/secondary registration behavior
+5608,Scommessa,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5609,Nucleo Oscuro,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5610,Armatura di Oro Raro,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5612,Spirito Kishido,,1,2,1,0,Inspect additional main/secondary registration behavior
+5613,Pupazzo da Tributo,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5614,Cannone a Onde Soniche,3,1,7,1,0,Inspect additional main/secondary registration behavior
+5630,Assorbimento Magico,,1,2,1,0,Inspect additional main/secondary registration behavior
+5631,Esplosione a Onde Soniche,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5632,Santuario Demoniaco,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5669,Colpo Big-Bang,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5670,Concentrazione,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5671,Sterminatore,3,1,7,1,0,Inspect additional main/secondary registration behavior
+5672,Occhio di Senri,1,1,7,1,0,Inspect additional main/secondary registration behavior
+5673,Emblema dell'Ammazza Draghi,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5674,Ladro di Giare,0,1,1,1,0,Inspect additional main/secondary registration behavior
+5675,Il mio Corpo come Scudo,0,0,,1,0,Review main resolver/conditions against original behavior
+5676,Ordinando Libri di Magia,0,0,,1,0,Review main resolver/conditions against original behavior
+5677,Cannone Magico a Megatoni,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5678,Pugno Distruttivo Continuo,,1,7,1,0,Inspect additional main/secondary registration behavior
+5688,Scavo delle Pietre Magiche,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5721,Arca di Shinato,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5722,Un Accordo col Signore Oscuro,0,1,0,1,0,Inspect additional main/secondary registration behavior
+5723,Contratto con Exodia,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5724,Pugnale a Farfalla - Elma,0;2,1,3,2,0,Inspect additional main/secondary registration behavior
+5725,Arco della Stella Cadente - Ceal,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5726,Ascia Gravitazionale - Grarl,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5727,Flamberga Spezza-Malvagi - Baou,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5728,Bacchetta del Silenzio - Kay'est,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5729,Spade Gemelle Irradianti - Tryce,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5730,Carte Preziose dall'Aldilà,1,1,7,1,0,Inspect additional main/secondary registration behavior
+5731,Bacchetta dell'Occhio della mente,0,0,,1,0,Review main resolver/conditions against original behavior
+5732,Fata della Sorgente,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5733,Grazie dei Token,0,1,0,1,0,Inspect additional main/secondary registration behavior
+5735,Zona Anti-Magia,,1,7,1,0,Inspect additional main/secondary registration behavior
+5736,Cancello dell'Altra Dimensione,0;2,0,,2,0,Inspect additional main/secondary registration behavior
+5743,Ruba-Anime,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5752,Dimensione Magica,0,1,0,1,0,Inspect additional main/secondary registration behavior
+5754,Amicizia,0,0,,1,0,Review main resolver/conditions against original behavior
+5755,Unità,0,1,0,1,0,Inspect additional main/secondary registration behavior
+5757,Titolo di Cavaliere,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5758,Masso del Saggio,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5783,Prova del Fuoco,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5784,Contratto con l'Abisso,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5785,Contratto col Maestro Oscuro,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5786,Cadere in Disgrazia,0;1,1,3,2,0,Inspect additional main/secondary registration behavior
+5787,Scacco Matto,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5788,Conto alla Rovescia,0,1,7,1,0,Inspect additional main/secondary registration behavior
+5789,Giuramento degli Arcidemoni,3,1,3,1,0,Inspect additional main/secondary registration behavior
+5790,Raduno dei Dark Scorpion,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5791,Pandemonio,0;1,1,6,2,0,Inspect additional main/secondary registration behavior
+5836,Shuriken Fuhma,0;2,1,6,2,0,Inspect additional main/secondary registration behavior
+5837,Cuore del Perdente,1,1,7,1,0,Inspect additional main/secondary registration behavior
+5838,Natura Selvaggia,0,1,4,1,0,Inspect additional main/secondary registration behavior
+5839,Uragano Ojama Delta!!,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5840,Inciampare,1,1,7,1,0,Inspect additional main/secondary registration behavior
+5841,Fine del Chaos,0,1,2;3,1,0,Inspect additional main/secondary registration behavior
+5842,Avidità del Chaos,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5843,Designatore D.D.,0,0,,1,0,Review main resolver/conditions against original behavior
+5844,Confine D.D.,,1,7,1,0,Inspect additional main/secondary registration behavior
+5845,Riciclo,1,0,,1,0,Review main resolver/conditions against original behavior
+5846,Seme Primordiale,0,0,,1,0,Review main resolver/conditions against original behavior
+5847,Rombo di Tuono,0,0,,1,0,Review main resolver/conditions against original behavior
+5848,Distorsione Dimensionale,0,0,,1,0,Review main resolver/conditions against original behavior
+5849,Ricarica,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5850,Assorbi Anime,1,1,2,1,0,Inspect additional main/secondary registration behavior
+5903,Spolverino del Grifone,0,0,,1,0,Review main resolver/conditions against original behavior
+5904,Agnelli Dispersi,0,1,7,1,0,Inspect additional main/secondary registration behavior
+5905,Schiacciare,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5906,Fusione Dimensionale,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5907,Dedizione alla Luce e all'Oscurità,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5908,Recupero,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5909,Pillola dell'Ultra Evoluzione,0,0,,1,0,Review main resolver/conditions against original behavior
+5910,Inno alla Terra,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5911,Whistle Insetto di Giada,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5944,Macchina Pericolosa TIPO 6,1,1,7,1,0,Inspect additional main/secondary registration behavior
+5977,Armatura Cammuffamento-Ottico,0,1,3,1,0,Inspect additional main/secondary registration behavior
+5978,Wok Mistico,0,1,1,1,0,Inspect additional main/secondary registration behavior
+5979,Soffio Esplosivo di Distruzione,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5980,Mostro-Cancello,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5981,Cambio-Arma,1,1,7,1,0,Inspect additional main/secondary registration behavior
+5982,Il Santuario nel Cielo,0,1,6,1,0,Inspect additional main/secondary registration behavior
+5983,Terremoto,0,1,7,1,0,Inspect additional main/secondary registration behavior
+5984,Talismano del Sigilla-Trappole,0,1,7,1,0,Inspect additional main/secondary registration behavior
+5985,Goblin Furtivo,0,1,2,1,0,Inspect additional main/secondary registration behavior
+6003,Esplosione dello Scudo,0,1,3,1,0,Inspect additional main/secondary registration behavior
+6007,Vetri di Marshmallon,,1,7,1,0,Inspect additional main/secondary registration behavior
+6046,Uragano Speciale,0,1,3,1,0,Inspect additional main/secondary registration behavior
+6047,Ordine di Carica,0,0,,1,0,Review main resolver/conditions against original behavior
+6048,Spada del Mangia-Anima,0,0,,1,0,Review main resolver/conditions against original behavior
+6049,Barriera di Polvere,,1,6,1,0,Inspect additional main/secondary registration behavior
+6050,Inverti Anima,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6051,Economia della Magia,,1,2,1,0,Inspect additional main/secondary registration behavior
+6052,Benedizioni del Nilo,1,1,7,1,0,Inspect additional main/secondary registration behavior
+6053,7,0;2,1,7,2,0,Inspect additional main/secondary registration behavior
+6054,Livello Limite - Area B,,1,7,1,0,Inspect additional main/secondary registration behavior
+6055,Stanza Prova Incantesimo,0,1,2,1,0,Inspect additional main/secondary registration behavior
+6056,La Legge della Normalità,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6057,Attacco Mago Nero,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6058,Attaccante Delta,0,0,,1,0,Review main resolver/conditions against original behavior
+6059,Energia Più Mille,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6060,Potere del Triangolo,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6061,Il Terzo Sarcofago,0,0,,1,0,Review main resolver/conditions against original behavior
+6062,Il Secondo Sarcofago,0,0,,1,0,Review main resolver/conditions against original behavior
+6090,Tempesta Infernale,0,1,0,1,0,Inspect additional main/secondary registration behavior
+6129,Industria Oscura della Produzione di Massa,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6130,Lancio del Martello,0,1,3,1,0,Inspect additional main/secondary registration behavior
+6131,Memoria Cancellata,0,1,0,1,0,Inspect additional main/secondary registration behavior
+6132,Designatore dell'Abisso,0,0,,1,0,Review main resolver/conditions against original behavior
+6133,Livello Superiore!,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6134,Esplosione di Fuoco Infernale,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6135,Il Cimitero nella Quarta Dimensione,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6136,Venditori di Battaglia,1,1,7,1,0,Inspect additional main/secondary registration behavior
+6137,Piccola Onda Grande Onda,0,1,3,1,0,Inspect additional main/secondary registration behavior
+6138,Arma Fusione,0,1,3,1,0,Inspect additional main/secondary registration behavior
+6139,Arma Rituale,0,1,3,1,0,Inspect additional main/secondary registration behavior
+6158,Magia dell'Inganno 4,0,0,,1,0,Review main resolver/conditions against original behavior
+6169,Croce del Mago,0,0,,1,0,Review main resolver/conditions against original behavior
+6206,Magia in Serie,0,1,1,1,0,Inspect additional main/secondary registration behavior
+6207,Terreno di Caccia delle Arpie,0;1,1,6,2,0,Inspect additional main/secondary registration behavior
+6208,Scintilla d'Estasi Triangolare,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6209,Amuleto del Comando,0;2,1,3,2,0,Inspect additional main/secondary registration behavior
+6210,Flint,0;2,1,6,2,0,Inspect additional main/secondary registration behavior
+6211,Esplosione Mokey Mokey,,1,7,1,0,Inspect additional main/secondary registration behavior
+6212,Torna all'Inizio,0,1,3,1,0,Inspect additional main/secondary registration behavior
+6213,Mostro Reincarnato,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6214,Balista d'Assedio,0,0,,1,0,Review main resolver/conditions against original behavior
+6215,Alleggerire il Carico,3,0,,1,0,Review main resolver/conditions against original behavior
+6216,Dispersione di Malignità,0,1,0,1,0,Inspect additional main/secondary registration behavior
+6231,Sigillo del Possessore,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6266,Una Piuma di Fenice,0,1,3,1,0,Inspect additional main/secondary registration behavior
+6267,Fauci Velenose,1,1,2,1,0,Inspect additional main/secondary registration behavior
+6268,Spade Mistificatrici,0,1,7,1,0,Inspect additional main/secondary registration behavior
+6269,Colpo di Lancia Spinale,1,1,7,1,0,Inspect additional main/secondary registration behavior
+6270,Rimozione della Restrizione,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6271,Terreno Centrifugo,0;1,1,6,2,0,Inspect additional main/secondary registration behavior
+6272,Stipulazione di un Contratto,0,1,3,1,0,Inspect additional main/secondary registration behavior
+6273,Ri-Fusione,0,1,3,1,0,Inspect additional main/secondary registration behavior
+6274,La Grande Marcia degli Animali,0,1,0,1,0,Inspect additional main/secondary registration behavior
+6288,Attacco Unito,0,0,,1,0,Review main resolver/conditions against original behavior
+6291,Occhio Dominante,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6346,Dono del Martirio,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6347,Doppio Attacco,0,0,,1,0,Review main resolver/conditions against original behavior
+6348,Carica Batterie,0,1,3,1,0,Inspect additional main/secondary registration behavior
+6349,Colpo Kaminote,0,0,,1,0,Review main resolver/conditions against original behavior
+6350,Benedizione di Doriado,0,1,3,1,0,Inspect additional main/secondary registration behavior
+6351,Rituale Finale degli Antichi,0,1,3,1,0,Inspect additional main/secondary registration behavior
+6352,Cintura Nera Leggendaria,0;1,0,,2,0,Inspect additional main/secondary registration behavior
+6353,Unità al Nitro,0;2,1,6,2,0,Inspect additional main/secondary registration behavior
+6354,Ombre Danzanti,3,1,7,1,0,Inspect additional main/secondary registration behavior
+6355,Formazione Impenetrabile,0,0,,1,0,Review main resolver/conditions against original behavior
+6398,Vincolo di Potere,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6399,Grattacielo,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6407,Ali Trascendentali,0,1,0,1,0,Inspect additional main/secondary registration behavior
+6408,Bubble-Scambio,0,0,,1,0,Review main resolver/conditions against original behavior
+6409,Pistola Spark,0;3,0,,2,0,Inspect additional main/secondary registration behavior
+6431,Recupera Fusione,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6432,Fusione Miracolo,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6433,Specchio del Drago,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6434,Caduta del Sistema,0,0,,1,0,Review main resolver/conditions against original behavior
+6435,Gracchiare Des,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6436,Anfora della Generosità,0,1,3,1,0,Inspect additional main/secondary registration behavior
+6437,Spia di Shien,0,0,,1,0,Review main resolver/conditions against original behavior
+6458,Spada Divina - Lama della Fenice,0;2,1,3,2,0,Inspect additional main/secondary registration behavior
+6468,Modulazione del Livello,0,1,3,1,0,Inspect additional main/secondary registration behavior
+6469,Ojamuscoli,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6470,Ojamagia,0;2,0,,2,0,Inspect additional main/secondary registration behavior
+6489,Alleanza Chthoniana,0,0,,1,0,Review main resolver/conditions against original behavior
+6491,Colpo di Piuma,0,0,,1,0,Review main resolver/conditions against original behavior
+6492,Legame - H2O,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6511,Giara dell'Avarizia,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6512,Fulmine del Mondo Oscuro,0,1,3,1,0,Inspect additional main/secondary registration behavior
+6513,Branch!,1,1,7,1,0,Inspect additional main/secondary registration behavior
+6514,Assalto del Boss,0;1,0,,2,0,Inspect additional main/secondary registration behavior
+6515,Cancello del Mondo Oscuro,0,1,0,1,0,Inspect additional main/secondary registration behavior
+6524,Modificatore Corazzato,0;1,1,3,2,0,Inspect additional main/secondary registration behavior
+6532,Ondata Magica,0;2,1,7,2,0,Inspect additional main/secondary registration behavior
+6536,Ritorno di Fiamma,0,0,,1,0,Review main resolver/conditions against original behavior
+6537,Distruttore Bubble,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6538,Illusione Bubble,0,0,,1,0,Review main resolver/conditions against original behavior
+6541,Maglio Magico,0,1,3,1,0,Inspect additional main/secondary registration behavior
+6542,Inferno Evocazione Folle,0,1,0,1,0,Inspect additional main/secondary registration behavior
+6543,Anello di Difesa,0,0,,1,0,Review main resolver/conditions against original behavior
+6546,Corpo Misto,0,1,3,1,0,Inspect additional main/secondary registration behavior
+6571,Coraggio dell'Eroe,0,0,,1,0,Review main resolver/conditions against original behavior
+6572,Circolo Magnetico LV2,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6573,Fabbrica-Ingranaggio Antico,0,1,3,1,0,Inspect additional main/secondary registration behavior
+6574,Trivella-Ingranaggio Antico,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6575,Martiri Fantasma,0,0,,1,0,Review main resolver/conditions against original behavior
+6576,Boomerang Ciclone,0;2,1,6,2,0,Inspect additional main/secondary registration behavior
+6577,Unità Generatrice di Fotoni,0,1,3,1,0,Inspect additional main/secondary registration behavior
+6578,Castello-Ingranaggio Antico,,1,6,1,0,Inspect additional main/secondary registration behavior
+6615,Simbolo di Retaggio,0,1,3,1,0,Inspect additional main/secondary registration behavior
+6616,La Prova delle Principesse,0;3,1,6,2,0,Inspect additional main/secondary registration behavior
+6617,Fine del Mondo,0,1,3,1,0,Inspect additional main/secondary registration behavior
+6618,Samsara,,1,2,1,0,Inspect additional main/secondary registration behavior
+6636,Il Flauto dell'Evocazione di Kuriboh,0,1,0;1,1,0,Inspect additional main/secondary registration behavior
+6642,Canyon,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6667,Penalità di Difesa,0,0,,1,0,Review main resolver/conditions against original behavior
+6668,Prigione della Torre dell'Orologio,0;1;2,1,6,3,0,Inspect additional main/secondary registration behavior
+6669,Sfortuna,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6670,Grande Convergenza,0,1,0,1,0,Inspect additional main/secondary registration behavior
+6671,H - Ho il Cuore in Fiamme,0,0,,1,0,Review main resolver/conditions against original behavior
+6672,E - Emergenza,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6673,R - Retta Giustizia,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6674,O - Oltre l'Anima,0,1,3,1,0,Inspect additional main/secondary registration behavior
+6675,HERO Flash!!,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6705,Trasformazione Celestiale,0,0,,1,0,Review main resolver/conditions against original behavior
+6706,Capsula d'Energia,0,0,,1,0,Review main resolver/conditions against original behavior
+6707,Spaccatura Dimensionale,,1,7,1,0,Inspect additional main/secondary registration behavior
+6748,Zona di Connessione Vehicroid,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6758,Città Oscura,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6759,Mausoleo dell'Imperatore,0;3,1,6,2,0,Inspect additional main/secondary registration behavior
+6762,Spirito del Destino,0,0,,1,0,Review main resolver/conditions against original behavior
+6774,Contatto,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6775,Neo-Spazio,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6779,Eroe Fasullo,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6780,Anima Comune,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6781,Richiama Magia,0;2,0,,2,0,Inspect additional main/secondary registration behavior
+6782,Fusione Futura,0;1,1,6,2,0,Inspect additional main/secondary registration behavior
+6783,Fusione Sovraccarico,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6814,Lama Ciclone,0;1,0,,2,0,Inspect additional main/secondary registration behavior
+6819,Pillola dell'Evoluzione Gigante,0,0,,1,0,Review main resolver/conditions against original behavior
+6822,Spazzata di Coda,0,1,6,1,0,Inspect additional main/secondary registration behavior
+6823,Mondo Giurassico,0,1,6,1,0,Inspect additional main/secondary registration behavior

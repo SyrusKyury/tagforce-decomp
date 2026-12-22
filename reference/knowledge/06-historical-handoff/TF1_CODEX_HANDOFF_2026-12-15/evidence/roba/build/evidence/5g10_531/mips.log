@@ -1,0 +1,12 @@
+PASS 5G10.246: 10 original unilateral control transfer scenarios
+PASS 5G10.318: 10 original return and fallback cases
+PASS 5G10.488: four control return scan order and priority cases
+PASS 5G10.489: sixteen native base-side and inversion contrasts
+PASS 5G10.490: 40 native control-record override contrasts
+PASS 5G10.491: eight linked override precedence and return cases
+PASS 5G10.492: four native allocations append the later control override
+PASS 5G10.493: original unlink restores the surviving control record
+PASS 5G10.531: CMD 0x03 clears the skip flag before turn commit on both sides
+PASS 5G10.505: both per-side passes precede the expired control return
+PASS 5G10.509: CMD 0x52 controls opposing Hand visibility and gates shuffle
+PASS 5G10.516: CMD 0x5B exchanges both Deck/Graveyard arrays before phase 1

@@ -1,0 +1,33 @@
+{
+  "milestone": "5G10.54",
+  "date": "2026-11-11",
+  "baseline": "5G10.53 host-proven; 5G10.51 runtime-proven Normal+Special",
+  "status": "HOST VERIFIED; make all PSP build NOT EXECUTED (Docker/PSPDEV unavailable); PPSSPP NOT TESTED",
+  "changes": [
+    "make all by default configures Vanilla HERO batch / dynamic subscriptions / native Normal+Flip+Special trigger bridge",
+    "per-script Lua EVENT.NORMAL_SUMMON=6, EVENT.FLIP_SUMMON=7, EVENT.SPECIAL_SUMMON=8",
+    "example Lua scripts no longer use raw native-code numbers",
+    "compatibility: legacy event.native_code numbers and optional Lua card_id continue to work"
+  ],
+  "validation": {
+    "dryrun_make_all_profile": "PASS",
+    "symbolic_event_names_checks": "PASS",
+    "manifest_negative_cases": "PASS",
+    "real_lua_5_4_12_hero_cases": "PASS",
+    "five_original_EU_PRX_native_checks": "PASS",
+    "cardinfo_ita_vanilla_kind_and_no_original_G1": "PASS",
+    "host_regression_5G10_50": "PASS",
+    "host_regression_5G10_51": "PASS",
+    "host_regression_5G10_52": "PASS",
+    "original_PRX_hash_negative_case": "PASS",
+    "PSPDEV_Docker_build": "NOT RUN",
+    "PPSSPP": "NOT RUN"
+  },
+  "original_prx_sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "vanilla_ids": {
+    "hero-avian": 6310,
+    "hero-burstinatrix": 6311,
+    "hero-clayman": 6312,
+    "hero-sparkman": 6313
+  }
+}

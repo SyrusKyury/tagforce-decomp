@@ -1,0 +1,17 @@
+{
+  "sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "secondary_rows": 941,
+  "table_counts": [
+    257,
+    86,
+    61,
+    182,
+    4,
+    5,
+    259,
+    87
+  ],
+  "handler_R_MIPS_32_sites": 941,
+  "mapped_image_span": 1124624,
+  "evidence": "STATIC_BINARY_AUDIT_PASS; NOT LIVE PROVEN"
+}

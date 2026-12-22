@@ -1,0 +1,24 @@
+PASS 5G10.241: 10 original damage completion scenarios
+PASS 5G10.270: 10 original effect-damage commit scenarios
+PASS 5G10.271: 6 native LP gain and busy cases
+PASS native LP producer, busy/commit at mode 2, both sides
+PASS native LP producer, busy/commit at mode 3, both sides
+PASS 5G10.538: 20 native battle protection and alternate zeroing cases
+PASS 5G10.539: battle stage 4 and two commands share the calculator with different arguments
+PASS 5G10.541: 16 native damage stage transitions with notification enabled or skipped
+PASS 5G10.542: 12 native stage 2 special request paths on both sides
+PASS 5G10.549: Rocket Warrior commit link destinations and original delay slot
+PASS 5G10.554: Amazoness selection, applicability gate, commit and ATK on both sides
+PASS 5G10.555: Exarion checks its own instance, commits class 2 and loses 400 ATK
+PASS 5G10.562: Insect Queen class 1 record gates its original condition
+PASS 5G10.563: Insect Queen issues its token request only after two gates
+PASS 5G10.584: source 4768 token 5115 through placement and Special result
+PASS 5G10.584: source 5119 token 5370 through placement and Special result
+PASS 5G10.584: source 5443 token 5454 through placement and Special result
+PASS 5G10.584: source 5525 token 5565 through placement and Special result
+PASS 5G10.584: source 5564 token 5566 through placement and Special result
+PASS 5G10.584: source 5589 token 5635 through placement and Special result
+PASS 5G10.584: source 5632 token 5689 through placement and Special result
+PASS 5G10.584: source 6565 token 6490 through placement and Special result
+PASS 5G10.584: source 6711 token 6299 through placement and Special result
+PASS 5G10.585: two alternate token producers use mode 3 with no origin key

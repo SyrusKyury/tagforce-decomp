@@ -1,0 +1,10 @@
+{
+  "original_sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "instructions_checked": 14,
+  "normal_event": 6,
+  "normal_group": 1,
+  "breaker_id": 5655,
+  "hannibal_id": 4750,
+  "branch_site": "0x1E684",
+  "branch_target": "0x1E84C"
+}

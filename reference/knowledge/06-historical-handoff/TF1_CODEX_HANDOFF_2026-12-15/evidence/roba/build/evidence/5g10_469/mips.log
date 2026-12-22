@@ -1,0 +1,4 @@
+PASS 5G10.178:2 original fifo_move cases;controlled external leaves,host-only
+PASS 5G10.464:2 native FIFO transitions from Hand to Deck provenance
+PASS 5G10.468:8 native Special producer enqueue admission contrasts
+PASS 5G10.469:2 replaced subject counterexamples after a rejected enqueue

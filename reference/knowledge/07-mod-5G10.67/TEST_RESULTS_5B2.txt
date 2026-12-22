@@ -1,0 +1,16 @@
+TF1Effects 5B.2 — Native Ritual Table — 2026-10-31
+Source: user-confirmed working TF1Effects 5B.1 Native Fusion Table
+Original libduel_eng.prx SHA-256: 6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91
+
+VERIFIED (Linux/static):
+- Fusion+Ritual host patch dry-run: PASS (94+1 Fusion, 26+1 Ritual, all 12 Ritual references, write allowlist)
+- Ritual-only host patch dry-run: PASS (26+1 Ritual, Fusion native lookup/limit unchanged)
+- 5A.2 multi-card/TOML and graphical host regression: PASS (legacy known warnings)
+- 6832 card.toml schema host validation: PASS
+- 6832 ID and password 28316832 availability, all 6 EU original locales: PASS
+- Three bundled demonstration GIMs: 0x4d49472e ('MIG.00.1PSP') header, reused from 4661 (NOT custom art)
+
+NOT VERIFIED:
+- PSPDEV cross-compilation (toolchain unavailable here)
+- PPSSPP launch / actual Ritual Summon, original Ritual spell regression and save/load
+- Any nonstandard or custom Ritual Spell effects

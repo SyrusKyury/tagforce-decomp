@@ -1,0 +1,1522 @@
+card_id,name,kind,main_groups,secondary_groups,registration_count,described_registration_count,native_effect_coverage
+4022,Stregone del Tempo,1,3,6,2,0,NOT_CERTIFIED
+4046,Pifferaio di Draghi,1,1,,1,0,NOT_CERTIFIED
+4054,Sangan,1,2,,1,0,NOT_CERTIFIED
+4064,Kuriboh,1,2,0,2,0,NOT_CERTIFIED
+4078,Bozzolo dell'Evoluzione,1,0,6,2,0,NOT_CERTIFIED
+4089,Castello delle Illusioni Oscure,1,1,,1,0,NOT_CERTIFIED
+4090,Mieti-Carte,1,1,,1,0,NOT_CERTIFIED
+4095,Tartaruga Catapulta,1,3,7,2,0,NOT_CERTIFIED
+4101,Clown Stupido,1,1,,1,0,NOT_CERTIFIED
+4108,Maschera dell'Oscurità,1,1,,1,0,NOT_CERTIFIED
+4120,Bianco Cappello Magico,1,1,,1,0,NOT_CERTIFIED
+4126,Clown del Sogno,1,1,,1,0,NOT_CERTIFIED
+4168,Saggezza Infetta,1,1,,1,0,NOT_CERTIFIED
+4172,Burattinaio Misterioso,1,1,,1,0,NOT_CERTIFIED
+4177,Grande Occhio,1,1,,1,0,NOT_CERTIFIED
+4205,Cavaliere Pinguino,1,2,,1,0,NOT_CERTIFIED
+4226,Stregone Mascherato,1,1,,1,0,NOT_CERTIFIED
+4230,Maestro di Trappola,1,1,,1,0,NOT_CERTIFIED
+4262,Guerriero D.D.,1,1,,1,0,NOT_CERTIFIED
+4268,Piccolo Spadaccino di Aile,1,3,,1,0,NOT_CERTIFIED
+4272,Principessa di Tsurugi,1,1,,1,0,NOT_CERTIFIED
+4307,Spada Leggendaria,13,0,3,2,0,NOT_CERTIFIED
+4308,Spada Distruttrice,13,0,3,2,0,NOT_CERTIFIED
+4309,Energia Oscura,13,0,3,2,0,NOT_CERTIFIED
+4310,Ascia di Distruzione,13,0;2,3,3,0,NOT_CERTIFIED
+4311,Armatura Laser,13,0,3,2,0,NOT_CERTIFIED
+4312,Insetto Laser Corazzato,13,0,3,2,0,NOT_CERTIFIED
+4313,Luce dell'Elfo,13,0,3,2,0,NOT_CERTIFIED
+4314,Zanne della Bestia,13,0,3,2,0,NOT_CERTIFIED
+4315,Corazza d'Acciaio,13,0,3,2,0,NOT_CERTIFIED
+4316,Germi Malefici,13,0,3,2,0,NOT_CERTIFIED
+4317,Pendente Nero,13,0;2,3,3,0,NOT_CERTIFIED
+4318,Arco d'Argento,13,0,3,2,0,NOT_CERTIFIED
+4319,Corno di Luce,13,0;2,3,3,0,NOT_CERTIFIED
+4320,Corno dell'Unicorno,13,0;2,3,3,0,NOT_CERTIFIED
+4321,Tesoro del Drago,13,0,3,2,0,NOT_CERTIFIED
+4322,Elettro-Frusta,13,0,3,2,0,NOT_CERTIFIED
+4323,Cyber Scudo,13,0,3,2,0,NOT_CERTIFIED
+4324,Egotista Elegante,13,0,6,2,0,NOT_CERTIFIED
+4325,Luna Mistica,13,0,3,2,0,NOT_CERTIFIED
+4326,Blocca Difesa,13,0,3,2,0,NOT_CERTIFIED
+4327,Nuzzler Malevolo,13,0;2,3,3,0,NOT_CERTIFIED
+4328,Cristallo Viola,13,0,3,2,0,NOT_CERTIFIED
+4329,Libro diArti Ascose,13,0,3,2,0,NOT_CERTIFIED
+4330,Rinvigorimento,13,0,3,2,0,NOT_CERTIFIED
+4331,Fabbrica di Macchine,13,0,3,2,0,NOT_CERTIFIED
+4332,Alza Calore Corporeo,13,0,3,2,0,NOT_CERTIFIED
+4333,Vento Inseguitore,13,0,3,2,0,NOT_CERTIFIED
+4334,Potere di Kaishin,13,0,3,2,0,NOT_CERTIFIED
+4335,Cattura-Draghi,14,0,,1,0,NOT_CERTIFIED
+4336,Foresta,13,0,6,2,0,NOT_CERTIFIED
+4337,Lande Desolate,13,0,6,2,0,NOT_CERTIFIED
+4338,Montagna,13,0,6,2,0,NOT_CERTIFIED
+4339,Sogen,13,0,6,2,0,NOT_CERTIFIED
+4340,Umi,13,0,6,2,0,NOT_CERTIFIED
+4341,Yami,13,0,6,2,0,NOT_CERTIFIED
+4342,Buco Nero,13,0,2;3,3,0,NOT_CERTIFIED
+4343,Raigeki,13,0,3,2,0,NOT_CERTIFIED
+4344,Curry di Mooyan,13,0,2;6,3,0,NOT_CERTIFIED
+4345,Pozione Rossa,13,0,2;6,3,0,NOT_CERTIFIED
+4346,Cura Segreta Goblin,13,0,2;6,3,0,NOT_CERTIFIED
+4347,Anima del Puro,13,0,2;6,3,0,NOT_CERTIFIED
+4348,Dian Keto il Curatore,13,0,2;6,3,0,NOT_CERTIFIED
+4349,Scintille,13,0,2,2,0,NOT_CERTIFIED
+4350,Hinotama,13,0,2,2,0,NOT_CERTIFIED
+4351,Fiamme Finali,13,0,2,2,0,NOT_CERTIFIED
+4352,Ookazi,13,0,2,2,0,NOT_CERTIFIED
+4353,Fuoco Tremendo,13,0,2,2,0,NOT_CERTIFIED
+4354,Spada Rivelatrice,13,0,7,2,0,NOT_CERTIFIED
+4355,Cerchio Incantatore,14,0,0,2,0,NOT_CERTIFIED
+4356,Luce Oscura Perforante,13,0,3,2,0,NOT_CERTIFIED
+4377,Sanga del Tuono,1,3,0,2,0,NOT_CERTIFIED
+4378,Kazejin,1,3,0,2,0,NOT_CERTIFIED
+4379,Suijin,1,3,0,2,0,NOT_CERTIFIED
+4408,Occhio Mostruoso,1,3,,1,0,NOT_CERTIFIED
+4423,Giocoliere Devastante,1,1,,1,0,NOT_CERTIFIED
+4426,Ciberstein,1,3,6,2,0,NOT_CERTIFIED
+4431,Drago del Tuono,1,2,2,2,0,NOT_CERTIFIED
+4434,Mago della Fede,1,1,,1,0,NOT_CERTIFIED
+4435,Dea dei Capricci,1,3,6,2,0,NOT_CERTIFIED
+4468,Immortale del Tuono,1,1;2,,2,0,NOT_CERTIFIED
+4469,Serpente Elettrico,1,2,,1,0,NOT_CERTIFIED
+4475,Ninja Armato,1,1,,1,0,NOT_CERTIFIED
+4481,Serpente Sinistro,1,2,,1,0,NOT_CERTIFIED
+4485,Cavaliere-Scarafaggio,1,2,,1,0,NOT_CERTIFIED
+4490,Ameba,1,1,,1,0,NOT_CERTIFIED
+4496,Sfera ad Ago,1,1,,1,0,NOT_CERTIFIED
+4503,Yado Karu,1,1,,1,0,NOT_CERTIFIED
+4506,Cercatore di Draghi,1,1,,1,0,NOT_CERTIFIED
+4507,Insetto Mangia-Uomini,1,1,,1,0,NOT_CERTIFIED
+4512,Dogra la Tempesta,1,3,,1,0,NOT_CERTIFIED
+4518,Soldato-Cannone,1,3,7,2,0,NOT_CERTIFIED
+4529,Il Macellaio da Bistrò,1,1,,1,0,NOT_CERTIFIED
+4540,Minar,1,2,,1,0,NOT_CERTIFIED
+4546,Angelo Scheletrico,1,1,,1,0,NOT_CERTIFIED
+4547,Hane-Hane,1,1,,1,0,NOT_CERTIFIED
+4553,Griggle,1,1,,1,0,NOT_CERTIFIED
+4559,Uomo-Fungo #2,1,1,,1,0,NOT_CERTIFIED
+4568,Verme Pungiglione,1,1,,1,0,NOT_CERTIFIED
+4580,Strega della Foresta Nera,1,2,,1,0,NOT_CERTIFIED
+4586,Robo-Pattuglia,1,1,,1,0,NOT_CERTIFIED
+4589,Previsioni Meteo,1,1,,1,0,NOT_CERTIFIED
+4592,Kappa Verde,1,1,,1,0,NOT_CERTIFIED
+4597,Giara Trasformante,1,1,,1,0,NOT_CERTIFIED
+4608,Soldato Pinguino,1,1,,1,0,NOT_CERTIFIED
+4617,Esploratore-Ombra di Hiro,1,1,,1,0,NOT_CERTIFIED
+4622,Clessidra del Coraggio,1,1,,1,0,NOT_CERTIFIED
+4647,Invasore del Trono,1,1,,1,0,NOT_CERTIFIED
+4657,Kunai con Catena,14,0,0,2,0,NOT_CERTIFIED
+4658,Labirinto Magico,13,0;3,6,3,0,NOT_CERTIFIED
+4659,Eliminazione del Guerriero,13,0,3,2,0,NOT_CERTIFIED
+4660,Salamandra,13,0,3,2,0,NOT_CERTIFIED
+4662,Riposo Eterno,13,0,3,2,0,NOT_CERTIFIED
+4663,Megamorph,13,0,3,2,0,NOT_CERTIFIED
+4664,Metalmorph,14,0,2;3,3,0,NOT_CERTIFIED
+4666,Pioggia Acida,13,0,3,2,0,NOT_CERTIFIED
+4667,Carta Schiaccia-Tutto,14,0,0,2,0,NOT_CERTIFIED
+4668,Insetticida Sterminatore,13,0,3,2,0,NOT_CERTIFIED
+4669,Breath of Light,13,0,3,2,0,NOT_CERTIFIED
+4670,Siccità Eterna,13,0,3,2,0,NOT_CERTIFIED
+4674,Castello Splendente,13,0,3,2,0,NOT_CERTIFIED
+4675,Magia Ombra,14,0,0,2,0,NOT_CERTIFIED
+4676,Rito della Gloria Nera,13,0,3,2,0,NOT_CERTIFIED
+4677,Rito di Zera,13,0,3,2,0,NOT_CERTIFIED
+4678,Spolverino dell'Arpia,13,0,2,2,0,NOT_CERTIFIED
+4679,Rito del Leone Guerriero,13,0,3,2,0,NOT_CERTIFIED
+4680,Rito dello Specchio,13,0,3,2,0,NOT_CERTIFIED
+4682,Inizio delle Danze,13,0,3,2,0,NOT_CERTIFIED
+4683,Ricetta dell'Hamburger,13,0,3,2,0,NOT_CERTIFIED
+4685,Preghiera di Novox,13,0,3,2,0,NOT_CERTIFIED
+4687,Casa del Nastro Adesivo,14,0,0,2,0,NOT_CERTIFIED
+4688,Mangia-Gaboon,14,0,0,2,0,NOT_CERTIFIED
+4691,Acid Trap Hole,14,0,0,2,0,NOT_CERTIFIED
+4692,Rovine Diffuse,14,0,0,2,0,NOT_CERTIFIED
+4694,Brutta Reazione a Simochi,14,,0,1,0,NOT_CERTIFIED
+4695,Inverti Trappola,14,0,3,2,0,NOT_CERTIFIED
+4696,,UNKNOWN,0,1,2,0,NOT_CERTIFIED
+4698,Giuramento della Tartaruga,13,0,3,2,0,NOT_CERTIFIED
+4700,Resurrezione di Chakra,13,0,3,2,0,NOT_CERTIFIED
+4702,Patto dello Scarabeo-Lancia,13,0,3,2,0,NOT_CERTIFIED
+4703,Giuramento della Spada Garma,13,0,3,2,0,NOT_CERTIFIED
+4705,Rinascita di Dokurorider,13,0,3,2,0,NOT_CERTIFIED
+4706,Giuramento della Balena Fortezza,13,0,3,2,0,NOT_CERTIFIED
+4727,Rito Magia Oscura,13,0,3,2,0,NOT_CERTIFIED
+4736,Illusionista dagli Occhi Scuri,1,1,,1,0,NOT_CERTIFIED
+4737,Abbandono,5,3,6,2,0,NOT_CERTIFIED
+4738,Jigen Bakudan,1,1,,1,0,NOT_CERTIFIED
+4740,Limite dei 1000 Occhi,3,3,6,2,0,NOT_CERTIFIED
+4742,Sfera di Distruzione,1,1,,1,0,NOT_CERTIFIED
+4746,Invito al Sonno Oscuro,1,1,,1,0,NOT_CERTIFIED
+4749,Drago Revolver,1,3,6,2,0,NOT_CERTIFIED
+4750,Hannibal il Necromante,1,1;3,6,3,0,NOT_CERTIFIED
+4755,Berfomet,1,1,,1,0,NOT_CERTIFIED
+4756,Chimera Volante,3,2,,1,0,NOT_CERTIFIED
+4757,"Golem-Ingranaggio, la Fortezza Movente",1,3,6,2,0,NOT_CERTIFIED
+4760,Predone Cibernetico,1,1,,1,0,NOT_CERTIFIED
+4762,Riflettore,1,1,,1,0,NOT_CERTIFIED
+4768,Insetto Regina,1,1,,1,0,NOT_CERTIFIED
+4769,Insetto Parassita,1,1;2,,2,0,NOT_CERTIFIED
+4770,Coccinella dal Dorso a Teschio,1,2,,1,0,NOT_CERTIFIED
+4771,Piccola-Guardialata,1,1,,1,0,NOT_CERTIFIED
+4772,Cavalletta Pungente,1,2,,1,0,NOT_CERTIFIED
+4775,Insetto-Trapano,1,1,,1,0,NOT_CERTIFIED
+4777,Scarpe Voraci,1,1,,1,0,NOT_CERTIFIED
+4780,Satellite Cannone,1,1,,1,0,NOT_CERTIFIED
+4785,L'Ultimo Guerriero da un Altro Pianeta,3,1,,1,0,NOT_CERTIFIED
+4788,Shogun Difesa Totale,1,1,,1,0,NOT_CERTIFIED
+4794,Macchina del Tempo,14,0,0,2,0,NOT_CERTIFIED
+4795,Il Copiatore,1,1,,1,0,NOT_CERTIFIED
+4798,Mondo Toon,13,0,2,2,0,NOT_CERTIFIED
+4799,L'Occhio della Gorgone,14,0,4,2,0,NOT_CERTIFIED
+4802,Rito Illusione Nera,13,0,3,2,0,NOT_CERTIFIED
+4803,Controllo della Mente,13,0,3,2,0,NOT_CERTIFIED
+4804,Annulla Attacco,14,0,0,2,0,NOT_CERTIFIED
+4805,Moltiplicatore,13,0,6,2,0,NOT_CERTIFIED
+4806,7 Completati,13,0,3,2,0,NOT_CERTIFIED
+4808,Spada Forza di Luce,14,0,0;2,3,0,NOT_CERTIFIED
+4810,Flauto Evoca-Draghi,13,0,6,2,0,NOT_CERTIFIED
+4811,Scudo e Spada,13,0,3,2,0,NOT_CERTIFIED
+4812,Carità Graziosa,13,0,3,2,0,NOT_CERTIFIED
+4813,Distruzione a Catena,14,0,0,2,0,NOT_CERTIFIED
+4814,Controllo Mesmerico,13,0,7,2,0,NOT_CERTIFIED
+4815,Dadi Graziosi,13,0,0;1,3,0,NOT_CERTIFIED
+4816,Dadi del Teschio,14,0,0;1,3,0,NOT_CERTIFIED
+4817,Controlla Mente,13,0,3,2,0,NOT_CERTIFIED
+4818,Capro Espiatorio,13,0,0;1,3,0,NOT_CERTIFIED
+4819,Amplificatore,13,0,6,2,0,NOT_CERTIFIED
+4821,Distruggi-Carte,13,0,3,2,0,NOT_CERTIFIED
+4823,Tragedia,14,0,0,2,0,NOT_CERTIFIED
+4826,,UNKNOWN,0,,1,0,NOT_CERTIFIED
+4828,Ectoplasmer,13,1,7,2,0,NOT_CERTIFIED
+4830,Sipario Magico Nero,13,0,3,2,0,NOT_CERTIFIED
+4832,Barriera per Insetti,13,,7,1,0,NOT_CERTIFIED
+4834,Scudo da Braccio Magico,14,0,0,2,0,NOT_CERTIFIED
+4835,Spaccatura,13,0,3,2,0,NOT_CERTIFIED
+4836,Buco Trappola,14,0,0,2,0,NOT_CERTIFIED
+4837,Polimerizzazione,13,0,6,2,0,NOT_CERTIFIED
+4838,Rimuovi Trappola,13,0,2,2,0,NOT_CERTIFIED
+4839,Duplice Attacco,14,0,0,2,0,NOT_CERTIFIED
+4840,Medicina Blu,13,0,2;6,3,0,NOT_CERTIFIED
+4841,Raimei,13,0,2,2,0,NOT_CERTIFIED
+4842,Mostro Resuscitato,13,0,3,2,0,NOT_CERTIFIED
+4843,Annulla Carta Magia,13,0,2,2,0,NOT_CERTIFIED
+4844,Anfora dell'Avidità,13,0,6,2,0,NOT_CERTIFIED
+4845,Spirito Scava-Tombe,13,0,6,2,0,NOT_CERTIFIED
+4846,Lancia Infuocata,13,0,3,2,0,NOT_CERTIFIED
+4847,Ventaglio Raffica,13,0,3,2,0,NOT_CERTIFIED
+4848,Spia Inesperta,13,0,,1,0,NOT_CERTIFIED
+4849,Rinforzi,14,0,0;1,3,0,NOT_CERTIFIED
+4850,Mura del Castello,14,0,0;1,3,0,NOT_CERTIFIED
+4851,Ultima Offerta,14,0;3,0,3,0,NOT_CERTIFIED
+4852,Antico Telescopio,13,0,,1,0,NOT_CERTIFIED
+4853,Buco Bianco,14,0,1,2,0,NOT_CERTIFIED
+4854,Richiamo della Tomba,14,0,1,2,0,NOT_CERTIFIED
+4855,Anti-Raigeki,14,0,1,2,0,NOT_CERTIFIED
+4856,Tributo al Dannato,13,0,3,2,0,NOT_CERTIFIED
+4857,Rilascio delle Anime,13,0,2,2,0,NOT_CERTIFIED
+4858,La Bara Ridente,13,0,,1,0,NOT_CERTIFIED
+4859,Chiamata dell'Oscurità,14,0,,1,0,NOT_CERTIFIED
+4860,Cambiare Idea,13,0,3,2,0,NOT_CERTIFIED
+4861,Giudizio Solenne,14,0,0;1,3,0,NOT_CERTIFIED
+4862,Disturbo Magico,14,0,1,2,0,NOT_CERTIFIED
+4863,I Sette Attrezzi del Bandito,14,0,1,2,0,NOT_CERTIFIED
+4864,Corno del Paradiso,14,0,0,2,0,NOT_CERTIFIED
+4865,L'hai Voluto tu!,14,0,0,2,0,NOT_CERTIFIED
+4866,Decreto Reale,14,0,1,2,0,NOT_CERTIFIED
+4867,,UNKNOWN,0,6,2,0,NOT_CERTIFIED
+4868,Ultimo Giorno da Strega,13,0,3,2,0,NOT_CERTIFIED
+4869,Esilio degli Spiriti,13,0,3,2,0,NOT_CERTIFIED
+4870,Spina Magica,14,,0,1,0,NOT_CERTIFIED
+4871,Rivoluzione Restructer,13,0,,1,0,NOT_CERTIFIED
+4872,Saggio delle Fusioni,13,0,3,2,0,NOT_CERTIFIED
+4873,Spada Vendicatrice,13,0;2,3,3,0,NOT_CERTIFIED
+4874,Blocca-Attacco,13,0,3,2,0,NOT_CERTIFIED
+4875,La Fanciulla Infelice,1,0;2,,2,0,NOT_CERTIFIED
+4876,Goblin Ladro,14,1,0,2,0,NOT_CERTIFIED
+4877,Infezione di Germi,13,0,7,2,0,NOT_CERTIFIED
+4878,Pozione Paralizzante,13,0,7,2,0,NOT_CERTIFIED
+4879,Il Mistico,1,1,,1,0,NOT_CERTIFIED
+4880,Muro Illusorio,1,1,,1,0,NOT_CERTIFIED
+4885,Ultimo Desiderio,13,0;2,7,3,0,NOT_CERTIFIED
+4886,Waboku,14,0,0;1,3,0,NOT_CERTIFIED
+4887,Forza Riflessa,14,0,0,2,0,NOT_CERTIFIED
+4888,Anello del Magnetismo,13,0,7,2,0,NOT_CERTIFIED
+4889,Dividi la Sofferenza,13,0,3,2,0,NOT_CERTIFIED
+4890,Stim-Pack,13,0,3,2,0,NOT_CERTIFIED
+4891,Tempesta Potente,13,0,2,2,0,NOT_CERTIFIED
+4892,Ali di Grifone,14,0,1,2,0,NOT_CERTIFIED
+4893,Servo del Custode di Tombe,13,,7,1,0,NOT_CERTIFIED
+4894,Maledizione del Demone,13,0,0,2,0,NOT_CERTIFIED
+4895,Riccastro Goblin,13,0,6,2,0,NOT_CERTIFIED
+4896,Pedaggio,13,,7,1,0,NOT_CERTIFIED
+4897,Destino Finale,13,0,3,2,0,NOT_CERTIFIED
+4898,Strappa Possesso,13,0;1,3,3,0,NOT_CERTIFIED
+4899,Coro del Santuario,13,0,6,2,0,NOT_CERTIFIED
+4900,Confisca,13,0,2,2,0,NOT_CERTIFIED
+4901,Due di Meno,13,0,2,2,0,NOT_CERTIFIED
+4902,L'Oscurità si Avvicina,13,0,,1,0,NOT_CERTIFIED
+4903,Specchio Mano di Fata,14,0,1,2,0,NOT_CERTIFIED
+4904,Il Sarto Incostante,13,0,,1,0,NOT_CERTIFIED
+4905,Corsa Avventata,13,0,0;1,3,0,NOT_CERTIFIED
+4906,Guardiano Affidabile,13,0,0;1,3,0,NOT_CERTIFIED
+4907,La Sentinella Potente,13,0,2,2,0,NOT_CERTIFIED
+4908,Catena di Energia,13,,7,1,0,NOT_CERTIFIED
+4909,Tifone Spaziale Mistico,13,0,0;1;2,4,0,NOT_CERTIFIED
+4910,Ritorno Totale,13,0,2,2,0,NOT_CERTIFIED
+4911,Scelta Dolorosa,13,0,2,2,0,NOT_CERTIFIED
+4912,Zanna del Serpente,14,0,0;1,3,0,NOT_CERTIFIED
+4913,Cyber Giara,1,1,,1,0,NOT_CERTIFIED
+4915,Ratto Gigante,1,2,,1,0,NOT_CERTIFIED
+4916,Senju dalle 1000 Mani,1,1,,1,0,NOT_CERTIFIED
+4917,Tartaruga UFO,1,2,,1,0,NOT_CERTIFIED
+4919,Karate Man,1,3,6,2,0,NOT_CERTIFIED
+4921,Germe Gigante,1,2,,1,0,NOT_CERTIFIED
+4922,L'Agile Momonga,1,2,,1,0,NOT_CERTIFIED
+4923,Lancia Demente,1,1;2,,2,0,NOT_CERTIFIED
+4924,Angelo Splendente,1,2,,1,0,NOT_CERTIFIED
+4926,Madre Grizzly,1,2,,1,0,NOT_CERTIFIED
+4927,Kamakiri Volante #1,1,2,,1,0,NOT_CERTIFIED
+4929,Uccello Sonico,1,1,,1,0,NOT_CERTIFIED
+4930,Pomodoro Mistico,1,2,,1,0,NOT_CERTIFIED
+4932,Potere di Gaia,13,0,6,2,0,NOT_CERTIFIED
+4933,Umiiruka,13,0,6,2,0,NOT_CERTIFIED
+4934,Distro-Fusione,13,0,6,2,0,NOT_CERTIFIED
+4935,Corrente Ascendente,13,0,6,2,0,NOT_CERTIFIED
+4936,Scintilla Luminosa,13,0,6,2,0,NOT_CERTIFIED
+4937,Zona Mistica del Plasma,13,0,6,2,0,NOT_CERTIFIED
+4938,Messaggero di Pace,13,,7,1,0,NOT_CERTIFIED
+4939,Michizure,14,0,0,2,0,NOT_CERTIFIED
+4940,Raffica di Vento,14,0,0,2,0,NOT_CERTIFIED
+4941,Neve Sferzante,14,0,0,2,0,NOT_CERTIFIED
+4942,Vetro Corazzato,14,0,,1,0,NOT_CERTIFIED
+4943,Soppressione del Mondo,14,0,1,2,0,NOT_CERTIFIED
+4944,Sonda Mistica,14,0,,1,0,NOT_CERTIFIED
+4945,Metal Detector,14,0,,1,0,NOT_CERTIFIED
+4946,Guaritore Divino,14,0,0,2,0,NOT_CERTIFIED
+4947,Trappola Appropriata,14,0;1,0,3,0,NOT_CERTIFIED
+4948,Richiesta Forzata,14,0;1,0,3,0,NOT_CERTIFIED
+4949,Ufficiale Goblin Minore,14,0;1,0,3,0,NOT_CERTIFIED
+4950,Azzardo,14,0,0,2,0,NOT_CERTIFIED
+4951,Intervento sul DNA,14,0,0,2,0,NOT_CERTIFIED
+4952,Regolazione della Tribù,14,0,0,2,0,NOT_CERTIFIED
+4953,Soldato di Riserva,14,0,0,2,0,NOT_CERTIFIED
+4954,Attacca e Ricevi,14,0,0,2,0,NOT_CERTIFIED
+4955,Grande Tumulto,14,0,,1,0,NOT_CERTIFIED
+4956,Cessate il Fuoco,14,0,0,2,0,NOT_CERTIFIED
+4957,Luce dell'Intervento,14,,0,1,0,NOT_CERTIFIED
+4958,Rispetto del Gioco,14,,0,1,0,NOT_CERTIFIED
+4960,Ordine Imperiale,14,0,1,2,0,NOT_CERTIFIED
+4961,Invito del Teschio,14,,0,1,0,NOT_CERTIFIED
+4962,Cappelli Magici,14,0,0,2,0,NOT_CERTIFIED
+4963,Nobiluomo dello Scambio,13,0,2,2,0,NOT_CERTIFIED
+4964,Nobiluomo dello Sterminio,13,0,2,2,0,NOT_CERTIFIED
+4965,La Tomba Vuota,13,0,3,2,0,NOT_CERTIFIED
+4966,Sepoltura Prematura,13,0,3,2,0,NOT_CERTIFIED
+4967,Ispezione,13,1,,1,0,NOT_CERTIFIED
+4968,Proibizione,13,0,,1,0,NOT_CERTIFIED
+4969,Giara della Mutazione #2,1,1,,1,0,NOT_CERTIFIED
+4970,Criceto Bubbonico,1,1,,1,0,NOT_CERTIFIED
+4976,Kiseitai,1,1,,1,0,NOT_CERTIFIED
+4984,Sigillo del Tempo,14,0,0;1,3,0,NOT_CERTIFIED
+4985,Predatore delle Tombe,14,0,1;3,3,0,NOT_CERTIFIED
+4986,Dono dell'Elfo Mistico,14,0,0,2,0,NOT_CERTIFIED
+4987,L'Occhio della Verità,14,0;1,0,3,0,NOT_CERTIFIED
+4988,Tornado di Polvere,14,0,0;1;2,4,0,NOT_CERTIFIED
+4989,Richiamo del Posseduto,14,0,0;3,3,0,NOT_CERTIFIED
+4990,Libro di Salomone,14,0,0,2,0,NOT_CERTIFIED
+4991,Scuoti-Terra,14,0,0,2,0,NOT_CERTIFIED
+4992,Lancia Incantata,14,0,0,2,0,NOT_CERTIFIED
+4993,Muro a Specchio,14,0,0,2,0,NOT_CERTIFIED
+4998,,UNKNOWN,3,6,2,0,NOT_CERTIFIED
+4999,,UNKNOWN,1,,1,0,NOT_CERTIFIED
+5000,,UNKNOWN,1,,1,0,NOT_CERTIFIED
+5001,Windstorm of Etaqua,14,0,2,2,0,NOT_CERTIFIED
+5002,Valkyrion Guerriero Magnetico,1,3,6,2,0,NOT_CERTIFIED
+5005,Anello della Distruzione,14,0,0,2,0,NOT_CERTIFIED
+5006,Coro Acquatico,14,,0,1,0,NOT_CERTIFIED
+5007,Benedizione di Sebek,13,0,0,2,0,NOT_CERTIFIED
+5008,Essenza Anti-Magia,14,,0,1,0,NOT_CERTIFIED
+5009,Riryoku,13,0,3,2,0,NOT_CERTIFIED
+5010,Spada Anima di Drago,13,0,3,2,0,NOT_CERTIFIED
+5011,Sigillo degli Antichi,13,0,,1,0,NOT_CERTIFIED
+5016,Tigre Reale Wanghu,1,1,,1,0,NOT_CERTIFIED
+5021,Faccia da Uccello,1,2,,1,0,NOT_CERTIFIED
+5022,Kryuel,1,2,,1,0,NOT_CERTIFIED
+5023,Parshath Cavaliere Volante,1,1,,1,0,NOT_CERTIFIED
+5025,Principessa Serpentina,1,2,,1,0,NOT_CERTIFIED
+5030,Behemoth Bifronte,1,2,,1,0,NOT_CERTIFIED
+5031,Lily Iniezione Fatata,1,3,0,2,0,NOT_CERTIFIED
+5032,Spiritello Silvestre,1,3,,1,0,NOT_CERTIFIED
+5034,Soldato Cinetico,1,1,,1,0,NOT_CERTIFIED
+5035,Mascelle della Trattativa Oscura,1,1,,1,0,NOT_CERTIFIED
+5037,Guerriero di Ardesia,1,1;2,,2,0,NOT_CERTIFIED
+5040,Verme Elettromagnetico,1,1;2,,2,0,NOT_CERTIFIED
+5041,Mangiatempo,1,1,,1,0,NOT_CERTIFIED
+5042,Mucus Yolk,1,1,,1,0,NOT_CERTIFIED
+5044,Rigras Leever,1,1;2,,2,0,NOT_CERTIFIED
+5045,Creatura Umida,1,1,,1,0,NOT_CERTIFIED
+5053,Jammer Sonico,1,1,,1,0,NOT_CERTIFIED
+5059,Gearfried il Cavaliere di Ferro,1,1,,1,0,NOT_CERTIFIED
+5063,Gelatina Rianimata,1,2,,1,0,NOT_CERTIFIED
+5067,Guerriero Razzo,1,1,,1,0,NOT_CERTIFIED
+5091,Arcidemone di Gilfer,1,2,,1,0,NOT_CERTIFIED
+5097,,UNKNOWN,2,,1,0,NOT_CERTIFIED
+5098,,UNKNOWN,0,,1,0,NOT_CERTIFIED
+5099,Scambio di Anime,13,0,3,2,0,NOT_CERTIFIED
+5101,Il Prescelto,13,0,,1,0,NOT_CERTIFIED
+5102,Maschera della Debolezza,14,0,0,2,0,NOT_CERTIFIED
+5103,Maledizione della Bestia Mascherata,13,0,3,2,0,NOT_CERTIFIED
+5104,Maschera dell' Antimagia,13,0;1,7,3,0,NOT_CERTIFIED
+5106,Maschera della Restrizione,14,,0,1,0,NOT_CERTIFIED
+5107,Maschera del Maledetto,13,0;1,7,3,0,NOT_CERTIFIED
+5108,Maschera della Brutalità,13,0,3,2,0,NOT_CERTIFIED
+5109,Ritorno del Condannato,13,0;2,7,3,0,NOT_CERTIFIED
+5110,Lama Accecante,13,0,3,2,0,NOT_CERTIFIED
+5111,Muro Tornado,14,0,0,2,0,NOT_CERTIFIED
+5113,Scatola Fatata,14,0;1,0,3,0,NOT_CERTIFIED
+5114,Tributo Torrenziale,14,0,0,2,0,NOT_CERTIFIED
+5116,Moltiplicazione delle Formiche,13,0,6,2,0,NOT_CERTIFIED
+5118,Defusione,13,0,0;5,3,0,NOT_CERTIFIED
+5119,Macchina Genera Gelatina,13,1,7,2,0,NOT_CERTIFIED
+5120,Gabbia d'Acciaio dell'Incubo,13,,7,1,0,NOT_CERTIFIED
+5121,Carte Infinite,13,,7,1,0,NOT_CERTIFIED
+5122,Difensore di Gelatina,14,0;3,0,3,0,NOT_CERTIFIED
+5123,Carta del Ritorno Sicuro,13,1,2,2,0,NOT_CERTIFIED
+5124,Cilindro Magico,14,0,0,2,0,NOT_CERTIFIED
+5125,Desideri Solenni,14,,0,1,0,NOT_CERTIFIED
+5126,Terra Infuocata,13,0,7,2,0,NOT_CERTIFIED
+5127,Ondata Gelida,13,0,2,2,0,NOT_CERTIFIED
+5128,Pioggia di Meteore Fatate,13,0,6,2,0,NOT_CERTIFIED
+5129,Rimozione di Limite,13,0,0,2,0,NOT_CERTIFIED
+5130,Cambio,14,0,0,2,0,NOT_CERTIFIED
+5131,Imitazione di Insetto,13,0,6,2,0,NOT_CERTIFIED
+5132,Buco Dimensionale,13,0;2,,2,0,NOT_CERTIFIED
+5133,Risucchio Magico,14,0,1,2,0,NOT_CERTIFIED
+5134,Legame Gravitazionale,14,,0,1,0,NOT_CERTIFIED
+5135,Ombra degli Occhi,14,0,0,2,0,NOT_CERTIFIED
+5138,Scarabeo Bombardiere,1,1,,1,0,NOT_CERTIFIED
+5139,Coccinella del Destino,1,1,,1,0,NOT_CERTIFIED
+5141,Bambino della Luna Rossa,1,2,,1,0,NOT_CERTIFIED
+5151,Pioggia Misericordiosa,13,0,2;6,3,0,NOT_CERTIFIED
+5152,Recupera-Mostri,13,0,0,2,0,NOT_CERTIFIED
+5153,Frantumatore Magico Tipo 0,14,0;3,,2,0,NOT_CERTIFIED
+5161,Scudo Giallo del Desiderio,13,,7,1,0,NOT_CERTIFIED
+5162,Scambio-Creature,13,0,6,2,0,NOT_CERTIFIED
+5164,Primavera di Rinascita,13,1,7,2,0,NOT_CERTIFIED
+5166,Mille Coltelli,13,0,6,2,0,NOT_CERTIFIED
+5168,Scatola Magica,13,0,3,2,0,NOT_CERTIFIED
+5170,Cedimento del Suolo,13,0,7,2,0,NOT_CERTIFIED
+5173,Bottiglia di Salsa Piccante,13,0;2,,2,0,NOT_CERTIFIED
+5174,Capovolgere il Tavolo,13,3,3,2,0,NOT_CERTIFIED
+5176,Rituale di Lithmus,13,0,3,2,0,NOT_CERTIFIED
+5178,Bacio di Cupido,13,0,6,2,0,NOT_CERTIFIED
+5179,Fanciulla della Difesa,14,0;3,0,3,0,NOT_CERTIFIED
+5180,Matrimonio Felice,13,0,6,2,0,NOT_CERTIFIED
+5181,Cancello dell'Illusione,13,0,3,2,0,NOT_CERTIFIED
+5182,Arena delle Amazzoni,13,0;1,6,3,0,NOT_CERTIFIED
+5183,Ritirata dello Dark Scorpion,14,0,1,2,0,NOT_CERTIFIED
+5184,Dark Scorpion - Tragedia d'Amore,13,0,3,2,0,NOT_CERTIFIED
+5185,Arcidemone Matador,5,1,,1,0,NOT_CERTIFIED
+5186,Rituale del Matador,13,0,3,2,0,NOT_CERTIFIED
+5187,Arena Oscura,13,0,6,2,0,NOT_CERTIFIED
+5188,Pentola Alchemica: Distillato del Caos,13,,7,1,0,NOT_CERTIFIED
+5189,Pietra Filosofale: Sabatier,13,0;2,6,3,0,NOT_CERTIFIED
+5190,Sorgere del Sole della Roccia di Ayer,13,0,3,2,0,NOT_CERTIFIED
+5193,Signora Pantera,1,2;3,,2,0,NOT_CERTIFIED
+5195,Arciere Amazoness,1,3,6,2,0,NOT_CERTIFIED
+5196,Sentinella Porpora,1,2;3,6,3,0,NOT_CERTIFIED
+5198,Signora Assaltatrice delle Fiamme,1,1,,1,0,NOT_CERTIFIED
+5199,Stregone del Fuoco,1,1,,1,0,NOT_CERTIFIED
+5200,Spirito della Brezza,1,1,,1,0,NOT_CERTIFIED
+5201,Fata Danzante,1,1,,1,0,NOT_CERTIFIED
+5202,Fata Guardiana,1,2;3,,2,0,NOT_CERTIFIED
+5204,Cura Sirena,1,1,,1,0,NOT_CERTIFIED
+5205,Fata Isterica,1,3,,1,0,NOT_CERTIFIED
+5207,La Vergine Clemente,1,2;3,6,3,0,NOT_CERTIFIED
+5209,Maria la Decaduta,1,2,,1,0,NOT_CERTIFIED
+5210,Giara della Cupidigia,14,0,1;6,3,0,NOT_CERTIFIED
+5211,Pergamena della Malia,13,0,3,2,0,NOT_CERTIFIED
+5212,Uniti Resistiamo,13,0,3,2,0,NOT_CERTIFIED
+5213,Potere del Mago,13,0,3,2,0,NOT_CERTIFIED
+5214,Offerte al Condannato,13,0,3,2,0,NOT_CERTIFIED
+5216,Meteora Della Morte,13,0,2,3,0,NOT_CERTIFIED
+5217,Fulmine Boltex,13,0,3,2,0,NOT_CERTIFIED
+5218,Scambio Illuminato,13,0,3,2,0,NOT_CERTIFIED
+5222,Paura Oscura,1,2,,1,0,NOT_CERTIFIED
+5223,Libro di Magia del Mago Nero,13,0;2,3,3,0,NOT_CERTIFIED
+5224,Tavola del Destino,14,0;1,0,3,0,NOT_CERTIFIED
+5225,La Porta Oscura,13,,7,1,0,NOT_CERTIFIED
+5227,Spirito Oscuro del Silenzio,14,0,0,2,0,NOT_CERTIFIED
+5231,Cattedrale dei Nobili,13,3,2;6,3,0,NOT_CERTIFIED
+5232,Giudizio di Anubi,14,0,1,2,0,NOT_CERTIFIED
+5234,Incarnazione di Apophis,14,0,0,2,0,NOT_CERTIFIED
+5236,Sepoltura Sciocca,13,0,6,2,0,NOT_CERTIFIED
+5237,Makiu,13,0,6,2,0,NOT_CERTIFIED
+5238,Antica Lampada,1,1;3,,2,0,NOT_CERTIFIED
+5242,Serket la Belva Leggendaria,1,1,,1,0,NOT_CERTIFIED
+5246,Spiritualismo,13,0,3,2,0,NOT_CERTIFIED
+5247,Jowgen lo Spiritualista,1,3,6,2,0,NOT_CERTIFIED
+5248,Kycoo il Distruttore di Spettri,1,1,,1,0,NOT_CERTIFIED
+5249,Evocatore di Illusioni,1,1,,1,0,NOT_CERTIFIED
+5250,Bazoo il Mangia-Anima,1,3,6,2,0,NOT_CERTIFIED
+5253,Spirito Aqua,1,1,,1,0,NOT_CERTIFIED
+5255,Garuda lo Spirito del Vento,1,1,,1,0,NOT_CERTIFIED
+5256,Gilasaurus,1,1,,1,0,NOT_CERTIFIED
+5257,Uccello Tornado,1,1,,1,0,NOT_CERTIFIED
+5258,Folletto dei Sogni,1,1,,1,0,NOT_CERTIFIED
+5259,Rifornimento,1,1,,1,0,NOT_CERTIFIED
+5260,Maryokutai,1,3,1,2,0,NOT_CERTIFIED
+5261,Potere Riunito,14,0,0,2,0,NOT_CERTIFIED
+5262,Ordine Reale,14,0,,1,0,NOT_CERTIFIED
+5263,Terreno Riryoku,14,0,1,2,0,NOT_CERTIFIED
+5264,Nascondiglio del Teschio,14,0;3,0,3,0,NOT_CERTIFIED
+5265,Punizione dello Scavatombe,14,,0,1,0,NOT_CERTIFIED
+5266,Patto del Fantasma,14,0,0,2,0,NOT_CERTIFIED
+5267,Pugno Distruttivo,14,0,0,2,0,NOT_CERTIFIED
+5268,Distruzione Cieca,14,1,0,2,0,NOT_CERTIFIED
+5269,Le Vacanze dell' Imperatore,14,0,,1,0,NOT_CERTIFIED
+5270,Laser Ciclonico,13,0,3,2,0,NOT_CERTIFIED
+5271,"Messaggio dello Spirito ""I""",13,0,,1,0,NOT_CERTIFIED
+5272,"Messaggio dello Spirito ""N""",13,0,,1,0,NOT_CERTIFIED
+5273,"Messaggio dello Spirito ""A""",13,0,,1,0,NOT_CERTIFIED
+5274,"Messaggio dello Spirito ""L""",13,0,,1,0,NOT_CERTIFIED
+5275,Bambola Esca,13,0,2,2,0,NOT_CERTIFIED
+5276,Cancello della Fusione,13,0;3,6,3,0,NOT_CERTIFIED
+5277,Ekibyo Drakmord,13,0,7,2,0,NOT_CERTIFIED
+5278,Scavo Miracoloso,13,0,,1,0,NOT_CERTIFIED
+5279,Attacco Dragonico,13,0,3,2,0,NOT_CERTIFIED
+5280,,UNKNOWN,0,,1,0,NOT_CERTIFIED
+5281,Spirito Vendicativo della Palude,13,,0;7,2,0,NOT_CERTIFIED
+5286,Imboscata Amazoness,14,0,0,2,0,NOT_CERTIFIED
+5287,Fune della Vita,14,0,0,2,0,NOT_CERTIFIED
+5290,Freccia Incantata,13,0,3,2,0,NOT_CERTIFIED
+5291,Amazoness della Catena,1,2,,1,0,NOT_CERTIFIED
+5292,Viser Des,1,1,,1,0,NOT_CERTIFIED
+5296,Incantatrice Amazoness,13,0,,1,0,NOT_CERTIFIED
+5298,Ruota Incubo,14,0;1,0,3,0,NOT_CERTIFIED
+5299,Salvataggio Drammatico,14,0,1,2,0,NOT_CERTIFIED
+5300,Byser Shock,1,1,,1,0,NOT_CERTIFIED
+5302,Balter Oscuro il Terribile,3,3,1,2,0,NOT_CERTIFIED
+5304,Anima Oscura Posseduta,1,3,6,2,0,NOT_CERTIFIED
+5305,Servo Alato,1,3,6,2,0,NOT_CERTIFIED
+5306,Teschio Cavaliere #2,1,2,,1,0,NOT_CERTIFIED
+5307,Clown Ryu-Kishin,1,1,,1,0,NOT_CERTIFIED
+5310,Latrato del Sovrano Oscuro,14,0,0,2,0,NOT_CERTIFIED
+5311,Pallottoliere Fatale,14,,0,1,0,NOT_CERTIFIED
+5312,Macchina Assorbi-Vita,14,1,0,2,0,NOT_CERTIFIED
+5313,Il Pupazzo Magico del Sovrano Oscuro,13,0,3,2,0,NOT_CERTIFIED
+5314,Distruggi-Anima,14,0;3,6,3,0,NOT_CERTIFIED
+5315,Doppio Tranello,13,0,6,2,0,NOT_CERTIFIED
+5316,Freed il Generale Senza Avversari,1,1,,1,0,NOT_CERTIFIED
+5317,Unità Scagliapietra,1,3,,1,0,NOT_CERTIFIED
+5318,Capitano Saccheggiatore,1,1,,1,0,NOT_CERTIFIED
+5319,Ryu Senshi,3,3,1,2,0,NOT_CERTIFIED
+5321,Guardia Misteriosa,1,1,,1,0,NOT_CERTIFIED
+5323,Forza Esiliata,1,3,6,2,0,NOT_CERTIFIED
+5324,Il Cacciatore dalle 7 Armi,1,1,,1,0,NOT_CERTIFIED
+5325,Domaombra,1,1,,1,0,NOT_CERTIFIED
+5326,Manipola-Draghi,1,1,,1,0,NOT_CERTIFIED
+5327,Le Truppe A.,13,,2,1,0,NOT_CERTIFIED
+5328,Rinforzi dell' Esercito,13,0,3,2,0,NOT_CERTIFIED
+5329,Ordine della Luce Rivelatrice,13,0,6,2,0,NOT_CERTIFIED
+5330,Il Guerriero Sopravvissuto,13,0,3,2,0,NOT_CERTIFIED
+5331,Pronti all' Intercetto,14,0,0;1,3,0,NOT_CERTIFIED
+5332,Un Finto Piano,14,0,,1,0,NOT_CERTIFIED
+5335,Spirito Ryu,1,3,0,2,0,NOT_CERTIFIED
+5340,Ali Grigie,1,3,,1,0,NOT_CERTIFIED
+5341,Truppa-Drago,1,2,,1,0,NOT_CERTIFIED
+5342,La Perla di Drago,14,0;3,1,3,0,NOT_CERTIFIED
+5343,Il Battito d'Ali del Drago Gigante,13,0,,1,0,NOT_CERTIFIED
+5344,Fiammata di Drago,13,0,3,2,0,NOT_CERTIFIED
+5345,Distruzione Schiacciante,13,0,6,2,0,NOT_CERTIFIED
+5346,Super Ringiovanimento,13,0;2,,2,0,NOT_CERTIFIED
+5347,Rabbia del Drago,14,,4,1,0,NOT_CERTIFIED
+5348,Soffio Incendiario,14,0,0,2,0,NOT_CERTIFIED
+5350,Rifornimenti d'Emergenza,13,0,1,2,0,NOT_CERTIFIED
+5351,Keldo,1,2,,1,0,NOT_CERTIFIED
+5352,Trascinato nella Tomba,13,0,3,2,0,NOT_CERTIFIED
+5353,Kaiser Glider,1,2,,1,0,NOT_CERTIFIED
+5354,Riproduzione Magica,13,0,3,2,0,NOT_CERTIFIED
+5355,Rimpicciolire,13,0,0,2,0,NOT_CERTIFIED
+5357,Cestus di Dagla,13,0;1,3,3,0,NOT_CERTIFIED
+5358,Annulla Arma Batterica,14,0,,1,0,NOT_CERTIFIED
+5359,Des Demone Selvaggio,1,1,,1,0,NOT_CERTIFIED
+5360,Inversione delle Tombe,14,0,0,2,0,NOT_CERTIFIED
+5361,Kelbek,1,1,,1,0,NOT_CERTIFIED
+5363,Zolga,1,2,,1,0,NOT_CERTIFIED
+5365,Tributo Esplosivo,14,0,,1,0,NOT_CERTIFIED
+5366,Agido,1,2,,1,0,NOT_CERTIFIED
+5367,Demone del Silenzio,13,0,3,3,0,NOT_CERTIFIED
+5371,Giara di Fibra,1,1,,1,0,NOT_CERTIFIED
+5372,Opzione di Gradius,1,1,,1,0,NOT_CERTIFIED
+5373,Maharaghi,7,1;2,,2,0,NOT_CERTIFIED
+5374,Coniglio Bianco Inaba,7,1,,1,0,NOT_CERTIFIED
+5375,Yata-Garasu,7,1,,1,0,NOT_CERTIFIED
+5376,Soldato Susa,7,1,,1,0,NOT_CERTIFIED
+5377,Drago Yamata,7,1,,1,0,NOT_CERTIFIED
+5378,Grande Naso Lungo,7,1,,1,0,NOT_CERTIFIED
+5379,Otohime,7,1,,1,0,NOT_CERTIFIED
+5380,Hino-Kagu-Tsuchi,7,1,,1,0,NOT_CERTIFIED
+5381,Prete Asura,7,1,,1,0,NOT_CERTIFIED
+5382,Fushi No Tori,7,1,,1,0,NOT_CERTIFIED
+5383,Super Robolady,3,3,6,2,0,NOT_CERTIFIED
+5384,Super Roboyarou,3,3,6,2,0,NOT_CERTIFIED
+5385,Specchio Fengsheng,13,0,6,2,0,NOT_CERTIFIED
+5386,Cuore d'Acqua Chiara,13,0,3,2,0,NOT_CERTIFIED
+5387,Un Oceano Leggendario,13,0,6,2,0,NOT_CERTIFIED
+5388,Spada-Fusione Lama Murasame,13,0,3,2,0,NOT_CERTIFIED
+5389,Bomba Fumogena del Ladro,13,0;1,,2,0,NOT_CERTIFIED
+5390,Energia Spirituale Sistema Macchina,13,,7,1,0,NOT_CERTIFIED
+5391,Secondo Lancio della Moneta,13,,2,1,0,NOT_CERTIFIED
+5392,Sconvolgimento della Natura,13,,7,1,0,NOT_CERTIFIED
+5393,Il Segreto del Bandito,13,0;2,,2,0,NOT_CERTIFIED
+5394,Dopo la Battaglia,13,0,,1,0,NOT_CERTIFIED
+5395,Riflettore Magico,13,0,7,2,0,NOT_CERTIFIED
+5396,Colpo con Catena,14,0;1,0;3,4,0,NOT_CERTIFIED
+5397,Sparizione,14,0,1,2,0,NOT_CERTIFIED
+5398,Sogno Economico Infranto,14,0,,1,0,NOT_CERTIFIED
+5399,,UNKNOWN,0;3,0,3,0,NOT_CERTIFIED
+5400,Buco Trappola Senza Fine,14,0,0,2,0,NOT_CERTIFIED
+5401,Predizione Malevola,14,1,0,2,0,NOT_CERTIFIED
+5402,Invito dello Spirito,14,1,,1,0,NOT_CERTIFIED
+5403,Nutriente Z,14,0,0,2,0,NOT_CERTIFIED
+5404,Caduta,14,0,0,2,0,NOT_CERTIFIED
+5405,Commediante Malvagio,14,0,0,2,0,NOT_CERTIFIED
+5406,Ultimo Turno,14,0,,1,0,NOT_CERTIFIED
+5408,Volstgalph Des,1,1,,1,0,NOT_CERTIFIED
+5410,Signore dei Vampiri,1,1;2,,2,0,NOT_CERTIFIED
+5412,Samurai Sasuke,1,1,,1,0,NOT_CERTIFIED
+5413,Mummia Infetta,1,1,,1,0,NOT_CERTIFIED
+5414,Spirito Polvere Oscura,7,1,,1,0,NOT_CERTIFIED
+5415,Custode Reale,1,1;3,7,3,0,NOT_CERTIFIED
+5416,Mummia Errante,1,3,,1,0,NOT_CERTIFIED
+5417,Grande Dezard,1,3,6,2,0,NOT_CERTIFIED
+5418,Sciame di Scarabei,1,1;3,6;7,4,0,NOT_CERTIFIED
+5419,Sciame di Locuste,1,1;3,6;7,4,0,NOT_CERTIFIED
+5420,Mummia con Ascia Gigante,1,3,7,2,0,NOT_CERTIFIED
+5421,Scorpione dagli 8 Artigli,1,1;3,7,3,0,NOT_CERTIFIED
+5422,Sfinge Guardiana,1,1;3,7,3,0,NOT_CERTIFIED
+5423,Tartaruga Piramide,1,2,,1,0,NOT_CERTIFIED
+5424,Giara Dado,1,1,,1,0,NOT_CERTIFIED
+5425,Dark Scorpion-Scassinatori,1,1,,1,0,NOT_CERTIFIED
+5426,Don Zaloog,1,1,,1,0,NOT_CERTIFIED
+5427,Des Lacooda,1,1;3,7,3,0,NOT_CERTIFIED
+5428,Fushioh Richie,1,1;3,2,3,0,NOT_CERTIFIED
+5429,Uomo Cobra Sakuzy,1,1;3,7,3,0,NOT_CERTIFIED
+5430,Libro della Vita,13,0,3,2,0,NOT_CERTIFIED
+5431,Libro di Taiyou,13,0,7,2,0,NOT_CERTIFIED
+5432,Libro della Luna,13,0,0;1,4,0,NOT_CERTIFIED
+5433,Miraggio d'Incubo,13,1,7,2,0,NOT_CERTIFIED
+5435,Richiamo della Mummia,13,3,6,2,0,NOT_CERTIFIED
+5436,Timidezza,13,0,6,2,0,NOT_CERTIFIED
+5437,Energia Piramide,13,0,0,2,0,NOT_CERTIFIED
+5438,Maschera di Tutan,14,0,1,2,0,NOT_CERTIFIED
+5439,Prova del Viaggiatore,14,0;1,0,3,0,NOT_CERTIFIED
+5440,Sabbie Mobili Senza Fine,14,1,0,2,0,NOT_CERTIFIED
+5441,Maledizione Reale,14,0,1,2,0,NOT_CERTIFIED
+5442,Tetto Acuminato,14,0,0,2,0,NOT_CERTIFIED
+5443,Statua del Malvagio,14,0;2,,2,0,NOT_CERTIFIED
+5444,Bara Oscura,14,0;2,,2,0,NOT_CERTIFIED
+5445,Muro Acuminato,14,1,0,2,0,NOT_CERTIFIED
+5446,Trappola Botola,14,0,0,2,0,NOT_CERTIFIED
+5448,Cupidigia Insaziabile,14,0,1;3,3,0,NOT_CERTIFIED
+5451,Gilford il Fulmine,1,1,,1,0,NOT_CERTIFIED
+5452,Universo Exarion,1,1,,1,0,NOT_CERTIFIED
+5453,Demone Leggendario,1,1,,1,0,NOT_CERTIFIED
+5473,Difesa Toon,14,0;3,0,3,0,NOT_CERTIFIED
+5474,Foglio Illustrativo Toon,13,0,6,2,0,NOT_CERTIFIED
+5475,Stregone Mascherato Toon,6,1,,1,0,NOT_CERTIFIED
+5476,Elfi Gemelli Toon,6,1,,1,0,NOT_CERTIFIED
+5477,Soldato Cannone Toon,6,3,7,2,0,NOT_CERTIFIED
+5479,Carta di Santità,13,0,3,2,0,NOT_CERTIFIED
+5480,Designatore Oscuro,13,0,,1,0,NOT_CERTIFIED
+5482,Maestro dei Burattini,1,1,,1,0,NOT_CERTIFIED
+5483,Gernia,1,2,,1,0,NOT_CERTIFIED
+5484,Newdoria,1,2,,1,0,NOT_CERTIFIED
+5485,Signore del Veleno,1,2,,1,0,NOT_CERTIFIED
+5486,Incantesimo del Dolore,13,0,,1,0,NOT_CERTIFIED
+5489,Helpoemer,1,2,,1,0,NOT_CERTIFIED
+5490,Soldato Nascosto,14,0,0,2,0,NOT_CERTIFIED
+5492,Venditore di Bare,14,1,,1,0,NOT_CERTIFIED
+5493,Calamità del Malvagio,14,0,0,2,0,NOT_CERTIFIED
+5496,Golem di Lava,1,1,,1,0,NOT_CERTIFIED
+5497,Sollievo del Mostro,14,0,,1,0,NOT_CERTIFIED
+5498,Duplicazione di Macchine,13,0,6,2,0,NOT_CERTIFIED
+5499,Jeroid Oscuro,1,1,,1,0,NOT_CERTIFIED
+5505,Controlla-Avversario,13,0,3,2,0,NOT_CERTIFIED
+5509,Spia - Custode di Tombe,1,1,,1,0,NOT_CERTIFIED
+5510,Maledizione - Custode di Tombe,1,1,,1,0,NOT_CERTIFIED
+5511,Guardia - Custode di Tombe,1,1,,1,0,NOT_CERTIFIED
+5514,Sorvegliante - Custode di Tombe,1,2,1,2,0,NOT_CERTIFIED
+5515,Comandante - Custode di Tombe,1,1,,1,0,NOT_CERTIFIED
+5516,Cannoniere - Custode di Tombe,1,3,7,2,0,NOT_CERTIFIED
+5517,Assalitore - Custode di Tombe,1,1,,1,0,NOT_CERTIFIED
+5518,Un Uomo con Wdjat,1,1,,1,0,NOT_CERTIFIED
+5519,Cavaliere Mistico dello Sciacallo,1,1,,1,0,NOT_CERTIFIED
+5520,Un Gatto della Sfortuna,1,1,,1,0,NOT_CERTIFIED
+5521,Nave Yomi,1,2,,1,0,NOT_CERTIFIED
+5522,Saggio Falco Alato,1,1,,1,0,NOT_CERTIFIED
+5523,Un Gufo della Fortuna,1,1,,1,0,NOT_CERTIFIED
+5524,Malia di Shabti,1,2,,1,0,NOT_CERTIFIED
+5525,Giara Cobra,1,1,,1,0,NOT_CERTIFIED
+5526,Spirito Mietitore,1,1,,1,0,NOT_CERTIFIED
+5528,Mietitore dell' Incubo,3,1,,1,0,NOT_CERTIFIED
+5529,Mischia Carte,13,3,,1,0,NOT_CERTIFIED
+5530,Ragionando,13,0,2,2,0,NOT_CERTIFIED
+5531,Camera Oscura dell' Incubo,13,1,2,2,0,NOT_CERTIFIED
+5532,Differente Capsula Dimensionale,13,0,7,2,0,NOT_CERTIFIED
+5533,Necrovalle,13,0,6,2,0,NOT_CERTIFIED
+5534,Lanciarazzi,13,0,,1,0,NOT_CERTIFIED
+5535,Geroglifico Litografo,13,0,7,2,0,NOT_CERTIFIED
+5536,Sindrome Serpente Oscuro,13,,7,1,0,NOT_CERTIFIED
+5537,Terraformare,13,0,2,2,0,NOT_CERTIFIED
+5538,Stendardo del Coraggio,13,,2,1,0,NOT_CERTIFIED
+5539,Metamorfosi,13,0,6,2,0,NOT_CERTIFIED
+5540,Tributo Reale,13,0,7,2,0,NOT_CERTIFIED
+5541,Quiz Invertito,13,0,,1,0,NOT_CERTIFIED
+5542,Maledizione dell'Invecchiamento,14,0,,1,0,NOT_CERTIFIED
+5543,Pistola Dietro la Porta,14,0,1,2,0,NOT_CERTIFIED
+5544,Frattura Raigeki,14,0,0,2,0,NOT_CERTIFIED
+5546,Strategia di Disturbo,14,0,,1,0,NOT_CERTIFIED
+5547,Trappola del Cancellino,14,0,1,2,0,NOT_CERTIFIED
+5548,Rito dello Spirito,14,0,0,2,0,NOT_CERTIFIED
+5549,Zona di Non Aggressione,14,0,0,2,0,NOT_CERTIFIED
+5550,Tribù D.,14,0,,1,0,NOT_CERTIFIED
+5552,Y-Testa Drago,8,3,6,2,0,NOT_CERTIFIED
+5553,XY-Cannone Drago,3,3,6,2,0,NOT_CERTIFIED
+5555,Z-Carro Armato Metallico,8,3,6,2,0,NOT_CERTIFIED
+5556,XYZ-Cannone Drago,3,3,6,2,0,NOT_CERTIFIED
+5557,Fune Spirituale,14,0,0,2,0,NOT_CERTIFIED
+5558,Cavaliere del Re,1,1,,1,0,NOT_CERTIFIED
+5560,Teletrasportatore,14,0;2,1,3,0,NOT_CERTIFIED
+5561,Zombie Goblin,1,1;2,,2,0,NOT_CERTIFIED
+5564,Lekunga,1,3,6,2,0,NOT_CERTIFIED
+5574,Duplicazione dei Cloni,14,0,0,2,0,NOT_CERTIFIED
+5575,Riduzione del Costo,13,0,2,2,0,NOT_CERTIFIED
+5582,Drago Nero-Pece,8,3,6,2,0,NOT_CERTIFIED
+5583,Kiryu,8,3,6,2,0,NOT_CERTIFIED
+5584,Comandante Decaduto,1,1,,1,0,NOT_CERTIFIED
+5585,Tigre Zombie,8,1;3,6,3,0,NOT_CERTIFIED
+5587,Secondo Goblin,8,3,6,2,0,NOT_CERTIFIED
+5588,Orchidea Vampirica,1,1,,1,0,NOT_CERTIFIED
+5589,Rampicante Des,8,1;3,6,3,0,NOT_CERTIFIED
+5590,Bestia Fiammeggiante,8,1;3,6,3,0,NOT_CERTIFIED
+5591,Bestia Congelante,8,1;3,6,3,0,NOT_CERTIFIED
+5592,Cavalcatore di Unioni,1,3,,1,0,NOT_CERTIFIED
+5593,Bestia Folle D.D.,1,1,,1,0,NOT_CERTIFIED
+5596,Robot Soccorritore,1,1,,1,0,NOT_CERTIFIED
+5597,Giara Dimensionale,1,1,,1,0,NOT_CERTIFIED
+5598,Grande Ladro Spettrale,1,1,,1,0,NOT_CERTIFIED
+5599,Roulette Russa,1,3,3,2,0,NOT_CERTIFIED
+5600,Paladino del Drago Bianco,5,1;3,6,3,0,NOT_CERTIFIED
+5601,Rituale del Drago Bianco,13,0,3,2,0,NOT_CERTIFIED
+5602,Avamposto,13,3,6,2,0,NOT_CERTIFIED
+5603,Degradazione,13,0,,1,0,NOT_CERTIFIED
+5604,Attacco Combinato,13,0,5,2,0,NOT_CERTIFIED
+5606,Unità d'Azione Autonoma,13,0,3,2,0,NOT_CERTIFIED
+5607,Intruglio dell'Anziano,13,0,2;6,3,0,NOT_CERTIFIED
+5608,Scommessa,13,0,6,2,0,NOT_CERTIFIED
+5609,Nucleo Oscuro,13,0,3,2,0,NOT_CERTIFIED
+5610,Armatura di Oro Raro,13,0,6,2,0,NOT_CERTIFIED
+5611,,UNKNOWN,0,,1,0,NOT_CERTIFIED
+5612,Spirito Kishido,13,,2,1,0,NOT_CERTIFIED
+5613,Pupazzo da Tributo,13,0,3,2,0,NOT_CERTIFIED
+5614,Cannone a Onde Soniche,13,3,7,2,0,NOT_CERTIFIED
+5615,Rivoluzione di Massa,14,0,6,2,0,NOT_CERTIFIED
+5616,Tuono del Sovrano,14,0,0,2,0,NOT_CERTIFIED
+5617,Scudo Magico Tipo-8,14,0,1,2,0,NOT_CERTIFIED
+5618,Pioggia di Meteore,14,0,4,2,0,NOT_CERTIFIED
+5619,Ananas Esplosivo,14,0,0,2,0,NOT_CERTIFIED
+5620,Arma Segreta,14,0,0,2,0,NOT_CERTIFIED
+5621,Doppione,14,0,0,2,0,NOT_CERTIFIED
+5623,Formazione per l'Unione,14,0,1,2,0,NOT_CERTIFIED
+5624,Buco Trappola Adesivo,14,0,0,2,0,NOT_CERTIFIED
+5625,XZ-Cannone Carrarmato,3,3,6,2,0,NOT_CERTIFIED
+5626,YZ-Drago Carrarmato,3,3,6,2,0,NOT_CERTIFIED
+5627,Ordini di Attacco Finale,14,,0,1,0,NOT_CERTIFIED
+5628,Paladino Oscuro,3,3,1,2,0,NOT_CERTIFIED
+5630,Assorbimento Magico,13,,2,1,0,NOT_CERTIFIED
+5631,Esplosione a Onde Soniche,13,0,6,2,0,NOT_CERTIFIED
+5632,Santuario Demoniaco,13,0,3,2,0,NOT_CERTIFIED
+5646,Cerbottaniera Amazoness,1,1,,1,0,NOT_CERTIFIED
+5648,Abile Mago Bianco,1,3,6,2,0,NOT_CERTIFIED
+5649,Abile Mago Nero,1,3,6,2,0,NOT_CERTIFIED
+5650,Mago Apprendista,1,1;2,,2,0,NOT_CERTIFIED
+5651,Anziano Mago Vendicativo,1,1,,1,0,NOT_CERTIFIED
+5653,Marionetta Magica,1,3,,1,0,NOT_CERTIFIED
+5654,Cavaliere Pixie,1,2,,1,0,NOT_CERTIFIED
+5655,Breaker il Guerriero Magico,1,1;3,6,3,0,NOT_CERTIFIED
+5656,Mandragola Pianta Magica,1,1,,1,0,NOT_CERTIFIED
+5657,Scienziato Magico,1,3,,1,0,NOT_CERTIFIED
+5658,Biblioteca Reale Magica,1,3,6,2,0,NOT_CERTIFIED
+5660,Virus Infetta-Tribù,1,3,6,2,0,NOT_CERTIFIED
+5661,Des Koala,1,1,,1,0,NOT_CERTIFIED
+5662,Dark Scorpion - Cliff il Rimuovi Trappole,1,1,,1,0,NOT_CERTIFIED
+5663,Mercante Magico,1,1,,1,0,NOT_CERTIFIED
+5664,Koitsu,8,3,6,2,0,NOT_CERTIFIED
+5667,Gatto Nero dalla Coda Bianca,1,1,,1,0,NOT_CERTIFIED
+5668,Pietra del Potere Nero-Pece,14,0;3,6,3,0,NOT_CERTIFIED
+5669,Colpo Big-Bang,13,0,3,2,0,NOT_CERTIFIED
+5670,Concentrazione,13,0,6,2,0,NOT_CERTIFIED
+5671,Sterminatore,13,3,7,3,0,NOT_CERTIFIED
+5672,Occhio di Senri,13,1,7,2,0,NOT_CERTIFIED
+5673,Emblema dell'Ammazza Draghi,13,0,6,2,0,NOT_CERTIFIED
+5674,Ladro di Giare,13,0,1,2,0,NOT_CERTIFIED
+5675,Il mio Corpo come Scudo,13,0,,1,0,NOT_CERTIFIED
+5676,Ordinando Libri di Magia,13,0,,1,0,NOT_CERTIFIED
+5677,Cannone Magico a Megatoni,13,0,6,2,0,NOT_CERTIFIED
+5678,Pugno Distruttivo Continuo,13,,7,1,0,NOT_CERTIFIED
+5679,Magia Spossante,14,0,,1,0,NOT_CERTIFIED
+5680,Libro di Magia Nascosto,14,0,0,2,0,NOT_CERTIFIED
+5681,Ripristino Miracoloso,14,0,0,2,0,NOT_CERTIFIED
+5683,Disarmo,14,0,0,2,0,NOT_CERTIFIED
+5684,Anti-Magia,14,0,,1,0,NOT_CERTIFIED
+5685,La Magia Assorbi Vita,14,0,0,2,0,NOT_CERTIFIED
+5686,Poltiglia Rifletti-Metalli,14,0,0;6,3,0,NOT_CERTIFIED
+5687,Bowganian,1,1,,1,0,NOT_CERTIFIED
+5688,Scavo delle Pietre Magiche,13,0,6,2,0,NOT_CERTIFIED
+5695,Granadora,1,1;2,,2,0,NOT_CERTIFIED
+5697,"Shinato, Re di un Livello Superiore",5,1,,1,0,NOT_CERTIFIED
+5698,Cavaliere Fiamma Oscura,3,2,,1,0,NOT_CERTIFIED
+5699,Cavaliere Miraggio,1,1,,1,0,NOT_CERTIFIED
+5700,Drago Berserk,1,1,,1,0,NOT_CERTIFIED
+5701,Exodia Necross,1,1,,1,0,NOT_CERTIFIED
+5703,Evocatore dell'Arsenale,1,1,,1,0,NOT_CERTIFIED
+5706,Guardiano Elma,1,1,,1,0,NOT_CERTIFIED
+5707,Guardiano Ceal,1,3,6,2,0,NOT_CERTIFIED
+5709,Guardiano Baou,1,1,,1,0,NOT_CERTIFIED
+5711,Guardiano Tryce,1,2,,1,0,NOT_CERTIFIED
+5715,Disperazione dall'Oscurità,1,2,,1,0,NOT_CERTIFIED
+5717,Paura dall'Oscurità,1,2,,1,0,NOT_CERTIFIED
+5718,Dark Scorpion - Chick il Codardo,1,1,,1,0,NOT_CERTIFIED
+5719,Signora Guerriera D.D.,1,1,,1,0,NOT_CERTIFIED
+5721,Arca di Shinato,13,0,3,2,0,NOT_CERTIFIED
+5722,Un Accordo col Signore Oscuro,13,0,0,2,0,NOT_CERTIFIED
+5723,Contratto con Exodia,13,0,6,2,0,NOT_CERTIFIED
+5724,Pugnale a Farfalla - Elma,13,0;2,3,3,0,NOT_CERTIFIED
+5725,Arco della Stella Cadente - Ceal,13,0,3,2,0,NOT_CERTIFIED
+5726,Ascia Gravitazionale - Grarl,13,0,3,2,0,NOT_CERTIFIED
+5727,Flamberga Spezza-Malvagi - Baou,13,0,3,2,0,NOT_CERTIFIED
+5728,Bacchetta del Silenzio - Kay'est,13,0,3,2,0,NOT_CERTIFIED
+5729,Spade Gemelle Irradianti - Tryce,13,0,6,2,0,NOT_CERTIFIED
+5730,Carte Preziose dall'Aldilà,13,1,7,2,0,NOT_CERTIFIED
+5731,Bacchetta dell'Occhio della mente,13,0,,1,0,NOT_CERTIFIED
+5732,Fata della Sorgente,13,0,6,2,0,NOT_CERTIFIED
+5733,Grazie dei Token,13,0,0,2,0,NOT_CERTIFIED
+5735,Zona Anti-Magia,13,,7,1,0,NOT_CERTIFIED
+5736,Cancello dell'Altra Dimensione,13,0;2,,2,0,NOT_CERTIFIED
+5737,Difensore Incrollabile,14,0,0,2,0,NOT_CERTIFIED
+5738,Trio Ojama,14,0,1,2,0,NOT_CERTIFIED
+5739,Ladro dell'Arsenale,14,0,0,2,0,NOT_CERTIFIED
+5740,Risucchia Abilità,14,0,0,2,0,NOT_CERTIFIED
+5741,Riposo Eterno Definitivo,14,0,0,2,0,NOT_CERTIFIED
+5743,Ruba-Anime,13,0,3,2,0,NOT_CERTIFIED
+5752,Dimensione Magica,13,0,0,2,0,NOT_CERTIFIED
+5753,Giudizio del Faraone,14,0,,1,0,NOT_CERTIFIED
+5754,Amicizia,13,0,,1,0,NOT_CERTIFIED
+5755,Unità,13,0,0,2,0,NOT_CERTIFIED
+5756,Cavaliere Mago Nero,1,1,,1,0,NOT_CERTIFIED
+5757,Titolo di Cavaliere,13,0,6,2,0,NOT_CERTIFIED
+5758,Masso del Saggio,13,0,6,2,0,NOT_CERTIFIED
+5764,Samurai Sasuke #2,1,3,,1,0,NOT_CERTIFIED
+5765,Dark Scorpion - Gorg il Forte,1,1,,1,0,NOT_CERTIFIED
+5766,Dark Scorpion - Meanae la Spina,1,1,,1,0,NOT_CERTIFIED
+5767,Marron Cane Fantastico,1,2,,1,0,NOT_CERTIFIED
+5769,Kotetsu Fabbro del Ferro,1,1,,1,0,NOT_CERTIFIED
+5771,Mefist il Generale Infernale,1,1,,1,0,NOT_CERTIFIED
+5775,Arcidemone Torre della Morte,1,2,0,2,0,NOT_CERTIFIED
+5776,Arcidemone Regina Infernale,1,1,,1,0,NOT_CERTIFIED
+5779,Parassita Metallico - Lunatite,8,3,6,2,0,NOT_CERTIFIED
+5780,Tsukuyomi,7,1,,1,0,NOT_CERTIFIED
+5781,Leggendario Signore delle Fiamme,5,3,6,2,0,NOT_CERTIFIED
+5782,Maestro Oscuro - Zorc,5,3,6,2,0,NOT_CERTIFIED
+5783,Prova del Fuoco,13,0,3,2,0,NOT_CERTIFIED
+5784,Contratto con l'Abisso,13,0,3,2,0,NOT_CERTIFIED
+5785,Contratto col Maestro Oscuro,13,0,3,2,0,NOT_CERTIFIED
+5786,Cadere in Disgrazia,13,0;1,3,3,0,NOT_CERTIFIED
+5787,Scacco Matto,13,0,6,2,0,NOT_CERTIFIED
+5788,Conto alla Rovescia,13,0,7,2,0,NOT_CERTIFIED
+5789,Giuramento degli Arcidemoni,13,3,3,2,0,NOT_CERTIFIED
+5790,Raduno dei Dark Scorpion,13,0,6,2,0,NOT_CERTIFIED
+5791,Pandemonio,13,0;1,6,3,0,NOT_CERTIFIED
+5792,Altare dei Tributi,14,0,6,2,0,NOT_CERTIFIED
+5793,Anima Congelata,14,0,0,2,0,NOT_CERTIFIED
+5794,Cicatrice di Guerra,14,0,0,2,0,NOT_CERTIFIED
+5795,Attacco Combinato Dark Scorpion,14,0,6,2,0,NOT_CERTIFIED
+5796,Ruggito dell'Arcidemone,14,0,0,2,0,NOT_CERTIFIED
+5797,Ritira il Dado,14,0,,1,0,NOT_CERTIFIED
+5798,Dissoluzione Magica,14,0,1,2,0,NOT_CERTIFIED
+5799,Armatura Sakuretsu,14,0,0,2,0,NOT_CERTIFIED
+5800,Raggio della Speranza,14,0,0,2,0,NOT_CERTIFIED
+5803,Pinguino dell'Incubo,1,1,,1,0,NOT_CERTIFIED
+5810,Chiron il Saggio,1,3,6,2,0,NOT_CERTIFIED
+5816,Ninja Cremisi,1,1,,1,0,NOT_CERTIFIED
+5817,Ninja Fulmineo,1,2;3,,2,0,NOT_CERTIFIED
+5818,Lucertola Folata,1,1,,1,0,NOT_CERTIFIED
+5819,Spirito dell'Anfora dell'Avidità,1,1,,1,0,NOT_CERTIFIED
+5820,Chopman il Fuorilegge Disperato,1,1,,1,0,NOT_CERTIFIED
+5821,Samurai Sasuke #3,1,1,,1,0,NOT_CERTIFIED
+5822,Navicella Spia D.D.,1,2,,1,0,NOT_CERTIFIED
+5824,Freed il Viandante Coraggioso,1,3,,1,0,NOT_CERTIFIED
+5825,Goblin Allenatore,1,1,,1,0,NOT_CERTIFIED
+5826,Sciamano del Chaos,1,1,,1,0,NOT_CERTIFIED
+5828,Gustaph Predone del Chaos,1,3,6,2,0,NOT_CERTIFIED
+5829,Inferno,1,1,,1,0,NOT_CERTIFIED
+5830,Fenrir,1,1,,1,0,NOT_CERTIFIED
+5831,Gigantes,1,2,,1,0,NOT_CERTIFIED
+5832,Silpheed,1,2,,1,0,NOT_CERTIFIED
+5833,Stregone del Chaos,1,3,6,2,0,NOT_CERTIFIED
+5835,Soldato dell'Oscuro Desiderio - Emissario dell'Inizio,1,1;3,6,3,0,NOT_CERTIFIED
+5836,Shuriken Fuhma,13,0;2,6,3,0,NOT_CERTIFIED
+5837,Cuore del Perdente,13,1,7,2,0,NOT_CERTIFIED
+5838,Natura Selvaggia,13,0,4,2,0,NOT_CERTIFIED
+5839,Uragano Ojama Delta!!,13,0,6,2,0,NOT_CERTIFIED
+5840,Inciampare,13,1,7,2,0,NOT_CERTIFIED
+5841,Fine del Chaos,13,0,2;3,3,0,NOT_CERTIFIED
+5842,Avidità del Chaos,13,0,6,2,0,NOT_CERTIFIED
+5843,Designatore D.D.,13,0,,1,0,NOT_CERTIFIED
+5844,Confine D.D.,13,,7,1,0,NOT_CERTIFIED
+5845,Riciclo,13,1,,1,0,NOT_CERTIFIED
+5846,Seme Primordiale,13,0,,1,0,NOT_CERTIFIED
+5847,Rombo di Tuono,13,0,,1,0,NOT_CERTIFIED
+5848,Distorsione Dimensionale,13,0,,1,0,NOT_CERTIFIED
+5849,Ricarica,13,0,3,2,0,NOT_CERTIFIED
+5850,Assorbi Anime,13,1,2,2,0,NOT_CERTIFIED
+5851,Grande Incendio,14,0,1,2,0,NOT_CERTIFIED
+5852,Bombardamento delle Rovine,14,0,0,2,0,NOT_CERTIFIED
+5853,Sigillo Maledetto della Magia Proibita,14,0,1,2,0,NOT_CERTIFIED
+5854,Torre di Babele,14,1,0,2,0,NOT_CERTIFIED
+5855,Crollo Spaziale,14,0,0,2,0,NOT_CERTIFIED
+5856,Sparizione a Catena,14,0,0,2,0,NOT_CERTIFIED
+5857,Assenza di Gravità,14,0,0,2,0,NOT_CERTIFIED
+5858,Forza Riflessa Oscura,14,0,0,2,0,NOT_CERTIFIED
+5859,Risucchio di Energia,14,0,0,2,0,NOT_CERTIFIED
+5860,Drago Imperatore del Chaos - Emissario della Fine,1,3,7,2,0,NOT_CERTIFIED
+5877,Algae Infuocate,1,2,,1,0,NOT_CERTIFIED
+5878,La Cosa nel Cratere,1,2,,1,0,NOT_CERTIFIED
+5879,Zombie Fuso,1,1,,1,0,NOT_CERTIFIED
+5880,Mago Nero del Chaos,1,1,,1,0,NOT_CERTIFIED
+5881,Manticora dell'Oscurità,1,2,,1,0,NOT_CERTIFIED
+5882,Uccello Furtivo,1,1;3,7,3,0,NOT_CERTIFIED
+5883,Gru Sacra,1,1,,1,0,NOT_CERTIFIED
+5885,Tartaruga Don,1,1,,1,0,NOT_CERTIFIED
+5886,Lucertola Mongolfiera,1,1;2,,2,0,NOT_CERTIFIED
+5888,Iper Testa-Martello,1,1,,1,0,NOT_CERTIFIED
+5890,Fiore Contraerea,1,3,,1,0,NOT_CERTIFIED
+5891,Fata delle Spine,1,1,,1,0,NOT_CERTIFIED
+5892,Principessa Insetto,1,1,,1,0,NOT_CERTIFIED
+5895,Levia-Dragone - Dedalo,1,3,6,2,0,NOT_CERTIFIED
+5896,Orca Mega-Fortezza dell'Oscurità,1,3,6,2,0,NOT_CERTIFIED
+5899,Joan Angelo Custode,1,1,,1,0,NOT_CERTIFIED
+5900,Manju dalle Diecimila Mani,1,1,,1,0,NOT_CERTIFIED
+5901,Getsu Fuhma,1,1,,1,0,NOT_CERTIFIED
+5902,Ryu Kokki,1,1,,1,0,NOT_CERTIFIED
+5903,Spolverino del Grifone,13,0,,1,0,NOT_CERTIFIED
+5904,Agnelli Dispersi,13,0,7,2,0,NOT_CERTIFIED
+5905,Schiacciare,13,0,3,2,0,NOT_CERTIFIED
+5906,Fusione Dimensionale,13,0,3,2,0,NOT_CERTIFIED
+5907,Dedizione alla Luce e all'Oscurità,13,0,6,2,0,NOT_CERTIFIED
+5908,Recupero,13,0,6,2,0,NOT_CERTIFIED
+5909,Pillola dell'Ultra Evoluzione,13,0,,1,0,NOT_CERTIFIED
+5910,Inno alla Terra,13,0,3,2,0,NOT_CERTIFIED
+5911,Whistle Insetto di Giada,13,0,6,2,0,NOT_CERTIFIED
+5912,Anello Distruttivo,14,0,0,2,0,NOT_CERTIFIED
+5913,Specchio del Demone,14,0,1,2,0,NOT_CERTIFIED
+5914,Dispositivo di Salvataggio Obbligatorio,14,0,0,2,0,NOT_CERTIFIED
+5915,Emerge un Eroe,14,0,0,2,0,NOT_CERTIFIED
+5916,Pulsante di Auto-Distruzione,14,0,0,2,0,NOT_CERTIFIED
+5918,Vattene Ladruncolo!,14,1,0,2,0,NOT_CERTIFIED
+5919,Trapianto di DNA,14,0,0,2,0,NOT_CERTIFIED
+5920,Zombie Ladro,14,1,0,2,0,NOT_CERTIFIED
+5921,Disturbi Meccanici,14,0,1,2,0,NOT_CERTIFIED
+5927,Soldato dell'Abisso,1,3,6,2,0,NOT_CERTIFIED
+5930,Martello dell'Inferno,1,1,,1,0,NOT_CERTIFIED
+5931,Emes l'Infinità,1,1,,1,0,NOT_CERTIFIED
+5932,Assalitore D.D.,1,1,,1,0,NOT_CERTIFIED
+5933,Teva,1,1,,1,0,NOT_CERTIFIED
+5935,Teschio di Zoma,14,0;2,0,3,0,NOT_CERTIFIED
+5943,Sei al Massimo,1,1,,1,0,NOT_CERTIFIED
+5944,Macchina Pericolosa TIPO 6,13,1,7,2,0,NOT_CERTIFIED
+5945,Sesto Senso,14,0,3,2,0,NOT_CERTIFIED
+5951,L'Agente del Giudizio - Saturno,1,3,6,2,0,NOT_CERTIFIED
+5952,L'Agente della Saggezza - Mercurio,1,1,,1,0,NOT_CERTIFIED
+5953,L'Agente della Creazione - Venere,1,3,6,2,0,NOT_CERTIFIED
+5956,Torre d'Ossa Assorbi-Anima,1,1,,1,0,NOT_CERTIFIED
+5957,Uomo-Calcio,1,1,,1,0,NOT_CERTIFIED
+5958,Lady Vampira,1,1,,1,0,NOT_CERTIFIED
+5960,Avatar dell'Anfora,1,3,6,2,0,NOT_CERTIFIED
+5961,Maestro Leggendario Jujitsu,1,1,,1,0,NOT_CERTIFIED
+5962,KA-2 Forbici della Morte,1,1,,1,0,NOT_CERTIFIED
+5963,Scavatore a Punte,1,1,,1,0,NOT_CERTIFIED
+5964,Drago Sputafuoco,1,3,6,2,0,NOT_CERTIFIED
+5965,Zaborg il Monarca del Tuono,1,1,,1,0,NOT_CERTIFIED
+5966,Libellula Atomica,1,2,,1,0,NOT_CERTIFIED
+5970,Disco-Combattente,1,1,,1,0,NOT_CERTIFIED
+5971,Arciere Arcano della Foresta,1,3,,1,0,NOT_CERTIFIED
+5972,Lady Ninja Yae,1,3,6,2,0,NOT_CERTIFIED
+5974,Drago Ondata Solare,1,1,,1,0,NOT_CERTIFIED
+5975,Maga Bianca Pikeru,1,1,,1,0,NOT_CERTIFIED
+5976,Archlord Zerato,1,3,6,2,0,NOT_CERTIFIED
+5977,Armatura Cammuffamento-Ottico,13,0,3,2,0,NOT_CERTIFIED
+5978,Wok Mistico,13,0,1,2,0,NOT_CERTIFIED
+5979,Soffio Esplosivo di Distruzione,13,0,6,2,0,NOT_CERTIFIED
+5980,Mostro-Cancello,13,0,6,2,0,NOT_CERTIFIED
+5981,Cambio-Arma,13,1,7,2,0,NOT_CERTIFIED
+5982,Il Santuario nel Cielo,13,0,6,2,0,NOT_CERTIFIED
+5983,Terremoto,13,0,7,2,0,NOT_CERTIFIED
+5984,Talismano del Sigilla-Trappole,13,0,7,2,0,NOT_CERTIFIED
+5985,Goblin Furtivo,13,0,2,2,0,NOT_CERTIFIED
+5986,Fuoco di Ritorno,14,1,0,2,0,NOT_CERTIFIED
+5987,Micro Raggio,14,0,0,2,0,NOT_CERTIFIED
+5988,Luce del Giudizio,14,0,,1,0,NOT_CERTIFIED
+5989,Talismano del Sigilla-Magia,14,0,0,2,0,NOT_CERTIFIED
+5990,Muro della Luce Rivelatrice,14,0,0,2,0,NOT_CERTIFIED
+5991,Raggio Solare,14,0,0,2,0,NOT_CERTIFIED
+5992,Arte della Trasformazione Ninjitsu,14,0,,1,0,NOT_CERTIFIED
+5993,Luce del Richiamo,14,0,3,2,0,NOT_CERTIFIED
+5994,Scudo Prosciugante,14,0,0,2,0,NOT_CERTIFIED
+5995,Spezza-Armatura,14,0,1,2,0,NOT_CERTIFIED
+5996,Mazera DeVille,1,1,,1,0,NOT_CERTIFIED
+6000,Marshmallon,1,1,,1,0,NOT_CERTIFIED
+6001,Cavaliere della Scoperta del Teschio,1,1,,1,0,NOT_CERTIFIED
+6003,Esplosione dello Scudo,13,0,3,2,0,NOT_CERTIFIED
+6004,Demoni Gemelli,1,2,1,2,0,NOT_CERTIFIED
+6005,Il Ritorno dello Zombie,1,2,,1,0,NOT_CERTIFIED
+6006,Cadavere di Yata-Garasu,14,0,1;6,3,0,NOT_CERTIFIED
+6007,Vetri di Marshmallon,13,,7,1,0,NOT_CERTIFIED
+6010,Invito dello Spirito della Terra,14,0,,1,0,NOT_CERTIFIED
+6024,Spirito del Faraone,1,1,,1,0,NOT_CERTIFIED
+6026,Apparizione Aswan,1,1,,1,0,NOT_CERTIFIED
+6028,Guardia Nubiana,1,1,,1,0,NOT_CERTIFIED
+6029,Cacciatore di Eredità,1,1,,1,0,NOT_CERTIFIED
+6030,Tapiro del Deserto,1,1,,1,0,NOT_CERTIFIED
+6031,Scommettitore della Sabbia,1,3,6,2,0,NOT_CERTIFIED
+6032,Lacooda 3 Gobbe,1,3,6,2,0,NOT_CERTIFIED
+6033,Cavaliere Fantasma dello Sciacallo,1,1,,1,0,NOT_CERTIFIED
+6034,Ragazzo dal Cielo,1,1,,1,0,NOT_CERTIFIED
+6035,Statua dell'Elefante della Benedizione,1,2,,1,0,NOT_CERTIFIED
+6036,Statua dell'Elefante del Disastro,1,2,,1,0,NOT_CERTIFIED
+6037,Evocatore di Spiriti,1,1,,1,0,NOT_CERTIFIED
+6038,Emissario dell'Aldilà,1,2,,1,0,NOT_CERTIFIED
+6041,Mummia Rigenerante,1,2,,1,0,NOT_CERTIFIED
+6042,Assalitore Notturno,1,1;2,,2,0,NOT_CERTIFIED
+6043,Scaglia-Uomo Tro,1,3,,1,0,NOT_CERTIFIED
+6044,Re delle Paludi,1,2,2,2,0,NOT_CERTIFIED
+6046,Uragano Speciale,13,0,3,2,0,NOT_CERTIFIED
+6047,Ordine di Carica,13,0,,1,0,NOT_CERTIFIED
+6048,Spada del Mangia-Anima,13,0,,1,0,NOT_CERTIFIED
+6049,Barriera di Polvere,13,,6,1,0,NOT_CERTIFIED
+6050,Inverti Anima,13,0,6,2,0,NOT_CERTIFIED
+6051,Economia della Magia,13,,2,1,0,NOT_CERTIFIED
+6052,Benedizioni del Nilo,13,1,7,2,0,NOT_CERTIFIED
+6053,7,13,0;2,7,3,0,NOT_CERTIFIED
+6054,Livello Limite - Area B,13,,7,1,0,NOT_CERTIFIED
+6055,Stanza Prova Incantesimo,13,0,2,2,0,NOT_CERTIFIED
+6056,La Legge della Normalità,13,0,6,2,0,NOT_CERTIFIED
+6057,Attacco Mago Nero,13,0,6,2,0,NOT_CERTIFIED
+6058,Attaccante Delta,13,0,,1,0,NOT_CERTIFIED
+6059,Energia Più Mille,13,0,6,2,0,NOT_CERTIFIED
+6060,Potere del Triangolo,13,0,6,2,0,NOT_CERTIFIED
+6061,Il Terzo Sarcofago,13,0,,1,0,NOT_CERTIFIED
+6062,Il Secondo Sarcofago,13,0,,1,0,NOT_CERTIFIED
+6063,Il Primo Sarcofago,14,1,0,2,0,NOT_CERTIFIED
+6064,Gong del Destino,14,0,,1,0,NOT_CERTIFIED
+6066,Tattica Ondata-Umana,14,1,0,2,0,NOT_CERTIFIED
+6067,Maledizione di Anubis,14,0,0;3,3,0,NOT_CERTIFIED
+6068,Sole del Deserto,14,0,7,2,0,NOT_CERTIFIED
+6069,Rimbalzo Mortale,14,1,0,2,0,NOT_CERTIFIED
+6070,Labirinto dell'Incubo,14,1,0,2,0,NOT_CERTIFIED
+6071,Resurrezione dell'Anima,14,0,0,2,0,NOT_CERTIFIED
+6072,Ordine di Schianto,14,0,,1,0,NOT_CERTIFIED
+6076,"Gandra, il Drago della Distruzione",1,1;3,,2,0,NOT_CERTIFIED
+6078,Ritorno dall'Altra Dimensione,14,0,3,2,0,NOT_CERTIFIED
+6079,Piramide di Luce,14,,0,1,0,NOT_CERTIFIED
+6082,Drago Lucente Occhi Blu,1,3,1,2,0,NOT_CERTIFIED
+6083,Cavaliere Familiare,1,2,,1,0,NOT_CERTIFIED
+6085,Peten il Clown Oscuro,1,2,,1,0,NOT_CERTIFIED
+6086,Stregone della Magia Oscura,1,3,1,2,0,NOT_CERTIFIED
+6087,Andro-Sfinge,1,1,,1,0,NOT_CERTIFIED
+6088,Sfinge Teleia,1,1,,1,0,NOT_CERTIFIED
+6089,Theinen la Grande Sfinge,1,1;2,,2,0,NOT_CERTIFIED
+6090,Tempesta Infernale,13,0,0,2,0,NOT_CERTIFIED
+6092,Watapon,1,2,,1,0,NOT_CERTIFIED
+6097,Insetto Finale LV1,1,1,,1,0,NOT_CERTIFIED
+6098,Horus il Drago della Fiamma Oscura LV4,1,1,,1,0,NOT_CERTIFIED
+6099,Horus il Drago della Fiamma Oscura LV6,1,1,,1,0,NOT_CERTIFIED
+6100,Horus il Drago della Fiamma Oscura LV8,1,3,1,2,0,NOT_CERTIFIED
+6101,Mimic Oscuro LV1,1,1,,1,0,NOT_CERTIFIED
+6102,Mimic Oscuro LV3,1,2,,1,0,NOT_CERTIFIED
+6103,Spadaccino Mistico LV2,1,1,,1,0,NOT_CERTIFIED
+6104,Spadaccino Mistico LV4,1,1,,1,0,NOT_CERTIFIED
+6105,Drago Armato LV3,1,1,,1,0,NOT_CERTIFIED
+6106,Drago Armato LV5,1,1;3,6,3,0,NOT_CERTIFIED
+6107,Drago Armato LV7,1,3,6,2,0,NOT_CERTIFIED
+6109,Cucciolo di Occhi-Rossi,1,3,2;6,3,0,NOT_CERTIFIED
+6110,Malice Bambola del Testamento,1,2,,1,0,NOT_CERTIFIED
+6111,Sasuke Maestro Ninja,1,1,,1,0,NOT_CERTIFIED
+6112,Seduzione di Rafflesia,1,1,,1,0,NOT_CERTIFIED
+6113,Giovane Promessa del Baseball,1,3,7,2,0,NOT_CERTIFIED
+6114,Mobius il Monarca Glaciale,1,1,,1,0,NOT_CERTIFIED
+6115,Drago Elementale,1,1,,1,0,NOT_CERTIFIED
+6117,Insetto Ululante,1,2,,1,0,NOT_CERTIFIED
+6118,Drago Mascherato,1,2,,1,0,NOT_CERTIFIED
+6122,Insetto Mangia-Nobiluomini,1,1,,1,0,NOT_CERTIFIED
+6124,Hade-Hane,1,1,,1,0,NOT_CERTIFIED
+6126,Re Ojama,3,1,,1,0,NOT_CERTIFIED
+6129,Industria Oscura della Produzione di Massa,13,0,6,2,0,NOT_CERTIFIED
+6130,Lancio del Martello,13,0,3,2,0,NOT_CERTIFIED
+6131,Memoria Cancellata,13,0,0,2,0,NOT_CERTIFIED
+6132,Designatore dell'Abisso,13,0,,1,0,NOT_CERTIFIED
+6133,Livello Superiore!,13,0,6,2,0,NOT_CERTIFIED
+6134,Esplosione di Fuoco Infernale,13,0,6,2,0,NOT_CERTIFIED
+6135,Il Cimitero nella Quarta Dimensione,13,0,6,2,0,NOT_CERTIFIED
+6136,Venditori di Battaglia,13,1,7,2,0,NOT_CERTIFIED
+6137,Piccola Onda Grande Onda,13,0,3,2,0,NOT_CERTIFIED
+6138,Arma Fusione,13,0,3,2,0,NOT_CERTIFIED
+6139,Arma Rituale,13,0,3,2,0,NOT_CERTIFIED
+6140,Schernire,14,0,0,2,0,NOT_CERTIFIED
+6141,Fine Definitiva,14,0,,1,0,NOT_CERTIFIED
+6142,Barriera dello Spirito,14,,0,1,0,NOT_CERTIFIED
+6143,Arte della Liberazione Ninjitsu,14,0,,1,0,NOT_CERTIFIED
+6144,Nebbia del Crollo,14,,0,1,0,NOT_CERTIFIED
+6145,Recessione Pesante,14,0,0,2,0,NOT_CERTIFIED
+6146,Avidità,14,1,,1,0,NOT_CERTIFIED
+6147,Scontro Mentale,14,0,,1,0,NOT_CERTIFIED
+6148,Bomba-Cimitero,14,0,0,2,0,NOT_CERTIFIED
+6149,Mistica Barriera della Vita,14,0,0;1,3,0,NOT_CERTIFIED
+6151,Congegno Verde,1,1,,1,0,NOT_CERTIFIED
+6153,Roccaforte della Fortezza Movente,14,0,0,2,0,NOT_CERTIFIED
+6155,Congegno Rosso,1,1,,1,0,NOT_CERTIFIED
+6156,Congegno Giallo,1,1,,1,0,NOT_CERTIFIED
+6158,Magia dell'Inganno 4,13,0,,1,0,NOT_CERTIFIED
+6159,Ascia Frantumata,14,0,,1,0,NOT_CERTIFIED
+6160,Blockman,1,3,6,2,0,NOT_CERTIFIED
+6162,Spadaccino Silente LV3,1,1,,1,0,NOT_CERTIFIED
+6164,Spadaccino Silente LV5,1,1,,1,0,NOT_CERTIFIED
+6167,Mago Silente LV4,1,1,,1,0,NOT_CERTIFIED
+6168,Circolo del Mago,14,0,0,2,0,NOT_CERTIFIED
+6169,Croce del Mago,13,0,,1,0,NOT_CERTIFIED
+6176,Il Creatore,1,3,6,2,0,NOT_CERTIFIED
+6177,Il Creatore Incarnato,1,3,6,2,0,NOT_CERTIFIED
+6178,Insetto Finale LV3,1,1,,1,0,NOT_CERTIFIED
+6179,Spadaccino Mistico LV6,1,1,,1,0,NOT_CERTIFIED
+6181,Piattaforma di Supporto per Mezzi Pesanti,8,3,6,2,0,NOT_CERTIFIED
+6182,Mago Elementale,1,1,,1,0,NOT_CERTIFIED
+6184,Roc dalla Valle della Nebbia,1,2,,1,0,NOT_CERTIFIED
+6185,Samurai Sasuke #4,1,1,,1,0,NOT_CERTIFIED
+6189,Folletto della Fiamma Infuriato,1,1,,1,0,NOT_CERTIFIED
+6190,Thestalos il Monarca della Tempesta di Fuoco,1,1,,1,0,NOT_CERTIFIED
+6197,L'Anima di Gaia il Combustibile Collettivo,1,1;3,6,3,0,NOT_CERTIFIED
+6198,Volpe di Fuoco,1,2,,1,0,NOT_CERTIFIED
+6199,Grande Nucleo,1,1,,1,0,NOT_CERTIFIED
+6201,Dekoichi la Locomotiva da Battaglia Incantata,1,1,,1,0,NOT_CERTIFIED
+6202,A-Team: Unità Disponi-Trappole,1,3,1,2,0,NOT_CERTIFIED
+6203,Homunculus l'Essere Alchemico,1,3,,1,0,NOT_CERTIFIED
+6204,Lama Oscura il Cavaliere del Drago,3,1,,1,0,NOT_CERTIFIED
+6205,Re Mokey Mokey,3,2,,1,0,NOT_CERTIFIED
+6206,Magia in Serie,13,0,1,2,0,NOT_CERTIFIED
+6207,Terreno di Caccia delle Arpie,13,0;1,6,3,0,NOT_CERTIFIED
+6208,Scintilla d'Estasi Triangolare,13,0,6,2,0,NOT_CERTIFIED
+6209,Amuleto del Comando,13,0;2,3,3,0,NOT_CERTIFIED
+6210,Flint,13,0;2,6,3,0,NOT_CERTIFIED
+6211,Esplosione Mokey Mokey,13,,7,1,0,NOT_CERTIFIED
+6212,Torna all'Inizio,13,0,3,2,0,NOT_CERTIFIED
+6213,Mostro Reincarnato,13,0,6,2,0,NOT_CERTIFIED
+6214,Balista d'Assedio,13,0,,1,0,NOT_CERTIFIED
+6215,Alleggerire il Carico,13,3,,1,0,NOT_CERTIFIED
+6216,Dispersione di Malignità,13,0,0,2,0,NOT_CERTIFIED
+6217,Ira Divina,14,0,1,2,0,NOT_CERTIFIED
+6218,Xing Zhen Hu,14,0,0,2,0,NOT_CERTIFIED
+6219,Metamorfosi Rara,14,0,1,2,0,NOT_CERTIFIED
+6220,Frutto degli Studi di Kozaky,14,0,0,2,0,NOT_CERTIFIED
+6221,Haxorz Mentale,14,0,0,2,0,NOT_CERTIFIED
+6222,Fuh-Rin-Ka-Zan,14,0,0,2,0,NOT_CERTIFIED
+6223,Esplosione a Catena,14,,0,1,0,NOT_CERTIFIED
+6224,Cerchio Incantatore di Pikeru,14,0,1,2,0,NOT_CERTIFIED
+6225,Purificazione Magica,14,0,0,2,0,NOT_CERTIFIED
+6226,Barriera Astrale,14,0;3,0,3,0,NOT_CERTIFIED
+6227,Fuoco di Copertura,14,0,0,2,0,NOT_CERTIFIED
+6229,Portone del Castello,1,3,7,2,0,NOT_CERTIFIED
+6231,Sigillo del Possessore,13,0,6,2,0,NOT_CERTIFIED
+6236,Fenice Sacra di Nephtys,1,1;2,,2,0,NOT_CERTIFIED
+6237,Arcidiacono di Nephtys,1,3,6,2,0,NOT_CERTIFIED
+6238,Insetto Finale LV5,1,1,,1,0,NOT_CERTIFIED
+6239,Grandmarg Monarca della Terra,1,1,,1,0,NOT_CERTIFIED
+6241,Demone Elementale,1,1,,1,0,NOT_CERTIFIED
+6242,Panda Maji-Gire,1,1,,1,0,NOT_CERTIFIED
+6243,Gatto-Matatabi,1,3,,1,0,NOT_CERTIFIED
+6244,Behemoth il Re degli Animali,1,1,,1,0,NOT_CERTIFIED
+6246,Campione Canguro,1,1,,1,0,NOT_CERTIFIED
+6247,Iena,1,2,,1,0,NOT_CERTIFIED
+6248,Coniglio Lama,1,1,,1,0,NOT_CERTIFIED
+6249,Marron Cane Meccanico,1,2,,1,0,NOT_CERTIFIED
+6250,Mago del Sangue,1,3,6,2,0,NOT_CERTIFIED
+6251,Spadaccino Sacro - Gearfried il Cavaliere di Ferro,1,1,,1,0,NOT_CERTIFIED
+6254,Golem Guardiano,1,1;3,7,3,0,NOT_CERTIFIED
+6255,Abare Ushioni,1,3,6,2,0,NOT_CERTIFIED
+6256,La LUCE - Creatura Sigillo Fusione,1,3,6,2,0,NOT_CERTIFIED
+6257,L' OSCURITÀ - Creatura Sigillo Fusione,1,3,6,2,0,NOT_CERTIFIED
+6258,La TERRA - Creatura Sigillo Fusione,1,3,6,2,0,NOT_CERTIFIED
+6261,Uccello di Fuoco,1,1,,1,0,NOT_CERTIFIED
+6262,Gatto da Soccorso,1,3,6,2,0,NOT_CERTIFIED
+6263,Manipola Mente,1,1,,1,0,NOT_CERTIFIED
+6264,Drago Mitraglia,3,3,6,2,0,NOT_CERTIFIED
+6265,Re Dragone,3,3,6,2,0,NOT_CERTIFIED
+6266,Una Piuma di Fenice,13,0,3,2,0,NOT_CERTIFIED
+6267,Fauci Velenose,13,1,2,2,0,NOT_CERTIFIED
+6268,Spade Mistificatrici,13,0,7,2,0,NOT_CERTIFIED
+6269,Colpo di Lancia Spinale,13,1,7,2,0,NOT_CERTIFIED
+6270,Rimozione della Restrizione,13,0,6,2,0,NOT_CERTIFIED
+6271,Terreno Centrifugo,13,0;1,6,3,0,NOT_CERTIFIED
+6272,Stipulazione di un Contratto,13,0,3,2,0,NOT_CERTIFIED
+6273,Ri-Fusione,13,0,3,2,0,NOT_CERTIFIED
+6274,La Grande Marcia degli Animali,13,0,0,2,0,NOT_CERTIFIED
+6275,Contrattacco Incrociato,14,0,0,2,0,NOT_CERTIFIED
+6277,Penalità,14,0,0,2,0,NOT_CERTIFIED
+6278,Ruggito Minaccioso,14,0,0,2,0,NOT_CERTIFIED
+6279,Esplosione di Ali della Fenice,14,0,0,2,0,NOT_CERTIFIED
+6280,Buon Contabile Goblin,14,0,3,2,0,NOT_CERTIFIED
+6281,Scambio di Anima della Bestia,14,0,5,2,0,NOT_CERTIFIED
+6282,Assalto al Quartier Generale,14,0,0,2,0,NOT_CERTIFIED
+6283,Esplosione D.D.,14,0,2,2,0,NOT_CERTIFIED
+6284,Virus Devasta Deck,14,0,0,2,0,NOT_CERTIFIED
+6285,Esplosione Elementale,14,0,,1,0,NOT_CERTIFIED
+6286,Potente Cessate il Fuoco,14,0,,1,0,NOT_CERTIFIED
+6287,Maledizione del Vampiro,1,2,,1,0,NOT_CERTIFIED
+6288,Attacco Unito,13,0,,1,0,NOT_CERTIFIED
+6289,Succhiasangue,1,1,,1,0,NOT_CERTIFIED
+6291,Occhio Dominante,13,0,6,2,0,NOT_CERTIFIED
+6293,Genesi Vampira,1,3,6,2,0,NOT_CERTIFIED
+6298,Kaibaman,1,3,6,2,0,NOT_CERTIFIED
+6302,Macchinario Soldato,1,1,,1,0,NOT_CERTIFIED
+6303,Macchinario Difensore,1,1,,1,0,NOT_CERTIFIED
+6307,Comandante Covington,1,3,6,2,0,NOT_CERTIFIED
+6308,Forza del Macchinario,1,3,,1,0,NOT_CERTIFIED
+6314,Kuriboh Alato,1,2,,1,0,NOT_CERTIFIED
+6318,Scorpione del Millennio,1,1,,1,0,NOT_CERTIFIED
+6322,Criosfinge,1,1,,1,0,NOT_CERTIFIED
+6323,Cannoni d'Intercettazione Moai,1,3,7,2,0,NOT_CERTIFIED
+6325,Golem Pupazzo,1,1,,1,0,NOT_CERTIFIED
+6326,Tomba Ohja,1,1,,1,0,NOT_CERTIFIED
+6327,Golem Mina,1,2,,1,0,NOT_CERTIFIED
+6330,Statua Guardiana,1,1;3,7,3,0,NOT_CERTIFIED
+6331,Verme Medusa,1,1;3,7,3,0,NOT_CERTIFIED
+6332,Sopravvissuto D.D.,1,2,,1,0,NOT_CERTIFIED
+6333,Il Guardiano Medio Scudo,1,3,7,2,0,NOT_CERTIFIED
+6334,Ninja Bianco,1,1,,1,0,NOT_CERTIFIED
+6335,Aussa l'Ammaliatrice della Terra,1,1,,1,0,NOT_CERTIFIED
+6336,Eria l'Ammaliatrice dell'Acqua,1,1,,1,0,NOT_CERTIFIED
+6337,Hiita l'Ammaliatrice del Fuoco,1,1,,1,0,NOT_CERTIFIED
+6338,Wynn l'Ammaliatrice del Vento,1,1,,1,0,NOT_CERTIFIED
+6341,Re dei Servitori del Teschio,1,2,,1,0,NOT_CERTIFIED
+6342,Reshef l'Entità Oscura,5,3,3,2,0,NOT_CERTIFIED
+6344,Uomo Alato della Fiamma Eroe Elementale,3,1,,1,0,NOT_CERTIFIED
+6345,Gigante del Tuono Eroe Elementale,3,3,6,2,0,NOT_CERTIFIED
+6346,Dono del Martirio,13,0,6,2,0,NOT_CERTIFIED
+6347,Doppio Attacco,13,0,,1,0,NOT_CERTIFIED
+6348,Carica Batterie,13,0,3,2,0,NOT_CERTIFIED
+6349,Colpo Kaminote,13,0,,1,0,NOT_CERTIFIED
+6350,Benedizione di Doriado,13,0,3,2,0,NOT_CERTIFIED
+6351,Rituale Finale degli Antichi,13,0,3,2,0,NOT_CERTIFIED
+6352,Cintura Nera Leggendaria,13,0;1,,2,0,NOT_CERTIFIED
+6353,Unità al Nitro,13,0;2,6,3,0,NOT_CERTIFIED
+6354,Ombre Danzanti,13,3,7,2,0,NOT_CERTIFIED
+6355,Formazione Impenetrabile,13,0,,1,0,NOT_CERTIFIED
+6356,Segnale dell'Eroe,14,0,0,2,0,NOT_CERTIFIED
+6357,Seconda Vista di Pikeru,14,0,0,2,0,NOT_CERTIFIED
+6358,Esplosione del Campo Minato,14,0,,1,0,NOT_CERTIFIED
+6359,Bottone dell'Auto-Distruzione di Kozaky,14,0;1,,2,0,NOT_CERTIFIED
+6360,Depolimerizzazione,14,0,0,2,0,NOT_CERTIFIED
+6361,Laboratorio Converti-Livello,14,0,2,2,0,NOT_CERTIFIED
+6362,Bombardamento di Rocce,14,0,0,2,0,NOT_CERTIFIED
+6364,Festival dei Segnalini,14,0,0,2,0,NOT_CERTIFIED
+6365,Statuto Blocca-Magia,14,0,1,2,0,NOT_CERTIFIED
+6366,Resa Reale,14,0,1,2,0,NOT_CERTIFIED
+6368,Imperatore della Fiamma Infernale,1,1,,1,0,NOT_CERTIFIED
+6374,"Ishzark, il Cavaliere Sacro",1,1,,1,0,NOT_CERTIFIED
+6376,Signore dei Draghi dell'Oceano - Neo Dedalo,1,3,6,2,0,NOT_CERTIFIED
+6380,Babbuino Verde Difensore della Foresta,1,2,,1,0,NOT_CERTIFIED
+6384,Patroid,1,3,6,2,0,NOT_CERTIFIED
+6387,Drillroid,1,1,,1,0,NOT_CERTIFIED
+6388,UFOroid,1,2,,1,0,NOT_CERTIFIED
+6391,Wroughtweiller,1,2,,1,0,NOT_CERTIFIED
+6392,Catapultatore Oscuro,1,1;3,6,3,0,NOT_CERTIFIED
+6393,Bubbleman Eroe Elementale,1,1,,1,0,NOT_CERTIFIED
+6398,Vincolo di Potere,13,0,6,2,0,NOT_CERTIFIED
+6399,Grattacielo,13,0,6,2,0,NOT_CERTIFIED
+6400,Sacerdote Evocatore,1,1;3,6,3,0,NOT_CERTIFIED
+6406,Kuriboh Alato LV10,1,3,0,2,0,NOT_CERTIFIED
+6407,Ali Trascendentali,13,0,0,2,0,NOT_CERTIFIED
+6408,Bubble-Scambio,13,0,,1,0,NOT_CERTIFIED
+6409,Pistola Spark,13,0;3,,2,0,NOT_CERTIFIED
+6410,Vandalgyon il Darkruler,1,1;2,,2,0,NOT_CERTIFIED
+6414,Mago Cibernetico,1,3,6,2,0,NOT_CERTIFIED
+6417,Cyber Arcidemone,1,1,,1,0,NOT_CERTIFIED
+6419,B.E.S. Nucleo Cristallino,1,1;3,3,3,0,NOT_CERTIFIED
+6420,Kozaky Gigante,1,2,,1,0,NOT_CERTIFIED
+6422,Ailin Anima Protettrice,8,3,6,2,0,NOT_CERTIFIED
+6423,Doitsu,8,3,6,2,0,NOT_CERTIFIED
+6424,Rana Des,1,1,,1,0,NOT_CERTIFIED
+6425,T.A.D.P.O.L.E.,1,2,,1,0,NOT_CERTIFIED
+6426,Rana Velenosa,1,2,,1,0,NOT_CERTIFIED
+6429,Curran Maga d'Ebano,1,1,,1,0,NOT_CERTIFIED
+6430,D.D.M. - Maestro dall'Altra Dimensione,1,3,6,2,0,NOT_CERTIFIED
+6431,Recupera Fusione,13,0,6,2,0,NOT_CERTIFIED
+6432,Fusione Miracolo,13,0,6,2,0,NOT_CERTIFIED
+6433,Specchio del Drago,13,0,6,2,0,NOT_CERTIFIED
+6434,Caduta del Sistema,13,0,,1,0,NOT_CERTIFIED
+6435,Gracchiare Des,13,0,6,2,0,NOT_CERTIFIED
+6436,Anfora della Generosità,13,0,3,2,0,NOT_CERTIFIED
+6437,Spia di Shien,13,0,,1,0,NOT_CERTIFIED
+6438,Dardi Infuocati,14,0,0,2,0,NOT_CERTIFIED
+6439,Arte Spirituale della Terra - Kurogane,14,0,5,2,0,NOT_CERTIFIED
+6440,Arte Spirituale dell'Acqua - Aoi,14,0,1,2,0,NOT_CERTIFIED
+6441,Arte Spirituale del Fuoco - Kurenai,14,0,0,2,0,NOT_CERTIFIED
+6442,Arte Spirituale del Vento - Miyabi,14,0,1,2,0,NOT_CERTIFIED
+6443,Compare un Antagonista!,14,0,0,2,0,NOT_CERTIFIED
+6444,Esplosione Magica,14,0,0,2,0,NOT_CERTIFIED
+6445,Energia Ascendente,14,0,0,2,0,NOT_CERTIFIED
+6446,Buco Trappola D.D.,14,0,0,2,0,NOT_CERTIFIED
+6447,Coscrizione,14,0,5,2,0,NOT_CERTIFIED
+6448,Muro Dimensionale,14,0,0,2,0,NOT_CERTIFIED
+6449,Prepararsi al Contrattacco,14,0;1,,2,0,NOT_CERTIFIED
+6450,Triage,14,0,0,2,0,NOT_CERTIFIED
+6454,"Alkana, il Cavaliere dello Scherzo",3,3,1,2,0,NOT_CERTIFIED
+6456,Gilford la Leggenda,1,1,,1,0,NOT_CERTIFIED
+6457,Signora Guerriera delle Terre Desolate,1,2,,1,0,NOT_CERTIFIED
+6458,Spada Divina - Lama della Fenice,13,0;2,3,3,0,NOT_CERTIFIED
+6459,,UNKNOWN,1,,1,0,NOT_CERTIFIED
+6465,Assalitore con Falce,1,3,,1,0,NOT_CERTIFIED
+6467,Uomo Alato della Fiammata Lucente Eroe Elementale,3,1,,1,0,NOT_CERTIFIED
+6468,Modulazione del Livello,13,0,3,2,0,NOT_CERTIFIED
+6469,Ojamuscoli,13,0,6,2,0,NOT_CERTIFIED
+6470,Ojamagia,13,0;2,,2,0,NOT_CERTIFIED
+6474,Soldato Chthoniano,1,2,,1,0,NOT_CERTIFIED
+6475,W-Catapulta Ala,8,3,6,2,0,NOT_CERTIFIED
+6479,Hydrogeddon,1,1,,1,0,NOT_CERTIFIED
+6480,Oxygeddon,1,2,,1,0,NOT_CERTIFIED
+6481,Drago Acquatico,1,2,,1,0,NOT_CERTIFIED
+6483,VW-Catapulta Tigre,3,3,6,2,0,NOT_CERTIFIED
+6484,VWXYZ-Cannone Drago Catapulta,3,1;3,6,3,0,NOT_CERTIFIED
+6487,Tempesta Eroe Elementale,3,3,6,2,0,NOT_CERTIFIED
+6489,Alleanza Chthoniana,13,0,,1,0,NOT_CERTIFIED
+6491,Colpo di Piuma,13,0,,1,0,NOT_CERTIFIED
+6492,Legame - H2O,13,0,6,2,0,NOT_CERTIFIED
+6493,Polimerizzatore Chthoniano,14,0,0,2,0,NOT_CERTIFIED
+6494,Esplosione Chthoniana,14,0,0,2,0,NOT_CERTIFIED
+6495,Barriera dell'Eroe,14,0,0;1,3,0,NOT_CERTIFIED
+6496,Vento di Piume,14,0,1,2,0,NOT_CERTIFIED
+6498,Tetran B.E.S.,1,1;3,6,3,0,NOT_CERTIFIED
+6499,Nanobreaker,1,1,,1,0,NOT_CERTIFIED
+6501,"Beiige, Avanguardia del Mondo Oscuro",1,2,,1,0,NOT_CERTIFIED
+6502,"Broww, Cacciatore del Mondo Oscuro",1,2,,1,0,NOT_CERTIFIED
+6503,"Brron, Folle Sovrano del Mondo Oscuro",1,1,,1,0,NOT_CERTIFIED
+6504,"Sillva, Signore della Guerra del Mondo Oscuro",1,2,,1,0,NOT_CERTIFIED
+6505,"Goldd, Signore-Wu del Mondo Oscuro",1,2,,1,0,NOT_CERTIFIED
+6506,"Scarr, Scout del Mondo Oscuro",1,2,,1,0,NOT_CERTIFIED
+6511,Giara dell'Avarizia,13,0,6,2,0,NOT_CERTIFIED
+6512,Fulmine del Mondo Oscuro,13,0,3,2,0,NOT_CERTIFIED
+6513,Branch!,13,1,7,2,0,NOT_CERTIFIED
+6514,Assalto del Boss,13,0;1,,2,0,NOT_CERTIFIED
+6515,Cancello del Mondo Oscuro,13,0,0,2,0,NOT_CERTIFIED
+6516,Le Forze dell'Oscurità,14,0,0,2,0,NOT_CERTIFIED
+6517,Accordo Oscuro,14,0,1,2,0,NOT_CERTIFIED
+6518,Perdita Simultanea,14,0,0,2,0,NOT_CERTIFIED
+6519,Fuori Tutti,14,0,0,2,0,NOT_CERTIFIED
+6520,La Lega della Nomenclatura Uniforme,14,0,0,2,0,NOT_CERTIFIED
+6521,Attaccati!,14,0,0,2,0,NOT_CERTIFIED
+6522,Area di Non-Fusione,14,,1,1,0,NOT_CERTIFIED
+6524,Modificatore Corazzato,13,0;1,3,3,0,NOT_CERTIFIED
+6528,Annello dell'Eroe,14,0,0,2,0,NOT_CERTIFIED
+6532,Ondata Magica,13,0;2,7,3,0,NOT_CERTIFIED
+6535,Vapore Curatore Eroe Elementale,3,1,,1,0,NOT_CERTIFIED
+6536,Ritorno di Fiamma,13,0,,1,0,NOT_CERTIFIED
+6537,Distruttore Bubble,13,0,6,2,0,NOT_CERTIFIED
+6538,Illusione Bubble,13,0,,1,0,NOT_CERTIFIED
+6539,Carica Clay,14,0,0,2,0,NOT_CERTIFIED
+6540,Drago Armato LV10,1,3,6,2,0,NOT_CERTIFIED
+6541,Maglio Magico,13,0,3,2,0,NOT_CERTIFIED
+6542,Inferno Evocazione Folle,13,0,0,2,0,NOT_CERTIFIED
+6543,Anello di Difesa,13,0,,1,0,NOT_CERTIFIED
+6544,La Tomba del Risveglio,14,0,0,2,0,NOT_CERTIFIED
+6546,Corpo Misto,13,0,3,2,0,NOT_CERTIFIED
+6550,Drago dalle Corna Bianche,1,1,,1,0,NOT_CERTIFIED
+6563,"Uria, Signore delle Fiamme Ardenti",1,3,6,2,0,NOT_CERTIFIED
+6564,"Hamon, Signore del Tuono Fragoroso",1,1,,1,0,NOT_CERTIFIED
+6565,"Raviel, il Signore dei Fantasmi",1,1;3,6,3,0,NOT_CERTIFIED
+6566,Neo Bubbleman Eroe Elementale,1,1,,1,0,NOT_CERTIFIED
+6567,Ragazza Eroica,1,1,,1,0,NOT_CERTIFIED
+6569,Cyber Drago Laser,1,3,6,2,0,NOT_CERTIFIED
+6571,Coraggio dell'Eroe,13,0,,1,0,NOT_CERTIFIED
+6572,Circolo Magnetico LV2,13,0,6,2,0,NOT_CERTIFIED
+6573,Fabbrica-Ingranaggio Antico,13,0,3,2,0,NOT_CERTIFIED
+6574,Trivella-Ingranaggio Antico,13,0,6,2,0,NOT_CERTIFIED
+6575,Martiri Fantasma,13,0,,1,0,NOT_CERTIFIED
+6576,Boomerang Ciclone,13,0;2,6,3,0,NOT_CERTIFIED
+6577,Unità Generatrice di Fotoni,13,0,3,2,0,NOT_CERTIFIED
+6578,Castello-Ingranaggio Antico,13,,6,1,0,NOT_CERTIFIED
+6580,Ragazzo Miracoloso,14,0,,1,0,NOT_CERTIFIED
+6581,Unità Respingi-Attacco,14,0,0,2,0,NOT_CERTIFIED
+6582,Condensatore di Danno,14,0,0,2,0,NOT_CERTIFIED
+6583,Mappa del Tesoro,14,0,1,2,0,NOT_CERTIFIED
+6584,Spirito Eroe,14,0,,1,0,NOT_CERTIFIED
+6587,Cannone-Ingranaggio Antico,1,3,6,2,0,NOT_CERTIFIED
+6589,Esplosivo Adesivo,1,1,,1,0,NOT_CERTIFIED
+6591,B.E.S. Nucleo Protetto,1,1,,1,0,NOT_CERTIFIED
+6592,Guida D.D.,1,1,,1,0,NOT_CERTIFIED
+6594,Discepolo della Magia Proibita,1,1,,1,0,NOT_CERTIFIED
+6597,Gokipon,1,2,,1,0,NOT_CERTIFIED
+6598,Insetto Silente,1,1,,1,0,NOT_CERTIFIED
+6599,Insetto Sega Elettrica,1,1,,1,0,NOT_CERTIFIED
+6600,Anteatereatingant,1,3,6,2,0,NOT_CERTIFIED
+6602,Doom Dozer,1,1,,1,0,NOT_CERTIFIED
+6603,Rana degli Alberi,1,2,,1,0,NOT_CERTIFIED
+6605,Principessa Pikeru,1,1,,1,0,NOT_CERTIFIED
+6606,Principessa Curran,1,1,,1,0,NOT_CERTIFIED
+6607,Annientatore di Memoria,1,1,,1,0,NOT_CERTIFIED
+6608,Ascendente Malvagio,1,1,,1,0,NOT_CERTIFIED
+6610,Falena di Sabbia,1,2,,1,0,NOT_CERTIFIED
+6611,Excelion - Drago Divino,1,1,,1,0,NOT_CERTIFIED
+6612,"Ruin, Regina dell'Oblio",5,1,,1,0,NOT_CERTIFIED
+6613,"Demise, Re dell'Armageddon",5,3,6,2,0,NOT_CERTIFIED
+6615,Simbolo di Retaggio,13,0,3,2,0,NOT_CERTIFIED
+6616,La Prova delle Principesse,13,0;3,6,3,0,NOT_CERTIFIED
+6617,Fine del Mondo,13,0,3,2,0,NOT_CERTIFIED
+6618,Samsara,13,,2,1,0,NOT_CERTIFIED
+6619,Taglio Karmico,14,0,0,2,0,NOT_CERTIFIED
+6620,Il Prossimo a Scomparire,14,0,0,2,0,NOT_CERTIFIED
+6621,Cambio Generazionale,14,0,,1,0,NOT_CERTIFIED
+6622,Fuoco a Volontà,14,0,,1,0,NOT_CERTIFIED
+6623,Probabilità di Successo 0%,14,0,0,2,0,NOT_CERTIFIED
+6624,Cacciatore di Opzioni,14,0,0,2,0,NOT_CERTIFIED
+6625,Goblin Fuori dalla Padella,14,0,1,2,0,NOT_CERTIFIED
+6626,Malfunzionamento,14,0,1,2,0,NOT_CERTIFIED
+6636,Il Flauto dell'Evocazione di Kuriboh,13,0,0;1,3,0,NOT_CERTIFIED
+6639,Erikshieler Eroe Elementale,3,1,,1,0,NOT_CERTIFIED
+6640,"Exxod, Maestro della Guardia",1,1,,1,0,NOT_CERTIFIED
+6641,Grande Spirito,1,1;3,7,3,0,NOT_CERTIFIED
+6642,Canyon,13,0,6,2,0,NOT_CERTIFIED
+6643,Uomo Alato Selvaggio Eroe Elementale,3,3,6,2,0,NOT_CERTIFIED
+6644,Necro-Sciamano Eroe Elementale,3,1,,1,0,NOT_CERTIFIED
+6647,Helios Duo Megistos,1,2,,1,0,NOT_CERTIFIED
+6648,Helios Tris Megistos,1,2,,1,0,NOT_CERTIFIED
+6654,Dente di Leone,1,2,,1,0,NOT_CERTIFIED
+6658,Signore del Fato - Eroe del Destino,1,2;3,3,3,0,NOT_CERTIFIED
+6659,Capitano Tenace - Eroe del Destino,1,1,,1,0,NOT_CERTIFIED
+6660,Ragazzo Diamante - Eroe del Destino,1,3,6,2,0,NOT_CERTIFIED
+6661,Maestro del Terrore - Eroe del Destino,1,1,,1,0,NOT_CERTIFIED
+6662,Cyber Kirin,1,3,,1,0,NOT_CERTIFIED
+6663,Cyber Fenice,1,2,,1,0,NOT_CERTIFIED
+6665,Cyber Ginnasta,1,3,6,2,0,NOT_CERTIFIED
+6666,Cyber Prima,1,1,,1,0,NOT_CERTIFIED
+6667,Penalità di Difesa,13,0,,1,0,NOT_CERTIFIED
+6668,Prigione della Torre dell'Orologio,13,0;1;2,6,4,0,NOT_CERTIFIED
+6669,Sfortuna,13,0,6,2,0,NOT_CERTIFIED
+6670,Grande Convergenza,13,0,0,3,0,NOT_CERTIFIED
+6671,H - Ho il Cuore in Fiamme,13,0,,1,0,NOT_CERTIFIED
+6672,E - Emergenza,13,0,6,2,0,NOT_CERTIFIED
+6673,R - Retta Giustizia,13,0,6,2,0,NOT_CERTIFIED
+6674,O - Oltre l'Anima,13,0,3,2,0,NOT_CERTIFIED
+6675,HERO Flash!!,13,0,6,2,0,NOT_CERTIFIED
+6676,Ricarica Elementale,14,0,7,2,0,NOT_CERTIFIED
+6677,Distruzione del Destino,14,0,,1,0,NOT_CERTIFIED
+6678,D - Ora,14,0,,1,0,NOT_CERTIFIED
+6679,Destino-Segnale,14,0,,1,0,NOT_CERTIFIED
+6680,D - Scudo,14,0,,1,0,NOT_CERTIFIED
+6681,Risucchio Elementale,14,0,,1,0,NOT_CERTIFIED
+6682,Macro Cosmo,14,0,0,2,0,NOT_CERTIFIED
+6683,Uomofaro,1,1,,1,0,NOT_CERTIFIED
+6684,Victory Viper XX03,1,1,,1,0,NOT_CERTIFIED
+6685,Drago Voltaico Super-Elettromagnetico,1,1,,1,0,NOT_CERTIFIED
+6686,Cucciolo di Drago delle Arpie,1,3,6,2,0,NOT_CERTIFIED
+6687,Senku - Mech Maestoso,1,1,,1,0,NOT_CERTIFIED
+6688,Ohka - Mech Maestoso,1,1,,1,0,NOT_CERTIFIED
+6689,Goryu - Mech Maestoso,1,1,,1,0,NOT_CERTIFIED
+6690,Artemis il Magnanimo,1,1,,1,0,NOT_CERTIFIED
+6691,Cavaliere Reale,1,1,,1,0,NOT_CERTIFIED
+6692,Araldo della Luce Viola,1,2,1,2,0,NOT_CERTIFIED
+6693,Araldo della Luce Verde,1,2,1,2,0,NOT_CERTIFIED
+6694,Layard il Liberatore,1,1,,1,0,NOT_CERTIFIED
+6696,Voltanis il Giudicatore,1,1;2,,2,0,NOT_CERTIFIED
+6697,Cane da Guardia,1,1,,1,0,NOT_CERTIFIED
+6698,Donnola Turbine,1,1,,1,0,NOT_CERTIFIED
+6699,Aussa Impetuosa,1,3,,1,0,NOT_CERTIFIED
+6700,Eria Furiosa,1,3,,1,0,NOT_CERTIFIED
+6701,Hiita Fiammeggiante,1,3,,1,0,NOT_CERTIFIED
+6702,Wynn Tempestosa,1,3,,1,0,NOT_CERTIFIED
+6704,Joe Veloce Uomo Alato,1,1,,1,0,NOT_CERTIFIED
+6705,Trasformazione Celestiale,13,0,,1,0,NOT_CERTIFIED
+6706,Capsula d'Energia,13,0,,1,0,NOT_CERTIFIED
+6707,Spaccatura Dimensionale,13,,7,1,0,NOT_CERTIFIED
+6708,Equalizzatore Vitale,14,0,,1,0,NOT_CERTIFIED
+6709,Attacco Icaro,14,0,0,2,0,NOT_CERTIFIED
+6710,Discesa Miracolosa,14,0,3,2,0,NOT_CERTIFIED
+6711,Seraphim Sintetico,14,1,0,2,0,NOT_CERTIFIED
+6712,Ritorno Forzato,14,0,0,2,0,NOT_CERTIFIED
+6720,"Simorgh, Volatile della Divinità",1,1,,1,0,NOT_CERTIFIED
+6722,Festa Isterica,14,0,6,2,0,NOT_CERTIFIED
+6734,Drago Supremo Chimeratech,3,1,,1,0,NOT_CERTIFIED
+6736,Ambulanceroid,1,1,,1,0,NOT_CERTIFIED
+6737,Cyber Fulminatore di Evocazioni,14,1,0,2,0,NOT_CERTIFIED
+6738,Submarineroid,1,1,,1,0,NOT_CERTIFIED
+6744,Rescueroid Ambulanza,3,1,,1,0,NOT_CERTIFIED
+6745,Rescueroid,1,1,,1,0,NOT_CERTIFIED
+6747,Super Carica,14,0,0,2,0,NOT_CERTIFIED
+6748,Zona di Connessione Vehicroid,13,0,6,2,0,NOT_CERTIFIED
+6749,Garage delle Meraviglie,14,0;2,,2,0,NOT_CERTIFIED
+6752,Maestro di Lame - Eroe del Destino,1,2,0,2,0,NOT_CERTIFIED
+6753,Dasher - Eroe del Destino,1,2;3,,2,0,NOT_CERTIFIED
+6754,Duplicante - Eroe del Destino,1,2,,1,0,NOT_CERTIFIED
+6755,Difensore - Eroe del Destino,1,1,,1,0,NOT_CERTIFIED
+6756,Dispensatore di Paura - Eroe del Destino,1,2,,1,0,NOT_CERTIFIED
+6757,Dogma - Eroe del Destino,1,1,,1,0,NOT_CERTIFIED
+6758,Città Oscura,13,0,6,2,0,NOT_CERTIFIED
+6759,Mausoleo dell'Imperatore,13,0;3,6,3,0,NOT_CERTIFIED
+6761,Catena del Destino,14,0;1,,2,0,NOT_CERTIFIED
+6762,Spirito del Destino,13,0,,1,0,NOT_CERTIFIED
+6763,Miraggio del Destino,14,0,,1,0,NOT_CERTIFIED
+6764,Delfino Crisalide,1,3,6,3,0,NOT_CERTIFIED
+6765,Neos Oscuro Eroe Elementale,3,1;3,6,3,0,NOT_CERTIFIED
+6766,Neos Aqua Eroe Elementale,3,1;3,6,3,0,NOT_CERTIFIED
+6767,Neos Fiammata Eroe Elementale,3,1,,1,0,NOT_CERTIFIED
+6768,Delfino Aqua Neo-Spaziale,1,3,6,2,0,NOT_CERTIFIED
+6772,Pantera Nera Neo-Spaziale,1,3,6,2,0,NOT_CERTIFIED
+6774,Contatto,13,0,6,2,0,NOT_CERTIFIED
+6775,Neo-Spazio,13,0,6,2,0,NOT_CERTIFIED
+6776,Stegosauro Oscuro,1,1,,1,0,NOT_CERTIFIED
+6778,Rallis Volatile delle Stelle,1,1;2,,2,0,NOT_CERTIFIED
+6779,Eroe Fasullo,13,0,6,2,0,NOT_CERTIFIED
+6780,Anima Comune,13,0,6,2,0,NOT_CERTIFIED
+6781,Richiama Magia,13,0;2,,2,0,NOT_CERTIFIED
+6782,Fusione Futura,13,0;1,6,3,0,NOT_CERTIFIED
+6783,Fusione Sovraccarico,13,0,6,2,0,NOT_CERTIFIED
+6797,Uovo Giurassico Miracoloso,1,3,,1,0,NOT_CERTIFIED
+6798,Pterodattilo Nero,1,2,,1,0,NOT_CERTIFIED
+6799,Babycerasaurus,1,2,,1,0,NOT_CERTIFIED
+6800,Alieno Grigio,1,1;2,,2,0,NOT_CERTIFIED
+6802,Alieno Teschio,1,1,,1,0,NOT_CERTIFIED
+6803,Alieno Cacciatore,1,1,,1,0,NOT_CERTIFIED
+6804,Alieno Guerriero,1,2,,1,0,NOT_CERTIFIED
+6805,Alieno Madre,1,1,,1,0,NOT_CERTIFIED
+6806,Gangi'el Orrore Cosmico,1,3,6,2,0,NOT_CERTIFIED
+6807,Muusik'i Disco Volante,1,1,,1,0,NOT_CERTIFIED
+6808,Impronte Circolari nei Campi,14,0,1,2,0,NOT_CERTIFIED
+6809,Le Vie del Destino,14,0,0,2,0,NOT_CERTIFIED
+6810,Bombardamento Orbitale,14,0,1,2,0,NOT_CERTIFIED
+6811,Scavo Fossile,14,0,,1,0,NOT_CERTIFIED
+6812,Raggio Lavacervello,14,0,0,2,0,NOT_CERTIFIED
+6814,Lama Ciclone,13,0;1,,2,0,NOT_CERTIFIED
+6815,Mago Giocattolo,1,1;2,,2,0,NOT_CERTIFIED
+6816,Tiranno Super Conduttore,1,3,,1,0,NOT_CERTIFIED
+6817,Istinto di Caccia,14,0,,1,0,NOT_CERTIFIED
+6818,Istinto di Sopravvivenza,14,0,,1,0,NOT_CERTIFIED
+6819,Pillola dell'Evoluzione Gigante,13,0,,1,0,NOT_CERTIFIED
+6822,Spazzata di Coda,13,0,6,2,0,NOT_CERTIFIED
+6823,Mondo Giurassico,13,0,6,2,0,NOT_CERTIFIED
+6824,Eruzione Vulcanica,14,0,,1,0,NOT_CERTIFIED
+6825,Onda d'Urto Sismica,14,0;2,0,3,0,NOT_CERTIFIED
+6828,,UNKNOWN,,0,1,0,NOT_CERTIFIED
+6956,Bestia Fantasma Pegaso-Tuono,1,2,0,2,0,NOT_CERTIFIED
+6957,Bestia Fantasma Lucertola della Roccia,1,1;2,,2,0,NOT_CERTIFIED

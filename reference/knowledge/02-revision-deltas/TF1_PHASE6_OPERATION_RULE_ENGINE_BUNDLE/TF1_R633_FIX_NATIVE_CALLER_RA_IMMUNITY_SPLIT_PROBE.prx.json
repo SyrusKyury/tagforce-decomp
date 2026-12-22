@@ -1,0 +1,41 @@
+{
+  "revision": "R6.33 fix native caller-RA discrimination in immunity activation/resolution split",
+  "status": "STATIC_ROOT_CAUSE_CONFIRMED; RUNTIME TEST REQUIRED",
+  "input": "TF1_R632_RETIRE_REDUNDANT_E7FD8_IMMUNITY_HOOKS_PROBE.prx",
+  "input_sha256": "d422a4547e7bc29004fedce35e3cb63c6a29f11867655a7c75ba4b6497e7120a",
+  "output": "TF1_R633_FIX_NATIVE_CALLER_RA_IMMUNITY_SPLIT_PROBE.prx",
+  "output_sha256": "16851787849ad653615b63f78a974b9666025149931515a3dd48c07deb7bc0e3",
+  "root_cause": {
+    "R631_bug": "The trampoline tested the live $ra register saved by its own frame. But E7C30/E7EA4 call DF3F0 with jal immediately before the custom hook, so live $ra had already become the internal return address E7C54/E7EC0.",
+    "why_mode_split_never_triggered": "The comparison against E7E88/E7FBC therefore always failed, causing the custom immunity mask to be injected even during activation feasibility.",
+    "native_saved_RA": {
+      "spell_E7C30": "native E7C30 frame saves its true caller RA at native_sp+0x1c",
+      "trap_E7EA4": "native E7EA4 frame saves its true caller RA at native_sp+0x0c"
+    }
+  },
+  "fix": {
+    "spell_trampoline": "0x115ce0",
+    "spell_instruction": "0x115d58: lw t0,0x7c(sp)",
+    "trap_trampoline": "0x115e60",
+    "trap_instruction": "0x115ed8: lw t0,0x6c(sp)",
+    "meaning": "Read the caller RA saved by the native helper frame, not the clobbered live RA."
+  },
+  "expected_runtime": {
+    "test": "Normal Summon Elfo Mistico as the only monster on the field, then activate Dark Hole.",
+    "expected": [
+      "Dark Hole is activatable",
+      "Dark Hole resolves normally",
+      "Elfo Mistico remains on the field due to Spell immunity"
+    ]
+  },
+  "stop_rule": "If this exact runtime test still fails, freeze activation-legality nuance as OPEN and proceed to the next subsystem rather than spending additional live tests.",
+  "audit": {
+    "only_two_instruction_words_changed": true,
+    "relocation_tables_unchanged": true,
+    "R628_stat_filter_preserved": true,
+    "R632_old_direct_E7FD8_hooks_retired": true,
+    "unsafe_R613_hooks_remain_disabled": true,
+    "p_paddr": "0xfc9b0",
+    "file_size": 1513490
+  }
+}

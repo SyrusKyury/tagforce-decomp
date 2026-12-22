@@ -1,0 +1,13 @@
+5D.0 Archetypes PoC: HOST VERIFICATIONS
+- Native/custom archetype TOML parser and registry: PASS
+- Optional key absent and [] = 0 archetypes: PASS
+- Invalid/duplicate/reserved archetype IDs: rejected: PASS
+- Dynamic 5A1 and 5A2 suites: PASS
+- Full host test suite: PASS
+- Native Fusion+Ritual dry-run on user-supplied original EU libduel_eng: PASS
+- 5C0 rental persistence unit suite: PASS
+- Exact E-Emergency Call instruction words on original EU PRX: PASS
+- MIPS assembly syntax using clang --target=mipsel-unknown-elf: PASS
+- 6833 ID and 28316833 password free in six EU original databases: PASS
+- PSPDEV build unavailable here: NOT VERIFIED
+- Runtime PPSSPP gameplay validation: NOT VERIFIED

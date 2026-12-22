@@ -1,0 +1,19 @@
+{
+  "milestone": "5G10.65",
+  "date": "2026-11-14",
+  "base": "5G10.64",
+  "scope": "Normal Summon physical self/other/any; opt-in Lua observe",
+  "original_eu_prx_sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "host": {
+    "lua54_native_identity_fixture": "PASS",
+    "legacy_80_c_lua_cases": "PASS",
+    "negative_observe_specifications": {"passed": 10, "tested": 10},
+    "prior_suites": ["5G10.59_symbolic", "5G10.59_reject_on", "5G10.60", "5G10.61", "5G10.63", "5G10.64_battle", "5G10.64_summon_compare"],
+    "original_prx_opcode_audit": "PASS",
+    "mips32r2_new_producer_compile_with_sdk_prototype_stubs": "PASS",
+    "real_stage_cards": "PASS: 5 HERO + 2 custom",
+    "make_n_all": "PASS"
+  },
+  "not_executed": ["complete PSPDEV docker make all", "PPSSPP execution", "native observer admission during live duel"],
+  "known_limitations": ["other/any only for Normal Summon", "End and battle events PPSSPP still unverified", "Fusion/Ritual provenance not implemented"]
+}

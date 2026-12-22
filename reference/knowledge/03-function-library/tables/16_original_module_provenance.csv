@@ -1,0 +1,23 @@
+﻿name,size_bytes,sha256,source,distribution
+liblabo.prx,33722,6eae8ba974ea4464efe2140c362558d20a7fb99a36887f45f22488172cbb434b,roba.zip!originals/gmodule/liblabo.prx,local reference only; never publish game binaries
+libdeck.prx,176650,ce86d254681028383e8f63f492f735cc84b74a9fb71d4b0436f317fc051aa7d6,roba.zip!originals/gmodule/libdeck.prx,local reference only; never publish game binaries
+libtutorial.prx,64954,04794c722c7a2c38800f4eea3f180953ac352834194867f4137f3e24920f1fce,roba.zip!originals/gmodule/libtutorial.prx,local reference only; never publish game binaries
+libdeck_swap.prx,118650,a1acb6c3ee3d8e683d96d54000e215970403c39820ce107433751ea8183cdb14,roba.zip!originals/gmodule/libdeck_swap.prx,local reference only; never publish game binaries
+libfield.prx,311130,1292c1a32c82f956f0e703d3d9921a199bd30030a3f95d0b6230b99ba8d240c7,roba.zip!originals/gmodule/libfield.prx,local reference only; never publish game binaries
+libduel_mgr.prx,129106,ba1ab5706beb7158c0eecad72ba725915d60fb9fd477c99d3161606161f716f8,roba.zip!originals/gmodule/libduel_mgr.prx,local reference only; never publish game binaries
+librecipe_viewer.prx,56618,cf3831ee9002dc6d5a56075fc5485af63747a8e5f9c1d8b8abe71ca9dead63d2,roba.zip!originals/gmodule/librecipe_viewer.prx,local reference only; never publish game binaries
+liblimitlist.prx,49850,52bc1d75435df9a76cec334fdf566dc4b52084a2e1c314b7b71f014bfc81bdf7,roba.zip!originals/gmodule/liblimitlist.prx,local reference only; never publish game binaries
+libduel_eng.prx,1470794,6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91,roba.zip!originals/gmodule/libduel_eng.prx,local reference only; never publish game binaries
+libduelrecord.prx,32210,0468cd046490e951628490f8e47b19c943645a883348e1b9dd6985e081246aa2,roba.zip!originals/gmodule/libduelrecord.prx,local reference only; never publish game binaries
+libtutoriallist.prx,30250,166c6bcbf5e26d2eae459714a9a6184e1abd16df1fdfd31f976347c931c07047,roba.zip!originals/gmodule/libtutoriallist.prx,local reference only; never publish game binaries
+libshop.prx,156338,c49998ab7fbd42ce466d1ceee47e60959e74f65c9d7cb6bb579ea595b0460b0a,roba.zip!originals/gmodule/libshop.prx,local reference only; never publish game binaries
+libtitle.prx,234170,df14da859c2536a2f415fcae58257ab5c5135376ec3087e9d7fc463298591dbe,roba.zip!originals/gmodule/libtitle.prx,local reference only; never publish game binaries
+libselect_card.prx,126706,677a7ef62dcf1b5805036e7a8ddeddc5feafa710be87240837e0c2a1fb07f64a,roba.zip!originals/gmodule/libselect_card.prx,local reference only; never publish game binaries
+libpassword.prx,41210,9c25a9223d7a485fe0ed83579c7da14bd4379dec639a9771986a6b4a742f4b28,roba.zip!originals/gmodule/libpassword.prx,local reference only; never publish game binaries
+libcharalist.prx,56050,1d4a3ded05b0414c6f529707539051fc1747a83712d6064786bc0eebce2da3e5,roba.zip!originals/gmodule/libcharalist.prx,local reference only; never publish game binaries
+libdeck_tutorial.prx,169554,ea1be50866ffde84a6777471f79d80779e76dd13cde0f52173094f8f6ef511c5,roba.zip!originals/gmodule/libdeck_tutorial.prx,local reference only; never publish game binaries
+libstory.prx,150594,f54991a02b70b5c34bde9bada064b3a71bdbf2cbe3cab9fcef80d85cb11cdbd6,roba.zip!originals/gmodule/libstory.prx,local reference only; never publish game binaries
+libduel_draw.prx,643506,cb757508671f6c40d0f3e258df5b81f35a85da2ea8df5bb14ef06b772b1c6f6d,roba.zip!originals/gmodule/libduel_draw.prx,local reference only; never publish game binaries
+libcardalbum.prx,54898,4ed708ca190d5ecb7998e5802f7677d1a348077ecdd73cdca2db4fadd5658988,roba.zip!originals/gmodule/libcardalbum.prx,local reference only; never publish game binaries
+libconv_machine.prx,53538,40b7c0acebb7e6b2bf91fee86cca4fd894734915bb38ab8593a61a4dfc56fa46,roba.zip!originals/gmodule/libconv_machine.prx,local reference only; never publish game binaries
+libhtml_view.prx,21442,358eaee64ee7fbfba551b2a2dad9ca22dd6c8f51532a137d9268874990b59da7,roba.zip!originals/gmodule/libhtml_view.prx,local reference only; never publish game binaries

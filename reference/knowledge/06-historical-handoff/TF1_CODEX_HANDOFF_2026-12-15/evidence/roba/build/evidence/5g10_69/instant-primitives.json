@@ -1,0 +1,195 @@
+{
+  "evidence": "static EU original instruction and registration checks",
+  "sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "mapping": {
+    "section": ".text",
+    "module_address": 0,
+    "file_offset": 96,
+    "size": 1024536
+  },
+  "anchors": {
+    "0xCA1CC": "0x0C03A0A4",
+    "0xCA1D0": "0x24070001",
+    "0xCA1F0": "0x0C032830",
+    "0xCA398": "0x0C032760",
+    "0xCA39C": "0x2406000F",
+    "0xCA554": "0x2406000B",
+    "0xCA558": "0x0C032760",
+    "0xCA55C": "0x00003821",
+    "0xCA628": "0x2406000D",
+    "0xCA62C": "0x0C032760",
+    "0xCA630": "0x00003821",
+    "0xCA66C": "0x2406000D",
+    "0xCA670": "0x0C032760",
+    "0xCA674": "0x3C070080",
+    "0xCA96C": "0x2406000E",
+    "0xCA970": "0x0C032760",
+    "0xCA974": "0x00003821",
+    "0x7B60C": "0x0C0328DE",
+    "0x7B610": "0x00003821",
+    "0x9C170": "0x0C032982",
+    "0x9C174": "0x02003021",
+    "0x9F39C": "0x0C032993",
+    "0x9F3A0": "0x02003021",
+    "0x7E0DC": "0x0C032A53",
+    "0x7E0E0": "0x02203021",
+    "0xF1C18": "0x90830002",
+    "0xF1C24": "0x30630001",
+    "0xF1C28": "0x240601F4",
+    "0xF1C2C": "0x0C02F4E2",
+    "0xF1C30": "0x00432823",
+    "0xBD390": "0x90870004",
+    "0xBD3A4": "0x94830018",
+    "0xBD47C": "0x94870000",
+    "0xBD49C": "0x00C02821",
+    "0xBD4A0": "0x0C02F52D",
+    "0xBD4A4": "0x00403021",
+    "0xBD55C": "0x0221082A",
+    "0xBD568": "0x3411FFFF",
+    "0xBD578": "0x34420025"
+  },
+  "actions": [
+    {
+      "name": "destroy",
+      "entry": "0xCA1AC",
+      "destination_zone": null,
+      "flags": null,
+      "direct_call_count": 8,
+      "direct_calls": [
+        "0x78134",
+        "0x7B1A8",
+        "0x7B214",
+        "0x7D8D0",
+        "0x889FC",
+        "0x8BB64",
+        "0x8D270",
+        "0x94840"
+      ]
+    },
+    {
+      "name": "banish",
+      "entry": "0xCA378",
+      "destination_zone": 15,
+      "flags": "caller a3 (SDK passes 0)",
+      "direct_call_count": 9,
+      "direct_calls": [
+        "0x5E3E4",
+        "0x5EA4C",
+        "0x7B60C",
+        "0x83A84",
+        "0x854F0",
+        "0x95C08",
+        "0x96088",
+        "0xA184C",
+        "0xF2504"
+      ]
+    },
+    {
+      "name": "return_to_hand",
+      "entry": "0xCA534",
+      "destination_zone": 11,
+      "flags": 0,
+      "direct_call_count": 12,
+      "direct_calls": [
+        "0x7C7E4",
+        "0x8165C",
+        "0x8CF18",
+        "0x8D180",
+        "0x8DE14",
+        "0x8E938",
+        "0x8F8C4",
+        "0x901E4",
+        "0x971A8",
+        "0x9D77C",
+        "0xF2D74",
+        "0xF4A9C"
+      ]
+    },
+    {
+      "name": "return_to_deck_top",
+      "entry": "0xCA608",
+      "destination_zone": 13,
+      "flags": 0,
+      "direct_call_count": 11,
+      "direct_calls": [
+        "0x86610",
+        "0x874B0",
+        "0x884B4",
+        "0x89324",
+        "0x8BBCC",
+        "0x8CEC0",
+        "0x8DFFC",
+        "0x971BC",
+        "0x9C170",
+        "0x9D560",
+        "0xF55A8"
+      ]
+    },
+    {
+      "name": "return_to_deck_bottom",
+      "entry": "0xCA64C",
+      "destination_zone": 13,
+      "flags": 8388608,
+      "direct_call_count": 1,
+      "direct_calls": [
+        "0x9F39C"
+      ]
+    },
+    {
+      "name": "send_to_graveyard",
+      "entry": "0xCA94C",
+      "destination_zone": 14,
+      "flags": 0,
+      "direct_call_count": 5,
+      "direct_calls": [
+        "0x7E0DC",
+        "0x80FF0",
+        "0x8E5AC",
+        "0x96BE8",
+        "0x98604"
+      ]
+    }
+  ],
+  "damage_router": {
+    "entry": "0xBD388",
+    "core": "0xBD4B4",
+    "original_caller": "0xF1C2C",
+    "original_amount": 500,
+    "recipient": "opponent of context controller",
+    "contract": "actual native context, explicit recipient, positive amount; dispatch is not proof of applied damage"
+  },
+  "registrations": [
+    {
+      "file_offset": "0x104F7C",
+      "card_id": 4262,
+      "slot0": "0x7B548"
+    },
+    {
+      "file_offset": "0x103CBC",
+      "card_id": 6212,
+      "slot0": "0x9C114"
+    },
+    {
+      "file_offset": "0x10434C",
+      "card_id": 6442,
+      "slot0": "0x9F338"
+    },
+    {
+      "file_offset": "0x108AA4",
+      "card_id": 4737,
+      "slot0": "0x7DF2C"
+    },
+    {
+      "file_offset": "0x109B3C",
+      "card_id": 6587,
+      "slot0": "0xF1C0C"
+    }
+  ],
+  "limitations": [
+    "No runtime behavior is observed.",
+    "Direct JAL inventory does not prove reachability or enumerate indirect calls.",
+    "Wrapper flag/zone contracts are distinct; send-to-GY is not destruction.",
+    "Top-deck wrapper uses native default deck path; no shuffle/order guarantee added.",
+    "Only authentic native selected monster CardRefs are exposed by the Lua adapter."
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "product_files_unchanged": 186,
+  "plugin_sha256": "79e4caa1082af69b5126a45cb26549773c48f9d3854a7698ead5db65a40a7538",
+  "focused_total": 542,
+  "rea_records": [
+    {
+      "path": "build/evidence/5g10_180/rea-6550-enumerator.json",
+      "evidence_id": "ev_0128ffa7d47db229d1a0461b76fc4eab7448f527157e86696bf5426f44d1e199",
+      "use": "positive boundary evidence"
+    },
+    {
+      "path": "build/evidence/5g10_180/rea-candidate-append.json",
+      "evidence_id": "ev_602ae8d6d18aa0fa910a19a1c1b07bef16fb911294256f2fe28f80744c5521c0",
+      "use": "positive boundary evidence"
+    },
+    {
+      "path": "build/evidence/5g10_180/rea-candidate-tail.json",
+      "evidence_id": "ev_bb4fd104bc7470eb1b95da4a70ef4d07d7efebd401d5740d6d28b1156e08667a",
+      "use": "positive boundary evidence"
+    },
+    {
+      "path": "build/evidence/5g10_180/rea-condition-count.json",
+      "evidence_id": "ev_7d304755a7d9c8519169af714d4a3918e90f788f7ffc76d4d1a93d4155496654",
+      "use": "positive boundary evidence"
+    },
+    {
+      "path": "build/evidence/5g10_180/rea-condition-side.json",
+      "evidence_id": "ev_4c4c704f2ce5c0fa9005840fbe4b54e8a1fca2f9b2f8cfc9ed8d08cd6ffb6d15",
+      "use": "positive boundary evidence"
+    },
+    {
+      "path": "build/evidence/5g10_180/rea-enumerator.json",
+      "evidence_id": "ev_c3c5e1833ce53c8f17e66030d0d04950813666d58c99a068d150bd977bd25a0d",
+      "use": "excluded exploratory wrong-row lead"
+    },
+    {
+      "path": "build/evidence/5g10_180/rea-query-lookup.json",
+      "evidence_id": "ev_81f6193da19b3d8202734f59ff829620fe6294be3bc7fca0ff6a73bad039f468",
+      "use": "positive boundary evidence"
+    }
+  ]
+}

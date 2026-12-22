@@ -1,0 +1,69 @@
+{
+  "revision": "R6.30 focused runtime validation probe - composite Spell/Trap immunity backend (native immunity masks + source-bound stat filtering)",
+  "status": "STATIC_AUDITED; RUNTIME TEST REQUIRED",
+  "input": "R6.29 FULL IMMUNITY BACKEND STATIC PROOF",
+  "input_sha256": "9b03a87ea35c0b2b2235b0570697d7aa2fcad9e560b568390f4bde213db4d4c0",
+  "output_sha256": "852ec8114ac146751f15f77c387b66eeb4f275ea8214441518f90f75dfc53365",
+  "backend_composition": {
+    "R6.28": "source-bound RuntimeEffectRecord stat filter at 0xECD98; skips class 6..13 contribution when source is Spell/Trap and target has corresponding key",
+    "R6.29": "custom keys integrated into native immunity mask producers E7C30/E7EA4 with mask 3 so E7FD8 and direct relation consumers inherit the same answer",
+    "public_semantic_goal": "UNAFFECTED_BY_SPELL_EFFECTS / UNAFFECTED_BY_TRAP_EFFECTS; raw keys remain backend-private"
+  },
+  "hook": {
+    "va": "0x1e828",
+    "semantic": "ON_NORMAL_SUMMON_SUCCESS fallback / R6.3 runtime-proven seam",
+    "trampoline": "0x115ba0",
+    "resume": "0x1e898"
+  },
+  "fixtures": [
+    {
+      "card_id": 4008,
+      "name_it": "Elfo Mistico",
+      "installed_backend_key": "0x6007",
+      "semantic_under_test": "UNAFFECTED_BY_SPELL_EFFECTS"
+    },
+    {
+      "card_id": 5090,
+      "name_it": "Abisso Splendente",
+      "installed_backend_key": "0x6008",
+      "semantic_under_test": "UNAFFECTED_BY_TRAP_EFFECTS"
+    }
+  ],
+  "installation": "C14B4(player,pos,key,class=3 ONLYFACE,value=0) only after successful Normal Summon of the two fixtures. No Monster Set or broad Hand->field lifecycle hook.",
+  "runtime_tests": [
+    {
+      "id": 1,
+      "fixture": "Elfo Mistico",
+      "card": "Stim-Pack",
+      "expected": "Stim-Pack must produce no ATK increase and no later ATK decrease. If TF1 excludes Elfo from selection/activation due to the native immunity mask, record that exact UI behavior; it is also a successful no-effect result."
+    },
+    {
+      "id": 2,
+      "fixture": "Elfo Mistico",
+      "card": "Final Destiny",
+      "expected": "Elfo remains unaffected while ordinary monsters are destroyed; regression/coverage check for direct Spell applicability."
+    },
+    {
+      "id": 3,
+      "fixture": "Abisso Splendente",
+      "card": "Ascia Frantumata / Broken Axe",
+      "expected": "Neither the immediate ATK increase nor the later Standby ATK decrease may affect Abisso."
+    },
+    {
+      "id": 4,
+      "fixture": "generic",
+      "card": "Normal Summon + Monster Set",
+      "expected": "No hand-card pile/loop; R6.13 regression remains absent."
+    }
+  ],
+  "interpretation": "If tests 1-3 pass, direct applicability plus representative persistent/source-bound stat paths are runtime-proven. Do not yet claim mathematically universal immunity across every possible TF1 subsystem without the remaining bypass audit.",
+  "audit": {
+    "prior_relocations_preserved": true,
+    "duplicate_relocations": false,
+    "section_header_overlap": false,
+    "p_paddr": "0xfc9b0",
+    "R628_R629_backend_hooks_preserved": true,
+    "unsafe_R613_hooks_remain_disabled": true,
+    "new_rel_text_entries": 4
+  }
+}

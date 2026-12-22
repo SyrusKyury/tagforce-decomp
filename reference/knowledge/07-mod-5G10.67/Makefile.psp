@@ -1,0 +1,640 @@
+TARGET = build/TF1Effects
+
+PADDING_SIZE ?= 0x400000
+CARD_DIR ?= src/cards
+BUILD_PROFILE ?= additive_stats_class2_probe
+IMAGE_PROBE ?= 0
+IMAGE_SWAP_TEST ?= 0
+PASSWORD_PROBE ?= 0
+PASSWORD_DONOR_TEST ?= 0
+CARD_DB_ENABLE ?= 0
+DYNAMIC_CARDS ?= 0
+LUA_ENGINE ?= 0
+LUA_MINIMAL_TEST ?= 0
+LUA_NATIVE_V2 ?= 0
+LUA_COST_V1 ?= 0
+LUA_RUNTIME_CTX ?= 0
+LUA_FIELD_QUERY ?= 0
+LUA_NATIVE_SELECTION ?= 0
+LUA_LEGACY_SELECTOR_PROBE ?= 0
+LUA_R5_LUA_BRIDGE ?= 0
+NATIVE_RECIPES ?= 0
+RENTAL_PERSIST ?= 0
+NATIVE_ARCHETYPES ?= 0
+IMAGE_NEW_CARD_DONOR ?= 0
+DB_DIAG_HIDE_ID ?= 0
+GRAPHICS_IO ?= 0
+GRAPHICS_RAM_ALIAS ?= 0
+THUMBNAIL_DONOR ?= 0
+THUMB_DIRECT_GIM ?= 0
+EXTERNAL_GIM_PREFLIGHT ?= 0
+GRAPHICS_DECODE_TRACE ?= 0
+FUSION_OBSERVER ?= 0
+FUSION_TRIGGER_PROBE ?= 0
+SUMMON_EVENT_TRACE ?= 0
+FUSION_AB_VARIANT ?= 0
+NATIVE_NORMAL_TRIGGER_PROBE ?= 0
+NORMAL_PROBE_CARD_ID ?= 0
+NATIVE_MULTI_TRIGGER_PROBE ?= 0
+MULTI_PROBE_CARD_ID ?= 0
+NATIVE_TRIGGER_SUBSCRIPTIONS ?= 0
+NATIVE_FLIP_TRIGGER_PROBE ?= 0
+NATIVE_STANDBY_TRIGGER ?= 0
+NATIVE_END_PHASE_TRIGGER ?= 0
+NATIVE_BATTLE_SUBSCRIPTIONS ?= 0
+NATIVE_NORMAL_OTHER ?= 0
+VANILLA_HERO_BATCH ?= 0
+ifneq ($(filter-out 0 1,$(FUSION_AB_VARIANT)),)
+$(error FUSION_AB_VARIANT must be 0 or 1)
+endif
+ifeq ($(SUMMON_EVENT_TRACE),1)
+ifneq ($(FUSION_TRIGGER_PROBE),1)
+$(error SUMMON_EVENT_TRACE=1 requires FUSION_TRIGGER_PROBE=1)
+endif
+endif
+GRAPHICS_DIRECT_GIM ?= 0
+
+# Other card sources remain host-test fixtures; only selected IDs enter the PRX.
+ACTIVE_CARD_IDS ?= 4348
+ACTIVE_NEW_CARD_IDS ?=
+CARD_SRCS := $(sort $(foreach id,$(ACTIVE_CARD_IDS),$(CARD_DIR)/card_$(id).c))
+CARD_OBJS := $(CARD_SRCS:.c=.o)
+NEW_CARD_SRCS := $(sort $(foreach id,$(ACTIVE_NEW_CARD_IDS),src/new_cards/card_$(id).c))
+NEW_CARD_OBJS := $(NEW_CARD_SRCS:.c=.o)
+ifneq ($(strip $(ACTIVE_NEW_CARD_IDS)),)
+CFLAGS_EXTRA_NEW := -DTF1_ENABLE_NEW_CARDS
+endif
+GENERATED_CARD_LIST := build/tf1_cards.inc
+GENERATED_NEW_CARD_LIST := build/tf1_new_cards.inc
+GENERATED_SPELL_GROUPS := build/tf1_spell_groups.inc
+GENERATED_CARD_GROUPS := build/tf1_card_groups.inc
+GENERATED_SECONDARY_ROWS := build/tf1_secondary_rows.inc
+
+OBJS = src/main.o src/exports.o src/abort_stub.o \
+	vendor/pspmodbase/mips.o vendor/pspmodbase/injector.o \
+	src/probe_padding.o src/tf1_new_card.o src/tf1_registry.o src/tf1_candidate_registry.o src/tf1_secondary_registry.o src/tf1_relations.o src/tf1_chain.o src/tf1_resolution.o src/tf1_damage.o src/tf1_state.o src/tf1_capability_extensions.o src/tf1_capability_bridges.o src/tf1_authoring_protocols.o src/tf1_invocation.o src/tf1_position.o src/tf1_control.o src/tf1_counters.o src/tf1_field_set.o src/tf1_targeting.o src/tf1_usage.o src/tf1_restrictions.o src/tf1_restrictions_bridge.o src/tf1_monster_rules.o src/tf1_advanced_effects.o src/tf1_composition_tools.o src/tf1_field_algorithms.o src/tf1_expansion_tools.o src/tf1_extended_tools.o src/tf1_monster_tools.o src/tf1_player_rules.o src/tf1_native_procedures.o src/tf1_resolution_inputs.o src/tf1_field_roles.o src/tf1_dependent_selection.o src/tf1_modes.o src/tf1_deck_tools.o src/tf1_exchange.o src/tf1_hand.o src/tf1_attack.o src/tf1_attack_bridge.o src/tf1_stat_formula.o src/tf1_stat_formula_backend.o src/tf1_equipment_formula.o src/tf1_stat_equipment_bridge.o src/tf1_stat_continuous_bridge.o src/tf1_stats.o src/tf1_stat_bridge.o src/tf1_api.o src/tf1_filters.o src/tf1_spells.o src/tf1_spell_program.o \
+	src/tf1_native_bridge.o src/tf1_v6_bridge.o \
+	$(CARD_OBJS) $(NEW_CARD_OBJS)
+
+ifeq ($(DB_DIAG_HIDE_ID),1)
+ifneq ($(CARD_DB_ENABLE),1)
+$(error DB_DIAG_HIDE_ID=1 requires CARD_DB_ENABLE=1)
+endif
+endif
+ifeq ($(DYNAMIC_CARDS),1)
+ifneq ($(CARD_DB_ENABLE),1)
+$(error DYNAMIC_CARDS=1 requires CARD_DB_ENABLE=1)
+endif
+OBJS += src/tf1_dynamic_cards.o
+CFLAGS_EXTRA_NEW += -DTF1_DYNAMIC_CARDS
+endif
+
+ifeq ($(LUA_NATIVE_V2),1)
+ifneq ($(strip $(ACTIVE_CARD_IDS)),)
+$(error LUA_NATIVE_V2=1 needs ACTIVE_CARD_IDS empty; no card-specific C)
+endif
+ifneq ($(LUA_MINIMAL_TEST),1)
+$(error LUA_NATIVE_V2=1 requires LUA_MINIMAL_TEST=1 for the confirmed 5G2.2 bootstrap)
+endif
+OBJS += src/tf1_lua_native.o
+CFLAGS_EXTRA_NEW += -DTF1_LUA_NATIVE_V2
+ifeq ($(LUA_COST_V1),1)
+CFLAGS_EXTRA_NEW += -DTF1_LUA_COST_V1
+endif
+ifeq ($(LUA_RUNTIME_CTX),1)
+CFLAGS_EXTRA_NEW += -DTF1_LUA_RUNTIME_CTX
+endif
+ifeq ($(LUA_FIELD_QUERY),1)
+OBJS += src/tf1_lua_field.o
+CFLAGS_EXTRA_NEW += -DTF1_LUA_FIELD_QUERY
+endif
+ifeq ($(LUA_NATIVE_SELECTION),1)
+CFLAGS_EXTRA_NEW += -DTF1_LUA_NATIVE_SELECTION
+endif
+ifeq ($(LUA_R5_LUA_BRIDGE),1)
+CFLAGS_EXTRA_NEW += -DTF1_LUA_R5_LUA_BRIDGE
+endif
+ifeq ($(LUA_LEGACY_SELECTOR_PROBE),1)
+CFLAGS_EXTRA_NEW += -DTF1_LUA_LEGACY_SELECTOR_PROBE
+endif
+endif
+
+ifeq ($(LUA_NATIVE_SELECTION),1)
+ifneq ($(LUA_FIELD_QUERY),1)
+$(error LUA_NATIVE_SELECTION requires LUA_FIELD_QUERY=1)
+endif
+ifneq ($(LUA_COST_V1),1)
+$(error LUA_NATIVE_SELECTION requires LUA_COST_V1=1)
+endif
+endif
+ifneq ($(LUA_FIELD_QUERY),0)
+ifneq ($(LUA_RUNTIME_CTX),1)
+$(error LUA_FIELD_QUERY=1 requires LUA_RUNTIME_CTX=1)
+endif
+endif
+
+ifneq ($(LUA_RUNTIME_CTX),0)
+ifneq ($(LUA_NATIVE_V2),1)
+$(error LUA_RUNTIME_CTX=1 requires LUA_NATIVE_V2=1)
+endif
+endif
+
+ifneq ($(LUA_COST_V1),0)
+ifneq ($(LUA_NATIVE_V2),1)
+$(error LUA_COST_V1=1 requires LUA_NATIVE_V2=1)
+endif
+endif
+
+# Optional single, resident Lua VM. No individual effect.prx modules.
+# Pinned vanilla Lua 5.4.9 C sources, downloaded and verified by host.
+ifeq ($(LUA_MINIMAL_TEST),1)
+ifneq ($(LUA_ENGINE),1)
+$(error LUA_MINIMAL_TEST requires LUA_ENGINE=1)
+endif
+ifneq ($(LUA_NATIVE_V2),1)
+ifneq ($(strip $(ACTIVE_CARD_IDS)),4348)
+$(error LUA_MINIMAL_TEST requires ACTIVE_CARD_IDS=4348 unless LUA_NATIVE_V2=1)
+endif
+ifneq ($(CARD_DIR),src/cards_lua)
+$(error LUA_MINIMAL_TEST requires CARD_DIR=src/cards_lua unless LUA_NATIVE_V2=1)
+endif
+endif
+CFLAGS_EXTRA_NEW += -DTF1_LUA_MINIMAL_TEST
+endif
+ifeq ($(LUA_ENGINE),1)
+ifneq ($(DYNAMIC_CARDS),1)
+$(error LUA_ENGINE=1 requires DYNAMIC_CARDS=1)
+endif
+LUA_CORE := lapi lcode lctype ldebug ldo ldump lfunc lgc llex lmem \
+ lobject lopcodes lparser lstate lstring ltable ltm lundump lvm lzio
+LUA_LIBS := lauxlib lbaselib ltablib lstrlib lmathlib lutf8lib
+LUA_OBJECTS := $(addprefix vendor/lua54/,$(addsuffix .o,$(LUA_CORE) $(LUA_LIBS)))
+OBJS += src/tf1_lua_engine.o $(LUA_OBJECTS)
+src/tf1_lua_engine.o: src/tf1_lua_collections.h
+CFLAGS_EXTRA_NEW += -DTF1_LUA_ENGINE
+endif
+ifeq ($(NATIVE_RECIPES),1)
+ifneq ($(DYNAMIC_CARDS),1)
+$(error NATIVE_RECIPES=1 requires DYNAMIC_CARDS=1)
+endif
+OBJS += src/tf1_native_recipes.o
+CFLAGS_EXTRA_NEW += -DTF1_NATIVE_RECIPES
+endif
+ifeq ($(NATIVE_ARCHETYPES),1)
+ifneq ($(DYNAMIC_CARDS),1)
+$(error NATIVE_ARCHETYPES=1 requires DYNAMIC_CARDS=1)
+endif
+CFLAGS_EXTRA_NEW += -DTF1_NATIVE_ARCHETYPES
+endif
+ifeq ($(DYNAMIC_CARDS),1)
+OBJS += src/tf1_archetypes.o
+endif
+ifeq ($(RENTAL_PERSIST),1)
+ifneq ($(CARD_DB_ENABLE),1)
+$(error RENTAL_PERSIST=1 requires CARD_DB_ENABLE=1)
+endif
+OBJS += src/tf1_rental_persist.o
+CFLAGS_EXTRA_NEW += -DTF1_RENTAL_PERSIST
+endif
+ifeq ($(CARD_DB_ENABLE),1)
+ifeq ($(DYNAMIC_CARDS),1)
+ifneq ($(strip $(ACTIVE_NEW_CARD_IDS)),)
+$(error DYNAMIC_CARDS=1 requires ACTIVE_NEW_CARD_IDS empty; definitions come from TOML)
+endif
+else
+ifneq ($(strip $(ACTIVE_NEW_CARD_IDS)),4661)
+$(error CARD_DB_ENABLE=1 legacy mode requires exactly ACTIVE_NEW_CARD_IDS=4661)
+endif
+endif
+ifneq ($(IMAGE_NEW_CARD_DONOR),1)
+$(error CARD_DB_ENABLE=1 requires IMAGE_NEW_CARD_DONOR=1 for H/M fallback)
+endif
+ifeq ($(PASSWORD_DONOR_TEST),1)
+$(error CARD_DB_ENABLE=1 conflicts with PASSWORD_DONOR_TEST=1)
+endif
+OBJS += src/tf1_card_db_overlay.o src/tf1_custom_card_state.o src/tf1_ownership_guard_bridge.o src/tf1_rental_index_bridge.o
+CFLAGS_EXTRA_NEW += -DTF1_CARD_DB_ENABLE
+ifeq ($(DB_DIAG_HIDE_ID),1)
+CFLAGS_EXTRA_NEW += -DTF1_DB_DIAG_HIDE_ID
+endif
+endif
+ifeq ($(IMAGE_NEW_CARD_DONOR),1)
+ifneq ($(IMAGE_PROBE),1)
+$(error IMAGE_NEW_CARD_DONOR=1 requires IMAGE_PROBE=1)
+endif
+ifneq ($(CARD_DB_ENABLE),1)
+$(error IMAGE_NEW_CARD_DONOR=1 requires CARD_DB_ENABLE=1)
+endif
+CFLAGS_EXTRA_NEW += -DTF1_IMAGE_NEW_CARD_DONOR
+endif
+ifeq ($(PASSWORD_DONOR_TEST),1)
+ifneq ($(PASSWORD_PROBE),1)
+$(error PASSWORD_DONOR_TEST=1 requires PASSWORD_PROBE=1)
+endif
+endif
+ifeq ($(PASSWORD_PROBE),1)
+OBJS += src/tf1_password_probe.o src/tf1_password_probe_bridge.o
+CFLAGS_EXTRA_NEW += -DTF1_PASSWORD_PROBE
+ifeq ($(PASSWORD_DONOR_TEST),1)
+CFLAGS_EXTRA_NEW += -DTF1_PASSWORD_DONOR_TEST
+endif
+endif
+ifeq ($(IMAGE_SWAP_TEST),1)
+ifneq ($(IMAGE_PROBE),1)
+$(error IMAGE_SWAP_TEST=1 requires IMAGE_PROBE=1)
+endif
+endif
+# Opt-in PSP RAM archive index hook. Does not read external GIM yet.
+ifeq ($(GRAPHICS_RAM_ALIAS),1)
+ifneq ($(CARD_DB_ENABLE),1)
+$(error GRAPHICS_RAM_ALIAS=1 requires CARD_DB_ENABLE=1)
+endif
+OBJS += src/tf1_graphics.o src/tf1_graphics_ram.o src/tf1_graphics_ram_bridge.o
+CFLAGS_EXTRA_NEW += -DTF1_GRAPHICS_RAM_ALIAS
+endif
+# Optional MIPS thumbnail index alias; never changes CardInfo's ID.
+ifeq ($(THUMBNAIL_DONOR),1)
+ifneq ($(CARD_DB_ENABLE),1)
+$(error THUMBNAIL_DONOR=1 requires CARD_DB_ENABLE=1)
+endif
+OBJS += src/tf1_thumbnail_alias.o src/tf1_thumbnail_alias_bridge.o
+CFLAGS_EXTRA_NEW += -DTF1_THUMBNAIL_DONOR
+endif
+# Direct standalone thumbnail GIM: coordinate and native texture-binding
+# call sites are patched together. Requires validated preload and donor hook.
+ifeq ($(THUMB_DIRECT_GIM),1)
+ifneq ($(THUMBNAIL_DONOR),1)
+$(error THUMB_DIRECT_GIM=1 requires THUMBNAIL_DONOR=1)
+endif
+ifneq ($(EXTERNAL_GIM_PREFLIGHT),1)
+$(error THUMB_DIRECT_GIM=1 requires EXTERNAL_GIM_PREFLIGHT=1)
+endif
+CFLAGS_EXTRA_NEW += -DTF1_THUMB_DIRECT_GIM
+endif
+# Optional PSP file reader only; native texture hooks are not installed.
+ifeq ($(GRAPHICS_IO),1)
+OBJS += src/tf1_graphics_psp.o
+ifneq ($(GRAPHICS_RAM_ALIAS),1)
+OBJS += src/tf1_graphics.o
+endif
+endif
+# Optional worker-only PSP staging, off by default. Does not change the
+# proven 4M native art rendering and requires the real external reader.
+ifeq ($(EXTERNAL_GIM_PREFLIGHT),1)
+ifneq ($(GRAPHICS_IO),1)
+$(error EXTERNAL_GIM_PREFLIGHT=1 requires GRAPHICS_IO=1)
+endif
+ifneq ($(CARD_DB_ENABLE),1)
+$(error EXTERNAL_GIM_PREFLIGHT=1 requires CARD_DB_ENABLE=1)
+endif
+OBJS += src/tf1_graphics_native.o src/tf1_graphics_external.o
+CFLAGS_EXTRA_NEW += -DTF1_EXTERNAL_GIM_PREFLIGHT
+endif
+# Experimental native in-memory archive record, targeting only ID 4661.
+# No new JAL hook: it reuses the proven +4E2E0 getter and image ID hook.
+ifeq ($(GRAPHICS_DIRECT_GIM),1)
+ifneq ($(GRAPHICS_RAM_ALIAS),1)
+$(error GRAPHICS_DIRECT_GIM=1 requires GRAPHICS_RAM_ALIAS=1)
+endif
+ifneq ($(EXTERNAL_GIM_PREFLIGHT),1)
+$(error GRAPHICS_DIRECT_GIM=1 requires EXTERNAL_GIM_PREFLIGHT=1)
+endif
+ifneq ($(IMAGE_NEW_CARD_DONOR),1)
+$(error GRAPHICS_DIRECT_GIM=1 requires IMAGE_NEW_CARD_DONOR=1)
+endif
+CFLAGS_EXTRA_NEW += -DTF1_GRAPHICS_DIRECT_GIM
+endif
+# 5G10.3 observability probe: verified all-direct-JAL trace in native duel engine.
+ifeq ($(SUMMON_ROUTE_PROBE),1)
+ifneq ($(FUSION_OBSERVER),1)
+$(error SUMMON_ROUTE_PROBE=1 requires FUSION_OBSERVER=1)
+endif
+endif
+ifeq ($(FUSION_OBSERVER),1)
+OBJS += src/tf1_fusion_observer.o src/tf1_fusion_observer_bridge.o
+CFLAGS_EXTRA_NEW += -DTF1_FUSION_OBSERVER
+ifeq ($(SUMMON_ROUTE_PROBE),1)
+CFLAGS_EXTRA_NEW += -DTF1_FOBS_SUMMON_ROUTE
+endif
+endif
+# 5G10.5 controlled branch extender: original Electrum gate + group-1
+# Lua resolve only for no-target/no-cost/no-condition custom fusion scripts.
+ifeq ($(FUSION_TRIGGER_PROBE),1)
+ifneq ($(LUA_NATIVE_V2),1)
+$(error FUSION_TRIGGER_PROBE=1 requires LUA_NATIVE_V2=1)
+endif
+ifneq ($(DYNAMIC_CARDS),1)
+$(error FUSION_TRIGGER_PROBE=1 requires DYNAMIC_CARDS=1)
+endif
+OBJS += src/tf1_fusion_trigger_probe.o src/tf1_fusion_trigger_probe_bridge.o
+CFLAGS_EXTRA_NEW += -DTF1_FUSION_TRIGGER_PROBE -DTF1_FTP_AB_VARIANT=$(FUSION_AB_VARIANT)
+ifeq ($(SUMMON_EVENT_TRACE),1)
+CFLAGS_EXTRA_NEW += -DTF1_SUMMON_EVENT_TRACE
+endif
+endif
+# 5G10.27 Normal Summon native Breaker comparator extension.
+ifeq ($(NATIVE_NORMAL_TRIGGER_PROBE),1)
+ifneq ($(FUSION_TRIGGER_PROBE),1)
+$(error NATIVE_NORMAL_TRIGGER_PROBE=1 requires FUSION_TRIGGER_PROBE=1 for group-1 wiring)
+endif
+OBJS += src/tf1_normal_trigger_probe.o src/tf1_normal_trigger_probe_bridge.o
+CFLAGS_EXTRA_NEW += -DTF1_NATIVE_NORMAL_TRIGGER_PROBE -DTF1_NORMAL_PROBE_CARD_ID=$(NORMAL_PROBE_CARD_ID)
+endif
+# 5G10.51: automatic runtime subscriptions, no compile-time Card ID.
+# Reuse the proven 5G10.50 native bridges and callback pair, keeping the
+# historical one-ID probe intact when this option is off.
+ifeq ($(NATIVE_TRIGGER_SUBSCRIPTIONS),1)
+ifeq ($(NATIVE_MULTI_TRIGGER_PROBE),1)
+$(error NATIVE_TRIGGER_SUBSCRIPTIONS and NATIVE_MULTI_TRIGGER_PROBE are mutually exclusive)
+endif
+ifneq ($(NATIVE_NORMAL_TRIGGER_PROBE),1)
+$(error NATIVE_TRIGGER_SUBSCRIPTIONS requires NATIVE_NORMAL_TRIGGER_PROBE=1)
+endif
+ifneq ($(FUSION_TRIGGER_PROBE),1)
+$(error NATIVE_TRIGGER_SUBSCRIPTIONS requires FUSION_TRIGGER_PROBE=1)
+endif
+ifneq ($(FUSION_AB_VARIANT),1)
+$(error NATIVE_TRIGGER_SUBSCRIPTIONS requires FUSION_AB_VARIANT=1)
+endif
+ifneq ($(LUA_COST_V1),1)
+$(error NATIVE_TRIGGER_SUBSCRIPTIONS requires LUA_COST_V1=1)
+endif
+OBJS += src/tf1_multi_trigger_probe.o
+CFLAGS_EXTRA_NEW += -DTF1_NATIVE_MULTI_TRIGGER_PROBE -DTF1_NATIVE_TRIGGER_SUBSCRIPTIONS
+endif
+# 5G10.65: preserve original Normal other-monster collector and emit
+# tagged code-6 G1 requests only for explicitly observing custom effects.
+ifeq ($(NATIVE_NORMAL_OTHER),1)
+ifneq ($(NATIVE_TRIGGER_SUBSCRIPTIONS),1)
+$(error NATIVE_NORMAL_OTHER requires NATIVE_TRIGGER_SUBSCRIPTIONS=1)
+endif
+ifneq ($(LUA_RUNTIME_CTX),1)
+$(error NATIVE_NORMAL_OTHER requires LUA_RUNTIME_CTX=1)
+endif
+OBJS += src/tf1_normal_observe.o
+CFLAGS_EXTRA_NEW += -DTF1_NATIVE_NORMAL_OTHER
+endif
+# 5G10.53: opt-in TOML-authoritative paths and original Normal Monster G1
+# effect-only test manifests. Never changes the original CardInfo or GIM.
+ifeq ($(VANILLA_HERO_BATCH),1)
+ifneq ($(NATIVE_TRIGGER_SUBSCRIPTIONS),1)
+$(error VANILLA_HERO_BATCH=1 requires NATIVE_TRIGGER_SUBSCRIPTIONS=1)
+endif
+ifneq ($(DYNAMIC_CARDS),1)
+$(error VANILLA_HERO_BATCH=1 requires DYNAMIC_CARDS=1)
+endif
+ifneq ($(LUA_NATIVE_V2),1)
+$(error VANILLA_HERO_BATCH=1 requires LUA_NATIVE_V2=1)
+endif
+OBJS += src/tf1_card_manifest.o
+CFLAGS_EXTRA_NEW += -DTF1_VANILLA_HERO_BATCH
+endif
+# 5G10.52: reuse the proven multi-card G1 broker and append the native
+# Flip self-candidate adapter. No new registry rows, no new Lua DSL.
+ifeq ($(NATIVE_FLIP_TRIGGER_PROBE),1)
+ifneq ($(NATIVE_TRIGGER_SUBSCRIPTIONS),1)
+$(error NATIVE_FLIP_TRIGGER_PROBE=1 requires NATIVE_TRIGGER_SUBSCRIPTIONS=1)
+endif
+OBJS += src/tf1_flip_trigger_probe.o src/tf1_flip_trigger_probe_bridge.o
+CFLAGS_EXTRA_NEW += -DTF1_NATIVE_FLIP_TRIGGER_PROBE
+endif
+# 5G10.57: one native self-Standby producer (0x3FD9C), original G1 route.
+ifeq ($(NATIVE_STANDBY_TRIGGER),1)
+ifneq ($(NATIVE_TRIGGER_SUBSCRIPTIONS),1)
+$(error NATIVE_STANDBY_TRIGGER=1 requires NATIVE_TRIGGER_SUBSCRIPTIONS=1)
+endif
+OBJS += src/tf1_standby_trigger_probe.o src/tf1_standby_trigger_probe_bridge.o
+CFLAGS_EXTRA_NEW += -DTF1_NATIVE_STANDBY_TRIGGER
+endif
+# 5G10.63: exact original End Phase self-candidate whitelist non-match.
+ifeq ($(NATIVE_BATTLE_SUBSCRIPTIONS),1)
+ifneq ($(NATIVE_TRIGGER_SUBSCRIPTIONS),1)
+$(error NATIVE_BATTLE_SUBSCRIPTIONS=1 requires NATIVE_TRIGGER_SUBSCRIPTIONS=1)
+endif
+CFLAGS_EXTRA_NEW += -DTF1_NATIVE_BATTLE_SUBSCRIPTIONS
+endif
+ifeq ($(NATIVE_END_PHASE_TRIGGER),1)
+ifneq ($(NATIVE_TRIGGER_SUBSCRIPTIONS),1)
+$(error NATIVE_END_PHASE_TRIGGER=1 requires NATIVE_TRIGGER_SUBSCRIPTIONS=1)
+endif
+ifneq ($(NATIVE_STANDBY_TRIGGER),1)
+$(error NATIVE_END_PHASE_TRIGGER=1 requires NATIVE_STANDBY_TRIGGER=1)
+endif
+OBJS += src/tf1_end_phase_trigger_probe.o src/tf1_end_phase_trigger_probe_bridge.o
+CFLAGS_EXTRA_NEW += -DTF1_NATIVE_END_PHASE_TRIGGER
+endif
+# Same-card normal+special G1 broker. Both existing adapters MUST be built.
+ifeq ($(NATIVE_MULTI_TRIGGER_PROBE),1)
+ifneq ($(NATIVE_NORMAL_TRIGGER_PROBE),1)
+$(error NATIVE_MULTI_TRIGGER_PROBE requires NATIVE_NORMAL_TRIGGER_PROBE=1)
+endif
+ifneq ($(FUSION_AB_VARIANT),1)
+$(error NATIVE_MULTI_TRIGGER_PROBE requires FUSION_AB_VARIANT=1 for Special negative control)
+endif
+ifneq ($(LUA_COST_V1),1)
+$(error NATIVE_MULTI_TRIGGER_PROBE requires LUA_COST_V1=1)
+endif
+ifneq ($(NORMAL_PROBE_CARD_ID),$(MULTI_PROBE_CARD_ID))
+$(error NORMAL_PROBE_CARD_ID and MULTI_PROBE_CARD_ID must match)
+endif
+OBJS += src/tf1_multi_trigger_probe.o
+CFLAGS_EXTRA_NEW += -DTF1_NATIVE_MULTI_TRIGGER_PROBE -DTF1_MULTI_PROBE_CARD_ID=$(MULTI_PROBE_CARD_ID)
+endif
+# Opt-in observation-only hook at native image decode callsite.
+ifeq ($(GRAPHICS_DECODE_TRACE),1)
+ifneq ($(IMAGE_PROBE),1)
+$(error GRAPHICS_DECODE_TRACE=1 requires IMAGE_PROBE=1)
+endif
+OBJS += src/tf1_graphics_decode_trace.o src/tf1_graphics_decode_trace_bridge.o
+CFLAGS_EXTRA_NEW += -DTF1_GRAPHICS_DECODE_TRACE
+endif
+ifeq ($(IMAGE_PROBE),1)
+OBJS += src/tf1_image_probe.o src/tf1_image_probe_bridge.o
+CFLAGS_EXTRA_NEW += -DTF1_IMAGE_PROBE
+ifeq ($(IMAGE_SWAP_TEST),1)
+CFLAGS_EXTRA_NEW += -DTF1_IMAGE_SWAP_TEST
+endif
+endif
+
+CFLAGS = $(CFLAGS_EXTRA_NEW) -std=gnu99 -O2 -Os -G0 -Wall -fshort-wchar \
+	-fno-pic -mno-check-zero-division -fpack-struct=16 \
+	-DTF1_PROBE_PADDING_SIZE=$(PADDING_SIZE) \
+	-DTF1_BUILD_PROFILE_NAME='"$(BUILD_PROFILE)"' \
+	-Iinclude -Ivendor/pspmodbase -Ivendor/lua54 -Ibuild
+ifeq ($(BUILD_PROFILE),onlyface_repeat_fix)
+CFLAGS += -DTF1_STAT_DIAGNOSTIC
+endif
+ifeq ($(BUILD_PROFILE),continuous_formula_probe)
+CFLAGS += -DTF1_CONTINUOUS_FORMULA_PROBE
+endif
+ifneq ($(filter dynamic_formula_probe integration_probe,$(BUILD_PROFILE)),)
+CFLAGS += -DTF1_DYNAMIC_FORMULA_PROBE
+endif
+ifeq ($(BUILD_PROFILE),mixed_monsters_probe)
+CFLAGS += -DTF1_MIXED_MONSTERS_PROBE
+OBJS += probes/mixed_monsters/provider.o
+endif
+ifeq ($(BUILD_PROFILE),extended_mixed_probe)
+CFLAGS += -DTF1_MIXED_MONSTERS_PROBE
+OBJS += probes/extended_mixed/provider.o
+endif
+ifeq ($(BUILD_PROFILE),expansion_two_probe)
+CFLAGS += -DTF1_MIXED_MONSTERS_PROBE
+OBJS += probes/expansion_two/provider.o
+endif
+ifneq ($(filter backend_expansion_probe backend_diversified_probe,$(BUILD_PROFILE)),)
+CFLAGS += -DTF1_MIXED_MONSTERS_PROBE
+OBJS += probes/backend_expansion/provider.o
+endif
+ifneq ($(filter capability_gaps_probe capability_gaps_relational_probe,$(BUILD_PROFILE)),)
+CFLAGS += -DTF1_MIXED_MONSTERS_PROBE -DTF1_AUTHORING_PROTOCOLS_PROBE -DTF1_CAPABILITY_GAPS_PROBE
+OBJS += probes/capability_gaps/provider.o
+endif
+ifeq ($(BUILD_PROFILE),authoring_protocols_probe)
+CFLAGS += -DTF1_MIXED_MONSTERS_PROBE -DTF1_AUTHORING_PROTOCOLS_PROBE
+OBJS += probes/authoring_protocols/provider.o
+endif
+ifeq ($(BUILD_PROFILE),field_algorithms_probe)
+CFLAGS += -DTF1_MIXED_MONSTERS_PROBE
+OBJS += probes/field_algorithms/provider.o
+endif
+ifeq ($(BUILD_PROFILE),custom_composition_probe)
+CFLAGS += -DTF1_MIXED_MONSTERS_PROBE
+OBJS += probes/custom_composition/provider.o
+endif
+CXXFLAGS = $(CFLAGS) -fno-exceptions -fno-rtti
+ASFLAGS = $(CFLAGS)
+
+BUILD_PRX = 1
+PRX_EXPORTS = exports.exp
+LIBS = -lm
+
+PSPSDK = $(shell psp-config --pspsdk-path)
+include $(PSPSDK)/lib/build_prx.mak
+
+build:
+	mkdir -p build
+
+.PHONY: FORCE
+FORCE:
+
+# The filename is the registration convention: card_4344.c exports
+# tf1_card_4344. Regenerate the X-macro list on every invocation so adding or
+# removing a card never requires editing main.c or this Makefile.
+$(GENERATED_CARD_LIST): FORCE | build
+ifeq ($(PREGENERATED_METADATA),1)
+ifeq ($(LUA_NATIVE_V2),1)
+	@# 5G.3: zero compiled card_C sources is intentional in Lua-only mode.
+	@test -f "$@" || { echo "Run host prepare-metadata first" >&2; exit 1; }
+else
+	@test -s "$@" || { echo "Run host prepare-metadata first" >&2; exit 1; }
+endif
+else
+	python3 tools/validate_existing_card_ids.py $(CARD_SRCS)
+	@set -eu; \
+	for source in $(CARD_SRCS); do \
+		test -f "$$source" || { echo "Missing card source: $$source" >&2; exit 1; }; \
+	done; \
+	tmp="$@.tmp"; \
+	: > "$$tmp"; \
+	for source in $(CARD_SRCS); do \
+		id=$${source##*/card_}; \
+		id=$${id%.c}; \
+		case "$$id" in *[!0-9]*|'') \
+			echo "Invalid card source name: $$source" >&2; \
+			exit 1 ;; \
+		esac; \
+		printf 'TF1_CARD(%s)\n' "$$id" >> "$$tmp"; \
+	done; \
+	mv "$$tmp" "$@"
+endif
+
+$(GENERATED_NEW_CARD_LIST): FORCE | build
+ifeq ($(PREGENERATED_METADATA),1)
+	@test -f "$@" || { echo "Run host prepare-metadata first" >&2; exit 1; }
+else
+	@python3 tools/prepare_new_card_list.py $(ACTIVE_NEW_CARD_IDS)
+endif
+
+$(GENERATED_SPELL_GROUPS): FORCE | build
+ifeq ($(PREGENERATED_METADATA),1)
+	@test -s "$@" || { echo "Run host prepare-metadata first" >&2; exit 1; }
+else
+	python3 tools/generate_spell_group_map.py
+endif
+
+ifeq ($(LUA_ENGINE),1)
+$(LUA_OBJECTS): vendor/lua54/lua.h vendor/lua54/luaconf.h
+endif
+$(CARD_OBJS) src/tf1_spell_program.o: $(GENERATED_SPELL_GROUPS)
+$(CARD_OBJS): $(GENERATED_CARD_GROUPS)
+$(GENERATED_CARD_GROUPS): FORCE | build
+ifeq ($(PREGENERATED_METADATA),1)
+	@test -s "$@" || { echo "Run host prepare-metadata first" >&2; exit 1; }
+else
+	python3 tools/generate_card_group_map.py
+endif
+src/tf1_registry.o src/tf1_candidate_registry.o: $(GENERATED_CARD_LIST) $(GENERATED_NEW_CARD_LIST)
+src/tf1_new_card.o: $(GENERATED_NEW_CARD_LIST)
+src/tf1_secondary_registry.o: $(GENERATED_SECONDARY_ROWS)
+$(GENERATED_SECONDARY_ROWS): FORCE | build
+ifeq ($(PREGENERATED_METADATA),1)
+	@test -s "$@" || { echo "Run host prepare-metadata first" >&2; exit 1; }
+else
+	python3 tools/generate_secondary_map.py
+endif
+
+# An object file's timestamp alone cannot tell Make which -D flags were
+# used when it was compiled. A previous IMAGE_PROBE=1 build can otherwise
+# leave src/main.o referencing image hooks while a PASSWORD_PROBE=1 build
+# links no image bridge objects; the inverse leaves password globals absent.
+# Record the entire build selection and recompile on any mode/profile change.
+TF1_BUILD_CONFIG_STAMP := build/.tf1-psp-build-config
+.PHONY: tf1-force-build-config
+tf1-force-build-config:
+
+$(TF1_BUILD_CONFIG_STAMP): tf1-force-build-config | build
+	@{ \
+	  printf '%s\n' \
+	    'PADDING_SIZE=$(PADDING_SIZE)' \
+	    'BUILD_PROFILE=$(BUILD_PROFILE)' \
+	    'ACTIVE_CARD_IDS=$(ACTIVE_CARD_IDS)' \
+	    'ACTIVE_NEW_CARD_IDS=$(ACTIVE_NEW_CARD_IDS)' \
+	    'CARD_DIR=$(CARD_DIR)' \
+	    'IMAGE_PROBE=$(IMAGE_PROBE)' \
+	    'IMAGE_SWAP_TEST=$(IMAGE_SWAP_TEST)' \
+	    'PASSWORD_PROBE=$(PASSWORD_PROBE)' \
+	    'PASSWORD_DONOR_TEST=$(PASSWORD_DONOR_TEST)' \
+	    'CARD_DB_ENABLE=$(CARD_DB_ENABLE)' \
+	    'IMAGE_NEW_CARD_DONOR=$(IMAGE_NEW_CARD_DONOR)' \
+	    'DB_DIAG_HIDE_ID=$(DB_DIAG_HIDE_ID)' \
+            'LUA_ENGINE=$(LUA_ENGINE)' \
+	    'CFLAGS_EXTRA_NEW=$(CFLAGS_EXTRA_NEW)' \
+	    'SELECTED_OBJECTS=$(OBJS)'; \
+	} > '$@.tmp'
+# Some filesystems have coarse timestamp resolution; make must see the
+# changed configuration as newer than the previous .o even on fast builds.
+	@if ! cmp -s '$@.tmp' '$@'; then \
+	  sleep 0.1; \
+	  mv '$@.tmp' '$@'; \
+	  touch '$@'; \
+	else rm '$@.tmp'; fi
+
+# Rebuild every selected object only when the recorded configuration differs.
+# Unchanged configurations retain Make's incremental compilation behavior.
+$(OBJS): $(TF1_BUILD_CONFIG_STAMP)
+
+# build_prx.mak owns the ELF/PRX rules and does not require the output
+# directory as an order-only prerequisite. Keep clean source archives
+# buildable after extraction.
+$(TARGET).elf: | build
+
+all: | build
+
+.PHONY: package
+package: all
+	mkdir -p release/PSP/PLUGINS/TF1Effects
+	cp build/TF1Effects.prx release/PSP/PLUGINS/TF1Effects/TF1Effects.prx
+	cp config/plugin.ini release/PSP/PLUGINS/TF1Effects/plugin.ini
+	@# 5G10.56: the outer host Makefile runs stage-cards after Docker returns.
+	@# PSPDEV intentionally does not require python3; do not stage cards here.

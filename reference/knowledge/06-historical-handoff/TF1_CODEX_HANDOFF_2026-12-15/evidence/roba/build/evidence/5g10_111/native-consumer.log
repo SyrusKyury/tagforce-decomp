@@ -1,0 +1,1 @@
+PASS CMD54 original consumer/permutation/swap: 144 scenarios + 2 unknown-stage negatives; UI mocked; 36 unmocked-RNG scenarios (24 reach RNG), others controlled; no game/queue-drain/distribution proof

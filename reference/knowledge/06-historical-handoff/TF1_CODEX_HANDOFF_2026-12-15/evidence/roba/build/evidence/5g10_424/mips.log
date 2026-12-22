@@ -1,0 +1,3 @@
+PASS original command19 producer/envelope/accounting/read-dispatch/restore: 9 depth/counter roundtrips,24/48-byte frames,26/50-byte commands,phase clear not stage advance,submission0 ignored,14 mismatched-length cases,wrong-command/block negatives; backend/memcpy controlled,no game or native transport proof
+PASS 5G10.424: six deferred receiver rejection and frame-length contrasts
+PASS 5G10.423: eight original completion receiver and stage-six route cases

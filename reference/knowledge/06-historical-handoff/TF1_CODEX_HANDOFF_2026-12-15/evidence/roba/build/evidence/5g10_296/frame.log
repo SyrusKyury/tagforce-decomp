@@ -1,0 +1,3 @@
+PASS original native frame slices + 49744 dispatcher + 49B6C gate: init80/scratch reset, exact returns, completion, absent rows, 8 deferred cases, 6517 exception; registry/probe controlled, full scheduler and consumer not executed
+PASS 16 integrations: original frame function stage6 entry/epilogue + original dispatch + full F30E4 + batch/movement producers, depth1/2 previous pointers; imports and consumer controlled, other stages unexecuted
+PASS 5G10.296: 24 original frame and native negation resolver cases

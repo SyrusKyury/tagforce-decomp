@@ -1,0 +1,1 @@
+PASS PSP export inventory:22 local modules, no libehsys provider; malformed ELF/descriptors rejected

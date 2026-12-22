@@ -1,5 +1,8 @@
 # Historical research for the US port
 
+The complete archive behind this summary, including R6.28 to R6.33 and the Phase 6 and 7 studies, is in
+[reference/knowledge](../../reference/knowledge/START-HERE.md).
+
 This curated transfer uses the EU master knowledge compilation through R6.27, its final corrections, and the later [TF1Effects snapshot](../../reference/TF1Effects/README.md). Historical runtime observations are bounded by the exercised EU path. They do not qualify a US implementation. Original binaries, traces, private prompts and installation details are excluded.
 
 ## How to apply the evidence

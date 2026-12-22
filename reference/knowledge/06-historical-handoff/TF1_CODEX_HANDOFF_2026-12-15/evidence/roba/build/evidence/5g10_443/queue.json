@@ -1,0 +1,1046 @@
+{
+  "evidence": "static instruction-word inventory",
+  "sha256": "6867fb17d48479a429cb71b660daa7ebb8e4be90e0a63c2f4c619ceaa54bcf91",
+  "section": {
+    "name": ".text",
+    "address": 0,
+    "file_offset": 96,
+    "size": 1024536
+  },
+  "target": "0x49E40",
+  "direct_call_count": 146,
+  "calls": [
+    {
+      "address": "0x1E2C4",
+      "file_offset": "0x1E324",
+      "word": "0x0C012790",
+      "delay_word": "0x00003021",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x1E3CC",
+      "file_offset": "0x1E42C",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x1E890",
+      "file_offset": "0x1E8F0",
+      "word": "0x0C012790",
+      "delay_word": "0x304501FF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x1EE20",
+      "file_offset": "0x1EE80",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x1EF1C",
+      "file_offset": "0x1EF7C",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x1F20C",
+      "file_offset": "0x1F26C",
+      "word": "0x0C012790",
+      "delay_word": "0x304501FF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x1F2D8",
+      "file_offset": "0x1F338",
+      "word": "0x0C012790",
+      "delay_word": "0x304501FF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x200A0",
+      "file_offset": "0x20100",
+      "word": "0x0C012790",
+      "delay_word": "0x304501FF",
+      "nearby_lui_1020": [
+        {
+          "address": "0x20078",
+          "word": "0x3C031020"
+        }
+      ]
+    },
+    {
+      "address": "0x209E0",
+      "file_offset": "0x20A40",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x20B2C",
+      "file_offset": "0x20B8C",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x20CB8",
+      "file_offset": "0x20D18",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x20DE0",
+      "file_offset": "0x20E40",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x20EF4",
+      "file_offset": "0x20F54",
+      "word": "0x0C012790",
+      "delay_word": "0x304501FF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x20FF4",
+      "file_offset": "0x21054",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x210E8",
+      "file_offset": "0x21148",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x211CC",
+      "file_offset": "0x2122C",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x318B8",
+      "file_offset": "0x31918",
+      "word": "0x0C012790",
+      "delay_word": "0x00003021",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x32A54",
+      "file_offset": "0x32AB4",
+      "word": "0x0C012790",
+      "delay_word": "0x00002821",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x34658",
+      "file_offset": "0x346B8",
+      "word": "0x0C012790",
+      "delay_word": "0x38460001",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x34758",
+      "file_offset": "0x347B8",
+      "word": "0x0C012790",
+      "delay_word": "0x38460001",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x34848",
+      "file_offset": "0x348A8",
+      "word": "0x0C012790",
+      "delay_word": "0x38460001",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x34E30",
+      "file_offset": "0x34E90",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x34F14",
+      "file_offset": "0x34F74",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3570C",
+      "file_offset": "0x3576C",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x357F4",
+      "file_offset": "0x35854",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x35DE8",
+      "file_offset": "0x35E48",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x35F40",
+      "file_offset": "0x35FA0",
+      "word": "0x0C012790",
+      "delay_word": "0x00622025",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x35FA4",
+      "file_offset": "0x36004",
+      "word": "0x0C012790",
+      "delay_word": "0x00622025",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x36464",
+      "file_offset": "0x364C4",
+      "word": "0x0C012790",
+      "delay_word": "0x00622025",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3672C",
+      "file_offset": "0x3678C",
+      "word": "0x0C012790",
+      "delay_word": "0x00003021",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x36800",
+      "file_offset": "0x36860",
+      "word": "0x0C012790",
+      "delay_word": "0x00003021",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3687C",
+      "file_offset": "0x368DC",
+      "word": "0x0C012790",
+      "delay_word": "0x00003021",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x36BAC",
+      "file_offset": "0x36C0C",
+      "word": "0x0C012790",
+      "delay_word": "0x00003021",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x36D30",
+      "file_offset": "0x36D90",
+      "word": "0x0C012790",
+      "delay_word": "0x00003021",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x36F6C",
+      "file_offset": "0x36FCC",
+      "word": "0x0C012790",
+      "delay_word": "0x00003021",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x370A8",
+      "file_offset": "0x37108",
+      "word": "0x0C012790",
+      "delay_word": "0x02203021",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x37FEC",
+      "file_offset": "0x3804C",
+      "word": "0x0C012790",
+      "delay_word": "0x00432025",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x38220",
+      "file_offset": "0x38280",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x38794",
+      "file_offset": "0x387F4",
+      "word": "0x0C012790",
+      "delay_word": "0x00432025",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x38A14",
+      "file_offset": "0x38A74",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x39280",
+      "file_offset": "0x392E0",
+      "word": "0x0C012790",
+      "delay_word": "0x3046FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x39364",
+      "file_offset": "0x393C4",
+      "word": "0x0C012790",
+      "delay_word": "0x00432025",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x393F0",
+      "file_offset": "0x39450",
+      "word": "0x0C012790",
+      "delay_word": "0x00432025",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x394B4",
+      "file_offset": "0x39514",
+      "word": "0x0C012790",
+      "delay_word": "0x00432025",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x39504",
+      "file_offset": "0x39564",
+      "word": "0x0C012790",
+      "delay_word": "0x00003021",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x39644",
+      "file_offset": "0x396A4",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x397BC",
+      "file_offset": "0x3981C",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x398EC",
+      "file_offset": "0x3994C",
+      "word": "0x0C012790",
+      "delay_word": "0x3046FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x399D0",
+      "file_offset": "0x39A30",
+      "word": "0x0C012790",
+      "delay_word": "0x00432025",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x39A60",
+      "file_offset": "0x39AC0",
+      "word": "0x0C012790",
+      "delay_word": "0x00432025",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3A180",
+      "file_offset": "0x3A1E0",
+      "word": "0x0C012790",
+      "delay_word": "0x00003021",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3A28C",
+      "file_offset": "0x3A2EC",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3A5F8",
+      "file_offset": "0x3A658",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3AC78",
+      "file_offset": "0x3ACD8",
+      "word": "0x0C012790",
+      "delay_word": "0x00003021",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3AD84",
+      "file_offset": "0x3ADE4",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3AE00",
+      "file_offset": "0x3AE60",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3AE7C",
+      "file_offset": "0x3AEDC",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3B10C",
+      "file_offset": "0x3B16C",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3B258",
+      "file_offset": "0x3B2B8",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3B390",
+      "file_offset": "0x3B3F0",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3B4E0",
+      "file_offset": "0x3B540",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3B5B4",
+      "file_offset": "0x3B614",
+      "word": "0x0C012790",
+      "delay_word": "0x00003021",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3B76C",
+      "file_offset": "0x3B7CC",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3B840",
+      "file_offset": "0x3B8A0",
+      "word": "0x0C012790",
+      "delay_word": "0x00002821",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3B8EC",
+      "file_offset": "0x3B94C",
+      "word": "0x0C012790",
+      "delay_word": "0x02003021",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3BA1C",
+      "file_offset": "0x3BA7C",
+      "word": "0x0C012790",
+      "delay_word": "0x00003021",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3BAF4",
+      "file_offset": "0x3BB54",
+      "word": "0x0C012790",
+      "delay_word": "0x00003021",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3BD80",
+      "file_offset": "0x3BDE0",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3C048",
+      "file_offset": "0x3C0A8",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3C8C8",
+      "file_offset": "0x3C928",
+      "word": "0x0C012790",
+      "delay_word": "0x00003021",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3CB84",
+      "file_offset": "0x3CBE4",
+      "word": "0x0C012790",
+      "delay_word": "0x00622025",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3CC64",
+      "file_offset": "0x3CCC4",
+      "word": "0x0C012790",
+      "delay_word": "0x00003021",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3CDE8",
+      "file_offset": "0x3CE48",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3CFA8",
+      "file_offset": "0x3D008",
+      "word": "0x0C012790",
+      "delay_word": "0x00822025",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3E770",
+      "file_offset": "0x3E7D0",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3EDC4",
+      "file_offset": "0x3EE24",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3EF00",
+      "file_offset": "0x3EF60",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3F0A0",
+      "file_offset": "0x3F100",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3F18C",
+      "file_offset": "0x3F1EC",
+      "word": "0x0C012790",
+      "delay_word": "0x00002821",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3F208",
+      "file_offset": "0x3F268",
+      "word": "0x0C012790",
+      "delay_word": "0x00002821",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3F45C",
+      "file_offset": "0x3F4BC",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3F5D0",
+      "file_offset": "0x3F630",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3FA18",
+      "file_offset": "0x3FA78",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3FBFC",
+      "file_offset": "0x3FC5C",
+      "word": "0x0C012790",
+      "delay_word": "0x00003021",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3FEB0",
+      "file_offset": "0x3FF10",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x3FF94",
+      "file_offset": "0x3FFF4",
+      "word": "0x0C012790",
+      "delay_word": "0x00003021",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x40324",
+      "file_offset": "0x40384",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x4D654",
+      "file_offset": "0x4D6B4",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x4D6A4",
+      "file_offset": "0x4D704",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x4DA10",
+      "file_offset": "0x4DA70",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x4DB1C",
+      "file_offset": "0x4DB7C",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0x999E8",
+      "file_offset": "0x99A48",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xB90E8",
+      "file_offset": "0xB9148",
+      "word": "0x0C012790",
+      "delay_word": "0x3065FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xB93A8",
+      "file_offset": "0xB9408",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xB98D4",
+      "file_offset": "0xB9934",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xBA624",
+      "file_offset": "0xBA684",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xBACCC",
+      "file_offset": "0xBAD2C",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xBBFFC",
+      "file_offset": "0xBC05C",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xBC708",
+      "file_offset": "0xBC768",
+      "word": "0x0C012790",
+      "delay_word": "0x00002821",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xBC840",
+      "file_offset": "0xBC8A0",
+      "word": "0x0C012790",
+      "delay_word": "0x3065FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xBDA1C",
+      "file_offset": "0xBDA7C",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xBDB0C",
+      "file_offset": "0xBDB6C",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xBDBC8",
+      "file_offset": "0xBDC28",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xBDC4C",
+      "file_offset": "0xBDCAC",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xBDCAC",
+      "file_offset": "0xBDD0C",
+      "word": "0x0C012790",
+      "delay_word": "0x00002821",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xBDD74",
+      "file_offset": "0xBDDD4",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xBDE08",
+      "file_offset": "0xBDE68",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xBDF00",
+      "file_offset": "0xBDF60",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xBE0A4",
+      "file_offset": "0xBE104",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xBE170",
+      "file_offset": "0xBE1D0",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xBE708",
+      "file_offset": "0xBE768",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xBE788",
+      "file_offset": "0xBE7E8",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xBE8B8",
+      "file_offset": "0xBE918",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xBEA04",
+      "file_offset": "0xBEA64",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xBEAB8",
+      "file_offset": "0xBEB18",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xBEB68",
+      "file_offset": "0xBEBC8",
+      "word": "0x0C012790",
+      "delay_word": "0x00003021",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xBEF28",
+      "file_offset": "0xBEF88",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xBF20C",
+      "file_offset": "0xBF26C",
+      "word": "0x0C012790",
+      "delay_word": "0x00622025",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xBFCD0",
+      "file_offset": "0xBFD30",
+      "word": "0x0C012790",
+      "delay_word": "0x00002821",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xBFD94",
+      "file_offset": "0xBFDF4",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xBFE58",
+      "file_offset": "0xBFEB8",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xC014C",
+      "file_offset": "0xC01AC",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xC1A6C",
+      "file_offset": "0xC1ACC",
+      "word": "0x0C012790",
+      "delay_word": "0x02C23025",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xC2388",
+      "file_offset": "0xC23E8",
+      "word": "0x0C012790",
+      "delay_word": "0x304501FF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xC27DC",
+      "file_offset": "0xC283C",
+      "word": "0x0C012790",
+      "delay_word": "0x304501FF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xC2854",
+      "file_offset": "0xC28B4",
+      "word": "0x0C012790",
+      "delay_word": "0x304501FF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xC291C",
+      "file_offset": "0xC297C",
+      "word": "0x0C012790",
+      "delay_word": "0x304501FF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xC2E20",
+      "file_offset": "0xC2E80",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xC3628",
+      "file_offset": "0xC3688",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xC3DF0",
+      "file_offset": "0xC3E50",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xC43C4",
+      "file_offset": "0xC4424",
+      "word": "0x0C012790",
+      "delay_word": "0x00622025",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xC513C",
+      "file_offset": "0xC519C",
+      "word": "0x0C012790",
+      "delay_word": "0x00003021",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xC55C4",
+      "file_offset": "0xC5624",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xC643C",
+      "file_offset": "0xC649C",
+      "word": "0x0C012790",
+      "delay_word": "0x33C5FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xC6514",
+      "file_offset": "0xC6574",
+      "word": "0x0C012790",
+      "delay_word": "0x33C5FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xC6580",
+      "file_offset": "0xC65E0",
+      "word": "0x0C012790",
+      "delay_word": "0x00432025",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xC669C",
+      "file_offset": "0xC66FC",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xC67A4",
+      "file_offset": "0xC6804",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xC68AC",
+      "file_offset": "0xC690C",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xC6A04",
+      "file_offset": "0xC6A64",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xC6AF0",
+      "file_offset": "0xC6B50",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xC6B64",
+      "file_offset": "0xC6BC4",
+      "word": "0x0C012790",
+      "delay_word": "0x00622025",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xC6C70",
+      "file_offset": "0xC6CD0",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xC6D10",
+      "file_offset": "0xC6D70",
+      "word": "0x0C012790",
+      "delay_word": "0x3045FFFF",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xC7768",
+      "file_offset": "0xC77C8",
+      "word": "0x0C012790",
+      "delay_word": "0x00432025",
+      "nearby_lui_1020": []
+    },
+    {
+      "address": "0xC77BC",
+      "file_offset": "0xC781C",
+      "word": "0x0C012790",
+      "delay_word": "0x00432025",
+      "nearby_lui_1020": []
+    }
+  ],
+  "limitations": [
+    "Direct aligned JAL words only; indirect calls are not enumerated.",
+    "Nearby LUI 0x1020 is a bounded 96-byte candidate search, not value-flow proof.",
+    "No admission, summon method, or runtime coverage is established."
+  ]
+}

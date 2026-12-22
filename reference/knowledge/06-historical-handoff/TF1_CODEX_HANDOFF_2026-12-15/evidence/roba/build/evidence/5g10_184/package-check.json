@@ -1,0 +1,30 @@
+{
+  "crc": "PASS",
+  "manifest": "PASS",
+  "privacy": "PASS",
+  "five_heroes": "PASS",
+  "root_makefile": "PASS",
+  "focused_total": 1534,
+  "patch_files": [
+    "CODEX_START_HERE.md",
+    "RAPPORTO_5G10_184.md",
+    "RAPPORTO_5G10_185.md",
+    "RAPPORTO_5G10_186.md",
+    "RAPPORTO_5G10_187.md",
+    "docs/CODEX_HANDOFF/CODEX_PROGRESS.md",
+    "docs/CODEX_HANDOFF/EFFECT_SYSTEM_COVERAGE.md",
+    "docs/CODEX_HANDOFF/KNOWN_BUGS_AND_GUARDS.md",
+    "docs/CODEX_HANDOFF/NATIVE_FIELD_RULE_G1_PROMOTION.md",
+    "docs/CODEX_HANDOFF/NATIVE_RE_MAP.md",
+    "docs/CODEX_HANDOFF/PRIMITIVE_COVERAGE.md",
+    "docs/CODEX_HANDOFF/STATUS_AND_ROADMAP.md",
+    "docs/CODEX_HANDOFF/TESTING.md",
+    "scripts/codex/run_checks.sh",
+    "tests/native_g1_field_rules.py",
+    "tests/test_native_g1_condition_promotion_mips.py",
+    "tests/test_native_g1_field_admission_mips.py",
+    "tests/test_native_g1_field_rules_mips.py",
+    "tests/test_native_g1_slot4_stages_mips.py"
+  ],
+  "zip_sha256": "25876caba992a219075b46eafe5feefdce1ecc08f9f7dd48e8a322cba840439b"
+}

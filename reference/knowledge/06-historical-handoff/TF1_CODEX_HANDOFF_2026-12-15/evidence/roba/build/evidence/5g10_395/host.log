@@ -1,0 +1,6 @@
+PASS original CD700->CE07C->CD8C4->CMD54->RNG/swap: 5 two-command FIFO scenarios, busy retries, shift/reset/no replay,full256 compaction,bit3 handshake,256-slot/truncation/mode3 negatives; UI/copy/packet-callback endpoints controlled,no game proof
+PASS 5G10.388: six native Hand shuffle cases through the FIFO
+PASS 5G10.390: four original turn transitions through the FIFO
+PASS 5G10.392: four opening-duel side and initial draw batch cases
+PASS 5G10.394: four opening handoff mode contrasts
+PASS 5G10.395: CMD 0x66 dispatches the opening UI request once per side

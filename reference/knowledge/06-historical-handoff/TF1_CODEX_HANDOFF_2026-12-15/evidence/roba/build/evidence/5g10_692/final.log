@@ -1,0 +1,60 @@
+PASS static summon-origin:31/72 callers,4 original routes,shared flag1,phase-vs-method,release counter,payload data-loss
+PASS 5G10.252: 16 native summon origin caller-to-constructor cases
+PASS 5G10.461: 40 source-zone lookups and constructor projection cases
+PASS Normal Summon material loop and release mask: 10 cases
+PASS Black Luster Ritual material routing: 12 field and Hand contrasts
+PASS Valkyrion material routing: three dispatch contrasts and 8 release cases
+PASS material procedure handoff: 18 slot, route, target key and state contrasts
+PASS material procedure constructors: 24 identity, mode and slot contrasts
+PASS material procedure initializer: 8 pending-to-constructor contrasts
+PASS Valkyrion hand selector: 8 admission contrasts including four release-to-result replays
+PASS shared Ritual phase 0x63: 20 spell-to-result replays with physical Hand contrasts
+PASS shared Fusion spells and Future Fusion: 32 Fusion Deck-to-result replays with physical identity
+PASS revival and Deck summon: 16 physical source-to-result contrasts
+PASS shared return resolver: 12 Graveyard versus banished gate and result contrasts
+PASS delegated Fusion: 8 Miracle/Overload result and native self-request contrasts
+python3 tools/embed_lua_collections.py
+Embedded Lua helpers ready
+5G3: no card-specific C sources
+python3 tools/prepare_new_card_list.py 
+new-card metadata: 0 opt-in cards
+python3 tools/generate_spell_group_map.py
+Original Spell group map: 429 unambiguous; 47 multiple; 30 no primary
+python3 tools/generate_card_group_map.py
+Original all-card group masks: 1459
+python3 tools/generate_lua_original_groups.py
+5G3 original unique native groups: 1322
+python3 tools/generate_original_g1_ids.py
+Native G1 guard: 455 original IDs
+python3 tools/generate_secondary_map.py
+Ordered secondary rows: 941, across 8 original tables
+[TF1M] 5F1 vm ready lua=Lua 5.4 heap=1048576 bridge=1
+[TF1M] 5G5.2 compile flags: runtime=1
+[TF1M] 5G5.2 compile flags: lp_cost=1
+[TF1M] 5G6.1 compile flags: field_query=1
+[TF1TRIG] card=5002 on=monster_summoned GROUP1_ONLY
+[TF1M] 5G5 runtime READY card=5002 group=3 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=5002 lua loaded size=284
+[TF1TRIG] card=6310 on=monster_summoned GROUP1_ONLY
+[TF1M] 5G5 runtime READY card=6310 group=3 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=6310 lua loaded size=12197
+[TF1TRIG] card=6311 on=monster_summoned GROUP1_ONLY
+[TF1M] 5G5 runtime READY card=6311 group=3 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=6311 lua loaded size=2173
+[TF1TRIG] card=6312 on=monster_summoned GROUP1_ONLY
+[TF1M] 5G5 runtime READY card=6312 group=3 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=6312 lua loaded size=844
+[TF1TRIG] card=6313 on=monster_summoned GROUP1_ONLY
+[TF1M] 5G5 runtime READY card=6313 group=3 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=6313 lua loaded size=387
+[TF1TRIG] card=6478 on=monster_summoned GROUP1_ONLY
+[TF1M] 5G5 runtime READY card=6478 group=3 cost_kind=0 cost_amount=0
+[TF1M] 5F1 card=6478 lua loaded size=896
+[TF1M] 5F1 duel begin gen=1 text=09000000 scripts=6
+[TF1M] 5F1 duel end gen=1 text=09000000
+PASS 5G10.67: 80 legacy C/Lua windows + scoped Flip/Special OTHER + same-ID physical identity, one G1 per card
+PASS original PRX: four scheduler pointer and five JAL relocations
+PASS original PRX: CMD 0x36 dispatcher, record commit, departure and token JAL relocations
+PASS original PRX: Ritual release direct J/JAL caller census
+PASS original PRX: independent Normal/Flip/Special hook sites, 49E40 payload copy
+PASS 5G10.67 scoped: host C/Lua callbacks, different serial same ID, native queue simulation, 5 HERO staging

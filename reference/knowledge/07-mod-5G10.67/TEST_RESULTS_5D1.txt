@@ -1,0 +1,11 @@
+TF1Effects 5D.1 — 2026-10-31
+Observed user failure: 5D0 HERO bridge status=-2 custom=2
+Fix: guard check uses JAL reconstructed from base+0xFC2D0 rather than on-disk 0x0C03F0B4.
+The replacement JAL, delay slot and fallback to vanilla are otherwise unchanged.
+PASS: 5D0 archetype/parser/registry tests, including new relocation assertions.
+PASS: Native fusion+ritual host patch tests, against original libduel_eng.prx.
+PASS: Rental persistence / backup recovery tests.
+PASS: Dynamic card 5A1, 5A2 tests.
+PASS: Full host regression (bash tests/run_host_tests.sh).
+PASS: Host C compilation under TF1_HOST_TEST + TF1_NATIVE_ARCHETYPES.
+NOT DONE: PSP compiler/linker build; PPSSPP gameplay runtime test.

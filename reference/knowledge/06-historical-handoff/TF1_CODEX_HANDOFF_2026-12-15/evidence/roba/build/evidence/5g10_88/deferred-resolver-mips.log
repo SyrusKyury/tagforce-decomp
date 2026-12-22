@@ -1,0 +1,2 @@
+PASS original 2F7B8 +49744: init/resume/complete/next-call command19, exact phase, indices0/1/3, previous-frame payload24/48, missing-row fallback, repeated-completion counterexample; lookup/serializer controlled, replay not executed
+PASS full original 2F8B0 bit6 path: no work, suspended work retained, zero phase waits, next invocation serializes and clears bit6, subsequent call does not duplicate; priority branches and replay excluded

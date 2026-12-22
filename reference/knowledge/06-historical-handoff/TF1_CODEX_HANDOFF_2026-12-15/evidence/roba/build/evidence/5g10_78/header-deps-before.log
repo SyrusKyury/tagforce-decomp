@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/home/serpente_destro/Scaricati/TF1Effects_Codex_DEV_REA_PPSSPP_AUTONOMOUS_5G10_67_2026-11-14/tests/test_psp_header_dependencies.py", line 9, in <module>
+    assert dep.is_file(),'PSP object header dependencies absent'
+           ~~~~~~~~~~~^^
+AssertionError: PSP object header dependencies absent

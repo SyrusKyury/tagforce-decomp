@@ -1,0 +1,5 @@
+PASS 5G10.179:20 original integrated_sources cases;controlled external leaves,host-only
+PASS 5G10.470:20 native Special actions preserve physical identity through publication
+PASS 5G10.471:20 native results with physical keys 0 and 1
+PASS original DEDA4 normalization: 1024 full-index/side searches,96 serial0/1 queue cases;duplicate preference,no-match0 and second derivation,explicit-key bypass,payload isolation,14 low16/9-bit boundary cases; identity table/gates/memclear controlled,no game proof
+PASS original4DE54 promotion:7 boundary scenarios0/1/2/15/16/17/32,actual constructed entries,full key/payload copy,native16-bound last-entry retention;memcopy controlled,no scheduler/game proof
