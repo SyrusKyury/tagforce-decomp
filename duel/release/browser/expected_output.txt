@@ -1,0 +1,9 @@
+sandbox ready: guards, deterministic pairs, registration, operations
+registered welcome family=1 event=1 scope=1 zone=0 condition=1 resolve=1
+player 0 normal summons card 4: monster zone holds 2 cards
+trigger fired: life points 8300 / 8000, resolve events 1
+player 0 sees: own monsters 2, opponent hand count 1, opponent hand named 0
+cpu legal actions 4, view entries 10, chose index 1 kind 2, receipt 1 (duplicate answered with the same receipt)
+bounded advance finished after 19 calls, journal holds 41 events, rng draws 38
+checkpoint 713 bytes
+state_hash 545bb699fc3b7354fd2a787c4916891ad6343d6333f6e2bdd17697fdfcb5b865
