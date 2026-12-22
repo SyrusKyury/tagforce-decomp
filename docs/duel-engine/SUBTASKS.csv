@@ -77,7 +77,7 @@ W08-B,W08,core,W08-A,duel/core/summon/ordinary,Ordinary summon route and its win
 W08-C,W08,core,W08-A,duel/core/summon/special,Special and contact summon route,T10,PLANNED,
 W08-D,W08,core,W08-A,duel/core/summon/fusion,Fusion procedure,T10,PLANNED,
 W08-E,W08,core,W08-A,duel/core/summon/materials,Material model and constraints,T09,ACCEPTED,
-W08-F,W08,core,W08-E,duel/core/summon/solver,"Material solver: flexible versus constrained slot, never the same instance twice",T09,PLANNED,
+W08-F,W08,core,W08-E,duel/core/summon/solver,"Material solver: flexible versus constrained slot, never the same instance twice",T09,ACCEPTED,
 W08-G,W08,core,W08-F W03-D,duel/core/summon/destinations,Material destinations by route,T10,PLANNED,
 W08-H,W08,core,W08-B W08-C,duel/core/summon/denied,Denied summon and its distinct windows,T10,PLANNED,
 W08-I,W08,core,W08-G W05-A,duel/core/summon/history,Direct and effect-driven summon history,T10,PLANNED,
