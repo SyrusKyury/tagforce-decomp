@@ -10,7 +10,7 @@ W01-H,W01,trace,,docs/duel/baseline/events,Presentation flush versus the authori
 W01-I,W01,trace,,docs/duel/baseline/chooser,"Who chooses and where the answer is written (U10, H1-H3). Counterexample: a stale answer after the chooser changes",T01 T02,ACCEPTED,
 W01-J,W01,trace,,docs/duel/baseline/views,"View filtering and the consumers of a decision result (U10, H4-H6)",T01 T02,ACCEPTED,
 W01-K,W01,trace,W01-A W01-B W01-C W01-D W01-E W01-F W01-G W01-H W01-I W01-J,docs/duel/baseline,One owner merges the reports into the baseline report and field ledger; open questions listed; a reviewer reproduces one observation,T01 T02,PLANNED,
-W02-A,W02,trace,W01-B W01-D,duel/trace/envelope,Trace header and record envelope as a versioned schema file,T01 T05,PLANNED,
+W02-A,W02,trace,W01-B W01-D,duel/trace/envelope,Trace header and record envelope as a versioned schema file,T01 T05,ACCEPTED,
 W02-B,W02,trace,W02-A,duel/trace/values,"Canonical value rules: integers, ids, ordering, absent fields",T01 T05,PLANNED,
 W02-C,W02,trace,W02-A,duel/trace/kinds,"Catalog of record kinds (decision, event, rng, hash) with their fields",T01 T05,PLANNED,
 W02-D,W02,trace,W02-B,duel/trace/hash,Canonical state hash: definition and a reference implementation with test vectors,T01 T22,PLANNED,
