@@ -115,7 +115,8 @@ static int summoning_ok(const u8 *r)
     for (i = 0; i < r[61]; i++) {
         const u8 *m = r + 64 + 8 * i;
 
-        if (m[0] > 7 || m[1] > 7 || m[2] > 20 || m[3] > 12 || m[4] > 12 || m[5] > HOST_CARDS_MAX || m[6] > 32)
+        if (m[0] > 7 || m[1] > 7 || m[2] > 20 || m[3] > 12 || m[4] > 12 || m[5] > 32
+            || (rd16(m + 6) > HOST_CARDS_MAX && (rd16(m + 6) < FIRST_ID || rd16(m + 6) >= GAME_ID_END)))
             return 0;
     }
     return r[1] >= 1 && r[1] <= 12 && r[2] >= 1 && r[2] <= 20 && r[3] >= 1 && r[3] <= 7 && r[57] == 0;
@@ -128,7 +129,7 @@ static const char *problem(u32 size)
 
     if (size < HEADER_BYTES || memcmp(file, "TFGC", 4) != 0)
         return "not a card file";
-    if (rd32(file + 4) != 5)
+    if (rd32(file + 4) != 6)
         return "made for another version";
     n = rd32(file + 8);
     if (n < 1 || n > HOST_CARDS_MAX || size < HEADER_BYTES + n * RECORD_BYTES)
@@ -202,11 +203,14 @@ static int count_rows(const u16 *int_id)
     return rows;
 }
 
+static int tables_ready;                    /* the game has its card tables */
+
 void host_cards_install(CardDb *db)
 {
     u16 numbers[HOST_CARDS_MAX];
     int i, n, count, records, added = 0;
 
+    tables_ready = 1;
     base = 0;
     memset(slot_of_id, 0, sizeof slot_of_id);
     memset(record_of_slot, 0, sizeof record_of_slot);
@@ -411,12 +415,15 @@ static int in_archetype(int card, int n)
 int host_material_fits(int id, int i, int card, int race, int attribute, int level, int place)
 {
     const u8 *m = record_of(id);
+    int one;
 
     if (m == 0 || i < 0 || i >= m[61])
         return 0;
     m += 64 + 8 * i;
+    one = rd16(m + 6);
     return (m[0] == 0 || (m[0] & place)) && (m[1] == 0 || m[1] == attribute) && (m[2] == 0 || m[2] == race) && level >= m[3]
-        && (m[4] == 0 || level <= m[4]) && (m[5] == 0 || m[5] - 1 == host_card_slot(card)) && in_archetype(card, m[6]);
+        && (m[4] == 0 || level <= m[4]) && in_archetype(card, m[5])
+        && (one == 0 || (one <= HOST_CARDS_MAX ? one - 1 == host_card_slot(card) : card_same_name(one, card)));
 }
 
 void *host_rituals(void *game)
@@ -436,4 +443,11 @@ void *host_rituals(void *game)
     all[n] = 0;
     made_of = file;
     return all;
+}
+
+unsigned short *host_original_name(int id)
+{
+    if (!tables_ready || id < FIRST_ID || id >= GAME_ID_END || host_card_slot(id) >= 0 || card_index_from_id(id) == 0)
+        return 0;
+    return card_get_name(id);
 }

@@ -184,11 +184,22 @@ const TFEditor = (() => {
       const row = make("div", { className: "recipe material" });
       row.append(choose("count", "How many", Array.from({ length: TFWriter.MATERIALS_MAX - total + (m.count || 1) }, (_, k) => [String(k + 1), String(k + 1)]), m.count || 1));
       if (special) { row.append(choose("zone", "From", [["", "Anywhere of these"], ...Object.entries(M)], m.zone)); }
-      if (known.length || m.named) {
+      if (!m.original) {
         const names = known.some(([id]) => id === m.named) || !m.named ? known : [[m.named, m.named], ...known];
-        row.append(choose("named", "Which monster", [["", "Any that fits"], ...names], m.named));
+        const which = choose("named", "Which monster", [["", "Any that fits"], ...names], m.named);
+        if (!names.length) { which.querySelector("select").append(make("option", { disabled: true, textContent: "Your other monsters appear here" })); }
+        row.append(which);
       }
       if (!m.named) {
+        const e = make("input", { type: "text", inputMode: "numeric", maxLength: 4, value: m.original || "", autocomplete: "off", placeholder: "4000 to 6956", onchange: () => {
+          const v = e.value.trim(), ok = v === "" || (/^\d+$/.test(v) && Number(v) >= 4000 && Number(v) <= 6956);
+          e.setCustomValidity(ok ? "" : "A card of the game has a number from 4000 to 6956");
+          if (ok) { set({ original: v }); } else { e.reportValidity(); }
+        } });
+        e.dataset.part = "original";
+        row.append(field("Or a card of the game, by number", e));
+      }
+      if (!m.named && !m.original) {
         const e = make("input", { type: "text", value: m.archetype || "", maxLength: 32, autocomplete: "off", spellcheck: false, placeholder: "Any", onchange: () => set({ archetype: e.value }) });
         e.dataset.part = "archetype";
         e.setAttribute("list", "e-known-archetypes");
@@ -212,6 +223,9 @@ const TFEditor = (() => {
       e.dataset.part = "consume";
       options(e, Object.entries(TFWriter.CONSUMES), recipe.consume);
       box.append(field("What happens to them", e));
+    }
+    if ((recipe.materials || []).some((m) => m.original)) {
+      box.append(make("p", { className: "muted", textContent: "A card of the game can be a material only in the game itself: the test duels here do not have it." }));
     }
     return box;
   }

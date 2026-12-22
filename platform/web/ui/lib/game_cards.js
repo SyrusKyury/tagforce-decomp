@@ -2,14 +2,14 @@
 // keeps the installed patches in the browser (OPFS, folder tagforce-cards). pre.js hands the file to the game when it starts.
 //
 // The file (little endian; every offset is from its start, pictures at multiples of 16):
-//   "TFGC", version 5, number of cards, offset of the small pictures
+//   "TFGC", version 6, number of cards, offset of the small pictures
 //   per card, 108 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
 //   offsets of the name and the text (UTF-16, ended by 0), of the illustration (GIM) and of the medium picture, and four effects (two words
 //   each, see "effects" below; 0 = none). An effect can name the card of the game whose effect it uses (patch file original-effect.txt)
 //   at 56: kind of card (0 main deck, 1 Fusion, 2 Ritual, 3 Spell, 4 Trap), icon of a Spell or Trap (the game's), limits (1 no Normal Summon,
 //   2 only after a proper Summon), own way (0 none, 1 from the hand, 2 from the extra deck), what happens to its materials (1 Graveyard,
 //   2 banished, 3 deck), number of materials, 2 bytes 0; then 5 materials of 8 bytes: places (1 hand, 2 field, 4 Graveyard), attribute,
-//   race, lowest and highest level, slot + 1 of a card, number of an archetype (each 0 = any), 1 byte 0
+//   race, lowest and highest level, number of an archetype, then one card (u16): slot + 1, or the number of a card of the game (each 0 = any)
 //   at 104: the archetypes of the card (u32, bit number - 1). Only those that a material asks for have a number, 1 to 32
 //   the pictures have the formats of the game's own files (docs/formats.md):
 //   - illustration: GIM, 128x64 DXT1. It holds the 78x78 picture and the 96x12 name strip in the pieces of src/BOOT/cardlist.c
@@ -23,7 +23,7 @@ if (typeof module !== 'undefined' && module.exports) {
   if (!globalThis.TFCompile) require('../../../../duel/content/compile-js/compile_catalog.js');
 }
 const GC = (() => {
-  const VERSION = 5, RECORD = 108, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
+  const VERSION = 6, RECORD = 108, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
 
   // ---- which cards can enter, and why not. monsters: the ids that a material can name
   function refusal(c, monsters = new Set()) {
@@ -59,7 +59,8 @@ const GC = (() => {
     const s = summoning(c, new Set(slots.keys())), kind = c.head[0] !== 1 ? c.head[0] + 1 : c.head[5] & 2 ? 1 : c.head[5] & 4 ? 2 : 0, races = TFCompile.tables.RACE, attributes = TFCompile.tables.ATTRIBUTE;
     const code = (names, name) => (name ? Number(Object.keys(names).find((k) => names[k] === name)) : 0);
     out.set([kind, c.head[0] === 1 ? 0 : ICON[c.head[1]], c.head[0] === 1 ? c.head[6] : 0, s.way, s.consume, s.materials.length], o + 56);
-    s.materials.forEach((m, i) => out.set([PLACE[m.zone] || 0, code(attributes, m.attribute), code(races, m.race), m.level_min || 0, 0, m.named ? slots.get(m.named) + 1 : 0, archetypes.indexOf(m.archetype) + 1], o + 64 + 8 * i));
+    const one = (m) => (m.named ? slots.get(m.named) + 1 : m.original || 0);
+    s.materials.forEach((m, i) => out.set([PLACE[m.zone] || 0, code(attributes, m.attribute), code(races, m.race), m.level_min || 0, 0, archetypes.indexOf(m.archetype) + 1, one(m) & 255, one(m) >> 8], o + 64 + 8 * i));
   }
 
   // ---- effects: only the ones made from the editor's choices, and only those the game can run (include/host_effects.h).
@@ -321,6 +322,17 @@ const GC = (() => {
     try { head = new DataView(await (await read('cards.bin')).slice(0, 8).arrayBuffer()); } catch (e) { return; }      // nothing installed
     if (head.byteLength === 8 && head.getUint32(4, true) !== VERSION) await rebuild(await state());
   }
-  return { SLOTS, refusal, effects, summoning, refresh, dxt1, rgb565, gim, cutUp, build, giveSlots, state, open, install, remove, setEnabled };
+  /* "4007 Name" of every card of the disc. nameAt(id): where its UTF-16 text is in the game's memory, 0 = none */
+  function numbers(nameAt, memory) {
+    const out = [];
+    for (let id = 4000; id <= 6957; id++) {
+      let at = nameAt(id), name = '';
+      if (!at) continue;
+      for (let c; name.length < 200 && (c = memory[at] | memory[at + 1] << 8); at += 2) name += String.fromCharCode(c);
+      if (name) out.push(`${id} ${name}`);
+    }
+    return out;
+  }
+  return { SLOTS, numbers, refusal, effects, summoning, refresh, dxt1, rgb565, gim, cutUp, build, giveSlots, state, open, install, remove, setEnabled };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = GC;

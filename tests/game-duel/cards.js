@@ -79,6 +79,7 @@ const more = [
   { ...monster(0, 0, 4), archetypes: ["sky", "sea"] },
   monster(1, 3, 4, { summon: "special", materials: [{ zone: "graveyard", archetype: "sky", count: 2 }], consume: "banish" }),
   monster(2, 3, 8, { summon: "fusion", materials: [{ archetype: "sky" }, {}] }),
+  monster(2, 3, 8, { summon: "fusion", materials: [{ original: 4700, count: 2 }] }),
 ];
 more.forEach(({ head, list, archetypes = [] }) => {
   const type = ["", "monster", "spell", "trap"][head[0]], subtype = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]];

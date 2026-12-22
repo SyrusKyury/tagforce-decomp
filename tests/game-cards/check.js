@@ -260,6 +260,11 @@ const tests = {
     const many = Array.from({ length: 7 }, (_, i) => card(i, "M", 0, monster(1, 3, { summon: "special", materials: Array.from({ length: 5 }, (_, k) => ({ archetype: `g-${i}-${k}` })) })));
     assert.throws(() => GC.build(many), /35 archetypes, the game takes 32/);
     assert.doesNotThrow(() => GC.build(many.slice(0, 6)));
+    // a card of the game as material, by its number
+    const old = start(GC.build([card(0, "A", 0), card(3, "D", 0, monster(2, 3, { summon: "fusion", materials: [{ original: OLD[7] }, { named: "me.0" }] }))]));
+    assert.deepStrictEqual([0, 1].map((i) => [OLD[7], OLD[8], n(0)].map((k) => old.e.host_material_fits(n(3), i, k, 1, 1, 4, 1))), [[1, 0, 0], [0, 0, 1]]);
+    const names = GC.numbers((id) => old.e.host_original_name(id), old.u8());
+    assert.deepStrictEqual([names.length, names[7]], [2479, `${OLD[7]} Old 8`]);                  // not the added cards
     // the Ritual Monsters follow the game's: number, Spell nobody has, level
     const table = g.alloc(12); g.mem().setUint32(table, 4100 | 4101 << 13 | 7 << 26, true); g.mem().setUint32(table + 4, 0, true);
     const all = g.e.host_rituals(table);

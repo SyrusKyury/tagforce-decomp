@@ -372,7 +372,7 @@ def main():
             # address above it (data from 128 MB; stack and heap come after the data)
             "-sGLOBAL_BASE=134217728",
             "-sSTACK_SIZE=4MB", "-sDEFAULT_PTHREAD_STACK_SIZE=2MB", "-sMIN_WEBGL_VERSION=2", "-sMAX_WEBGL_VERSION=2",
-            "-sEXPORTED_FUNCTIONS=_main,_web_set_pad,_web_set_text_instant,_web_set_speed,_web_set_skip_loading,_web_frames,_web_pad_polls,_host_dump_threads", "-sEXPORTED_RUNTIME_METHODS=ccall,cwrap,FS,ENV,HEAPU8,UTF8ToString",
+            "-sEXPORTED_FUNCTIONS=_main,_web_set_pad,_web_set_text_instant,_web_set_speed,_web_set_skip_loading,_web_frames,_web_pad_polls,_web_card_name,_host_dump_threads", "-sEXPORTED_RUNTIME_METHODS=ccall,cwrap,FS,ENV,HEAPU8,UTF8ToString",
             "-sASSERTIONS=1", "-sEMULATE_FUNCTION_POINTER_CASTS=1", "-sFORCE_FILESYSTEM=1", "--profiling-funcs", "-lidbfs.js", "--pre-js", "platform/web/pre.js", "-lnodefs.js",
             f"-Wl,-Map,{OUT}/{target}.map", "-o", f"{OUT}/{target}.js"] + allo
     # the virtual disc (platform/web/web_disc.c); fixed memory size: the I/O worker keeps one view of the shared memory

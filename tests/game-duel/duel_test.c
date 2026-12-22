@@ -349,7 +349,7 @@ enum { DAMAGE, DAMAGE_PER_GRAVE, DRAW_ANY_SUMMON, LP_BATTLE, DRAW_OPTIONAL, DEST
        ATTACKS, TO_GRAVE, STANDBY, FLIPPED, COST_LIFE, COST_DISCARD, COST_TRIBUTE, COST_OPTIONAL, COST_BOOST, DESTROY_ST, REVIVE, SEARCH,
        ALL, PIERCING, DIRECT, BATTLE_PROOF, EFFECT_PROOF, UNTARGETABLE, CANNOT_ATTACK, BORROWED, LEVEL_8,
        WAY_GRAVE, WAY_FIELD, WAY_DECK, FUSION, FUSION_NAMED, RITUAL, RITUAL_SPELL, FUSION_SPELL, SPELL, QUICK, CONTINUOUS, FIELD_SPELL, EQUIP,
-       TRAP_ATTACK, TRAP_SUMMON, COUNTER, TRAP_FREE, SPELL_HAND, RITUAL_4, SKY, WAY_SKY, FUSION_SKY };
+       TRAP_ATTACK, TRAP_SUMMON, COUNTER, TRAP_FREE, SPELL_HAND, RITUAL_4, SKY, WAY_SKY, FUSION_SKY, FUSION_OLD };
 
 /* A stand-in for an effect of the game, in the last place of its table of effects by hand. */
 #define DONOR 4078
@@ -487,6 +487,18 @@ static void summons(void)
     in_hand(0, card(SKY));
     play(0, card(FUSION_SPELL));
     check("with it", where_is(0, id) >= 0, 1);
+    end();
+
+    begin("a Fusion of two cards of the game");
+    id = card(FUSION_OLD);
+    in_extra(0, id);
+    in_hand(0, OLD); in_hand(0, card(PLAIN));
+    play(0, card(FUSION_SPELL));
+    check("another monster does not fit", where_is(0, id), -1);
+    in_hand(0, OLD);
+    play(0, card(FUSION_SPELL));
+    check("it is on the field", where_is(0, id) >= 0, 1);
+    check("the other card stays", duel.players[0].hand[0].id, card(PLAIN));
     end();
 
     begin("contact fusion: from the extra deck, the materials go back to the deck");

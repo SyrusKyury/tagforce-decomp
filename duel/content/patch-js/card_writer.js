@@ -11,7 +11,8 @@
  *   build(recipe)              -> the Lua text. Its first line holds the recipe, so that an editor can show the choices again
  *   parse(text)                -> the recipe when the text is exactly what build writes, null for a script changed by hand
  *   normalizeSummon(recipe)    -> the same for the way a monster is Summoned: { summon, materials, consume }, summon one of SUMMONS;
- *                                 a material is { count, zone, archetype, attribute, race, level_min, named }, every field optional
+ *                                 a material is { count, zone, archetype, attribute, race, level_min, named, original }, every field optional
+ *                                 (named: the id of a card; original: the number of a card of the game)
  *   archetype(text)            -> the name of an archetype as card.toml takes it: "Sky Lord" is sky-lord
  *   SUMMONS, MATERIAL_ZONES, CONSUMES, MATERIALS_MAX -> the choices of such a recipe. build and parse take it too
  *
@@ -192,6 +193,7 @@
         if (count > 1) { one.count = count; }
         if (way === "special" && MATERIAL_ZONES[m.zone]) { one.zone = m.zone; }        // elsewhere the kind of Summon decides
         if (m.named) { one.named = String(m.named).trim(); }
+        else if (/^\d+$/.test(m.original) && m.original >= 4000 && m.original <= 6956) { one.original = Number(m.original); }
         else {
           if (archetype(m.archetype)) { one.archetype = archetype(m.archetype); }
           if (m.attribute) { one.attribute = m.attribute; }
@@ -210,7 +212,7 @@
     if (r.summon === "special") { fields.push('from = "hand"'); }
     if (r.materials) {
       fields.push("materials = {\n        " + r.materials.map(function (m) {
-        var keys = ["count", "archetype", "attribute", "race", "level_min", "named", "zone"].filter(function (k) { return m[k] !== undefined; });
+        var keys = ["count", "archetype", "attribute", "race", "level_min", "named", "original", "zone"].filter(function (k) { return m[k] !== undefined; });
         return "Material {" + (keys.length ? " " + keys.map(function (k) { return k + " = " + value(m[k]); }).join(", ") + " " : "") + "}";
       }).join(",\n        ") + "\n    }");
     }

@@ -83,6 +83,9 @@ int host_card_consume(int id);
 int host_card_materials(int id);
 int host_material_fits(int id, int i, int card, int race, int attribute, int level, int place);
 
+/* Name of a card of the game, 0 when the number has none or the game has not read its tables yet. */
+unsigned short *host_original_name(int id);
+
 /* The game's table of Ritual Monsters (words: monster 13 bits, Spell 13, level 6; ended by 0) with those of the player after it. */
 void *host_rituals(void *game);
 

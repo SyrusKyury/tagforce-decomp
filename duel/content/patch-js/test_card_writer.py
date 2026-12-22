@@ -67,6 +67,11 @@ class CardWriterTests(unittest.TestCase):
         self.assertEqual(made["materials"], [{"archetype": "sky-lord", "race": "dragon"}, {"named": "me.a"}, {}])
         self.assertIn('Material { archetype = "sky-lord", race = "dragon" }', call("w.build(a[0])", made))
 
+    def test_a_material_can_be_a_card_of_the_game(self):
+        made = call("w.normalizeSummon({summon: 'fusion', materials: [{original: '4007', race: 'dragon', count: 2}, {original: 3999}, {original: '40x7'}]})")
+        self.assertEqual(made["materials"], [{"count": 2, "original": 4007}, {}, {}])
+        self.assertIn("Material { count = 2, original = 4007 }", call("w.build(a[0])", made))
+
     def test_a_script_changed_by_hand_is_not_taken_for_a_recipe(self):
         text = call("w.build(w.normalize({type: 'monster'}, {timing: 'summon', action: 'draw', n: 2}))")
         self.assertEqual(call("w.parse(a[0])", text)["n"], 2)

@@ -29,7 +29,7 @@ for (const kind of kinds) {
 // the ways to Summon a monster
 const named = "all.c0000", ways = [
   { summon: "special" }, { summon: "special", materials: [{ zone: "hand", attribute: "dark" }, { zone: "monster", race: "dragon", level_min: 3 }], consume: "send_to_graveyard" },
-  { summon: "special", materials: [{ named, zone: "graveyard" }, { count: 2 }], consume: "shuffle_into_deck" },
+  { summon: "special", materials: [{ named, zone: "graveyard" }, { count: 2 }, { original: 4007 }], consume: "shuffle_into_deck" },
   { summon: "special", materials: [{ archetype: "Test Group", zone: "hand" }] }, { summon: "fusion", materials: [{ archetype: "test-group", level_min: 2 }, {}] },
   { summon: "fusion" }, { summon: "fusion", materials: [{ named }, { count: 4, attribute: "light" }] }];
 for (const way of ways) {

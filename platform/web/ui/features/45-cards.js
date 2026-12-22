@@ -23,6 +23,15 @@
       TF.emit('change');
     } });
 
+  TF.add({ id: 'cards-numbers', group: 'Cards', section: 'Cards of the game', order: 30, needs: 'running', label: 'Save the list of card numbers',
+    hint: 'A text file with the number and name of every card of your disc, for the card editor: a material or an effect of a card of the game is chosen by number',
+    run() {
+      const lines = TF.runtimeUp && window.Module && Module._web_card_name ? GC.numbers((id) => Module._web_card_name(id), Module.HEAPU8) : [];
+      if (!lines.length) { TF.log('cards: the game has not loaded its cards yet: wait for the title screen'); return; }
+      TF.download('tagforce-card-numbers.txt', new Blob(['\ufeff' + lines.join('\r\n') + '\r\n'], { type: 'text/plain;charset=utf-8' }));
+      TF.log(`cards: ${lines.length} numbers saved`, 'ok');
+    } });
+
   TF.add({ id: 'cards-list', group: 'Cards', kind: 'panel', order: 20,
     async render(box) {
       let s;

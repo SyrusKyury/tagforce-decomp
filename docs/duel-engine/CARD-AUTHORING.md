@@ -100,7 +100,8 @@ return Summon.contact_fusion { recipe = "fusion", consume = "shuffle_into_deck",
 
 - `materials`: 1 to 5. A `Material` takes `count` (1 to 5, at most 5 cards in all), `archetype` (a name that at
   least one loaded card has in `archetypes`), `race`, `attribute`, `level`, `level_min`, `level_max`,
-  `named` and, in `Summon.special` only, `zone`: `"hand"`, `"monster"` (the own field) or `"graveyard"`; without it any of the three.
+  `named` (the id of a card), `original` (the number of a card of the original game, 4000 to 6956; it works only in the
+  [game](../game-cards.md), this engine has none of those cards) and, in `Summon.special` only, `zone`: `"hand"`, `"monster"` (the own field) or `"graveyard"`; without it any of the three.
 - `consume`: `"send_to_graveyard"`, `"banish"`, `"shuffle_into_deck"`. Fusion materials always go to the Graveyard.
 - One recipe per card: a card has `Summon.special` or `Summon.fusion`, not both.
 - Not possible yet: a way without materials ("if you control no monster"), one that costs life points, one from the Graveyard or the deck,

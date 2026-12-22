@@ -189,6 +189,11 @@ def main(argv):
             log = install(Path(shutil.copy(HERE / "check.js", Path(tmp) / "wrong.zip")))
             page.expect("a file that is no patch is refused with a reason", "not a zip archive" in log, log)
             page.expect("the menu lists the patches", cdp.eval("(async () => { const b = document.createElement('div'); await TF.features.find(f => f.id === 'cards-list').render(b); return b.textContent; })()") == "secondaRemoveprimaRemove")
+            made = cdp.eval("""(() => { const m = new Uint8Array(64); 'Drago'.split('').forEach((c, i) => { m[8 + 2 * i] = c.charCodeAt(0); }); let text = null;
+              const was = [window.Module, TF.runtimeUp, TF.download], f = TF.features.find((x) => x.id === 'cards-numbers');
+              TF.download = (name, blob) => { text = name + ' ' + blob.size; }; TF.runtimeUp = false; window.Module = { HEAPU8: m, _web_card_name: (id) => (id === 4007 ? 8 : 0) };
+              f.run(); const early = text; TF.runtimeUp = true; f.run(); [window.Module, TF.runtimeUp, TF.download] = was; return JSON.stringify([early, text]); })()""")
+            page.expect("the numbers of the game's cards are saved, once the game runs", json.loads(made) == [None, "tagforce-card-numbers.txt 15"], made)
             result = json.loads(cdp.eval(SAVES))
             page.expect("the saves go into a zip and come back the same", result["back"] == [["PSP/SAVEDATA/A/DATA.BIN", "1,2,3"], ["PSP/SAVEDATA/B/DATA.BIN", "4"]], str(result))
             page.expect("a zip of something else restores nothing", result["other"] == 0, str(result))
