@@ -1,6 +1,6 @@
 # Follow-up review of merged contributions
 
-Base f9c89aa, 22 December 2026. Scope is the impact of card database semantics and targeted malformed-input checks. Previous handoffs remain historical. This review does not change task acceptance or claim US runtime parity.
+Base f9c89aa, reconciled with 8f5ff19, 22 December 2026. Scope is the impact of card database semantics and targeted malformed-input checks. Previous handoffs remain historical. This review does not change task acceptance or claim US runtime parity.
 
 | PR | Finding and disposition |
 |---|---|
@@ -16,6 +16,10 @@ Base f9c89aa, 22 December 2026. Scope is the impact of card database semantics a
 | #28 W02-C | Invalid record kinds could raise TypeError during dictionary lookup. Check the type before lookup |
 | #30 W04-A | An array or table as a pack ID could crash validation. Check the type before deduplication and enforce Spell/Trap subtype compatibility |
 | #32 W13-A | Corrected the reversed nibbles and exposed raw icon, rarity, high bits and presence. Reject inconsistent ID links, respect archive size and check optional terminal offsets. Invalid input now gives a controlled CLI failure |
+| #37, #38 | Trace hash and comparison use separate value semantics. Ran their regression suites after the canonical value changes |
+| #39, #40 | Diagnostics and folder paths do not decode property words. Ran both suites |
+| #42 | Corrected the Token filter in the consolidated W01 baseline and updated the field ledger |
+| #44, #46 | ID and team modules do not assign semantics to the two property nibbles. No C behavior change proposed |
 
 The resolution plan in #5 and open PRs are outside the correction set. Existing native names remain intact. Consumers that compensated for the old reader must remove their swap. Regenerate previously decoded data from source before mapping it to TOML. An old cached mapping is not safe to reuse.
 
@@ -23,7 +27,7 @@ The resolution plan in #5 and open PRs are outside the correction set. Existing 
 
 ```sh
 set -e
-for dir in duel/import/reader duel/content/schema duel/trace/envelope duel/trace/values duel/trace/kinds
+for dir in duel/import/reader duel/content/schema duel/trace/envelope duel/trace/values duel/trace/kinds duel/trace/hash duel/trace/diff duel/content/errors duel/content/paths
 do
     (cd "$dir" && python3 -B -m unittest)
 done

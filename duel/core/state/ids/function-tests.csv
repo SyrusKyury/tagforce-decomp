@@ -1,0 +1,18 @@
+function,configuration,test,contract,counterexample
+duel_ids.c/slot_of,c17,ref_check_rejects_unknown_and_zero,Maps ids 1..count to slots; zero and unknown ids are rejected,Accept id zero or an id above count
+duel_ids.c/slot_of,c17,definition_of_rejects_bad_input,Same mapping used by definition lookup,Index the table with the raw id
+duel_ids.c/ids_registry_init,c17,init_and_first_instance_is_one,Empties the registry; the first instance is 1,Leave old entries after init
+duel_ids.c/ids_definition_valid,c17,definition_zero_is_invalid,Zero is never a valid definition,Accept zero
+duel_ids.c/ids_ref_equal,c17,ref_equal_needs_both_parts,Equal only when instance and incarnation are equal,Compare only the instance
+duel_ids.c/ids_instance_create,c17,two_copies_are_distinct_instances,Two copies of one definition get different instances,Reuse the instance of the same definition
+duel_ids.c/ids_instance_create,c17,create_bad_arguments_change_nothing,Bad arguments leave registry and output unchanged,Modify the registry before validating
+duel_ids.c/ids_instance_create,c17,exhaustion_is_reported_never_wrapped,A full registry reports exhaustion and never reuses an id,Wrap the counter into live ids (the legacy uid bug)
+duel_ids.c/ids_instance_new_incarnation,c17,returned_card_invalidates_old_reference,A new incarnation makes older references stale,Keep the incarnation unchanged
+duel_ids.c/ids_instance_new_incarnation,c17,new_incarnation_leaves_other_instances_alone,Only the named instance changes,Bump every incarnation
+duel_ids.c/ids_instance_new_incarnation,c17,incarnation_errors_change_nothing,Unknown zero or null input changes nothing,Write the output before checking
+duel_ids.c/ids_instance_new_incarnation,c17,incarnation_counter_does_not_wrap,The incarnation counter reports exhaustion at its maximum,Wrap to zero
+duel_ids.c/ids_ref_check,c17,returned_card_invalidates_old_reference,A stale reference is reported as stale,Report OK for any existing instance
+duel_ids.c/ids_ref_check,c17,removed_and_returned_card_is_not_the_old_reference,The same-slot return scenario is detected,Compare only slot or instance
+duel_ids.c/ids_ref_check,c17,ref_check_rejects_unknown_and_zero,Unknown and zero ids are rejected,Treat an unknown instance as stale or OK
+duel_ids.c/ids_definition_of,c17,definition_of_rejects_bad_input,Bad input is rejected and the output is not touched,Return garbage for an unknown instance
+duel_ids.c/ids_definition_of,c17,two_copies_are_distinct_instances,Both copies report their definition,Return the definition of another instance

@@ -1,0 +1,9 @@
+function,configuration
+duel_ids.c/slot_of,c17
+duel_ids.c/ids_registry_init,c17
+duel_ids.c/ids_definition_valid,c17
+duel_ids.c/ids_ref_equal,c17
+duel_ids.c/ids_instance_create,c17
+duel_ids.c/ids_instance_new_incarnation,c17
+duel_ids.c/ids_ref_check,c17
+duel_ids.c/ids_definition_of,c17

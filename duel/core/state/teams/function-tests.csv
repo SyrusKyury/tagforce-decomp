@@ -1,0 +1,13 @@
+function,configuration,test,contract,counterexample
+duel_teams.c/player_exists,c17,team_of_known_and_unknown_players,A player exists only below the layout's count,Accept id 4 in a four-player layout
+duel_teams.c/player_exists,c17,empty_layout_knows_no_player_or_team,An empty layout has no players,Treat player 0 as always valid
+duel_teams.c/team_exists,c17,opposing_team_swaps_and_rejects_unknown,Teams are 0 and 1 only,Accept team 2
+duel_teams.c/team_exists,c17,empty_layout_knows_no_player_or_team,An empty layout has no teams,Accept team 0 on an empty layout
+duel_teams.c/teams_layout_init,c17,layouts_for_one_on_one_and_tag,Two or four players with the tag seat order; other counts leave the layout unchanged,Allow three players or reuse the one-on-one table for tag
+duel_teams.c/teams_team_of,c17,team_of_known_and_unknown_players,Maps a player to its team and leaves the output alone on error,Return team 0 for an unknown player
+duel_teams.c/teams_same_team,c17,same_team_partners_only,Partners share a team and opponents do not,Compare player ids for equality only
+duel_teams.c/teams_same_team,c17,empty_layout_knows_no_player_or_team,Unknown players are never on a team,Return true for two unknown players
+duel_teams.c/teams_opposing_team,c17,opposing_team_swaps_and_rejects_unknown,The other of the two teams; unknown teams are rejected,Return 1 - team without checking
+duel_teams.c/teams_roles_validate,c17,chooser_participant_controller_are_independent,The three roles may differ,Require chooser equal to controller
+duel_teams.c/teams_roles_validate,c17,affected_roles_are_optional,Affected player and team may be absent,Require an affected player
+duel_teams.c/teams_roles_validate,c17,roles_naming_nobody_or_contradicting_are_rejected,Unknown players or teams and a player outside the named team are rejected,Check only the chooser
