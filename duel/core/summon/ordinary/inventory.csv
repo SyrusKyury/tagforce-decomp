@@ -1,0 +1,5 @@
+function,configuration
+duel_ordinary.c/ordinary_tributes_required,c17
+duel_ordinary.c/ordinary_check,c17
+duel_ordinary.c/ordinary_commit,c17
+duel_ordinary.c/ordinary_new_turn,c17
