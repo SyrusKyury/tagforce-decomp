@@ -1,0 +1,5 @@
+function,configuration
+duel_cost.c/cost_ledger_init,c17
+duel_cost.c/cost_pay,c17
+duel_cost.c/cost_paid,c17
+duel_cost.c/cost_kept_after,c17
