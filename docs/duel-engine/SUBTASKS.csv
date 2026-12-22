@@ -126,7 +126,7 @@ W13-C,W13,import,W13-B,duel/import/provenance,Source provenance recorded per def
 W13-D,W13,import,W13-B W03-A,duel/import/ids,Stable ids for originals,T07,ACCEPTED,
 W13-E,W13,import,W13-B,duel/import/unsupported,Unsupported definitions listed with their reason,T08,ACCEPTED,
 W13-F,W13,import,W13-D W12-J,duel/import/normal,Migration of the normal-monster family,T10,ACCEPTED,
-W13-G,W13,import,W13-F,duel/import/effect,Effect-monster family; opaque original behavior stays in C,T10,PLANNED,
+W13-G,W13,import,W13-F,duel/import/effect,Effect-monster family; opaque original behavior stays in C,T10,ACCEPTED,
 W13-H,W13,import,W13-F,duel/import/spell-trap,Spell and trap families,T10,ACCEPTED,
 W13-I,W13,import,W13-B W11-C,duel/import/art,Changing the artwork of an imported card,T22,ACCEPTED,
 W13-J,W13,import,W13-D W13-I,duel/import/reset,Reset of an edited card and reimport without losing unrelated edits,T22,ACCEPTED,
