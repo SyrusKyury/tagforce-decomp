@@ -95,7 +95,7 @@ W10-A,W10,ai,W03-I,duel/ai/legal,Generic legal action list from a view,T19 T21,A
 W10-B,W10,ai,W10-A,duel/ai/baseline,A baseline chooser that always picks a legal action,T21,ACCEPTED,
 W10-C,W10,ai,W10-B,duel/ai/rank,Heuristic ranking over legal actions,T21,ACCEPTED,
 W10-D,W10,ai,W10-A W03-H,duel/ai/view,The AI sees only the player view,T25,ACCEPTED,
-W10-E,W10,ai,W10-C W06-H,duel/ai/hint,Optional ai.lua hints within the permitted view,T21,PLANNED,
+W10-E,W10,ai,W10-C W06-H,duel/ai/hint,Optional ai.lua hints within the permitted view,T21,ACCEPTED,
 W10-F,W10,ai,W10-E,duel/ai/fallback,"AI_HINT: invalid or non-finite hints ignored, legal fallback",T21,PLANNED,
 W10-G,W10,ai,W10-D,duel/ai/hidden,Probe: a request for a hidden opponent card id is denied; tokens and errors reveal nothing,T25,ACCEPTED,
 W10-H,W10,ai,W10-F W10-G,duel/ai/permute,Permuted invisible cards give identical decisions under the same seed,T21 T25,PLANNED,
