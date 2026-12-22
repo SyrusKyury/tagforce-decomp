@@ -90,6 +90,13 @@ void duel_088C625C(unsigned int p, int n, int opp);                       /* the
 void duel_088C626C(unsigned int p, unsigned int uid, int opp);            /* one card of the deck to the Graveyard */
 void duel_088C6BC8(unsigned int p, int z, int i, DuelCard *c, int opp);   /* a card is destroyed in a pile */
 int duel_can_attack(unsigned int p, int z, int arg);
+int duel_monster_can_act(unsigned int p, int z);                          /* changes its battle position */
+int duel_slot_ef098(unsigned int p, int z);                               /* its control can change */
+int duel_count_tributes(unsigned int p, int id, int flag);
+int duel_can_tribute(unsigned int p, unsigned int q, int z);              /* for a Tribute Summon */
+int duel_tributable(unsigned int p, unsigned int q, int z);               /* for anything */
+int duel_slot_efacc(unsigned int p, int z);                               /* can be banished */
+int duel_slot_immune(unsigned int p, int z, int opp), duel_slot_ref_immune(unsigned int p, int z, int opp);      /* to Spells, to Traps */
 int duel_088D1F1C(DuelAct *a, int i);                                     /* an effect destroys one of the two cards of a battle */
 int duel_direct_attack_kind(unsigned int p, int z, int arg);
 void duel_mark_attacked(unsigned int p, int z);

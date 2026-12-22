@@ -44,7 +44,7 @@ def build(out):
     with tempfile.TemporaryDirectory() as tmp:
         with ThreadPoolExecutor() as pool:
             objects = [f"{tmp}/{i}.o" for i in range(len(jobs))]
-            list(pool.map(lambda j: run("gcc", *FLAGS, *j[0][1], "-c", j[0][0], "-o", j[1]), zip(jobs, objects)))
+            list(pool.map(lambda j: run("gcc", *(f for f in FLAGS if f != "-w" or "-Wall" not in j[0][1]), *j[0][1], "-c", j[0][0], "-o", j[1]), zip(jobs, objects)))
         run("ld", "-m", "elf_i386", "-r", *objects, "-o", f"{tmp}/all.o")
         known, defs, stubs = symbols(), [], []
         for name in re.findall(r"^\s+U (\w+)$", run("nm", f"{tmp}/all.o").stdout, re.M):
