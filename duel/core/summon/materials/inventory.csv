@@ -1,0 +1,5 @@
+function,configuration
+duel_materials.c/candidate_valid,c17
+duel_materials.c/constraint_valid,c17
+duel_materials.c/material_accepts,c17
+duel_materials.c/group_check,c17
