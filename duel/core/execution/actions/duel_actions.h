@@ -19,7 +19,7 @@
 #include "../../state/validate/duel_validate.h"
 
 /* Journal kind code of an accepted decision: "decision" in trace/kinds/kinds.json. */
-#define ACTION_EVENT_KIND 0u
+#define ACTION_EVENT_KIND ((uint16_t)JOURNAL_KIND_DECISION)
 
 typedef struct Action {
     uint16_t kind;          /* what the player chose to do; the meaning is defined by the rules layer */

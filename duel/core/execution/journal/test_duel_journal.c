@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "duel_journal.h"
 
@@ -110,6 +111,17 @@ static void test_exhausted_ids(void)
     PASS("exhausted_event_ids_are_reported");
 }
 
+static void test_every_kind_maps_to_one_trace_kind(void)
+{
+    CHECK(strcmp(journal_trace_kind(JOURNAL_KIND_DECISION), "decision") == 0 && strcmp(journal_trace_kind(JOURNAL_KIND_RNG), "rng") == 0);
+    CHECK(strcmp(journal_trace_kind(JOURNAL_KIND_LIFE_POINTS), "event") == 0);
+    for (uint16_t k = JOURNAL_KIND_PHASE; k <= JOURNAL_KIND_FINISHED; k++) {
+        CHECK(journal_trace_kind(k) != NULL && strcmp(journal_trace_kind(k), "event") == 0);
+    }
+    CHECK(journal_trace_kind(JOURNAL_KIND_HASH) == NULL && journal_trace_kind(15u) == NULL && journal_trace_kind(65535u) == NULL);
+    PASS("every_event_kind_has_one_trace_kind_and_unknown_codes_have_none");
+}
+
 int main(void)
 {
     test_commit_keeps_order_and_numbers();
@@ -119,5 +131,6 @@ int main(void)
     test_staged_events_are_not_readable();
     test_full_changes_nothing();
     test_exhausted_ids();
+    test_every_kind_maps_to_one_trace_kind();
     return 0;
 }

@@ -16,12 +16,13 @@
 #include <stdint.h>
 
 #include "../../state/ids2/duel_ids2.h"
+#include "duel_event_kinds.h"
 
 #define JOURNAL_CAPACITY 4096u
 
 typedef struct JournalEvent {
     EventId id;
-    uint16_t kind;      /* event kind code from the trace kinds table */
+    uint16_t kind;      /* a JournalKind */
     uint8_t actor;      /* player the event belongs to */
     uint32_t value[2];  /* kind-specific payload; the trace layer defines the meaning */
 } JournalEvent;
@@ -43,6 +44,10 @@ typedef struct Journal {
     IdSequence ids;             /* issues event ids */
     uint32_t ids_at_begin;      /* sequence position to restore on discard */
 } Journal;
+
+/* Name of the trace kind (kinds.json) an event kind is written as: "decision", "event" or "rng". NULL for a code that is not in
+ * the registry and for JOURNAL_KIND_HASH, which the journal never holds. */
+const char *journal_trace_kind(uint16_t kind);
 
 void journal_init(Journal *journal);
 

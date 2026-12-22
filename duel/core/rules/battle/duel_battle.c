@@ -33,6 +33,16 @@ BattleStatus battle_declare(Battle *b, CardRef attacker, uint8_t attacker_player
     return BATTLE_OK;
 }
 
+/* The attacker must be the declared incarnation and stand in a monster zone of the attacking player. */
+static int attacker_stands(const Battle *b, const IdsRegistry *ids, const ZoneTable *zones)
+{
+    ZoneId at = {0u, 0u};
+    if (ids_ref_check(ids, b->attacker) != IDS_OK || zones_locate(zones, b->attacker.instance, &at) != ZONES_OK) {
+        return 0;
+    }
+    return at.kind == (uint8_t)ZONE_MONSTER && at.player == b->attacker_player;
+}
+
 BattleStatus battle_begin_damage(Battle *b, const IdsRegistry *ids, const ZoneTable *zones)
 {
     if (b == NULL || ids == NULL || zones == NULL) {
@@ -40,6 +50,10 @@ BattleStatus battle_begin_damage(Battle *b, const IdsRegistry *ids, const ZoneTa
     }
     if (b->state != B_DECLARED) {
         return BATTLE_BAD_STATE;
+    }
+    if (!attacker_stands(b, ids, zones)) {
+        b->state = B_CANCELLED;
+        return BATTLE_CANCELLED;
     }
     if (b->mode != TARGET_DIRECT) {
         TargetCheck c;
@@ -56,6 +70,32 @@ BattleStatus battle_begin_damage(Battle *b, const IdsRegistry *ids, const ZoneTa
     }
     b->reads = 0u;
     b->state = B_DAMAGE;
+    return BATTLE_OK;
+}
+
+BattleStatus battle_confirm(Battle *b, const IdsRegistry *ids, const ZoneTable *zones)
+{
+    if (b == NULL || ids == NULL || zones == NULL) {
+        return BATTLE_INVALID_ARGUMENT;
+    }
+    if (b->state != B_DAMAGE) {
+        return BATTLE_BAD_STATE;
+    }
+    if (b->dmg.calculated) {
+        return BATTLE_OK;
+    }
+    int stands = attacker_stands(b, ids, zones);
+    if (stands && b->mode != TARGET_DIRECT) {
+        TargetCheck c;
+        if (targets_recheck(&b->target, ids, zones, &c) != TARGETS_OK) {
+            return BATTLE_INVALID_ARGUMENT;
+        }
+        stands = c.resolves;
+    }
+    if (!stands) {
+        b->state = B_CANCELLED;
+        return BATTLE_CANCELLED;
+    }
     return BATTLE_OK;
 }
 

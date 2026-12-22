@@ -12,8 +12,8 @@
  *
  * Threading: one duel; not thread safe. No allocation.
  */
-#ifndef DUEL_HISTORY_H
-#define DUEL_HISTORY_H
+#ifndef DUEL_RULE_HISTORY_H
+#define DUEL_RULE_HISTORY_H
 
 #include <stdint.h>
 

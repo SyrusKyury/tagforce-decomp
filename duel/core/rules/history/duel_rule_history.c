@@ -1,4 +1,4 @@
-#include "duel_history.h"
+#include "duel_rule_history.h"
 
 #include <stddef.h>
 

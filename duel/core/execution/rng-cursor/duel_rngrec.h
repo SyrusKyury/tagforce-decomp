@@ -22,7 +22,7 @@
 #include "../journal/duel_journal.h"
 
 /* Journal kind code of a draw: the position of "rng" in trace/kinds/kinds.json (decision 0, event 1, rng 2, hash 3). */
-#define RNGREC_KIND 2u
+#define RNGREC_KIND ((uint16_t)JOURNAL_KIND_RNG)
 
 typedef enum RngRecStatus {
     RNGREC_OK = 0,

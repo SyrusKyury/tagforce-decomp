@@ -258,18 +258,51 @@ static size_t normalise(const char *v, size_t n, char *out, size_t cap)
     return o;
 }
 
+/* The next character that counts in a comparison: whitespace outside strings is skipped. Returns 0 at the end. */
+static int next_significant(const char *v, size_t n, size_t *i, int *in_str, int *escaped, char *out)
+{
+    while (*i < n) {
+        char c = v[(*i)++];
+        if (*in_str) {
+            if (*escaped) {
+                *escaped = 0;
+            } else if (c == '\\') {
+                *escaped = 1;
+            } else if (c == '"') {
+                *in_str = 0;
+            }
+        } else if (c == '"') {
+            *in_str = 1;
+        } else if (is_ws(c)) {
+            continue;
+        }
+        *out = c;
+        return 1;
+    }
+    return 0;
+}
+
+/* Compares every significant character. No bounded copy: a long value must not be judged by its beginning. */
 static int raw_equal(const char *a, size_t an, const char *b, size_t bn)
 {
-    char x[SHADOW_TEXT_MAX * 4u];
-    char y[SHADOW_TEXT_MAX * 4u];
-    size_t xn;
-    size_t yn;
-    if (an >= sizeof x || bn >= sizeof y) {
-        return an == bn && memcmp(a, b, an) == 0;
+    size_t ai = 0u;
+    size_t bi = 0u;
+    int a_str = 0;
+    int b_str = 0;
+    int a_esc = 0;
+    int b_esc = 0;
+    for (;;) {
+        char x = '\0';
+        char y = '\0';
+        int more_a = next_significant(a, an, &ai, &a_str, &a_esc, &x);
+        int more_b = next_significant(b, bn, &bi, &b_str, &b_esc, &y);
+        if (more_a != more_b || x != y) {
+            return 0;
+        }
+        if (!more_a) {
+            return 1;
+        }
     }
-    xn = normalise(a, an, x, sizeof x);
-    yn = normalise(b, bn, y, sizeof y);
-    return xn == yn && memcmp(x, y, xn) == 0;
 }
 
 static void set_text(char *dst, size_t cap, const char *v, size_t n)

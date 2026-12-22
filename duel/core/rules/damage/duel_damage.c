@@ -34,7 +34,7 @@ static void compute(DamageStepState *d)
             o->attacker_destroyed = 1u;
             o->damage = (uint32_t)(v - atk);
             o->damaged_player = d->attacker_player;
-        } else {
+        } else if (atk > 0) {       /* a 0 against 0 battle destroys nobody */
             o->attacker_destroyed = 1u;
             o->target_destroyed = 1u;
         }

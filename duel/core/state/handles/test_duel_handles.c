@@ -16,7 +16,7 @@ static void test_zero_is_never_valid(void)
 {
     EffectDefinitionId d = {0}, d1 = {1};
     EffectInstanceId e = {0}, e1 = {1};
-    StatusId s = {0}, s1 = {1};
+    StatusHandleId s = {0}, s1 = {1};
     ScheduleId c = {0}, c1 = {1};
     CHECK(!handles_effect_definition_valid(d) && handles_effect_definition_valid(d1));
     CHECK(!handles_effect_instance_valid(e) && handles_effect_instance_valid(e1));
@@ -29,7 +29,7 @@ static void test_counters_are_independent_and_start_at_one(void)
 {
     HandleAllocator a;
     EffectInstanceId e;
-    StatusId s;
+    StatusHandleId s;
     ScheduleId c;
     handles_init(&a);
     CHECK(handles_next_effect_instance(&a, &e) == HANDLES_OK && e.value == 1u);
@@ -46,7 +46,7 @@ static void test_bad_arguments_change_nothing(void)
 {
     HandleAllocator a;
     EffectInstanceId e = {77};
-    StatusId s = {77};
+    StatusHandleId s = {77};
     ScheduleId c = {77};
     handles_init(&a);
     CHECK(handles_next_effect_instance(NULL, &e) == HANDLES_INVALID_ARGUMENT);
@@ -63,7 +63,7 @@ static void test_exhaustion_never_wraps(void)
 {
     HandleAllocator a;
     EffectInstanceId e = {5};
-    StatusId s = {5};
+    StatusHandleId s = {5};
     ScheduleId c = {5};
     handles_init(&a);
     a.effect_instances = a.statuses = a.schedules = UINT32_MAX;
@@ -77,7 +77,7 @@ static void test_issued_distinguishes_real_from_forged(void)
 {
     HandleAllocator a;
     EffectInstanceId e, e0 = {0}, e_future = {2};
-    StatusId s, s_future = {2};
+    StatusHandleId s, s_future = {2};
     ScheduleId c, c_future = {2};
     handles_init(&a);
     handles_next_effect_instance(&a, &e);

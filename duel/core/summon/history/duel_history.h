@@ -10,8 +10,7 @@
  * history_record also appends one journal event (kind SUMMON_EVENT_KIND, actor = summoning player, value[0] = instance,
  * value[1] = packed route window | origin << 8 | completed << 16 | proper << 24) inside the caller's open transaction; if the
  * journal refuses, nothing is recorded.
- * Unknown U-W08I-1: the journal event kind code is an engineering allocation (1 is used by life-point operations); the trace
- * kinds table has no per-event code yet.
+ * The kind code comes from the registry in execution/journal/duel_event_kinds.h (closes U-W08I-1).
  *
  * Threading: one duel; not thread safe. No allocation.
  */
@@ -24,7 +23,7 @@
 #include "../../execution/journal/duel_journal.h"
 
 #define HISTORY_MAX 256u
-#define SUMMON_EVENT_KIND 2u
+#define SUMMON_EVENT_KIND ((uint16_t)JOURNAL_KIND_SUMMON)
 
 typedef enum SummonOrigin { ORIGIN_DIRECT = 1, ORIGIN_BY_EFFECT } SummonOrigin;
 

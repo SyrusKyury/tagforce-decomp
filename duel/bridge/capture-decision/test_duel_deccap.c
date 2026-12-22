@@ -17,10 +17,10 @@ typedef struct Chooser {
     uint32_t calls;
     DecisionAnswer reply;
     int fail;
-    DecisionRequest seen;
+    CapturedRequest seen;
 } Chooser;
 
-static int host_choose(void *user, const DecisionRequest *request, DecisionAnswer *answer)
+static int host_choose(void *user, const CapturedRequest *request, DecisionAnswer *answer)
 {
     Chooser *c = (Chooser *)user;
     c->calls++;
@@ -34,9 +34,9 @@ static int host_choose(void *user, const DecisionRequest *request, DecisionAnswe
 
 static const char *HASH = "ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100";
 
-static DecisionRequest req(uint32_t decision, uint32_t chooser, uint32_t n)
+static CapturedRequest req(uint32_t decision, uint32_t chooser, uint32_t n)
 {
-    DecisionRequest r;
+    CapturedRequest r;
     uint32_t i;
     memset(&r, 0, sizeof r);
     r.decision = decision;
@@ -60,7 +60,7 @@ static Chooser picks(uint32_t a, uint32_t b, uint32_t count)
 
 static void test_the_chooser_sees_the_request_unchanged_and_the_answer_comes_back_unchanged(void)
 {
-    DecisionRequest r = req(7u, 1u, 3u);
+    CapturedRequest r = req(7u, 1u, 3u);
     Chooser c = picks(12u, 10u, 2u);
     DecisionCapture cap;
     DecisionAnswer a;
@@ -76,7 +76,7 @@ static void test_the_chooser_sees_the_request_unchanged_and_the_answer_comes_bac
 
 static void test_a_decision_is_recorded_with_chooser_choices_and_answer(void)
 {
-    DecisionRequest r = req(7u, 1u, 3u);
+    CapturedRequest r = req(7u, 1u, 3u);
     Chooser c = picks(11u, 0u, 1u);
     DecisionCapture cap;
     DecisionAnswer a;
@@ -89,7 +89,7 @@ static void test_a_decision_is_recorded_with_chooser_choices_and_answer(void)
 
 static void test_an_illegal_answer_is_refused_and_not_recorded(void)
 {
-    DecisionRequest r = req(7u, 0u, 3u);
+    CapturedRequest r = req(7u, 0u, 3u);
     DecisionCapture cap;
     DecisionAnswer a;
     Chooser outside = picks(99u, 0u, 1u);
@@ -115,7 +115,7 @@ static void test_an_illegal_answer_is_refused_and_not_recorded(void)
 
 static void test_a_chooser_failure_records_nothing(void)
 {
-    DecisionRequest r = req(7u, 0u, 2u);
+    CapturedRequest r = req(7u, 0u, 2u);
     Chooser c = picks(10u, 0u, 1u);
     DecisionCapture cap;
     DecisionAnswer a;
@@ -127,7 +127,7 @@ static void test_a_chooser_failure_records_nothing(void)
 
 static void test_a_full_buffer_drops_the_record_but_the_decision_goes_through(void)
 {
-    DecisionRequest r = req(1u, 0u, 2u);
+    CapturedRequest r = req(1u, 0u, 2u);
     Chooser c = picks(10u, 0u, 1u);
     DecisionCapture cap;
     DecisionAnswer a;
@@ -142,7 +142,7 @@ static void test_a_full_buffer_drops_the_record_but_the_decision_goes_through(vo
 
 static void test_a_record_formats_as_a_trace_decision_line(void)
 {
-    DecisionRequest r = req(7u, 1u, 3u);
+    CapturedRequest r = req(7u, 1u, 3u);
     Chooser c = picks(12u, 10u, 2u);
     DecisionCapture cap;
     DecisionAnswer a;
@@ -160,7 +160,7 @@ static void test_a_record_formats_as_a_trace_decision_line(void)
 
 static void test_format_refuses_bad_input_and_short_buffers(void)
 {
-    DecisionRequest r = req(7u, 1u, 3u);
+    CapturedRequest r = req(7u, 1u, 3u);
     Chooser c = picks(12u, 10u, 2u);
     DecisionCapture cap;
     DecisionAnswer a;
@@ -184,10 +184,10 @@ static void test_format_refuses_bad_input_and_short_buffers(void)
 
 static void test_bad_requests_never_reach_the_chooser(void)
 {
-    DecisionRequest r = req(7u, 1u, 3u);
+    CapturedRequest r = req(7u, 1u, 3u);
     Chooser c = picks(10u, 0u, 1u);
     DecisionAnswer a;
-    DecisionRequest bad;
+    CapturedRequest bad;
     deccap_init(NULL);
     bad = r;
     bad.decision = 0u;

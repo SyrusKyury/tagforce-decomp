@@ -14,7 +14,7 @@
 #include "../../lua/queries/lua_queries.h"
 #include "../../lua/register/lua_register.h"
 
-#define EVENT_NORMAL_SUMMON 100u
+#define ORDINARY_SUMMON_ROUTE 0x01010101u    /* summon/history packing: ordinary route, direct, completed, proper */
 #define SCRIPT_BUDGET 200000u
 
 typedef struct Out {
@@ -134,7 +134,7 @@ SliceStatus slice_run(unsigned long long seed, char *out, size_t capacity)
     put(&zones, 14u, 1u, ZONE_MONSTER, 0u);
     InstanceId summoned = {4u};
     if (zones_move(&zones, summoned, (ZoneId){0u, ZONE_MONSTER}, 0u) != ZONES_OK || journal_begin(journal) != JOURNAL_OK ||
-        journal_append(journal, OPS_EVENT_KIND, 0u, EVENT_NORMAL_SUMMON, 4u, NULL) != JOURNAL_OK || journal_commit(journal) != JOURNAL_OK) {
+        journal_append(journal, (uint16_t)JOURNAL_KIND_SUMMON, 0u, 4u, ORDINARY_SUMMON_ROUTE, NULL) != JOURNAL_OK || journal_commit(journal) != JOURNAL_OK) {
         luasb_close(sb);
         return fail(&o, 3, "normal summon");
     }

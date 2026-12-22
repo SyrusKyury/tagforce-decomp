@@ -27,10 +27,10 @@
 #define OPS_AMOUNT_MAX 1000000
 #define OPS_LP_MAX 99999999
 #define OPS_PLAYERS_MAX 4u
-#define OPS_EVENT_KIND 1u
+#define OPS_EVENT_KIND ((uint16_t)JOURNAL_KIND_LIFE_POINTS)
 #define OPCAP_LIFE_POINTS 1u
 
-typedef enum OpKind { OP_GAIN_LP = 1, OP_LOSE_LP = 2 } OpKind;
+typedef enum OpKind { OP_GAIN_LP = JOURNAL_LP_GAIN, OP_LOSE_LP = JOURNAL_LP_LOSS } OpKind;
 
 typedef struct Op {
     OpKind kind;

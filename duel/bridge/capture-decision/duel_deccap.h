@@ -26,22 +26,22 @@
 #define DECCAP_CHOICES_MAX 16u
 #define DECCAP_ANSWER_MAX 8u
 
-typedef struct DecisionRequest {
+typedef struct CapturedRequest {
     uint32_t decision;          /* decision id */
     uint32_t chooser;           /* player 0..9 */
     uint32_t choice_count;
     uint32_t choice[DECCAP_CHOICES_MAX];     /* legal tokens */
-} DecisionRequest;
+} CapturedRequest;
 
 typedef struct DecisionAnswer {
     uint32_t count;
     uint32_t token[DECCAP_ANSWER_MAX];
 } DecisionAnswer;
 
-typedef int (*HostChooser)(void *user, const DecisionRequest *request, DecisionAnswer *answer);   /* 0 = ok */
+typedef int (*HostChooser)(void *user, const CapturedRequest *request, DecisionAnswer *answer);   /* 0 = ok */
 
 typedef struct DecisionRecord {
-    DecisionRequest request;
+    CapturedRequest request;
     DecisionAnswer answer;
 } DecisionRecord;
 
@@ -63,7 +63,7 @@ typedef enum DeccapStatus {
 void deccap_init(DecisionCapture *cap);
 
 /* `cap` may be NULL: capture off. */
-DeccapStatus deccap_ask(DecisionCapture *cap, HostChooser chooser, void *user, const DecisionRequest *request,
+DeccapStatus deccap_ask(DecisionCapture *cap, HostChooser chooser, void *user, const CapturedRequest *request,
                         DecisionAnswer *answer);
 
 DeccapStatus deccap_format(const DecisionCapture *cap, uint32_t index, uint32_t seq, uint32_t cause, uint32_t revision, uint32_t rng_cursor,

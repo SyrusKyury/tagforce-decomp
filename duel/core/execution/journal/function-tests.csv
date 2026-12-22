@@ -17,3 +17,4 @@ duel_journal.c/journal_append,c17,null_and_out_of_range_are_invalid_arguments,Nu
 duel_journal.c/journal_commit,c17,null_and_out_of_range_are_invalid_arguments,Null handled,Dereference null
 duel_journal.c/journal_discard,c17,null_and_out_of_range_are_invalid_arguments,Null handled,Dereference null
 duel_journal.c/journal_count,c17,null_and_out_of_range_are_invalid_arguments,Null handled,Dereference null
+duel_journal.c/journal_trace_kind,c17,every_event_kind_has_one_trace_kind_and_unknown_codes_have_none,One trace kind per code,Summon read as a random draw

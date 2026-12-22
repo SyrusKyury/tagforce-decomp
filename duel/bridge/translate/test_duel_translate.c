@@ -61,7 +61,7 @@ static int host_move(void *user, const MoveDesc *m)
     return 0;
 }
 
-static int host_choose(void *user, const DecisionRequest *r, DecisionAnswer *a)
+static int host_choose(void *user, const CapturedRequest *r, DecisionAnswer *a)
 {
     (void)user;
     a->count = 1u;
@@ -81,7 +81,7 @@ static void scenario(void)
     DuelRng rng;
     CHECK(rng_init(&rng, 3u) == RNG_OK);
     uint32_t v;
-    DecisionRequest q;
+    CapturedRequest q;
     DecisionAnswer a;
     MoveDesc m1 = {MOVE_MOVE, 4u, 1u, 0u, 2u, 1u};
     MoveDesc m2 = {MOVE_SUMMON, 4u, 2u, 1u, 3u, 0u};

@@ -151,6 +151,24 @@ static void test_long_values_are_cut_in_the_report_and_bad_arguments_refused(voi
     PASS("long_values_are_cut_in_the_report_and_bad_arguments_refused");
 }
 
+static void test_long_values_that_differ_at_the_end(void)
+{
+    static char a[6000];
+    static char b[6000];
+    static const size_t LENGTHS[] = {1270u, 1276u, 1277u, 1278u, 1279u, 1280u, 1281u, 5000u};
+    for (size_t k = 0u; k < sizeof LENGTHS / sizeof LENGTHS[0]; k++) {
+        size_t fill = LENGTHS[k] - 3u;          /* two quotes and the last character */
+        int n = snprintf(a, sizeof a, "{\"k\":\"%0*d1\"}\n", (int)fill, 0);
+        CHECK(n > 0 && (size_t)n < sizeof a);
+        (void)snprintf(b, sizeof b, "{ \"k\" : \"%0*d2\" }\n", (int)fill, 0);
+        CHECK(shadow_compare(a, b, &rep) == SHADOW_OK && rep.reason == SHADOW_FIELD);
+        (void)snprintf(b, sizeof b, "{ \"k\" : \"%0*d1\" }\n", (int)fill, 0);
+        CHECK(shadow_compare(a, b, &rep) == SHADOW_OK && rep.reason == SHADOW_SAME);
+    }
+    CHECK(shadow_compare("{\"k\":\"a \\\" b\"}\n", "{\"k\":\"a \\\"b\"}\n", &rep) == SHADOW_OK && rep.reason == SHADOW_FIELD);
+    PASS("a_difference_at_the_end_of_a_long_value_is_found_at_every_length");
+}
+
 int main(void)
 {
     test_equal_traces_report_no_difference();
@@ -163,5 +181,6 @@ int main(void)
     test_blank_lines_do_not_shift_the_reported_line();
     test_malformed_json_is_refused_with_the_line_and_the_side();
     test_long_values_are_cut_in_the_report_and_bad_arguments_refused();
+    test_long_values_that_differ_at_the_end();
     return 0;
 }

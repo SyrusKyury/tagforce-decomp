@@ -147,6 +147,7 @@ static void test_one_registration_per_stem(void)
     CHECK(LOAD(sb, &t, "same", ok, err) == REG_OK);
     CHECK(LOAD(sb, &t, "same", ok, err) == REG_DUPLICATE_STEM && t.count == 1u && strstr(err, "already") != NULL);
     CHECK(LOAD(sb, &t, "other", ok, err) == REG_OK && t.count == 2u);
+    luasb_close(sb);
     PASS("a_stem_registers_once");
 }
 
