@@ -37,7 +37,7 @@ W04-F,W04,content,W04-E,duel/content/collisions,CARD_COLLISION and CARD_DEPENDEN
 W04-G,W04,content,W04-A,duel/content/pack,Pack and distribution schema with PACK_REFERENCE,T08,ACCEPTED,
 W04-H,W04,content,W04-A,duel/content/fixture-card,The synthetic Sky Dragon folder with its expected catalog entry,T07 T14,ACCEPTED,
 W04-I,W04,content,W04-G,duel/content/fixture-pack,"Synthetic pack fixture, including a missing reference",T08,ACCEPTED,
-W04-J,W04,content,W04-E,duel/content/atomic,Atomic catalog replacement; the last valid catalog survives an interrupted write,T08,PLANNED,
+W04-J,W04,content,W04-E,duel/content/atomic,Atomic catalog replacement; the last valid catalog survives an interrupted write,T08,ACCEPTED,
 W04-K,W04,content,W04-B,duel/content/dedupe,Deduplicated diagnostics and redaction of private state in messages,T08,ACCEPTED,
 W04-L,W04,content,W04-F W04-I W04-J W04-H,duel/content/recovery,Valid neighbors load after a broken install; warnings visible; no loss,T07 T08,PLANNED,
 W05-A,W05,core,W03-F,duel/core/execution/journal,Journal of committed events,T01,ACCEPTED,
