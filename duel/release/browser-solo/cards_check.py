@@ -270,6 +270,36 @@ def editor(page, tmp):
     click("#e-scripts button", "Edit the script")
     ev("(() => { const a = document.querySelector('#e-scripts textarea'); a.value = a.value.replace('ctx:draw(', 'ctx:draw(('); a.dispatchEvent(new Event('input', {bubbles: true})); })()")
     page.expect("a mistake in the script names the line", preview("effect-e1.lua:6:"), page.text("#e-preview"))
+    page.expect("and the line is marked in the script", ev("[...document.querySelectorAll('.lua-gutter .wrong')].map(e => e.textContent).join()") == "6")
+
+    def press(name):
+        code = {"Enter": 13, "Escape": 27, "Backspace": 8}[name]
+        for kind in ("keyDown", "keyUp"):
+            page.cdp.call("Input.dispatchKeyEvent", type=kind, key=name, code=name, windowsVirtualKeyCode=code)
+
+    def write(text):
+        for c in text:
+            page.cdp.call("Input.insertText", text=c)
+
+    offered = "[...document.querySelectorAll('.lua-pop:not([hidden]) .lua-list b')].map(e => e.textContent)"
+    ev("(() => { const a = document.querySelector('#e-scripts textarea'); a.focus(); a.select(); })()")
+    write("Effect.tri")
+    page.expect("functions are suggested while typing, with their help", ev(offered) == ["trigger"] and "answers something that happened" in page.text(".lua-side"), str(ev(offered)))
+    page.shot("editor-lua.png")
+    press("Enter")
+    page.expect("then the fields of the function", "resolve" in ev(offered) and "on" in ev(offered), str(ev(offered)))
+    write("on")
+    press("Enter")
+    page.expect("then the values of the field", "destroyed" in ev(offered), str(ev(offered)))
+    write("destr")
+    press("Enter")
+    page.expect("what is taken is in the script, colored", ev("document.querySelector('#e-scripts textarea').value") == 'Effect.trigger {\n    on = "destroyed",\n}'
+                and ev("document.querySelector('.lua-paint').textContent.trim()") == ev("document.querySelector('#e-scripts textarea').value") and ev("document.querySelector('.lua-paint .t-string').textContent") == '"destroyed"',
+                ev("document.querySelector('#e-scripts textarea').value"))
+    box = json.loads(ev("(() => { document.querySelector('.lua').scrollIntoView({block: 'center'}); const r = document.querySelector('.lua-paint .t-known').getBoundingClientRect(); return JSON.stringify([r.x + 60, r.y + 8]); })()"))
+    for shift in (0, 2):
+        page.cdp.call("Input.dispatchMouseEvent", type="mouseMoved", x=box[0] + shift, y=box[1])
+    page.expect("the pointer on a word explains it", "Effect.trigger" in wait("!document.querySelector('.lua-tip').hidden && document.querySelector('.lua-tip').textContent"))
     click("#e-cancel")
     page.expect("unsaved changes are not dropped at the first click", not ev("document.getElementById('editor').hidden"))
     click("#e-cancel")
@@ -313,18 +343,19 @@ def editor(page, tmp):
     choose_material("named", "")
     choose_material("race", "beast")
     choose_material("when", "only_opponent_monsters")
-    ev("document.querySelector('#e-summons .material-row > button').click()")
+    ev("document.querySelector('#e-summons .material-row .remove').click()")
     page.expect("a condition can be enough, without materials", preview("Ready") and "needs no materials" in page.text("#e-summons")
                 and not ev("!!document.querySelector('#e-summons .material-row, #e-summons [data-part=consume]')"), page.text("#e-preview"))
     page.shot("editor-when.png")
     choose_material("when", "")
+    choose_material("named", "#game")
     choose_material("original", "12")
-    page.expect("a wrong number of a card of the game is not taken", ev("document.querySelector('#e-summons [data-part=original]').validity.customError") and ev("!!document.querySelector('#e-summons [data-part=race]')"))
+    page.expect("a wrong number of a card of the game is not taken", ev("document.querySelector('#e-summons [data-part=original]').validity.customError") and "original" not in toml())
     choose_material("original", "4007")
     page.expect("a card of the game can be a material, by number", preview("Ready") and ev("document.querySelector('#e-summons [data-part=original]').value") == "4007"
-                and not ev("!!document.querySelector('#e-summons [data-part=race], #e-summons [data-part=named]')"), page.text("#e-preview"))
+                and not ev("!!document.querySelector('#e-summons [data-part=race]')"), page.text("#e-preview"))
     page.shot("editor-original.png")
-    choose_material("original", "")
+    choose_material("named", "")
     choose_material("race", "beast")
     choose_material("archetype", "Sky  Lord")
     page.expect("an archetype nobody has is explained, the card stays good", preview("Ready") and "No card belongs to Sky Lord yet" in page.text("#e-summons"), page.text("#e-preview") + page.text("#e-summons"))
@@ -380,7 +411,7 @@ def editor(page, tmp):
                 and ev("document.querySelectorAll('#e-summons [data-part=consume]').length") == 1)
     fill("e-category", "fusion")
     ev("document.getElementById('e-contact').click()")
-    page.expect("a Fusion Monster has its materials and may do without the Spell", preview("Ready") and page.text("#e-summons h4").count("\n") == 1, page.text("#e-summons h4") + page.text("#e-preview"))
+    page.expect("a Fusion Monster has its materials and may do without the Spell", preview("Ready") and page.text("#e-summons .script-head h4").count("\n") == 1, page.text("#e-summons h4") + page.text("#e-preview"))
     page.shot("editor-fusion.png")
     fill("e-category", "ritual")
     page.expect("a Ritual Monster needs none", preview("Ready") and not ev("!!document.querySelector('#e-summons li')") and "Ritual Spell" in page.text("#e-summon-help"))
@@ -424,7 +455,7 @@ def scenario(page, files):
     page.expect("a name with markup is shown as text", "Ember <b>Drake</b>" in cards and not page.cdp.eval("!!document.querySelector('#cards b')"), cards)
     cdp_check.wait_for(page.cdp, "!document.querySelector('#cards .face[data-picture=loading]')")
     page.expect("the picture of the card is shown", page.cdp.eval("[...document.querySelectorAll('#cards .face')].map(i => i.dataset.picture).filter(p => p !== 'none').join()") == "shown")
-    page.expect("a wrong script names its file and line", "Cannot be played: effect-wrong.lua:2:" in cards, cards)
+    page.expect("a wrong script names its file and line", "Cannot be playedeffect-wrong.lua:2:" in cards, cards)
     page.expect("a wrong card.toml and a picture with another name are listed", "cards/torn: card.toml" in notes and "photo.png is not used" in notes, notes)
     result = page.duels(20)
     page.expect("solo duels with the cards run clean", result == "20 duels played, no script failed.", result)

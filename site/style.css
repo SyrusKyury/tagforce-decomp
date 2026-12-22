@@ -110,3 +110,15 @@ code { font: 13px ui-monospace, monospace; background: var(--card); border: 1px 
 .prompt-card h3 { font-size: 17px; }
 .prompt-card .prompt pre { height: 18rem; padding-top: 40px; padding-right: 16px !important; }
 .copy:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Tools: the whole card is the link. */
+.tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.tool { position: relative; display: grid; gap: 4px; align-content: start; padding: 16px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.tool:hover { border-color: var(--accent); }
+.tool h3, .tool p { margin: 0; }
+.tool h3 { font-size: 16px; }
+.tool h3 a { color: inherit; text-decoration: none; }
+.tool h3 a::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+.tool:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tool h3 a:focus-visible { outline: none; }
+.tool p { color: var(--muted); font-size: 14px; }

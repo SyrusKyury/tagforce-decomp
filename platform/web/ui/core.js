@@ -44,6 +44,7 @@ function el(tag, props, ...kids) {
 // One icon family (24px grid, 1.6 stroke, round caps): features give an icon by name, never a glyph or an emoji.
 const ICONS = {
   fullscreen: 'M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
   import: 'M12 4v11m0 0-4-4m4 4 4-4M5 19h14',
   export: 'M12 15V4m0 0L8 8m4-4 4 4M5 19h14',
   images: 'M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 16l4.5-4.5L13 16l3-3 4 4M15.5 8.5h.01',
@@ -80,6 +81,7 @@ function menuItem(f) {
       TF.icon(f.icon), el('span', {}, f.label, f.hint ? el('small', { textContent: f.hint }) : ''));
     return el('div', {}, b, inp);
   }
+  if (f.kind === 'link') return el('a', { className: 'item', href: f.href, target: '_blank', rel: 'noopener', title: f.hint || '' }, TF.icon(f.icon), el('span', {}, f.label, f.hint ? el('small', { textContent: f.hint }) : ''));
   return el('button', { className: 'item', disabled: !TF.enabled(f), title: f.hint || '', onclick: () => f.run && f.run() },
     TF.icon(f.icon), el('span', {}, f.label, f.hint ? el('small', { textContent: f.hint }) : ''));
 }

@@ -32,12 +32,14 @@ def find_env():
 def copy_pages(out):
     """Everything of the pages except solo.js."""
     content = HERE.parents[1] / "content"
-    for source in (HERE / "index.html", HERE / "cards.html", HERE / "cards.js", HERE / "editor.js", HERE / "card_face.js", content / "compile-js" / "compile_catalog.js",
+    for source in (HERE / "index.html", HERE / "cards.html", HERE / "cards.js", HERE / "editor.js", HERE / "card_face.js", HERE / "lua_editor.js", HERE.parents[1] / "lua" / "api" / "lua_assist.js", content / "compile-js" / "compile_catalog.js",
                    content / "patch-js" / "card_patch.js", content / "patch-js" / "card_writer.js"):
         shutil.copy(source, out / source.name)
     sample = base64.b64encode((HERE / "sample.tfcards").read_bytes()).decode()
     sheet = base64.b64encode((HERE / "card_sheet.png").read_bytes()).decode()
     (out / "card_sheet.js").write_text(f'var TF_SHEET = "{sheet}";\n', encoding="ascii")
+    api = (HERE.parents[1] / "lua" / "api" / "lua_api.json").read_text(encoding="utf-8")
+    (out / "lua_api.js").write_text(f"var TF_LUA_API = {api.strip()};\n", encoding="utf-8")
     (out / "sample_cards.js").write_text(f'var TF_SAMPLE = "{sample}";\n', encoding="ascii")
 
 

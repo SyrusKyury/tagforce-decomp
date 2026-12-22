@@ -116,52 +116,12 @@ ripped by Phongpon).
 
 ## Effects
 
-| Constructor | Use | Own fields |
-|---|---|---|
-| `Effect.activate` | what a Spell or Trap card does; its timing follows from `type` and `subtype` | `when`, `summon` |
-| `Effect.ignition` | in the own main phase | `zone` |
-| `Effect.quick` | monster effect at any time | `zone`, `when` |
-| `Effect.trigger` | after an event | `on`, `observe`, `by`, `optional`, `zone`, `phase`, `turn` |
-| `Effect.continuous` | while the card is face up on the field | `target`, `apply` |
-| `Effect.replacement` | cards go elsewhere | `controller`, `from`, `to` |
+What an effect does is a Lua script. The [guide](LUA-GUIDE.md) begins with the first script and has recipes; the [reference](LUA-REFERENCE.md) has every
+function, its fields and values. Both are also one [page with search](https://syruskyury.github.io/tagforce-decomp/lua/).
 
-The first four also take `cost`, `limit`, `target`, `pick`, `condition` and `resolve`.
-
-- `zone`: `"field"` (default), `"hand"`, `"graveyard"`. `when`: `"opponent_attacks"`, `"opponent_summons"`, `"opponent_activates"`.
-- `on`: `summon`, `normal_summon`, `flip_summon`, `special_summon`, `flipped`, `destroyed`, `discarded`, `sent_to_graveyard`,
-  `attack_declared`, `phase_start`. `observe`: `"self"` (default), `"other"`, `"any"`. `by`: `"battle"`, `"effect"`, `"cost"`.
-  `phase_start` takes `phase` (`draw`, `standby`, `main1`, `battle`, `main2`, `end`) and `turn` (`own`, `opponent`, `any`).
-  A trigger is mandatory unless `optional = true`. It answers once per window, whatever happened at the same time.
-- `cost`: `Cost.life_points(n)`, `Cost.discard(n)`, `Cost.tribute(n)`, `Cost.this_card()`, `Cost.all { ... }`. The last life point is never paid.
-- `limit = Limit.once_per_turn()`.
-- `target` is chosen at activation, `pick` when the effect resolves. Both are `Target.select { controller, zone, count, ... }`; `target` also
-  accepts `Target.attacker()` and `Target.summoned()`. Hands and decks can only be picked from. `keep = "remaining"` lets the effect go on
-  with the targets that are left. A card meant for `ctx:special_summon` needs `summonable = true`.
-- Filters, also for `Target.all` and `ctx:count`: `type`, `race`, `attribute`, `level`, `level_min`, `level_max`, `atk_min`, `atk_max`,
-  `archetype`, `named`, `face`, `position`, `other`.
-- `summon = "fusion"` or `"ritual"` replaces `target`, `pick` and `resolve`: the player chooses the monster and its materials.
-
-`apply` of a continuous effect is one or more of `Status.atk(n)`, `Status.def(n)`, `Status.rule(name)`; `n` may be a function of `ctx`.
-Its `target` is `ThisCard` (default), `EquippedCard` or `Target.all { controller = "self" }`. Rules: `cannot_attack`, `cannot_change_position`,
-`not_targeted`, `not_destroyed_by_battle`, `not_destroyed_by_effects`, `unaffected_by_spells`, `unaffected_by_traps`, `direct_attack`,
-`two_attacks`, `piercing`, `no_battle_damage`.
-
-## Functions
-
-`condition(ctx, event)` returns true or false. `resolve(ctx, event, targets, picks)` calls operations of `ctx`:
-
-`gain_lp(side, n)`, `lose_lp(side, n)`, `damage(side, n)`, `draw(side, n)`, `destroy(cards)`, `banish(cards)`, `send_to_graveyard(cards)`,
-`discard(cards)`, `return_to_hand(cards)`, `return_to_deck(cards)`, `special_summon(cards)`, `change_position(cards)`,
-`destroy_monsters([side])`, `destroy_spells_and_traps([side])`, `negate()`,
-`apply(cards, { Status.atk(n) }, { duration = Duration.end_of_turn() })`.
-
-They read `ctx.controller`, `ctx.opponent`, `ctx.card`, `ctx.turn`, `ctx.turn_player`, `ctx:life_points(side)`, `ctx:count { owner, zone, ... }`,
-`event.card`, `event.controller`. A set of cards has `first()`, `count()`, `#set` and `set[i]`. A card has `atk`, `def`, `base_atk`, `base_def`,
-`level`, `race`, `attribute`, `zone`, `controller`, `position`, `face_up`, `is_monster`.
-
-The operations are proposals: they run after the function has ended, in order, and all or none of them. A script that fails does nothing.
-Scripts have no globals, no memory between calls, no random numbers and no clock. A function of a continuous effect reads `base_atk`, not
-`atk`, and hidden cards can be counted but not looked at.
+The reference, the page and the suggestions of the editor are made from `duel/lua/api/lua_api.json`. A function or a value that is added to the
+engine needs its entry there: `duel/lua/api/test_lua_api.py` compares the two and runs every example. Then `python3 duel/lua/api/lua_api.py md`
+writes the reference again.
 
 ## Not possible yet
 

@@ -69,6 +69,10 @@ const TFEditor = (() => {
     let why;
     try { why = host.check(now).why; } catch (e) { why = e.message || String(e); }
     $("e-preview").replaceChildren(host.preview(now, why));
+    scripts.filter((s) => s.editor).forEach((s) => {   // the engine's message begins with the file and the line
+      const at = why && why.startsWith(s.name + ":") ? /^:(\d+)?:? *(.*)/s.exec(why.slice(s.name.length)) : null;
+      s.editor.problem(at ? Number(at[1]) || 1 : 0, at ? at[2] : "");
+    });
     $("e-toml").textContent = TFWriter.toToml(card);
   }
 
@@ -154,7 +158,7 @@ const TFEditor = (() => {
   /* Under each effect and material with an archetype: which cards count. */
   function explainArchetypes() {
     const mine = new Set([...cardArchetypes(), ...ownArchetypes()]);
-    document.querySelectorAll("#editor .about").forEach((p) => {
+    document.querySelectorAll("#editor .about[data-archetype]").forEach((p) => {
       const name = p.dataset.archetype, label = TFWriter.archetypeLabel(name);
       p.textContent = ofGame(name) ? `Your cards of ${label} and, in the game itself, the ones it has.`
         : mine.has(name) ? "" : `No card belongs to ${label} yet. Write it in the Archetypes field of the cards that should count.`;
@@ -232,7 +236,7 @@ const TFEditor = (() => {
     return make("div", { className: "combo" }, field(label, e), suggest(e, false, take));
   }
   function aboutArchetype(name) {
-    const p = make("p", { className: "about muted" });
+    const p = make("p", { className: "about" });
     p.dataset.archetype = name;
     return p;
   }
@@ -245,17 +249,17 @@ const TFEditor = (() => {
   }
 
   function recipeForm(s, recipe) {
-    const box = make("div", { className: "recipe" });
+    const box = make("div", { className: "line" });
     const put = (change) => {
       s.text = TFWriter.build(TFWriter.normalize(card, { ...recipe, ...change }));
       redraw(s);
       changed();
     };
-    const choose = (part, list, chosen) => {
+    const choose = (part, label, list, chosen) => {
       const e = make("select", { onchange: () => put({ [part]: e.value }) });
       e.dataset.part = part;
       options(e, list.map((o) => [o.key, o.label]), chosen, "word");
-      return e;
+      return field(label, e);
     };
     const number = (part, rule, n) => {
       const e = make("input", { type: "number", min: rule.low, max: rule.high, step: rule.step, value: n, onchange: () => put({ [part]: e.value }) });
@@ -264,32 +268,33 @@ const TFEditor = (() => {
     };
     const timings = TFWriter.timings(card), actions = TFWriter.actions(recipe.timing, card), costs = TFWriter.costs(recipe.timing), counts = TFWriter.counts(recipe.action);
     const action = actions.find((a) => a.key === recipe.action), cost = costs.find((c) => c.key === recipe.cost);
-    box.append(field("When", choose("timing", timings, recipe.timing)), field("What happens", choose("action", actions, recipe.action)));
+    box.append(choose("timing", "When", timings, recipe.timing), choose("action", "What happens", actions, recipe.action));
     if (action.amount) { box.append(number("n", action.amount, recipe.n)); }
+    if (counts.length) { box.append(choose("per", "How much", counts, recipe.per || "fixed")); }
     if (action.group) { box.append(archetypeField("Only of the archetype", recipe.archetype, (archetype) => put({ archetype }))); }
-    if (counts.length) { box.append(field("How much", choose("per", counts, recipe.per || "fixed"))); }
-    if (costs.length) { box.append(field("Cost", choose("cost", costs, recipe.cost || "none"))); }
+    if (costs.length) { box.append(choose("cost", "Cost", costs, recipe.cost || "none")); }
     if (cost && cost.amount) { box.append(number("costN", cost.amount, recipe.costN)); }
+    if (recipe.archetype) { box.append(aboutArchetype(recipe.archetype)); }
     if (TFWriter.canBeOptional(recipe.timing)) {
       const e = make("input", { type: "checkbox", checked: Boolean(recipe.optional), onchange: () => put({ optional: e.checked }) });
       e.dataset.part = "optional";
       box.append(make("label", { className: "check" }, e, "The player may choose not to"));
     }
-    if (recipe.archetype) { box.append(aboutArchetype(recipe.archetype)); }
-    return box;
+    return [box];
   }
 
-  /* The materials of a Summon, one row each. */
+  /* The materials of a Summon, one box each. */
   function summonForm(s, recipe) {
-    const box = make("div", {}), M = TFWriter.MATERIAL_ZONES, special = recipe.summon === "special", known = host.cards ? host.cards() : [];
+    const out = [], M = TFWriter.MATERIAL_ZONES, special = recipe.summon === "special", known = host.cards ? host.cards() : [], GAME = "#game";
     const put = (change) => { s.text = TFWriter.build(TFWriter.normalizeSummon({ ...recipe, ...change })); redraw(s); changed(); };
     const total = (recipe.materials || []).reduce((n, m) => n + (m.count || 1), 0);
+    s.numbered = s.numbered || new Set();              // the materials whose card of the game is about to be written
     if (special) {
       const e = make("select", { onchange: () => put({ when: e.value }) });
       e.dataset.part = "when";
       options(e, [["", "Whenever the materials are there"], ...Object.entries(TFWriter.SUMMON_WHENS)], recipe.when || "", "word");
-      box.append(field("When", e));
-      if (recipe.when) { box.append(make("p", { className: "muted", textContent: recipe.materials.length ? "The materials are needed too: remove them if the condition is enough." : "It needs no materials." })); }
+      out.push(field("When", e));
+      if (recipe.when) { out.push(make("p", { className: "help", textContent: recipe.materials.length ? "The materials are needed too: remove them if the condition is enough." : "It needs no materials." })); }
     }
     (recipe.materials || []).forEach((m, i) => {
       const set = (change) => put({ materials: recipe.materials.map((x, k) => (k === i ? { ...x, ...change } : x)) });
@@ -299,72 +304,81 @@ const TFEditor = (() => {
         options(e, list, String(chosen || ""), icons);
         return field(label, e);
       };
-      const row = make("div", { className: "recipe material" });
-      row.append(choose("count", "How many", Array.from({ length: TFWriter.MATERIALS_MAX - total + (m.count || 1) }, (_, k) => [String(k + 1), String(k + 1)]), m.count || 1));
-      if (special) { row.append(choose("zone", "From", [["", "Anywhere of these"], ...Object.entries(M)], m.zone, "word")); }
-      if (!m.original) {
-        const names = known.some(([id]) => id === m.named) || !m.named ? known : [[m.named, m.named], ...known];
-        const which = choose("named", "Which monster", [["", "Any that fits"], ...names], m.named);
-        if (!names.length) { which.querySelector("select").append(make("option", { disabled: true, textContent: "Your other monsters appear here" })); }
-        row.append(which);
-      }
-      if (!m.named) {
+      const sized = (e, size) => { e.classList.add(size); return e; };
+      const row = make("div", { className: "grid" }), numbered = Boolean(m.original) || s.numbered.has(i);
+      row.append(sized(choose("count", "How many", Array.from({ length: TFWriter.MATERIALS_MAX - total + (m.count || 1) }, (_, k) => [String(k + 1), String(k + 1)]), m.count || 1), special ? "s2" : "s3"));
+      if (special) { row.append(sized(choose("zone", "From", [["", "Hand, field or Graveyard"], ...Object.entries(M)], m.zone, "word"), "s4")); }
+      const names = known.some(([id]) => id === m.named) || !m.named ? known : [[m.named, m.named], ...known];
+      const which = choose("named", "Which monster", [["", "Any that fits"], ...names, [GAME, "A card of the game…"]], numbered ? GAME : m.named), select = which.querySelector("select");
+      select.onchange = () => {
+        if (select.value === GAME) { s.numbered.add(i); set({ named: "" }); } else { s.numbered.delete(i); set({ named: select.value, original: "" }); }
+      };
+      row.append(sized(which, special ? "s6" : "s9"));
+      if (numbered) {
         const e = make("input", { type: "text", inputMode: "numeric", maxLength: 4, value: m.original || "", autocomplete: "off", placeholder: "4000 to 6956", onchange: () => {
           const v = e.value.trim(), ok = v === "" || (/^\d+$/.test(v) && Number(v) >= 4000 && Number(v) <= 6956);
           e.setCustomValidity(ok ? "" : "A card of the game has a number from 4000 to 6956");
           if (ok) { set({ original: v }); } else { e.reportValidity(); }
         } });
         e.dataset.part = "original";
-        row.append(field("Or a card of the game, by number", e));
+        row.append(field("Number of the card", e), make("p", { className: "about", textContent: "The Cards menu of the game saves the list of numbers. This works only in the game itself: the test duels here do not have its cards." }));
       }
-      if (!m.named && !m.original) {
-        row.append(archetypeField("Archetype", m.archetype, (archetype) => set({ archetype })), choose("attribute", "Attribute", [["", "Any"], ...F.attribute.enum.map((a) => [a, title(a)])], m.attribute, "attribute"),
-          choose("race", "Type", [["", "Any"], ...F.race.enum.map((r) => [r, title(r)])], m.race, "race"),
-          choose("level_min", "Level", [["", "Any"], ...Array.from({ length: F.level.maximum - 1 }, (_, k) => [String(k + 2), `${k + 2} or higher`])], m.level_min, "level"));
+      if (!m.named && !numbered) {
+        row.append(sized(archetypeField("Archetype", m.archetype, (archetype) => set({ archetype })), "s3"), sized(choose("attribute", "Attribute", [["", "Any"], ...F.attribute.enum.map((a) => [a, title(a)])], m.attribute, "attribute"), "s3"),
+          sized(choose("race", "Type", [["", "Any"], ...F.race.enum.map((r) => [r, title(r)])], m.race, "race"), "s3"),
+          sized(choose("level_min", "Level", [["", "Any"], ...Array.from({ length: F.level.maximum - 1 }, (_, k) => [String(k + 2), `${k + 2} or higher`])], m.level_min, "level"), "s3"));
         if (m.archetype) { row.append(aboutArchetype(m.archetype)); }
       }
-      const wrap = make("div", { className: "material-row" }, row);
+      const head = make("header", {}, make("h4", { textContent: "Material " + (i + 1) }));
       if (recipe.materials.length > 1 || recipe.when) {
-        const remove = make("button", { type: "button", textContent: "Remove", onclick: () => put({ materials: recipe.materials.filter((_, k) => k !== i) }) });
+        const remove = make("button", { type: "button", className: "ghost remove", textContent: "Remove", onclick: () => {
+          s.numbered = new Set([...s.numbered].filter((k) => k !== i).map((k) => (k > i ? k - 1 : k)));
+          put({ materials: recipe.materials.filter((_, k) => k !== i) });
+        } });
         remove.setAttribute("aria-label", "Remove material " + (i + 1));
-        wrap.append(remove);
+        head.append(remove);
       }
-      box.append(wrap);
+      out.push(make("div", { className: "material-row" }, head, row));
     });
     if (recipe.materials && total < TFWriter.MATERIALS_MAX) {
-      box.append(make("button", { type: "button", textContent: "Add a material", onclick: () => put({ materials: [...recipe.materials, special ? { zone: "graveyard" } : {}] }) }));
+      out.push(make("button", { type: "button", textContent: "Add a material", onclick: () => put({ materials: [...recipe.materials, special ? { zone: "graveyard" } : {}] }) }));
     }
     if (recipe.consume) {
       const e = make("select", { onchange: () => put({ consume: e.value }) });
       e.dataset.part = "consume";
       options(e, Object.entries(TFWriter.CONSUMES), recipe.consume, "word");
-      box.append(field("What happens to them", e));
+      out.push(field("What happens to the materials", e));
     }
-    if ((recipe.materials || []).some((m) => m.original)) {
-      box.append(make("p", { className: "muted", textContent: "A card of the game can be a material only in the game itself: the test duels here do not have it." }));
-    }
-    return box;
+    return out;
+  }
+
+  /* What only this page knows, for the suggestions in a script: names of archetypes and of cards. */
+  function names(type) {
+    if (type === "card id") { return host.cards ? host.cards() : []; }
+    return [...new Set([...ownArchetypes(), ...cardArchetypes(), ...TFWriter.ARCHETYPES])].map((name) => [name, ofGame(name) ? "the game's" : "yours"]);
   }
 
   function drawScripts() {
-    const draw = (summon) => scripts.map((s, i) => [s, i]).filter(([s]) => isSummon(s) === summon).map(([s, i]) => {
-      const recipe = s.asCode ? null : TFWriter.parse(s.text);
-      const item = make("li", {}), head = make("div", { className: "script-head" }, make("h4", { textContent: summon ? (recipe ? TFWriter.SUMMONS[recipe.summon].label : "Written by hand") : "Effect" }));
+    const draw = (summon) => scripts.map((s, i) => [s, i]).filter(([s]) => isSummon(s) === summon).map(([s, i], n) => {
+      const recipe = s.asCode ? null : TFWriter.parse(s.text), ghost = (textContent, onclick) => make("button", { type: "button", className: "ghost", textContent, onclick });
+      const item = make("li", {}), head = make("div", { className: "script-head" }, make("h4", { textContent: summon ? (recipe ? TFWriter.SUMMONS[recipe.summon].label : "Written by hand") : "Effect " + (n + 1) }));
       item.dataset.script = s.key;
-      if (recipe) { head.append(make("button", { type: "button", textContent: "Edit the script", onclick: () => { s.asCode = true; drawScripts(); } })); }
-      else if (TFWriter.parse(s.text)) { head.append(make("button", { type: "button", textContent: "Back to choices", onclick: () => { s.asCode = false; drawScripts(); } })); }
+      if (recipe) { head.append(ghost("Edit the script", () => { s.asCode = true; drawScripts(); })); }
+      else if (TFWriter.parse(s.text)) { head.append(ghost("Back to choices", () => { s.asCode = false; drawScripts(); })); }
       if (!summon || !recipe) {                      // a way made from choices goes away with the choice
-        const remove = make("button", { type: "button", textContent: "Remove", onclick: () => { scripts.splice(i, 1); drawScripts(); changed(); } });
-        remove.setAttribute("aria-label", summon ? "Remove " + s.name : "Remove effect " + (i + 1));
+        const remove = ghost("Remove", () => { scripts.splice(i, 1); drawScripts(); changed(); });
+        remove.setAttribute("aria-label", summon ? "Remove " + s.name : "Remove effect " + (n + 1));
         head.append(remove);
       }
-      item.append(head);
-      if (recipe) { item.append(summon ? summonForm(s, recipe) : recipeForm(s, recipe)); }
+      const body = make("div", { className: "script-body" });
+      s.editor = null;
+      if (recipe) { body.append(...(summon ? summonForm(s, recipe) : recipeForm(s, recipe))); }
       else {
-        const area = make("textarea", { value: s.text, spellcheck: false, rows: Math.min(18, s.text.split("\n").length + 1), oninput: () => { s.text = area.value; changed(); } });
-        area.setAttribute("aria-label", "Script " + s.name);
-        item.append(make("p", { className: "muted", textContent: s.name }), area);
+        s.editor = TFLua.create({ value: s.text, label: "Script " + s.name, change: (text) => { s.text = text; changed(); }, names });
+        body.append(s.editor.element, make("p", { className: "help" }, s.name + ". Ctrl+Space shows what can go here, the pointer on a word explains it. ",
+          make("a", { href: "https://syruskyury.github.io/tagforce-decomp/lua/", target: "_blank", rel: "noopener", textContent: "Lua guide and reference" })));
       }
+      item.append(head, body);
       return item;
     });
     $("e-scripts").replaceChildren(...draw(false));
@@ -445,7 +459,7 @@ const TFEditor = (() => {
     drawScripts();
     show();
     dirty = false;
-    $("editor").scrollIntoView();
+    window.scrollTo(0, 0);
     $("e-name").focus({ preventScroll: true });
   }
 

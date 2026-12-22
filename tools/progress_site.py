@@ -23,6 +23,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import taskgraph  # noqa: E402
 import feature_workflow  # noqa: E402
+sys.path.insert(0, str(ROOT / "duel" / "lua" / "api"))
+import lua_api  # noqa: E402
 PHASE = "Custom card engine"
 LEASE_DAYS = 14
 CLAIM_TITLE = re.compile(r"^claim:\s*(\S+)", re.I)
@@ -210,6 +212,7 @@ def build(a):
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(ROOT / "site", out)
+    lua_api.main(["", "site", str(out / "lua")])                     # the guide and the reference of the card scripts
     (out / "data.json").write_text(json.dumps(data, indent=1), encoding="utf-8")
     print(f"{out}/data.json: {data['counts']}, {len(data['claims'])} claim(s), {len(data['pulls'])} PR(s)" + (f"; {note}" if note else ""))
 

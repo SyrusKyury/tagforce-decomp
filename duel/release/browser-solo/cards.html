@@ -6,222 +6,315 @@
 <meta name="color-scheme" content="light dark">
 <title>Card editor</title>
 <style>
+  /* Colors, radii, sizes and states are those of shadcn/ui (default neutral theme, https://ui.shadcn.com/docs/theming): a card for each group of
+     fields, 36px controls, a 3px focus ring. The form follows https://web.dev/learn/forms/design-basics: labels above, big targets and 16px text on touch. */
   :root {
     color-scheme: light dark;
-    --bg: light-dark(oklch(98% .003 250), oklch(15% .006 250));
-    --card: light-dark(oklch(100% 0 0), oklch(20% .008 250));
-    --line: light-dark(oklch(89% .006 250), oklch(30% .01 250));
-    --ink: light-dark(oklch(22% .01 250), oklch(95% .004 250));
-    --muted: light-dark(oklch(48% .01 250), oklch(72% .01 250));
-    --accent: light-dark(oklch(50% .16 250), oklch(76% .13 245));
-    --good: light-dark(oklch(48% .13 150), oklch(78% .14 150));
-    --bad: light-dark(oklch(50% .17 30), oklch(76% .14 35));
-    font: 15px/1.5 "SF Pro Text", "Avenir Next", Inter, "Segoe UI Variable Text", system-ui, sans-serif;
+    --background: light-dark(oklch(98.5% 0 0), oklch(14.5% 0 0)); --card: light-dark(oklch(100% 0 0), oklch(20.5% 0 0));
+    --foreground: light-dark(oklch(14.5% 0 0), oklch(98.5% 0 0)); --muted: light-dark(oklch(97% 0 0), oklch(26.9% 0 0));
+    --muted-foreground: light-dark(oklch(50% 0 0), oklch(70.8% 0 0)); --border: light-dark(oklch(92.2% 0 0), oklch(100% 0 0 / 10%));
+    --input: light-dark(oklch(89% 0 0), oklch(100% 0 0 / 15%)); --field: light-dark(oklch(100% 0 0), oklch(100% 0 0 / 4%)); --ring: light-dark(oklch(70.8% 0 0), oklch(55.6% 0 0));
+    --primary: light-dark(oklch(20.5% 0 0), oklch(92.2% 0 0)); --primary-foreground: light-dark(oklch(98.5% 0 0), oklch(20.5% 0 0));
+    --destructive: light-dark(oklch(52% .22 27), oklch(74% .16 22)); --success: light-dark(oklch(48% .13 150), oklch(78% .15 152));
+    --radius: 10px; --radius-md: 8px; --radius-sm: 6px; --control: 36px; --shadow: 0 1px 2px rgb(0 0 0 / .05);
+    --sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --mono: ui-monospace, SFMono-Regular, "Cascadia Code", Menlo, Consolas, monospace;
+    font: 14px/1.5 var(--sans);
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { margin: 0; background: var(--bg); color: var(--ink); }
-  header, main { width: min(1080px, 100% - 32px); margin: 0 auto; }
-  header { padding: 40px 0 0; }
-  main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px; padding: 28px 0 56px; }
-  footer { width: min(1080px, 100% - 32px); margin: 0 auto; padding: 0 0 32px; font-size: 13px; color: var(--muted); }
-  h1, h2, h3 { margin: 0; letter-spacing: -.015em; }
-  h1 { font-size: clamp(30px, 5vw, 44px); font-weight: 680; }
-  h2 { font-size: 18px; margin-bottom: 10px; }
-  h3 { font-size: 16px; }
-  p { margin: 0; }
-  a { color: var(--accent); }
-  .lede { margin-top: 10px; max-width: 44rem; color: var(--muted); }
-  .muted { color: var(--muted); }
-  .bad { color: var(--bad); }
-  .good { color: var(--good); }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  button, .pick { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 16px; min-height: 40px; cursor: pointer; }
-  button.main, .pick.main { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-  button:disabled { opacity: .5; cursor: default; }
-  .pick { display: inline-flex; align-items: center; }
-  .pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-  .pick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-  #drop { border: 1px dashed var(--line); border-radius: 14px; padding: 24px; display: grid; gap: 14px; }
-  #drop.over { border-color: var(--accent); background: var(--card); }
-  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
-  #patches { list-style: none; margin: 0; padding: 0; }
-  #patches li { border-top: 1px solid var(--line); padding: 12px 0; display: grid; gap: 4px 16px; grid-template-columns: 1fr auto; align-items: center; }
-  #patches li:last-child { border-bottom: 1px solid var(--line); }
-  #patches label { display: flex; gap: 10px; align-items: baseline; font-weight: 600; overflow-wrap: anywhere; cursor: pointer; }
-  #patches .notes { grid-column: 1 / -1; margin: 0; padding-left: 20px; color: var(--bad); font-size: 14px; overflow-wrap: anywhere; }
-  #cards { display: grid; gap: 20px 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); }
-  .tile { display: grid; gap: 4px; align-content: start; }
-  #e-message:empty, #e-art-note:empty, #message:empty { display: none; }
-  .tile .art { aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--line); display: grid; place-items: center; color: var(--muted); font-size: 13px; margin-bottom: 4px; }
-  .tile img { width: 100%; height: 100%; object-fit: contain; display: block; }
-  .tile p { font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; }
-  .numbers { font-variant-numeric: tabular-nums; }
-  .settings { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; margin: 12px 0; }
-  .settings label { display: grid; gap: 4px; font-size: 14px; }
-  .settings label.check { display: flex; gap: 8px; align-items: center; min-height: 40px; }
-  input[type=number], select { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; min-height: 40px; }
-  input[type=number] { width: 7rem; }
-  #errors { margin: 8px 0 0; padding-left: 20px; }
-  pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; overflow: auto; font: 13px/1.5 ui-monospace, monospace; }
+  body { margin: 0; background: var(--background); color: var(--foreground); min-height: 100dvh; display: flex; flex-direction: column; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, h4, p { margin: 0; }
+  h1 { font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -.02em; }
+  h2 { font-size: 16px; line-height: 24px; font-weight: 600; }
+  h3 { font-size: 14px; line-height: 20px; font-weight: 600; }
+  h4 { font-size: 14px; line-height: 20px; font-weight: 500; }
+  a { color: inherit; text-underline-offset: 4px; }
+  .muted { color: var(--muted-foreground); }
+  .bad { color: var(--destructive); }
+  .good { color: var(--success); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: pre-line; }
+  :focus-visible { outline: 3px solid color-mix(in oklab, var(--ring) 50%, transparent); outline-offset: 0; }
+
+  .wrap { width: min(1120px, 100% - 32px); margin: 0 auto; }
+  .top { border-bottom: 1px solid var(--border); background: var(--card); }
+  .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; }
+  .top strong { font-weight: 600; font-size: 15px; }
+  .top nav { display: flex; gap: 4px; }
+  .top nav a { padding: 6px 10px; border-radius: var(--radius-md); text-decoration: none; color: var(--muted-foreground); }
+  .top nav a:hover { background: var(--muted); color: var(--foreground); }
+  main { flex: 1; width: min(1120px, 100% - 32px); margin: 0 auto; padding: 32px 0 64px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 24px; }
+  main.editing { padding-top: 0; }
   main.editing > :not(#editor) { display: none; }
-  #editor h2 { font-size: 24px; margin-bottom: 18px; }
-  #editor h3 { margin-bottom: 8px; }
-  #e-form { display: grid; gap: 32px; grid-template-columns: minmax(0, 1fr) 270px; align-items: start; }
-  .fields, .side, .more { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; }
-  .more { margin-top: 12px; }
-  .side { position: sticky; top: 24px; }
-  .row { display: flex; flex-wrap: wrap; gap: 14px; }
-  .row > * { flex: 1 1 110px; min-width: 0; }
-  .row > .wide { flex: 3 1 220px; }
-  #editor label:not(.pick):not(.check) { display: grid; gap: 4px; font-size: 14px; }
-  #editor label.check { display: flex; gap: 8px; align-items: center; min-height: 40px; font-size: 14px; }
-  input[type=text], textarea { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; min-height: 40px; width: 100%; }
-  #editor select { width: 100%; }
-  textarea { resize: vertical; }
-  .scripts { list-style: none; margin: 0; padding: 0; }
-  .scripts:not(:empty) { margin-bottom: 14px; }
-  .scripts li { border-top: 1px solid var(--line); padding: 14px 0 18px; }
-  .scripts textarea { font: 13px/1.5 ui-monospace, monospace; margin-top: 6px; }
-  #e-summon-help { margin: 8px 0 14px; }
-  #e-contact-box { margin-bottom: 14px; }
-  #e-summons li > div > label { margin-top: 14px; }
-  #e-summons li > div > label + .material-row { margin-top: 14px; }
-  #e-summons .muted { margin: 6px 0 14px; }
-  .material-row { display: flex; gap: 14px; align-items: end; margin-bottom: 14px; }
-  .material { flex: 1; grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr)); }
-  .script-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
-  .script-head h4 { margin: 0 auto 0 0; font-size: 15px; }
-  .recipe { display: grid; gap: 12px 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
-  #editor input[type=number] { width: 100%; }
-  .combo { position: relative; min-width: 0; }
-  .combo [role=listbox] { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; min-width: max(100%, 230px); max-width: calc(100vw - 32px); max-height: 268px; overflow: auto; overscroll-behavior: contain; margin: 0; padding: 4px; list-style: none; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / .18); }
-  .combo [role=option] { display: flex; justify-content: space-between; align-items: center; gap: 14px; min-height: 36px; padding: 6px 10px; border: 0; border-radius: 7px; font-size: 14px; cursor: pointer; }
-  .combo [role=option]:hover, .combo [aria-selected=true] { background: color-mix(in oklab, var(--accent) 16%, transparent); }
-  .combo [role=option] span { flex: none; font-size: 12.5px; color: var(--muted); }
-  .combo mark { background: none; color: inherit; font-weight: 700; }
-  #editor .about { grid-column: 1 / -1; margin: 0; font-size: 13px; }
-  .about:empty { display: none; }
-  .face { width: 100%; display: block; aspect-ratio: 108 / 154; border-radius: 6px; }
-  .tile .face { margin-bottom: 4px; }
+  footer { border-top: 1px solid var(--border); padding: 20px 0; font-size: 12px; color: var(--muted-foreground); }
+
+  /* controls */
+  button, .pick { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--control); padding: 0 16px; border: 1px solid var(--input); border-radius: var(--radius-md);
+    background: var(--field); color: var(--foreground); font: 500 14px/20px var(--sans); white-space: nowrap; cursor: pointer; box-shadow: var(--shadow); transition: background .15s; }
+  button:hover, .pick:hover { background: var(--muted); }
+  button.main { background: var(--primary); color: var(--primary-foreground); border-color: transparent; }
+  button.main:hover { background: color-mix(in oklab, var(--primary) 90%, transparent); }
+  button.ghost { border-color: transparent; background: none; box-shadow: none; color: var(--muted-foreground); padding: 0 10px; min-height: 32px; font-size: 13px; }
+  button.ghost:hover { background: var(--muted); color: var(--foreground); }
+  button.danger { color: var(--destructive); }
+  button.danger:hover { background: color-mix(in oklab, var(--destructive) 10%, transparent); color: var(--destructive); }
+  button:disabled { opacity: .5; pointer-events: none; }
+  .pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .pick:focus-within { outline: 3px solid color-mix(in oklab, var(--ring) 50%, transparent); }
+  input[type=text], input[type=number], textarea, select { width: 100%; min-height: var(--control); padding: 7px 12px; border: 1px solid var(--input); border-radius: var(--radius-md); background: var(--field); color: var(--foreground);
+    font: 400 14px/20px var(--sans); box-shadow: var(--shadow); }
+  input:focus-visible, textarea:focus-visible, select:focus-visible { border-color: var(--ring); }
+  ::placeholder { color: var(--muted-foreground); opacity: 1; }
+  textarea { resize: vertical; display: block; }
+  input[type=checkbox] { appearance: none; flex: none; width: 16px; height: 16px; margin: 0; border: 1px solid var(--input); border-radius: 4px; background: var(--field); box-shadow: var(--shadow); cursor: pointer; }
+  input[type=checkbox]:checked { border-color: var(--primary); background: var(--primary); }
+  input[type=checkbox]:checked::before { content: ""; display: block; width: 4px; height: 8px; margin: 1px auto 0; border: solid var(--primary-foreground); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  input.switch { width: 32px; height: 18px; border-radius: 99px; border-color: transparent; background: var(--input); }
+  input.switch::before, input.switch:checked::before { content: ""; display: block; width: 14px; height: 14px; margin: 1px; border: 0; border-radius: 50%; background: white; transform: none; transition: translate .15s; }
+  input.switch:checked::before { background: var(--primary-foreground); translate: 14px; }
+  label { display: grid; gap: 8px; align-content: start; font-weight: 500; line-height: 20px; }
+  label.pick { display: inline-flex; }
+  label > :is(input, select, textarea) { font-weight: 400; }
+  label.check { display: flex; gap: 10px; align-items: center; min-height: 24px; font-weight: 400; cursor: pointer; }
   .ico { display: inline-block; width: 17px; height: 17px; flex: none; vertical-align: -3px; image-rendering: pixelated; }
   selectedcontent .ico:not([style]) { display: none; }
   /* browsers that can draw the list themselves show the icons in it; the others show the plain list */
   @supports (appearance: base-select) {
-    #editor select, #editor select::picker(select) { appearance: base-select; }
-    #editor select { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    #editor select button { all: unset; display: contents; }
-    #editor selectedcontent { display: inline-flex; gap: 8px; align-items: center; min-width: 0; overflow: hidden; white-space: nowrap; }
-    #editor select::picker(select) { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 4px; max-height: 340px; }
-    #editor option { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-radius: 7px; min-height: 34px; }
-    #editor option:hover, #editor option:focus-visible { background: color-mix(in oklab, var(--accent) 16%, transparent); }
-    #editor option::checkmark { display: none; }
-    #editor option:checked { font-weight: 650; }
+    select, select::picker(select) { appearance: base-select; }
+    select { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    select button { all: unset; display: contents; }
+    select::picker-icon { content: ""; width: 16px; height: 16px; flex: none; background: var(--muted-foreground); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / 16px no-repeat; }
+    selectedcontent { display: inline-flex; gap: 8px; align-items: center; min-width: 0; overflow: hidden; white-space: nowrap; }
+    select::picker(select) { margin: 4px 0; background: var(--card); color: var(--foreground); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 4px; max-height: 340px; box-shadow: 0 4px 12px rgb(0 0 0 / .12); }
+    option { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: var(--radius-sm); min-height: 32px; font-weight: 400; }
+    option:hover, option:focus-visible { background: var(--muted); outline: none; }
+    option::checkmark { order: 1; margin-left: auto; font-size: 12px; }
   }
-  .tile button { justify-self: start; margin-top: 4px; }
-  @media (max-width: 760px) { #e-form { grid-template-columns: minmax(0, 1fr); } .side { position: static; } #e-preview { max-width: 260px; } }
-  summary { cursor: pointer; color: var(--muted); margin-top: 12px; }
+  @media (pointer: coarse) { :root { --control: 44px; } input[type=text], input[type=number], textarea, select { font-size: 16px; } button.ghost { min-height: 40px; } }
+
+  /* cards and groups */
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); padding: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; container-type: inline-size; }
+  .panel > header { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 8px 16px; }
+  .panel > header p { color: var(--muted-foreground); margin-top: 2px; max-width: 62ch; }
+  .panel > header > div { flex: 1 1 260px; }
+  .panel > header > .actions { flex: none; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+  .grid > * { grid-column: span 12; }
+  @container (min-width: 250px) { .grid > .s2, .grid > .s3, .grid > .s4, .grid > .s6 { grid-column: span 6; } .grid > .third { grid-column: span 6; } .grid > .third:nth-child(3) { grid-column: span 12; } }
+  @container (min-width: 380px) { .grid > .third:nth-child(n) { grid-column: span 4; } }
+  @container (min-width: 560px) { .grid > .s2 { grid-column: span 2; } .grid > .s3 { grid-column: span 3; } .grid > .s4 { grid-column: span 4; } .grid > .s6 { grid-column: span 6; } .grid > .s9 { grid-column: span 9; } }
+  .line { display: flex; flex-wrap: wrap; gap: 16px; }
+  .line > * { flex: 1 1 200px; min-width: 0; }
+  .line > .check, .line > .about { flex-basis: 100%; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 18px; font-weight: 500; }
+  .badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+  .problem { font-size: 13px; line-height: 19px; overflow-wrap: anywhere; }
+
+  /* start page */
+  .page-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; }
+  .page-head p { margin-top: 4px; color: var(--muted-foreground); max-width: 60ch; }
+  #start { display: grid; gap: 16px; }
+  .empty { border: 1px dashed var(--input); border-radius: 14px; padding: 56px 24px; text-align: center; display: grid; gap: 4px; justify-items: center; }
+  body.over .empty, body.over #cards { outline: 2px dashed var(--ring); outline-offset: 4px; border-radius: 14px; }
+  #e-message:empty, #e-art-note:empty, #message:empty, #result:empty, .about:empty { display: none; }
+  #cards { display: grid; gap: 24px 20px; grid-template-columns: repeat(auto-fill, minmax(min(46%, 180px), 1fr)); }
+  .tile { display: grid; gap: 6px; align-content: start; min-width: 0; }
+  .face { width: 100%; display: block; aspect-ratio: 108 / 154; border-radius: 6px; }
+  .tile .name { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; margin-top: 2px; }
+  .tile .name h3 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tile .name button { margin-right: -10px; }
+  #patches { list-style: none; margin: 0; padding: 0; }
+  #patches > li { padding: 12px 0; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+  #patches > li + li { border-top: 1px solid var(--border); }
+  #patches > li:first-child { padding-top: 0; } #patches > li:last-child { padding-bottom: 0; }
+  #patches label { display: flex; gap: 12px; align-items: center; cursor: pointer; overflow-wrap: anywhere; }
+  #patches label .muted { font-weight: 400; font-size: 13px; display: block; }
+  #patches .notes { flex: 1 0 100%; margin: 0; padding: 0 0 0 44px; list-style: none; color: var(--destructive); font-size: 13px; overflow-wrap: anywhere; }
+  .settings { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; }
+  .settings > label:not(.check) { width: 130px; }
+  .settings .check { min-height: var(--control); flex: 1 1 auto; }
+  #errors { margin: 0; padding-left: 20px; }
+  pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--muted); border-radius: var(--radius-md); padding: 12px 14px; overflow: auto; font: 12.5px/1.6 var(--mono); }
+  summary { cursor: pointer; font-weight: 500; }
+  details[open] > summary { margin-bottom: 16px; }
+
+  /* editor */
+  .bar { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 0; margin-bottom: 16px; background: color-mix(in oklab, var(--background) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+  .bar h2 { font-size: 18px; margin-right: auto; }
+  .bar #e-message { flex: 1 0 100%; order: 5; }
+  .columns { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) 280px; align-items: start; }
+  .fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
+  .side { position: sticky; top: 80px; }
+  .scripts { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+  .scripts:empty { display: none; }
+  .scripts > li { border: 1px solid var(--border); border-radius: var(--radius); }
+  .script-head { display: flex; align-items: center; gap: 4px; min-height: 48px; padding: 4px 8px 4px 16px; border-bottom: 1px solid var(--border); }
+  .script-head h4 { margin-right: auto; }
+  .script-body { padding: 16px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+  .script-body > button { justify-self: start; }
+  /* scripts: the colors are those of Visual Studio Code (Light+ and Dark+) */
+  .lua { --line: 20px; --t-comment: light-dark(#008000, #6a9955); --t-string: light-dark(#a31515, #ce9178); --t-number: light-dark(#098658, #b5cea8); --t-keyword: light-dark(#af00db, #c586c0);
+    --t-known: light-dark(#267f99, #4ec9b0); --t-member: light-dark(#795e26, #dcdcaa); --t-field: light-dark(#0451a5, #9cdcfe); --t-name: light-dark(#001080, #9cdcfe);
+    position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); border: 1px solid var(--input); border-radius: var(--radius-md); background: var(--field); font: 13px/var(--line) var(--mono); }
+  .lua:focus-within { outline: 3px solid color-mix(in oklab, var(--ring) 50%, transparent); border-color: var(--ring); }
+  .lua-gutter { padding: 10px 0; min-width: 44px; text-align: right; color: var(--muted-foreground); border-right: 1px solid var(--border); user-select: none; }
+  .lua-gutter span { display: block; padding: 0 10px; }
+  .lua-gutter .wrong { color: var(--destructive); font-weight: 700; }
+  .lua-text { position: relative; overflow: hidden; min-width: 0; }
+  .lua-text textarea, .lua-paint { margin: 0; border: 0; padding: 10px 12px; font: 13px/var(--line) var(--mono); letter-spacing: 0; tab-size: 4; white-space: pre; overflow-wrap: normal; border-radius: 0; }
+  .lua-text textarea { position: relative; display: block; width: 100%; resize: none; overflow: auto hidden; background: none; color: transparent; caret-color: var(--foreground); box-shadow: none; outline: none; }
+  .lua-text textarea::selection { background: color-mix(in oklab, light-dark(#0078d4, #3794ff) 30%, transparent); }
+  .lua-paint { position: absolute; inset: 0 auto auto 0; min-width: 100%; background: none; overflow: visible; pointer-events: none; }
+  .t-comment { color: var(--t-comment); } .t-string { color: var(--t-string); } .t-number { color: var(--t-number); } .t-keyword { color: var(--t-keyword); }
+  .t-known { color: var(--t-known); } .t-member { color: var(--t-member); } .t-field { color: var(--t-field); } .t-name { color: var(--t-name); }
+  .lua-wrong { position: absolute; left: 0; right: 0; height: var(--line); margin-top: 10px; background: color-mix(in oklab, var(--destructive) 13%, transparent); }
+  .lua-pop, .lua-tip { position: absolute; z-index: 30; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: 0 6px 20px rgb(0 0 0 / .16); font: 13px/19px var(--sans); }
+  .lua-pop { display: flex; width: min(620px, 100vw - 24px); }
+  .lua-list { flex: 1 1 46%; min-width: 0; margin: 0; padding: 4px; list-style: none; max-height: 250px; overflow: auto; overscroll-behavior: contain; }
+  .lua-list li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 8px; border-radius: var(--radius-sm); cursor: pointer; white-space: nowrap; }
+  .lua-list li:hover, .lua-list [aria-selected=true] { background: var(--muted); }
+  .lua-list b { font: 500 12.5px/20px var(--mono); }
+  .lua-list span { overflow: hidden; text-overflow: ellipsis; color: var(--muted-foreground); font-size: 12px; }
+  .lua-side { flex: 1 1 54%; min-width: 0; max-height: 250px; overflow: auto; border-left: 1px solid var(--border); }
+  .lua-tip { width: max-content; max-width: min(460px, 100vw - 24px); max-height: 320px; overflow: auto; }
+  .lua-call { max-width: min(400px, 100vw - 24px); }
+  .lua-doc { padding: 10px 12px; display: grid; gap: 8px; }
+  .lua-code { font: 500 12.5px/19px var(--mono); overflow-wrap: anywhere; }
+  .lua-doc p { margin: 0; }
+  .lua-doc code { font: 12px var(--mono); background: var(--muted); border-radius: 4px; padding: 1px 4px; }
+  .lua-doc dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; font-size: 12.5px; color: var(--muted-foreground); }
+  .lua-doc dt { font: 12px/19px var(--mono); color: var(--foreground); } .lua-doc dd { margin: 0; }
+  .lua-doc .now { color: var(--foreground); font-weight: 600; }
+  .lua-doc ul { margin: 0; padding-left: 16px; color: var(--muted-foreground); font-size: 12.5px; }
+  .lua-doc a { font-size: 12.5px; color: var(--muted-foreground); }
+  .lua-bad { padding: 10px 12px 0; color: var(--destructive); overflow-wrap: anywhere; } .lua-bad:last-child { padding-bottom: 10px; }
+  @media (max-width: 620px) { .lua-side { display: none; } }
+  .material-row { display: grid; gap: 12px; padding: 12px 16px 16px; background: var(--muted); border-radius: var(--radius-md); container-type: inline-size; }
+  .material-row > header { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
+  .material-row > header button { margin-right: -8px; }
+  .material-row > header button:hover { background: var(--card); }
+  .material-row :is(input, select) { background-color: var(--card); }
+  .combo { position: relative; min-width: 0; }
+  .combo [role=listbox] { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: max(100%, 230px); max-width: calc(100vw - 48px); max-height: 268px; overflow: auto; overscroll-behavior: contain; margin: 0; padding: 4px; list-style: none; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: 0 4px 12px rgb(0 0 0 / .12); }
+  .combo [role=option] { display: flex; justify-content: space-between; align-items: center; gap: 14px; min-height: 34px; padding: 6px 8px; border-radius: var(--radius-sm); cursor: pointer; }
+  .combo [role=option]:hover, .combo [aria-selected=true] { background: var(--muted); }
+  .combo [role=option] span { flex: none; font-size: 12px; color: var(--muted-foreground); }
+  .combo mark { background: none; color: inherit; font-weight: 700; }
+  .about, .help { font-size: 13px; line-height: 19px; color: var(--muted-foreground); }
+  .combo + .help { margin-top: -12px; }
+  .grid > .about { grid-column: 1 / -1; }
+  #e-files pre { max-height: 420px; }
+  @media (max-width: 860px) {
+    .columns { grid-template-columns: minmax(0, 1fr); }
+    .side { position: static; order: -1; }
+    #e-preview .tile { grid-template-columns: 120px minmax(0, 1fr); gap: 6px 16px; }
+    #e-preview .face { grid-row: 1 / span 6; }
+    .panel { padding: 16px; }
+    main { padding-top: 24px; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>Card editor</h1>
-  <p class="lede">Make your own cards, give them effects and a picture, and try them in the duel engine. Everything stays in this browser:
-    nothing is sent anywhere. <a href="https://github.com/SyrusKyury/tagforce-decomp/blob/main/docs/duel-engine/CARD-AUTHORING.md">How to write a script</a></p>
-</header>
+<header class="top"><div class="wrap">
+  <strong>Card editor</strong>
+  <nav aria-label="Project"><a href="https://syruskyury.github.io/tagforce-decomp/lua/">Lua reference</a><a href="https://syruskyury.github.io/tagforce-decomp/#tools">All tools</a></nav>
+</div></header>
 <main>
   <section aria-labelledby="h-editor" id="editor" hidden>
-    <h2 id="h-editor">New card</h2>
     <form id="e-form" novalidate>
+      <div class="bar">
+        <h2 id="h-editor">New card</h2>
+        <button id="e-delete" type="button" class="ghost danger">Delete card</button>
+        <button id="e-cancel" type="button">Cancel</button>
+        <button type="submit" class="main">Save card</button>
+        <p id="e-message" class="bad" role="alert"></p>
+      </div>
+      <div class="columns">
       <div class="fields">
-        <div class="row">
-          <label class="wide">Name<input id="e-name" type="text" maxlength="64" autocomplete="off"></label>
-          <label>Card<select id="e-type"><option value="monster">Monster</option><option value="spell">Spell</option><option value="trap">Trap</option></select></label>
-          <label id="e-subtype-box">Kind<select id="e-subtype"></select></label>
-          <label class="monster">Kind<select id="e-category"><option value="main">Main deck</option><option value="ritual">Ritual</option><option value="fusion">Fusion</option></select></label>
-        </div>
-        <div class="row monster">
-          <label>Attribute<select id="e-attribute"></select></label>
-          <label>Type<select id="e-race"></select></label>
-          <label>Level<select id="e-level"></select></label>
-          <label>ATK<input id="e-atk" type="text" inputmode="numeric" size="6" autocomplete="off"></label>
-          <label>DEF<input id="e-def" type="text" inputmode="numeric" size="6" autocomplete="off"></label>
-        </div>
-        <label>Card text<textarea id="e-text" rows="4" maxlength="2000"></textarea></label>
-        <div class="combo"><label>Archetypes it belongs to, separated by commas<input id="e-archetypes" type="text" autocomplete="off" spellcheck="false" placeholder="Type to search, or invent one"></label></div>
-        <div>
-          <h3>Picture</h3>
-          <div class="actions">
-            <label class="pick">Choose a picture<input id="e-art" type="file" accept="image/*"></label>
-            <button id="e-art-remove" type="button" hidden>Remove the picture</button>
+        <section class="panel">
+          <header><div><h3>Details</h3></div></header>
+          <div class="grid">
+            <label>Name<input id="e-name" type="text" maxlength="64" autocomplete="off"></label>
+            <label class="s6">Card<select id="e-type"><option value="monster">Monster</option><option value="spell">Spell</option><option value="trap">Trap</option></select></label>
+            <label class="s6" id="e-subtype-box">Kind<select id="e-subtype"></select></label>
+            <label class="s6 monster">Kind<select id="e-category"><option value="main">Main deck</option><option value="ritual">Ritual</option><option value="fusion">Fusion</option></select></label>
           </div>
-          <p id="e-art-note" class="muted" role="status"></p>
-        </div>
-        <div class="monster">
-          <h3>How it is Summoned</h3>
-          <label id="e-summon-way">Way<select id="e-summon">
+          <div class="grid monster">
+            <label class="third">Attribute<select id="e-attribute"></select></label>
+            <label class="third">Type<select id="e-race"></select></label>
+            <label class="third">Level<select id="e-level"></select></label>
+            <label class="s6">ATK<input id="e-atk" type="text" inputmode="numeric" autocomplete="off"></label>
+            <label class="s6">DEF<input id="e-def" type="text" inputmode="numeric" autocomplete="off"></label>
+          </div>
+          <label>Card text<textarea id="e-text" rows="4" maxlength="2000"></textarea></label>
+          <div class="combo"><label>Archetypes<input id="e-archetypes" type="text" autocomplete="off" spellcheck="false" placeholder="Type to search, or invent one" aria-describedby="e-archetypes-help"></label></div>
+          <p class="help" id="e-archetypes-help">Separate them with commas.</p>
+        </section>
+        <section class="panel">
+          <header><div><h3>Picture</h3><p>The middle square is shown. Any format the browser can read.</p></div>
+            <div class="actions">
+              <button id="e-art-remove" type="button" class="ghost" hidden>Remove</button>
+              <label class="pick">Choose a picture<input id="e-art" type="file" accept="image/*"></label>
+            </div></header>
+          <p id="e-art-note" class="help" role="status"></p>
+        </section>
+        <section class="panel monster">
+          <header><div><h3>Summon</h3><p id="e-summon-help"></p></div></header>
+          <label id="e-summon-way">How it is Summoned<select id="e-summon">
             <option value="normal">Normal Summon</option>
             <option value="both">Normal Summon, or its own way</option>
             <option value="own">Only its own way</option>
             <option value="effect">Only by effects of other cards</option>
             <option value="written" hidden>As written in card.toml</option>
           </select></label>
-          <p id="e-summon-help" class="muted"></p>
           <label id="e-contact-box" class="check"><input id="e-contact" type="checkbox">Also without a Fusion Spell, with the materials on your field</label>
           <ul id="e-summons" class="scripts"></ul>
-        </div>
-        <div>
-          <h3>Effects</h3>
+        </section>
+        <section class="panel">
+          <header><div><h3>Effects</h3><p>What the card does, and when.</p></div><button id="e-add" type="button">Add an effect</button></header>
           <ul id="e-scripts" class="scripts"></ul>
-          <button id="e-add" type="button">Add an effect</button>
-        </div>
-        <details id="e-more"><summary>More options</summary>
-          <div class="more">
-            <label>Card id<input id="e-id" type="text" maxlength="96" autocomplete="off" spellcheck="false"></label>
-            <label class="monster">Use the effect of a card of the game, by its number (4000 to 6956; only in the game itself, leave empty for none)<input id="e-donor" type="text" inputmode="numeric" maxlength="4" autocomplete="off" spellcheck="false"></label>
-          </div>
-        </details>
-        <details id="e-files"><summary>The card.toml it writes</summary><pre id="e-toml"></pre></details>
+        </section>
+        <section class="panel">
+          <details id="e-more"><summary>Advanced</summary>
+            <div class="grid">
+              <label class="s6">Card id<input id="e-id" type="text" maxlength="96" autocomplete="off" spellcheck="false"></label>
+              <label class="s6 monster">Effect of a card of the game<input id="e-donor" type="text" inputmode="numeric" maxlength="4" autocomplete="off" spellcheck="false" placeholder="None" aria-describedby="e-donor-help"></label>
+              <p class="about monster" id="e-donor-help">The number of a card of the game, 4000 to 6956: yours does what that one does. Only in the game itself.</p>
+            </div>
+          </details>
+          <details id="e-files"><summary>card.toml</summary><pre id="e-toml"></pre></details>
+        </section>
       </div>
-      <div class="side">
-        <div id="e-preview"></div>
-        <div class="actions">
-          <button type="submit" class="main">Save card</button>
-          <button id="e-cancel" type="button">Cancel</button>
-          <button id="e-delete" type="button">Delete card</button>
-        </div>
-        <p id="e-message" class="bad" role="alert"></p>
+      <aside class="side" aria-label="Preview"><div id="e-preview"></div></aside>
       </div>
     </form>
   </section>
 
-  <section aria-label="Start" id="start">
-    <div id="drop">
+  <section aria-labelledby="h-start" id="start">
+    <div class="page-head">
+      <div><h1 id="h-start">Your cards</h1><p>Make cards, try them in duels, take them into the game as a .zip. Everything stays in this browser.</p></div>
       <div class="actions">
+        <label class="pick">Import .zip<input id="file" type="file" accept=".zip,.tfcards" multiple></label>
+        <label class="pick">Import folder<input id="folder" type="file" webkitdirectory multiple></label>
         <button id="new" type="button" class="main" disabled>New card</button>
-        <label class="pick">Import a patch<input id="file" type="file" accept=".zip,.tfcards" multiple></label>
-        <label class="pick">Import a folder<input id="folder" type="file" webkitdirectory multiple></label>
       </div>
-      <p class="muted">A patch is a .zip of cards, made here or by hand. You can also drop it on this box.</p>
-      <p id="message" role="status" class="muted">Loading the duel engine…</p>
     </div>
+    <p id="message" role="status" class="muted">Loading the duel engine…</p>
+    <div id="none" class="empty" hidden><h2>No cards yet</h2><p class="muted">Create one, or drop a .zip of cards here.</p></div>
   </section>
 
-  <section aria-labelledby="h-patches" id="patches-section" hidden>
-    <h2 id="h-patches">Your patches</h2>
-    <ul id="patches"></ul>
-    <p class="muted" id="order-note" hidden>When two patches have a card with the same id, the lower one in the list wins.</p>
-  </section>
-
-  <section aria-labelledby="h-cards" id="cards-section" hidden>
-    <h2 id="h-cards">Your cards</h2>
+  <section aria-label="Cards" id="cards-section" hidden>
     <div id="cards"></div>
   </section>
 
-  <section aria-labelledby="h-try" id="try-section" hidden>
-    <h2 id="h-try">Try them in duels</h2>
-    <p class="muted">The computer plays both sides with your cards and reports every script that fails. You cannot play by hand yet, and
-      the rules are the new engine's, not the original game.</p>
+  <section aria-labelledby="h-patches" id="patches-section" class="panel" hidden>
+    <header><div><h2 id="h-patches">Patches</h2><p>A patch is a .zip of cards. Install it from the Cards menu of the game.</p></div></header>
+    <ul id="patches"></ul>
+    <p class="help" id="order-note" hidden>When two patches have a card with the same id, the lower one in the list wins.</p>
+  </section>
+
+  <section aria-labelledby="h-try" id="try-section" class="panel" hidden>
+    <header><div><h2 id="h-try">Test duels</h2><p>The computer plays both sides with your cards and reports every script that fails. It uses the new engine, not the original game.</p></div></header>
     <div class="settings">
       <label>Duels<input id="rounds" type="number" min="1" max="500" value="50"></label>
       <label>Players<select id="seats"><option value="2">2, solo</option><option value="4">4, Tag</option></select></label>
@@ -233,7 +326,7 @@
     <details id="last" hidden><summary>Last duel in detail</summary><pre id="out"></pre></details>
   </section>
 </main>
-<footer>Card frames and icons from Yu-Gi-Oh! GX Tag Force, © Konami, ripped by Phongpon. A fan project, not connected with Konami.</footer>
+<footer><div class="wrap">Card frames and icons from Yu-Gi-Oh! GX Tag Force, © Konami, ripped by Phongpon. A fan project, not connected with Konami.</div></footer>
 <script src="compile_catalog.js"></script>
 <script src="card_patch.js"></script>
 <script src="sample_cards.js"></script>
@@ -241,6 +334,9 @@
 <script src="card_writer.js"></script>
 <script src="card_sheet.js"></script>
 <script src="card_face.js"></script>
+<script src="lua_api.js"></script>
+<script src="lua_assist.js"></script>
+<script src="lua_editor.js"></script>
 <script src="editor.js"></script>
 <script src="cards.js"></script>
 </body>

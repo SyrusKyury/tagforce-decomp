@@ -5,7 +5,7 @@
 <title>YuGiOh Ultimate Force · project progress</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<link rel="stylesheet" href="style.css?v=contribution-prompts-1">
+<link rel="stylesheet" href="style.css?v=tools-1">
 </head>
 <body>
 <header class="top">
@@ -14,10 +14,30 @@
     <h1>YuGiOh Ultimate Force</h1>
     <p class="lede">Follow community feature proposals and the data-driven duel module: cards you can inspect, edit and create without rebuilding the game.</p>
   </div>
-  <nav><a href="demo/cards.html">Card editor</a><a id="repo-link" href="#">Repository</a><a id="how-link" href="#">How to contribute</a><a href="#features">Feature roadmap</a><a href="#contribute">LLM prompts</a></nav>
+  <nav><a href="#tools">Tools</a><a id="repo-link" href="#">Repository</a><a id="how-link" href="#">How to contribute</a><a href="#features">Feature roadmap</a><a href="#contribute">LLM prompts</a></nav>
 </header>
 
 <main>
+  <!-- One article for each tool: name, what it is for, links. A new tool goes here. -->
+  <section id="tools" aria-labelledby="h-tools">
+    <h2 id="h-tools">Tools</h2>
+    <p class="hint">They work in the browser: nothing to install, nothing leaves your computer.</p>
+    <div class="tools">
+      <article class="tool">
+        <h3><a href="demo/cards.html">Card editor</a></h3>
+        <p>Make cards with a picture, effects and their own Summons. Test them in duels, then install them in the game as a .zip.</p>
+      </article>
+      <article class="tool">
+        <h3><a href="lua/">Lua for cards</a></h3>
+        <p>Guide and reference for effects written by hand: every function, with examples to copy.</p>
+      </article>
+      <article class="tool">
+        <h3><a href="demo/">Duel engine demo</a></h3>
+        <p>Watch the new engine play a whole duel by itself, step by step.</p>
+      </article>
+    </div>
+  </section>
+
   <section id="features" aria-labelledby="h-features" class="feature-hub">
     <div class="feature-heading">
       <div>

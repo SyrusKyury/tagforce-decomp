@@ -8,7 +8,10 @@
 
   TF.on('ready', () => { GC.refresh().catch(say); });
 
-  TF.add({ id: 'cards-install', group: 'Cards', section: 'Your cards', kind: 'file', order: 10, icon: 'import', label: 'Install card patch…',
+  TF.add({ id: 'cards-editor', group: 'Cards', section: 'Your cards', kind: 'link', order: 5, icon: 'edit', label: 'Open the card editor',
+    href: 'https://syruskyury.github.io/tagforce-decomp/demo/cards.html', hint: 'Make cards in a new tab and download them as a .zip, then install it here' });
+
+  TF.add({ id: 'cards-install', group: 'Cards', kind: 'file', order: 10, icon: 'import', label: 'Install card patch…',
     accept: '.zip', hint: 'A .zip made with the card editor. Monsters, Spells and Traps enter with the Summons and effects made from the editor\'s choices: the console says which cannot. You own 3 copies of each. First take a copy of your saves (Tools)',
     async onFiles([f]) {
       if (!f) return;

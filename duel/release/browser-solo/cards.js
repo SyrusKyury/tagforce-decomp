@@ -206,27 +206,27 @@
   // ---- drawing
   function row(p) {
     const { cards } = p.opened.catalog, pictures = Object.keys(p.opened.art).length;
-    const box = make("input", { type: "checkbox", checked: p.on, onchange: async () => {
+    const box = make("input", { type: "checkbox", className: "switch", checked: p.on, onchange: async () => {
       p.on = box.checked;
       try { TFPatch.merge([sample, ...patches.filter((x) => x.on).map((x) => x.opened.catalog)]); }
       catch (e) { p.on = box.checked = false; say(p.name + " cannot be switched on: " + e.message, true); return; }
       await store.put(p).catch(() => {});
       refresh();
     } });
-    const remove = make("button", { type: "button", textContent: "Remove", onclick: async () => {
+    const remove = make("button", { type: "button", className: "ghost", textContent: "Remove", onclick: async () => {
       await store.remove(p.name).catch(() => {});
       patches = patches.filter((x) => x !== p);
       say(p.name + " removed.");
       refresh();
     } });
     remove.setAttribute("aria-label", "Remove " + p.name);
-    const save = make("button", { type: "button", textContent: "Download", onclick: () => download(p) });
+    const save = make("button", { type: "button", className: "ghost", textContent: "Download", onclick: () => download(p) });
     save.setAttribute("aria-label", "Download " + p.name);
-    const li = make("li", {}, make("div", {}, make("label", {}, box, p.name),
-      make("p", { className: "muted", textContent: plural(cards.length, "card") + ", " + (pictures ? plural(pictures, "picture") : "no pictures") })),
+    const li = make("li", {}, make("label", {}, box, make("span", {}, p.name,
+      make("span", { className: "muted", textContent: plural(cards.length, "card") + ", " + (pictures ? plural(pictures, "picture") : "no pictures") }))),
       make("div", { className: "actions" }, ...(p.files.some((f) => /card\.toml$/.test(f.path)) ? [save] : []), remove));
     if (p.opened.refused.length) {
-      li.append(make("ul", { className: "notes" }, ...p.opened.refused.map((r) => make("li", { style: "display:list-item;border:0;padding:0", textContent: r.join(": ") }))));
+      li.append(make("ul", { className: "notes" }, ...p.opened.refused.map((r) => make("li", { textContent: r.join(": ") }))));
     }
     return li;
   }
@@ -247,13 +247,14 @@
         .catch(() => { face.dataset.picture = "broken"; face.after(make("p", { className: "bad", textContent: "The picture cannot be shown" })); });
     }
     const stat = (n) => n < 0 ? "?" : n;
-    return make("article", { className: "tile" }, face, make("h3", { textContent: c.name }),
-      make("p", { className: "muted", textContent: kindLine(c) }),
-      ...(c.head[0] === 1 ? [make("p", { className: "numbers", textContent: `ATK ${stat(c.atk)}  DEF ${stat(c.def)}` })] : []),
-      ...(c.description ? [make("p", { textContent: c.description })] : []),
-      state.state === "problem" ? make("p", { className: "bad", textContent: "Cannot be played: " + state.why })
-        : make("p", { className: "good", textContent: state.state === "extra" ? "Works, but extra deck monsters are not tried yet" : "Ready" }),
-      ...(patch ? [make("button", { type: "button", textContent: "Edit", ariaLabel: "Edit " + c.name, onclick: () => edit(patch, c.id) })] : []));
+    // what the drawn card says, for who does not see it
+    const words = [kindLine(c), ...(c.head[0] === 1 ? [`ATK ${stat(c.atk)}  DEF ${stat(c.def)}`] : []), ...(c.description ? [c.description] : [])].join("\n");
+    return make("article", { className: "tile" }, face,
+      make("div", { className: "name" }, make("h3", { textContent: c.name, title: c.name }),
+        ...(patch ? [make("button", { type: "button", className: "ghost", textContent: "Edit", ariaLabel: "Edit " + c.name, onclick: () => edit(patch, c.id) })] : [])),
+      make("p", { className: "sr", textContent: words }),
+      ...(state.state === "problem" ? [make("p", { className: "badge bad", textContent: "Cannot be played" }), make("p", { className: "problem muted", textContent: state.why })]
+        : [make("p", { className: "badge good", textContent: "Ready" }), ...(state.state === "extra" ? [make("p", { className: "problem muted", textContent: "Test duels do not use the extra deck yet" })] : [])]));
   }
 
   /* The cards of the patches that are on, as they are after merging: [card, artwork, patch]. */
@@ -269,6 +270,7 @@
     $("order-note").hidden = patches.length < 2;
     const cards = mine();
     $("cards-section").hidden = $("try-section").hidden = !cards.length;
+    $("none").hidden = patches.length > 0;
     merged = null;
     $("result").textContent = "";
     $("errors").hidden = $("last").hidden = true;
@@ -328,9 +330,12 @@
     e.target.value = "";
     if (list.length) { await add(list[0].webkitRelativePath.split("/")[0], readFolder(list)); }
   };
-  ["dragenter", "dragover"].forEach((t) => $("drop").addEventListener(t, (e) => { e.preventDefault(); $("drop").classList.add("over"); }));
-  ["dragleave", "drop"].forEach((t) => $("drop").addEventListener(t, (e) => { e.preventDefault(); $("drop").classList.remove("over"); }));
-  $("drop").addEventListener("drop", (e) => {
+  ["dragenter", "dragover"].forEach((t) => document.addEventListener(t, (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) { e.preventDefault(); document.body.classList.toggle("over", $("editor").hidden); } }));
+  ["dragleave", "drop"].forEach((t) => document.addEventListener(t, () => document.body.classList.remove("over")));
+  document.addEventListener("drop", (e) => {
+    if (!e.dataTransfer || !e.dataTransfer.files.length) { return; }
+    e.preventDefault();
+    if (!$("editor").hidden) { return; }
     const list = [...e.dataTransfer.files], good = list.filter((f) => /\.(zip|tfcards)$/i.test(f.name));
     if (good.length < list.length) { say("Drop a .zip or a .tfcards file. For a folder use the button.", true); }
     addFiles(good);

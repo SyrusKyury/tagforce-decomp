@@ -1,0 +1,1158 @@
+{
+ "about": "Everything a card script can use. The card editor (colors, suggestions, help on hover) and the published reference are made from this file. To add a function of the engine: add an entry here, run duel/lua/api/test_lua_api.py. The test compares this file with the engine and runs every example.",
+ "groups": [
+  {
+   "name": "Effects",
+   "text": "A file `effect-NAME.lua` returns one of these. The constructor says **when** the effect works; its fields say what it costs, what it acts on and what happens."
+  },
+  {
+   "name": "Choosing cards",
+   "text": "Which cards an effect acts on. A `target` is chosen when the effect is activated and the opponent can answer knowing it; a `pick` is chosen when the effect resolves."
+  },
+  {"name": "Costs and limits", "text": "What the player pays to activate, and how often."},
+  {"name": "Continuous changes", "text": "What `Effect.continuous` and `ctx:apply` give to a monster."},
+  {
+   "name": "Actions",
+   "text": "What `resolve` can do. Each call adds an operation to a list: they happen after the function has ended, in the order of the calls. If the script fails, none of them happens."
+  },
+  {"name": "Reading the duel", "text": "What `ctx`, `event` and the cards know. Reading changes nothing and works in every function."},
+  {"name": "Summons", "text": "A file `summon-NAME.lua` returns one of these: how a monster gets to the field in its own way."},
+  {"name": "Lua itself", "text": "Scripts are written in Lua 5.4. These parts of its library are there; files, time, random numbers and `print` are not."}
+ ],
+ "types": {
+  "Context": {"text": "`ctx`, the first argument of every function: the duel as this effect sees it."},
+  "Event": {"text": "`event`, the second argument of `condition` and `resolve`: what a trigger answers."},
+  "Card": {"text": "One card. It can only be read; the actions of `ctx` change it."},
+  "Cards": {"text": "A list of cards: `targets` and `picks`. `#cards` is how many, `cards[1]` the first."}
+ },
+ "variables": {"ctx": "Context", "event": "Event", "targets": "Cards", "picks": "Cards", "ThisCard": "", "EquippedCard": ""},
+ "values": {
+  "kind": {"text": "Kind of card", "items": {"monster": "", "spell": "", "trap": ""}},
+  "race": {
+   "text": "Type of a monster",
+   "items": {
+    "dragon": "",
+    "zombie": "",
+    "fiend": "",
+    "pyro": "",
+    "sea-serpent": "",
+    "rock": "",
+    "machine": "",
+    "fish": "",
+    "dinosaur": "",
+    "insect": "",
+    "beast": "",
+    "beast-warrior": "",
+    "plant": "",
+    "aqua": "",
+    "warrior": "",
+    "winged-beast": "",
+    "fairy": "",
+    "spellcaster": "",
+    "thunder": "",
+    "reptile": ""
+   }
+  },
+  "attribute": {"text": "Attribute of a monster", "items": {"light": "", "dark": "", "water": "", "fire": "", "earth": "", "wind": "", "divine": ""}},
+  "face": {"text": "Face-up or face-down", "items": {"up": "", "down": ""}},
+  "position": {"text": "Battle position", "items": {"attack": "", "defense": ""}},
+  "side": {"text": "A side of the duel", "items": {"self": "The player of this card", "opponent": "", "any": "Both"}},
+  "place": {"text": "Where the card must be for its effect", "items": {"field": "Face-up on your field", "hand": "In your hand", "graveyard": "In your Graveyard"}},
+  "scope": {"text": "Whose event a trigger answers", "items": {"self": "This very card", "other": "Any other card, also a copy of this one", "any": "Both"}},
+  "phase": {"text": "Phases of a turn", "items": {"draw": "", "standby": "", "main1": "", "battle": "", "main2": "", "end": ""}},
+  "turn": {"text": "Whose turn", "items": {"any": "", "own": "", "opponent": ""}},
+  "when": {
+   "text": "What the opponent has just done",
+   "items": {
+    "any": "No condition",
+    "opponent_attacks": "An attack was declared, damage is not calculated yet",
+    "opponent_summons": "A monster was Summoned",
+    "opponent_activates": "The newest link of the chain is the opponent's. Needed for `ctx:negate`"
+   }
+  },
+  "cause": {"text": "Why it happened", "items": {"battle": "", "effect": "", "cost": ""}},
+  "event": {
+   "text": "What a trigger answers",
+   "items": {
+    "summon": "A monster was Summoned in any way",
+    "normal_summon": "",
+    "flip_summon": "",
+    "special_summon": "In any way: an effect, its own way, Fusion, Ritual",
+    "flipped": "Turned face-up: Flip Summon, attack or effect",
+    "destroyed": "",
+    "discarded": "Sent from the hand to the Graveyard by a discard",
+    "sent_to_graveyard": "From anywhere, for any reason",
+    "attack_declared": "",
+    "phase_start": "A phase began. It has no `event.card`"
+   }
+  },
+  "effect_summon": {
+   "text": "Summon carried out by a Spell or Trap",
+   "items": {
+    "fusion": "The player chooses a Fusion Monster of the extra deck whose materials are in the hand or on the field",
+    "ritual": "The player chooses a Ritual Monster of the hand, then Tributes with at least its level in total"
+   }
+  },
+  "target_zone": {
+   "text": "Where cards are chosen from",
+   "items": {
+    "monster": "Monsters on the field",
+    "spelltrap": "Spells and Traps on the field, Field Spells included",
+    "graveyard": "",
+    "banished": "Only your own",
+    "hand": "Only your own, only with `pick`",
+    "deck": "Only your own, only with `pick`; it is shuffled afterwards"
+   }
+  },
+  "count_zone": {
+   "text": "Where cards are counted",
+   "items": {
+    "monster": "",
+    "spelltrap": "Without Field Spells",
+    "field": "The Field Spell zone only",
+    "graveyard": "",
+    "banished": "",
+    "hand": "The opponent's: only how many",
+    "deck": "Only how many"
+   }
+  },
+  "pile": {"text": "Where cards go to", "items": {"hand": "", "deck": "", "graveyard": "", "banished": ""}},
+  "keep": {"text": "What happens when some targets are gone", "items": {"all": "The effect does nothing", "remaining": "It goes on with the others"}},
+  "rule": {
+   "text": "Rules of a monster",
+   "items": {
+    "cannot_attack": "",
+    "cannot_change_position": "",
+    "not_targeted": "By effects of the opponent. A `pick` still reaches it",
+    "not_destroyed_by_battle": "",
+    "not_destroyed_by_effects": "",
+    "unaffected_by_spells": "",
+    "unaffected_by_traps": "",
+    "direct_attack": "It can attack past monsters",
+    "two_attacks": "In each Battle Phase",
+    "piercing": "Damage through a monster in Defense Position",
+    "no_battle_damage": "You take none from its battles"
+   }
+  },
+  "material_zone": {"text": "Where a material comes from", "items": {"hand": "", "monster": "Your field", "graveyard": ""}},
+  "consume": {"text": "What happens to the materials", "items": {"send_to_graveyard": "", "banish": "", "shuffle_into_deck": ""}},
+  "way_when": {"text": "Condition of a Special Summon", "items": {"no_own_monsters": "You control none", "only_opponent_monsters": "The opponent has one and you have none"}},
+  "recipe": {"text": "", "items": {"fusion": ""}},
+  "counts_as": {"text": "", "items": {"special": ""}},
+  "from_hand": {"text": "", "items": {"hand": ""}},
+  "on_field": {"text": "", "items": {"field": ""}}
+ },
+ "fields": {
+  "filter": [
+   {"name": "type", "type": "choice", "text": "Kind of card.", "values": "kind"},
+   {"name": "race", "type": "choice", "text": "Type of the monster.", "values": "race"},
+   {"name": "attribute", "type": "choice", "text": "Attribute of the monster.", "values": "attribute"},
+   {"name": "level", "type": "integer", "text": "Exactly this level.", "min": 1, "max": 12},
+   {"name": "level_min", "type": "integer", "text": "This level or higher.", "min": 1, "max": 12},
+   {"name": "level_max", "type": "integer", "text": "This level or lower.", "min": 1, "max": 12},
+   {"name": "atk_min", "type": "integer", "text": "At least this ATK. On the field the ATK it has now, elsewhere the printed one.", "min": 0, "max": 1000000},
+   {"name": "atk_max", "type": "integer", "text": "At most this ATK.", "min": 0, "max": 1000000},
+   {"name": "archetype", "type": "archetype", "text": "Belongs to this archetype. If no loaded card does, nothing fits."},
+   {"name": "named", "type": "card id", "text": "This card, by the `id` of its card.toml. A card with this id must be loaded."},
+   {"name": "face", "type": "choice", "text": "Face-up or face-down.", "values": "face"},
+   {"name": "position", "type": "choice", "text": "Battle position.", "values": "position"},
+   {"name": "other", "type": "boolean", "text": "`true`: not this card itself.", "default": "false"}
+  ],
+  "effect": [
+   {"name": "cost", "type": "Cost", "text": "What the player pays to activate. Without it, nothing."},
+   {"name": "limit", "type": "Limit", "text": "`Limit.once_per_turn()`: this copy, once per turn. Without it, no limit."},
+   {"name": "target", "type": "Target", "text": "Cards chosen at activation. The function gets them as `targets`."},
+   {"name": "pick", "type": "Target", "text": "Cards chosen at resolution. The function gets them as `picks`. The only way to use the hand and the deck."},
+   {"name": "condition", "type": "function", "text": "Returns `true` when the effect can be used, `false` otherwise. It can read, not act.", "args": ["ctx", "event"]}
+  ]
+ },
+ "entries": [
+  {
+   "name": "Effect.activate",
+   "kind": "function",
+   "group": "Effects",
+   "summary": "What a Spell or Trap card does when it is activated. When it can be activated follows from its type and subtype in card.toml.",
+   "returns": "Effect",
+   "takes": "table",
+   "include": ["effect"],
+   "fields": [
+    {"name": "resolve", "type": "function", "text": "What happens. It calls the actions of `ctx`.", "args": ["ctx", "event", "targets", "picks"]},
+    {"name": "when", "type": "choice", "text": "Only in answer to this. Quick-Play Spells and Traps only.", "values": "when", "default": "\"any\""},
+    {"name": "summon", "type": "choice", "text": "A Fusion or Ritual Summon. It takes the place of `target`, `pick` and `resolve`.", "values": "effect_summon"}
+   ],
+   "rules": [
+    "Normal, Ritual, Continuous, Equip and Field Spells: your Main Phase, from the hand or Set.",
+    "Quick-Play Spells: in your turn from the hand, in any turn when Set in an earlier one.",
+    "Traps: when Set in an earlier turn. Only a Counter Trap can answer a Counter Trap.",
+    "`resolve` or `summon` is needed, except on cards that stay on the field.",
+    "Continuous, Equip and Field cards that only have an `Effect.continuous` need no `Effect.activate`. An Equip card then asks for a face-up monster by itself. With an `Effect.activate` of its own it needs a `target` of 1 monster.",
+    "A card that goes to the Graveyard after use has this effect only."
+   ],
+   "examples": [
+    {"card": "spell normal", "lua": "-- Draw 2 cards.\nreturn Effect.activate {\n    resolve = function(ctx)\n        ctx:draw(ctx.controller, 2)\n    end\n}"},
+    {
+     "card": "trap normal",
+     "lua": "-- When your opponent attacks: destroy the attacking monster.\nreturn Effect.activate {\n    when = \"opponent_attacks\",\n    target = Target.attacker(),\n    resolve = function(ctx, event, targets)\n        ctx:destroy(targets)\n    end\n}"
+    },
+    {"card": "spell normal", "lua": "-- Fusion Summon 1 Fusion Monster with materials from your hand or field.\nreturn Effect.activate { summon = \"fusion\" }"}
+   ]
+  },
+  {
+   "name": "Effect.ignition",
+   "kind": "function",
+   "group": "Effects",
+   "summary": "An effect the player uses by hand in their Main Phase.",
+   "returns": "Effect",
+   "takes": "table",
+   "include": ["effect"],
+   "fields": [
+    {"name": "resolve", "type": "function", "text": "What happens. It calls the actions of `ctx`.", "args": ["ctx", "event", "targets", "picks"], "required": true},
+    {"name": "zone", "type": "choice", "text": "Where this card must be.", "values": "place", "default": "\"field\""}
+   ],
+   "rules": ["For monsters, and for Spells and Traps that stay on the field.", "Without a `limit` or a cost it can be used any number of times in a turn."],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- Once per turn: pay 500 LP; destroy 1 monster your opponent controls.\nreturn Effect.ignition {\n    limit = Limit.once_per_turn(),\n    cost = Cost.life_points(500),\n    target = Target.select { controller = \"opponent\", zone = \"monster\" },\n    resolve = function(ctx, event, targets)\n        ctx:destroy(targets)\n    end\n}"
+    },
+    {
+     "card": "monster",
+     "lua": "-- From the Graveyard: banish this card; draw 1 card.\nreturn Effect.ignition {\n    zone = \"graveyard\",\n    cost = Cost.this_card(),\n    resolve = function(ctx)\n        ctx:draw(ctx.controller, 1)\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "Effect.quick",
+   "kind": "function",
+   "group": "Effects",
+   "summary": "A monster effect that can be used in both players' turns, also in answer to something.",
+   "returns": "Effect",
+   "takes": "table",
+   "include": ["effect"],
+   "fields": [
+    {"name": "resolve", "type": "function", "text": "What happens. It calls the actions of `ctx`.", "args": ["ctx", "event", "targets", "picks"], "required": true},
+    {"name": "zone", "type": "choice", "text": "Where this card must be.", "values": "place", "default": "\"field\""},
+    {"name": "when", "type": "choice", "text": "Only in answer to this.", "values": "when", "default": "\"any\""}
+   ],
+   "rules": ["Only for monsters.", "It has the speed of a Trap: it can answer everything but a Counter Trap."],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- During either turn: discard this card; 1 monster you control gains 500 DEF until the end of the turn.\nreturn Effect.quick {\n    zone = \"hand\",\n    cost = Cost.this_card(),\n    target = Target.select { controller = \"self\", zone = \"monster\", face = \"up\" },\n    resolve = function(ctx, event, targets)\n        ctx:apply(targets, Status.def(500), { duration = Duration.end_of_turn() })\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "Effect.trigger",
+   "kind": "function",
+   "group": "Effects",
+   "summary": "An effect that answers something that happened: a Summon, a destruction, the start of a phase.",
+   "returns": "Effect",
+   "takes": "table",
+   "include": ["effect"],
+   "fields": [
+    {"name": "on", "type": "choice", "text": "What it answers. `Event.destroyed` and `\"destroyed\"` are the same.", "values": "event", "required": true, "also": "Event"},
+    {"name": "resolve", "type": "function", "text": "What happens. It calls the actions of `ctx`.", "args": ["ctx", "event", "targets", "picks"], "required": true},
+    {"name": "observe", "type": "choice", "text": "Whose event it is.", "values": "scope", "default": "\"self\""},
+    {"name": "by", "type": "choice", "text": "Only when this was the cause.", "values": "cause"},
+    {"name": "optional", "type": "boolean", "text": "`true`: the player may refuse.", "default": "false"},
+    {
+     "name": "zone",
+     "type": "choice",
+     "text": "Where this card must be to see the event. An event about the card itself is seen from wherever it ended.",
+     "values": "place",
+     "default": "\"field\""
+    },
+    {"name": "phase", "type": "choice", "text": "With `phase_start`: only this phase.", "values": "phase"},
+    {"name": "turn", "type": "choice", "text": "With `phase_start`: only in this player's turn.", "values": "turn", "default": "\"any\""}
+   ],
+   "rules": [
+    "`phase` and `turn` go with `on = \"phase_start\"` only, and `observe` with every other event.",
+    "It answers once for things that happen at the same moment.",
+    "`condition` is asked when the event happens. Hidden from the event: cards in the deck, in the extra deck and banished ones."
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- When this card is destroyed by battle: you can draw 1 card.\nreturn Effect.trigger {\n    on = \"destroyed\",\n    by = \"battle\",\n    optional = true,\n    resolve = function(ctx)\n        ctx:draw(ctx.controller, 1)\n    end\n}"
+    },
+    {
+     "card": "monster",
+     "lua": "-- When you Normal Summon another monster: gain 300 LP.\nreturn Effect.trigger {\n    on = \"normal_summon\",\n    observe = \"other\",\n    condition = function(ctx, event)\n        return event.controller == ctx.controller\n    end,\n    resolve = function(ctx)\n        ctx:gain_lp(ctx.controller, 300)\n    end\n}"
+    },
+    {
+     "card": "monster",
+     "lua": "-- During each of your Standby Phases: inflict 200 damage.\nreturn Effect.trigger {\n    on = \"phase_start\",\n    phase = \"standby\",\n    turn = \"own\",\n    resolve = function(ctx)\n        ctx:damage(ctx.opponent, 200)\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "Effect.continuous",
+   "kind": "function",
+   "group": "Effects",
+   "summary": "A change that holds while this card is face-up on the field. It is not activated, so nothing can answer it.",
+   "returns": "Effect",
+   "takes": "table",
+   "fields": [
+    {"name": "apply", "type": "Status", "text": "One `Status`, or a list of them.", "required": true},
+    {"name": "target", "type": "reach", "text": "`ThisCard`, `EquippedCard` or `Target.all { ... }`.", "default": "ThisCard"},
+    {"name": "zone", "type": "choice", "text": "Only the field is possible.", "values": "on_field", "default": "\"field\""}
+   ],
+   "rules": [
+    "At most 2 on a card.",
+    "`ThisCard` is for monsters, `EquippedCard` for Equip Spells.",
+    "It reaches face-up monsters only. The filters of `Target.all` look at printed values here.",
+    "The functions of `Status.atk` and `Status.def` read `base_atk`, never `atk`."
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- Gains 300 ATK for each Dragon in your Graveyard. It deals piercing damage.\nreturn Effect.continuous {\n    apply = {\n        Status.atk(function(ctx)\n            return 300 * ctx:count { owner = \"self\", zone = \"graveyard\", race = \"dragon\" }\n        end),\n        Status.rule(\"piercing\")\n    }\n}"
+    },
+    {
+     "card": "spell equip",
+     "lua": "-- The equipped monster gains 500 ATK. Traps do not affect it.\nreturn Effect.continuous {\n    target = EquippedCard,\n    apply = { Status.atk(500), Status.rule(\"unaffected_by_traps\") }\n}"
+    },
+    {
+     "card": "spell field",
+     "lua": "-- All Dragons gain 300 ATK.\nreturn Effect.continuous {\n    target = Target.all { controller = \"any\", race = \"dragon\" },\n    apply = Status.atk(300)\n}"
+    }
+   ]
+  },
+  {
+   "name": "Effect.replacement",
+   "kind": "function",
+   "group": "Effects",
+   "summary": "Cards that would go to one place go to another, while this card is face-up on the field.",
+   "returns": "Effect",
+   "takes": "table",
+   "fields": [
+    {"name": "from", "type": "choice", "text": "Where they would go.", "values": "pile", "required": true},
+    {"name": "to", "type": "choice", "text": "Where they go instead.", "values": "pile", "required": true},
+    {"name": "controller", "type": "choice", "text": "Whose cards.", "values": "side", "default": "\"any\""}
+   ],
+   "rules": ["At most 1 on a card.", "It does not hold for this card itself."],
+   "examples": [
+    {
+     "card": "trap continuous",
+     "lua": "-- Cards that would go to your opponent's Graveyard are banished.\nreturn Effect.replacement { controller = \"opponent\", from = \"graveyard\", to = \"banished\" }"
+    }
+   ]
+  },
+  {
+   "name": "Target.select",
+   "kind": "function",
+   "group": "Choosing cards",
+   "summary": "The player chooses cards that fit. Used for `target` and for `pick`.",
+   "returns": "Target",
+   "takes": "table",
+   "include": ["filter"],
+   "fields": [
+    {"name": "zone", "type": "choice", "text": "Where they are.", "values": "target_zone", "required": true},
+    {"name": "controller", "type": "choice", "text": "Whose cards.", "values": "side", "default": "\"any\""},
+    {"name": "count", "type": "integer", "text": "How many. Always exactly this number.", "default": "1", "min": 1, "max": 3},
+    {"name": "keep", "type": "choice", "text": "When some of the targets are gone at resolution.", "values": "keep", "default": "\"all\""},
+    {"name": "summonable", "type": "boolean", "text": "`true`: only cards that may be Special Summoned. Use it with `ctx:special_summon`.", "default": "false"}
+   ],
+   "rules": [
+    "The effect cannot be activated when too few cards fit.",
+    "`hand` and `deck`: only with `pick` and `controller = \"self\"`. `banished` needs `controller = \"self\"` too.",
+    "A filter on values such as `race` never fits a face-down card.",
+    "When exactly as many cards fit as are needed, the game takes them without asking."
+   ],
+   "examples": [
+    {
+     "card": "spell normal",
+     "lua": "-- Special Summon 1 monster from your Graveyard.\nreturn Effect.activate {\n    target = Target.select { controller = \"self\", zone = \"graveyard\", type = \"monster\", summonable = true },\n    resolve = function(ctx, event, targets)\n        ctx:special_summon(targets)\n    end\n}"
+    },
+    {
+     "card": "spell normal",
+     "lua": "-- Add 1 level 4 or lower Warrior from your deck to your hand.\nreturn Effect.activate {\n    pick = Target.select { controller = \"self\", zone = \"deck\", race = \"warrior\", level_max = 4 },\n    resolve = function(ctx, event, targets, picks)\n        ctx:return_to_hand(picks)\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "Target.all",
+   "kind": "function",
+   "group": "Choosing cards",
+   "summary": "All monsters that fit, without a choice. Only as `target` of `Effect.continuous`.",
+   "returns": "Target.all",
+   "takes": "table",
+   "include": ["filter"],
+   "fields": [{"name": "controller", "type": "choice", "text": "Whose monsters.", "values": "side", "default": "\"any\""}],
+   "examples": [
+    {
+     "card": "spell continuous",
+     "lua": "-- Warriors you control gain 200 ATK and DEF.\nreturn Effect.continuous {\n    target = Target.all { controller = \"self\", race = \"warrior\" },\n    apply = { Status.atk(200), Status.def(200) }\n}"
+    }
+   ]
+  },
+  {
+   "name": "Target.attacker",
+   "kind": "function",
+   "group": "Choosing cards",
+   "summary": "The attacking monster.",
+   "returns": "Target",
+   "takes": "nothing",
+   "params": [],
+   "rules": ["Only as `target`, with `when = \"opponent_attacks\"`."],
+   "examples": [
+    {
+     "card": "trap normal",
+     "lua": "-- When your opponent attacks: return the attacking monster to the hand.\nreturn Effect.activate {\n    when = \"opponent_attacks\",\n    target = Target.attacker(),\n    resolve = function(ctx, event, targets)\n        ctx:return_to_hand(targets)\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "Target.summoned",
+   "kind": "function",
+   "group": "Choosing cards",
+   "summary": "The monster that was just Summoned.",
+   "returns": "Target",
+   "takes": "nothing",
+   "params": [],
+   "rules": ["Only as `target`, with `when = \"opponent_summons\"`."],
+   "examples": [
+    {
+     "card": "trap normal",
+     "lua": "-- When your opponent Summons a monster: banish it.\nreturn Effect.activate {\n    when = \"opponent_summons\",\n    target = Target.summoned(),\n    resolve = function(ctx, event, targets)\n        ctx:banish(targets)\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "ThisCard",
+   "kind": "constant",
+   "group": "Choosing cards",
+   "summary": "This card itself, as `target` of `Effect.continuous`. It is the default. In a function the card is `ctx.card`."
+  },
+  {"name": "EquippedCard", "kind": "constant", "group": "Choosing cards", "summary": "The monster this Equip Spell is attached to, as `target` of `Effect.continuous`."},
+  {
+   "name": "Cost.life_points",
+   "kind": "function",
+   "group": "Costs and limits",
+   "summary": "Pay `n` life points.",
+   "returns": "Cost",
+   "params": [{"name": "n", "type": "integer", "text": "How many.", "min": 1, "max": 1000000}],
+   "rules": ["The last life point cannot be paid: with 500 LP or less a cost of 500 is impossible."],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- Discard 1 card and pay 500 LP; draw 2 cards.\nreturn Effect.ignition {\n    limit = Limit.once_per_turn(),\n    cost = Cost.all { Cost.discard(1), Cost.life_points(500) },\n    resolve = function(ctx)\n        ctx:draw(ctx.controller, 2)\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "Cost.discard",
+   "kind": "function",
+   "group": "Costs and limits",
+   "summary": "Discard `n` cards of the hand, chosen by the player. Not this card.",
+   "returns": "Cost",
+   "params": [{"name": "n", "type": "integer", "text": "How many.", "min": 1, "max": 2, "default": "1"}],
+   "examples": [
+    {
+     "card": "spell normal",
+     "lua": "-- Discard 1 card; draw 2 cards.\nreturn Effect.activate {\n    cost = Cost.discard(1),\n    resolve = function(ctx)\n        ctx:draw(ctx.controller, 2)\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "Cost.tribute",
+   "kind": "function",
+   "group": "Costs and limits",
+   "summary": "Tribute `n` of your monsters, chosen by the player. Not this card.",
+   "returns": "Cost",
+   "params": [{"name": "n", "type": "integer", "text": "How many.", "min": 1, "max": 2, "default": "1"}],
+   "examples": [
+    {
+     "card": "spell normal",
+     "lua": "-- Tribute 1 monster; inflict 800 damage.\nreturn Effect.activate {\n    cost = Cost.tribute(1),\n    resolve = function(ctx)\n        ctx:damage(ctx.opponent, 800)\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "Cost.this_card",
+   "kind": "function",
+   "group": "Costs and limits",
+   "summary": "This card pays with itself: from the field it goes to the Graveyard, from the hand it is discarded, from the Graveyard it is banished.",
+   "returns": "Cost",
+   "takes": "nothing",
+   "params": [],
+   "rules": ["Not for `Effect.activate`."],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- Tribute this card; destroy 1 Spell or Trap.\nreturn Effect.ignition {\n    cost = Cost.this_card(),\n    target = Target.select { zone = \"spelltrap\" },\n    resolve = function(ctx, event, targets)\n        ctx:destroy(targets)\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "Cost.all",
+   "kind": "function",
+   "group": "Costs and limits",
+   "summary": "Several costs together.",
+   "returns": "Cost",
+   "params": [{"name": "costs", "type": "list of Cost", "text": "Each kind at most once."}],
+   "takes": "list",
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- Discard 1 card and pay 500 LP; draw 2 cards.\nreturn Effect.ignition {\n    limit = Limit.once_per_turn(),\n    cost = Cost.all { Cost.discard(1), Cost.life_points(500) },\n    resolve = function(ctx)\n        ctx:draw(ctx.controller, 2)\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "Limit.once_per_turn",
+   "kind": "function",
+   "group": "Costs and limits",
+   "summary": "Each copy can use this effect once per turn.",
+   "returns": "Limit",
+   "takes": "nothing",
+   "params": [],
+   "rules": ["It counts from the activation, also when that was negated.", "A card that leaves the field and comes back can use it again."],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- Discard 1 card and pay 500 LP; draw 2 cards.\nreturn Effect.ignition {\n    limit = Limit.once_per_turn(),\n    cost = Cost.all { Cost.discard(1), Cost.life_points(500) },\n    resolve = function(ctx)\n        ctx:draw(ctx.controller, 2)\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "Duration.end_of_turn",
+   "kind": "function",
+   "group": "Continuous changes",
+   "summary": "The change ends with the turn, or when the monster leaves the field.",
+   "returns": "Duration",
+   "takes": "nothing",
+   "params": [],
+   "examples": [
+    {
+     "card": "spell quick-play",
+     "lua": "-- 1 monster you control gains 700 ATK until the end of the turn.\nreturn Effect.activate {\n    target = Target.select { controller = \"self\", zone = \"monster\", face = \"up\" },\n    resolve = function(ctx, event, targets)\n        ctx:apply(targets, Status.atk(700), { duration = Duration.end_of_turn() })\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "Status.atk",
+   "kind": "function",
+   "group": "Continuous changes",
+   "summary": "ATK higher or lower by `n`.",
+   "returns": "Status",
+   "params": [
+    {
+     "name": "n",
+     "type": "integer or function",
+     "text": "How much, negative to take away. In `Effect.continuous` it can be a function that gets `ctx` and returns an integer.",
+     "min": -1000000,
+     "max": 1000000,
+     "args": ["ctx"]
+    }
+   ],
+   "rules": ["0 is not allowed. ATK never goes below 0.", "Give a monster with `atk = \"?\"` in card.toml its ATK this way."],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- ATK is 200 times the number of monsters in both Graveyards.\nreturn Effect.continuous {\n    apply = Status.atk(function(ctx)\n        return 200 * ctx:count { zone = \"graveyard\", type = \"monster\" }\n    end)\n}"
+    },
+    {
+     "card": "spell quick-play",
+     "lua": "-- 1 monster you control gains 700 ATK until the end of the turn.\nreturn Effect.activate {\n    target = Target.select { controller = \"self\", zone = \"monster\", face = \"up\" },\n    resolve = function(ctx, event, targets)\n        ctx:apply(targets, Status.atk(700), { duration = Duration.end_of_turn() })\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "Status.def",
+   "kind": "function",
+   "group": "Continuous changes",
+   "summary": "DEF higher or lower by `n`.",
+   "returns": "Status",
+   "params": [
+    {
+     "name": "n",
+     "type": "integer or function",
+     "text": "How much, negative to take away. In `Effect.continuous` it can be a function that gets `ctx` and returns an integer.",
+     "min": -1000000,
+     "max": 1000000,
+     "args": ["ctx"]
+    }
+   ],
+   "rules": ["0 is not allowed. DEF never goes below 0."],
+   "examples": [{"card": "spell field", "lua": "-- All monsters lose 400 DEF.\nreturn Effect.continuous { target = Target.all {}, apply = Status.def(-400) }"}]
+  },
+  {
+   "name": "Status.rule",
+   "kind": "function",
+   "group": "Continuous changes",
+   "summary": "A rule the monster has while the effect holds.",
+   "returns": "Status",
+   "params": [{"name": "name", "type": "choice", "values": "rule", "text": "Which rule."}],
+   "rules": ["Only in `Effect.continuous`."],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- Cannot be destroyed by battle. It attacks twice.\nreturn Effect.continuous {\n    apply = { Status.rule(\"not_destroyed_by_battle\"), Status.rule(\"two_attacks\") }\n}"
+    }
+   ]
+  },
+  {
+   "name": "Event",
+   "kind": "constant",
+   "group": "Effects",
+   "summary": "The names a trigger can answer, as `Event.destroyed`. A plain text such as `\"destroyed\"` does the same.",
+   "values": "event"
+  },
+  {
+   "name": "ctx:draw",
+   "kind": "method",
+   "group": "Actions",
+   "summary": "A player draws `n` cards.",
+   "of": "Context",
+   "params": [{"name": "side", "type": "side", "text": "`ctx.controller` or `ctx.opponent`."}, {"name": "n", "type": "integer", "text": "How many.", "min": 1, "max": 10}],
+   "where": "resolve",
+   "rules": ["Drawing from an empty deck loses the duel. A `condition` with `ctx:count` avoids it."],
+   "examples": [
+    {
+     "card": "spell normal",
+     "lua": "-- Each player draws 1 card.\nreturn Effect.activate {\n    condition = function(ctx)\n        return ctx:count { owner = \"self\", zone = \"deck\" } > 0\n    end,\n    resolve = function(ctx)\n        ctx:draw(ctx.controller, 1)\n        ctx:draw(ctx.opponent, 1)\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "ctx:damage",
+   "kind": "method",
+   "group": "Actions",
+   "summary": "A player takes `n` damage.",
+   "of": "Context",
+   "params": [{"name": "side", "type": "side", "text": "`ctx.controller` or `ctx.opponent`."}, {"name": "n", "type": "integer", "text": "How many.", "min": 1, "max": 1000000}],
+   "where": "resolve",
+   "examples": [
+    {
+     "card": "spell normal",
+     "lua": "-- Inflict 1000 damage to your opponent.\nreturn Effect.activate {\n    resolve = function(ctx)\n        ctx:damage(ctx.opponent, 1000)\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "ctx:lose_lp",
+   "kind": "method",
+   "group": "Actions",
+   "summary": "A player loses `n` life points. The engine treats it like `ctx:damage`.",
+   "of": "Context",
+   "params": [{"name": "side", "type": "side", "text": "`ctx.controller` or `ctx.opponent`."}, {"name": "n", "type": "integer", "text": "How many.", "min": 1, "max": 1000000}],
+   "where": "resolve",
+   "examples": [
+    {
+     "card": "spell normal",
+     "lua": "-- Both players lose 500 LP.\nreturn Effect.activate {\n    resolve = function(ctx)\n        ctx:lose_lp(ctx.controller, 500)\n        ctx:lose_lp(ctx.opponent, 500)\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "ctx:gain_lp",
+   "kind": "method",
+   "group": "Actions",
+   "summary": "A player gains `n` life points.",
+   "of": "Context",
+   "params": [{"name": "side", "type": "side", "text": "`ctx.controller` or `ctx.opponent`."}, {"name": "n", "type": "integer", "text": "How many.", "min": 1, "max": 1000000}],
+   "where": "resolve",
+   "examples": [
+    {
+     "card": "spell normal",
+     "lua": "-- Gain 200 LP for each card in your hand.\nreturn Effect.activate {\n    resolve = function(ctx)\n        local n = ctx:count { owner = \"self\", zone = \"hand\" }\n        if n > 0 then ctx:gain_lp(ctx.controller, 200 * n) end\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "ctx:destroy",
+   "kind": "method",
+   "group": "Actions",
+   "summary": "Destroys cards on the field.",
+   "of": "Context",
+   "params": [{"name": "cards", "type": "Card or Cards", "text": "`targets`, `picks`, one of their cards, or `ctx.card`."}],
+   "where": "resolve",
+   "rules": ["A monster that is `not_destroyed_by_effects` stays."],
+   "examples": [
+    {
+     "card": "spell normal",
+     "lua": "-- Destroy 1 monster with 1500 or less ATK.\nreturn Effect.activate {\n    target = Target.select { zone = \"monster\", face = \"up\", atk_max = 1500 },\n    resolve = function(ctx, event, targets)\n        ctx:destroy(targets)\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "ctx:banish",
+   "kind": "method",
+   "group": "Actions",
+   "summary": "Banishes cards, from any zone.",
+   "of": "Context",
+   "params": [{"name": "cards", "type": "Card or Cards", "text": "`targets`, `picks`, one of their cards, or `ctx.card`."}],
+   "where": "resolve",
+   "examples": [
+    {
+     "card": "spell normal",
+     "lua": "-- Banish 1 card from either Graveyard.\nreturn Effect.activate {\n    target = Target.select { zone = \"graveyard\" },\n    resolve = function(ctx, event, targets)\n        ctx:banish(targets)\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "ctx:send_to_graveyard",
+   "kind": "method",
+   "group": "Actions",
+   "summary": "Sends cards to the Graveyard without destroying them.",
+   "of": "Context",
+   "params": [{"name": "cards", "type": "Card or Cards", "text": "`targets`, `picks`, one of their cards, or `ctx.card`."}],
+   "where": "resolve",
+   "examples": [
+    {
+     "card": "spell normal",
+     "lua": "-- Send 1 Dragon from your deck to the Graveyard.\nreturn Effect.activate {\n    pick = Target.select { controller = \"self\", zone = \"deck\", race = \"dragon\" },\n    resolve = function(ctx, event, targets, picks)\n        ctx:send_to_graveyard(picks)\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "ctx:discard",
+   "kind": "method",
+   "group": "Actions",
+   "summary": "Discards cards of your hand.",
+   "of": "Context",
+   "params": [{"name": "cards", "type": "Card or Cards", "text": "`targets`, `picks`, one of their cards, or `ctx.card`."}],
+   "where": "resolve",
+   "rules": ["As an effect. To discard as a cost use `Cost.discard`."],
+   "examples": [
+    {
+     "card": "spell normal",
+     "lua": "-- Choose 1 card of your hand; draw 2 cards, then discard the chosen one.\nreturn Effect.activate {\n    pick = Target.select { controller = \"self\", zone = \"hand\" },\n    resolve = function(ctx, event, targets, picks)\n        ctx:draw(ctx.controller, 2)\n        ctx:discard(picks)\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "ctx:return_to_hand",
+   "kind": "method",
+   "group": "Actions",
+   "summary": "Puts cards in their owner's hand: from the field, the Graveyard, or the deck (a search).",
+   "of": "Context",
+   "params": [{"name": "cards", "type": "Card or Cards", "text": "`targets`, `picks`, one of their cards, or `ctx.card`."}],
+   "where": "resolve",
+   "rules": ["A Fusion Monster goes to the extra deck instead."],
+   "examples": [
+    {
+     "card": "spell normal",
+     "lua": "-- Return 1 monster to the hand.\nreturn Effect.activate {\n    target = Target.select { zone = \"monster\" },\n    resolve = function(ctx, event, targets)\n        ctx:return_to_hand(targets)\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "ctx:return_to_deck",
+   "kind": "method",
+   "group": "Actions",
+   "summary": "Shuffles cards into their owner's deck.",
+   "of": "Context",
+   "params": [{"name": "cards", "type": "Card or Cards", "text": "`targets`, `picks`, one of their cards, or `ctx.card`."}],
+   "where": "resolve",
+   "rules": ["A Fusion Monster goes to the extra deck instead."],
+   "examples": [
+    {
+     "card": "spell normal",
+     "lua": "-- Shuffle 2 monsters of your Graveyard into the deck.\nreturn Effect.activate {\n    target = Target.select { controller = \"self\", zone = \"graveyard\", type = \"monster\", count = 2 },\n    resolve = function(ctx, event, targets)\n        ctx:return_to_deck(targets)\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "ctx:special_summon",
+   "kind": "method",
+   "group": "Actions",
+   "summary": "Special Summons monsters to your field, face-up in Attack Position.",
+   "of": "Context",
+   "params": [{"name": "cards", "type": "Card or Cards", "text": "`targets`, `picks`, one of their cards, or `ctx.card`."}],
+   "where": "resolve",
+   "rules": [
+    "Choose them with `summonable = true`. A card that may not be Special Summoned, or has no free zone, stays where it is.",
+    "`ctx:special_summon(ctx.card)` brings back this card."
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- When this card is destroyed by battle: Special Summon 1 level 4 or lower monster from your deck.\nreturn Effect.trigger {\n    on = \"destroyed\",\n    by = \"battle\",\n    optional = true,\n    pick = Target.select { controller = \"self\", zone = \"deck\", type = \"monster\", level_max = 4, summonable = true },\n    resolve = function(ctx, event, targets, picks)\n        ctx:special_summon(picks)\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "ctx:change_position",
+   "kind": "method",
+   "group": "Actions",
+   "summary": "Attack Position becomes face-up Defense Position and the reverse. A face-down monster is turned face-up and stays in Defense Position.",
+   "of": "Context",
+   "params": [{"name": "cards", "type": "Card or Cards", "text": "`targets`, `picks`, one of their cards, or `ctx.card`."}],
+   "where": "resolve",
+   "examples": [
+    {
+     "card": "spell normal",
+     "lua": "-- Change the battle position of 1 monster.\nreturn Effect.activate {\n    target = Target.select { zone = \"monster\" },\n    resolve = function(ctx, event, targets)\n        ctx:change_position(targets)\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "ctx:destroy_monsters",
+   "kind": "method",
+   "group": "Actions",
+   "summary": "Destroys all monsters of a player, or of both.",
+   "of": "Context",
+   "params": [{"name": "side", "type": "side", "text": "`ctx.controller` or `ctx.opponent`. Without it, both.", "optional": true}],
+   "where": "resolve",
+   "rules": ["Never this card itself."],
+   "examples": [
+    {
+     "card": "spell normal",
+     "lua": "-- Destroy all monsters your opponent controls.\nreturn Effect.activate {\n    resolve = function(ctx)\n        ctx:destroy_monsters(ctx.opponent)\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "ctx:destroy_spells_and_traps",
+   "kind": "method",
+   "group": "Actions",
+   "summary": "Destroys all Spells and Traps of a player, or of both. Field Spells too.",
+   "of": "Context",
+   "params": [{"name": "side", "type": "side", "text": "`ctx.controller` or `ctx.opponent`. Without it, both.", "optional": true}],
+   "where": "resolve",
+   "rules": ["Never this card itself."],
+   "examples": [
+    {
+     "card": "spell normal",
+     "lua": "-- Destroy all Spells and Traps on the field.\nreturn Effect.activate {\n    resolve = function(ctx)\n        ctx:destroy_spells_and_traps()\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "ctx:negate",
+   "kind": "method",
+   "group": "Actions",
+   "summary": "Negates the activation this effect answers. A negated Spell or Trap goes to the Graveyard.",
+   "of": "Context",
+   "params": [],
+   "where": "resolve",
+   "rules": ["Needs `when = \"opponent_activates\"`.", "It does not destroy: a monster stays on the field."],
+   "examples": [
+    {
+     "card": "trap counter",
+     "lua": "-- Pay 1000 LP; negate the activation your opponent just made.\nreturn Effect.activate {\n    when = \"opponent_activates\",\n    cost = Cost.life_points(1000),\n    resolve = function(ctx)\n        ctx:negate()\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "ctx:apply",
+   "kind": "method",
+   "group": "Actions",
+   "summary": "Changes ATK or DEF of monsters on the field until the end of the turn.",
+   "of": "Context",
+   "params": [
+    {"name": "cards", "type": "Card or Cards", "text": "`targets`, `picks`, one of their cards, or `ctx.card`."},
+    {"name": "changes", "type": "Status", "text": "`Status.atk(n)`, `Status.def(n)`, or a list of them. Numbers only, no `Status.rule`."},
+    {"name": "options", "type": "options", "text": "`{ duration = Duration.end_of_turn() }`, always needed."}
+   ],
+   "where": "resolve",
+   "examples": [
+    {
+     "card": "spell quick-play",
+     "lua": "-- 1 monster you control gains 700 ATK until the end of the turn.\nreturn Effect.activate {\n    target = Target.select { controller = \"self\", zone = \"monster\", face = \"up\" },\n    resolve = function(ctx, event, targets)\n        ctx:apply(targets, Status.atk(700), { duration = Duration.end_of_turn() })\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "ctx.controller",
+   "kind": "property",
+   "group": "Reading the duel",
+   "summary": "The player of this effect. To give to actions, and to compare.",
+   "of": "Context",
+   "returns": "side"
+  },
+  {"name": "ctx.opponent", "kind": "property", "group": "Reading the duel", "summary": "The other player.", "of": "Context", "returns": "side"},
+  {"name": "ctx.card", "kind": "property", "group": "Reading the duel", "summary": "This card.", "of": "Context", "returns": "Card"},
+  {"name": "ctx.turn", "kind": "property", "group": "Reading the duel", "summary": "Number of the turn, from 1.", "of": "Context", "returns": "integer"},
+  {
+   "name": "ctx.turn_player",
+   "kind": "property",
+   "group": "Reading the duel",
+   "summary": "Whose turn it is: compare it with `ctx.controller`.",
+   "of": "Context",
+   "returns": "side",
+   "examples": [
+    {
+     "card": "trap normal",
+     "lua": "-- Only in your opponent's turn: inflict 500 damage.\nreturn Effect.activate {\n    condition = function(ctx)\n        return ctx.turn_player == ctx.opponent\n    end,\n    resolve = function(ctx)\n        ctx:damage(ctx.opponent, 500)\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "ctx:life_points",
+   "kind": "method",
+   "group": "Reading the duel",
+   "summary": "Life points of a player.",
+   "of": "Context",
+   "params": [{"name": "side", "type": "side", "text": "`ctx.controller` or `ctx.opponent`."}],
+   "returns": "integer",
+   "examples": [
+    {
+     "card": "spell normal",
+     "lua": "-- If you have fewer LP than your opponent: gain 1000 LP.\nreturn Effect.activate {\n    condition = function(ctx)\n        return ctx:life_points(ctx.controller) < ctx:life_points(ctx.opponent)\n    end,\n    resolve = function(ctx)\n        ctx:gain_lp(ctx.controller, 1000)\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "ctx:count",
+   "kind": "method",
+   "group": "Reading the duel",
+   "summary": "How many cards are in a zone, of those that fit.",
+   "of": "Context",
+   "takes": "table",
+   "returns": "integer",
+   "include": ["filter"],
+   "fields": [
+    {"name": "zone", "type": "choice", "text": "Where.", "values": "count_zone", "required": true},
+    {"name": "owner", "type": "choice", "text": "Whose. On the field: who controls them.", "values": "side", "default": "\"any\""}
+   ],
+   "rules": ["Decks and the opponent's hand can be counted, but not with a filter: their cards are hidden."],
+   "examples": [
+    {
+     "card": "spell normal",
+     "lua": "-- Inflict 300 damage for each monster your opponent controls.\nreturn Effect.activate {\n    condition = function(ctx)\n        return ctx:count { owner = \"opponent\", zone = \"monster\" } > 0\n    end,\n    resolve = function(ctx)\n        local n = ctx:count { owner = \"opponent\", zone = \"monster\" }\n        if n > 0 then ctx:damage(ctx.opponent, 300 * n) end\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "event.card",
+   "kind": "property",
+   "group": "Reading the duel",
+   "summary": "The card the event is about. `nil` for the start of a phase, and in effects that are not triggers.",
+   "of": "Event",
+   "returns": "Card",
+   "rules": ["It can be read, not changed: an action on it makes the script fail. To act on a card take it as `target` or `pick`."],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- When another Dragon is Summoned: gain 500 LP.\nreturn Effect.trigger {\n    on = \"summon\",\n    observe = \"other\",\n    condition = function(ctx, event)\n        return event.card.race == \"dragon\"\n    end,\n    resolve = function(ctx)\n        ctx:gain_lp(ctx.controller, 500)\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "event.controller",
+   "kind": "property",
+   "group": "Reading the duel",
+   "summary": "The player the event is about: who Summoned, or whose card it is.",
+   "of": "Event",
+   "returns": "side"
+  },
+  {
+   "name": "card.atk",
+   "kind": "property",
+   "group": "Reading the duel",
+   "summary": "ATK it has now. `nil` if it is not a monster. Not in `Effect.continuous`: use `base_atk`.",
+   "of": "Card",
+   "returns": "integer",
+   "examples": [
+    {
+     "card": "spell normal",
+     "lua": "-- Destroy 1 monster; gain LP equal to its ATK.\nreturn Effect.activate {\n    target = Target.select { zone = \"monster\", face = \"up\", atk_min = 100 },\n    resolve = function(ctx, event, targets)\n        local atk = targets[1].atk\n        ctx:destroy(targets)\n        ctx:gain_lp(ctx.controller, atk)\n    end\n}"
+    }
+   ]
+  },
+  {
+   "name": "card.def",
+   "kind": "property",
+   "group": "Reading the duel",
+   "summary": "DEF it has now. `nil` if it is not a monster. Not in `Effect.continuous`: use `base_def`.",
+   "of": "Card",
+   "returns": "integer"
+  },
+  {"name": "card.base_atk", "kind": "property", "group": "Reading the duel", "summary": "Printed ATK.", "of": "Card", "returns": "integer"},
+  {"name": "card.base_def", "kind": "property", "group": "Reading the duel", "summary": "Printed DEF.", "of": "Card", "returns": "integer"},
+  {"name": "card.level", "kind": "property", "group": "Reading the duel", "summary": "Printed level.", "of": "Card", "returns": "integer"},
+  {"name": "card.race", "kind": "property", "group": "Reading the duel", "summary": "Type, such as `\"dragon\"`.", "of": "Card", "returns": "text"},
+  {"name": "card.attribute", "kind": "property", "group": "Reading the duel", "summary": "Attribute, such as `\"dark\"`.", "of": "Card", "returns": "text"},
+  {"name": "card.is_monster", "kind": "property", "group": "Reading the duel", "summary": "Whether it is a monster.", "of": "Card", "returns": "boolean"},
+  {
+   "name": "card.zone",
+   "kind": "property",
+   "group": "Reading the duel",
+   "summary": "Where it is: a value of the count zones, or `\"none\"` in the extra deck.",
+   "of": "Card",
+   "returns": "text"
+  },
+  {"name": "card.controller", "kind": "property", "group": "Reading the duel", "summary": "The player whose zone it is in.", "of": "Card", "returns": "side"},
+  {
+   "name": "card.position",
+   "kind": "property",
+   "group": "Reading the duel",
+   "summary": "`\"attack\"`, `\"defense\"`, or `\"none\"` outside of the monster zones.",
+   "of": "Card",
+   "returns": "text"
+  },
+  {"name": "card.face_up", "kind": "property", "group": "Reading the duel", "summary": "Whether it is face-up.", "of": "Card", "returns": "boolean"},
+  {
+   "name": "cards.first",
+   "kind": "method",
+   "group": "Reading the duel",
+   "summary": "The first card of the list, `nil` when it is empty. Called with a dot: `targets.first()`. `targets[1]` is the same.",
+   "of": "Cards",
+   "params": [],
+   "returns": "Card"
+  },
+  {
+   "name": "cards.count",
+   "kind": "method",
+   "group": "Reading the duel",
+   "summary": "How many cards. Called with a dot: `targets.count()`. `#targets` is the same.",
+   "of": "Cards",
+   "params": [],
+   "returns": "integer"
+  },
+  {
+   "name": "Summon.special",
+   "kind": "function",
+   "group": "Summons",
+   "summary": "Special Summon of this monster from the hand, in your Main Phase, by giving up materials or under a condition.",
+   "returns": "Summon",
+   "takes": "table",
+   "fields": [
+    {"name": "materials", "type": "list of Material", "text": "1 to 5 cards in all. Not needed with `when`."},
+    {"name": "consume", "type": "choice", "text": "What happens to the materials.", "values": "consume", "default": "\"send_to_graveyard\""},
+    {"name": "when", "type": "choice", "text": "Only under this condition.", "values": "way_when"},
+    {"name": "from", "type": "choice", "text": "Only the hand is possible.", "values": "from_hand", "default": "\"hand\""}
+   ],
+   "rules": [
+    "Any number of times in a turn; it does not use up the Normal Summon.",
+    "With `normal = false` and `special = \"restricted\"` under `[summon]` in card.toml this is the only way to the field."
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- Banish 1 FIRE and 1 EARTH monster of your Graveyard.\nreturn Summon.special {\n    materials = {\n        Material { attribute = \"fire\", zone = \"graveyard\" },\n        Material { attribute = \"earth\", zone = \"graveyard\" }\n    },\n    consume = \"banish\"\n}"
+    },
+    {"card": "monster", "lua": "-- If only your opponent controls a monster.\nreturn Summon.special { when = \"only_opponent_monsters\" }"}
+   ]
+  },
+  {
+   "name": "Summon.fusion",
+   "kind": "function",
+   "group": "Summons",
+   "summary": "The materials of a Fusion Monster.",
+   "returns": "Summon",
+   "takes": "table",
+   "fields": [{"name": "materials", "type": "list of Material", "text": "1 to 5 cards in all.", "required": true}],
+   "rules": [
+    "Needed on every monster with `\"fusion\"` in `abilities`, only there.",
+    "The monster is Summoned by a card with `Effect.activate { summon = \"fusion\" }`. The materials go to the Graveyard."
+   ],
+   "examples": [
+    {
+     "card": "monster fusion",
+     "lua": "-- 1 Dragon and 1 Warrior.\nreturn Summon.fusion {\n    materials = { Material { race = \"dragon\" }, Material { race = \"warrior\" } }\n}"
+    }
+   ]
+  },
+  {
+   "name": "Summon.contact_fusion",
+   "kind": "function",
+   "group": "Summons",
+   "summary": "A Fusion Monster comes to the field without a Fusion Spell, with its materials on your field.",
+   "returns": "Summon",
+   "takes": "table",
+   "fields": [
+    {"name": "consume", "type": "choice", "text": "What happens to the materials.", "values": "consume", "default": "\"shuffle_into_deck\""},
+    {"name": "recipe", "type": "choice", "text": "Only `\"fusion\"`: the materials of `Summon.fusion`.", "values": "recipe", "default": "\"fusion\""},
+    {"name": "counts_as", "type": "choice", "text": "Only `\"special\"`.", "values": "counts_as", "default": "\"special\""}
+   ],
+   "rules": ["In a file next to the one with `Summon.fusion`."],
+   "examples": [
+    {
+     "card": "monster fusion",
+     "lua": "return Summon.contact_fusion { consume = \"banish\" }",
+     "also": {"summon-fusion.lua": "return Summon.fusion {\n    materials = { Material { race = \"dragon\" }, Material { race = \"warrior\" } }\n}\n"}
+    }
+   ]
+  },
+  {
+   "name": "Material",
+   "kind": "function",
+   "group": "Summons",
+   "summary": "One material, or several of the same kind.",
+   "returns": "Material",
+   "takes": "table",
+   "include": ["filter"],
+   "without": ["atk_min", "atk_max", "face", "position", "other"],
+   "fields": [
+    {"name": "count", "type": "integer", "text": "How many of them.", "default": "1", "min": 1, "max": 5},
+    {"name": "zone", "type": "choice", "text": "`Summon.special` only: where it comes from. Without it, any of the three.", "values": "material_zone"},
+    {
+     "name": "original",
+     "type": "integer",
+     "text": "A card of the original game, by its number. It works in the game only; in this engine nothing fits.",
+     "min": 4000,
+     "max": 6956
+    }
+   ],
+   "rules": ["Only monsters are materials.", "The player chooses them; only cards that still lead to a complete set are offered."],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- Send 2 monsters of the Sky archetype from your hand or field to the Graveyard.\nreturn Summon.special {\n    materials = { Material { archetype = \"sky\", count = 2 } }\n}"
+    }
+   ]
+  },
+  {
+   "name": "Material.named",
+   "kind": "function",
+   "group": "Summons",
+   "summary": "One particular monster, by its `id`.",
+   "returns": "Material",
+   "params": [{"name": "id", "type": "card id", "text": "The `id` of its card.toml."}],
+   "examples": [
+    {
+     "card": "monster fusion",
+     "lua": "-- Sky Dragon and 1 Dragon.\nreturn Summon.fusion {\n    materials = { Material.named(\"lab.sky-dragon\"), Material { race = \"dragon\" } }\n}"
+    }
+   ]
+  },
+  {
+   "name": "assert",
+   "kind": "library",
+   "group": "Lua itself",
+   "summary": "Fails with a message when the first value is false or nil.",
+   "signature": "assert(value [, message])"
+  },
+  {"name": "error", "kind": "library", "group": "Lua itself", "summary": "Stops the script with a message.", "signature": "error(message)"},
+  {"name": "ipairs", "kind": "library", "group": "Lua itself", "summary": "Goes through a list in order.", "signature": "for i, v in ipairs(list) do"},
+  {
+   "name": "pairs",
+   "kind": "library",
+   "group": "Lua itself",
+   "summary": "Goes through a table, always in the same order: numbers, then names.",
+   "signature": "for key, value in pairs(t) do"
+  },
+  {"name": "select", "kind": "library", "group": "Lua itself", "summary": "The arguments from the n-th on, or their number with \"#\".", "signature": "select(n, ...)"},
+  {"name": "tonumber", "kind": "library", "group": "Lua itself", "summary": "A number from a text, or nil.", "signature": "tonumber(text)"},
+  {"name": "tostring", "kind": "library", "group": "Lua itself", "summary": "The text of a number, text, boolean or nil. Not of a table.", "signature": "tostring(value)"},
+  {"name": "type", "kind": "library", "group": "Lua itself", "summary": "The type of a value, as a text.", "signature": "type(value)"},
+  {"name": "math.abs", "kind": "library", "group": "Lua itself", "summary": "Absolute value.", "signature": "math.abs(x)"},
+  {"name": "math.ceil", "kind": "library", "group": "Lua itself", "summary": "Rounds up.", "signature": "math.ceil(x)"},
+  {"name": "math.floor", "kind": "library", "group": "Lua itself", "summary": "Rounds down. `a // b` divides and rounds down.", "signature": "math.floor(x)"},
+  {"name": "math.max", "kind": "library", "group": "Lua itself", "summary": "The highest.", "signature": "math.max(a, b, ...)"},
+  {"name": "math.min", "kind": "library", "group": "Lua itself", "summary": "The lowest.", "signature": "math.min(a, b, ...)"},
+  {"name": "math.tointeger", "kind": "library", "group": "Lua itself", "summary": "An integer from a number without decimals, or nil.", "signature": "math.tointeger(x)"},
+  {"name": "math.type", "kind": "library", "group": "Lua itself", "summary": "\"integer\", \"float\" or nil.", "signature": "math.type(x)"},
+  {"name": "table.insert", "kind": "library", "group": "Lua itself", "summary": "Adds a value to a list.", "signature": "table.insert(list, [position,] value)"},
+  {"name": "table.remove", "kind": "library", "group": "Lua itself", "summary": "Takes a value out of a list.", "signature": "table.remove(list [, position])"},
+  {"name": "table.concat", "kind": "library", "group": "Lua itself", "summary": "Joins texts and numbers.", "signature": "table.concat(list [, separator])"},
+  {"name": "table.sort", "kind": "library", "group": "Lua itself", "summary": "Sorts a list in place.", "signature": "table.sort(list [, before])"},
+  {"name": "table.unpack", "kind": "library", "group": "Lua itself", "summary": "The values of a list.", "signature": "table.unpack(list)"},
+  {"name": "string.format", "kind": "library", "group": "Lua itself", "summary": "A text with values in it.", "signature": "string.format(\"%d cards\", n)"},
+  {"name": "string.len", "kind": "library", "group": "Lua itself", "summary": "Length of a text.", "signature": "string.len(s)"},
+  {"name": "string.sub", "kind": "library", "group": "Lua itself", "summary": "A part of a text.", "signature": "string.sub(s, from [, to])"},
+  {"name": "string.upper", "kind": "library", "group": "Lua itself", "summary": "In capitals.", "signature": "string.upper(s)"},
+  {"name": "string.lower", "kind": "library", "group": "Lua itself", "summary": "In small letters.", "signature": "string.lower(s)"},
+  {"name": "string.find", "kind": "library", "group": "Lua itself", "summary": "Where a pattern is found.", "signature": "string.find(s, pattern)"},
+  {"name": "string.rep", "kind": "library", "group": "Lua itself", "summary": "A text several times.", "signature": "string.rep(s, n)"}
+ ],
+ "keywords": [
+  "and", "break", "do", "else", "elseif", "end", "false", "for", "function", "goto", "if", "in", "local", "nil", "not", "or", "repeat", "return", "then", "true",
+  "until", "while"
+ ]
+}
