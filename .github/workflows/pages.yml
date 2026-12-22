@@ -4,11 +4,11 @@ name: Progress site
 on:
   push:
     branches: [main]
-    paths: [site/**, docs/duel-engine/BACKLOG.csv, docs/duel-engine/SUBTASKS.csv, tools/taskgraph.py, tools/progress_site.py, .github/workflows/pages.yml, 'duel/**']
+    paths: [site/**, docs/duel-engine/BACKLOG.csv, docs/duel-engine/SUBTASKS.csv, tools/taskgraph.py, tools/progress_site.py, tools/feature_workflow.py, docs/features/**, .github/workflows/pages.yml, 'duel/**']
   issues:
     types: [opened, edited, closed, reopened, assigned, unassigned, labeled]
   workflow_run:            # a PR was checked: runs on main, so it may publish
-    workflows: ["PR guard"]
+    workflows: ["PR guard", "Features"]
     types: [completed]
   schedule:
     - cron: "17 */3 * * *"   # also picks up PR merges, idle claims and review changes
