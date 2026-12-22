@@ -7,7 +7,9 @@ Exit 0 with the files written; exit 2 and nothing written when no emcc is found,
 The page holds only synthetic cards (no game data): it is safe to publish. Stdlib only, Python 3.11+.
 """
 import base64
+import hashlib
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -37,6 +39,16 @@ def copy_pages(out):
     (out / "sample_cards.js").write_text(f'var TF_SAMPLE = "{sample}";\n', encoding="ascii")
 
 
+def stamp_scripts(out):
+    """Each script gets its content's hash in the address. A browser keeps files for some minutes: without it a new page can run with an
+    old script, or the other way round."""
+    def stamped(m):
+        return f'<script src="{m[1]}?v={hashlib.sha256((out / m[1]).read_bytes()).hexdigest()[:12]}"'
+    for page in ("index.html", "cards.html"):
+        text = (out / page).read_text(encoding="utf-8")
+        (out / page).write_text(re.sub(r'<script src="([^"?]+)"', stamped, text), encoding="utf-8")
+
+
 def build(outdir, env):
     out = Path(outdir)
     out.mkdir(parents=True, exist_ok=True)
@@ -47,6 +59,7 @@ def build(outdir, env):
             return False, cc.stderr[-1500:]
         shutil.copy(js, out / "solo.js")
     copy_pages(out)
+    stamp_scripts(out)
     return True, ""
 
 

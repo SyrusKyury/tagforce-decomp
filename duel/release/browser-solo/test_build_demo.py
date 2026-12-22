@@ -46,7 +46,20 @@ class BuildDemoTests(unittest.TestCase):
             self.assertIn("TFCompile", (Path(tmp) / "demo" / "compile_catalog.js").read_text())
             page = (Path(tmp) / "demo" / "cards.html").read_text()
             for script in re.findall(r'<script src="([^"]+)"', page):
-                self.assertTrue((Path(tmp) / "demo" / script).exists(), script)
+                name, version = script.split("?v=")
+                self.assertTrue((Path(tmp) / "demo" / name).exists(), script)
+                self.assertRegex(version, r"^[0-9a-f]{12}$")
+
+            def address():
+                return re.search(r'"(editor\.js[^"]*)"', (Path(tmp) / "demo" / "cards.html").read_text()).group(1)
+            before = address()
+            build_demo.build(Path(tmp) / "demo", {})
+            self.assertEqual(address(), before)                      # the same script keeps its address
+            build_demo.copy_pages(Path(tmp) / "demo")
+            with (Path(tmp) / "demo" / "editor.js").open("a") as f:
+                f.write("// changed")
+            build_demo.stamp_scripts(Path(tmp) / "demo")
+            self.assertNotEqual(address(), before)
             sample = re.search(r'"([^"]+)"', (Path(tmp) / "demo" / "sample_cards.js").read_text()).group(1)
             self.assertEqual(base64.b64decode(sample), (build_demo.HERE / "sample.tfcards").read_bytes())
 
