@@ -1,0 +1,19 @@
+function,configuration,test,contract,counterexample
+media_bounds.c/media_limits_validate,c17,a_limit_of_zero_is_refused_not_treated_as_unlimited,Every limit nonzero,Unbounded accepted
+media_bounds.c/media_limits_validate,c17,bad_arguments_are_refused,Every limit nonzero,Unbounded accepted
+media_bounds.c/media_limits_validate,c17,media_inside_every_limit_is_accepted_and_its_size_reported,Every limit nonzero,Unbounded accepted
+media_bounds.c/exceeded,c17,each_limit_is_enforced_and_the_first_broken_one_is_reported,Report of the broken limit,Wrong limit named
+media_bounds.c/exceeded,c17,a_huge_size_cannot_wrap_into_an_allowed_value,Report of the broken limit,Wrong limit named
+media_bounds.c/media_bounds_check,c17,media_inside_every_limit_is_accepted_and_its_size_reported,"First broken limit in fixed order, 64-bit overflow-safe",Wrapped size passes
+media_bounds.c/media_bounds_check,c17,each_limit_is_enforced_and_the_first_broken_one_is_reported,"First broken limit in fixed order, 64-bit overflow-safe",Wrapped size passes
+media_bounds.c/media_bounds_check,c17,a_huge_size_cannot_wrap_into_an_allowed_value,"First broken limit in fixed order, 64-bit overflow-safe",Wrapped size passes
+media_bounds.c/media_bounds_check,c17,a_limit_of_zero_is_refused_not_treated_as_unlimited,"First broken limit in fixed order, 64-bit overflow-safe",Wrapped size passes
+media_bounds.c/media_bounds_check,c17,zero_dimensions_or_frames_are_bad_media,"First broken limit in fixed order, 64-bit overflow-safe",Wrapped size passes
+media_bounds.c/media_bounds_check,c17,a_probe_result_feeds_the_check,"First broken limit in fixed order, 64-bit overflow-safe",Wrapped size passes
+media_bounds.c/media_bounds_check,c17,bad_arguments_are_refused,"First broken limit in fixed order, 64-bit overflow-safe",Wrapped size passes
+media_bounds.c/mbudget_init,c17,the_budget_admits_files_until_the_total_is_used_and_gives_bytes_back,Nonzero budget,Unlimited budget
+media_bounds.c/mbudget_init,c17,the_budget_refuses_bad_use,Nonzero budget,Unlimited budget
+media_bounds.c/mbudget_reserve,c17,the_budget_admits_files_until_the_total_is_used_and_gives_bytes_back,Reserve only inside the total,Over-admission
+media_bounds.c/mbudget_reserve,c17,the_budget_refuses_bad_use,Reserve only inside the total,Over-admission
+media_bounds.c/mbudget_release,c17,the_budget_admits_files_until_the_total_is_used_and_gives_bytes_back,Give back only what was reserved,Underflow
+media_bounds.c/mbudget_release,c17,the_budget_refuses_bad_use,Give back only what was reserved,Underflow

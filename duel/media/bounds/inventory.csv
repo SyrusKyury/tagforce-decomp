@@ -1,0 +1,7 @@
+function,configuration
+media_bounds.c/media_limits_validate,c17
+media_bounds.c/exceeded,c17
+media_bounds.c/media_bounds_check,c17
+media_bounds.c/mbudget_init,c17
+media_bounds.c/mbudget_reserve,c17
+media_bounds.c/mbudget_release,c17
