@@ -1,0 +1,10 @@
+function,configuration
+duel_api_stub.c/check_version,c17
+duel_api_stub.c/duel_session_answer,c17
+duel_api_stub.c/duel_session_checkpoint,c17
+duel_api_stub.c/duel_session_create,c17
+duel_api_stub.c/duel_session_destroy,c17
+duel_api_stub.c/duel_session_restore,c17
+duel_api_stub.c/duel_session_step,c17
+duel_api_stub.c/duel_session_view,c17
+duel_api_stub.c/size_ok,c17

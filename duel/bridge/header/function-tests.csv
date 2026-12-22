@@ -1,0 +1,12 @@
+function,configuration,test,contract,counterexample
+duel_api_stub.c/size_ok,c17,create_validates_arguments_before_the_version,"A longer (newer) struct is accepted, a shorter is not",Reject longer
+duel_api_stub.c/check_version,c17,create_validates_arguments_before_the_version,Major mismatch is unsupported,Accept v2
+duel_api_stub.c/check_version,c17,compatible_minors_pass_the_version_gate,Compatible minor passes,Reject minor 5
+duel_api_stub.c/duel_session_create,c17,create_validates_arguments_before_the_version,"Arguments first, then version",Version first
+duel_api_stub.c/duel_session_create,c17,compatible_minors_pass_the_version_gate,Minor accepted,Reject
+duel_api_stub.c/duel_session_step,c17,step_and_answer_reject_bad_arguments,Bad args rejected,Crash
+duel_api_stub.c/duel_session_view,c17,view_needs_a_destination_unless_it_only_asks_the_size,Requires destination unless capacity 0; reports size,Write past capacity
+duel_api_stub.c/duel_session_answer,c17,step_and_answer_reject_bad_arguments,Bad args rejected,Crash
+duel_api_stub.c/duel_session_checkpoint,c17,checkpoint_and_restore_validate_before_acting,Writer validated,Call null write
+duel_api_stub.c/duel_session_restore,c17,checkpoint_and_restore_validate_before_acting,Validates before acting,Restore partially
+duel_api_stub.c/duel_session_destroy,c17,destroy_clears_the_callers_handle_and_accepts_an_empty_one,Clears handle; empty safe,Dangling handle
