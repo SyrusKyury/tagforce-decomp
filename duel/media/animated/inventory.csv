@@ -1,0 +1,12 @@
+function,configuration
+media_animated.c/le16,c17
+media_animated.c/le24,c17
+media_animated.c/le32,c17
+media_animated.c/be32,c17
+media_animated.c/bad,c17
+media_animated.c/add_duration,c17
+media_animated.c/skip_sub_blocks,c17
+media_animated.c/probe_gif,c17
+media_animated.c/probe_apng,c17
+media_animated.c/probe_webp,c17
+media_animated.c/media_anim_probe,c17
