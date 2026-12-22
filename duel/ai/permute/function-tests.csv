@@ -1,0 +1,10 @@
+function,configuration,test,contract,counterexample
+ai_permute.c/place_same,c17,a_hidden_card_that_becomes_readable_is_reported_as_a_probe_difference,All fields compared,Partial comparison
+ai_permute.c/place_same,c17,permuting_hidden_cards_changes_neither_decision_nor_answers,All fields compared,Partial comparison
+ai_permute.c/ai_permute_check,c17,permuting_hidden_cards_changes_neither_decision_nor_answers,First differing permutation reported with what differed,Hidden dependence goes unnoticed
+ai_permute.c/ai_permute_check,c17,hints_do_not_open_a_difference,First differing permutation reported with what differed,Hidden dependence goes unnoticed
+ai_permute.c/ai_permute_check,c17,a_decision_that_depends_on_a_hidden_fact_is_reported_with_its_permutation,First differing permutation reported with what differed,Hidden dependence goes unnoticed
+ai_permute.c/ai_permute_check,c17,a_hidden_card_that_becomes_readable_is_reported_as_a_probe_difference,First differing permutation reported with what differed,Hidden dependence goes unnoticed
+ai_permute.c/ai_permute_check,c17,the_first_differing_permutation_is_the_one_reported,First differing permutation reported with what differed,Hidden dependence goes unnoticed
+ai_permute.c/ai_permute_check,c17,a_builder_failure_stops_the_probe,First differing permutation reported with what differed,Hidden dependence goes unnoticed
+ai_permute.c/ai_permute_check,c17,bad_arguments_are_refused,First differing permutation reported with what differed,Hidden dependence goes unnoticed
