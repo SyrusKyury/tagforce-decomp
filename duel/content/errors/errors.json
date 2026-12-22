@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "severities": ["error", "warning", "info"],
+  "inspector_fields": ["severity", "code", "definition", "file", "location", "observed", "expected", "recovery", "fix"],
+  "codes": {
+    "CARD_SCHEMA":     { "severity": "error",   "trigger": "Missing required field or malformed TOML", "recovery": "Quarantine the definition and expose file, line, field and remedy" },
+    "CARD_COLLISION":  { "severity": "error",   "trigger": "Duplicate ID or case-folded path", "recovery": "Preserve the imported original. Quarantine conflicting custom entries without relying on scan order" },
+    "CARD_DEPENDENCY": { "severity": "error",   "trigger": "Missing or cyclic recipe, unsupported required effect", "recovery": "Keep visible in the inspector, exclude from normal duels" },
+    "PACK_REFERENCE":  { "severity": "warning", "trigger": "Invalid distribution", "recovery": "Ignore the broken relationship, keep the valid card" },
+    "MEDIA_DECODE":    { "severity": "warning", "trigger": "Unsupported, ambiguous or corrupted optional media", "recovery": "Warn and use a stable fallback. Missing optional files alone are normal" },
+    "SCRIPT_BUDGET":   { "severity": "error",   "trigger": "Memory, instruction, depth or output limit exceeded", "recovery": "Stop the isolated execution, discard provisional changes" },
+    "STATUS_CYCLE":    { "severity": "error",   "trigger": "Repeated contribution state without a rule-defined resolution", "recovery": "Preserve the last consistent checkpoint and report affected IDs" },
+    "AI_HINT":         { "severity": "warning", "trigger": "Missing capability, error or non-finite score", "recovery": "Ignore the invalid hint. Absence of ai.lua requires no warning" },
+    "SAVE_DEPENDENCY": { "severity": "error",   "trigger": "Missing card or incompatible manifest", "recovery": "Preserve references and refuse the unsafe restore. Offer a repair report" },
+    "DECISION_STALE":  { "severity": "error",   "trigger": "Actor, state revision or decision ID mismatch", "recovery": "Reject without state mutation" }
+  }
+}
