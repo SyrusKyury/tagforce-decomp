@@ -1,0 +1,24 @@
+function,configuration,test,contract,counterexample
+duel_lua.c/counting_alloc,c17,allocation_never_passes_the_ceiling,"Counts bytes, refuses past the limit",Unlimited realloc
+duel_lua.c/counting_alloc,c17,open_rejects_zero_and_too_small_limits,Too small a limit fails to open,Ignore limit
+duel_lua.c/budget_hook,c17,a_runaway_loop_stops_at_its_budget,Stops runaway loops,No hook
+duel_lua.c/unset_global,c17,scripts_see_only_the_allowed_libraries,Removed globals are nil,Leave print
+duel_lua.c/remove_field,c17,scripts_see_only_the_allowed_libraries,Removed fields are nil,Leave math.random
+duel_lua.c/open_surface,c17,scripts_see_only_the_allowed_libraries,Only allowed libraries,Open os and io
+duel_lua.c/luasb_open,c17,open_rejects_zero_and_too_small_limits,Rejects zero; fails inside the ceiling,Allocate without limit
+duel_lua.c/luasb_open,c17,a_trivial_script_returns_its_integer,Creates a usable state,Return half-built state
+duel_lua.c/luasb_close,c17,open_rejects_zero_and_too_small_limits,Frees; NULL accepted,Leak
+duel_lua.c/luasb_close,c17,sandboxes_share_nothing,Closing one leaves the other,Shared state
+duel_lua.c/luasb_memory_used,c17,allocation_never_passes_the_ceiling,Reports bytes; NULL is 0,Stale count
+duel_lua.c/copy_error,c17,errors_become_statuses_and_the_sandbox_stays_usable,Truncates and terminates,Overflow the buffer
+duel_lua.c/luasb_run,c17,a_trivial_script_returns_its_integer,Returns the integer,Return text
+duel_lua.c/luasb_run,c17,globals_persist_inside_one_sandbox_only,State persists across runs,Fresh state
+duel_lua.c/luasb_run,c17,errors_become_statuses_and_the_sandbox_stays_usable,Errors become statuses,longjmp out
+duel_lua.c/luasb_run,c17,a_runaway_loop_stops_at_its_budget,Budget exceeded reported,Hang
+duel_lua.c/luasb_run,c17,bytecode_and_code_loading_are_refused,Binary and load refused,Run bytecode
+duel_lua.c/luasb_run,c17,only_integer_results_cross_the_boundary,Only integers return,Float escapes
+duel_lua.c/luasb_run,c17,null_and_zero_arguments_are_rejected,Invalid arguments rejected,Crash
+duel_lua.c/luasb_has_global,c17,globals_persist_inside_one_sandbox_only,Reports a global,Always 0
+duel_lua.c/luasb_has_global,c17,scripts_see_only_the_allowed_libraries,Reports removed globals as absent,Report os
+duel_lua.c/luasb_has_global,c17,null_and_zero_arguments_are_rejected,NULL handled,Crash
+duel_lua.c/luasb_has_global,c17,sandboxes_share_nothing,Per-sandbox globals,Shared globals
