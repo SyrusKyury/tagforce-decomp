@@ -16,11 +16,13 @@ import re
 import shutil
 import sys
 import urllib.request
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import taskgraph  # noqa: E402
+import feature_workflow  # noqa: E402
 PHASE = "Custom card engine"
 LEASE_DAYS = 14
 CLAIM_TITLE = re.compile(r"^claim:\s*(\S+)", re.I)
@@ -35,6 +37,75 @@ def api(repo, path):
         req.add_header("Authorization", "Bearer " + os.environ["GITHUB_TOKEN"])
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.load(r)
+
+
+def feature_issues(repo):
+    """Fetch every relevant issue, not just the latest page of all issues."""
+    by_number = {}
+    for label in ("feature-request", "feature-task", "feature-design-work"):
+        for page in range(1, 1001):
+            batch = api(repo, f"issues?state=all&labels={label}&per_page=100&page={page}")
+            for issue in batch:
+                if not issue.get("pull_request"):
+                    by_number[issue["number"]] = issue
+            if len(batch) < 100:
+                break
+        else:
+            raise ValueError(f"Too many issues for {label}")
+    return list(by_number.values())
+
+
+def derive_features(issues, plans):
+    """Project approved plans and bot-generated issues without changing their state."""
+    features = []
+    for root in issues:
+        tags = feature_workflow.labels(root)
+        if "feature-request" not in tags or not root["title"].startswith("Feature: "):
+            continue
+        fid = f"F{root['number']}"
+        design = feature_workflow.find_marked(issues, feature_workflow.design_marker(fid))
+        packages = plans.get(fid, {})
+        tasks = []
+        for task in packages.values():
+            issue = feature_workflow.find_marked(issues, feature_workflow.task_marker(task.id))
+            state = "pending publication"
+            number, owners = None, []
+            if issue:
+                number = issue["number"]
+                owners = sorted(feature_workflow.assignees(issue))
+                labels = feature_workflow.labels(issue)
+                if "feature-task-accepted" in labels:
+                    state = "accepted"
+                elif issue["state"] == "closed":
+                    state = "blocked"
+                else:
+                    for label, candidate in (("feature-task-blocked", "blocked"),
+                                             ("feature-task-claimed", "claimed"),
+                                             ("feature-task-ready", "ready")):
+                        if label in labels:
+                            state = candidate
+                            break
+            tasks.append({"id": task.id, "title": task.title, "number": number,
+                          "state": state, "owners": owners, "requires": list(task.dependencies)})
+        if root["state"] == "closed":
+            state = "accepted" if "feature-accepted" in tags else "closed"
+        elif "feature-approved" not in tags:
+            state = "proposed"
+        elif "feature-review" in tags:
+            state = "final review"
+        elif fid in plans:
+            state = "implementation"
+        else:
+            state = "design"
+        # A stopped feature cannot offer claims, even if a stale task label remains.
+        for task in tasks:
+            if task["state"] == "ready" and state != "implementation":
+                task["state"] = "blocked"
+        features.append({"id": fid, "number": root["number"], "title": root["title"][9:],
+                         "state": state, "plan": fid in plans,
+                         "design": {"number": design["number"], "owners": sorted(feature_workflow.assignees(design))}
+                         if design else None, "tasks": tasks})
+    return sorted(features, key=lambda x: x["number"], reverse=True)
 
 
 def age_days(ts, now):
@@ -123,6 +194,12 @@ def build(a):
         note = f"GitHub data unavailable: {e}"
     data = derive(rows, subs, issues, pulls, now)
     data["repo"] = a.repo
+    try:
+        data["features"] = derive_features(feature_issues(a.repo), feature_workflow.load_plans())
+    except Exception as error:
+        # Never present a failed fetch as an empty community backlog.
+        data["features"] = None
+        data["feature_note"] = f"Feature data unavailable: {error}"
     if note:
         data["note"] = note
     out = Path(a.out)
@@ -153,7 +230,53 @@ def selftest():
     assert d["pulls"][0]["scope"] == "W01-A" and d["pulls"][0]["state"] == "review"
     d2 = derive(rows, subs, [], [], now)
     assert {i["id"]: i["state"] for i in d2["items"]}["W01"] == "ready"
+    feature_test()
     print("selftest ok")
+
+
+def feature_test():
+    """Exercise all lifecycle states, trusted markers and pending publication."""
+    def issue(number, title, labels, state="open", body="", actor="user", owners=()):
+        return {"number": number, "title": title, "labels": [{"name": label} for label in labels],
+                "state": state, "body": body, "user": {"login": actor},
+                "assignees": [{"login": owner} for owner in owners]}
+
+    plan = {"F10": feature_workflow.parse_plan("F10", "id,title,depends_on,paths,acceptance,tests\n"
+            "F10-W01-A,Model,,src/model.c,model,test\n"
+            "F10-W01-B,Integration,F10-W01-A,src/main.c,integrate,test\n")}
+    roots = [issue(10, "Feature: Example", ["feature-request", "feature-approved", "feature-implementation"]),
+             issue(11, "Feature: Idea", ["feature-request"]),
+             issue(12, "Feature: Design", ["feature-request", "feature-approved"]),
+             issue(13, "Feature: Done", ["feature-request", "feature-accepted"], "closed"),
+             issue(14, "Feature: Stopped", ["feature-request"], "closed")]
+    a = issue(20, "Model", ["feature-task-ready"], body=feature_workflow.task_marker("F10-W01-A"),
+              actor="github-actions[bot]")
+    fake = issue(21, "Fake", ["feature-task-ready"], body=feature_workflow.task_marker("F10-W01-B"))
+    design = issue(22, "Design", ["feature-design-work"], body=feature_workflow.design_marker("F12"),
+                   actor="github-actions[bot]", owners=["ana"])
+    results = {f["id"]: f for f in derive_features(roots + [a, fake, design], plan)}
+    assert [results[f"F{n}"]["state"] for n in range(10, 15)] == [
+        "implementation", "proposed", "design", "accepted", "closed"]
+    assert results["F12"]["design"] == {"number": 22, "owners": ["ana"]}
+    assert [t["state"] for t in results["F10"]["tasks"]] == ["ready", "pending publication"]
+    roots[0]["state"] = "closed"
+    assert derive_features([roots[0], a], plan)[0]["tasks"][0]["state"] == "blocked"
+    a["state"] = "closed"
+    a["labels"] = [{"name": "feature-task-accepted"}]
+    assert derive_features([roots[0], a], plan)[0]["tasks"][0]["state"] == "accepted"
+    assert derive_features([], {}) == []
+    # Exactly 100 results require another page; repeated labels do not duplicate issues.
+    first_page = [dict(roots[1], number=n) for n in range(100, 200)]
+    def mock_api(repo, path):
+        if "labels=feature-request" in path:
+            return first_page if path.endswith("page=1") else [roots[0]]
+        if "labels=feature-task" in path:
+            return [a]
+        return [roots[0], design]
+    with patch(__name__ + ".api", side_effect=mock_api):
+        loaded = feature_issues("owner/repo")
+    assert len(loaded) == 103 and len({i["number"] for i in loaded}) == 103
+
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@ const h = (tag, props, ...kids) => {
 };
 const link = (text, href) => h('a', { textContent: text, href, rel: 'noopener' });
 const ago = (iso) => { const d = Math.floor((Date.now() - Date.parse(iso)) / 864e5); return d < 1 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago'; };
-let data, filter = 'all';
+let data, filter = 'all', featureFilter = 'all';
 
 function draw() {
   const { counts, total, items } = data;
@@ -33,6 +33,79 @@ function draw() {
   $('note').textContent = data.note || '';
   const base = 'https://github.com/' + data.repo;
   $('repo-link').href = base; $('how-link').href = base + '/blob/main/docs/COLLABORATION.md';
+  drawFeatures();
+}
+
+// Feature tasks are independent of the legacy W-items. GitHub remains the
+// authority for approvals and claims; the site never writes to the repository.
+const FEATURE_STATES = ['proposed', 'design', 'implementation', 'final review', 'accepted', 'closed'];
+const FEATURE_FILTERS = ['all', ...FEATURE_STATES, 'ready jobs'];
+
+function drawFeatures() {
+  const box = $('feature-list'), filters = $('feature-filters');
+  const features = data.features;
+  const base = 'https://github.com/' + data.repo;
+  $('feature-framework').href = base + '/blob/main/docs/engineering/CONTRIBUTION-FRAMEWORK.md';
+  $('feature-issues').href = base + '/issues?q=is%3Aissue+label%3Afeature-request';
+  if (!Array.isArray(features)) {
+    filters.replaceChildren();
+    box.replaceChildren(h('p', {className: 'empty', textContent: data.feature_note || 'Feature data unavailable. See GitHub for current requests.'}));
+    return;
+  }
+  const matches = (feature, state) => state === 'all' || feature.state === state ||
+    (state === 'ready jobs' && feature.tasks.some((task) => task.state === 'ready'));
+  filters.replaceChildren(...FEATURE_FILTERS.map((state) => {
+    const count = features.filter((feature) => matches(feature, state)).length;
+    const label = state === 'ready jobs' ? features.reduce((n, f) => n + f.tasks.filter((t) => t.state === 'ready').length, 0) : count;
+    const button = h('button', {type: 'button', textContent: `${state} (${label})`});
+    button.setAttribute('aria-pressed', String(featureFilter === state));
+    button.onclick = () => { featureFilter = state; drawFeatures(); };
+    return button;
+  }));
+  const shown = features.filter((feature) => matches(feature, featureFilter));
+  box.replaceChildren(...(shown.length ? shown.map((feature) => featureCard(feature, base)) :
+    [h('p', {className: 'empty', textContent: features.length ? 'No features in this state.' : 'No feature requests yet. Use Request a feature to propose the first one.'})]));
+}
+
+function featureCard(feature, base) {
+  const issue = (number) => base + '/issues/' + number;
+  const meta = h('div', {className: 'meta'}, link('Request #' + feature.number, issue(feature.number)));
+  if (feature.plan) meta.append(link('Approved plan', base + '/tree/main/docs/features/' + feature.id));
+  if (feature.design) {
+    meta.append(link('Design issue #' + feature.design.number, issue(feature.design.number)));
+    if (feature.design.owners.length) meta.append(h('span', {textContent: 'Design lead: ' + feature.design.owners.join(', ')}));
+    if (feature.state === 'design') {
+      const button = h('button', {type: 'button', className: 'copy small', textContent: 'Copy design prompt'});
+      button.onclick = () => copy(`Read AGENTS.md and docs/engineering/CONTRIBUTION-FRAMEWORK.md in ${base}. Read ${issue(feature.number)} and ${issue(feature.design.number)}. Verify I am assigned the design issue; if not, stop and ask the maintainer. Prepare the complete engineering design and WORKPACKAGES.csv for ${feature.id}; validate and open design/${feature.id} with Feature request: #${feature.number}. Do not implement or merge.`, button);
+      meta.append(button);
+    }
+  }
+  const accepted = feature.tasks.filter((task) => task.state === 'accepted').length;
+  const ready = feature.tasks.filter((task) => task.state === 'ready').length;
+  const details = feature.tasks.length ? h('details', {open: featureFilter === 'ready jobs'},
+    h('summary', {textContent: `${accepted}/${feature.tasks.length} jobs accepted · ${ready} ready`}),
+    h('ul', {className: 'rows parts'}, ...feature.tasks
+      .filter((task) => featureFilter !== 'ready jobs' || task.state === 'ready')
+      .map((task) => featureTask(task, base)))) : '';
+  return h('article', {className: 'item feature-item', dataset: {s: feature.state}},
+    h('header', {}, h('span', {className: 'id', textContent: feature.id}),
+      h('strong', {textContent: feature.title}), h('span', {className: 'state', textContent: feature.state})),
+    meta, details);
+}
+
+function featureTask(task, base) {
+  const url = task.number ? base + '/issues/' + task.number : null;
+  const meta = h('div', {className: 'meta'});
+  if (task.requires.length) meta.append(h('span', {textContent: 'Depends on ' + task.requires.join(', ')}));
+  if (task.owners.length) meta.append(h('span', {textContent: 'Assigned to ' + task.owners.join(', ')}));
+  if (task.state === 'ready' && url) {
+    const button = h('button', {className: 'copy small', type: 'button', textContent: 'Copy task prompt'});
+    button.onclick = () => copy(`Read AGENTS.md and docs/engineering/CONTRIBUTION-FRAMEWORK.md in ${base}. Read ${url}. Confirm the task is ready, comment /claim on this issue and wait for assignment before work. Implement ${task.id} from its approved plan, stay within scope, test every function and write the handoff. Open feature/${task.id} with Feature task: ${task.id} and Task issue: #${task.number}. Do not merge.`, button);
+    meta.append(link('Open issue to claim', url), button);
+  }
+  return h('li', {dataset: {s: task.state}}, h('div', {className: 'line'},
+    url ? link(task.id, url) : h('strong', {textContent: task.id}), h('span', {textContent: task.title}),
+    h('span', {className: 'chip', textContent: task.state})), meta);
 }
 
 function refs(i, meta) {
@@ -147,4 +220,4 @@ function roadmap(r) {
 fetch('roadmap.json', { cache: 'no-cache' }).then((r) => r.json()).then(roadmap).catch(() => {});
 
 fetch('data.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => { data = d; draw(); })
-  .catch((e) => { $('items').textContent = 'Could not load data.json: ' + e; });
+  .catch((e) => { $('items').textContent = 'Could not load data.json: ' + e; $('feature-list').textContent = 'Feature data unavailable. See GitHub for current requests.'; });

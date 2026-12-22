@@ -15,10 +15,29 @@
     <p class="lede">Phase 1 of the data-driven duel module: cards you can inspect, edit and create without rebuilding the game.
       Who has claimed what, which pull requests are open, and what is blocked.</p>
   </div>
-  <nav><a href="demo/cards.html">Card editor</a><a id="repo-link" href="#">Repository</a><a id="how-link" href="#">How to contribute</a><a href="https://github.com/SyrusKyury/tagforce-decomp/tree/main/docs/features">Feature roadmap</a><a href="https://github.com/SyrusKyury/tagforce-decomp/issues/new?template=feature-request.yml">Propose a feature</a></nav>
+  <nav><a href="demo/cards.html">Card editor</a><a id="repo-link" href="#">Repository</a><a id="how-link" href="#">How to contribute</a><a href="#features">Feature roadmap</a></nav>
 </header>
 
 <main>
+  <section id="features" aria-labelledby="h-features" class="feature-hub">
+    <div class="feature-heading">
+      <div>
+        <h2 id="h-features">Community features</h2>
+        <p class="hint">Propose an idea, review a complete design, or help implement an approved task.</p>
+      </div>
+      <a class="copy feature-cta" href="https://github.com/SyrusKyury/tagforce-decomp/issues/new?template=feature-request.yml">Request a feature</a>
+    </div>
+    <ol class="feature-flow" aria-label="Feature lifecycle">
+      <li><strong>Propose</strong><span>Open a request with your idea.</span></li>
+      <li><strong>Approve &amp; design</strong><span>Maintainer approves the idea; a contributor writes the full plan.</span></li>
+      <li><strong>Review plan</strong><span>One design PR approves all planned jobs and their contracts.</span></li>
+      <li><strong>Implement</strong><span>Claim a ready job, test it, and submit a PR.</span></li>
+      <li><strong>Accept</strong><span>Maintainer verifies integration and accepts the feature.</span></li>
+    </ol>
+    <p class="meta"><a id="feature-framework" href="https://github.com/SyrusKyury/tagforce-decomp/blob/main/docs/engineering/CONTRIBUTION-FRAMEWORK.md">Engineering workflow</a><a id="feature-issues" href="https://github.com/SyrusKyury/tagforce-decomp/issues?q=is%3Aissue+label%3Afeature-request">All requests on GitHub</a></p>
+    <div class="filters" id="feature-filters" role="group" aria-label="Filter community features"></div>
+    <div id="feature-list" class="items" aria-live="polite"><p class="empty">Loading community roadmap…</p></div>
+  </section>
   <section aria-labelledby="h-join" class="join">
     <h2 id="h-join">Help with Claude</h2>
     <ol class="steps">
