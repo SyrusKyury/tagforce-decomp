@@ -1,0 +1,23 @@
+function,configuration,test,contract,counterexample
+media_formats.c/media_crc32,c17,the_crc_matches_the_standard_check_value,Standard CRC-32,Wrong checksum accepted
+media_formats.c/media_crc32,c17,a_corrupted_png_is_refused_with_the_fault_and_offset,Standard CRC-32,Wrong checksum accepted
+media_formats.c/media_crc32,c17,a_bit_flip_anywhere_in_a_png_never_passes_as_valid_with_other_dimensions,Standard CRC-32,Wrong checksum accepted
+media_formats.c/be32,c17,valid_pngs_report_format_and_dimensions,Big endian read,Endian dependence
+media_formats.c/bad,c17,a_corrupted_png_is_refused_with_the_fault_and_offset,"Fault and offset, no dimensions",Dimensions of a bad file
+media_formats.c/bad,c17,structure_rules_of_the_png_are_enforced,"Fault and offset, no dimensions",Dimensions of a bad file
+media_formats.c/bad,c17,broken_or_unsupported_jpegs_are_refused,"Fault and offset, no dimensions",Dimensions of a bad file
+media_formats.c/color_depth_ok,c17,structure_rules_of_the_png_are_enforced,Legal color type and depth pairs,Illegal pair accepted
+media_formats.c/color_depth_ok,c17,valid_pngs_report_format_and_dimensions,Legal color type and depth pairs,Illegal pair accepted
+media_formats.c/type_letters,c17,a_corrupted_png_is_refused_with_the_fault_and_offset,Chunk type letters only,Junk type accepted
+media_formats.c/type_letters,c17,structure_rules_of_the_png_are_enforced,Chunk type letters only,Junk type accepted
+media_formats.c/probe_png,c17,valid_pngs_report_format_and_dimensions,"Structure, CRC, order, palette, IEND last",Corrupt file passes
+media_formats.c/probe_png,c17,a_corrupted_png_is_refused_with_the_fault_and_offset,"Structure, CRC, order, palette, IEND last",Corrupt file passes
+media_formats.c/probe_png,c17,trailing_bytes_after_iend_are_refused,"Structure, CRC, order, palette, IEND last",Corrupt file passes
+media_formats.c/probe_png,c17,structure_rules_of_the_png_are_enforced,"Structure, CRC, order, palette, IEND last",Corrupt file passes
+media_formats.c/probe_png,c17,a_bit_flip_anywhere_in_a_png_never_passes_as_valid_with_other_dimensions,"Structure, CRC, order, palette, IEND last",Corrupt file passes
+media_formats.c/probe_jpeg,c17,valid_jpegs_report_dimensions,"Marker walk, SOF before SOS, EOI last, 8 bit only",Truncated or unsupported file passes
+media_formats.c/probe_jpeg,c17,broken_or_unsupported_jpegs_are_refused,"Marker walk, SOF before SOS, EOI last, 8 bit only",Truncated or unsupported file passes
+media_formats.c/media_probe,c17,valid_pngs_report_format_and_dimensions,"Format by signature, structural verdict",Garbage treated as valid
+media_formats.c/media_probe,c17,valid_jpegs_report_dimensions,"Format by signature, structural verdict",Garbage treated as valid
+media_formats.c/media_probe,c17,other_known_formats_are_unsupported_and_garbage_is_unknown,"Format by signature, structural verdict",Garbage treated as valid
+media_formats.c/media_probe,c17,bad_arguments_are_refused,"Format by signature, structural verdict",Garbage treated as valid
