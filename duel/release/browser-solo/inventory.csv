@@ -2,3 +2,4 @@ function,configuration
 solo_web.c/solo_web_run,c17
 solo_web.c/solo_web_run_tag,c17
 solo_web.c/format_result,c17
+solo_web.c/solo_web_run_custom,c17

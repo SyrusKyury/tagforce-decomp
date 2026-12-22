@@ -47,6 +47,9 @@ typedef struct LocalConfig {
     uint64_t ai_seed[TEAMS_MAX_PLAYERS]; /* one generator per seat */
     uint32_t max_turns;                  /* 1..LOCAL_MAX_TURNS_LIMIT */
     uint32_t first_ai_only; /* 1: ai_choose_first, no randomness; 0: ai_choose_seeded */
+    const CardCatalog *catalog; /* NULL: the synthetic catalog; else the catalog every definition of `deck` is read from */
+    const uint32_t *deck;       /* NULL: the synthetic deck; else LOCAL_DECK_SIZE definitions, the same deck for every seat.
+                                   Needs a catalog: a deck without one is refused */
 } LocalConfig;
 
 typedef struct LocalResult {

@@ -46,7 +46,8 @@ def native(tmp):
     if cc.returncode:
         print(cc.stderr)
         return None
-    outs = [run([exe, SEED]), run([exe, SEED, "tag"])]
+    table = (HERE / "custom_table.txt").read_text()
+    outs = [run([exe, SEED]), run([exe, SEED, "tag"]), run([exe, SEED, "custom", "2", table]), run([exe, SEED, "custom", "4", table])]
     return "".join(o.stdout for o in outs) if all(o.returncode == 0 for o in outs) else None
 
 
@@ -73,7 +74,9 @@ def node_run(tmp, env):
     cc = emcc_build(env, js, ["-sENVIRONMENT=node"])
     if cc.returncode:
         return "build failed", cc.stderr[-2000:]
-    outs = [run([node, js, SEED]), run([node, js, SEED, "tag"])]
+    table = (HERE / "custom_table.txt").read_text()
+    outs = [run([node, js, SEED]), run([node, js, SEED, "tag"]), run([node, js, SEED, "custom", "2", table]),
+            run([node, js, SEED, "custom", "4", table])]
     bad = [o for o in outs if o.returncode]
     return ("ok", "".join(o.stdout for o in outs)) if not bad else ("run failed", bad[0].stderr[-1000:])
 
@@ -81,8 +84,8 @@ def node_run(tmp, env):
 def browser(tmp, env, keep):
     js = str(Path(tmp) / "solo.js")
     cc = emcc_build(env, js, ["-sENVIRONMENT=web", "-sMODULARIZE=1", "-sEXPORT_NAME=createSolo", "-sSINGLE_FILE=1",
-                              "-sWASM_ASYNC_COMPILATION=0", "-sEXPORTED_FUNCTIONS=_tf1_solo_run,_tf1_tag_run,_main",
-                              "-sEXPORTED_RUNTIME_METHODS=UTF8ToString"])
+                              "-sWASM_ASYNC_COMPILATION=0", "-sEXPORTED_FUNCTIONS=_tf1_solo_run,_tf1_tag_run,_tf1_custom_run,_main",
+                              "-sEXPORTED_RUNTIME_METHODS=UTF8ToString,stringToUTF8,lengthBytesUTF8,ccall"])
     if cc.returncode:
         return "build failed: " + cc.stderr[-1500:]
     shutil.copy(HERE / "index.html", Path(tmp) / "index.html")
@@ -104,13 +107,13 @@ def main():
     if "--keep" in sys.argv:
         keep = Path(sys.argv[sys.argv.index("--keep") + 1])
         keep.mkdir(parents=True, exist_ok=True)
-    expected = (HERE / "expected_output.txt").read_text() + (HERE / "expected_tag.txt").read_text()
+    expected = (HERE / "expected_output.txt").read_text() + (HERE / "expected_tag.txt").read_text() + (HERE / "expected_custom.txt").read_text()
     with tempfile.TemporaryDirectory() as tmp:
         nat = native(tmp)
         if nat is None:
             print("native: BUILD OR RUN FAILED")
             return 1
-        print("native:", "equals expected_output.txt + expected_tag.txt" if nat == expected else "DIFFERS from the golden files")
+        print("native:", "equals expected_output.txt + expected_tag.txt + expected_custom.txt" if nat == expected else "DIFFERS from the golden files")
         if nat != expected:
             return 1
         env = emcc_env()

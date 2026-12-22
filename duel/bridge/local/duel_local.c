@@ -293,7 +293,7 @@ static int answer(LocalDuel *duel, int first_only) {
 static int start(LocalDuel *duel, const LocalConfig *config) {
     uint32_t cards[LOCAL_DECK_SIZE];
     for (uint32_t i = 0u; i < LOCAL_DECK_SIZE; i++) {
-        cards[i] = local_deck_card(i);
+        cards[i] = config->deck != NULL ? config->deck[i] : local_deck_card(i);
     }
     BoardSetup setup;
     memset(&setup, 0, sizeof setup);
@@ -310,7 +310,7 @@ static int start(LocalDuel *duel, const LocalConfig *config) {
             return 0;
         }
     }
-    return board_start(&duel->session, &setup, &LOCAL_CATALOG) == BOARD_OK;
+    return board_start(&duel->session, &setup, config->catalog != NULL ? config->catalog : &LOCAL_CATALOG) == BOARD_OK;
 }
 
 static uint32_t count_events(const Journal *journal, uint16_t kind) {
@@ -324,7 +324,7 @@ static uint32_t count_events(const Journal *journal, uint16_t kind) {
 LocalStatus local_play(LocalDuel *duel, const LocalConfig *config, LocalResult *result) {
     if (duel == NULL || config == NULL || result == NULL ||
         (config->seat_count != 2u && config->seat_count != 4u) || config->max_turns == 0u ||
-        config->max_turns > LOCAL_MAX_TURNS_LIMIT) {
+        config->max_turns > LOCAL_MAX_TURNS_LIMIT || (config->deck != NULL && config->catalog == NULL)) {
         return LOCAL_INVALID_ARGUMENT;
     }
     memset(result, 0, sizeof *result);

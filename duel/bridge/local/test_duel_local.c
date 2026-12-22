@@ -99,9 +99,30 @@ static void test_arguments(void) {
     PASS("bad_configurations_are_refused");
 }
 
+static void test_a_given_deck_is_played(void) {
+    uint32_t deck[LOCAL_DECK_SIZE];
+    for (uint32_t i = 0u; i < LOCAL_DECK_SIZE; i++) {
+        deck[i] = 5u; /* ten copies of nothing else: every card is the monster of definition 5 */
+    }
+    LocalConfig c = cfg(2u, 3u);
+    LocalResult plain;
+    LocalResult mine;
+    CHECK(local_play(&duel, &c, &plain) == LOCAL_OK);
+    c.catalog = &LOCAL_CATALOG;
+    c.deck = deck;
+    CHECK(local_play(&duel, &c, &mine) == LOCAL_OK);
+    CHECK(mine.digest != plain.digest && mine.legal_digest != plain.legal_digest);
+    LocalResult repeat;
+    CHECK(local_play(&duel, &c, &repeat) == LOCAL_OK && repeat.digest == mine.digest);
+    c.catalog = NULL; /* a deck without a catalog is refused */
+    CHECK(local_play(&duel, &c, &repeat) == LOCAL_INVALID_ARGUMENT);
+    PASS("a_given_deck_and_catalog_are_played_and_a_deck_alone_is_refused");
+}
+
 int main(void) {
     test_card_values();
     test_many_duels();
     test_arguments();
+    test_a_given_deck_is_played();
     return 0;
 }

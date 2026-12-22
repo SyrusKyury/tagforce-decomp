@@ -6,7 +6,10 @@
 
 #include "duel_solo.h"
 #include "duel_tag.h"
+#include "duel_custom.h"
 
+static CustomTable g_table;
+static CustomDuel g_custom;
 static SoloDuel g_duel; /* large: kept out of the stack; a TagDuel is the same type */
 
 static void format_result(const char *kind, unsigned long long seed, const LocalResult *r, char *out, size_t capacity)
@@ -75,5 +78,30 @@ SoloWebStatus solo_web_run_tag(unsigned long long seed, char *out, size_t capaci
         return SOLO_WEB_DUEL_FAILED;
     }
     format_result("tag", seed, &r, out, capacity);
+    return SOLO_WEB_OK;
+}
+
+SoloWebStatus solo_web_run_custom(unsigned long long seed, const char *table_text, unsigned seats, char *out, size_t capacity)
+{
+    if (out == NULL || capacity < SOLO_WEB_MIN_OUTPUT || table_text == NULL || (seats != 2u && seats != 4u)) {
+        return SOLO_WEB_INVALID_ARGUMENT;
+    }
+    uint32_t line = 0u;
+    if (custom_table_parse(table_text, &g_table, &line) != CUSTOM_OK) {
+        (void)snprintf(out, capacity, "FAILED card table: line %u\n", (unsigned)line);
+        return SOLO_WEB_BAD_TABLE;
+    }
+    LocalResult r;
+    memset(&r, 0, sizeof r);
+    if (custom_play(&g_custom, &g_table, seed, (uint8_t)seats, &r) != CUSTOM_OK) {
+        (void)snprintf(out, capacity, "FAILED custom duel\n");
+        return SOLO_WEB_DUEL_FAILED;
+    }
+    format_result("custom", seed, &r, out, capacity);
+    size_t used = strlen(out);
+    if (used + 64u < capacity) {
+        (void)snprintf(out + used, capacity - used, "cards %u\nseats %u\ncatalog %016llx\n", (unsigned)g_table.count, seats,
+                       (unsigned long long)custom_table_identity(&g_table));
+    }
     return SOLO_WEB_OK;
 }
