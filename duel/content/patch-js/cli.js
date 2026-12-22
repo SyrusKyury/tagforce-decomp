@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Node wrapper of card_patch.js for the tests: cli.js OUTPUT.tfcards PATCH... ; a PATCH is a .zip, a .tfcards or a folder.
- * Later patches win. Prints one JSON object. Exit 1 with { "error": ... } when a patch cannot be read. */
+ * Later patches win. With --zip OUTPUT.zip FOLDER it packs the folder instead. Prints one JSON object. Exit 1 with { "error": ... } when a patch cannot be read. */
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -20,6 +20,10 @@ async function read(source) {
 }
 
 async function main([output, ...sources]) {
+  if (output === "--zip") {                                // --zip OUTPUT.zip FOLDER
+    fs.writeFileSync(sources[0], patch.zip(walk(sources[1], "")));
+    return;
+  }
   const opened = [];
   for (const s of sources) { opened.push(patch.open(await read(s))); }
   const merged = patch.merge(opened.map((o) => o.catalog));

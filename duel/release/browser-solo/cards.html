@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Custom cards</title>
+<title>Card editor</title>
 <style>
   :root {
     color-scheme: light dark;
@@ -51,9 +51,10 @@
   #patches .notes { grid-column: 1 / -1; margin: 0; padding-left: 20px; color: var(--bad); font-size: 14px; overflow-wrap: anywhere; }
   #cards { display: grid; gap: 20px 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); }
   .tile { display: grid; gap: 4px; align-content: start; }
+  #e-message:empty, #e-art-note:empty, #message:empty { display: none; }
   .tile .art { aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--line); display: grid; place-items: center; color: var(--muted); font-size: 13px; margin-bottom: 4px; }
   .tile img { width: 100%; height: 100%; object-fit: contain; display: block; }
-  .tile p { font-size: 14px; overflow-wrap: anywhere; }
+  .tile p { font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; }
   .numbers { font-variant-numeric: tabular-nums; }
   .settings { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; margin: 12px 0; }
   .settings label { display: grid; gap: 4px; font-size: 14px; }
@@ -62,25 +63,102 @@
   input[type=number] { width: 7rem; }
   #errors { margin: 8px 0 0; padding-left: 20px; }
   pre { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; overflow: auto; font: 13px/1.5 ui-monospace, monospace; }
+  main.editing > :not(#editor) { display: none; }
+  #editor h2 { font-size: 24px; margin-bottom: 18px; }
+  #editor h3 { margin-bottom: 8px; }
+  #e-form { display: grid; gap: 32px; grid-template-columns: minmax(0, 1fr) 270px; align-items: start; }
+  .fields, .side, .more { display: grid; gap: 18px; min-width: 0; }
+  .more { margin-top: 12px; }
+  .side { position: sticky; top: 24px; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px; }
+  .row > * { flex: 1 1 110px; min-width: 0; }
+  .row > .wide { flex: 3 1 220px; }
+  #editor label:not(.pick):not(.check) { display: grid; gap: 4px; font-size: 14px; }
+  #editor label.check { display: flex; gap: 8px; align-items: center; min-height: 40px; font-size: 14px; }
+  input[type=text], textarea { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; min-height: 40px; width: 100%; }
+  #editor select { width: 100%; }
+  textarea { resize: vertical; }
+  #e-scripts { list-style: none; margin: 0; padding: 0; }
+  #e-scripts:not(:empty) { margin-bottom: 14px; }
+  #e-scripts li { border-top: 1px solid var(--line); padding: 14px 0 18px; }
+  #e-scripts textarea { font: 13px/1.5 ui-monospace, monospace; margin-top: 6px; }
+  .script-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .script-head h4 { margin: 0 auto 0 0; font-size: 15px; }
+  .recipe { display: grid; gap: 12px 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+  #editor input[type=number] { width: 100%; }
+  .tile button { justify-self: start; margin-top: 4px; }
+  @media (max-width: 760px) { #e-form { grid-template-columns: minmax(0, 1fr); } .side { position: static; } #e-preview { max-width: 260px; } }
   summary { cursor: pointer; color: var(--muted); margin-top: 12px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Custom cards</h1>
-  <p class="lede">Add your own cards as a patch and try them in the duel engine. Patches stay in this browser: nothing is sent anywhere.
-    <a href="https://github.com/SyrusKyury/tagforce-decomp/blob/main/docs/duel-engine/CARD-AUTHORING.md">How to write a card</a></p>
+  <h1>Card editor</h1>
+  <p class="lede">Make your own cards, give them effects and a picture, and try them in the duel engine. Everything stays in this browser:
+    nothing is sent anywhere. <a href="https://github.com/SyrusKyury/tagforce-decomp/blob/main/docs/duel-engine/CARD-AUTHORING.md">How to write a script</a></p>
 </header>
 <main>
-  <section aria-labelledby="h-add">
-    <h2 id="h-add">Add a patch</h2>
-    <div id="drop">
-      <p>A patch is a <strong>.zip of your card folders</strong>. Each folder holds <code>card.toml</code>, the effect scripts and one
-        picture called <code>artwork.png</code>. Drop it here or choose it.</p>
-      <div class="actions">
-        <label class="pick main">Choose a file<input id="file" type="file" accept=".zip,.tfcards" multiple></label>
-        <label class="pick">Choose a folder<input id="folder" type="file" webkitdirectory multiple></label>
+  <section aria-labelledby="h-editor" id="editor" hidden>
+    <h2 id="h-editor">New card</h2>
+    <form id="e-form" novalidate>
+      <div class="fields">
+        <div class="row">
+          <label class="wide">Name<input id="e-name" type="text" maxlength="64" autocomplete="off"></label>
+          <label>Card<select id="e-type"><option value="monster">Monster</option><option value="spell">Spell</option><option value="trap">Trap</option></select></label>
+          <label id="e-subtype-box">Kind<select id="e-subtype"></select></label>
+          <label class="monster">Kind<select id="e-category"><option value="main">Main deck</option><option value="ritual">Ritual</option><option value="fusion">Fusion</option></select></label>
+        </div>
+        <div class="row monster">
+          <label>Attribute<select id="e-attribute"></select></label>
+          <label>Type<select id="e-race"></select></label>
+          <label>Level<select id="e-level"></select></label>
+          <label>ATK<input id="e-atk" type="text" inputmode="numeric" size="6" autocomplete="off"></label>
+          <label>DEF<input id="e-def" type="text" inputmode="numeric" size="6" autocomplete="off"></label>
+        </div>
+        <label>Card text<textarea id="e-text" rows="4" maxlength="2000"></textarea></label>
+        <div>
+          <h3>Picture</h3>
+          <div class="actions">
+            <label class="pick">Choose a picture<input id="e-art" type="file" accept="image/*"></label>
+            <button id="e-art-remove" type="button" hidden>Remove the picture</button>
+          </div>
+          <p id="e-art-note" class="muted" role="status"></p>
+        </div>
+        <div>
+          <h3>Effects</h3>
+          <ul id="e-scripts"></ul>
+          <button id="e-add" type="button">Add an effect</button>
+        </div>
+        <details id="e-more"><summary>More options</summary>
+          <div class="more">
+            <label>Card id<input id="e-id" type="text" maxlength="96" autocomplete="off" spellcheck="false"></label>
+            <label>Archetypes, separated by commas<input id="e-archetypes" type="text" autocomplete="off" spellcheck="false"></label>
+            <label class="check monster"><input id="e-no-summon" type="checkbox">Cannot be Normal Summoned or Set</label>
+            <label class="check monster"><input id="e-restricted" type="checkbox">Must first be Summoned in its own way</label>
+          </div>
+        </details>
+        <details id="e-files"><summary>The card.toml it writes</summary><pre id="e-toml"></pre></details>
       </div>
+      <div class="side">
+        <div id="e-preview"></div>
+        <div class="actions">
+          <button type="submit" class="main">Save card</button>
+          <button id="e-cancel" type="button">Cancel</button>
+          <button id="e-delete" type="button">Delete card</button>
+        </div>
+        <p id="e-message" class="bad" role="alert"></p>
+      </div>
+    </form>
+  </section>
+
+  <section aria-label="Start" id="start">
+    <div id="drop">
+      <div class="actions">
+        <button id="new" type="button" class="main" disabled>New card</button>
+        <label class="pick">Import a patch<input id="file" type="file" accept=".zip,.tfcards" multiple></label>
+        <label class="pick">Import a folder<input id="folder" type="file" webkitdirectory multiple></label>
+      </div>
+      <p class="muted">A patch is a .zip of cards, made here or by hand. You can also drop it on this box.</p>
       <p id="message" role="status" class="muted">Loading the duel engine…</p>
     </div>
   </section>
@@ -115,6 +193,8 @@
 <script src="card_patch.js"></script>
 <script src="sample_cards.js"></script>
 <script src="solo.js"></script>
+<script src="card_writer.js"></script>
+<script src="editor.js"></script>
 <script src="cards.js"></script>
 </body>
 </html>

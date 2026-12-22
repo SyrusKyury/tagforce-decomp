@@ -12,7 +12,12 @@ file and the line of a mistake.
 
 ## In the browser
 
-The page `demo/cards.html` of the project site takes the same folders as a patch, with nothing to install: a `.zip` of card folders, one
+The page `demo/cards.html` of the project site is a card editor. It writes `card.toml` from fields and the scripts from choices (when,
+what happens, cost), shows what the engine says about the card while you type, converts other pictures to PNG, and downloads the cards as
+a `.zip` of ordinary card folders. A script made from choices begins with a line `-- editor:`; changing the script by hand turns it into
+plain text in the editor, and everything on this page can be used.
+
+It also takes the same folders as a patch, with nothing to install: a `.zip` of card folders, one
 folder, or a `.tfcards` file. It lists what is wrong, shows the cards with their pictures, keeps the patch in that browser and plays test
 duels between two computer players. A patch can be switched off or removed; when two have a card with the same `id`, the lower one in the
 list wins. Adding a file with the name of an existing patch replaces it. The original game's port does not read these patches.
@@ -40,7 +45,7 @@ special = "restricted"  # effects may summon it only after a proper first summon
 
 | File | Returns |
 |---|---|
-| `effect-KEY.lua` | one `Effect` |
+| `effect-KEY.lua` | one `Effect`. KEY starts with a lower case letter: `effect-1.lua` is ignored |
 | `summon-KEY.lua` | one `Summon` |
 | `artwork.png` or `artwork.jpg` | nothing: the picture, see above |
 

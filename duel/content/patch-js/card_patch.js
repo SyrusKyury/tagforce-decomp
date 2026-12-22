@@ -4,6 +4,7 @@
  * .tfcards file made by the compiler. This file reads one, checks it, and puts several together; it keeps no state and touches no page.
  *
  *   unzip(bytes)            -> Promise of [{ path, bytes }]; throws PatchError on a damaged or oversized archive
+ *   zip(files)              -> the bytes of an archive that unzip reads back
  *   open(files)             -> { catalog, cards, art, refused, files }
  *                              files: [{ path, bytes }]; a single *.tfcards entry is taken as a compiled catalog (it has no artwork)
  *                              catalog: decoded cards (see decode), art: { id: { type, width, height, bytes } }
@@ -104,6 +105,30 @@
       files.push({ path: name, bytes: data });
     }
     return files;
+  }
+
+  /* [{ path, bytes }] -> the bytes of a zip, stored without compression: cards are small and pictures are compressed already. */
+  function zip(files) {
+    var encoder = new TextEncoder(), parts = [], central = [], at = 0, listSize = 0;
+    function record(size, fields) {                        // fields: [offset, bytes, value]
+      var b = new Uint8Array(size), v = view(b);
+      fields.forEach(function (f) { if (f[1] === 2) { v.setUint16(f[0], f[2], true); } else { v.setUint32(f[0], f[2], true); } });
+      return b;
+    }
+    files.forEach(function (f) {
+      var name = encoder.encode(f.path), crc = crc32(f.bytes), n = f.bytes.length, date = 0x21;      // 1980-01-01: the same cards give the same file
+      var local = record(30, [[0, 4, 0x04034b50], [4, 2, 20], [6, 2, 0x800], [12, 2, date], [14, 4, crc], [18, 4, n], [22, 4, n], [26, 2, name.length]]);
+      var entry = record(46, [[0, 4, 0x02014b50], [4, 2, 20], [6, 2, 20], [8, 2, 0x800], [14, 2, date], [16, 4, crc], [20, 4, n], [24, 4, n],
+        [28, 2, name.length], [42, 4, at]]);
+      parts.push(local, name, f.bytes);
+      central.push(entry, name);
+      at += 30 + name.length + n;
+      listSize += 46 + name.length;
+    });
+    var end = record(22, [[0, 4, 0x06054b50], [8, 2, files.length], [10, 2, files.length], [12, 4, listSize], [16, 4, at]]);
+    var out = new Uint8Array(at + listSize + 22), pos = 0;
+    parts.concat(central, [end]).forEach(function (p) { out.set(p, pos); pos += p.length; });
+    return out;
   }
 
   // ---------------------------------------------------------------- artwork (port of art.py)
@@ -257,7 +282,7 @@
     catalog.cards.forEach(function (c) { known[c.id] = true; });
     var bad = {};
     built.refused.forEach(function (r) { bad[r[0]] = true; });
-    var kept = files.filter(function (f) { return /(^|\/)(card\.toml|artwork\.[a-z0-9]{1,8}|(effect|summon)-[a-z0-9-]+\.lua)$/.test(f.path); });
+    var kept = files.filter(function (f) { return /(^|\/)(card\.toml|artwork\.[a-z0-9]{1,8}|(effect|summon)-[a-z][a-z0-9-]*\.lua)$/.test(f.path); });
     files.forEach(function (f) {
       var m = /^(?:(.*)\/)?artwork\.[a-z0-9]{1,8}$/.exec(f.path);
       if (!m) { return; }
@@ -269,6 +294,13 @@
       try { art[id] = Object.assign(probeImage(f.bytes), { bytes: f.bytes }); }
       catch (e) { if (!(e instanceof PatchError)) { throw e; } refused.push([label, "the card works, its picture does not: " + e.message]); }
     });
+    files.forEach(function (f) {                           // the same for a script
+      var m = /^(?:(.*)\/)?([^/]+\.lua)$/i.exec(f.path);
+      if (!m || /^((effect|summon)-[a-z][a-z0-9-]*|ai)\.lua$/.test(m[2])) { return; }
+      if (files.some(function (x) { return x.path === (m[1] ? m[1] + "/" : "") + "card.toml"; })) {
+        refused.push([m[1] || ".", m[2] + " is not used: call it effect-NAME.lua or summon-NAME.lua, in lower case, NAME starting with a letter"]);
+      }
+    });
     files.forEach(function (f) {                           // a picture with another name would be missed without a word
       var m = /^(?:(.*)\/)?([^/]+\.(?:png|jpe?g|gif|webp|bmp))$/i.exec(f.path);
       if (!m || /^(artwork|summon|attack)\.[a-z0-9]{1,8}$/.test(m[2])) { return; }
@@ -279,7 +311,7 @@
     return { catalog: catalog, art: art, refused: refused, files: kept };
   }
 
-  var api = { unzip: unzip, open: open, decode: decode, merge: merge, probeImage: probeImage, crc32: crc32, PatchError: PatchError };
+  var api = { unzip: unzip, zip: zip, open: open, decode: decode, merge: merge, probeImage: probeImage, crc32: crc32, PatchError: PatchError };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; }
   root.TFPatch = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

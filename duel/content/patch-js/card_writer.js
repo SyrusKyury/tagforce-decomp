@@ -1,0 +1,207 @@
+/* Writes what an author would write by hand: card.toml from a card table, and effect scripts from a few choices ("recipes").
+ *
+ *   toToml(card)               -> the text of card.toml; every field of the card is kept, comments of an older file are not
+ *   slug(name)                 -> the part of an id made from a name: "Volpe delle Lanterne" -> "volpe-delle-lanterne"
+ *   timings(card)              -> [{ key, label }] the moments an effect of this card can have
+ *   actions(timing)            -> [{ key, label, amount }] what can happen then; amount: { label, low, high, step, start } or null
+ *   counts(action)             -> [{ key, label }] whether the amount is fixed or grows with something; empty when it is always fixed
+ *   costs(timing)              -> [{ key, label, amount }]
+ *   canBeOptional(timing)      -> whether "you can" is a choice
+ *   normalize(card, recipe)    -> the recipe with every choice that is not possible replaced by the first one that is
+ *   build(recipe)              -> the Lua text. Its first line holds the recipe, so that an editor can show the choices again
+ *   parse(text)                -> the recipe when the text is exactly what build writes, null for a script changed by hand
+ *   FUSION_SCRIPT              -> a starting point for summon-fusion.lua
+ *
+ * The scripts use only what docs/duel-engine/CARD-AUTHORING.md describes. No DOM and no Node API. */
+(function (root) {
+  "use strict";
+  var MARK = "-- editor: ";
+
+  // ---------------------------------------------------------------- card.toml
+
+  function quoted(s) {
+    return JSON.stringify(String(s).replace(/[\ud800-\udbff](?![\udc00-\udfff])|(^|[^\ud800-\udbff])[\udc00-\udfff]/g, "$1")).replace(/\u007f/g, "\\u007f");
+  }
+  function value(v) { return Array.isArray(v) ? "[" + v.map(value).join(", ") + "]" : typeof v === "string" ? quoted(v) : String(v); }
+
+  function toToml(card) {
+    var order = ["schema", "id", "name", "description", "type", "subtype", "race", "attribute", "level", "atk", "def", "abilities", "archetypes"];
+    var lines = order.filter(function (k) { return card[k] !== undefined; }).map(function (k) { return k + " = " + value(card[k]); });
+    function table(head, t) {
+      lines.push("", head);
+      Object.keys(t).forEach(function (k) { lines.push(k + " = " + value(t[k])); });
+    }
+    if (card.summon && Object.keys(card.summon).length) { table("[summon]", card.summon); }
+    (card.distribution || []).forEach(function (row) { table("[[distribution]]", row); });
+    return lines.join("\n") + "\n";
+  }
+
+  function slug(name) {
+    return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "") || "card";
+  }
+
+  // ---------------------------------------------------------------- choices
+
+  function points(start) { return { label: "Points", low: 100, high: 10000, step: 100, start: start }; }
+  function cards(high) { return { label: "Cards", low: 1, high: high, step: 1, start: 1 }; }
+
+  /* head: the first lines of the table; group: which actions fit */
+  var TIMINGS = {
+    normal_summon: { label: "When it is Normal Summoned", make: "trigger", head: ["on = Event.normal_summon"] },
+    summon: { label: "When it is Summoned in any way", make: "trigger", head: ["on = Event.summon"] },
+    flipped: { label: "When it is flipped face-up", make: "trigger", head: ["on = Event.flipped"] },
+    attacks: { label: "When it declares an attack", make: "trigger", head: ["on = Event.attack_declared"] },
+    destroyed_battle: { label: "When it is destroyed by battle", make: "trigger", head: ["on = Event.destroyed", 'by = "battle"'] },
+    to_graveyard: { label: "When it is sent to the Graveyard", make: "trigger", head: ["on = Event.sent_to_graveyard"] },
+    standby: { label: "In each of your Standby Phases", make: "trigger", head: ["on = Event.phase_start", 'phase = "standby"', 'turn = "own"'] },
+    ignition: { label: "Once per turn, in your Main Phase", make: "ignition", head: ["limit = Limit.once_per_turn()"] },
+    quick: { label: "Once per turn, in either player's turn", make: "quick", head: ["limit = Limit.once_per_turn()"] },
+    always: { label: "As long as it is face-up", make: "continuous", head: [] },
+    equipped: { label: "To the monster it is equipped to", make: "continuous", head: ["target = EquippedCard"] },
+    activate: { label: "When you activate it", make: "activate", head: [] },
+    on_attack: { label: "When your opponent attacks", make: "activate", head: ['when = "opponent_attacks"'] },
+    on_summon: { label: "When your opponent Summons", make: "activate", head: ['when = "opponent_summons"'] },
+    on_activation: { label: "When your opponent activates a card", make: "activate", head: ['when = "opponent_activates"'] },
+    ritual: { label: "When you activate it", make: "activate", head: [] }
+  };
+
+  var OWN_MONSTER = 'Target.select { controller = "self", zone = "monster", face = "up" }';
+  var THEIR_MONSTER = 'Target.select { controller = "opponent", zone = "monster" }';
+  /* does: the lines of resolve, N stands for the amount; only: the timings it needs; not: the timings it cannot have */
+  var ACTIONS = {
+    damage: { label: "Damage your opponent", amount: points(500), grows: true, does: "ctx:damage(ctx.opponent, N)" },
+    gain_lp: { label: "Gain life points", amount: points(500), grows: true, does: "ctx:gain_lp(ctx.controller, N)" },
+    draw: { label: "Draw cards", amount: cards(3), does: "ctx:draw(ctx.controller, N)" },
+    destroy_monster: { label: "Destroy 1 monster your opponent controls", target: THEIR_MONSTER, does: "ctx:destroy(targets)" },
+    destroy_spell_trap: { label: "Destroy 1 Spell or Trap your opponent controls", target: 'Target.select { controller = "opponent", zone = "spelltrap" }', does: "ctx:destroy(targets)" },
+    destroy_all: { label: "Destroy all monsters your opponent controls", does: "ctx:destroy_monsters(ctx.opponent)" },
+    banish_monster: { label: "Banish 1 monster your opponent controls", target: THEIR_MONSTER, does: "ctx:banish(targets)" },
+    bounce: { label: "Return 1 monster your opponent controls to the hand", target: THEIR_MONSTER, does: "ctx:return_to_hand(targets)" },
+    destroy_attacker: { label: "Destroy the attacking monster", only: ["on_attack"], target: "Target.attacker()", does: "ctx:destroy(targets)" },
+    destroy_summoned: { label: "Destroy the Summoned monster", only: ["on_summon"], target: "Target.summoned()", does: "ctx:destroy(targets)" },
+    negate: { label: "Negate that activation", only: ["on_activation"], does: "ctx:negate()" },
+    boost_atk: { label: "1 of your monsters gains ATK until the end of the turn", amount: points(500), target: OWN_MONSTER,
+      does: "ctx:apply(targets, { Status.atk(N) }, { duration = Duration.end_of_turn() })" },
+    boost_def: { label: "1 of your monsters gains DEF until the end of the turn", amount: points(500), target: OWN_MONSTER,
+      does: "ctx:apply(targets, { Status.def(N) }, { duration = Duration.end_of_turn() })" },
+    revive: { label: "Special Summon 1 monster from your Graveyard", does: "ctx:special_summon(targets)",
+      target: 'Target.select { controller = "self", zone = "graveyard", type = "monster", summonable = true }' },
+    search: { label: "Add 1 monster from your deck to your hand", amount: { label: "Highest level", low: 1, high: 12, step: 1, start: 4 },
+      pick: 'Target.select { controller = "self", zone = "deck", type = "monster", level_max = N }', does: "ctx:return_to_hand(picks)" },
+    fusion: { label: "Fusion Summon 1 monster", only: ["activate"], summon: "fusion" },
+    ritual: { label: "Ritual Summon 1 monster", only: ["ritual"], summon: "ritual" },
+    atk: { label: "Gains ATK", amount: points(300), grows: true, status: "Status.atk(N)" },
+    def: { label: "Gains DEF", amount: points(300), grows: true, status: "Status.def(N)" },
+    all_atk: { label: "All your monsters gain ATK", amount: points(300), only: ["always"], all: true, status: "Status.atk(N)" },
+    all_def: { label: "All your monsters gain DEF", amount: points(300), only: ["always"], all: true, status: "Status.def(N)" },
+    piercing: { label: "Deals piercing battle damage", status: 'Status.rule("piercing")' },
+    two_attacks: { label: "Can attack twice", status: 'Status.rule("two_attacks")' },
+    direct_attack: { label: "Can attack directly", status: 'Status.rule("direct_attack")' },
+    battle_proof: { label: "Cannot be destroyed by battle", status: 'Status.rule("not_destroyed_by_battle")' },
+    effect_proof: { label: "Cannot be destroyed by effects", status: 'Status.rule("not_destroyed_by_effects")' },
+    untargetable: { label: "Cannot be chosen as a target", status: 'Status.rule("not_targeted")' },
+    cannot_attack: { label: "Cannot attack", status: 'Status.rule("cannot_attack")' }
+  };
+
+  var COUNTS = {
+    fixed: { label: "in total" },
+    own_graveyard: { label: "for each monster in your Graveyard", of: '{ owner = "self", zone = "graveyard", type = "monster" }' },
+    own_hand: { label: "for each card in your hand", of: '{ owner = "self", zone = "hand" }' },
+    their_field: { label: "for each monster your opponent controls", of: '{ owner = "opponent", zone = "monster" }' }
+  };
+  var COSTS = {
+    none: { label: "Nothing" },
+    life: { label: "Pay life points", amount: points(500), lua: "Cost.life_points(N)" },
+    discard: { label: "Discard cards", amount: cards(2), lua: "Cost.discard(N)" },
+    tribute: { label: "Tribute this card", lua: "Cost.this_card()", make: ["ignition", "quick"] }
+  };
+
+  function list(table, keep) {
+    return Object.keys(table).filter(keep).map(function (k) { return { key: k, label: table[k].label, amount: table[k].amount || null }; });
+  }
+  function timings(card) {
+    var keys;
+    if (card.type === "monster") { keys = ["normal_summon", "summon", "flipped", "attacks", "destroyed_battle", "to_graveyard", "standby", "ignition", "quick", "always"]; }
+    else if (card.subtype === "equip") { keys = ["equipped"]; }
+    else if (card.subtype === "ritual") { keys = ["ritual"]; }
+    else if (card.subtype === "field" || card.subtype === "continuous") { keys = ["always"]; }
+    else if (card.subtype === "counter") { keys = ["on_activation"]; }
+    else { keys = card.type === "trap" ? ["activate", "on_attack", "on_summon", "on_activation"] : ["activate"]; }
+    return keys.map(function (k) { return { key: k, label: TIMINGS[k].label }; });
+  }
+  function actions(timing, card) {
+    var passive = TIMINGS[timing].make === "continuous", spell = card && card.type !== "monster";
+    return list(ACTIONS, function (k) {
+      var a = ACTIONS[k];
+      if (a.only && a.only.indexOf(timing) < 0) { return false; }
+      if (timing === "ritual") { return k === "ritual"; }
+      if (k === "fusion" && card && card.type !== "spell") { return false; }
+      if (timing === "always" && spell && !a.all) { return false; }      // a Spell on the field has no ATK of its own
+      return passive === Boolean(a.status);
+    });
+  }
+  function counts(action) { return ACTIONS[action].grows ? list(COUNTS, function () { return true; }) : []; }
+  function costs(timing) {
+    var make = TIMINGS[timing].make;
+    return make === "continuous" ? [] : list(COSTS, function (k) { return !COSTS[k].make || COSTS[k].make.indexOf(make) >= 0; });
+  }
+  function canBeOptional(timing) { return TIMINGS[timing].make === "trigger"; }
+
+  function pickKey(options, key) { return options.some(function (o) { return o.key === key; }) ? key : options.length ? options[0].key : undefined; }
+  function bounded(rule, n) {
+    n = Math.round(Number(n));
+    return Number.isFinite(n) && n !== 0 ? Math.min(rule.high, Math.max(rule.low, n)) : rule.start;
+  }
+  function normalize(card, r) {
+    var out = { timing: pickKey(timings(card), r.timing) }, amount, per, cost;
+    out.action = pickKey(actions(out.timing, card), r.action);
+    amount = ACTIONS[out.action].amount;
+    if (amount) { out.n = r.action === out.action ? bounded(amount, r.n) : amount.start; }
+    per = pickKey(counts(out.action), r.per);
+    if (per && per !== "fixed") { out.per = per; }
+    cost = pickKey(costs(out.timing), r.cost);
+    if (cost && cost !== "none") {
+      out.cost = cost;
+      if (COSTS[cost].amount) { out.costN = r.cost === cost ? bounded(COSTS[cost].amount, r.costN) : COSTS[cost].amount.start; }
+    }
+    if (canBeOptional(out.timing) && r.optional) { out.optional = true; }
+    return out;
+  }
+
+  // ---------------------------------------------------------------- Lua
+
+  function build(r) {
+    var t = TIMINGS[r.timing], a = ACTIONS[r.action], fields = t.head.slice(), per = r.per && COUNTS[r.per].of;
+    function fill(s, n) { return s.replace("N", n); }
+    if (r.optional) { fields.push("optional = true"); }
+    if (r.cost) { fields.push("cost = " + fill(COSTS[r.cost].lua, r.costN)); }
+    if (a.summon) { fields.push('summon = "' + a.summon + '"'); }
+    else if (a.status) {
+      if (a.all) { fields.push('target = Target.all { controller = "self" }'); }
+      fields.push("apply = " + fill(a.status, per ? "function(ctx)\n        return " + r.n + " * ctx:count " + per + "\n    end" : r.n));
+    } else {
+      if (a.target) { fields.push("target = " + a.target); }
+      if (a.pick) { fields.push("pick = " + fill(a.pick, r.n)); }
+      if (per) { fields.push("condition = function(ctx)\n        return ctx:count " + per + " > 0\n    end"); }
+      fields.push("resolve = function(ctx, event, targets, picks)\n        " + (per
+        ? "local count = ctx:count " + per + "\n        if count > 0 then " + fill(a.does, r.n + " * count") + " end"      // it may have changed since
+        : fill(a.does, r.n)) + "\n    end");
+    }
+    return MARK + JSON.stringify(r) + "\nreturn Effect." + t.make + " {\n    " + fields.join(",\n    ") + "\n}\n";
+  }
+
+  function parse(text) {
+    if (text.slice(0, MARK.length) !== MARK) { return null; }
+    try {
+      var r = JSON.parse(text.slice(MARK.length, text.indexOf("\n")));
+      return build(r) === text ? r : null;
+    } catch (e) { return null; }                          // not ours, or changed by hand: it is shown as a script
+  }
+
+  var FUSION_SCRIPT = "return Summon.fusion {\n    materials = {\n        Material { race = \"dragon\" },\n        Material { race = \"warrior\" }\n    }\n}\n";
+
+  var api = { toToml: toToml, slug: slug, timings: timings, actions: actions, counts: counts, costs: costs, canBeOptional: canBeOptional,
+    normalize: normalize, build: build, parse: parse, FUSION_SCRIPT: FUSION_SCRIPT };
+  if (typeof module !== "undefined" && module.exports) { module.exports = api; }
+  root.TFWriter = api;
+})(typeof globalThis !== "undefined" ? globalThis : this);

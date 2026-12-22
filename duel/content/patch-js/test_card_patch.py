@@ -119,6 +119,25 @@ class CardPatchTests(unittest.TestCase):
         result, _ = self.run_js(self.file(pack(entries)))
         self.assertEqual((result["count"], result["refused"]), (1, [[["a", "more than one artwork"]]]))
 
+    def test_a_packed_folder_is_a_normal_zip_and_reads_back(self):
+        folder = self.tmp / "carte"
+        (folder / "città").mkdir(parents=True)
+        (folder / "città" / "card.toml").write_bytes(toml("me.a"))
+        (folder / "città" / "artwork.png").write_bytes(png())
+        out = self.tmp / "packed.zip"
+        subprocess.run([NODE, str(HERE / "cli.js"), "--zip", str(out), str(folder)], check=True)
+        with zipfile.ZipFile(out) as z:
+            self.assertIsNone(z.testzip())
+            self.assertEqual({n: z.read(n) for n in z.namelist()}, {"città/card.toml": toml("me.a"), "città/artwork.png": png()})
+        self.assertEqual(self.run_js(out)[1], self.run_js(folder)[1])
+
+    def test_a_script_with_a_name_the_engine_ignores_is_reported(self):
+        for name in ("effect-1.lua", "Effect-a.lua", "script.lua"):
+            result, _ = self.run_js(self.file(pack({"a/card.toml": toml("me.a"), "a/" + name: b"return 1"})))
+            self.assertIn(name + " is not used", result["refused"][0][0][1])
+        result, _ = self.run_js(self.file(pack({"a/card.toml": toml("me.a"), "a/ai.lua": b"return 1", "a/effect-a.lua": b"return 1"})))
+        self.assertEqual(result["refused"], [[]])
+
     def test_the_picture_rules_are_the_ones_of_the_python_tool(self):
         flipped = bytearray(png())
         flipped[45] ^= 1

@@ -182,9 +182,117 @@ class Page:
         self.cdp.call("Emulation.clearDeviceMetricsOverride")
 
 
+GIF = bytes.fromhex("47494638396101000100800000ff8000000000 2c00000000010001000002024401003b".replace(" ", ""))
+
+
+def editor(page, tmp):
+    """An author without any file: makes a card, looks at it again, breaks it, repairs it, takes it away as a patch."""
+    ev, wait = page.cdp.eval, lambda condition: cdp_check.wait_for(page.cdp, condition)
+    typed = "(id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', {bubbles: true})); e.dispatchEvent(new Event('change', {bubbles: true})); }"
+    part = "(i, p, v) => { const e = document.querySelectorAll('#e-scripts li')[i].querySelector(`[data-part=${p}]`); e.value = v; e.dispatchEvent(new Event('change', {bubbles: true})); }"
+
+    def fill(field, value):
+        ev(f"({typed})({json.dumps(field)}, {json.dumps(value)})")
+
+    def choose(i, name, value):
+        ev(f"({part})({i}, {json.dumps(name)}, {json.dumps(str(value))})")
+
+    def click(selector, text=None):
+        ev(f"[...document.querySelectorAll({json.dumps(selector)})].find(e => {json.dumps(text)} === null || e.textContent === {json.dumps(text)}).click()")
+
+    def preview(word):
+        try:
+            wait(f"document.getElementById('e-preview').textContent.includes({json.dumps(word)})")
+            return True
+        except RuntimeError:
+            return False
+
+    page.load()
+    click("#new")
+    page.expect("the editor replaces the rest of the page", ev("getComputedStyle(document.getElementById('start')).display") == "none")
+    click("#e-form button[type=submit]")
+    page.expect("a card without a name is not saved", "name" in wait("document.getElementById('e-message').textContent"))
+    fill("e-name", "Volpe \"Rossa\"")
+    fill("e-atk", "1750")
+    fill("e-text", "Prima riga\nSeconda riga")
+    click("#e-add")
+    choose(0, "timing", "destroyed_battle")
+    choose(0, "action", "draw")
+    choose(0, "n", 2)
+    page.expect("the preview follows the fields and the engine accepts the card", preview("ATK 1750") and preview("Ready"), page.text("#e-preview"))
+    fill("e-atk", "1755")
+    page.expect("a wrong number is explained while typing", preview("atk: not a multiple of 10"), page.text("#e-preview"))
+    fill("e-atk", "1750")
+    picture = Path(tmp) / "disegno.gif"
+    picture.write_bytes(GIF)
+    root = page.cdp.call("DOM.getDocument")["root"]["nodeId"]
+    page.cdp.call("DOM.setFileInputFiles", files=[str(picture)], nodeId=page.cdp.call("DOM.querySelector", nodeId=root, selector="#e-art")["nodeId"])
+    page.expect("a picture of another format is converted", "PNG of 1 × 1" in wait("document.getElementById('e-art-note').textContent"))
+    preview("Ready")
+    page.shot("editor.png")
+    page.shot("editor-phone.png", 390, 844)
+    click("#e-form button[type=submit]")
+    page.expect("the card is saved", wait("document.getElementById('message').textContent") == 'Volpe "Rossa" saved in My cards.', page.text("#message"))
+
+    page.load()
+    page.expect("it is there after a reload, with its picture", 'Volpe "Rossa"' in page.text("#cards") and ev("document.querySelectorAll('#cards img').length") == 1)
+    result = page.duels(30)
+    page.expect("it plays", result == "30 duels played, no script failed.", result)
+    click("#cards button", "Edit")
+    page.expect("the effect opens as choices again", ev("document.querySelector('[data-part=timing]').value + document.querySelector('[data-part=n]').value") == "destroyed_battle2")
+    page.expect("the fields hold the saved card", ev("document.getElementById('e-id').value + document.getElementById('e-text').value") == "custom.volpe-rossaPrima riga\nSeconda riga")
+    click("#e-scripts button", "Edit the script")
+    ev("(() => { const a = document.querySelector('#e-scripts textarea'); a.value = a.value.replace('ctx:draw(', 'ctx:draw(('); a.dispatchEvent(new Event('input', {bubbles: true})); })()")
+    page.expect("a mistake in the script names the line", preview("effect-e1.lua:6:"), page.text("#e-preview"))
+    click("#e-cancel")
+    page.expect("unsaved changes are not dropped at the first click", not ev("document.getElementById('editor').hidden"))
+    click("#e-cancel")
+    page.expect("the second click drops them", ev("document.getElementById('editor').hidden") and "Ready" in page.text("#cards"))
+
+    click("#new")
+    fill("e-name", "Lampo")
+    fill("e-type", "trap")
+    click("#e-add")
+    choose(0, "timing", "on_attack")
+    choose(0, "action", "destroy_attacker")
+    page.expect("a trap has the choices of a trap", preview("Ready") and ev("document.querySelector('.fields .monster').hidden"), page.text("#e-preview"))
+    fill("e-type", "spell")
+    page.expect("choices that no longer fit are replaced", preview("Spell") and preview("Ready") and ev("document.querySelector('[data-part=timing]').value") == "activate")
+    fill("e-id", "custom.volpe-rossa")
+    page.expect("an id already used is refused", preview("also claimed"), page.text("#e-preview"))
+    fill("e-id", "custom.lampo")
+    preview("Ready")
+    click("#e-form button[type=submit]")
+    wait("document.getElementById('cards').textContent.includes('Lampo')")
+
+    page.cdp.call("Browser.setDownloadBehavior", behavior="allow", downloadPath=str(tmp))
+    click("#patches button", "Download")
+    out = Path(tmp) / "My cards.zip"
+    for _ in range(50):
+        if out.exists() and out.stat().st_size:
+            break
+        time.sleep(0.1)
+    with zipfile.ZipFile(out) as z:
+        names = sorted(z.namelist())
+        page.expect("the patch is a normal zip of card folders", z.testzip() is None and names == ["lampo/card.toml", "lampo/effect-e1.lua",
+                    "volpe-rossa/artwork.png", "volpe-rossa/card.toml", "volpe-rossa/effect-e1.lua"], str(names))
+    page.shot("editor-cards.png")
+    click("#patches button", "Remove")
+    wait("document.getElementById('patches-section').hidden")
+    message = page.pick(out)
+    page.expect("the downloaded patch can be imported", message == "My cards added: 2 cards.", message)
+    click("#cards button", "Edit")
+    click("#e-delete")
+    click("#e-delete")
+    wait("!document.getElementById('cards').textContent.includes('Lampo')")
+    page.expect("one card can be deleted", 'Volpe "Rossa"' in page.text("#cards"))
+    click("#patches button", "Remove")
+    wait("document.getElementById('patches-section').hidden")
+
+
 def scenario(page, files):
     page.load()
-    page.expect("an empty page shows only the way to add a patch", page.cdp.eval("document.getElementById('try-section').hidden"))
+    page.expect("an empty page shows only the way to start", page.cdp.eval("document.getElementById('try-section').hidden"))
     page.shot("empty.png")
 
     message = page.pick(files["first"])
@@ -223,10 +331,10 @@ def scenario(page, files):
     page.expect("a compiled file is a patch too", message == "sample added: 23 cards.", message)
     page.shot("many.png")
 
-    while page.cdp.eval("document.querySelectorAll('#patches button').length"):
-        left = page.cdp.eval("document.querySelectorAll('#patches button').length")
-        page.cdp.eval("document.querySelector('#patches button').click()")
-        cdp_check.wait_for(page.cdp, f"document.querySelectorAll('#patches button').length < {left}")
+    while page.cdp.eval("document.querySelectorAll('#patches li').length"):
+        left = page.cdp.eval("document.querySelectorAll('#patches li').length")
+        page.cdp.eval("document.querySelector('#patches [aria-label^=Remove]').click()")
+        cdp_check.wait_for(page.cdp, f"document.querySelectorAll('#patches li').length < {left}")
     page.load()
     page.expect("removed patches do not come back", page.cdp.eval("document.getElementById('patches-section').hidden"))
 
@@ -278,6 +386,7 @@ def main(argv):
             cdp.call("DOM.enable")
             page = Page(cdp, f"http://127.0.0.1:{server.server_port}/cards.html", args.shots)
             scenario(page, patches(tmp))
+            editor(page, tmp)
         finally:
             proc.terminate()
             try:

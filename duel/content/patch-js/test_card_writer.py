@@ -1,0 +1,61 @@
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import tomllib
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+DUEL = HERE.parents[1]
+sys.path.insert(0, str(DUEL / "catalog" / "check"))
+import check_cards  # noqa: E402
+
+NODE = shutil.which("node")
+
+
+def call(expression, *args):
+    code = f"const w = require({json.dumps(str(HERE / 'card_writer.js'))}); const a = JSON.parse(process.argv[1]);" \
+           f"process.stdout.write(JSON.stringify({expression}))"
+    return json.loads(subprocess.run([NODE, "-e", code, json.dumps(args)], check=True, capture_output=True, text=True, encoding="utf-8").stdout)
+
+
+@unittest.skipIf(NODE is None, "node is not installed")
+class CardWriterTests(unittest.TestCase):
+    def test_every_combination_of_choices_loads_and_plays(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            made = int(subprocess.run([NODE, str(HERE / "write_all.js"), tmp], check=True, capture_output=True, text=True).stdout)
+            self.assertGreater(made, 1000)
+            status, text = check_cards.check(tmp, 200)
+            self.assertEqual(status, 0, text[-2000:])
+            self.assertIn(f"{made} cards", text)
+
+    def test_the_written_toml_holds_what_was_given(self):
+        card = {"id": "me.a", "name": 'A "quoted" \\ name', "description": "Two\nlines\t\u007f è 🐉", "type": "monster", "race": "dragon",
+                "attribute": "dark", "level": 5, "atk": "?", "def": 0, "abilities": ["effect", "ritual"], "archetypes": ["sky"],
+                "summon": {"normal": False, "special": "restricted"}, "distribution": [{"pack": "me.p", "rarity": "rare"}]}
+        self.assertEqual(tomllib.loads(call("w.toToml(a[0])", card)), card)
+        self.assertEqual(tomllib.loads(call("w.toToml({id: 'x\\ud800y', name: '\\udc00'})")), {"id": "xy", "name": ""})
+
+    def test_a_name_becomes_a_valid_id(self):
+        for name, want in (("Volpe delle Lanterne", "volpe-delle-lanterne"), ("  È già!  ", "e-gia"), ("青眼", "card"), ("a" * 80, "a" * 60), ("7 Colors", "7-colors")):
+            self.assertEqual(call("w.slug(a[0])", name), want)
+
+    def test_an_impossible_choice_is_replaced_and_amounts_are_bounded(self):
+        spell = {"type": "spell", "subtype": "normal"}
+        self.assertEqual(call("w.normalize(a[0], a[1])", spell, {"timing": "destroyed_battle", "action": "piercing", "optional": True, "cost": "tribute"}),
+                         {"timing": "activate", "action": "damage", "n": 500})
+        monster = {"type": "monster"}
+        for given, want in ((0, 500), (-5, 100), (10 ** 9, 10000), ("abc", 500), (250.4, 250)):
+            self.assertEqual(call("w.normalize(a[0], a[1])", monster, {"timing": "summon", "action": "damage", "n": given})["n"], want)
+
+    def test_a_script_changed_by_hand_is_not_taken_for_a_recipe(self):
+        text = call("w.build(w.normalize({type: 'monster'}, {timing: 'summon', action: 'draw', n: 2}))")
+        self.assertEqual(call("w.parse(a[0])", text)["n"], 2)
+        for changed in (text.replace("draw(ctx.controller, 2", "draw(ctx.controller, 3"), text + "-- note\n", "return 1", "-- editor: {", '-- editor: {"timing":"no"}\n', ""):
+            self.assertIsNone(call("w.parse(a[0])", changed))
+
+
+if __name__ == "__main__":
+    unittest.main()
