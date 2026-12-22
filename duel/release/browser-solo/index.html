@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TF1 solo duel</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 24px; max-width: 70rem; }
+  pre { background: #f4f4f4; padding: 12px; border: 1px solid #ccc; white-space: pre-wrap; }
+  .ok { color: #176f2c; } .bad { color: #a11; }
+</style>
+</head>
+<body>
+<h1>TF1 solo duel (wasm)</h1>
+<p>Synthetic duel between two baseline AIs, no game data. The rules are a synthetic subset (unknown U-W12K-1), not the original game.
+The same seed gives the same text as the native and node runs; <code>journal_digest</code> and <code>legal_digest</code> show it.</p>
+<p><label>Seed <input id="seed" type="number" min="0" value="20260101"></label> <button id="play">Play</button></p>
+<p id="status">loading…</p>
+<pre id="out"></pre>
+<script src="solo.js"></script>
+<script>
+  // Built with MODULARIZE and an embedded, synchronously compiled wasm: no network access is needed.
+  var statusEl = document.getElementById("status");
+  createSolo().then(function (m) {
+    function play() {
+      var seed = Math.max(0, Math.floor(Number(document.getElementById("seed").value) || 0)) >>> 0;
+      var text = m.UTF8ToString(m._tf1_solo_run(seed));
+      document.getElementById("out").textContent = text;
+      var ok = text.indexOf("FAILED") < 0 && text.indexOf("journal_digest ") >= 0;
+      statusEl.textContent = ok ? "duel completed" : "duel failed";
+      statusEl.className = ok ? "ok" : "bad";
+    }
+    document.getElementById("play").addEventListener("click", play);
+    play();
+  }).catch(function (e) {
+    statusEl.textContent = "error: " + e;
+    statusEl.className = "bad";
+  });
+</script>
+</body>
+</html>

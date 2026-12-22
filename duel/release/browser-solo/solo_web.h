@@ -1,0 +1,26 @@
+/* A complete synthetic solo duel, as one call for a page or a test: it plays duel/bridge/solo from the shuffle to a result with both
+ * sides chosen by the baseline AI and writes a text transcript of the result. The text depends only on the seed: the same seed gives
+ * the same bytes on every platform (native, wasm under node, wasm in a browser).
+ *
+ * The rules are the synthetic subset of U-W12K-1; a finished duel here is evidence that the engine runs in wasm, not about the
+ * original game. No game data.
+ *
+ * Threading: one duel at a time; static storage inside, so not reentrant. No allocation.
+ */
+#ifndef SOLO_WEB_H
+#define SOLO_WEB_H
+
+#include <stddef.h>
+
+typedef enum SoloWebStatus {
+    SOLO_WEB_OK = 0,
+    SOLO_WEB_INVALID_ARGUMENT, /* null buffer or one smaller than SOLO_WEB_MIN_OUTPUT */
+    SOLO_WEB_DUEL_FAILED       /* the duel stopped on an engine error; the transcript says which */
+} SoloWebStatus;
+
+#define SOLO_WEB_MIN_OUTPUT 512u
+
+/* Plays one duel for `seed` (the AI seeds are derived from it) and writes the transcript, newline separated and terminated. */
+SoloWebStatus solo_web_run(unsigned long long seed, char *out, size_t capacity);
+
+#endif

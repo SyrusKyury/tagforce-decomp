@@ -1,0 +1,6 @@
+function,configuration,test,contract,counterexample
+solo_web.c/solo_web_run,c17,a_solo_duel_reaches_a_result_with_no_hidden_information_violation,A duel ends with a result and clean invariants,A duel that never ends or leaks a hand
+solo_web.c/solo_web_run,c17,the_same_seed_gives_the_same_text_and_other_seeds_other_text,"Same seed same bytes, no state left",State kept between runs
+solo_web.c/solo_web_run,c17,the_transcript_equals_the_golden_text_recorded_for_the_wasm_comparison,Exact bytes,Platform dependent output
+solo_web.c/solo_web_run,c17,thirty_seeds_finish_without_a_violation,Every seed ends cleanly,A seed that stops on an engine error
+solo_web.c/solo_web_run,c17,a_missing_or_small_buffer_is_refused,Bad arguments refused,Write past the buffer
