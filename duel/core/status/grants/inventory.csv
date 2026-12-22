@@ -1,0 +1,5 @@
+function,configuration
+duel_grants.c/grants_init,c17
+duel_grants.c/grants_give,c17
+duel_grants.c/grants_source_gone,c17
+duel_grants.c/grants_alive,c17
