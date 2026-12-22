@@ -24,7 +24,8 @@ task to take before creating any claim or making changes.
 ## 2. Claim one task, after my confirmation
 - For feature tasks, comment exactly /claim on the chosen task issue. Wait
   for bot assignment to my account; if refused, stop and explain. Read the
-  merged design and task contracts at a known SHA. Use an isolated worktree
+  merged design and task contracts at a known SHA. Save the exact Task contract
+  fingerprint line shown on the current task issue. Use an isolated worktree
   and branch feature/<task-id> from current upstream main.
 - For existing W-items, open a Claim work issue titled claim: <part> using
   the form. Wait for the accepted bot comment. Then run
@@ -51,7 +52,9 @@ task to take before creating any claim or making changes.
 - For a feature task, write docs/features/F<request-number>/reports/<task-id>.md
   using docs/features/HANDOFF.template.md. Open the PR from my fork on
   feature/<task-id> with exact body lines "Feature task: <task-id>" and
-  "Task issue: #<issue-number>" (replace placeholders). Do not use an issue
+  "Task issue: #<issue-number>" and "Task contract: <fingerprint>" (copy the exact
+  current line from the bot issue). If it changed during implementation, revalidate
+  the scope, dependencies and tests before updating it. Do not use an issue
   closure keyword; acceptance is recorded by the workflow.
 - For W-items, complete docs/duel-engine/reports/<part>/HANDOFF.md including
   Next safe action, run python3 tools/collab.py check, and submit with the

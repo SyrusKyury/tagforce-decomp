@@ -26,6 +26,8 @@ row contains one square per task; accepted tasks turn green. No manual upkeep is
 - [Accepted features](https://github.com/SyrusKyury/tagforce-decomp/issues?q=is%3Aissue+label%3Afeature-accepted+is%3Aclosed)
 
 Merged feature plans live in directories named F followed by their request issue number.
+For a revision to an existing feature, follow the [revision workflow](../engineering/CONTRIBUTION-FRAMEWORK.md#revise-an-approved-feature).
+The PR guard reports affected tasks; only merging the approved design triggers revalidation.
 Templates are starting points, not feature plans.
 
 Validate: `python3 tools/feature_workflow.py validate`.

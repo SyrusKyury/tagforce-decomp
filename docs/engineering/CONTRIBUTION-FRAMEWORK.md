@@ -52,17 +52,53 @@ threading and version compatibility where relevant.
 
 A reviewer checks whether the proposed solution is necessary, coherent with current
 architecture and safely decomposable. Approve only when a contributor unfamiliar with the chat
-can implement a task from the checked-in material. Design revisions after task publication
-require a reviewed design PR. Keep published task IDs stable. Amend a task contract only after coordinating with its
-assignee and consumers. If prior acceptance no longer holds, the maintainer removes the
-accepted label and reopens that task and affected dependents before merging the amended plan.
-Use new IDs for new work. Never recycle IDs.
+can implement a task from the checked-in material. Design revisions after task publication require a reviewed design PR for the same feature.
+Keep published task IDs stable: use new IDs for new work, never recycle or remove IDs.
+Coordinate changes with affected assignees and consumers before asking for review.
+
+## Revise an approved feature
+
+1. Keep the original request open and approved. For a previously accepted feature,
+   ask the maintainer to remove `feature-accepted` and reopen the same request first.
+   The original design lead (or another eligible lead assigned by the maintainer on
+   the design issue) opens a new `design/F<number>` PR from current main.
+2. Update the design and WORKPACKAGES.csv. Add new IDs for new work; append or
+   adjust dependencies. Increase the task's `revision` integer for every directly changed contract,
+   including contract changes described only in the Markdown specification or
+   linked design documents. The guard checks bumps for changed CSV contracts. The initial value is 1. Never decrement it.
+   A title-only edit or reordering a dependency/path list is cosmetic.
+3. Run `python3 tools/feature_workflow.py impact --base origin/main --feature F123`
+   (replace F123 with the real ID), then `python3 tools/feature_workflow.py validate`.
+   The PR guard includes the impact report in the Actions step summary: new tasks,
+   directly changed existing tasks, transitively affected dependents, unaffected
+   tasks and which impacted issue acceptances or assignments require revalidation.
+   Review the report and coordinate with current owners before merging.
+4. Approval is the maintainer's merge of that design PR. No issue is invalidated
+   merely because a proposal is opened. Reconciliation from trusted main compares
+   each task's deterministic contract fingerprint, including its transitive
+   dependency contracts. A changed fingerprint reopens previously accepted issues,
+   removes their accepted status and recomputes readiness. Affected assigned work
+   keeps its owner, who can revalidate or release it. Unaffected accepted tasks
+   remain accepted; new tasks are published on the same feature and map.
+5. The task issue and PR must carry the current `Task contract: <fingerprint>`
+   line. If a revision changes the fingerprint, rebase or update the implementation,
+   rerun the tests and replace the old contract line only after revalidation.
+   The guard rejects stale lines; the merge reconciler also refuses to accept a
+   stale implementation if the checks were not rerun (the guard reruns on PR body edits). It cannot undo merged code.
+
+Fingerprints cover the CSV acceptance, test requirements, paths, dependencies and
+explicit revision. They do not understand semantics in prose: the design lead must
+bump the relevant revision for prose-only contract changes, and the maintainer must
+review this decision. No code, reports or issue history are deleted by revalidation.
+A legacy task issue with no verifiable fingerprint cannot establish acceptance of
+the current contract and is conservatively revalidated when next reconciled.
+
 
 ## Work packages
 
 Use IDs such as `F123-W01-A`, with explicit dependency IDs (separated by spaces), unique title,
-repository-relative file/directory scopes (separated by spaces), acceptance and named test
-commands or evidence. An independent integration task depends on all implementation tasks.
+repository-relative file/directory scopes (separated by spaces), acceptance, named test
+commands or evidence and a positive contract revision (initially 1). An independent integration task depends on all implementation tasks.
 Tasks should be small enough for one review, large enough to provide a useful deliverable.
 Overlapping writes must be sequenced or coordinated with a shared contract owner.
 Public contract changes belong to a reviewed design task and its consumers.
@@ -96,7 +132,8 @@ opened or an unrelated issue was closed.
 Follow [the repository engineering standards](ENGINEERING-STANDARDS.md) throughout design and implementation.
 
 Use branch `feature/F123-W01-A` (forks are supported), with PR body lines
-`Feature task: F123-W01-A` and `Task issue: #1234`. Do not use a closure keyword
+`Feature task: F123-W01-A`, `Task issue: #1234` and the exact `Task contract: <fingerprint>`
+line shown on the current bot-generated task issue. Do not use a closure keyword
 for the task issue; the merged PR reconciliation records acceptance. The PR guard checks
 the approved plan from the base SHA, changed paths, presence of the handoff, current
 feature approval, task assignment and accepted dependencies.
@@ -135,7 +172,8 @@ Read AGENTS.md and docs/engineering/CONTRIBUTION-FRAMEWORK.md.
 Design approved feature F<issue>. Read the request, current code and existing contracts.
 Write the engineering design and validated WORKPACKAGES.csv. Include alternatives,
 interfaces, failure behavior, evidence, integration and tests. Do not implement the
-feature yet. Open a design/F<issue> PR for maintainer review.
+feature yet. For a revision, keep IDs stable, bump prose-only contract revisions and run
+the impact command against upstream main. Open a design/F<issue> PR for maintainer review.
 ```
 
 Task contributor:
@@ -146,7 +184,7 @@ Implement assigned feature task F<issue>-W<nn>-<letter> from its GitHub issue.
 Verify assignment, dependencies and the merged design at a known SHA.
 Stay inside approved paths. Write readable code, update relevant contracts only when
 authorized, test each function and record exact evidence in the task handoff.
-Open feature/<task-id> PR with Feature task and Task issue references.
+Open feature/<task-id> PR with Feature task, Task issue and the exact current Task contract line.
 ```
 
 ## Operating the workflow

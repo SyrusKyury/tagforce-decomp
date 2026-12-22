@@ -65,6 +65,7 @@ def derive_features(issues, plans):
         fid = f"F{root['number']}"
         design = feature_workflow.find_marked(issues, feature_workflow.design_marker(fid))
         packages = plans.get(fid, {})
+        fingerprints = feature_workflow.contract_fingerprints(packages)
         tasks = []
         for task in packages.values():
             issue = feature_workflow.find_marked(issues, feature_workflow.task_marker(task.id))
@@ -74,7 +75,9 @@ def derive_features(issues, plans):
                 number = issue["number"]
                 owners = sorted(feature_workflow.assignees(issue))
                 labels = feature_workflow.labels(issue)
-                if "feature-task-accepted" in labels:
+                if feature_workflow.issue_contract(issue) != fingerprints[task.id]:
+                    state = "pending publication"
+                elif "feature-task-accepted" in labels:
                     state = "accepted"
                 elif issue["state"] == "closed":
                     state = "blocked"
@@ -86,12 +89,13 @@ def derive_features(issues, plans):
                             state = candidate
                             break
             tasks.append({"id": task.id, "title": task.title, "number": number,
-                          "state": state, "owners": owners, "requires": list(task.dependencies)})
+                          "state": state, "owners": owners, "requires": list(task.dependencies),
+                          "contract": fingerprints[task.id]})
         if root["state"] == "closed":
             state = "accepted" if "feature-accepted" in tags else "closed"
         elif "feature-approved" not in tags:
             state = "proposed"
-        elif "feature-review" in tags:
+        elif "feature-review" in tags and tasks and all(t["state"] == "accepted" for t in tasks):
             state = "final review"
         elif fid in plans:
             state = "implementation"
@@ -249,7 +253,8 @@ def feature_test():
              issue(12, "Feature: Design", ["feature-request", "feature-approved"]),
              issue(13, "Feature: Done", ["feature-request", "feature-accepted"], "closed"),
              issue(14, "Feature: Stopped", ["feature-request"], "closed")]
-    a = issue(20, "Model", ["feature-task-ready"], body=feature_workflow.task_marker("F10-W01-A"),
+    a = issue(20, "Model", ["feature-task-ready"], body=feature_workflow.task_marker("F10-W01-A") + "\nTask contract: " +
+              feature_workflow.contract_fingerprints(plan["F10"])["F10-W01-A"],
               actor="github-actions[bot]")
     fake = issue(21, "Fake", ["feature-task-ready"], body=feature_workflow.task_marker("F10-W01-B"))
     design = issue(22, "Design", ["feature-design-work"], body=feature_workflow.design_marker("F12"),
@@ -264,6 +269,10 @@ def feature_test():
     a["state"] = "closed"
     a["labels"] = [{"name": "feature-task-accepted"}]
     assert derive_features([roots[0], a], plan)[0]["tasks"][0]["state"] == "accepted"
+    revised = {"F10": feature_workflow.parse_plan("F10", "id,title,depends_on,paths,acceptance,tests\n"
+               "F10-W01-A,Model,,src/model.c,new criterion,test\n"
+               "F10-W01-B,Integration,F10-W01-A,src/main.c,integrate,test\n")}
+    assert derive_features([roots[0], a], revised)[0]["tasks"][0]["state"] == "pending publication"
     assert derive_features([], {}) == []
     # Exactly 100 results require another page; repeated labels do not duplicate issues.
     first_page = [dict(roots[1], number=n) for n in range(100, 200)]

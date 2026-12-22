@@ -97,6 +97,71 @@ class PlanTests(unittest.TestCase):
             f.check_scope("design/F123", "Feature request: #123", ["module/src/a.c"], {})
 
 
+    def test_revision_impact_and_cosmetic_changes(self):
+        old = f.parse_plan(FEATURE, CSV)
+        cosmetic = f.parse_plan(FEATURE, CSV.replace("Contract,,", "Renamed,,"))
+        self.assertEqual(f.revision_impact(old, cosmetic)["unchanged"], [A, B])
+        revised = f.parse_plan(FEATURE, CSV.replace("R01,Fixture", "R01 amended,Fixture"))
+        self.assertEqual(f.revision_impact(old, revised), {
+            "new": [], "changed": [A], "dependent": [B], "unchanged": []})
+        new = f.parse_plan(FEATURE, CSV + "F123-W03-A,Other,,module/other,Requirement,Tests\n")
+        self.assertEqual(f.revision_impact(old, new)["new"], ["F123-W03-A"])
+        self.assertEqual(f.revision_impact(old, new)["unchanged"], [A, B])
+        # A new dependency added to an existing integration task invalidates only
+        # that task and its consumers, not the independent accepted upstream.
+        extended = f.parse_plan(FEATURE, CSV.replace(f"Implementation,{A},", f"Implementation,{A} F123-W03-A,")
+                                + "F123-W03-A,Other,,module/other,Requirement,Tests\n")
+        self.assertEqual(f.revision_impact(old, extended)["changed"], [B])
+        self.assertEqual(f.revision_impact(old, extended)["unchanged"], [A])
+
+    def test_explicit_revision_and_removal(self):
+        lines = CSV.splitlines()
+        text = lines[0] + ",revision\n" + lines[1] + ",2\n" + lines[2] + ",1\n"
+        old = f.parse_plan(FEATURE, CSV)
+        revised = f.parse_plan(FEATURE, text)
+        self.assertEqual(f.revision_impact(old, revised)["dependent"], [B])
+        with self.assertRaises(f.PlanError):
+            f.revision_impact(revised, old)
+        with self.assertRaises(f.PlanError):
+            f.parse_plan(FEATURE, text.replace(",2\n", ",0\n"))
+        with self.assertRaises(f.PlanError):
+            f.revision_impact(old, {A: old[A]})
+
+    def test_transitive_impact_and_unrelated_branches(self):
+        old = f.parse_plan(FEATURE, CSV +
+            f"F123-W03-A,Third,{B},module/third,Third criterion,Tests\n" +
+            "F123-W04-A,Independent,,module/independent,Other criterion,Tests\n")
+        updated_csv = CSV.replace("R01,Fixture", "Updated,Fixture")
+        new = f.parse_plan(FEATURE, updated_csv +
+            f"F123-W03-A,Third,{B},module/third,Third criterion,Tests\n" +
+            "F123-W04-A,Independent,,module/independent,Other criterion,Tests\n")
+        impact = f.revision_impact(old, new)
+        self.assertEqual(impact["dependent"], [B, "F123-W03-A"])
+        self.assertEqual(impact["unchanged"], ["F123-W04-A"])
+
+    def test_revision_bump_prevents_contract_reuse_after_revert(self):
+        old = f.parse_plan(FEATURE, CSV)
+        changed = f.parse_plan(FEATURE, CSV.replace("R01,Fixture", "Updated,Fixture"))
+        impact = f.revision_impact(old, changed)
+        with self.assertRaisesRegex(f.PlanError, A):
+            f.require_revision_bumps(old, changed, impact)
+        lines = CSV.replace("R01,Fixture", "Updated,Fixture").splitlines()
+        amended = f.parse_plan(FEATURE, lines[0] + ",revision\n" + lines[1] + ",2\n" + lines[2] + ",1\n")
+        f.require_revision_bumps(old, amended, f.revision_impact(old, amended))
+        reverted = f.parse_plan(FEATURE, CSV.splitlines()[0] + ",revision\n" + CSV.splitlines()[1] + ",3\n" + CSV.splitlines()[2] + ",1\n")
+        f.require_revision_bumps(amended, reverted, f.revision_impact(amended, reverted))
+        self.assertNotEqual(f.contract_fingerprints(old)[B], f.contract_fingerprints(reverted)[B])
+
+    def test_fingerprint_order_and_acknowledgement(self):
+        plan = f.parse_plan(FEATURE, CSV)
+        fingerprint = f.contract_fingerprints(plan)[A]
+        self.assertEqual(f.contract_fingerprints(dict(reversed(list(plan.items()))))[A], fingerprint)
+        f.require_contract("Task contract: " + fingerprint, fingerprint)
+        for body in ("", "Task contract: " + "0" * 64, "Task contract: " + fingerprint + "\nTask contract: " + fingerprint):
+            with self.assertRaises(f.PlanError):
+                f.require_contract(body, fingerprint)
+
+
 class LifecycleTests(unittest.TestCase):
     def setUp(self):
         self.api = FakeGitHub()
@@ -115,10 +180,11 @@ class LifecycleTests(unittest.TestCase):
         self.sync({"issue": {"number": self.task(task)["number"]},
                    "comment": {"body": command, "user": {"login": user}}})
 
-    def merge(self, task, user):
+    def merge(self, task, user, contract=None):
+        contract = contract or f.issue_contract(self.task(task))
         self.sync({"pull_request": {"merged": True, "head": {"ref": f"feature/{task}"},
                                    "user": {"login": user},
-                                   "body": f"Feature task: {task}\nTask issue: #{self.task(task)['number']}"}})
+                                   "body": f"Feature task: {task}\nTask issue: #{self.task(task)['number']}\nTask contract: {contract}"}})
 
     def test_complete_lifecycle_idempotent_and_dependencies(self):
         self.sync()
@@ -161,7 +227,7 @@ class LifecycleTests(unittest.TestCase):
     def test_live_pr_guard_requires_approval_and_assignment(self):
         self.approve()
         self.sync()
-        body = f"Feature task: {A}\nTask issue: #{self.task(A)['number']}"
+        body = f"Feature task: {A}\nTask issue: #{self.task(A)['number']}\nTask contract: {f.issue_contract(self.task(A))}"
         with self.assertRaises(f.PlanError):
             f.check_authority(self.api, f"feature/{A}", body, "alice", self.plans)
         self.comment(A, "alice", "/claim")
@@ -211,6 +277,84 @@ class LifecycleTests(unittest.TestCase):
         self.api.issues.append(issue(999, "Duplicate", f.task_marker(A)))
         with self.assertRaises(f.PlanError):
             self.sync()
+
+
+    def accept_both(self):
+        self.approve()
+        self.sync()
+        self.comment(A, "alice", "/claim")
+        self.merge(A, "alice")
+        self.comment(B, "bob", "/claim")
+        self.merge(B, "bob")
+
+    def test_revision_reopens_affected_tasks_and_rejects_stale_pr(self):
+        self.accept_both()
+        old_contract = f.issue_contract(self.task(A))
+        numbers = [self.task(task)["number"] for task in (A, B)]
+        revised = {FEATURE: f.parse_plan(FEATURE, CSV.replace("R01,Fixture", "Updated R01,Fixture"))}
+        report = f.impact_report(FEATURE, f.revision_impact(self.plans[FEATURE], revised[FEATURE]),
+                                 self.api.issues)
+        self.assertIn("accepted — reopen", report)
+        self.api.issues[0]["labels"].append({"name": "feature-accepted"})
+        self.sync(plans=revised)
+        self.plans = revised
+        self.assertEqual([self.task(task)["number"] for task in (A, B)], numbers)
+        for task in (A, B):
+            self.assertEqual(self.task(task)["state"], "open")
+            self.assertNotIn("feature-task-accepted", f.labels(self.task(task)))
+        self.assertIn("feature-task-claimed", f.labels(self.task(A)))
+        self.assertIn("feature-task-blocked", f.labels(self.task(B)))
+        self.assertNotIn("feature-accepted", f.labels(self.api.issues[0]))
+        self.assertEqual(f.assignees(self.task(A)), {"alice"})
+        with self.assertRaisesRegex(f.PlanError, "stale"):
+            self.merge(A, "alice", old_contract)
+        self.merge(A, "alice")
+        self.merge(B, "bob")
+        self.assertIn("feature-review", f.labels(self.api.issues[0]))
+        count = len(self.api.calls)
+        self.sync()
+        self.assertEqual(len(self.api.calls), count)
+
+    def test_stale_merge_during_revision_cannot_restore_acceptance(self):
+        self.accept_both()
+        token = f.issue_contract(self.task(B))
+        number = self.task(B)["number"]
+        revised = {FEATURE: f.parse_plan(FEATURE, CSV.replace("R01,Fixture", "Changed,Fixture"))}
+        event = {"pull_request": {"merged": True, "head": {"ref": f"feature/{B}"},
+                 "user": {"login": "bob"},
+                 "body": f"Feature task: {B}\nTask issue: #{number}\nTask contract: {token}"}}
+        with self.assertRaises(f.PlanError):
+            self.sync(event, revised)
+        self.assertIn("feature-task-blocked", f.labels(self.task(B)))
+        self.assertEqual(self.task(B)["state"], "open")
+        self.assertIn("feature-implementation", f.labels(self.api.issues[0]))
+
+    def test_additive_revision_preserves_acceptance_and_publishes_new_task(self):
+        self.accept_both()
+        revised = {FEATURE: f.parse_plan(FEATURE, CSV + f"F123-W03-A,New,{B},module/new,New requirement,Tests\n")}
+        self.sync(plans=revised)
+        self.assertIn("feature-task-accepted", f.labels(self.task(A)))
+        self.assertIn("feature-task-accepted", f.labels(self.task(B)))
+        self.assertIn("feature-task-ready", f.labels(self.task("F123-W03-A")))
+        self.assertIn("feature-implementation", f.labels(self.api.issues[0]))
+
+    def test_stale_issue_rejected_before_reconciliation(self):
+        self.approve()
+        self.sync()
+        self.comment(A, "alice", "/claim")
+        revised = {FEATURE: f.parse_plan(FEATURE, CSV.replace("R01,Fixture", "Changed,Fixture"))}
+        token = f.contract_fingerprints(revised[FEATURE])[A]
+        body = f"Feature task: {A}\nTask issue: #{self.task(A)['number']}\nTask contract: {token}"
+        with self.assertRaisesRegex(f.PlanError, "revised task issue"):
+            f.check_authority(self.api, f"feature/{A}", body, "alice", revised)
+
+    def test_cosmetic_revision_keeps_acceptance(self):
+        self.accept_both()
+        renamed = {FEATURE: f.parse_plan(FEATURE, CSV.replace("Contract,,", "Renamed,,"))}
+        self.sync(plans=renamed)
+        self.assertEqual(self.task(A)["title"], A + ": Renamed")
+        self.assertIn("feature-task-accepted", f.labels(self.task(A)))
+        self.assertIn("feature-task-accepted", f.labels(self.task(B)))
 
 
 if __name__ == "__main__":

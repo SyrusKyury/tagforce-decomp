@@ -1,5 +1,6 @@
 Feature task: F123-W01-A
 Task issue: #1234
+Task contract: <copy the exact fingerprint from the task issue>
 
 ## Requirements and contracts
 ## Changes and scope

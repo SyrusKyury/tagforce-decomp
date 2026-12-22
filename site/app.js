@@ -74,7 +74,7 @@ function featureCard(feature, base) {
     if (feature.design.owners.length) meta.append(h('span', {textContent: 'Design lead: ' + feature.design.owners.join(', ')}));
     if (feature.state === 'design') {
       const button = h('button', {type: 'button', className: 'copy small', textContent: 'Copy design prompt'});
-      button.onclick = () => copy(`Read AGENTS.md and docs/engineering/CONTRIBUTION-FRAMEWORK.md in ${base}. Read ${issue(feature.number)} and ${issue(feature.design.number)}. Verify I am assigned the design issue; if not, stop and ask the maintainer. Prepare the complete engineering design and WORKPACKAGES.csv for ${feature.id}; validate and open design/${feature.id} with Feature request: #${feature.number}. Do not implement or merge.`, button);
+      button.onclick = () => copy(`Read AGENTS.md and docs/engineering/CONTRIBUTION-FRAMEWORK.md in ${base}. Read ${issue(feature.number)} and ${issue(feature.design.number)}. Verify I am assigned the design issue; if not, stop and ask the maintainer. Prepare the complete engineering design and WORKPACKAGES.csv for ${feature.id}; for revisions keep IDs stable, increment directly changed task revisions including prose-only contract changes and run the impact report; validate and open design/${feature.id} with Feature request: #${feature.number}. Do not implement or merge.`, button);
       meta.append(button);
     }
   }
@@ -132,7 +132,7 @@ function featureTask(task, base) {
   if (task.owners.length) meta.append(h('span', {textContent: 'Assigned to ' + task.owners.join(', ')}));
   if (task.state === 'ready' && url) {
     const button = h('button', {className: 'copy small', type: 'button', textContent: 'Copy task prompt'});
-    button.onclick = () => copy(`Read AGENTS.md and docs/engineering/CONTRIBUTION-FRAMEWORK.md in ${base}. Read ${url}. Confirm the task is ready, comment /claim on this issue and wait for assignment before work. Implement ${task.id} from its approved plan, stay within scope, test every function and write the handoff. Open feature/${task.id} with Feature task: ${task.id} and Task issue: #${task.number}. Do not merge.`, button);
+    button.onclick = () => copy(`Read AGENTS.md and docs/engineering/CONTRIBUTION-FRAMEWORK.md in ${base}. Read ${url}. Confirm the task is ready, comment /claim on this issue and wait for assignment before work. Implement ${task.id} from its approved plan, stay within scope, test every function and write the handoff. Open feature/${task.id} with these exact separate PR body lines:\nFeature task: ${task.id}\nTask issue: #${task.number}\nTask contract: ${task.contract}\nRecheck the current contract before submitting. Do not merge.`, button);
     meta.append(link('Open issue to claim', url), button);
   }
   return h('li', {id: 'task-' + task.id, dataset: {s: task.state}}, h('div', {className: 'line'},

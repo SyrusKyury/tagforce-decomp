@@ -62,3 +62,15 @@ failure behavior. Use the existing engineering standards, logging and module
 contracts. Never commit game ISO files, extracted assets, binaries, private
 disc traces or credentials. Never claim an unexecuted test passed. Do not edit
 unrelated code, push to upstream main, merge your own PR, or bypass approvals.
+
+## Revise an existing feature instead of opening a duplicate
+If I need to extend or correct a merged design, use the same request and
+design/F<request-number> branch on current upstream main. Get maintainer
+approval/assignment; if the request was accepted and closed, ask the maintainer
+to remove feature-accepted and reopen it. Preserve all published task IDs,
+add new IDs, and bump the revision integer for each directly changed contract, including
+changes only described in design prose. Coordinate with affected owners. Run:
+python3 tools/feature_workflow.py impact --base origin/main --feature F<number>
+Show me the impact report before opening the design PR. Merging the design is
+the maintainer's authorization to reopen affected accepted jobs and regenerate
+their status. Unaffected jobs remain accepted; do not reset issues yourself.
