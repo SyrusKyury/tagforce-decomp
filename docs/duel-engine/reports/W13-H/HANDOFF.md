@@ -14,7 +14,7 @@
 - **Exact commands, tool versions, platform, seeds and exit codes:** Linux (Fedora), Python 3.13, gcc 15.2. cd duel/import/spell-trap && python3 -B -m unittest -v test_spell_trap -> 9 tests OK
 - **Expected and observed results, first divergence and reproduction steps:** the commands above pass on the PR head.
   Negative cases covered: unsupported icons, monsters and tokens deferred or skipped, edited card on a second write, shuffled records, no spells, missing database file
-- **Tests not run and reasons:** no real cardinfo database; U-W13H-1: this part does not bind or verify any spell/trap behavior (opaque original C stays opaque; per-effect qualification is W12-J work), so a migrated spell is a catalog definition only; field spells and counter traps whose icon has no schema subtype are unsupported; not wired into wasm
+- **Tests not run and reasons:** no real cardinfo database; U-W13H-1: this part does not bind or verify any spell/trap behavior (opaque original C stays opaque; per-effect qualification is W12-J work), so a migrated spell is a catalog definition only; a counter spell or a field trap (icons with no schema subtype) is unsupported and listed; not wired into wasm
 - **Dependencies, conflicts and blockers:** none.
 - **Compatibility impact and rollback steps:** new files only under the claimed path; roll back by reverting the commit.
 - **Next safe action:** W13-G effect monsters, W13-J reset and reimport
