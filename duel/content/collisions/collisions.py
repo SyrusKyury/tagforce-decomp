@@ -126,8 +126,10 @@ def check_dependencies(valid_ids, requires, originals=()):
                 exclude(i, f"requires {r!r}, which does not exist")
     edges = {i: [r for r in requires.get(i, ()) if r in nodes] for i in nodes}
     for comp in _cycles(nodes, edges):
+        # A strongly connected component is a set, not a traversal.
+        reason = "Requirement cycle members: " + ", ".join(comp)
         for i in comp:
-            exclude(i, f"is part of a requirement cycle: {' -> '.join(comp)}")
+            exclude(i, reason)
     changed = True
     while changed:
         changed = False

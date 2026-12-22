@@ -79,12 +79,17 @@ def _diag(definition, file, observed):
 def read_stage(root, relative):
     """Stages 2 and 3 for one folder. Returns (entry, diagnostics, warnings)."""
     folder = Path(root) / relative
-    entries = fixture_entry.list_folder(folder)
-    sizes = {p: (folder / p).stat().st_size for p, k in entries if k == "file"}
-    errors, warnings, _roles = card_paths.check_folder(entries, sizes)
-    if errors:
-        return None, [_diag("unknown", relative, e) for e in errors], warnings
-    entry, problems = fixture_entry.catalog_entry(folder)
+    try:
+        entries = fixture_entry.list_folder(folder)
+        sizes = {p: (folder / p).stat().st_size for p, k in entries if k == "file"}
+        errors, warnings, _roles = card_paths.check_folder(entries, sizes)
+        if errors:
+            return None, [_diag("unknown", relative, e) for e in errors], warnings
+        entry, problems = fixture_entry.catalog_entry(folder)
+    except OSError as error:
+        # A folder can change between discovery and the metadata or file reads.
+        reason = f"Cannot read card folder ({type(error).__name__})"
+        return None, [_diag("unknown", relative, reason)], []
     if entry is None:
         return None, [_diag("unknown", relative, str(p)) for p in problems], warnings
     return entry, [], warnings

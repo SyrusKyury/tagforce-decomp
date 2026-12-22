@@ -5,6 +5,7 @@ language, the record position, the external id and the version of the mapping ru
 find the same record again and lets an auditor see that an `original.*` definition was derived, not authored.
 """
 import re
+import warnings
 
 SOURCE_KIND = "original-card-db"
 MAPPING_VERSION = 1
@@ -50,13 +51,29 @@ def validate(entry):
     return out
 
 
-def for_cards(cards, records, language="E"):
-    """Provenance for every mapped card, sorted by definition. `records` is the RawRecord list the cards came from."""
-    by_id = {f"original.{r.card_id}": r for r in records}
+def for_cards(cards, records, language="E", *, id_to_index=None):
+    """Build provenance using the same db.id_to_index as map_database.
+
+    Callers with only a record list can resolve unique rows. Warn and omit
+    missing or ambiguous sources instead of guessing from record order.
+    """
+    sources = {}
+    for rec in records:
+        if rec.index == 0 or not rec.active:
+            continue
+        if id_to_index is not None and id_to_index.get(rec.card_id) != rec.index:
+            continue
+        definition = f"original.{rec.card_id}"
+        sources[definition] = None if definition in sources else rec
+
     out = []
     for card in cards:
-        rec = by_id[card["id"]]
-        out.append(make(card["id"], rec.card_id, rec.index, language))
+        definition = card["id"]
+        rec = sources.get(definition)
+        if rec is None:
+            warnings.warn(f"{definition}: no unique source row for provenance", stacklevel=2)
+            continue
+        out.append(make(definition, rec.card_id, rec.index, language))
     return sorted(out, key=lambda e: e["external_id"])
 
 

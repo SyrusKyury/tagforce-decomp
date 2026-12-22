@@ -39,6 +39,23 @@ class ProvenanceTests(unittest.TestCase):
         self.assertTrue(any("does not match" in x for x in p.validate({**e, "external_id": 4008})))
         self.assertEqual(p.validate([]), ["entry: expected a table"])
 
+    def test_provenance_follows_the_verified_row_in_either_order(self):
+        rows = [rec(1, 4007, "Wrong"), rec(2, 4007)]
+        for records in (rows, rows[::-1]):
+            db = r.RawDatabase("E", records, {4007: 2})
+            result = map_card.map_database(db)
+            self.assertEqual([card["name"] for card in result.cards], ["Alpha"])
+            entries = p.for_cards(result.cards, records, id_to_index=db.id_to_index)
+            self.assertEqual([entry["record_index"] for entry in entries], [2])
+
+    def test_unresolved_sources_warn_without_losing_valid_neighbors(self):
+        records = [rec(1, 4007), rec(2, 4007), rec(3, 4008)]
+        cards = [{"id": f"original.{cid}"} for cid in (4007, 4008, 4009)]
+        for links in (None, {4007: 0, 4008: 3}, {4008: 3}):
+            with self.assertWarns(UserWarning):
+                entries = p.for_cards(cards, records, id_to_index=links)
+            self.assertEqual([entry["record_index"] for entry in entries], [3])
+
     def test_for_cards_is_sorted_and_carries_no_text(self):
         recs = [rec(2, 4009, "Zeta Name"), rec(1, 4007, "Alpha")]
         cards = [{"id": "original.4009", "name": "Zeta Name"}, {"id": "original.4007", "name": "Alpha"}]
