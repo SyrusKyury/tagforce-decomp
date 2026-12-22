@@ -1,0 +1,10 @@
+function,configuration
+duel_control.c/control_get,c17
+duel_control.c/control_init,c17
+duel_control.c/control_register,c17
+duel_control.c/control_return_to_owner,c17
+duel_control.c/control_same_team,c17
+duel_control.c/control_set_controller,c17
+duel_control.c/control_set_holder,c17
+duel_control.c/player_ok,c17
+duel_control.c/slot_of,c17

@@ -1,0 +1,24 @@
+function,configuration,test,contract,counterexample
+duel_control.c/player_ok,c17,registration_follows_instance_order_and_is_bounded,Players outside the layout rejected,Accept player 4 in a 2-layout
+duel_control.c/player_ok,c17,failed_calls_leave_the_table_unchanged,Same check on controller and holder,Skip check
+duel_control.c/slot_of,c17,failed_calls_leave_the_table_unchanged,Zero and unknown ids rejected,Index with raw id
+duel_control.c/slot_of,c17,owner_controller_and_holder_change_independently,Maps ids 1..count to slots,Off by one
+duel_control.c/control_init,c17,a_new_card_belongs_is_controlled_and_held_by_its_owner,Empties the table,Keep old
+duel_control.c/control_init,c17,null_pointers_and_bad_player_counts_are_rejected,Rejects 3 players and null,Accept 3
+duel_control.c/control_register,c17,a_new_card_belongs_is_controlled_and_held_by_its_owner,All three facts equal the owner,Different holder
+duel_control.c/control_register,c17,registration_follows_instance_order_and_is_bounded,"Next id only, bounded",Sparse table
+duel_control.c/control_register,c17,null_pointers_and_bad_player_counts_are_rejected,Null rejected,Crash
+duel_control.c/control_get,c17,owner_controller_and_holder_change_independently,Returns the three facts,Merge facts
+duel_control.c/control_get,c17,failed_calls_leave_the_table_unchanged,Unknown leaves out unchanged,Garbage
+duel_control.c/control_get,c17,null_pointers_and_bad_player_counts_are_rejected,Null rejected,Crash
+duel_control.c/control_set_controller,c17,owner_controller_and_holder_change_independently,Only the controller changes,Change owner too
+duel_control.c/control_set_controller,c17,failed_calls_leave_the_table_unchanged,Bad inputs change nothing,Partial write
+duel_control.c/control_set_controller,c17,null_pointers_and_bad_player_counts_are_rejected,Null rejected,Crash
+duel_control.c/control_set_holder,c17,owner_controller_and_holder_change_independently,Only the holder changes,Change controller
+duel_control.c/control_set_holder,c17,failed_calls_leave_the_table_unchanged,Bad inputs change nothing,Partial write
+duel_control.c/control_set_holder,c17,null_pointers_and_bad_player_counts_are_rejected,Null rejected,Crash
+duel_control.c/control_return_to_owner,c17,leaving_play_sends_control_and_holding_back_to_the_owner,Controller and holder back to the owner,Keep opponent control
+duel_control.c/control_return_to_owner,c17,failed_calls_leave_the_table_unchanged,Unknown rejected,Crash
+duel_control.c/control_return_to_owner,c17,null_pointers_and_bad_player_counts_are_rejected,Null rejected,Crash
+duel_control.c/control_same_team,c17,teams_follow_the_seat_layout,Uses the seat layout; unknown players false,Treat all as allies
+duel_control.c/control_same_team,c17,null_pointers_and_bad_player_counts_are_rejected,Null false,Crash
