@@ -1,0 +1,8 @@
+function,configuration
+duel_denied.c/attempt_init,c17
+duel_denied.c/attempt_prevent,c17
+duel_denied.c/attempt_pay,c17
+duel_denied.c/attempt_deny,c17
+duel_denied.c/attempt_complete,c17
+duel_denied.c/attempt_window,c17
+duel_denied.c/attempt_denial_window,c17
