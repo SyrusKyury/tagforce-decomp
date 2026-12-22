@@ -3,6 +3,13 @@
 Anyone can propose a new capability. Read the [engineering framework](../engineering/CONTRIBUTION-FRAMEWORK.md)
 before designing or implementing one. The existing duel work graph and claim system remain unchanged.
 
+## Start with an LLM
+
+- [Create a feature request and engineering plan](../../site/prompts/create-feature.md).
+- [Contribute to existing work](../../site/prompts/contribute.md).
+
+Both prompts are available on the [project site](https://syruskyury.github.io/tagforce-decomp/#contribute).
+
 ## Live dashboard
 
 The [YuGiOh Ultimate Force feature map](https://syruskyury.github.io/tagforce-decomp/#features)

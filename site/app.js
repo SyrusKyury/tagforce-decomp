@@ -1,5 +1,5 @@
 'use strict';
-// Reads data.json (written by tools/progress_site.py) and draws it. No dependencies, no network except that one file.
+// Reads data.json (written by tools/progress_site.py) and draws it. No dependencies; loads same-origin progress data and prompt files.
 const $ = (id) => document.getElementById(id);
 const STATES = ['accepted', 'in review', 'in progress', 'ready', 'blocked'];
 const h = (tag, props, ...kids) => {
@@ -22,8 +22,6 @@ function draw() {
   $('items').replaceChildren(...(shown.length ? shown.map(item) : [h('p', { className: 'empty', textContent: 'Nothing in this state.' })]));
   $('lease').textContent = data.lease_days;
   map();
-  $('prompt').textContent = genericPrompt();
-  $('copy-prompt').onclick = () => copy(genericPrompt(), $('copy-prompt'));
   $('win-link').href = 'https://github.com/' + data.repo + '/blob/main/docs/COLLABORATION.md#quick-start-install-docker-then-paste-a-prompt';
   const claims = data.claims.filter((c) => c.state === 'open');
   $('claims').replaceChildren(...(claims.length ? claims.map(claimRow) : [h('li', { className: 'empty', textContent: 'No open claims. Pick a ready item and open a claim issue.' })]));
@@ -161,17 +159,6 @@ Hard rules:
 - I run you inside the project's Docker container (\`docker compose run --rm dev\`), where python3, git, gh and every build tool exist. If \`python3 tools/collab.py\` is not available, tell me to start the container and wait.`;
 }
 
-function genericPrompt() {
-  return `${promptHead()}
-
-Steps:
-1. Make sure I have a fork and a clone (\`gh repo fork ${data.repo} --clone\` if I have none). Read README.md, docs/COLLABORATION.md and docs/duel-engine/AGENTS.md.
-2. Run \`python3 tools/collab.py list\` and show me the parts that are ready, with one line each. Tell me which one you would take and why, then ask me to confirm. On Windows, if python3 or git are missing, tell me before going further.
-3. After I confirm, open the claim as an issue titled \`claim: <part>\` (use the "Claim work" form fields) and wait for the bot's comment saying it was accepted. If it is refused, tell me the reason and choose again.
-4. Run \`python3 tools/collab.py start <part> --issue <N>\`, work inside the worktree it creates, and follow the prompt it prints.
-5. Fill docs/duel-engine/reports/<part>/HANDOFF.md (the "Next safe action:" line included), run \`python3 tools/collab.py check\`, then open a pull request whose description says \`Claims #<N>\`. Report what you ran and what you could not run.`;
-}
-
 function partPrompt(x) {
   return `${promptHead()}
 
@@ -194,12 +181,28 @@ async function copy(text, btn) {
   const old = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = old; }, 1800);
 }
 
+// The Markdown files are authoritative and are copied unchanged by Pages.
+async function loadPrompt(path, textElement, button) {
+  try {
+    const response = await fetch(path, {cache: 'no-cache'});
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const prompt = await response.text();
+    if (!prompt.trim()) throw new Error('Empty prompt');
+    textElement.textContent = prompt;
+    button.onclick = () => copy(prompt, button);
+    button.disabled = false;
+  } catch (error) {
+    textElement.textContent = 'Could not load the prompt. Open the repository source link below.';
+    button.disabled = true;
+  }
+}
+
 function part(x) {
   const meta = h('div', { className: 'meta' });
   if (x.waiting_on.length) meta.append(h('span', { textContent: 'waiting for ' + x.waiting_on.join(', ') }));
   refs(x, meta);
   if (x.state === 'ready') {
-    const b = h('button', { type: 'button', className: 'copy small', textContent: 'Copy prompt for Claude' });
+    const b = h('button', { type: 'button', className: 'copy small', textContent: 'Copy task prompt' });
     b.onclick = () => copy(partPrompt(x), b); meta.append(b);
   }
   return h('li', { dataset: { s: x.state } }, h('div', { className: 'line' }, h('strong', { textContent: x.id }),
@@ -251,6 +254,9 @@ function roadmap(r) {
     i.leads_to ? h('span', { className: 'meta', textContent: 'leads to: ' + by[i.leads_to].title }) : '',
     i.after ? h('span', { className: 'meta', textContent: 'after: ' + i.after.map((x) => by[x].title).join(', ') }) : '')));
 }
+loadPrompt('prompts/create-feature.md', $('create-feature-prompt'), $('copy-create-feature'));
+loadPrompt('prompts/contribute.md', $('contribute-prompt'), $('copy-contribute'));
+
 fetch('roadmap.json', { cache: 'no-cache' }).then((r) => r.json()).then(roadmap).catch(() => {});
 
 fetch('data.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => { data = d; draw(); })
