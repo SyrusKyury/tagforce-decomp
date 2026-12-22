@@ -1,0 +1,8 @@
+function,configuration
+duel_teams.c/player_exists,c17
+duel_teams.c/team_exists,c17
+duel_teams.c/teams_layout_init,c17
+duel_teams.c/teams_team_of,c17
+duel_teams.c/teams_same_team,c17
+duel_teams.c/teams_opposing_team,c17
+duel_teams.c/teams_roles_validate,c17
