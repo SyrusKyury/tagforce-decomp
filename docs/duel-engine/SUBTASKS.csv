@@ -24,7 +24,7 @@ W03-C,W03,core,W03-A,duel/core/state/zones,Zones with the single-primary-locatio
 W03-D,W03,core,W03-C W03-B,duel/core/state/control,"Ownership, control and possession as separate facts",T04,ACCEPTED,
 W03-E,W03,core,W03-A,duel/core/state/handles,"EffectDefinitionId, EffectInstanceId, StatusId and ScheduleId headers",T04,ACCEPTED,
 W03-F,W03,core,W03-A,duel/core/state/ids2,"EventId, GroupId, ChainLinkId and DecisionId headers",T05,ACCEPTED,
-W03-G,W03,core,W03-C,duel/core/state/snapshots,Printed versus effective data and last-known-information snapshots that never expose hidden fields,T03 T19,PLANNED,
+W03-G,W03,core,W03-C,duel/core/state/snapshots,Printed versus effective data and last-known-information snapshots that never expose hidden fields,T03 T19,ACCEPTED,
 W03-H,W03,core,W03-C W03-B,duel/core/state/views,Immutable views filtered by viewer identity,T19,ACCEPTED,
 W03-I,W03,core,W03-F W03-B,duel/core/state/validate,"Decision validation: actor, state revision and decision id",T05,ACCEPTED,
 W03-J,W03,core,W03-A W03-C W03-I,duel/core/state/stale,Stale-reference rejection demonstration: remove and return a card to the same slot,T03 T05,ACCEPTED,
