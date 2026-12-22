@@ -127,6 +127,8 @@ static void test_hand_made_tables_do_not_bypass_validation(void)
     CHECK(LOAD(sb, &t, "h6", "return {family = 'trigger', on = 'normal_summon', observe = 5, resolve = function() end}", err) == REG_SCRIPT_REJECTED);
     CHECK(LOAD(sb, &t, "h7", "return {family = 'trigger', on = 'normal_summon', zone = 5, resolve = function() end}", err) == REG_SCRIPT_REJECTED);
     CHECK(LOAD(sb, &t, "h8", "return {family = 'trigger', on = 5, resolve = function() end}", err) == REG_SCRIPT_REJECTED);
+    const char *invalid_zone = "return {family='ignition', zone='hand\\0extra', resolve=function() end}";
+    CHECK(LOAD(sb, &t, "invalid-zone", invalid_zone, err) == REG_SCRIPT_REJECTED);
     CHECK(LOAD(sb, &t, "h9", "return {family = 'trigger', on = 'destroyed'}", err) == REG_SCRIPT_REJECTED);
     CHECK(t.count == 0u);
     CHECK(LOAD(sb, &t, "ok", "return {family = 'trigger', on = 'destroyed', observe = 'any', zone = 'graveyard', resolve = function() end}", err) == REG_OK);

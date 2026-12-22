@@ -134,7 +134,9 @@ def _distribution(key, v, spec, out):
 def validate_file(path):
     try:
         card = tomllib.loads(Path(path).read_text(encoding="utf-8"))
-    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
+    except OSError as e:
+        return [f"cannot read card.toml: {type(e).__name__}"]
+    except (ValueError, RecursionError) as e:
         return [f"not valid TOML: {e}"]
     return validate(card)
 

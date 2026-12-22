@@ -74,7 +74,13 @@ static int field_string(lua_State *L, const char *key, char *buf, size_t size)
     lua_getfield(L, -1, key);
     int ok = lua_type(L, -1) == LUA_TSTRING;
     if (ok) {
-        snprintf(buf, size, "%s", lua_tostring(L, -1));
+        /* Lua strings carry a length. Never compare a truncated prefix as a complete enum name. */
+        size_t length = 0u;
+        const char *value = lua_tolstring(L, -1, &length);
+        ok = length < size && memchr(value, '\0', length) == NULL;
+        if (ok) {
+            memcpy(buf, value, length + 1u);
+        }
     }
     lua_pop(L, 1);
     return ok;

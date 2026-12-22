@@ -30,7 +30,7 @@ def validate_pack(pack):
     for k in pack:
         if k not in known:
             out.append(f"{k}: unknown field")
-    if "schema" in pack and pack["schema"] != 1:
+    if "schema" in pack and (not _int(pack["schema"]) or pack["schema"] != 1):
         out.append("schema: unsupported schema version")
     if not (isinstance(pack.get("id"), str) and ID.fullmatch(pack["id"])):
         out.append("id: required, in the form namespace.key")
@@ -59,7 +59,8 @@ def validate_pack(pack):
             out.append(f"rarity[{i}].name: {name!r} is not one of {list(RARITIES)}")
         elif name in seen:
             out.append(f"rarity[{i}].name: {name!r} appears twice")
-        seen.add(name)
+        else:
+            seen.add(name)
         w = r.get("weight")
         if not _int(w) or not 1 <= w <= MAX_WEIGHT:
             out.append(f"rarity[{i}].weight: required integer from 1 to {MAX_WEIGHT}")
@@ -68,9 +69,10 @@ def validate_pack(pack):
 
 def validate_pack_text(text):
     try:
-        return validate_pack(tomllib.loads(text))
-    except tomllib.TOMLDecodeError as e:
+        table = tomllib.loads(text)
+    except (ValueError, RecursionError) as e:
         return [f"not valid TOML: {e}"]
+    return validate_pack(table)
 
 
 def index_distributions(cards, packs):
@@ -83,13 +85,20 @@ def index_distributions(cards, packs):
     membership = {pid: [] for pid in sorted(packs)}
     problems = []
     for cid in sorted(cards):
-        for row in cards[cid].get("distribution", []):
+        rows = cards[cid].get("distribution", [])
+        if not isinstance(rows, list):
+            problems.append((cid, None, "distribution must be a list of tables"))
+            continue
+        for row in rows:
+            if not isinstance(row, dict):
+                problems.append((cid, None, "distribution entry must be a table"))
+                continue
             pid, rarity = row.get("pack"), row.get("rarity")
-            if pid not in packs:
+            if not isinstance(pid, str) or pid not in packs:
                 problems.append((cid, pid, "unknown pack"))
                 continue
             allowed = {r["name"] for r in packs[pid]["rarity"]}
-            if rarity not in allowed:
+            if not isinstance(rarity, str) or rarity not in allowed:
                 problems.append((cid, pid, f"rarity {rarity!r} is not offered by the pack"))
                 continue
             membership[pid].append((cid, rarity))
