@@ -1,0 +1,23 @@
+name: One-time merged branch cleanup
+# Frozen candidate list. Only trusted main may execute deletion.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/branch-cleanup-once.yml', 'maintenance/branch-cleanup/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: read
+jobs:
+  cleanup:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python3 maintenance/branch-cleanup/cleanup.py --selftest
+      - name: Delete only unchanged, proven merged refs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 maintenance/branch-cleanup/cleanup.py --apply
