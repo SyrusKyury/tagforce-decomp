@@ -111,8 +111,8 @@ return Summon.contact_fusion { recipe = "fusion", consume = "shuffle_into_deck",
 
 The numbers of Tributes are those of the original game's code (`duel_08827DA4`). In the editor all this is the section *How it is Summoned*.
 
-The editor shows the card as it will look, with frames and icons of our own. *Frames and icons of your game* takes a PNG of the game's card
-frames (1017 × 303) that you have: it is used in your browser only and is never part of this project.
+The editor shows the card as it will look, with the frames and icons of the game (`duel/release/browser-solo/card_sheet.png`, © Konami,
+ripped by Phongpon).
 
 ## Effects
 

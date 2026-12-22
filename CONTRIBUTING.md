@@ -11,7 +11,8 @@ build first ([README → Getting started](README.md#getting-started)); you are r
 
 - **Never commit anything from the game**: the ISO, `extracted/`, `build/`, `asm/`, `assets/` or any
   file derived from game data. They are gitignored; keep it that way. Tools that read game data are
-  fine, their output is not.
+  fine, their output is not. One exception, chosen by the owner: `duel/release/browser-solo/card_sheet.png`, the card frames and icons
+  the card editor shows.
 - **Every change keeps the build byte-identical.** `make MODULE=<module> verify` must print
   `ALL MATCH` before you open a pull request.
 - Don't guess about behaviour. If you describe what the game does (in a comment or in `docs/`), say

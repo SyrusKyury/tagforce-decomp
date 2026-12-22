@@ -4,7 +4,7 @@ its scripts: the custom card patches) into a directory (W-demo).
 
 usage: build_demo.py OUTDIR      needs emcc: $EMSDK (default ~/opt/emsdk) or emcc already on the PATH
 Exit 0 with the files written; exit 2 and nothing written when no emcc is found, so a missing tool is never taken for a build.
-The page holds only synthetic cards (no game data): it is safe to publish. Stdlib only, Python 3.11+.
+The cards are synthetic. The one thing of the game is card_sheet.png, the frames and icons of the card editor (© Konami). Stdlib only, Python 3.11+.
 """
 import base64
 import hashlib
@@ -36,6 +36,8 @@ def copy_pages(out):
                    content / "patch-js" / "card_patch.js", content / "patch-js" / "card_writer.js"):
         shutil.copy(source, out / source.name)
     sample = base64.b64encode((HERE / "sample.tfcards").read_bytes()).decode()
+    sheet = base64.b64encode((HERE / "card_sheet.png").read_bytes()).decode()
+    (out / "card_sheet.js").write_text(f'var TF_SHEET = "{sheet}";\n', encoding="ascii")
     (out / "sample_cards.js").write_text(f'var TF_SAMPLE = "{sample}";\n', encoding="ascii")
 
 

@@ -22,11 +22,12 @@ const TFEditor = (() => {
 
   /* set: which icons (TFFace.icon) the values have. The button shows the chosen option with its icon where a browser can. */
   const options = (select, list, chosen, set) => {
-    const icons = (value) => { const e = set && TFFace.icon(set, value); return e ? [e] : []; };
+    // in a list where some have an icon the others keep its room, so that the words stay in line
+    const some = set && list.some(([value]) => TFFace.icon(set, value));
+    const icons = (value) => (some ? [TFFace.icon(set, value) || make("i", { className: "ico" })] : []);
     select.replaceChildren(make("button", { type: "button" }, document.createElement("selectedcontent")),
       ...list.map(([value, label]) => make("option", { value, selected: value === chosen }, ...icons(value), label)));
   };
-  const caption = (label, key) => { const e = key && TFFace.icon("word", key); return make("span", { className: "cap" }, ...(e ? [e] : []), label); };
 
   // ---- the card table from the fields
   function read() {
@@ -134,13 +135,13 @@ const TFEditor = (() => {
   }
 
   // ---- effects
-  const field = (label, control, key) => make("label", {}, caption(label, key), control);
+  const field = (label, control) => make("label", { textContent: label }, control);
 
   function archetypeField(label, chosen, set) {
     const e = make("input", { type: "text", value: chosen || "", maxLength: 32, autocomplete: "off", spellcheck: false, placeholder: "Any", onchange: () => set(e.value) });
     e.dataset.part = "archetype";
     e.setAttribute("list", "e-known-archetypes");
-    return field(label, e, "archetype");
+    return field(label, e);
   }
 
   function recipeForm(s, recipe) {
@@ -166,11 +167,11 @@ const TFEditor = (() => {
     };
     const timings = TFWriter.timings(card), actions = TFWriter.actions(recipe.timing, card), costs = TFWriter.costs(recipe.timing), counts = TFWriter.counts(recipe.action);
     const action = actions.find((a) => a.key === recipe.action), cost = costs.find((c) => c.key === recipe.cost);
-    box.append(field("When", choose("timing", timings, recipe.timing), "when"), field("What happens", choose("action", actions, recipe.action), "effect"));
+    box.append(field("When", choose("timing", timings, recipe.timing)), field("What happens", choose("action", actions, recipe.action)));
     if (action.amount) { box.append(number("n", action.amount, recipe.n)); }
     if (action.group) { box.append(archetypeField("Only of the archetype", recipe.archetype, (archetype) => put({ archetype }))); }
-    if (counts.length) { box.append(field("How much", choose("per", counts, recipe.per || "fixed"), "count")); }
-    if (costs.length) { box.append(field("Cost", choose("cost", costs, recipe.cost || "none"), "cost")); }
+    if (counts.length) { box.append(field("How much", choose("per", counts, recipe.per || "fixed"))); }
+    if (costs.length) { box.append(field("Cost", choose("cost", costs, recipe.cost || "none"))); }
     if (cost && cost.amount) { box.append(number("costN", cost.amount, recipe.costN)); }
     if (TFWriter.canBeOptional(recipe.timing)) {
       const e = make("input", { type: "checkbox", checked: Boolean(recipe.optional), onchange: () => put({ optional: e.checked }) });
@@ -189,23 +190,23 @@ const TFEditor = (() => {
       const e = make("select", { onchange: () => put({ when: e.value }) });
       e.dataset.part = "when";
       options(e, [["", "Whenever the materials are there"], ...Object.entries(TFWriter.SUMMON_WHENS)], recipe.when || "", "word");
-      box.append(field("When", e, "when"));
+      box.append(field("When", e));
       if (recipe.when) { box.append(make("p", { className: "muted", textContent: recipe.materials.length ? "The materials are needed too: remove them if the condition is enough." : "It needs no materials." })); }
     }
     (recipe.materials || []).forEach((m, i) => {
       const set = (change) => put({ materials: recipe.materials.map((x, k) => (k === i ? { ...x, ...change } : x)) });
-      const choose = (part, label, list, chosen, icons, key) => {
+      const choose = (part, label, list, chosen, icons) => {
         const e = make("select", { onchange: () => set({ [part]: e.value }) });
         e.dataset.part = part;
         options(e, list, String(chosen || ""), icons);
-        return field(label, e, key);
+        return field(label, e);
       };
       const row = make("div", { className: "recipe material" });
-      row.append(choose("count", "How many", Array.from({ length: TFWriter.MATERIALS_MAX - total + (m.count || 1) }, (_, k) => [String(k + 1), String(k + 1)]), m.count || 1, null, "count"));
-      if (special) { row.append(choose("zone", "From", [["", "Anywhere of these"], ...Object.entries(M)], m.zone, "word", "from")); }
+      row.append(choose("count", "How many", Array.from({ length: TFWriter.MATERIALS_MAX - total + (m.count || 1) }, (_, k) => [String(k + 1), String(k + 1)]), m.count || 1));
+      if (special) { row.append(choose("zone", "From", [["", "Anywhere of these"], ...Object.entries(M)], m.zone, "word")); }
       if (!m.original) {
         const names = known.some(([id]) => id === m.named) || !m.named ? known : [[m.named, m.named], ...known];
-        const which = choose("named", "Which monster", [["", "Any that fits"], ...names], m.named, null, "which");
+        const which = choose("named", "Which monster", [["", "Any that fits"], ...names], m.named);
         if (!names.length) { which.querySelector("select").append(make("option", { disabled: true, textContent: "Your other monsters appear here" })); }
         row.append(which);
       }
@@ -216,12 +217,12 @@ const TFEditor = (() => {
           if (ok) { set({ original: v }); } else { e.reportValidity(); }
         } });
         e.dataset.part = "original";
-        row.append(field("Or a card of the game, by number", e, "number"));
+        row.append(field("Or a card of the game, by number", e));
       }
       if (!m.named && !m.original) {
-        row.append(archetypeField("Archetype", m.archetype, (archetype) => set({ archetype })), choose("attribute", "Attribute", [["", "Any"], ...F.attribute.enum.map((a) => [a, title(a)])], m.attribute, "attribute", "attribute"),
-          choose("race", "Type", [["", "Any"], ...F.race.enum.map((r) => [r, title(r)])], m.race, "race", "race"),
-          choose("level_min", "Level", [["", "Any"], ...Array.from({ length: F.level.maximum - 1 }, (_, k) => [String(k + 2), `${k + 2} or higher`])], m.level_min, null, "level"));
+        row.append(archetypeField("Archetype", m.archetype, (archetype) => set({ archetype })), choose("attribute", "Attribute", [["", "Any"], ...F.attribute.enum.map((a) => [a, title(a)])], m.attribute, "attribute"),
+          choose("race", "Type", [["", "Any"], ...F.race.enum.map((r) => [r, title(r)])], m.race, "race"),
+          choose("level_min", "Level", [["", "Any"], ...Array.from({ length: F.level.maximum - 1 }, (_, k) => [String(k + 2), `${k + 2} or higher`])], m.level_min, "level"));
       }
       const wrap = make("div", { className: "material-row" }, row);
       if (recipe.materials.length > 1 || recipe.when) {
@@ -238,7 +239,7 @@ const TFEditor = (() => {
       const e = make("select", { onchange: () => put({ consume: e.value }) });
       e.dataset.part = "consume";
       options(e, Object.entries(TFWriter.CONSUMES), recipe.consume, "word");
-      box.append(field("What happens to them", e, "fate"));
+      box.append(field("What happens to them", e));
     }
     if ((recipe.materials || []).some((m) => m.original)) {
       box.append(make("p", { className: "muted", textContent: "A card of the game can be a material only in the game itself: the test duels here do not have it." }));
@@ -308,6 +309,7 @@ const TFEditor = (() => {
 
   function open(start, newHost) {
     host = newHost;
+    dress();
     card = { ...start.card };
     scripts = start.scripts.map(([name, text]) => ({ key: next++, name, text }));
     art = start.art;
@@ -319,7 +321,7 @@ const TFEditor = (() => {
     $("e-type").value = card.type;
     options($("e-race"), F.race.enum.map((r) => [r, title(r)]), card.race || "dragon", "race");
     options($("e-attribute"), F.attribute.enum.map((a) => [a, title(a)]), card.attribute || "light", "attribute");
-    options($("e-level"), Array.from({ length: F.level.maximum }, (_, i) => [String(i + 1), String(i + 1)]), String(card.level || 4));
+    options($("e-level"), Array.from({ length: F.level.maximum }, (_, i) => [String(i + 1), String(i + 1)]), String(card.level || 4), "level");
     options($("e-subtype"), (SUBTYPES[card.type] || SUBTYPES.spell).map((s) => [s, title(s)]), card.subtype || "normal", "subtype");
     $("e-category").value = abilities.includes("fusion") ? "fusion" : abilities.includes("ritual") ? "ritual" : "main";
     $("e-atk").value = card.atk === undefined ? 1500 : card.atk;
@@ -349,26 +351,13 @@ const TFEditor = (() => {
   }
 
   // ---- once
-  /* The lists written in the page get their icons too, and the captions of the plain fields. */
+  /* The lists written in the page get their icons when the editor opens the first time. */
   function dress() {
     [["e-type", "type"], ["e-category", "category"], ["e-summon", "word"]].forEach(([id, set]) => {
       const hidden = [...$(id).options].filter((o) => o.hidden).map((o) => o.value);
       options($(id), [...$(id).options].map((o) => [o.value, o.textContent]), $(id).value, set);
       [...$(id).options].forEach((o) => { o.hidden = hidden.includes(o.value); });
     });
-    [["e-name", "name"], ["e-type", "card"], ["e-category", "kind"], ["e-subtype", "kind"], ["e-attribute", "attribute"], ["e-race", "race"], ["e-summon", "way"], ["e-atk", "atk"], ["e-def", "def"], ["e-level", "level"], ["e-text", "text"], ["e-archetypes", "archetype"]].forEach(([id, key]) => {
-      const label = $(id).closest("label"), text = label.firstChild.textContent;
-      label.firstChild.replaceWith(caption(text, key));
-    });
-  }
-  dress();
-  /* After the graphics have changed. */
-  function redraw() {
-    if (!host) { return; }
-    dress();
-    [["e-race", "race", F.race.enum], ["e-attribute", "attribute", F.attribute.enum]].forEach(([id, set, list]) => options($(id), list.map((v) => [v, title(v)]), $(id).value, set));
-    layout();
-    show();
   }
   ["e-text", "e-atk", "e-def", "e-archetypes", "e-donor"].forEach((id) => { $(id).oninput = changed; });
   ["e-race", "e-attribute"].forEach((id) => { $(id).onchange = changed; });
@@ -398,5 +387,5 @@ const TFEditor = (() => {
   };
   addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); } });
 
-  return { open, redraw, isOpen: () => !$("editor").hidden };
+  return { open, isOpen: () => !$("editor").hidden };
 })();

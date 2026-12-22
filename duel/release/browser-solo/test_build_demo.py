@@ -60,6 +60,7 @@ class BuildDemoTests(unittest.TestCase):
                 f.write("// changed")
             build_demo.stamp_scripts(Path(tmp) / "demo")
             self.assertNotEqual(address(), before)
+            self.assertEqual(base64.b64decode(re.search(r'"([^"]+)"', (Path(tmp) / "demo" / "card_sheet.js").read_text()).group(1)), (build_demo.HERE / "card_sheet.png").read_bytes())
             sample = re.search(r'"([^"]+)"', (Path(tmp) / "demo" / "sample_cards.js").read_text()).group(1)
             self.assertEqual(base64.b64decode(sample), (build_demo.HERE / "sample.tfcards").read_bytes())
 

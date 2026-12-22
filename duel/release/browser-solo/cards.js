@@ -23,24 +23,21 @@
         try { request = indexedDB.open("tagforce-cards", 2); } catch (e) { resolve(); return; }
         request.onupgradeneeded = (e) => {
           if (e.oldVersion < 1) { request.result.createObjectStore("patches", { keyPath: "name" }); }
-          request.result.createObjectStore("settings", { keyPath: "name" });
         };
         request.onblocked = () => say("Close the other tabs of this page: they hold your cards in an older version.", true);
         request.onsuccess = () => { store.db = request.result; store.db.onversionchange = () => store.db.close(); resolve(); };
         request.onerror = () => resolve();
       });
     },
-    run(mode, work, name = "patches") {
+    run(mode, work) {
       return new Promise((resolve, reject) => {
-        const t = store.db.transaction(name, mode), request = work(t.objectStore(name));
+        const t = store.db.transaction("patches", mode), request = work(t.objectStore("patches"));
         t.oncomplete = () => resolve(request.result);
         t.onerror = t.onabort = () => reject(t.error || new Error("the browser refused to store it"));
       });
     },
     all: () => store.db ? store.run("readonly", (s) => s.getAll()) : Promise.resolve([]),
     put: (p) => store.db ? store.run("readwrite", (s) => s.put({ name: p.name, order: p.order, on: p.on, files: p.files })) : Promise.resolve(),
-    sheet: () => store.db ? store.run("readonly", (s) => s.get("card-frames"), "settings") : Promise.resolve(),
-    putSheet: (blob) => store.db ? store.run("readwrite", (s) => (blob ? s.put({ name: "card-frames", blob }) : s.delete("card-frames")), "settings") : Promise.resolve(),
     remove: (name) => store.db ? store.run("readwrite", (s) => s.delete(name)) : Promise.resolve(),
   };
 
@@ -201,22 +198,6 @@
 
   async function addFiles(list) { for (const f of list) { await add(f.name.replace(/\.(zip|tfcards)$/i, ""), readFile(f)); } }
 
-  // ---- the author's own picture of the game's frames and icons
-  async function chooseSheet(blob, keep) {
-    const note = $("g-note");
-    try {
-      await TFFace.useSheet(blob);
-      let kept = true;
-      if (keep) { try { await store.putSheet(blob); kept = store.db !== null; } catch (e) { kept = false; } }
-      note.textContent = !blob ? "" : kept ? "In use." : "In use until you close the page: this browser did not store it.";
-      note.className = "muted";
-    } catch (e) { note.textContent = "Not used: " + e.message + "."; note.className = "bad"; return; }
-    $("g-remove").hidden = !blob;
-    if (keep) { TFEditor.redraw(); }
-  }
-  $("g-file").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) { chooseSheet(f, true); } };
-  $("g-remove").onclick = () => chooseSheet(null, true);
-
   // ---- drawing
   function row(p) {
     const { cards } = p.opened.catalog, pictures = Object.keys(p.opened.art).length;
@@ -357,8 +338,7 @@
     engine = await createSolo();
     sample = TFPatch.decode(Uint8Array.from(atob(TF_SAMPLE), (c) => c.charCodeAt(0)));
     await store.open();
-    const own = await store.sheet().catch(() => null);
-    if (own) { await chooseSheet(own.blob, false); }
+    await TFFace.ready.catch(() => {});                 // without its graphics the page still works
     const lost = [];
     for (const p of (await store.all()).sort((a, b) => a.order - b.order)) {
       try { patches.push({ ...p, opened: TFPatch.open(p.files) }); } catch (e) { lost.push(p.name + ": " + e.message); }

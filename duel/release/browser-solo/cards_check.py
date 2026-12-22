@@ -246,18 +246,12 @@ def editor(page, tmp):
     page.cdp.call("Emulation.clearDeviceMetricsOverride")
     fill("e-text", "Prima riga\nSeconda riga")
     preview("Seconda riga")
-    inked = "(() => { const c = document.querySelector('#e-preview .face'), d = c.getContext('2d').getImageData(0, 0, 324, 462).data; return [c.width, c.height, d[4 * (324 * 60 + 20)], d[4 * (324 * 60 + 20) + 2]].join(); })()"
-    ours = ev(inked)
-    page.expect("the preview is a whole card", ours.startswith("324,462,") and ev("document.querySelector('#e-preview .face').getAttribute('aria-label')") == 'Volpe "Rossa", as a card')
-    page.expect("the lists have icons", ev("[...document.querySelectorAll('#e-race option, #e-attribute option')].every(o => o.querySelector('.ico'))")
+    inked = "(() => { const c = document.querySelector('#e-preview .face'), g = c.getContext('2d'), at = (x, y) => [...g.getImageData(x * 3, y * 3, 1, 1).data].slice(0, 3); return JSON.stringify([c.width, c.height, at(8, 70), at(90, 22)]); })()"
+    drawn = json.loads(ev(inked))
+    page.expect("the preview is a whole card with the frame of its kind", drawn[:2] == [324, 462] and drawn[2][0] > drawn[2][1] > drawn[2][2]
+                and ev("document.querySelector('#e-preview .face').getAttribute('aria-label')") == 'Volpe "Rossa", as a card', str(drawn))
+    page.expect("types, attributes and levels have the icons of the game", ev("[...document.querySelectorAll('#e-race option, #e-attribute option, #e-level option')].every(o => o.querySelector('.ico').style.backgroundImage)")
                 and ev("document.querySelector('#e-race option').textContent") == "Aqua")
-    for name, size, said in (("wrong.png", (300, 200), "Not used: the picture is 300 × 200"), ("sheet.png", (1017, 303), "In use.")):
-        (Path(tmp) / name).write_bytes(png(*size, (10, 20, 200), (10, 20, 200)))
-        root = page.cdp.call("DOM.getDocument")["root"]["nodeId"]
-        ev("document.getElementById('g-note').textContent = ''")
-        page.cdp.call("DOM.setFileInputFiles", files=[str(Path(tmp) / name)], nodeId=page.cdp.call("DOM.querySelector", nodeId=root, selector="#g-file")["nodeId"])
-        page.expect("the author's own graphics: " + said, said in wait("document.getElementById('g-note').textContent"), page.text("#g-note"))
-    page.expect("they are used for the card and the icons", ev(inked) == "324,462,10,200" and ev("document.querySelectorAll('#e-race .ico.sheet').length") == 21, ev(inked) + str(ev("document.querySelectorAll('#e-race .ico.sheet').length")))
     fill("e-donor", "12")
     click("#e-form button[type=submit]")
     page.expect("a wrong number for the effect of a card of the game is explained and not saved", "four digits" in wait("document.getElementById('e-message').textContent") and not ev("document.getElementById('editor').hidden"))
@@ -267,9 +261,6 @@ def editor(page, tmp):
 
     page.load()
     page.expect("it is there after a reload, with its picture", 'Volpe "Rossa"' in page.text("#cards") and wait("document.querySelectorAll('#cards .face[data-picture=shown]').length") == 1)
-    page.expect("the graphics are still there after a reload", ev("TFFace.sheet"))
-    ev("document.getElementById('g-remove').click()")
-    page.expect("and can be taken away", wait("!TFFace.sheet"))
     result = page.duels(30)
     page.expect("it plays", result == "30 duels played, no script failed.", result)
     click("#cards button", "Edit")

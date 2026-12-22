@@ -38,7 +38,7 @@ jobs:
       - run: python3 tools/progress_site.py build --repo "$GITHUB_REPOSITORY" --out _site
         env:
           GITHUB_TOKEN: ${{ github.token }}
-      # The synthetic duel page (no game data) as /demo/. A failure here must not stop the progress site: the steps are optional.
+      # The synthetic duel page and the card editor as /demo/. A failure here must not stop the progress site: the steps are optional.
       - name: Install emsdk
         id: emsdk
         continue-on-error: true

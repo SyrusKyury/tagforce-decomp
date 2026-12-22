@@ -24,6 +24,7 @@
   header, main { width: min(1080px, 100% - 32px); margin: 0 auto; }
   header { padding: 40px 0 0; }
   main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px; padding: 28px 0 56px; }
+  footer { width: min(1080px, 100% - 32px); margin: 0 auto; padding: 0 0 32px; font-size: 13px; color: var(--muted); }
   h1, h2, h3 { margin: 0; letter-spacing: -.015em; }
   h1 { font-size: clamp(30px, 5vw, 44px); font-weight: 680; }
   h2 { font-size: 18px; margin-bottom: 10px; }
@@ -95,10 +96,8 @@
   #editor input[type=number] { width: 100%; }
   .face { width: 100%; display: block; aspect-ratio: 108 / 154; border-radius: 6px; }
   .tile .face { margin-bottom: 4px; }
-  .ico { font-style: normal; display: inline-block; width: 17px; height: 17px; line-height: 17px; font-size: 14px; text-align: center; flex: none; vertical-align: -3px; overflow: hidden; }
-  .ico::before { content: attr(data-ico); }
-  .ico.sheet { image-rendering: pixelated; }
-  .cap { display: inline-flex; gap: 6px; align-items: center; }
+  .ico { display: inline-block; width: 17px; height: 17px; flex: none; vertical-align: -3px; image-rendering: pixelated; }
+  selectedcontent .ico:not([style]) { display: none; }
   /* browsers that can draw the list themselves show the icons in it; the others show the plain list */
   @supports (appearance: base-select) {
     #editor select, #editor select::picker(select) { appearance: base-select; }
@@ -185,16 +184,6 @@
           <button id="e-delete" type="button">Delete card</button>
         </div>
         <p id="e-message" class="bad" role="alert"></p>
-        <details id="g-box"><summary>Frames and icons of your game</summary>
-          <div class="more">
-            <p class="muted">Have a picture of the game's card frames (a PNG of 1017 × 303)? Choose it and the cards look as in the game. It stays in this browser.</p>
-            <div class="actions">
-              <label class="pick">Choose the PNG<input id="g-file" type="file" accept="image/png"></label>
-              <button id="g-remove" type="button" hidden>Remove it</button>
-            </div>
-            <p id="g-note" class="muted" role="status"></p>
-          </div>
-        </details>
       </div>
     </form>
   </section>
@@ -237,11 +226,13 @@
     <details id="last" hidden><summary>Last duel in detail</summary><pre id="out"></pre></details>
   </section>
 </main>
+<footer>Card frames and icons from Yu-Gi-Oh! GX Tag Force, © Konami, ripped by Phongpon. A fan project, not connected with Konami.</footer>
 <script src="compile_catalog.js"></script>
 <script src="card_patch.js"></script>
 <script src="sample_cards.js"></script>
 <script src="solo.js"></script>
 <script src="card_writer.js"></script>
+<script src="card_sheet.js"></script>
 <script src="card_face.js"></script>
 <script src="editor.js"></script>
 <script src="cards.js"></script>
