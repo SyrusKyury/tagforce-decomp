@@ -1,0 +1,9 @@
+function,configuration
+media_formats.c/media_crc32,c17
+media_formats.c/be32,c17
+media_formats.c/bad,c17
+media_formats.c/color_depth_ok,c17
+media_formats.c/type_letters,c17
+media_formats.c/probe_png,c17
+media_formats.c/probe_jpeg,c17
+media_formats.c/media_probe,c17
