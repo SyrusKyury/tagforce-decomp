@@ -165,16 +165,6 @@ static char work[CKPT_WORK_SIZE];
 static CrashHost host;
 static Fake fake;
 
-/* Finding U-W11I-1: a duel finished by turn_play leaves the inactive pending decision with its old id, actor and revision, which
- * checkpoint_restore refuses as inconsistent (an inactive decision must be all zero). The two parts were accepted separately; the
- * stale fields are cleared here, in the test copy, so that this part tests what it claims. */
-static void settle(DuelCore *c)
-{
-    if (!c->pending.active) {
-        memset(&c->pending, 0, sizeof c->pending);
-    }
-}
-
 static const uint8_t ANSWERS[] = {TURN_ANSWER_NEXT, TURN_ANSWER_NEXT, TURN_ANSWER_END_TURN};
 
 static void start(Fake *f, uint32_t max_restarts)
@@ -295,7 +285,6 @@ static void test_the_save_is_intact_when_the_worker_crashes_around_it(void)
     uint32_t id;
     memset(&mem, 0, sizeof mem);
     CHECK(turn_play(11u, 2u, ANSWERS, 3u, &core, &res) == TURN_OK);
-    settle(&core);
     CHECK(checkpoint_write(&st, "duel.ckpt", &core, work, sizeof work, hex1) == CKPT_OK);
     start(&fake, 2u);
     fake.crash_every = 1;
@@ -321,10 +310,8 @@ static void test_an_interrupted_save_keeps_the_previous_one_whatever_the_worker_
     TurnResult res2;
     memset(&mem, 0, sizeof mem);
     CHECK(turn_play(11u, 2u, ANSWERS, 3u, &core, &res) == TURN_OK);
-    settle(&core);
     CHECK(checkpoint_write(&st, "duel.ckpt", &core, work, sizeof work, hex) == CKPT_OK);
     CHECK(turn_play(12u, 3u, ANSWERS, 3u, &other, &res2) == TURN_OK && res2.digest != res.digest);
-    settle(&other);
     start(&fake, 2u);
     fake.crash_every = 3;
     mem.fail_write = 1;                                     /* the second save is interrupted */

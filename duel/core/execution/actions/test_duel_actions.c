@@ -59,6 +59,7 @@ static void test_accepted_action_is_journaled_and_closes_the_decision(void)
     CHECK(journal_count(&core.journal) == 1u && journal_get(&core.journal, 0u, &e) == JOURNAL_OK);
     CHECK(e.kind == ACTION_EVENT_KIND && e.actor == 1u && e.value[0] == 5u && e.value[1] == 7u);
     CHECK(core.revision == 2u && !core.pending.active);
+    CHECK(core.pending.id.value == 0u && core.pending.revision == 0u && core.pending.actor.value == 0u);   /* all zero when inactive */
     PASS("an_accepted_action_is_one_event_and_closes_the_decision");
 }
 

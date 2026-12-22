@@ -76,5 +76,8 @@ SubmitStatus duel_submit(DuelCore *core, const SubmittedDecision *who, const Act
     }
     core->revision += 1u;
     core->pending.active = false;
+    core->pending.id.value = 0u;            /* an inactive decision is all zero: checkpoint_restore requires it (U-W11I-1) */
+    core->pending.revision = 0u;
+    core->pending.actor.value = 0u;
     return SUBMIT_OK;
 }
