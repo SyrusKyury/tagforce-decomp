@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-15]
+        os: [ubuntu-latest, windows-latest, macos-15]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -30,8 +30,36 @@ jobs:
       - name: Run every duel suite
         shell: bash
         run: python duel/release/linux/matrix.py --json "matrix-${{ runner.os }}.json"
+      - name: Acceptance evidence (slice transcript and report)
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p acceptance/${{ runner.os }}
+          cp "matrix-${{ runner.os }}.json" acceptance/${{ runner.os }}/matrix.json
+          python duel/release/acceptance/slice_transcript.py acceptance/${{ runner.os }}/slice.txt
+          python duel/release/report-generator/report.py --matrix acceptance/${{ runner.os }}/matrix.json --slice acceptance/${{ runner.os }}/slice.txt --out acceptance/${{ runner.os }}/report.md
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: duel-matrix-${{ runner.os }}
-          path: matrix-${{ runner.os }}.json
+          path: acceptance/${{ runner.os }}
+  compare:
+    needs: matrix
+    if: ${{ always() }}          # a hosted runner that is never assigned (seen on macOS) must not hide the other platforms
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: duel-matrix-*
+          path: platforms
+      - name: Compare the platforms
+        shell: bash
+        run: |
+          for os in Linux Windows macOS; do
+            [ -d "platforms/duel-matrix-$os" ] || echo "NOT RUN: $os (no artifact: the job failed or never got a runner)"
+          done
+          python duel/release/acceptance/compare.py platforms/duel-matrix-*
