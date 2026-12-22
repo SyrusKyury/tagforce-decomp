@@ -171,15 +171,22 @@ static void test_limits_and_arguments(void)
     CHECK(accept_submit(&s, &w, NULL, &r, NULL) == ACCEPT_INVALID_ARGUMENT);
     CHECK(accept_open_decision(NULL, (DecisionId){1u}, (PlayerId){0u}) == SUBMIT_INVALID_ARGUMENT);
     accept_init(NULL);
-    /* a full journal refuses the commit and nothing changes */
+    /* A separate writer fills the journal after the decision opens. */
     accept_init(&s);
+    open(5u, 1u);
     for (uint32_t i = 0u; i < JOURNAL_CAPACITY; i++) {
         CHECK(journal_begin(&s.core.journal) == JOURNAL_OK && journal_append(&s.core.journal, 9u, 0u, 0u, 0u, NULL) == JOURNAL_OK &&
               journal_commit(&s.core.journal) == JOURNAL_OK);
     }
-    open(5u, 1u);
     before = s;
     CHECK(accept_submit(&s, &w, &a, &r, NULL) == ACCEPT_JOURNAL_ERROR && same_state(&before, &s));
+
+    /* A journal that is already full must prevent opening in the first place. */
+    accept_init(&s);
+    s.core.journal = before.core.journal;
+    before = s;
+    CHECK(accept_open_decision(&s, (DecisionId){5u}, (PlayerId){1u}) == SUBMIT_JOURNAL_ERROR);
+    CHECK(same_state(&before, &s));
     PASS("an_exhausted_counter_a_full_journal_and_null_arguments_change_nothing");
 }
 

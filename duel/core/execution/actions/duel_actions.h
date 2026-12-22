@@ -43,6 +43,9 @@ typedef enum SubmitStatus {
 /* Empties the core: no events, no decision, revision 0. */
 void core_init(DuelCore *core);
 
+/* Check before committing a rule. Include staged events and leave room for the answer. */
+SubmitStatus core_check_decision(const DuelCore *core, DecisionId id);
+
 /* Opens a decision for `actor`. The decision id must be valid and no decision may be open. Bumps the revision. */
 SubmitStatus core_open_decision(DuelCore *core, DecisionId id, PlayerId actor);
 

@@ -133,15 +133,16 @@ static void reset_mem(void)
 static void make_core(uint32_t events, int pending)
 {
     core_init(&core);
-    for (uint32_t i = 0u; i < events; i++) {
-        CHECK(journal_begin(&core.journal) == JOURNAL_OK);
-        CHECK(journal_append(&core.journal, 1u, (uint8_t)(i % 2u), i, 4000000000u + i, NULL) == JOURNAL_OK);
-        CHECK(journal_commit(&core.journal) == JOURNAL_OK);
-    }
+    /* Exercise full legacy checkpoints by opening before the final journal slots fill. */
     if (pending) {
         DecisionId d = {7u};
         PlayerId p = {1u};
         CHECK(core_open_decision(&core, d, p) == SUBMIT_OK);
+    }
+    for (uint32_t i = 0u; i < events; i++) {
+        CHECK(journal_begin(&core.journal) == JOURNAL_OK);
+        CHECK(journal_append(&core.journal, 1u, (uint8_t)(i % 2u), i, 4000000000u + i, NULL) == JOURNAL_OK);
+        CHECK(journal_commit(&core.journal) == JOURNAL_OK);
     }
 }
 

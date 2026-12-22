@@ -19,7 +19,7 @@ static StepResult adapt(StepContext *ctx)
     if (r != STEP_DONE) {
         return r;
     }
-    if (a->out.next == RULE_NEED_DECISION && (!decision_id_valid(a->out.decision) || a->core->revision == UINT32_MAX)) {
+    if (a->out.next == RULE_NEED_DECISION && core_check_decision(a->core, a->out.decision) != SUBMIT_OK) {
         return STEP_FAULT;
     }
     if (a->out.next != RULE_CONTINUE && a->out.next != RULE_NEED_DECISION && a->out.next != RULE_FINISHED) {

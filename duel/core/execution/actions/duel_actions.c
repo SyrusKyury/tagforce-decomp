@@ -15,13 +15,27 @@ void core_init(DuelCore *core)
     core->revision = 0u;
 }
 
-SubmitStatus core_open_decision(DuelCore *core, DecisionId id, PlayerId actor)
+SubmitStatus core_check_decision(const DuelCore *core, DecisionId id)
 {
     if (core == NULL || !decision_id_valid(id) || core->pending.active) {
         return SUBMIT_INVALID_ARGUMENT;
     }
-    if (core->revision == UINT32_MAX) {
+    /* Opening and submitting each advance the revision once. */
+    if (core->revision >= UINT32_MAX - 1u) {
         return SUBMIT_REVISION_LIMIT;
+    }
+    const Journal *journal = &core->journal;
+    if (journal->committed + journal->staged >= JOURNAL_CAPACITY || journal->ids.last == UINT32_MAX) {
+        return SUBMIT_JOURNAL_ERROR;
+    }
+    return SUBMIT_OK;
+}
+
+SubmitStatus core_open_decision(DuelCore *core, DecisionId id, PlayerId actor)
+{
+    SubmitStatus status = core_check_decision(core, id);
+    if (status != SUBMIT_OK) {
+        return status;
     }
     core->revision += 1u;
     core->pending.active = true;
