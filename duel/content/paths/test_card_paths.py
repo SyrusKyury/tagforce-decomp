@@ -66,9 +66,20 @@ class FolderTests(unittest.TestCase):
         self.assertTrue(any("unknown file" in x for x in w))
         self.assertNotIn("sub/effect-x.lua", roles)
 
-    def test_ambiguous_media_is_an_error(self):
-        e, _, _ = cp.check_folder(ok("card.toml", "artwork.png", "artwork.jpg"))
-        self.assertTrue(any("more than one artwork" in x for x in e))
+    def test_ambiguous_media_is_a_warning_that_drops_the_media_and_keeps_the_card(self):
+        e, w, roles = cp.check_folder(ok("card.toml", "artwork.png", "artwork.jpg", "summon.mp4", "effect-x.lua"))
+        self.assertEqual(e, [])
+        self.assertTrue(any("more than one artwork" in x for x in w))
+        self.assertNotIn("artwork.png", roles)
+        self.assertNotIn("artwork.jpg", roles)
+        self.assertIn("summon.mp4", roles)                    # a single clip is not ambiguous
+        self.assertIn("card.toml", roles)
+
+    def test_two_clips_of_one_kind_drop_only_that_kind(self):
+        e, w, roles = cp.check_folder(ok("card.toml", "summon.mp4", "summon.webm", "attack.mp4"))
+        self.assertEqual(e, [])
+        self.assertTrue(any("more than one summon-clip" in x for x in w))
+        self.assertEqual(sorted(roles), ["attack.mp4", "card.toml"])
 
     def test_size_and_count_limits(self):
         e, _, _ = cp.check_folder(ok("card.toml", "artwork.png"), sizes={"artwork.png": cp.MAX_FILE_BYTES + 1})

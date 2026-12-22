@@ -65,7 +65,8 @@ def check_folder(entries, sizes=None):
     """entries: list of (path, kind). Returns (errors, warnings, roles) where roles maps path to its role.
 
     Errors reject the folder (traversal, a link, a collision after folding, a missing card.toml, ambiguous script keys,
-    limits). Warnings are unknown files, which are kept out of the definition but do not fail it.
+    limits). Warnings are unknown files and ambiguous media (more than one artwork or clip: none of them is used), which are
+    kept out of the definition but do not fail it.
     """
     errors, warnings, roles = [], [], {}
     sizes = sizes or {}
@@ -115,6 +116,8 @@ def check_folder(entries, sizes=None):
                 errors.append(f"ambiguous {kind} key {k!r}: {sorted(paths)}")
     for role in ("artwork", "summon-clip", "attack-clip"):
         paths = sorted(p for p, r in roles.items() if r[0] == role)
-        if len(paths) > 1:
-            errors.append(f"more than one {role}: {paths}")
+        if len(paths) > 1:   # contract C04: ambiguous media is dropped, the gameplay of the card is kept
+            warnings.append(f"more than one {role}: {paths}; none is used")
+            for p in paths:
+                del roles[p]
     return errors, warnings, roles

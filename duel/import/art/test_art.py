@@ -148,12 +148,12 @@ class ArtTests(unittest.TestCase):
         a.set_artwork(self.card, jpeg())                      # retrying finishes the change
         self.assertEqual([p.name for p in a.artwork_files(self.card)], ["artwork.jpg"])
 
-    def test_two_artwork_files_reject_the_whole_card_in_the_scan_which_is_why_this_module_never_leaves_two(self):
+    def test_two_artwork_files_keep_the_card_and_drop_the_art_in_the_scan(self):
         a.set_artwork(self.card, png(1, 1))
         (self.card / "artwork.jpg").write_bytes(jpeg())          # made by hand, not by set_artwork
         res = scan.discover(self.root)
-        self.assertEqual([c["entry"]["id"] for c in res["cards"]], ["original.4008"])
-        self.assertIn("more than one artwork", res["rejected"][0][1][0]["observed"])
+        self.assertEqual([c["entry"]["id"] for c in res["cards"]], ["original.4007", "original.4008"])
+        self.assertEqual(res["rejected"], [])
 
     def test_a_crash_while_writing_leaves_the_old_art_and_a_temporary_file_outside_the_card(self):
         a.set_artwork(self.card, png(1, 1))

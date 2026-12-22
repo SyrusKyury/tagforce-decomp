@@ -74,7 +74,6 @@ GAPS = [
     ("U-W13G-1", "Original monster effects are migrated as opaque original code; running each one is not shown."),
     ("U-W13H-1", "Spell and trap behavior is not bound or verified by the migration."),
     ("U-W13F-1", "Rarity, password and genre of imported cards are dropped."),
-    ("U-W13I-1", "Two artwork files in a card folder reject the whole card, which differs from contract C04."),
     ("U-W09J-1", "No real capture of the original game exists: histories are engine-generated regression evidence, not fidelity."),
     ("U-W05E-1", "On Windows the checkpoint replace is remove-then-rename, not atomic."),
     ("U-W11D-1", "Media budgets are test values, not recommended settings."),

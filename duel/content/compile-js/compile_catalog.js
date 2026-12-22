@@ -550,7 +550,8 @@
       Object.keys(keys).forEach(function (k) { if (keys[k] > 1) { errors.push("ambiguous " + kind + " key " + k); } });
     });
     ["artwork", "summon-clip", "attack-clip"].forEach(function (role) {
-      if (names.filter(function (p) { return roles[p][0] === role; }).length > 1) { errors.push("more than one " + role); }
+      var same = names.filter(function (p) { return roles[p] && roles[p][0] === role; });
+      if (same.length > 1) { same.forEach(function (p) { delete roles[p]; }); }   // C04: ambiguous media is dropped, the card stays
     });
     return { errors: errors, roles: roles };
   }
