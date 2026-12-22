@@ -1,0 +1,7 @@
+function,configuration,test,contract,counterexample
+media_crash.c/crash_host_init,c17,a_worker_that_cannot_start_leaves_a_host_without_media,Starts the worker; spawn failure leaves a disabled worker and the host runs,a failed spawn aborting the host
+media_crash.c/crash_host_frame,c17,a_worker_that_keeps_crashing_never_stops_the_frames,One non-blocking frame; crashes bounded by restarts then DISABLED; timeouts counted,a frame waiting for a dead worker
+media_crash.c/crash_host_request,c17,a_worker_error_and_an_oversized_reply_fail_the_request_not_the_host,"UNAVAILABLE when not running, REFUSED above limits, OK otherwise",a request sent to a disabled worker
+media_crash.c/crash_host_reply,c17,a_hung_worker_times_the_request_out_and_the_host_goes_on,Late or foreign replies ignored,a late reply reviving a timed out request
+media_crash.c/crash_host_result,c17,a_healthy_worker_answers_and_the_result_is_done,"PENDING, DONE or FAILED; finished slot released",a failed request reported as done
+media_crash.c/crash_host_new_duel,c17,a_new_duel_brings_a_disabled_worker_back,Forgets crash history and restarts the worker,a worker disabled for the whole session
