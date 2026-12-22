@@ -1,0 +1,8 @@
+function,configuration,test,contract,counterexample
+duel_targets.c/targets_init,c17,declaring_is_bounded_and_bad_arguments_or_policy_are_refused,NULL safe,Crash
+duel_targets.c/targets_declare,c17,declaring_is_bounded_and_bad_arguments_or_policy_are_refused,"Bounded, zero ref refused",Overflow
+duel_targets.c/targets_recheck,c17,when_every_target_is_still_there_the_effect_resolves_for_all,All present resolves,False fizzle
+duel_targets.c/targets_recheck,c17,under_the_all_policy_one_missing_target_stops_the_effect,ALL policy fizzles,Partial resolve
+duel_targets.c/targets_recheck,c17,under_the_survivors_policy_the_effect_goes_on_until_none_is_left,SURVIVORS goes on,Fizzle too early
+duel_targets.c/targets_recheck,c17,a_new_card_or_a_new_incarnation_in_the_slot_is_never_taken_for_the_target,Never redirected to new occupant,Redirect to new card
+duel_targets.c/targets_recheck,c17,declaring_is_bounded_and_bad_arguments_or_policy_are_refused,Arguments and policy,Crash
