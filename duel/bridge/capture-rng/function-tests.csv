@@ -1,0 +1,12 @@
+function,configuration,test,contract,counterexample
+duel_rngcap.c/rngcap_init,c17,bad_arguments_are_refused_before_the_host_is_called,Zeroed capture,Stale state
+duel_rngcap.c/rngcap_init,c17,records_keep_cursor_bound_and_value_in_order,Zeroed capture,Stale state
+duel_rngcap.c/rngcap_draw,c17,capture_does_not_change_values_or_call_count,"Host called once, value unchanged, record after",Value or call count altered
+duel_rngcap.c/rngcap_draw,c17,records_keep_cursor_bound_and_value_in_order,"Host called once, value unchanged, record after",Value or call count altered
+duel_rngcap.c/rngcap_draw,c17,a_failed_draw_is_not_a_draw,"Host called once, value unchanged, record after",Value or call count altered
+duel_rngcap.c/rngcap_draw,c17,a_full_buffer_drops_records_but_keeps_drawing_and_counting,"Host called once, value unchanged, record after",Value or call count altered
+duel_rngcap.c/rngcap_draw,c17,bad_arguments_are_refused_before_the_host_is_called,"Host called once, value unchanged, record after",Value or call count altered
+duel_rngcap.c/is_digest,c17,a_record_formats_as_a_trace_line,64 lowercase hex,Malformed hash in trace
+duel_rngcap.c/is_digest,c17,format_refuses_bad_input_and_short_buffers,64 lowercase hex,Malformed hash in trace
+duel_rngcap.c/rngcap_format,c17,a_record_formats_as_a_trace_line,Valid trace rng line,Invalid line written
+duel_rngcap.c/rngcap_format,c17,format_refuses_bad_input_and_short_buffers,Valid trace rng line,Invalid line written
