@@ -17,7 +17,7 @@ W02-D,W02,trace,W02-B,duel/trace/hash,Canonical state hash: definition and a ref
 W02-E,W02,trace,W02-B W02-C,duel/trace/diff,"First-difference core: field, sequence, expected and actual value",T01 T05,ACCEPTED,
 W02-F,W02,trace,W02-E,duel/trace/report,Report format with the smallest reproducing decision prefix and a masked public summary,T05 T22,ACCEPTED,
 W02-G,W02,trace,W02-E,duel/trace/fixtures,"Two synthetic traces that differ at exactly one known field, with the expected report",T05,ACCEPTED,
-W02-H,W02,trace,W02-F,duel/trace/classes,"Classification of unvisited path, unsupported mechanic, execution fault and confirmed divergence",T01 T22,PLANNED,
+W02-H,W02,trace,W02-F,duel/trace/classes,"Classification of unvisited path, unsupported mechanic, execution fault and confirmed divergence",T01 T22,ACCEPTED,
 W03-A,W03,core,W02-B,duel/core/state/ids,"DefinitionId, InstanceId and IncarnationId; instances are never reused within a duel",T03,ACCEPTED,
 W03-B,W03,core,W02-B,duel/core/state/teams,"PlayerId and TeamId; chooser, current participant, controller, affected player and affected team as separate fields",T19,ACCEPTED,
 W03-C,W03,core,W03-A,duel/core/state/zones,Zones with the single-primary-location invariant,T03,ACCEPTED,
