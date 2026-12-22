@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-/* Test helper of card_writer.js: write_all.js OUTPUT_DIR writes one card for every combination of choices the editor offers. */
+/* Test helper of card_writer.js: write_all.js OUTPUT_DIR writes one card for every combination of choices the editor offers,
+ * and one for each way to Summon a monster. */
 "use strict";
 const fs = require("fs"), path = require("path"), w = require("./card_writer.js");
 const kinds = [{ type: "monster" }];
@@ -23,6 +24,27 @@ for (const kind of kinds) {
         n++;
       } } }
     }
+  }
+}
+// the ways to Summon a monster
+const named = "all.c0000", ways = [
+  { summon: "special" }, { summon: "special", materials: [{ zone: "hand", attribute: "dark" }, { zone: "monster", race: "dragon", level_min: 3 }], consume: "send_to_graveyard" },
+  { summon: "special", materials: [{ named, zone: "graveyard" }, { count: 2 }], consume: "shuffle_into_deck" },
+  { summon: "fusion" }, { summon: "fusion", materials: [{ named }, { count: 4, attribute: "light" }] }];
+for (const way of ways) {
+  for (const contact of way.summon === "fusion" ? [null, "banish", "shuffle_into_deck", "send_to_graveyard"] : [null]) {
+    const files = [w.normalizeSummon(way), ...(contact ? [w.normalizeSummon({ summon: "contact", consume: contact })] : [])];
+    const card = { id: "all.s" + String(n).padStart(4, "0"), name: "Summon " + n, type: "monster", race: "dragon", attribute: "light", level: 8, atk: 2500, def: 2000,
+      abilities: [way.summon === "fusion" ? "fusion" : "normal"], ...(way.summon === "special" ? { summon: { normal: false, special: "restricted" } } : {}) };
+    const dir = path.join(process.argv[2], card.id.slice(4));
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, "card.toml"), w.toToml(card));
+    for (const r of files) {
+      const lua = w.build(r);
+      if (JSON.stringify(w.parse(lua)) !== JSON.stringify(r)) { throw new Error("does not read back: " + lua); }
+      fs.writeFileSync(path.join(dir, w.SUMMONS[r.summon].file), lua);
+    }
+    n++;
   }
 }
 console.log(n);

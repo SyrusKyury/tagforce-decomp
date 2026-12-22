@@ -78,10 +78,15 @@
   input[type=text], textarea { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; min-height: 40px; width: 100%; }
   #editor select { width: 100%; }
   textarea { resize: vertical; }
-  #e-scripts { list-style: none; margin: 0; padding: 0; }
-  #e-scripts:not(:empty) { margin-bottom: 14px; }
-  #e-scripts li { border-top: 1px solid var(--line); padding: 14px 0 18px; }
-  #e-scripts textarea { font: 13px/1.5 ui-monospace, monospace; margin-top: 6px; }
+  .scripts { list-style: none; margin: 0; padding: 0; }
+  .scripts:not(:empty) { margin-bottom: 14px; }
+  .scripts li { border-top: 1px solid var(--line); padding: 14px 0 18px; }
+  .scripts textarea { font: 13px/1.5 ui-monospace, monospace; margin-top: 6px; }
+  #e-summon-help { margin: 8px 0 14px; }
+  #e-contact-box { margin-bottom: 14px; }
+  #e-summons li > div > label { margin-top: 14px; }
+  .material-row { display: flex; gap: 14px; align-items: end; margin-bottom: 14px; }
+  .material { flex: 1; grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr)); }
   .script-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
   .script-head h4 { margin: 0 auto 0 0; font-size: 15px; }
   .recipe { display: grid; gap: 12px 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
@@ -124,17 +129,28 @@
           </div>
           <p id="e-art-note" class="muted" role="status"></p>
         </div>
+        <div class="monster">
+          <h3>How it is Summoned</h3>
+          <label id="e-summon-way">Way<select id="e-summon">
+            <option value="normal">Normal Summon</option>
+            <option value="both">Normal Summon, or its own way</option>
+            <option value="own">Only its own way</option>
+            <option value="effect">Only by effects of other cards</option>
+            <option value="written" hidden>As written in card.toml</option>
+          </select></label>
+          <p id="e-summon-help" class="muted"></p>
+          <label id="e-contact-box" class="check"><input id="e-contact" type="checkbox">Also without a Fusion Spell, with the materials on your field</label>
+          <ul id="e-summons" class="scripts"></ul>
+        </div>
         <div>
           <h3>Effects</h3>
-          <ul id="e-scripts"></ul>
+          <ul id="e-scripts" class="scripts"></ul>
           <button id="e-add" type="button">Add an effect</button>
         </div>
         <details id="e-more"><summary>More options</summary>
           <div class="more">
             <label>Card id<input id="e-id" type="text" maxlength="96" autocomplete="off" spellcheck="false"></label>
             <label>Archetypes, separated by commas<input id="e-archetypes" type="text" autocomplete="off" spellcheck="false"></label>
-            <label class="check monster"><input id="e-no-summon" type="checkbox">Cannot be Normal Summoned or Set</label>
-            <label class="check monster"><input id="e-restricted" type="checkbox">Must first be Summoned in its own way</label>
             <label class="monster">Use the effect of a card of the game, by its number (4000 to 6956; only in the game itself, leave empty for none)<input id="e-donor" type="text" inputmode="numeric" maxlength="4" autocomplete="off" spellcheck="false"></label>
           </div>
         </details>

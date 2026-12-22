@@ -105,6 +105,13 @@
     return f ? f.path.split("/").slice(0, -1).join("/") : null;
   }
 
+  /* The monsters of the patches that are on, without the one being edited: what a material can name. */
+  function monsters(not) {
+    const byId = new Map();
+    patches.filter((p) => p.on).forEach((p) => p.opened.catalog.cards.forEach((c) => { if (c.head[0] === 1 && c.id !== not) { byId.set(c.id, c.name); } }));
+    return [...byId].sort((a, b) => a[1].localeCompare(b[1]));
+  }
+
   function edit(patch, id) {
     const name = patch ? patch.name : MINE;
     let files = patch ? patch.files : (patches.find((p) => p.name === MINE) || { files: [] }).files, folder = id ? folderOf(files, id) : null;
@@ -142,6 +149,7 @@
       donor: ((inside.find((f) => f.path === "original-effect.txt") || {}).bytes ? new TextDecoder().decode(inside.find((f) => f.path === "original-effect.txt").bytes).trim() : ""),
     }, {
       check: checkDraft,
+      cards: () => monsters(id),
       preview: (draft, why) => tile(cardLike(draft.card), draft.art, why === null ? { state: "deck" } : { state: "problem", why }),
       save: async (draft) => {
         if (!draft.card.name) { throw new Error("Give the card a name first."); }

@@ -50,6 +50,18 @@ class CardWriterTests(unittest.TestCase):
         for given, want in ((0, 500), (-5, 100), (10 ** 9, 10000), ("abc", 500), (250.4, 250)):
             self.assertEqual(call("w.normalize(a[0], a[1])", monster, {"timing": "summon", "action": "damage", "n": given})["n"], want)
 
+    def test_a_way_to_summon_is_bounded_and_reads_back(self):
+        given = {"summon": "special", "consume": "eat", "materials": [{"count": 9, "zone": "moon", "attribute": "fire", "level_min": 40}, {"count": 2}]}
+        want = {"summon": "special", "materials": [{"count": 5, "attribute": "fire", "level_min": 12}], "consume": "banish"}
+        self.assertEqual(call("w.normalizeSummon(a[0])", given), want)
+        self.assertEqual(call("w.normalizeSummon({summon: 'fusion', consume: 'banish', materials: [{named: ' me.a ', race: 'dragon', zone: 'hand'}]})"),
+                         {"summon": "fusion", "materials": [{"named": "me.a"}]})
+        self.assertEqual(call("w.normalizeSummon({summon: 'contact', materials: [{}]})"), {"summon": "contact", "consume": "shuffle_into_deck"})
+        text = call("w.build(w.normalizeSummon(a[0]))", given)
+        self.assertIn('Material { count = 5, attribute = "fire", level_min = 12 }', text)
+        self.assertEqual(call("w.parse(a[0])", text), want)
+        self.assertIsNone(call("w.parse(a[0])", text.replace('"banish"\n}', '"eat"\n}')))
+
     def test_a_script_changed_by_hand_is_not_taken_for_a_recipe(self):
         text = call("w.build(w.normalize({type: 'monster'}, {timing: 'summon', action: 'draw', n: 2}))")
         self.assertEqual(call("w.parse(a[0])", text)["n"], 2)

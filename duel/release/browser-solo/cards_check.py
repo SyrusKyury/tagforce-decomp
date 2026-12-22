@@ -270,6 +270,49 @@ def editor(page, tmp):
     click("#e-form button[type=submit]")
     wait("document.getElementById('cards').textContent.includes('Lampo')")
 
+    def toml():
+        time.sleep(0.4)                                                                   # the page waits for the author to stop typing
+        return page.text("#e-toml")
+
+    material = "(p, v) => { const e = document.querySelector(`#e-summons [data-part=${p}]`); e.value = v; e.dispatchEvent(new Event('change', {bubbles: true})); }"
+
+    def choose_material(name, value):
+        ev(f"({material})({json.dumps(name)}, {json.dumps(value)})")
+
+    click("#new")
+    fill("e-name", "Colosso")
+    fill("e-level", "7")
+    page.expect("the Tributes of a Normal Summon are explained", "with 2 Tributes (level 7)" in page.text("#e-summon-help"), page.text("#e-summon-help"))
+    fill("e-summon", "own")
+    choose_material("attribute", "fire")
+    choose_material("named", "custom.volpe-rossa")
+    page.expect("a way of its own is written with its material", preview("Ready") and "normal = false" in toml() and 'special = "restricted"' in toml(), page.text("#e-preview") + toml())
+    page.expect("a monster can be named as material", ev("document.querySelector('#e-summons [data-part=named]').value") == "custom.volpe-rossa"
+                and not ev("!!document.querySelector('#e-summons [data-part=attribute]')"))
+    choose_material("named", "")
+    choose_material("race", "beast")
+    page.shot("editor-summon.png")
+    page.shot("editor-summon-phone.png", 390, 844)
+    fill("e-summon", "effect")
+    page.expect("without its own way the script goes away", "restricted" not in toml() and preview("Ready") and not ev("!!document.querySelector('#e-summons li')"), toml())
+    fill("e-summon", "both")
+    page.expect("or it is one way more", "[summon]" not in toml() and "Never" not in page.text("#e-summon-help"), toml())
+    preview("Ready")
+    click("#e-form button[type=submit]")
+    wait("document.getElementById('cards').textContent.includes('Colosso')")
+    ev("[...document.querySelectorAll('#cards button')].filter(b => b.textContent === 'Edit')[0].click()")
+    page.expect("the way opens as choices again", ev("document.getElementById('e-name').value + document.getElementById('e-summon').value") == "Colossoboth"
+                and ev("document.querySelectorAll('#e-summons [data-part=consume]').length") == 1)
+    fill("e-category", "fusion")
+    ev("document.getElementById('e-contact').click()")
+    page.expect("a Fusion Monster has its materials and may do without the Spell", preview("Ready") and page.text("#e-summons h4").count("\n") == 1, page.text("#e-summons h4") + page.text("#e-preview"))
+    page.shot("editor-fusion.png")
+    fill("e-category", "ritual")
+    page.expect("a Ritual Monster needs none", preview("Ready") and not ev("!!document.querySelector('#e-summons li')") and "Ritual Spell" in page.text("#e-summon-help"))
+    click("#e-delete")
+    click("#e-delete")
+    wait("!document.getElementById('cards').textContent.includes('Colosso')")
+
     page.cdp.call("Browser.setDownloadBehavior", behavior="allow", downloadPath=str(tmp))
     click("#patches button", "Download")
     out = Path(tmp) / "My cards.zip"

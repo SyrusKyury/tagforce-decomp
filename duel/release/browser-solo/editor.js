@@ -4,6 +4,7 @@
  *     host.check(draft)           -> { why } where why is null when the engine accepts the card; called while the author types
  *     host.preview(draft, why)    -> an element that shows the card
  *     host.save(draft)            -> Promise; rejects with a message that stays on screen
+ *     host.cards()                -> [[id, name]] of the monsters that can be named as materials
  *     host.remove(), host.close()
  *   draft: { card, scripts, art, files } where files are the files of the card folder, paths relative to it
  *
@@ -35,9 +36,12 @@ const TFEditor = (() => {
       const abilities = [...(category === "fusion" || category === "ritual" ? [category] : []), ...(hasEffect ? ["effect"] : []), ...other];
       card.abilities = abilities.length ? abilities : ["normal"];
       const summon = { ...(old.summon || {}) };
-      delete summon.normal; delete summon.set; delete summon.special;
-      if ($("e-no-summon").checked) { summon.normal = false; }
-      if ($("e-restricted").checked) { summon.special = "restricted"; }
+      const way = category === "main" ? $("e-summon").value : "normal";
+      if (way !== "written") {
+        delete summon.normal; delete summon.set; delete summon.special;
+        if (way === "own" || way === "effect") { summon.normal = false; }
+        if (way === "own") { summon.special = "restricted"; }
+      }
       if (Object.keys(summon).length) { card.summon = summon; }
     } else { card.subtype = $("e-subtype").value; }
     if (archetypes.length) { card.archetypes = [...new Set(archetypes)]; }
@@ -72,18 +76,50 @@ const TFEditor = (() => {
     const monster = $("e-type").value === "monster";
     document.querySelectorAll("#editor .monster").forEach((e) => { e.hidden = !monster; });
     $("e-subtype-box").hidden = monster;
+    $("e-summon-way").hidden = $("e-category").value !== "main";
+    $("e-contact-box").hidden = $("e-category").value !== "fusion";
+    explainSummon();
     if (!monster) { options($("e-subtype"), SUBTYPES[$("e-type").value].map((s) => [s, title(s)]), $("e-subtype").value); }
   }
   /* After the kind changed: choices that no longer fit are replaced, scripts written by hand stay. */
   function refit() {
     scripts.forEach((s) => {
       const recipe = TFWriter.parse(s.text);
-      if (recipe) { s.text = TFWriter.build(TFWriter.normalize(card, recipe)); }
+      if (recipe && !recipe.summon) { s.text = TFWriter.build(TFWriter.normalize(card, recipe)); }
     });
-    const fusion = card.type === "monster" && $("e-category").value === "fusion", at = scripts.findIndex((s) => s.name === "summon-fusion.lua");
-    if (fusion && at < 0) { scripts.push({ key: next++, name: "summon-fusion.lua", text: TFWriter.FUSION_SCRIPT }); }
-    if (!fusion && at >= 0 && scripts[at].text === TFWriter.FUSION_SCRIPT) { scripts.splice(at, 1); }
+    const category = card.type === "monster" ? $("e-category").value : "", way = $("e-summon").value;
+    needSummon("fusion", category === "fusion");
+    needSummon("contact", category === "fusion" && $("e-contact").checked);
+    if (category !== "main" || way !== "written") { needSummon("special", category === "main" && (way === "both" || way === "own")); }
     drawScripts();
+  }
+
+  // ---- how it is Summoned
+  const isSummon = (s) => s.name.startsWith("summon-");
+  /* Whether a script is one of the engine's three ways, also when it was written by hand. */
+  const isWay = (s, way) => isSummon(s) && new RegExp("\\bSummon\\." + (way === "contact" ? "contact_fusion" : way) + "\\b").test(s.text);
+  function needSummon(way, wanted) {
+    const have = scripts.some((s) => isWay(s, way));
+    if (wanted && !have) { scripts.push({ key: next++, name: TFWriter.SUMMONS[way].file, text: TFWriter.build(TFWriter.normalizeSummon({ summon: way })) }); }
+    if (!wanted) { scripts = scripts.filter((s) => !(isWay(s, way) && TFWriter.parse(s.text))); }       // one written by hand stays, to be removed by hand
+  }
+  /* The choice that says what the card already does. */
+  function summonChoice(summon) {
+    const own = scripts.some((s) => isWay(s, "special")), normal = summon.normal !== false, restricted = summon.special === "restricted";
+    if (normal && !restricted) { return own ? "both" : "normal"; }
+    if (!normal && restricted === own) { return own ? "own" : "effect"; }
+    return "written";
+  }
+  function explainSummon() {
+    const category = $("e-category").value, level = Number($("e-level").value), tributes = level < 5 ? "without a Tribute" : level < 7 ? "with 1 Tribute" : "with 2 Tributes";
+    const normally = `once per turn from the hand, ${tributes} (level ${level}), or Set and flipped later`;
+    $("e-summon-help").textContent = category === "ritual" ? "By a Ritual Spell: monsters of your hand or field with at least its level in total are Tributed. It cannot be Normal Summoned."
+      : category === "fusion" ? "By a Fusion Spell, with these materials from your hand or field. It waits in the extra deck and cannot be Normal Summoned."
+        : { normal: `Like any monster: ${normally}. Effects can Special Summon it.`,
+          both: `Like any monster, ${normally}; or in its own way, as a Special Summon that does not use up the turn's Normal Summon.`,
+          own: "Never as a Normal Summon. Effects can bring it back only after it has been Summoned in its own way once.",
+          effect: "Never as a Normal Summon, and it has no way of its own: only the effect of another card can Special Summon it.",
+          written: "This combination was written by hand in card.toml. It stays as it is until you choose another one." }[$("e-summon").value];
   }
 
   // ---- effects
@@ -125,25 +161,74 @@ const TFEditor = (() => {
     return box;
   }
 
+  /* The materials of a Summon, one row each. */
+  function summonForm(s, recipe) {
+    const box = make("div", {}), M = TFWriter.MATERIAL_ZONES, special = recipe.summon === "special", known = host.cards ? host.cards() : [];
+    const put = (change) => { s.text = TFWriter.build(TFWriter.normalizeSummon({ ...recipe, ...change })); drawScripts(); changed(); };
+    const total = (recipe.materials || []).reduce((n, m) => n + (m.count || 1), 0);
+    (recipe.materials || []).forEach((m, i) => {
+      const set = (change) => put({ materials: recipe.materials.map((x, k) => (k === i ? { ...x, ...change } : x)) });
+      const choose = (part, label, list, chosen) => {
+        const e = make("select", { onchange: () => set({ [part]: e.value }) });
+        e.dataset.part = part;
+        options(e, list, String(chosen || ""));
+        return field(label, e);
+      };
+      const row = make("div", { className: "recipe material" });
+      row.append(choose("count", "How many", Array.from({ length: TFWriter.MATERIALS_MAX - total + (m.count || 1) }, (_, k) => [String(k + 1), String(k + 1)]), m.count || 1));
+      if (special) { row.append(choose("zone", "From", [["", "Anywhere of these"], ...Object.entries(M)], m.zone)); }
+      if (known.length || m.named) {
+        const names = known.some(([id]) => id === m.named) || !m.named ? known : [[m.named, m.named], ...known];
+        row.append(choose("named", "Which monster", [["", "Any that fits"], ...names], m.named));
+      }
+      if (!m.named) {
+        row.append(choose("attribute", "Attribute", [["", "Any"], ...F.attribute.enum.map((a) => [a, title(a)])], m.attribute),
+          choose("race", "Type", [["", "Any"], ...F.race.enum.map((r) => [r, title(r)])], m.race),
+          choose("level_min", "Level", [["", "Any"], ...Array.from({ length: F.level.maximum - 1 }, (_, k) => [String(k + 2), `${k + 2} or higher`])], m.level_min));
+      }
+      const wrap = make("div", { className: "material-row" }, row);
+      if (recipe.materials.length > 1) {
+        const remove = make("button", { type: "button", textContent: "Remove", onclick: () => put({ materials: recipe.materials.filter((_, k) => k !== i) }) });
+        remove.setAttribute("aria-label", "Remove material " + (i + 1));
+        wrap.append(remove);
+      }
+      box.append(wrap);
+    });
+    if (recipe.materials && total < TFWriter.MATERIALS_MAX) {
+      box.append(make("button", { type: "button", textContent: "Add a material", onclick: () => put({ materials: [...recipe.materials, special ? { zone: "graveyard" } : {}] }) }));
+    }
+    if (recipe.consume) {
+      const e = make("select", { onchange: () => put({ consume: e.value }) });
+      e.dataset.part = "consume";
+      options(e, Object.entries(TFWriter.CONSUMES), recipe.consume);
+      box.append(field("What happens to them", e));
+    }
+    return box;
+  }
+
   function drawScripts() {
-    $("e-scripts").replaceChildren(...scripts.map((s, i) => {
-      const recipe = s.asCode ? null : TFWriter.parse(s.text), summon = s.name.startsWith("summon-");
-      const item = make("li", {}), head = make("div", { className: "script-head" }, make("h4", { textContent: summon ? "How it is Summoned" : "Effect" }));
+    const draw = (summon) => scripts.map((s, i) => [s, i]).filter(([s]) => isSummon(s) === summon).map(([s, i]) => {
+      const recipe = s.asCode ? null : TFWriter.parse(s.text);
+      const item = make("li", {}), head = make("div", { className: "script-head" }, make("h4", { textContent: summon ? (recipe ? TFWriter.SUMMONS[recipe.summon].label : "Written by hand") : "Effect" }));
       item.dataset.script = s.key;
       if (recipe) { head.append(make("button", { type: "button", textContent: "Edit the script", onclick: () => { s.asCode = true; drawScripts(); } })); }
       else if (TFWriter.parse(s.text)) { head.append(make("button", { type: "button", textContent: "Back to choices", onclick: () => { s.asCode = false; drawScripts(); } })); }
-      const remove = make("button", { type: "button", textContent: "Remove", onclick: () => { scripts.splice(i, 1); drawScripts(); changed(); } });
-      remove.setAttribute("aria-label", "Remove effect " + (i + 1));
-      head.append(remove);
+      if (!summon || !recipe) {                      // a way made from choices goes away with the choice
+        const remove = make("button", { type: "button", textContent: "Remove", onclick: () => { scripts.splice(i, 1); drawScripts(); changed(); } });
+        remove.setAttribute("aria-label", summon ? "Remove " + s.name : "Remove effect " + (i + 1));
+        head.append(remove);
+      }
       item.append(head);
-      if (recipe) { item.append(recipeForm(s, recipe)); }
+      if (recipe) { item.append(summon ? summonForm(s, recipe) : recipeForm(s, recipe)); }
       else {
         const area = make("textarea", { value: s.text, spellcheck: false, rows: Math.min(18, s.text.split("\n").length + 1), oninput: () => { s.text = area.value; changed(); } });
         area.setAttribute("aria-label", "Script " + s.name);
         item.append(make("p", { className: "muted", textContent: s.name }), area);
       }
       return item;
-    }));
+    });
+    $("e-scripts").replaceChildren(...draw(false));
+    $("e-summons").replaceChildren(...draw(true));
     $("e-add").disabled = scripts.length >= MAX_SCRIPTS;
   }
 
@@ -201,8 +286,10 @@ const TFEditor = (() => {
     $("e-text").value = card.description || "";
     $("e-id").value = card.id;
     $("e-archetypes").value = (card.archetypes || []).join(", ");
-    $("e-no-summon").checked = summon.normal === false;
-    $("e-restricted").checked = summon.special === "restricted";
+    $("e-summon").querySelector("[value=written]").hidden = true;
+    $("e-summon").value = summonChoice(summon);
+    if ($("e-summon").value === "written") { $("e-summon").querySelector("[value=written]").hidden = false; }
+    $("e-contact").checked = scripts.some((s) => isWay(s, "contact"));
     $("e-donor").value = start.donor || "";
     $("e-art-remove").hidden = !art;
     $("e-delete").hidden = isNew;
@@ -222,10 +309,11 @@ const TFEditor = (() => {
 
   // ---- once
   ["e-text", "e-atk", "e-def", "e-archetypes", "e-donor"].forEach((id) => { $(id).oninput = changed; });
-  ["e-race", "e-attribute", "e-level", "e-no-summon", "e-restricted"].forEach((id) => { $(id).onchange = changed; });
+  ["e-race", "e-attribute"].forEach((id) => { $(id).onchange = changed; });
+  $("e-level").onchange = () => { explainSummon(); changed(); };
   $("e-name").oninput = () => { if (!ownId) { $("e-id").value = "custom." + TFWriter.slug($("e-name").value); } changed(); };
   $("e-id").oninput = () => { ownId = true; changed(); };
-  ["e-type", "e-subtype", "e-category"].forEach((id) => { $(id).onchange = () => { layout(); changed(); refit(); changed(); }; });
+  ["e-type", "e-subtype", "e-category", "e-summon", "e-contact"].forEach((id) => { $(id).onchange = () => { layout(); changed(); refit(); changed(); }; });
   $("e-add").onclick = addEffect;
   $("e-art").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; setPicture(f); };
   $("e-art-remove").onclick = () => { art = null; $("e-art-remove").hidden = true; $("e-art-note").textContent = ""; changed(); };

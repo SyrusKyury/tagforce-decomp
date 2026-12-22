@@ -10,7 +10,9 @@
  *   normalize(card, recipe)    -> the recipe with every choice that is not possible replaced by the first one that is
  *   build(recipe)              -> the Lua text. Its first line holds the recipe, so that an editor can show the choices again
  *   parse(text)                -> the recipe when the text is exactly what build writes, null for a script changed by hand
- *   FUSION_SCRIPT              -> a starting point for summon-fusion.lua
+ *   normalizeSummon(recipe)    -> the same for the way a monster is Summoned: { summon, materials, consume }, summon one of SUMMONS;
+ *                                 a material is { count, zone, attribute, race, level_min, named }, every field optional
+ *   SUMMONS, MATERIAL_ZONES, CONSUMES, MATERIALS_MAX -> the choices of such a recipe. build and parse take it too
  *
  * The scripts use only what docs/duel-engine/CARD-AUTHORING.md describes. No DOM and no Node API. */
 (function (root) {
@@ -170,7 +172,51 @@
 
   // ---------------------------------------------------------------- Lua
 
+  var SUMMONS = { special: { label: "From the hand, with materials", file: "summon-special.lua" }, fusion: { label: "Fusion Summon", file: "summon-fusion.lua" },
+    contact: { label: "From the extra deck, without a Fusion card", file: "summon-contact.lua" } };
+  var MATERIAL_ZONES = { graveyard: "Your Graveyard", monster: "Your field", hand: "Your hand" };
+  var CONSUMES = { banish: "They are banished", send_to_graveyard: "They go to the Graveyard", shuffle_into_deck: "They go back to the deck" };
+  var MATERIALS_MAX = 5;
+
+  function normalizeSummon(r) {
+    var way = SUMMONS[r.summon] ? r.summon : "special", out = { summon: way }, left = MATERIALS_MAX;
+    if (way !== "contact") {
+      out.materials = [];
+      (Array.isArray(r.materials) && r.materials.length ? r.materials : way === "special" ? [{ zone: "graveyard" }] : [{ race: "dragon" }, { race: "warrior" }]).forEach(function (m) {
+        if (left < 1) { return; }
+        var one = {}, count = Math.min(left, Math.max(1, Math.round(Number(m.count)) || 1));
+        left -= count;
+        if (count > 1) { one.count = count; }
+        if (way === "special" && MATERIAL_ZONES[m.zone]) { one.zone = m.zone; }        // elsewhere the kind of Summon decides
+        if (m.named) { one.named = String(m.named).trim(); }
+        else {
+          if (m.attribute) { one.attribute = m.attribute; }
+          if (m.race) { one.race = m.race; }
+          if (Number(m.level_min) > 1) { one.level_min = Math.min(12, Math.round(Number(m.level_min))); }
+        }
+        out.materials.push(one);
+      });
+    }
+    if (way !== "fusion") { out.consume = CONSUMES[r.consume] ? r.consume : way === "contact" ? "shuffle_into_deck" : "banish"; }
+    return out;
+  }
+
+  function buildSummon(r) {
+    var fields = [];
+    if (r.summon === "special") { fields.push('from = "hand"'); }
+    if (r.materials) {
+      fields.push("materials = {\n        " + r.materials.map(function (m) {
+        var keys = ["count", "attribute", "race", "level_min", "named", "zone"].filter(function (k) { return m[k] !== undefined; });
+        return "Material {" + (keys.length ? " " + keys.map(function (k) { return k + " = " + value(m[k]); }).join(", ") + " " : "") + "}";
+      }).join(",\n        ") + "\n    }");
+    }
+    if (r.summon === "contact") { fields.push('recipe = "fusion"', 'counts_as = "special"'); }
+    if (r.consume) { fields.push("consume = " + value(r.consume)); }
+    return MARK + JSON.stringify(r) + "\nreturn Summon." + (r.summon === "contact" ? "contact_fusion" : r.summon) + " {\n    " + fields.join(",\n    ") + "\n}\n";
+  }
+
   function build(r) {
+    if (r.summon) { return buildSummon(r); }
     var t = TIMINGS[r.timing], a = ACTIONS[r.action], fields = t.head.slice(), per = r.per && COUNTS[r.per].of;
     function fill(s, n) { return s.replace("N", n); }
     if (r.optional) { fields.push("optional = true"); }
@@ -198,10 +244,8 @@
     } catch (e) { return null; }                          // not ours, or changed by hand: it is shown as a script
   }
 
-  var FUSION_SCRIPT = "return Summon.fusion {\n    materials = {\n        Material { race = \"dragon\" },\n        Material { race = \"warrior\" }\n    }\n}\n";
-
   var api = { toToml: toToml, slug: slug, timings: timings, actions: actions, counts: counts, costs: costs, canBeOptional: canBeOptional,
-    normalize: normalize, build: build, parse: parse, FUSION_SCRIPT: FUSION_SCRIPT };
+    normalize: normalize, build: build, parse: parse, normalizeSummon: normalizeSummon, SUMMONS: SUMMONS, MATERIAL_ZONES: MATERIAL_ZONES, CONSUMES: CONSUMES, MATERIALS_MAX: MATERIALS_MAX };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; }
   root.TFWriter = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

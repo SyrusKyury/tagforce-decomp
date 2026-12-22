@@ -52,6 +52,61 @@ special = "restricted"  # effects may summon it only after a proper first summon
 
 A card has at most 4 effects and 2 continuous effects.
 
+## How a monster is Summoned
+
+| Way | When | What it needs | In the card |
+|---|---|---|---|
+| Normal Summon | once per turn, own main phase, from the hand | level 1 to 4 nothing, 5 or 6 one Tribute, 7 and more two | nothing: every monster of the main deck |
+| Set | instead of the Normal Summon, face-down in defense | the same Tributes | the same |
+| Flip Summon | own main phase, not in the turn it was Set or changed position | a face-down monster | the same |
+| Special Summon by an effect | when the effect says so; does not use up the Normal Summon | a free zone | the effect: `ctx:special_summon` |
+| Its own way | own main phase, from the hand, any number of times | the materials of the card | `summon-KEY.lua` with `Summon.special` |
+| Fusion Summon | when a card with `Effect.activate { summon = "fusion" }` resolves | the materials, from the hand or the own field; the monster waits in the extra deck | `abilities = ["fusion"]` and `Summon.fusion` |
+| Contact fusion | own main phase, from the extra deck, without another card | the same materials, all on the own field | also `Summon.contact_fusion` |
+| Ritual Summon | when a card with `Effect.activate { summon = "ritual" }` resolves | the monster in the hand; Tributes of the hand or the own field with at least its level in total | `abilities = ["ritual"]` |
+
+With a full field at least one Tribute or material must come from the own field. The materials are chosen one by one, and only cards that
+still lead to a complete set are offered.
+
+What `[summon]` in `card.toml` takes away:
+
+| | Normal Summon and Set | Special Summon by effects |
+|---|---|---|
+| nothing written | yes | yes |
+| `normal = false` | no | yes |
+| `special = "restricted"` | no | only after the monster has been Summoned properly once: in its own way, by Fusion or by Ritual |
+
+A Fusion or Ritual Monster is always restricted.
+
+```lua
+-- summon-special.lua: from the hand, by banishing 1 FIRE and 1 EARTH monster of the own Graveyard
+return Summon.special {
+    from = "hand",                                     -- the only place supported
+    materials = {
+        Material { attribute = "fire", zone = "graveyard" },
+        Material { attribute = "earth", zone = "graveyard" }
+    },
+    consume = "banish"
+}
+
+-- summon-fusion.lua
+return Summon.fusion {
+    materials = { Material.named("lab.sky-dragon"), Material { race = "dragon" } }
+}
+
+-- summon-contact.lua, beside summon-fusion.lua
+return Summon.contact_fusion { recipe = "fusion", consume = "shuffle_into_deck", counts_as = "special" }
+```
+
+- `materials`: 1 to 5. A `Material` takes `count` (1 to 5, at most 5 cards in all), `race`, `attribute`, `level`, `level_min`, `level_max`,
+  `named` and, in `Summon.special` only, `zone`: `"hand"`, `"monster"` (the own field) or `"graveyard"`; without it any of the three.
+- `consume`: `"send_to_graveyard"`, `"banish"`, `"shuffle_into_deck"`. Fusion materials always go to the Graveyard.
+- One recipe per card: a card has `Summon.special` or `Summon.fusion`, not both.
+- Not possible yet: a way without materials ("if you control no monster"), one that costs life points, one from the Graveyard or the deck,
+  `special = "exclusive"` and `"forbidden"` of the [specification](TF1-Duel-Engine-Specification.md) §7.3.
+
+The numbers of Tributes are those of the original game's code (`duel_08827DA4`). In the editor all this is the section *How it is Summoned*.
+
 ## Effects
 
 | Constructor | Use | Own fields |
