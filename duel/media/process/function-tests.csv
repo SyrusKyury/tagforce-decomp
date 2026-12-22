@@ -1,0 +1,32 @@
+function,configuration,test,contract,counterexample
+media_worker.c/backend_ok,c17,bad_arguments_are_refused,All four operations present,NULL operation called
+media_worker.c/backend_ok,c17,a_started_worker_runs_and_is_available,All four operations present,NULL operation called
+media_worker.c/worker_init,c17,a_started_worker_runs_and_is_available,Validated configuration,Zero window or grace
+media_worker.c/worker_init,c17,bad_arguments_are_refused,Validated configuration,Zero window or grace
+media_worker.c/worker_start,c17,a_started_worker_runs_and_is_available,Only from STOPPED; spawn failure disables,Double spawn
+media_worker.c/worker_start,c17,too_many_crashes_in_the_window_disable_the_worker_until_reset,Only from STOPPED; spawn failure disables,Double spawn
+media_worker.c/worker_start,c17,a_spawn_failure_disables_the_worker_without_an_error_for_the_duel,Only from STOPPED; spawn failure disables,Double spawn
+media_worker.c/worker_start,c17,bad_arguments_are_refused,Only from STOPPED; spawn failure disables,Double spawn
+media_worker.c/crashed,c17,a_crash_restarts_the_worker_and_never_blocks,"Bounded restarts per window, then disabled",Restart storm
+media_worker.c/crashed,c17,too_many_crashes_in_the_window_disable_the_worker_until_reset,"Bounded restarts per window, then disabled",Restart storm
+media_worker.c/crashed,c17,crashes_spread_over_time_do_not_disable_the_worker,"Bounded restarts per window, then disabled",Restart storm
+media_worker.c/crashed,c17,an_unresponsive_worker_is_killed_and_handled_as_a_crash,"Bounded restarts per window, then disabled",Restart storm
+media_worker.c/crashed,c17,a_spawn_failure_disables_the_worker_without_an_error_for_the_duel,"Bounded restarts per window, then disabled",Restart storm
+media_worker.c/worker_tick,c17,a_crash_restarts_the_worker_and_never_blocks,Non blocking state step,Blocking wait
+media_worker.c/worker_tick,c17,too_many_crashes_in_the_window_disable_the_worker_until_reset,Non blocking state step,Blocking wait
+media_worker.c/worker_tick,c17,crashes_spread_over_time_do_not_disable_the_worker,Non blocking state step,Blocking wait
+media_worker.c/worker_tick,c17,a_polite_stop_finishes_and_a_stubborn_worker_is_killed_after_the_grace,Non blocking state step,Blocking wait
+media_worker.c/worker_tick,c17,a_spawn_failure_disables_the_worker_without_an_error_for_the_duel,Non blocking state step,Blocking wait
+media_worker.c/worker_stop,c17,a_polite_stop_finishes_and_a_stubborn_worker_is_killed_after_the_grace,Polite stop from RUNNING only,Stop of a stopped worker
+media_worker.c/worker_stop,c17,an_unresponsive_worker_is_killed_and_handled_as_a_crash,Polite stop from RUNNING only,Stop of a stopped worker
+media_worker.c/worker_stop,c17,bad_arguments_are_refused,Polite stop from RUNNING only,Stop of a stopped worker
+media_worker.c/worker_report_unresponsive,c17,an_unresponsive_worker_is_killed_and_handled_as_a_crash,Kill then count as crash,Hung worker kept
+media_worker.c/worker_report_unresponsive,c17,bad_arguments_are_refused,Kill then count as crash,Hung worker kept
+media_worker.c/worker_reset,c17,too_many_crashes_in_the_window_disable_the_worker_until_reset,"New duel starts clean, live worker killed",Stale disable flag
+media_worker.c/worker_reset,c17,reset_kills_a_live_worker_and_clears_history,"New duel starts clean, live worker killed",Stale disable flag
+media_worker.c/worker_reset,c17,a_spawn_failure_disables_the_worker_without_an_error_for_the_duel,"New duel starts clean, live worker killed",Stale disable flag
+media_worker.c/worker_reset,c17,bad_arguments_are_refused,"New duel starts clean, live worker killed",Stale disable flag
+media_worker.c/worker_available,c17,a_started_worker_runs_and_is_available,True only while RUNNING,Media used while down
+media_worker.c/worker_available,c17,too_many_crashes_in_the_window_disable_the_worker_until_reset,True only while RUNNING,Media used while down
+media_worker.c/worker_available,c17,a_polite_stop_finishes_and_a_stubborn_worker_is_killed_after_the_grace,True only while RUNNING,Media used while down
+media_worker.c/worker_available,c17,bad_arguments_are_refused,True only while RUNNING,Media used while down
