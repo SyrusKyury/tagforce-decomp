@@ -147,6 +147,19 @@ static void test_each_run_starts_fresh(void)
     PASS("every_run_gets_a_fresh_state_and_a_full_budget");
 }
 
+static void test_output_limit_preserves_recursion_status(void)
+{
+    const char *script = "local function f() return string.gsub('a', 'a', f) end return f()";
+    BudgetLimits limits = budget_defaults();
+    char error[256];
+    int64_t result = 42;
+    CHECK(run(&limits, script, &result, error, sizeof error) == BUDGET_RECURSION);
+    limits.output_bytes = 16u;
+    CHECK(run(&limits, script, &result, error, sizeof error) == BUDGET_RECURSION);
+    CHECK(strlen(error) < limits.output_bytes && result == 42);
+    PASS("recursion_status_is_independent_of_output_limit");
+}
+
 int main(void)
 {
     test_defaults_are_valid_and_ranges_are_enforced();
@@ -154,6 +167,7 @@ int main(void)
     test_instruction_limit();
     test_memory_limit();
     test_recursion_limit();
+    test_output_limit_preserves_recursion_status();
     test_output_is_cut_to_the_limit();
     test_ordinary_faults_are_not_budget_failures();
     test_classify_and_code();

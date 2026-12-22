@@ -9,3 +9,5 @@ duel_fault.c/duel_step_run,c17,a_rule_fault_after_the_draws_rolls_back_too,Step 
 duel_fault.c/duel_step_run,c17,after_a_rolled_back_fault_the_retry_equals_a_run_that_never_failed,Retry equals clean run,Skipped draws
 duel_fault.c/duel_step_run,c17,a_draw_the_generator_refuses_aborts_the_step_cleanly,Refused draw rolls back,Leave cursor moved
 duel_fault.c/duel_step_run,c17,bad_arguments_and_an_already_open_transaction_are_refused,Bad args and open transaction refused,Crash
+duel_fault.c/step_draw,c17,ignored_draw_errors_cannot_commit_partial_steps,Preserve the first failed draw,Commit after ignored failure
+duel_fault.c/duel_step_run,c17,ignored_draw_errors_cannot_commit_partial_steps,Preserve the first failed draw,Commit after ignored failure

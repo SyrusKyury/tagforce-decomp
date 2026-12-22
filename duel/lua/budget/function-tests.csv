@@ -12,3 +12,4 @@ script_budget.c/budget_run,c17,runaway_recursion_is_a_budget_failure_not_a_crash
 script_budget.c/budget_run,c17,error_text_never_exceeds_the_output_limit,Output cut,Overflow
 script_budget.c/budget_run,c17,bad_limits_and_arguments_are_invalid,Invalid rejected,Crash
 script_budget.c/budget_run,c17,every_run_gets_a_fresh_state_and_a_full_budget,Fresh state each run,Leak globals
+script_budget.c/budget_run,c17,recursion_status_is_independent_of_output_limit,Classify before truncating diagnostics,Short output hides stack overflow

@@ -4,17 +4,21 @@
 
 StepResult step_draw(StepContext *ctx, uint32_t bound, uint32_t *out)
 {
-    if (ctx == NULL || ctx->rng == NULL || ctx->journal == NULL || out == NULL) {
+    if (ctx == NULL) {
         return STEP_DRAW_REFUSED;
     }
+    if (ctx->draw_error != STEP_DONE) {
+        return ctx->draw_error;
+    }
     if (rngrec_draw_below(ctx->rng, ctx->journal, bound, out) != RNGREC_OK) {
-        return STEP_DRAW_REFUSED;
+        ctx->draw_error = STEP_DRAW_REFUSED;
+        return ctx->draw_error;
     }
     ctx->draws += 1u;
     if (ctx->fail_after_draws != 0u && ctx->draws >= ctx->fail_after_draws) {
-        return STEP_FAULT_INJECTED;
+        ctx->draw_error = STEP_FAULT_INJECTED;
     }
-    return STEP_DONE;
+    return ctx->draw_error;
 }
 
 StepResult duel_step_run(DuelRng *rng, Journal *journal, StepFn step, void *user, uint32_t fail_after_draws)
@@ -26,8 +30,11 @@ StepResult duel_step_run(DuelRng *rng, Journal *journal, StepFn step, void *user
     if (journal_begin(journal) != JOURNAL_OK) {
         return STEP_DRAW_REFUSED;
     }
-    StepContext ctx = {rng, journal, 0u, fail_after_draws, user};
+    StepContext ctx = {rng, journal, 0u, fail_after_draws, user, STEP_DONE};
     StepResult r = step(&ctx);
+    if (ctx.draw_error != STEP_DONE) {
+        r = ctx.draw_error;
+    }
     if (r == STEP_DONE) {
         if (journal_commit(journal) == JOURNAL_OK) {
             return STEP_DONE;
