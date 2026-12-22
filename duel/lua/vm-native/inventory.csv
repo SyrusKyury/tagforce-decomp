@@ -4,6 +4,7 @@ duel_lua.c/copy_error,c17
 duel_lua.c/counting_alloc,c17
 duel_lua.c/luasb_close,c17
 duel_lua.c/luasb_has_global,c17
+duel_lua.c/luasb_host_state,c17
 duel_lua.c/luasb_memory_used,c17
 duel_lua.c/luasb_open,c17
 duel_lua.c/luasb_run,c17

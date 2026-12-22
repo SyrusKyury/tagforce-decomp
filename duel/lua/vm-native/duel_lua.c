@@ -191,3 +191,8 @@ int luasb_has_global(LuaSandbox *sandbox, const char *name)
     lua_pop(sandbox->L, 1);
     return type != LUA_TNIL;
 }
+
+lua_State *luasb_host_state(LuaSandbox *sandbox)
+{
+    return sandbox == NULL ? NULL : sandbox->L;
+}

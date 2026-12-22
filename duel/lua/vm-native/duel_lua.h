@@ -43,6 +43,11 @@ size_t luasb_memory_used(const LuaSandbox *sandbox);
 LuaSbStatus luasb_run(LuaSandbox *sandbox, const char *chunk, size_t length, const char *chunk_name,
                       uint32_t instruction_budget, int64_t *result, char *error, size_t error_size);
 
+/* The raw state, for the other modules of duel/lua only (determinism, registration). Nothing outside duel/lua may call
+ * this: the duel core, the bridge and the trace layer never see a lua_State. */
+struct lua_State;
+struct lua_State *luasb_host_state(LuaSandbox *sandbox);
+
 /* True when a global of that name is visible to scripts (used by tests of the allowed surface). */
 int luasb_has_global(LuaSandbox *sandbox, const char *name);
 

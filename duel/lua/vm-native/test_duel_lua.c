@@ -167,6 +167,7 @@ static void test_two_sandboxes_do_not_share(void)
     char err[64];
     CHECK(RUN(a, "shared = 1 return 0", 1000u, &r, err) == LUASB_OK);
     CHECK(luasb_has_global(a, "shared") == 1 && luasb_has_global(b, "shared") == 0);
+    CHECK(luasb_host_state(a) != NULL && luasb_host_state(a) != luasb_host_state(b) && luasb_host_state(NULL) == NULL);
     luasb_close(a);
     CHECK(RUN(b, "return 9", 1000u, &r, err) == LUASB_OK && r == 9);
     luasb_close(b);

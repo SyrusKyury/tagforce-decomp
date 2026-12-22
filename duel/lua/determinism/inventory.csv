@@ -1,0 +1,4 @@
+function,configuration
+lua_determinism.c/det_install,c17
+lua_determinism.c/duel_random,c17
+lua_determinism.c/install,c17

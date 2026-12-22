@@ -1,0 +1,11 @@
+function,configuration,test,contract,counterexample
+lua_determinism.c/duel_random,c17,duel_random_is_in_range_and_every_draw_is_in_the_journal,In range and recorded,Unrecorded draw
+lua_determinism.c/duel_random,c17,a_script_run_twice_with_one_seed_gives_the_same_draws,Same seed same draws,Hidden state
+lua_determinism.c/duel_random,c17,random_outside_a_transaction_or_with_a_bad_bound_draws_nothing,Needs a transaction and a bound 1..2^31-1,Draw anyway
+lua_determinism.c/duel_random,c17,a_rolled_back_script_step_redraws_the_same_values,Redraw after rollback equals,Different values
+lua_determinism.c/install,c17,pairs_visits_integer_keys_then_string_keys_in_order,Ordered pairs installed,Native order
+lua_determinism.c/install,c17,next_is_removed_and_the_pairs_metamethod_is_not_honored,next removed,Reachable next
+lua_determinism.c/install,c17,only_the_engine_owned_random_exists,"duel table, no math.random",math.random
+lua_determinism.c/install,c17,pairs_refuses_keys_whose_order_would_depend_on_the_host,Unordered keys refused,Address order
+lua_determinism.c/det_install,c17,install_checks_its_arguments_and_survives_a_tiny_memory_limit,Arguments checked,Crash
+lua_determinism.c/det_install,c17,pairs_visits_integer_keys_then_string_keys_in_order,Ready to use after install,Half installed
