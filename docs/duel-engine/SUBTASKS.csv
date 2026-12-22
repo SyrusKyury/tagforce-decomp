@@ -50,7 +50,7 @@ W05-G,W05,core,W03-I,duel/core/execution/actions,Action type and the one submit 
 W05-H,W05,core,W05-G W05-A,duel/core/execution/pending,Pending decision state and a bounded advance that yields,T01 T05,ACCEPTED,
 W05-I,W05,core,W05-H W03-I,duel/core/execution/accept,submit_decision accepted once; duplicate and stale decisions change nothing,T05,ACCEPTED,
 W05-J,W05,core,W05-A W05-D,duel/core/execution/fault,Failure injected after a draw rolls back pending work,T06,ACCEPTED,
-W05-K,W05,core,W05-D W05-F W05-I W05-J,duel/core/execution/turn,A headless turn run twice with identical traces,T01 T05 T06 T22,PLANNED,
+W05-K,W05,core,W05-D W05-F W05-I W05-J,duel/core/execution/turn,A headless turn run twice with identical traces,T01 T05 T06 T22,ACCEPTED,
 W06-A,W06,lua,W04-A,duel/lua/vm-decision,"Decision record: which Lua 5.4 sources are vendored, licence, and the embedding boundary",T18,ACCEPTED,
 W06-B,W06,lua,W06-A,duel/lua/vm-native,"The embedded VM builds and runs a trivial script natively, from a pinned source",T18,ACCEPTED,
 W06-C,W06,lua,W06-A,duel/lua/vm-wasm,The same VM builds for wasm32 and runs the same script in the browser build,T18,ACCEPTED,
