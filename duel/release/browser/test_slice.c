@@ -44,6 +44,10 @@ static void test_the_transcript_matches_the_recorded_golden_text(void)
         const char *here = __FILE__;
         char path[1024];
         const char *slash = strrchr(here, '/');
+        const char *back = strrchr(here, '\\');      /* __FILE__ has backslashes when the host compiler is given a Windows path */
+        if (back != NULL && (slash == NULL || back > slash)) {
+            slash = back;
+        }
         size_t n = slash == NULL ? 0u : (size_t)(slash - here) + 1u;
         if (n + 20u < sizeof path) {
             memcpy(path, here, n);

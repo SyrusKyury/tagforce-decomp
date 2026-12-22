@@ -31,17 +31,17 @@ class ParseTests(unittest.TestCase):
 
 class DiscoverTests(unittest.TestCase):
     def test_finds_known_suites_once_each(self):
-        found = [str(d.relative_to(m.REPO)) for _, d in m.discover("")]
+        found = [d.relative_to(m.REPO).as_posix() for _, d in m.discover("")]
         self.assertEqual(len(found), len(set(found)))
         self.assertIn("duel/core/execution/journal", found)
         self.assertIn("duel/content/atomic", found)
-        kinds = dict((str(d.relative_to(m.REPO)), k) for k, d in m.discover(""))
+        kinds = dict((d.relative_to(m.REPO).as_posix(), k) for k, d in m.discover(""))
         self.assertEqual(kinds["duel/core/execution/journal"], "c")
         self.assertEqual(kinds["duel/content/atomic"], "py")
 
     def test_only_filters_by_substring(self):
         only = m.discover("duel/ai/")
-        self.assertTrue(only and all("duel/ai/" in str(d) for _, d in only))
+        self.assertTrue(only and all("duel/ai/" in d.as_posix() for _, d in only))
         self.assertEqual(m.discover("no-such-suite-anywhere"), [])
 
     def test_run_suite_reports_a_real_c_suite(self):
