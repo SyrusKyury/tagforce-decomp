@@ -1,0 +1,20 @@
+function,configuration,test,contract,counterexample
+duel_handles.c/handles_init,c17,each_kind_counts_on_its_own_from_one,Empties the allocator; a null pointer is ignored,Leave old counters
+duel_handles.c/handles_effect_definition_valid,c17,zero_handle_is_invalid_for_every_kind,Zero is never a valid definition id,Accept zero
+duel_handles.c/handles_effect_instance_valid,c17,zero_handle_is_invalid_for_every_kind,Zero is never a valid instance id,Accept zero
+duel_handles.c/handles_status_valid,c17,zero_handle_is_invalid_for_every_kind,Zero is never a valid status id,Accept zero
+duel_handles.c/handles_schedule_valid,c17,zero_handle_is_invalid_for_every_kind,Zero is never a valid schedule id,Accept zero
+duel_handles.c/advance,c17,exhaustion_is_reported_never_wrapped,Counts up by one and refuses at the maximum,Wrap to zero or reuse ids
+duel_handles.c/handles_next_effect_instance,c17,each_kind_counts_on_its_own_from_one,"Hands out 1, 2, 3 for effect instances",Share one counter with statuses
+duel_handles.c/handles_next_effect_instance,c17,null_arguments_change_nothing,Null arguments change nothing,Advance before checking the output
+duel_handles.c/handles_next_effect_instance,c17,exhaustion_is_reported_never_wrapped,Reports exhaustion,Reuse an old effect id
+duel_handles.c/handles_next_status,c17,each_kind_counts_on_its_own_from_one,Hands out status ids from one,Share one counter with schedules
+duel_handles.c/handles_next_status,c17,null_arguments_change_nothing,Null arguments change nothing,Advance before checking the output
+duel_handles.c/handles_next_status,c17,exhaustion_is_reported_never_wrapped,Reports exhaustion,Reuse an old status id
+duel_handles.c/handles_next_schedule,c17,each_kind_counts_on_its_own_from_one,Hands out schedule ids from one,Share one counter with effects
+duel_handles.c/handles_next_schedule,c17,null_arguments_change_nothing,Null arguments change nothing,Advance before checking the output
+duel_handles.c/handles_next_schedule,c17,exhaustion_is_reported_never_wrapped,Reports exhaustion,Reuse an old schedule id
+duel_handles.c/issued,c17,only_handed_out_handles_are_issued,An id is issued when it lies in 1..count,Accept a future id or zero
+duel_handles.c/handles_effect_instance_issued,c17,only_handed_out_handles_are_issued,Real effect instance ids only,Accept an id not yet handed out
+duel_handles.c/handles_status_issued,c17,only_handed_out_handles_are_issued,Real status ids only,Accept an id not yet handed out
+duel_handles.c/handles_schedule_issued,c17,only_handed_out_handles_are_issued,Real schedule ids only,Accept an id not yet handed out
