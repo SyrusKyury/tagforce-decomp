@@ -1,0 +1,11 @@
+function,configuration
+lua_operations.c/state_of,c17
+lua_operations.c/propose,c17
+lua_operations.c/gain_lp,c17
+lua_operations.c/lose_lp,c17
+lua_operations.c/install,c17
+lua_operations.c/ops_install,c17
+lua_operations.c/accept_any,c17
+lua_operations.c/bind,c17
+lua_operations.c/ops_resolve,c17
+lua_operations.c/ops_apply,c17
