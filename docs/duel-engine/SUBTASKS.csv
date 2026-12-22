@@ -129,7 +129,7 @@ W13-F,W13,import,W13-D W12-J,duel/import/normal,Migration of the normal-monster 
 W13-G,W13,import,W13-F,duel/import/effect,Effect-monster family; opaque original behavior stays in C,T10,PLANNED,
 W13-H,W13,import,W13-F,duel/import/spell-trap,Spell and trap families,T10,ACCEPTED,
 W13-I,W13,import,W13-B W11-C,duel/import/art,Changing the artwork of an imported card,T22,ACCEPTED,
-W13-J,W13,import,W13-D W13-I,duel/import/reset,Reset of an edited card and reimport without losing unrelated edits,T22,PLANNED,
+W13-J,W13,import,W13-D W13-I,duel/import/reset,Reset of an edited card and reimport without losing unrelated edits,T22,ACCEPTED,
 W14-A,W14,release,W12-B,duel/release/linux,Linux entry of the platform matrix,T24,ACCEPTED,
 W14-B,W14,release,W12-B,duel/release/windows,Windows entry of the platform matrix,T24,PLANNED,
 W14-C,W14,release,W12-B,duel/release/macos,macOS entry of the platform matrix,T24,PLANNED,
