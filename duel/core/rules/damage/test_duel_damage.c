@@ -33,7 +33,16 @@ static void test_attack_position_outcomes(void)
     CHECK(o.attacker_destroyed == 1u && o.target_destroyed == 0u && o.damage == 500u && o.damaged_player == 0u);
     o = run(TARGET_ATTACK, 1800, 1800);
     CHECK(o.attacker_destroyed == 1u && o.target_destroyed == 1u && o.damage == 0u);
+    o = run(TARGET_ATTACK, 1, 1);
+    CHECK(o.attacker_destroyed == 1u && o.target_destroyed == 1u);
     PASS("attacking_a_monster_in_attack_position_destroys_the_weaker_and_damages_its_controller_ties_destroy_both");
+}
+
+static void test_zero_against_zero(void)
+{
+    DamageOutcome o = run(TARGET_ATTACK, 0, 0);
+    CHECK(o.attacker_destroyed == 0u && o.target_destroyed == 0u && o.damage == 0u);
+    PASS("zero_attack_against_zero_attack_destroys_nobody");
 }
 
 static void test_defense_and_direct_outcomes(void)
@@ -100,6 +109,7 @@ static void test_arguments(void)
 int main(void)
 {
     test_attack_position_outcomes();
+    test_zero_against_zero();
     test_defense_and_direct_outcomes();
     test_t20_atk_changes_before_the_calculation_count_and_after_it_do_not();
     test_the_step_order_and_the_end();

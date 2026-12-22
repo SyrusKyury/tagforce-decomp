@@ -18,3 +18,4 @@ duel_restore.c/checkpoint_restore,c17,event_ids_and_pending_decision_fields_must
 duel_restore.c/checkpoint_restore,c17,null_and_undersized_arguments_are_refused,Null refused,Crash
 duel_restore.c/checkpoint_read,c17,a_checkpoint_written_to_a_file_is_read_back_and_a_missing_file_is_reported,Read through a store,Wrong path
 duel_restore.c/checkpoint_read,c17,null_and_undersized_arguments_are_refused,Bad arguments,Crash
+duel_restore.c/checkpoint_restore,c17,a_duel_saved_right_after_an_answer_can_be_restored,Every state the writer accepts restores,Closed decision keeps its id

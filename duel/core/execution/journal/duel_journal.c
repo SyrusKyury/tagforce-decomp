@@ -2,6 +2,27 @@
 
 #include <stddef.h>
 
+const char *journal_trace_kind(uint16_t kind)
+{
+    switch (kind) {
+    case JOURNAL_KIND_DECISION:
+        return "decision";
+    case JOURNAL_KIND_RNG:
+        return "rng";
+    case JOURNAL_KIND_LIFE_POINTS:
+    case JOURNAL_KIND_PHASE:
+    case JOURNAL_KIND_SUMMON:
+    case JOURNAL_KIND_DRAW:
+    case JOURNAL_KIND_ATTACK:
+    case JOURNAL_KIND_DESTROYED:
+    case JOURNAL_KIND_FINISHED:
+        return "event";
+    case JOURNAL_KIND_HASH:
+    default:
+        return NULL;
+    }
+}
+
 void journal_init(Journal *journal)
 {
     if (journal == NULL) {

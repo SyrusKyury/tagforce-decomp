@@ -18,7 +18,7 @@
 
 typedef struct EffectDefinitionId { uint32_t value; } EffectDefinitionId;
 typedef struct EffectInstanceId { uint32_t value; } EffectInstanceId;
-typedef struct StatusId { uint32_t value; } StatusId;
+typedef struct StatusHandleId { uint32_t value; } StatusHandleId;
 typedef struct ScheduleId { uint32_t value; } ScheduleId;
 
 typedef enum HandlesStatus {
@@ -37,17 +37,17 @@ void handles_init(HandleAllocator *allocator);
 
 bool handles_effect_definition_valid(EffectDefinitionId id);
 bool handles_effect_instance_valid(EffectInstanceId id);
-bool handles_status_valid(StatusId id);
+bool handles_status_valid(StatusHandleId id);
 bool handles_schedule_valid(ScheduleId id);
 
 /* Hand out the next id of each kind. On any non-OK status the allocator and `out` are unchanged. */
 HandlesStatus handles_next_effect_instance(HandleAllocator *allocator, EffectInstanceId *out);
-HandlesStatus handles_next_status(HandleAllocator *allocator, StatusId *out);
+HandlesStatus handles_next_status(HandleAllocator *allocator, StatusHandleId *out);
 HandlesStatus handles_next_schedule(HandleAllocator *allocator, ScheduleId *out);
 
 /* True when `id` has been handed out by this allocator (1..count). Lets a holder tell a real handle from a forged one. */
 bool handles_effect_instance_issued(const HandleAllocator *allocator, EffectInstanceId id);
-bool handles_status_issued(const HandleAllocator *allocator, StatusId id);
+bool handles_status_issued(const HandleAllocator *allocator, StatusHandleId id);
 bool handles_schedule_issued(const HandleAllocator *allocator, ScheduleId id);
 
 #endif

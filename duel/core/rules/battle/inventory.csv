@@ -5,3 +5,5 @@ duel_battle.c/battle_begin_damage,c17
 duel_battle.c/battle_replay,c17
 duel_battle.c/battle_step,c17
 duel_battle.c/battle_result,c17
+duel_battle.c/attacker_stands,c17
+duel_battle.c/battle_confirm,c17

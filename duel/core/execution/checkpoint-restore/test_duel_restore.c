@@ -250,6 +250,20 @@ static void test_arguments(void)
     PASS("null_and_undersized_arguments_are_refused");
 }
 
+static void test_round_trip_right_after_an_answer(void)
+{
+    size_t n = 0u;
+    core_init(&source);
+    core_init(&target);
+    CHECK(core_open_decision(&source, (DecisionId){7u}, (PlayerId){1u}) == SUBMIT_OK);
+    SubmittedDecision who = {{7u}, source.pending.revision, {1u}};
+    Action action = {2u, {0u, 0u}};
+    CHECK(duel_submit(&source, &who, &action, NULL) == SUBMIT_OK && !source.pending.active);
+    CHECK(checkpoint_encode(&source, file, sizeof file, &n, NULL) == CKPT_OK);
+    CHECK(checkpoint_restore(file, n, &target) == CKPT_RESTORE_OK && target.revision == source.revision && journal_count(&target.journal) == 1u);
+    PASS("a_duel_saved_right_after_an_answer_can_be_restored");
+}
+
 int main(void)
 {
     test_round_trip_with_a_pending_decision();
@@ -261,5 +275,6 @@ int main(void)
     test_invariants_are_checked();
     test_read_through_a_store();
     test_arguments();
+    test_round_trip_right_after_an_answer();
     return 0;
 }

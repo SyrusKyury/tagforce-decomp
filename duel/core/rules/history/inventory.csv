@@ -1,8 +1,8 @@
 function,configuration
-duel_history.c/hist_init,c17
-duel_history.c/hist_add,c17
-duel_history.c/hist_from_order,c17
-duel_history.c/pack_perm,c17
-duel_history.c/hist_compare,c17
-duel_history.c/hist_digest,c17
-duel_history.c/fnv_word,c17
+duel_rule_history.c/hist_init,c17
+duel_rule_history.c/hist_add,c17
+duel_rule_history.c/hist_from_order,c17
+duel_rule_history.c/pack_perm,c17
+duel_rule_history.c/hist_compare,c17
+duel_rule_history.c/hist_digest,c17
+duel_rule_history.c/fnv_word,c17

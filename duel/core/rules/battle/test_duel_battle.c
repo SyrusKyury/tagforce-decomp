@@ -160,6 +160,52 @@ static void test_replay_limit_and_state_checks(void)
     PASS("a_replay_needs_a_gone_target_and_is_bounded");
 }
 
+static void test_a_gone_attacker_cancels_the_battle(void)
+{
+    static const ZoneId GY0 = {0u, (uint8_t)ZONE_GRAVEYARD};
+    Battle b;
+    DamageOutcome o;
+    CardRef again;
+    setup();                                                    /* it left the field */
+    CHECK(battle_declare(&b, atk_card, 0u, 1u, TARGET_ATTACK, def_card, MON1, 0u) == BATTLE_OK);
+    CHECK(zones_move(&zones, atk_card.instance, GY0, 0u) == ZONES_OK);
+    CHECK(battle_begin_damage(&b, &ids, &zones) == BATTLE_CANCELLED && b.state == B_CANCELLED);
+    CHECK(battle_result(&b, &o) == BATTLE_BAD_STATE && o.damage == 0u && o.target_destroyed == 0u);
+    CHECK(battle_replay(&b, TARGET_DIRECT, atk_card, MON1, 0u) == BATTLE_BAD_STATE);
+    setup();                                                    /* it came back to the same slot: not the declared attacker */
+    CHECK(battle_declare(&b, atk_card, 0u, 1u, TARGET_DIRECT, atk_card, MON1, 0u) == BATTLE_OK);
+    CHECK(stale_leave_and_return(&ids, &zones, atk_card.instance, MON0, 0u, &again) == STALE_OK);
+    CHECK(battle_begin_damage(&b, &ids, &zones) == BATTLE_CANCELLED);
+    setup();                                                    /* the opponent took control of it */
+    CHECK(battle_declare(&b, atk_card, 0u, 1u, TARGET_ATTACK, def_card, MON1, 0u) == BATTLE_OK);
+    CHECK(zones_move(&zones, atk_card.instance, MON1, 3u) == ZONES_OK);
+    CHECK(battle_begin_damage(&b, &ids, &zones) == BATTLE_CANCELLED);
+    PASS("an_attacker_that_left_returned_or_changed_side_cancels_the_battle_without_damage");
+}
+
+static void test_a_card_leaving_inside_the_damage_step(void)
+{
+    static const ZoneId GY0 = {0u, (uint8_t)ZONE_GRAVEYARD};
+    Battle b;
+    Reader r = {{{0u}, {0u}}, {{0u}, {0u}}, 1800, 1000, 0u};
+    DamageOutcome o;
+    setup();
+    r.a = atk_card;
+    r.t = def_card;
+    CHECK(battle_declare(&b, atk_card, 0u, 1u, TARGET_ATTACK, def_card, MON1, 0u) == BATTLE_OK);
+    CHECK(battle_confirm(&b, &ids, &zones) == BATTLE_BAD_STATE);
+    CHECK(battle_begin_damage(&b, &ids, &zones) == BATTLE_OK && battle_confirm(&b, &ids, &zones) == BATTLE_OK);
+    CHECK(zones_move(&zones, def_card.instance, GY1, 0u) == ZONES_OK);
+    CHECK(battle_confirm(&b, &ids, &zones) == BATTLE_CANCELLED && b.state == B_CANCELLED && battle_result(&b, &o) == BATTLE_BAD_STATE);
+    setup();
+    CHECK(battle_declare(&b, atk_card, 0u, 1u, TARGET_ATTACK, def_card, MON1, 0u) == BATTLE_OK && battle_begin_damage(&b, &ids, &zones) == BATTLE_OK);
+    CHECK(battle_step(&b, read_values, &r) == BATTLE_OK && battle_step(&b, read_values, &r) == BATTLE_OK);
+    CHECK(zones_move(&zones, atk_card.instance, GY0, 0u) == ZONES_OK);        /* after the calculation the result stands */
+    CHECK(battle_confirm(&b, &ids, &zones) == BATTLE_OK && b.state == B_DAMAGE);
+    CHECK(battle_confirm(NULL, &ids, &zones) == BATTLE_INVALID_ARGUMENT);
+    PASS("a_participant_leaving_before_the_calculation_cancels_and_after_it_does_not");
+}
+
 static int failing_read(void *user, int32_t *a, int32_t *t)
 {
     (void)user;
@@ -194,6 +240,8 @@ int main(void)
     test_replay_to_another_target_or_direct();
     test_a_new_card_in_the_old_slot_is_not_the_target();
     test_replay_limit_and_state_checks();
+    test_a_gone_attacker_cancels_the_battle();
+    test_a_card_leaving_inside_the_damage_step();
     test_read_failure_and_arguments();
     return 0;
 }

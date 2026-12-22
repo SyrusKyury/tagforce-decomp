@@ -17,3 +17,4 @@ duel_shadow.c/trim,c17
 duel_shadow.c/shadow_compare,c17
 duel_shadow.c/shadow_describe,c17
 duel_shadow.c/number_end,c17
+duel_shadow.c/next_significant,c17

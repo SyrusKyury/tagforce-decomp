@@ -20,7 +20,7 @@ bool handles_effect_instance_valid(EffectInstanceId id)
     return id.value != 0u;
 }
 
-bool handles_status_valid(StatusId id)
+bool handles_status_valid(StatusHandleId id)
 {
     return id.value != 0u;
 }
@@ -53,7 +53,7 @@ HandlesStatus handles_next_effect_instance(HandleAllocator *allocator, EffectIns
     return HANDLES_OK;
 }
 
-HandlesStatus handles_next_status(HandleAllocator *allocator, StatusId *out)
+HandlesStatus handles_next_status(HandleAllocator *allocator, StatusHandleId *out)
 {
     if (allocator == NULL || out == NULL) {
         return HANDLES_INVALID_ARGUMENT;
@@ -89,7 +89,7 @@ bool handles_effect_instance_issued(const HandleAllocator *allocator, EffectInst
     return allocator != NULL && issued(id.value, allocator->effect_instances);
 }
 
-bool handles_status_issued(const HandleAllocator *allocator, StatusId id)
+bool handles_status_issued(const HandleAllocator *allocator, StatusHandleId id)
 {
     return allocator != NULL && issued(id.value, allocator->statuses);
 }

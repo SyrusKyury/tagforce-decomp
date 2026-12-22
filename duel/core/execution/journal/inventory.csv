@@ -6,3 +6,4 @@ duel_journal.c/journal_count,c17
 duel_journal.c/journal_discard,c17
 duel_journal.c/journal_get,c17
 duel_journal.c/journal_init,c17
+duel_journal.c/journal_trace_kind,c17

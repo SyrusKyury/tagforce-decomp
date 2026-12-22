@@ -10,7 +10,7 @@ void deccap_init(DecisionCapture *cap)
     }
 }
 
-static int request_valid(const DecisionRequest *r)
+static int request_valid(const CapturedRequest *r)
 {
     uint32_t i;
     uint32_t j;
@@ -27,7 +27,7 @@ static int request_valid(const DecisionRequest *r)
     return 1;
 }
 
-static int answer_legal(const DecisionRequest *r, const DecisionAnswer *a)
+static int answer_legal(const CapturedRequest *r, const DecisionAnswer *a)
 {
     uint32_t i;
     uint32_t j;
@@ -54,7 +54,7 @@ static int answer_legal(const DecisionRequest *r, const DecisionAnswer *a)
     return 1;
 }
 
-DeccapStatus deccap_ask(DecisionCapture *cap, HostChooser chooser, void *user, const DecisionRequest *request,
+DeccapStatus deccap_ask(DecisionCapture *cap, HostChooser chooser, void *user, const CapturedRequest *request,
                         DecisionAnswer *answer)
 {
     DecisionAnswer got;

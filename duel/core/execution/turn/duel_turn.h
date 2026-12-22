@@ -21,7 +21,7 @@
 
 #include "../pending/duel_advance.h"
 
-#define TURN_EVENT_PHASE 3u
+#define TURN_EVENT_PHASE ((uint16_t)JOURNAL_KIND_PHASE)
 #define TURN_DECK_SIZE 40u
 #define TURN_DECISION_MAIN1 1u
 #define TURN_DECISION_MAIN2 2u

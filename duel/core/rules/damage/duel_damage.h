@@ -8,12 +8,14 @@
  * result, changes after the calculation are not. The outcome is computed from the frozen numbers:
  *   target in attack position  atk > value: target destroyed, damage = atk - value to the target's controller;
  *                              atk < value: attacker destroyed, damage = value - atk to the attacker's controller;
- *                              equal: both destroyed, no damage;
+ *                              equal: both destroyed when the value is above 0, nobody at 0 against 0; no damage
+ *                              (static evidence: src/libduel_eng/battle_calc.c, duel_088482F8, `D->defending == 0 && av > 0`);
  *   target in defense position atk > value: target destroyed, no damage; atk < value: attacker's controller takes value - atk,
  *                              nobody is destroyed; equal: nothing;
  *   direct attack              the attacker's ATK is the damage to the defending player.
  * "Destroyed" is a verdict, not a movement: the card may stay on the field until a later checkpoint, so nothing is moved here.
- * Unknown U-W09H-2: first-strike/flip effects and piercing are not modelled.
+ * Unknown U-W09H-2: first-strike and flip effects are not modelled. Piercing is not modelled either, but its card list and
+ * conditions can be read in the same function of battle_calc.c.
  *
  * Threading: one battle at a time; not thread safe. No allocation.
  */

@@ -2,7 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "duel_history.h"
+#include "duel_rule_history.h"
 
 #define CHECK(cond)                                                   \
     do {                                                              \
