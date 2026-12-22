@@ -51,7 +51,10 @@ static DuelCardDesc *duel_card_desc(DuelAct *a)
     unsigned int id = a->id;
 
 #ifndef __MWERKS__
-    id = (unsigned int)host_card_effect_donor((int)id);   /* a card of the player uses the effect of an original card */
+    /* a card of the player uses the effect of an original card: the handlers of the game tell cards by a->id (a switch on the number,
+       for instance duel_0887F8E4), so the action carries the donor's number from here on, not only the search below */
+    id = (unsigned int)host_card_effect_donor((int)id);
+    a->id = (unsigned short)id;
 #endif
     switch (a->b3_4) {
     case 0:
