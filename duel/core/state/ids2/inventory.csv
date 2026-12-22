@@ -1,0 +1,15 @@
+function,configuration
+duel_ids2.c/chain_link_id_equal,c17
+duel_ids2.c/chain_link_id_issue,c17
+duel_ids2.c/chain_link_id_valid,c17
+duel_ids2.c/decision_id_equal,c17
+duel_ids2.c/decision_id_issue,c17
+duel_ids2.c/decision_id_valid,c17
+duel_ids2.c/event_id_equal,c17
+duel_ids2.c/event_id_issue,c17
+duel_ids2.c/event_id_valid,c17
+duel_ids2.c/group_id_equal,c17
+duel_ids2.c/group_id_issue,c17
+duel_ids2.c/group_id_valid,c17
+duel_ids2.c/idseq_init,c17
+duel_ids2.c/next_value,c17

@@ -1,0 +1,26 @@
+function,configuration,test,contract,counterexample
+duel_ids2.c/idseq_init,c17,init_restarts_and_first_id_is_one,Next id after init is 1; null is ignored,Keep the old last value
+duel_ids2.c/next_value,c17,each_kind_issues_increasing_ids,Increments by one,Skip or repeat a value
+duel_ids2.c/next_value,c17,exhaustion_is_reported_not_wrapped,At the maximum reports exhaustion without change,Wrap to zero
+duel_ids2.c/next_value,c17,null_arguments_change_nothing,Null sequence rejected,Dereference null
+duel_ids2.c/event_id_issue,c17,each_kind_issues_increasing_ids,"Issues event ids 1,2,...",Return zero
+duel_ids2.c/event_id_issue,c17,null_arguments_change_nothing,Null sequence or out leaves everything unchanged,Write out before checking
+duel_ids2.c/event_id_issue,c17,exhaustion_is_reported_not_wrapped,Exhaustion leaves out unchanged,Write a stale value
+duel_ids2.c/event_id_valid,c17,zero_is_invalid_and_equality_compares_values,"Zero invalid, nonzero valid",Accept zero
+duel_ids2.c/event_id_equal,c17,zero_is_invalid_and_equality_compares_values,Equal iff values equal,Compare addresses
+duel_ids2.c/group_id_issue,c17,each_kind_issues_increasing_ids,"Issues group ids 1,2,...",Return zero
+duel_ids2.c/group_id_issue,c17,null_arguments_change_nothing,Null sequence or out leaves everything unchanged,Write out before checking
+duel_ids2.c/group_id_issue,c17,exhaustion_is_reported_not_wrapped,Exhaustion leaves out unchanged,Write a stale value
+duel_ids2.c/group_id_valid,c17,zero_is_invalid_and_equality_compares_values,"Zero invalid, nonzero valid",Accept zero
+duel_ids2.c/group_id_equal,c17,zero_is_invalid_and_equality_compares_values,Equal iff values equal,Compare addresses
+duel_ids2.c/chain_link_id_issue,c17,each_kind_issues_increasing_ids,"Issues chain_link ids 1,2,...",Return zero
+duel_ids2.c/chain_link_id_issue,c17,null_arguments_change_nothing,Null sequence or out leaves everything unchanged,Write out before checking
+duel_ids2.c/chain_link_id_issue,c17,exhaustion_is_reported_not_wrapped,Exhaustion leaves out unchanged,Write a stale value
+duel_ids2.c/chain_link_id_valid,c17,zero_is_invalid_and_equality_compares_values,"Zero invalid, nonzero valid",Accept zero
+duel_ids2.c/chain_link_id_equal,c17,zero_is_invalid_and_equality_compares_values,Equal iff values equal,Compare addresses
+duel_ids2.c/decision_id_issue,c17,each_kind_issues_increasing_ids,"Issues decision ids 1,2,...",Return zero
+duel_ids2.c/decision_id_issue,c17,null_arguments_change_nothing,Null sequence or out leaves everything unchanged,Write out before checking
+duel_ids2.c/decision_id_issue,c17,exhaustion_is_reported_not_wrapped,Exhaustion leaves out unchanged,Write a stale value
+duel_ids2.c/decision_id_valid,c17,zero_is_invalid_and_equality_compares_values,"Zero invalid, nonzero valid",Accept zero
+duel_ids2.c/decision_id_equal,c17,zero_is_invalid_and_equality_compares_values,Equal iff values equal,Compare addresses
+duel_ids2.c/event_id_issue,c17,issuing_another_kind_does_not_shift_event_numbers,Separate sequences keep event numbering stable,Share one counter
