@@ -1,0 +1,36 @@
+catalog duel seed 20260101
+winner 1
+reason 1
+turns 9
+decisions 63
+events 274
+life_points 0 7500
+journal_digest 5296d3bd
+legal_digest c04145a7
+rng_cursor 62
+rotations 0
+partner_attacks 0
+hidden_info_violations 0
+role_errors 0
+usable_cards 22
+seats 2
+scripts_failed 0
+catalog 8f3aeb53e0d61abf
+catalog duel seed 20260101
+winner 1
+reason 1
+turns 14
+decisions 120
+events 503
+life_points 0 3200
+journal_digest 61529ae0
+legal_digest 5637f623
+rng_cursor 100
+rotations 12
+partner_attacks 3
+hidden_info_violations 0
+role_errors 0
+usable_cards 22
+seats 4
+scripts_failed 0
+catalog 8f3aeb53e0d61abf

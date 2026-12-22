@@ -45,3 +45,7 @@
 ../../core/summon/model
 ../../core/summon/solver
 ../../core/summon/special
+../../catalog
+../../lua/effects
+../../lua/malicious
+../../lua/vm-native

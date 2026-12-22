@@ -7,6 +7,7 @@
 #include "duel_solo.h"
 #include "duel_tag.h"
 #include "duel_custom.h"
+#include "duel_catalog.h"
 
 static CustomTable g_table;
 static CustomDuel g_custom;
@@ -103,5 +104,67 @@ SoloWebStatus solo_web_run_custom(unsigned long long seed, const char *table_tex
         (void)snprintf(out + used, capacity - used, "cards %u\nseats %u\ncatalog %016llx\n", (unsigned)g_table.count, seats,
                        (unsigned long long)custom_table_identity(&g_table));
     }
+    return SOLO_WEB_OK;
+}
+
+SoloWebStatus solo_web_run_catalog(unsigned long long seed, const void *data, size_t length, unsigned seats, char *out, size_t capacity)
+{
+    if (out == NULL || capacity < SOLO_WEB_MIN_OUTPUT || data == NULL || length == 0u || (seats != 2u && seats != 4u)) {
+        return SOLO_WEB_INVALID_ARGUMENT;
+    }
+    Catalog *catalog = NULL;
+    CatalogStatus opened = catalog_open(data, length, &catalog);
+    if (opened != CATALOG_OK) {
+        (void)snprintf(out, capacity, "FAILED catalog: status %d\n", (int)opened);
+        return SOLO_WEB_BAD_CATALOG;
+    }
+    const CardCatalog *board = catalog_for_board(catalog);
+    uint32_t usable[64];
+    uint32_t count = 0u;
+    for (uint32_t d = 1u; d <= catalog_count(catalog) && count < 64u; d++) {
+        CardFacts facts;
+        if (board->facts(board->data, (DefinitionId){d}, &facts) == 0 && facts.recipe.kind != CARD_RECIPE_FUSION) {
+            usable[count++] = d;
+        }
+    }
+    if (count == 0u) {
+        catalog_close(catalog);
+        (void)snprintf(out, capacity, "FAILED catalog: no usable card\n");
+        return SOLO_WEB_BAD_CATALOG;
+    }
+    uint32_t deck[LOCAL_DECK_SIZE];
+    for (uint32_t i = 0u; i < LOCAL_DECK_SIZE; i++) {
+        deck[i] = usable[i % count];
+    }
+    LocalConfig config;
+    memset(&config, 0, sizeof config);
+    config.seat_count = (uint8_t)seats;
+    config.seed = seed;
+    for (uint32_t s = 0u; s < TEAMS_MAX_PLAYERS; s++) {
+        config.ai_seed[s] = seed * 7u + s * 13u + 1u;
+    }
+    config.max_turns = 80u;
+    config.catalog = board;
+    config.deck = deck;
+    LocalResult r;
+    memset(&r, 0, sizeof r);
+    LocalStatus st = local_play(&g_duel, &config, &r);
+    uint32_t failed_scripts = 0u;
+    for (uint32_t i = 0u; i < g_duel.session.core.journal.committed; i++) {
+        const JournalEvent *e = &g_duel.session.core.journal.events[i];
+        failed_scripts += e->kind == JOURNAL_KIND_RESOLVED && e->value[1] == JOURNAL_LINK_SCRIPT_FAILED ? 1u : 0u;
+    }
+    if (st != LOCAL_OK) {
+        (void)snprintf(out, capacity, "FAILED catalog duel: status %d\n", (int)st);
+        catalog_close(catalog);
+        return SOLO_WEB_DUEL_FAILED;
+    }
+    format_result("catalog", seed, &r, out, capacity);
+    size_t used = strlen(out);
+    if (used + 96u < capacity) {
+        (void)snprintf(out + used, capacity - used, "usable_cards %u\nseats %u\nscripts_failed %u\ncatalog %016llx\n", (unsigned)count,
+                       seats, (unsigned)failed_scripts, (unsigned long long)catalog_identity(catalog));
+    }
+    catalog_close(catalog);
     return SOLO_WEB_OK;
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the synthetic solo duel (solo_web.c) natively, for wasm32 (run under node) and for a browser page, and compares the transcripts. The duel uses no Lua.
+"""Builds the synthetic solo duel (solo_web.c) natively, for wasm32 (run under node) and for a browser page, and compares the transcripts. The catalog duels run the real Lua scripts of the cards.
 
 usage: check_browser.py [--keep DIR]
   native   gcc build of solo_web.c + wasm/solo_main.c with every module it uses; output compared with expected_output.txt
@@ -30,7 +30,7 @@ def run(cmd, **kw):
 
 
 def sources():
-    inc = [f"-I{HERE}"]
+    inc = [f"-I{HERE}", f"-isystem{LUA}"]
     src = [str(HERE / "solo_web.c"), str(HERE / "wasm" / "solo_main.c")]
     for rel in (HERE / "deps.txt").read_text().split():
         d = (HERE / rel).resolve()
@@ -42,12 +42,21 @@ def sources():
 def native(tmp):
     inc, src = sources()
     exe = str(Path(tmp) / "solo_native")
-    cc = run(["gcc", "-std=c17", "-O1", *inc, *src, "-o", exe, "-lm"])
+    objs = []
+    for f in sorted(str(p) for p in LUA.glob("*.c") if p.name not in ("lua.c", "luac.c")):
+        o = str(Path(tmp) / (Path(f).stem + ".o"))
+        lc = run(["gcc", "-std=c99", "-O1", "-c", f, f"-I{LUA}", "-o", o])
+        if lc.returncode:
+            print(lc.stderr)
+            return None
+        objs.append(o)
+    cc = run(["gcc", "-std=c17", "-O1", *inc, *src, *objs, "-o", exe, "-lm"])
     if cc.returncode:
         print(cc.stderr)
         return None
     table = (HERE / "custom_table.txt").read_text()
-    outs = [run([exe, SEED]), run([exe, SEED, "tag"]), run([exe, SEED, "custom", "2", table]), run([exe, SEED, "custom", "4", table])]
+    outs = [run([exe, SEED]), run([exe, SEED, "tag"]), run([exe, SEED, "custom", "2", table]), run([exe, SEED, "custom", "4", table]),
+            run([exe, SEED, "file", "2", str(HERE / "sample.tfcards")]), run([exe, SEED, "file", "4", str(HERE / "sample.tfcards")])]
     return "".join(o.stdout for o in outs) if all(o.returncode == 0 for o in outs) else None
 
 
@@ -63,7 +72,8 @@ def emcc_env():
 
 def emcc_build(env, out_js, extra):
     inc, src = sources()
-    return run(["emcc", "-std=gnu11", "-O1", *inc, *src, "-o", out_js, "-sALLOW_MEMORY_GROWTH=1", *extra], env=env)
+    lua = sorted(str(p) for p in LUA.glob("*.c") if p.name not in ("lua.c", "luac.c"))
+    return run(["emcc", "-std=gnu11", "-O1", *inc, *src, *lua, "-o", out_js, "-sALLOW_MEMORY_GROWTH=1", *extra], env=env)
 
 
 def node_run(tmp, env):
@@ -71,12 +81,13 @@ def node_run(tmp, env):
     if node is None:
         return "no node", None
     js = str(Path(tmp) / "solo_node.js")
-    cc = emcc_build(env, js, ["-sENVIRONMENT=node"])
+    cc = emcc_build(env, js, ["-sENVIRONMENT=node", "-sNODERAWFS=1"])
     if cc.returncode:
         return "build failed", cc.stderr[-2000:]
     table = (HERE / "custom_table.txt").read_text()
     outs = [run([node, js, SEED]), run([node, js, SEED, "tag"]), run([node, js, SEED, "custom", "2", table]),
-            run([node, js, SEED, "custom", "4", table])]
+            run([node, js, SEED, "custom", "4", table]),
+            run([node, js, SEED, "file", "2", str(HERE / "sample.tfcards")]), run([node, js, SEED, "file", "4", str(HERE / "sample.tfcards")])]
     bad = [o for o in outs if o.returncode]
     return ("ok", "".join(o.stdout for o in outs)) if not bad else ("run failed", bad[0].stderr[-1000:])
 
@@ -84,8 +95,8 @@ def node_run(tmp, env):
 def browser(tmp, env, keep):
     js = str(Path(tmp) / "solo.js")
     cc = emcc_build(env, js, ["-sENVIRONMENT=web", "-sMODULARIZE=1", "-sEXPORT_NAME=createSolo", "-sSINGLE_FILE=1",
-                              "-sWASM_ASYNC_COMPILATION=0", "-sEXPORTED_FUNCTIONS=_tf1_solo_run,_tf1_tag_run,_tf1_custom_run,_main",
-                              "-sEXPORTED_RUNTIME_METHODS=UTF8ToString,stringToUTF8,lengthBytesUTF8,ccall"])
+                              "-sWASM_ASYNC_COMPILATION=0", "-sEXPORTED_FUNCTIONS=_tf1_solo_run,_tf1_tag_run,_tf1_custom_run,_tf1_catalog_run,_malloc,_free,_main",
+                              "-sEXPORTED_RUNTIME_METHODS=UTF8ToString,stringToUTF8,lengthBytesUTF8,ccall,HEAPU8"])
     if cc.returncode:
         return "build failed: " + cc.stderr[-1500:]
     shutil.copy(HERE / "index.html", Path(tmp) / "index.html")
@@ -107,13 +118,13 @@ def main():
     if "--keep" in sys.argv:
         keep = Path(sys.argv[sys.argv.index("--keep") + 1])
         keep.mkdir(parents=True, exist_ok=True)
-    expected = (HERE / "expected_output.txt").read_text() + (HERE / "expected_tag.txt").read_text() + (HERE / "expected_custom.txt").read_text()
+    expected = (HERE / "expected_output.txt").read_text() + (HERE / "expected_tag.txt").read_text() + (HERE / "expected_custom.txt").read_text() + (HERE / "expected_catalog.txt").read_text()
     with tempfile.TemporaryDirectory() as tmp:
         nat = native(tmp)
         if nat is None:
             print("native: BUILD OR RUN FAILED")
             return 1
-        print("native:", "equals expected_output.txt + expected_tag.txt + expected_custom.txt" if nat == expected else "DIFFERS from the golden files")
+        print("native:", "equals expected_output.txt + expected_tag.txt + expected_custom.txt + expected_catalog.txt" if nat == expected else "DIFFERS from the golden files")
         if nat != expected:
             return 1
         env = emcc_env()
