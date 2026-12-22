@@ -31,7 +31,7 @@ class GameCardTests(unittest.TestCase):
                 self.skipTest("NOT RUN: node, clang or wasm-ld is missing")
             done = subprocess.run([node, str(HERE / "check.js"), str(wasm)], capture_output=True, text=True)
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-            self.assertEqual(done.stdout.count("PASS "), 11, done.stdout)
+            self.assertEqual(done.stdout.count("PASS "), 12, done.stdout)
 
 
 if __name__ == "__main__":

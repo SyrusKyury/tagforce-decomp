@@ -226,6 +226,27 @@ const tests = {
     assert.strictEqual(g.e.host_card_effect_donor(FREE[0]), FREE[0]);              // a file whose cards have no donor
     assert.strictEqual(start(null).e.host_card_effect_donor(FREE[0]), FREE[0]);    // no file at all
   },
+  "the duel's effect lookup gives a card of the player the number of its donor, and leaves every other card alone"() {
+    const bytes = GC.build([{ ...card(0, "Com doador", 1000), like: 4546 }, card(1, "Sem doador", 1000)]);
+    const g = start(bytes), act = (id) => {                                       // a DuelAct (0x18 bytes) for table 3: b3_4 = 3 at bits 12-13 of +2
+      const p = g.alloc(0x18); g.u8().fill(0, p, p + 0x18); g.mem().setUint16(p, id, true); g.mem().setUint16(p + 2, 3 << 12, true); return p;
+    };
+    g.e.desc_init();
+    const seen = () => g.mem().getUint32(g.e.probe_seen.value, true), idOf = (p) => g.mem().getUint16(p, true);
+    let a = act(FREE[0]);                                                          // 4546 = 4000 + 3 * 182 is in the table
+    assert.strictEqual(g.e.duel_0884E340(FREE[0]), 1);                             // the card has an entry, through its donor
+    assert.strictEqual(g.e.duel_0884E398(a, 5), 12);                               // its condition ran
+    assert.strictEqual(seen(), 4546); assert.strictEqual(idOf(a), 4546);           // and saw the donor's number, in the action too
+    a = act(FREE[1]);                                                              // no donor: no entry, the default answer
+    assert.strictEqual(g.e.duel_0884E340(FREE[1]), 0);
+    assert.strictEqual(g.e.duel_0884E398(a, 5), 1); assert.strictEqual(idOf(a), FREE[1]);
+    a = act(4003);                                                                 // a card of the game with an entry: itself
+    assert.strictEqual(g.e.duel_0884E398(a, 5), 12); assert.strictEqual(seen(), 4003); assert.strictEqual(idOf(a), 4003);
+    a = act(4004);                                                                 // a card of the game without one
+    assert.strictEqual(g.e.duel_0884E340(4004), 0); assert.strictEqual(g.e.duel_0884E398(a, 5), 1); assert.strictEqual(idOf(a), 4004);
+    const plain = start(null); plain.e.desc_init();                                // no file: nothing is borrowed
+    assert.strictEqual(plain.e.duel_0884E340(FREE[0]), 0);
+  },
   "120 cards fit"() {
     const g = start(GC.build(Array.from({ length: 120 }, (_, i) => card(i, "Carta " + i, 1000))));
     for (let i = 0; i < 120; i++) assert.strictEqual(g.wide(g.e.card_get_name(FREE[i])), "Carta " + i);

@@ -54,5 +54,5 @@ resolves its effect with the functions of that card.
 
 ## Tests
 
-`python3 -m unittest discover -s tests/game-cards` compiles the game's card code for wasm32 and runs it (needs clang, wasm-ld, node).
+`python3 -m unittest discover -s tests/game-cards` compiles the game's card code for wasm32 and runs it (it includes `card_desc.c` with synthetic effect tables, to check the donor lookup) (needs clang, wasm-ld, node).
 `python3 tests/game-cards/page_check.py` uses the menu in Chromium. Both run in the workflow *Browser pages*.
