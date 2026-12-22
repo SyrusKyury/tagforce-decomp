@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "kinds": {
+    "decision": {
+      "meaning": "A participant chose among legal actions. Written after the choice is validated.",
+      "required": ["actor", "decision", "choices", "rng_cursor"],
+      "optional": ["cause"],
+      "forbidden": ["event"]
+    },
+    "event": {
+      "meaning": "The engine changed the duel. Names the rule-level event; the cause is the decision or event that led to it.",
+      "required": ["event", "cause", "rng_cursor"],
+      "optional": [],
+      "forbidden": ["actor", "decision", "choices"]
+    },
+    "rng": {
+      "meaning": "One random draw. rng_cursor is the cursor after the draw.",
+      "required": ["rng_cursor", "cause"],
+      "optional": [],
+      "forbidden": ["actor", "decision", "choices", "event"]
+    },
+    "hash": {
+      "meaning": "A checkpoint of the canonical state hash with no state change of its own.",
+      "required": [],
+      "optional": [],
+      "forbidden": ["actor", "decision", "choices", "event", "cause", "rng_cursor"]
+    }
+  }
+}
