@@ -1,0 +1,13 @@
+function,configuration,test,contract,counterexample
+ai_hint.c/ai_hint_number,c17,script_numbers_must_be_finite_whole_and_in_range,Finite whole in-range only,NaN/inf/fraction accepted
+ai_hint.c/index_listed,c17,a_hint_reorders_only_the_actions_the_observation_lists,Index must be in the observation,Hint on unseen action
+ai_hint.c/index_listed,c17,a_bad_hint_rejects_the_whole_set_and_changes_nothing,Index must be in the observation,Hint on unseen action
+ai_hint.c/hints_valid,c17,a_bad_hint_rejects_the_whole_set_and_changes_nothing,"Range, count, duplicates, listed",Partial application
+ai_hint.c/hints_valid,c17,a_hint_reorders_only_the_actions_the_observation_lists,"Range, count, duplicates, listed",Partial application
+ai_hint.c/ai_rank_hinted,c17,no_hints_give_the_plain_ranking,Reorders listed actions only; bad set applies nothing,Illegal or hidden action chosen
+ai_hint.c/ai_rank_hinted,c17,a_hint_reorders_only_the_actions_the_observation_lists,Reorders listed actions only; bad set applies nothing,Illegal or hidden action chosen
+ai_hint.c/ai_rank_hinted,c17,a_negative_hint_demotes_the_best_action,Reorders listed actions only; bad set applies nothing,Illegal or hidden action chosen
+ai_hint.c/ai_rank_hinted,c17,a_bad_hint_rejects_the_whole_set_and_changes_nothing,Reorders listed actions only; bad set applies nothing,Illegal or hidden action chosen
+ai_hint.c/ai_rank_hinted,c17,hidden_identity_cannot_change_a_hinted_ranking,Reorders listed actions only; bad set applies nothing,Illegal or hidden action chosen
+ai_hint.c/ai_rank_hinted,c17,equal_scores_keep_the_plain_order,Reorders listed actions only; bad set applies nothing,Illegal or hidden action chosen
+ai_hint.c/ai_rank_hinted,c17,bad_arguments_and_a_refused_observation_are_reported,Reorders listed actions only; bad set applies nothing,Illegal or hidden action chosen
