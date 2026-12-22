@@ -1,0 +1,7 @@
+function,configuration
+duel_battle.c/set_target,c17
+duel_battle.c/battle_declare,c17
+duel_battle.c/battle_begin_damage,c17
+duel_battle.c/battle_replay,c17
+duel_battle.c/battle_step,c17
+duel_battle.c/battle_result,c17
