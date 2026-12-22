@@ -150,9 +150,9 @@ static void test_a_record_formats_as_a_trace_decision_line(void)
     char expected[512];
     deccap_init(&cap);
     CHECK(deccap_ask(&cap, host_choose, &c, &r, &a) == DECCAP_OK);
-    CHECK(deccap_format(&cap, 0u, 1u, 1u, 4u, HASH, line, sizeof line) == DECCAP_OK);
+    CHECK(deccap_format(&cap, 0u, 1u, 0u, 1u, 4u, HASH, line, sizeof line) == DECCAP_OK);
     snprintf(expected, sizeof expected,
-             "{\"kind\":\"decision\",\"seq\":1,\"revision\":1,\"actor\":\"p1\",\"decision\":\"d7\",\"choices\":[\"choice-12\",\"choice-10\"],"
+             "{\"kind\":\"decision\",\"seq\":1,\"cause\":0,\"revision\":1,\"actor\":\"p1\",\"decision\":\"d7\",\"choices\":[\"choice-12\",\"choice-10\"],"
              "\"rng_cursor\":4,\"state_hash\":\"%s\"}", HASH);
     CHECK(strcmp(line, expected) == 0);
     PASS("a_record_formats_as_a_trace_decision_line");
@@ -170,15 +170,15 @@ static void test_format_refuses_bad_input_and_short_buffers(void)
     char exact[512];
     deccap_init(&cap);
     CHECK(deccap_ask(&cap, host_choose, &c, &r, &a) == DECCAP_OK);
-    CHECK(deccap_format(&cap, 1u, 1u, 1u, 4u, HASH, line, sizeof line) == DECCAP_NO_SUCH_RECORD);
-    CHECK(deccap_format(&cap, 0u, 0u, 1u, 4u, HASH, line, sizeof line) == DECCAP_INVALID_ARGUMENT);
-    CHECK(deccap_format(&cap, 0u, 1u, 1u, 4u, "nothex", line, sizeof line) == DECCAP_INVALID_ARGUMENT);
-    CHECK(deccap_format(&cap, 0u, 1u, 1u, 4u, HASH, tiny, sizeof tiny) == DECCAP_BUFFER_TOO_SMALL && tiny[0] == '\0');
-    CHECK(deccap_format(&cap, 0u, 1u, 1u, 4u, HASH, line, sizeof line) == DECCAP_OK);
+    CHECK(deccap_format(&cap, 1u, 1u, 0u, 1u, 4u, HASH, line, sizeof line) == DECCAP_NO_SUCH_RECORD);
+    CHECK(deccap_format(&cap, 0u, 0u, 0u, 1u, 4u, HASH, line, sizeof line) == DECCAP_INVALID_ARGUMENT);
+    CHECK(deccap_format(&cap, 0u, 1u, 0u, 1u, 4u, "nothex", line, sizeof line) == DECCAP_INVALID_ARGUMENT);
+    CHECK(deccap_format(&cap, 0u, 1u, 0u, 1u, 4u, HASH, tiny, sizeof tiny) == DECCAP_BUFFER_TOO_SMALL && tiny[0] == '\0');
+    CHECK(deccap_format(&cap, 0u, 1u, 0u, 1u, 4u, HASH, line, sizeof line) == DECCAP_OK);
     n = strlen(line);
-    CHECK(deccap_format(&cap, 0u, 1u, 1u, 4u, HASH, exact, n + 1u) == DECCAP_OK);
-    CHECK(deccap_format(&cap, 0u, 1u, 1u, 4u, HASH, exact, n) == DECCAP_BUFFER_TOO_SMALL);
-    CHECK(deccap_format(NULL, 0u, 1u, 1u, 4u, HASH, line, sizeof line) == DECCAP_INVALID_ARGUMENT);
+    CHECK(deccap_format(&cap, 0u, 1u, 0u, 1u, 4u, HASH, exact, n + 1u) == DECCAP_OK);
+    CHECK(deccap_format(&cap, 0u, 1u, 0u, 1u, 4u, HASH, exact, n) == DECCAP_BUFFER_TOO_SMALL);
+    CHECK(deccap_format(NULL, 0u, 1u, 0u, 1u, 4u, HASH, line, sizeof line) == DECCAP_INVALID_ARGUMENT);
     PASS("format_refuses_bad_input_and_short_buffers");
 }
 

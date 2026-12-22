@@ -10,7 +10,8 @@ void timeline_init(Timeline *t)
     }
 }
 
-TransStatus timeline_add(Timeline *t, TransStream stream, uint32_t index)
+TransStatus timeline_add(Timeline *t, TransStream stream, uint32_t index, uint32_t cause,
+                         uint32_t revision, uint32_t rng_cursor)
 {
     if (t == NULL || t->count > TRANS_TIMELINE_MAX || (stream != TS_RNG && stream != TS_MOVE && stream != TS_DECISION)) {
         return TRANS_INVALID_ARGUMENT;
@@ -20,6 +21,9 @@ TransStatus timeline_add(Timeline *t, TransStream stream, uint32_t index)
     }
     t->entry[t->count].stream = (uint32_t)stream;
     t->entry[t->count].index = index;
+    t->entry[t->count].cause = cause;
+    t->entry[t->count].revision = revision;
+    t->entry[t->count].rng_cursor = rng_cursor;
     t->count++;
     return TRANS_OK;
 }
@@ -116,9 +120,6 @@ TransStatus trans_build(const Timeline *timeline, const RngCapture *rng, const M
 {
     uint32_t next_idx[4] = {0u, 0u, 0u, 0u};
     uint32_t i;
-    uint32_t last_decision = 0u;
-    uint32_t revision = 1u;
-    uint32_t cursor = 0u;
     size_t used = 0u;
     if (length != NULL) {
         *length = 0u;
@@ -135,8 +136,12 @@ TransStatus trans_build(const Timeline *timeline, const RngCapture *rng, const M
         return fail(buf, length, TRANS_LOSSY);
     }
     for (i = 0u; i < timeline->count; i++) {
-        uint32_t s = timeline->entry[i].stream;
-        if (s < TS_RNG || s > TS_DECISION || timeline->entry[i].index != next_idx[s]) {
+        const TimelineEntry *entry = &timeline->entry[i];
+        uint32_t s = entry->stream;
+        if (s < TS_RNG || s > TS_DECISION || entry->index != next_idx[s] || entry->cause >= i + 1u ||
+            (i > 0u && (entry->revision < timeline->entry[i - 1u].revision ||
+                       entry->rng_cursor < timeline->entry[i - 1u].rng_cursor ||
+                       (s != TS_RNG && entry->rng_cursor != timeline->entry[i - 1u].rng_cursor)))) {
             return fail(buf, length, TRANS_MISMATCH);
         }
         next_idx[s]++;
@@ -152,27 +157,28 @@ TransStatus trans_build(const Timeline *timeline, const RngCapture *rng, const M
         TransStatus ok = TRANS_OK;
         size_t len;
         memset(digest, 0, sizeof digest);
-        if (timeline->entry[i].stream == TS_RNG) {
-            cursor = rng->rec[idx].cursor;
-        } else {
-            revision++;
+        const TimelineEntry *entry = &timeline->entry[i];
+        const uint32_t revision = entry->revision;
+        const uint32_t cursor = entry->rng_cursor;
+        const uint32_t cause = entry->cause;
+        if (entry->stream == TS_RNG && cursor != rng->rec[idx].cursor) {
+            return fail(buf, length, TRANS_MISMATCH);
         }
-        if (hash(user, seq, digest) != 0 || !is_digest(digest)) {
+        if (hash(user, seq, digest) != 0 || digest[64] != '\0' || !is_digest(digest)) {
             return fail(buf, length, TRANS_HASH_FAILED);
         }
         if (timeline->entry[i].stream == TS_RNG) {
-            if (rngcap_format(rng, idx, seq, last_decision, revision, digest, line, sizeof line) != RNGCAP_OK) {
+            if (rngcap_format(rng, idx, seq, cause, revision, digest, line, sizeof line) != RNGCAP_OK) {
                 ok = TRANS_FORMAT_FAILED;
             }
         } else if (timeline->entry[i].stream == TS_MOVE) {
-            if (movecap_format(moves, idx, seq, last_decision, revision, cursor, digest, line, sizeof line) != MOVECAP_OK) {
+            if (movecap_format(moves, idx, seq, cause, revision, cursor, digest, line, sizeof line) != MOVECAP_OK) {
                 ok = TRANS_FORMAT_FAILED;
             }
         } else {
-            if (deccap_format(decisions, idx, seq, revision, cursor, digest, line, sizeof line) != DECCAP_OK) {
+            if (deccap_format(decisions, idx, seq, cause, revision, cursor, digest, line, sizeof line) != DECCAP_OK) {
                 ok = TRANS_FORMAT_FAILED;
             }
-            last_decision = seq;
         }
         if (ok != TRANS_OK) {
             return fail(buf, length, ok);

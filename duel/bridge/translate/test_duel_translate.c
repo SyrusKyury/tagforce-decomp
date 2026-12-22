@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "duel_translate.h"
+#include "duel_rng.h"
 
 #define CHECK(cond)                                                   \
     do {                                                              \
@@ -45,12 +46,12 @@ static int hash_bad(void *user, uint32_t seq, char out[65])
     return 0;
 }
 
-static int host_draw(void *user, uint32_t bound, uint32_t *out)
+static int host_draw(void *user, uint32_t bound, uint32_t *out, uint32_t *cursor_after)
 {
-    uint32_t *s = (uint32_t *)user;
-    *s = *s * 1103515245u + 12345u;
-    *out = (*s >> 8) % bound;
-    return 0;
+    DuelRng *rng = user;
+    RngStatus status = rng_below(rng, bound, out);
+    *cursor_after = rng->cursor;
+    return status == RNG_OK ? 0 : 1;
 }
 
 static int host_move(void *user, const MoveDesc *m)
@@ -77,7 +78,8 @@ static char out[8192];
 /* decision, move, draw, move, decision, draw: the order the host performed them */
 static void scenario(void)
 {
-    uint32_t seed = 5u;
+    DuelRng rng;
+    CHECK(rng_init(&rng, 3u) == RNG_OK);
     uint32_t v;
     DecisionRequest q;
     DecisionAnswer a;
@@ -93,14 +95,14 @@ static void scenario(void)
     q.choice_count = 2u;
     q.choice[0] = 10u;
     q.choice[1] = 11u;
-    CHECK(deccap_ask(&dc, host_choose, NULL, &q, &a) == DECCAP_OK && timeline_add(&tl, TS_DECISION, 0u) == TRANS_OK);
-    CHECK(movecap_run(&mc, host_move, NULL, &m1) == MOVECAP_OK && timeline_add(&tl, TS_MOVE, 0u) == TRANS_OK);
-    CHECK(rngcap_draw(&rc, host_draw, &seed, 40u, &v) == RNGCAP_OK && timeline_add(&tl, TS_RNG, 0u) == TRANS_OK);
-    CHECK(movecap_run(&mc, host_move, NULL, &m2) == MOVECAP_OK && timeline_add(&tl, TS_MOVE, 1u) == TRANS_OK);
+    CHECK(deccap_ask(&dc, host_choose, NULL, &q, &a) == DECCAP_OK && timeline_add(&tl, TS_DECISION, 0u, 0u, 2u, 0u) == TRANS_OK);
+    CHECK(movecap_run(&mc, host_move, NULL, &m1) == MOVECAP_OK && timeline_add(&tl, TS_MOVE, 0u, 1u, 3u, 0u) == TRANS_OK);
+    CHECK(rngcap_draw(&rc, host_draw, &rng, 0x80000001u, &v) == RNGCAP_OK && timeline_add(&tl, TS_RNG, 0u, 2u, 3u, rng.cursor) == TRANS_OK);
+    CHECK(movecap_run(&mc, host_move, NULL, &m2) == MOVECAP_OK && timeline_add(&tl, TS_MOVE, 1u, 2u, 7u, rng.cursor) == TRANS_OK);
     q.decision = 2u;
     q.chooser = 1u;
-    CHECK(deccap_ask(&dc, host_choose, NULL, &q, &a) == DECCAP_OK && timeline_add(&tl, TS_DECISION, 1u) == TRANS_OK);
-    CHECK(rngcap_draw(&rc, host_draw, &seed, 6u, &v) == RNGCAP_OK && timeline_add(&tl, TS_RNG, 1u) == TRANS_OK);
+    CHECK(deccap_ask(&dc, host_choose, NULL, &q, &a) == DECCAP_OK && timeline_add(&tl, TS_DECISION, 1u, 4u, 9u, rng.cursor) == TRANS_OK);
+    CHECK(rngcap_draw(&rc, host_draw, &rng, 6u, &v) == RNGCAP_OK && timeline_add(&tl, TS_RNG, 1u, 5u, 9u, rng.cursor) == TRANS_OK);
 }
 
 static void test_the_three_captures_become_one_ordered_trace(void)
@@ -116,18 +118,18 @@ static void test_the_three_captures_become_one_ordered_trace(void)
         lines[n++] = p;
     }
     CHECK(n == 6u);
-    CHECK(strstr(lines[0], "\"kind\":\"decision\",\"seq\":1,\"revision\":2,\"actor\":\"p0\",\"decision\":\"d1\"") != NULL);
+    CHECK(strstr(lines[0], "\"kind\":\"decision\",\"seq\":1,\"cause\":0,\"revision\":2,\"actor\":\"p0\",\"decision\":\"d1\"") != NULL);
     CHECK(strstr(lines[1], "\"kind\":\"event\",\"seq\":2,\"cause\":1,\"revision\":3,\"event\":\"card_moved\",\"rng_cursor\":0") != NULL);
-    CHECK(strstr(lines[2], "\"kind\":\"rng\",\"seq\":3,\"cause\":1,\"revision\":3,\"rng_cursor\":1") != NULL);
-    CHECK(strstr(lines[3], "\"seq\":4,\"cause\":1,\"revision\":4,\"event\":\"card_summoned\",\"rng_cursor\":1") != NULL);
-    CHECK(strstr(lines[4], "\"kind\":\"decision\",\"seq\":5,\"revision\":5,\"actor\":\"p1\",\"decision\":\"d2\",\"choices\":[\"choice-10\"],\"rng_cursor\":1") != NULL);
-    CHECK(strstr(lines[5], "\"kind\":\"rng\",\"seq\":6,\"cause\":5,\"revision\":5,\"rng_cursor\":2") != NULL);
+    CHECK(strstr(lines[2], "\"kind\":\"rng\",\"seq\":3,\"cause\":2,\"revision\":3,\"rng_cursor\":2") != NULL);
+    CHECK(strstr(lines[3], "\"seq\":4,\"cause\":2,\"revision\":7,\"event\":\"card_summoned\",\"rng_cursor\":2") != NULL);
+    CHECK(strstr(lines[4], "\"kind\":\"decision\",\"seq\":5,\"cause\":4,\"revision\":9,\"actor\":\"p1\",\"decision\":\"d2\",\"choices\":[\"choice-10\"],\"rng_cursor\":2") != NULL);
+    CHECK(strstr(lines[5], "\"kind\":\"rng\",\"seq\":6,\"cause\":5,\"revision\":9,\"rng_cursor\":3") != NULL);
     PASS("the_three_captures_become_one_ordered_trace");
 }
 
 static void test_the_header_and_records_form_one_trace_text(void)
 {
-    HeaderParams h = {"fixture-02", "synthetic", NULL, NULL, NULL, NULL, "lcg32", 12345u};
+    HeaderParams h = {"fixture-02", "synthetic", NULL, NULL, NULL, NULL, "splitmix64", 3u};
     char text[9000];
     size_t len = 0u;
     h.logic_manifest = D1;
@@ -137,7 +139,7 @@ static void test_the_header_and_records_form_one_trace_text(void)
     scenario();
     CHECK(trans_header(&h, text, sizeof text) == TRANS_OK);
     CHECK(strncmp(text, "{\"kind\":\"header\",\"schema\":1,\"duel\":\"fixture-02\"", 46u) == 0);
-    CHECK(strstr(text, "\"rng\":{\"algorithm\":\"lcg32\",\"seed\":\"12345\"}}\n") != NULL);
+    CHECK(strstr(text, "\"rng\":{\"algorithm\":\"splitmix64\",\"seed\":\"3\"}}\n") != NULL);
     CHECK(trans_build(&tl, &rc, &mc, &dc, hash_of_seq, NULL, out, sizeof out, &len) == TRANS_OK);
     CHECK(strlen(text) + len < sizeof text);
     memcpy(text + strlen(text), out, len + 1u);
@@ -246,14 +248,14 @@ static void test_bad_header_parameters_and_arguments_are_refused(void)
     CHECK(trans_header(&h, text, 10u) == TRANS_BUFFER_TOO_SMALL && text[0] == '\0');
     CHECK(trans_header(NULL, text, sizeof text) == TRANS_INVALID_ARGUMENT);
     timeline_init(NULL);
-    CHECK(timeline_add(NULL, TS_RNG, 0u) == TRANS_INVALID_ARGUMENT && timeline_add(&tl, (TransStream)7, 0u) == TRANS_INVALID_ARGUMENT);
+    CHECK(timeline_add(NULL, TS_RNG, 0u, 0u, 0u, 0u) == TRANS_INVALID_ARGUMENT && timeline_add(&tl, (TransStream)7, 0u, 0u, 0u, 0u) == TRANS_INVALID_ARGUMENT);
     timeline_init(&tl);
     {
         uint32_t i;
         for (i = 0u; i < TRANS_TIMELINE_MAX; i++) {
-            CHECK(timeline_add(&tl, TS_RNG, i) == TRANS_OK);
+            CHECK(timeline_add(&tl, TS_RNG, i, 0u, 0u, 0u) == TRANS_OK);
         }
-        CHECK(timeline_add(&tl, TS_RNG, 0u) == TRANS_BUFFER_TOO_SMALL);
+        CHECK(timeline_add(&tl, TS_RNG, 0u, 0u, 0u, 0u) == TRANS_BUFFER_TOO_SMALL);
     }
     scenario();
     CHECK(trans_build(NULL, &rc, &mc, &dc, hash_of_seq, NULL, out, sizeof out, &len) == TRANS_INVALID_ARGUMENT);
@@ -262,9 +264,29 @@ static void test_bad_header_parameters_and_arguments_are_refused(void)
     PASS("bad_header_parameters_and_arguments_are_refused");
 }
 
+static void test_inconsistent_trace_metadata_is_refused(void)
+{
+    size_t len = 99u;
+    scenario();
+    tl.entry[2].rng_cursor = 1u; /* the actual host consumed two samples */
+    CHECK(trans_build(&tl, &rc, &mc, &dc, hash_of_seq, NULL, out, sizeof out, &len) == TRANS_MISMATCH);
+    CHECK(len == 0u && out[0] == '\0');
+    scenario();
+    tl.entry[1].cause = 2u; /* a record cannot cause itself */
+    CHECK(trans_build(&tl, &rc, &mc, &dc, hash_of_seq, NULL, out, sizeof out, &len) == TRANS_MISMATCH);
+    scenario();
+    tl.entry[4].revision = 6u;
+    CHECK(trans_build(&tl, &rc, &mc, &dc, hash_of_seq, NULL, out, sizeof out, &len) == TRANS_MISMATCH);
+    scenario();
+    tl.entry[1].rng_cursor = 1u; /* RNG consumption without a corresponding record */
+    CHECK(trans_build(&tl, &rc, &mc, &dc, hash_of_seq, NULL, out, sizeof out, &len) == TRANS_MISMATCH);
+    PASS("inconsistent_trace_metadata_is_refused");
+}
+
 int main(void)
 {
     test_the_three_captures_become_one_ordered_trace();
+    test_inconsistent_trace_metadata_is_refused();
     test_the_header_and_records_form_one_trace_text();
     test_a_timeline_that_skips_repeats_or_reorders_a_record_is_refused();
     test_a_lossy_capture_cannot_make_a_trace();

@@ -10,3 +10,4 @@ duel_rngcap.c/is_digest,c17,a_record_formats_as_a_trace_line,64 lowercase hex,Ma
 duel_rngcap.c/is_digest,c17,format_refuses_bad_input_and_short_buffers,64 lowercase hex,Malformed hash in trace
 duel_rngcap.c/rngcap_format,c17,a_record_formats_as_a_trace_line,Valid trace rng line,Invalid line written
 duel_rngcap.c/rngcap_format,c17,format_refuses_bad_input_and_short_buffers,Valid trace rng line,Invalid line written
+duel_rngcap.c/rngcap_draw,c17,failed_consumption_marks_capture_lossy,Flag unrecorded cursor consumption,Claim a lossy capture is complete

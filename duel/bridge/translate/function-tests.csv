@@ -24,3 +24,4 @@ duel_translate.c/trans_build,c17,a_failing_or_malformed_state_hash_is_an_error,"
 duel_translate.c/trans_build,c17,a_small_output_buffer_is_refused_without_partial_text,"Every record once in timeline order with cause, revision, cursor and hash",Reordered or lossy trace
 duel_translate.c/trans_build,c17,an_empty_timeline_makes_an_empty_trace_body,"Every record once in timeline order with cause, revision, cursor and hash",Reordered or lossy trace
 duel_translate.c/trans_build,c17,bad_header_parameters_and_arguments_are_refused,"Every record once in timeline order with cause, revision, cursor and hash",Reordered or lossy trace
+duel_translate.c/trans_build,c17,inconsistent_trace_metadata_is_refused,Reject invalid cause revision and cursor,Publish inconsistent trace

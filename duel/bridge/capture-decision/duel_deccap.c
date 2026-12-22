@@ -97,13 +97,13 @@ static int is_digest(const char *s)
     return 1;
 }
 
-DeccapStatus deccap_format(const DecisionCapture *cap, uint32_t index, uint32_t seq, uint32_t revision, uint32_t rng_cursor,
+DeccapStatus deccap_format(const DecisionCapture *cap, uint32_t index, uint32_t seq, uint32_t cause, uint32_t revision, uint32_t rng_cursor,
                            const char *state_hash, char *buf, size_t buf_size)
 {
     size_t used;
     uint32_t i;
     int n;
-    if (cap == NULL || buf == NULL || buf_size == 0u || !is_digest(state_hash) || seq == 0u) {
+    if (cap == NULL || buf == NULL || buf_size == 0u || !is_digest(state_hash) || seq == 0u || cause >= seq) {
         return DECCAP_INVALID_ARGUMENT;
     }
     if (index >= cap->count || cap->count > DECCAP_MAX) {
@@ -111,8 +111,8 @@ DeccapStatus deccap_format(const DecisionCapture *cap, uint32_t index, uint32_t 
     }
     {
         const DecisionRecord *r = &cap->rec[index];
-        n = snprintf(buf, buf_size, "{\"kind\":\"decision\",\"seq\":%u,\"revision\":%u,\"actor\":\"p%u\",\"decision\":\"d%u\",\"choices\":[",
-                     (unsigned)seq, (unsigned)revision, (unsigned)r->request.chooser, (unsigned)r->request.decision);
+        n = snprintf(buf, buf_size, "{\"kind\":\"decision\",\"seq\":%u,\"cause\":%u,\"revision\":%u,\"actor\":\"p%u\",\"decision\":\"d%u\",\"choices\":[",
+                     (unsigned)seq, (unsigned)cause, (unsigned)revision, (unsigned)r->request.chooser, (unsigned)r->request.decision);
         if (n < 0 || (size_t)n >= buf_size) {
             buf[0] = '\0';
             return DECCAP_BUFFER_TOO_SMALL;

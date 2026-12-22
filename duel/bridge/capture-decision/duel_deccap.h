@@ -10,7 +10,7 @@
  * decision is not known: unknown U-W12D-1.) A chooser failure is reported (DECCAP_CHOOSER_FAILED) and records nothing.
  * Capture off (cap == NULL) calls the chooser the same way and returns its answer after the same legality check.
  * The buffer is bounded (DECCAP_MAX); a full buffer drops the record and counts it, the decision itself still goes through.
- * deccap_format writes one record as a trace-envelope line (kind "decision"); the caller supplies seq, revision, the rng cursor
+ * deccap_format writes one record as a trace-envelope line (kind "decision"); the caller supplies seq, cause, revision, the rng cursor
  * and the state hash (64 lowercase hex digits). Tokens are written as "choice-<token>", the actor as "p<chooser>", the decision
  * id as "d<id>".
  *
@@ -66,7 +66,7 @@ void deccap_init(DecisionCapture *cap);
 DeccapStatus deccap_ask(DecisionCapture *cap, HostChooser chooser, void *user, const DecisionRequest *request,
                         DecisionAnswer *answer);
 
-DeccapStatus deccap_format(const DecisionCapture *cap, uint32_t index, uint32_t seq, uint32_t revision, uint32_t rng_cursor,
+DeccapStatus deccap_format(const DecisionCapture *cap, uint32_t index, uint32_t seq, uint32_t cause, uint32_t revision, uint32_t rng_cursor,
                            const char *state_hash, char *buf, size_t buf_size);
 
 #endif

@@ -4,10 +4,9 @@
  * them, so the bridge keeps a Timeline: one entry per captured record, in the order the host performed them (stream and index
  * inside that stream). trans_build walks the timeline and writes one JSON line per entry:
  *   seq       1, 2, 3 ... in timeline order;
- *   cause     the seq of the latest decision record before it, or 0 when there is none yet (decisions have no cause field);
- *   revision  1 + the number of decision and move records up to and including this one (a draw does not change the state
- *             revision by itself);
- *   rng_cursor  the cursor after the latest draw so far (0 before any);
+ *   cause, revision and rng_cursor are observed at capture time by the caller, never inferred from record counts.
+ *   cause is zero for a root record, otherwise the sequence of an earlier causal record.
+ *   rng_cursor must match the captured host cursor on RNG records.
  *   state_hash  asked from the caller's callback for that seq: the hash comes from the engine state, never from a capture.
  * The timeline must use every record of every capture exactly once, each stream in its own order; anything else is TRANS_MISMATCH.
  * A capture that dropped records (buffer full) cannot make a trace: TRANS_LOSSY. Output is bounded by the caller's buffer;
@@ -26,7 +25,7 @@
 #include "../capture-move/duel_movecap.h"
 #include "../capture-decision/duel_deccap.h"
 
-#define TRANS_TIMELINE_MAX 512u
+#define TRANS_TIMELINE_MAX (RNGCAP_MAX + MOVECAP_MAX + DECCAP_MAX)
 
 typedef enum TransStream {
     TS_RNG = 1,
@@ -37,6 +36,9 @@ typedef enum TransStream {
 typedef struct TimelineEntry {
     uint32_t stream;        /* a TransStream */
     uint32_t index;
+    uint32_t cause;
+    uint32_t revision;
+    uint32_t rng_cursor;
 } TimelineEntry;
 
 typedef struct Timeline {
@@ -69,11 +71,12 @@ typedef enum TransStatus {
 } TransStatus;
 
 void timeline_init(Timeline *t);
-TransStatus timeline_add(Timeline *t, TransStream stream, uint32_t index);
+TransStatus timeline_add(Timeline *t, TransStream stream, uint32_t index, uint32_t cause,
+                         uint32_t revision, uint32_t rng_cursor);
 
 TransStatus trans_header(const HeaderParams *p, char *buf, size_t buf_size);
 
-/* Appends the records after the header text already in `buf` (the caller passes the offset). Each line ends with '\n'. */
+/* Writes the trace body into an empty output buffer (use an offset to append after a header). Each line ends with '\n'. */
 TransStatus trans_build(const Timeline *timeline, const RngCapture *rng, const MoveCapture *moves, const DecisionCapture *decisions,
                         StateHashFn hash, void *user, char *buf, size_t buf_size, size_t *length);
 
