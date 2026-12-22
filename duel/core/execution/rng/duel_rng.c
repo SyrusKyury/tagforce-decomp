@@ -57,11 +57,15 @@ RngStatus rng_below(DuelRng *rng, uint32_t bound, uint32_t *out)
         return RNG_INVALID_ARGUMENT;
     }
     /* Raw values below `threshold` would make small remainders more likely, so they are discarded. */
+    /* Exhaustion rolls back all draws in this call. Hitting the rejection
+     * limit instead consumes the attempts, as specified by RNG_REJECTED. */
+    const uint32_t initial_cursor = rng->cursor;
     uint32_t threshold = (uint32_t)(0u - bound) % bound;
     for (uint32_t attempt = 0u; attempt < RNG_MAX_REJECTIONS; attempt++) {
         uint32_t raw = 0u;
         RngStatus status = rng_next_u32(rng, &raw);
         if (status != RNG_OK) {
+            rng->cursor = initial_cursor;
             return status;
         }
         if (raw >= threshold) {

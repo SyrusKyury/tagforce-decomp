@@ -34,6 +34,7 @@ UNKNOWN_STAT_RAW = card_db_reader.UNKNOWN_STAT
 class MapResult:
     cards: list = field(default_factory=list)      # card tables ready for card.toml
     skipped: list = field(default_factory=list)    # (row index, external id, reason)
+    invalid_links: int = 0
 
 
 def stat_value(raw):
@@ -72,9 +73,17 @@ def map_record(rec):
 
 
 def map_database(db):
-    """Map every record of a RawDatabase. Each mapped card is checked against the schema; a failure is a skip."""
+    """Map active rows only through the reader's verified external-ID index.
+
+    Use the original table index even when a caller has reordered the records.
+    Inactive rows keep their own skip reason, including the reserved row zero.
+    """
     out = MapResult()
     for rec in db.records:
+        if rec.active and (rec.index == 0 or db.id_to_index.get(rec.card_id) != rec.index):
+            out.invalid_links += 1
+            out.skipped.append((rec.index, rec.card_id, "CARD_IntID: no verified link to this row"))
+            continue
         card, why = map_record(rec)
         if card is not None:
             problems = card_schema.validate(card)
@@ -88,18 +97,26 @@ def map_database(db):
 
 
 def main(argv):
+    """Exit 0 for a clean read, 1 for inconsistent data, 2 for usage or read failure."""
     if len(argv) != 2:
         print("usage: map_card.py cardinfo_e.ehp", file=sys.stderr)
         return 2
-    db = card_db_reader.read_file(argv[1])
+    try:
+        db = card_db_reader.read_file(argv[1])
+    except (OSError, card_db_reader.PackError) as error:
+        print(f"cannot read card database: {error}", file=sys.stderr)
+        return 2
     res = map_database(db)
     print(f"{len(res.cards)} cards mapped, {len(res.skipped)} skipped, {len(db.problems)} reader problems")
+    for problem in db.problems[:20]:
+        print(problem, file=sys.stderr)
     reasons = {}
     for _, _, why in res.skipped:
         reasons[why] = reasons.get(why, 0) + 1
     for why, n in sorted(reasons.items(), key=lambda kv: -kv[1])[:15]:
         print(f"  {n:5d}  {why}")
-    return 0
+    # Unsupported families such as Tokens are normal skips in a clean pack.
+    return 1 if db.problems or res.invalid_links else 0
 
 
 if __name__ == "__main__":
