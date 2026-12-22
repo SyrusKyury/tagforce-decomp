@@ -1,0 +1,5 @@
+function,configuration
+duel_rngcap.c/rngcap_init,c17
+duel_rngcap.c/rngcap_draw,c17
+duel_rngcap.c/is_digest,c17
+duel_rngcap.c/rngcap_format,c17
