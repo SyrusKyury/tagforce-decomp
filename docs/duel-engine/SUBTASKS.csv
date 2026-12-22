@@ -64,7 +64,7 @@ W06-J,W06,lua,W06-I W05-J,duel/lua/failure,A script error discards uncommitted o
 W06-K,W06,lua,W06-E W06-D,duel/lua/malicious,"Malicious fixtures: loop, recursion, oversized output, forbidden access",T18,ACCEPTED,
 W07-A,W07,core,W03-E,duel/core/status/model,"Status model: continuous source, temporary contribution, owner and lifetime",T14,ACCEPTED,
 W07-B,W07,core,W07-A W06-H,duel/core/status/recompute,Dependency recomputation (T14: 2600/2100),T14,ACCEPTED,
-W07-C,W07,core,W07-A W05-A,duel/core/status/time,"Time model and deadlines: End Phase, Standby skip, extra turn",T15,PLANNED,
+W07-C,W07,core,W07-A W05-A,duel/core/status/time,"Time model and deadlines: End Phase, Standby skip, extra turn",T15,ACCEPTED,
 W07-D,W07,core,W07-B W07-C,duel/core/status/suspend,Suspension and resume without double expiry,T14 T15,PLANNED,
 W07-E,W07,core,W07-A W03-D,duel/core/status/reset,"Reset policies on control change, face-down and leaving play",T04,PLANNED,
 W07-F,W07,core,W07-A W06-H,duel/core/status/copy,Copy modes: snapshot versus linked behavior,T16,PLANNED,
