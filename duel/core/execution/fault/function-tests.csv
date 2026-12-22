@@ -1,0 +1,11 @@
+function,configuration,test,contract,counterexample
+duel_fault.c/step_draw,c17,a_step_that_finishes_commits_its_draws_and_events,Records the draw and counts it,Count before drawing
+duel_fault.c/step_draw,c17,a_fault_injected_after_the_first_draw_is_rolled_back_completely,Injected fault after n draws,Fail before drawing
+duel_fault.c/step_draw,c17,a_draw_the_generator_refuses_aborts_the_step_cleanly,Null context refused,Crash
+duel_fault.c/duel_step_run,c17,a_step_that_finishes_commits_its_draws_and_events,Commits on DONE,Leave transaction open
+duel_fault.c/duel_step_run,c17,a_fault_injected_after_the_first_draw_is_rolled_back_completely,Rolls back on any non-DONE,Keep staged events
+duel_fault.c/duel_step_run,c17,a_fault_after_any_draw_restores_the_observable_journal_and_the_generator,Observable state restored,Cursor not restored
+duel_fault.c/duel_step_run,c17,a_rule_fault_after_the_draws_rolls_back_too,Step fault rolls back,Commit partial
+duel_fault.c/duel_step_run,c17,after_a_rolled_back_fault_the_retry_equals_a_run_that_never_failed,Retry equals clean run,Skipped draws
+duel_fault.c/duel_step_run,c17,a_draw_the_generator_refuses_aborts_the_step_cleanly,Refused draw rolls back,Leave cursor moved
+duel_fault.c/duel_step_run,c17,bad_arguments_and_an_already_open_transaction_are_refused,Bad args and open transaction refused,Crash
