@@ -1,0 +1,4 @@
+function,configuration
+duel_targets.c/targets_init,c17
+duel_targets.c/targets_declare,c17
+duel_targets.c/targets_recheck,c17
