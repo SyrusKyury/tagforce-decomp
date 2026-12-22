@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tagforce:duel:trace-envelope:1",
+  "title": "Duel trace envelope, schema version 1",
+  "description": "One trace is a JSON Lines file. Line 1 is a header, every other line is a record. Integers are unsigned and stay within the stated width. No host pointer, address or timestamp may appear in either shape. Spec section 9.",
+  "oneOf": [
+    { "$ref": "#/$defs/header" },
+    { "$ref": "#/$defs/record" }
+  ],
+  "$defs": {
+    "u32": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+    "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "header": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "schema", "duel", "build_revision", "edition", "logic_manifest", "strategy_manifest", "presentation_manifest", "initial_snapshot", "rng"],
+      "properties": {
+        "kind": { "const": "header" },
+        "schema": { "const": 1 },
+        "duel": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$" },
+        "build_revision": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "edition": { "const": "US" },
+        "logic_manifest": { "$ref": "#/$defs/digest" },
+        "strategy_manifest": { "$ref": "#/$defs/digest" },
+        "presentation_manifest": { "$ref": "#/$defs/digest" },
+        "initial_snapshot": { "$ref": "#/$defs/digest" },
+        "rng": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["algorithm", "seed"],
+          "properties": {
+            "algorithm": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,31}$" },
+            "seed": { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$", "description": "Decimal unsigned 64-bit value as text, because JSON numbers are not exact above 2^53." }
+          }
+        }
+      }
+    },
+    "record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "seq", "revision", "state_hash"],
+      "properties": {
+        "kind": { "enum": ["decision", "event", "rng", "hash"] },
+        "seq": { "$ref": "#/$defs/u32", "description": "Starts at 1 and grows by exactly 1." },
+        "cause": { "$ref": "#/$defs/u32", "description": "seq of the record that caused this one; must be smaller than seq." },
+        "revision": { "$ref": "#/$defs/u32", "description": "State revision after the record." },
+        "actor": { "type": "string", "pattern": "^p[0-9]$" },
+        "decision": { "type": "string", "pattern": "^d[0-9]+$" },
+        "choices": { "type": "array", "maxItems": 64, "items": { "type": "string", "pattern": "^choice-[0-9]+$" } },
+        "event": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,47}$" },
+        "rng_cursor": { "$ref": "#/$defs/u32" },
+        "state_hash": { "$ref": "#/$defs/digest" }
+      }
+    }
+  }
+}
