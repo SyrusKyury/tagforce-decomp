@@ -30,7 +30,9 @@ static void test_match_is_accepted_and_read_only(void)
     PendingDecision p = pending(), p0 = pending();
     SubmittedDecision s = good(), s0 = good();
     CHECK(validate_submission(&p, &s) == VALIDATE_OK);
-    CHECK(memcmp(&p, &p0, sizeof p) == 0 && memcmp(&s, &s0, sizeof s) == 0);
+    /* field by field: a struct memcmp would compare padding bytes, which a copy of the struct is free to leave different */
+    CHECK(p.active == p0.active && p.id.value == p0.id.value && p.revision == p0.revision && p.actor.value == p0.actor.value);
+    CHECK(s.id.value == s0.id.value && s.revision == s0.revision && s.actor.value == s0.actor.value);
     PASS("matching_submission_is_accepted_and_nothing_changes");
 }
 

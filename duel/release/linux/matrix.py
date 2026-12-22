@@ -35,7 +35,7 @@ def discover(only=""):
             continue
         found.append(("py", d))
     found.sort(key=lambda kd: str(kd[1]))
-    return [(k, d) for k, d in found if only in str(d.relative_to(REPO))]
+    return [(k, d) for k, d in found if only in d.relative_to(REPO).as_posix()]
 
 
 def parse_c(output):
@@ -55,7 +55,7 @@ def parse_py(output):
 
 def run_suite(item):
     kind, d = item
-    rel = str(d.relative_to(REPO))
+    rel = d.relative_to(REPO).as_posix()          # the same names on every host
     with tempfile.TemporaryDirectory() as tmp:
         try:
             if kind == "c":
