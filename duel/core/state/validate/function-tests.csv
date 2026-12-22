@@ -1,0 +1,6 @@
+function,configuration,test,contract,counterexample
+duel_validate.c/validate_submission,c17,matching_submission_is_accepted_and_nothing_changes,"Match accepted, inputs untouched",Mutate pending on accept
+duel_validate.c/validate_submission,c17,each_mismatch_reports_its_own_reason,"Actor, revision, id and none-pending each rejected",Accept a stale revision
+duel_validate.c/validate_submission,c17,actor_is_checked_before_revision_and_id,Wrong actor wins over other mismatches,Leak id correctness to wrong player
+duel_validate.c/validate_submission,c17,null_and_zero_decision_id_are_invalid_arguments,Null and id 0 rejected,Dereference null
+duel_validate.c/validate_is_stale,c17,only_the_four_mismatches_are_decision_stale,Exactly four statuses are DECISION_STALE,Treat invalid argument as stale
