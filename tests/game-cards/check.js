@@ -248,6 +248,7 @@ const tests = {
     assert.deepStrictEqual(each((k) => g.e.card_get_prop5_hi(k)), [0, 0, 0, 0, 5, 1, 3]);
     assert.deepStrictEqual(each((k) => g.e.card_get_attribute(k)), [0, 1, 2, 4, 13, 14, 13]);
     assert.deepStrictEqual(each((k) => g.e.card_get_attribute_icon(k)).slice(0, 4), [0, 1, 3, 2]);
+    assert.deepStrictEqual([...GC.softEdges(new Uint8ClampedArray([0, 0, 0, 255, 0, 0, 0, 20, 0, 0, 0, 51]), 0xc89664)], [0, 0, 0, 255, 0, 0, 0, 0, 160, 120, 80, 255]);
     assert.deepStrictEqual(cards.map((c) => GC.frameOf(c.card)), ['normal', 'effect', 'fusion', 'ritual', 'spell', 'trap', 'spell']);
     assert.strictEqual(GC.frameOf(card(9, 'E', 0, { head: [1, 0, 11, 4, 4, 1, 0, 0], scripts: [['effect-a.lua', lua({ timing: 'summon', action: 'draw', n: 1 })]] }).card), 'effect');
     assert.deepStrictEqual(each((k) => g.e.host_card_limits(k)), [0, 3, 3, 3, 0, 0, 0]);

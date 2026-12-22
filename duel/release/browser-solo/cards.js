@@ -12,7 +12,7 @@
   const RACES = TFCompile.tables.RACE, ATTRIBUTES = TFCompile.tables.ATTRIBUTE;
   const KINDS = ["", "Monster", "Spell", "Trap"], SUBTYPES = ["", "Continuous", "Equip", "Field", "Quick-Play", "Ritual", "Counter"];
 
-  let engine = null, sample = null, patches = [], merged = null, states = {}, urls = [], busy = false;
+  let engine = null, sample = null, patches = [], merged = null, states = {}, busy = false;
 
   // ---- storage: one record per patch in IndexedDB; without it the page works until it is closed
   const store = {
@@ -20,21 +20,27 @@
     open() {
       return new Promise((resolve) => {
         let request;
-        try { request = indexedDB.open("tagforce-cards", 1); } catch (e) { resolve(); return; }
-        request.onupgradeneeded = () => request.result.createObjectStore("patches", { keyPath: "name" });
-        request.onsuccess = () => { store.db = request.result; resolve(); };
+        try { request = indexedDB.open("tagforce-cards", 2); } catch (e) { resolve(); return; }
+        request.onupgradeneeded = (e) => {
+          if (e.oldVersion < 1) { request.result.createObjectStore("patches", { keyPath: "name" }); }
+          request.result.createObjectStore("settings", { keyPath: "name" });
+        };
+        request.onblocked = () => say("Close the other tabs of this page: they hold your cards in an older version.", true);
+        request.onsuccess = () => { store.db = request.result; store.db.onversionchange = () => store.db.close(); resolve(); };
         request.onerror = () => resolve();
       });
     },
-    run(mode, work) {
+    run(mode, work, name = "patches") {
       return new Promise((resolve, reject) => {
-        const t = store.db.transaction("patches", mode), request = work(t.objectStore("patches"));
+        const t = store.db.transaction(name, mode), request = work(t.objectStore(name));
         t.oncomplete = () => resolve(request.result);
         t.onerror = t.onabort = () => reject(t.error || new Error("the browser refused to store it"));
       });
     },
     all: () => store.db ? store.run("readonly", (s) => s.getAll()) : Promise.resolve([]),
     put: (p) => store.db ? store.run("readwrite", (s) => s.put({ name: p.name, order: p.order, on: p.on, files: p.files })) : Promise.resolve(),
+    sheet: () => store.db ? store.run("readonly", (s) => s.get("card-frames"), "settings") : Promise.resolve(),
+    putSheet: (blob) => store.db ? store.run("readwrite", (s) => (blob ? s.put({ name: "card-frames", blob }) : s.delete("card-frames")), "settings") : Promise.resolve(),
     remove: (name) => store.db ? store.run("readwrite", (s) => s.delete(name)) : Promise.resolve(),
   };
 
@@ -156,7 +162,7 @@
       check: checkDraft,
       cards: () => monsters(id),
       archetypes,
-      preview: (draft, why) => tile(cardLike(draft.card), draft.art, why === null ? { state: "deck" } : { state: "problem", why }),
+      preview: (draft, why) => tile(cardLike(draft.card, draft.files), draft.art, why === null ? { state: "deck" } : { state: "problem", why }),
       save: async (draft) => {
         if (!draft.card.name) { throw new Error("Give the card a name first."); }
         const [target, all] = place(draft), opened = TFPatch.open(all);
@@ -177,10 +183,11 @@
   }
 
   /* A card table in the shape of a decoded card, for the preview. */
-  function cardLike(c) {
+  function cardLike(c, files) {
     const at = (names, v) => Number(Object.keys(names).find((k) => names[k] === v) || 0), sub = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"];
     return { id: c.id, name: c.name || "Unnamed card", description: c.description, atk: c.atk === "?" ? -1 : c.atk, def: c.def === "?" ? -1 : c.def,
-      head: [["", "monster", "spell", "trap"].indexOf(c.type), Math.max(0, sub.indexOf(c.subtype)), at(RACES, c.race), at(ATTRIBUTES, c.attribute), c.level || 0] };
+      head: [["", "monster", "spell", "trap"].indexOf(c.type), Math.max(0, sub.indexOf(c.subtype)), at(RACES, c.race), at(ATTRIBUTES, c.attribute), c.level || 0,
+        ["effect", "fusion", "ritual"].reduce((bits, a, i) => bits | ((c.abilities || []).includes(a) ? 1 << i : 0), 0), 0], scripts: files.filter((f) => /\.lua$/.test(f.path)) };
   }
 
   function download(p) {
@@ -193,6 +200,22 @@
   }
 
   async function addFiles(list) { for (const f of list) { await add(f.name.replace(/\.(zip|tfcards)$/i, ""), readFile(f)); } }
+
+  // ---- the author's own picture of the game's frames and icons
+  async function chooseSheet(blob, keep) {
+    const note = $("g-note");
+    try {
+      await TFFace.useSheet(blob);
+      let kept = true;
+      if (keep) { try { await store.putSheet(blob); kept = store.db !== null; } catch (e) { kept = false; } }
+      note.textContent = !blob ? "" : kept ? "In use." : "In use until you close the page: this browser did not store it.";
+      note.className = "muted";
+    } catch (e) { note.textContent = "Not used: " + e.message + "."; note.className = "bad"; return; }
+    $("g-remove").hidden = !blob;
+    if (keep) { TFEditor.redraw(); }
+  }
+  $("g-file").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) { chooseSheet(f, true); } };
+  $("g-remove").onclick = () => chooseSheet(null, true);
 
   // ---- drawing
   function row(p) {
@@ -228,14 +251,17 @@
   }
 
   function tile(c, art, state, patch) {
-    const frame = make("div", { className: "art" });
+    const face = make("canvas", { className: "face" });
+    face.setAttribute("role", "img");
+    face.setAttribute("aria-label", c.name + ", as a card");
+    face.dataset.picture = art ? "loading" : "none";
+    TFFace.draw(face, c, null);
     if (art) {
-      const url = URL.createObjectURL(new Blob([art.bytes], { type: art.type }));
-      urls.push(url);
-      frame.append(make("img", { src: url, alt: "", onerror: () => frame.replaceChildren("The picture cannot be shown") }));
-    } else { frame.append("No picture"); }
+      createImageBitmap(new Blob([art.bytes], { type: art.type })).then((image) => { TFFace.draw(face, c, image); face.dataset.picture = "shown"; })
+        .catch(() => { face.dataset.picture = "broken"; face.after(make("p", { className: "bad", textContent: "The picture cannot be shown" })); });
+    }
     const stat = (n) => n < 0 ? "?" : n;
-    return make("article", { className: "tile" }, frame, make("h3", { textContent: c.name }),
+    return make("article", { className: "tile" }, face, make("h3", { textContent: c.name }),
       make("p", { className: "muted", textContent: kindLine(c) }),
       ...(c.head[0] === 1 ? [make("p", { className: "numbers", textContent: `ATK ${stat(c.atk)}  DEF ${stat(c.def)}` })] : []),
       ...(c.description ? [make("p", { textContent: c.description })] : []),
@@ -252,7 +278,6 @@
   }
 
   function refresh() {
-    urls.splice(0).forEach((u) => URL.revokeObjectURL(u));
     $("patches").replaceChildren(...patches.map(row));
     $("patches-section").hidden = !patches.length;
     $("order-note").hidden = patches.length < 2;
@@ -332,6 +357,8 @@
     engine = await createSolo();
     sample = TFPatch.decode(Uint8Array.from(atob(TF_SAMPLE), (c) => c.charCodeAt(0)));
     await store.open();
+    const own = await store.sheet().catch(() => null);
+    if (own) { await chooseSheet(own.blob, false); }
     const lost = [];
     for (const p of (await store.all()).sort((a, b) => a.order - b.order)) {
       try { patches.push({ ...p, opened: TFPatch.open(p.files) }); } catch (e) { lost.push(p.name + ": " + e.message); }

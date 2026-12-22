@@ -2,7 +2,7 @@
 // keeps the installed patches in the browser (OPFS, folder tagforce-cards). pre.js hands the file to the game when it starts.
 //
 // The file (little endian; every offset is from its start, pictures at multiples of 16):
-//   "TFGC", version 8, number of cards, offset of the small pictures
+//   "TFGC", version 9, number of cards, offset of the small pictures
 //   per card, 112 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
 //   offsets of the name and the text (UTF-16, ended by 0), of the illustration (GIM) and of the medium picture, and four effects (two words
 //   each, see "effects" below; 0 = none). An effect can name the card of the game whose effect it uses (patch file original-effect.txt)
@@ -25,7 +25,7 @@ if (typeof module !== 'undefined' && module.exports) {
   if (!globalThis.TFCompile) require('../../../../duel/content/compile-js/compile_catalog.js');
 }
 const GC = (() => {
-  const VERSION = 8, RECORD = 112, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
+  const VERSION = 9, RECORD = 112, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
 
   // ---- which cards can enter, and why not. monsters: the ids that a material can name
   function refusal(c, monsters = new Set()) {
@@ -232,9 +232,9 @@ const GC = (() => {
     g.imageSmoothingQuality = 'high';
     g.drawImage(image, (image.width - s) / 2, (image.height - s) / 2, s, s, x, y, w, h);
   }
-  // frame and name bar: the usual color of each kind of card
-  const FRAMES = { normal: ['#dcb04f', '#f0d38a'], effect: ['#c2622b', '#e39a68'], fusion: ['#8a4fae', '#b98bd3'], ritual: ['#3f74c4', '#86ace3'],
-    spell: ['#1f9a76', '#6cc7ab'], trap: ['#b93680', '#dc83b3'] };
+  // frame and name bar: the usual color of each kind of card; then the color behind the name on the game's own large card
+  const FRAMES = { normal: ['#dcb04f', '#f0d38a', 0xc99e3e], effect: ['#c2622b', '#e39a68', 0xc97533], fusion: ['#8a4fae', '#b98bd3', 0x9d5eba],
+    ritual: ['#3f74c4', '#86ace3', 0x4695ca], spell: ['#1f9a76', '#6cc7ab', 0x31a888], trap: ['#b93680', '#dc83b3', 0xc5629c] };
   function frameOf(c) {
     if (c.head[0] !== 1) return c.head[0] === 2 ? 'spell' : 'trap';
     return c.head[5] & 2 ? 'fusion' : c.head[5] & 4 ? 'ritual' : c.head[6] || c.scripts.some(([name]) => name.startsWith('summon-')) || effects(c).words.length ? 'effect' : 'normal';
@@ -247,13 +247,31 @@ const GC = (() => {
       fill('#5c4426', 13, 32, 82, 82); picture(g, image, 15, 34, 78, 78); fill('#f0e2bd', 8, 119, 92, 26);
     });
   }
+  /* The name on the large card. A pixel of this texture is there or not, nothing between: the soft edges of the letters are mixed with the
+     color behind them, instead of turning into black steps. */
+  function nameStrip(name, behind) {
+    const data = canvas(96, 12, (g) => {
+      g.font = '600 11px "Palatino Linotype", Palatino, "Book Antiqua", "Noto Serif", Georgia, serif';
+      if ('fontVariantCaps' in g) g.fontVariantCaps = 'small-caps';
+      g.textBaseline = 'alphabetic'; g.fillStyle = '#000'; g.fillText(name, 1.5, 9.6, 76);
+    });
+    return softEdges(data, behind);
+  }
+  function softEdges(data, behind) {
+    for (let i = 0; i < data.length; i += 4) {
+      const a = data[i + 3];
+      for (let k = 0; k < 3; k++) data[i + k] = a < 40 ? 0 : (behind >> 16 - 8 * k & 255) * (255 - a) / 255;
+      data[i + 3] = a < 40 ? 0 : 255;
+    }
+    return data;
+  }
   async function draw(card, art, like) {
     const frame = FRAMES[like && card.head[0] === 1 && frameOf(card) === 'normal' ? 'effect' : frameOf(card)];
     let image = null;
     if (art) try { image = await createImageBitmap(new Blob([art.bytes], { type: art.type })); } catch (e) { image = null; }
     return {
       picture: canvas(78, 78, (g) => picture(g, image, 0, 0, 78, 78)),
-      strip: canvas(96, 12, (g) => { g.font = '600 10px "Liberation Sans", Arial, sans-serif'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(Array.from(card.name).slice(0, NAME_MAX).join(''), 1, 6.5, 77); }),
+      strip: nameStrip(Array.from(card.name).slice(0, NAME_MAX).join(''), frame[2]),
       medium: wholeCard(64, 64, image, frame), small: wholeCard(TILE_W, TILE_H, image, frame),
     };
   }
@@ -346,6 +364,6 @@ const GC = (() => {
     }
     return out;
   }
-  return { SLOTS, numbers, frameOf, refusal, effects, summoning, refresh, dxt1, rgb565, gim, cutUp, build, giveSlots, state, open, install, remove, setEnabled };
+  return { SLOTS, numbers, frameOf, softEdges, refusal, effects, summoning, refresh, dxt1, rgb565, gim, cutUp, build, giveSlots, state, open, install, remove, setEnabled };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = GC;

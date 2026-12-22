@@ -32,7 +32,7 @@ def find_env():
 def copy_pages(out):
     """Everything of the pages except solo.js."""
     content = HERE.parents[1] / "content"
-    for source in (HERE / "index.html", HERE / "cards.html", HERE / "cards.js", HERE / "editor.js", content / "compile-js" / "compile_catalog.js",
+    for source in (HERE / "index.html", HERE / "cards.html", HERE / "cards.js", HERE / "editor.js", HERE / "card_face.js", content / "compile-js" / "compile_catalog.js",
                    content / "patch-js" / "card_patch.js", content / "patch-js" / "card_writer.js"):
         shutil.copy(source, out / source.name)
     sample = base64.b64encode((HERE / "sample.tfcards").read_bytes()).decode()

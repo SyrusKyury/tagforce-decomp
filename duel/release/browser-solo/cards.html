@@ -85,6 +85,7 @@
   #e-summon-help { margin: 8px 0 14px; }
   #e-contact-box { margin-bottom: 14px; }
   #e-summons li > div > label { margin-top: 14px; }
+  #e-summons li > div > label + .material-row { margin-top: 14px; }
   #e-summons .muted { margin: 6px 0 14px; }
   .material-row { display: flex; gap: 14px; align-items: end; margin-bottom: 14px; }
   .material { flex: 1; grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr)); }
@@ -92,6 +93,24 @@
   .script-head h4 { margin: 0 auto 0 0; font-size: 15px; }
   .recipe { display: grid; gap: 12px 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
   #editor input[type=number] { width: 100%; }
+  .face { width: 100%; display: block; aspect-ratio: 108 / 154; border-radius: 6px; }
+  .tile .face { margin-bottom: 4px; }
+  .ico { font-style: normal; display: inline-block; width: 17px; height: 17px; line-height: 17px; font-size: 14px; text-align: center; flex: none; vertical-align: -3px; overflow: hidden; }
+  .ico::before { content: attr(data-ico); }
+  .ico.sheet { image-rendering: pixelated; }
+  .cap { display: inline-flex; gap: 6px; align-items: center; }
+  /* browsers that can draw the list themselves show the icons in it; the others show the plain list */
+  @supports (appearance: base-select) {
+    #editor select, #editor select::picker(select) { appearance: base-select; }
+    #editor select { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    #editor select button { all: unset; display: contents; }
+    #editor selectedcontent { display: inline-flex; gap: 8px; align-items: center; min-width: 0; overflow: hidden; white-space: nowrap; }
+    #editor select::picker(select) { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 4px; max-height: 340px; }
+    #editor option { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-radius: 7px; min-height: 34px; }
+    #editor option:hover, #editor option:focus-visible { background: color-mix(in oklab, var(--accent) 16%, transparent); }
+    #editor option::checkmark { display: none; }
+    #editor option:checked { font-weight: 650; }
+  }
   .tile button { justify-self: start; margin-top: 4px; }
   @media (max-width: 760px) { #e-form { grid-template-columns: minmax(0, 1fr); } .side { position: static; } #e-preview { max-width: 260px; } }
   summary { cursor: pointer; color: var(--muted); margin-top: 12px; }
@@ -166,6 +185,16 @@
           <button id="e-delete" type="button">Delete card</button>
         </div>
         <p id="e-message" class="bad" role="alert"></p>
+        <details id="g-box"><summary>Frames and icons of your game</summary>
+          <div class="more">
+            <p class="muted">Have a picture of the game's card frames (a PNG of 1017 × 303)? Choose it and the cards look as in the game. It stays in this browser.</p>
+            <div class="actions">
+              <label class="pick">Choose the PNG<input id="g-file" type="file" accept="image/png"></label>
+              <button id="g-remove" type="button" hidden>Remove it</button>
+            </div>
+            <p id="g-note" class="muted" role="status"></p>
+          </div>
+        </details>
       </div>
     </form>
   </section>
@@ -213,6 +242,7 @@
 <script src="sample_cards.js"></script>
 <script src="solo.js"></script>
 <script src="card_writer.js"></script>
+<script src="card_face.js"></script>
 <script src="editor.js"></script>
 <script src="cards.js"></script>
 </body>
