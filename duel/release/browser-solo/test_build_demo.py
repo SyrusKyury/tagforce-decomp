@@ -41,6 +41,7 @@ class BuildDemoTests(unittest.TestCase):
             self.assertTrue(ok)
             self.assertEqual((Path(tmp) / "demo" / "solo.js").read_text(), "// wasm")
             self.assertIn("createSolo", (Path(tmp) / "demo" / "index.html").read_text())
+            self.assertIn("TFCompile", (Path(tmp) / "demo" / "compile_catalog.js").read_text())
 
     def test_the_exported_functions_are_the_ones_the_page_calls(self):
         page = (Path(build_demo.HERE) / "index.html").read_text()
