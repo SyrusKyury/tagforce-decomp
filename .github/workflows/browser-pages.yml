@@ -5,10 +5,10 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['duel/**', 'platform/**', 'src/**', 'include/**', 'tests/game-cards/**', 'tools/free_card_ids.py', 'tools/wasm_build.py', '.github/workflows/browser-pages.yml']
+    paths: ['duel/**', 'platform/**', 'src/**', 'include/**', 'tests/game-cards/**', 'tests/game-duel/**', 'tools/free_card_ids.py', 'tools/wasm_build.py', '.github/workflows/browser-pages.yml']
   pull_request:
     branches: [main]
-    paths: ['duel/**', 'platform/**', 'src/**', 'include/**', 'tests/game-cards/**', 'tools/free_card_ids.py', 'tools/wasm_build.py', '.github/workflows/browser-pages.yml']
+    paths: ['duel/**', 'platform/**', 'src/**', 'include/**', 'tests/game-cards/**', 'tests/game-duel/**', 'tools/free_card_ids.py', 'tools/wasm_build.py', '.github/workflows/browser-pages.yml']
 permissions:
   contents: read
 jobs:
@@ -35,10 +35,11 @@ jobs:
           GAME_CARDS_REQUIRED: "1"
         run: |
           python3 -m unittest discover -s tests/game-cards -v
+          python3 -m unittest discover -s tests/game-duel -v
           # the port's own compiler and system headers, with the flags of tools/wasm_link.py and tools/wasm_build.py
           source "$EMSDK/emsdk_env.sh"
           emcc -pthread -std=gnu99 -Wall -Werror -O2 -iquote include -Iplatform/pc -c platform/pc/cards.c -o "$RUNNER_TEMP/cards.o"
-          for f in $(grep -rl host_cards.h src); do
+          for f in $(grep -rlE 'host_(cards|effects)\.h' src); do
             emcc -std=gnu89 -DNON_MATCHING -w -Wno-error -Wno-incompatible-function-pointer-types -Wno-int-conversion -Wno-incompatible-pointer-types -Iinclude -c "$f" -o "$RUNNER_TEMP/unit.o"
           done
       - name: Cards menu of the game's page

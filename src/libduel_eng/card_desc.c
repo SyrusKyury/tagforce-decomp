@@ -3,9 +3,6 @@
    each entry with the handlers of the card. duel_card_desc finds the entry of an action; the other
    functions call one handler or count the zones its target test accepts. */
 #include "duel.h"
-#ifndef __MWERKS__
-#include "host_cards.h" /* the player's own cards, platform/pc/cards.c */
-#endif
 
 typedef struct DuelCardDesc {          /* 0x18 */
     unsigned int id;
@@ -15,6 +12,12 @@ typedef struct DuelCardDesc {          /* 0x18 */
     int (*fn10)(DuelAct *a, int b);                 /* +0x10 */
     int (*fn14)(DuelAct *a, int b);                 /* +0x14 */
 } DuelCardDesc;
+
+#ifndef __MWERKS__
+#include "host_cards.h" /* the player's own cards, platform/pc/cards.c */
+int duel_slot_has_effect(unsigned int p, int z, int id);
+#include "host_effects.h"
+#endif
 
 extern DuelCardDesc duel_desc_main[];  /* 0x08907FB4, 0x2FC entries */
 extern DuelCardDesc duel_desc_1[];     /* 0x0890C76C, 0x1C6 entries */
@@ -51,6 +54,12 @@ static DuelCardDesc *duel_card_desc(DuelAct *a)
     unsigned int id = a->id;
 
 #ifndef __MWERKS__
+    if (host_card_slot(id) >= 0) {
+        t = host_effect_desc(a);
+        if (t != 0) {
+            return t;
+        }
+    }
     /* a card of the player uses the effect of an original card: the handlers of the game tell cards by a->id (a switch on the number,
        for instance duel_0887F8E4), so the action carries the donor's number from here on, not only the search below */
     id = (unsigned int)host_card_effect_donor((int)id);

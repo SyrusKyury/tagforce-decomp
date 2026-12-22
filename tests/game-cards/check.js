@@ -4,7 +4,7 @@
  * No game data: the disc here has 2479 invented cards, with holes in the numbers as the real one. */
 "use strict";
 const assert = require("assert"), fs = require("fs"), path = require("path");
-const GC = require("../../platform/web/ui/lib/game_cards.js");
+const GC = require("../../platform/web/ui/lib/game_cards.js"), W = require("../../duel/content/patch-js/card_writer.js");
 const IDS = fs.readFileSync(path.join(__dirname, "../../platform/pc/card_ids.h"), "utf8").split("{")[1].match(/\d+/g).map(Number);
 const FIRST = 4000, ROWS = 2480, module_ = new WebAssembly.Module(fs.readFileSync(process.argv[2]));
 
@@ -77,7 +77,7 @@ function near(a, b, limit, what) { let worst = 0; a.forEach((x, i) => { worst = 
 
 const smooth = (r, g, b) => (x, y) => [r + x, g + y, b, 255];
 function card(slot, name, atk, more = {}) {
-  return { slot, card: { id: "me." + slot, name, description: "Testo di " + name + "\nriga 2", head: [1, 0, 11, 4, 4, 0, 0, 0], atk, def: 1000, ...more },
+  return { slot, card: { id: "me." + slot, name, description: "Testo di " + name + "\nriga 2", head: [1, 0, 11, 4, 4, 0, 0, 0], atk, def: 1000, scripts: [], ...more },
     picture: paint(78, 78, smooth(20 + slot, 60, 90)), strip: paint(96, 12, (x, y) => (y > 3 && y < 8 && x % 8 < 4 ? [0, 0, 0, 255] : [0, 0, 0, 0])),
     medium: paint(64, 64, smooth(100, 20 + slot, 30)), small: paint(22, 30, () => [8 * (slot % 30), 100, 200, 255]) };
 }
@@ -192,6 +192,27 @@ const tests = {
       }
     });
   },
+  "the effects of the editor's choices are kept, the others are named"() {
+    const lua = (r) => new TextEncoder().encode(W.build(W.normalize({ type: "monster" }, r)));
+    const all = (...recipes) => GC.effects({ scripts: recipes.map((r, i) => ["effect-" + "abc"[i] + ".lua", r instanceof Uint8Array ? r : lua(r)]) });
+    const hit = { timing: "normal_summon", action: "damage", n: 500 };
+    const refused = [[{ timing: "standby", action: "draw", n: 1 }, /does not work in the game yet/], [{ timing: "summon", action: "search", n: 4 }, /does not work/],
+      [{ ...hit, cost: "discard", costN: 1 }, /cost/], [new TextEncoder().encode("return {}"), /by hand/]];
+    for (const [r, why] of refused) { const f = all(r); assert.deepStrictEqual([f.words.length, f.problems.length], [0, 1]); assert.match(f.problems[0], why); }
+    assert.match(all(hit, { ...hit, timing: "summon" }).problems[0], /one effect for the same moment/);
+    assert.match(all(hit, { ...hit, timing: "ignition" }, { ...hit, timing: "destroyed_battle" }).problems[0], /at most 2/);
+    const scripts = [["effect-a.lua", lua({ ...hit, per: "own_graveyard" })], ["effect-b.lua", lua({ timing: "destroyed_battle", action: "draw", n: 1, optional: true })]];
+    const file = GC.build([card(5, "Effetto", 1000, { scripts }), card(6, "Senza", 1000)]), g = start(file), n = FREE[5];
+    assert.deepStrictEqual([0, 1].map((i) => g.e.host_card_effect_at(n, i) >>> 0), [1 | 1 << 4 | 1 << 10 | 500 << 16, 3 | 3 << 4 | 1 << 13 | 1 << 16]);
+    assert.deepStrictEqual([6, 7, 8, 0x16, 0x100].map((m) => g.e.host_card_effect(n, m) >>> 16), [500, 0, 0, 1, 0]);
+    assert.deepStrictEqual([g.e.host_card_effect_at(FREE[6], 0), g.e.host_card_effect_at(OLD[0], 0)], [0, 0]);
+    assert.deepStrictEqual([n, FREE[6]].map((k) => g.e.card_get_attribute(k)), [1, 0]);      // Effect Monster, Normal Monster
+    const at = 16 + 24;                                                      // the first effect of the first card
+    for (const word of [15, 1, 1 | 12 << 4 | 1 << 16, 1 | 1 << 4, 1 | 1 << 4 | 10001 << 16, 6 | 3999 << 16, 6 | 1 << 4 | 4078 << 16, 7 | 1 << 4 | 1 << 16, 5 | 1 << 4 | 1 << 16, 1 | 5 << 4 | 1 << 16, 1 | 1 << 4 | 5 << 10 | 1 << 16]) {
+      const bad = file.slice(); new DataView(bad.buffer).setUint32(at, word, true);
+      assert.strictEqual(start(bad).e.host_card_slot(n), -1, "word " + word);
+    }
+  },
   "a damaged file adds nothing or stays inside itself"() {
     const small = GC.build([list[0]]);
     for (const bad of [new Uint8Array(0), small.subarray(0, 15), small.subarray(0, 47), small.subarray(0, small.length - 1), Buffer.from("text")]) {
@@ -225,6 +246,9 @@ const tests = {
     for (const n of [OLD[0], OLD[500], 4078, 6956, 0, -1, 9000]) assert.strictEqual(h.e.host_card_effect_donor(n), n);   // the game's cards and nonsense
     assert.strictEqual(g.e.host_card_effect_donor(FREE[0]), FREE[0]);              // a file whose cards have no donor
     assert.strictEqual(start(null).e.host_card_effect_donor(FREE[0]), FREE[0]);    // no file at all
+    const lua = new TextEncoder().encode(W.build({ timing: "normal_summon", action: "draw", n: 1 }));
+    const both = start(GC.build([{ ...card(0, "Due", 1000, { scripts: [["effect-a.lua", lua]] }), like: OLD[10] }]));      // borrowed and its own
+    assert.deepStrictEqual([both.e.host_card_effect_donor(FREE[0]), both.e.host_card_effect(FREE[0], 6) >>> 16], [OLD[10], 1]);
   },
   "the duel's effect lookup gives a card of the player the number of its donor, and leaves every other card alone"() {
     const bytes = GC.build([{ ...card(0, "Com doador", 1000), like: 4546 }, card(1, "Sem doador", 1000)]);

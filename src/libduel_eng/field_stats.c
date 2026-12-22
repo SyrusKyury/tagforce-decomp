@@ -53,6 +53,10 @@ int duel_count_same_name_other(unsigned int p, int z);
 int duel_grave_count_id(unsigned int, unsigned int);
 int duel_grave_count_id_b21(unsigned int p, unsigned int id);
 int duel_grave_count_monsters(unsigned int p);
+#ifndef __MWERKS__
+#include "host_cards.h"
+int host_effect_amount(unsigned int e, unsigned int p);
+#endif
 int duel_grave_count_1a6f(unsigned int p);
 int duel_zone_f_count_monsters(unsigned int p);
 void duel_field_stats(unsigned int p, int z, DuelStats *st);
@@ -151,6 +155,19 @@ void duel_field_stats(unsigned int p, int z, DuelStats *st)
 
     /* the monster's own effect */
     if (SLOT_ACTIVE(&SLOT)) {
+#ifndef __MWERKS__
+        for (i = 0; i < 2; i++) { /* the player's own cards, include/host_effects.h */
+            unsigned int e = host_card_effect_at(st->id, i);
+
+            if (HOST_EFFECT_WHEN(e) == HOST_WHEN_ALWAYS) {
+                if (HOST_EFFECT_ACTION(e) == HOST_ACTION_ATK) {
+                    atk_eff += host_effect_amount(e, p);
+                } else {
+                    def_eff += host_effect_amount(e, p);
+                }
+            }
+        }
+#endif
         switch (st->id) {
         case 0xFB2:
             atk_eff += duel_card_check_9148(p, 0x11D0) * 500;
@@ -523,6 +540,15 @@ void duel_field_stats(unsigned int p, int z, DuelStats *st)
         e = ef->next;
         sp = src & 0xFF;
         sz = src >> 8 & 0xFF;
+#ifndef __MWERKS__
+        if (kind == 2 && host_card_slot(src) >= 0) { /* the player's own cards, include/host_effects.h */
+            if (arg & HOST_BOOST_DEF) {
+                def_eff += arg & ~HOST_BOOST_DEF;
+            } else {
+                atk_eff += arg;
+            }
+        }
+#endif
         switch (kind) {
         case 1:
         case 2:

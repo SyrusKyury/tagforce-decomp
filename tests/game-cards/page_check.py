@@ -26,6 +26,23 @@ import build  # noqa: E402
 import cards_check  # noqa: E402
 import cdp_check  # noqa: E402
 
+# what the editor writes for "When it is Normal Summoned: draw 2 cards"
+EFFECT = """-- editor: {"timing":"normal_summon","action":"draw","n":2}
+return Effect.trigger {
+    on = Event.normal_summon,
+    resolve = function(ctx, event, targets, picks)
+        ctx:draw(ctx.controller, 2)
+    end
+}
+"""
+
+# the effect words of the first two cards
+WORDS = """(async () => {
+  const f = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('tagforce-cards')).getFileHandle('cards.bin');
+  const v = new DataView(await (await f.getFile()).arrayBuffer());
+  return JSON.stringify([40, 44, 72, 76].map((at) => v.getUint32(at, true)));
+})()"""
+
 HANDOVER = """(async () => {
   const files = {}; let waiting = 0, done;
   const ready = new Promise((ok) => { done = ok; });
@@ -47,7 +64,7 @@ def site(tmp):
     for name in ("index.html", "prepare.js", "pre.js"):
         shutil.copy(ROOT / "platform/web" / name, out / name)
     source = (ROOT / "tools/wasm_build.py").read_text(encoding="utf-8")
-    for n, part in enumerate(("compile-js/compile_catalog.js", "patch-js/card_patch.js")):
+    for n, part in enumerate(("compile-js/compile_catalog.js", "patch-js/card_patch.js", "patch-js/card_writer.js")):
         assert part in source
         shutil.copy(ROOT / "duel/content" / part, out / "ui/lib" / f"{n:02d}-{Path(part).name}")
     scripts = [f"ui/{d}/{p.name}" for d in ("lib", "features") for p in sorted((out / "ui" / d).glob("*.js"))]
@@ -77,8 +94,8 @@ def main(argv):
         folder = site(tmp)
         art = cards_check.png(300, 200, (250, 180, 60), (120, 20, 40))
         spell = b'id = "me.s"\nname = "Lampo"\ntype = "spell"\n'
-        first = patch(tmp, "prima.zip", {"drago": {"card.toml": cards_check.monster("me.drago", "Drago di Brace", 1700, "Testo"), "artwork.png": art},
-                                         "golem": {"card.toml": cards_check.monster("me.golem", "Golem", 1200)}, "lampo": {"card.toml": spell}})
+        first = patch(tmp, "prima.zip", {"drago": {"card.toml": cards_check.monster("me.drago", "Drago di Brace", 1700, "Testo"), "artwork.png": art, "effect-a.lua": EFFECT},
+                                         "golem": {"card.toml": cards_check.monster("me.golem", "Golem", 1200), "effect-a.lua": EFFECT.split("\n", 1)[1]}, "lampo": {"card.toml": spell}})
         second = patch(tmp, "seconda.zip", {"alba": {"card.toml": cards_check.monster("me.alba", "Alba", 900)}})
 
         class Handler(http.server.SimpleHTTPRequestHandler):
@@ -138,7 +155,9 @@ def main(argv):
             page.expect("without cards the game gets nothing", handover() == (None, "[]\n"))
             load()
             log = install(first)
-            page.expect("a patch is installed and says what enters", "prima installed, 2 cards for the game" in log and "Lampo: Spells and Traps need their effect" in log, log)
+            page.expect("a patch is installed and says what enters", "prima installed, 2 cards for the game" in log and "Lampo: Spells and Traps need their effect" in log
+                        and "Golem: effect-a.lua: a script written by hand does not work in the game yet" in log and "Drago di Brace: " not in log, log)
+            page.expect("the effect is in the file of the game", cdp.eval(WORDS) == "[131121,0,0,0]", cdp.eval(WORDS))
             load()
             env, cards = handover()
             page.expect("the game's code reads its cards after a reload", env == "/cards.bin" and json.loads(cards) == [[0, "Drago di Brace", 1700], [1, "Golem", 1200]], cards)

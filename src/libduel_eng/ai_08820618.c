@@ -1453,6 +1453,9 @@ extern struct {
     unsigned char b1 : 1;
 } duel_msg_state;                      /* 0x08914340 */
 
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 int duel_summon_run(void);
 unsigned int duel_field_type(unsigned int p, int z);
 void duel_088C05B0(int id);
@@ -1621,6 +1624,11 @@ int duel_ai_atk_update(void)
                         duel_0884F30C(DUEL_EV2(a->player, a->zone, kind, a->id), ev.uid, *(unsigned int *)&ev);
                         break;
                     }
+#ifndef __MWERKS__
+                    if (host_card_effect(id, kind) != 0) { /* the player's own cards, include/host_effects.h */
+                        duel_0884F30C(DUEL_EV2(a->player, a->zone, kind, id), ev.uid, *(unsigned int *)&ev);
+                    }
+#endif
                 }
                 if (id == 0x1A1F) {
                     duel_088C87A8(a->player, a->zone, a->id, 5, 0);

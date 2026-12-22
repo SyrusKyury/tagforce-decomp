@@ -65,6 +65,10 @@ int duel_send_card(unsigned int p, int z, int dest, int f, int cause);
 void duel_leave_mark(unsigned int p, int z, unsigned int f, int cause, int opp);
 void duel_088CFBA4(DuelSlot *s, unsigned int p, int z, unsigned int f);
 
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
+
 /* struct DuelActX with bit 23 as a 1-bit field (bytes 0x14-0x17 of a DuelAct) */
 struct DuelActX1 {
     unsigned int s_uid : 9;
@@ -319,6 +323,11 @@ void duel_088CC8EC(struct DuelActX1 x, DuelSlot *s, int cause, unsigned int f)
         }
         break;
     }
+#ifndef __MWERKS__
+    if (special && destroyed && to_grave && host_card_effect(id, HOST_MOMENT_BATTLE) != 0) {
+        trig = 1; /* the player's own cards, include/host_effects.h */
+    }
+#endif
     if (duel_slot_has_effect(p, z, 0x19AE)) {
         trig = 0;
     }

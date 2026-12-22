@@ -6,8 +6,10 @@
   const again = () => (TF.state.phase === 'idle' ? '' : '. Reload the page and open the disc again to use them');
   const say = (e) => TF.log('cards: ' + (e.message || e), 'err');
 
+  TF.on('ready', () => { GC.refresh().catch(say); });
+
   TF.add({ id: 'cards-install', group: 'Cards', section: 'Your cards', kind: 'file', order: 10, icon: 'import', label: 'Install card patch…',
-    accept: '.zip', hint: 'A .zip made with the card editor. Monsters enter the game as Normal Monsters: their effects do not work here yet. You own 3 copies of each. First take a copy of your saves (Tools)',
+    accept: '.zip', hint: 'A .zip made with the card editor. Monsters enter with the effects made from the editor\'s choices that the game can run: the console says which do not. You own 3 copies of each. First take a copy of your saves (Tools)',
     async onFiles([f]) {
       if (!f) return;
       TF.status('installing cards', 'busy');

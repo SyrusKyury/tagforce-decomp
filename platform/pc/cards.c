@@ -10,8 +10,8 @@
    So a deck still means the same cards after other cards are added or removed. A deck with a removed card names a number without a
    card, which the game treats as it treats every unknown number: row 0.
 
-   The rows are copies: the tables of the game, which live in the mounted pack, stay as they are. The cards are Normal Monsters for the
-   game: their effects are not connected to its rules. */
+   The rows are copies: the tables of the game, which live in the mounted pack, stay as they are. A card without an effect
+   word is a Normal Monster for the game; include/host_effects.h carries out the words. */
 #include <fcntl.h>
 #include <stdio.h>
 #include <string.h>
@@ -73,6 +73,20 @@ static int block_ok(u32 off, u32 bytes, u32 size)
     return off >= HEADER_BYTES && (off & 15) == 0 && off <= size && size - off >= bytes;
 }
 
+static int effect_ok(u32 e)
+{
+    u32 when = HOST_EFFECT_WHEN(e), action = HOST_EFFECT_ACTION(e);
+
+    if (e == 0)
+        return 1;
+    if (when == HOST_WHEN_BORROWED)
+        return (e & 0xFFF0) == 0 && HOST_EFFECT_AMOUNT(e) >= FIRST_ID && HOST_EFFECT_AMOUNT(e) < GAME_ID_END;
+    if (when < 1 || when > HOST_WHEN_ALWAYS || action < 1 || action > HOST_ACTION_BOOST_DEF || HOST_EFFECT_PER(e) > HOST_PER_THEIR_FIELD
+        || HOST_EFFECT_AMOUNT(e) < 1 || HOST_EFFECT_AMOUNT(e) > 10000)
+        return 0;
+    return (when == HOST_WHEN_ALWAYS) == (action == HOST_ACTION_ATK || action == HOST_ACTION_DEF);
+}
+
 static const char *problem(u32 size)
 {
     u32 n, i;
@@ -80,7 +94,7 @@ static const char *problem(u32 size)
 
     if (size < HEADER_BYTES || memcmp(file, "TFGC", 4) != 0)
         return "not a card file";
-    if (rd32(file + 4) != 1)
+    if (rd32(file + 4) != 2)
         return "made for another version";
     n = rd32(file + 8);
     if (n < 1 || n > HOST_CARDS_MAX || size < HEADER_BYTES + n * RECORD_BYTES)
@@ -98,6 +112,8 @@ static const char *problem(u32 size)
             return "wrong text";
         if (!block_ok(rd32(r + 16), GIM_BYTES, size) || !block_ok(rd32(r + 20), MEDIUM_BYTES, size))
             return "wrong picture";
+        if (!effect_ok(rd32(r + 24)) || !effect_ok(rd32(r + 28)))
+            return "wrong effect";
     }
     return 0;
 }
@@ -186,7 +202,7 @@ void host_cards_install(CardDb *db)
         p->atk = rd16(r + 4);
         p->def = rd16(r + 6);
         p->in_game = 1;
-        p->attribute = 0;          /* Normal Monster */
+        p->attribute = rd32(r + 24) != 0;          /* 0 Normal Monster, 1 Effect Monster */
         p->kind = r[3];
         p->level = r[1];
         p->type = r[2];
@@ -222,15 +238,6 @@ void *host_card_picture(int id, int medium)
     return slot >= 0 ? file + rd32(record_of_slot[slot] + (medium ? 20 : 16)) : 0;
 }
 
-/* bytes 24-25 of the record: number of the original card whose effect is used, 0 = none. Only a number the game has can be one. */
-int host_card_effect_donor(int id)
-{
-    int slot = host_card_slot(id);
-    unsigned int donor = slot >= 0 ? rd16(record_of_slot[slot] + 24) : 0;
-
-    return donor >= FIRST_ID && donor < GAME_ID_END ? (int)donor : id;
-}
-
 int host_card_tile(int id)
 {
     int slot = host_card_slot(id);
@@ -241,4 +248,45 @@ int host_card_tile(int id)
 void *host_card_atlas(int page)
 {
     return base != 0 && page == HOST_CARDS_TILE_PAGE ? file + rd32(file + 12) : 0;
+}
+
+unsigned int host_card_effect_at(int id, int i)
+{
+    int slot = host_card_slot(id);
+
+    return slot >= 0 ? rd32(record_of_slot[slot] + 24 + 4 * i) : 0;
+}
+
+unsigned int host_card_effect(int id, int moment)
+{
+    int i;
+
+    for (i = 0; i < 2; i++) {
+        u32 e = host_card_effect_at(id, i);
+        int fits = 0;
+
+        switch (HOST_EFFECT_WHEN(e)) {
+        case HOST_WHEN_NORMAL_SUMMON: fits = moment == HOST_MOMENT_NORMAL_SUMMON; break;
+        case HOST_WHEN_SUMMON: fits = moment >= HOST_MOMENT_NORMAL_SUMMON && moment <= HOST_MOMENT_SPECIAL_SUMMON; break;
+        case HOST_WHEN_DESTROYED_BATTLE: fits = moment == HOST_MOMENT_BATTLE; break;
+        case HOST_WHEN_MANUAL: fits = moment == HOST_MOMENT_MANUAL; break;
+        case HOST_WHEN_ALWAYS: fits = moment == HOST_MOMENT_ALWAYS; break;
+        }
+        if (fits)
+            return e;
+    }
+    return 0;
+}
+
+int host_card_effect_donor(int id)
+{
+    int i;
+
+    for (i = 0; i < 2; i++) {
+        u32 e = host_card_effect_at(id, i);
+
+        if (HOST_EFFECT_WHEN(e) == HOST_WHEN_BORROWED)
+            return (int)HOST_EFFECT_AMOUNT(e);
+    }
+    return id;
 }

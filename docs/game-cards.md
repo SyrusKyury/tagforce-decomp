@@ -16,14 +16,24 @@ Take the cards out of the decks before removing a patch. A deck with a card that
 
 | | |
 |---|---|
-| Monsters of the main deck | yes, as Normal Monsters: name, text, type, attribute, level, ATK, DEF, picture |
-| Effects | only by borrowing: a card with `original-effect.txt` uses the effect of a card of the game (see below). **Not seen working in a duel yet.** Otherwise the text is shown and nothing happens |
+| Monsters of the main deck | yes: name, text, type, attribute, level, ATK, DEF, picture |
+| Effects | those made from the editor's choices in the next table, at most 2 per card. The console names the others; the card enters without them. Or the effect of a card of the game, see *Borrowing* |
 | Spells, Traps, Fusion and Ritual Monsters, monsters that cannot be Normal Summoned | refused, with the reason |
 | How many | 120, counting every card ever installed in that browser |
 | Shops, passwords, trades, card album, opponents' decks | the cards do not appear there |
 | Name and text | cut at 40 and 500 characters |
 
-## Borrowing the effect of a card of the game
+### Effects
+
+| When | Normal Summoned; Summoned in any way; destroyed by battle; once per turn in your Main Phase; as long as it is face-up |
+|---|---|
+| **What** | damage, life points, draw, destroy all monsters of the opponent; choose 1 monster of the opponent: destroy, banish, return to the hand; choose 1 of yours: ATK or DEF until the end of the turn; as long as it is face-up: own ATK, own DEF |
+| **How much** | fixed, or for each monster in your Graveyard, card in your hand, monster your opponent controls, where the editor offers it |
+| **You can** | the game asks the person; the computer player decides by the game's own rules |
+
+Not yet: the other choices, costs, scripts written by hand. A card has at most one effect for the same moment.
+
+### Borrowing the effect of a card of the game
 
 Put a file `original-effect.txt` in the card's folder with one number from 4000 to 6956, the number of the game's card whose effect should run
 (the card numbers of the game's own tables; the effect tables of the duel are sorted by them). The text of the card is yours; the duel
@@ -35,10 +45,14 @@ resolves its effect with the functions of that card.
   of the card's own **and writes it into the action** (`a->id`): the game's handlers tell cards by that number (a shared handler such as
   `duel_0887F8E4` is a `switch` on it, `0x11C2` = 4546 draws one card), so only the search would not be enough. The other cards, and every
   card without a donor, get their own number back. The lines are under `#ifndef __MWERKS__`.
+- **Only effects that the person activates by hand can start** (tested with a stand-in effect). What happens when a card is Summoned, attacks,
+  is destroyed, or as long as it is on the field is a `switch` on the card's own number in the summon, battle and `field_stats.c` code, which
+  never asks for the donor: borrowing such an effect does nothing. Use the editor's choices for those.
+- A borrowed effect takes one of the two places. An effect from the editor for the same moment comes first.
 - Side effect: from that call on, the action of the card carries the donor's number, so something that shows or looks up the card by
   `a->id` afterwards sees the donor (its name in a message, for instance) and not the card of the player.
 - **Unknown, not tested in a duel:** some of the game's effect handlers read the card's number or compare it with lists of the game's cards,
-  and may answer differently for a card of yours. Try a simple donor first (a monster whose effect only draws or gives ATK) and send the
+  and may answer differently for a card of yours. Try a simple donor first (a monster with an effect "once per turn") and send the
   *Save report* if the duel misbehaves.
 
 ## How
@@ -47,6 +61,9 @@ resolves its effect with the functions of that card.
   file, `cards.bin`; its first comment is the format. `platform/web/pre.js` gives it to the game as `TAGFORCE_CARDS`.
 - `platform/pc/cards.c` checks the file and extends the card tables when the game has loaded them (`card_db_load`). The pictures, the
   collection and the lists ask it through `include/host_cards.h`. All of it is outside of what the original compiler sees.
+- `include/host_effects.h` runs the effects: one set of handlers for the engine's card tables (`src/libduel_eng/card_desc.c`), reading the
+  word the page wrote. The moments come from the summon (`ai_08820618.c`) and the battle (`leave_field.c`), continuous and temporary ATK and
+  DEF from `field_stats.c`. Asking, choosing, answering and protections are the game's own functions.
 - A card gets a number the disc does not use and no rule mentions (`platform/pc/card_ids.h`). **The order of that table is part of the save
   format**; `python3 tools/free_card_ids.py` checks it when new code is decompiled.
 - The browser remembers the place of each card by its `id`, so a save finds the same card after patches come and go. Clearing the site's
@@ -54,5 +71,8 @@ resolves its effect with the functions of that card.
 
 ## Tests
 
-`python3 -m unittest discover -s tests/game-cards` compiles the game's card code for wasm32 and runs it (it includes `card_desc.c` with synthetic effect tables, to check the donor lookup) (needs clang, wasm-ld, node).
-`python3 tests/game-cards/page_check.py` uses the menu in Chromium. Both run in the workflow *Browser pages*.
+`python3 -m unittest discover -s tests/game-cards` compiles the game's card code for wasm32 and runs it, `card_desc.c` with synthetic effect
+tables too, to check the borrowed number (needs clang, wasm-ld, node).
+`python3 -m unittest discover -s tests/game-duel` links the game's whole duel engine for i386 Linux and plays the effects, the person's and
+the computer's (needs gcc and ld for i386, node). Its tables of card effects are zeros, so how these effects mix with the game's own cards is
+not tested. `python3 tests/game-cards/page_check.py` uses the menu in Chromium. All run in the workflow *Browser pages*.
