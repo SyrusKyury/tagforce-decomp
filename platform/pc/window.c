@@ -26,6 +26,7 @@
 #include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
+#include "../../include/host_pointer.h"
 
 int dprintf(int fd, const char *fmt, ...);
 
@@ -74,7 +75,8 @@ int host_gfx_init(void)
     vi = glXGetVisualFromFBConfig(dpy, fc[0]);
     memset(&swa, 0, sizeof swa);
     swa.colormap = XCreateColormap(dpy, RootWindow(dpy, vi->screen), vi->visual, AllocNone);
-    swa.event_mask = KeyPressMask | KeyReleaseMask | StructureNotifyMask | FocusChangeMask;
+    swa.event_mask = KeyPressMask | KeyReleaseMask | StructureNotifyMask | FocusChangeMask |
+                     PointerMotionMask | ButtonPressMask | ButtonReleaseMask | LeaveWindowMask;
     win = XCreateWindow(dpy, RootWindow(dpy, vi->screen), 0, 0, 480 * scale, 272 * scale, 0, vi->depth, InputOutput,
                         vi->visual, CWColormap | CWEventMask, &swa);
     XStoreName(dpy, win, "Yu-Gi-Oh! GX Tag Force");
@@ -199,6 +201,44 @@ static void text_key(XKeyEvent *e)
     text_title();
 }
 
+static void pointer_at(int x, int y)
+{
+    /* the same size as host_present, also before the window manager has told us one */
+    host_pointer_post_move(x, y, win_w > 0 ? win_w : 480 * scale, win_h > 0 ? win_h : 272 * scale);
+}
+
+/* The mouse events; X sends the wheel as buttons 4 (up) and 5 (down). 1 when the event was one of them. */
+static int pointer_event(const XEvent *ev)
+{
+    int down = ev->type == ButtonPress;
+
+    switch (ev->type) {
+    case MotionNotify:
+        pointer_at(ev->xmotion.x, ev->xmotion.y);
+        return 1;
+    case ButtonPress:
+    case ButtonRelease:
+        pointer_at(ev->xbutton.x, ev->xbutton.y);
+        switch (ev->xbutton.button) {
+        case Button1: host_pointer_post_button(HOST_POINTER_LEFT, down); break;
+        case Button2: host_pointer_post_button(HOST_POINTER_MIDDLE, down); break;
+        case Button3: host_pointer_post_button(HOST_POINTER_RIGHT, down); break;
+        case Button4:
+        case Button5:
+            if (down)
+                host_pointer_post_wheel(ev->xbutton.button == Button4 ? 1 : -1);
+            break;
+        }
+        return 1;
+    case LeaveNotify:
+        /* other modes: a grab begins or ends (a window manager's shortcut, a menu) while the mouse stays where it is */
+        if (ev->xcrossing.mode == NotifyNormal)
+            host_pointer_post_leave();
+        return 1;
+    }
+    return 0;
+}
+
 void host_pump(void)
 {
     XEvent ev;
@@ -207,6 +247,8 @@ void host_pump(void)
         return;
     while (XPending(dpy)) {
         XNextEvent(dpy, &ev);
+        if (pointer_event(&ev))
+            continue;
         if (ev.type == KeyPress && text_on)
             text_key(&ev.xkey);
         else if (ev.type == KeyPress)
@@ -214,7 +256,7 @@ void host_pump(void)
         else if (ev.type == KeyRelease)
             buttons &= ~key_bit(XLookupKeysym(&ev.xkey, 0));
         else if (ev.type == FocusOut)
-            buttons = 0;
+            buttons = 0, host_pointer_post_leave();
         else if (ev.type == ConfigureNotify)
             win_w = ev.xconfigure.width, win_h = ev.xconfigure.height;
         else if (ev.type == ClientMessage && (Atom)ev.xclient.data.l[0] == wm_delete)
