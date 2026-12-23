@@ -9,6 +9,8 @@ typedef struct {
     unsigned int buttons;
     int width, height;
     bool closed;
+    bool pointer_in;   /* the mouse is over the window */
+    float wheel_rest;  /* part of a wheel step not sent yet */
     /* The existing font overlay accepts printable ASCII only. */
     char name[64];
     int limit, result;
