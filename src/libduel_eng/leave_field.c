@@ -1174,6 +1174,13 @@ unsigned int duel_act_apply(DuelAct *a, unsigned int mask, int kind, unsigned in
     int dest;
     int z;
 
+#ifndef __MWERKS__
+    for (n = 0; (flags & 2) && a->id != 0 && n < 32; n++) { /* the player's own cards: once per turn, or for a counter */
+        if ((n & 15) < 5 && (hit & 1u << n) && host_saved(n >> 4, n & 15, 0, 1)) {
+            hit &= ~(1u << n);
+        }
+    }
+#endif
     if (flags & 2) {                   /* destroyed: substitutes and 0x1513 keep their card */
         for (n = 0; n < 2; n++) {
             p = duel_turn_player ^ n;

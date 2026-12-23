@@ -197,11 +197,17 @@ enum HOST_RULE {
     HOST_RULE_NOT_DESTROYED_BY_EFFECTS, HOST_RULE_NOT_BANISHED, HOST_RULE_UNAFFECTED_BY_SPELLS, HOST_RULE_UNAFFECTED_BY_TRAPS,
     HOST_RULE_CANNOT_CHANGE_CONTROL, HOST_RULE_NOT_TRIBUTED, HOST_RULE_NOT_DESTROYED_BY_BATTLE, HOST_RULE_TWO_ATTACKS,
     HOST_RULE_DIRECT_ATTACK, HOST_RULE_PIERCING, HOST_RULE_NO_BATTLE_DAMAGE,
-    HOST_RULES
+    HOST_RULE_NOT_DESTROYED_BY_BATTLE_ONCE, HOST_RULE_NOT_DESTROYED_BY_EFFECTS_ONCE, HOST_RULE_NOT_DESTROYED_ONCE, HOST_RULE_COUNTER_INSTEAD,
+    HOST_RULE_NOT_ATTACKED, HOST_RULE_ATTACKED_FIRST,
+    HOST_RULES,
+    HOST_USED_BATTLE = 27, HOST_USED_EFFECTS, HOST_USED_BOTH       /* not rules: a rule of "once per turn" has done its work in this turn */
 };
 int host_card_rule(int id, int rule);
 /* include/host_effects.h: the face-up monster in the zone has the rule, by itself or by its Equip Spells. */
 int host_slot_rule(unsigned int p, int z, int rule);
+/* The monster would be destroyed now: a rule of "once per turn" or a counter saves it. now: it really happens, and that is used up. */
+int host_saved(unsigned int p, int z, int battle, int now);
+void host_battle_over(void);
 /* What the continuous effects of the cards of the player add to the ATK and DEF of monster z of player p: by itself, by the cards on the
    field and by its Equip Spells are told apart, for the immunity of the game. Also include/host_effects.h. */
 void host_stats_own(unsigned int p, int z, int *atk, int *def);

@@ -228,7 +228,10 @@ static const Name PASSIVES[] = { { "cannot_attack", 1 << HOST_RULE_CANNOT_ATTACK
     { "unaffected_by_spells", 1 << HOST_RULE_UNAFFECTED_BY_SPELLS }, { "unaffected_by_traps", 1 << HOST_RULE_UNAFFECTED_BY_TRAPS },
     { "cannot_change_control", 1 << HOST_RULE_CANNOT_CHANGE_CONTROL }, { "not_tributed", 1 << HOST_RULE_NOT_TRIBUTED },
     { "not_destroyed_by_battle", 1 << HOST_RULE_NOT_DESTROYED_BY_BATTLE }, { "two_attacks", 1 << HOST_RULE_TWO_ATTACKS },
-    { "direct_attack", 1 << HOST_RULE_DIRECT_ATTACK }, { "piercing", 1 << HOST_RULE_PIERCING }, { "no_battle_damage", 1 << HOST_RULE_NO_BATTLE_DAMAGE }, { 0, 0 } };
+    { "direct_attack", 1 << HOST_RULE_DIRECT_ATTACK }, { "piercing", 1 << HOST_RULE_PIERCING }, { "no_battle_damage", 1 << HOST_RULE_NO_BATTLE_DAMAGE },
+    { "not_destroyed_by_battle_once", 1 << HOST_RULE_NOT_DESTROYED_BY_BATTLE_ONCE }, { "not_destroyed_by_effects_once", 1 << HOST_RULE_NOT_DESTROYED_BY_EFFECTS_ONCE },
+    { "not_destroyed_once", 1 << HOST_RULE_NOT_DESTROYED_ONCE }, { "counter_instead", 1 << HOST_RULE_COUNTER_INSTEAD },
+    { "not_attacked", 1 << HOST_RULE_NOT_ATTACKED }, { "attacked_first", 1 << HOST_RULE_ATTACKED_FIRST }, { 0, 0 } };
 static const Name OPS[] = { { "gain_lp", HOST_VERB_GAIN_LP }, { "damage", HOST_VERB_DAMAGE }, { "draw", HOST_VERB_DRAW }, { "destroy", HOST_VERB_DESTROY },
     { "banish", HOST_VERB_BANISH }, { "send", HOST_VERB_SEND }, { "discard", HOST_VERB_SEND }, { "to_hand", HOST_VERB_TO_HAND }, { "to_deck", HOST_VERB_TO_DECK },
     { "special_summon", HOST_VERB_SUMMON }, { "atk", HOST_VERB_ATK }, { "def", HOST_VERB_DEF }, { "change_position", HOST_VERB_POSITION },

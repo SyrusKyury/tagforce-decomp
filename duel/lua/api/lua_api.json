@@ -139,7 +139,13 @@
     "not_tributed_for_summon": "For the Tribute Summon of another monster",
     "not_tributed": "Neither for a Tribute Summon, nor for a Ritual Summon, nor as a cost. An effect that costs this card cannot be used",
     "not_banished": "From the field",
-    "cannot_change_control": "In the game itself: in this engine nothing changes control yet"
+    "cannot_change_control": "In the game itself: in this engine nothing changes control yet",
+    "not_destroyed_by_battle_once": "The first time in each turn. In the original game only",
+    "not_destroyed_by_effects_once": "The first time in each turn. In the original game only",
+    "not_destroyed_once": "The first time in each turn, by a battle or an effect. In the original game only",
+    "counter_instead": "As long as it has counters. In the original game only",
+    "not_attacked": "When all your monsters have it the opponent attacks directly. In the original game only",
+    "attacked_first": "Monsters the opponent's attacks have to go to. In the original game only"
    }
   },
   "material_zone": {"text": "Where a material comes from", "items": {"hand": "", "monster": "Your field", "graveyard": ""}},

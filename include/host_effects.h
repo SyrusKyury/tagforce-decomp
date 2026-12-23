@@ -1529,7 +1529,12 @@ static void host_apply_field(DuelAct *a, unsigned int p, const unsigned char *s,
         m |= 1 << (z + q * 16);
         switch (verb) {
         case HOST_VERB_RULE:                       /* until the end of the turn: an entry of kind 4 */
-            duel_088C87D8(a, q, z, a->id, 4, HOST_U32(s + 12) & 0xFFFF);
+            if (HOST_U32(s + 12) & 0x7FFF) {
+                duel_088C87D8(a, q, z, a->id, 4, HOST_U32(s + 12) & 0x7FFF);
+            }
+            if (HOST_U32(s + 12) >> 15) {              /* the rules from the 16th on have the high bit */
+                duel_088C87D8(a, q, z, a->id, 4, HOST_U32(s + 12) >> 15 | 0x8000);
+            }
             break;
         case HOST_VERB_ATK:
         case HOST_VERB_DEF:
@@ -2605,6 +2610,21 @@ static int host_rule_from(unsigned int p, int z, unsigned int q, int i, int when
     return 0;
 }
 
+/* An entry on the monster gives it the rule, or the note HOST_USED_*, until the end of the turn. */
+static int host_slot_entry(unsigned int p, int z, int rule)
+{
+    unsigned int e;
+
+    for (e = duel.players[p & 1].field[z].effects; e != 0; e = duel.effects[e].next) {
+        unsigned int arg = duel.effects[e].arg;
+
+        if ((duel.effects[e].kind & 0xF) == 4 && host_card_slot(duel.effects[e].src) >= 0 && (arg >> 15) == (unsigned int)(rule >= 15) && (arg >> rule % 15 & 1)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 int host_slot_rule(unsigned int p, int z, int rule)
 {
     static int inside;                 /* a filter asks the game for the monster's type, which asks for rules */
@@ -2616,10 +2636,8 @@ int host_slot_rule(unsigned int p, int z, int rule)
     if (z > 4 || s->card.id == 0) {
         return 0;
     }
-    for (e = s->effects; e != 0; e = duel.effects[e].next) { /* rules an effect gave until the end of the turn */
-        if ((duel.effects[e].kind & 0xF) == 4 && host_card_slot(duel.effects[e].src) >= 0 && duel.effects[e].arg >> rule & 1) {
-            return 1;
-        }
+    if (host_slot_entry(p, z, rule)) {
+        return 1;
     }
     if (SLOT_ACTIVE(s) && (host_card_rule(s->card.id, rule) || host_rule_from(p, z, p, z, HOST_WHEN_ALWAYS, HOST_PICK_SELF, rule))) {
         return 1;
@@ -2648,6 +2666,47 @@ int host_slot_rule(unsigned int p, int z, int rule)
     }
     inside = 0;
     return found;
+}
+
+/* The monster is about to be destroyed: whether a rule saves it this time. now: it happens, so write down that the rule is used up or take
+   the counter; otherwise the game only looks ahead. */
+static int host_kept[2];               /* + 1: the monsters saved in this battle. The game asks again after it has written that down */
+void host_battle_over(void) { host_kept[0] = host_kept[1] = 0; }
+
+int host_saved(unsigned int p, int z, int battle, int now)
+{
+    int uid = CARD_UID(duel.players[p & 1].field[z].card) + 1;
+    int used = battle ? HOST_USED_BATTLE : HOST_USED_EFFECTS;
+    int i;
+
+    if (battle && (host_kept[0] == uid || host_kept[1] == uid)) {
+        return 1;
+    }
+    if (host_slot_rule(p, z, battle ? HOST_RULE_NOT_DESTROYED_BY_BATTLE_ONCE : HOST_RULE_NOT_DESTROYED_BY_EFFECTS_ONCE) && !host_slot_entry(p, z, used)) {
+        ;
+    } else if (host_slot_rule(p, z, HOST_RULE_NOT_DESTROYED_ONCE) && !host_slot_entry(p, z, HOST_USED_BOTH)) {
+        used = HOST_USED_BOTH;
+    } else if (host_slot_rule(p, z, HOST_RULE_COUNTER_INSTEAD) && duel_slot_e68a0(p, z) > 0) {
+        used = 0;
+    } else {
+        return 0;
+    }
+    if (battle && now) {
+        host_kept[host_kept[0] != 0] = uid;
+    }
+    if (used == 0) {
+        if (now) {
+            duel_088CC284(p, z, -1);
+        }
+        return 1;
+    }
+    for (i = 0; now && i < HOST_CARDS_MAX; i++) {      /* the note needs the number of any card of the player: the monster can be one of the game */
+        if (host_card_number(i) != 0) {
+            duel_088C87A8(p, z, host_card_number(i), 4, 0x8000 | 1 << (used - 15));
+            break;
+        }
+    }
+    return 1;
 }
 
 /* An Equip Spell: any face-up monster. The game keeps the link, and sends the Spell away when the monster leaves. */

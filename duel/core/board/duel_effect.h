@@ -199,7 +199,14 @@ typedef struct EffectPlan {
 #define EFFECT_PASSIVE_NOT_TRIBUTED (1u << 12) /* for nothing: summons, rituals, costs */
 #define EFFECT_PASSIVE_NOT_BANISHED (1u << 13) /* from the field */
 #define EFFECT_PASSIVE_CANNOT_CHANGE_CONTROL (1u << 14) /* no operation changes it yet */
-#define EFFECT_PASSIVE_ALL ((1u << 15) - 1u)
+/* Rules only the original game carries out: this board takes them and does nothing. */
+#define EFFECT_PASSIVE_NO_BATTLE_DESTRUCTION_ONCE (1u << 15)
+#define EFFECT_PASSIVE_NO_EFFECT_DESTRUCTION_ONCE (1u << 16)
+#define EFFECT_PASSIVE_NO_DESTRUCTION_ONCE (1u << 17)
+#define EFFECT_PASSIVE_COUNTER_INSTEAD (1u << 18)
+#define EFFECT_PASSIVE_NOT_ATTACKED (1u << 19)
+#define EFFECT_PASSIVE_ATTACKED_FIRST (1u << 20)
+#define EFFECT_PASSIVE_ALL ((1u << 21) - 1u)
 
 typedef enum EffectAuraScope {
     EFFECT_AURA_SELF = 1,

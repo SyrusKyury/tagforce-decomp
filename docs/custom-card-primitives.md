@@ -39,6 +39,7 @@ that do the same.
 | P25 | A Token as a card of its own: name, picture, text, archetypes, rules and effects | a Token card in the database | card category 9, the game's own mark for Tokens (`card_is_attribute9`) | done |
 | P26 | An effect that is only its cost, such as "in the End Phase: discard 1 card"; with "or destroy this card" it is a choice between two actions | maintenance costs (`EFFECT_TYPE_FIELD` on a phase) | the cost of a trigger | done |
 | P27 | The Tokens of the game (`GAME_TOKENS` in `card_writer.js`) | the code of a Token card | their numbers in the effects that bring them | done |
+| P28 | Rules that are used up: once per turn not destroyed by battle, by effects, or by either; a counter instead. Rules of the attack target: cannot be attacked, must be attacked | `EFFECT_INDESTRUCTABLE_COUNT`, `EFFECT_DESTROY_REPLACE` (counters only), `EFFECT_CANNOT_BE_BATTLE_TARGET`, `EFFECT_MUST_ATTACK_MONSTER` | `host_saved`, `duel_can_attack_target` | done |
 
 ## Scripts written by hand (P22)
 
@@ -66,7 +67,11 @@ These are in EDOPro and not here. They need rules this game does not have, or we
 - Winning or losing the duel by an effect, extra Normal Summons, extra turns.
 - Counters with different names on the same card.
 - Effects of cards in the banished pile, the Deck or the Extra Deck; an effect of the Graveyard in the other player's turn.
-- An effect that replaces another event (destroy this instead, banish instead of the Graveyard).
+- An effect that replaces another event (destroy another card instead, banish instead of the Graveyard). Losing a counter instead is P28.
+- Changing, halving or reflecting damage; the hand limit; the number of cards drawn in the Draw Phase; skipping a phase.
+- One Tribute that counts as two, attacks in Defense Position, monsters that have to attack.
+- Traps from the hand or in the turn they are Set. "Once per turn" by the name of the card, "once per duel".
+- Immunity by any condition: P28 and the other rules are a fixed list.
 - The effects of monsters as something a player cannot use (P10 covers Spells and Traps).
 
 ## How a row is added

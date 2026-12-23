@@ -331,7 +331,8 @@ enum { DAMAGE, DAMAGE_PER_GRAVE, DRAW_ANY_SUMMON, LP_BATTLE, DRAW_OPTIONAL, DEST
        AURA, AURA_RULE, PAY_GRAVE, PAY_FIELD, PAY_TRIBUTE, DISCARDED, MILLED, DESTROY_ATTACKERS, BANISH_COUNT,
        DESTROYED_ANY, DESTROYED_EFF, AT_END, KEEP_ATK, COIN, DIE, GUARD, TO_ZERO, DOUBLE, HALVE,
        STOP_ATTACK, STOP_BATTLE, STOP_SUMMON, STOP_KEEP, SILENCE, CHANGE, TOKENS, CHARGE, SPEND, FORBID, UNHURT, LOOK, SORT, TOP_TWO, TO_TOP, LEAVES, BATTLER,
-       WATCHER, LIBRARY, TARGETED, DRAWN, ONE_OF, IF_DID, TWICE, WEAR, EXCHANGE, KEEP_IT, GIFT, FROM_EXTRA, THEY_CHOOSE, PHASES, LONER, HAND_DRAW, HAND_SUMMON, HAND_QUICK, GRAVE_BACK, GRAVE_SPELL, PILES, FLUFFY, MAKE_TWO, MAKE_FOR_THEM, MAKE_LOST, UPKEEP_DISCARD, UPKEEP_LIFE, MAKE_SHEEP, MAKE_ABSENT, UPKEEP_OR };
+       WATCHER, LIBRARY, TARGETED, DRAWN, ONE_OF, IF_DID, TWICE, WEAR, EXCHANGE, KEEP_IT, GIFT, FROM_EXTRA, THEY_CHOOSE, PHASES, LONER, HAND_DRAW, HAND_SUMMON, HAND_QUICK, GRAVE_BACK, GRAVE_SPELL, PILES, FLUFFY, MAKE_TWO, MAKE_FOR_THEM, MAKE_LOST, UPKEEP_DISCARD, UPKEEP_LIFE, MAKE_SHEEP, MAKE_ABSENT, UPKEEP_OR,
+       ONCE_BATTLE, ONCE_EFFECT, ONCE_ANY, COUNTER_SAVES, UNSEEN, TAUNT, READY };
 
 /* The number of the card in a slot of the file, from the engine's side. */
 static int second;                                                 /* the second file of cards.js: 120 cards do not hold them all */
@@ -1113,7 +1114,9 @@ static void programs(void)
     check("piercing", host_slot_rule(0, 0, HOST_RULE_PIERCING), 1);
     check("battle proof", host_slot_rule(0, 0, HOST_RULE_NOT_DESTROYED_BY_BATTLE), 1);
     check("no other", host_slot_rule(0, 0, HOST_RULE_TWO_ATTACKS), 0);
-    duel_effects_end_turn();
+    duel_effects_end_turn();                                        /* after a battle and at each phase */
+    check("in the next phase", host_slot_rule(0, 0, HOST_RULE_PIERCING), 1);
+    duel_effects_tick();
     check("next turn", host_slot_rule(0, 0, HOST_RULE_PIERCING), 0);
     end();
 
@@ -1404,6 +1407,109 @@ static void tokens(void)
     begin("P07 a Token that is not installed");
     z = ready(MAKE_LOST);
     check("the effect cannot start", duel_0886AE08(0, 0, z), 0);
+    end();
+}
+
+/* P28: rules that are used up. A monster of 1200 attacks one of 1000. */
+static void their_attack(int tz) { duel.turn_player = 1; on_field(1, 0, OLD); battle(1, 0, tz); duel.players[1].field[0].flags = 0; }
+int duel_can_attack_target(unsigned int p, int z, unsigned int q, int i, int arg);
+int duel_has_attack_target(unsigned int p);
+int duel_slot_e68a0(unsigned int p, int z);
+void duel_088CC284(unsigned int p, int z, int n);
+static void saved(void)
+{
+    int id;
+
+    begin("P28 once per turn not destroyed by battle");
+    ready(ONCE_BATTLE);
+    their_attack(0);
+    check("it stays", FIELD(0, 0), card(ONCE_BATTLE));
+    check("the damage is taken", LP(0), 7800);
+    duel_effects_end_turn();
+    their_attack(0);
+    check("not the second time", FIELD(0, 0), 0);
+    end();
+
+    begin("P28 again in the next turn, and only by battle");
+    ready(ONCE_BATTLE);
+    their_attack(0);
+    duel_effects_tick();
+    their_attack(0);
+    check("it stays", FIELD(0, 0), card(ONCE_BATTLE));
+    duel_effects_tick();
+    duel_088D1438(0, 0, 1, OLD);
+    settle();
+    check("an effect destroys it", FIELD(0, 0), 0);
+    end();
+
+    begin("P28 the attacker is saved too");
+    ready(ONCE_BATTLE);
+    on_field(1, 0, OLD);
+    battle(0, 0, 0);
+    check("it stays", FIELD(0, 0), card(ONCE_BATTLE));
+    check("LP", LP(0), 7800);
+    end();
+
+    begin("P28 once per turn not destroyed by effects");
+    ready(ONCE_EFFECT);
+    duel_088D1438(0, 0, 1, OLD);
+    settle();
+    check("it stays", FIELD(0, 0), card(ONCE_EFFECT));
+    duel_088D1438(0, 0, 1, OLD);
+    settle();
+    check("not the second time", FIELD(0, 0), 0);
+    ready(ONCE_EFFECT);
+    their_attack(0);
+    check("a battle destroys it", FIELD(0, 0), 0);
+    end();
+
+    begin("P28 once per turn, whatever destroys it");
+    ready(ONCE_ANY);
+    duel_088D1438(0, 0, 1, OLD);
+    settle();
+    check("the effect does not", FIELD(0, 0), card(ONCE_ANY));
+    their_attack(0);
+    check("then the battle does", FIELD(0, 0), 0);
+    end();
+
+    begin("P28 a counter instead");
+    ready(COUNTER_SAVES);
+    activate(0, 0);
+    duel_088D1438(0, 0, 1, OLD);
+    settle();
+    check("it stays", FIELD(0, 0), card(COUNTER_SAVES));
+    check("no counter is left", duel_slot_e68a0(0, 0), 0);
+    duel_088CC284(0, 0, 2);
+    settle();
+    their_attack(0);
+    check("in a battle too", FIELD(0, 0), card(COUNTER_SAVES));
+    check("one is left", duel_slot_e68a0(0, 0), 1);
+    duel_088CC284(0, 0, -1);
+    settle();
+    their_attack(0);
+    check("without counters", FIELD(0, 0), 0);
+    end();
+
+    begin("P28 what can be attacked");
+    ready(UNSEEN);
+    on_field(1, 0, OLD);
+    check("not this one", duel_can_attack_target(1, 0, 0, 0, 1), 0);
+    check("so there is nothing to attack", duel_has_attack_target(0), 0);
+    on_field(0, 1, OLD);
+    check("the other", duel_can_attack_target(1, 0, 0, 1, 1), 1);
+    on_field(0, 2, card(TAUNT));
+    check("now only that one", duel_can_attack_target(1, 0, 0, 1, 1), 0);
+    check("the one that wants it", duel_can_attack_target(1, 0, 0, 2, 1), 1);
+    end();
+
+    begin("P28 rules given by an effect, also those after the 15th");
+    id = ready(READY);
+    activate(0, 0);
+    check("one", host_slot_rule(0, 0, HOST_RULE_DIRECT_ATTACK), 1);
+    check("the other", host_slot_rule(0, 0, HOST_RULE_NOT_DESTROYED_ONCE), 1);
+    check("no other", host_slot_rule(0, 0, HOST_RULE_NOT_DESTROYED_BY_EFFECTS_ONCE) + host_slot_rule(0, 0, HOST_RULE_CANNOT_ATTACK) + host_slot_rule(0, 0, HOST_RULE_NOT_ATTACKED), 0);
+    their_attack(0);
+    check("it stays", FIELD(0, 0), id);
     end();
 }
 
@@ -2461,7 +2567,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else { second = 1; primitives(); piles(); tokens(); } } else tests(); /* duel_test FILE 2 or 3 */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else { second = 1; primitives(); piles(); tokens(); saved(); } } else tests(); /* duel_test FILE 2 or 3 */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

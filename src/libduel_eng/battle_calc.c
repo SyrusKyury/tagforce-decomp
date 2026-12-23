@@ -575,6 +575,11 @@ static inline void duel_battle_keep(DuelFighter *me, unsigned int mp, const int 
             }
         }
     }
+#ifndef __MWERKS__
+    if (me->destroyed && host_saved(mp, *mz, 1, show && !check)) { /* the player's own cards: once per turn, or for a counter */
+        me->destroyed = 0;
+    }
+#endif
 }
 
 void duel_088482F8(int show, int check)

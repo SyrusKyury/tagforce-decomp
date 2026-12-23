@@ -2,6 +2,9 @@
 /* Monster z of player p may attack monster i of player q: restrictions of the attacker, cards
    that protect or redirect, and (when `arg`) the conditions checked when the attack is declared. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 #include "card_db.h"
 
 int duel_count_monsters(unsigned int p);
@@ -105,6 +108,15 @@ int duel_can_attack_target(unsigned int p, int z, unsigned int q, int i, int arg
             return 0;
         }
     }
+#ifndef __MWERKS__
+    n = 0;
+    for (j = 0; j <= 4; j++) { /* the player's own cards */
+        n += host_slot_rule(q, j, HOST_RULE_ATTACKED_FIRST) != 0;
+    }
+    if (p != q && ((n != 0 && !host_slot_rule(q, i, HOST_RULE_ATTACKED_FIRST)) || host_slot_rule(q, i, HOST_RULE_NOT_ATTACKED))) {
+        return 0;
+    }
+#endif
     for (j = 0; j <= 4; j++) {
         if (j != i && duel.players[q & 1].field[j].card.id != 0 && duel_slot_e12e0(q, j, 0x15EA, q)) {
             return 0;

@@ -116,6 +116,11 @@ use up the 4 effects.
 | not Tributed for a Tribute Summon; not Tributed at all | the two checks for Tributes: Summons, and costs too |
 | not targeted, not destroyed by effects, not banished, control cannot change | the checks before an effect chooses or moves a monster |
 | unaffected by Spells, by Traps | the immunity of the game's own cards, such as Horus LV6: what these have, no more. An Equip Spell cannot give the first |
+| once per turn not destroyed by battle, by effects, or by either | where the game decides that a monster is destroyed (`host_saved`). The battle damage is still taken. The turn is counted for the monster, and starts again when it leaves the field |
+| loses 1 counter instead of being destroyed | the same place, as long as it has counters |
+| cannot be attacked; the opponent can only attack this monster | the choice of the attack target. When nothing can be attacked the opponent attacks directly |
+
+A rule given by an effect holds until the end of the turn.
 
 The *Deck editor filters* show the icons of the game when `duel/release/browser-solo/filter_icons.png` is there. `python3 tools/filter_icons.py` makes it from your
 extracted disc; without the file they have similar ones.

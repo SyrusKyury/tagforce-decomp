@@ -61,6 +61,13 @@ void duel_effects_tick(void)
         DuelEffectBits *ef = EFFB(i);
 
         switch (ef->kind) {
+#ifndef __MWERKS__
+        case 4: /* rules from a card of the player hold until the end of the turn */
+            if (host_card_slot(ef->src) >= 0) {
+                duel_effect_free(i);
+            }
+            break;
+#endif
         case 1:
         case 2:
             if (ef->kind_hi != 0) {
@@ -95,12 +102,15 @@ void duel_effects_tick(void)
 }
 
 /* Drop the kind 4 entries and the entries placed by cards 0x1852 and 0x1561. */
-void duel_effects_end_turn(void)
+void duel_effects_end_turn(void)       /* after a battle and at the start of a phase */
 {
     unsigned int next;
     unsigned int p;
     int z;
 
+#ifndef __MWERKS__
+    host_battle_over(); /* the player's own cards */
+#endif
     for (p = 0; (int)p < 2; p++) {
         for (z = 0; z <= 11; z++) {
             if (z == 11 || duel.players[p & 1].field[z].card.id != 0) {
@@ -110,6 +120,12 @@ void duel_effects_end_turn(void)
                     DuelEffect *ef = EFF(e);
                     next = ef->next;
 
+#ifndef __MWERKS__
+                    if ((ef->kind & 0xF) == 4 && host_card_slot(ef->src) >= 0) { /* duel_effects_tick */
+                        e = next;
+                        continue;
+                    }
+#endif
                     if ((ef->kind & 0xF) == 4) {
                         duel_effect_free(e);
                     } else if ((ef->kind & 0xF) >= 6) {

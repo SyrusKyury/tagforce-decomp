@@ -129,7 +129,13 @@
     ["two_attacks", "Attacks twice in each Battle Phase", "battle"],
     ["direct_attack", "Can attack directly", "battle"],
     ["piercing", "Deals piercing damage", "battle"],
-    ["no_battle_damage", "You take no damage from its battles", "battle"]
+    ["no_battle_damage", "You take no damage from its battles", "battle"],
+    ["not_destroyed_by_battle_once", "Once per turn, not destroyed by battle", "protection"],
+    ["not_destroyed_by_effects_once", "Once per turn, not destroyed by effects", "protection"],
+    ["not_destroyed_once", "Once per turn, not destroyed by battle or effects", "protection"],
+    ["counter_instead", "Loses 1 counter instead of being destroyed", "protection"],
+    ["not_attacked", "Cannot be attacked", "protection"],
+    ["attacked_first", "The opponent can only attack this monster", "battle"]
   ].map(function (r) { return { key: r[0], label: r[1], group: r[2] }; });
   function normalizeRules(card, keys) {
     var out = { rules: RULES.map(function (r) { return r.key; }).filter(function (k) { return keys.indexOf(k) >= 0; }) };
@@ -737,7 +743,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
       if (k === "piercing") { add("piercing"); }
       if (k === "direct_attack") { add("direct_attack"); }
       if (k === "two_attacks") { add("multiple_attacks"); }
-      if (k === "not_destroyed_by_battle" || k === "not_destroyed_by_effects") { add("indestructible"); }
+      if (/^not_destroyed_/.test(k) || k === "counter_instead") { add("indestructible"); }
       if (k === "cannot_attack") { add("attack_restriction"); }
     });
     (programs || []).forEach(function (p) {

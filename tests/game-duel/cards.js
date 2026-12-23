@@ -181,6 +181,14 @@ const more = [
   monster(1, 0, 4, prog("ignition", [{ verb: "token", original: 0x14F9, count: 4, position: "defense" }])),
   monster(1, 0, 4, prog("ignition", [{ verb: "token", original: 0x15BD, count: 1 }])),
   monster(1, 0, 4, prog("end_phase", [{ verb: "send", side: "self", from: ["hand"], pick: "choose" }, { verb: "destroy", pick: "self" }], { one_of: true })),
+  // the rules that are used up, and those of the attack target
+  monster(1, 0, 4, { rules: ["not_destroyed_by_battle_once"] }),
+  monster(1, 0, 4, { rules: ["not_destroyed_by_effects_once"] }),
+  monster(1, 0, 4, { rules: ["not_destroyed_once"] }),
+  monster(1, 0, 4, { rules: ["counter_instead"] }, prog("ignition", [{ verb: "counter", pick: "self", n: 1 }])),
+  monster(1, 0, 4, { rules: ["not_attacked"] }),
+  monster(1, 0, 4, { rules: ["attacked_first"] }),
+  monster(1, 0, 4, prog("ignition", [{ verb: "rule", pick: "self", rules: ["direct_attack", "not_destroyed_once"] }])),
 ];
 more.forEach(({ head, list, token, id, archetypes = [] }) => {
   const type = ["", "monster", "spell", "trap"][head[0]], subtype = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]];

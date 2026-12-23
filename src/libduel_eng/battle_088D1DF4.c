@@ -98,7 +98,7 @@ int duel_088D1F1C(DuelAct *a, int i)
         return 0;
     }
 #ifndef __MWERKS__
-    if (host_slot_rule(q, z, HOST_RULE_NOT_DESTROYED_BY_EFFECTS)) { /* the player's own cards */
+    if (host_slot_rule(q, z, HOST_RULE_NOT_DESTROYED_BY_EFFECTS) || (id != 0 && host_saved(q, z, 0, 1))) { /* the player's own cards */
         return 0;
     }
 #endif

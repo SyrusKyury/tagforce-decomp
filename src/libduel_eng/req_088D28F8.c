@@ -3,6 +3,9 @@
 /* Requests carried out one step per frame (duel_req, duel_req_step): revealing and flipping a card,
    showing a card of a list, sorting the zones, ... */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 #include "card_db.h"
 
 typedef struct DuelListCard {
@@ -1429,6 +1432,9 @@ void duel_req_088D5830(void)
     tz = *(unsigned short *)&duel_req.req.loc;
     tp = duel_req.req.w;
     if (duel_req_step == 0) {
+#ifndef __MWERKS__
+        host_battle_over(); /* the player's own cards */
+#endif
         duel_atk_direct = 0;
         duel_special.player[0] = p;
         duel_atk_tp = tp;
@@ -1486,6 +1492,9 @@ void duel_req_088D5BA0(void)
     p = (id & 0x8000) != 0;
     z = duel_req.req.arg;
     if (duel_req_step == 0) {
+#ifndef __MWERKS__
+        host_battle_over(); /* the player's own cards */
+#endif
         duel_atk_direct = 1;
         duel_special.player[0] = p;
         duel_atk_tp = 1 - p;

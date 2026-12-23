@@ -88,6 +88,11 @@ int duel_has_attack_target(unsigned int p)
     for (i = 0; i < 5; i++) {
         int id = field_get_card(p, i);
 
+#ifndef __MWERKS__
+        if (id != 0 && host_slot_rule(p, i, HOST_RULE_NOT_ATTACKED)) { /* the player's own cards */
+            continue;
+        }
+#endif
         if (id != 0) {
             if (SLOT_ACTIVE(&duel.players[p & 1].field[i])) {
                 switch (id) {
