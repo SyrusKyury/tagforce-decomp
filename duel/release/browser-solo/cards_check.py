@@ -12,9 +12,7 @@ import argparse
 import ctypes
 import http.server
 import json
-import os
 import struct
-import subprocess
 import sys
 import tempfile
 import threading
@@ -732,37 +730,19 @@ def main(argv):
                 return 1
         server = http.server.HTTPServer(("127.0.0.1", 0), handler(site, lib))
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        port = 9800 + os.getpid() % 500
-        proc = subprocess.Popen([chrome, "--headless=new", "--no-sandbox", "--disable-gpu", f"--remote-debugging-port={port}",
-                                 f"--user-data-dir={Path(tmp) / 'profile'}", "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
-            targets = None
-            for _ in range(100):
-                try:
-                    targets = json.load(urllib.request.urlopen(f"http://127.0.0.1:{port}/json", timeout=2))
-                    break
-                except OSError:
-                    time.sleep(0.2)
-            if not targets:
-                print("NOT RUN: Chromium did not open its debugging port")
-                return 2
-            cdp = cdp_check.Cdp(next(t for t in targets if t["type"] == "page")["webSocketDebuggerUrl"])
-            cdp.sock.settimeout(120)
-            cdp.call("Page.enable")
-            cdp.call("DOM.enable")
-            page = Page(cdp, f"http://127.0.0.1:{server.server_port}/cards.html", args.shots)
-            scenario(page, patches(tmp))
-            editor(page, tmp)
+            with cdp_check.browser(chrome, tmp) as cdp:
+                cdp.sock.settimeout(120)
+                cdp.call("Page.enable")
+                cdp.call("DOM.enable")
+                page = Page(cdp, f"http://127.0.0.1:{server.server_port}/cards.html", args.shots)
+                scenario(page, patches(tmp))
+                editor(page, tmp)
         finally:
-            proc.terminate()
-            try:
-                proc.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                proc.kill()
             server.shutdown()
     print("FAILED: " + "; ".join(page.failures) if page.failures else f"all checks passed ({'native engine' if args.native else 'wasm engine'})")
     return 1 if page.failures else 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(cdp_check.run(main, sys.argv[1:]))

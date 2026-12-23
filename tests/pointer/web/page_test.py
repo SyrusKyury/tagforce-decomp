@@ -5,14 +5,11 @@ the real one needs the disc, which the project never distributes.
 usage: page_test.py      exit 0 all checks pass, 1 a check failed, 2 NOT RUN (no Chromium: set CHROME)"""
 import http.server
 import json
-import os
 import shutil
-import subprocess
 import sys
 import tempfile
 import threading
 import time
-import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -249,46 +246,31 @@ def main():
                 pass
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        port = 9300 + os.getpid() % 200
-        browser = subprocess.Popen([chrome, "--headless=new", "--no-sandbox", "--disable-gpu", f"--remote-debugging-port={port}",
-                                    f"--user-data-dir={Path(temporary) / 'profile'}", "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
-            targets = None
-            for _ in range(100):
-                try:
-                    targets = json.load(urllib.request.urlopen(f"http://127.0.0.1:{port}/json", timeout=2))
-                    break
-                except OSError:
-                    time.sleep(0.2)
-            if not targets:
-                print("NOT RUN: Chromium did not open its debugging port")
-                return 2
-            cdp = cdp_check.Cdp(next(t for t in targets if t["type"] == "page")["webSocketDebuggerUrl"])
-            cdp.call("Page.enable")
-            page = Page(cdp, f"http://127.0.0.1:{server.server_port}/index.html")
-            failed = run_checks(page)
-            if failed:
-                print(failed)
-                return 1
-            for name, (file, right, wrong) in MUTANTS.items():
-                path = folder / file
-                text = path.read_text(encoding="utf-8")
-                if text.count(right) != 1:
-                    print(f"update the wrong version {name!r}: its text is not in {file} once")
-                    return 1
-                path.write_text(text.replace(right, wrong), encoding="utf-8")
+            with cdp_check.browser(chrome, temporary) as cdp:
+                cdp.call("Page.enable")
+                page = Page(cdp, f"http://127.0.0.1:{server.server_port}/index.html")
                 failed = run_checks(page)
-                path.write_text(text, encoding="utf-8")
-                if not failed:
-                    print(f"the test accepts a wrong version: {name}")
+                if failed:
+                    print(failed)
                     return 1
+                for name, (file, right, wrong) in MUTANTS.items():
+                    path = folder / file
+                    text = path.read_text(encoding="utf-8")
+                    if text.count(right) != 1:
+                        print(f"update the wrong version {name!r}: its text is not in {file} once")
+                        return 1
+                    path.write_text(text.replace(right, wrong), encoding="utf-8")
+                    failed = run_checks(page)
+                    path.write_text(text, encoding="utf-8")
+                    if not failed:
+                        print(f"the test accepts a wrong version: {name}")
+                        return 1
         finally:
-            browser.terminate()
-            browser.wait()
             server.shutdown()
     print(f"{len(CHECKS)} groups of checks passed, {len(MUTANTS)} wrong versions rejected")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(cdp_check.run(main))
