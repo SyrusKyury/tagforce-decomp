@@ -487,19 +487,34 @@ void host_effect_list(unsigned int p, int id, int what)
     }
 }
 
+int card_is_attribute9(int id);        /* a Token */
+int card_id_remap(int id);             /* the next number of a card with more pictures */
+
 /* The game's Token whose place a Token of an effect takes: its own numbers are written on the zone. */
 #define HOST_TOKEN 0x14F9
 
-/* The Token of an action: a card of the player (the "one card" of its filter), or the game's. 0: that card is not there. */
-static int host_token_of(const unsigned char *s)
+/* The Token of an action, the "one card" of its filter: a card of the player or a Token of the game, whose first number leads to the others
+   when it has more pictures (i: which one of those the action brings). Without one HOST_TOKEN. 0: that card is not there. */
+static int host_token_plain(const unsigned char *s)
 {
-    int n = s[16 + 16] | s[16 + 17] << 8, id;
+    return s[16 + 16] == 0 && s[16 + 17] == 0;
+}
 
-    if (n == 0) {
+static int host_token_of(const unsigned char *s, int i)
+{
+    int n = s[16 + 16] | s[16 + 17] << 8;
+
+    if (host_token_plain(s)) {
         return HOST_TOKEN;
     }
-    id = host_card_number(n - 1);
-    return host_card_limits(id) & HOST_IS_TOKEN ? id : 0;
+    if (n <= HOST_CARDS_MAX) {
+        n = host_card_number(n - 1);
+        return host_card_limits(n) & HOST_IS_TOKEN ? n : 0;
+    }
+    while (i-- > 0) {
+        n = card_id_remap(n);
+    }
+    return card_is_attribute9(n) ? n : 0;
 }
 
 /* ---- the programs (include/host_cards.h; platform/web/ui/lib/game_cards.js has their layout) */
@@ -1095,7 +1110,7 @@ static int host_step_ready(DuelAct *a, DuelAct *b, unsigned int p, const unsigne
             return 0;
         }
         if (s[0] == HOST_VERB_TOKEN) {
-            return host_token_of(s) != 0;
+            return host_token_of(s, 0) != 0;
         }
         break;
     }
@@ -1896,8 +1911,8 @@ static int host_step_special(DuelAct *a, unsigned int p, const unsigned char *s)
         if (host_run.zone != 0) {                  /* the one that is there now looks and counts as the action says */
             i = host_run.zone - 1;
             host_run.zone = 0;
-            if (host_token_of(s) != HOST_TOKEN) {     /* a Token of the player has its own numbers */
-                host_run.doing |= duel.players[q & 1].field[i].card.id == host_token_of(s);
+            if (!host_token_plain(s)) {                /* it has its own numbers */
+                host_run.doing |= card_is_attribute9(duel.players[q & 1].field[i].card.id) != 0;
             } else if (duel.players[q & 1].field[i].card.id == HOST_TOKEN) {
                 duel_088C87A8(q, i, a->id, 3, HOST_CHANGE(HOST_CHANGE_ATTRIBUTE, s[61]));
                 duel_088C87A8(q, i, a->id, 3, HOST_CHANGE(HOST_CHANGE_RACE, s[12]));
@@ -1912,10 +1927,10 @@ static int host_step_special(DuelAct *a, unsigned int p, const unsigned char *s)
             }
         }
         i = duel_first_free_zone(q);
-        if (host_run.left-- > 0 && i >= 0 && host_token_of(s) != 0 && duel_phase_ok2(p) != 0) {
+        if (host_run.left-- > 0 && i >= 0 && host_token_of(s, 0) != 0 && duel_phase_ok2(p) != 0) {
             DuelCard c = { 0 };
 
-            c.id = host_token_of(s);
+            c.id = host_token_of(s, s[3] - 1 - host_run.left);
             c.owner = q;
             host_run.zone = i + 1;
             duel_0882619C(q, &c, 1, s[60] & HOST_STEP_DEFENSE ? 1 : 0, 1);

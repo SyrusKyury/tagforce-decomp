@@ -234,7 +234,7 @@
    *   turn   whose, for the moments in TURNS; one_of: true, the player chooses one of the actions; chance { kind: CHANCES, min }
    *   step   { verb: VERBS, side, from: [zone], pick: PICKS, count, filter, n, per: { side, from, filter } or { counters: true }, rules: [key],
    *            mode: MODES, until: "field" | "next_turn", if_did, by: "opponent", top: n, place: PLACES, position: POSITIONS, dest: "opponent",
-   *            token: the id of a Token card (then without attribute, race, level, n, def), keep, attribute, race, level, def, forbid: [FORBIDS] }
+   *            token: the id of a Token card, or original: the number of a Token of the game (GAME_TOKENS); then without attribute, race, level, n, def, keep, attribute, race, level, def, forbid: [FORBIDS] }
    *   filter { card, monster: [], spell: [], attribute, race, level_min, level_max, atk_min, atk_max, def_min, def_max, archetype, named, original,
    *            face, position, other }
    * Every field that is missing accepts anything. normalizeProgram keeps only what the verb can use. */
@@ -376,6 +376,17 @@
     return verb === "forbid" ? ["", "next_turn"] : [];
   }
 
+  /* The Tokens of the game: number, name, the card that brings them. From the numbers in src/libduel_eng, where the effects of those cards are.
+   * Those that copy another monster (0x1602, 0x1608, 0x19ED) are nothing without it, so they are not here. Of Tokens with more pictures it is the
+   * first number: the next ones take the next pictures (card_id_remap in src/BOOT/card_db.c). */
+  var GAME_TOKENS = [[0x14F9, "Sheep", "Scapegoat"], [0x1730, "Lamb", "Stray Lambs"], [0x14F8, "Kuriboh", "Multiply"], [0x1670, "Ojama", "Ojama Trio"],
+    [0x1422, "Army Ant", "Multiplication of Ants"], [0x1813, "Block", "Blockman"], [0x15BD, "Poisonous Snake", "Cobra Jar"], [0x189C, "Double Dude", "Destiny Hero - Double Dude"],
+    [0x19EE, "Fluff", "Dandylion"], [0x13FB, "Insect Monster", "Insect Queen"], [0x15BE, "Lekunga", "Lekunga"], [0x1639, "Metal Fiend", "Fiendish Sanctuary"],
+    [0x195A, "Phantasm", "Raviel, Lord of Phantasms"], [0x19BA, "Phantasmal Martyr", "Phantasmal Martyrs"], [0x14FA, "Slime", "Jam Breeding Machine"],
+    [0x189B, "Synthetic Seraphim", "Synthetic Seraphim"], [0x1815, "Tricky", "Tricky Spell 4"], [0x154E, "Wicked", "Statue of the Wicked"],
+    [0x1603, "Wicked Plant", "Des Dendle"]].map(function (t) { return { number: t[0], label: t[1], from: t[2] }; });
+  function gameToken(n) { return GAME_TOKENS.filter(function (t) { return t.number === Number(n); })[0] || null; }
+
   function normalizeStep(card, timing, s) {
     var verbs = programVerbs(card, timing), verb = verbs.indexOf(s.verb) >= 0 ? s.verb : verbs[0], v = VERBS[verb], out = { verb: verb }, picks, pick;
     if (v.who) { out.side = s.side === "self" || s.side === "opponent" || s.side === "both" ? s.side : ["damage", "forbid", "look_hand"].indexOf(verb) >= 0 ? "opponent" : "self"; }
@@ -392,10 +403,12 @@
     if (active && s.if_did) { out.if_did = true; }
     if (verb === "negate" && s.keep) { out.keep = true; }
     if (verb === "token" && /^[a-z][a-z0-9_-]*\.[a-z0-9][a-z0-9._-]*$/.test(s.token || "")) { out.token = s.token; }
-    if (verb === "attribute" || (verb === "token" && !out.token)) { out.attribute = /^[a-z]+$/.test(s.attribute || "") ? s.attribute : "dark"; }
-    if (verb === "race" || (verb === "token" && !out.token)) { out.race = /^[a-z][a-z-]*$/.test(s.race || "") ? s.race : "fiend"; }
+    else if (verb === "token" && gameToken(s.original)) { out.original = Number(s.original); }
+    var plain = verb === "token" && !out.token && !out.original;
+    if (verb === "attribute" || plain) { out.attribute = /^[a-z]+$/.test(s.attribute || "") ? s.attribute : "dark"; }
+    if (verb === "race" || plain) { out.race = /^[a-z][a-z-]*$/.test(s.race || "") ? s.race : "fiend"; }
     if (verb === "token") {
-      if (!out.token) {
+      if (plain) {
         out.level = whole(s.level, 1, 12, 1);
         out.n = whole(s.n, 0, 10000, 0);
         out.def = whole(s.def, 0, 10000, 0);
@@ -581,8 +594,8 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
     if (step.verb === "look_deck") { return "look at the top " + step.n + " cards of " + whoseDeck + " Deck"; }
     if (step.verb === "order") { return "put the top " + step.n + " cards of " + whoseDeck + " Deck in any order"; }
     if (step.verb === "token") {
-      return "Special Summon " + step.count + (step.token ? ' "' + step.token + '"' : "") + " Token" + (step.count > 1 ? "s" : "")
-        + (step.token ? "" : " (" + archetypeLabel(step.race) + "/" + step.attribute.toUpperCase() + "/Level " + step.level + "/ATK " + step.n + "/DEF " + step.def + ")")
+      return "Special Summon " + step.count + (step.token ? ' "' + step.token + '"' : step.original ? " " + gameToken(step.original).label : "") + " Token" + (step.count > 1 ? "s" : "")
+        + (step.token || step.original ? "" : " (" + archetypeLabel(step.race) + "/" + step.attribute.toUpperCase() + "/Level " + step.level + "/ATK " + step.n + "/DEF " + step.def + ")")
         + (step.dest ? " to your opponent's field" : "") + (step.position ? " in Defense Position" : "");
     }
     if (step.verb === "fusion") { return "Fusion Summon 1 Fusion Monster from your Extra Deck"; }
@@ -801,7 +814,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
     } catch (e) { return null; }                          // not ours, or changed by hand: it is shown as a script
   }
 
-  var api = { TURNS: TURNS, PLACES: PLACES, POSITIONS: POSITIONS, FORBIDS: FORBIDS, lasts: lasts, programCosts: programCosts, selfCost: selfCost, stepQuestion: stepQuestion, effectQuestion: effectQuestion, GENRES: GENRES, suggestFilters: suggestFilters, PROGRAM_STEPS: PROGRAM_STEPS, CHANCES: CHANCES, MODES: MODES, VERBS: VERBS, ZONES: ZONES, SIDES: SIDES, PICKS: PICKS, COST_KINDS: COST_KINDS, MONSTER_KINDS: MONSTER_KINDS, SPELL_KINDS: SPELL_KINDS,
+  var api = { TURNS: TURNS, PLACES: PLACES, POSITIONS: POSITIONS, FORBIDS: FORBIDS, lasts: lasts, programCosts: programCosts, selfCost: selfCost, GAME_TOKENS: GAME_TOKENS, stepQuestion: stepQuestion, effectQuestion: effectQuestion, GENRES: GENRES, suggestFilters: suggestFilters, PROGRAM_STEPS: PROGRAM_STEPS, CHANCES: CHANCES, MODES: MODES, VERBS: VERBS, ZONES: ZONES, SIDES: SIDES, PICKS: PICKS, COST_KINDS: COST_KINDS, MONSTER_KINDS: MONSTER_KINDS, SPELL_KINDS: SPELL_KINDS,
     CARD_TYPES: CARD_TYPES, programVerbs: programVerbs, picksFor: picksFor, normalizeFilter: normalizeFilter, normalizeProgram: normalizeProgram, upgrade: upgrade, compact: compact, filterWords: filterWords, describe: describe, toToml: toToml, slug: slug, timings: timings, actions: actions, counts: counts, costs: costs, canBeOptional: canBeOptional,
     RULES: RULES, RULES_FILE: RULES_FILE, normalizeRules: normalizeRules, rulesOf: rulesOf, RARITIES: RARITIES, nameInk: nameInk,
     normalize: normalize, build: build, parse: parse, normalizeSummon: normalizeSummon, archetype: archetype, archetypeLabel: archetypeLabel, archetypesOf: archetypesOf, ARCHETYPES: ARCHETYPES, FAMILIES: FAMILIES.map(archetype), SUMMONS: SUMMONS, MATERIAL_ZONES: MATERIAL_ZONES, CONSUMES: CONSUMES, SUMMON_WHENS: SUMMON_WHENS, MATERIALS_MAX: MATERIALS_MAX };

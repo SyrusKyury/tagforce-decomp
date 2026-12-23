@@ -376,14 +376,16 @@ const TFEditor = (() => {
     if (step.mode === "set") { add(numberField("New value", path + ".n", step.n, step.verb === "level" ? { low: 1, high: 12 } : { low: 0, high: 10000, step: 100 }, (n) => set({ n }))); }
     if (step.verb === "token") {
       const known = host.tokens ? host.tokens() : [], all = step.token && !known.some(([id]) => id === step.token) ? [[step.token, step.token], ...known] : known;
-      add(control(s, "Which Token", path + ".token", [["", "A plain Token, with these values"], ...all], step.token, (token) => set({ token })), "s6");
+      const game = TFWriter.GAME_TOKENS.map((t) => ["#" + t.number, `${t.label} Token (${t.from})`]);
+      add(control(s, "Which Token", path + ".token", [["", "A plain Token, with these values"], ...all, ...game], step.original ? "#" + step.original : step.token, (v) =>
+        set(v[0] === "#" ? { token: "", original: Number(v.slice(1)) } : { token: v, original: "" })), "s6");
       if (!known.length) { row.append(make("p", { className: "muted s12", textContent: "For a Token with its own name and picture make a new card, choose the kind Token, save it, and pick it here." })); }
     }
-    if (step.verb === "attribute" || (step.verb === "token" && !step.token)) { add(control(s, "Attribute", path + ".attribute", ATTRIBUTES(), step.attribute, (attribute) => set({ attribute }), "attribute")); }
-    if (step.verb === "race" || (step.verb === "token" && !step.token)) { add(control(s, "Type", path + ".race", RACES(), step.race, (race) => set({ race }), "race")); }
+    if (step.verb === "attribute" || (step.verb === "token" && !step.token && !step.original)) { add(control(s, "Attribute", path + ".attribute", ATTRIBUTES(), step.attribute, (attribute) => set({ attribute }), "attribute")); }
+    if (step.verb === "race" || (step.verb === "token" && !step.token && !step.original)) { add(control(s, "Type", path + ".race", RACES(), step.race, (race) => set({ race }), "race")); }
     if (step.verb === "token") {
       add(control(s, "How many", path + ".count", ["1", "2", "3", "4", "5"].map((n) => [n, n]), step.count, (count) => set({ count })));
-      if (!step.token) {
+      if (!step.token && !step.original) {
         add(control(s, "Level", path + ".level", LEVELS(), step.level, (level) => set({ level }), "level"));
         add(numberField("ATK", path + ".n", step.n, { low: 0, high: 10000, step: 100 }, (n) => set({ n })));
         add(numberField("DEF", path + ".def", step.def, { low: 0, high: 10000, step: 100 }, (def) => set({ def })));

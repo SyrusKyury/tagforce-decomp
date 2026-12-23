@@ -80,7 +80,7 @@ const GC = (() => {
   //   actions, u16 0
   //   64 per action, 64 bytes: verb, side, which cards, how many; zones, side and zones of "for each", 1 lasts while on the field (or, for a
   //      prohibition, in the next turn too) + 2 x (1 becomes the amount, 2 doubled, 3 halved); s16 amount, u16 0; u32 rules, or u16
-  //      prohibitions, or type and level and u16 DEF of a Token (a Token card of the player: the "one card" of the filter); 16 filter of the cards; 36 filter of "for each"; 56 u32 text;
+  //      prohibitions, or type and level and u16 DEF of a Token (a Token card of the player or a Token of the game: the "one card" of the filter); 16 filter of the cards; 36 filter of "for each"; 56 u32 text;
   //      60 FLAG, attribute (or type), only the first n cards of the deck, 1 = to the opponent's field
   // A filter, 20 bytes: kinds (1 Normal, 2 Effect, 4 Fusion, 8 Ritual Monster, 16 Spell, 32 Trap), attribute, race, icons of Spells and
   // Traps (bits), lowest and highest level, number of an archetype, flags (1 face-up, 2 face-down, 4 attack, 8 defense, 16 not this card);
@@ -140,7 +140,7 @@ const GC = (() => {
       if (s.forbid) v.setUint16(o + 12, Object.keys(TFWriter.FORBIDS).reduce((n, key, b) => n | (s.forbid.includes(key) ? 1 << b : 0), 0), true);
       if (p.one_of) v.setUint32(o + 56, textAt(TFWriter.stepQuestion(s)), true);
       out.set([flags, s.verb === 'race' ? race : s.verb === 'token' ? attribute || 1 : attribute, s.top || 0, s.dest ? 1 : 0], o + 60);
-      filter(o + 16, s.token ? { named: s.token } : s.filter);
+      filter(o + 16, s.token ? { named: s.token } : s.verb === 'token' ? { original: s.original } : s.filter);
       filter(o + 36, per ? per.filter : undefined);
     });
     return out;

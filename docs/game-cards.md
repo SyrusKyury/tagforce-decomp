@@ -60,7 +60,7 @@ other. Every place that names cards uses the same filter.
 | **Actions on cards** | destroy, banish, send to the Graveyard, return or add to the hand, return to the deck, Special Summon, change the battle position, turn face-down or face-up, take control, exchange control, negate their effects, put or remove counters, equip a monster to this one, change Level, attribute or type |
 | **Actions on ATK and DEF** | add or take points, become a value, double, halve; until the end of the turn or while the monster stays on the field |
 | **Rules** | any rule of the table below, for as long as the card is face-up or given to monsters until the end of the turn |
-| **Only a cost** | the action *Nothing else: only the cost*: for example discard 1 card in each of your End Phases. Without cards to pay nothing happens |
+| **Only a cost** | the action *Nothing else: only the cost*: for example discard 1 card in each of your End Phases. Without cards to pay nothing happens. For "or destroy this card" use two actions instead, send 1 card from your hand and destroy this card, with *The player chooses one of the actions*; when only one is possible it happens by itself |
 | **The duel** | Tokens, end the Battle Phase, prohibitions for a player, look at a hand or the top of a deck, put the top of a deck in order |
 | **Only Spells and Traps** | negate the attack, the Summon, or the activation (the card is destroyed too, if you want); Fusion Summon; Ritual Summon |
 | **Which cards** | you choose 1 to 5, all that fit, 1 to 5 at random, this card, the attacking or Summoned monster, the equipped monster |
@@ -84,7 +84,9 @@ A Token can be a card of yours, with its own name, picture, text, type, Level, A
 2. On the card that brings it, add the action *Special Summon Tokens* and pick it under *Which Token*. Choose how many, on whose field and in which position.
 
 The Token uses one of the 120 places for cards. It is not in the collection, so it cannot be put in a deck, and it is gone when it leaves the field.
-Without a Token card the action takes type, attribute, Level, ATK and DEF, and the Token looks like the game's. An effect whose Token card is not installed cannot start; the
+*Which Token* also has the 19 Tokens of the game, such as the Sheep of Scapegoat or the Ojama Tokens: with the game's picture, values and rules (an Ojama Token still does
+300 damage when it is destroyed, the Metal Fiend Token still asks for life points). Tokens with more pictures come one of each. Those that copy another
+monster are missing, because without it they have no values. Without a Token card the action takes type, attribute, Level, ATK and DEF, and the Token looks like the game's. An effect whose Token card is not installed cannot start; the
 page says so when the patch is added. The test duels of the editor's page skip this action.
 
 ### Rules and rarity

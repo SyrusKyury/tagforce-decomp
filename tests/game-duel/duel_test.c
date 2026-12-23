@@ -401,7 +401,7 @@ enum { DAMAGE, DAMAGE_PER_GRAVE, DRAW_ANY_SUMMON, LP_BATTLE, DRAW_OPTIONAL, DEST
        AURA, AURA_RULE, PAY_GRAVE, PAY_FIELD, PAY_TRIBUTE, DISCARDED, MILLED, DESTROY_ATTACKERS, BANISH_COUNT,
        DESTROYED_ANY, DESTROYED_EFF, AT_END, KEEP_ATK, COIN, DIE, GUARD, TO_ZERO, DOUBLE, HALVE,
        STOP_ATTACK, STOP_BATTLE, STOP_SUMMON, STOP_KEEP, SILENCE, CHANGE, TOKENS, CHARGE, SPEND, FORBID, UNHURT, LOOK, SORT, TOP_TWO, TO_TOP, LEAVES, BATTLER,
-       WATCHER, LIBRARY, TARGETED, DRAWN, ONE_OF, IF_DID, TWICE, WEAR, EXCHANGE, KEEP_IT, GIFT, FROM_EXTRA, THEY_CHOOSE, PHASES, LONER, HAND_DRAW, HAND_SUMMON, HAND_QUICK, GRAVE_BACK, GRAVE_SPELL, PILES, FLUFFY, MAKE_TWO, MAKE_FOR_THEM, MAKE_LOST, UPKEEP_DISCARD, UPKEEP_LIFE };
+       WATCHER, LIBRARY, TARGETED, DRAWN, ONE_OF, IF_DID, TWICE, WEAR, EXCHANGE, KEEP_IT, GIFT, FROM_EXTRA, THEY_CHOOSE, PHASES, LONER, HAND_DRAW, HAND_SUMMON, HAND_QUICK, GRAVE_BACK, GRAVE_SPELL, PILES, FLUFFY, MAKE_TWO, MAKE_FOR_THEM, MAKE_LOST, UPKEEP_DISCARD, UPKEEP_LIFE, MAKE_SHEEP, MAKE_ABSENT, UPKEEP_OR };
 
 /* The number of the card in a slot of the file, from the engine's side. */
 static int second;                                                 /* the second file of cards.js: 120 cards do not hold them all */
@@ -1433,6 +1433,42 @@ static void tokens(void)
     check("LP", LP(0), 7300);
     standby(1);
     check("LP in the other turn", LP(0), 6600);
+    end();
+
+    begin("P07 the Tokens of the game: one of each picture, with the game's numbers");
+    ready(MAKE_SHEEP);
+    activate(0, 0);
+    for (z = here = 0; z < 5; z++) {
+        here |= FIELD(0, z) == 0x14F9 ? 1 : FIELD(0, z) == 0x154F ? 2 : FIELD(0, z) == 0x1550 ? 4 : FIELD(0, z) == 0x1551 ? 8 : 0;
+        if (z > 0) { duel_field_stats(0, z, &st); check("ATK", st.atk, FIELD(0, z) == 0x14F9 ? 0 : 50); check("DEF", st.def, FIELD(0, z) == 0x14F9 ? 0 : 60); check("level", duel_field_level(0, z), 1); }
+    }
+    check("all four", here, 15);
+    end();
+
+    begin("P07 a Token of the game that this disc does not have");
+    z = ready(MAKE_ABSENT);
+    check("the effect cannot start", duel_0886AE08(0, 0, z), 0);
+    end();
+
+    begin("discard 1 card, or this card is destroyed");
+    ready(UPKEEP_OR);
+    in_hand(0, OLD); in_hand(0, OLD);
+    answer = 1;
+    end_phase(0);
+    check("asked", asked, 1);
+    check("hand", duel.players[0].n_hand, 1);
+    check("it stays", FIELD(0, 0), card(UPKEEP_OR));
+    answer = 0;
+    end_phase(0);
+    check("the other choice: hand", duel.players[0].n_hand, 1);
+    check("destroyed", FIELD(0, 0), 0);
+    end();
+
+    begin("the same with an empty hand");
+    ready(UPKEEP_OR);
+    end_phase(0);
+    check("not asked", asked, 0);
+    check("destroyed", FIELD(0, 0), 0);
     end();
 
     begin("P07 a Token that is not installed");
@@ -2502,6 +2538,8 @@ static void disc(void)
     prop[2479].kind = 1; prop[2479].level = 4; prop[2479].type = 1;
     int_id[0x14F9 - 4000] = 2478;                                   /* the Token */
     prop[2478].unk0 = 0x14F9; prop[2478].in_game = 1; prop[2478].kind = 3; prop[2478].level = 1; prop[2478].type = 2; prop[2478].attribute = 9;
+    int_id[0x154F - 4000] = 2477; int_id[0x1550 - 4000] = 2476; int_id[0x1551 - 4000] = 2475;
+    for (i = 2475; i < 2478; i++) { prop[i] = prop[2478]; prop[i].atk = 5; prop[i].def = 6; prop[i].unk0 = i == 2477 ? 0x154F : i == 2476 ? 0x1550 : 0x1551; }
     card_db_ptr->prop = prop; card_db_ptr->index = index_; card_db_ptr->password = password; card_db_ptr->sort = sort;
     card_db_ptr->genre = genre; card_db_ptr->int_id = int_id; card_db_ptr->top = top;
     card_db_ptr->name = card_db_ptr->desc = card_db_ptr->dlg_text = (unsigned char *)blank;

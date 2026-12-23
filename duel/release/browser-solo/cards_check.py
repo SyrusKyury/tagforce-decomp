@@ -499,6 +499,8 @@ def editor(page, tmp):
     choose(0, "do.0.token", "custom.batuffolo")
     page.expect("an action takes it, and asks for no values", preview("Ready") and 'Special Summon 2 "Batuffolo" Tokens' in page.text("#e-scripts")
                 and ev("document.querySelector('#e-scripts [data-part=\"do.0.level\"]')") is None, page.text("#e-scripts"))
+    choose(0, "do.0.token", "#5368")
+    page.expect("a Token of the game", preview("Ready") and "Special Summon 2 Kuriboh Tokens" in page.text("#e-scripts") and ev("document.querySelector('#e-scripts [data-part=\"do.0.level\"]')") is None)
     page.shot("editor-use-token.png", 1280, 1600)
     choose(0, "timing", "end_phase")
     choose(0, "do.0.verb", "nothing")
