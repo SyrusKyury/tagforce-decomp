@@ -21,8 +21,9 @@ unsigned int host_text_offset(const unsigned short *text)
 static int programs(const char *path)
 {
     FILE *f = fopen(path, "rb");
+    static unsigned char *kept[100];              /* a program points into its script: until its place is used again */
     unsigned int n[3];
-    int cases = 0, wrong = 0, i, k, slot = 0;
+    int cases = 0, wrong = 0, i, k, slot;
 
     while (fread(&n[0], 4, 1, f) == 1) {
         unsigned char *b[3];
@@ -35,7 +36,8 @@ static int programs(const char *path)
             fread(b[k], 1, n[k], f);
         }
         n_texts = 0;
-        g = host_script_load(slot++ % 100, 0, b[0], 1);
+        slot = cases % 100;
+        g = host_script_load(slot, 0, b[0], 1);
         for (i = 0; g != NULL && i < (int)n[1] && g[i] == b[1][i]; i++) {}
         text = (const unsigned short *)b[2];
         for (k = 0; k < n_texts; k++) {
@@ -50,8 +52,8 @@ static int programs(const char *path)
         }
         cases++;
         for (k = 1; k < 3; k++) free(b[k]);
-        if (g != NULL) b[0] = NULL;               /* the program still points into it */
-        free(b[0]);
+        free(kept[slot]);
+        kept[slot] = b[0];
     }
     fclose(f);
     printf("%d programs, %d different\n", cases, wrong);
