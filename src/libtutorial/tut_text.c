@@ -4,6 +4,9 @@
    line at the speed of the game options (or skipped with a button), pages of two or three lines
    and the blinking "next" icon while the box waits for the player. */
 #include "libtutorial.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#endif
 
 typedef struct TutLine {         /* one line of the page, 0x18 bytes */
     int x, y;
@@ -143,6 +146,11 @@ int tut_text_update(void)
     int skip;
     int step;
 
+#ifndef __MWERKS__
+    /* a click anywhere is the button, while the text waits for it */
+    if (t->state == 2 && t->wait != 0 && t->no_skip == 0 && t->done == 0 && t->text != 0 && host_pointer_advance())
+        trig |= region_pick_value(0);
+#endif
     tut_tb.speed = cfg_get_byte0_bits4_5();
     switch (tut_tb.state) {
     case 0:

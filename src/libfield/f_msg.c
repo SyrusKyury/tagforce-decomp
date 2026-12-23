@@ -4,6 +4,9 @@
    sliding in and out, up to three lines typed at the text speed of the options, the pages, the
    "next" cursor and the input that skips or advances the text. */
 #include "libfield.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#endif
 
 int sysflag_test(unsigned int bit);
 unsigned short region_pick_value(int flag);
@@ -93,6 +96,11 @@ int fmsg_update(void)
     int skip;
     int i;
 
+#ifndef __MWERKS__
+    /* a click anywhere is the button, while the text waits for it */
+    if (m->state == 2 && m->input != 0 && m->lock == 0 && m->done == 0 && m->text != 0 && host_pointer_advance())
+        trig |= region_pick_value(0);
+#endif
     switch (field_msg.speed = cfg_get_byte0_bits4_5(), field_msg.state) {
     case 0:
         break;
