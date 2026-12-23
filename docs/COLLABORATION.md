@@ -154,6 +154,7 @@ issue changes, after PR checks and every three hours.
 | Rule | Why |
 |---|---|
 | ISO, PRX, EHP, GIM, PMF, saves, `build/`, `extracted/`, `assets/` | Nothing from the game may enter the repository |
+| A `feature/` branch that changes what the original compiler reads of `src/` (`tools/port_guard.py`) | Port code in the game's sources stays inside `#ifndef __MWERKS__`, so the matching build cannot change |
 | A file over 2 MiB | Keeps the history small; large data does not belong here |
 | `agent/` branch without `Claims #N` | Work without an owner is duplicated work |
 | Claim issue that is not titled `claim:`, names another scope, or belongs to someone else | One owner per scope |
