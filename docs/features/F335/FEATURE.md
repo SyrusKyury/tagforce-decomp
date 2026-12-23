@@ -6,7 +6,7 @@ Exploration, duels, deck building, menus and dialogs playable with the mouse alo
 - Tested revision: `3ee61c7`. The source was read and the map projection was checked numerically. **The game was not run** for this design (no disc in the design environment).
 - Work packages: [WORKPACKAGES.csv](WORKPACKAGES.csv).
 
-Every claim about existing behavior is marked **[O]** observed in the source at the tested revision, **[I]** inferred from it, or **[U]** unknown. No [I] or [U] item may be treated as fact in an implementation: section 4.7 says who resolves each one.
+Every claim about existing behavior is marked **[O]** observed in the source at the tested revision, **[I]** inferred from it, or **[U]** unknown. No [I] or [U] item may be treated as fact in an implementation: section 4.8 says who resolves each one.
 
 ## 1. Product intent
 
@@ -16,17 +16,19 @@ The port gives the game PSP buttons and nothing else, so a PC player needs a key
 
 1. **Story day.** Click NEW GAME, click through the dialogue, click a spot in the room: the character walks there around the furniture. Click a student: the character walks over and talks. Right-click: the action menu opens. Click a place on the campus map to travel.
 2. **Duel.** Rest the pointer on a card to read it. Click a card in the hand, then *Summon*. Click the tributes. Click the phase panel, then *Battle*. Click a monster, *Attack*, click the target. Answer the chain question with a click.
-3. **Deck.** Right-click a card of the trunk to add it, right-click a card of the deck to remove it, drag a card to the Side Deck, scroll with the wheel, click the filter icon, leave and save.
+3. **Pointer.** Open *Controls*, pick one of the pointer images or load your own. In the game the pointer changes when it is over something clickable.
+4. **Deck.** Right-click a card of the trunk to add it, right-click a card of the deck to remove it, drag a card to the Side Deck, scroll with the wheel, click the filter icon, leave and save.
 
 ### Goals
 
 - Every screen reachable in a story day, a duel and a deck edit works with the mouse alone.
 - EDOPro-style buttons where the request asks for them: hover reads, left acts, right cancels or moves a deck card, wheel scrolls.
+- The player always sees where the pointer is and whether a click will do something.
 - The game's rules, legality checks, sounds and animations stay the only ones. The mouse is another way to reach the same functions.
 
 ### Non-goals
 
-Redesigned screens, touch or pen input, relative mouse look, changed duel rules, the card editor's drag and drop (R3), new translations, ad hoc multiplayer screens (section 4.7, Q6), mouse button remapping.
+Redesigned screens, touch or pen input, relative mouse look, changed duel rules, the card editor's drag and drop (R3), new translations, ad hoc multiplayer screens, mouse button remapping, animated pointers.
 
 ## 2. Requirements
 
@@ -53,7 +55,10 @@ Redesigned screens, touch or pen input, relative mouse look, changed duel rules,
 | R19 | Opt out | One setting turns the mouse off. The game then behaves exactly as at the tested revision |
 | R20 | Integrity | Saves, duel rules, random numbers, scripted pads and the byte match of every module are unchanged |
 
-**Quality constraints.** Reading the pointer adds no wait and no allocation per frame. Hit testing costs at most 0.2 ms per frame, and a path search at most 2 ms, on the reference machine named in the handoff. No new runtime dependency.
+| R21 | Visible pointer | Over the game a custom pointer is shown, readable on light and dark backgrounds. It has distinct states: normal, clickable, refused, dragging, busy. It hides while the pad is in use and returns when the mouse moves |
+| R22 | Choice of pointer | The player picks one of at least six bundled images, a size, or an image of their own. The choice is kept on the device. A bad file is refused with a reason and the previous pointer stays |
+
+**Quality constraints.** Reading the pointer adds no wait and no allocation per frame. Hit testing costs at most 0.2 ms per frame, and a path search at most 1 ms, on the reference machine named in the handoff. No new runtime dependency.
 
 ## 3. Existing system and evidence
 
@@ -89,7 +94,7 @@ Redesigned screens, touch or pen input, relative mouse look, changed duel rules,
 | Duel legality | `dv_08835AEC(side, zone, idx)` returns the legal actions as bits, in main and battle phases and in every "choose a target" mode. Bit `0x800` marks a selectable target. `dv_08835924()` returns the engine's input mode (2 main, 3 battle, 4 to 10 a choice) | [O] `src/libduel_eng/ai_08835AEC.c`, `ai_08834734.c` |
 | Duel action window | `func_08820F88` opens a `MenuWidget` with only the legal actions, or acts at once when the only action is the choice of a target | [O] `src/libduel_draw/dd_action_menu.c` |
 | Field projection | The action window projects a zone or a hand card to screen pixels with the current matrices and fixed constants | [O] `func_088215A0`, repeated in `popup_place` |
-| Phase change | Leaving the main or battle phase calls `dv_08836028()`. The engine then asks with prompt kind 4 and a mask of reachable phases, drawn by `func_08821D20` as six entries. The file comment calls this window "battle position choice" | [O] calls and mask in `src/libduel_eng/ai_08842C24.c`, `ai_08837500.c`, `duel_dialog.c`. [I] that entries 0 to 5 are the six phases, from the bits tested (`8` battle, `0x20` end) |
+| Phase change | Leaving the main or battle phase calls `dv_08836028()`. The engine then asks with prompt kind 4 and a mask of reachable phases, drawn by `func_08821D20` as six entries. The file comment calls this window "battle position choice" | [O] calls and mask in `src/libduel_eng/ai_08842C24.c`, `ai_08837500.c`, `duel_dialog.c`. The entries are the six phases in order: confirmed by the maintainer, and consistent with the bits tested (`8` battle, `0x20` end) |
 | Tutorial | The lessons restrict the player through `dd_act_set_filter` and the action hook, both inside the path above | [O] `src/libduel_draw/dd_api.c`, `src/libtutorial/tut_script.c` |
 | Deck lists | Each pane has its rectangle, grid and row geometry in `DkLayout`. `dk_flight_quick` moves the cursor's card to its first destination with all limits. `dk_flight_open` lists the destinations and returns the reason of a refusal. `dk_flight_undo` takes a move back | [O] `include/libdeck.h`, `src/libdeck/dk_input.c`, `dk_move.c` |
 | Copies of the deck screen | `libselect_card`, `libdeck_swap` and `libdeck_tutorial` repeat its code and layouts under other names | [O] headers and matching function names |
@@ -161,7 +166,11 @@ A script compared both formulas with a generic look-at plus orthographic project
 
 **Picking.** Ground height varies, so the adapter does not invert the formula. It projects the four corner vertices of every candidate cell and tests which quad holds the pointer. When several do, the one nearest the camera (largest `x + y + z`) wins.
 
-**Path.** Breadth-first search over cells, eight neighbors. A diagonal step needs both orthogonal cells free, because `fld_chr_collide` tests the corners of the character. A cell is free when `fld_map_walkable(x, z, 1)` is nonzero and `fld_map_attr(x, z)` is not 5, the same test the collision code uses. Marked and door cells are blocked unless one is the destination (R08), because standing on them leaves the room. A click on an unreachable cell goes to the reachable cell nearest to it on screen, if it is within two cells; otherwise nothing happens.
+**Path.** Breadth-first search over cells, eight neighbors. A diagonal step needs both orthogonal cells free, because `fld_chr_collide` tests the corners of the character. A cell is free when `fld_map_walkable(x, z, 1)` is nonzero and `fld_map_attr(x, z)` is not 5, the same test the collision code uses. Marked and door cells are blocked unless one is the destination (R08), because standing on them leaves the room. A click on a blocked cell goes to the reachable cell nearest to it, if it is within two cells; otherwise nothing happens.
+
+**Any room size, constant cost.** A click can only hit a cell that is on screen. With the projection above, the farthest visible cell is 10 cells away on flat ground, and 18 with 4 units of height difference (computed). The search therefore works on a window of 64 x 64 cells centered on the player and never on the whole room. Memory is constant and there is no limit on the size of a room. A synthetic full-window search with 25% random walls took 0.14 ms on average and 0.21 ms at worst in the design environment, against 42 ms for a whole 1024 x 1024 room.
+
+If the only way around leaves the window, the character walks to the reachable cell of the window closest to the destination and the search runs again from there. Each leg must end closer to the destination than the one before, with at most four legs. This prevents walking back and forth. When no leg gets closer, the character stays at the best point reached.
 
 **Following.** `fld_player_input` asks the follower for a direction when no direction button is down. It must be a pure function of the player's position within a frame, since running calls it twice. A waypoint is reached within 0.1 units, one step of the game. After 30 frames without progress the path is searched once more with the blocking character's cell closed. A second failure cancels.
 
@@ -205,20 +214,48 @@ The accept path already filters actions through the engine's mask, the tutorial'
 
 Going through `dk_flight_*` keeps copy limits, forbidden cards, rented cards, the undo history and animations correct. The adapter never edits a list.
 
-### 4.7 Open questions
+### 4.7 Pointer image
 
-None blocks the approval of this design. Each has an owner and a safe fallback.
+**Drawn by the system, not by the game.** The game shows 30 or 60 frames per second and a pointer drawn in the frame would trail the hand. The browser, the desktop app and SDL use a system cursor made from the image, which moves without delay. The X11 host has no color cursor without a new library, so it hides the system cursor and draws the image in `host_present`, after the game picture.
+
+**States.** Adapters already know what is under the pointer. Each calls `host_pointer_hint` in the frame, and the host reads the result:
+
+| State | Shown when |
+|---|---|
+| Normal | Nothing to click |
+| Clickable | An enabled entry, a legal card or zone, walkable ground, a character, an open place |
+| Refused | A disabled entry, a place that cannot be entered, a full deck |
+| Dragging | A deck card is being dragged |
+| Busy | The screen takes no input: fades, loading, the opponent's turn |
+
+The highest state reported in a frame wins, in the order dragging, refused, clickable, busy, normal. In a duel the state never tells more than the pad's cursor does: an illegal action and a hidden card look the same as with the pad.
+
+**Bundled images.** At least six original sets, drawn for this project under its license, as PNG at 64 x 64 with one file per state and a small JSON with the name and the hot spot. They live in `platform/web/ui/cursors/`, which the page build already copies whole. No image may show characters, cards, logos or other material of the game or its owners.
+
+**The player's own image.** PNG or WebP, at most 1 MB and 512 x 512 pixels. SVG is refused, because it can hold scripts and external links. The page decodes it, scales it to the chosen size and draws it again, so only pixels are kept. The player clicks the hot spot on a preview; the default is the top left corner. One image serves every state: the page adds a small mark in a corner for clickable, refused, dragging and busy. The image stays on the device and is never uploaded.
+
+**Size.** Small, medium, large (24, 32 and 48 CSS pixels), default medium. Browsers may ignore large cursors, so 48 is the largest offered [I: to be confirmed in W01-G].
+
+**Fallback.** If an image cannot be loaded or the system refuses it, the normal system arrow is shown. The pointer is never invisible while the mouse is active.
+
+### 4.8 Decisions and open questions
+
+The maintainer answered the open questions on 2026-12-23:
+
+- Right click on the map opens the scene action menu. Right click in a duel with nothing to cancel opens the card popup. Double click runs.
+- Q1: clicking anywhere on a character's figure must work. Q2: one click on a phase. Q4: suspending the mouse on a camera where picking is wrong is acceptable. Q5: no refusal by room size, walk as far as possible instead (section 4.4). Q6: ad hoc play is out of scope, possibly a later feature.
+- Q3: the six entries are Draw, Standby, Main 1, Battle, Main 2 and End, in that order.
+
+
+What is left are measurements on the running game. None blocks the approval of this design.
 
 | ID | Question | Resolved by | Fallback |
 |---|---|---|---|
-| Q1 [U] | Pixel size of a character sprite on the room map, for clicks on the body instead of the feet | W04-B, measured on a running game | Only the character's cell is clickable |
-| Q2 [U] | Rectangle of each phase in the phase panel (animation `0x20003`) | W05-D, measured on a running game | The whole panel opens the phase question |
-| Q3 [I] | Entries 0 to 5 of prompt kind 4 are the six phases in order | W05-D, by logging the mask and answer in a real duel | No automatic answer; the player clicks the entry |
+| Q1 [U] | Pixel size of a character sprite on the room map, for clicks on the body instead of the feet | W04-B, measured on a running game | Until measured, only the character's cell is clickable. The task is not accepted without the measure |
+| Q2 [U] | Rectangle of each phase in the phase panel (animation `0x20003`) | W05-D, measured on a running game | Until measured, the whole panel opens the phase question. The task is not accepted without the measure |
 | Q4 [I] | The saved matrices equal those of the action window on every field camera | W05-B, by comparing the picked zone with the window's anchor | Picking is off for that camera, and the pad still works |
-| Q5 [U] | Largest room, in cells | W04-A, from the data of a real disc | Rooms over 16,384 cells refuse click to walk, with one warning |
-| Q6 [U] | Whether ad hoc play can run in the port at all | Out of scope | Those screens get only what `MenuWidget` gives them |
 
-### 4.8 Pad readers that need no adapter
+### 4.9 Pad readers that need no adapter
 
 An audit listed every file in `src/` that reads the pad or updates a menu and compared it with the scopes in WORKPACKAGES.csv. These files stay outside on purpose:
 
@@ -228,7 +265,7 @@ An audit listed every file in `src/` that reads the pad or updates a menu and co
 | `src/libduel_draw/dd_zone_cmd.c`, `src/libduel_draw/dd_cutin.c` | They only hurry or skip an animation. A right click reaches them as cancel; anything they accept with another button is a convenience, not a way forward |
 | `src/libfield/f_main.c`, `src/libduel_draw/dd_debug_menu.c`, `src/libduel_draw/dd_scene.c`, `src/BOOT/main.c`, `src/BOOT/modmgr.c` | Development scenes, tests or the reset combination |
 | `src/libfield/f_shadow.c`, `src/libduel_draw/dd_api.c`, `src/libdeck/dk_main.c` | They read the pad without acting on it, or pass it to a file that has an adapter |
-| `src/BOOT/net_main.c` | Ad hoc play (Q6) |
+| `src/BOOT/net_main.c` | Ad hoc play, out of scope |
 
 ## 5. Data model and compatibility
 
@@ -251,6 +288,7 @@ typedef struct HostPointer {
 - **Focus.** Losing focus or leaving the window releases every button without a click.
 - **Saves and records.** Nothing is written to the game's saves, duel records or replays. The snapshot is not part of game state.
 - **Setting.** Browser and desktop: `TF.get('mouse')`, default on. Native: `TAGFORCE_MOUSE=0` turns it off. Off means that `host_pointer()` always returns an inactive pointer and `begin_frame` returns 0.
+- **Pointer image.** Page: the chosen set, size and hot spot in `TF.set('cursor')`, and the player's processed image in the browser's storage of the page. Unknown or damaged values fall back to the first bundled set. Native: `TAGFORCE_CURSOR` (a bundled name or a PNG path), `TAGFORCE_CURSOR_HOT=x,y`, `TAGFORCE_CURSOR_SIZE`.
 - **Portability.** The port files compile as GNU89 and GNU99, 32-bit x86 and wasm32, because CI builds `kernel.c` and the window files as GNU89. Atomics use the `__atomic` builtins that GCC and Clang share. No blocking lock, because the browser's main thread must not wait.
 - **Matching build.** All game-side code is inside `#ifndef __MWERKS__`. No structure of the game changes size or layout.
 
@@ -274,6 +312,8 @@ Common to all: no allocation, no blocking, no logging in the normal path, no fai
 | `void host_pointer_own(unsigned int what)` | Claims a button until the end of the next frame. Game thread. Tests: P09 |
 | `int host_pointer_in(int x, int y, int w, int h)` | 1 when active, inside, and in the half-open rectangle. Zero or negative sizes contain nothing. Tests: P10 |
 | `int host_pointer_grid(int x, int y, int cell_w, int cell_h, int cols, int rows)` | Index (row-major) of the cell under the pointer, or -1. Lists are grids with one column. Tests: P10 |
+| `void host_pointer_hint(int state)` | Reports the state of what is under the pointer in this frame, one of `HOST_HINT_*`. The highest priority wins; other values are ignored. Resets to normal at each frame. Game thread. Tests: P11 |
+| `int host_pointer_shown(void)` | Last complete frame's state, or `HOST_HINT_HIDDEN` while the pad is in use or the mouse is off. Lock-free, any thread. Tests: P11 |
 | `int host_pointer_advance(void)` | For text windows: takes a left press anywhere in the picture. Tests: P08 |
 
 ### 6.2 Room map (`include/host_pointer_path.h`, pure, game thread)
@@ -281,8 +321,9 @@ Common to all: no allocation, no blocking, no logging in the normal path, no fai
 | Function | Contract |
 |---|---|
 | `void host_path_project(const float player[3], const float point[3], float out[2])` | Formula of section 4.4. Tests: F01 |
-| `int host_path_pick(const HostPathMap *map, const float player[3], float sx, float sy)` | Cell index under the pixel, or -1. `HostPathMap` borrows the vertex grid, its row width, the cell counts and a byte per cell (0 blocked, 1 free, 2 exit). Rejects null data and more than 16,384 cells with -1. Tests: F02, F03 |
+| `int host_path_pick(const HostPathMap *map, const float player[3], float sx, float sy)` | Cell under the pixel as an index of the window, or -1. `HostPathMap` is a window of at most 64 x 64 cells: its origin in the room, its counts, a byte per cell (0 blocked, 1 free, 2 exit) and the borrowed vertex grid with its row width. Rejects null data and larger windows with -1. Tests: F02, F03 |
 | `int host_path_find(const HostPathMap *map, int from, const int *goals, int n_goals, unsigned short *path, int capacity)` | Length of the shortest path to the nearest goal, 0 when already there, -1 when there is none, the input is invalid, or the path exceeds `capacity`. Neighbor order is fixed, so equal inputs give equal paths. Uses one static work area: not reentrant. Tests: F04 to F07 |
+| `int host_path_nearest(const HostPathMap *map, int from, int goal)` | The cell reachable from `from` that is closest to `goal`, ties to the lower index; `from` itself when nothing is closer. Used for blocked cells and for the legs of a long walk. Tests: F13 |
 
 ### 6.3 Duel picking (`include/host_pointer_duel.h`, pure, game thread)
 
@@ -295,7 +336,9 @@ Common to all: no allocation, no blocking, no logging in the normal path, no fai
 
 | Interface | Contract |
 |---|---|
-| `web_pointer_move(px, py, w, h)`, `web_pointer_button(b, down)`, `web_pointer_wheel(steps)`, `web_pointer_leave()`, `web_pointer_enable(on)` | Exported to the page. Forward to the service from the browser's main thread, which is the only producer. Tests: H01, H02 |
+| `web_pointer_move(px, py, w, h)`, `web_pointer_button(b, down)`, `web_pointer_wheel(steps)`, `web_pointer_leave()`, `web_pointer_enable(on)`, `web_pointer_hint()` | Exported to the page. Forward to the service from the browser's main thread, which is the only producer. `web_pointer_hint` returns `host_pointer_shown()`; the page reads it once per animation frame and changes the CSS cursor only when it differs. Tests: H01, H02 |
+| `TF.cursor` in the page: `sets()`, `use(name, size)`, `install(file, hot)`, `remove()` | `install` returns a promise and rejects with a readable reason for a wrong type, size or damaged image, leaving the current pointer in place. Tests: C02 to C05 |
+| `host_cursor_load(const char *spec, int size, HostCursor *out)` in `platform/pc/cursor.c` | Loads a bundled set or a PNG for the native hosts. Returns 0 and leaves `out` empty on failure; the caller keeps the system arrow. The caller frees with `host_cursor_free`. Tests: C06 |
 | `TAGFORCE_POINTER="poll:x,y:buttons[:polls][:wheel],..."` | Scripted pointer in game pixels, with the semantics of `TAGFORCE_PAD`. A malformed entry is skipped with one warning. When set, host events are ignored. Tests: H03 |
 | `tools/wasm_drive.py --mouse "x,y[,left\|right\|double\|wheel±n];..."` | Moves and clicks in game pixels through real browser events. Tests: H04 |
 
@@ -308,7 +351,8 @@ Every adapter in `src/` follows the same contract, checked in review:
 3. Hover changes a cursor only when `active && moved`, and plays the game's cursor sound only when the entry changed.
 4. Takes the edge before acting. Acts by calling the function the pad path calls.
 5. Never writes duel state, card lists or save data directly.
-6. Honors the game's own input switches: `MenuWidget.no_input` and `MenuWidget.pad`, `dd_input_on()`, `dd_no_input`, `field_player.lock`, `dkv.busy`.
+6. Calls `host_pointer_hint` for the target under the pointer, also when nothing is pressed.
+7. Honors the game's own input switches: `MenuWidget.no_input` and `MenuWidget.pad`, `dd_input_on()`, `dd_no_input`, `field_player.lock`, `dkv.busy`.
 
 **`MenuWidget` (W02-A)** is the central one. It mirrors the geometry of `menu_draw`, including `center`, `item_x`, `item_y`, horizontal lists, `rows` and `scroll`, the arrows and the four button sets. Hover sets the cursor or the button, a left press on an enabled entry follows the accept branch, and a disabled entry plays the refusal sound. The wheel moves `scroll` and never accepts. Widgets with `draw_all` receive no list handling, because their rows are not where the fields say: their modules bring their own adapter. Their buttons still work.
 
@@ -320,7 +364,7 @@ Diagnostics use the host's existing `fprintf(stderr, ...)` traces, at most once 
 |---|---|---|---|
 | `POINTER_OVERFLOW` | WARN | A button event did not fit the queue | All buttons released, input continues |
 | `POINTER_SCRIPT` | WARN | Malformed `TAGFORCE_POINTER` entry | Entry skipped |
-| `POINTER_ROOM_SIZE` | WARN | Room larger than the path work area | Click to walk off in that room |
+| `POINTER_IMAGE` | WARN | The pointer image is missing, too large or damaged | Previous pointer, or the system arrow |
 | `POINTER_DUEL_CAMERA` | WARN | Matrices missing or not finite | Picking off until the next valid frame |
 
 `TAGFORCE_POINTER_TRACE=1` prints the picked target and the action taken, for development only. In a duel it prints the location, never the identity of a hidden card.
@@ -337,11 +381,13 @@ Diagnostics use the host's existing `fprintf(stderr, ...)` traces, at most once 
 | P06, P07 | Leaving, focus loss and disabling release without a click | A button stuck down |
 | P08, P09 | One edge, one consumer; an ownership claim expires | A second layer acts on the same click |
 | P10 | Half-open edges, empty rectangles, grid bounds | An off-by-one at the right edge |
+| P11 | Hint priority, reset at each frame, hidden with the pad | A state that sticks after the target is gone |
+| C01 to C06 | Every bundled set has all states, valid sizes and hot spots inside the image; wrong type, too large, damaged and SVG files are refused; hot spots scale with the size; the choice survives a reload; the arrow appears when loading fails | Accepting a file by its extension |
 | H01 to H04 | Page, SDL and X11 events reach the service; scripts are deterministic; density scaling | Using CSS pixels as canvas pixels |
 | M01 to M06 | Widget: every entry and button hit at its drawn place, for vertical, horizontal, centered, scrolled and disabled cases; empty space does nothing; a resting pointer leaves the pad in charge | Ignoring `scroll`; accepting on empty space |
 | T01 | Every text window advances once per click and stops at choices | One click skipping two pages |
-| F01 to F07 | Projection against a reference camera; overlapping heights; walls, diagonals, exits, unreachable goals, capacity | A path cutting a corner or crossing an exit |
-| F08 to F12 | Follower: runs with two calls per frame, cancels on each condition, replans once, interacts once | Overshoot when running; a repeated talk |
+| F01 to F07 | Projection against a reference camera; overlapping heights; walls, diagonals, exits, unreachable goals, capacity, windows at the edge of a room | A path cutting a corner or crossing an exit |
+| F08 to F13 | Follower: runs with two calls per frame, cancels on each condition, replans once, interacts once; long walks take legs that always get closer | Overshoot when running; a repeated talk; walking back and forth between two dead ends |
 | D01 to D04 | Projection equal to the action window's anchor; overlap in the hand; rotated cards; points behind the camera | Field picked through a hand card |
 | D05 to D10 | Field mode: hover, act, single target, right click per engine mode, tutorial filter, input off | Right click ending a phase |
 | K01 to K08 | Deck: hit test per layout, drag threshold, each destination, full and forbidden cases, undo, wheel bounds | A move that bypasses a limit |
@@ -351,7 +397,7 @@ Diagnostics use the host's existing `fprintf(stderr, ...)` traces, at most once 
 
 **Regression.** For each touched module, `make MODULE=<module> verify` must print `ALL MATCH`. That needs the toolchain and a disc. A contributor without them says so in the handoff, and the maintainer runs it before merging. `TAGFORCE_MOUSE=0` with a recorded `TAGFORCE_PAD` run must give the same frames as the base revision.
 
-**Runtime evidence (W07-B), with the North American disc:** the three journeys of section 1 with the mouse only, in the browser build; the same smoke route in the desktop app and the native Linux build; window sizes 960x544, 1920x1080, 1280x1024 and fullscreen at 100% and 150% density. The evidence in the repository is text only (steps, commands, results): screenshots of the game are game assets and must not be committed.
+**Runtime evidence (W07-B), with the North American disc:** the four journeys of section 1 with the mouse only, in the browser build; the same smoke route in the desktop app and the native Linux build; window sizes 960x544, 1920x1080, 1280x1024 and fullscreen at 100% and 150% density. The evidence in the repository is text only (steps, commands, results): screenshots of the game are game assets and must not be committed.
 
 **Declared untested unless someone reports otherwise:** Windows and macOS desktop packages, touchpads with momentum scrolling, browsers other than Chromium, ad hoc play.
 
@@ -363,7 +409,7 @@ Diagnostics use the host's existing `fprintf(stderr, ...)` traces, at most once 
 | R03, R05, R19 | W01-A, W01-B, W02-A | P06, P07, M04, M06 |
 | R04 | W02-A, W02-B | M01 to M05 |
 | R06 | W02-C | T01 |
-| R07, R08 | W04-A, W04-B | F01 to F12 |
+| R07, R08 | W04-A, W04-B | F01 to F13 |
 | R09 | W04-B, W04-C, W04-D | S suites `field`, `campus`, `field-menus` |
 | R10, R11, R13 | W05-A, W05-B | D01 to D10 |
 | R12 | W05-B, W05-D | Suite `duel-phase` |
@@ -371,15 +417,16 @@ Diagnostics use the host's existing `fprintf(stderr, ...)` traces, at most once 
 | R15, R16 | W06-A, W06-B, W06-C | K01 to K08 |
 | R17 | W03, W05-G, W06-D, E, F | One suite per task |
 | R18 | W01-C | H01 |
+| R21, R22 | W01-A, W01-G, W01-H, and every adapter task for its hints | P11, C01 to C06 |
 | R20 | All | Regression gates, W07-B |
 
 ## 9. Work packages
 
-33 tasks in seven packages. [WORKPACKAGES.csv](WORKPACKAGES.csv) holds the exact scopes, acceptance and tests.
+35 tasks in seven packages. [WORKPACKAGES.csv](WORKPACKAGES.csv) holds the exact scopes, acceptance and tests.
 
 | Package | Content |
 |---|---|
-| W01 | Pointer service, pad integration, browser, SDL, X11, test driver |
+| W01 | Pointer service, pad integration, browser, SDL, X11, test driver, pointer images |
 | W02 | Shared widget, card detail viewer, text windows |
 | W03 | Title, shop, duel start and result, small screens |
 | W04 | Room map, campus map, exploration menus |
@@ -389,18 +436,19 @@ Diagnostics use the host's existing `fprintf(stderr, ...)` traces, at most once 
 
 - **Critical path:** W01-A, W01-B, W02-A, W06-A, W06-B, W06-D, W07-B (seven tasks). The duel chain W05-B, W05-D is one shorter and carries the most unknowns, so it should start as early as possible.
 - **Parallel work:** after W01-A, the hosts (W01-C, D, E) and the pure libraries (W04-A, W05-A) are independent. After W02-A, packages W03, W04, W05 and W06 can advance side by side.
-- **First playable result:** W01-A, B, C and W02-A. Every standard menu then works in the browser.
+- **First playable result:** W01-A, B, C and W02-A. Every standard menu then works in the browser. W01-G adds the custom pointer.
 - **Shared contract owner:** the assignee of W01-A owns `include/host_pointer.h`. A later change to it needs a design revision, because every adapter depends on it.
 - **No overlapping writes:** tasks that touch the same file depend on each other. The three copies of the deck screen follow W06-B, so the behavior is settled before it is repeated.
 
 ## 10. Delivery and rollback
 
 1. Each task merges on its own. Until its adapter exists, a screen works with keyboard and gamepad as today, and right click already cancels.
-2. The setting defaults to on from W01-B. If a regression appears, the maintainer can change the default to off in one line without reverting tasks.
-3. **Rollback.** Reverting an adapter task restores that screen. Reverting W01-B disconnects the whole feature, since no snapshot is ever filled.
-4. No migration: there is no stored format besides the page's setting, and an unknown value means on.
+2. Until W01-G, the browser shows the normal system arrow over the game.
+3. The setting defaults to on from W01-B. If a regression appears, the maintainer can change the default to off in one line without reverting tasks.
+4. **Rollback.** Reverting W01-G or W01-H brings the system arrow back. Reverting an adapter task restores that screen. Reverting W01-B disconnects the whole feature, since no snapshot is ever filled.
+5. No migration: only the page's settings are stored, and unknown values fall back to the defaults.
 
-**The maintainer accepts the feature when** all tasks are accepted, every requirement has passing evidence, the three journeys were completed with the mouse only on the browser build, every touched module matches, and the remaining limitations are listed in the README.
+**The maintainer accepts the feature when** all tasks are accepted, every requirement has passing evidence, the four journeys were completed with the mouse only on the browser build, every touched module matches, and the remaining limitations are listed in the README.
 
 ## 11. Revision impact
 
