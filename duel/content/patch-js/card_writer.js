@@ -270,7 +270,7 @@
    *   turn   whose, for the moments in TURNS; one_of: true, the player chooses one of the actions; chance { kind: CHANCES, min }
    *   step   { verb: VERBS, side, from: [zone], pick: PICKS, count, filter, n, per: { side, from, filter } or { counters: true }, rules: [key],
    *            mode: MODES, until: "field" | "next_turn", if_did, by: "opponent", top: n, place: PLACES, position: POSITIONS, dest: "opponent",
-   *            no_target: true, of: { card: OF_CARDS, stat: STATS } (then n is a percentage of it, or points for each Level),
+   *            up_to: true, the player can stop before count cards; no_target: true, of: { card: OF_CARDS, stat: STATS } (then n is a percentage of it, or points for each Level),
    *            token: the id of a Token card, or original: the number of a Token of the game (GAME_TOKENS); then without attribute, race, level, n, def, keep, attribute, race, level, def, forbid: [FORBIDS] }
    *   filter { card, monster: [], spell: [], attribute, race, level_min, level_max, atk_min, atk_max, def_min, def_max, archetype, named, original,
    *            face, position, other }
@@ -455,7 +455,7 @@
   }
   /* This action can target: it chooses one card on the field when the effect is activated. Only the first action does, or the one the player picks. */
   function canTarget(step) {
-    return step.pick === "choose" && step.count === 1 && !step.by && step.verb !== "move" && step.verb !== "discard" && step.from.every(function (z) { return ON_FIELD.indexOf(z) >= 0; });
+    return step.pick === "choose" && !step.by && step.verb !== "move" && step.verb !== "discard" && step.from.every(function (z) { return ON_FIELD.indexOf(z) >= 0; });
   }
   function choosesCards(step) { return step.verb === "fusion" || ["choose", "all", "random"].indexOf(step.pick) >= 0; }
   function picksFor(card, timing, verb, before) {
@@ -626,6 +626,7 @@
         out.from = some(s.from, v.from);
         if (!out.from.length) { out.from = [v.from[0]]; }
         if (pick !== "all") { out.count = verb === "move" ? 1 : whole(s.count, 1, 5, 1); }
+        if (pick === "choose" && out.count > 1 && s.up_to) { out.up_to = true; }
         // whose hand it is chooses what is discarded, if the author does not say otherwise
         if (verb === "discard" && pick === "choose") { if (s.by === "self" && out.side === "opponent") { out.by = "self"; } }
         else if (pick === "choose" && s.by === "opponent" && verb !== "summon") { out.by = "opponent"; }
@@ -636,7 +637,7 @@
     }
     if (verb === "union") {                        // the choice is always the same: one of your face-up monsters
       out.side = "self"; out.count = 1;
-      delete out.by; delete out.no_target;
+      delete out.by; delete out.no_target; delete out.up_to;
     }
     if (verb === "immune") {
       out.against = { side: s.against && SIDES[s.against.side] ? s.against.side : "opponent", filter: normalizeFilter(s.against && s.against.filter) };
@@ -873,14 +874,14 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
     else if (step.pick === "chosen") { what = "the chosen cards"; }
     else {
       var many = step.pick === "all" || step.count > 1, zone = step.from.length === 1 ? step.from[0] : "";
-      what = (step.by === "self" ? "(you choose) " : step.by ? "(your opponent chooses) " : "") + (step.pick === "all" ? "all " : step.count + (step.pick === "random" ? " random " : " ")) + filterWords(step.filter, many, zone)
+      what = (step.by === "self" ? "(you choose) " : step.by ? "(your opponent chooses) " : "") + (step.pick === "all" ? "all " : (step.up_to ? "up to " : "") + step.count + (step.pick === "random" ? " random " : " ")) + filterWords(step.filter, many, zone)
         + (step.from.length === 1 && zone === "monster" && step.side !== "both" ? (step.side === "self" ? " you control" : " your opponent controls")
           : " in " + placeWords(step.side, step.from)) + (step.top ? " among the top " + step.top + " cards of the Deck" : "") + (step.no_target ? " (without targeting)" : "");
     }
     var time = step.until === "field" ? " for as long as it stays on the field" : " until the end of the turn";
     if (step.verb === "choose") { return "choose " + what; }
     if (step.verb === "discard") {
-      what = (step.pick === "all" ? "all " : step.count + (step.pick === "random" ? " random " : " ")) + filterWords(step.filter, step.pick === "all" || step.count > 1, "");
+      what = (step.pick === "all" ? "all " : (step.up_to ? "up to " : "") + step.count + (step.pick === "random" ? " random " : " ")) + filterWords(step.filter, step.pick === "all" || step.count > 1, "");
       return step.side === "opponent" ? (step.by ? "your opponent discards " + what + " of your choice" : "your opponent discards " + what) : step.side === "both" ? "each player discards " + what : "you discard " + what;
     }
     if (step.verb === "place") { return (step.face_up ? "place " : "Set ") + what + (step.face_up ? " face-up" : "") + " on your field"; }
@@ -996,7 +997,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
     var v = VERBS[s.verb], t = {}, cards = s.pick === "choose" || s.pick === "all" || s.pick === "random";
     if (v.who) { t.player = s.side; }
     if (cards) {
-      t.cards = Object.assign({ controller: luaSide(s.side), zone: luaZones(s.from), choose: s.pick === "choose" ? s.count : undefined, random: s.pick === "random" ? s.count : undefined,
+      t.cards = Object.assign({ controller: luaSide(s.side), zone: luaZones(s.from), choose: s.pick === "choose" && !s.up_to ? s.count : undefined, up_to: s.up_to ? s.count : undefined, random: s.pick === "random" ? s.count : undefined,
         all: s.pick === "all", chosen_by: s.verb === "discard" ? (s.side === "opponent" && s.pick === "choose" && !s.by ? "opponent" : undefined) : s.by, no_target: s.no_target, top: s.top }, luaFilter(s.filter));
     } else if (LUA_PICKS[s.pick]) { t.cards = LUA_PICKS[s.pick]; }
     if (s.verb === "token") {

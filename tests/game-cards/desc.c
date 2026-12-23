@@ -21,7 +21,8 @@ int duel_w_089148E8, duel_w_089148F0;                       /* no chain */
 const unsigned char *host_script_program(int slot, int i) { return 0; } /* tests/game-duel runs the scripts */
 void host_script_forget(void) {}
 const unsigned char *host_script_load(int slot, int i, const unsigned char *blob, int extra) { return 0; }
-int duel_player_type[2], duel_w_08919624;                   /* the same */
+int duel_player_type[2], duel_w_08919624, duel_w_08919650, duel_w_08919654;
+unsigned int duel_ai_player, duel_w_0891964C;                   /* the same */
 DuelSummon duel_summon;
 __typeof__(duel_special) duel_special;
 int duel_targeting_off;

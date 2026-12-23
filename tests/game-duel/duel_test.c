@@ -71,6 +71,7 @@ int duel_act_can_target(DuelAct *a, unsigned int p, int z);
 int duel_card_dfac8(unsigned int p, int id, int a);
 extern unsigned int duel_view_player, duel_turn_player;
 
+static int stop_at, by_cursor;                                   /* no to question number stop_at; how many cards the cursor chose */
 static int answer, asked, choice, offered, choice_hand, choice_list, listed;
 static int pressing;                                              /* 1: the game has a card that can answer, 2: one that waits for this */
 static int respond, responded;                                    /* the zone of the card the person answers with, -1 none */
@@ -84,7 +85,7 @@ static void host(void)
         pressing = a[3];
     } else if (a[0] == 0x31 && a[1] == 1) {                                /* a question with yes and no */
         asked++;
-        duel_w_08919624 = answer;
+        duel_w_08919624 = stop_at != 0 ? asked != stop_at : answer;
     } else if (a[0] == 0x31) {                                      /* "answer with a card?": no */
         duel_w_08919624 = 0;
     } else if (a[0] == 0x32) {                                      /* a list of cards: the choice_list-th */
@@ -120,15 +121,22 @@ static void cursor(void)
         duel_08835F34(0, at, 0, 3);
     }
     if (duel_w_08919630 == 7 || duel_w_08919630 == 9) {                                     /* one card after the other: materials, Tributes */
-        for (at = 0; at < 5; at++)
-            if (((int (*)(unsigned int, int, int))duel_w_08919660)(0, at, 0)) { duel_08835F34(0, at, 0, 0xB); return; }
-        for (at = 0; at < (int)duel.players[0].n_hand; at++)
-            if (((int (*)(unsigned int, int, int))duel_w_08919660)(0, 0xB, at)) { duel_08835F34(0, 0xB, at, 0xB); return; }
+        int (*fits)(unsigned int, int, int) = (int (*)(unsigned int, int, int))duel_w_08919660, left = choice_list, round;
+
+        for (round = 0; round < 2; round++, left = 0) {                                 /* the choice_list-th, else the first */
+            for (at = 0; at < 11; at++)
+                if (fits(0, at, 0) && left-- == 0) { by_cursor++; duel_08835F34(0, at, 0, 0xB); return; }
+            for (at = 0; at < (int)duel.players[0].n_hand; at++)
+                if (fits(0, 0xB, at) && left-- == 0) { by_cursor++; duel_08835F34(0, 0xB, at, 0xB); return; }
+            for (at = 0; at < 11; at++)
+                if (fits(1, at, 0) && left-- == 0) { by_cursor++; duel_08835F34(1, at, 0, 0xB); return; }
+        }
     }
     if (duel_w_08919630 != 8) return;
     for (at = offered = 0; at < 32; at++)
         if ((at & 15) < 11 && duel_w_08919660(duel_w_089147DC, at >> 4, at & 15)) offered |= 1 << at;
     if (offered >> choice & 1) duel_08835F34(choice >> 4, choice & 15, 0, 0xB);
+    else if (choice == -1) for (at = 0; at < 32; at++) if (offered >> at & 1) { duel_08835F34(at >> 4, at & 15, 0, 0xB); return; }
 }
 
 /* Runs until the engine has nothing left to do. */
@@ -177,7 +185,7 @@ static void begin(const char *name)
     memset(&duel_chain, 0, sizeof duel_chain);
     memset(&duel_special, 0, sizeof duel_special);
     host_acts(0, 0);
-    next_uid[0] = next_uid[1] = asked = answer = choice = offered = choice_hand = choice_list = listed = responded = 0;
+    next_uid[0] = next_uid[1] = asked = answer = choice = offered = choice_hand = choice_list = listed = responded = stop_at = by_cursor = 0;
     respond = -1;
     duel.players[0].lp = duel.players[1].lp = 8000;
     duel.turn = 3;
@@ -338,7 +346,7 @@ enum { DAMAGE, DAMAGE_PER_GRAVE, DRAW_ANY_SUMMON, LP_BATTLE, DRAW_OPTIONAL, DEST
        IF_WEAK, IF_WIND, INSTEAD_HAND, INSTEAD_BATTLE, PLAYER_RULES, REFLECT, LOSE, STOP_THEM, ATTACKS_ALL, DEFENDER, NO_MONSTERS, NO_OPPONENT, BY_NAME, BY_DUEL,
        ONLY_FIRST, ONLY_CHOICE, ONLY_ALWAYS, CROWD, UNION, SPIRIT, TOON, TOON_WAY, SHIELD, NO_WEAK, SKIP_PHASES, MORNING,
        NOMI, MERGED, MERGED_THREE, ANYHOW, PROPERLY, SALVAGE, DECK_FUSION, FUSION_BACK, FUSION_AWAY,
-       REVENGE, WHY_SENT, AS_MATERIAL, SPIKES, HOW_COMES, SEES_FUSION, ONLY_WEAK, FLAME, MOURNER, CLEANER, WARDEN, LISTENER, BLINK, FLEETING, CURSED, VOID, PAYS_DECK, PAYS_FIELD, DRAW_AND_DISCARD, SETTER, MOVER, STACKER };
+       REVENGE, WHY_SENT, AS_MATERIAL, SPIKES, HOW_COMES, SEES_FUSION, ONLY_WEAK, FLAME, MOURNER, CLEANER, WARDEN, LISTENER, BLINK, FLEETING, CURSED, VOID, PAYS_DECK, PAYS_FIELD, DRAW_AND_DISCARD, SETTER, MOVER, STACKER, UP_TO, TWO_TARGETS, THROWS, HERE_OR_THERE, NO_AIM };
 
 /* The number of the card in a slot of the file, from the engine's side. */
 static int second;                                                 /* the second file of cards.js: 120 cards do not hold them all */
@@ -421,7 +429,7 @@ static void summons(void)
     in_grave(0, card(PLAIN));
     choice_list = 5;
     own_way(0, uid);
-    check("after the beast only the field is offered", listed, 5);
+    check("the beast from the list, then only the field with the cursor", listed * 10 + by_cursor, 71);
     check("nothing is left in the hand", duel.players[0].n_hand, 0);
     check("monsters", monsters(0), 5);
     check("the deck", duel.players[0].n_d, 12);
@@ -885,6 +893,7 @@ static void programs(void)
 
     begin("two cards chosen one after the other");
     ready(DESTROY_PAIR);
+    choice = -1;
     on_field(1, 0, OLD); on_field(1, 1, OLD); on_field(1, 2, OLD);
     activate(0, 0);
     check("one of three is left", monsters(1), 1);
@@ -2313,6 +2322,89 @@ static void conditions(void)
     duel.players[0].zone_d[3] = give(0, id = card(ONLY_WEAK));
     play(0, card(STACKER));
     check("and is drawn", duel.players[0].hand[0].id, id);
+    end();
+
+    for (n = 1; n <= 4; n++) {                                      /* "another one?": no after n, or as many as there can be */
+        begin("P56 up to three targets on the field");
+        ready(UP_TO);
+        for (back = 0; back < 4; back++) on_field(1, back, OLD);
+        duel.players[1].field[1].faceup = 0;
+        choice = -1;
+        stop_at = n;
+        activate(0, 0);
+        check("destroyed", 4 - monsters(1), n > 3 ? 3 : n);
+        check("asked", asked, n > 2 ? 2 : n);
+        check("no list", listed, 0);
+        check("then", LP(0), 8100);
+        end();
+    }
+
+    begin("P56 all there are, without another question");
+    ready(UP_TO);
+    on_field(1, 0, OLD);
+    choice = -1;
+    activate(0, 0);
+    check("destroyed", monsters(1), 0);
+    check("asked", asked, 0);
+    end();
+
+    begin("P56 exactly two");
+    ready(TWO_TARGETS);
+    on_field(1, 0, OLD);
+    choice = -1;
+    check("not with one", duel_0884F30C(3 << 21 | card(TWO_TARGETS), uid_of(duel.players[0].field[0].card), 0), 0);
+    on_field(1, 3, OLD);
+    on_field(1, 4, OLD);
+    activate(0, 0);
+    check("two of three", monsters(1), 1);
+    check("no question", asked, 0);
+    end();
+
+    for (n = 1; n <= 3; n++) {
+        begin("P56 discarding up to three, in the hand itself");
+        for (back = 0; back < 4; back++) in_hand(0, OLD);
+        stop_at = n;
+        play(0, card(THROWS));
+        check("discarded", 4 - (int)duel.players[0].n_hand, n);
+        check("with the cursor", by_cursor, n);
+        check("no list", listed, 0);
+        end();
+    }
+
+    for (n = 0; n < 2; n++) {
+        begin("P56 the field or the Graveyard: a face-down card is never in the list");
+        on_field(1, 2, OLD);
+        duel.players[1].field[2].faceup = 0;
+        in_grave(1, OLD);
+        answer = n;
+        play(0, card(HERE_OR_THERE));
+        check("asked where", asked, 1);
+        check("the field", monsters(1), !n);
+        check("the Graveyard", duel.players[1].n_grave, n);
+        check("cards in the list", listed, !n);
+        end();
+    }
+
+    begin("P56 without targeting, still on the field");
+    ready(NO_AIM);
+    for (back = 0; back < 3; back++) on_field(1, back, OLD);
+    duel.players[1].field[1].faceup = 0;
+    answer = 1;
+    activate(0, 0);
+    check("sent", monsters(1), 1);
+    check("with the cursor", by_cursor, 2);
+    check("no list", listed, 0);
+    end();
+
+    begin("P56 the computer: as many as it can, on one side");
+    summon(1, 0, card(UP_TO));
+    settle();
+    on_field(0, 1, OLD);
+    on_field(0, 2, OLD);
+    duel.turn_player = 1;
+    activate(1, 0);
+    check("destroyed", monsters(0), 0);
+    check("asked", asked, 0);
     end();
 }
 

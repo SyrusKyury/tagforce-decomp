@@ -234,7 +234,7 @@ int host_fusion_material(int card, int race, int attribute, int level, int take)
 }
 
 /* ---- a Summon of its own: from the hand, or from the extra deck without a card (contact fusion) */
-#define HOST_LIST_MATERIAL 0x200
+#define HOST_LIST_PICKS 0x400
 #define HOST_AS_MATERIAL 0x10          /* the mark the game gives a card it sends away for a Fusion Summon */
 typedef struct HostWayCard {
     unsigned short uid;
@@ -389,6 +389,126 @@ static void host_way_consume(unsigned int p, int uid, int how)
     }
 }
 
+typedef struct HostRef {
+    unsigned char p, zone;             /* 0-10 on the field, 0xB hand, 0xD deck, 0xE Graveyard, 0xF banished */
+    unsigned short i, uid;
+} HostRef;
+#define HOST_REFS 256
+static HostRef host_offer[HOST_REFS];
+static int host_offered;
+
+/* ---- a person chooses one card of host_offer: on the field and in the hand with the game's cursor, elsewhere from the list of cards */
+extern unsigned int duel_ai_player;
+extern unsigned int duel_w_0891964C;                             /* what the cursor chose: player, zone + index */
+extern int duel_w_08919650, duel_w_08919654;
+void duel_08835978(int (*fn)());                                 /* the cursor, on what fn answers 0x800 to */
+int duel_08835AC0(void);                                         /* it chose a card */
+
+enum { HOST_PICK_BY_LIST, HOST_PICK_BY_CURSOR, HOST_PICK_WHERE };
+static struct {
+    int by;
+    int n;
+    HostRef refs[HOST_REFS];           /* host_offer is used for other questions while the cursor is out */
+} host_pick;
+
+static const unsigned short *host_words(const char *s)
+{
+    static unsigned short out[64];
+    int i;
+
+    for (i = 0; i < 63 && s[i] != 0; i++) {
+        out[i] = s[i];
+    }
+    out[i] = 0;
+    return out;
+}
+
+static int host_pick_at(unsigned int p, int z, int i)
+{
+    int k;
+
+    if (z <= 10) {
+        z += i;
+        i = 0;
+    }
+    for (k = 0; k < host_pick.n; k++) {
+        if (host_pick.refs[k].p == (p & 1) && host_pick.refs[k].zone == z && host_pick.refs[k].i == i) {
+            return 0x800;
+        }
+    }
+    return 0;
+}
+
+/* 1: the choice is open and host_pick_uid has it at the next step. 0: first it has to be said where, call it again then. A face-down card of
+   the opponent is never in the list, which shows what every card is. */
+static int host_pick_open(unsigned int p, int id)
+{
+    int i, k = 0, table = 0, hidden = 0;
+
+    for (i = 0; i < host_offered; i++) {
+        const HostRef *r = &host_offer[i];
+
+        table += r->zone <= 10 || (r->zone == 0xB && r->p == p);
+        hidden |= r->zone <= 10 && r->p != p && duel.players[r->p & 1].field[r->zone].faceup == 0;
+    }
+    if (duel_player_type[p] == 1 || table == 0 || (table < host_offered && !hidden)) {
+        host_pick.by = HOST_PICK_BY_LIST;
+    } else if (table == host_offered) {
+        host_pick.by = HOST_PICK_BY_CURSOR;
+    } else if (host_pick.by != HOST_PICK_WHERE) {
+        host_pick.by = HOST_PICK_WHERE;
+        duel_0884AD18((int)host_words("Choose a card on the field?"));
+        return 0;
+    } else {
+        host_pick.by = duel_w_08919624 != 0 ? HOST_PICK_BY_CURSOR : HOST_PICK_BY_LIST;
+        for (i = 0; i < host_offered; i++) {
+            if (host_pick.by == HOST_PICK_BY_CURSOR || host_offer[i].zone > 10) {
+                host_offer[k++] = host_offer[i];
+            }
+        }
+        host_offered = k;
+    }
+    if (host_pick.by == HOST_PICK_BY_LIST) {
+        duel_0884C588(p, 6, id, HOST_LIST_PICKS);
+        return 1;
+    }
+    for (host_pick.n = 0; host_pick.n < host_offered; host_pick.n++) {
+        host_pick.refs[host_pick.n] = host_offer[host_pick.n];
+    }
+    duel_08835978(host_pick_at);
+    duel_ai_player = p;
+    return 1;
+}
+
+/* The card, -1 when the cursor came back without one: then the question is asked again. */
+static int host_pick_uid(void)
+{
+    int k, z = duel_w_08919650, i = duel_w_08919654;
+
+    if (host_pick.by == HOST_PICK_BY_LIST) {
+        return CARD_UID(*duel_0884C7CC());
+    }
+    host_pick.by = HOST_PICK_BY_LIST;
+    if (duel_08835AC0()) {
+        if (z <= 10) {
+            z += i;
+            i = 0;
+        }
+        for (k = 0; k < host_pick.n; k++) {
+            if (host_pick.refs[k].p == (duel_w_0891964C & 1) && host_pick.refs[k].zone == z && host_pick.refs[k].i == i) {
+                return host_pick.refs[k].uid;
+            }
+        }
+    }
+    return -1;
+}
+
+/* After one of "up to N" cards. */
+static void host_pick_more(void)
+{
+    duel_0884AD18((int)host_words("Choose another card?"));
+}
+
 /* The steps of duel_summon_run: 0 goes on, 1 the monster can come, -1 it does not. */
 int host_way_step(void)
 {
@@ -410,9 +530,25 @@ int host_way_step(void)
         }
         duel_0884ACD8(p, 0x5E);
     } else if (step < 0x10 && (step & 1)) {                      /* two steps for each material */
-        duel_0884C588(p, 6, id, HOST_LIST_MATERIAL);
+        n = host_way_find(p, id, duel_summon.uid);
+        host_offered = 0;
+        for (i = 0; i < n; i++) {
+            if (host_way_fits(p, n, i)) {
+                HostRef *r = &host_offer[host_offered++];
+
+                r->p = p;
+                r->zone = host_way_cards[i].zone;
+                r->i = r->zone > 10 ? host_way_cards[i].i : 0;
+                r->uid = host_way_cards[i].uid;
+            }
+        }
+        host_pick_open(p, id);
     } else if (step < 0x10) {
-        uid = CARD_UID(*duel_0884C7CC());
+        uid = host_pick_uid();
+        if (uid < 0) {                                           /* nothing was chosen: once more */
+            duel_summon.step = step - 1;
+            return 0;
+        }
         n = host_way_find(p, id, duel_summon.uid);
         for (i = 0; i < n; i++) {
             if (host_way_cards[i].uid == uid && host_way_fits(p, n, i)) {
@@ -455,18 +591,9 @@ int host_way_step(void)
     return 0;
 }
 
-/* The cards of p that card id lets him choose: Fusion Monsters (0), HOST_LIST_MATERIAL, or those a program has just put in
+/* The cards of p that card id lets him choose: Fusion Monsters (0), or those a program has just put in
    host_offer (HOST_LIST_PICKS), of either player. */
 #define HOST_LIST_FUSION 0
-#define HOST_LIST_PICKS 0x400
-typedef struct HostRef {
-    unsigned char p, zone;             /* 0-10 on the field, 0xB hand, 0xD deck, 0xE Graveyard, 0xF banished */
-    unsigned short i, uid;
-} HostRef;
-#define HOST_REFS 256
-static HostRef host_offer[HOST_REFS];
-static int host_offered;
-
 void host_effect_list(unsigned int p, int id, int what)
 {
     unsigned int i;
@@ -477,15 +604,6 @@ void host_effect_list(unsigned int p, int id, int what)
         for (i = 0; i < (unsigned int)duel_zone_count(p, 0xC); i++) {
             if (duel_088A6B5C(p, duel.players[p & 1].zone_c[i].id)) {
                 duel_088BFC64(p, 0xC, i);
-            }
-        }
-        return;
-    }
-    if (what == HOST_LIST_MATERIAL) {
-        n = host_way_find(p, id, duel_summon.uid);
-        for (i = 0; i < (unsigned int)n; i++) {
-            if (host_way_fits(p, n, i)) {
-                duel_088BFC64(p, host_way_cards[i].zone, host_way_cards[i].i);
             }
         }
         return;
@@ -1208,12 +1326,12 @@ static int host_holds(unsigned int q, int i, const unsigned char *g, const unsig
     return ok;
 }
 
-/* The action asks for one card on the field: a target, chosen at the activation. */
+/* The action asks for cards on the field: targets, chosen at the activation. */
 static int host_step_targeted(const unsigned char *s)
 {
     int v = s[0];
 
-    return s[2] == HOST_PICK_CHOOSE && s[3] == 1 && s[4] != 0 && (s[4] & ~(HOST_ZONE_MONSTER | HOST_ZONE_SPELL_TRAP)) == 0 &&
+    return s[2] == HOST_PICK_CHOOSE && s[4] != 0 && (s[4] & ~(HOST_ZONE_MONSTER | HOST_ZONE_SPELL_TRAP)) == 0 &&
            !(s[60] & (HOST_STEP_THEY_CHOOSE | HOST_STEP_NO_TARGET)) && (v == HOST_VERB_CHOOSE || (v >= HOST_VERB_DESTROY && v <= HOST_VERB_CONTROL) || v == HOST_VERB_RULE ||
            (v >= HOST_VERB_DISABLE && v <= HOST_VERB_RACE) || v == HOST_VERB_COUNTER || v == HOST_VERB_EQUIP || v == HOST_VERB_SWAP || v == HOST_VERB_UNION || v == HOST_VERB_SCRIPT);
 }
@@ -1225,11 +1343,21 @@ static int host_effect_targeted(DuelAct *a, const unsigned char *g)
     return k >= 0 && !(HOST_STEP(g, k)[0] == HOST_VERB_UNION && a->zone > 4) && host_only_now(a, host_effect_owner(a), g, HOST_STEP(g, k), 1) && host_step_targeted(HOST_STEP(g, k));
 }
 
+extern int duel_targeting_off;
+static int host_aim_side;              /* + 1: the computer goes on with "up to N" on the side of its first target only */
+
 static int host_step_target(DuelAct *a, const unsigned char *g, const unsigned char *s, unsigned int p, int z)
 {
     unsigned int own = host_effect_owner(a);
     HostRef r;
 
+    int i;
+
+    for (i = 0; duel_targeting_off == 0 && i < a->n_targets && i < 5; i++) {     /* choosing them: each once */
+        if ((duel_act_target(a, i) & 0xFFFF) == (p | (unsigned int)z << 8) || (host_aim_side != 0 && p != (unsigned int)host_aim_side - 1)) {
+            return 0;
+        }
+    }
     if (z > 10 || !(s[4] & (z > 4 ? HOST_ZONE_SPELL_TRAP : HOST_ZONE_MONSTER)) ||
         (s[1] != HOST_SIDE_BOTH && s[1] != (p == own ? HOST_SIDE_SELF : HOST_SIDE_OPPONENT)) || duel.players[p & 1].field[z].card.id == 0 ||
         duel_act_can_target(a, p, z) == 0) {
@@ -1492,18 +1620,18 @@ static int host_step_ready(DuelAct *a, DuelAct *b, unsigned int p, const unsigne
 
         return s[0] != HOST_VERB_SUMMON || !host_from_pile(a) || (host_self_ref(a, &self) && host_verb_can(a, p, host_step_verb(s), &self));
     }
-    if (s[0] == HOST_VERB_SCRIPT && s[3] > 1) {
-        return host_step_cards(a, p, s, 0) >= s[3];
-    }
     if (k == host_first_step(a, g) && host_step_targeted(s)) {
+        int n = 0;
+
         for (q = 0; q < 2; q++) {
             for (z = 0; z <= 10; z++) {
-                if (host_step_target(a, g, s, q, z)) {
-                    return 1;
-                }
+                n += host_step_target(a, g, s, q, z) != 0;
             }
         }
-        return 0;
+        return n >= (s[89] ? 1 : s[3]);
+    }
+    if (s[0] == HOST_VERB_SCRIPT && s[3] > 1 && !s[89]) {
+        return host_step_cards(a, p, s, 0) >= s[3];
     }
     return host_step_cards(a, p, s, 0) != 0;
 }
@@ -1816,11 +1944,14 @@ static void host_see(unsigned char *seen, unsigned int uid)
 }
 
 /* The card of host_offer the list has given back, -1 when it is none of them. */
-static int host_chosen(void)
+static int host_chosen(void)               /* its place in host_offer; -2: the cursor came back without a card */
 {
-    unsigned int uid = CARD_UID(*duel_0884C7CC());
+    int uid = host_pick_uid();
     int i;
 
+    if (uid < 0) {
+        return -2;
+    }
     for (i = 0; i < host_offered; i++) {
         if (host_offer[i].uid == uid) {
             return i;
@@ -2125,6 +2256,7 @@ static struct {
     int tossed;                        /* the coin or the die of the effect was thrown */
     int left;
     int did, doing;                    /* the action before this one, and this one, did something */
+    int side;                          /* + 1: whose the first of "up to N" cards was */
     int zone;                          /* of the Token that was just Summoned, + 1 */
     unsigned int shuffle;              /* decks to shuffle, a bit each */
     int ordered;
@@ -2139,7 +2271,7 @@ static struct {
 static void host_run_next(void)
 {
     host_run.k++;
-    host_run.phase = host_run.left = host_run.zone = host_run.ordered = 0;
+    host_run.phase = host_run.left = host_run.side = host_run.zone = host_run.ordered = 0;
     host_run.did = host_run.doing;
     host_run.doing = 0;
     host_taken = 0;
@@ -2654,12 +2786,17 @@ static int host_fuse_do(DuelAct *a, unsigned int p, const unsigned char *s)
         if (host_fuse_list(a, p, s) == 0) {
             return 0;
         }
-        duel_0884C588(p, 6, a->id, HOST_LIST_PICKS);
-        host_run.phase = 2;
+        if (host_pick_open(p, a->id)) {
+            host_run.phase = 2;
+        }
         return 1;
     case 2:
         host_fuse_list(a, p, s);
         i = host_chosen();
+        if (i == -2) {
+            host_run.phase = 1;
+            return 1;
+        }
         if (i < 0) {
             return 0;
         }
@@ -2676,8 +2813,9 @@ static int host_fuse_do(DuelAct *a, unsigned int p, const unsigned char *s)
         if (!host_fuse_again(p) || host_fuse_offer(a, p, s) == 0) {
             return 0;                              /* nothing has been given up yet */
         }
-        duel_0884C588(p, 6, a->id, HOST_LIST_PICKS);
-        host_run.phase = 4;
+        if (host_pick_open(p, a->id)) {
+            host_run.phase = 4;
+        }
         return 1;
     case 4:
         if (!host_fuse_again(p)) {
@@ -2685,6 +2823,10 @@ static int host_fuse_do(DuelAct *a, unsigned int p, const unsigned char *s)
         }
         host_fuse_offer(a, p, s);
         i = host_chosen();
+        if (i == -2) {
+            host_run.phase = 3;
+            return 1;
+        }
         if (i < 0 || !host_fuse_fits(p, &host_offer[i], 1)) {
             return 0;
         }
@@ -3037,26 +3179,59 @@ static int host_effect_do(DuelAct *a, int b)
             break;
         }
         if (host_run.k == host_first_step(a, g) && host_step_targeted(s)) {
+            HostRef refs[5];
             unsigned int at;
 
-            if (duel_088A9008(a, 0, &at) != 0 && duel_0884E440(a, at & 0xFF, at >> 8 & 0xFF) != 0) {
-                r.p = at & 0xFF;
-                r.zone = at >> 8 & 0xFF;
-                r.i = 0;
-                r.uid = CARD_UID(duel.players[r.p & 1].field[r.zone].card);
-                host_apply(a, p, s, &r);
-                host_placed(s, &r);
+            for (i = n = 0; i < a->n_targets && i < 5; i++) {
+                if (duel_088A9008(a, i, &at) != 0 && duel_0884E440(a, at & 0xFF, at >> 8 & 0xFF) != 0) {
+                    refs[n].p = at & 0xFF;
+                    refs[n].zone = at >> 8 & 0xFF;
+                    refs[n].i = 0;
+                    refs[n].uid = CARD_UID(duel.players[at & 1].field[refs[n].zone].card);
+                    n++;
+                }
+            }
+            if (n > 1 && verb != HOST_VERB_EQUIP && verb != HOST_VERB_SWAP && verb != HOST_VERB_SCRIPT) {      /* together */
+                for (i = 0; i < n; i++) {
+                    host_note_chosen(s, &refs[i]);
+                }
+                host_apply_field(a, p, s, refs, n);
+            } else {
+                for (i = 0; i < n; i++) {
+                    host_apply(a, p, s, &refs[i]);
+                }
+            }
+            for (i = 0; i < n; i++) {
+                host_placed(s, &refs[i]);
                 host_run.doing = 1;
             }
             break;
         }
-        if (host_run.phase == 1) {                             /* the list opens */
-            host_step_cards(a, p, s, host_run.seen);
-            duel_0884C588(chooser, 6, a->id, HOST_LIST_PICKS);
-            host_run.phase = 2;
-            return 0x7F;
+        if (host_run.phase == 6 && duel_w_08919624 == 0) {     /* of "up to N" no other one */
+            break;
         }
         n = host_step_cards(a, p, s, host_run.seen);
+        if (s[89] && host_run.side != 0 && duel_player_type[chooser] == 1) {       /* the computer stays on one side */
+            int k = 0;
+
+            for (i = 0; i < n; i++) {
+                if (host_offer[i].p == host_run.side - 1) {
+                    host_offer[k++] = host_offer[i];
+                }
+            }
+            n = host_offered = k;
+        }
+        if (host_run.phase == 5 && n != 0 && duel_player_type[chooser] != 1) {
+            host_pick_more();
+            host_run.phase = 6;
+            return 0x7F;
+        }
+        if (host_run.phase == 1) {                             /* the choice opens */
+            if (host_pick_open(chooser, a->id)) {
+                host_run.phase = 2;
+            }
+            return 0x7F;
+        }
         if (s[2] == HOST_PICK_ALL) {
             int field = 0;
 
@@ -3093,6 +3268,10 @@ static int host_effect_do(DuelAct *a, int b)
                     }
                 }
                 i = host_run.phase == 2 ? host_chosen() : -1;
+                if (i == -2) {
+                    host_run.phase = 1;
+                    return 0x7F;
+                }
                 if (i < 0) {
                     n = 0;
                 }
@@ -3105,6 +3284,7 @@ static int host_effect_do(DuelAct *a, int b)
             break;
         }
         r = host_offer[i];
+        host_run.side = host_run.side != 0 ? host_run.side : r.p + 1;
         host_see(host_run.seen, r.uid);
         host_apply(a, p, s, &r);
         host_placed(s, &r);
@@ -3114,7 +3294,7 @@ static int host_effect_do(DuelAct *a, int b)
         }
         if (--host_run.left > 0) {
             if (host_run.phase == 2) {
-                host_run.phase = 4;                            /* choose the next one */
+                host_run.phase = s[89] ? 5 : 4;                /* choose the next one, or ask first whether to */
             }
             return 0x7F;
         }
@@ -3190,6 +3370,42 @@ static int host_choose(DuelAct *a, DuelAct *b, const unsigned char *g)
     return 0;
 }
 
+/* One step of choosing the targets, on the field as for the game's own cards; 1 when they are all there. */
+static int host_aim(DuelAct *a, int b, const unsigned char *s)
+{
+    unsigned int p = host_effect_owner(a);
+    int computer = duel_player_type[p] == 1, before = a->n_targets, over;
+
+    if (host_pay.phase != 0) {                     /* "another one?" */
+        host_pay.phase = 0;
+        if (duel_w_08919624 == 0) {
+            return 1;
+        }
+        duel_w_08914908 = 0;
+    }
+    if (before == 0) {
+        host_aim_side = 0;
+    }
+    if (duel_088AA1C0(a, b) == 0) {
+        return 0;
+    }
+    if (computer && s[89] && a->n_targets == 1) {
+        host_aim_side = (duel_act_target(a, 0) & 1) + 1;
+    }
+    over = a->n_targets == before || a->n_targets >= s[3] || duel_0884E5E0(a) == 0;
+    duel_w_08914908 = 0;
+    if (over) {
+        host_aim_side = 0;
+        return 1;
+    }
+    if (s[89] && !computer) {
+        host_pick_more();
+        host_pay.phase = 1;
+        duel_w_08914908 = 90;
+    }
+    return 0;
+}
+
 static int host_effect_use(DuelAct *a, int b)
 {
     const unsigned char *g;
@@ -3229,7 +3445,7 @@ static int host_effect_use(DuelAct *a, int b)
     }
     g = host_program_n(a, &i);
     if (host_pay.stage == HOST_PAY_TARGET) {
-        if (host_effect_targeted(a, g) && duel_088AA1C0(a, b) == 0) {
+        if (host_effect_targeted(a, g) && !host_aim(a, b, HOST_STEP(g, host_first_step(a, g)))) {
             return 0;
         }
         host_pay.stage = HOST_PAY_COST;
@@ -3291,12 +3507,17 @@ static int host_effect_use(DuelAct *a, int b)
         }
         if (host_pay.phase == 1) {
             host_cost_cards(a, p, g, host_pay.seen);
-            duel_0884C588(p, 6, a->id, HOST_LIST_PICKS);
-            host_pay.phase = 2;
+            if (host_pick_open(p, a->id)) {
+                host_pay.phase = 2;
+            }
             return 0;
         }
         host_cost_cards(a, p, g, host_pay.seen);
         n = host_chosen();
+        if (n == -2) {
+            host_pay.phase = 1;
+            return 0;
+        }
         if (n < 0) {
             break;
         }

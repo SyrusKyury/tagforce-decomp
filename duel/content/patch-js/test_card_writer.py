@@ -89,6 +89,17 @@ class CardWriterTests(unittest.TestCase):
         self.assertEqual(made["materials"], [{"count": 2, "original": 4007}, {}, {}])
         self.assertIn("Material { count = 2, original = 4007 }", call("w.build(a[0])", made))
 
+    def test_up_to_a_number_of_cards(self):
+        monster = {"type": "monster"}
+        step = {"verb": "destroy", "side": "opponent", "count": 3, "up_to": True}
+        made = call("w.normalizeProgram(a[0], a[1])", monster, {"program": 1, "timing": "ignition", "do": [step, {**step, "count": 1}, {**step, "pick": "random"}, {"verb": "discard", "side": "self", "count": 2, "up_to": True}]})
+        self.assertEqual([s.get("up_to") for s in made["do"]], [True, None, None, True])
+        self.assertIn("up_to = 3", call("w.build(a[0])", made))
+        self.assertEqual(call("w.parse(w.build(a[0]))", made), made)
+        said = call("w.describe(a[0])", made)
+        self.assertIn("destroy up to 3 ", said)
+        self.assertIn("you discard up to 2 ", said)
+
     def test_an_effect_can_be_about_an_archetype(self):
         monster = {"type": "monster"}
         for action, timing, want in (("search", "summon", 'level_max = 4, archetype = "sky-lord" }'), ("revive", "summon", 'summonable = true, archetype = "sky-lord" }'),

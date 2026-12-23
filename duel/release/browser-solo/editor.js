@@ -504,7 +504,10 @@ const TFEditor = (() => {
     if (picks.length && step.verb !== "union") { add(control(s, "Which cards", path + ".pick", picks.map((k) => [k, k === "chosen" && TFWriter.fusionBefore(program, i) ? "The monster it brought" : k === "culprit" ? TFWriter.culpritName(program.timing) : TFWriter.PICKS[k]]), step.pick, (pick) => set({ pick }))); }
     const listed = step.pick === "choose" || step.pick === "all" || step.pick === "random", united = step.verb === "union";
     if (listed && !united) {
-      if (step.pick !== "all") { add(control(s, "How many", path + ".count", ["1", "2", "3", "4", "5"].map((n) => [n, n]), step.count, (count) => set({ count }))); }
+      if (step.pick !== "all" && step.verb !== "move") {
+        const most = step.pick === "choose" ? ["2", "3", "4", "5"].map((n) => ["-" + n, "Up to " + n]) : [];
+        add(control(s, "How many", path + ".count", [...["1", "2", "3", "4", "5"].map((n) => [n, n]), ...most], (step.up_to ? "-" : "") + step.count, (n) => set({ count: String(Math.abs(n)), up_to: n < 0 })));
+      }
       if (!v.theirs) { add(control(s, "Whose", path + ".side", Object.entries(TFWriter.SIDES).filter(([k]) => step.verb !== "discard" || k !== "both" || step.pick === "all").map(([k, w]) => [k, word(w)]), step.side, (side) => set({ side, ...(step.verb === "discard" ? { by: undefined } : {}) }))); }
     }
     if (step.verb === "damage_rule") {

@@ -272,6 +272,12 @@ const more = [
   spell(0, prog("activate", [{ verb: "place", side: "self", from: ["deck", "graveyard"], filter: { card: "trap" } }, { verb: "place", side: "self", from: ["hand"], face_up: true }])),
   monster(1, 0, 4, prog("ignition", [{ verb: "move", side: "opponent", from: ["monster"] }, { verb: "move", pick: "self" }, { verb: "send", side: "both", from: ["banished"], pick: "all" }])),
   spell(0, prog("activate", [{ verb: "to_deck", side: "self", from: ["deck"], filter: { card: "trap" }, place: "top" }, { verb: "draw", n: 1 }])),
+  // several cards: targets on the field, up to N, the hand, and a choice between the field and the Graveyard
+  monster(1, 0, 4, prog("ignition", [{ verb: "destroy", side: "opponent", count: 3, up_to: true }, { verb: "gain_lp", n: 100, if_did: true }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "destroy", side: "opponent", count: 2 }])),
+  spell(0, prog("activate", [{ verb: "discard", side: "self", count: 3, up_to: true }])),
+  spell(0, prog("activate", [{ verb: "banish", side: "opponent", from: ["monster", "graveyard"] }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "send", side: "opponent", from: ["monster", "spell_trap"], count: 2, up_to: true, no_target: true }])),
 ];
 more.forEach(({ head, list, token, id, ability, archetypes = [] }) => {
   const type = ["", "monster", "spell", "trap"][head[0]], subtype = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]];

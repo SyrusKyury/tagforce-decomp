@@ -2,7 +2,7 @@
 // keeps the installed patches in the browser (OPFS, folder tagforce-cards). pre.js hands the file to the game when it starts.
 //
 // The file (little endian; every offset is from its start, pictures at multiples of 16):
-//   "TFGC", version 22, number of cards, offset of the small pictures
+//   "TFGC", version 23, number of cards, offset of the small pictures
 //   per card, 128 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
 //   offsets of the name and the text (UTF-16, ended by 0), of the illustration (GIM) and of the medium picture, and four effects (two words
 //   each: the offset of its program, see "effects" below, or 0 and the number of the card of the game whose effect it uses)
@@ -29,7 +29,7 @@ if (typeof module !== 'undefined' && module.exports) {
   if (!globalThis.TFCompile) require('../../../../duel/content/compile-js/compile_catalog.js');
 }
 const GC = (() => {
-  const VERSION = 22, RECORD = 128, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
+  const VERSION = 23, RECORD = 128, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
 
   // ---- which cards can enter, and why not. monsters: the ids that a material can name
   function refusal(c, monsters = new Set()) {
@@ -152,7 +152,7 @@ const GC = (() => {
       if (s.verb === 'damage_rule') out.set([CHANGE[s.change], BY[s.damage] || 0], o + 12);
       filter(o + 64, s.only && s.only.filter);
       if (s.only) { out.set([OF[s.only.card], s.only.not ? 1 : 0], o + 84); }
-      out.set([s.ignore ? 1 : 0, { banish: 2, deck: 3 }[s.consume] || 0, LATER[s.later] || 0], o + 86);
+      out.set([s.ignore ? 1 : 0, { banish: 2, deck: 3 }[s.consume] || 0, LATER[s.later] || 0, s.up_to ? 1 : 0], o + 86);
       if (s.forbid) v.setUint16(o + 12, Object.keys(TFWriter.FORBIDS).reduce((n, key, b) => n | (s.forbid.includes(key) ? 1 << b : 0), 0), true);
       if (p.one_of) v.setUint32(o + 56, textAt(TFWriter.stepQuestion(s)), true);
       out.set([flags, s.verb === 'race' ? race : s.verb === 'token' ? attribute || 1 : attribute, s.top || 0, s.dest ? 1 : 0], o + 60);
@@ -376,13 +376,63 @@ const GC = (() => {
     if (c.token) return 'token';
     return c.head[5] & 2 ? 'fusion' : c.head[5] & 4 ? 'ritual' : c.ability ? 'effect' : c.head[6] || c.scripts.some(([name]) => name.startsWith('summon-')) || effects(c).programs.length || effects(c).like || effects(c).rules ? 'effect' : 'normal';
   }
-  function wholeCard(w, h, image, [frame, bar]) {        // drawn in the 108x154 of a card on the screen
-    return canvas(w, h, (g) => {
-      const fill = (color, ...r) => { g.fillStyle = color; g.fillRect(...r); };
-      g.scale(w / 108, h / 154);
-      fill('#3b2b1c', 0, 0, 108, 154); fill(frame, 4, 4, 100, 146); fill(bar, 8, 9, 92, 14);
-      fill('#5c4426', 13, 32, 82, 82); picture(g, image, 15, 34, 78, 78); fill('#f0e2bd', 8, 119, 92, 26);
-    });
+  const SERIF = '"Palatino Linotype", Palatino, "Book Antiqua", "Noto Serif", Georgia, serif';
+  const SYMBOLS = { light: ['#e8c02c', '光'], dark: ['#7b3fa0', '闇'], water: ['#2f7fd0', '水'], fire: ['#d8392b', '炎'], earth: ['#8a6a3c', '地'], wind: ['#3a9b4a', '風'], divine: ['#c9a227', '神'], spell: ['#16907c', '魔'], trap: ['#b0307c', '罠'] };
+  /* A whole card for the hand, the field and the lists, with everything a card of the game has in its frame: name, attribute, stars or kind,
+     text, ATK and DEF. Units: the 108x154 of a card on the screen; drawn large and made small in halves, so that small letters stay gray lines. */
+  function wholeCard(w, h, image, [frame, bar], c, kind) {
+    const S = 4, monster = c.head[0] === 1;
+    let from = Object.assign(document.createElement('canvas'), { width: 108 * S, height: 154 * S });
+    const g = from.getContext('2d'), fill = (color, ...r) => { g.fillStyle = color; g.fillRect(...r); };
+    const write = (font, text, x, y, width, align = 'left') => { g.font = `${font} ${SERIF}`; g.textAlign = align; g.fillText(text, x, y, width); };
+    g.scale(S, S);
+    fill('#3b2b1c', 0, 0, 108, 154); fill(frame, 3, 3, 102, 148); fill(bar, 8, 8, 92, 14);
+    fill('#5c4426', 13, 32, 82, 82); picture(g, image, 15, 34, 78, 78);
+    fill('#5c4426', 8, 117.5, 92, 30); fill(monster ? '#f3e6c4' : '#eef0ea', 9, 118.5, 90, 28);
+
+    const ink = TFWriter.nameInk({ type: monster ? 'monster' : 'spell' }, c.rarity), name = Array.from(c.name).slice(0, NAME_MAX).join('');
+    g.font = `bold 11px ${SERIF}`;
+    if (ink.edge) { g.strokeStyle = ink.edge; g.lineWidth = 1.5; g.lineJoin = 'round'; g.strokeText(name, 10, 18.8, 74); }
+    g.fillStyle = ink.fill; write('bold 11px', name, 10, 18.8, 74);
+    const [color, sign] = SYMBOLS[monster ? TFCompile.tables.ATTRIBUTE[c.head[3]] : kind] || ['#777', ''];
+    g.beginPath(); g.arc(93, 15, 7, 0, 7); g.fillStyle = '#fff'; g.fill();
+    g.beginPath(); g.arc(93, 15, 6.2, 0, 7); g.fillStyle = color; g.fill();
+    g.fillStyle = '#fff'; write('bold 8.5px', sign, 93, 18.1, 12, 'center');
+
+    if (monster) {
+      const n = Math.min(12, c.head[4]), step = n > 11 ? 7.4 : 8;
+      for (let i = 0; i < n; i++) {
+        const x = 93 - i * step, points = Array.from({ length: 10 }, (_, k) => [x + Math.sin(k * Math.PI / 5) * (k % 2 ? 1.5 : 3), 27.2 - Math.cos(k * Math.PI / 5) * (k % 2 ? 1.5 : 3)]);
+        g.beginPath(); g.arc(x, 27, 3.8, 0, 7); g.fillStyle = '#c8281c'; g.fill();
+        g.beginPath(); points.forEach((p) => g.lineTo(...p)); g.closePath(); g.fillStyle = '#ffd83a'; g.fill();
+      }
+    } else { g.fillStyle = '#111'; write('bold 7.5px', kind === 'spell' ? '[Spell Card]' : '[Trap Card]', 97, 29.5, 86, 'right'); }
+
+    g.fillStyle = '#111';
+    let y = 124.5, line = '';
+    const last = monster ? 135.3 : 145, words = String(c.description || '').split(/\s+/).filter(Boolean);
+    if (monster) {
+      const race = String(TFCompile.tables.RACE[c.head[2]] || '').replace(/(^|-)[a-z]/g, (x) => x.toUpperCase());
+      write('bold 5.6px', `[${race}${kind === 'normal' ? '' : '/' + kind[0].toUpperCase() + kind.slice(1)}]`, 11, y, 86); y += 5.4;
+    }
+    g.font = `5px ${SERIF}`;
+    for (const word of words.concat(null)) {
+      const longer = line && word ? line + ' ' + word : word || '';
+      if (word && g.measureText(longer).width <= 86) { line = longer; continue; }
+      if (y <= last) write('5px', line, 11, y, 86);
+      y += 5.2; line = word || '';
+    }
+    if (monster) {
+      const stat = (v) => (v < 0 ? '?' : v);
+      fill('#5c4426', 11, 137, 86, 0.6);
+      g.fillStyle = '#111'; write('bold 8.6px', `ATK/${stat(c.atk)} DEF/${stat(c.def)}`, 97, 145, 86, 'right');
+    }
+    while (from.width > 2 * w && from.height > 2 * h) {
+      const half = Object.assign(document.createElement('canvas'), { width: Math.ceil(from.width / 2), height: Math.ceil(from.height / 2) }), to = half.getContext('2d');
+      to.imageSmoothingQuality = 'high'; to.drawImage(from, 0, 0, half.width, half.height);
+      from = half;
+    }
+    return canvas(w, h, (to) => { to.imageSmoothingQuality = 'high'; to.drawImage(from, 0, 0, w, h); });
   }
   /* The name on the large card. A pixel of this texture is there or not, nothing between: the soft edges of the letters are mixed with the
      color behind them, instead of turning into black steps. */
@@ -405,13 +455,13 @@ const GC = (() => {
     return data;
   }
   async function draw(card, art, like) {
-    const frame = FRAMES[like && card.head[0] === 1 && frameOf(card) === 'normal' ? 'effect' : frameOf(card)];
+    const kind = like && card.head[0] === 1 && frameOf(card) === 'normal' ? 'effect' : frameOf(card), frame = FRAMES[kind];
     let image = null;
     if (art) try { image = await createImageBitmap(new Blob([art.bytes], { type: art.type })); } catch (e) { image = null; }
     return {
       picture: canvas(78, 78, (g) => picture(g, image, 0, 0, 78, 78)),
       strip: nameStrip(Array.from(card.name).slice(0, NAME_MAX).join(''), frame[2], TFWriter.nameInk({ type: card.head[0] === 1 ? 'monster' : 'spell' }, card.rarity)),
-      medium: wholeCard(64, 64, image, frame), small: wholeCard(TILE_W, TILE_H, image, frame),
+      medium: wholeCard(64, 64, image, frame, card, kind), small: wholeCard(TILE_W, TILE_H, image, frame, card, kind),
     };
   }
 
@@ -505,6 +555,6 @@ const GC = (() => {
     }
     return out;
   }
-  return { SLOTS, numbers, frameOf, softEdges, refusal, effects, encode, scriptBlock, summoning, refresh, dxt1, rgb565, gim, cutUp, build, giveSlots, state, open, install, remove, setEnabled };
+  return { SLOTS, numbers, frameOf, draw, softEdges, refusal, effects, encode, scriptBlock, summoning, refresh, dxt1, rgb565, gim, cutUp, build, giveSlots, state, open, install, remove, setEnabled };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = GC;

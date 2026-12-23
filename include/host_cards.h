@@ -84,6 +84,7 @@ enum { HOST_SIDE_SELF, HOST_SIDE_OPPONENT, HOST_SIDE_BOTH };
 enum { HOST_ZONE_MONSTER = 1, HOST_ZONE_SPELL_TRAP = 2, HOST_ZONE_HAND = 4, HOST_ZONE_DECK = 8, HOST_ZONE_GRAVEYARD = 16, HOST_ZONE_BANISHED = 32, HOST_ZONE_EXTRA = 64,
        HOST_ZONE_COUNTERS = 128 /* only to count: the counters on the card itself */ };
 
+/* Byte 89 of an action: 1, the player can stop before all of the byte 3 cards are chosen ("up to"). */
 /* Byte 88 of an action: it happens later, by itself. */
 enum { HOST_LATER_NOT, HOST_LATER_END /* in the next End Phase */, HOST_LATER_STANDBY /* in the next Standby Phase of its player */ };
 /* Byte 86 of an action. */

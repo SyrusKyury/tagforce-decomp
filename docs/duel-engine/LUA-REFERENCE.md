@@ -345,10 +345,11 @@ What `cards` takes. Exactly one of `choose`, `random` and `all`. `per` takes the
 | `controller` | one of the values | `"any"` | Whose cards. `"opponent"`.<br>`"self"`: the player of this card.<br>`"any"`: both. |
 | `zone` | one of the values | **required** | Where: one zone, or a list. `"monster"`, `"spelltrap"`, `"hand"`, `"deck"`, `"graveyard"`, `"banished"`.<br>`"extra"`: the Extra Deck. |
 | `choose` | integer, 1 to 5 | `1` | The player chooses this many. |
+| `up_to` | integer, 2 to 5 |  | The player chooses one card, and can go on up to this many. |
 | `random` | integer, 1 to 5 |  | This many at random. |
 | `all` | boolean | `false` | All that fit. |
 | `chosen_by` | one of the values | `"self"` | Who chooses. `"self"`, `"opponent"`. |
-| `no_target` | boolean | `false` | `true`: the card is chosen when the effect resolves. Without it, one card on the field that the first action chooses is a target. |
+| `no_target` | boolean | `false` | `true`: the card is chosen when the effect resolves. Without it, the cards on the field that the first action chooses are targets: `choose = 2` needs two of them. |
 | `top` | integer, 1 to 20 |  | Only among the first cards of the Deck. |
 | `type` | one of the values |  | Kind of card. `"monster"`, `"spell"`, `"trap"`. |
 | `race` | one of the values |  | Type of the monster. `"dragon"`, `"zombie"`, `"fiend"`, `"pyro"`, `"sea-serpent"`, `"rock"`, `"machine"`, `"fish"`, `"dinosaur"`, `"insect"`, `"beast"`, `"beast-warrior"`, `"plant"`, `"aqua"`, `"warrior"`, `"winged-beast"`, `"fairy"`, `"spellcaster"`, `"thunder"`, `"reptile"`. |

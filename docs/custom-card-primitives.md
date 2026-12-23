@@ -67,6 +67,7 @@ that do the same.
 | P53 | Banished when it leaves the field; the cards of a player are banished instead of going to the Graveyard | `EFFECT_LEAVE_FIELD_REDIRECT`, `EFFECT_TO_GRAVE_REDIRECT` | `host_banished_when_leaves`, a bit of `duel_dfc10` | done |
 | P54 | Costs: return cards of the field to the hand or of the hand to the Deck; banish from the hand or the field | `Duel.SendtoHand`, `Duel.SendtoDeck`, `Duel.Remove` in a cost | `host_effect_use` | done |
 | P55 | Discard when the effect resolves; from banished to the Graveyard; put a Spell or Trap on the field; to another zone of the field | `Duel.DiscardHand`, `Duel.SSet`, `Duel.MoveToField`, `Duel.MoveSequence` | `HOST_VERB_DISCARD`, `HOST_VERB_PLACE`, `HOST_VERB_MOVE` | done |
+| P56 | Up to N cards; several targets; choosing on the field and in the hand without a list | `Duel.SelectTarget(..., min, max)`, `Duel.SelectMatchingCard` | `host_aim`, `host_pick_open`, byte 89 of an action | done |
 
 ## Scripts written by hand (P22)
 

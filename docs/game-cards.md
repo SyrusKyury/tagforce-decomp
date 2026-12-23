@@ -18,7 +18,7 @@ Take the cards out of the decks before removing a patch. A deck with a card that
 |---|---|
 | Deck editor filters | the card is found under the filters ticked in the editor |
 | Monsters | yes, of the main deck, Fusion and Ritual: name, text, type, attribute, level, ATK, DEF, picture |
-| Small pictures | the frame has the usual color of the kind of card: Normal, Effect, Fusion, Ritual, Spell, Trap. A monster with a rule about its own Summon is an Effect Monster |
+| Small pictures | the frame has the usual color of the kind of card: Normal, Effect, Fusion, Ritual, Spell, Trap. In it are the name, the attribute, the stars or the kind, the text, ATK and DEF, as on the game's own. A monster with a rule about its own Summon is an Effect Monster |
 | Ways to Summon them | all those of the editor, see *Summons* |
 | Spells and Traps | with an effect from the editor's choices: Normal, Quick-Play, Ritual, Continuous, Field and Equip Spells, Normal and Counter Traps |
 | Effects | those made from the editor's choices in the next table, at most 4 per card. The console names the others; the card enters without them. Or the effect of a card of the game, see *Borrowing* |
@@ -67,9 +67,10 @@ other. Every place that names cards uses the same filter.
 | **Only a cost** | the action *Nothing else: only the cost*: for example discard 1 card in each of your End Phases. Without cards to pay nothing happens. For "or destroy this card" use two actions instead, send 1 card from your hand and destroy this card, with *The player chooses one of the actions*; when only one is possible it happens by itself |
 | **The duel** | Tokens, end the Battle Phase, prohibitions for a player, look at a hand or the top of a deck, put the top of a deck in order |
 | **Only Spells and Traps** | negate the attack, the Summon, or the activation (the card is destroyed too, if you want); Ritual Summon |
-| **Which cards** | you choose 1 to 5, all that fit, 1 to 5 at random, this card, the attacking or Summoned monster, the equipped monster |
+| **Which cards** | you choose 1 to 5 or *up to* 2 to 5 (after each one the game asks for another), all that fit, 1 to 5 at random, this card, the attacking or Summoned monster, the equipped monster |
 | **Filter** | Monster, Spell or Trap; Normal, Effect, Fusion, Ritual; icon of a Spell or Trap; attribute; type; level range; ATK and DEF ranges; archetype; one card (write its name or number: yours, then those of the game); face-up or face-down; Attack or Defense Position; not this card; went to the Graveyard, or was banished, as a Fusion Material |
-| **Targeting** | one card on the field that the first action chooses is a target; *It does not target* asks when the effect resolves instead. All other choices never target |
+| **Targeting** | the cards on the field that the first action chooses are targets, picked on the field at the activation; an exact number needs that many of them. *It does not target* asks when the effect resolves instead. All other choices never target |
+| **Choosing** | on the field and in the hand with the game's own cursor; in the Deck, the Graveyard, the banished cards and the Extra Deck from its list. When both are possible and the opponent has a face-down card there, the game first asks whether to choose on the field: the list would show what that card is |
 | **The cards chosen before** | the next actions can use the same cards, wherever they are by then. *Choose cards for the next actions* only chooses |
 | **How much** | a number, or a percentage of ATK, DEF, original ATK or DEF, or points for each Level: of this card, the monster that changes, the chosen cards, the one it is about; or of the life points of a player. What holds as long as the card is face-up can only ask for original values, Level and life points |
 | **Ignore the Summoning conditions** | an option of *Special Summon*: any monster can come, also a Fusion or Ritual Monster or one with only a Summon of its own. It is not properly Summoned: other effects cannot bring it back later |
