@@ -38,7 +38,11 @@ class BuildDemoTests(unittest.TestCase):
         def fake(env, js, flags):
             Path(js).write_text("// wasm")
             return Good()
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(check_solo, "emcc_build", side_effect=fake):
+
+        def fake_lab(out):                                   # the engine of the game needs clang: tests/game-duel builds it
+            (out / "lab_wasm.js").write_text('var TF_LAB = "";\n')
+            return True
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(check_solo, "emcc_build", side_effect=fake), mock.patch.object(build_demo, "build_lab", side_effect=fake_lab):
             ok, _ = build_demo.build(Path(tmp) / "demo", {})
             self.assertTrue(ok)
             self.assertEqual((Path(tmp) / "demo" / "solo.js").read_text(), "// wasm")
@@ -63,6 +67,15 @@ class BuildDemoTests(unittest.TestCase):
             self.assertEqual(base64.b64decode(re.search(r'"([^"]+)"', (Path(tmp) / "demo" / "card_sheet.js").read_text()).group(1)), (build_demo.HERE / "card_sheet.png").read_bytes())
             sample = re.search(r'"([^"]+)"', (Path(tmp) / "demo" / "sample_cards.js").read_text()).group(1)
             self.assertEqual(base64.b64decode(sample), (build_demo.HERE / "sample.tfcards").read_bytes())
+
+    def test_without_the_engine_of_the_game_the_build_fails(self):
+        def fake(env, js, flags):
+            Path(js).write_text("// wasm")
+            return mock.Mock(returncode=0, stderr="")
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(check_solo, "emcc_build", side_effect=fake), mock.patch.object(build_demo, "build_lab", return_value=False):
+            ok, err = build_demo.build(Path(tmp) / "demo", {})
+            self.assertFalse(ok)
+            self.assertIn("clang", err)
 
     def test_the_exported_functions_are_the_ones_the_page_calls(self):
         page = (Path(build_demo.HERE) / "index.html").read_text()
