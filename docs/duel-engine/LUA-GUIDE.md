@@ -6,7 +6,7 @@ does the rest: asking the player, the chain, the rules. This guide is the way in
 ## Before you start
 
 > A script written by hand works in the **new duel engine** (the test duels of the card editor and `check_cards.py`) and in the **original game**,
-> with [a few limits](../custom-card-primitives.md#scripts-written-by-hand-p22). Nobody has played one in the finished game yet: if a card does
+> with [a few limits](../custom-card-primitives.md#scripts-written-by-hand-p22). *Try* in the card editor plays it in the engine of the original game. Nobody has played one in the finished game yet: if a card does
 > nothing there, the browser's console says why.
 
 | | Choices in the editor | Script written by hand |
@@ -76,7 +76,7 @@ return Effect.game {
 ```
 
 It can do things the functions of `ctx` cannot, such as Tokens, counters, changing a Level or negating an attack, and each action asks for its cards after the one
-before has happened. The original game carries it out; the test duels only check that it is written well. Use `resolve` and `ctx` when the effect has to decide
+before has happened. The original game carries it out, and so do the test duels with its engine; those with the new engine only check that it is written well. Use `resolve` and `ctx` when the effect has to decide
 something by itself.
 
 ## What happens when

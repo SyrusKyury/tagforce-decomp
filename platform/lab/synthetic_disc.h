@@ -1,0 +1,26 @@
+/* A card database without a disc: one monster without rules of its own and the Tokens of the game that the cards of the player can name. */
+#define OLD 4700
+static CardProp prop[2480];
+static CardIndex index_[2481];
+static unsigned int password[2480], dialogs[0x1000];
+static unsigned short sort[2480], genre[2480 * 3], int_id[2958], top[2], blank[2], first_name[] = u"Thestalos the Firestorm Monarch";
+
+static void disc(void)
+{
+    int i;
+
+    for (i = 0; i < 2958; i++) int_id[i] = 0;
+    int_id[OLD - 4000] = 2479;                                      /* the last row, so that the tables have their size */
+    prop[2479].unk0 = OLD; prop[2479].atk = 120; prop[2479].def = 80; prop[2479].in_game = 1;
+    prop[2479].kind = 1; prop[2479].level = 4; prop[2479].type = 1;
+    int_id[0x14F9 - 4000] = 2478;                                   /* the Token */
+    prop[2478].unk0 = 0x14F9; prop[2478].in_game = 1; prop[2478].kind = 3; prop[2478].level = 1; prop[2478].type = 2; prop[2478].attribute = 9;
+    int_id[0x154F - 4000] = 2477; int_id[0x1550 - 4000] = 2476; int_id[0x1551 - 4000] = 2475;
+    for (i = 2475; i < 2478; i++) { prop[i] = prop[2478]; prop[i].atk = 5; prop[i].def = 6; prop[i].unk0 = i == 2477 ? 0x154F : i == 2476 ? 0x1550 : 0x1551; }
+    card_db_ptr->prop = prop; card_db_ptr->index = index_; card_db_ptr->password = password; card_db_ptr->sort = sort;
+    card_db_ptr->genre = genre; card_db_ptr->int_id = int_id; card_db_ptr->top = top;
+    card_db_ptr->name = card_db_ptr->desc = card_db_ptr->dlg_text = (unsigned char *)blank;
+    card_db_ptr->name = (unsigned char *)first_name;                /* row 0 has it too, but no card has row 0 */
+    card_db_ptr->dlg_index = dialogs;
+    host_cards_install(card_db_ptr);
+}

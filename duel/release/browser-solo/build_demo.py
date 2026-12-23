@@ -33,7 +33,8 @@ def find_env():
 def copy_pages(out):
     """Everything of the pages except solo.js."""
     content = HERE.parents[1] / "content"
-    for source in (HERE / "index.html", HERE / "cards.html", HERE / "cards.js", HERE / "editor.js", HERE / "card_face.js", HERE / "lua_editor.js", HERE.parents[1] / "lua" / "api" / "lua_assist.js", content / "compile-js" / "compile_catalog.js",
+    for source in (HERE / "index.html", HERE / "cards.html", HERE / "cards.js", HERE / "editor.js", HERE / "card_face.js", HERE / "lua_editor.js", HERE / "lab_duel.js", HERE.parents[2] / "platform/lab/lab.js", HERE.parents[2] / "platform/web/ui/lib/game_cards.js",
+                   HERE.parents[1] / "lua" / "api" / "lua_assist.js", content / "compile-js" / "compile_catalog.js",
                    content / "patch-js" / "card_patch.js", content / "patch-js" / "card_writer.js"):
         shutil.copy(source, out / source.name)
     sample = base64.b64encode((HERE / "sample.tfcards").read_bytes()).decode()
@@ -47,6 +48,18 @@ def copy_pages(out):
     api = (HERE.parents[1] / "lua" / "api" / "lua_api.json").read_text(encoding="utf-8")
     (out / "lua_api.js").write_text(f"var TF_LUA_API = {api.strip()};\n", encoding="utf-8")
     (out / "sample_cards.js").write_text(f'var TF_SAMPLE = "{sample}";\n', encoding="ascii")
+
+
+def build_lab(out):
+    """The original game's duel engine (tools/lab_build.py) as lab_wasm.js; False without clang and wasm-ld."""
+    sys.path.insert(0, str(HERE.parents[2] / "tools"))
+    import lab_build
+    module = out / "lab.wasm"
+    if lab_build.build(module) is None:
+        return False
+    (out / "lab_wasm.js").write_text(f'var TF_LAB = "{base64.b64encode(module.read_bytes()).decode()}";\n', encoding="ascii")
+    module.unlink()
+    return True
 
 
 def stamp_scripts(out):
@@ -69,6 +82,8 @@ def build(outdir, env):
             return False, cc.stderr[-1500:]
         shutil.copy(js, out / "solo.js")
     copy_pages(out)
+    if not build_lab(out):
+        return False, "no clang and wasm-ld for the duels of the original game"
     stamp_scripts(out)
     return True, ""
 

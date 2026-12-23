@@ -498,7 +498,7 @@ const TFEditor = (() => {
     const code = make("details", { className: "filter", open: s.open.has("lua") }, make("summary", {}, make("b", { textContent: "Lua of this effect" })), TFLua.show(s.text.replace(/^-- editor:.*\n/, "").trimEnd()));
     code.ontoggle = () => { if (code.open) { s.open.add("lua"); } else { s.open.delete("lua"); } };
     out.push(code);
-    if (recipe.program) { out.push(make("p", { className: "help", textContent: "This effect runs in the game. The test duels on this page accept the card and skip the effect." })); }
+    if (recipe.program) { out.push(make("p", { className: "help", textContent: "Save the card and press Try to see it in a duel of the original game. The new engine accepts the card and skips this effect." })); }
     return out;
   }
 

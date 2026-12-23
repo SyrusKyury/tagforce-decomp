@@ -28,7 +28,7 @@ Effect.game { ... } -> Effect
 | `choose_one` | boolean | `false` | The player chooses one of the actions instead of doing all. |
 | `text` | text |  | The question of the game when the card has more effects to choose from. |
 
-- The test duels of the card editor check it and skip it; the game carries it out.
+- The original game carries it out, also in the card editor's test duels; the new engine checks it and skips it.
 - `always` and `equipped` have only `Action.atk`, `Action.def` and `Action.rules`, without cost and luck.
 - Once per turn for the effects by hand.
 - In a filter `archetype`, `named` and `token` must be written as text, not put together.

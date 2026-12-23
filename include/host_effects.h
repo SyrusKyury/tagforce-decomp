@@ -821,16 +821,32 @@ static unsigned int host_effect_owner(DuelAct *a)
    the game uses only for a fifth target: low byte the action + 1, high byte the effect + 1. */
 #define HOST_CHOSEN_STEP(a) ((int)((a)->w[5] & 0xFF) - 1)
 #define HOST_CHOSEN_EFFECT(a) ((int)((a)->w[5] >> 8) - 1)
-/* The effects for one moment that this card has already done: they are posted again one after the other. */
+/* The effects for one moment that a card has already done: they are posted again one after the other. Many cards can be at it together. */
 static struct {
     unsigned short uid;
     unsigned char kind;
-    unsigned char done;                /* a bit each */
-} host_again;
+    unsigned char done;                /* a bit each, 0 = a free place */
+} host_again[32];
+extern unsigned int duel_w_089147E0;   /* effects that wait for a chain */
+extern int duel_w_089148E8, duel_w_089148F0;       /* a chain is being made; it resolves */
+
+static int host_again_place(DuelAct *a)            /* -1 none */
+{
+    int i;
+
+    for (i = 0; i < 32; i++) {
+        if (host_again[i].done != 0 && host_again[i].uid == a->uid && host_again[i].kind == a->kind) {
+            return i;
+        }
+    }
+    return -1;
+}
 
 static int host_effect_done(DuelAct *a, int n)
 {
-    return !host_by_hand(a) && a->b3_4 != 0 && host_again.uid == a->uid && host_again.kind == a->kind && (host_again.done >> n & 1);
+    int i = host_by_hand(a) || a->b3_4 == 0 ? -1 : host_again_place(a);
+
+    return i >= 0 && (host_again[i].done >> n & 1);
 }
 
 static int host_effect_ready(DuelAct *a, DuelAct *b, const unsigned char *g, int n);
@@ -1349,12 +1365,17 @@ static int host_effect_ready(DuelAct *a, DuelAct *b, const unsigned char *g, int
     return 0;
 }
 
+static int host_posting;               /* host_effect_next asks, it is not a new moment */
+
 static int host_effect_cond(DuelAct *a, int b)
 {
     int n;
     const unsigned char *g;
     int ok;
 
+    if (!host_posting && duel_w_089147E0 == 0 && duel_w_089148E8 == 0 && duel_w_089148F0 == 0) {
+        duel_bzero(host_again, sizeof host_again); /* nothing is left of the last moment */
+    }
     host_link = (DuelAct *)b;
     g = host_program_n(a, &n);
     ok = g != 0 && !host_effect_done(a, n) && host_effect_ready(a, (DuelAct *)b, g, n);
@@ -1365,19 +1386,29 @@ static int host_effect_cond(DuelAct *a, int b)
 /* The n-th effect of a trigger is over: the next one for the same moment, if it still can. */
 static void host_effect_next(DuelAct *a, int n)
 {
+    int i, k;
+
     if (a->b3_4 == 0 || host_by_hand(a) || host_card_program_nth(a->id, host_effect_moment(a), 1) == 0) {
         return;
     }
-    if (host_again.uid != a->uid || host_again.kind != a->kind) {
-        host_again.uid = a->uid;
-        host_again.kind = a->kind;
-        host_again.done = 0;
+    i = host_again_place(a);
+    for (k = 0; i < 0 && k < 32; k++) {
+        if (host_again[k].done == 0) {
+            i = k;
+            host_again[i].uid = a->uid;
+            host_again[i].kind = a->kind;
+        }
     }
-    host_again.done |= 1 << n;
+    if (i < 0) {
+        return;
+    }
+    host_again[i].done |= 1 << n;
+    host_posting = 1;
     if (duel_0884F30C((unsigned int)a->player << 31 | (unsigned int)a->kind << 25 | (unsigned int)a->opp << 24 | (unsigned int)a->b3_4 << 21 |
                       (unsigned int)a->zone << 16 | a->id, a->uid, a->idx) == 0) {
-        host_again.uid = host_again.done = 0;
+        host_again[i].done = 0;
     }
+    host_posting = 0;
 }
 
 /* the player may refuse */
@@ -1692,7 +1723,7 @@ static void host_placed(const unsigned char *s, const HostRef *r)
 {
     if (s[0] == HOST_VERB_TO_DECK) {
         if (s[60] & (HOST_STEP_TOP | HOST_STEP_BOTTOM)) {
-            duel_cmd((duel.list[r->uid].owner ? 0x8000 : 0) | 0x57, 0xD, r->uid, (s[60] & HOST_STEP_BOTTOM) != 0);
+            duel_cmd((r->uid & 1 ? 0x8000 : 0) | 0x57, 0xD, r->uid, (s[60] & HOST_STEP_BOTTOM) != 0);     /* bit 0: the owner; that of duel.list is not kept */
         } else {
             host_run.shuffle |= 1 << r->p;
         }

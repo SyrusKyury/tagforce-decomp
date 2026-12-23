@@ -5,10 +5,10 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['duel/**', 'platform/**', 'src/**', 'include/**', 'tests/game-cards/**', 'tests/game-duel/**', 'third_party/lua/**', 'tools/free_card_ids.py', 'tools/wasm_build.py', '.github/workflows/browser-pages.yml']
+    paths: ['duel/**', 'platform/**', 'src/**', 'include/**', 'tests/game-cards/**', 'tests/game-duel/**', 'third_party/lua/**', 'tools/free_card_ids.py', 'tools/wasm_build.py', 'tools/lab_build.py', 'tools/wasm_link.py', 'tools/wasm_obj.py', '.github/workflows/browser-pages.yml']
   pull_request:
     branches: [main]
-    paths: ['duel/**', 'platform/**', 'src/**', 'include/**', 'tests/game-cards/**', 'tests/game-duel/**', 'third_party/lua/**', 'tools/free_card_ids.py', 'tools/wasm_build.py', '.github/workflows/browser-pages.yml']
+    paths: ['duel/**', 'platform/**', 'src/**', 'include/**', 'tests/game-cards/**', 'tests/game-duel/**', 'third_party/lua/**', 'tools/free_card_ids.py', 'tools/wasm_build.py', 'tools/lab_build.py', 'tools/wasm_link.py', 'tools/wasm_obj.py', '.github/workflows/browser-pages.yml']
 permissions:
   contents: read
 jobs:

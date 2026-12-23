@@ -1,0 +1,68 @@
+#!/usr/bin/env node
+/* random_cards.js OUTPUT SEED [CARDS [lua]]: cards made by chance from everything the form of the card editor offers, as the game's page makes them.
+   Beside the file, OUTPUT.json says what each card is. For random_duel.c. With `lua` the game gets the Lua
+   of each effect without the line that says the choices of the form, as after a change by hand: the duels have to be the same. */
+"use strict";
+const fs = require("fs"), GC = require("../../platform/web/ui/lib/game_cards.js"), W = require("../../duel/content/patch-js/card_writer.js");
+const picture = (w, h) => new Uint8ClampedArray(w * h * 4).fill(255);
+let seed = Number(process.argv[3]) || 1;
+const roll = (n) => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return (seed >>> 16) % n; };
+const one = (list) => list[roll(list.length)], some = (list, odds) => list.filter(() => roll(odds) === 0), maybe = (odds, make) => (roll(odds) === 0 ? make() : undefined);
+const COUNT = Number(process.argv[4]) || 60, id = (n) => "r." + n, ATTRIBUTES = ["light", "dark", "water", "fire", "earth", "wind"], RACES = ["dragon", "warrior", "beast", "fiend", "machine"], ARCHETYPES = ["sky", "sea"];
+const SUBTYPES = { spell: ["normal", "continuous", "equip", "field", "quick-play"], trap: ["normal", "continuous", "counter"] };
+const ZONES = ["monster", "spell_trap", "hand", "deck", "graveyard", "banished", "extra"], side = () => one(["self", "opponent", "both"]);
+
+function filter() {
+  if (roll(2)) return {};
+  return { card: one([undefined, "monster", "monster", "spell", "trap"]), attribute: maybe(4, () => one(ATTRIBUTES)), race: maybe(4, () => one(RACES)), level_min: maybe(5, () => 1 + roll(5)), level_max: maybe(4, () => 3 + roll(6)),
+    atk_min: maybe(6, () => 500 * roll(5)), atk_max: maybe(6, () => 500 * (1 + roll(6))), archetype: maybe(4, () => one(ARCHETYPES)), named: maybe(8, () => id(roll(COUNT))), face: maybe(6, () => one(["up", "down"])),
+    position: maybe(6, () => one(["attack", "defense"])), other: maybe(5, () => true), monster: maybe(6, () => some(["normal", "effect", "fusion", "ritual"], 2)) };
+}
+const amount = () => one([100, 300, 500, 800, 1000, 2000, -300, -500, 1, 2, 3, 4, 8]);
+function step(kind, timing) {
+  const verb = one(W.programVerbs(kind, timing));
+  return { verb, pick: one(W.picksFor(kind, timing, verb).concat(undefined)), side: side(), from: some(ZONES, 3), count: 1 + roll(4), n: amount(), def: amount(), level: 1 + roll(8), filter: filter(), top: maybe(5, () => 1 + roll(4)),
+    by: maybe(5, () => "opponent"), dest: maybe(5, () => "opponent"), per: maybe(5, () => (roll(3) ? { side: side(), from: some(ZONES, 3), filter: filter() } : { counters: true })), mode: one([undefined, undefined, "set", "double", "half"]),
+    until: one([undefined, "field", "next_turn"]), if_did: roll(3) === 0, keep: roll(3) === 0, place: one([undefined, "top", "bottom"]), position: one([undefined, "defense", "face_down"]), attribute: one(ATTRIBUTES), race: one(RACES),
+    token: maybe(4, () => id(0)), original: maybe(4, () => 0x14F9), rules: some(W.RULES.map((r) => r.key), 5), forbid: some(Object.keys(W.FORBIDS), 3) };
+}
+function effect(kind) {
+  const timing = one(W.timings(kind)).key, passive = timing === "always" || timing === "equipped";
+  const steps = Array.from({ length: 1 + roll(3) }, () => step(kind, timing));
+  if (passive) steps.forEach((s) => { delete s.if_did; });
+  return W.normalizeProgram(kind, { program: 1, timing, optional: roll(2) === 0, turn: one([undefined, "opponent", "both"]), one_of: roll(5) === 0, chance: one([null, null, null, { kind: "coin" }, { kind: "die", min: 2 + roll(5) }]),
+    cost: { kind: roll(2) ? "none" : one(Object.keys(W.COST_KINDS)), n: one([1, 1, 2, 500, 1000]), filter: filter() },
+    if: one([null, null, null, { kind: "count", side: side(), from: some(ZONES, 3), n: 1 + roll(3), cmp: one(["at_least", "at_most"]), filter: filter() }, { kind: "life", side: side(), n: 4000, cmp: one(["at_least", "at_most"]) }, { kind: "counters", n: 1 + roll(3) }]), do: steps });
+}
+function make(n) {
+  const type = n === 0 ? "monster" : one(["monster", "monster", "monster", "spell", "trap"]), token = n === 0, category = token || type !== "monster" ? "main" : one(["main", "main", "main", "main", "main", "fusion", "ritual"]);
+  const subtype = type === "monster" ? "normal" : one(SUBTYPES[type]), kind = { type, subtype, token }, level = category === "main" ? one([1, 2, 3, 4, 4, 4, 4, 5, 6, 7, 8]) : 4 + roll(5), list = [];
+  const own = category === "fusion" ? { summon: "fusion", materials: [{ race: maybe(2, () => one(RACES)), attribute: maybe(3, () => one(ATTRIBUTES)) }, { archetype: maybe(3, () => one(ARCHETYPES)) }] }
+    : category === "main" && type === "monster" && !token && roll(5) === 0 ? { summon: "special", when: one([undefined, "no_own_monsters", "only_opponent_monsters"]), consume: one(["send_to_graveyard", "banish", "shuffle_into_deck"]),
+      materials: Array.from({ length: roll(3) }, () => ({ zone: one([undefined, "hand", "monster", "graveyard"]), race: maybe(3, () => one(RACES)) })) } : null;
+  const card = { id: id(n), name: "Random " + n, description: "", archetypes: some(ARCHETYPES, 3), atk: 100 * roll(31), def: 100 * roll(31), token: token || undefined,
+    head: [["", "monster", "spell", "trap"].indexOf(type), ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"].indexOf(subtype), type === "monster" ? 1 + roll(20) : 0, type === "monster" ? 1 + roll(6) : 0, type === "monster" ? level : 0,
+      { main: 1, fusion: 2, ritual: 4 }[category], category === "main" ? (own ? one([0, 1, 3]) : 0) : 3, 0] };
+  if (type !== "monster") { card.atk = card.def = 0; card.head[5] = 0; }
+  if (own) list.push([W.SUMMONS[own.summon].file, W.normalizeSummon(own)]);
+  const rules = type === "monster" && roll(4) === 0 ? some(W.RULES.map((r) => r.key), 6) : [];
+  if (rules.length) list.push([W.RULES_FILE, W.normalizeRules(kind, rules)]);
+  const effects = type === "monster" ? roll(4) : 1 + roll(2);
+  for (let i = 0; i < effects; i++) list.push(["effect-" + "abcd"[i] + ".lua", effect(kind)]);
+  card.scripts = list.map(([name, r]) => [name, new TextEncoder().encode(W.build(r))]);
+  return { card, list };
+}
+const cards = [], report = [];
+let refused = 0;
+const monsters = new Set(Array.from({ length: COUNT }, (_, n) => id(n)));
+while (cards.length < COUNT) {
+  const { card, list } = make(cards.length);
+  const why = [GC.refusal(card, monsters), ...GC.effects(card).problems, ...GC.summoning(card, monsters).problems].filter(Boolean);
+  if (why.length) { if (++refused > 200 * COUNT) throw new Error("almost every card is refused: " + why.join()); continue; }
+  if (process.argv[5] === "lua") card.scripts = list.map(([name, r]) => [name, new TextEncoder().encode(r.program ? W.build(r).replace(/^.*\n/, "") : W.build(r))]);
+  report.push({ slot: cards.length, id: card.id, head: card.head, atk: card.atk, def: card.def, scripts: list.map(([name, r]) => name + ": " + (r.program ? W.describe(r) : JSON.stringify(r))), recipes: list.map((x) => x[1]) });
+  cards.push({ slot: cards.length, card, picture: picture(78, 78), strip: picture(96, 12), medium: picture(64, 64), small: picture(22, 30) });
+}
+fs.writeFileSync(process.argv[2], GC.build(cards));
+fs.writeFileSync(process.argv[2] + ".json", JSON.stringify(report, null, 1));
+console.log(cards.length + " cards, " + refused + " refused");

@@ -33,18 +33,20 @@ def run(*args, **kw):
     return subprocess.run([str(a) for a in args], check=True, capture_output=True, text=True, **kw)
 
 
-def build(out):
+def build(out, test="duel_test.c"):
     if not all(map(shutil.which, ("gcc", "ld", "nm"))) or "elf_i386" not in run("ld", "-V").stdout:
         return None
     game = [*sorted((ROOT / "src/libduel_eng").glob("*.c")), *(ROOT / "src/BOOT" / n for n in ("card_db.c", "card_groups.c", "inv.c"))]
     jobs = [(s, ["-std=gnu89", "-DNON_MATCHING", f"-I{ROOT / 'include'}"]) for s in game]
     shim = f"-I{ROOT / 'tests/game-cards/shim'}"
     jobs.append((ROOT / "platform/pc/cards.c", ["-std=gnu99", shim, "-iquote", ROOT / "include"]))
-    jobs.append((HERE / "duel_test.c", ["-std=gnu99", "-Wall", "-Werror=implicit-function-declaration", shim, "-iquote", ROOT / "include"]))
-    # Lua and the scripts written by hand: the system's headers, libc32/ for what a 32-bit C library would give
-    lua = ["-std=gnu99", "-fbuiltin", "-U_FORTIFY_SOURCE", f"-I{HERE / 'libc32'}", "-isystem", f"/usr/include/{run('gcc', '-print-multiarch').stdout.strip()}"]
+    jobs.append((HERE / test, ["-std=gnu99", "-Wall", "-Werror=implicit-function-declaration", shim, f"-I{ROOT / 'platform/lab'}", "-iquote", ROOT / "include"]))
+    if test != "duel_test.c":
+        jobs.append((ROOT / "platform/lab/lab.c", jobs[-1][1]))
+    # Lua and the scripts written by hand: the system's headers, platform/lab/libc32/ for what a 32-bit C library would give
+    lua = ["-std=gnu99", "-fbuiltin", "-U_FORTIFY_SOURCE", f"-I{ROOT / 'platform/lab/libc32'}", "-isystem", f"/usr/include/{run('gcc', '-print-multiarch').stdout.strip()}"]
     jobs.append((ROOT / "platform/pc/card_script.c", [*lua, "-iquote", ROOT / "include", f"-I{ROOT / 'third_party/lua/src'}", f"-I{ROOT / 'duel/lua/vm-native'}"]))
-    jobs.append((HERE / "libc32/libc.c", ["-std=gnu99"]))
+    jobs.append((ROOT / "platform/lab/libc32/libc.c", ["-std=gnu99"]))
     with tempfile.TemporaryDirectory() as tmp:
         with ThreadPoolExecutor() as pool:
             objects = [f"{tmp}/{i}.o" for i in range(len(jobs))]

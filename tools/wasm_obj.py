@@ -68,7 +68,8 @@ class Sym:
 class WasmObj:
     def __init__(self, path):
         self.path = path
-        b = open(path, "rb").read()
+        with open(path, "rb") as f:
+            b = f.read()
         if b[:8] != b"\0asm\1\0\0\0":
             raise ValueError(f"{path}: not a wasm object")
         self.sections = []   # (id, name or None, payload)
@@ -212,7 +213,8 @@ class WasmObj:
                 continue
             body = (estr(name) if sid == 0 else b"") + payload
             out += bytes([sid]) + enc(len(body)) + body
-        open(path or self.path, "wb").write(out)
+        with open(path or self.path, "wb") as f:
+            f.write(out)
 
     # ---- function signatures
     def _types(self):

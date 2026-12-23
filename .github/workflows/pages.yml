@@ -4,7 +4,7 @@ name: Progress site
 on:
   push:
     branches: [main]
-    paths: [site/**, docs/duel-engine/BACKLOG.csv, docs/duel-engine/SUBTASKS.csv, tools/taskgraph.py, tools/progress_site.py, tools/test_feature_map.js, tools/feature_workflow.py, docs/features/**, docs/duel-engine/LUA-GUIDE.md, .github/workflows/pages.yml, 'duel/**']
+    paths: [site/**, docs/duel-engine/BACKLOG.csv, docs/duel-engine/SUBTASKS.csv, tools/taskgraph.py, tools/progress_site.py, tools/test_feature_map.js, tools/feature_workflow.py, docs/features/**, docs/duel-engine/LUA-GUIDE.md, .github/workflows/pages.yml, 'duel/**', 'platform/lab/**', 'platform/pc/card*.c', 'platform/web/ui/lib/game_cards.js', 'src/libduel_eng/**', 'include/**', 'tools/lab_build.py', 'tools/wasm_link.py', 'tools/wasm_obj.py']
   issues:
     types: [opened, edited, closed, reopened, assigned, unassigned, labeled]
   workflow_run:            # a PR was checked: runs on main, so it may publish

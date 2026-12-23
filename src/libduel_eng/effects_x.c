@@ -696,6 +696,11 @@ int duel_088C97F0(DuelAct*, unsigned int, int, int, int);
 void duel_0884CC68(int k);
 void duel_088C87A8(unsigned int p, int z, unsigned short id, unsigned short a, unsigned short b);
 void duel_088AFD5C();
+#ifdef __MWERKS__
+#define EVENT_WORD(ev) ev
+#else
+#define EVENT_WORD(ev) (*(unsigned int *)&(ev)) /* the definition takes a word: wasm passes a struct by its address */
+#endif
 
 /* steps of a card that turns up to three monsters of its player face down and back (the change of each is
    sent as event 8, 9 or 11) */
@@ -789,11 +794,11 @@ int duel_08888ED0(DuelAct *a, int b)
                         k = 0xB;
                     }
                     if (k) {
-                        duel_088AFD5C((unsigned short)k, ev);
+                        duel_088AFD5C((unsigned short)k, EVENT_WORD(ev));
                     }
                 }
             } else {
-                duel_088AFD5C(8, ev);
+                duel_088AFD5C(8, EVENT_WORD(ev));
             }
         }
         duel_088C7CF0();

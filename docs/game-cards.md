@@ -72,9 +72,24 @@ An effect for both players' turns can start in your Main Phase and answer what t
 by itself at those moments; at the others (a phase begins, your own card is activated) it asks only while you hold the confirm button, as
 it does for its own cards. It does not work while damage is calculated.
 
-The test duels of the editor's page play only the simplest of these effects; the others they accept and skip.
+The card editor plays them, see [Test duels](#test-duels).
 
 A script written by hand in Lua works too, see [its limits](custom-card-primitives.md#scripts-written-by-hand-p22). The complete list of what an effect can do is in [custom-card-primitives.md](custom-card-primitives.md).
+
+### Test duels
+
+*Try* on a card, or *Run the duels*, plays whole duels in the editor's page with the duel engine of the original game: the same code (`src/libduel_eng`,
+`platform/pc/cards.c`, `platform/pc/card_script.c`) as a wasm module, without a disc. Two robots do what the rules allow, by chance. The page says in how many duels a
+card reached the field and was activated, reports the scripts that fail with file and line, and shows a duel in words.
+
+- There are only your cards, the training cards that complete the deck and the Tokens of the game. What needs another card of the game cannot be tried: a borrowed effect,
+  a Fusion Material by number.
+- Nothing is drawn: a duel that works here can still have a wrong picture or text in the game. The computer player is not the game's either.
+- The same number is the same duel, for the same cards.
+
+`platform/lab` is the program, `tools/lab_build.py` builds it. `tests/game-duel/test_random_duels.py` plays duels with cards made by chance from everything the form
+offers: every card stays in one place, the wasm module and an i386 program play the same duel, and so do the choices of the form and their Lua.
+`RANDOM_DUELS=300` tries 300 sets of 60 cards.
 
 ### Tokens
 
@@ -87,7 +102,7 @@ The Token uses one of the 120 places for cards. It is not in the collection, so 
 *Which Token* also has the 19 Tokens of the game, such as the Sheep of Scapegoat or the Ojama Tokens: with the game's picture, values and rules (an Ojama Token still does
 300 damage when it is destroyed, the Metal Fiend Token still asks for life points). Tokens with more pictures come one of each. Those that copy another
 monster are missing, because without it they have no values. Without a Token card the action takes type, attribute, Level, ATK and DEF, and the Token looks like the game's. An effect whose Token card is not installed cannot start; the
-page says so when the patch is added. The test duels of the editor's page skip this action.
+page says so when the patch is added.
 
 ### Rules and rarity
 

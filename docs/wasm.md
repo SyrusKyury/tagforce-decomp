@@ -42,6 +42,10 @@ sem mexer em `src/`.
 - `__start_hmd_<m>`/`__stop_*` (reset do `.data` do gmodule em `module.c`) não existem no wasm-ld: emitir rótulos de início/fim.
 - `host_link.py` usa `objcopy --weaken/--globalize/--redefine-sym` e `ld -r --defsym`; o `llvm-objcopy` não cobre tudo em objetos wasm.
 
+- Uma struct passada por valor viaja como endereço, mesmo de 4 bytes: se a função declara `unsigned int`, recebe o endereço. O gcc i386 e o PSP passam
+  a palavra. `duel_088AFD5C` recebia eventos errados por isso (`EVENT_WORD` em `duel_draws.c` e `effects_x.c`); `tests/game-duel/test_random_duels.py`
+  compara duelos inteiros entre i386 e wasm.
+
 ## Estado atual (2026-12-21)
 
 O port roda no navegador até a história (título, menu, nome, campo, diálogos). Pendente: áudio (dispositivo nulo),

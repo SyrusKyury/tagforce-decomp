@@ -1,4 +1,4 @@
-/* What Lua (platform/pc/card_script.c) needs of a C library, for a program without one: i386, and only as good as the tests need. */
+/* What Lua (platform/pc/card_script.c) needs of a C library, for a program without one: i386 and wasm32, and only as good as scripts of cards need. */
 typedef unsigned long size;
 typedef unsigned long long u64;
 typedef long long i64;
@@ -61,10 +61,19 @@ double frexp(double x, int *e) { *e = 0; if (x == 0) return 0; while (x >= 1 || 
 #define NONE(name) double name(double x) { return 0; }
 NONE(sin) NONE(cos) NONE(tan) NONE(asin) NONE(acos) NONE(exp) NONE(log) NONE(log2) NONE(log10) NONE(sqrt)
 double atan2(double x, double y) { return 0; }
+#ifdef __wasm__                              /* gcc has these of its own */
+int abs(int n) { return n < 0 ? -n : n; }
+double fabs(double x) { return x < 0 ? -x : x; }
+double ldexp(double x, int e) { for (; e > 0; e--) x *= 2; for (; e < 0; e++) x /= 2; return x; }
+#define WIDEST double                        /* long double is software there; lua_wasm.h asks for this one */
+#define strtold lab_strtod
+#else
+#define WIDEST long double
+#endif
 
-long double strtold(const char *s, char **end)
+WIDEST strtold(const char *s, char **end)
 {
-    long double v = 0, part = 1;
+    WIDEST v = 0, part = 1;
     const char *from = s;
     int minus, digits = 0;
 
@@ -115,8 +124,10 @@ int vsnprintf(char *out, size room, const char *f, va_list ap)
     return (int)n;
 }
 
+#ifdef __i386__
 /* ebx, esi, edi, ebp, esp and where to go on */
 __asm__(".text\n.globl _setjmp\n_setjmp:\n mov 4(%esp), %eax\n mov %ebx, (%eax)\n mov %esi, 4(%eax)\n mov %edi, 8(%eax)\n mov %ebp, 12(%eax)\n"
         " lea 4(%esp), %ecx\n mov %ecx, 16(%eax)\n mov (%esp), %ecx\n mov %ecx, 20(%eax)\n xor %eax, %eax\n ret\n"
         ".globl longjmp\nlongjmp:\n mov 4(%esp), %edx\n mov 8(%esp), %eax\n mov (%edx), %ebx\n mov 4(%edx), %esi\n mov 8(%edx), %edi\n mov 12(%edx), %ebp\n"
         " mov 16(%edx), %esp\n jmp *20(%edx)\n");
+#endif

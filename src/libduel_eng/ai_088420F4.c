@@ -1,5 +1,5 @@
 // @range 0x088420F4-0x08842C24
-/* Computer player: step machine of the standby phase (cards that act at the start of the turn, then the check tables). */
+/* Step machine of the End Phase, phase 5 (cards that count turns, then the check tables). */
 #include "duel.h"
 #ifndef __MWERKS__
 #include "host_cards.h"
@@ -90,7 +90,7 @@ int duel_088420F4(void)
         DSTEP++;
         duel_w_08919604 = 0;
         duel_w_08919608 = 0;
-    case 3: /* own cards with a standby effect */
+    case 3: /* own cards with an End Phase effect */
         for (; duel_w_08919608 < 10; duel_w_08919608++) {
             z = duel_w_08919608;
             id = field_get_card(p, z);
@@ -236,7 +236,7 @@ int duel_088420F4(void)
         DSTEP = 10;
     case 10:
 #ifndef __MWERKS__
-        host_end_phase = 0; /* the player's own cards, include/host_effects.h; of both players, each says in whose turn */
+        host_end_phase = 1; /* the player's own cards, include/host_effects.h; of both players, each says in whose turn */
         for (; duel_w_08919608 < 22; duel_w_08919608++) {
             q = p ^ duel_w_08919608 / 11;
             z = duel_w_08919608 % 11;

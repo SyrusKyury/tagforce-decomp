@@ -161,7 +161,7 @@ int host_card_from(int id, int place);
 unsigned int host_card_effect(int id, int moment);
 /* One of its programs has the action. */
 int host_card_has_verb(int id, int verb);
-/* The End Phase has the same kind of trigger as the Standby Phase: the step machine of the end phase says which one is on. */
+/* The End Phase has the same kind of trigger as the Standby Phase: the step machine of each phase (ai_088451E8.c, ai_088420F4.c) says which one is on. */
 extern int host_end_phase;
 /* Effect i of the card (0..HOST_EFFECTS-1), for the continuous ones, which add up. */
 const unsigned char *host_card_program_at(int id, int i);

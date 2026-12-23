@@ -253,10 +253,11 @@
     const words = [kindLine(c), ...(c.head[0] === 1 ? [`ATK ${stat(c.atk)}  DEF ${stat(c.def)}`] : []), ...(c.description ? [c.description] : [])].join("\n");
     return make("article", { className: "tile" }, face,
       make("div", { className: "name" }, make("h3", { textContent: c.name, title: c.name }),
+        ...(state.state === "problem" || c.token ? [] : [make("button", { type: "button", className: "ghost try", textContent: "Try", ariaLabel: "Try " + c.name + " in a duel", onclick: () => tryCard(c.id) })]),
         ...(patch ? [make("button", { type: "button", className: "ghost", textContent: "Edit", ariaLabel: "Edit " + c.name, onclick: () => edit(patch, c.id) })] : [])),
       make("p", { className: "sr", textContent: words }),
       ...(state.state === "problem" ? [make("p", { className: "badge bad", textContent: "Cannot be played" }), make("p", { className: "problem muted", textContent: state.why })]
-        : [make("p", { className: "badge good", textContent: "Ready" }), ...(c.token ? [make("p", { className: "problem muted", textContent: "A Token: an effect puts it on the field" })] : state.state === "extra" ? [make("p", { className: "problem muted", textContent: "Test duels do not use the extra deck yet" })] : [])]));
+        : [make("p", { className: "badge good", textContent: "Ready" }), ...(c.token ? [make("p", { className: "problem muted", textContent: "A Token: an effect puts it on the field" })] : [])]));
   }
 
   /* The cards of the patches that are on, as they are after merging: [card, artwork, patch]. */
@@ -275,13 +276,20 @@
     $("none").hidden = patches.length > 0;
     merged = null;
     $("result").textContent = "";
-    $("errors").hidden = $("last").hidden = true;
+    $("errors").hidden = $("last").hidden = $("used").hidden = $("watch").hidden = true;
+    game = null;
     if (cards.length) {
       const all = TFPatch.merge([sample, ...patches.filter((p) => p.on).map((p) => p.opened.catalog)]);
       try { states = check(all.bytes, all.count); merged = all.bytes; } catch (e) { states = {}; say("The engine refused the cards: " + e.message, true); }
     }
     $("cards").replaceChildren(...cards.map(([c, art, p]) => tile(c, art, states[c.id] || { state: "problem", why: "not checked" }, folderOf(p.files, c.id) === null ? null : p)));
-    $("run").disabled = busy || !cards.some(([c]) => !c.token && (states[c.id] || {}).state === "deck");
+    canRun();
+  }
+  const original = () => $("seats").value === "game";
+  function canRun() {
+    $("run").disabled = busy || !mine().some(([c]) => !c.token && (states[c.id] || { state: "problem" }).state !== "problem" && (original() || states[c.id].state === "deck"));
+    $("try-help").textContent = original() ? "Two robots play your cards in the duel engine of the original game. They do what the rules allow, by chance. A card effect that needs the disc's own cards is left out."
+      : "The computer plays both sides with your cards in the new engine and reports every script that fails. Effects made with the choices do nothing there.";
   }
 
   // ---- duels
@@ -292,7 +300,100 @@
     return deck;
   }
 
+  /* The duels of the original game (lab_duel.js). The engine is a file of its own that arrives after the page. */
+  let game = null, gameModule = null;
+  async function openGame() {
+    if (game) { return game; }
+    for (let i = 0; typeof TF_LAB === "undefined"; i++) { if (i > 300) { throw new Error("the duel engine of the game did not load"); } await new Promise((r) => setTimeout(r, 100)); }
+    gameModule = gameModule || await WebAssembly.compile(Uint8Array.from(atob(TF_LAB), (c) => c.charCodeAt(0)));
+    const likes = Object.assign({}, ...patches.filter((p) => p.on).map((p) => p.opened.like));
+    game = TFTry.open(gameModule, mine().filter(([c]) => states[c.id].state !== "problem").map(([c]) => ({ ...c, like: likes[c.id] || 0 })));
+    return game;
+  }
+
+  /* Plays duels and shows, for each card, whether it came into play and what it did. focus: a card to look for, then as many duels as it takes. */
+  async function runGame(rounds, fill, focus) {
+    const g = await openGame(), errors = new Map(), seen = new Map(g.cards.map((c) => [c.id, { card: c, played: 0, used: 0, first: 0, firstUse: 0 }]));
+    let endless = 0, n = 0;
+    const found = () => { const s = seen.get(focus); return s && (g.uses(focus) ? s.firstUse : s.first); };
+    while (n < rounds && !(focus && found())) {
+      n++;
+      if (n % 3 === 1) { $("result").textContent = focus ? `Looking for a duel with this card: ${n}…` : `Duel ${n} of ${rounds}…`; await new Promise((r) => setTimeout(r)); }
+      const duel = g.play(n, { fill, focus });
+      if (duel.result === "endless") { endless++; }
+      if (duel.result === "wrong") { errors.set("the duel stopped: " + duel.why, (errors.get("the duel stopped: " + duel.why) || 0) + 1); }
+      new Set(g.console().split("\n").filter(Boolean)).forEach((line) => { const why = line.replace(/^cards: /, ""); errors.set(why, (errors.get(why) || 0) + 1); });
+      duel.played.forEach((id) => { const s = seen.get(id); if (s) { s.played++; s.first = s.first || n; } });
+      duel.used.forEach((id) => { const s = seen.get(id); if (s) { s.used++; s.firstUse = s.firstUse || n; } });
+    }
+    const left = g.refused.filter(([name]) => !focus || name === seen.get(focus)?.card.name || !seen.has(focus)).map(([name, why]) => make("li", { textContent: `${name}: ${why}` })), show = (id, at) => watch(g, at, { fill, focus }, id);
+    const rows = [...seen.values()].filter((s) => !focus || s.card.id === focus).map((s) => {
+      const acts = g.uses(s.card.id), at = s.firstUse || s.first, see = make("button", { type: "button", className: "ghost", textContent: "Watch", ariaLabel: `Watch a duel with ${s.card.name}`, disabled: !at, onclick: () => show(s.card.id, at) });
+      return make("tr", {}, make("th", { scope: "row", textContent: s.card.name }), make("td", { textContent: s.played ? plural(s.played, "duel") : "never" }),
+        make("td", { textContent: s.used ? plural(s.used, "duel") : acts ? "never" : "nothing to activate", className: acts && !s.used ? "bad" : "" }), make("td", {}, see));
+    });
+    $("used").replaceChildren(...(focus ? [] : [make("table", {}, make("thead", {}, make("tr", {}, ...["Card", "On the field", "Activated", ""].map((t) => make("th", { scope: "col", textContent: t })))), make("tbody", {}, ...rows))]),
+      ...(left.length ? [make("p", { className: "muted", textContent: "Not everything can be tried here:" }), make("ul", { className: "notes" }, ...left)] : []));
+    $("used").hidden = focus && !left.length;
+    const at = focus && (found() || (seen.get(focus) || {}).first);
+    $("result").textContent = errors.size ? `${plural(n, "duel")} played, with these mistakes:` : focus && !found() ? `${plural(n, "duel")} played, and the card ${at ? "never used an effect. Look at its condition and cost, or at the cards it needs." : "never reached the field. Are the cards it needs here?"}`
+      : focus ? "" : `${plural(n, "duel")} played, nothing went wrong.` + (endless ? ` ${plural(endless, "duel")} did not end: effects kept starting each other, or nobody took damage.` : "");
+    $("result").className = errors.size || (focus && !found()) ? "bad" : "good";
+    if (at) { show(focus, at); }
+    return errors;
+  }
+
+  /* A duel in words, from the first line about the card. */
+  function watch(g, n, options, id) {
+    const box = $("watch"), name = (g.cards.find((c) => c.id === id) || {}).name || "", list = make("ol", { className: "duel", tabIndex: 0, ariaLabel: "What happened" });
+    let turn = null, first = null;
+    g.lines(g.play(n, options)).forEach((l) => {
+      const li = make("li", { className: l.kind }), about = l.ids.includes(id);
+      l.text.split(/([\u0001][^\u0002]*[\u0002])/).forEach((part) => li.append(part[0] === "\u0001" ? make("b", { textContent: part.slice(1, -1) }) : part));
+      if (about) { li.classList.add("mine"); const says = l.use ? 3 : / draws /.test(l.text) ? 1 : 2; if (!first || says > first.says) { first = { li, says }; } }
+      if (l.kind === "turn" || !turn) { turn = make("ol", {}); list.append(make("li", {}, make("h4", { textContent: l.kind === "turn" ? l.text : "The first hands" }), turn)); if (l.kind === "turn") { return; } }
+      turn.append(li);
+    });
+    g.console();                                       // the same mistakes again
+    box.replaceChildren(make("header", {}, make("h3", { textContent: `${name}, duel ${n}` }), make("button", { type: "button", className: "ghost", textContent: "Another", onclick: () => again(g, n, options, id) }),
+      make("button", { type: "button", className: "ghost", textContent: "Close", onclick: () => { box.hidden = true; } })), list);
+    box.hidden = false;
+    if (first) { list.scrollTop = first.li.offsetTop - list.offsetTop - list.clientHeight / 3; }
+    box.scrollIntoView({ block: "nearest" });
+  }
+  function again(g, n, options, id) {
+    for (let k = n + 1; k < n + 100; k++) { const d = g.play(k, options); if ((g.uses(id) ? d.used : d.played).has(id)) { watch(g, k, options, id); return; } }
+    $("result").textContent = "No other duel with this card in the next 100.";
+  }
+
+  async function locking(work) {
+    const locked = [...document.querySelectorAll("main input, main button, main select")].filter((e) => !e.disabled);
+    let errors = new Map();
+    busy = true;
+    locked.forEach((e) => { e.disabled = true; });
+    $("errors").hidden = $("last").hidden = $("used").hidden = $("watch").hidden = true;
+    $("result").className = "";
+    try { errors = await work(); } catch (e) {
+      game = null;
+      $("result").textContent = "The engine stopped: " + (e.message || e);
+      $("result").className = "bad";
+    } finally {
+      busy = false;
+      locked.forEach((e) => { e.disabled = false; });
+      canRun();
+    }
+    $("errors").replaceChildren(...[...errors].map(([why, times]) => make("li", { textContent: `${why} (${plural(times, "duel")})` })));
+    $("errors").hidden = !errors.size;
+  }
+  const amount = () => { const n = Math.min(500, Math.max(1, Math.floor(Number($("rounds").value)) || 1)); $("rounds").value = n; return n; };
+  function tryCard(id) {
+    $("seats").value = "game";
+    $("try-section").scrollIntoView({ block: "start" });
+    return locking(() => runGame(150, true, id));
+  }
+
   async function run() {
+    if (original()) { await locking(() => runGame(amount(), $("fill").checked, null)); return; }
     const ids = mine().filter(([c]) => !c.token && states[c.id].state === "deck").map(([c]) => c.id), bytes = merged;
     const rounds = Math.min(500, Math.max(1, Math.floor(Number($("rounds").value)) || 1)), seats = Number($("seats").value), fill = $("fill").checked;
     const errors = new Map(), locked = document.querySelectorAll("main input, main button, main select");
@@ -343,6 +444,7 @@
     addFiles(good);
   });
   $("run").onclick = run;
+  $("seats").onchange = canRun;
   $("new").onclick = () => edit(null, null);
 
   (async () => {

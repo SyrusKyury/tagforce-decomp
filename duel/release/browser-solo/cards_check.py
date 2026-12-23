@@ -573,6 +573,22 @@ def editor(page, tmp):
     click("#e-delete")
     wait("!document.getElementById('cards').textContent.includes('Lampo')")
     page.expect("one card can be deleted", 'Volpe "Rossa"' in page.text("#cards"))
+
+    # an effect of the choices, seen in a duel of the original game
+    click("#new")
+    fill("e-name", "Pastore")
+    click("#e-add")
+    choose(0, "timing", "end_phase")
+    choose(0, "cost.kind", "discard")
+    choose(0, "do.0.verb", "nothing")
+    click("#e-form button[type=submit]")
+    wait("document.getElementById('cards').textContent.includes('Pastore')")
+    ev("[...document.querySelectorAll('#cards button')].find(b => b.ariaLabel === 'Try Pastore in a duel').click()")
+    wait("!document.getElementById('watch').hidden")
+    duel = page.text("#watch")
+    page.expect("Try shows the effect of a card in a duel", "uses Pastore" in duel and "End Phase" in duel and page.text("#result") == "", page.text("#result") + duel[:200])
+    page.shot("try.png")
+    page.shot("try-phone.png", 390, 844)
     click("#patches button", "Remove")
     wait("document.getElementById('patches-section').hidden")
 
@@ -595,6 +611,12 @@ def scenario(page, files):
     page.expect("the deck is completed to 20 cards", "usable_cards 20\n" in page.text("#out"), page.text("#out"))
     result = page.duels(5, 4)
     page.expect("Tag duels run clean", result == "5 duels played, no script failed." and "seats 4" in page.text("#out"), result)
+    result = page.duels(12, "game")
+    page.expect("duels in the original game's engine run clean", result == "12 duels played, nothing went wrong.", result + page.text("#errors"))
+    page.expect("the table says which cards came into play", "Quiet Golem" in page.text("#used") and "duels" in page.text("#used") and "nothing to activate" in page.text("#used"), page.text("#used"))
+    page.cdp.eval("[...document.querySelectorAll('#used button')].find(b => !b.disabled).click()")
+    page.expect("a duel can be read, turn by turn, with the card marked", cdp_check.wait_for(page.cdp, "document.querySelectorAll('#watch h4').length > 3 && document.querySelector('#watch .mine b') !== null"), page.text("#watch")[:300])
+    page.shot("duel-game.png")
     page.shot("cards.png")
     page.shot("cards-phone.png", 390, 844)
 
@@ -612,6 +634,8 @@ def scenario(page, files):
     page.pick(files["late"])
     result = page.duels(20)
     page.expect("a script that fails in a duel is reported with its line", "mistakes" in result and "effect-late.lua:3:" in page.text("#errors"), page.text("#errors"))
+    result = page.duels(20, "game")
+    page.expect("the original game reports it too", "mistakes" in result and "effect-late.lua:3" in page.text("#errors"), result + page.text("#errors"))
     page.pick(files["folder"], "#folder")
     page.expect("the folder of one card is a patch too", "Lone Wyrm" in page.text("#cards") and "one card" in page.text("#patches"), page.text("#patches"))
     message = page.pick(files["compiled"])
@@ -646,6 +670,9 @@ def main(argv):
             site.mkdir()
             build_demo.copy_pages(site)
             (site / "solo.js").write_text(SHIM, encoding="utf-8")
+            if not build_demo.build_lab(site):
+                print("NOT RUN: no clang and wasm-ld with wasm32 for the duels of the original game")
+                return 2
         else:
             ok, err = build_demo.build(site, env)
             if not ok:

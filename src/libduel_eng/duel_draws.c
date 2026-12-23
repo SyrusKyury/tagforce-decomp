@@ -22,6 +22,11 @@ int duel_find_effect_card(unsigned int p, int id, int z);
 void duel_088C448C(int p, int a);
 int duel_088C4730(unsigned int, int, int, int);
 void duel_088AFD5C();
+#ifdef __MWERKS__
+#define EVENT_WORD(ev) ev
+#else
+#define EVENT_WORD(ev) (*(unsigned int *)&(ev)) /* the definition takes a word: wasm passes a struct by its address */
+#endif
 
 void duel_088C01F8(unsigned int p, int id, int a);
 int duel_088C5510(unsigned int p, int n, int f);
@@ -294,7 +299,7 @@ void duel_088C5424(unsigned int p, int n)
             duel_cmd((p ? 0x8000 : 0) | 0x24, n, 4, 0);
             ev.player = p;
             ev.n = n;
-            duel_088AFD5C(0x11, ev);
+            duel_088AFD5C(0x11, EVENT_WORD(ev));
             duel_088C01F8(p, 0x144D, 1);
         }
     }
@@ -337,7 +342,7 @@ int duel_088C5510(unsigned int p, int n, int f)
         ev.player = p;
         ev.b10 = f != 0;
         ev.uid = CARD_UID(*c);
-        duel_088AFD5C(0x19, ev);
+        duel_088AFD5C(0x19, EVENT_WORD(ev));
         if (any) {
             int id = c->id;
 
@@ -521,7 +526,7 @@ void duel_088C5E78(unsigned int p, unsigned int n, int x, int y)
                 }
             }
         }
-        duel_088AFD5C(0x1C, ev);
+        duel_088AFD5C(0x1C, EVENT_WORD(ev));
     }
     duel_088C7CF0();
 }
@@ -590,7 +595,7 @@ void duel_088C626C(unsigned int p, unsigned int uid, int x)
             }
         }
     }
-    duel_088AFD5C(0x1C, ev);
+    duel_088AFD5C(0x1C, EVENT_WORD(ev));
 }
 
 /* sends the cards named like id of p from zone D (his own) and zone C to the graveyard (only the first one
@@ -901,7 +906,7 @@ void duel_088C6BC8(unsigned int p, int z, int i, DuelCard *c, int x)
         duel_0884F30C((o << 31 & 0x80000000 | 0x3C4E0000) | (id & 0xFFFF), CARD_UID(*c), *(int *)&ev);
 #endif
     }
-    duel_088AFD5C(0x1E, ev);
+    duel_088AFD5C(0x1E, EVENT_WORD(ev));
     }
 }
 #endif
@@ -949,7 +954,7 @@ int duel_088C7548(unsigned int p, int i, int set)
         ev.s_b15 = 0;
         ev.s_b16 = 0;
         ev.s_b17 = 0;
-        duel_088AFD5C(10, ev);
+        duel_088AFD5C(10, EVENT_WORD(ev));
     }
     return z;
 }

@@ -1,6 +1,6 @@
 // @range 0x088451E8-0x08846498
 // @rodata 0x08907F54-0x08907F70
-/* Computer player: step machine of the end phase (check tables, cards that pay or keep a cost, end-of-turn effects). */
+/* Step machine of the Standby Phase, phase 1 (check tables, cards that pay or keep a cost, cards that count turns). */
 #include "duel.h"
 #ifndef __MWERKS__
 #include "host_cards.h"
@@ -104,7 +104,7 @@ int duel_088451E8(void)
         duel_w_08919604 = 0;
         duel_w_08919608 = 0;
         return 0;
-    case 1: /* the end-phase check tables */
+    case 1: /* the check tables */
         for (k = 0; k < 4; k++) {
             if (duel_ai_checks_08907F44[k](p) == 0) {
                 return 0;
@@ -117,7 +117,7 @@ int duel_088451E8(void)
             duel_w_08919608 = 0;
         }
 #ifndef __MWERKS__
-        host_end_phase = 1; /* the player's own cards, include/host_effects.h; of both players, each says in whose turn */
+        host_end_phase = 0; /* the player's own cards, include/host_effects.h; of both players, each says in whose turn */
         for (; duel_w_08919608 < 22; duel_w_08919608++) {
             q = p ^ duel_w_08919608 / 11;
             z = duel_w_08919608 % 11;

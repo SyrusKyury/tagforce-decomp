@@ -1,79 +1,10 @@
 /* The player's own cards in the game's duel engine: see build.py. duel_test CARDS_FILE ; the cards are made by cards.js. */
-#include <fcntl.h>
-#include <string.h>
-#include <unistd.h>
 #include "duel.h"
 #include "card_db.h"
 #include "host_cards.h"
 
-/* ---- the system */
-static int sys(int n, int a, int b, int c)
-{
-    int r;
-
-    __asm__ volatile("int $0x80" : "=a"(r) : "a"(n), "b"(a), "c"(b), "d"(c) : "memory");
-    return r;
-}
-int open(const char *path, int flags, ...) { return sys(5, (int)path, flags, 0); }
-int read(int fd, void *p, unsigned long n) { return sys(3, fd, (int)p, n); }
-int close(int fd) { return sys(6, fd, 0, 0); }
-void *memcpy(void *d, const void *s, unsigned long n) { unsigned long i; for (i = 0; i < n; i++) ((char *)d)[i] = ((const char *)s)[i]; return d; }
-void *memset(void *d, int c, unsigned long n) { unsigned long i; for (i = 0; i < n; i++) ((char *)d)[i] = c; return d; }
-int strcmp(const char *a, const char *b)
-{
-    while (*a != 0 && *a == *b)
-        a++, b++;
-    return (unsigned char)*a - (unsigned char)*b;
-}
-int memcmp(const void *a, const void *b, unsigned long n)
-{
-    const unsigned char *x = a, *y = b;
-
-    for (; n; n--, x++, y++)
-        if (*x != *y) return *x - *y;
-    return 0;
-}
-int memcmp2(const void *a, const void *b, unsigned long n) { return memcmp(a, b, n); }
-static void say(const char *s) { int n = 0; while (s[n]) n++; sys(4, 1, (int)s, n); }
-static void number(int v) { char b[12]; int i = 11; unsigned u = v < 0 ? -v : v; b[i] = 0; do b[--i] = '0' + u % 10; while (u /= 10); if (v < 0) b[--i] = '-'; say(b + i); }
-static void stop(void) { sys(1, 1, 0, 0); }
-void unexpected(const char *name) { say("FAIL the engine called "); say(name); say("\n"); stop(); }
-/* blocks one after the other, each with its size and whether it is free; Lua gives back what it no longer needs */
-static struct Block { unsigned size, used; } heap[(24 << 20) / 8];
-void *__libc_malloc(unsigned long n)
-{
-    struct Block *b = heap, *end = heap + sizeof heap / sizeof *heap, *next;
-    unsigned want = (n + 15) / 8;                                   /* in blocks of 8 bytes, this one too */
-
-    if (b->size == 0) b->size = end - heap;
-    for (; b < end; b += b->size) {
-        while (!b->used && (next = b + b->size) < end && !next->used) b->size += next->size;
-        if (b->used || b->size < want) continue;
-        if (b->size > want) { next = b + want; next->size = b->size - want; next->used = 0; b->size = want; }
-        b->used = 1;
-        return b + 1;
-    }
-    return 0;
-}
-void __libc_free(void *p) { if (p) ((struct Block *)p - 1)->used = 0; }
-static void say(const char *s);
-static int talk;                                                  /* the console of the game: shown when the test is started with `4` */
-int fprintf(void *f, const char *s, ...) { (void)f; if (talk) { __builtin_va_list ap; __builtin_va_start(ap, s); for (; *s; s++) if (*s == '%') { s++; if (*s == 's') say(__builtin_va_arg(ap, char *)); else __builtin_va_arg(ap, int); } else { char c[2] = { *s, 0 }; say(c); } __builtin_va_end(ap); } return 0; }
-static char *cards_path;
-char *getenv(const char *name) { (void)name; return cards_path; }
-
-/* ---- what the rest of the game gives the engine */
-static unsigned char save[1 << 17];
-SysSave *sysstate_get(void) { return (SysSave *)save; }
-int sysvar_get_a8c(void) { return 0; }
-int sysvar_get_a98(void) { return 0; }
-int req_flag_get(int i) { (void)i; return 0; }                    /* no animation keeps the engine waiting */
-unsigned short *dlg_text(int i);
-static unsigned short words[256];
-unsigned short *wcscpy(unsigned short *d, const unsigned short *s) { (void)s; d[0] = 0; return d; }
-unsigned short *wcscat(unsigned short *d, const unsigned short *s) { (void)s; return d; }
-unsigned short *table_get_entry(void *t, int i) { (void)t; (void)i; return words; }
-unsigned short *sysmsg_get(int i) { (void)i; return words; }
+#include "system.h"
+#include "synthetic_disc.h"
 
 /* ---- the engine */
 extern int duel_player_type[2], duel_w_08919624, duel_w_08919630;
@@ -98,7 +29,7 @@ extern unsigned int duel_w_08919670;                                      /* and
 #define duel_ev_player duel_w_08919670
 unsigned int duel_0884C824(void);
 void duel_0884C7C0(int i);
-int duel_088420F4(void);                                                  /* the Standby Phase */
+int duel_088420F4(void);                                                  /* the End Phase */
 extern int (*duel_ai_checks_08907CE4[40])(unsigned int), (*duel_ai_checks_08907D84[32])(unsigned int), (*duel_ai_checks_08907E04[5])(unsigned int);
 void duel_08826000(unsigned int p, int z);                                /* Flip Summon */
 void duel_088C936C(unsigned int p, int z, int flip, int id, int opp);     /* an effect turns a card face-up */
@@ -212,7 +143,6 @@ static void settle(void)
     check("the engine comes to rest", idle, 3);
 }
 
-#define OLD 4700                    /* a monster without rules of its own: the test's disc gives it a row */
 static int next_uid[2];
 static DuelCard give(int p, int id)
 {
@@ -356,7 +286,7 @@ static int where_is(int p, int id) { int z; for (z = 0; z <= 10; z++) if (FIELD(
 static int nothing(unsigned int p) { (void)p; return 1; }
 int duel_rand(int n);
 void duel_effects_end_turn(void);
-static void standby(int p)
+static void end_phase(int p)
 {
     int i, n;
 
@@ -364,31 +294,31 @@ static void standby(int p)
     for (i = 0; i < 32; i++) duel_ai_checks_08907D84[i] = nothing;
     for (i = 0; i < 5; i++) duel_ai_checks_08907E04[i] = nothing;
     duel.turn_player = p;
-    duel.phase = 1;
+    duel.phase = 5;
     duel.unk37a4 = 0;
     for (n = 0; n < 1000 && duel_088420F4() == 0; n++) settle();
-    check("the Standby Phase ends", n < 1000, 1);
+    check("the End Phase ends", n < 1000, 1);
     settle();
 }
 
-int duel_088451E8(void);                                                  /* the End Phase */
+int duel_088451E8(void);                                                  /* the Standby Phase */
 extern int (*duel_ai_checks_08907E38[67])(unsigned int), (*duel_ai_checks_08907F44[4])(unsigned int);
 extern unsigned int duel_w_08919600, duel_w_08919604, duel_w_08919608;
-static void end_phase(int p)
+static void standby(int p)
 {
     int i, n;
 
     for (i = 0; i < 67; i++) duel_ai_checks_08907E38[i] = nothing;    /* the cards of the game */
     for (i = 0; i < 4; i++) duel_ai_checks_08907F44[i] = nothing;
     duel.turn_player = p;
-    duel.phase = 5;
+    duel.phase = 1;
     duel_w_08919600 = 1;
     duel_w_08919604 = duel_w_08919608 = 0;
     for (n = 0; n < 100 && duel_w_08919600 == 1; n++) {
         duel_088451E8();
         settle();
     }
-    check("the End Phase goes on", duel_w_08919600, 2);
+    check("the Standby Phase goes on", duel_w_08919600, 2);
 }
 
 enum { DAMAGE, DAMAGE_PER_GRAVE, DRAW_ANY_SUMMON, LP_BATTLE, DRAW_OPTIONAL, DESTROY_ALL, MANUAL_DAMAGE, ALWAYS, PLAIN, TWO, DESTROY_ONE, BANISH_ONE, BOUNCE, BOOST,
@@ -2520,32 +2450,6 @@ static void tests(void)
     summons();
     spells();
     quick();
-}
-
-/* ---- a disc with one card */
-static CardProp prop[2480];
-static CardIndex index_[2481];
-static unsigned int password[2480], dialogs[0x1000];
-static unsigned short sort[2480], genre[2480 * 3], int_id[2958], top[2], blank[2], first_name[] = u"Thestalos the Firestorm Monarch";
-
-static void disc(void)
-{
-    int i;
-
-    for (i = 0; i < 2958; i++) int_id[i] = 0;
-    int_id[OLD - 4000] = 2479;                                      /* the last row, so that the tables have their size */
-    prop[2479].unk0 = OLD; prop[2479].atk = 120; prop[2479].def = 80; prop[2479].in_game = 1;
-    prop[2479].kind = 1; prop[2479].level = 4; prop[2479].type = 1;
-    int_id[0x14F9 - 4000] = 2478;                                   /* the Token */
-    prop[2478].unk0 = 0x14F9; prop[2478].in_game = 1; prop[2478].kind = 3; prop[2478].level = 1; prop[2478].type = 2; prop[2478].attribute = 9;
-    int_id[0x154F - 4000] = 2477; int_id[0x1550 - 4000] = 2476; int_id[0x1551 - 4000] = 2475;
-    for (i = 2475; i < 2478; i++) { prop[i] = prop[2478]; prop[i].atk = 5; prop[i].def = 6; prop[i].unk0 = i == 2477 ? 0x154F : i == 2476 ? 0x1550 : 0x1551; }
-    card_db_ptr->prop = prop; card_db_ptr->index = index_; card_db_ptr->password = password; card_db_ptr->sort = sort;
-    card_db_ptr->genre = genre; card_db_ptr->int_id = int_id; card_db_ptr->top = top;
-    card_db_ptr->name = card_db_ptr->desc = card_db_ptr->dlg_text = (unsigned char *)blank;
-    card_db_ptr->name = (unsigned char *)first_name;                /* row 0 has it too, but no card has row 0 */
-    card_db_ptr->dlg_index = dialogs;
-    host_cards_install(card_db_ptr);
 }
 
 void start(int *stack)

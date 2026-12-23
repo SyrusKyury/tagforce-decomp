@@ -40,7 +40,7 @@ extra deck, `"ritual"` makes it a ritual monster. `subtype` is `continuous`, `eq
 `rarity` is `common`, `rare`, `super` or `ultra`, the four of the game. It only colors the name: silver for rare, gold for ultra.
 
 `copies` is how many a deck can have, as in the list of forbidden and limited cards: `0` forbidden, `1` limited, `2` semi-limited. Without it, 3.
-The deck editor of the game uses it; the test duels of the page do not.
+The deck editor of the game uses it; the test duels of the page put a forbidden card in the deck once.
 
 ```toml
 [summon]

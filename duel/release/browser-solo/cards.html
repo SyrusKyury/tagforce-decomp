@@ -134,6 +134,29 @@
   .settings > label:not(.check) { width: 130px; }
   .settings .check { min-height: var(--control); flex: 1 1 auto; }
   #errors { margin: 0; padding-left: 20px; }
+  .tile .name button + button { margin-left: -6px; }
+  .tile .name h3 { flex: 1; }
+  .tile .name { width: 100%; min-width: 0; }
+  .settings > label:has(#seats) { width: 210px; flex: 0 1 210px; min-width: 0; }
+  #used table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  #used :is(th, td) { text-align: left; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--border); font-weight: 400; overflow-wrap: anywhere; }
+  #used thead th { font-size: 13px; color: var(--muted-foreground); }
+  #used tbody th { font-weight: 500; }
+  #used td:last-child { width: 1%; padding-right: 0; }
+  #watch { display: grid; gap: 12px; }
+  #watch[hidden] { display: none; }
+  #watch > header { display: flex; align-items: center; gap: 8px; }
+  #watch > header h3 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .duel { max-height: 460px; overflow: auto; overscroll-behavior: contain; margin: 0; padding: 0 16px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); }
+  .duel, .duel ol { list-style: none; }
+  .duel ol { margin: 0; padding: 0; }
+  .duel h4 { position: sticky; top: 0; margin: 0 -16px; padding: 10px 16px 6px; background: var(--card); font-size: 14px; }
+  #watch .duel li { display: block; margin: 0; }
+  .duel ol li { padding: 3px 10px; font-size: 14px; line-height: 20px; border-left: 3px solid transparent; }
+  .duel ol li b { font-weight: 500; }
+  .duel .phase { font-size: 12.5px; color: var(--muted-foreground); padding-top: 8px; }
+  .duel .mine { background: var(--muted); border-left-color: var(--ring); }
+  .duel .end { font-weight: 600; }
   pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--muted); border-radius: var(--radius-md); padding: 12px 14px; overflow: auto; font: 12.5px/1.6 var(--mono); }
   summary { cursor: pointer; font-weight: 500; }
   details[open] > summary { margin-bottom: 16px; }
@@ -340,15 +363,17 @@
   </section>
 
   <section aria-labelledby="h-try" id="try-section" class="panel" hidden>
-    <header><div><h2 id="h-try">Test duels</h2><p>The computer plays both sides with your cards and reports every script that fails. It uses the new engine, not the original game.</p></div></header>
+    <header><div><h2 id="h-try">Test duels</h2><p id="try-help"></p></div></header>
     <div class="settings">
       <label>Duels<input id="rounds" type="number" min="1" max="500" value="50"></label>
-      <label>Players<select id="seats"><option value="2">2, solo</option><option value="4">4, Tag</option></select></label>
+      <label>Engine<select id="seats"><option value="game">The original game</option><option value="2">The new engine</option><option value="4">The new engine, Tag</option></select></label>
       <label class="check"><input id="fill" type="checkbox" checked>Complete the deck with example cards</label>
       <button id="run" type="button" class="main">Run the duels</button>
     </div>
     <p id="result" role="status"></p>
     <ul id="errors" class="bad" hidden></ul>
+    <div id="used" hidden></div>
+    <section id="watch" aria-label="A duel" hidden></section>
     <details id="last" hidden><summary>Last duel in detail</summary><pre id="out"></pre></details>
   </section>
 </main>
@@ -358,6 +383,9 @@
 <script src="sample_cards.js"></script>
 <script src="solo.js"></script>
 <script src="card_writer.js"></script>
+<script src="game_cards.js"></script>
+<script src="lab.js"></script>
+<script src="lab_duel.js"></script>
 <script src="card_sheet.js"></script>
 <script src="card_face.js"></script>
 <script src="lua_api.js"></script>
@@ -365,5 +393,6 @@
 <script src="lua_editor.js"></script>
 <script src="editor.js"></script>
 <script src="cards.js"></script>
+<script src="lab_wasm.js" async></script>
 </body>
 </html>
