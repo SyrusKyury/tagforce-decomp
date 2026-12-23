@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""Runs the tests of the mouse (docs/features/F335/FEATURE.md, section 8).
+
+usage: run.py [--all | SUITE ...] [--require]
+
+A suite is a folder here with a suite.json:
+  sources    C files of the repository under test
+  tests      C files of the folder: void suite(void), with the checks of shim/check.h
+  flags      extra compiler flags (optional)
+  threads    C files with their own main(), built for this computer with threads and the sanitizers (optional)
+  mutants    wrong versions of the code that the tests must reject: {"name", "file", "replace", "with"}
+  commands   other commands, run from the repository root (optional); exit code 2 means not run
+
+The tests are 32-bit x86 programs, the reference target of the port, compiled as GNU89 and as GNU99, without a C library.
+A function that neither the sources nor the tests define does not link: the test says which game functions it expects.
+
+Exit code: 0 passed, 1 failed, 2 something could not run here (1 with --require). Not run is never reported as passed."""
+import argparse
+import json
+import platform
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+SHIM = HERE / "shim"
+STANDARDS = ("gnu89", "gnu99")
+FLAGS = ["-m32", "-march=i686", "-O1", "-g", "-Wall", "-Wextra", "-Werror", "-ffreestanding", "-fno-builtin", "-fno-pie",
+         "-fno-stack-protector", "-fno-asynchronous-unwind-tables"]
+TIMEOUT = 60
+PASSED, FAILED, NOT_RUN = 0, 1, 2
+
+
+def run(*args, **options):
+    return subprocess.run([str(a) for a in args], capture_output=True, text=True, timeout=TIMEOUT, cwd=ROOT, **options)
+
+
+def missing_tools():
+    """Why the 32-bit tests cannot run on this computer, or None."""
+    if platform.system() != "Linux" or platform.machine() not in ("x86_64", "i686", "i386"):
+        return "needs Linux on x86"
+    if not shutil.which("gcc") or not shutil.which("ld"):
+        return "needs gcc and ld"
+    if "elf_i386" not in run("ld", "-V").stdout:
+        return "ld has no i386 support"
+    return None
+
+
+def build(suite, folder, out, standard, sources):
+    """Compiles and links one 32-bit test program. Returns the error text, empty when it was built."""
+    objects = []
+    files = [*sources, *(folder / name for name in suite["tests"]), SHIM / "shim.c"]
+    for i, source in enumerate(files):
+        obj = out / f"{i}.o"
+        r = run("gcc", *FLAGS, f"-std={standard}", *suite.get("flags", []), f"-I{SHIM}", "-iquote", ROOT / "include",
+                "-c", source, "-o", obj)
+        if r.returncode:
+            return r.stderr
+        objects.append(obj)
+    r = run("ld", "-m", "elf_i386", *objects, "-o", out / "test")
+    return r.stderr if r.returncode else ""
+
+
+def execute(program):
+    """(exit code, output); a crash or an endless loop is a failure with a reason."""
+    try:
+        r = run(program)
+    except subprocess.TimeoutExpired:
+        return 1, f"no end after {TIMEOUT} s\n"
+    if r.returncode < 0:
+        return 1, r.stdout + f"stopped by signal {-r.returncode}\n"
+    return r.returncode, r.stdout + r.stderr
+
+
+def mutate(mutant, sources, out):
+    """The sources with one of them changed. The text to replace must be there exactly once."""
+    changed = ROOT / mutant["file"]
+    text = changed.read_text(encoding="utf-8")
+    if changed not in sources or text.count(mutant["replace"]) != 1:
+        raise SystemExit(f"mutant {mutant['name']!r} does not match {mutant['file']}: update suite.json")
+    copy = out / changed.name
+    copy.write_text(text.replace(mutant["replace"], mutant["with"]), encoding="utf-8")
+    return [copy if s == changed else s for s in sources]
+
+
+def run_native(suite, folder, sources, out):
+    """The thread tests, with each sanitizer. Returns the state."""
+    if not shutil.which("gcc"):
+        print("  NOT RUN thread tests: needs gcc")
+        return NOT_RUN
+    state = PASSED
+    for name in suite.get("threads", []):
+        for sanitizer in ("thread", "address,undefined"):
+            program = out / "threads"
+            r = run("gcc", "-std=gnu99", "-O1", "-g", "-Wall", "-Wextra", "-Werror", "-pthread", f"-fsanitize={sanitizer}",
+                    "-iquote", ROOT / "include", *sources, folder / name, "-o", program)
+            if r.returncode and "cannot find" in r.stderr:
+                print(f"  NOT RUN {name} ({sanitizer}): the sanitizer is not installed")
+                state = max(state, NOT_RUN)
+                continue
+            code, output = (1, r.stderr) if r.returncode else execute(program)
+            print(f"  {'failed' if code else 'passed'} {name} ({sanitizer})")
+            if code:
+                print(output)
+                return FAILED
+    return state
+
+
+def run_suite(name):
+    folder = HERE / name
+    suite = json.loads((folder / "suite.json").read_text(encoding="utf-8"))
+    sources = [ROOT / s for s in suite.get("sources", [])]
+    state = PASSED
+    print(name)
+    with tempfile.TemporaryDirectory() as temporary:
+        out = Path(temporary)
+        if suite.get("tests"):
+            reason = missing_tools()
+            if reason:
+                print(f"  NOT RUN: {reason}")
+                state = NOT_RUN
+            else:
+                for standard in STANDARDS:
+                    error = build(suite, folder, out, standard, sources)
+                    code, output = (1, error) if error else execute(out / "test")
+                    print(f"  {standard}: {output.strip()}")
+                    if code:
+                        return FAILED
+                for mutant in suite.get("mutants", []):
+                    error = build(suite, folder, out, "gnu99", mutate(mutant, sources, out))
+                    if error:
+                        print(f"  the mutant does not compile: {mutant['name']}\n{error}")
+                        return FAILED
+                    if execute(out / "test")[0] == 0:
+                        print(f"  the tests accept a wrong version: {mutant['name']}")
+                        return FAILED
+                print(f"  {len(suite.get('mutants', []))} wrong versions rejected")
+        if suite.get("threads"):
+            native = run_native(suite, folder, sources, out)
+            if native == FAILED:
+                return FAILED
+            state = max(state, native)
+    for command in suite.get("commands", []):
+        r = run(*command)
+        label = {0: "passed", 2: "NOT RUN"}.get(r.returncode, "failed")
+        print(f"  {label}: {' '.join(command)}\n{r.stdout}{r.stderr}".rstrip())
+        if r.returncode not in (0, 2):
+            return FAILED
+        if r.returncode == 2:
+            state = NOT_RUN
+    return state
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("suites", nargs="*", metavar="SUITE")
+    parser.add_argument("--all", action="store_true", help="every suite")
+    parser.add_argument("--require", action="store_true", help="a test that cannot run counts as failed (CI)")
+    a = parser.parse_args()
+    known = sorted(p.parent.name for p in HERE.glob("*/suite.json"))
+    if a.all == bool(a.suites):
+        parser.error("name the suites or use --all; there are: " + ", ".join(known))
+    unknown = [s for s in a.suites if s not in known]
+    if unknown:
+        parser.error(f"unknown suite {', '.join(unknown)}; there are: {', '.join(known)}")
+    states = {name: run_suite(name) for name in (known if a.all else a.suites)}
+    count = {s: sum(v == s for v in states.values()) for s in (PASSED, FAILED, NOT_RUN)}
+    print(f"suites: {count[PASSED]} passed, {count[FAILED]} failed, {count[NOT_RUN]} not run in full")
+    if count[FAILED] or (a.require and count[NOT_RUN]):
+        return 1
+    return 2 if count[NOT_RUN] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
