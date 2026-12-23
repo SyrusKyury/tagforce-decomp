@@ -7,6 +7,7 @@
  *     host.archetypes()           -> the archetypes of those cards, to offer them while the author types
  *     host.asked()                -> those their effects and materials ask for
  *     host.cards()                -> [[id, name]] of the monsters that can be named as materials
+ *     host.tokens()               -> [[id, name]] of the Token cards, for the action that Summons one
  *     host.remove(), host.close()
  *   draft: { card, scripts, art, files } where files are the files of the card folder, paths relative to it
  *
@@ -49,7 +50,8 @@ const TFEditor = (() => {
         if (way === "own" || way === "effect") { summon.normal = false; }
         if (way === "own") { summon.special = "restricted"; }
       }
-      if (Object.keys(summon).length) { card.summon = summon; }
+      if (category === "token") { card.token = true; }
+      else if (Object.keys(summon).length) { card.summon = summon; }
     } else { card.subtype = $("e-subtype").value; }
     if ($("e-rarity").value !== "common") { card.rarity = $("e-rarity").value; }
     if (archetypes.length) { card.archetypes = [...new Set(archetypes)]; }
@@ -213,6 +215,9 @@ const TFEditor = (() => {
     document.querySelectorAll("#editor .monster").forEach((e) => { e.hidden = !monster; });
     $("e-subtype-box").hidden = monster;
     $("e-summon-way").hidden = $("e-category").value !== "main";
+    const token = monster && $("e-category").value === "token";
+    $("e-token-note").hidden = !token;
+    [$("e-summon-help"), $("e-genres")].forEach((e) => { e.closest(".panel").hidden = token || (e.id === "e-summon-help" && !monster); });
     $("e-contact-box").hidden = $("e-category").value !== "fusion";
     explainSummon();
     if (!monster) { options($("e-subtype"), SUBTYPES[$("e-type").value].map((s) => [s, title(s)]), $("e-subtype").value, "subtype"); }
@@ -347,6 +352,12 @@ const TFEditor = (() => {
     return box;
   }
 
+  /* A sentence names cards by their id: here the author sees their names. */
+  function withNames(text) {
+    const names = new Map([...(host.cards ? host.cards() : []), ...(host.tokens ? host.tokens() : [])]);
+    return text.replace(/"([^"]+)"/g, (all, id) => (names.has(id) ? `"${names.get(id)}"` : all));
+  }
+
   function stepBox(s, program, passive, step, i, put) {
     const set = (change) => put({ do: program.do.map((x, k) => (k === i ? { ...x, ...change } : x)) });
     const path = `do.${i}`, v = TFWriter.VERBS[step.verb], row = make("div", { className: "grid" });
@@ -361,13 +372,20 @@ const TFEditor = (() => {
     if (stat) { add(control(s, "Change", path + ".mode", [["", "Add or take points"], ...Object.entries(TFWriter.MODES)], step.mode, (mode) => set({ mode, n: undefined }))); }
     if (v.amount && !step.mode) { add(numberField(v.amount.label, path + ".n", step.n, v.amount, (n) => set({ n }))); }
     if (step.mode === "set") { add(numberField("New value", path + ".n", step.n, step.verb === "level" ? { low: 1, high: 12 } : { low: 0, high: 10000, step: 100 }, (n) => set({ n }))); }
-    if (step.verb === "attribute" || step.verb === "token") { add(control(s, "Attribute", path + ".attribute", ATTRIBUTES(), step.attribute, (attribute) => set({ attribute }), "attribute")); }
-    if (step.verb === "race" || step.verb === "token") { add(control(s, "Type", path + ".race", RACES(), step.race, (race) => set({ race }), "race")); }
+    if (step.verb === "token") {
+      const known = host.tokens ? host.tokens() : [], all = step.token && !known.some(([id]) => id === step.token) ? [[step.token, step.token], ...known] : known;
+      add(control(s, "Which Token", path + ".token", [["", "A plain Token, with these values"], ...all], step.token, (token) => set({ token })), "s6");
+      if (!known.length) { row.append(make("p", { className: "muted s12", textContent: "For a Token with its own name and picture make a new card, choose the kind Token, save it, and pick it here." })); }
+    }
+    if (step.verb === "attribute" || (step.verb === "token" && !step.token)) { add(control(s, "Attribute", path + ".attribute", ATTRIBUTES(), step.attribute, (attribute) => set({ attribute }), "attribute")); }
+    if (step.verb === "race" || (step.verb === "token" && !step.token)) { add(control(s, "Type", path + ".race", RACES(), step.race, (race) => set({ race }), "race")); }
     if (step.verb === "token") {
       add(control(s, "How many", path + ".count", ["1", "2", "3", "4", "5"].map((n) => [n, n]), step.count, (count) => set({ count })));
-      add(control(s, "Level", path + ".level", LEVELS(), step.level, (level) => set({ level }), "level"));
-      add(numberField("ATK", path + ".n", step.n, { low: 0, high: 10000, step: 100 }, (n) => set({ n })));
-      add(numberField("DEF", path + ".def", step.def, { low: 0, high: 10000, step: 100 }, (def) => set({ def })));
+      if (!step.token) {
+        add(control(s, "Level", path + ".level", LEVELS(), step.level, (level) => set({ level }), "level"));
+        add(numberField("ATK", path + ".n", step.n, { low: 0, high: 10000, step: 100 }, (n) => set({ n })));
+        add(numberField("DEF", path + ".def", step.def, { low: 0, high: 10000, step: 100 }, (def) => set({ def })));
+      }
     }
     if (picks.length) { add(control(s, "Which cards", path + ".pick", picks.map((k) => [k, TFWriter.PICKS[k]]), step.pick, (pick) => set({ pick }))); }
     const listed = step.pick === "choose" || step.pick === "all" || step.pick === "random";
@@ -468,7 +486,7 @@ const TFEditor = (() => {
       out.push(make("button", { type: "button", textContent: "Add an action", onclick: () => put({ do: [...program.do, { verb: passive ? "atk" : "draw" }] }) }));
     }
     if (TFWriter.canBeOptional(program.timing)) { out.push(tick("The player may choose not to", "optional", Boolean(program.optional), (optional) => put({ optional }))); }
-    out.push(make("p", { className: "sentence", textContent: TFWriter.describe(program) }));
+    out.push(make("p", { className: "sentence", textContent: withNames(TFWriter.describe(program)) }));
     if (recipe.program) { out.push(make("p", { className: "help", textContent: "This effect runs in the game. The test duels on this page accept the card and skip the effect." })); }
     return out;
   }
@@ -654,7 +672,7 @@ const TFEditor = (() => {
     options($("e-rarity"), Object.entries(TFWriter.RARITIES).map(([key, r]) => [key, r.label]), card.rarity || "common");
     options($("e-level"), Array.from({ length: F.level.maximum }, (_, i) => [String(i + 1), String(i + 1)]), String(card.level || 4), "level");
     options($("e-subtype"), (SUBTYPES[card.type] || SUBTYPES.spell).map((s) => [s, title(s)]), card.subtype || "normal", "subtype");
-    $("e-category").value = abilities.includes("fusion") ? "fusion" : abilities.includes("ritual") ? "ritual" : "main";
+    $("e-category").value = abilities.includes("fusion") ? "fusion" : abilities.includes("ritual") ? "ritual" : card.token ? "token" : "main";
     $("e-atk").value = card.atk === undefined ? 1500 : card.atk;
     $("e-def").value = card.def === undefined ? 1000 : card.def;
     $("e-text").value = card.description || "";

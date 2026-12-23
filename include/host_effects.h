@@ -490,6 +490,18 @@ void host_effect_list(unsigned int p, int id, int what)
 /* The game's Token whose place a Token of an effect takes: its own numbers are written on the zone. */
 #define HOST_TOKEN 0x14F9
 
+/* The Token of an action: a card of the player (the "one card" of its filter), or the game's. 0: that card is not there. */
+static int host_token_of(const unsigned char *s)
+{
+    int n = s[16 + 16] | s[16 + 17] << 8, id;
+
+    if (n == 0) {
+        return HOST_TOKEN;
+    }
+    id = host_card_number(n - 1);
+    return host_card_limits(id) & HOST_IS_TOKEN ? id : 0;
+}
+
 /* ---- the programs (include/host_cards.h; platform/web/ui/lib/game_cards.js has their layout) */
 #define HOST_U16(b) ((unsigned int)(b)[0] | (unsigned int)(b)[1] << 8)
 #define HOST_S16(b) ((int)(short)HOST_U16(b))
@@ -1082,7 +1094,7 @@ static int host_step_ready(DuelAct *a, DuelAct *b, unsigned int p, const unsigne
             return 0;
         }
         if (s[0] == HOST_VERB_TOKEN) {
-            return 1;
+            return host_token_of(s) != 0;
         }
         break;
     }
@@ -1883,7 +1895,9 @@ static int host_step_special(DuelAct *a, unsigned int p, const unsigned char *s)
         if (host_run.zone != 0) {                  /* the one that is there now looks and counts as the action says */
             i = host_run.zone - 1;
             host_run.zone = 0;
-            if (duel.players[q & 1].field[i].card.id == HOST_TOKEN) {
+            if (host_token_of(s) != HOST_TOKEN) {     /* a Token of the player has its own numbers */
+                host_run.doing |= duel.players[q & 1].field[i].card.id == host_token_of(s);
+            } else if (duel.players[q & 1].field[i].card.id == HOST_TOKEN) {
                 duel_088C87A8(q, i, a->id, 3, HOST_CHANGE(HOST_CHANGE_ATTRIBUTE, s[61]));
                 duel_088C87A8(q, i, a->id, 3, HOST_CHANGE(HOST_CHANGE_RACE, s[12]));
                 duel_088C87A8(q, i, a->id, 3, HOST_CHANGE(HOST_CHANGE_LEVEL, s[13]));
@@ -1897,10 +1911,10 @@ static int host_step_special(DuelAct *a, unsigned int p, const unsigned char *s)
             }
         }
         i = duel_first_free_zone(q);
-        if (host_run.left-- > 0 && i >= 0 && duel_phase_ok2(p) != 0) {
+        if (host_run.left-- > 0 && i >= 0 && host_token_of(s) != 0 && duel_phase_ok2(p) != 0) {
             DuelCard c = { 0 };
 
-            c.id = HOST_TOKEN;
+            c.id = host_token_of(s);
             c.owner = q;
             host_run.zone = i + 1;
             duel_0882619C(q, &c, 1, s[60] & HOST_STEP_DEFENSE ? 1 : 0, 1);

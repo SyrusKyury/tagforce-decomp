@@ -115,6 +115,8 @@
     return [...byId].sort((a, b) => a[1].localeCompare(b[1]));
   }
 
+  const tokens = (not) => [...new Map(patches.filter((p) => p.on).flatMap((p) => p.opened.catalog.cards.filter((c) => c.token && c.id !== not).map((c) => [c.id, c.name])))];
+
   /* What the cards belong to, in any patch that is on. */
   function archetypes() {
     return [...new Set(patches.filter((p) => p.on).flatMap((p) => p.opened.catalog.cards.flatMap((c) => c.archetypes)))];
@@ -162,7 +164,7 @@
       donor: ((inside.find((f) => f.path === "original-effect.txt") || {}).bytes ? new TextDecoder().decode(inside.find((f) => f.path === "original-effect.txt").bytes).trim() : ""),
     }, {
       check: checkDraft,
-      cards: () => monsters(id),
+      cards: () => monsters(id), tokens: () => tokens(id),
       archetypes, asked,
       preview: (draft, why) => tile(cardLike(draft.card, draft.files), draft.art, why === null ? { state: "deck" } : { state: "problem", why }),
       save: async (draft) => {
@@ -187,7 +189,7 @@
   /* A card table in the shape of a decoded card, for the preview. */
   function cardLike(c, files) {
     const at = (names, v) => Number(Object.keys(names).find((k) => names[k] === v) || 0), sub = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"];
-    return { id: c.id, name: c.name || "Unnamed card", rarity: c.rarity, description: c.description, atk: c.atk === "?" ? -1 : c.atk, def: c.def === "?" ? -1 : c.def,
+    return { id: c.id, name: c.name || "Unnamed card", token: c.token === true, rarity: c.rarity, description: c.description, atk: c.atk === "?" ? -1 : c.atk, def: c.def === "?" ? -1 : c.def,
       head: [["", "monster", "spell", "trap"].indexOf(c.type), Math.max(0, sub.indexOf(c.subtype)), at(RACES, c.race), at(ATTRIBUTES, c.attribute), c.level || 0,
         ["effect", "fusion", "ritual"].reduce((bits, a, i) => bits | ((c.abilities || []).includes(a) ? 1 << i : 0), 0), 0], scripts: files.filter((f) => /\.lua$/.test(f.path)) };
   }
@@ -254,7 +256,7 @@
         ...(patch ? [make("button", { type: "button", className: "ghost", textContent: "Edit", ariaLabel: "Edit " + c.name, onclick: () => edit(patch, c.id) })] : [])),
       make("p", { className: "sr", textContent: words }),
       ...(state.state === "problem" ? [make("p", { className: "badge bad", textContent: "Cannot be played" }), make("p", { className: "problem muted", textContent: state.why })]
-        : [make("p", { className: "badge good", textContent: "Ready" }), ...(state.state === "extra" ? [make("p", { className: "problem muted", textContent: "Test duels do not use the extra deck yet" })] : [])]));
+        : [make("p", { className: "badge good", textContent: "Ready" }), ...(c.token ? [make("p", { className: "problem muted", textContent: "A Token: an effect puts it on the field" })] : state.state === "extra" ? [make("p", { className: "problem muted", textContent: "Test duels do not use the extra deck yet" })] : [])]));
   }
 
   /* The cards of the patches that are on, as they are after merging: [card, artwork, patch]. */
@@ -279,7 +281,7 @@
       try { states = check(all.bytes, all.count); merged = all.bytes; } catch (e) { states = {}; say("The engine refused the cards: " + e.message, true); }
     }
     $("cards").replaceChildren(...cards.map(([c, art, p]) => tile(c, art, states[c.id] || { state: "problem", why: "not checked" }, folderOf(p.files, c.id) === null ? null : p)));
-    $("run").disabled = busy || !cards.some(([c]) => (states[c.id] || {}).state === "deck");
+    $("run").disabled = busy || !cards.some(([c]) => !c.token && (states[c.id] || {}).state === "deck");
   }
 
   // ---- duels
@@ -291,7 +293,7 @@
   }
 
   async function run() {
-    const ids = mine().map(([c]) => c.id).filter((id) => states[id].state === "deck"), bytes = merged;
+    const ids = mine().filter(([c]) => !c.token && states[c.id].state === "deck").map(([c]) => c.id), bytes = merged;
     const rounds = Math.min(500, Math.max(1, Math.floor(Number($("rounds").value)) || 1)), seats = Number($("seats").value), fill = $("fill").checked;
     const errors = new Map(), locked = document.querySelectorAll("main input, main button, main select");
     let text = "", stopped = 0;

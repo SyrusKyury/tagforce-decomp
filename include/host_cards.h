@@ -14,6 +14,8 @@ void host_cards_install(struct CardDb *db);
 
 /* 0..HOST_CARDS_MAX-1 for a card of the player, -1 for every other number. */
 int host_card_slot(int id);
+/* The number of the card in that slot, 0 when there is none. */
+int host_card_number(int slot);
 
 /* Name (0) or text (1) of a table row, 0 when the row is the game's. */
 unsigned short *host_card_text(int row, int desc);
@@ -114,6 +116,7 @@ int host_card_kind(int id);
 /* 1 no Normal Summon and no Set. 2 effects may Special Summon it only after a proper Summon. */
 #define HOST_NO_NORMAL 1
 #define HOST_RESTRICTED 2
+#define HOST_IS_TOKEN 4            /* it is never in a deck: an effect puts it on the field */
 int host_card_limits(int id);
 
 /* A Summon of its own (HOST_WAY_*) and the materials of it or of a Fusion Summon: how many, and whether a monster can be material i.

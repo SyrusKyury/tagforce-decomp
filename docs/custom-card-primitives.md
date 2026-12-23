@@ -18,7 +18,7 @@ that do the same.
 | P04 | Negate an activation and leave the card | `Duel.NegateActivation` | flags of the chain link, `duel_088CBAA4` | done |
 | P05 | Negate the effects of face-up cards | `EFFECT_DISABLE` | `duel_0886BCDC` asks `host_slot_change` | done |
 | P06 | Change Level, attribute, type | `EFFECT_UPDATE_LEVEL`, `EFFECT_CHANGE_ATTRIBUTE`, `EFFECT_CHANGE_RACE` | `field_props.c` | done |
-| P07 | Tokens with any attribute, type, Level, ATK, DEF | `Duel.CreateToken` | `duel_0882619C`, as `0x12D2`. They have the name and picture of the game's own Token `0x14F9` | done |
+| P07 | Tokens with any attribute, type, Level, ATK, DEF | `Duel.CreateToken` | `duel_0882619C`, as `0x12D2`. Without a card of their own they have the name and picture of the game's Token `0x14F9` | done |
 | P08 | Counters: put, remove, pay, count, as a condition | `Card.AddCounter`, `Duel.RemoveCounter` | `duel_088CC284`, `card_get_group_value_1983`. One kind of counter | done |
 | P09 | Moments of the other player's turn; triggers and an effect by hand for Continuous and Field Spells and Traps | `EVENT_PHASE`, `EFFECT_TYPE_FIELD` | the step machines of the two phases, `host_watch` | done |
 | P10 | What a player cannot do: attack, enter the Battle Phase, activate Spells and Traps, Special Summon, Normal Summon, draw, take battle damage | `EFFECT_CANNOT_*` with a player | a note on the player, asked by `host_forbidden` | done, for this turn or the next one too |
@@ -36,6 +36,7 @@ that do the same.
 | P22 | Scripts written by hand | the whole card script | `platform/pc/card_script.c`: Lua and the language of the page inside the game, see below | done |
 | P23 | An effect by hand while the card is in the hand, also as an answer in the other player's turn | `EFFECT_TYPE_IGNITION`, `EFFECT_TYPE_QUICK_O` with `LOCATION_HAND` | the list of such monsters (`card_is_in_group_1a60`), `duel_08834614` | done |
 | P24 | An effect by hand of a card in the Graveyard | `EFFECT_TYPE_IGNITION` with `LOCATION_GRAVE` | the list of the pile, as for `0x1A04` (`duel_08836370`) | done |
+| P25 | A Token as a card of its own: name, picture, text, archetypes, rules and effects | a Token card in the database | card category 9, the game's own mark for Tokens (`card_is_attribute9`) | done |
 
 ## Scripts written by hand (P22)
 
@@ -49,6 +50,7 @@ the Lua of the game, and one of them is refused: `Effect.replacement`. The limit
 - One target on the field is chosen when the effect is activated, as in the game. More than one, or cards elsewhere, are chosen when it resolves.
 - From the hand only monsters, from the Graveyard only in your own Main Phase.
 - An archetype or a card has to be written in the script between quotes, `archetype = "sky"`; a name that the script puts together is not found.
+- A script written by hand cannot Summon Tokens: use an effect made from the choices, it can be on the same card.
 - `summon-*.lua` files are still read only when they come from the editor's choices.
 
 ## Outside of the list
@@ -59,7 +61,7 @@ These are in EDOPro and not here. They need rules this game does not have, or we
 - Changing the damage calculation, redirecting an attack to another monster, more than two attacks.
 - Copying the name or the effects of another card.
 - Winning or losing the duel by an effect, extra Normal Summons, extra turns.
-- Counters with different names on the same card, Tokens with a name and a picture of their own.
+- Counters with different names on the same card.
 - Effects of cards in the banished pile, the Deck or the Extra Deck; an effect of the Graveyard in the other player's turn.
 - An effect that replaces another event (destroy this instead, banish instead of the Graveyard).
 - The effects of monsters as something a player cannot use (P10 covers Spells and Traps).

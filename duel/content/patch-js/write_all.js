@@ -3,7 +3,7 @@
  * and one for each way to Summon a monster. */
 "use strict";
 const fs = require("fs"), path = require("path"), w = require("./card_writer.js");
-const kinds = [{ type: "monster" }];
+const kinds = [{ type: "monster" }, { type: "monster", token: true }];
 ["normal", "quick-play", "ritual", "equip", "field", "continuous"].forEach((subtype) => kinds.push({ type: "spell", subtype }));
 ["normal", "counter", "continuous"].forEach((subtype) => kinds.push({ type: "trap", subtype }));
 let n = 0;

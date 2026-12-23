@@ -255,6 +255,7 @@ static void begin(const char *name)
     duel_player_type[1] = 1;                                        /* the computer */
     in_deck(0, 10);
     in_deck(1, 10);
+    duel.players[0].unk4 = duel.players[1].unk4 = duel.players[0].unk8 = duel.players[1].unk8 = 100;  /* numbers for Tokens, after the decks */
 }
 static void end(void) { static int before; settle(); if (failed == before) { say("PASS "); say(where); say("\n"); } before = failed; }
 static void summon(int p, int z, int id) { duel_08825DE0(p, in_hand(p, id), z, 0, 1); settle(); }
@@ -400,14 +401,17 @@ enum { DAMAGE, DAMAGE_PER_GRAVE, DRAW_ANY_SUMMON, LP_BATTLE, DRAW_OPTIONAL, DEST
        AURA, AURA_RULE, PAY_GRAVE, PAY_FIELD, PAY_TRIBUTE, DISCARDED, MILLED, DESTROY_ATTACKERS, BANISH_COUNT,
        DESTROYED_ANY, DESTROYED_EFF, AT_END, KEEP_ATK, COIN, DIE, GUARD, TO_ZERO, DOUBLE, HALVE,
        STOP_ATTACK, STOP_BATTLE, STOP_SUMMON, STOP_KEEP, SILENCE, CHANGE, TOKENS, CHARGE, SPEND, FORBID, UNHURT, LOOK, SORT, TOP_TWO, TO_TOP, LEAVES, BATTLER,
-       WATCHER, LIBRARY, TARGETED, DRAWN, ONE_OF, IF_DID, TWICE, WEAR, EXCHANGE, KEEP_IT, GIFT, FROM_EXTRA, THEY_CHOOSE, PHASES, LONER, HAND_DRAW, HAND_SUMMON, HAND_QUICK, GRAVE_BACK, GRAVE_SPELL, PILES };
+       WATCHER, LIBRARY, TARGETED, DRAWN, ONE_OF, IF_DID, TWICE, WEAR, EXCHANGE, KEEP_IT, GIFT, FROM_EXTRA, THEY_CHOOSE, PHASES, LONER, HAND_DRAW, HAND_SUMMON, HAND_QUICK, GRAVE_BACK, GRAVE_SPELL, PILES, FLUFFY, MAKE_TWO, MAKE_FOR_THEM, MAKE_LOST };
 
 /* The number of the card in a slot of the file, from the engine's side. */
+static int second;                                                 /* the second file of cards.js: 120 cards do not hold them all */
 static int card(int slot)
 {
     int id;
 
-    if (slot >= STOP_ATTACK) slot = slot - STOP_ATTACK + 48;       /* the second file of cards.js: 120 cards do not hold them all */
+    if (slot >= STOP_ATTACK) slot = slot - STOP_ATTACK + 48;
+    else if (second && slot == AURA) slot = 46;
+    else if (second && slot == DISCARDED) slot = 47;
 
     for (id = 4007; id < 6958; id++)
         if (host_card_slot(id) == slot) return id;
@@ -1348,6 +1352,70 @@ static void piles(void)
     duel_effects_tick();
     duel.turn_player = 1;
     check("the opponent's turn", from_pile(0xE), 0);
+    end();
+}
+
+int card_is_attribute9(int id);                                    /* a Token */
+int inv_get_count(unsigned short id);
+static void tokens(void)
+{
+    DuelStats st;
+    int z, id = card(FLUFFY), here = 0;
+
+    begin("P07 a Token of the player");
+    check("the game takes it for a Token", card_is_attribute9(id), 1);
+    check("the player does not own it", inv_get_count(id), 0);
+    check("but the other cards", inv_get_count(card(MAKE_TWO)), 3);
+    ready(MAKE_TWO);
+    activate(0, 0);
+    for (z = 1; z < 5; z++) {
+        if (FIELD(0, z) != id) continue;
+        here++;
+        duel_field_stats(0, z, &st);
+        check("ATK", st.atk, 1000);
+        check("DEF, with its own effect", st.def, card_get_def(id) + 40);
+        check("level", duel_field_level(0, z), 7);
+        check("Defense Position", duel.players[0].field[z].pos != 0, 1);
+        check("its archetype", host_in_archetype(id, 1), host_in_archetype(card(PLAIN), 1));
+        check("its rule", duel_tributable(0, 0, z), 0);
+    }
+    check("two of them", here, 2);
+    check("its effect when it is Summoned, twice", LP(0), 8300);
+    end();
+
+    begin("P07 a Token that leaves the field is gone");
+    ready(MAKE_TWO);
+    activate(0, 0);
+    z = where_is(0, id);
+    check("there", z > 0, 1);
+    duel_088D1438(0, z, 1, OLD);
+    settle();
+    check("one left", monsters(0), 2);
+    check("Graveyard", duel.players[0].n_grave, 0);
+    end();
+
+    begin("P07 so is the game's own");
+    ready(TOKENS);
+    activate(0, 0);
+    duel_088D1438(0, where_is(0, 0x14F9), 1, OLD);
+    settle();
+    check("one left", monsters(0), 2);
+    check("Graveyard", duel.players[0].n_grave, 0);
+    end();
+
+    begin("P07 a Token for the opponent, found by its name");
+    ready(MAKE_FOR_THEM);
+    on_field(1, 3, OLD);
+    activate(0, 0);
+    check("only the Token is destroyed", monsters(1), 1);
+    check("the other monster", FIELD(1, 3), OLD);
+    check("Graveyard", duel.players[1].n_grave, 0);
+    check("it was there: its effect is theirs", LP(1), 8150);
+    end();
+
+    begin("P07 a Token that is not installed");
+    z = ready(MAKE_LOST);
+    check("the effect cannot start", duel_0886AE08(0, 0, z), 0);
     end();
 }
 
@@ -2429,7 +2497,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else { primitives(); piles(); } } else tests(); /* duel_test FILE 2 or 3 */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else { second = 1; primitives(); piles(); tokens(); } } else tests(); /* duel_test FILE 2 or 3 */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

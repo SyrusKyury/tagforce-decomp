@@ -2,12 +2,12 @@
 // keeps the installed patches in the browser (OPFS, folder tagforce-cards). pre.js hands the file to the game when it starts.
 //
 // The file (little endian; every offset is from its start, pictures at multiples of 16):
-//   "TFGC", version 14, number of cards, offset of the small pictures
+//   "TFGC", version 15, number of cards, offset of the small pictures
 //   per card, 128 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
 //   offsets of the name and the text (UTF-16, ended by 0), of the illustration (GIM) and of the medium picture, and four effects (two words
 //   each: the offset of its program, see "effects" below, or 0 and the number of the card of the game whose effect it uses)
 //   at 56: kind of card (0 main deck, 1 Fusion, 2 Ritual, 3 Spell, 4 Trap), icon of a Spell or Trap (the game's), limits (1 no Normal Summon,
-//   2 only after a proper Summon), own way (0 none, 1 from the hand, 2 from the extra deck), what happens to its materials (1 Graveyard,
+//   2 only after a proper Summon, 4 it is a Token), own way (0 none, 1 from the hand, 2 from the extra deck), what happens to its materials (1 Graveyard,
 //   2 banished, 3 deck), number of materials, condition of the own way (0 none, 1 no own monster,
 //   2 only the opponent has monsters), rarity; then 5 materials of 8 bytes: places (1 hand, 2 field, 4 Graveyard), attribute,
 //   race, lowest and highest level, number of an archetype, then one card (u16): slot + 1, or the number of a card of the game (each 0 = any)
@@ -29,10 +29,11 @@ if (typeof module !== 'undefined' && module.exports) {
   if (!globalThis.TFCompile) require('../../../../duel/content/compile-js/compile_catalog.js');
 }
 const GC = (() => {
-  const VERSION = 14, RECORD = 128, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
+  const VERSION = 15, RECORD = 128, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
 
   // ---- which cards can enter, and why not. monsters: the ids that a material can name
   function refusal(c, monsters = new Set()) {
+    if (c.token) return c.head[0] === 1 && !(c.head[5] & 6) ? null : 'a Token is a monster, not a Fusion or Ritual one';
     if (c.head[0] !== 1) return effects(c).programs.length || effects(c).like || effects(c).rules ? null : 'its effect cannot run in the game' + (effects(c).problems.length ? ': ' + effects(c).problems[0] : '');
     const way = summoning(c, monsters);
     if (c.head[5] & 2 && !way.materials.length) return 'a Fusion Monster needs its materials' + (way.problems.length ? ': ' + way.problems[0] : '');
@@ -59,13 +60,14 @@ const GC = (() => {
       if (r.summon !== 'fusion') { out.way = r.summon === 'contact' ? 2 : 1; out.consume = CONSUME[r.consume] || 1; out.when = WAY_WHEN[r.when] || 0; }
     }
     if (fusion && !out.materials.length) out.way = 0;
+    if (c.token) Object.assign(out, { way: 0, consume: 1, when: 0, materials: [] });
     return out;
   }
   const ICON = [0, 4, 3, 2, 5, 6, 1];                    // subtype of the catalog -> icon of the game
   function putSummoning(out, o, c, slots, archetypes) {
     const s = summoning(c, new Set(slots.keys())), kind = c.head[0] !== 1 ? c.head[0] + 1 : c.head[5] & 2 ? 1 : c.head[5] & 4 ? 2 : 0, races = TFCompile.tables.RACE, attributes = TFCompile.tables.ATTRIBUTE;
     const code = (names, name) => (name ? Number(Object.keys(names).find((k) => names[k] === name)) : 0);
-    out.set([kind, c.head[0] === 1 ? 0 : ICON[c.head[1]], c.head[0] === 1 ? c.head[6] : 0, s.way, s.consume, s.materials.length, s.when], o + 56);
+    out.set([kind, c.head[0] === 1 ? 0 : ICON[c.head[1]], c.token ? 4 : c.head[0] === 1 ? c.head[6] : 0, s.way, s.consume, s.materials.length, s.when], o + 56);
     const one = (m) => (m.named ? slots.get(m.named) + 1 : m.original || 0);
     s.materials.forEach((m, i) => out.set([PLACE[m.zone] || 0, code(attributes, m.attribute), code(races, m.race), m.level_min || 0, 0, archetypes.indexOf(m.archetype) + 1, one(m) & 255, one(m) >> 8], o + 64 + 8 * i));
   }
@@ -78,7 +80,7 @@ const GC = (() => {
   //   actions, u16 0
   //   64 per action, 64 bytes: verb, side, which cards, how many; zones, side and zones of "for each", 1 lasts while on the field (or, for a
   //      prohibition, in the next turn too) + 2 x (1 becomes the amount, 2 doubled, 3 halved); s16 amount, u16 0; u32 rules, or u16
-  //      prohibitions, or type and level and u16 DEF of a Token; 16 filter of the cards; 36 filter of "for each"; 56 u32 text;
+  //      prohibitions, or type and level and u16 DEF of a Token (a Token card of the player: the "one card" of the filter); 16 filter of the cards; 36 filter of "for each"; 56 u32 text;
   //      60 FLAG, attribute (or type), only the first n cards of the deck, 1 = to the opponent's field
   // A filter, 20 bytes: kinds (1 Normal, 2 Effect, 4 Fusion, 8 Ritual Monster, 16 Spell, 32 Trap), attribute, race, icons of Spells and
   // Traps (bits), lowest and highest level, number of an archetype, flags (1 face-up, 2 face-down, 4 attack, 8 defense, 16 not this card);
@@ -134,11 +136,11 @@ const GC = (() => {
       v.setUint32(o + 12, TFWriter.RULES.reduce((n, x, b) => n | (s.rules && s.rules.includes(x.key) ? 1 << b : 0), 0), true);
       const flags = (s.if_did ? FLAG.if_did : 0) | (s.keep ? FLAG.keep : 0) | (FLAG[s.place] || 0) | (FLAG[s.position] || 0) | (s.by ? FLAG.they_choose : 0);
       const attribute = code(TFCompile.tables.ATTRIBUTE, s.attribute), race = code(TFCompile.tables.RACE, s.race);
-      if (s.verb === 'token') { out.set([race, s.level], o + 12); v.setUint16(o + 14, s.def, true); }
+      if (s.verb === 'token') { out.set([race || 1, s.level || 1], o + 12); v.setUint16(o + 14, s.def || 0, true); }
       if (s.forbid) v.setUint16(o + 12, Object.keys(TFWriter.FORBIDS).reduce((n, key, b) => n | (s.forbid.includes(key) ? 1 << b : 0), 0), true);
       if (p.one_of) v.setUint32(o + 56, textAt(TFWriter.stepQuestion(s)), true);
-      out.set([flags, s.verb === 'race' ? race : attribute, s.top || 0, s.dest ? 1 : 0], o + 60);
-      filter(o + 16, s.filter);
+      out.set([flags, s.verb === 'race' ? race : s.verb === 'token' ? attribute || 1 : attribute, s.top || 0, s.dest ? 1 : 0], o + 60);
+      filter(o + 16, s.token ? { named: s.token } : s.filter);
       filter(o + 36, per ? per.filter : undefined);
     });
     return out;
@@ -163,9 +165,9 @@ const GC = (() => {
   }
 
   /* { programs: [at most 4], like: the card of the game whose effect it uses or 0, archetypes: those the programs ask for, named: the cards of
-     the player they name, rules: bits, problems: [text] } of a decoded card */
+     the player they name, tokens: the Token cards they put on the field, rules: bits, problems: [text] } of a decoded card */
   function effects(c, like = 0) {
-    const out = { programs: [], like: like >= 4000 && like <= 6957 ? like : 0, archetypes: [], named: [], rules: 0, problems: [] };
+    const out = { programs: [], like: like >= 4000 && like <= 6957 ? like : 0, archetypes: [], named: [], tokens: [], rules: 0, problems: [] };
     const moments = [], decoder = new TextDecoder();
     const head = c.head || [1, 0];
     const card = { type: head[0] === 1 ? 'monster' : head[0] === 2 ? 'spell' : 'trap', subtype: ['normal', 'continuous', 'equip', 'field', 'quick-play', 'ritual', 'counter'][head[1]] };
@@ -189,6 +191,7 @@ const GC = (() => {
       moments.push(p.timing);
       out.programs.push(p);
       out.archetypes.push(...filtersOf(p).map((f) => f.archetype).filter(Boolean));
+      out.tokens.push(...p.do.map((s) => s.token).filter(Boolean));
       out.named.push(...filtersOf(p).map((f) => f.named).filter(Boolean));
     }
     return out;
@@ -296,12 +299,13 @@ const GC = (() => {
     const archetypes = [...new Set(cards.flatMap((c) => [...summoning(c.card, ids).materials.map((m) => m.archetype), ...effects(c.card, c.like).archetypes]))].filter(Boolean).sort();
     if (archetypes.length > ARCHETYPES) throw new Error(`the materials and effects of all installed cards ask for ${archetypes.length} archetypes, the game takes ${ARCHETYPES}`);
     const names = archetypes.map((a) => (TFWriter.ARCHETYPES.includes(a) ? add(new TextEncoder().encode(a + '\0'), 1) : 0));
+    const nameOf = new Map(cards.map((c) => [c.card.id, c.card.name])), named = (t) => t.replace(/"([^"]+)"/g, (all, id) => (nameOf.has(id) ? `"${nameOf.get(id)}"` : all));
     const atlasAt = add(gim(0, 16, 512, 256, rgb565(atlas, 512, 256)), 16);
     for (const c of cards) {
       const found = effects(c.card, c.like);
       records.push([c, add(text(c.card.name, NAME_MAX), 2), add(text(c.card.description, TEXT_MAX), 2),
         add(gim(8, 4, 128, 64, dxt1(cutUp(c.picture, c.strip), 128, 64)), 16), add(dxt1(c.medium, 64, 64), 16),
-        found.programs.map((p) => add(p.script ? scriptBlock(p, c.card.head, slots, archetypes) : encode(p, found.rules, slots, archetypes, (t) => add(text(t, 120), 2)), 4)), found]);
+        found.programs.map((p) => add(p.script ? scriptBlock(p, c.card.head, slots, archetypes) : encode(p, found.rules, slots, archetypes, (t) => add(text(named(t), 120), 2)), 4)), found]);
     }
     const out = new Uint8Array(at), v = new DataView(out.buffer), stat = (n) => (n < 0 ? 0x1FF : n / 10);
     out.set(new TextEncoder().encode('TFGC'));
@@ -344,9 +348,11 @@ const GC = (() => {
   }
   // frame and name bar: the usual color of each kind of card; then the color behind the name on the game's own large card
   const FRAMES = { normal: ['#dcb04f', '#f0d38a', 0xc99e3e], effect: ['#c2622b', '#e39a68', 0xc97533], fusion: ['#8a4fae', '#b98bd3', 0x9d5eba],
+    token: ['#85868c', '#bcbdc4', 0x96979c],
     ritual: ['#3f74c4', '#86ace3', 0x4695ca], spell: ['#1f9a76', '#6cc7ab', 0x31a888], trap: ['#b93680', '#dc83b3', 0xc5629c] };
   function frameOf(c) {
     if (c.head[0] !== 1) return c.head[0] === 2 ? 'spell' : 'trap';
+    if (c.token) return 'token';
     return c.head[5] & 2 ? 'fusion' : c.head[5] & 4 ? 'ritual' : c.head[6] || c.scripts.some(([name]) => name.startsWith('summon-')) || effects(c).programs.length || effects(c).like || effects(c).rules ? 'effect' : 'normal';
   }
   function wholeCard(w, h, image, [frame, bar]) {        // drawn in the 108x154 of a card on the screen
@@ -433,7 +439,8 @@ const GC = (() => {
     const bytes = build(list.sort((a, b) => a.slot - b.slot));
     await write('state.json', JSON.stringify(s));        // first the slots: a file must never use one that is not remembered
     await write('cards.bin', bytes);
-    return { count: list.length, full, monsters: new Set([...all.values()].filter((c) => c.card.head[0] === 1).map((c) => c.card.id)) };
+    const tokens = new Set([...all.values()].filter((c) => c.card.token).map((c) => c.card.id));
+    return { count: list.length, full, tokens, monsters: new Set([...all.values()].filter((c) => c.card.head[0] === 1).map((c) => c.card.id)) };
   }
   async function install(file) {
     if (/\.tfcards$/i.test(file.name)) throw new Error('choose the .zip: a .tfcards file has no pictures');
@@ -444,7 +451,8 @@ const GC = (() => {
     s.order = s.order.filter((x) => x !== name).concat(name);
     s.disabled = s.disabled.filter((x) => x !== name);
     const r = await rebuild(s), why = (c) => refusal(c, r.monsters), skipped = p.catalog.cards.filter(why).map((c) => [c.name, why(c)]);
-    const silent = p.catalog.cards.filter((c) => !why(c)).flatMap((c) => [...effects(c, p.like[c.id]).problems, ...summoning(c, r.monsters).problems].map((text) => [c.name, text]));
+    const silent = p.catalog.cards.filter((c) => !why(c)).flatMap((c) => [...effects(c, p.like[c.id]).problems, ...summoning(c, r.monsters).problems,
+      ...effects(c).tokens.filter((id) => !r.tokens.has(id)).map((id) => `the Token ${id} is not among the installed cards`)].map((text) => [c.name, text]));
     return { name, added: p.catalog.cards.length - skipped.length, skipped: p.refused.concat(skipped, silent), full: r.full };
   }
   async function remove(name) {

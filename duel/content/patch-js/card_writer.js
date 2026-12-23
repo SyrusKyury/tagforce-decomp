@@ -34,7 +34,7 @@
   function value(v) { return Array.isArray(v) ? "[" + v.map(value).join(", ") + "]" : typeof v === "string" ? quoted(v) : String(v); }
 
   function toToml(card) {
-    var order = ["schema", "id", "name", "description", "type", "subtype", "race", "attribute", "level", "atk", "def", "abilities", "archetypes", "rarity", "filters"];
+    var order = ["schema", "id", "name", "description", "type", "subtype", "race", "attribute", "level", "atk", "def", "abilities", "archetypes", "rarity", "filters", "token"];
     var lines = order.filter(function (k) { return card[k] !== undefined; }).map(function (k) { return k + " = " + value(card[k]); });
     function table(head, t) {
       lines.push("", head);
@@ -168,9 +168,12 @@
   function list(table, keep) {
     return Object.keys(table).filter(keep).map(function (k) { return { key: k, label: table[k].label, amount: table[k].amount || null, group: Boolean(table[k].group) }; });
   }
+  /* A Token is only ever on the field, and it is gone when it leaves it. */
+  var TOKEN_TIMINGS = ["always", "ignition", "quick", "summon", "attacks", "standby", "end_phase", "battle_damage", "destroys", "any_summon", "spell", "targeted"];
   function timings(card) {
     var keys;
-    if (card.type === "monster") { keys = ["normal_summon", "summon", "flipped", "attacks", "destroyed_battle", "to_graveyard", "standby", "ignition", "quick", "always", "discarded", "milled", "destroyed", "destroyed_effect", "end_phase",
+    if (card.type === "monster" && card.token) { keys = TOKEN_TIMINGS.slice(); }
+    else if (card.type === "monster") { keys = ["normal_summon", "summon", "flipped", "attacks", "destroyed_battle", "to_graveyard", "standby", "ignition", "quick", "always", "discarded", "milled", "destroyed", "destroyed_effect", "end_phase",
       "leaves_field", "banished", "battle_damage", "destroys", "any_summon", "spell", "targeted", "drawn", "from_hand", "from_hand_quick", "from_graveyard"]; }
     else if (card.subtype === "equip") { keys = ["equipped"]; }
     else if (card.subtype === "ritual") { keys = ["ritual"]; }
@@ -231,7 +234,7 @@
    *   turn   whose, for the moments in TURNS; one_of: true, the player chooses one of the actions; chance { kind: CHANCES, min }
    *   step   { verb: VERBS, side, from: [zone], pick: PICKS, count, filter, n, per: { side, from, filter } or { counters: true }, rules: [key],
    *            mode: MODES, until: "field" | "next_turn", if_did, by: "opponent", top: n, place: PLACES, position: POSITIONS, dest: "opponent",
-   *            keep, attribute, race, level, def, forbid: [FORBIDS] }
+   *            token: the id of a Token card (then without attribute, race, level, n, def), keep, attribute, race, level, def, forbid: [FORBIDS] }
    *   filter { card, monster: [], spell: [], attribute, race, level_min, level_max, atk_min, atk_max, def_min, def_max, archetype, named, original,
    *            face, position, other }
    * Every field that is missing accepts anything. normalizeProgram keeps only what the verb can use. */
@@ -387,12 +390,15 @@
     if (s.until && lasts(timing, verb).indexOf(s.until) > 0) { out.until = s.until; }
     if (active && s.if_did) { out.if_did = true; }
     if (verb === "negate" && s.keep) { out.keep = true; }
-    if (verb === "attribute" || verb === "token") { out.attribute = /^[a-z]+$/.test(s.attribute || "") ? s.attribute : "dark"; }
-    if (verb === "race" || verb === "token") { out.race = /^[a-z][a-z-]*$/.test(s.race || "") ? s.race : "fiend"; }
+    if (verb === "token" && /^[a-z][a-z0-9_-]*\.[a-z0-9][a-z0-9._-]*$/.test(s.token || "")) { out.token = s.token; }
+    if (verb === "attribute" || (verb === "token" && !out.token)) { out.attribute = /^[a-z]+$/.test(s.attribute || "") ? s.attribute : "dark"; }
+    if (verb === "race" || (verb === "token" && !out.token)) { out.race = /^[a-z][a-z-]*$/.test(s.race || "") ? s.race : "fiend"; }
     if (verb === "token") {
-      out.level = whole(s.level, 1, 12, 1);
-      out.n = whole(s.n, 0, 10000, 0);
-      out.def = whole(s.def, 0, 10000, 0);
+      if (!out.token) {
+        out.level = whole(s.level, 1, 12, 1);
+        out.n = whole(s.n, 0, 10000, 0);
+        out.def = whole(s.def, 0, 10000, 0);
+      }
       out.count = whole(s.count, 1, 5, 1);
     }
     if (v.dest) {
@@ -569,7 +575,8 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
     if (step.verb === "look_deck") { return "look at the top " + step.n + " cards of " + whoseDeck + " Deck"; }
     if (step.verb === "order") { return "put the top " + step.n + " cards of " + whoseDeck + " Deck in any order"; }
     if (step.verb === "token") {
-      return "Special Summon " + step.count + " Token" + (step.count > 1 ? "s" : "") + " (" + archetypeLabel(step.race) + "/" + step.attribute.toUpperCase() + "/Level " + step.level + "/ATK " + step.n + "/DEF " + step.def + ")"
+      return "Special Summon " + step.count + (step.token ? ' "' + step.token + '"' : "") + " Token" + (step.count > 1 ? "s" : "")
+        + (step.token ? "" : " (" + archetypeLabel(step.race) + "/" + step.attribute.toUpperCase() + "/Level " + step.level + "/ATK " + step.n + "/DEF " + step.def + ")")
         + (step.dest ? " to your opponent's field" : "") + (step.position ? " in Defense Position" : "");
     }
     if (step.verb === "fusion") { return "Fusion Summon 1 Fusion Monster from your Extra Deck"; }

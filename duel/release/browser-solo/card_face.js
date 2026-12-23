@@ -14,7 +14,7 @@ const TFFace = (() => {
     "warrior", "winged-beast", "fairy", "spellcaster", "thunder", "reptile"];
   const ATTRIBUTE = ["light", "dark", "water", "fire", "earth", "wind"], SUBTYPE = ["counter", "field", "equip", "continuous", "quick-play", "ritual"];
   // the place of each frame in the sheet, and a color for the time without it
-  const FRAMES = { normal: [0, "#c99e3e"], effect: [1, "#c97533"], ritual: [2, "#4695ca"], spell: [3, "#31a888"], trap: [4, "#c5629c"], fusion: [5, "#9d5eba"] };
+  const FRAMES = { normal: [0, "#c99e3e"], effect: [1, "#c97533"], ritual: [2, "#4695ca"], spell: [3, "#31a888"], trap: [4, "#c5629c"], fusion: [5, "#9d5eba"], token: [0, "#96979c"] };
   // moments, results and kinds for which the game has a fitting icon: [set, key]
   const LIKE = { always: ["subtype", "continuous"], equipped: ["subtype", "equip"], quick: ["subtype", "quick-play"], ritual: ["subtype", "ritual"], on_activation: ["subtype", "counter"],
     negate: ["subtype", "counter"], destroy_spell_trap: ["attribute", "spell"] };
@@ -47,6 +47,7 @@ const TFFace = (() => {
 
   function frameOf(c) {
     if (c.head[0] !== 1) { return c.head[0] === 2 ? "spell" : "trap"; }
+    if (c.token) { return "token"; }
     if (c.head[5] & 2) { return "fusion"; }
     if (c.head[5] & 4) { return "ritual"; }
     return c.head[5] & 1 || c.head[6] || (c.scripts || []).length ? "effect" : "normal";
@@ -97,7 +98,7 @@ const TFFace = (() => {
       g.drawImage(picture, (picture.width - s) / 2, (picture.height - s) / 2, s, s, 15, 34, 78, 78);
     }
     // around the hole of the frame, so that nothing depends on how the PNG fills it
-    [[0, 0, W, 34], [0, 34, 15, 78], [93, 34, 15, 78], [0, 112, W, 42]].forEach(([l, t, w, h]) => { if (sheet) { g.drawImage(sheet, 111 * at + l, t, w, h, l, t, w, h); } else { fill(color, l, t, w, h); } });
+    [[0, 0, W, 34], [0, 34, 15, 78], [93, 34, 15, 78], [0, 112, W, 42]].forEach(([l, t, w, h]) => { if (sheet) { g.filter = kind === "token" ? "grayscale(1)" : "none"; g.drawImage(sheet, 111 * at + l, t, w, h, l, t, w, h); g.filter = "none"; } else { fill(color, l, t, w, h); } });
     g.textBaseline = "alphabetic";
     g.font = `600 10.5px ${SERIF}`;
     if ("fontVariantCaps" in g) { g.fontVariantCaps = "small-caps"; }
@@ -118,7 +119,7 @@ const TFFace = (() => {
     }
     g.fillStyle = "#111";
     const word = (s) => String(s || "").replace(/(^|-)[a-z]/g, (x) => x.toUpperCase());
-    const type = monster ? `[${[word(race), { fusion: "Fusion", ritual: "Ritual" }[kind], kind === "effect" || (kind !== "normal" && c.head[5] & 1) ? "Effect" : ""].filter(Boolean).join("/")}]` : "";
+    const type = monster ? `[${[word(race), { fusion: "Fusion", ritual: "Ritual", token: "Token" }[kind], kind === "effect" || (kind !== "normal" && c.head[5] & 1) ? "Effect" : ""].filter(Boolean).join("/")}]` : "";
     textBox(g, type, c.description || "", 11, 120.5, 86, monster ? 15.5 : 24);
     if (monster) {
       const stat = (v) => (v < 0 ? "?" : v);

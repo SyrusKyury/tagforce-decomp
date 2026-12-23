@@ -75,6 +75,17 @@ The test duels of the editor's page play only the simplest of these effects; the
 
 A script written by hand in Lua works too, see [its limits](custom-card-primitives.md#scripts-written-by-hand-p22). The complete list of what an effect can do is in [custom-card-primitives.md](custom-card-primitives.md).
 
+### Tokens
+
+A Token can be a card of yours, with its own name, picture, text, type, Level, ATK, DEF and archetypes, and with rules and effects that work on the field.
+
+1. In the card editor make a new card and choose *Monster*, kind *Token* (`token = true` in `card.toml`). Save it.
+2. On the card that brings it, add the action *Special Summon Tokens* and pick it under *Which Token*. Choose how many, on whose field and in which position.
+
+The Token uses one of the 120 places for cards. It is not in the collection, so it cannot be put in a deck, and it is gone when it leaves the field.
+Without a Token card the action takes type, attribute, Level, ATK and DEF, and the Token looks like the game's. An effect whose Token card is not installed cannot start; the
+page says so when the patch is added. The test duels of the editor's page skip this action.
+
 ### Rules and rarity
 
 *Rules* are what a monster can and cannot do as long as it is face-up; an Equip Spell gives them to its monster. They have a place of their own and do not

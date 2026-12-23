@@ -24,7 +24,8 @@
   "The file is the parsed TOML table. `schema` is optional; a missing value means 1. A different value is rejected until a migration exists.",
   "atk and def are an integer from 0 to 5100 in steps of 10, or the text \"?\" for an unknown stat. The original database stores value/10 in 9 bits and reserves 511 for the unknown stat (W01-B), so a value that cannot be stored is rejected and an unknown stat is never coerced to 0.",
   "Monsters need race, attribute, level, atk and def. Spells and traps must not carry them.",
-  "summon is optional and for monsters only. normal = false forbids the ordinary summon and, since both are one rule of the engine, the set: set must then be false or absent. special = \"restricted\" asks for a proper first summon before any effect may summon the monster. exclusive and forbidden (specification 7.3) are not supported yet and are refused."
+  "summon is optional and for monsters only. normal = false forbids the ordinary summon and, since both are one rule of the engine, the set: set must then be false or absent. special = \"restricted\" asks for a proper first summon before any effect may summon the monster. exclusive and forbidden (specification 7.3) are not supported yet and are refused.",
+  "token = true makes the monster a Token: it is never in a deck, an effect Summons it. The compiled catalog does not have the field."
  ],
  "fields": {
   "schema": {
@@ -130,6 +131,34 @@
     "ultra"
    ]
   },
+  "abilities": {
+   "type": "array",
+   "item": {
+    "type": "string",
+    "enum": [
+     "normal",
+     "effect",
+     "fusion",
+     "ritual",
+     "spirit",
+     "union",
+     "gemini",
+     "flip",
+     "toon"
+    ]
+   },
+   "maxItems": 8,
+   "unique": true
+  },
+  "archetypes": {
+   "type": "array",
+   "item": {
+    "type": "string",
+    "pattern": "^[a-z][a-z0-9-]{0,31}$"
+   },
+   "maxItems": 16,
+   "unique": true
+  },
   "filters": {
    "type": "array",
    "item": {
@@ -174,33 +203,9 @@
    "maxItems": 34,
    "unique": true
   },
-  "abilities": {
-   "type": "array",
-   "item": {
-    "type": "string",
-    "enum": [
-     "normal",
-     "effect",
-     "fusion",
-     "ritual",
-     "spirit",
-     "union",
-     "gemini",
-     "flip",
-     "toon"
-    ]
-   },
-   "maxItems": 8,
-   "unique": true
-  },
-  "archetypes": {
-   "type": "array",
-   "item": {
-    "type": "string",
-    "pattern": "^[a-z][a-z0-9-]{0,31}$"
-   },
-   "maxItems": 16,
-   "unique": true
+  "token": {
+   "type": "boolean",
+   "monster": true
   },
   "summon": {
    "type": "table",
@@ -519,7 +524,7 @@
       SCHEMA.monster_only.forEach(function (k) { if (!(k in card)) { out.push(k + ": required for a monster"); } });
     } else if (kind === "spell" || kind === "trap") {
       if ("subtype" in card && SCHEMA.subtypes_by_family[kind].indexOf(card.subtype) < 0) { out.push("subtype: not allowed here"); }
-      SCHEMA.monster_only.concat(["summon"]).forEach(function (k) { if (k in card) { out.push(k + ": not allowed here"); } });
+      SCHEMA.monster_only.concat(["summon", "token"]).forEach(function (k) { if (k in card) { out.push(k + ": not allowed here"); } });
     }
     return out;
   }

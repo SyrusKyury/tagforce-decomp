@@ -35,6 +35,8 @@ does not contain pictures: share the `.zip` when they matter.
 `level`, `atk`, `def`. ATK or DEF may be `"?"` when an effect on `ThisCard` computes it. `abilities` with `"fusion"` puts a monster in the
 extra deck, `"ritual"` makes it a ritual monster. `subtype` is `continuous`, `equip`, `field`, `quick-play`, `ritual` or `counter`.
 `archetypes` are free names, at most 32 different ones in a catalog.
+`token = true` makes a monster a Token: it is never in a deck, an effect puts it on the field ([how](../game-cards.md#tokens)).
+
 `rarity` is `common`, `rare`, `super` or `ultra`, the four of the game. It only colors the name: silver for rare, gold for ultra.
 
 ```toml

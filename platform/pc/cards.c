@@ -57,6 +57,7 @@ static int file_tried;
 static int base;                   /* first added row; 0 = no card added */
 static signed char slot_of_id[ID_END];         /* slot + 1 */
 static const u8 *record_of_slot[HOST_CARDS_MAX];
+static u16 number_of_slot[HOST_CARDS_MAX];
 
 static u32 rd32(const u8 *p) { return p[0] | p[1] << 8 | p[2] << 16 | (u32)p[3] << 24; }
 static u16 rd16(const u8 *p) { return (u16)(p[0] | p[1] << 8); }
@@ -255,10 +256,12 @@ static int summoning_ok(const u8 *r)
 {
     int i;
 
-    if (r[56] > HOST_CARD_TRAP || r[57] > 6 || r[58] > (HOST_NO_NORMAL | HOST_RESTRICTED) || r[59] > HOST_WAY_EXTRA || r[60] > HOST_CONSUME_DECK
+    if (r[56] > HOST_CARD_TRAP || r[57] > 6 || (r[58] > (HOST_NO_NORMAL | HOST_RESTRICTED) && r[58] != HOST_IS_TOKEN) || r[59] > HOST_WAY_EXTRA || r[60] > HOST_CONSUME_DECK
         || r[61] > MATERIALS_MAX || (r[59] != HOST_WAY_NONE && (r[60] == 0 || (r[61] == 0 && r[62] == 0)))
         || r[63] > 4 || rd32(r + 116) >> HOST_RULES != 0 || (r[56] == HOST_CARD_TRAP && rd32(r + 116) != 0)
         || r[62] > HOST_WAY_ONLY_THEIRS || (r[62] != 0 && r[59] != HOST_WAY_HAND))
+        return 0;
+    if (r[58] == HOST_IS_TOKEN && (r[56] != HOST_CARD_MAIN || r[59] != HOST_WAY_NONE))
         return 0;
     if (r[56] >= HOST_CARD_SPELL)
         return r[1] == 0 && r[2] == 19 + r[56] && r[3] == 5 + r[56] && r[58] == 0 && r[59] == 0 && r[61] == 0;
@@ -279,7 +282,7 @@ static const char *problem(u32 size)
 
     if (size < HEADER_BYTES || memcmp(file, "TFGC", 4) != 0)
         return "not a card file";
-    if (rd32(file + 4) != 14)
+    if (rd32(file + 4) != 15)
         return "made for another version";
     n = rd32(file + 8);
     if (n < 1 || n > HOST_CARDS_MAX || size < HEADER_BYTES + n * RECORD_BYTES + 4 * ARCHETYPES)
@@ -371,6 +374,7 @@ void host_cards_install(CardDb *db)
     base = 0;
     memset(slot_of_id, 0, sizeof slot_of_id);
     memset(record_of_slot, 0, sizeof record_of_slot);
+    memset(number_of_slot, 0, sizeof number_of_slot);
     host_script_forget();
     if (!file_tried)
         load();
@@ -402,10 +406,13 @@ void host_cards_install(CardDb *db)
         /* a rule about its Summon makes it an Effect Monster too. 0 Normal, 1 Effect, 2 Fusion, 3 Fusion with an effect, 4 Ritual, 5 with an effect, 13 Spell, 14 Trap */
         p->prop6_hi = r[63];
         p->attribute = r[56] >= HOST_CARD_SPELL ? 10 + r[56] : 2 * r[56] + (rd32(r + 24) != 0 || rd32(r + 28) != 0 || rd32(r + 116) != 0 || (r[56] == HOST_CARD_MAIN && (r[58] != 0 || r[59] != HOST_WAY_NONE)));
+        if (r[58] == HOST_IS_TOKEN)             /* the game's own mark: not in the collection, gone when it leaves the field */
+            p->attribute = 9;
         p->prop5_hi = r[57];
         p->kind = r[3];
         p->level = r[1];
         p->type = r[2];
+        number_of_slot[r[0]] = numbers[r[0]];
         tables.int_id[numbers[r[0]] - FIRST_ID] = (u16)(records + r[0]);
         for (k = 0; k < 3; k++)                 /* what the deck editor filters by */
             tables.genre[records + r[0]][k] = rd16(r + 120 + 2 * k);
@@ -434,6 +441,11 @@ void host_cards_install(CardDb *db)
 int host_card_slot(int id)
 {
     return id > 0 && id < ID_END ? slot_of_id[id] - 1 : -1;
+}
+
+int host_card_number(int slot)
+{
+    return slot >= 0 && slot < HOST_CARDS_MAX ? number_of_slot[slot] : 0;
 }
 
 unsigned short *host_card_text(int row, int desc)

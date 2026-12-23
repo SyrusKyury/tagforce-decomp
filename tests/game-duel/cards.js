@@ -171,12 +171,17 @@ const more = [
   monster(1, 0, 4, prog("from_graveyard", [{ verb: "to_hand", pick: "self" }], { cost: { kind: "discard", n: 1 } })),
   spell(0, prog("activate", [{ verb: "draw", n: 1 }]), prog("from_graveyard", [{ verb: "gain_lp", n: 1000 }], { cost: { kind: "tribute_self" } })),
   monster(1, 0, 4, prog("from_hand", [{ verb: "gain_lp", n: 300 }]), prog("from_graveyard", [{ verb: "damage", n: 200 }])),
+  // a Token of the player, and those that use it
+  { ...monster(1, 0, 7, prog("summon", [{ verb: "gain_lp", n: 150 }]), prog("always", [{ verb: "def", pick: "self", n: 40 }]), { rules: ["not_tributed"] }), token: true, id: "t.fluffy", archetypes: ["sky"] },
+  monster(1, 0, 4, prog("ignition", [{ verb: "token", token: "t.fluffy", count: 2, position: "defense" }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "token", token: "t.fluffy", count: 1, dest: "opponent" }, { verb: "destroy", side: "opponent", from: ["monster"], pick: "all", filter: { named: "t.fluffy" } }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "token", token: "t.none", count: 1 }])),
 ];
-more.forEach(({ head, list, archetypes = [] }) => {
+more.forEach(({ head, list, token, id, archetypes = [] }) => {
   const type = ["", "monster", "spell", "trap"][head[0]], subtype = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]];
   const scripts = list.map((r, i) => [r.summon ? W.SUMMONS[r.summon].file : "effect-" + "ab"[i] + ".lua",
-    new TextEncoder().encode(W.build(r.summon ? W.normalizeSummon(r) : r.rules ? W.normalizeRules({ type }, r.rules) : W.normalize({ type, subtype }, r)))]);
-  const card = { ...cards[0].card, id: "t." + cards.length, head, scripts, archetypes }, monsters = new Set(cards.map((c) => c.card.id));
+    new TextEncoder().encode(W.build(r.summon ? W.normalizeSummon(r) : r.rules ? W.normalizeRules({ type }, r.rules) : W.normalize({ type, subtype, token }, r)))]);
+  const card = { ...cards[0].card, id: id || "t." + cards.length, head, scripts, archetypes, ...(token ? { token } : {}) }, monsters = new Set(cards.map((c) => c.card.id));
   const why = [GC.refusal(card, monsters), ...GC.effects(card).problems, ...GC.summoning(card, monsters).problems].filter(Boolean);
   if (why.length) { throw new Error(card.id + ": " + why.join()); }
   cards.push({ ...cards[0], slot: cards.length, card });
@@ -228,6 +233,6 @@ if (process.argv[3] === "3") {
 }
 // cards.js FILE [2]: a file has room for 120 cards, so the primitives are in a second one, with the few others they need
 const NEW = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"negate_attack"'));
-const others = [8, 44, 45, 88, 93];                    // PLAIN, QUICK, CONTINUOUS, AURA, DISCARDED
-fs.writeFileSync(process.argv[2], GC.build(process.argv[3] === "2" ? [...cards.filter((c) => others.includes(c.slot)), ...cards.slice(NEW).map((c, i) => ({ ...c, slot: 48 + i }))]
+const others = [8, 44, 45, 88, 93], moved = { 88: 46, 93: 47 };      // PLAIN, QUICK, CONTINUOUS, AURA, DISCARDED
+fs.writeFileSync(process.argv[2], GC.build(process.argv[3] === "2" ? [...cards.filter((c) => others.includes(c.slot)).map((c) => ({ ...c, slot: moved[c.slot] || c.slot })), ...cards.slice(NEW).map((c, i) => ({ ...c, slot: 48 + i }))]
   : cards.slice(0, NEW)));

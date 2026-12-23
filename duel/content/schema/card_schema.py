@@ -99,7 +99,7 @@ def validate(card, schema=None):
     elif kind in ("spell", "trap"):
         if "subtype" in card and card["subtype"] not in schema["subtypes_by_family"][kind]:
             out.append(f"subtype: not allowed on a {kind}")
-        for key in schema["monster_only"] + ["summon"]:
+        for key in schema["monster_only"] + ["summon", "token"]:
             if key in card:
                 out.append(f"{key}: not allowed on a {kind}")
     return out

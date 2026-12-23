@@ -56,6 +56,9 @@ MUTATIONS = {
     "dotted-key": 'id = "@ID@"\nname = "A"\ntype = "monster"\nrace = "dragon"\nattribute = "light"\nlevel = 4\natk = 1000\ndef = 1000\nsummon.normal = false\n',
     "two-distributions": 'id = "@ID@"\nname = "A"\ntype = "spell"\n[[distribution]]\npack = "lab.one"\nrarity = "common"\n'
                          '[[distribution]]\npack = "lab.two"\nrarity = "rare"\n',
+    "token": 'id = "@ID@"\nname = "A"\ntype = "monster"\nrace = "dragon"\nattribute = "light"\nlevel = 1\natk = 0\ndef = 0\ntoken = true\n',
+    "token-text": 'id = "@ID@"\nname = "A"\ntype = "monster"\nrace = "dragon"\nattribute = "light"\nlevel = 1\natk = 0\ndef = 0\ntoken = "yes"\n',
+    "token-spell": 'id = "@ID@"\nname = "A"\ntype = "spell"\ntoken = true\n',
     "duplicate-pack": 'id = "@ID@"\nname = "A"\ntype = "spell"\n[[distribution]]\npack = "lab.one"\nrarity = "common"\n'
                       '[[distribution]]\npack = "lab.one"\nrarity = "rare"\n',
     "archetypes": 'id = "@ID@"\nname = "A"\ntype = "spell"\narchetypes = ["zz", "aa", "mm"]\n',

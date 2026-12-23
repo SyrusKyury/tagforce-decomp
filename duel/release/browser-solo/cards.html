@@ -248,7 +248,8 @@
             <label>Name<input id="e-name" type="text" maxlength="64" autocomplete="off"></label>
             <label class="s6">Card<select id="e-type"><option value="monster">Monster</option><option value="spell">Spell</option><option value="trap">Trap</option></select></label>
             <label class="s6" id="e-subtype-box">Kind<select id="e-subtype"></select></label>
-            <label class="s6 monster">Kind<select id="e-category"><option value="main">Main deck</option><option value="ritual">Ritual</option><option value="fusion">Fusion</option></select></label>
+            <label class="s6 monster">Kind<select id="e-category"><option value="main">Main deck</option><option value="ritual">Ritual</option><option value="fusion">Fusion</option><option value="token">Token</option></select></label>
+            <p class="muted" id="e-token-note" hidden>A Token is never in a deck: another card puts it on the field, with the action <b>Special Summon Tokens</b>.</p>
           </div>
           <div class="grid monster">
             <label class="third">Attribute<select id="e-attribute"></select></label>
