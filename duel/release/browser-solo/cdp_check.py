@@ -121,7 +121,7 @@ def _stop(proc):
 
 
 @contextlib.contextmanager
-def browser(chrome, tmp, tries=3, seconds=40):
+def browser(chrome, tmp, tries=3, seconds=60):
     """A headless Chromium with a profile of its own under tmp: gives the connection to its page.
 
     Chromium chooses the port and writes it into the profile. On a busy machine it sometimes never gets that far (seen on GitHub's runners),
