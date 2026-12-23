@@ -37,6 +37,13 @@ jobs:
           printf '%s' "$PR_BODY" > "$RUNNER_TEMP/body.txt"
           python3 tools/collab.py check --base "$BASE" --body "$RUNNER_TEMP/body.txt" --author "$PR_AUTHOR" --branch "$PR_BRANCH" --online "$REPO"
           python3 tools/feature_workflow.py guard --base "$BASE" --branch "$PR_BRANCH" --body "$RUNNER_TEMP/body.txt" --author "$PR_AUTHOR" --online
+      - name: Feature code leaves the matching build alone
+        if: startsWith(github.head_ref, 'feature/')
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          python3 tools/port_guard.py selftest
+          python3 tools/port_guard.py --base "$BASE"
       - name: Duel documentation checks
         run: |
           if git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -q '^docs/duel-engine/'; then
