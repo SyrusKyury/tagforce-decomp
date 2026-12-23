@@ -1,0 +1,20 @@
+{
+  "sources": ["platform/pc/pointer_path.c"],
+  "tests": ["test_path.c"],
+  "mutants": [
+    {"name": "F01 the height counts once", "file": "platform/pc/pointer_path.c", "replace": "(2.0f * dy - dx - dz)", "with": "(dy - dx - dz)"},
+    {"name": "F02 half of each cell", "file": "platform/pc/pointer_path.c",
+     "replace": " && !in_triangle(at[0], at[2], at[3], sx, sy)", "with": ""},
+    {"name": "F02 the window starts at the room's corner", "file": "platform/pc/pointer_path.c",
+     "replace": "int vx = map->x0 + x, ", "with": "int vx = x, "},
+    {"name": "F03 the farthest floor wins", "file": "platform/pc/pointer_path.c", "replace": "depth > best_depth", "with": "depth < best_depth"},
+    {"name": "F05 cuts corners", "file": "platform/pc/pointer_path.c", "replace": "return d < 4 || (", "with": "return 1 || ("},
+    {"name": "F06 walks across exits", "file": "platform/pc/pointer_path.c",
+     "replace": "if (cell != from && map->cells[cell] == HOST_PATH_EXIT)", "with": "if (0)"},
+    {"name": "F07 writes past the end", "file": "platform/pc/pointer_path.c", "replace": "    if (n > capacity)\n        return -1;\n", "with": ""},
+    {"name": "F13 stops at an exit", "file": "platform/pc/pointer_path.c",
+     "replace": " || map->cells[c] != HOST_PATH_FREE)", "with": ")"},
+    {"name": "F13 moves without getting closer", "file": "platform/pc/pointer_path.c",
+     "replace": "dx * dx + dz * dz < best_distance", "with": "dx * dx + dz * dz <= best_distance"}
+  ]
+}
