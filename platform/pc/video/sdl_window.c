@@ -1,4 +1,5 @@
 #include "sdl_window.h"
+#include "../../../include/host_pointer.h"
 #include <string.h>
 
 static unsigned int button_mask(SDL_Keycode key)
@@ -17,6 +18,72 @@ static unsigned int button_mask(SDL_Keycode key)
     case SDLK_Z: return 0x4000;
     case SDLK_A: return 0x8000;
     default: return 0;
+    }
+}
+
+/* SDL gives window coordinates; the picture is laid out in pixels, which are smaller on a dense display. */
+static void pointer_at(HostWindow *view, float x, float y)
+{
+    float density = SDL_GetWindowPixelDensity(view->window);
+
+    if (density <= 0.0f)
+        density = 1.0f;
+    view->pointer_in = true;
+    host_pointer_post_move((int)SDL_floorf(x * density), (int)SDL_floorf(y * density), view->width, view->height);
+}
+
+static int pointer_button(Uint8 button)
+{
+    switch (button) {
+    case SDL_BUTTON_LEFT: return HOST_POINTER_LEFT;
+    case SDL_BUTTON_RIGHT: return HOST_POINTER_RIGHT;
+    case SDL_BUTTON_MIDDLE: return HOST_POINTER_MIDDLE;
+    default: return 0;
+    }
+}
+
+/* Whole steps of the wheel; a touchpad sends parts of one, which add up. */
+static void pointer_wheel(HostWindow *view, const SDL_MouseWheelEvent *wheel)
+{
+    float y = wheel->direction == SDL_MOUSEWHEEL_FLIPPED ? -wheel->y : wheel->y;
+    int steps;
+
+    if ((y > 0.0f) != (view->wheel_rest > 0.0f))
+        view->wheel_rest = 0.0f;  /* the other way starts at once */
+    view->wheel_rest += y;
+    steps = (int)view->wheel_rest;
+    view->wheel_rest -= (float)steps;
+    if (steps)
+        host_pointer_post_wheel(steps);
+}
+
+/* The mouse events of the window. Touch and pen come as mouse events too and are left out. */
+static bool pointer_event(HostWindow *view, const SDL_Event *event, SDL_WindowID id)
+{
+    switch (event->type) {
+    case SDL_EVENT_MOUSE_MOTION:
+        if (event->motion.windowID == id && event->motion.which != SDL_TOUCH_MOUSEID)
+            pointer_at(view, event->motion.x, event->motion.y);
+        return true;
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    case SDL_EVENT_MOUSE_BUTTON_UP:
+        if (event->button.windowID == id && event->button.which != SDL_TOUCH_MOUSEID) {
+            pointer_at(view, event->button.x, event->button.y);
+            host_pointer_post_button(pointer_button(event->button.button), event->type == SDL_EVENT_MOUSE_BUTTON_DOWN);
+        }
+        return true;
+    case SDL_EVENT_MOUSE_WHEEL:
+        if (event->wheel.windowID == id && event->wheel.which != SDL_TOUCH_MOUSEID)
+            pointer_wheel(view, &event->wheel);
+        return true;
+    case SDL_EVENT_WINDOW_MOUSE_LEAVE:
+        if (event->window.windowID == id && view->pointer_in) {
+            view->pointer_in = false;
+            host_pointer_post_leave();
+        }
+        return true;
+    default:
+        return false;
     }
 }
 
@@ -68,6 +135,8 @@ void host_window_poll(HostWindow *view)
             view->buttons = 0;
             break;
         }
+        if (pointer_event(view, &event, id))
+            continue;
         if (event.type == SDL_EVENT_TEXT_INPUT && event.text.windowID == id && view->editing) {
             const unsigned char *p = (const unsigned char *)event.text.text;
             size_t length = strlen(view->name);
@@ -96,6 +165,8 @@ void host_window_poll(HostWindow *view)
                 view->buttons &= ~button_mask(event.key.key);
         } else if (event.type == SDL_EVENT_WINDOW_FOCUS_LOST && event.window.windowID == id) {
             view->buttons = 0;
+            view->pointer_in = false;
+            host_pointer_post_leave();
         } else if (event.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED && event.window.windowID == id) {
             view->width = event.window.data1;
             view->height = event.window.data2;
