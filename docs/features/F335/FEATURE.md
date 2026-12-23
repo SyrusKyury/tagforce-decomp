@@ -151,7 +151,7 @@ browser page        SDL window         X11 window        TAGFORCE_POINTER script
 
 **Left click is never turned into the accept button.** That is what makes R05 hold: accepting needs an adapter that found a target.
 
-**Movies.** The blocking read used by the movie player never begins a pointer frame. It ORs the accept button while the left button is held, so a click skips a movie exactly when the game allows a skip.
+**Movies.** The blocking read used by the movie player runs `host_pointer_movie_frame` instead of a normal frame. It gives the accept button while the left button is held or was clicked, so a click skips a movie exactly when the game allows a skip. It also empties the queue, so the click that ended a movie never acts on the screen after it.
 
 ### 4.4 Exploration
 
@@ -307,6 +307,8 @@ Common to all: no allocation, no blocking, no logging in the normal path, no fai
 | `void host_pointer_post_leave(void)` | Pointer outside, all buttons up, no click reported. Producer thread only. Tests: P06 |
 | `void host_pointer_enable(int on)` | Turning off empties the queue at the next frame. Any thread. Tests: P07 |
 | `unsigned int host_pointer_begin_frame(unsigned int pad_buttons, unsigned int cancel, unsigned int now_ms)` | Drains the queue into the snapshot and advances the ownership claims. A nonzero `pad_buttons` clears `active`. Returns `cancel` for one frame when right went down inside the picture and nobody owns it, otherwise 0. Time is a parameter so that tests are deterministic. Game thread, once per pad peek. Tests: P03 to P09 |
+| `unsigned int host_pointer_movie_frame(unsigned int accept, unsigned int now_ms)` | Runs in place of a frame during a movie. Returns `accept` when left is held or was clicked, otherwise 0, and leaves no edge in the snapshot. Game thread. Tests: suite `pad` |
+| `void host_pointer_script(const char *text)` | Plays the text of `TAGFORCE_POINTER` (section 6.4) instead of the real mouse; null or empty restores it. The text is borrowed. Reports malformed entries once. Game thread, before the first frame. Tests: H03 |
 | `const HostPointer *host_pointer(void)` | Current snapshot, never null. Game thread. Tests: P03 |
 | `int host_pointer_take(unsigned int what)` | Returns 1 and clears the edge if `what` (`HOST_POINTER_LEFT`, `_RIGHT`, `_MIDDLE`, `_WHEEL`, `_LEFT_UP`) is pending in this frame, otherwise 0. Game thread. Tests: P08 |
 | `void host_pointer_own(unsigned int what)` | Claims a button until the end of the next frame. Game thread. Tests: P09 |
@@ -452,4 +454,8 @@ Diagnostics use the host's existing `fprintf(stderr, ...)` traces, at most once 
 
 ## 11. Revision impact
 
-Not applicable: first version of this design.
+**Revision of 2026-12-24, W01-B only (contract revision 2).** Found while implementing it; no behavior the player sees changes.
+
+- **Scope.** `tests/portable-audio/scheduler_test.c` links `platform/pc/kernel.c`, so it needs stand-ins for the functions that `kernel.c` now calls. `include/host_pointer.h` gains two functions.
+- **Contract.** The first version said that a blocking read begins no frame. Clicks made during a movie would then have waited in the queue and acted on the next screen. `host_pointer_movie_frame` fixes that. `host_pointer_script` moves the script of section 6.4 into the service, where it can be tested without the game.
+- **Affected tasks.** W01-B directly, and through it the tasks that depend on it. None of them has been accepted or started. W01-A stays accepted: its functions are unchanged.
