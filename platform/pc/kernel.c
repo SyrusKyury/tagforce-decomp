@@ -25,6 +25,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include "../../include/host_pointer.h"   /* this way round for the builds without -iquote include (tests/portable-audio) */
 
 #define ERR_TIMEOUT 0x800201A8
 #define ERR_NOMSG 0x800201B2
@@ -960,10 +961,33 @@ float sceDisplayGetFramePerSec(void) { return 59.94005f; }
 
 unsigned int host_pad_polls;   /* game pad reads so far (TAGFORCE_PAD counts these, window.c) */
 
-static void pad_fill(unsigned int *pad, int count)
+unsigned short region_pick_value(int flag);   /* BOOT/deck.c: 0 accept, 1 cancel */
+
+/* TAGFORCE_MOUSE=0 turns the mouse off; TAGFORCE_POINTER plays one for tests (include/host_pointer.h) */
+static void pointer_setup(void)
 {
-    unsigned int b = host_buttons();
+    static int done;
+    const char *e;
+
+    if (done)
+        return;
+    done = 1;
+    if ((e = getenv("TAGFORCE_MOUSE")) && !strcmp(e, "0"))
+        host_pointer_enable(0);
+    host_pointer_script(getenv("TAGFORCE_POINTER"));
+}
+
+/* the main loop peeks once per pass, which is a frame of the mouse; the movie player has its own blocking reads */
+static void pad_fill(unsigned int *pad, int count, int movie)
+{
+    unsigned int b = host_buttons(), ms = (unsigned int)(host_now_us() / 1000);
     int i;
+
+    pointer_setup();
+    if (movie)
+        b |= host_pointer_movie_frame(region_pick_value(0), ms);
+    else
+        b |= host_pointer_begin_frame(b, region_pick_value(1), ms);
 
     host_pad_polls++;
     if (trace_pad && host_pad_polls % 100 == 0) {
@@ -980,14 +1004,14 @@ static void pad_fill(unsigned int *pad, int count)
 
 int sceCtrlPeekBufferPositive(void *pad, int count)
 {
-    pad_fill(pad, count);
+    pad_fill(pad, count, 0);
     return count;
 }
 
 int sceCtrlReadBufferPositive(void *pad, int count)
 {
     sceDisplayWaitVblankStart();   /* the PSP blocks until the next sample (one per vblank) */
-    pad_fill(pad, count);
+    pad_fill(pad, count, 1);
     return count;
 }
 

@@ -38,6 +38,7 @@ static unsigned int position;
 static int wheel_steps;
 static int resync;
 static int enabled = 1;
+static int scripted;              /* the real mouse is ignored */
 static int shown = HOST_HINT_HIDDEN; /* the other way: written by the game */
 
 /* ---- game thread only ---- */
@@ -47,6 +48,9 @@ static int hint;
 static int owned, owned_next;
 static int cancel_sent, cancel_waits;
 static int overflow_told;
+static const char *script;
+static unsigned int script_poll;  /* frames so far */
+static int script_held;
 static struct {
     int button;                   /* 0: the next press cannot be the second of a pair */
     int x, y;
@@ -90,11 +94,18 @@ static void post(int kind, int button)
     __atomic_store_n(&ring_head, head + 1, __ATOMIC_RELEASE);
 }
 
+static int from_host(void)
+{
+    return !__atomic_load_n(&scripted, __ATOMIC_ACQUIRE);
+}
+
 void host_pointer_post_move(int px, int py, int win_w, int win_h)
 {
     unsigned int pos = __atomic_load_n(&position, __ATOMIC_RELAXED) & ~POS_INSIDE;
     int x, y;
 
+    if (!from_host())
+        return;
     if (host_pointer_map(px, py, win_w, win_h, &x, &y))
         pos = POS_INSIDE | (unsigned int)y << 16 | (unsigned int)x;
     __atomic_store_n(&position, pos, __ATOMIC_RELEASE);
@@ -102,12 +113,14 @@ void host_pointer_post_move(int px, int py, int win_w, int win_h)
 
 void host_pointer_post_button(int button, int down)
 {
-    if (button == HOST_POINTER_LEFT || button == HOST_POINTER_RIGHT || button == HOST_POINTER_MIDDLE)
+    if (from_host() && (button == HOST_POINTER_LEFT || button == HOST_POINTER_RIGHT || button == HOST_POINTER_MIDDLE))
         post(down ? EVENT_DOWN : EVENT_UP, button);
 }
 
 void host_pointer_post_wheel(int steps)
 {
+    if (!from_host())
+        return;
     /* bounded here too, so that a long pause cannot overflow the sum */
     if (steps > WHEEL_MAX)
         steps = WHEEL_MAX;
@@ -118,6 +131,8 @@ void host_pointer_post_wheel(int steps)
 
 void host_pointer_post_leave(void)
 {
+    if (!from_host())
+        return;
     __atomic_store_n(&position, __atomic_load_n(&position, __ATOMIC_RELAXED) & ~POS_INSIDE, __ATOMIC_RELEASE);
     post(EVENT_LEAVE, 0);
 }
@@ -209,12 +224,160 @@ static unsigned int right_click(unsigned int cancel)
     return cancel;
 }
 
+/* ---- the script ---- */
+
+/* A decimal or 0x number at *p; *ok is cleared when there is none or it is too large. Moves *p behind it. */
+static int number(const char **p, int *ok)
+{
+    unsigned int base = 10, v = 0, digits = 0;
+    int minus = **p == '-';
+
+    *p += minus;
+    if ((*p)[0] == '0' && ((*p)[1] == 'x' || (*p)[1] == 'X')) {
+        base = 16;
+        *p += 2;
+    }
+    for (;; (*p)++, digits++) {
+        unsigned int c = (unsigned char)**p, d = c - '0';
+
+        if (d > 9)
+            d = (c | 0x20) - 'a' < 6 && base == 16 ? (c | 0x20) - 'a' + 10 : base;
+        if (d >= base)
+            break;
+        if (v > 0x3FFFFFF)
+            *ok = 0;
+        else
+            v = v * base + d;
+    }
+    if (!digits)
+        *ok = 0;
+    return minus ? -(int)v : (int)v;
+}
+
+typedef struct ScriptEntry {
+    int from, polls;
+    int x, y;
+    int buttons;
+    int wheel;
+} ScriptEntry;
+
+static int accept_char(const char **p, char c)
+{
+    if (**p != c)
+        return 0;
+    ++*p;
+    return 1;
+}
+
+/* The entry at *p, which moves to the next one. 0 when the entry has a mistake. */
+static int read_entry(const char **p, ScriptEntry *e)
+{
+    int ok = 1;
+
+    e->polls = 1;
+    e->wheel = 0;
+    e->from = number(p, &ok);
+    ok &= accept_char(p, ':');
+    e->x = number(p, &ok);
+    ok &= accept_char(p, ',');
+    e->y = number(p, &ok);
+    ok &= accept_char(p, ':');
+    e->buttons = number(p, &ok);
+    if (ok && accept_char(p, ':'))
+        e->polls = number(p, &ok);
+    if (ok && accept_char(p, ':'))
+        e->wheel = number(p, &ok);
+    ok &= **p == ',' || !**p;
+    ok &= e->from >= 0 && e->polls > 0 && e->x >= 0 && e->x < SCREEN_W && e->y >= 0 && e->y < SCREEN_H;
+    ok &= !(e->buttons & ~HOST_POINTER_BUTTONS);
+    if (ok) {
+        accept_char(p, ',');
+        return 1;
+    }
+    /* the next entry starts after a comma with a colon behind the number that follows; the comma inside x,y does not */
+    while (**p) {
+        const char *q;
+
+        if (!accept_char(p, ',')) {
+            ++*p;
+            continue;
+        }
+        for (q = *p; *q && *q != ',' && *q != ':'; q++)
+            ;
+        if (*q == ':') {
+            const char *comma = q + 1;
+
+            while (*comma && *comma != ',' && *comma != ':')
+                comma++;
+            if (*comma == ',')
+                break;
+        }
+    }
+    return 0;
+}
+
+void host_pointer_script(const char *text)
+{
+    const char *p = text;
+    int mistakes = 0;
+
+    script = text && *text ? text : 0;
+    script_poll = 0;
+    script_held = 0;
+    __atomic_store_n(&scripted, script != 0, __ATOMIC_RELEASE);
+    while (script && *p) {
+        ScriptEntry e;
+
+        mistakes += !read_entry(&p, &e);
+    }
+    if (mistakes)
+        fprintf(stderr, "pointer: POINTER_SCRIPT: %d entries of TAGFORCE_POINTER are not poll:x,y:buttons[:polls][:wheel]\n", mistakes);
+}
+
+/* Posts what the script does in this frame, as a host would. */
+static void play_script(void)
+{
+    const char *p = script;
+    int buttons = 0, b;
+
+    while (p && *p) {
+        ScriptEntry e;
+
+        if (!read_entry(&p, &e) || script_poll < (unsigned int)e.from || script_poll - (unsigned int)e.from >= (unsigned int)e.polls)
+            continue;
+        buttons |= e.buttons;
+        __atomic_store_n(&position, POS_INSIDE | (unsigned int)e.y << 16 | (unsigned int)e.x, __ATOMIC_RELEASE);
+        if (script_poll == (unsigned int)e.from)
+            __atomic_fetch_add(&wheel_steps, e.wheel, __ATOMIC_RELAXED);
+    }
+    for (b = HOST_POINTER_LEFT; b <= HOST_POINTER_MIDDLE; b <<= 1) {
+        if ((buttons ^ script_held) & b)
+            post(buttons & b ? EVENT_DOWN : EVENT_UP, b);
+    }
+    script_held = buttons;
+    script_poll++;
+}
+
+unsigned int host_pointer_movie_frame(unsigned int accept, unsigned int now_ms)
+{
+    int clicked;
+
+    host_pointer_begin_frame(0, 0, now_ms);
+    clicked = (now.held | now.pressed) & HOST_POINTER_LEFT;
+    now.pressed = now.released = now.twice = 0;
+    now.wheel = 0;
+    last_press.button = 0;        /* a click on the movie does not pair with one on the next screen */
+    return clicked ? accept : 0;
+}
+
 unsigned int host_pointer_begin_frame(unsigned int pad_buttons, unsigned int cancel, unsigned int now_ms)
 {
-    int wheel = __atomic_exchange_n(&wheel_steps, 0, __ATOMIC_RELAXED);
-    int on = __atomic_load_n(&enabled, __ATOMIC_ACQUIRE);
+    int wheel, on = __atomic_load_n(&enabled, __ATOMIC_ACQUIRE);
     unsigned int pos;
 
+    if (script)
+        play_script();
+    wheel = __atomic_exchange_n(&wheel_steps, 0, __ATOMIC_RELAXED);
     __atomic_store_n(&shown, on && now.active ? hint : HOST_HINT_HIDDEN, __ATOMIC_RELEASE);
     hint = HOST_HINT_NORMAL;
     owned = owned_next;

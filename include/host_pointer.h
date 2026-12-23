@@ -58,6 +58,13 @@ int host_pointer_shown(void);
 /* Starts a frame. pad_buttons: PSP buttons held on the keyboard or pad. cancel: the region's cancel button. now_ms: any steady
    clock, it may wrap. Returns the PSP buttons to add to the pad: cancel for one frame after a right click that no screen owns. */
 unsigned int host_pointer_begin_frame(unsigned int pad_buttons, unsigned int cancel, unsigned int now_ms);
+/* Instead of a frame, while a movie plays: `accept` when the left button is down or was clicked, otherwise 0. Nothing is left
+   for the screen that comes after the movie. */
+unsigned int host_pointer_movie_frame(unsigned int accept, unsigned int now_ms);
+/* Plays a mouse from text instead of the real one, for tests: "poll:x,y:buttons[:polls][:wheel],..." in game pixels, with
+   HOST_POINTER_* buttons as a number. Polls count the frames above from 0. An entry with a mistake is left out. Call it before
+   the first frame; the text must stay valid. Null or empty: the real mouse. */
+void host_pointer_script(const char *text);
 /* Never null. Valid until the next frame starts: do not keep it. */
 const HostPointer *host_pointer(void);
 /* 1 if `what` (exactly one flag) happened in this frame and nobody took it yet. HOST_POINTER_WHEEL clears wheel: read it before. */
