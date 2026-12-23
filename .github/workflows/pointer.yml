@@ -1,0 +1,25 @@
+name: Mouse
+# Tests of the mouse (tests/pointer): portable C and guarded game code with synthetic data, no disc.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["tests/pointer/**", "include/**", "platform/**", "src/**", ".github/workflows/pointer.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["tests/pointer/**", "include/**", "platform/**", "src/**", ".github/workflows/pointer.yml"]
+permissions:
+  contents: read
+jobs:
+  suites:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 tests/pointer/run.py --all --require
+      - name: Compile the service for wasm32
+        run: >-
+          clang --target=wasm32-unknown-unknown -matomics -mbulk-memory -std=gnu99 -Wall -Wextra -Werror -O2
+          -Itests/pointer/shim -iquote include -c platform/pc/pointer.c -o "$RUNNER_TEMP/pointer.o"
