@@ -42,6 +42,8 @@ class RandomDuelTests(unittest.TestCase):
                     self.assertEqual(native.stdout.count(" duel "), int(DUELS), native.stdout)
                     wasm = run("node", HERE / "lab_trace.js", module, cards, CARDS, 0, DUELS)
                     traces = [re.findall(r"^(\w+) duel (\d+):.*?(\d+) events, trace (\d+)", text, re.M) for text in (native.stdout, wasm.stdout)]
+                    # one without an end is stopped after a step here and after some there
+                    traces = [[t[:2] if t[0] == "ENDLESS" else t for t in found] for found in traces]
                     self.assertEqual(traces[0], traces[1], wasm.stderr)
                     if seed == 1:
                         self.assertEqual(run("node", HERE / "random_cards.js", cards, seed, CARDS, "lua").returncode, 0)

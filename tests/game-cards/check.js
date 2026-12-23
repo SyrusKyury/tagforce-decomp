@@ -243,7 +243,7 @@ const tests = {
     assert.deepStrictEqual([g.e.host_card_program_at(FREE[6], 0), g.e.host_card_program_at(OLD[0], 0)], [0, 0]);
     assert.deepStrictEqual([n, FREE[6]].map((k) => g.e.card_get_attribute(k)), [1, 0]);      // Effect Monster, Normal Monster
     const view = new DataView(file.buffer, file.byteOffset), at = view.getUint32(16 + 24, true);   // the first program of the first card
-    for (const [where, byte] of [[0, 0], [0, 6], [0, 11], [12, 3], [13, 7], [60, 3], [61, 2], [103, 8], [2, 0], [2, 6], [3, 9], [6, 5], [96, 0], [96, 36], [96, 45], [96, 18], [98, 9], [106, 1], [106, 7], [107, 1], [112, 64], [159, 2], [96 + 84, 1], [64, 3], [65, 1]]) {
+    for (const [where, byte] of [[0, 0], [0, 6], [0, 11], [12, 3], [13, 7], [60, 3], [61, 2], [103, 8], [2, 0], [2, 6], [3, 9], [6, 5], [96, 0], [96, 36], [96, 45], [96, 18], [98, 9], [106, 1], [106, 7], [107, 1], [112, 64], [159, 2], [96 + 84, 9], [64, 3], [65, 1]]) {
       const bad = file.slice(); bad[at + where] = byte;
       assert.strictEqual(start(bad).e.host_card_slot(n), -1, "byte " + where + " = " + byte);
     }

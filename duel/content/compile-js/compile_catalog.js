@@ -291,7 +291,7 @@
     18: "spellcaster", 19: "thunder", 20: "reptile" };
   var ATTRIBUTE_NAMES = { 1: "light", 2: "dark", 3: "water", 4: "fire", 5: "earth", 6: "wind", 7: "divine" };
   var ABILITY = { effect: 1, fusion: 2, ritual: 4 };
-  var UNSUPPORTED_ABILITY = ["spirit", "union", "gemini", "toon"];
+  var UNSUPPORTED_ABILITY = ["gemini"];
   var STAT_MAX = 5100;
   var RACE = invert(RACE_NAMES), ATTRIBUTE = invert(ATTRIBUTE_NAMES);
 

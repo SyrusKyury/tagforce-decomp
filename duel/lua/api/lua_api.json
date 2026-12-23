@@ -156,7 +156,7 @@
   },
   "material_zone": {"text": "Where a material comes from", "items": {"hand": "", "monster": "Your field", "graveyard": ""}},
   "consume": {"text": "What happens to the materials", "items": {"send_to_graveyard": "", "banish": "", "shuffle_into_deck": ""}},
-  "way_when": {"text": "Condition of a Special Summon", "items": {"no_own_monsters": "You control none", "only_opponent_monsters": "The opponent has one and you have none"}},
+  "way_when": {"text": "Condition of a Special Summon", "items": {"no_own_monsters": "You control none", "only_opponent_monsters": "The opponent has one and you have none", "toon_world": "You control Toon World. Only in the game itself"}},
   "recipe": {"text": "", "items": {"fusion": ""}},
   "counts_as": {"text": "", "items": {"special": ""}},
   "from_hand": {"text": "", "items": {"hand": ""}},
@@ -187,6 +187,7 @@
     "spell": "When a Spell resolves",
     "targeted": "When a card effect targets it",
     "would_be_destroyed": "It is not destroyed, and this happens instead. Only when it can happen, once per turn",
+    "another_would_be_destroyed": "The same for another monster, the one `which` describes",
     "drawn": "When it is drawn",
     "from_hand": "Once per turn, in your Main Phase, from your hand",
     "from_hand_quick": "Once per turn, in either player's turn, from your hand",
@@ -216,7 +217,8 @@
    "items": {
     "this_card": "The card itself",
     "chosen_cards": "The cards chosen by an action before",
-    "event_card": "The attacking monster, the Summoned one"
+    "event_card": "The attacking monster, the Summoned one",
+    "equipped_monster": "The monster this card is equipped to. For `when = \"equipped\"`"
    }
   },
   "limit": {
@@ -262,7 +264,10 @@
     "draw": "Draw in the next Draw Phase",
     "battle_damage": "Take battle damage",
     "monster_effects": "Activate the effects of monsters",
-    "next_turn": "Take the next turn"
+    "next_turn": "Take the next turn",
+    "standby": "Have a Standby Phase",
+    "main_1": "Have a Main Phase 1",
+    "main_2": "Have a Main Phase 2"
    }
   },
   "monster_kind": {"text": "Kinds of monster", "items": {"normal": "", "effect": "", "fusion": "", "ritual": ""}},
@@ -318,7 +323,7 @@
    {"name": "def_max", "type": "integer", "text": "At most this DEF.", "min": 0, "max": 10000},
    {"name": "kinds", "type": "choice", "text": "Only these kinds of monster: one, or a list.", "values": "monster_kind"},
    {"name": "icons", "type": "choice", "text": "Only Spells and Traps with this icon: one, or a list.", "values": "icon"},
-   {"name": "original", "type": "integer", "text": "A card of the original game, by its number.", "min": 4000, "max": 6956}
+   {"name": "original", "type": "integer", "text": "A card of the original game, by its number.", "min": 4000, "max": 6957}
   ],
   "game cards": [
    {"name": "controller", "type": "choice", "text": "Whose cards.", "values": "side", "default": "\"any\""},
@@ -346,13 +351,34 @@
    {"name": "def_max", "type": "integer", "text": "At most this DEF.", "min": 0, "max": 10000},
    {"name": "kinds", "type": "choice", "text": "Only these kinds of monster: one, or a list.", "values": "monster_kind"},
    {"name": "icons", "type": "choice", "text": "Only Spells and Traps with this icon: one, or a list.", "values": "icon"},
-   {"name": "original", "type": "integer", "text": "A card of the original game, by its number.", "min": 4000, "max": 6956}
+   {"name": "original", "type": "integer", "text": "A card of the original game, by its number.", "min": 4000, "max": 6957}
   ],
   "game amount": [
    {"name": "of", "type": "choice", "text": "Whose number.", "values": "amount_of", "required": true},
    {"name": "stat", "type": "choice", "text": "Which number. With `when = \"always\"` or `\"equipped\"` only `original_atk`, `original_def`, `level` and `life_points`.", "values": "stat", "required": true},
    {"name": "percent", "type": "integer", "text": "How much of it: 50 is half, 200 is double. Negative to take.", "min": -1000, "max": 1000, "default": "100"},
    {"name": "times", "type": "integer", "text": "Only for `level`: the points for each Level.", "min": -5000, "max": 5000, "default": "100"}
+  ],
+  "game against": [
+   {"name": "controller", "type": "choice", "text": "Whose cards.", "values": "side", "default": "\"any\""},
+   {"name": "type", "type": "choice", "text": "Kind of card.", "values": "kind"},
+   {"name": "race", "type": "choice", "text": "Type of the monster.", "values": "race"},
+   {"name": "attribute", "type": "choice", "text": "Attribute of the monster.", "values": "attribute"},
+   {"name": "level", "type": "integer", "text": "Exactly this level.", "min": 1, "max": 12},
+   {"name": "level_min", "type": "integer", "text": "This level or higher.", "min": 1, "max": 12},
+   {"name": "level_max", "type": "integer", "text": "This level or lower.", "min": 1, "max": 12},
+   {"name": "atk_min", "type": "integer", "text": "At least this ATK. On the field the ATK it has now, elsewhere the printed one.", "min": 0, "max": 10000},
+   {"name": "atk_max", "type": "integer", "text": "At most this ATK.", "min": 0, "max": 10000},
+   {"name": "archetype", "type": "archetype", "text": "Belongs to this archetype. If no loaded card does, nothing fits."},
+   {"name": "named", "type": "card id", "text": "This card, by the `id` of its card.toml."},
+   {"name": "face", "type": "choice", "text": "Face-up or face-down.", "values": "face"},
+   {"name": "position", "type": "choice", "text": "Battle position.", "values": "position"},
+   {"name": "other", "type": "boolean", "text": "`true`: not this card itself.", "default": "false"},
+   {"name": "def_min", "type": "integer", "text": "At least this DEF.", "min": 0, "max": 10000},
+   {"name": "def_max", "type": "integer", "text": "At most this DEF.", "min": 0, "max": 10000},
+   {"name": "kinds", "type": "choice", "text": "Only these kinds of monster: one, or a list.", "values": "monster_kind"},
+   {"name": "icons", "type": "choice", "text": "Only Spells and Traps with this icon: one, or a list.", "values": "icon"},
+   {"name": "original", "type": "integer", "text": "A card of the original game, by its number.", "min": 4000, "max": 6957}
   ],
   "game about": [
    {"name": "card", "type": "choice", "text": "Which card. Of `chosen_cards` all have to fit.", "values": "about", "required": true},
@@ -379,10 +405,10 @@
    {"name": "def_max", "type": "integer", "text": "At most this DEF.", "min": 0, "max": 10000},
    {"name": "kinds", "type": "choice", "text": "Only these kinds of monster: one, or a list.", "values": "monster_kind"},
    {"name": "icons", "type": "choice", "text": "Only Spells and Traps with this icon: one, or a list.", "values": "icon"},
-   {"name": "original", "type": "integer", "text": "A card of the original game, by its number.", "min": 4000, "max": 6956}
+   {"name": "original", "type": "integer", "text": "A card of the original game, by its number.", "min": 4000, "max": 6957}
   ],
   "game condition": [
-   {"name": "card", "type": "choice", "text": "Asks about this card, with `is` or `is_not`: `this_card` or `event_card`.", "values": "about"},
+   {"name": "card", "type": "choice", "text": "Asks about this card, with `is` or `is_not`: `this_card`, `event_card` or `equipped_monster`.", "values": "about"},
    {"name": "is", "type": "table", "table": "game filter", "text": "The card fits this filter."},
    {"name": "is_not", "type": "table", "table": "game filter", "text": "The card does not fit this filter."},
    {"name": "cards", "type": "table", "table": "game per", "text": "Counts these cards."},
@@ -415,7 +441,7 @@
    "fields": [
     {"name": "when", "type": "choice", "text": "When it works.", "values": "moment", "required": true},
     {"name": "actions", "type": "list of Action", "required": true, "text": "1 to 5 of `Action`, in this order."},
-    {"name": "turn", "type": "choice", "text": "Whose Standby or End Phase, Summon or Spell.", "values": "player", "default": "\"self\""},
+    {"name": "turn", "type": "choice", "text": "Whose Standby or End Phase, Summon or Spell; whose monster would be destroyed.", "values": "player", "default": "\"self\""},
     {"name": "optional", "type": "boolean", "text": "The player may refuse. For what happens by itself, such as `\"summon\"`.", "default": "false"},
     {"name": "condition", "type": "table", "text": "A table with one of `cards`, `life_points` and `counters`, and `at_least` or `at_most`.", "table": "game condition"},
     {"name": "cost", "type": "table", "text": "A table with one kind of cost, and `which` for the cards that can pay.", "table": "game cost"},
@@ -423,7 +449,8 @@
     {"name": "choose_one", "type": "boolean", "text": "The player chooses one of the actions instead of doing all.", "default": "false"},
     {"name": "text", "type": "text", "text": "The question of the game when the card has more effects to choose from."},
     {"name": "limit", "type": "choice", "values": "limit", "text": "For all copies of the card together. Without it an effect by hand is once per turn for each copy, the others every time."},
-    {"name": "by", "type": "choice", "values": "saved_from", "text": "For `would_be_destroyed`: only from this. Without it, from both."}
+    {"name": "by", "type": "choice", "values": "saved_from", "text": "For `would_be_destroyed` and `another_would_be_destroyed`: only from this. Without it, from both."},
+    {"name": "which", "type": "table", "table": "game filter", "text": "For `another_would_be_destroyed`: which monsters. Without it, all."}
    ],
    "details": ["It can do more than the effects with `resolve`, which are written for both engines, and has no functions: what it says is all it does."],
    "rules": [
@@ -629,7 +656,7 @@
      "text": "The amount counts once for each of these cards: a table with `controller`, `zone` and filters."
     },
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -657,7 +684,7 @@
      "text": "The amount counts once for each of these cards: a table with `controller`, `zone` and filters."
     },
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -685,7 +712,7 @@
      "text": "The amount counts once for each of these cards: a table with `controller`, `zone` and filters."
     },
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -713,7 +740,7 @@
      "text": "The amount counts once for each of these cards: a table with `controller`, `zone` and filters."
     },
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -740,7 +767,7 @@
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -767,7 +794,7 @@
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -794,7 +821,7 @@
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -821,7 +848,7 @@
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -849,7 +876,7 @@
     },
     {"name": "position", "type": "choice", "text": "Where. Without it the Deck is shuffled.", "values": "on_top"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -878,7 +905,7 @@
     {"name": "to", "type": "choice", "text": "On whose field.", "values": "to_opponent", "default": "\"self\""},
     {"name": "position", "type": "choice", "text": "Without it the player chooses.", "values": "summon_position"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -917,7 +944,7 @@
     },
     {"name": "lasts", "type": "choice", "text": "How long. Without it, until the end of the turn.", "values": "stays"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -960,7 +987,7 @@
     },
     {"name": "lasts", "type": "choice", "text": "How long. Without it, until the end of the turn.", "values": "stays"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -987,7 +1014,7 @@
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -1014,7 +1041,7 @@
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -1041,7 +1068,7 @@
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -1069,7 +1096,7 @@
     },
     {"name": "lasts", "type": "choice", "text": "How long. Without it, until the end of the turn.", "values": "stays"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -1089,7 +1116,7 @@
    "fields": [
     {"name": "keep", "type": "boolean", "text": "The card is not destroyed.", "default": "false"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -1108,7 +1135,7 @@
    "takes": "table",
    "fields": [
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -1127,7 +1154,7 @@
    "takes": "table",
    "fields": [
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -1155,7 +1182,7 @@
     },
     {"name": "rules", "type": "choice", "text": "One rule, or a list.", "values": "rule", "required": true},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -1175,7 +1202,7 @@
    "takes": "table",
    "fields": [
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -1194,7 +1221,7 @@
    "takes": "table",
    "fields": [
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -1213,7 +1240,7 @@
    "takes": "table",
    "fields": [
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -1241,7 +1268,7 @@
     },
     {"name": "lasts", "type": "choice", "text": "How long. Without it, until the end of the turn.", "values": "stays"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -1271,7 +1298,7 @@
     {"name": "set", "type": "integer", "text": "Becomes this Level instead.", "min": 1, "max": 12},
     {"name": "lasts", "type": "choice", "text": "How long. Without it, until the end of the turn.", "values": "stays"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -1300,7 +1327,7 @@
     {"name": "attribute", "type": "choice", "text": "The new one.", "values": "attribute", "required": true},
     {"name": "lasts", "type": "choice", "text": "How long. Without it, until the end of the turn.", "values": "stays"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -1329,7 +1356,7 @@
     {"name": "race", "type": "choice", "text": "The new one.", "values": "race", "required": true},
     {"name": "lasts", "type": "choice", "text": "How long. Without it, until the end of the turn.", "values": "stays"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -1348,7 +1375,7 @@
    "takes": "table",
    "fields": [
     {"name": "token", "type": "card id", "text": "A Token card of yours, by the `id` of its card.toml."},
-    {"name": "original", "type": "integer", "text": "A Token of the original game, by its number: 5369 is a Sheep Token.", "min": 4000, "max": 6956},
+    {"name": "original", "type": "integer", "text": "A Token of the original game, by its number: 5369 is a Sheep Token.", "min": 4000, "max": 6957},
     {"name": "race", "type": "choice", "text": "Of a plain Token.", "values": "race", "default": "\"fiend\""},
     {"name": "attribute", "type": "choice", "text": "Of a plain Token.", "values": "attribute", "default": "\"dark\""},
     {"name": "level", "type": "integer", "text": "Of a plain Token.", "min": 1, "max": 12, "default": "1"},
@@ -1358,7 +1385,7 @@
     {"name": "to", "type": "choice", "text": "On whose field.", "values": "to_opponent", "default": "\"self\""},
     {"name": "position", "type": "choice", "text": "Without it, Attack Position.", "values": "defense"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -1386,7 +1413,7 @@
     },
     {"name": "amount", "type": "integer", "text": "How many; negative to remove.", "min": -99, "max": 99, "default": "1"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -1408,7 +1435,7 @@
     {"name": "what", "type": "choice", "text": "One thing, or a list.", "values": "prohibition", "required": true},
     {"name": "lasts", "type": "choice", "text": "How long. Without it, this turn.", "values": "next_turn"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -1428,7 +1455,7 @@
    "fields": [
     {"name": "player", "type": "choice", "text": "Whose: not `\"both\"`.", "values": "player", "default": "\"opponent\""},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -1449,7 +1476,7 @@
     {"name": "player", "type": "choice", "text": "Whose: not `\"both\"`.", "values": "player", "default": "\"self\""},
     {"name": "amount", "type": "integer", "text": "Cards.", "min": 1, "max": 10, "default": "3"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -1470,7 +1497,7 @@
     {"name": "player", "type": "choice", "text": "Whose: not `\"both\"`.", "values": "player", "default": "\"self\""},
     {"name": "amount", "type": "integer", "text": "Cards.", "min": 2, "max": 10, "default": "3"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -1498,7 +1525,7 @@
     },
     {"name": "amount", "type": "integer", "text": "ATK that this monster gains. Or a table with `of` and `stat`: a number of a card, or life points.", "table": "game amount", "min": 0, "max": 10000, "default": "500"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -1525,7 +1552,7 @@
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -1557,7 +1584,7 @@
      "text": "Only if the action before this one did something.",
      "default": "false"
     },
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {
      "name": "text",
      "type": "text",
@@ -1613,7 +1640,7 @@
      "text": "Only if the action before this one did something.",
      "default": "false"
     },
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {
      "name": "text",
      "type": "text",
@@ -1668,7 +1695,7 @@
      "name": "only_if",
      "type": "table",
      "table": "game about",
-     "text": "Only if a card is, or is not, something. Not for the first action."
+     "text": "Only if a card is, or is not, something."
     },
     {
      "name": "text",
@@ -1716,7 +1743,7 @@
      "name": "only_if",
      "type": "table",
      "table": "game about",
-     "text": "Only if a card is, or is not, something. Not for the first action."
+     "text": "Only if a card is, or is not, something."
     },
     {
      "name": "text",
@@ -1764,7 +1791,7 @@
      "name": "only_if",
      "type": "table",
      "table": "game about",
-     "text": "Only if a card is, or is not, something. Not for the first action."
+     "text": "Only if a card is, or is not, something."
     },
     {
      "name": "text",
@@ -1815,7 +1842,7 @@
      "name": "only_if",
      "type": "table",
      "table": "game about",
-     "text": "Only if a card is, or is not, something. Not for the first action."
+     "text": "Only if a card is, or is not, something."
     },
     {
      "name": "text",
@@ -1858,7 +1885,7 @@
      "name": "only_if",
      "type": "table",
      "table": "game about",
-     "text": "Only if a card is, or is not, something. Not for the first action."
+     "text": "Only if a card is, or is not, something."
     },
     {
      "name": "text",
@@ -1874,6 +1901,49 @@
    ]
   },
   {
+   "name": "Action.union_equip",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "Equips this Union monster to a monster, or Special Summons it if it is equipped.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "required": true, "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- Once per turn: equip this card to one of your monsters, or Special Summon it if it is equipped.\nreturn Effect.game {\n    when = \"ignition\",\n    actions = {\n        Action.union_equip { cards = { controller = \"self\", zone = \"monster\", choose = 1 } }\n    }\n}"
+    }
+   ],
+   "rules": ["For a monster with the ability `union` in its `card.toml`, with `when = \"ignition\"`, as the only action.", "While it is equipped its effects with `when = \"equipped\"` work on that monster, and it is destroyed in battle instead of it."]
+  },
+  {
+   "name": "Action.immune",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "Cards are unaffected by the effects of some cards.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "required": true, "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."},
+    {"name": "against", "type": "table", "table": "game against", "text": "By which cards. Without it, by all."},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- As long as it is face-up: this card is unaffected by the Traps of your opponent.\nreturn Effect.game {\n    when = \"always\",\n    actions = {\n        Action.immune { cards = \"this_card\", against = { controller = \"opponent\", type = \"trap\" } }\n    }\n}"
+    }
+   ],
+   "rules": ["With `when = \"always\"` or `\"equipped\"`."]
+  },
+  {
    "name": "Action.nothing",
    "kind": "function",
    "group": "Actions of the game",
@@ -1882,7 +1952,7 @@
    "takes": "table",
    "fields": [
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
-    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something. Not for the first action."},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
@@ -2639,7 +2709,7 @@
      "type": "integer",
      "text": "A card of the original game, by its number. It works in the game only; in this engine nothing fits.",
      "min": 4000,
-     "max": 6956
+     "max": 6957
     }
    ],
    "rules": ["Only monsters are materials.", "The player chooses them; only cards that still lead to a complete set are offered."],

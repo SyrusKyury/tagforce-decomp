@@ -50,6 +50,13 @@ that do the same.
 | P36 | A player wins; skips the next turn; cannot activate the effects of monsters | `Duel.Win`, `EFFECT_SKIP_TURN`, `EFFECT_CANNOT_ACTIVATE` | `unk20[2]`, the turn without phases of `0x1356`, `duel_0886AAB4` | done |
 | P37 | Rules: two Tributes in one, attacks every monster, attacks in Defense Position, has to attack; a Trap or Quick-Play Spell from the hand or in the turn it is Set | `EFFECT_DOUBLE_TRIBUTE`, `EFFECT_ATTACK_ALL`, `EFFECT_DEFENSE_ATTACK`, `EFFECT_MUST_ATTACK`, `EFFECT_TRAP_ACT_IN_HAND`, `EFFECT_TRAP_ACT_IN_SET_TURN` | as `0x1521`, `0x1505`, `0x12B4`, `0x16BF`, `0x14A5`, `0x146F` | done |
 | P38 | Once per turn or once per duel for all copies of the card; unaffected by monsters, by the opponent | `EFFECT_COUNT_CODE_OATH`, `EFFECT_COUNT_CODE_DUEL`, `EFFECT_IMMUNE_EFFECT` | notes on the player, `duel_act_immune` | done |
+| P39 | Only if, for the first action, for each one of a choice, and for what holds as long as the card is face-up | `Effect.SetCondition` | `host_only_now`, `host_holds` | done |
+| P40 | Union monsters: equip themselves, come back, are destroyed in battle instead | `aux.AddUnionProcedure` | link 11 of the game's own Unions, `host_unites` | done |
+| P41 | Spirit monsters: no Special Summon, back to the hand in the End Phase | `aux.EnableSpiritReturn` | the attribute of the card, `host_spirit_home` | done |
+| P42 | Toon monsters: need Toon World, attack directly with it, not in the turn they are Summoned | the scripts of the Toon cards | `duel_attack_check`, `duel_direct_attack_kind`, `HOST_WAY_TOON_WORLD` | done |
+| P43 | Instead of another monster being destroyed | `EFFECT_DESTROY_REPLACE` with a target range | `host_instead_any` | done |
+| P44 | Unaffected by the cards a filter describes | `EFFECT_IMMUNE_EFFECT` with a value | `host_immune`, from `duel_act_can_affect` | done |
+| P45 | Skips the Standby Phase, Main Phase 1 or 2 | `EFFECT_SKIP_SP`, `EFFECT_SKIP_M1`, `EFFECT_SKIP_M2` | `host_forbidden` in the phases | done |
 
 ## Scripts written by hand (P22)
 
@@ -74,11 +81,11 @@ These are in EDOPro and not here. They need rules this game does not have, or we
 - Synchro, Xyz, Pendulum and Link Summons, their materials and zones: the game is from 2006.
 - Changing the damage calculation, redirecting an attack to another monster, more than two attacks on the same monster.
 - Copying the name or the effects of another card.
-- Extra turns; skipping a single phase other than the Draw and the Battle Phase.
+- Extra turns.
+- Gemini monsters: the game has none.
 - Counters with different names on the same card.
 - Effects of cards in the banished pile, the Deck or the Extra Deck; an effect of the Graveyard in the other player's turn.
-- Replacing something else than the destruction of the card itself: another card is saved, banished instead of sent to the Graveyard.
-- Immunity by any condition: the rules are a fixed list.
+- Replacing something else than the destruction of a monster, such as banished instead of sent to the Graveyard.
 
 ## How a row is added
 

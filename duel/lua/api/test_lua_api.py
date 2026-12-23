@@ -79,7 +79,7 @@ class LuaApiTests(unittest.TestCase):
             self.compare("Action." + name, there | {"if_did", "only_if", "text"})
         self.compare("Effect.game", keys(re.search(r"check_keys\(t, (\{when=.*?\}), what\)", GAME)[1]))
         shared = keys(re.search(r"local CARDS = (\{.*?\})", GAME, re.S)[1])
-        wanted = {"game filter": shared, "game per": shared | {"controller", "zone"}, "game cards": shared | keys(re.search(r"local CHOSEN = (.*)", GAME)[1]),
+        wanted = {"game filter": shared, "game per": shared | {"controller", "zone"}, "game against": shared | {"controller"}, "game cards": shared | keys(re.search(r"local CHOSEN = (.*)", GAME)[1]),
                   "game cost": keys(re.search(r"check_keys\(t, (\{life_points=.*?this_card.*?\})", GAME)[1]), "game condition": keys(re.search(r"check_keys\(t, (\{cards=1, life_points.*?\})", GAME)[1]) | {"card", "is", "is_not"}, "game luck": {"die"}}
         for name, there in wanted.items():
             self.assertEqual({f["name"] for f in API["fields"][name]}, there, name)

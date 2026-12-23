@@ -123,7 +123,8 @@ typedef struct CardMaterial {
 typedef enum CardWayWhen {
     CARD_WAY_ALWAYS = 0,
     CARD_WAY_NO_OWN_MONSTER,
-    CARD_WAY_ONLY_THEIR_MONSTERS /* the opponent has one, the player none */
+    CARD_WAY_ONLY_THEIR_MONSTERS, /* the opponent has one, the player none */
+    CARD_WAY_TOON_WORLD           /* never: that card is only in the original game */
 } CardWayWhen;
 
 typedef struct CardRecipe {

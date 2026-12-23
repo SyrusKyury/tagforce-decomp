@@ -98,6 +98,9 @@ int duel_08842D98(void)
         if (b24) {
             return 1;
         }
+#ifndef __MWERKS__
+        has |= host_forbidden(p, HOST_FORBID_MAIN_1); /* the player's own cards */
+#endif
         if (has) {
             duel_w_08919600 = 10;
             return 0;
@@ -195,6 +198,11 @@ int duel_08842D98(void)
             if (duel_w_08919614 != 0) {
                 return 1;
             }
+#ifndef __MWERKS__
+            if (host_forbidden(p, HOST_FORBID_MAIN_2)) { /* the player's own cards */
+                return 1;
+            }
+#endif
             duel_cmd((p != 0 ? 0x8000 : 0) | 0x10, 0, 0, 0);
             duel_w_08919600 = 2;
         }

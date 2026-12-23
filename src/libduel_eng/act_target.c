@@ -91,7 +91,7 @@ int duel_act_can_affect(DuelAct *a, unsigned int p, int z, int arg)
         return 1;
     }
 #ifndef __MWERKS__
-    if (z < 5 && card_is_monster(a->id) && duel_act_immune(a, p, z)) { /* the player's own cards: unaffected by monsters or by the opponent */
+    if (z < 5 && (card_is_monster(a->id) ? duel_act_immune(a, p, z) : host_immune(a, p, z))) { /* the player's own cards: unaffected by monsters or by the opponent */
         return 0;
     }
 #endif

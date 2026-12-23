@@ -301,6 +301,9 @@ static int way_is_open(const DuelSessionState *s, uint8_t side, const CardRecipe
     if (recipe->when == CARD_WAY_ALWAYS) {
         return 1;
     }
+    if (recipe->when == CARD_WAY_TOON_WORLD) {
+        return 0;
+    }
     return zones_count(zones, board_side_zone(side, ZONE_MONSTER)) == 0u &&
            (recipe->when != CARD_WAY_ONLY_THEIR_MONSTERS ||
             zones_count(zones, board_side_zone((uint8_t)(1u - side), ZONE_MONSTER)) != 0u);

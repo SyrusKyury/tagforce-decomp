@@ -57,6 +57,7 @@ const monster = (kinds, limits, level, ...list) => ({ head: [1, 0, 11, 4, level,
 const spell = (subtype, ...list) => ({ head: [2, subtype, 0, 0, 0, 0, 0, 0], list });
 const trap = (subtype, ...list) => ({ head: [3, subtype, 0, 0, 0, 0, 0, 0], list });
 const prog = (timing, steps, rest = {}) => ({ program: 1, timing, do: steps, ...rest });
+const as = (ability, kinds, ...list) => ({ ...monster(kinds, 0, 4, ...list), ability });
 const more = [
   monster(1, 3, 4, { summon: "special", materials: [{ zone: "graveyard", race: "dragon" }, { zone: "graveyard", attribute: "fire" }], consume: "banish" }),
   monster(1, 1, 8, { summon: "special", materials: [{ zone: "monster", count: 2 }], consume: "send_to_graveyard" }),
@@ -219,12 +220,27 @@ const more = [
   // how often
   monster(1, 0, 4, prog("ignition", [{ verb: "gain_lp", n: 100 }], { limit: "name" })),
   monster(1, 0, 4, prog("ignition", [{ verb: "gain_lp", n: 100 }], { limit: "duel" })),
+  // "only if" for the first action, for what is chosen and as long as the card is face-up
+  monster(1, 0, 4, prog("ignition", [{ verb: "gain_lp", n: 100, only: { card: "self", filter: { level_min: 5 } } }, { verb: "gain_lp", n: 1000 }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "gain_lp", n: 100, only: { card: "self", filter: { level_min: 5 } } }, { verb: "gain_lp", n: 1000 }], { one_of: true })),
+  monster(1, 0, 4, prog("always", [{ verb: "atk", pick: "self", n: 300, only: { card: "self", filter: { atk_max: 1000 } } }, { verb: "def", pick: "self", n: 500, only: { card: "self", not: true, filter: { atk_max: 1000 } } }])),
+  monster(1, 0, 4, prog("always", [{ verb: "atk", pick: "self", n: 700 }], { if: { kind: "count", side: "opponent", from: ["monster"], n: 2, filter: {} } })),
+  // Union, Spirit, Toon
+  as("union", 1, prog("ignition", [{ verb: "union" }]), prog("equipped", [{ verb: "atk", n: 300 }, { verb: "def", n: 500, only: { card: "each", filter: { level_min: 9 } } }])),
+  as("spirit", 1, prog("normal_summon", [{ verb: "gain_lp", n: 100 }])),
+  as("toon", 1),
+  { ...as("toon", 1, { summon: "special", when: "toon_world", materials: [] }), way: true },
+  // another monster is saved, immunity with a filter, phases that are skipped
+  monster(1, 0, 4, prog("other_destroyed", [{ verb: "nothing" }], { which: { level_min: 3 }, cost: { kind: "discard", n: 1 } })),
+  monster(1, 0, 4, prog("always", [{ verb: "immune", pick: "self", against: { side: "opponent", filter: { atk_max: 1100 } } }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "forbid", side: "opponent", forbid: ["standby", "main_1", "main_2"] }])),
+  monster(1, 0, 4, prog("standby", [{ verb: "gain_lp", n: 100 }])),
 ];
-more.forEach(({ head, list, token, id, archetypes = [] }) => {
+more.forEach(({ head, list, token, id, ability, archetypes = [] }) => {
   const type = ["", "monster", "spell", "trap"][head[0]], subtype = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]];
   const scripts = list.map((r, i) => [r.summon ? W.SUMMONS[r.summon].file : "effect-" + "ab"[i] + ".lua",
-    new TextEncoder().encode(W.build(r.summon ? W.normalizeSummon(r) : r.rules ? W.normalizeRules({ type }, r.rules) : W.normalize({ type, subtype, token }, r)))]);
-  const card = { ...cards[0].card, id: id || "t." + cards.length, head, scripts, archetypes, ...(token ? { token } : {}) }, monsters = new Set(cards.map((c) => c.card.id));
+    new TextEncoder().encode(W.build(r.summon ? W.normalizeSummon(r) : r.rules ? W.normalizeRules({ type }, r.rules) : W.normalize({ type, subtype, token, abilities: ["effect", ability] }, r)))]);
+  const card = { ...cards[0].card, id: id || "t." + cards.length, head, scripts, archetypes, ...(token ? { token } : {}), ...(ability ? { ability } : {}) }, monsters = new Set(cards.map((c) => c.card.id));
   const why = [GC.refusal(card, monsters), ...GC.effects(card).problems, ...GC.summoning(card, monsters).problems].filter(Boolean);
   if (why.length) { throw new Error(card.id + ": " + why.join()); }
   cards.push({ ...cards[0], slot: cards.length, card });
@@ -279,7 +295,7 @@ const NEW = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] |
 // with CARDS_AS_LUA=1 no effect is recognized as the editor's any more: the game reads the Lua of each, as after a change by hand
 if (process.env.CARDS_AS_LUA === "1") {
   cards.forEach(({ card }) => {
-    const kind = { type: ["", "monster", "spell", "trap"][card.head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][card.head[1]], token: card.token };
+    const kind = { type: ["", "monster", "spell", "trap"][card.head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][card.head[1]], token: card.token, abilities: ["effect", card.ability] };
     card.scripts = card.scripts.map(([name, bytes]) => {
       const r = W.parse(new TextDecoder().decode(bytes));
       if (!r || r.summon || (!r.program && W.rulesOf(r).length)) { return [name, bytes]; }

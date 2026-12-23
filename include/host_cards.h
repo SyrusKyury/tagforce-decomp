@@ -44,7 +44,7 @@ enum { HOST_COST_NONE, HOST_COST_LIFE, HOST_COST_DISCARD, HOST_COST_TRIBUTE_SELF
 enum { HOST_IF_NONE, HOST_IF_COUNT, HOST_IF_LIFE, HOST_IF_COUNTERS /* on the card itself */, HOST_IF_CARD /* the card of byte 7 (HOST_OF_*) is, or with byte 8 is not, what the filter says */ };
 /* Byte 64 of a program: how often, for all copies of the card together. Byte 65, for HOST_WHEN_INSTEAD: what it saves from. */
 enum { HOST_LIMIT_NONE, HOST_LIMIT_TURN, HOST_LIMIT_DUEL };
-enum { HOST_BY_ANY, HOST_BY_BATTLE, HOST_BY_EFFECTS };
+enum { HOST_BY_ANY, HOST_BY_BATTLE, HOST_BY_EFFECTS, HOST_BY_OTHER = 4 /* and another monster would be destroyed: of the side at 60, one that fits the filter at 66 */ };
 /* Bytes 64 to 85 of an action: only if the card of byte 84 (HOST_OF_*) fits the filter at 64, or with byte 85 does not. */
 
 enum { HOST_WHEN_NORMAL_SUMMON = 1, HOST_WHEN_SUMMON, HOST_WHEN_DESTROYED_BATTLE, HOST_WHEN_MANUAL, HOST_WHEN_ALWAYS,
@@ -66,7 +66,9 @@ enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, 
        HOST_VERB_NOTHING = 37 /* the effect is only its cost; 36 is in host_script.h */,
        HOST_VERB_CHOOSE /* cards for the next actions */, HOST_VERB_LIFE /* points set, doubled or halved */,
        /* what holds for a player; byte 12: HOST_DAMAGE_*, byte 13: HOST_BY_* */
-       HOST_VERB_DAMAGE_RULE, HOST_VERB_MORE_SUMMONS, HOST_VERB_HAND_LIMIT, HOST_VERB_DRAW_MORE, HOST_VERB_WIN, HOST_VERB_END = HOST_VERB_WIN };
+       HOST_VERB_DAMAGE_RULE, HOST_VERB_MORE_SUMMONS, HOST_VERB_HAND_LIMIT, HOST_VERB_DRAW_MORE, HOST_VERB_WIN,
+       HOST_VERB_UNION /* the card itself becomes an equipment of the monster; from there: back as a monster */,
+       HOST_VERB_IMMUNE /* to the effects of cards that fit the filter of "for each", of the side at 5 */, HOST_VERB_END = HOST_VERB_IMMUNE };
 enum { HOST_DAMAGE_NONE = 1, HOST_DAMAGE_HALF, HOST_DAMAGE_DOUBLE, HOST_DAMAGE_REFLECT };
 enum { HOST_PICK_CHOOSE, HOST_PICK_ALL, HOST_PICK_RANDOM, HOST_PICK_SELF, HOST_PICK_CULPRIT, HOST_PICK_EQUIPPED, HOST_PICK_CHOSEN /* by an action before */ };
 /* Bytes 10 and 11 of an action: the amount is a percentage of this number, or points for each level. */
@@ -84,7 +86,8 @@ enum { HOST_STEP_IF_DID = 1 /* only when the action before did something */, HOS
 /* What HOST_VERB_FORBID forbids a player. */
 enum { HOST_FORBID_ATTACK, HOST_FORBID_BATTLE_PHASE, HOST_FORBID_SPELL_TRAP, HOST_FORBID_SPECIAL_SUMMON, HOST_FORBID_NORMAL_SUMMON,
        HOST_FORBID_DRAW /* his next Draw Phase */, HOST_FORBID_BATTLE_DAMAGE /* he takes none */,
-       HOST_FORBID_MONSTERS /* to activate their effects */, HOST_FORBID_TURN /* he skips his next one */, HOST_FORBIDS };
+       HOST_FORBID_MONSTERS /* to activate their effects */, HOST_FORBID_TURN /* he skips his next one */,
+       HOST_FORBID_STANDBY, HOST_FORBID_MAIN_1, HOST_FORBID_MAIN_2, HOST_FORBIDS };
 
 /* ATK or DEF until the end of the turn is an entry of kind 2 on the zone, with the number of the card and this word: points, bit 15 for DEF,
    bit 14 when they are taken away. */
@@ -134,6 +137,14 @@ int host_card_limits(int id);
 /* How many of it a deck can have, 0 to 3: the list of forbidden and limited cards. */
 int host_card_copies(int id);
 
+/* The kinds of monster with rules of their own. The game does a part of them for every card of the kind, the rest is where its own cards are named. */
+enum { HOST_CLASS_NONE, HOST_CLASS_TOON, HOST_CLASS_SPIRIT, HOST_CLASS_UNION };
+int host_card_class(int id);
+/* End Phase: the Spirit in the zone goes back to the hand when it was Summoned or flipped in this turn; 1 when it did. */
+int host_spirit_home(unsigned int p, int z);
+/* Monster p,z is unaffected by what the card of `act` (DuelAct) does. */
+int host_immune(void *act, unsigned int p, int z);
+
 /* A Summon of its own (HOST_WAY_*) and the materials of it or of a Fusion Summon: how many, and whether a monster can be material i.
    place: 1 hand, 2 field, 4 Graveyard. */
 enum { HOST_WAY_NONE, HOST_WAY_HAND, HOST_WAY_EXTRA };
@@ -141,7 +152,7 @@ enum { HOST_PLACE_HAND = 1, HOST_PLACE_FIELD = 2, HOST_PLACE_GRAVEYARD = 4 };
 enum { HOST_CONSUME_GRAVEYARD = 1, HOST_CONSUME_BANISH, HOST_CONSUME_DECK };
 int host_card_way(int id);
 /* When the way from the hand is open; with a condition it may have no materials. */
-enum { HOST_WAY_ALWAYS, HOST_WAY_NO_OWN_MONSTER, HOST_WAY_ONLY_THEIRS };
+enum { HOST_WAY_ALWAYS, HOST_WAY_NO_OWN_MONSTER, HOST_WAY_ONLY_THEIRS, HOST_WAY_TOON_WORLD };
 int host_card_way_when(int id);
 int host_card_consume(int id);
 int host_card_materials(int id);

@@ -23,7 +23,7 @@ class GameDuelTests(unittest.TestCase):
                     self.fail("node, or gcc and ld for i386, is missing")
                 self.skipTest("NOT RUN: node, or gcc and ld for i386, is missing")
             # two files: one has room for 120 cards. "1": the same duels with the Lua of the effects instead of the editor's choices
-            for part, scenarios, lua in (([], 120, "0"), (["2"], 69, "0"), (["3"], 14, "0"), (["4"], 17, "0"), (["4"], 17, "1"), ([], 120, "1"), (["2"], 69, "1")):
+            for part, scenarios, lua in (([], 120, "0"), (["2"], 69, "0"), (["3"], 14, "0"), (["4"], 29, "0"), (["4"], 29, "1"), ([], 120, "1"), (["2"], 69, "1")):
                 with self.subTest(part=part, lua=lua):
                     subprocess.run([node, str(HERE / "cards.js"), str(cards), *part], check=True, env={**os.environ, "CARDS_AS_LUA": lua})
                     done = subprocess.run([str(program), str(cards), *part], capture_output=True, text=True, timeout=120)

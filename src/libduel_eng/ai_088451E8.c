@@ -87,6 +87,9 @@ int duel_088451E8(void)
     unsigned short txt130[256];
 
     skip = b24 != 0;
+#ifndef __MWERKS__
+    skip |= host_forbidden(p, HOST_FORBID_STANDBY); /* the player's own cards */
+#endif
     if (!skip) {
         skip = duel_slot_has_effect2(p, 0xB, 0x137E) != 0;
     }

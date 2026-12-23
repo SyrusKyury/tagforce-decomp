@@ -4,7 +4,7 @@ its scripts: the custom card patches) into a directory (W-demo).
 
 usage: build_demo.py OUTDIR      needs emcc: $EMSDK (default ~/opt/emsdk) or emcc already on the PATH
 Exit 0 with the files written; exit 2 and nothing written when no emcc is found, so a missing tool is never taken for a build.
-The cards are synthetic. The one thing of the game is card_sheet.png, the frames and icons of the card editor (© Konami). Stdlib only, Python 3.11+.
+The cards are synthetic. The one thing of the game is card_sheet.png, the frames and icons of the card editor (© Konami), and the names of its cards (game_cards.json). Stdlib only, Python 3.11+.
 """
 import base64
 import hashlib
@@ -45,6 +45,8 @@ def copy_pages(out):
     order = sorted(set(names.values()))
     choices = f"var TF_CHOICES = {json.dumps({'sheet': base64.b64encode((HERE / 'choice_icons.png').read_bytes()).decode(), 'count': len(order), 'at': {k: order.index(v) for k, v in names.items()}})};\n"
     (out / "card_sheet.js").write_text(f'var TF_SHEET = "{sheet}";\nvar TF_FILTERS = "{filters}";\n' + choices, encoding="ascii")
+    known = json.loads((HERE / "game_cards.json").read_text(encoding="utf-8"))   # number -> name of the cards of the game
+    (out / "game_card_names.js").write_text(f"var TF_GAME_CARDS = {json.dumps([[int(n), name] for n, name in known.items()], ensure_ascii=False)};\n", encoding="utf-8")
     api = (HERE.parents[1] / "lua" / "api" / "lua_api.json").read_text(encoding="utf-8")
     (out / "lua_api.js").write_text(f"var TF_LUA_API = {api.strip()};\n", encoding="utf-8")
     (out / "sample_cards.js").write_text(f'var TF_SAMPLE = "{sample}";\n', encoding="ascii")

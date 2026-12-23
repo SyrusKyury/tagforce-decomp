@@ -58,6 +58,11 @@ int duel_attack_check(unsigned int p, int z, int arg)
         goto fail;
     }
 #endif
+#ifndef __MWERKS__
+    if (host_card_class(id) == HOST_CLASS_TOON && free && BITS_16_18(duel.players[p & 1].field[z].flags)) {
+        goto fail;                     /* a Toon of the player: not in the turn it is Summoned */
+    }
+#endif
     if (duel_field_protected(p, z)) {
         if (p == duel_view_player) {
             duel_err = 0x10;

@@ -1,6 +1,9 @@
 // @range 0x088400B0-0x08840B5C
 /* Computer player: cards it answers with from the field (zone scans posting duel_0884F30C requests). */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 extern unsigned int duel_turn_player;
 extern unsigned int duel_w_08919608;
@@ -178,6 +181,11 @@ int duel_088406C4(unsigned int p)
         pl = &duel.players[q & 1];
         for (z = 0; z <= 4; z++) {
             id = field_get_card(q, z);
+#ifndef __MWERKS__
+            if (host_card_slot(id) >= 0) { /* a Spirit of the player: host_spirit_home */
+                continue;
+            }
+#endif
             if (card_is_attribute7(id) != 0
                 && (pl->field[z].flags >> 16 & 1 || pl->field[z].flags >> 17 & 1 || pl->field[z].flags >> 19 & 1)
                 && SLOT_ACTIVE(&pl->field[z])) {

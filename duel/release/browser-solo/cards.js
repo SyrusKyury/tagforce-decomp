@@ -115,6 +115,8 @@
     return [...byId].sort((a, b) => a[1].localeCompare(b[1]));
   }
 
+  /* All cards of the author, but not the one that is open, and no Tokens. */
+  const ofMine = (not) => [...new Map(patches.filter((p) => p.on).flatMap((p) => p.opened.catalog.cards.filter((c) => !c.token && c.id !== not).map((c) => [c.id, c.name])))].sort((a, b) => a[1].localeCompare(b[1]));
   const tokens = (not) => [...new Map(patches.filter((p) => p.on).flatMap((p) => p.opened.catalog.cards.filter((c) => c.token && c.id !== not).map((c) => [c.id, c.name])))];
 
   /* What the cards belong to, in any patch that is on. */
@@ -164,7 +166,7 @@
       donor: ((inside.find((f) => f.path === "original-effect.txt") || {}).bytes ? new TextDecoder().decode(inside.find((f) => f.path === "original-effect.txt").bytes).trim() : ""),
     }, {
       check: checkDraft,
-      cards: () => monsters(id), tokens: () => tokens(id),
+      cards: () => monsters(id), all: () => ofMine(id), tokens: () => tokens(id),
       archetypes, asked,
       preview: (draft, why) => tile(cardLike(draft.card, draft.files), draft.art, why === null ? { state: "deck" } : { state: "problem", why }),
       save: async (draft) => {
@@ -189,7 +191,7 @@
   /* A card table in the shape of a decoded card, for the preview. */
   function cardLike(c, files) {
     const at = (names, v) => Number(Object.keys(names).find((k) => names[k] === v) || 0), sub = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"];
-    return { id: c.id, name: c.name || "Unnamed card", token: c.token === true, rarity: c.rarity, description: c.description, atk: c.atk === "?" ? -1 : c.atk, def: c.def === "?" ? -1 : c.def,
+    return { id: c.id, name: c.name || "Unnamed card", token: c.token === true, ability: TFWriter.classOf(c) || undefined, rarity: c.rarity, description: c.description, atk: c.atk === "?" ? -1 : c.atk, def: c.def === "?" ? -1 : c.def,
       head: [["", "monster", "spell", "trap"].indexOf(c.type), Math.max(0, sub.indexOf(c.subtype)), at(RACES, c.race), at(ATTRIBUTES, c.attribute), c.level || 0,
         ["effect", "fusion", "ritual"].reduce((bits, a, i) => bits | ((c.abilities || []).includes(a) ? 1 << i : 0), 0), 0], scripts: files.filter((f) => /\.lua$/.test(f.path)) };
   }

@@ -153,7 +153,7 @@ const TFFace = (() => {
     }
     g.fillStyle = "#111";
     const word = (s) => String(s || "").replace(/(^|-)[a-z]/g, (x) => x.toUpperCase());
-    const type = monster ? `[${[word(race), { fusion: "Fusion", ritual: "Ritual", token: "Token" }[kind], kind === "effect" || (kind !== "normal" && c.head[5] & 1) ? "Effect" : ""].filter(Boolean).join("/")}]` : "";
+    const type = monster ? `[${[word(race), { fusion: "Fusion", ritual: "Ritual", token: "Token" }[kind], { toon: "Toon", spirit: "Spirit", union: "Union" }[c.ability], kind === "effect" || (kind !== "normal" && c.head[5] & 1) ? "Effect" : ""].filter(Boolean).join("/")}]` : "";
     textBox(g, type, c.description || "", 11, 120.5, 86, monster ? 15.5 : 24);
     if (monster) {
       const stat = (v) => (v < 0 ? "?" : v);

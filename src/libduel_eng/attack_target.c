@@ -171,6 +171,12 @@ int duel_can_attack_target(unsigned int p, int z, unsigned int q, int i, int arg
             return 0;
         }
     }
+#ifndef __MWERKS__
+    if (arg != 0 && SLOT_ACTIVE(&duel.players[p & 1].field[z]) && host_card_class(id) == HOST_CLASS_TOON && duel_has_faceup_attr6(q) &&
+        (duel.players[q & 1].field[i].faceup == 0 || card_is_attribute6(duel.players[q & 1].field[i].card.id) == 0)) { /* a Toon of the player */
+        return 0;
+    }
+#endif
     if (arg != 0) {
         if (SLOT_ACTIVE(&duel.players[p & 1].field[z])) {
             switch (id) {

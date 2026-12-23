@@ -64,13 +64,15 @@ other. Every place that names cards uses the same filter.
 | **The duel** | Tokens, end the Battle Phase, prohibitions for a player, look at a hand or the top of a deck, put the top of a deck in order |
 | **Only Spells and Traps** | negate the attack, the Summon, or the activation (the card is destroyed too, if you want); Fusion Summon; Ritual Summon |
 | **Which cards** | you choose 1 to 5, all that fit, 1 to 5 at random, this card, the attacking or Summoned monster, the equipped monster |
-| **Filter** | Monster, Spell or Trap; Normal, Effect, Fusion, Ritual; icon of a Spell or Trap; attribute; type; level range; ATK and DEF ranges; archetype; one card by name or number; face-up or face-down; Attack or Defense Position; not this card |
+| **Filter** | Monster, Spell or Trap; Normal, Effect, Fusion, Ritual; icon of a Spell or Trap; attribute; type; level range; ATK and DEF ranges; archetype; one card (write its name or number: yours, then those of the game); face-up or face-down; Attack or Defense Position; not this card |
 | **Targeting** | one card on the field that the first action chooses is a target; *It does not target* asks when the effect resolves instead. All other choices never target |
 | **The cards chosen before** | the next actions can use the same cards, wherever they are by then. *Choose cards for the next actions* only chooses |
 | **How much** | a number, or a percentage of ATK, DEF, original ATK or DEF, or points for each Level: of this card, the monster that changes, the chosen cards, the one it is about; or of the life points of a player. What holds as long as the card is face-up can only ask for original values, Level and life points |
 | **Life points** | gained, lost by damage, doubled, halved (rounded up), set |
-| **Only if** | an action after the first can ask what the chosen card, this card, or the attacking or Summoned monster is, or is not. Two actions with the same question, one with *is not*, are "if ... otherwise". A card that has left is judged by what it was. The effect itself asks under *More options* |
-| **Instead of being destroyed** | a moment: the monster stays and the actions happen, once per turn, only if they can |
+| **Only if** | an action can ask what the chosen card, this card, or the attacking or Summoned monster is, or is not. Two actions with the same question, one with *is not*, are "if ... otherwise". A card that has left is judged by what it was. The effect itself asks under *More options* |
+| **Union, Toon, Spirit** | *Ability* of a Main Deck monster. A Union gets the effect that equips it or brings it back; what it gives is an effect with the moment *To the monster it is equipped to*. A Toon needs the game's Toon World. A Spirit returns to the hand |
+| **Unaffected** | by the effects of the cards a filter describes, of one side or both |
+| **Instead of being destroyed** | a moment, for this monster or for others that fit a filter: the monster stays and the actions happen, once per turn, only if they can |
 | **Rules of a player** | damage none, half, double or given back; more Normal Summons; hand limit; more draws. With *As long as it is face-up*, the first two also until the end of the turn |
 | **How often** | under *More options*: once per turn or once per duel for all copies of the card |
 | **Between actions** | one after the other; "and if you do"; or the player chooses one of them |
@@ -158,11 +160,11 @@ and *flipped* do not go together. A card with an effect for being flipped is a F
 
 ### Borrowing the effect of a card of the game
 
-In the card editor, *More* has the field *Use the effect of a card of the game*; it writes the file below for you. Or put a file `original-effect.txt` in the card's folder with one number from 4000 to 6956, the number of the game's card whose effect should run
+In the card editor, *More* has the field *Use the effect of a card of the game*; it writes the file below for you. Or put a file `original-effect.txt` in the card's folder with one number from 4000 to 6957, the number of the game's card whose effect should run
 (the card numbers of the game's own tables; the effect tables of the duel are sorted by them). The text of the card is yours; the duel
 resolves its effect with the functions of that card.
 
-- Without the file nothing changes. A number outside 4000..6956, or anything else in the file, is reported in the console and the card enters
+- Without the file nothing changes. A number outside 4000..6957, or anything else in the file, is reported in the console and the card enters
   without an effect.
 - `src/libduel_eng/card_desc.c` (`duel_card_desc`) asks `host_card_effect_donor(id)` (`platform/pc/cards.c`), looks up that number instead
   of the card's own **and writes it into the action** (`a->id`): the game's handlers tell cards by that number (a shared handler such as

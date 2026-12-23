@@ -221,6 +221,7 @@
   .ticks { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
   .ticks legend { padding: 0; margin-bottom: 4px; font-weight: 500; }
   .filter { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); padding: 8px 12px; container-type: inline-size; }
+  .sentence-box { display: grid; gap: 4px; } .sentence-box .actions { justify-content: flex-end; }
   .filter > summary { cursor: pointer; min-height: 24px; overflow-wrap: anywhere; }
   .filter[open] > :not(summary) { margin-top: 12px; }
   .sentence { padding: 10px 12px; border-left: 3px solid var(--ring); background: var(--muted); border-radius: var(--radius-sm); overflow-wrap: anywhere; }
@@ -274,6 +275,8 @@
             <label class="s6">Card<select id="e-type"><option value="monster">Monster</option><option value="spell">Spell</option><option value="trap">Trap</option></select></label>
             <label class="s6" id="e-subtype-box">Kind<select id="e-subtype"></select></label>
             <label class="s6 monster">Kind<select id="e-category"><option value="main">Main deck</option><option value="ritual">Ritual</option><option value="fusion">Fusion</option><option value="token">Token</option></select></label>
+            <label class="s6 monster" id="e-class-box">Ability<select id="e-class"></select></label>
+            <p class="muted" id="e-class-note" hidden></p>
             <p class="muted" id="e-token-note" hidden>A Token is never in a deck: another card puts it on the field, with the action <b>Special Summon Tokens</b>.</p>
           </div>
           <div class="grid monster">
@@ -288,6 +291,7 @@
             <label class="s6">Copies in a deck<select id="e-copies"></select></label>
           </div>
           <label>Card text<textarea id="e-text" rows="4" maxlength="2000"></textarea></label>
+          <p class="help" id="e-text-note" role="status"></p>
           <div class="combo"><label>Archetypes<input id="e-archetypes" type="text" autocomplete="off" spellcheck="false" placeholder="Type to search, or invent one" aria-describedby="e-archetypes-help"></label></div>
           <p class="help" id="e-archetypes-help">Separate them with commas.</p>
         </section>
@@ -328,8 +332,8 @@
           <details id="e-more"><summary>Advanced</summary>
             <div class="grid">
               <label class="s6">Card id<input id="e-id" type="text" maxlength="96" autocomplete="off" spellcheck="false"></label>
-              <label class="s6 monster">Effect of a card of the game<input id="e-donor" type="text" inputmode="numeric" maxlength="4" autocomplete="off" spellcheck="false" placeholder="None" aria-describedby="e-donor-help"></label>
-              <p class="about monster" id="e-donor-help">The number of a card of the game, 4000 to 6956: yours does what that one does. Only in the game itself.</p>
+              <label class="s6 monster">Effect of a card of the game<input id="e-donor" type="text" autocomplete="off" spellcheck="false" placeholder="None" aria-describedby="e-donor-help"></label>
+              <p class="about monster" id="e-donor-help">The name or the number of a card of the game: yours does what that one does. Only in the game itself.</p>
             </div>
           </details>
           <details id="e-files"><summary>card.toml</summary><pre id="e-toml"></pre></details>
@@ -389,6 +393,7 @@
 <script src="lab_duel.js"></script>
 <script src="card_sheet.js"></script>
 <script src="card_face.js"></script>
+<script src="game_card_names.js"></script>
 <script src="lua_api.js"></script>
 <script src="lua_assist.js"></script>
 <script src="lua_editor.js"></script>

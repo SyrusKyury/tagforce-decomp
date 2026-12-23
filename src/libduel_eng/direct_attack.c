@@ -145,6 +145,10 @@ int duel_direct_attack_kind(unsigned int p, int z, int arg)
         return 2;
     }
 #ifndef __MWERKS__
+    if (arg != 0 && SLOT_ACTIVE(&duel.players[p & 1].field[z]) && host_card_class(field_get_card(p, z)) == HOST_CLASS_TOON && duel_has_st_12be(p) &&
+        duel_has_faceup_attr6(1 - p) == 0) {
+        return 1;
+    }
     if (arg != 0 && host_slot_rule(p, z, HOST_RULE_DIRECT_ATTACK)) { /* the player's own cards */
         return 1;
     }

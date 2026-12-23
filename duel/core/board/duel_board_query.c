@@ -292,7 +292,7 @@ int board_passes_filter(const DuelSessionState *s, InstanceId source, const Effe
 static int recipe_valid(const CardFacts *facts) {
     const CardRecipe *r = &facts->recipe;
     if (r->when != CARD_WAY_ALWAYS &&
-        (r->kind != CARD_RECIPE_SPECIAL || r->when > CARD_WAY_ONLY_THEIR_MONSTERS)) {
+        (r->kind != CARD_RECIPE_SPECIAL || r->when > CARD_WAY_TOON_WORLD)) {
         return 0;
     }
     if (r->kind == CARD_RECIPE_NONE) {

@@ -3,12 +3,15 @@
  * and one for each way to Summon a monster. */
 "use strict";
 const fs = require("fs"), path = require("path"), w = require("./card_writer.js");
-const kinds = [{ type: "monster" }, { type: "monster", token: true }];
+const kinds = [{ type: "monster" }, { type: "monster", token: true }, { type: "monster", abilities: ["effect", "union"] }];
 ["normal", "quick-play", "ritual", "equip", "field", "continuous"].forEach((subtype) => kinds.push({ type: "spell", subtype }));
 ["normal", "counter", "continuous"].forEach((subtype) => kinds.push({ type: "trap", subtype }));
 let n = 0;
+// what a Union has more than another monster; the rest was written for that one
+const again = (kind, t) => (kind.abilities || []).includes("union") && t.key !== "ignition" && t.key !== "equipped";
 for (const kind of kinds) {
   for (const t of w.timings(kind)) {
+    if (again(kind, t)) { continue; }
     for (const a of w.actions(t.key, kind)) {
       const pers = w.counts(a.key).length ? w.counts(a.key) : [{ key: undefined }], costs = w.costs(t.key).length ? w.costs(t.key) : [{ key: undefined }];
       for (const per of pers) { for (const cost of costs) { for (const optional of w.canBeOptional(t.key) ? [false, true] : [false]) {
@@ -16,7 +19,7 @@ for (const kind of kinds) {
         const lua = w.build(recipe), again = w.parse(lua);
         if (JSON.stringify(again) !== JSON.stringify(recipe) || w.parse(lua + " ") !== null) { throw new Error("does not read back: " + lua); }
         const card = Object.assign({ id: "all.c" + String(n).padStart(4, "0"), name: 'Card "' + n + '" \\ é', description: [t.label, per.label, a.label].join("\n") }, kind,
-          kind.type === "monster" ? { race: "dragon", attribute: "light", level: 4, atk: 1000 + n % 10 * 100, def: 1000, abilities: ["effect"], archetypes: ["test-group"] } : {});
+          kind.type === "monster" ? { race: "dragon", attribute: "light", level: 4, atk: 1000 + n % 10 * 100, def: 1000, abilities: kind.abilities || ["effect"], archetypes: ["test-group"] } : {});
         const dir = path.join(process.argv[2], card.id.slice(4));
         fs.mkdirSync(dir, { recursive: true });
         fs.writeFileSync(path.join(dir, "card.toml"), w.toToml(card));
@@ -42,6 +45,7 @@ for (const kind of [{ type: "monster", race: "dragon", attribute: "light", level
 // programs: every action and cost the game has, at a moment that takes it
 for (const kind of kinds) {
   for (const t of w.timings(kind)) {
+    if (again(kind, t)) { continue; }
     for (const verb of w.programVerbs(kind, t.key)) {
       const picks = w.picksFor(kind, t.key, verb);
       for (const [i, pick] of (picks.length ? picks : [undefined]).entries()) {
@@ -54,7 +58,7 @@ for (const kind of kinds) {
         const short = w.compact(kind, program);
         if (JSON.stringify(w.normalizeProgram(kind, short.program ? short : w.upgrade(kind, short))) !== JSON.stringify(program)) { throw new Error("the short form says something else: " + lua); }
         const card = Object.assign({ id: "all.p" + String(n).padStart(4, "0"), name: "Program " + n }, kind,
-          kind.type === "monster" ? { race: "dragon", attribute: "light", level: 4, atk: 1000, def: 1000, abilities: ["effect"] } : {});
+          kind.type === "monster" ? { race: "dragon", attribute: "light", level: 4, atk: 1000, def: 1000, abilities: kind.abilities || ["effect"] } : {});
         const dir = path.join(process.argv[2], card.id.slice(4));
         fs.mkdirSync(dir, { recursive: true });
         fs.writeFileSync(path.join(dir, "card.toml"), w.toToml(card));
@@ -68,6 +72,7 @@ for (const kind of kinds) {
 let asked = 0;
 for (const kind of kinds) {
   for (const t of w.timings(kind)) {
+    if (again(kind, t)) { continue; }
     for (const verb of w.programVerbs(kind, t.key)) {
       for (const card of w.ofCards(kind, t.key, verb, true)) {
         for (const stat of w.statsFor(t.key)) {

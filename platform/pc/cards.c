@@ -113,7 +113,7 @@ static int verb_zones(int verb)
     case HOST_VERB_SUMMON: return HAND | DECK | GRAVE | BANISHED | EXTRA;
     case HOST_VERB_EQUIP: return MONSTER | HAND | GRAVE;
     case HOST_VERB_ATK: case HOST_VERB_DEF: case HOST_VERB_POSITION: case HOST_VERB_FACE_DOWN: case HOST_VERB_FACE_UP: case HOST_VERB_CONTROL:
-    case HOST_VERB_RULE: case HOST_VERB_LEVEL: case HOST_VERB_ATTRIBUTE: case HOST_VERB_RACE: case HOST_VERB_SWAP: return MONSTER;
+    case HOST_VERB_RULE: case HOST_VERB_LEVEL: case HOST_VERB_ATTRIBUTE: case HOST_VERB_RACE: case HOST_VERB_SWAP: case HOST_VERB_UNION: case HOST_VERB_IMMUNE: return MONSTER;
     }
     return 0;
 }
@@ -144,7 +144,7 @@ static int of_ok(const u8 *s, int when, int before)
 /* The card a condition is about. */
 static int about_ok(int who, int when, int before)
 {
-    return who == HOST_OF_SELF || (who == HOST_OF_CHOSEN && before)
+    return (who == HOST_OF_SELF && when != HOST_WHEN_EQUIPPED) || (who == HOST_OF_EACH && when == HOST_WHEN_EQUIPPED) || (who == HOST_OF_CHOSEN && before)
         || (who == HOST_OF_CULPRIT && (when == HOST_WHEN_THEY_ATTACK || when == HOST_WHEN_THEY_SUMMON || when == HOST_WHEN_WATCH_SUMMON));
 }
 
@@ -158,7 +158,7 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
         || (s[6] > 127 && s[6] != HOST_ZONE_COUNTERS) || s[7] > 7 || (s[4] & ~zones) != 0 || !filter_ok(s + 16) || !filter_ok(s + 36)
         || amount < -10000 || amount > 10000 || !of_ok(s, when, before) || s[62] > 20 || s[63] > 1 || (rd32(s + 56) != 0 && !text_ok(rd32(s + 56), size)))
         return 0;
-    if (s[85] > 1 || (s[84] != 0 && (passive || !about_ok(s[84], when, before) || !filter_ok(s + 64))))
+    if (s[85] > 1 || (s[84] != 0 && (!about_ok(s[84], when, before) || !filter_ok(s + 64))))
         return 0;
     switch (verb) {                    /* they hold for a player: as long as the card is there, or in this turn */
     case HOST_VERB_DAMAGE_RULE:
@@ -173,9 +173,9 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
         return !passive && s[1] != HOST_SIDE_BOTH;
     }
     if (passive)
-        return (verb == HOST_VERB_ATK || verb == HOST_VERB_DEF || verb == HOST_VERB_RULE)
+        return (verb == HOST_VERB_ATK || verb == HOST_VERB_DEF || verb == HOST_VERB_RULE || verb == HOST_VERB_IMMUNE)
             && (when == HOST_WHEN_EQUIPPED ? pick == HOST_PICK_EQUIPPED : pick == HOST_PICK_SELF || pick == HOST_PICK_ALL)
-            && s[7] >> 1 == 0 && (verb == HOST_VERB_RULE ? rd32(s + 12) != 0 && rd32(s + 12) >> HOST_RULES == 0 : amount != 0);
+            && s[7] >> 1 == 0 && (verb == HOST_VERB_RULE ? rd32(s + 12) != 0 && rd32(s + 12) >> HOST_RULES == 0 : verb == HOST_VERB_IMMUNE || amount != 0);
     switch (verb) {
     case HOST_VERB_RULE:
         if (rd32(s + 12) == 0 || rd32(s + 12) >> HOST_RULES != 0)
@@ -193,6 +193,10 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
         return 1;
     case HOST_VERB_DAMAGE: case HOST_VERB_GAIN_LP: case HOST_VERB_DRAW: case HOST_VERB_MILL:
         return amount > 0;
+    case HOST_VERB_IMMUNE:
+        return 0;
+    case HOST_VERB_UNION:
+        return when == HOST_WHEN_MANUAL && pick == HOST_PICK_CHOOSE && s[1] == HOST_SIDE_SELF && s[3] == 1 && s[4] == HOST_ZONE_MONSTER && s[60] == 0;
     case HOST_VERB_LIFE:
         return s[7] >> 1 >= 1 && (s[7] >> 1 > 1 || amount > 0);
     case HOST_VERB_CHOOSE:
@@ -260,7 +264,7 @@ static int program_good(const u8 *g, u32 room, u32 size, int spell)
     int when = g[0], i, n = g[2], before = 0;
 
     if (when < 1 || when > HOST_WHEN_LAST || when == HOST_WHEN_BORROWED || (g[1] & ~(3 | HOST_PROGRAM_HAND | HOST_PROGRAM_GRAVE)) || n < 1 || n > HOST_PROGRAM_STEPS
-        || room < (u32)(HOST_PROGRAM_HEAD + n * HOST_PROGRAM_STEP) || g[3] > HOST_COST_HALF_LIFE || g[6] > HOST_IF_CARD || (g[6] == HOST_IF_CARD ? !about_ok(g[7], when, 0) : g[7] > HOST_SIDE_BOTH) || g[64] > HOST_LIMIT_DUEL || g[65] > (when == HOST_WHEN_INSTEAD ? HOST_BY_EFFECTS : HOST_BY_ANY)
+        || room < (u32)(HOST_PROGRAM_HEAD + n * HOST_PROGRAM_STEP) || g[3] > HOST_COST_HALF_LIFE || g[6] > HOST_IF_CARD || (g[6] == HOST_IF_CARD ? !about_ok(g[7], when, 0) : g[7] > HOST_SIDE_BOTH) || g[64] > HOST_LIMIT_DUEL || (when == HOST_WHEN_INSTEAD ? (g[65] & ~HOST_BY_OTHER) > HOST_BY_EFFECTS || !filter_ok(g + 66) : g[65] != HOST_BY_ANY)
         || g[8] > 1 || g[9] > 127 || g[60] > HOST_SIDE_BOTH || g[61] > 1 || (rd32(g + 56) != 0 && !text_ok(rd32(g + 56), size)) || g[12] > 2 || g[13] > 6 || !filter_ok(g + 16) || !filter_ok(g + 36))
         return 0;
     if ((g[1] & ~1) && when != HOST_WHEN_MANUAL)
@@ -268,9 +272,15 @@ static int program_good(const u8 *g, u32 room, u32 size, int spell)
     if ((g[1] & HOST_PROGRAM_HAND ? spell : 0) || ((g[1] & HOST_PROGRAM_GRAVE) && (g[1] & (HOST_PROGRAM_HAND | 2))))
         return 0;
     switch (when) {
-    case HOST_WHEN_ACTIVATED: case HOST_WHEN_THEY_ATTACK: case HOST_WHEN_THEY_SUMMON: case HOST_WHEN_THEY_ACTIVATE: case HOST_WHEN_EQUIPPED:
+    case HOST_WHEN_ACTIVATED: case HOST_WHEN_THEY_ATTACK: case HOST_WHEN_THEY_SUMMON: case HOST_WHEN_THEY_ACTIVATE:
     case HOST_WHEN_THEY_TRY:
         if (!spell)
+            return 0;
+        break;
+    case HOST_WHEN_EQUIPPED:           /* an Equip Spell, or a Union */
+        break;
+    case HOST_WHEN_INSTEAD:
+        if (spell && !(g[65] & HOST_BY_OTHER))
             return 0;
         break;
     case HOST_WHEN_ALWAYS: case HOST_WHEN_MANUAL: case HOST_WHEN_STANDBY: case HOST_WHEN_END_PHASE: case HOST_WHEN_WATCH_SUMMON: case HOST_WHEN_SPELL:
@@ -288,7 +298,7 @@ static int program_good(const u8 *g, u32 room, u32 size, int spell)
     for (i = 0; i < n; i++) {
         const u8 *s = g + HOST_PROGRAM_HEAD + i * HOST_PROGRAM_STEP;
 
-        if (!step_ok(s, when, size, before) || (s[84] != 0 && (i == 0 || g[61] != 0)))    /* a condition of the first one is one of the effect */
+        if (!step_ok(s, when, size, before) || (s[0] == HOST_VERB_UNION && (n != 1 || spell)))
             return 0;
         if (s[2] <= HOST_PICK_RANDOM && s[4] != 0 && g[61] == 0)
             before = 1;
@@ -324,9 +334,9 @@ static int summoning_ok(const u8 *r)
 
     if (r[56] > HOST_CARD_TRAP || r[57] > 6 || (r[58] > (HOST_NO_NORMAL | HOST_RESTRICTED) && r[58] != HOST_IS_TOKEN) || r[59] > HOST_WAY_EXTRA || r[60] > HOST_CONSUME_DECK
         || r[61] > MATERIALS_MAX || (r[59] != HOST_WAY_NONE && (r[60] == 0 || (r[61] == 0 && r[62] == 0)))
-        || r[63] > 4 || rd32(r + 108) > 3 || rd32(r + 116) >> HOST_RULES != 0
+        || r[63] > 4 || r[108] > 3 || r[109] > HOST_CLASS_UNION || rd16(r + 110) != 0 || (r[109] != 0 && r[56] != HOST_CARD_MAIN) || rd32(r + 116) >> HOST_RULES != 0
         || (r[56] == HOST_CARD_TRAP && (rd32(r + 116) & ~(1u << HOST_RULE_FROM_HAND | 1u << HOST_RULE_SET_TURN)) != 0)
-        || r[62] > HOST_WAY_ONLY_THEIRS || (r[62] != 0 && r[59] != HOST_WAY_HAND))
+        || r[62] > HOST_WAY_TOON_WORLD || (r[62] != 0 && r[59] != HOST_WAY_HAND))
         return 0;
     if (r[58] == HOST_IS_TOKEN && (r[56] != HOST_CARD_MAIN || r[59] != HOST_WAY_NONE))
         return 0;
@@ -349,7 +359,7 @@ static const char *problem(u32 size)
 
     if (size < HEADER_BYTES || memcmp(file, "TFGC", 4) != 0)
         return "not a card file";
-    if (rd32(file + 4) != 19)
+    if (rd32(file + 4) != 20)
         return "made for another version";
     n = rd32(file + 8);
     if (n < 1 || n > HOST_CARDS_MAX || size < HEADER_BYTES + n * RECORD_BYTES + 4 * ARCHETYPES)
@@ -475,6 +485,8 @@ void host_cards_install(CardDb *db)
         p->attribute = r[56] >= HOST_CARD_SPELL ? 10 + r[56] : 2 * r[56] + (rd32(r + 24) != 0 || rd32(r + 28) != 0 || rd32(r + 116) != 0 || (r[56] == HOST_CARD_MAIN && (r[58] != 0 || r[59] != HOST_WAY_NONE)));
         if (r[58] == HOST_IS_TOKEN)             /* the game's own mark: not in the collection, gone when it leaves the field */
             p->attribute = 9;
+        else if (r[109] != HOST_CLASS_NONE)     /* 6 Toon, 7 Spirit, 8 Union */
+            p->attribute = 5 + r[109];
         p->prop5_hi = r[57];
         p->kind = r[3];
         p->level = r[1];
@@ -670,6 +682,13 @@ int host_card_rule(int id, int rule)
     int slot = host_card_slot(id);
 
     return slot >= 0 && (rd32(record_of_slot[slot] + 116) >> rule & 1);
+}
+
+int host_card_class(int id)
+{
+    int slot = host_card_slot(id);
+
+    return slot >= 0 ? record_of_slot[slot][109] : HOST_CLASS_NONE;
 }
 
 int host_card_quick(int id)

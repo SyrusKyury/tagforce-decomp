@@ -334,7 +334,8 @@ enum { DAMAGE, DAMAGE_PER_GRAVE, DRAW_ANY_SUMMON, LP_BATTLE, DRAW_OPTIONAL, DEST
        WATCHER, LIBRARY, TARGETED, DRAWN, ONE_OF, IF_DID, TWICE, WEAR, EXCHANGE, KEEP_IT, GIFT, FROM_EXTRA, THEY_CHOOSE, PHASES, LONER, HAND_DRAW, HAND_SUMMON, HAND_QUICK, GRAVE_BACK, GRAVE_SPELL, PILES, FLUFFY, MAKE_TWO, MAKE_FOR_THEM, MAKE_LOST, UPKEEP_DISCARD, UPKEEP_LIFE, MAKE_SHEEP, MAKE_ABSENT, UPKEEP_OR,
        ONCE_BATTLE, ONCE_EFFECT, ONCE_ANY, COUNTER_SAVES, UNSEEN, TAUNT, READY,
        NO_TARGET, DRAIN, GRAVE_LEVELS, TWICE_BASE, LEVEL_AURA, HALF_ALL, DOUBLE_LIFE, LAST_ATK, HIDDEN,
-       IF_WEAK, IF_WIND, INSTEAD_HAND, INSTEAD_BATTLE, PLAYER_RULES, REFLECT, LOSE, STOP_THEM, ATTACKS_ALL, DEFENDER, NO_MONSTERS, NO_OPPONENT, BY_NAME, BY_DUEL };
+       IF_WEAK, IF_WIND, INSTEAD_HAND, INSTEAD_BATTLE, PLAYER_RULES, REFLECT, LOSE, STOP_THEM, ATTACKS_ALL, DEFENDER, NO_MONSTERS, NO_OPPONENT, BY_NAME, BY_DUEL,
+       ONLY_FIRST, ONLY_CHOICE, ONLY_ALWAYS, CROWD, UNION, SPIRIT, TOON, TOON_WAY, SHIELD, NO_WEAK, SKIP_PHASES, MORNING };
 
 /* The number of the card in a slot of the file, from the engine's side. */
 static int second;                                                 /* the second file of cards.js: 120 cards do not hold them all */
@@ -845,6 +846,7 @@ static void quick(void)
 int duel_088C3F80(void);
 extern int duel_w_0891961C;
 static int zone_of(int p, int uid) { int z; for (z = 0; z < 11; z++) if (duel.players[p].field[z].card.id != 0 && CARD_UID(duel.players[p].field[z].card) == uid) return z; return -1; }
+static int defense_of(int p, int z) { DuelStats st; duel_field_stats(p, z, &st); return st.def; }
 static int attack_of(int p, int z) { DuelStats st; duel_field_stats(p, z, &st); return st.atk; }
 /* a monster in attack position in zone 0 of the person with the card of the program */
 static int ready(int what) { int id = card(what); on_field(0, 0, id); return id; }
@@ -1609,6 +1611,8 @@ int duel_088369D8(unsigned int p);
 int duel_08842038(unsigned int p);
 int duel_can_direct_attack(unsigned int p, int z);
 int duel_act_can_affect(DuelAct *a, unsigned int p, int z, int arg);
+int duel_direct_attack_kind(unsigned int p, int z, int arg);
+
 static void conditions(void)
 {
     int id, back;
@@ -1803,6 +1807,160 @@ static void conditions(void)
     duel_effects_tick();
     duel_effects_tick();
     check("never again", duel_0886AE08(0, 0, id) + duel_0886AE08(0, 1, id), 0);
+    end();
+
+    begin("P32 the first action too can be left out");
+    ready(ONLY_FIRST);
+    activate(0, 0);
+    check("LP", LP(0), 9000);
+    end();
+
+    begin("P32 what does not hold is not offered");
+    ready(ONLY_CHOICE);
+    activate(0, 0);
+    check("LP", LP(0), 9000);
+    end();
+
+    begin("P39 as long as it is face-up, only if");
+    ready(ONLY_ALWAYS);
+    check("ATK", attack_of(0, 0), 1300);
+    check("not the other", defense_of(0, 0), card_get_def(card(ONLY_ALWAYS)));
+    ready(CROWD);
+    on_field(1, 0, OLD);
+    check("one monster", attack_of(0, 0), 1000);
+    on_field(1, 1, OLD);
+    check("two monsters", attack_of(0, 0), 1700);
+    end();
+
+    begin("P40 a Union");
+    id = ready(UNION);
+    on_field(0, 1, OLD);
+    choice = 1;
+    activate(0, 0);
+    back = where_is(0, id);
+    check("it is an equipment", back >= 5, 1);
+    check("the monster has more ATK", attack_of(0, 1), card_get_atk(OLD) + 300);
+    check("not the DEF of another level", defense_of(0, 1), card_get_def(OLD));
+    check("once per turn", duel_0886AE08(0, back, id), 0);
+    duel_effects_tick();
+    check("in the next turn", duel_0886AE08(0, back, id), 1);
+    activate(0, back);
+    back = where_is(0, id);
+    check("it is a monster again", back >= 0 && back <= 4, 1);
+    check("the other has lost it", attack_of(0, 1), card_get_atk(OLD));
+    end();
+
+    begin("P40 a Union is destroyed instead");
+    id = ready(UNION);
+    on_field(0, 1, OLD);
+    choice = 1;
+    activate(0, 0);
+    duel_effects_tick();
+    on_field(1, 1, OLD);
+    duel_088C87A8(1, 1, card(UNION), 2, 900);
+    settle();
+    duel.turn_player = 1;
+    battle(1, 1, 1);
+    check("the monster stays", FIELD(0, 1), OLD);
+    check("the Union does not", where_is(0, id), -1);
+    check("it is in the Graveyard", duel.players[0].n_grave, 1);
+    end();
+
+    begin("P41 a Spirit goes home");
+    duel.turn_player = 0;
+    summon(0, 2, id = card(SPIRIT));
+    check("its effect", LP(0), 8100);
+    check("it is there", FIELD(0, 2), id);
+    duel.players[0].n_hand = 0;
+    end_phase(0);
+    check("not any more", FIELD(0, 2), 0);
+    check("in the hand", duel.players[0].n_hand, 1);
+    end();
+
+    begin("P42 a Toon");
+    id = ready(TOON);
+    duel.phase = 3;
+    check("no direct attack", duel_direct_attack_kind(0, 0, 1), 0);
+    on_field(0, 6, 0x12BE);
+    check("with Toon World", duel_direct_attack_kind(0, 0, 1), 1);
+    check("it can attack", duel_can_attack(0, 0, 1), 1);
+    duel.players[0].field[0].flags |= 1 << 17;
+    check("not in the turn it is Summoned", duel_can_attack(0, 0, 1), 0);
+    end();
+
+    begin("P42 a Toon needs Toon World");
+    back = in_hand(0, card(TOON_WAY));
+    check("without", duel_08828740(0, back) & 4, 0);
+    on_field(0, 6, 0x12BE);
+    own_way(0, back);
+    check("it is there", where_is(0, card(TOON_WAY)) >= 0, 1);
+    end();
+
+    begin("P43 another monster is saved");
+    ready(SHIELD);
+    on_field(0, 1, OLD);
+    in_hand(0, OLD);
+    duel_088D1438(0, 1, 1, OLD);
+    settle();
+    check("it stays", FIELD(0, 1), OLD);
+    check("the hand pays", duel.players[0].n_hand, 0);
+    duel_effects_tick();
+    duel_088D1438(0, 1, 1, OLD);
+    settle();
+    check("without a card to pay", FIELD(0, 1), 0);
+    in_hand(0, OLD);
+    duel_088D1438(0, 0, 1, OLD);
+    settle();
+    check("not itself", FIELD(0, 0), 0);
+    end();
+
+    begin("P43 only the own ones");
+    ready(SHIELD);
+    on_field(1, 1, OLD);
+    in_hand(0, OLD);
+    duel_088D1438(1, 1, 1, OLD);
+    settle();
+    check("it is destroyed", FIELD(1, 1), 0);
+    end();
+
+    begin("P44 unaffected by some cards");
+    {
+        DuelAct a = { 0 };
+
+        ready(NO_WEAK);
+        on_field(1, 0, OLD);
+        on_field(1, 1, id = card(BY_NAME));
+        a.b3_4 = 3;
+        a.player = 1;
+        a.id = OLD;
+        a.uid = CARD_UID(duel.players[1].field[0].card);
+        check("one with more ATK", duel_act_can_affect(&a, 0, 0, 1), 1);
+        a.id = id;
+        a.zone = 1;
+        a.uid = CARD_UID(duel.players[1].field[1].card);
+        check("one with less", duel_act_can_affect(&a, 0, 0, 1), 0);
+        on_field(0, 1, id);
+        a.player = 0;
+        a.uid = CARD_UID(duel.players[0].field[1].card);
+        check("an own card", duel_act_can_affect(&a, 0, 0, 1), 1);
+    }
+    end();
+
+    begin("P45 a Standby Phase is skipped");
+    ready(SKIP_PHASES);
+    on_field(1, 0, card(MORNING));
+    standby(1);
+    check("before", LP(1), 8100);
+    duel.turn_player = 0;
+    duel.phase = 2;
+    activate(0, 0);
+    duel_effects_tick();
+    duel.turn_player = 1;
+    duel.phase = 1;
+    duel_w_08919600 = duel_w_08919604 = duel_w_08919608 = 0;
+    for (id = 0; id < 100 && duel_088451E8() == 0; id++) settle();
+    check("it ends", id < 100, 1);
+    check("nothing happens in it", LP(1), 8100);
     end();
 }
 

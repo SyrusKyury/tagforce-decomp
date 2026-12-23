@@ -253,7 +253,7 @@ static const char *const EFFECTS_PRELUDE[] = {
     "    if t.type ~= nil and t.type ~= 'monster' then fail('Material', 'only monsters are materials') end\n",
     "    local f = filter(t, 'Material')\n",
     /* a card of the original game by its number: this engine has none of them, so nothing here ever fits */
-    "    if int(t, 'original', 'Material', 4000, 6956, nil) then f.definition = 4294967295 end\n",
+    "    if int(t, 'original', 'Material', 4000, 6957, nil) then f.definition = 4294967295 end\n",
     "    return {made_by = 'Material', count = int(t, 'count', 'Material', 1, 5, 1),\n",
     "            zones = choice(t, 'zone', 'Material', K.material_zone, 0), filter = f}\n",
     "  end})\n",

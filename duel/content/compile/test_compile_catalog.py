@@ -42,12 +42,12 @@ class CompileTests(unittest.TestCase):
         self.add("broken", "id = ")
         self.add("twin-1", SPELL % "twin")
         self.add("twin-2", SPELL % "twin")
-        toon = (SKY / "card.toml").read_text().replace('["effect"]', '["effect", "toon"]')
-        self.add("toon", toon)
+        toon = (SKY / "card.toml").read_text().replace('["effect"]', '["effect", "gemini"]')
+        self.add("gemini", toon)
         self.add("bytes", SPELL % "bytes").joinpath("effect-x.lua").write_bytes(b"\xff\xfe")
         data, n, refused = cc.compile_folder(self.root)
         self.assertEqual(n, 1)
-        self.assertEqual({f for f, _ in refused}, {"broken", "twin-1", "twin-2", "toon", "bytes"})
+        self.assertEqual({f for f, _ in refused}, {"broken", "twin-1", "twin-2", "gemini", "bytes"})
         self.assertIn(b"lab.good", data)
 
     def test_only_rule_scripts_are_copied_with_unix_lines(self):

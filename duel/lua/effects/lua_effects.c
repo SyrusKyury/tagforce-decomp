@@ -88,7 +88,8 @@ static const Name MATERIAL_ZONES[] = {{"hand", MAT_LOC_HAND}, {"monster", MAT_LO
 static const Name CONSUMES[] = {{"send_to_graveyard", PROC_TO_GRAVEYARD}, {"banish", PROC_BANISH},
                                 {"shuffle_into_deck", PROC_RETURN_TO_DECK}, {NULL, 0}};
 static const Name WAY_WHENS[] = {{"no_own_monsters", CARD_WAY_NO_OWN_MONSTER},
-                                 {"only_opponent_monsters", CARD_WAY_ONLY_THEIR_MONSTERS}, {NULL, 0}};
+                                 {"only_opponent_monsters", CARD_WAY_ONLY_THEIR_MONSTERS},
+                                 {"toon_world", CARD_WAY_TOON_WORLD}, {NULL, 0}};
 static const Name PASSIVES[] = {
     {"cannot_attack", EFFECT_PASSIVE_CANNOT_ATTACK}, {"cannot_change_position", EFFECT_PASSIVE_CANNOT_CHANGE_POSITION},
     {"not_targeted", EFFECT_PASSIVE_NOT_TARGETED}, {"not_destroyed_by_battle", EFFECT_PASSIVE_NO_BATTLE_DESTRUCTION},

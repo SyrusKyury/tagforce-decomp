@@ -139,6 +139,9 @@ int duel_slot_ref_immune(unsigned int p, int z, int opp)
 int duel_act_immune(DuelAct *a, unsigned int p, int z)
 {
 #ifndef __MWERKS__
+    if (host_immune(a, p, z)) {        /* the player's own cards */
+        return 1;
+    }
     if (a->id != 0 && card_is_monster(a->id) && z < 5 && a->uid != CARD_UID(duel.players[p & 1].field[z].card) && /* the player's own cards */
         (host_slot_rule(p, z, HOST_RULE_UNAFFECTED_BY_MONSTERS) || (p != a->player && host_slot_rule(p, z, HOST_RULE_UNAFFECTED_BY_OPPONENT)))) {
         return 1;

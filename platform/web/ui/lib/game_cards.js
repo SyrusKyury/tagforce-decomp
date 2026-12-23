@@ -2,7 +2,7 @@
 // keeps the installed patches in the browser (OPFS, folder tagforce-cards). pre.js hands the file to the game when it starts.
 //
 // The file (little endian; every offset is from its start, pictures at multiples of 16):
-//   "TFGC", version 19, number of cards, offset of the small pictures
+//   "TFGC", version 20, number of cards, offset of the small pictures
 //   per card, 128 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
 //   offsets of the name and the text (UTF-16, ended by 0), of the illustration (GIM) and of the medium picture, and four effects (two words
 //   each: the offset of its program, see "effects" below, or 0 and the number of the card of the game whose effect it uses)
@@ -12,7 +12,7 @@
 //   2 only the opponent has monsters), rarity; then 5 materials of 8 bytes: places (1 hand, 2 field, 4 Graveyard), attribute,
 //   race, lowest and highest level, number of an archetype, then one card (u16): slot + 1, or the number of a card of the game (each 0 = any)
 //   at 104: the archetypes of the card (u32, bit number - 1). Only those that a material or an effect asks for have a number, 1 to 32
-//   at 108: how many copies fewer than 3 a deck can have, 3 bytes 0
+//   at 108: how many copies fewer than 3 a deck can have, kind of monster (1 Toon, 2 Spirit, 3 Union), 2 bytes 0
 //   at 120: the filters of the deck editor, 3 u16 as in CARD_Genre.bin (TFWriter.GENRES), and 0
 //   at 112: the families of the game it belongs to (u32, bits in the order of TFWriter.FAMILIES), also those nothing asks for
 //   at 116: its rules (u32, bits in the order of TFWriter.RULES)
@@ -29,7 +29,7 @@ if (typeof module !== 'undefined' && module.exports) {
   if (!globalThis.TFCompile) require('../../../../duel/content/compile-js/compile_catalog.js');
 }
 const GC = (() => {
-  const VERSION = 19, RECORD = 128, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
+  const VERSION = 20, RECORD = 128, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
 
   // ---- which cards can enter, and why not. monsters: the ids that a material can name
   function refusal(c, monsters = new Set()) {
@@ -43,7 +43,7 @@ const GC = (() => {
 
   // ---- how a monster is Summoned (docs/duel-engine/CARD-AUTHORING.md)
   const PLACE = { hand: 1, monster: 2, graveyard: 4 }, CONSUME = { send_to_graveyard: 1, banish: 2, shuffle_into_deck: 3 };
-  const WAY_WHEN = { no_own_monsters: 1, only_opponent_monsters: 2 };
+  const WAY_WHEN = { no_own_monsters: 1, only_opponent_monsters: 2, toon_world: 3 };
   /* { way, consume, when, materials: [at most 5, count is always 1], problems } */
   function summoning(c, monsters = new Set()) {
     const out = { way: 0, consume: 1, when: 0, materials: [], problems: [] }, decoder = new TextDecoder(), fusion = Boolean(c.head[5] & 2);
@@ -77,7 +77,7 @@ const GC = (() => {
   //   6 condition (0 none, 1 count of cards, 2 life points, 3 counters on the card), its side, at least 0 or at most 1, its zones, u16 number;
   //   12 chance (0 none, 1 coin, 2 die), lowest result of the die, 2 bytes 0
   //   16 filter of the cost, 36 filter of the condition; 56 u32 offset of its text for a question; 60 whose turn or Summon, 1 = one of the
-  //   actions, u16 0; 64 how often for all copies (LIMIT), what it saves from (BY)
+  //   actions, u16 0; 64 how often for all copies (LIMIT), what it saves from (BY, + 4 another monster: 66 its filter)
   //   96 per action, 96 bytes: verb, side, which cards, how many; zones, side and zones of "for each", 1 lasts while on the field (or, for a
   //      prohibition, in the next turn too) + 2 x (1 becomes the amount, 2 doubled, 3 halved); s16 amount, what it is a part of (OF, STAT); u32 rules, or u16
   //      prohibitions, or type and level and u16 DEF of a Token (a Token card of the player or a Token of the game: the "one card" of the filter); 16 filter of the cards; 36 filter of "for each"; 56 u32 text;
@@ -89,10 +89,10 @@ const GC = (() => {
   const WHEN = { normal_summon: 1, summon: 2, destroyed_battle: 3, ignition: 4, quick: 4, always: 5, attacks: 7, to_graveyard: 8, standby: 9, flipped: 10,
     activate: 11, ritual: 11, on_attack: 12, on_summon: 13, on_activation: 14, equipped: 15, discarded: 16, milled: 17,
     destroyed: 18, destroyed_effect: 19, end_phase: 20,
-    leaves_field: 21, banished: 22, battle_damage: 23, destroys: 24, any_summon: 25, spell: 26, drawn: 27, targeted: 28, on_summon_try: 29, would_be_destroyed: 30, from_hand: 4, from_hand_quick: 4, from_graveyard: 4 };
+    leaves_field: 21, banished: 22, battle_damage: 23, destroys: 24, any_summon: 25, spell: 26, drawn: 27, targeted: 28, on_summon_try: 29, would_be_destroyed: 30, other_destroyed: 30, from_hand: 4, from_hand_quick: 4, from_graveyard: 4 };
   const VERB = { damage: 1, gain_lp: 2, draw: 3, mill: 4, destroy: 5, banish: 6, send: 7, to_hand: 8, to_deck: 9, summon: 10, atk: 11, def: 12, position: 13,
     face_down: 14, face_up: 15, control: 16, negate: 17, fusion: 18, ritual: 19, rule: 20, negate_attack: 21, end_battle: 22, negate_summon: 23, disable: 24, level: 25,
-    attribute: 26, race: 27, token: 28, counter: 29, forbid: 30, look_hand: 31, look_deck: 32, order: 33, equip: 34, swap: 35, nothing: 37, choose: 38, life: 39, damage_rule: 40, more_summons: 41, hand_limit: 42, draw_more: 43, win: 44 };
+    attribute: 26, race: 27, token: 28, counter: 29, forbid: 30, look_hand: 31, look_deck: 32, order: 33, equip: 34, swap: 35, nothing: 37, choose: 38, life: 39, damage_rule: 40, more_summons: 41, hand_limit: 42, draw_more: 43, win: 44, union: 45, immune: 46 };
   const CHANGE = { none: 1, half: 2, double: 3, reflect: 4 }, BY = { battle: 1, effects: 2 }, LIMIT = { name: 1, duel: 2 };
   // byte 60 of an action
   const FLAG = { if_did: 1, keep: 2, top: 4, bottom: 8, defense: 16, face_down: 32, they_choose: 64, no_target: 128 };
@@ -105,7 +105,7 @@ const GC = (() => {
   // a Flip Summon posts both of these itself; every other pair can be on one card, also twice the same moment
   const SAME = [['summon', 'flipped']];
   const bits = (list) => list.reduce((n, z) => n | ZONE[z], 0);
-  const filtersOf = (p) => [p.cost && p.cost.filter, p.if && p.if.filter, ...p.do.flatMap((s) => [s.filter, s.per && s.per.filter, s.only && s.only.filter])].filter(Boolean);
+  const filtersOf = (p) => [p.cost && p.cost.filter, p.if && p.if.filter, p.which, ...p.do.flatMap((s) => [s.filter, s.against && s.against.filter, s.per && s.per.filter, s.only && s.only.filter])].filter(Boolean);
   /* slots: id -> slot of the cards of the player; archetypes: their numbers - 1 */
   function encode(p, rules, slots, archetypes, textAt = () => 0) {
     const out = new Uint8Array(HEAD + STEP * p.do.length), v = new DataView(out.buffer);
@@ -132,11 +132,12 @@ const GC = (() => {
     filter(36, i && i.filter);
     if (p.chance) out.set([p.chance.kind === 'coin' ? 1 : 2, p.chance.min || 0], 12);
     out.set([SIDE[p.turn] || 0, p.one_of ? 1 : 0], 60);
-    out.set([LIMIT[p.limit] || 0, BY[p.by] || 0], 64);
+    out.set([LIMIT[p.limit] || 0, (BY[p.by] || 0) | (p.timing === 'other_destroyed' ? 4 : 0)], 64);
+    filter(66, p.which);
     v.setUint32(56, textAt(TFWriter.effectQuestion(p)), true);
     p.do.forEach((s, k) => {
-      const o = HEAD + STEP * k, per = s.per && !s.per.counters ? s.per : null;
-      out.set([VERB[s.verb], SIDE[s.side] || 0, PICK[s.pick] || 0, s.count || 0, s.from ? bits(s.from) : s.pick === 'chosen' ? bits(TFWriter.VERBS[s.verb].from) : 0, per ? SIDE[per.side] : 0, per ? bits(per.from) : s.per ? ZONE.counters : 0, (s.until ? 1 : 0) | ({ set: 1, double: 2, half: 3 }[s.mode] || 0) << 1], o);
+      const o = HEAD + STEP * k, per = s.against || (s.per && !s.per.counters ? s.per : null);
+      out.set([VERB[s.verb], SIDE[s.side] || 0, PICK[s.pick] || 0, s.count || 0, s.from ? bits(s.from) : s.pick === 'chosen' ? bits(TFWriter.VERBS[s.verb].from) : 0, per ? SIDE[per.side] : 0, per ? (per.from ? bits(per.from) : 0) : s.per ? ZONE.counters : 0, (s.until ? 1 : 0) | ({ set: 1, double: 2, half: 3 }[s.mode] || 0) << 1], o);
       v.setInt16(o + 8, s.n || 0, true);
       if (s.of) out.set([OF[s.of.card], STAT[s.of.stat] || 0], o + 10);
       v.setUint32(o + 12, TFWriter.RULES.reduce((n, x, b) => n | (s.rules && s.rules.includes(x.key) ? 1 << b : 0), 0), true);
@@ -179,7 +180,7 @@ const GC = (() => {
     const out = { programs: [], like: like >= 4000 && like <= 6957 ? like : 0, archetypes: [], named: [], tokens: [], rules: 0, problems: [] };
     const moments = [], decoder = new TextDecoder();
     const head = c.head || [1, 0];
-    const card = { type: head[0] === 1 ? 'monster' : head[0] === 2 ? 'spell' : 'trap', subtype: ['normal', 'continuous', 'equip', 'field', 'quick-play', 'ritual', 'counter'][head[1]] };
+    const card = { type: head[0] === 1 ? 'monster' : head[0] === 2 ? 'spell' : 'trap', subtype: ['normal', 'continuous', 'equip', 'field', 'quick-play', 'ritual', 'counter'][head[1]], token: c.token, ability: c.ability };
     for (const [name, bytes] of c.scripts) {
       if (!name.startsWith('effect-')) continue;
       const r = TFWriter.parse(decoder.decode(bytes)), bad = (why) => out.problems.push(`${name}: ${why}`);
@@ -328,9 +329,10 @@ const GC = (() => {
       out.set(monster ? [c.slot, c.card.head[4], c.card.head[2], c.card.head[3]] : [c.slot, 0, c.card.head[0] + 20, c.card.head[0] + 6], o);
       if (monster) { v.setUint16(o + 4, stat(c.card.atk), true); v.setUint16(o + 6, stat(c.card.def), true); }
       putSummoning(out, o, c.card, slots, archetypes);
-      const belongs = (list) => list.reduce((bits, a, bit) => (bits | ((c.card.archetypes || []).includes(a) ? 1 << bit : 0)) >>> 0, 0);
+      const belongs = (list) => list.reduce((bits, a, bit) => (bits | (((c.card.archetypes || []).includes(a) || (a === 'toon' && c.card.ability === 'toon')) ? 1 << bit : 0)) >>> 0, 0);
       v.setUint32(o + 104, belongs(archetypes), true);
       out[o + 108] = c.card.token ? 0 : 3 - (c.card.copies ?? 3);
+      out[o + 109] = c.card.head[0] === 1 && !c.card.token && !(c.card.head[5] & 6) ? ({ toon: 1, spirit: 2, union: 3 }[c.card.ability] || 0) : 0;
       v.setUint32(o + 112, belongs(TFWriter.FAMILIES), true);
       v.setUint32(o + 116, found.rules, true);
       out[o + 63] = (TFWriter.RARITIES[c.card.rarity] || TFWriter.RARITIES.common).raw;
@@ -366,7 +368,7 @@ const GC = (() => {
   function frameOf(c) {
     if (c.head[0] !== 1) return c.head[0] === 2 ? 'spell' : 'trap';
     if (c.token) return 'token';
-    return c.head[5] & 2 ? 'fusion' : c.head[5] & 4 ? 'ritual' : c.head[6] || c.scripts.some(([name]) => name.startsWith('summon-')) || effects(c).programs.length || effects(c).like || effects(c).rules ? 'effect' : 'normal';
+    return c.head[5] & 2 ? 'fusion' : c.head[5] & 4 ? 'ritual' : c.ability ? 'effect' : c.head[6] || c.scripts.some(([name]) => name.startsWith('summon-')) || effects(c).programs.length || effects(c).like || effects(c).rules ? 'effect' : 'normal';
   }
   function wholeCard(w, h, image, [frame, bar]) {        // drawn in the 108x154 of a card on the screen
     return canvas(w, h, (g) => {

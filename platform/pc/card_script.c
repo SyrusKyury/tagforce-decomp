@@ -221,7 +221,7 @@ static const Name COUNT_ZONES[] = { { "hand", HOST_ZONE_HAND }, { "deck", HOST_Z
 /* the ways to Summon a card are read by the page, not here: any number will do */
 static const Name MATERIAL_ZONES[] = { { "hand", 1 }, { "monster", 2 }, { "graveyard", 4 }, { 0, 0 } };
 static const Name CONSUMES[] = { { "send_to_graveyard", 1 }, { "banish", 2 }, { "shuffle_into_deck", 3 }, { 0, 0 } };
-static const Name WAY_WHENS[] = { { "no_own_monsters", 1 }, { "only_opponent_monsters", 2 }, { 0, 0 } };
+static const Name WAY_WHENS[] = { { "no_own_monsters", 1 }, { "only_opponent_monsters", 2 }, { "toon_world", 3 }, { 0, 0 } };
 static const Name PASSIVES[] = { { "cannot_attack", 1 << HOST_RULE_CANNOT_ATTACK }, { "cannot_change_position", 1 << HOST_RULE_CANNOT_CHANGE_POSITION },
     { "not_tributed_for_summon", 1 << HOST_RULE_NOT_TRIBUTED_FOR_SUMMON }, { "not_targeted", 1 << HOST_RULE_NOT_TARGETED },
     { "not_destroyed_by_effects", 1 << HOST_RULE_NOT_DESTROYED_BY_EFFECTS }, { "not_banished", 1 << HOST_RULE_NOT_BANISHED },
