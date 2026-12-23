@@ -513,9 +513,17 @@ def editor(page, tmp):
     ev("document.querySelector('#e-scripts details.filter').open = true")
     page.expect("the filters of the deck editor and the rules have an icon each", ev("[...document.querySelectorAll('#e-genres .check, #e-rules .check')].every(e => e.querySelector('.ico').style.backgroundImage)"))
     bare = "[...document.querySelectorAll('#e-form option')].filter(o => !/^\\d+$/.test(o.value) && !(o.querySelector('.ico') || {style: {}}).style.backgroundImage).map(o => o.closest('select').id + (o.closest('select').dataset.part || '') + '=' + o.value).join(' ')"
-    for verb in ("token", "atk", "to_deck", "forbid", "summon", "level", "rule"):
+    for verb in ("token", "atk", "to_deck", "forbid", "summon", "level", "rule", "life", "choose"):
         choose(0, "do.0.verb", verb)
         page.expect(f"every choice has an icon: {verb}", ev(bare) == "", ev(bare))
+    choose(0, "do.0.verb", "destroy")
+    choose(0, "do.0.no_target", "1")
+    click("#e-scripts button", "Add an action")
+    choose(0, "do.1.verb", "damage")
+    choose(0, "do.1.of.card", "chosen")
+    page.expect("an amount from the card chosen before", preview("Ready") and "(without targeting), then inflict damage to your opponent equal to the ATK of the chosen cards" in ev(said), ev(said))
+    page.expect("those choices have icons too", ev(bare) == "", ev(bare))
+    page.shot("editor-amount.png", 1280, 2600)
     choose(0, "do.0.verb", "nothing")
     ev("document.querySelector('#e-scripts details.filter').open = true")
     code = "[...document.querySelectorAll('#e-scripts details pre')].pop().textContent"

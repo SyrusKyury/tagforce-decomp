@@ -2,7 +2,7 @@
 // keeps the installed patches in the browser (OPFS, folder tagforce-cards). pre.js hands the file to the game when it starts.
 //
 // The file (little endian; every offset is from its start, pictures at multiples of 16):
-//   "TFGC", version 17, number of cards, offset of the small pictures
+//   "TFGC", version 18, number of cards, offset of the small pictures
 //   per card, 128 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
 //   offsets of the name and the text (UTF-16, ended by 0), of the illustration (GIM) and of the medium picture, and four effects (two words
 //   each: the offset of its program, see "effects" below, or 0 and the number of the card of the game whose effect it uses)
@@ -29,7 +29,7 @@ if (typeof module !== 'undefined' && module.exports) {
   if (!globalThis.TFCompile) require('../../../../duel/content/compile-js/compile_catalog.js');
 }
 const GC = (() => {
-  const VERSION = 17, RECORD = 128, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
+  const VERSION = 18, RECORD = 128, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
 
   // ---- which cards can enter, and why not. monsters: the ids that a material can name
   function refusal(c, monsters = new Set()) {
@@ -79,7 +79,7 @@ const GC = (() => {
   //   16 filter of the cost, 36 filter of the condition; 56 u32 offset of its text for a question; 60 whose turn or Summon, 1 = one of the
   //   actions, u16 0
   //   64 per action, 64 bytes: verb, side, which cards, how many; zones, side and zones of "for each", 1 lasts while on the field (or, for a
-  //      prohibition, in the next turn too) + 2 x (1 becomes the amount, 2 doubled, 3 halved); s16 amount, u16 0; u32 rules, or u16
+  //      prohibition, in the next turn too) + 2 x (1 becomes the amount, 2 doubled, 3 halved); s16 amount, what it is a part of (OF, STAT); u32 rules, or u16
   //      prohibitions, or type and level and u16 DEF of a Token (a Token card of the player or a Token of the game: the "one card" of the filter); 16 filter of the cards; 36 filter of "for each"; 56 u32 text;
   //      60 FLAG, attribute (or type), only the first n cards of the deck, 1 = to the opponent's field
   // A filter, 20 bytes: kinds (1 Normal, 2 Effect, 4 Fusion, 8 Ritual Monster, 16 Spell, 32 Trap), attribute, race, icons of Spells and
@@ -92,12 +92,14 @@ const GC = (() => {
     leaves_field: 21, banished: 22, battle_damage: 23, destroys: 24, any_summon: 25, spell: 26, drawn: 27, targeted: 28, on_summon_try: 29, from_hand: 4, from_hand_quick: 4, from_graveyard: 4 };
   const VERB = { damage: 1, gain_lp: 2, draw: 3, mill: 4, destroy: 5, banish: 6, send: 7, to_hand: 8, to_deck: 9, summon: 10, atk: 11, def: 12, position: 13,
     face_down: 14, face_up: 15, control: 16, negate: 17, fusion: 18, ritual: 19, rule: 20, negate_attack: 21, end_battle: 22, negate_summon: 23, disable: 24, level: 25,
-    attribute: 26, race: 27, token: 28, counter: 29, forbid: 30, look_hand: 31, look_deck: 32, order: 33, equip: 34, swap: 35, nothing: 37 };
+    attribute: 26, race: 27, token: 28, counter: 29, forbid: 30, look_hand: 31, look_deck: 32, order: 33, equip: 34, swap: 35, nothing: 37, choose: 38, life: 39 };
   // byte 60 of an action
-  const FLAG = { if_did: 1, keep: 2, top: 4, bottom: 8, defense: 16, face_down: 32, they_choose: 64 };
-  const PICK = { choose: 0, all: 1, random: 2, self: 3, culprit: 4, equipped: 5 }, SIDE = { self: 0, opponent: 1, both: 2 };
+  const FLAG = { if_did: 1, keep: 2, top: 4, bottom: 8, defense: 16, face_down: 32, they_choose: 64, no_target: 128 };
+  // bytes 10 and 11: the amount is a percentage of this number of a card (or points for each level)
+  const OF = { self: 1, each: 2, chosen: 3, culprit: 4, you: 5, opponent: 6 }, STAT = { atk: 1, def: 2, base_atk: 3, base_def: 4, level: 5 };
+  const PICK = { choose: 0, all: 1, random: 2, self: 3, culprit: 4, equipped: 5, chosen: 6 }, SIDE = { self: 0, opponent: 1, both: 2 };
   const ZONE = { monster: 1, spell_trap: 2, hand: 4, deck: 8, graveyard: 16, banished: 32, extra: 64, counters: 128 };
-  const COST = { life: 1, discard: 2, tribute_self: 3, tribute: 4, banish_grave: 5, send_field: 6, counters: 7 };
+  const COST = { life: 1, discard: 2, tribute_self: 3, tribute: 4, banish_grave: 5, send_field: 6, counters: 7, half_life: 8 };
   const KINDS = { normal: 1, effect: 2, fusion: 4, ritual: 8 }, HEAD = 64, STEP = 64;
   // a Flip Summon posts both of these itself; every other pair can be on one card, also twice the same moment
   const SAME = [['summon', 'flipped']];
@@ -131,10 +133,11 @@ const GC = (() => {
     v.setUint32(56, textAt(TFWriter.effectQuestion(p)), true);
     p.do.forEach((s, k) => {
       const o = HEAD + STEP * k, per = s.per && !s.per.counters ? s.per : null;
-      out.set([VERB[s.verb], SIDE[s.side] || 0, PICK[s.pick] || 0, s.count || 0, s.from ? bits(s.from) : 0, per ? SIDE[per.side] : 0, per ? bits(per.from) : s.per ? ZONE.counters : 0, (s.until ? 1 : 0) | ({ set: 1, double: 2, half: 3 }[s.mode] || 0) << 1], o);
+      out.set([VERB[s.verb], SIDE[s.side] || 0, PICK[s.pick] || 0, s.count || 0, s.from ? bits(s.from) : s.pick === 'chosen' ? bits(TFWriter.VERBS[s.verb].from) : 0, per ? SIDE[per.side] : 0, per ? bits(per.from) : s.per ? ZONE.counters : 0, (s.until ? 1 : 0) | ({ set: 1, double: 2, half: 3 }[s.mode] || 0) << 1], o);
       v.setInt16(o + 8, s.n || 0, true);
+      if (s.of) out.set([OF[s.of.card], STAT[s.of.stat] || 0], o + 10);
       v.setUint32(o + 12, TFWriter.RULES.reduce((n, x, b) => n | (s.rules && s.rules.includes(x.key) ? 1 << b : 0), 0), true);
-      const flags = (s.if_did ? FLAG.if_did : 0) | (s.keep ? FLAG.keep : 0) | (FLAG[s.place] || 0) | (FLAG[s.position] || 0) | (s.by ? FLAG.they_choose : 0);
+      const flags = (s.if_did ? FLAG.if_did : 0) | (s.keep ? FLAG.keep : 0) | (FLAG[s.place] || 0) | (FLAG[s.position] || 0) | (s.by ? FLAG.they_choose : 0) | (s.no_target ? FLAG.no_target : 0);
       const attribute = code(TFCompile.tables.ATTRIBUTE, s.attribute), race = code(TFCompile.tables.RACE, s.race);
       if (s.verb === 'token') { out.set([race || 1, s.level || 1], o + 12); v.setUint16(o + 14, s.def || 0, true); }
       if (s.forbid) v.setUint16(o + 12, Object.keys(TFWriter.FORBIDS).reduce((n, key, b) => n | (s.forbid.includes(key) ? 1 << b : 0), 0), true);

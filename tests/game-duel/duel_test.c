@@ -332,7 +332,8 @@ enum { DAMAGE, DAMAGE_PER_GRAVE, DRAW_ANY_SUMMON, LP_BATTLE, DRAW_OPTIONAL, DEST
        DESTROYED_ANY, DESTROYED_EFF, AT_END, KEEP_ATK, COIN, DIE, GUARD, TO_ZERO, DOUBLE, HALVE,
        STOP_ATTACK, STOP_BATTLE, STOP_SUMMON, STOP_KEEP, SILENCE, CHANGE, TOKENS, CHARGE, SPEND, FORBID, UNHURT, LOOK, SORT, TOP_TWO, TO_TOP, LEAVES, BATTLER,
        WATCHER, LIBRARY, TARGETED, DRAWN, ONE_OF, IF_DID, TWICE, WEAR, EXCHANGE, KEEP_IT, GIFT, FROM_EXTRA, THEY_CHOOSE, PHASES, LONER, HAND_DRAW, HAND_SUMMON, HAND_QUICK, GRAVE_BACK, GRAVE_SPELL, PILES, FLUFFY, MAKE_TWO, MAKE_FOR_THEM, MAKE_LOST, UPKEEP_DISCARD, UPKEEP_LIFE, MAKE_SHEEP, MAKE_ABSENT, UPKEEP_OR,
-       ONCE_BATTLE, ONCE_EFFECT, ONCE_ANY, COUNTER_SAVES, UNSEEN, TAUNT, READY };
+       ONCE_BATTLE, ONCE_EFFECT, ONCE_ANY, COUNTER_SAVES, UNSEEN, TAUNT, READY,
+       NO_TARGET, DRAIN, GRAVE_LEVELS, TWICE_BASE, LEVEL_AURA, HALF_ALL, DOUBLE_LIFE, LAST_ATK, HIDDEN };
 
 /* The number of the card in a slot of the file, from the engine's side. */
 static int second;                                                 /* the second file of cards.js: 120 cards do not hold them all */
@@ -1416,6 +1417,7 @@ int duel_can_attack_target(unsigned int p, int z, unsigned int q, int i, int arg
 int duel_has_attack_target(unsigned int p);
 int duel_slot_e68a0(unsigned int p, int z);
 void duel_088CC284(unsigned int p, int z, int n);
+void duel_088C87A8(unsigned int p, int z, unsigned short id, unsigned short kind, unsigned short arg);
 static void saved(void)
 {
     int id;
@@ -1510,6 +1512,89 @@ static void saved(void)
     check("no other", host_slot_rule(0, 0, HOST_RULE_NOT_DESTROYED_BY_EFFECTS_ONCE) + host_slot_rule(0, 0, HOST_RULE_CANNOT_ATTACK) + host_slot_rule(0, 0, HOST_RULE_NOT_ATTACKED), 0);
     their_attack(0);
     check("it stays", FIELD(0, 0), id);
+    end();
+}
+
+/* P29 to P31: cards chosen without a target or for the next actions, and what an amount can be taken from. OLD has 1200 ATK. */
+static void amounts(void)
+{
+    DuelStats st;
+    int id;
+
+    begin("P29 an effect that does not target, and half the ATK of what it destroyed");
+    id = ready(NO_TARGET);
+    on_field(1, 1, card(HIDDEN));
+    check("there is something", duel_0886AE08(0, 0, id), 1);
+    choice_list = 0;
+    activate(0, 0);
+    check("it is destroyed all the same", FIELD(1, 1), 0);
+    check("damage", LP(1), 8000 - card_get_atk(card(HIDDEN)) / 2);
+    end();
+
+    begin("P30 a target only chosen: its ATK goes to this card");
+    ready(DRAIN);
+    on_field(1, 1, OLD);
+    choice = 16 + 1;
+    activate(0, 0);
+    duel_field_stats(0, 0, &st);
+    check("this card", st.atk, card_get_atk(card(DRAIN)) + 1200);
+    duel_field_stats(1, 1, &st);
+    check("the other", st.atk, 0);
+    check("where it was", FIELD(1, 1), OLD);
+    end();
+
+    begin("P29 the chosen cards of the Graveyard, and their Levels when they are gone");
+    ready(GRAVE_LEVELS);
+    in_grave(1, OLD);
+    in_grave(1, OLD);
+    activate(0, 0);
+    check("banished", duel.players[1].n_grave, 0);
+    check("LP", LP(0), 8000 + 2 * 200 * card_get_level(OLD));
+    end();
+
+    begin("P30 twice the original ATK, and a tenth of its own ATK");
+    id = ready(TWICE_BASE);
+    activate(0, 0);
+    duel_field_stats(0, 0, &st);
+    check("ATK", st.atk, 2 * card_get_atk(id));
+    check("DEF", st.def, card_get_def(id) - 2 * card_get_atk(id) / 10);
+    end();
+
+    begin("P30 as long as it is face-up: Levels and life points");
+    id = ready(LEVEL_AURA);
+    on_field(0, 1, OLD);
+    duel_field_stats(0, 1, &st);
+    check("the other one", st.atk, 1200 + 100 * card_get_level(OLD));
+    duel_field_stats(0, 0, &st);
+    check("itself", st.atk, card_get_atk(id) + 100 * card_get_level(id));
+    check("DEF", st.def, card_get_def(id) + 800);
+    duel.players[1].lp = 5000;
+    duel_field_stats(0, 0, &st);
+    check("DEF follows", st.def, card_get_def(id) + 500);
+    end();
+
+    begin("P31 half of them to pay, then both are halved");
+    ready(HALF_ALL);
+    duel.players[1].lp = 3001;
+    activate(0, 0);
+    check("yours", LP(0), 2000);
+    check("rounded up", LP(1), 1501);
+    end();
+
+    begin("P31 doubled, and a quarter of that for the other");
+    ready(DOUBLE_LIFE);
+    activate(0, 0);
+    check("yours", LP(0), 16000);
+    check("the opponent's", LP(1), 4000);
+    end();
+
+    begin("P30 the ATK this card had");
+    ready(LAST_ATK);
+    duel_088C87A8(0, 0, card(LAST_ATK), 2, 700);
+    settle();
+    activate(0, 0);
+    check("it is gone", FIELD(0, 0), 0);
+    check("damage", LP(1), 8000 - card_get_atk(card(LAST_ATK)) - 700);
     end();
 }
 
@@ -2567,7 +2652,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else { second = 1; primitives(); piles(); tokens(); saved(); } } else tests(); /* duel_test FILE 2 or 3 */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 or 3 */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

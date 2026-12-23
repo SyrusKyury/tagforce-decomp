@@ -65,6 +65,10 @@ other. Every place that names cards uses the same filter.
 | **Only Spells and Traps** | negate the attack, the Summon, or the activation (the card is destroyed too, if you want); Fusion Summon; Ritual Summon |
 | **Which cards** | you choose 1 to 5, all that fit, 1 to 5 at random, this card, the attacking or Summoned monster, the equipped monster |
 | **Filter** | Monster, Spell or Trap; Normal, Effect, Fusion, Ritual; icon of a Spell or Trap; attribute; type; level range; ATK and DEF ranges; archetype; one card by name or number; face-up or face-down; Attack or Defense Position; not this card |
+| **Targeting** | one card on the field that the first action chooses is a target; *It does not target* asks when the effect resolves instead. All other choices never target |
+| **The cards chosen before** | the next actions can use the same cards, wherever they are by then. *Choose cards for the next actions* only chooses |
+| **How much** | a number, or a percentage of ATK, DEF, original ATK or DEF, or points for each Level: of this card, the monster that changes, the chosen cards, the one it is about; or of the life points of a player. What holds as long as the card is face-up can only ask for original values, Level and life points |
+| **Life points** | gained, lost by damage, doubled, halved (rounded up), set |
 | **Between actions** | one after the other; "and if you do"; or the player chooses one of them |
 | **You can** | the game asks the person; the computer player decides by the game's own rules |
 

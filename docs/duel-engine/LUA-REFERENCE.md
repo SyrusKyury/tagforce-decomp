@@ -332,6 +332,7 @@ What `cards` takes. Exactly one of `choose`, `random` and `all`. `per` takes the
 | `random` | integer, 1 to 5 |  | This many at random. |
 | `all` | boolean | `false` | All that fit. |
 | `chosen_by` | one of the values | `"self"` | Who chooses. `"self"`, `"opponent"`. |
+| `no_target` | boolean | `false` | `true`: the card is chosen when the effect resolves. Without it, one card on the field that the first action chooses is a target. |
 | `top` | integer, 1 to 20 |  | Only among the first cards of the Deck. |
 | `type` | one of the values |  | Kind of card. `"monster"`, `"spell"`, `"trap"`. |
 | `race` | one of the values |  | Type of the monster. `"dragon"`, `"zombie"`, `"fiend"`, `"pyro"`, `"sea-serpent"`, `"rock"`, `"machine"`, `"fish"`, `"dinosaur"`, `"insect"`, `"beast"`, `"beast-warrior"`, `"plant"`, `"aqua"`, `"warrior"`, `"winged-beast"`, `"fairy"`, `"spellcaster"`, `"thunder"`, `"reptile"`. |
@@ -370,6 +371,7 @@ What `cost` takes. `which` has the fields of [cards](#cards) from `type` on.
 
 | Field | Type | Default | |
 |---|---|---|---|
+| `half_life_points` | boolean | `false` | Pay half your life points. |
 | `life_points` | integer, 1 to 10000 |  | Pay life points. |
 | `discard` | integer, 1 to 5 |  | Discard cards of the hand. |
 | `tribute` | integer, 1 to 3 |  | Tribute monsters. |
@@ -398,7 +400,7 @@ Action.damage { ... } -> Action
 | Field | Type | Default | |
 |---|---|---|---|
 | `player` | one of the values | `"opponent"` | Whose.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
-| `amount` | integer, 1 to 10000 | `500` | Points. |
+| `amount` | integer, 1 to 10000 | `500` | Points. Or a table with `of` and `stat`: a number of a card, or life points. |
 | `per` | table, or one of the values |  | The amount counts once for each of these cards: a table with `controller`, `zone` and filters.<br>`"counters"`: the counters on this card. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
@@ -424,7 +426,7 @@ Action.gain_lp { ... } -> Action
 | Field | Type | Default | |
 |---|---|---|---|
 | `player` | one of the values | `"self"` | Whose.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
-| `amount` | integer, 1 to 10000 | `500` | Points. |
+| `amount` | integer, 1 to 10000 | `500` | Points. Or a table with `of` and `stat`: a number of a card, or life points. |
 | `per` | table, or one of the values |  | The amount counts once for each of these cards: a table with `controller`, `zone` and filters.<br>`"counters"`: the counters on this card. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
@@ -501,7 +503,7 @@ Action.destroy { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -525,7 +527,7 @@ Action.banish { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -549,7 +551,7 @@ Action.send_to_graveyard { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -575,7 +577,7 @@ Action.return_to_hand { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -599,7 +601,7 @@ Action.return_to_deck { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `position` | one of the values |  | Where. Without it the Deck is shuffled. `"top"`, `"bottom"`. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
@@ -624,7 +626,7 @@ Action.special_summon { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `to` | one of the values | `"self"` | On whose field.<br>`"self"`: your field.<br>`"opponent"`: your opponent's field. |
 | `position` | one of the values |  | Without it the player chooses.<br>`"defense"`: face-up Defense Position.<br>`"face_down"`: face-down Defense Position. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
@@ -650,9 +652,9 @@ Action.atk { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on. |
-| `amount` | integer, -10000 to 10000 |  | Points to add; negative to take. |
-| `set` | integer, 0 to 10000 |  | Becomes this value instead. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `amount` | integer, -10000 to 10000 |  | Points to add; negative to take. Or a table with `of` and `stat`: a number of a card, or life points. |
+| `set` | integer, 0 to 10000 |  | Becomes this value instead. Or a table with `of` and `stat`: a number of a card, or life points. |
 | `double` | boolean | `false` | Doubled instead. |
 | `half` | boolean | `false` | Halved instead. |
 | `per` | table, or one of the values |  | The amount counts once for each of these cards: a table with `controller`, `zone` and filters.<br>`"counters"`: the counters on this card. |
@@ -683,9 +685,9 @@ Action.def { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on. |
-| `amount` | integer, -10000 to 10000 |  | Points to add; negative to take. |
-| `set` | integer, 0 to 10000 |  | Becomes this value instead. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `amount` | integer, -10000 to 10000 |  | Points to add; negative to take. Or a table with `of` and `stat`: a number of a card, or life points. |
+| `set` | integer, 0 to 10000 |  | Becomes this value instead. Or a table with `of` and `stat`: a number of a card, or life points. |
 | `double` | boolean | `false` | Doubled instead. |
 | `half` | boolean | `false` | Halved instead. |
 | `per` | table, or one of the values |  | The amount counts once for each of these cards: a table with `controller`, `zone` and filters.<br>`"counters"`: the counters on this card. |
@@ -713,7 +715,7 @@ Action.change_position { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -737,7 +739,7 @@ Action.turn_face_down { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -761,7 +763,7 @@ Action.turn_face_up { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -785,7 +787,7 @@ Action.take_control { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
@@ -880,7 +882,7 @@ Action.rules { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `rules` | one of the values | **required** | One rule, or a list. `"cannot_attack"`, `"cannot_change_position"`, `"not_destroyed_by_battle"`, `"not_destroyed_by_effects"`, `"unaffected_by_spells"`, `"unaffected_by_traps"`.<br>`"not_targeted"`: by effects of the opponent. A `pick` still reaches it.<br>`"direct_attack"`: it can attack past monsters.<br>`"two_attacks"`: in each Battle Phase.<br>`"piercing"`: damage through a monster in Defense Position.<br>`"no_battle_damage"`: you take none from its battles.<br>`"not_tributed_for_summon"`: for the Tribute Summon of another monster.<br>`"not_tributed"`: neither for a Tribute Summon, nor for a Ritual Summon, nor as a cost. An effect that costs this card cannot be used.<br>`"not_banished"`: from the field.<br>`"cannot_change_control"`: in the game itself: in this engine nothing changes control yet.<br>`"not_destroyed_by_battle_once"`: the first time in each turn. In the original game only.<br>`"not_destroyed_by_effects_once"`: the first time in each turn. In the original game only.<br>`"not_destroyed_once"`: the first time in each turn, by a battle or an effect. In the original game only.<br>`"counter_instead"`: as long as it has counters. In the original game only.<br>`"not_attacked"`: when all your monsters have it the opponent attacks directly. In the original game only.<br>`"attacked_first"`: monsters the opponent's attacks have to go to. In the original game only. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
@@ -976,7 +978,7 @@ Action.negate_effects { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
@@ -1001,7 +1003,7 @@ Action.level { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `amount` | integer, -12 to 12 |  | Levels to add; negative to take. |
 | `set` | integer, 1 to 12 |  | Becomes this Level instead. |
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"while_on_field"`: as long as the monster is on the field. |
@@ -1028,7 +1030,7 @@ Action.attribute { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `attribute` | one of the values | **required** | The new one. `"light"`, `"dark"`, `"water"`, `"fire"`, `"earth"`, `"wind"`, `"divine"`. |
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
@@ -1054,7 +1056,7 @@ Action.race { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `race` | one of the values | **required** | The new one. `"dragon"`, `"zombie"`, `"fiend"`, `"pyro"`, `"sea-serpent"`, `"rock"`, `"machine"`, `"fish"`, `"dinosaur"`, `"insect"`, `"beast"`, `"beast-warrior"`, `"plant"`, `"aqua"`, `"warrior"`, `"winged-beast"`, `"fairy"`, `"spellcaster"`, `"thunder"`, `"reptile"`. |
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
@@ -1113,7 +1115,7 @@ Action.counters { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `amount` | integer, -99 to 99 | `1` | How many; negative to remove. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
@@ -1238,8 +1240,8 @@ Action.equip { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on. |
-| `amount` | integer, 0 to 10000 | `500` | ATK that this monster gains. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `amount` | integer, 0 to 10000 | `500` | ATK that this monster gains. Or a table with `of` and `stat`: a number of a card, or life points. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1263,7 +1265,7 @@ Action.exchange_control { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1273,6 +1275,61 @@ return Effect.game {
     when = "ignition",
     actions = {
         Action.exchange_control { cards = { controller = "opponent", zone = "monster", choose = 1 } }
+    }
+}
+```
+
+### `Action.choose_cards`
+
+Chooses cards and does nothing with them: the actions after it use them, as `cards = "chosen_cards"` or for an amount.
+
+```text
+Action.choose_cards { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards).<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+```lua
+-- Once per turn: target 1 monster of your opponent; this card gains half its ATK, and that monster loses all of it.
+return Effect.game {
+    when = "ignition",
+    actions = {
+        Action.choose_cards { cards = { controller = "opponent", zone = "monster", face = "up" } },
+        Action.atk { cards = "this_card", amount = { of = "chosen_cards", stat = "atk", percent = 50 } },
+        Action.atk { cards = "chosen_cards", set = 0 }
+    }
+}
+```
+
+### `Action.life_points`
+
+Sets, doubles or halves the life points of a player. It is neither damage nor a gain.
+
+```text
+Action.life_points { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `player` | one of the values | `"self"` | Whose.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
+| `set` | integer, 0 to 10000 |  | They become this. Or a table with `of` and `stat`. |
+| `double` | boolean | `false` | Doubled. |
+| `half` | boolean | `false` | Halved, rounded up. |
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+- Exactly one of `set`, `double` and `half`. A result of 0 changes nothing.
+
+```lua
+-- When it is Normal Summoned: your opponent's life points are halved.
+return Effect.game {
+    when = "normal_summon",
+    actions = {
+        Action.life_points { player = "opponent", half = true }
     }
 }
 ```

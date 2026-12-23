@@ -40,6 +40,9 @@ that do the same.
 | P26 | An effect that is only its cost, such as "in the End Phase: discard 1 card"; with "or destroy this card" it is a choice between two actions | maintenance costs (`EFFECT_TYPE_FIELD` on a phase) | the cost of a trigger | done |
 | P27 | The Tokens of the game (`GAME_TOKENS` in `card_writer.js`) | the code of a Token card | their numbers in the effects that bring them | done |
 | P28 | Rules that are used up: once per turn not destroyed by battle, by effects, or by either; a counter instead. Rules of the attack target: cannot be attacked, must be attacked | `EFFECT_INDESTRUCTABLE_COUNT`, `EFFECT_DESTROY_REPLACE` (counters only), `EFFECT_CANNOT_BE_BATTLE_TARGET`, `EFFECT_MUST_ATTACK_MONSTER` | `host_saved`, `duel_can_attack_target` | done |
+| P29 | An effect that does not target; an action that only chooses cards; "the chosen cards" in the actions after it | effects without `EFFECT_FLAG_CARD_TARGET`, `Duel.GetFirstTarget` | the target of the activation, or the list when it resolves; `host_notes` | done |
+| P30 | An amount that is a part of, or a multiple of, ATK, DEF, original ATK or DEF, Level or life points, of this card, the chosen ones, the one it is about, or the monster that changes | `Card.GetAttack`, `GetBaseAttack`, `Duel.GetLP` in an operation | `duel_field_stats`, `host_step_amount` | done |
+| P31 | Life points doubled, halved or set; half of them as a cost | `Duel.SetLP`, `Duel.PayLPCost` | `duel_088C452C` | done |
 
 ## Scripts written by hand (P22)
 

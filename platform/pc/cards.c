@@ -105,6 +105,7 @@ static int verb_zones(int verb)
 
     switch (verb) {
     case HOST_VERB_DESTROY: case HOST_VERB_DISABLE: case HOST_VERB_COUNTER: return FIELD;
+    case HOST_VERB_CHOOSE: return FIELD | HAND | GRAVE | BANISHED;
     case HOST_VERB_BANISH: return FIELD | HAND | GRAVE | DECK | EXTRA;
     case HOST_VERB_SEND: return FIELD | HAND | DECK | EXTRA;
     case HOST_VERB_TO_HAND: return FIELD | GRAVE | DECK | BANISHED;
@@ -119,20 +120,41 @@ static int verb_zones(int verb)
 
 int host_end_phase;
 
-static int step_ok(const u8 *s, int when, u32 size)
+/* The number an action takes its amount from; before: an action before this one chooses cards. */
+static int of_ok(const u8 *s, int when, int before)
+{
+    int verb = s[0], who = s[10], stat = s[11], passive = when == HOST_WHEN_ALWAYS || when == HOST_WHEN_EQUIPPED;
+
+    if (who == HOST_OF_NOTHING)
+        return stat == 0;
+    if (who > HOST_OF_THEIR_LIFE || stat > HOST_STAT_LEVEL || (who >= HOST_OF_LIFE) != (stat == HOST_STAT_LIFE) || s[6] != 0 || (short)rd16(s + 8) == 0)
+        return 0;
+    if (verb == HOST_VERB_ATK || verb == HOST_VERB_DEF || verb == HOST_VERB_LIFE ? s[7] >> 1 > 1 : verb != HOST_VERB_DAMAGE && verb != HOST_VERB_GAIN_LP && verb != HOST_VERB_EQUIP)
+        return 0;
+    if (passive && (stat == HOST_STAT_ATK || stat == HOST_STAT_DEF))    /* it would depend on itself */
+        return 0;
+    switch (who) {
+    case HOST_OF_EACH: return verb == HOST_VERB_ATK || verb == HOST_VERB_DEF || verb == HOST_VERB_EQUIP;
+    case HOST_OF_CHOSEN: return before;
+    case HOST_OF_CULPRIT: return when == HOST_WHEN_THEY_ATTACK || when == HOST_WHEN_THEY_SUMMON || when == HOST_WHEN_WATCH_SUMMON;
+    }
+    return 1;
+}
+
+static int step_ok(const u8 *s, int when, u32 size, int before)
 {
     int verb = s[0], pick = s[2], zones = verb_zones(verb);
     int passive = when == HOST_WHEN_ALWAYS || when == HOST_WHEN_EQUIPPED;
     int amount = (short)rd16(s + 8);
 
-    if (verb < 1 || (verb > HOST_VERB_LAST && verb != HOST_VERB_NOTHING) || s[1] > HOST_SIDE_BOTH || pick > HOST_PICK_EQUIPPED || s[3] > 5 || s[5] > HOST_SIDE_BOTH
+    if (verb < 1 || (verb > HOST_VERB_LAST && (verb < HOST_VERB_NOTHING || verb > HOST_VERB_LIFE)) || s[1] > HOST_SIDE_BOTH || pick > HOST_PICK_CHOSEN || s[3] > 5 || s[5] > HOST_SIDE_BOTH
         || (s[6] > 127 && s[6] != HOST_ZONE_COUNTERS) || s[7] > 7 || (s[4] & ~zones) != 0 || !filter_ok(s + 16) || !filter_ok(s + 36)
-        || amount < -10000 || amount > 10000 || s[60] > 127 || s[62] > 20 || s[63] > 1 || (rd32(s + 56) != 0 && !text_ok(rd32(s + 56), size)))
+        || amount < -10000 || amount > 10000 || !of_ok(s, when, before) || s[62] > 20 || s[63] > 1 || (rd32(s + 56) != 0 && !text_ok(rd32(s + 56), size)))
         return 0;
     if (passive)
         return (verb == HOST_VERB_ATK || verb == HOST_VERB_DEF || verb == HOST_VERB_RULE)
             && (when == HOST_WHEN_EQUIPPED ? pick == HOST_PICK_EQUIPPED : pick == HOST_PICK_SELF || pick == HOST_PICK_ALL)
-            && (verb == HOST_VERB_RULE ? rd32(s + 12) != 0 && rd32(s + 12) >> HOST_RULES == 0 : amount != 0);
+            && s[7] >> 1 == 0 && (verb == HOST_VERB_RULE ? rd32(s + 12) != 0 && rd32(s + 12) >> HOST_RULES == 0 : amount != 0);
     switch (verb) {
     case HOST_VERB_RULE:
         if (rd32(s + 12) == 0 || rd32(s + 12) >> HOST_RULES != 0)
@@ -150,6 +172,12 @@ static int step_ok(const u8 *s, int when, u32 size)
         return 1;
     case HOST_VERB_DAMAGE: case HOST_VERB_GAIN_LP: case HOST_VERB_DRAW: case HOST_VERB_MILL:
         return amount > 0;
+    case HOST_VERB_LIFE:
+        return s[7] >> 1 >= 1 && (s[7] >> 1 > 1 || amount > 0);
+    case HOST_VERB_CHOOSE:
+        if (pick > HOST_PICK_RANDOM)
+            return 0;
+        break;
     case HOST_VERB_LOOK_DECK: case HOST_VERB_ORDER:
         return amount > 0 && amount <= 10;
     case HOST_VERB_FORBID:
@@ -177,6 +205,8 @@ static int step_ok(const u8 *s, int when, u32 size)
             return 0;
         break;
     }
+    if (pick == HOST_PICK_CHOSEN)
+        return before && s[4] != 0;
     if (pick == HOST_PICK_CULPRIT)
         return when == HOST_WHEN_THEY_ATTACK || when == HOST_WHEN_THEY_SUMMON || when == HOST_WHEN_WATCH_SUMMON || when == HOST_WHEN_SPELL;
     if (pick == HOST_PICK_CHOOSE || pick == HOST_PICK_RANDOM)
@@ -206,10 +236,10 @@ static int script_ok(u32 off, u32 size)
 /* g: a program of `room` bytes, in a file of `size` bytes. */
 static int program_good(const u8 *g, u32 room, u32 size, int spell)
 {
-    int when = g[0], i, n = g[2];
+    int when = g[0], i, n = g[2], before = 0;
 
     if (when < 1 || when > HOST_WHEN_LAST || when == HOST_WHEN_BORROWED || (g[1] & ~(3 | HOST_PROGRAM_HAND | HOST_PROGRAM_GRAVE)) || n < 1 || n > HOST_PROGRAM_STEPS
-        || room < (u32)(HOST_PROGRAM_HEAD + n * HOST_PROGRAM_STEP) || g[3] > HOST_COST_COUNTERS || g[6] > HOST_IF_COUNTERS || g[7] > HOST_SIDE_BOTH
+        || room < (u32)(HOST_PROGRAM_HEAD + n * HOST_PROGRAM_STEP) || g[3] > HOST_COST_HALF_LIFE || g[6] > HOST_IF_COUNTERS || g[7] > HOST_SIDE_BOTH
         || g[8] > 1 || g[9] > 127 || g[60] > HOST_SIDE_BOTH || g[61] > 1 || (rd32(g + 56) != 0 && !text_ok(rd32(g + 56), size)) || g[12] > 2 || g[13] > 6 || !filter_ok(g + 16) || !filter_ok(g + 36))
         return 0;
     if ((g[1] & ~1) && when != HOST_WHEN_MANUAL)
@@ -230,13 +260,18 @@ static int program_good(const u8 *g, u32 room, u32 size, int spell)
     }
     if ((when == HOST_WHEN_ALWAYS || when == HOST_WHEN_EQUIPPED) && g[3] != HOST_COST_NONE)
         return 0;
-    if (g[3] != HOST_COST_NONE && g[3] != HOST_COST_TRIBUTE_SELF && rd16(g + 4) == 0)
+    if (g[3] != HOST_COST_NONE && g[3] != HOST_COST_TRIBUTE_SELF && g[3] != HOST_COST_HALF_LIFE && rd16(g + 4) == 0)
         return 0;
     if (g[3] == HOST_COST_TRIBUTE_SELF && when != HOST_WHEN_MANUAL)
         return 0;
-    for (i = 0; i < n; i++)
-        if (!step_ok(g + HOST_PROGRAM_HEAD + i * HOST_PROGRAM_STEP, when, size))
+    for (i = 0; i < n; i++) {
+        const u8 *s = g + HOST_PROGRAM_HEAD + i * HOST_PROGRAM_STEP;
+
+        if (!step_ok(s, when, size, before))
             return 0;
+        if (s[2] <= HOST_PICK_RANDOM && s[4] != 0 && g[61] == 0)
+            before = 1;
+    }
     return 1;
 }
 
@@ -292,7 +327,7 @@ static const char *problem(u32 size)
 
     if (size < HEADER_BYTES || memcmp(file, "TFGC", 4) != 0)
         return "not a card file";
-    if (rd32(file + 4) != 17)
+    if (rd32(file + 4) != 18)
         return "made for another version";
     n = rd32(file + 8);
     if (n < 1 || n > HOST_CARDS_MAX || size < HEADER_BYTES + n * RECORD_BYTES + 4 * ARCHETYPES)

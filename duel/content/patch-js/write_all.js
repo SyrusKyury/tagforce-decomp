@@ -63,6 +63,28 @@ for (const kind of kinds) {
     }
   }
 }
+// amounts taken from a card, and the cards an action before has chosen: every one reads back, one of eight becomes a card
+let asked = 0;
+for (const kind of kinds) {
+  for (const t of w.timings(kind)) {
+    for (const verb of w.programVerbs(kind, t.key)) {
+      for (const card of w.ofCards(kind, t.key, verb, true)) {
+        for (const stat of w.statsFor(t.key)) {
+          const passive = t.key === "always" || t.key === "equipped", last = { verb, mode: "set", of: { card, stat }, n: asked % 3 ? 100 : 50, pick: passive ? undefined : "chosen" };
+          const program = w.normalizeProgram(kind, { program: 1, timing: t.key, do: passive ? [last] : [{ verb: "choose", no_target: asked % 2 === 0 }, last] }), step = program.do[passive ? 0 : 1];
+          if (!step.of || step.of.card !== card || (step.of.stat && step.of.stat !== stat)) { throw new Error("not kept: " + JSON.stringify(program)); }
+          const lua = w.build(program), id = "all.o" + String(n).padStart(4, "0"), dir = path.join(process.argv[2], id.slice(4));
+          if (JSON.stringify(w.parse(lua)) !== JSON.stringify(program)) { throw new Error("does not read back: " + lua); }
+          if (asked++ % 8) { continue; }
+          fs.mkdirSync(dir, { recursive: true });
+          fs.writeFileSync(path.join(dir, "card.toml"), w.toToml(Object.assign({ id, name: "Amount " + n }, kind, kind.type === "monster" ? { race: "dragon", attribute: "light", level: 4, atk: 1000, def: 1000, abilities: ["effect"] } : {})));
+          fs.writeFileSync(path.join(dir, "effect-one.lua"), lua);
+          n++;
+        }
+      }
+    }
+  }
+}
 // every short choice is found again from its program
 for (const kind of kinds) {
   for (const t of w.timings(kind)) {

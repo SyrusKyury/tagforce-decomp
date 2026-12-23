@@ -21,9 +21,9 @@ function filter() {
 const amount = () => one([100, 300, 500, 800, 1000, 2000, -300, -500, 1, 2, 3, 4, 8]);
 function step(kind, timing) {
   const verb = one(W.programVerbs(kind, timing));
-  return { verb, pick: one(W.picksFor(kind, timing, verb).concat(undefined)), side: side(), from: some(ZONES, 3), count: 1 + roll(4), n: amount(), def: amount(), level: 1 + roll(8), filter: filter(), top: maybe(5, () => 1 + roll(4)),
+  return { verb, pick: one(W.picksFor(kind, timing, verb, true).concat(undefined)), side: side(), from: some(ZONES, 3), count: 1 + roll(4), n: amount(), def: amount(), level: 1 + roll(8), filter: filter(), top: maybe(5, () => 1 + roll(4)),
     by: maybe(5, () => "opponent"), dest: maybe(5, () => "opponent"), per: maybe(5, () => (roll(3) ? { side: side(), from: some(ZONES, 3), filter: filter() } : { counters: true })), mode: one([undefined, undefined, "set", "double", "half"]),
-    until: one([undefined, "field", "next_turn"]), if_did: roll(3) === 0, keep: roll(3) === 0, place: one([undefined, "top", "bottom"]), position: one([undefined, "defense", "face_down"]), attribute: one(ATTRIBUTES), race: one(RACES),
+    until: one([undefined, "field", "next_turn"]), if_did: roll(3) === 0, no_target: roll(3) === 0, of: maybe(4, () => ({ card: one(Object.keys(W.OF_CARDS)), stat: one(Object.keys(W.STATS)) })), keep: roll(3) === 0, place: one([undefined, "top", "bottom"]), position: one([undefined, "defense", "face_down"]), attribute: one(ATTRIBUTES), race: one(RACES),
     token: maybe(4, () => id(0)), original: maybe(4, () => 0x14F9), rules: some(W.RULES.map((r) => r.key), 5), forbid: some(Object.keys(W.FORBIDS), 3) };
 }
 function effect(kind) {

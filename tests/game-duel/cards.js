@@ -189,6 +189,16 @@ const more = [
   monster(1, 0, 4, { rules: ["not_attacked"] }),
   monster(1, 0, 4, { rules: ["attacked_first"] }),
   monster(1, 0, 4, prog("ignition", [{ verb: "rule", pick: "self", rules: ["direct_attack", "not_destroyed_once"] }])),
+  // without a target, the cards chosen before, and amounts taken from a card or a player
+  monster(1, 0, 4, prog("ignition", [{ verb: "destroy", side: "opponent", no_target: true }, { verb: "damage", of: { card: "chosen", stat: "atk" }, n: 50 }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "choose", side: "opponent" }, { verb: "atk", pick: "self", of: { card: "chosen", stat: "atk" } }, { verb: "atk", pick: "chosen", mode: "set", n: 0 }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "choose", side: "both", from: ["graveyard"], count: 2 }, { verb: "banish", pick: "chosen" }, { verb: "gain_lp", of: { card: "chosen", stat: "level" }, n: 200 }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "atk", pick: "self", mode: "set", of: { card: "self", stat: "base_atk" }, n: 200 }, { verb: "def", pick: "self", of: { card: "each", stat: "atk" }, n: -10 }])),
+  monster(1, 0, 4, prog("always", [{ verb: "atk", pick: "all", side: "self", from: ["monster"], of: { card: "each", stat: "level" }, n: 100 }, { verb: "def", pick: "self", of: { card: "opponent" }, n: 10 }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "life", side: "both", mode: "half" }], { cost: { kind: "half_life" } })),
+  monster(1, 0, 4, prog("ignition", [{ verb: "life", side: "self", mode: "double" }, { verb: "life", side: "opponent", mode: "set", of: { card: "you" }, n: 25 }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "destroy", pick: "self" }, { verb: "damage", of: { card: "self", stat: "atk" } }])),
+  monster(1, 0, 4, { rules: ["not_targeted"] }),
 ];
 more.forEach(({ head, list, token, id, archetypes = [] }) => {
   const type = ["", "monster", "spell", "trap"][head[0]], subtype = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]];

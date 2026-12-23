@@ -200,7 +200,30 @@
    "items": {
     "this_card": "The card itself",
     "event_card": "The attacking monster, the Summoned one, the Spell that resolved",
-    "equipped_monster": "The monster this Equip Spell is on"
+    "equipped_monster": "The monster this Equip Spell is on",
+    "chosen_cards": "The cards the last action before that chose cards has taken"
+   }
+  },
+  "amount_of": {
+   "text": "Whose number an amount is",
+   "items": {
+    "this_card": "The card itself",
+    "changed_monster": "The monster this action changes, each its own",
+    "chosen_cards": "The cards chosen by an action before, together",
+    "event_card": "The attacking monster, the Summoned one",
+    "self": "You, for life_points",
+    "opponent": "Your opponent, for life_points"
+   }
+  },
+  "stat": {
+   "text": "A number of a card or a player",
+   "items": {
+    "atk": "The ATK it has now; when it has left the field, the last one",
+    "def": "The same for DEF",
+    "original_atk": "The original ATK",
+    "original_def": "The original DEF",
+    "level": "Its Level, with `times`",
+    "life_points": "The life points of `self` or `opponent`"
    }
   },
   "prohibition": {
@@ -277,6 +300,7 @@
    {"name": "random", "type": "integer", "text": "This many at random.", "min": 1, "max": 5},
    {"name": "all", "type": "boolean", "text": "All that fit.", "default": "false"},
    {"name": "chosen_by", "type": "choice", "text": "Who chooses.", "values": "chooser", "default": "\"self\""},
+   {"name": "no_target", "type": "boolean", "text": "`true`: the card is chosen when the effect resolves. Without it, one card on the field that the first action chooses is a target.", "default": "false"},
    {"name": "top", "type": "integer", "text": "Only among the first cards of the Deck.", "min": 1, "max": 20},
    {"name": "type", "type": "choice", "text": "Kind of card.", "values": "kind"},
    {"name": "race", "type": "choice", "text": "Type of the monster.", "values": "race"},
@@ -296,6 +320,12 @@
    {"name": "kinds", "type": "choice", "text": "Only these kinds of monster: one, or a list.", "values": "monster_kind"},
    {"name": "icons", "type": "choice", "text": "Only Spells and Traps with this icon: one, or a list.", "values": "icon"},
    {"name": "original", "type": "integer", "text": "A card of the original game, by its number.", "min": 4000, "max": 6956}
+  ],
+  "game amount": [
+   {"name": "of", "type": "choice", "text": "Whose number.", "values": "amount_of", "required": true},
+   {"name": "stat", "type": "choice", "text": "Which number. With `when = \"always\"` or `\"equipped\"` only `original_atk`, `original_def`, `level` and `life_points`.", "values": "stat", "required": true},
+   {"name": "percent", "type": "integer", "text": "How much of it: 50 is half, 200 is double. Negative to take.", "min": -1000, "max": 1000, "default": "100"},
+   {"name": "times", "type": "integer", "text": "Only for `level`: the points for each Level.", "min": -5000, "max": 5000, "default": "100"}
   ],
   "game per": [
    {"name": "controller", "type": "choice", "text": "Whose cards.", "values": "side", "default": "\"any\""},
@@ -327,6 +357,7 @@
    {"name": "at_most", "type": "integer", "text": "True up to this number.", "min": 0, "max": 60000}
   ],
   "game cost": [
+   {"name": "half_life_points", "type": "boolean", "text": "Pay half your life points.", "default": "false"},
    {"name": "life_points", "type": "integer", "text": "Pay life points.", "min": 1, "max": 10000},
    {"name": "discard", "type": "integer", "text": "Discard cards of the hand.", "min": 1, "max": 5},
    {"name": "tribute", "type": "integer", "text": "Tribute monsters.", "min": 1, "max": 3},
@@ -552,7 +583,7 @@
    "takes": "table",
    "fields": [
     {"name": "player", "type": "choice", "text": "Whose.", "values": "player", "default": "\"opponent\""},
-    {"name": "amount", "type": "integer", "text": "Points.", "min": 1, "max": 10000, "default": "500"},
+    {"name": "amount", "type": "integer", "text": "Points. Or a table with `of` and `stat`: a number of a card, or life points.", "table": "game amount", "min": 1, "max": 10000, "default": "500"},
     {
      "name": "per",
      "type": "choice",
@@ -579,7 +610,7 @@
    "takes": "table",
    "fields": [
     {"name": "player", "type": "choice", "text": "Whose.", "values": "player", "default": "\"self\""},
-    {"name": "amount", "type": "integer", "text": "Points.", "min": 1, "max": 10000, "default": "500"},
+    {"name": "amount", "type": "integer", "text": "Points. Or a table with `of` and `stat`: a number of a card, or life points.", "table": "game amount", "min": 1, "max": 10000, "default": "500"},
     {
      "name": "per",
      "type": "choice",
@@ -826,8 +857,8 @@
      "required": true,
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
-    {"name": "amount", "type": "integer", "text": "Points to add; negative to take.", "min": -10000, "max": 10000},
-    {"name": "set", "type": "integer", "text": "Becomes this value instead.", "min": 0, "max": 10000},
+    {"name": "amount", "type": "integer", "text": "Points to add; negative to take. Or a table with `of` and `stat`: a number of a card, or life points.", "table": "game amount", "min": -10000, "max": 10000},
+    {"name": "set", "type": "integer", "text": "Becomes this value instead. Or a table with `of` and `stat`: a number of a card, or life points.", "table": "game amount", "min": 0, "max": 10000},
     {"name": "double", "type": "boolean", "text": "Doubled instead.", "default": "false"},
     {"name": "half", "type": "boolean", "text": "Halved instead.", "default": "false"},
     {
@@ -868,8 +899,8 @@
      "required": true,
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
-    {"name": "amount", "type": "integer", "text": "Points to add; negative to take.", "min": -10000, "max": 10000},
-    {"name": "set", "type": "integer", "text": "Becomes this value instead.", "min": 0, "max": 10000},
+    {"name": "amount", "type": "integer", "text": "Points to add; negative to take. Or a table with `of` and `stat`: a number of a card, or life points.", "table": "game amount", "min": -10000, "max": 10000},
+    {"name": "set", "type": "integer", "text": "Becomes this value instead. Or a table with `of` and `stat`: a number of a card, or life points.", "table": "game amount", "min": 0, "max": 10000},
     {"name": "double", "type": "boolean", "text": "Doubled instead.", "default": "false"},
     {"name": "half", "type": "boolean", "text": "Halved instead.", "default": "false"},
     {
@@ -1395,7 +1426,7 @@
      "required": true,
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
-    {"name": "amount", "type": "integer", "text": "ATK that this monster gains.", "min": 0, "max": 10000, "default": "500"},
+    {"name": "amount", "type": "integer", "text": "ATK that this monster gains. Or a table with `of` and `stat`: a number of a card, or life points.", "table": "game amount", "min": 0, "max": 10000, "default": "500"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1430,6 +1461,98 @@
      "card": "monster",
      "lua": "-- Once per turn: exchange control of this monster and 1 of your opponent.\nreturn Effect.game {\n    when = \"ignition\",\n    actions = {\n        Action.exchange_control { cards = { controller = \"opponent\", zone = \"monster\", choose = 1 } }\n    }\n}"
     }
+   ]
+  },
+  {
+   "name": "Action.choose_cards",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "Chooses cards and does nothing with them: the actions after it use them, as `cards = \"chosen_cards\"` or for an amount.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {
+     "name": "cards",
+     "type": "choice",
+     "values": "picked",
+     "table": "game cards",
+     "required": true,
+     "text": "Which cards: a table with the fields of [cards](#cards)."
+    },
+    {
+     "name": "if_did",
+     "type": "boolean",
+     "text": "Only if the action before this one did something.",
+     "default": "false"
+    },
+    {
+     "name": "text",
+     "type": "text",
+     "text": "The question of the game when `choose_one` offers this action."
+    }
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- Once per turn: target 1 monster of your opponent; this card gains half its ATK, and that monster loses all of it.\nreturn Effect.game {\n    when = \"ignition\",\n    actions = {\n        Action.choose_cards { cards = { controller = \"opponent\", zone = \"monster\", face = \"up\" } },\n        Action.atk { cards = \"this_card\", amount = { of = \"chosen_cards\", stat = \"atk\", percent = 50 } },\n        Action.atk { cards = \"chosen_cards\", set = 0 }\n    }\n}"
+    }
+   ]
+  },
+  {
+   "name": "Action.life_points",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "Sets, doubles or halves the life points of a player. It is neither damage nor a gain.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {
+     "name": "player",
+     "type": "choice",
+     "text": "Whose.",
+     "values": "player",
+     "default": "\"self\""
+    },
+    {
+     "name": "set",
+     "type": "integer",
+     "text": "They become this. Or a table with `of` and `stat`.",
+     "min": 0,
+     "max": 10000,
+     "table": "game amount"
+    },
+    {
+     "name": "double",
+     "type": "boolean",
+     "text": "Doubled.",
+     "default": "false"
+    },
+    {
+     "name": "half",
+     "type": "boolean",
+     "text": "Halved, rounded up.",
+     "default": "false"
+    },
+    {
+     "name": "if_did",
+     "type": "boolean",
+     "text": "Only if the action before this one did something.",
+     "default": "false"
+    },
+    {
+     "name": "text",
+     "type": "text",
+     "text": "The question of the game when `choose_one` offers this action."
+    }
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- When it is Normal Summoned: your opponent's life points are halved.\nreturn Effect.game {\n    when = \"normal_summon\",\n    actions = {\n        Action.life_points { player = \"opponent\", half = true }\n    }\n}"
+    }
+   ],
+   "rules": [
+    "Exactly one of `set`, `double` and `half`. A result of 0 changes nothing."
    ]
   },
   {

@@ -365,19 +365,31 @@ const TFEditor = (() => {
   }
 
   function stepBox(s, program, passive, step, i, put) {
+    const before = !program.one_of && program.do.slice(0, i).some(TFWriter.choosesCards), first = i === 0 || Boolean(program.one_of);
     const set = (change) => put({ do: program.do.map((x, k) => (k === i ? { ...x, ...change } : x)) });
     const path = `do.${i}`, v = TFWriter.VERBS[step.verb], row = make("div", { className: "grid" });
     const add = (e, size) => { e.classList.add(size || "s4"); row.append(e); };
     add(control(s, "What happens", path + ".verb", TFWriter.programVerbs(card, program.timing).map((k) => [k, (!passive && TFWriter.VERBS[k].temporary) || TFWriter.VERBS[k].label]), step.verb, (verb) =>
       // an amount and a player mean something else for another action
       set({ verb, n: undefined, ...(["choose", "all", "random"].includes(step.pick) ? {} : { pick: undefined }), ...(v.who || TFWriter.VERBS[verb].who ? { side: undefined } : {}) })), "s6");
-    const picks = TFWriter.picksFor(card, program.timing, step.verb);
+    const picks = TFWriter.picksFor(card, program.timing, step.verb, before);
     if (v.who) { add(control(s, "Who", path + ".side", [["self", "You"], ["opponent", "Your opponent"], ...(/^(look|order)/.test(step.verb) ? [] : [["both", "Each player"]])], step.side, (side) => set({ side }))); }
     const stat = (step.verb === "atk" || step.verb === "def") && !passive;
     if (step.verb === "level") { add(control(s, "Change", path + ".mode", [["", "Add or take"], ["set", "Becomes"]], step.mode, (mode) => set({ mode, n: undefined }))); }
     if (stat) { add(control(s, "Change", path + ".mode", [["", "Add or take points"], ...Object.entries(TFWriter.MODES)], step.mode, (mode) => set({ mode, n: undefined }))); }
-    if (v.amount && !step.mode) { add(numberField(v.amount.label, path + ".n", step.n, v.amount, (n) => set({ n }))); }
-    if (step.mode === "set") { add(numberField("New value", path + ".n", step.n, step.verb === "level" ? { low: 1, high: 12 } : { low: 0, high: 10000, step: 100 }, (n) => set({ n }))); }
+    if (step.verb === "life") { add(control(s, "Change", path + ".mode", [["half", "Halve them"], ["double", "Double them"], ["set", "They become a value"]], step.mode, (mode) => set({ mode, n: undefined, of: undefined }))); }
+    const sources = TFWriter.ofCards(card, program.timing, step.verb, before);
+    if (sources.length && (!step.mode || step.mode === "set")) {
+      add(control(s, "How much", path + ".of.card", [["", "A number"], ...sources.map((k) => [k, TFWriter.OF_CARDS[k]])], step.of && step.of.card, (from) =>
+        set({ n: undefined, per: undefined, of: from ? { card: from, stat: step.of && step.of.stat } : undefined })), "s6");
+      if (step.of) {
+        if (step.of.stat) { add(control(s, "Its", path + ".of.stat", TFWriter.statsFor(program.timing).map((k) => [k, TFWriter.STATS[k]]), step.of.stat, (stat) => set({ n: (stat === "level") === (step.of.stat === "level") ? step.n : undefined, of: { ...step.of, stat } }))); }
+        const rule = TFWriter.ofAmount(step.verb, step.of, step.mode);
+        add(numberField(rule.label, path + ".n", step.n, rule, (n) => set({ n })));
+      }
+    }
+    if (v.amount && !step.mode && !step.of) { add(numberField(v.amount.label, path + ".n", step.n, v.amount, (n) => set({ n }))); }
+    if (step.mode === "set" && !step.of) { add(numberField("New value", path + ".n", step.n, step.verb === "level" ? { low: 1, high: 12 } : { low: 0, high: 10000, step: 100 }, (n) => set({ n }))); }
     if (step.verb === "token") {
       const known = host.tokens ? host.tokens() : [], all = step.token && !known.some(([id]) => id === step.token) ? [[step.token, step.token], ...known] : known;
       const game = TFWriter.GAME_TOKENS.map((t) => ["#" + t.number, `${t.label} Token (${t.from})`]);
@@ -413,6 +425,11 @@ const TFEditor = (() => {
     if (listed && step.pick === "choose" && step.verb !== "summon" && !passive) {
       add(control(s, "Who chooses", path + ".by", [["", "You"], ["opponent", "Your opponent"]], step.by, (by) => set({ by })));
     }
+    if (listed && !passive && step.pick === "choose") {
+      if (first && TFWriter.canTarget(step)) {
+        add(control(s, "Targeting", path + ".no_target", [["", "It targets: chosen at the activation"], ["1", "It does not target: chosen when it resolves"]], step.no_target ? "1" : "", (no) => set({ no_target: no === "1" })), "s8");
+      } else { row.append(make("p", { className: "muted s12", textContent: "Chosen when the effect resolves: it does not target." })); }
+    }
     if (listed && step.from.includes("deck")) { add(numberField("Only the top cards", path + ".top", step.top, { low: 0, high: 20, any: "Whole Deck" }, (top) => set({ top }))); }
     const box = make("div", { className: "material-row" });
     const head = make("header", {}, make("h4", { textContent: program.do.length > 1 ? `Action ${i + 1}` : "Action" }));
@@ -430,7 +447,7 @@ const TFEditor = (() => {
     if (step.verb === "forbid") { box.append(ticks("What", path + ".forbid", Object.entries(TFWriter.FORBIDS).map(([k, w]) => [k, word(w)]), step.forbid, (forbid) => set({ forbid }))); }
     if (step.verb === "negate") { box.append(tick("Do not destroy the card", path + ".keep", Boolean(step.keep), (keep) => set({ keep }))); }
     if (v.rules) { box.append(ticks("Rules", path + ".rules", TFWriter.RULES.map((r) => [r.key, r.label]), step.rules, (rules) => set({ rules }))); }
-    if (v.per && !step.mode) {
+    if (v.per && !step.mode && !step.of) {
       box.append(tick("Multiply by a number of cards or counters", path + ".per", Boolean(step.per), (on) => set({ per: on ? { side: "self", from: ["graveyard"], filter: {} } : undefined })));
       if (step.per) { box.append(tick("Count the counters on this card", path + ".per.counters", Boolean(step.per.counters), (on) => set({ per: on ? { counters: true } : { side: "self", from: ["graveyard"], filter: {} } }))); }
       if (step.per && !step.per.counters) {
