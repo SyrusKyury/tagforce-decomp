@@ -1,0 +1,17 @@
+{
+  "sources": ["platform/pc/pointer_duel.c"],
+  "tests": ["test_duel_pick.c"],
+  "mutants": [
+    {"name": "D01 the middle of the screen", "file": "platform/pc/pointer_duel.c", "replace": "#define CENTRE_X 314.0f", "with": "#define CENTRE_X 240.0f"},
+    {"name": "D02 rotation ignored", "file": "platform/pc/pointer_duel.c",
+     "replace": "    card_axes(t->rot, right, down);", "with": "    { static const float none[4] = { 0, 0, 0, 1 }; card_axes(none, right, down); }"},
+    {"name": "D02 only face up cards", "file": "platform/pc/pointer_duel.c", "replace": "(left == 4) != (other == 4)", "with": "left == 4 && other != 4"},
+    {"name": "D03 the field through a hand card", "file": "platform/pc/pointer_duel.c",
+     "replace": "        if (best >= 0 && t->layer < targets[best].layer)\n            continue;\n", "with": ""},
+    {"name": "D03 the first card, not the nearest", "file": "platform/pc/pointer_duel.c",
+     "replace": " || distance < best_distance) {", "with": " || distance < best_distance - 1e9f) {"},
+    {"name": "D03 the last of two equal ones", "file": "platform/pc/pointer_duel.c", "replace": "distance < best_distance", "with": "distance <= best_distance"},
+    {"name": "D04 mirrored behind the camera", "file": "platform/pc/pointer_duel.c", "replace": "    if (!(w > 0.0f))\n        return 0.0f;\n", "with": "    if (w == 0.0f)\n        return 0.0f;\n    if (w < 0.0f)\n        w = -w;\n"},
+    {"name": "D04 a card seen edge on", "file": "platform/pc/pointer_duel.c", "replace": "(left == 4) != (other == 4)", "with": "left == 4 || other == 4"}
+  ]
+}
