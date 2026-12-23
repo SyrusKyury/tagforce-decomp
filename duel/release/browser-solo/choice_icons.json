@@ -1,4 +1,5 @@
 {
+ "go": "clockwise-rotation",
  "later:": "hand",
  "move": "clockwise-rotation",
  "place": "card-play",

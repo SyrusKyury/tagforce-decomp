@@ -396,6 +396,13 @@ def editor(page, tmp):
     set_part("do.0.filter.named", "Dark Magician")
     page.expect("a card of the game is found by its name", ev("document.querySelector('[data-part=\"do.0.filter.named\"]').value") == "Dark Magician (5165)" and '"Dark Magician"' in sentence(), sentence())
     set_part("do.0.filter.named", "")
+    set_part("do.0.verb", "go")
+    page.expect("moving cards starts as a search", preview("Ready") and ev("document.querySelector('[data-part=\"do.0.to\"]').value") == "to_hand" and "your Deck" in sentence(), sentence())
+    page.shot("editor-move.png", 1280, 3000)
+    for to, word in (("send", "Graveyard"), ("banish", "banish"), ("to_deck", "Deck"), ("place", "Set"), ("summon", "Special Summon")):
+        set_part("do.0.to", to)
+        page.expect(f"from the Deck to another zone: {to}", preview("Ready") and word in sentence() and "your Deck" in sentence(), sentence() + page.text("#e-preview"))
+    set_part("do.0.to", "to_hand")
     set_part("do.0.verb", "summon")
     set_part("do.0.ignore", "true")
     page.expect("a Special Summon can ignore the conditions", preview("Ready") and "ignoring its Summoning conditions" in sentence(), sentence())
@@ -546,7 +553,7 @@ def editor(page, tmp):
     ev("document.querySelector('#e-scripts details.filter').open = true")
     page.expect("the filters of the deck editor and the rules have an icon each", ev("[...document.querySelectorAll('#e-genres .check, #e-rules .check')].every(e => e.querySelector('.ico').style.backgroundImage)"))
     bare = "[...document.querySelectorAll('#e-form option')].filter(o => !/^\\d+$/.test(o.value) && !(o.querySelector('.ico') || {style: {}}).style.backgroundImage).map(o => o.closest('select').id + (o.closest('select').dataset.part || '') + '=' + o.value).join(' ')"
-    for verb in ("token", "atk", "to_deck", "forbid", "summon", "level", "rule", "life", "choose", "damage_rule", "win"):
+    for verb in ("token", "atk", "go", "forbid", "summon", "level", "rule", "life", "choose", "damage_rule", "win"):
         choose(0, "do.0.verb", verb)
         page.expect(f"every choice has an icon: {verb}", ev(bare) == "", ev(bare))
     choose(0, "do.0.verb", "destroy")

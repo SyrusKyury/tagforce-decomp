@@ -303,7 +303,7 @@
     place: { label: "Put a Spell or Trap on the field", from: ["hand", "deck", "graveyard", "banished"], mine: true },
     move: { label: "Move to another zone of the field", from: ["monster", "spell_trap"] },
     to_hand: { label: "Return or add to the hand", from: ["monster", "spell_trap", "graveyard", "deck", "banished"] },
-    to_deck: { label: "Return to the Deck", from: ["monster", "spell_trap", "hand", "graveyard", "banished"] },
+    to_deck: { label: "Return to the Deck", from: ["monster", "spell_trap", "hand", "graveyard", "banished", "deck"] },
     summon: { label: "Special Summon", from: ["hand", "deck", "graveyard", "banished", "extra"], monsters: true, dest: true },
     atk: { label: "Change ATK", from: ["monster"], monsters: true, amount: { label: "Points (negative to lower)", low: -10000, high: 10000, step: 100, start: 500 }, per: true },
     def: { label: "Change DEF", from: ["monster"], monsters: true, amount: { label: "Points (negative to lower)", low: -10000, high: 10000, step: 100, start: 500 }, per: true },
@@ -346,7 +346,9 @@
   var FUSED = { "": "Go to the Graveyard", banish: "Are banished", deck: "Are shuffled into the Deck" };
   var CONTINUOUS_VERBS = ["atk", "def", "rule", "immune", "damage_rule", "more_summons", "hand_limit", "draw_more", "banish_instead"];
   /* The actions in the order an editor shows them. */
-  var VERB_GROUPS = [["Move cards", ["send", "discard", "to_hand", "to_deck", "banish", "banish_instead", "place", "move"]], ["Summon", ["summon", "token", "fusion", "ritual"]], ["Cards", ["destroy", "choose", "equip"]],
+  /* The actions that take cards from a zone to another, by where they go: for an author they are one action. */
+  var MOVES = { to_hand: "The hand", to_deck: "The Deck", send: "The Graveyard", banish: "The banished cards", summon: "The Monster Zone (Special Summon)", place: "The Spell and Trap Zone", move: "Another zone of the same field" };
+  var VERB_GROUPS = [["Cards", ["to_hand", "to_deck", "send", "banish", "place", "move", "discard", "destroy", "choose", "equip", "banish_instead"]], ["Summon", ["summon", "token", "fusion", "ritual"]],
     ["Monsters", ["atk", "def", "level", "attribute", "race", "rule", "immune", "union", "position", "face_down", "face_up", "control", "swap", "counter"]],
     ["Life points", ["damage", "gain_lp", "life", "damage_rule"]], ["Deck and hand", ["draw", "mill", "draw_more", "hand_limit", "look_hand", "look_deck", "order"]],
     ["Stop something", ["negate", "negate_summon", "negate_attack", "disable", "end_battle", "forbid"]], ["The duel", ["more_summons", "win", "nothing"]]];
@@ -649,6 +651,7 @@
       if (s.consume && FUSED[s.consume]) { out.consume = s.consume; }
       if (Object.keys(which).length) { out.filter = which; }
     }
+    if (verb === "to_deck" && !PLACES[s.place] && out.from && out.from.indexOf("deck") >= 0) { out.place = "top"; }
     if (verb === "to_deck" && PLACES[s.place]) { out.place = s.place; }
     if (v.rules) {
       out.rules = RULES.filter(function (r) { return r.group !== "activation"; }).map(function (r) { return r.key; }).filter(function (k) { return (s.rules || []).indexOf(k) >= 0; });
@@ -1206,7 +1209,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
     } catch (e) { return null; }                          // not ours, or changed by hand: it is shown as a script
   }
 
-  var api = { causeWords: causeWords, WHYS: WHYS, HOWS: HOWS, causeOf: causeOf, WHICH: WHICH, WATCHES: WATCHES, culpritName: culpritName, LATERS: LATERS, canWait: canWait, fusionBefore: fusionBefore, FUSION_FROM: FUSION_FROM, FUSION_ZONES: FUSION_ZONES, FUSED: FUSED, TURNS: TURNS, PLACES: PLACES, POSITIONS: POSITIONS, FORBIDS: FORBIDS, lasts: lasts, programCosts: programCosts, CLASSES: CLASSES, classOf: classOf, rulesFor: rulesFor, aboutCards: aboutCards, VERB_GROUPS: VERB_GROUPS, DAMAGE_CHANGES: DAMAGE_CHANGES, DAMAGE_KINDS: DAMAGE_KINDS, LIMITS: LIMITS, INSTEAD_BY: INSTEAD_BY, ofCards: ofCards, statsFor: statsFor, ofAmount: ofAmount, canTarget: canTarget, choosesCards: choosesCards, OF_CARDS: OF_CARDS, STATS: STATS, selfCost: selfCost, GAME_TOKENS: GAME_TOKENS, stepQuestion: stepQuestion, effectQuestion: effectQuestion, GENRES: GENRES, suggestFilters: suggestFilters, PROGRAM_STEPS: PROGRAM_STEPS, CHANCES: CHANCES, MODES: MODES, VERBS: VERBS, ZONES: ZONES, SIDES: SIDES, PICKS: PICKS, COST_KINDS: COST_KINDS, MONSTER_KINDS: MONSTER_KINDS, SPELL_KINDS: SPELL_KINDS,
+  var api = { MOVES: MOVES, causeWords: causeWords, WHYS: WHYS, HOWS: HOWS, causeOf: causeOf, WHICH: WHICH, WATCHES: WATCHES, culpritName: culpritName, LATERS: LATERS, canWait: canWait, fusionBefore: fusionBefore, FUSION_FROM: FUSION_FROM, FUSION_ZONES: FUSION_ZONES, FUSED: FUSED, TURNS: TURNS, PLACES: PLACES, POSITIONS: POSITIONS, FORBIDS: FORBIDS, lasts: lasts, programCosts: programCosts, CLASSES: CLASSES, classOf: classOf, rulesFor: rulesFor, aboutCards: aboutCards, VERB_GROUPS: VERB_GROUPS, DAMAGE_CHANGES: DAMAGE_CHANGES, DAMAGE_KINDS: DAMAGE_KINDS, LIMITS: LIMITS, INSTEAD_BY: INSTEAD_BY, ofCards: ofCards, statsFor: statsFor, ofAmount: ofAmount, canTarget: canTarget, choosesCards: choosesCards, OF_CARDS: OF_CARDS, STATS: STATS, selfCost: selfCost, GAME_TOKENS: GAME_TOKENS, stepQuestion: stepQuestion, effectQuestion: effectQuestion, GENRES: GENRES, suggestFilters: suggestFilters, PROGRAM_STEPS: PROGRAM_STEPS, CHANCES: CHANCES, MODES: MODES, VERBS: VERBS, ZONES: ZONES, SIDES: SIDES, PICKS: PICKS, COST_KINDS: COST_KINDS, MONSTER_KINDS: MONSTER_KINDS, SPELL_KINDS: SPELL_KINDS,
     CARD_TYPES: CARD_TYPES, programVerbs: programVerbs, picksFor: picksFor, normalizeFilter: normalizeFilter, normalizeProgram: normalizeProgram, upgrade: upgrade, compact: compact, filterWords: filterWords, describe: describe, toToml: toToml, slug: slug, timings: timings, actions: actions, counts: counts, costs: costs, canBeOptional: canBeOptional,
     RULES: RULES, RULES_FILE: RULES_FILE, normalizeRules: normalizeRules, rulesOf: rulesOf, RARITIES: RARITIES, COPIES: COPIES, nameInk: nameInk,
     normalize: normalize, build: build, parse: parse, normalizeSummon: normalizeSummon, archetype: archetype, archetypeLabel: archetypeLabel, archetypesOf: archetypesOf, ARCHETYPES: ARCHETYPES, FAMILIES: FAMILIES.map(archetype), SUMMONS: SUMMONS, MATERIAL_ZONES: MATERIAL_ZONES, CONSUMES: CONSUMES, SUMMON_WHENS: SUMMON_WHENS, MATERIALS_MAX: MATERIALS_MAX };

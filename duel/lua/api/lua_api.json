@@ -262,6 +262,7 @@
     "life_points": "The life points of `self` or `opponent`"
    }
   },
+  "goes_to": {"text": "Where `Action.move` puts the cards", "items": {"hand": "The hand of the owner", "deck": "The Deck of the owner", "graveyard": "", "banished": "", "monster": "Your Monster Zone: a Special Summon", "spell_trap": "Your Spell and Trap Zone", "another": "Another zone of the same field"}},
   "cause_by": {"text": "Whose card did it", "items": {"self": "Yours", "opponent": "Your opponent's"}},
   "cause_why": {"text": "Why a card moved", "items": {"effect": "By an effect", "cost": "To pay for an effect", "tribute": "It was Tributed", "material": "It was a Fusion Material", "battle": "A battle destroyed it"}},
   "cause_how": {"text": "How a monster was Summoned", "items": {"normal": "Normal Summon without a Tribute", "tribute": "", "flip": "", "special": "Any Special Summon", "fusion": "", "ritual": ""}},
@@ -785,6 +786,29 @@
      "lua": "-- When it inflicts battle damage: send the top 3 cards of your opponent's Deck to the Graveyard.\nreturn Effect.game {\n    when = \"battle_damage\",\n    actions = {\n        Action.mill { player = \"opponent\", amount = 3 }\n    }\n}"
     }
    ]
+  },
+  {
+   "name": "Action.move",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "Moves cards from a zone to another.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "required": true, "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."},
+    {"name": "to", "type": "choice", "values": "goes_to", "text": "Where they go.", "required": true},
+    {"name": "later", "type": "choice", "text": "Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.", "values": "later"},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "spell normal",
+     "lua": "-- Add 1 Dragon from your Deck to your hand.\nreturn Effect.game {\n    when = \"activate\",\n    actions = {\n        Action.move { cards = { controller = \"self\", zone = \"deck\", choose = 1, race = \"dragon\" }, to = \"hand\" }\n    }\n}"
+    }
+   ],
+   "rules": ["`cards.zone` says from where: one zone, or a list.", "It is another way to write `return_to_hand`, `return_to_deck`, `send_to_graveyard`, `banish`, `special_summon`, `place_on_field` and `move_to_another_zone`, and takes their fields too."]
   },
   {
    "name": "Action.destroy",

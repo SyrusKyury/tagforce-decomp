@@ -338,7 +338,7 @@ enum { DAMAGE, DAMAGE_PER_GRAVE, DRAW_ANY_SUMMON, LP_BATTLE, DRAW_OPTIONAL, DEST
        IF_WEAK, IF_WIND, INSTEAD_HAND, INSTEAD_BATTLE, PLAYER_RULES, REFLECT, LOSE, STOP_THEM, ATTACKS_ALL, DEFENDER, NO_MONSTERS, NO_OPPONENT, BY_NAME, BY_DUEL,
        ONLY_FIRST, ONLY_CHOICE, ONLY_ALWAYS, CROWD, UNION, SPIRIT, TOON, TOON_WAY, SHIELD, NO_WEAK, SKIP_PHASES, MORNING,
        NOMI, MERGED, MERGED_THREE, ANYHOW, PROPERLY, SALVAGE, DECK_FUSION, FUSION_BACK, FUSION_AWAY,
-       REVENGE, WHY_SENT, AS_MATERIAL, SPIKES, HOW_COMES, SEES_FUSION, ONLY_WEAK, FLAME, MOURNER, CLEANER, WARDEN, LISTENER, BLINK, FLEETING, CURSED, VOID, PAYS_DECK, PAYS_FIELD, DRAW_AND_DISCARD, SETTER, MOVER };
+       REVENGE, WHY_SENT, AS_MATERIAL, SPIKES, HOW_COMES, SEES_FUSION, ONLY_WEAK, FLAME, MOURNER, CLEANER, WARDEN, LISTENER, BLINK, FLEETING, CURSED, VOID, PAYS_DECK, PAYS_FIELD, DRAW_AND_DISCARD, SETTER, MOVER, STACKER };
 
 /* The number of the card in a slot of the file, from the engine's side. */
 static int second;                                                 /* the second file of cards.js: 120 cards do not hold them all */
@@ -2307,6 +2307,12 @@ static void conditions(void)
     check("theirs", FIELD(1, 0) == 0 && monsters(1) == 1, 1);
     check("this one", FIELD(0, 0) == 0 && monsters(0) == 1, 1);
     check("the banished one", duel.players[1].n_f * 10 + duel.players[1].n_grave, 1);
+    end();
+
+    begin("P55 a card of the Deck goes to its top");
+    duel.players[0].zone_d[3] = give(0, id = card(ONLY_WEAK));
+    play(0, card(STACKER));
+    check("and is drawn", duel.players[0].hand[0].id, id);
     end();
 }
 

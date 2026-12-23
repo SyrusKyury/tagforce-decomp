@@ -66,7 +66,7 @@ class LuaApiTests(unittest.TestCase):
                                        if n not in CONSTRUCTORS and n not in ("API", "Action", "string", "table", "math")}
         refused = {n for n in there if n in ("Effect.restriction", "Effect.rule")}        # they only say that they are not there
         described = {n for n in ENTRIES if not re.match(r"(string|table|math)\.", n)}
-        there |= {"Action." + n for n in self.actions()}
+        there |= {"Action." + n for n in self.actions()} | {"Action.move"}  # another way to write seven of them
         self.assertEqual(sorted(there - refused), sorted(described))
 
     def actions(self):

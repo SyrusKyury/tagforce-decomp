@@ -1892,7 +1892,7 @@ static void host_apply_pile(DuelAct *a, unsigned int p, const unsigned char *s, 
             duel_088CA384(r->p, r->i, 0);
         } else if (r->zone == 0xE) {
             duel_088CA428(r->p, r->uid, 0);
-        } else {
+        } else if (r->zone != 0xD) {               /* one of the Deck only changes its place: host_placed */
             host_move(p, r, 0xD);
         }
         break;

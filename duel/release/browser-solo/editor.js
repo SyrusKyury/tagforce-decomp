@@ -455,10 +455,17 @@ const TFEditor = (() => {
     const path = `do.${i}`, v = TFWriter.VERBS[step.verb], row = make("div", { className: "grid" });
     const add = (e, size) => { e.classList.add(size || "s4"); row.append(e); };
     const can = TFWriter.programVerbs(card, program.timing), more = make("div", { className: "grid" }), rare = [], addMore = (e, size) => { e.classList.add(size || "s4"); more.append(e); };
-    const verbs = TFWriter.VERB_GROUPS.flatMap(([group, keys]) => keys.filter((k) => can.includes(k)).map((k) => [k, (!passive && TFWriter.VERBS[k].temporary) || TFWriter.VERBS[k].label, group]));
-    add(control(s, "What happens", path + ".verb", verbs, step.verb, (verb) =>
+    // the actions that only differ in where the cards go are one, with the zone beside it
+    const goes = Object.keys(TFWriter.MOVES).filter((k) => can.includes(k)), own = (k) => k === "summon" || !TFWriter.MOVES[k];
+    const verbs = TFWriter.VERB_GROUPS.flatMap(([group, keys]) => [...(group === "Cards" && goes.length ? [["go", "Move cards from a zone to another", group]] : []),
+      ...keys.filter((k) => can.includes(k) && own(k)).map((k) => [k, (!passive && TFWriter.VERBS[k].temporary) || TFWriter.VERBS[k].label, group])]);
+    const become = (verb) =>
       // an amount and a player mean something else for another action
-      set({ verb, n: undefined, ...(verb === "fusion" ? { from: undefined, filter: undefined } : {}), ...(["choose", "all", "random"].includes(step.pick) ? {} : { pick: undefined }), ...(v.who || TFWriter.VERBS[verb].who ? { side: undefined } : {}) })), "s6");
+      set({ verb, n: undefined, ...(verb === "fusion" ? { from: undefined, filter: undefined } : {}), ...(["choose", "all", "random"].includes(step.pick) ? {} : { pick: undefined }), ...(v.who || TFWriter.VERBS[verb].who ? { side: undefined } : {}) });
+    add(control(s, "What happens", path + ".verb", verbs, own(step.verb) ? step.verb : "go", (verb) => {
+      if (verb !== "go") { become(verb); } else { set({ verb: "to_hand", pick: undefined, side: "self", from: ["deck"], n: undefined }); }   // the most common one: a search
+    }), "s6");
+    if (TFWriter.MOVES[step.verb]) { add(control(s, "To", path + ".to", goes.map((k) => [k, TFWriter.MOVES[k]]), step.verb, become), "s6"); }
     const picks = TFWriter.picksFor(card, program.timing, step.verb, before);
     if (v.who) { add(control(s, "Who", path + ".side", [["self", "You"], ["opponent", "Your opponent"], ...(/^(look|order|win)/.test(step.verb) ? [] : [["both", "Each player"]])], step.side, (side) => set({ side }))); }
     const stat = (step.verb === "atk" || step.verb === "def") && !passive;
@@ -516,7 +523,7 @@ const TFEditor = (() => {
       if (step.later && !step.pick) { rare.push("later"); }
       (step.pick ? add : addMore)(control(s, "It happens", path + ".later", [["", "Now"], ...Object.entries(TFWriter.LATERS)], step.later, (later) => set({ later })), "s6");
     }
-    if (step.verb === "to_deck") { add(control(s, "Where", path + ".place", [["", "Shuffled into it"], ...Object.entries(TFWriter.PLACES)], step.place, (place) => set({ place }))); }
+    if (step.verb === "to_deck") { add(control(s, "Where", path + ".place", [...(step.from && step.from.includes("deck") ? [] : [["", "Shuffled into it"]]), ...Object.entries(TFWriter.PLACES)], step.place, (place) => set({ place }))); }
     if (listed && step.pick === "choose" && step.verb !== "summon" && !passive && !united) {
       if (step.verb === "discard") {
         if (step.side === "opponent") { add(control(s, "Who chooses", path + ".by", [["", "Your opponent"], ["self", "You"]], step.by, (by) => set({ by }))); }
@@ -541,7 +548,7 @@ const TFEditor = (() => {
     }
     box.append(head, row);
     if (listed) {
-      if (v.from.length > 1) { box.append(ticks("Taken from", path + ".from", v.from.map((z) => [z, TFWriter.ZONES[z]]), step.from, (from) => set({ from }))); }
+      if (v.from.length > 1) { box.append(ticks(TFWriter.MOVES[step.verb] ? "From" : "Taken from", path + ".from", v.from.map((z) => [z, TFWriter.ZONES[z]]), step.from, (from) => set({ from }))); }
       const monsters = v.monsters || (step.from.length === 1 && step.from[0] === "monster");
       box.append(filterBox(s, path + ".filter", "Which", step.filter, monsters ? "monster" : "", (filter) => set({ filter })));
     }

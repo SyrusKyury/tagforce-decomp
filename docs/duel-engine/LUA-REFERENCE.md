@@ -545,6 +545,36 @@ return Effect.game {
 }
 ```
 
+### `Action.move`
+
+Moves cards from a zone to another.
+
+```text
+Action.move { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `to` | one of the values | **required** | Where they go. `"graveyard"`, `"banished"`.<br>`"hand"`: the hand of the owner.<br>`"deck"`: the Deck of the owner.<br>`"monster"`: your Monster Zone: a Special Summon.<br>`"spell_trap"`: your Spell and Trap Zone.<br>`"another"`: another zone of the same field. |
+| `later` | one of the values |  | Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.<br>`"end_phase"`: in the next End Phase.<br>`"standby"`: in your next Standby Phase. |
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+- `cards.zone` says from where: one zone, or a list.
+- It is another way to write `return_to_hand`, `return_to_deck`, `send_to_graveyard`, `banish`, `special_summon`, `place_on_field` and `move_to_another_zone`, and takes their fields too.
+
+```lua
+-- Add 1 Dragon from your Deck to your hand.
+return Effect.game {
+    when = "activate",
+    actions = {
+        Action.move { cards = { controller = "self", zone = "deck", choose = 1, race = "dragon" }, to = "hand" }
+    }
+}
+```
+
 ### `Action.destroy`
 
 Destroys cards.

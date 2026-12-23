@@ -32,7 +32,10 @@ for (const kind of kinds) for (const t of W.timings(kind)) for (const verb of W.
   if (JSON.stringify(W.parse(lua)) !== JSON.stringify(program)) throw new Error("does not read back: " + lua);
   const bytes = GC.encode(program, 0, slots, archetypes, (s) => (passive ? 0 : texts.push(s)));
   const card = { id: "case", head: [["", "monster", "spell", "trap"].indexOf(kind.type), 0, 0, 0, 0, 0, 0, 0] };
-  put(GC.scriptBlock({ script: new TextEncoder().encode(lua), name: "case" + n }, card.head, slots, archetypes));
+  // Action.move says the same as seven others
+  const moved = n % 2 || / to = "/.test(lua) ? lua : lua.replace(/Action\.(return_to_hand|return_to_deck|send_to_graveyard|banish|special_summon|place_on_field|move_to_another_zone) \{/g, (all, name) =>
+    `Action.move { to = "${{ return_to_hand: "hand", return_to_deck: "deck", send_to_graveyard: "graveyard", banish: "banished", special_summon: "monster", place_on_field: "spell_trap", move_to_another_zone: "another" }[name]}",`);
+  put(GC.scriptBlock({ script: new TextEncoder().encode(moved), name: "case" + n }, card.head, slots, archetypes));
   put(bytes);
   put(Buffer.from(texts.map((s) => Array.from(s).slice(0, 120).join("") + "\0").join(""), "utf16le"));
   cases.push(lua);

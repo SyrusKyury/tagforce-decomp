@@ -112,7 +112,7 @@ static int verb_zones(int verb)
     case HOST_VERB_PLACE: return HAND | DECK | GRAVE | BANISHED;
     case HOST_VERB_MOVE: return FIELD;
     case HOST_VERB_TO_HAND: return FIELD | GRAVE | DECK | BANISHED;
-    case HOST_VERB_TO_DECK: return FIELD | HAND | GRAVE | BANISHED;
+    case HOST_VERB_TO_DECK: return FIELD | HAND | GRAVE | BANISHED | DECK;
     case HOST_VERB_SUMMON: return HAND | DECK | GRAVE | BANISHED | EXTRA;
     case HOST_VERB_EQUIP: return MONSTER | HAND | GRAVE;
     case HOST_VERB_FUSION: return MONSTER | HAND | DECK | GRAVE;
