@@ -17,7 +17,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-FLAGS = ["-m32", "-mno-sse", "-O1", "-g", "-w", "-ffreestanding", "-fno-builtin", "-fno-common", "-fno-pie", "-fno-stack-protector", "-fno-asynchronous-unwind-tables"]
+FLAGS = ["-m32", "-mno-sse", "-O1", "-g", "-w", "-fno-aggressive-loop-optimizations", "-ffreestanding", "-fno-builtin", "-fno-common", "-fno-pie", "-fno-stack-protector", "-fno-asynchronous-unwind-tables"]
 DATA = 0x08800000                     # the block of zeros covers 0x08800000..0x09800000
 
 

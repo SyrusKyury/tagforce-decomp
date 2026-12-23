@@ -265,6 +265,11 @@ void duel_088C4864(DuelSpecRec *r)
         }
     }
 
+#ifndef __MWERKS__
+    if (ev.p != ev.tp) {
+        host_battle_damage(r->a[0], r->a[1], *(unsigned int *)&ev); /* the player's own cards */
+    }
+#endif
     if (duel_atk_direct) {
         duel_dmg_trigger(0x17B5, &ev);
     }
@@ -370,6 +375,9 @@ int duel_088C5510(unsigned int p, int n, int f)
             }
             break;
         }
+#ifndef __MWERKS__
+        host_drawn(p, c); /* the player's own cards */
+#endif
     }
     duel_088C7CF0();
     if (lack) {

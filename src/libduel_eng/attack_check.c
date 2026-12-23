@@ -54,7 +54,7 @@ int duel_attack_check(unsigned int p, int z, int arg)
         goto fail;
     }
 #ifndef __MWERKS__
-    if (host_slot_rule(p, z, HOST_RULE_CANNOT_ATTACK)) { /* the player's own cards */
+    if (host_slot_rule(p, z, HOST_RULE_CANNOT_ATTACK) || host_forbidden(p, HOST_FORBID_ATTACK)) { /* the player's own cards */
         goto fail;
     }
 #endif

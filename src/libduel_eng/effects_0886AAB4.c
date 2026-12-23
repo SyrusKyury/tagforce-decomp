@@ -1,6 +1,9 @@
 // @range 0x0886AAB4-0x0886CB44
 /* Card effect handlers and activation checks (DuelAct *a). */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 int duel_act_resolve_6a230(DuelAct *a);
 int card_get_type_class(int id);
@@ -558,6 +561,11 @@ int duel_0886BCDC(void)
                 neg = 1;
             }
         check:
+#ifndef __MWERKS__
+            if (pl->field[z].card.id != 0 && host_slot_change(q, z, HOST_CHANGE_DISABLED, 0) != 0) { /* by a card of the player */
+                neg = 1;
+            }
+#endif
             if (neg != (pl->field[z].flags >> 5 & 1)) {
                 duel_088CBB64(q, z, neg);
                 changed = 1;

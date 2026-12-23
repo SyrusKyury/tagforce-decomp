@@ -98,50 +98,88 @@ static int filter_ok(const u8 *f)
 /* The zones an action can take cards from, 0 = it takes none. */
 static int verb_zones(int verb)
 {
-    static const u8 zones[HOST_VERB_RULE + 1] = { 0, 0, 0, 0, 0,
-        HOST_ZONE_MONSTER | HOST_ZONE_SPELL_TRAP, /* destroy */
-        HOST_ZONE_MONSTER | HOST_ZONE_SPELL_TRAP | HOST_ZONE_HAND | HOST_ZONE_GRAVEYARD | HOST_ZONE_DECK, /* banish */
-        HOST_ZONE_MONSTER | HOST_ZONE_SPELL_TRAP | HOST_ZONE_HAND | HOST_ZONE_DECK, /* send */
-        HOST_ZONE_MONSTER | HOST_ZONE_SPELL_TRAP | HOST_ZONE_GRAVEYARD | HOST_ZONE_DECK | HOST_ZONE_BANISHED, /* to the hand */
-        HOST_ZONE_MONSTER | HOST_ZONE_SPELL_TRAP | HOST_ZONE_HAND | HOST_ZONE_GRAVEYARD | HOST_ZONE_BANISHED, /* to the deck */
-        HOST_ZONE_HAND | HOST_ZONE_DECK | HOST_ZONE_GRAVEYARD | HOST_ZONE_BANISHED, /* Special Summon */
-        HOST_ZONE_MONSTER, HOST_ZONE_MONSTER, HOST_ZONE_MONSTER, HOST_ZONE_MONSTER, HOST_ZONE_MONSTER, HOST_ZONE_MONSTER,
-        0, 0, 0, HOST_ZONE_MONSTER };
+    enum { MONSTER = HOST_ZONE_MONSTER, FIELD = HOST_ZONE_MONSTER | HOST_ZONE_SPELL_TRAP, HAND = HOST_ZONE_HAND, DECK = HOST_ZONE_DECK,
+           GRAVE = HOST_ZONE_GRAVEYARD, BANISHED = HOST_ZONE_BANISHED, EXTRA = HOST_ZONE_EXTRA };
 
-    return zones[verb];
+    switch (verb) {
+    case HOST_VERB_DESTROY: case HOST_VERB_DISABLE: case HOST_VERB_COUNTER: return FIELD;
+    case HOST_VERB_BANISH: return FIELD | HAND | GRAVE | DECK | EXTRA;
+    case HOST_VERB_SEND: return FIELD | HAND | DECK | EXTRA;
+    case HOST_VERB_TO_HAND: return FIELD | GRAVE | DECK | BANISHED;
+    case HOST_VERB_TO_DECK: return FIELD | HAND | GRAVE | BANISHED;
+    case HOST_VERB_SUMMON: return HAND | DECK | GRAVE | BANISHED | EXTRA;
+    case HOST_VERB_EQUIP: return MONSTER | HAND | GRAVE;
+    case HOST_VERB_ATK: case HOST_VERB_DEF: case HOST_VERB_POSITION: case HOST_VERB_FACE_DOWN: case HOST_VERB_FACE_UP: case HOST_VERB_CONTROL:
+    case HOST_VERB_RULE: case HOST_VERB_LEVEL: case HOST_VERB_ATTRIBUTE: case HOST_VERB_RACE: case HOST_VERB_SWAP: return MONSTER;
+    }
+    return 0;
 }
 
 int host_end_phase;
 
-static int step_ok(const u8 *s, int when)
+static int step_ok(const u8 *s, int when, u32 size)
 {
     int verb = s[0], pick = s[2], zones = verb_zones(verb);
     int passive = when == HOST_WHEN_ALWAYS || when == HOST_WHEN_EQUIPPED;
     int amount = (short)rd16(s + 8);
 
-    if (verb < 1 || verb > HOST_VERB_RULE || s[1] > HOST_SIDE_BOTH || pick > HOST_PICK_EQUIPPED || s[3] > 5 || s[5] > HOST_SIDE_BOTH || s[6] > 63
-        || s[7] > 7 || (s[4] & ~zones) != 0 || rd32(s + 12) >> HOST_RULES != 0 || !filter_ok(s + 16) || !filter_ok(s + 36) || amount < -10000 || amount > 10000)
+    if (verb < 1 || verb > HOST_VERB_LAST || s[1] > HOST_SIDE_BOTH || pick > HOST_PICK_EQUIPPED || s[3] > 5 || s[5] > HOST_SIDE_BOTH
+        || (s[6] > 127 && s[6] != HOST_ZONE_COUNTERS) || s[7] > 7 || (s[4] & ~zones) != 0 || !filter_ok(s + 16) || !filter_ok(s + 36)
+        || amount < -10000 || amount > 10000 || s[60] > 127 || s[62] > 20 || s[63] > 1 || (rd32(s + 56) != 0 && !text_ok(rd32(s + 56), size)))
         return 0;
     if (passive)
         return (verb == HOST_VERB_ATK || verb == HOST_VERB_DEF || verb == HOST_VERB_RULE)
             && (when == HOST_WHEN_EQUIPPED ? pick == HOST_PICK_EQUIPPED : pick == HOST_PICK_SELF || pick == HOST_PICK_ALL)
-            && (verb == HOST_VERB_RULE ? rd32(s + 12) != 0 : amount != 0);
-    if (verb == HOST_VERB_RULE && rd32(s + 12) == 0)
-        return 0;
-    if ((verb == HOST_VERB_NEGATE && when != HOST_WHEN_THEY_ACTIVATE)
-        || ((verb == HOST_VERB_FUSION || verb == HOST_VERB_RITUAL) && when != HOST_WHEN_ACTIVATED))
-        return 0;
-    if (verb >= HOST_VERB_DAMAGE && verb <= HOST_VERB_MILL)
-        return amount > 0;
-    if ((verb == HOST_VERB_ATK || verb == HOST_VERB_DEF) && amount == 0 && s[7] >> 1 == 0)
-        return 0;
-    if (zones == 0)
+            && (verb == HOST_VERB_RULE ? rd32(s + 12) != 0 && rd32(s + 12) >> HOST_RULES == 0 : amount != 0);
+    switch (verb) {
+    case HOST_VERB_RULE:
+        if (rd32(s + 12) == 0 || rd32(s + 12) >> HOST_RULES != 0)
+            return 0;
+        break;
+    case HOST_VERB_NEGATE:
+        return when == HOST_WHEN_THEY_ACTIVATE;
+    case HOST_VERB_FUSION: case HOST_VERB_RITUAL:
+        return when == HOST_WHEN_ACTIVATED;
+    case HOST_VERB_NEGATE_ATTACK:
+        return when == HOST_WHEN_THEY_ATTACK;
+    case HOST_VERB_NEGATE_SUMMON:
+        return when == HOST_WHEN_THEY_TRY;
+    case HOST_VERB_END_BATTLE: case HOST_VERB_LOOK_HAND:
         return 1;
+    case HOST_VERB_DAMAGE: case HOST_VERB_GAIN_LP: case HOST_VERB_DRAW: case HOST_VERB_MILL:
+        return amount > 0;
+    case HOST_VERB_LOOK_DECK: case HOST_VERB_ORDER:
+        return amount > 0 && amount <= 10;
+    case HOST_VERB_FORBID:
+        return rd16(s + 12) != 0 && rd16(s + 12) >> HOST_FORBIDS == 0;
+    case HOST_VERB_TOKEN:
+        return s[3] >= 1 && s[61] >= 1 && s[61] <= 7 && s[12] >= 1 && s[12] <= 20 && s[13] >= 1 && s[13] <= 12 && amount >= 0 && rd16(s + 14) <= 10000;
+    case HOST_VERB_ATK: case HOST_VERB_DEF:
+        if (amount == 0 && s[7] >> 1 == 0)
+            return 0;
+        break;
+    case HOST_VERB_LEVEL:
+        if (amount == 0 || amount < -12 || amount > 12 || s[7] >> 1 > 1 || (s[7] >> 1 == 1 && amount < 1))
+            return 0;
+        break;
+    case HOST_VERB_ATTRIBUTE:
+        if (s[61] < 1 || s[61] > 7)
+            return 0;
+        break;
+    case HOST_VERB_RACE:
+        if (s[61] < 1 || s[61] > 20)
+            return 0;
+        break;
+    case HOST_VERB_COUNTER:
+        if (amount == 0 || amount < -99 || amount > 99)
+            return 0;
+        break;
+    }
     if (pick == HOST_PICK_CULPRIT)
-        return when == HOST_WHEN_THEY_ATTACK || when == HOST_WHEN_THEY_SUMMON;
+        return when == HOST_WHEN_THEY_ATTACK || when == HOST_WHEN_THEY_SUMMON || when == HOST_WHEN_WATCH_SUMMON || when == HOST_WHEN_SPELL;
     if (pick == HOST_PICK_CHOOSE || pick == HOST_PICK_RANDOM)
         return s[3] >= 1 && s[4] != 0;
-    return pick == HOST_PICK_ALL ? s[4] != 0 : pick == HOST_PICK_SELF;
+    return pick == HOST_PICK_ALL ? s[4] != 0 : pick == HOST_PICK_SELF && verb != HOST_VERB_SWAP && verb != HOST_VERB_EQUIP;
 }
 
 static int program_ok(u32 off, u32 size, int spell)
@@ -156,14 +194,24 @@ static int program_ok(u32 off, u32 size, int spell)
     g = file + off;
     when = g[0];
     n = g[2];
-    if (when < 1 || when > HOST_WHEN_END_PHASE || when == HOST_WHEN_BORROWED || g[1] > 3 || n < 1 || n > HOST_PROGRAM_STEPS
-        || size - off < (u32)(HOST_PROGRAM_HEAD + n * HOST_PROGRAM_STEP) || g[3] > HOST_COST_SEND_FIELD || g[6] > HOST_IF_LIFE || g[7] > HOST_SIDE_BOTH
-        || g[8] > 1 || g[9] > 63 || g[12] > 2 || g[13] > 6 || !filter_ok(g + 16) || !filter_ok(g + 36))
+    if (when < 1 || when > HOST_WHEN_LAST || when == HOST_WHEN_BORROWED || g[1] > 3 || n < 1 || n > HOST_PROGRAM_STEPS
+        || size - off < (u32)(HOST_PROGRAM_HEAD + n * HOST_PROGRAM_STEP) || g[3] > HOST_COST_COUNTERS || g[6] > HOST_IF_COUNTERS || g[7] > HOST_SIDE_BOTH
+        || g[8] > 1 || g[9] > 127 || g[60] > HOST_SIDE_BOTH || g[61] > 1 || (rd32(g + 56) != 0 && !text_ok(rd32(g + 56), size)) || g[12] > 2 || g[13] > 6 || !filter_ok(g + 16) || !filter_ok(g + 36))
         return 0;
     if ((g[1] & 2) && when != HOST_WHEN_MANUAL)
         return 0;
-    if (when != HOST_WHEN_ALWAYS && spell != (when >= HOST_WHEN_ACTIVATED && when <= HOST_WHEN_EQUIPPED))
-        return 0;
+    switch (when) {
+    case HOST_WHEN_ACTIVATED: case HOST_WHEN_THEY_ATTACK: case HOST_WHEN_THEY_SUMMON: case HOST_WHEN_THEY_ACTIVATE: case HOST_WHEN_EQUIPPED:
+    case HOST_WHEN_THEY_TRY:
+        if (!spell)
+            return 0;
+        break;
+    case HOST_WHEN_ALWAYS: case HOST_WHEN_MANUAL: case HOST_WHEN_STANDBY: case HOST_WHEN_END_PHASE: case HOST_WHEN_WATCH_SUMMON: case HOST_WHEN_SPELL:
+        break;                         /* a monster, or a card that stays on the field */
+    default:
+        if (spell)
+            return 0;
+    }
     if ((when == HOST_WHEN_ALWAYS || when == HOST_WHEN_EQUIPPED) && g[3] != HOST_COST_NONE)
         return 0;
     if (g[3] != HOST_COST_NONE && g[3] != HOST_COST_TRIBUTE_SELF && rd16(g + 4) == 0)
@@ -171,7 +219,7 @@ static int program_ok(u32 off, u32 size, int spell)
     if (g[3] == HOST_COST_TRIBUTE_SELF && when != HOST_WHEN_MANUAL)
         return 0;
     for (i = 0; i < n; i++)
-        if (!step_ok(g + HOST_PROGRAM_HEAD + i * HOST_PROGRAM_STEP, when))
+        if (!step_ok(g + HOST_PROGRAM_HEAD + i * HOST_PROGRAM_STEP, when, size))
             return 0;
     return 1;
 }
@@ -205,7 +253,7 @@ static const char *problem(u32 size)
 
     if (size < HEADER_BYTES || memcmp(file, "TFGC", 4) != 0)
         return "not a card file";
-    if (rd32(file + 4) != 12)
+    if (rd32(file + 4) != 13)
         return "made for another version";
     n = rd32(file + 8);
     if (n < 1 || n > HOST_CARDS_MAX || size < HEADER_BYTES + n * RECORD_BYTES + 4 * ARCHETYPES)
@@ -377,6 +425,12 @@ void *host_card_atlas(int page)
     return base != 0 && page == HOST_CARDS_TILE_PAGE ? file + rd32(file + 12) : 0;
 }
 
+/* a text of a program, for a question to the player */
+unsigned short *host_program_text(const unsigned char *at)
+{
+    return rd32(at) != 0 ? (unsigned short *)(file + rd32(at)) : 0;
+}
+
 const unsigned char *host_card_program_at(int id, int i)
 {
     int slot = host_card_slot(id);
@@ -404,36 +458,83 @@ static int is_flip(int moment)
     return moment == HOST_MOMENT_FLIP_SUMMON || moment == HOST_MOMENT_FLIPPED_POSITION || moment == HOST_MOMENT_FLIPPED || moment == HOST_MOMENT_FLIPPED_BATTLE;
 }
 
-const unsigned char *host_card_program(int id, int moment)
+static int when_fits(int when, int moment)
+{
+    int left = moment == HOST_MOMENT_BATTLE || moment == HOST_MOMENT_FROM_FIELD;
+
+    switch (when) {
+    case HOST_WHEN_NORMAL_SUMMON: return moment == HOST_MOMENT_NORMAL_SUMMON;
+    case HOST_WHEN_SUMMON: return moment >= HOST_MOMENT_NORMAL_SUMMON && moment <= HOST_MOMENT_SPECIAL_SUMMON;
+    case HOST_WHEN_DESTROYED_BATTLE: return moment == HOST_MOMENT_BATTLE;
+    case HOST_WHEN_MANUAL: return moment == HOST_MOMENT_MANUAL;
+    case HOST_WHEN_ALWAYS: return moment == HOST_MOMENT_ALWAYS;
+    case HOST_WHEN_ATTACKS: return moment == HOST_MOMENT_ATTACK;
+    case HOST_WHEN_TO_GRAVEYARD: return moment == HOST_MOMENT_BATTLE || (moment >= HOST_MOMENT_FROM_FIELD && moment <= HOST_MOMENT_SENT);
+    case HOST_WHEN_STANDBY: return moment == HOST_MOMENT_STANDBY && !host_end_phase;
+    case HOST_WHEN_END_PHASE: return moment == HOST_MOMENT_STANDBY && host_end_phase;
+    case HOST_WHEN_DESTROYED: return left;
+    case HOST_WHEN_DESTROYED_EFFECT: return moment == HOST_MOMENT_FROM_FIELD;
+    case HOST_WHEN_FLIPPED: return is_flip(moment);
+    case HOST_WHEN_DISCARDED: return moment == HOST_MOMENT_FROM_HAND || moment == HOST_MOMENT_SENT;
+    case HOST_WHEN_MILLED: return moment == HOST_MOMENT_FROM_DECK;
+    case HOST_WHEN_LEAVES: return left || moment == HOST_MOMENT_BANISHED || moment == HOST_MOMENT_LEAVES;
+    case HOST_WHEN_BANISHED: return moment == HOST_MOMENT_BANISHED;
+    case HOST_WHEN_DAMAGE: return moment == HOST_MOMENT_DAMAGE;
+    case HOST_WHEN_DESTROYS: return moment == HOST_MOMENT_DESTROYS;
+    case HOST_WHEN_WATCH_SUMMON: return moment == HOST_MOMENT_WATCH_SUMMON;
+    case HOST_WHEN_SPELL: return moment == HOST_MOMENT_SPELL;
+    case HOST_WHEN_DRAWN: return moment == HOST_MOMENT_DRAWN;
+    case HOST_WHEN_TARGETED: return moment == HOST_MOMENT_TARGETED;
+    case HOST_WHEN_ACTIVATED: case HOST_WHEN_THEY_ATTACK: case HOST_WHEN_THEY_SUMMON: case HOST_WHEN_THEY_ACTIVATE: case HOST_WHEN_THEY_TRY:
+        return moment == HOST_MOMENT_ACTIVATED;
+    }
+    return 0;
+}
+
+const unsigned char *host_card_program_nth(int id, int moment, int n)
 {
     int i;
 
     for (i = 0; i < HOST_EFFECTS; i++) {
         const u8 *g = host_card_program_at(id, i);
-        int fits = 0;
 
-        if (g == 0)
-            continue;
-        switch (g[0]) {
-        case HOST_WHEN_NORMAL_SUMMON: fits = moment == HOST_MOMENT_NORMAL_SUMMON; break;
-        case HOST_WHEN_SUMMON: fits = moment >= HOST_MOMENT_NORMAL_SUMMON && moment <= HOST_MOMENT_SPECIAL_SUMMON; break;
-        case HOST_WHEN_DESTROYED_BATTLE: fits = moment == HOST_MOMENT_BATTLE; break;
-        case HOST_WHEN_MANUAL: fits = moment == HOST_MOMENT_MANUAL; break;
-        case HOST_WHEN_ALWAYS: fits = moment == HOST_MOMENT_ALWAYS; break;
-        case HOST_WHEN_ATTACKS: fits = moment == HOST_MOMENT_ATTACK; break;
-        case HOST_WHEN_TO_GRAVEYARD: fits = moment == HOST_MOMENT_BATTLE || (moment >= HOST_MOMENT_FROM_FIELD && moment <= HOST_MOMENT_SENT); break;
-        case HOST_WHEN_STANDBY: fits = moment == HOST_MOMENT_STANDBY && !host_end_phase; break;
-        case HOST_WHEN_END_PHASE: fits = moment == HOST_MOMENT_STANDBY && host_end_phase; break;
-        case HOST_WHEN_DESTROYED: fits = moment == HOST_MOMENT_BATTLE || moment == HOST_MOMENT_FROM_FIELD; break;
-        case HOST_WHEN_DESTROYED_EFFECT: fits = moment == HOST_MOMENT_FROM_FIELD; break;
-        case HOST_WHEN_FLIPPED: fits = is_flip(moment); break;
-        case HOST_WHEN_DISCARDED: fits = moment == HOST_MOMENT_FROM_HAND || moment == HOST_MOMENT_SENT; break;
-        case HOST_WHEN_MILLED: fits = moment == HOST_MOMENT_FROM_DECK; break;
-        case HOST_WHEN_ACTIVATED: case HOST_WHEN_THEY_ATTACK: case HOST_WHEN_THEY_SUMMON: case HOST_WHEN_THEY_ACTIVATE:
-            fits = moment == HOST_MOMENT_ACTIVATED; break;
-        }
-        if (fits)
+        if (g != 0 && when_fits(g[0], moment) && n-- == 0)
             return g;
+    }
+    return 0;
+}
+
+const unsigned char *host_card_program(int id, int moment)
+{
+    return host_card_program_nth(id, moment, 0);
+}
+
+int host_card_when(int id, int moment, int when)
+{
+    const u8 *g;
+    int n;
+
+    for (n = 0; (g = host_card_program_nth(id, moment, n)) != 0; n++)
+        if (g[0] == when)
+            return 1;
+    return 0;
+}
+
+int host_card_counters(int id)
+{
+    int i, k;
+
+    for (i = 0; i < HOST_EFFECTS; i++) {
+        const u8 *g = host_card_program_at(id, i);
+
+        if (g != 0 && (g[3] == HOST_COST_COUNTERS || g[6] == HOST_IF_COUNTERS))
+            return 1;
+        for (k = 0; g != 0 && k < g[2]; k++) {
+            const u8 *s = g + HOST_PROGRAM_HEAD + k * HOST_PROGRAM_STEP;
+
+            if (s[0] == HOST_VERB_COUNTER || s[6] == HOST_ZONE_COUNTERS)
+                return 1;
+        }
     }
     return 0;
 }
@@ -454,12 +555,18 @@ int host_card_rule(int id, int rule)
 
 int host_card_quick(int id)
 {
-    return HOST_EFFECT_QUICK(host_card_effect(id, HOST_MOMENT_MANUAL));
+    const u8 *g;
+    int n;
+
+    for (n = 0; (g = host_card_program_nth(id, HOST_MOMENT_MANUAL, n)) != 0; n++)
+        if (g[1] & 2)
+            return 1;
+    return 0;
 }
 
 int host_card_flips(int id)
 {
-    return HOST_EFFECT_WHEN(host_card_effect(id, HOST_MOMENT_FLIPPED)) == HOST_WHEN_FLIPPED;
+    return host_card_when(id, HOST_MOMENT_FLIPPED, HOST_WHEN_FLIPPED);
 }
 
 int host_card_effect_donor(int id)

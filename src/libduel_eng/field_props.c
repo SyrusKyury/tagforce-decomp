@@ -2,6 +2,9 @@
 /* Effective level of monster z of player p: printed level, copies, level-changing effects in its
    list, 0x15E3 and 0x150B. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 #include "card_db.h"
 
 unsigned short duel_slot_e1854(unsigned int, int);
@@ -104,6 +107,9 @@ int duel_field_level(unsigned int p, int z)
         }
         }
     }
+#ifndef __MWERKS__
+    lvl = host_slot_level(p, z, lvl); /* an effect of the player's own cards */
+#endif
     for (q = 0; (int)q < 2; q++) {
         if (duel.players[q & 1].field[10].card.id != 0 && SLOT_ACTIVE(&duel.players[q & 1].field[10]) &&
             (int)(imm & ((p != q) + 1)) <= 0) {
@@ -243,6 +249,9 @@ unsigned int duel_field_type_ex(unsigned int p, int z, int skip)
             break;
         }
     }
+#ifndef __MWERKS__
+    type = host_slot_change(p, z, HOST_CHANGE_RACE, type);
+#endif
     return type & 0xFFFF;
 }
 
@@ -357,6 +366,12 @@ int duel_field_kind_ex(unsigned int p, int z, unsigned int *stamp)
             break;
         }
     }
+#ifndef __MWERKS__
+    if (host_slot_change(p, z, HOST_CHANGE_ATTRIBUTE, 0) != 0) {
+        kind = host_slot_change(p, z, HOST_CHANGE_ATTRIBUTE, kind);
+        best = 1;
+    }
+#endif
     if (stamp != 0) {
         *stamp = best;
     }

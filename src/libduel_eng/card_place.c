@@ -2,6 +2,9 @@
 /* Small card rules (targets of an activation, kinds), card references (copy, swap, compare), the
    next uid of a player, and placing a card in a monster or spell/trap zone. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 #include "card_db.h"
 
 typedef struct DuelListCard {          /* view of duel.list[] entries */

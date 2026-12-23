@@ -90,7 +90,7 @@ int duel_088AFF8C(unsigned int p, int id)
     for (i = 0; i < duel_w_08914920; i++) {
 #ifndef __MWERKS__
         if (duel_chain.kinds[i] >= HOST_MOMENT_NORMAL_SUMMON && duel_chain.kinds[i] <= HOST_MOMENT_SPECIAL_SUMMON &&
-            HOST_EFFECT_WHEN(host_card_effect(id, HOST_MOMENT_ACTIVATED)) == HOST_WHEN_THEY_SUMMON) {
+            host_card_when(id, HOST_MOMENT_ACTIVATED, HOST_WHEN_THEY_SUMMON)) {
             return 1; /* a Trap of the player waits for this */
         }
 #endif
@@ -275,7 +275,7 @@ int duel_088AFF8C(unsigned int p, int id);
 int duel_088B0504(DuelAct *a, int id)
 {
 #ifndef __MWERKS__
-    if (HOST_EFFECT_WHEN(host_card_effect(id, HOST_MOMENT_ACTIVATED)) == HOST_WHEN_THEY_ACTIVATE) {
+    if (host_card_when(id, HOST_MOMENT_ACTIVATED, HOST_WHEN_THEY_ACTIVATE)) {
         return 1; /* a Trap of the player waits for this */
     }
 #endif

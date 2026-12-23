@@ -1,6 +1,9 @@
 // @range 0x08836868-0x08837500
 /* Whether a player may still attack (battle phase locks, cards that force or forbid attacks). */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 extern unsigned int duel_turn;
 extern int duel_phase;
@@ -75,6 +78,11 @@ int duel_08836868(unsigned int p)
     if (duel_slot_has_effect(p, 0xB, 0x15F0)) {
         return 0;
     }
+#ifndef __MWERKS__
+    if (host_forbidden(p, HOST_FORBID_BATTLE_PHASE)) {
+        return 0;
+    }
+#endif
     if (duel_slot_has_effect(p, 0xB, 0x173F)) {
         return 0;
     }

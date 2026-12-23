@@ -794,7 +794,7 @@ void duel_088482F8(int show, int check)
             continue;
         }
 #ifndef __MWERKS__
-        if ((r->b[0] == p && host_slot_rule(p, ATK_ZONE, HOST_RULE_NO_BATTLE_DAMAGE)) || /* the player's own cards */
+        if (host_forbidden(r->b[0], HOST_FORBID_BATTLE_DAMAGE) || (r->b[0] == p && host_slot_rule(p, ATK_ZONE, HOST_RULE_NO_BATTLE_DAMAGE)) || /* the player's own cards */
             (ATK_DIRECT == 0 && r->b[0] == tp && host_slot_rule(tp, ATK_TZ, HOST_RULE_NO_BATTLE_DAMAGE))) {
             r->w0 = 0;
             continue;

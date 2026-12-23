@@ -117,12 +117,13 @@ int duel_088451E8(void)
             duel_w_08919608 = 0;
         }
 #ifndef __MWERKS__
-        host_end_phase = 1; /* the player's own cards, include/host_effects.h */
-        for (; duel_w_08919608 < 5; duel_w_08919608++) {
-            z = duel_w_08919608;
-            id = duel.players[me].field[z].card.id;
-            if (SLOT_ACTIVE(&duel.players[me].field[z]) && host_card_effect(id, HOST_MOMENT_STANDBY) != 0 &&
-                duel_0884F30C((p << 31 & 0x80000000) | 0xA200000 | (z << 16 & 0x1F0000) | id, CARD_UID(duel.players[me].field[z].card), 0) != 0) {
+        host_end_phase = 1; /* the player's own cards, include/host_effects.h; of both players, each says in whose turn */
+        for (; duel_w_08919608 < 22; duel_w_08919608++) {
+            q = p ^ duel_w_08919608 / 11;
+            z = duel_w_08919608 % 11;
+            id = duel.players[q & 1].field[z].card.id;
+            if (SLOT_ACTIVE(&duel.players[q & 1].field[z]) && host_card_effect(id, HOST_MOMENT_STANDBY) != 0 &&
+                duel_0884F30C((q << 31 & 0x80000000) | 0xA200000 | (z << 16 & 0x1F0000) | id, CARD_UID(duel.players[q & 1].field[z].card), 0) != 0) {
                 duel_w_08919608++;
                 return 0;
             }

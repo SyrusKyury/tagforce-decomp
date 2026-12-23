@@ -22,11 +22,13 @@ class GameDuelTests(unittest.TestCase):
                 if NEEDED:
                     self.fail("node, or gcc and ld for i386, is missing")
                 self.skipTest("NOT RUN: node, or gcc and ld for i386, is missing")
-            subprocess.run([node, str(HERE / "cards.js"), str(cards)], check=True)
-            done = subprocess.run([str(program), str(cards)], capture_output=True, text=True, timeout=120)
-            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-            self.assertNotIn("FAIL", done.stdout)
-            self.assertEqual(done.stdout.count("PASS "), 120, done.stdout)
+            for part, scenarios in (([], 120), (["2"], 34)):     # two files: one has room for 120 cards
+                with self.subTest(part=part):
+                    subprocess.run([node, str(HERE / "cards.js"), str(cards), *part], check=True)
+                    done = subprocess.run([str(program), str(cards), *part], capture_output=True, text=True, timeout=120)
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    self.assertNotIn("FAIL", done.stdout)
+                    self.assertEqual(done.stdout.count("PASS "), scenarios, done.stdout)
 
 
 if __name__ == "__main__":

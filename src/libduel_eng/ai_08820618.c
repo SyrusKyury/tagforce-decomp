@@ -1415,7 +1415,11 @@ int duel_ai_atk_08824798(void)
             duel_088CC178(a->player, a->zone, duel_atk_rec.locs[0] * 700);
             break;
         }
+#ifndef __MWERKS__
+        if (card_is_group_c(a->id) != 0 || host_try_waits(1 - a->player)) { /* a Trap of the player can negate this Summon */
+#else
         if (card_is_group_c(a->id) != 0) {
+#endif
             duel_ai_atk_step = 3;
         } else {
             duel_ai_atk_step = 8;
@@ -1626,9 +1630,10 @@ int duel_ai_atk_update(void)
                     }
 #ifndef __MWERKS__
                     /* the player's own cards, include/host_effects.h; a flip effect is posted by the Flip Summon itself */
-                    if (host_card_effect(id, kind) != 0 && HOST_EFFECT_WHEN(host_card_effect(id, kind)) != HOST_WHEN_FLIPPED) {
+                    if (host_card_when(id, kind, HOST_WHEN_NORMAL_SUMMON) || host_card_when(id, kind, HOST_WHEN_SUMMON)) {
                         duel_0884F30C(DUEL_EV2(a->player, a->zone, kind, id), ev.uid, *(unsigned int *)&ev);
                     }
+                    host_watch(kind, *(unsigned int *)&ev);
 #endif
                 }
                 if (id == 0x1A1F) {

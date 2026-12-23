@@ -1,6 +1,9 @@
 // @range 0x08869190-0x0886AAB4
 /* Card effect handlers (DuelAct *a): step machines on duel_w_08914904. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 int duel_088619FC(DuelAct *a, int b);
 void duel_088D1AC8(unsigned int, int);
@@ -455,6 +458,11 @@ int duel_act_resolve_6a230(DuelAct *a)
         if (duel_slot_has_effect(0, 0xB, 0x1407)) {
             goto blocked;
         }
+#ifndef __MWERKS__
+        if (host_forbidden(a->player ^ a->opp, HOST_FORBID_SPELL_TRAP)) {
+            goto blocked;
+        }
+#endif
         if (a->zone < 11 && duel_slot_has_effect(a->player, a->zone, 0x19AE)) {
             goto blocked;
         }

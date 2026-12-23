@@ -359,6 +359,17 @@ def editor(page, tmp):
     set_part("chance.kind", "die")
     set_part("chance.min", "5")
     page.expect("a die and a change that lasts", preview("Ready") and "roll a die, and on 5 or higher" in sentence() and "for as long as it stays on the field" in sentence(), sentence())
+    for name, value in (("chance.kind", "none"), ("do.0.verb", "token"), ("do.0.count", "2"), ("do.0.race", "warrior"), ("do.1.verb", "forbid"), ("do.1.if_did", "true"),
+                        ("do.1.forbid.special_summon", "true")):
+        set_part(name, value)
+    page.expect("Tokens, and what a player cannot do", preview("Ready") and all(w in sentence() for w in ("Special Summon 2 Tokens (Warrior/", "and if you do", "Special Summon this turn")), sentence())
+    page.shot("editor-token.png", 1280, 2600)
+    set_part("one_of", "true")
+    page.expect("one of the actions", preview("Ready") and "one of these" in sentence() and ev("document.querySelector('[data-part$=if_did]')") is None, sentence())
+    set_part("if.kind", "counters")
+    set_part("timing", "any_summon")
+    set_part("turn", "opponent")
+    page.expect("counters, and a moment of the other player", preview("Ready") and "The opponent Summons it" in sentence() and "at least 1 counter" in sentence(), sentence())
     set_part("timing", "destroyed_effect")
     page.expect("the moments that only the game has", preview("Ready") and sentence().startswith("When it is destroyed by a card effect"), sentence())
     ev("document.querySelectorAll('#e-scripts details.filter').forEach(d => { d.open = true; })")

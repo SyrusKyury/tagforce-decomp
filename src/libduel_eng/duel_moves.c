@@ -2,6 +2,9 @@
 /* Commands to the presentation for cards moving between the piles and the field (0x33, 0x3F, 0x41),
    attacks (0x29), the shuffle of the zones (0x49) and a card leaving a zone (0x43). */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 #include "card_db.h"
 
 extern DuelCard duel_cards[512];
@@ -53,6 +56,9 @@ void duel_088CB400(unsigned int p, DuelCard *c, int a)
     int f = a != 0;
 
     duel_cmd((p ? 0x8000 : 0) | 0x33, 0xE, f, CARD_UID(*c));
+#ifndef __MWERKS__
+    host_banished(c, 0); /* the player's own cards */
+#endif
 }
 
 void duel_088CB44C(unsigned int p, DuelCard *c, int a)

@@ -132,6 +132,39 @@ const more = [
   monster(1, 0, 4, prog("ignition", [{ verb: "atk", side: "opponent", from: ["monster"], pick: "all", mode: "set", n: 0 }])),
   monster(1, 0, 4, prog("ignition", [{ verb: "atk", pick: "self", mode: "double" }])),
   monster(1, 0, 4, prog("ignition", [{ verb: "atk", side: "opponent", from: ["monster"], pick: "all", mode: "half" }])),
+  // the primitives of docs/custom-card-primitives.md, in the order of the enum in duel_test.c
+  trap(0, prog("on_attack", [{ verb: "negate_attack" }, { verb: "draw", n: 1, if_did: true }])),
+  trap(0, prog("on_attack", [{ verb: "end_battle" }])),
+  trap(6, prog("on_summon_try", [{ verb: "negate_summon" }])),
+  trap(6, prog("on_activation", [{ verb: "negate", keep: true }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "disable", side: "opponent", from: ["monster"], pick: "all" }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "level", pick: "self", n: 3 }, { verb: "attribute", pick: "self", attribute: "water" }, { verb: "race", pick: "self", race: "warrior", until: "field" }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "token", count: 2, attribute: "fire", race: "warrior", level: 3, n: 700, def: 300, position: "defense" }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "counter", pick: "self", n: 2 }]), prog("always", [{ verb: "atk", pick: "self", n: 100, per: { counters: true } }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "counter", pick: "self", n: 3 }]), prog("ignition", [{ verb: "draw", n: 1 }], { cost: { kind: "counters", n: 2 }, if: { kind: "counters", n: 3 } })),
+  monster(1, 0, 4, prog("ignition", [{ verb: "forbid", side: "opponent", forbid: ["attack", "battle_phase", "spell_trap", "special_summon", "normal_summon", "draw"], until: "next_turn" }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "forbid", side: "self", forbid: ["battle_damage"] }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "look_hand" }, { verb: "look_deck", side: "opponent", n: 2 }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "order", n: 3 }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "to_hand", side: "self", from: ["deck"], pick: "all", top: 2 }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "to_deck", side: "self", from: ["graveyard"], pick: "choose", place: "top" }])),
+  monster(1, 0, 4, prog("leaves_field", [{ verb: "gain_lp", n: 100 }]), prog("banished", [{ verb: "gain_lp", n: 1000 }])),
+  monster(1, 0, 4, prog("battle_damage", [{ verb: "draw", n: 1 }]), prog("destroys", [{ verb: "gain_lp", n: 500 }])),
+  monster(1, 0, 4, prog("any_summon", [{ verb: "destroy", pick: "culprit" }], { turn: "opponent" })),
+  spell(1, prog("spell", [{ verb: "counter", pick: "self", n: 1 }], { turn: "both" }), prog("ignition", [{ verb: "damage", n: 300, per: { counters: true } }])),
+  monster(1, 0, 4, prog("targeted", [{ verb: "gain_lp", n: 700 }])),
+  monster(1, 0, 4, prog("drawn", [{ verb: "gain_lp", n: 900 }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "damage", n: 100 }, { verb: "gain_lp", n: 100 }, { verb: "draw", n: 1 }], { one_of: true })),
+  monster(1, 0, 4, prog("ignition", [{ verb: "destroy", side: "opponent", from: ["monster"], pick: "all" }, { verb: "draw", n: 1, if_did: true }])),
+  monster(1, 0, 4, prog("normal_summon", [{ verb: "gain_lp", n: 100 }]), prog("normal_summon", [{ verb: "damage", n: 200 }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "equip", side: "opponent", from: ["monster"], pick: "choose", n: 600 }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "swap", from: ["monster"], pick: "choose" }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "control", from: ["monster"], pick: "choose", until: "field" }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "summon", side: "self", from: ["hand"], pick: "all", dest: "opponent", position: "defense" }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "send", side: "self", from: ["extra"], pick: "all" }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "send", side: "opponent", from: ["monster"], pick: "choose", by: "opponent" }])),
+  monster(1, 0, 4, prog("standby", [{ verb: "gain_lp", n: 100 }], { turn: "opponent" }), prog("end_phase", [{ verb: "gain_lp", n: 10 }], { turn: "both" })),
+  monster(1, 3, 4, { summon: "special", when: "no_own_monsters", materials: [] }),
 ];
 more.forEach(({ head, list, archetypes = [] }) => {
   const type = ["", "monster", "spell", "trap"][head[0]], subtype = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]];
@@ -142,4 +175,8 @@ more.forEach(({ head, list, archetypes = [] }) => {
   if (why.length) { throw new Error(card.id + ": " + why.join()); }
   cards.push({ ...cards[0], slot: cards.length, card });
 });
-fs.writeFileSync(process.argv[2], GC.build(cards));
+// cards.js FILE [2]: a file has room for 120 cards, so the primitives are in a second one, with the few others they need
+const NEW = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"negate_attack"'));
+const others = [8, 44, 45, 88, 93];                    // PLAIN, QUICK, CONTINUOUS, AURA, DISCARDED
+fs.writeFileSync(process.argv[2], GC.build(process.argv[3] === "2" ? [...cards.filter((c) => others.includes(c.slot)), ...cards.slice(NEW).map((c, i) => ({ ...c, slot: 48 + i }))]
+  : cards.slice(0, NEW)));

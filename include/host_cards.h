@@ -33,13 +33,13 @@ int host_card_tile(int id);
 
 #define HOST_EFFECTS 4             /* per card */
 #define HOST_PROGRAM_STEPS 3
-#define HOST_PROGRAM_HEAD 56
-#define HOST_PROGRAM_STEP 56
+#define HOST_PROGRAM_HEAD 64
+#define HOST_PROGRAM_STEP 64
 #define HOST_FILTER_BYTES 20
 
 enum { HOST_COST_NONE, HOST_COST_LIFE, HOST_COST_DISCARD, HOST_COST_TRIBUTE_SELF /* the card itself */, HOST_COST_TRIBUTE,
-       HOST_COST_BANISH_GRAVE, HOST_COST_SEND_FIELD };
-enum { HOST_IF_NONE, HOST_IF_COUNT, HOST_IF_LIFE };
+       HOST_COST_BANISH_GRAVE, HOST_COST_SEND_FIELD, HOST_COST_COUNTERS /* of the card itself */ };
+enum { HOST_IF_NONE, HOST_IF_COUNT, HOST_IF_LIFE, HOST_IF_COUNTERS /* on the card itself */ };
 
 enum { HOST_WHEN_NORMAL_SUMMON = 1, HOST_WHEN_SUMMON, HOST_WHEN_DESTROYED_BATTLE, HOST_WHEN_MANUAL, HOST_WHEN_ALWAYS,
        HOST_WHEN_BORROWED /* never in a program */,
@@ -47,26 +47,65 @@ enum { HOST_WHEN_NORMAL_SUMMON = 1, HOST_WHEN_SUMMON, HOST_WHEN_DESTROYED_BATTLE
        /* the activation of a Spell or Trap: freely, or in answer to an attack, a Summon, another card of the opponent */
        HOST_WHEN_ACTIVATED, HOST_WHEN_THEY_ATTACK, HOST_WHEN_THEY_SUMMON, HOST_WHEN_THEY_ACTIVATE,
        HOST_WHEN_EQUIPPED /* like HOST_WHEN_ALWAYS, for the monster that has the Equip Spell */,
-       HOST_WHEN_DISCARDED, HOST_WHEN_MILLED, HOST_WHEN_DESTROYED, HOST_WHEN_DESTROYED_EFFECT, HOST_WHEN_END_PHASE };
+       HOST_WHEN_DISCARDED, HOST_WHEN_MILLED, HOST_WHEN_DESTROYED, HOST_WHEN_DESTROYED_EFFECT, HOST_WHEN_END_PHASE,
+       HOST_WHEN_LEAVES, HOST_WHEN_BANISHED, HOST_WHEN_DAMAGE /* battle damage to the opponent */, HOST_WHEN_DESTROYS /* a monster, by battle */,
+       HOST_WHEN_WATCH_SUMMON /* another monster is Summoned */, HOST_WHEN_SPELL /* a Spell has resolved */, HOST_WHEN_DRAWN,
+       HOST_WHEN_TARGETED, HOST_WHEN_THEY_TRY /* a Trap: a Summon that can still be negated */, HOST_WHEN_LAST = HOST_WHEN_THEY_TRY };
 enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, HOST_VERB_DESTROY, HOST_VERB_BANISH, HOST_VERB_SEND,
        HOST_VERB_TO_HAND, HOST_VERB_TO_DECK, HOST_VERB_SUMMON, HOST_VERB_ATK, HOST_VERB_DEF, HOST_VERB_POSITION, HOST_VERB_FACE_DOWN,
-       HOST_VERB_FACE_UP, HOST_VERB_CONTROL, HOST_VERB_NEGATE, HOST_VERB_FUSION, HOST_VERB_RITUAL, HOST_VERB_RULE };
+       HOST_VERB_FACE_UP, HOST_VERB_CONTROL, HOST_VERB_NEGATE, HOST_VERB_FUSION, HOST_VERB_RITUAL, HOST_VERB_RULE,
+       HOST_VERB_NEGATE_ATTACK, HOST_VERB_END_BATTLE, HOST_VERB_NEGATE_SUMMON, HOST_VERB_DISABLE /* negate the effects of a card */,
+       HOST_VERB_LEVEL, HOST_VERB_ATTRIBUTE, HOST_VERB_RACE, HOST_VERB_TOKEN, HOST_VERB_COUNTER, HOST_VERB_FORBID, HOST_VERB_LOOK_HAND,
+       HOST_VERB_LOOK_DECK, HOST_VERB_ORDER, HOST_VERB_EQUIP, HOST_VERB_SWAP, HOST_VERB_LAST = HOST_VERB_SWAP };
 enum { HOST_PICK_CHOOSE, HOST_PICK_ALL, HOST_PICK_RANDOM, HOST_PICK_SELF, HOST_PICK_CULPRIT, HOST_PICK_EQUIPPED };
 enum { HOST_SIDE_SELF, HOST_SIDE_OPPONENT, HOST_SIDE_BOTH };
-enum { HOST_ZONE_MONSTER = 1, HOST_ZONE_SPELL_TRAP = 2, HOST_ZONE_HAND = 4, HOST_ZONE_DECK = 8, HOST_ZONE_GRAVEYARD = 16, HOST_ZONE_BANISHED = 32 };
+enum { HOST_ZONE_MONSTER = 1, HOST_ZONE_SPELL_TRAP = 2, HOST_ZONE_HAND = 4, HOST_ZONE_DECK = 8, HOST_ZONE_GRAVEYARD = 16, HOST_ZONE_BANISHED = 32, HOST_ZONE_EXTRA = 64,
+       HOST_ZONE_COUNTERS = 128 /* only to count: the counters on the card itself */ };
+
+/* Byte 60 of an action. */
+enum { HOST_STEP_IF_DID = 1 /* only when the action before did something */, HOST_STEP_KEEP = 2 /* negated but not destroyed */,
+       HOST_STEP_TOP = 4, HOST_STEP_BOTTOM = 8 /* of the deck */, HOST_STEP_DEFENSE = 16, HOST_STEP_FACE_DOWN = 32,
+       HOST_STEP_THEY_CHOOSE = 64 };
+
+/* What HOST_VERB_FORBID forbids a player. */
+enum { HOST_FORBID_ATTACK, HOST_FORBID_BATTLE_PHASE, HOST_FORBID_SPELL_TRAP, HOST_FORBID_SPECIAL_SUMMON, HOST_FORBID_NORMAL_SUMMON,
+       HOST_FORBID_DRAW /* his next Draw Phase */, HOST_FORBID_BATTLE_DAMAGE /* he takes none */, HOST_FORBIDS };
 
 /* ATK or DEF until the end of the turn is an entry of kind 2 on the zone, with the number of the card and this word: points, bit 15 for DEF,
    bit 14 when they are taken away. */
 #define HOST_BOOST_DEF 0x8000
 #define HOST_BOOST_DOWN 0x4000
 #define HOST_BOOST_POINTS(a) (((a) & HOST_BOOST_DOWN) ? -(int)((a) & 0x3FFF) : (int)((a) & 0x3FFF))
+#define HOST_BOOST_MAX 0x2FFF
+/* The same entries (kind 2 until the end of the turn, 3 while the card stays) carry the other changes too: a kind and a value. */
+#define HOST_IS_CHANGE(a) (((a) & 0xF000) == 0x3000)
+#define HOST_CHANGE(kind, value) (0x3000 | (kind) << 8 | ((value) & 0xFF))
+enum { HOST_CHANGE_LEVEL_ADD, HOST_CHANGE_LEVEL, HOST_CHANGE_ATTRIBUTE, HOST_CHANGE_RACE, HOST_CHANGE_DISABLED, HOST_CHANGE_CONTROL };
+/* The last such change of a zone, or `none`; for HOST_CHANGE_LEVEL_ADD the sum. (host_effects.h) */
+int host_slot_change(unsigned int p, int z, int kind, int none);
+int host_slot_level(unsigned int p, int z, int level);
+/* An effect forbids player p something (HOST_FORBID_*). */
+int host_forbidden(unsigned int p, int what);
+/* Something happened on the field: the effects of the cards of the player that wait for it. ev: the event word of the game. */
+void host_watch(int kind, unsigned int ev);
+/* Player p has a Set card that negates Summons. */
+int host_try_waits(unsigned int p);
+void host_drawn(unsigned int p, void *card);                     /* DuelCard */
+void host_banished(void *card, unsigned int ev);
+void host_targeted(void *act);                                  /* DuelAct */
+void host_battle_damage(unsigned int p, int z, unsigned int ev);
+void host_battle_destroys(int uid, unsigned int ev);
 
 /* Moments of a duel: the kinds of the game's triggers, and two that have none. */
 enum { HOST_MOMENT_STANDBY = 5, HOST_MOMENT_NORMAL_SUMMON = 6, HOST_MOMENT_FLIP_SUMMON = 7, HOST_MOMENT_SPECIAL_SUMMON = 8,
        HOST_MOMENT_FLIPPED_POSITION = 0xB, HOST_MOMENT_FLIPPED = 0xC, HOST_MOMENT_ATTACK = 0x12, HOST_MOMENT_FLIPPED_BATTLE = 0x15,
        HOST_MOMENT_BATTLE = 0x16, HOST_MOMENT_FROM_FIELD = 0x1B, HOST_MOMENT_FROM_DECK = 0x1C, HOST_MOMENT_FROM_HAND = 0x1D,
        HOST_MOMENT_SENT = 0x1E /* from the hand by a rule, or by some effects from any pile */,
-       HOST_MOMENT_MANUAL = 0x100, HOST_MOMENT_ALWAYS = 0x101, HOST_MOMENT_ACTIVATED = 0x102 };
+       HOST_MOMENT_SPELL = 0, HOST_MOMENT_DAMAGE = 0xF, HOST_MOMENT_TARGETED = 0x18, HOST_MOMENT_DRAWN = 0x19,
+       HOST_MOMENT_TRY_NORMAL = 0x1F, HOST_MOMENT_TRY_SPECIAL = 0x21,
+       HOST_MOMENT_MANUAL = 0x100, HOST_MOMENT_ALWAYS = 0x101, HOST_MOMENT_ACTIVATED = 0x102,
+       /* the game's kind is that of the other card */
+       HOST_MOMENT_WATCH_SUMMON = 0x103, HOST_MOMENT_DESTROYS = 0x104, HOST_MOMENT_BANISHED = 0x105, HOST_MOMENT_LEAVES = 0x106 };
 
 /* What the card is; HOST_CARD_NONE for the game's cards. */
 enum { HOST_CARD_NONE = -1, HOST_CARD_MAIN, HOST_CARD_FUSION, HOST_CARD_RITUAL, HOST_CARD_SPELL, HOST_CARD_TRAP };
@@ -100,9 +139,15 @@ void *host_rituals(void *game);
 int host_way_open(unsigned int p, int uid);
 int host_way_step(void);
 
-/* The effect of a card of the player at a moment: its program and its first word, 0 when it has none. A card has at most one for
-   each moment. */
+/* The effect of a card of the player at a moment: its program and its first word, 0 when it has none. With more than one
+   for the same moment, the first. */
 const unsigned char *host_card_program(int id, int moment);
+/* The n-th of its programs for that moment. */
+const unsigned char *host_card_program_nth(int id, int moment, int n);
+/* One of them has this HOST_WHEN_*. */
+int host_card_when(int id, int moment, int when);
+/* It can have counters. */
+int host_card_counters(int id);
 unsigned int host_card_effect(int id, int moment);
 /* One of its programs has the action. */
 int host_card_has_verb(int id, int verb);
@@ -110,6 +155,8 @@ int host_card_has_verb(int id, int verb);
 extern int host_end_phase;
 /* Effect i of the card (0..HOST_EFFECTS-1), for the continuous ones, which add up. */
 const unsigned char *host_card_program_at(int id, int i);
+/* The text a program (at byte 56) or an action (at byte 56) has for a question to the player, or 0. */
+unsigned short *host_program_text(const unsigned char *at);
 
 /* Whether a card belongs to archetype n of a filter (1..32), 0 = any card. For the game's own cards its lists decide, or their name. */
 int host_in_archetype(int card, int n);

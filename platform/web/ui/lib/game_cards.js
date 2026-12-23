@@ -29,7 +29,7 @@ if (typeof module !== 'undefined' && module.exports) {
   if (!globalThis.TFCompile) require('../../../../duel/content/compile-js/compile_catalog.js');
 }
 const GC = (() => {
-  const VERSION = 12, RECORD = 128, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
+  const VERSION = 13, RECORD = 128, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
 
   // ---- which cards can enter, and why not. monsters: the ids that a material can name
   function refusal(c, monsters = new Set()) {
@@ -72,31 +72,37 @@ const GC = (() => {
 
   // ---- effects: only the ones made from the editor's choices (include/host_effects.h runs them). An effect is a program:
   //   0 when, flags (1 you may refuse, 2 usable in both players' turns), number of actions, kind of cost; u16 amount of the cost;
-  //   6 condition (0 none, 1 count of cards, 2 life points), its side, at least 0 or at most 1, its zones, u16 number;
+  //   6 condition (0 none, 1 count of cards, 2 life points, 3 counters on the card), its side, at least 0 or at most 1, its zones, u16 number;
   //   12 chance (0 none, 1 coin, 2 die), lowest result of the die, 2 bytes 0
-  //   16 filter of the cost, 36 filter of the condition
-  //   56 per action, 56 bytes: verb, side, which cards, how many; zones, side and zones of "for each", 1 lasts while on the field + 2 x (1 becomes the amount, 2 doubled, 3 halved); s16 amount, u16 0;
-  //      u32 rules; filter of the cards; filter of "for each"
+  //   16 filter of the cost, 36 filter of the condition; 56 u32 offset of its text for a question; 60 whose turn or Summon, 1 = one of the
+  //   actions, u16 0
+  //   64 per action, 64 bytes: verb, side, which cards, how many; zones, side and zones of "for each", 1 lasts while on the field (or, for a
+  //      prohibition, in the next turn too) + 2 x (1 becomes the amount, 2 doubled, 3 halved); s16 amount, u16 0; u32 rules, or u16
+  //      prohibitions, or type and level and u16 DEF of a Token; 16 filter of the cards; 36 filter of "for each"; 56 u32 text;
+  //      60 FLAG, attribute (or type), only the first n cards of the deck, 1 = to the opponent's field
   // A filter, 20 bytes: kinds (1 Normal, 2 Effect, 4 Fusion, 8 Ritual Monster, 16 Spell, 32 Trap), attribute, race, icons of Spells and
   // Traps (bits), lowest and highest level, number of an archetype, flags (1 face-up, 2 face-down, 4 attack, 8 defense, 16 not this card);
   // u16 lowest and highest ATK and DEF / 10 (highest 0xFFFF = any), u16 one card (slot + 1 or a number of the game, 0 = any), u16 0.
-  // Sides: 0 yours, 1 the opponent's, 2 both. Zones: 1 monsters, 2 Spells and Traps, 4 hand, 8 deck, 16 Graveyard, 32 banished
+  // Sides: 0 yours, 1 the opponent's, 2 both. Zones: 1 monsters, 2 Spells and Traps, 4 hand, 8 deck, 16 Graveyard, 32 banished, 64 extra deck, 128 the counters on the card
   const WHEN = { normal_summon: 1, summon: 2, destroyed_battle: 3, ignition: 4, quick: 4, always: 5, attacks: 7, to_graveyard: 8, standby: 9, flipped: 10,
     activate: 11, ritual: 11, on_attack: 12, on_summon: 13, on_activation: 14, equipped: 15, discarded: 16, milled: 17,
-    destroyed: 18, destroyed_effect: 19, end_phase: 20 };
+    destroyed: 18, destroyed_effect: 19, end_phase: 20,
+    leaves_field: 21, banished: 22, battle_damage: 23, destroys: 24, any_summon: 25, spell: 26, drawn: 27, targeted: 28, on_summon_try: 29 };
   const VERB = { damage: 1, gain_lp: 2, draw: 3, mill: 4, destroy: 5, banish: 6, send: 7, to_hand: 8, to_deck: 9, summon: 10, atk: 11, def: 12, position: 13,
-    face_down: 14, face_up: 15, control: 16, negate: 17, fusion: 18, ritual: 19, rule: 20 };
+    face_down: 14, face_up: 15, control: 16, negate: 17, fusion: 18, ritual: 19, rule: 20, negate_attack: 21, end_battle: 22, negate_summon: 23, disable: 24, level: 25,
+    attribute: 26, race: 27, token: 28, counter: 29, forbid: 30, look_hand: 31, look_deck: 32, order: 33, equip: 34, swap: 35 };
+  // byte 60 of an action
+  const FLAG = { if_did: 1, keep: 2, top: 4, bottom: 8, defense: 16, face_down: 32, they_choose: 64 };
   const PICK = { choose: 0, all: 1, random: 2, self: 3, culprit: 4, equipped: 5 }, SIDE = { self: 0, opponent: 1, both: 2 };
-  const ZONE = { monster: 1, spell_trap: 2, hand: 4, deck: 8, graveyard: 16, banished: 32 };
-  const COST = { life: 1, discard: 2, tribute_self: 3, tribute: 4, banish_grave: 5, send_field: 6 };
-  const KINDS = { normal: 1, effect: 2, fusion: 4, ritual: 8 }, HEAD = 56, STEP = 56;
-  // the moments the game cannot tell apart: a card has one effect for each
-  const SAME = [['normal_summon', 'summon'], ['summon', 'flipped'], ['destroyed_battle', 'to_graveyard'], ['activate', 'ritual', 'on_attack', 'on_summon', 'on_activation'], ['ignition', 'quick'],
-    ['destroyed', 'destroyed_battle'], ['destroyed', 'destroyed_effect'], ['destroyed', 'to_graveyard'], ['destroyed_effect', 'to_graveyard']];
+  const ZONE = { monster: 1, spell_trap: 2, hand: 4, deck: 8, graveyard: 16, banished: 32, extra: 64, counters: 128 };
+  const COST = { life: 1, discard: 2, tribute_self: 3, tribute: 4, banish_grave: 5, send_field: 6, counters: 7 };
+  const KINDS = { normal: 1, effect: 2, fusion: 4, ritual: 8 }, HEAD = 64, STEP = 64;
+  // a Flip Summon posts both of these itself; every other pair can be on one card, also twice the same moment
+  const SAME = [['summon', 'flipped']];
   const bits = (list) => list.reduce((n, z) => n | ZONE[z], 0);
   const filtersOf = (p) => [p.cost && p.cost.filter, p.if && p.if.filter, ...p.do.flatMap((s) => [s.filter, s.per && s.per.filter])].filter(Boolean);
   /* slots: id -> slot of the cards of the player; archetypes: their numbers - 1 */
-  function encode(p, rules, slots, archetypes) {
+  function encode(p, rules, slots, archetypes, textAt = () => 0) {
     const out = new Uint8Array(HEAD + STEP * p.do.length), v = new DataView(out.buffer);
     const code = (names, name) => (name ? Number(Object.keys(names).find((k) => names[k] === name)) || 0 : 0);
     const filter = (at, f = {}) => {
@@ -114,18 +120,26 @@ const GC = (() => {
     v.setUint16(4, c.n || 0, true);
     filter(16, c.filter);
     if (i) {
-      out.set([i.kind === 'life' ? 2 : 1, SIDE[i.side], i.cmp === 'at_most' ? 1 : 0, i.from ? bits(i.from) : 0], 6);
+      out.set([{ life: 2, count: 1, counters: 3 }[i.kind], SIDE[i.side] || 0, i.cmp === 'at_most' ? 1 : 0, i.from ? bits(i.from) : 0], 6);
       v.setUint16(10, i.n, true);
     }
     filter(36, i && i.filter);
     if (p.chance) out.set([p.chance.kind === 'coin' ? 1 : 2, p.chance.min || 0], 12);
+    out.set([SIDE[p.turn] || 0, p.one_of ? 1 : 0], 60);
+    v.setUint32(56, textAt(TFWriter.effectQuestion(p)), true);
     p.do.forEach((s, k) => {
-      const o = HEAD + STEP * k, per = s.per;
-      out.set([VERB[s.verb], SIDE[s.side] || 0, PICK[s.pick] || 0, s.count || 0, s.from ? bits(s.from) : 0, per ? SIDE[per.side] : 0, per ? bits(per.from) : 0, (s.until === 'field' ? 1 : 0) | ({ set: 1, double: 2, half: 3 }[s.mode] || 0) << 1], o);
+      const o = HEAD + STEP * k, per = s.per && !s.per.counters ? s.per : null;
+      out.set([VERB[s.verb], SIDE[s.side] || 0, PICK[s.pick] || 0, s.count || 0, s.from ? bits(s.from) : 0, per ? SIDE[per.side] : 0, per ? bits(per.from) : s.per ? ZONE.counters : 0, (s.until ? 1 : 0) | ({ set: 1, double: 2, half: 3 }[s.mode] || 0) << 1], o);
       v.setInt16(o + 8, s.n || 0, true);
       v.setUint32(o + 12, TFWriter.RULES.reduce((n, x, b) => n | (s.rules && s.rules.includes(x.key) ? 1 << b : 0), 0), true);
+      const flags = (s.if_did ? FLAG.if_did : 0) | (s.keep ? FLAG.keep : 0) | (FLAG[s.place] || 0) | (FLAG[s.position] || 0) | (s.by ? FLAG.they_choose : 0);
+      const attribute = code(TFCompile.tables.ATTRIBUTE, s.attribute), race = code(TFCompile.tables.RACE, s.race);
+      if (s.verb === 'token') { out.set([race, s.level], o + 12); v.setUint16(o + 14, s.def, true); }
+      if (s.forbid) v.setUint16(o + 12, Object.keys(TFWriter.FORBIDS).reduce((n, key, b) => n | (s.forbid.includes(key) ? 1 << b : 0), 0), true);
+      if (p.one_of) v.setUint32(o + 56, textAt(TFWriter.stepQuestion(s)), true);
+      out.set([flags, s.verb === 'race' ? race : attribute, s.top || 0, s.dest ? 1 : 0], o + 60);
       filter(o + 16, s.filter);
-      filter(o + 36, per && per.filter);
+      filter(o + 36, per ? per.filter : undefined);
     });
     return out;
   }
@@ -144,8 +158,8 @@ const GC = (() => {
       if (!r.program && TFWriter.rulesOf(r).length) { out.rules |= TFWriter.RULES.reduce((n, x, i) => n | (TFWriter.rulesOf(r).includes(x.key) ? 1 << i : 0), 0); continue; }
       const p = TFWriter.upgrade(card, r);
       if (!p || !WHEN[p.timing]) { bad('this effect does not work in the game yet'); continue; }
-      const clash = (t) => t === p.timing || SAME.some((group) => group.includes(t) && group.includes(p.timing));
-      if (p.timing !== 'always' && p.timing !== 'equipped' && moments.some(clash)) { bad('the game takes only one effect for the same moment'); continue; }
+      const clash = (t) => SAME.some((group) => t !== p.timing && group.includes(t) && group.includes(p.timing));
+      if (moments.some(clash)) { bad('the game cannot tell a Flip Summon from being flipped: one effect for both'); continue; }
       if (out.programs.length + (out.like ? 1 : 0) === EFFECTS) { bad(`the game takes at most ${EFFECTS} effects, a borrowed one included`); continue; }
       moments.push(p.timing);
       out.programs.push(p);
@@ -262,7 +276,7 @@ const GC = (() => {
       const found = effects(c.card, c.like);
       records.push([c, add(text(c.card.name, NAME_MAX), 2), add(text(c.card.description, TEXT_MAX), 2),
         add(gim(8, 4, 128, 64, dxt1(cutUp(c.picture, c.strip), 128, 64)), 16), add(dxt1(c.medium, 64, 64), 16),
-        found.programs.map((p) => add(encode(p, found.rules, slots, archetypes), 4)), found]);
+        found.programs.map((p) => add(encode(p, found.rules, slots, archetypes, (t) => add(text(t, 120), 2)), 4)), found]);
     }
     const out = new Uint8Array(at), v = new DataView(out.buffer), stat = (n) => (n < 0 ? 0x1FF : n / 10);
     out.set(new TextEncoder().encode('TFGC'));

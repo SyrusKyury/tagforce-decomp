@@ -487,7 +487,11 @@ int card_get_group_value_1983(int id)
     case 0x186A: return 255;
     case 0x1817: return 5;
     case 0x1983: return 255;
+#ifndef __MWERKS__
+    default: return host_card_counters(id) ? 255 : 0; /* the player's own cards */
+#else
     default: return 0;
+#endif
     }
 }
 

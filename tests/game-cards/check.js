@@ -211,9 +211,9 @@ const tests = {
     const hit = { timing: "normal_summon", action: "damage", n: 500 };
     const refused = [[new TextEncoder().encode("return {}"), /by hand/]];
     for (const [r, why] of refused) { const f = all(r); assert.deepStrictEqual([f.programs.length, f.problems.length], [0, 1]); assert.match(f.problems[0], why); }
-    assert.match(all(hit, { ...hit, timing: "summon" }).problems[0], /one effect for the same moment/);
-    for (const [a, b] of [["summon", "flipped"], ["ignition", "quick"], ["to_graveyard", "destroyed_battle"], ["attacks", "attacks"]]) {
-      assert.match(all({ ...hit, timing: a }, { ...hit, timing: b }).problems[0], /same moment/, a + b);
+    assert.match(all({ ...hit, timing: "summon" }, { ...hit, timing: "flipped" }).problems[0], /Flip Summon/);
+    for (const [a, b] of [["ignition", "quick"], ["to_graveyard", "destroyed_battle"], ["attacks", "attacks"]]) {
+      assert.deepStrictEqual(all({ ...hit, timing: a }, { ...hit, timing: b }).problems, [], a + b);
     }
     const four = ["normal_summon", "ignition", "attacks", "standby"].map((timing) => ({ ...hit, timing }));
     assert.deepStrictEqual(all(...four).problems, []);
@@ -236,7 +236,7 @@ const tests = {
     assert.deepStrictEqual([g.e.host_card_program_at(FREE[6], 0), g.e.host_card_program_at(OLD[0], 0)], [0, 0]);
     assert.deepStrictEqual([n, FREE[6]].map((k) => g.e.card_get_attribute(k)), [1, 0]);      // Effect Monster, Normal Monster
     const view = new DataView(file.buffer, file.byteOffset), at = view.getUint32(16 + 24, true);   // the first program of the first card
-    for (const [where, byte] of [[0, 0], [0, 6], [0, 21], [0, 11], [12, 3], [13, 7], [63, 8], [2, 0], [2, 4], [3, 7], [6, 3], [56, 0], [56, 21], [56, 18], [58, 9], [72, 64]]) {
+    for (const [where, byte] of [[0, 0], [0, 6], [0, 30], [0, 11], [12, 3], [13, 7], [60, 3], [61, 2], [71, 8], [2, 0], [2, 4], [3, 8], [6, 4], [64, 0], [64, 36], [64, 18], [66, 9], [80, 64], [127, 2]]) {
       const bad = file.slice(); bad[at + where] = byte;
       assert.strictEqual(start(bad).e.host_card_slot(n), -1, "byte " + where + " = " + byte);
     }
@@ -333,7 +333,7 @@ const tests = {
     assert.match(why(monster(2, 3, { ...fusion, materials: [{ named: "me.77" }, {}] })), /me\.77 is not among the installed/);
     assert.match(why(monster(1, 3)), /never be Summoned/);
     assert.match(why(monster(1, 3, { ...own, consume: "send_to_graveyard" })), /cannot be sent to the Graveyard/);
-    assert.match(GC.effects({ scripts: [["effect-a.lua", lua({ timing: "on_attack", action: "destroy_attacker" })], ["effect-b.lua", lua({ timing: "activate", action: "draw", n: 1 })]] }).problems[0], /same moment/);
+    assert.deepStrictEqual(GC.effects({ scripts: [["effect-a.lua", lua({ timing: "on_attack", action: "destroy_attacker" })], ["effect-b.lua", lua({ timing: "activate", action: "draw", n: 1 })]] }).problems, []);
   },
   "a damaged file adds nothing or stays inside itself"() {
     const small = GC.build([list[0]]);

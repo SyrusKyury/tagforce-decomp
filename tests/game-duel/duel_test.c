@@ -275,6 +275,7 @@ static void activate(int p, int z)
     settle();
 }
 
+static int battle_end = 1;
 static int new_target;                                             /* the attack goes on after its target has left */
 /* The monster in zone z of p attacks zone tz (-1 the player): the game's steps from the declaration to the end of the battle. */
 static void battle(int p, int z, int tz)
@@ -301,7 +302,8 @@ static void battle(int p, int z, int tz)
         duel_0883F174(p);
     }
     settle();
-    check("the battle ends", duel_w_0891960C, 1);
+    check("the battle ends", duel_w_0891960C, battle_end);
+    battle_end = 1;
 }
 
 /* A Spell from the hand, or a Set card, is activated. */
@@ -369,18 +371,6 @@ static void end_phase(int p)
     check("the End Phase goes on", duel_w_08919600, 2);
 }
 
-/* The number of the card in a slot of the file, from the engine's side. */
-static int card(int slot)
-{
-    int id;
-
-    for (id = 4007; id < 6958; id++)
-        if (host_card_slot(id) == slot) return id;
-    say("FAIL no card in slot "); number(slot); say("\n");
-    stop();
-    return 0;
-}
-
 enum { DAMAGE, DAMAGE_PER_GRAVE, DRAW_ANY_SUMMON, LP_BATTLE, DRAW_OPTIONAL, DESTROY_ALL, MANUAL_DAMAGE, ALWAYS, PLAIN, TWO, DESTROY_ONE, BANISH_ONE, BOUNCE, BOOST,
        ATTACKS, TO_GRAVE, STANDBY, FLIPPED, COST_LIFE, COST_DISCARD, COST_TRIBUTE, COST_OPTIONAL, COST_BOOST, DESTROY_ST, REVIVE, SEARCH,
        ALL, PIERCING, DIRECT, BATTLE_PROOF, EFFECT_PROOF, UNTARGETABLE, CANNOT_ATTACK, BORROWED, LEVEL_8,
@@ -389,7 +379,24 @@ enum { DAMAGE, DAMAGE_PER_GRAVE, DRAW_ANY_SUMMON, LP_BATTLE, DRAW_OPTIONAL, DEST
        NO_POSITION, NO_TRIBUTE_SUMMON, NO_TRIBUTE, NO_BANISH, NO_SPELLS, NO_TRAPS, NO_CONTROL, NO_DAMAGE,
        THREE, IF_TWO, DESTROY_STRONG, DESTROY_PAIR, MILL, BANISH_GRAVE, RECYCLE, DISCARD_RANDOM, RECOVER, CALL_TWO, TURN_ALL, TURN_DOWN, TURN_UP, TAKE, WEAKEN,
        AURA, AURA_RULE, PAY_GRAVE, PAY_FIELD, PAY_TRIBUTE, DISCARDED, MILLED, DESTROY_ATTACKERS, BANISH_COUNT,
-       DESTROYED_ANY, DESTROYED_EFF, AT_END, KEEP_ATK, COIN, DIE, GUARD, TO_ZERO, DOUBLE, HALVE };
+       DESTROYED_ANY, DESTROYED_EFF, AT_END, KEEP_ATK, COIN, DIE, GUARD, TO_ZERO, DOUBLE, HALVE,
+       STOP_ATTACK, STOP_BATTLE, STOP_SUMMON, STOP_KEEP, SILENCE, CHANGE, TOKENS, CHARGE, SPEND, FORBID, UNHURT, LOOK, SORT, TOP_TWO, TO_TOP, LEAVES, BATTLER,
+       WATCHER, LIBRARY, TARGETED, DRAWN, ONE_OF, IF_DID, TWICE, WEAR, EXCHANGE, KEEP_IT, GIFT, FROM_EXTRA, THEY_CHOOSE, PHASES, LONER };
+
+/* The number of the card in a slot of the file, from the engine's side. */
+static int card(int slot)
+{
+    int id;
+
+    if (slot >= STOP_ATTACK) slot = slot - STOP_ATTACK + 48;       /* the second file of cards.js: 120 cards do not hold them all */
+
+    for (id = 4007; id < 6958; id++)
+        if (host_card_slot(id) == slot) return id;
+    say("FAIL no card in slot "); number(slot); say("\n");
+    stop();
+    return 0;
+}
+
 
 /* A stand-in for an effect of the game, in the last place of its table of effects by hand. */
 #define DONOR 4078
@@ -1200,6 +1207,394 @@ static void programs(void)
     }
 }
 
+int duel_can_special_summon(unsigned int p);                      /* a Normal Summon, by what it asks */
+int duel_phase_ok2(unsigned int p);                                /* a Special Summon */
+int duel_can_attack(unsigned int p, int z, int arg);
+int duel_field_level(unsigned int p, int z);
+int duel_slot_e68a0(unsigned int p, int z);
+int duel_0886BCDC(void);                                           /* the game looks again at what is negated */
+int duel_hand_locked(unsigned int p);
+int duel_field_attr_is(unsigned int p, int z, int attribute);
+unsigned int duel_field_type(unsigned int p, int z);
+int duel_088D1858(DuelAct *a, unsigned int p, int z);              /* back to the hand */
+int duel_088D1684(DuelAct *a, unsigned int p, int z, int flags);   /* banished */
+void duel_088CB400(unsigned int p, DuelCard *c, int a);            /* from the Graveyard */
+void duel_slot_effect_add(unsigned int p, int z, int kind, unsigned short src, unsigned short arg);
+int duel_088C5510(unsigned int p, int n, int f);                   /* draw */
+
+/* What happens between two actions: the checks of the game until nothing changes. */
+static void calm(void)
+{
+    int n;
+
+    duel_w_0891961C = 1;
+    for (n = 0; n < 20 && (duel_0886BCDC() || duel_088C3F80()); n++) {
+        settle();
+        duel_w_0891961C = 1;
+    }
+    settle();
+}
+static int set_trap(int z, int id) { on_field(0, z, id); duel.players[0].field[z].faceup = 0; respond = z; return id; }
+
+/* The primitives of docs/custom-card-primitives.md. */
+static void primitives(void)
+{
+    DuelStats st;
+    int id, a, b, z, n;
+
+    begin("P01 the attack is negated, and then a card is drawn");
+    set_trap(6, card(STOP_ATTACK));
+    on_field(1, 2, OLD);
+    duel.turn_player = 1;
+    battle(1, 2, -1);
+    check("answered", responded, 1);
+    check("no damage", LP(0), 8000);
+    check("the attacker stays", FIELD(1, 2), OLD);
+    check("a card", duel.players[0].n_hand, 1);
+    end();
+
+    begin("P02 the Battle Phase ends");
+    set_trap(6, card(STOP_BATTLE));
+    on_field(1, 2, OLD);
+    duel.turn_player = 1;
+    battle_end = 12;                                               /* the step after the Battle Phase */
+    battle(1, 2, -1);
+    check("answered", responded, 1);
+    check("no damage", LP(0), 8000);
+    end();
+
+    begin("P03 a Summon is negated");
+    set_trap(6, card(STOP_SUMMON));
+    duel.turn_player = 1;
+    summon(1, 3, OLD);
+    check("answered", responded, 1);
+    check("the monster", FIELD(1, 3), 0);
+    check("their Graveyard", duel.players[1].n_grave, 1);
+    end();
+
+    begin("P03 a Summon of its own from the hand is negated too");
+    set_trap(6, card(STOP_SUMMON));
+    duel.turn_player = 1;
+    own_way(1, in_hand(1, card(LONER)));
+    check("answered", responded, 1);
+    check("the monster", monsters(1), 0);
+    check("their Graveyard", duel.players[1].n_grave, 1);
+    end();
+
+    begin("P04 an activation is negated without destroying");
+    set_trap(6, card(STOP_KEEP));
+    duel.turn_player = 1;
+    z = play(1, card(CONTINUOUS));
+    check("answered", responded, 1);
+    check("the card stays", FIELD(1, z), card(CONTINUOUS));
+    end();
+
+    begin("P05 the effects of a monster are negated until the end of the turn");
+    ready(SILENCE);
+    on_field(1, 0, card(AURA));
+    in_grave(1, OLD);
+    check("before", attack_of(1, 0), 1100);
+    activate(0, 0);
+    calm();
+    check("nothing any more", attack_of(1, 0), 1000);
+    duel_effects_tick();
+    calm();
+    check("next turn", attack_of(1, 0), 1100);
+    end();
+
+    begin("P06 level, attribute and type");
+    ready(CHANGE);
+    activate(0, 0);
+    duel_field_stats(0, 0, &st);
+    check("level", duel_field_level(0, 0), 7);
+    check("attribute", duel_field_attr_is(0, 0, 3), 1);
+    n = duel_field_type(0, 0);
+    duel_effects_tick();
+    check("level next turn", duel_field_level(0, 0), 4);
+    check("attribute next turn", duel_field_attr_is(0, 0, 3), 0);
+    check("the type stays", duel_field_type(0, 0), n);
+    check("and is not the printed one", n != (int)card_get_type(card(CHANGE)), 1);
+    end();
+
+    begin("P07 two Tokens");
+    ready(TOKENS);
+    activate(0, 0);
+    check("monsters", monsters(0), 3);
+    for (z = 1; z < 5; z++) {
+        if (FIELD(0, z) == 0) continue;
+        duel_field_stats(0, z, &st);
+        check("ATK", st.atk, 700);
+        check("DEF", st.def, 300);
+        check("level", duel_field_level(0, z), 3);
+        check("Defense Position", duel.players[0].field[z].pos != 0, 1);
+        check("face-up", duel.players[0].field[z].faceup != 0, 1);
+    }
+    end();
+
+    begin("P08 counters: put, counted for ATK");
+    ready(CHARGE);
+    activate(0, 0);
+    check("counters", duel_slot_e68a0(0, 0), 2);
+    check("ATK", attack_of(0, 0), 1200);
+    end();
+
+    begin("P08 counters: a condition and a cost, beside another effect by hand");
+    id = ready(SPEND);
+    activate(0, 0);
+    check("the only one that can", duel_slot_e68a0(0, 0), 3);
+    check("the first is used up, the second is not", duel_0886AE08(0, 0, id), 1);
+    activate(0, 0);
+    check("paid", duel_slot_e68a0(0, 0), 1);
+    check("drawn", duel.players[0].n_hand, 1);
+    check("both are used up", duel_0886AE08(0, 0, id), 0);
+    end();
+
+    begin("P10 what a player cannot do, until the end of the next turn");
+    ready(FORBID);
+    on_field(1, 1, OLD);
+    check("Special Summon before", duel_phase_ok2(1), 1);
+    activate(0, 0);
+    for (n = 0; n < 2; n++) {
+        check("Special Summon", duel_phase_ok2(1), 0);
+        check("Normal Summon", duel_can_special_summon(1), 0);
+        for (a = 0; a < HOST_FORBID_DRAW; a++) check("forbidden", host_forbidden(1, a), 1);
+        check("not the other player", duel_phase_ok2(0), 1);
+        duel_effects_tick();
+    }
+    check("then again", duel_phase_ok2(1), 1);
+    check("the draw", duel.players[1].flags & 1, 1);
+    end();
+
+    begin("P10 no battle damage in this turn");
+    ready(UNHURT);
+    on_field(1, 1, OLD);
+    activate(0, 0);
+    duel.turn_player = 1;
+    battle(1, 1, 0);
+    check("LP", LP(0), 8000);
+    check("the monster is destroyed", FIELD(0, 0), 0);
+    end();
+
+    begin("P11 a look at the hand and at the top of the deck");
+    ready(LOOK);
+    in_hand(1, OLD);
+    activate(0, 0);
+    check("two cards in the list", listed, 2);
+    check("the deck", duel.players[1].n_d, 10);
+    check("the hand is hidden again", duel_hand_locked(1), 0);
+    end();
+
+    begin("P12 the top cards in another order");
+    ready(SORT);
+    a = CARD_UID(duel.players[0].zone_d[0]); b = CARD_UID(duel.players[0].zone_d[1]); n = CARD_UID(duel.players[0].zone_d[2]);
+    choice_list = 1;
+    activate(0, 0);
+    check("the second is first", CARD_UID(duel.players[0].zone_d[0]), b);
+    check("the third is second", CARD_UID(duel.players[0].zone_d[1]), n);
+    check("the first is third", CARD_UID(duel.players[0].zone_d[2]), a);
+    end();
+
+    begin("P12 only from the top cards");
+    ready(TOP_TWO);
+    a = CARD_UID(duel.players[0].zone_d[0]);
+    activate(0, 0);
+    check("two of ten", duel.players[0].n_hand, 2);
+    check("the top one", CARD_UID(duel.players[0].hand[0]) == a || CARD_UID(duel.players[0].hand[1]) == a, 1);
+    end();
+
+    begin("P12 on top of the deck");
+    ready(TO_TOP);
+    in_grave(0, OLD);
+    a = CARD_UID(duel.players[0].grave[0]);
+    activate(0, 0);
+    check("it is there", CARD_UID(duel.players[0].zone_d[0]), a);
+    check("eleven cards", duel.players[0].n_d, 11);
+    end();
+
+    begin("P13 when it leaves the field, and when it is banished");
+    id = card(LEAVES);
+    {
+        DuelAct t = { 0 };
+
+        t.id = OLD; t.player = 1;
+        on_field(0, 0, id); on_field(0, 1, id);
+        duel_088D1858(&t, 0, 0);
+        settle();
+        check("back to the hand", LP(0), 8100);
+        duel_088D1684(&t, 0, 1, 0);
+        settle();
+        check("banished: both, one after the other", LP(0), 9200);
+        in_grave(0, id);
+        duel_088CB400(0, &duel.players[0].grave[duel.players[0].n_grave - 1], 0);
+        settle();
+        check("banished from the Graveyard: only that", LP(0), 10200);
+    }
+    end();
+
+    begin("P13 when it inflicts battle damage, and when it destroys a monster");
+    id = card(BATTLER);
+    on_field(0, 1, id);
+    battle(0, 1, -1);
+    check("a card", duel.players[0].n_hand, 1);
+    check("not the other", LP(0), 8000);
+    end();
+    begin("P13 by battle");
+    on_field(0, 1, id); on_field(1, 1, card(DISCARDED));
+    duel.players[0].field[1].effects = 0;
+    duel_slot_effect_add(0, 1, 3, card(PLAIN), 500);
+    battle(0, 1, 1);
+    check("the monster is gone", FIELD(1, 1), 0);
+    check("recovered", LP(0), 8500);
+    check("and a card for the damage", duel.players[0].n_hand, 1);
+    end();
+
+    begin("P13 when the opponent Summons");
+    on_field(0, 1, card(WATCHER));
+    summon(0, 2, OLD);
+    check("not the own", FIELD(0, 2), OLD);
+    duel.turn_player = 1;
+    summon(1, 2, OLD);
+    check("theirs", FIELD(1, 2), 0);
+    end();
+
+    begin("P13 P09 a Continuous Spell: a counter for every Spell, and an effect by hand");
+    on_field(0, 5, card(LIBRARY));
+    play(0, card(QUICK));
+    check("one", duel_slot_e68a0(0, 5), 1);
+    duel.turn_player = 1;
+    play(1, card(QUICK));
+    check("two", duel_slot_e68a0(0, 5), 2);
+    duel.turn_player = 0;
+    n = LP(1);
+    activate(0, 5);
+    check("damage for them", LP(1), n - 600);
+    end();
+
+    begin("P13 when an effect chooses it");
+    on_field(0, 0, card(TARGETED));
+    on_field(1, 0, card(KEEP_IT));
+    duel.turn_player = 1;
+    activate(1, 0);
+    check("LP", LP(0) + LP(1), 16700);
+    end();
+
+    begin("P13 when it is drawn");
+    duel.players[0].zone_d[0].id = card(DRAWN);
+    duel.list[CARD_UID(duel.players[0].zone_d[0])].id = card(DRAWN);
+    duel_088C5510(0, 1, 1);
+    settle();
+    check("LP", LP(0), 8900);
+    check("it is in the hand", duel.players[0].n_hand, 1);
+    end();
+
+    begin("P14 one of three: yes to the first");
+    ready(ONE_OF);
+    answer = 1;
+    activate(0, 0);
+    check("asked", asked, 1);
+    check("damage", LP(1), 7900);
+    check("no more", LP(0), 8000);
+    end();
+    begin("P14 no to two of them");
+    ready(ONE_OF);
+    activate(0, 0);
+    check("asked", asked, 2);
+    check("drawn", duel.players[0].n_hand, 1);
+    check("no damage", LP(1), 8000);
+    end();
+
+    begin("P15 if you do");
+    ready(IF_DID);
+    on_field(1, 0, OLD);
+    activate(0, 0);
+    check("drawn", duel.players[0].n_hand, 1);
+    end();
+
+    begin("P16 two effects for the same moment");
+    summon(0, 2, card(TWICE));
+    check("own LP", LP(0), 8100);
+    check("their LP", LP(1), 7800);
+    summon(0, 3, card(TWICE));
+    check("again", LP(1), 7600);
+    end();
+
+    begin("P17 a monster as equipment");
+    ready(WEAR);
+    a = on_field(1, 0, OLD);
+    choice = 16;
+    activate(0, 0);
+    check("it left their field", FIELD(1, 0), 0);
+    for (z = 5; z < 10 && CARD_UID(duel.players[0].field[z].card) != a; z++) ;
+    check("it is an equipment", z < 10, 1);
+    check("ATK", attack_of(0, 0), 1600);
+    calm();
+    check("it stays", attack_of(0, 0), 1600);
+    duel_088D1438(0, z, 1, OLD);
+    settle();
+    check("without it", attack_of(0, 0), 1000);
+    end();
+
+    begin("P18 two monsters change sides");
+    ready(EXCHANGE);
+    a = on_field(1, 0, OLD);
+    b = CARD_UID(duel.players[0].field[0].card);
+    choice = 16;
+    activate(0, 0);
+    calm();
+    check("theirs here", zone_of(0, a) >= 0, 1);
+    check("this one there", zone_of(1, b) >= 0, 1);
+    duel_effects_tick();
+    calm();
+    check("for good", zone_of(0, a) >= 0 && zone_of(1, b) >= 0, 1);
+    end();
+
+    begin("P18 control for as long as it stays");
+    ready(KEEP_IT);
+    a = on_field(1, 0, OLD);
+    choice = 16;
+    activate(0, 0);
+    calm();
+    duel_effects_tick();
+    calm();
+    check("still here", zone_of(0, a) >= 0, 1);
+    end();
+
+    begin("P20 a Special Summon to the other field, in Defense");
+    ready(GIFT);
+    in_hand(0, OLD);
+    activate(0, 0);
+    check("their field", monsters(1), 1);
+    for (z = 0; z < 5 && FIELD(1, z) == 0; z++) ;
+    check("Defense Position", duel.players[1].field[z].pos != 0, 1);
+    end();
+
+    begin("P19 from the extra deck");
+    ready(FROM_EXTRA);
+    in_extra(0, OLD);
+    activate(0, 0);
+    check("extra deck", duel.players[0].n_18, 0);
+    check("Graveyard", duel.players[0].n_grave, 1);
+    end();
+
+    begin("P21 the opponent chooses");
+    ready(THEY_CHOOSE);
+    on_field(1, 0, OLD); on_field(1, 1, OLD);
+    activate(0, 0);
+    check("one is left", monsters(1), 1);
+    end();
+
+    begin("P09 the phases of both players");
+    on_field(0, 1, card(PHASES));
+    standby(0);
+    check("not in the own Standby Phase", LP(0), 8000);
+    standby(1);
+    check("in the opponent's", LP(0), 8100);
+    end_phase(1);
+    end_phase(0);
+    check("both End Phases", LP(0), 8300);
+    end();
+}
+
 static void more(void)
 {
     DuelStats st;
@@ -1763,6 +2158,8 @@ static void disc(void)
     int_id[OLD - 4000] = 2479;                                      /* the last row, so that the tables have their size */
     prop[2479].unk0 = OLD; prop[2479].atk = 120; prop[2479].def = 80; prop[2479].in_game = 1;
     prop[2479].kind = 1; prop[2479].level = 4; prop[2479].type = 1;
+    int_id[0x14F9 - 4000] = 2478;                                   /* the Token */
+    prop[2478].unk0 = 0x14F9; prop[2478].in_game = 1; prop[2478].kind = 3; prop[2478].level = 1; prop[2478].type = 2; prop[2478].attribute = 9;
     card_db_ptr->prop = prop; card_db_ptr->index = index_; card_db_ptr->password = password; card_db_ptr->sort = sort;
     card_db_ptr->genre = genre; card_db_ptr->int_id = int_id; card_db_ptr->top = top;
     card_db_ptr->name = card_db_ptr->desc = card_db_ptr->dlg_text = (unsigned char *)blank;
@@ -1779,7 +2176,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    tests();
+    if (stack[0] > 2) primitives(); else tests();                   /* duel_test SECOND_FILE 2 */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

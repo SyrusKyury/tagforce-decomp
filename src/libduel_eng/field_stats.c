@@ -539,7 +539,7 @@ void duel_field_stats(unsigned int p, int z, DuelStats *st)
         sp = src & 0xFF;
         sz = src >> 8 & 0xFF;
 #ifndef __MWERKS__
-        if ((kind == 2 || kind == 3) && host_card_slot(src) >= 0) { /* the player's own cards, include/host_effects.h */
+        if ((kind == 2 || kind == 3) && !HOST_IS_CHANGE(arg) && host_card_slot(src) >= 0) { /* the player's own cards, include/host_effects.h */
             if (arg & HOST_BOOST_DEF) {
                 def_eff += HOST_BOOST_POINTS(arg);
             } else {

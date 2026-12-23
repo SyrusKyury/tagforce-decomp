@@ -58,6 +58,11 @@ unsigned int duel_field_controller(unsigned int p, int z, int arg)
         unsigned int src = ef->src;
 
         e = ef->next;
+#ifndef __MWERKS__
+        if ((ef->kind & 0xF) == 3 && HOST_IS_CHANGE(ef->arg) && (ef->arg >> 8 & 0xF) == HOST_CHANGE_CONTROL && host_card_slot(src) >= 0) {
+            cur = ef->arg & 1; /* for as long as the monster stays, by a card of the player */
+        }
+#endif
         switch (ef->kind & 0xF) {
         case 1:
             if (arg != 0) {

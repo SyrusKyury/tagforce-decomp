@@ -3,6 +3,9 @@
 /* Which effect entries still apply: an entry placed by a card counts while the card stays on the
    field and is not negated; bit count; card lists by zone kind. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 int field_get_card(unsigned int, int);
 int card_get_prop5_hi(int);
@@ -206,6 +209,11 @@ int duel_card_e3070(int id)
     case 0x1A38:
         return 1;
     }
+#ifndef __MWERKS__
+    if (host_card_when(id, HOST_MOMENT_ACTIVATED, HOST_WHEN_THEY_TRY)) {
+        return 1; /* the player's own cards */
+    }
+#endif
     return 0;
 }
 

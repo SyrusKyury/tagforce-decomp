@@ -3,6 +3,9 @@
    announce, costs, targets still legal (and the cards that negate the link because of its target),
    the card's own step machine (duel_0884EC10), then the cards that react to the resolution. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 extern unsigned int duel_turn_player;
 extern unsigned int duel_view_player;
@@ -439,6 +442,14 @@ int duel_08850F44(void)
                     }
                 }
             }
+#ifndef __MWERKS__
+            if (!a->b4_1) { /* the player's own cards, include/host_effects.h */
+                if (a->b3_4 == 0 && card_get_type(a->id) == 0x16) {
+                    host_watch(HOST_MOMENT_SPELL, a->player | (unsigned int)a->uid << 16);
+                }
+                host_targeted(a);
+            }
+#endif
             if (!a->b4_1 && !(a->b4_5 && a[1].id == 0x1975) && a->n_targets != 0) {
                 unsigned int q2;
                 int z2;

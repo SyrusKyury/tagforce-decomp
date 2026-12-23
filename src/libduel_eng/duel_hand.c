@@ -204,6 +204,9 @@ void duel_088CACF0(unsigned int p, DuelCard *c, int n)
     ev.opp = p ^ ((n & 1) > 0);
     ev.zone = 0xF;
     duel_cmd((p ? 0x8000 : 0) | 0x33, 0xB, n, CARD_UID(*c));
+#ifndef __MWERKS__
+    host_banished(c, *(unsigned int *)&ev); /* the player's own cards */
+#endif
     duel_088AFD5C(0x1E, ev);
 }
 

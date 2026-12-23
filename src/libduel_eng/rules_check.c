@@ -246,6 +246,11 @@ int duel_no_1a1b(unsigned int p)
 
 int duel_can_special_summon(unsigned int p)
 {
+#ifndef __MWERKS__
+    if (host_forbidden(p, HOST_FORBID_NORMAL_SUMMON)) { /* the player's own cards */
+        return 0;
+    }
+#endif
     if (duel.players[p & 1].flags >> 21 & 1) {
         return 0;
     }
@@ -275,6 +280,11 @@ int duel_can_special_summon(unsigned int p)
 
 int duel_phase_ok(unsigned int p)
 {
+#ifndef __MWERKS__
+    if (host_forbidden(p, HOST_FORBID_NORMAL_SUMMON)) { /* the player's own cards */
+        return 0;
+    }
+#endif
     if (duel.players[p & 1].flags >> 21 & 1) {
         return 0;
     }
@@ -289,6 +299,11 @@ int duel_phase_ok(unsigned int p)
 
 int duel_can_set(unsigned int p)
 {
+#ifndef __MWERKS__
+    if (host_forbidden(p, HOST_FORBID_SPECIAL_SUMMON)) { /* the player's own cards */
+        return 0;
+    }
+#endif
     if (duel.players[p & 1].flags >> 22 & 1) {
         return 0;
     }

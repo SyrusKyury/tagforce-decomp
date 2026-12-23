@@ -51,18 +51,20 @@ other. Every place that names cards uses the same filter.
 
 | | |
 |---|---|
-| **When: monsters** | Normal Summoned; Summoned in any way; flipped face-up; attacks; destroyed (by battle or by an effect), only by battle, only by an effect; sent to the Graveyard; discarded; sent from the deck to the Graveyard; in your Standby Phase; in your End Phase; once per turn in your Main Phase, or in both players' turns; as long as it is face-up |
-| **When: Spells and Traps** | activated; the opponent attacks, Summons, activates a card (Traps); as long as it is on the field (Continuous and Field Spells); for the monster it is equipped to |
-| **Condition** | at least or at most N cards that fit a filter, in any zones of a side; the life points of a side |
-| **Cost** | life points (never the last ones); discard, Tribute, banish from your Graveyard or send from your field cards that fit a filter; the card itself |
+| **When: monsters** | Normal Summoned; Summoned in any way; flipped face-up; attacks; destroyed (by battle or by an effect), only by battle, only by an effect; sent to the Graveyard; discarded; sent from the deck to the Graveyard; leaves the field; banished; inflicts battle damage to the opponent; destroys a monster by battle; another monster is Summoned; a Spell resolves; chosen by an effect; drawn; in the Standby or End Phase of either player; once per turn in your Main Phase, or in both players' turns; as long as it is face-up |
+| **When: Spells and Traps** | activated; the opponent attacks, Summons, would Summon, activates a card (Traps). Cards that stay on the field: the phases, Summons, Spells, once per turn by hand; as long as it is on the field (Continuous and Field Spells); for the monster it is equipped to |
+| **Condition** | at least or at most N cards that fit a filter, in any zones of a side; the life points of a side; the counters on the card |
+| **Cost** | life points (never the last ones); discard, Tribute, banish from your Graveyard or send from your field cards that fit a filter; the card itself; counters on it |
 | **Luck** | a coin (it happens on heads), or a die (on a chosen result or higher). The game shows the throw |
 | **Actions on a player** | damage, gain life points, draw, send cards from the top of the deck to the Graveyard. The amount can be multiplied by the number of cards that fit a filter |
-| **Actions on cards** | destroy, banish, send to the Graveyard, return or add to the hand, return to the deck, Special Summon, change the battle position, turn face-down or face-up, take control until the end of the turn |
+| **Actions on cards** | destroy, banish, send to the Graveyard, return or add to the hand, return to the deck, Special Summon, change the battle position, turn face-down or face-up, take control, exchange control, negate their effects, put or remove counters, equip a monster to this one, change Level, attribute or type |
 | **Actions on ATK and DEF** | add or take points, become a value, double, halve; until the end of the turn or while the monster stays on the field |
 | **Rules** | any rule of the table below, for as long as the card is face-up or given to monsters until the end of the turn |
-| **Only Spells and Traps** | negate the activation (a Spell or Trap is destroyed too); Fusion Summon; Ritual Summon |
+| **The duel** | Tokens, end the Battle Phase, prohibitions for a player, look at a hand or the top of a deck, put the top of a deck in order |
+| **Only Spells and Traps** | negate the attack, the Summon, or the activation (the card is destroyed too, if you want); Fusion Summon; Ritual Summon |
 | **Which cards** | you choose 1 to 5, all that fit, 1 to 5 at random, this card, the attacking or Summoned monster, the equipped monster |
 | **Filter** | Monster, Spell or Trap; Normal, Effect, Fusion, Ritual; icon of a Spell or Trap; attribute; type; level range; ATK and DEF ranges; archetype; one card by name or number; face-up or face-down; Attack or Defense Position; not this card |
+| **Between actions** | one after the other; "and if you do"; or the player chooses one of them |
 | **You can** | the game asks the person; the computer player decides by the game's own rules |
 
 An effect for both players' turns can start in your Main Phase and answer what the opponent does: an attack, a Summon, a card. The game asks
@@ -71,25 +73,7 @@ it does for its own cards. It does not work while damage is calculated.
 
 The test duels of the editor's page play only the simplest of these effects; the others they accept and skip.
 
-### What an effect cannot do
-
-Compared with the script functions of [EDOPro](https://projectignis.github.io/scrapi-book/api/namespaces/Duel.html), the engine of the
-editor has no primitive for these. A card that needs one of them cannot be made yet.
-
-| Missing | Examples |
-|---|---|
-| Counters | put, remove or count Spell Counters and others |
-| Tokens | create monster tokens |
-| Changes of level, attribute or type | "this card becomes a DARK monster" |
-| Negating an attack or a Summon; negating effects without destroying | "negate the attack", "its effects are negated" |
-| Phases and turns | skip a phase, end the Battle Phase, "in your opponent's Standby Phase" |
-| Limits on a player | cannot Special Summon, cannot activate cards, cannot attack this turn as a whole |
-| Deck order and hidden cards | look at the top cards, put them back in order, excavate, look at a hand |
-| Moments | leaves the field, is banished, is chosen as a target, a battle begins or deals damage, a card is drawn |
-| A choice between effects, or "if you do" | "choose 1 of these effects" |
-| Cards as equipment or Xyz-like material | equip a monster to another |
-| Two effects for the same moment on one card | see below |
-| Scripts written by hand | the game runs only the choices of the editor |
+The complete list, with what is still missing, is in [custom-card-primitives.md](custom-card-primitives.md).
 
 ### Rules and rarity
 
@@ -118,9 +102,8 @@ The editor suggests archetypes while you type; any other name makes a new one.
   its own effects do not know the archetype. `duel/content/patch-js/card_writer.js` has both lists.
 - An archetype of your own never includes a card of the game. A single one can be a material, by its number.
 
-Not yet: scripts written by hand. A card has one effect for the same moment. The game cannot tell
-some moments apart, so these pairs do not fit on one card: Normal Summoned and Summoned in any way, once per turn and in both players' turns, flipped and Summoned in any way,
-destroyed by battle and sent to the Graveyard, "destroyed" and any of the other ways of leaving. A Spell or Trap has one effect for its activation. A card with an effect for being flipped is a Flip monster for the game's other cards.
+A card can have more effects for the same moment: triggers follow each other, for the others the game asks which one. Only *Summoned in any way*
+and *flipped* do not go together. A card with an effect for being flipped is a Flip monster for the game's other cards.
 
 ### Borrowing the effect of a card of the game
 

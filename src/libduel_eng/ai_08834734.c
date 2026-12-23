@@ -2,6 +2,9 @@
 /* Steps of the computer player's actions (duel_w_08919644 is the step, duel_w_08919638 cleared
    when the action is done). */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 extern unsigned int duel_w_0891964C;   /* player acting */
 extern int duel_w_08919650;
@@ -231,6 +234,11 @@ unsigned int duel_08834A84(int id, unsigned int p, int i)
     if (!card_is_monster(id) && duel_slot_has_effect(0, 0xB, 0x1407)) {
         r &= ~0x88;
     }
+#ifndef __MWERKS__
+    if (!card_is_monster(id) && host_forbidden(p, HOST_FORBID_SPELL_TRAP)) {
+        r &= ~8;
+    }
+#endif
     return r;
 }
 
@@ -385,6 +393,11 @@ unsigned int duel_08835274(int id, unsigned int p, int z)
     if (!card_is_monster(id) && duel_slot_has_effect(0, 0xB, 0x1407)) {
         r &= ~8;
     }
+#ifndef __MWERKS__
+    if (!card_is_monster(id) && host_forbidden(p, HOST_FORBID_SPELL_TRAP)) {
+        r &= ~8;
+    }
+#endif
     return r;
 }
 
