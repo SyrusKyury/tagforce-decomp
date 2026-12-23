@@ -401,7 +401,7 @@ enum { DAMAGE, DAMAGE_PER_GRAVE, DRAW_ANY_SUMMON, LP_BATTLE, DRAW_OPTIONAL, DEST
        AURA, AURA_RULE, PAY_GRAVE, PAY_FIELD, PAY_TRIBUTE, DISCARDED, MILLED, DESTROY_ATTACKERS, BANISH_COUNT,
        DESTROYED_ANY, DESTROYED_EFF, AT_END, KEEP_ATK, COIN, DIE, GUARD, TO_ZERO, DOUBLE, HALVE,
        STOP_ATTACK, STOP_BATTLE, STOP_SUMMON, STOP_KEEP, SILENCE, CHANGE, TOKENS, CHARGE, SPEND, FORBID, UNHURT, LOOK, SORT, TOP_TWO, TO_TOP, LEAVES, BATTLER,
-       WATCHER, LIBRARY, TARGETED, DRAWN, ONE_OF, IF_DID, TWICE, WEAR, EXCHANGE, KEEP_IT, GIFT, FROM_EXTRA, THEY_CHOOSE, PHASES, LONER, HAND_DRAW, HAND_SUMMON, HAND_QUICK, GRAVE_BACK, GRAVE_SPELL, PILES, FLUFFY, MAKE_TWO, MAKE_FOR_THEM, MAKE_LOST };
+       WATCHER, LIBRARY, TARGETED, DRAWN, ONE_OF, IF_DID, TWICE, WEAR, EXCHANGE, KEEP_IT, GIFT, FROM_EXTRA, THEY_CHOOSE, PHASES, LONER, HAND_DRAW, HAND_SUMMON, HAND_QUICK, GRAVE_BACK, GRAVE_SPELL, PILES, FLUFFY, MAKE_TWO, MAKE_FOR_THEM, MAKE_LOST, UPKEEP_DISCARD, UPKEEP_LIFE };
 
 /* The number of the card in a slot of the file, from the engine's side. */
 static int second;                                                 /* the second file of cards.js: 120 cards do not hold them all */
@@ -1411,6 +1411,28 @@ static void tokens(void)
     check("the other monster", FIELD(1, 3), OLD);
     check("Graveyard", duel.players[1].n_grave, 0);
     check("it was there: its effect is theirs", LP(1), 8150);
+    end();
+
+    begin("P26 only a cost: discard 1 card in the End Phase");
+    ready(UPKEEP_DISCARD);
+    in_hand(0, OLD); in_hand(0, OLD);
+    end_phase(1);
+    check("not in the opponent's", duel.players[0].n_hand, 2);
+    end_phase(0);
+    check("hand", duel.players[0].n_hand, 1);
+    check("Graveyard", duel.players[0].n_grave, 1);
+    end_phase(0);
+    end_phase(0);
+    check("with an empty hand nothing happens", duel.players[0].n_hand, 0);
+    check("it stays on the field", FIELD(0, 0), card(UPKEEP_DISCARD));
+    end();
+
+    begin("P26 only a cost: life points in every Standby Phase");
+    ready(UPKEEP_LIFE);
+    standby(0);
+    check("LP", LP(0), 7300);
+    standby(1);
+    check("LP in the other turn", LP(0), 6600);
     end();
 
     begin("P07 a Token that is not installed");

@@ -37,7 +37,9 @@ def copy_pages(out):
         shutil.copy(source, out / source.name)
     sample = base64.b64encode((HERE / "sample.tfcards").read_bytes()).decode()
     sheet = base64.b64encode((HERE / "card_sheet.png").read_bytes()).decode()
-    (out / "card_sheet.js").write_text(f'var TF_SHEET = "{sheet}";\n', encoding="ascii")
+    filters = HERE / "filter_icons.png"                  # made by tools/filter_icons.py from a disc; without it most filters have only words
+    filters = base64.b64encode(filters.read_bytes()).decode() if filters.exists() else ""
+    (out / "card_sheet.js").write_text(f'var TF_SHEET = "{sheet}";\nvar TF_FILTERS = "{filters}";\n', encoding="ascii")
     api = (HERE.parents[1] / "lua" / "api" / "lua_api.json").read_text(encoding="utf-8")
     (out / "lua_api.js").write_text(f"var TF_LUA_API = {api.strip()};\n", encoding="utf-8")
     (out / "sample_cards.js").write_text(f'var TF_SAMPLE = "{sample}";\n', encoding="ascii")

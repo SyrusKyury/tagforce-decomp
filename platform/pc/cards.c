@@ -125,7 +125,7 @@ static int step_ok(const u8 *s, int when, u32 size)
     int passive = when == HOST_WHEN_ALWAYS || when == HOST_WHEN_EQUIPPED;
     int amount = (short)rd16(s + 8);
 
-    if (verb < 1 || verb > HOST_VERB_LAST || s[1] > HOST_SIDE_BOTH || pick > HOST_PICK_EQUIPPED || s[3] > 5 || s[5] > HOST_SIDE_BOTH
+    if (verb < 1 || (verb > HOST_VERB_LAST && verb != HOST_VERB_NOTHING) || s[1] > HOST_SIDE_BOTH || pick > HOST_PICK_EQUIPPED || s[3] > 5 || s[5] > HOST_SIDE_BOTH
         || (s[6] > 127 && s[6] != HOST_ZONE_COUNTERS) || s[7] > 7 || (s[4] & ~zones) != 0 || !filter_ok(s + 16) || !filter_ok(s + 36)
         || amount < -10000 || amount > 10000 || s[60] > 127 || s[62] > 20 || s[63] > 1 || (rd32(s + 56) != 0 && !text_ok(rd32(s + 56), size)))
         return 0;
@@ -146,7 +146,7 @@ static int step_ok(const u8 *s, int when, u32 size)
         return when == HOST_WHEN_THEY_ATTACK;
     case HOST_VERB_NEGATE_SUMMON:
         return when == HOST_WHEN_THEY_TRY;
-    case HOST_VERB_END_BATTLE: case HOST_VERB_LOOK_HAND:
+    case HOST_VERB_END_BATTLE: case HOST_VERB_LOOK_HAND: case HOST_VERB_NOTHING:
         return 1;
     case HOST_VERB_DAMAGE: case HOST_VERB_GAIN_LP: case HOST_VERB_DRAW: case HOST_VERB_MILL:
         return amount > 0;
@@ -282,7 +282,7 @@ static const char *problem(u32 size)
 
     if (size < HEADER_BYTES || memcmp(file, "TFGC", 4) != 0)
         return "not a card file";
-    if (rd32(file + 4) != 15)
+    if (rd32(file + 4) != 16)
         return "made for another version";
     n = rd32(file + 8);
     if (n < 1 || n > HOST_CARDS_MAX || size < HEADER_BYTES + n * RECORD_BYTES + 4 * ARCHETYPES)

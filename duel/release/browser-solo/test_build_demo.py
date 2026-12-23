@@ -77,6 +77,12 @@ class BuildDemoTests(unittest.TestCase):
             self.assertIn("_" + name, ",".join(check_solo.WEB_FLAGS))
             self.assertIn(name, script)
 
+    def test_the_icons_of_the_filters_come_from_a_disc(self):
+        import subprocess
+        import sys
+        done = subprocess.run([sys.executable, str(build_demo.HERE.parents[2] / "tools" / "filter_icons.py"), "selftest"], capture_output=True, text=True)
+        self.assertEqual((done.returncode, done.stdout), (0, "ok\n"), done.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

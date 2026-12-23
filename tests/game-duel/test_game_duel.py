@@ -22,7 +22,7 @@ class GameDuelTests(unittest.TestCase):
                 if NEEDED:
                     self.fail("node, or gcc and ld for i386, is missing")
                 self.skipTest("NOT RUN: node, or gcc and ld for i386, is missing")
-            for part, scenarios in (([], 120), (["2"], 47), (["3"], 14)):     # two files: one has room for 120 cards
+            for part, scenarios in (([], 120), (["2"], 49), (["3"], 14)):     # two files: one has room for 120 cards
                 with self.subTest(part=part):
                     subprocess.run([node, str(HERE / "cards.js"), str(cards), *part], check=True)
                     done = subprocess.run([str(program), str(cards), *part], capture_output=True, text=True, timeout=120)

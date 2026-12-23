@@ -176,6 +176,8 @@ const more = [
   monster(1, 0, 4, prog("ignition", [{ verb: "token", token: "t.fluffy", count: 2, position: "defense" }])),
   monster(1, 0, 4, prog("ignition", [{ verb: "token", token: "t.fluffy", count: 1, dest: "opponent" }, { verb: "destroy", side: "opponent", from: ["monster"], pick: "all", filter: { named: "t.fluffy" } }])),
   monster(1, 0, 4, prog("ignition", [{ verb: "token", token: "t.none", count: 1 }])),
+  monster(1, 0, 4, prog("end_phase", [{ verb: "nothing" }], { cost: { kind: "discard", n: 1 } })),
+  monster(1, 0, 4, prog("standby", [{ verb: "nothing" }], { cost: { kind: "life", n: 700 }, turn: "both" })),
 ];
 more.forEach(({ head, list, token, id, archetypes = [] }) => {
   const type = ["", "monster", "spell", "trap"][head[0]], subtype = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]];

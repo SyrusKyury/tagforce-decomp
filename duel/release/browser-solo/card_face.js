@@ -3,10 +3,10 @@
  *   ready                      resolves when the graphics are there
  *   draw(canvas, c, picture)   c: a decoded card (or one in that shape), picture: an image or null. Units: the 108 x 154 of a card on the
  *                              game's screen, with everything where the game puts it (src/BOOT/cardlist.c, card_draw_card)
- *   icon(set, key)             a small element for an option; set: "race", "attribute", "type", "subtype", "category", "level", "word"; null: it has none
+ *   icon(set, key)             a small element for an option; set: "race", "attribute", "type", "subtype", "category", "frame", "level", "word", "filter"; null: it has none
  *
  * The graphics are card_sheet.png (TF_SHEET, base64, written by build_demo.py): six card frames and the icons of Yu-Gi-Oh! GX Tag Force,
- * (c) Konami, ripped by Phongpon. */
+ * (c) Konami, ripped by Phongpon. Those of the filters are filter_icons.png (TF_FILTERS), which tools/filter_icons.py makes; it can be missing. */
 "use strict";
 const TFFace = (() => {
   const W = 108, H = 154, SCALE = 3, SHEET = [790, 154], ICONS = [666, 0], CELL = 17;
@@ -15,33 +15,56 @@ const TFFace = (() => {
   const ATTRIBUTE = ["light", "dark", "water", "fire", "earth", "wind"], SUBTYPE = ["counter", "field", "equip", "continuous", "quick-play", "ritual"];
   // the place of each frame in the sheet, and a color for the time without it
   const FRAMES = { normal: [0, "#c99e3e"], effect: [1, "#c97533"], ritual: [2, "#4695ca"], spell: [3, "#31a888"], trap: [4, "#c5629c"], fusion: [5, "#9d5eba"], token: [0, "#96979c"] };
-  // moments, results and kinds for which the game has a fitting icon: [set, key]
-  const LIKE = { always: ["subtype", "continuous"], equipped: ["subtype", "equip"], quick: ["subtype", "quick-play"], ritual: ["subtype", "ritual"], on_activation: ["subtype", "counter"],
-    negate: ["subtype", "counter"], destroy_spell_trap: ["attribute", "spell"] };
-  let sheet = null, sheetUrl = "";
+  // moments, actions, zones, rules, filters and kinds for which the sheet has a fitting icon: [set, key]
+  const SPELL = ["attribute", "spell"], TRAP = ["attribute", "trap"], COUNTER = ["subtype", "counter"], STAR = ["level", "star"], CARD = ["frame", "normal"];
+  const LIKE = { always: ["subtype", "continuous"], equipped: ["subtype", "equip"], quick: ["subtype", "quick-play"], from_hand_quick: ["subtype", "quick-play"], ritual: ["subtype", "ritual"],
+    on_activation: COUNTER, negate: COUNTER, negate_attack: COUNTER, negate_summon: COUNTER, disable: COUNTER, spell: SPELL, spell_trap: SPELL, destroy_spell_trap: SPELL,
+    unaffected_by_spells: SPELL, unaffected_by_traps: TRAP, spell_counter: SPELL, equip: ["subtype", "equip"], fusion: ["frame", "fusion"], fusion_material: ["frame", "fusion"],
+    token: ["frame", "token"], monster: CARD, destroy_monster: CARD, any_summon: CARD, level: STAR, lv: STAR, attribute: ["attribute", "light"], race: ["race", "dragon"], type: ["race", "dragon"] };
+  let sheet = null, sheetUrl = "", filtersUrl = "";
   const ready = (async () => {
     const blob = new Blob([Uint8Array.from(atob(TF_SHEET), (c) => c.charCodeAt(0))], { type: "image/png" });
     sheet = await createImageBitmap(blob);
     sheetUrl = URL.createObjectURL(blob);
+    if (typeof TF_FILTERS === "string" && TF_FILTERS) { filtersUrl = "data:image/png;base64," + TF_FILTERS; }
   })();
 
   /* The place of an icon in the sheet, null when it has none. The rows are those of the game's own atlas (cardlist_rects). */
   function place(set, key) {
     const cell = (n) => [ICONS[0] + n % 7 * CELL, ICONS[1] + Math.floor(n / 7) * CELL, CELL, CELL];
     if (set === "race") { return RACE.includes(key) ? cell(RACE.indexOf(key)) : null; }
-    if (set === "subtype") { return SUBTYPE.includes(key) ? cell(21 + SUBTYPE.indexOf(key)) : null; }
+    if (set === "subtype") { return key === "normal" ? cell(27) : SUBTYPE.includes(key) ? cell(21 + SUBTYPE.indexOf(key)) : null; }
+    if (set === "frame" || set === "category" || (set === "type" && key === "monster")) {      // a whole card, small
+      const frame = FRAMES[key === "main" || key === "monster" ? "normal" : key];
+      return frame ? [111 * frame[0], 0, W, H] : null;
+    }
     if (set === "attribute" || (set === "type" && key !== "monster")) { return key === "spell" ? cell(34) : key === "trap" ? cell(40) : key === "divine" ? cell(41) : ATTRIBUTE.includes(key) ? cell(28 + ATTRIBUTE.indexOf(key)) : null; }
-    if (set === "category") { return key === "ritual" ? place("subtype", key) : null; }
     return set === "level" && key ? [ICONS[0] + 48, ICONS[1] + 120, 8, 8] : LIKE[key] ? place(...LIKE[key]) : null;
   }
 
-  function icon(set, key) {
-    const at = sheet && place(set, key);
-    if (!at) { return null; }
-    const e = document.createElement("i"), k = CELL / at[2];
+  /* The icon of a filter of the deck editor: 16x16, 8 in a row, in the order of TFWriter.GENRES from 1. */
+  function filterIcon(key) {
+    const n = TFWriter.GENRES.findIndex((g) => g.key === key) + 1;
+    if (!filtersUrl || !n) { return cut(LIKE[key], key); }
+    const e = document.createElement("i");
     e.className = "ico";
     e.setAttribute("aria-hidden", "true");
-    e.style.cssText = `background:url("${sheetUrl}") ${-at[0] * k}px ${-at[1] * k}px / ${SHEET[0] * k}px ${SHEET[1] * k}px no-repeat`;
+    e.style.cssText = `width:16px;height:16px;background:url("${filtersUrl}") ${-(n % 8) * 16}px ${-Math.floor(n / 8) * 16}px / 128px 80px no-repeat`;
+    return e;
+  }
+
+  function icon(set, key) {
+    return set === "filter" ? filterIcon(key) : cut([set, key], set === "word" ? key : "");
+  }
+
+  function cut(which, name) {
+    const at = sheet && which && place(...which);
+    if (!at) { return null; }
+    const e = document.createElement("i"), k = CELL / at[3], width = Math.round(at[2] * k);
+    e.className = "ico";
+    e.setAttribute("aria-hidden", "true");
+    e.style.cssText = `background:url("${sheetUrl}") ${-at[0] * k}px ${-at[1] * k}px / ${SHEET[0] * k}px ${SHEET[1] * k}px no-repeat`
+      + (width < CELL ? `;width:${width}px;margin:0 ${(CELL - width) / 2}px;image-rendering:auto` : "") + (name === "token" || which[1] === "token" ? ";filter:grayscale(1)" : "");
     return e;
   }
 

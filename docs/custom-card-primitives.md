@@ -37,6 +37,7 @@ that do the same.
 | P23 | An effect by hand while the card is in the hand, also as an answer in the other player's turn | `EFFECT_TYPE_IGNITION`, `EFFECT_TYPE_QUICK_O` with `LOCATION_HAND` | the list of such monsters (`card_is_in_group_1a60`), `duel_08834614` | done |
 | P24 | An effect by hand of a card in the Graveyard | `EFFECT_TYPE_IGNITION` with `LOCATION_GRAVE` | the list of the pile, as for `0x1A04` (`duel_08836370`) | done |
 | P25 | A Token as a card of its own: name, picture, text, archetypes, rules and effects | a Token card in the database | card category 9, the game's own mark for Tokens (`card_is_attribute9`) | done |
+| P26 | An effect that is only its cost, such as "in the End Phase: discard 1 card" | maintenance costs (`EFFECT_TYPE_FIELD` on a phase) | the cost of a trigger | done |
 
 ## Scripts written by hand (P22)
 
@@ -63,6 +64,7 @@ These are in EDOPro and not here. They need rules this game does not have, or we
 - Winning or losing the duel by an effect, extra Normal Summons, extra turns.
 - Counters with different names on the same card.
 - Effects of cards in the banished pile, the Deck or the Extra Deck; an effect of the Graveyard in the other player's turn.
+- What happens when a cost of P26 cannot be paid ("or destroy this card"): then nothing happens.
 - An effect that replaces another event (destroy this instead, banish instead of the Graveyard).
 - The effects of monsters as something a player cannot use (P10 covers Spells and Traps).
 

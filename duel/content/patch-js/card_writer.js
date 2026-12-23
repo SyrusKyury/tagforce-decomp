@@ -285,7 +285,8 @@
     forbid: { label: "A player cannot...", who: true },
     look_hand: { label: "Look at a hand", who: true },
     look_deck: { label: "Look at the top of a Deck", who: true, amount: { label: "Cards", low: 1, high: 10, step: 1, start: 3 } },
-    order: { label: "Put the top cards of a Deck in any order", who: true, amount: { label: "Cards", low: 2, high: 10, step: 1, start: 3 } }
+    order: { label: "Put the top cards of a Deck in any order", who: true, amount: { label: "Cards", low: 2, high: 10, step: 1, start: 3 } },
+    nothing: { label: "Nothing else: only the cost" }
   };
   var CONTINUOUS_VERBS = ["atk", "def", "rule"];
   var COST_KINDS = { none: { label: "Nothing" }, life: { label: "Pay life points", amount: points(500) },
@@ -447,13 +448,17 @@
     delete out.do[0].if_did;
     // these replace everything else the effect does
     for (k = 0; k < out.do.length; k++) {
-      if (out.do[k].verb === "fusion" || out.do[k].verb === "ritual") { out.do = [out.do[k]]; delete out.one_of; }
+      if (["fusion", "ritual", "nothing"].indexOf(out.do[k].verb) >= 0) { out.do = [out.do[k]]; delete out.one_of; delete out.do[0].if_did; }
     }
     if (!passive) {
       if (r.chance && r.chance.kind === "coin") { out.chance = { kind: "coin" }; }
       if (r.chance && r.chance.kind === "die") { out.chance = { kind: "die", min: whole(r.chance.min, 2, 6, 4) }; }
       c = r.cost || {};
       kind = programCosts(card, out.timing).indexOf(c.kind) >= 0 ? c.kind : "none";
+      if (out.do[0].verb === "nothing") {              // then there is a cost, and nothing for a coin to decide
+        delete out.chance;
+        if (kind === "none") { kind = "discard"; c = {}; }
+      }
       if (kind !== "none") {
         out.cost = { kind: kind };
         if (COST_KINDS[kind].amount) { out.cost.n = whole(c.n, COST_KINDS[kind].amount.low, COST_KINDS[kind].amount.high, COST_KINDS[kind].amount.start); }
@@ -557,6 +562,7 @@
   function stepWords(step, passive) {
     var v = VERBS[step.verb], who = step.side === "opponent" ? "your opponent" : step.side === "both" ? "each player" : "you", what;
     var per = step.per ? perWords(step.per) : "";
+    if (step.verb === "nothing") { return "nothing else"; }
     if (step.verb === "damage") { return "inflict " + step.n + " damage to " + who + per; }
     if (step.verb === "gain_lp") { return who + " gain" + (who === "you" ? "" : "s") + " " + step.n + " LP" + per; }
     if (step.verb === "draw") { return who + " draw" + (who === "you" ? "" : "s") + " " + step.n + " card" + (step.n > 1 ? "s" : "") + per; }
@@ -623,6 +629,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
         send_field: "send " + c.n + " of your " + filterWords(c.filter, c.n > 1, "") + " from the field to the Graveyard",
         counters: "remove " + c.n + " counter" + (c.n > 1 ? "s" : "") + " from this card" }[c.kind];
     }
+    if (program.do[0].verb === "nothing") { return text + ": " + (program.optional ? "you can " : "") + cost + "."; }
     steps = (program.one_of ? "one of these: " : "") + program.do.map(function (step, k) {
       return (k === 0 ? "" : program.one_of ? "; or " : step.if_did ? ", and if you do, " : ", then ") + stepWords(step, t.make === "continuous");
     }).join("");

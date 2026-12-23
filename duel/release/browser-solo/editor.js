@@ -23,10 +23,11 @@ const TFEditor = (() => {
   let host, card, scripts, art, isNew, ownId, dirty = false, timer = 0, next = 0;
 
   /* set: which icons (TFFace.icon) the values have. The button shows the chosen option with its icon where a browser can. */
+  const iconOrRoom = (set, value) => TFFace.icon(set, value) || make("i", { className: "ico" });
   const options = (select, list, chosen, set) => {
     // in a list where some have an icon the others keep its room, so that the words stay in line
     const some = set && list.some(([value]) => TFFace.icon(set, value));
-    const icons = (value) => (some ? [TFFace.icon(set, value) || make("i", { className: "ico" })] : []);
+    const icons = (value) => (some ? [iconOrRoom(set, value)] : []);
     select.replaceChildren(make("button", { type: "button" }, document.createElement("selectedcontent")),
       ...list.map(([value, label]) => make("option", { value, selected: value === chosen }, ...icons(value), label)));
   };
@@ -307,16 +308,17 @@ const TFEditor = (() => {
     e.dataset.part = part;
     return field(label, e);
   }
-  function tick(label, part, checked, set) {
+  function tick(label, part, checked, set, icons = []) {
     const e = make("input", { type: "checkbox", checked, onchange: () => set(e.checked) });
     e.dataset.part = part;
-    return make("label", { className: "check" }, e, label);
+    return make("label", { className: "check" }, e, ...icons, label);
   }
   /* Boxes for the values of a list; set() gets those that are ticked, in the order of the choices. */
-  function ticks(label, part, list, chosen, set) {
+  function ticks(label, part, list, chosen, set, icons = "word") {
+    const some = list.some(([key]) => TFFace.icon(icons, key));
     const box = make("fieldset", { className: "ticks" }, make("legend", { textContent: label }));
     list.forEach(([key, words]) => box.append(tick(words, `${part}.${key}`, (chosen || []).includes(key), (on) =>
-      set(list.map(([k]) => k).filter((k) => (k === key ? on : (chosen || []).includes(k)))))));
+      set(list.map(([k]) => k).filter((k) => (k === key ? on : (chosen || []).includes(k)))), some ? [iconOrRoom(icons, key)] : [])));
     return box;
   }
 
@@ -345,8 +347,8 @@ const TFEditor = (() => {
     add(control(s, "Face", part("face"), [["", "Any"], ["up", "Face-up"], ["down", "Face-down"]], f.face, (face) => put({ face })));
     add(control(s, "Battle position", part("position"), [["", "Any"], ["attack", "Attack"], ["defense", "Defense"]], f.position, (position) => put({ position })));
     box.append(grid);
-    if (kind === "monster" || kind === "") { box.append(ticks("Monster cards (none ticked: all)", part("monster"), TFWriter.MONSTER_KINDS.map((k) => [k, word(k)]), f.monster, (monster) => put({ monster }))); }
-    if (kind !== "monster") { box.append(ticks("Spell and Trap icons (none ticked: all)", part("spell"), TFWriter.SPELL_KINDS.map((k) => [k, word(k)]), f.spell, (spell) => put({ spell }))); }
+    if (kind === "monster" || kind === "") { box.append(ticks("Monster cards (none ticked: all)", part("monster"), TFWriter.MONSTER_KINDS.map((k) => [k, word(k)]), f.monster, (monster) => put({ monster }), "frame")); }
+    if (kind !== "monster") { box.append(ticks("Spell and Trap icons (none ticked: all)", part("spell"), TFWriter.SPELL_KINDS.map((k) => [k, word(k)]), f.spell, (spell) => put({ spell }), "subtype")); }
     box.append(tick("Not the card itself", part("other"), Boolean(f.other), (other) => put({ other })));
     if (f.archetype) { box.append(aboutArchetype(f.archetype)); }
     return box;
@@ -470,7 +472,7 @@ const TFEditor = (() => {
       const line = make("div", { className: "line" });
       line.append(control(s, "Cost", "cost.kind", kinds.map(([k, c]) => [k, c.label]), cost ? cost.kind : "none", (kind) => put({ cost: { kind } })));
       if (cost && TFWriter.COST_KINDS[cost.kind].amount) { line.append(numberField(TFWriter.COST_KINDS[cost.kind].amount.label, "cost.n", cost.n, TFWriter.COST_KINDS[cost.kind].amount, (n) => put({ cost: { ...cost, n } }))); }
-      out.push(line, luck);
+      out.push(line, ...(program.do[0].verb === "nothing" ? [] : [luck]));
       if (cost && TFWriter.COST_KINDS[cost.kind].filter) { out.push(filterBox(s, "cost.filter", "Which cards can pay", cost.filter, cost.kind === "tribute" ? "monster" : "", (filter) => put({ cost: { ...cost, filter } }))); }
     }
 
@@ -482,7 +484,7 @@ const TFEditor = (() => {
       }
       out.push(box);
     });
-    if (program.do.length < TFWriter.PROGRAM_STEPS && !program.do.some((x) => ["negate", "fusion", "ritual"].includes(x.verb))) {
+    if (program.do.length < TFWriter.PROGRAM_STEPS && !program.do.some((x) => ["negate", "fusion", "ritual", "nothing"].includes(x.verb))) {
       out.push(make("button", { type: "button", textContent: "Add an action", onclick: () => put({ do: [...program.do, { verb: passive ? "atk" : "draw" }] }) }));
     }
     if (TFWriter.canBeOptional(program.timing)) { out.push(tick("The player may choose not to", "optional", Boolean(program.optional), (optional) => put({ optional }))); }
@@ -497,7 +499,7 @@ const TFEditor = (() => {
     $("e-genres").replaceChildren(...TFWriter.GENRES.map((g) => {
       const e = make("input", { type: "checkbox", checked: chosen.includes(g.key), onchange: changed });
       e.dataset.genre = g.key;
-      return make("label", { className: "check" }, e, g.label);
+      return make("label", { className: "check" }, e, iconOrRoom("filter", g.key), g.label);
     }));
   }
   function suggestGenres() {
@@ -688,6 +690,7 @@ const TFEditor = (() => {
     $("e-message").textContent = $("e-art-note").textContent = "";
     delete $("e-cancel").dataset.sure;
     delete $("e-delete").dataset.sure;
+    delete $("e-clear").dataset.sure;
     $("e-more").open = $("e-files").open = false;
     $("editor").hidden = false;
     layout();
@@ -724,7 +727,13 @@ const TFEditor = (() => {
   $("e-art").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; setPicture(f); };
   $("e-art-remove").onclick = () => { art = null; $("e-art-remove").hidden = true; $("e-art-note").textContent = ""; changed(); };
   $("e-cancel").onclick = () => { if (!dirty || $("e-cancel").dataset.sure) { close(); } else { $("e-message").textContent = "Your changes are not saved. Press Cancel again to drop them."; $("e-cancel").dataset.sure = "1"; } };
-  $("editor").addEventListener("input", () => { delete $("e-cancel").dataset.sure; delete $("e-delete").dataset.sure; $("e-message").textContent = ""; });
+  $("editor").addEventListener("input", () => { delete $("e-cancel").dataset.sure; delete $("e-delete").dataset.sure; delete $("e-clear").dataset.sure; $("e-message").textContent = ""; });
+  /* Every field as for a new card. A card that was saved keeps its id, and stays as it is until the empty one is filled and saved. */
+  $("e-clear").onclick = () => {
+    if (dirty && !$("e-clear").dataset.sure) { $("e-message").textContent = "Press Clear again to empty every field."; $("e-clear").dataset.sure = "1"; return; }
+    open({ card: { id: isNew ? "custom.card" : card.id, name: "", type: "monster" }, scripts: [], art: null, isNew, donor: "" }, host);
+    if (!isNew) { dirty = true; $("e-message").textContent = "Emptied. The saved card changes only when you press Save card."; }
+  };
   $("e-delete").onclick = async () => {
     if (!$("e-delete").dataset.sure) { $("e-message").textContent = "Press Delete card again to delete it."; $("e-delete").dataset.sure = "1"; return; }
     await host.remove();

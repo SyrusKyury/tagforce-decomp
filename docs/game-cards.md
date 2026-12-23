@@ -60,6 +60,7 @@ other. Every place that names cards uses the same filter.
 | **Actions on cards** | destroy, banish, send to the Graveyard, return or add to the hand, return to the deck, Special Summon, change the battle position, turn face-down or face-up, take control, exchange control, negate their effects, put or remove counters, equip a monster to this one, change Level, attribute or type |
 | **Actions on ATK and DEF** | add or take points, become a value, double, halve; until the end of the turn or while the monster stays on the field |
 | **Rules** | any rule of the table below, for as long as the card is face-up or given to monsters until the end of the turn |
+| **Only a cost** | the action *Nothing else: only the cost*: for example discard 1 card in each of your End Phases. Without cards to pay nothing happens |
 | **The duel** | Tokens, end the Battle Phase, prohibitions for a player, look at a hand or the top of a deck, put the top of a deck in order |
 | **Only Spells and Traps** | negate the attack, the Summon, or the activation (the card is destroyed too, if you want); Fusion Summon; Ritual Summon |
 | **Which cards** | you choose 1 to 5, all that fit, 1 to 5 at random, this card, the attacking or Summoned monster, the equipped monster |
@@ -98,6 +99,9 @@ use up the 4 effects.
 | not Tributed for a Tribute Summon; not Tributed at all | the two checks for Tributes: Summons, and costs too |
 | not targeted, not destroyed by effects, not banished, control cannot change | the checks before an effect chooses or moves a monster |
 | unaffected by Spells, by Traps | the immunity of the game's own cards, such as Horus LV6: what these have, no more. An Equip Spell cannot give the first |
+
+The *Deck editor filters* show the icons of the game when `duel/release/browser-solo/filter_icons.png` is there. `python3 tools/filter_icons.py` makes it from your
+extracted disc; without the file only those that the card sheet has a similar icon for have one.
 
 The rarity is one of the game's four. The game keeps it in the card and the name has its color; cards of yours are not sold in packs.
 

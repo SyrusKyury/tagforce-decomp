@@ -1073,6 +1073,7 @@ static int host_step_ready(DuelAct *a, DuelAct *b, unsigned int p, const unsigne
     case HOST_VERB_NEGATE:
     case HOST_VERB_NEGATE_SUMMON:
     case HOST_VERB_FORBID:
+    case HOST_VERB_NOTHING:
         return 1;
     case HOST_VERB_NEGATE_ATTACK:
         return host_attack_on();
@@ -1987,6 +1988,7 @@ static int host_effect_resolve(DuelAct *a, int b)
     }
     switch (verb) {
     case 0:                                        /* a script that chooses no cards here */
+    case HOST_VERB_NOTHING:
         break;
     case HOST_VERB_FUSION:
         return duel_088A6F00(a, b);
