@@ -336,6 +336,181 @@ static inline int menu_opened(MenuWidget *w, int st)
     return 1;
 }
 
+#ifndef __MWERKS__
+/* ---- the mouse, for the port only (docs/features/F335/FEATURE.md, section 6.5) ---- */
+#include "host_pointer.h"
+
+#define MENU_BUTTON_W 60
+#define MENU_BUTTON_H 24
+#define MENU_ARROW_SIZE 12
+
+typedef struct MenuPlaces {            /* where menu_draw puts the things to click */
+    int x, y;                          /* first entry of the list, before item_x and item_y */
+    int step_x, step_y;                /* from one entry to the next; one of the two is 0 */
+    int shown;                         /* entries on the screen */
+} MenuPlaces;
+
+/* 1 when list entry `index` is disabled, by the same test as the pad. */
+static int menu_mouse_disabled(MenuWidget *w, int index)
+{
+    return (w->disabled >> (index & 31)) & 1;
+}
+
+/* The same geometry as menu_draw. */
+static void menu_mouse_places(MenuWidget *w, MenuPlaces *p)
+{
+    MenuItemDef *d = &w->def;
+    int room;
+
+    p->shown = w->style == 0 ? 0 : w->rows != 0 && w->rows < w->count ? w->rows : w->count;
+    p->step_x = w->style & 1 ? w->item_w : 0;
+    p->step_y = w->style != 0 && !(w->style & 1) ? w->item_h : 0;
+    p->x = d->x + d->pad_l + 4;
+    p->y = menu_cursor_y(&w->menu, d) + 1;
+    if (w->center) {
+        room = d->x + d->w - d->pad_r - 4 - p->x - p->step_x * p->shown;
+        if (p->step_x != 0 && room > 0)
+            p->x += room / 2;
+        room = d->y + d->h - d->pad_b - 4 - p->y - p->step_y * p->shown;
+        if (p->step_y != 0 && room > 0)
+            p->y += room / 2;
+    }
+}
+
+/* The list row (0 = first on the screen) under the pointer, or -1. A row reaches to the next one, so there is no gap between them. */
+static int menu_mouse_row(MenuWidget *w, const MenuPlaces *p)
+{
+    int x = p->x + (short)w->item_x, y = p->y + (short)w->item_y;
+
+    if (w->style & 1)
+        return host_pointer_grid(x, y, p->step_x, w->cursor_h, p->shown, 1);
+    return host_pointer_grid(x, y, w->cursor_w, p->step_y, 1, p->shown);
+}
+
+/* The button under the pointer (1 OK, 2 YES, 3 NO, 4 CANCEL), or 0. Only windows without a list answer with a button. */
+static int menu_mouse_button(MenuWidget *w, const MenuPlaces *p)
+{
+    int left = w->def.x + w->def.w / 2, middle = w->def.x + (w->def.w - MENU_BUTTON_W) / 2;
+    int first = w->buttons == 1 ? middle : left - (w->buttons == 4 ? 0x60 : 0x46);
+    int last = left + (w->buttons == 4 ? 0x24 : 10);
+    int y = p->y + 10;
+
+    if (w->style != 0 || w->buttons == 0 || w->buttons > 4)
+        return 0;
+    if (host_pointer_in(first, y, MENU_BUTTON_W, MENU_BUTTON_H))
+        return w->buttons < 3 ? 1 : 2;
+    if (w->buttons == 4 && host_pointer_in(middle, y, MENU_BUTTON_W, MENU_BUTTON_H))
+        return 3;
+    if (w->buttons != 1 && host_pointer_in(last, y, MENU_BUTTON_W, MENU_BUTTON_H))
+        return w->buttons == 3 ? 3 : 4;
+    return 0;
+}
+
+/* The scroll arrow under the pointer: 1 towards the start of the list, -1 towards the end, 0 none. */
+static int menu_mouse_arrow(MenuWidget *w, const MenuPlaces *p)
+{
+    int across = w->style & 1 ? p->y + (w->item_h >> 1) - MENU_ARROW_SIZE / 2 : p->x + (w->item_w >> 1) - MENU_ARROW_SIZE / 2;
+    int before = (w->style & 1 ? p->x : p->y) - w->arrow_off - MENU_ARROW_SIZE;
+    int after = (w->style & 1 ? p->x + p->step_x * p->shown : p->y + p->step_y * p->shown) + w->arrow_off;
+
+    if (w->style == 0 || w->rows == 0)
+        return 0;
+    if (w->scroll > 0 && host_pointer_in(w->style & 1 ? before : across, w->style & 1 ? across : before, MENU_ARROW_SIZE, MENU_ARROW_SIZE))
+        return 1;
+    if (w->scroll + w->rows < w->count
+        && host_pointer_in(w->style & 1 ? after : across, w->style & 1 ? across : after, MENU_ARROW_SIZE, MENU_ARROW_SIZE))
+        return -1;
+    return 0;
+}
+
+/* Scrolls the list towards its start (steps > 0) or its end, never past them. The cursor stays on its row, or moves to the nearest enabled
+   one when the list skips disabled entries. */
+static void menu_mouse_scroll(MenuWidget *w, int steps)
+{
+    int last = w->rows != 0 && w->rows < w->count ? w->count - w->rows : 0;
+    int scroll = w->scroll - steps;
+    int cursor = w->cursor;
+    int i;
+
+    if (scroll < 0)
+        scroll = 0;
+    if (scroll > last)
+        scroll = last;
+    if (scroll == w->scroll)
+        return;
+    if (w->skip_disabled && menu_mouse_disabled(w, scroll + cursor)) {
+        for (i = 1; i < w->rows; i++) {
+            if (cursor - i >= 0 && !menu_mouse_disabled(w, scroll + cursor - i)) {
+                cursor -= i;
+                break;
+            }
+            if (cursor + i < w->rows && !menu_mouse_disabled(w, scroll + cursor + i)) {
+                cursor += i;
+                break;
+            }
+        }
+        if (i >= w->rows)
+            return;
+    }
+    w->scroll = scroll;
+    w->cursor = cursor;
+    se_play(0x6212);
+}
+
+/* Hover, click and wheel on an open widget. Right clicks arrive as the cancel button. A widget with a pad of its own is left alone: the
+   module that replaced the pad decides, and calls this function when the player may act. Returns 1 when the widget was accepted. */
+int menu_mouse(MenuWidget *w)
+{
+    MenuPlaces p;
+    int row, button, arrow, steps, refused, click, changed = 0;
+
+    if (!host_pointer()->active || w->state != 3 || w->no_input || w->def.visible == 0 || w->draw_all != 0)
+        return 0;
+    menu_mouse_places(w, &p);
+    if (w->style != 0 && host_pointer()->wheel != 0 && host_pointer_in(w->def.x, w->def.y, w->def.w, w->def.h)) {
+        steps = host_pointer()->wheel;
+        host_pointer_take(HOST_POINTER_WHEEL);
+        menu_mouse_scroll(w, steps);
+    }
+    arrow = menu_mouse_arrow(w, &p);
+    if (arrow != 0) {
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+        if (host_pointer_take(HOST_POINTER_LEFT))
+            menu_mouse_scroll(w, arrow);
+        return 0;
+    }
+    row = menu_mouse_row(w, &p);
+    button = menu_mouse_button(w, &p);
+    if (row < 0 && button == 0)
+        return 0;
+    refused = row >= 0 && menu_mouse_disabled(w, w->scroll + row);
+    host_pointer_hint(refused ? HOST_HINT_REFUSED : HOST_HINT_CLICKABLE);
+    click = (host_pointer()->pressed & HOST_POINTER_LEFT) != 0;
+    if (host_pointer()->moved || click) {
+        if (row >= 0 && row != w->cursor && !(refused && w->skip_disabled)) {
+            w->cursor = row;
+            changed = 1;
+        }
+        if (button != 0 && button != w->button) {
+            w->button = button;
+            changed = 1;
+        }
+    }
+    if (changed && !click)             /* a click has its own sound */
+        se_play(0x6212);
+    if (w->accept_blocked || !host_pointer_take(HOST_POINTER_LEFT))
+        return 0;
+    if (refused) {
+        se_play(0x6215);
+        return 0;
+    }
+    se_play(0x6213);
+    w->accepted = 1;
+    w->state = 4;
+    return 1;
+}
+#endif
+
 static inline int menu_input(MenuWidget *w, PadState *pad)
 {
     unsigned int pressed;
@@ -343,6 +518,10 @@ static inline int menu_input(MenuWidget *w, PadState *pad)
     unsigned char bits, b, nb;
     int i, k, n, style;
 
+#ifndef __MWERKS__
+    if (w->pad == 0 && menu_mouse(w))
+        return -1;
+#endif
     pressed = pad->b.trig;
     accept = region_pick_value(0);
     if (pressed & region_pick_value(1)) {
