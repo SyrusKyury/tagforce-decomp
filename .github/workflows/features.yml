@@ -1,5 +1,7 @@
 name: Features
 # All issue writes use trusted main, never code from a contributor PR.
+# There is no trigger for merged PRs: GitHub blocks pull_request_target in public repositories by default since 2026-12-02.
+# Every run looks for the merges itself. A task PR always adds its handoff under docs/features/, so its merge starts the push run.
 on:
   push:
     branches: [main]
@@ -8,9 +10,6 @@ on:
     types: [opened, labeled, unlabeled, reopened, closed, assigned, unassigned]
   issue_comment:
     types: [created]
-  pull_request_target:
-    types: [closed]
-    branches: [main]
   schedule:
     - cron: "23 */3 * * *"
   workflow_dispatch:
@@ -24,11 +23,9 @@ concurrency:
 jobs:
   reconcile:
     if: >-
-      (github.event_name != 'issue_comment' || github.event.comment.body == '/claim' || github.event.comment.body == '/release') &&
+      (github.event_name != 'issue_comment' || startsWith(github.event.comment.body, '/claim') || startsWith(github.event.comment.body, '/release')) &&
       (github.event_name != 'issues' || startsWith(github.event.issue.title, 'Feature: ') ||
-       contains(github.event.issue.labels.*.name, 'feature-task')) &&
-      (github.event_name != 'pull_request_target' ||
-       (github.event.pull_request.merged && startsWith(github.event.pull_request.head.ref, 'feature/')))
+       contains(github.event.issue.labels.*.name, 'feature-task'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

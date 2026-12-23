@@ -5,6 +5,7 @@ Stdlib only. The mutating reconcile command runs from trusted main and uses
 GITHUB_TOKEN. Issue text is data, never executed. No automatic PR merge.
 """
 import argparse
+import base64
 import csv
 import hashlib
 import io
@@ -425,11 +426,21 @@ def check_authority(api, branch, body, author, plans):
             raise PlanError(f"{task}: dependency {dep} not accepted")
 
 
-def accept_merged(api, event, plans, issues):
+def contract_at_merge(api, feature, task, commit):
+    """Fingerprint the task had in the plan of the merge commit; None when it was not planned there.
+
+    The body of a merged PR can still be edited, so it does not prove which contract was implemented.
+    """
+    try:
+        file = api.call("GET", f"/contents/{FEATURES}/{feature}/WORKPACKAGES.csv?ref={commit}")
+        plan = parse_plan(feature, base64.b64decode(file["content"]).decode("utf-8"))
+    except (PlanError, TypeError, KeyError, ValueError):
+        return None
+    return contract_fingerprints(plan).get(task)
+
+
+def accept_merged(api, pr, plans, issues):
     """Accept only a merged, correctly assigned task PR with accepted dependencies."""
-    pr = event.get("pull_request", {})
-    if not pr.get("merged") or not pr.get("head", {}).get("ref", "").startswith("feature/"):
-        return
     task, number = task_ref(pr["head"]["ref"], pr.get("body"))
     feature = TASK.fullmatch(task)[1]
     package = plans.get(feature, {}).get(task)
@@ -441,12 +452,9 @@ def accept_merged(api, event, plans, issues):
         raise PlanError(f"{task}: task issue mismatch")
     fingerprints = contract_fingerprints(plans[feature])
     require_contract(pr.get("body"), fingerprints[task])
-    if issue_contract(issue) != fingerprints[task]:
+    if (issue_contract(issue) != fingerprints[task]
+            or contract_at_merge(api, feature, task, pr["merge_commit_sha"]) != fingerprints[task]):
         raise PlanError(f"{task}: merged against a stale task contract")
-    if "feature-task-accepted" in labels(issue):
-        return
-    if issue["state"] != "open":
-        raise PlanError(f"{task}: merged while task was closed")
     if pr["user"]["login"] not in assignees(issue):
         raise PlanError(f"{task}: merged PR author not assigned; maintainer review required")
     accepted = {p for p in package.dependencies if (dep := find_marked(issues, task_marker(p)))
@@ -457,10 +465,35 @@ def accept_merged(api, event, plans, issues):
     set_closed(api, issue)
 
 
+def accept_all_merged(api, plans, issues):
+    """Accept the merged PRs of the tasks that are open and assigned.
+
+    Merges are looked up instead of received as events: a missed, delayed or blocked workflow run is
+    made good by the next one. A PR that cannot be accepted is a warning, so that it neither hides the
+    others nor makes every later run fail.
+    """
+    waiting = {task.id for packages in plans.values() for task in packages.values()
+               if (issue := find_marked(issues, task_marker(task.id))) and issue["state"] == "open"
+               and assignees(issue) and "feature-task-accepted" not in labels(issue)}
+    if not waiting:
+        return
+    merged = [pr for pr in api.pages("/pulls?state=closed&base=main")
+              if pr.get("merged_at") and pr["head"]["ref"].removeprefix("feature/") in waiting
+              and pr["head"]["ref"].startswith("feature/")]
+    for pr in sorted(merged, key=lambda pr: pr["merged_at"]):
+        try:
+            task = pr["head"]["ref"].removeprefix("feature/")
+            if "feature-task-accepted" not in labels(find_marked(issues, task_marker(task))):
+                accept_merged(api, pr, plans, issues)
+        except PlanError as error:
+            print(f"::warning::PR #{pr['number']} does not accept its task: {error}")
+
+
 def handle_comment(api, event, plans, issues):
     """Handle exact /claim or /release commands on generated task issues."""
     comment = event.get("comment", {})
-    command = comment.get("body", "").strip()
+    # Only the first line counts: apps that comment for a person may add a signature below it.
+    command = (comment.get("body", "").strip().splitlines() or [""])[0].strip()
     if command not in ("/claim", "/release"):
         return
     issue = next((i for i in issues if i["number"] == event.get("issue", {}).get("number")), None)
@@ -557,11 +590,11 @@ def reconcile(api, plans, event):
                        for task in packages.values()}
         active.append((root, packages, task_issues))
 
-    # Process events only after all contracts and acceptances reflect trusted main.
-    # A stale task merge must not prevent the revised status from being published.
+    # Accept merges and handle claims only after all contracts reflect trusted main.
+    # A refused claim must not prevent the task states from being published.
     error = None
+    accept_all_merged(api, plans, issues)
     try:
-        accept_merged(api, event, plans, issues)
         handle_comment(api, event, plans, issues)
     except PlanError as exception:
         error = exception

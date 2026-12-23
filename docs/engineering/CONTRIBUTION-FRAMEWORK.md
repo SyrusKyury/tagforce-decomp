@@ -115,7 +115,7 @@ blocked and not-yet-published tasks use distinct states. The square links to its
 details. The map is a read-only projection of the plan and bot-managed issue state;
 there is no additional manifest, manual publication, or per-task design approval.
 
-- `feature-task-ready`: all dependencies accepted. Comment exactly `/claim` on the task issue.
+- `feature-task-ready`: all dependencies accepted. Comment `/claim` on the task issue, alone on the first line.
 - `feature-task-claimed`: assigned by the bot; only the assigned contributor should implement.
 - `feature-task-blocked`: at least one dependency has not been accepted.
 - `feature-task-accepted`: reviewed and accepted; downstream tasks can start.
@@ -194,8 +194,12 @@ It can also be started manually in Actions. It creates missing labels, reconcile
 requests and tasks and updates ready/blocked states. It uses issue markers and stable IDs,
 so rerunning it does not duplicate work. Review failures in the Actions log; rerun after fixing
 the cause. An acceptance label for a premature final request is removed, with review state restored.
-The workflow is independent of the existing W-item progress site. If concurrent events
-are coalesced by GitHub, rerun the missed merged-PR workflow (or have the maintainer
-record acceptance after review); contributors can repeat an unprocessed claim comment.
+The workflow is independent of the existing W-item progress site. Merged task PRs are not
+received as events: every run looks for them, so a missed run is made good by the next push,
+issue change or scheduled run. A merge that cannot be accepted is a warning in the Actions log
+with its reason. The plan of the merge commit must hold the current contract, so editing the
+body of an old PR does not accept a revised task. To take an acceptance back without revising
+the plan, remove the label, reopen the issue and unassign it. Contributors can repeat an
+unprocessed claim comment.
 A scheduled reconciliation refreshes ready/blocked states and missing issues.
 See [the feature index](../features/README.md) for the live issue dashboard.
