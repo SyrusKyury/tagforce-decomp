@@ -144,6 +144,13 @@ int duel_088369D8(unsigned int p)
             return 0;
         }
     }
+#ifndef __MWERKS__
+    for (i = 0; i < 5; i++) {          /* the player's own cards */
+        if (host_slot_rule(p, i, HOST_RULE_MUST_ATTACK) && duel_can_attack_any(p, i, 1)) {
+            return 0;
+        }
+    }
+#endif
     for (i = 0; i < 5; i++) {
         if (duel_slot_e8170(p, i, 0x16BF) && duel_can_attack_any(p, i, 1)) {
             return 0;
@@ -185,6 +192,11 @@ int duel_08836C98(unsigned int p, int z)
     if (duel_slot_e8170(p, z, 0x16BF)) {
         return 0;
     }
+#ifndef __MWERKS__
+    if (host_slot_rule(p, z, HOST_RULE_MUST_ATTACK)) { /* the player's own cards */
+        return 0;
+    }
+#endif
     if (duel_slot_e8170(p, z, 0x1A79) &&
         *(unsigned int *)((char *)&duel.players[0].field[0].link + (p & 1) * 0xFAC + z * 20)) {
         return 0;

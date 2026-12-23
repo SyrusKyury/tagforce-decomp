@@ -41,6 +41,9 @@ unsigned int duel_slot_immunity(unsigned int p, int z)
     if (host_slot_rule(p, z, HOST_RULE_UNAFFECTED_BY_SPELLS)) { /* the player's own cards */
         return 3;
     }
+    if (host_slot_rule(p, z, HOST_RULE_UNAFFECTED_BY_OPPONENT)) {
+        r |= 2;
+    }
 #endif
     if (!(duel.players[p & 1].field[z].flags >> 5 & 1) && !(duel.players[p & 1].field[z].flags >> 1 & 1)) {
         switch (id) {
@@ -118,6 +121,11 @@ unsigned int duel_slot_ref(unsigned int p, int z)
             return 3;
         }
     }
+#ifndef __MWERKS__
+    if (host_slot_rule(p, z, HOST_RULE_UNAFFECTED_BY_OPPONENT)) {
+        return 2;
+    }
+#endif
     return 0;
 }
 
@@ -130,6 +138,12 @@ int duel_slot_ref_immune(unsigned int p, int z, int opp)
    effects in the spell/trap zones by the effect immunity). */
 int duel_act_immune(DuelAct *a, unsigned int p, int z)
 {
+#ifndef __MWERKS__
+    if (a->id != 0 && card_is_monster(a->id) && z < 5 && a->uid != CARD_UID(duel.players[p & 1].field[z].card) && /* the player's own cards */
+        (host_slot_rule(p, z, HOST_RULE_UNAFFECTED_BY_MONSTERS) || (p != a->player && host_slot_rule(p, z, HOST_RULE_UNAFFECTED_BY_OPPONENT)))) {
+        return 1;
+    }
+#endif
     if (card_get_type(a->id) == 0x17) {
         return duel_slot_ref_immune(p, z, p != a->player);
     }

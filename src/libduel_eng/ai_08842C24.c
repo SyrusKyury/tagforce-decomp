@@ -2,6 +2,9 @@
 // @data 0x08907E18-0x08907E38
 /* Computer player: steps of the standby, main and battle phases (duel_w_08919600 / duel_w_08919618). */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 extern unsigned int duel_turn_player;
 extern unsigned int duel_turn;
@@ -106,6 +109,11 @@ int duel_08842D98(void)
     case 1:
         duel_w_08919600++;
     case 2:
+#ifndef __MWERKS__
+        if (host_more_summons(p)) {    /* the player's own cards */
+            return 0;
+        }
+#endif
         if (duel_player_type[p] == 1) {
             if (duel_08805248() != 0) {
                 duel_w_08919600 = 0x1E;

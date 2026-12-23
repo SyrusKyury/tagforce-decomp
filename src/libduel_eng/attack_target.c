@@ -109,6 +109,9 @@ int duel_can_attack_target(unsigned int p, int z, unsigned int q, int i, int arg
         }
     }
 #ifndef __MWERKS__
+    if (host_slot_rule(p, z, HOST_RULE_ATTACKS_ALL) && host_attacked(p, z, CARD_UID(duel.players[q & 1].field[i].card))) {
+        return 0;
+    }
     n = 0;
     for (j = 0; j <= 4; j++) { /* the player's own cards */
         n += host_slot_rule(q, j, HOST_RULE_ATTACKED_FIRST) != 0;

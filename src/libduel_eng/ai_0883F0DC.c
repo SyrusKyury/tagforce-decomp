@@ -2,6 +2,9 @@
 // @rodata 0x08907C90-0x08907CB4
 /* Duel events run by the computer player: step tables and card checks. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 extern int (*duel_ev_funcs[])();   /* 0x089124AC; each step takes the player */
 extern unsigned int duel_w_0891960C;
@@ -232,7 +235,11 @@ int duel_0883F3A0(void)
         duel_w_08919600--;
         return 0;
     case 6:
+#ifndef __MWERKS__
+        duel_088C5510(p, host_draws(p), 0); /* the player's own cards */
+#else
         duel_088C5510(p, 1, 0);
+#endif
         duel_w_08919600++;
         return 0;
     case 7:

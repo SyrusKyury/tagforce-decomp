@@ -298,7 +298,11 @@ int duel_08869ACC(DuelAct *a, int b)
             if (duel_can_place_st(a->player, a->id) == 0) {
                 return 0;
             }
+#ifndef __MWERKS__
+            if (duel_turn_player != a->player && !host_card_rule(a->id, HOST_RULE_FROM_HAND)) { /* the player's own cards */
+#else
             if (duel_turn_player != a->player) {
+#endif
                 return 0;
             }
             if (duel_count_active(0x1390) != 0) {
@@ -306,6 +310,9 @@ int duel_08869ACC(DuelAct *a, int b)
             }
         } else {
             ok = 0;
+#ifndef __MWERKS__
+            ok = host_card_rule(a->id, HOST_RULE_FROM_HAND); /* the player's own cards */
+#endif
             if (duel_can_place_st(a->player, a->id) == 0) {
                 return 0;
             }
@@ -341,7 +348,11 @@ int duel_08869ACC(DuelAct *a, int b)
         if (duel.players[a->player & 1].field[z].faceup != 0) {
             return 0;
         }
+#ifndef __MWERKS__
+        if ((duel.players[a->player & 1].field[z].flags >> 20 & 1) && !host_card_rule(a->id, HOST_RULE_SET_TURN)) { /* the player's own cards */
+#else
         if (duel.players[a->player & 1].field[z].flags >> 20 & 1) {
+#endif
             if (card_get_type(a->id) == 0x17 && duel_find_effect_card(a->player, 0x146F, -1) == 0) {
                 if (a->player == duel_view_player) {
                     duel_err = 1;

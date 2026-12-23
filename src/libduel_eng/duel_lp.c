@@ -2,6 +2,9 @@
 /* LP changes: damage and recovery with the cards that prevent them, and their commands to the
    presentation (0x25-0x30). */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 typedef struct DuelLpEv {              /* event argument of an LP change */
     unsigned short n;
@@ -124,6 +127,23 @@ int duel_088C4730(unsigned int p, int n, int f, int id)
     if (duel_find_effect_card(p, 0x18C4, -1) != 0) {
         return 0;
     }
+#ifndef __MWERKS__
+    {                                  /* the player's own cards change it, or give it back */
+        static int returned;
+        int back;
+
+        n = host_damage(p, n, 0, &back);
+        if (back && !returned) {
+            returned = 1;
+            n = duel_088C4730(1 - p, n, 1, id);
+            returned = 0;
+            return n;
+        }
+        if (n == 0) {
+            return 0;
+        }
+    }
+#endif
     if (n > 0xFFFF) {
         n = 0xFFFF;
     }

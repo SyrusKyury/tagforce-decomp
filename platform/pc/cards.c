@@ -141,16 +141,37 @@ static int of_ok(const u8 *s, int when, int before)
     return 1;
 }
 
+/* The card a condition is about. */
+static int about_ok(int who, int when, int before)
+{
+    return who == HOST_OF_SELF || (who == HOST_OF_CHOSEN && before)
+        || (who == HOST_OF_CULPRIT && (when == HOST_WHEN_THEY_ATTACK || when == HOST_WHEN_THEY_SUMMON || when == HOST_WHEN_WATCH_SUMMON));
+}
+
 static int step_ok(const u8 *s, int when, u32 size, int before)
 {
     int verb = s[0], pick = s[2], zones = verb_zones(verb);
     int passive = when == HOST_WHEN_ALWAYS || when == HOST_WHEN_EQUIPPED;
     int amount = (short)rd16(s + 8);
 
-    if (verb < 1 || (verb > HOST_VERB_LAST && (verb < HOST_VERB_NOTHING || verb > HOST_VERB_LIFE)) || s[1] > HOST_SIDE_BOTH || pick > HOST_PICK_CHOSEN || s[3] > 5 || s[5] > HOST_SIDE_BOTH
+    if (verb < 1 || (verb > HOST_VERB_LAST && (verb < HOST_VERB_NOTHING || verb > HOST_VERB_END)) || s[1] > HOST_SIDE_BOTH || pick > HOST_PICK_CHOSEN || s[3] > 5 || s[5] > HOST_SIDE_BOTH
         || (s[6] > 127 && s[6] != HOST_ZONE_COUNTERS) || s[7] > 7 || (s[4] & ~zones) != 0 || !filter_ok(s + 16) || !filter_ok(s + 36)
         || amount < -10000 || amount > 10000 || !of_ok(s, when, before) || s[62] > 20 || s[63] > 1 || (rd32(s + 56) != 0 && !text_ok(rd32(s + 56), size)))
         return 0;
+    if (s[85] > 1 || (s[84] != 0 && (passive || !about_ok(s[84], when, before) || !filter_ok(s + 64))))
+        return 0;
+    switch (verb) {                    /* they hold for a player: as long as the card is there, or in this turn */
+    case HOST_VERB_DAMAGE_RULE:
+        return when != HOST_WHEN_EQUIPPED && s[12] >= HOST_DAMAGE_NONE && s[12] <= HOST_DAMAGE_REFLECT && s[13] <= HOST_BY_EFFECTS;
+    case HOST_VERB_MORE_SUMMONS:
+        return when != HOST_WHEN_EQUIPPED && amount >= 1 && amount <= 5;
+    case HOST_VERB_HAND_LIMIT:
+        return when == HOST_WHEN_ALWAYS && amount >= 0 && amount <= 60;
+    case HOST_VERB_DRAW_MORE:
+        return when == HOST_WHEN_ALWAYS && amount >= 1 && amount <= 5;
+    case HOST_VERB_WIN:
+        return !passive && s[1] != HOST_SIDE_BOTH;
+    }
     if (passive)
         return (verb == HOST_VERB_ATK || verb == HOST_VERB_DEF || verb == HOST_VERB_RULE)
             && (when == HOST_WHEN_EQUIPPED ? pick == HOST_PICK_EQUIPPED : pick == HOST_PICK_SELF || pick == HOST_PICK_ALL)
@@ -239,7 +260,7 @@ static int program_good(const u8 *g, u32 room, u32 size, int spell)
     int when = g[0], i, n = g[2], before = 0;
 
     if (when < 1 || when > HOST_WHEN_LAST || when == HOST_WHEN_BORROWED || (g[1] & ~(3 | HOST_PROGRAM_HAND | HOST_PROGRAM_GRAVE)) || n < 1 || n > HOST_PROGRAM_STEPS
-        || room < (u32)(HOST_PROGRAM_HEAD + n * HOST_PROGRAM_STEP) || g[3] > HOST_COST_HALF_LIFE || g[6] > HOST_IF_COUNTERS || g[7] > HOST_SIDE_BOTH
+        || room < (u32)(HOST_PROGRAM_HEAD + n * HOST_PROGRAM_STEP) || g[3] > HOST_COST_HALF_LIFE || g[6] > HOST_IF_CARD || (g[6] == HOST_IF_CARD ? !about_ok(g[7], when, 0) : g[7] > HOST_SIDE_BOTH) || g[64] > HOST_LIMIT_DUEL || g[65] > (when == HOST_WHEN_INSTEAD ? HOST_BY_EFFECTS : HOST_BY_ANY)
         || g[8] > 1 || g[9] > 127 || g[60] > HOST_SIDE_BOTH || g[61] > 1 || (rd32(g + 56) != 0 && !text_ok(rd32(g + 56), size)) || g[12] > 2 || g[13] > 6 || !filter_ok(g + 16) || !filter_ok(g + 36))
         return 0;
     if ((g[1] & ~1) && when != HOST_WHEN_MANUAL)
@@ -258,7 +279,7 @@ static int program_good(const u8 *g, u32 room, u32 size, int spell)
         if (spell)
             return 0;
     }
-    if ((when == HOST_WHEN_ALWAYS || when == HOST_WHEN_EQUIPPED) && g[3] != HOST_COST_NONE)
+    if ((when == HOST_WHEN_ALWAYS || when == HOST_WHEN_EQUIPPED) && (g[3] != HOST_COST_NONE || g[64] != 0))
         return 0;
     if (g[3] != HOST_COST_NONE && g[3] != HOST_COST_TRIBUTE_SELF && g[3] != HOST_COST_HALF_LIFE && rd16(g + 4) == 0)
         return 0;
@@ -267,7 +288,7 @@ static int program_good(const u8 *g, u32 room, u32 size, int spell)
     for (i = 0; i < n; i++) {
         const u8 *s = g + HOST_PROGRAM_HEAD + i * HOST_PROGRAM_STEP;
 
-        if (!step_ok(s, when, size, before))
+        if (!step_ok(s, when, size, before) || (s[84] != 0 && (i == 0 || g[61] != 0)))    /* a condition of the first one is one of the effect */
             return 0;
         if (s[2] <= HOST_PICK_RANDOM && s[4] != 0 && g[61] == 0)
             before = 1;
@@ -303,7 +324,8 @@ static int summoning_ok(const u8 *r)
 
     if (r[56] > HOST_CARD_TRAP || r[57] > 6 || (r[58] > (HOST_NO_NORMAL | HOST_RESTRICTED) && r[58] != HOST_IS_TOKEN) || r[59] > HOST_WAY_EXTRA || r[60] > HOST_CONSUME_DECK
         || r[61] > MATERIALS_MAX || (r[59] != HOST_WAY_NONE && (r[60] == 0 || (r[61] == 0 && r[62] == 0)))
-        || r[63] > 4 || rd32(r + 108) > 3 || rd32(r + 116) >> HOST_RULES != 0 || (r[56] == HOST_CARD_TRAP && rd32(r + 116) != 0)
+        || r[63] > 4 || rd32(r + 108) > 3 || rd32(r + 116) >> HOST_RULES != 0
+        || (r[56] == HOST_CARD_TRAP && (rd32(r + 116) & ~(1u << HOST_RULE_FROM_HAND | 1u << HOST_RULE_SET_TURN)) != 0)
         || r[62] > HOST_WAY_ONLY_THEIRS || (r[62] != 0 && r[59] != HOST_WAY_HAND))
         return 0;
     if (r[58] == HOST_IS_TOKEN && (r[56] != HOST_CARD_MAIN || r[59] != HOST_WAY_NONE))
@@ -327,7 +349,7 @@ static const char *problem(u32 size)
 
     if (size < HEADER_BYTES || memcmp(file, "TFGC", 4) != 0)
         return "not a card file";
-    if (rd32(file + 4) != 18)
+    if (rd32(file + 4) != 19)
         return "made for another version";
     n = rd32(file + 8);
     if (n < 1 || n > HOST_CARDS_MAX || size < HEADER_BYTES + n * RECORD_BYTES + 4 * ARCHETYPES)
@@ -581,6 +603,7 @@ static int when_fits(int when, int moment)
     case HOST_WHEN_SPELL: return moment == HOST_MOMENT_SPELL;
     case HOST_WHEN_DRAWN: return moment == HOST_MOMENT_DRAWN;
     case HOST_WHEN_TARGETED: return moment == HOST_MOMENT_TARGETED;
+    case HOST_WHEN_INSTEAD: return moment == HOST_MOMENT_INSTEAD;
     case HOST_WHEN_ACTIVATED: case HOST_WHEN_THEY_ATTACK: case HOST_WHEN_THEY_SUMMON: case HOST_WHEN_THEY_ACTIVATE: case HOST_WHEN_THEY_TRY:
         return moment == HOST_MOMENT_ACTIVATED;
     }

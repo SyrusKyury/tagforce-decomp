@@ -27,8 +27,9 @@ for (const kind of kinds) {
   }
 }
 // the rules of a monster, and those an Equip Spell gives
-for (const kind of [{ type: "monster", race: "dragon", attribute: "light", level: 4, atk: 1000, def: 1000, abilities: ["effect"], rarity: "ultra" }, { type: "spell", subtype: "equip" }]) {
-  for (const keys of [...w.RULES.map((r) => [r.key]), w.RULES.map((r) => r.key)]) {
+for (const kind of [{ type: "monster", race: "dragon", attribute: "light", level: 4, atk: 1000, def: 1000, abilities: ["effect"], rarity: "ultra" }, { type: "spell", subtype: "equip" }, { type: "trap", subtype: "normal" }, { type: "spell", subtype: "quick-play" }]) {
+  const own = w.rulesFor(kind).map((r) => r.key);
+  for (const keys of [...own.map((k) => [k]), own]) {
     const lua = w.build(w.normalizeRules(kind, keys));
     if (w.parse(lua) === null || w.rulesOf(w.parse(lua)).join() !== keys.join()) { throw new Error("does not read back: " + lua); }
     const dir = path.join(process.argv[2], "r" + n);

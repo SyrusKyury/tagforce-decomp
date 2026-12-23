@@ -19,6 +19,9 @@ int duel_slot_affected_ex(unsigned int p, int z, int id);
 unsigned short duel_slot_e1854(unsigned int, int);
 int duel_slot_e68a0(unsigned int, int);
 int duel_act_e3920(DuelAct*);
+#ifndef __MWERKS__
+int duel_act_immune(DuelAct *a, unsigned int p, int z);
+#endif
 unsigned int duel_dfc10(void);
 int duel_act_can_affect(DuelAct *a, unsigned int p, int z, int arg);
 
@@ -87,6 +90,11 @@ int duel_act_can_affect(DuelAct *a, unsigned int p, int z, int arg)
     if (a->id == 0) {
         return 1;
     }
+#ifndef __MWERKS__
+    if (z < 5 && card_is_monster(a->id) && duel_act_immune(a, p, z)) { /* the player's own cards: unaffected by monsters or by the opponent */
+        return 0;
+    }
+#endif
     if (duel.players[p & 1].field[z].faceup != 0) {
         switch (field_get_card(p, z)) {
         case 0x150C:

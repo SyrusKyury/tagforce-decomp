@@ -199,6 +199,26 @@ const more = [
   monster(1, 0, 4, prog("ignition", [{ verb: "life", side: "self", mode: "double" }, { verb: "life", side: "opponent", mode: "set", of: { card: "you" }, n: 25 }])),
   monster(1, 0, 4, prog("ignition", [{ verb: "destroy", pick: "self" }, { verb: "damage", of: { card: "self", stat: "atk" } }])),
   monster(1, 0, 4, { rules: ["not_targeted"] }),
+  // only if the chosen card is something, or is not
+  monster(1, 0, 4, prog("ignition", [{ verb: "choose", side: "opponent" }, { verb: "destroy", pick: "chosen", only: { card: "chosen", filter: { atk_max: 1500 } } }, { verb: "gain_lp", n: 700, only: { card: "chosen", filter: { atk_max: 1500 } } },
+    { verb: "to_hand", pick: "chosen", only: { card: "chosen", not: true, filter: { atk_max: 1500 } } }])),
+  monster(1, 0, 4, prog("summon", [{ verb: "gain_lp", n: 100 }], { if: { kind: "card", card: "self", filter: { attribute: "wind" } } })),
+  // instead of being destroyed
+  monster(1, 0, 4, prog("would_be_destroyed", [{ verb: "send", side: "self", from: ["hand"] }])),
+  monster(1, 0, 4, prog("would_be_destroyed", [{ verb: "gain_lp", n: 100 }], { by: "battle" })),
+  // damage, Normal Summons, hand and draws of a player
+  monster(1, 0, 4, prog("always", [{ verb: "damage_rule", side: "self", change: "half" }, { verb: "damage_rule", side: "opponent", damage: "effects", change: "double" }, { verb: "hand_limit", n: 9 }, { verb: "draw_more", n: 1 }, { verb: "more_summons", n: 1 }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "damage_rule", side: "self", change: "reflect" }, { verb: "more_summons", n: 2 }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "win", side: "opponent" }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "forbid", side: "opponent", forbid: ["monster_effects", "next_turn"] }])),
+  // attacks and Tributes
+  monster(1, 0, 4, { rules: ["two_tributes", "attacks_all"] }),
+  monster(1, 0, 4, { rules: ["attacks_in_defense", "must_attack"] }),
+  monster(1, 0, 4, { rules: ["unaffected_by_monsters"] }),
+  monster(1, 0, 4, { rules: ["unaffected_by_opponent"] }),
+  // how often
+  monster(1, 0, 4, prog("ignition", [{ verb: "gain_lp", n: 100 }], { limit: "name" })),
+  monster(1, 0, 4, prog("ignition", [{ verb: "gain_lp", n: 100 }], { limit: "duel" })),
 ];
 more.forEach(({ head, list, token, id, archetypes = [] }) => {
   const type = ["", "monster", "spell", "trap"][head[0]], subtype = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]];
@@ -254,6 +274,7 @@ if (process.argv[3] === "3") {
   })));
   process.exit(0);
 }
+const LATER = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"only":{'));
 const NEW = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"negate_attack"'));
 // with CARDS_AS_LUA=1 no effect is recognized as the editor's any more: the game reads the Lua of each, as after a change by hand
 if (process.env.CARDS_AS_LUA === "1") {
@@ -266,7 +287,7 @@ if (process.env.CARDS_AS_LUA === "1") {
     });
   });
 }
-// cards.js FILE [2]: a file has room for 120 cards, so the primitives are in a second one, with the few others they need
+// cards.js FILE [2 or 4]: a file has room for 120 cards, so the primitives are in two more, with the few others they need
 const others = [8, 44, 45, 88, 93], moved = { 88: 46, 93: 47 };      // PLAIN, QUICK, CONTINUOUS, AURA, DISCARDED
-fs.writeFileSync(process.argv[2], GC.build(process.argv[3] === "2" ? [...cards.filter((c) => others.includes(c.slot)).map((c) => ({ ...c, slot: moved[c.slot] || c.slot })), ...cards.slice(NEW).map((c, i) => ({ ...c, slot: 48 + i }))]
+fs.writeFileSync(process.argv[2], GC.build(process.argv[3] === "2" || process.argv[3] === "4" ? [...cards.filter((c) => others.includes(c.slot)).map((c) => ({ ...c, slot: moved[c.slot] || c.slot })), ...(process.argv[3] === "4" ? cards.slice(LATER) : cards.slice(NEW, LATER)).map((c, i) => ({ ...c, slot: 48 + i }))]
   : cards.slice(0, NEW)));

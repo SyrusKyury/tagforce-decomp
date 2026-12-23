@@ -1,6 +1,9 @@
 // @range 0x088415C4-0x088420F4
 /* Computer player: responses with counters, effects kept in the player's effect list and hand checks. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 typedef struct DuelAiPick {             /* 8 */
     int id;
@@ -290,6 +293,9 @@ int duel_08842038(unsigned int p)
         if (duel_find_effect_card(1 - p, 0x1800, -1) != 0) {
             n = 5;
         }
+#ifndef __MWERKS__
+        n = host_hand_limit(p, n); /* the player's own cards */
+#endif
         if (n < duel.players[p & 1].n_hand) {
             duel_088326E8(p, duel.players[p & 1].n_hand - n);
             return 0;

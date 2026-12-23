@@ -27,6 +27,11 @@ int duel_direct_attack_allowed(unsigned int p, int z)
     unsigned int ref = duel_slot_ref(p, z);
     int j;
 
+#ifndef __MWERKS__
+    if (host_slot_rule(p, z, HOST_RULE_ATTACKS_ALL) && (duel.players[p & 1].field[z].flags >> 22 & 1)) { /* the player's own cards: only the first attack */
+        return 0;
+    }
+#endif
     if (SLOT_ACTIVE(&duel.players[p & 1].field[z])) {
         switch (field_get_card(p, z)) {
         case 0x147D:

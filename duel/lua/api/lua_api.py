@@ -115,7 +115,8 @@ def markdown(api):
                     *table(api, api["fields"]["filter"], "Field"), ""]
         if group["name"] == "Actions of the game":
             for name, title, text in (("game cards", "Cards", "What `cards` takes. Exactly one of `choose`, `random` and `all`. `per` takes the same without them."), ("game condition", "Condition", "What `condition` takes."),
-                                      ("game cost", "Cost", "What `cost` takes. `which` has the fields of [cards](#cards) from `type` on."), ("game luck", "Luck", "What `luck` takes, beside `\"coin\"`.")):
+                                      ("game cost", "Cost", "What `cost` takes. `which` has the fields of [cards](#cards) from `type` on."), ("game amount", "Amount from a card", "What `amount` and `set` take instead of a number."), ("game about", "Only if", "What `only_if` takes. Exactly one of `is` and `is_not`."),
+                                      ("game luck", "Luck", "What `luck` takes, beside `\"coin\"`.")):
                 out += [f"### {title}", "", text, "", *table(api, api["fields"][name], "Field"), ""]
         if group["name"] == "Lua itself":
             out += ["| Function | |", "|---|---|", *(f"| `{e['signature'].replace('|', chr(92) + '|')}` | {e['summary'].replace('|', chr(92) + '|')} |" for e in entries), ""]

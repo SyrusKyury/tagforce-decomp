@@ -30,6 +30,17 @@ int duel_attack_forbidden(unsigned int p, int z)
     if ((f >> 22 & 1) == 0) {
         return 0;
     }
+#ifndef __MWERKS__
+    if (host_slot_rule(p, z, HOST_RULE_ATTACKS_ALL) && !host_attacked(p, z, 0)) { /* the player's own cards: another monster */
+        int i;
+
+        for (i = 0; i <= 4; i++) {
+            if (duel.players[(1 - p) & 1].field[i].card.id != 0 && !host_attacked(p, z, CARD_UID(duel.players[(1 - p) & 1].field[i].card))) {
+                return 0;
+            }
+        }
+    }
+#endif
     if ((f >> 23 & 1) == 0) {
         if (SLOT_ACTIVE(&duel.players[p & 1].field[z])) {
             switch (field_get_card(p, z)) {
@@ -144,7 +155,11 @@ int duel_can_attack(unsigned int p, int z, int arg)
     if (duel.players[p & 1].field[z].faceup == 0) {
         return 0;
     }
+#ifndef __MWERKS__
+    if (duel.players[p & 1].field[z].pos != 0 && !host_slot_rule(p, z, HOST_RULE_ATTACKS_IN_DEFENSE)) { /* the player's own cards */
+#else
     if (duel.players[p & 1].field[z].pos != 0) {
+#endif
         switch (id) {
         case 0x12B4:
             if (duel.players[p & 1].field[z].flags >> 5 & 1) {

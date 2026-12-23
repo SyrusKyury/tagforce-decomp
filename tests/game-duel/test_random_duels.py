@@ -38,6 +38,7 @@ class RandomDuelTests(unittest.TestCase):
                     self.assertEqual(run("node", HERE / "random_cards.js", cards, seed, CARDS).returncode, 0)
                     native = run(program, cards, CARDS, 0, DUELS)
                     self.assertEqual(native.returncode, 0, native.stdout)
+                    self.assertNotIn("no card added", native.stdout + native.stderr)
                     self.assertEqual(native.stdout.count(" duel "), int(DUELS), native.stdout)
                     wasm = run("node", HERE / "lab_trace.js", module, cards, CARDS, 0, DUELS)
                     traces = [re.findall(r"^(\w+) duel (\d+):.*?(\d+) events, trace (\d+)", text, re.M) for text in (native.stdout, wasm.stdout)]

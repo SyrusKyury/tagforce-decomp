@@ -136,6 +136,11 @@ int duel_tributable(unsigned int p, unsigned int q, int z)
 /* Monster z of player q counts as two tributes for card id of player p. */
 int duel_double_tribute(unsigned int p, int id, unsigned int q, int z)
 {
+#ifndef __MWERKS__
+    if (host_slot_rule(q, z, HOST_RULE_TWO_TRIBUTES)) { /* the player's own cards */
+        return 1;
+    }
+#endif
     if ((duel.players[q & 1].field[z].flags >> 5 & 1) == 0 && (q == p || duel.players[q & 1].field[z].faceup != 0)) {
         switch (field_get_card(q, z)) {
         case 0x1521:

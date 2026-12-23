@@ -66,6 +66,11 @@ int duel_0886AAB4(DuelAct *a, DuelAct *b)
     if (duel_act_resolve_6a230(a)) {
         return 0;
     }
+#ifndef __MWERKS__
+    if (card_is_monster(a->id) && host_forbidden(p, HOST_FORBID_MONSTERS)) { /* the player's own cards */
+        return 0;
+    }
+#endif
     if (b != 0) {
         if (card_get_type_class(a->id) < card_get_type_class(b->id)) {
             return 0;

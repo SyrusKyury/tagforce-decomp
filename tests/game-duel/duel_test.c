@@ -333,7 +333,8 @@ enum { DAMAGE, DAMAGE_PER_GRAVE, DRAW_ANY_SUMMON, LP_BATTLE, DRAW_OPTIONAL, DEST
        STOP_ATTACK, STOP_BATTLE, STOP_SUMMON, STOP_KEEP, SILENCE, CHANGE, TOKENS, CHARGE, SPEND, FORBID, UNHURT, LOOK, SORT, TOP_TWO, TO_TOP, LEAVES, BATTLER,
        WATCHER, LIBRARY, TARGETED, DRAWN, ONE_OF, IF_DID, TWICE, WEAR, EXCHANGE, KEEP_IT, GIFT, FROM_EXTRA, THEY_CHOOSE, PHASES, LONER, HAND_DRAW, HAND_SUMMON, HAND_QUICK, GRAVE_BACK, GRAVE_SPELL, PILES, FLUFFY, MAKE_TWO, MAKE_FOR_THEM, MAKE_LOST, UPKEEP_DISCARD, UPKEEP_LIFE, MAKE_SHEEP, MAKE_ABSENT, UPKEEP_OR,
        ONCE_BATTLE, ONCE_EFFECT, ONCE_ANY, COUNTER_SAVES, UNSEEN, TAUNT, READY,
-       NO_TARGET, DRAIN, GRAVE_LEVELS, TWICE_BASE, LEVEL_AURA, HALF_ALL, DOUBLE_LIFE, LAST_ATK, HIDDEN };
+       NO_TARGET, DRAIN, GRAVE_LEVELS, TWICE_BASE, LEVEL_AURA, HALF_ALL, DOUBLE_LIFE, LAST_ATK, HIDDEN,
+       IF_WEAK, IF_WIND, INSTEAD_HAND, INSTEAD_BATTLE, PLAYER_RULES, REFLECT, LOSE, STOP_THEM, ATTACKS_ALL, DEFENDER, NO_MONSTERS, NO_OPPONENT, BY_NAME, BY_DUEL };
 
 /* The number of the card in a slot of the file, from the engine's side. */
 static int second;                                                 /* the second file of cards.js: 120 cards do not hold them all */
@@ -341,7 +342,8 @@ static int card(int slot)
 {
     int id;
 
-    if (slot >= STOP_ATTACK) slot = slot - STOP_ATTACK + 48;
+    if (slot >= IF_WEAK) slot = slot - IF_WEAK + 48;                /* the fourth file */
+    else if (slot >= STOP_ATTACK) slot = slot - STOP_ATTACK + 48;
     else if (second && slot == AURA) slot = 46;
     else if (second && slot == DISCARDED) slot = 47;
 
@@ -1598,6 +1600,212 @@ static void amounts(void)
     end();
 }
 
+/* P32 to P38. */
+int host_damage(unsigned int p, int n, int battle, int *back);
+int duel_double_tribute(unsigned int p, int id, unsigned int q, int z);
+int duel_can_attack(unsigned int p, int z, int arg);
+int duel_attack_forbidden(unsigned int p, int z);
+int duel_088369D8(unsigned int p);
+int duel_08842038(unsigned int p);
+int duel_can_direct_attack(unsigned int p, int z);
+int duel_act_can_affect(DuelAct *a, unsigned int p, int z, int arg);
+static void conditions(void)
+{
+    int id, back;
+
+    begin("P32 the chosen card is what the condition says");
+    ready(IF_WEAK);
+    on_field(1, 1, OLD);
+    choice = 16 + 1;
+    activate(0, 0);
+    check("destroyed", FIELD(1, 1), 0);
+    check("in the Graveyard", duel.players[1].n_grave, 1);
+    check("the action after it still knows what it was", LP(0), 8700);
+    end();
+
+    begin("P32 it is not");
+    ready(IF_WEAK);
+    on_field(1, 1, OLD);
+    duel_088C87A8(1, 1, card(IF_WEAK), 2, 900);
+    settle();
+    choice = 16 + 1;
+    activate(0, 0);
+    check("back in the hand", duel.players[1].n_hand, 1);
+    check("nothing else", LP(0), 8000);
+    end();
+
+    begin("P32 an effect only if this card is something");
+    summon(0, 2, card(IF_WIND));
+    check("LP", LP(0), 8000 + 100 * (card_get_kind(card(IF_WIND)) == 6));
+    end();
+
+    begin("P33 instead of being destroyed: a card of the hand");
+    ready(INSTEAD_HAND);
+    in_hand(0, OLD);
+    duel_088D1438(0, 0, 1, OLD);
+    settle();
+    check("it stays", FIELD(0, 0), card(INSTEAD_HAND));
+    check("the hand pays", duel.players[0].n_hand, 0);
+    in_hand(0, OLD);
+    duel_088D1438(0, 0, 1, OLD);
+    settle();
+    check("once per turn", FIELD(0, 0), 0);
+    end();
+
+    begin("P33 without a card to pay");
+    ready(INSTEAD_HAND);
+    duel_088D1438(0, 0, 1, OLD);
+    settle();
+    check("it is destroyed", FIELD(0, 0), 0);
+    end();
+
+    begin("P33 only in battle");
+    ready(INSTEAD_BATTLE);
+    their_attack(0);
+    check("it stays", FIELD(0, 0), card(INSTEAD_BATTLE));
+    check("LP", LP(0), 8000 - 200 + 100);
+    duel_effects_tick();
+    duel_088D1438(0, 0, 1, OLD);
+    settle();
+    check("not by an effect", FIELD(0, 0), 0);
+    end();
+
+    begin("P34 damage halved, and doubled for the other");
+    ready(PLAYER_RULES);
+    check("an effect", host_damage(0, 501, 0, &back), 251);
+    check("theirs", host_damage(1, 500, 0, &back), 1000);
+    check("theirs in battle", host_damage(1, 500, 1, &back), 500);
+    their_attack(0);
+    check("a battle", LP(0), 7900);
+    end();
+
+    begin("P34 damage goes back");
+    id = ready(REFLECT);
+    activate(0, 0);
+    their_attack(0);
+    check("yours", LP(0), 8000);
+    check("theirs", LP(1), 7800);
+    end();
+
+    begin("P35 Normal Summons");
+    ready(REFLECT);
+    activate(0, 0);
+    duel.players[0].flags |= 1 << 17;
+    check("again", host_more_summons(0), 1);
+    settle();
+    check("it can", duel.players[0].flags >> 17 & 1, 0);
+    duel.players[0].flags |= 1 << 17;
+    check("and again", host_more_summons(0), 1);
+    settle();
+    duel.players[0].flags |= 1 << 17;
+    check("not a third time", host_more_summons(0), 0);
+    ready(PLAYER_RULES);
+    check("one of a card that is there", host_more_summons(0), 1);
+    settle();
+    duel.players[0].flags |= 1 << 17;
+    check("only one", host_more_summons(0), 0);
+    duel_effects_tick();
+    check("in the next turn", host_more_summons(0), 1);
+    settle();
+    end();
+
+    begin("P35 the hand and the Draw Phase");
+    check("as always", host_draws(0) * 100 + host_hand_limit(0, 6), 106);
+    ready(PLAYER_RULES);
+    check("with the card", host_draws(0) * 100 + host_hand_limit(0, 6), 209);
+    check("not for the other", host_draws(1) * 100 + host_hand_limit(1, 6), 106);
+    end();
+
+    begin("P36 a player wins");
+    ready(LOSE);
+    activate(0, 0);
+    check("the opponent", duel.players[1].unk20[2] != 0, 1);
+    end();
+
+    begin("P36 no effects of monsters, and no next turn");
+    ready(STOP_THEM);
+    on_field(1, 0, id = card(STOP_THEM));
+    duel.turn_player = 1;
+    check("before", duel_0886AE08(1, 0, id), 1);
+    duel.turn_player = 0;
+    activate(0, 0);
+    duel.turn_player = 1;
+    check("they cannot", duel_0886AE08(1, 0, id), 0);
+    check("the turn", duel_slot_has_effect(1, 11, 0x1356) != 0, 1);
+    duel_effects_tick();
+    check("still at the start of theirs", duel_slot_has_effect(1, 11, 0x1356) != 0, 1);
+    duel_effects_tick();
+    check("not after it", duel_slot_has_effect(1, 11, 0x1356), 0);
+    end();
+
+    begin("P37 two Tributes, and an attack on each monster");
+    ready(ATTACKS_ALL);
+    check("two", duel_double_tribute(0, OLD, 0, 0), 1);
+    on_field(1, 0, OLD);
+    on_field(1, 1, OLD);
+    duel.phase = 3;
+    host_attacks(0, 0, CARD_UID(duel.players[1].field[0].card));
+    settle();
+    duel.players[0].field[0].flags |= 1 << 22;
+    check("again", duel_attack_forbidden(0, 0), 0);
+    check("not the same", duel_can_attack_target(0, 0, 1, 0, 1), 0);
+    check("the other", duel_can_attack_target(0, 0, 1, 1, 1), 1);
+    host_attacks(0, 0, CARD_UID(duel.players[1].field[1].card));
+    settle();
+    check("then no more", duel_attack_forbidden(0, 0), 1);
+    end();
+
+    begin("P37 in Defense Position, and it has to");
+    ready(DEFENDER);
+    duel.players[0].field[0].pos = 1;
+    on_field(1, 0, OLD);
+    duel.phase = 3;
+    duel.turn = 3;
+    check("it can", duel_can_attack(0, 0, 1), 1);
+    check("the phase does not end", duel_088369D8(0), 0);
+    duel.players[0].field[0].flags |= 1 << 22;
+    check("after the attack it does", duel_088369D8(0), 1);
+    end();
+
+    begin("P38 unaffected by monsters, by the opponent");
+    {
+        DuelAct a = { 0 };
+
+        ready(NO_MONSTERS);
+        on_field(0, 1, card(NO_OPPONENT));
+        on_field(1, 0, OLD);
+        a.id = OLD;
+        a.b3_4 = 3;
+        a.player = 1;
+        a.uid = CARD_UID(duel.players[1].field[0].card);
+        check("a monster of the opponent", duel_act_can_affect(&a, 0, 0, 1), 0);
+        check("the other one too", duel_act_can_affect(&a, 0, 1, 1), 0);
+        a.player = 0;
+        check("an own monster", duel_act_can_affect(&a, 0, 0, 1), 0);
+        check("is no opponent", duel_act_can_affect(&a, 0, 1, 1), 1);
+    }
+    end();
+
+    begin("P38 once per turn for all copies");
+    id = ready(BY_NAME);
+    on_field(0, 1, id);
+    activate(0, 0);
+    check("LP", LP(0), 8100);
+    check("not the other copy", duel_0886AE08(0, 1, id), 0);
+    duel_effects_tick();
+    check("in the next turn", duel_0886AE08(0, 1, id), 1);
+    end();
+
+    begin("P38 once per duel");
+    id = ready(BY_DUEL);
+    on_field(0, 1, id);
+    activate(0, 0);
+    duel_effects_tick();
+    duel_effects_tick();
+    check("never again", duel_0886AE08(0, 0, id) + duel_0886AE08(0, 1, id), 0);
+    end();
+}
+
 enum { SCRIPT_SUMMON, SCRIPT_COST, SCRIPT_TARGET, SCRIPT_AURA, SCRIPT_TRAP, SCRIPT_PICK, SCRIPT_WRONG, SCRIPT_ANY, SCRIPT_APPLY, SCRIPT_REPLACE, SCRIPT_REVIVE,
        SCRIPT_ENDLESS, SCRIPT_HAND, SCRIPT_GRAVE, SCRIPT_BROKEN };
 
@@ -2652,7 +2860,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 or 3 */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2, 3 or 4 */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

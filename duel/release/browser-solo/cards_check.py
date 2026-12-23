@@ -337,7 +337,7 @@ def editor(page, tmp):
         click(f"[data-rule={rule}]")
     page.expect("rules are checkboxes and one script", preview("Ready") and "effect" in toml() and not ev("!!document.querySelector('#e-scripts li')"), toml() + page.text("#e-preview"))
     actions = "[...document.querySelectorAll('[data-part=\\\"do.0.verb\\\"] option')].map(o => o.value).join()"
-    page.expect("an effect that holds only changes ATK, DEF or rules", (click("#e-add"), choose(0, "timing", "always"), ev(actions))[2] == "atk,def,rule", ev(actions))
+    page.expect("an effect that holds only changes ATK, DEF or rules", (click("#e-add"), choose(0, "timing", "always"), ev(actions))[2] == "atk,def,rule,damage_rule,draw_more,hand_limit,more_summons", ev(actions))
     change = "(p, v) => { const e = document.querySelector(`#e-scripts [data-part=\\\"${p}\\\"]`); if (e.type === 'checkbox') { e.checked = v === 'true'; } else { e.value = v; } e.dispatchEvent(new Event('change', {bubbles: true})); }"
 
     def set_part(name, value):
@@ -359,13 +359,13 @@ def editor(page, tmp):
     set_part("chance.kind", "die")
     set_part("chance.min", "5")
     page.expect("a die and a change that lasts", preview("Ready") and "roll a die, and on 5 or higher" in sentence() and "for as long as it stays on the field" in sentence(), sentence())
-    for name, value in (("chance.kind", "none"), ("do.0.verb", "token"), ("do.0.count", "2"), ("do.0.race", "warrior"), ("do.1.verb", "forbid"), ("do.1.if_did", "true"),
+    for name, value in (("chance.kind", "none"), ("do.0.verb", "token"), ("do.0.count", "2"), ("do.0.race", "warrior"), ("do.1.verb", "forbid"), ("do.1.only", "did"),
                         ("do.1.forbid.special_summon", "true")):
         set_part(name, value)
     page.expect("Tokens, and what a player cannot do", preview("Ready") and all(w in sentence() for w in ("Special Summon 2 Tokens (Warrior/", "and if you do", "Special Summon this turn")), sentence())
     page.shot("editor-token.png", 1280, 2600)
     set_part("one_of", "true")
-    page.expect("one of the actions", preview("Ready") and "one of these" in sentence() and ev("document.querySelector('[data-part$=if_did]')") is None, sentence())
+    page.expect("one of the actions", preview("Ready") and "one of these" in sentence() and ev("document.querySelector('[data-part$=only]')") is None, sentence())
     set_part("if.kind", "counters")
     set_part("timing", "any_summon")
     set_part("turn", "opponent")
@@ -390,7 +390,7 @@ def editor(page, tmp):
     ev("[...document.querySelectorAll('#cards button')].find(b => b.getAttribute('aria-label') === 'Edit Bastione').click()")
     page.expect("rules, rarity and copies come back", ev("[...document.querySelectorAll('#e-rules input:checked')].map(e => e.dataset.rule).join() + document.getElementById('e-rarity').value + document.getElementById('e-copies').value") == "piercing,not_destroyed_by_battleultra1")
     fill("e-type", "trap")
-    page.expect("a Trap has no rules", ev("document.getElementById('e-rules-box').hidden"))
+    page.expect("a Trap has only the rules of its activation", ev("[...document.querySelectorAll('#e-rules input')].map(e => e.dataset.rule).join()") == "from_hand,set_turn")
     click("#e-delete")
     click("#e-delete")
     wait("!document.getElementById('cards').textContent.includes('Bastione')")
@@ -513,7 +513,7 @@ def editor(page, tmp):
     ev("document.querySelector('#e-scripts details.filter').open = true")
     page.expect("the filters of the deck editor and the rules have an icon each", ev("[...document.querySelectorAll('#e-genres .check, #e-rules .check')].every(e => e.querySelector('.ico').style.backgroundImage)"))
     bare = "[...document.querySelectorAll('#e-form option')].filter(o => !/^\\d+$/.test(o.value) && !(o.querySelector('.ico') || {style: {}}).style.backgroundImage).map(o => o.closest('select').id + (o.closest('select').dataset.part || '') + '=' + o.value).join(' ')"
-    for verb in ("token", "atk", "to_deck", "forbid", "summon", "level", "rule", "life", "choose"):
+    for verb in ("token", "atk", "to_deck", "forbid", "summon", "level", "rule", "life", "choose", "damage_rule", "win"):
         choose(0, "do.0.verb", verb)
         page.expect(f"every choice has an icon: {verb}", ev(bare) == "", ev(bare))
     choose(0, "do.0.verb", "destroy")
@@ -522,6 +522,10 @@ def editor(page, tmp):
     choose(0, "do.1.verb", "damage")
     choose(0, "do.1.of.card", "chosen")
     page.expect("an amount from the card chosen before", preview("Ready") and "(without targeting), then inflict damage to your opponent equal to the ATK of the chosen cards" in ev(said), ev(said))
+    click("#e-scripts button", "Add an action")
+    choose(0, "do.2.only", "!chosen")
+    choose(0, "do.2.only.filter.attribute", "dark")
+    page.expect("only if the chosen card is not", preview("Ready") and "if the chosen card is not a DARK card, you draw 1 card" in ev(said), ev(said))
     page.expect("those choices have icons too", ev(bare) == "", ev(bare))
     page.shot("editor-amount.png", 1280, 2600)
     choose(0, "do.0.verb", "nothing")

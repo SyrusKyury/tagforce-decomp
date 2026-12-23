@@ -21,11 +21,11 @@ for (const kind of kinds) for (const t of W.timings(kind)) for (const verb of W.
     per: pick([undefined, { side: "both", from: ["banished", "spell_trap"], filter: pick(FILTERS, n + 3) }, { counters: true }], n + i), mode: pick([undefined, "set", "double", "half"], k + i), def: 300, level: 5,
     until: pick([undefined, "field", "next_turn"], n), if_did: n % 2 === 0, keep: n % 3 === 0, place: pick([undefined, "top", "bottom"], n), position: pick([undefined, "defense", "face_down"], n),
     dest: n % 4 ? undefined : "opponent", attribute: "earth", race: "winged-beast", token: k === 1 ? "me.fluff" : k === 3 ? "me.gone" : undefined, original: k === 2 ? 0x1670 : undefined,
-    no_target: n % 3 === 1, of: pick([undefined, undefined, { card: pick(Object.keys(W.OF_CARDS), n >> 2), stat: pick(Object.keys(W.STATS), n >> 1) }], n >> 1), rules: W.RULES.filter((_r, x) => (n >> x % 5) & 1).map((r) => r.key), forbid: Object.keys(W.FORBIDS).filter((_f, x) => (n + x) % 3 === 0) });
+    no_target: n % 3 === 1, only: pick([undefined, undefined, { card: pick(["chosen", "self", "culprit"], n >> 1), not: n % 4 === 1, filter: pick(FILTERS, n + 5) }], n + i), change: pick(["none", "half", "double", "reflect"], n), damage: pick([undefined, "battle", "effects"], n), of: pick([undefined, undefined, { card: pick(Object.keys(W.OF_CARDS), n >> 2), stat: pick(Object.keys(W.STATS), n >> 1) }], n >> 1), rules: W.RULES.filter((_r, x) => (n >> x % 5) & 1).map((r) => r.key), forbid: Object.keys(W.FORBIDS).filter((_f, x) => (n + x) % 3 === 0) });
   const program = W.normalizeProgram(kind, { program: 1, timing: t.key, optional: n % 2 === 1, turn: pick([undefined, "opponent", "both"], n), one_of: n % 5 === 2,
     chance: pick([null, { kind: "coin" }, { kind: "die", min: 5 }, null], n), cost: { kind: pick(Object.keys(W.COST_KINDS), n * 3), n: 2, filter: pick(FILTERS, n + 1) },
     if: pick([null, { kind: "count", side: pick(["self", "opponent", "both"], n), from: ["monster", "extra", "spell_trap"], n: 2, cmp: pick(["at_least", "at_most"], n), filter: pick(FILTERS, n + 2) },
-      { kind: "life", side: "both", n: 4000, cmp: "at_most" }, { kind: "counters", n: 3 }], n),
+      { kind: "life", side: "both", n: 4000, cmp: "at_most" }, { kind: "counters", n: 3 }, { kind: "card", card: pick(["self", "culprit"], n >> 2), not: n % 3 === 0, filter: pick(FILTERS, n) }], n), limit: pick([undefined, "name", "duel"], n), by: pick([undefined, "battle", "effects"], n),
     do: k ? [step(verb, 0), step(second, 1), step(pick(W.programVerbs(kind, t.key), n), 2)].slice(0, k) : [step(verb, 0)] });
   if (passive) program.do.forEach((s) => { delete s.if_did; });
   const lua = W.build(program), texts = [];

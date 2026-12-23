@@ -222,6 +222,13 @@ const tests = {
     const both_ = all(...four, { timing: "always", action: "piercing" }, { timing: "always", action: "two_attacks" });
     assert.deepStrictEqual([both_.programs.length, both_.problems.length, both_.rules], [4, 0, 1 << 11 | 1 << 13]);
     W.RULES.forEach((rule, i) => {
+      if (rule.group === "activation") {                 // of a Trap or a Quick-Play Spell itself: beside an effect
+        const set = [[W.RULES_FILE, new TextEncoder().encode(W.build(W.normalizeRules({ type: "trap", subtype: "normal" }, [rule.key])))]], trap = { head: [3, 0, 0, 0, 0, 0, 0, 0], atk: 0, def: 0 };
+        const lp = ["effect-a.lua", new TextEncoder().encode(W.build(W.normalizeProgram({ type: "trap", subtype: "normal" }, { program: 1, timing: "activate", do: [{ verb: "draw", n: 1 }] })))];
+        assert.strictEqual(start(GC.build([card(0, "Trappola", 0, { ...trap, scripts: [lp, ...set] })])).e.host_card_rule(FREE[0], i), 1, rule.key);
+        assert.match(GC.refusal({ ...trap, scripts: set }), /cannot run in the game/);
+        return;
+      }
       const r = start(GC.build([card(0, "Regola", 1000, { scripts: [[W.RULES_FILE, W_rules([rule.key])]], rarity: "ultra" }), card(1, "Senza", 1000, { rarity: "rare" })]));
       assert.deepStrictEqual(W.RULES.map((_, k) => r.e.host_card_rule(FREE[0], k)), W.RULES.map((_, k) => (k === i ? 1 : 0)), rule.key);
       assert.deepStrictEqual([r.e.host_card_rule(FREE[1], i), r.e.host_card_rule(OLD[0], i), r.e.card_get_attribute(FREE[0]), r.e.card_get_attribute(FREE[1])], [0, 0, 1, 0]);
@@ -236,7 +243,7 @@ const tests = {
     assert.deepStrictEqual([g.e.host_card_program_at(FREE[6], 0), g.e.host_card_program_at(OLD[0], 0)], [0, 0]);
     assert.deepStrictEqual([n, FREE[6]].map((k) => g.e.card_get_attribute(k)), [1, 0]);      // Effect Monster, Normal Monster
     const view = new DataView(file.buffer, file.byteOffset), at = view.getUint32(16 + 24, true);   // the first program of the first card
-    for (const [where, byte] of [[0, 0], [0, 6], [0, 30], [0, 11], [12, 3], [13, 7], [60, 3], [61, 2], [71, 8], [2, 0], [2, 4], [3, 9], [6, 4], [64, 0], [64, 36], [64, 40], [74, 1], [74, 7], [75, 1], [64, 18], [66, 9], [80, 64], [127, 2]]) {
+    for (const [where, byte] of [[0, 0], [0, 6], [0, 11], [12, 3], [13, 7], [60, 3], [61, 2], [103, 8], [2, 0], [2, 6], [3, 9], [6, 5], [96, 0], [96, 36], [96, 45], [96, 18], [98, 9], [106, 1], [106, 7], [107, 1], [112, 64], [159, 2], [96 + 84, 1], [64, 3], [65, 1]]) {
       const bad = file.slice(); bad[at + where] = byte;
       assert.strictEqual(start(bad).e.host_card_slot(n), -1, "byte " + where + " = " + byte);
     }

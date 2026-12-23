@@ -23,16 +23,16 @@ function step(kind, timing) {
   const verb = one(W.programVerbs(kind, timing));
   return { verb, pick: one(W.picksFor(kind, timing, verb, true).concat(undefined)), side: side(), from: some(ZONES, 3), count: 1 + roll(4), n: amount(), def: amount(), level: 1 + roll(8), filter: filter(), top: maybe(5, () => 1 + roll(4)),
     by: maybe(5, () => "opponent"), dest: maybe(5, () => "opponent"), per: maybe(5, () => (roll(3) ? { side: side(), from: some(ZONES, 3), filter: filter() } : { counters: true })), mode: one([undefined, undefined, "set", "double", "half"]),
-    until: one([undefined, "field", "next_turn"]), if_did: roll(3) === 0, no_target: roll(3) === 0, of: maybe(4, () => ({ card: one(Object.keys(W.OF_CARDS)), stat: one(Object.keys(W.STATS)) })), keep: roll(3) === 0, place: one([undefined, "top", "bottom"]), position: one([undefined, "defense", "face_down"]), attribute: one(ATTRIBUTES), race: one(RACES),
+    until: one([undefined, "field", "next_turn"]), if_did: roll(3) === 0, no_target: roll(3) === 0, only: maybe(3, () => ({ card: one(["chosen", "self", "culprit"]), not: roll(2) === 0, filter: filter() })), change: one(["none", "half", "double", "reflect"]), damage: one([undefined, "battle", "effects"]), of: maybe(4, () => ({ card: one(Object.keys(W.OF_CARDS)), stat: one(Object.keys(W.STATS)) })), keep: roll(3) === 0, place: one([undefined, "top", "bottom"]), position: one([undefined, "defense", "face_down"]), attribute: one(ATTRIBUTES), race: one(RACES),
     token: maybe(4, () => id(0)), original: maybe(4, () => 0x14F9), rules: some(W.RULES.map((r) => r.key), 5), forbid: some(Object.keys(W.FORBIDS), 3) };
 }
 function effect(kind) {
   const timing = one(W.timings(kind)).key, passive = timing === "always" || timing === "equipped";
-  const steps = Array.from({ length: 1 + roll(3) }, () => step(kind, timing));
+  const steps = Array.from({ length: 1 + roll(roll(3) ? 3 : 5) }, () => step(kind, timing));
   if (passive) steps.forEach((s) => { delete s.if_did; });
-  return W.normalizeProgram(kind, { program: 1, timing, optional: roll(2) === 0, turn: one([undefined, "opponent", "both"]), one_of: roll(5) === 0, chance: one([null, null, null, { kind: "coin" }, { kind: "die", min: 2 + roll(5) }]),
+  return W.normalizeProgram(kind, { program: 1, timing, optional: roll(2) === 0, turn: one([undefined, "opponent", "both"]), one_of: roll(5) === 0, limit: one([undefined, undefined, undefined, "name", "duel"]), by: one([undefined, "battle", "effects"]), chance: one([null, null, null, { kind: "coin" }, { kind: "die", min: 2 + roll(5) }]),
     cost: { kind: roll(2) ? "none" : one(Object.keys(W.COST_KINDS)), n: one([1, 1, 2, 500, 1000]), filter: filter() },
-    if: one([null, null, null, { kind: "count", side: side(), from: some(ZONES, 3), n: 1 + roll(3), cmp: one(["at_least", "at_most"]), filter: filter() }, { kind: "life", side: side(), n: 4000, cmp: one(["at_least", "at_most"]) }, { kind: "counters", n: 1 + roll(3) }]), do: steps });
+    if: one([null, null, null, { kind: "card", card: one(["self", "culprit"]), not: roll(2) === 0, filter: filter() }, { kind: "count", side: side(), from: some(ZONES, 3), n: 1 + roll(3), cmp: one(["at_least", "at_most"]), filter: filter() }, { kind: "life", side: side(), n: 4000, cmp: one(["at_least", "at_most"]) }, { kind: "counters", n: 1 + roll(3) }]), do: steps });
 }
 function make(n) {
   const type = n === 0 ? "monster" : one(["monster", "monster", "monster", "spell", "trap"]), token = n === 0, category = token || type !== "monster" ? "main" : one(["main", "main", "main", "main", "main", "fusion", "ritual"]);
@@ -45,7 +45,7 @@ function make(n) {
       { main: 1, fusion: 2, ritual: 4 }[category], category === "main" ? (own ? one([0, 1, 3]) : 0) : 3, 0] };
   if (type !== "monster") { card.atk = card.def = 0; card.head[5] = 0; }
   if (own) list.push([W.SUMMONS[own.summon].file, W.normalizeSummon(own)]);
-  const rules = type === "monster" && roll(4) === 0 ? some(W.RULES.map((r) => r.key), 6) : [];
+  const rules = roll(type === "monster" ? 4 : 2) === 0 ? some(W.rulesFor(kind).map((r) => r.key), type === "monster" ? 6 : 2) : [];
   if (rules.length) list.push([W.RULES_FILE, W.normalizeRules(kind, rules)]);
   const effects = type === "monster" ? roll(4) : 1 + roll(2);
   for (let i = 0; i < effects; i++) list.push(["effect-" + "abcd"[i] + ".lua", effect(kind)]);

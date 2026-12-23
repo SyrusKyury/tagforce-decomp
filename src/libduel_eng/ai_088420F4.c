@@ -80,6 +80,11 @@ int duel_088420F4(void)
             duel_088AFD5C(5, 0);
             duel_w_089147D8 = 0;
         }
+#ifndef __MWERKS__
+        else {
+            duel_w_089147D8 = 0; /* in a skipped turn it can still be that of the turn before: step 2 would wait for ever */
+        }
+#endif
         DSTEP++;
         return 0;
     case 2: /* wait for the previous step to finish */

@@ -954,6 +954,24 @@ void duel_088482F8(int show, int check)
             }
         }
     }
+#ifndef __MWERKS__
+    for (i = 0; i < 2; i++) {          /* the player's own cards: the damage a player takes. Given back, it is an effect as that of 0x1589 */
+        int back = 0;
+
+        r = &DAMAGE[i];
+        if (r->w0 != 0) {
+            r->w0 = host_damage(r->b[0], r->w0, 1, &back);
+        }
+        if (back) {
+            if (show && r->w0 != 0) {
+                duel_088C77D4(r->b[0], 0x1589, 4, r->w0);
+            }
+            if (check == 0) {
+                r->w0 = 0;
+            }
+        }
+    }
+#endif
     if (show && p != tp && A->destroyed && D->destroyed) {
         duel_0884DAF0(0x11, 1);
     }

@@ -46,7 +46,7 @@ cards, and the decks of the game do not.
 
 ### Effects
 
-An effect is chosen in the editor in the same way for every card: when it happens, a condition, a cost, luck, and up to 3 actions, one after the
+An effect is chosen in the editor in the same way for every card: when it happens, a condition, a cost, luck, and up to 5 actions, one after the
 other. Every place that names cards uses the same filter.
 
 | | |
@@ -69,6 +69,10 @@ other. Every place that names cards uses the same filter.
 | **The cards chosen before** | the next actions can use the same cards, wherever they are by then. *Choose cards for the next actions* only chooses |
 | **How much** | a number, or a percentage of ATK, DEF, original ATK or DEF, or points for each Level: of this card, the monster that changes, the chosen cards, the one it is about; or of the life points of a player. What holds as long as the card is face-up can only ask for original values, Level and life points |
 | **Life points** | gained, lost by damage, doubled, halved (rounded up), set |
+| **Only if** | an action after the first can ask what the chosen card, this card, or the attacking or Summoned monster is, or is not. Two actions with the same question, one with *is not*, are "if ... otherwise". A card that has left is judged by what it was. The effect itself asks under *More options* |
+| **Instead of being destroyed** | a moment: the monster stays and the actions happen, once per turn, only if they can |
+| **Rules of a player** | damage none, half, double or given back; more Normal Summons; hand limit; more draws. With *As long as it is face-up*, the first two also until the end of the turn |
+| **How often** | under *More options*: once per turn or once per duel for all copies of the card |
 | **Between actions** | one after the other; "and if you do"; or the player chooses one of them |
 | **You can** | the game asks the person; the computer player decides by the game's own rules |
 
@@ -122,6 +126,9 @@ use up the 4 effects.
 | unaffected by Spells, by Traps | the immunity of the game's own cards, such as Horus LV6: what these have, no more. An Equip Spell cannot give the first |
 | once per turn not destroyed by battle, by effects, or by either | where the game decides that a monster is destroyed (`host_saved`). The battle damage is still taken. The turn is counted for the monster, and starts again when it leaves the field |
 | loses 1 counter instead of being destroyed | the same place, as long as it has counters |
+| counts as 2 Tributes; attacks every monster; attacks in Defense Position; has to attack | the count of the Tributes, the checks of an attack and of the end of the Battle Phase |
+| unaffected by other monsters, by the opponent | effects that are activated; the opponent's Spells and Traps as with the two rules above |
+| a Trap or Quick-Play Spell from the hand, or in the turn it is Set | the check of an activation. They are the only rules of these cards |
 | cannot be attacked; the opponent can only attack this monster | the choice of the attack target. When nothing can be attacked the opponent attacks directly |
 
 A rule given by an effect holds until the end of the turn.

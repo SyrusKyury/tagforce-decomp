@@ -18,8 +18,8 @@ Effect.game { ... } -> Effect
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `when` | one of the values | **required** | When it works.<br>`"normal_summon"`: when it is Normal Summoned.<br>`"summon"`: when it is Summoned in any way.<br>`"flipped"`: when it is flipped face-up.<br>`"attacks"`: when it declares an attack.<br>`"destroyed_battle"`: when it is destroyed by battle.<br>`"to_graveyard"`: when it is sent to the Graveyard.<br>`"standby"`: in each of your Standby Phases.<br>`"ignition"`: once per turn, in your Main Phase.<br>`"quick"`: once per turn, in either player's turn.<br>`"always"`: as long as it is face-up.<br>`"discarded"`: when it is discarded from the hand.<br>`"milled"`: when it is sent from the Deck to the Graveyard.<br>`"destroyed"`: when it is destroyed, by battle or by an effect.<br>`"destroyed_effect"`: when it is destroyed by a card effect.<br>`"end_phase"`: in the End Phase.<br>`"leaves_field"`: when it leaves the field.<br>`"banished"`: when it is banished.<br>`"battle_damage"`: when it inflicts battle damage to the opponent.<br>`"destroys"`: when it destroys a monster by battle.<br>`"any_summon"`: when another monster is Summoned.<br>`"spell"`: when a Spell resolves.<br>`"targeted"`: when a card effect targets it.<br>`"drawn"`: when it is drawn.<br>`"from_hand"`: once per turn, in your Main Phase, from your hand.<br>`"from_hand_quick"`: once per turn, in either player's turn, from your hand.<br>`"from_graveyard"`: once per turn, in your Main Phase, from your Graveyard.<br>`"activate"`: you activate it: a Spell or Trap.<br>`"equipped"`: to the monster it is equipped to.<br>`"on_attack"`: when your opponent attacks.<br>`"on_summon"`: when your opponent Summons.<br>`"on_activation"`: when your opponent activates a card.<br>`"on_summon_try"`: when the opponent would Summon a monster.<br>`"ritual"`: a Ritual Spell is activated. |
-| `actions` | list of Action | **required** | 1 to 3 of `Action`, in this order. |
+| `when` | one of the values | **required** | When it works.<br>`"normal_summon"`: when it is Normal Summoned.<br>`"summon"`: when it is Summoned in any way.<br>`"flipped"`: when it is flipped face-up.<br>`"attacks"`: when it declares an attack.<br>`"destroyed_battle"`: when it is destroyed by battle.<br>`"to_graveyard"`: when it is sent to the Graveyard.<br>`"standby"`: in each of your Standby Phases.<br>`"ignition"`: once per turn, in your Main Phase.<br>`"quick"`: once per turn, in either player's turn.<br>`"always"`: as long as it is face-up.<br>`"discarded"`: when it is discarded from the hand.<br>`"milled"`: when it is sent from the Deck to the Graveyard.<br>`"destroyed"`: when it is destroyed, by battle or by an effect.<br>`"destroyed_effect"`: when it is destroyed by a card effect.<br>`"end_phase"`: in the End Phase.<br>`"leaves_field"`: when it leaves the field.<br>`"banished"`: when it is banished.<br>`"battle_damage"`: when it inflicts battle damage to the opponent.<br>`"destroys"`: when it destroys a monster by battle.<br>`"any_summon"`: when another monster is Summoned.<br>`"spell"`: when a Spell resolves.<br>`"targeted"`: when a card effect targets it.<br>`"would_be_destroyed"`: it is not destroyed, and this happens instead. Only when it can happen, once per turn.<br>`"drawn"`: when it is drawn.<br>`"from_hand"`: once per turn, in your Main Phase, from your hand.<br>`"from_hand_quick"`: once per turn, in either player's turn, from your hand.<br>`"from_graveyard"`: once per turn, in your Main Phase, from your Graveyard.<br>`"activate"`: you activate it: a Spell or Trap.<br>`"equipped"`: to the monster it is equipped to.<br>`"on_attack"`: when your opponent attacks.<br>`"on_summon"`: when your opponent Summons.<br>`"on_activation"`: when your opponent activates a card.<br>`"on_summon_try"`: when the opponent would Summon a monster.<br>`"ritual"`: a Ritual Spell is activated. |
+| `actions` | list of Action | **required** | 1 to 5 of `Action`, in this order. |
 | `turn` | one of the values | `"self"` | Whose Standby or End Phase, Summon or Spell.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
 | `optional` | boolean | `false` | The player may refuse. For what happens by itself, such as `"summon"`. |
 | `condition` | table |  | A table with one of `cards`, `life_points` and `counters`, and `at_least` or `at_most`. |
@@ -27,9 +27,11 @@ Effect.game { ... } -> Effect
 | `luck` | table, or one of the values |  | The effect needs a throw. Without it, none.<br>`"coin"`: tossed: only on heads. |
 | `choose_one` | boolean | `false` | The player chooses one of the actions instead of doing all. |
 | `text` | text |  | The question of the game when the card has more effects to choose from. |
+| `limit` | one of the values |  | For all copies of the card together. Without it an effect by hand is once per turn for each copy, the others every time.<br>`"once_per_turn_by_name"`: once in each turn.<br>`"once_per_duel"`: once in the duel. |
+| `by` | one of the values |  | For `would_be_destroyed`: only from this. Without it, from both.<br>`"battle"`: a battle.<br>`"effects"`: an effect. |
 
 - The original game carries it out, also in the card editor's test duels; the new engine checks it and skips it.
-- `always` and `equipped` have only `Action.atk`, `Action.def` and `Action.rules`, without cost and luck.
+- `always` and `equipped` have only `Action.atk`, `Action.def`, `Action.rules`, `Action.change_damage`, `Action.more_normal_summons`, `Action.hand_limit` and `Action.draw_more`, without cost and luck.
 - Once per turn for the effects by hand.
 - In a filter `archetype`, `named` and `token` must be written as text, not put together.
 
@@ -359,6 +361,9 @@ What `condition` takes.
 
 | Field | Type | Default | |
 |---|---|---|---|
+| `card` | one of the values |  | Asks about this card, with `is` or `is_not`: `this_card` or `event_card`.<br>`"this_card"`: the card itself.<br>`"chosen_cards"`: the cards chosen by an action before.<br>`"event_card"`: the attacking monster, the Summoned one. |
+| `is` | table |  | The card fits this filter. |
+| `is_not` | table |  | The card does not fit this filter. |
 | `cards` | table |  | Counts these cards. |
 | `life_points` | one of the values |  | Looks at the life points of this player.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
 | `counters` | boolean | `false` | Counts the counters on this card. |
@@ -380,6 +385,27 @@ What `cost` takes. `which` has the fields of [cards](#cards) from `type` on.
 | `counters` | integer, 1 to 99 |  | Remove counters from this card. |
 | `this_card` | boolean | `false` | This card pays with itself: Tributed, discarded from the hand, banished from the Graveyard. |
 | `which` | table |  | Which cards can pay. |
+
+### Amount from a card
+
+What `amount` and `set` take instead of a number.
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `of` | one of the values | **required** | Whose number.<br>`"this_card"`: the card itself.<br>`"changed_monster"`: the monster this action changes, each its own.<br>`"chosen_cards"`: the cards chosen by an action before, together.<br>`"event_card"`: the attacking monster, the Summoned one.<br>`"self"`: you, for life_points.<br>`"opponent"`: your opponent, for life_points. |
+| `stat` | one of the values | **required** | Which number. With `when = "always"` or `"equipped"` only `original_atk`, `original_def`, `level` and `life_points`.<br>`"atk"`: the ATK it has now; when it has left the field, the last one.<br>`"def"`: the same for DEF.<br>`"original_atk"`: the original ATK.<br>`"original_def"`: the original DEF.<br>`"level"`: its Level, with `times`.<br>`"life_points"`: the life points of `self` or `opponent`. |
+| `percent` | integer, -1000 to 1000 | `100` | How much of it: 50 is half, 200 is double. Negative to take. |
+| `times` | integer, -5000 to 5000 | `100` | Only for `level`: the points for each Level. |
+
+### Only if
+
+What `only_if` takes. Exactly one of `is` and `is_not`.
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `card` | one of the values | **required** | Which card. Of `chosen_cards` all have to fit.<br>`"this_card"`: the card itself.<br>`"chosen_cards"`: the cards chosen by an action before.<br>`"event_card"`: the attacking monster, the Summoned one. |
+| `is` | table |  | It fits this filter. |
+| `is_not` | table |  | It does not fit this filter. |
 
 ### Luck
 
@@ -403,6 +429,7 @@ Action.damage { ... } -> Action
 | `amount` | integer, 1 to 10000 | `500` | Points. Or a table with `of` and `stat`: a number of a card, or life points. |
 | `per` | table, or one of the values |  | The amount counts once for each of these cards: a table with `controller`, `zone` and filters.<br>`"counters"`: the counters on this card. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -429,6 +456,7 @@ Action.gain_lp { ... } -> Action
 | `amount` | integer, 1 to 10000 | `500` | Points. Or a table with `of` and `stat`: a number of a card, or life points. |
 | `per` | table, or one of the values |  | The amount counts once for each of these cards: a table with `controller`, `zone` and filters.<br>`"counters"`: the counters on this card. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -455,6 +483,7 @@ Action.draw { ... } -> Action
 | `amount` | integer, 1 to 5 | `1` | Cards. |
 | `per` | table, or one of the values |  | The amount counts once for each of these cards: a table with `controller`, `zone` and filters.<br>`"counters"`: the counters on this card. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -481,6 +510,7 @@ Action.mill { ... } -> Action
 | `amount` | integer, 1 to 10 | `1` | Cards. |
 | `per` | table, or one of the values |  | The amount counts once for each of these cards: a table with `controller`, `zone` and filters.<br>`"counters"`: the counters on this card. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -505,6 +535,7 @@ Action.destroy { ... } -> Action
 |---|---|---|---|
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -529,6 +560,7 @@ Action.banish { ... } -> Action
 |---|---|---|---|
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -553,6 +585,7 @@ Action.send_to_graveyard { ... } -> Action
 |---|---|---|---|
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -579,6 +612,7 @@ Action.return_to_hand { ... } -> Action
 |---|---|---|---|
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -604,6 +638,7 @@ Action.return_to_deck { ... } -> Action
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `position` | one of the values |  | Where. Without it the Deck is shuffled. `"top"`, `"bottom"`. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -630,6 +665,7 @@ Action.special_summon { ... } -> Action
 | `to` | one of the values | `"self"` | On whose field.<br>`"self"`: your field.<br>`"opponent"`: your opponent's field. |
 | `position` | one of the values |  | Without it the player chooses.<br>`"defense"`: face-up Defense Position.<br>`"face_down"`: face-down Defense Position. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -660,6 +696,7 @@ Action.atk { ... } -> Action
 | `per` | table, or one of the values |  | The amount counts once for each of these cards: a table with `controller`, `zone` and filters.<br>`"counters"`: the counters on this card. |
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 - Exactly one of `amount`, `set`, `double` and `half`.
@@ -693,6 +730,7 @@ Action.def { ... } -> Action
 | `per` | table, or one of the values |  | The amount counts once for each of these cards: a table with `controller`, `zone` and filters.<br>`"counters"`: the counters on this card. |
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -717,6 +755,7 @@ Action.change_position { ... } -> Action
 |---|---|---|---|
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -741,6 +780,7 @@ Action.turn_face_down { ... } -> Action
 |---|---|---|---|
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -765,6 +805,7 @@ Action.turn_face_up { ... } -> Action
 |---|---|---|---|
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -790,6 +831,7 @@ Action.take_control { ... } -> Action
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -814,6 +856,7 @@ Action.negate_activation { ... } -> Action
 |---|---|---|---|
 | `keep` | boolean | `false` | The card is not destroyed. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -837,6 +880,7 @@ Action.fusion_summon { ... } -> Action
 | Field | Type | Default | |
 |---|---|---|---|
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -860,6 +904,7 @@ Action.ritual_summon { ... } -> Action
 | Field | Type | Default | |
 |---|---|---|---|
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -883,8 +928,9 @@ Action.rules { ... } -> Action
 | Field | Type | Default | |
 |---|---|---|---|
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
-| `rules` | one of the values | **required** | One rule, or a list. `"cannot_attack"`, `"cannot_change_position"`, `"not_destroyed_by_battle"`, `"not_destroyed_by_effects"`, `"unaffected_by_spells"`, `"unaffected_by_traps"`.<br>`"not_targeted"`: by effects of the opponent. A `pick` still reaches it.<br>`"direct_attack"`: it can attack past monsters.<br>`"two_attacks"`: in each Battle Phase.<br>`"piercing"`: damage through a monster in Defense Position.<br>`"no_battle_damage"`: you take none from its battles.<br>`"not_tributed_for_summon"`: for the Tribute Summon of another monster.<br>`"not_tributed"`: neither for a Tribute Summon, nor for a Ritual Summon, nor as a cost. An effect that costs this card cannot be used.<br>`"not_banished"`: from the field.<br>`"cannot_change_control"`: in the game itself: in this engine nothing changes control yet.<br>`"not_destroyed_by_battle_once"`: the first time in each turn. In the original game only.<br>`"not_destroyed_by_effects_once"`: the first time in each turn. In the original game only.<br>`"not_destroyed_once"`: the first time in each turn, by a battle or an effect. In the original game only.<br>`"counter_instead"`: as long as it has counters. In the original game only.<br>`"not_attacked"`: when all your monsters have it the opponent attacks directly. In the original game only.<br>`"attacked_first"`: monsters the opponent's attacks have to go to. In the original game only. |
+| `rules` | one of the values | **required** | One rule, or a list. `"cannot_attack"`, `"cannot_change_position"`, `"not_destroyed_by_battle"`, `"not_destroyed_by_effects"`, `"unaffected_by_spells"`, `"unaffected_by_traps"`.<br>`"not_targeted"`: by effects of the opponent. A `pick` still reaches it.<br>`"direct_attack"`: it can attack past monsters.<br>`"two_attacks"`: in each Battle Phase.<br>`"piercing"`: damage through a monster in Defense Position.<br>`"no_battle_damage"`: you take none from its battles.<br>`"not_tributed_for_summon"`: for the Tribute Summon of another monster.<br>`"not_tributed"`: neither for a Tribute Summon, nor for a Ritual Summon, nor as a cost. An effect that costs this card cannot be used.<br>`"not_banished"`: from the field.<br>`"cannot_change_control"`: in the game itself: in this engine nothing changes control yet.<br>`"not_destroyed_by_battle_once"`: the first time in each turn. In the original game only.<br>`"not_destroyed_by_effects_once"`: the first time in each turn. In the original game only.<br>`"not_destroyed_once"`: the first time in each turn, by a battle or an effect. In the original game only.<br>`"counter_instead"`: as long as it has counters. In the original game only.<br>`"not_attacked"`: when all your monsters have it the opponent attacks directly. In the original game only.<br>`"attacked_first"`: monsters the opponent's attacks have to go to. In the original game only.<br>`"two_tributes"`: for the Tribute Summon of any monster. In the original game only.<br>`"attacks_all"`: every monster of the opponent once in each Battle Phase. In the original game only.<br>`"attacks_in_defense"`: with its ATK. In the original game only.<br>`"must_attack"`: the Battle Phase does not end while it can. In the original game only.<br>`"unaffected_by_monsters"`: by the effects of other monsters that are activated. In the original game only.<br>`"unaffected_by_opponent"`: by the effects of the opponent's cards. In the original game only. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 - With `when = "always"` or `"equipped"`: as long as the card is face-up. Otherwise until the end of the turn.
@@ -910,6 +956,7 @@ Action.negate_attack { ... } -> Action
 | Field | Type | Default | |
 |---|---|---|---|
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -933,6 +980,7 @@ Action.end_battle_phase { ... } -> Action
 | Field | Type | Default | |
 |---|---|---|---|
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -956,6 +1004,7 @@ Action.negate_summon { ... } -> Action
 | Field | Type | Default | |
 |---|---|---|---|
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -981,6 +1030,7 @@ Action.negate_effects { ... } -> Action
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -1008,6 +1058,7 @@ Action.level { ... } -> Action
 | `set` | integer, 1 to 12 |  | Becomes this Level instead. |
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -1034,6 +1085,7 @@ Action.attribute { ... } -> Action
 | `attribute` | one of the values | **required** | The new one. `"light"`, `"dark"`, `"water"`, `"fire"`, `"earth"`, `"wind"`, `"divine"`. |
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -1060,6 +1112,7 @@ Action.race { ... } -> Action
 | `race` | one of the values | **required** | The new one. `"dragon"`, `"zombie"`, `"fiend"`, `"pyro"`, `"sea-serpent"`, `"rock"`, `"machine"`, `"fish"`, `"dinosaur"`, `"insect"`, `"beast"`, `"beast-warrior"`, `"plant"`, `"aqua"`, `"warrior"`, `"winged-beast"`, `"fairy"`, `"spellcaster"`, `"thunder"`, `"reptile"`. |
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -1093,6 +1146,7 @@ Action.token { ... } -> Action
 | `to` | one of the values | `"self"` | On whose field.<br>`"self"`: your field.<br>`"opponent"`: your opponent's field. |
 | `position` | one of the values |  | Without it, Attack Position.<br>`"defense"`: face-up Defense Position. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -1118,6 +1172,7 @@ Action.counters { ... } -> Action
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `amount` | integer, -99 to 99 | `1` | How many; negative to remove. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -1141,9 +1196,10 @@ Action.forbid { ... } -> Action
 | Field | Type | Default | |
 |---|---|---|---|
 | `player` | one of the values | `"opponent"` | Whose.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
-| `what` | one of the values | **required** | One thing, or a list.<br>`"attack"`: declare attacks.<br>`"battle_phase"`: begin the Battle Phase.<br>`"spell_trap"`: activate Spells and Traps.<br>`"special_summon"`: special Summon.<br>`"normal_summon"`: normal Summon or Set monsters.<br>`"draw"`: draw in the next Draw Phase.<br>`"battle_damage"`: take battle damage. |
+| `what` | one of the values | **required** | One thing, or a list.<br>`"attack"`: declare attacks.<br>`"battle_phase"`: begin the Battle Phase.<br>`"spell_trap"`: activate Spells and Traps.<br>`"special_summon"`: special Summon.<br>`"normal_summon"`: normal Summon or Set monsters.<br>`"draw"`: draw in the next Draw Phase.<br>`"battle_damage"`: take battle damage.<br>`"monster_effects"`: activate the effects of monsters.<br>`"next_turn"`: take the next turn. |
 | `lasts` | one of the values |  | How long. Without it, this turn.<br>`"next_turn"`: also in the next turn. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -1168,6 +1224,7 @@ Action.look_at_hand { ... } -> Action
 |---|---|---|---|
 | `player` | one of the values | `"opponent"` | Whose: not `"both"`.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -1193,6 +1250,7 @@ Action.look_at_deck { ... } -> Action
 | `player` | one of the values | `"self"` | Whose: not `"both"`.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
 | `amount` | integer, 1 to 10 | `3` | Cards. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -1218,6 +1276,7 @@ Action.order_deck { ... } -> Action
 | `player` | one of the values | `"self"` | Whose: not `"both"`.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
 | `amount` | integer, 2 to 10 | `3` | Cards. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -1243,6 +1302,7 @@ Action.equip { ... } -> Action
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `amount` | integer, 0 to 10000 | `500` | ATK that this monster gains. Or a table with `of` and `stat`: a number of a card, or life points. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -1267,6 +1327,7 @@ Action.exchange_control { ... } -> Action
 |---|---|---|---|
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -1291,7 +1352,20 @@ Action.choose_cards { ... } -> Action
 |---|---|---|---|
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards).<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+```lua
+-- Once per turn: target 1 monster of your opponent. If it is DARK, destroy it; otherwise take control of it.
+return Effect.game {
+    when = "ignition",
+    actions = {
+        Action.choose_cards { cards = { controller = "opponent", zone = "monster", face = "up" } },
+        Action.destroy { cards = "chosen_cards", only_if = { card = "chosen_cards", is = { attribute = "dark" } } },
+        Action.take_control { cards = "chosen_cards", only_if = { card = "chosen_cards", is_not = { attribute = "dark" } } }
+    }
+}
+```
 
 ```lua
 -- Once per turn: target 1 monster of your opponent; this card gains half its ATK, and that monster loses all of it.
@@ -1320,6 +1394,7 @@ Action.life_points { ... } -> Action
 | `double` | boolean | `false` | Doubled. |
 | `half` | boolean | `false` | Halved, rounded up. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 - Exactly one of `set`, `double` and `half`. A result of 0 changes nothing.
@@ -1330,6 +1405,141 @@ return Effect.game {
     when = "normal_summon",
     actions = {
         Action.life_points { player = "opponent", half = true }
+    }
+}
+```
+
+### `Action.change_damage`
+
+Changes the damage a player takes: as long as the card is face-up, or until the end of the turn.
+
+```text
+Action.change_damage { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `player` | one of the values | `"self"` | Whose.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
+| `change` | one of the values | **required** | What becomes of it.<br>`"none"`: there is none.<br>`"half"`: half of it, rounded up.<br>`"double"`: twice as much.<br>`"reflect"`: the other player takes it. |
+| `damage` | one of the values |  | Which damage. Without it, all.<br>`"battle"`: battle damage.<br>`"effects"`: effect damage. |
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+```lua
+-- As long as it is face-up: you take half the effect damage.
+return Effect.game {
+    when = "always",
+    actions = {
+        Action.change_damage { damage = "effects", change = "half" }
+    }
+}
+```
+
+### `Action.more_normal_summons`
+
+A player can Normal Summon or Set more often: in each turn, or in this one.
+
+```text
+Action.more_normal_summons { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `player` | one of the values | `"self"` | Whose.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
+| `amount` | integer, 1 to 5 | `1` | How many times more. |
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+```lua
+-- When it is Summoned: you can Normal Summon 1 more time this turn.
+return Effect.game {
+    when = "summon",
+    actions = {
+        Action.more_normal_summons { amount = 1 }
+    }
+}
+```
+
+### `Action.hand_limit`
+
+How many cards a player keeps at the end of the turn, as long as the card is face-up.
+
+```text
+Action.hand_limit { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `player` | one of the values | `"self"` | Whose.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
+| `amount` | integer, 0 to 60 | `7` | Cards. |
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+- Only with `when = "always"`.
+
+```lua
+-- As long as it is face-up: you can keep 10 cards.
+return Effect.game {
+    when = "always",
+    actions = {
+        Action.hand_limit { amount = 10 }
+    }
+}
+```
+
+### `Action.draw_more`
+
+A player draws more cards in the Draw Phase, as long as the card is face-up.
+
+```text
+Action.draw_more { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `player` | one of the values | `"self"` | Whose.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
+| `amount` | integer, 1 to 5 | `1` | Cards more. |
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+- Only with `when = "always"`.
+
+```lua
+-- As long as it is face-up: you draw 2 cards in your Draw Phase.
+return Effect.game {
+    when = "always",
+    actions = {
+        Action.draw_more { amount = 1 }
+    }
+}
+```
+
+### `Action.win`
+
+A player wins the duel.
+
+```text
+Action.win { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `player` | one of the values | `"self"` | Whose.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+```lua
+-- When it is Summoned, if it has 3000 or more ATK: you win the duel.
+return Effect.game {
+    when = "summon",
+    condition = { card = "this_card", is = { atk_min = 3000 } },
+    actions = {
+        Action.win {}
     }
 }
 ```
@@ -1345,6 +1555,7 @@ Action.nothing { ... } -> Action
 | Field | Type | Default | |
 |---|---|---|---|
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. Not for the first action. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
 ```lua
@@ -1721,7 +1932,7 @@ Status.rule(name) -> Status
 
 | Argument | Type | Default | |
 |---|---|---|---|
-| `name` | one of the values | **required** | Which rule. `"cannot_attack"`, `"cannot_change_position"`, `"not_destroyed_by_battle"`, `"not_destroyed_by_effects"`, `"unaffected_by_spells"`, `"unaffected_by_traps"`.<br>`"not_targeted"`: by effects of the opponent. A `pick` still reaches it.<br>`"direct_attack"`: it can attack past monsters.<br>`"two_attacks"`: in each Battle Phase.<br>`"piercing"`: damage through a monster in Defense Position.<br>`"no_battle_damage"`: you take none from its battles.<br>`"not_tributed_for_summon"`: for the Tribute Summon of another monster.<br>`"not_tributed"`: neither for a Tribute Summon, nor for a Ritual Summon, nor as a cost. An effect that costs this card cannot be used.<br>`"not_banished"`: from the field.<br>`"cannot_change_control"`: in the game itself: in this engine nothing changes control yet.<br>`"not_destroyed_by_battle_once"`: the first time in each turn. In the original game only.<br>`"not_destroyed_by_effects_once"`: the first time in each turn. In the original game only.<br>`"not_destroyed_once"`: the first time in each turn, by a battle or an effect. In the original game only.<br>`"counter_instead"`: as long as it has counters. In the original game only.<br>`"not_attacked"`: when all your monsters have it the opponent attacks directly. In the original game only.<br>`"attacked_first"`: monsters the opponent's attacks have to go to. In the original game only. |
+| `name` | one of the values | **required** | Which rule. `"cannot_attack"`, `"cannot_change_position"`, `"not_destroyed_by_battle"`, `"not_destroyed_by_effects"`, `"unaffected_by_spells"`, `"unaffected_by_traps"`.<br>`"not_targeted"`: by effects of the opponent. A `pick` still reaches it.<br>`"direct_attack"`: it can attack past monsters.<br>`"two_attacks"`: in each Battle Phase.<br>`"piercing"`: damage through a monster in Defense Position.<br>`"no_battle_damage"`: you take none from its battles.<br>`"not_tributed_for_summon"`: for the Tribute Summon of another monster.<br>`"not_tributed"`: neither for a Tribute Summon, nor for a Ritual Summon, nor as a cost. An effect that costs this card cannot be used.<br>`"not_banished"`: from the field.<br>`"cannot_change_control"`: in the game itself: in this engine nothing changes control yet.<br>`"not_destroyed_by_battle_once"`: the first time in each turn. In the original game only.<br>`"not_destroyed_by_effects_once"`: the first time in each turn. In the original game only.<br>`"not_destroyed_once"`: the first time in each turn, by a battle or an effect. In the original game only.<br>`"counter_instead"`: as long as it has counters. In the original game only.<br>`"not_attacked"`: when all your monsters have it the opponent attacks directly. In the original game only.<br>`"attacked_first"`: monsters the opponent's attacks have to go to. In the original game only.<br>`"two_tributes"`: for the Tribute Summon of any monster. In the original game only.<br>`"attacks_all"`: every monster of the opponent once in each Battle Phase. In the original game only.<br>`"attacks_in_defense"`: with its ATK. In the original game only.<br>`"must_attack"`: the Battle Phase does not end while it can. In the original game only.<br>`"unaffected_by_monsters"`: by the effects of other monsters that are activated. In the original game only.<br>`"unaffected_by_opponent"`: by the effects of the opponent's cards. In the original game only. |
 
 - Only in `Effect.continuous`.
 

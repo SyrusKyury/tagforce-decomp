@@ -2,6 +2,9 @@
 // @data 0x08907C3C-0x08907C90
 /* Battle: step machines of the damage step (duel_w_08919610) with the cards that act on the attacker and the target. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 typedef struct AiSnap {                /* 0x44, see ai_08836868.c */
     int w[17];
@@ -111,6 +114,11 @@ int duel_08839360(unsigned int p)
         return 0;
     case 1: /* effects at the start of the damage step */
         duel_08836ED0(&duel_atk_snap);
+#ifndef __MWERKS__
+        if (duel_atk_w24 == 0) { /* the player's own cards */
+            host_attacks(p, duel_atk_zone, duel_atk_direct ? 0 : CARD_UID(ATK_SLOT(tp, duel_atk_tz)->card));
+        }
+#endif
         if (duel_slot_effect_kind(0, 0xB, 0x19B8, 1) != 0 || duel_slot_effect_kind(1, 0xB, 0x19B8, 1) != 0) {
             duel_088C44E4(p, 0x19B8);
         }

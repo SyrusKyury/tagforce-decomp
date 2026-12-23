@@ -43,6 +43,13 @@ that do the same.
 | P29 | An effect that does not target; an action that only chooses cards; "the chosen cards" in the actions after it | effects without `EFFECT_FLAG_CARD_TARGET`, `Duel.GetFirstTarget` | the target of the activation, or the list when it resolves; `host_notes` | done |
 | P30 | An amount that is a part of, or a multiple of, ATK, DEF, original ATK or DEF, Level or life points, of this card, the chosen ones, the one it is about, or the monster that changes | `Card.GetAttack`, `GetBaseAttack`, `Duel.GetLP` in an operation | `duel_field_stats`, `host_step_amount` | done |
 | P31 | Life points doubled, halved or set; half of them as a cost | `Duel.SetLP`, `Duel.PayLPCost` | `duel_088C452C` | done |
+| P32 | Only if: an action after the first asks what the chosen card, this card or the one it is about is, or is not; the whole effect can ask about the last two | a test in `operation`, `Card.IsAttribute`... | `host_step_wanted`, `HOST_IF_CARD` | done |
+| P33 | Instead of being destroyed: any actions, once per turn, in battle, by effects or both. The monster is saved first, the actions follow as an effect of its own | `EFFECT_DESTROY_REPLACE` | `host_instead_ready`, from `host_saved` | done |
+| P34 | The damage a player takes: none, half, double, given back; battle, effects or both; as long as a card is there or in this turn | `EFFECT_CHANGE_DAMAGE`, `EFFECT_REFLECT_DAMAGE` | `host_damage` in `duel_088C4730` and the battle calculation | done |
+| P35 | More Normal Summons; the hand limit; more cards in the Draw Phase | `EFFECT_EXTRA_SUMMON_COUNT`, `EFFECT_HAND_LIMIT`, `EFFECT_DRAW_COUNT` | the flag of the Normal Summon, `duel_08842038`, `duel_0883F3A0` | done |
+| P36 | A player wins; skips the next turn; cannot activate the effects of monsters | `Duel.Win`, `EFFECT_SKIP_TURN`, `EFFECT_CANNOT_ACTIVATE` | `unk20[2]`, the turn without phases of `0x1356`, `duel_0886AAB4` | done |
+| P37 | Rules: two Tributes in one, attacks every monster, attacks in Defense Position, has to attack; a Trap or Quick-Play Spell from the hand or in the turn it is Set | `EFFECT_DOUBLE_TRIBUTE`, `EFFECT_ATTACK_ALL`, `EFFECT_DEFENSE_ATTACK`, `EFFECT_MUST_ATTACK`, `EFFECT_TRAP_ACT_IN_HAND`, `EFFECT_TRAP_ACT_IN_SET_TURN` | as `0x1521`, `0x1505`, `0x12B4`, `0x16BF`, `0x14A5`, `0x146F` | done |
+| P38 | Once per turn or once per duel for all copies of the card; unaffected by monsters, by the opponent | `EFFECT_COUNT_CODE_OATH`, `EFFECT_COUNT_CODE_DUEL`, `EFFECT_IMMUNE_EFFECT` | notes on the player, `duel_act_immune` | done |
 
 ## Scripts written by hand (P22)
 
@@ -65,17 +72,13 @@ the Lua of the game, and one of them is refused: `Effect.replacement`. The limit
 These are in EDOPro and not here. They need rules this game does not have, or were left out on purpose.
 
 - Synchro, Xyz, Pendulum and Link Summons, their materials and zones: the game is from 2006.
-- Changing the damage calculation, redirecting an attack to another monster, more than two attacks.
+- Changing the damage calculation, redirecting an attack to another monster, more than two attacks on the same monster.
 - Copying the name or the effects of another card.
-- Winning or losing the duel by an effect, extra Normal Summons, extra turns.
+- Extra turns; skipping a single phase other than the Draw and the Battle Phase.
 - Counters with different names on the same card.
 - Effects of cards in the banished pile, the Deck or the Extra Deck; an effect of the Graveyard in the other player's turn.
-- An effect that replaces another event (destroy another card instead, banish instead of the Graveyard). Losing a counter instead is P28.
-- Changing, halving or reflecting damage; the hand limit; the number of cards drawn in the Draw Phase; skipping a phase.
-- One Tribute that counts as two, attacks in Defense Position, monsters that have to attack.
-- Traps from the hand or in the turn they are Set. "Once per turn" by the name of the card, "once per duel".
-- Immunity by any condition: P28 and the other rules are a fixed list.
-- The effects of monsters as something a player cannot use (P10 covers Spells and Traps).
+- Replacing something else than the destruction of the card itself: another card is saved, banished instead of sent to the Graveyard.
+- Immunity by any condition: the rules are a fixed list.
 
 ## How a row is added
 

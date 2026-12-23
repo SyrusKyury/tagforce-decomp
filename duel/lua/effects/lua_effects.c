@@ -101,7 +101,11 @@ static const Name PASSIVES[] = {
     {"not_destroyed_by_battle_once", EFFECT_PASSIVE_NO_BATTLE_DESTRUCTION_ONCE},
     {"not_destroyed_by_effects_once", EFFECT_PASSIVE_NO_EFFECT_DESTRUCTION_ONCE},
     {"not_destroyed_once", EFFECT_PASSIVE_NO_DESTRUCTION_ONCE}, {"counter_instead", EFFECT_PASSIVE_COUNTER_INSTEAD},
-    {"not_attacked", EFFECT_PASSIVE_NOT_ATTACKED}, {"attacked_first", EFFECT_PASSIVE_ATTACKED_FIRST}, {NULL, 0}};
+    {"not_attacked", EFFECT_PASSIVE_NOT_ATTACKED}, {"attacked_first", EFFECT_PASSIVE_ATTACKED_FIRST},
+    {"two_tributes", EFFECT_PASSIVE_TWO_TRIBUTES}, {"attacks_all", EFFECT_PASSIVE_ATTACKS_ALL},
+    {"attacks_in_defense", EFFECT_PASSIVE_ATTACKS_IN_DEFENSE}, {"must_attack", EFFECT_PASSIVE_MUST_ATTACK},
+    {"unaffected_by_monsters", EFFECT_PASSIVE_UNAFFECTED_BY_MONSTERS}, {"unaffected_by_opponent", EFFECT_PASSIVE_UNAFFECTED_BY_OPPONENT},
+    {NULL, 0}};
 static const Name OPS[] = {
     {"gain_lp", EFFECT_OP_GAIN_LP}, {"damage", EFFECT_OP_DAMAGE}, {"draw", EFFECT_OP_DRAW}, {"destroy", EFFECT_OP_DESTROY},
     {"banish", EFFECT_OP_BANISH}, {"send", EFFECT_OP_SEND}, {"discard", EFFECT_OP_DISCARD}, {"to_hand", EFFECT_OP_RETURN_TO_HAND},

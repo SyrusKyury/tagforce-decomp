@@ -85,6 +85,7 @@
     select::picker-icon { content: ""; width: 16px; height: 16px; flex: none; background: var(--muted-foreground); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / 16px no-repeat; }
     selectedcontent { display: inline-flex; gap: 8px; align-items: center; min-width: 0; overflow: hidden; white-space: nowrap; }
     select::picker(select) { margin: 4px 0; background: var(--card); color: var(--foreground); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 4px; max-height: 340px; box-shadow: 0 4px 12px rgb(0 0 0 / .12); }
+    optgroup { padding: 4px 0; } optgroup + optgroup { border-top: 1px solid var(--border); }
     option { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: var(--radius-sm); min-height: 32px; font-weight: 400; }
     option:hover, option:focus-visible { background: var(--muted); outline: none; }
     option::checkmark { order: 1; margin-left: auto; font-size: 12px; }
@@ -312,7 +313,7 @@
         </section>
         <section class="panel" id="e-rules-box">
           <header><div><h3>Rules</h3><p id="e-rules-help"></p></div></header>
-          <div id="e-rules" class="rules"></div>
+          <details><summary id="e-rules-chosen"></summary><div id="e-rules" class="rules"></div></details>
         </section>
         <section class="panel">
           <header><div><h3>Effects</h3><p>What the card does, and when.</p></div><button id="e-add" type="button">Add an effect</button></header>
@@ -320,7 +321,7 @@
         </section>
         <section class="panel" id="e-genres-box">
           <header><div><h3>Deck editor filters</h3><p>What the deck editor of the game finds this card under. They change no rule.</p></div><button type="button" id="e-genres-suggest">Suggest from the effects</button></header>
-          <div id="e-genres" class="genres"></div>
+          <details><summary id="e-genres-chosen"></summary><div id="e-genres" class="genres"></div></details>
           <p class="help" id="e-genres-note"></p>
         </section>
         <section class="panel">
