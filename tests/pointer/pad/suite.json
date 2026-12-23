@@ -1,0 +1,52 @@
+{
+  "sources": [
+    "platform/pc/pointer.c"
+  ],
+  "tests": [
+    "test_script.c"
+  ],
+  "commands": [
+    [
+      "python3",
+      "tests/pointer/pad/kernel_test.py"
+    ]
+  ],
+  "mutants": [
+    {
+      "name": "H03 the real mouse still works",
+      "file": "platform/pc/pointer.c",
+      "replace": "    return !__atomic_load_n(&scripted, __ATOMIC_ACQUIRE);",
+      "with": "    return 1;"
+    },
+    {
+      "name": "H03 every poll of an entry is a press",
+      "file": "platform/pc/pointer.c",
+      "replace": "    script_held = buttons;\n",
+      "with": ""
+    },
+    {
+      "name": "H03 a mistake ends the script",
+      "file": "platform/pc/pointer.c",
+      "replace": "            if (*comma == ',')\n                break;",
+      "with": ""
+    },
+    {
+      "name": "H03 a position outside the game",
+      "file": "platform/pc/pointer.c",
+      "replace": "e->x < SCREEN_W",
+      "with": "e->x <= SCREEN_W"
+    },
+    {
+      "name": "the click that skipped a movie reaches the next screen",
+      "file": "platform/pc/pointer.c",
+      "replace": "    host_pointer_begin_frame(0, 0, now_ms);\n",
+      "with": "    (void)now_ms;\n"
+    },
+    {
+      "name": "a short click does not skip a movie",
+      "file": "platform/pc/pointer.c",
+      "replace": "(now.held | now.pressed) & HOST_POINTER_LEFT;",
+      "with": "now.held & HOST_POINTER_LEFT;"
+    }
+  ]
+}

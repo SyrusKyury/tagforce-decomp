@@ -8,6 +8,12 @@ unsigned int frame_no;
 void host_gfx_release(void) {}
 void host_audio_finish_capture(void) {}
 unsigned int host_buttons(void) { return 0; }
+/* The mouse (include/host_pointer.h) and the region: the pad is not read here. */
+void host_pointer_enable(int on) { (void)on; }
+void host_pointer_script(const char *text) { (void)text; }
+unsigned int host_pointer_begin_frame(unsigned int pad, unsigned int cancel, unsigned int ms) { (void)pad; (void)cancel; (void)ms; return 0; }
+unsigned int host_pointer_movie_frame(unsigned int accept, unsigned int ms) { (void)accept; (void)ms; return 0; }
+unsigned short region_pick_value(int flag) { (void)flag; return 0; }
 
 int host_scheduler_run(void (*entry)(void));
 int sceKernelCreateThread(const char *, int (*)(unsigned int, void *), int, int, unsigned int, void *);
