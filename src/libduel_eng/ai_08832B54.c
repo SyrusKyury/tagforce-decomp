@@ -4,6 +4,9 @@
 /* Picking a card from the hand for an effect: the filter of the hand cards (flags of the pending
    event) and the step machines that let the player or the computer choose. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 extern unsigned int duel_w_08919670;   /* player of the event */
 extern int duel_ev_unk;                /* 0x08919678 step */
@@ -701,6 +704,20 @@ void duel_0883449C(int a)
 
 void duel_08834614(int a)
 {
+#ifndef __MWERKS__
+    if (host_card_from(duel_w_08919628 & 0xFFFF, HOST_PROGRAM_HAND)) { /* the player's own cards stay in the hand until they pay */
+        unsigned int code = (duel_w_0891964C << 31 & 0x80000000) | 0x4B0000 | (unsigned short)duel_w_08919628;
+
+        duel_088C1618(duel_w_0891964C);
+        if (a != 0) {
+            duel_0884F654(code, (unsigned short)duel_w_0891962C, a);
+        } else {
+            duel_0884F398(code, (unsigned short)duel_w_0891962C);
+        }
+        duel_w_08919638 = 0;
+        return;
+    }
+#endif
     switch (duel_w_08919628) {
     case 0xFEE:
         duel_08834734(1, 0, 0);

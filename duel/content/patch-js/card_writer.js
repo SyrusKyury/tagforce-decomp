@@ -171,12 +171,13 @@
   function timings(card) {
     var keys;
     if (card.type === "monster") { keys = ["normal_summon", "summon", "flipped", "attacks", "destroyed_battle", "to_graveyard", "standby", "ignition", "quick", "always", "discarded", "milled", "destroyed", "destroyed_effect", "end_phase",
-      "leaves_field", "banished", "battle_damage", "destroys", "any_summon", "spell", "targeted", "drawn"]; }
+      "leaves_field", "banished", "battle_damage", "destroys", "any_summon", "spell", "targeted", "drawn", "from_hand", "from_hand_quick", "from_graveyard"]; }
     else if (card.subtype === "equip") { keys = ["equipped"]; }
     else if (card.subtype === "ritual") { keys = ["ritual"]; }
     else if (card.subtype === "field" || card.subtype === "continuous") { keys = ["always", "ignition", "standby", "end_phase", "any_summon", "spell"]; }
     else if (card.subtype === "counter") { keys = ["on_activation", "on_summon_try"]; }
     else { keys = card.type === "trap" ? ["activate", "on_attack", "on_summon", "on_activation", "on_summon_try"] : ["activate"]; }
+    if (card.type !== "monster" && card.subtype !== "ritual") { keys.push("from_graveyard"); }
     return keys.map(function (k) { return { key: k, label: (TIMINGS[k] || PROGRAM_TIMINGS[k]).label }; });
   }
   /* The short choices of a Spell or Trap that stays on the field are only about what holds as long as it is there. */
@@ -300,7 +301,10 @@
     battle_damage: { label: "When it inflicts battle damage to the opponent", make: "trigger" }, destroys: { label: "When it destroys a monster by battle", make: "trigger" },
     any_summon: { label: "When another monster is Summoned", make: "trigger" }, spell: { label: "When a Spell resolves", make: "trigger" },
     targeted: { label: "When a card effect targets it", make: "trigger" }, drawn: { label: "When it is drawn", make: "trigger" },
-    on_summon_try: { label: "When the opponent would Summon a monster", make: "activate" } };
+    on_summon_try: { label: "When the opponent would Summon a monster", make: "activate" },
+    from_hand: { label: "Once per turn, in your Main Phase, from your hand", make: "ignition", from: "hand" },
+    from_hand_quick: { label: "Once per turn, in either player's turn, from your hand", make: "quick", from: "hand" },
+    from_graveyard: { label: "Once per turn, in your Main Phase, from your Graveyard", make: "ignition", from: "graveyard" } };
   var MODES = { set: "Becomes a value", double: "Is doubled", half: "Is halved" };
   var CHANCES = { none: "No", coin: "Toss a coin: only on heads", die: "Roll a die: only on a high enough result" };
 
@@ -346,6 +350,7 @@
     if (passive) { return timing === "equipped" ? ["equipped"] : monster ? ["self", "all"] : ["all"]; }
     if (!v.from) { return []; }
     var out = ["choose", "all", "random"], stays = ["ignition", "standby", "end_phase", "any_summon", "spell"].indexOf(timing) >= 0;
+    if (!monster && timing === "from_graveyard" && ["to_hand", "to_deck", "banish"].indexOf(verb) >= 0) { out.push("self"); }
     if ((monster && ["control", "swap", "equip"].indexOf(verb) < 0) || (!monster && stays && ["destroy", "banish", "send", "to_hand", "counter"].indexOf(verb) >= 0)) { out.push("self"); }
     if (((timing === "on_attack" || timing === "on_summon" || timing === "any_summon") && ["summon", "face_up", "equip", "swap", "counter"].indexOf(verb) < 0) ||
         (timing === "spell" && ["destroy", "banish", "send", "to_hand", "to_deck"].indexOf(verb) >= 0)) { out.push("culprit"); }
@@ -354,9 +359,12 @@
   function programCosts(card, timing) {
     var make = (TIMINGS[timing] || PROGRAM_TIMINGS[timing]).make;
     return make === "continuous" ? [] : Object.keys(COST_KINDS).filter(function (k) {
-      return (!COST_KINDS[k].make || COST_KINDS[k].make.indexOf(make) >= 0) && !(k === "tribute_self" && card && card.type !== "monster");
+      return (!COST_KINDS[k].make || COST_KINDS[k].make.indexOf(make) >= 0) && !(k === "tribute_self" && card && card.type !== "monster" && !placeOf(timing)) && !(k === "counters" && placeOf(timing));
     });
   }
+  /* Where the card is while its effect can be used, when that is not the field; what it does to pay with itself. */
+  function placeOf(timing) { return (PROGRAM_TIMINGS[timing] || {}).from || ""; }
+  function selfCost(timing) { return { hand: "Discard this card", graveyard: "Banish this card" }[placeOf(timing)] || COST_KINDS.tribute_self.label; }
   /* How long a change can last; the first is the usual one. */
   function lasts(timing, verb) {
     if (timing === "always" || timing === "equipped") { return []; }
@@ -603,7 +611,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
         : "there " + (i.n === 1 ? "is " : "are ") + (i.cmp === "at_least" ? "at least " : "at most ") + i.n + " " + filterWords(i.filter, i.n !== 1, i.from.length === 1 ? i.from[0] : "") + " in " + placeWords(i.side, i.from));
     }
     if (c) {
-      cost = { life: "pay " + c.n + " LP", discard: "discard " + c.n + " " + filterWords(c.filter, c.n > 1, ""), tribute_self: "Tribute this card",
+      cost = { life: "pay " + c.n + " LP", discard: "discard " + c.n + " " + filterWords(c.filter, c.n > 1, ""), tribute_self: selfCost(program.timing),
         tribute: "Tribute " + c.n + " " + filterWords(c.filter, c.n > 1, "monster"), banish_grave: "banish " + c.n + " " + filterWords(c.filter, c.n > 1, "") + " of your Graveyard",
         send_field: "send " + c.n + " of your " + filterWords(c.filter, c.n > 1, "") + " from the field to the Graveyard",
         counters: "remove " + c.n + " counter" + (c.n > 1 ? "s" : "") + " from this card" }[c.kind];
@@ -779,7 +787,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
     } catch (e) { return null; }                          // not ours, or changed by hand: it is shown as a script
   }
 
-  var api = { TURNS: TURNS, PLACES: PLACES, POSITIONS: POSITIONS, FORBIDS: FORBIDS, lasts: lasts, programCosts: programCosts, stepQuestion: stepQuestion, effectQuestion: effectQuestion, GENRES: GENRES, suggestFilters: suggestFilters, PROGRAM_STEPS: PROGRAM_STEPS, CHANCES: CHANCES, MODES: MODES, VERBS: VERBS, ZONES: ZONES, SIDES: SIDES, PICKS: PICKS, COST_KINDS: COST_KINDS, MONSTER_KINDS: MONSTER_KINDS, SPELL_KINDS: SPELL_KINDS,
+  var api = { TURNS: TURNS, PLACES: PLACES, POSITIONS: POSITIONS, FORBIDS: FORBIDS, lasts: lasts, programCosts: programCosts, selfCost: selfCost, stepQuestion: stepQuestion, effectQuestion: effectQuestion, GENRES: GENRES, suggestFilters: suggestFilters, PROGRAM_STEPS: PROGRAM_STEPS, CHANCES: CHANCES, MODES: MODES, VERBS: VERBS, ZONES: ZONES, SIDES: SIDES, PICKS: PICKS, COST_KINDS: COST_KINDS, MONSTER_KINDS: MONSTER_KINDS, SPELL_KINDS: SPELL_KINDS,
     CARD_TYPES: CARD_TYPES, programVerbs: programVerbs, picksFor: picksFor, normalizeFilter: normalizeFilter, normalizeProgram: normalizeProgram, upgrade: upgrade, compact: compact, filterWords: filterWords, describe: describe, toToml: toToml, slug: slug, timings: timings, actions: actions, counts: counts, costs: costs, canBeOptional: canBeOptional,
     RULES: RULES, RULES_FILE: RULES_FILE, normalizeRules: normalizeRules, rulesOf: rulesOf, RARITIES: RARITIES, nameInk: nameInk,
     normalize: normalize, build: build, parse: parse, normalizeSummon: normalizeSummon, archetype: archetype, archetypeLabel: archetypeLabel, archetypesOf: archetypesOf, ARCHETYPES: ARCHETYPES, FAMILIES: FAMILIES.map(archetype), SUMMONS: SUMMONS, MATERIAL_ZONES: MATERIAL_ZONES, CONSUMES: CONSUMES, SUMMON_WHENS: SUMMON_WHENS, MATERIALS_MAX: MATERIALS_MAX };

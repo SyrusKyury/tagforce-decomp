@@ -18,6 +18,7 @@
 #include <unistd.h>
 #include "card_db.h"
 #include "host_cards.h"
+#include "host_script.h"
 #include "card_ids.h"
 
 char *getenv(const char *);        /* not <stdlib.h>: the game has its own rand, with another type */
@@ -182,6 +183,25 @@ static int step_ok(const u8 *s, int when, u32 size)
     return pick == HOST_PICK_ALL ? s[4] != 0 : pick == HOST_PICK_SELF && verb != HOST_VERB_SWAP && verb != HOST_VERB_EQUIP;
 }
 
+/* A script written by hand: 31, kind of card, u16 names, u32 length, 64 bytes with its name, the text and a 0, then the names:
+   what it is, u16 number, text with a 0. */
+static int script_ok(u32 off, u32 size)
+{
+    const u8 *g = file + off;
+    u32 at, i;
+
+    if (size - off < 74 || g[1] > HOST_CARD_TRAP || g[71] != 0 || rd32(g + 4) > size || size - off - 72 <= rd32(g + 4) || g[72 + rd32(g + 4)] != 0)
+        return 0;
+    at = off + 72 + rd32(g + 4) + 1;
+    for (i = 0; i < rd16(g + 2); i++) {
+        for (at += 3; at < size && file[at] != 0; at++)
+            ;
+        if (at++ >= size)
+            return 0;
+    }
+    return 1;
+}
+
 static int program_ok(u32 off, u32 size, int spell)
 {
     const u8 *g;
@@ -189,16 +209,22 @@ static int program_ok(u32 off, u32 size, int spell)
 
     if (off == 0)
         return 1;
-    if (off < HEADER_BYTES || off & 3 || off > size || size - off < HOST_PROGRAM_HEAD)
+    if (off < HEADER_BYTES || off & 3 || off > size || size - off < 34)
         return 0;
     g = file + off;
     when = g[0];
+    if (when == HOST_WHEN_SCRIPT)
+        return script_ok(off, size);
+    if (size - off < HOST_PROGRAM_HEAD)
+        return 0;
     n = g[2];
-    if (when < 1 || when > HOST_WHEN_LAST || when == HOST_WHEN_BORROWED || g[1] > 3 || n < 1 || n > HOST_PROGRAM_STEPS
+    if (when < 1 || when > HOST_WHEN_LAST || when == HOST_WHEN_BORROWED || (g[1] & ~(3 | HOST_PROGRAM_HAND | HOST_PROGRAM_GRAVE)) || n < 1 || n > HOST_PROGRAM_STEPS
         || size - off < (u32)(HOST_PROGRAM_HEAD + n * HOST_PROGRAM_STEP) || g[3] > HOST_COST_COUNTERS || g[6] > HOST_IF_COUNTERS || g[7] > HOST_SIDE_BOTH
         || g[8] > 1 || g[9] > 127 || g[60] > HOST_SIDE_BOTH || g[61] > 1 || (rd32(g + 56) != 0 && !text_ok(rd32(g + 56), size)) || g[12] > 2 || g[13] > 6 || !filter_ok(g + 16) || !filter_ok(g + 36))
         return 0;
-    if ((g[1] & 2) && when != HOST_WHEN_MANUAL)
+    if ((g[1] & ~1) && when != HOST_WHEN_MANUAL)
+        return 0;
+    if ((g[1] & HOST_PROGRAM_HAND ? spell : 0) || ((g[1] & HOST_PROGRAM_GRAVE) && (g[1] & (HOST_PROGRAM_HAND | 2))))
         return 0;
     switch (when) {
     case HOST_WHEN_ACTIVATED: case HOST_WHEN_THEY_ATTACK: case HOST_WHEN_THEY_SUMMON: case HOST_WHEN_THEY_ACTIVATE: case HOST_WHEN_EQUIPPED:
@@ -253,7 +279,7 @@ static const char *problem(u32 size)
 
     if (size < HEADER_BYTES || memcmp(file, "TFGC", 4) != 0)
         return "not a card file";
-    if (rd32(file + 4) != 13)
+    if (rd32(file + 4) != 14)
         return "made for another version";
     n = rd32(file + 8);
     if (n < 1 || n > HOST_CARDS_MAX || size < HEADER_BYTES + n * RECORD_BYTES + 4 * ARCHETYPES)
@@ -345,6 +371,7 @@ void host_cards_install(CardDb *db)
     base = 0;
     memset(slot_of_id, 0, sizeof slot_of_id);
     memset(record_of_slot, 0, sizeof record_of_slot);
+    host_script_forget();
     if (!file_tried)
         load();
     if (db->prop == 0 || db->int_id == 0 || db->password == 0 || db->sort == 0 || db->genre == 0)
@@ -384,6 +411,16 @@ void host_cards_install(CardDb *db)
             tables.genre[records + r[0]][k] = rd16(r + 120 + 2 * k);
         slot_of_id[numbers[r[0]]] = (signed char)(r[0] + 1);
         record_of_slot[r[0]] = r;
+        for (k = 0; k < HOST_EFFECTS; k++) {
+            u32 off = rd32(r + 24 + 8 * k);
+            int free_place = HOST_EFFECTS;
+
+            if (off == 0 || file[off] != HOST_WHEN_SCRIPT)
+                continue;
+            while (--free_place >= 0 && (rd32(r + 24 + 8 * free_place) != 0 || rd32(r + 28 + 8 * free_place) != 0 || host_script_program(r[0], free_place) != 0))
+                ;
+            host_script_load(r[0], k, file + off, free_place);
+        }
         added++;
     }
     db->prop = tables.prop;
@@ -436,7 +473,9 @@ const unsigned char *host_card_program_at(int id, int i)
     int slot = host_card_slot(id);
     u32 off = slot >= 0 && i >= 0 && i < HOST_EFFECTS ? rd32(record_of_slot[slot] + 24 + 8 * i) : 0;
 
-    return off != 0 ? file + off : 0;
+    if (slot < 0 || i < 0 || i >= HOST_EFFECTS)
+        return 0;
+    return off != 0 && file[off] != HOST_WHEN_SCRIPT ? file + off : host_script_program(slot, i);
 }
 
 int host_card_has_verb(int id, int verb)
@@ -560,6 +599,17 @@ int host_card_quick(int id)
 
     for (n = 0; (g = host_card_program_nth(id, HOST_MOMENT_MANUAL, n)) != 0; n++)
         if (g[1] & 2)
+            return 1;
+    return 0;
+}
+
+int host_card_from(int id, int place)
+{
+    const u8 *g;
+    int n;
+
+    for (n = 0; (g = host_card_program_nth(id, HOST_MOMENT_MANUAL, n)) != 0; n++)
+        if (g[1] & place)
             return 1;
     return 0;
 }

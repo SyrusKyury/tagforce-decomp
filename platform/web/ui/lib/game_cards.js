@@ -2,7 +2,7 @@
 // keeps the installed patches in the browser (OPFS, folder tagforce-cards). pre.js hands the file to the game when it starts.
 //
 // The file (little endian; every offset is from its start, pictures at multiples of 16):
-//   "TFGC", version 12, number of cards, offset of the small pictures
+//   "TFGC", version 14, number of cards, offset of the small pictures
 //   per card, 128 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
 //   offsets of the name and the text (UTF-16, ended by 0), of the illustration (GIM) and of the medium picture, and four effects (two words
 //   each: the offset of its program, see "effects" below, or 0 and the number of the card of the game whose effect it uses)
@@ -29,7 +29,7 @@ if (typeof module !== 'undefined' && module.exports) {
   if (!globalThis.TFCompile) require('../../../../duel/content/compile-js/compile_catalog.js');
 }
 const GC = (() => {
-  const VERSION = 13, RECORD = 128, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
+  const VERSION = 14, RECORD = 128, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
 
   // ---- which cards can enter, and why not. monsters: the ids that a material can name
   function refusal(c, monsters = new Set()) {
@@ -87,7 +87,7 @@ const GC = (() => {
   const WHEN = { normal_summon: 1, summon: 2, destroyed_battle: 3, ignition: 4, quick: 4, always: 5, attacks: 7, to_graveyard: 8, standby: 9, flipped: 10,
     activate: 11, ritual: 11, on_attack: 12, on_summon: 13, on_activation: 14, equipped: 15, discarded: 16, milled: 17,
     destroyed: 18, destroyed_effect: 19, end_phase: 20,
-    leaves_field: 21, banished: 22, battle_damage: 23, destroys: 24, any_summon: 25, spell: 26, drawn: 27, targeted: 28, on_summon_try: 29 };
+    leaves_field: 21, banished: 22, battle_damage: 23, destroys: 24, any_summon: 25, spell: 26, drawn: 27, targeted: 28, on_summon_try: 29, from_hand: 4, from_hand_quick: 4, from_graveyard: 4 };
   const VERB = { damage: 1, gain_lp: 2, draw: 3, mill: 4, destroy: 5, banish: 6, send: 7, to_hand: 8, to_deck: 9, summon: 10, atk: 11, def: 12, position: 13,
     face_down: 14, face_up: 15, control: 16, negate: 17, fusion: 18, ritual: 19, rule: 20, negate_attack: 21, end_battle: 22, negate_summon: 23, disable: 24, level: 25,
     attribute: 26, race: 27, token: 28, counter: 29, forbid: 30, look_hand: 31, look_deck: 32, order: 33, equip: 34, swap: 35 };
@@ -116,7 +116,7 @@ const GC = (() => {
         .forEach((n, k) => v.setUint16(at + 8 + 2 * k, n, true));
     };
     const c = p.cost || {}, i = p.if;
-    out.set([WHEN[p.timing], (p.optional ? 1 : 0) | (p.timing === 'quick' ? 2 : 0), p.do.length, COST[c.kind] || 0]);
+    out.set([WHEN[p.timing], (p.optional ? 1 : 0) | ({ quick: 2, from_hand: 16, from_hand_quick: 18, from_graveyard: 32 }[p.timing] || 0), p.do.length, COST[c.kind] || 0]);
     v.setUint16(4, c.n || 0, true);
     filter(16, c.filter);
     if (i) {
@@ -144,6 +144,24 @@ const GC = (() => {
     return out;
   }
 
+  /* The texts between quotes in a script: the archetypes and cards it can name are among them. */
+  const stringsOf = (text) => [...new Set([...text.matchAll(/"([^"\n\\]*)"|'([^'\n\\]*)'/g)].map((m) => m[1] || m[2] || ''))].filter(Boolean);
+  /* A script written by hand, as platform/pc/card_script.c reads it: 31, kind of card (0 monster, 3 Spell, 4 Trap), u16 number of names, u32 length
+     of the text, 64 bytes for its name; the text and a 0; the names: 1 archetype or 2 card, u16 its number, text and a 0. */
+  function scriptBlock(p, head, slots, archetypes) {
+    const enc = new TextEncoder(), bytes = [], names = [];
+    for (const s of stringsOf(new TextDecoder().decode(p.script))) {
+      if (archetypes.includes(s)) names.push([1, archetypes.indexOf(s) + 1, s]);
+      if (slots.has(s)) names.push([2, slots.get(s) + 1, s]);
+    }
+    const u16 = (n) => [n & 255, n >> 8], n = p.script.length;
+    bytes.push(31, head[0] === 1 ? 0 : head[0] + 1, ...u16(names.length), ...u16(n & 0xFFFF), ...u16(n >>> 16));
+    const file = enc.encode(p.name).slice(0, 63);
+    bytes.push(...file, ...new Array(64 - file.length).fill(0), ...p.script, 0);
+    names.forEach(([kind, number, s]) => bytes.push(kind, ...u16(number), ...enc.encode(s), 0));
+    return Uint8Array.from(bytes);
+  }
+
   /* { programs: [at most 4], like: the card of the game whose effect it uses or 0, archetypes: those the programs ask for, named: the cards of
      the player they name, rules: bits, problems: [text] } of a decoded card */
   function effects(c, like = 0) {
@@ -154,7 +172,14 @@ const GC = (() => {
     for (const [name, bytes] of c.scripts) {
       if (!name.startsWith('effect-')) continue;
       const r = TFWriter.parse(decoder.decode(bytes)), bad = (why) => out.problems.push(`${name}: ${why}`);
-      if (!r) { bad('a script written by hand does not work in the game yet'); continue; }
+      if (!r) {                                          // by hand: the game reads it itself (platform/pc/card_script.c)
+        if (out.programs.length + (out.like ? 1 : 0) === EFFECTS) { bad(`the game takes at most ${EFFECTS} effects, a borrowed one included`); continue; }
+        out.programs.push({ script: bytes, name: `${c.id}/${name}` });
+        const text = decoder.decode(bytes), asked = (key) => [...text.matchAll(new RegExp(`\\b${key}\\s*[=(]\\s*["']([^"'\\n]+)["']`, 'g'))].map((m) => m[1]);
+        out.archetypes.push(...asked('archetype').filter((x) => TFWriter.archetype(x) === x));
+        out.named.push(...asked('named'));
+        continue;
+      }
       if (!r.program && TFWriter.rulesOf(r).length) { out.rules |= TFWriter.RULES.reduce((n, x, i) => n | (TFWriter.rulesOf(r).includes(x.key) ? 1 << i : 0), 0); continue; }
       const p = TFWriter.upgrade(card, r);
       if (!p || !WHEN[p.timing]) { bad('this effect does not work in the game yet'); continue; }
@@ -276,7 +301,7 @@ const GC = (() => {
       const found = effects(c.card, c.like);
       records.push([c, add(text(c.card.name, NAME_MAX), 2), add(text(c.card.description, TEXT_MAX), 2),
         add(gim(8, 4, 128, 64, dxt1(cutUp(c.picture, c.strip), 128, 64)), 16), add(dxt1(c.medium, 64, 64), 16),
-        found.programs.map((p) => add(encode(p, found.rules, slots, archetypes, (t) => add(text(t, 120), 2)), 4)), found]);
+        found.programs.map((p) => add(p.script ? scriptBlock(p, c.card.head, slots, archetypes) : encode(p, found.rules, slots, archetypes, (t) => add(text(t, 120), 2)), 4)), found]);
     }
     const out = new Uint8Array(at), v = new DataView(out.buffer), stat = (n) => (n < 0 ? 0x1FF : n / 10);
     out.set(new TextEncoder().encode('TFGC'));

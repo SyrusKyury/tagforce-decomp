@@ -33,7 +33,23 @@ that do the same.
 | P19 | The extra deck as a place | `LOCATION_EXTRA` | pile `0xC` | done |
 | P20 | Special Summon to the other field, in Defense, face-down | parameters of `Duel.SpecialSummon` | `duel_0882619C` | done |
 | P21 | The opponent chooses | the player of `Duel.SelectMatchingCard` | the list opens for the other player | done |
-| P22 | Scripts written by hand | the whole card script | the game carries out only the choices of the editor | **not yet** |
+| P22 | Scripts written by hand | the whole card script | `platform/pc/card_script.c`: Lua and the language of the page inside the game, see below | done |
+| P23 | An effect by hand while the card is in the hand, also as an answer in the other player's turn | `EFFECT_TYPE_IGNITION`, `EFFECT_TYPE_QUICK_O` with `LOCATION_HAND` | the list of such monsters (`card_is_in_group_1a60`), `duel_08834614` | done |
+| P24 | An effect by hand of a card in the Graveyard | `EFFECT_TYPE_IGNITION` with `LOCATION_GRAVE` | the list of the pile, as for `0x1A04` (`duel_08836370`) | done |
+
+## Scripts written by hand (P22)
+
+The game reads the same Lua as the [reference](duel-engine/LUA-REFERENCE.md). `tests/game-cards/script_test.py` gives all its effect examples to
+the Lua of the game, and one of them is refused: `Effect.replacement`. The limits:
+
+- A script that the game cannot run leaves the card without that effect, and a script that fails while it resolves does nothing at all. In both
+  cases the console says the file, the line and why. A script that never ends is stopped.
+- `phase_start` is for the Standby and the End Phase. `observe = "any"` is for Summons only and takes one more of the card's 4 effects when the card itself counts too.
+- The cost can be life points and one other thing. `Cost.this_card` is for effects by hand.
+- One target on the field is chosen when the effect is activated, as in the game. More than one, or cards elsewhere, are chosen when it resolves.
+- From the hand only monsters, from the Graveyard only in your own Main Phase.
+- An archetype or a card has to be written in the script between quotes, `archetype = "sky"`; a name that the script puts together is not found.
+- `summon-*.lua` files are still read only when they come from the editor's choices.
 
 ## Outside of the list
 
@@ -44,6 +60,8 @@ These are in EDOPro and not here. They need rules this game does not have, or we
 - Copying the name or the effects of another card.
 - Winning or losing the duel by an effect, extra Normal Summons, extra turns.
 - Counters with different names on the same card, Tokens with a name and a picture of their own.
+- Effects of cards in the banished pile, the Deck or the Extra Deck; an effect of the Graveyard in the other player's turn.
+- An effect that replaces another event (destroy this instead, banish instead of the Graveyard).
 - The effects of monsters as something a player cannot use (P10 covers Spells and Traps).
 
 ## How a row is added

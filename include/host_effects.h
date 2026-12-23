@@ -10,6 +10,8 @@
 #ifndef HOST_EFFECTS_H
 #define HOST_EFFECTS_H
 
+#include "host_script.h"
+
 int duel_088C4604(DuelAct *a, unsigned int p, int n);      /* damage by the effect of a */
 void duel_088C5424(unsigned int p, int n);                 /* recover LP */
 int duel_088C5510(unsigned int p, int n, int f);           /* draw */
@@ -672,18 +674,17 @@ static int host_step_amount(DuelAct *a, unsigned int p, const unsigned char *s, 
 }
 
 /* A card verb can do something to the card. */
-static int host_verb_fits(DuelAct *a, unsigned int p, int verb, const HostRef *r)
+static int host_verb_can(DuelAct *a, unsigned int p, int verb, const HostRef *r)
 {
     DuelCard *c = host_ref_card(r);
     DuelSlot *slot = &duel.players[r->p & 1].field[r->zone <= 10 ? r->zone : 0];
 
-    if (host_is_self(a, r) && r->zone > 4) { /* a monster can choose itself on the field ("other" says no) */
-        return 0;
-    }
     if (r->zone <= 10 && duel_act_can_affect(a, r->p, r->zone, 1) == 0) {
         return 0;
     }
     switch (verb) {
+    case HOST_VERB_SCRIPT:
+        return r->zone <= 10 || !host_is_self(a, r);
     case HOST_VERB_SUMMON:
         if (!card_is_monster(c->id)) {
             return 0;
@@ -718,6 +719,12 @@ static int host_verb_fits(DuelAct *a, unsigned int p, int verb, const HostRef *r
     return 1;
 }
 
+/* The same for a card that is chosen: a monster can choose itself on the field ("other" says no), not in a pile. */
+static int host_verb_fits(DuelAct *a, unsigned int p, int verb, const HostRef *r)
+{
+    return !(host_is_self(a, r) && r->zone > 4) && host_verb_can(a, p, verb, r);
+}
+
 /* The cards action s can take now, into host_offer; seen: a bit for each instance that is done. */
 static int host_step_cards(DuelAct *a, unsigned int p, const unsigned char *s, const unsigned char *seen)
 {
@@ -733,17 +740,30 @@ static int host_step_cards(DuelAct *a, unsigned int p, const unsigned char *s, c
     for (i = 0; i < n; i++) {
         HostRef *r = &host_offer[i];
 
-        if ((seen == 0 || !(seen[r->uid >> 3] >> (r->uid & 7) & 1)) && host_verb_fits(a, p, s[0], r)) {
+        if ((seen == 0 || !(seen[r->uid >> 3] >> (r->uid & 7) & 1)) && host_verb_fits(a, p, s[0] == HOST_VERB_SCRIPT && s[61] ? HOST_VERB_SUMMON : s[0], r)) {
             host_offer[k++] = *r;
         }
     }
     return host_offered = k;
 }
 
+/* The player uses the card from the hand or the Graveyard. What happens to a card there has a kind of its own; a card of the hand can also
+   answer an event of others. */
+static int host_from_pile(DuelAct *a)
+{
+    return a->b3_4 == 2 && ((a->zone == 0xE && a->kind == 0) ||
+                            (a->zone == 0xB && a->kind != HOST_MOMENT_DRAWN && a->kind != HOST_MOMENT_BATTLE && a->kind != HOST_MOMENT_FROM_FIELD));
+}
+
+static int host_by_hand(DuelAct *a)
+{
+    return a->b3_4 == 3 || host_from_pile(a);
+}
+
 /* What an action is about: the game's kind of event, and whether the card is the one it happened to or one that watches. */
 static int host_effect_moment(DuelAct *a)
 {
-    if (a->b3_4 == 3) {
+    if (a->b3_4 == 3 || host_from_pile(a)) {
         return HOST_MOMENT_MANUAL;
     }
     if (a->b3_4 == 0) {
@@ -783,10 +803,11 @@ static struct {
 
 static int host_effect_done(DuelAct *a, int n)
 {
-    return a->b3_4 != 3 && a->b3_4 != 0 && host_again.uid == a->uid && host_again.kind == a->kind && (host_again.done >> n & 1);
+    return !host_by_hand(a) && a->b3_4 != 0 && host_again.uid == a->uid && host_again.kind == a->kind && (host_again.done >> n & 1);
 }
 
 static int host_effect_ready(DuelAct *a, DuelAct *b, const unsigned char *g, int n);
+static int host_ask_condition(DuelAct *a, unsigned int p, const unsigned char *g);
 static DuelAct *host_link;             /* the link before this one, while host_effect_cond looks for an effect */
 
 /* The effect the action stands for; n: which of those for its moment. */
@@ -832,7 +853,7 @@ static int host_step_targeted(const unsigned char *s)
 
     return s[2] == HOST_PICK_CHOOSE && s[3] == 1 && s[4] != 0 && (s[4] & ~(HOST_ZONE_MONSTER | HOST_ZONE_SPELL_TRAP)) == 0 &&
            !(s[60] & HOST_STEP_THEY_CHOOSE) && ((v >= HOST_VERB_DESTROY && v <= HOST_VERB_CONTROL) || v == HOST_VERB_RULE ||
-           (v >= HOST_VERB_DISABLE && v <= HOST_VERB_RACE) || v == HOST_VERB_COUNTER || v == HOST_VERB_EQUIP || v == HOST_VERB_SWAP);
+           (v >= HOST_VERB_DISABLE && v <= HOST_VERB_RACE) || v == HOST_VERB_COUNTER || v == HOST_VERB_EQUIP || v == HOST_VERB_SWAP || v == HOST_VERB_SCRIPT);
 }
 
 static int host_effect_targeted(DuelAct *a, const unsigned char *g)
@@ -871,11 +892,20 @@ static int host_effect_target(DuelAct *a, unsigned int p, int z)
     return k >= 0 && host_step_target(a, g, HOST_STEP(g, k), p, z);
 }
 
+#define HOST_PILE_NOTE(a, n) (0x2000 | (n) << 11 | ((a)->uid & 0x7FF))
 /* the note of host_effect_use: kind 1 with the number of the effect * 256; a change of control is kind 1 with 2 and the player */
 static int host_effect_used(DuelAct *a, int n)
 {
     unsigned int e;
 
+    if (a->b3_4 != 3) {                            /* in a pile the card has no zone: the note is on the player */
+        for (e = duel.players[a->player].effects; e != 0; e = duel.effects[e].next) {
+            if ((duel.effects[e].kind & 0xF) == 1 && duel.effects[e].src == a->id && duel.effects[e].arg == HOST_PILE_NOTE(a, n)) {
+                return 1;
+            }
+        }
+        return 0;
+    }
     for (e = duel.players[a->player].field[a->zone].effects; e != 0; e = duel.effects[e].next) {
         if ((duel.effects[e].kind & 0xF) == 1 && duel.effects[e].src == a->id && duel.effects[e].arg == n << 8) {
             return 1;
@@ -921,8 +951,9 @@ static int host_effect_affordable(DuelAct *a, unsigned int p, const unsigned cha
 
     switch (g[3]) {
     case HOST_COST_NONE:
-    case HOST_COST_TRIBUTE_SELF:
-        return g[3] == HOST_COST_NONE || duel_tributable(p, a->player, a->zone);
+        return 1;
+    case HOST_COST_TRIBUTE_SELF:                   /* from the hand it is discarded, from the Graveyard banished */
+        return a->zone == 0xB ? duel_hand_can_discard(p, 1, 0, 0, 0) : a->zone == 0xE ? duel_088DFE24(p, p) : duel_tributable(p, a->player, a->zone);
     case HOST_COST_LIFE:
         return duel.players[p & 1].lp > n;
     case HOST_COST_COUNTERS:
@@ -942,6 +973,19 @@ static int host_effect_moment_ok(DuelAct *a, DuelAct *b, unsigned int p, const u
 {
     unsigned int turn = duel.turn_player;
 
+    if (g[0] == HOST_WHEN_MANUAL &&
+        (g[1] & (HOST_PROGRAM_HAND | HOST_PROGRAM_GRAVE)) != (a->b3_4 == 3 ? 0 : a->zone == 0xB ? HOST_PROGRAM_HAND : HOST_PROGRAM_GRAVE)) {
+        return 0;
+    }
+    /* a script can want one way of being Summoned (byte 14), and an effect for both turns one thing to answer (byte 15) */
+    if (g[14] != 0 && a->kind >= HOST_MOMENT_NORMAL_SUMMON && a->kind <= HOST_MOMENT_SPECIAL_SUMMON && !(g[14] >> (a->kind - HOST_MOMENT_NORMAL_SUMMON) & 1)) {
+        return 0;
+    }
+    if (g[0] == HOST_WHEN_MANUAL && g[15] != 0) {
+        return g[15] == HOST_WHEN_THEY_ATTACK ? a->kind == HOST_MOMENT_ATTACK && a->idx != 0 && (unsigned int)duel_special.player[0] != p :
+               g[15] == HOST_WHEN_THEY_SUMMON ? a->kind >= HOST_MOMENT_NORMAL_SUMMON && a->kind <= HOST_MOMENT_SPECIAL_SUMMON && a->x.s_player != p :
+               b != 0 && (unsigned int)(b->player ^ b->opp) != p;
+    }
     switch (g[0]) {
     case HOST_WHEN_THEY_ATTACK:
         return a->kind == HOST_MOMENT_ATTACK && a->idx != 0 && (unsigned int)duel_special.player[0] != p;
@@ -965,7 +1009,7 @@ static int host_effect_moment_ok(DuelAct *a, DuelAct *b, unsigned int p, const u
     case HOST_WHEN_LEAVES:                         /* not from the Graveyard or the hand */
         return a->kind == HOST_MOMENT_BATTLE || a->kind == HOST_MOMENT_FROM_FIELD;
     case HOST_WHEN_MANUAL:                         /* beside one for both players' turns, one that is not */
-        return (g[1] & 2) || !host_card_quick(a->id) || (turn == p && (duel.phase == 2 || duel.phase == 4) && b == 0 && a->kind == 0);
+        return (g[1] & 2) || (!host_card_quick(a->id) && a->b3_4 == 3) || (turn == p && (duel.phase == 2 || duel.phase == 4) && b == 0 && a->kind == 0);
     }
     return 1;
 }
@@ -1000,6 +1044,8 @@ static int host_attack_on(void)
 }
 
 /* Action k of g can do something now. */
+static int host_self_ref(DuelAct *a, HostRef *r);
+
 static int host_step_ready(DuelAct *a, DuelAct *b, unsigned int p, const unsigned char *g, int k)
 {
     const unsigned char *s = HOST_STEP(g, k);
@@ -1040,12 +1086,20 @@ static int host_step_ready(DuelAct *a, DuelAct *b, unsigned int p, const unsigne
         }
         break;
     }
+    if (s[0] == HOST_VERB_SCRIPT && s[2] == HOST_PICK_CHOOSE && s[3] == 0) {
+        return 1;                                  /* no cards to choose */
+    }
     if (s[2] == HOST_PICK_CULPRIT) {
         z = host_effect_culprit(a, g[0], &q);
         return z >= 0 && duel_act_can_affect(a, q, z, 1) != 0;
     }
-    if (s[2] == HOST_PICK_SELF) {
-        return 1;
+    if (s[2] == HOST_PICK_SELF) {                  /* paying can move it: the hand and the Graveyard are looked at again then */
+        HostRef self;
+
+        return s[0] != HOST_VERB_SUMMON || !host_from_pile(a) || (host_self_ref(a, &self) && host_verb_can(a, p, HOST_VERB_SUMMON, &self));
+    }
+    if (s[0] == HOST_VERB_SCRIPT && s[3] > 1) {
+        return host_step_cards(a, p, s, 0) >= s[3];
     }
     if (k == host_first_step(a, g) && host_step_targeted(s)) {
         for (q = 0; q < 2; q++) {
@@ -1060,6 +1114,173 @@ static int host_step_ready(DuelAct *a, DuelAct *b, unsigned int p, const unsigne
     return host_step_cards(a, p, s, 0) != 0;
 }
 
+/* ---- the duel as a script of the player sees it (include/host_script.h) */
+static int host_find_uid(int uid, HostRef *r)
+{
+    static const unsigned char piles[] = { 0xB, 0xE, 0xD, 0xF, 0xC };
+    unsigned int k;
+
+    r->uid = uid;
+    for (r->p = 0; r->p < 2; r->p++) {
+        r->i = 0;
+        for (r->zone = 0; r->zone <= 10; r->zone++) {
+            if (host_ref_card(r)->id != 0 && CARD_UID(*host_ref_card(r)) == uid) {
+                return 1;
+            }
+        }
+        for (k = 0; k < sizeof piles; k++) {
+            int n = duel_zone_count(r->p, piles[k]);
+
+            r->zone = piles[k];
+            for (r->i = 0; (int)r->i < n; r->i++) {
+                if (CARD_UID(*host_ref_card(r)) == uid) {
+                    return 1;
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+static int host_world_find(int uid, HostPlace *out, int stats)
+{
+    HostRef r;
+    DuelStats st;
+    DuelSlot *slot;
+
+    if (!host_find_uid(uid, &r)) {
+        return 0;
+    }
+    slot = &duel.players[r.p].field[r.zone <= 10 ? r.zone : 0];
+    out->id = host_ref_card(&r)->id;
+    out->player = r.p;
+    out->zone = r.zone;
+    out->face_up = r.zone <= 10 ? slot->faceup != 0 : r.zone == 0xE || r.zone == 0xF;
+    out->defense = r.zone <= 4 && slot->pos != 0;
+    out->atk = card_get_atk(out->id);
+    out->def = card_get_def(out->id);
+    if (stats && r.zone <= 4) {
+        duel_field_stats(r.p, r.zone, &st);
+        out->atk = st.atk;
+        out->def = st.def;
+    }
+    return 1;
+}
+
+static int host_world_zone(unsigned int p, int zones, unsigned short *uids, int room)
+{
+    static const struct { short bit; unsigned char from, to; } parts[] = { { HOST_ZONE_MONSTER, 0, 4 }, { HOST_ZONE_SPELL_TRAP, 5, 9 }, { 256, 10, 10 },
+        { HOST_ZONE_HAND, 0xB, 0xB }, { HOST_ZONE_DECK, 0xD, 0xD }, { HOST_ZONE_GRAVEYARD, 0xE, 0xE }, { HOST_ZONE_BANISHED, 0xF, 0xF } };
+    unsigned int k;
+    int n = 0;
+    HostRef r;
+
+    r.p = p;
+    for (k = 0; k < sizeof parts / sizeof parts[0]; k++) {
+        if (!(zones & parts[k].bit)) {
+            continue;
+        }
+        for (r.zone = parts[k].from; r.zone <= parts[k].to; r.zone++) {
+            int count = r.zone > 10 ? duel_zone_count(p, r.zone) : duel.players[p & 1].field[r.zone].card.id != 0;
+
+            for (r.i = 0; (int)r.i < count && n < room; r.i++) {
+                uids[n++] = CARD_UID(*host_ref_card(&r));
+            }
+        }
+    }
+    return n;
+}
+
+static int host_world_fits(unsigned int p, int self, int uid, const unsigned char *filter, int printed)
+{
+    HostRef r;
+
+    return host_find_uid(uid, &r) && !((filter[7] & 16) && uid == self) && host_filter(filter, &r, p, !printed);
+}
+
+static void host_script_begin(HostScriptCall *call, HostWorld *world, DuelAct *a, unsigned int p, const unsigned char *g)
+{
+    int moment = host_effect_moment(a);
+
+    duel_bzero(call, sizeof *call);
+    world->find = host_world_find;
+    world->zone = host_world_zone;
+    world->fits = host_world_fits;
+    world->lp[0] = duel.players[0].lp;
+    world->lp[1] = duel.players[1].lp;
+    world->turn = duel.turn;
+    world->turn_player = duel.turn_player & 1;
+    call->world = world;
+    call->p = p & 1;
+    call->card = a->uid;
+    if (g[0] == HOST_WHEN_THEY_ATTACK || (g[0] == HOST_WHEN_MANUAL && a->kind == HOST_MOMENT_ATTACK)) {
+        call->event = duel_special.uid;
+        call->event_side = duel_special.player[0] & 1;
+    } else if (g[0] == HOST_WHEN_THEY_SUMMON || moment == HOST_MOMENT_WATCH_SUMMON || (moment >= HOST_MOMENT_NORMAL_SUMMON && moment <= HOST_MOMENT_SPECIAL_SUMMON)) {
+        call->event = a->x.s_uid;
+        call->event_side = a->x.s_player;
+    } else if (a->b3_4 == 1 && g[0] == HOST_WHEN_ATTACKS) {
+        call->event = a->uid;
+        call->event_side = a->player;
+    } else if (a->b3_4 == 2 && !host_from_pile(a)) { /* it was sent somewhere: whose it was */
+        call->event = a->uid;
+        call->event_side = g[0] == HOST_WHEN_DISCARDED || g[0] == HOST_WHEN_MILLED ? a->player : a->x.s_player;
+    }
+}
+
+/* The answers of the scripts that change nothing are the same as long as the duel is: the game asks for them at every picture. */
+static struct {
+    const unsigned char *g;
+    int card, event;
+    int value[2];
+} host_answers[32];
+static int host_answered;
+
+static int *host_answer(const unsigned char *g, int card, int event, int *is_new)
+{
+    static Duel then;                              /* the duel the answers are about */
+    const unsigned int *x = (const unsigned int *)&then, *y = (const unsigned int *)&duel;
+    unsigned int k;
+    int i;
+
+    for (k = 0; k < sizeof then / 4 && x[k] == y[k]; k++) {
+    }
+    if (k < sizeof then / 4) {
+        then = duel;
+        host_answered = 0;
+    }
+    for (i = 0; i < host_answered; i++) {
+        if (host_answers[i].g == g && host_answers[i].card == card && host_answers[i].event == event) {
+            *is_new = 0;
+            return host_answers[i].value;
+        }
+    }
+    i = host_answered < 32 ? host_answered++ : (int)(k = 31);
+    host_answers[i].g = g;
+    host_answers[i].card = card;
+    host_answers[i].event = event;
+    *is_new = 1;
+    return host_answers[i].value;
+}
+
+static int host_ask_condition(DuelAct *a, unsigned int p, const unsigned char *g)
+{
+    HostScriptCall call;
+    HostWorld world;
+    int is_new;
+    int *value;
+    int ok;
+
+    host_script_begin(&call, &world, a, p, g);
+    value = host_answer(g, a->uid, call.event, &is_new);
+    if (is_new) {
+        ok = host_script_condition(g, &call);      /* it can ask for other answers in between */
+        value = host_answer(g, a->uid, call.event, &is_new);
+        value[0] = ok;
+    }
+    return value[0];
+}
+
 /* Effect g, the n-th for this moment, can be activated. */
 static int host_effect_ready(DuelAct *a, DuelAct *b, const unsigned char *g, int n)
 {
@@ -1070,7 +1291,7 @@ static int host_effect_ready(DuelAct *a, DuelAct *b, const unsigned char *g, int
         return 0;
     }
     /* once per turn: the note is on the zone until the end of the turn */
-    if (a->b3_4 == 3 && host_effect_used(a, n)) {
+    if (host_by_hand(a) && (!(g[1] & HOST_PROGRAM_NO_LIMIT) || duel_player_type[p] == 1) && host_effect_used(a, n)) {
         return 0;
     }
     if (g[6] != HOST_IF_NONE) {
@@ -1080,7 +1301,13 @@ static int host_effect_ready(DuelAct *a, DuelAct *b, const unsigned char *g, int
             return 0;
         }
     }
-    if (!host_effect_affordable(a, p, g)) {
+    if (!host_effect_affordable(a, p, g) || (HOST_U16(g + 62) != 0 && duel.players[p & 1].lp <= (int)HOST_U16(g + 62))) {
+        return 0;
+    }
+    if ((g[1] & HOST_PROGRAM_CONDITION) && !host_ask_condition(a, p, g)) {
+        return 0;
+    }
+    if (g[2] > 1 && HOST_STEP(g, 0)[0] == HOST_VERB_SCRIPT && !host_step_ready(a, b, p, g, 1)) {   /* what `pick` will ask for is there */
         return 0;
     }
     if (g[61] == 0) {
@@ -1110,7 +1337,7 @@ static int host_effect_cond(DuelAct *a, int b)
 /* The n-th effect of a trigger is over: the next one for the same moment, if it still can. */
 static void host_effect_next(DuelAct *a, int n)
 {
-    if (a->b3_4 == 0 || a->b3_4 == 3 || host_card_program_nth(a->id, host_effect_moment(a), 1) == 0) {
+    if (a->b3_4 == 0 || host_by_hand(a) || host_card_program_nth(a->id, host_effect_moment(a), 1) == 0) {
         return;
     }
     if (host_again.uid != a->uid || host_again.kind != a->kind) {
@@ -1340,8 +1567,14 @@ static void host_apply_equip(DuelAct *a, unsigned int p, const unsigned char *s,
     duel_088C87A8(p, z, a->id, 3, HOST_S16(s + 8) < 0 ? 0 : HOST_S16(s + 8));
 }
 
+static void host_script_chose(int uid);
+
 static void host_apply(DuelAct *a, unsigned int p, const unsigned char *s, const HostRef *r)
 {
+    if (s[0] == HOST_VERB_SCRIPT) {
+        host_script_chose(r->uid);
+        return;
+    }
     if (s[0] == HOST_VERB_EQUIP) {
         host_apply_equip(a, p, s, r);
     } else if (r->zone <= 10) {
@@ -1364,6 +1597,13 @@ static int host_self_ref(DuelAct *a, HostRef *r)
         for (i = 0; i <= 10; i++) {
             if (pl->field[i].card.id != 0 && CARD_UID(pl->field[i].card) == a->uid) {
                 r->zone = i;
+                return 1;
+            }
+        }
+        for (i = 0; i < (int)pl->n_hand; i++) {
+            if (CARD_UID(pl->hand[i]) == a->uid) {
+                r->zone = 0xB;
+                r->i = i;
                 return 1;
             }
         }
@@ -1402,6 +1642,10 @@ static struct {
     unsigned int shuffle;              /* decks to shuffle, a bit each */
     int ordered;
     unsigned short order[10];
+    int asked;                         /* the script has given its operations */
+    int n_ops, op, op_card;
+    int n_chosen[2];                   /* for a script: the targets, the picks */
+    unsigned short chosen[2][HOST_SCRIPT_CARDS];
     unsigned char seen[64];
 } host_run;
 
@@ -1430,6 +1674,95 @@ static void host_placed(const unsigned char *s, const HostRef *r)
             host_run.shuffle |= 1 << r->p;
         }
     }
+}
+
+static void host_script_chose(int uid)
+{
+    int k = host_run.k == 0 ? 0 : 1;
+
+    if (host_run.n_chosen[k] < HOST_SCRIPT_CARDS) {
+        host_run.chosen[k][host_run.n_chosen[k]++] = uid;
+    }
+}
+
+/* After the cards are chosen: `resolve` answers once with everything it wants, and that is done one thing after the other. */
+static int host_script_do(DuelAct *a, DuelAct *b, unsigned int p, const unsigned char *g)
+{
+    static HostScriptOp ops[HOST_SCRIPT_OPS];
+    static unsigned char s[HOST_PROGRAM_STEP];
+    HostScriptOp *op;
+    HostRef r;
+    int i, side;
+
+    if (!host_run.asked) {
+        HostScriptCall call;
+        HostWorld world;
+
+        host_script_begin(&call, &world, a, p, g);
+        call.n_targets = host_run.n_chosen[0];
+        call.n_picks = host_run.n_chosen[1];
+        for (i = 0; i < HOST_SCRIPT_CARDS; i++) {
+            call.targets[i] = host_run.chosen[0][i];
+            call.picks[i] = host_run.chosen[1][i];
+        }
+        host_run.n_ops = host_script_resolve(g, &call, ops);
+        host_run.asked = 1;
+        host_run.phase = 0;
+    }
+    if (host_run.op >= host_run.n_ops) {           /* also after a mistake: then nothing happens */
+        return 0;
+    }
+    op = &ops[host_run.op];
+    duel_bzero(s, sizeof s);
+    s[0] = op->verb;
+    s[8] = op->n;
+    s[9] = op->n >> 8;
+    s[16 + 10] = s[16 + 11] = s[16 + 14] = s[16 + 15] = 0xFF;
+    switch (op->verb) {
+    case HOST_VERB_GAIN_LP:
+    case HOST_VERB_DAMAGE:
+    case HOST_VERB_DRAW:
+        for (side = 0; side < 2; side++) {
+            unsigned int q = side == HOST_SIDE_SELF ? p : 1 - p;
+
+            if (op->side != HOST_SIDE_BOTH && op->side != side) {
+                continue;
+            }
+            if (op->verb == HOST_VERB_DAMAGE) {
+                duel_088C4604(a, q, op->n);
+            } else if (op->verb == HOST_VERB_GAIN_LP) {
+                duel_088C5424(q, op->n);
+            } else {
+                duel_088C5510(q, op->n > 60 ? 60 : op->n, 1);
+            }
+        }
+        break;
+    case HOST_VERB_NEGATE:
+        host_effect_negate(a, b, 0);
+        break;
+    case HOST_VERB_ALL_MONSTERS:
+    case HOST_VERB_ALL_SPELLS:
+        s[0] = HOST_VERB_DESTROY;
+        s[1] = op->side;
+        s[4] = op->verb == HOST_VERB_ALL_MONSTERS ? HOST_ZONE_MONSTER : HOST_ZONE_SPELL_TRAP;
+        i = host_step_cards(a, p, s, 0);
+        if (i != 0) {
+            host_apply_field(a, p, s, host_offer, i);
+        }
+        break;
+    default:
+        if (host_run.op_card < op->cards) {        /* a card that has left since then stays where it is */
+            if (host_find_uid(op->uid[host_run.op_card++], &r) && host_verb_can(a, p, op->verb, &r)) {
+                host_apply(a, p, s, &r);
+                host_placed(s, &r);
+            }
+            return 1;
+        }
+        break;
+    }
+    host_run.op++;
+    host_run.op_card = 0;
+    return 1;
 }
 
 static int host_look_stop(unsigned int p, int z)
@@ -1601,6 +1934,9 @@ static int host_effect_resolve(DuelAct *a, int b)
         host_run.end = g[61] ? host_run.k + 1 : g[2];
         host_run.did = 1;
     }
+    if (host_run.k >= host_run.end && HOST_STEP(g, 0)[0] == HOST_VERB_SCRIPT && host_script_do(a, (DuelAct *)b, p, g)) {
+        return 0x7F;
+    }
     if (host_run.k >= host_run.end) {
         for (i = 0; i < 2; i++) {
             if (host_run.shuffle >> i & 1) {
@@ -1632,7 +1968,12 @@ static int host_effect_resolve(DuelAct *a, int b)
         return 0x7F;
     }
     chooser = s[60] & HOST_STEP_THEY_CHOOSE ? 1 - p : p;
+    if (verb == HOST_VERB_SCRIPT && s[2] == HOST_PICK_CHOOSE && s[3] == 0) {
+        verb = 0;
+    }
     switch (verb) {
+    case 0:                                        /* a script that chooses no cards here */
+        break;
     case HOST_VERB_FUSION:
         return duel_088A6F00(a, b);
     case HOST_VERB_RITUAL:
@@ -1851,7 +2192,7 @@ static int host_effect_use(DuelAct *a, int b)
     if (host_pay.stage <= HOST_PAY_ASKED) {
         duel_w_08914908 = 90;                      /* anything but the first step */
         if (HOST_CHOSEN_EFFECT(a) < 0) {
-            if (a->b3_4 == 0 || a->b3_4 == 3) {
+            if (a->b3_4 == 0 || host_by_hand(a)) {
                 if (host_card_program_nth(a->id, host_effect_moment(a), 0) == 0) {
                     return 1;
                 }
@@ -1882,6 +2223,9 @@ static int host_effect_use(DuelAct *a, int b)
         duel_w_08914908 = 100;
     }
     n = HOST_U16(g + 4);
+    if (HOST_U16(g + 62) != 0 && host_pay.paid == 0 && host_pay.phase == 0) {   /* a script: life points and another cost */
+        duel_088C4564(p, HOST_U16(g + 62));
+    }
     switch (g[3]) {
     case HOST_COST_LIFE:
         duel_088C4564(p, n);
@@ -1890,6 +2234,16 @@ static int host_effect_use(DuelAct *a, int b)
         duel_088CC284(a->player, a->zone, -n);
         break;
     case HOST_COST_TRIBUTE_SELF:
+        if (a->b3_4 != 3) {
+            HostRef self;
+
+            if (host_self_ref(a, &self) && self.zone == 0xB) {
+                duel_088CABF4(p, self.i, 0);
+            } else if (self.zone == 0xE) {
+                duel_088CB400(p, host_ref_card(&self), 0);
+            }
+            break;                                 /* it can come back in the same turn: the note stays */
+        }
         duel_088D1AC8(a->player, a->zone);
         return 1;                                  /* the zone is free: nothing to write on it */
     case HOST_COST_DISCARD:
@@ -1940,8 +2294,8 @@ static int host_effect_use(DuelAct *a, int b)
         }
         break;
     }
-    if (a->b3_4 == 3) {
-        duel_088C87A8(a->player, a->zone, a->id, 1, i << 8);
+    if (host_by_hand(a) && (!(g[1] & HOST_PROGRAM_NO_LIMIT) || duel_player_type[p] == 1)) {
+        duel_088C87A8(a->player, a->b3_4 == 3 ? a->zone : 0xB, a->id, 1, a->b3_4 == 3 ? i << 8 : HOST_PILE_NOTE(a, i));
     }
     return 1;
 }
@@ -2114,6 +2468,23 @@ static void host_stats_add(unsigned int p, int z, unsigned int q, int i, int whe
             }
             if (pick == HOST_PICK_ALL && ((s[1] != HOST_SIDE_BOTH && s[1] != (p == q ? HOST_SIDE_SELF : HOST_SIDE_OPPONENT)) ||
                                           ((s[16 + 7] & 16) && r.uid == a.uid) || !host_filter(s + 16, &r, q, 0))) {
+                continue;
+            }
+            if (s[61] != 0) {                      /* the function of a script */
+                int is_new, both[2];
+                int *value = host_answer(g, a.uid, 0, &is_new);
+
+                if (is_new) {
+                    HostScriptCall call;
+                    HostWorld world;
+
+                    host_script_begin(&call, &world, &a, q, g);
+                    host_script_aura(g, &call, &both[0], &both[1]);
+                    value = host_answer(g, a.uid, 0, &is_new);
+                    value[0] = both[0];
+                    value[1] = both[1];
+                }
+                *(s[0] == HOST_VERB_ATK ? atk : def) += value[s[0] != HOST_VERB_ATK];
                 continue;
             }
             *(s[0] == HOST_VERB_ATK ? atk : def) += host_step_amount(&a, q, s, 0);

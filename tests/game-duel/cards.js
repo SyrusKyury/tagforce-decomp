@@ -165,6 +165,12 @@ const more = [
   monster(1, 0, 4, prog("ignition", [{ verb: "send", side: "opponent", from: ["monster"], pick: "choose", by: "opponent" }])),
   monster(1, 0, 4, prog("standby", [{ verb: "gain_lp", n: 100 }], { turn: "opponent" }), prog("end_phase", [{ verb: "gain_lp", n: 10 }], { turn: "both" })),
   monster(1, 3, 4, { summon: "special", when: "no_own_monsters", materials: [] }),
+  monster(1, 0, 4, prog("from_hand", [{ verb: "draw", n: 2 }], { cost: { kind: "tribute_self" } })),
+  monster(1, 0, 4, prog("from_hand", [{ verb: "summon", pick: "self" }], { cost: { kind: "life", n: 500 } }), prog("ignition", [{ verb: "gain_lp", n: 100 }])),
+  monster(1, 0, 4, prog("from_hand_quick", [{ verb: "destroy", side: "opponent", from: ["monster"], pick: "choose" }], { cost: { kind: "tribute_self" } })),
+  monster(1, 0, 4, prog("from_graveyard", [{ verb: "to_hand", pick: "self" }], { cost: { kind: "discard", n: 1 } })),
+  spell(0, prog("activate", [{ verb: "draw", n: 1 }]), prog("from_graveyard", [{ verb: "gain_lp", n: 1000 }], { cost: { kind: "tribute_self" } })),
+  monster(1, 0, 4, prog("from_hand", [{ verb: "gain_lp", n: 300 }]), prog("from_graveyard", [{ verb: "damage", n: 200 }])),
 ];
 more.forEach(({ head, list, archetypes = [] }) => {
   const type = ["", "monster", "spell", "trap"][head[0]], subtype = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]];
@@ -175,6 +181,51 @@ more.forEach(({ head, list, archetypes = [] }) => {
   if (why.length) { throw new Error(card.id + ": " + why.join()); }
   cards.push({ ...cards[0], slot: cards.length, card });
 });
+// cards.js FILE 3: scripts written by hand, one card each, in the order of the enum SCRIPT_* in duel_test.c
+const byHand = (head, text, more = {}) => ({ head, text, ...more });
+const M = [1, 0, 11, 4, 4, 1, 0, 0], hands = [
+  byHand(M, `return Effect.trigger { on = Event.normal_summon, resolve = function(ctx)
+    ctx:draw(ctx.controller, 2)
+    ctx:damage(ctx.opponent, 100 * (1 + ctx:count { zone = "hand", owner = "self" }))
+  end }`),
+  byHand(M, `return Effect.ignition { limit = Limit.once_per_turn(), cost = Cost.all { Cost.life_points(700), Cost.discard(1) },
+    condition = function(ctx) return ctx:life_points(ctx.opponent) > ctx:life_points(ctx.controller) end,
+    resolve = function(ctx) ctx:gain_lp(ctx.controller, 3000) end }`),
+  byHand(M, `return Effect.ignition { target = Target.select { zone = "monster", controller = "opponent", atk_max = 1500 },
+    resolve = function(ctx, event, targets)
+      local c = targets.first()
+      if c.level == 4 and c.position == "attack" then ctx:damage(ctx.opponent, c.atk // 2) end
+      ctx:destroy(targets)
+    end }`),
+  byHand(M, `return Effect.continuous { apply = { Status.atk(function(ctx) return 300 * ctx:count { zone = "graveyard", owner = "self", archetype = "sky" } end),
+    Status.def(50), Status.rule("piercing") } }`),
+  byHand([3, 0, 0, 0, 0, 0, 0, 0], `return Effect.activate { when = "opponent_attacks", target = Target.attacker(),
+    resolve = function(ctx, event, targets) assert(event.card.atk == targets[1].atk) ctx:banish(event.card) end }`),
+  byHand(M, `return Effect.ignition { pick = Target.select { zone = "deck", controller = "self", type = "monster", count = 2 },
+    resolve = function(ctx, event, targets, picks) assert(#picks == 2 and #targets == 0) ctx:return_to_hand(picks) end }`),
+  byHand(M, `return Effect.ignition { resolve = function(ctx) ctx:draw(ctx.controller, 1) local x = nil; x.y = 1 end }`),
+  byHand(M, `return Effect.trigger { on = "summon", observe = "any", resolve = function(ctx, event)
+    ctx:gain_lp(ctx.controller, event.controller == ctx.controller and 100 or 1000) end }`),
+  byHand(M, `return Effect.ignition { resolve = function(ctx)
+    ctx:apply(ctx.card, Status.atk(800), { duration = Duration.end_of_turn() }) ctx:destroy_monsters(ctx.opponent) end }`),
+  byHand(M, `return Effect.replacement { from = "graveyard", to = "banished" }`),
+  byHand(M, `return Effect.trigger { on = "destroyed", by = "effect", pick = Target.select { zone = "graveyard", controller = "self", named = "h.3", summonable = true },
+    resolve = function(ctx, event, targets, picks) ctx:special_summon(picks) end }`),
+  byHand([2, 0, 0, 0, 0, 0, 0, 0], `return Effect.activate { cost = Cost.life_points(500), resolve = function(ctx) while true do end end }`),
+  byHand(M, `return Effect.quick { zone = "hand", cost = Cost.this_card(), when = "opponent_attacks",
+    resolve = function(ctx, event) ctx:return_to_hand(event.card) end }`),
+  byHand(M, `return Effect.ignition { zone = "graveyard", cost = Cost.life_points(300), resolve = function(ctx) ctx:special_summon(ctx.card) end }`),
+  byHand(M, "return Effect.normal {", { archetypes: ["sky"] }),
+];
+if (process.argv[3] === "3") {
+  fs.writeFileSync(process.argv[2], GC.build(hands.map(({ head, text, archetypes = [] }, slot) => {
+    const card = { ...cards[0].card, id: "h." + slot, head, archetypes, scripts: [["effect-a.lua", new TextEncoder().encode(text)]] };
+    const why = [GC.refusal(card, new Set()), ...GC.effects(card).problems].filter(Boolean);
+    if (why.length) { throw new Error(card.id + ": " + why.join()); }
+    return { ...cards[0], slot, card };
+  })));
+  process.exit(0);
+}
 // cards.js FILE [2]: a file has room for 120 cards, so the primitives are in a second one, with the few others they need
 const NEW = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"negate_attack"'));
 const others = [8, 44, 45, 88, 93];                    // PLAIN, QUICK, CONTINUOUS, AURA, DISCARDED

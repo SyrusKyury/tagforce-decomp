@@ -209,8 +209,8 @@ const tests = {
     const lua = (r) => new TextEncoder().encode(W.build(W.normalize({ type: "monster" }, r)));
     const all = (...recipes) => GC.effects({ head: [1, 0, 11, 4, 4, 1, 0, 0], scripts: recipes.map((r, i) => ["effect-" + "abcde"[i] + ".lua", r instanceof Uint8Array ? r : lua(r)]) });
     const hit = { timing: "normal_summon", action: "damage", n: 500 };
-    const refused = [[new TextEncoder().encode("return {}"), /by hand/]];
-    for (const [r, why] of refused) { const f = all(r); assert.deepStrictEqual([f.programs.length, f.problems.length], [0, 1]); assert.match(f.problems[0], why); }
+    const hand = all(new TextEncoder().encode('return Effect.trigger { target = Target.select { archetype = "b", named = "me.1" } }'));
+    assert.deepStrictEqual([hand.programs.length, hand.problems, hand.archetypes, hand.named], [1, [], ["b"], ["me.1"]]);     // tests/game-duel runs such scripts
     assert.match(all({ ...hit, timing: "summon" }, { ...hit, timing: "flipped" }).problems[0], /Flip Summon/);
     for (const [a, b] of [["ignition", "quick"], ["to_graveyard", "destroyed_battle"], ["attacks", "attacks"]]) {
       assert.deepStrictEqual(all({ ...hit, timing: a }, { ...hit, timing: b }).problems, [], a + b);

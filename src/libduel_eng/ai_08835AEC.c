@@ -328,6 +328,16 @@ void duel_08836370(unsigned int p, int a, int z)
             }
         }
     }
+    if (z == 0xE && !big && duel_turn_player == p && (duel_phase == 2 || duel_phase == 4)) {
+        for (n2 = duel_zone_count(p, z) - 1; n2 >= 0; n2--) {
+            if (host_card_from(duel_zone_card_id(p, z, n2), HOST_PROGRAM_GRAVE) &&
+                duel_0886B0E4((p << 31 & 0x80000000) | 0x4E0000 | duel_zone_card_id(p, z, n2), CARD_UID(*duel_field_card_deb2c(p, z, n2)), 0) != 0) {
+                duel_w_0891524C.cards[duel_w_0891524C.n] = *duel_field_card_deb2c(p, z, n2);
+                duel_w_0891524C.zones[duel_w_0891524C.n] = z;
+                duel_w_0891524C.n += duel_w_0891524C.n < 0x1FF;
+            }
+        }
+    }
 #endif
     for (big = 0; big < n; big++) {
         v = list[big];
@@ -371,6 +381,16 @@ void duel_088367A8(unsigned int p, int z, int id, int uid)
     if (z == 0xC && host_card_way(id) == HOST_WAY_EXTRA) { /* the player's own cards */
         duel_0883628C(p, id, uid);
         return;
+    }
+    if (z == 0xE && host_card_from(id, HOST_PROGRAM_GRAVE)) {
+        if (duel_08836264(p, id, uid) != 0) {
+            return;
+        }
+        for (i = 0; i < duel.players[p & 1].n_grave; i++) { /* the computer takes the first with this number: another one can be meant */
+            if (duel.players[p & 1].grave[i].id == id && duel_08836264(p, id, CARD_UID(duel.players[p & 1].grave[i])) != 0) {
+                return;
+            }
+        }
     }
 #endif
     for (i = 0, t = duel_ai_tab; i < 0x17; i++, t++) {

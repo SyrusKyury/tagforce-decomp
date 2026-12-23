@@ -214,7 +214,8 @@ def make_wrappers(objs):
 
 
 PCFLAGS = ["-pthread", "-std=gnu99", "-w", "-O2", "--use-port=sdl3", "--use-port=freetype", "--use-port=libpng",
-           "-DHOST_SDL_VIDEO", "-DHOST_SDL_MEDIA", "-DHOST_SDL_SAVES", "-iquote", "include", "-Iplatform/pc"]
+           "-DHOST_SDL_VIDEO", "-DHOST_SDL_MEDIA", "-DHOST_SDL_SAVES", "-iquote", "include", "-Iplatform/pc",
+           "-Ithird_party/lua/src", "-Iduel/lua/vm-native"]
 # platform/pc files the browser replaces: X11/GLX window, glibc allocator entry points, the ELF-generated module table
 WRAPPED = ("open", "close", "read", "lseek", "stat", "access", "opendir", "readdir", "closedir")
 FONTS = ["/usr/share/fonts/liberation-sans-fonts/LiberationSans-Regular.ttf", "/usr/share/fonts/liberation-sans/LiberationSans-Regular.ttf", "/usr/share/fonts/liberation/LiberationSans-Regular.ttf",

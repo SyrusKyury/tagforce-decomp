@@ -14,6 +14,9 @@ typedef struct DuelCardDesc {
 DuelCardDesc duel_desc_main[0x2FC], duel_desc_1[0x1C6], duel_desc_2[0xAF], duel_desc_3[0xD5];
 Duel duel;                              /* read by include/host_effects.h */
 int duel_step, duel_w_08914908, duel_w_089149E8;            /* the same */
+const unsigned char *host_script_program(int slot, int i) { return 0; } /* tests/game-duel runs the scripts */
+void host_script_forget(void) {}
+const unsigned char *host_script_load(int slot, int i, const unsigned char *blob, int extra) { return 0; }
 int duel_player_type[2], duel_w_08919624;                   /* the same */
 DuelSummon duel_summon;
 __typeof__(duel_special) duel_special;

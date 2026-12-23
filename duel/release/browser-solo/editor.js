@@ -448,7 +448,7 @@ const TFEditor = (() => {
       const chance = program.chance, luck = make("div", { className: "line" });
       luck.append(control(s, "Luck", "chance.kind", Object.entries(TFWriter.CHANCES), chance ? chance.kind : "none", (kind) => put({ chance: { kind } })));
       if (chance && chance.kind === "die") { luck.append(control(s, "It happens on", "chance.min", [2, 3, 4, 5, 6].map((n) => [String(n), n === 6 ? "6" : n + " or higher"]), chance.min, (min) => put({ chance: { ...chance, min } }))); }
-      const cost = program.cost, kinds = TFWriter.programCosts(card, program.timing).map((k) => [k, TFWriter.COST_KINDS[k]]);
+      const cost = program.cost, kinds = TFWriter.programCosts(card, program.timing).map((k) => [k, k === "tribute_self" ? { label: TFWriter.selfCost(program.timing) } : TFWriter.COST_KINDS[k]]);
       const line = make("div", { className: "line" });
       line.append(control(s, "Cost", "cost.kind", kinds.map(([k, c]) => [k, c.label]), cost ? cost.kind : "none", (kind) => put({ cost: { kind } })));
       if (cost && TFWriter.COST_KINDS[cost.kind].amount) { line.append(numberField(TFWriter.COST_KINDS[cost.kind].amount.label, "cost.n", cost.n, TFWriter.COST_KINDS[cost.kind].amount, (n) => put({ cost: { ...cost, n } }))); }

@@ -51,10 +51,10 @@ other. Every place that names cards uses the same filter.
 
 | | |
 |---|---|
-| **When: monsters** | Normal Summoned; Summoned in any way; flipped face-up; attacks; destroyed (by battle or by an effect), only by battle, only by an effect; sent to the Graveyard; discarded; sent from the deck to the Graveyard; leaves the field; banished; inflicts battle damage to the opponent; destroys a monster by battle; another monster is Summoned; a Spell resolves; chosen by an effect; drawn; in the Standby or End Phase of either player; once per turn in your Main Phase, or in both players' turns; as long as it is face-up |
-| **When: Spells and Traps** | activated; the opponent attacks, Summons, would Summon, activates a card (Traps). Cards that stay on the field: the phases, Summons, Spells, once per turn by hand; as long as it is on the field (Continuous and Field Spells); for the monster it is equipped to |
+| **When: monsters** | Normal Summoned; Summoned in any way; flipped face-up; attacks; destroyed (by battle or by an effect), only by battle, only by an effect; sent to the Graveyard; discarded; sent from the deck to the Graveyard; leaves the field; banished; inflicts battle damage to the opponent; destroys a monster by battle; another monster is Summoned; a Spell resolves; chosen by an effect; drawn; in the Standby or End Phase of either player; once per turn in your Main Phase, or in both players' turns, from the field or from the hand; from the Graveyard in your Main Phase; as long as it is face-up |
+| **When: Spells and Traps** | activated; the opponent attacks, Summons, would Summon, activates a card (Traps). Cards that stay on the field: the phases, Summons, Spells, once per turn by hand; from the Graveyard, by hand; as long as it is on the field (Continuous and Field Spells); for the monster it is equipped to |
 | **Condition** | at least or at most N cards that fit a filter, in any zones of a side; the life points of a side; the counters on the card |
-| **Cost** | life points (never the last ones); discard, Tribute, banish from your Graveyard or send from your field cards that fit a filter; the card itself; counters on it |
+| **Cost** | life points (never the last ones); discard, Tribute, banish from your Graveyard or send from your field cards that fit a filter; the card itself (Tributed, discarded from the hand, banished from the Graveyard); counters on it |
 | **Luck** | a coin (it happens on heads), or a die (on a chosen result or higher). The game shows the throw |
 | **Actions on a player** | damage, gain life points, draw, send cards from the top of the deck to the Graveyard. The amount can be multiplied by the number of cards that fit a filter |
 | **Actions on cards** | destroy, banish, send to the Graveyard, return or add to the hand, return to the deck, Special Summon, change the battle position, turn face-down or face-up, take control, exchange control, negate their effects, put or remove counters, equip a monster to this one, change Level, attribute or type |
@@ -73,7 +73,7 @@ it does for its own cards. It does not work while damage is calculated.
 
 The test duels of the editor's page play only the simplest of these effects; the others they accept and skip.
 
-The complete list, with what is still missing, is in [custom-card-primitives.md](custom-card-primitives.md).
+A script written by hand in Lua works too, see [its limits](custom-card-primitives.md#scripts-written-by-hand-p22). The complete list of what an effect can do is in [custom-card-primitives.md](custom-card-primitives.md).
 
 ### Rules and rarity
 
@@ -137,6 +137,7 @@ resolves its effect with the functions of that card.
   words the page wrote, and the Summons of a card's own way. The game's own Fusion and Ritual code asks it for the materials
   (`effects_088A6464.c`) and gets a longer table of rituals (`host_rituals`). The places where the engine names its own cards one by one (summon, attack, battle, Graveyard, Standby Phase, ATK and
   DEF, rules of a monster) ask `host_card_effect` or `host_slot_rule` too. Asking, choosing, paying and protections are the game's own functions.
+- `platform/pc/card_script.c` runs the scripts written by hand, with Lua inside the game. `include/host_script.h` is what the two have in common.
 - A card gets a number the disc does not use and no rule mentions (`platform/pc/card_ids.h`). **The order of that table is part of the save
   format**; `python3 tools/free_card_ids.py` checks it when new code is decompiled.
 - The browser remembers the place of each card by its `id`, so a save finds the same card after patches come and go. Clearing the site's

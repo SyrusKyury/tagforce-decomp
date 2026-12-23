@@ -49,6 +49,12 @@ class GameCardTests(unittest.TestCase):
             done = subprocess.run([node, "-e", WINDOW, f"{tmp}/w.wasm"], capture_output=True, text=True)
             self.assertEqual(done.stdout, "[37,1]", done.stderr)
 
+    def test_the_lua_of_the_game_runs_the_examples_of_the_reference(self):
+        done = subprocess.run([sys.executable, str(HERE / "script_test.py")], capture_output=True, text=True)
+        if done.returncode == 2 and not NEEDED:
+            self.skipTest(done.stdout)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
     def test_the_game_reads_the_cards_the_page_makes(self):
         node = shutil.which("node")
         with tempfile.TemporaryDirectory() as tmp:

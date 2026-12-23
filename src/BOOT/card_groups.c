@@ -537,6 +537,9 @@ int card_is_in_group_1a60(int id)
     case 0x179C: case 0x1A24: case 0x1A25: case 0x1A60:
         return 1;
     default:
+#ifndef __MWERKS__
+        return host_card_from(id, HOST_PROGRAM_HAND); /* the player's own cards */
+#endif
         return 0;
     }
 }

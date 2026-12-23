@@ -165,8 +165,8 @@ def main(argv):
             load()
             log = install(first)
             page.expect("a patch is installed and says what enters", "prima installed, 2 cards for the game" in log and "Lampo: its effect cannot run in the game" in log
-                        and "Golem: effect-a.lua: a script written by hand does not work in the game yet" in log and "Drago di Brace: " not in log, log)
-            page.expect("the effect is in the file of the game", cdp.eval(WORDS) == "[65537,0,0,0]", cdp.eval(WORDS))
+                        and "Golem: " not in log and "Drago di Brace: " not in log, log)
+            page.expect("the effect is in the file of the game", cdp.eval(WORDS) == "[65537,0,31,0]", cdp.eval(WORDS))
             load()
             env, cards = handover()
             page.expect("the game's code reads its cards after a reload", env == "/cards.bin" and json.loads(cards) == [[0, "Drago di Brace", 1700], [1, "Golem", 1200]], cards)

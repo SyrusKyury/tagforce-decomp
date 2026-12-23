@@ -5,13 +5,14 @@ does the rest: asking the player, the chain, the rules. This guide is the way in
 
 ## Before you start
 
-> A script written by hand works in the **new duel engine**: the test duels of the card editor and `check_cards.py`. It does not work in the
-> original game yet: there a card needs the effects made from the editor's choices.
+> A script written by hand works in the **new duel engine** (the test duels of the card editor and `check_cards.py`) and in the **original game**,
+> with [a few limits](../custom-card-primitives.md#scripts-written-by-hand-p22). Nobody has played one in the finished game yet: if a card does
+> nothing there, the browser's console says why.
 
 | | Choices in the editor | Script written by hand |
 |---|---|---|
 | Test duels of the editor | yes | yes |
-| The original game, in the browser or on the desktop | yes | **not yet** |
+| The original game, in the browser or on the desktop | yes | yes, with limits |
 
 You do not need to know Lua. Ten lines are enough for most cards, and every example here can be copied as it is.
 

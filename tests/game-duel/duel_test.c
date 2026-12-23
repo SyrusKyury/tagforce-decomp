@@ -38,10 +38,27 @@ static void say(const char *s) { int n = 0; while (s[n]) n++; sys(4, 1, (int)s, 
 static void number(int v) { char b[12]; int i = 11; unsigned u = v < 0 ? -v : v; b[i] = 0; do b[--i] = '0' + u % 10; while (u /= 10); if (v < 0) b[--i] = '-'; say(b + i); }
 static void stop(void) { sys(1, 1, 0, 0); }
 void unexpected(const char *name) { say("FAIL the engine called "); say(name); say("\n"); stop(); }
-static unsigned char heap[5 << 20];
-void *__libc_malloc(unsigned long n) { return n <= sizeof heap ? heap : 0; }
-void __libc_free(void *p) { (void)p; }
-int fprintf(void *f, const char *s, ...) { (void)f; (void)s; return 0; }
+/* blocks one after the other, each with its size and whether it is free; Lua gives back what it no longer needs */
+static struct Block { unsigned size, used; } heap[(24 << 20) / 8];
+void *__libc_malloc(unsigned long n)
+{
+    struct Block *b = heap, *end = heap + sizeof heap / sizeof *heap, *next;
+    unsigned want = (n + 15) / 8;                                   /* in blocks of 8 bytes, this one too */
+
+    if (b->size == 0) b->size = end - heap;
+    for (; b < end; b += b->size) {
+        while (!b->used && (next = b + b->size) < end && !next->used) b->size += next->size;
+        if (b->used || b->size < want) continue;
+        if (b->size > want) { next = b + want; next->size = b->size - want; next->used = 0; b->size = want; }
+        b->used = 1;
+        return b + 1;
+    }
+    return 0;
+}
+void __libc_free(void *p) { if (p) ((struct Block *)p - 1)->used = 0; }
+static void say(const char *s);
+static int talk;                                                  /* the console of the game: shown when the test is started with `4` */
+int fprintf(void *f, const char *s, ...) { (void)f; if (talk) { __builtin_va_list ap; __builtin_va_start(ap, s); for (; *s; s++) if (*s == '%') { s++; if (*s == 's') say(__builtin_va_arg(ap, char *)); else __builtin_va_arg(ap, int); } else { char c[2] = { *s, 0 }; say(c); } __builtin_va_end(ap); } return 0; }
 static char *cards_path;
 char *getenv(const char *name) { (void)name; return cards_path; }
 
@@ -116,6 +133,7 @@ void duel_088367A8(unsigned int p, int z, int id, int uid);               /* and
 void duel_08836370(unsigned int p, int a, int z);                         /* what can be done from a pile */
 unsigned int duel_08834A84(int id, unsigned int p, int i);                /* and with a card of the hand */
 int duel_08835740(int a, unsigned int p, int z, unsigned int i);          /* a card that can answer */
+int duel_08835620(unsigned int p, int z, unsigned int i);                 /* the same outside of a chain */
 int duel_08828740(unsigned int p, int uid);
 int duel_grave_card_usable(unsigned int p, unsigned int q, int i);
 int duel_act_can_target(DuelAct *a, unsigned int p, int z);
@@ -166,6 +184,7 @@ static void cursor(void)
     if ((duel_w_08919630 == 4 || duel_w_08919630 == 5) && respond >= 0) {
         at = respond;
         respond = -1;
+        if (at == 0xB && !((duel_w_08919630 == 5 ? duel_08835740((int)&duel_chain.acts[duel_chain.len - 1], 0, at, 0) : duel_08835620(0, at, 0)) & 8)) return;
         responded++;
         duel_08835F34(0, at, 0, 3);
     }
@@ -381,7 +400,7 @@ enum { DAMAGE, DAMAGE_PER_GRAVE, DRAW_ANY_SUMMON, LP_BATTLE, DRAW_OPTIONAL, DEST
        AURA, AURA_RULE, PAY_GRAVE, PAY_FIELD, PAY_TRIBUTE, DISCARDED, MILLED, DESTROY_ATTACKERS, BANISH_COUNT,
        DESTROYED_ANY, DESTROYED_EFF, AT_END, KEEP_ATK, COIN, DIE, GUARD, TO_ZERO, DOUBLE, HALVE,
        STOP_ATTACK, STOP_BATTLE, STOP_SUMMON, STOP_KEEP, SILENCE, CHANGE, TOKENS, CHARGE, SPEND, FORBID, UNHURT, LOOK, SORT, TOP_TWO, TO_TOP, LEAVES, BATTLER,
-       WATCHER, LIBRARY, TARGETED, DRAWN, ONE_OF, IF_DID, TWICE, WEAR, EXCHANGE, KEEP_IT, GIFT, FROM_EXTRA, THEY_CHOOSE, PHASES, LONER };
+       WATCHER, LIBRARY, TARGETED, DRAWN, ONE_OF, IF_DID, TWICE, WEAR, EXCHANGE, KEEP_IT, GIFT, FROM_EXTRA, THEY_CHOOSE, PHASES, LONER, HAND_DRAW, HAND_SUMMON, HAND_QUICK, GRAVE_BACK, GRAVE_SPELL, PILES };
 
 /* The number of the card in a slot of the file, from the engine's side. */
 static int card(int slot)
@@ -1235,6 +1254,239 @@ static void calm(void)
     settle();
 }
 static int set_trap(int z, int id) { on_field(0, z, id); duel.players[0].field[z].faceup = 0; respond = z; return id; }
+
+unsigned int duel_08834A84(int id, unsigned int p, int i);         /* what the menu of hand card i offers; 8: its effect */
+void duel_08835F34(unsigned int p, int z, int i, int k);           /* the card the menu is about */
+void duel_08834614(int a);                                         /* "activate" on a monster of the hand */
+void duel_088367A8(unsigned int p, int z, int id, int uid);        /* a card chosen in the list of a pile */
+
+static int in_menu(int i) { return duel_08834A84(duel.players[0].hand[i].id, 0, i) >> 3 & 1; }
+static void from_hand(int i) { duel_08835F34(0, 0xB, i, 0); duel_08834614(0); settle(); }
+static void from_grave(int id) { int i = duel.players[0].n_grave; while (duel.players[0].grave[--i].id != id) {} duel_088367A8(0, 0xE, id, CARD_UID(duel.players[0].grave[i])); settle(); }
+static void piles(void)
+{
+    int a;
+
+    begin("P23 from the hand, discarding itself");
+    in_hand(0, card(HAND_DRAW));
+    check("it is in the menu", in_menu(0), 1);
+    from_hand(0);
+    check("hand", duel.players[0].n_hand, 2);
+    check("Graveyard", duel.players[0].n_grave, 1);
+    check("a card without one", in_menu(0), 0);
+    end();
+
+    begin("P23 not in the other player's turn, and not from the field");
+    in_hand(0, card(HAND_DRAW));
+    on_field(0, 1, card(HAND_DRAW));
+    check("field", duel_0886AE08(0, 1, card(HAND_DRAW)), 0);
+    duel.turn_player = 1;
+    check("turn", duel_08835740(0, 0, 0xB, 0) & 8, 0);
+    end();
+
+    begin("P23 it Summons itself, and has another effect on the field");
+    a = in_hand(0, card(HAND_SUMMON));
+    from_hand(0);
+    check("LP", LP(0), 7500);
+    check("it is on the field", zone_of(0, a) >= 0, 1);
+    check("hand", duel.players[0].n_hand, 0);
+    activate(0, zone_of(0, a));
+    check("the other effect", LP(0), 7600);
+    end();
+
+    begin("P23 an answer from the hand to an attack");
+    in_hand(0, card(HAND_QUICK));
+    on_field(1, 2, OLD);
+    duel.turn_player = 1;
+    respond = 0xB;
+    choice = 16 + 2;
+    battle(1, 2, -1);
+    check("answered", responded, 1);
+    check("the game always asks", pressing, 2);
+    check("the attacker", FIELD(1, 2), 0);
+    check("no damage", LP(0), 8000);
+    check("it is discarded", duel.players[0].n_grave, 1);
+    end();
+
+    begin("P23 once per turn when it stays");
+    in_hand(0, card(PILES));
+    from_hand(0);
+    check("LP", LP(0), 8300);
+    check("hand", duel.players[0].n_hand, 1);
+    check("not again", in_menu(0), 0);
+    duel_effects_tick();
+    check("next turn", in_menu(0), 1);
+    end();
+
+    begin("P24 from the Graveyard to the hand");
+    in_hand(0, OLD);
+    in_grave(0, card(GRAVE_BACK));
+    check("the list of the Graveyard", from_pile(0xE), 1);
+    from_grave(card(GRAVE_BACK));
+    check("hand", duel.players[0].hand[0].id, card(GRAVE_BACK));
+    check("the discarded card", duel.players[0].grave[0].id, OLD);
+    check("one card in the hand", duel.players[0].n_hand, 1);
+    end();
+
+    begin("P24 a Spell in the Graveyard banishes itself");
+    in_grave(0, card(GRAVE_SPELL));
+    from_grave(card(GRAVE_SPELL));
+    check("LP", LP(0), 9000);
+    check("Graveyard", duel.players[0].n_grave, 0);
+    check("banished", duel.players[0].n_f, 1);
+    end();
+
+    begin("P24 once per turn, for each card, and only in the own turn");
+    in_grave(0, card(PILES)); in_grave(0, card(PILES));
+    check("both", from_pile(0xE), 2);
+    from_grave(card(PILES));
+    check("damage", LP(1), 7800);
+    check("the other one", from_pile(0xE), 1);
+    duel_088367A8(0, 0xE, card(PILES), CARD_UID(duel.players[0].grave[1])); settle();
+    check("the computer can name the wrong copy", LP(1), 7600);
+    check("no more", from_pile(0xE), 0);
+    duel_effects_tick();
+    duel.turn_player = 1;
+    check("the opponent's turn", from_pile(0xE), 0);
+    end();
+}
+
+enum { SCRIPT_SUMMON, SCRIPT_COST, SCRIPT_TARGET, SCRIPT_AURA, SCRIPT_TRAP, SCRIPT_PICK, SCRIPT_WRONG, SCRIPT_ANY, SCRIPT_APPLY, SCRIPT_REPLACE, SCRIPT_REVIVE,
+       SCRIPT_ENDLESS, SCRIPT_HAND, SCRIPT_GRAVE, SCRIPT_BROKEN };
+
+/* P22: card scripts written by hand (platform/pc/card_script.c). */
+static void scripts(void)
+{
+    DuelStats st;
+    int id, a, n;
+
+    begin("P22 a trigger that counts");
+    in_hand(0, OLD);
+    summon(0, 2, card(SCRIPT_SUMMON));
+    check("two cards", duel.players[0].n_hand, 3);
+    check("damage for the one that was there", LP(1), 7800);
+    end();
+
+    begin("P22 a condition, and two costs");
+    id = ready(SCRIPT_COST);
+    in_hand(0, OLD);
+    check("the LP are the same", duel_0886AE08(0, 0, id), 0);
+    duel.players[0].lp = 5000;
+    check("fewer than the opponent's", duel_0886AE08(0, 0, id), 1);
+    activate(0, 0);
+    check("LP", LP(0), 5000 - 700 + 3000);
+    check("discarded", duel.players[0].n_grave, 1);
+    duel.players[0].lp = 700; in_hand(0, OLD); duel.players[0].field[0].effects = 0;
+    check("too few LP", duel_0886AE08(0, 0, id), 0);
+    end();
+
+    begin("P22 a target, and its properties");
+    id = ready(SCRIPT_TARGET);
+    on_field(1, 1, OLD);
+    choice = 16 + 1;
+    activate(0, 0);
+    check("damage", LP(1), 7400);
+    check("it is destroyed", FIELD(1, 1), 0);
+    end();
+
+    begin("P22 a continuous effect with a function, a number and a rule");
+    id = card(SCRIPT_AURA);
+    on_field(0, 0, id);
+    duel_field_stats(0, 0, &st);
+    check("ATK", st.atk, 1000);
+    n = st.def;
+    in_grave(0, card(SCRIPT_BROKEN)); in_grave(0, OLD);
+    duel_field_stats(0, 0, &st);
+    check("one of the archetype", st.atk, 1300);
+    check("DEF is the same", st.def, n);
+    check("and 50 more than printed", n, card_get_def(id) + 50);
+    check("the rule", host_slot_rule(0, 0, HOST_RULE_PIERCING), 1);
+    end();
+
+    begin("P22 a Trap for the attacker");
+    set_trap(6, card(SCRIPT_TRAP));
+    on_field(1, 2, OLD);
+    duel.turn_player = 1;
+    battle(1, 2, -1);
+    check("answered", responded, 1);
+    check("banished", duel.players[1].n_f, 1);
+    check("no damage", LP(0), 8000);
+    end();
+
+    begin("P22 two cards of the deck, chosen when it resolves");
+    ready(SCRIPT_PICK);
+    activate(0, 0);
+    check("hand", duel.players[0].n_hand, 2);
+    check("deck", duel.players[0].n_d, 8);
+    end();
+
+    begin("P22 a script that fails does nothing at all");
+    ready(SCRIPT_WRONG);
+    activate(0, 0);
+    check("not even what came before the mistake", duel.players[0].n_hand, 0);
+    end();
+
+    begin("P22 a script that never ends is stopped");
+    in_hand(0, OLD);
+    play(0, card(SCRIPT_ENDLESS));
+    check("the cost is paid", LP(0), 7500);
+    end();
+
+    begin("P22 its own Summon and those of others");
+    summon(0, 1, card(SCRIPT_ANY));
+    check("its own", LP(0), 8100);
+    summon(0, 2, OLD);
+    check("another one", LP(0), 8200);
+    duel.turn_player = 1;
+    summon(1, 2, OLD);
+    check("the opponent's", LP(0), 9200);
+    end();
+
+    begin("P22 a change until the end of the turn, and all monsters of a side");
+    ready(SCRIPT_APPLY);
+    on_field(1, 0, OLD); on_field(1, 3, OLD);
+    activate(0, 0);
+    check("ATK", attack_of(0, 0), 1800);
+    check("their field", monsters(1), 0);
+    duel_effects_tick();
+    check("next turn", attack_of(0, 0), 1000);
+    end();
+
+    begin("P22 one card by name, back from the Graveyard");
+    on_field(0, 1, card(SCRIPT_REVIVE));
+    in_grave(0, OLD); in_grave(0, card(SCRIPT_AURA));
+    a = CARD_UID(duel.players[0].grave[1]);
+    duel_088D1438(0, 1, 1, OLD);
+    settle();
+    check("it is on the field", zone_of(0, a) >= 0, 1);
+    end();
+
+    begin("P22 an answer from the hand");
+    in_hand(0, card(SCRIPT_HAND));
+    on_field(1, 2, OLD);
+    check("only for an attack", in_menu(0), 0);
+    duel.turn_player = 1;
+    respond = 0xB;
+    battle(1, 2, -1);
+    check("answered", responded, 1);
+    check("the game always asks", pressing, 2);
+    check("the attacker is in the hand", duel.players[1].n_hand, 1);
+    check("discarded", duel.players[0].n_grave, 1);
+    end();
+
+    begin("P22 from the Graveyard");
+    in_grave(0, card(SCRIPT_GRAVE));
+    from_grave(card(SCRIPT_GRAVE));
+    check("on the field", where_is(0, card(SCRIPT_GRAVE)) >= 0, 1);
+    check("LP", LP(0), 7700);
+    end();
+
+    begin("P22 what the game cannot do leaves the card without an effect");
+    check("a replacement", host_card_program_at(card(SCRIPT_REPLACE), 0) == 0, 1);
+    check("a script with a mistake", host_card_program_at(card(SCRIPT_BROKEN), 0) == 0, 1);
+    check("the others have one", host_card_program_at(card(SCRIPT_ANY), 0) != 0, 1);
+    end();
+}
 
 /* The primitives of docs/custom-card-primitives.md. */
 static void primitives(void)
@@ -2173,10 +2425,11 @@ void start(int *stack)
     int i;
 
     cards_path = (char *)stack[2];
+    talk = stack[0] > 3;
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) primitives(); else tests();                   /* duel_test SECOND_FILE 2 */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else { primitives(); piles(); } } else tests(); /* duel_test FILE 2 or 3 */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

@@ -148,6 +148,10 @@ const unsigned char *host_card_program_nth(int id, int moment, int n);
 int host_card_when(int id, int moment, int when);
 /* It can have counters. */
 int host_card_counters(int id);
+/* One that the player can use while the card is in the hand (HOST_PROGRAM_HAND) or the Graveyard (HOST_PROGRAM_GRAVE), byte 1 of a program. */
+#define HOST_PROGRAM_HAND 16
+#define HOST_PROGRAM_GRAVE 32
+int host_card_from(int id, int place);
 unsigned int host_card_effect(int id, int moment);
 /* One of its programs has the action. */
 int host_card_has_verb(int id, int verb);

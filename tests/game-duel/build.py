@@ -41,6 +41,10 @@ def build(out):
     shim = f"-I{ROOT / 'tests/game-cards/shim'}"
     jobs.append((ROOT / "platform/pc/cards.c", ["-std=gnu99", shim, "-iquote", ROOT / "include"]))
     jobs.append((HERE / "duel_test.c", ["-std=gnu99", "-Wall", "-Werror=implicit-function-declaration", shim, "-iquote", ROOT / "include"]))
+    # Lua and the scripts written by hand: the system's headers, libc32/ for what a 32-bit C library would give
+    lua = ["-std=gnu99", "-fbuiltin", "-U_FORTIFY_SOURCE", f"-I{HERE / 'libc32'}", "-isystem", f"/usr/include/{run('gcc', '-print-multiarch').stdout.strip()}"]
+    jobs.append((ROOT / "platform/pc/card_script.c", [*lua, "-iquote", ROOT / "include", f"-I{ROOT / 'third_party/lua/src'}", f"-I{ROOT / 'duel/lua/vm-native'}"]))
+    jobs.append((HERE / "libc32/libc.c", ["-std=gnu99"]))
     with tempfile.TemporaryDirectory() as tmp:
         with ThreadPoolExecutor() as pool:
             objects = [f"{tmp}/{i}.o" for i in range(len(jobs))]
