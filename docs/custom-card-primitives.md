@@ -52,7 +52,8 @@ the Lua of the game, and one of them is refused: `Effect.replacement`. The limit
 - One target on the field is chosen when the effect is activated, as in the game. More than one, or cards elsewhere, are chosen when it resolves.
 - From the hand only monsters, from the Graveyard only in your own Main Phase.
 - An archetype or a card has to be written in the script between quotes, `archetype = "sky"`; a name that the script puts together is not found.
-- A script written by hand cannot Summon Tokens: use an effect made from the choices, it can be on the same card.
+- The functions of `ctx` cannot Summon Tokens, put counters and so on: `Effect.game` can, it is what the editor writes for every row of the list, and it can be
+  changed by hand. `script_test.py` compares 27,000 of them with the programs the page makes, and `tests/game-duel` plays all its scenarios with both.
 - `summon-*.lua` files are still read only when they come from the editor's choices.
 
 ## Outside of the list
@@ -72,6 +73,7 @@ These are in EDOPro and not here. They need rules this game does not have, or we
 
 1. A verb, a moment or a field in `duel/content/patch-js/card_writer.js` (choices, limits, the sentence), and the form in
    `duel/release/browser-solo/editor.js`.
+   The Lua for it is in `programLua` there and in `duel/lua/effects/lua_game_effect.inc`, its description in `duel/lua/api/lua_api.json`.
 2. Its number in `platform/web/ui/lib/game_cards.js` and `include/host_cards.h`; `platform/pc/cards.c` refuses what is out of range.
 3. What it does in `include/host_effects.h`. A question of the game about its own cards gets one line under `#ifndef __MWERKS__`.
 4. A card in `tests/game-duel/cards.js` and a scenario in `duel_test.c`. `write_all.js` tries the choice with every kind of card.

@@ -49,12 +49,35 @@ Each file returns **one** thing, and a card can have several files.
 | "During either player's turn: ..." (monster) | [`Effect.quick`](#effectquick) |
 | "When / each time ... happens: ..." | [`Effect.trigger`](#effecttrigger) |
 | "Gains 500 ATK", "cannot be destroyed", "all Dragons..." | [`Effect.continuous`](#effectcontinuous) |
+| Tokens, counters, a choice between actions | [`Effect.game`](#effectgame) |
 | "Cards sent to the Graveyard are banished instead" | [`Effect.replacement`](#effectreplacement) |
 | "You can Special Summon this card by..." | [`Summon.special`](#summonspecial) |
 | "Monster A + monster B" | [`Summon.fusion`](#summonfusion) |
 
 At most 4 effects and 2 `Effect.continuous` on a card. Files are called `effect-NAME.lua` and `summon-NAME.lua`, the name in small letters; the editor
 does it for you.
+
+## The effects of the editor
+
+What you choose in the form becomes Lua too: open *Lua of this effect*, or *Edit the script* to change it. It is one [`Effect.game`](#effectgame), a list of
+[actions](#actions-of-the-game) without functions:
+
+<!-- card: monster -->
+```lua
+-- In your End Phase: discard 1 card or destroy this card.
+return Effect.game {
+    when = "end_phase",
+    choose_one = true,
+    actions = {
+        Action.send_to_graveyard { cards = { controller = "self", zone = "hand", choose = 1 }, text = "Discard 1 card?" },
+        Action.destroy { cards = "this_card", text = "Destroy this card?" }
+    }
+}
+```
+
+It can do things the functions of `ctx` cannot, such as Tokens, counters, changing a Level or negating an attack, and each action asks for its cards after the one
+before has happened. The original game carries it out; the test duels only check that it is written well. Use `resolve` and `ctx` when the effect has to decide
+something by itself.
 
 ## What happens when
 

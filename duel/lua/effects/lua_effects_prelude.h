@@ -174,6 +174,7 @@ static const char *const EFFECTS_PRELUDE[] = {
     "  if d.resolve == nil then fail(what, 'missing resolve') end\n",
     "  return d\n",
     "end\n",
+#include "lua_game_effect.inc"
     "local Effect = readonly({\n",
     "  trigger = function(t)\n",
     "    local what = 'Effect.trigger'\n",
@@ -241,8 +242,7 @@ static const char *const EFFECTS_PRELUDE[] = {
     "      from = choice(t, 'from', what, K.pile, nil) or fail(what, 'missing from'),\n",
     "      to = choice(t, 'to', what, K.pile, nil) or fail(what, 'missing to')}\n",
     "  end,\n",
-    /* an effect of the card editor that only the game runs: nothing to do here */
-    "  game = function(t) check_keys(t, {}, 'Effect.game') return {is = 'game'} end,\n",
+    "  game = function(t) return game_effect(t) end,\n",
     "  restriction = function() fail('Effect.restriction', 'unsupported family') end,\n",
     "  rule = function() fail('Effect.rule', 'unsupported family: use Effect.continuous with Status.rule') end}, 'Effect')\n",
     "local Material = setmetatable({}, {__metatable = false,\n",
@@ -422,7 +422,7 @@ static const char *const EFFECTS_PRELUDE[] = {
     "  local i = 0\n",
     "  return function() i = i + 1 local k = ints[i] if k ~= nil then return k, t[k] end end\n",
     "end\n",
-    "local API = {Effect = Effect, Event = Event, Target = Target, Cost = Cost, Limit = Limit, Status = Status, Duration = Duration,\n",
+    "local API = {Effect = Effect, Event = Event, Action = Action, Target = Target, Cost = Cost, Limit = Limit, Status = Status, Duration = Duration,\n",
     "  Summon = Summon, Material = Material, ThisCard = THIS, EquippedCard = EQUIPPED,\n",
     "  assert = assert, error = error, ipairs = ipairs, pairs = ordered, select = select, tonumber = tonumber, type = type,\n",
     "  tostring = function(v) return tostring(plain(v)) end,\n",

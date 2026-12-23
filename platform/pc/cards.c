@@ -203,24 +203,13 @@ static int script_ok(u32 off, u32 size)
     return 1;
 }
 
-static int program_ok(u32 off, u32 size, int spell)
+/* g: a program of `room` bytes, in a file of `size` bytes. */
+static int program_good(const u8 *g, u32 room, u32 size, int spell)
 {
-    const u8 *g;
-    int when, i, n;
+    int when = g[0], i, n = g[2];
 
-    if (off == 0)
-        return 1;
-    if (off < HEADER_BYTES || off & 3 || off > size || size - off < 34)
-        return 0;
-    g = file + off;
-    when = g[0];
-    if (when == HOST_WHEN_SCRIPT)
-        return script_ok(off, size);
-    if (size - off < HOST_PROGRAM_HEAD)
-        return 0;
-    n = g[2];
     if (when < 1 || when > HOST_WHEN_LAST || when == HOST_WHEN_BORROWED || (g[1] & ~(3 | HOST_PROGRAM_HAND | HOST_PROGRAM_GRAVE)) || n < 1 || n > HOST_PROGRAM_STEPS
-        || size - off < (u32)(HOST_PROGRAM_HEAD + n * HOST_PROGRAM_STEP) || g[3] > HOST_COST_COUNTERS || g[6] > HOST_IF_COUNTERS || g[7] > HOST_SIDE_BOTH
+        || room < (u32)(HOST_PROGRAM_HEAD + n * HOST_PROGRAM_STEP) || g[3] > HOST_COST_COUNTERS || g[6] > HOST_IF_COUNTERS || g[7] > HOST_SIDE_BOTH
         || g[8] > 1 || g[9] > 127 || g[60] > HOST_SIDE_BOTH || g[61] > 1 || (rd32(g + 56) != 0 && !text_ok(rd32(g + 56), size)) || g[12] > 2 || g[13] > 6 || !filter_ok(g + 16) || !filter_ok(g + 36))
         return 0;
     if ((g[1] & ~1) && when != HOST_WHEN_MANUAL)
@@ -251,6 +240,27 @@ static int program_ok(u32 off, u32 size, int spell)
     return 1;
 }
 
+static int program_ok(u32 off, u32 size, int spell)
+{
+    if (off == 0)
+        return 1;
+    if (off < HEADER_BYTES || off & 3 || off > size || size - off < 34)
+        return 0;
+    if (file[off] == HOST_WHEN_SCRIPT)
+        return script_ok(off, size);
+    return size - off >= HOST_PROGRAM_HEAD && program_good(file + off, size - off, size, spell);
+}
+
+int host_program_good(const unsigned char *g, int bytes, int spell)
+{
+    return bytes >= HOST_PROGRAM_HEAD && program_good(g, (u32)bytes, 0, spell);
+}
+
+unsigned int host_text_offset(const unsigned short *text)
+{
+    return (unsigned int)((const u8 *)text - file);          /* before the file too: added to it again in 32 bits */
+}
+
 /* The part of a record about the kind of the card and its Summons. */
 static int summoning_ok(const u8 *r)
 {
@@ -258,7 +268,7 @@ static int summoning_ok(const u8 *r)
 
     if (r[56] > HOST_CARD_TRAP || r[57] > 6 || (r[58] > (HOST_NO_NORMAL | HOST_RESTRICTED) && r[58] != HOST_IS_TOKEN) || r[59] > HOST_WAY_EXTRA || r[60] > HOST_CONSUME_DECK
         || r[61] > MATERIALS_MAX || (r[59] != HOST_WAY_NONE && (r[60] == 0 || (r[61] == 0 && r[62] == 0)))
-        || r[63] > 4 || rd32(r + 116) >> HOST_RULES != 0 || (r[56] == HOST_CARD_TRAP && rd32(r + 116) != 0)
+        || r[63] > 4 || rd32(r + 108) > 3 || rd32(r + 116) >> HOST_RULES != 0 || (r[56] == HOST_CARD_TRAP && rd32(r + 116) != 0)
         || r[62] > HOST_WAY_ONLY_THEIRS || (r[62] != 0 && r[59] != HOST_WAY_HAND))
         return 0;
     if (r[58] == HOST_IS_TOKEN && (r[56] != HOST_CARD_MAIN || r[59] != HOST_WAY_NONE))
@@ -282,7 +292,7 @@ static const char *problem(u32 size)
 
     if (size < HEADER_BYTES || memcmp(file, "TFGC", 4) != 0)
         return "not a card file";
-    if (rd32(file + 4) != 16)
+    if (rd32(file + 4) != 17)
         return "made for another version";
     n = rd32(file + 8);
     if (n < 1 || n > HOST_CARDS_MAX || size < HEADER_BYTES + n * RECORD_BYTES + 4 * ARCHETYPES)
@@ -477,7 +487,7 @@ void *host_card_atlas(int page)
 /* a text of a program, for a question to the player */
 unsigned short *host_program_text(const unsigned char *at)
 {
-    return rd32(at) != 0 ? (unsigned short *)(file + rd32(at)) : 0;
+    return rd32(at) != 0 ? (unsigned short *)(file + (int)rd32(at)) : 0;
 }
 
 const unsigned char *host_card_program_at(int id, int i)
@@ -657,6 +667,13 @@ int host_card_kind(int id)
     const u8 *r = record_of(id);
 
     return r != 0 ? r[56] : HOST_CARD_NONE;
+}
+
+int host_card_copies(int id)
+{
+    const u8 *r = record_of(id);
+
+    return r != 0 ? 3 - r[108] : 3;
 }
 
 int host_card_limits(int id)

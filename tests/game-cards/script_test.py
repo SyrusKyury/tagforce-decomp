@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Runs the effect examples of the Lua reference with the Lua inside the game (platform/pc/card_script.c), outside of a duel.
+"""Compares the Lua of the card editor with the programs of the page, and runs the effect examples of the Lua reference with the Lua inside the game (platform/pc/card_script.c), outside of a duel.
 
 usage: script_test.py [--emcc]      --emcc: with the browser port's compiler, in node. Exit 0 as expected, 1 not, 2 no compiler
 """
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -19,7 +20,7 @@ REFUSED = ["Effect.replacement"]                      # what the reference has a
 
 def examples(node):
     if isinstance(node, dict):
-        if "lua" in node and "card" in node and "Effect." in node["lua"] and "Effect.game" not in node["lua"]:
+        if "lua" in node and "card" in node and "Effect." in node["lua"]:
             yield node["card"].split()[0], node["lua"]
         node = list(node.values())
     if isinstance(node, list):
@@ -45,7 +46,13 @@ def main():
             path.write_text(lua, encoding="utf-8")
             args += [KIND[kind], path]
         done = subprocess.run([*(["node"] if emcc else []), program, *args], capture_output=True, text=True, timeout=120)
-    ok = done.returncode == 0
+        cases = Path(tmp) / "cases.bin"
+        subprocess.run(["node", HERE / "program_cases.js", cases], check=True, capture_output=True)
+        compared = subprocess.run([*(["node"] if emcc else []), program, "--programs", cases], capture_output=True, text=True, timeout=300)
+        print(compared.stdout.strip() + compared.stderr[:1500])
+        for case in re.findall(r"case (\d+)", compared.stdout)[:2]:
+            print(json.loads(Path(f"{cases}.json").read_text(encoding="utf-8"))[int(case)])
+    ok = done.returncode == 0 and compared.returncode == 0
     lines = done.stdout.splitlines()
     for i, (kind, lua) in enumerate(every):
         line = next((s for s in lines if f"e{i:02}.lua" in s), "nothing")

@@ -14,6 +14,7 @@ import check_cards  # noqa: E402
 import lua_api  # noqa: E402
 
 PRELUDE = "\n".join(re.findall(r'^    "(.*)\\n",', (DUEL / "lua/effects/lua_effects_prelude.h").read_text(encoding="utf-8"), re.M)).replace('\\"', '"')
+GAME = "\n".join(re.findall(r'^    "(.*)\\n",', (DUEL / "lua/effects/lua_game_effect.inc").read_text(encoding="utf-8"), re.M)).replace('\\"', '"')
 ENGINE = (DUEL / "lua/effects/lua_effects.c").read_text(encoding="utf-8")
 API = lua_api.load()
 ENTRIES = {e["name"]: e for e in API["entries"]}
@@ -62,10 +63,32 @@ class LuaApiTests(unittest.TestCase):
         there |= {"card." + n for n in re.findall(r'strcmp\(key, "(\w+)"\) == 0', ENGINE[ENGINE.index("static int h_card("):ENGINE.index("static int h_call(")])}
         there |= {"cards." + n for n in re.findall(r"(\w+) = function", re.search(r"local methods = (.*)", PRELUDE)[1])}
         there |= {"Material.named"} | {n for n in re.findall(r"(\w+) = ", between("local API = {", "local function run_file"))
-                                       if n not in CONSTRUCTORS and n not in ("API", "string", "table", "math")}
+                                       if n not in CONSTRUCTORS and n not in ("API", "Action", "string", "table", "math")}
         refused = {n for n in there if n in ("Effect.restriction", "Effect.rule")}        # they only say that they are not there
         described = {n for n in ENTRIES if not re.match(r"(string|table|math)\.", n)}
+        there |= {"Action." + n for n in self.actions()}
         self.assertEqual(sorted(there - refused), sorted(described))
+
+    def actions(self):
+        """The actions of Effect.game and their fields, in lua_game_effect.inc."""
+        lines = GAME[GAME.index("local ACTIONS = {"):GAME.index("local function action(")]
+        return {m[1]: keys(m[2]) for m in re.finditer(r"^    (\w+) = \{\d+, \{([^}]*)\}", lines, re.M)}
+
+    def test_every_field_of_the_games_effects_is_described(self):
+        for name, there in self.actions().items():
+            self.compare("Action." + name, there | {"if_did", "text"})
+        self.compare("Effect.game", keys(re.search(r"check_keys\(t, (\{when=.*?\}), what\)", GAME)[1]))
+        shared = keys(re.search(r"local CARDS = (\{.*?\})", GAME, re.S)[1])
+        wanted = {"game filter": shared, "game per": shared | {"controller", "zone"}, "game cards": shared | keys(re.search(r"local CHOSEN = (.*)", GAME)[1]),
+                  "game cost": keys(re.search(r"check_keys\(t, (\{life_points=.*?this_card.*?\})", GAME)[1]), "game condition": keys(re.search(r"check_keys\(t, (\{cards=1, life_points.*?\})", GAME)[1]), "game luck": {"die"}}
+        for name, there in wanted.items():
+            self.assertEqual({f["name"] for f in API["fields"][name]}, there, name)
+        for name, table in (("moment", "MOMENTS"), ("game_zone", "GAME_ZONES"), ("player", "PLAYERS"), ("picked", "PICKED")):
+            there = re.search(rf"{table}\b[^=]*= (?:\{{self=0, opponent=1, any=2\}}, )?\{{(.*?)\}}", GAME, re.S)[1]
+            self.assertEqual(set(re.findall(r"(\w+)=\d", there)), set(API["values"][name]["items"]), name)
+        for name, first in (("rule", "RULES = bits"), ("prohibition", "PROHIBITIONS = bits")):
+            text = GAME[GAME.index(first):]
+            self.assertEqual(set(" ".join(re.findall(r"'([^']*)'", text[:text.index(")")])).split()), set(API["values"][name]["items"]), name)
 
     def test_every_field_of_the_engine_is_described(self):
         for group, text in CONSTRUCTORS.items():

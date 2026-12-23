@@ -103,9 +103,12 @@ use up the 4 effects.
 | unaffected by Spells, by Traps | the immunity of the game's own cards, such as Horus LV6: what these have, no more. An Equip Spell cannot give the first |
 
 The *Deck editor filters* show the icons of the game when `duel/release/browser-solo/filter_icons.png` is there. `python3 tools/filter_icons.py` makes it from your
-extracted disc; without the file only those that the card sheet has a similar icon for have one.
+extracted disc; without the file they have similar ones.
 
 The rarity is one of the game's four. The game keeps it in the card and the name has its color; cards of yours are not sold in packs.
+
+`copies` (0 to 3) is the limit of the card in a deck. The game asks for it where it asks for its own (`inv_get_limit`, `card_limit_default`), so its deck editor and
+the check before a duel use it. It is the card's own: a limit list chosen in the game does not change it.
 
 ### Archetypes
 

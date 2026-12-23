@@ -153,9 +153,8 @@
   .script-body { padding: 16px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
   .script-body > button { justify-self: start; }
   /* scripts: the colors are those of Visual Studio Code (Light+ and Dark+) */
-  .lua { --line: 20px; --t-comment: light-dark(#008000, #6a9955); --t-string: light-dark(#a31515, #ce9178); --t-number: light-dark(#098658, #b5cea8); --t-keyword: light-dark(#af00db, #c586c0);
-    --t-known: light-dark(#267f99, #4ec9b0); --t-member: light-dark(#795e26, #dcdcaa); --t-field: light-dark(#0451a5, #9cdcfe); --t-name: light-dark(#001080, #9cdcfe);
-    position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); border: 1px solid var(--input); border-radius: var(--radius-md); background: var(--field); font: 13px/var(--line) var(--mono); }
+  .lua, .lua-shown { --line: 20px; --t-comment: light-dark(#008000, #6a9955); --t-string: light-dark(#a31515, #ce9178); --t-number: light-dark(#098658, #b5cea8); --t-keyword: light-dark(#af00db, #c586c0); --t-known: light-dark(#267f99, #4ec9b0); --t-member: light-dark(#795e26, #dcdcaa); --t-field: light-dark(#0451a5, #9cdcfe); --t-name: light-dark(#001080, #9cdcfe); }
+  .lua { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); border: 1px solid var(--input); border-radius: var(--radius-md); background: var(--field); font: 13px/var(--line) var(--mono); }
   .lua:focus-within { outline: 3px solid color-mix(in oklab, var(--ring) 50%, transparent); border-color: var(--ring); }
   .lua-gutter { padding: 10px 0; min-width: 44px; text-align: right; color: var(--muted-foreground); border-right: 1px solid var(--border); user-select: none; }
   .lua-gutter span { display: block; padding: 0 10px; }
@@ -164,6 +163,7 @@
   .lua-text textarea, .lua-paint { margin: 0; border: 0; padding: 10px 12px; font: 13px/var(--line) var(--mono); letter-spacing: 0; tab-size: 4; white-space: pre; overflow-wrap: normal; border-radius: 0; }
   .lua-text textarea { position: relative; display: block; width: 100%; resize: none; overflow: auto hidden; background: none; color: transparent; caret-color: var(--foreground); box-shadow: none; outline: none; }
   .lua-text textarea::selection { background: color-mix(in oklab, light-dark(#0078d4, #3794ff) 30%, transparent); }
+  .lua-shown { margin-top: 8px; white-space: pre; }
   .lua-paint { position: absolute; inset: 0 auto auto 0; min-width: 100%; background: none; overflow: visible; pointer-events: none; }
   .t-comment { color: var(--t-comment); } .t-string { color: var(--t-string); } .t-number { color: var(--t-number); } .t-keyword { color: var(--t-keyword); }
   .t-known { color: var(--t-known); } .t-member { color: var(--t-member); } .t-field { color: var(--t-field); } .t-name { color: var(--t-name); }
@@ -259,7 +259,10 @@
             <label class="s6">ATK<input id="e-atk" type="text" inputmode="numeric" autocomplete="off"></label>
             <label class="s6">DEF<input id="e-def" type="text" inputmode="numeric" autocomplete="off"></label>
           </div>
-          <label>Rarity<select id="e-rarity"></select></label>
+          <div class="grid">
+            <label class="s6">Rarity<select id="e-rarity"></select></label>
+            <label class="s6">Copies in a deck<select id="e-copies"></select></label>
+          </div>
           <label>Card text<textarea id="e-text" rows="4" maxlength="2000"></textarea></label>
           <div class="combo"><label>Archetypes<input id="e-archetypes" type="text" autocomplete="off" spellcheck="false" placeholder="Type to search, or invent one" aria-describedby="e-archetypes-help"></label></div>
           <p class="help" id="e-archetypes-help">Separate them with commas.</p>
@@ -349,7 +352,7 @@
     <details id="last" hidden><summary>Last duel in detail</summary><pre id="out"></pre></details>
   </section>
 </main>
-<footer><div class="wrap">Card frames and icons from Yu-Gi-Oh! GX Tag Force, © Konami, ripped by Phongpon. A fan project, not connected with Konami.</div></footer>
+<footer><div class="wrap">Card frames and icons from Yu-Gi-Oh! GX Tag Force, © Konami, ripped by Phongpon. The other icons are from <a href="https://game-icons.net">game-icons.net</a>, by Lorc, Delapouite, Aussiesim, Faithtoken, Quoting, Sbed, Skoll, Zeromancer and others, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, on a disc. A fan project, not connected with Konami.</div></footer>
 <script src="compile_catalog.js"></script>
 <script src="card_patch.js"></script>
 <script src="sample_cards.js"></script>

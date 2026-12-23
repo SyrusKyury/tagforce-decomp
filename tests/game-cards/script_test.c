@@ -1,6 +1,6 @@
 /* The examples of the Lua reference (duel/lua/api/lua_api.json) in the Lua of the game, platform/pc/card_script.c: for each one what the game
    understood, or why it cannot run it, and what its functions answer in a small made-up duel. Built by script_test.py, also with emcc.
-   usage: script_test KIND FILE...      KIND: 0 monster, 3 Spell, 4 Trap for the files that follow it */
+   usage: script_test KIND FILE... | --programs FILE      KIND: 0 monster, 3 Spell, 4 Trap for the files that follow it */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -8,6 +8,55 @@
 #include "host_script.h"
 
 int card_is_monster(int id) { return 1; }
+int host_program_good(const unsigned char *g, int bytes, int spell) { return 1; }
+static const unsigned short *texts[8];
+static int n_texts;
+unsigned int host_text_offset(const unsigned short *text)
+{
+    if (n_texts == 0 || texts[n_texts - 1] != text) texts[n_texts++ & 7] = text;
+    return n_texts;
+}
+
+/* The Lua of the card editor means the program the page makes from the same choices (program_cases.js). */
+static int programs(const char *path)
+{
+    FILE *f = fopen(path, "rb");
+    unsigned int n[3];
+    int cases = 0, wrong = 0, i, k, slot = 0;
+
+    while (fread(&n[0], 4, 1, f) == 1) {
+        unsigned char *b[3];
+        const unsigned char *g;
+        const unsigned short *text;
+
+        for (k = 0; k < 3; k++) {
+            if (k > 0) fread(&n[k], 4, 1, f);
+            b[k] = calloc(1, n[k] + 1);
+            fread(b[k], 1, n[k], f);
+        }
+        n_texts = 0;
+        g = host_script_load(slot++ % 100, 0, b[0], 1);
+        for (i = 0; g != NULL && i < (int)n[1] && g[i] == b[1][i]; i++) {}
+        text = (const unsigned short *)b[2];
+        for (k = 0; k < n_texts; k++) {
+            int same = 0;
+
+            while (texts[k][same] != 0 && texts[k][same] == text[same]) same++;
+            if (texts[k][same] != text[same]) { i = -1; break; }
+            text += same + 1;
+        }
+        if (g == NULL || i < (int)n[1] || (const unsigned char *)text != b[2] + n[2]) {
+            if (wrong++ < 5) printf("DIFFERENT case %d at byte %d: %d, not %d\n", cases, i, g != NULL && i >= 0 ? g[i] : -1, i >= 0 ? b[1][i] : -1);
+        }
+        cases++;
+        for (k = 1; k < 3; k++) free(b[k]);
+        if (g != NULL) b[0] = NULL;               /* the program still points into it */
+        free(b[0]);
+    }
+    fclose(f);
+    printf("%d programs, %d different\n", cases, wrong);
+    return wrong != 0 || cases == 0;
+}
 unsigned int card_get_atk(int id) { return 1000; }
 unsigned int card_get_def(int id) { return 1000; }
 unsigned int card_get_kind(int id) { return 1; }
@@ -45,6 +94,8 @@ int main(int argc, char **argv)
 {
     static const HostWorld world = { find, zone, fits, { 8000, 7000 }, 1, 0 };
     int i, kind = 0, wrong = 0;
+
+    if (argc == 3 && strcmp(argv[1], "--programs") == 0) return programs(argv[2]);
 
     for (i = 1; i < argc; i++) {
         HostScriptCall call = { &world, 0, 1, 0, 0, 1, 1, { 9 }, { 2 } };

@@ -55,6 +55,8 @@ def type_text(field):
     kind = field["type"]
     if kind == "integer" and "min" in field:
         return f"integer, {field['min']} to {field['max']}"
+    if field.get("table"):
+        return "table" if kind == "table" else "table, or one of the values"
     if kind == "function":
         return f"function({', '.join(field['args'])})"
     return "one of the values" if kind == "choice" else kind
@@ -111,6 +113,10 @@ def markdown(api):
         if group["name"] == "Choosing cards":
             out += ["### Filters", "", "`Target.select`, `Target.all`, `Material` and `ctx:count` take these fields. A card fits when all the written ones hold.", "",
                     *table(api, api["fields"]["filter"], "Field"), ""]
+        if group["name"] == "Actions of the game":
+            for name, title, text in (("game cards", "Cards", "What `cards` takes. Exactly one of `choose`, `random` and `all`. `per` takes the same without them."), ("game condition", "Condition", "What `condition` takes."),
+                                      ("game cost", "Cost", "What `cost` takes. `which` has the fields of [cards](#cards) from `type` on."), ("game luck", "Luck", "What `luck` takes, beside `\"coin\"`.")):
+                out += [f"### {title}", "", text, "", *table(api, api["fields"][name], "Field"), ""]
         if group["name"] == "Lua itself":
             out += ["| Function | |", "|---|---|", *(f"| `{e['signature'].replace('|', chr(92) + '|')}` | {e['summary'].replace('|', chr(92) + '|')} |" for e in entries), ""]
             continue

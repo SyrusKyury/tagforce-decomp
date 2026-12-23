@@ -2,7 +2,7 @@
 // keeps the installed patches in the browser (OPFS, folder tagforce-cards). pre.js hands the file to the game when it starts.
 //
 // The file (little endian; every offset is from its start, pictures at multiples of 16):
-//   "TFGC", version 16, number of cards, offset of the small pictures
+//   "TFGC", version 17, number of cards, offset of the small pictures
 //   per card, 128 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
 //   offsets of the name and the text (UTF-16, ended by 0), of the illustration (GIM) and of the medium picture, and four effects (two words
 //   each: the offset of its program, see "effects" below, or 0 and the number of the card of the game whose effect it uses)
@@ -12,7 +12,7 @@
 //   2 only the opponent has monsters), rarity; then 5 materials of 8 bytes: places (1 hand, 2 field, 4 Graveyard), attribute,
 //   race, lowest and highest level, number of an archetype, then one card (u16): slot + 1, or the number of a card of the game (each 0 = any)
 //   at 104: the archetypes of the card (u32, bit number - 1). Only those that a material or an effect asks for have a number, 1 to 32
-//   at 108: 0
+//   at 108: how many copies fewer than 3 a deck can have, 3 bytes 0
 //   at 120: the filters of the deck editor, 3 u16 as in CARD_Genre.bin (TFWriter.GENRES), and 0
 //   at 112: the families of the game it belongs to (u32, bits in the order of TFWriter.FAMILIES), also those nothing asks for
 //   at 116: its rules (u32, bits in the order of TFWriter.RULES)
@@ -29,7 +29,7 @@ if (typeof module !== 'undefined' && module.exports) {
   if (!globalThis.TFCompile) require('../../../../duel/content/compile-js/compile_catalog.js');
 }
 const GC = (() => {
-  const VERSION = 16, RECORD = 128, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
+  const VERSION = 17, RECORD = 128, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
 
   // ---- which cards can enter, and why not. monsters: the ids that a material can name
   function refusal(c, monsters = new Set()) {
@@ -180,6 +180,7 @@ const GC = (() => {
         const text = decoder.decode(bytes), asked = (key) => [...text.matchAll(new RegExp(`\\b${key}\\s*[=(]\\s*["']([^"'\\n]+)["']`, 'g'))].map((m) => m[1]);
         out.archetypes.push(...asked('archetype').filter((x) => TFWriter.archetype(x) === x));
         out.named.push(...asked('named'));
+        out.tokens.push(...asked('token'));
         continue;
       }
       if (!r.program && TFWriter.rulesOf(r).length) { out.rules |= TFWriter.RULES.reduce((n, x, i) => n | (TFWriter.rulesOf(r).includes(x.key) ? 1 << i : 0), 0); continue; }
@@ -300,12 +301,14 @@ const GC = (() => {
     if (archetypes.length > ARCHETYPES) throw new Error(`the materials and effects of all installed cards ask for ${archetypes.length} archetypes, the game takes ${ARCHETYPES}`);
     const names = archetypes.map((a) => (TFWriter.ARCHETYPES.includes(a) ? add(new TextEncoder().encode(a + '\0'), 1) : 0));
     const nameOf = new Map(cards.map((c) => [c.card.id, c.card.name])), named = (t) => t.replace(/"([^"]+)"/g, (all, id) => (nameOf.has(id) ? `"${nameOf.get(id)}"` : all));
+    // in Lua the questions have the names between \" \", and nothing else has
+    const withNames = (p) => ({ ...p, script: new TextEncoder().encode(new TextDecoder().decode(p.script).replace(/\\"([^"\\\n]+)\\"/g, (all, id) => (nameOf.has(id) ? `\\"${nameOf.get(id).replace(/["\\\n]/g, ' ')}\\"` : all))) });
     const atlasAt = add(gim(0, 16, 512, 256, rgb565(atlas, 512, 256)), 16);
     for (const c of cards) {
       const found = effects(c.card, c.like);
       records.push([c, add(text(c.card.name, NAME_MAX), 2), add(text(c.card.description, TEXT_MAX), 2),
         add(gim(8, 4, 128, 64, dxt1(cutUp(c.picture, c.strip), 128, 64)), 16), add(dxt1(c.medium, 64, 64), 16),
-        found.programs.map((p) => add(p.script ? scriptBlock(p, c.card.head, slots, archetypes) : encode(p, found.rules, slots, archetypes, (t) => add(text(named(t), 120), 2)), 4)), found]);
+        found.programs.map((p) => add(p.script ? scriptBlock(withNames(p), c.card.head, slots, archetypes) : encode(p, found.rules, slots, archetypes, (t) => add(text(named(t), 120), 2)), 4)), found]);
     }
     const out = new Uint8Array(at), v = new DataView(out.buffer), stat = (n) => (n < 0 ? 0x1FF : n / 10);
     out.set(new TextEncoder().encode('TFGC'));
@@ -318,6 +321,7 @@ const GC = (() => {
       putSummoning(out, o, c.card, slots, archetypes);
       const belongs = (list) => list.reduce((bits, a, bit) => (bits | ((c.card.archetypes || []).includes(a) ? 1 << bit : 0)) >>> 0, 0);
       v.setUint32(o + 104, belongs(archetypes), true);
+      out[o + 108] = c.card.token ? 0 : 3 - (c.card.copies ?? 3);
       v.setUint32(o + 112, belongs(TFWriter.FAMILIES), true);
       v.setUint32(o + 116, found.rules, true);
       out[o + 63] = (TFWriter.RARITIES[c.card.rarity] || TFWriter.RARITIES.common).raw;
@@ -484,6 +488,6 @@ const GC = (() => {
     }
     return out;
   }
-  return { SLOTS, numbers, frameOf, softEdges, refusal, effects, encode, summoning, refresh, dxt1, rgb565, gim, cutUp, build, giveSlots, state, open, install, remove, setEnabled };
+  return { SLOTS, numbers, frameOf, softEdges, refusal, effects, encode, scriptBlock, summoning, refresh, dxt1, rgb565, gim, cutUp, build, giveSlots, state, open, install, remove, setEnabled };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = GC;

@@ -1,0 +1,42 @@
+#!/usr/bin/env node
+/* Every choice of the card editor, twice: as the Lua it writes, in the block platform/pc/card_script.c reads, and as the program game_cards.js makes
+ * from it. script_test.c compares the two. usage: program_cases.js OUTPUT
+ * The file: per case u32 length and bytes of the block, of the program, and of its texts (UTF-16, each with a 0). */
+"use strict";
+const fs = require("fs"), GC = require("../../platform/web/ui/lib/game_cards.js"), W = require("../../duel/content/patch-js/card_writer.js");
+const kinds = [{ type: "monster" }, { type: "monster", token: true }];
+["normal", "quick-play", "ritual", "equip", "field", "continuous"].forEach((subtype) => kinds.push({ type: "spell", subtype }));
+["normal", "counter", "continuous"].forEach((subtype) => kinds.push({ type: "trap", subtype }));
+const slots = new Map([["me.fox", 4], ["me.fluff", 119]]), archetypes = ["sky", "sea-lord"], pick = (list, n) => list[n % list.length];
+const FILTERS = [{}, { card: "monster", attribute: "wind", race: "reptile", level_min: 3, level_max: 7 }, { card: "spell", spell: ["field", "counter", "quick-play"] },
+  { monster: ["effect", "ritual"], atk_min: 1500, def_max: 0, face: "up", position: "defense" }, { archetype: "sea-lord", other: true }, { named: "me.fluff", face: "down" },
+  { original: 4700, position: "attack" }, { named: "me.gone" }, { archetype: "sky", atk_max: 2450, def_min: 10, card: "trap" }, { race: "sea-serpent", attribute: "divine" }];
+const parts = [], cases = [];
+const put = (bytes) => { const n = Buffer.alloc(4); n.writeUInt32LE(bytes.length); parts.push(n, Buffer.from(bytes)); };
+let n = 0;
+for (const kind of kinds) for (const t of W.timings(kind)) for (const verb of W.programVerbs(kind, t.key)) for (const p of W.picksFor(kind, t.key, verb).concat(undefined)) for (let k = 0; k < 4; k++, n++) {
+  const passive = t.key === "always" || t.key === "equipped", second = pick(W.programVerbs(kind, t.key), n * 7);
+  const step = (v, i) => ({ verb: v, pick: i ? undefined : p, side: pick(["self", "opponent", "both"], n + i), count: 1 + (n + i) % 5, n: pick([1, 3, 5, 700, -4, 1200], n + i), filter: pick(FILTERS, n + i),
+    from: [["monster"], ["monster", "spell_trap", "hand", "deck", "graveyard", "banished", "extra"], ["graveyard", "deck", "hand"]][(n >> 1) % 3], top: n % 4, by: n % 5 ? undefined : "opponent",
+    per: pick([undefined, { side: "both", from: ["banished", "spell_trap"], filter: pick(FILTERS, n + 3) }, { counters: true }], n + i), mode: pick([undefined, "set", "double", "half"], k + i), def: 300, level: 5,
+    until: pick([undefined, "field", "next_turn"], n), if_did: n % 2 === 0, keep: n % 3 === 0, place: pick([undefined, "top", "bottom"], n), position: pick([undefined, "defense", "face_down"], n),
+    dest: n % 4 ? undefined : "opponent", attribute: "earth", race: "winged-beast", token: k === 1 ? "me.fluff" : k === 3 ? "me.gone" : undefined, original: k === 2 ? 0x1670 : undefined,
+    rules: W.RULES.filter((_r, x) => (n >> x % 5) & 1).map((r) => r.key), forbid: Object.keys(W.FORBIDS).filter((_f, x) => (n + x) % 3 === 0) });
+  const program = W.normalizeProgram(kind, { program: 1, timing: t.key, optional: n % 2 === 1, turn: pick([undefined, "opponent", "both"], n), one_of: n % 5 === 2,
+    chance: pick([null, { kind: "coin" }, { kind: "die", min: 5 }, null], n), cost: { kind: pick(Object.keys(W.COST_KINDS), n * 3), n: 2, filter: pick(FILTERS, n + 1) },
+    if: pick([null, { kind: "count", side: pick(["self", "opponent", "both"], n), from: ["monster", "extra", "spell_trap"], n: 2, cmp: pick(["at_least", "at_most"], n), filter: pick(FILTERS, n + 2) },
+      { kind: "life", side: "both", n: 4000, cmp: "at_most" }, { kind: "counters", n: 3 }], n),
+    do: k ? [step(verb, 0), step(second, 1), step(pick(W.programVerbs(kind, t.key), n), 2)].slice(0, k) : [step(verb, 0)] });
+  if (passive) program.do.forEach((s) => { delete s.if_did; });
+  const lua = W.build(program), texts = [];
+  if (JSON.stringify(W.parse(lua)) !== JSON.stringify(program)) throw new Error("does not read back: " + lua);
+  const bytes = GC.encode(program, 0, slots, archetypes, (s) => (passive ? 0 : texts.push(s)));
+  const card = { id: "case", head: [["", "monster", "spell", "trap"].indexOf(kind.type), 0, 0, 0, 0, 0, 0, 0] };
+  put(GC.scriptBlock({ script: new TextEncoder().encode(lua), name: "case" + n }, card.head, slots, archetypes));
+  put(bytes);
+  put(Buffer.from(texts.map((s) => Array.from(s).slice(0, 120).join("") + "\0").join(""), "utf16le"));
+  cases.push(lua);
+}
+fs.writeFileSync(process.argv[2], Buffer.concat(parts));
+fs.writeFileSync(process.argv[2] + ".json", JSON.stringify(cases));
+console.log(n);

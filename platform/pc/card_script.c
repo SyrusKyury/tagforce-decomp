@@ -850,6 +850,58 @@ static const char *read_aura(lua_State *L, Loading *card)
     return NULL;
 }
 
+/* A question of a script, in the game's letters. */
+#define QUESTION 122
+static void write_text(u8 *at, const char *text, unsigned short *out)
+{
+    int n = 0;
+
+    if (*text == 0 || out == NULL)
+        return;
+    while (*text != 0 && n < QUESTION - 2) {
+        unsigned int c = (u8)*text++;
+        int more = c >= 0xF0 ? 3 : c >= 0xE0 ? 2 : c >= 0xC0 ? 1 : 0;
+
+        c &= more != 0 ? 0x3Fu >> more : 0x7F;
+        for (; more > 0 && ((u8)*text & 0xC0) == 0x80; more--)
+            c = c << 6 | ((u8)*text++ & 0x3F);
+        if (c > 0xFFFF) {
+            out[n++] = (unsigned short)(0xD7C0 + (c >> 10));
+            c = 0xDC00 | (c & 0x3FF);
+        }
+        out[n++] = (unsigned short)(c < 32 ? 32 : c);
+    }
+    out[n] = 0;
+    put16(at, host_text_offset(out));
+    put16(at + 2, host_text_offset(out) >> 16);
+}
+
+/* Effect.game: the prelude has made the program (duel/lua/effects/lua_game_effect.inc). */
+static const char *read_game(lua_State *L, Loading *card)
+{
+    static unsigned short *texts[HOST_CARDS_MAX * HOST_EFFECTS];
+    size_t at = (size_t)(card->g - programs[0][0]) / PROGRAM_BYTES, length = 0;
+    const char *bytes;
+    int i;
+
+    lua_getfield(L, 1, "bytes");
+    bytes = lua_tolstring(L, -1, &length);
+    if (bytes == NULL || length > PROGRAM_BYTES)
+        return "it has no actions";
+    memcpy(card->g, bytes, length);
+    if (!host_program_good(card->g, (int)length, card->kind >= HOST_CARD_SPELL))
+        return "the game cannot do this: the moment, the action, its cards or the cost do not go together on this card";
+    if (texts[at] == NULL)
+        texts[at] = __libc_malloc((1 + HOST_PROGRAM_STEPS) * QUESTION * sizeof *texts[at]);
+    lua_getfield(L, 1, "texts");
+    for (i = 0; i <= card->g[2]; i++) {
+        lua_rawgeti(L, -1, i + 1);
+        write_text(card->g + (i == 0 ? 56 : HOST_PROGRAM_HEAD + (i - 1) * HOST_PROGRAM_STEP + 56), lua_tostring(L, -1), texts[at] != NULL ? texts[at] + i * QUESTION : NULL);
+        lua_pop(L, 1);
+    }
+    return NULL;
+}
+
 static int take_description(lua_State *L, void *context)
 {
     Loading *card = context;
@@ -861,6 +913,8 @@ static int take_description(lua_State *L, void *context)
         card->why = read_effect(L, card);
     else if (strcmp(is, "aura") == 0)
         card->why = read_aura(L, card);
+    else if (strcmp(is, "game") == 0)
+        card->why = read_game(L, card);
     else if (strcmp(is, "redirect") == 0)
         card->why = "Effect.replacement does not work in the game";
     else

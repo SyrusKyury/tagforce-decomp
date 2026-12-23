@@ -1,6 +1,7 @@
 /* TFLua: a text field for card scripts with colors, line numbers, suggestions while typing, help on hover and the arguments of a call.
  *
  *   TFLua.create({ value, label, change(text), names(type) })  -> { element, area, problem(line, text) }
+ *   TFLua.show(text)   -> an element with the colored text
  *     area      the textarea itself: what it holds is the script. The colored text lies behind it and is only drawn
  *     problem   marks a line (0 = none) with a message
  *
@@ -30,6 +31,13 @@ const TFLua = (() => {
     if (doc.rules.length && active === undefined) { const list = make("ul", ""); doc.rules.forEach((r) => list.append(prose("li", "", r))); box.append(list); }
     if (doc.link && active === undefined) { const a = make("a", "", "Reference"); a.href = REFERENCE + doc.link; a.target = "_blank"; a.rel = "noopener"; box.append(a); }
     return box;
+  }
+
+  /* The same colors for a script that is only shown. */
+  function show(text) {
+    const pre = make("pre", "lua-shown");
+    TFLuaAssist(TF_LUA_API, () => []).tokens(text).forEach((t) => pre.append(t.kind === "space" ? t.text : make("span", "t-" + t.kind, t.text)));
+    return pre;
   }
 
   function create({ value, label, change, names }) {
@@ -186,5 +194,5 @@ const TFLua = (() => {
     draw();
     return { element, area, problem(line, message) { if (line !== wrong[0] || message !== wrong[1]) { wrong = [line, message]; draw(); } } };
   }
-  return { create };
+  return { create, show };
 })();

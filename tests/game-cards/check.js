@@ -244,6 +244,11 @@ const tests = {
       const bad = file.slice(); new DataView(bad.buffer).setUint32(16 + 24, offset, true);
       assert.strictEqual(start(bad).e.host_card_slot(n), -1, "offset " + offset);
     }
+    // the list of forbidden and limited cards, whatever the save says
+    const listed = start(GC.build([0, 1, 2, 3, undefined].map((copies, i) => card(i, "Copie", 1000, copies === undefined ? {} : { copies }))));
+    assert.deepStrictEqual([0, 1, 2, 3, 4].map((i) => listed.e.host_card_copies(FREE[i])), [0, 1, 2, 3, 3]);
+    assert.strictEqual(listed.e.host_card_copies(OLD[0]), 3);
+    { const bad = file.slice(); bad[16 + 108] = 4; assert.strictEqual(start(bad).e.host_card_slot(n), -1, "copies"); }
     // the filters of the deck editor are the game's genre words of the card
     const genres = start(GC.build([card(0, "Generi", 1000, { filters: ["banish", "original"] })]));
     const bit = (key) => W.GENRES.findIndex((x) => x.key === key) + 1;

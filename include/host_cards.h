@@ -119,6 +119,8 @@ int host_card_kind(int id);
 #define HOST_RESTRICTED 2
 #define HOST_IS_TOKEN 4            /* it is never in a deck: an effect puts it on the field */
 int host_card_limits(int id);
+/* How many of it a deck can have, 0 to 3: the list of forbidden and limited cards. */
+int host_card_copies(int id);
 
 /* A Summon of its own (HOST_WAY_*) and the materials of it or of a Fusion Summon: how many, and whether a monster can be material i.
    place: 1 hand, 2 field, 4 Graveyard. */
@@ -165,6 +167,9 @@ extern int host_end_phase;
 const unsigned char *host_card_program_at(int id, int i);
 /* The text a program (at byte 56) or an action (at byte 56) has for a question to the player, or 0. */
 unsigned short *host_program_text(const unsigned char *at);
+/* For the programs that platform/pc/card_script.c makes: whether the game can carry one out (without texts), and what to write for a text. */
+int host_program_good(const unsigned char *g, int bytes, int spell);
+unsigned int host_text_offset(const unsigned short *text);
 
 /* Whether a card belongs to archetype n of a filter (1..32), 0 = any card. For the game's own cards its lists decide, or their name. */
 int host_in_archetype(int card, int n);

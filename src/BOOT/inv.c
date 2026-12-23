@@ -227,7 +227,7 @@ int inv_get_limit(unsigned short id)
 
 #ifndef __MWERKS__
     if (host_card_slot(id) >= 0)
-        return 3; /* the limits are written when a new game starts, maybe before the card was there */
+        return host_card_copies(id); /* those of the save are written when a new game starts, maybe before the card was there */
 #endif
     if (r)
         return r->limit;
@@ -249,6 +249,10 @@ unsigned short card_limit_default(unsigned short id)
 {
     unsigned int i;
 
+#ifndef __MWERKS__
+    if (host_card_slot(id) >= 0)
+        return host_card_copies(id);
+#endif
     for (i = 0; i < 0xA6; i += 2) {
         if (id == card_limit_table[i])
             return card_limit_table[i + 1];

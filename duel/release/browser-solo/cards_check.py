@@ -378,13 +378,17 @@ def editor(page, tmp):
     ev("document.querySelector('#e-scripts .script-head [aria-label^=Remove]').click()")
     name_color = "(() => { const g = document.querySelector('#e-preview .face').getContext('2d'), d = g.getImageData(30, 30, 200, 30).data; let gold = 0; for (let i = 0; i < d.length; i += 4) { if (d[i] > 235 && d[i + 1] > 195 && d[i + 2] < 120) { gold++; } } return gold; })()"
     before = (preview("Ready"), ev(name_color))[1]
+    page.expect("a card without a limit says nothing about copies", ev("document.getElementById('e-copies').value") == "3" and "copies" not in toml())
+    fill("e-copies", "0")
+    page.expect("a forbidden card says so in card.toml", "copies = 0" in toml() and preview("Ready"), toml())
+    fill("e-copies", "1")
     fill("e-rarity", "ultra")
     page.expect("the rarity colors the name", 'rarity = "ultra"' in toml() and ev(name_color) > before + 100, f"{before} {ev(name_color)} {toml()}")
     page.shot("editor-rules.png")
     click("#e-form button[type=submit]")
     wait("document.getElementById('cards').textContent.includes('Bastione')")
     ev("[...document.querySelectorAll('#cards button')].find(b => b.getAttribute('aria-label') === 'Edit Bastione').click()")
-    page.expect("rules and rarity come back", ev("[...document.querySelectorAll('#e-rules input:checked')].map(e => e.dataset.rule).join() + document.getElementById('e-rarity').value") == "piercing,not_destroyed_by_battleultra")
+    page.expect("rules, rarity and copies come back", ev("[...document.querySelectorAll('#e-rules input:checked')].map(e => e.dataset.rule).join() + document.getElementById('e-rarity').value + document.getElementById('e-copies').value") == "piercing,not_destroyed_by_battleultra1")
     fill("e-type", "trap")
     page.expect("a Trap has no rules", ev("document.getElementById('e-rules-box').hidden"))
     click("#e-delete")
@@ -507,9 +511,27 @@ def editor(page, tmp):
     said = "document.querySelector('#e-scripts .sentence').textContent"
     page.expect("an effect can be only its cost", preview("Ready") and ev(said) == "In the End Phase: discard 1 card.", ev(said))
     ev("document.querySelector('#e-scripts details.filter').open = true")
-    pictured = "s => [...document.querySelectorAll(s)].filter(e => e.style.backgroundImage).length"
-    page.expect("icons on the choices of a filter, the kinds of monster and the filters of the deck editor",
-                ev(f"({pictured})('#e-scripts .ticks .ico')") >= 11 and ev(f"({pictured})('#e-category option .ico')") == 4 and ev(f"({pictured})('#e-genres .ico')") == 9)
+    page.expect("the filters of the deck editor and the rules have an icon each", ev("[...document.querySelectorAll('#e-genres .check, #e-rules .check')].every(e => e.querySelector('.ico').style.backgroundImage)"))
+    bare = "[...document.querySelectorAll('#e-form option')].filter(o => !/^\\d+$/.test(o.value) && !(o.querySelector('.ico') || {style: {}}).style.backgroundImage).map(o => o.closest('select').id + (o.closest('select').dataset.part || '') + '=' + o.value).join(' ')"
+    for verb in ("token", "atk", "to_deck", "forbid", "summon", "level", "rule"):
+        choose(0, "do.0.verb", verb)
+        page.expect(f"every choice has an icon: {verb}", ev(bare) == "", ev(bare))
+    choose(0, "do.0.verb", "nothing")
+    ev("document.querySelector('#e-scripts details.filter').open = true")
+    code = "[...document.querySelectorAll('#e-scripts details pre')].pop().textContent"
+    page.expect("the effect is there as Lua", 'when = "end_phase"' in ev(code) and "cost = { discard = 1 }" in ev(code) and "Action.nothing {}" in ev(code), ev(code))
+    ev("[...document.querySelectorAll('#e-scripts details')].pop().open = true")
+    page.shot("editor-lua.png", 1280, 2600)
+    click("#e-scripts button", "Edit the script")
+    changed = "(() => { const a = document.querySelector('#e-scripts textarea'); a.value = a.value.replace(/^.*\\n/, '').replace('discard = 1', 'discard = %s'); a.dispatchEvent(new Event('input', {bubbles: true})); })()"
+    ev(changed % 2)
+    page.expect("the same Lua changed by hand is as good", preview("Ready"))
+    ev("(() => { const a = document.querySelector('#e-scripts textarea'); a.value = a.value.replace('end_phase', 'end_fase'); a.dispatchEvent(new Event('input', {bubbles: true})); })()")
+    page.expect("and a mistake in it is explained", preview("bad when"), page.text("#e-preview"))
+    ev("document.querySelector('#e-scripts li .script-head button:last-child').click()")
+    click("#e-add")
+    choose(0, "timing", "end_phase")
+    choose(0, "do.0.verb", "nothing")
     page.shot("editor-only-cost.png", 1280, 2600)
     click("#e-clear")
     page.expect("Clear asks once", "again" in page.text("#e-message") and ev("document.getElementById('e-name').value") == "Pastore")

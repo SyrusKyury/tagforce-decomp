@@ -236,8 +236,19 @@ if (process.argv[3] === "3") {
   })));
   process.exit(0);
 }
-// cards.js FILE [2]: a file has room for 120 cards, so the primitives are in a second one, with the few others they need
 const NEW = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"negate_attack"'));
+// with CARDS_AS_LUA=1 no effect is recognized as the editor's any more: the game reads the Lua of each, as after a change by hand
+if (process.env.CARDS_AS_LUA === "1") {
+  cards.forEach(({ card }) => {
+    const kind = { type: ["", "monster", "spell", "trap"][card.head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][card.head[1]], token: card.token };
+    card.scripts = card.scripts.map(([name, bytes]) => {
+      const r = W.parse(new TextDecoder().decode(bytes));
+      if (!r || r.summon || (!r.program && W.rulesOf(r).length)) { return [name, bytes]; }
+      return [name, new TextEncoder().encode(W.build(W.normalizeProgram(kind, W.upgrade(kind, r))).replace(/^.*\n/, ""))];
+    });
+  });
+}
+// cards.js FILE [2]: a file has room for 120 cards, so the primitives are in a second one, with the few others they need
 const others = [8, 44, 45, 88, 93], moved = { 88: 46, 93: 47 };      // PLAIN, QUICK, CONTINUOUS, AURA, DISCARDED
 fs.writeFileSync(process.argv[2], GC.build(process.argv[3] === "2" ? [...cards.filter((c) => others.includes(c.slot)).map((c) => ({ ...c, slot: moved[c.slot] || c.slot })), ...cards.slice(NEW).map((c, i) => ({ ...c, slot: 48 + i }))]
   : cards.slice(0, NEW)));

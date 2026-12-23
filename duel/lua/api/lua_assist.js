@@ -82,6 +82,7 @@
             const [is] = chain(t.slice(0, i), begin(t, i - 1), locals);
             f.entry = is && is.entry;
           } else if (text === "{" && up && up.open === "(" && p && p.text === "(") { f.entry = up.entry; f.inside = true; }
+          else if (text === "{" && up && (holder(up) || {}).table && !up.list) { f.entry = tableOf(holder(up)); }     // a field that takes a table with fields
           else if (text === "{" && up) { f.list = holder(up); }                  // a list of what the field or argument takes
           stack.push(f);
         } else if (text === ")" || text === "}" || text === "]") { while (stack.length && top().open !== { ")": "(", "}": "{", "]": "[" }[text]) { stack.pop(); } stack.pop(); }
@@ -105,6 +106,7 @@
       }
       return { stack, locals, top: top() };
     }
+    const tableOf = (x) => ({ name: x.name, kind: "function", takes: "table", summary: x.text, fields: api.fields[x.table] });
     /* The field or the argument described by the frame at this place. */
     function holder(f) {
       if (f.list) { return f.list; }
@@ -136,6 +138,7 @@
     /* Values for a field or argument. quoted: the cursor is in a text already. */
     function valuesFor(x, quoted) {
       const text = (n, note) => item(quoted ? n : `"${n}"`, quoted ? n : `"${n}"`, note, { code: `${x.name} = "${n}"`, text: note || x.text, facts: [], rules: [] });
+      if (x.table && !quoted) { return [item("{ ... }", "{ | }", "", partDoc(x)), ...(x.values ? valuesFor({ ...x, table: undefined }, quoted) : [])]; }
       if (x.values) { return Object.entries(api.values[x.values].items).map(([n, note]) => text(n, note)); }
       if (x.type === "archetype" || x.type === "card id") { return more(x.type).map(([n, note]) => text(n, note)); }
       if (quoted) { return []; }
@@ -147,7 +150,7 @@
               : type === "reach" ? ["ThisCard", "EquippedCard", "Target.all"].map((n) => ofEntry(entries.get(n)))
                 : type === "options" ? [item("{ duration = ... }", "{ duration = Duration.end_of_turn() }", "", partDoc(x))] : giving(type));
     }
-    const fieldItem = (f) => item(f.name, f.name + " = " + (f.type === "function" ? body(f) + "," : f.values || f.type === "archetype" || f.type === "card id" ? '"|",' : "|,"), f.required ? "required" : typeWords(f).split("(")[0], partDoc(f));
+    const fieldItem = (f) => item(f.name, f.name + " = " + (f.type === "function" ? body(f) + "," : f.table && !f.values ? "{ | }," : (f.values && !f.table) || f.type === "archetype" || f.type === "card id" ? '"|",' : "|,"), f.required ? "required" : typeWords(f).split("(")[0], partDoc(f));
     /* Best first: what begins with the word, then what has it inside. */
     function pick(list, word) {
       const w = word.toLowerCase(), rank = (x) => { const l = x.label.toLowerCase().replace(/^"/, ""); return !w || l.startsWith(w) || last(l).startsWith(w) ? 0 : l.includes(w) ? 1 : 2; };

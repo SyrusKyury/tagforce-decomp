@@ -34,7 +34,7 @@
   function value(v) { return Array.isArray(v) ? "[" + v.map(value).join(", ") + "]" : typeof v === "string" ? quoted(v) : String(v); }
 
   function toToml(card) {
-    var order = ["schema", "id", "name", "description", "type", "subtype", "race", "attribute", "level", "atk", "def", "abilities", "archetypes", "rarity", "filters", "token"];
+    var order = ["schema", "id", "name", "description", "type", "subtype", "race", "attribute", "level", "atk", "def", "abilities", "archetypes", "rarity", "copies", "filters", "token"];
     var lines = order.filter(function (k) { return card[k] !== undefined; }).map(function (k) { return k + " = " + value(card[k]); });
     function table(head, t) {
       lines.push("", head);
@@ -147,6 +147,8 @@
    * black on monsters and white on Spells and Traps. */
   var RARITIES = { common: { label: "Common", raw: 0 }, rare: { label: "Rare", raw: 1, fill: "#eef1f6", edge: "#23272e" }, "super": { label: "Super", raw: 3 },
     ultra: { label: "Ultra", raw: 4, fill: "#ffd84d", edge: "#3a2600" } };
+  /* How many a deck can have, the forbidden and limited list of the game (inv_get_limit). */
+  var COPIES = [["3", "3: no limit"], ["2", "2: Semi-Limited"], ["1", "1: Limited"], ["0", "0: Forbidden"]];
   function nameInk(card, rarity) {
     var r = RARITIES[rarity] || RARITIES.common;
     return r.fill ? { fill: r.fill, edge: r.edge } : { fill: card.type === "monster" ? "#000000" : "#ffffff", edge: null };
@@ -655,7 +657,75 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
   function stepQuestion(step) { return question(stepWords(step, false)); }
   function effectQuestion(program) { return question(describe(program).replace(/^[^:]*: /, "")); }
 
-  function buildProgram(r) { return MARK + JSON.stringify(r) + "\n-- " + describe(r).replace(/[\r\n]+/g, " ") + "\nreturn Effect.game {}\n"; }
+  /* The same as Lua, for duel/lua/effects/lua_game_effect.inc. */
+  var LUA_COSTS = { life: "life_points", discard: "discard", tribute: "tribute", banish_grave: "banish_from_graveyard", send_field: "send_from_field", counters: "counters" };
+  var LUA_ACTIONS = { send: "send_to_graveyard", to_hand: "return_to_hand", to_deck: "return_to_deck", summon: "special_summon", position: "change_position", face_down: "turn_face_down",
+    face_up: "turn_face_up", control: "take_control", negate: "negate_activation", fusion: "fusion_summon", ritual: "ritual_summon", rule: "rules", end_battle: "end_battle_phase",
+    disable: "negate_effects", counter: "counters", look_hand: "look_at_hand", look_deck: "look_at_deck", order: "order_deck", swap: "exchange_control" };
+  var LUA_PICKS = { self: "this_card", culprit: "event_card", equipped: "equipped_monster" };
+  function code(text) { return { code: text }; }
+  function oneOrMore(list) { return list.length === 1 ? list[0] : list; }
+  function luaZones(list) { return oneOrMore(list.map(function (z) { return z === "spell_trap" ? "spelltrap" : z; })); }
+  function luaSide(side) { return side === "both" ? "any" : side; }
+  /* A table in Lua: in one line when it is short. Fields without a value are left out. */
+  function luaValue(v, indent) {
+    if (v && v.code !== undefined) { return v.code; }
+    if (typeof v !== "object") { return value(v); }
+    var inner = indent + "    ", parts = Array.isArray(v) ? v.map(function (x) { return luaValue(x, inner); })
+      : Object.keys(v).filter(function (k) { return v[k] !== undefined && v[k] !== false; }).map(function (k) { return k + " = " + luaValue(v[k], inner); });
+    var line = "{ " + parts.join(", ") + " }";
+    if (!parts.length) { return "{}"; }
+    return line.length + indent.length <= 100 && line.indexOf("\n") < 0 ? line : "{\n" + inner + parts.join(",\n" + inner) + "\n" + indent + "}";
+  }
+  function luaFilter(f) {
+    f = f || {};
+    return { type: f.card, kinds: f.monster && oneOrMore(f.monster), icons: f.spell && oneOrMore(f.spell), race: f.race, attribute: f.attribute, level_min: f.level_min, level_max: f.level_max,
+      atk_min: f.atk_min, atk_max: f.atk_max, def_min: f.def_min, def_max: f.def_max, archetype: f.archetype, named: f.named, original: f.original, face: f.face, position: f.position, other: f.other };
+  }
+  function luaAction(s, indent, asked) {
+    var v = VERBS[s.verb], t = {}, cards = s.pick === "choose" || s.pick === "all" || s.pick === "random";
+    if (v.who) { t.player = s.side; }
+    if (cards) {
+      t.cards = Object.assign({ controller: luaSide(s.side), zone: luaZones(s.from), choose: s.pick === "choose" ? s.count : undefined, random: s.pick === "random" ? s.count : undefined,
+        all: s.pick === "all", chosen_by: s.by, top: s.top }, luaFilter(s.filter));
+    } else if (LUA_PICKS[s.pick]) { t.cards = LUA_PICKS[s.pick]; }
+    if (s.verb === "token") {
+      Object.assign(t, { token: s.token, original: s.original, race: s.race, attribute: s.attribute, level: s.level, atk: s.level && s.n, def: s.level && s.def, amount: s.count });
+    } else {
+      t[s.mode === "set" ? "set" : "amount"] = s.mode === "double" || s.mode === "half" ? undefined : s.n;
+      t.double = s.mode === "double"; t.half = s.mode === "half";
+      t.attribute = s.attribute; t.race = s.race;
+    }
+    if (s.per) { t.per = s.per.counters ? "counters" : Object.assign({ controller: luaSide(s.per.side), zone: luaZones(s.per.from) }, luaFilter(s.per.filter)); }
+    if (s.rules) { t.rules = oneOrMore(s.rules); }
+    if (s.forbid) { t.what = oneOrMore(s.forbid); }
+    t.keep = s.keep; t.to = s.dest; t.position = s.position || s.place;
+    t.lasts = s.until === "field" ? "while_on_field" : s.until;
+    t.if_did = s.if_did;
+    if (asked) { t.text = stepQuestion(s); }
+    return code("Action." + (LUA_ACTIONS[s.verb] || s.verb) + " " + luaValue(t, indent));
+  }
+  function programLua(r) {
+    var i = r.if, c = r.cost, t = { when: r.timing, turn: r.turn, optional: r.optional };
+    if (i) {
+      t.condition = i.kind === "count" ? { cards: Object.assign({ controller: luaSide(i.side), zone: luaZones(i.from) }, luaFilter(i.filter)) } : i.kind === "life" ? { life_points: i.side } : { counters: true };
+      t.condition[i.cmp] = i.n;
+    }
+    if (c) {
+      t.cost = {};
+      if (c.kind === "tribute_self") { t.cost.this_card = true; } else { t.cost[LUA_COSTS[c.kind]] = c.n; }
+      if (c.filter && Object.keys(c.filter).length) { t.cost.which = luaFilter(c.filter); }
+    }
+    if (r.chance) { t.luck = r.chance.kind === "coin" ? "coin" : { die: r.chance.min }; }
+    t.choose_one = r.one_of;
+    if (["always", "equipped"].indexOf(r.timing) < 0) { t.text = effectQuestion(r); }
+    t.actions = r.do.map(function (s) { return luaAction(s, "        ", r.one_of); });
+    var keys = Object.keys(t).filter(function (k) { return t[k] !== undefined && t[k] !== false; });
+    return "return Effect.game {\n" + keys.map(function (k) {
+      return "    " + k + " = " + (k === "actions" ? "{\n        " + t[k].map(function (a) { return a.code; }).join(",\n        ") + "\n    }" : luaValue(t[k], "    "));
+    }).join(",\n") + "\n}\n";
+  }
+  function buildProgram(r) { return MARK + JSON.stringify(r) + "\n-- " + describe(r).replace(/[\r\n]+/g, " ") + "\n" + programLua(r); }
 
   // ---------------------------------------------------------------- the filters of the deck editor (CARD_Genre.bin of the game)
   /* They change no rule: the deck editor filters by them and the card's page shows their icons. The order is the one of the game, from 1. */
@@ -810,13 +880,14 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
     if (text.slice(0, MARK.length) !== MARK) { return null; }
     try {
       var r = JSON.parse(text.slice(MARK.length, text.indexOf("\n")));
-      return build(r) === text ? r : null;
+      // before 23 December 2026 such an effect was only its first line, a sentence and an empty table
+      return build(r) === text || (r.program && /^[^\n]*\n-- [^\n]*\nreturn Effect\.game \{\}\n$/.test(text)) ? r : null;
     } catch (e) { return null; }                          // not ours, or changed by hand: it is shown as a script
   }
 
   var api = { TURNS: TURNS, PLACES: PLACES, POSITIONS: POSITIONS, FORBIDS: FORBIDS, lasts: lasts, programCosts: programCosts, selfCost: selfCost, GAME_TOKENS: GAME_TOKENS, stepQuestion: stepQuestion, effectQuestion: effectQuestion, GENRES: GENRES, suggestFilters: suggestFilters, PROGRAM_STEPS: PROGRAM_STEPS, CHANCES: CHANCES, MODES: MODES, VERBS: VERBS, ZONES: ZONES, SIDES: SIDES, PICKS: PICKS, COST_KINDS: COST_KINDS, MONSTER_KINDS: MONSTER_KINDS, SPELL_KINDS: SPELL_KINDS,
     CARD_TYPES: CARD_TYPES, programVerbs: programVerbs, picksFor: picksFor, normalizeFilter: normalizeFilter, normalizeProgram: normalizeProgram, upgrade: upgrade, compact: compact, filterWords: filterWords, describe: describe, toToml: toToml, slug: slug, timings: timings, actions: actions, counts: counts, costs: costs, canBeOptional: canBeOptional,
-    RULES: RULES, RULES_FILE: RULES_FILE, normalizeRules: normalizeRules, rulesOf: rulesOf, RARITIES: RARITIES, nameInk: nameInk,
+    RULES: RULES, RULES_FILE: RULES_FILE, normalizeRules: normalizeRules, rulesOf: rulesOf, RARITIES: RARITIES, COPIES: COPIES, nameInk: nameInk,
     normalize: normalize, build: build, parse: parse, normalizeSummon: normalizeSummon, archetype: archetype, archetypeLabel: archetypeLabel, archetypesOf: archetypesOf, ARCHETYPES: ARCHETYPES, FAMILIES: FAMILIES.map(archetype), SUMMONS: SUMMONS, MATERIAL_ZONES: MATERIAL_ZONES, CONSUMES: CONSUMES, SUMMON_WHENS: SUMMON_WHENS, MATERIALS_MAX: MATERIALS_MAX };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; }
   root.TFWriter = api;

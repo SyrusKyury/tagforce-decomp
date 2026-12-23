@@ -21,7 +21,7 @@ const TFFace = (() => {
     on_activation: COUNTER, negate: COUNTER, negate_attack: COUNTER, negate_summon: COUNTER, disable: COUNTER, spell: SPELL, spell_trap: SPELL, destroy_spell_trap: SPELL,
     unaffected_by_spells: SPELL, unaffected_by_traps: TRAP, spell_counter: SPELL, equip: ["subtype", "equip"], fusion: ["frame", "fusion"], fusion_material: ["frame", "fusion"],
     token: ["frame", "token"], monster: CARD, destroy_monster: CARD, any_summon: CARD, level: STAR, lv: STAR, attribute: ["attribute", "light"], race: ["race", "dragon"], type: ["race", "dragon"] };
-  let sheet = null, sheetUrl = "", filtersUrl = "";
+  let sheet = null, sheetUrl = "", filtersUrl = "", choicesUrl = "";
   const ready = (async () => {
     const blob = new Blob([Uint8Array.from(atob(TF_SHEET), (c) => c.charCodeAt(0))], { type: "image/png" });
     sheet = await createImageBitmap(blob);
@@ -53,8 +53,19 @@ const TFFace = (() => {
     return e;
   }
 
-  function icon(set, key) {
-    return set === "filter" ? filterIcon(key) : cut([set, key], set === "word" ? key : "");
+  /* where: the names of the list, from the most exact one; without an icon of the game a choice has one of game-icons.net (choice_icons.json). */
+  function icon(set, key, where = []) {
+    return (set === "filter" ? filterIcon(key) : cut([set, key], set === "word" ? key : "")) || choiceIcon(key, set === "filter" ? ["filter"] : where);
+  }
+  function choiceIcon(key, where) {
+    const at = typeof TF_CHOICES === "object" ? TF_CHOICES.at : {}, name = [...where.flatMap((w) => [w + ":" + key, w + ":*"]), key].find((n) => n in at && !(n.endsWith(":*") && !key));
+    if (name === undefined) { return null; }
+    choicesUrl = choicesUrl || "data:image/png;base64," + TF_CHOICES.sheet;
+    const e = document.createElement("i"), n = at[name], rows = Math.ceil(TF_CHOICES.count / 12);
+    e.className = "ico";
+    e.setAttribute("aria-hidden", "true");
+    e.style.cssText = `background:url("${choicesUrl}") ${-(n % 12) * CELL}px ${-Math.floor(n / 12) * CELL}px / ${12 * CELL}px ${rows * CELL}px no-repeat;image-rendering:auto`;
+    return e;
   }
 
   function cut(which, name) {

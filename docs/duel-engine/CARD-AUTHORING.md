@@ -39,6 +39,9 @@ extra deck, `"ritual"` makes it a ritual monster. `subtype` is `continuous`, `eq
 
 `rarity` is `common`, `rare`, `super` or `ultra`, the four of the game. It only colors the name: silver for rare, gold for ultra.
 
+`copies` is how many a deck can have, as in the list of forbidden and limited cards: `0` forbidden, `1` limited, `2` semi-limited. Without it, 3.
+The deck editor of the game uses it; the test duels of the page do not.
+
 ```toml
 [summon]
 normal = false          # no ordinary summon and no set
@@ -115,7 +118,8 @@ return Summon.contact_fusion { recipe = "fusion", consume = "shuffle_into_deck",
 The numbers of Tributes are those of the original game's code (`duel_08827DA4`). In the editor all this is the section *How it is Summoned*.
 
 The editor shows the card as it will look, with the frames and icons of the game (`duel/release/browser-solo/card_sheet.png`, © Konami,
-ripped by Phongpon).
+ripped by Phongpon). Where the game has no icon for a choice it is one of [game-icons.net](https://game-icons.net) (CC BY 3.0): `choice_icons.json` there says which, and
+`tools/choice_icons.py` draws them.
 
 ## Effects
 

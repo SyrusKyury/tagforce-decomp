@@ -8,6 +8,7 @@ The cards are synthetic. The one thing of the game is card_sheet.png, the frames
 """
 import base64
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -39,7 +40,10 @@ def copy_pages(out):
     sheet = base64.b64encode((HERE / "card_sheet.png").read_bytes()).decode()
     filters = HERE / "filter_icons.png"                  # made by tools/filter_icons.py from a disc; without it most filters have only words
     filters = base64.b64encode(filters.read_bytes()).decode() if filters.exists() else ""
-    (out / "card_sheet.js").write_text(f'var TF_SHEET = "{sheet}";\nvar TF_FILTERS = "{filters}";\n', encoding="ascii")
+    names = json.loads((HERE / "choice_icons.json").read_text(encoding="utf-8"))
+    order = sorted(set(names.values()))
+    choices = f"var TF_CHOICES = {json.dumps({'sheet': base64.b64encode((HERE / 'choice_icons.png').read_bytes()).decode(), 'count': len(order), 'at': {k: order.index(v) for k, v in names.items()}})};\n"
+    (out / "card_sheet.js").write_text(f'var TF_SHEET = "{sheet}";\nvar TF_FILTERS = "{filters}";\n' + choices, encoding="ascii")
     api = (HERE.parents[1] / "lua" / "api" / "lua_api.json").read_text(encoding="utf-8")
     (out / "lua_api.js").write_text(f"var TF_LUA_API = {api.strip()};\n", encoding="utf-8")
     (out / "sample_cards.js").write_text(f'var TF_SAMPLE = "{sample}";\n', encoding="ascii")

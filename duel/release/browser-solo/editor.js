@@ -23,11 +23,11 @@ const TFEditor = (() => {
   let host, card, scripts, art, isNew, ownId, dirty = false, timer = 0, next = 0;
 
   /* set: which icons (TFFace.icon) the values have. The button shows the chosen option with its icon where a browser can. */
-  const iconOrRoom = (set, value) => TFFace.icon(set, value) || make("i", { className: "ico" });
-  const options = (select, list, chosen, set) => {
+  const iconOrRoom = (set, value, where) => TFFace.icon(set, value, where) || make("i", { className: "ico" });
+  const options = (select, list, chosen, set, where) => {
     // in a list where some have an icon the others keep its room, so that the words stay in line
-    const some = set && list.some(([value]) => TFFace.icon(set, value));
-    const icons = (value) => (some ? [iconOrRoom(set, value)] : []);
+    const some = set && list.some(([value]) => TFFace.icon(set, value, where));
+    const icons = (value) => (some ? [iconOrRoom(set, value, where)] : []);
     select.replaceChildren(make("button", { type: "button" }, document.createElement("selectedcontent")),
       ...list.map(([value, label]) => make("option", { value, selected: value === chosen }, ...icons(value), label)));
   };
@@ -55,6 +55,7 @@ const TFEditor = (() => {
       else if (Object.keys(summon).length) { card.summon = summon; }
     } else { card.subtype = $("e-subtype").value; }
     if ($("e-rarity").value !== "common") { card.rarity = $("e-rarity").value; }
+    if ($("e-copies").value !== "3" && !card.token) { card.copies = Number($("e-copies").value); }
     if (archetypes.length) { card.archetypes = [...new Set(archetypes)]; }
     const filters = tickedFilters();
     if (filters.length) { card.filters = filters; }
@@ -206,7 +207,7 @@ const TFEditor = (() => {
           changed();
         } });
         e.dataset.rule = r.key;
-        return make("label", { className: "check" }, e, r.label);
+        return make("label", { className: "check" }, e, iconOrRoom("word", r.key), r.label);
       }))));
   }
 
@@ -218,6 +219,7 @@ const TFEditor = (() => {
     $("e-summon-way").hidden = $("e-category").value !== "main";
     const token = monster && $("e-category").value === "token";
     $("e-token-note").hidden = !token;
+    $("e-copies").parentElement.hidden = token;
     [$("e-summon-help"), $("e-genres")].forEach((e) => { e.closest(".panel").hidden = token || (e.id === "e-summon-help" && !monster); });
     $("e-contact-box").hidden = $("e-category").value !== "fusion";
     explainSummon();
@@ -297,10 +299,12 @@ const TFEditor = (() => {
   const LEVELS = () => Array.from({ length: F.level.maximum }, (_, i) => [String(i + 1), String(i + 1)]);
   const word = (s) => title(s).replace(/-/g, " ");
 
+  /* "do.0.cards.side" -> what the icons of a list are looked up by: ["cards.side", "side"] */
+  const whereOf = (part) => { const p = part.split(".").filter((x) => !/^\d+$/.test(x)); return [p.slice(-2).join("."), p[p.length - 1]]; };
   function control(s, label, part, list, chosen, set, icons) {
     const e = make("select", { onchange: () => set(e.value) });
     e.dataset.part = part;
-    options(e, list, String(chosen === undefined ? "" : chosen), icons || "word");
+    options(e, list, String(chosen === undefined ? "" : chosen), icons || "word", whereOf(part));
     return field(label, e);
   }
   function numberField(label, part, value, rule, set) {
@@ -315,10 +319,10 @@ const TFEditor = (() => {
   }
   /* Boxes for the values of a list; set() gets those that are ticked, in the order of the choices. */
   function ticks(label, part, list, chosen, set, icons = "word") {
-    const some = list.some(([key]) => TFFace.icon(icons, key));
+    const some = list.some(([key]) => TFFace.icon(icons, key, whereOf(part)));
     const box = make("fieldset", { className: "ticks" }, make("legend", { textContent: label }));
     list.forEach(([key, words]) => box.append(tick(words, `${part}.${key}`, (chosen || []).includes(key), (on) =>
-      set(list.map(([k]) => k).filter((k) => (k === key ? on : (chosen || []).includes(k)))), some ? [iconOrRoom(icons, key)] : [])));
+      set(list.map(([k]) => k).filter((k) => (k === key ? on : (chosen || []).includes(k)))), some ? [iconOrRoom(icons, key, whereOf(part))] : [])));
     return box;
   }
 
@@ -491,6 +495,9 @@ const TFEditor = (() => {
     }
     if (TFWriter.canBeOptional(program.timing)) { out.push(tick("The player may choose not to", "optional", Boolean(program.optional), (optional) => put({ optional }))); }
     out.push(make("p", { className: "sentence", textContent: withNames(TFWriter.describe(program)) }));
+    const code = make("details", { className: "filter", open: s.open.has("lua") }, make("summary", {}, make("b", { textContent: "Lua of this effect" })), TFLua.show(s.text.replace(/^-- editor:.*\n/, "").trimEnd()));
+    code.ontoggle = () => { if (code.open) { s.open.add("lua"); } else { s.open.delete("lua"); } };
+    out.push(code);
     if (recipe.program) { out.push(make("p", { className: "help", textContent: "This effect runs in the game. The test duels on this page accept the card and skip the effect." })); }
     return out;
   }
@@ -531,7 +538,7 @@ const TFEditor = (() => {
     if (special) {
       const e = make("select", { onchange: () => put({ when: e.value }) });
       e.dataset.part = "when";
-      options(e, [["", "Whenever the materials are there"], ...Object.entries(TFWriter.SUMMON_WHENS)], recipe.when || "", "word");
+      options(e, [["", "Whenever the materials are there"], ...Object.entries(TFWriter.SUMMON_WHENS)], recipe.when || "", "word", ["when"]);
       out.push(field("When", e));
       if (recipe.when) { out.push(make("p", { className: "help", textContent: recipe.materials.length ? "The materials are needed too: remove them if the condition is enough." : "It needs no materials." })); }
     }
@@ -540,7 +547,7 @@ const TFEditor = (() => {
       const choose = (part, label, list, chosen, icons) => {
         const e = make("select", { onchange: () => set({ [part]: e.value }) });
         e.dataset.part = part;
-        options(e, list, String(chosen || ""), icons);
+        options(e, list, String(chosen || ""), icons || "word", [part]);
         return field(label, e);
       };
       const sized = (e, size) => { e.classList.add(size); return e; };
@@ -585,7 +592,7 @@ const TFEditor = (() => {
     if (recipe.consume) {
       const e = make("select", { onchange: () => put({ consume: e.value }) });
       e.dataset.part = "consume";
-      options(e, Object.entries(TFWriter.CONSUMES), recipe.consume, "word");
+      options(e, Object.entries(TFWriter.CONSUMES), recipe.consume, "word", ["consume"]);
       out.push(field("What happens to the materials", e));
     }
     return out;
@@ -614,7 +621,7 @@ const TFEditor = (() => {
       if (recipe) { body.append(...(summon ? summonForm(s, recipe) : recipeForm(s, recipe))); }
       else {
         s.editor = TFLua.create({ value: s.text, label: "Script " + s.name, change: (text) => { s.text = text; changed(); }, names });
-        body.append(s.editor.element, make("p", { className: "help" }, s.name + ". Ctrl+Space shows what can go here, the pointer on a word explains it. ",
+        body.append(s.editor.element, make("p", { className: "help" }, s.name + ". Ctrl+Space shows what can go here, the pointer on a word explains it. ", ...(TFWriter.parse(s.text) ? ["Once you change it, it stays code: the choices cannot read it back. "] : []),
           make("a", { href: "https://syruskyury.github.io/tagforce-decomp/lua/", target: "_blank", rel: "noopener", textContent: "Lua guide and reference" })));
       }
       item.append(head, body);
@@ -673,7 +680,8 @@ const TFEditor = (() => {
     $("e-type").value = card.type;
     options($("e-race"), F.race.enum.map((r) => [r, title(r)]), card.race || "dragon", "race");
     options($("e-attribute"), F.attribute.enum.map((a) => [a, title(a)]), card.attribute || "light", "attribute");
-    options($("e-rarity"), Object.entries(TFWriter.RARITIES).map(([key, r]) => [key, r.label]), card.rarity || "common");
+    options($("e-rarity"), Object.entries(TFWriter.RARITIES).map(([key, r]) => [key, r.label]), card.rarity || "common", "word", ["rarity"]);
+    options($("e-copies"), TFWriter.COPIES, String(card.copies === undefined ? 3 : card.copies), "word", ["copies"]);
     options($("e-level"), Array.from({ length: F.level.maximum }, (_, i) => [String(i + 1), String(i + 1)]), String(card.level || 4), "level");
     options($("e-subtype"), (SUBTYPES[card.type] || SUBTYPES.spell).map((s) => [s, title(s)]), card.subtype || "normal", "subtype");
     $("e-category").value = abilities.includes("fusion") ? "fusion" : abilities.includes("ritual") ? "ritual" : card.token ? "token" : "main";
@@ -713,12 +721,12 @@ const TFEditor = (() => {
   function dress() {
     [["e-type", "type"], ["e-category", "category"], ["e-summon", "word"]].forEach(([id, set]) => {
       const hidden = [...$(id).options].filter((o) => o.hidden).map((o) => o.value);
-      options($(id), [...$(id).options].map((o) => [o.value, o.textContent]), $(id).value, set);
+      options($(id), [...$(id).options].map((o) => [o.value, o.textContent]), $(id).value, set, [id]);
       [...$(id).options].forEach((o) => { o.hidden = hidden.includes(o.value); });
     });
   }
   ["e-text", "e-atk", "e-def", "e-archetypes", "e-donor"].forEach((id) => { $(id).oninput = changed; });
-  ["e-race", "e-attribute", "e-rarity"].forEach((id) => { $(id).onchange = changed; });
+  ["e-race", "e-attribute", "e-rarity", "e-copies"].forEach((id) => { $(id).onchange = changed; });
   $("e-archetypes").closest(".combo").append(suggest($("e-archetypes"), true, changed));
   $("e-level").onchange = () => { explainSummon(); changed(); };
   $("e-name").oninput = () => { if (!ownId) { $("e-id").value = "custom." + TFWriter.slug($("e-name").value); } changed(); };
