@@ -93,7 +93,7 @@ static int block_ok(u32 off, u32 bytes, u32 size)
 
 static int filter_ok(const u8 *f)
 {
-    return f[0] <= 63 && f[1] <= 7 && f[2] <= 24 && f[3] < 128 && f[4] <= 12 && f[5] <= 12 && f[6] <= ARCHETYPES
+    return f[0] <= 63 && f[1] <= 7 && f[2] <= 24 && f[3] < 128 && f[4] <= 12 && f[5] <= 12 && f[6] <= ARCHETYPES && f[18] <= HOST_FILTER_MATERIAL && f[19] == 0
         && (rd16(f + 16) <= HOST_CARDS_MAX || (rd16(f + 16) >= FIRST_ID && rd16(f + 16) < GAME_ID_END) || rd16(f + 16) == 0xFFFF);
 }
 
@@ -112,6 +112,7 @@ static int verb_zones(int verb)
     case HOST_VERB_TO_DECK: return FIELD | HAND | GRAVE | BANISHED;
     case HOST_VERB_SUMMON: return HAND | DECK | GRAVE | BANISHED | EXTRA;
     case HOST_VERB_EQUIP: return MONSTER | HAND | GRAVE;
+    case HOST_VERB_FUSION: return MONSTER | HAND | DECK | GRAVE;
     case HOST_VERB_ATK: case HOST_VERB_DEF: case HOST_VERB_POSITION: case HOST_VERB_FACE_DOWN: case HOST_VERB_FACE_UP: case HOST_VERB_CONTROL:
     case HOST_VERB_RULE: case HOST_VERB_LEVEL: case HOST_VERB_ATTRIBUTE: case HOST_VERB_RACE: case HOST_VERB_SWAP: case HOST_VERB_UNION: case HOST_VERB_IMMUNE: return MONSTER;
     }
@@ -158,7 +159,7 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
         || (s[6] > 127 && s[6] != HOST_ZONE_COUNTERS) || s[7] > 7 || (s[4] & ~zones) != 0 || !filter_ok(s + 16) || !filter_ok(s + 36)
         || amount < -10000 || amount > 10000 || !of_ok(s, when, before) || s[62] > 20 || s[63] > 1 || (rd32(s + 56) != 0 && !text_ok(rd32(s + 56), size)))
         return 0;
-    if (s[85] > 1 || (s[84] != 0 && (!about_ok(s[84], when, before) || !filter_ok(s + 64))))
+    if (s[86] > (verb == HOST_VERB_SUMMON ? HOST_STEP_IGNORE : 0) || s[87] > (verb == HOST_VERB_FUSION ? HOST_CONSUME_DECK : 0) || s[87] == HOST_CONSUME_GRAVEYARD || s[85] > 1 || (s[84] != 0 && (!about_ok(s[84], when, before) || !filter_ok(s + 64))))
         return 0;
     switch (verb) {                    /* they hold for a player: as long as the card is there, or in this turn */
     case HOST_VERB_DAMAGE_RULE:
@@ -183,7 +184,9 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
         break;
     case HOST_VERB_NEGATE:
         return when == HOST_WHEN_THEY_ACTIVATE;
-    case HOST_VERB_FUSION: case HOST_VERB_RITUAL:
+    case HOST_VERB_FUSION:
+        return pick == HOST_PICK_CHOOSE && s[4] != 0;
+    case HOST_VERB_RITUAL:
         return when == HOST_WHEN_ACTIVATED;
     case HOST_VERB_NEGATE_ATTACK:
         return when == HOST_WHEN_THEY_ATTACK;
@@ -359,7 +362,7 @@ static const char *problem(u32 size)
 
     if (size < HEADER_BYTES || memcmp(file, "TFGC", 4) != 0)
         return "not a card file";
-    if (rd32(file + 4) != 20)
+    if (rd32(file + 4) != 21)
         return "made for another version";
     n = rd32(file + 8);
     if (n < 1 || n > HOST_CARDS_MAX || size < HEADER_BYTES + n * RECORD_BYTES + 4 * ARCHETYPES)

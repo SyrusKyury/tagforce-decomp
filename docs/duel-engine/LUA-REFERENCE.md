@@ -350,6 +350,7 @@ What `cards` takes. Exactly one of `choose`, `random` and `all`. `per` takes the
 | `face` | one of the values |  | Face-up or face-down. `"up"`, `"down"`. |
 | `position` | one of the values |  | Battle position. `"attack"`, `"defense"`. |
 | `other` | boolean | `false` | `true`: not this card itself. |
+| `used_as_fusion_material` | boolean | `false` | Only cards in the Graveyard or banished that went there for a Fusion Summon. |
 | `def_min` | integer, 0 to 10000 |  | At least this DEF. |
 | `def_max` | integer, 0 to 10000 |  | At most this DEF. |
 | `kinds` | one of the values |  | Only these kinds of monster: one, or a list. `"normal"`, `"effect"`, `"fusion"`, `"ritual"`. |
@@ -665,6 +666,7 @@ Action.special_summon { ... } -> Action
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `to` | one of the values | `"self"` | On whose field.<br>`"self"`: your field.<br>`"opponent"`: your opponent's field. |
 | `position` | one of the values |  | Without it the player chooses.<br>`"defense"`: face-up Defense Position.<br>`"face_down"`: face-down Defense Position. |
+| `ignore_conditions` | boolean | `false` | Any monster, also one that can only be Summoned in another way. It does not count as properly Summoned: after it has left the field it cannot come back without this. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
@@ -872,7 +874,7 @@ return Effect.game {
 
 ### `Action.fusion_summon`
 
-Fusion Summons 1 monster of the Extra Deck, with materials from the hand and the field.
+Fusion Summons 1 monster of the Extra Deck. The next actions can use it as `chosen_cards`.
 
 ```text
 Action.fusion_summon { ... } -> Action
@@ -880,9 +882,23 @@ Action.fusion_summon { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
+| `materials_from` | one of the values | `{ "monster", "hand" }` | Where the materials are: one zone, or a list. Those of the Graveyard are banished, unless they go to the Deck. `"hand"`, `"deck"`, `"graveyard"`.<br>`"monster"`: your Monster Zones. |
+| `consume` | one of the values | `"send_to_graveyard"` | What happens to the materials. `"send_to_graveyard"`, `"banish"`, `"shuffle_into_deck"`. |
+| `which` | table |  | Which monsters it can bring. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+```lua
+-- Fusion Summon 1 Dragon with materials of the Deck or the Graveyard; it gains 500 ATK.
+return Effect.game {
+    when = "activate",
+    actions = {
+        Action.fusion_summon { materials_from = { "deck", "graveyard" }, which = { race = "dragon" } },
+        Action.atk { cards = "chosen_cards", amount = 500, lasts = "while_on_field" }
+    }
+}
+```
 
 ```lua
 -- Fusion Summon 1 monster.

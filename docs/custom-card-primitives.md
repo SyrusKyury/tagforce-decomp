@@ -57,6 +57,9 @@ that do the same.
 | P43 | Instead of another monster being destroyed | `EFFECT_DESTROY_REPLACE` with a target range | `host_instead_any` | done |
 | P44 | Unaffected by the cards a filter describes | `EFFECT_IMMUNE_EFFECT` with a value | `host_immune`, from `duel_act_can_affect` | done |
 | P45 | Skips the Standby Phase, Main Phase 1 or 2 | `EFFECT_SKIP_SP`, `EFFECT_SKIP_M1`, `EFFECT_SKIP_M2` | `host_forbidden` in the phases | done |
+| P46 | A Special Summon that ignores the Summoning conditions; the monster is not properly Summoned (bit 14 of the card stays 0) | `Duel.SpecialSummon` with `nocheck` | `HOST_VERB_SUMMON_ANY` | done |
+| P47 | Only cards that were used as Fusion Material: the game marks them (bits 15 and 16 of a card in the Graveyard or banished); a contact fusion marks its own too | `Card.IsReason(REASON_FUSION)` | `HOST_FILTER_MATERIAL` | done |
+| P48 | A Fusion Summon with other places for the materials, another end for them, only for some monsters, and followed by actions on the new monster | `Fusion.CreateSummonEff` | `host_fuse_do`, with the game's own questions about materials | done |
 
 ## Scripts written by hand (P22)
 

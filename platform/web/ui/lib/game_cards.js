@@ -2,7 +2,7 @@
 // keeps the installed patches in the browser (OPFS, folder tagforce-cards). pre.js hands the file to the game when it starts.
 //
 // The file (little endian; every offset is from its start, pictures at multiples of 16):
-//   "TFGC", version 20, number of cards, offset of the small pictures
+//   "TFGC", version 21, number of cards, offset of the small pictures
 //   per card, 128 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
 //   offsets of the name and the text (UTF-16, ended by 0), of the illustration (GIM) and of the medium picture, and four effects (two words
 //   each: the offset of its program, see "effects" below, or 0 and the number of the card of the game whose effect it uses)
@@ -29,7 +29,7 @@ if (typeof module !== 'undefined' && module.exports) {
   if (!globalThis.TFCompile) require('../../../../duel/content/compile-js/compile_catalog.js');
 }
 const GC = (() => {
-  const VERSION = 20, RECORD = 128, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
+  const VERSION = 21, RECORD = 128, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
 
   // ---- which cards can enter, and why not. monsters: the ids that a material can name
   function refusal(c, monsters = new Set()) {
@@ -119,6 +119,7 @@ const GC = (() => {
       const stat = (n, none) => (n === undefined ? none : Math.round(n / 10));
       [stat(f.atk_min, 0), stat(f.atk_max, 0xFFFF), stat(f.def_min, 0), stat(f.def_max, 0xFFFF), f.named ? (slots.has(f.named) ? slots.get(f.named) + 1 : 0xFFFF) : f.original || 0]
         .forEach((n, k) => v.setUint16(at + 8 + 2 * k, n, true));
+      out[at + 18] = f.material ? 1 : 0;
     };
     const c = p.cost || {}, i = p.if;
     out.set([WHEN[p.timing], (p.optional ? 1 : 0) | ({ quick: 2, from_hand: 16, from_hand_quick: 18, from_graveyard: 32 }[p.timing] || 0), p.do.length, COST[c.kind] || 0]);
@@ -137,7 +138,7 @@ const GC = (() => {
     v.setUint32(56, textAt(TFWriter.effectQuestion(p)), true);
     p.do.forEach((s, k) => {
       const o = HEAD + STEP * k, per = s.against || (s.per && !s.per.counters ? s.per : null);
-      out.set([VERB[s.verb], SIDE[s.side] || 0, PICK[s.pick] || 0, s.count || 0, s.from ? bits(s.from) : s.pick === 'chosen' ? bits(TFWriter.VERBS[s.verb].from) : 0, per ? SIDE[per.side] : 0, per ? (per.from ? bits(per.from) : 0) : s.per ? ZONE.counters : 0, (s.until ? 1 : 0) | ({ set: 1, double: 2, half: 3 }[s.mode] || 0) << 1], o);
+      out.set([VERB[s.verb], SIDE[s.side] || 0, PICK[s.pick] || 0, s.count || 0, s.from ? bits(s.from) : s.verb === 'fusion' ? bits(TFWriter.FUSION_FROM) : s.pick === 'chosen' ? bits(TFWriter.VERBS[s.verb].from) : 0, per ? SIDE[per.side] : 0, per ? (per.from ? bits(per.from) : 0) : s.per ? ZONE.counters : 0, (s.until ? 1 : 0) | ({ set: 1, double: 2, half: 3 }[s.mode] || 0) << 1], o);
       v.setInt16(o + 8, s.n || 0, true);
       if (s.of) out.set([OF[s.of.card], STAT[s.of.stat] || 0], o + 10);
       v.setUint32(o + 12, TFWriter.RULES.reduce((n, x, b) => n | (s.rules && s.rules.includes(x.key) ? 1 << b : 0), 0), true);
@@ -147,6 +148,7 @@ const GC = (() => {
       if (s.verb === 'damage_rule') out.set([CHANGE[s.change], BY[s.damage] || 0], o + 12);
       filter(o + 64, s.only && s.only.filter);
       if (s.only) { out.set([OF[s.only.card], s.only.not ? 1 : 0], o + 84); }
+      out.set([s.ignore ? 1 : 0, { banish: 2, deck: 3 }[s.consume] || 0], o + 86);
       if (s.forbid) v.setUint16(o + 12, Object.keys(TFWriter.FORBIDS).reduce((n, key, b) => n | (s.forbid.includes(key) ? 1 << b : 0), 0), true);
       if (p.one_of) v.setUint32(o + 56, textAt(TFWriter.stepQuestion(s)), true);
       out.set([flags, s.verb === 'race' ? race : s.verb === 'token' ? attribute || 1 : attribute, s.top || 0, s.dest ? 1 : 0], o + 60);

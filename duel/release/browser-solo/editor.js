@@ -409,12 +409,13 @@ const TFEditor = (() => {
     addLess(control(s, "Battle position", part("position"), [["", "Any"], ["attack", "Attack"], ["defense", "Defense"]], f.position, (position) => put({ position })));
     const seldom = moreBox(s, part("more"), []);
     seldom.firstChild.textContent = "More";
-    if (["def_min", "def_max", "face", "position", "monster", "spell", "other"].some((k) => f[k] !== undefined)) { seldom.open = true; }
+    if (["def_min", "def_max", "face", "position", "monster", "spell", "other", "material"].some((k) => f[k] !== undefined)) { seldom.open = true; }
     seldom.append(less);
     box.append(grid, seldom);
     if (kind === "monster" || kind === "") { seldom.append(ticks("Monster cards (none ticked: all)", part("monster"), TFWriter.MONSTER_KINDS.map((k) => [k, word(k)]), f.monster, (monster) => put({ monster }), "frame")); }
     if (kind !== "monster") { seldom.append(ticks("Spell and Trap icons (none ticked: all)", part("spell"), TFWriter.SPELL_KINDS.map((k) => [k, word(k)]), f.spell, (spell) => put({ spell }), "subtype")); }
     seldom.append(tick("Not the card itself", part("other"), Boolean(f.other), (other) => put({ other })));
+    if (kind === "monster" || kind === "") { seldom.append(tick("Went to the Graveyard, or was banished, as a Fusion Material", part("material"), Boolean(f.material), (material) => put({ material }))); }
     if (f.archetype) { box.append(aboutArchetype(f.archetype)); }
     return box;
   }
@@ -457,7 +458,7 @@ const TFEditor = (() => {
     const verbs = TFWriter.VERB_GROUPS.flatMap(([group, keys]) => keys.filter((k) => can.includes(k)).map((k) => [k, (!passive && TFWriter.VERBS[k].temporary) || TFWriter.VERBS[k].label, group]));
     add(control(s, "What happens", path + ".verb", verbs, step.verb, (verb) =>
       // an amount and a player mean something else for another action
-      set({ verb, n: undefined, ...(["choose", "all", "random"].includes(step.pick) ? {} : { pick: undefined }), ...(v.who || TFWriter.VERBS[verb].who ? { side: undefined } : {}) })), "s6");
+      set({ verb, n: undefined, ...(verb === "fusion" ? { from: undefined, filter: undefined } : {}), ...(["choose", "all", "random"].includes(step.pick) ? {} : { pick: undefined }), ...(v.who || TFWriter.VERBS[verb].who ? { side: undefined } : {}) })), "s6");
     const picks = TFWriter.picksFor(card, program.timing, step.verb, before);
     if (v.who) { add(control(s, "Who", path + ".side", [["self", "You"], ["opponent", "Your opponent"], ...(/^(look|order|win)/.test(step.verb) ? [] : [["both", "Each player"]])], step.side, (side) => set({ side }))); }
     const stat = (step.verb === "atk" || step.verb === "def") && !passive;
@@ -493,7 +494,7 @@ const TFEditor = (() => {
         add(numberField("DEF", path + ".def", step.def, { low: 0, high: 10000, step: 100 }, (def) => set({ def })));
       }
     }
-    if (picks.length && step.verb !== "union") { add(control(s, "Which cards", path + ".pick", picks.map((k) => [k, TFWriter.PICKS[k]]), step.pick, (pick) => set({ pick }))); }
+    if (picks.length && step.verb !== "union") { add(control(s, "Which cards", path + ".pick", picks.map((k) => [k, k === "chosen" && TFWriter.fusionBefore(program, i) ? "The monster it brought" : TFWriter.PICKS[k]]), step.pick, (pick) => set({ pick }))); }
     const listed = step.pick === "choose" || step.pick === "all" || step.pick === "random", united = step.verb === "union";
     if (listed && !united) {
       if (step.pick !== "all") { add(control(s, "How many", path + ".count", ["1", "2", "3", "4", "5"].map((n) => [n, n]), step.count, (count) => set({ count }))); }
@@ -537,7 +538,7 @@ const TFEditor = (() => {
       box.append(filterBox(s, path + ".filter", "Which", step.filter, monsters ? "monster" : "", (filter) => set({ filter })));
     }
     const about = TFWriter.aboutCards(card, program.timing, before), words = { chosen: "The chosen card", self: "This card", culprit: "The card it is about", each: "The equipped monster" };
-    if (about.length + i > 0 && !["fusion", "ritual", "nothing", "union"].includes(step.verb)) {
+    if (about.length + i > 0 && !["ritual", "nothing", "union"].includes(step.verb)) {
       const now = step.only ? (step.only.not ? "!" : "") + step.only.card : step.if_did ? "did" : "", line = make("div", { className: "line" });
       line.append(control(s, "Only if", path + ".only", [["", "Always"], ...(i > 0 && !passive && !program.one_of ? [["did", "The action before did something"]] : []), ...about.flatMap((k) => [[k, words[k] + " is…"], ["!" + k, words[k] + " is not…"]])], now, (v) =>
         set({ if_did: v === "did", only: !v || v === "did" ? undefined : { card: v.replace("!", ""), not: v[0] === "!", filter: step.only && step.only.filter } })));
@@ -554,6 +555,19 @@ const TFEditor = (() => {
         filterBox(s, path + ".against.filter", "Only these", step.against.filter, "", (filter) => against({ filter })));
     }
     if (step.verb === "forbid") { box.append(ticks("What", path + ".forbid", Object.entries(TFWriter.FORBIDS).map(([k, w]) => [k, word(w)]), step.forbid, (forbid) => set({ forbid }))); }
+    if (step.verb === "summon") {
+      box.append(tick("Ignore its Summoning conditions", path + ".ignore", Boolean(step.ignore), (ignore) => set({ ignore })));
+      if (step.ignore) { box.append(make("p", { className: "muted", textContent: "Any monster can come, also a Fusion or Ritual Monster. It is not properly Summoned: after it leaves the field, other effects cannot bring it back." })); }
+    }
+    if (step.verb === "fusion") {
+      add(control(s, "The materials", path + ".consume", Object.entries(TFWriter.FUSED), step.consume, (consume) => set({ consume })));
+      box.append(ticks("Materials from", path + ".from", TFWriter.FUSION_ZONES.map((z) => [z, TFWriter.ZONES[z]]), step.from || TFWriter.FUSION_FROM, (from) => set({ from })));
+      if (step.from && step.from.includes("graveyard") && !step.consume) { box.append(make("p", { className: "muted", textContent: "Those of the Graveyard are banished." })); }
+      box.append(filterBox(s, path + ".filter", "Fusion Monsters it can bring", step.filter, "monster", (filter) => set({ filter })));
+      if (!program.one_of && program.do.length < TFWriter.PROGRAM_STEPS) {
+        box.append(make("button", { type: "button", className: "ghost", textContent: "Give the monster a bonus", onclick: () => put({ do: [...program.do.slice(0, i + 1), { verb: "atk", pick: "chosen", n: 500, until: "field" }, ...program.do.slice(i + 1)] }) }));
+      }
+    }
     if (step.verb === "negate") { box.append(tick("Do not destroy the card", path + ".keep", Boolean(step.keep), (keep) => set({ keep }))); }
     if (v.rules) { box.append(ticks("Rules", path + ".rules", TFWriter.RULES.filter((r) => r.group !== "activation").map((r) => [r.key, r.label]), step.rules, (rules) => set({ rules }))); }
     if (v.per && !step.mode && !step.of) {

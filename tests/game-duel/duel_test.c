@@ -335,7 +335,8 @@ enum { DAMAGE, DAMAGE_PER_GRAVE, DRAW_ANY_SUMMON, LP_BATTLE, DRAW_OPTIONAL, DEST
        ONCE_BATTLE, ONCE_EFFECT, ONCE_ANY, COUNTER_SAVES, UNSEEN, TAUNT, READY,
        NO_TARGET, DRAIN, GRAVE_LEVELS, TWICE_BASE, LEVEL_AURA, HALF_ALL, DOUBLE_LIFE, LAST_ATK, HIDDEN,
        IF_WEAK, IF_WIND, INSTEAD_HAND, INSTEAD_BATTLE, PLAYER_RULES, REFLECT, LOSE, STOP_THEM, ATTACKS_ALL, DEFENDER, NO_MONSTERS, NO_OPPONENT, BY_NAME, BY_DUEL,
-       ONLY_FIRST, ONLY_CHOICE, ONLY_ALWAYS, CROWD, UNION, SPIRIT, TOON, TOON_WAY, SHIELD, NO_WEAK, SKIP_PHASES, MORNING };
+       ONLY_FIRST, ONLY_CHOICE, ONLY_ALWAYS, CROWD, UNION, SPIRIT, TOON, TOON_WAY, SHIELD, NO_WEAK, SKIP_PHASES, MORNING,
+       NOMI, MERGED, MERGED_THREE, ANYHOW, PROPERLY, SALVAGE, DECK_FUSION, FUSION_BACK, FUSION_AWAY };
 
 /* The number of the card in a slot of the file, from the engine's side. */
 static int second;                                                 /* the second file of cards.js: 120 cards do not hold them all */
@@ -1615,7 +1616,7 @@ int duel_direct_attack_kind(unsigned int p, int z, int arg);
 
 static void conditions(void)
 {
-    int id, back;
+    int id, back, n;
 
     begin("P32 the chosen card is what the condition says");
     ready(IF_WEAK);
@@ -1961,6 +1962,86 @@ static void conditions(void)
     for (id = 0; id < 100 && duel_088451E8() == 0; id++) settle();
     check("it ends", id < 100, 1);
     check("nothing happens in it", LP(1), 8100);
+    end();
+
+    begin("P46 a Summon that ignores the conditions");
+    ready(PROPERLY);
+    in_hand(0, card(NOMI));
+    in_extra(0, card(MERGED));
+    check("without that it cannot", duel_0886AE08(0, 0, card(PROPERLY)), 0);
+    id = ready(ANYHOW);
+    activate(0, 0);
+    back = where_is(0, card(NOMI)) >= 0 ? NOMI : MERGED;
+    check("one of them is there", where_is(0, card(back)) >= 1, 1);
+    id = where_is(0, card(back));
+    check("not properly", duel.players[0].field[id].card.b14, 0);
+    duel_088D1438(0, id, 1, OLD);
+    settle();
+    check("it was destroyed", duel.players[0].n_grave, 1);
+    duel.players[0].n_hand = duel.players[0].n_18 = 0;
+    ready(PROPERLY);
+    check("so it cannot come back", duel_0886AE08(0, 0, card(PROPERLY)), 0);
+    duel_effects_tick();
+    ready(ANYHOW);
+    check("but with that it can", duel_0886AE08(0, 0, card(ANYHOW)), 1);
+    end();
+
+    begin("P47 cards used as Fusion Material");
+    ready(SALVAGE);
+    in_grave(0, OLD);
+    check("none", duel_0886AE08(0, 0, card(SALVAGE)), 0);
+    on_field(0, 1, OLD);
+    on_field(0, 2, OLD);
+    own_way(0, in_extra(0, card(MERGED)));
+    check("contact fusion", where_is(0, card(MERGED)) >= 0, 1);
+    check("three in the Graveyard", duel.players[0].n_grave, 3 - 2 * (FIELD(0, 0) != card(SALVAGE)) + (FIELD(0, 0) != card(SALVAGE)) * 2);
+    if (FIELD(0, 0) != card(SALVAGE)) ready(SALVAGE);
+    activate(0, 0);
+    check("two come back", duel.players[0].n_hand, 2);
+    end();
+
+    begin("P48 a Fusion Summon with cards of the Deck and the Graveyard");
+    in_grave(0, OLD);
+    in_extra(0, card(MERGED_THREE));
+    in_extra(0, card(MERGED));
+    play(0, card(DECK_FUSION));
+    back = where_is(0, card(MERGED));
+    check("only the one it is for", where_is(0, card(MERGED_THREE)), -1);
+    check("it is there", back >= 0, 1);
+    check("with the bonus", back >= 0 ? attack_of(0, back) : 0, card_get_atk(card(MERGED)) + 500);
+    check("its Level counts", LP(0), 8600);
+    check("two materials", duel.players[0].n_d + (int)duel.players[0].n_grave + (int)duel.players[0].n_f, 12);
+    check("properly", back >= 0 ? (int)duel.players[0].field[back].card.b14 : 0, 1);
+    duel.players[0].n_hand = 0;
+    in_extra(0, card(MERGED));
+    ready(SALVAGE);
+    n = duel_0886AE08(0, 0, card(SALVAGE));
+    check("those that went to the Graveyard have the mark", n, duel.players[0].n_d < 10);
+    end();
+
+    begin("P48 a Fusion Summon by a monster, back into the Deck");
+    ready(FUSION_BACK);
+    in_hand(0, OLD);
+    in_hand(0, OLD);
+    in_extra(0, card(MERGED));
+    check("no Dragon", duel_0886AE08(0, 0, card(FUSION_BACK)), 0);
+    in_extra(0, card(MERGED_THREE));
+    check("one", duel_0886AE08(0, 0, card(FUSION_BACK)), 1);
+    activate(0, 0);
+    check("it is there", where_is(0, card(MERGED_THREE)) >= 0, 1);
+    check("the Deck", duel.players[0].n_d, 13);
+    check("the hand", duel.players[0].n_hand, 0);
+    end();
+
+    begin("P48 a Fusion Summon that banishes, with a full field");
+    ready(FUSION_AWAY);
+    for (id = 1; id < 5; id++) on_field(0, id, OLD);
+    in_hand(0, OLD);
+    in_extra(0, card(MERGED));
+    activate(0, 0);
+    check("it is there", where_is(0, card(MERGED)) >= 0, 1);
+    check("banished", duel.players[0].n_f, 2);
+    check("the Graveyard", duel.players[0].n_grave, 0);
     end();
 }
 

@@ -16,14 +16,14 @@ function filter() {
   if (roll(2)) return {};
   return { card: one([undefined, "monster", "monster", "spell", "trap"]), attribute: maybe(4, () => one(ATTRIBUTES)), race: maybe(4, () => one(RACES)), level_min: maybe(5, () => 1 + roll(5)), level_max: maybe(4, () => 3 + roll(6)),
     atk_min: maybe(6, () => 500 * roll(5)), atk_max: maybe(6, () => 500 * (1 + roll(6))), archetype: maybe(4, () => one(ARCHETYPES)), named: maybe(8, () => id(roll(COUNT))), face: maybe(6, () => one(["up", "down"])),
-    position: maybe(6, () => one(["attack", "defense"])), other: maybe(5, () => true), monster: maybe(6, () => some(["normal", "effect", "fusion", "ritual"], 2)) };
+    position: maybe(6, () => one(["attack", "defense"])), other: maybe(5, () => true), material: maybe(8, () => true), monster: maybe(6, () => some(["normal", "effect", "fusion", "ritual"], 2)) };
 }
 const amount = () => one([100, 300, 500, 800, 1000, 2000, -300, -500, 1, 2, 3, 4, 8]);
 function step(kind, timing) {
   const verb = one(W.programVerbs(kind, timing));
   return { verb, pick: one(W.picksFor(kind, timing, verb, true).concat(undefined)), side: side(), from: some(ZONES, 3), count: 1 + roll(4), n: amount(), def: amount(), level: 1 + roll(8), filter: filter(), top: maybe(5, () => 1 + roll(4)),
     by: maybe(5, () => "opponent"), dest: maybe(5, () => "opponent"), per: maybe(5, () => (roll(3) ? { side: side(), from: some(ZONES, 3), filter: filter() } : { counters: true })), mode: one([undefined, undefined, "set", "double", "half"]),
-    until: one([undefined, "field", "next_turn"]), if_did: roll(3) === 0, against: { side: side(), filter: filter() }, no_target: roll(3) === 0, only: maybe(3, () => ({ card: one(["chosen", "self", "culprit", "each"]), not: roll(2) === 0, filter: filter() })), change: one(["none", "half", "double", "reflect"]), damage: one([undefined, "battle", "effects"]), of: maybe(4, () => ({ card: one(Object.keys(W.OF_CARDS)), stat: one(Object.keys(W.STATS)) })), keep: roll(3) === 0, place: one([undefined, "top", "bottom"]), position: one([undefined, "defense", "face_down"]), attribute: one(ATTRIBUTES), race: one(RACES),
+    until: one([undefined, "field", "next_turn"]), if_did: roll(3) === 0, against: { side: side(), filter: filter() }, no_target: roll(3) === 0, ignore: roll(2) === 0, consume: one([undefined, "banish", "deck"]), only: maybe(3, () => ({ card: one(["chosen", "self", "culprit", "each"]), not: roll(2) === 0, filter: filter() })), change: one(["none", "half", "double", "reflect"]), damage: one([undefined, "battle", "effects"]), of: maybe(4, () => ({ card: one(Object.keys(W.OF_CARDS)), stat: one(Object.keys(W.STATS)) })), keep: roll(3) === 0, place: one([undefined, "top", "bottom"]), position: one([undefined, "defense", "face_down"]), attribute: one(ATTRIBUTES), race: one(RACES),
     token: maybe(4, () => id(0)), original: maybe(4, () => 0x14F9), rules: some(W.RULES.map((r) => r.key), 5), forbid: some(Object.keys(W.FORBIDS), 3) };
 }
 function effect(kind) {

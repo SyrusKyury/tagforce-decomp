@@ -235,6 +235,7 @@ int host_fusion_material(int card, int race, int attribute, int level, int take)
 
 /* ---- a Summon of its own: from the hand, or from the extra deck without a card (contact fusion) */
 #define HOST_LIST_MATERIAL 0x200
+#define HOST_AS_MATERIAL 0x10          /* the mark the game gives a card it sends away for a Fusion Summon */
 typedef struct HostWayCard {
     unsigned short uid;
     unsigned char zone;                /* 0-4, 0xB hand, 0xE Graveyard */
@@ -437,7 +438,7 @@ int host_way_step(void)
             DuelAct t = { 0 };
 
             t.player = p;
-            duel_act_apply(&t, m, how == HOST_CONSUME_BANISH ? 0xF : how == HOST_CONSUME_DECK ? 0xD : 0xE, 0);
+            duel_act_apply(&t, m, how == HOST_CONSUME_BANISH ? 0xF : how == HOST_CONSUME_DECK ? 0xD : 0xE, host_card_way(id) == HOST_WAY_EXTRA ? HOST_AS_MATERIAL : 0);
         }
     } else if (step - 0x11 < host_way.n) {                       /* then the others, one by one: their places move */
         if (host_way.zones[step - 0x11] > 4) {
@@ -558,8 +559,14 @@ static DuelCard *host_ref_card(const HostRef *r)
 static int host_filter_any(const unsigned char *f)
 {
     return !(f[0] | f[1] | f[2] | f[3] | f[4] | f[5] | f[6] | f[7]) && HOST_U16(f + 8) == 0 && HOST_U16(f + 10) == 0xFFFF && HOST_U16(f + 12) == 0 &&
-           HOST_U16(f + 14) == 0xFFFF && HOST_U16(f + 16) == 0;
+           HOST_U16(f + 14) == 0xFFFF && HOST_U16(f + 16) == 0 && f[18] == 0;
 }
+
+typedef struct HostCardMark {           /* DuelCard with b15 and b16 as one field: not 0 when the card went where it is as a Fusion Material */
+    unsigned int low : 15;
+    unsigned int material : 2;
+    unsigned int high : 15;
+} HostCardMark;
 
 /* The card of player r->p matches the filter of a player p's effect. now: with the ATK and DEF it has at this moment (the continuous
    effects look at the printed ones, they are part of that count themselves). */
@@ -575,6 +582,9 @@ static int host_filter(const unsigned char *f, const HostRef *r, unsigned int p,
     unsigned int n;
     int kinds;
 
+    if ((f[18] & HOST_FILTER_MATERIAL) && ((r->zone != 0xE && r->zone != 0xF) || ((HostCardMark *)c)->material == 0)) {
+        return 0;
+    }
     if (f[7] != 0) {
         if ((f[7] & 3) != 0 && (!field || up != ((f[7] & 1) != 0))) {
             return 0;
@@ -877,6 +887,13 @@ static int host_step_amount(DuelAct *a, unsigned int p, const unsigned char *s, 
     return v > 60000 ? 60000 : v < -60000 ? -60000 : v;
 }
 
+/* A Special Summon that ignores the Summoning conditions: only a question, never in a program. */
+#define HOST_VERB_SUMMON_ANY 255
+static int host_step_verb(const unsigned char *s)
+{
+    return s[0] == HOST_VERB_SUMMON && (s[86] & HOST_STEP_IGNORE) ? HOST_VERB_SUMMON_ANY : s[0];
+}
+
 /* A card verb can do something to the card. */
 static int host_verb_can(DuelAct *a, unsigned int p, int verb, const HostRef *r)
 {
@@ -894,6 +911,8 @@ static int host_verb_can(DuelAct *a, unsigned int p, int verb, const HostRef *r)
             return 0;
         }
         return r->zone == 0xE ? duel_grave_card_usable(p, r->p, r->i) != 0 : duel_card_dfac8(p, c->id, 0) != 0;
+    case HOST_VERB_SUMMON_ANY:
+        return card_is_monster(c->id) != 0;
     case HOST_VERB_LEVEL:
     case HOST_VERB_ATTRIBUTE:
     case HOST_VERB_RACE:
@@ -947,7 +966,7 @@ static int host_step_cards(DuelAct *a, unsigned int p, const unsigned char *s, c
     for (i = 0; i < n; i++) {
         HostRef *r = &host_offer[i];
 
-        if ((seen == 0 || !(seen[r->uid >> 3] >> (r->uid & 7) & 1)) && host_verb_fits(a, p, s[0] == HOST_VERB_SCRIPT && s[61] ? HOST_VERB_SUMMON : s[0], r)) {
+        if ((seen == 0 || !(seen[r->uid >> 3] >> (r->uid & 7) & 1)) && host_verb_fits(a, p, s[0] == HOST_VERB_SCRIPT && s[61] ? HOST_VERB_SUMMON : host_step_verb(s), r)) {
             host_offer[k++] = *r;
         }
     }
@@ -1368,6 +1387,9 @@ static int host_attack_on(void)
 /* Action k of g can do something now. */
 static int host_self_ref(DuelAct *a, HostRef *r);
 
+static int host_fuse_plain(const unsigned char *g, const unsigned char *s);
+static int host_fuse_ready(DuelAct *a, unsigned int p, const unsigned char *s);
+
 static int host_step_changes(DuelAct *a, unsigned int p, const unsigned char *g, const unsigned char *s)
 {
     const unsigned char *before = host_asked;
@@ -1396,7 +1418,7 @@ static int host_step_ready(DuelAct *a, DuelAct *b, unsigned int p, const unsigne
         }
         break;
     case HOST_VERB_FUSION:
-        return duel_088A6E5C(a, (int)b);
+        return host_fuse_plain(g, s) ? duel_088A6E5C(a, (int)b) : host_fuse_ready(a, p, s);
     case HOST_VERB_RITUAL:
         return duel_088B23AC(a, (int)b);
     case HOST_VERB_NEGATE:
@@ -1443,7 +1465,7 @@ static int host_step_ready(DuelAct *a, DuelAct *b, unsigned int p, const unsigne
     if (s[2] == HOST_PICK_SELF) {                  /* paying can move it: the hand and the Graveyard are looked at again then */
         HostRef self;
 
-        return s[0] != HOST_VERB_SUMMON || !host_from_pile(a) || (host_self_ref(a, &self) && host_verb_can(a, p, HOST_VERB_SUMMON, &self));
+        return s[0] != HOST_VERB_SUMMON || !host_from_pile(a) || (host_self_ref(a, &self) && host_verb_can(a, p, host_step_verb(s), &self));
     }
     if (s[0] == HOST_VERB_SCRIPT && s[3] > 1) {
         return host_step_cards(a, p, s, 0) >= s[3];
@@ -2359,7 +2381,309 @@ static int host_chosen_there(DuelAct *a, unsigned int p, const unsigned char *s,
     return !(host_run.seen[uid >> 3] >> (uid & 7) & 1) && host_find_uid(uid, r) &&
            (s[4] & (r->zone <= 4 ? HOST_ZONE_MONSTER : r->zone <= 10 ? HOST_ZONE_SPELL_TRAP : r->zone == 0xB ? HOST_ZONE_HAND : r->zone == 0xD ? HOST_ZONE_DECK :
                     r->zone == 0xE ? HOST_ZONE_GRAVEYARD : r->zone == 0xF ? HOST_ZONE_BANISHED : HOST_ZONE_EXTRA)) &&
-           host_verb_can(a, p, s[0], r);
+           host_verb_can(a, p, host_step_verb(s), r);
+}
+
+/* ---- a Fusion Summon with rules of its own: where the materials come from (byte 4), what becomes of them (byte 87: HOST_CONSUME_*), which
+   monsters it can bring (the filter at 16). One without them, and alone in its effect, is the game's (duel_088A6F00). */
+#define HOST_FUSE_MAX 8
+static struct {
+    int id, uid;                       /* the Fusion Monster */
+    int need, n;
+    unsigned short took[HOST_FUSE_MAX];
+    unsigned int deck;                 /* a bit for each that came from the Deck */
+} host_fuse;
+extern int duel_w_089149F0, duel_w_089149F4, duel_w_089149FC;
+extern unsigned int duel_w_089149F8;
+int duel_088A6300(int id);                                       /* how many materials */
+void duel_088A63F8(void);                                        /* which ones, into duel_chain.ids and after */
+int duel_088A6464(int id, int take);                             /* a card can be one of them; the same for a monster of the field */
+int duel_088A65EC(unsigned int p, int z, int take);
+int card_not_in_group_1a6f(int id);
+int card_not_in_group_1a53(int id);
+int duel_slot_immune(unsigned int p, int z, int opp);
+int duel_count_active(int id);
+void duel_088CAE24(unsigned int p, DuelCard *c, int a);          /* a material of the hand to the Graveyard, one of the Graveyard banished */
+void duel_088CB44C(unsigned int p, DuelCard *c, int a);
+void duel_wfmt_d(unsigned short *dst, int fmt, int n);
+void duel_088263A8(unsigned int p, DuelCard *c, int a, unsigned int b);
+/* What the game keeps about the Fusion Summon that is asked for: unk698 to the fifth of ids. */
+typedef struct HostFuseAsk { int asked[11]; } HostFuseAsk;
+#define HOST_FUSE_ASKED (*(HostFuseAsk *)((char *)&duel_chain + 0x698))
+
+static int host_fuse_plain(const unsigned char *g, const unsigned char *s)
+{
+    return g[2] == 1 && g[0] == HOST_WHEN_ACTIVATED && s[4] == (HOST_ZONE_HAND | HOST_ZONE_MONSTER) && s[87] == 0 && s[84] == 0 && host_filter_any(s + 16);
+}
+
+/* The game's questions about materials are now about monster id. */
+static int host_fuse_ask(int id)
+{
+    if (card_get_attribute_icon(id) != 3 || duel_card_protected(id, -1) || card_not_in_group_1a6f(id) == 0) {
+        return 0;
+    }
+    duel_w_089149E8 = id;
+    duel_w_089149F0 = duel_088A6300(id);
+    duel_w_089149F4 = 0;
+    duel_w_089149F8 = 0;
+    duel_w_089149FC = !card_not_in_group_1a53(id);
+    duel_088A63F8();
+    host_fuse.n = 0;
+    host_fuse.need = duel_w_089149F0;
+    return host_fuse.need > 0 && host_fuse.need <= HOST_FUSE_MAX;
+}
+
+/* take: it is one of them from now on. */
+static int host_fuse_fits(unsigned int p, const HostRef *r, int take)
+{
+    int id = host_ref_card(r)->id, i;
+
+    for (i = 0; i < host_fuse.n; i++) {
+        if (host_fuse.took[i] == r->uid) {
+            return 0;
+        }
+    }
+    if (!card_is_monster(id)) {
+        return 0;
+    }
+    if (r->zone <= 4) {
+        if (duel_field_protected(p, r->zone) || duel_slot_immune(p, r->zone, 0) || !duel_088A65EC(p, r->zone, 0)) {
+            return 0;
+        }
+    } else if (duel_card_protected(id, r->uid) || (r->zone == 0xE && !duel_088DFE24(p, p)) || !duel_088A6464(id, 0)) {
+        return 0;
+    }
+    /* with a full field the first one leaves a zone */
+    if (host_fuse.n == 0 && duel_count_free_monster_zones(p) == 0 && (r->zone > 4 || !duel_zone_usable(p, r->zone))) {
+        return 0;
+    }
+    if (take) {
+        if (r->zone <= 4) {
+            duel_088A65EC(p, r->zone, 1);
+        } else {
+            duel_088A6464(id, 1);
+        }
+        host_fuse.took[host_fuse.n++] = r->uid;
+    }
+    return 1;
+}
+
+/* The cards that can be the next material, into host_offer. */
+static int host_fuse_offer(DuelAct *a, unsigned int p, const unsigned char *s)
+{
+    static const unsigned char any[HOST_FILTER_BYTES] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xFF, 0, 0, 0xFF, 0xFF };
+    int n = host_collect(a, p, HOST_SIDE_SELF, s[4], any, 1, host_offer), i, k = 0;
+
+    for (i = 0; i < n; i++) {
+        if (host_fuse_fits(p, &host_offer[i], 0)) {
+            host_offer[k++] = host_offer[i];
+        }
+    }
+    return host_offered = k;
+}
+
+static int host_fuse_can(DuelAct *a, unsigned int p, const unsigned char *s, int id)
+{
+    if (!host_fuse_ask(id)) {
+        return 0;
+    }
+    while (host_fuse.n < host_fuse.need) {
+        if (host_fuse_offer(a, p, s) == 0 || !host_fuse_fits(p, &host_offer[0], 1)) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* The Fusion Monsters it can bring now, into host_offer. */
+static int host_fuse_list(DuelAct *a, unsigned int p, const unsigned char *s)
+{
+    static HostRef found[60];
+    int n = 0, i, count = duel.players[p & 1].n_18;
+
+    for (i = 0; i < count && i < 60; i++) {
+        found[n].p = p;
+        found[n].zone = 0xC;
+        found[n].i = i;
+        found[n].uid = CARD_UID(duel.players[p & 1].zone_c[i]);
+        n += host_filter(s + 16, &found[n], p, 1) && host_fuse_can(a, p, s, duel.players[p & 1].zone_c[i].id);
+    }
+    for (i = 0; i < n; i++) {
+        host_offer[i] = found[i];
+    }
+    return host_offered = n;
+}
+
+static int host_fuse_ready(DuelAct *a, unsigned int p, const unsigned char *s)
+{
+    HostFuseAsk before = HOST_FUSE_ASKED;       /* another Fusion Summon may be in the middle of its choices */
+    HostPicks picks = host_fusion;
+    int ok;
+
+    if (duel_phase_ok2(p) == 0 || duel_count_active(0x197A)) {
+        return 0;
+    }
+    ok = host_fuse_list(a, p, s) != 0;
+    HOST_FUSE_ASKED = before;
+    host_fusion = picks;
+    return ok;
+}
+
+/* The questions again, with the materials chosen until now. */
+static int host_fuse_again(unsigned int p)
+{
+    unsigned short took[HOST_FUSE_MAX];
+    HostRef r;
+    int n = host_fuse.n, i;
+
+    for (i = 0; i < n; i++) {
+        took[i] = host_fuse.took[i];
+    }
+    if (!host_fuse_ask(host_fuse.id)) {
+        return 0;
+    }
+    for (i = 0; i < n; i++) {
+        if (!host_find_uid(took[i], &r) || !host_fuse_fits(p, &r, 1)) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* Material k goes away. */
+static void host_fuse_consume(DuelAct *a, unsigned int p, int how, int k)
+{
+    unsigned char move[HOST_PROGRAM_STEP] = { 0 };
+    HostRef r;
+    DuelCard *c;
+
+    if (!host_find_uid(host_fuse.took[k], &r)) {
+        return;
+    }
+    c = host_ref_card(&r);
+    if (r.zone == 0xD) {
+        host_fuse.deck |= 1u << k;
+    } else {                                       /* the game shows it */
+        duel_cmd((p ? 0x8000 : 0) | 0x4C, r.zone, k, r.uid);
+    }
+    if (r.zone <= 10) {
+        duel_act_apply(a, 1u << (r.zone + (p & 1) * 16), how == HOST_CONSUME_BANISH ? 0xF : how == HOST_CONSUME_DECK ? 0xD : 0xE, HOST_AS_MATERIAL);
+    } else if (how == HOST_CONSUME_DECK) {
+        if (r.zone != 0xD) {
+            host_way_consume(p, r.uid, how);
+        }
+    } else if (r.zone == 0xE) {        /* from there they are always banished */
+        duel_088CB44C(p, c, HOST_AS_MATERIAL);
+        host_banished(c, 0);
+    } else if (r.zone == 0xB) {
+        if (how == HOST_CONSUME_BANISH) {
+            duel_088CACF0(p, c, HOST_AS_MATERIAL);
+        } else {
+            duel_088CAE24(p, c, HOST_AS_MATERIAL);
+        }
+    } else {
+        move[0] = how == HOST_CONSUME_BANISH ? HOST_VERB_BANISH : HOST_VERB_SEND;
+        host_apply_pile(a, p, move, &r);
+    }
+    if (r.zone == 0xD || how == HOST_CONSUME_DECK) {
+        host_run.shuffle |= 1u << p;
+    }
+}
+
+/* One step of it, 0 when it is over. */
+static int host_fuse_do(DuelAct *a, unsigned int p, const unsigned char *s)
+{
+    unsigned short text[256];
+    HostRef r;
+    int i, how = s[87] != 0 ? s[87] : HOST_CONSUME_GRAVEYARD;
+
+    switch (host_run.phase) {
+    case 0:
+        if (!host_fuse_ready(a, p, s)) {
+            return 0;
+        }
+        duel_0884ACD8(p, 0x5B);
+        host_run.phase = 1;
+        return 1;
+    case 1:
+        if (host_fuse_list(a, p, s) == 0) {
+            return 0;
+        }
+        duel_0884C588(p, 6, a->id, HOST_LIST_PICKS);
+        host_run.phase = 2;
+        return 1;
+    case 2:
+        host_fuse_list(a, p, s);
+        i = host_chosen();
+        if (i < 0) {
+            return 0;
+        }
+        host_fuse.uid = host_offer[i].uid;
+        host_fuse.id = host_ref_card(&host_offer[i])->id;
+        if (!host_fuse_ask(host_fuse.id)) {
+            return 0;
+        }
+        duel_wfmt_d(text, 0xC, host_fuse.need);
+        duel_0884ACD8(p, (int)text);
+        host_run.phase = 3;
+        return 1;
+    case 3:
+        if (!host_fuse_again(p) || host_fuse_offer(a, p, s) == 0) {
+            return 0;                              /* nothing has been given up yet */
+        }
+        duel_0884C588(p, 6, a->id, HOST_LIST_PICKS);
+        host_run.phase = 4;
+        return 1;
+    case 4:
+        if (!host_fuse_again(p)) {
+            return 0;
+        }
+        host_fuse_offer(a, p, s);
+        i = host_chosen();
+        if (i < 0 || !host_fuse_fits(p, &host_offer[i], 1)) {
+            return 0;
+        }
+        host_run.phase = host_fuse.n < host_fuse.need ? 3 : 5;
+        host_run.left = 0;
+        return 1;
+    case 5:
+        host_fuse.deck = 0;
+        for (i = 0; i < host_fuse.n; i++) {
+            if (host_find_uid(host_fuse.took[i], &r) && r.zone != 0xD) {
+                duel_cmd((p ? 0x8000 : 0) | 0x4B, r.zone, i, r.uid);
+            }
+        }
+        host_run.phase = 6;
+        return 1;
+    case 6:
+        if (host_run.left < host_fuse.n) {
+            host_fuse_consume(a, p, how, host_run.left++);
+            host_run.doing = 1;
+            return 1;
+        }
+        if (host_fuse.deck != 0) {                 /* those of the Deck are where they go: the game marks them, as for its own such card */
+            for (i = 0; i < host_fuse.n; i++) {
+                if (host_fuse.deck >> i & 1) {
+                    duel_cmd((p ? 0x8000 : 0) | 0x4C, 0x10, i, host_fuse.took[i]);
+                }
+            }
+            host_fuse.deck = 0;
+            return 1;
+        }
+        i = duel_c_find_uid(p, host_fuse.uid);
+        if (i >= 0 && duel_count_free_monster_zones(p) != 0) {
+            r.p = p;
+            r.zone = 0xC;
+            r.i = i;
+            r.uid = host_fuse.uid;
+            host_note_chosen(s, &r);               /* the next actions can be about it */
+            duel_cmd((p ? 0x8000 : 0) | 0x4D, host_fuse.id, host_fuse.uid, host_fuse.need);
+            duel_088263A8(p, &duel.players[p & 1].zone_c[i], 1, a->id << 16 | 1);
+        }
+        host_run.phase = 7;
+        return 1;
+    }
+    return 0;
 }
 
 /* The game's steps: 0x80 first, 0x7F while there is more to do. */
@@ -2457,7 +2781,13 @@ static int host_effect_do(DuelAct *a, int b)
     case HOST_VERB_NOTHING:
         break;
     case HOST_VERB_FUSION:
-        return duel_088A6F00(a, b);
+        if (host_fuse_plain(g, s)) {
+            return duel_088A6F00(a, b);
+        }
+        if (host_fuse_do(a, p, s) != 0) {
+            return 0x7F;
+        }
+        break;
     case HOST_VERB_RITUAL:
         return duel_088B2460(a);
     case HOST_VERB_NEGATE:

@@ -157,6 +157,7 @@
   "material_zone": {"text": "Where a material comes from", "items": {"hand": "", "monster": "Your field", "graveyard": ""}},
   "consume": {"text": "What happens to the materials", "items": {"send_to_graveyard": "", "banish": "", "shuffle_into_deck": ""}},
   "way_when": {"text": "Condition of a Special Summon", "items": {"no_own_monsters": "You control none", "only_opponent_monsters": "The opponent has one and you have none", "toon_world": "You control Toon World. Only in the game itself"}},
+  "fusion_zone": {"text": "Where a Fusion Summon can take materials", "items": {"monster": "Your Monster Zones", "hand": "", "deck": "", "graveyard": ""}},
   "recipe": {"text": "", "items": {"fusion": ""}},
   "counts_as": {"text": "", "items": {"special": ""}},
   "from_hand": {"text": "", "items": {"hand": ""}},
@@ -319,6 +320,7 @@
    {"name": "face", "type": "choice", "text": "Face-up or face-down.", "values": "face"},
    {"name": "position", "type": "choice", "text": "Battle position.", "values": "position"},
    {"name": "other", "type": "boolean", "text": "`true`: not this card itself.", "default": "false"},
+   {"name": "used_as_fusion_material", "type": "boolean", "text": "Only cards in the Graveyard or banished that went there for a Fusion Summon.", "default": "false"},
    {"name": "def_min", "type": "integer", "text": "At least this DEF.", "min": 0, "max": 10000},
    {"name": "def_max", "type": "integer", "text": "At most this DEF.", "min": 0, "max": 10000},
    {"name": "kinds", "type": "choice", "text": "Only these kinds of monster: one, or a list.", "values": "monster_kind"},
@@ -347,6 +349,7 @@
    {"name": "face", "type": "choice", "text": "Face-up or face-down.", "values": "face"},
    {"name": "position", "type": "choice", "text": "Battle position.", "values": "position"},
    {"name": "other", "type": "boolean", "text": "`true`: not this card itself.", "default": "false"},
+   {"name": "used_as_fusion_material", "type": "boolean", "text": "Only cards in the Graveyard or banished that went there for a Fusion Summon.", "default": "false"},
    {"name": "def_min", "type": "integer", "text": "At least this DEF.", "min": 0, "max": 10000},
    {"name": "def_max", "type": "integer", "text": "At most this DEF.", "min": 0, "max": 10000},
    {"name": "kinds", "type": "choice", "text": "Only these kinds of monster: one, or a list.", "values": "monster_kind"},
@@ -374,6 +377,7 @@
    {"name": "face", "type": "choice", "text": "Face-up or face-down.", "values": "face"},
    {"name": "position", "type": "choice", "text": "Battle position.", "values": "position"},
    {"name": "other", "type": "boolean", "text": "`true`: not this card itself.", "default": "false"},
+   {"name": "used_as_fusion_material", "type": "boolean", "text": "Only cards in the Graveyard or banished that went there for a Fusion Summon.", "default": "false"},
    {"name": "def_min", "type": "integer", "text": "At least this DEF.", "min": 0, "max": 10000},
    {"name": "def_max", "type": "integer", "text": "At most this DEF.", "min": 0, "max": 10000},
    {"name": "kinds", "type": "choice", "text": "Only these kinds of monster: one, or a list.", "values": "monster_kind"},
@@ -401,6 +405,7 @@
    {"name": "face", "type": "choice", "text": "Face-up or face-down.", "values": "face"},
    {"name": "position", "type": "choice", "text": "Battle position.", "values": "position"},
    {"name": "other", "type": "boolean", "text": "`true`: not this card itself.", "default": "false"},
+   {"name": "used_as_fusion_material", "type": "boolean", "text": "Only cards in the Graveyard or banished that went there for a Fusion Summon.", "default": "false"},
    {"name": "def_min", "type": "integer", "text": "At least this DEF.", "min": 0, "max": 10000},
    {"name": "def_max", "type": "integer", "text": "At most this DEF.", "min": 0, "max": 10000},
    {"name": "kinds", "type": "choice", "text": "Only these kinds of monster: one, or a list.", "values": "monster_kind"},
@@ -904,6 +909,7 @@
     },
     {"name": "to", "type": "choice", "text": "On whose field.", "values": "to_opponent", "default": "\"self\""},
     {"name": "position", "type": "choice", "text": "Without it the player chooses.", "values": "summon_position"},
+    {"name": "ignore_conditions", "type": "boolean", "text": "Any monster, also one that can only be Summoned in another way. It does not count as properly Summoned: after it has left the field it cannot come back without this.", "default": "false"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
@@ -1130,15 +1136,22 @@
    "name": "Action.fusion_summon",
    "kind": "function",
    "group": "Actions of the game",
-   "summary": "Fusion Summons 1 monster of the Extra Deck, with materials from the hand and the field.",
+   "summary": "Fusion Summons 1 monster of the Extra Deck. The next actions can use it as `chosen_cards`.",
    "returns": "Action",
    "takes": "table",
    "fields": [
+    {"name": "materials_from", "type": "choice", "values": "fusion_zone", "text": "Where the materials are: one zone, or a list. Those of the Graveyard are banished, unless they go to the Deck.", "default": "{ \"monster\", \"hand\" }"},
+    {"name": "consume", "type": "choice", "values": "consume", "text": "What happens to the materials.", "default": "\"send_to_graveyard\""},
+    {"name": "which", "type": "table", "table": "game filter", "text": "Which monsters it can bring."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
+    {
+     "card": "spell normal",
+     "lua": "-- Fusion Summon 1 Dragon with materials of the Deck or the Graveyard; it gains 500 ATK.\nreturn Effect.game {\n    when = \"activate\",\n    actions = {\n        Action.fusion_summon { materials_from = { \"deck\", \"graveyard\" }, which = { race = \"dragon\" } },\n        Action.atk { cards = \"chosen_cards\", amount = 500, lasts = \"while_on_field\" }\n    }\n}"
+    },
     {
      "card": "spell normal",
      "lua": "-- Fusion Summon 1 monster.\nreturn Effect.game {\n    when = \"activate\",\n    actions = {\n        Action.fusion_summon {}\n    }\n}"

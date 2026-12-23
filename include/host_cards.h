@@ -78,6 +78,11 @@ enum { HOST_SIDE_SELF, HOST_SIDE_OPPONENT, HOST_SIDE_BOTH };
 enum { HOST_ZONE_MONSTER = 1, HOST_ZONE_SPELL_TRAP = 2, HOST_ZONE_HAND = 4, HOST_ZONE_DECK = 8, HOST_ZONE_GRAVEYARD = 16, HOST_ZONE_BANISHED = 32, HOST_ZONE_EXTRA = 64,
        HOST_ZONE_COUNTERS = 128 /* only to count: the counters on the card itself */ };
 
+/* Byte 86 of an action. */
+#define HOST_STEP_IGNORE 1         /* a Special Summon that does not ask for the Summoning conditions: the monster is not properly Summoned */
+/* Byte 18 of a filter. */
+#define HOST_FILTER_MATERIAL 1     /* in the Graveyard or banished, where it went as a Fusion Material */
+
 /* Byte 60 of an action. */
 enum { HOST_STEP_IF_DID = 1 /* only when the action before did something */, HOST_STEP_KEEP = 2 /* negated but not destroyed */,
        HOST_STEP_TOP = 4, HOST_STEP_BOTTOM = 8 /* of the deck */, HOST_STEP_DEFENSE = 16, HOST_STEP_FACE_DOWN = 32,

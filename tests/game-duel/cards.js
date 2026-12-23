@@ -235,6 +235,16 @@ const more = [
   monster(1, 0, 4, prog("always", [{ verb: "immune", pick: "self", against: { side: "opponent", filter: { atk_max: 1100 } } }])),
   monster(1, 0, 4, prog("ignition", [{ verb: "forbid", side: "opponent", forbid: ["standby", "main_1", "main_2"] }])),
   monster(1, 0, 4, prog("standby", [{ verb: "gain_lp", n: 100 }])),
+  // the Summoning conditions are ignored; cards used as Fusion Material; Fusion Summons with rules of their own
+  { ...monster(1, 0, 4), head: [1, 0, 11, 4, 4, 1, 3, 0], list: [{ summon: "special", materials: [{ zone: "monster", count: 3 }] }] },
+  { ...monster(2, 3, 6), id: "t.dragon", list: [{ summon: "fusion", materials: [{ level_min: 2, count: 2 }] }, { summon: "contact", consume: "send_to_graveyard" }] },
+  { ...monster(2, 3, 6), head: [1, 0, 1, 2, 6, 2, 3, 0], list: [{ summon: "fusion", materials: [{ level_min: 2, count: 3 }] }] },
+  monster(1, 0, 4, prog("ignition", [{ verb: "summon", side: "self", from: ["hand", "extra", "graveyard"], ignore: true }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "summon", side: "self", from: ["hand", "extra", "graveyard"] }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "to_hand", side: "self", from: ["graveyard"], pick: "all", filter: { material: true } }])),
+  spell(0, prog("activate", [{ verb: "fusion", from: ["deck", "graveyard"], filter: { race: "beast" } }, { verb: "atk", pick: "chosen", n: 500, until: "field" }, { verb: "gain_lp", of: { card: "chosen", stat: "level" }, n: 100 }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "fusion", from: ["hand", "monster"], consume: "deck", filter: { race: "dragon" } }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "fusion", from: ["hand", "monster"], consume: "banish" }])),
 ];
 more.forEach(({ head, list, token, id, ability, archetypes = [] }) => {
   const type = ["", "monster", "spell", "trap"][head[0]], subtype = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]];
