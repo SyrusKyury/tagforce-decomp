@@ -1,5 +1,8 @@
 """Offline regression tests for feature planning and issue automation."""
+import base64
+import contextlib
 import copy
+import io
 import unittest
 
 import feature_workflow as f
@@ -24,9 +27,13 @@ class FakeGitHub:
     def __init__(self):
         self.issues = [issue(123, "Feature: Example", ls=("feature-request",), user="proposer")]
         self.labels = []
+        self.pulls = []
+        self.files = {}               # merge commit -> WORKPACKAGES.csv
         self.calls = []
 
     def pages(self, path):
+        if path.startswith("/pulls?"):
+            return iter(copy.deepcopy(self.pulls))
         return iter(copy.deepcopy(self.labels if path == "/labels" else self.issues))
 
     def call(self, method, path, body=None):
@@ -38,6 +45,11 @@ class FakeGitHub:
             created = issue(max(i["number"] for i in self.issues) + 1, body["title"], body["body"], body["labels"], assigned=body.get("assignees", ()))
             self.issues.append(created)
             return copy.deepcopy(created)
+        if path.startswith("/contents/"):
+            commit = path.partition("?ref=")[2]
+            if commit not in self.files:
+                raise f.PlanError(f"GitHub GET {path}: HTTP 404")
+            return {"content": base64.encodebytes(self.files[commit].encode()).decode()}
         number = int(path.split("/")[2])
         selected = next(i for i in self.issues if i["number"] == number)
         if method == "GET":
@@ -180,11 +192,26 @@ class LifecycleTests(unittest.TestCase):
         self.sync({"issue": {"number": self.task(task)["number"]},
                    "comment": {"body": command, "user": {"login": user}}})
 
-    def merge(self, task, user, contract=None):
+    def pull(self, task, user, contract=None, plan=CSV, merged=True):
+        """A closed PR as the list of pull requests shows it, not yet seen by the workflow."""
+        number = 1000 + len(self.api.pulls)
         contract = contract or f.issue_contract(self.task(task))
-        self.sync({"pull_request": {"merged": True, "head": {"ref": f"feature/{task}"},
-                                   "user": {"login": user},
-                                   "body": f"Feature task: {task}\nTask issue: #{self.task(task)['number']}\nTask contract: {contract}"}})
+        self.api.files[f"sha{number}"] = plan
+        self.api.pulls.insert(0, {
+            "number": number, "head": {"ref": f"feature/{task}"}, "user": {"login": user},
+            "merged_at": f"2026-12-23T00:00:{number - 1000:02d}Z" if merged else None, "merge_commit_sha": f"sha{number}",
+            "body": f"Feature task: {task}\nTask issue: #{self.task(task)['number']}\nTask contract: {contract}"})
+        return self.api.pulls[0]
+
+    def merge(self, task, user, contract=None, plan=CSV):
+        """Merges a PR and runs the workflow. Returns its warnings."""
+        self.pull(task, user, contract, plan)
+        return self.output()
+
+    def output(self):
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.sync()
+        return out.getvalue()
 
     def test_complete_lifecycle_idempotent_and_dependencies(self):
         self.sync()
@@ -252,9 +279,54 @@ class LifecycleTests(unittest.TestCase):
         self.sync()
         self.assertNotIn("feature-accepted", f.labels(self.api.issues[0]))
         self.comment(A, "alice", "/claim")
-        with self.assertRaises(f.PlanError):
-            self.merge(A, "bob")
+        self.assertIn("author not assigned", self.merge(A, "bob"))
         self.assertNotIn("feature-task-accepted", f.labels(self.task(A)))
+        # and it does not stand in the way of the right one
+        self.merge(A, "alice")
+        self.assertIn("feature-task-accepted", f.labels(self.task(A)))
+
+    def test_missed_runs_are_made_good(self):
+        self.approve()
+        self.sync()
+        self.comment(A, "alice", "/claim")
+        self.pull(A, "alice", merged=False)
+        self.assertEqual(self.output(), "")
+        self.assertNotIn("feature-task-accepted", f.labels(self.task(A)))
+        # two merges before any run: B was assigned by hand, and its PR comes first in the list
+        self.pull(A, "alice")
+        self.task(B)["assignees"] = [{"login": "bob"}]
+        self.pull(B, "bob")
+        self.assertEqual(self.output(), "")
+        for task in (A, B):
+            self.assertIn("feature-task-accepted", f.labels(self.task(task)))
+            self.assertEqual(self.task(task)["state"], "closed")
+        self.assertIn("feature-review", f.labels(self.api.issues[0]))
+
+    def test_merge_before_dependency_is_not_accepted(self):
+        self.approve()
+        self.sync()
+        self.task(B)["assignees"] = [{"login": "bob"}]
+        self.assertIn("before dependencies", self.merge(B, "bob"))
+        self.assertNotIn("feature-task-accepted", f.labels(self.task(B)))
+
+    def test_released_task_is_not_accepted_again(self):
+        self.approve()
+        self.sync()
+        self.comment(A, "alice", "/claim")
+        self.merge(A, "alice")
+        # the maintainer takes the acceptance back: label, state and assignment
+        self.task(A).update(state="open", labels=[{"name": "feature-task"}], assignees=[])
+        self.assertEqual(self.output(), "")
+        self.assertIn("feature-task-ready", f.labels(self.task(A)))
+
+    def test_command_is_the_first_line(self):
+        self.approve()
+        self.sync()
+        for text in ("please /claim", "/claimed", "", "\n", "> /claim\nno"):
+            self.comment(A, "alice", text)
+            self.assertFalse(f.assignees(self.task(A)), text)
+        self.comment(A, "alice", "/claim\r\n\r\n---\r\n_Signature_")
+        self.assertEqual(f.assignees(self.task(A)), {"alice"})
 
     def test_closed_without_acceptance_does_not_unlock(self):
         self.approve()
@@ -306,10 +378,14 @@ class LifecycleTests(unittest.TestCase):
         self.assertIn("feature-task-blocked", f.labels(self.task(B)))
         self.assertNotIn("feature-accepted", f.labels(self.api.issues[0]))
         self.assertEqual(f.assignees(self.task(A)), {"alice"})
-        with self.assertRaisesRegex(f.PlanError, "stale"):
-            self.merge(A, "alice", old_contract)
-        self.merge(A, "alice")
-        self.merge(B, "bob")
+        text = CSV.replace("R01,Fixture", "Updated R01,Fixture")
+        self.assertIn("stale", self.merge(A, "alice", old_contract, text))
+        # the first PR, edited after its merge to name the new contract, was still built on the old plan
+        self.api.pulls[-1]["body"] = self.api.pulls[-1]["body"].replace(old_contract, f.issue_contract(self.task(A)))
+        self.assertIn("stale", self.output())
+        self.assertNotIn("feature-task-accepted", f.labels(self.task(A)))
+        self.merge(A, "alice", plan=text)
+        self.merge(B, "bob", plan=text)
         self.assertIn("feature-review", f.labels(self.api.issues[0]))
         count = len(self.api.calls)
         self.sync()
@@ -317,14 +393,10 @@ class LifecycleTests(unittest.TestCase):
 
     def test_stale_merge_during_revision_cannot_restore_acceptance(self):
         self.accept_both()
-        token = f.issue_contract(self.task(B))
-        number = self.task(B)["number"]
         revised = {FEATURE: f.parse_plan(FEATURE, CSV.replace("R01,Fixture", "Changed,Fixture"))}
-        event = {"pull_request": {"merged": True, "head": {"ref": f"feature/{B}"},
-                 "user": {"login": "bob"},
-                 "body": f"Feature task: {B}\nTask issue: #{number}\nTask contract: {token}"}}
-        with self.assertRaises(f.PlanError):
-            self.sync(event, revised)
+        self.pull(B, "bob")
+        self.plans = revised
+        self.assertIn("stale", self.output())
         self.assertIn("feature-task-blocked", f.labels(self.task(B)))
         self.assertEqual(self.task(B)["state"], "open")
         self.assertIn("feature-implementation", f.labels(self.api.issues[0]))
