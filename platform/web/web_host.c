@@ -16,6 +16,7 @@
 #include <stdarg.h>
 #include <unistd.h>
 #include <GLES3/gl3.h>
+#include "host_pointer.h"
 
 extern int ge_rs;   /* ge.c: render scale of the FBOs */
 int __wrap_main(void);
@@ -271,6 +272,14 @@ extern unsigned int frame_no, host_pad_polls;   /* ge.c, kernel.c */
 EMSCRIPTEN_KEEPALIVE unsigned int web_frames(void) { return frame_no; }
 EMSCRIPTEN_KEEPALIVE unsigned int web_pad_polls(void) { return host_pad_polls; }
 EMSCRIPTEN_KEEPALIVE void web_set_pad(unsigned int mask) { pad = mask; }
+/* The mouse, from ui/lib/mouse.js on the browser's main thread, the only one that posts. px, py: position in a box of w x h that the
+   picture fills. button: HOST_POINTER_*. hint: HOST_HINT_*, what the pointer should look like. */
+EMSCRIPTEN_KEEPALIVE void web_pointer_move(int px, int py, int w, int h) { host_pointer_post_move(px, py, w, h); }
+EMSCRIPTEN_KEEPALIVE void web_pointer_button(int button, int down) { host_pointer_post_button(button, down); }
+EMSCRIPTEN_KEEPALIVE void web_pointer_wheel(int steps) { host_pointer_post_wheel(steps); }
+EMSCRIPTEN_KEEPALIVE void web_pointer_leave(void) { host_pointer_post_leave(); }
+EMSCRIPTEN_KEEPALIVE void web_pointer_enable(int on) { host_pointer_enable(on); }
+EMSCRIPTEN_KEEPALIVE int web_pointer_hint(void) { return host_pointer_shown(); }
 unsigned short *host_original_name(int id);      /* cards.c */
 /* The name of a card of the disc (UTF-16), for the list of numbers of the Cards menu; the text never changes after it is loaded. */
 EMSCRIPTEN_KEEPALIVE unsigned short *web_card_name(int id) { return host_original_name(id); }

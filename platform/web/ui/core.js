@@ -270,11 +270,27 @@ if (!self.crossOriginIsolated) TF.log('Not cross-origin isolated: threads need t
 if (navigator.userAgentData) document.documentElement.classList.add('lg');
 
 // While the game runs the bars hide; the pointer in the top or bottom band of the screen (or a key press on a control) shows them.
+// When the game has the mouse (TF.mouse) that band is part of the game: only resting at the very edge shows a bar, never a press or a
+// drag, and it goes as soon as the pointer is off it.
 {
-  const stage = $('stage'), EDGE = 72;
-  let t = 0;
+  const stage = $('stage'), EDGE = 72, REST_EDGE = 3, REST_MS = 350;
+  let t = 0, resting = 0, restAt = '';
+  const show = (v) => { clearTimeout(t); t = 0; if (v) document.body.dataset.reveal = v; else delete document.body.dataset.reveal; };
+  const forget = () => { clearTimeout(resting); resting = 0; restAt = ''; };
+  function game(e) {
+    const r = stage.getBoundingClientRect(), y = e.clientY - r.top, shown = document.body.dataset.reveal || '';
+    const box = shown && (shown === 'top' ? $('menus').closest('.bar') : $('quick')).getBoundingClientRect();
+    if (shown && !(shown === 'top' ? e.clientY < box.bottom + 8 : e.clientY > box.top - 8)) show('');
+    const edge = y < REST_EDGE ? 'top' : r.height - y <= REST_EDGE ? 'bottom' : '';
+    if (!edge || e.buttons) return forget();
+    if (edge === restAt) return;
+    forget(); restAt = edge;
+    resting = setTimeout(() => { show(edge); forget(); }, REST_MS);
+  }
   const reveal = (v) => { clearTimeout(t); if (v) { document.body.dataset.reveal = v; } else t = setTimeout(() => { delete document.body.dataset.reveal; }, 900); };
+  stage.addEventListener('pointerdown', forget);
   stage.addEventListener('pointermove', (e) => {
+    if (TF.mouse && TF.mouse.on) return game(e);
     const r = stage.getBoundingClientRect(), y = e.clientY - r.top;
     const bar = $('menus').closest('.bar').getBoundingClientRect(), dock = $('quick').getBoundingClientRect();
     const shown = document.body.dataset.reveal || '';
@@ -282,7 +298,7 @@ if (navigator.userAgentData) document.documentElement.classList.add('lg');
     const bottom = r.height - y < EDGE + 20 || (shown.includes('bottom') && e.clientY > dock.top - 24);
     reveal([top && 'top', bottom && 'bottom'].filter(Boolean).join(' '));
   });
-  stage.addEventListener('pointerleave', () => reveal(''));
+  stage.addEventListener('pointerleave', () => { forget(); reveal(''); });
 }
 
 // Console window: toggled from the Tools menu, dragged by its title bar, kept inside the stage.
