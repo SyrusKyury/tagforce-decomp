@@ -47,7 +47,7 @@ const cards = recipes.map((list, slot) => {
   const scripts = list.map((r, i) => ["effect-" + "ab"[i] + ".lua", new TextEncoder().encode(W.build(W.normalize({ type: "monster" }, r)))]);
   const card = { id: "t." + slot, name: "Card " + slot, description: "", head: [1, 0, 11, 4, 4, 0, 0, 0], atk: 1000, def: 1000, scripts };
   const found = GC.effects(card);
-  if (found.problems.length || found.words.length + (found.rules ? list.filter((r) => W.rulesOf(r).length).length : 0) !== list.length) { throw new Error(slot + ": " + found.problems.join()); }
+  if (found.problems.length || found.programs.length + (found.rules ? list.filter((r) => W.rulesOf(r).length).length : 0) !== list.length) { throw new Error(slot + ": " + found.problems.join()); }
   return { slot, card, picture: plain(78, 78), strip: plain(96, 12), medium: plain(64, 64), small: plain(22, 30) };
 });
 cards.push({ ...cards[8], slot: cards.length, card: { ...cards[8].card, id: "t.33" }, like: LIKE });
@@ -56,6 +56,7 @@ cards.push({ ...cards[8], slot: cards.length, card: { ...cards[8].card, id: "t.3
 const monster = (kinds, limits, level, ...list) => ({ head: [1, 0, 11, 4, level, kinds, limits, 0], list });
 const spell = (subtype, ...list) => ({ head: [2, subtype, 0, 0, 0, 0, 0, 0], list });
 const trap = (subtype, ...list) => ({ head: [3, subtype, 0, 0, 0, 0, 0, 0], list });
+const prog = (timing, steps, rest = {}) => ({ program: 1, timing, do: steps, ...rest });
 const more = [
   monster(1, 3, 4, { summon: "special", materials: [{ zone: "graveyard", race: "dragon" }, { zone: "graveyard", attribute: "fire" }], consume: "banish" }),
   monster(1, 1, 8, { summon: "special", materials: [{ zone: "monster", count: 2 }], consume: "send_to_graveyard" }),
@@ -95,6 +96,42 @@ const more = [
   monster(1, 0, 4, { rules: ["unaffected_by_traps"] }),
   monster(1, 0, 4, { rules: ["cannot_change_control"] }),
   monster(1, 0, 4, { rules: ["no_battle_damage"] }),
+  // programs: several actions, conditions, costs and filters
+  monster(1, 0, 4, prog("normal_summon", [{ verb: "damage", side: "opponent", n: 300 }, { verb: "draw", side: "self", n: 1 }, { verb: "gain_lp", side: "self", n: 200 }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "damage", side: "both", n: 500 }], { if: { kind: "count", side: "opponent", from: ["monster"], cmp: "at_least", n: 2 } })),
+  monster(1, 0, 4, prog("ignition", [{ verb: "destroy", side: "both", from: ["monster"], pick: "all", filter: { atk_min: 1100 } }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "destroy", side: "opponent", from: ["monster", "spell_trap"], pick: "choose", count: 2 }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "mill", side: "opponent", n: 3 }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "banish", side: "opponent", from: ["graveyard"], pick: "choose", count: 2 }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "to_deck", side: "self", from: ["graveyard"], pick: "all", filter: { card: "monster" } }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "send", side: "opponent", from: ["hand"], pick: "random", count: 1 }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "to_hand", side: "self", from: ["graveyard"], pick: "choose", count: 1, filter: { card: "monster" } }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "summon", side: "self", from: ["deck"], pick: "choose", count: 2 }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "position", side: "opponent", from: ["monster"], pick: "all" }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "face_down", side: "opponent", from: ["monster"], pick: "choose", count: 1 }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "face_up", side: "opponent", from: ["monster"], pick: "all" }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "control", side: "opponent", from: ["monster"], pick: "choose", count: 1 }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "atk", side: "opponent", from: ["monster"], pick: "all", n: -300 }])),
+  monster(1, 0, 4, prog("always", [{ verb: "atk", side: "opponent", from: ["monster"], pick: "all", n: -300 },
+    { verb: "atk", pick: "self", n: 100, per: { side: "both", from: ["graveyard"], filter: { card: "monster" } } }])),
+  monster(1, 0, 4, prog("always", [{ verb: "rule", side: "self", from: ["monster"], pick: "all", rules: ["not_targeted"], filter: { atk_min: 1100 } }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "draw", side: "self", n: 1 }], { cost: { kind: "banish_grave", n: 2, filter: { card: "monster" } } })),
+  monster(1, 0, 4, prog("ignition", [{ verb: "draw", side: "self", n: 1 }], { cost: { kind: "send_field", n: 1 } })),
+  monster(1, 0, 4, prog("ignition", [{ verb: "draw", side: "self", n: 2 }], { cost: { kind: "tribute", n: 1, filter: { atk_min: 1100 } } })),
+  monster(1, 0, 4, prog("discarded", [{ verb: "gain_lp", side: "self", n: 400 }])),
+  monster(1, 0, 4, prog("milled", [{ verb: "gain_lp", side: "self", n: 600 }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "destroy", side: "opponent", from: ["monster"], pick: "all", filter: { position: "attack" } }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "banish", side: "opponent", from: ["monster"], pick: "all" }, { verb: "damage", side: "opponent", n: 100, per: { side: "opponent", from: ["banished"] } }])),
+  monster(1, 0, 4, prog("destroyed", [{ verb: "gain_lp", side: "self", n: 300 }])),
+  monster(1, 0, 4, prog("destroyed_effect", [{ verb: "gain_lp", side: "self", n: 700 }])),
+  monster(1, 0, 4, prog("end_phase", [{ verb: "gain_lp", side: "self", n: 100 }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "atk", pick: "self", n: 500, until: "field" }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "damage", side: "opponent", n: 1000 }], { chance: { kind: "coin" } })),
+  monster(1, 0, 4, prog("ignition", [{ verb: "damage", side: "opponent", n: 1000 }], { chance: { kind: "die", min: 4 } })),
+  monster(1, 0, 4, prog("ignition", [{ verb: "rule", side: "self", from: ["monster"], pick: "all", rules: ["piercing", "not_destroyed_by_battle"] }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "atk", side: "opponent", from: ["monster"], pick: "all", mode: "set", n: 0 }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "atk", pick: "self", mode: "double" }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "atk", side: "opponent", from: ["monster"], pick: "all", mode: "half" }])),
 ];
 more.forEach(({ head, list, archetypes = [] }) => {
   const type = ["", "monster", "spell", "trap"][head[0]], subtype = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]];

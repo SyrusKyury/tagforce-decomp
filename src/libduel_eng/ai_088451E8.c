@@ -2,6 +2,10 @@
 // @rodata 0x08907F54-0x08907F70
 /* Computer player: step machine of the end phase (check tables, cards that pay or keep a cost, end-of-turn effects). */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+int duel_0884F30C(unsigned int code, int uid, int arg);
+#endif
 
 typedef int (*DuelAiCheck)(unsigned int p);
 
@@ -112,6 +116,18 @@ int duel_088451E8(void)
             }
             duel_w_08919608 = 0;
         }
+#ifndef __MWERKS__
+        host_end_phase = 1; /* the player's own cards, include/host_effects.h */
+        for (; duel_w_08919608 < 5; duel_w_08919608++) {
+            z = duel_w_08919608;
+            id = duel.players[me].field[z].card.id;
+            if (SLOT_ACTIVE(&duel.players[me].field[z]) && host_card_effect(id, HOST_MOMENT_STANDBY) != 0 &&
+                duel_0884F30C((p << 31 & 0x80000000) | 0xA200000 | (z << 16 & 0x1F0000) | id, CARD_UID(duel.players[me].field[z].card), 0) != 0) {
+                duel_w_08919608++;
+                return 0;
+            }
+        }
+#endif
         duel_w_08919600++;
         return 0;
     case 2:

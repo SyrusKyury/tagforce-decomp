@@ -193,7 +193,14 @@
   .rules fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 10px; }
   .rules legend { padding: 0; margin-bottom: 10px; font-weight: 500; }
   .rules label.check { align-items: start; line-height: 20px; } .rules input { margin-top: 2px; }
-  .material-row { display: grid; gap: 12px; padding: 12px 16px 16px; background: var(--muted); border-radius: var(--radius-md); container-type: inline-size; }
+  .genres { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px 16px; }
+  .ticks { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .ticks legend { padding: 0; margin-bottom: 4px; font-weight: 500; }
+  .filter { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); padding: 8px 12px; container-type: inline-size; }
+  .filter > summary { cursor: pointer; min-height: 24px; overflow-wrap: anywhere; }
+  .filter[open] > :not(summary) { margin-top: 12px; }
+  .sentence { padding: 10px 12px; border-left: 3px solid var(--ring); background: var(--muted); border-radius: var(--radius-sm); overflow-wrap: anywhere; }
+  .material-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px 16px 16px; background: var(--muted); border-radius: var(--radius-md); container-type: inline-size; }
   .material-row > header { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
   .material-row > header button { margin-right: -8px; }
   .material-row > header button:hover { background: var(--card); }
@@ -282,6 +289,11 @@
         <section class="panel">
           <header><div><h3>Effects</h3><p>What the card does, and when.</p></div><button id="e-add" type="button">Add an effect</button></header>
           <ul id="e-scripts" class="scripts"></ul>
+        </section>
+        <section class="panel" id="e-genres-box">
+          <header><div><h3>Deck editor filters</h3><p>What the deck editor of the game finds this card under. They change no rule.</p></div><button type="button" id="e-genres-suggest">Suggest from the effects</button></header>
+          <div id="e-genres" class="genres"></div>
+          <p class="help" id="e-genres-note"></p>
         </section>
         <section class="panel">
           <details id="e-more"><summary>Advanced</summary>

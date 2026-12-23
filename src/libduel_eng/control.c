@@ -67,6 +67,14 @@ unsigned int duel_field_controller(unsigned int p, int z, int arg)
             if (card_get_special_group(src) == 1 && (duel_count_active(0x148E) || duel_count_active(0x14DA))) {
                 break;
             }
+#ifndef __MWERKS__
+            if (host_card_slot(src) >= 0) { /* the player's own cards, include/host_effects.h */
+                if (ef->arg & 2) {
+                    cur = ef->arg & 1;
+                }
+                break;
+            }
+#endif
             switch (src) {
             case 0x11CF:
             case 0x1227:

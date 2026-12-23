@@ -130,6 +130,50 @@
     "ultra"
    ]
   },
+  "filters": {
+   "type": "array",
+   "item": {
+    "type": "string",
+    "enum": [
+     "banish",
+     "destroy_spell_trap",
+     "destroy_monster",
+     "deck_destruction",
+     "hand_destruction",
+     "lv",
+     "toon",
+     "spirit",
+     "union",
+     "fusion_material",
+     "token",
+     "flip",
+     "position",
+     "control",
+     "negate",
+     "attribute",
+     "type",
+     "return",
+     "draw",
+     "search",
+     "recover",
+     "stat_change",
+     "piercing",
+     "indestructible",
+     "attack_restriction",
+     "direct_attack",
+     "multiple_attacks",
+     "damage",
+     "lp_recovery",
+     "spell_counter",
+     "chance",
+     "special_summon",
+     "summon_restriction",
+     "original"
+    ]
+   },
+   "maxItems": 34,
+   "unique": true
+  },
   "abilities": {
    "type": "array",
    "item": {

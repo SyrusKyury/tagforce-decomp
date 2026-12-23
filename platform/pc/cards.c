@@ -33,7 +33,7 @@ void __libc_free(void *);
 #define MEDIUM_BYTES 2048
 #define ATLAS_BYTES (0x80 + 512 * 256 * 2)
 #define HEADER_BYTES 16
-#define RECORD_BYTES 120            /* at 24 four effects: word and cost; at 56 how it is Summoned: platform/web/ui/lib/game_cards.js */
+#define RECORD_BYTES 128            /* at 24 four effects, at 56 how it is Summoned: platform/web/ui/lib/game_cards.js */
 #define MATERIALS_MAX 5
 #define ARCHETYPES 32
 #define ARCHETYPE_NAME_MAX 33
@@ -89,34 +89,91 @@ static int block_ok(u32 off, u32 bytes, u32 size)
     return off >= HEADER_BYTES && (off & 15) == 0 && off <= size && size - off >= bytes;
 }
 
-static int effect_ok(u32 e, u32 cost, int spell)
+static int filter_ok(const u8 *f)
 {
-    u32 when = HOST_EFFECT_WHEN(e), action = HOST_EFFECT_ACTION(e), n = HOST_COST_AMOUNT(cost);
+    return f[0] <= 63 && f[1] <= 7 && f[2] <= 24 && f[3] < 128 && f[4] <= 12 && f[5] <= 12 && f[6] <= ARCHETYPES
+        && (rd16(f + 16) <= HOST_CARDS_MAX || (rd16(f + 16) >= FIRST_ID && rd16(f + 16) < GAME_ID_END) || rd16(f + 16) == 0xFFFF);
+}
 
-    if (e == 0)
-        return cost == 0;
-    if (when == HOST_WHEN_BORROWED)
-        return (e & 0xFFF0) == 0 && HOST_EFFECT_AMOUNT(e) >= FIRST_ID && HOST_EFFECT_AMOUNT(e) < GAME_ID_END && cost == 0;
-    if (HOST_EFFECT_QUICK(e) && when != HOST_WHEN_MANUAL)
+/* The zones an action can take cards from, 0 = it takes none. */
+static int verb_zones(int verb)
+{
+    static const u8 zones[HOST_VERB_RULE + 1] = { 0, 0, 0, 0, 0,
+        HOST_ZONE_MONSTER | HOST_ZONE_SPELL_TRAP, /* destroy */
+        HOST_ZONE_MONSTER | HOST_ZONE_SPELL_TRAP | HOST_ZONE_HAND | HOST_ZONE_GRAVEYARD | HOST_ZONE_DECK, /* banish */
+        HOST_ZONE_MONSTER | HOST_ZONE_SPELL_TRAP | HOST_ZONE_HAND | HOST_ZONE_DECK, /* send */
+        HOST_ZONE_MONSTER | HOST_ZONE_SPELL_TRAP | HOST_ZONE_GRAVEYARD | HOST_ZONE_DECK | HOST_ZONE_BANISHED, /* to the hand */
+        HOST_ZONE_MONSTER | HOST_ZONE_SPELL_TRAP | HOST_ZONE_HAND | HOST_ZONE_GRAVEYARD | HOST_ZONE_BANISHED, /* to the deck */
+        HOST_ZONE_HAND | HOST_ZONE_DECK | HOST_ZONE_GRAVEYARD | HOST_ZONE_BANISHED, /* Special Summon */
+        HOST_ZONE_MONSTER, HOST_ZONE_MONSTER, HOST_ZONE_MONSTER, HOST_ZONE_MONSTER, HOST_ZONE_MONSTER, HOST_ZONE_MONSTER,
+        0, 0, 0, HOST_ZONE_MONSTER };
+
+    return zones[verb];
+}
+
+int host_end_phase;
+
+static int step_ok(const u8 *s, int when)
+{
+    int verb = s[0], pick = s[2], zones = verb_zones(verb);
+    int passive = when == HOST_WHEN_ALWAYS || when == HOST_WHEN_EQUIPPED;
+    int amount = (short)rd16(s + 8);
+
+    if (verb < 1 || verb > HOST_VERB_RULE || s[1] > HOST_SIDE_BOTH || pick > HOST_PICK_EQUIPPED || s[3] > 5 || s[5] > HOST_SIDE_BOTH || s[6] > 63
+        || s[7] > 7 || (s[4] & ~zones) != 0 || rd32(s + 12) >> HOST_RULES != 0 || !filter_ok(s + 16) || !filter_ok(s + 36) || amount < -10000 || amount > 10000)
         return 0;
-    if (when != HOST_WHEN_ALWAYS && spell != (when >= HOST_WHEN_ACTIVATED))
+    if (passive)
+        return (verb == HOST_VERB_ATK || verb == HOST_VERB_DEF || verb == HOST_VERB_RULE)
+            && (when == HOST_WHEN_EQUIPPED ? pick == HOST_PICK_EQUIPPED : pick == HOST_PICK_SELF || pick == HOST_PICK_ALL)
+            && (verb == HOST_VERB_RULE ? rd32(s + 12) != 0 : amount != 0);
+    if (verb == HOST_VERB_RULE && rd32(s + 12) == 0)
         return 0;
-    if (when < 1 || when > HOST_WHEN_EQUIPPED || action < 1 || action > HOST_ACTION_RITUAL || HOST_EFFECT_PER(e) > HOST_PER_THEIR_FIELD
-        || HOST_EFFECT_AMOUNT(e) < 1 || HOST_EFFECT_AMOUNT(e) > 10000)
+    if ((verb == HOST_VERB_NEGATE && when != HOST_WHEN_THEY_ACTIVATE)
+        || ((verb == HOST_VERB_FUSION || verb == HOST_VERB_RITUAL) && when != HOST_WHEN_ACTIVATED))
         return 0;
-    switch (HOST_COST_KIND(cost)) {
-    case HOST_COST_NONE: if (n != 0) return 0; break;
-    case HOST_COST_LIFE: if (n < 1 || n > 10000) return 0; break;
-    case HOST_COST_DISCARD: if (n < 1 || n > 10) return 0; break;
-    case HOST_COST_TRIBUTE: if (n != 0 || when != HOST_WHEN_MANUAL) return 0; break;
-    default: return 0;
-    }
-    if (when == HOST_WHEN_ALWAYS || when == HOST_WHEN_EQUIPPED)
-        return cost == 0 && (action == HOST_ACTION_ATK || action == HOST_ACTION_DEF || action == HOST_ACTION_ALL_ATK || action == HOST_ACTION_ALL_DEF);
-    if (action == HOST_ACTION_ATK || action == HOST_ACTION_DEF || (action >= HOST_ACTION_ALL_ATK && action < HOST_ACTION_DESTROY_ATTACKER))
+    if (verb >= HOST_VERB_DAMAGE && verb <= HOST_VERB_MILL)
+        return amount > 0;
+    if ((verb == HOST_VERB_ATK || verb == HOST_VERB_DEF) && amount == 0 && s[7] >> 1 == 0)
         return 0;
-    return (action != HOST_ACTION_DESTROY_ATTACKER || when == HOST_WHEN_THEY_ATTACK) && (action != HOST_ACTION_DESTROY_SUMMONED || when == HOST_WHEN_THEY_SUMMON)
-        && (action != HOST_ACTION_NEGATE || when == HOST_WHEN_THEY_ACTIVATE) && (action < HOST_ACTION_FUSION || when == HOST_WHEN_ACTIVATED);
+    if (zones == 0)
+        return 1;
+    if (pick == HOST_PICK_CULPRIT)
+        return when == HOST_WHEN_THEY_ATTACK || when == HOST_WHEN_THEY_SUMMON;
+    if (pick == HOST_PICK_CHOOSE || pick == HOST_PICK_RANDOM)
+        return s[3] >= 1 && s[4] != 0;
+    return pick == HOST_PICK_ALL ? s[4] != 0 : pick == HOST_PICK_SELF;
+}
+
+static int program_ok(u32 off, u32 size, int spell)
+{
+    const u8 *g;
+    int when, i, n;
+
+    if (off == 0)
+        return 1;
+    if (off < HEADER_BYTES || off & 3 || off > size || size - off < HOST_PROGRAM_HEAD)
+        return 0;
+    g = file + off;
+    when = g[0];
+    n = g[2];
+    if (when < 1 || when > HOST_WHEN_END_PHASE || when == HOST_WHEN_BORROWED || g[1] > 3 || n < 1 || n > HOST_PROGRAM_STEPS
+        || size - off < (u32)(HOST_PROGRAM_HEAD + n * HOST_PROGRAM_STEP) || g[3] > HOST_COST_SEND_FIELD || g[6] > HOST_IF_LIFE || g[7] > HOST_SIDE_BOTH
+        || g[8] > 1 || g[9] > 63 || g[12] > 2 || g[13] > 6 || !filter_ok(g + 16) || !filter_ok(g + 36))
+        return 0;
+    if ((g[1] & 2) && when != HOST_WHEN_MANUAL)
+        return 0;
+    if (when != HOST_WHEN_ALWAYS && spell != (when >= HOST_WHEN_ACTIVATED && when <= HOST_WHEN_EQUIPPED))
+        return 0;
+    if ((when == HOST_WHEN_ALWAYS || when == HOST_WHEN_EQUIPPED) && g[3] != HOST_COST_NONE)
+        return 0;
+    if (g[3] != HOST_COST_NONE && g[3] != HOST_COST_TRIBUTE_SELF && rd16(g + 4) == 0)
+        return 0;
+    if (g[3] == HOST_COST_TRIBUTE_SELF && when != HOST_WHEN_MANUAL)
+        return 0;
+    for (i = 0; i < n; i++)
+        if (!step_ok(g + HOST_PROGRAM_HEAD + i * HOST_PROGRAM_STEP, when))
+            return 0;
+    return 1;
 }
 
 /* The part of a record about the kind of the card and its Summons. */
@@ -148,7 +205,7 @@ static const char *problem(u32 size)
 
     if (size < HEADER_BYTES || memcmp(file, "TFGC", 4) != 0)
         return "not a card file";
-    if (rd32(file + 4) != 11)
+    if (rd32(file + 4) != 12)
         return "made for another version";
     n = rd32(file + 8);
     if (n < 1 || n > HOST_CARDS_MAX || size < HEADER_BYTES + n * RECORD_BYTES + 4 * ARCHETYPES)
@@ -169,9 +226,13 @@ static const char *problem(u32 size)
             return "wrong text";
         if (!block_ok(rd32(r + 16), GIM_BYTES, size) || !block_ok(rd32(r + 20), MEDIUM_BYTES, size))
             return "wrong picture";
-        for (k = 0; k < HOST_EFFECTS; k++)
-            if (!effect_ok(rd32(r + 24 + 8 * k), rd32(r + 28 + 8 * k), r[56] >= HOST_CARD_SPELL) || r[108 + k] > 32)
+        for (k = 0; k < HOST_EFFECTS; k++) {
+            u32 donor = rd32(r + 28 + 8 * k);
+
+            if (!program_ok(rd32(r + 24 + 8 * k), size, r[56] >= HOST_CARD_SPELL)
+                || (donor != 0 && (rd32(r + 24 + 8 * k) != 0 || donor < FIRST_ID || donor >= GAME_ID_END)))
                 return "wrong effect";
+        }
     }
     return 0;
 }
@@ -230,7 +291,7 @@ static int tables_ready;                    /* the game has its card tables */
 void host_cards_install(CardDb *db)
 {
     u16 numbers[HOST_CARDS_MAX];
-    int i, n, count, records, added = 0;
+    int i, k, n, count, records, added = 0;
 
     tables_ready = 1;
     base = 0;
@@ -265,12 +326,14 @@ void host_cards_install(CardDb *db)
         p->in_game = 1;
         /* a rule about its Summon makes it an Effect Monster too. 0 Normal, 1 Effect, 2 Fusion, 3 Fusion with an effect, 4 Ritual, 5 with an effect, 13 Spell, 14 Trap */
         p->prop6_hi = r[63];
-        p->attribute = r[56] >= HOST_CARD_SPELL ? 10 + r[56] : 2 * r[56] + (rd32(r + 24) != 0 || rd32(r + 116) != 0 || (r[56] == HOST_CARD_MAIN && (r[58] != 0 || r[59] != HOST_WAY_NONE)));
+        p->attribute = r[56] >= HOST_CARD_SPELL ? 10 + r[56] : 2 * r[56] + (rd32(r + 24) != 0 || rd32(r + 28) != 0 || rd32(r + 116) != 0 || (r[56] == HOST_CARD_MAIN && (r[58] != 0 || r[59] != HOST_WAY_NONE)));
         p->prop5_hi = r[57];
         p->kind = r[3];
         p->level = r[1];
         p->type = r[2];
         tables.int_id[numbers[r[0]] - FIRST_ID] = (u16)(records + r[0]);
+        for (k = 0; k < 3; k++)                 /* what the deck editor filters by */
+            tables.genre[records + r[0]][k] = rd16(r + 120 + 2 * k);
         slot_of_id[numbers[r[0]]] = (signed char)(r[0] + 1);
         record_of_slot[r[0]] = r;
         added++;
@@ -314,11 +377,26 @@ void *host_card_atlas(int page)
     return base != 0 && page == HOST_CARDS_TILE_PAGE ? file + rd32(file + 12) : 0;
 }
 
-unsigned int host_card_effect_at(int id, int i)
+const unsigned char *host_card_program_at(int id, int i)
 {
     int slot = host_card_slot(id);
+    u32 off = slot >= 0 && i >= 0 && i < HOST_EFFECTS ? rd32(record_of_slot[slot] + 24 + 8 * i) : 0;
 
-    return slot >= 0 ? rd32(record_of_slot[slot] + 24 + 8 * i) : 0;
+    return off != 0 ? file + off : 0;
+}
+
+int host_card_has_verb(int id, int verb)
+{
+    int i, k;
+
+    for (i = 0; i < HOST_EFFECTS; i++) {
+        const u8 *g = host_card_program_at(id, i);
+
+        for (k = 0; g != 0 && k < g[2]; k++)
+            if (g[HOST_PROGRAM_HEAD + k * HOST_PROGRAM_STEP] == verb)
+                return 1;
+    }
+    return 0;
 }
 
 static int is_flip(int moment)
@@ -326,15 +404,17 @@ static int is_flip(int moment)
     return moment == HOST_MOMENT_FLIP_SUMMON || moment == HOST_MOMENT_FLIPPED_POSITION || moment == HOST_MOMENT_FLIPPED || moment == HOST_MOMENT_FLIPPED_BATTLE;
 }
 
-/* The effect of a card for a moment, -1 when it has none. */
-static int find_effect(int id, int moment)
+const unsigned char *host_card_program(int id, int moment)
 {
     int i;
 
     for (i = 0; i < HOST_EFFECTS; i++) {
+        const u8 *g = host_card_program_at(id, i);
         int fits = 0;
 
-        switch (HOST_EFFECT_WHEN(host_card_effect_at(id, i))) {
+        if (g == 0)
+            continue;
+        switch (g[0]) {
         case HOST_WHEN_NORMAL_SUMMON: fits = moment == HOST_MOMENT_NORMAL_SUMMON; break;
         case HOST_WHEN_SUMMON: fits = moment >= HOST_MOMENT_NORMAL_SUMMON && moment <= HOST_MOMENT_SPECIAL_SUMMON; break;
         case HOST_WHEN_DESTROYED_BATTLE: fits = moment == HOST_MOMENT_BATTLE; break;
@@ -342,43 +422,27 @@ static int find_effect(int id, int moment)
         case HOST_WHEN_ALWAYS: fits = moment == HOST_MOMENT_ALWAYS; break;
         case HOST_WHEN_ATTACKS: fits = moment == HOST_MOMENT_ATTACK; break;
         case HOST_WHEN_TO_GRAVEYARD: fits = moment == HOST_MOMENT_BATTLE || (moment >= HOST_MOMENT_FROM_FIELD && moment <= HOST_MOMENT_SENT); break;
-        case HOST_WHEN_STANDBY: fits = moment == HOST_MOMENT_STANDBY; break;
+        case HOST_WHEN_STANDBY: fits = moment == HOST_MOMENT_STANDBY && !host_end_phase; break;
+        case HOST_WHEN_END_PHASE: fits = moment == HOST_MOMENT_STANDBY && host_end_phase; break;
+        case HOST_WHEN_DESTROYED: fits = moment == HOST_MOMENT_BATTLE || moment == HOST_MOMENT_FROM_FIELD; break;
+        case HOST_WHEN_DESTROYED_EFFECT: fits = moment == HOST_MOMENT_FROM_FIELD; break;
         case HOST_WHEN_FLIPPED: fits = is_flip(moment); break;
+        case HOST_WHEN_DISCARDED: fits = moment == HOST_MOMENT_FROM_HAND || moment == HOST_MOMENT_SENT; break;
+        case HOST_WHEN_MILLED: fits = moment == HOST_MOMENT_FROM_DECK; break;
         case HOST_WHEN_ACTIVATED: case HOST_WHEN_THEY_ATTACK: case HOST_WHEN_THEY_SUMMON: case HOST_WHEN_THEY_ACTIVATE:
             fits = moment == HOST_MOMENT_ACTIVATED; break;
         }
         if (fits)
-            return i;
+            return g;
     }
-    return -1;
+    return 0;
 }
 
 unsigned int host_card_effect(int id, int moment)
 {
-    int i = find_effect(id, moment);
+    const u8 *g = host_card_program(id, moment);
 
-    return i >= 0 ? host_card_effect_at(id, i) : 0;
-}
-
-unsigned int host_card_cost(int id, int moment)
-{
-    int i = find_effect(id, moment);
-
-    return i >= 0 ? rd32(record_of_slot[host_card_slot(id)] + 28 + 8 * i) : 0;
-}
-
-int host_card_group_at(int id, int i)
-{
-    int slot = host_card_slot(id);
-
-    return slot >= 0 ? record_of_slot[slot][108 + i] : 0;
-}
-
-int host_card_group(int id, int moment)
-{
-    int i = find_effect(id, moment);
-
-    return i >= 0 ? host_card_group_at(id, i) : 0;
+    return g != 0 ? rd32(g) : 0;
 }
 
 int host_card_rule(int id, int rule)
@@ -400,13 +464,14 @@ int host_card_flips(int id)
 
 int host_card_effect_donor(int id)
 {
+    int slot = host_card_slot(id);
     int i;
 
-    for (i = 0; i < HOST_EFFECTS; i++) {
-        u32 e = host_card_effect_at(id, i);
+    for (i = 0; slot >= 0 && i < HOST_EFFECTS; i++) {
+        u32 donor = rd32(record_of_slot[slot] + 28 + 8 * i);
 
-        if (HOST_EFFECT_WHEN(e) == HOST_WHEN_BORROWED)
-            return (int)HOST_EFFECT_AMOUNT(e);
+        if (donor != 0)
+            return (int)donor;
     }
     return id;
 }

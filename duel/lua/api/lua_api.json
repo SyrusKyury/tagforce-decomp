@@ -172,6 +172,21 @@
  },
  "entries": [
   {
+   "name": "Effect.game",
+   "kind": "function",
+   "group": "Effects",
+   "summary": "An effect of the card editor that only the game runs.",
+   "returns": "Effect",
+   "takes": "none",
+   "details": [
+    "The card editor writes it under a line that says what the effect does: its actions, condition, cost and card filters.",
+    "The game carries those choices out with its own rules. The test duels on this page accept the card and skip the effect."
+   ],
+   "examples": [
+    {"card": "monster", "lua": "return Effect.game {}"}
+   ]
+  },
+  {
    "name": "Effect.activate",
    "kind": "function",
    "group": "Effects",

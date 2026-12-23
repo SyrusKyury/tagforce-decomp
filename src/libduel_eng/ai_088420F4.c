@@ -236,6 +236,7 @@ int duel_088420F4(void)
         DSTEP = 10;
     case 10:
 #ifndef __MWERKS__
+        host_end_phase = 0;
         for (; duel_w_08919608 < 5; duel_w_08919608++) { /* the player's own cards, include/host_effects.h */
             z = duel_w_08919608;
             id = duel.players[me].field[z].card.id;

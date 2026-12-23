@@ -327,7 +327,11 @@ void duel_088CC8EC(struct DuelActX1 x, DuelSlot *s, int cause, unsigned int f)
     if (to_grave) { /* the player's own cards, include/host_effects.h */
         switch (HOST_EFFECT_WHEN(host_card_effect(id, kind))) {
         case HOST_WHEN_DESTROYED_BATTLE:
+        case HOST_WHEN_DESTROYED:
             trig = destroyed;
+            break;
+        case HOST_WHEN_DESTROYED_EFFECT:
+            trig = destroyed && by_effect;
             break;
         case HOST_WHEN_TO_GRAVEYARD:
             trig = 1;

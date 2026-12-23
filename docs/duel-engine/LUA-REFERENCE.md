@@ -8,6 +8,18 @@ Every function a card script can use. New to it? Start with the [guide](LUA-GUID
 
 A file `effect-NAME.lua` returns one of these. The constructor says **when** the effect works; its fields say what it costs, what it acts on and what happens.
 
+### `Effect.game`
+
+An effect of the card editor that only the game runs.
+
+```text
+Effect.game() -> Effect
+```
+
+```lua
+return Effect.game {}
+```
+
 ### `Effect.activate`
 
 What a Spell or Trap card does when it is activated. When it can be activated follows from its type and subtype in card.toml.

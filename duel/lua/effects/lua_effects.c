@@ -598,6 +598,7 @@ typedef struct Loading {
     LCardSubtype subtype;
     const LCardFile *file;
     int activation; /* a file described how the Spell or Trap card is activated */
+    int game;       /* a file is an effect only the game runs */
     char problem[ERROR_MAX];
 } Loading;
 
@@ -806,6 +807,9 @@ static int take_file(lua_State *L, void *context) {
         refused = take_effect(card, &plan);
     } else if (strcmp(what, "aura") == 0) {
         refused = take_aura(L, card);
+    } else if (strcmp(what, "game") == 0) {
+        card->game = 1;
+        refused = 0;
     } else if (strcmp(what, "redirect") == 0) {
         refused = take_redirect(L, card);
     } else if (strcmp(what, "fusion") == 0) {
@@ -840,7 +844,7 @@ static void add_silent_activation(Loading *card) {
 
 static const char *what_is_wrong(const Loading *card) {
     const CardFacts *facts = &card->facts;
-    if (card->kind != LCARD_MONSTER && !card->activation) {
+    if (card->kind != LCARD_MONSTER && !card->activation && !card->game) {
         return "a Spell or Trap card needs a file with Effect.activate";
     }
     if (facts->recipe.kind == CARD_RECIPE_FUSION && facts->recipe.slot_count == 0u) {

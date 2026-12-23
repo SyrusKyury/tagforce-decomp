@@ -3,6 +3,9 @@
    move the entries of a source to another zone, count and find the entries placed on a zone by
    a given card (kinds 6-11 point back to their source zone). */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 typedef struct DuelListCard {          /* view of duel.list[] entries */
     unsigned short id : 13;
@@ -139,6 +142,13 @@ void duel_slot_effects_reset(unsigned int p, unsigned int z)
             DuelEffect *ef = EFF(e);
 
             next = ef->next;
+#ifndef __MWERKS__
+            if ((ef->kind & 0xF) == 4 && host_card_slot(ef->src) >= 0) { /* rules given to this monster by a card of the player */
+                duel_effect_free(e);
+                e = next;
+                continue;
+            }
+#endif
             switch (ef->kind & 0xF) {
             case 7:
             case 9:

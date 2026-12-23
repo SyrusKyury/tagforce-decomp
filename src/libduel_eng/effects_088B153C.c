@@ -38,7 +38,7 @@ int duel_088B153C(unsigned int id, int i)
         return 1;
     }
 #ifndef __MWERKS__
-    if (HOST_EFFECT_ACTION(host_card_effect(id, HOST_MOMENT_ACTIVATED)) == HOST_ACTION_RITUAL) {
+    if (host_card_has_verb(id, HOST_VERB_RITUAL)) {
         return 1; /* a Ritual Spell of the player: any Ritual Monster */
     }
 #endif

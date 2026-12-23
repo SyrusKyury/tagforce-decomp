@@ -43,11 +43,12 @@ return Effect.trigger {
 }
 """
 
-# the effects of the first two cards: word and cost
+# the first effect of each of the first two cards (when, flags, actions, cost) and the donor it borrows
 WORDS = """(async () => {
   const f = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('tagforce-cards')).getFileHandle('cards.bin');
   const v = new DataView(await (await f.getFile()).arrayBuffer());
-  return JSON.stringify([40, 44, 160, 164].map((at) => v.getUint32(at, true)));
+  const word = (at) => v.getUint32(at, true);
+  return JSON.stringify([0, 1].flatMap((i) => { const at = 16 + 128 * i + 24, program = word(at); return [program ? word(program) : 0, word(at + 4)]; }));
 })()"""
 
 HANDOVER = """(async () => {
@@ -165,7 +166,7 @@ def main(argv):
             log = install(first)
             page.expect("a patch is installed and says what enters", "prima installed, 2 cards for the game" in log and "Lampo: its effect cannot run in the game" in log
                         and "Golem: effect-a.lua: a script written by hand does not work in the game yet" in log and "Drago di Brace: " not in log, log)
-            page.expect("the effect is in the file of the game", cdp.eval(WORDS) == "[131121,0,0,0]", cdp.eval(WORDS))
+            page.expect("the effect is in the file of the game", cdp.eval(WORDS) == "[65537,0,0,0]", cdp.eval(WORDS))
             load()
             env, cards = handover()
             page.expect("the game's code reads its cards after a reload", env == "/cards.bin" and json.loads(cards) == [[0, "Drago di Brace", 1700], [1, "Golem", 1200]], cards)

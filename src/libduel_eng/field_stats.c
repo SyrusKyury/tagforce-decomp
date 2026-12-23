@@ -55,7 +55,6 @@ int duel_grave_count_id_b21(unsigned int p, unsigned int id);
 int duel_grave_count_monsters(unsigned int p);
 #ifndef __MWERKS__
 #include "host_cards.h"
-int host_effect_amount(unsigned int e, unsigned int p);
 #endif
 int duel_grave_count_1a6f(unsigned int p);
 int duel_zone_f_count_monsters(unsigned int p);
@@ -156,17 +155,7 @@ void duel_field_stats(unsigned int p, int z, DuelStats *st)
     /* the monster's own effect */
     if (SLOT_ACTIVE(&SLOT)) {
 #ifndef __MWERKS__
-        for (i = 0; i < HOST_EFFECTS; i++) { /* the player's own cards, include/host_effects.h */
-            unsigned int e = host_card_effect_at(st->id, i);
-
-            if (HOST_EFFECT_WHEN(e) == HOST_WHEN_ALWAYS) {
-                if (HOST_EFFECT_ACTION(e) == HOST_ACTION_ATK) {
-                    atk_eff += host_effect_amount(e, p);
-                } else if (HOST_EFFECT_ACTION(e) == HOST_ACTION_DEF) {
-                    def_eff += host_effect_amount(e, p);
-                }
-            }
-        }
+        host_stats_own(p, z, &atk_eff, &def_eff); /* the player's own cards, include/host_effects.h */
 #endif
         switch (st->id) {
         case 0xFB2:
@@ -507,17 +496,10 @@ void duel_field_stats(unsigned int p, int z, DuelStats *st)
         }
     }
 #ifndef __MWERKS__
-    for (i = 0; i <= 10 && AFFECTS(IMMUNE(st->imm, p, p)); i++) { /* the player's own cards: all monsters of their player */
-        for (n = 0; n < HOST_EFFECTS && SLOT_ACTIVE(&duel.players[p & 1].field[i]); n++) {
-            unsigned int e = host_card_effect_at(duel.players[p & 1].field[i].card.id, n);
-
-            if (!host_in_archetype(duel.players[p & 1].field[z].card.id, host_card_group_at(duel.players[p & 1].field[i].card.id, n))) {
-                continue;
-            }
-            if (HOST_EFFECT_ACTION(e) == HOST_ACTION_ALL_ATK) {
-                atk_bon += host_effect_amount(e, p);
-            } else if (HOST_EFFECT_ACTION(e) == HOST_ACTION_ALL_DEF) {
-                def_bon += host_effect_amount(e, p);
+    for (q = 0; q < 2; q++) {          /* the player's own cards that act on every monster */
+        for (i = 0; i <= 10; i++) {
+            if (duel.players[q & 1].field[i].card.id != 0 && SLOT_ACTIVE(&duel.players[q & 1].field[i]) && AFFECTS(IMMUNE(st->imm, p, q))) {
+                host_stats_field(p, z, q, i, &atk_bon, &def_bon);
             }
         }
     }
@@ -557,11 +539,11 @@ void duel_field_stats(unsigned int p, int z, DuelStats *st)
         sp = src & 0xFF;
         sz = src >> 8 & 0xFF;
 #ifndef __MWERKS__
-        if (kind == 2 && host_card_slot(src) >= 0) { /* the player's own cards, include/host_effects.h */
+        if ((kind == 2 || kind == 3) && host_card_slot(src) >= 0) { /* the player's own cards, include/host_effects.h */
             if (arg & HOST_BOOST_DEF) {
-                def_eff += arg & ~HOST_BOOST_DEF;
+                def_eff += HOST_BOOST_POINTS(arg);
             } else {
-                atk_eff += arg;
+                atk_eff += HOST_BOOST_POINTS(arg);
             }
         }
 #endif
@@ -950,15 +932,7 @@ void duel_field_stats(unsigned int p, int z, DuelStats *st)
                         break;
                     }
 #ifndef __MWERKS__
-                    for (n = 0; n < HOST_EFFECTS; n++) { /* the player's own Equip Spells */
-                        unsigned int e2 = host_card_effect_at(id, n);
-
-                        if (HOST_EFFECT_WHEN(e2) == HOST_WHEN_EQUIPPED && HOST_EFFECT_ACTION(e2) == HOST_ACTION_ATK) {
-                            atk_eq += host_effect_amount(e2, sp);
-                        } else if (HOST_EFFECT_WHEN(e2) == HOST_WHEN_EQUIPPED && HOST_EFFECT_ACTION(e2) == HOST_ACTION_DEF) {
-                            def_eq += host_effect_amount(e2, sp);
-                        }
-                    }
+                    host_stats_equip(p, z, sp, sz, &atk_eq, &def_eq); /* the player's own Equip Spells */
 #endif
                     switch (id) {
                     case 0x1496:

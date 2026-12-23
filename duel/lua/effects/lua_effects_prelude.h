@@ -241,6 +241,8 @@ static const char *const EFFECTS_PRELUDE[] = {
     "      from = choice(t, 'from', what, K.pile, nil) or fail(what, 'missing from'),\n",
     "      to = choice(t, 'to', what, K.pile, nil) or fail(what, 'missing to')}\n",
     "  end,\n",
+    /* an effect of the card editor that only the game runs: nothing to do here */
+    "  game = function(t) check_keys(t, {}, 'Effect.game') return {is = 'game'} end,\n",
     "  restriction = function() fail('Effect.restriction', 'unsupported family') end,\n",
     "  rule = function() fail('Effect.rule', 'unsupported family: use Effect.continuous with Status.rule') end}, 'Effect')\n",
     "local Material = setmetatable({}, {__metatable = false,\n",

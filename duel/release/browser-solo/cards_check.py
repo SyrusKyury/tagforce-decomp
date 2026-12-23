@@ -189,7 +189,7 @@ def editor(page, tmp):
     """An author without any file: makes a card, looks at it again, breaks it, repairs it, takes it away as a patch."""
     ev, wait = page.cdp.eval, lambda condition: cdp_check.wait_for(page.cdp, condition)
     typed = "(id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', {bubbles: true})); e.dispatchEvent(new Event('change', {bubbles: true})); }"
-    part = "(i, p, v) => { const e = document.querySelectorAll('#e-scripts li')[i].querySelector(`[data-part=${p}]`); e.value = v; e.dispatchEvent(new Event('change', {bubbles: true})); }"
+    part = "(i, p, v) => { const e = document.querySelectorAll('#e-scripts li')[i].querySelector(`[data-part=\"${p}\"]`); e.value = v; e.dispatchEvent(new Event('change', {bubbles: true})); }"
 
     def fill(field, value):
         ev(f"({typed})({json.dumps(field)}, {json.dumps(value)})")
@@ -217,8 +217,8 @@ def editor(page, tmp):
     fill("e-text", "Prima riga\nSeconda riga")
     click("#e-add")
     choose(0, "timing", "destroyed_battle")
-    choose(0, "action", "draw")
-    choose(0, "n", 2)
+    choose(0, "do.0.verb", "draw")
+    choose(0, "do.0.n", 2)
     page.expect("the preview follows the fields and the engine accepts the card", preview("ATK 1750") and preview("Ready"), page.text("#e-preview"))
     fill("e-atk", "1755")
     page.expect("a wrong number is explained while typing", preview("atk: not a multiple of 10"), page.text("#e-preview"))
@@ -264,7 +264,7 @@ def editor(page, tmp):
     result = page.duels(30)
     page.expect("it plays", result == "30 duels played, no script failed.", result)
     click("#cards button", "Edit")
-    page.expect("the effect opens as choices again", ev("document.querySelector('[data-part=timing]').value + document.querySelector('[data-part=n]').value") == "destroyed_battle2")
+    page.expect("the effect opens as choices again", ev("document.querySelector('[data-part=timing]').value + document.querySelector('[data-part=\"do.0.n\"]').value") == "destroyed_battle2")
     page.expect("the fields hold the saved card", ev("document.getElementById('e-id').value + document.getElementById('e-text').value") == "custom.volpe-rossaPrima riga\nSeconda riga")
     page.expect("the number of the game's card whose effect it uses comes back", ev("document.getElementById('e-donor').value") == "4546")
     click("#e-scripts button", "Edit the script")
@@ -310,7 +310,8 @@ def editor(page, tmp):
     fill("e-type", "trap")
     click("#e-add")
     choose(0, "timing", "on_attack")
-    choose(0, "action", "destroy_attacker")
+    choose(0, "do.0.verb", "destroy")
+    choose(0, "do.0.pick", "culprit")
     page.expect("a trap has the choices of a trap", preview("Ready") and ev("document.querySelector('.fields .monster').hidden"), page.text("#e-preview"))
     fill("e-type", "spell")
     page.expect("choices that no longer fit are replaced", preview("Spell") and preview("Ready") and ev("document.querySelector('[data-part=timing]').value") == "activate")
@@ -335,8 +336,35 @@ def editor(page, tmp):
     for rule in ("not_destroyed_by_battle", "piercing"):
         click(f"[data-rule={rule}]")
     page.expect("rules are checkboxes and one script", preview("Ready") and "effect" in toml() and not ev("!!document.querySelector('#e-scripts li')"), toml() + page.text("#e-preview"))
-    page.expect("the actions of an effect do not repeat them", (click("#e-add"), choose(0, "timing", "always"), ev("[...document.querySelectorAll('[data-part=action] option')].map(o => o.value).join()"))[2] == "atk,def,all_atk,all_def",
-                ev("[...document.querySelectorAll('[data-part=action] option')].map(o => o.value).join()"))
+    actions = "[...document.querySelectorAll('[data-part=\\\"do.0.verb\\\"] option')].map(o => o.value).join()"
+    page.expect("an effect that holds only changes ATK, DEF or rules", (click("#e-add"), choose(0, "timing", "always"), ev(actions))[2] == "atk,def,rule", ev(actions))
+    change = "(p, v) => { const e = document.querySelector(`#e-scripts [data-part=\\\"${p}\\\"]`); if (e.type === 'checkbox') { e.checked = v === 'true'; } else { e.value = v; } e.dispatchEvent(new Event('change', {bubbles: true})); }"
+
+    def set_part(name, value):
+        ev(f"({change})({json.dumps(name)}, {json.dumps(value)})")
+
+    for name, value in (("timing", "ignition"), ("if.kind", "count"), ("cost.kind", "discard"), ("do.0.verb", "destroy"), ("do.0.filter.attribute", "dark"),
+                        ("do.0.filter.level_max", "4"), ("do.0.filter.archetype", "Elemental HERO"), ("cost.filter.card", "spell")):
+        set_part(name, value)
+    click("#e-scripts button", "Add an action")
+    set_part("do.1.verb", "draw")
+    sentence = lambda: page.text("#e-scripts .sentence")
+    page.expect("an effect with a condition, a cost, a filter and two actions says what it does",
+                preview("Ready") and all(w in sentence() for w in ("DARK", "Level 4 or lower", "Elemental Hero", "discard", "you draw 1 card")), sentence() + page.text("#e-preview"))
+    click("#e-genres-suggest")
+    ticked = ev("[...document.querySelectorAll('#e-genres input:checked')].map(e => e.dataset.genre).join()")
+    page.expect("the filters of the deck editor are suggested from the effects", "destroy_monster" in ticked and "draw" in ticked and "filters = [" in toml(), ticked + " | " + toml())
+    set_part("do.1.verb", "atk")
+    set_part("do.1.until", "field")
+    set_part("chance.kind", "die")
+    set_part("chance.min", "5")
+    page.expect("a die and a change that lasts", preview("Ready") and "roll a die, and on 5 or higher" in sentence() and "for as long as it stays on the field" in sentence(), sentence())
+    set_part("timing", "destroyed_effect")
+    page.expect("the moments that only the game has", preview("Ready") and sentence().startswith("When it is destroyed by a card effect"), sentence())
+    ev("document.querySelectorAll('#e-scripts details.filter').forEach(d => { d.open = true; })")
+    page.shot("editor-effect.png", 1280, 2600)
+    page.shot("editor-effect-phone.png", 390, 3600)
+    ev("document.querySelector('#e-scripts .script-head [aria-label^=Remove]').click()")
     name_color = "(() => { const g = document.querySelector('#e-preview .face').getContext('2d'), d = g.getImageData(30, 30, 200, 30).data; let gold = 0; for (let i = 0; i < d.length; i += 4) { if (d[i] > 235 && d[i + 1] > 195 && d[i + 2] < 120) { gold++; } } return gold; })()"
     before = (preview("Ready"), ev(name_color))[1]
     fill("e-rarity", "ultra")

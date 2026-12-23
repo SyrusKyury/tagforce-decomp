@@ -38,6 +38,41 @@ for (const kind of [{ type: "monster", race: "dragon", attribute: "light", level
     n++;
   }
 }
+// programs: every action and cost the game has, at a moment that takes it
+for (const kind of kinds) {
+  for (const t of w.timings(kind)) {
+    for (const verb of w.programVerbs(kind, t.key)) {
+      const picks = w.picksFor(kind, t.key, verb);
+      for (const [i, pick] of (picks.length ? picks : [undefined]).entries()) {
+        const program = w.normalizeProgram(kind, { program: 1, timing: t.key, optional: true, cost: { kind: Object.keys(w.COST_KINDS)[n % 7], filter: { card: "monster", level_min: 4 } },
+          if: n % 3 === 0 ? { kind: "count", side: "both", from: ["monster", "graveyard"], n: 2, filter: { attribute: "dark" } } : n % 3 === 1 ? { kind: "life", side: "opponent", n: 4000 } : null,
+          do: [{ verb, pick, side: ["self", "opponent", "both"][(n + i) % 3], count: 2, n: 500, filter: { atk_max: 2000, race: "warrior", other: true },
+            per: n % 2 ? { side: "self", from: ["banished"] } : undefined, rules: ["piercing"] }, { verb: "draw", n: 1 }] });
+        const lua = w.build(program);
+        if (JSON.stringify(w.parse(lua)) !== JSON.stringify(program)) { throw new Error("does not read back: " + lua); }
+        const short = w.compact(kind, program);
+        if (JSON.stringify(w.normalizeProgram(kind, short.program ? short : w.upgrade(kind, short))) !== JSON.stringify(program)) { throw new Error("the short form says something else: " + lua); }
+        const card = Object.assign({ id: "all.p" + String(n).padStart(4, "0"), name: "Program " + n }, kind,
+          kind.type === "monster" ? { race: "dragon", attribute: "light", level: 4, atk: 1000, def: 1000, abilities: ["effect"] } : {});
+        const dir = path.join(process.argv[2], card.id.slice(4));
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, "card.toml"), w.toToml(card));
+        fs.writeFileSync(path.join(dir, "effect-one.lua"), lua);
+        n++;
+      }
+    }
+  }
+}
+// every short choice is found again from its program
+for (const kind of kinds) {
+  for (const t of w.timings(kind)) {
+    for (const a of w.actions(t.key, kind)) {
+      if (w.rulesOf({ action: a.key }).length) { continue; }
+      const old = w.normalize(kind, { timing: t.key, action: a.key, archetype: "test-group" });
+      if (w.compact(kind, w.upgrade(kind, old)).program) { throw new Error("stays long: " + w.build(old)); }
+    }
+  }
+}
 // the ways to Summon a monster
 const named = "all.c0000", ways = [
   { summon: "special" }, { summon: "special", materials: [{ zone: "hand", attribute: "dark" }, { zone: "monster", race: "dragon", level_min: 3 }], consume: "send_to_graveyard" },

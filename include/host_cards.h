@@ -24,38 +24,42 @@ void *host_card_picture(int id, int medium);
 /* Position in the atlas of small pictures as the lists store it (page * 391 + tile), -1 when the card is the game's. */
 int host_card_tile(int id);
 
-/* An effect: when (4 bits), what (6), counted by (3), the player may refuse (1), usable in both players' turns (1), 1 bit unused, amount (16). */
-#define HOST_EFFECT_WHEN(e) ((e) & 15)
-#define HOST_EFFECT_ACTION(e) ((e) >> 4 & 63)
-#define HOST_EFFECT_PER(e) ((e) >> 10 & 7)
-#define HOST_EFFECT_OPTIONAL(e) ((e) >> 13 & 1)
-#define HOST_EFFECT_QUICK(e) ((e) >> 14 & 1)
-#define HOST_EFFECT_AMOUNT(e) ((e) >> 16)
+/* An effect of a card is a program, made by the page (platform/web/ui/lib/game_cards.js has the layout) and run by
+   include/host_effects.h: when, a condition, a cost and up to three actions. Its first word says when (8 bits), flags, the number of
+   actions and the kind of cost. */
+#define HOST_EFFECT_WHEN(e) ((e) & 31)
+#define HOST_EFFECT_OPTIONAL(e) ((e) >> 8 & 1)
+#define HOST_EFFECT_QUICK(e) ((e) >> 9 & 1)
 
 #define HOST_EFFECTS 4             /* per card */
+#define HOST_PROGRAM_STEPS 3
+#define HOST_PROGRAM_HEAD 56
+#define HOST_PROGRAM_STEP 56
+#define HOST_FILTER_BYTES 20
 
-/* The cost of an effect: what (16 bits), how much (16). */
-#define HOST_COST_KIND(c) ((c) & 0xFFFF)
-#define HOST_COST_AMOUNT(c) ((c) >> 16)
-enum { HOST_COST_NONE, HOST_COST_LIFE, HOST_COST_DISCARD, HOST_COST_TRIBUTE /* the card itself */ };
+enum { HOST_COST_NONE, HOST_COST_LIFE, HOST_COST_DISCARD, HOST_COST_TRIBUTE_SELF /* the card itself */, HOST_COST_TRIBUTE,
+       HOST_COST_BANISH_GRAVE, HOST_COST_SEND_FIELD };
+enum { HOST_IF_NONE, HOST_IF_COUNT, HOST_IF_LIFE };
 
 enum { HOST_WHEN_NORMAL_SUMMON = 1, HOST_WHEN_SUMMON, HOST_WHEN_DESTROYED_BATTLE, HOST_WHEN_MANUAL, HOST_WHEN_ALWAYS,
-       HOST_WHEN_BORROWED /* the effect of a card of the game: its number is the amount, the rest is 0 */,
+       HOST_WHEN_BORROWED /* never in a program */,
        HOST_WHEN_ATTACKS, HOST_WHEN_TO_GRAVEYARD, HOST_WHEN_STANDBY, HOST_WHEN_FLIPPED,
        /* the activation of a Spell or Trap: freely, or in answer to an attack, a Summon, another card of the opponent */
        HOST_WHEN_ACTIVATED, HOST_WHEN_THEY_ATTACK, HOST_WHEN_THEY_SUMMON, HOST_WHEN_THEY_ACTIVATE,
-       HOST_WHEN_EQUIPPED /* like HOST_WHEN_ALWAYS, for the monster that has the Equip Spell */ };
-enum { HOST_ACTION_DAMAGE = 1, HOST_ACTION_GAIN_LP, HOST_ACTION_DRAW, HOST_ACTION_DESTROY_ALL, HOST_ACTION_ATK, HOST_ACTION_DEF,
-       HOST_ACTION_DESTROY_ONE, HOST_ACTION_BANISH_ONE, HOST_ACTION_RETURN_ONE, HOST_ACTION_BOOST_ATK, HOST_ACTION_BOOST_DEF,
-       HOST_ACTION_DESTROY_SPELL_TRAP, HOST_ACTION_REVIVE, HOST_ACTION_SEARCH,
-       /* as long as the card is face-up, HOST_WHEN_ALWAYS like ATK and DEF */
-       HOST_ACTION_ALL_ATK, HOST_ACTION_ALL_DEF,
-       /* Spells and Traps */
-       HOST_ACTION_DESTROY_ATTACKER = 24, HOST_ACTION_DESTROY_SUMMONED, HOST_ACTION_NEGATE, HOST_ACTION_FUSION, HOST_ACTION_RITUAL };
-enum { HOST_PER_NOTHING, HOST_PER_OWN_GRAVEYARD, HOST_PER_OWN_HAND, HOST_PER_THEIR_FIELD };
+       HOST_WHEN_EQUIPPED /* like HOST_WHEN_ALWAYS, for the monster that has the Equip Spell */,
+       HOST_WHEN_DISCARDED, HOST_WHEN_MILLED, HOST_WHEN_DESTROYED, HOST_WHEN_DESTROYED_EFFECT, HOST_WHEN_END_PHASE };
+enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, HOST_VERB_DESTROY, HOST_VERB_BANISH, HOST_VERB_SEND,
+       HOST_VERB_TO_HAND, HOST_VERB_TO_DECK, HOST_VERB_SUMMON, HOST_VERB_ATK, HOST_VERB_DEF, HOST_VERB_POSITION, HOST_VERB_FACE_DOWN,
+       HOST_VERB_FACE_UP, HOST_VERB_CONTROL, HOST_VERB_NEGATE, HOST_VERB_FUSION, HOST_VERB_RITUAL, HOST_VERB_RULE };
+enum { HOST_PICK_CHOOSE, HOST_PICK_ALL, HOST_PICK_RANDOM, HOST_PICK_SELF, HOST_PICK_CULPRIT, HOST_PICK_EQUIPPED };
+enum { HOST_SIDE_SELF, HOST_SIDE_OPPONENT, HOST_SIDE_BOTH };
+enum { HOST_ZONE_MONSTER = 1, HOST_ZONE_SPELL_TRAP = 2, HOST_ZONE_HAND = 4, HOST_ZONE_DECK = 8, HOST_ZONE_GRAVEYARD = 16, HOST_ZONE_BANISHED = 32 };
 
-/* ATK or DEF until the end of the turn is an entry of kind 2 on the zone, with the number of the card and this word: points, bit 15 for DEF. */
+/* ATK or DEF until the end of the turn is an entry of kind 2 on the zone, with the number of the card and this word: points, bit 15 for DEF,
+   bit 14 when they are taken away. */
 #define HOST_BOOST_DEF 0x8000
+#define HOST_BOOST_DOWN 0x4000
+#define HOST_BOOST_POINTS(a) (((a) & HOST_BOOST_DOWN) ? -(int)((a) & 0x3FFF) : (int)((a) & 0x3FFF))
 
 /* Moments of a duel: the kinds of the game's triggers, and two that have none. */
 enum { HOST_MOMENT_STANDBY = 5, HOST_MOMENT_NORMAL_SUMMON = 6, HOST_MOMENT_FLIP_SUMMON = 7, HOST_MOMENT_SPECIAL_SUMMON = 8,
@@ -96,15 +100,18 @@ void *host_rituals(void *game);
 int host_way_open(unsigned int p, int uid);
 int host_way_step(void);
 
-/* The effect of a card of the player at a moment, 0 when it has none. A card has at most one for each moment. */
+/* The effect of a card of the player at a moment: its program and its first word, 0 when it has none. A card has at most one for
+   each moment. */
+const unsigned char *host_card_program(int id, int moment);
 unsigned int host_card_effect(int id, int moment);
+/* One of its programs has the action. */
+int host_card_has_verb(int id, int verb);
+/* The End Phase has the same kind of trigger as the Standby Phase: the step machine of the end phase says which one is on. */
+extern int host_end_phase;
+/* Effect i of the card (0..HOST_EFFECTS-1), for the continuous ones, which add up. */
+const unsigned char *host_card_program_at(int id, int i);
 
-/* Its cost at that moment, 0 = none. */
-unsigned int host_card_cost(int id, int moment);
-
-/* The archetype the effect is about (1..32), 0 = any card; and whether a card belongs to it. For the game's own cards its lists decide, or their name. */
-int host_card_group(int id, int moment);
-int host_card_group_at(int id, int i);
+/* Whether a card belongs to archetype n of a filter (1..32), 0 = any card. For the game's own cards its lists decide, or their name. */
 int host_in_archetype(int card, int n);
 /* The families the game has a list of its cards for (card_groups.c, card_db.c). A card of the player that belongs to one is in that list
    too, for every rule and effect of the game. The order is the one of FAMILIES in duel/content/patch-js/card_writer.js. */
@@ -121,9 +128,6 @@ int host_in_family(int card, int family);
 /* The card has an effect by hand for both players' turns: the game lets it answer like its own Quick Effects. */
 int host_card_quick(int id);
 
-/* Effect i of the card (0..HOST_EFFECTS-1), for the continuous ones, which add up. */
-unsigned int host_card_effect_at(int id, int i);
-
 /* 1 when the card has an effect for the moment it is flipped: the game treats it as one of its Flip monsters. */
 int host_card_flips(int id);
 
@@ -138,6 +142,11 @@ enum HOST_RULE {
 int host_card_rule(int id, int rule);
 /* include/host_effects.h: the face-up monster in the zone has the rule, by itself or by its Equip Spells. */
 int host_slot_rule(unsigned int p, int z, int rule);
+/* What the continuous effects of the cards of the player add to the ATK and DEF of monster z of player p: by itself, by the cards on the
+   field and by its Equip Spells are told apart, for the immunity of the game. Also include/host_effects.h. */
+void host_stats_own(unsigned int p, int z, int *atk, int *def);
+void host_stats_field(unsigned int p, int z, unsigned int q, int i, int *atk, int *def);
+void host_stats_equip(unsigned int p, int z, unsigned int q, int i, int *atk, int *def);
 
 /* The GIM with the small pictures when `page` is HOST_CARDS_TILE_PAGE, else 0. */
 void *host_card_atlas(int page);

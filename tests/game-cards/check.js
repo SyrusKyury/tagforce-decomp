@@ -207,10 +207,10 @@ const tests = {
   },
   "the effects of the editor's choices are kept, the others are named"() {
     const lua = (r) => new TextEncoder().encode(W.build(W.normalize({ type: "monster" }, r)));
-    const all = (...recipes) => GC.effects({ scripts: recipes.map((r, i) => ["effect-" + "abcde"[i] + ".lua", r instanceof Uint8Array ? r : lua(r)]) });
+    const all = (...recipes) => GC.effects({ head: [1, 0, 11, 4, 4, 1, 0, 0], scripts: recipes.map((r, i) => ["effect-" + "abcde"[i] + ".lua", r instanceof Uint8Array ? r : lua(r)]) });
     const hit = { timing: "normal_summon", action: "damage", n: 500 };
     const refused = [[new TextEncoder().encode("return {}"), /by hand/]];
-    for (const [r, why] of refused) { const f = all(r); assert.deepStrictEqual([f.words.length, f.problems.length], [0, 1]); assert.match(f.problems[0], why); }
+    for (const [r, why] of refused) { const f = all(r); assert.deepStrictEqual([f.programs.length, f.problems.length], [0, 1]); assert.match(f.problems[0], why); }
     assert.match(all(hit, { ...hit, timing: "summon" }).problems[0], /one effect for the same moment/);
     for (const [a, b] of [["summon", "flipped"], ["ignition", "quick"], ["to_graveyard", "destroyed_battle"], ["attacks", "attacks"]]) {
       assert.match(all({ ...hit, timing: a }, { ...hit, timing: b }).problems[0], /same moment/, a + b);
@@ -220,7 +220,7 @@ const tests = {
     assert.match(all(...four, { timing: "always", action: "atk", n: 100 }).problems[0], /at most 4/);
     // rules have their own place, also those of the time when each was an effect
     const both_ = all(...four, { timing: "always", action: "piercing" }, { timing: "always", action: "two_attacks" });
-    assert.deepStrictEqual([both_.words.length, both_.problems.length, both_.rules], [4, 0, 1 << 11 | 1 << 13]);
+    assert.deepStrictEqual([both_.programs.length, both_.problems.length, both_.rules], [4, 0, 1 << 11 | 1 << 13]);
     W.RULES.forEach((rule, i) => {
       const r = start(GC.build([card(0, "Regola", 1000, { scripts: [[W.RULES_FILE, W_rules([rule.key])]], rarity: "ultra" }), card(1, "Senza", 1000, { rarity: "rare" })]));
       assert.deepStrictEqual(W.RULES.map((_, k) => r.e.host_card_rule(FREE[0], k)), W.RULES.map((_, k) => (k === i ? 1 : 0)), rule.key);
@@ -230,24 +230,27 @@ const tests = {
     });
     const scripts = [["effect-a.lua", lua({ ...hit, per: "own_graveyard" })], ["effect-b.lua", lua({ timing: "destroyed_battle", action: "draw", n: 1, optional: true, cost: "life", costN: 300 })]];
     const file = GC.build([card(5, "Effetto", 1000, { scripts }), card(6, "Senza", 1000)]), g = start(file), n = FREE[5];
-    assert.deepStrictEqual([0, 1].map((i) => g.e.host_card_effect_at(n, i) >>> 0), [1 | 1 << 4 | 1 << 10 | 500 << 16, 3 | 3 << 4 | 1 << 13 | 1 << 16]);
-    assert.deepStrictEqual([6, 7, 8, 0x16, 0x100].map((m) => g.e.host_card_effect(n, m) >>> 16), [500, 0, 0, 1, 0]);
-    assert.deepStrictEqual([6, 7, 0x16, 0x1b].map((m) => g.e.host_card_cost(n, m) >>> 0), [0, 0, 1 | 300 << 16, 0]);
+    assert.deepStrictEqual([6, 7, 8, 0x16, 0x100].map((m) => g.e.host_card_effect(n, m) >>> 0),
+      [1 | 1 << 16, 0, 0, 3 | 1 << 8 | 1 << 16 | 1 << 24, 0]);             // when, flags, actions, cost
     assert.deepStrictEqual([n, FREE[6], 0xfce].map((k) => g.e.host_card_flips(k)), [0, 0, 0]);
-    assert.deepStrictEqual([g.e.host_card_effect_at(FREE[6], 0), g.e.host_card_effect_at(OLD[0], 0)], [0, 0]);
+    assert.deepStrictEqual([g.e.host_card_program_at(FREE[6], 0), g.e.host_card_program_at(OLD[0], 0)], [0, 0]);
     assert.deepStrictEqual([n, FREE[6]].map((k) => g.e.card_get_attribute(k)), [1, 0]);      // Effect Monster, Normal Monster
-    const at = 16 + 24;                                                      // the first effect of the first card
-    for (const word of [1 | 1 << 4 | 1 << 14 | 1 << 16, 15, 1, 1 | 24 << 4 | 1 << 16, 1 | 15 << 4 | 1 << 16, 1 | 1 << 4, 1 | 1 << 4 | 10001 << 16, 6 | 3999 << 16, 6 | 1 << 4 | 4078 << 16, 11 | 1 << 4 | 1 << 16, 15 | 5 << 4 | 1 << 16, 5 | 1 << 4 | 1 << 16, 1 | 5 << 4 | 1 << 16, 1 | 1 << 4 | 5 << 10 | 1 << 16]) {
-      const bad = file.slice(); new DataView(bad.buffer).setUint32(at, word, true);
-      assert.strictEqual(start(bad).e.host_card_slot(n), -1, "word " + word);
+    const view = new DataView(file.buffer, file.byteOffset), at = view.getUint32(16 + 24, true);   // the first program of the first card
+    for (const [where, byte] of [[0, 0], [0, 6], [0, 21], [0, 11], [12, 3], [13, 7], [63, 8], [2, 0], [2, 4], [3, 7], [6, 3], [56, 0], [56, 21], [56, 18], [58, 9], [72, 64]]) {
+      const bad = file.slice(); bad[at + where] = byte;
+      assert.strictEqual(start(bad).e.host_card_slot(n), -1, "byte " + where + " = " + byte);
     }
-    for (const cost of [1, 1 | 10001 << 16, 2 | 11 << 16, 3, 4 | 1 << 16, 1 << 16]) {            // Tribute only for an effect used by hand
-      const bad = file.slice(); new DataView(bad.buffer).setUint32(at + 4, cost, true);
-      assert.strictEqual(start(bad).e.host_card_slot(n), -1, "cost " + cost);
+    for (const offset of [1, at + 2, file.length, file.length - 8]) {
+      const bad = file.slice(); new DataView(bad.buffer).setUint32(16 + 24, offset, true);
+      assert.strictEqual(start(bad).e.host_card_slot(n), -1, "offset " + offset);
     }
+    // the filters of the deck editor are the game's genre words of the card
+    const genres = start(GC.build([card(0, "Generi", 1000, { filters: ["banish", "original"] })]));
+    const bit = (key) => W.GENRES.findIndex((x) => x.key === key) + 1;
+    assert.deepStrictEqual(["banish", "original", "toon"].map((k) => genres.e.card_has_genre_bit(FREE[0], bit(k))), [1, 1, 0]);
     const both = start(GC.build([card(0, "Sempre", 1000, { archetypes: ["b"], scripts: [["effect-a.lua", lua({ timing: "quick", action: "search", n: 4, archetype: "b" })], ["effect-b.lua", lua({ ...hit })]] }), card(1, "Solo mio", 0, { scripts: [["effect-a.lua", lua({ ...hit, timing: "ignition" })]] })]));
     assert.deepStrictEqual([0, 1].map((i) => both.e.host_card_quick(FREE[i])), [1, 0]);
-    assert.deepStrictEqual([both.e.host_card_group(FREE[0], 0x100), both.e.host_card_group(FREE[0], 6), both.e.host_in_archetype(FREE[0], 1), both.e.host_in_archetype(FREE[1], 1), both.e.host_in_archetype(OLD[0], 1), both.e.host_in_archetype(OLD[0], 0)], [1, 0, 1, 0, 0, 1]);
+    assert.deepStrictEqual([both.e.host_in_archetype(FREE[0], 1), both.e.host_in_archetype(FREE[1], 1), both.e.host_in_archetype(OLD[0], 1), both.e.host_in_archetype(OLD[0], 0)], [1, 0, 0, 1]);
     const flips = start(GC.build([card(0, "Gira", 1000, { scripts: [["effect-a.lua", lua({ timing: "flipped", action: "draw", n: 1 })]] })]));
     assert.deepStrictEqual([7, 0xb, 0xc, 0x15, 6, 8].map((m) => flips.e.host_card_effect(FREE[0], m) !== 0), [true, true, true, true, false, false]);
     assert.strictEqual(flips.e.host_card_flips(FREE[0]), 1);
@@ -305,7 +308,7 @@ const tests = {
       assert.deepStrictEqual([0, 1].map((k) => w.e.host_material_fits(n(3), 0, n(k), 11, 4, 4, 1)), [0, 1]);     // a card of the player says it itself
     }
     assert.strictEqual(start(GC.build([card(0, "A", 0, group(["old"])), card(3, "D", 0, monster(1, 3, { summon: "special", materials: [{ archetype: "old" }] }))])).e.host_material_fits(n(3), 0, OLD[0], 11, 4, 4, 1), 0);
-    const spoiled = list.slice(); new DataView(spoiled.buffer).setUint32(16 + 3 * 120, spoiled.length, true);
+    const spoiled = list.slice(); new DataView(spoiled.buffer).setUint32(16 + 3 * 128, spoiled.length, true);
     assert.strictEqual(start(spoiled).e.host_card_slot(n(0)), -1);
     const many = Array.from({ length: 7 }, (_, i) => card(i, "M", 0, monster(1, 3, { summon: "special", materials: Array.from({ length: 5 }, (_, k) => ({ archetype: `g-${i}-${k}` })) })));
     assert.throws(() => GC.build(many), /35 archetypes, the game takes 32/);
@@ -339,7 +342,7 @@ const tests = {
       assert.strictEqual(g.e.host_card_slot(FREE[0]), -1);
       assert.strictEqual(g.wide(g.e.card_get_name(OLD[0])), "Old 1");
     }
-    for (let at = 0; at < 16 + 120; at++) for (const flip of [1, 0x80, 0xff]) {
+    for (let at = 0; at < 16 + 128; at++) for (const flip of [1, 0x80, 0xff]) {
       const bytes = small.slice();
       bytes[at] ^= flip;
       const g = start(bytes);
@@ -351,7 +354,7 @@ const tests = {
       }
     }
     const twice = GC.build([list[0], card(1, "B", 100)]);
-    twice[16 + 120] = 0;                                                      // the same slot twice
+    twice[16 + 128] = 0;                                                      // the same slot twice
     assert.strictEqual(start(twice).e.host_card_slot(FREE[0]), -1);
   },
   "a card uses the effect of the game's card it names, and every other number stays as it is"() {
