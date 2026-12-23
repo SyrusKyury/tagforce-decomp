@@ -39,12 +39,25 @@ static void say_number(int v)
     say(t + i);
 }
 
+void shim_unexpected(const char *name);
+
 int fprintf(FILE *f, const char *format, ...)
 {
     (void)f;
     (void)format;
     shim_messages++;
     return 0;
+}
+
+/* The game called a function that the test does not know. */
+void shim_unexpected(const char *name)
+{
+    say("FAIL ");
+    say(current);
+    say(": unexpected call of ");
+    say(name);
+    say("\n");
+    syscall3(1, 1, 0, 0);
 }
 
 void test_case(const char *name)

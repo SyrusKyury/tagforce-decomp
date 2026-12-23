@@ -7,17 +7,21 @@ A suite is a folder here with a suite.json:
   sources    C files of the repository under test
   tests      C files of the folder: void suite(void), with the checks of shim/check.h
   flags      extra compiler flags (optional)
+  game       true when the sources are the game's: they are built as the port builds them, without warnings, and every game function
+             that is called but not written by the test stops the test with its name. Variables that nobody defines are zero
   threads    C files with their own main(), built for this computer with threads and the sanitizers (optional)
   mutants    wrong versions of the code that the tests must reject: {"name", "file", "replace", "with"}
   commands   other commands, run from the repository root (optional); exit code 2 means not run
 
 The tests are 32-bit x86 programs, the reference target of the port, compiled as GNU89 and as GNU99, without a C library.
-A function that neither the sources nor the tests define does not link: the test says which game functions it expects.
+A function that neither the sources nor the tests define does not link, or stops the test when it is called ("game"): the test says which
+game functions it expects.
 
 Exit code: 0 passed, 1 failed, 2 something could not run here (1 with --require). Not run is never reported as passed."""
 import argparse
 import json
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -30,6 +34,8 @@ SHIM = HERE / "shim"
 STANDARDS = ("gnu89", "gnu99")
 FLAGS = ["-m32", "-march=i686", "-O1", "-g", "-Wall", "-Wextra", "-Werror", "-ffreestanding", "-fno-builtin", "-fno-pie",
          "-fno-stack-protector", "-fno-asynchronous-unwind-tables"]
+GAME = ["-std=gnu89", "-DNON_MATCHING", "-w"]
+VARIABLE = 0x10000   # bytes for a variable of the game that nobody defines
 TIMEOUT = 60
 PASSED, FAILED, NOT_RUN = 0, 1, 2
 
@@ -49,17 +55,43 @@ def missing_tools():
     return None
 
 
+def stand_ins(objects, out):
+    """An object with what the game's sources need and nobody defines: functions that stop the test, and variables that are zero."""
+    defined, missing = set(), set()
+    for line in run("nm", *objects).stdout.splitlines():
+        found = re.match(r"(?:[0-9a-f]+)?\s+([A-Za-z]) (\S+)$", line)
+        if found:
+            (missing if found[1] == "U" else defined).add(found[2])
+    functions = set()
+    for path in (ROOT / "symbols").glob("*.txt"):
+        functions.update(re.findall(r"^(\w+) = 0x\w+;.*type:func", path.read_text(encoding="utf-8", errors="replace"), re.M))
+    text = []
+    for name in sorted(missing - defined - {"start"}):
+        if name in functions or name.startswith(("func_", "sce")):
+            text.append(f'.text\n.globl {name}\n{name}: push $1f\ncall shim_unexpected\n.data\n1: .asciz "{name}"')
+        else:
+            text.append(f".comm {name}, {VARIABLE}, 16")
+    (out / "stand_ins.s").write_text("\n".join(text) + '\n.section .note.GNU-stack,"",@progbits\n', encoding="utf-8")
+    r = run("gcc", "-m32", "-c", out / "stand_ins.s", "-o", out / "stand_ins.o")
+    if r.returncode:
+        raise SystemExit(r.stderr)
+    return out / "stand_ins.o"
+
+
 def build(suite, folder, out, standard, sources):
     """Compiles and links one 32-bit test program. Returns the error text, empty when it was built."""
     objects = []
     files = [*sources, *(folder / name for name in suite["tests"]), SHIM / "shim.c"]
     for i, source in enumerate(files):
         obj = out / f"{i}.o"
-        r = run("gcc", *FLAGS, f"-std={standard}", *suite.get("flags", []), f"-I{SHIM}", "-iquote", ROOT / "include",
+        flags = GAME if suite.get("game") and source in sources else [f"-std={standard}"]
+        r = run("gcc", *FLAGS, *flags, *suite.get("flags", []), f"-I{SHIM}", "-iquote", ROOT / "include",
                 "-c", source, "-o", obj)
         if r.returncode:
             return r.stderr
         objects.append(obj)
+    if suite.get("game"):
+        objects.append(stand_ins(objects, out))
     r = run("ld", "-m", "elf_i386", *objects, "-o", out / "test")
     return r.stderr if r.returncode else ""
 
