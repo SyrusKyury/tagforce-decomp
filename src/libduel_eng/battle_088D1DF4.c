@@ -58,6 +58,12 @@ void duel_088D1DF4(DuelCard *c, struct DuelActX x)
     if (c->id == 0 || z >= 5) {
         return;
     }
+#ifndef __MWERKS__
+    if (to == 0xE && !card_is_attribute9(c->id) && host_banished_when_leaves(p, z, CARD_UID(*c))) { /* the player's own cards */
+        x.s_zone2 = to = 0xF;
+        grave = 0;
+    }
+#endif
     {
         int o = opp != 0;
         unsigned int k;

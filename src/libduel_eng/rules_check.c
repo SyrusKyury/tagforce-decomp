@@ -393,6 +393,9 @@ unsigned int duel_dfc10(void)
     if (duel_find_effect_card(1, 0x1444, -1)) {
         r |= 8;
     }
+#ifndef __MWERKS__
+    r |= host_banishes();              /* the player's own cards */
+#endif
     return r;
 }
 

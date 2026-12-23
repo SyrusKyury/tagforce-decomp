@@ -236,6 +236,7 @@ int duel_0883F3A0(void)
         return 0;
     case 6:
 #ifndef __MWERKS__
+        host_acts(0, 0);               /* a rule, no effect */
         duel_088C5510(p, host_draws(p), 0); /* the player's own cards */
 #else
         duel_088C5510(p, 1, 0);

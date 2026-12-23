@@ -29,7 +29,7 @@ int host_card_tile(int id);
 /* An effect of a card is a program, made by the page (platform/web/ui/lib/game_cards.js has the layout) and run by
    include/host_effects.h: when, a condition, a cost and up to three actions. Its first word says when (8 bits), flags, the number of
    actions and the kind of cost. */
-#define HOST_EFFECT_WHEN(e) ((e) & 31)
+#define HOST_EFFECT_WHEN(e) ((e) & 255)
 #define HOST_EFFECT_OPTIONAL(e) ((e) >> 8 & 1)
 #define HOST_EFFECT_QUICK(e) ((e) >> 9 & 1)
 
@@ -40,7 +40,8 @@ int host_card_tile(int id);
 #define HOST_FILTER_BYTES 20
 
 enum { HOST_COST_NONE, HOST_COST_LIFE, HOST_COST_DISCARD, HOST_COST_TRIBUTE_SELF /* the card itself */, HOST_COST_TRIBUTE,
-       HOST_COST_BANISH_GRAVE, HOST_COST_SEND_FIELD, HOST_COST_COUNTERS /* of the card itself */, HOST_COST_HALF_LIFE };
+       HOST_COST_BANISH_GRAVE, HOST_COST_SEND_FIELD, HOST_COST_COUNTERS /* of the card itself */, HOST_COST_HALF_LIFE,
+       HOST_COST_TO_HAND /* cards of the field */, HOST_COST_TO_DECK /* of the hand */, HOST_COST_BANISH_HAND, HOST_COST_BANISH_FIELD, HOST_COSTS = HOST_COST_BANISH_FIELD };
 enum { HOST_IF_NONE, HOST_IF_COUNT, HOST_IF_LIFE, HOST_IF_COUNTERS /* on the card itself */, HOST_IF_CARD /* the card of byte 7 (HOST_OF_*) is, or with byte 8 is not, what the filter says */ };
 /* Byte 64 of a program: how often, for all copies of the card together. Byte 65, for HOST_WHEN_INSTEAD: what it saves from. */
 enum { HOST_LIMIT_NONE, HOST_LIMIT_TURN, HOST_LIMIT_DUEL };
@@ -56,7 +57,10 @@ enum { HOST_WHEN_NORMAL_SUMMON = 1, HOST_WHEN_SUMMON, HOST_WHEN_DESTROYED_BATTLE
        HOST_WHEN_DISCARDED, HOST_WHEN_MILLED, HOST_WHEN_DESTROYED, HOST_WHEN_DESTROYED_EFFECT, HOST_WHEN_END_PHASE,
        HOST_WHEN_LEAVES, HOST_WHEN_BANISHED, HOST_WHEN_DAMAGE /* battle damage to the opponent */, HOST_WHEN_DESTROYS /* a monster, by battle */,
        HOST_WHEN_WATCH_SUMMON /* another monster is Summoned */, HOST_WHEN_SPELL /* a Spell has resolved */, HOST_WHEN_DRAWN,
-       HOST_WHEN_TARGETED, HOST_WHEN_THEY_TRY /* a Trap: a Summon that can still be negated */, HOST_WHEN_INSTEAD /* it would be destroyed: it is not, and this happens */, HOST_WHEN_LAST = HOST_WHEN_INSTEAD };
+       HOST_WHEN_TARGETED, HOST_WHEN_THEY_TRY /* a Trap: a Summon that can still be negated */, HOST_WHEN_INSTEAD /* it would be destroyed: it is not, and this happens */, HOST_WHEN_LAST = HOST_WHEN_INSTEAD,
+       /* 31 marks a script. What happens to other cards, and to a player (byte 60: whose) */
+       HOST_WHEN_OTHER_DESTROYED = 32, HOST_WHEN_OTHER_SENT, HOST_WHEN_OTHER_BANISHED, HOST_WHEN_OTHER_ATTACKS,
+       HOST_WHEN_PLAYER_DRAWS, HOST_WHEN_PLAYER_GAINS, HOST_WHEN_PLAYER_DAMAGED, HOST_WHEN_END = HOST_WHEN_PLAYER_DAMAGED };
 enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, HOST_VERB_DESTROY, HOST_VERB_BANISH, HOST_VERB_SEND,
        HOST_VERB_TO_HAND, HOST_VERB_TO_DECK, HOST_VERB_SUMMON, HOST_VERB_ATK, HOST_VERB_DEF, HOST_VERB_POSITION, HOST_VERB_FACE_DOWN,
        HOST_VERB_FACE_UP, HOST_VERB_CONTROL, HOST_VERB_NEGATE, HOST_VERB_FUSION, HOST_VERB_RITUAL, HOST_VERB_RULE,
@@ -68,7 +72,9 @@ enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, 
        /* what holds for a player; byte 12: HOST_DAMAGE_*, byte 13: HOST_BY_* */
        HOST_VERB_DAMAGE_RULE, HOST_VERB_MORE_SUMMONS, HOST_VERB_HAND_LIMIT, HOST_VERB_DRAW_MORE, HOST_VERB_WIN,
        HOST_VERB_UNION /* the card itself becomes an equipment of the monster; from there: back as a monster */,
-       HOST_VERB_IMMUNE /* to the effects of cards that fit the filter of "for each", of the side at 5 */, HOST_VERB_END = HOST_VERB_IMMUNE };
+       HOST_VERB_IMMUNE /* to the effects of cards that fit the filter of "for each", of the side at 5 */, 
+       HOST_VERB_BANISH_INSTEAD /* the cards of a player are banished instead of going to the Graveyard */, HOST_VERB_DISCARD,
+       HOST_VERB_PLACE /* a Spell or Trap onto the field, face-down with HOST_STEP_FACE_DOWN */, HOST_VERB_MOVE /* to another zone of the same field */, HOST_VERB_END = HOST_VERB_MOVE };
 enum { HOST_DAMAGE_NONE = 1, HOST_DAMAGE_HALF, HOST_DAMAGE_DOUBLE, HOST_DAMAGE_REFLECT };
 enum { HOST_PICK_CHOOSE, HOST_PICK_ALL, HOST_PICK_RANDOM, HOST_PICK_SELF, HOST_PICK_CULPRIT, HOST_PICK_EQUIPPED, HOST_PICK_CHOSEN /* by an action before */ };
 /* Bytes 10 and 11 of an action: the amount is a percentage of this number, or points for each level. */
@@ -78,6 +84,8 @@ enum { HOST_SIDE_SELF, HOST_SIDE_OPPONENT, HOST_SIDE_BOTH };
 enum { HOST_ZONE_MONSTER = 1, HOST_ZONE_SPELL_TRAP = 2, HOST_ZONE_HAND = 4, HOST_ZONE_DECK = 8, HOST_ZONE_GRAVEYARD = 16, HOST_ZONE_BANISHED = 32, HOST_ZONE_EXTRA = 64,
        HOST_ZONE_COUNTERS = 128 /* only to count: the counters on the card itself */ };
 
+/* Byte 88 of an action: it happens later, by itself. */
+enum { HOST_LATER_NOT, HOST_LATER_END /* in the next End Phase */, HOST_LATER_STANDBY /* in the next Standby Phase of its player */ };
 /* Byte 86 of an action. */
 #define HOST_STEP_IGNORE 1         /* a Special Summon that does not ask for the Summoning conditions: the monster is not properly Summoned */
 /* Byte 18 of a filter. */
@@ -128,7 +136,9 @@ enum { HOST_MOMENT_STANDBY = 5, HOST_MOMENT_NORMAL_SUMMON = 6, HOST_MOMENT_FLIP_
        HOST_MOMENT_TRY_NORMAL = 0x1F, HOST_MOMENT_TRY_SPECIAL = 0x21,
        HOST_MOMENT_MANUAL = 0x100, HOST_MOMENT_ALWAYS = 0x101, HOST_MOMENT_ACTIVATED = 0x102,
        /* the game's kind is that of the other card */
-       HOST_MOMENT_WATCH_SUMMON = 0x103, HOST_MOMENT_DESTROYS = 0x104, HOST_MOMENT_BANISHED = 0x105, HOST_MOMENT_LEAVES = 0x106, HOST_MOMENT_INSTEAD = 0x107 };
+       HOST_MOMENT_WATCH_SUMMON = 0x103, HOST_MOMENT_DESTROYS = 0x104, HOST_MOMENT_BANISHED = 0x105, HOST_MOMENT_LEAVES = 0x106, HOST_MOMENT_INSTEAD = 0x107,
+       /* kinds the game does not have */
+       HOST_MOMENT_GONE = 0x30 /* another card was destroyed, sent to the Graveyard or banished */, HOST_MOMENT_PLAYER, HOST_MOMENT_ATTACKER };
 
 /* What the card is; HOST_CARD_NONE for the game's cards. */
 enum { HOST_CARD_NONE = -1, HOST_CARD_MAIN, HOST_CARD_FUSION, HOST_CARD_RITUAL, HOST_CARD_SPELL, HOST_CARD_TRAP };
@@ -141,6 +151,16 @@ int host_card_kind(int id);
 int host_card_limits(int id);
 /* How many of it a deck can have, 0 to 3: the list of forbidden and limited cards. */
 int host_card_copies(int id);
+
+/* Where an event comes from (include/host_causes.h). The game says it at the moment it happens. */
+void host_acts(void *act, int pays);                             /* DuelAct: its effect is being paid for or resolves; 0: a rule of the game acts */
+void host_moved(unsigned int p, int uid, int from, int to, unsigned int flags);
+void host_left(unsigned int p, int z, int uid, int to, int cause, unsigned int flags, int destroyed, int combat, int by_opponent);
+void host_summoned(int uid, int id, int mode, int tributes, int proper);
+void host_attack_declared(unsigned int p, int uid);
+void host_player_event(int what, unsigned int p, int n);         /* 1 draws, 2 gains life points, 3 takes damage */
+int host_later_step(int standby);                                /* one thing an effect has left for this phase; 1 when it did something */
+unsigned int host_banishes(void);                                /* bits of duel_dfc10 */
 
 /* The kinds of monster with rules of their own. The game does a part of them for every card of the kind, the rest is where its own cards are named. */
 enum { HOST_CLASS_NONE, HOST_CLASS_TOON, HOST_CLASS_SPIRIT, HOST_CLASS_UNION };
@@ -229,11 +249,13 @@ enum HOST_RULE {
     HOST_RULE_NOT_ATTACKED, HOST_RULE_ATTACKED_FIRST,
     HOST_RULE_TWO_TRIBUTES, HOST_RULE_ATTACKS_ALL, HOST_RULE_ATTACKS_IN_DEFENSE, HOST_RULE_MUST_ATTACK,
     HOST_RULE_UNAFFECTED_BY_MONSTERS, HOST_RULE_UNAFFECTED_BY_OPPONENT,
+    HOST_RULE_BANISHED_WHEN_LEAVES,
     HOST_RULE_FROM_HAND, HOST_RULE_SET_TURN,       /* of a Trap or a Quick-Play Spell itself */
     HOST_RULES,
     HOST_USED_BATTLE = 36, HOST_USED_EFFECTS, HOST_USED_BOTH, HOST_USED_INSTEAD       /* not rules: a rule of "once per turn" has done its work in this turn */
 };
 int host_card_rule(int id, int rule);
+int host_banished_when_leaves(unsigned int p, int z, int uid);
 /* include/host_effects.h: the face-up monster in the zone has the rule, by itself or by its Equip Spells. */
 int host_slot_rule(unsigned int p, int z, int rule);
 /* The monster would be destroyed now: a rule of "once per turn" or a counter saves it. now: it really happens, and that is used up. */

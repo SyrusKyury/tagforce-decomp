@@ -294,7 +294,8 @@ int duel_08842038(unsigned int p)
             n = 5;
         }
 #ifndef __MWERKS__
-        n = host_hand_limit(p, n); /* the player's own cards */
+        host_acts(0, 0);               /* a rule, no effect */
+        n = host_hand_limit(p, n);     /* the player's own cards */
 #endif
         if (n < duel.players[p & 1].n_hand) {
             duel_088326E8(p, duel.players[p & 1].n_hand - n);

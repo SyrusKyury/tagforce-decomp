@@ -271,6 +271,8 @@ void duel_088C4864(DuelSpecRec *r)
     }
 
 #ifndef __MWERKS__
+    host_acts(0, 0);
+    host_player_event(3, r->b[0], ev.n); /* the player's own cards */
     if (ev.p != ev.tp) {
         host_battle_damage(r->a[0], r->a[1], *(unsigned int *)&ev); /* the player's own cards */
     }
@@ -301,6 +303,9 @@ void duel_088C5424(unsigned int p, int n)
             ev.n = n;
             duel_088AFD5C(0x11, EVENT_WORD(ev));
             duel_088C01F8(p, 0x144D, 1);
+#ifndef __MWERKS__
+            host_player_event(2, p, n); /* the player's own cards */
+#endif
         }
     }
 }
@@ -389,6 +394,9 @@ int duel_088C5510(unsigned int p, int n, int f)
         return 0;
     }
     duel_088C01F8(p, 0x1405, 1);
+#ifndef __MWERKS__
+    host_player_event(1, p, n);        /* the player's own cards */
+#endif
     o = 1 - p;
     for (i = 5; i < 10; i++) {
         if (duel_slot_e8170(o, i, 0x1353)) {
@@ -514,7 +522,8 @@ void duel_088C5E78(unsigned int p, unsigned int n, int x, int y)
                 break;
             }
 #ifndef __MWERKS__
-            if (host_card_effect(id, HOST_MOMENT_FROM_DECK) != 0) { /* the player's own cards, include/host_effects.h */
+            host_moved(p, CARD_UID(*c), 0xD, 0xE, 0); /* the player's own cards, include/host_effects.h */
+            if (host_card_effect(id, HOST_MOMENT_FROM_DECK) != 0) {
                 duel_0884F30C((p << 31 & 0x80000000 | 0x384E0000) | id, CARD_UID(*c), *(int *)&ev);
             }
 #endif

@@ -212,7 +212,8 @@ typedef struct EffectPlan {
 #define EFFECT_PASSIVE_MUST_ATTACK (1u << 24)
 #define EFFECT_PASSIVE_UNAFFECTED_BY_MONSTERS (1u << 25)
 #define EFFECT_PASSIVE_UNAFFECTED_BY_OPPONENT (1u << 26)
-#define EFFECT_PASSIVE_ALL ((1u << 27) - 1u)
+#define EFFECT_PASSIVE_BANISHED_WHEN_LEAVES (1u << 27)
+#define EFFECT_PASSIVE_ALL ((1u << 28) - 1u)
 
 typedef enum EffectAuraScope {
     EFFECT_AURA_SELF = 1,

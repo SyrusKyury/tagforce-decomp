@@ -245,6 +245,32 @@ const more = [
   spell(0, prog("activate", [{ verb: "fusion", from: ["deck", "graveyard"], filter: { race: "beast" } }, { verb: "atk", pick: "chosen", n: 500, until: "field" }, { verb: "gain_lp", of: { card: "chosen", stat: "level" }, n: 100 }])),
   monster(1, 0, 4, prog("ignition", [{ verb: "fusion", from: ["hand", "monster"], consume: "deck", filter: { race: "dragon" } }])),
   monster(1, 0, 4, prog("ignition", [{ verb: "fusion", from: ["hand", "monster"], consume: "banish" }])),
+  // where an event comes from: whose card, which one, why, from where, how; the card that did it
+  monster(1, 0, 4, prog("destroyed_effect", [{ verb: "destroy", pick: "culprit" }], { cause: { by: "opponent", card: { atk_min: 1100 } } })),
+  monster(1, 0, 4, prog("to_graveyard", [{ verb: "gain_lp", n: 100 }], { cause: { why: ["cost"], from: ["hand"] } }), prog("to_graveyard", [{ verb: "gain_lp", n: 1000 }], { cause: { why: ["tribute"] } })),
+  monster(1, 0, 4, prog("to_graveyard", [{ verb: "gain_lp", n: 100 }], { cause: { why: ["material"] } })),
+  monster(1, 0, 4, prog("destroyed_battle", [{ verb: "send", pick: "culprit" }], { cause: { card: { atk_min: 1100 } } })),
+  monster(1, 0, 4, prog("summon", [{ verb: "gain_lp", n: 100 }], { cause: { how: ["special"], from: ["graveyard"] } }), prog("summon", [{ verb: "gain_lp", n: 1000 }], { cause: { how: ["tribute"] } })),
+  monster(1, 0, 4, prog("any_summon", [{ verb: "gain_lp", n: 100 }], { cause: { how: ["fusion"] }, turn: "both" })),
+  trap(6, prog("on_activation", [{ verb: "negate" }], { which: { card: "monster", atk_max: 1100 } })),
+  monster(1, 0, 4, prog("destroys", [{ verb: "damage", n: 50, of: { card: "culprit", stat: "base_atk" } }, { verb: "banish", pick: "culprit" }], { which: { level_max: 11 } })),
+  // other cards and players
+  monster(1, 0, 4, prog("another_destroyed", [{ verb: "gain_lp", n: 100 }], { which: { card: "monster" }, turn: "both", cause: { why: ["effect"] } })),
+  monster(1, 0, 4, prog("another_sent_to_graveyard", [{ verb: "banish", pick: "culprit" }], { which: { card: "monster" }, cause: { from: ["hand", "deck"] } })),
+  monster(1, 0, 4, prog("another_attacks", [{ verb: "negate_attack" }, { verb: "destroy", pick: "culprit" }], { turn: "opponent" })),
+  monster(1, 0, 4, prog("player_draws", [{ verb: "damage", n: 100 }], { turn: "opponent" }), prog("player_gains_lp", [{ verb: "gain_lp", n: 100 }]), prog("player_damaged", [{ verb: "draw", n: 1 }])),
+  // later, and banished instead
+  monster(1, 0, 4, prog("ignition", [{ verb: "banish", side: "opponent", from: ["monster"] }, { verb: "summon", pick: "chosen", dest: "opponent", later: "end_phase" }])),
+  monster(1, 0, 4, prog("summon", [{ verb: "send", pick: "self", later: "end_phase" }, { verb: "draw", n: 2, later: "standby" }])),
+  monster(1, 0, 4, { rules: ["banished_when_leaves"] }),
+  monster(1, 0, 4, prog("always", [{ verb: "banish_instead", side: "opponent" }])),
+  // costs
+  monster(1, 0, 4, prog("ignition", [{ verb: "gain_lp", n: 100 }], { cost: { kind: "to_deck", n: 1 } }), prog("from_graveyard", [{ verb: "gain_lp", n: 100 }], { cost: { kind: "banish_hand", n: 1 } })),
+  monster(1, 0, 4, prog("ignition", [{ verb: "gain_lp", n: 100 }], { cost: { kind: "to_hand", n: 1 } })),
+  // discarding when it resolves, and other ways from a zone to another
+  spell(0, prog("activate", [{ verb: "draw", n: 2 }, { verb: "discard", side: "self" }, { verb: "discard", side: "opponent" }])),
+  spell(0, prog("activate", [{ verb: "place", side: "self", from: ["deck", "graveyard"], filter: { card: "trap" } }, { verb: "place", side: "self", from: ["hand"], face_up: true }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "move", side: "opponent", from: ["monster"] }, { verb: "move", pick: "self" }, { verb: "send", side: "both", from: ["banished"], pick: "all" }])),
 ];
 more.forEach(({ head, list, token, id, ability, archetypes = [] }) => {
   const type = ["", "monster", "spell", "trap"][head[0]], subtype = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]];

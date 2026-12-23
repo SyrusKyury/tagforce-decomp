@@ -151,7 +151,8 @@
     "attacks_in_defense": "With its ATK. In the original game only",
     "must_attack": "The Battle Phase does not end while it can. In the original game only",
     "unaffected_by_monsters": "By the effects of other monsters that are activated. In the original game only",
-    "unaffected_by_opponent": "By the effects of the opponent's cards. In the original game only"
+    "unaffected_by_opponent": "By the effects of the opponent's cards. In the original game only",
+    "banished_when_leaves": "Instead of going to the Graveyard, the hand or the Deck. In the original game only"
    }
   },
   "material_zone": {"text": "Where a material comes from", "items": {"hand": "", "monster": "Your field", "graveyard": ""}},
@@ -189,6 +190,13 @@
     "targeted": "When a card effect targets it",
     "would_be_destroyed": "It is not destroyed, and this happens instead. Only when it can happen, once per turn",
     "another_would_be_destroyed": "The same for another monster, the one `which` describes",
+    "another_destroyed": "When another card is destroyed. `turn`: whose card",
+    "another_sent_to_graveyard": "When another card is sent to the Graveyard",
+    "another_banished": "When another card is banished",
+    "another_attacks": "When another monster attacks",
+    "player_draws": "When a player draws. `turn`: which player",
+    "player_gains_lp": "When a player gains life points",
+    "player_damaged": "When a player takes damage",
     "drawn": "When it is drawn",
     "from_hand": "Once per turn, in your Main Phase, from your hand",
     "from_hand_quick": "Once per turn, in either player's turn, from your hand",
@@ -208,7 +216,7 @@
    "text": "A card the effect knows already",
    "items": {
     "this_card": "The card itself",
-    "event_card": "The attacking monster, the Summoned one, the Spell that resolved",
+    "event_card": "The attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it",
     "equipped_monster": "The monster this Equip Spell is on",
     "chosen_cards": "The cards the last action before that chose cards has taken"
    }
@@ -218,7 +226,7 @@
    "items": {
     "this_card": "The card itself",
     "chosen_cards": "The cards chosen by an action before",
-    "event_card": "The attacking monster, the Summoned one",
+    "event_card": "The attacking monster, the Summoned one, the other card something happened to; for what happened to this card: the card that did it",
     "equipped_monster": "The monster this card is equipped to. For `when = \"equipped\"`"
    }
   },
@@ -238,7 +246,7 @@
     "this_card": "The card itself",
     "changed_monster": "The monster this action changes, each its own",
     "chosen_cards": "The cards chosen by an action before, together",
-    "event_card": "The attacking monster, the Summoned one",
+    "event_card": "The attacking monster, the Summoned one, the other card something happened to; for what happened to this card: the card that did it",
     "self": "You, for life_points",
     "opponent": "Your opponent, for life_points"
    }
@@ -254,6 +262,10 @@
     "life_points": "The life points of `self` or `opponent`"
    }
   },
+  "cause_by": {"text": "Whose card did it", "items": {"self": "Yours", "opponent": "Your opponent's"}},
+  "cause_why": {"text": "Why a card moved", "items": {"effect": "By an effect", "cost": "To pay for an effect", "tribute": "It was Tributed", "material": "It was a Fusion Material", "battle": "A battle destroyed it"}},
+  "cause_how": {"text": "How a monster was Summoned", "items": {"normal": "Normal Summon without a Tribute", "tribute": "", "flip": "", "special": "Any Special Summon", "fusion": "", "ritual": ""}},
+  "later": {"text": "When an action happens that waits", "items": {"end_phase": "In the next End Phase", "standby": "In your next Standby Phase"}},
   "prohibition": {
    "text": "What a player cannot do",
    "items": {
@@ -384,6 +396,13 @@
    {"name": "icons", "type": "choice", "text": "Only Spells and Traps with this icon: one, or a list.", "values": "icon"},
    {"name": "original", "type": "integer", "text": "A card of the original game, by its number.", "min": 4000, "max": 6957}
   ],
+  "game cause": [
+   {"name": "by", "type": "choice", "text": "Whose card did it.", "values": "cause_by"},
+   {"name": "card", "type": "table", "table": "game filter", "text": "Which card did it."},
+   {"name": "why", "type": "choice", "text": "One reason, or a list.", "values": "cause_why"},
+   {"name": "from", "type": "choice", "text": "Where the card was: one zone, or a list.", "values": "game_zone"},
+   {"name": "how", "type": "choice", "text": "How it was Summoned: one way, or a list.", "values": "cause_how"}
+  ],
   "game about": [
    {"name": "card", "type": "choice", "text": "Which card. Of `chosen_cards` all have to fit.", "values": "about", "required": true},
    {"name": "is", "type": "table", "table": "game filter", "text": "It fits this filter."},
@@ -428,6 +447,10 @@
    {"name": "discard", "type": "integer", "text": "Discard cards of the hand.", "min": 1, "max": 5},
    {"name": "tribute", "type": "integer", "text": "Tribute monsters.", "min": 1, "max": 3},
    {"name": "banish_from_graveyard", "type": "integer", "text": "Banish cards of your Graveyard.", "min": 1, "max": 5},
+   {"name": "return_to_hand", "type": "integer", "text": "Return your cards from the field to the hand.", "min": 1, "max": 3},
+   {"name": "return_to_deck", "type": "integer", "text": "Return cards of the hand to the Deck.", "min": 1, "max": 5},
+   {"name": "banish_from_hand", "type": "integer", "text": "Banish cards of the hand.", "min": 1, "max": 5},
+   {"name": "banish_from_field", "type": "integer", "text": "Banish your cards from the field.", "min": 1, "max": 3},
    {"name": "send_from_field", "type": "integer", "text": "Send your cards from the field to the Graveyard.", "min": 1, "max": 3},
    {"name": "counters", "type": "integer", "text": "Remove counters from this card.", "min": 1, "max": 99},
    {"name": "this_card", "type": "boolean", "text": "This card pays with itself: Tributed, discarded from the hand, banished from the Graveyard.", "default": "false"},
@@ -455,7 +478,8 @@
     {"name": "text", "type": "text", "text": "The question of the game when the card has more effects to choose from."},
     {"name": "limit", "type": "choice", "values": "limit", "text": "For all copies of the card together. Without it an effect by hand is once per turn for each copy, the others every time."},
     {"name": "by", "type": "choice", "values": "saved_from", "text": "For `would_be_destroyed` and `another_would_be_destroyed`: only from this. Without it, from both."},
-    {"name": "which", "type": "table", "table": "game filter", "text": "For `another_would_be_destroyed`: which monsters. Without it, all."}
+    {"name": "which", "type": "table", "table": "game filter", "text": "The other card it is about: what would be destroyed, was destroyed, Summoned, activated, attacks. Without it, any."},
+    {"name": "cause", "type": "table", "table": "game cause", "text": "Where the event comes from. Which fields there are depends on `when`: `how` is for Summons, the others for cards that move."}
    ],
    "details": ["It can do more than the effects with `resolve`, which are written for both engines, and has no functions: what it says is all it does."],
    "rules": [
@@ -465,6 +489,10 @@
     "In a filter `archetype`, `named` and `token` must be written as text, not put together."
    ],
    "examples": [
+    {
+     "card": "monster",
+     "lua": "-- When a card effect of your opponent destroys it: destroy the card that did it, and Special Summon this card in the End Phase.\nreturn Effect.game {\n    when = \"destroyed_effect\",\n    cause = { by = \"opponent\" },\n    actions = {\n        Action.destroy { cards = \"event_card\" },\n        Action.special_summon { cards = \"this_card\", later = \"end_phase\" }\n    }\n}"
+    },
     {
      "card": "monster",
      "lua": "-- Once per turn, if your opponent controls 2 or more monsters: discard 1 Spell; destroy 1 of them, then draw 1 card.\nreturn Effect.game {\n    when = \"ignition\",\n    condition = { cards = { controller = \"opponent\", zone = \"monster\" }, at_least = 2 },\n    cost = { discard = 1, which = { type = \"spell\" } },\n    actions = {\n        Action.destroy { cards = { controller = \"opponent\", zone = \"monster\", choose = 1 } },\n        Action.draw { amount = 1, if_did = true }\n    }\n}"
@@ -660,6 +688,7 @@
      "table": "game per",
      "text": "The amount counts once for each of these cards: a table with `controller`, `zone` and filters."
     },
+    {"name": "later", "type": "choice", "text": "Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.", "values": "later"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
@@ -688,6 +717,7 @@
      "table": "game per",
      "text": "The amount counts once for each of these cards: a table with `controller`, `zone` and filters."
     },
+    {"name": "later", "type": "choice", "text": "Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.", "values": "later"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
@@ -716,6 +746,7 @@
      "table": "game per",
      "text": "The amount counts once for each of these cards: a table with `controller`, `zone` and filters."
     },
+    {"name": "later", "type": "choice", "text": "Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.", "values": "later"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
@@ -771,6 +802,7 @@
      "required": true,
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
+    {"name": "later", "type": "choice", "text": "Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.", "values": "later"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
@@ -798,6 +830,7 @@
      "required": true,
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
+    {"name": "later", "type": "choice", "text": "Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.", "values": "later"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
@@ -825,6 +858,7 @@
      "required": true,
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
+    {"name": "later", "type": "choice", "text": "Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.", "values": "later"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
@@ -852,6 +886,7 @@
      "required": true,
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
+    {"name": "later", "type": "choice", "text": "Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.", "values": "later"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
@@ -880,6 +915,7 @@
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
     {"name": "position", "type": "choice", "text": "Where. Without it the Deck is shuffled.", "values": "on_top"},
+    {"name": "later", "type": "choice", "text": "Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.", "values": "later"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
@@ -910,6 +946,7 @@
     {"name": "to", "type": "choice", "text": "On whose field.", "values": "to_opponent", "default": "\"self\""},
     {"name": "position", "type": "choice", "text": "Without it the player chooses.", "values": "summon_position"},
     {"name": "ignore_conditions", "type": "boolean", "text": "Any monster, also one that can only be Summoned in another way. It does not count as properly Summoned: after it has left the field it cannot come back without this.", "default": "false"},
+    {"name": "later", "type": "choice", "text": "Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.", "values": "later"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
@@ -1955,6 +1992,91 @@
     }
    ],
    "rules": ["With `when = \"always\"` or `\"equipped\"`."]
+  },
+  {
+   "name": "Action.banish_instead",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "The cards a player owns are banished instead of going to the Graveyard.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "player", "type": "choice", "text": "Whose.", "values": "player", "default": "\"self\""},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- The cards of your opponent are banished instead of going to the Graveyard.\nreturn Effect.game {\n    when = \"always\",\n    actions = {\n        Action.banish_instead { player = \"opponent\" }\n    }\n}"
+    }
+   ],
+   "rules": ["Only with `when = \"always\"`."]
+  },
+  {
+   "name": "Action.discard",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "Discards cards of the hand when the effect resolves.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "required": true, "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "spell normal",
+     "lua": "-- Draw 2 cards, then discard 1.\nreturn Effect.game {\n    when = \"activate\",\n    actions = {\n        Action.draw { amount = 2 },\n        Action.discard { cards = { controller = \"self\", zone = \"hand\", choose = 1 } }\n    }\n}"
+    }
+   ],
+   "rules": ["You choose, also from the hand of the opponent, unless `chosen_by` says `\"opponent\"`.", "To pay with cards of the hand use `cost`."]
+  },
+  {
+   "name": "Action.place_on_field",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "Puts Spells and Traps on your field without activating them.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "required": true, "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."},
+    {"name": "face", "type": "choice", "values": "face", "text": "`\"up\"` is only for Continuous and Field cards.", "default": "\"down\""},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "spell normal",
+     "lua": "-- Set 1 Trap from your Deck.\nreturn Effect.game {\n    when = \"activate\",\n    actions = {\n        Action.place_on_field { cards = { controller = \"self\", zone = \"deck\", choose = 1, type = \"trap\" } }\n    }\n}"
+    }
+   ],
+   "rules": ["A Trap that is Set cannot be activated in the same turn."]
+  },
+  {
+   "name": "Action.move_to_another_zone",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "Moves a card to the next free zone of the same field.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "required": true, "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "spell normal",
+     "lua": "-- Move 1 monster of your opponent.\nreturn Effect.game {\n    when = \"activate\",\n    actions = {\n        Action.move_to_another_zone { cards = { controller = \"opponent\", zone = \"monster\", choose = 1 } }\n    }\n}"
+    }
+   ],
+   "rules": ["One card for each action."]
   },
   {
    "name": "Action.nothing",

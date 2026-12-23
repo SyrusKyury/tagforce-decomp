@@ -139,6 +139,9 @@ void duel_088CC8EC(struct DuelActX1 x, DuelSlot *s, int cause, unsigned int f)
     f200 = (f & 0x200000) != 0;
     f400 = (f & 0x400000) != 0;
     trig = 0;                         /* 1: trigger with the destination, 3: with the zone */
+#ifndef __MWERKS__
+    host_left(p, z, uid, x.s_zone2, cause, f, destroyed, special, by_opp); /* the player's own cards */
+#endif
     if (special) {
         kind = 0x16;
     } else {
@@ -1101,6 +1104,12 @@ int duel_send_card(unsigned int p, int z, int dest, int f, int cause)
                 dest = 0xF;
                 to_grave = 0;
             }
+#ifndef __MWERKS__
+            if (dest > 10 && z < 5 && !card_is_attribute9(id) && host_slot_rule(p, z, HOST_RULE_BANISHED_WHEN_LEAVES)) { /* the player's own cards */
+                dest = 0xF;
+                to_grave = 0;
+            }
+#endif
             if (card_get_prop5_hi(cause) == 6 && duel_count_active(0x19DA)) {
                 dest = 0xD;
                 to_grave = 0;

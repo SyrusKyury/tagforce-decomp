@@ -985,6 +985,19 @@ void duel_cmd(unsigned short cmd, unsigned short a, unsigned short b, unsigned s
         DUEL_CMDQ[duel_req.n].v[3] = c;
         duel_log_push(&DUEL_CMDQ[duel_req.n]);
         duel_req.n++;
+#ifndef __MWERKS__
+        switch (cmd & 0x7FFF) {        /* the player's own cards: a card that was not on the field goes somewhere */
+        case 0x3F:
+            host_moved(a & 1, a >> 6, a >> 1 & 0x1F, b >> 1 & 0x1F, c);
+            break;
+        case 0x33:
+            host_moved(cmd >> 15, c, a & 0xFF, 0xF, b);
+            break;
+        case 0x46:
+            host_moved(cmd >> 15, c, a & 0xFF, b, 0);
+            break;
+        }
+#endif
     }
 }
 

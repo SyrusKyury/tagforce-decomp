@@ -176,6 +176,7 @@ static void begin(const char *name)
     memset(&duel, 0, sizeof duel);
     memset(&duel_chain, 0, sizeof duel_chain);
     memset(&duel_special, 0, sizeof duel_special);
+    host_acts(0, 0);
     next_uid[0] = next_uid[1] = asked = answer = choice = offered = choice_hand = choice_list = listed = responded = 0;
     respond = -1;
     duel.players[0].lp = duel.players[1].lp = 8000;
@@ -336,7 +337,8 @@ enum { DAMAGE, DAMAGE_PER_GRAVE, DRAW_ANY_SUMMON, LP_BATTLE, DRAW_OPTIONAL, DEST
        NO_TARGET, DRAIN, GRAVE_LEVELS, TWICE_BASE, LEVEL_AURA, HALF_ALL, DOUBLE_LIFE, LAST_ATK, HIDDEN,
        IF_WEAK, IF_WIND, INSTEAD_HAND, INSTEAD_BATTLE, PLAYER_RULES, REFLECT, LOSE, STOP_THEM, ATTACKS_ALL, DEFENDER, NO_MONSTERS, NO_OPPONENT, BY_NAME, BY_DUEL,
        ONLY_FIRST, ONLY_CHOICE, ONLY_ALWAYS, CROWD, UNION, SPIRIT, TOON, TOON_WAY, SHIELD, NO_WEAK, SKIP_PHASES, MORNING,
-       NOMI, MERGED, MERGED_THREE, ANYHOW, PROPERLY, SALVAGE, DECK_FUSION, FUSION_BACK, FUSION_AWAY };
+       NOMI, MERGED, MERGED_THREE, ANYHOW, PROPERLY, SALVAGE, DECK_FUSION, FUSION_BACK, FUSION_AWAY,
+       REVENGE, WHY_SENT, AS_MATERIAL, SPIKES, HOW_COMES, SEES_FUSION, ONLY_WEAK, FLAME, MOURNER, CLEANER, WARDEN, LISTENER, BLINK, FLEETING, CURSED, VOID, PAYS_DECK, PAYS_FIELD, DRAW_AND_DISCARD, SETTER, MOVER };
 
 /* The number of the card in a slot of the file, from the engine's side. */
 static int second;                                                 /* the second file of cards.js: 120 cards do not hold them all */
@@ -1613,6 +1615,11 @@ int duel_08842038(unsigned int p);
 int duel_can_direct_attack(unsigned int p, int z);
 int duel_act_can_affect(DuelAct *a, unsigned int p, int z, int arg);
 int duel_direct_attack_kind(unsigned int p, int z, int arg);
+void duel_088D1AC8(unsigned int p, int z);
+int duel_088C4730(unsigned int p, int n, int f, int id);
+void duel_0882619C(unsigned int p, DuelCard *c, int faceup, int kind, unsigned int why);
+void duel_088C625C(unsigned int p, int n, int opp);
+void duel_088CABF4(unsigned int p, int i, int x);
 
 static void conditions(void)
 {
@@ -2042,6 +2049,264 @@ static void conditions(void)
     check("it is there", where_is(0, card(MERGED)) >= 0, 1);
     check("banished", duel.players[0].n_f, 2);
     check("the Graveyard", duel.players[0].n_grave, 0);
+    end();
+
+    begin("P49 destroyed by an effect of the opponent");
+    {
+        DuelAct a = { 0 };
+
+        ready(REVENGE);
+        on_field(0, 1, card(REVENGE));
+        on_field(1, 0, OLD);
+        a.id = OLD;
+        a.b3_4 = 3;
+        a.player = 0;
+        a.uid = CARD_UID(duel.players[1].field[0].card);
+        host_acts(&a, 0);
+        duel_088D1438(0, 1, 0, OLD);
+        settle();
+        check("by an own effect: nothing", FIELD(1, 0), OLD);
+        a.player = 1;
+        host_acts(&a, 0);
+        duel_088D1438(0, 0, 1, OLD);
+        settle();
+        check("by theirs: it goes too", FIELD(1, 0), 0);
+        host_acts(0, 0);
+    }
+    end();
+
+    begin("P49 as a cost, and Tributed");
+    ready(PAYS_FIELD);
+    in_hand(0, card(WHY_SENT));
+    duel_088CABF4(0, 0, 0);
+    settle();
+    check("discarded for nothing", LP(0), 8000);
+    in_hand(0, card(WHY_SENT));
+    {
+        DuelAct a = { 0 };
+
+        a.id = card(PAYS_FIELD);
+        a.uid = CARD_UID(duel.players[0].field[0].card);
+        host_acts(&a, 1);
+        duel_088CABF4(0, 0, 0);
+        settle();
+        check("as a cost", LP(0), 8100);
+        host_acts(0, 0);
+    }
+    on_field(0, 1, card(WHY_SENT));
+    duel_088D1AC8(0, 1);
+    settle();
+    check("Tributed", LP(0), 9100);
+    end();
+
+    begin("P49 used as Fusion Material");
+    ready(FUSION_BACK);
+    duel.players[0].field[0].card.id = OLD;
+    on_field(0, 1, card(AS_MATERIAL));
+    own_way(0, in_extra(0, card(MERGED)));
+    check("LP", LP(0), 8100);
+    on_field(0, 4, card(AS_MATERIAL));
+    duel_088D1438(0, 4, 1, OLD);
+    settle();
+    check("not when it is destroyed", LP(0), 8100);
+    end();
+
+    begin("P49 the monster that destroyed it");
+    ready(SPIKES);
+    their_attack(0);
+    check("both are gone", monsters(0) + monsters(1), 0);
+    check("their Graveyard", duel.players[1].n_grave, 1);
+    end();
+
+    begin("P49 how it was Summoned");
+    summon(0, 0, id = card(HOW_COMES));
+    check("from the hand", LP(0), 8000);
+    in_grave(0, id);
+    duel_0882619C(0, &duel.players[0].grave[0], 1, 0, 0);
+    settle();
+    check("from the Graveyard", LP(0), 8100);
+    end();
+
+    begin("P49 another monster by a Fusion Summon");
+    ready(SEES_FUSION);
+    summon(0, 1, OLD);
+    check("not this one", LP(0), 8000);
+    in_grave(0, OLD);
+    in_extra(0, card(MERGED));
+    play(0, card(DECK_FUSION));
+    check("this one", LP(0), 8000 + 600 + 100);
+    end();
+
+    begin("P50 only the effects of some cards are negated");
+    set_trap(6, card(ONLY_WEAK));
+    on_field(1, 0, id = card(BY_NAME));
+    duel.turn_player = 1;
+    respond = 6;
+    activate(1, 0);
+    check("answered", responded, 1);
+    check("negated", LP(1), 8000);
+    end();
+
+    begin("P50 the monster it destroys in battle");
+    ready(FLAME);
+    duel_088C87A8(0, 0, card(FLAME), 2, 900);
+    on_field(1, 0, OLD);
+    settle();
+    battle(0, 0, 0);
+    check("damage of the battle and half its ATK", LP(1), 8000 - 700 - 600);
+    check("banished", duel.players[1].n_f, 1);
+    end();
+
+    begin("P51 another card is destroyed");
+    ready(MOURNER);
+    on_field(1, 0, OLD);
+    on_field(0, 1, OLD);
+    duel_088D1438(1, 0, 1, OLD);
+    settle();
+    check("theirs", LP(0), 8100);
+    duel_088D1AC8(0, 1);
+    settle();
+    check("not a Tribute", LP(0), 8100);
+    end();
+
+    begin("P51 another card is sent to the Graveyard");
+    ready(CLEANER);
+    in_hand(0, OLD);
+    duel_088CABF4(0, 0, 0);
+    settle();
+    check("from the hand", duel.players[0].n_f, 1);
+    duel_088C625C(0, 1, 0);
+    settle();
+    check("from the Deck", duel.players[0].n_f, 2);
+    on_field(0, 1, OLD);
+    duel_088D1438(0, 1, 1, OLD);
+    settle();
+    check("not from the field", duel.players[0].n_f, 2);
+    end();
+
+    begin("P51 another monster attacks");
+    ready(WARDEN);
+    on_field(0, 1, OLD);
+    duel.turn_player = 1;
+    on_field(1, 0, OLD);
+    battle(1, 0, 1);
+    check("no damage", LP(0), 8000);
+    check("the attacker is gone", FIELD(1, 0), 0);
+    check("the target is not", FIELD(0, 1), OLD);
+    end();
+
+    begin("P51 what happens to a player");
+    ready(LISTENER);
+    duel_088C5510(1, 1, 1);
+    settle();
+    check("they draw", LP(1), 7900);
+    duel_088C5510(0, 1, 1);
+    settle();
+    check("not you", LP(1), 7900);
+    n = duel.players[0].n_hand;
+    host_acts(0, 0);
+    duel_088C5424(0, 500);
+    settle();
+    check("you gain, not for its own points", LP(0), 8600);
+    host_acts(0, 0);
+    duel_088C4730(0, 300, 1, OLD);
+    settle();
+    check("damage", LP(0), 8300);
+    check("a card for it", duel.players[0].n_hand, n + 1);
+    end();
+
+    begin("P52 it comes back in the End Phase");
+    ready(BLINK);
+    on_field(1, 1, OLD);
+    choice = 16 + 1;
+    activate(0, 0);
+    check("banished", duel.players[1].n_f, 1);
+    end_phase(0);
+    check("back", monsters(1), 1);
+    check("not there any more", duel.players[1].n_f, 0);
+    end();
+
+    begin("P52 only until the End Phase, and cards in the next Standby Phase");
+    summon(0, 0, card(FLEETING));
+    n = duel.players[0].n_hand;
+    end_phase(0);
+    check("it is gone", FIELD(0, 0), 0);
+    check("not yet", duel.players[0].n_hand, n);
+    duel.turn++;
+    standby(1);
+    check("not in theirs", duel.players[0].n_hand, n);
+    duel.turn++;
+    standby(0);
+    check("two cards", duel.players[0].n_hand, n + 2);
+    end();
+
+    begin("P53 banished when it leaves the field");
+    ready(CURSED);
+    duel_088D1438(0, 0, 1, OLD);
+    settle();
+    check("by an effect", duel.players[0].n_f, 1);
+    ready(CURSED);
+    their_attack(0);
+    check("in battle", duel.players[0].n_f, 2);
+    check("never in the Graveyard", duel.players[0].n_grave, 0);
+    end();
+
+    begin("P53 the cards of the opponent are banished instead");
+    ready(VOID);
+    on_field(1, 0, OLD);
+    on_field(0, 1, OLD);
+    duel_088D1438(1, 0, 1, OLD);
+    duel_088D1438(0, 1, 1, OLD);
+    settle();
+    check("theirs", duel.players[1].n_f, 1);
+    check("not yours", duel.players[0].n_grave, 1);
+    end();
+
+    begin("P54 other costs");
+    ready(PAYS_DECK);
+    check("no card to pay with", duel_0886AE08(0, 0, card(PAYS_DECK)), 0);
+    in_hand(0, OLD);
+    n = duel.players[0].n_d;
+    activate(0, 0);
+    check("LP", LP(0), 8100);
+    check("the Deck", duel.players[0].n_d, n + 1);
+    ready(PAYS_FIELD);
+    on_field(0, 1, OLD);
+    activate(0, 0);
+    check("LP again", LP(0), 8200);
+    check("the hand", duel.players[0].n_hand, 1);
+    end();
+
+    begin("P55 cards are discarded when it resolves");
+    in_hand(0, OLD);
+    in_hand(1, OLD);
+    in_hand(1, OLD);
+    play(0, card(DRAW_AND_DISCARD));
+    check("two more, one less", duel.players[0].n_hand, 2);
+    check("the opponent too", duel.players[1].n_hand, 1);
+    check("in the Graveyard", duel.players[1].n_grave, 1);
+    end();
+
+    begin("P55 a Trap is Set from the Graveyard, a Continuous Spell is placed");
+    in_grave(0, id = card(ONLY_WEAK));
+    in_hand(0, card(CONTINUOUS));
+    play(0, card(SETTER));
+    back = where_is(0, id);
+    check("it is there", back >= 5, 1);
+    check("the Continuous Spell", where_is(0, card(CONTINUOUS)) >= 5 && duel.players[0].field[where_is(0, card(CONTINUOUS))].faceup == 1, 1);
+    check("face-down", back >= 5 ? duel.players[0].field[back].faceup : 9, 0);
+    check("Set in this turn", back >= 5 ? (int)(duel.players[0].field[back].flags >> 20 & 1) : 9, 1);
+    check("the Graveyard has the Spell", duel.players[0].n_grave, 1);
+    end();
+
+    begin("P55 to another zone, and from banished to the Graveyard");
+    ready(MOVER);
+    on_field(1, 0, OLD);
+    duel.players[1].zone_f[duel.players[1].n_f++] = give(1, OLD);
+    activate(0, 0);
+    check("theirs", FIELD(1, 0) == 0 && monsters(1) == 1, 1);
+    check("this one", FIELD(0, 0) == 0 && monsters(0) == 1, 1);
+    check("the banished one", duel.players[1].n_f * 10 + duel.players[1].n_grave, 1);
     end();
 }
 

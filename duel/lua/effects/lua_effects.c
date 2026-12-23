@@ -106,6 +106,7 @@ static const Name PASSIVES[] = {
     {"two_tributes", EFFECT_PASSIVE_TWO_TRIBUTES}, {"attacks_all", EFFECT_PASSIVE_ATTACKS_ALL},
     {"attacks_in_defense", EFFECT_PASSIVE_ATTACKS_IN_DEFENSE}, {"must_attack", EFFECT_PASSIVE_MUST_ATTACK},
     {"unaffected_by_monsters", EFFECT_PASSIVE_UNAFFECTED_BY_MONSTERS}, {"unaffected_by_opponent", EFFECT_PASSIVE_UNAFFECTED_BY_OPPONENT},
+    {"banished_when_leaves", EFFECT_PASSIVE_BANISHED_WHEN_LEAVES},
     {NULL, 0}};
 static const Name OPS[] = {
     {"gain_lp", EFFECT_OP_GAIN_LP}, {"damage", EFFECT_OP_DAMAGE}, {"draw", EFFECT_OP_DRAW}, {"destroy", EFFECT_OP_DESTROY},

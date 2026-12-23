@@ -75,12 +75,13 @@ class LuaApiTests(unittest.TestCase):
         return {m[1]: keys(m[2]) for m in re.finditer(r"^    (\w+) = \{\d+, \{([^}]*)\}", lines, re.M)}
 
     def test_every_field_of_the_games_effects_is_described(self):
+        waits = set(re.findall(r"(\w+)=\d", re.search(r"local WAITS = (\{.*?\})", GAME)[1]))
         for name, there in self.actions().items():
-            self.compare("Action." + name, there | {"if_did", "only_if", "text"})
+            self.compare("Action." + name, there | {"if_did", "only_if", "text"} | ({"later"} if name in waits else set()))
         self.compare("Effect.game", keys(re.search(r"check_keys\(t, (\{when=.*?\}), what\)", GAME)[1]))
         shared = keys(re.search(r"local CARDS = (\{.*?\})", GAME, re.S)[1])
-        wanted = {"game filter": shared, "game per": shared | {"controller", "zone"}, "game against": shared | {"controller"}, "game cards": shared | keys(re.search(r"local CHOSEN = (.*)", GAME)[1]),
-                  "game cost": keys(re.search(r"check_keys\(t, (\{life_points=.*?this_card.*?\})", GAME)[1]), "game condition": keys(re.search(r"check_keys\(t, (\{cards=1, life_points.*?\})", GAME)[1]) | {"card", "is", "is_not"}, "game luck": {"die"}}
+        wanted = {"game filter": shared, "game per": shared | {"controller", "zone"}, "game against": shared | {"controller"}, "game cause": keys(re.search(r"local MOVED = (\{.*?\})", GAME)[1]) | {"how"}, "game cards": shared | keys(re.search(r"local CHOSEN = (.*)", GAME)[1]),
+                  "game cost": keys(re.search(r"check_keys\(t, (\{life_points=.*?this_card.*?\})", GAME, re.S)[1]), "game condition": keys(re.search(r"check_keys\(t, (\{cards=1, life_points.*?\})", GAME)[1]) | {"card", "is", "is_not"}, "game luck": {"die"}}
         for name, there in wanted.items():
             self.assertEqual({f["name"] for f in API["fields"][name]}, there, name)
         for name, table in (("moment", "MOMENTS"), ("game_zone", "GAME_ZONES"), ("player", "PLAYERS"), ("picked", "PICKED")):

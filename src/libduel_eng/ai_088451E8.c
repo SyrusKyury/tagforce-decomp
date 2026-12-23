@@ -121,6 +121,9 @@ int duel_088451E8(void)
         }
 #ifndef __MWERKS__
         host_end_phase = 0; /* the player's own cards, include/host_effects.h; of both players, each says in whose turn */
+        if (host_later_step(1)) {
+            return 0;
+        }
         for (; duel_w_08919608 < 22; duel_w_08919608++) {
             q = p ^ duel_w_08919608 / 11;
             z = duel_w_08919608 % 11;

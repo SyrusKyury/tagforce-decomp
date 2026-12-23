@@ -355,6 +355,9 @@ int duel_0884EB10(DuelAct *a, int b)
     DuelCardDesc *d = duel_card_desc(a);
 
     if (d != 0 && d->fn10 != 0) {
+#ifndef __MWERKS__
+        host_acts(a, 1);
+#endif
         return d->fn10(a, b);
     }
     return 1;
@@ -372,6 +375,9 @@ int duel_0884EB90(DuelAct *a, int b)
     DuelCardDesc *d = duel_card_desc(a);
 
     if (d != 0 && d->fn14 != 0) {
+#ifndef __MWERKS__
+        host_acts(a, 1);
+#endif
         return d->fn14(a, b);
     }
     return 1;
@@ -397,6 +403,9 @@ int duel_0884EC10(DuelAct *a, int b)
     }
     d = duel_card_desc(a);
     if (d != 0 && d->resolve != 0) {
+#ifndef __MWERKS__
+        host_acts(a, 0);
+#endif
         return d->resolve(a, b);
     }
     return 0;

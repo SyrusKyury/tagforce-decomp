@@ -337,7 +337,7 @@ def editor(page, tmp):
         click(f"[data-rule={rule}]")
     page.expect("rules are checkboxes and one script", preview("Ready") and "effect" in toml() and not ev("!!document.querySelector('#e-scripts li')"), toml() + page.text("#e-preview"))
     actions = "[...document.querySelectorAll('[data-part=\\\"do.0.verb\\\"] option')].map(o => o.value).join()"
-    page.expect("an effect that holds only changes ATK, DEF or rules", (click("#e-add"), choose(0, "timing", "always"), ev(actions))[2] == "atk,def,rule,immune,damage_rule,draw_more,hand_limit,more_summons", ev(actions))
+    page.expect("an effect that holds only changes ATK, DEF or rules", (click("#e-add"), choose(0, "timing", "always"), ev(actions))[2] == "banish_instead,atk,def,rule,immune,damage_rule,draw_more,hand_limit,more_summons", ev(actions))
     change = "(p, v) => { const e = document.querySelector(`#e-scripts [data-part=\\\"${p}\\\"]`); if (e.type === 'checkbox') { e.checked = v === 'true'; } else { e.value = v; } e.dispatchEvent(new Event('change', {bubbles: true})); }"
 
     def set_part(name, value):
@@ -373,6 +373,16 @@ def editor(page, tmp):
     page.shot("editor-fusion-effect.png", 1280, 3000)
     click('#e-scripts button[aria-label="Remove action 2"]')
     for name, value in (("do.0.verb", "token"), ("do.0.count", "2"), ("do.0.race", "fiend")):
+        set_part(name, value)
+    set_part("timing", "to_graveyard")
+    for name, value in (("cause.by", "opponent"), ("cause.why.effect", "true"), ("cause.from.deck", "true"), ("cause.card.card", "trap"), ("do.0.verb", "destroy"), ("do.0.pick", "culprit"), ("do.0.later", "end_phase")):
+        set_part(name, value)
+    page.expect("where an event comes from, and the card that did it, later", preview("Ready") and all(w in sentence() for w in ("from the Deck, by an effect, by your opponent's Trap", "in the End Phase, destroy that card")), sentence() + page.text("#e-preview"))
+    page.shot("editor-cause.png", 1280, 3000)
+    set_part("timing", "another_destroyed")
+    set_part("which.race", "dragon")
+    page.expect("another card", preview("Ready") and "another Dragon" in sentence(), sentence())
+    for name, value in (("timing", "ignition"), ("do.0.verb", "token"), ("do.0.count", "2"), ("do.0.race", "fiend")):
         set_part(name, value)
     set_part("one_of", "true")
     page.expect("one of the actions", preview("Ready") and "one of these" in sentence() and ev("document.querySelector('[data-part$=only]')") is not None, sentence())
@@ -513,7 +523,7 @@ def editor(page, tmp):
     page.expect("a Token of its own", preview("A Token: an effect puts it on the field") and "token = true" in toml()
                 and ev("['e-summon-help', 'e-genres'].every(id => document.getElementById(id).offsetParent === null) && !document.getElementById('e-token-note').hidden"), toml())
     click("#e-add")
-    page.expect("only moments on the field", ev("[...document.querySelectorAll('#e-scripts [data-part=timing] option')].every(o => !/graveyard|hand|drawn|banished/.test(o.value))"))
+    page.expect("only moments on the field", ev("[...document.querySelectorAll('#e-scripts [data-part=timing] option')].every(o => o.value.startsWith('another_') || !/graveyard|hand|drawn|banished/.test(o.value))"))
     page.shot("editor-own-token.png", 1280, 1600)
     ev("document.querySelector('#e-scripts li .remove').click()")
     click("#e-form button[type=submit]")

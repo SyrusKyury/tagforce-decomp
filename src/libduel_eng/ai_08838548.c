@@ -281,6 +281,9 @@ int duel_08838A84(unsigned int p)
         if (duel_atk_w28 == 0 && host_card_effect(field_get_card(p, duel_atk_zone), HOST_MOMENT_ATTACK) != 0) {
             f = 1; /* the player's own cards; not again when only the target changes */
         }
+        if (duel_atk_w28 == 0) {
+            host_attack_declared(p, CARD_UID(duel.players[p & 1].field[duel_atk_zone].card));
+        }
 #endif
         if (f) {
             duel_0884F30C(((p << 31 & 0x80000000) | 0x24200000 | (duel_atk_zone << 16 & 0x1F0000)) | (field_get_card(p, duel_atk_zone) & 0xFFFF),

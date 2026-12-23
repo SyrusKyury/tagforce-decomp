@@ -60,6 +60,13 @@ that do the same.
 | P46 | A Special Summon that ignores the Summoning conditions; the monster is not properly Summoned (bit 14 of the card stays 0) | `Duel.SpecialSummon` with `nocheck` | `HOST_VERB_SUMMON_ANY` | done |
 | P47 | Only cards that were used as Fusion Material: the game marks them (bits 15 and 16 of a card in the Graveyard or banished); a contact fusion marks its own too | `Card.IsReason(REASON_FUSION)` | `HOST_FILTER_MATERIAL` | done |
 | P48 | A Fusion Summon with other places for the materials, another end for them, only for some monsters, and followed by actions on the new monster | `Fusion.CreateSummonEff` | `host_fuse_do`, with the game's own questions about materials | done |
+| P49 | Where an event comes from: whose card did it, which one, why (effect, cost, Tribute, Fusion Material, battle), from which zone, how a monster was Summoned; the card that did it can be what an action takes | `Card.GetReason`, `GetReasonCard`, `GetReasonPlayer`, `GetPreviousLocation`, `GetSummonType` | `include/host_causes.h`: written down by instance in `duel_cmd`, `duel_088CC8EC` and `duel_atk_begin` | done |
+| P50 | The other card of an event is described: what was activated, Summoned, attacks, was destroyed in battle | `Card.IsType`... in the condition of `EVENT_CHAINING` and others | `host_cause_ok`, filter at byte 66 | done |
+| P51 | Another card is destroyed, sent to the Graveyard, banished or attacks; a player draws, gains life points, takes damage. At most 12 times in a turn for each card | `EVENT_DESTROYED`, `EVENT_TO_GRAVE`, `EVENT_REMOVE`, `EVENT_ATTACK_ANNOUNCE`, `EVENT_DRAW`, `EVENT_RECOVER`, `EVENT_DAMAGE` on the field | `host_tell`, kinds `0x30` to `0x32` | done |
+| P52 | An action that waits for the next End Phase or the next Standby Phase of its player, without a chain | `EVENT_PHASE` effects registered in an operation | `host_later_step` | done |
+| P53 | Banished when it leaves the field; the cards of a player are banished instead of going to the Graveyard | `EFFECT_LEAVE_FIELD_REDIRECT`, `EFFECT_TO_GRAVE_REDIRECT` | `host_banished_when_leaves`, a bit of `duel_dfc10` | done |
+| P54 | Costs: return cards of the field to the hand or of the hand to the Deck; banish from the hand or the field | `Duel.SendtoHand`, `Duel.SendtoDeck`, `Duel.Remove` in a cost | `host_effect_use` | done |
+| P55 | Discard when the effect resolves; from banished to the Graveyard; put a Spell or Trap on the field; to another zone of the field | `Duel.DiscardHand`, `Duel.SSet`, `Duel.MoveToField`, `Duel.MoveSequence` | `HOST_VERB_DISCARD`, `HOST_VERB_PLACE`, `HOST_VERB_MOVE` | done |
 
 ## Scripts written by hand (P22)
 
@@ -88,7 +95,7 @@ These are in EDOPro and not here. They need rules this game does not have, or we
 - Gemini monsters: the game has none.
 - Counters with different names on the same card.
 - Effects of cards in the banished pile, the Deck or the Extra Deck; an effect of the Graveyard in the other player's turn.
-- Replacing something else than the destruction of a monster, such as banished instead of sent to the Graveyard.
+- Naming a card or a type in the duel.
 
 ## How a row is added
 

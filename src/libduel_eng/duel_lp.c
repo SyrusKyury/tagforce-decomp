@@ -154,5 +154,8 @@ int duel_088C4730(unsigned int p, int n, int f, int id)
     ev.player = p;
     ev.n = n;
     duel_088AFD5C(0x10, ev);
+#ifndef __MWERKS__
+    host_player_event(3, p, n);        /* the player's own cards */
+#endif
     return 1;
 }
