@@ -2,7 +2,7 @@
    The functions are played by window_test.c. */
 #ifndef SHIM_XLIB_H
 #define SHIM_XLIB_H
-typedef unsigned long XID, Atom, Window, Colormap, Time, VisualID, KeySym;
+typedef unsigned long XID, Atom, Window, Pixmap, Cursor, Colormap, Time, VisualID, KeySym;
 typedef int Bool, Status;
 typedef struct ShimDisplay Display;
 typedef struct ShimVisual Visual;
@@ -56,6 +56,7 @@ typedef union {
     XConfigureEvent xconfigure;
     XClientMessageEvent xclient;
 } XEvent;
+typedef struct { unsigned long pixel; unsigned short red, green, blue; char flags, pad; } XColor;
 typedef struct { long event_mask; Colormap colormap; } XSetWindowAttributes;
 
 int XInitThreads(void);
@@ -68,6 +69,11 @@ Atom XInternAtom(Display *d, const char *name, Bool only);
 Status XSetWMProtocols(Display *d, Window w, Atom *protocols, int n);
 int XMapWindow(Display *d, Window w);
 int XFlush(Display *d);
+Pixmap XCreateBitmapFromData(Display *d, Window w, const char *data, unsigned int width, unsigned int height);
+Cursor XCreatePixmapCursor(Display *d, Pixmap source, Pixmap mask, XColor *front, XColor *back, unsigned int x, unsigned int y);
+int XFreePixmap(Display *d, Pixmap p);
+int XDefineCursor(Display *d, Window w, Cursor c);
+int XUndefineCursor(Display *d, Window w);
 int XFree(void *p);
 int XPending(Display *d);
 int XNextEvent(Display *d, XEvent *e);

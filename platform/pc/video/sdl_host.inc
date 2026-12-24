@@ -2,6 +2,10 @@
 #include "sdl_window.h"
 #include "dispatch.h"
 #include <SDL3/SDL_opengl.h>
+#include "../../../include/host_pointer.h"
+#ifndef HOST_NO_POINTER_IMAGE
+#include "../cursor.h"
+#endif
 
 static HostWindow view;
 static SDL_GLContext context;
@@ -40,12 +44,53 @@ int host_gfx_init(void)
 void host_gfx_bind(void) {}
 void host_gfx_release(void) {}
 
+/* The system draws the pointer from the image of cursor.h, or its own arrow. While the pad is in use there is none. Main thread. */
+static void follow_pointer(void)
+{
+#ifndef HOST_NO_POINTER_IMAGE
+    static SDL_Cursor *cursors[HOST_CURSOR_STATES];
+    static int tried, shown = HOST_HINT_NORMAL - 2;
+    const char *off = getenv("TAGFORCE_MOUSE");
+    HostCursor image;
+    int i, hint;
+
+    if (off && !strcmp(off, "0"))
+        return;                        /* no mouse: the arrow of the system stays */
+    if (!tried) {
+        tried = 1;
+        if (host_cursor_chosen(&image)) {
+            for (i = 0; i < HOST_CURSOR_STATES; i++) {
+                SDL_Surface *s = SDL_CreateSurfaceFrom(image.size, image.size, SDL_PIXELFORMAT_RGBA32, image.image[i], image.size * 4);
+
+                cursors[i] = s ? SDL_CreateColorCursor(s, image.hot_x, image.hot_y) : NULL;
+                SDL_DestroySurface(s);
+            }
+            if (!cursors[0])
+                fprintf(stderr, "POINTER_IMAGE: %s. The system arrow is used.\n", SDL_GetError());
+        }
+        host_cursor_free(&image);
+    }
+    hint = host_pointer_shown();
+    if (hint == shown)
+        return;
+    shown = hint;
+    if (hint < 0) {
+        SDL_HideCursor();
+        return;
+    }
+    if (cursors[0])
+        SDL_SetCursor(hint < HOST_CURSOR_STATES && cursors[hint] ? cursors[hint] : cursors[0]);
+    SDL_ShowCursor();
+#endif
+}
+
 static void poll_window(void *unused)
 {
     (void)unused;
     if (state <= 0 || !SDL_IsMainThread())
         return;
     host_window_poll(&view);
+    follow_pointer();
     if (view.closed)
         _Exit(0);
 }

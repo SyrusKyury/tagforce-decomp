@@ -16,9 +16,19 @@ MUTANTS = {
     "the mouse is not asked for": ("PointerMotionMask | ", ""),
     "left and right swapped": ("case Button1: host_pointer_post_button(HOST_POINTER_LEFT", "case Button1: host_pointer_post_button(HOST_POINTER_RIGHT"),
     "the wheel counts twice": ("            if (down)\n                host_pointer_post_wheel", "            host_pointer_post_wheel"),
-    "a grab is a leave": ("        if (ev->xcrossing.mode == NotifyNormal)\n", ""),
+    "a grab is a leave": ("if (ev->xcrossing.mode == NotifyNormal) {", "if (1) {"),
     "a button stays down without the focus": ("buttons = 0, host_pointer_post_leave();", "buttons = 0;"),
     "a click where the mouse was before": ("        pointer_at(ev->xbutton.x, ev->xbutton.y);\n", ""),
+    "the image is upside down": ("(y1 - 1 - y - top) * size", "(y + y0 - top) * size"),
+    "the image is not mixed": ("(from[k] * from[3] + to[k] * (255 - from[3]) + 127) / 255", "from[k]"),
+    "the image starts at the point": ("left = pointer_x - pointer_image.hot_x", "left = pointer_x"),
+    "the image leaves the window": ("x0 = left > 0 ? left : 0", "x0 = left"),
+    "one image for every state": ("hint < HOST_CURSOR_STATES ? hint : 0", "0"),
+    "the pointer stays with the pad": ("!pointer_in || hint < 0 ||", "!pointer_in ||"),
+    "the pointer stays outside of the window": ("            pointer_in = 0;\n", ""),
+    "two pointers": ("(pointer_image.size || host_pointer_shown() < 0)", "(host_pointer_shown() < 0)"),
+    "no pointer without an image": ("(pointer_image.size || host_pointer_shown() < 0)", "1"),
+    "no arrow without the mouse": ("            tried = -1;                /*", "            ;                /*"),
 }
 
 
@@ -34,7 +44,17 @@ def lay_out(folder, source):
         (folder / name).mkdir(parents=True, exist_ok=True)
     (folder / "platform/pc/window.c").write_text(source, encoding="utf-8")
     shutil.copy(HERE / "window_test.c", folder / "tests/pointer/x11")
+    shutil.copy(ROOT / "platform/pc/cursor.h", folder / "platform/pc")
     shutil.copy(ROOT / "include/host_pointer.h", folder / "include")
+
+
+def play(program):
+    """The events, then the pointer image in each situation. The first failure, or the last success."""
+    for mode in ([], ["image"], ["arrow"], ["off"]):
+        r = subprocess.run([str(program), *mode], capture_output=True, text=True, timeout=30)
+        if r.returncode:
+            break
+    return r
 
 
 def main():
@@ -52,7 +72,7 @@ def main():
         folder, program = Path(temporary), Path(temporary) / "window_test"
         lay_out(folder, source)
         error = build(folder, program)
-        r = None if error else subprocess.run([str(program)], capture_output=True, text=True, timeout=30)
+        r = None if error else play(program)
         if error or r.returncode:
             print(error or r.stderr)
             return 1
@@ -63,7 +83,7 @@ def main():
             error = build(folder, program)
             if error:
                 sys.exit(f"the wrong version {name!r} does not compile:\n{error}")
-            if subprocess.run([str(program)], capture_output=True, timeout=30).returncode == 0:
+            if play(program).returncode == 0:
                 print(f"the test accepts a wrong version: {name}")
                 return 1
     print(f"passed, {len(MUTANTS)} wrong versions rejected")
