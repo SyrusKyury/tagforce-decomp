@@ -197,7 +197,7 @@ the gamepad cannot do is refused with the mouse too.
 |---|---|---|---|
 | **Menus and windows** | the entry or button under the pointer | back, or "no" | scrolls |
 | **Text** | shows the whole page, then the next one | | |
-| **Rooms** | walk there, talk to a person, use a thing or a door; double click to run | action menu | |
+| **Rooms** | walk there, use a thing or a door; on a person: go there and open the menu; on the PDA in the corner: open it; double click to run | on a person: go there and talk; elsewhere: action menu | |
 | **Campus map** | travel to a place | back to where you were | |
 | **Duel** | the actions of a card, a target, or a phase on the phase panel | cancels a choice; otherwise the card menu | text of the card |
 | **Lists of cards in a duel** | marks a card, or takes the mark back; double click also confirms | takes the last mark back, or leaves the list | scrolls |
@@ -208,6 +208,8 @@ and opens the help in the deck editor.
 
 Good to know:
 
+- **Tips in the rooms**: beside the pointer you see what each button does there: go, menu, talk, exit, enter, pick up. On the plain
+  floor the tip goes away when the pointer rests.
 - **Closing a window**: in duels and in the deck screens a click beside a window closes it, as the right button does. A yes or no
   question stays open.
 - **Where a click only selects.** Packs in the shop, decks in the recipe viewer and pages of the help are selected with a

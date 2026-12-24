@@ -3,6 +3,10 @@
    the panel and the message box; their drawings are still in asm. */
 #include "libfield.h"
 #include "allegrex.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#include "host_pointer_field.h"
+#endif
 
 extern Vec2 field_day_from;                    /* 0x0883C830 */
 extern Vec2 field_day_to;                      /* 0x0883C838 */
@@ -484,6 +488,9 @@ void *fld_hud_panel_draw(void *list)
         }
         list = gim_set_texture(list, (&h->gim0)[c->gim]);
         list = fld_draw_cell1(list, s->pos.x + (float)p[0], s->pos.y + (float)p[1], c->u, c->v, c->w, c->h);
+#ifndef __MWERKS__
+        host_pointer_zone(FIELD_ZONE_PDA, 0, (int)(s->pos.x + (float)p[0]), (int)(s->pos.y + (float)p[1]), c->w, c->h);
+#endif
     }
     if (h->phase == 0 && st->w[8] != 0 && *(int *)st->w[8] > 0) {
         sprintf(buf, str_d, *(int *)st->w[8]);

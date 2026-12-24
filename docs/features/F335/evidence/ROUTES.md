@@ -9,7 +9,8 @@ Build the current `main` (`python3 tools/wasm_link.py`, `make wasm-serve`). Put 
 
 1. NEW GAME, the name, the dialogue: each click shows the whole page or the next one, never two pages.
 2. In a room, click a free place behind a table: the character walks around it. Double click: it runs.
-3. Click a person far away: the character goes there and talks. Click the face and the feet: both work.
+3. Click a person far away: the character goes there and the menu opens. Right click: they talk. Click the face and the feet: both work.
+   The tips beside the pointer say so; look at them also on an exit, a door and the PDA in the corner, and click the PDA.
 4. Click a door, then a place on the campus map. A closed place refuses.
 5. Right click: the action menu. PDA: calendar, mails, options. Change a volume and leave with the right button: it is kept.
 6. Shop: the first click on a pack selects it, the second buys. Bought cards: sort, mark, read one.

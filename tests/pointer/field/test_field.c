@@ -345,20 +345,21 @@ static void people(void)
     FieldNpc *n;
     int k, x, z, frames;
 
-    test_case("F11 walks to a person and talks once");
-    for (k = 0; k < 4; k++) {
+    test_case("F11 walks to a person, then the menu, or with the right button the talk, once");
+    for (k = 0; k < 8; k++) {
         static const signed char from[4][2] = { { 6, 0 }, { 0, 6 }, { -5, -5 }, { 1, 0 } };
 
-        open_room(1, 30 + from[k][0], 30 + from[k][1], 0.0f);
+        open_room(1, 30 + from[k % 4][0], 30 + from[k % 4][1], 0.0f);
         person(0, 77, 5, 30, 30);
         at_cell(30, 30);
         frame(0);
         frame(0);
         EQUAL(host_pointer_shown(), HOST_HINT_CLICKABLE);
         EQUAL(field_scene.x88, 1);
-        press(HOST_POINTER_LEFT);
+        press(k < 4 ? HOST_POINTER_LEFT : HOST_POINTER_RIGHT);
         walk(600);
-        CHECK(field_scene.x88 == 23 && field_scene.bg == 2 && field_scene.pad8c[0] == 77);
+        CHECK(field_scene.pad8c[0] == 77);
+        CHECK(k < 4 ? field_scene.x88 == 5 : field_scene.x88 == 23 && field_scene.bg == 2);
         field_scene.x88 = 1;
         field_player.lock = 1;
         walk(60);
@@ -424,7 +425,7 @@ static void people(void)
     at_cell(30, 28);
     press(HOST_POINTER_LEFT);
     walk(600);
-    CHECK(field_scene.x88 == 23 && field_scene.pad8c[0] == 77 && cell_z() >= 31);
+    CHECK(field_scene.x88 == 5 && field_scene.pad8c[0] == 77 && cell_z() >= 31);
     test_case("a person who walks away");
     open_room(1, 40, 30, 0.0f);
     n = person(0, 77, 5, 30, 30);
@@ -436,7 +437,7 @@ static void people(void)
     fld_pos_set(&n->m.c.pos, 30, 26);
     fld_cell_mark(30, 26, 3);
     walk(600);
-    CHECK(field_scene.x88 == 23 && field_scene.pad8c[0] == 77 && cell_z() < 29);
+    CHECK(field_scene.x88 == 5 && field_scene.pad8c[0] == 77 && cell_z() < 29);
     test_case("a person who leaves the room");
     open_room(1, 40, 30, 0.0f);
     n = person(0, 77, 5, 30, 30);
@@ -533,6 +534,192 @@ static void events_and_exits(void)
     CHECK(cell_x() == 14 && field_scene.x88 == 1 && k < 30);           /* without waiting at the barrier */
 }
 
+/* ---- the PDA and the tips ---- */
+
+extern int item_x, item_z, rects, rect[64][4], texts, text_at[4][2], layers;
+extern char written[64];
+void fld_scene_draw(void);
+void *fld_hud_panel_draw(void *list);
+
+static void pda(void)
+{
+    static const struct { int x, y, on; } at[] = { { 10, 220, 1 }, { 39, 259, 1 }, { 45, 215, 1 }, { 40, 230, 0 }, { 9, 230, 0 }, { 20, 215, 0 } };
+    static int list[8];
+    int k, shown;
+
+    test_case("a click on the PDA of the HUD opens it, while it is there");
+    for (shown = 0; shown < 2; shown++) {
+        for (k = 0; k < 6; k++) {
+            open_room(1, 30, 30, 0.0f);
+            field_hud.panel.state = shown ? 2 : 0;
+            field_hud.panel.pos.x = 10.0f;
+            field_hud.panel.pos.y = 220.0f;
+            person(0, 77, 5, 30, 44);                     /* somebody stands behind it */
+            fld_hud_panel_draw(list);
+            host_pointer_post_move(at[k].x, at[k].y, 480, 272);
+            press(HOST_POINTER_LEFT);
+            frame(0);
+            EQUAL(field_scene.x88 == 11, shown && at[k].on);
+        }
+    }
+    test_case("the right button on it opens the menu, also with somebody behind it");
+    open_room(1, 30, 30, 0.0f);
+    memset(room.a, 0, sizeof(room.a));
+    for (k = 0; k < 10; k++)
+        frame(0);                                         /* the PDA of before is gone */
+    for (k = 0, shown = 0; k < W * H && !shown; k++) {
+        person(0, 77, 5, k % W, k / W);
+        host_pointer_post_move(20, 230, 480, 272);
+        frame(0);
+        frame(0);
+        shown = host_pointer_shown() == HOST_HINT_CLICKABLE;
+    }
+    CHECK(shown);
+    field_hud.panel.state = 2;
+    field_hud.panel.pos.x = 10.0f;
+    field_hud.panel.pos.y = 220.0f;
+    fld_hud_panel_draw(list);
+    CHECK(field_scene.x88 == 1);
+    press(HOST_POINTER_RIGHT);
+    frame(0);
+    EQUAL(field_scene.x88, 5);
+    test_case("the PDA ends a walk");
+    open_room(1, 30, 30, 0.0f);
+    at_cell(40, 30);
+    press(HOST_POINTER_LEFT);
+    frame(0);
+    frame(0);
+    field_hud.panel.state = 2;
+    field_hud.panel.pos.x = 10.0f;
+    field_hud.panel.pos.y = 220.0f;
+    fld_hud_panel_draw(list);
+    host_pointer_post_move(15, 225, 480, 272);
+    press(HOST_POINTER_LEFT);
+    frame(0);
+    CHECK(field_scene.x88 == 11);
+    field_scene.x88 = 1;
+    field_player.lock = 1;
+    frame(0);
+    frame(0);
+    EQUAL(me()->anim, 0);
+}
+
+static int says(const char *text)
+{
+    int i;
+
+    rects = texts = layers = written[0] = 0;
+    fld_scene_draw();
+    for (i = 0; text[i] && text[i] == written[i]; i++)
+        ;
+    return text[i] == written[i];
+}
+
+static void look_at_cell(int x, int z)
+{
+    at_cell(x, z);
+    frame(0);
+}
+
+static void tips(void)
+{
+    static int list[8];
+    int k, i, x, y;
+
+    test_case("what the buttons do, for what is under the pointer");
+    open_room(1, 30, 30, 0.0f);
+    frame(0);
+    CHECK(says("") && layers == 0);                       /* no mouse yet */
+    look_at_cell(33, 30);
+    CHECK(says("Go here|Menu") && layers == 4);
+    wall(33, 30);
+    look_at_cell(33, 31);
+    look_at_cell(33, 30);
+    CHECK(says(""));
+    field_bg_state.n_cells = 1;
+    exits[0].x = 33;
+    exits[0].z = 28;
+    look_at_cell(33, 28);
+    CHECK(says("Exit"));
+    item_x = 28;
+    item_z = 32;
+    look_at_cell(28, 32);
+    CHECK(says("Pick up"));
+    item_x = -1;
+    person(0, 77, 5, 26, 30);
+    look_at_cell(26, 30);
+    CHECK(says("Menu|#b"));                               /* 1: Talk, in the language of the game */
+    event_x = 30;
+    event_z = 34;
+    for (event_kind = 1; event_kind < 5; event_kind++) {
+        static const char *const label[4] = { "#i", "#j", "Use", "#l" };
+
+        look_at_cell(30, 34);
+        CHECK(says(label[event_kind - 1]));               /* 8 to 11; a missing text has a word instead */
+    }
+    event_kind = 0;
+    field_hud.panel.state = 2;
+    field_hud.panel.pos.x = 10.0f;
+    field_hud.panel.pos.y = 220.0f;
+    fld_hud_panel_draw(list);
+    host_pointer_post_move(20, 230, 480, 272);
+    frame(0);
+    CHECK(says("PDA"));
+    open_room(12, 14, 20, 0.0f);
+    look_at_cell(13, 20);
+    CHECK(says("Enter"));
+    test_case("not in a menu, not with the pad, not with the bar of R");
+    open_room(1, 30, 30, 0.0f);
+    look_at_cell(33, 30);
+    field_scene.x88 = 9;
+    CHECK(says(""));
+    field_scene.x88 = 1;
+    CHECK(says("Go here|Menu"));
+    pad[0] |= 0x200;
+    CHECK(says(""));
+    frame(0x10);
+    CHECK(says(""));
+    look_at_cell(33, 30);
+    CHECK(says("Go here|Menu"));
+    host_pointer_post_leave();
+    frame(0);
+    CHECK(says(""));
+    test_case("the floor falls silent under a pointer that rests, an exit does not");
+    for (k = 0; k < 2; k++) {
+        open_room(1, 30, 30, 0.0f);
+        field_bg_state.n_cells = k;
+        exits[0].x = 33;
+        exits[0].z = 30;
+        look_at_cell(33, 30);
+        for (i = 0; i < 50; i++)
+            frame(0);
+        CHECK(says(k ? "Exit" : "Go here|Menu"));
+        for (i = 0; i < 20; i++)
+            frame(0);
+        CHECK(says(k ? "Exit" : ""));
+        look_at_cell(33, 31);
+        CHECK(says("Go here|Menu"));
+    }
+    test_case("the tip stays on the screen and off the pointer");
+    for (y = 0; y < 272; y += 15) {
+        for (x = 0; x < 480; x += 15) {
+            open_room(1, 30, 30, 0.0f);
+            host_pointer_post_move(x, y, 480, 272);
+            frame(0);
+            if (says(""))
+                continue;                                 /* out of the room */
+            for (i = 0; i < rects; i++) {
+                int *r = rect[i];
+
+                CHECK(r[0] >= 0 && r[1] >= 0 && r[0] + r[2] <= 480 && r[1] + r[3] <= 272);
+                CHECK(r[0] >= rect[0][0] && r[1] >= rect[0][1] && r[0] + r[2] <= rect[0][0] + rect[0][2] && r[1] + r[3] <= rect[0][1] + rect[0][3]);
+            }
+            CHECK(!(x >= rect[0][0] && x < rect[0][0] + rect[0][2] && y >= rect[0][1] && y < rect[0][1] + rect[0][3]));
+            CHECK(text_at[1][0] >= text_at[0][0] + 7 * 6 && text_at[1][0] + 4 * 6 <= rect[0][0] + rect[0][2]);
+        }
+    }
+}
+
 void suite(void)
 {
     places();
@@ -540,4 +727,6 @@ void suite(void)
     cancels();
     people();
     events_and_exits();
+    pda();
+    tips();
 }
