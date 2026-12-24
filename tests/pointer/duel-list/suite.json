@@ -1,0 +1,207 @@
+{
+  "game": true,
+  "sources": [
+    "src/libduel_draw/dd_card_select.c",
+    "src/libduel_draw/dd_list_input.c",
+    "src/libduel_draw/dd_msg_win.c",
+    "src/BOOT/menu_widget.c",
+    "platform/pc/pointer.c"
+  ],
+  "tests": [
+    "test_duel_list.c",
+    "game.c"
+  ],
+  "quiet": [
+    "dl_*",
+    "draw_*",
+    "gim_*",
+    "font_*",
+    "gfx_*",
+    "mtx_*",
+    "dd_wline_*",
+    "card_draw_*",
+    "cardlist_draw_*"
+  ],
+  "mutants": [
+    {
+      "name": "clicks in a replay",
+      "file": "src/libduel_draw/dd_card_select.c",
+      "replace": "    if (!dd_input_on())\n        return pad;\n    host_pointer_own",
+      "with": "    host_pointer_own"
+    },
+    {
+      "name": "the right button is refused",
+      "file": "src/libduel_draw/dd_card_select.c",
+      "replace": "    host_pointer_own(HOST_POINTER_RIGHT);\n",
+      "with": ""
+    },
+    {
+      "name": "no look at the field",
+      "file": "src/libduel_draw/dd_card_select.c",
+      "replace": "pad[1] |= 0x8000;",
+      "with": "(void)0;"
+    },
+    {
+      "name": "the right button never opens the options",
+      "file": "src/libduel_draw/dd_card_select.c",
+      "replace": "s->n_picked > 0 || !s->list.cancel_blocked ? region_pick_value(1) : 0x1000",
+      "with": "region_pick_value(1)"
+    },
+    {
+      "name": "a mark on another card is not moved",
+      "file": "src/libduel_draw/dd_card_select.c",
+      "replace": "s->max == 1 && s->n_picked == 1 && !marked",
+      "with": "0"
+    },
+    {
+      "name": "no double click",
+      "file": "src/libduel_draw/dd_card_select.c",
+      "replace": "click && mouse->twice && marked && s->n_picked >= s->max",
+      "with": "0"
+    },
+    {
+      "name": "a double click confirms too early",
+      "file": "src/libduel_draw/dd_card_select.c",
+      "replace": "marked && s->n_picked >= s->max)\n",
+      "with": "marked)\n"
+    },
+    {
+      "name": "OK looks ready too early",
+      "file": "src/libduel_draw/dd_card_select.c",
+      "replace": "at == SEL_OK ? !dd_sel_can_accept() :",
+      "with": "at == SEL_OK ? 0 :"
+    },
+    {
+      "name": "one card too many looks right",
+      "file": "src/libduel_draw/dd_card_select.c",
+      "replace": "at < SEL_OK && !marked && s->max > 1 && s->n_picked >= s->max;",
+      "with": "0;"
+    },
+    {
+      "name": "a marked card looks refused",
+      "file": "src/libduel_draw/dd_card_select.c",
+      "replace": "at < SEL_OK && !marked &&",
+      "with": "at < SEL_OK &&"
+    },
+    {
+      "name": "a list to look at refuses",
+      "file": "src/libduel_draw/dd_card_select.c",
+      "replace": "if (at < 0 || (at < SEL_OK && s->max == 0))",
+      "with": "if (at < 0)"
+    },
+    {
+      "name": "the bar is never let go",
+      "file": "src/libduel_draw/dd_card_select.c",
+      "replace": "    if (!(mouse->held & HOST_POINTER_LEFT))\n        mouse_drag = 0;\n",
+      "with": ""
+    },
+    {
+      "name": "scrolls past the end",
+      "file": "src/libduel_draw/dd_card_select.c",
+      "replace": "to = to < 0 ? 0 : to > last ? last : to;",
+      "with": "to = to < 0 ? 0 : to;"
+    },
+    {
+      "name": "scrolls past the start",
+      "file": "src/libduel_draw/dd_card_select.c",
+      "replace": "to = to < 0 ? 0 : to > last ? last : to;",
+      "with": "to = to > last ? last : to;"
+    },
+    {
+      "name": "a short list scrolls",
+      "file": "src/libduel_draw/dd_card_select.c",
+      "replace": "    if (last <= 0)\n        return;\n    if (mouse_drag",
+      "with": "    if (mouse_drag"
+    },
+    {
+      "name": "the arrows are swapped",
+      "file": "src/libduel_draw/dd_card_select.c",
+      "replace": "at == SEL_BACK ? -s->list.rows : s->list.rows",
+      "with": "at == SEL_BACK ? s->list.rows : -s->list.rows"
+    },
+    {
+      "name": "the wheel works beside the list",
+      "file": "src/libduel_draw/dd_card_select.c",
+      "replace": "mouse->wheel != 0 && host_pointer_in(s->list.def.x, s->list.def.y, s->list.def.w, s->list.def.h)",
+      "with": "mouse->wheel != 0"
+    },
+    {
+      "name": "the cards follow while the bar is held",
+      "file": "src/libduel_draw/dd_card_select.c",
+      "replace": "s->list.pad = mouse_drag ? pad_get() : 0;",
+      "with": "s->list.pad = 0;"
+    },
+    {
+      "name": "the direction does not sort again",
+      "file": "src/libduel_draw/dd_card_select.c",
+      "replace": "        memcpy(s->order, s->filt, s->n << 2);\n        dd_sel_sort(s->order, s->n, s->key, s->dir);\n        s->last",
+      "with": "        s->last"
+    },
+    {
+      "name": "the card shown stays after sorting",
+      "file": "src/libduel_draw/dd_card_select.c",
+      "replace": "        s->last = -1;\n        se_play(0x6212);\n        break;\n    case SEL_TITLE",
+      "with": "        se_play(0x6212);\n        break;\n    case SEL_TITLE"
+    },
+    {
+      "name": "a click beside a window does nothing",
+      "file": "src/libduel_draw/dd_card_select.c",
+      "replace": "with_mouse.b.trig |= region_pick_value(1);",
+      "with": ""
+    },
+    {
+      "name": "the arrow of the sort window closes it",
+      "file": "src/libduel_draw/dd_card_select.c",
+      "replace": "host_pointer_zone_at(SEL_SCREEN) == SEL_NEW_DIR || !host",
+      "with": "!host"
+    },
+    {
+      "name": "the arrow of the sort window in a replay",
+      "file": "src/libduel_draw/dd_card_select.c",
+      "replace": "if (!dd_input_on() || host_pointer_zone_at(SEL_SCREEN) != SEL_NEW_DIR)",
+      "with": "if (host_pointer_zone_at(SEL_SCREEN) != SEL_NEW_DIR)"
+    },
+    {
+      "name": "the pad stays replaced",
+      "file": "src/libduel_draw/dd_card_select.c",
+      "replace": "    r = menu_update(w);\n    w->pad = 0;",
+      "with": "    r = menu_update(w);"
+    },
+    {
+      "name": "help: rows of one height",
+      "file": "src/libduel_draw/dd_list_input.c",
+      "replace": "i < l->count; i++, y += h)",
+      "with": "i < l->count; i++, y += 20)"
+    },
+    {
+      "name": "help: scrolling is ignored",
+      "file": "src/libduel_draw/dd_list_input.c",
+      "replace": "y = top + l->scroll",
+      "with": "y = top"
+    },
+    {
+      "name": "help: entries outside of the window",
+      "file": "src/libduel_draw/dd_list_input.c",
+      "replace": "if (l->no_move || !host_pointer_in(l->x, top, l->w, l->h - l->pad_t - l->pad_b))",
+      "with": "if (l->no_move)"
+    },
+    {
+      "name": "help: a fixed list moves",
+      "file": "src/libduel_draw/dd_list_input.c",
+      "replace": "if (l->no_move || !host",
+      "with": "if (!host"
+    },
+    {
+      "name": "help: the wheel leaves the list",
+      "file": "src/libduel_draw/dd_list_input.c",
+      "replace": "cursor = cursor < 0 ? 0 : cursor >= l->count ? l->count - 1 : cursor;",
+      "with": ""
+    },
+    {
+      "name": "help: a resting pointer takes the cursor",
+      "file": "src/libduel_draw/dd_list_input.c",
+      "replace": "if (mouse->moved || (mouse->pressed & HOST_POINTER_LEFT))",
+      "with": "if (1)"
+    }
+  ]
+}
