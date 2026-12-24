@@ -5,6 +5,9 @@
    the other, a cursor moved with the pad (skipping disabled items), accept/cancel with a blink, and the
    per-item label callback; plus the centered system window and the GE state they draw with. */
 #include "libtitle.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#endif
 
 int tmenu_fade_step(TMenu *m, unsigned int color);
 int tmenu_anim_instant(TMenu *m);
@@ -65,6 +68,51 @@ void tmenu_init(TMenu *m)
     m->draw = 0;
 }
 
+#ifndef __MWERKS__
+/* ---- the mouse, for the port only (docs/features/F335/FEATURE.md, section 6.5) ---- */
+
+/* For the screens of the title. *hover: the thing of `screen` under the pointer when the pointer moved or clicked, otherwise -1.
+   Returns 1 when it was clicked. */
+int title_mouse(int screen, int *hover)
+{
+    int id = host_pointer_zone_at(screen);
+
+    *hover = -1;
+    if (id < 0)
+        return 0;
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    if (host_pointer()->moved || (host_pointer()->pressed & HOST_POINTER_LEFT))
+        *hover = id;
+    return host_pointer_take(HOST_POINTER_LEFT);
+}
+
+#define TMENU_SCREEN(m) HOST_ZONE('t', 'm', (int)((m) - title.tm))
+
+/* The pad with what the mouse does on the panels: hovering moves the cursor, a click is the accept button. */
+static PadState *tmenu_mouse(TMenu *m, PadState *pad)
+{
+    static PadState with_mouse;
+    int item, clicked = title_mouse(TMENU_SCREEN(m), &item);
+
+    if (item < 0 || item >= m->n)
+        return pad;
+    if (m->item[item] == 1) {
+        host_pointer_hint(HOST_HINT_REFUSED);
+        if (clicked)
+            se_play(0x6215);
+        return pad;
+    }
+    if (item != m->cursor && !clicked)
+        se_play(0x6212);
+    m->cursor = item;
+    if (!clicked)
+        return pad;
+    with_mouse = *pad;
+    with_mouse.b.trig |= region_pick_value(0);
+    return &with_mouse;
+}
+#endif
+
 /* mode 1 = takes input, 2 = only animates; returns the accepted item, -2 on cancel, -1 while running,
    -3 when idle or finished */
 int tmenu_update(TMenu *m, int mode)
@@ -119,6 +167,9 @@ int tmenu_update(TMenu *m, int mode)
             m->cursor += (unsigned char)k;
     case 3:
         pad = pad_get();
+#ifndef __MWERKS__
+        pad = tmenu_mouse(m, pad);
+#endif
         trig = pad->b.trig;
         dir = (m->flags & 2) ? pad->b.rep : trig;
         if (m->n != 0)
@@ -368,6 +419,10 @@ void *tmenu_draw(void *list, TMenu *m)
     for (i = 0; i < n; i++) {
         x = m->x;
         y = m->y + m->h * i;
+#ifndef __MWERKS__
+        if (m->state >= 3)
+            host_pointer_zone(TMENU_SCREEN(m), i, x, y, m->w, m->h);
+#endif
         list = tmenu_gfx_setup(list, 0);
         if (m->open_anim == 2 && m->state < 2)
             list = dl_color(list, m->fade_color[i]);

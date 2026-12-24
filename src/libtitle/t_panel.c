@@ -4,6 +4,11 @@
    window combining them with a system list (TPanel), the nine-piece frames drawn from title_sprites2,
    the blinking cursor frame, and preset boxes and help windows used by the duel setup screens. */
 #include "libtitle.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+int title_mouse(int screen, int *hover);
+#define TPANEL_TABS HOST_ZONE('t', 'a', 'b')
+#endif
 
 /* first piece of a nine-piece frame in title_sprites2 (an enum: the original converts it at every use) */
 typedef enum TFrameKind { TFK_WINDOW = 30, TFK_BOX = 40, TFK_BAR = 70, TFK_73 = 73, TFK_75 = 75, TFK_84 = 84, TFK_93 = 93, TFK_102 = 102 } TFrameKind;
@@ -253,6 +258,9 @@ void *ttab_draw(void *list, TTab *t, unsigned short i, int a, int sel)
         break;
     }
     if (show) {
+#ifndef __MWERKS__
+        host_pointer_zone(TPANEL_TABS, i, t->x, t->y, t->w, t->h);
+#endif
         switch (t->pos) {
         case 0:
             if (sel)
@@ -400,6 +408,10 @@ int tpanel_update(TPanel *p)
         tframe_cursor_mode(0);
     if (p->n > 0)
         last = p->n - 1;
+#ifndef __MWERKS__
+    if (title_mouse(TPANEL_TABS, &r) && r <= last)
+        p->cur = r;
+#endif
     if (trig & 0x200) {
         if (p->cur < last)
             p->cur++;

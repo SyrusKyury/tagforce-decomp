@@ -3,6 +3,11 @@
 /* Extra data cards (state 6): the .YGC files found on the memory stick are listed in the panel; a
    card not owned yet can be taken (three copies). */
 #include "libtitle.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+int title_mouse(int screen, int *hover);
+#define TEXT_ROWS HOST_ZONE('t', 'x', 'r')
+#endif
 
 void extdata_open(void *heap);
 int extdata_scan(int kind, int *count);
@@ -98,6 +103,10 @@ void text_update(void)
         case -1:
         default:
             trig = pad_get()->b.trig;
+#ifndef __MWERKS__
+            if (title_mouse(TEXT_ROWS, &r) && r == b->pos)     /* tpanel_update has moved the cursor to the row */
+                trig |= region_pick_value(0);
+#endif
             if (trig & region_pick_value(0)) {
                 if (b->pos < e->n) {
                     memcpy(&card, &e->card[b->pos], sizeof(card));
@@ -249,6 +258,11 @@ void *text_item(void *list, int i, int x, int y)
 
     if ((unsigned short)i < e->n) {
         int sx, sy;
+#ifndef __MWERKS__
+        MenuWidget *w = &title.panel.mw;
+
+        host_pointer_zone(TEXT_ROWS, (unsigned short)i, x + (short)w->item_x, y + (short)w->item_y, w->cursor_w, w->item_h);
+#endif
 
         memcpy(&card, &e->card[(unsigned short)i], sizeof(card));
         sx = x + 1;

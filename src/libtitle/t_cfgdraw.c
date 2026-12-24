@@ -3,6 +3,15 @@
 /* Drawing of the options screen (tcfg): the framed groups of rows, each row's label and its control
    (volume meter, left/right value with arrows, on/off check), and the option_msg_X.bin texts. */
 #include "libtitle.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+int title_mouse(int screen, int *hover);
+
+/* Things to click: a row (its step), and in a row the left and right choice or the volume 0..15. */
+#define TCFG_SCREEN HOST_ZONE('t', 'c', 'f')
+#define TCFG_PART(step, part) (32 + (step) * 32 + (part))
+enum { TCFG_LEFT, TCFG_RIGHT, TCFG_VOLUME };
+#endif
 
 typedef struct TCfgSpr {               /* u, v, w, h of a panel piece */
     short u, v, w, h;
@@ -289,6 +298,45 @@ TCfgSpr tcfg_meter_spr[2] = { { 32, 16, 6, 12 }, { 38, 16, 6, 12 } };
 TCfgSpr tcfg_arrow_spr[2] = { { 48, 0, 8, 12 }, { 56, 0, 8, 12 } };
 TCfgSpr tcfg_check_spr[2] = { { 0, 32, 32, 13 }, { 0, 48, 32, 13 } };
 
+#ifndef __MWERKS__
+/* The step of a row (TCfg.step), or -1 for the title of a group. */
+static int tcfg_step_of(int group, int row)
+{
+    switch (group) {
+    case 0:
+    case 1:
+        return group;
+    case 2:
+        return row == 0 ? -1 : row + (cfg_get_language() != 0 ? 2 : 1);
+    }
+    return row == 0 ? -1 : row + 4;
+}
+
+/* Tells the mouse where a row and its control are; kind as in tcfg_row. */
+static void tcfg_zones(int step, int kind, int x, int y)
+{
+    int i;
+
+    if (step < 0)
+        return;
+    host_pointer_zone(TCFG_SCREEN, step, x + 4, y - 1, 209, 17);
+    switch (kind) {
+    case 1:                            /* ON and OFF */
+        host_pointer_zone(TCFG_SCREEN, TCFG_PART(step, TCFG_LEFT), x + 134, y - 1, 35, 16);
+        host_pointer_zone(TCFG_SCREEN, TCFG_PART(step, TCFG_RIGHT), x + 169, y - 1, 35, 16);
+        break;
+    case 2:                            /* the arrows beside a value */
+        host_pointer_zone(TCFG_SCREEN, TCFG_PART(step, TCFG_LEFT), x + 129, y - 1, 14, 16);
+        host_pointer_zone(TCFG_SCREEN, TCFG_PART(step, TCFG_RIGHT), x + 197, y - 1, 14, 16);
+        break;
+    case 3:                            /* the 15 segments of a volume, and before them 0 */
+        for (i = 0; i <= 15; i++)
+            host_pointer_zone(TCFG_SCREEN, TCFG_PART(step, TCFG_VOLUME + i), x + 94 + (i - 1) * 7, y, 7, 12);
+        break;
+    }
+}
+#endif
+
 /* row `row` of group `group`: the label and its control */
 void *tcfg_row(void *list, TCfg *c, int group, int row, unsigned char sel, int x, int y, int w, int h)
 {
@@ -380,6 +428,9 @@ void *tcfg_row(void *list, TCfg *c, int group, int row, unsigned char sel, int x
             kind = 1;
         break;
     }
+#ifndef __MWERKS__
+    tcfg_zones(tcfg_step_of(group, row), kind, x, ty);
+#endif
     font_set_flag4(1);
     switch (kind) {
     case 0:

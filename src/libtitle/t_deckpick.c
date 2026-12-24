@@ -5,6 +5,12 @@
    list, the rows with the deck name, owner, number and duel record, and the faster cursor repeat while
    up/down is held (tpad_accel). */
 #include "libtitle.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+int title_mouse(int screen, int *hover);
+#define TDK_SCREEN HOST_ZONE('t', 'd', 'k')
+#define TDK_NEXT_LIST 1000
+#endif
 #ifndef __MWERKS__ /* port: the original calls these without a prototype; one here changes the mwcc object */
 unsigned short recipe_get_id(int i);
 #endif
@@ -305,6 +311,33 @@ void tpad_accel(int on)
     }
 }
 
+#ifndef __MWERKS__
+/* The mouse: hovering a row selects it, the wheel scrolls, a click on the header shows the next list. Returns the buttons to add. */
+static unsigned int tdl_deck_mouse(Title *t)
+{
+    int at, clicked = title_mouse(TDK_SCREEN, &at);
+    int top = t->arg - t->u878, last = t->u874 > t->u879 ? t->u874 - t->u879 : 0, wheel = host_pointer()->wheel;
+
+    if (wheel != 0 && host_pointer_zone_at(TDK_SCREEN) >= 0 && host_pointer_take(HOST_POINTER_WHEEL)) {
+        wheel = top - wheel < 0 ? 0 : top - wheel > last ? last : top - wheel;
+        if (wheel != top) {
+            t->arg = wheel + t->u878;
+            se_play(0x6212);
+        }
+        return 0;
+    }
+    if (at == TDK_NEXT_LIST)
+        return clicked ? 0x200 : 0;
+    if (at < top || at >= t->u874)
+        return 0;
+    if (at != t->arg && !clicked)
+        se_play(0x6212);
+    t->u878 = at - top;
+    t->arg = at;
+    return clicked ? region_pick_value(0) : 0;
+}
+#endif
+
 int tdl_deck_input(int type, int *dk, int *deck)
 {
     Title *t = &title;
@@ -320,6 +353,9 @@ int tdl_deck_input(int type, int *dk, int *deck)
     int list;
     int got;
 
+#ifndef __MWERKS__
+    trig |= tdl_deck_mouse(t);
+#endif
     tpad_accel(1);
     if (title.u86d > 0)
         last = t->u86d - 1;
@@ -449,9 +485,16 @@ void *tdl_deck_draw(void *list)
     top = t->arg - t->u878;
     if (top <= 0)
         top = 0;
+#ifndef __MWERKS__
+    if (t->u86d > 1)                   /* the header with the name of the list */
+        host_pointer_zone(TDK_SCREEN, TDK_NEXT_LIST, 0xA8, 0x18, 0x90, 0x1E);
+#endif
     if (n != 0) {
         for (i = 0; i < n; i++, top++) {
             y = i * 0x1D + 0x38;
+#ifndef __MWERKS__
+            host_pointer_zone(TDK_SCREEN, top, 0xAA, y, 0x84, 0x1D);
+#endif
             list = title_sprite(list, 1, ia, 0xAA, y);
             list = title_sprite(list, 1, ib, 0x12A, y);
             list = tdl_deck_item(list, top, 0xAA, y);

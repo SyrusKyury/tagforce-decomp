@@ -4,6 +4,10 @@
    YES/NO prompt, and the new save is written. Also the message prompts (title_prompt) used by the
    other title states. */
 #include "libtitle.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+int title_mouse(int screen, int *hover);
+#endif
 
 int tosk_open(unsigned short *text, unsigned short *desc, int len, void (*done)(unsigned short *, int));
 int tosk_update(int layer);
@@ -260,10 +264,22 @@ void tname_update_input(void)
     }
 }
 
+#ifndef __MWERKS__
+/* The mouse: the name opens the keyboard, the message below it ends. */
+#define TNAME_SCREEN HOST_ZONE('t', 'n', 'm')
+enum { TNAME_FIELD, TNAME_MESSAGE };
+#endif
+
 /* START: done (0), accept: rename (1), cancel (2); -1 nothing */
 int tname_button(void)
 {
     unsigned int trig = pad_get()->b.trig;
+#ifndef __MWERKS__
+    int at;
+
+    if (title_mouse(TNAME_SCREEN, &at))
+        trig |= at == TNAME_FIELD ? region_pick_value(0) : 8;
+#endif
 
     if (trig & 8) {
         se_play(0x6213);
@@ -294,6 +310,11 @@ void *tname_draw(void *list)
             font_set_color(0xFF000000);
             font_set_flag4(1);
             list = title_text_frame(list, 194, 201, 108, sysstate_get_name(), 2);
+#ifndef __MWERKS__
+            host_pointer_zone(TNAME_SCREEN, TNAME_FIELD, 175, 197, title_sprites2[116].w, title_sprites2[116].h);
+            if (t->win[0].state == 3)
+                host_pointer_zone(TNAME_SCREEN, TNAME_MESSAGE, t->win[0].def.x, t->win[0].def.y, t->win[0].def.w, t->win[0].def.h);
+#endif
         }
         if (t->step >= 3) {
             list = title_ehf_draw(list, 13);
