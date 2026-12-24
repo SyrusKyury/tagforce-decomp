@@ -153,6 +153,8 @@ browser page        SDL window         X11 window        TAGFORCE_POINTER script
 
 **Clickable places.** Many screens draw their rows, tabs and icons with their own code, and the place depends on the language, the scrolling or an animation. Copying that arithmetic into an adapter would go wrong in silence. So the code that draws a thing also reports its rectangle with `host_pointer_zone`, and the code that reads the pad asks `host_pointer_zone_at` which thing is under the pointer. The answer comes from the last drawn frame, which is what the player sees. `MenuWidget` and the 3D scenes keep their own hit tests.
 
+**Parts of an animation.** Some screens draw their buttons with an EHF animation: the keypad of the password machine, the phase panel of the duel, the choice of who goes first. The source holds no coordinates for them, so the first version of this plan asked for measures on a running game. The file itself has them. `ehf_frame_box` compares two frames of the animation, for example a key at rest and the same key lit, and returns the rectangle of what is different. It reads the file that the game has loaded, so it also follows another language or a replaced file.
+
 **Movies.** The blocking read used by the movie player runs `host_pointer_movie_frame` instead of a normal frame. It gives the accept button while the left button is held or was clicked, so a click skips a movie exactly when the game allows a skip. It also empties the queue, so the click that ended a movie never acts on the screen after it.
 
 ### 4.4 Exploration
@@ -254,7 +256,7 @@ What is left are measurements on the running game. None blocks the approval of t
 | ID | Question | Resolved by | Fallback |
 |---|---|---|---|
 | Q1 [U] | Pixel size of a character sprite on the room map, for clicks on the body instead of the feet | W04-B, measured on a running game | Until measured, only the character's cell is clickable. The task is not accepted without the measure |
-| Q2 [U] | Rectangle of each phase in the phase panel (animation `0x20003`) | W05-D, measured on a running game | Until measured, the whole panel opens the phase question. The task is not accepted without the measure |
+| Q2 | Rectangle of each phase in the phase panel (animation `0x20003`) | W05-D, from the animation itself with `ehf_frame_box` | When the animation gives no rectangle, the whole panel opens the phase question |
 | Q4 [I] | The saved matrices equal those of the action window on every field camera | W05-B, by comparing the picked zone with the window's anchor | Picking is off for that camera, and the pad still works |
 
 ### 4.9 Pad readers that need no adapter
@@ -321,6 +323,7 @@ Common to all: no allocation, no blocking, no logging in the normal path, no fai
 | `void host_pointer_zone(int screen, int id, int x, int y, int w, int h)` | Called while drawing: the thing `id` (0 or more) of `screen` is in this rectangle. Kept for the next frame, and for two more when nothing is drawn. The last one drawn is on top. Holds 256 per frame; more are ignored. Game thread. Tests: P12 |
 | `int host_pointer_zone_at(int screen)` | The `id` under the active pointer, or -1. A thing of another screen on top hides those below. Game thread. Tests: P12 |
 | `int host_pointer_zone_place(int screen, int id, int *x, int *y, int *w, int *h)` | The rectangle of a thing in the last drawn frame, for sliders. Returns 0 and writes nothing when it was not drawn. Game thread. Tests: P12 |
+| `int ehf_frame_box(void *ehf, int frame, int base, int box[4])` in `include/host_ehf.h`, `src/BOOT/ehf.c` | Rectangle (x, y, w, h) in game pixels of what an animation shows at `frame` and not, or differently, at `base`; `base` -1 means everything. Invisible parts and masks do not count. Returns 0 and writes nothing for frames that do not exist, no difference, or more than 512 parts. The animation goes on where it was. Slow: call it once and keep the result. Game thread. Tests: suite `ehf` |
 | `int host_pointer_advance(void)` | For text windows: takes a left press anywhere in the picture. Tests: P08 |
 
 ### 6.2 Room map (`include/host_pointer_path.h`, pure, game thread)
@@ -431,11 +434,11 @@ Diagnostics use the host's existing `fprintf(stderr, ...)` traces, at most once 
 
 ## 9. Work packages
 
-36 tasks in seven packages. [WORKPACKAGES.csv](WORKPACKAGES.csv) holds the exact scopes, acceptance and tests.
+37 tasks in seven packages. [WORKPACKAGES.csv](WORKPACKAGES.csv) holds the exact scopes, acceptance and tests.
 
 | Package | Content |
 |---|---|
-| W01 | Pointer service, clickable places, pad integration, browser, SDL, X11, test driver, pointer images |
+| W01 | Pointer service, clickable places, parts of animations, pad integration, browser, SDL, X11, test driver, pointer images |
 | W02 | Shared widget, card detail viewer, text windows |
 | W03 | Title, shop, duel start and result, small screens |
 | W04 | Room map, campus map, exploration menus |
@@ -472,3 +475,8 @@ Diagnostics use the host's existing `fprintf(stderr, ...)` traces, at most once 
 - **New task W01-I.** `host_pointer_zone`, `host_pointer_zone_at` and `host_pointer_zone_place` join the pointer service. Nothing that exists changes.
 - **Why.** The first version had every adapter repeat the geometry of its screen. More than 20 screens draw with their own code, so there would be more than 20 copies that can disagree with the picture.
 - **Affected tasks.** The screens with their own drawing code depend on W01-I: W03-A to E, W04-C, W04-D, W05-C to F and W06-A. Their paths, acceptance and tests stay the same. W07-B depends on every task. None of them has been started.
+
+**Revision of 2026-12-24, parts of animations.** Found while preparing the password machine; no behavior the player sees changes.
+
+- **New task W01-J.** `ehf_frame_box` finds the place of a button that only exists inside an EHF animation. It answers Q2 and the keypad without a measure on the running game.
+- **Affected tasks.** W03-D and W05-D depend on it and go to the next contract revision, and so does W07-B. The acceptance of W05-D asks for the regions found by `ehf_frame_box` instead of measured ones. None of them has been accepted or merged.
