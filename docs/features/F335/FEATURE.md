@@ -151,6 +151,8 @@ browser page        SDL window         X11 window        TAGFORCE_POINTER script
 
 **Left click is never turned into the accept button.** That is what makes R05 hold: accepting needs an adapter that found a target.
 
+**Clickable places.** Many screens draw their rows, tabs and icons with their own code, and the place depends on the language, the scrolling or an animation. Copying that arithmetic into an adapter would go wrong in silence. So the code that draws a thing also reports its rectangle with `host_pointer_zone`, and the code that reads the pad asks `host_pointer_zone_at` which thing is under the pointer. The answer comes from the last drawn frame, which is what the player sees. `MenuWidget` and the 3D scenes keep their own hit tests.
+
 **Movies.** The blocking read used by the movie player runs `host_pointer_movie_frame` instead of a normal frame. It gives the accept button while the left button is held or was clicked, so a click skips a movie exactly when the game allows a skip. It also empties the queue, so the click that ended a movie never acts on the screen after it.
 
 ### 4.4 Exploration
@@ -316,6 +318,9 @@ Common to all: no allocation, no blocking, no logging in the normal path, no fai
 | `int host_pointer_grid(int x, int y, int cell_w, int cell_h, int cols, int rows)` | Index (row-major) of the cell under the pointer, or -1. Lists are grids with one column. Tests: P10 |
 | `void host_pointer_hint(int state)` | Reports the state of what is under the pointer in this frame, one of `HOST_HINT_*`. The highest priority wins; other values are ignored. Resets to normal at each frame. Game thread. Tests: P11 |
 | `int host_pointer_shown(void)` | Last complete frame's state, or `HOST_HINT_HIDDEN` while the pad is in use or the mouse is off. Lock-free, any thread. Tests: P11 |
+| `void host_pointer_zone(int screen, int id, int x, int y, int w, int h)` | Called while drawing: the thing `id` (0 or more) of `screen` is in this rectangle. Kept for the next frame, and for two more when nothing is drawn. The last one drawn is on top. Holds 256 per frame; more are ignored. Game thread. Tests: P12 |
+| `int host_pointer_zone_at(int screen)` | The `id` under the active pointer, or -1. A thing of another screen on top hides those below. Game thread. Tests: P12 |
+| `int host_pointer_zone_place(int screen, int id, int *x, int *y, int *w, int *h)` | The rectangle of a thing in the last drawn frame, for sliders. Returns 0 and writes nothing when it was not drawn. Game thread. Tests: P12 |
 | `int host_pointer_advance(void)` | For text windows: takes a left press anywhere in the picture. Tests: P08 |
 
 ### 6.2 Room map (`include/host_pointer_path.h`, pure, game thread)
@@ -353,10 +358,11 @@ Every adapter in `src/` follows the same contract, checked in review:
 3. Hover changes a cursor only when `active && moved`, and plays the game's cursor sound only when the entry changed.
 4. Takes the edge before acting. Acts by calling the function the pad path calls.
 5. Never writes duel state, card lists or save data directly.
-6. Calls `host_pointer_hint` for the target under the pointer, also when nothing is pressed.
-7. Honors the game's own input switches: `MenuWidget.no_input` and `MenuWidget.pad`, `dd_input_on()`, `dd_no_input`, `field_player.lock`, `dkv.busy`.
+6. Reports a place with `host_pointer_zone` where the thing is drawn, when the screen has its own drawing code. In a test the real drawing code makes the places.
+7. Calls `host_pointer_hint` for the target under the pointer, also when nothing is pressed.
+8. Honors the game's own input switches: `MenuWidget.no_input` and `MenuWidget.pad`, `dd_input_on()`, `dd_no_input`, `field_player.lock`, `dkv.busy`.
 
-**`MenuWidget` (W02-A)** is the central one. It mirrors the geometry of `menu_draw`, including `center`, `item_x`, `item_y`, horizontal lists, `rows` and `scroll`, the arrows and the four button sets. Hover sets the cursor or the button, a left press on an enabled entry follows the accept branch, and a disabled entry plays the refusal sound. The wheel moves `scroll` and never accepts. Widgets with `draw_all` receive no list handling, because their rows are not where the fields say: their modules bring their own adapter. Their buttons still work.
+**`MenuWidget` (W02-A)** is the central one. It mirrors the geometry of `menu_draw`, including `center`, `item_x`, `item_y`, horizontal lists, `rows` and `scroll`, the arrows and the four button sets. Hover sets the cursor or the button, a left press on an enabled entry follows the accept branch, and a disabled entry plays the refusal sound. The wheel moves `scroll` and never accepts. Widgets with `draw_all` receive no list handling, because their rows are not where the fields say: their modules bring their own adapter. `menu_draw` draws no buttons for them either, so the widget gives them no mouse at all.
 
 ## 7. Error handling and logging
 
@@ -384,6 +390,7 @@ Diagnostics use the host's existing `fprintf(stderr, ...)` traces, at most once 
 | P08, P09 | One edge, one consumer; an ownership claim expires | A second layer acts on the same click |
 | P10 | Half-open edges, empty rectangles, grid bounds | An off-by-one at the right edge |
 | P11 | Hint priority, reset at each frame, hidden with the pad | A state that sticks after the target is gone |
+| P12 | Zones: the last drawn frame counts, the top one wins, another screen covers, a frame without drawing keeps them for a moment, the limit | A zone that stays after its screen is gone |
 | C01 to C06 | Every bundled set has all states, valid sizes and hot spots inside the image; wrong type, too large, damaged and SVG files are refused; hot spots scale with the size; the choice survives a reload; the arrow appears when loading fails | Accepting a file by its extension |
 | H01 to H04 | Page, SDL and X11 events reach the service; scripts are deterministic; density scaling | Using CSS pixels as canvas pixels |
 | M01 to M06 | Widget: every entry and button hit at its drawn place, for vertical, horizontal, centered, scrolled and disabled cases; empty space does nothing; a resting pointer leaves the pad in charge | Ignoring `scroll`; accepting on empty space |
@@ -424,11 +431,11 @@ Diagnostics use the host's existing `fprintf(stderr, ...)` traces, at most once 
 
 ## 9. Work packages
 
-35 tasks in seven packages. [WORKPACKAGES.csv](WORKPACKAGES.csv) holds the exact scopes, acceptance and tests.
+36 tasks in seven packages. [WORKPACKAGES.csv](WORKPACKAGES.csv) holds the exact scopes, acceptance and tests.
 
 | Package | Content |
 |---|---|
-| W01 | Pointer service, pad integration, browser, SDL, X11, test driver, pointer images |
+| W01 | Pointer service, clickable places, pad integration, browser, SDL, X11, test driver, pointer images |
 | W02 | Shared widget, card detail viewer, text windows |
 | W03 | Title, shop, duel start and result, small screens |
 | W04 | Room map, campus map, exploration menus |
@@ -459,3 +466,9 @@ Diagnostics use the host's existing `fprintf(stderr, ...)` traces, at most once 
 - **Scope.** `tests/portable-audio/scheduler_test.c` links `platform/pc/kernel.c`, so it needs stand-ins for the functions that `kernel.c` now calls. `include/host_pointer.h` gains two functions.
 - **Contract.** The first version said that a blocking read begins no frame. Clicks made during a movie would then have waited in the queue and acted on the next screen. `host_pointer_movie_frame` fixes that. `host_pointer_script` moves the script of section 6.4 into the service, where it can be tested without the game.
 - **Affected tasks.** W01-B directly, and through it the tasks that depend on it. None of them has been accepted or started. W01-A stays accepted: its functions are unchanged.
+
+**Revision of 2026-12-24, clickable places.** Found while preparing the screens that do not use `MenuWidget`; no behavior the player sees changes.
+
+- **New task W01-I.** `host_pointer_zone`, `host_pointer_zone_at` and `host_pointer_zone_place` join the pointer service. Nothing that exists changes.
+- **Why.** The first version had every adapter repeat the geometry of its screen. More than 20 screens draw with their own code, so there would be more than 20 copies that can disagree with the picture.
+- **Affected tasks.** The screens with their own drawing code depend on W01-I: W03-A to E, W04-C, W04-D, W05-C to F and W06-A. Their paths, acceptance and tests stay the same. W07-B depends on every task. None of them has been started.
