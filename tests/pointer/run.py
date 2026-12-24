@@ -98,7 +98,8 @@ def build(suite, folder, out, standard, sources):
         objects.append(obj)
     if suite.get("game"):
         objects.append(stand_ins(objects, out, suite.get("quiet", [])))
-    r = run("ld", "-m", "elf_i386", *objects, "-o", out / "test")
+    # the inline functions of the game's headers are in every object, as in the build of the port
+    r = run("ld", "-m", "elf_i386", *(["-z", "muldefs"] if suite.get("game") else []), *objects, "-o", out / "test")
     return r.stderr if r.returncode else ""
 
 
