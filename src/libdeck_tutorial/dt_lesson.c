@@ -59,6 +59,10 @@ void dt_text_set(unsigned short *text, unsigned short *name);
 void dt_text_place(int x, int y, int w);
 void dt_word_set(unsigned short *text);
 
+#ifndef __MWERKS__
+#include "dt_mouse.h"
+#endif
+
 int dt_press_update(void);
 int dt_goal_update(void);
 int dt_press_step(void);
@@ -189,6 +193,10 @@ void dt_editor_update(void)
         dt.text_on = 0;
     else
         dt.text_on = 1;
+#ifndef __MWERKS__
+    if (host_pointer()->active && (host_pointer()->held & HOST_POINTER_MIDDLE))
+        dt.text_on = 0;                /* the windows hide while the middle button is down, as with L */
+#endif
     if (dt.show & 4) {
         pad = pad_get();
         dt.pad.down = pad->b.down & dt.btn_mask2;
@@ -200,6 +208,10 @@ void dt_editor_update(void)
     }
     if ((dt.show & 8) && dt.loop_n < 0 && (pad_get()->b.trig & 0x6000))
         dt.loop_n = 1;
+#ifndef __MWERKS__
+    if ((dt.show & 8) && dt.loop_n < 0 && dt_mouse_goes_on())
+        dt.loop_n = 1;
+#endif
     switch (dt.step) {
     case 0:
         op = *dt.script++;
@@ -220,6 +232,14 @@ void dt_editor_update(void)
                 dt.board_win.cancelled = 1;
                 break;
             }
+#ifndef __MWERKS__
+            if (dt.board_win.state == 3 && host_pointer_advance()) {
+                se_play(0x6213);
+                menu_finish(&dt.board_win);
+                dt.board_win.cancelled = 1;
+                break;
+            }
+#endif
             if (menu_update(&dt.board_win) != -1) {
                 menu_reset(&dt.board_win);
                 dt.step = 0;
@@ -317,6 +337,10 @@ int dt_goal_update(void)
     case 5:
         return dts.state == 0;
     case 6:
+#ifndef __MWERKS__
+        if (dt_mouse_goes_on())
+            return 1;
+#endif
         return (pad_get()->b.trig & 0x6000) != 0;
     default:
         return 1;

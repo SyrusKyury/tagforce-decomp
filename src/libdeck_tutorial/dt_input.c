@@ -60,10 +60,303 @@ int dt_find_group(int up);
 void dt_scroll_update(void);
 void dt_focus_update(void);
 
+#ifndef __MWERKS__
+#include "dt_mouse.h"
+
+static HostDeckBar mouse_bar;
+static int mouse_used;                 /* a button was pressed with the mouse in this frame */
+static int mouse_went_on;              /* it was the accept or the cancel button */
+static unsigned int mouse_shoulder;    /* L and R, each held from a click on its picture to the next */
+
+int dt_mouse_turn(void) { return (dt.show & 4) && host_pointer()->active; }
+int dt_mouse_may(unsigned int buttons) { return (dt.btn_mask2 & buttons) == buttons; }
+int dt_mouse_pressed(void) { return mouse_used; }
+PadState *dt_mouse_pad(void) { return mouse_used ? (PadState *)&dt.pad : pad_get(); }
+
+/* the lesson counts the presses (goal 1) or the steps of a held button (goal 2) */
+static int mouse_counts(void) { return dt.step == 10 && (dt.goal == 1 || dt.goal == 2); }
+
+static int mouse_steps(int dx, int dy) { return (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy); }
+
+int dt_mouse_can(int dx, int dy)
+{
+    unsigned int need = (dy < 0 ? 0x10 : dy > 0 ? 0x40 : 0) | (dx < 0 ? 0x80 : dx > 0 ? 0x20 : 0);
+
+    if (!dt_mouse_may(need))
+        return 0;
+    /* a lesson that gives one way to go, and a number of steps, counts on where the cursor ends */
+    return dt_mouse_may(0x50) || dt_mouse_may(0xA0) || !mouse_counts() || dt.done + mouse_steps(dx, dy) <= dt.goal_n;
+}
+
+int dt_mouse_go(int dx, int dy)
+{
+    if (!dt_mouse_can(dx, dy))
+        return 0;
+    if (mouse_counts())
+        dt.done += mouse_steps(dx, dy);
+    return 1;
+}
+
+void dt_mouse_press(unsigned int button)
+{
+    if (button == 0 || !dt_mouse_may(button)) {
+        se_play(0x6215);
+        return;
+    }
+    dt.pad.down |= button;
+    dt.pad.trig |= button;
+    dt.pad.rep |= button;
+    mouse_used = 1;
+    if (button & 0x6000)
+        mouse_went_on = 1;
+    if (mouse_counts())
+        dt.done++;
+}
+
+int dt_mouse_goes_on(void)
+{
+    return (dt.show & 4) ? mouse_went_on : host_pointer_advance();
+}
+
+int dt_mouse_place(int dx, int dy)
+{
+    int here = dx == 0 && dy == 0, go = 0;
+
+    host_pointer_hint(dt_mouse_can(dx, dy) ? HOST_HINT_CLICKABLE : HOST_HINT_REFUSED);
+    if (!here && host_deck_arrives())
+        go = here = dt_mouse_go(dx, dy);
+    if (host_pointer_take(HOST_POINTER_LEFT)) {
+        if (here)
+            dt_mouse_press(region_pick_value(0));
+        else
+            se_play(0x6215);
+    } else if (go) {
+        se_play(0x6212);
+    }
+    return go;
+}
+
+void dt_mouse_beside(MenuWidget *m)
+{
+    if (dt_mouse_turn() && m->state == 3 && !host_deck_on(m) && host_pointer_take(HOST_POINTER_LEFT))
+        dt_mouse_press(region_pick_value(1));
+}
+
+void dt_mouse_rows(MenuWidget *m)
+{
+    int at;
+
+    if (!dt_mouse_turn() || m->state != 3)
+        return;
+    at = host_pointer_grid(m->def.x + m->def.pad_l + 4, menu_cursor_y(&m->menu, &m->def) + 1, m->item_w, m->item_h, 1, m->count);
+    if (at >= 0 && dt_mouse_place(0, at - m->cursor))
+        m->cursor = at;
+    if (at >= 0 && (m->disabled >> at & 1))
+        host_pointer_hint(HOST_HINT_REFUSED);
+}
+
+void dt_mouse_buttons(MenuWidget *m)
+{
+    if (dt_mouse_turn() && dt_mouse_may(region_pick_value(0)) && menu_mouse(m) && mouse_counts())
+        dt.done++;
+}
+
+static int mouse_pane(int side, HostDeckPane *out)
+{
+    DtPane *p = &dtv.pane[side];
+
+    if (side > 1 || (side == 1 && dtv.mode < 2))
+        return 0;
+    host_deck_pane(out, &p->lay, p->list_mode, p->list->count, p->top);
+    return 1;
+}
+
+static int mouse_wide(void) { return dtv.mode >= 4; }
+
+static const HostDeckScreen mouse_text = {
+    .wide = mouse_wide, .page = &dtv.cursor.scroll.pos, .page_max = &dtv.cursor.scroll.max, .line = &dtv.scroll_pos, .line_max = &dtv.scroll_max,
+};
+
+/* the cursor could go to that pane: the d-pad has to be free, because where it enters the other pane depends on where it was */
+static int mouse_reaches(int side) { return side == dtv.side || dt_mouse_may(0xF0); }
+
+int dt_mouse_tab(int *side)
+{
+    static const signed char order[5] = { 4, 3, 0, 1, 2 };
+    int k, i;
+    unsigned int at;
+
+    /* in the narrow pane two tabs overlap: the one of the list that is shown is on top */
+    for (k = dtv.mode > 1 ? -1 : 1; k < 5; k++) {
+        i = k < 0 ? dtv.pane[1].list->tab : order[k];
+        at = dt_tab_pos(i);
+        *side = dtv.mode > 1 && i > 2;
+        if (host_pointer_in(dtv.pane[*side].lay.x + (at & 0xFFFF), dtv.pane[*side].lay.y - 16, at >> 16, 16))
+            return i;
+    }
+    return -1;
+}
+
+/* the tabs: Square shows the next list of the pane, and so often it is pressed */
+static int mouse_tab(void)
+{
+    int side, n = 0, i, tab = dt_mouse_tab(&side);
+
+    if (tab < 0)
+        return 0;
+    for (i = dtv.pane[side].list->tab; i != tab; n++)
+        i = dtv.mode < 2 ? (i + 1) % 4 : side ? 3 + (i == 3) : (i + 1) % 3;
+    i = mouse_reaches(side) && (n == 0 || (dt_mouse_may(0x8000) && !(dt.pad.down & 0x300) && (!mouse_counts() || dt.done + n <= dt.goal_n)));
+    host_pointer_hint(i ? HOST_HINT_CLICKABLE : HOST_HINT_REFUSED);
+    if (!host_pointer_take(HOST_POINTER_LEFT))
+        return 1;
+    if (!i) {
+        se_play(0x6215);
+        return 1;
+    }
+    dtv.side = side;
+    se_play(n ? 0x621B : 0x6212);
+    if (mouse_counts())
+        dt.done += n;
+    while (n-- > 0)
+        dt_select_tab(side, dtv.pane[side].list->tab, 1);
+    return 1;
+}
+
+/* the icons at the foot of a pane: R with Square opens the sort menu, which has the direction as well, and R with Triangle the filter */
+static int mouse_icon(void)
+{
+    HostDeckPane p;
+    unsigned int button = 0;
+    int side, i;
+
+    for (side = 0; button == 0 && mouse_pane(side, &p); side++) {
+        i = host_pointer_grid(p.x + 3, p.y + p.h - 18, 18, 17, dtv.pane[side].list->filter != 0 ? 3 : 2, 1);
+        if (i >= 0)
+            button = i < 2 ? 0x8000 : 0x1000;
+    }
+    if (button == 0)
+        return 0;
+    side--;
+    i = mouse_reaches(side) && dt_mouse_may(button) && !(dt.pad.down & 0x100) && ((dt.pad.down & 0x200) || dt_mouse_may(0x200));
+    host_pointer_hint(i ? HOST_HINT_CLICKABLE : HOST_HINT_REFUSED);
+    if (host_pointer_take(HOST_POINTER_LEFT)) {
+        if (i) {
+            dtv.side = side;
+            dt.pad.down |= 0x200;
+            dt_mouse_press(button);
+        } else {
+            se_play(0x6215);
+        }
+    }
+    return 1;
+}
+
+/* the wheel and the scroll bar: free when the cursor may go up and down, else the pages of L */
+static void mouse_scroll(void)
+{
+    HostDeckPane p;
+    int side;
+
+    for (side = 0; mouse_pane(side, &p); side++) {
+        if ((dt.pad.down & 0x100) && host_deck_over(&p) && host_pointer()->wheel != 0) {
+            unsigned int page = host_pointer()->wheel > 0 ? 0x8000 : 0x2000;
+
+            host_pointer_take(HOST_POINTER_WHEEL);
+            dt_mouse_press(page);
+        } else if (dt_mouse_may(0x50) && mouse_reaches(side) && (host_deck_bar(&mouse_bar, &p, side) | host_deck_wheel(&p))) {
+            dtv.pane[side].top = p.top;
+            se_play(0x6212);
+        }
+    }
+}
+
+/* The lists. A card is reached as with the d-pad, the right button on it is the accept button and a double click Triangle. The right button
+   anywhere else is left to dt_update, which asks whether to leave the lesson. */
+static void mouse_lists(void)
+{
+    HostDeckPane p;
+    DtPane *d;
+    int side, at, cols, col, row, dx, dy, here, twice = host_pointer()->twice, click = host_pointer()->pressed & (HOST_POINTER_LEFT | HOST_POINTER_RIGHT);
+
+    mouse_scroll();
+    if (mouse_bar.held || mouse_tab() || mouse_icon())
+        return;
+    for (side = 0; mouse_pane(side, &p); side++) {
+        at = host_deck_card(&p);
+        if (at < 0)
+            continue;
+        d = &dtv.pane[side];
+        cols = host_deck_cols(&p);
+        col = (at - p.top) % cols;
+        row = (at - p.top) / cols;
+        dx = side != dtv.side ? side - dtv.side : cols > 1 ? col - d->cx : 0;
+        dy = side != dtv.side ? 0 : row - d->cy;
+        here = dx == 0 && dy == 0;
+        if (!mouse_reaches(side) || !dt_mouse_can(dx, dy)) {
+            host_pointer_hint(HOST_HINT_REFUSED);
+            if (host_pointer_take(HOST_POINTER_LEFT) | host_pointer_take(HOST_POINTER_RIGHT))
+                se_play(0x6215);
+            return;
+        }
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+        if (!here && (host_pointer()->moved || click)) {
+            dt_mouse_go(dx, dy);
+            dtv.side = side;
+            d->cx = col;
+            d->cy = row;
+            if (!click)
+                se_play(0x6212);
+        }
+        if (host_pointer_take(HOST_POINTER_RIGHT))
+            dt_mouse_press(dt.pad.down & 0x100 ? 0 : region_pick_value(0));
+        else if (host_pointer_take(HOST_POINTER_LEFT) && twice)
+            dt_mouse_press(dt.pad.down & 0x300 ? 0 : 0x1000);
+        return;
+    }
+}
+
+/* once per frame, before the editor reads dt.pad; the windows ask for themselves, where they read it */
+static void mouse_editor(void)
+{
+    unsigned int button;
+
+    mouse_used = mouse_went_on = 0;
+    mouse_shoulder = dt_mouse_turn() ? mouse_shoulder & dt.btn_mask2 : 0;
+    if (!host_pointer()->active || !(dt.show & 4) || !(host_pointer()->held & HOST_POINTER_LEFT))
+        mouse_bar.held = 0;
+    if (host_pointer()->active)
+        host_deck_text(&mouse_text);
+    if (!dt_mouse_turn())
+        return;
+    dt.pad.down |= mouse_shoulder;
+    button = dt_mouse_picture();
+    if (button != 0) {
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+        if (host_pointer_take(HOST_POINTER_LEFT)) {
+            if (!(mouse_shoulder & button))
+                dt_mouse_press(button);
+            mouse_shoulder ^= button & 0x300;
+        }
+        return;
+    }
+    if (dtv.popup != 0) {
+        dt_mouse_buttons(&dt_popup);
+    } else if (dts.state == 0 || dts.state == 6 || dts.state == 7) {
+        mouse_lists();
+        return;
+    }
+    if (dt_mouse_may(region_pick_value(1)) && host_pointer_take(HOST_POINTER_RIGHT))
+        dt_mouse_press(region_pick_value(1));
+}
+#endif
 
 /* per frame input of the editor */
 int dt_input(PadBits *pad)
 {
+#ifndef __MWERKS__
+    mouse_editor();
+#endif
     dt_scroll_update();
     if (dtv.popup != 0)
         return dt_popup_update();

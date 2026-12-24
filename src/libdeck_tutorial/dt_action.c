@@ -119,9 +119,83 @@ void dt_action_open(DtEnt *ent)
     dts.state = 2;
 }
 
+#ifndef __MWERKS__
+#include "dt_mouse.h"
+
+/* the entries as dt_action_draw_items draws them: the first two stand beside the picture of the card, and there are two rules */
+static void mouse_actions(MenuWidget *m)
+{
+    int first = dt_action->no_ent ? 2 : 0, x = m->def.x + m->def.pad_l + 4, y = menu_cursor_y(&m->menu, &m->def) + 1, i;
+
+    if (!dt_mouse_turn() || m->state != 3)
+        return;
+    for (i = 0; i < m->count; i++) {
+        int dx = i + first < 2 ? 0x1D : 0;
+
+        if (host_pointer_in(x + dx, y, m->item_w - dx, m->item_h)) {
+            if (dt_mouse_place(0, i - m->cursor))
+                m->cursor = i;
+            if (m->disabled >> i & 1)
+                host_pointer_hint(HOST_HINT_REFUSED);
+        }
+        y += m->item_h + (i + first == 1 || i + first == 4 ? 4 : 0);
+    }
+    dt_mouse_beside(m);
+}
+
+/* a window beside the menu */
+static void mouse_sub(void)
+{
+    dt_mouse_rows(dt_action->sub);
+    dt_mouse_beside(dt_action->sub);
+}
+
+/* the layouts: up and down are one step each way, and go round */
+static void mouse_layouts(MenuWidget *m)
+{
+    int at, dx, dy;
+
+    if (!dt_mouse_turn() || m->state != 3)
+        return;
+    at = host_pointer_grid(m->def.x + m->def.pad_l + 2, menu_cursor_y(&m->menu, &m->def) - 1, 36, 20, 4, 2);
+    if (at >= 0) {
+        dx = at % 4 - m->cursor % 4;
+        dy = at / 4 - m->cursor / 4;
+        if (dt_mouse_place(dx, dy != 0 && dt_mouse_may(0x10) ? -1 : dy)) {
+            m->cursor = at;
+            dt_action_set_mode(at);
+        }
+    }
+    dt_mouse_beside(m);
+}
+
+static void mouse_menu(void)
+{
+    switch (dt_action->step) {
+    case 0:
+        mouse_actions(dt_action->menu);
+        break;
+    case 1:
+    case 2:
+    case 4:
+        mouse_sub();
+        break;
+    case 3:
+        mouse_layouts(dt_action->sub);
+        break;
+    case 5:
+        dt_mouse_buttons(dt_action->sub);
+        break;
+    }
+}
+#endif
+
 /* per frame while the action menu is open; START opens the help page of the step */
 int dt_action_update(PadState *pad)
 {
+#ifndef __MWERKS__
+    mouse_menu();
+#endif
     switch (dt_action->step) {
     case 0:
         if (!(pad->b.trig & 8))
