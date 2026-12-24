@@ -40,8 +40,9 @@ Claims about existing behavior are marked **[O]** observed in the source at the 
 - **[O]** `dmgr_ev_40` and `dmgr_ev_attack` (`src/libduel_mgr/dmgr_event.c`) put an event of type 9 in the queue of scenes; `dmgr_events_draw` runs it with `dd_movie_show(card, kind, 2)`, which returns only when the movie is over or skipped.
 - **[O]** They do it only when the owner is a character of the story whose card is in `dmgr_cutin_attack`. For the person both leave early.
 - **[O]** The host calls of the engine are 0x0B for an attack, 0x40 with card and way for a card that comes to the field, 0x43 and 0x47 for activations. `dmgr_cutins_off` answers 1 in two kinds of duel, while others watch, and when flag 0 of the options is off.
-- **[I]** Way 4 of call 0x40 is not a Summon: the handler ignores it. W02-A lists the ways before using them.
-- **[U]** Which of 0x43 and 0x47 comes for each kind of activation, and whether the engine has already chosen the effect at that moment.
+- **[O]** The engine makes call 0x40 only for a face-up Summon (`a->b5` in `ai_08820618.c`): way 0 to 3 a Normal Summon with that many Tributes, 4 a Flip Summon, 5 and 6 a Special Summon. The handler of the game ignores 4; a video does not.
+- **[O]** No host call says "this link is activated". 0x43 is an announcement of the activation of a card, 0x47 is about a card that is turned, and 0x20 points at a card, also for effects that are not activated. The link is sure, with its cost paid, where `ai_08850164.c` calls `host_did(HOST_DID_ACTIVATED, ...)`.
+- **[O]** The engine makes one step for each picture of the game, and the queue of scenes runs in the same picture, after it (`dmgr_draw`). So a scene that is put in the queue by a step is shown before the next one.
 
 **Playing.**
 - **[O]** The game's movies are H.264 in the PSP's own container. The browser build decodes them with its own FFmpeg, which has no reader for MP4 or WebM (`tools/wasm_ffmpeg.sh`); the native builds start the `ffmpeg` program.
@@ -99,7 +100,8 @@ Each picture is a baseline JPEG of exactly 480×272. A source of another shape i
 | `clip_frame(clip, i, rgba)` | One picture into a buffer of the caller; 0 when the JPEG is wrong or has another size | T01 |
 | `host_clip_find(card, moment, effect)` | A number, -1 for none and for the game's cards. For an effect without one, that of the card | T02 |
 | `host_clip_play(number)` | On the game's thread. Returns after the last picture or a button. Time comes from the vertical blank, so a slow computer drops pictures and does not take longer. Owns and frees its memory. Leaves the picture memory as `dd_movie_show` leaves it | T03 |
-| `host_clip_scenes(args)` in `dmgr_event.c` | Under `#ifndef __MWERKS__`, before the handler of the game: puts the scene in the queue when the call is one of R01 to R03. Never touches the engine | T04 |
+| `host_clip_scenes(args)` in `dmgr_event.c` | Under `#ifndef __MWERKS__`, after the handler of the game, so that its own scene comes first: puts the video in the queue for 0x0B, 0x40 and the call below. Never touches the engine | T04 |
+| `host_clip_activated(act)` in `host_effects.h`, called next to the `host_did` above | Finds which effect of the player's card the link is and makes host call 0x50, which nobody else uses, with player, card and effect. Reads the duel and changes nothing | T04, T06 |
 | `host_clip_field(card)` in `dd_field.c` | Under the same guard: the texture of the background, or none | T05 |
 | `TFClip.make(file, options, progress)` in the editor | Goes through the video picture by picture and gives the bytes; can be cancelled | E01 |
 | `TFClip.check(bytes)` | The same checks as `clip_open`, for the page and the compilers | T01 |
