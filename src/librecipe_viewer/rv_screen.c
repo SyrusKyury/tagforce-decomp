@@ -4,6 +4,14 @@
    extra deck, side deck) with the cursor, the lists of saved decks / recipes / extra data lists
    with their scrollbar, the cursor frame, the name entry and the fade. */
 #include "librecipe_viewer.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define RV_PARTS HOST_ZONE('r', 'v', 'w')
+/* a row, a tab and a card (32 for each row of the grid) have their number added */
+enum { RV_PART_ROW, RV_PART_TAB = 10, RV_PART_BAR = 20, RV_PART_CARD = 32 };
+/* a list or its cards are open, with no menu over them */
+#define RV_LISTENS ((rv.state == 3 || rv.state == 4) && !rv.osk)
+#endif
 #include "allegrex.h"
 #include "game.h"
 #include "card_db.h"
@@ -244,6 +252,10 @@ void *rv_draw_recipe(void *dl)
                 sel = e;
                 k++;
             } else {
+#ifndef __MWERKS__
+                if (RV_LISTENS)
+                    host_pointer_zone(RV_PARTS, RV_PART_CARD + row * 32 + i, x, y, 22, 30);
+#endif
                 dl = rv_draw_grid_card(dl, x, y, e);
                 k++;
             }
@@ -277,6 +289,10 @@ void *rv_draw_recipe(void *dl)
                 sel = e;
                 k++;
             } else {
+#ifndef __MWERKS__
+                if (RV_LISTENS)
+                    host_pointer_zone(RV_PARTS, RV_PART_CARD + row * 32 + i, x, y, 22, 30);
+#endif
                 dl = rv_draw_grid_card(dl, x, y, e);
                 k++;
             }
@@ -302,6 +318,10 @@ void *rv_draw_recipe(void *dl)
             sel_x = x;
             sel = e;
         } else {
+#ifndef __MWERKS__
+            if (RV_LISTENS)
+                host_pointer_zone(RV_PARTS, RV_PART_CARD + 6 * 32 + i, x, y + 44, 22, 30);
+#endif
             dl = rv_draw_grid_card(dl, x, y + 44, e);
         }
     }
@@ -310,6 +330,10 @@ void *rv_draw_recipe(void *dl)
             sel_x = g->col * 175 / 7 + 300;
         if (sel)
             dl = rv_draw_grid_card(dl, sel_x, sel_y, sel);
+#ifndef __MWERKS__
+        if (sel && RV_LISTENS)
+            host_pointer_zone(RV_PARTS, RV_PART_CARD + g->row * 32 + g->col, sel_x, sel_y, 22, 30);
+#endif
         dl = rv_draw_grid_cursor(dl, sel_x, sel_y);
     }
     return dl;
@@ -332,6 +356,17 @@ void *rv_draw_lists(void *dl)
     int y;
     int total;
 
+#ifndef __MWERKS__
+    if (RV_LISTENS) {
+        int tabs = rv.mode == 1 ? 0 : rv.n_ext > 0 ? 3 : 2;
+
+        for (i = 0; i < 8; i++)
+            host_pointer_zone(RV_PARTS, RV_PART_ROW + i, 151, 36 + i * 29, 131, 29);
+        for (i = 0; i < tabs; i++)
+            host_pointer_zone(RV_PARTS, RV_PART_TAB + i, 148 + i * 146 / tabs, 18, 146 / tabs, 18);
+        host_pointer_zone(RV_PARTS, RV_PART_BAR, 282, 45, 12, 214);
+    }
+#endif
     f = draw.f[rv.tab];
     for (i = 0, y = 36; i < 8; i++, y += 29)
         dl = f(dl, p->top + i, 151, y);

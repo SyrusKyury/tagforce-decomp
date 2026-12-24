@@ -4,6 +4,12 @@
    the visible sides, the cursor -> card lookups and the page turning (one page at a time, or an
    animated jump to a page that can be skipped with confirm). */
 #include "libcardalbum.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define CA_PARTS HOST_ZONE('c', 'a', 'l')
+/* a card and an entry of the bottom menu have their number added */
+enum { CA_PART_CARD, CA_PART_BACK = 20, CA_PART_FORWARD, CA_PART_MENU = 30, CA_PART_NUMBER = 40, CA_PART_PANEL };
+#endif
 
 void se_play(int id);
 void ca_index_open(void);
@@ -24,6 +30,9 @@ void ca_input_corner(void);
 void ca_input_menu(void);
 void ca_turn_back(float speed);
 void ca_turn_fwd(float speed);
+#ifndef __MWERKS__
+int memcmp(const void *a, const void *b, __SIZE_TYPE__ n);
+#endif
 
 void ca_build(void)
 {
@@ -33,6 +42,62 @@ void ca_build(void)
     ca.speed_fwd = 1.0f;
     ca.speed_back = 1.0f;
 }
+
+#ifndef __MWERKS__
+static PadState ca_mouse_pad;          /* the pad with what the mouse does, for ca_input and what it calls */
+
+/* A card opens, the edges and lower corners of the book and the wheel turn a page, the page number opens the index. Returns how far
+   the wheel scrolls the card text. */
+static int ca_mouse(void)
+{
+    int at = host_pointer_zone_at(CA_PARTS), wheel = host_pointer()->wheel, click;
+    CaCursor cur = ca.cur;
+
+    ca_mouse_pad = *pad_get();
+    if (at < 0)
+        return 0;
+    if (wheel != 0 && host_pointer_take(HOST_POINTER_WHEEL)) {
+        if (at == CA_PART_PANEL)
+            return -wheel * 0x400;
+        ca_mouse_pad.b.rep |= wheel > 0 ? 0x100 : 0x200;
+        return 0;
+    }
+    if (at == CA_PART_PANEL)
+        return 0;
+    if (at < CA_PART_BACK) {
+        if (ca_page_find(at % 6 < 3 ? 3 : 4) == 0)
+            return 0;                  /* no page on this side of the book */
+        cur.area = 0;
+        cur.pos = at;
+    } else if (at < CA_PART_MENU) {
+        if (ca_page_find(at == CA_PART_BACK ? 3 : 4) == 0) {
+            host_pointer_hint(HOST_HINT_REFUSED);
+            return 0;
+        }
+        cur.area = 1;
+        cur.side = at - CA_PART_BACK;
+    } else if (at < CA_PART_NUMBER) {
+        cur.area = 2;
+        cur.item = at - CA_PART_MENU;
+    }
+    click = host_pointer_take(HOST_POINTER_LEFT);
+    if ((click || host_pointer()->moved) && memcmp(&cur, &ca.cur, sizeof(cur)) != 0) {
+        if (ca.cur.area == 2 && cur.area != 2)
+            ca_skipmenu_anim(7);
+        ca.cur = cur;
+        if (!click)
+            se_play(0x6212);
+    }
+    if (at < CA_PART_BACK && (unsigned short)ca_cur_card() == 0)
+        return 0;
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    if (click) {
+        ca_mouse_pad.b.trig |= at == CA_PART_NUMBER ? 0x1000 : region_pick_value(0);
+        ca_mouse_pad.b.rep |= at == CA_PART_NUMBER ? 0 : region_pick_value(0);
+    }
+    return 0;
+}
+#endif
 
 /* browse state: stick scrolls the card text, cancel leaves, select opens the index, L/R turn pages */
 void ca_input(void)
@@ -47,6 +112,11 @@ void ca_input(void)
         d = (y - 0x9E) * 4;
     if (y < 0x62)
         d = (y - 0x62) * 4;
+#ifndef __MWERKS__
+    d += ca_mouse();
+#define pad_get() (&ca_mouse_pad)
+    pad = pad_get();
+#endif
     d = (unsigned int)pn->scroll + d;
     if (d <= 0)
         pn->scroll = 0;
@@ -243,6 +313,10 @@ void ca_input_menu(void)
     }
     ca_select_update();
 }
+
+#ifndef __MWERKS__
+#undef pad_get
+#endif
 
 /* queues the pictures of the open sides (the facing side of each page first) */
 void ca_prefetch_update(void)
@@ -467,6 +541,13 @@ void ca_turn_update(void)
     ca_hold_update();
     if (ca.jump.active) {
         pad = pad_get();
+#ifndef __MWERKS__
+        PadState with_mouse = *pad;
+
+        if (host_pointer_advance())
+            with_mouse.b.trig |= region_pick_value(0);
+        pad = &with_mouse;
+#endif
         if (pad->b.trig & region_pick_value(0)) {  /* skip: open the target page at once */
             ca_pages_free();
             if (ca.jump.pos % 6 < 3)

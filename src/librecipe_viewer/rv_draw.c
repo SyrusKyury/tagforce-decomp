@@ -5,6 +5,9 @@
    labelled buttons, scroll arrows and the analog stick scrolling of the card text. Most of it is
    the same code as liblimitlist's ll_draw.c. */
 #include "librecipe_viewer.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#endif
 #include "allegrex.h"
 
 #define RV_XY(x, y) ((unsigned short)(short)(x) | (unsigned short)(short)(y) << 16)
@@ -333,6 +336,12 @@ void rv_scroll_pad(RvScroll *s)
     PadState *pad = pad_get();
 
     if (s) {
+#ifndef __MWERKS__
+        int wheel = host_pointer()->wheel;
+
+        if (wheel != 0 && host_pointer_in(0, 0, 146, 272) && host_pointer_take(HOST_POINTER_WHEEL))
+            rv_scroll_add(s, -wheel * 0x400);       /* over the card */
+#endif
         if (pad->b.analog_y > 0x9E)
             rv_scroll_add(s, (pad->b.analog_y - 0x9E) * 4);
         if (pad->b.analog_y < 0x62)

@@ -5,6 +5,9 @@
    of existing recipes and saved decks, the load -> fade in -> list / recipe / menu -> fade out ->
    release state machine and the result (selected recipe). */
 #include "librecipe_viewer.h"
+#ifndef __MWERKS__
+void rv_mouse(void);
+#endif
 #include "game.h"
 #include "card_db.h"
 
@@ -114,6 +117,10 @@ int recipe_viewer_update(void)
         }
         return -1;
     }
+#ifndef __MWERKS__
+    if (rv.state == 3 || rv.state == 4)
+        rv_mouse();
+#endif
     switch (rv.state) {
     case 0:
         rv_load_lists();

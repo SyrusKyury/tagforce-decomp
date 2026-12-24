@@ -3,6 +3,12 @@
    state (tabs, cursor with fast scrolling, open/menu), of the recipe grid, the card info state,
    the blink before a menu, and building the recipe grid (copies owned, partners, new cards). */
 #include "librecipe_viewer.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define RV_PARTS HOST_ZONE('r', 'v', 'w')
+/* a row, a tab and a card (32 for each row of the grid) have their number added */
+enum { RV_PART_ROW, RV_PART_TAB = 10, RV_PART_BAR = 20, RV_PART_CARD = 32 };
+#endif
 #include "card_db.h"
 
 int extdata_scan(int kind, int *count);
@@ -71,6 +77,93 @@ void rv_load_lists(void)
     }
 }
 
+#ifndef __MWERKS__
+static PadState rv_mouse_pad;          /* the pad with what the mouse does, for the two input functions */
+
+/* Another deck is selected: its cards appear one after the other, as with the pad. */
+static void rv_show_deck(void)
+{
+    rv_select();
+    rv.shown = 0;
+    rv.grid.row = 0;
+    rv.grid.col = 0;
+}
+
+/* The first row of the list. The cursor stays on its deck for as long as the deck is on the screen. */
+static void rv_show_from(int top)
+{
+    RvPos *p = &rv.pos[rv.tab];
+    int total = rv.tab == 0 ? 50 : rv.tab == 1 ? rv.n_recipes : rv.n_ext, deck = p->top + p->cursor, cursor;
+
+    if (top > total - 8)
+        top = total - 8;
+    if (top < 0)
+        top = 0;
+    if (top == p->top)
+        return;
+    cursor = deck - top;
+    p->top = top;
+    p->cursor = cursor < 0 ? 0 : cursor > 7 ? 7 : cursor;
+    se_play(0x6212);
+    if (p->top + p->cursor != deck)
+        rv_show_deck();
+}
+
+/* A click selects a deck and a click on the selected one is the accept button: hovering does not select, or the way from a deck to its cards
+   would change the deck. Cards follow the pointer and open with a click. The wheel and the bar scroll the list. */
+void rv_mouse(void)
+{
+    RvPos *p = &rv.pos[rv.tab];
+    RvGrid *g = &rv.grid;
+    int at = host_pointer_zone_at(RV_PARTS), wheel = host_pointer()->wheel, click, x, y, w, h, total;
+
+    rv_mouse_pad = *pad_get();
+    if (at < 0)
+        return;
+    if (wheel != 0 && at < RV_PART_CARD && host_pointer_take(HOST_POINTER_WHEEL))
+        rv_show_from(p->top - wheel);
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    if (at == RV_PART_BAR) {
+        total = rv.tab == 0 ? 50 : rv.tab == 1 ? rv.n_recipes : rv.n_ext;
+        if ((host_pointer()->held & HOST_POINTER_LEFT) && host_pointer_zone_place(RV_PARTS, RV_PART_BAR, &x, &y, &w, &h))
+            rv_show_from((host_pointer()->y - y) * (total - 8) / (h - 1));
+        return;
+    }
+    click = host_pointer_take(HOST_POINTER_LEFT);
+    if (at >= RV_PART_CARD) {
+        at -= RV_PART_CARD;
+        if ((click || host_pointer()->moved) && (rv.state != 4 || g->row != at / 32 || g->col != at % 32)) {
+            rv.state = 4;
+            g->row = at / 32;
+            g->col = at % 32;
+            if (!click)
+                se_play(0x6212);
+        }
+    } else if (!click) {
+        return;
+    } else if (at >= RV_PART_TAB) {
+        rv.state = 3;
+        if (at - RV_PART_TAB != rv.tab) {
+            rv.tab = at - RV_PART_TAB;
+            rv_set_tab_anim();
+            rv_show_deck();
+            se_play(0x621B);
+        }
+        return;
+    } else if (at != p->cursor || rv.state != 3) {
+        rv.state = 3;
+        if (at != p->cursor) {
+            p->cursor = at;
+            rv_show_deck();
+        }
+        se_play(0x6212);
+        return;
+    }
+    if (click)
+        rv_mouse_pad.b.trig |= region_pick_value(0);
+}
+#endif
+
 /* list state: cancel, accept, tabs, cursor */
 void rv_input_list(void)
 {
@@ -79,6 +172,9 @@ void rv_input_list(void)
     int changed = 0;
     unsigned int trig;
 
+#ifndef __MWERKS__
+    pad = &rv_mouse_pad;
+#endif
     rv_scroll_pad(&rv.scroll);
     if (rv.held & pad->b.down) {
         int rate = 4;
@@ -244,6 +340,9 @@ void rv_input_recipe(void)
     unsigned int rep;
     int n;
 
+#ifndef __MWERKS__
+    pad = &rv_mouse_pad;
+#endif
     rv_scroll_pad(&rv.scroll);
     if (pad->b.trig & region_pick_value(1)) {
         rv.state = 3;

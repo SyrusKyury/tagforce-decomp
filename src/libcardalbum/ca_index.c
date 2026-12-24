@@ -4,6 +4,11 @@
    when no owned card starts with it, plus an entry for the extra pages; choosing one jumps to the
    first card of that letter. */
 #include "libcardalbum.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define CA_LETTERS HOST_ZONE('c', 'a', 'i')
+#define CA_LETTER_EXTRA 100            /* the button of the extra pages; a letter has the number of its cell */
+#endif
 
 extern CaIndex ca_index;
 
@@ -110,6 +115,35 @@ void ca_index_free(void)
     }
 }
 
+#ifndef __MWERKS__
+/* Hovering selects a letter, a click goes to it. A letter that no card has refuses. */
+static PadState *ca_index_mouse(PadState *pad)
+{
+    static PadState with_mouse;
+    int at = host_pointer_zone_at(CA_LETTERS), click, extra, row, col;
+
+    if (at < 0)
+        return pad;
+    extra = at == CA_LETTER_EXTRA;
+    host_pointer_hint(extra || ca_index.has[ca_index.layout[at]] ? HOST_HINT_CLICKABLE : HOST_HINT_REFUSED);
+    click = host_pointer_take(HOST_POINTER_LEFT);
+    if (!click && !host_pointer()->moved)
+        return pad;
+    row = extra ? ca_index.row : at / ca_index.cols;
+    col = extra ? ca_index.col : at % ca_index.cols;
+    if (!click && (extra != ca_index.on_extra || row != ca_index.row || col != ca_index.col))
+        se_play(0x6212);
+    ca_index.on_extra = extra;
+    ca_index.row = row;
+    ca_index.col = col;
+    if (!click)
+        return pad;
+    with_mouse = *pad;
+    with_mouse.b.trig |= region_pick_value(0);
+    return &with_mouse;
+}
+#endif
+
 void ca_index_update(void)
 {
     MenuWidget *w = ca_index.menu;
@@ -119,6 +153,9 @@ void ca_index_update(void)
     menu_update(w);
     switch (w->state) {
     case 3:
+#ifndef __MWERKS__
+        pad = ca_index_mouse(pad);
+#endif
         if (pad->b.rep & 0x10) {
             if (ca_index.on_extra) {
                 ca_index.on_extra = 0;
@@ -230,11 +267,18 @@ void *ca_index_draw_cb(void *dl, int x, int y, int w, int h)
             tw = font_measure_text(ch) >> 6;
             if (cfg_get_language() == 0 && c >= (int)(ca_index.cols / 2u))
                 pos++;
+#ifndef __MWERKS__
+            if (letter != 0xFF)
+                host_pointer_zone(CA_LETTERS, k, x + pos * 22 - 4, y + r * 22 - 4, 22, 22);
+#endif
             px = ((unsigned int)(14 - tw) >> 1) + (x + pos * 22);
             font_draw_text(px * 64, (y + r * 22) * 64, (480 - px) * 64, ch);
         }
     }
     if (ca_index.extra) {
+#ifndef __MWERKS__
+        host_pointer_zone(CA_LETTERS, CA_LETTER_EXTRA, x + (w - 78) / 2, y + ca_index.rows * 22 - 4, 78, 22);
+#endif
         font_set_color(0xFF000000);
         tw = font_measure_text(table_get_entry(ca_res_get(CA_STRINGS), 4)) >> 6;
         {

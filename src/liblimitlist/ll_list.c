@@ -4,6 +4,12 @@
    cursor movement with paging, tab switching, the card info state and the deck check run when
    leaving (first card in the player's decks over its limit). */
 #include "liblimitlist.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define LL_PARTS HOST_ZONE('l', 'l', 's')
+/* a card (0 = first on the screen) and a list have their number added */
+enum { LL_PART_CARD, LL_PART_TAB = 100, LL_PART_BAR = 110, LL_PART_TITLE };
+#endif
 #include "card_db.h"
 
 typedef struct LlCount {       /* card of the deck check and its copies */
@@ -110,6 +116,66 @@ void ll_free_lists(void)
     }
 }
 
+#ifndef __MWERKS__
+/* The first card on the screen, kept between the ends of the list. */
+static void ll_show_from(int top)
+{
+    int t = ll.tab, count = ll.count[t];
+    int last = ll.grid ? ((count + 10) / 11 - 6) * 11 : count - 7;
+
+    if (top > last)
+        top = last;
+    if (top < 0)
+        top = 0;
+    if (top == ll.top[t])
+        return;
+    ll.top[t] = top;
+    if (top + ll.cursor[t] >= count)
+        ll.cursor[t] = count - 1 - top;
+    se_play(0x6212);
+}
+
+/* Hovering selects a card, a click opens it, the wheel and the bar scroll. A click on the title opens the menu, on a tab its list; the tab
+   that is already open changes between names and pictures. */
+static PadState *ll_mouse(PadState *pad)
+{
+    static PadState with_mouse;
+    int at = host_pointer_zone_at(LL_PARTS), wheel = host_pointer()->wheel, t = ll.tab, line = ll.grid ? 11 : 1, click, x, y, w, h;
+    int lines = (ll.count[t] + line - 1) / line - (ll.grid ? 6 : 7);
+
+    if (at < 0)
+        return pad;
+    if (wheel != 0 && host_pointer_take(HOST_POINTER_WHEEL)) {
+        ll_show_from(ll.top[t] - wheel * line);
+        return pad;
+    }
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    if (at == LL_PART_BAR) {
+        if ((host_pointer()->held & HOST_POINTER_LEFT) && host_pointer_zone_place(LL_PARTS, LL_PART_BAR, &x, &y, &w, &h))
+            ll_show_from((host_pointer()->y - y) * lines / (h - 1) * line);
+        return pad;
+    }
+    click = host_pointer_take(HOST_POINTER_LEFT);
+    if (at < LL_PART_TAB && at != ll.cursor[t] && (click || host_pointer()->moved)) {
+        ll.cursor[t] = at;
+        if (!click)
+            se_play(0x6212);
+    }
+    if (!click)
+        return pad;
+    with_mouse = *pad;
+    if (at < LL_PART_TAB)
+        with_mouse.b.trig |= region_pick_value(0);
+    else if (at == LL_PART_TITLE)
+        with_mouse.b.trig |= 0x1000;
+    else if (at - LL_PART_TAB == t)
+        with_mouse.b.trig |= 1;
+    else
+        with_mouse.b.trig |= at - LL_PART_TAB == (t + 1) % 3 ? 0x200 : 0x100;
+    return &with_mouse;
+}
+#endif
+
 /* input of the list state */
 void ll_input(void)
 {
@@ -117,6 +183,10 @@ void ll_input(void)
     unsigned int trig = pad->b.trig;
     int changed = 0;
 
+#ifndef __MWERKS__
+    pad = ll_mouse(pad);
+    trig = pad->b.trig;
+#endif
     if (trig & region_pick_value(1)) {
         unsigned short id = ll_find_illegal();
         if (id == 0) {
