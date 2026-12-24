@@ -147,8 +147,9 @@ return Summon.contact_fusion { recipe = "fusion", consume = "shuffle_into_deck",
 - One recipe per card: a card has `Summon.special` or `Summon.fusion`, not both.
 - `when`, in `Summon.special` only: `"no_own_monsters"` (you control none) or `"only_opponent_monsters"` (your opponent has one and you
   have none). With it `materials` may be left out: `return Summon.special { when = "only_opponent_monsters" }`.
-- Not possible yet: a way that costs life points, from the Graveyard or the deck,
-  `special = "exclusive"` and `"forbidden"` of the [specification](TF1-Duel-Engine-Specification.md) §7.3.
+- `[summon] special = "exclusive"` in `card.toml`, for a Fusion Monster only: no effect can Special Summon it, not even after a Fusion Summon. Its `Summon.contact_fusion` still works,
+  and so do effects that ignore the Summoning conditions.
+- Not possible yet: a way that costs life points, from the Graveyard or the deck, `special = "forbidden"` of the [specification](TF1-Duel-Engine-Specification.md) §7.3.
 
 The numbers of Tributes are those of the original game's code (`duel_08827DA4`). In the editor all this is the section *How it is Summoned*.
 

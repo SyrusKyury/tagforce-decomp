@@ -41,6 +41,7 @@ The rules are those of the [authoring guide](duel-engine/CARD-AUTHORING.md#how-a
 | Special Summon by an effect | the game's own; a `restricted` monster only comes back after one proper Summon (its own way, Fusion, Ritual) |
 | Its own way, from the hand | *Special Summon* on the card in the hand. A list asks for each material. It can have a condition (you control no monster, or only your opponent does), and then no materials |
 | Fusion | with your Fusion Spell or the game's Polymerization (this one follows from its code, no test plays it), which know the materials of your monsters. The game's cards that replace a Fusion material do not replace those of your monsters |
+| *Can only be Fusion Summoned* | a choice for a Fusion Monster, as Elemental Hero Flame Wingman has it: no effect can Special Summon it, not even after a Fusion Summon. Its contact fusion still works, and so do effects with *Ignore the Summoning conditions*. Tested with the game's duel code, not seen in the game yet |
 | Contact fusion | from the extra deck in your Main Phase, when the materials are on your field |
 | Ritual | with your Ritual Spell: any Ritual Monster in the hand, Tributes of at least its level. The game's Ritual Spells bring the monster they name, not yours |
 

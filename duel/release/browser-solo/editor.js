@@ -57,6 +57,7 @@ const TFEditor = (() => {
         delete summon.normal; delete summon.set; delete summon.special;
         if (way === "own" || way === "effect") { summon.normal = false; }
         if (way === "own") { summon.special = "restricted"; }
+        if (category === "fusion" && $("e-exclusive").checked) { summon.special = "exclusive"; }
       }
       if (category === "token") { card.token = true; }
       else if (Object.keys(summon).length) { card.summon = summon; }
@@ -254,7 +255,7 @@ const TFEditor = (() => {
     $("e-copies").parentElement.hidden = $("e-obtain-box").hidden = $("e-password-box").hidden = $("e-password-note").hidden = token;
     explainObtain();
     [$("e-summon-help"), $("e-genres")].forEach((e) => { e.closest(".panel").hidden = token || (e.id === "e-summon-help" && !monster); });
-    $("e-contact-box").hidden = $("e-category").value !== "fusion";
+    $("e-contact-box").hidden = $("e-exclusive-box").hidden = $("e-category").value !== "fusion";
     $("e-names").hidden = token;
     explainSummon();
     if (!monster) { options($("e-subtype"), SUBTYPES[$("e-type").value].map((s) => [s, title(s)]), $("e-subtype").value, "subtype"); }
@@ -297,7 +298,8 @@ const TFEditor = (() => {
     const category = $("e-category").value, level = Number($("e-level").value), tributes = level < 5 ? "without a Tribute" : level < 7 ? "with 1 Tribute" : "with 2 Tributes";
     const normally = `once per turn from the hand, ${tributes} (level ${level}), or Set and flipped later`;
     $("e-summon-help").textContent = category === "ritual" ? "By a Ritual Spell: monsters of your hand or field with at least its level in total are Tributed. It cannot be Normal Summoned."
-      : category === "fusion" ? "By a Fusion Spell, with these materials from your hand or field. It waits in the extra deck and cannot be Normal Summoned."
+      : category === "fusion" ? "By a Fusion Spell, with these materials from your hand or field. It waits in the extra deck and cannot be Normal Summoned. "
+        + (!$("e-exclusive").checked ? "After a Fusion Summon, effects can bring it back." : "Effects can never Special Summon it, unless they ignore the Summoning conditions." + ($("e-contact").checked ? " Its own way, without a Fusion Spell, still works." : ""))
         : { normal: `Like any monster: ${normally}. Effects can Special Summon it.`,
           both: `Like any monster, ${normally}; or in its own way, as a Special Summon that does not use up the turn's Normal Summon.`,
           own: "Never as a Normal Summon. Effects can bring it back only after it has been Summoned in its own way once.",
@@ -995,6 +997,7 @@ const TFEditor = (() => {
     $("e-summon").value = summonChoice(summon);
     if ($("e-summon").value === "written") { $("e-summon").querySelector("[value=written]").hidden = false; }
     $("e-contact").checked = scripts.some((s) => isWay(s, "contact"));
+    $("e-exclusive").checked = summon.special === "exclusive";
     $("e-donor").value = start.donor ? gameWords(start.donor) : "";
     $("e-art-remove").hidden = !art;
     $("e-delete").hidden = isNew;
@@ -1036,7 +1039,7 @@ const TFEditor = (() => {
   $("e-level").onchange = () => { explainSummon(); changed(); };
   $("e-name").oninput = () => { if (!ownId) { $("e-id").value = "custom." + TFWriter.slug($("e-name").value); } changed(); };
   $("e-id").oninput = () => { ownId = true; changed(); };
-  ["e-type", "e-subtype", "e-category", "e-class", "e-summon", "e-contact"].forEach((id) => { $(id).onchange = () => { layout(); changed(); refit(); changed(); }; });
+  ["e-type", "e-subtype", "e-category", "e-class", "e-summon", "e-contact", "e-exclusive"].forEach((id) => { $(id).onchange = () => { layout(); changed(); refit(); changed(); }; });
   $("e-add").onclick = addEffect;
   $("e-genres-suggest").onclick = suggestGenres;
   { const box = $("e-donor").closest("label"), combo = make("div", { className: "combo s6 monster" }); box.classList.remove("s6", "monster"); box.replaceWith(combo);
