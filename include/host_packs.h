@@ -1,0 +1,29 @@
+/* Booster packs made by the player (platform/pc/packs.c), sold in the shop beside those of the game. Only for the port. */
+#ifndef HOST_PACKS_H
+#define HOST_PACKS_H
+
+#define HOST_PACKS_MAX 48          /* one more page of the shelf */
+#define HOST_PACK_CARDS_MAX 10     /* in one pack */
+#define HOST_PACK_LIST_MAX 1000    /* different cards of a pack */
+#define HOST_PACK_NAME_MAX 40
+#define HOST_PACK_MESSAGE_MAX 120
+
+/* How many packs can be sold now. Reads the file at the first call and checks every pack against the cards that are there: call it when
+   the shop opens, after the game has its cards. The numbers 0.. of the functions below hold until the next call. */
+int host_packs(void);
+
+/* Outside of the range: 0. The texts are UTF-16 and stay where they are. */
+unsigned short *host_pack_name(int i);
+unsigned short *host_pack_message(int i);
+int host_pack_price(int i);
+int host_pack_size(int i);         /* cards in one pack */
+int host_pack_look(int i);         /* 0..47: the pack of the game that it looks like */
+
+/* Percent of the cards of the pack of which count() is above 0. */
+int host_pack_complete(int i, int (*count)(unsigned short id));
+
+/* Opens one: host_pack_size(i) different cards in out, the best one last. The best one has a rarity by the odds of the pack, the others are
+   Common as long as there are any. Uses at most two numbers of rnd() for a card and always ends. Returns how many cards. */
+int host_pack_open(int i, unsigned short *out, unsigned int (*rnd)(void));
+
+#endif
