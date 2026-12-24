@@ -64,7 +64,7 @@ Changing the game's own packs, unlock conditions for custom packs, trades, the c
 **Cards**
 - **[O]** `inv_get_count` answers at least 3 for a custom card. The real count is in the save, in the row of the card's slot, and the slot is never reused. So counts survive when a patch is removed and installed again.
 - **[O]** A card can already name a pack and a rarity (`[[distribution]]` in `card.toml`), and `duel/content/pack/pack_schema.py` checks a `pack.toml` with id, name, price, slots and rarity weights. No part of the game port uses them.
-- **[U]** Nobody has reported custom cards running in the game. W04-A cannot be accepted without it, and it should be tried before W02.
+- **Reported by the maintainer (2026-12-24):** he tried a couple of custom cards in the game and they work. Which kinds of card and which effects were not recorded; problems found later are fixed as maintenance.
 
 ## 4. Strategy and architectural decisions
 
@@ -75,7 +75,7 @@ Changing the game's own packs, unlock conditions for custom packs, trades, the c
 | Where the packs go | Replacing game packs: the player loses them. A longer shelf: the background and the icons are one drawn picture | A second page of the same shelf |
 | Stock and cycle of a custom pack | In the 48 records: no room. A file beside the save: can disagree with it | Not stored. The stock is full at every visit, and each pack draws its rarity with the same odds |
 | Where packs are described | A new format | `pack.toml` and `[[distribution]]`, which exist and have a checker |
-| What a password gives | Only the rental mark, as in the game: a card with no other way would never be owned | One copy as well (R06) |
+| What a password gives | Only the rental mark, as in the game: a card with no other way would never be owned | One copy as well (R06), confirmed by the maintainer |
 
 ### 4.2 Components
 
@@ -98,7 +98,6 @@ password -> card_db     <- platform/pc/cards.c <- TAGFORCE_CARDS
 
 | Question | Resolved by |
 |---|---|
-| [U] Do custom cards work in the game? | The maintainer's trial, before W02 starts; recorded in W04-A |
 | [U] Size and layout of the three box pictures | W03-B: the maintainer runs *Extract all game images* and reports sizes and layout in words and numbers. No picture leaves his computer |
 | [I] A custom card in the rental list and in the opening scene is drawn like any other | W04-A |
 
