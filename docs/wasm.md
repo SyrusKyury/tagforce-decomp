@@ -194,3 +194,28 @@ copia `ui/` para `build/web/ui` e escreve `ui/manifest.json` (primeiro `lib/*.js
 `TF.get/set` guardam preferências em localStorage; `TF.log`, `TF.status`, `TF.download` completam a API. `TF.input` guarda os botões do PSP com tecla e botão de gamepad configuráveis (menu Controls, `ui/features/25-controls.js`); com o jogo rodando as barras se escondem e voltam com o ponteiro nas bordas.
 Visual (tendências de 2026): tokens `oklch` com `light-dark()` (segue o tema do sistema), barra superior em vidro com
 `backdrop-filter`, menus com a API nativa `popover`, container queries na legenda, sem bibliotecas.
+
+## O mouse (F335)
+
+Da página ao jogo, um evento passa por quatro lugares e só o último sabe o que ele significa:
+
+1. `ui/lib/mouse.js` escuta `#view` e envia posição, botões, roda e saída, sem interpretar nada. A posição vai como fração da
+   figura (uma caixa de 4800 x 2720), então zoom, densidade e tamanho da janela não importam. O botão apertado captura o ponteiro
+   (`setPointerCapture`): um arrasto que sai da figura ainda termina. Toque e caneta são ignorados; Ctrl com a roda continua sendo
+   o zoom da página.
+2. `web_pointer_*` em `web_host.c` repassa para `host_pointer_post_*` (`platform/pc/pointer.c`), que põe os botões em uma fila entre
+   threads. A janela SDL e a X11 chamam as mesmas funções.
+3. A cada leitura do pad, a thread do jogo chama `host_pointer_begin_frame`, que transforma a fila em um retrato do quadro em pixels
+   do jogo (480 x 272), igual até a leitura seguinte. Um clique vale para um quadro só: durante um fade ele se perde.
+4. A tela que lê o pad olha o retrato e **toma** o clique (`host_pointer_take`), e então faz o que o botão do pad faria. Esse código
+   está em `src/` dentro de `#ifndef __MWERKS__`. O botão direito que nenhuma tela reserva (`host_pointer_own`) vira o botão de
+   cancelar; o esquerdo nunca vira o de confirmar.
+
+De volta, `web_pointer_hint` diz à página o que está sob o ponteiro (normal, clicável, recusado, arrastando, ocupado ou escondido)
+e `ui/lib/cursor.js` troca a imagem. Enquanto um filme toca, `host_pointer_movie_frame` substitui o passo 3.
+
+Preferências: `TF.get('mouse')` e `TF.get('cursor')`; a imagem do jogador fica em `cursor-image`, também no localStorage. `?env=TAGFORCE_MOUSE=0` desliga
+o mouse no jogo. Para testar: `TAGFORCE_POINTER="poll:x,y:botões[:polls][:roda],..."` toca um mouse escrito em pixels do jogo, e
+`tools/wasm_drive.py --mouse "240,136,left;400,60,wheel-2"` usa eventos de verdade do navegador. Os testes sem disco são
+`python3 tests/pointer/run.py --all` ([tests/pointer](../tests/pointer/README.md)). O projeto completo está em
+[features/F335](features/F335/FEATURE.md).
