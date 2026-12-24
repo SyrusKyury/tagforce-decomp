@@ -43,6 +43,114 @@ int ds_sort_value(DsEnt *e, unsigned short sort);
 /* entry at visible position i of list l (0 past the end) */
 #define DS_ENT(l, i) ((i) >= (l)->count ? 0 : &(l)->ents[(l)->order[i]])
 
+#ifndef __MWERKS__
+#include "host_pointer_deck.h"
+
+int ds_mouse_move(int to, int x, int y);   /* ds_move.c */
+
+static HostDeckBar mouse_bar;
+static HostDeckDrag mouse_drag;
+
+DsEnt *ds_mouse_dragged(void)
+{
+    return mouse_drag.on && ds.state == 1 ? ds_cur_entry(dsv.side) : 0;
+}
+
+static int mouse_pane(int side, HostDeckPane *out)
+{
+    DsPane *p = &dsv.pane[side];
+
+    if (side > 1 || (side == 1 && dsv.mode < 2))
+        return 0;
+    host_deck_pane(out, &p->lay, p->list_mode, p->list->count, p->top);
+    return 1;
+}
+
+static int mouse_tab(int *side)
+{
+    int i;
+
+    for (i = 0; i < 3; i++) {
+        unsigned int at = ds_tab_pos(i);
+
+        *side = dsv.mode > 1 && i == 2;
+        if (host_pointer_in(dsv.pane[*side].lay.x + (at & 0xFFFF), dsv.pane[*side].lay.y - 16, at >> 16, 16))
+            return i;
+    }
+    return -1;
+}
+
+/* the icons that ds_draw_headers puts at the foot of a pane */
+static int mouse_icon(int *side)
+{
+    HostDeckPane p;
+    int i;
+
+    for (i = 0; mouse_pane(i, &p); i++) {
+        DsList *l = dsv.pane[i].list;
+
+        *side = i;
+        if (host_pointer_in(p.x + 3, p.y + p.h - 18, 17, 17))
+            return l->sort != 0 ? HOST_DECK_SORT : 0;
+        if (host_pointer_in(p.x + 21, p.y + p.h - 18, 17, 17))
+            return HOST_DECK_DIRECTION;
+        if (l->filter != 0 && host_pointer_in(p.x + 40, p.y + p.h - 18, 17, 17))
+            return HOST_DECK_FILTER;
+    }
+    return 0;
+}
+
+static int mouse_side(void) { return dsv.side; }
+static int mouse_list(int side) { return dsv.pane[side].list->tab; }
+static void mouse_scroll(int side, int top) { dsv.pane[side].top = top; }
+static int mouse_wide(void) { return dsv.mode >= 4; }
+
+static int mouse_cursor(int side, int at)
+{
+    DsPane *p = &dsv.pane[side];
+    int cols = p->list_mode ? 1 : p->lay.cols, was = dsv.side == side ? ds_cur_index(side) : -1;
+
+    dsv.side = side;
+    if (at < 0 || at == was)
+        return 0;
+    p->cx = (at - p->top) % cols;
+    p->cy = (at - p->top) / cols;
+    return 1;
+}
+
+static void mouse_open(int side, int tab)
+{
+    ds_select_tab(side, tab - 2 * side, 2);
+}
+
+static void mouse_icon_click(int icon)
+{
+    DsList *l = dsv.pane[dsv.side].list;
+
+    if (icon == HOST_DECK_DIRECTION && l->sort != 0) {
+        ds_list_sort(l, l->sort, !l->dir);
+        se_play(0x6212);
+        return;
+    }
+    if (icon == HOST_DECK_FILTER)
+        ds_fmenu_open();
+    else
+        ds_sort_menu_open();
+    se_play(0x6216);
+}
+
+static void mouse_action(int card)
+{
+    ds_action_open(card ? ds_cur_entry(dsv.side) : 0);
+    se_play(0x6216);
+}
+
+static const HostDeckScreen mouse_screen = {
+    &mouse_bar, &mouse_drag, mouse_pane, mouse_tab, mouse_icon, mouse_side, mouse_list, mouse_scroll, mouse_cursor, mouse_open,
+    mouse_icon_click, mouse_action, ds_mouse_move, mouse_wide, &dsv.cursor.scroll.pos, &dsv.cursor.scroll.max, &dsv.scroll_pos, &dsv.scroll_max,
+};
+#endif
+
 /* per frame, after the animations: input of the current state, unless a popup or the busy flag */
 void ds_update_input(void)
 {
@@ -96,6 +204,12 @@ void ds_input_main(void)
     unsigned char cur = dsv.side;
     DsPane *p = &dsv.pane[cur];
 
+#ifndef __MWERKS__
+    if (host_deck_lists(&mouse_screen, pad))
+        return;
+    cur = dsv.side;
+    p = &dsv.pane[cur];
+#endif
     if ((pad->b.rep & 0xF0) != 0) {
         if (p->list_mode == 0) {
             ds_cursor_grid(cur, pad);

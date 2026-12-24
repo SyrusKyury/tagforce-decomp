@@ -1,0 +1,151 @@
+{
+  "game": true,
+  "sources": [
+    "src/libdeck_swap/ds_input.c",
+    "src/libdeck_swap/ds_move.c",
+    "src/libdeck_swap/ds_state.c",
+    "src/libdeck_swap/ds_cards.c",
+    "src/libdeck_swap/ds_bg.c",
+    "src/libdeck_swap/ds_draw.c",
+    "src/libdeck_swap/ds_sort.c",
+    "src/libdeck_swap/ds_sortmenu.c",
+    "src/libdeck_swap/ds_fmenu.c",
+    "src/libdeck_swap/ds_word.c",
+    "src/libdeck_swap/ds_action.c",
+    "src/libdeck_swap/ds_lists.c",
+    "src/libdeck_swap/ds_filter.c",
+    "src/libdeck_swap/ds_mode.c",
+    "src/libdeck_swap/ds_scene.c",
+    "src/libdeck_swap/ds_anim.c",
+    "src/libdeck_swap/ds_osk.c",
+    "src/BOOT/menu.c",
+    "src/BOOT/menu_draw.c",
+    "src/BOOT/menu_widget.c",
+    "platform/pc/pointer.c"
+  ],
+  "tests": [
+    "test_deck_swap.c",
+    "game.c"
+  ],
+  "quiet": [
+    "dl_*",
+    "font_*",
+    "draw_*",
+    "gim_*",
+    "gfx_*",
+    "ehf_*",
+    "fade_*",
+    "ds_draw_*",
+    "bgm_*"
+  ],
+  "mutants": [
+    {
+      "name": "a drop on a pane is none",
+      "file": "include/host_pointer_deck.h",
+      "replace": "            if (host_deck_over(&p))\n                to = s->list(side);",
+      "with": "            if (host_deck_over(&p))\n                to = -1;"
+    },
+    {
+      "name": "the second pane without one",
+      "file": "src/libdeck_swap/ds_input.c",
+      "replace": "side > 1 || (side == 1 && dsv.mode < 2)",
+      "with": "side > 1"
+    },
+    {
+      "name": "the tabs of the other pane",
+      "file": "src/libdeck_swap/ds_input.c",
+      "replace": "*side = dsv.mode > 1 && i == 2;",
+      "with": "*side = dsv.mode > 1 && i > 0;"
+    },
+    {
+      "name": "two tabs",
+      "file": "src/libdeck_swap/ds_input.c",
+      "replace": "for (i = 0; i < 3; i++) {\n        unsigned int at",
+      "with": "for (i = 0; i < 2; i++) {\n        unsigned int at"
+    },
+    {
+      "name": "the tab of the second pane by its number",
+      "file": "src/libdeck_swap/ds_input.c",
+      "replace": "ds_select_tab(side, tab - 2 * side, 2);",
+      "with": "ds_select_tab(side, tab - side, 2);"
+    },
+    {
+      "name": "a filter icon that is not there",
+      "file": "src/libdeck_swap/ds_input.c",
+      "replace": "l->filter != 0 && host_pointer_in",
+      "with": "host_pointer_in"
+    },
+    {
+      "name": "the direction does not turn",
+      "file": "src/libdeck_swap/ds_input.c",
+      "replace": "!l->dir);\n        se",
+      "with": "l->dir);\n        se"
+    },
+    {
+      "name": "the wrong column",
+      "file": "src/libdeck_swap/ds_input.c",
+      "replace": "p->cx = (at - p->top) % cols;",
+      "with": "p->cx = at % (cols + 1);"
+    },
+    {
+      "name": "no mouse on the lists",
+      "file": "src/libdeck_swap/ds_input.c",
+      "replace": "    if (host_deck_lists(&mouse_screen, pad))\n        return;\n",
+      "with": ""
+    },
+    {
+      "name": "a card can be dropped on the extra deck",
+      "file": "src/libdeck_swap/ds_move.c",
+      "replace": "(to >= 0 && to != (dsv.pane[dsv.side].list->tab == 0 ? 2 : 0)) || ",
+      "with": ""
+    },
+    {
+      "name": "the card flies from its place",
+      "file": "src/libdeck_swap/ds_move.c",
+      "replace": "        ds_flight->from[0] = ds_flight->x = x;\n        ds_flight->from[1] = ds_flight->y = y;",
+      "with": "        ;"
+    },
+    {
+      "name": "no sound",
+      "file": "src/libdeck_swap/ds_move.c",
+      "replace": "    se_play(0x6213);\n    return 1;",
+      "with": "    return 1;"
+    },
+    {
+      "name": "the action menu does not see the mouse",
+      "file": "src/libdeck_swap/ds_action.c",
+      "replace": "host_deck_action_menu(ds_action->menu, ds_action->no_ent)",
+      "with": "menu_update(ds_action->menu)"
+    },
+    {
+      "name": "the layouts do not see the mouse",
+      "file": "src/libdeck_swap/ds_action.c",
+      "replace": "    pad = host_deck_layouts(m, pad, ds_set_mode_u);\n",
+      "with": ""
+    },
+    {
+      "name": "the direction gets no focus",
+      "file": "src/libdeck_swap/ds_sortmenu.c",
+      "replace": "        ds_sort_menu->focus = host_deck_sort_focus(",
+      "with": "        host_deck_sort_focus("
+    },
+    {
+      "name": "the filter does not see the mouse",
+      "file": "src/libdeck_swap/ds_fmenu.c",
+      "replace": "            ds_fmenu->page = page;\n",
+      "with": "            ;\n"
+    },
+    {
+      "name": "the search does not see the mouse",
+      "file": "src/libdeck_swap/ds_word.c",
+      "replace": "        ds_word->step = step;\n",
+      "with": "        ;\n"
+    },
+    {
+      "name": "the held card is not drawn",
+      "file": "src/libdeck_swap/ds_draw.c",
+      "replace": "    if (ds_mouse_dragged() != 0)",
+      "with": "    if (0)"
+    }
+  ]
+}

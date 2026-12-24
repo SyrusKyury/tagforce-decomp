@@ -5,6 +5,9 @@
    labels (same source as libselect_card sc_action.c and libdeck dk_action.c). */
 #include "libdeck_swap.h"
 #include "menu.h"
+#ifndef __MWERKS__
+#include "host_pointer_deck.h"
+#endif
 unsigned short ds_list_filter_reset(DsList *l);
 void ds_list_sort(DsList *l, unsigned short sort, unsigned short dir);
 
@@ -167,7 +170,11 @@ void ds_action_free(void)
 /* step 0: the action menu itself */
 void ds_action_step0(void)
 {
+#ifndef __MWERKS__
+    int r = host_deck_action_menu(ds_action->menu, ds_action->no_ent);
+#else
     int r = menu_update(ds_action->menu);
+#endif
     unsigned short id;
 
     if (r == -1)
@@ -307,7 +314,11 @@ void ds_action_menu_sub(void)
 void ds_action_step1(void)
 {
     MenuWidget *m = ds_action->sub;
+#ifndef __MWERKS__
+    int r = host_deck_menu(m);
+#else
     int r = menu_update(m);
+#endif
 
     if (r == -1)
         return;
@@ -360,7 +371,11 @@ void ds_action_step2(void)
 {
     int done = 0;
     MenuWidget *m = ds_action->sub;
+#ifndef __MWERKS__
+    int r = host_deck_menu(m);
+#else
     int r = menu_update(m);
+#endif
 
     if (r == -1)
         return;
@@ -423,6 +438,9 @@ void ds_action_step3(void)
     PadState *pad = pad_get();
 
     menu_update(m);
+#ifndef __MWERKS__
+    pad = host_deck_layouts(m, pad, ds_set_mode_u);
+#endif
     if (m->state == 6) {
         if (m->cancelled) {
             ds_set_mode_u(ds_action->mode % 8);

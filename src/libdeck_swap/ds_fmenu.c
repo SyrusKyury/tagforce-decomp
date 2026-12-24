@@ -6,6 +6,9 @@
    icons and labels (same source as libselect_card sc_fmenu.c and libdeck dk_fmenu.c). */
 #include "libdeck_swap.h"
 #include "menu.h"
+#ifndef __MWERKS__
+#include "host_pointer_deck.h"
+#endif
 
 typedef struct DsButton {
     unsigned short res;
@@ -130,7 +133,11 @@ void ds_fmenu_update(void)
 
     switch (ds_fmenu->step) {
     case 0:
+#ifndef __MWERKS__
+        r = host_deck_menu(ds_fmenu->kinds);
+#else
         r = menu_update(ds_fmenu->kinds);
+#endif
         if (r == -1)
             break;
         if (r == -2) {
@@ -193,6 +200,15 @@ void ds_fmenu_values(void)
 
     switch (ds_fmenu->sub) {
     case 0:
+#ifndef __MWERKS__
+        {
+            int col = ds_fmenu->col, page = ds_fmenu->page;
+
+            pad = host_deck_values(m, def->last - def->first + (ds_fmenu->alt || f != 7), &col, &page, pad);
+            ds_fmenu->col = col;
+            ds_fmenu->page = page;
+        }
+#endif
         if (pad->b.trig & region_pick_value(0)) {
             if (ds_fmenu->page == 0xF) {
                 menu_set_cursor(ds_fmenu->vals, 0);

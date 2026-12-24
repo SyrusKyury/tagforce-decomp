@@ -17,6 +17,10 @@ void *ds_draw_confirm(void *list);
 void *ds_draw_result(void *list);
 void *ds_draw_detail(void *list);
 void *ds_popup_draw(void *list);
+#ifndef __MWERKS__
+#include "host_pointer.h"
+DsEnt *ds_mouse_dragged(void);         /* ds_input.c: the card that hangs on the pointer, or null */
+#endif
 void *cardlist_build(void *list, DsScroll *s);
 unsigned short *card_info_fill(int id);
 unsigned short *card_get_desc(int id);
@@ -140,6 +144,11 @@ void *ds_draw_overlay(void *list)
         list = ds_draw_help(list, hx, hy, 1, 0xF001, res_get(0x8013), res_get(0x8033));
         break;
     }
+#ifndef __MWERKS__
+    if (ds_mouse_dragged() != 0)
+        list = ds_draw_card_pict(list, host_pointer()->x - 11, host_pointer()->y - 15, 1, 0xFFFFFFFF, ds_mouse_dragged(), res_get(0x8001),
+                                 res_get(0x8002), res_get(0x8032));
+#endif
     if (dsv.popup != 0)
         list = ds_popup_draw(list);
     return list;
