@@ -8,14 +8,12 @@ import argparse
 import base64
 import http.server
 import json
-import os
 import shutil
 import subprocess
 import sys
 import tempfile
 import threading
 import time
-import urllib.request
 import zipfile
 from pathlib import Path
 
@@ -120,98 +118,80 @@ def main(argv):
                 pass
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        port = 9100 + os.getpid() % 200
-        proc = subprocess.Popen([chrome, "--headless=new", "--no-sandbox", "--disable-gpu", f"--remote-debugging-port={port}",
-                                 f"--user-data-dir={Path(tmp) / 'profile'}", "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
-            targets = None
-            for _ in range(100):
-                try:
-                    targets = json.load(urllib.request.urlopen(f"http://127.0.0.1:{port}/json", timeout=2))
-                    break
-                except OSError:
-                    time.sleep(0.2)
-            if not targets:
-                print("NOT RUN: Chromium did not open its debugging port")
-                return 2
-            cdp = cdp_check.Cdp(next(t for t in targets if t["type"] == "page")["webSocketDebuggerUrl"])
-            cdp.sock.settimeout(120)
-            cdp.call("Page.enable")
-            cdp.call("DOM.enable")
-            page = cards_check.Page(cdp, f"http://127.0.0.1:{server.server_port}/index.html", args.shots)
-            wait = lambda expression: cdp_check.wait_for(cdp, expression)  # noqa: E731
+            with cdp_check.browser(chrome, tmp) as cdp:
+                cdp.sock.settimeout(120)
+                cdp.call("Page.enable")
+                cdp.call("DOM.enable")
+                page = cards_check.Page(cdp, f"http://127.0.0.1:{server.server_port}/index.html", args.shots)
+                wait = lambda expression: cdp_check.wait_for(cdp, expression)  # noqa: E731
 
-            def load():
-                cdp.call("Page.navigate", url="about:blank")
-                wait("location.href === 'about:blank'")
-                cdp.call("Page.navigate", url=page.url)
-                wait("window.TF && TF.features.some(f => f.id === 'cards-list') && !!window.TFPatch")
+                def load():
+                    cdp.call("Page.navigate", url="about:blank")
+                    wait("location.href === 'about:blank'")
+                    cdp.call("Page.navigate", url=page.url)
+                    wait("window.TF && TF.features.some(f => f.id === 'cards-list') && !!window.TFPatch")
 
-            def install(path):
-                data = base64.b64encode(path.read_bytes()).decode()
-                cdp.eval(f"(async () => {{ const b = Uint8Array.from(atob('{data}'), c => c.charCodeAt(0));"
-                         f"await TF.features.find(f => f.id === 'cards-install').onFiles([new File([b], {json.dumps(path.name)})]); }})()")
-                return page.text("#log")
+                def install(path):
+                    data = base64.b64encode(path.read_bytes()).decode()
+                    cdp.eval(f"(async () => {{ const b = Uint8Array.from(atob('{data}'), c => c.charCodeAt(0));"
+                             f"await TF.features.find(f => f.id === 'cards-install').onFiles([new File([b], {json.dumps(path.name)})]); }})()")
+                    return page.text("#log")
 
-            def handover():
-                answer = json.loads(cdp.eval(HANDOVER))
-                out = Path(tmp) / "cards.bin"
-                out.write_bytes(base64.b64decode(answer["file"] or ""))
-                run = subprocess.run(["node", str(HERE / "check.js"), str(game), str(out)], capture_output=True, text=True)
-                return answer["env"], run.stdout + run.stderr
+                def handover():
+                    answer = json.loads(cdp.eval(HANDOVER))
+                    out = Path(tmp) / "cards.bin"
+                    out.write_bytes(base64.b64decode(answer["file"] or ""))
+                    run = subprocess.run(["node", str(HERE / "check.js"), str(game), str(out)], capture_output=True, text=True)
+                    return answer["env"], run.stdout + run.stderr
 
-            load()
-            page.expect("without cards the game gets nothing", handover() == (None, "[]\n"))
-            load()
-            log = install(first)
-            page.expect("a patch is installed and says what enters", "prima installed, 2 cards for the game" in log and "Lampo: its effect cannot run in the game" in log
-                        and "Golem: " not in log and "Drago di Brace: " not in log, log)
-            page.expect("the effect is in the file of the game", cdp.eval(WORDS) == "[65537,0,31,0]", cdp.eval(WORDS))
-            load()
-            env, cards = handover()
-            page.expect("the game's code reads its cards after a reload", env == "/cards.bin" and json.loads(cards) == [[0, "Drago di Brace", 1700], [1, "Golem", 1200]], cards)
-            load()
-            install(second)
-            load()
-            cards = handover()[1]
-            page.expect("a second patch adds to it", json.loads(cards) == [[0, "Drago di Brace", 1700], [1, "Golem", 1200], [2, "Alba", 900], [3, "Folata", 0]], cards)
-            load()
-            cdp.eval("GC.remove('prima')")
-            load()
-            cards = handover()[1]
-            page.expect("removing a patch leaves the other cards in their places", json.loads(cards) == [[2, "Alba", 900], [3, "Folata", 0]], cards)
-            load()
-            install(first)
-            load()
-            cdp.eval("GC.setEnabled('seconda', false)")
-            cards = handover()[1]
-            page.expect("a patch put back finds its old places", json.loads(cards) == [[0, "Drago di Brace", 1700], [1, "Golem", 1200]], cards)
-            load()
-            log = install(Path(shutil.copy(HERE / "check.js", Path(tmp) / "wrong.zip")))
-            page.expect("a file that is no patch is refused with a reason", "not a zip archive" in log, log)
-            page.expect("the menu lists the patches", cdp.eval("(async () => { const b = document.createElement('div'); await TF.features.find(f => f.id === 'cards-list').render(b); return b.textContent; })()") == "secondaRemoveprimaRemove")
-            made = cdp.eval("""(() => { const m = new Uint8Array(64); 'Drago'.split('').forEach((c, i) => { m[8 + 2 * i] = c.charCodeAt(0); }); let text = null;
-              const was = [window.Module, TF.runtimeUp, TF.download], f = TF.features.find((x) => x.id === 'cards-numbers');
-              TF.download = (name, blob) => { text = name + ' ' + blob.size; }; TF.runtimeUp = false; window.Module = { HEAPU8: m, _web_card_name: (id) => (id === 4007 ? 8 : 0) };
-              f.run(); const early = text; TF.runtimeUp = true; f.run(); [window.Module, TF.runtimeUp, TF.download] = was; return JSON.stringify([early, text]); })()""")
-            page.expect("the numbers of the game's cards are saved, once the game runs", json.loads(made) == [None, "tagforce-card-numbers.txt 15"], made)
-            result = json.loads(cdp.eval(SAVES))
-            page.expect("the saves go into a zip and come back the same", result["back"] == [["PSP/SAVEDATA/A/DATA.BIN", "1,2,3"], ["PSP/SAVEDATA/B/DATA.BIN", "4"]], str(result))
-            page.expect("a zip of something else restores nothing", result["other"] == 0, str(result))
-            copied = cdp.eval("(async () => { TF.log('linea di prova'); window.__copied = null; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => { window.__copied = t; } }, configurable: true }); const b = document.getElementById('console-copy'); b.click(); await new Promise((r) => setTimeout(r, 100)); return JSON.stringify([window.__copied === document.getElementById('log').textContent, window.__copied.includes('linea di prova'), b.textContent]); })()")
-            page.expect("the console has a button that copies all of it", json.loads(copied) == [True, True, "Copied"], copied)
-            if args.shots:
-                cdp.eval("[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Cards').click()")
-                time.sleep(0.6)
-                shot = cdp.call("Page.captureScreenshot", format="png")["data"]
-                (Path(args.shots) / "menu.png").write_bytes(base64.b64decode(shot))
-                (Path(args.shots) / "pictures.png").write_bytes(base64.b64decode(cdp.eval(PICTURES)))
+                load()
+                page.expect("without cards the game gets nothing", handover() == (None, "[]\n"))
+                load()
+                log = install(first)
+                page.expect("a patch is installed and says what enters", "prima installed, 2 cards for the game" in log and "Lampo: its effect cannot run in the game" in log
+                            and "Golem: " not in log and "Drago di Brace: " not in log, log)
+                page.expect("the effect is in the file of the game", cdp.eval(WORDS) == "[65537,0,31,0]", cdp.eval(WORDS))
+                load()
+                env, cards = handover()
+                page.expect("the game's code reads its cards after a reload", env == "/cards.bin" and json.loads(cards) == [[0, "Drago di Brace", 1700], [1, "Golem", 1200]], cards)
+                load()
+                install(second)
+                load()
+                cards = handover()[1]
+                page.expect("a second patch adds to it", json.loads(cards) == [[0, "Drago di Brace", 1700], [1, "Golem", 1200], [2, "Alba", 900], [3, "Folata", 0]], cards)
+                load()
+                cdp.eval("GC.remove('prima')")
+                load()
+                cards = handover()[1]
+                page.expect("removing a patch leaves the other cards in their places", json.loads(cards) == [[2, "Alba", 900], [3, "Folata", 0]], cards)
+                load()
+                install(first)
+                load()
+                cdp.eval("GC.setEnabled('seconda', false)")
+                cards = handover()[1]
+                page.expect("a patch put back finds its old places", json.loads(cards) == [[0, "Drago di Brace", 1700], [1, "Golem", 1200]], cards)
+                load()
+                log = install(Path(shutil.copy(HERE / "check.js", Path(tmp) / "wrong.zip")))
+                page.expect("a file that is no patch is refused with a reason", "not a zip archive" in log, log)
+                page.expect("the menu lists the patches", cdp.eval("(async () => { const b = document.createElement('div'); await TF.features.find(f => f.id === 'cards-list').render(b); return b.textContent; })()") == "secondaRemoveprimaRemove")
+                made = cdp.eval("""(() => { const m = new Uint8Array(64); 'Drago'.split('').forEach((c, i) => { m[8 + 2 * i] = c.charCodeAt(0); }); let text = null;
+                  const was = [window.Module, TF.runtimeUp, TF.download], f = TF.features.find((x) => x.id === 'cards-numbers');
+                  TF.download = (name, blob) => { text = name + ' ' + blob.size; }; TF.runtimeUp = false; window.Module = { HEAPU8: m, _web_card_name: (id) => (id === 4007 ? 8 : 0) };
+                  f.run(); const early = text; TF.runtimeUp = true; f.run(); [window.Module, TF.runtimeUp, TF.download] = was; return JSON.stringify([early, text]); })()""")
+                page.expect("the numbers of the game's cards are saved, once the game runs", json.loads(made) == [None, "tagforce-card-numbers.txt 15"], made)
+                result = json.loads(cdp.eval(SAVES))
+                page.expect("the saves go into a zip and come back the same", result["back"] == [["PSP/SAVEDATA/A/DATA.BIN", "1,2,3"], ["PSP/SAVEDATA/B/DATA.BIN", "4"]], str(result))
+                page.expect("a zip of something else restores nothing", result["other"] == 0, str(result))
+                copied = cdp.eval("(async () => { TF.log('linea di prova'); window.__copied = null; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => { window.__copied = t; } }, configurable: true }); const b = document.getElementById('console-copy'); b.click(); await new Promise((r) => setTimeout(r, 100)); return JSON.stringify([window.__copied === document.getElementById('log').textContent, window.__copied.includes('linea di prova'), b.textContent]); })()")
+                page.expect("the console has a button that copies all of it", json.loads(copied) == [True, True, "Copied"], copied)
+                if args.shots:
+                    cdp.eval("[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Cards').click()")
+                    time.sleep(0.6)
+                    shot = cdp.call("Page.captureScreenshot", format="png")["data"]
+                    (Path(args.shots) / "menu.png").write_bytes(base64.b64decode(shot))
+                    (Path(args.shots) / "pictures.png").write_bytes(base64.b64decode(cdp.eval(PICTURES)))
         finally:
-            proc.terminate()
-            try:
-                proc.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                proc.kill()
             server.shutdown()
     print("FAILED: " + "; ".join(page.failures) if page.failures else "all checks passed")
     return 1 if page.failures else 0
@@ -251,4 +231,4 @@ PICTURES = """(async () => {
 })()"""
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(cdp_check.run(main, sys.argv[1:]))

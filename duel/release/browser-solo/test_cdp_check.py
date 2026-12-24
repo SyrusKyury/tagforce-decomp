@@ -1,4 +1,5 @@
 import json
+import sys
 import os
 import socket
 import struct
@@ -81,12 +82,16 @@ class CdpTests(unittest.TestCase):
         with mock.patch.object(cdp_check, "find_chrome", return_value="/x"), mock.patch.object(cdp_check.build_demo, "find_env", return_value=None):
             self.assertEqual(cdp_check.main(), 2)
 
-    def test_the_debugging_port_is_one_the_system_gives_free(self):
-        ports = {cdp_check.free_port() for _ in range(5)}
-        self.assertTrue(all(1024 <= p < 65536 for p in ports))
-        port = cdp_check.free_port()
-        with socket.socket() as taken:                                   # a port that is free can be bound at once
-            taken.bind(("127.0.0.1", port))
+    def test_a_browser_that_ends_by_itself_is_reported_with_its_reason(self):
+        if sys.platform == "win32":
+            self.skipTest("the stand-in is a shell script")
+        with tempfile.TemporaryDirectory() as tmp:
+            dead = Path(tmp) / "dead"
+            dead.write_text("#!/bin/sh\necho no display >&2\nexit 5\n", encoding="utf-8")
+            dead.chmod(0o755)
+            with self.assertRaisesRegex(cdp_check.BrowserMissing, r"(?s)code 5.*no display.*code 5.*no display"):
+                with cdp_check.browser(str(dead), tmp, tries=2, seconds=20):
+                    self.fail("a dead browser gave a connection")
 
 
 if __name__ == "__main__":

@@ -15,6 +15,7 @@ Chromium comes from $CHROME, the PATH, or the Playwright cache (~/.cache/ms-play
 The WebSocket client below is the minimum the protocol needs (text frames, client masking); it is not a general client.
 """
 import base64
+import contextlib
 import glob
 import json
 import os
@@ -31,13 +32,6 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import build_demo  # noqa: E402
-
-
-def free_port():
-    """A port the system says is free now (a port derived from the process id could be taken on a busy runner)."""
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
 
 
 def find_chrome():
@@ -113,6 +107,52 @@ class Cdp:
         return r.get("result", {}).get("value")
 
 
+class BrowserMissing(Exception):
+    """Chromium did not start, after several tries: the checks are NOT RUN."""
+
+
+def _stop(proc):
+    proc.terminate()
+    try:
+        proc.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait()
+
+
+@contextlib.contextmanager
+def browser(chrome, tmp, tries=3, seconds=60):
+    """A headless Chromium with a profile of its own under tmp: gives the connection to its page.
+
+    Chromium chooses the port and writes it into the profile. On a busy machine it sometimes never gets that far (seen on GitHub's runners),
+    so a start that takes too long or ends by itself is tried again. Raises BrowserMissing."""
+    reasons = []
+    for n in range(tries):
+        profile = Path(tmp) / f"profile-{n}"
+        with open(Path(tmp) / f"chromium-{n}.log", "w+", encoding="utf-8", errors="replace") as log:
+            proc = subprocess.Popen([chrome, "--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", "--remote-debugging-port=0",
+                                     f"--user-data-dir={profile}", "about:blank"], stdout=log, stderr=log)
+            try:
+                url, end = None, time.time() + seconds
+                while url is None and time.time() < end and proc.poll() is None:
+                    time.sleep(0.2)
+                    try:
+                        port = (profile / "DevToolsActivePort").read_text().split()[0]
+                        pages = json.load(urllib.request.urlopen(f"http://127.0.0.1:{port}/json", timeout=5))
+                        url = next(t["webSocketDebuggerUrl"] for t in pages if t["type"] == "page")
+                    except (OSError, IndexError, ValueError, StopIteration):
+                        pass
+                if url:
+                    yield Cdp(url)
+                    return
+                log.seek(0)
+                why = f"ended with code {proc.returncode}" if proc.poll() is not None else f"not ready after {seconds} s"
+                reasons.append(why + "".join(f"\n    {line}" for line in log.read().splitlines()[-5:]))
+            finally:
+                _stop(proc)
+    raise BrowserMissing("Chromium did not start: " + "; ".join(reasons))
+
+
 def wait_for(cdp, expression, seconds=30):
     end = time.time() + seconds
     while time.time() < end:
@@ -160,22 +200,7 @@ def main():
         data = bytearray((HERE / "sample.tfcards").read_bytes())
         data[len(data) // 2] ^= 0x55
         damaged.write_bytes(bytes(data))
-        port = free_port()
-        proc = subprocess.Popen([chrome, "--headless=new", "--no-sandbox", "--disable-gpu", f"--remote-debugging-port={port}",
-                                 f"--user-data-dir={Path(tmp) / 'profile'}", "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        try:
-            targets = None
-            for _ in range(100):
-                try:
-                    targets = json.load(urllib.request.urlopen(f"http://127.0.0.1:{port}/json", timeout=2))
-                    break
-                except OSError:
-                    time.sleep(0.2)
-            if not targets:
-                print("NOT RUN: Chromium did not open its debugging port")
-                return 2
-            page = next(t for t in targets if t["type"] == "page")
-            cdp = Cdp(page["webSocketDebuggerUrl"])
+        with browser(chrome, tmp) as cdp:
             cdp.call("Page.enable")
             cdp.call("DOM.enable")
             cdp.call("Page.navigate", url=(site / "index.html").as_uri())
@@ -209,15 +234,18 @@ def main():
             print("custom cards, Tag:", status)
             if status != "duel completed" or not text.startswith("custom duel") or "seats 4" not in text:
                 failures.append("custom cards in Tag mode failed")
-        finally:
-            proc.terminate()
-            try:
-                proc.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                proc.kill()
     print("FAILED: " + "; ".join(failures) if failures else "all browser checks passed")
     return 1 if failures else 0
 
 
+def run(check, *args):
+    """The exit code of a check, 2 when the browser does not start."""
+    try:
+        return check(*args)
+    except BrowserMissing as error:
+        print(f"NOT RUN: {error}")
+        return 2
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(run(main))
