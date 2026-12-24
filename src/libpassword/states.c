@@ -4,6 +4,93 @@
    (card_id_from_password), card found (name typed out, card added to the collection), not found,
    quit. Messages come from strTbl_<lang>.bin and are typed out one glyph every 2 frames. */
 #include "libpassword.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+/* a text or a picture waits for the player: circle, cross or a click anywhere */
+#define ANY_BUTTON ((pad_get()->b.trig & 0x6000) || host_pointer_advance())
+#else
+#define ANY_BUTTON pad_get()->b.trig & 0x6000
+#endif
+#ifndef __MWERKS__
+#include "host_ehf.h"
+
+/* The key under the pointer, or -1. The keys are drawn by an animation, 30 frames for each: the first shows the keypad at rest, the
+   others light the key up, so the difference is the place of the key. Where two lights overlap, the nearer middle counts. */
+static int key_under_pointer(void)
+{
+    static int box[KEY_ENTER + 1][4];
+    static void *asked;                /* the animation that box was taken from */
+    void *ehf = res_get(RES_KEYPAD);
+    int key, best = -1, distance, nearest = 0, dx, dy;
+
+    if (ehf == 0)
+        return -1;
+    if (asked != ehf) {
+        asked = ehf;
+        for (key = 0; key <= KEY_ENTER; key++) {
+            if (!ehf_frame_box(ehf, key * 30 + 8, key * 30, box[key]))
+                box[key][2] = 0;
+        }
+    }
+    for (key = 0; key <= KEY_ENTER; key++) {
+        if (!host_pointer_in(box[key][0], box[key][1], box[key][2], box[key][3]))
+            continue;
+        dx = 2 * (host_pointer()->x - box[key][0]) - box[key][2];
+        dy = 2 * (host_pointer()->y - box[key][1]) - box[key][3];
+        distance = dx * dx + dy * dy;
+        if (best < 0 || distance < nearest) {
+            best = key;
+            nearest = distance;
+        }
+    }
+    return best;
+}
+
+/* The keypad: hovering moves the cursor, a click presses the key. With 8 digits only enter, clear and back are left. */
+static PadState *keypad_mouse(PadState *pad)
+{
+    static PadState with_mouse;
+    KeyCursor *c = &pw.cur;
+    int key = key_under_pointer(), click;
+
+    if (key < 0)
+        return pad;
+    if (pw.ndigits >= 8 && key < KEY_CLEAR) {
+        host_pointer_hint(HOST_HINT_REFUSED);
+        return pad;
+    }
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    click = host_pointer_take(HOST_POINTER_LEFT);
+    if (!click && !host_pointer()->moved)
+        return pad;
+    if (key == KEY_ENTER) {
+        c->row = 0;
+    } else if (key == 0 || key >= KEY_CLEAR) {
+        c->row = 1;
+        c->col = key == 0 ? 1 : key == KEY_CLEAR ? 0 : 2;
+    } else {
+        c->row = (key - 1) / 3 + 2;
+        c->col = (key - 1) % 3;
+    }
+    if (!click)
+        return pad;
+    with_mouse = *pad;
+    with_mouse.b.trig |= region_pick_value(0);
+    return &with_mouse;
+}
+
+/* A question on the monitor: a click on the text is the accept button that the text names. */
+static int message_clicked(void)
+{
+    if (!host_pointer_in(25, 78, 280, 161))
+        return 0;
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    return host_pointer_take(HOST_POINTER_LEFT);
+}
+#define ACCEPTED ((pad_get()->b.trig & region_pick_value(0)) || message_clicked())
+#else
+#define ACCEPTED pad_get()->b.trig & region_pick_value(0)
+#endif
 
 
 void keypad_reset(void)
@@ -47,7 +134,7 @@ void st_intro(void)
         rand3_seeds[rand3_slot].lcg = 3;
         break;
     case 1:
-        if (pad_get()->b.trig & 0x6000) {
+        if (ANY_BUTTON) {
             pw.text_pos = pw.text_len;
             digits_refresh();
             pw.cur.anim = 0;
@@ -98,6 +185,10 @@ void st_input(void)
     c = &pw.cur;
     key = key_at(c->col, c->row);
     memcpy(&prev, c, 2);
+#ifndef __MWERKS__
+    pad = keypad_mouse(pad);
+    key = key_at(c->col, c->row);
+#endif
     if (c->anim == 1) {
         if (key_anim_done()) {
             c->anim = 0;
@@ -234,7 +325,7 @@ void st_check(void)
         }
         break;
     case 1:
-        if (pad_get()->b.trig & 0x6000) {
+        if (ANY_BUTTON) {
             pw.text_pos = pw.text_len;
             pw.step++;
             pw.timer = 0;
@@ -337,7 +428,7 @@ int st_found(void)
         break;
     case 4:
         pw.timer++;
-        if (pw.timer > 120 && ((pad_get()->b.trig & 0x6000) || pw.timer > 600)) {
+        if (pw.timer > 120 && ((ANY_BUTTON) || pw.timer > 600)) {
             inv_set_bit0(pw.card_id);
             pw.step = 5;
             pw.timer = 0;
@@ -354,7 +445,7 @@ int st_found(void)
         }
         break;
     case 6:
-        if (pad_get()->b.trig & 0x6000) {
+        if (ANY_BUTTON) {
             pw.text2_pos = pw.text_len;
             pw.step = 7;
             pw.typing = 0;
@@ -370,7 +461,7 @@ int st_found(void)
     case 7:
         if (pad_get()->b.trig & region_pick_value(1))
             return 1;
-        if (pad_get()->b.trig & region_pick_value(0)) {
+        if (ACCEPTED) {
             pw.timer = 0;
             pw.step = 8;
         }
@@ -419,7 +510,7 @@ int st_not_found(void)
         }
         break;
     case 2:
-        if (pad_get()->b.trig & 0x6000) {
+        if (ANY_BUTTON) {
             pw.text2_pos = pw.text_len;
             pw.step = 3;
             pw.timer = 0;
@@ -436,7 +527,7 @@ int st_not_found(void)
     case 3:
         if (pad_get()->b.trig & region_pick_value(1))
             return 1;
-        if (pad_get()->b.trig & region_pick_value(0)) {
+        if (ACCEPTED) {
             pw.timer = 0;
             pw.step = 4;
         }
@@ -470,7 +561,7 @@ int st_quit(void)
         }
         break;
     case 1:
-        if (pad_get()->b.trig & 0x6000) {
+        if (ANY_BUTTON) {
             pw.text_pos = pw.text_len;
             pw.step = 2;
             pw.timer = 0;
@@ -484,7 +575,7 @@ int st_quit(void)
         }
         break;
     case 2:
-        if (pad_get()->b.trig & region_pick_value(0))
+        if (ACCEPTED)
             return 1;
         if (pad_get()->b.trig & region_pick_value(1)) {
             pw.timer = 0;

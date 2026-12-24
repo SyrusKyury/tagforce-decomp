@@ -2,6 +2,11 @@
 /* The two lesson lists (tab 0: lessons 8..23, tab 1: basics 0..7) built from the cleared-lesson
    flags, with each title's height in rows, and the per-frame input: tabs, scrolling, choose, cancel. */
 #include "libtutoriallist.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define TLIST_PARTS HOST_ZONE('t', 'l', 's')
+enum { TLIST_ROW, TLIST_TAB = 20, TLIST_BAR = 30 };    /* a row (0 = first on the screen) and a tab have their number added */
+#endif
 
 /* lesson at row i of a tab, TL_NONE past the end */
 #define TL_ENTRY(tab, i) ((i) >= tl.count[tab] ? TL_NONE : tl.list[tab][i])
@@ -62,6 +67,66 @@ void tlist_build(void)
     }
 }
 
+#ifndef __MWERKS__
+/* One lesson down (1) or up (-1) in the list without moving the cursor on the screen; it stops where the last lesson fits. */
+static void tlist_scroll(int step)
+{
+    int tab = tl.tab, top = tl.top[tab] + step, i, rows = 0;
+
+    if (top < 0)
+        return;
+    if (step > 0) {
+        for (i = tl.top[tab]; i < tl.count[tab]; i++)
+            rows += tl.lines[TL_ENTRY(tab, i)];
+        if (rows <= TL_ROWS)
+            return;                    /* the end is on the screen */
+    }
+    tl.top[tab] = top;
+    for (i = rows = 0; top + i < tl.count[tab]; i++) {    /* the cursor stays on a lesson that is on the screen */
+        rows += tl.lines[TL_ENTRY(tab, top + i)];
+        if (rows > TL_ROWS)
+            break;
+    }
+    if (tl.cursor[tab] >= i)
+        tl.cursor[tab] = i - 1;
+    se_play(0x6212);
+}
+
+/* Hovering selects a lesson, a click starts it, a click on a tab shows it. Returns the buttons to add. */
+static unsigned int tlist_mouse(void)
+{
+    int at = host_pointer_zone_at(TLIST_PARTS), wheel = host_pointer()->wheel, click, x, y, w, h, want;
+
+    if (at < 0)
+        return 0;
+    if (wheel != 0 && host_pointer_take(HOST_POINTER_WHEEL)) {
+        for (; wheel > 0; wheel--)
+            tlist_scroll(-1);
+        for (; wheel < 0; wheel++)
+            tlist_scroll(1);
+        return 0;
+    }
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    if (at == TLIST_BAR) {
+        if ((host_pointer()->held & HOST_POINTER_LEFT) && host_pointer_zone_place(TLIST_PARTS, TLIST_BAR, &x, &y, &w, &h)) {
+            want = (host_pointer()->y - y) * tl.count[tl.tab] / h;
+            for (x = 0; x < 64 && tl.top[tl.tab] != want; x++)
+                tlist_scroll(tl.top[tl.tab] < want ? 1 : -1);
+        }
+        return 0;
+    }
+    click = host_pointer_take(HOST_POINTER_LEFT);
+    if (at >= TLIST_TAB)
+        return click && at - TLIST_TAB != tl.tab ? 0x200 : 0;
+    if (at != tl.cursor[tl.tab] && (click || host_pointer()->moved)) {
+        tl.cursor[tl.tab] = at;
+        if (!click)
+            se_play(0x6212);
+    }
+    return click ? region_pick_value(0) : 0;
+}
+#endif
+
 void tlist_input(void)
 {
     PadState *pad = pad_get();
@@ -74,6 +139,9 @@ void tlist_input(void)
     int i;
     int h;
 
+#ifndef __MWERKS__
+    trig |= tlist_mouse();
+#endif
     if (trig & region_pick_value(1)) {         /* cancel (circle/cross by region) */
         tl.cancelled = 1;
         fade_start_in(1, 0xFF000000, 16);

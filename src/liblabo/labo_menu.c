@@ -4,6 +4,10 @@
    gmodule on demand (password machine, card shop, album, duelist list, ...) or opens the voice test. */
 #include "psp.h"
 #include "ehsys.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define LABO_ITEMS HOST_ZONE('l', 'a', 'b')
+#endif
 
 typedef int (*EhfileCallback)(void *arg, int result);
 
@@ -89,6 +93,27 @@ int module_entry(void)
     return 0;
 }
 
+#ifndef __MWERKS__
+/* Hovering an item moves the cursor, a click starts it. */
+static PadState *labo_mouse(PadState *pad)
+{
+    static PadState with_mouse;
+    int at = host_pointer_zone_at(LABO_ITEMS), click;
+
+    if (at < 0)
+        return pad;
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    click = host_pointer_take(HOST_POINTER_LEFT);
+    if (click || host_pointer()->moved)
+        labo.cursor = at;
+    if (!click)
+        return pad;
+    with_mouse = *pad;
+    with_mouse.b.trig |= region_pick_value(0);
+    return &with_mouse;
+}
+#endif
+
 void labo_main(void)
 {
     PadState *pad;
@@ -103,6 +128,9 @@ void labo_main(void)
         switch (labo.state) {
         case 1:
             pad = pad_get();
+#ifndef __MWERKS__
+            pad = labo_mouse(pad);
+#endif
             if (pad->b.trig & region_pick_value(1)) {
                 fade_start_in(1, 0xFF000000, 16);
                 labo.state = 11;
@@ -355,6 +383,10 @@ void labo_menu_draw(void)
     font_printf(24, 2, labo_title);
     if ((*gfx_get_state() >> 3) & 1)  /* cursor blink */
         font_printf(0, labo.cursor * 24 + 48, labo_cursor_mark);
+#ifndef __MWERKS__
+    for (i = 0; i < 9; i++)
+        host_pointer_zone(LABO_ITEMS, i, 0, 48 + i * 24, 480, 24);
+#endif
     for (i = 0, item = labo_menu_items[0], y = 48; i < 9; i++, item += 64, y += 24)
         font_printf(24, y, item);
     dl = dl_select_layer(4, 0);

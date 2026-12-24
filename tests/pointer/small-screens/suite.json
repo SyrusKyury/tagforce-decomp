@@ -1,0 +1,228 @@
+{
+  "game": true,
+  "sources": [
+    "src/libpassword/states.c",
+    "src/libpassword/keypad.c",
+    "src/libconv_machine/cm_states.c",
+    "src/libconv_machine/cm_draw.c",
+    "src/liblabo/labo_menu.c",
+    "src/liblabo/voicetest.c",
+    "src/libduelrecord/drec_build.c",
+    "src/libduelrecord/drec_draw.c",
+    "src/libcharalist/cl_list.c",
+    "src/libcharalist/cl_draw.c",
+    "src/libtutoriallist/tlist_list.c",
+    "src/libtutoriallist/tlist_draw.c",
+    "platform/pc/pointer.c"
+  ],
+  "tests": [
+    "test_screens.c",
+    "test_password.c",
+    "test_machine.c",
+    "test_lab.c",
+    "test_record.c",
+    "test_duelists.c",
+    "test_lessons.c",
+    "game.c"
+  ],
+  "quiet": [
+    "dl_*",
+    "draw_*",
+    "gim_*",
+    "font_*",
+    "ehf_draw",
+    "ehf_set_*",
+    "gfx_*",
+    "bgm_*",
+    "fade_*",
+    "snd_*"
+  ],
+  "mutants": [
+    {
+      "name": "password: a hover presses the key",
+      "file": "src/libpassword/states.c",
+      "replace": "    if (!click)\n        return pad;\n    with_mouse = *pad;",
+      "with": "    with_mouse = *pad;"
+    },
+    {
+      "name": "password: a pointer at rest holds the cursor",
+      "file": "src/libpassword/states.c",
+      "replace": "if (!click && !host_pointer()->moved)",
+      "with": "if (0)"
+    },
+    {
+      "name": "password: a ninth digit",
+      "file": "src/libpassword/states.c",
+      "replace": "pw.ndigits >= 8 && key < KEY_CLEAR) {\n        host",
+      "with": "0) {\n        host"
+    },
+    {
+      "name": "password: the last key that is lit wins",
+      "file": "src/libpassword/states.c",
+      "replace": "best < 0 || distance < nearest",
+      "with": "1"
+    },
+    {
+      "name": "password: the places are asked in every frame",
+      "file": "src/libpassword/states.c",
+      "replace": "if (asked != ehf)",
+      "with": "if (1)"
+    },
+    {
+      "name": "password: any click answers",
+      "file": "src/libpassword/states.c",
+      "replace": "if (!host_pointer_in(25, 78, 280, 161))",
+      "with": "if (0)"
+    },
+    {
+      "name": "password: texts ignore the mouse",
+      "file": "src/libpassword/states.c",
+      "replace": "#define ANY_BUTTON ((pad_get()->b.trig & 0x6000) || host_pointer_advance())",
+      "with": "#define ANY_BUTTON (pad_get()->b.trig & 0x6000)"
+    },
+    {
+      "name": "machine: any click answers",
+      "file": "src/libconv_machine/cm_states.c",
+      "replace": "if (!host_pointer_in(30, 22, 300, 48))",
+      "with": "if (0)"
+    },
+    {
+      "name": "machine: the name goes on",
+      "file": "src/libconv_machine/cm_states.c",
+      "replace": "if (host_pointer_zone_at(CM_NAME) < 0)",
+      "with": "if (1)"
+    },
+    {
+      "name": "machine: texts ignore the mouse",
+      "file": "src/libconv_machine/cm_states.c",
+      "replace": "#define ANY_BUTTON ((pad_get()->b.trig & 0x6000) || host_pointer_advance())",
+      "with": "#define ANY_BUTTON (pad_get()->b.trig & 0x6000)"
+    },
+    {
+      "name": "lab: hovering starts",
+      "file": "src/liblabo/labo_menu.c",
+      "replace": "    if (!click)\n        return pad;\n",
+      "with": ""
+    },
+    {
+      "name": "lab: hovering does not select",
+      "file": "src/liblabo/labo_menu.c",
+      "replace": "if (click || host_pointer()->moved)",
+      "with": "if (click)"
+    },
+    {
+      "name": "voice test: the wheel is upside down",
+      "file": "src/liblabo/voicetest.c",
+      "replace": "wheel > 0 ? 0x20 : 0x80",
+      "with": "wheel > 0 ? 0x80 : 0x20"
+    },
+    {
+      "name": "voice test: hovering does not select",
+      "file": "src/liblabo/voicetest.c",
+      "replace": "if (host_pointer()->moved || wheel != 0 ||",
+      "with": "if (wheel != 0 ||"
+    },
+    {
+      "name": "records: the wheel is upside down",
+      "file": "src/libduelrecord/drec_build.c",
+      "replace": "drec.scroll[drec.tab] - wheel",
+      "with": "drec.scroll[drec.tab] + wheel"
+    },
+    {
+      "name": "records: past the last page",
+      "file": "src/libduelrecord/drec_build.c",
+      "replace": "to > rows ? rows : to;",
+      "with": "to;"
+    },
+    {
+      "name": "records: the bar follows without a press",
+      "file": "src/libduelrecord/drec_build.c",
+      "replace": "(host_pointer()->held & HOST_POINTER_LEFT) && ",
+      "with": ""
+    },
+    {
+      "name": "records: hovering changes the tab",
+      "file": "src/libduelrecord/drec_build.c",
+      "replace": "host_pointer_take(HOST_POINTER_LEFT) && at - DREC_TAB",
+      "with": "at - DREC_TAB"
+    },
+    {
+      "name": "duelists: hovering opens",
+      "file": "src/libcharalist/cl_list.c",
+      "replace": "    if (!click)\n        return pad;\n    with_mouse = *pad;\n    if (at < CL_TAB)",
+      "with": "    with_mouse = *pad;\n    if (at < CL_TAB)"
+    },
+    {
+      "name": "duelists: arrows swapped",
+      "file": "src/libcharalist/cl_list.c",
+      "replace": "at < CL_AFTER ? 0x80 : 0x20",
+      "with": "at < CL_AFTER ? 0x20 : 0x80"
+    },
+    {
+      "name": "duelists: the list scrolls past the end",
+      "file": "src/libcharalist/cl_list.c",
+      "replace": "top > last ? last : top;",
+      "with": "top;"
+    },
+    {
+      "name": "duelists: hovering changes the tab",
+      "file": "src/libcharalist/cl_list.c",
+      "replace": "if (click && at - CL_TAB != cl.tab)",
+      "with": "if (at - CL_TAB != cl.tab)"
+    },
+    {
+      "name": "duelists: the text is a button",
+      "file": "src/libcharalist/cl_list.c",
+      "replace": "    if (at == CL_TEXT)\n        return pad;\n",
+      "with": ""
+    },
+    {
+      "name": "duelists: voices change the text",
+      "file": "src/libcharalist/cl_list.c",
+      "replace": "if (at >= CL_VOICE)\n",
+      "with": "if (0)\n"
+    },
+    {
+      "name": "duelists: hovering plays the voice",
+      "file": "src/libcharalist/cl_list.c",
+      "replace": "    if (!host_pointer_take(HOST_POINTER_LEFT))\n        return pad;\n    if (at == CL_VOICE)",
+      "with": "    if (at == CL_VOICE)"
+    },
+    {
+      "name": "duelists: the arrows are drawn under the row",
+      "file": "src/libcharalist/cl_draw.c",
+      "replace": "CL_BEFORE + i, x + 3",
+      "with": "CL_BEFORE + i, x + 300"
+    },
+    {
+      "name": "lessons: rows of one line",
+      "file": "src/libtutoriallist/tlist_draw.c",
+      "replace": "308, tl.lines[id] * 24",
+      "with": "308, 24"
+    },
+    {
+      "name": "lessons: the cursor leaves the screen",
+      "file": "src/libtutoriallist/tlist_list.c",
+      "replace": "if (tl.cursor[tab] >= i)",
+      "with": "if (0)"
+    },
+    {
+      "name": "lessons: past the last page",
+      "file": "src/libtutoriallist/tlist_list.c",
+      "replace": "        if (rows <= TL_ROWS)\n            return;",
+      "with": "        if (0)\n            return;"
+    },
+    {
+      "name": "lessons: a click on the current tab leaves it",
+      "file": "src/libtutoriallist/tlist_list.c",
+      "replace": "click && at - TLIST_TAB != tl.tab ? 0x200",
+      "with": "click ? 0x200"
+    },
+    {
+      "name": "lessons: hovering starts",
+      "file": "src/libtutoriallist/tlist_list.c",
+      "replace": "return click ? region_pick_value(0) : 0;",
+      "with": "return region_pick_value(0);"
+    }
+  ]
+}

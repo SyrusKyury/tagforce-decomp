@@ -6,6 +6,11 @@
 #include "allegrex.h"
 #include "font.h"
 #include "libduelrecord.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define DREC_PARTS HOST_ZONE('d', 'r', 'c')
+enum { DREC_TAB, DREC_LIST = 10, DREC_BAR };       /* a tab has its number added */
+#endif
 int cfg_get_language(void);
 
 void *dl_select_layer(int layer, unsigned int *size);
@@ -71,6 +76,10 @@ void duelrecord_draw(void)
                     above += n;
             }
         }
+#ifndef __MWERKS__
+        host_pointer_zone(DREC_PARTS, DREC_LIST, 0, 0x29, 0x1D2, 0xE3);
+        host_pointer_zone(DREC_PARTS, DREC_BAR, 0x1D2, 0x32, 0xE, 0xD1);
+#endif
         list = drec_draw_scrollbar(list, 0x1D4, 0x32, 0xD1, above, 9, total);
 
         list = dl_scissor(list, 0, 0x29, 0x1E0, 0xE3);
@@ -225,6 +234,9 @@ void *drec_draw_list_frame(void *list, int x, int y, int w, int h)
             list = draw_set_offsets(list, 8, 0x12, 8, 0x12);
             list = draw_sprite(list, x, y, 0, u0, v, 0, 0);
             list = draw_sprite(list, x + tw - 8, y, 0, u1, v, 0, 0);
+#ifndef __MWERKS__
+            host_pointer_zone(DREC_PARTS, DREC_TAB + t, x, y, tw, 0x12);
+#endif
             list = draw_set_offsets(list, 1, 0x12, tw - 0x10, 0x12);
             list = draw_sprite(list, x + 8, y, 0, u0 + 4, v, 0, 0);
             if (t != drec.tab) {

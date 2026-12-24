@@ -4,6 +4,12 @@
    rank, stars of the deck level, win/draw/loss record), cursor and scroll bars, and the detail page
    (bust-up sliding in, profile text, rank, voice test bar). */
 #include "libcharalist.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define CL_PARTS HOST_ZONE('c', 'l', 's')
+/* a row and a tab have their number added; the costume arrows are drawn inside a row; the last four are on the detail page */
+enum { CL_ROW, CL_TAB = 10, CL_BAR = 20, CL_BEFORE = 30, CL_AFTER = 40, CL_TEXT = 50, CL_TEXT_BAR, CL_COSTUME, CL_VOICE, CL_VOICE_BEFORE, CL_VOICE_AFTER };
+#endif
 #include "allegrex.h"
 
 unsigned int *dl_clear_color(unsigned int *list, unsigned int color);
@@ -116,15 +122,36 @@ void charalist_draw(void)
         fw = w + 20;
         x = (480 - fw) / 2;
         list = cl_draw_tabs(list, x, y0, fw, 0xF9);
+#ifndef __MWERKS__
+        host_pointer_zone(CL_PARTS, CL_BAR, x + fw - 14, y0 + 27, 14, 0xD1);
+#endif
         list = cl_draw_scrollbar(list, x + fw - 12, y0 + 27, 0xD1, cl.top[cl.tab], 4, cl.count[cl.tab], 1);
         for (i = 0, y = y0 + 20; i < 4; i++, y += 56) {
             k = cl.top[cl.tab] + i;
             if (k >= cl.count[cl.tab])
                 break;
+#ifndef __MWERKS__
+            {
+                ClEntry *e = cl_entry(cl.tab, k);
+
+                host_pointer_zone(CL_PARTS, CL_ROW + i, x + 5, y, w, 56);
+                if (!e->simple && e->u.info->cur > 0)              /* the small faces of cl_draw_card, with some room */
+                    host_pointer_zone(CL_PARTS, CL_BEFORE + i, x + 3, y + 36, 24, 20);
+                if (!e->simple && e->u.info->cur < e->u.info->n - 1)
+                    host_pointer_zone(CL_PARTS, CL_AFTER + i, x + 38, y + 36, 24, 20);
+            }
+#endif
             list = cl_draw_entry(list, x + 5, y, w, stars, record, cl_entry(cl.tab, k));
         }
         switch (cl.state) {
         case 3:
+#ifndef __MWERKS__
+            if (cl.step == 3) {
+                host_pointer_zone(CL_PARTS, CL_COSTUME, 0, 0, 480, 272);      /* the picture of the duelist, behind the rest */
+                host_pointer_zone(CL_PARTS, CL_TEXT, 8, 0x22, 0x11A, 0xD0);
+                host_pointer_zone(CL_PARTS, CL_TEXT_BAR, 0x118, 0x5B, 14, 0x8D);
+            }
+#endif
             list = cl_draw_dim(list, cl.anim * 192 / 12);
             list = cl_draw_detail(list);
             break;
@@ -214,6 +241,9 @@ unsigned int *cl_draw_tabs(unsigned int *list, int x, int y, int w, int h)
         list = draw_set_offsets(list, 8, 18, 8, 18);
         list = draw_sprite(list, x, y, 0, u0, v, 0, 0);
         list = draw_sprite(list, x + tw - 8, y, 0, u1, v, 0, 0);
+#ifndef __MWERKS__
+        host_pointer_zone(CL_PARTS, CL_TAB + i, x, y, tw, 18);
+#endif
         list = draw_set_offsets(list, 1, 18, tw - 16, 18);
         list = draw_sprite(list, x + 8, y, 0, u0 + 4, v, 0, 0);
         if (i != cl.tab) {
@@ -801,6 +831,13 @@ unsigned int *cl_draw_voicebar(unsigned int *list, int voice)
         list = draw_sprite(list, x, y, 0, (i & 1) << 6, (i >> 1) * 20, 0, 0);
     list = draw_set_offsets(list, 0x2A, 20, 0x2A, 20);
     list = draw_sprite(list, i * 64, y, 0, 0, 0x28, 0, 0);
+#ifndef __MWERKS__
+    if (cl.step == 3) {
+        host_pointer_zone(CL_PARTS, CL_VOICE, 0, y, 4 * 64 + 0x2A, 20);
+        host_pointer_zone(CL_PARTS, CL_VOICE_BEFORE, 0x5E, y, 18, 20);
+        host_pointer_zone(CL_PARTS, CL_VOICE_AFTER, 0x11B, y, 18, 20);
+    }
+#endif
     if (gfx_get_state()->frame >> 3 & 1) {
         if (voice > 0) {
             list = draw_set_offsets(list, 6, 10, 6, 10);

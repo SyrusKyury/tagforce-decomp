@@ -4,6 +4,9 @@
    animations of the panel, the message window with its cursor, the card coming out (rendered to a
    texture, then drawn zoomed and fading), the white flash, and the name of the new card. */
 #include "libconv_machine.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#endif
 
 typedef struct CmVtx {          /* GE vertex: uv, color, xyz (0x80019F) */
     float u, v;
@@ -441,6 +444,9 @@ unsigned int *cm_draw_name(unsigned int *list, int x, int y)
     font_set_flag4(0);
     font_text_set(list);
     if (name) {
+#ifndef __MWERKS__
+        host_pointer_zone(HOST_ZONE('c', 'm', 'n'), 0, x, y, cm.name_w, 20);      /* CM_NAME of cm_states.c */
+#endif
         font_set_size(cm.name_size, 18);
         font_set_color(0xFF0000FF);
         py = (y + 1) * 64;

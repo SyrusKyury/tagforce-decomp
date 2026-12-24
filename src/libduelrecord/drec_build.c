@@ -8,6 +8,11 @@
 #include "ehsys.h"
 #include "game.h"
 #include "libduelrecord.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define DREC_PARTS HOST_ZONE('d', 'r', 'c')
+enum { DREC_TAB, DREC_LIST = 10, DREC_BAR };       /* a tab has its number added */
+#endif
 
 typedef struct DrecItem {
     unsigned short visible : 1;
@@ -198,11 +203,48 @@ void drec_build(void)
     drec.percent = unlocked * 100 / total;
 }
 
+#ifndef __MWERKS__
+static void drec_scroll(int to)
+{
+    int rows = drec_tab_rows(drec.tab);
+
+    to = to < 0 ? 0 : to > rows ? rows : to;
+    if (to != drec.scroll[drec.tab]) {
+        drec.scroll[drec.tab] = to;
+        se_play(0x6212);
+    }
+}
+
+/* A click on a tab shows it, the wheel scrolls, the scroll bar follows the pressed pointer. */
+static void drec_mouse(void)
+{
+    int at = host_pointer_zone_at(DREC_PARTS), wheel = host_pointer()->wheel, x, y, w, h;
+
+    if (at < 0)
+        return;
+    if (wheel != 0 && host_pointer_take(HOST_POINTER_WHEEL))
+        drec_scroll(drec.scroll[drec.tab] - wheel);
+    if (at == DREC_LIST)
+        return;
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    if (at == DREC_BAR) {
+        if ((host_pointer()->held & HOST_POINTER_LEFT) && host_pointer_zone_place(DREC_PARTS, DREC_BAR, &x, &y, &w, &h))
+            drec_scroll((host_pointer()->y - y) * drec_tab_rows(drec.tab) / (h - 1));
+    } else if (host_pointer_take(HOST_POINTER_LEFT) && at - DREC_TAB != drec.tab) {
+        drec.tab = at - DREC_TAB;
+        se_play(0x621B);
+    }
+}
+#endif
+
 void drec_input(void)
 {
     PadState *pad = pad_get();
     unsigned int trig = pad->b.trig;
     int rows;
+#ifndef __MWERKS__
+    drec_mouse();
+#endif
 
     if (trig & 0x6000) {
         fade_start_in(1, 0xFF000000, 16);
