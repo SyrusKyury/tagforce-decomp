@@ -141,6 +141,9 @@ const tests = {
     assert.deepStrictEqual([count(e), count(OLD[0]), g.e.inv_get_bit0(OLD[0]), g.e.inv_get_bit0(a), g.e.inv_get_bit0(d)], [3, 0, 1, 1, 0]);
     g.e.inv_adjust_count(a, 1);                                                // one more from a pack
     assert.strictEqual(count(a), 4);
+    const token = GC.build([with_(0, { token: true })]);                       // the page never writes one for a Token; the game would not take it
+    new DataView(token.buffer).setUint32(16 + 128, 778, true);
+    assert.deepStrictEqual([start(token).e.host_card_slot(a), start(token).e.card_id_from_password(778)], [0, -1]);
     for (const [at, value] of [[128, 100000000], [132, 2]]) {
       const bad = file.slice(); new DataView(bad.buffer).setUint32(16 + at, value, true);
       assert.strictEqual(start(bad).e.host_card_slot(FREE[0]), -1);
