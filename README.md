@@ -154,7 +154,7 @@ TAGFORCE_ROOT=extracted build/host/tagforce
 
 You do not need the matching toolchain just to play. Run `make host-link` again after a `git pull`. There is also an
 experimental SDL3 backend (`TAGFORCE_HOST_BACKEND=sdl make host-link`) and standalone host tests that need no game
-data ([tests/portable-audio](tests/portable-audio/README.md)); CI runs them on Linux, Windows and macOS.
+data ([tests/portable-audio](tests/portable-audio/README.md)); CI runs them on Linux and Windows.
 
 ### Controls and options
 
