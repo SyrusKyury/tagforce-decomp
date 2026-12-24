@@ -1517,3 +1517,245 @@ void mat4_inverse(float *out, float *m)
     out[11] = ndet * (m11 * n + (m3 * h - m7 * k));
     out[15] = det * (m10 * n + (m2 * h - m6 * k));
 }
+
+#ifndef __MWERKS__
+/* ---- where a part of an animation is, for the port only (include/host_ehf.h) ---- */
+#include "host_ehf.h"
+
+#define EHF_PARTS 512
+
+typedef struct EhfPart {               /* one drawn mesh */
+    void *shape;
+    EhfMesh *mesh;
+    float *verts;                      /* where its vertices start */
+    float m[6];                        /* a, b, c, d, x, y: vertex units to pixels */
+    int color[8];                      /* the color transform it is drawn with */
+} EhfPart;
+
+static EhfPart ehf_parts[2][EHF_PARTS]; /* of the frame, and of the frame it is compared with */
+static int ehf_part_count[2];
+
+/* The clip's color transform on top of its parent's, as ehf_draw_list does it. */
+static void ehf_part_color(EhfColor *cx, const EhfColor *p)
+{
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        cx->add[i] += EHF_DIV256(cx->mul[i] * p->add[i]);
+        cx->mul[i] = EHF_DIV256(cx->mul[i] * p->mul[i]);
+    }
+}
+
+static void ehf_part_add(int set, void *shape, EhfMesh *mh, EhfMesh *end, char *verts, const float *m, const EhfColor *cx)
+{
+    EhfPart *q;
+    int i;
+
+    if (cx->mul[3] <= 0)
+        return;                        /* fully transparent */
+    for (; mh < end; mh++) {
+        if (ehf_part_count[set] < EHF_PARTS) {
+            q = &ehf_parts[set][ehf_part_count[set]];
+            q->shape = shape;
+            q->mesh = mh;
+            q->verts = (float *)(verts + mh->verts);
+            q->m[0] = m[0];
+            q->m[1] = m[1];
+            q->m[2] = m[4];
+            q->m[3] = m[5];
+            q->m[4] = m[12];
+            q->m[5] = m[13];
+            for (i = 0; i < 4; i++) {
+                q->color[i] = cx->mul[i];
+                q->color[i + 4] = cx->add[i];
+            }
+        }
+        ehf_part_count[set]++;         /* goes past the limit: the caller sees that something is missing */
+    }
+}
+
+/* What ehf_draw_list would draw, without drawing it. */
+static void ehf_part_walk(int set, EhfInst *e, EhfClip *clip, float *mtx, const EhfColor *p)
+{
+    EhfClip *c = clip->child;
+    float m[16], g[16];
+    EhfColor cx;
+    int *chr;
+    EhfGlyph *gl, *end;
+    float *r;
+
+    if (c == 0)
+        return;
+    do {
+        chr = c->chr;
+        if (chr == 0 || c->clip > 0 || (chr[0] == 3 && chr[6] != 0))
+            continue;                  /* free, a mask, or the camera */
+        ehf_track_eval(m, &cx, 0, c->track, c->start, clip->frame);
+        ehf_part_color(&cx, p);
+        switch (chr[0]) {
+        case 0:
+            mat4_translate2(m, ((float *)chr)[1], ((float *)chr)[2]);
+            mat4_scale2(m, ((float *)chr)[3], ((float *)chr)[3]);
+            mat4_mul(m, mtx, m);
+            ehf_part_add(set, chr, (EhfMesh *)((char *)chr + chr[4]), (EhfMesh *)((char *)chr + chr[4] + chr[5]), (char *)chr + chr[6], m, &cx);
+            break;
+        case 1:
+            r = (float *)chr;
+            mat4_identity(g);
+            g[0] = r[5];
+            g[1] = r[6];
+            g[4] = r[7];
+            g[5] = r[8];
+            g[12] = r[9];
+            g[13] = r[10];
+            mat4_mul(m, m, g);
+            mat4_mul(m, mtx, m);
+            gl = (EhfGlyph *)((char *)chr + chr[1]);
+            end = (EhfGlyph *)((char *)gl + chr[2]);
+            for (; gl < end; gl++) {
+                int *shape = (int *)((char *)e->file + e->hdr->chars + gl->chr);
+
+                memcpy(g, m, sizeof(g));
+                mat4_translate2(g, gl->x, gl->y);
+                mat4_scale2(g, gl->scale, gl->scale);
+                mat4_translate2(g, ((float *)shape)[1], ((float *)shape)[2]);
+                ehf_part_add(set, shape, (EhfMesh *)((char *)shape + 0x20), (EhfMesh *)((char *)shape + 0x20 + shape[3]),
+                             (char *)shape + shape[4], g, &cx);
+            }
+            break;
+        case 3:
+            mat4_mul(m, mtx, m);
+            ehf_part_walk(set, e, c, m, &cx);
+            break;
+        }
+    } while ((c = c->next) != clip->child);
+}
+
+static void ehf_part_frame(int set, EhfInst *e, int frame)
+{
+    float m[16];
+
+    /* the matrix of ehf_draw without options */
+    ehf_set_frame(e, frame);
+    ehf_part_count[set] = 0;
+    mat4_identity(m);
+    mat4_translate2(m, e->x, e->y);
+    mat4_scale2(m, 0.05f, 0.05f);
+    mat4_translate2(m, -(float)e->movie->xmin, -(float)e->movie->ymin);
+    ehf_camera(e, m);
+    ehf_part_walk(set, e, &e->root, m, &ehf_color_identity);
+}
+
+static int ehf_part_same(const EhfPart *a, const EhfPart *b)
+{
+    int i;
+
+    if (a->mesh != b->mesh || a->shape != b->shape)
+        return 0;
+    for (i = 0; i < 8; i++) {
+        if (a->color[i] != b->color[i])
+            return 0;
+    }
+    for (i = 0; i < 6; i++) {
+        float d = a->m[i] - b->m[i];
+
+        if (d > 0.001f || d < -0.001f)
+            return 0;
+    }
+    return 1;
+}
+
+/* Grows lo, hi by the vertices of a mesh. The fields of a GE vertex: weights, texture, color, normal, position; each aligned to its size. */
+static void ehf_part_bounds(const EhfPart *q, float *lo, float *hi)
+{
+    static const unsigned char size[4] = { 0, 1, 2, 4 };
+    unsigned int t = q->mesh->vtype;
+    int field[5][2], i, k, n = q->mesh->prim & 0xFFFF, off = 0, align = 1, place = 0, type = t >> 7 & 3;
+
+    field[0][0] = size[t >> 9 & 3];
+    field[0][1] = (t >> 14 & 7) + 1;
+    field[1][0] = size[t & 3];
+    field[1][1] = 2;
+    field[2][0] = (t >> 2 & 7) == 7 ? 4 : (t >> 2 & 7) >= 4 ? 2 : 0;
+    field[2][1] = 1;
+    field[3][0] = size[t >> 5 & 3];
+    field[3][1] = 3;
+    field[4][0] = size[type];
+    field[4][1] = 3;
+    for (i = 0; i < 5; i++) {
+        if (field[i][0] == 0)
+            continue;
+        off = (off + field[i][0] - 1) & ~(field[i][0] - 1);
+        place = off;
+        off += field[i][0] * field[i][1];
+        if (field[i][0] > align)
+            align = field[i][0];
+    }
+    if (type == 0)
+        return;
+    off = ((off + align - 1) & ~(align - 1)) * ((t >> 18 & 7) + 1);    /* a morphing vertex is several in a row: the first is enough */
+    for (i = 0; i < n; i++) {
+        char *v = (char *)q->verts + i * off + place;
+        float x, y, p[2];
+
+        /* ehf_draw_begin scales the model by 32768, which undoes the scale of 16-bit positions */
+        x = type == 1 ? ((signed char *)v)[0] * 256.0f : type == 2 ? ((short *)v)[0] : ((float *)v)[0] * 32768.0f;
+        y = type == 1 ? ((signed char *)v)[1] * 256.0f : type == 2 ? ((short *)v)[1] : ((float *)v)[1] * 32768.0f;
+        p[0] = q->m[0] * x + q->m[2] * y + q->m[4];
+        p[1] = q->m[1] * x + q->m[3] * y + q->m[5];
+        for (k = 0; k < 2; k++) {
+            lo[k] = p[k] < lo[k] ? p[k] : lo[k];
+            hi[k] = p[k] > hi[k] ? p[k] : hi[k];
+        }
+    }
+}
+
+int ehf_frame_box(void *ehf, int frame, int base, int box[4])
+{
+    EhfInst *e = ehf;
+    float lo[2] = { 1e9f, 1e9f }, hi[2] = { -1e9f, -1e9f };
+    int i, k, now, wait, frames;
+    unsigned short target;
+
+    if (ehf == 0)
+        return 0;
+    e = EHF_INST(e);
+    frames = e->movie->frames;
+    if (frame < 0 || frame >= frames || base >= frames)
+        return 0;
+    now = e->root.frame;
+    target = e->target;
+    wait = e->wait;
+
+    e->target = 0;
+    ehf_part_count[1] = 0;
+    if (base >= 0)
+        ehf_part_frame(1, e, base);
+    ehf_part_frame(0, e, frame);
+
+    /* back to where it was, by the same way: to the target first, then on */
+    e->target = target;
+    ehf_inst_reset(e, e->file, 0);
+    if (now < frames && now >= target)
+        ehf_set_frame(e, now);
+    e->wait = wait;
+
+    if (ehf_part_count[0] > EHF_PARTS || ehf_part_count[1] > EHF_PARTS)
+        return 0;
+    for (i = 0; i < ehf_part_count[0]; i++) {
+        for (k = 0; k < ehf_part_count[1]; k++) {
+            if (ehf_part_same(&ehf_parts[0][i], &ehf_parts[1][k]))
+                break;
+        }
+        if (k == ehf_part_count[1])
+            ehf_part_bounds(&ehf_parts[0][i], lo, hi);
+    }
+    if (hi[0] <= lo[0] || hi[1] <= lo[1])
+        return 0;
+    box[0] = (int)(lo[0] < 0.0f ? lo[0] - 0.999f : lo[0]);
+    box[1] = (int)(lo[1] < 0.0f ? lo[1] - 0.999f : lo[1]);
+    box[2] = (int)(hi[0] + 0.999f) - box[0];
+    box[3] = (int)(hi[1] + 0.999f) - box[1];
+    return 1;
+}
+#endif
