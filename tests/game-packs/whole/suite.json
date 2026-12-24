@@ -1,0 +1,9 @@
+{
+  "game": true,
+  "sources": ["src/BOOT/card_db.c", "src/BOOT/card_groups.c", "src/BOOT/inv.c", "src/libshop/shop_packs.c", "src/libshop/shop_open.c", "src/libshop/shop_state.c", "src/libshop/shop_main.c",
+              "src/libshop/shop_parts.c", "src/libshop/shop_gfx.c", "src/libpassword/states.c", "src/libpassword/keypad.c", "platform/pc/cards.c", "platform/pc/packs.c", "platform/pc/pointer.c"],
+  "tests": ["play.c"],
+  "flags": ["-std=gnu99", "-fgnu89-inline", "-w", "-fno-builtin", "-Itests/game-cards/shim"],
+  "quiet": ["mat4_*", "vec3_*", "vec4_*", "quat_*", "mat3_*", "se_play", "bgm_*", "shop_clerk_*", "shop_msg*", "heap_set_level", "free",
+            "cip_read_card", "res_get", "table_get_entry", "wcscpy", "wsprintf", "wtext_strip_tags", "ehf_set_anim"]
+}

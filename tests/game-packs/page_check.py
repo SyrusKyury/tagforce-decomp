@@ -15,6 +15,8 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "duel/release/browser-solo"))
 import cards_check  # noqa: E402
 import cdp_check  # noqa: E402
+sys.path.insert(0, str(HERE))
+import test_whole as whole  # noqa: E402
 
 
 def packs(page, tmp):
@@ -105,24 +107,63 @@ def packs(page, tmp):
     wait("document.getElementById('pack').hidden")
 
     page.cdp.call("Browser.setDownloadBehavior", behavior="allow", downloadPath=str(tmp))
-    files = {}
-    for name in ("volpi", "orso", "My cards"):
-        ev(f"[...document.querySelectorAll('#patches button')].find(b => b.getAttribute('aria-label') === 'Download {name}').click()")
-        out = Path(tmp) / f"{name}.zip"
-        for _ in range(50):
-            if any(f.stat().st_size for f in Path(tmp).glob(f"{name}*.zip") if f.stat().st_mtime > time.time() - 5):
-                break
-            time.sleep(0.1)
-        time.sleep(0.3)
-        out = max(Path(tmp).glob(f"{name}*.zip"), key=lambda f: f.stat().st_mtime)
-        with zipfile.ZipFile(out) as z:
-            files.update({f"{name}/{n}": z.read(n).decode() for n in z.namelist() if n.endswith(".toml")})
+
+    def download(*names):
+        """The texts of the .zip files that the page gives for these patches."""
+        files = {}
+        for name in names:
+            for old in Path(tmp).glob("*.zip"):
+                old.unlink()
+            ev(f"[...document.querySelectorAll('#patches button')].find(b => b.getAttribute('aria-label') === 'Download {name}').click()")
+            for _ in range(100):
+                ready = [f for f in Path(tmp).glob("*.zip") if f.stat().st_size and zipfile.is_zipfile(f)]
+                if ready:
+                    break
+                time.sleep(0.1)
+            page.expect(f"{name} is downloaded", len(ready) == 1)
+            with zipfile.ZipFile(ready[0]) as z:
+                files.update({f"{name}/{n}": z.read(n).decode() for n in z.namelist() if n.endswith(".toml")})
+        return files
+
+    files = download("volpi", "orso", "My cards")
     page.expect("the pack is in the patch of what is made here, the cards stay in theirs", sorted(files) == ["My cards/packs/bosco/pack.toml", "orso/orso/card.toml", "volpi/lupo/card.toml", "volpi/volpe/card.toml"], str(sorted(files)))
     page.expect("the card that was taken out has no pack", "distribution" not in files["volpi/lupo/card.toml"] and 'pack = "custom.bosco"' in files["volpi/volpe/card.toml"], files["volpi/lupo/card.toml"])
     if shutil.which("node"):
         made = subprocess.run(["node", str(HERE / "packs.js"), str(Path(tmp) / "packs.bin")], input=json.dumps({"files": files, "slots": {"me.volpe": 3, "me.orso": 5}}), capture_output=True, text=True)
         said = json.loads(made.stdout or "{}")
         page.expect("the page of the game takes it", said.get("in") == ["Bosco ☆"] and said["out"] == said["notes"] == said["refused"] == [] and (Path(tmp) / "packs.bin").stat().st_size > 44, made.stdout + made.stderr)
+
+    # ---- the same files in the game: bought, opened, and a password typed (F434-W03-D)
+    page.pick(archive("gufo.zip", {"gufo/card.toml": monster("me.gufo", "Gufo", 1400)}))
+    wait("document.getElementById('cards').textContent.includes('Gufo')")
+    ev("[...document.querySelectorAll('#cards button')].find(b => b.getAttribute('aria-label') === 'Edit Gufo').click()")
+    wait("!document.getElementById('editor').hidden")
+    ev("(() => { const e = document.getElementById('e-obtain'); e.value = 'found'; e.dispatchEvent(new Event('change', {bubbles: true})); })()")
+    click("#e-password-new")
+    password = by_id("e-password")
+    click("#editor button[type=submit]")
+    wait("document.getElementById('editor').hidden")
+    click("#new-pack")
+    fill("p-name", "Notte")
+    add("gufo")
+    add("4010")
+    add("4012")
+    fill("p-slots", 3)
+    click(save)
+    wait("document.getElementById('pack').hidden")
+    made = download("gufo", "My cards")
+    why_not = whole.missing()
+    if why_not:
+        page.expect("the whole way needs its tools here: " + why_not, not whole.NEEDED)
+        print("  NOT RUN the whole way into the game: " + why_not)
+    else:
+        page.expect("the editor's password has 8 digits", len(password) == 8 and password.isdigit(), password)
+        wrong = whole.way_of_the_editor(made, "me.gufo", "Notte", password)
+        page.expect("a pack and a password of the editor work in the game's shop and machine", wrong == "", wrong)
+    ev("[...document.querySelectorAll('#packs button')].find(b => b.getAttribute('aria-label') === 'Edit Notte').click()")
+    click("#p-delete")
+    click("#p-delete")
+    wait("document.querySelectorAll('#packs li').length === 1")
 
     # ---- what happens to a pack when its cards go, and deleting it
     ev("(() => { const b = [...document.querySelectorAll('#patches li')].find(l => l.textContent.includes('volpi')).querySelector('input'); b.click(); })()")
