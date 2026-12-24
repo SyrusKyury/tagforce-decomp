@@ -1,0 +1,220 @@
+{
+  "game": true,
+  "sources": [
+    "src/libcardalbum/ca_draw.c",
+    "src/libcardalbum/ca_input.c",
+    "src/libcardalbum/ca_index.c",
+    "src/libcardalbum/ca_list.c",
+    "src/liblimitlist/ll_screen.c",
+    "src/liblimitlist/ll_list.c",
+    "src/liblimitlist/ll_scroll.c",
+    "src/librecipe_viewer/rv_main.c",
+    "src/librecipe_viewer/rv_screen.c",
+    "src/librecipe_viewer/rv_list.c",
+    "src/librecipe_viewer/rv_menu.c",
+    "src/librecipe_viewer/rv_draw.c",
+    "platform/pc/pointer.c"
+  ],
+  "tests": [
+    "game.c",
+    "test_screens.c",
+    "test_album.c",
+    "test_limits.c",
+    "test_recipes.c"
+  ],
+  "quiet": [
+    "dl_*",
+    "draw_*",
+    "gim_*",
+    "font_*",
+    "ehf_draw",
+    "gfx_*",
+    "bgm_*",
+    "fade_*",
+    "snd_*",
+    "ll_draw_*",
+    "menu_draw*"
+  ],
+  "mutants": [
+    {
+      "name": "album: hovering opens a card",
+      "file": "src/libcardalbum/ca_input.c",
+      "replace": "    if (click) {\n        ca_mouse_pad",
+      "with": "    {\n        ca_mouse_pad"
+    },
+    {
+      "name": "album: a cell without a page",
+      "file": "src/libcardalbum/ca_input.c",
+      "replace": "if (ca_page_find(at % 6 < 3 ? 3 : 4) == 0)",
+      "with": "if (0)"
+    },
+    {
+      "name": "album: turning past the end",
+      "file": "src/libcardalbum/ca_input.c",
+      "replace": "if (ca_page_find(at == CA_PART_BACK ? 3 : 4) == 0) {",
+      "with": "if (0) {"
+    },
+    {
+      "name": "album: an empty cell looks like a card",
+      "file": "src/libcardalbum/ca_input.c",
+      "replace": "if (at < CA_PART_BACK && (unsigned short)ca_cur_card() == 0)",
+      "with": "if (0)"
+    },
+    {
+      "name": "album: the wheel turns the other way",
+      "file": "src/libcardalbum/ca_input.c",
+      "replace": "wheel > 0 ? 0x100 : 0x200",
+      "with": "wheel > 0 ? 0x200 : 0x100"
+    },
+    {
+      "name": "album: the wheel turns the page over the text",
+      "file": "src/libcardalbum/ca_input.c",
+      "replace": "if (at == CA_PART_PANEL)\n            return -wheel * 0x400;",
+      "with": "if (0)\n            return 0;"
+    },
+    {
+      "name": "album: an entry of the menu stays pressed",
+      "file": "src/libcardalbum/ca_input.c",
+      "replace": "            ca_skipmenu_anim(7);\n        ca.cur = cur;",
+      "with": "            ;\n        ca.cur = cur;"
+    },
+    {
+      "name": "album: a jump ignores the click",
+      "file": "src/libcardalbum/ca_input.c",
+      "replace": "if (host_pointer_advance())",
+      "with": "if (0)"
+    },
+    {
+      "name": "album: cards half a card lower",
+      "file": "src/libcardalbum/ca_draw.c",
+      "replace": "ca_hand_cells[i].y - 11",
+      "with": "ca_hand_cells[i].y + 16"
+    },
+    {
+      "name": "album: the edges of the book do nothing",
+      "file": "src/libcardalbum/ca_draw.c",
+      "replace": "CA_PART_FORWARD, 456, 26",
+      "with": "CA_PART_FORWARD, 556, 26"
+    },
+    {
+      "name": "letters: hovering chooses",
+      "file": "src/libcardalbum/ca_index.c",
+      "replace": "    if (!click)\n        return pad;\n    with_mouse",
+      "with": "    with_mouse"
+    },
+    {
+      "name": "letters: a letter without cards looks open",
+      "file": "src/libcardalbum/ca_index.c",
+      "replace": "extra || ca_index.has[ca_index.layout[at]] ?",
+      "with": "1 ?"
+    },
+    {
+      "name": "letters: the empty cell",
+      "file": "src/libcardalbum/ca_index.c",
+      "replace": "if (letter != 0xFF)",
+      "with": "if (1)"
+    },
+    {
+      "name": "limit list: hovering opens a card",
+      "file": "src/liblimitlist/ll_list.c",
+      "replace": "    if (!click)\n        return pad;\n    with_mouse",
+      "with": "    with_mouse"
+    },
+    {
+      "name": "limit list: a page of names has six rows",
+      "file": "src/liblimitlist/ll_list.c",
+      "replace": ": count - 7;",
+      "with": ": count - 6;"
+    },
+    {
+      "name": "limit list: the pictures scroll by one",
+      "file": "src/liblimitlist/ll_list.c",
+      "replace": "wheel * line",
+      "with": "wheel"
+    },
+    {
+      "name": "limit list: the bar follows without a press",
+      "file": "src/liblimitlist/ll_list.c",
+      "replace": "(host_pointer()->held & HOST_POINTER_LEFT) && ",
+      "with": ""
+    },
+    {
+      "name": "limit list: tabs swapped",
+      "file": "src/liblimitlist/ll_list.c",
+      "replace": "(t + 1) % 3 ? 0x200 : 0x100",
+      "with": "(t + 1) % 3 ? 0x100 : 0x200"
+    },
+    {
+      "name": "limit list: the open tab does nothing",
+      "file": "src/liblimitlist/ll_list.c",
+      "replace": "with_mouse.b.trig |= 1;",
+      "with": ";"
+    },
+    {
+      "name": "limit list: the wheel scrolls the text everywhere",
+      "file": "src/liblimitlist/ll_scroll.c",
+      "replace": "host_pointer_in(0, 0, 146, 272)",
+      "with": "1"
+    },
+    {
+      "name": "limit list: cards behind the menu",
+      "file": "src/liblimitlist/ll_screen.c",
+      "replace": "        if (ll.state == 2)\n            host_pointer_zone(LL_PARTS, LL_PART_CARD + k",
+      "with": "        if (1)\n            host_pointer_zone(LL_PARTS, LL_PART_CARD + k"
+    },
+    {
+      "name": "recipes: hovering selects a deck",
+      "file": "src/librecipe_viewer/rv_list.c",
+      "replace": "    } else if (!click) {\n        return;\n",
+      "with": "    } else if (0) {\n        return;\n"
+    },
+    {
+      "name": "recipes: the first click opens the menu",
+      "file": "src/librecipe_viewer/rv_list.c",
+      "replace": "        se_play(0x6212);\n        return;\n    }\n    if (click)",
+      "with": "        se_play(0x6212);\n    }\n    if (click)"
+    },
+    {
+      "name": "recipes: scrolling changes the deck",
+      "file": "src/librecipe_viewer/rv_list.c",
+      "replace": "cursor = deck - top;",
+      "with": "cursor = p->cursor;"
+    },
+    {
+      "name": "recipes: a deck that left the screen stays shown",
+      "file": "src/librecipe_viewer/rv_list.c",
+      "replace": "if (p->top + p->cursor != deck)",
+      "with": "if (0)"
+    },
+    {
+      "name": "recipes: hovering opens a card",
+      "file": "src/librecipe_viewer/rv_list.c",
+      "replace": "    if (click)\n        rv_mouse_pad",
+      "with": "    if (1)\n        rv_mouse_pad"
+    },
+    {
+      "name": "recipes: a short list scrolls",
+      "file": "src/librecipe_viewer/rv_list.c",
+      "replace": "    if (top < 0)\n        top = 0;\n    if (top == p->top)",
+      "with": "    if (top == p->top)"
+    },
+    {
+      "name": "recipes: the wheel scrolls the text everywhere",
+      "file": "src/librecipe_viewer/rv_draw.c",
+      "replace": "host_pointer_in(0, 0, 146, 272)",
+      "with": "1"
+    },
+    {
+      "name": "recipes: the card under the cursor is lost",
+      "file": "src/librecipe_viewer/rv_screen.c",
+      "replace": "if (sel && RV_LISTENS)",
+      "with": "if (0)"
+    },
+    {
+      "name": "recipes: a tab without decks",
+      "file": "src/librecipe_viewer/rv_screen.c",
+      "replace": "rv.n_ext > 0 ? 3 : 2",
+      "with": "3"
+    }
+  ]
+}

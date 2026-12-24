@@ -3,6 +3,12 @@
 /* 2D part of the screen and the per-frame draw export: background, title bar with the completion
    percentage, the skip menu with the page number, the pointing hand over the cursor and the digits. */
 #include "libcardalbum.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define CA_PARTS HOST_ZONE('c', 'a', 'l')
+/* a card and an entry of the bottom menu have their number added */
+enum { CA_PART_CARD, CA_PART_BACK = 20, CA_PART_FORWARD, CA_PART_MENU = 30, CA_PART_NUMBER = 40, CA_PART_PANEL };
+#endif
 
 typedef struct CaPoint {       /* screen position of the hand (stored as two ints) */
     unsigned short x, pad0;
@@ -38,6 +44,9 @@ unsigned int *ca_draw_footer(unsigned int *list);
 unsigned int *ca_draw_number(unsigned int *list, int x, short y, int n, int step);
 unsigned int *ca_index_draw(unsigned int *list);
 CaPage *ca_cur_page(void);
+#ifndef __MWERKS__
+static void ca_draw_places(void);
+#endif
 
 /* `switch (state) { case K: return; }` no lugar do `state != K &&`: o return de case é alvo de desvio e faz o mwcc
    manter as cópias mortas depois de cada `b`, como o original (docs/matching.md, rodada 19) */
@@ -84,6 +93,10 @@ void cardalbum_draw(void)
             list = dl_disable(list, 1);
             list = ca_draw_header(list);
             list = ca_draw_footer(list);
+#ifndef __MWERKS__
+            if (ca.state == 3)
+                ca_draw_places();
+#endif
             if (ca.state == 3)
                 list = ca_draw_hand(list);
             list = cardlist_build(list, &ca.panel);
@@ -135,6 +148,25 @@ CaPoint ca_hand_cells[18] = {
     { 352, 0, 171, 0 }, { 397, 0, 171, 0 }, { 442, 0, 171, 0 },
 };
 unsigned short ca_hand_menu[6] = { 173, 212, 251, 369, 408, 447 };
+
+#ifndef __MWERKS__
+/* Where the mouse finds things. The hand points a little above the middle of a card; the width of a card is the distance of two hands. */
+static void ca_draw_places(void)
+{
+    int i;
+
+    host_pointer_zone(CA_PARTS, CA_PART_PANEL, 0, 0, 146, 272);
+    host_pointer_zone(CA_PARTS, CA_PART_BACK, 146, 26, 24, 214);
+    host_pointer_zone(CA_PARTS, CA_PART_FORWARD, 456, 26, 24, 214);
+    host_pointer_zone(CA_PARTS, CA_PART_BACK, 146, 214, 44, 26);
+    host_pointer_zone(CA_PARTS, CA_PART_FORWARD, 430, 214, 50, 26);
+    for (i = 0; i < 18; i++)
+        host_pointer_zone(CA_PARTS, CA_PART_CARD + i, ca_hand_cells[i].x - 17, ca_hand_cells[i].y - 11, 42, 55);
+    for (i = 0; i < 6; i++)
+        host_pointer_zone(CA_PARTS, CA_PART_MENU + i, ca_hand_menu[i] - 18, 240, 39, 32);
+    host_pointer_zone(CA_PARTS, CA_PART_NUMBER, 274, 240, 74, 32);
+}
+#endif
 
 /* the pointing hand, tapping (frames 1 every other 4 frames) */
 unsigned int *ca_draw_hand(unsigned int *list)

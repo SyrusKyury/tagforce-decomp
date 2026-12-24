@@ -4,6 +4,12 @@
    the list rows (kind banner, picture, name, icons, ATK/DEF and the deck/partner/owned counters)
    or the picture grid, the cursor frame, menus and the fade. */
 #include "liblimitlist.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define LL_PARTS HOST_ZONE('l', 'l', 's')
+/* a card (0 = first on the screen) and a list have their number added */
+enum { LL_PART_CARD, LL_PART_TAB = 100, LL_PART_BAR = 110, LL_PART_TITLE };
+#endif
 #include "card_db.h"
 
 typedef struct LlCounter {     /* see ll_draw.c */
@@ -174,8 +180,18 @@ void *ll_draw_tabs(void *dl)
         if (i == ll.tab)
             y -= 2;
         dl = ll_draw_number(dl, x, y, ll.count[i], 8, 3, 0);
+#ifndef __MWERKS__
+        if (ll.state == 2)
+            host_pointer_zone(LL_PARTS, LL_PART_TAB + i, x - 106, 23, 110, 18);         /* the number ends at the right end of its tab */
+#endif
     }
     dl = dl_disable(dl, 2);
+#ifndef __MWERKS__
+    if (ll.state == 2) {
+        host_pointer_zone(LL_PARTS, LL_PART_TITLE, 148, 0, 332, 23);
+        host_pointer_zone(LL_PARTS, LL_PART_BAR, 467, 50, 13, 192);
+    }
+#endif
     page = 7;
     if (ll.grid == 1)
         page = 66;
@@ -224,6 +240,10 @@ void *ll_draw_list(void *dl)
     if (i + 7 >= ll.count[t])
         n = ll.count[t] - i;
     for (k = 0; k < n; k++) {
+#ifndef __MWERKS__
+        if (ll.state == 2)
+            host_pointer_zone(LL_PARTS, LL_PART_CARD + k, 151, y, 316, 30);
+#endif
         dl = ll_draw_row(dl, 151, y, ll_entry_at((LimitList *)(char *)&ll, t, i));
         i++;
         y += 30;
@@ -250,6 +270,10 @@ void *ll_draw_grid(void *dl)
         col = 0;
         do {
             LlEntry *e = ll_entry_at((LimitList *)(char *)&ll, t, i);
+#ifndef __MWERKS__
+            if (ll.state == 2)
+                host_pointer_zone(LL_PARTS, LL_PART_CARD + row * 11 + col, x - 3, y - 2, 28, 34);
+#endif
             if (e)
                 dl = ll_draw_card(dl, x, y, 1, 0xFFFFFFFF, e, llres_get(0x8001), llres_get(0x8002),
                                   llres_get(0x8032));
