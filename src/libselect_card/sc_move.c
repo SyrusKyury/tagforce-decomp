@@ -282,6 +282,22 @@ int sc_cancel_request(void)
     return 1;
 }
 
+#ifndef __MWERKS__
+/* The mouse moves the cursor's card to the other list, there is only one (`to`, or -1 without a drag). The limits and the messages are
+   those of the accept button. 1 when the card goes, or a message says why not. */
+int sc_mouse_move(int to, int x, int y)
+{
+    if (!sc_cancel_request())
+        return scv.popup != 0;
+    if (to >= 0) {                     /* it flies from where it was dropped */
+        sc_flight->from[0] = sc_flight->x = x;
+        sc_flight->from[1] = sc_flight->y = y;
+    }
+    se_play(0x6213);
+    return 1;
+}
+#endif
+
 /* pane of a list; the enum type is what keeps the 0/1 if/else as a branch (an int becomes slti/xori) */
 typedef enum ScSide { SC_SIDE_LEFT, SC_SIDE_RIGHT } ScSide;
 

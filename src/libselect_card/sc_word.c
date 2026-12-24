@@ -5,6 +5,9 @@
    bar and the matches become the pane's list. */
 #include "libselect_card.h"
 #include "menu.h"
+#ifndef __MWERKS__
+#include "host_pointer_deck.h"
+#endif
 
 typedef struct ScWordWin {             /* sc_word 0x0881B9A0, 0x54 bytes */
     unsigned short step;               /* 0 edit, 1 history, 2 accept, 3 closing, 4 searching */
@@ -93,6 +96,15 @@ void sc_input_result(void)
     int c;
     int r;
 
+#ifndef __MWERKS__
+    if (sc_word->step < 2) {
+        int step = sc_word->step, focus = sc_word->focus;
+
+        pad = host_deck_word(m, hist, &step, &focus, pad);
+        sc_word->step = step;
+        sc_word->focus = focus;
+    }
+#endif
     switch (sc_word->step) {
     case 0:
         if (pad->b.trig & region_pick_value(0)) {
