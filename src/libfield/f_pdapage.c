@@ -5,6 +5,12 @@
    options, the page titles, the calendar of the month, the mail list and an open mail; plus the
    frame, cursor, gauge and number pieces they share. */
 #include "libfield.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define PDA_PARTS HOST_ZONE('p', 'd', 'a')
+/* a row (page, mail or option), a month and a day cell have their number added */
+enum { PDA_ROW, PDA_MONTH = 20, PDA_DAY = 40, PDA_BAR = 100 };
+#endif
 
 unsigned char fpda_opt_max(int row);
 void *fpda_option_msgs(int i);
@@ -321,6 +327,9 @@ void *pda_draw_options(void *list, int x, int y)
         tx = x + 9;
         if (cfg_get_language() != 0 && i == 2)
             continue;
+#ifndef __MWERKS__
+        host_pointer_zone(PDA_PARTS, PDA_ROW + i, x + 3, y + rows[i], 0xD8, 0x13);
+#endif
         if (i == field_pda->cursor)
             font_set_color(0xFFFFFFFF);
         else
@@ -392,6 +401,10 @@ void *pda_draw_tabs(void *list, int x, int y, int n)
     list = func_0881FBCC(list, x, y, title);
     for (i = last; i >= 0; i--) {
         py = y + 0x11 + i * 0x20;
+#ifndef __MWERKS__
+        if (!sliding)
+            host_pointer_zone(PDA_PARTS, PDA_ROW + i, x + 3, py, 0xD8, 0x20);
+#endif
         hl = 0;
         sel = 0;
         alpha = 0xFF;
@@ -448,6 +461,9 @@ void *pda_draw_calendar(void *list, int x, int y)
         if (row != field_pda->month)
             u += 0x38;
         list = draw_sprite(list, x + 3 + row * 0x36, y + 0x12, 0, u, v, 0, 0);
+#ifndef __MWERKS__
+        host_pointer_zone(PDA_PARTS, PDA_MONTH + row, x + 3 + row * 0x36, y + 0x12, 0x36, 0x14);
+#endif
     }
     list = draw_set_offsets(list, 0x1C, 0x0E, 0x1C, 0x0E);
     list = draw_sprite(list, x + 0x0A, y + 0x25, 0, 0x67, 0x3D, 0, 0);
@@ -456,6 +472,10 @@ void *pda_draw_calendar(void *list, int x, int y)
     for (row = 0; row < 6; row++) {
         for (col = 0; col < 7; col++) {
             day = fpda_cal_day(field_pda->month, row, col);
+#ifndef __MWERKS__
+            if (day > 0)
+                host_pointer_zone(PDA_PARTS, PDA_DAY + row * 7 + col, x + 0x0A + col * 0x1D, y + 0x33 + row * 0x1B, 0x1D, 0x1B);
+#endif
             list = pda_draw_day(list, PDA_XY(x + 0x0A + col * 0x1D, y + 0x33 + row * 0x1B), col,
                                 field_pda->month == field_pda->today_month && day == field_pda->today, day);
         }
@@ -541,9 +561,15 @@ void *pda_draw_mail_list(void *list, int x, int y)
             if (i == field_pda->sel)
                 sel = 1;
             m = &field_pda->mails[n];
+#ifndef __MWERKS__
+            host_pointer_zone(PDA_PARTS, PDA_ROW + i, x + 3, ty, 0xCA, 0x31);
+#endif
         }
         list = pda_draw_mail_item(list, x + 3, ty, m, sel);
     }
+#ifndef __MWERKS__
+    host_pointer_zone(PDA_PARTS, PDA_BAR, x + 0xCE, y + 0x1D, 0x0E, 0xDF);
+#endif
     list = pda_draw_scrollbar(list, x + 0xCF, y + 0x1D, 0xDF, field_pda->top, 5, field_pda->count);
     if (field_pda->count > 0)
         list = pda_draw_cursor(list, x + 3, y + 0x12 + field_pda->sel * 0x31, 0xCA, 0x30);

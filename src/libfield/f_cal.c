@@ -4,6 +4,12 @@
    the per-state input and the frame, title bar and month tabs of the page. The pages themselves
    are drawn by the code that follows (0x0881FFEC on). */
 #include "libfield.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define PDA_PARTS HOST_ZONE('p', 'd', 'a')
+/* a row (page, mail or option), a month and a day cell have their number added */
+enum { PDA_ROW, PDA_MONTH = 20, PDA_DAY = 40, PDA_BAR = 100 };
+#endif
 
 void *gim_set_texture(void *list, void *gim);
 void *dl_ambient_color(void *list, unsigned int color);
@@ -168,7 +174,11 @@ int fcal_update(void)
         fpda_reader_update();
         break;
     case 4:
+#ifndef __MWERKS__
+        if ((pad_get()->b.trig & 0x6000) || host_pointer_advance()) {
+#else
         if (pad_get()->b.trig & 0x6000) {
+#endif
             se_play(0x6214);
             field_pda->state = 2;
         }
@@ -438,6 +448,10 @@ void *fcal_draw_tabs(void *list, int x, int y, int step)
     for (i = last; i >= 0; i--) {
         ty = y + 0x11 + i * 32;
         alpha = 0xFF;
+#ifndef __MWERKS__
+        if (!unfolding)
+            host_pointer_zone(PDA_PARTS, PDA_ROW + i, x + 3, ty, 0xD8, 0x20);
+#endif
         lit = 0;
         cur = 0;
         if (!unfolding && field_pda->tab == i) {

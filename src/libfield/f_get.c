@@ -3,6 +3,9 @@
 /* "You got ..." messages of the map (field_get): an item with its icon, or a card that spins into
    view in 3D (its face rendered into VRAM by a model hook) and can be opened in the card viewer. */
 #include "libfield.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#endif
 
 void *fld_cip_get(void);
 void fmsg_lock(int on);
@@ -284,7 +287,12 @@ void fget_card_update(void)
                 fmsg_close();
             g->done = 1;
         }
+#ifndef __MWERKS__
+        host_pointer_own(HOST_POINTER_RIGHT);          /* the right button shows the card, as in a duel */
+        if ((pad_get()->b.trig & 0x1000) || host_pointer_take(HOST_POINTER_RIGHT)) {
+#else
         if (pad_get()->b.trig & 0x1000) {
+#endif
             fade_start_in(1, 0xFF000000, 16);
             g->step = 3;
             fmsg_lock(1);

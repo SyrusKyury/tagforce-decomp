@@ -4,6 +4,12 @@
    bar and its arrows, a mail of the list and its header, the gauge of a mail and the input of the top
    bar (L/R change the page). */
 #include "libfield.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define PDA_PARTS HOST_ZONE('p', 'd', 'a')
+/* a row (page, mail or option), a month and a day cell have their number added */
+enum { PDA_ROW, PDA_MONTH = 20, PDA_DAY = 40, PDA_BAR = 100 };
+#endif
 #include "allegrex.h"
 
 unsigned char fpda_cal_cell(unsigned char month, unsigned char day);
@@ -375,6 +381,29 @@ void *pda_draw_mail_mask(void *list, int x, int y)
 }
 
 /* top bar: cancel leaves, confirm opens the page after a short wait, L/R pick the page */
+#ifndef __MWERKS__
+static PadState *pda_menu_mouse(PadState *pad)
+{
+    static PadState with_mouse;
+    int at = host_pointer_zone_at(PDA_PARTS), click;
+
+    if (at < 0)
+        return pad;
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    click = host_pointer_take(HOST_POINTER_LEFT);
+    if (at != field_pda->tab && (click || host_pointer()->moved)) {
+        field_pda->tab = at;
+        if (!click)
+            se_play(0x6212);
+    }
+    if (!click)
+        return pad;
+    with_mouse = *pad;
+    with_mouse.b.trig |= region_pick_value(0);
+    return &with_mouse;
+}
+#endif
+
 int pda_input_menu(void)
 {
     PadState *pad = pad_get();
@@ -402,6 +431,9 @@ int pda_input_menu(void)
         }
         return 0;
     }
+#ifndef __MWERKS__
+    pad = pda_menu_mouse(pad);
+#endif
     if (pad->b.trig & (region_pick_value(1) | 0x8000)) {
         field_pda->state = 11;
         se_play(0x6263);

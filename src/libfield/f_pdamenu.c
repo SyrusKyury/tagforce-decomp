@@ -4,6 +4,12 @@
    event log with its scrolling voiced reader, the calendar, the files of the PDA pack and the 3D cover
    drawn behind the pages. */
 #include "libfield.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define PDA_PARTS HOST_ZONE('p', 'd', 'a')
+/* a row (page, mail or option), a month and a day cell have their number added */
+enum { PDA_ROW, PDA_MONTH = 20, PDA_DAY = 40, PDA_BAR = 100 };
+#endif
 
 int cfg_is_mode1(void);
 unsigned int cfg_get_byte0_bits4_5(void);
@@ -74,6 +80,135 @@ unsigned char fpda_opt_max(int i)
     return field_pda_opt_max[i];
 }
 
+#ifndef __MWERKS__
+/* The options: hovering chooses a row, a click sets the switch or the gauge under it, or the next or previous value beside the text; the
+   wheel changes the value. The right button keeps the options and leaves, as it does in the options of the title. Returns the change of
+   the value by one step. */
+static int options_mouse(PadState *pad)
+{
+    int at = host_pointer_zone_at(PDA_PARTS), wheel = host_pointer()->wheel, x, y, w, h, press, value, set;
+
+    host_pointer_own(HOST_POINTER_RIGHT);
+    if (host_pointer_take(HOST_POINTER_RIGHT))
+        pad->b.trig |= region_pick_value(0);
+    if (at < 0 || !host_pointer_zone_place(PDA_PARTS, at, &x, &y, &w, &h))
+        return 0;
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    press = host_pointer_take(HOST_POINTER_LEFT);
+    if (at != field_pda->cursor) {
+        if (!press && wheel == 0 && (!host_pointer()->moved || (host_pointer()->held & HOST_POINTER_LEFT)))
+            return 0;                  /* a gauge that is dragged keeps its row */
+        field_pda->cursor = at;
+        menu_reset(&field_pda->menu);
+        fpda_options_menu();
+        if (!press && wheel == 0)
+            se_play(0x6212);
+    }
+    if (wheel != 0 && host_pointer_take(HOST_POINTER_WHEEL))
+        return wheel > 0 ? 1 : -1;
+    x = host_pointer()->x - x + 3;     /* from the left end of the page */
+    value = field_pda->opt[at];
+    switch (at) {
+    case 1:
+    case 5:
+        return !press || x < 0x88 ? 0 : x < 0xB0 ? -1 : 1;
+    case 2:
+    case 3:
+    case 4:
+        if (!(press || (host_pointer()->held & HOST_POINTER_LEFT)) || x < 94 || x >= 100 + 15 * 7 + 6)
+            return 0;
+        set = x < 100 ? 0 : (x - 100) / 7 + 1;
+        if (set > 15)
+            set = 15;
+        if (set == value)
+            return 0;
+        field_pda->opt[at] = set > value ? set - 1 : set + 1;      /* the last step follows in the caller, which also sets the volume */
+        return set > value ? 1 : -1;
+    default:
+        set = x >= 0x90 + 0x22;
+        return !press || x < 0x88 || set == (value != 0) ? 0 : set ? 1 : -1;
+    }
+}
+
+/* The two choices of a page: hovering selects, a click is the accept button. */
+static void choice_mouse(PadState *pad)
+{
+    int at = host_pointer_zone_at(PDA_PARTS), click;
+
+    if (at < 0)
+        return;
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    click = host_pointer_take(HOST_POINTER_LEFT);
+    if (at != field_pda->cursor && (click || host_pointer()->moved)) {
+        field_pda->cursor = at;
+        if (!click)
+            se_play(0x6212);
+    }
+    if (click)
+        pad->b.trig |= region_pick_value(0);
+}
+
+static void mails_show_from(int top)
+{
+    int last = field_pda->count > 5 ? field_pda->count - 5 : 0;
+
+    top = top < 0 ? 0 : top > last ? last : top;
+    if (top != field_pda->top) {
+        field_pda->top = top;
+        se_play(0x6212);
+    }
+}
+
+/* The mails: hovering selects, a click opens, the wheel and the bar scroll. */
+static void mails_mouse(PadState *pad)
+{
+    int at = host_pointer_zone_at(PDA_PARTS), wheel = host_pointer()->wheel, click, x, y, w, h;
+
+    if (at < 0)
+        return;
+    if (wheel != 0 && host_pointer_take(HOST_POINTER_WHEEL)) {
+        mails_show_from(field_pda->top - wheel);
+        return;
+    }
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    if (at != PDA_BAR) {
+        click = host_pointer_take(HOST_POINTER_LEFT);
+        if (at != field_pda->sel && (click || host_pointer()->moved)) {
+            field_pda->sel = at;
+            if (!click)
+                se_play(0x6212);
+        }
+        if (click)
+            pad->b.trig |= region_pick_value(0);
+        return;
+    }
+    if ((host_pointer()->held & HOST_POINTER_LEFT) && host_pointer_zone_place(PDA_PARTS, PDA_BAR, &x, &y, &w, &h))
+        mails_show_from((host_pointer()->y - y) * (field_pda->count - 5) / (h - 1));
+}
+
+/* The calendar: a day follows the pointer, a click on a month or the wheel changes the month. */
+static void calendar_mouse(PadState *pad)
+{
+    int at = host_pointer_zone_at(PDA_PARTS), wheel = host_pointer()->wheel;
+
+    if (at < 0)
+        return;
+    if (wheel != 0 && host_pointer_take(HOST_POINTER_WHEEL)) {
+        if (field_pda->month - wheel >= 0 && field_pda->month - wheel < 4)
+            pad->b.trig |= wheel > 0 ? 0x100 : 0x200;
+    } else if (at < PDA_DAY) {
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+        if (host_pointer_take(HOST_POINTER_LEFT) && at - PDA_MONTH != field_pda->month) {
+            field_pda->month = (at - PDA_MONTH + 3) % 4;           /* one month before: the R button goes on to it */
+            pad->b.trig |= 0x200;
+        }
+    } else if (host_pointer()->moved && at - PDA_DAY != field_pda->day) {
+        field_pda->day = at - PDA_DAY;
+        se_play(0x6212);
+    }
+}
+#endif
+
 /* options page: up/down choose, left/right change, the sound volumes apply at once */
 void fpda_options_update(void)
 {
@@ -81,6 +216,12 @@ void fpda_options_update(void)
     int d = 0;
     short v;
     unsigned char max;
+#ifndef __MWERKS__
+    PadState with_mouse = *pad;
+
+    pad = &with_mouse;
+    d = options_mouse(pad);
+#endif
 
     if (pad->b.rep & 0x10) {
         field_pda->cursor = (field_pda->cursor + 8) % 9;
@@ -224,6 +365,15 @@ int fpda_choice_update(void)
         }
         return 0;
     }
+#ifndef __MWERKS__
+    {
+        static PadState with_mouse;
+
+        with_mouse = *pad;
+        pad = &with_mouse;
+        choice_mouse(pad);
+    }
+#endif
     if (pad->b.trig & region_pick_value(1)) {
         field_pda->state = 2;
         se_play(0x6214);
@@ -251,6 +401,13 @@ void fpda_events_update(void)
 {
     PadState *pad = pad_get();
     int n;
+#ifndef __MWERKS__
+    PadState with_mouse = *pad;
+
+    mails_mouse(&with_mouse);
+    pad = &with_mouse;
+#define pad_get() (&with_mouse)
+#endif
 
     if (pad->b.rep & 0x10) {
         if (field_pda->sel > 0) {
@@ -288,6 +445,10 @@ void fpda_events_update(void)
         }
     }
 }
+
+#ifndef __MWERKS__
+#undef pad_get
+#endif
 
 /* event reader: the text scrolls with the voice (sub 0 wait, 1 playing, 2 free scroll) */
 void fpda_reader_update(void)
@@ -340,7 +501,11 @@ void fpda_reader_update(void)
                 field_pda->read_y -= (unsigned short)(field_pda->lh / (0x2780 / field_pda->speed));
             }
         }
+#ifndef __MWERKS__
+        if ((pad_get()->b.trig & region_pick_value(0)) || host_pointer_advance()) {
+#else
         if (pad_get()->b.trig & region_pick_value(0)) {
+#endif
             field_pda->pos = field_pda->max;
             field_pda->read_y = 0x1500;
             field_pda->frame = field_pda->frames;
@@ -353,7 +518,19 @@ void fpda_reader_update(void)
         pad = pad_get();
         step = field_pda->lh / 6;
 
+#ifndef __MWERKS__
+        if (host_pointer()->wheel != 0) {
+            int pos = field_pda->pos - host_pointer()->wheel * field_pda->lh;
+
+            if (host_pointer_take(HOST_POINTER_WHEEL))
+                field_pda->pos = pos < 0 ? 0 : pos > field_pda->max ? field_pda->max : pos;
+        }
+#endif
+#ifndef __MWERKS__
+        if ((pad->b.trig & region_pick_value(0)) || host_pointer_advance()) {
+#else
         if (pad->b.trig & region_pick_value(0)) {
+#endif
             quit = 1;
         } else if (pad->b.dir & 0x10) {
             if (field_pda->pos <= step)
@@ -457,6 +634,13 @@ void fpda_calendar_update(void)
     int day = field_pda->day;
     int moved = 0;
     int month, first, last, over;
+#ifndef __MWERKS__
+    PadState with_mouse = *pad;
+
+    calendar_mouse(&with_mouse);
+    pad = &with_mouse;
+    day = field_pda->day;
+#endif
 
     if (pad->b.trig & 0x6000) {
         field_pda->state = 2;

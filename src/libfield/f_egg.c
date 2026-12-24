@@ -5,6 +5,9 @@
    stops them; the golden egg, when it comes out, shows the goldegg_pan model and the Effect_04
    effect before the message. */
 #include "libfield.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#endif
 
 typedef struct FeggFrame {
     int unused[2];
@@ -193,7 +196,11 @@ void fegg_roll(void)
     }
     e->frame++;
     pad = pad_get();
+#ifndef __MWERKS__
+    if ((pad->b.trig & region_pick_value(0)) || host_pointer_advance()) {
+#else
     if (pad->b.trig & region_pick_value(0)) {
+#endif
         fld_story_flag(0x6213, 0);
         if (e->item == 0x32) {
             e->hit = 1;
@@ -296,7 +303,11 @@ void fegg_anim(void)
         if (e->count >= 0x5A) {
             fmsg_set_input(1);
             pad = pad_get();
+#ifndef __MWERKS__
+            if ((pad->b.trig & region_pick_value(0)) || host_pointer_advance()) {
+#else
             if (pad->b.trig & region_pick_value(0)) {
+#endif
                 if (e->efs != 0)
                     efs_inst_free(e->efs);
                 e->step++;
