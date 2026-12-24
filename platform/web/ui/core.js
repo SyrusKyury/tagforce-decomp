@@ -230,9 +230,8 @@ TF.start = function (file) {
     onRuntimeInitialized: () => { TF.runtimeUp = true; sent = -1; send(); setPhase('running'); TF.status('running', 'running'); TF.emit('running'); $('view').focus(); },
     onAbort: (w) => { setPhase('aborted'); TF.status('aborted', 'error'); TF.log('abort: ' + w, 'err'); },
     // ?env=NAME=VALUE,NAME=VALUE passes debugging variables (TAGFORCE_*) to the game
-    webEnv: Object.assign({
-      TAGFORCE_RTC: String(BigInt(Date.now()) * 1000n + 62135596800000000n),   // the game seeds rand() from the clock
-    }, Object.fromEntries((new URLSearchParams(location.search).get('env') || '').split(',').filter(Boolean).map((kv) => kv.split('=')))),
+    // No TAGFORCE_RTC here: it stops the clock, and the game takes its random numbers from the clock at every duel and every visit to the shop
+    webEnv: Object.fromEntries((new URLSearchParams(location.search).get('env') || '').split(',').filter(Boolean).map((kv) => kv.split('='))),
     // called by web_disc.c on the first read, with the address of its request; the memory is shared, so the buffer is the game's
     webIoAttach: (addr) => io.postMessage({ attach: true, addr, buffer: Module.HEAPU8.buffer }),
   };
