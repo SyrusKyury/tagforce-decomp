@@ -239,6 +239,29 @@ void hscene_init(int category, void *heap, void *frame_gim, void *texts, void *p
     fade_start(1, 0xFF000000, 16);
 }
 
+#ifndef __MWERKS__
+#include "host_pointer.h"
+/* the captions of the button guide that can be clicked, as numbered in hguide_draw */
+#define GUIDE_SCREEN HOST_ZONE('h', 'g', 'd')
+#define GUIDE_TOPICS 7                 /* opens the category window */
+#define GUIDE_LEAVE 8
+
+/* The pad buttons of the clicked caption. A click beside the category window closes it, as cancel does. */
+static unsigned int help_mouse(HelpScene *h)
+{
+    int at = host_pointer_zone_at(GUIDE_SCREEN);
+
+    if (at >= 0) {
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+        if (host_pointer_take(HOST_POINTER_LEFT))
+            return at == GUIDE_LEAVE ? 8 : 0x1000;
+    } else if (h->focus == 0 && !host_pointer_in(75, 4, 401, 234) && host_pointer_take(HOST_POINTER_LEFT)) {
+        return region_pick_value(1);
+    }
+    return 0;
+}
+#endif
+
 /* 1 when the screen is over */
 int hscene_update(void)
 {
@@ -249,6 +272,10 @@ int hscene_update(void)
     int topic;
     int r;
 
+#ifndef __MWERKS__
+    if (h->state == 1)
+        pad_get()->b.trig |= help_mouse(h);                /* read by the lists and hscene_input in this frame */
+#endif
     help_update();
     hidx_update();
     htext_update();
@@ -608,6 +635,13 @@ void *hguide_draw(void *dl, int index_only)
         w3 = 101;
         break;
     }
+#ifndef __MWERKS__
+    if (help_scene.state == 1) {
+        if (!index_only)
+            host_pointer_zone(GUIDE_SCREEN, GUIDE_TOPICS, dx2 + 213, 240, dx3 - dx2 + 98, 27);
+        host_pointer_zone(GUIDE_SCREEN, GUIDE_LEAVE, dx3 + 313, 240, 160 - dx3, 27);
+    }
+#endif
     menu_layout(&dl, &b->menu);
     dl = dl_ambient_color(dl, 0xFFFFFFFF);
     dl = dl_enable(dl, 9);

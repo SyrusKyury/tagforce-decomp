@@ -1,0 +1,158 @@
+{
+  "game": true,
+  "sources": [
+    "src/libduel_draw/dd_duel_options.c",
+    "src/libduel_draw/dd_help_scene.c",
+    "src/libduel_draw/dd_help_text.c",
+    "src/libduel_draw/dd_help_index.c",
+    "src/libduel_draw/dd_help_window.c",
+    "src/libduel_draw/dd_list_input.c",
+    "platform/pc/pointer.c"
+  ],
+  "tests": [
+    "test_duel_panels.c",
+    "game.c"
+  ],
+  "quiet": [
+    "dl_*",
+    "draw_*",
+    "gim_*",
+    "font_*",
+    "gfx_*",
+    "ui_*"
+  ],
+  "mutants": [
+    {
+      "name": "the right button drops the options",
+      "file": "src/libduel_draw/dd_duel_options.c",
+      "replace": "        with_mouse.b.rep |= region_pick_value(0);\n        return &with_mouse;",
+      "with": "        with_mouse.b.rep |= region_pick_value(1);\n        return &with_mouse;"
+    },
+    {
+      "name": "the right button is cancel",
+      "file": "src/libduel_draw/dd_duel_options.c",
+      "replace": "    host_pointer_own(HOST_POINTER_RIGHT);\n",
+      "with": ""
+    },
+    {
+      "name": "a resting pointer keeps the row",
+      "file": "src/libduel_draw/dd_duel_options.c",
+      "replace": "if (!clicked && !mouse->moved && !wheel)",
+      "with": "if (0)"
+    },
+    {
+      "name": "a volume does not follow",
+      "file": "src/libduel_draw/dd_duel_options.c",
+      "replace": "(clicked || (mouse->held & HOST_POINTER_LEFT))",
+      "with": "clicked"
+    },
+    {
+      "name": "a volume is not heard",
+      "file": "src/libduel_draw/dd_duel_options.c",
+      "replace": "    snd_set_volume(channel[c->cursor - 2], level);\n",
+      "with": ""
+    },
+    {
+      "name": "ON and OFF are swapped",
+      "file": "src/libduel_draw/dd_duel_options.c",
+      "replace": "part == OPT_LEFT)\n        with_mouse.b.rep |= 0x80",
+      "with": "part == OPT_LEFT)\n        with_mouse.b.rep |= 0x20"
+    },
+    {
+      "name": "the wheel turns the other way",
+      "file": "src/libduel_draw/dd_duel_options.c",
+      "replace": "wheel > 0 ? 0x20 : 0x80",
+      "with": "wheel > 0 ? 0x80 : 0x20"
+    },
+    {
+      "name": "the rows of the volumes in Japanese",
+      "file": "src/libduel_draw/dd_duel_options.c",
+      "replace": "row + (cfg_get_language() != 0 ? 2 : 1)",
+      "with": "row + 2"
+    },
+    {
+      "name": "the volumes are swapped",
+      "file": "src/libduel_draw/dd_duel_options.c",
+      "replace": "c->cursor == 3 ? &c->cur.se : &c->cur.voice",
+      "with": "c->cursor == 3 ? &c->cur.voice : &c->cur.se"
+    },
+    {
+      "name": "the page scrolls the other way",
+      "file": "src/libduel_draw/dd_help_text.c",
+      "replace": "h->scroll += wheel * 32;",
+      "with": "h->scroll -= wheel * 32;"
+    },
+    {
+      "name": "the bar is never let go",
+      "file": "src/libduel_draw/dd_help_text.c",
+      "replace": "    if (!(mouse->held & HOST_POINTER_LEFT))\n        drag = 0;\n",
+      "with": ""
+    },
+    {
+      "name": "the bar ends too early",
+      "file": "src/libduel_draw/dd_help_text.c",
+      "replace": "* over / 193",
+      "with": "* over / 250"
+    },
+    {
+      "name": "a short page scrolls",
+      "file": "src/libduel_draw/dd_help_text.c",
+      "replace": "    if (over <= 0)\n        return;\n",
+      "with": ""
+    },
+    {
+      "name": "the captions are swapped",
+      "file": "src/libduel_draw/dd_help_scene.c",
+      "replace": "at == GUIDE_LEAVE ? 8 : 0x1000",
+      "with": "at == GUIDE_LEAVE ? 0x1000 : 8"
+    },
+    {
+      "name": "no click beside the topics",
+      "file": "src/libduel_draw/dd_help_scene.c",
+      "replace": "        return region_pick_value(1);\n",
+      "with": "        return 0;\n"
+    },
+    {
+      "name": "a click on the page leaves the help",
+      "file": "src/libduel_draw/dd_help_scene.c",
+      "replace": "h->focus == 0 && !host",
+      "with": "!host"
+    },
+    {
+      "name": "a click on the topics closes them",
+      "file": "src/libduel_draw/dd_help_scene.c",
+      "replace": "!host_pointer_in(75, 4, 401, 234) &&",
+      "with": ""
+    },
+    {
+      "name": "hovering turns the page",
+      "file": "src/libduel_draw/dd_help_index.c",
+      "replace": "l->no_move = over &&",
+      "with": "l->no_move = 0 &&"
+    },
+    {
+      "name": "the pad is lost while the pointer moves",
+      "file": "src/libduel_draw/dd_help_index.c",
+      "replace": " && !(pad_get()->b.rep & 0x50);",
+      "with": ";"
+    },
+    {
+      "name": "the wheel leaves the entries",
+      "file": "src/libduel_draw/dd_help_index.c",
+      "replace": "to = to < 0 ? 0 : to >= l->count ? l->count - 1 : to;",
+      "with": ""
+    },
+    {
+      "name": "the wheel is not taken from the page",
+      "file": "src/libduel_draw/dd_help_index.c",
+      "replace": "        host_pointer_take(HOST_POINTER_WHEEL);\n",
+      "with": ""
+    },
+    {
+      "name": "the entries move behind the topics",
+      "file": "src/libduel_draw/dd_help_index.c",
+      "replace": "over = l->active && host",
+      "with": "over = host"
+    }
+  ]
+}
