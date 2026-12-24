@@ -217,6 +217,9 @@ def main(argv):
                     shot = cdp.call("Page.captureScreenshot", format="png")["data"]
                     (Path(args.shots) / "menu.png").write_bytes(base64.b64decode(shot))
                     (Path(args.shots) / "pictures.png").write_bytes(base64.b64decode(cdp.eval(PICTURES)))
+                # each duel and each visit to the shop starts its random numbers from the clock: stopped, every duel has the same hands
+                env = cdp.eval("(() => { TF.state.phase = 'idle'; TF.start({ name: 'x.iso', size: 7e8 }); return JSON.stringify(Object.keys(Module.webEnv)); })()")
+                page.expect("the page does not stop the clock of the game", env == "[]", env)
         finally:
             server.shutdown()
     print("FAILED: " + "; ".join(page.failures) if page.failures else "all checks passed")
