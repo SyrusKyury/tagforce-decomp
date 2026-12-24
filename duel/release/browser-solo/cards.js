@@ -76,16 +76,18 @@
   async function add(name, reading) {
     try {
       const opened = TFPatch.open(await reading);
-      if (!opened.catalog.cards.length) {
+      if (!opened.catalog.cards.length && !opened.packs.length) {
         say(name + " was not added. " + opened.refused.map((r) => r.join(": ")).join("; "), true);
         return;
       }
       const old = patches.find((p) => p.name === name), kept = await storeFiles(name, opened);
-      say(name + (old ? " replaced" : " added") + ": " + plural(opened.catalog.cards.length, "card") + "." +
+      say(name + (old ? " replaced" : " added") + ": " + contents(opened) + "." +
         (kept ? "" : " This browser did not store it: it stays until you close the page."), !kept);
       refresh();
     } catch (e) { say(name + " was not added: " + (e.message || e), true); }
   }
+
+  const contents = (opened) => [...(opened.catalog.cards.length || !opened.packs.length ? [plural(opened.catalog.cards.length, "card")] : []), ...(opened.packs.length ? [plural(opened.packs.length, "booster pack")] : [])].join(", ");
 
   /* Puts what TFPatch.open returned in the place of the patch with this name, or in a new one, after checking that everything still goes together. */
   async function storeFiles(name, opened) {
@@ -98,6 +100,8 @@
     patches = list;
     return kept;
   }
+
+  async function dropPatch(name) { await store.remove(name).catch(() => {}); patches = patches.filter((p) => p.name !== name); }
 
   // ---- the editor
   const parse = (f) => TFCompile.parseToml(new TextDecoder().decode(f.bytes));
@@ -129,12 +133,100 @@
     return scripts.flatMap(([, bytes]) => TFWriter.archetypesOf(TFWriter.parse(decoder.decode(bytes))));
   }
 
+  /* A patch that is one card, or one booster pack, without a folder: gives it one, so that others can join it. */
+  function ownFolder(files) {
+    const f = files.find((x) => x.path === "card.toml" || x.path === "pack.toml");
+    return TFWriter.slug((f && parse(f).name) || "card");
+  }
+  const inFolder = (files) => (files.some((f) => f.path === "card.toml" || f.path === "pack.toml") ? files.map((f) => ({ path: ownFolder(files) + "/" + f.path, bytes: f.bytes })) : files);
+
+  // ---- booster packs
+  const sentence = (s) => s[0].toUpperCase() + s.slice(1) + ".";
+  /* The packs of the patches that are on: [pack, patch]. As for cards, the patch that is lower in the list wins. */
+  const myPacks = () => [...new Map(patches.filter((p) => p.on).flatMap((p) => p.opened.packs.map((x) => [x.id, [x, p]]))).values()];
+  /* The cards that can be in a pack: they enter the game and have a card.toml, where the pack is written. */
+  function forPacks() {
+    const all = mine(), names = new Set(all.filter(([c]) => c.head[0] === 1).map(([c]) => c.id));
+    return all.filter(([c, , p]) => !c.token && !GC.refusal(c, names) && folderOf(p.files, c.id) !== null).map(([c]) => c);
+  }
+  /* What the page of the game will say of these packs with these cards. */
+  const inShop = (packs, cards) => GC.shopPacks(packs, cards.map((card, slot) => ({ slot, card })));
+
+  function editPack(pack, patch) {
+    const id = pack ? pack.id : null, others = myPacks().map(([x]) => x).filter((x) => x.id !== id), taken = new Set(patches.flatMap((p) => p.opened.packs.map((x) => x.id)));
+    const rowsWith = (c, now) => [...(c.distribution || []).filter((d) => d.pack !== now.pack.id), ...(now.own[c.id] ? [{ pack: now.pack.id, rarity: now.own[c.id] }] : [])];
+    /* Writes the pack into its patch and its name into the cards, or takes both out (now.own is empty then). */
+    async function write(now, gone) {
+      const changed = new Map(), name = patch ? patch.name : MINE, filesOf = (n) => changed.get(n) || inFolder((patches.find((p) => p.name === n) || { files: [] }).files);
+      let files = filesOf(name);
+      const at = files.findIndex((f) => { if (!/(^|\/)pack\.toml$/.test(f.path)) { return false; } try { return parse(f).id === now.pack.id; } catch (e) { return false; } });
+      if (gone) { files = files.filter((_, i) => i !== at); }
+      else {
+        const base = "packs/" + TFWriter.slug(now.pack.name);
+        let folder = base;
+        for (let n = 2; files.some((f) => under(folder, f)); n++) { folder = base + "-" + n; }
+        const file = { path: at >= 0 ? files[at].path : folder + "/pack.toml", bytes: new TextEncoder().encode(TFPackEditor.toToml(now.pack)) };
+        files = at >= 0 ? files.map((f, i) => (i === at ? file : f)) : [...files, file];
+      }
+      changed.set(name, files);
+      for (const p of patches.filter((x) => x.on)) {
+        const list = filesOf(p.name).map((f) => {
+          if (!/(^|\/)card\.toml$/.test(f.path)) { return f; }
+          let c;
+          try { c = parse(f); } catch (e) { return f; }
+          const rows = rowsWith(c, now);
+          if (JSON.stringify(rows) === JSON.stringify(c.distribution || [])) { return f; }
+          if (rows.length) { c.distribution = rows; } else { delete c.distribution; }
+          return { path: f.path, bytes: new TextEncoder().encode(TFWriter.toToml(c)) };
+        });
+        if (p.name === name || list.some((f, i) => f !== filesOf(p.name)[i])) { changed.set(p.name, list); }
+      }
+      const opened = [...changed].map(([n, list]) => [n, list.length ? TFPatch.open(list) : null]);      // all of them, before any is stored
+      let kept = true;
+      for (const [n, o] of opened) {
+        if (o) { kept = await storeFiles(n, o) && kept; }
+        else { await dropPatch(n); }
+      }
+      return kept;
+    }
+    document.querySelector("main").classList.add("packing");
+    TFPackEditor.open({
+      pack, isNew: !pack,
+      own: Object.fromEntries(pack ? mine().flatMap(([c]) => (c.distribution || []).filter((d) => d.pack === id).map((d) => [c.id, d.rarity])) : []),
+    }, {
+      own: () => forPacks().map((c) => ({ id: c.id, name: c.name, rarity: c.rarity })),
+      check: (now) => {
+        const said = inShop([...others, now.pack], forPacks().map((c) => ({ ...c, distribution: rowsWith(c, now) }))), mineOut = said.out.find(([n]) => n === now.pack.name);
+        return mineOut && !said.packs.some((p) => p.id === now.pack.id) ? sentence(mineOut[1]) : null;
+      },
+      save: async (now) => {
+        if (!id) { const base = now.pack.id; for (let n = 2; taken.has(now.pack.id); n++) { now.pack.id = base + "-" + n; } }
+        const kept = await write(now, false);
+        say(now.pack.name + " saved." + (kept ? "" : " This browser did not store it: download the patch before you close the page."), !kept);
+      },
+      remove: async () => { await write({ pack, own: {} }, true); say(pack.name + " deleted. Its cards are still there."); },
+      close: () => { document.querySelector("main").classList.remove("packing"); refresh(); $("packs-section").scrollIntoView({ block: "nearest" }); },
+    });
+  }
+
+  function drawPacks() {
+    const packs = myPacks(), said = inShop(packs.map(([x]) => x), forPacks()), sold = new Map(said.packs.map((p) => [p.id, p])), reasons = [...said.out];
+    $("packs-section").hidden = !packs.length;
+    $("packs").replaceChildren(...packs.map(([x, p]) => {
+      const good = sold.get(x.id), why = good ? null : reasons.splice(reasons.findIndex(([n]) => n === x.name), 1)[0][1];
+      const button = make("button", { type: "button", className: "ghost", textContent: "Edit", onclick: () => editPack(x, p) });
+      button.setAttribute("aria-label", "Edit " + x.name);
+      return make("li", {}, make("span", {}, x.name, make("span", { className: "muted", textContent: `${x.price} DP, ${plural(x.slots, "card")} in a pack` + (good ? `, ${plural(good.list.flat().length, "different card")}` : "") })),
+        make("span", { className: "badge " + (good ? "good" : "bad"), textContent: good ? "Ready" : "Not in the shop" }), button, ...(why ? [make("p", { className: "problem muted", textContent: sentence(why) })] : []));
+    }));
+  }
+
   function edit(patch, id) {
     const name = patch ? patch.name : MINE;
     let files = patch ? patch.files : (patches.find((p) => p.name === MINE) || { files: [] }).files, folder = id ? folderOf(files, id) : null;
-    if (files.some((f) => f.path === "card.toml")) {      // a patch that is one card: give it a folder, so that others can join it
-      const own = TFWriter.slug(parse(files.find((f) => f.path === "card.toml")).name || "card");
-      files = files.map((f) => ({ path: own + "/" + f.path, bytes: f.bytes }));
+    if (files.some((f) => f.path === "card.toml")) {
+      const own = ownFolder(files);
+      files = inFolder(files);
       if (folder === "") { folder = own; }
     }
     const inside = folder === null ? [] : files.filter((f) => under(folder, f)).map((f) => ({ path: f.path.slice(folder.length + 1), bytes: f.bytes }));
@@ -185,7 +277,7 @@
       },
       remove: async () => {
         if (others.length) { await storeFiles(name, TFPatch.open(others)); }
-        else { await store.remove(name).catch(() => {}); patches = patches.filter((p) => p.name !== name); }
+        else { await dropPatch(name); }
         say("Card deleted.");
       },
       close: () => { document.querySelector("main").classList.remove("editing"); refresh(); $("cards").scrollIntoView({ block: "nearest" }); },
@@ -231,8 +323,8 @@
     const save = make("button", { type: "button", className: "ghost", textContent: "Download", onclick: () => download(p) });
     save.setAttribute("aria-label", "Download " + p.name);
     const li = make("li", {}, make("label", {}, box, make("span", {}, p.name,
-      make("span", { className: "muted", textContent: plural(cards.length, "card") + ", " + (pictures ? plural(pictures, "picture") : "no pictures") }))),
-      make("div", { className: "actions" }, ...(p.files.some((f) => /card\.toml$/.test(f.path)) ? [save] : []), remove));
+      make("span", { className: "muted", textContent: contents(p.opened) + ", " + (pictures ? plural(pictures, "picture") : "no pictures") }))),
+      make("div", { className: "actions" }, ...(p.files.some((f) => /(^|\/)(card|pack)\.toml$/.test(f.path)) ? [save] : []), remove));
     if (p.opened.refused.length) {
       li.append(make("ul", { className: "notes" }, ...p.opened.refused.map((r) => make("li", { textContent: r.join(": ") }))));
     }
@@ -277,6 +369,7 @@
     $("patches").replaceChildren(...patches.map(row));
     $("patches-section").hidden = !patches.length;
     $("order-note").hidden = patches.length < 2;
+    drawPacks();
     const cards = mine();
     $("cards-section").hidden = $("try-section").hidden = !cards.length;
     $("none").hidden = patches.length > 0;
@@ -433,18 +526,19 @@
   }
 
   // ---- start
+  const editing = () => !$("editor").hidden || !$("pack").hidden;
   $("file").onchange = async (e) => { const list = [...e.target.files]; e.target.value = ""; await addFiles(list); };
   $("folder").onchange = async (e) => {
     const list = [...e.target.files];
     e.target.value = "";
     if (list.length) { await add(list[0].webkitRelativePath.split("/")[0], readFolder(list)); }
   };
-  ["dragenter", "dragover"].forEach((t) => document.addEventListener(t, (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) { e.preventDefault(); document.body.classList.toggle("over", $("editor").hidden); } }));
+  ["dragenter", "dragover"].forEach((t) => document.addEventListener(t, (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) { e.preventDefault(); document.body.classList.toggle("over", !editing()); } }));
   ["dragleave", "drop"].forEach((t) => document.addEventListener(t, () => document.body.classList.remove("over")));
   document.addEventListener("drop", (e) => {
     if (!e.dataTransfer || !e.dataTransfer.files.length) { return; }
     e.preventDefault();
-    if (!$("editor").hidden) { return; }
+    if (editing()) { return; }
     const list = [...e.dataTransfer.files], good = list.filter((f) => /\.(zip|tfcards)$/i.test(f.name));
     if (good.length < list.length) { say("Drop a .zip or a .tfcards file. For a folder use the button.", true); }
     addFiles(good);
@@ -452,6 +546,7 @@
   $("run").onclick = run;
   $("seats").onchange = canRun;
   $("new").onclick = () => edit(null, null);
+  $("new-pack").onclick = () => editPack(null, null);
 
   (async () => {
     $("file").disabled = $("folder").disabled = true;
@@ -463,7 +558,7 @@
     for (const p of (await store.all()).sort((a, b) => a.order - b.order)) {
       try { patches.push({ ...p, opened: TFPatch.open(p.files) }); } catch (e) { lost.push(p.name + ": " + e.message); }
     }
-    $("file").disabled = $("folder").disabled = $("new").disabled = false;
+    $("file").disabled = $("folder").disabled = $("new").disabled = $("new-pack").disabled = false;
     say(lost.length ? "A stored patch cannot be read. " + lost.join("; ") : store.db ? "" : "This browser does not store data here: patches stay until you close the page.", lost.length > 0);
     refresh();
     document.body.dataset.ready = "1";

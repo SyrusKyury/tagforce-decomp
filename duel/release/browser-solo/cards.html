@@ -44,7 +44,8 @@
   .top nav a:hover { background: var(--muted); color: var(--foreground); }
   main { flex: 1; width: min(1120px, 100% - 32px); margin: 0 auto; padding: 32px 0 64px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 24px; }
   main.editing { padding-top: 0; }
-  main.editing > :not(#editor) { display: none; }
+  main.editing > :not(#editor), main.packing > :not(#pack) { display: none; }
+  main.packing { padding-top: 0; }
   footer { border-top: 1px solid var(--border); padding: 20px 0; font-size: 12px; color: var(--muted-foreground); }
 
   /* controls */
@@ -96,6 +97,7 @@
   .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); padding: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; container-type: inline-size; }
   .panel > header { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 8px 16px; }
   .panel > header p { color: var(--muted-foreground); margin-top: 2px; max-width: 62ch; }
+  .panel > header .badge.good { color: var(--success); } .panel > header .badge.bad { color: var(--destructive); }
   .panel > header > div { flex: 1 1 260px; }
   .panel > header > .actions { flex: none; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -117,13 +119,22 @@
   #start { display: grid; gap: 16px; }
   .empty { border: 1px dashed var(--input); border-radius: 14px; padding: 56px 24px; text-align: center; display: grid; gap: 4px; justify-items: center; }
   body.over .empty, body.over #cards { outline: 2px dashed var(--ring); outline-offset: 4px; border-radius: 14px; }
-  #e-message:empty, #e-art-note:empty, #message:empty, #result:empty, .about:empty { display: none; }
+  #e-message:empty, #p-error:empty, #p-why:empty, #p-best:empty, #e-art-note:empty, #message:empty, #result:empty, .about:empty { display: none; }
   #cards { display: grid; gap: 24px 20px; grid-template-columns: repeat(auto-fill, minmax(min(46%, 180px), 1fr)); }
   .tile { display: grid; gap: 6px; align-content: start; min-width: 0; }
   .face { width: 100%; display: block; aspect-ratio: 108 / 154; border-radius: 6px; }
   .tile .name { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; margin-top: 2px; }
   .tile .name h3 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tile .name button { margin-right: -10px; }
+  .rows { list-style: none; margin: 0; padding: 0; }
+  .rows > li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px 12px; align-items: center; padding: 10px 0; }
+  .rows > li + li { border-top: 1px solid var(--border); }
+  .rows > li > span { overflow-wrap: anywhere; font-weight: 500; }
+  .rows > li > span > .muted { display: block; font-weight: 400; font-size: 13px; }
+  .rows select { width: 140px; }
+  .rows .problem { grid-column: 1 / -1; }
+  #p-cards { max-height: 560px; overflow: auto; overscroll-behavior: contain; }
+  @media (max-width: 480px) { .rows select { width: 118px; } }
   #patches { list-style: none; margin: 0; padding: 0; }
   #patches > li { padding: 12px 0; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
   #patches > li + li { border-top: 1px solid var(--border); }
@@ -165,7 +176,7 @@
   /* editor */
   .bar { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 0; margin-bottom: 16px; background: color-mix(in oklab, var(--background) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
   .bar h2 { font-size: 18px; margin-right: auto; }
-  .bar #e-message { flex: 1 0 100%; order: 5; }
+  .bar :is(#e-message, #p-error) { flex: 1 0 100%; order: 5; }
   .columns { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) 280px; align-items: start; }
   .fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
   .side { position: sticky; top: 80px; }
@@ -366,12 +377,53 @@
     </form>
   </section>
 
+  <section aria-labelledby="h-pack" id="pack" hidden>
+    <form id="p-form" novalidate>
+      <div class="bar">
+        <h2 id="h-pack">New booster pack</h2>
+        <button id="p-delete" type="button" class="ghost danger">Delete pack</button>
+        <button id="p-cancel" type="button">Cancel</button>
+        <button type="submit" class="main">Save pack</button>
+        <p id="p-error" class="bad" role="alert"></p>
+      </div>
+      <div class="fields">
+        <section class="panel">
+          <header><div><h3>In the shop</h3><p>Your packs are on the second page of the shelf: L or R turns it.</p></div><div><p id="p-state" class="badge"></p><p id="p-why" class="problem muted" role="status"></p></div></header>
+          <div class="grid">
+            <label class="s6">Name<input id="p-name" type="text" maxlength="40" autocomplete="off"></label>
+            <label class="s3">Price in DP<input id="p-price" type="number" min="0" max="65535"></label>
+            <label class="s3">Cards in a pack<input id="p-slots" type="number" min="1" max="10"></label>
+            <label class="s6">What the clerk says<input id="p-message" type="text" maxlength="120" autocomplete="off"></label>
+            <label class="s6">Looks like the pack of the game in<select id="p-look"></select></label>
+          </div>
+        </section>
+        <section class="panel">
+          <header><div><h3>Cards</h3><p>Each card is in the pack once. The rarity here is how rare it is in this pack.</p></div><button id="p-all" type="button">Add all my cards</button></header>
+          <div class="combo"><label>Add a card<input id="p-search" type="text" autocomplete="off" spellcheck="false" placeholder="Name of a card of yours or of the game"></label></div>
+          <p class="help" id="p-count"></p>
+          <ul id="p-cards" class="rows"></ul>
+        </section>
+        <section class="panel">
+          <header><div><h3>Odds of the best card</h3><p>One card of every pack is drawn with these odds, the others are Common. The packs of the game have 14, 4 and 2.</p></div></header>
+          <div class="grid">
+            <label class="s3">Rare<input id="p-odds-rare" type="number" min="0" max="10000"></label>
+            <label class="s3">Super Rare<input id="p-odds-super-rare" type="number" min="0" max="10000"></label>
+            <label class="s3">Ultra Rare<input id="p-odds-ultra-rare" type="number" min="0" max="10000"></label>
+            <label class="s3">Common<input id="p-odds-common" type="number" min="0" max="10000"></label>
+          </div>
+          <p class="help" id="p-best" role="status"></p>
+        </section>
+      </div>
+    </form>
+  </section>
+
   <section aria-labelledby="h-start" id="start">
     <div class="page-head">
       <div><h1 id="h-start">Your cards</h1><p>Make cards, try them in duels, take them into the game as a .zip. Everything stays in this browser.</p></div>
       <div class="actions">
         <label class="pick">Import .zip<input id="file" type="file" accept=".zip,.tfcards" multiple></label>
         <label class="pick">Import folder<input id="folder" type="file" webkitdirectory multiple></label>
+        <button id="new-pack" type="button" disabled>New booster pack</button>
         <button id="new" type="button" class="main" disabled>New card</button>
       </div>
     </div>
@@ -383,8 +435,13 @@
     <div id="cards"></div>
   </section>
 
+  <section aria-labelledby="h-packs" id="packs-section" class="panel" hidden>
+    <header><div><h2 id="h-packs">Booster packs</h2><p>Sold in the shop of the game, on the second page of the shelf.</p></div></header>
+    <ul id="packs" class="rows"></ul>
+  </section>
+
   <section aria-labelledby="h-patches" id="patches-section" class="panel" hidden>
-    <header><div><h2 id="h-patches">Patches</h2><p>A patch is a .zip of cards. Install it from the Cards menu of the game.</p></div></header>
+    <header><div><h2 id="h-patches">Patches</h2><p>A patch is a .zip of cards and booster packs. Install it from the Cards menu of the game.</p></div></header>
     <ul id="patches"></ul>
     <p class="help" id="order-note" hidden>When two patches have a card with the same id, the lower one in the list wins.</p>
   </section>
@@ -420,6 +477,7 @@
 <script src="lua_assist.js"></script>
 <script src="lua_editor.js"></script>
 <script src="editor.js"></script>
+<script src="pack_editor.js"></script>
 <script src="cards.js"></script>
 <script src="lab_wasm.js" async></script>
 </body>

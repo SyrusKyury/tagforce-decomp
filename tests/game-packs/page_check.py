@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""Makes booster packs in the card editor in a headless Chromium, as an author does, and gives the .zip to the code of the game. (E02 of F434)
+
+usage: page_check.py [--native] [--shots DIR]      as duel/release/browser-solo/cards_check.py, which runs these checks too"""
+import json
+import shutil
+import subprocess
+import sys
+import time
+import zipfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT / "duel/release/browser-solo"))
+import cards_check  # noqa: E402
+import cdp_check  # noqa: E402
+
+
+def packs(page, tmp):
+    ev, wait = page.cdp.eval, lambda condition: cdp_check.wait_for(page.cdp, condition)
+    by_id = lambda i, what="value": ev(f"document.getElementById('{i}').{what}")  # noqa: E731
+
+    def fill(i, value):
+        ev(f"(() => {{ const e = document.getElementById('{i}'); e.value = {json.dumps(str(value))}; e.dispatchEvent(new Event('input', {{bubbles: true}})); }})()")
+
+    def click(selector):
+        ev(f"document.querySelector({json.dumps(selector)}).click()")
+
+    def add(typed, n=0):
+        fill("p-search", typed)
+        ev(f"document.querySelectorAll('#p-search ~ [role=listbox] li, .combo:has(#p-search) [role=listbox] li')[{n}].click()")
+
+    def rarity(name, value):
+        ev(f"(() => {{ const e = [...document.querySelectorAll('#p-cards select')].find(x => x.ariaLabel === {json.dumps('Rarity of ' + name)} || x.getAttribute('aria-label') === {json.dumps('Rarity of ' + name)}); e.value = '{value}'; e.dispatchEvent(new Event('change')); }})()")
+
+    why = lambda: page.text("#p-why")  # noqa: E731
+    state = lambda: page.text("#p-state")  # noqa: E731
+    save = "#p-form button[type=submit]"
+
+    def archive(name, files):
+        path = Path(tmp) / name
+        with zipfile.ZipFile(path, "w") as z:
+            for entry, data in files.items():
+                z.writestr(entry, data)
+        return path
+
+    page.load()
+    ev("(async () => { for (const b of [...document.querySelectorAll('#patches button')].filter(b => b.textContent === 'Remove')) { b.click(); await new Promise(r => setTimeout(r, 100)); } })()")
+    monster = cards_check.monster
+    page.pick(archive("volpi.zip", {"volpe/card.toml": monster("me.volpe", "Volpe", 1700) + b'rarity = "ultra"\n', "lupo/card.toml": monster("me.lupo", "Lupo", 900)}))
+    page.pick(archive("orso.zip", {"card.toml": monster("me.orso", "Orso", 1200)}))
+    page.expect("without a pack the page has no list of packs", ev("document.getElementById('packs-section').hidden"))
+
+    # ---- a new pack
+    click("#new-pack")
+    page.expect("a new pack has the odds of the game", [by_id("p-odds-" + r) for r in ("rare", "super-rare", "ultra-rare", "common")] == ["14", "4", "2", "0"] and state() == "Not in the shop")
+    click(save)
+    page.expect("a pack needs a name", "Give the pack a name" in page.text("#p-error") and not ev("document.getElementById('pack').hidden"))
+    fill("p-name", "Bosco ☆")
+    page.expect("it says what is missing", "card" in why() and state() == "Not in the shop", why())
+    add("volpe")
+    page.expect("a card of mine is found first and keeps its rarity", "Volpe" in page.text("#p-cards") and "1 Ultra Rare" in page.text("#p-count"), page.text("#p-count"))
+    page.expect("the field is empty for the next one", by_id("p-search") == "")
+    fill("p-search", "volpe")
+    page.expect("a card that is in the pack is not offered again", "Volpe" not in ev("[...document.querySelectorAll('.combo:has(#p-search) [role=option]')].map(e => e.textContent).join('|')"))
+    fill("p-slots", 3)
+    page.expect("too few cards", "at least 3 different cards" in why(), why())
+    add("mystical elf")
+    add("4010")
+    page.expect("cards of the game by name and by number", "Mystical Elf" in page.text("#p-cards") and "Baby Dragon" in page.text("#p-cards") and state() == "Ready", page.text("#p-cards") + why())
+    page.expect("only rarities that the pack has are in the odds", "Ultra Rare 100%" in page.text("#p-best") and "other 2 are Common" in page.text("#p-best"), page.text("#p-best"))
+    add("lupo")
+    rarity("Lupo", "rare")
+    page.expect("the odds follow the rarity", "Rare 88%, Ultra Rare 13%" in page.text("#p-best"), page.text("#p-best"))
+    fill("p-odds-rare", 0)
+    page.expect("a card that would never come out is named", "Rare cards must be at least 1" in why(), why())
+    fill("p-odds-rare", 6)
+    fill("p-price", 70000)
+    page.expect("a price that is too high", "65535" in why(), why())
+    click(save)
+    page.expect("is not saved", "Not saved. The price" in page.text("#p-error") and not ev("document.getElementById('pack').hidden"), page.text("#p-error"))
+    fill("p-price", 120)
+    fill("p-message", 'Odora di "resina"')
+    fill("p-look", 17)
+    page.shot("pack-editor.png", 1280, 1000)
+    page.shot("pack-editor-phone.png", 390, 1400)
+    click(save)
+    wait("document.getElementById('pack').hidden && document.getElementById('packs').textContent.includes('Bosco')")
+    page.expect("the pack is in the list", "Bosco ☆120 DP, 3 cards in a pack, 4 different cards" in page.text("#packs") and "Ready" in page.text("#packs"), page.text("#packs"))
+    page.shot("packs.png", 1280, 1000)
+
+    # ---- after a reload, and cards of two patches
+    page.load()
+    page.expect("it is there after a reload", "Bosco ☆" in page.text("#packs"))
+    click("#packs button")
+    page.expect("everything comes back", [by_id(i) for i in ("p-name", "p-price", "p-slots", "p-message", "p-look", "p-odds-rare", "p-odds-ultra-rare")] == ["Bosco ☆", "120", "3", 'Odora di "resina"', "17", "6", "2"]
+                and page.text("#p-count") == "2 Common · 1 Rare · 1 Ultra Rare", page.text("#p-count"))
+    click("#p-all")
+    page.expect("all my cards at once", "Orso" in page.text("#p-cards") and "3 Common" in page.text("#p-count"), page.text("#p-count"))
+    ev("[...document.querySelectorAll('#p-cards button')].find(b => b.getAttribute('aria-label') === 'Take out Lupo').click()")
+    click("#p-cancel")
+    page.expect("leaving with changes asks first", "not saved" in page.text("#p-error") and not ev("document.getElementById('pack').hidden"))
+    click(save)
+    wait("document.getElementById('pack').hidden")
+
+    page.cdp.call("Browser.setDownloadBehavior", behavior="allow", downloadPath=str(tmp))
+    files = {}
+    for name in ("volpi", "orso", "My cards"):
+        ev(f"[...document.querySelectorAll('#patches button')].find(b => b.getAttribute('aria-label') === 'Download {name}').click()")
+        out = Path(tmp) / f"{name}.zip"
+        for _ in range(50):
+            if any(f.stat().st_size for f in Path(tmp).glob(f"{name}*.zip") if f.stat().st_mtime > time.time() - 5):
+                break
+            time.sleep(0.1)
+        time.sleep(0.3)
+        out = max(Path(tmp).glob(f"{name}*.zip"), key=lambda f: f.stat().st_mtime)
+        with zipfile.ZipFile(out) as z:
+            files.update({f"{name}/{n}": z.read(n).decode() for n in z.namelist() if n.endswith(".toml")})
+    page.expect("the pack is in the patch of what is made here, the cards stay in theirs", sorted(files) == ["My cards/packs/bosco/pack.toml", "orso/orso/card.toml", "volpi/lupo/card.toml", "volpi/volpe/card.toml"], str(sorted(files)))
+    page.expect("the card that was taken out has no pack", "distribution" not in files["volpi/lupo/card.toml"] and 'pack = "custom.bosco"' in files["volpi/volpe/card.toml"], files["volpi/lupo/card.toml"])
+    if shutil.which("node"):
+        made = subprocess.run(["node", str(HERE / "packs.js"), str(Path(tmp) / "packs.bin")], input=json.dumps({"files": files, "slots": {"me.volpe": 3, "me.orso": 5}}), capture_output=True, text=True)
+        said = json.loads(made.stdout or "{}")
+        page.expect("the page of the game takes it", said.get("in") == ["Bosco ☆"] and said["out"] == said["notes"] == said["refused"] == [] and (Path(tmp) / "packs.bin").stat().st_size > 44, made.stdout + made.stderr)
+
+    # ---- what happens to a pack when its cards go, and deleting it
+    ev("(() => { const b = [...document.querySelectorAll('#patches li')].find(l => l.textContent.includes('volpi')).querySelector('input'); b.click(); })()")
+    wait("!document.getElementById('cards').textContent.includes('Volpe')")
+    page.expect("a pack without its ultra rare card says so", "Not in the shop" in page.text("#packs") and "ultra-rare" in page.text("#packs"), page.text("#packs"))
+    ev("(() => { const b = [...document.querySelectorAll('#patches li')].find(l => l.textContent.includes('volpi')).querySelector('input'); b.click(); })()")
+    wait("document.getElementById('cards').textContent.includes('Volpe')")
+    page.expect("and is ready again with it", "Ready" in page.text("#packs"))
+    click("#new-pack")
+    fill("p-name", "Bosco ☆")
+    add("4010")
+    fill("p-slots", 1)
+    click(save)
+    wait("document.querySelectorAll('#packs li').length === 2")
+    page.expect("two packs can have the same name", "Common" not in page.text("#packs .problem") and page.text("#packs .badge") == "Ready\nReady", page.text("#packs"))
+    ev("[...document.querySelectorAll('#packs button')][1].click()")
+    page.expect("a pack of Common cards opens with the usual odds", by_id("p-odds-rare") == "14" and "Common 100%" in page.text("#p-best"), page.text("#p-best"))
+    click("#p-delete")
+    page.expect("deleting asks once more", "again" in page.text("#p-error"))
+    click("#p-delete")
+    wait("document.querySelectorAll('#packs li').length === 1")
+    click("#packs button")
+    click("#p-delete")
+    click("#p-delete")
+    wait("document.getElementById('packs-section').hidden")
+    page.expect("the cards of a deleted pack are still there, and the empty patch is gone", "Volpe" in page.text("#cards") and "My cards" not in page.text("#patches"), page.text("#patches"))
+    page.pick(archive("sola.zip", {"pack.toml": b'id = "me.sola"\nname = "Sola"\nprice = 1\nslots = 1\n[[rarity]]\nname = "common"\nweight = 1\n[[game_card]]\nnumber = 4007\nrarity = "common"\n'}))
+    page.expect("a patch with only a pack is taken", "sola added: 1 booster pack." in page.text("#message") and "Sola" in page.text("#packs"), page.text("#message"))
+
+
+def main(argv):
+    cards_check.scenario = lambda *_: None
+    cards_check.editor = packs
+    cards_check.booster_packs = lambda *_: None
+    return cards_check.main(argv)
+
+
+if __name__ == "__main__":
+    sys.exit(cdp_check.run(main, sys.argv[1:]))
