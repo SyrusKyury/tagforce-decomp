@@ -3,6 +3,16 @@
 /* The card menu of the bought list (Triangle on a card): a window with the card picture and three
    lines (card info, mark/unmark, help); the mark toggles the card's flag in the collection. */
 #include "libshop.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+/* What can be clicked in the shop, for shop_state.c and the files that draw it. */
+#define SHOP_PACKS HOST_ZONE('s', 'p', 'k')    /* id: the pack kind */
+#define SHOP_PICK HOST_ZONE('s', 'p', '3')     /* id: the side of the shelf */
+#define SHOP_LIST HOST_ZONE('s', 'l', 's')
+#define SHOP_DETAIL HOST_ZONE('s', 'd', 't')   /* id: the line */
+#define SHOP_SKIP HOST_ZONE('s', 's', 'k')
+enum { SHOP_ROW = 0, SHOP_MARK = 10, SHOP_SORT = 20, SHOP_BAR, SHOP_INFO };
+#endif
 
 typedef struct ShopDetail {     /* shop_detail 0x08F8EE04, heap allocated */
     unsigned short step;        /* +0x00 0 menu, 1 closing */
@@ -119,9 +129,35 @@ void shop_detail_close(void)
 }
 
 /* 0 card info, 1 mark/unmark, cancel or 2 help */
+#ifndef __MWERKS__
+/* The window draws its own lines, so the widget does not know where they are. */
+static void shop_detail_mouse(MenuWidget *w)
+{
+    int at = host_pointer_zone_at(SHOP_DETAIL), click;
+
+    if (at < 0 || w->state != 3)
+        return;
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    click = host_pointer_take(HOST_POINTER_LEFT);
+    if (at != w->cursor && (click || host_pointer()->moved)) {
+        w->cursor = at;
+        if (!click)
+            se_play(0x6212);
+    }
+    if (click) {
+        se_play(0x6213);
+        menu_set_cursor(w, at);
+    }
+}
+#endif
+
 void shop_detail_menu(void)
 {
+#ifdef __MWERKS__
     int r = menu_update(shop_detail->menu);
+#else
+    int r = (shop_detail_mouse(shop_detail->menu), menu_update(shop_detail->menu));
+#endif
     unsigned short id;
 
     if (r == -1)
@@ -218,6 +254,9 @@ unsigned int *shop_detail_draw_all(unsigned int *list, int x, int y)
             dx += 0x1D;
             break;
         }
+#ifndef __MWERKS__
+        host_pointer_zone(SHOP_DETAIL, i, w->item_x + (x + dx), y + w->item_y, w->cursor_w - dx, w->cursor_h);
+#endif
         if (w->cursor == i)
             list = menu_draw_cursor(list, w, w->item_x + (x + dx), y + w->item_y, w->cursor_w - dx, w->cursor_h);
         list = shop_detail_label(list, i, x + dx, y);

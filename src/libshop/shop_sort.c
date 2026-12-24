@@ -3,6 +3,16 @@
 /* The sort dialog of the bought list: a window with the nine sort keys and, next to the cursor, a
    small window with the direction; the list is reordered live and restored on cancel. */
 #include "libshop.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+/* What can be clicked in the shop, for shop_state.c and the files that draw it. */
+#define SHOP_PACKS HOST_ZONE('s', 'p', 'k')    /* id: the pack kind */
+#define SHOP_PICK HOST_ZONE('s', 'p', '3')     /* id: the side of the shelf */
+#define SHOP_LIST HOST_ZONE('s', 'l', 's')
+#define SHOP_DETAIL HOST_ZONE('s', 'd', 't')   /* id: the line */
+#define SHOP_SKIP HOST_ZONE('s', 's', 'k')
+enum { SHOP_ROW = 0, SHOP_MARK = 10, SHOP_SORT = 20, SHOP_BAR, SHOP_INFO };
+#endif
 
 typedef struct ShopSort {       /* shop_sort 0x08F8EE08, heap allocated */
     unsigned short step;        /* +0x00 0 open, 1 closing */
@@ -163,6 +173,19 @@ void shop_sort_update(void)
     switch (shop_sort->step) {
     case 0:
         shop_sort_layout();
+#ifndef __MWERKS__
+        /* the pointer on the other window moves the input there, as left and right do */
+        if (host_pointer()->moved || (host_pointer()->pressed & HOST_POINTER_LEFT)) {
+            MenuWidget *from = shop_sort->focus ? shop_sort->sub : shop_sort->menu, *to = shop_sort->focus ? shop_sort->menu : shop_sort->sub;
+
+            if (from->state == 3 && to->state == 3 && host_pointer_in(to->def.x, to->def.y, to->def.w, to->def.h)
+                && !host_pointer_in(from->def.x, from->def.y, from->def.w, from->def.h)) {
+                from->no_cancel = 0;
+                to->no_cancel = 1;
+                shop_sort->focus = !shop_sort->focus;
+            }
+        }
+#endif
         switch (shop_sort->focus) {
         case 0:
             r = menu_update(shop_sort->menu);

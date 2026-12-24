@@ -6,6 +6,16 @@
    picture, marks, name, icons, ATK/DEF and counters, the cursor frame, the header and the bubble that
    shows the sort key of the line under the cursor on the scroll bar. */
 #include "libshop.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+/* What can be clicked in the shop, for shop_state.c and the files that draw it. */
+#define SHOP_PACKS HOST_ZONE('s', 'p', 'k')    /* id: the pack kind */
+#define SHOP_PICK HOST_ZONE('s', 'p', '3')     /* id: the side of the shelf */
+#define SHOP_LIST HOST_ZONE('s', 'l', 's')
+#define SHOP_DETAIL HOST_ZONE('s', 'd', 't')   /* id: the line */
+#define SHOP_SKIP HOST_ZONE('s', 's', 'k')
+enum { SHOP_ROW = 0, SHOP_MARK = 10, SHOP_SORT = 20, SHOP_BAR, SHOP_INFO };
+#endif
 void shop_gfx_shelf(void);
 
 void mtx_translate(float *v);
@@ -112,6 +122,41 @@ void shop_draw_shelf_pack(void)
     model_draw(m, &o);
 }
 
+#ifndef __MWERKS__
+/* Tells the mouse where the two rows of packs are. The packs stand 2 pixels apart, so a row is one place and the wheel picks inside it.
+   camera_set and mtx_perspective of shop_gfx_shelf: the eye at z 30, 40 degrees. The size of a pack is estimated from the space between
+   the rows. */
+static void shop_shelf_zones(const Mat4 *base)
+{
+    const float *m = (const float *)base;
+    int side, i, x, y, n;
+
+    for (side = 0; side < 2; side++) {
+        int x0 = 480, y0 = 272, x1 = 0, y1 = 0;
+
+        n = shop.stock[shop.pack] >> (side * 4) & 0xF;
+        if (n == 0)
+            continue;
+        for (i = 0; i < 8; i++) {
+            float px = -3.0f + 6.0f * side + (i & 1 ? 2.5f : -2.5f);
+            float py = i & 2 ? 4.0f : -4.0f;
+            float pz = i & 4 ? -1.4f + 0.3f * n : -1.4f;
+            float depth = 30.0f - (m[2] * px + m[6] * py + m[10] * pz + m[14]);
+
+            if (depth < 5.0f)
+                return;
+            x = 240 + (int)((m[0] * px + m[4] * py + m[8] * pz + m[12]) / depth * 373.6f);
+            y = 136 - (int)((m[1] * px + m[5] * py + m[9] * pz + m[13]) / depth * 373.6f);
+            x0 = x < x0 ? x : x0;
+            x1 = x > x1 ? x : x1;
+            y0 = y < y0 ? y : y0;
+            y1 = y > y1 ? y : y1;
+        }
+        host_pointer_zone(SHOP_PICK, side, x0, y0, x1 - x0, y1 - y0);
+    }
+}
+#endif
+
 /* the shelf of the chosen kind: the box, the packs left in both rows, the one flying to the counter (the
    state test is a switch whose default returns: no post-likely cleanup in the whole function) */
 void shop_draw_shelf_3d(void)
@@ -150,6 +195,10 @@ void shop_draw_shelf_3d(void)
         return;
     }
     mtx_get34(&base);
+#ifndef __MWERKS__
+    if (shop.state == 3)
+        shop_shelf_zones(&base);
+#endif
     memset(&o, 0, sizeof(o));
     o.layer[0] = 2;
     o.layer[1] = 3;
@@ -282,6 +331,11 @@ unsigned int *shop_list_header(unsigned int *list)
         list = draw_set_offsets(list, 0x100, 0x20, 0x100, 0x20);
         list = draw_sprite(list, 0x94, 0, 0, 0, 0, 0, 0);
     }
+#ifndef __MWERKS__
+    host_pointer_zone(SHOP_LIST, SHOP_SORT, 0x97, 0xFD, 0x24, 0x11);
+    host_pointer_zone(SHOP_LIST, SHOP_BAR, 0x1D3, 0x23, 0xD, 0xCF);
+    host_pointer_zone(SHOP_LIST, SHOP_INFO, 0, 0, 0x94, 272);
+#endif
     list = shop_draw_sort_tab(list, shop.sort, 0x97, 0xFD);
     list = shop_draw_order_tab(list, shop.order_dir, 0xA9, 0xFD);
     gim = shop_res_get(0x2002);
@@ -305,6 +359,10 @@ unsigned int *shop_list_rows(unsigned int *list)
     for (i = 0; i < 5; i++) {
         if (shop.top + i >= shop.n_items)
             break;
+#ifndef __MWERKS__
+        host_pointer_zone(SHOP_LIST, SHOP_ROW + i, 0x97, 0x1A + i * 0x2D, 0x1D0 - 0x97, 0x2D);
+        host_pointer_zone(SHOP_LIST, SHOP_MARK + i, 0x1B8, 0x1A + i * 0x2D, 0x1D0 - 0x1B8, 0x12);
+#endif
         list = shop_list_row(list, shop_item_at(shop.top + i), i);
     }
     return list;

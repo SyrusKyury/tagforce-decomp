@@ -691,6 +691,14 @@ static void shop_ui_scroll_add(UiScroll *s, int d)
 }
 #endif
 
+#ifndef __MWERKS__
+/* the wheel of the mouse scrolls s, 16 pixels for each step */
+void shop_ui_scroll_wheel(UiScroll *s, int steps)
+{
+    shop_ui_scroll_add(s, -steps * 0x400);
+}
+#endif
+
 /* the analog stick scrolls s */
 void shop_ui_scroll_analog(UiScroll *s)
 {

@@ -3,6 +3,16 @@
    with completion, price and cards per pack), the shelf with the 48 pack icons in four rows, the
    blinking cursor, and the sold out / price tags of the pack under the cursor. */
 #include "libshop.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+/* What can be clicked in the shop, for shop_state.c and the files that draw it. */
+#define SHOP_PACKS HOST_ZONE('s', 'p', 'k')    /* id: the pack kind */
+#define SHOP_PICK HOST_ZONE('s', 'p', '3')     /* id: the side of the shelf */
+#define SHOP_LIST HOST_ZONE('s', 'l', 's')
+#define SHOP_DETAIL HOST_ZONE('s', 'd', 't')   /* id: the line */
+#define SHOP_SKIP HOST_ZONE('s', 's', 'k')
+enum { SHOP_ROW = 0, SHOP_MARK = 10, SHOP_SORT = 20, SHOP_BAR, SHOP_INFO };
+#endif
 
 void menu_draw(void **dl, MenuWidget *w);
 unsigned short shop_pack_can_buy(int pack);
@@ -209,6 +219,9 @@ unsigned int *shop_shelf_icons(unsigned int *list)
                 list = dl_ambient_color(list, 0xFFFFFFFF);
                 break;
             }
+#ifndef __MWERKS__
+            host_pointer_zone(SHOP_PACKS, pack, 0x56 + col * 0x16, 5 + row * 0x2F, 0x16, 0x2C);
+#endif
             list = shop_shelf_icon(list, 0x56 + col * 0x16, 5 + row * 0x2F, pack);
             pack++;
         }

@@ -6,6 +6,16 @@
    the cards that came out (scrolling, marks, jumps between groups of the sort key) and the card info
    window; the button code on the shelf. */
 #include "libshop.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+/* What can be clicked in the shop, for shop_state.c and the files that draw it. */
+#define SHOP_PACKS HOST_ZONE('s', 'p', 'k')    /* id: the pack kind */
+#define SHOP_PICK HOST_ZONE('s', 'p', '3')     /* id: the side of the shelf */
+#define SHOP_LIST HOST_ZONE('s', 'l', 's')
+#define SHOP_DETAIL HOST_ZONE('s', 'd', 't')   /* id: the line */
+#define SHOP_SKIP HOST_ZONE('s', 's', 'k')
+enum { SHOP_ROW = 0, SHOP_MARK = 10, SHOP_SORT = 20, SHOP_BAR, SHOP_INFO };
+#endif
 void shop_wait_deck_pack(void);
 
 
@@ -278,6 +288,124 @@ int shop_main_input(void)
     return 0;
 }
 
+#ifndef __MWERKS__
+/* ---- the mouse, for the port only (docs/features/F335/FEATURE.md, section 6.5) ---- */
+
+void shop_ui_scroll_wheel(UiScroll *s, int steps);
+
+static PadState with_mouse;            /* the pad, with the buttons that a click stands for */
+
+static void shop_mouse_press(PadState **pad, unsigned int button)
+{
+    with_mouse = **pad;
+    with_mouse.b.trig |= button;
+    with_mouse.b.rep |= button;
+    *pad = &with_mouse;
+}
+
+/* The shelf: hovering selects a pack kind, a click looks at its packs. */
+static void shop_shelf_mouse(PadState **pad)
+{
+    int at = host_pointer_zone_at(SHOP_PACKS), click;
+
+    if (at < 0 || shop.back)
+        return;
+    host_pointer_hint(shop_pack_can_buy(at) == 2 ? HOST_HINT_CLICKABLE : HOST_HINT_REFUSED);
+    click = host_pointer_take(HOST_POINTER_LEFT);
+    if (at != shop.pack && (click || host_pointer()->moved)) {
+        shop.pack = at;                /* what shop_shelf_input does after a change */
+        shop_model_set_box(0x8002, shop.pack);
+        shop_model_set_box(0x8001, shop.pack);
+        shop_msg_set(0, 0);
+        shop.msg_dirty = 1;
+        shop.slide[1] = -5.0f;
+        if (!click)
+            se_play(0x6212);
+    }
+    if (click)
+        shop_mouse_press(pad, region_pick_value(0));
+}
+
+/* The packs of one kind. Buying asks nothing, so the first click on a row only selects it; one on the selected row buys. The wheel
+   goes through the packs of the row. */
+static void shop_pick_mouse(PadState **pad)
+{
+    int at = host_pointer_zone_at(SHOP_PICK), wheel = host_pointer()->wheel;
+
+    if (wheel != 0 && host_pointer_take(HOST_POINTER_WHEEL)) {
+        shop_mouse_press(pad, wheel > 0 ? 0x10 : 0x40);
+        return;
+    }
+    if (at < 0)
+        return;
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    if (host_pointer_take(HOST_POINTER_LEFT))
+        shop_mouse_press(pad, at == SHELF_SIDE(shop.cur) ? region_pick_value(0) : at ? 0x20 : 0x80);
+}
+
+static void shop_list_scroll(int top)
+{
+    int last = shop.n_items > 5 ? shop.n_items - 5 : 0;
+
+    top = top < 0 ? 0 : top > last ? last : top;
+    if (top == shop.top)
+        return;
+    shop.top = top;
+    se_play(0x6212);
+}
+
+/* The bought cards: hovering selects, a click shows the card. The mark at the right end of a row, the sort icon, the scroll bar and the
+   card text at the left have their own meaning. Returns 1 when the frame is used up. */
+static int shop_list_mouse(PadState **pad)
+{
+    int at = host_pointer_zone_at(SHOP_LIST), wheel = host_pointer()->wheel, row, click, x, y, w, h;
+    unsigned short id;
+
+    if (at < 0)
+        return 0;
+    if (wheel != 0 && host_pointer_take(HOST_POINTER_WHEEL)) {
+        if (at == SHOP_INFO)
+            shop_ui_scroll_wheel((UiScroll *)&shop.sel_id, wheel);
+        else
+            shop_list_scroll(shop.top - wheel);
+        return 0;
+    }
+    if (at == SHOP_INFO)
+        return 0;
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    if (at == SHOP_BAR) {
+        host_pointer_take(HOST_POINTER_LEFT);
+        if ((host_pointer()->held & HOST_POINTER_LEFT) && host_pointer_zone_place(SHOP_LIST, SHOP_BAR, &x, &y, &w, &h) && shop.n_items > 5)
+            shop_list_scroll((host_pointer()->y - y) * (shop.n_items - 5) / (h - 1));
+        return 0;
+    }
+    click = host_pointer_take(HOST_POINTER_LEFT);
+    if (at == SHOP_SORT) {
+        if (!click)
+            return 0;
+        shop_sort_open();
+        se_play(0x6216);
+        return 1;
+    }
+    row = at % SHOP_MARK;
+    if (row != shop.cursor && (click || host_pointer()->moved)) {
+        shop.cursor = row;
+        if (!click)
+            se_play(0x6212);
+    }
+    if (!click)
+        return 0;
+    if (at < SHOP_MARK) {
+        shop_mouse_press(pad, region_pick_value(0));
+    } else if (shop.top + row < shop.n_items) {
+        id = shop_item_id_at(shop.top + row);
+        inv_set_flag7(id, !inv_get_flag7(id));
+        se_play(0x6213);
+    }
+    return 0;
+}
+#endif
+
 /* on the shelf: choose the pack kind, buy, leave */
 void shop_shelf_input(void)
 {
@@ -285,6 +413,10 @@ void shop_shelf_input(void)
     unsigned short pack = shop.pack;
     unsigned short r;
     int n;
+#ifndef __MWERKS__
+    shop_shelf_mouse(&pad);
+    pack = shop.pack;
+#endif
 
     if (shop.back || (pad->b.trig & region_pick_value(0))) {
         r = shop_pack_can_buy(shop.pack);
@@ -366,6 +498,9 @@ void shop_pick_input(void)
     PadState *pad = pad_get();
     unsigned short side = SHELF_SIDE(shop.cur);
     int points;
+#ifndef __MWERKS__
+    shop_pick_mouse(&pad);
+#endif
 
     if (shop.back || (pad->b.trig & region_pick_value(1))) {
         shop.timer = 18;
@@ -423,13 +558,22 @@ void shop_pick_input(void)
 /* the list of the cards that came out */
 void shop_list_input(void)
 {
+#ifndef __MWERKS__
     PadState *pad = pad_get();
+    int used = shop_list_mouse(&pad);  /* before the cursor is read */
+#else
+    PadState *pad = pad_get();
+#endif
     int cursor = shop.cursor;
     int top = shop.top;
     int n = shop.n_items;
     ShopItem *it = top + cursor < n ? shop_cur_item() : 0;
     unsigned int b;
 
+#ifndef __MWERKS__
+    if (used)
+        return;
+#endif
     if (pad->b.rep & 0x10) {
         if (cursor > 0) {
             shop.cursor--;

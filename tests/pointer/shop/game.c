@@ -1,0 +1,51 @@
+/* The game around the shop. The headers of the game are left out: they declare some of these functions in several ways. */
+#include "ehsys.h"
+
+PadState pad;
+int sound, sounds, sold_out = -1, dialog, scrolled, marked, menu_place, menu_answer = -1, sort_opened, points;
+void *memory;
+static int list[4096], blocks[16][512], used;
+int widget_state(void *w, int state);
+
+PadState *pad_get(void) { return &pad; }
+unsigned short region_pick_value(int cancel) { return cancel ? 0x2000 : 0x4000; }
+void se_play(int id) { sound = id; sounds++; }
+int cfg_get_language(void) { return 1; }
+int shop_pack_can_buy(int pack) { return pack == sold_out ? 1 : 2; }
+int shop_pack_price(int pack) { (void)pack; return 150; }
+int sysstate_get_u32_54(int i) { (void)i; return points; }
+int shop_bought_total(void) { return 0; }
+void shop_dialog_open(int what, int no) { dialog = what; (void)no; }
+void shop_ui_scroll_wheel(void *s, int steps) { (void)s; scrolled = steps; }
+void *shop_res_get(int i) { (void)i; return list; }
+void *shop_str_get(int i) { (void)i; return list; }
+void *shop_ehf_get(int i) { (void)i; return 0; }
+void *shop_model_get(int i) { (void)i; return list; }
+unsigned short *table_get_entry(void *t, int i) { static unsigned short none[1]; (void)t; (void)i; return none; }
+unsigned short *shop_pack_name(int i) { return table_get_entry(0, i); }
+unsigned short *card_get_name(int i) { return table_get_entry(0, i); }
+void *dl_select_layer(int l, void *size) { (void)l; (void)size; return list; }
+void *gfx_get_state(void) { static int frame[4] = { 8 }; return frame; }
+int font_measure_text(void *t) { (void)t; return 6400; }
+int font_line_height(void) { return 640; }
+int inv_get_flag7(int id) { (void)id; return 0; }
+void inv_set_flag7(int id, int on) { marked = on ? id : -id; }
+int inv_get_state(int id) { (void)id; return 1; }
+int menu_update(void *w) { (void)w; return menu_answer; }
+void menu_set_cursor(void *w, int i) { menu_place = i; widget_state(w, 4); }
+void *heap_alloc(void *h, int size) { (void)h; (void)size; if (!used) memory = blocks[0]; return blocks[used++]; }
+void *dl_alloc_inline(void **l, int n) { (void)l; (void)n; return blocks[15]; }
+int menu_cursor_y(void *m, void *d) { (void)m; (void)d; return 80; }
+/* 45 degrees around x, then the place of the shelf (0, -3, -8); shop.rot is left at 0 */
+void mtx_get34(float *m)
+{
+    int i;
+
+    for (i = 0; i < 16; i++)
+        m[i] = 0.0f;
+    m[0] = m[15] = 1.0f;
+    m[5] = m[6] = m[10] = 0.70710678f;
+    m[9] = -0.70710678f;
+    m[13] = -3.0f;
+    m[14] = -8.0f;
+}
