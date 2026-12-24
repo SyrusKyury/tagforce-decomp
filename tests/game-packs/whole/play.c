@@ -26,6 +26,11 @@ void st_check(void);
 int st_found(void);
 int card_db_load(void);
 extern int card_db_ready;
+int shop_pack_can_buy(unsigned short pack);
+int shop_open_next_kind(int kind);
+int inv_get_count(unsigned short id);
+int inv_get_bit0(unsigned short id);
+void shim_unexpected(const char *name);
 int host_packs(void);
 int host_card_number(int slot);
 
