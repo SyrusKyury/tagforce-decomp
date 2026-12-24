@@ -1,0 +1,217 @@
+{
+  "game": true,
+  "sources": [
+    "src/libdeck/dk_input.c",
+    "src/libdeck/dk_pane.c",
+    "src/libdeck/dk_panes.c",
+    "src/libdeck/dk_mode.c",
+    "src/libdeck/dk_cards.c",
+    "platform/pc/pointer.c"
+  ],
+  "tests": [
+    "test_deck_panes.c",
+    "game.c"
+  ],
+  "quiet": [
+    "dl_*",
+    "font_*",
+    "draw_*",
+    "gim_*",
+    "gfx_*",
+    "ehf_*"
+  ],
+  "mutants": [
+    {
+      "name": "rows are as wide as a cell",
+      "file": "include/host_pointer_deck.h",
+      "replace": "p->row_w, p->row_h, 1, p->rows",
+      "with": "p->cell_w, p->row_h, 1, p->rows"
+    },
+    {
+      "name": "the page is forgotten",
+      "file": "include/host_pointer_deck.h",
+      "replace": "return at >= 0 && p->top + at < p->count ? p->top + at : -1;",
+      "with": "return at >= 0 && p->top + at < p->count ? at : -1;"
+    },
+    {
+      "name": "cards after the last one",
+      "file": "include/host_pointer_deck.h",
+      "replace": "at >= 0 && p->top + at < p->count ?",
+      "with": "at >= 0 ?"
+    },
+    {
+      "name": "the second pane without one",
+      "file": "src/libdeck/dk_pane.c",
+      "replace": " || (side == 1 && dkv.mode < 2)",
+      "with": ""
+    },
+    {
+      "name": "the wheel goes past the end",
+      "file": "include/host_pointer_deck.h",
+      "replace": "    if (row > last)\n        row = last;\n",
+      "with": "    if (row > last)\n        row = row;\n"
+    },
+    {
+      "name": "the wheel goes the other way",
+      "file": "include/host_pointer_deck.h",
+      "replace": "/ host_deck_cols(p) - steps",
+      "with": "/ host_deck_cols(p) + steps"
+    },
+    {
+      "name": "the wheel moves by cards",
+      "file": "include/host_pointer_deck.h",
+      "replace": "return row > 0 ? row * cols : 0;",
+      "with": "return row > 0 ? row : 0;"
+    },
+    {
+      "name": "the wheel over the other pane",
+      "file": "include/host_pointer_deck.h",
+      "replace": "steps == 0 || !host_deck_over(p) ||",
+      "with": "steps == 0 ||"
+    },
+    {
+      "name": "the bar's arrows are missing",
+      "file": "include/host_pointer_deck.h",
+      "replace": "            row += at < 0 ? -1 : 1;",
+      "with": "            ;"
+    },
+    {
+      "name": "taking the knob moves it",
+      "file": "include/host_pointer_deck.h",
+      "replace": "at >= off && at < off + knob ? at - off : knob / 2",
+      "with": "at >= off + 999 ? at - off : knob / 2"
+    },
+    {
+      "name": "the knob is let go beside the bar",
+      "file": "include/host_pointer_deck.h",
+      "replace": "if (b->held == id + 1 && !(host",
+      "with": "if (b->held == id + 1 && !(over && host"
+    },
+    {
+      "name": "the knob is never let go",
+      "file": "include/host_pointer_deck.h",
+      "replace": "        b->held = 0;\n    if",
+      "with": "        b->held = b->held;\n    if"
+    },
+    {
+      "name": "both bars move",
+      "file": "include/host_pointer_deck.h",
+      "replace": "(b->held != id + 1 && (!over || b->held != 0))",
+      "with": "(b->held != id + 1 && !over && 0)"
+    },
+    {
+      "name": "a click is a drag",
+      "file": "include/host_pointer_deck.h",
+      "replace": "#define HOST_DECK_DRAG 4",
+      "with": "#define HOST_DECK_DRAG 1"
+    },
+    {
+      "name": "a drag needs more way",
+      "file": "include/host_pointer_deck.h",
+      "replace": "#define HOST_DECK_DRAG 4",
+      "with": "#define HOST_DECK_DRAG 5"
+    },
+    {
+      "name": "a drag to the left is none",
+      "file": "include/host_pointer_deck.h",
+      "replace": "dx <= -HOST_DECK_DRAG || ",
+      "with": ""
+    },
+    {
+      "name": "a short drag never drops",
+      "file": "include/host_pointer_deck.h",
+      "replace": "        return was ? HOST_DECK_DROPPED : HOST_DECK_STILL;",
+      "with": "        return HOST_DECK_STILL;"
+    },
+    {
+      "name": "a lost drag drops",
+      "file": "include/host_pointer_deck.h",
+      "replace": "        return was ? HOST_DECK_LOST : HOST_DECK_STILL;",
+      "with": "        return was ? HOST_DECK_DROPPED : HOST_DECK_STILL;"
+    },
+    {
+      "name": "the front tab is not in front",
+      "file": "src/libdeck/dk_mode.c",
+      "replace": "    for (k = -2; k < 6; k++) {",
+      "with": "    for (k = 0; k < 6; k++) {"
+    },
+    {
+      "name": "the extra deck is behind",
+      "file": "src/libdeck/dk_mode.c",
+      "replace": "{ 4, 0, 1, 2, 3, 5 }",
+      "with": "{ 0, 1, 2, 3, 5, 4 }"
+    },
+    {
+      "name": "the partner's tab without a partner",
+      "file": "src/libdeck/dk_mode.c",
+      "replace": " || (i == 5 && partner_count_get() <= 0)",
+      "with": ""
+    },
+    {
+      "name": "a filter icon that is not there",
+      "file": "src/libdeck/dk_panes.c",
+      "replace": "l->filter != 0 && host",
+      "with": "host"
+    },
+    {
+      "name": "a sort icon that is not there",
+      "file": "src/libdeck/dk_panes.c",
+      "replace": "l->sort != 0 && host",
+      "with": "host"
+    },
+    {
+      "name": "the direction does not turn",
+      "file": "src/libdeck/dk_input.c",
+      "replace": "!l->dir);\n            se",
+      "with": "l->dir);\n            se"
+    },
+    {
+      "name": "sorting works on the other pane",
+      "file": "src/libdeck/dk_input.c",
+      "replace": "        dkv.side = side;\n        l = dkv",
+      "with": "        l = dkv"
+    },
+    {
+      "name": "one click opens the menu",
+      "file": "src/libdeck/dk_input.c",
+      "replace": "        if (!twice)\n            return 0;\n",
+      "with": ""
+    },
+    {
+      "name": "an empty pane cannot be chosen",
+      "file": "src/libdeck/dk_input.c",
+      "replace": "        dkv.side = side;               /*",
+      "with": "        /*"
+    },
+    {
+      "name": "the menu beside the cards takes the cursor's card",
+      "file": "src/libdeck/dk_input.c",
+      "replace": "at >= 0 ? dk_cur_entry(side) : 0",
+      "with": "dk_cur_entry(side)"
+    },
+    {
+      "name": "a resting pointer holds the cursor",
+      "file": "src/libdeck/dk_input.c",
+      "replace": "if (host_pointer()->moved || (host_pointer()->pressed & HOST_POINTER_BUTTONS))",
+      "with": "if (1)"
+    },
+    {
+      "name": "the text goes past its end",
+      "file": "src/libdeck/dk_input.c",
+      "replace": ": to > (int)s->max ? (int)s->max : to;",
+      "with": ": to;"
+    },
+    {
+      "name": "the strip goes past its end",
+      "file": "src/libdeck/dk_input.c",
+      "replace": ": to > dkv.scroll_max ? dkv.scroll_max : to;",
+      "with": ": to;"
+    },
+    {
+      "name": "the cursor does not follow to the other pane",
+      "file": "src/libdeck/dk_input.c",
+      "replace": "    dkv.side = side;\n    p->cx = cx;",
+      "with": "    p->cx = cx;"
+    }
+  ]
+}

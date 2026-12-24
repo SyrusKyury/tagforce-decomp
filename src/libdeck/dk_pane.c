@@ -75,6 +75,20 @@ DkEnt *dk_cur_entry(unsigned short side)
     return i >= p->list->count ? 0 : &p->list->ents[p->list->order[i]];
 }
 
+#ifndef __MWERKS__
+#include "host_pointer_deck.h"
+
+int dk_mouse_pane(int side, HostDeckPane *out)
+{
+    DkPane *p = &dkv.pane[side];
+
+    if (side < 0 || side > 1 || (side == 1 && dkv.mode < 2))
+        return 0;
+    host_deck_pane(out, &p->lay, p->list_mode, p->list->count, p->top);
+    return 1;
+}
+#endif
+
 /* the cursor moved to another card: reset the timer, measure its text */
 void dk_info_update(void)
 {
