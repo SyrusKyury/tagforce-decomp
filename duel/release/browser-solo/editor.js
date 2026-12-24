@@ -1069,5 +1069,5 @@ const TFEditor = (() => {
   };
   addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); } });
 
-  return { open, isOpen: () => !$("editor").hidden };
+  return { open, suggest, isOpen: () => !$("editor").hidden };
 })();

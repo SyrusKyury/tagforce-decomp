@@ -11,6 +11,7 @@ The page is served over http on 127.0.0.1, because the browser keeps stored data
 import argparse
 import ctypes
 import http.server
+import importlib.util
 import json
 import re
 import struct
@@ -795,6 +796,15 @@ def scenario(page, files):
     page.expect("removed patches do not come back", page.cdp.eval("document.getElementById('patches-section').hidden"))
 
 
+def booster_packs(page, tmp):
+    """The booster packs: tests/game-packs/page_check.py, which needs this file."""
+    sys.modules.setdefault("cards_check", sys.modules[__name__])
+    spec = importlib.util.spec_from_file_location("pack_page_check", HERE.parents[2] / "tests/game-packs/page_check.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.packs(page, tmp)
+
+
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--native", action="store_true")
@@ -833,6 +843,7 @@ def main(argv):
                 page = Page(cdp, f"http://127.0.0.1:{server.server_port}/cards.html", args.shots)
                 scenario(page, patches(tmp))
                 editor(page, tmp)
+                booster_packs(page, tmp)
         finally:
             server.shutdown()
     print("FAILED: " + "; ".join(page.failures) if page.failures else f"all checks passed ({'native engine' if args.native else 'wasm engine'})")
