@@ -63,6 +63,9 @@ void duel_088C452C(unsigned int p, int n)
 void duel_088C4564(unsigned int p, int n)
 {
     if (n != 0) {
+#ifndef __MWERKS__
+        host_player_did(HOST_DID_PAID, p, n); /* the player's own cards */
+#endif
         if (n > 0xFFFF) {
             n = 0xFFFF;
         }

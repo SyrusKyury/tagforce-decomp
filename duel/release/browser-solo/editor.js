@@ -64,6 +64,7 @@ const TFEditor = (() => {
     if ($("e-rarity").value !== "common") { card.rarity = $("e-rarity").value; }
     if ($("e-copies").value !== "3" && !card.token) { card.copies = Number($("e-copies").value); }
     if (archetypes.length) { card.archetypes = [...new Set(archetypes)]; }
+    if (old.lv_names && old.lv_names.length && kind === "monster" && !card.token) { card.lv_names = old.lv_names; }
     const filters = tickedFilters();
     if (filters.length) { card.filters = filters; }
     if (old.distribution) { card.distribution = old.distribution; }
@@ -241,6 +242,7 @@ const TFEditor = (() => {
     $("e-copies").parentElement.hidden = token;
     [$("e-summon-help"), $("e-genres")].forEach((e) => { e.closest(".panel").hidden = token || (e.id === "e-summon-help" && !monster); });
     $("e-contact-box").hidden = $("e-category").value !== "fusion";
+    $("e-line").hidden = !monster || token;
     explainSummon();
     if (!monster) { options($("e-subtype"), SUBTYPES[$("e-type").value].map((s) => [s, title(s)]), $("e-subtype").value, "subtype"); }
   }
@@ -386,7 +388,8 @@ const TFEditor = (() => {
   }
 
   /* Which cards count. fixed: "monster" where only monsters make sense. */
-  function filterBox(s, path, label, filter, fixed, set) {
+  /* lines: what an LV line can be of (TFWriter.LINE_OF), for the cards of an action */
+  function filterBox(s, path, label, filter, fixed, set, lines = []) {
     const f = filter || {}, put = (change) => set({ ...f, ...change }), kind = fixed || f.card || "";
     const summary = Object.keys(f).filter((k) => k !== "card" || !fixed).length ? TFWriter.filterWords(f, true, "") : fixed === "monster" ? "any monster" : "any card";
     const box = make("details", { className: "filter", open: s.open.has(path) }, make("summary", {}, make("b", { textContent: label + ": " }), summary));
@@ -409,13 +412,18 @@ const TFEditor = (() => {
     addLess(control(s, "Battle position", part("position"), [["", "Any"], ["attack", "Attack"], ["defense", "Defense"]], f.position, (position) => put({ position })));
     const seldom = moreBox(s, part("more"), []);
     seldom.firstChild.textContent = "More";
-    if (["def_min", "def_max", "face", "position", "monster", "spell", "other", "material"].some((k) => f[k] !== undefined)) { seldom.open = true; }
+    if (["def_min", "def_max", "face", "position", "monster", "spell", "other", "material", "line"].some((k) => f[k] !== undefined)) { seldom.open = true; }
     seldom.append(less);
     box.append(grid, seldom);
     if (kind === "monster" || kind === "") { seldom.append(ticks("Monster cards (none ticked: all)", part("monster"), TFWriter.MONSTER_KINDS.map((k) => [k, word(k)]), f.monster, (monster) => put({ monster }), "frame")); }
     if (kind !== "monster") { seldom.append(ticks("Spell and Trap icons (none ticked: all)", part("spell"), TFWriter.SPELL_KINDS.map((k) => [k, word(k)]), f.spell, (spell) => put({ spell }), "subtype")); }
     seldom.append(tick("Not the card itself", part("other"), Boolean(f.other), (other) => put({ other })));
     if (kind === "monster" || kind === "") { seldom.append(tick("Went to the Graveyard, or was banished, as a Fusion Material", part("material"), Boolean(f.material), (material) => put({ material }))); }
+    if (lines.length && (kind === "monster" || kind === "")) {
+      const names = { self: "this card", chosen: "the cards chosen before", paid: "the cards that paid" };
+      addLess(control(s, "LV line", part("line"), [["", "Any"], ...lines.flatMap((of) => [[of + ":up", "The next Level of " + names[of]], [of + ":down", "The Level before " + names[of]], [of + ":", "Named in the text of " + names[of]]])], f.line ? f.line.of + ":" + (f.line.to || "") : "", (v) =>
+        put({ line: v ? { of: v.split(":")[0], to: v.split(":")[1] } : undefined })), "s8");
+    }
     if (f.archetype) { box.append(aboutArchetype(f.archetype)); }
     return box;
   }
@@ -472,7 +480,7 @@ const TFEditor = (() => {
     if (step.verb === "level") { add(control(s, "Change", path + ".mode", [["", "Add or take"], ["set", "Becomes"]], step.mode, (mode) => set({ mode, n: undefined }))); }
     if (stat) { add(control(s, "Change", path + ".mode", [["", "Add or take points"], ...Object.entries(TFWriter.MODES)], step.mode, (mode) => set({ mode, n: undefined }))); }
     if (step.verb === "life") { add(control(s, "Change", path + ".mode", [["half", "Halve them"], ["double", "Double them"], ["set", "They become a value"]], step.mode, (mode) => set({ mode, n: undefined, of: undefined }))); }
-    const sources = TFWriter.ofCards(card, program.timing, step.verb, before);
+    const sources = TFWriter.ofCards(card, program.timing, step.verb, before, TFWriter.costsOf(program).some(TFWriter.paysCards));
     if (sources.length && (!step.mode || step.mode === "set")) {
       add(control(s, "How much", path + ".of.card", [["", "A number"], ...sources.map((k) => [k, TFWriter.OF_CARDS[k]])], step.of && step.of.card, (from) =>
         set({ n: undefined, per: undefined, of: from ? { card: from, stat: step.of && step.of.stat } : undefined })), "s6");
@@ -553,7 +561,8 @@ const TFEditor = (() => {
     if (listed) {
       if (v.from.length > 1) { box.append(ticks(TFWriter.MOVES[step.verb] ? "From" : "Taken from", path + ".from", v.from.map((z) => [z, TFWriter.ZONES[z]]), step.from, (from) => set({ from }))); }
       const monsters = v.monsters || (step.from.length === 1 && step.from[0] === "monster");
-      box.append(filterBox(s, path + ".filter", "Which", step.filter, monsters ? "monster" : "", (filter) => set({ filter })));
+      box.append(filterBox(s, path + ".filter", "Which", step.filter, monsters ? "monster" : "", (filter) => set({ filter }),
+        passive ? [] : [card.type === "monster" && "self", before && "chosen", TFWriter.costsOf(program).some(TFWriter.paysCards) && "paid"].filter(Boolean)));
     }
     const about = TFWriter.aboutCards(card, program.timing, before), words = { chosen: "The chosen card", self: "This card", culprit: TFWriter.culpritName(program.timing), each: "The equipped monster" };
     if (about.length + i > 0 && !["ritual", "nothing", "union"].includes(step.verb)) {
@@ -592,8 +601,10 @@ const TFEditor = (() => {
     if (v.rules) { box.append(ticks("Rules", path + ".rules", TFWriter.RULES.filter((r) => r.group !== "activation").map((r) => [r.key, r.label]), step.rules, (rules) => set({ rules }))); }
     if (v.per && !step.mode && !step.of) {
       box.append(tick("Multiply by a number of cards or counters", path + ".per", Boolean(step.per), (on) => set({ per: on ? { side: "self", from: ["graveyard"], filter: {} } : undefined })));
-      if (step.per) { box.append(tick("Count the counters on this card", path + ".per.counters", Boolean(step.per.counters), (on) => set({ per: on ? { counters: true } : { side: "self", from: ["graveyard"], filter: {} } }))); }
-      if (step.per && !step.per.counters) {
+      const pays = TFWriter.costsOf(program).some(TFWriter.paysCards), kinds = [["cards", "Cards somewhere"], ["counters", "The counters on this card"], ...(pays && !passive ? [["paid", "The cards that paid the cost"]] : []),
+        ...(before ? [["chosen", "The cards the action before took"]] : []), ...(program.chance && program.chance.kind === "die" ? [["die", "The result of the die"]] : [])];
+      if (step.per) { box.append(control(s, "What is counted", path + ".per.kind", kinds, step.per.from ? "cards" : Object.keys(step.per)[0], (k) => set({ per: k === "cards" ? { side: "self", from: ["graveyard"], filter: {} } : { [k]: true } }))); }
+      if (step.per && step.per.from) {
         const per = (change) => set({ per: { ...step.per, ...change } });
         box.append(control(s, "For each card of", path + ".per.side", Object.entries(TFWriter.SIDES).map(([k, w]) => [k, word(w)]), step.per.side, (side) => per({ side })),
           ticks("In", path + ".per.from", Object.entries(TFWriter.ZONES), step.per.from, (from) => per({ from })),
@@ -619,6 +630,57 @@ const TFEditor = (() => {
     return box;
   }
 
+  const joinOf = (s, x, path, set) => (x && x.join ? [control(s, "Together with the one before", path + ".join", [["and", "And"], ["or", "Or"]], x.join, (join) => set({ ...x, join }))] : []);
+
+  /* One condition, null: none yet. path: "if" or "ifs.N" */
+  function conditionBox(s, program, when, path, set) {
+    const row = make("div", { className: "grid" }), out = [row], add = (e, size) => { e.classList.add(size || "s4"); row.append(e); }, cond = (change) => set({ ...when, ...change });
+    const whose = Object.entries(TFWriter.SIDES).map(([k, w]) => [k, word(w)]), did = when && when.kind === "did", points = did && Boolean(TFWriter.POINTS[when.what]);
+    const about = TFWriter.aboutCards(card, program.timing, false).flatMap((k) => { const name = { self: "This card", each: "The equipped monster" }[k] || "The card it is about"; return [["card:" + k, name + " is…"], ["not:" + k, name + " is not…"]]; });
+    const now = !when ? "" : when.kind === "card" ? (when.not ? "not:" : "card:") + when.card : when.kind;
+    joinOf(s, when, path, set).forEach((e) => add(e));
+    add(control(s, "Only if", path + ".kind", [["", "Always"], ["did", "Something has happened"], ["count", "There are cards"], ["compare", "You have more or fewer than the opponent"], ["life", "Life points are"], ["counters", "Counters on this card"], ["phase", "It is a phase of the turn"], ...about], now, (kind) => {
+      if (!kind) { return set(null); }
+      const start = when && when.join ? { join: when.join } : {};
+      return set(/:/.test(kind) ? { ...start, kind: "card", card: kind.split(":")[1], not: kind.startsWith("not"), filter: when && when.kind === "card" ? when.filter : {} } : { ...start, kind, side: kind === "count" ? "opponent" : "self", cmp: kind === "compare" ? "fewer" : "at_least" });
+    }), when && when.join ? "s8" : when ? "s6" : "s6");
+    if (!when) { return out; }
+    if (did) {
+      add(control(s, "Who", path + ".who", points ? [["self", "You"], ["opponent", "Your opponent"], ["both", "Either player"]] : [...Object.entries(TFWriter.DEED_WHO)], when.who, (who) => cond({ who })), "s6");
+      add(control(s, "What", path + ".what", [...Object.entries(TFWriter.DEEDS).map(([k, w]) => [k, w, "A card"]), ...Object.entries(TFWriter.POINTS).map(([k, w]) => [k, w, "A player"])], when.what, (what) => cond({ what, n: Boolean(TFWriter.POINTS[what]) === points ? when.n : undefined })), "s6");
+      add(control(s, "During", path + ".when", Object.entries(TFWriter.DEED_WHENS).filter(([k]) => k !== "summoned" || when.who === "this"), when.when, (x) => cond({ when: x })), "s6");
+    }
+    if (when.kind === "compare") {
+      add(control(s, "What", path + ".of", [["cards", "Cards"], ["life", "Life points"]], when.of, (of) => cond({ of })), "s6");
+      add(control(s, "Compare", path + ".cmp", Object.entries(TFWriter.COMPARES), when.cmp, (cmp) => cond({ cmp })), "s6");
+    }
+    if (when.kind === "phase") { add(control(s, "Whose turn", path + ".side", [["self", "Yours"], ["opponent", "Your opponent's"], ["both", "Any"]], when.side, (side) => cond({ side })), "s6"); }
+    if (when.kind === "life" || when.kind === "count") { add(control(s, "Of", path + ".side", when.kind === "life" ? [["self", "You"], ["opponent", "Your opponent"]] : whose, when.side, (side) => cond({ side })), "s6"); }
+    if (["did", "life", "count", "counters"].includes(when.kind)) {
+      add(control(s, "Compare", path + ".cmp", [["at_least", "At least"], ["at_most", "At most"]], when.cmp, (cmp) => cond({ cmp })), did ? "s3" : "s6");
+      add(numberField(did ? (points ? "Points" : "Times (at most 0: never)") : { life: "Life points", count: "Cards", counters: "Counters" }[when.kind], path + ".n", when.n, { low: 0, high: 60000 }, (n) => cond({ n })), did ? "s3" : "s6");
+    }
+    if (when.kind === "phase") { out.push(ticks("Which phases", path + ".phases", Object.entries(TFWriter.PHASES), when.phases, (phases) => cond({ phases }))); }
+    if (when.kind === "card") { out.push(filterBox(s, path + ".filter", when.not ? "It is not" : "It is", when.filter, "monster", (filter) => cond({ filter }))); }
+    if (when.kind === "count" || (when.kind === "compare" && when.of === "cards")) { out.push(ticks("In", path + ".from", Object.entries(TFWriter.ZONES), when.from, (from) => cond({ from }))); }
+    if (when.kind === "count" || (when.kind === "compare" && when.of === "cards") || (did && !points && when.who !== "this")) { out.push(filterBox(s, path + ".filter", "Which", when.filter, "", (filter) => cond({ filter }))); }
+    return out;
+  }
+
+  /* One cost, null: none yet. path: "cost" or "costs.N" */
+  function costBox(s, program, cost, path, set) {
+    const kinds = TFWriter.programCosts(card, program.timing, program.waits).map((k) => [k, k === "tribute_self" ? TFWriter.selfCost(program.timing, program.waits) : TFWriter.COST_KINDS[k].label]);
+    const line = make("div", { className: "line" }), rule = cost && TFWriter.COST_KINDS[cost.kind], out = [line];
+    line.append(...joinOf(s, cost, path, set), control(s, "Cost", path + ".kind", kinds, cost ? cost.kind : "none", (kind) => set(kind === "none" ? null : { ...(cost && cost.join ? { join: cost.join } : {}), kind })));
+    if (!cost) { return out; }
+    if (rule.amount) { line.append(numberField(rule.amount.label, path + ".n", cost.n, rule.amount, (n) => set({ ...cost, n }))); }
+    if (rule.filter) {
+      if (cost.n > 1) { out.push(tick(`As many as the player wants, from 1 to ${cost.n}`, path + ".up_to", Boolean(cost.up_to), (up_to) => set({ ...cost, up_to }))); }
+      out.push(filterBox(s, path + ".filter", "Which cards can pay", cost.filter, cost.kind === "tribute" ? "monster" : "", (filter) => set({ ...cost, filter })));
+    }
+    return out;
+  }
+
   function recipeForm(s, recipe) {
     const program = TFWriter.upgrade(card, recipe);
     s.open = s.open || new Set();                       // the filters that are open
@@ -627,44 +689,38 @@ const TFEditor = (() => {
       redraw(s);
       changed();
     };
+    /* list: the conditions or the costs, x the one at i, null to take it out; the first of them has a name of its own */
+    const putList = (list, i, x, first, rest) => {
+      const all = list.slice();
+      all.splice(i, 1, ...(x ? [x] : []));
+      put({ [first]: all[0], [rest]: all.slice(1) });
+    };
+    const another = (text, onclick) => make("button", { type: "button", className: "ghost", textContent: text, onclick });
     let extra = null;
     const out = [], passive = program.timing === "always" || program.timing === "equipped";
     const when_ = control(s, "When", "timing", TFWriter.timings(card).map((t) => [t.key, t.label]), program.timing, (timing) => put({ timing })), turns = TFWriter.TURNS[program.timing], whens = make("div", { className: "line" }, when_);
     if (program.timing === "would_be_destroyed" || program.timing === "other_destroyed") { whens.append(control(s, "How", "by", [["", "In battle or by an effect"], ...Object.entries(TFWriter.INSTEAD_BY)], program.by, (by) => put({ by }))); }
     if (turns) { whens.append(control(s, "Whose", "turn", [["", turns[0]], ["opponent", turns[1]], ["both", turns[2]]], program.turn, (turn) => put({ turn }))); }
+    const places = TFWriter.waitsIn(card, program.timing);
+    if (places.length) { whens.append(control(s, "Where this card waits for it", "waits", [["", "On the field"], ...places.map((k) => [k, k === "hand" ? "In the hand" : "In the Graveyard"])], program.waits, (waits) => put({ waits }))); }
     out.push(whens);
     const about_ = TFWriter.WHICH[program.timing], cause = TFWriter.causeOf(program.timing);
     if (about_ !== undefined) { out.push(filterBox(s, "which", about_ ? "Which monster" : "Which card", program.which, about_, (which) => put({ which }))); }
     if (cause) { out.push(causeBox(s, program, cause, put)); }
 
-    const when = program.if, row = make("div", { className: "grid" }), add = (e, size) => { e.classList.add(size || "s3"); row.append(e); };
-    add(control(s, "Only if", "if.kind", [["", "Always"], ["count", "There are cards"], ["life", "Life points are"], ["counters", "Counters on this card"], ...TFWriter.aboutCards(card, program.timing, false).flatMap((k) => [["card:" + k, k === "self" ? "This card is…" : "The card it is about is…"], ["not:" + k, k === "self" ? "This card is not…" : "The card it is about is not…"]])], when ? (when.kind === "card" ? (when.not ? "not:" : "card:") + when.card : when.kind) : "", (kind) =>
-      put({ if: /:/.test(kind) ? { kind: "card", card: kind.split(":")[1], not: kind.startsWith("not"), filter: when && when.kind === "card" ? when.filter : {} } : kind ? { kind, side: kind === "count" ? "opponent" : "self", cmp: "at_least" } : undefined })), when ? "s3" : "s6");
-    if (when && when.kind !== "card") {
-      const cond = (change) => put({ if: { ...when, ...change } });
-      if (when.kind !== "counters") { add(control(s, "Of", "if.side", (when.kind === "life" ? [["self", "You"], ["opponent", "Your opponent"]] : Object.entries(TFWriter.SIDES).map(([k, w]) => [k, word(w)])), when.side, (side) => cond({ side }))); }
-      add(control(s, "Compare", "if.cmp", [["at_least", "At least"], ["at_most", "At most"]], when.cmp, (cmp) => cond({ cmp })));
-      add(numberField({ life: "Life points", count: "Cards", counters: "Counters" }[when.kind], "if.n", when.n, { low: 0, high: 60000 }, (n) => cond({ n })));
-    }
-    const seldom = [row];
-    if (when && when.kind === "card") { seldom.push(filterBox(s, "if.filter", when.not ? "It is not" : "It is", when.filter, "monster", (filter) => put({ if: { ...when, filter } }))); }
-    if (when && when.kind === "count") {
-      seldom.push(ticks("In", "if.from", Object.entries(TFWriter.ZONES), when.from, (from) => put({ if: { ...when, from } })),
-        filterBox(s, "if.filter", "Which", when.filter, "", (filter) => put({ if: { ...when, filter } })));
-    }
+    const ifs = TFWriter.ifsOf(program), when = program.if, seldom = [];
+    ifs.concat(ifs.length ? [] : [null]).forEach((x, i) => { seldom.push(...conditionBox(s, program, x, i ? `ifs.${i - 1}` : "if", (y) => putList(ifs, i, y, "if", "ifs"))); });
+    if (ifs.length && ifs.length < TFWriter.CLAUSES) { seldom.push(another("Add another condition", () => putList(ifs, ifs.length, { join: "and", kind: "did" }, "if", "ifs"))); }
     if (passive) { extra = moreBox(s, "more", [when && "only if…"].filter(Boolean), ...seldom); }
     if (!passive) {
       const chance = program.chance, luck = make("div", { className: "line" });
       luck.append(control(s, "Luck", "chance.kind", Object.entries(TFWriter.CHANCES), chance ? chance.kind : "none", (kind) => put({ chance: { kind } })));
-      if (chance && chance.kind === "die") { luck.append(control(s, "It happens on", "chance.min", [2, 3, 4, 5, 6].map((n) => [String(n), n === 6 ? "6" : n + " or higher"]), chance.min, (min) => put({ chance: { ...chance, min } }))); }
-      const cost = program.cost, kinds = TFWriter.programCosts(card, program.timing).map((k) => [k, k === "tribute_self" ? { label: TFWriter.selfCost(program.timing) } : TFWriter.COST_KINDS[k]]);
-      const line = make("div", { className: "line" });
-      line.append(control(s, "Cost", "cost.kind", kinds.map(([k, c]) => [k, c.label]), cost ? cost.kind : "none", (kind) => put({ cost: { kind } })));
-      if (cost && TFWriter.COST_KINDS[cost.kind].amount) { line.append(numberField(TFWriter.COST_KINDS[cost.kind].amount.label, "cost.n", cost.n, TFWriter.COST_KINDS[cost.kind].amount, (n) => put({ cost: { ...cost, n } }))); }
+      if (chance && chance.kind === "die") { luck.append(control(s, "It happens on", "chance.min", [1, 2, 3, 4, 5, 6].map((n) => [String(n), n === 1 ? "Any result" : n === 6 ? "6" : n + " or higher"]), chance.min, (min) => put({ chance: { ...chance, min } }))); }
+      const costs = TFWriter.costsOf(program);
+      costs.concat(costs.length ? [] : [null]).forEach((x, i) => { out.push(...costBox(s, program, x, i ? `costs.${i - 1}` : "cost", (y) => putList(costs, i, y, "cost", "costs"))); });
+      if (costs.length && costs.length < TFWriter.CLAUSES) { out.push(another("Add another cost", () => putList(costs, costs.length, { join: "and", kind: costs.some((c) => c.kind === "life") ? "discard" : "life" }, "cost", "costs"))); }
       const often = make("div", { className: "line" }, control(s, "How often", "limit", [["", /^(ignition|quick|from_)/.test(program.timing) ? "Once per turn, each copy" : /destroyed$/.test(program.timing) && program.timing[0] !== "d" ? "Once per turn, each copy" : "Every time"], ...Object.entries(TFWriter.LIMITS)], program.limit, (limit) => put({ limit })));
       seldom.push(often, ...(program.do[0].verb === "nothing" ? [] : [luck]));
-      out.push(line);
-      if (cost && TFWriter.COST_KINDS[cost.kind].filter) { out.push(filterBox(s, "cost.filter", "Which cards can pay", cost.filter, cost.kind === "tribute" ? "monster" : "", (filter) => put({ cost: { ...cost, filter } }))); }
       const set = [when && "only if…", program.limit && TFWriter.LIMITS[program.limit].toLowerCase(), chance && (chance.kind === "coin" ? "a coin" : "a die")].filter(Boolean);
       extra = moreBox(s, "more", set, ...seldom);
     }
@@ -688,6 +744,27 @@ const TFEditor = (() => {
     out.push(code);
     if (recipe.program) { out.push(make("p", { className: "help", textContent: "Save the card and press Try to see it in a duel of the original game. The new engine accepts the card and skips this effect." })); }
     return out;
+  }
+
+  // ---- LV monsters: the cards the text of this one names (include/host_cards.h, host_card_names)
+  function drawLine() {
+    const names = card.lv_names || [], own = host.all ? host.all() : [], say = (k) => { const mine = own.find(([id]) => id === k); return mine ? mine[1] : GAME_NAMES.get(Number(k)) || k; };
+    $("e-line-now").textContent = names.length ? names.map(say).join(", ") : "none";
+    const one = (i) => cardField(i ? "Another one" : "The next Level, or the one before", /^\d+$/.test(names[i] || "") ? { original: names[i] } : { named: names[i] || "" }, own, (found) => {
+      const all = names.slice();
+      all[i] = String(found.named || found.original || "");
+      card.lv_names = [...new Set(all.filter(Boolean))];
+      if (!card.lv_names.length) { delete card.lv_names; }
+      drawLine();
+      changed();
+    }, "lv_names." + i);
+    $("e-line-names").replaceChildren(...[0, 1].slice(0, names.length + 1).map(one));
+    $("e-line-names").querySelectorAll("input").forEach((e) => { e.placeholder = "Write a name or a number"; });
+  }
+  /* The two usual ways to level up. */
+  function addLevelUp(won) {
+    addScript({ program: 1, timing: won ? "end_phase" : "standby", ...(won ? { turn: "both", if: { kind: "did", what: "destroyed_monster" } } : {}), optional: true, cost: { kind: "send_self" },
+      do: [{ verb: "summon", side: "self", from: ["hand", "deck"], pick: "choose", filter: { line: { of: "self", to: "up" } }, ignore: true }] });
   }
 
   // ---- the filters of the deck editor: they change no rule
@@ -889,6 +966,7 @@ const TFEditor = (() => {
     gatherRules();
     drawRules();
     drawGenres(start.card.filters || []);
+    drawLine();
     $("e-genres-note").textContent = "";
     read();
     drawScripts();
@@ -925,6 +1003,7 @@ const TFEditor = (() => {
   $("e-cancel").onclick = () => { if (!dirty || $("e-cancel").dataset.sure) { close(); } else { $("e-message").textContent = "Your changes are not saved. Press Cancel again to drop them."; $("e-cancel").dataset.sure = "1"; } };
   $("editor").addEventListener("input", () => { delete $("e-cancel").dataset.sure; delete $("e-delete").dataset.sure; delete $("e-clear").dataset.sure; $("e-message").textContent = ""; });
   /* Every field as for a new card. A card that was saved keeps its id, and stays as it is until the empty one is filled and saved. */
+  [["e-line-standby", false], ["e-line-won", true]].forEach(([id, won]) => { $(id).onclick = () => { addLevelUp(won); drawScripts(); changed(); }; });
   $("e-clear").onclick = () => {
     if (dirty && !$("e-clear").dataset.sure) { $("e-message").textContent = "Press Clear again to empty every field."; $("e-clear").dataset.sure = "1"; return; }
     open({ card: { id: isNew ? "custom.card" : card.id, name: "", type: "monster" }, scripts: [], art: null, isNew, donor: "" }, host);

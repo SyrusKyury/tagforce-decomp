@@ -18,12 +18,13 @@ Effect.game { ... } -> Effect
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `when` | one of the values | **required** | When it works.<br>`"normal_summon"`: when it is Normal Summoned.<br>`"summon"`: when it is Summoned in any way.<br>`"flipped"`: when it is flipped face-up.<br>`"attacks"`: when it declares an attack.<br>`"destroyed_battle"`: when it is destroyed by battle.<br>`"to_graveyard"`: when it is sent to the Graveyard.<br>`"standby"`: in each of your Standby Phases.<br>`"ignition"`: once per turn, in your Main Phase.<br>`"quick"`: once per turn, in either player's turn.<br>`"always"`: as long as it is face-up.<br>`"discarded"`: when it is discarded from the hand.<br>`"milled"`: when it is sent from the Deck to the Graveyard.<br>`"destroyed"`: when it is destroyed, by battle or by an effect.<br>`"destroyed_effect"`: when it is destroyed by a card effect.<br>`"end_phase"`: in the End Phase.<br>`"leaves_field"`: when it leaves the field.<br>`"banished"`: when it is banished.<br>`"battle_damage"`: when it inflicts battle damage to the opponent.<br>`"destroys"`: when it destroys a monster by battle.<br>`"any_summon"`: when another monster is Summoned.<br>`"spell"`: when a Spell resolves.<br>`"targeted"`: when a card effect targets it.<br>`"would_be_destroyed"`: it is not destroyed, and this happens instead. Only when it can happen, once per turn.<br>`"another_would_be_destroyed"`: the same for another monster, the one `which` describes.<br>`"another_destroyed"`: when another card is destroyed. `turn`: whose card.<br>`"another_sent_to_graveyard"`: when another card is sent to the Graveyard.<br>`"another_banished"`: when another card is banished.<br>`"another_attacks"`: when another monster attacks.<br>`"player_draws"`: when a player draws. `turn`: which player.<br>`"player_gains_lp"`: when a player gains life points.<br>`"player_damaged"`: when a player takes damage.<br>`"drawn"`: when it is drawn.<br>`"from_hand"`: once per turn, in your Main Phase, from your hand.<br>`"from_hand_quick"`: once per turn, in either player's turn, from your hand.<br>`"from_graveyard"`: once per turn, in your Main Phase, from your Graveyard.<br>`"activate"`: you activate it: a Spell or Trap.<br>`"equipped"`: to the monster it is equipped to.<br>`"on_attack"`: when your opponent attacks.<br>`"on_summon"`: when your opponent Summons.<br>`"on_activation"`: when your opponent activates a card.<br>`"on_summon_try"`: when the opponent would Summon a monster.<br>`"ritual"`: a Ritual Spell is activated. |
+| `when` | one of the values | **required** | When it works.<br>`"normal_summon"`: when it is Normal Summoned.<br>`"summon"`: when it is Summoned in any way.<br>`"flipped"`: when it is flipped face-up.<br>`"attacks"`: when it declares an attack.<br>`"destroyed_battle"`: when it is destroyed by battle.<br>`"to_graveyard"`: when it is sent to the Graveyard.<br>`"standby"`: in each of your Standby Phases.<br>`"ignition"`: once per turn, in your Main Phase.<br>`"quick"`: once per turn, in either player's turn.<br>`"always"`: as long as it is face-up.<br>`"discarded"`: when it is discarded from the hand.<br>`"milled"`: when it is sent from the Deck to the Graveyard.<br>`"destroyed"`: when it is destroyed, by battle or by an effect.<br>`"destroyed_effect"`: when it is destroyed by a card effect.<br>`"end_phase"`: in the End Phase.<br>`"leaves_field"`: when it leaves the field.<br>`"banished"`: when it is banished.<br>`"battle_damage"`: when it inflicts battle damage to the opponent.<br>`"destroys"`: when it destroys a monster by battle.<br>`"any_summon"`: when another monster is Summoned.<br>`"spell"`: when a Spell resolves.<br>`"targeted"`: when a card effect targets it.<br>`"would_be_destroyed"`: it is not destroyed, and this happens instead. Only when it can happen, once per turn.<br>`"another_would_be_destroyed"`: the same for another monster, the one `which` describes.<br>`"another_destroyed"`: when another card is destroyed. `turn`: whose card.<br>`"another_sent_to_graveyard"`: when another card is sent to the Graveyard.<br>`"another_banished"`: when another card is banished.<br>`"another_attacks"`: when another monster attacks.<br>`"player_draws"`: when a player draws. `turn`: which player.<br>`"player_gains_lp"`: when a player gains life points.<br>`"player_damaged"`: when a player takes damage.<br>`"attacked"`: when it is the target of an attack.<br>`"drawn"`: when it is drawn.<br>`"from_hand"`: once per turn, in your Main Phase, from your hand.<br>`"from_hand_quick"`: once per turn, in either player's turn, from your hand.<br>`"from_graveyard"`: once per turn, in your Main Phase, from your Graveyard.<br>`"activate"`: you activate it: a Spell or Trap.<br>`"equipped"`: to the monster it is equipped to.<br>`"on_attack"`: when your opponent attacks.<br>`"on_summon"`: when your opponent Summons.<br>`"on_activation"`: when your opponent activates a card.<br>`"on_summon_try"`: when the opponent would Summon a monster.<br>`"ritual"`: a Ritual Spell is activated. |
 | `actions` | list of Action | **required** | 1 to 5 of `Action`, in this order. |
+| `from` | one of the values |  | The card waits there, not on the field. For `any_summon`, `spell`, what happens to another card, and `player_...`. `"graveyard"`.<br>`"hand"`: only monsters. |
 | `turn` | one of the values | `"self"` | Whose Standby or End Phase, Summon or Spell; whose monster would be destroyed.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
 | `optional` | boolean | `false` | The player may refuse. For what happens by itself, such as `"summon"`. |
-| `condition` | table |  | A table with one of `cards`, `life_points` and `counters`, and `at_least` or `at_most`. |
-| `cost` | table |  | A table with one kind of cost, and `which` for the cards that can pay. |
+| `condition` | table |  | One condition, or a list of up to 5: all of them have to be true, and `"or"` between two begins another group that is enough by itself. |
+| `cost` | table |  | One cost, or a list of up to 5: all of them are paid, and `"or"` between two begins another way to pay, which the player can choose. |
 | `luck` | table, or one of the values |  | The effect needs a throw. Without it, none.<br>`"coin"`: tossed: only on heads. |
 | `choose_one` | boolean | `false` | The player chooses one of the actions instead of doing all. |
 | `text` | text |  | The question of the game when the card has more effects to choose from. |
@@ -33,9 +34,41 @@ Effect.game { ... } -> Effect
 | `cause` | table |  | Where the event comes from. Which fields there are depends on `when`: `how` is for Summons, the others for cards that move. |
 
 - The original game carries it out, also in the card editor's test duels; the new engine checks it and skips it.
-- `always` and `equipped` have only `Action.atk`, `Action.def`, `Action.rules`, `Action.change_damage`, `Action.more_normal_summons`, `Action.hand_limit` and `Action.draw_more`, without cost and luck.
+- `always` and `equipped` have only `Action.atk`, `Action.def`, `Action.rules`, `Action.change_damage`, `Action.more_normal_summons`, `Action.hand_limit`, `Action.draw_more`, `Action.banish_instead`, `Action.immune`, `Action.negate_effects`, `Action.level`, `Action.attribute`, `Action.race` and `Action.forbid`, without cost and luck.
 - Once per turn for the effects by hand.
 - In a filter `archetype`, `named` and `token` must be written as text, not put together.
+
+```lua
+-- In the End Phase, if it destroyed a monster by battle this turn: send it to the Graveyard; Special Summon the next Level.
+return Effect.game {
+    when = "end_phase",
+    turn = "both",
+    optional = true,
+    condition = { happened = "destroyed_monster", who = "this_card" },
+    cost = { send_this_card = true },
+    actions = {
+        Action.special_summon {
+            cards = { controller = "self", zone = { "hand", "deck" }, level_line = { of = "this_card", next = "up" } },
+            ignore_conditions = true
+        }
+    }
+}
+```
+
+```lua
+-- Pay 500 life points and discard up to 3 cards, or Tribute 1 other monster: 300 damage for each card that paid.
+return Effect.game {
+    when = "ignition",
+    condition = { { compare = "life_points", you_have = "fewer" }, "or", { happened = "took_damage", who = "self", at_least = 1000 } },
+    cost = {
+        { life_points = 500, text = "Pay 500 life points and discard?" },
+        { discard = 3, up_to = true },
+        "or",
+        { tribute = 1, text = "Tribute 1 monster?" }
+    },
+    actions = { Action.damage { amount = 300, per = "paid_cards" } }
+}
+```
 
 ```lua
 -- When a card effect of your opponent destroys it: destroy the card that did it, and Special Summon this card in the End Phase.
@@ -364,6 +397,7 @@ What `cards` takes. Exactly one of `choose`, `random` and `all`. `per` takes the
 | `face` | one of the values |  | Face-up or face-down. `"up"`, `"down"`. |
 | `position` | one of the values |  | Battle position. `"attack"`, `"defense"`. |
 | `other` | boolean | `false` | `true`: not this card itself. |
+| `level_line` | table |  | A monster of the same LV line as a card, for the cards an action takes. |
 | `used_as_fusion_material` | boolean | `false` | Only cards in the Graveyard or banished that went there for a Fusion Summon. |
 | `def_min` | integer, 0 to 10000 |  | At least this DEF. |
 | `def_max` | integer, 0 to 10000 |  | At most this DEF. |
@@ -377,6 +411,15 @@ What `condition` takes.
 
 | Field | Type | Default | |
 |---|---|---|---|
+| `happened` | one of the values |  | Something has happened. With `who`, `during`, `which` and `at_least` or `at_most`; `at_most = 0` is never.<br>`"attacked"`: attacked.<br>`"was_attacked"`: was attacked.<br>`"destroyed_monster"`: destroyed a monster by battle.<br>`"battle_damage"`: inflicted battle damage.<br>`"normal_summoned"`: was Normal Summoned.<br>`"flip_summoned"`: was Flip Summoned.<br>`"special_summoned"`: was Special Summoned.<br>`"activated"`: was activated, or its effect.<br>`"targeted"`: was targeted.<br>`"was_destroyed"`: was destroyed.<br>`"sent_to_graveyard"`: was sent to the Graveyard.<br>`"was_banished"`: was banished.<br>`"discarded"`: was discarded.<br>`"tributed"`: was Tributed.<br>`"left_field"`: left the field.<br>`"returned_to_hand"`: returned to the hand.<br>`"drawn"`: was drawn.<br>`"gained_lp"`: gained life points.<br>`"took_damage"`: took damage.<br>`"took_battle_damage"`: took battle damage.<br>`"took_effect_damage"`: took effect damage.<br>`"paid_lp"`: paid life points. |
+| `who` | one of the values |  | For `happened`: who did it.<br>`"this_card"`: the card itself.<br>`"self"`: your cards, or you.<br>`"opponent"`: the cards of your opponent, or your opponent.<br>`"any"`: any. |
+| `during` | one of the values | `"this_turn"` | For `happened`. `"this_turn"`, `"last_turn"`.<br>`"duel"`: since the duel began.<br>`"since_summoned"`: since this card came to the field. Only for `this_card`. |
+| `which` | table |  | For `happened` and `compare`: only these cards. |
+| `compare` | one of the values |  | You against your opponent, with `you_have`. `"cards"`, `"life_points"`. |
+| `you_have` | one of the values |  | For `compare`. `"more"`, `"fewer"`, `"equal"`. |
+| `zone` | one of the values |  | For `compare = "cards"`: in one zone, or a list. `"monster"`, `"spelltrap"`, `"hand"`, `"deck"`, `"graveyard"`, `"banished"`.<br>`"extra"`: the Extra Deck. |
+| `phase` | one of the values |  | It is this phase: one, or a list.<br>`"draw"`: draw Phase.<br>`"standby"`: standby Phase.<br>`"main_1"`: main Phase 1.<br>`"battle"`: battle Phase.<br>`"main_2"`: main Phase 2.<br>`"end"`: end Phase. |
+| `turn` | one of the values | `"any"` | For `phase`: of whose turn. `"opponent"`.<br>`"self"`: the player of this card.<br>`"any"`: both. |
 | `card` | one of the values |  | Asks about this card, with `is` or `is_not`: `this_card`, `event_card` or `equipped_monster`.<br>`"this_card"`: the card itself.<br>`"chosen_cards"`: the cards chosen by an action before.<br>`"event_card"`: the attacking monster, the Summoned one, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this card is equipped to. For `when = "equipped"`. |
 | `is` | table |  | The card fits this filter. |
 | `is_not` | table |  | The card does not fit this filter. |
@@ -404,6 +447,14 @@ What `cost` takes. `which` has the fields of [cards](#cards) from `type` on.
 | `send_from_field` | integer, 1 to 3 |  | Send your cards from the field to the Graveyard. |
 | `counters` | integer, 1 to 99 |  | Remove counters from this card. |
 | `this_card` | boolean | `false` | This card pays with itself: Tributed, discarded from the hand, banished from the Graveyard. |
+| `return_from_graveyard_to_deck` | integer, 1 to 5 |  | Return cards of your Graveyard to the Deck. |
+| `send_from_deck` | integer, 1 to 5 |  | Send cards you choose from your Deck to the Graveyard. |
+| `mill` | integer, 1 to 10 |  | Send the top cards of your Deck to the Graveyard. |
+| `send_this_card` | boolean | `false` | Send this card from the field to the Graveyard. |
+| `banish_this_card` | boolean | `false` | Banish this card from the field. |
+| `return_this_card` | boolean | `false` | Return this card from the field to the hand. |
+| `up_to` | boolean | `false` | The player pays with 1 card, and can go on up to the number. |
+| `text` | text |  | In a list with `"or"`, on the first cost of each way to pay: the question of the game. |
 | `which` | table |  | Which cards can pay. |
 
 ### Amount from a card
@@ -412,7 +463,7 @@ What `amount` and `set` take instead of a number.
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `of` | one of the values | **required** | Whose number.<br>`"this_card"`: the card itself.<br>`"changed_monster"`: the monster this action changes, each its own.<br>`"chosen_cards"`: the cards chosen by an action before, together.<br>`"event_card"`: the attacking monster, the Summoned one, the other card something happened to; for what happened to this card: the card that did it.<br>`"self"`: you, for life_points.<br>`"opponent"`: your opponent, for life_points. |
+| `of` | one of the values | **required** | Whose number.<br>`"this_card"`: the card itself.<br>`"changed_monster"`: the monster this action changes, each its own.<br>`"chosen_cards"`: the cards chosen by an action before, together.<br>`"event_card"`: the attacking monster, the Summoned one, the other card something happened to; for what happened to this card: the card that did it.<br>`"paid_cards"`: the cards that paid the cost, together, as they were.<br>`"self"`: you, for life_points.<br>`"opponent"`: your opponent, for life_points. |
 | `stat` | one of the values | **required** | Which number. With `when = "always"` or `"equipped"` only `original_atk`, `original_def`, `level` and `life_points`.<br>`"atk"`: the ATK it has now; when it has left the field, the last one.<br>`"def"`: the same for DEF.<br>`"original_atk"`: the original ATK.<br>`"original_def"`: the original DEF.<br>`"level"`: its Level, with `times`.<br>`"life_points"`: the life points of `self` or `opponent`. |
 | `percent` | integer, -1000 to 1000 | `100` | How much of it: 50 is half, 200 is double. Negative to take. |
 | `times` | integer, -5000 to 5000 | `100` | Only for `level`: the points for each Level. |
@@ -433,7 +484,7 @@ What `luck` takes, beside `"coin"`.
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `die` | integer, 2 to 6 |  | A die is rolled: only on this result or higher. |
+| `die` | integer, 1 to 6 |  | A die is rolled: only on this result or higher. 1 is always; `per = "die"` multiplies by the result. |
 
 ### `Action.damage`
 
@@ -447,7 +498,7 @@ Action.damage { ... } -> Action
 |---|---|---|---|
 | `player` | one of the values | `"opponent"` | Whose.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
 | `amount` | integer, 1 to 10000 | `500` | Points. Or a table with `of` and `stat`: a number of a card, or life points. |
-| `per` | table, or one of the values |  | The amount counts once for each of these cards: a table with `controller`, `zone` and filters.<br>`"counters"`: the counters on this card. |
+| `per` | table, or one of the values |  | The amount counts once for each of these cards: a table with `controller`, `zone` and filters.<br>`"counters"`: the counters on this card.<br>`"paid_cards"`: the cards that paid the cost.<br>`"chosen_cards"`: the cards the actions before took.<br>`"die"`: the result of `luck = { die = N }`. |
 | `later` | one of the values |  | Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.<br>`"end_phase"`: in the next End Phase.<br>`"standby"`: in your next Standby Phase. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
@@ -475,7 +526,7 @@ Action.gain_lp { ... } -> Action
 |---|---|---|---|
 | `player` | one of the values | `"self"` | Whose.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
 | `amount` | integer, 1 to 10000 | `500` | Points. Or a table with `of` and `stat`: a number of a card, or life points. |
-| `per` | table, or one of the values |  | The amount counts once for each of these cards: a table with `controller`, `zone` and filters.<br>`"counters"`: the counters on this card. |
+| `per` | table, or one of the values |  | The amount counts once for each of these cards: a table with `controller`, `zone` and filters.<br>`"counters"`: the counters on this card.<br>`"paid_cards"`: the cards that paid the cost.<br>`"chosen_cards"`: the cards the actions before took.<br>`"die"`: the result of `luck = { die = N }`. |
 | `later` | one of the values |  | Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.<br>`"end_phase"`: in the next End Phase.<br>`"standby"`: in your next Standby Phase. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
@@ -503,7 +554,7 @@ Action.draw { ... } -> Action
 |---|---|---|---|
 | `player` | one of the values | `"self"` | Whose.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
 | `amount` | integer, 1 to 5 | `1` | Cards. |
-| `per` | table, or one of the values |  | The amount counts once for each of these cards: a table with `controller`, `zone` and filters.<br>`"counters"`: the counters on this card. |
+| `per` | table, or one of the values |  | The amount counts once for each of these cards: a table with `controller`, `zone` and filters.<br>`"counters"`: the counters on this card.<br>`"paid_cards"`: the cards that paid the cost.<br>`"chosen_cards"`: the cards the actions before took.<br>`"die"`: the result of `luck = { die = N }`. |
 | `later` | one of the values |  | Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.<br>`"end_phase"`: in the next End Phase.<br>`"standby"`: in your next Standby Phase. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
@@ -531,7 +582,7 @@ Action.mill { ... } -> Action
 |---|---|---|---|
 | `player` | one of the values | `"self"` | Whose.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
 | `amount` | integer, 1 to 10 | `1` | Cards. |
-| `per` | table, or one of the values |  | The amount counts once for each of these cards: a table with `controller`, `zone` and filters.<br>`"counters"`: the counters on this card. |
+| `per` | table, or one of the values |  | The amount counts once for each of these cards: a table with `controller`, `zone` and filters.<br>`"counters"`: the counters on this card.<br>`"paid_cards"`: the cards that paid the cost.<br>`"chosen_cards"`: the cards the actions before took.<br>`"die"`: the result of `luck = { die = N }`. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
@@ -753,7 +804,7 @@ Action.atk { ... } -> Action
 | `set` | integer, 0 to 10000 |  | Becomes this value instead. Or a table with `of` and `stat`: a number of a card, or life points. |
 | `double` | boolean | `false` | Doubled instead. |
 | `half` | boolean | `false` | Halved instead. |
-| `per` | table, or one of the values |  | The amount counts once for each of these cards: a table with `controller`, `zone` and filters.<br>`"counters"`: the counters on this card. |
+| `per` | table, or one of the values |  | The amount counts once for each of these cards: a table with `controller`, `zone` and filters.<br>`"counters"`: the counters on this card.<br>`"paid_cards"`: the cards that paid the cost.<br>`"chosen_cards"`: the cards the actions before took.<br>`"die"`: the result of `luck = { die = N }`. |
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
@@ -787,7 +838,7 @@ Action.def { ... } -> Action
 | `set` | integer, 0 to 10000 |  | Becomes this value instead. Or a table with `of` and `stat`: a number of a card, or life points. |
 | `double` | boolean | `false` | Doubled instead. |
 | `half` | boolean | `false` | Halved instead. |
-| `per` | table, or one of the values |  | The amount counts once for each of these cards: a table with `controller`, `zone` and filters.<br>`"counters"`: the counters on this card. |
+| `per` | table, or one of the values |  | The amount counts once for each of these cards: a table with `controller`, `zone` and filters.<br>`"counters"`: the counters on this card.<br>`"paid_cards"`: the cards that paid the cost.<br>`"chosen_cards"`: the cards the actions before took.<br>`"die"`: the result of `luck = { die = N }`. |
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
@@ -1755,6 +1806,56 @@ return Effect.game {
     actions = {
         Action.place_on_field { cards = { controller = "self", zone = "deck", choose = 1, type = "trap" } }
     }
+}
+```
+
+### `Action.attack_again`
+
+A monster that has attacked can attack once more in this turn.
+
+```text
+Action.attack_again { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+- It only reaches a monster that has attacked.
+
+```lua
+-- When it destroys a monster by battle: it can attack once more, once per turn.
+return Effect.game {
+    when = "destroys",
+    condition = { happened = "attacked", who = "this_card", at_most = 1 },
+    actions = { Action.attack_again { cards = "this_card" } }
+}
+```
+
+### `Action.swap_atk_def`
+
+Exchanges the ATK and DEF of a monster, as they are now.
+
+```text
+Action.swap_atk_def { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `lasts` | one of the values |  | Without it, until the end of the turn.<br>`"while_on_field"`: as long as the monster is on the field. |
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+```lua
+-- Once per turn: exchange the ATK and DEF of 1 monster.
+return Effect.game {
+    when = "ignition",
+    actions = { Action.swap_atk_def { cards = { zone = "monster", face = "up" } } }
 }
 ```
 

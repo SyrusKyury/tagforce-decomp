@@ -1621,6 +1621,9 @@ int duel_ai_atk_update(void)
                         }
                     }
                 }
+#ifndef __MWERKS__
+                if (kind < 9) host_did(kind == 6 ? HOST_DID_NORMAL_SUMMONED : kind == 7 ? HOST_DID_FLIP_SUMMONED : HOST_DID_SPECIAL_SUMMONED, a->player, ev.uid); /* the player's own cards */
+#endif
                 if (duel_slot_faceup_live(a->player, a->zone) != 0) {
                     switch (id) {
                     case 0x1298: case 0x12BB: case 0x14B4: case 0x14BB: case 0x157B: case 0x1586: case 0x1612:

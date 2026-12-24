@@ -181,6 +181,7 @@ static void begin(const char *name)
 {
     where = name;
     settle();
+    host_duel_starts();
     memset(&duel, 0, sizeof duel);
     memset(&duel_chain, 0, sizeof duel_chain);
     memset(&duel_special, 0, sizeof duel_special);
@@ -346,7 +347,8 @@ enum { DAMAGE, DAMAGE_PER_GRAVE, DRAW_ANY_SUMMON, LP_BATTLE, DRAW_OPTIONAL, DEST
        IF_WEAK, IF_WIND, INSTEAD_HAND, INSTEAD_BATTLE, PLAYER_RULES, REFLECT, LOSE, STOP_THEM, ATTACKS_ALL, DEFENDER, NO_MONSTERS, NO_OPPONENT, BY_NAME, BY_DUEL,
        ONLY_FIRST, ONLY_CHOICE, ONLY_ALWAYS, CROWD, UNION, SPIRIT, TOON, TOON_WAY, SHIELD, NO_WEAK, SKIP_PHASES, MORNING,
        NOMI, MERGED, MERGED_THREE, ANYHOW, PROPERLY, SALVAGE, DECK_FUSION, FUSION_BACK, FUSION_AWAY,
-       REVENGE, WHY_SENT, AS_MATERIAL, SPIKES, HOW_COMES, SEES_FUSION, ONLY_WEAK, FLAME, MOURNER, CLEANER, WARDEN, LISTENER, BLINK, FLEETING, CURSED, VOID, PAYS_DECK, PAYS_FIELD, DRAW_AND_DISCARD, SETTER, MOVER, STACKER, UP_TO, TWO_TARGETS, THROWS, HERE_OR_THERE, NO_AIM };
+       REVENGE, WHY_SENT, AS_MATERIAL, SPIKES, HOW_COMES, SEES_FUSION, ONLY_WEAK, FLAME, MOURNER, CLEANER, WARDEN, LISTENER, BLINK, FLEETING, CURSED, VOID, PAYS_DECK, PAYS_FIELD, DRAW_AND_DISCARD, SETTER, MOVER, STACKER, UP_TO, TWO_TARGETS, THROWS, HERE_OR_THERE, NO_AIM, LV_LOW, LV_HIGH, LV_DOWN, HAS_ATTACKED, THIS_TURN, BEHIND, PAY_EITHER, PAY_BOTH, PER_DISCARD, FLING, SWEEP, PER_DIE, PAY_DECKS,
+       GORZ, LURKER, THORNS, AGAIN, SWAP, NO_SPECIAL, MUFFLER, SHADE };
 
 /* The number of the card in a slot of the file, from the engine's side. */
 static int second;                                                 /* the second file of cards.js: 120 cards do not hold them all */
@@ -354,7 +356,8 @@ static int card(int slot)
 {
     int id;
 
-    if (slot >= IF_WEAK) slot = slot - IF_WEAK + 48;                /* the fourth file */
+    if (slot >= LV_LOW) slot = slot - LV_LOW + 48;                  /* the fifth file */
+    else if (slot >= IF_WEAK) slot = slot - IF_WEAK + 48;                /* the fourth file */
     else if (slot >= STOP_ATTACK) slot = slot - STOP_ATTACK + 48;
     else if (second && slot == AURA) slot = 46;
     else if (second && slot == DISCARDED) slot = 47;
@@ -1189,6 +1192,7 @@ int duel_0886BCDC(void);                                           /* the game l
 int duel_hand_locked(unsigned int p);
 int duel_field_attr_is(unsigned int p, int z, int attribute);
 unsigned int duel_field_type(unsigned int p, int z);
+int host_field_attribute(unsigned int p, int z);
 int duel_088D1858(DuelAct *a, unsigned int p, int z);              /* back to the hand */
 int duel_088D1684(DuelAct *a, unsigned int p, int z, int flags);   /* banished */
 void duel_088CB400(unsigned int p, DuelCard *c, int a);            /* from the Graveyard */
@@ -2406,6 +2410,266 @@ static void conditions(void)
     check("destroyed", monsters(0), 0);
     check("asked", asked, 0);
     end();
+
+}
+
+/* What the fifth file has: LV lines, what has happened, more than one cost, waiting in the hand, battles, more that holds. */
+int duel_0886BCDC(void);
+int card_id_remap_1a6c(int id, int *out);
+static void history(void)
+{
+    int id, back, n;
+
+    begin("P57 a level up: this card goes, the next one comes from the Deck");
+    ready(LV_LOW);
+    duel.players[0].zone_d[4] = give(0, id = card(LV_HIGH));
+    activate(0, 0);
+    check("the next one", FIELD(0, 0), id);
+    check("Graveyard", duel.players[0].n_grave, 1);
+    check("properly Summoned", duel.players[0].field[0].card.b14, 1);
+    end();
+
+    begin("P57 without the next one it cannot");
+    ready(LV_LOW);
+    check("no", duel_0884F30C(3 << 21 | card(LV_LOW), uid_of(duel.players[0].field[0].card), 0), 0);
+    end();
+
+    for (n = 0; n < 2; n++) {
+        begin("P57 a level up in the End Phase, only after a victory");
+        ready(LV_LOW);
+        duel.players[0].zone_d[4] = give(0, id = card(LV_HIGH));
+        on_field(1, 0, card(PLAIN));
+        duel_088C87A8(0, 0, card(AGAIN), 2, 900);
+        settle();
+        if (n) battle(0, 0, 0);
+        end_phase(0);
+        check("on the field", FIELD(0, 0), n ? id : card(LV_LOW));
+        end();
+    }
+
+    begin("P57 a level down");
+    ready(LV_HIGH);
+    on_field(0, 1, OLD);
+    in_grave(0, id = card(LV_LOW));
+    choice = 0;
+    play(0, card(LV_DOWN));
+    check("the one before", FIELD(0, 0), id);
+    end();
+
+    begin("P57 the game's own Level Up! asks for the cards a monster names");
+    {
+        int names[2] = { 0, 0 };
+
+        check("one", card_id_remap_1a6c(card(LV_LOW), names), 1);
+        check("the next one", names[0], card(LV_HIGH));
+        check("of the game: Armed Dragon LV5", card_id_remap_1a6c(0x17DA, names) == 1 && names[0] == 0x17DB, 1);
+    }
+    end();
+
+    begin("P58 only after this card has attacked");
+    id = ready(HAS_ATTACKED);
+    n = uid_of(duel.players[0].field[0].card);
+    check("not yet", duel_0884F30C(3 << 21 | id, n, 0), 0);
+    battle(0, 0, -1);
+    duel.phase = 4;
+    activate(0, 0);
+    check("LP", LP(0), 8100);
+    duel_effects_end_turn();
+    duel.turn++;
+    check("not in the next turn", duel_0884F30C(3 << 21 | id, n, 0), 0);
+    end();
+
+    begin("P58 what a player has suffered");
+    id = ready(THIS_TURN);
+    n = uid_of(duel.players[0].field[0].card);
+    check("not yet", duel_0884F30C(3 << 21 | id, n, 0), 0);
+    their_attack(0);
+    check("not enough, or it is gone", LP(0) <= 7800 || FIELD(0, 0) == 0, 1);
+    on_field(0, 1, id);
+    duel.turn_player = 0;
+    duel.phase = 2;
+    activate(0, 1);
+    end();
+
+    begin("P58 or what has come in the duel");
+    id = ready(THIS_TURN);
+    n = uid_of(duel.players[0].field[0].card);
+    in_grave(1, card(PLAIN));
+    in_grave(1, card(PLAIN));
+    duel_0882619C(1, &duel.players[1].grave[0], 1, 0, 0);
+    settle();
+    check("once is not enough", duel_0884F30C(3 << 21 | id, n, 0), 0);
+    duel_0882619C(1, &duel.players[1].grave[0], 1, 0, 0);
+    settle();
+    duel.turn += 2;
+    activate(0, 0);
+    check("LP", LP(0), 8100);
+    end();
+
+    begin("P58 fewer monsters, in the own Battle Phase");
+    id = ready(BEHIND);
+    n = uid_of(duel.players[0].field[0].card);
+    on_field(1, 0, OLD);
+    duel.phase = 4;
+    check("as many", duel_0884F30C(3 << 21 | id, n, 0), 0);
+    on_field(1, 1, OLD);
+    duel.phase = 2;
+    check("the wrong phase", duel_0884F30C(3 << 21 | id, n, 0), 0);
+    duel.phase = 4;
+    activate(0, 0);
+    check("LP", LP(0), 8100);
+    end();
+
+    for (n = 0; n < 2; n++) {
+        begin("P59 two costs together, or another one");
+        ready(PAY_EITHER);
+        on_field(0, 1, OLD);
+        in_hand(0, OLD);
+        answer = n;
+        activate(0, 0);
+        check("asked once", asked, 1);
+        check("LP", LP(0), n ? 7600 : 8100);
+        check("hand", duel.players[0].n_hand, !n);
+        check("monsters", monsters(0), n ? 2 : 1);
+        end();
+    }
+
+    begin("P59 the only way to pay that is left");
+    ready(PAY_EITHER);
+    in_hand(0, OLD);
+    activate(0, 0);
+    check("no question", asked, 0);
+    check("LP", LP(0), 7600);
+    end();
+
+    begin("P59 a card does not pay twice");
+    id = ready(PAY_BOTH);
+    n = uid_of(duel.players[0].field[0].card);
+    in_hand(0, card(SWEEP));
+    check("one is not enough", duel_0884F30C(3 << 21 | id, n, 0), 0);
+    in_hand(0, OLD);
+    choice_list = 0;                                                /* the Spell would be the first: it is kept for the second cost */
+    activate(0, 0);
+    check("hand", duel.players[0].n_hand, 0);
+    check("LP", LP(0), 8100);
+    end();
+
+    for (n = 1; n <= 3; n++) {
+        begin("P59 as many as the player wants, and damage for each");
+        ready(PER_DISCARD);
+        for (back = 0; back < 4; back++) in_hand(0, OLD);
+        stop_at = n;
+        activate(0, 0);
+        check("hand", duel.players[0].n_hand, 4 - n);
+        check("their LP", LP(1), 8000 - 300 * n);
+        end();
+    }
+
+    begin("P59 the ATK of the card that paid");
+    ready(FLING);
+    on_field(0, 1, OLD);
+    activate(0, 0);
+    check("their LP", LP(1), 8000 - (int)card_get_atk(OLD));
+    end();
+
+    begin("P59 for each card the action before took");
+    for (n = 0; n < 4; n++) on_field(1, n, OLD);
+    play(0, card(SWEEP));
+    check("their LP", LP(1), 8000 - 1200);
+    end();
+
+    begin("P59 the result of the die");
+    ready(PER_DIE);
+    activate(0, 0);
+    check("LP", LP(0) >= 8100 && LP(0) <= 8600 && LP(0) % 100 == 0, 1);
+    end();
+
+    begin("P59 from the Deck, and the card itself last");
+    ready(PAY_DECKS);
+    activate(0, 0);
+    check("Deck", duel.players[0].n_d, 7);
+    check("Graveyard", duel.players[0].n_grave, 3);
+    check("back in the hand", duel.players[0].n_hand, 1);
+    check("LP", LP(0), 8100);
+    end();
+
+    begin("P60 it waits in the hand");
+    in_hand(0, id = card(GORZ));
+    their_attack(-1);
+    check("it came", where_is(0, id) >= 0, 1);
+    check("hand", duel.players[0].n_hand, 0);
+    end();
+
+    begin("P60 it waits in the Graveyard");
+    in_grave(0, card(LURKER));
+    summon(0, 0, card(PLAIN));
+    check("not for its player", LP(0), 8000);
+    summon(1, 0, card(PLAIN));
+    check("LP", LP(0), 8100);
+    end();
+
+    begin("P61 it is attacked");
+    ready(THORNS);
+    their_attack(0);
+    check("the other one is gone", monsters(1), 0);
+    check("it stays", monsters(0), 1);
+    end();
+
+    begin("P61 it can attack once more");
+    ready(AGAIN);
+    duel_088C87A8(0, 0, card(AGAIN), 2, 900);
+    on_field(1, 0, OLD);
+    settle();
+    duel.phase = 3;
+    battle(0, 0, 0);
+    check("their monster", monsters(1), 0);
+    check("it can", duel_can_attack(0, 0, 1) != 0, 1);
+    battle(0, 0, -1);
+    check("not a third time", duel_can_attack(0, 0, 1), 0);
+    end();
+
+    begin("P61 ATK and DEF change places");
+    ready(SWAP);
+    {
+        DuelStats before, after;
+
+        duel_field_stats(0, 0, &before);
+        activate(0, 0);
+        duel_field_stats(0, 0, &after);
+        check("ATK", after.atk, before.def);
+        check("DEF", after.def, before.atk);
+    }
+    end();
+
+    begin("P62 nobody can, as long as it is there");
+    ready(NO_SPECIAL);
+    check("Special Summon", host_forbidden(0, 3) && host_forbidden(1, 3), 1);
+    check("attack", duel_can_attack(0, 0, 1), 0);
+    duel.players[0].field[0].faceup = 0;
+    check("face-down", host_forbidden(1, 3), 0);
+    end();
+
+    begin("P62 two that silence the others");
+    ready(MUFFLER);
+    on_field(1, 0, card(MUFFLER));
+    on_field(1, 1, card(SHADE));
+    for (n = 0; n < 4; n++) duel_0886BCDC();
+    settle();
+    check("and nothing changes any more", duel_0886BCDC(), 0);
+    check("one stays", !(duel.players[0].field[0].flags >> 5 & 1) + !(duel.players[1].field[0].flags >> 5 & 1), 1);
+    check("the others", duel.players[1].field[1].flags >> 5 & 1, 1);
+    end();
+
+    begin("P62 what they all are");
+    ready(SHADE);
+    on_field(1, 0, id = card(PLAIN));
+    check("attribute", host_field_attribute(1, 0), 2);
+    check("Level", duel_field_level(1, 0), (int)card_get_level(id) + 2);
+    check("type", duel_field_type(0, 0), 2);
+    check("not the type of the others", duel_field_type(1, 0), card_get_type(id));
+    duel.players[0].field[0].faceup = 0;
+    check("no more", duel_field_level(1, 0), card_get_level(id));
+    end();
 }
 
 enum { SCRIPT_SUMMON, SCRIPT_COST, SCRIPT_TARGET, SCRIPT_AURA, SCRIPT_TRAP, SCRIPT_PICK, SCRIPT_WRONG, SCRIPT_ANY, SCRIPT_APPLY, SCRIPT_REPLACE, SCRIPT_REVIVE,
@@ -3462,7 +3726,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2, 3 or 4 */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2, 3, 4 or 5 */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

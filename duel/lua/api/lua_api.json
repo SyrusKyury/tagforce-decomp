@@ -197,6 +197,7 @@
     "player_draws": "When a player draws. `turn`: which player",
     "player_gains_lp": "When a player gains life points",
     "player_damaged": "When a player takes damage",
+    "attacked": "When it is the target of an attack",
     "drawn": "When it is drawn",
     "from_hand": "Once per turn, in your Main Phase, from your hand",
     "from_hand_quick": "Once per turn, in either player's turn, from your hand",
@@ -247,6 +248,7 @@
     "changed_monster": "The monster this action changes, each its own",
     "chosen_cards": "The cards chosen by an action before, together",
     "event_card": "The attacking monster, the Summoned one, the other card something happened to; for what happened to this card: the card that did it",
+    "paid_cards": "The cards that paid the cost, together, as they were",
     "self": "You, for life_points",
     "opponent": "Your opponent, for life_points"
    }
@@ -293,7 +295,16 @@
   "stays": {"text": "", "items": {"while_on_field": "As long as the monster is on the field"}},
   "next_turn": {"text": "", "items": {"next_turn": "Also in the next turn"}},
   "to_opponent": {"text": "", "items": {"self": "Your field", "opponent": "Your opponent's field"}},
-  "per": {"text": "", "items": {"counters": "The counters on this card"}},
+  "per": {"text": "", "items": {"counters": "The counters on this card", "paid_cards": "The cards that paid the cost", "chosen_cards": "The cards the actions before took", "die": "The result of `luck = { die = N }`"}},
+  "deed": {"text": "What has happened. The last five are done by a player and count points", "items": {"attacked": "Attacked", "was_attacked": "Was attacked", "destroyed_monster": "Destroyed a monster by battle", "battle_damage": "Inflicted battle damage", "normal_summoned": "Was Normal Summoned", "flip_summoned": "Was Flip Summoned", "special_summoned": "Was Special Summoned", "activated": "Was activated, or its effect", "targeted": "Was targeted", "was_destroyed": "Was destroyed", "sent_to_graveyard": "Was sent to the Graveyard", "was_banished": "Was banished", "discarded": "Was discarded", "tributed": "Was Tributed", "left_field": "Left the field", "returned_to_hand": "Returned to the hand", "drawn": "Was drawn", "gained_lp": "Gained life points", "took_damage": "Took damage", "took_battle_damage": "Took battle damage", "took_effect_damage": "Took effect damage", "paid_lp": "Paid life points"}},
+  "deed_who": {"text": "Who did it", "items": {"this_card": "The card itself", "self": "Your cards, or you", "opponent": "The cards of your opponent, or your opponent", "any": "Any"}},
+  "deed_when": {"text": "During which time", "items": {"this_turn": "", "last_turn": "", "duel": "Since the duel began", "since_summoned": "Since this card came to the field. Only for `this_card`"}},
+  "turn_phase": {"text": "Phases of a turn", "items": {"draw": "Draw Phase", "standby": "Standby Phase", "main_1": "Main Phase 1", "battle": "Battle Phase", "main_2": "Main Phase 2", "end": "End Phase"}},
+  "compared": {"text": "What is compared", "items": {"cards": "", "life_points": ""}},
+  "comparison": {"text": "You against your opponent", "items": {"more": "", "fewer": "", "equal": ""}},
+  "line_of": {"text": "Whose LV line", "items": {"this_card": "", "chosen_cards": "The cards the action before chose", "paid_cards": "The cards that paid the cost"}},
+  "line_next": {"text": "Which way", "items": {"up": "The one of a higher Level", "down": "The one of a lower Level"}},
+  "waits_in": {"text": "Where the card is while it waits", "items": {"hand": "Only monsters", "graveyard": ""}},
   "chooser": {"text": "", "items": {"self": "", "opponent": ""}}
  },
  "fields": {
@@ -333,6 +344,7 @@
    {"name": "face", "type": "choice", "text": "Face-up or face-down.", "values": "face"},
    {"name": "position", "type": "choice", "text": "Battle position.", "values": "position"},
    {"name": "other", "type": "boolean", "text": "`true`: not this card itself.", "default": "false"},
+   {"name": "level_line", "type": "table", "table": "game line", "text": "A monster of the same LV line as a card, for the cards an action takes."},
    {"name": "used_as_fusion_material", "type": "boolean", "text": "Only cards in the Graveyard or banished that went there for a Fusion Summon.", "default": "false"},
    {"name": "def_min", "type": "integer", "text": "At least this DEF.", "min": 0, "max": 10000},
    {"name": "def_max", "type": "integer", "text": "At most this DEF.", "min": 0, "max": 10000},
@@ -363,6 +375,7 @@
    {"name": "face", "type": "choice", "text": "Face-up or face-down.", "values": "face"},
    {"name": "position", "type": "choice", "text": "Battle position.", "values": "position"},
    {"name": "other", "type": "boolean", "text": "`true`: not this card itself.", "default": "false"},
+   {"name": "level_line", "type": "table", "table": "game line", "text": "A monster of the same LV line as a card, for the cards an action takes."},
    {"name": "used_as_fusion_material", "type": "boolean", "text": "Only cards in the Graveyard or banished that went there for a Fusion Summon.", "default": "false"},
    {"name": "def_min", "type": "integer", "text": "At least this DEF.", "min": 0, "max": 10000},
    {"name": "def_max", "type": "integer", "text": "At most this DEF.", "min": 0, "max": 10000},
@@ -391,6 +404,7 @@
    {"name": "face", "type": "choice", "text": "Face-up or face-down.", "values": "face"},
    {"name": "position", "type": "choice", "text": "Battle position.", "values": "position"},
    {"name": "other", "type": "boolean", "text": "`true`: not this card itself.", "default": "false"},
+   {"name": "level_line", "type": "table", "table": "game line", "text": "A monster of the same LV line as a card, for the cards an action takes."},
    {"name": "used_as_fusion_material", "type": "boolean", "text": "Only cards in the Graveyard or banished that went there for a Fusion Summon.", "default": "false"},
    {"name": "def_min", "type": "integer", "text": "At least this DEF.", "min": 0, "max": 10000},
    {"name": "def_max", "type": "integer", "text": "At most this DEF.", "min": 0, "max": 10000},
@@ -426,6 +440,7 @@
    {"name": "face", "type": "choice", "text": "Face-up or face-down.", "values": "face"},
    {"name": "position", "type": "choice", "text": "Battle position.", "values": "position"},
    {"name": "other", "type": "boolean", "text": "`true`: not this card itself.", "default": "false"},
+   {"name": "level_line", "type": "table", "table": "game line", "text": "A monster of the same LV line as a card, for the cards an action takes."},
    {"name": "used_as_fusion_material", "type": "boolean", "text": "Only cards in the Graveyard or banished that went there for a Fusion Summon.", "default": "false"},
    {"name": "def_min", "type": "integer", "text": "At least this DEF.", "min": 0, "max": 10000},
    {"name": "def_max", "type": "integer", "text": "At most this DEF.", "min": 0, "max": 10000},
@@ -433,7 +448,20 @@
    {"name": "icons", "type": "choice", "text": "Only Spells and Traps with this icon: one, or a list.", "values": "icon"},
    {"name": "original", "type": "integer", "text": "A card of the original game, by its number.", "min": 4000, "max": 6957}
   ],
+  "game line": [
+   {"name": "of", "type": "choice", "text": "Whose line.", "values": "line_of", "required": true},
+   {"name": "next", "type": "choice", "text": "Without it, the monsters its text names.", "values": "line_next"}
+  ],
   "game condition": [
+   {"name": "happened", "type": "choice", "text": "Something has happened. With `who`, `during`, `which` and `at_least` or `at_most`; `at_most = 0` is never.", "values": "deed"},
+   {"name": "who", "type": "choice", "text": "For `happened`: who did it.", "values": "deed_who"},
+   {"name": "during", "type": "choice", "text": "For `happened`.", "values": "deed_when", "default": "\"this_turn\""},
+   {"name": "which", "type": "table", "table": "game filter", "text": "For `happened` and `compare`: only these cards."},
+   {"name": "compare", "type": "choice", "text": "You against your opponent, with `you_have`.", "values": "compared"},
+   {"name": "you_have", "type": "choice", "text": "For `compare`.", "values": "comparison"},
+   {"name": "zone", "type": "choice", "text": "For `compare = \"cards\"`: in one zone, or a list.", "values": "game_zone"},
+   {"name": "phase", "type": "choice", "text": "It is this phase: one, or a list.", "values": "turn_phase"},
+   {"name": "turn", "type": "choice", "text": "For `phase`: of whose turn.", "values": "side", "default": "\"any\""},
    {"name": "card", "type": "choice", "text": "Asks about this card, with `is` or `is_not`: `this_card`, `event_card` or `equipped_monster`.", "values": "about"},
    {"name": "is", "type": "table", "table": "game filter", "text": "The card fits this filter."},
    {"name": "is_not", "type": "table", "table": "game filter", "text": "The card does not fit this filter."},
@@ -456,9 +484,17 @@
    {"name": "send_from_field", "type": "integer", "text": "Send your cards from the field to the Graveyard.", "min": 1, "max": 3},
    {"name": "counters", "type": "integer", "text": "Remove counters from this card.", "min": 1, "max": 99},
    {"name": "this_card", "type": "boolean", "text": "This card pays with itself: Tributed, discarded from the hand, banished from the Graveyard.", "default": "false"},
+   {"name": "return_from_graveyard_to_deck", "type": "integer", "text": "Return cards of your Graveyard to the Deck.", "min": 1, "max": 5},
+   {"name": "send_from_deck", "type": "integer", "text": "Send cards you choose from your Deck to the Graveyard.", "min": 1, "max": 5},
+   {"name": "mill", "type": "integer", "text": "Send the top cards of your Deck to the Graveyard.", "min": 1, "max": 10},
+   {"name": "send_this_card", "type": "boolean", "text": "Send this card from the field to the Graveyard.", "default": "false"},
+   {"name": "banish_this_card", "type": "boolean", "text": "Banish this card from the field.", "default": "false"},
+   {"name": "return_this_card", "type": "boolean", "text": "Return this card from the field to the hand.", "default": "false"},
+   {"name": "up_to", "type": "boolean", "text": "The player pays with 1 card, and can go on up to the number.", "default": "false"},
+   {"name": "text", "type": "text", "text": "In a list with `\"or\"`, on the first cost of each way to pay: the question of the game."},
    {"name": "which", "type": "table", "table": "game filter", "text": "Which cards can pay."}
   ],
-  "game luck": [{"name": "die", "type": "integer", "text": "A die is rolled: only on this result or higher.", "min": 2, "max": 6}]
+  "game luck": [{"name": "die", "type": "integer", "text": "A die is rolled: only on this result or higher. 1 is always; `per = \"die\"` multiplies by the result.", "min": 1, "max": 6}]
  },
  "entries": [
   {
@@ -471,10 +507,11 @@
    "fields": [
     {"name": "when", "type": "choice", "text": "When it works.", "values": "moment", "required": true},
     {"name": "actions", "type": "list of Action", "required": true, "text": "1 to 5 of `Action`, in this order."},
+    {"name": "from", "type": "choice", "values": "waits_in", "text": "The card waits there, not on the field. For `any_summon`, `spell`, what happens to another card, and `player_...`."},
     {"name": "turn", "type": "choice", "text": "Whose Standby or End Phase, Summon or Spell; whose monster would be destroyed.", "values": "player", "default": "\"self\""},
     {"name": "optional", "type": "boolean", "text": "The player may refuse. For what happens by itself, such as `\"summon\"`.", "default": "false"},
-    {"name": "condition", "type": "table", "text": "A table with one of `cards`, `life_points` and `counters`, and `at_least` or `at_most`.", "table": "game condition"},
-    {"name": "cost", "type": "table", "text": "A table with one kind of cost, and `which` for the cards that can pay.", "table": "game cost"},
+    {"name": "condition", "type": "table", "text": "One condition, or a list of up to 5: all of them have to be true, and `\"or\"` between two begins another group that is enough by itself.", "table": "game condition"},
+    {"name": "cost", "type": "table", "text": "One cost, or a list of up to 5: all of them are paid, and `\"or\"` between two begins another way to pay, which the player can choose.", "table": "game cost"},
     {"name": "luck", "type": "choice", "values": "luck", "table": "game luck", "text": "The effect needs a throw. Without it, none."},
     {"name": "choose_one", "type": "boolean", "text": "The player chooses one of the actions instead of doing all.", "default": "false"},
     {"name": "text", "type": "text", "text": "The question of the game when the card has more effects to choose from."},
@@ -486,11 +523,19 @@
    "details": ["It can do more than the effects with `resolve`, which are written for both engines, and has no functions: what it says is all it does."],
    "rules": [
     "The original game carries it out, also in the card editor's test duels; the new engine checks it and skips it.",
-    "`always` and `equipped` have only `Action.atk`, `Action.def`, `Action.rules`, `Action.change_damage`, `Action.more_normal_summons`, `Action.hand_limit` and `Action.draw_more`, without cost and luck.",
+    "`always` and `equipped` have only `Action.atk`, `Action.def`, `Action.rules`, `Action.change_damage`, `Action.more_normal_summons`, `Action.hand_limit`, `Action.draw_more`, `Action.banish_instead`, `Action.immune`, `Action.negate_effects`, `Action.level`, `Action.attribute`, `Action.race` and `Action.forbid`, without cost and luck.",
     "Once per turn for the effects by hand.",
     "In a filter `archetype`, `named` and `token` must be written as text, not put together."
    ],
    "examples": [
+    {
+     "card": "monster",
+     "lua": "-- In the End Phase, if it destroyed a monster by battle this turn: send it to the Graveyard; Special Summon the next Level.\nreturn Effect.game {\n    when = \"end_phase\",\n    turn = \"both\",\n    optional = true,\n    condition = { happened = \"destroyed_monster\", who = \"this_card\" },\n    cost = { send_this_card = true },\n    actions = {\n        Action.special_summon {\n            cards = { controller = \"self\", zone = { \"hand\", \"deck\" }, level_line = { of = \"this_card\", next = \"up\" } },\n            ignore_conditions = true\n        }\n    }\n}"
+    },
+    {
+     "card": "monster",
+     "lua": "-- Pay 500 life points and discard up to 3 cards, or Tribute 1 other monster: 300 damage for each card that paid.\nreturn Effect.game {\n    when = \"ignition\",\n    condition = { { compare = \"life_points\", you_have = \"fewer\" }, \"or\", { happened = \"took_damage\", who = \"self\", at_least = 1000 } },\n    cost = {\n        { life_points = 500, text = \"Pay 500 life points and discard?\" },\n        { discard = 3, up_to = true },\n        \"or\",\n        { tribute = 1, text = \"Tribute 1 monster?\" }\n    },\n    actions = { Action.damage { amount = 300, per = \"paid_cards\" } }\n}"
+    },
     {
      "card": "monster",
      "lua": "-- When a card effect of your opponent destroys it: destroy the card that did it, and Special Summon this card in the End Phase.\nreturn Effect.game {\n    when = \"destroyed_effect\",\n    cause = { by = \"opponent\" },\n    actions = {\n        Action.destroy { cards = \"event_card\" },\n        Action.special_summon { cards = \"this_card\", later = \"end_phase\" }\n    }\n}"
@@ -2081,6 +2126,49 @@
     }
    ],
    "rules": ["A Trap that is Set cannot be activated in the same turn."]
+  },
+  {
+   "name": "Action.attack_again",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "A monster that has attacked can attack once more in this turn.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "required": true, "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- When it destroys a monster by battle: it can attack once more, once per turn.\nreturn Effect.game {\n    when = \"destroys\",\n    condition = { happened = \"attacked\", who = \"this_card\", at_most = 1 },\n    actions = { Action.attack_again { cards = \"this_card\" } }\n}"
+    }
+   ],
+   "rules": ["It only reaches a monster that has attacked."]
+  },
+  {
+   "name": "Action.swap_atk_def",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "Exchanges the ATK and DEF of a monster, as they are now.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "required": true, "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."},
+    {"name": "lasts", "type": "choice", "values": "stays", "text": "Without it, until the end of the turn."},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- Once per turn: exchange the ATK and DEF of 1 monster.\nreturn Effect.game {\n    when = \"ignition\",\n    actions = { Action.swap_atk_def { cards = { zone = \"monster\", face = \"up\" } } }\n}"
+    }
+   ],
+   "rules": []
   },
   {
    "name": "Action.move_to_another_zone",

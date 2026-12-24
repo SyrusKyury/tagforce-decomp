@@ -2,6 +2,9 @@
 // @data 0x089116C0-0x089116FC
 /* Computer player: resolving the chain built in duel_chain.acts (step duel_w_089148EC). */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 typedef struct DuelEvFlags {           /* 0x08914341, see duel_event.c */
     unsigned char b0 : 1;
@@ -232,6 +235,9 @@ int duel_08850164(void)
                 duel_msg_send(0x12, duel_chain.len, cur, 0x18);
             }
             duel_chain.len++;
+#ifndef __MWERKS__
+            host_did(HOST_DID_ACTIVATED, cur->player ^ cur->opp, cur->uid); /* the player's own cards */
+#endif
         } else {
             k = cur->zone;
             if (k < 11 && duel.players[cur->player & 1].field[k].flags >> 1 & 1) {

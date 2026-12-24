@@ -89,6 +89,20 @@ class CardWriterTests(unittest.TestCase):
         self.assertEqual(made["materials"], [{"count": 2, "original": 4007}, {}, {}])
         self.assertIn("Material { count = 2, original = 4007 }", call("w.build(a[0])", made))
 
+    def test_conditions_and_costs_are_joined(self):
+        program = {"program": 1, "timing": "ignition", "do": [{"verb": "damage", "n": 100, "per": {"paid": True}}],
+                   "if": {"kind": "did", "what": "attacked"}, "ifs": [{"join": "or", "kind": "did", "who": "this", "what": "took_damage", "when": "summoned"}, {"kind": "nonsense"}],
+                   "cost": {"kind": "life", "n": 500}, "costs": [{"join": "and", "kind": "discard", "n": 2, "up_to": True}, {"join": "or", "kind": "send_self"}]}
+        made = call("w.normalizeProgram(a[0], a[1])", {"type": "monster"}, program)
+        self.assertEqual(made["ifs"], [{"join": "or", "kind": "did", "who": "self", "what": "took_damage", "when": "turn", "cmp": "at_least", "n": 1000}])
+        self.assertEqual([[c["kind"] for c in way] for way in call("w.waysOf(w.costsOf(a[0]))", made)], [["life", "discard"], ["send_self"]])
+        self.assertEqual(made["do"][0]["per"], {"paid": True})
+        self.assertEqual(call("w.parse(w.build(a[0]))", made), made)
+        self.assertIn("pay 500 LP and discard 1 to 2 cards or send this card to the Graveyard", call("w.describe(a[0])", made))
+        # what does not fit goes away: no cost for what holds as long as it is there, nothing that pays with a Spell in the Graveyard
+        self.assertNotIn("cost", call("w.normalizeProgram(a[0], a[1])", {"type": "monster"}, {**program, "timing": "always"}))
+        self.assertNotIn("send_self", call("w.programCosts(a[0], a[1])", {"type": "monster"}, "from_graveyard"))
+
     def test_up_to_a_number_of_cards(self):
         monster = {"type": "monster"}
         step = {"verb": "destroy", "side": "opponent", "count": 3, "up_to": True}

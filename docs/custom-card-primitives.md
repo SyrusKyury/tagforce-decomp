@@ -68,6 +68,12 @@ that do the same.
 | P54 | Costs: return cards of the field to the hand or of the hand to the Deck; banish from the hand or the field | `Duel.SendtoHand`, `Duel.SendtoDeck`, `Duel.Remove` in a cost | `host_effect_use` | done |
 | P55 | Discard when the effect resolves; from banished to the Graveyard; put a Spell or Trap on the field; to another zone of the field | `Duel.DiscardHand`, `Duel.SSet`, `Duel.MoveToField`, `Duel.MoveSequence` | `HOST_VERB_DISCARD`, `HOST_VERB_PLACE`, `HOST_VERB_MOVE` | done |
 | P56 | Up to N cards; several targets; choosing on the field and in the hand without a list | `Duel.SelectTarget(..., min, max)`, `Duel.SelectMatchingCard` | `host_aim`, `host_pick_open`, byte 89 of an action | done |
+| P57 | LV lines: level up, level down, a card of a line of the game | code lists in each script | `host_line_fits`, `host_card_names`; [the lines](lv-monsters.md) | done |
+| P58 | Only if something has happened: this card, a card of a player or a player did it, in this turn, the last one, since it was Summoned or in the duel, a number of times. Also: a phase, whose turn, more or fewer cards or life points than the opponent; several conditions with and / or | `Duel.AddCustomActivityCounter`, `Card.GetAttackedCount`, flags | `include/host_history.h`, `host_condition` | done |
+| P59 | Several costs together, or a choice between ways to pay; as many cards as the player wants; the top of the Deck, cards of the Deck, Graveyard to Deck, the card itself. Amounts from what paid, from the cards an action took, from a die | `Effect.SetCost` with any function, `SetLabel` | `host_pay_costs`; a card never pays twice (`host_match_all`) | done |
+| P60 | An effect that waits in the hand or the Graveyard for something to happen | `EFFECT_TYPE_FIELD` with `SetRange(LOCATION_HAND)` | `host_tell_piles` | done |
+| P61 | When it is attacked; attack once more; exchange ATK and DEF | `EVENT_BE_BATTLE_TARGET`, `Duel.ChainAttack`, `EFFECT_SWAP_AD` | `HOST_MOMENT_ATTACKED`, the attack flags of the zone | done |
+| P62 | As long as it is face-up: prohibitions for players, effects negated, Level, attribute and type changed | `EFFECT_CANNOT_*`, `EFFECT_DISABLE`, `EFFECT_CHANGE_*` with a range | `host_forbidden`, `host_held` | done |
 
 ## Scripts written by hand (P22)
 
@@ -78,7 +84,7 @@ the Lua of the game, and one of them is refused: `Effect.replacement`. The limit
   cases the console says the file, the line and why. A script that never ends is stopped.
 - `phase_start` is for the Standby and the End Phase. `observe = "any"` is for Summons only and takes one more of the card's 4 effects when the card itself counts too.
 - The cost can be life points and one other thing. `Cost.this_card` is for effects by hand.
-- One target on the field is chosen when the effect is activated, as in the game. More than one, or cards elsewhere, are chosen when it resolves.
+- Targets on the field are chosen when the effect is activated, as in the game. Cards elsewhere are chosen when it resolves.
 - From the hand only monsters, from the Graveyard only in your own Main Phase.
 - An archetype or a card has to be written in the script between quotes, `archetype = "sky"`; a name that the script puts together is not found.
 - The functions of `ctx` cannot Summon Tokens, put counters and so on: `Effect.game` can, it is what the editor writes for every row of the list, and it can be
@@ -95,7 +101,8 @@ These are in EDOPro and not here. They need rules this game does not have, or we
 - Extra turns.
 - Gemini monsters: the game has none.
 - Counters with different names on the same card.
-- Effects of cards in the banished pile, the Deck or the Extra Deck; an effect of the Graveyard in the other player's turn.
+- Effects of cards in the banished pile, the Deck or the Extra Deck; an effect by hand of the Graveyard in the other player's turn.
+- Showing a card of the hand as a cost; more than one coin; the start of the Battle Phase and of the Main Phases as moments.
 - Naming a card or a type in the duel.
 
 ## How a row is added

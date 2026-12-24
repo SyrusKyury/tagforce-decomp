@@ -301,6 +301,15 @@ int card_id_remap_1a6c(int id, int *out)
     case 0x1A6C: out[0] = 0x1A70; return 1;
     default: break;
     }
+#ifndef __MWERKS__
+    if (host_card_slot(id) >= 0) {
+        return host_card_names(id, out); /* the player's own cards: an LV line */
+    }
+    out[0] = host_lv_next(id); /* the last of a line of the game, and a card of the player that goes on with it */
+    if (out[0] != 0) {
+        return 1;
+    }
+#endif
     return 0;
 }
 

@@ -41,8 +41,27 @@ int host_card_tile(int id);
 
 enum { HOST_COST_NONE, HOST_COST_LIFE, HOST_COST_DISCARD, HOST_COST_TRIBUTE_SELF /* the card itself */, HOST_COST_TRIBUTE,
        HOST_COST_BANISH_GRAVE, HOST_COST_SEND_FIELD, HOST_COST_COUNTERS /* of the card itself */, HOST_COST_HALF_LIFE,
-       HOST_COST_TO_HAND /* cards of the field */, HOST_COST_TO_DECK /* of the hand */, HOST_COST_BANISH_HAND, HOST_COST_BANISH_FIELD, HOST_COSTS = HOST_COST_BANISH_FIELD };
-enum { HOST_IF_NONE, HOST_IF_COUNT, HOST_IF_LIFE, HOST_IF_COUNTERS /* on the card itself */, HOST_IF_CARD /* the card of byte 7 (HOST_OF_*) is, or with byte 8 is not, what the filter says */ };
+       HOST_COST_TO_HAND /* cards of the field */, HOST_COST_TO_DECK /* of the hand */, HOST_COST_BANISH_HAND, HOST_COST_BANISH_FIELD,
+       HOST_COST_MILL /* the top cards of the deck */, HOST_COST_SEND_DECK /* cards of the deck to the Graveyard */, HOST_COST_GRAVE_TO_DECK,
+       HOST_COST_BANISH_SELF /* the card itself, from the field */, HOST_COST_SELF_TO_HAND, HOST_COST_SEND_SELF /* to the Graveyard */, HOST_COSTS = HOST_COST_SEND_SELF,
+       HOST_COST_LIST = 31 /* those after the actions */ };
+enum { HOST_IF_NONE, HOST_IF_COUNT, HOST_IF_LIFE, HOST_IF_COUNTERS /* on the card itself */, HOST_IF_CARD /* the card of byte 7 (HOST_OF_*) is, or with byte 8 is not, what the filter says */,
+       HOST_IF_DID /* only in a list: something has happened, include/host_history.h */, HOST_IF_COMPARE /* you against the opponent: byte 1 cards or life
+       points, byte 2 more, fewer, as many */, HOST_IF_PHASE /* byte 1 whose turn, byte 3 a bit for each phase */, HOST_IFS = HOST_IF_PHASE, HOST_IF_LIST = 31 };
+/* More than one condition, or cost: a list of clauses after the actions, first the conditions (byte 90 of the program says how many), then the
+   costs (byte 91). A clause: 0 kind, 1-5 as bytes 7 to 11 of the program (4 u16 number), 6 and 7 for HOST_IF_DID, 8 it begins with "or" (else "and",
+   which binds more), 9 a cost of up to that many cards, 10 the text of a way to pay (u32 at 12), 16 filter, 36 nothing. */
+#define HOST_CLAUSE 40
+#define HOST_CLAUSES 5
+/* What a condition can ask about. From 32 on it is a player who does it, and points are counted. */
+enum { HOST_DID_ATTACKED = 1, HOST_DID_WAS_ATTACKED, HOST_DID_DESTROYED_MONSTER /* by battle */, HOST_DID_BATTLE_DAMAGE, HOST_DID_NORMAL_SUMMONED, HOST_DID_FLIP_SUMMONED,
+       HOST_DID_SPECIAL_SUMMONED, HOST_DID_ACTIVATED, HOST_DID_TARGETED, HOST_DID_WAS_DESTROYED, HOST_DID_SENT, HOST_DID_WAS_BANISHED, HOST_DID_DISCARDED,
+       HOST_DID_TRIBUTED, HOST_DID_LEFT, HOST_DID_TO_HAND, HOST_DID_DRAWN, HOST_DID_CARDS = HOST_DID_DRAWN,
+       HOST_DID_GAINED = 32, HOST_DID_DAMAGED, HOST_DID_BATTLE_DAMAGED, HOST_DID_EFFECT_DAMAGED, HOST_DID_PAID, HOST_DID_END = HOST_DID_PAID };
+enum { HOST_IN_TURN, HOST_IN_LAST_TURN, HOST_IN_DUEL, HOST_IN_STAY /* since the card itself was Summoned */ };
+void host_duel_starts(void);
+void host_did(int what, unsigned int p, int uid);
+void host_player_did(int what, unsigned int p, int n);
 /* Byte 64 of a program: how often, for all copies of the card together. Byte 65, for HOST_WHEN_INSTEAD: what it saves from. */
 enum { HOST_LIMIT_NONE, HOST_LIMIT_TURN, HOST_LIMIT_DUEL };
 enum { HOST_BY_ANY, HOST_BY_BATTLE, HOST_BY_EFFECTS, HOST_BY_OTHER = 4 /* and another monster would be destroyed: of the side at 60, one that fits the filter at 66 */ };
@@ -60,7 +79,7 @@ enum { HOST_WHEN_NORMAL_SUMMON = 1, HOST_WHEN_SUMMON, HOST_WHEN_DESTROYED_BATTLE
        HOST_WHEN_TARGETED, HOST_WHEN_THEY_TRY /* a Trap: a Summon that can still be negated */, HOST_WHEN_INSTEAD /* it would be destroyed: it is not, and this happens */, HOST_WHEN_LAST = HOST_WHEN_INSTEAD,
        /* 31 marks a script. What happens to other cards, and to a player (byte 60: whose) */
        HOST_WHEN_OTHER_DESTROYED = 32, HOST_WHEN_OTHER_SENT, HOST_WHEN_OTHER_BANISHED, HOST_WHEN_OTHER_ATTACKS,
-       HOST_WHEN_PLAYER_DRAWS, HOST_WHEN_PLAYER_GAINS, HOST_WHEN_PLAYER_DAMAGED, HOST_WHEN_END = HOST_WHEN_PLAYER_DAMAGED };
+       HOST_WHEN_PLAYER_DRAWS, HOST_WHEN_PLAYER_GAINS, HOST_WHEN_PLAYER_DAMAGED, HOST_WHEN_ATTACKED /* it is the target of an attack */, HOST_WHEN_END = HOST_WHEN_ATTACKED };
 enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, HOST_VERB_DESTROY, HOST_VERB_BANISH, HOST_VERB_SEND,
        HOST_VERB_TO_HAND, HOST_VERB_TO_DECK, HOST_VERB_SUMMON, HOST_VERB_ATK, HOST_VERB_DEF, HOST_VERB_POSITION, HOST_VERB_FACE_DOWN,
        HOST_VERB_FACE_UP, HOST_VERB_CONTROL, HOST_VERB_NEGATE, HOST_VERB_FUSION, HOST_VERB_RITUAL, HOST_VERB_RULE,
@@ -74,15 +93,17 @@ enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, 
        HOST_VERB_UNION /* the card itself becomes an equipment of the monster; from there: back as a monster */,
        HOST_VERB_IMMUNE /* to the effects of cards that fit the filter of "for each", of the side at 5 */, 
        HOST_VERB_BANISH_INSTEAD /* the cards of a player are banished instead of going to the Graveyard */, HOST_VERB_DISCARD,
-       HOST_VERB_PLACE /* a Spell or Trap onto the field, face-down with HOST_STEP_FACE_DOWN */, HOST_VERB_MOVE /* to another zone of the same field */, HOST_VERB_END = HOST_VERB_MOVE };
+       HOST_VERB_PLACE /* a Spell or Trap onto the field, face-down with HOST_STEP_FACE_DOWN */, HOST_VERB_MOVE /* to another zone of the same field */,
+       HOST_VERB_ATTACK_AGAIN /* a monster that has attacked can do it once more */, HOST_VERB_SWAP_STATS /* its ATK and DEF */, HOST_VERB_END = HOST_VERB_SWAP_STATS };
 enum { HOST_DAMAGE_NONE = 1, HOST_DAMAGE_HALF, HOST_DAMAGE_DOUBLE, HOST_DAMAGE_REFLECT };
 enum { HOST_PICK_CHOOSE, HOST_PICK_ALL, HOST_PICK_RANDOM, HOST_PICK_SELF, HOST_PICK_CULPRIT, HOST_PICK_EQUIPPED, HOST_PICK_CHOSEN /* by an action before */ };
 /* Bytes 10 and 11 of an action: the amount is a percentage of this number, or points for each level. */
-enum { HOST_OF_NOTHING, HOST_OF_SELF, HOST_OF_EACH /* the monster that changes */, HOST_OF_CHOSEN, HOST_OF_CULPRIT, HOST_OF_LIFE, HOST_OF_THEIR_LIFE };
+enum { HOST_OF_NOTHING, HOST_OF_SELF, HOST_OF_EACH /* the monster that changes */, HOST_OF_CHOSEN, HOST_OF_CULPRIT, HOST_OF_LIFE, HOST_OF_THEIR_LIFE, HOST_OF_PAID /* the cards that paid the cost */ };
 enum { HOST_STAT_LIFE, HOST_STAT_ATK, HOST_STAT_DEF, HOST_STAT_BASE_ATK, HOST_STAT_BASE_DEF, HOST_STAT_LEVEL };
 enum { HOST_SIDE_SELF, HOST_SIDE_OPPONENT, HOST_SIDE_BOTH };
 enum { HOST_ZONE_MONSTER = 1, HOST_ZONE_SPELL_TRAP = 2, HOST_ZONE_HAND = 4, HOST_ZONE_DECK = 8, HOST_ZONE_GRAVEYARD = 16, HOST_ZONE_BANISHED = 32, HOST_ZONE_EXTRA = 64,
-       HOST_ZONE_COUNTERS = 128 /* only to count: the counters on the card itself */ };
+       HOST_ZONE_COUNTERS = 128 /* only to count: the counters on the card itself */,
+       HOST_PER_PAID, HOST_PER_CHOSEN, HOST_PER_DIE /* also only to count: cards that paid, cards the actions before took, the die */ };
 
 /* Byte 89 of an action: 1, the player can stop before all of the byte 3 cards are chosen ("up to"). */
 /* Byte 88 of an action: it happens later, by itself. */
@@ -91,6 +112,15 @@ enum { HOST_LATER_NOT, HOST_LATER_END /* in the next End Phase */, HOST_LATER_ST
 #define HOST_STEP_IGNORE 1         /* a Special Summon that does not ask for the Summoning conditions: the monster is not properly Summoned */
 /* Byte 18 of a filter. */
 #define HOST_FILTER_MATERIAL 1     /* in the Graveyard or banished, where it went as a Fusion Material */
+/* Bits 1 and 2: a monster of the same LV line as the card itself (1), the chosen cards (2), the cards that paid (3). Bits 3 and 4: one that card
+   names in its text (0), the one of a higher Level (1), of a lower one (2). */
+#define HOST_FILTER_LINE(b) ((b) >> 1 & 3)
+#define HOST_FILTER_LINE_WAY(b) ((b) >> 3 & 3)
+#define HOST_FILTER_LAST 0x17
+/* The LV monsters that card id of the player names in its text, as card_id_remap_1a6c (card_groups.c) for those of the game. */
+int host_card_names(int id, int *out);
+/* The card of the player that names card id of the game and has a higher Level, 0 none. */
+int host_lv_next(int id);
 
 /* Byte 60 of an action. */
 enum { HOST_STEP_IF_DID = 1 /* only when the action before did something */, HOST_STEP_KEEP = 2 /* negated but not destroyed */,
@@ -139,7 +169,8 @@ enum { HOST_MOMENT_STANDBY = 5, HOST_MOMENT_NORMAL_SUMMON = 6, HOST_MOMENT_FLIP_
        /* the game's kind is that of the other card */
        HOST_MOMENT_WATCH_SUMMON = 0x103, HOST_MOMENT_DESTROYS = 0x104, HOST_MOMENT_BANISHED = 0x105, HOST_MOMENT_LEAVES = 0x106, HOST_MOMENT_INSTEAD = 0x107,
        /* kinds the game does not have */
-       HOST_MOMENT_GONE = 0x30 /* another card was destroyed, sent to the Graveyard or banished */, HOST_MOMENT_PLAYER, HOST_MOMENT_ATTACKER };
+       HOST_MOMENT_GONE = 0x30 /* another card was destroyed, sent to the Graveyard or banished */, HOST_MOMENT_PLAYER, HOST_MOMENT_ATTACKER,
+       HOST_MOMENT_ATTACKED, HOST_MOMENT_SUMMON_SEEN, HOST_MOMENT_SPELL_SEEN /* a Summon and a Spell, for a card in the hand or the Graveyard */ };
 
 /* What the card is; HOST_CARD_NONE for the game's cards. */
 enum { HOST_CARD_NONE = -1, HOST_CARD_MAIN, HOST_CARD_FUSION, HOST_CARD_RITUAL, HOST_CARD_SPELL, HOST_CARD_TRAP };
@@ -159,7 +190,7 @@ void host_moved(unsigned int p, int uid, int from, int to, unsigned int flags);
 void host_left(unsigned int p, int z, int uid, int to, int cause, unsigned int flags, int destroyed, int combat, int by_opponent);
 void host_summoned(int uid, int id, int mode, int tributes, int proper);
 void host_attack_declared(unsigned int p, int uid);
-void host_player_event(int what, unsigned int p, int n);         /* 1 draws, 2 gains life points, 3 takes damage */
+void host_player_event(int what, unsigned int p, int n);         /* 1 draws, 2 gains life points, 3 takes damage, 4 in battle */
 int host_later_step(int standby);                                /* one thing an effect has left for this phase; 1 when it did something */
 unsigned int host_banishes(void);                                /* bits of duel_dfc10 */
 
@@ -205,6 +236,7 @@ int host_card_when(int id, int moment, int when);
 int host_card_counters(int id);
 /* One that the player can use while the card is in the hand (HOST_PROGRAM_HAND) or the Graveyard (HOST_PROGRAM_GRAVE), byte 1 of a program. */
 #define HOST_PROGRAM_HAND 16
+/* The same bits for an effect that waits there for something to happen. */
 #define HOST_PROGRAM_GRAVE 32
 int host_card_from(int id, int place);
 unsigned int host_card_effect(int id, int moment);

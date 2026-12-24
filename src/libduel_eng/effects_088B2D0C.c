@@ -1,6 +1,9 @@
 // @range 0x088B2D0C-0x088B3360
 /* Candidate lists: cards of a pile offered for selection (duel_088BFC64(p, zone, i)). */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 void duel_088BFC64(unsigned int, int, unsigned int);
 int card_is_monster(int id);
@@ -119,6 +122,11 @@ void duel_088B2F34(unsigned int p, int id, int arg)
         break;
     case 0x17F5:
         card_id_remap_1a6c(arg, names);
+#ifndef __MWERKS__
+        if (names[1] == 0) {
+            names[1] = host_lv_next(arg); /* a card of the player goes on with a line of the game */
+        }
+#endif
         break;
     case 0x1812:
         names[0] = 0x1814;

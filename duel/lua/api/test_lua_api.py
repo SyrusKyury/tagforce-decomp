@@ -81,13 +81,16 @@ class LuaApiTests(unittest.TestCase):
         self.compare("Effect.game", keys(re.search(r"check_keys\(t, (\{when=.*?\}), what\)", GAME)[1]))
         shared = keys(re.search(r"local CARDS = (\{.*?\})", GAME, re.S)[1])
         wanted = {"game filter": shared, "game per": shared | {"controller", "zone"}, "game against": shared | {"controller"}, "game cause": keys(re.search(r"local MOVED = (\{.*?\})", GAME)[1]) | {"how"}, "game cards": shared | keys(re.search(r"local CHOSEN = (.*)", GAME)[1]),
-                  "game cost": keys(re.search(r"check_keys\(t, (\{life_points=.*?this_card.*?\})", GAME, re.S)[1]), "game condition": keys(re.search(r"check_keys\(t, (\{cards=1, life_points.*?\})", GAME)[1]) | {"card", "is", "is_not"}, "game luck": {"die"}}
+                  "game cost": keys(re.search(r"check_keys\(t, (\{life_points=.*?this_card.*?\})", GAME, re.S)[1]), "game line": {"of", "next"},
+                  "game condition": set().union(*(keys(m) for m in re.findall(r"check_keys\(t, (\{(?:cards=1, life_points|happened|phase|compare)=.*?\})", GAME))) | {"card", "is", "is_not"}, "game luck": {"die"}}
         for name, there in wanted.items():
             self.assertEqual({f["name"] for f in API["fields"][name]}, there, name)
         for name, table in (("moment", "MOMENTS"), ("game_zone", "GAME_ZONES"), ("player", "PLAYERS"), ("picked", "PICKED")):
             there = re.search(rf"{table}\b[^=]*= (?:\{{self=0, opponent=1, any=2\}}, )?\{{(.*?)\}}", GAME, re.S)[1]
             self.assertEqual(set(re.findall(r"(\w+)=\d", there)), set(API["values"][name]["items"]), name)
-        for name, first in (("rule", "RULES = bits"), ("prohibition", "PROHIBITIONS = bits")):
+        deeds = " ".join(re.findall(r"'([^']*)'", GAME[GAME.index("local DEEDS = words("):GAME.index("DEEDS[k] = v end")]))
+        self.assertEqual(set(deeds.split()), set(API["values"]["deed"]["items"]))
+        for name, first in (("rule", "RULES = bits"), ("prohibition", "PROHIBITIONS = bits"), ("turn_phase", "PHASES = bits")):
             text = GAME[GAME.index(first):]
             self.assertEqual(set(" ".join(re.findall(r"'([^']*)'", text[:text.index(")")])).split()), set(API["values"][name]["items"]), name)
 

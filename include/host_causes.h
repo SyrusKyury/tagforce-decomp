@@ -41,6 +41,45 @@ static int host_zone_bit(int zone)
 static unsigned char host_told[HOST_UIDS];
 static int host_told_turn;
 
+/* The card c of q, in the hand or the Graveyard, waits there for things of this kind. */
+static void host_tell_pile(int kind, unsigned int q, int zone, DuelCard *c, unsigned int ev)
+{
+    int uid = CARD_UID(*c), n;
+    const unsigned char *g;
+
+    if (host_card_slot(c->id) < 0 || host_told[uid] >= HOST_EVENTS_MAX) {
+        return;
+    }
+    for (n = 0; (g = host_card_program_nth(c->id, kind, n)) != 0; n++) {
+        if ((g[1] & (zone == 0xB ? HOST_PROGRAM_HAND : HOST_PROGRAM_GRAVE)) &&
+            duel_0884F30C((q & 1) << 31 | (unsigned int)kind << 25 | 2 << 21 | (unsigned int)zone << 16 | c->id, uid, ev) != 0) {
+            host_told[uid]++;
+            return;
+        }
+    }
+}
+
+static void host_tell_piles(int kind, int not, unsigned int ev)
+{
+    int i, k;
+
+    for (i = 0; i < 2; i++) {
+        unsigned int q = duel.turn_player ^ i;
+        DuelPlayer *pl = &duel.players[q & 1];
+
+        for (k = 0; k < (int)pl->n_hand; k++) {
+            if ((int)CARD_UID(pl->hand[k]) != not) {
+                host_tell_pile(kind, q, 0xB, &pl->hand[k], ev);
+            }
+        }
+        for (k = 0; k < (int)pl->n_grave; k++) {
+            if ((int)CARD_UID(pl->grave[k]) != not) {
+                host_tell_pile(kind, q, 0xE, &pl->grave[k], ev);
+            }
+        }
+    }
+}
+
 static void host_tell(int kind, int not, unsigned int ev)
 {
     int i, z;
@@ -64,6 +103,16 @@ static void host_tell(int kind, int not, unsigned int ev)
             }
         }
     }
+    host_tell_piles(kind, not, ev);
+}
+
+static void host_tell_one(int kind, unsigned int q, int z, unsigned int ev)
+{
+    DuelSlot *s = &duel.players[q & 1].field[z];
+
+    if (s->card.id != 0 && SLOT_ACTIVE(s) && host_card_program_nth(s->card.id, kind, 0) != 0) {
+        duel_0884F30C((q & 1) << 31 | (unsigned int)kind << 25 | 1 << 21 | z << 16 | s->card.id, CARD_UID(s->card), ev);
+    }
 }
 
 #define HOST_GONE_DESTROYED (1 << 10)
@@ -76,8 +125,17 @@ static void host_tell_gone(int uid, unsigned int p, int to, int destroyed)
     }
 }
 
+static void host_tell_one(int kind, unsigned int q, int z, unsigned int ev);
+
 void host_player_event(int what, unsigned int p, int n)
 {
+    if (what >= 2) {
+        host_player_did(what == 2 ? HOST_DID_GAINED : HOST_DID_DAMAGED, p, n);
+        if (what > 2) {
+            host_player_did(what == 4 ? HOST_DID_BATTLE_DAMAGED : HOST_DID_EFFECT_DAMAGED, p, n);
+            what = 3;
+        }
+    }
     if (n > 0) {
         host_tell(HOST_MOMENT_PLAYER, host_now.uid != 0 ? host_now.uid : -1, what | (p & 1) << 9);
     }
@@ -86,6 +144,11 @@ void host_player_event(int what, unsigned int p, int n)
 void host_attack_declared(unsigned int p, int uid)
 {
     host_acts(0, 0);                               /* a battle: no effect does what happens in it */
+    host_did(HOST_DID_ATTACKED, p, uid);
+    if (duel_atk_direct == 0 && duel_atk_tz <= 4 && duel_atk_tz >= 0) {
+        host_did(HOST_DID_WAS_ATTACKED, 1 - p, CARD_UID(duel.players[(1 - p) & 1].field[duel_atk_tz].card));
+        host_tell_one(HOST_MOMENT_ATTACKED, 1 - p, duel_atk_tz, uid | (p & 1) << 9);
+    }
     host_tell(HOST_MOMENT_ATTACKER, uid, uid | (p & 1) << 9);
 }
 
@@ -98,6 +161,10 @@ void host_moved(unsigned int p, int uid, int from, int to, unsigned int flags)
 
     if (from < 0xB || from > 0xF || to < 0xB || from == to) {
         return;
+    }
+    host_did(to == 0xE ? HOST_DID_SENT : to == 0xF ? HOST_DID_WAS_BANISHED : to == 0xB && from != 0xD ? HOST_DID_TO_HAND : 0, p, uid);
+    if (from == 0xB && to == 0xE && !(flags & 0x30)) {
+        host_did(HOST_DID_DISCARDED, p, uid);
     }
     *c = host_now;
     if (flags & 0x30) {
@@ -132,6 +199,17 @@ void host_left(unsigned int p, int z, int uid, int to, int cause, unsigned int f
         c->why |= HOST_BY_MATERIAL;
     }
     c->from = host_zone_bit(z);
+    host_did(HOST_DID_LEFT, p, uid);
+    if (destroyed) {
+        host_did(HOST_DID_WAS_DESTROYED, p, uid);
+        if (combat && z <= 4 && c->uid > 1) {
+            host_did(HOST_DID_DESTROYED_MONSTER, c->p, c->uid);
+        }
+    }
+    if (flags & 0x1000) {
+        host_did(HOST_DID_TRIBUTED, p, uid);
+    }
+    host_did(to == 0xE ? HOST_DID_SENT : to == 0xF ? HOST_DID_WAS_BANISHED : to == 0xB ? HOST_DID_TO_HAND : 0, p, uid);
     if (!host_is_token(duel.list[uid].id) || destroyed) {
         host_tell_gone(uid, p, host_is_token(duel.list[uid].id) ? 0 : to, destroyed);
     }
@@ -177,6 +255,7 @@ static int host_culprit(DuelAct *a, int when, HostRef *r)
     case HOST_WHEN_OTHER_SENT:
     case HOST_WHEN_OTHER_BANISHED:
     case HOST_WHEN_OTHER_ATTACKS:
+    case HOST_WHEN_ATTACKED:
         uid = a->idx & 0x1FF;
         break;
     case HOST_WHEN_DESTROYED_BATTLE:
@@ -255,6 +334,8 @@ static int host_cause_ok(DuelAct *a, DuelAct *b, unsigned int p, const unsigned 
     case HOST_WHEN_THEY_TRY:
     case HOST_WHEN_WATCH_SUMMON:
         return host_cause_fits(&host_comes[a->x.s_uid], p, g) && host_uid_fits(a->x.s_uid, g + 66, p);
+    case HOST_WHEN_ATTACKED:
+        return host_uid_fits(a->idx & 0x1FF, g + 66, p);
     case HOST_WHEN_THEY_ACTIVATE:
         return b == 0 || host_uid_fits(b->uid, g + 66, p);
     case HOST_WHEN_SPELL:

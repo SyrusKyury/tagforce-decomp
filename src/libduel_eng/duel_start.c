@@ -3,6 +3,9 @@
 /* Start of a duel: state reset, normal start (LP 8000, decks shuffled), and the tutorial/puzzle start
    from a text file of settings (NN_field_set.txt: LP, phase, cards of each zone, attached effects). */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 #include "duel_setup.h"
 
 typedef struct DuelPick {              /* 0x0891524C (see duel_pick.c) */
@@ -68,6 +71,9 @@ void duel_setup_load_text(char *text);
 void duel_0884B094(void)
 {
     duel_bzero(&duel, sizeof(Duel));
+#ifndef __MWERKS__
+    host_duel_starts(); /* the player's own cards */
+#endif
     duel_bzero(&duel_w_0891524C, 0xC10);
     duel_bzero(duel_req, 0x81C);
     duel_bzero(&duel_summon, 0x1C);

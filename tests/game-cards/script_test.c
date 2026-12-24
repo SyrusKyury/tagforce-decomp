@@ -9,11 +9,11 @@
 
 int card_is_monster(int id) { return 1; }
 int host_program_good(const unsigned char *g, int bytes, int spell) { return 1; }
-static const unsigned short *texts[8];
+static const unsigned short *texts[16];
 static int n_texts;
 unsigned int host_text_offset(const unsigned short *text)
 {
-    if (n_texts == 0 || texts[n_texts - 1] != text) texts[n_texts++ & 7] = text;
+    if (n_texts == 0 || texts[n_texts - 1] != text) texts[n_texts++ & 15] = text;
     return n_texts;
 }
 

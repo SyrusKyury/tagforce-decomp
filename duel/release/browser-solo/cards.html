@@ -294,6 +294,11 @@
           <p class="help" id="e-text-note" role="status"></p>
           <div class="combo"><label>Archetypes<input id="e-archetypes" type="text" autocomplete="off" spellcheck="false" placeholder="Type to search, or invent one" aria-describedby="e-archetypes-help"></label></div>
           <p class="help" id="e-archetypes-help">Separate them with commas.</p>
+          <details class="filter" id="e-line"><summary><b>LV line: </b><span id="e-line-now">none</span></summary>
+            <p class="muted">The LV monsters this card names in its text. <i>Level Up!</i> and the effects that ask for the next Level bring these. Cards of the game count too: Armed Dragon LV10 can lead to a card of yours when yours names it.</p>
+            <div class="grid" id="e-line-names"></div>
+            <div class="actions"><button type="button" class="ghost" id="e-line-standby">Add: levels up in the Standby Phase</button><button type="button" class="ghost" id="e-line-won">Add: levels up after it destroys a monster</button></div>
+          </details>
         </section>
         <section class="panel">
           <header><div><h3>Picture</h3><p>The middle square is shown. Any format the browser can read.</p></div>

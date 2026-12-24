@@ -160,7 +160,7 @@ static int unit_memcmp(const void *a, const void *b, size_t n)
 #define MEMORY (8u * 1024u * 1024u)
 #define NAME_BYTES 64
 #define TEXT_AT (8 + NAME_BYTES)   /* platform/web/ui/lib/game_cards.js, scriptBlock */
-#define PROGRAM_BYTES (HOST_PROGRAM_HEAD + HOST_PROGRAM_STEPS * HOST_PROGRAM_STEP)
+#define PROGRAM_BYTES (HOST_PROGRAM_HEAD + HOST_PROGRAM_STEPS * HOST_PROGRAM_STEP + 2 * HOST_CLAUSES * HOST_CLAUSE)
 #define SMALL 200
 
 enum { EVENT_SUMMONED = 1, EVENT_FLIPPED, EVENT_DESTROYED, EVENT_DISCARDED, EVENT_SENT, EVENT_ATTACK, EVENT_PHASE };
@@ -900,11 +900,12 @@ static const char *read_game(lua_State *L, Loading *card)
     if (!host_program_good(card->g, (int)length, card->kind >= HOST_CARD_SPELL))
         return "the game cannot do this: the moment, the action, its cards or the cost do not go together on this card";
     if (texts[at] == NULL)
-        texts[at] = __libc_malloc((1 + HOST_PROGRAM_STEPS) * QUESTION * sizeof *texts[at]);
+        texts[at] = __libc_malloc((1 + HOST_PROGRAM_STEPS + HOST_CLAUSES) * QUESTION * sizeof *texts[at]);
     lua_getfield(L, 1, "texts");
-    for (i = 0; i <= card->g[2]; i++) {
+    for (i = 0; i <= card->g[2] + card->g[91]; i++) {       /* that of the effect, of its actions, and of the ways to pay */
         lua_rawgeti(L, -1, i + 1);
-        write_text(card->g + (i == 0 ? 56 : HOST_PROGRAM_HEAD + (i - 1) * HOST_PROGRAM_STEP + 56), lua_tostring(L, -1), texts[at] != NULL ? texts[at] + i * QUESTION : NULL);
+        write_text(card->g + (i == 0 ? 56 : i <= card->g[2] ? HOST_PROGRAM_HEAD + (i - 1) * HOST_PROGRAM_STEP + 56 :
+                              HOST_PROGRAM_HEAD + card->g[2] * HOST_PROGRAM_STEP + (card->g[90] + i - card->g[2] - 1) * HOST_CLAUSE + 12), lua_tostring(L, -1), texts[at] != NULL ? texts[at] + i * QUESTION : NULL);
         lua_pop(L, 1);
     }
     return NULL;

@@ -278,12 +278,40 @@ const more = [
   spell(0, prog("activate", [{ verb: "discard", side: "self", count: 3, up_to: true }])),
   spell(0, prog("activate", [{ verb: "banish", side: "opponent", from: ["monster", "graveyard"] }])),
   monster(1, 0, 4, prog("ignition", [{ verb: "send", side: "opponent", from: ["monster", "spell_trap"], count: 2, up_to: true, no_target: true }])),
+  // an LV line: up by itself, down with a Spell
+  { ...monster(1, 0, 3, prog("ignition", [{ verb: "summon", side: "self", from: ["hand", "deck"], filter: { line: { of: "self", to: "up" } }, ignore: true }], { cost: { kind: "send_self" } }),
+    prog("end_phase", [{ verb: "summon", side: "self", from: ["deck"], filter: { line: { of: "self", to: "up" } }, ignore: true }], { cost: { kind: "send_self" }, if: { kind: "did", what: "destroyed_monster" } })), id: "t.low", lv_names: ["t.high"] },
+  { ...monster(1, 3, 7), id: "t.high", lv_names: ["t.low"] },
+  spell(0, prog("activate", [{ verb: "send", side: "self" }, { verb: "summon", side: "self", from: ["graveyard", "deck"], filter: { line: { of: "chosen", to: "down" } } }])),
+  // what has happened
+  monster(1, 0, 4, prog("ignition", [{ verb: "gain_lp", n: 100 }], { if: { kind: "did", what: "attacked" } }), prog("from_graveyard", [{ verb: "gain_lp", n: 10 }], { if: { kind: "did", what: "was_destroyed" } })),
+  monster(1, 0, 4, prog("ignition", [{ verb: "gain_lp", n: 100 }], { if: { kind: "did", who: "self", what: "took_battle_damage", n: 200 }, ifs: [{ join: "or", kind: "did", who: "opponent", what: "special_summoned", when: "duel", n: 2, filter: { card: "monster", level_max: 4 } }] })),
+  monster(1, 0, 4, prog("quick", [{ verb: "gain_lp", n: 100 }], { if: { kind: "compare", from: ["monster"], cmp: "fewer" }, ifs: [{ join: "and", kind: "phase", side: "self", phases: ["battle", "main_2"] }] })),
+  // more than one cost
+  monster(1, 0, 4, prog("ignition", [{ verb: "gain_lp", n: 100 }], { cost: { kind: "life", n: 500 }, costs: [{ join: "and", kind: "discard", n: 1 }, { join: "or", kind: "tribute", n: 1 }] })),
+  monster(1, 0, 4, prog("ignition", [{ verb: "gain_lp", n: 100 }], { cost: { kind: "discard", n: 1 }, costs: [{ join: "and", kind: "discard", n: 1, filter: { card: "spell" } }] })),
+  monster(1, 0, 4, prog("ignition", [{ verb: "damage", n: 300, per: { paid: true } }], { cost: { kind: "discard", n: 3, up_to: true } })),
+  monster(1, 0, 4, prog("ignition", [{ verb: "damage", of: { card: "paid", stat: "atk" } }], { cost: { kind: "tribute", n: 1 } })),
+  spell(0, prog("activate", [{ verb: "destroy", side: "opponent", pick: "all" }, { verb: "damage", n: 300, per: { chosen: true } }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "gain_lp", n: 100, per: { die: true } }], { chance: { kind: "die", min: 1 } })),
+  monster(1, 0, 4, prog("ignition", [{ verb: "gain_lp", n: 100 }], { cost: { kind: "mill", n: 2 }, costs: [{ join: "and", kind: "send_deck", n: 1 }, { join: "and", kind: "self_to_hand" }] })),
+  // waiting in the hand and in the Graveyard
+  monster(1, 0, 4, prog("player_damaged", [{ verb: "summon", pick: "self" }], { waits: "hand" })),
+  monster(1, 0, 4, prog("any_summon", [{ verb: "gain_lp", n: 100 }], { waits: "graveyard", turn: "opponent" })),
+  // battles
+  monster(1, 0, 4, prog("attacked", [{ verb: "destroy", pick: "culprit" }])),
+  monster(1, 0, 4, prog("destroys", [{ verb: "attack_again", pick: "self" }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "swap_stats", pick: "self" }])),
+  // as long as they are face-up
+  monster(1, 0, 4, prog("always", [{ verb: "forbid", side: "both", forbid: ["special_summon", "attack"] }])),
+  monster(1, 0, 4, prog("always", [{ verb: "disable", side: "both", from: ["monster"], filter: { other: true } }])),
+  monster(1, 0, 4, prog("always", [{ verb: "attribute", attribute: "dark", side: "both", pick: "all" }, { verb: "level", n: 2, side: "opponent", pick: "all" }, { verb: "race", race: "zombie", pick: "self" }])),
 ];
-more.forEach(({ head, list, token, id, ability, archetypes = [] }) => {
+more.forEach(({ head, list, token, id, ability, lv_names, archetypes = [] }) => {
   const type = ["", "monster", "spell", "trap"][head[0]], subtype = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]];
   const scripts = list.map((r, i) => [r.summon ? W.SUMMONS[r.summon].file : "effect-" + "ab"[i] + ".lua",
     new TextEncoder().encode(W.build(r.summon ? W.normalizeSummon(r) : r.rules ? W.normalizeRules({ type }, r.rules) : W.normalize({ type, subtype, token, abilities: ["effect", ability] }, r)))]);
-  const card = { ...cards[0].card, id: id || "t." + cards.length, head, scripts, archetypes, ...(token ? { token } : {}), ...(ability ? { ability } : {}) }, monsters = new Set(cards.map((c) => c.card.id));
+  const card = { ...cards[0].card, id: id || "t." + cards.length, head, scripts, archetypes, ...(lv_names ? { lv_names } : {}), ...(token ? { token } : {}), ...(ability ? { ability } : {}) }, monsters = new Set(cards.map((c) => c.card.id));
   const why = [GC.refusal(card, monsters), ...GC.effects(card).problems, ...GC.summoning(card, monsters).problems].filter(Boolean);
   if (why.length) { throw new Error(card.id + ": " + why.join()); }
   cards.push({ ...cards[0], slot: cards.length, card });
@@ -335,6 +363,7 @@ if (process.argv[3] === "3") {
 }
 const LATER = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"only":{'));
 const NEW = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"negate_attack"'));
+const LAST = cards.findIndex((c) => c.card.id === "t.low");
 // with CARDS_AS_LUA=1 no effect is recognized as the editor's any more: the game reads the Lua of each, as after a change by hand
 if (process.env.CARDS_AS_LUA === "1") {
   cards.forEach(({ card }) => {
@@ -346,7 +375,7 @@ if (process.env.CARDS_AS_LUA === "1") {
     });
   });
 }
-// cards.js FILE [2 or 4]: a file has room for 120 cards, so the primitives are in two more, with the few others they need
+// cards.js FILE [2, 4 or 5]: a file has room for 120 cards, so the primitives are in three more, with the few others they need
 const others = [8, 44, 45, 88, 93], moved = { 88: 46, 93: 47 };      // PLAIN, QUICK, CONTINUOUS, AURA, DISCARDED
-fs.writeFileSync(process.argv[2], GC.build(process.argv[3] === "2" || process.argv[3] === "4" ? [...cards.filter((c) => others.includes(c.slot)).map((c) => ({ ...c, slot: moved[c.slot] || c.slot })), ...(process.argv[3] === "4" ? cards.slice(LATER) : cards.slice(NEW, LATER)).map((c, i) => ({ ...c, slot: 48 + i }))]
+fs.writeFileSync(process.argv[2], GC.build(["2", "4", "5"].includes(process.argv[3]) ? [...cards.filter((c) => others.includes(c.slot)).map((c) => ({ ...c, slot: moved[c.slot] || c.slot })), ...(process.argv[3] === "5" ? cards.slice(LAST) : process.argv[3] === "4" ? cards.slice(LATER, LAST) : cards.slice(NEW, LATER)).map((c, i) => ({ ...c, slot: 48 + i }))]
   : cards.slice(0, NEW)));
