@@ -485,3 +485,5 @@ Diagnostics use the host's existing `fprintf(stderr, ...)` traces, at most once 
 
 - **Q1.** The plan asked for a measure on the running game. The source states the size: the quads of `fld_chr_model_quads`, `fld_chr_sprite_quad` and `fld_sprite_quad`, at 64 pixels for one unit to the side and 64 x sqrt(2/3) for one unit up, the scale of the camera in section 4.4. Two independent forms agree: the sprite is placed in pixels and the model in units, and both give the size of the cell in their picture.
 - **Affected tasks.** W04-B, whose acceptance asks for the size from the drawing code, and W07-B, which checks it in the game. Both go to the next contract revision. Neither has been accepted.
+
+**Revision of 2026-12-24, tests that build the windows (W01-H only).** `tests/pointer/x11/` and `tests/portable-audio/CMakeLists.txt` compile `platform/pc/window.c` without the rest of the port. The pointer images add a file to it, so both have to know it. W01-H goes to the next contract revision; it has not been started.
