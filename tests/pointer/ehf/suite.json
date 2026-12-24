@@ -1,0 +1,84 @@
+{
+  "game": true,
+  "sources": [
+    "src/BOOT/ehf.c"
+  ],
+  "tests": [
+    "test_ehf.c",
+    "game.c"
+  ],
+  "quiet": [
+    "dl_*",
+    "gim_set_texture",
+    "mtx_*",
+    "dl_material*"
+  ],
+  "mutants": [
+    {
+      "name": "masks count",
+      "file": "src/BOOT/ehf.c",
+      "replace": "chr == 0 || c->clip > 0 ||",
+      "with": "chr == 0 ||"
+    },
+    {
+      "name": "invisible parts count",
+      "file": "src/BOOT/ehf.c",
+      "replace": "    if (cx->mul[3] <= 0)\n        return;",
+      "with": "    if (0)\n        return;"
+    },
+    {
+      "name": "floats in the units of 16-bit numbers",
+      "file": "src/BOOT/ehf.c",
+      "replace": "((short *)v)[0] : ((float *)v)[0] * 32768.0f",
+      "with": "((short *)v)[0] : ((float *)v)[0]"
+    },
+    {
+      "name": "morph steps as vertices",
+      "file": "src/BOOT/ehf.c",
+      "replace": " * ((t >> 18 & 7) + 1);    /*",
+      "with": ";    /*"
+    },
+    {
+      "name": "vertex fields without alignment",
+      "file": "src/BOOT/ehf.c",
+      "replace": "        off = (off + field[i][0] - 1) & ~(field[i][0] - 1);\n        place",
+      "with": "        place"
+    },
+    {
+      "name": "nested sprites at the place of the screen",
+      "file": "src/BOOT/ehf.c",
+      "replace": "            ehf_part_walk(set, e, c, m, &cx);",
+      "with": "            ehf_part_walk(set, e, c, mtx, &cx);"
+    },
+    {
+      "name": "a part that only moved",
+      "file": "src/BOOT/ehf.c",
+      "replace": "        if (d > 0.001f || d < -0.001f)\n            return 0;",
+      "with": "        (void)d;"
+    },
+    {
+      "name": "the animation stays at the frame",
+      "file": "src/BOOT/ehf.c",
+      "replace": "    if (now < frames && now >= target)\n        ehf_set_frame(e, now);\n",
+      "with": ""
+    },
+    {
+      "name": "the tick is forgotten",
+      "file": "src/BOOT/ehf.c",
+      "replace": "    ehf_inst_reset(e, e->file, 0);\n    if (now < frames",
+      "with": "    ehf_inst_reset(e, e->file, 0);\n    wait = 0;\n    if (now < frames"
+    },
+    {
+      "name": "too many parts are cut off",
+      "file": "src/BOOT/ehf.c",
+      "replace": "    if (ehf_part_count[0] > EHF_PARTS || ehf_part_count[1] > EHF_PARTS)\n        return 0;\n",
+      "with": "    if (ehf_part_count[0] > EHF_PARTS)\n        ehf_part_count[0] = EHF_PARTS;\n"
+    },
+    {
+      "name": "frames that do not exist",
+      "file": "src/BOOT/ehf.c",
+      "replace": "frame >= frames || base >= frames",
+      "with": "base >= frames - 0 || frame > 1000"
+    }
+  ]
+}
