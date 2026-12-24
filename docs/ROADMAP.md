@@ -15,8 +15,9 @@ desktop app and the native Linux build. The keyboard and gamepad bindings stay a
 [README](../README.md#mouse); the design, the tasks and their reports are in [features/F335](features/F335/FEATURE.md). It was
 played in the browser; the desktop app, native Linux and macOS have no report yet. Multiplayer over ad hoc is not part of it.
 
-This is the step that leads to the **drag and drop for the card editor**: moving a card from the collection into a deck
-(which the deck editor of the game now has), into a duel slot or onto an effect target is the same pointer interaction the game needs for duels.
+### Drag and drop in the deck editor
+**Done**, with the mouse support: cards are dragged between the collection, the main deck, the side deck and the extra deck, onto a list
+or its tab. The same works in the card selection and in the side deck between duels.
 
 ### Resolution changing
 The game can be rendered at a resolution of your choice, up to 1080p (1920×1088 internal), instead of the PSP's 480×272.
@@ -30,8 +31,3 @@ Support for any number of languages, with the language picked automatically from
 changeable from the page. It starts with the page and the desktop app (menus, options, messages), with each language in
 its own data file so adding one needs no code. Translating the game's own text is a separate question: it comes from the
 user's disc, so it would work as a patch applied locally, like the texture packs, and nothing translated is shipped here.
-
-## After the custom card engine
-
-### Drag and drop for the card editor
-Depends on mouse support (done) and on the content package format (work items W04 and W13).
