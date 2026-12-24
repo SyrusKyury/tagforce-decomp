@@ -639,7 +639,7 @@ static void phase_mouse(void *e)
     DdLoc loc;
 
     find_places(e);
-    field = dd_mode_get() == 1;
+    field = dd_mouse_field_ran() && dd_mode_get() == 1;
     if (wish.phase >= 0 && (!field || wish.from != dv_phase() || dv_turn_side() != 0 || ++wish.age > WISH_FRAMES))
         wish.phase = -1;
     if (!dd_input_on() || !field || !was || dd_08806BC4() != 0 || dv_turn_side() != 0 || (mode != 2 && mode != 3))

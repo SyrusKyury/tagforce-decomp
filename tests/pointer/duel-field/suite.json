@@ -56,8 +56,8 @@
     {
       "name": "no clicks in a replay forgotten",
       "file": "src/libduel_draw/dd_scene_mode.c",
-      "replace": "    if (dd_no_input != 0)\n        return pad;\n    host",
-      "with": "    if (0)\n        return pad;\n    host"
+      "replace": "    if (dd_no_input != 0)\n        return pad;\n    field",
+      "with": "    if (0)\n        return pad;\n    field"
     },
     {
       "name": "the raised card loses its place",
@@ -178,6 +178,12 @@
       "file": "src/libduel_draw/dd_field_browse.c",
       "replace": "        dd_mouse_hover();\n",
       "with": ""
+    },
+    {
+      "name": "the phases react while a lesson locks the duel",
+      "file": "src/libduel_draw/dd_scene_mode.c",
+      "replace": "    field_ran = 0;\n    return ran;",
+      "with": "    return ran;"
     }
   ]
 }

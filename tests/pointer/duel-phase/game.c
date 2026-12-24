@@ -57,6 +57,7 @@ void dv_08836028(void) { ended++; }
 int dd_08806BC4(void) { return busy; }
 int dv_turn_side(void) { return turn; }
 int dv_phase(void) { return phase; }
+int dd_mouse_field_ran(void) { return 1; }
 int dd_mouse_location(void *out) { (void)out; return card; }
 void *dd_ehf_get(int id) { return id == 0x20003 ? phase_panel : 0; }
 int ehf_get_frame_count(void *e) { (void)e; return 0; }

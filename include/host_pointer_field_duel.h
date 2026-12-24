@@ -10,5 +10,7 @@ int dd_mouse_location(DdLoc *out);
 /* Puts the cursor there when the mouse moved, with the cursor's sound, and shows the state of the pointer. Call it once per frame while the
    d-pad could move the cursor. */
 void dd_mouse_hover(void);
+/* 1 when the player had the field since the last call. A lesson locks the duel by not updating it, while its panels still run. */
+int dd_mouse_field_ran(void);
 
 #endif
