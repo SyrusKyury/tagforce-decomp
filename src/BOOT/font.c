@@ -1884,12 +1884,20 @@ void font_rubi_quad(int x, int y, int code)
         v[4] = 0;
         v[9] = 0;
         base = (unsigned int)f->dl + 0x1C;
+#ifdef __MWERKS__
         cmds[0] = (base >> 24 & 0xF) << 16 | 0x10000000;
+#else
+        cmds[0] = (base >> 24) << 16 | 0x10000000;
+#endif
         cmds[1] = (base & 0xFFFFFF) | 0x08000000;
         memcpy(&cmds[2], v, 0x14);
         cmds[7] = 0x12800102;
         base = (unsigned int)f->dl + 8;
+#ifdef __MWERKS__
         cmds[8] = (base >> 24 & 0xF) << 16 | 0x10000000;
+#else
+        cmds[8] = (base >> 24) << 16 | 0x10000000;
+#endif
         cmds[9] = (base & 0xFFFFFF) | 0x01000000;
         cmds[10] = 0x04060002;
         f->dl = dl_push(f->dl, cmds, 11);

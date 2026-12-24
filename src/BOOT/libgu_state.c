@@ -30,7 +30,11 @@ static void gu_addr(GuList *l, unsigned int cmd, const void *p)
 {
     unsigned int a = (unsigned int)p;
 
+#ifdef __MWERKS__
     LPUSH((((a & 0xFFFFFFF) >> 24) << 16) | 0x10000000);
+#else
+    LPUSH((a >> 24) << 16 | 0x10000000);
+#endif
     LPUSH((a & 0xFFFFFF) | cmd);
 }
 
@@ -138,10 +142,18 @@ void sceGuCopyImage(int psm, int sx, int sy, int width, int height, int srcw, vo
     }
     fmt = psm == 3;
     LPUSH(((unsigned int)src & 0xFFFFFF) | 0xB2000000);
+#ifdef __MWERKS__
     LPUSH((((unsigned int)src >> 24) & 0xF) << 16 | srcw | 0xB3000000);
+#else
+    LPUSH(((unsigned int)src >> 24) << 16 | srcw | 0xB3000000);
+#endif
     LPUSH(sy << 10 | sx | 0xEB000000);
     LPUSH(((unsigned int)dest & 0xFFFFFF) | 0xB4000000);
+#ifdef __MWERKS__
     LPUSH((((unsigned int)dest >> 24) & 0xF) << 16 | destw | 0xB5000000);
+#else
+    LPUSH(((unsigned int)dest >> 24) << 16 | destw | 0xB5000000);
+#endif
     LPUSH(dy << 10 | dx | 0xEC000000);
     LPUSH((height - 1) << 10 | (width - 1) | 0xEE000000);
     LPUSH(fmt | 0xEA000000);
@@ -383,7 +395,11 @@ void sceGuTexImage(int mipmap, int width, int height, int tbw, const void *tbp)
     GuList *l = gu.list;
     unsigned int p = (unsigned int)tbp;
     unsigned int w0 = (unsigned int)(mipmap + 0xA0) << 24 | (p & 0xFFFFFF);
+#ifdef __MWERKS__
     unsigned int w1 = (unsigned int)(mipmap + 0xA8) << 24 | ((p >> 24) & 0xF) << 16 | tbw;
+#else
+    unsigned int w1 = (unsigned int)(mipmap + 0xA8) << 24 | (p >> 24) << 16 | tbw;
+#endif
     int lw = gu_log2(width);
     int lh = gu_log2(height);
     unsigned int w2 = (unsigned int)(mipmap + 0xB8) << 24 | lh << 8 | lw;
@@ -425,7 +441,11 @@ void sceGuClutLoad(int num_blocks, const void *cbp)
     unsigned int p = (unsigned int)cbp;
 
     GU_PUSH((p & 0xFFFFFF) | 0xB0000000);
+#ifdef __MWERKS__
     GU_PUSH((((p & 0xFFFFFFF) >> 24) << 16) | 0xB1000000);
+#else
+    GU_PUSH((p >> 24) << 16 | 0xB1000000);
+#endif
     GU_PUSH(num_blocks | 0xC4000000);
 }
 

@@ -11,8 +11,7 @@
    one samples it. GL rows = PSP rows (row 0 on top of the PSP screen is GL row 0); host_present flips.
    Fragment alpha is never written outside clear mode: on the PSP the alpha channel of the frame buffer is the
    stencil value.
-   Addresses: list words keep 24 bits plus 4 (BASE) or 8 (TBW, CBW...) high bits; host pointers are 32-bit, so a
-   28-bit address takes the top nibble of the current list pointer when bits 24-27 agree (stack lists), else 0.
+   Addresses: list words keep 24 bits plus 8 high bits in BASE, TBW, CBW... (video/ge_addr.h).
    Not done (logged once when used): curves (BEZIER/SPLINE), color test, logic op, depth-range clamp, dithering,
    16-bit frame buffers as textures/transfers (an FBO is RGBA8 whatever the PSP format), mipmaps (level 0 only).
    Debugging: TAGFORCE_GE_TRACE=<frame> logs every draw of that frame, TAGFORCE_GE_SKIP=<n> leaves draw n of it
@@ -33,6 +32,7 @@
 #define GLSL_VERSION "#version 330 core\n"
 #endif
 #include "video/edram.h"
+#include "video/ge_addr.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -107,19 +107,17 @@ static void log_once(int key, const char *what)
     }
 }
 
-/* host pointer of a GE address (24 + 4 or 8 bits) */
+/* host pointer of a GE address */
 static void *host_addr(u32 a)
 {
     if ((a & 0xFF000000) == 0x04000000 || (a & 0xFF000000) == 0x44000000)   /* PSP VRAM */
         return edram + (a & 0x1FFFFF);
-    if (!(a & 0xF0000000) && (cur_pc & 0xF0000000) && !((cur_pc ^ a) & 0x0F000000))
-        a |= cur_pc & 0xF0000000;
-    return (void *)a;
+    return (void *)ge_complete(a, cur_pc);
 }
 
 static u32 rel(u32 d)
 {
-    return (((reg[0x10] & 0x0F0000) << 8 | d) + offset_addr) & 0x0FFFFFFF;
+    return ge_address(reg[0x10], d, offset_addr);
 }
 
 /* --- GL objects --- */
@@ -1300,7 +1298,7 @@ static int exec(GeList *l)
             }
             return 1;
         case 0x13: offset_addr = d << 8; break;
-        case 0x14: offset_addr = cur_pc & 0x0FFFFFFF; break;
+        case 0x14: offset_addr = cur_pc; break;
         case 0x2A: bonei = d & 0x7F; break;
         case 0x2B: if (bonei < 96) bone[bonei++] = f24(d); break;
         case 0x2C: case 0x2D: case 0x2E: case 0x2F: case 0x30: case 0x31: case 0x32: case 0x33:
