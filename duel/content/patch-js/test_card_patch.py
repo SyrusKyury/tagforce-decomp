@@ -174,7 +174,7 @@ class CardPatchTests(unittest.TestCase):
         entries = {"a/card.toml": toml("me.a"), "a/notes.txt": b"x", "a/summon.mp4": b"x", "a/artwork.png": png(), "README.md": b"x",
                    "__MACOSX/a/._card.toml": b"x", "a/.DS_Store": b"x"}
         result, _ = self.run_js(self.file(pack(entries)))
-        self.assertEqual((result["files"], result["refused"]), ([["a/artwork.png", "a/card.toml"]], [[]]))
+        self.assertEqual((result["files"], result["refused"]), ([["a/artwork.png", "a/card.toml"]], [[["a", "the card works, summon.mp4 is not used: choose the video in the card editor, which converts it"]]]))
 
     def test_damaged_and_unsafe_archives_are_refused(self):
         good = pack({"a/card.toml": toml("me.a")})

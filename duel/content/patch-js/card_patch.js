@@ -331,13 +331,39 @@
     return packs;
   }
 
+  // ---------------------------------------------------------------- videos (docs/features/F458/FEATURE.md, section 5)
+
+  var CLIP_W = 480, CLIP_H = 272, CLIP_SECONDS = 5, CLIP_SOUND_RATE = 22050;
+
+  /* Why these bytes are no video for the game, null when they are one. The checks of clip_open in platform/pc/clip.c; the pictures themselves are not read. */
+  function clipProblem(b) {
+    var v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    if (b.length < 16 || String.fromCharCode(b[0], b[1], b[2], b[3]) !== "TFCL") { return "it is not a video made by the card editor"; }
+    if (v.getUint16(4, true) !== 1) { return "it was made for another version"; }
+    var rate = v.getUint16(6, true), frames = v.getUint32(8, true), samples = v.getUint32(12, true), at = 16 + 4 * (frames + 1);
+    if ((rate !== 15 && rate !== 30) || frames < 1 || frames > 150 || frames > CLIP_SECONDS * rate || samples > CLIP_SECONDS * CLIP_SOUND_RATE) { return "it is longer than " + CLIP_SECONDS + " seconds or has wrong values"; }
+    if (b.length > MAX_FILE_BYTES || b.length < at || v.getUint32(16, true) !== at) { return "it is damaged"; }
+    for (var i = 0; i < frames; i++) {
+      var next = v.getUint32(20 + 4 * i, true);
+      if (next > b.length || next < at + 4 || b[at] !== 0xff || b[at + 1] !== 0xd8) { return "it is damaged"; }
+      at = next;
+    }
+    return b.length - at === 2 * samples ? null : "it is damaged";
+  }
+
+  /* The moments that can have a video: a card with head [kind, sub-kind ...] and the names of its scripts. */
+  function clipMoments(head, scripts) {
+    var out = head[0] === 1 ? ["summon", "attack"] : head[1] === 3 ? ["activate", "field"] : ["activate"];
+    return out.concat(scripts.map(function (s) { return s[0]; }).filter(function (n) { return n.indexOf("effect-") === 0; }).map(function (n) { return n.replace(/\.lua$/, ""); }));
+  }
+
   // ---------------------------------------------------------------- patches
 
   function open(files) {
     var compiled = files.filter(function (f) { return /\.tfcards$/i.test(f.path); });
     if (compiled.length) {
       if (files.length > 1) { fail("a compiled .tfcards file must be alone in a patch"); }
-      return { catalog: decode(compiled[0].bytes), art: {}, like: {}, packs: [], refused: [], files: files };
+      return { catalog: decode(compiled[0].bytes), art: {}, like: {}, clips: {}, packs: [], refused: [], files: files };
     }
     files = files.filter(function (f) { return !isLitter(f.path); });
     if (!files.some(function (f) { return /(^|\/)(card|pack)\.toml$/.test(f.path); })) { fail("no card.toml in it: a patch holds card folders"); }
@@ -346,7 +372,7 @@
     catalog.cards.forEach(function (c) { known[c.id] = true; });
     var bad = {}, like = {};
     built.refused.forEach(function (r) { bad[r[0]] = true; });
-    var kept = files.filter(function (f) { return /(^|\/)((card|pack)\.toml|original-effect\.txt|artwork\.[a-z0-9]{1,8}|(effect|summon)-[a-z][a-z0-9-]*\.lua)$/.test(f.path); });
+    var kept = files.filter(function (f) { return /(^|\/)((card|pack)\.toml|original-effect\.txt|artwork\.[a-z0-9]{1,8}|(effect|summon)-[a-z][a-z0-9-]*\.lua|(summon|attack|activate|field|effect-[a-z][a-z0-9-]*)\.clip)$/.test(f.path); });
     files.forEach(function (f) {
       var m = /^(?:(.*)\/)?artwork\.[a-z0-9]{1,8}$/.exec(f.path);
       if (!m) { return; }
@@ -387,6 +413,22 @@
       }
       like[id] = Number(word);
     });
+    var clips = {};
+    files.forEach(function (f) {                           // NAME.clip: a video of the card; a wrong one leaves the card as it is
+      var m = /^(?:(.*)\/)?([^/]+)\.(clip|mp4|webm|mov|mkv|avi|m4v|ogv)$/i.exec(f.path);
+      if (!m) { return; }
+      var folder = m[1] || "", label = folder || ".", name = m[2] + "." + m[3], at = folder ? folder + "/card.toml" : "card.toml";
+      var toml = files.filter(function (x) { return x.path === at; })[0];
+      if (!toml || bad[label]) { return; }
+      var id = compiler.parseToml(text(toml.bytes)).id;
+      if (!known[id]) { return; }
+      var card = catalog.cards.filter(function (c) { return c.id === id; })[0], moments = clipMoments(card.head, card.scripts);
+      if (m[3] !== "clip") { refused.push([label, "the card works, " + name + " is not used: choose the video in the card editor, which converts it"]); return; }
+      if (moments.indexOf(m[2]) < 0) { refused.push([label, "the card works, " + name + " is not used: this card can have " + moments.map(function (x) { return x + ".clip"; }).join(", ")]); return; }
+      var why = clipProblem(f.bytes);
+      if (why) { refused.push([label, "the card works, its video " + name + " does not: " + why]); return; }
+      (clips[id] = clips[id] || {})[m[2]] = f.bytes;
+    });
     files.forEach(function (f) {                           // the same for a script
       var m = /^(?:(.*)\/)?([^/]+\.lua)$/i.exec(f.path);
       if (!m || /^((effect|summon)-[a-z][a-z0-9-]*|ai)\.lua$/.test(m[2])) { return; }
@@ -401,10 +443,10 @@
         refused.push([m[1] || ".", m[2] + " is not used: the picture of a card must be called artwork.png or artwork.jpg, in lower case"]);
       }
     });
-    return { catalog: catalog, art: art, like: like, packs: openPacks(files, refused), refused: refused, files: kept };
+    return { catalog: catalog, art: art, like: like, clips: clips, packs: openPacks(files, refused), refused: refused, files: kept };
   }
 
-  var api = { unzip: unzip, zip: zip, open: open, decode: decode, merge: merge, packProblems: packProblems, PACK_RARITIES: PACK_RARITIES, probeImage: probeImage, crc32: crc32, PatchError: PatchError };
+  var api = { unzip: unzip, zip: zip, open: open, decode: decode, merge: merge, packProblems: packProblems, PACK_RARITIES: PACK_RARITIES, clipProblem: clipProblem, clipMoments: clipMoments, CLIP: { width: CLIP_W, height: CLIP_H, seconds: CLIP_SECONDS, soundRate: CLIP_SOUND_RATE }, probeImage: probeImage, crc32: crc32, PatchError: PatchError };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; }
   root.TFPatch = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
