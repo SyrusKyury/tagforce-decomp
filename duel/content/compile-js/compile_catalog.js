@@ -487,6 +487,7 @@
       if (Object.prototype.hasOwnProperty.call(holderTable, key)) { fail(n, "duplicate key " + key); }
       holderTable[key] = value[0];
     }
+    if (table.lv_names && !table.names) { table.names = table.lv_names; delete table.lv_names; }      // its name on 24 December 2026
     return table;
   }
 
