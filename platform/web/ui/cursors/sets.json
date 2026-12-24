@@ -1,0 +1,8 @@
+[
+  {"id": "classic", "name": "Classic", "hot": [5, 4]},
+  {"id": "night", "name": "Night", "hot": [5, 4]},
+  {"id": "glove", "name": "Glove", "hot": [18, 5]},
+  {"id": "target", "name": "Target", "hot": [28, 28]},
+  {"id": "blade", "name": "Blade", "hot": [5, 5]},
+  {"id": "crystal", "name": "Crystal", "hot": [5, 4]}
+]
