@@ -229,6 +229,78 @@ int dk_flight_open(void)
     return 0;
 }
 
+#ifndef __MWERKS__
+#include "host_pointer_deck.h"
+
+/* A card dropped on `tab` may go to list `to`: 2 and 4 are one list, and a rented card that leaves the deck goes back to the partner. */
+static int mouse_goes(int tab, int to)
+{
+    return tab == to || (tab == 2 && to == 4) || (tab == 4 && to == 2) || (tab == 3 && to == 5);
+}
+
+int dk_mouse_drop(int tab, int x, int y)
+{
+    DkHist h;
+    DkFlight *f;
+    int i, reason = dk_flight_open();
+
+    if (reason != 0 || dk_flight == 0)
+        return reason;
+    f = dk_flight;
+    for (i = 0; i < f->n && !mouse_goes(tab, f->dst[i]); i++)
+        ;
+    if (i == f->n)
+        return 0;                      /* the window shows where it can go */
+    f->sel = i;
+    if (f->full[i]) {
+        dk_flight_window_pos();        /* and says that this one is full */
+        return 0;
+    }
+    /* the window is not needed: from here on as dk_flight_quick, from the place of the pointer */
+    menu_remove_item(&dk_menu, f->item);
+    heap_set_level(dk_heap, f->item);
+    f->item = 0;
+    h.src = f->src;
+    h.dst = f->dst[i];
+    h.pos = dk_dst_pos(h.dst, f->ent.id);
+    memcpy(&h.ent, &f->ent, 6);
+    dk_hist_push(&h);
+    f->step = 7;
+    f->from[0] = f->cur[0] = x;
+    f->from[1] = f->cur[1] = y;
+    dk_flight_take();
+    return 0;
+}
+
+/* The destination window with the mouse: resting on the tab of a list it offers picks that list, and a click there, or on the window, sends
+   the card. A click anywhere else is the cancel button, and the wheel scrolls the list it would go to. */
+static void mouse_window(PadBits *pad)
+{
+    DkFlight *f = dk_flight;
+    HostDeckPane p;
+    int side, i, tab, here = host_pointer_in(f->x, f->y, 0xE0, 0x27);
+
+    if (!host_pointer()->active)
+        return;
+    if (dk_mouse_pane(f->dside, &p) && host_deck_wheel(&p)) {
+        dkv.pane[f->dside].top = p.top;
+        se_play(0x6212);
+    }
+    tab = here ? -1 : dk_mouse_tab(&side);
+    for (i = 0; i < f->n && f->dst[i] != tab; i++)
+        ;
+    if (i < f->n) {
+        here = 1;
+        if (host_pointer()->moved || (host_pointer()->pressed & HOST_POINTER_LEFT))
+            f->sel = i;
+    }
+    if (here)
+        host_pointer_hint(f->full[f->sel] ? HOST_HINT_REFUSED : HOST_HINT_CLICKABLE);
+    if (host_pointer_take(HOST_POINTER_LEFT))
+        pad->trig |= region_pick_value(!here);
+}
+#endif
+
 /* pane showing list tab in the two-pane layouts: the deck lists left, the trunk right */
 static inline int dk_tab_side(int tab)
 {
@@ -479,6 +551,9 @@ void dk_flight_window_input(PadBits *pad)
     unsigned short rows;
     unsigned short top;
 
+#ifndef __MWERKS__
+    mouse_window(pad);
+#endif
     if (pad->trig & 0x80)
         dk_flight->sel = (sel + dk_flight->n - 1) % dk_flight->n;
     else if (pad->trig & 0x20)

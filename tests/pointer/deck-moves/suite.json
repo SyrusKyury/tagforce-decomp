@@ -1,0 +1,194 @@
+{
+  "game": true,
+  "sources": [
+    "src/libdeck/dk_input.c",
+    "src/libdeck/dk_move.c",
+    "src/libdeck/dk_draw.c",
+    "src/libdeck/dk_lists.c",
+    "src/libdeck/dk_pane.c",
+    "src/libdeck/dk_panes.c",
+    "src/libdeck/dk_mode.c",
+    "platform/pc/pointer.c"
+  ],
+  "tests": [
+    "test_deck_moves.c",
+    "game.c"
+  ],
+  "quiet": [
+    "dl_*",
+    "font_*",
+    "draw_*",
+    "gim_*",
+    "gfx_*",
+    "ehf_*",
+    "fade_*",
+    "dk_draw_*",
+    "dk_action_draw",
+    "dk_sort_menu_draw",
+    "dk_fmenu_draw"
+  ],
+  "mutants": [
+    {
+      "name": "the right button without a card",
+      "file": "src/libdeck/dk_input.c",
+      "replace": "            if (at >= 0) {\n                mouse_cursor(side, at);\n                mouse_quick();",
+      "with": "            if (1) {\n                mouse_cursor(side, at);\n                mouse_quick();"
+    },
+    {
+      "name": "the right button moves the cursor's card",
+      "file": "src/libdeck/dk_input.c",
+      "replace": "                mouse_cursor(side, at);\n                mouse_quick();",
+      "with": "                mouse_quick();"
+    },
+    {
+      "name": "a refused move says nothing",
+      "file": "src/libdeck/dk_input.c",
+      "replace": "        mouse_move_result(dk_flight_open());",
+      "with": "        se_play(0x6215);"
+    },
+    {
+      "name": "the message without its reason",
+      "file": "src/libdeck/dk_input.c",
+      "replace": "dk_popup_open(2, reason)",
+      "with": "dk_popup_open(2, 2)"
+    },
+    {
+      "name": "the right button beside the cards does nothing",
+      "file": "src/libdeck/dk_input.c",
+      "replace": "        pad->trig |= region_pick_value(1);\n        return 0;",
+      "with": "        return 0;"
+    },
+    {
+      "name": "the right button is not kept from the pad",
+      "file": "src/libdeck/dk_input.c",
+      "replace": "    host_pointer_own(HOST_POINTER_RIGHT);\n    if (mouse_drag",
+      "with": "    if (mouse_drag"
+    },
+    {
+      "name": "the extra deck is another list on its other tab",
+      "file": "src/libdeck/dk_input.c",
+      "replace": " || (tab == 2 && from == 4) || (tab == 4 && from == 2)",
+      "with": ""
+    },
+    {
+      "name": "a drop on the own list",
+      "file": "src/libdeck/dk_input.c",
+      "replace": "tab == from || (tab == 2",
+      "with": "(tab == 2"
+    },
+    {
+      "name": "a drop on a pane is none",
+      "file": "src/libdeck/dk_input.c",
+      "replace": "        if (host_deck_over(&p))\n            tab = dkv",
+      "with": "        if (0)\n            tab = dkv"
+    },
+    {
+      "name": "the cursor leaves the card that is held",
+      "file": "src/libdeck/dk_input.c",
+      "replace": "            return 0;                  /* the cursor stays",
+      "with": "            ;                  /* the cursor stays"
+    },
+    {
+      "name": "the right button does not end a drag",
+      "file": "src/libdeck/dk_input.c",
+      "replace": "mouse_drag.on && host_pointer_take(HOST_POINTER_RIGHT)",
+      "with": "0"
+    },
+    {
+      "name": "a drop without the undo history",
+      "file": "src/libdeck/dk_move.c",
+      "replace": "    dk_hist_push(&h);\n    f->step = 7;",
+      "with": "    f->step = 7;"
+    },
+    {
+      "name": "the history forgets where the card came from",
+      "file": "src/libdeck/dk_move.c",
+      "replace": "    h.src = f->src;\n    h.dst = f->dst[i];",
+      "with": "    h.src = 0;\n    h.dst = f->dst[i];"
+    },
+    {
+      "name": "a full list takes one more",
+      "file": "src/libdeck/dk_move.c",
+      "replace": "    if (f->full[i]) {\n        dk_flight",
+      "with": "    if (0) {\n        dk_flight"
+    },
+    {
+      "name": "the first list instead of the one dropped on",
+      "file": "src/libdeck/dk_move.c",
+      "replace": "    f->sel = i;\n    if (f->full",
+      "with": "    f->sel = 0;\n    if (f->full"
+    },
+    {
+      "name": "any list instead of the window",
+      "file": "src/libdeck/dk_move.c",
+      "replace": "    if (i == f->n)\n        return 0;",
+      "with": "    if (i == f->n)\n        i = 0;\n    if (0)\n        return 0;"
+    },
+    {
+      "name": "the other tab of the extra deck",
+      "file": "src/libdeck/dk_move.c",
+      "replace": " || (tab == 2 && to == 4) || (tab == 4 && to == 2)",
+      "with": ""
+    },
+    {
+      "name": "a rented card has no way back",
+      "file": "src/libdeck/dk_move.c",
+      "replace": " || (tab == 3 && to == 5)",
+      "with": ""
+    },
+    {
+      "name": "the window stays in the menu",
+      "file": "src/libdeck/dk_move.c",
+      "replace": "    menu_remove_item(&dk_menu, f->item);\n    heap_set_level(dk_heap, f->item);\n    f->item = 0;",
+      "with": "    heap_set_level(dk_heap, f->item);\n    f->item = 0;"
+    },
+    {
+      "name": "a click beside the window sends the card",
+      "file": "src/libdeck/dk_move.c",
+      "replace": "region_pick_value(!here)",
+      "with": "region_pick_value(0)"
+    },
+    {
+      "name": "resting on a tab does not pick it",
+      "file": "src/libdeck/dk_move.c",
+      "replace": "        if (host_pointer()->moved || (host_pointer()->pressed & HOST_POINTER_LEFT))\n            f->sel = i;",
+      "with": "        ;"
+    },
+    {
+      "name": "the wheel in the window",
+      "file": "src/libdeck/dk_move.c",
+      "replace": "        dkv.pane[f->dside].top = p.top;",
+      "with": "        ;"
+    },
+    {
+      "name": "a full list looks free",
+      "file": "src/libdeck/dk_move.c",
+      "replace": "f->full[f->sel] ? HOST_HINT_REFUSED : HOST_HINT_CLICKABLE",
+      "with": "HOST_HINT_CLICKABLE"
+    },
+    {
+      "name": "the held card is not drawn",
+      "file": "src/libdeck/dk_draw.c",
+      "replace": "    if (dk_mouse_dragged() != 0)",
+      "with": "    if (0)"
+    },
+    {
+      "name": "the held card is drawn too early",
+      "file": "src/libdeck/dk_input.c",
+      "replace": "return mouse_drag.on && dk_state == 0 ?",
+      "with": "return mouse_drag.down && dk_state == 0 ?"
+    },
+    {
+      "name": "no way to the help",
+      "file": "src/libdeck/dk_input.c",
+      "replace": "        dk_help_page = 0xFF;           /* as START */\n",
+      "with": ""
+    },
+    {
+      "name": "the window's memory stays",
+      "file": "src/libdeck/dk_move.c",
+      "replace": "    heap_set_level(dk_heap, f->item);\n    f->item = 0;\n    h.src",
+      "with": "    f->item = 0;\n    h.src"
+    }
+  ]
+}
