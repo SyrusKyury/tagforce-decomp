@@ -43,6 +43,10 @@ void *dk_popup_draw(void *list);
 void *dk_draw_frame(void *list, int x, int y, int w, int h, void *gim, int style);
 void *dk_draw_help(void *list, int x, int y, int alt, unsigned int flags, void *gim, void *strtbl);
 void *dk_draw_num_text(void *list, short x, short y, unsigned int value, int w, int ndig, int pad);
+#ifndef __MWERKS__
+#include "host_pointer_deck.h"
+void *dk_draw_card_pict(void *list, int x, int y, int shadow, unsigned int color, DkEnt *e, void *gim, void *gim_alt, void *alt);
+#endif
 
 /* sys_state_set_callbacks draw callback */
 void dk_draw_scene(void)
@@ -147,6 +151,11 @@ void *dk_draw_overlay(void *list)
         list = dk_draw_help(list, hx, hy, 1, 0xF001, dk_res_get(0x8013), dk_res_get(0x8033));
         break;
     }
+#ifndef __MWERKS__
+    if (dk_mouse_dragged() != 0)
+        list = dk_draw_card_pict(list, host_pointer()->x - 11, host_pointer()->y - 15, 1, 0xFFFFFFFF, dk_mouse_dragged(),
+                                 dk_res_get(0x8001), dk_res_get(0x8002), dk_res_get(0x8032));
+#endif
     if (dkv.popup != 0)
         list = dk_popup_draw(list);
     return list;

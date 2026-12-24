@@ -177,6 +177,7 @@ static inline int host_deck_drag(HostDeckDrag *d, int pressed)
 }
 
 /* ---- src/libdeck ---- */
+#ifdef LIBDECK_H
 
 /* Pane `side` of the editor as above. 0 when the layout does not show it. */
 int dk_mouse_pane(int side, HostDeckPane *out);
@@ -185,5 +186,11 @@ int dk_mouse_tab(int *side);
 /* What is under the pointer in the foot of a pane, and the pane. */
 enum { DK_MOUSE_NOTHING, DK_MOUSE_SORT, DK_MOUSE_DIRECTION, DK_MOUSE_FILTER };
 int dk_mouse_foot(int *side);
+/* The card being dragged, or null. */
+DkEnt *dk_mouse_dragged(void);
+/* The card under the cursor was dropped at (x, y) on the place of list `tab`: it goes there, or the game's own window asks where to. 0 when
+   either happened, else the reason of dk_flight_open. */
+int dk_mouse_drop(int tab, int x, int y);
+#endif
 
 #endif

@@ -42,6 +42,46 @@ void dk_focus_update(void);
 #include "host_pointer_deck.h"
 
 static HostDeckBar mouse_bar;
+static HostDeckDrag mouse_drag;
+
+DkEnt *dk_mouse_dragged(void)
+{
+    return mouse_drag.on && dk_state == 0 ? dk_cur_entry(dkv.side) : 0;
+}
+
+/* The game's answer to a move: its window opened, or it says why not. */
+static void mouse_move_result(int reason)
+{
+    if (reason > 0)
+        dk_popup_open(2, reason);
+    se_play(reason > 0 ? 0x621A : 0x6213);
+}
+
+/* A card went down on a tab or on a pane: 1 when a move or a message began. The list it came from is no place to go to. */
+static int mouse_dropped(void)
+{
+    HostDeckPane p;
+    int side, from = dkv.pane[dkv.side].list->tab, tab = dk_mouse_tab(&side);
+
+    for (side = 0; tab < 0 && dk_mouse_pane(side, &p); side++) {
+        if (host_deck_over(&p))
+            tab = dkv.pane[side].list->tab;
+    }
+    if (tab < 0 || tab == from || (tab == 2 && from == 4) || (tab == 4 && from == 2))
+        return 0;                      /* 2 and 4 are one list */
+    mouse_move_result(dk_mouse_drop(tab, host_pointer()->x, host_pointer()->y));
+    return 1;
+}
+
+/* The right button on a card moves one copy, as R with the accept button does. When that is refused, the accept button says why, or asks
+   where to. */
+static void mouse_quick(void)
+{
+    if (dk_flight_quick())
+        se_play(0x6213);
+    else
+        mouse_move_result(dk_flight_open());
+}
 
 /* the cursor on entry `at` of pane `side`, which is on the screen */
 static void mouse_cursor(int side, int at)
@@ -87,19 +127,51 @@ static void mouse_scroll(void)
     }
 }
 
-/* The lists with the mouse. Resting on a card selects it, a double click opens the action menu, and the tabs and the icons at the foot of a
-   pane do what Square and R with Square or Triangle do. 1 when something opened. */
-static int mouse_lists(void)
+/* The lists with the mouse. Resting on a card selects it, the right button moves one copy, a card can be dragged to another list, and a
+   double click opens the action menu. The tabs and the icons at the foot of a pane do what Square and R with Square or Triangle do. The
+   right button anywhere else is the cancel button, and the middle one opens the help. 1 when something opened or a card moves. */
+static int mouse_lists(PadBits *pad)
 {
     HostDeckPane p;
     DkList *l;
     int side, at, over, what, twice = host_pointer()->twice;
 
+    host_pointer_own(HOST_POINTER_RIGHT);
+    if (mouse_drag.down || mouse_drag.on) {
+        what = host_deck_drag(&mouse_drag, 0);
+        if (mouse_drag.on && host_pointer_take(HOST_POINTER_RIGHT)) {
+            mouse_drag.on = mouse_drag.down = 0;
+            se_play(0x6214);
+        } else if (what == HOST_DECK_BEGINS) {
+            se_play(0x6212);
+        } else if (what == HOST_DECK_DROPPED) {
+            return mouse_dropped();
+        }
+        if (mouse_drag.down || mouse_drag.on)
+            return 0;                  /* the cursor stays on the card that is held */
+    }
     if (!host_pointer()->active)
         return 0;
     mouse_scroll();
     if (mouse_bar.held)
         return 0;
+    if (host_pointer()->pressed & HOST_POINTER_RIGHT) {
+        host_pointer_take(HOST_POINTER_RIGHT);
+        for (side = 0; dk_mouse_pane(side, &p); side++) {
+            at = host_deck_card(&p);
+            if (at >= 0) {
+                mouse_cursor(side, at);
+                mouse_quick();
+                return 1;
+            }
+        }
+        pad->trig |= region_pick_value(1);
+        return 0;
+    }
+    if (host_pointer_take(HOST_POINTER_MIDDLE)) {
+        dk_help_page = 0xFF;           /* as START */
+        return 1;
+    }
     at = dk_mouse_tab(&side);
     if (at >= 0) {
         host_pointer_hint(HOST_HINT_CLICKABLE);
@@ -142,6 +214,8 @@ static int mouse_lists(void)
         if (!host_pointer_take(HOST_POINTER_LEFT))
             return 0;
         dkv.side = side;               /* also a pane without cards, for the menus that work on the list */
+        if (at >= 0 && !twice)
+            host_deck_drag(&mouse_drag, 1);
         if (!twice)
             return 0;
         dk_action_open(at >= 0 ? dk_cur_entry(side) : 0);
@@ -212,7 +286,7 @@ void dk_input_lists(PadBits *pad)
     int m;
 
 #ifndef __MWERKS__
-    if (mouse_lists())
+    if (mouse_lists(pad))
         return;
     side = dkv.side;
     p = &dkv.pane[side];
