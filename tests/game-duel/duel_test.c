@@ -68,6 +68,7 @@ int duel_08835740(int a, unsigned int p, int z, unsigned int i);          /* a c
 int duel_08835620(unsigned int p, int z, unsigned int i);                 /* the same outside of a chain */
 int duel_08828740(unsigned int p, int uid);
 int duel_grave_card_usable(unsigned int p, unsigned int q, int i);
+int duel_zone_f_card_usable(unsigned int p, unsigned int q, int i);
 int duel_act_can_target(DuelAct *a, unsigned int p, int z);
 int duel_card_dfac8(unsigned int p, int id, int a);
 extern unsigned int duel_view_player, duel_turn_player;
@@ -3919,6 +3920,107 @@ static void tests(void)
     quick();
 }
 
+/* ---- F457: Fusion Monsters that can only be Fusion Summoned. A file of their own (cards.js FILE 6) */
+enum { F_FREE, F_ONLY, F_OWN, F_SPELL, F_MONSTER, F_SUMMONS, F_IGNORES, F_REVIVES };
+void duel_088B7840(unsigned int p, int b, int level);              /* what an effect of the game can take from the extra deck: Metamorphosis */
+static int in_extra_for_the_game(void)
+{
+    int before = duel_0884C824();
+
+    duel_088B7840(0, 0, 8);
+    return duel_0884C824() - before;
+}
+/* What effects can do with the last card of the Graveyard and of the banished cards. */
+static void can_return(int id, int want)
+{
+    check("the game's effects, from the Graveyard", duel_grave_card_usable(0, 0, duel.players[0].n_grave - 1) != 0, want);
+    duel.players[0].n_hand = 0;
+    on_field(0, 0, host_card_number(F_SUMMONS));
+    check("own effects, from the Graveyard", duel_0886AE08(0, 0, host_card_number(F_SUMMONS)) != 0, want);
+    duel.players[0].zone_f[duel.players[0].n_f++] = duel.players[0].grave[--duel.players[0].n_grave];
+    check("the banished card", duel.players[0].zone_f[duel.players[0].n_f - 1].id, id);
+    check("the game's effects, from the banished cards", duel_zone_f_card_usable(0, 0, duel.players[0].n_f - 1) != 0, want);
+    if (!want) check("own effects, from the banished cards", duel_0886AE08(0, 0, host_card_number(F_SUMMONS)), 0);     /* they never take a Fusion Monster from there */
+    on_field(0, 0, host_card_number(F_IGNORES));
+    check("those that ignore the conditions", duel_0886AE08(0, 0, host_card_number(F_IGNORES)), 1);
+}
+static void destroyed(int id)
+{
+    int z = where_is(0, id);
+
+    check("it is on the field", z >= 0, 1);
+    if (z < 0) return;
+    check("properly Summoned", duel.players[0].field[z].card.b14, 1);
+    duel_088D1438(0, z, 1, OLD);
+    settle();
+    check("it is in the Graveyard", duel.players[0].grave[duel.players[0].n_grave - 1].id, id);
+}
+
+static void exclusive(void)
+{
+    int k, id, z;
+
+    for (k = F_FREE; k <= F_OWN; k++) {
+        id = host_card_number(k);
+        begin(k == F_FREE ? "a Fusion Monster without the rule" : k == F_ONLY ? "with the rule" : "with the rule and a way of its own");
+        in_extra(0, id);
+        in_hand(0, OLD); in_hand(0, OLD);
+        play(0, host_card_number(F_SPELL));
+        check("the materials and the Spell", duel.players[0].n_grave, 3);
+        destroyed(id);
+        duel.players[0].grave[0] = duel.players[0].grave[duel.players[0].n_grave - 1];
+        duel.players[0].n_grave = 1;
+        can_return(id, k == F_FREE);
+        end();
+
+        begin("a Fusion Summon by an effect");
+        in_extra(0, id);
+        in_hand(0, OLD); in_hand(0, OLD);
+        on_field(0, 0, host_card_number(F_MONSTER));
+        activate(0, 0);
+        destroyed(id);
+        end();
+
+        begin("before a Fusion Summon");
+        in_grave(0, id);
+        check("not from the Graveyard", duel_grave_card_usable(0, 0, 0), 0);
+        duel.players[0].n_grave = 0;
+        in_extra(0, id);
+        check("an effect of the game for the extra deck", in_extra_for_the_game(), k == F_FREE);
+        on_field(0, 0, host_card_number(F_SUMMONS));
+        check("an own effect, from the extra deck", duel_0886AE08(0, 0, host_card_number(F_SUMMONS)), 0);
+        check("nor from another place", duel_card_dfac8(0, id, 0), 0);
+        on_field(0, 0, host_card_number(F_IGNORES));
+        activate(0, 0);
+        check("ignoring the conditions it comes", where_is(0, id) >= 1, 1);
+        end();
+    }
+
+    begin("its own way, from the extra deck");
+    id = host_card_number(F_OWN);
+    k = in_extra(0, id);
+    on_field(0, 0, OLD); on_field(0, 3, OLD);
+    check("the pile offers it", from_pile(0xC), 1);
+    duel_088367A8(0, 0xC, id, k);
+    settle();
+    destroyed(id);
+    duel.players[0].grave[0] = duel.players[0].grave[duel.players[0].n_grave - 1];
+    duel.players[0].n_grave = 1;
+    can_return(id, 0);
+    end();
+
+    begin("the computer does not choose it");
+    for (k = F_FREE; k <= F_ONLY; k++) {
+        in_grave(1, host_card_number(k));
+        duel.players[1].grave[duel.players[1].n_grave - 1].b14 = 1;
+    }
+    summon(1, 0, host_card_number(F_REVIVES));
+    for (z = k = 0; z < 5; z++) k += FIELD(1, z) == host_card_number(F_FREE);
+    check("the one without the rule comes back", k, 1);
+    check("the other stays", duel.players[1].grave[0].id, host_card_number(F_ONLY));
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -3928,7 +4030,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2, 3, 4 or 5 */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 6 */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

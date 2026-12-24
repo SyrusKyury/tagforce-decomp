@@ -70,6 +70,8 @@ class CompileTests(unittest.TestCase):
         data = cc.encode_card(card, [], [])
         at = 4 + 5 + 4 + 1 + 4
         self.assertEqual(struct.unpack_from("<8Bii", data, at), (1, 0, 1, 2, 8, 1, 3, 0, -1, 0))
+        card.update(abilities=["fusion"], summon={"special": "exclusive"})
+        self.assertEqual(struct.unpack_from("<8Bii", cc.encode_card(card, [], []), at), (1, 0, 1, 2, 8, 2, 4, 0, -1, 0))
 
 
 if __name__ == "__main__":

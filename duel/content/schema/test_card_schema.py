@@ -53,8 +53,11 @@ class CardSchemaTests(unittest.TestCase):
     def test_summon_table(self):
         for good in ({}, {"normal": False}, {"normal": False, "set": False, "special": "restricted"}, {"special": "standard"}):
             self.assertEqual(cs.validate(card(summon=good)), [], good)
-        for bad in (5, {"normal": 0}, {"normal": False, "set": True}, {"special": "exclusive"}, {"cost": 1}):
+        for bad in (5, {"normal": 0}, {"normal": False, "set": True}, {"special": "exclusive"}, {"special": "forbidden"}, {"cost": 1}):
             self.assertTrue(any(p.startswith("summon") for p in cs.validate(card(summon=bad))), bad)
+        for abilities, good in ((["fusion"], True), (["fusion", "effect"], True), (["effect"], False), (["ritual"], False), ("fusion", False), (None, False)):
+            problems = cs.validate({**card(summon={"special": "exclusive"}), "abilities": abilities})
+            self.assertEqual('summon.special: "exclusive" is only for a Fusion Monster' not in problems, good, abilities)
         spell = {"type": "spell", "id": "lab.demo", "name": "Demo", "summon": {"normal": False}}
         self.assertTrue(any("summon" in p for p in cs.validate(spell)))
 

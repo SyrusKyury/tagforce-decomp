@@ -24,7 +24,7 @@
   "The file is the parsed TOML table. `schema` is optional; a missing value means 1. A different value is rejected until a migration exists.",
   "atk and def are an integer from 0 to 5100 in steps of 10, or the text \"?\" for an unknown stat. The original database stores value/10 in 9 bits and reserves 511 for the unknown stat (W01-B), so a value that cannot be stored is rejected and an unknown stat is never coerced to 0.",
   "Monsters need race, attribute, level, atk and def. Spells and traps must not carry them.",
-  "summon is optional and for monsters only. normal = false forbids the ordinary summon and, since both are one rule of the engine, the set: set must then be false or absent. special = \"restricted\" asks for a proper first summon before any effect may summon the monster. exclusive and forbidden (specification 7.3) are not supported yet and are refused.",
+  "summon is optional and for monsters only. normal = false forbids the ordinary summon and, since both are one rule of the engine, the set: set must then be false or absent. special = \"restricted\" asks for a proper first summon before any effect may summon the monster. special = \"exclusive\" is for a Fusion Monster: no effect may summon it, not even after a proper summon. forbidden (specification 7.3) is not supported yet and is refused.",
   "copies is how many the forbidden and limited list of the game allows in a deck: 0 forbidden, 1 limited, 2 semi-limited, 3 when it is missing. The compiled catalog does not have the field.",
   "names: the cards its text names, as the id of a card or the number of one of the game. Effects can look for them. The compiled catalog does not have the field.",
   "token = true makes the monster a Token: it is never in a deck, an effect Summons it. The compiled catalog does not have the field.",
@@ -250,7 +250,8 @@
      "type": "string",
      "enum": [
       "standard",
-      "restricted"
+      "restricted",
+      "exclusive"
      ]
     }
    }
@@ -556,6 +557,9 @@
       if ("subtype" in card && SCHEMA.subtypes_by_family[kind].indexOf(card.subtype) < 0) { out.push("subtype: not allowed here"); }
       SCHEMA.monster_only.concat(["summon", "token"]).forEach(function (k) { if (k in card) { out.push(k + ": not allowed here"); } });
     }
+    if (isTable(card.summon) && card.summon.special === "exclusive" && !(Array.isArray(card.abilities) && card.abilities.indexOf("fusion") >= 0)) {
+      out.push('summon.special: "exclusive" is only for a Fusion Monster');
+    }
     return out;
   }
 
@@ -703,7 +707,7 @@
     Object.keys(ABILITY).forEach(function (name) { if ((card.abilities || []).indexOf(name) >= 0) { abilities |= ABILITY[name]; } });
     var monster = card.type === "monster", w = new Writer(), sm = card.summon || {};
     w.text(card.id); w.text(card.name); w.text(card.description || "");
-    var flags = (sm.normal === false ? 1 : 0) | (sm.special === "restricted" ? 2 : 0);
+    var flags = (sm.normal === false ? 1 : 0) | (sm.special === "restricted" ? 2 : 0) | (sm.special === "exclusive" ? 4 : 0);
     w.bytes(new Uint8Array([KIND[card.type], SUBTYPE[card.subtype || "normal"], monster ? RACE[card.race] : 0, monster ? ATTRIBUTE[card.attribute] : 0,
       card.level || 0, abilities, flags, 0]));
     w.i32(monster ? stat(card.atk) : 0); w.i32(monster ? stat(card.def) : 0);

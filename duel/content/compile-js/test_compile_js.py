@@ -53,6 +53,8 @@ MUTATIONS = {
     "crlf": 'id = "@ID@"\r\nname = "A"\r\ntype = "spell"\r\n',
     "summon-table": 'id = "@ID@"\nname = "A"\ntype = "monster"\nrace = "dragon"\nattribute = "light"\nlevel = 4\natk = 1000\ndef = 1000\n'
                     '\n[summon]\nnormal = false\nspecial = "restricted"\n',
+    "exclusive": 'id = "@ID@"\nname = "A"\ntype = "monster"\nrace = "dragon"\nattribute = "light"\nlevel = 4\natk = 1000\ndef = 1000\nabilities = ["fusion"]\n[summon]\nspecial = "exclusive"\n',
+    "exclusive-no-fusion": 'id = "@ID@"\nname = "A"\ntype = "monster"\nrace = "dragon"\nattribute = "light"\nlevel = 4\natk = 1000\ndef = 1000\nabilities = ["effect"]\n[summon]\nspecial = "exclusive"\n',
     "dotted-key": 'id = "@ID@"\nname = "A"\ntype = "monster"\nrace = "dragon"\nattribute = "light"\nlevel = 4\natk = 1000\ndef = 1000\nsummon.normal = false\n',
     "two-distributions": 'id = "@ID@"\nname = "A"\ntype = "spell"\n[[distribution]]\npack = "lab.one"\nrarity = "common"\n'
                          '[[distribution]]\npack = "lab.two"\nrarity = "rare"\n',

@@ -242,6 +242,44 @@ static void test_a_problem_names_its_reason(void) {
     PASS("a_problem_names_the_file_and_the_line");
 }
 
+/* Opens the file with another byte of flags for one card. */
+static CatalogStatus with_flags(const char *id, uint8_t flags, Catalog **c) {
+    size_t n = strlen(id), i = 0u;
+    memcpy(bad, file, length);
+    while (i + n < length && (memcmp(bad + i, id, n) != 0 || bad[i - 1u] != 0u || bad[i - 4u] != n)) {
+        i++;
+    }
+    CHECK(i + n < length);
+    for (unsigned text = 0u; text < 2u; text++) { /* the name and the description */
+        i += n;
+        n = (size_t)bad[i] | (size_t)bad[i + 1u] << 8u;
+        i += 4u;
+    }
+    bad[i + n + 6u] = flags;
+    reseal(bad, length);
+    return catalog_open(bad, length, c);
+}
+
+static void test_exclusive(void) {
+    static const uint8_t FLAGS[] = {0u, 4u, 5u};
+    Catalog *c = NULL;
+    for (size_t i = 0u; i < sizeof FLAGS; i++) {
+        CardFacts facts;
+        CHECK(with_flags("lab.twin-dragon", FLAGS[i], &c) == CATALOG_OK);
+        const CardCatalog *board = catalog_for_board(c);
+        CHECK(board->facts(board->data, (DefinitionId){catalog_find(c, "lab.twin-dragon")}, &facts) == 0);
+        CHECK(facts.exclusive == (FLAGS[i] >> 2u) && facts.special_only && facts.no_ordinary == (FLAGS[i] & 1u));
+        CHECK(board->facts(board->data, (DefinitionId){catalog_find(c, "lab.sky-dragon")}, &facts) == 0 && !facts.exclusive);
+        catalog_close(c);
+        c = NULL;
+    }
+    CHECK(with_flags("lab.twin-dragon", 8u, &c) == CATALOG_BAD_FORMAT); /* an unknown flag */
+    CHECK(with_flags("lab.sky-dragon", 1u, &c) == CATALOG_OK);
+    catalog_close(c);
+    CHECK(with_flags("lab.sky-dragon", 4u, &c) == CATALOG_BAD_FORMAT); /* not a Fusion Monster */
+    PASS("only_a_fusion_monster_can_be_exclusive");
+}
+
 static void test_arguments(void) {
     Catalog *c = NULL;
     CatalogCard card;
@@ -265,6 +303,7 @@ int main(int argc, char **argv) {
     test_duels_with_scripted_cards();
     test_damaged_files();
     test_a_problem_names_its_reason();
+    test_exclusive();
     test_arguments();
     catalog_close(catalog);
     return 0;

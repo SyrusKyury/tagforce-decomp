@@ -423,7 +423,8 @@ static int summoning_ok(const u8 *r)
 {
     int i;
 
-    if (r[56] > HOST_CARD_TRAP || r[57] > 6 || (r[58] > (HOST_NO_NORMAL | HOST_RESTRICTED) && r[58] != HOST_IS_TOKEN) || r[59] > HOST_WAY_EXTRA || r[60] > HOST_CONSUME_DECK
+    if (r[56] > HOST_CARD_TRAP || r[57] > 6 || ((r[58] & ~HOST_EXCLUSIVE) > (HOST_NO_NORMAL | HOST_RESTRICTED) && r[58] != HOST_IS_TOKEN)
+        || (r[58] & HOST_EXCLUSIVE && r[56] != HOST_CARD_FUSION) || r[59] > HOST_WAY_EXTRA || r[60] > HOST_CONSUME_DECK
         || r[61] > MATERIALS_MAX || (r[59] != HOST_WAY_NONE && (r[60] == 0 || (r[61] == 0 && r[62] == 0)))
         || r[63] > 4 || r[108] > 3 || r[109] > HOST_CLASS_UNION || (r[109] != 0 && r[56] != HOST_CARD_MAIN) || rd32(r + 116) >> HOST_RULES != 0
         || (r[56] == HOST_CARD_TRAP && (rd32(r + 116) & ~(1u << HOST_RULE_FROM_HAND | 1u << HOST_RULE_SET_TURN)) != 0)
