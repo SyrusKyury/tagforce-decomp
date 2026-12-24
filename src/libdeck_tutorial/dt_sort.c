@@ -148,7 +148,7 @@ static void mouse_sort(void)
     MenuWidget *keys = dt_sort_menu->keys, *dirs = dt_sort_menu->dirs;
     int to = dt_sort_menu->focus;
 
-    if (dirs->state == 2)
+    if (host_pointer()->active && dirs->state == 2)
         menu_update(dirs);             /* it opens now and not with the focus, so that the first click on it counts */
     if (dt_mouse_turn() && host_deck_arrives() && keys->state == 3 && dirs->state == 3) {
         to = host_deck_on(keys) ? 0 : host_deck_on(dirs) ? 1 : to;

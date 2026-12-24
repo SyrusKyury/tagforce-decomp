@@ -417,7 +417,7 @@ static inline int host_deck_sort_focus(MenuWidget *keys, MenuWidget *dirs, int f
 {
     int to = focus;
 
-    if (dirs->state == 2)
+    if (host_pointer()->active && dirs->state == 2)
         menu_update(dirs);             /* it opens now and not with the focus, so that the first click on it counts */
     if (host_deck_arrives() && keys->state == 3 && host_deck_on(keys))
         to = 0;
@@ -465,7 +465,7 @@ static inline PadState *host_deck_word(MenuWidget *m, MenuWidget *words, int *st
 {
     int x, y, field, ok, leave = 0;
 
-    if (words != 0 && words->state == 2)
+    if (host_pointer()->active && words != 0 && words->state == 2)
         menu_update(words);            /* it opens now and not with the focus, so that the first click on a word counts */
     if (!menu_item_is_open(&m->menu, &m->def) || !host_pointer()->active)
         return pad;

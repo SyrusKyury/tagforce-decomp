@@ -107,7 +107,7 @@ static void mouse_word(MenuWidget *m, MenuWidget *hist)
 {
     int x = m->def.x + m->def.pad_l + 4, y = menu_cursor_y(&m->menu, &m->def) + 1, to;
 
-    if (hist != 0 && hist->state == 2)
+    if (host_pointer()->active && hist != 0 && hist->state == 2)
         menu_update(hist);             /* it opens now and not with the focus, so that the first click on a word counts */
     if (dt_mouse_turn() && menu_item_is_open(&m->menu, &m->def)) {
         to = host_pointer_in(x + 0xD6, y, 0x3C, 0x18) ? 2 : host_pointer_in(x, y + 4, 0xC8, 0x12) ? 0 : -1;
