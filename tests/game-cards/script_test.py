@@ -38,7 +38,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         program = Path(tmp) / ("t.js" if emcc else "t")
         flags = ["-pthread", "-sPROXY_TO_PTHREAD", "-sEXIT_RUNTIME=1", "-sNODERAWFS=1", "-sEMULATE_FUNCTION_POINTER_CASTS=1", "-sSTACK_SIZE=4MB",
-                 "-sDEFAULT_PTHREAD_STACK_SIZE=1MB"] if emcc else ["-lm"]
+                 "-sDEFAULT_PTHREAD_STACK_SIZE=1MB", "-sINITIAL_MEMORY=64MB"] if emcc else ["-lm"]
         subprocess.run([compiler, "-std=gnu99", "-w", "-O2", *INCLUDES, ROOT / "platform/pc/card_script.c", HERE / "script_test.c", "-o", program, *flags], check=True)
         args = []
         for i, (kind, lua) in enumerate(every):
