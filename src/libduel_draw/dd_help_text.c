@@ -19,6 +19,34 @@ typedef struct HelpText {              /* 0x08C5B684, 0xEC */
 } HelpText;
 
 extern HelpText help_text;
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define HTEXT_VIEW 195                 /* height of the visible part, as in htext_scroll */
+
+/* The wheel, which the list of entries has had before when the pointer is on it, and the scroll bar. */
+static void htext_mouse(HelpText *h)
+{
+    static int drag;
+    const HostPointer *mouse = host_pointer();
+    int over = h->total_h - HTEXT_VIEW, wheel = mouse->wheel;
+
+    if (!(mouse->held & HOST_POINTER_LEFT))
+        drag = 0;
+    if (over <= 0)
+        return;
+    if (wheel != 0 && host_pointer_take(HOST_POINTER_WHEEL))
+        h->scroll += wheel * 32;       /* about two lines */
+    if (host_pointer_in(458, 34, 17, 200)) {
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+        if (host_pointer_take(HOST_POINTER_LEFT))
+            drag = 1;
+    }
+    if (drag) {
+        host_pointer_hint(HOST_HINT_DRAGGING);
+        h->scroll = -(mouse->y - 38) * over / 193;
+    }
+}
+#endif
 
 void *ui_rect(void *dl, int x, int y, int w, int h, unsigned int color);
 void *ui_sprite(void *dl, int x, int y, int u, int v, int w, int h);
@@ -111,6 +139,9 @@ void htext_scroll(void)
         h->scroll = (float)h->scroll - (float)((pad->b.analog_y - 158) * 4) / 64.0f;
     if (pad->b.analog_y < 98)
         h->scroll = (float)h->scroll - (float)((pad->b.analog_y - 98) * 4) / 64.0f;
+#ifndef __MWERKS__
+    htext_mouse(h);
+#endif
     if (h->scroll > 0)
         h->scroll = 0;
     if (h->total_h > 195) {

@@ -80,6 +80,14 @@ void *dd_heap_get(void);
 void *dd_pack_get(int id);
 PadState *dd_pad(void);
 
+#ifndef __MWERKS__
+#include "host_pointer.h"
+/* Rows (0 to 8, as Options.cursor) and the parts of their controls. The same as in the options of the title (libtitle/t_cfg.c). */
+#define OPT_SCREEN HOST_ZONE('o', 'p', 't')
+#define OPT_PART(row, part) (32 + (row) * 32 + (part))
+enum { OPT_LEFT, OPT_RIGHT, OPT_VOLUME };
+#endif
+
 void opt_read(OptValues *v);
 void *opt_row(void *list, Options *c, int group, int row, unsigned char sel, int x, int y, int w, int h);
 void *opt_gauge_draw(void *list, Options *c, unsigned char level, int x, int y);
@@ -142,6 +150,62 @@ void opt_free(void)
     heap_set_level(options->heap, options);
 }
 
+#ifndef __MWERKS__
+/* row 2 to 4: the volumes */
+static void opt_set_volume(Options *c, int level)
+{
+    static const unsigned char channel[3] = { 2, 0, 1 };   /* as in opt_write */
+    unsigned char *v;
+
+    if (c->cursor < 2 || c->cursor > 4)
+        return;
+    v = c->cursor == 2 ? &c->cur.bgm : c->cursor == 3 ? &c->cur.se : &c->cur.voice;
+    if (*v == level)
+        return;
+    *v = level;
+    se_play(c->cursor == 2 ? 0x6218 : 0x6212);
+    snd_set_volume(channel[c->cursor - 2], level);
+}
+
+/* The pad with what the mouse does. Hovering selects a row, a click on a choice or the wheel changes it, and a volume follows the pressed
+   pointer. The right button keeps the options and leaves: that is the accept button here, and there is nothing else to click for it. */
+static PadState *opt_mouse(Options *c, PadState *pad)
+{
+    static PadState with_mouse;
+    const HostPointer *mouse = host_pointer();
+    int at = host_pointer_zone_at(OPT_SCREEN), row, part, clicked, wheel = mouse->wheel;
+
+    host_pointer_own(HOST_POINTER_RIGHT);
+    with_mouse = *pad;
+    if (host_pointer_take(HOST_POINTER_RIGHT)) {
+        with_mouse.b.rep |= region_pick_value(0);
+        return &with_mouse;
+    }
+    if (at < 0)
+        return pad;
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    clicked = host_pointer_take(HOST_POINTER_LEFT);
+    row = at < 32 ? at : at / 32 - 1;
+    part = at < 32 ? -1 : at % 32;
+    if (row != c->cursor) {
+        if (!clicked && !mouse->moved && !wheel)
+            return pad;
+        c->cursor = row;
+        if (!clicked)
+            se_play(0x6212);
+    }
+    if (part >= OPT_VOLUME && (clicked || (mouse->held & HOST_POINTER_LEFT)))
+        opt_set_volume(c, part - OPT_VOLUME);
+    if (clicked && part == OPT_LEFT)
+        with_mouse.b.rep |= 0x80;
+    if (clicked && part == OPT_RIGHT)
+        with_mouse.b.rep |= 0x20;
+    if (wheel != 0 && host_pointer_take(HOST_POINTER_WHEEL))
+        with_mouse.b.rep |= wheel > 0 ? 0x20 : 0x80;
+    return &with_mouse;
+}
+#endif
+
 /* 1 while open, 2 when closed (the same code as tcfg_update of libtitle) */
 int opt_update(void)
 {
@@ -156,6 +220,9 @@ int opt_update(void)
     first = 0;
     if (c->full == 1)
         first = 3;
+#ifndef __MWERKS__
+    pad = opt_mouse(c, pad);
+#endif
     rep = pad->b.rep;
     trig = pad->b.trig;
     if (rep & region_pick_value(0)) {
@@ -573,6 +640,45 @@ char opt_msg_files[6][0x40] = {
     "option_msg_f.bin", "option_msg_i.bin", "option_msg_s.bin",
 };
 
+#ifndef __MWERKS__
+/* The row of the cursor for a row of a group, or -1 for the title of a group. */
+static int opt_cursor_of(int group, int row)
+{
+    switch (group) {
+    case 0:
+    case 1:
+        return group;
+    case 2:
+        return row == 0 ? -1 : row + (cfg_get_language() != 0 ? 2 : 1);
+    }
+    return row == 0 ? -1 : row + 4;
+}
+
+/* Tells the mouse where a row and its control are; kind as in opt_row. */
+static void opt_zones(int row, int kind, int x, int y)
+{
+    int i;
+
+    if (row < 0)
+        return;
+    host_pointer_zone(OPT_SCREEN, row, x + 4, y - 1, 209, 17);
+    switch (kind) {
+    case 1:                            /* ON and OFF */
+        host_pointer_zone(OPT_SCREEN, OPT_PART(row, OPT_LEFT), x + 134, y - 1, 35, 16);
+        host_pointer_zone(OPT_SCREEN, OPT_PART(row, OPT_RIGHT), x + 169, y - 1, 35, 16);
+        break;
+    case 2:                            /* the arrows beside a value */
+        host_pointer_zone(OPT_SCREEN, OPT_PART(row, OPT_LEFT), x + 129, y - 1, 14, 16);
+        host_pointer_zone(OPT_SCREEN, OPT_PART(row, OPT_RIGHT), x + 197, y - 1, 14, 16);
+        break;
+    case 3:                            /* the 15 cells of a volume, and before them 0 */
+        for (i = 0; i <= 15; i++)
+            host_pointer_zone(OPT_SCREEN, OPT_PART(row, OPT_VOLUME + i), x + 94 + (i - 1) * 7, y, 7, 12);
+        break;
+    }
+}
+#endif
+
 /* one row: caption, then its control (gauge, arrows with a value caption, or an on/off switch) */
 void *opt_row(void *list, Options *c, int group, int row, unsigned char sel, int x, int y, int w, int h)
 {
@@ -665,6 +771,9 @@ void *opt_row(void *list, Options *c, int group, int row, unsigned char sel, int
         break;
     }
     font_set_flag4(1);
+#ifndef __MWERKS__
+    opt_zones(opt_cursor_of(group, row), kind, x, ty);
+#endif
     switch (kind) {
     case 0:
         break;

@@ -20,6 +20,10 @@ typedef struct HelpIndex {             /* 0x08C5B56C, 0x118 */
 
 extern HelpIndex help_index;
 
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#endif
+
 unsigned short *wcscpy(unsigned short *d, const unsigned short *s);
 void *ui_nine_patch(void *dl, int x, int y, int u, int v, int cw, int ch, int w, int h, int sx, int sy);
 void *ui_rect(void *dl, int x, int y, int w, int h, unsigned int color);
@@ -87,6 +91,23 @@ void hidx_reset(int first, int last)
 
 void hidx_update(void)
 {
+#ifndef __MWERKS__
+    /* An entry loads its page and picture, and the way to the page goes over other entries: only a click or the wheel selects one. */
+    const HostPointer *mouse = host_pointer();
+    DdList *l = &help_index.list;
+    int over = l->active && host_pointer_in(l->x, l->y, l->w, l->h), to = l->cursor - mouse->wheel;
+
+    if (over && mouse->wheel != 0) {
+        host_pointer_take(HOST_POINTER_WHEEL);
+        to = to < 0 ? 0 : to >= l->count ? l->count - 1 : to;
+        if (to != l->cursor)
+            se_play(0x6212);
+        l->cursor = to;
+    }
+    l->no_move = over && mouse->moved && !(mouse->pressed & HOST_POINTER_LEFT) && !(pad_get()->b.rep & 0x50);
+    if (l->no_move)
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+#endif
     list_layout(&help_index.list);
 }
 
