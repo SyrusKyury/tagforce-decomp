@@ -134,7 +134,7 @@ static void shop_shelf_zones(const Mat4 *base)
     for (side = 0; side < 2; side++) {
         int x0 = 480, y0 = 272, x1 = 0, y1 = 0;
 
-        n = shop.stock[shop.pack] >> (side * 4) & 0xF;
+        n = SHOP_STOCK(shop.pack) >> (side * 4) & 0xF;
         if (n == 0)
             continue;
         for (i = 0; i < 8; i++) {
@@ -210,7 +210,7 @@ void shop_draw_shelf_3d(void)
     for (side = 0; side < 2; side++) {
         pos[0] = -3.0f + 6.0f * side;
         pos[2] = -1.4f;
-        for (i = 0; i < (shop.stock[shop.pack] >> (side * 4) & 0xF); i++) {
+        for (i = 0; i < (SHOP_STOCK(shop.pack) >> (side * 4) & 0xF); i++) {
             mtx_load(&base);
             pos[1] = shop.lift[side][i];
             mtx_translate(pos);

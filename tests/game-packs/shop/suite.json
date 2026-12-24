@@ -1,0 +1,17 @@
+{
+  "game": true,
+  "sources": ["src/libshop/shop_packs.c", "src/libshop/shop_open.c", "src/libshop/shop_state.c", "src/libshop/shop_main.c", "src/libshop/shop_parts.c", "platform/pc/pointer.c"],
+  "tests": ["test_kinds.c"],
+  "quiet": ["mat4_*", "vec3_*", "vec4_*", "quat_*", "mat3_*", "shop_clerk_*", "shop_msg*", "shop_sel_update", "heap_set_level", "free", "card_get_*", "shop_model_get"],
+  "mutants": [
+    {"name": "a custom kind is marked in the save", "file": "src/libshop/shop_state.c", "replace": "            if (shop.pack < 48)        /* the save counts the kinds of the game */\n", "with": ""},
+    {"name": "the stock of the wrong pack", "file": "src/libshop/shop_state.c", "replace": "        s = &SHOP_STOCK(shop.pack);", "with": "        s = &shop.stock[0];"},
+    {"name": "only the packs of the game are opened", "file": "src/libshop/shop_open.c", "replace": "    while (*kind < SHOP_KINDS) {", "with": "    while (*kind < 48) {"},
+    {"name": "no next kind after the game's", "file": "src/libshop/shop_open.c", "replace": "k < SHOP_KINDS; k++", "with": "k < 48; k++"},
+    {"name": "custom packs are not counted", "file": "src/libshop/shop_packs.c", "replace": "    for (i = 0; i < SHOP_KINDS; i++)\n        n +=", "with": "    for (i = 0; i < 48; i++)\n        n +="},
+    {"name": "every place of the page is on sale", "file": "src/libshop/shop_packs.c", "replace": "pack - 48 < shop_own_count ? 2 : 0", "with": "2"},
+    {"name": "cards from the start do not count", "file": "src/libshop/shop_packs.c", "replace": "inv_get_state(id) || inv_get_count(id) > 0", "with": "inv_get_state(id)"},
+    {"name": "the picture of the number, not of the look", "file": "src/libshop/shop_main.c", "replace": "    pack = SHOP_LOOK(pack);\n", "with": "    pack %= 48;\n"},
+    {"name": "own cards without a small picture", "file": "src/libshop/shop_parts.c", "replace": "    if (host_card_tile(id) >= 0)\n        return host_card_tile(id);\n", "with": ""}
+  ]
+}
