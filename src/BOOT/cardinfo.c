@@ -116,6 +116,60 @@ int cardinfo_open(unsigned short card_id, void *window_gim, void *bg_gim)
     return 1;
 }
 
+#ifndef __MWERKS__
+/* ---- the mouse, for the port only (docs/features/F335/FEATURE.md, section 6.5) ---- */
+#include "host_pointer.h"
+
+#define CARDINFO_WHEEL 0x800           /* 32 pixels for each step of the wheel */
+
+/* 1 when the pointer is on a part of the screen that can be clicked. */
+static int cardinfo_mouse_over(int x, int y, int w, int h)
+{
+    if (!host_pointer_in(x, y, w, h))
+        return 0;
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    return 1;
+}
+
+/* The pad with what the mouse does: each part of the screen is the button that does the same. The places are those of cardinfo_draw. */
+static PadState *cardinfo_mouse(PadState *pad)
+{
+    static PadState with_mouse;
+    unsigned int button = 0, hold = 0;
+    int wheel, y;
+
+    if (!host_pointer()->active)
+        return pad;
+    if (cardinfo_mouse_over(3, 0xFA, 0x71, 0x14))                  /* the name of the next tab */
+        button = 0x20;
+    else if (cardinfo_flags.has_lists && cardinfo_mouse_over(3, 0xE5, 0x71, 0x14))
+        button = 0x80;
+    else if (cardinfo_flags.has_alt && cardinfo_mouse_over(4, 3, 0x17, 0xB))
+        button = 0x100;
+    else if (cardinfo_flags.has_alt && cardinfo_mouse_over(0x5C, 3, 0x17, 0xB))
+        button = 0x200;
+    if (cardinfo_scroll_max != 0) {
+        if (cardinfo_mouse_over(0x1CC, 0x44, 0x10, 10))            /* the arrows of the scroll bar, as long as the button is down */
+            hold = 0x10;
+        else if (cardinfo_mouse_over(0x1CC, 0x102, 0x10, 10))
+            hold = 0x40;
+        else if (cardinfo_mouse_over(0x1CC, 0x4E, 0x10, 0xB4) && (host_pointer()->held & HOST_POINTER_LEFT)) {
+            y = host_pointer()->y - 0x4E;                          /* the bar follows the pointer */
+            cardinfo_scroll = (unsigned int)(cardinfo_scroll_max >> 6) * y / 0xB3 << 6;
+        }
+        wheel = host_pointer()->wheel;
+        if (wheel != 0 && host_pointer_take(HOST_POINTER_WHEEL))
+            cardinfo_scroll -= wheel * CARDINFO_WHEEL;             /* cardinfo_update keeps it between the ends */
+    }
+    with_mouse = *pad;
+    if (hold != 0 && ((host_pointer()->held | host_pointer()->pressed) & HOST_POINTER_LEFT))
+        with_mouse.b.down |= hold;
+    if (host_pointer_take(HOST_POINTER_LEFT) && button != 0)       /* also an empty click: the screen behind must not get it */
+        with_mouse.b.trig |= button;
+    return &with_mouse;
+}
+#endif
+
 /* Input and fades; returns 1 once the viewer has closed. */
 int cardinfo_update(void)
 {
@@ -134,6 +188,9 @@ int cardinfo_update(void)
             cardinfo_view_state++;
         return 0;
     }
+#ifndef __MWERKS__
+    pad = cardinfo_mouse(pad);
+#endif
     {
         if (pad->b.trig & region_pick_value(1)) {
             fade_start_in(1, 0xFF000000, 16);

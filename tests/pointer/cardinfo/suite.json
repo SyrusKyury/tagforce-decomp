@@ -1,0 +1,54 @@
+{
+  "game": true,
+  "sources": [
+    "src/BOOT/cardinfo.c",
+    "platform/pc/pointer.c"
+  ],
+  "tests": [
+    "test_cardinfo.c"
+  ],
+  "mutants": [
+    {
+      "name": "a tab that is not drawn",
+      "file": "src/BOOT/cardinfo.c",
+      "replace": "cardinfo_flags.has_lists && cardinfo_mouse_over(3, 0xE5",
+      "with": "cardinfo_mouse_over(3, 0xE5"
+    },
+    {
+      "name": "tabs in the wrong order",
+      "file": "src/BOOT/cardinfo.c",
+      "replace": "        button = 0x20;",
+      "with": "        button = 0x80;"
+    },
+    {
+      "name": "pictures without icons",
+      "file": "src/BOOT/cardinfo.c",
+      "replace": "cardinfo_flags.has_alt && cardinfo_mouse_over(4, 3",
+      "with": "cardinfo_mouse_over(4, 3"
+    },
+    {
+      "name": "the wheel the other way",
+      "file": "src/BOOT/cardinfo.c",
+      "replace": "cardinfo_scroll -= wheel",
+      "with": "cardinfo_scroll += wheel"
+    },
+    {
+      "name": "a bar that does not reach the end",
+      "file": "src/BOOT/cardinfo.c",
+      "replace": "* y / 0xB3 << 6",
+      "with": "* y / 0xB4 << 6"
+    },
+    {
+      "name": "one step for a held arrow",
+      "file": "src/BOOT/cardinfo.c",
+      "replace": "((host_pointer()->held | host_pointer()->pressed) & HOST_POINTER_LEFT)",
+      "with": "(host_pointer()->pressed & HOST_POINTER_LEFT)"
+    },
+    {
+      "name": "the click reaches the screen behind",
+      "file": "src/BOOT/cardinfo.c",
+      "replace": "    if (host_pointer_take(HOST_POINTER_LEFT) && button != 0) ",
+      "with": "    if (button != 0 && host_pointer_take(HOST_POINTER_LEFT)) "
+    }
+  ]
+}
