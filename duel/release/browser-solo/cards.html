@@ -303,7 +303,11 @@
           <div class="grid">
             <label class="s6">Rarity<select id="e-rarity"></select></label>
             <label class="s6">Copies in a deck<select id="e-copies"></select></label>
+            <label class="s6" id="e-obtain-box">In the collection<select id="e-obtain"></select></label>
+            <label class="s6" id="e-password-box">Password<input id="e-password" type="text" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="None"></label>
           </div>
+          <p class="help" id="e-obtain-note" hidden></p>
+          <p class="help" id="e-password-note">8 digits for the password machine of the game, which gives one copy each time. <button id="e-password-new" type="button" class="ghost">Suggest one</button></p>
           <label>Card text<textarea id="e-text" rows="4" maxlength="2000"></textarea></label>
           <p class="help" id="e-text-note" role="status"></p>
           <div class="combo"><label>Archetypes<input id="e-archetypes" type="text" autocomplete="off" spellcheck="false" placeholder="Type to search, or invent one" aria-describedby="e-archetypes-help"></label></div>

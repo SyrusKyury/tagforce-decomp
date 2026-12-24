@@ -34,7 +34,8 @@ void __libc_free(void *);
 #define MEDIUM_BYTES 2048
 #define ATLAS_BYTES (0x80 + 512 * 256 * 2)
 #define HEADER_BYTES 16
-#define RECORD_BYTES 128            /* at 24 four effects, at 56 how it is Summoned: platform/web/ui/lib/game_cards.js */
+#define RECORD_BYTES 136            /* at 24 four effects, at 56 how it is Summoned, at 128 its password: platform/web/ui/lib/game_cards.js */
+#define PASSWORD_MAX 99999999
 #define MATERIALS_MAX 5
 #define ARCHETYPES 32
 #define ARCHETYPE_NAME_MAX 33
@@ -449,7 +450,7 @@ static const char *problem(u32 size)
 
     if (size < HEADER_BYTES || memcmp(file, "TFGC", 4) != 0)
         return "not a card file";
-    if (rd32(file + 4) != 26)
+    if (rd32(file + 4) != 27)
         return "made for another version";
     n = rd32(file + 8);
     if (n < 1 || n > HOST_CARDS_MAX || size < HEADER_BYTES + n * RECORD_BYTES + 4 * ARCHETYPES)
@@ -464,7 +465,7 @@ static const char *problem(u32 size)
 
         if (r[0] >= HOST_CARDS_MAX || used[r[0]]++)
             return "wrong slot";
-        if (!summoning_ok(r) || !names_ok(r, size) || rd16(r + 4) > 0x1FF || rd16(r + 6) > 0x1FF)
+        if (!summoning_ok(r) || !names_ok(r, size) || rd16(r + 4) > 0x1FF || rd16(r + 6) > 0x1FF || rd32(r + 128) > PASSWORD_MAX || rd32(r + 132) > 1)
             return "wrong values";
         if (!text_ok(rd32(r + 8), size) || !text_ok(rd32(r + 12), size))
             return "wrong text";
@@ -532,6 +533,24 @@ static int count_rows(const u16 *int_id)
 
 static int tables_ready;                    /* the game has its card tables */
 
+/* The password of a card, 0 when it has none or another card has the same: first the cards of the disc, then the slots before it.
+   The machine gives the first card with the number, so a second one would never be found. */
+static u32 own_password(const u8 *r, int records)
+{
+    u32 password = r[58] == HOST_IS_TOKEN ? 0 : rd32(r + 128);
+    int i, end = records + HOST_CARDS_MAX;
+
+    if (password == 0)
+        return 0;
+    for (i = 0; i < end; i++)
+        if (tables.password[i] == password) {
+            fprintf(stderr, "cards: the password %08u belongs to %s and does not work for the card in slot %d\n", password,
+                    i < records ? "a card of the game" : "another card of yours", r[0]);
+            return 0;
+        }
+    return password;
+}
+
 void host_cards_install(CardDb *db)
 {
     u16 numbers[HOST_CARDS_MAX];
@@ -581,6 +600,7 @@ void host_cards_install(CardDb *db)
         p->kind = r[3];
         p->level = r[1];
         p->type = r[2];
+        tables.password[records + r[0]] = own_password(r, records);
         number_of_slot[r[0]] = numbers[r[0]];
         tables.int_id[numbers[r[0]] - FIRST_ID] = (u16)(records + r[0]);
         for (k = 0; k < 3; k++)                 /* what the deck editor filters by */
@@ -893,6 +913,13 @@ int host_card_copies(int id)
     const u8 *r = record_of(id);
 
     return r != 0 ? 3 - r[108] : 3;
+}
+
+int host_card_found(int id)
+{
+    const u8 *r = record_of(id);
+
+    return r != 0 && (rd32(r + 132) & 1) != 0;
 }
 
 int host_card_limits(int id)

@@ -128,6 +128,36 @@ const tests = {
     assert.strictEqual(g.e.inv_get_count(numbers[0]), 9);
     assert.strictEqual(g.e.inv_get_count(FREE[1]), 0);                       // a slot nobody has
   },
+  "a password finds the card and gives copies up to the limit of a deck"() {
+    const with_ = (slot, more) => card(slot, "Carta " + slot, 1000, more), [a, b, c, d, e, f] = [0, 1, 2, 3, 4, 5].map((i) => FREE[i]);
+    const g = start(GC.build([with_(0, { password: "00001234", obtain: "found" }), with_(1, { password: "99999999", obtain: "found", copies: 2 }), with_(2, { password: "00000070" }),
+      with_(3, { password: "00001234" }), with_(4, {}), with_(5, { password: "55555555", obtain: "found", token: true })])), count = (n) => g.e.inv_get_count(n);
+    assert.deepStrictEqual([1234, 99999999, 70, 0, 55555555, 4321].map((p) => g.e.card_id_from_password(p)), [a, b, OLD[9], -1, -1, -1]);   // 70 is on the disc
+    assert.deepStrictEqual([c, d].map((n) => g.e.card_get_password(n)), [0, 0]);
+    assert.deepStrictEqual([a, b, c, d, e, f].map(count), [0, 0, 3, 3, 3, 0]);
+    for (const most of [1, 2, 3, 3]) { g.e.inv_set_bit0(a); assert.strictEqual(count(a), most); }
+    for (const most of [1, 2, 2]) { g.e.inv_set_bit0(b); assert.strictEqual(count(b), most); }
+    g.e.inv_set_bit0(e); g.e.inv_set_bit0(OLD[0]);
+    assert.deepStrictEqual([count(e), count(OLD[0]), g.e.inv_get_bit0(OLD[0]), g.e.inv_get_bit0(a), g.e.inv_get_bit0(d)], [3, 0, 1, 1, 0]);
+    g.e.inv_adjust_count(a, 1);                                                // one more from a pack
+    assert.strictEqual(count(a), 4);
+    const token = GC.build([with_(0, { token: true })]);                       // the page never writes one for a Token; the game would not take it
+    new DataView(token.buffer).setUint32(16 + 128, 778, true);
+    assert.deepStrictEqual([start(token).e.host_card_slot(a), start(token).e.card_id_from_password(778)], [0, -1]);
+    for (const [at, value] of [[128, 100000000], [132, 2]]) {
+      const bad = file.slice(); new DataView(bad.buffer).setUint32(16 + at, value, true);
+      assert.strictEqual(start(bad).e.host_card_slot(FREE[0]), -1);
+    }
+  },
+  "cards that name others are read with any number of cards"() {
+    for (let n = 1; n <= 4; n++) {
+      const g = start(GC.build(Array.from({ length: n }, (_, i) => card(i, "N" + i, 100, { names: ["me.0", "4007"] })))), out = g.alloc(64);
+      for (let i = 0; i < n; i++) {
+        assert.strictEqual(g.e.host_card_names(FREE[i], out), 2, `${n} cards`);
+        assert.deepStrictEqual([0, 4].map((o) => g.mem().getInt32(out + o, true)), [FREE[0], 4007]);
+      }
+    }
+  },
   "a number without a card is row 0, also past the end of the game's table"() {
     for (const g of [start(null), start(file)]) for (const n of [FREE[1], FREE[118], 6958, 6959, 8191]) {
       assert.deepStrictEqual([g.e.card_index_from_id(n), g.wide(g.e.card_get_name(n)), g.e.inv_get_count(n), g.e.card_get_flag31(n)], [0, "", 0, 0]);
@@ -321,7 +351,7 @@ const tests = {
       assert.deepStrictEqual([0, 1].map((k) => w.e.host_material_fits(n(3), 0, n(k), 11, 4, 4, 1)), [0, 1]);     // a card of the player says it itself
     }
     assert.strictEqual(start(GC.build([card(0, "A", 0, group(["old"])), card(3, "D", 0, monster(1, 3, { summon: "special", materials: [{ archetype: "old" }] }))])).e.host_material_fits(n(3), 0, OLD[0], 11, 4, 4, 1), 0);
-    const spoiled = list.slice(); new DataView(spoiled.buffer).setUint32(16 + 3 * 128, spoiled.length, true);
+    const spoiled = list.slice(); new DataView(spoiled.buffer).setUint32(16 + 3 * 136, spoiled.length, true);
     assert.strictEqual(start(spoiled).e.host_card_slot(n(0)), -1);
     const many = Array.from({ length: 7 }, (_, i) => card(i, "M", 0, monster(1, 3, { summon: "special", materials: Array.from({ length: 5 }, (_, k) => ({ archetype: `g-${i}-${k}` })) })));
     assert.throws(() => GC.build(many), /35 archetypes, the game takes 32/);
@@ -355,7 +385,7 @@ const tests = {
       assert.strictEqual(g.e.host_card_slot(FREE[0]), -1);
       assert.strictEqual(g.wide(g.e.card_get_name(OLD[0])), "Old 1");
     }
-    for (let at = 0; at < 16 + 128; at++) for (const flip of [1, 0x80, 0xff]) {
+    for (let at = 0; at < 16 + 136; at++) for (const flip of [1, 0x80, 0xff]) {
       const bytes = small.slice();
       bytes[at] ^= flip;
       const g = start(bytes);
@@ -367,7 +397,7 @@ const tests = {
       }
     }
     const twice = GC.build([list[0], card(1, "B", 100)]);
-    twice[16 + 128] = 0;                                                      // the same slot twice
+    twice[16 + 136] = 0;                                                      // the same slot twice
     assert.strictEqual(start(twice).e.host_card_slot(FREE[0]), -1);
   },
   "a card uses the effect of the game's card it names, and every other number stays as it is"() {

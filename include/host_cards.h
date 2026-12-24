@@ -4,7 +4,7 @@
 
 #define HOST_CARDS_MAX 120        /* 2600 records in the save (SysSave.inv) minus the 2480 of the game */
 #define HOST_CARDS_TILE_PAGE 100  /* page of the small pictures; the game's atlas has 7 */
-#define HOST_CARDS_OWNED 3        /* copies the player always has */
+#define HOST_CARDS_OWNED 3        /* copies the player always has, but for a card that has to be found */
 #define HOST_CARDS_LIST 2600      /* entries for a list that can hold every card */
 
 struct CardDb;
@@ -198,6 +198,8 @@ int host_card_kind(int id);
 int host_card_limits(int id);
 /* How many of it a deck can have, 0 to 3: the list of forbidden and limited cards. */
 int host_card_copies(int id);
+/* 1 for a card that the player has to find, in a pack or by its password: the save says how many there are. */
+int host_card_found(int id);
 
 /* Where an event comes from (include/host_causes.h). The game says it at the moment it happens. */
 void host_acts(void *act, int pays);                             /* DuelAct: its effect is being paid for or resolves; 0: a rule of the game acts */

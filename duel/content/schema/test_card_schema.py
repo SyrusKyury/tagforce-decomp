@@ -106,6 +106,13 @@ class CardSchemaTests(unittest.TestCase):
         self.assertTrue(cs.validate(card(distribution=[{"pack": "lab.sky", "rarity": "rare", "price": 1}])))
         self.assertEqual(cs.validate(card(distribution=cs)), [])
 
+    def test_password_and_obtain(self):
+        for word in ("00000001", "12345678", "99999999"):
+            self.assertEqual(cs.validate(card(password=word, obtain="found")), [], word)
+        for word in ("00000000", "1234567", "123456789", "1234567a", 12345678):
+            self.assertTrue(cs.validate(card(password=word)), word)
+        self.assertTrue(cs.validate(card(obtain="shop")))
+
     def test_text_limits(self):
         self.assertTrue(cs.validate(card(name="")))
         self.assertTrue(cs.validate(card(name="x" * 65)))

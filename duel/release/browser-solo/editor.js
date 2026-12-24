@@ -63,6 +63,10 @@ const TFEditor = (() => {
     } else { card.subtype = $("e-subtype").value; }
     if ($("e-rarity").value !== "common") { card.rarity = $("e-rarity").value; }
     if ($("e-copies").value !== "3" && !card.token) { card.copies = Number($("e-copies").value); }
+    if (!card.token) {
+      if ($("e-password").value.trim()) { card.password = $("e-password").value.trim(); }
+      if ($("e-obtain").value === "found") { card.obtain = "found"; }
+    }
     if (archetypes.length) { card.archetypes = [...new Set(archetypes)]; }
     if (old.names && old.names.length && !card.token) { card.names = old.names; }
     const filters = tickedFilters();
@@ -227,6 +231,14 @@ const TFEditor = (() => {
       }))));
   }
 
+  /* A card that has to be found and has no password can only come from a pack. */
+  function explainObtain() {
+    const found = $("e-obtain").value === "found" && !$("e-obtain-box").hidden;
+    $("e-obtain-note").hidden = !found;
+    $("e-obtain-note").textContent = "You start without it. " + ($("e-password").value.trim() ? "Its password gives it to you." : "Without a password only a booster pack can give it to you.") +
+      " A deck that already has the card is not valid until you find it.";
+  }
+
   // ---- fields that depend on the kind of card
   function layout() {
     const monster = $("e-type").value === "monster";
@@ -239,7 +251,8 @@ const TFEditor = (() => {
     $("e-class-box").hidden = !main;
     $("e-class-note").hidden = !kind;
     $("e-class-note").textContent = kind ? kind.help : "";
-    $("e-copies").parentElement.hidden = token;
+    $("e-copies").parentElement.hidden = $("e-obtain-box").hidden = $("e-password-box").hidden = $("e-password-note").hidden = token;
+    explainObtain();
     [$("e-summon-help"), $("e-genres")].forEach((e) => { e.closest(".panel").hidden = token || (e.id === "e-summon-help" && !monster); });
     $("e-contact-box").hidden = $("e-category").value !== "fusion";
     $("e-names").hidden = token;
@@ -967,6 +980,8 @@ const TFEditor = (() => {
     options($("e-attribute"), F.attribute.enum.map((a) => [a, title(a)]), card.attribute || "light", "attribute");
     options($("e-rarity"), Object.entries(TFWriter.RARITIES).map(([key, r]) => [key, r.label]), card.rarity || "common", "word", ["rarity"]);
     options($("e-copies"), TFWriter.COPIES, String(card.copies === undefined ? 3 : card.copies), "word", ["copies"]);
+    options($("e-obtain"), TFWriter.OBTAINS, card.obtain || "start", "word", ["obtain"]);
+    $("e-password").value = card.password || "";
     options($("e-level"), Array.from({ length: F.level.maximum }, (_, i) => [String(i + 1), String(i + 1)]), String(card.level || 4), "level");
     options($("e-subtype"), (SUBTYPES[card.type] || SUBTYPES.spell).map((s) => [s, title(s)]), card.subtype || "normal", "subtype");
     $("e-category").value = abilities.includes("fusion") ? "fusion" : abilities.includes("ritual") ? "ritual" : card.token ? "token" : "main";
@@ -1015,6 +1030,8 @@ const TFEditor = (() => {
   ["e-text", "e-atk", "e-def", "e-archetypes", "e-donor"].forEach((id) => { $(id).oninput = changed; });
   $("e-text").addEventListener("input", () => { $("e-text-note").textContent = ""; });
   ["e-race", "e-attribute", "e-rarity", "e-copies"].forEach((id) => { $(id).onchange = changed; });
+  $("e-obtain").onchange = $("e-password").oninput = () => { explainObtain(); changed(); };
+  $("e-password-new").onclick = () => { $("e-password").value = TFWriter.freePassword(host.passwords().map(([word]) => word), Math.random); explainObtain(); changed(); };
   $("e-archetypes").closest(".combo").append(suggest($("e-archetypes"), true, changed));
   $("e-level").onchange = () => { explainSummon(); changed(); };
   $("e-name").oninput = () => { if (!ownId) { $("e-id").value = "custom." + TFWriter.slug($("e-name").value); } changed(); };

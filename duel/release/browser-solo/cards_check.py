@@ -12,6 +12,7 @@ import argparse
 import ctypes
 import http.server
 import json
+import re
 import struct
 import sys
 import tempfile
@@ -430,14 +431,40 @@ def editor(page, tmp):
     page.expect("a forbidden card says so in card.toml", "copies = 0" in toml() and preview("Ready"), toml())
     fill("e-copies", "1")
     fill("e-rarity", "ultra")
+    page.expect("a new card is owned from the start and has no password", "password" not in toml() and "obtain" not in toml() and ev("document.getElementById('e-obtain-note').hidden"))
+    fill("e-obtain", "found")
+    page.expect("a card to find says how it is found", 'obtain = "found"' in toml() and "Without a password" in ev("document.getElementById('e-obtain-note').textContent"), toml())
+    fill("e-password", "1234")
+    page.expect("a short password is refused", preview("Cannot be played") and "password" in ev("document.getElementById('e-preview').textContent"), ev("document.getElementById('e-preview').textContent"))
+    fill("e-password", "00000000")
+    page.expect("eight zeros are refused", preview("Cannot be played"))
+    click("#e-password-new")
+    page.expect("a suggested password has 8 digits", preview("Ready") and re.search(r'^password = "\d{8}"$', toml(), re.M) is not None, toml())
+    fill("e-password", "00012345")
+    page.expect("a password keeps its zeros", 'password = "00012345"' in toml() and preview("Ready"), toml())
     page.expect("the rarity colors the name", 'rarity = "ultra"' in toml() and ev(name_color) > before + 100, f"{before} {ev(name_color)} {toml()}")
     page.shot("editor-rules.png")
     click("#e-form button[type=submit]")
     wait("document.getElementById('cards').textContent.includes('Bastione')")
     ev("[...document.querySelectorAll('#cards button')].find(b => b.getAttribute('aria-label') === 'Edit Bastione').click()")
     page.expect("rules, rarity and copies come back", ev("[...document.querySelectorAll('#e-rules input:checked')].map(e => e.dataset.rule).join() + document.getElementById('e-rarity').value + document.getElementById('e-copies').value") == "piercing,not_destroyed_by_battleultra1")
+    page.expect("the password and how it is obtained come back", ev("document.getElementById('e-password').value + document.getElementById('e-obtain').value") == "00012345found")
     fill("e-type", "trap")
     page.expect("a Trap has only the rules of its activation", ev("[...document.querySelectorAll('#e-rules input')].map(e => e.dataset.rule).join()") == "from_hand,set_turn")
+    click("#e-form button[type=submit]")
+    wait("document.getElementById('editor').hidden")
+    click("#new")
+    fill("e-name", "Gemello")
+    fill("e-password", "00012345")
+    page.expect("a password of another card is named", preview("belongs to Bastione") and "belongs to Bastione" in ev("document.getElementById('e-preview').textContent"), ev("document.getElementById('e-preview').textContent"))
+    click("#e-form button[type=submit]")
+    wait("document.getElementById('e-message').textContent !== ''")
+    page.expect("and the card is not saved", "belongs to Bastione" in ev("document.getElementById('e-message').textContent"), ev("document.getElementById('e-message').textContent"))
+    fill("e-category", "token")
+    page.expect("a Token has no password and is not found", "password" not in toml() and ev("document.getElementById('e-password-box').hidden && document.getElementById('e-obtain-box').hidden"), toml())
+    click("#e-cancel")
+    click("#e-cancel")
+    ev("[...document.querySelectorAll('#cards button')].find(b => b.getAttribute('aria-label') === 'Edit Bastione').click()")
     click("#e-delete")
     click("#e-delete")
     wait("!document.getElementById('cards').textContent.includes('Bastione')")

@@ -47,9 +47,13 @@ class CardWriterTests(unittest.TestCase):
     def test_the_written_toml_holds_what_was_given(self):
         card = {"id": "me.a", "name": 'A "quoted" \\ name', "description": "Two\nlines\t\u007f è 🐉", "type": "monster", "race": "dragon",
                 "attribute": "dark", "level": 5, "atk": "?", "def": 0, "abilities": ["effect", "ritual"], "archetypes": ["sky"],
-                "summon": {"normal": False, "special": "restricted"}, "distribution": [{"pack": "me.p", "rarity": "rare"}]}
+                "password": "00012345", "obtain": "found", "summon": {"normal": False, "special": "restricted"}, "distribution": [{"pack": "me.p", "rarity": "rare"}]}
         self.assertEqual(tomllib.loads(call("w.toToml(a[0])", card)), card)
         self.assertEqual(tomllib.loads(call("w.toToml({id: 'x\\ud800y', name: '\\udc00'})")), {"id": "xy", "name": ""})
+
+    def test_a_free_password_is_not_one_that_is_taken(self):
+        self.assertEqual(call("(() => { const r = [0, 0, 0.5]; return w.freePassword(['00000001'], () => r.shift()); })()"), "50000000")
+        self.assertEqual(call("w.freePassword([], () => 0.9999999999)"), "99999999")
 
     def test_a_name_becomes_a_valid_id(self):
         for name, want in (("Volpe delle Lanterne", "volpe-delle-lanterne"), ("  È già!  ", "e-gia"), ("青眼", "card"), ("a" * 80, "a" * 60), ("7 Colors", "7-colors")):
