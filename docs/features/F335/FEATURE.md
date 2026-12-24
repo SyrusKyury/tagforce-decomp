@@ -255,7 +255,7 @@ What is left are measurements on the running game. None blocks the approval of t
 
 | ID | Question | Resolved by | Fallback |
 |---|---|---|---|
-| Q1 [U] | Pixel size of a character sprite on the room map, for clicks on the body instead of the feet | W04-B, measured on a running game | Until measured, only the character's cell is clickable. The task is not accepted without the measure |
+| Q1 [O] | Pixel size of a character on the room map, for clicks on the body instead of the feet | W04-B, from the quads that `src/libfield/f_chrdraw.c` draws at the camera's scale: 51 x 84 pixels for a model, 51 x 80 for a sprite, 256 x 171 for the flat figure 0x3A, all around the feet | None needed. W07-B compares them with the picture |
 | Q2 | Rectangle of each phase in the phase panel (animation `0x20003`) | W05-D, from the animation itself with `ehf_frame_box` | When the animation gives no rectangle, the whole panel opens the phase question |
 | Q4 [I] | The saved matrices equal those of the action window on every field camera | W05-B, by comparing the picked zone with the window's anchor | Picking is off for that camera, and the pad still works |
 
@@ -480,3 +480,8 @@ Diagnostics use the host's existing `fprintf(stderr, ...)` traces, at most once 
 
 - **New task W01-J.** `ehf_frame_box` finds the place of a button that only exists inside an EHF animation. It answers Q2 and the keypad without a measure on the running game.
 - **Affected tasks.** W03-D and W05-D depend on it and go to the next contract revision, and so does W07-B. The acceptance of W05-D asks for the regions found by `ehf_frame_box` instead of measured ones. None of them has been accepted or merged.
+
+**Revision of 2026-12-24, size of the characters.** Found while implementing W04-B; no behavior the player sees changes.
+
+- **Q1.** The plan asked for a measure on the running game. The source states the size: the quads of `fld_chr_model_quads`, `fld_chr_sprite_quad` and `fld_sprite_quad`, at 64 pixels for one unit to the side and 64 x sqrt(2/3) for one unit up, the scale of the camera in section 4.4. Two independent forms agree: the sprite is placed in pixels and the model in units, and both give the size of the cell in their picture.
+- **Affected tasks.** W04-B, whose acceptance asks for the size from the drawing code, and W07-B, which checks it in the game. Both go to the next contract revision. Neither has been accepted.
