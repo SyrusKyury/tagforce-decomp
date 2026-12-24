@@ -178,6 +178,18 @@ void dd_field_update(float dt)
     }
 }
 
+#ifndef __MWERKS__
+#include "host_cards.h" /* the player's own cards, platform/pc/cards.c */
+
+/* The background that will be there when everything asked for is done. */
+static int dd_field_last_asked(const DdField *f)
+{
+    const DdFieldSlot *next = &f->slot[1 - f->cur];
+
+    return f->next >= 0 ? f->next : next->state == 1 ? next->id : f->slot[f->cur].id;
+}
+#endif
+
 /* switches to background `id` once the shown one can be released */
 int dd_field_set(int id)
 {
@@ -186,6 +198,14 @@ int dd_field_set(int id)
     DdFieldSlot *next = &f->slot[1 - cur];
     DdFieldSlot *s = &f->slot[cur];
 
+#ifndef __MWERKS__
+    /* A Field Spell of the player has no file on the disc, and the file thread would try to read it for ever: the usual field stays or
+       comes back. The game itself never asks for the usual field when it is there already. */
+    if (host_card_slot(id) >= 0)
+        id = 0;
+    if (id == 0 && dd_field_last_asked(f) == 0)
+        return 1;
+#endif
     if (next->state != 0 || s->state != 3) {
         f->next = id;
         return 1;
