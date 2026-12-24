@@ -1,0 +1,86 @@
+{
+  "game": true,
+  "sources": [
+    "src/libfield/f_bmap.c",
+    "src/BOOT/menu_widget.c",
+    "platform/pc/pointer.c"
+  ],
+  "tests": [
+    "game.c",
+    "test_campus.c"
+  ],
+  "quiet": [
+    "dl_*",
+    "draw_*",
+    "gim_*",
+    "font_*",
+    "ehf_draw",
+    "ehf_set_*",
+    "gfx_*",
+    "bgm_*",
+    "fade_*",
+    "snd_*"
+  ],
+  "mutants": [
+    {
+      "name": "the arrow is taken from its corner",
+      "file": "src/libfield/f_bmap.c",
+      "replace": "            dx = box[0] + box[2] / 2;\n            dy = box[1] + box[3] / 2;",
+      "with": "            dx = box[0];\n            dy = box[1] - 20;"
+    },
+    {
+      "name": "a click anywhere finds a place",
+      "file": "src/libfield/f_bmap.c",
+      "replace": "nearest = 24 * 24 + 1",
+      "with": "nearest = 1 << 20"
+    },
+    {
+      "name": "the last place in reach counts",
+      "file": "src/libfield/f_bmap.c",
+      "replace": "if (x * x + y * y < nearest) {\n            nearest = x * x + y * y;",
+      "with": "if (x * x + y * y < nearest) {"
+    },
+    {
+      "name": "closed places open",
+      "file": "src/libfield/f_bmap.c",
+      "replace": "if (m->blocked & (1 << at)) {\n        host",
+      "with": "if (0) {\n        host"
+    },
+    {
+      "name": "hovering enters",
+      "file": "src/libfield/f_bmap.c",
+      "replace": "    if (!click)\n        return 0;\n    m->prev",
+      "with": "    m->prev"
+    },
+    {
+      "name": "hovering does not move the cursor",
+      "file": "src/libfield/f_bmap.c",
+      "replace": "at != m->cur && (click || host_pointer()->moved)",
+      "with": "at != m->cur && click"
+    },
+    {
+      "name": "a resting pointer holds the cursor",
+      "file": "src/libfield/f_bmap.c",
+      "replace": "at != m->cur && (click || host_pointer()->moved)",
+      "with": "at != m->cur"
+    },
+    {
+      "name": "a click waits for the cursor",
+      "file": "src/libfield/f_bmap.c",
+      "replace": "if (m->state == 1 || m->state == 2)\n        fbm_mouse_accept",
+      "with": "if (m->state == 1)\n        fbm_mouse_accept"
+    },
+    {
+      "name": "every state listens",
+      "file": "src/libfield/f_bmap.c",
+      "replace": "if (m->state == 1 || m->state == 2)\n        fbm_mouse_accept",
+      "with": "if (1)\n        fbm_mouse_accept"
+    },
+    {
+      "name": "a closed place is silent",
+      "file": "src/libfield/f_bmap.c",
+      "replace": "            fld_story_flag(0x6215, 0);",
+      "with": "            ;"
+    }
+  ]
+}

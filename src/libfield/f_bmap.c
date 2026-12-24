@@ -5,6 +5,10 @@
    with the d-pad or the stick, the marks of the people to meet, the list of the academy rooms, the
    save on the map and the fades of the screen. */
 #include "libfield.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#include "host_ehf.h"
+#endif
 
 typedef struct FieldBmLink {           /* where a direction leads from a place, 8 */
     unsigned int valid : 1;
@@ -123,6 +127,76 @@ void fbm_nop(void)
 {
 }
 
+#ifndef __MWERKS__
+/* The place under the pointer, or -1. Each has the same arrow, and the marks of the people hang under it: the nearest arrow counts, up to
+   24 pixels away. The nearest two places are 40 pixels apart. */
+static int fbm_place_under_pointer(void)
+{
+    static void *asked;                /* the arrow that dx and dy, its middle seen from the place, were taken from */
+    static int dx, dy;
+    FieldBm *m = &field_bm;
+    const HostPointer *p = host_pointer();
+    int box[4], i, x, y, best = -1, nearest = 24 * 24 + 1;
+
+    if (!p->active)
+        return -1;
+    if (asked != m->arrow[0]) {
+        asked = m->arrow[0];
+        dx = dy = 6;
+        if (ehf_frame_box(m->arrow[0], 0, -1, box)) {
+            dx = box[0] + box[2] / 2;
+            dy = box[1] + box[3] / 2;
+        }
+    }
+    for (i = 0; i < 14; i++) {
+        x = p->x - fbm_pos[i].x - dx;
+        y = p->y - fbm_pos[i].y - dy;
+        if (x * x + y * y < nearest) {
+            nearest = x * x + y * y;
+            best = i;
+        }
+    }
+    return best;
+}
+
+/* Hovering an open place moves the cursor there, a click enters it, also while the cursor is still on its way. Returns the accept button
+   for a click. */
+static unsigned int fbm_mouse(void)
+{
+    FieldBm *m = &field_bm;
+    int at = fbm_place_under_pointer(), click;
+
+    if (at < 0)
+        return 0;
+    click = host_pointer_take(HOST_POINTER_LEFT);
+    if (m->blocked & (1 << at)) {
+        host_pointer_hint(HOST_HINT_REFUSED);
+        if (click)
+            fld_story_flag(0x6215, 0);
+        return 0;
+    }
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    if (at != m->cur && (click || host_pointer()->moved)) {
+        if (!click)
+            fld_story_flag(0x6212, 0);
+        m->prev = m->cur;
+        m->cur = at;
+        m->move_t = 0.0f;
+        m->state = 2;
+        if (at != 0xD)
+            ehf_set_frame(m->arrow[3], 0);
+    }
+    if (!click)
+        return 0;
+    m->prev = m->cur;                  /* the cursor is there at once */
+    m->move_t = 0.0f;
+    m->state = 1;
+    return region_pick_value(0);
+}
+
+static unsigned int fbm_mouse_accept;  /* for fbm_input */
+#endif
+
 void fbm_update(void)
 {
     FieldBm *m = &field_bm;
@@ -134,6 +208,10 @@ void fbm_update(void)
     fld_ctx_get();
     if (field_bm.loaded == 0)
         return;
+#ifndef __MWERKS__
+    if (m->state == 1 || m->state == 2)
+        fbm_mouse_accept = fbm_mouse();
+#endif
     switch (m->state) {
     case 1:
         fbm_input();
@@ -364,6 +442,9 @@ void fbm_input(void)
     Vec2 v = { 0 };
     int d;
 
+#ifndef __MWERKS__
+    down |= fbm_mouse_accept;
+#endif
     if (down & region_pick_value(0)) {
         fld_story_flag(0x6213, 0);
         switch (m->cur) {
