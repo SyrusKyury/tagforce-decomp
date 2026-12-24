@@ -1,0 +1,192 @@
+{
+  "game": true,
+  "sources": [
+    "src/libduel_draw/dd_lp.c",
+    "src/libduel_draw/dd_action_menu.c",
+    "src/libduel_draw/dd_msg_win.c",
+    "src/BOOT/menu_widget.c",
+    "platform/pc/pointer.c"
+  ],
+  "tests": [
+    "test_duel_phase.c",
+    "game.c"
+  ],
+  "quiet": [
+    "dl_*",
+    "draw_*",
+    "gim_*",
+    "font_*",
+    "gfx_*",
+    "mtx_*"
+  ],
+  "mutants": [
+    {
+      "name": "a phase that is not offered is answered",
+      "file": "src/libduel_draw/dd_lp.c",
+      "replace": " && (offered >> phase & 1)",
+      "with": ""
+    },
+    {
+      "name": "the wish stays after the question",
+      "file": "src/libduel_draw/dd_lp.c",
+      "replace": "    wish.phase = -1;\n    return phase",
+      "with": "    return phase"
+    },
+    {
+      "name": "a wish of another phase of the turn counts",
+      "file": "src/libduel_draw/dd_lp.c",
+      "replace": " && wish.from == dv_phase() ? phase",
+      "with": " ? phase"
+    },
+    {
+      "name": "the wish survives another window",
+      "file": "src/libduel_draw/dd_lp.c",
+      "replace": "(!field || wish.from",
+      "with": "(wish.from"
+    },
+    {
+      "name": "the wish survives a change of phase",
+      "file": "src/libduel_draw/dd_lp.c",
+      "replace": "|| wish.from != dv_phase() ||",
+      "with": "||"
+    },
+    {
+      "name": "the wish survives the turn",
+      "file": "src/libduel_draw/dd_lp.c",
+      "replace": "|| dv_turn_side() != 0 || ++wish",
+      "with": "|| ++wish"
+    },
+    {
+      "name": "the wish never gets old",
+      "file": "src/libduel_draw/dd_lp.c",
+      "replace": "++wish.age > WISH_FRAMES",
+      "with": "0"
+    },
+    {
+      "name": "clicks in a replay",
+      "file": "src/libduel_draw/dd_lp.c",
+      "replace": "if (!dd_input_on() || !field",
+      "with": "if (!field"
+    },
+    {
+      "name": "the click that closed a window counts",
+      "file": "src/libduel_draw/dd_lp.c",
+      "replace": "!field || !was ||",
+      "with": "!field ||"
+    },
+    {
+      "name": "clicks while another window is open",
+      "file": "src/libduel_draw/dd_lp.c",
+      "replace": "!field || !was ||",
+      "with": "!was ||"
+    },
+    {
+      "name": "clicks while the other player decides",
+      "file": "src/libduel_draw/dd_lp.c",
+      "replace": "|| dd_08806BC4() != 0 || dv",
+      "with": "|| dv"
+    },
+    {
+      "name": "clicks in the turn of the other player",
+      "file": "src/libduel_draw/dd_lp.c",
+      "replace": "dd_08806BC4() != 0 || dv_turn_side() != 0 ||",
+      "with": "dd_08806BC4() != 0 ||"
+    },
+    {
+      "name": "a choice of a target ends the phase",
+      "file": "src/libduel_draw/dd_lp.c",
+      "replace": "|| (mode != 2 && mode != 3))",
+      "with": ")"
+    },
+    {
+      "name": "the phase ends under a card",
+      "file": "src/libduel_draw/dd_lp.c",
+      "replace": "if (at < 0 || dd_mouse_location(&loc))",
+      "with": "if (at < 0)"
+    },
+    {
+      "name": "resting the pointer ends the phase",
+      "file": "src/libduel_draw/dd_lp.c",
+      "replace": "    if (!(host_pointer()->pressed & HOST_POINTER_LEFT))\n        return;\n",
+      "with": ""
+    },
+    {
+      "name": "an earlier phase is a wish",
+      "file": "src/libduel_draw/dd_lp.c",
+      "replace": "at < PHASES && at > dv_phase() ? at",
+      "with": "at < PHASES ? at"
+    },
+    {
+      "name": "the space between two phases is a wish",
+      "file": "src/libduel_draw/dd_lp.c",
+      "replace": "at < PHASES && at > dv_phase() ? at",
+      "with": "at > dv_phase() ? at"
+    },
+    {
+      "name": "the ends keep their neighbour",
+      "file": "src/libduel_draw/dd_lp.c",
+      "replace": "    cut_neighbour(b[0], b[1], axis);\n    cut_neighbour(b[5], b[4], axis);\n",
+      "with": ""
+    },
+    {
+      "name": "cut on the wrong side",
+      "file": "src/libduel_draw/dd_lp.c",
+      "replace": "if (before >= after)",
+      "with": "if (before < after)"
+    },
+    {
+      "name": "always from left to right",
+      "file": "src/libduel_draw/dd_lp.c",
+      "replace": "axis = dx * dx < dy * dy;",
+      "with": "axis = 0;"
+    },
+    {
+      "name": "one place for all phases is accepted",
+      "file": "src/libduel_draw/dd_lp.c",
+      "replace": "if ((hi - lo) * 4 > b[i][axis + 2] - b[i][axis])",
+      "with": "if (0)"
+    },
+    {
+      "name": "a missing frame is ignored",
+      "file": "src/libduel_draw/dd_lp.c",
+      "replace": "        places.step = -1;\n        return;\n    }\n    box[2]",
+      "with": "    }\n    box[2]"
+    },
+    {
+      "name": "the whole screen is the panel",
+      "file": "src/libduel_draw/dd_lp.c",
+      "replace": " || box[3] > 64)",
+      "with": ")"
+    },
+    {
+      "name": "the same animation is measured again and again",
+      "file": "src/libduel_draw/dd_lp.c",
+      "replace": "if (places.ehf != e) {",
+      "with": "if (places.ehf != e || places.step < 0) {"
+    },
+    {
+      "name": "no answer without the window",
+      "file": "src/libduel_draw/dd_action_menu.c",
+      "replace": "if (wish >= 0) {",
+      "with": "if (0) {"
+    },
+    {
+      "name": "no click beside the actions",
+      "file": "src/libduel_draw/dd_action_menu.c",
+      "replace": "with_mouse.b.trig |= region_pick_value(1);",
+      "with": ""
+    },
+    {
+      "name": "a click on the window closes it",
+      "file": "src/libduel_draw/dd_action_menu.c",
+      "replace": "host_pointer_in(w->def.x, w->def.y, w->def.w, w->def.h) ||\n",
+      "with": "0 ||\n"
+    },
+    {
+      "name": "the pad stays replaced",
+      "file": "src/libduel_draw/dd_action_menu.c",
+      "replace": "    r = menu_update(w);\n    w->pad = 0;",
+      "with": "    r = menu_update(w);"
+    }
+  ]
+}

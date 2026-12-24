@@ -477,6 +477,173 @@ DdRange dd_lpp_phase_frames[27] = {
     { 0x1AA, 0x1C9 }, { 0x1CA, 0x1CE }, { 0x1CE, 0x1ED }, { 0x1EE, 0x20F }, { 0x20E, 0x20F },
 };
 
+#ifndef __MWERKS__
+/* ---- the mouse on the phase panel ---- */
+#include "host_ehf.h"
+#include "host_pointer.h"
+#include "host_pointer_field_duel.h"
+#include "host_pointer_phase.h"
+
+#define PHASES 6
+#define WISH_FRAMES 90                 /* the engine asks for the phase at once; after this long it is about something else */
+
+int dd_mode_get(void);
+int dd_input_on(void);
+int dd_08806BC4(void);
+int dv_08835924(void);
+void dv_08836028(void);
+int dv_phase(void);
+int se_play(int id);
+
+typedef struct PhasePlaces {
+    void *ehf;                         /* the animation they belong to */
+    int step;                          /* pairs of phases compared so far; -1 done */
+    int found;                         /* 2 a place for each phase, 1 only the whole panel, 0 nothing */
+    int box[PHASES][4];                /* x0, y0, x1, y1 */
+    int all[4];
+} PhasePlaces;
+
+static PhasePlaces places;
+static struct { int phase, from, age; } wish = { -1, 0, 0 };
+
+/* a frame in the middle of the time that `phase` is lit in the player's own turn */
+static int lit_frame(int phase)
+{
+    const DdRange *r = &dd_lpp_phase_frames[phase * 2 + 1];
+
+    return (r->start + r->end) / 2;
+}
+
+/* The boxes at the ends still have their neighbour in them: a comparison shows the lit phase and the one that is dark instead. */
+static void cut_neighbour(int *box, const int *other, int axis)
+{
+    int before = other[axis] - box[axis], after = box[axis + 2] - other[axis + 2];
+
+    if (other[axis] >= box[axis + 2] || other[axis + 2] <= box[axis])
+        return;
+    if (before >= after)
+        box[axis + 2] = other[axis];
+    else
+        box[axis] = other[axis + 2];
+}
+
+/* 1 when the six boxes are apart along one axis and large enough for a pointer */
+static int places_good(void)
+{
+    int (*b)[4] = places.box;
+    int dx = b[4][0] - b[1][0], dy = b[4][1] - b[1][1], axis, i, k;
+
+    axis = dx * dx < dy * dy;
+    cut_neighbour(b[0], b[1], axis);
+    cut_neighbour(b[5], b[4], axis);
+    for (i = 0; i < PHASES; i++) {
+        if (b[i][2] - b[i][0] < 6 || b[i][3] - b[i][1] < 6)
+            return 0;
+        for (k = 0; k < i; k++) {
+            int lo = b[i][axis] > b[k][axis] ? b[i][axis] : b[k][axis];
+            int hi = b[i][axis + 2] < b[k][axis + 2] ? b[i][axis + 2] : b[k][axis + 2];
+
+            if ((hi - lo) * 4 > b[i][axis + 2] - b[i][axis])
+                return 0;
+        }
+    }
+    return 1;
+}
+
+/* Q2: where the phases are. The animation tells it: what is different between the panel with one phase lit and with another one. Every
+   frame compares one pair, because a comparison plays the animation from its start. */
+static void find_places(void *e)
+{
+    int i, k, n, box[4];
+
+    if (places.ehf != e) {
+        memset(&places, 0, sizeof(places));
+        places.ehf = e;
+        if (!ehf_frame_box(e, lit_frame(2), -1, box) || box[3] > 64)
+            places.step = -1;          /* nothing, or not a panel: the phase still ends from the menu of the right button */
+        else {
+            places.found = 1;
+            memcpy(places.all, box, sizeof(box));
+        }
+        return;
+    }
+    if (places.step < 0)
+        return;
+    i = places.step / (PHASES - 1);
+    k = places.step % (PHASES - 1);
+    if (!ehf_frame_box(e, lit_frame(i), lit_frame(k < i ? k : k + 1), box)) {
+        places.step = -1;
+        return;
+    }
+    box[2] += box[0];
+    box[3] += box[1];
+    for (n = 0; n < 2; n++) {
+        if (k == 0 || box[n] > places.box[i][n])
+            places.box[i][n] = box[n];
+        if (k == 0 || box[n + 2] < places.box[i][n + 2])
+            places.box[i][n + 2] = box[n + 2];
+    }
+    if (++places.step == PHASES * (PHASES - 1)) {
+        places.step = -1;
+        if (places_good())
+            places.found = 2;
+    }
+}
+
+/* the phase under the pointer; PHASES: somewhere on the panel; -1: not on it */
+static int phase_at(void)
+{
+    int i;
+
+    for (i = 0; places.found == 2 && i < PHASES; i++) {
+        const int *b = places.box[i];
+
+        if (host_pointer_in(b[0], b[1], b[2] - b[0], b[3] - b[1]))
+            return i;
+    }
+    if (places.found != 0 && host_pointer_in(places.all[0], places.all[1], places.all[2], places.all[3]))
+        return PHASES;
+    return -1;
+}
+
+int dd_phase_wish_take(unsigned int offered)
+{
+    int phase = wish.phase;
+
+    wish.phase = -1;
+    return phase >= 0 && (offered >> phase & 1) && wish.from == dv_phase() ? phase : -1;
+}
+
+/* A click on the panel ends what the player does now, as cancel does, and the engine asks for the next phase. A later phase is kept
+   for that question. */
+static void phase_mouse(void *e)
+{
+    static int field;                  /* the player was on the field in the last frame too: this is not the click that closed a window */
+    int mode = dv_08835924(), was = field, at;
+    DdLoc loc;
+
+    find_places(e);
+    field = dd_mode_get() == 1;
+    if (wish.phase >= 0 && (!field || wish.from != dv_phase() || dv_turn_side() != 0 || ++wish.age > WISH_FRAMES))
+        wish.phase = -1;
+    if (!dd_input_on() || !field || !was || dd_08806BC4() != 0 || dv_turn_side() != 0 || (mode != 2 && mode != 3))
+        return;
+    at = phase_at();
+    if (at < 0 || dd_mouse_location(&loc))
+        return;                        /* a card lies on it: dd_m1_update */
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    /* dd_m1_update may have been here first and found no card, so the press can be taken already */
+    if (!(host_pointer()->pressed & HOST_POINTER_LEFT))
+        return;
+    host_pointer_take(HOST_POINTER_LEFT);
+    wish.phase = at < PHASES && at > dv_phase() ? at : -1;
+    wish.from = dv_phase();
+    wish.age = 0;
+    se_play(0x6213);
+    dv_08836028();
+}
+#endif
+
 /* state machine of the phase panel: plays each phase in turn up to the current one */
 void dd_lpp_phase_tick(float dt)
 {
@@ -486,6 +653,9 @@ void dd_lpp_phase_tick(float dt)
 
     if (e == 0)
         return;
+#ifndef __MWERKS__
+    phase_mouse(e);
+#endif
     f = ehf_get_frame_count(e);
     switch (l->phase_state) {
     case 0: case 2: case 4: case 6: case 8: case 10:
