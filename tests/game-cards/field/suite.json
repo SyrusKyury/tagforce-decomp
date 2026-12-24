@@ -1,0 +1,11 @@
+{
+  "game": true,
+  "sources": ["src/libduel_draw/dd_field.c"],
+  "tests": ["test_field.c"],
+  "quiet": ["model_*", "dd_field_fx_*", "dd_field_slot_tick", "req_flag_set"],
+  "mutants": [
+    {"name": "a card of the player asks for its file", "file": "src/libduel_draw/dd_field.c", "replace": "    if (host_card_slot(id) >= 0)\n        id = 0;\n", "with": ""},
+    {"name": "the usual field is loaded again over itself", "file": "src/libduel_draw/dd_field.c", "replace": "    if (id == 0 && dd_field_last_asked(f) == 0)\n        return 1;\n", "with": ""},
+    {"name": "what is still waiting is forgotten", "file": "src/libduel_draw/dd_field.c", "replace": "return f->next >= 0 ? f->next : next->state == 1 ? next->id : ", "with": "return "}
+  ]
+}

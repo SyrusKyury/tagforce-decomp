@@ -26,6 +26,7 @@ Take the cards out of the decks before removing a patch. A deck with a card that
 | How many | 120, counting every card ever installed in that browser |
 | Shops, passwords, trades, card album, opponents' decks | the cards do not appear there |
 | Name and text | cut at 40 and 500 characters |
+| 3D background of a Field Spell | the usual field: the disc has a background only for the game's own Field Spells |
 
 ### Summons
 
