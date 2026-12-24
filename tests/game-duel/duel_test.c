@@ -348,7 +348,7 @@ enum { DAMAGE, DAMAGE_PER_GRAVE, DRAW_ANY_SUMMON, LP_BATTLE, DRAW_OPTIONAL, DEST
        ONLY_FIRST, ONLY_CHOICE, ONLY_ALWAYS, CROWD, UNION, SPIRIT, TOON, TOON_WAY, SHIELD, NO_WEAK, SKIP_PHASES, MORNING,
        NOMI, MERGED, MERGED_THREE, ANYHOW, PROPERLY, SALVAGE, DECK_FUSION, FUSION_BACK, FUSION_AWAY,
        REVENGE, WHY_SENT, AS_MATERIAL, SPIKES, HOW_COMES, SEES_FUSION, ONLY_WEAK, FLAME, MOURNER, CLEANER, WARDEN, LISTENER, BLINK, FLEETING, CURSED, VOID, PAYS_DECK, PAYS_FIELD, DRAW_AND_DISCARD, SETTER, MOVER, STACKER, UP_TO, TWO_TARGETS, THROWS, HERE_OR_THERE, NO_AIM, LV_LOW, LV_HIGH, LV_DOWN, HAS_ATTACKED, THIS_TURN, BEHIND, PAY_EITHER, PAY_BOTH, PER_DISCARD, FLING, SWEEP, PER_DIE, PAY_DECKS,
-       GORZ, LURKER, THORNS, AGAIN, SWAP, NO_SPECIAL, MUFFLER, SHADE };
+       GORZ, LURKER, THORNS, AGAIN, SWAP, NO_SPECIAL, MUFFLER, SHADE, SAME_TYPE, FINDER, SOUGHT, KIN, HUNTER, TWINS };
 
 /* The number of the card in a slot of the file, from the engine's side. */
 static int second;                                                 /* the second file of cards.js: 120 cards do not hold them all */
@@ -2413,7 +2413,7 @@ static void conditions(void)
 
 }
 
-/* What the fifth file has: LV lines, what has happened, more than one cost, waiting in the hand, battles, more that holds. */
+/* What the fifth file has: cards that name each other or are compared, what has happened, more than one cost, waiting in the hand, battles, more that holds. */
 int duel_0886BCDC(void);
 int card_id_remap_1a6c(int id, int *out);
 static void history(void)
@@ -2669,6 +2669,66 @@ static void history(void)
     check("not the type of the others", duel_field_type(1, 0), card_get_type(id));
     duel.players[0].field[0].faceup = 0;
     check("no more", duel_field_level(1, 0), card_get_level(id));
+    end();
+
+    for (n = 0; n < 2; n++) {
+        begin("P63 the same type as the Tributed one, a lower Level");
+        ready(SAME_TYPE);
+        on_field(0, 1, card(PLAIN));
+        duel.players[0].zone_d[1] = give(0, id = card(n ? LV_LOW : LV_HIGH));
+        activate(0, 0);
+        check("paid", duel.players[0].n_grave, 1);
+        check("on the field", FIELD(0, 1), n ? id : 0);
+        end();
+    }
+
+    for (n = 0; n < 4; n++) {
+        static const int named[] = { LV_HIGH, SOUGHT, 0, LV_LOW };
+
+        begin("P63 a Spell that looks for the cards it names: a monster, a Spell, one of the game, not another one");
+        id = named[n] ? card(named[n]) : 5000;
+        duel.players[0].zone_d[0] = give(0, id);
+        play(0, card(FINDER));
+        check("in the hand", duel.players[0].n_hand == 1 && duel.players[0].hand[0].id == id, n < 3);
+        end();
+    }
+
+    begin("P63 the monsters of its attribute, as long as it is there");
+    {
+        DuelStats own, kin, other;
+
+        ready(KIN);
+        on_field(0, 1, card(PLAIN));
+        on_field(0, 2, 5000);
+        duel_field_stats(0, 0, &own);
+        duel_field_stats(0, 1, &kin);
+        duel_field_stats(0, 2, &other);
+        check("itself", own.atk, card_get_atk(card(KIN)));
+        check("one like it", kin.atk, card_get_atk(card(PLAIN)) + 500);
+        check("another attribute", other.atk, card_get_atk(5000) + (card_get_kind(5000) == card_get_kind(card(KIN)) ? 500 : 0));
+    }
+    end();
+
+    for (n = 0; n < 3; n++) {
+        begin("P63 only a face-up monster with less ATK than its own");
+        ready(HUNTER);
+        on_field(1, 0, id = card(PLAIN));
+        duel_088C87A8(n ? 0 : 1, 0, card(AGAIN), 2, 900);
+        settle();
+        if (n == 2) duel.players[1].field[0].faceup = 0;
+        choice = 16;
+        check("can", duel_0884F30C(3 << 21 | card(HUNTER), uid_of(duel.players[0].field[0].card), 0) != 0, n == 1);
+        end();
+    }
+
+    begin("P63 another copy of the card sent before");
+    ready(TWINS);
+    in_hand(0, id = card(PLAIN));
+    n = duel.players[0].n_d;
+    duel.players[0].zone_d[1] = give(0, id);
+    activate(0, 0);
+    check("in the hand", duel.players[0].n_hand == 1 && duel.players[0].hand[0].id == id, 1);
+    check("Deck", duel.players[0].n_d, n - 1);
     end();
 }
 

@@ -284,9 +284,10 @@ static int host_filter_set(const unsigned char *f)
     return i < HOST_FILTER_BYTES && !host_filter_any(f);
 }
 
-static int host_uid_fits(int uid, const unsigned char *f, unsigned int p)
+static int host_uid_fits(DuelAct *a, int uid, const unsigned char *f, unsigned int p)
 {
     HostRef r;
+    HostAsker old;
     int ok;
 
     if (!host_filter_set(f)) {
@@ -295,9 +296,11 @@ static int host_uid_fits(int uid, const unsigned char *f, unsigned int p)
     if (uid <= 1 || !host_find_uid(uid, &r)) {
         return 0;
     }
+    old = host_ask(a->uid, a);
     host_seen = 1;
     ok = host_filter(f, &r, p, 1);
     host_seen = 0;
+    host_asker = old;
     return ok;
 }
 
@@ -325,25 +328,25 @@ static int host_cause_ok(DuelAct *a, DuelAct *b, unsigned int p, const unsigned 
     case HOST_WHEN_DISCARDED:
     case HOST_WHEN_MILLED:
         c = &host_moves[a->uid];
-        return host_cause_fits(c, p, g) && host_uid_fits(c->uid, g + 66, p);
+        return host_cause_fits(c, p, g) && host_uid_fits(a, c->uid, g + 66, p);
     case HOST_WHEN_NORMAL_SUMMON:
     case HOST_WHEN_SUMMON:
         c = &host_comes[a->uid];
-        return host_cause_fits(c, p, g) && host_uid_fits(c->uid, g + 66, p);
+        return host_cause_fits(c, p, g) && host_uid_fits(a, c->uid, g + 66, p);
     case HOST_WHEN_THEY_SUMMON:
     case HOST_WHEN_THEY_TRY:
     case HOST_WHEN_WATCH_SUMMON:
-        return host_cause_fits(&host_comes[a->x.s_uid], p, g) && host_uid_fits(a->x.s_uid, g + 66, p);
+        return host_cause_fits(&host_comes[a->x.s_uid], p, g) && host_uid_fits(a, a->x.s_uid, g + 66, p);
     case HOST_WHEN_ATTACKED:
-        return host_uid_fits(a->idx & 0x1FF, g + 66, p);
+        return host_uid_fits(a, a->idx & 0x1FF, g + 66, p);
     case HOST_WHEN_THEY_ACTIVATE:
-        return b == 0 || host_uid_fits(b->uid, g + 66, p);
+        return b == 0 || host_uid_fits(a, b->uid, g + 66, p);
     case HOST_WHEN_SPELL:
-        return host_uid_fits((unsigned int)a->idx >> 16, g + 66, p);
+        return host_uid_fits(a, (unsigned int)a->idx >> 16, g + 66, p);
     case HOST_WHEN_TARGETED:
-        return (g[86] == 0 || (host_find_uid(a->idx & 0x1FF, &r) && (r.p == p) == (g[86] == 1))) && host_uid_fits(a->idx & 0x1FF, g + 66, p);
+        return (g[86] == 0 || (host_find_uid(a->idx & 0x1FF, &r) && (r.p == p) == (g[86] == 1))) && host_uid_fits(a, a->idx & 0x1FF, g + 66, p);
     case HOST_WHEN_DESTROYS:
-        return host_uid_fits(a->x.s_uid, g + 66, p);
+        return host_uid_fits(a, a->x.s_uid, g + 66, p);
     case HOST_WHEN_OTHER_DESTROYED:
     case HOST_WHEN_OTHER_SENT:
     case HOST_WHEN_OTHER_BANISHED:
@@ -355,7 +358,7 @@ static int host_cause_ok(DuelAct *a, DuelAct *b, unsigned int p, const unsigned 
             return 0;
         }
         side = (a->idx >> 9 & 1) == (int)p ? HOST_SIDE_SELF : HOST_SIDE_OPPONENT;
-        return (g[60] == HOST_SIDE_BOTH || g[60] == side) && host_uid_fits(uid, g + 66, p);
+        return (g[60] == HOST_SIDE_BOTH || g[60] == side) && host_uid_fits(a, uid, g + 66, p);
     case HOST_WHEN_PLAYER_DRAWS:
     case HOST_WHEN_PLAYER_GAINS:
     case HOST_WHEN_PLAYER_DAMAGED:

@@ -112,15 +112,18 @@ enum { HOST_LATER_NOT, HOST_LATER_END /* in the next End Phase */, HOST_LATER_ST
 #define HOST_STEP_IGNORE 1         /* a Special Summon that does not ask for the Summoning conditions: the monster is not properly Summoned */
 /* Byte 18 of a filter. */
 #define HOST_FILTER_MATERIAL 1     /* in the Graveyard or banished, where it went as a Fusion Material */
-/* Bits 1 and 2: a monster of the same LV line as the card itself (1), the chosen cards (2), the cards that paid (3). Bits 3 and 4: one that card
-   names in its text (0), the one of a higher Level (1), of a lower one (2). */
-#define HOST_FILTER_LINE(b) ((b) >> 1 & 3)
-#define HOST_FILTER_LINE_WAY(b) ((b) >> 3 & 3)
-#define HOST_FILTER_LAST 0x17
-/* The LV monsters that card id of the player names in its text, as card_id_remap_1a6c (card_groups.c) for those of the game. */
+/* Bits 1-3: the card is compared with another one, HOST_OF_SELF, _CHOSEN, _CULPRIT or _PAID (0 none). Bits 4 and 5: that one names it in its text (1), it names that one (2),
+   one of the two (3). Bits 6 and 7, and in byte 19 bits 0, 1 for the ATK and 2, 3 for the DEF: its Level is higher (1), lower (2), the same (3).
+   Byte 19 from bit 4: the same type, attribute, name, an archetype in common. Of several cards one has to be right in all of this. */
+#define HOST_LIKE(f) ((f)[18] >> 1 & 7)
+#define HOST_LIKE_NAMED(f) ((f)[18] >> 4 & 3)
+enum { HOST_LIKE_RACE = 16, HOST_LIKE_ATTRIBUTE = 32, HOST_LIKE_NAME = 64, HOST_LIKE_ARCHETYPE = 128 };
+#define HOST_NAMES_MAX 8
+/* The cards that card id of the player names in its text, at most HOST_NAMES_MAX. */
 int host_card_names(int id, int *out);
-/* The card of the player that names card id of the game and has a higher Level, 0 none. */
-int host_lv_next(int id);
+/* For the lists of the game (card_id_remap_1a6c in card_groups.c), which have room for two: the LV monsters among them, or for a card of the
+   game a card of the player that names it and has a higher Level. */
+int host_lv_names(int id, int *out);
 
 /* Byte 60 of an action. */
 enum { HOST_STEP_IF_DID = 1 /* only when the action before did something */, HOST_STEP_KEEP = 2 /* negated but not destroyed */,

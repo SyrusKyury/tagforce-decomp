@@ -11,7 +11,8 @@ const slots = new Map([["me.fox", 4], ["me.fluff", 119]]), archetypes = ["sky", 
 const FILTERS = [{}, { card: "monster", attribute: "wind", race: "reptile", level_min: 3, level_max: 7, material: true }, { card: "spell", spell: ["field", "counter", "quick-play"] },
   { monster: ["effect", "ritual"], atk_min: 1500, def_max: 0, face: "up", position: "defense" }, { archetype: "sea-lord", other: true }, { named: "me.fluff", face: "down" },
   { original: 4700, position: "attack" }, { named: "me.gone" }, { archetype: "sky", atk_max: 2450, def_min: 10, card: "trap" }, { race: "sea-serpent", attribute: "divine" },
-  { line: { of: "self", to: "up" } }, { line: { of: "chosen" }, card: "monster" }, { line: { of: "paid", to: "down" } }];
+  { like: { card: "self", named: "either", level: "higher" } }, { like: { card: "chosen", named: "by", atk: "lower" }, card: "monster" }, { like: { card: "paid", def: "equal", same: ["race", "attribute", "archetype"] } },
+  { like: { card: "culprit", named: "names", same: ["name"] }, card: "spell" }, { like: { card: "self", same: ["archetype", "name"] }, card: "trap" }];
 const COSTS = (n, i) => ({ kind: pick(Object.keys(W.COST_KINDS), n * 3 + 5 * i + 1), n: 1 + (n + i) % 4, up_to: (n + i) % 3 === 0, join: (n + i) % 2 ? "or" : "and", filter: pick(FILTERS, n + i) });
 const IFS = (n, i) => ({ join: (n + i) % 3 ? "and" : "or", ...pick([{ kind: "did", who: pick(Object.keys(W.DEED_WHO), n), what: pick([...Object.keys(W.DEEDS), ...Object.keys(W.POINTS)], n + i), when: pick(Object.keys(W.DEED_WHENS), n + i), cmp: n % 2 ? "at_most" : "at_least", n: n % 5, filter: pick(FILTERS, n) },
   { kind: "phase", side: pick(["self", "opponent", "both"], n), phases: pick([["battle"], ["draw", "end"], Object.keys(W.PHASES)], n) }, { kind: "compare", of: n % 2 ? "life" : "cards", cmp: pick(["more", "fewer", "equal"], n), from: ["hand", "spell_trap"], filter: pick(FILTERS, n + 5) },

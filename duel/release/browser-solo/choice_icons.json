@@ -346,6 +346,20 @@
  "of.card:paid": "card-discard",
  "attack_again": "swords-emblem",
  "swap_stats": "trade",
- "line:": "uncertainty",
- "line:*": "upgrade"
+ "like.card:": "uncertainty",
+ "like.card:self": "card-ace-spades",
+ "like.card:chosen": "check-mark",
+ "like.card:paid": "card-discard",
+ "like.named:": "uncertainty",
+ "like.named:by": "card-play",
+ "like.named:names": "card-pickup",
+ "like.named:either": "trade",
+ "like.card:culprit": "on-target",
+ "like.level:": "uncertainty",
+ "like.atk:": "uncertainty",
+ "like.def:": "uncertainty",
+ "higher": "upgrade",
+ "lower": "arrow-down",
+ "like.same:archetype": "linked-rings",
+ "like.same:name": "card-ace-spades"
 }

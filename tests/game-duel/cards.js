@@ -278,11 +278,11 @@ const more = [
   spell(0, prog("activate", [{ verb: "discard", side: "self", count: 3, up_to: true }])),
   spell(0, prog("activate", [{ verb: "banish", side: "opponent", from: ["monster", "graveyard"] }])),
   monster(1, 0, 4, prog("ignition", [{ verb: "send", side: "opponent", from: ["monster", "spell_trap"], count: 2, up_to: true, no_target: true }])),
-  // an LV line: up by itself, down with a Spell
-  { ...monster(1, 0, 3, prog("ignition", [{ verb: "summon", side: "self", from: ["hand", "deck"], filter: { line: { of: "self", to: "up" } }, ignore: true }], { cost: { kind: "send_self" } }),
-    prog("end_phase", [{ verb: "summon", side: "self", from: ["deck"], filter: { line: { of: "self", to: "up" } }, ignore: true }], { cost: { kind: "send_self" }, if: { kind: "did", what: "destroyed_monster" } })), id: "t.low", lv_names: ["t.high"] },
-  { ...monster(1, 3, 7), id: "t.high", lv_names: ["t.low"] },
-  spell(0, prog("activate", [{ verb: "send", side: "self" }, { verb: "summon", side: "self", from: ["graveyard", "deck"], filter: { line: { of: "chosen", to: "down" } } }])),
+  // cards that name each other: a level up, and down with a Spell
+  { ...monster(1, 0, 3, prog("ignition", [{ verb: "summon", side: "self", from: ["hand", "deck"], filter: { like: { card: "self", named: "either", level: "higher" } }, ignore: true }], { cost: { kind: "send_self" } }),
+    prog("end_phase", [{ verb: "summon", side: "self", from: ["deck"], filter: { like: { card: "self", named: "either", level: "higher" } }, ignore: true }], { cost: { kind: "send_self" }, if: { kind: "did", what: "destroyed_monster" } })), id: "t.low", archetypes: ["lv"], names: ["t.high"] },
+  { ...monster(1, 3, 7), id: "t.high", archetypes: ["lv"], names: ["t.low"] },
+  spell(0, prog("activate", [{ verb: "send", side: "self" }, { verb: "summon", side: "self", from: ["graveyard", "deck"], filter: { like: { card: "chosen", named: "either", level: "lower" } } }])),
   // what has happened
   monster(1, 0, 4, prog("ignition", [{ verb: "gain_lp", n: 100 }], { if: { kind: "did", what: "attacked" } }), prog("from_graveyard", [{ verb: "gain_lp", n: 10 }], { if: { kind: "did", what: "was_destroyed" } })),
   monster(1, 0, 4, prog("ignition", [{ verb: "gain_lp", n: 100 }], { if: { kind: "did", who: "self", what: "took_battle_damage", n: 200 }, ifs: [{ join: "or", kind: "did", who: "opponent", what: "special_summoned", when: "duel", n: 2, filter: { card: "monster", level_max: 4 } }] })),
@@ -306,12 +306,19 @@ const more = [
   monster(1, 0, 4, prog("always", [{ verb: "forbid", side: "both", forbid: ["special_summon", "attack"] }])),
   monster(1, 0, 4, prog("always", [{ verb: "disable", side: "both", from: ["monster"], filter: { other: true } }])),
   monster(1, 0, 4, prog("always", [{ verb: "attribute", attribute: "dark", side: "both", pick: "all" }, { verb: "level", n: 2, side: "opponent", pick: "all" }, { verb: "race", race: "zombie", pick: "self" }])),
+  // cards compared with another one
+  monster(1, 0, 4, prog("ignition", [{ verb: "summon", side: "self", from: ["deck"], filter: { like: { card: "paid", level: "lower", same: ["race"] } } }], { cost: { kind: "tribute", n: 1 } })),
+  { ...spell(0, prog("activate", [{ verb: "to_hand", side: "self", from: ["deck"], filter: { like: { card: "self", named: "by" } } }])), id: "t.finder", names: ["t.high", "t.sought", "5000"] },
+  { ...spell(0, prog("activate", [{ verb: "draw", n: 1 }])), id: "t.sought" },
+  monster(1, 0, 4, prog("always", [{ verb: "atk", n: 500, side: "self", pick: "all", filter: { other: true, like: { card: "self", same: ["attribute"] } } }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "destroy", side: "opponent", from: ["monster"], filter: { like: { card: "self", atk: "lower" } } }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "send", side: "self", from: ["hand"] }, { verb: "to_hand", side: "self", from: ["deck"], filter: { like: { card: "chosen", same: ["name"] } } }])),
 ];
-more.forEach(({ head, list, token, id, ability, lv_names, archetypes = [] }) => {
+more.forEach(({ head, list, token, id, ability, names, archetypes = [] }) => {
   const type = ["", "monster", "spell", "trap"][head[0]], subtype = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]];
   const scripts = list.map((r, i) => [r.summon ? W.SUMMONS[r.summon].file : "effect-" + "ab"[i] + ".lua",
     new TextEncoder().encode(W.build(r.summon ? W.normalizeSummon(r) : r.rules ? W.normalizeRules({ type }, r.rules) : W.normalize({ type, subtype, token, abilities: ["effect", ability] }, r)))]);
-  const card = { ...cards[0].card, id: id || "t." + cards.length, head, scripts, archetypes, ...(lv_names ? { lv_names } : {}), ...(token ? { token } : {}), ...(ability ? { ability } : {}) }, monsters = new Set(cards.map((c) => c.card.id));
+  const card = { ...cards[0].card, id: id || "t." + cards.length, head, scripts, archetypes, ...(names ? { names } : {}), ...(token ? { token } : {}), ...(ability ? { ability } : {}) }, monsters = new Set(cards.map((c) => c.card.id));
   const why = [GC.refusal(card, monsters), ...GC.effects(card).problems, ...GC.summoning(card, monsters).problems].filter(Boolean);
   if (why.length) { throw new Error(card.id + ": " + why.join()); }
   cards.push({ ...cards[0], slot: cards.length, card });

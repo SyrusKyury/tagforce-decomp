@@ -123,8 +123,12 @@ void duel_088B2F34(unsigned int p, int id, int arg)
     case 0x17F5:
         card_id_remap_1a6c(arg, names);
 #ifndef __MWERKS__
-        if (names[1] == 0) {
-            names[1] = host_lv_next(arg); /* a card of the player goes on with a line of the game */
+        if (names[1] == 0 && host_card_slot(arg) < 0) {
+            int more[2] = { 0 };
+
+            if (host_lv_names(arg, more) != 0 && more[0] != names[0]) {
+                names[1] = more[0]; /* a card of the player that goes on with a line of the game */
+            }
         }
 #endif
         break;

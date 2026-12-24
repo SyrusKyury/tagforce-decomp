@@ -51,7 +51,7 @@ void host_player_did(int what, unsigned int p, int n)
 }
 
 /* The card of d is what the filter says: as it is now, or as it is printed when it is nowhere any more (a Token). */
-static int host_deed_fits(const HostDeed *d, const unsigned char *f, unsigned int p)
+static int host_deed_fits(int uid, const HostDeed *d, const unsigned char *f, unsigned int p)
 {
     HostRef r;
     int ok;
@@ -67,7 +67,7 @@ static int host_deed_fits(const HostDeed *d, const unsigned char *f, unsigned in
         r.uid = d->uid;
     }
     host_seen = 1;
-    ok = host_filter(f, &r, p, 0);
+    ok = host_filter_of(uid, f, &r, p);
     host_seen = 0;
     return ok;
 }
@@ -87,7 +87,7 @@ static int host_deeds_of(DuelAct *a, unsigned int p, const unsigned char *c)
             continue;
         }
         if (d->what == c[6] && (c[1] == 3 ? d->uid == a->uid : c[1] == HOST_SIDE_BOTH || (d->p == (p & 1)) == (c[1] == HOST_SIDE_SELF)) &&
-            !((c[16 + 7] & 16) && d->uid == a->uid) && (c[1] == 3 || d->uid == 0 || host_deed_fits(d, c + 16, p))) {
+            !((c[16 + 7] & 16) && d->uid == a->uid) && (c[1] == 3 || d->uid == 0 || host_deed_fits(a->uid, d, c + 16, p))) {
             n += d->n;
         }
         if (c[7] == HOST_IN_STAY && c[1] == 3 && d->uid == a->uid && (d->what == HOST_DID_NORMAL_SUMMONED || d->what == HOST_DID_SPECIAL_SUMMONED)) {

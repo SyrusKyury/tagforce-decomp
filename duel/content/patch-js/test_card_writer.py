@@ -24,6 +24,18 @@ def call(expression, *args):
 
 @unittest.skipIf(NODE is None, "node is not installed")
 class CardWriterTests(unittest.TestCase):
+    def test_a_comparison_with_another_card_and_the_older_filter_for_lv_monsters(self):
+        step = {"verb": "summon", "side": "self", "from": ["deck"], "filter": {"like": {"card": "self", "named": "either", "level": "higher"}}}
+        text = call("w.build(w.normalizeProgram({type: 'monster'}, {program: 1, timing: 'ignition', do: [a[0]]}))", step)
+        self.assertIn('compared = { with = "this_card", named = "either", level = "higher" }', text)
+        self.assertEqual(call("w.parse(a[0]).do[0].filter", text), step["filter"])
+        older = text.replace('"like":{"card":"self","named":"either","level":"higher"}', '"line":{"of":"self","to":"up"}') \
+            .replace('compared = { with = "this_card", named = "either", level = "higher" }', 'level_line = { of = "this_card", next = "up" }')
+        self.assertEqual(call("w.build(w.parse(a[0]))", older), text)
+        # what the effect does not know cannot be compared
+        self.assertEqual(call("w.normalizeProgram({type: 'monster'}, {program: 1, timing: 'ignition', do: [a[0]]}).do[0].filter",
+                              {**step, "filter": {"like": {"card": "paid", "level": "lower"}}}), {})
+
     def test_every_combination_of_choices_loads_and_plays(self):
         with tempfile.TemporaryDirectory() as tmp:
             made = int(subprocess.run([NODE, str(HERE / "write_all.js"), tmp], check=True, capture_output=True, text=True).stdout)

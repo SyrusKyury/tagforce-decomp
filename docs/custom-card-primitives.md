@@ -68,12 +68,13 @@ that do the same.
 | P54 | Costs: return cards of the field to the hand or of the hand to the Deck; banish from the hand or the field | `Duel.SendtoHand`, `Duel.SendtoDeck`, `Duel.Remove` in a cost | `host_effect_use` | done |
 | P55 | Discard when the effect resolves; from banished to the Graveyard; put a Spell or Trap on the field; to another zone of the field | `Duel.DiscardHand`, `Duel.SSet`, `Duel.MoveToField`, `Duel.MoveSequence` | `HOST_VERB_DISCARD`, `HOST_VERB_PLACE`, `HOST_VERB_MOVE` | done |
 | P56 | Up to N cards; several targets; choosing on the field and in the hand without a list | `Duel.SelectTarget(..., min, max)`, `Duel.SelectMatchingCard` | `host_aim`, `host_pick_open`, byte 89 of an action | done |
-| P57 | LV lines: level up, level down, a card of a line of the game | code lists in each script | `host_line_fits`, `host_card_names`; [the lines](lv-monsters.md) | done |
+| P57 | Cards that name others in their text; level up and level down are made of this and P63 | code lists in each script | `host_names`, `host_card_names`; [related cards](related-cards.md) | done |
 | P58 | Only if something has happened: this card, a card of a player or a player did it, in this turn, the last one, since it was Summoned or in the duel, a number of times. Also: a phase, whose turn, more or fewer cards or life points than the opponent; several conditions with and / or | `Duel.AddCustomActivityCounter`, `Card.GetAttackedCount`, flags | `include/host_history.h`, `host_condition` | done |
 | P59 | Several costs together, or a choice between ways to pay; as many cards as the player wants; the top of the Deck, cards of the Deck, Graveyard to Deck, the card itself. Amounts from what paid, from the cards an action took, from a die | `Effect.SetCost` with any function, `SetLabel` | `host_pay_costs`; a card never pays twice (`host_match_all`) | done |
 | P60 | An effect that waits in the hand or the Graveyard for something to happen | `EFFECT_TYPE_FIELD` with `SetRange(LOCATION_HAND)` | `host_tell_piles` | done |
 | P61 | When it is attacked; attack once more; exchange ATK and DEF | `EVENT_BE_BATTLE_TARGET`, `Duel.ChainAttack`, `EFFECT_SWAP_AD` | `HOST_MOMENT_ATTACKED`, the attack flags of the zone | done |
 | P62 | As long as it is face-up: prohibitions for players, effects negated, Level, attribute and type changed | `EFFECT_CANNOT_*`, `EFFECT_DISABLE`, `EFFECT_CHANGE_*` with a range | `host_forbidden`, `host_held` | done |
+| P63 | Cards compared with another one: this card, the chosen ones, those that paid, the one the effect is about. Named by it or naming it; a higher, lower or equal Level, ATK, DEF; the same type, attribute, archetype, name | a function in each filter | `host_like_fits`; [related cards](related-cards.md#your-own-cards) | done |
 
 ## Scripts written by hand (P22)
 

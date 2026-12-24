@@ -34,7 +34,7 @@
   function value(v) { return Array.isArray(v) ? "[" + v.map(value).join(", ") + "]" : typeof v === "string" ? quoted(v) : String(v); }
 
   function toToml(card) {
-    var order = ["schema", "id", "name", "description", "type", "subtype", "race", "attribute", "level", "atk", "def", "abilities", "archetypes", "rarity", "copies", "lv_names", "filters", "token"];
+    var order = ["schema", "id", "name", "description", "type", "subtype", "race", "attribute", "level", "atk", "def", "abilities", "archetypes", "rarity", "copies", "names", "filters", "token"];
     var lines = order.filter(function (k) { return card[k] !== undefined; }).map(function (k) { return k + " = " + value(card[k]); });
     function table(head, t) {
       lines.push("", head);
@@ -271,7 +271,8 @@
    *          { kind: "compare", of: "cards" | "life", cmp: "more" | "fewer" | "equal", from, filter }
    *   ifs, costs   more of them, each with join: "and" | "or"; "and" binds more. A cost can have up_to: true, the player pays with 1 to n cards
    *   waits  "hand" | "graveyard": where the card is while it waits for one of the moments in WAITS
-   *   per can also be { paid: true }, { chosen: true } or { die: true }; a filter of an action line: { of: "self" | "chosen" | "paid", to: "up" | "down" }
+   *   per can also be { paid: true }, { chosen: true } or { die: true }; a filter like: { card: LIKE_CARDS, named: LIKE_NAMED, level, atk, def: LIKE_STATS, same: [LIKE_SAME] },
+   *   the card compared with another one the effect knows
    *   turn   whose, for the moments in TURNS; one_of: true, the player chooses one of the actions; chance { kind: CHANCES, min }
    *   step   { verb: VERBS, side, from: [zone], pick: PICKS, count, filter, n, per: { side, from, filter } or { counters: true }, rules: [key],
    *            mode: MODES, until: "field" | "next_turn", if_did, by: "opponent", top: n, place: PLACES, position: POSITIONS, dest: "opponent",
@@ -424,12 +425,20 @@
   /* The moments a card can also wait for in the hand or the Graveyard. */
   var WAITS = ["any_summon", "spell", "another_destroyed", "another_sent_to_graveyard", "another_banished", "another_attacks", "player_draws", "player_gains_lp", "player_damaged"];
   function waitsIn(card, timing) { return WAITS.indexOf(timing) < 0 || (card && card.token) ? [] : card && card.type !== "monster" ? ["graveyard"] : ["hand", "graveyard"]; }
-  var LINE_OF = { self: "This card", chosen: "The cards chosen before", paid: "The cards that paid the cost" }, LINE_TO = { up: "Level up: the next Level", down: "Level down: the Level before" };
+  // ---- a card compared with another one that the effect knows
+  var LIKE_CARDS = { self: "This card", chosen: "The cards chosen before", paid: "The cards that paid the cost", culprit: "The card it is about" };
+  var LIKE_NAMED = { by: "It is named in the text of that card", names: "Its text names that card", either: "One of the two names the other" };
+  var LIKE_STATS = { higher: "Higher", lower: "Lower", equal: "The same" }, LIKE_SAME = { race: "Type", attribute: "Attribute", archetype: "Archetype", name: "Name" };
+  /* Which cards the filters of an effect can be compared with. at: as for normalizeStep, nothing outside of an action */
+  function likesOf(timing, at) {
+    var active = timing !== "always" && timing !== "equipped", a = at || {};
+    return ["self", active && a.before && "chosen", active && a.paid && "paid", active && culpritOf(timing) && "culprit"].filter(Boolean);
+  }
 
   function whole(v, low, high, start) { var n = Math.round(Number(v)); return v !== "" && v !== null && Number.isFinite(n) ? Math.min(high, Math.max(low, n)) : start; }
   function some(list, allowed) { return allowed.filter(function (x) { return Array.isArray(list) && list.indexOf(x) >= 0; }); }
-  /* line: what an LV line can be of (LINE_OF), only for the cards of an action */
-  function normalizeFilter(f, only, line) {
+  /* like: the cards it can be compared with (likesOf) */
+  function normalizeFilter(f, only, like) {
     var out = {}, kind;
     if (!f) { f = {}; }
     kind = only || (CARD_TYPES[f.card] ? f.card : "");
@@ -450,7 +459,13 @@
     if (f.position === "attack" || f.position === "defense") { out.position = f.position; }
     if (f.other) { out.other = true; }
     if (f.material && (kind === "monster" || kind === "")) { out.material = true; }
-    if (f.line && line && line.indexOf(f.line.of) >= 0) { out.line = { of: f.line.of }; if (LINE_TO[f.line.to]) { out.line.to = f.line.to; } }
+    if (f.like && like && like.indexOf(f.like.card) >= 0) {
+      out.like = { card: f.like.card };
+      if (LIKE_NAMED[f.like.named]) { out.like.named = f.like.named; }
+      if (kind === "monster" || kind === "") { ["level", "atk", "def"].forEach(function (k) { if (LIKE_STATS[f.like[k]]) { out.like[k] = f.like[k]; } }); }
+      var same = some(f.like.same, kind === "monster" || kind === "" ? Object.keys(LIKE_SAME) : ["archetype", "name"]);
+      if (same.length) { out.like.same = same; }
+    }
     return out;
   }
 
@@ -562,7 +577,7 @@
     if (asks("from") && some(c.from, can.from).length) { out.from = some(c.from, can.from); }
     if (asks("how") && some(c.how, can.hows).length) { out.how = some(c.how, can.hows); }
     if (asks("card")) {
-      out.card = normalizeFilter(c.card, timing === "destroyed_battle" ? "monster" : "");
+      out.card = normalizeFilter(c.card, timing === "destroyed_battle" ? "monster" : "", ["self"]);
       delete out.card.other;
       if (!Object.keys(out.card).length) { delete out.card; }
     }
@@ -590,12 +605,12 @@
     if (timing === "equipped") { return ["each"]; }
     return [before && "chosen", (!card || card.type === "monster") && "self", culpritOf(timing) && "culprit"].filter(Boolean);
   }
-  function normalizeAbout(card, timing, c, before) {
+  function normalizeAbout(card, timing, c, before, at) {
     var out;
     if (!c || aboutCards(card, timing, before).indexOf(c.card) < 0) { return undefined; }
     out = { card: c.card };
     if (c.not) { out.not = true; }
-    out.filter = normalizeFilter(c.filter, c.card === "chosen" || (c.card === "culprit" && culpritOf(timing) === "card") ? "" : "monster");
+    out.filter = normalizeFilter(c.filter, c.card === "chosen" || (c.card === "culprit" && culpritOf(timing) === "card") ? "" : "monster", likesOf(timing, at || { before: before }).filter(function (k) { return k !== c.card; }));
     return out;
   }
   /* A condition; null when it is none. */
@@ -610,7 +625,7 @@
       if (i.kind === "count") {
         from = some(i.from, Object.keys(ZONES));
         out.from = from.length ? from : ["monster"];
-        out.filter = normalizeFilter(i.filter);
+        out.filter = normalizeFilter(i.filter, "", likesOf(timing));
       }
       return out;
     }
@@ -618,7 +633,7 @@
       var points = Boolean(POINTS[i.what]), what = points || DEEDS[i.what] ? i.what : "attacked", who = DEED_WHO[i.who] ? i.who : "this";
       if (points && who === "this") { who = "self"; }
       out = { kind: "did", who: who, what: what, when: DEED_WHENS[i.when] && (i.when !== "summoned" || who === "this") ? i.when : "turn", cmp: cmp, n: whole(i.n, 0, points ? 60000 : 60, points ? 1000 : 1) };
-      if (!points && who !== "this") { c = normalizeFilter(i.filter); if (Object.keys(c).length) { out.filter = c; } }
+      if (!points && who !== "this") { c = normalizeFilter(i.filter, "", likesOf(timing)); if (Object.keys(c).length) { out.filter = c; } }
       return out;
     }
     if (i.kind === "phase") {
@@ -630,7 +645,7 @@
       if (out.of === "cards") {
         from = some(i.from, Object.keys(ZONES));
         out.from = from.length ? from : ["monster"];
-        c = normalizeFilter(i.filter);
+        c = normalizeFilter(i.filter, "", likesOf(timing));
         if (Object.keys(c).length) { out.filter = c; }
       }
       return out;
@@ -641,7 +656,7 @@
     var kind = c && programCosts(card, timing, waits).indexOf(c.kind) >= 0 ? c.kind : "none", rule = COST_KINDS[kind], out = { kind: kind };
     if (kind === "none") { return null; }
     if (rule.amount) { out.n = whole(c.n, rule.amount.low, rule.amount.high, rule.amount.start); }
-    if (rule.filter) { out.filter = normalizeFilter(c.filter, kind === "tribute" ? "monster" : ""); if (c.up_to && out.n > 1) { out.up_to = true; } }
+    if (rule.filter) { out.filter = normalizeFilter(c.filter, kind === "tribute" ? "monster" : "", likesOf(timing)); if (c.up_to && out.n > 1) { out.up_to = true; } }
     return out;
   }
   /* The first of a list stays where a program without a list has it; the others follow with how they are joined to it. */
@@ -684,7 +699,7 @@
       if (out.n === 0 && verb !== "equip" && verb !== "hand_limit") { out.n = v.amount.start; }
     }
     if (s.until && lasts(timing, verb).indexOf(s.until) > 0) { out.until = s.until; }
-    if (s.only) { out.only = normalizeAbout(card, timing, s.only, at.before); }
+    if (s.only) { out.only = normalizeAbout(card, timing, s.only, at.before, at); }
     if (!out.only) { delete out.only; }
     if (active && s.if_did && !out.only) { out.if_did = true; }
     if (verb === "damage_rule") {
@@ -731,7 +746,7 @@
         else if (pick === "choose" && s.by === "opponent" && verb !== "summon") { out.by = "opponent"; }
         if (at.first && active && s.no_target && canTarget(out)) { out.no_target = true; }
         if (out.from.indexOf("deck") >= 0 && whole(s.top, 0, 20, 0) > 0) { out.top = whole(s.top, 0, 20, 0); }
-        out.filter = normalizeFilter(s.filter, v.monsters || (out.from.length === 1 && out.from[0] === "monster") ? "monster" : "", active ? [(!card || card.type === "monster") && "self", at.before && "chosen", at.paid && "paid"] : []);
+        out.filter = normalizeFilter(s.filter, v.monsters || (out.from.length === 1 && out.from[0] === "monster") ? "monster" : "", likesOf(timing, at));
       }
     }
     if (verb === "union") {                        // the choice is always the same: one of your face-up monsters
@@ -739,13 +754,13 @@
       delete out.by; delete out.no_target; delete out.up_to;
     }
     if (verb === "immune") {
-      out.against = { side: s.against && SIDES[s.against.side] ? s.against.side : "opponent", filter: normalizeFilter(s.against && s.against.filter) };
+      out.against = { side: s.against && SIDES[s.against.side] ? s.against.side : "opponent", filter: normalizeFilter(s.against && s.against.filter, "", ["self"]) };
       delete out.against.filter.other;
     }
     if (verb === "place" && s.face_up) { out.face_up = true; }
     if (verb === "summon" && s.ignore) { out.ignore = true; }
     if (verb === "fusion") {
-      var among = some(s.from, FUSION_ZONES), which = normalizeFilter(s.filter, "monster");
+      var among = some(s.from, FUSION_ZONES), which = normalizeFilter(s.filter, "monster", likesOf(timing, at));
       ["face", "position", "other", "material", "monster"].forEach(function (k) { delete which[k]; });
       if (among.length && among.join() !== FUSION_FROM.join()) { out.from = among; }
       if (s.consume && FUSED[s.consume]) { out.consume = s.consume; }
@@ -765,7 +780,7 @@
     else if (v.per && s.per && s.per.die && at.die && active) { out.per = { die: true }; }
     else if (v.per && s.per && !s.per.paid && !s.per.chosen && !s.per.die) {
       var from = some(s.per.from, Object.keys(ZONES));
-      out.per = { side: SIDES[s.per.side] ? s.per.side : "self", from: from.length ? from : ["graveyard"], filter: normalizeFilter(s.per.filter) };
+      out.per = { side: SIDES[s.per.side] ? s.per.side : "self", from: from.length ? from : ["graveyard"], filter: normalizeFilter(s.per.filter, "", likesOf(timing, at)) };
     }
     return out;
   }
@@ -785,9 +800,9 @@
     if (one) { out.one_of = true; out.do.forEach(function (x) { delete x.if_did; }); }
     delete out.do[0].if_did;
     if (!passive && LIMITS[r.limit]) { out.limit = r.limit; }
-    if (out.timing === "other_destroyed") { out.which = normalizeFilter(r.which, "monster"); }
+    if (out.timing === "other_destroyed") { out.which = normalizeFilter(r.which, "monster", ["self"]); }
     else if (WHICH[out.timing] !== undefined) {
-      c = normalizeFilter(r.which, WHICH[out.timing]);
+      c = normalizeFilter(r.which, WHICH[out.timing], ["self"]);
       if (Object.keys(c).length) { out.which = c; }
     }
     c = normalizeCause(out.timing, r.cause);
@@ -864,6 +879,18 @@
   }
 
   // ---- in words, as a card would say it
+  function likeWords(l, many) {
+    var to = { self: "this card", chosen: "the chosen card", paid: "the card that paid the cost", culprit: "the card it is about" }[l.card], words = [];
+    var names = { race: "Type", attribute: "Attribute", archetype: "archetype", name: "name" };
+    ["level", "atk", "def"].forEach(function (k) {
+      var stat = k === "level" ? "Level" : k.toUpperCase();
+      if (l[k]) { words.push(l[k] === "equal" ? "the same " + stat + " as" : (l[k] === "higher" ? "a higher " : "a lower ") + stat + " than"); }
+    });
+    if (l.same) { words.push("the same " + l.same.map(function (k) { return names[k]; }).join(" and ") + " as"); }
+    words = words.length ? ["with " + words.join(" and ") + " " + to] : [];
+    if (l.named) { words.unshift({ by: "named in the text of " + to, names: "whose text names " + to, either: "that " + (many ? "name " : "names ") + to + " or " + (many ? "are" : "is") + " named by it" }[l.named] + (words.length ? "," : "")); }
+    return words;
+  }
   function filterWords(f, many, zone) {
     var words = [], s = many ? "s" : "";
     f = f || {};
@@ -887,10 +914,7 @@
     if (f.def_min) { words.push("with " + f.def_min + " or more DEF"); }
     if (f.def_max !== undefined) { words.push("with " + f.def_max + " or less DEF"); }
     if (f.material) { words.push("used as Fusion Material"); }
-    if (f.line) {
-      var whose = { self: "this card", chosen: "the chosen card", paid: "the card that paid" }[f.line.of];
-      words.push(f.line.to === "up" ? "that is the next Level of " + whose : f.line.to === "down" ? "that is the Level before " + whose : "named in the text of " + whose);
-    }
+    if (f.like) { words = words.concat(likeWords(f.like, many)); }
     return words.join(" ");
   }
   function placeWords(side, from) {
@@ -1106,7 +1130,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
   function luaFilter(f) {
     f = f || {};
     return { type: f.card, kinds: f.monster && oneOrMore(f.monster), icons: f.spell && oneOrMore(f.spell), race: f.race, attribute: f.attribute, level_min: f.level_min, level_max: f.level_max,
-      atk_min: f.atk_min, atk_max: f.atk_max, def_min: f.def_min, def_max: f.def_max, archetype: f.archetype, named: f.named, original: f.original, face: f.face, position: f.position, other: f.other, used_as_fusion_material: f.material, level_line: f.line && { of: LUA_PICKS[f.line.of], next: f.line.to } };
+      atk_min: f.atk_min, atk_max: f.atk_max, def_min: f.def_min, def_max: f.def_max, archetype: f.archetype, named: f.named, original: f.original, face: f.face, position: f.position, other: f.other, used_as_fusion_material: f.material, compared: f.like && { with: LUA_PICKS[f.like.card], named: f.like.named && { by: "in_its_text", names: "names_it", either: "either" }[f.like.named], level: f.like.level, atk: f.like.atk, def: f.like.def, same: f.like.same && oneOrMore(f.like.same) } };
   }
   function luaOf(s) {
     var stat = s.of.stat ? LUA_STATS[s.of.stat] || s.of.stat : "life_points";
@@ -1344,13 +1368,19 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
   function parse(text) {
     if (text.slice(0, MARK.length) !== MARK) { return null; }
     try {
-      var r = JSON.parse(text.slice(MARK.length, text.indexOf("\n")));
+      var line = text.slice(MARK.length, text.indexOf("\n")), r, old = / level_line = /.test(text);
+      if (old) {                                           // 24 December 2026: a filter only for LV monsters
+        line = line.replace(/"line":\{"of":"(\w+)"(?:,"to":"(up|down)")?\}/g, function (_all, card, to) {
+          return JSON.stringify({ like: { card: card, named: to ? "either" : "by", level: to && (to === "up" ? "higher" : "lower") } }).slice(1, -1); });
+      }
+      r = JSON.parse(line);
+      if (old) { return r; }
       // before 23 December 2026 such an effect was only its first line, a sentence and an empty table
       return build(r) === text || (r.program && /^[^\n]*\n-- [^\n]*\nreturn Effect\.game \{\}\n$/.test(text)) ? r : null;
     } catch (e) { return null; }                          // not ours, or changed by hand: it is shown as a script
   }
 
-  var api = { DEEDS: DEEDS, POINTS: POINTS, DEED_WHENS: DEED_WHENS, DEED_WHO: DEED_WHO, PHASES: PHASES, COMPARES: COMPARES, CLAUSES: CLAUSES, WAITS: WAITS, waitsIn: waitsIn, LINE_OF: LINE_OF, LINE_TO: LINE_TO, ifsOf: ifsOf, costsOf: costsOf, waysOf: waysOf, wayQuestion: wayQuestion, ifWords: ifWords, paysCards: paysCards, MOVES: MOVES, causeWords: causeWords, WHYS: WHYS, HOWS: HOWS, causeOf: causeOf, WHICH: WHICH, WATCHES: WATCHES, culpritName: culpritName, LATERS: LATERS, canWait: canWait, fusionBefore: fusionBefore, FUSION_FROM: FUSION_FROM, FUSION_ZONES: FUSION_ZONES, FUSED: FUSED, TURNS: TURNS, PLACES: PLACES, POSITIONS: POSITIONS, FORBIDS: FORBIDS, lasts: lasts, programCosts: programCosts, CLASSES: CLASSES, classOf: classOf, rulesFor: rulesFor, aboutCards: aboutCards, VERB_GROUPS: VERB_GROUPS, DAMAGE_CHANGES: DAMAGE_CHANGES, DAMAGE_KINDS: DAMAGE_KINDS, LIMITS: LIMITS, INSTEAD_BY: INSTEAD_BY, ofCards: ofCards, statsFor: statsFor, ofAmount: ofAmount, canTarget: canTarget, choosesCards: choosesCards, OF_CARDS: OF_CARDS, STATS: STATS, selfCost: selfCost, GAME_TOKENS: GAME_TOKENS, stepQuestion: stepQuestion, effectQuestion: effectQuestion, GENRES: GENRES, suggestFilters: suggestFilters, PROGRAM_STEPS: PROGRAM_STEPS, CHANCES: CHANCES, MODES: MODES, VERBS: VERBS, ZONES: ZONES, SIDES: SIDES, PICKS: PICKS, COST_KINDS: COST_KINDS, MONSTER_KINDS: MONSTER_KINDS, SPELL_KINDS: SPELL_KINDS,
+  var api = { DEEDS: DEEDS, POINTS: POINTS, DEED_WHENS: DEED_WHENS, DEED_WHO: DEED_WHO, PHASES: PHASES, COMPARES: COMPARES, CLAUSES: CLAUSES, WAITS: WAITS, waitsIn: waitsIn, LIKE_CARDS: LIKE_CARDS, LIKE_NAMED: LIKE_NAMED, LIKE_STATS: LIKE_STATS, LIKE_SAME: LIKE_SAME, likesOf: likesOf, ifsOf: ifsOf, costsOf: costsOf, waysOf: waysOf, wayQuestion: wayQuestion, ifWords: ifWords, paysCards: paysCards, MOVES: MOVES, causeWords: causeWords, WHYS: WHYS, HOWS: HOWS, causeOf: causeOf, WHICH: WHICH, WATCHES: WATCHES, culpritName: culpritName, LATERS: LATERS, canWait: canWait, fusionBefore: fusionBefore, FUSION_FROM: FUSION_FROM, FUSION_ZONES: FUSION_ZONES, FUSED: FUSED, TURNS: TURNS, PLACES: PLACES, POSITIONS: POSITIONS, FORBIDS: FORBIDS, lasts: lasts, programCosts: programCosts, CLASSES: CLASSES, classOf: classOf, rulesFor: rulesFor, aboutCards: aboutCards, VERB_GROUPS: VERB_GROUPS, DAMAGE_CHANGES: DAMAGE_CHANGES, DAMAGE_KINDS: DAMAGE_KINDS, LIMITS: LIMITS, INSTEAD_BY: INSTEAD_BY, ofCards: ofCards, statsFor: statsFor, ofAmount: ofAmount, canTarget: canTarget, choosesCards: choosesCards, OF_CARDS: OF_CARDS, STATS: STATS, selfCost: selfCost, GAME_TOKENS: GAME_TOKENS, stepQuestion: stepQuestion, effectQuestion: effectQuestion, GENRES: GENRES, suggestFilters: suggestFilters, PROGRAM_STEPS: PROGRAM_STEPS, CHANCES: CHANCES, MODES: MODES, VERBS: VERBS, ZONES: ZONES, SIDES: SIDES, PICKS: PICKS, COST_KINDS: COST_KINDS, MONSTER_KINDS: MONSTER_KINDS, SPELL_KINDS: SPELL_KINDS,
     CARD_TYPES: CARD_TYPES, programVerbs: programVerbs, picksFor: picksFor, normalizeFilter: normalizeFilter, normalizeProgram: normalizeProgram, upgrade: upgrade, compact: compact, filterWords: filterWords, describe: describe, toToml: toToml, slug: slug, timings: timings, actions: actions, counts: counts, costs: costs, canBeOptional: canBeOptional,
     RULES: RULES, RULES_FILE: RULES_FILE, normalizeRules: normalizeRules, rulesOf: rulesOf, RARITIES: RARITIES, COPIES: COPIES, nameInk: nameInk,
     normalize: normalize, build: build, parse: parse, normalizeSummon: normalizeSummon, archetype: archetype, archetypeLabel: archetypeLabel, archetypesOf: archetypesOf, ARCHETYPES: ARCHETYPES, FAMILIES: FAMILIES.map(archetype), SUMMONS: SUMMONS, MATERIAL_ZONES: MATERIAL_ZONES, CONSUMES: CONSUMES, SUMMON_WHENS: SUMMON_WHENS, MATERIALS_MAX: MATERIALS_MAX };

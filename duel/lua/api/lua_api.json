@@ -302,8 +302,10 @@
   "turn_phase": {"text": "Phases of a turn", "items": {"draw": "Draw Phase", "standby": "Standby Phase", "main_1": "Main Phase 1", "battle": "Battle Phase", "main_2": "Main Phase 2", "end": "End Phase"}},
   "compared": {"text": "What is compared", "items": {"cards": "", "life_points": ""}},
   "comparison": {"text": "You against your opponent", "items": {"more": "", "fewer": "", "equal": ""}},
-  "line_of": {"text": "Whose LV line", "items": {"this_card": "", "chosen_cards": "The cards the action before chose", "paid_cards": "The cards that paid the cost"}},
-  "line_next": {"text": "Which way", "items": {"up": "The one of a higher Level", "down": "The one of a lower Level"}},
+  "compared_with": {"text": "The other card", "items": {"this_card": "The card itself", "event_card": "The card the effect is about, where its moment has one", "chosen_cards": "The cards the action before chose: one of them has to fit", "paid_cards": "The cards that paid the cost: one of them has to fit"}},
+  "names_card": {"text": "Which one names the other", "items": {"in_its_text": "The other card names it", "names_it": "It names the other card", "either": "One of the two names the other"}},
+  "stat_against": {"text": "Its number against that of the other card", "items": {"higher": "", "lower": "", "equal": ""}},
+  "shared": {"text": "What both have", "items": {"race": "The same type", "attribute": "", "name": "", "archetype": "One archetype in common"}},
   "waits_in": {"text": "Where the card is while it waits", "items": {"hand": "Only monsters", "graveyard": ""}},
   "chooser": {"text": "", "items": {"self": "", "opponent": ""}}
  },
@@ -344,7 +346,7 @@
    {"name": "face", "type": "choice", "text": "Face-up or face-down.", "values": "face"},
    {"name": "position", "type": "choice", "text": "Battle position.", "values": "position"},
    {"name": "other", "type": "boolean", "text": "`true`: not this card itself.", "default": "false"},
-   {"name": "level_line", "type": "table", "table": "game line", "text": "A monster of the same LV line as a card, for the cards an action takes."},
+   {"name": "compared", "type": "table", "table": "game comparison", "text": "What it is compared with another card the effect knows."},
    {"name": "used_as_fusion_material", "type": "boolean", "text": "Only cards in the Graveyard or banished that went there for a Fusion Summon.", "default": "false"},
    {"name": "def_min", "type": "integer", "text": "At least this DEF.", "min": 0, "max": 10000},
    {"name": "def_max", "type": "integer", "text": "At most this DEF.", "min": 0, "max": 10000},
@@ -375,7 +377,7 @@
    {"name": "face", "type": "choice", "text": "Face-up or face-down.", "values": "face"},
    {"name": "position", "type": "choice", "text": "Battle position.", "values": "position"},
    {"name": "other", "type": "boolean", "text": "`true`: not this card itself.", "default": "false"},
-   {"name": "level_line", "type": "table", "table": "game line", "text": "A monster of the same LV line as a card, for the cards an action takes."},
+   {"name": "compared", "type": "table", "table": "game comparison", "text": "What it is compared with another card the effect knows."},
    {"name": "used_as_fusion_material", "type": "boolean", "text": "Only cards in the Graveyard or banished that went there for a Fusion Summon.", "default": "false"},
    {"name": "def_min", "type": "integer", "text": "At least this DEF.", "min": 0, "max": 10000},
    {"name": "def_max", "type": "integer", "text": "At most this DEF.", "min": 0, "max": 10000},
@@ -404,7 +406,7 @@
    {"name": "face", "type": "choice", "text": "Face-up or face-down.", "values": "face"},
    {"name": "position", "type": "choice", "text": "Battle position.", "values": "position"},
    {"name": "other", "type": "boolean", "text": "`true`: not this card itself.", "default": "false"},
-   {"name": "level_line", "type": "table", "table": "game line", "text": "A monster of the same LV line as a card, for the cards an action takes."},
+   {"name": "compared", "type": "table", "table": "game comparison", "text": "What it is compared with another card the effect knows."},
    {"name": "used_as_fusion_material", "type": "boolean", "text": "Only cards in the Graveyard or banished that went there for a Fusion Summon.", "default": "false"},
    {"name": "def_min", "type": "integer", "text": "At least this DEF.", "min": 0, "max": 10000},
    {"name": "def_max", "type": "integer", "text": "At most this DEF.", "min": 0, "max": 10000},
@@ -440,7 +442,7 @@
    {"name": "face", "type": "choice", "text": "Face-up or face-down.", "values": "face"},
    {"name": "position", "type": "choice", "text": "Battle position.", "values": "position"},
    {"name": "other", "type": "boolean", "text": "`true`: not this card itself.", "default": "false"},
-   {"name": "level_line", "type": "table", "table": "game line", "text": "A monster of the same LV line as a card, for the cards an action takes."},
+   {"name": "compared", "type": "table", "table": "game comparison", "text": "What it is compared with another card the effect knows."},
    {"name": "used_as_fusion_material", "type": "boolean", "text": "Only cards in the Graveyard or banished that went there for a Fusion Summon.", "default": "false"},
    {"name": "def_min", "type": "integer", "text": "At least this DEF.", "min": 0, "max": 10000},
    {"name": "def_max", "type": "integer", "text": "At most this DEF.", "min": 0, "max": 10000},
@@ -448,9 +450,13 @@
    {"name": "icons", "type": "choice", "text": "Only Spells and Traps with this icon: one, or a list.", "values": "icon"},
    {"name": "original", "type": "integer", "text": "A card of the original game, by its number.", "min": 4000, "max": 6957}
   ],
-  "game line": [
-   {"name": "of", "type": "choice", "text": "Whose line.", "values": "line_of", "required": true},
-   {"name": "next", "type": "choice", "text": "Without it, the monsters its text names.", "values": "line_next"}
+  "game comparison": [
+   {"name": "with", "type": "choice", "text": "Which other card.", "values": "compared_with", "required": true},
+   {"name": "named", "type": "choice", "text": "One names the other in its text. The cards a card names are a list of the card.", "values": "names_card"},
+   {"name": "level", "type": "choice", "text": "Its Level.", "values": "stat_against"},
+   {"name": "atk", "type": "choice", "text": "Its ATK.", "values": "stat_against"},
+   {"name": "def", "type": "choice", "text": "Its DEF.", "values": "stat_against"},
+   {"name": "same", "type": "choice|array", "text": "What both have.", "values": "shared"}
   ],
   "game condition": [
    {"name": "happened", "type": "choice", "text": "Something has happened. With `who`, `during`, `which` and `at_least` or `at_most`; `at_most = 0` is never.", "values": "deed"},
@@ -530,7 +536,7 @@
    "examples": [
     {
      "card": "monster",
-     "lua": "-- In the End Phase, if it destroyed a monster by battle this turn: send it to the Graveyard; Special Summon the next Level.\nreturn Effect.game {\n    when = \"end_phase\",\n    turn = \"both\",\n    optional = true,\n    condition = { happened = \"destroyed_monster\", who = \"this_card\" },\n    cost = { send_this_card = true },\n    actions = {\n        Action.special_summon {\n            cards = { controller = \"self\", zone = { \"hand\", \"deck\" }, level_line = { of = \"this_card\", next = \"up\" } },\n            ignore_conditions = true\n        }\n    }\n}"
+     "lua": "-- In the End Phase, if it destroyed a monster by battle this turn: send it to the Graveyard; Special Summon the monster of a higher Level it names.\nreturn Effect.game {\n    when = \"end_phase\",\n    turn = \"both\",\n    optional = true,\n    condition = { happened = \"destroyed_monster\", who = \"this_card\" },\n    cost = { send_this_card = true },\n    actions = {\n        Action.special_summon {\n            cards = { controller = \"self\", zone = { \"hand\", \"deck\" }, compared = { with = \"this_card\", named = \"in_its_text\", level = \"higher\" } },\n            ignore_conditions = true\n        }\n    }\n}"
     },
     {
      "card": "monster",

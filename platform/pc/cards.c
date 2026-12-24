@@ -93,7 +93,8 @@ static int block_ok(u32 off, u32 bytes, u32 size)
 
 static int filter_ok(const u8 *f)
 {
-    return f[0] <= 63 && f[1] <= 7 && f[2] <= 24 && f[3] < 128 && f[4] <= 12 && f[5] <= 12 && f[6] <= ARCHETYPES && f[18] <= HOST_FILTER_LAST && f[19] == 0
+    return f[0] <= 63 && f[1] <= 7 && f[2] <= 24 && f[3] < 128 && f[4] <= 12 && f[5] <= 12 && f[6] <= ARCHETYPES 
+        && (HOST_LIKE(f) == 0 ? f[18] <= 1 && f[19] == 0 : (1 << HOST_LIKE(f) & (1 << HOST_OF_SELF | 1 << HOST_OF_CHOSEN | 1 << HOST_OF_CULPRIT | 1 << HOST_OF_PAID)) != 0)
         && (rd16(f + 16) <= HOST_CARDS_MAX || (rd16(f + 16) >= FIRST_ID && rd16(f + 16) < GAME_ID_END) || rd16(f + 16) == 0xFFFF);
 }
 
@@ -392,6 +393,20 @@ static int named_ok(int n)             /* a card of the player (slot + 1) or of 
     return n <= HOST_CARDS_MAX || (n >= FIRST_ID && n < GAME_ID_END);
 }
 
+/* The cards the text of a card names: how many at 110, a quarter of where they are at 126. */
+static int names_ok(const u8 *r, u32 size)
+{
+    int n = rd16(r + 110), k;
+    u32 at = rd16(r + 126) * 4;
+
+    if (n > HOST_NAMES_MAX || (n != 0 && !block_ok(at, 2 * n, size)))
+        return 0;
+    for (k = 0; k < n; k++)
+        if (!named_ok(rd16(file + at + 2 * k)))
+            return 0;
+    return 1;
+}
+
 /* The part of a record about the kind of the card and its Summons. */
 static int summoning_ok(const u8 *r)
 {
@@ -399,7 +414,7 @@ static int summoning_ok(const u8 *r)
 
     if (r[56] > HOST_CARD_TRAP || r[57] > 6 || (r[58] > (HOST_NO_NORMAL | HOST_RESTRICTED) && r[58] != HOST_IS_TOKEN) || r[59] > HOST_WAY_EXTRA || r[60] > HOST_CONSUME_DECK
         || r[61] > MATERIALS_MAX || (r[59] != HOST_WAY_NONE && (r[60] == 0 || (r[61] == 0 && r[62] == 0)))
-        || r[63] > 4 || r[108] > 3 || r[109] > HOST_CLASS_UNION || !named_ok(rd16(r + 110)) || !named_ok(rd16(r + 126)) || (r[109] != 0 && r[56] != HOST_CARD_MAIN) || rd32(r + 116) >> HOST_RULES != 0
+        || r[63] > 4 || r[108] > 3 || r[109] > HOST_CLASS_UNION || (r[109] != 0 && r[56] != HOST_CARD_MAIN) || rd32(r + 116) >> HOST_RULES != 0
         || (r[56] == HOST_CARD_TRAP && (rd32(r + 116) & ~(1u << HOST_RULE_FROM_HAND | 1u << HOST_RULE_SET_TURN)) != 0)
         || r[62] > HOST_WAY_TOON_WORLD || (r[62] != 0 && r[59] != HOST_WAY_HAND))
         return 0;
@@ -424,7 +439,7 @@ static const char *problem(u32 size)
 
     if (size < HEADER_BYTES || memcmp(file, "TFGC", 4) != 0)
         return "not a card file";
-    if (rd32(file + 4) != 24)
+    if (rd32(file + 4) != 25)
         return "made for another version";
     n = rd32(file + 8);
     if (n < 1 || n > HOST_CARDS_MAX || size < HEADER_BYTES + n * RECORD_BYTES + 4 * ARCHETYPES)
@@ -439,7 +454,7 @@ static const char *problem(u32 size)
 
         if (r[0] >= HOST_CARDS_MAX || used[r[0]]++)
             return "wrong slot";
-        if (!summoning_ok(r) || rd16(r + 4) > 0x1FF || rd16(r + 6) > 0x1FF)
+        if (!summoning_ok(r) || !names_ok(r, size) || rd16(r + 4) > 0x1FF || rd16(r + 6) > 0x1FF)
             return "wrong values";
         if (!text_ok(rd32(r + 8), size) || !text_ok(rd32(r + 12), size))
             return "wrong text";
@@ -822,8 +837,8 @@ int host_card_names(int id, int *out)
 {
     int slot = host_card_slot(id), k, n = 0;
 
-    for (k = 0; slot >= 0 && k < 2; k++) {
-        int other = rd16(record_of_slot[slot] + (k ? 126 : 110));
+    for (k = 0; slot >= 0 && k < rd16(record_of_slot[slot] + 110); k++) {
+        int other = rd16(file + rd16(record_of_slot[slot] + 126) * 4 + 2 * k);
 
         if (other != 0 && other <= HOST_CARDS_MAX)
             other = host_card_number(other - 1);
@@ -833,17 +848,26 @@ int host_card_names(int id, int *out)
     return n;
 }
 
-int host_lv_next(int id)
+int host_lv_names(int id, int *out)
 {
-    int slot, n, k, out[2];
+    int slot, n, k, found = 0, names[HOST_NAMES_MAX];
 
-    for (slot = 0; id > 0 && host_card_slot(id) < 0 && slot < HOST_CARDS_MAX; slot++) {
+    if (host_card_slot(id) >= 0) {
+        n = host_card_names(id, names);
+        for (k = 0; k < n && found < 2; k++)
+            if (card_is_in_group_198c(names[k]))
+                out[found++] = names[k];
+        return found;
+    }
+    for (slot = 0; id > 0 && slot < HOST_CARDS_MAX; slot++) {
         int card = host_card_number(slot);
 
-        n = card != 0 ? host_card_names(card, out) : 0;
+        n = card != 0 && card_is_in_group_198c(card) ? host_card_names(card, names) : 0;
         for (k = 0; k < n; k++)
-            if (out[k] == id && card_get_level(card) > card_get_level(id))
-                return card;
+            if (names[k] == id && card_get_level(card) > card_get_level(id)) {
+                out[0] = card;
+                return 1;
+            }
     }
     return 0;
 }

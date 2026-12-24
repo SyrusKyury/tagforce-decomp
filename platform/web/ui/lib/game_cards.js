@@ -2,7 +2,7 @@
 // keeps the installed patches in the browser (OPFS, folder tagforce-cards). pre.js hands the file to the game when it starts.
 //
 // The file (little endian; every offset is from its start, pictures at multiples of 16):
-//   "TFGC", version 24, number of cards, offset of the small pictures
+//   "TFGC", version 25, number of cards, offset of the small pictures
 //   per card, 128 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
 //   offsets of the name and the text (UTF-16, ended by 0), of the illustration (GIM) and of the medium picture, and four effects (two words
 //   each: the offset of its program, see "effects" below, or 0 and the number of the card of the game whose effect it uses)
@@ -12,8 +12,8 @@
 //   2 only the opponent has monsters), rarity; then 5 materials of 8 bytes: places (1 hand, 2 field, 4 Graveyard), attribute,
 //   race, lowest and highest level, number of an archetype, then one card (u16): slot + 1, or the number of a card of the game (each 0 = any)
 //   at 104: the archetypes of the card (u32, bit number - 1). Only those that a material or an effect asks for have a number, 1 to 32
-//   at 108: how many copies fewer than 3 a deck can have, kind of monster (1 Toon, 2 Spirit, 3 Union), u16 an LV monster its text names (slot + 1 or a number of
-  //   the game; another one at 126)
+//   at 108: how many copies fewer than 3 a deck can have, kind of monster (1 Toon, 2 Spirit, 3 Union), u16 how many cards its text names, at 126
+  //   a quarter of where they are (u16 each, slot + 1 or a number of the game)
 //   at 120: the filters of the deck editor, 3 u16 as in CARD_Genre.bin (TFWriter.GENRES), and 0
 //   at 112: the families of the game it belongs to (u32, bits in the order of TFWriter.FAMILIES), also those nothing asks for
 //   at 116: its rules (u32, bits in the order of TFWriter.RULES)
@@ -30,7 +30,7 @@ if (typeof module !== 'undefined' && module.exports) {
   if (!globalThis.TFCompile) require('../../../../duel/content/compile-js/compile_catalog.js');
 }
 const GC = (() => {
-  const VERSION = 24, RECORD = 128, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
+  const VERSION = 25, RECORD = 128, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
 
   // ---- which cards can enter, and why not. monsters: the ids that a material can name
   function refusal(c, monsters = new Set()) {
@@ -38,7 +38,7 @@ const GC = (() => {
     if (c.head[0] !== 1) return effects(c).programs.length || effects(c).like || (effects(c).rules && c.head[0] === 2 && c.head[1] === 2) ? null : 'its effect cannot run in the game' + (effects(c).problems.length ? ': ' + effects(c).problems[0] : '');
     const way = summoning(c, monsters);
     if (c.head[5] & 2 && !way.materials.length) return 'a Fusion Monster needs its materials' + (way.problems.length ? ': ' + way.problems[0] : '');
-    if (!(c.head[5] & 6) && c.head[6] & 2 && !way.way && !(c.lv_names || []).length) return 'it could never be Summoned' + (way.problems.length ? ': ' + way.problems[0] : ', it has no way of its own');
+    if (!(c.head[5] & 6) && c.head[6] & 2 && !way.way && !(c.names || []).length) return 'it could never be Summoned' + (way.problems.length ? ': ' + way.problems[0] : ', it has no way of its own');
     return null;
   }
 
@@ -106,7 +106,8 @@ const GC = (() => {
   const ZONE = { monster: 1, spell_trap: 2, hand: 4, deck: 8, graveyard: 16, banished: 32, extra: 64, counters: 128 };
   const COST = { life: 1, discard: 2, tribute_self: 3, tribute: 4, banish_grave: 5, send_field: 6, counters: 7, half_life: 8, to_hand: 9, to_deck: 10, banish_hand: 11, banish_field: 12, mill: 13, send_deck: 14, grave_to_deck: 15, banish_self: 16, self_to_hand: 17, send_self: 18 };
   const PER = { counters: 128, paid: 129, chosen: 130, die: 131 }, IF = { count: 1, life: 2, counters: 3, card: 4, did: 5, compare: 6, phase: 7 }, LIST = 31, CLAUSE = 40;
-  const DID = { ...Object.fromEntries(Object.keys(TFWriter.DEEDS).map((k, i) => [k, i + 1])), ...Object.fromEntries(Object.keys(TFWriter.POINTS).map((k, i) => [k, i + 32])) }, DURING = { turn: 0, last_turn: 1, duel: 2, summoned: 3 }, LINE = { self: 1, chosen: 2, paid: 3 }, LINE_TO = { up: 1, down: 2 };
+  const DID = { ...Object.fromEntries(Object.keys(TFWriter.DEEDS).map((k, i) => [k, i + 1])), ...Object.fromEntries(Object.keys(TFWriter.POINTS).map((k, i) => [k, i + 32])) }, DURING = { turn: 0, last_turn: 1, duel: 2, summoned: 3 }, STATS_LIKE = { higher: 1, lower: 2, equal: 3 }, NAMED = { by: 1, names: 2, either: 3 }, SAME_BIT = { race: 16, attribute: 32, name: 64, archetype: 128 };
+  const NAMES = 8;                                       // cards a text can name
   const KINDS = { normal: 1, effect: 2, fusion: 4, ritual: 8 }, HEAD = 96, STEP = 96;
   // a Flip Summon posts both of these itself; every other pair can be on one card, also twice the same moment
   const SAME = [['summon', 'flipped']];
@@ -127,7 +128,9 @@ const GC = (() => {
       const stat = (n, none) => (n === undefined ? none : Math.round(n / 10));
       [stat(f.atk_min, 0), stat(f.atk_max, 0xFFFF), stat(f.def_min, 0), stat(f.def_max, 0xFFFF), f.named ? (slots.has(f.named) ? slots.get(f.named) + 1 : 0xFFFF) : f.original || 0]
         .forEach((n, k) => v.setUint16(at + 8 + 2 * k, n, true));
-      out[at + 18] = (f.material ? 1 : 0) | (f.line ? LINE[f.line.of] << 1 | (LINE_TO[f.line.to] || 0) << 3 : 0);
+      const l = f.like, how = (k) => STATS_LIKE[l[k]] || 0;
+      out[at + 18] = (f.material ? 1 : 0) | (l ? OF[l.card] << 1 | (NAMED[l.named] || 0) << 4 | how('level') << 6 : 0);
+      out[at + 19] = l ? (l.same || []).reduce((n, k) => n | SAME_BIT[k], how('atk') | how('def') << 2) : 0;
     };
     const c = more(costs) ? {} : p.cost || {}, i = more(ifs) ? null : p.if;
     out.set([WHEN[p.timing], (p.optional ? 1 : 0) | ({ quick: 2, from_hand: 16, from_hand_quick: 18, from_graveyard: 32 }[p.timing] || 0) | ({ hand: 16, graveyard: 32 }[p.waits] || 0), p.do.length, more(costs) ? LIST : COST[c.kind] || 0]);
@@ -336,6 +339,8 @@ const GC = (() => {
       for (let i = 0; i < chars.length; i++) v.setUint16(i * 2, chars.charCodeAt(i), true);
       return b;
     };
+    const texts = new Uint8Array(2 * NAMES * cards.length);
+    add(texts, 4);        // first of all: the cards each one names, filled in below
     const atlas = new Uint8ClampedArray(512 * 256 * 4);
     for (const c of cards) for (let y = 0; y < TILE_H; y++) {
       atlas.set(c.small.subarray(y * TILE_W * 4, (y + 1) * TILE_W * 4), (((c.slot / TILES | 0) * TILE_H + y) * 512 + c.slot % TILES * TILE_W) * 4);
@@ -363,11 +368,13 @@ const GC = (() => {
       out.set(monster ? [c.slot, c.card.head[4], c.card.head[2], c.card.head[3]] : [c.slot, 0, c.card.head[0] + 20, c.card.head[0] + 6], o);
       if (monster) { v.setUint16(o + 4, stat(c.card.atk), true); v.setUint16(o + 6, stat(c.card.def), true); }
       putSummoning(out, o, c.card, slots, archetypes);
-      const belongs = (list) => list.reduce((bits, a, bit) => (bits | (((c.card.archetypes || []).includes(a) || (a === 'toon' && c.card.ability === 'toon') || (a === 'lv' && (c.card.lv_names || []).length)) ? 1 << bit : 0)) >>> 0, 0);
+      const belongs = (list) => list.reduce((bits, a, bit) => (bits | (((c.card.archetypes || []).includes(a) || (a === 'toon' && c.card.ability === 'toon')) ? 1 << bit : 0)) >>> 0, 0);
       v.setUint32(o + 104, belongs(archetypes), true);
       out[o + 108] = c.card.token ? 0 : 3 - (c.card.copies ?? 3);
       out[o + 109] = c.card.head[0] === 1 && !c.card.token && !(c.card.head[5] & 6) ? ({ toon: 1, spirit: 2, union: 3 }[c.card.ability] || 0) : 0;
-      (c.card.lv_names || []).slice(0, 2).forEach((m, k) => v.setUint16(o + (k ? 126 : 110), slots.has(m) ? slots.get(m) + 1 : Number(m) || 0, true));
+      const others = (c.card.names || []).slice(0, NAMES);
+      v.setUint16(o + 110, others.length, true); v.setUint16(o + 126, others.length ? (start >> 2) + NAMES / 2 * i : 0, true);
+      others.forEach((m, k) => new DataView(texts.buffer).setUint16(2 * (NAMES * i + k), slots.has(m) ? slots.get(m) + 1 : Number(m) || 0, true));
       v.setUint32(o + 112, belongs(TFWriter.FAMILIES), true);
       v.setUint32(o + 116, found.rules, true);
       out[o + 63] = (TFWriter.RARITIES[c.card.rarity] || TFWriter.RARITIES.common).raw;

@@ -12,13 +12,14 @@ const COUNT = Number(process.argv[4]) || 60, id = (n) => "r." + n, ATTRIBUTES = 
 const SUBTYPES = { spell: ["normal", "continuous", "equip", "field", "quick-play"], trap: ["normal", "continuous", "counter"] };
 const ZONES = ["monster", "spell_trap", "hand", "deck", "graveyard", "banished", "extra"], side = () => one(["self", "opponent", "both"]);
 
+const way = () => one(["higher", "lower", "equal"]);
 function filter() {
   if (roll(2)) return {};
   return { card: one([undefined, "monster", "monster", "spell", "trap"]), attribute: maybe(4, () => one(ATTRIBUTES)), race: maybe(4, () => one(RACES)), level_min: maybe(5, () => 1 + roll(5)), level_max: maybe(4, () => 3 + roll(6)),
     atk_min: maybe(6, () => 500 * roll(5)), atk_max: maybe(6, () => 500 * (1 + roll(6))), archetype: maybe(4, () => one(ARCHETYPES)), named: maybe(8, () => id(roll(COUNT))), face: maybe(6, () => one(["up", "down"])),
-    position: maybe(6, () => one(["attack", "defense"])), other: maybe(5, () => true), material: maybe(8, () => true), monster: maybe(6, () => some(["normal", "effect", "fusion", "ritual"], 2)) };
+    position: maybe(6, () => one(["attack", "defense"])), other: maybe(5, () => true), material: maybe(8, () => true), monster: maybe(6, () => some(["normal", "effect", "fusion", "ritual"], 2)),
+    like: maybe(4, () => ({ card: one(["self", "chosen", "paid", "culprit"]), named: maybe(2, () => one(["by", "names", "either"])), level: maybe(4, way), atk: maybe(4, way), def: maybe(6, way), same: maybe(3, () => some(["race", "attribute", "archetype", "name"], 3)) })) };
 }
-const line = () => ({ ...filter(), line: maybe(4, () => ({ of: one(["self", "chosen", "paid"]), to: one([undefined, "up", "down"]) })) });
 const cost = (join) => ({ join, kind: one(Object.keys(W.COST_KINDS)), n: one([1, 1, 2, 3, 500, 1000]), up_to: roll(3) === 0, filter: roll(2) ? {} : filter() });
 const condition = (join) => ({ join, ...one([{ kind: "did", who: one(Object.keys(W.DEED_WHO)), what: one([...Object.keys(W.DEEDS), ...Object.keys(W.POINTS)]), when: one(Object.keys(W.DEED_WHENS)), cmp: one(["at_least", "at_least", "at_most"]), n: one([0, 1, 1, 2, 500]), filter: roll(2) ? {} : filter() },
   { kind: "phase", side: side(), phases: some(Object.keys(W.PHASES), 2) }, { kind: "compare", of: one(["life", "cards"]), cmp: one(["more", "fewer", "equal"]), from: some(ZONES, 3), filter: roll(2) ? {} : filter() },
@@ -26,7 +27,7 @@ const condition = (join) => ({ join, ...one([{ kind: "did", who: one(Object.keys
 const amount = () => one([100, 300, 500, 800, 1000, 2000, -300, -500, 1, 2, 3, 4, 8]);
 function step(kind, timing) {
   const verb = one(W.programVerbs(kind, timing));
-  return { verb, pick: one(W.picksFor(kind, timing, verb, true).concat(undefined)), side: side(), from: some(ZONES, 3), count: 1 + roll(4), up_to: roll(3) === 0, n: amount(), def: amount(), level: 1 + roll(8), filter: line(), top: maybe(5, () => 1 + roll(4)),
+  return { verb, pick: one(W.picksFor(kind, timing, verb, true).concat(undefined)), side: side(), from: some(ZONES, 3), count: 1 + roll(4), up_to: roll(3) === 0, n: amount(), def: amount(), level: 1 + roll(8), filter: filter(), top: maybe(5, () => 1 + roll(4)),
     by: maybe(4, () => one(["opponent", "self"])), dest: maybe(5, () => "opponent"), per: maybe(5, () => (roll(3) ? { side: side(), from: some(ZONES, 3), filter: filter() } : one([{ counters: true }, { paid: true }, { chosen: true }, { die: true }]))), mode: one([undefined, undefined, "set", "double", "half"]),
     until: one([undefined, "field", "next_turn"]), if_did: roll(3) === 0, against: { side: side(), filter: filter() }, no_target: roll(3) === 0, later: one([undefined, "end_phase", "standby"]), ignore: roll(2) === 0, face_up: roll(2) === 0, consume: one([undefined, "banish", "deck"]), only: maybe(3, () => ({ card: one(["chosen", "self", "culprit", "each"]), not: roll(2) === 0, filter: filter() })), change: one(["none", "half", "double", "reflect"]), damage: one([undefined, "battle", "effects"]), of: maybe(4, () => ({ card: one(Object.keys(W.OF_CARDS)), stat: one(Object.keys(W.STATS)) })), keep: roll(3) === 0, place: one([undefined, "top", "bottom"]), position: one([undefined, "defense", "face_down"]), attribute: one(ATTRIBUTES), race: one(RACES),
     token: maybe(4, () => id(0)), original: maybe(4, () => 0x14F9), rules: some(W.RULES.map((r) => r.key), 5), forbid: some(Object.keys(W.FORBIDS), 3) };
@@ -44,7 +45,7 @@ function make(n) {
   const own = category === "fusion" ? { summon: "fusion", materials: [{ race: maybe(2, () => one(RACES)), attribute: maybe(3, () => one(ATTRIBUTES)) }, { archetype: maybe(3, () => one(ARCHETYPES)) }] }
     : category === "main" && type === "monster" && !token && roll(5) === 0 ? { summon: "special", when: one([undefined, "no_own_monsters", "only_opponent_monsters"]), consume: one(["send_to_graveyard", "banish", "shuffle_into_deck"]),
       materials: Array.from({ length: roll(3) }, () => ({ zone: one([undefined, "hand", "monster", "graveyard"]), race: maybe(3, () => one(RACES)) })) } : null;
-  const card = { lv_names: maybe(2, () => [id(roll(COUNT)), one([6106, id(roll(COUNT))])]), id: id(n), name: "Random " + n, description: "", archetypes: some(ARCHETYPES, 3), atk: 100 * roll(31), def: 100 * roll(31), token: token || undefined, ability: kind.ability,
+  const card = { names: maybe(2, () => [id(roll(COUNT)), one([6106, id(roll(COUNT))]), id(roll(COUNT))]), id: id(n), name: "Random " + n, description: "", archetypes: some(ARCHETYPES, 3), atk: 100 * roll(31), def: 100 * roll(31), token: token || undefined, ability: kind.ability,
     head: [["", "monster", "spell", "trap"].indexOf(type), ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"].indexOf(subtype), type === "monster" ? 1 + roll(20) : 0, type === "monster" ? 1 + roll(6) : 0, type === "monster" ? level : 0,
       { main: 1, fusion: 2, ritual: 4 }[category], category === "main" ? (own ? one([0, 1, 3]) : 0) : 3, 0] };
   if (type !== "monster") { card.atk = card.def = 0; card.head[5] = 0; }

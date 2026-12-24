@@ -42,8 +42,8 @@ extra deck, `"ritual"` makes it a ritual monster. `subtype` is `continuous`, `eq
 `copies` is how many a deck can have, as in the list of forbidden and limited cards: `0` forbidden, `1` limited, `2` semi-limited. Without it, 3.
 The deck editor of the game uses it; the test duels of the page put a forbidden card in the deck once.
 
-`lv_names` are the LV monsters the text of the card names, at most two: the `id` of a card, or the number of one of the game as text. *Level Up!* brings these
-([how](../lv-monsters.md)).
+`names` are the cards the text of the card names, at most eight: the `id` of a card, or the number of one of the game as text. Effects can look for them
+([how](../related-cards.md#your-own-cards)).
 
 ```toml
 [summon]

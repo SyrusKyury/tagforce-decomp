@@ -39,7 +39,7 @@ Effect.game { ... } -> Effect
 - In a filter `archetype`, `named` and `token` must be written as text, not put together.
 
 ```lua
--- In the End Phase, if it destroyed a monster by battle this turn: send it to the Graveyard; Special Summon the next Level.
+-- In the End Phase, if it destroyed a monster by battle this turn: send it to the Graveyard; Special Summon the monster of a higher Level it names.
 return Effect.game {
     when = "end_phase",
     turn = "both",
@@ -48,7 +48,7 @@ return Effect.game {
     cost = { send_this_card = true },
     actions = {
         Action.special_summon {
-            cards = { controller = "self", zone = { "hand", "deck" }, level_line = { of = "this_card", next = "up" } },
+            cards = { controller = "self", zone = { "hand", "deck" }, compared = { with = "this_card", named = "in_its_text", level = "higher" } },
             ignore_conditions = true
         }
     }
@@ -397,7 +397,7 @@ What `cards` takes. Exactly one of `choose`, `random` and `all`. `per` takes the
 | `face` | one of the values |  | Face-up or face-down. `"up"`, `"down"`. |
 | `position` | one of the values |  | Battle position. `"attack"`, `"defense"`. |
 | `other` | boolean | `false` | `true`: not this card itself. |
-| `level_line` | table |  | A monster of the same LV line as a card, for the cards an action takes. |
+| `compared` | table |  | What it is compared with another card the effect knows. |
 | `used_as_fusion_material` | boolean | `false` | Only cards in the Graveyard or banished that went there for a Fusion Summon. |
 | `def_min` | integer, 0 to 10000 |  | At least this DEF. |
 | `def_max` | integer, 0 to 10000 |  | At most this DEF. |
