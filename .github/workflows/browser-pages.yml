@@ -37,7 +37,7 @@ jobs:
           python3 -m unittest discover -s tests/game-cards -v
           python3 -m unittest discover -s tests/game-duel -v
           python3 -m unittest discover -s tests/game-packs -v
-          python3 -m unittest discover -s tests/game-clips/player -v
+          for d in tests/game-clips/*/; do python3 -m unittest discover -s "$d" -v; done
           # the port's own compiler and system headers, with the flags of tools/wasm_link.py and tools/wasm_build.py
           source "$EMSDK/emsdk_env.sh"
           emcc -pthread -std=gnu99 -Wall -Werror -O2 -iquote include -Iplatform/pc -c platform/pc/cards.c -o "$RUNNER_TEMP/cards.o"
@@ -49,7 +49,9 @@ jobs:
             emcc -std=gnu89 -DNON_MATCHING -w -Wno-error -Wno-incompatible-function-pointer-types -Wno-int-conversion -Wno-incompatible-pointer-types -Iinclude -c "$f" -o "$RUNNER_TEMP/unit.o"
           done
       - name: Cards menu of the game's page
-        run: python3 tests/game-cards/page_check.py --shots shots
+        run: |
+          python3 tests/game-cards/page_check.py --shots shots
+          for f in $(find tests/game-clips -name page_check.py); do python3 "$f" --shots shots; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
