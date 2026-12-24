@@ -111,7 +111,7 @@
     {
       "name": "the direction opens with the focus",
       "file": "include/host_pointer_deck.h",
-      "replace": "    if (dirs->state == 2)\n        menu_update(dirs); ",
+      "replace": "    if (host_pointer()->active && dirs->state == 2)\n        menu_update(dirs); ",
       "with": "    if (0)\n        menu_update(dirs); "
     },
     {
@@ -171,7 +171,7 @@
     {
       "name": "the last words open with the focus",
       "file": "include/host_pointer_deck.h",
-      "replace": "    if (words != 0 && words->state == 2)",
+      "replace": "    if (host_pointer()->active && words != 0 && words->state == 2)",
       "with": "    if (0)"
     },
     {
