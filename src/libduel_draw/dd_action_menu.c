@@ -420,6 +420,28 @@ unsigned int func_08821A3C(DdLoc loc)
     return bits;
 }
 
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#include "host_pointer_phase.h"
+
+/* A click beside the window closes it, as cancel does. */
+static int mouse_menu_update(MenuWidget *w)
+{
+    static PadState with_mouse;
+    int r;
+
+    if (w->state != 3 || !(host_pointer()->pressed & HOST_POINTER_LEFT) || host_pointer_in(w->def.x, w->def.y, w->def.w, w->def.h) ||
+        !host_pointer_take(HOST_POINTER_LEFT))
+        return menu_update(w);
+    memcpy(&with_mouse, dd_pad(), sizeof(with_mouse));
+    with_mouse.b.trig |= region_pick_value(1);
+    w->pad = &with_mouse;
+    r = menu_update(w);
+    w->pad = 0;
+    return r;
+}
+#endif
+
 /* window update; R jumps to the attack row (when attacking is allowed) */
 int func_08821BAC(void)
 {
@@ -440,7 +462,11 @@ int func_08821BAC(void)
             menu_set_cursor(m->w, k);
             se_play(0x6213);
         }
+#ifndef __MWERKS__
+        m->sel = mouse_menu_update(m->w);
+#else
         m->sel = menu_update(m->w);
+#endif
     }
     if (!func_08825728())
         return 1;
@@ -462,6 +488,15 @@ unsigned short *func_08821C90(int text)
 /* battle position choice among mask (6 icons) */
 void func_08821D20(unsigned short *text, unsigned int mask)
 {
+#ifndef __MWERKS__
+    int wish = dd_phase_wish_take(mask);
+
+    if (wish >= 0) {                   /* it was clicked on the panel: no window, as in func_08823674 when there is nothing to choose */
+        se_play(0x6213);
+        dv_w624_set(wish);
+        return;
+    }
+#endif
     memset(&dd_pos_sel, 0, sizeof(DdPosSel));
     dd_pos_sel.mask = mask;
     func_08825824(text, text, 0x30, func_08821DBC);
