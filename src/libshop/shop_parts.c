@@ -25,6 +25,10 @@ int shop_ui_id_find(unsigned short id, unsigned short sub, UiIdList *l);
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
+#ifndef __MWERKS__
+#include "host_cards.h" /* the player's own cards, platform/pc/cards.c */
+#endif
+
 unsigned short shop_ui_sort_key(unsigned short id, unsigned short *tab)
 {
     unsigned short r = 0;
@@ -33,6 +37,10 @@ unsigned short shop_ui_sort_key(unsigned short id, unsigned short *tab)
 
     if (tab == 0)
         return r;
+#ifndef __MWERKS__
+    if (host_card_tile(id) >= 0)
+        return host_card_tile(id);
+#endif
     t = tab + 1;
     lo = 0;
     hi = tab[0] - 1;

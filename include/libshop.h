@@ -347,6 +347,25 @@ extern unsigned char shop_heap_mem[0x600000];
 extern unsigned char shop_cip_mem[0x16E000];
 extern void *shop_box_tex[48][3];
 
+/* The pack kinds from 48 on are the player's (platform/pc/packs.c), on a second page of the shelf. They are not in the save, and what the
+   shop knows of them while it is open is not in ShopState, whose places are the original's. */
+#ifndef __MWERKS__
+#include "host_packs.h"
+#define SHOP_KINDS (48 + HOST_PACKS_MAX)
+extern int shop_own_count;
+extern unsigned char shop_own_stock[HOST_PACKS_MAX];
+extern unsigned short shop_own_bought[HOST_PACKS_MAX];
+#define SHOP_STOCK(k) (*((k) < 48 ? &shop.stock[k] : &shop_own_stock[(k) - 48]))
+#define SHOP_BOUGHT(k) (*((k) < 48 ? &shop.bought[k] : &shop_own_bought[(k) - 48]))
+#define SHOP_MOVE(by) (shop.pack / 48 * 48 + (shop.pack % 48 + by) % 48)
+#define SHOP_LOOK(k) ((k) < 48 ? (k) : host_pack_look((k) - 48))
+#else
+#define SHOP_KINDS 48
+#define SHOP_STOCK(k) shop.stock[k]
+#define SHOP_BOUGHT(k) shop.bought[k]
+#define SHOP_MOVE(by) (shop.pack + by) % 48
+#endif
+
 /* BOOT (libehsys) */
 void *memset(void *, int, unsigned int);
 void *memcpy(void *, const void *, unsigned int);

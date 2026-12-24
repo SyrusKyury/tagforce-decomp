@@ -7,6 +7,7 @@
 #include "host_pointer.h"
 /* What can be clicked in the shop, for shop_state.c and the files that draw it. */
 #define SHOP_PACKS HOST_ZONE('s', 'p', 'k')    /* id: the pack kind */
+#define SHOP_PAGE HOST_ZONE('s', 'p', 'g')
 #define SHOP_PICK HOST_ZONE('s', 'p', '3')     /* id: the side of the shelf */
 #define SHOP_LIST HOST_ZONE('s', 'l', 's')
 #define SHOP_DETAIL HOST_ZONE('s', 'd', 't')   /* id: the line */
@@ -32,6 +33,9 @@ unsigned int *shop_shelf_cursor(unsigned int *list, int pack);
 unsigned int *shop_shelf_closed(unsigned int *list);
 unsigned int *shop_shelf_slide(unsigned int *list);
 unsigned int *shop_shelf_tag(unsigned int *list);
+#ifndef __MWERKS__
+unsigned int *shop_shelf_page(unsigned int *list);
+#endif
 
 void shop_draw_counter(void)
 {
@@ -173,6 +177,10 @@ void shop_draw_shelf(void)
         list = shop_shelf_tag(list);
         list = shop_shelf_slide(list);
     }
+#ifndef __MWERKS__
+    if (shop_own_count > 0)
+        list = shop_shelf_page(list);
+#endif
     dl_set_list(list);
 }
 
@@ -206,6 +214,9 @@ unsigned int *shop_shelf_icons(unsigned int *list)
     int row;
     unsigned int pack = 0;
 
+#ifndef __MWERKS__
+    pack = shop.pack / 48 * 48;        /* the page */
+#endif
     for (row = 0; row < 4; row++) {
         for (col = 0; col < 12; col++) {
             switch (shop_pack_can_buy((unsigned short)pack)) {
@@ -236,6 +247,9 @@ unsigned int *shop_shelf_icon(unsigned int *list, int x, int y, int pack)
 
     if (icons == 0 || panel == 0)
         return list;
+#ifndef __MWERKS__
+    pack = SHOP_LOOK(pack);
+#endif
     list = gim_set_texture(list, panel);
     list = dl_set_tex_filter(list, 0, 0);
     list = draw_set_offsets(list, 0x18, 0x2C, 0x18, 0x2C);
@@ -275,6 +289,9 @@ unsigned int *shop_shelf_cursor(unsigned int *list, int pack)
     int y0;
     int x0;
 
+#ifndef __MWERKS__
+    pack %= 48;
+#endif
     x = pack % 12 * 0x16 + 0x56;
     y = pack / 12 * 0x2F + 5;
     d = gfx_get_state()->frame >> 1 & 7;
@@ -296,6 +313,27 @@ unsigned int *shop_shelf_cursor(unsigned int *list, int pack)
     list = draw_sprite(list, x0, y, 0, 0, 0xD6, 2, 0);
     return draw_sprite(list, x, y, 0, 0, 0xD6, 3, 0);
 }
+
+#ifndef __MWERKS__
+/* "L 1/2 R" above the picture of the pack: which page of the shelf this is */
+unsigned int *shop_shelf_page(unsigned int *list)
+{
+    unsigned short s[8] = { 'L', ' ', '1', '/', '2', ' ', 'R', 0 };
+
+    s[2] += shop.pack / 48;
+    font_set_size(12, 12);
+    font_set_flag4(0);
+    font_text_set(list);
+    font_set_color(0xFF000000);
+    font_draw_text(9 << 6, 2 << 6, 0x50 << 6, s);
+    font_set_color(0xFFFFFFFF);
+    font_draw_text(8 << 6, 1 << 6, 0x50 << 6, s);
+    list = font_text_clear();
+    font_set_flag4(1);
+    host_pointer_zone(SHOP_PAGE, 0, 0, 0, 0x50, 15);
+    return list;
+}
+#endif
 
 /* "now printing": the pack kind is not on sale yet */
 unsigned int *shop_shelf_closed(unsigned int *list)

@@ -83,6 +83,9 @@ void shop_setup(int alt)
     bgm_fade(0x14F);
     shop_clerk_init(alt);
     shop_packs_refresh();
+#ifndef __MWERKS__
+    memset(shop_own_bought, 0, sizeof(shop_own_bought));
+#endif
     shop_msgwin_init(shop.heap, 2, 0x1DC, 14, 0, 0);
     shop_msgwin_open();
     shop_tabs_setup(480, 2, 0x16A, 2);
@@ -125,6 +128,9 @@ void shop_after_open(void)
     shop.cursor = 0;
     shop.n_items = 0;
     memset(shop.bought, 0, sizeof(shop.bought));
+#ifndef __MWERKS__
+    memset(shop_own_bought, 0, sizeof(shop_own_bought));
+#endif
     shop.spent = 0;
     shop_model_set_box(0x8002, shop.pack);
     shop_model_set_box(0x8001, shop.pack);

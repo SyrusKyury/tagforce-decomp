@@ -130,6 +130,36 @@
       "file": "src/libshop/shop_open.c",
       "replace": "    if (host_pointer_zone_at(SHOP_SKIP) >= 0) {",
       "with": "    if (0) {"
+    },
+    {
+      "name": "the second page: the arrows leave it",
+      "file": "include/libshop.h",
+      "replace": "(shop.pack / 48 * 48 + (shop.pack % 48 + by) % 48)",
+      "with": "((shop.pack + by) % 96)"
+    },
+    {
+      "name": "the second page: also without packs",
+      "file": "src/libshop/shop_state.c",
+      "replace": "if (shop_own_count > 0 && (pad->b.trig & 0x300))",
+      "with": "if (pad->b.trig & 0x300)"
+    },
+    {
+      "name": "the second page: a place that is gone",
+      "file": "src/libshop/shop_state.c",
+      "replace": "if (last[1] - 48 >= shop_own_count)",
+      "with": "if (0)"
+    },
+    {
+      "name": "the second page: the mark without a click",
+      "file": "src/libshop/shop_state.c",
+      "replace": "        if (host_pointer_take(HOST_POINTER_LEFT))\n            shop_mouse_press(pad, 0x200);",
+      "with": "            shop_mouse_press(pad, 0x200);"
+    },
+    {
+      "name": "the second page: the packs of the first",
+      "file": "src/libshop/shop_shelf.c",
+      "replace": "    pack = shop.pack / 48 * 48;        /* the page */",
+      "with": ""
     }
   ]
 }
