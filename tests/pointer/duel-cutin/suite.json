@@ -1,0 +1,31 @@
+{
+  "game": true,
+  "sources": ["src/libduel_draw/dd_cutin.c", "platform/pc/pointer.c"],
+  "tests": ["test_duel_cutin.c"],
+  "mutants": [
+    {
+      "name": "the banner does not see the mouse",
+      "file": "src/libduel_draw/dd_cutin.c",
+      "replace": "sysvar_get_a98() == 0 && host_pointer_advance()",
+      "with": "0"
+    },
+    {
+      "name": "it ends without a click",
+      "file": "src/libduel_draw/dd_cutin.c",
+      "replace": "sysvar_get_a98() == 0 && host_pointer_advance()",
+      "with": "host_pointer()->active"
+    },
+    {
+      "name": "it takes every click",
+      "file": "src/libduel_draw/dd_cutin.c",
+      "replace": "if (c->looping != 0 && sysvar_get_a98() == 0 && host_pointer_advance())",
+      "with": "if (sysvar_get_a98() == 0 && host_pointer_advance() && c->looping != 0)"
+    },
+    {
+      "name": "a watched duel waits for the mouse",
+      "file": "src/libduel_draw/dd_cutin.c",
+      "replace": "sysvar_get_a98() == 0 && host_pointer_advance()",
+      "with": "host_pointer_advance()"
+    }
+  ]
+}
