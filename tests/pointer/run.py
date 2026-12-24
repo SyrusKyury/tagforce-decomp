@@ -11,7 +11,8 @@ A suite is a folder here with a suite.json:
              that is called but not written by the test stops the test with its name. Variables that nobody defines are zero
   quiet      names or patterns (dl_*) of game functions that may be called and only return their first argument, as drawing does (optional)
   threads    C files with their own main(), built for this computer with threads and the sanitizers (optional)
-  mutants    wrong versions of the code that the tests must reject: {"name", "file", "replace", "with"}
+  mutants    wrong versions of the code that the tests must reject: {"name", "file", "replace", "with"}. The file is one of the sources,
+             or a header of include/ with code in it
   commands   other commands, run from the repository root (optional); exit code 2 means not run
 
 The tests are 32-bit x86 programs, the reference target of the port, compiled as GNU89 and as GNU99, without a C library.
@@ -22,12 +23,14 @@ Exit code: 0 passed, 1 failed, 2 something could not run here (1 with --require)
 import argparse
 import fnmatch
 import json
+import os
 import platform
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -84,15 +87,19 @@ def stand_ins(objects, out, quiet):
     return out / "stand_ins.o"
 
 
-def build(suite, folder, out, standard, sources):
-    """Compiles and links one 32-bit test program. Returns the error text, empty when it was built."""
+def build(suite, folder, out, standard, sources, built=None):
+    """Compiles and links one 32-bit test program. Returns the error text, empty when it was built. `built`: a folder with the objects of
+    the same program, taken for the files that did not change. A header in `out` comes before the one of include/."""
     objects = []
     files = [*sources, *(folder / name for name in suite["tests"]), SHIM / "shim.c"]
     for i, source in enumerate(files):
         obj = out / f"{i}.o"
+        if built and source.parent != out:
+            objects.append(built / f"{i}.o")
+            continue
         flags = GAME if suite.get("game") and source in sources else [f"-std={standard}"]
-        r = run("gcc", *FLAGS, *flags, *suite.get("flags", []), f"-I{SHIM}", "-iquote", ROOT / "include",
-                "-c", source, "-o", obj)
+        r = run("gcc", *FLAGS, *flags, *suite.get("flags", []), f"-I{SHIM}", "-iquote", out, "-iquote",
+                ROOT / "include", "-c", source, "-o", obj)
         if r.returncode:
             return r.stderr
         objects.append(obj)
@@ -118,11 +125,24 @@ def mutate(mutant, sources, out):
     """The sources with one of them changed. The text to replace must be there exactly once."""
     changed = ROOT / mutant["file"]
     text = changed.read_text(encoding="utf-8")
-    if changed not in sources or text.count(mutant["replace"]) != 1:
+    if (changed not in sources and changed.parent != ROOT / "include") or text.count(mutant["replace"]) != 1:
         raise SystemExit(f"mutant {mutant['name']!r} does not match {mutant['file']}: update suite.json")
     copy = out / changed.name
     copy.write_text(text.replace(mutant["replace"], mutant["with"]), encoding="utf-8")
     return [copy if s == changed else s for s in sources]
+
+
+def check_mutant(suite, folder, sources, built, mutant):
+    """Why the tests do not reject this wrong version, or None."""
+    with tempfile.TemporaryDirectory() as temporary:
+        out = Path(temporary)
+        changed = mutate(mutant, sources, out)
+        error = build(suite, folder, out, "gnu99", changed, None if changed == sources else built)
+        if error:
+            return f"  the mutant does not compile: {mutant['name']}\n{error}"
+        if execute(out / "test")[0] == 0:
+            return f"  the tests accept a wrong version: {mutant['name']}"
+    return None
 
 
 def run_native(suite, folder, sources, out):
@@ -168,15 +188,13 @@ def run_suite(name):
                     print(f"  {standard}: {output.strip()}")
                     if code:
                         return FAILED
-                for mutant in suite.get("mutants", []):
-                    error = build(suite, folder, out, "gnu99", mutate(mutant, sources, out))
-                    if error:
-                        print(f"  the mutant does not compile: {mutant['name']}\n{error}")
-                        return FAILED
-                    if execute(out / "test")[0] == 0:
-                        print(f"  the tests accept a wrong version: {mutant['name']}")
-                        return FAILED
-                print(f"  {len(suite.get('mutants', []))} wrong versions rejected")
+                mutants = suite.get("mutants", [])
+                with ThreadPoolExecutor(os.cpu_count()) as pool:     # the last standard built is gnu99, whose objects are still there
+                    accepted = [e for e in pool.map(lambda m: check_mutant(suite, folder, sources, out, m), mutants) if e]
+                if accepted:
+                    print("\n".join(accepted))
+                    return FAILED
+                print(f"  {len(mutants)} wrong versions rejected")
         if suite.get("threads"):
             native = run_native(suite, folder, sources, out)
             if native == FAILED:
