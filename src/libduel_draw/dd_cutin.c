@@ -87,6 +87,10 @@ unsigned int *dd_cutin_draw(unsigned int *list)
     return list;
 }
 
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#endif
+
 void dd_cutin_update(void)
 {
     DdCutin *c = &dd_cutin;
@@ -127,6 +131,14 @@ void dd_cutin_update(void)
             dd_cutin_play(&c->next);
         }
     }
+#ifndef __MWERKS__
+    /* the banner at the end of a duel waits for any button: a click anywhere is one. While others watch the duel it ends by itself */
+    if (c->looping != 0 && sysvar_get_a98() == 0 && host_pointer_advance()) {
+        c->ending = 1;
+        c->looping = 0;
+        ehf_set_anim(e, c->cur.loop_to, c->cur.end);
+    }
+#endif
     if (c->looping != 0 &&
         ((sysvar_get_a98() == 0 && sys[1] != 0) || (sysvar_get_a98() != 0 && c->loops >= 5))) {
         c->ending = 1;
