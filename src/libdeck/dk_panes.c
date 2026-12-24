@@ -126,6 +126,31 @@ void *dk_draw_headers(void *list)
     return dk_draw_counts(list);
 }
 
+#ifndef __MWERKS__
+#include "host_pointer_deck.h"
+
+/* the icons that dk_draw_headers puts at the foot of a pane; the filter's is there only while a filter is set */
+int dk_mouse_foot(int *side)
+{
+    HostDeckPane p;
+    int i;
+
+    for (i = 0; dk_mouse_pane(i, &p); i++) {
+        int x = p.x + 3, y = p.y + p.h - 18;
+        DkList *l = dkv.pane[i].list;
+
+        *side = i;
+        if (l->sort != 0 && host_pointer_in(x, y, 17, 17))
+            return DK_MOUSE_SORT;
+        if (host_pointer_in(x + 18, y, 17, 17))
+            return DK_MOUSE_DIRECTION;
+        if (l->filter != 0 && host_pointer_in(x + 37, y, 17, 17))
+            return DK_MOUSE_FILTER;
+    }
+    return DK_MOUSE_NOTHING;
+}
+#endif
+
 /* digits of the copy count on each list tab */
 unsigned short dk_count_digits[6] = { 2, 2, 2, 6, 2, 1 };
 

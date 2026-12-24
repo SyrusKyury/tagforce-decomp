@@ -38,6 +38,120 @@ int dk_find_group(int up);
 void dk_scroll_update(void);
 void dk_focus_update(void);
 
+#ifndef __MWERKS__
+#include "host_pointer_deck.h"
+
+static HostDeckBar mouse_bar;
+
+/* the cursor on entry `at` of pane `side`, which is on the screen */
+static void mouse_cursor(int side, int at)
+{
+    DkPane *p = &dkv.pane[side];
+    int cols = p->list_mode ? 1 : p->lay.cols, cx = (at - p->top) % cols, cy = (at - p->top) / cols;
+
+    if (dkv.side == side && p->cx == cx && p->cy == cy)
+        return;
+    dkv.side = side;
+    p->cx = cx;
+    p->cy = cy;
+    if (!(host_pointer()->pressed & HOST_POINTER_LEFT))
+        se_play(0x6212);
+}
+
+/* the wheel and the scroll bar of each pane; the text of the card scrolls with the wheel on its own part of the screen */
+static void mouse_scroll(void)
+{
+    HostDeckPane p;
+    int side, steps;
+
+    for (side = 0; dk_mouse_pane(side, &p); side++) {
+        if (host_deck_bar(&mouse_bar, &p, side) | host_deck_wheel(&p)) {
+            dkv.pane[side].top = p.top;
+            se_play(0x6212);
+        }
+    }
+    steps = host_pointer()->wheel;
+    if (steps == 0)
+        return;
+    if (dkv.mode < 4 && host_pointer_in(0, 0, 148, 272)) {
+        DkScroll *s = &dkv.cursor.scroll;
+        int to = (int)s->pos - steps * 0x400;
+
+        host_pointer_take(HOST_POINTER_WHEEL);
+        s->pos = to < 0 ? 0 : to > (int)s->max ? (int)s->max : to;
+    } else if (dkv.mode >= 4 && dkv.scroll_max > 0 && host_pointer_in(0, 241, 480, 31)) {
+        int to = dkv.scroll_pos - steps * 0x400;
+
+        host_pointer_take(HOST_POINTER_WHEEL);
+        dkv.scroll_pos = to < 0 ? 0 : to > dkv.scroll_max ? dkv.scroll_max : to;
+    }
+}
+
+/* The lists with the mouse. Resting on a card selects it, a double click opens the action menu, and the tabs and the icons at the foot of a
+   pane do what Square and R with Square or Triangle do. 1 when something opened. */
+static int mouse_lists(void)
+{
+    HostDeckPane p;
+    DkList *l;
+    int side, at, over, what, twice = host_pointer()->twice;
+
+    if (!host_pointer()->active)
+        return 0;
+    mouse_scroll();
+    if (mouse_bar.held)
+        return 0;
+    at = dk_mouse_tab(&side);
+    if (at >= 0) {
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+        if (!host_pointer_take(HOST_POINTER_LEFT))
+            return 0;
+        se_play(dkv.pane[side].list->tab == at ? 0x6212 : 0x621B);
+        dkv.side = side;
+        dk_select_tab(side, at, 2);
+        return 0;
+    }
+    what = dk_mouse_foot(&side);
+    if (what != DK_MOUSE_NOTHING) {
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+        if (!host_pointer_take(HOST_POINTER_LEFT))
+            return 0;
+        dkv.side = side;
+        l = dkv.pane[side].list;
+        if (what == DK_MOUSE_DIRECTION && l->sort != 0) {
+            dk_list_sort(l, l->sort, !l->dir);
+            se_play(0x6212);
+            return 0;
+        }
+        if (what == DK_MOUSE_FILTER)
+            dk_fmenu_open();
+        else
+            dk_sort_menu_open();
+        se_play(0x6216);
+        return 1;
+    }
+    for (side = 0; dk_mouse_pane(side, &p); side++) {
+        at = host_deck_card(&p);
+        over = host_deck_over(&p);
+        if (at < 0 && !over)
+            continue;
+        if (at >= 0) {
+            host_pointer_hint(HOST_HINT_CLICKABLE);
+            if (host_pointer()->moved || (host_pointer()->pressed & HOST_POINTER_BUTTONS))
+                mouse_cursor(side, at);
+        }
+        if (!host_pointer_take(HOST_POINTER_LEFT))
+            return 0;
+        dkv.side = side;               /* also a pane without cards, for the menus that work on the list */
+        if (!twice)
+            return 0;
+        dk_action_open(at >= 0 ? dk_cur_entry(side) : 0);
+        se_play(0x6216);
+        return 1;
+    }
+    return 0;
+}
+#endif
+
 /* per frame input of the scene (nothing while busy, help or a deck operation is pending) */
 int dk_input(PadBits *pad)
 {
@@ -97,6 +211,12 @@ void dk_input_lists(PadBits *pad)
     unsigned short e;
     int m;
 
+#ifndef __MWERKS__
+    if (mouse_lists())
+        return;
+    side = dkv.side;
+    p = &dkv.pane[side];
+#endif
     if (pad->rep & 0xF0) {
         if (p->list_mode == 0) {
             dk_cursor_grid(side, pad);

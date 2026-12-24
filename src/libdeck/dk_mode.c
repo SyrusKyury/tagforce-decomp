@@ -413,6 +413,29 @@ unsigned int dk_tab_pos(unsigned short i)
     return e->x | e->w << 16;
 }
 
+#ifndef __MWERKS__
+#include "host_pointer_deck.h"
+
+/* In the narrow second pane the buttons overlap: the open one is in front, then the extra deck (dk_tab_rect clips the others). */
+int dk_mouse_tab(int *side)
+{
+    static const signed char order[6] = { 4, 0, 1, 2, 3, 5 };
+    int k, i;
+
+    for (k = -2; k < 6; k++) {
+        if (k == -1 && dkv.mode < 2)
+            continue;
+        i = k < 0 ? dkv.pane[k + 2].list->tab : order[k];
+        *side = dkv.mode > 1 && i >= 3;
+        if ((i == 4 && dkv.mode < 2) || (i == 5 && partner_count_get() <= 0))
+            continue;
+        if (host_pointer_in(dkv.pane[*side].lay.x + (dk_tab_pos(i) & 0xFFFF), dkv.pane[*side].lay.y - 16, dk_tab_pos(i) >> 16, 16))
+            return i;
+    }
+    return -1;
+}
+#endif
+
 /* frame of tab button i (the selected one taller, the others clipped by the selected neighbours)
    and the x of its count */
 unsigned short dk_tab_rect(unsigned short i, unsigned short sel, DkRect *r)
