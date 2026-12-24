@@ -3,6 +3,9 @@
    zones (0x3D, 0x3E), goes from the hand or the graveyard to the field (0x3F). */
 #include "duel.h"
 #include "card_db.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 void duel_cmd(unsigned short cmd, unsigned short a, unsigned short b, unsigned short c);
 int duel_act_immune(DuelAct *a, unsigned int p, int z);
@@ -191,6 +194,9 @@ int duel_088C9878(unsigned int p, int z, int x, int y, int id, int opp)
         } else {
             duel_088AFD5C(0xB, *(unsigned int *)&ev);
         }
+#ifndef __MWERKS__
+        host_position_changes(p, z, id, x); /* the player's own cards */
+#endif
         return 1;
     }
     return 0;
@@ -289,6 +295,11 @@ void duel_088CA184(int a, int b)
                 duel_cmd((pa ? 0x8000 : 0) | 0x3D, a, b, 0);
             }
             duel_088C9F58(a, b);
+#ifndef __MWERKS__
+            if (pa != pb) {
+                host_control_moves(pa, za, pb, zb); /* the player's own cards */
+            }
+#endif
         }
     }
 }
@@ -308,6 +319,12 @@ void duel_088CA270(unsigned int p, int a, int b)
         }
         duel_088C9F58(a, b);
         duel_088C9F58(b, a);
+#ifndef __MWERKS__
+        if ((a & 1) != (b & 1)) { /* the player's own cards */
+            host_control_moves(a & 1, (unsigned short)a >> 8, b & 1, (unsigned short)b >> 8);
+            host_control_moves(b & 1, (unsigned short)b >> 8, a & 1, (unsigned short)a >> 8);
+        }
+#endif
     }
 }
 

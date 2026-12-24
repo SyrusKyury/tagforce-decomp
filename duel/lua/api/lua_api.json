@@ -193,6 +193,13 @@
     "another_destroyed": "When another card is destroyed. `turn`: whose card",
     "another_sent_to_graveyard": "When another card is sent to the Graveyard",
     "another_banished": "When another card is banished",
+    "another_returned_to_hand": "When another card returns to the hand",
+    "another_returned_to_deck": "When another card returns to the Deck",
+    "added_to_hand": "When it is added or returned to the hand, not drawn",
+    "returned_to_deck": "When it is returned to the Deck",
+    "control_changed": "When the other player takes control of it",
+    "position_changed": "When its battle position changes",
+    "negated": "When its effect or activation is negated",
     "another_attacks": "When another monster attacks",
     "player_draws": "When a player draws. `turn`: which player",
     "player_gains_lp": "When a player gains life points",
@@ -265,8 +272,8 @@
    }
   },
   "goes_to": {"text": "Where `Action.move` puts the cards", "items": {"hand": "The hand of the owner", "deck": "The Deck of the owner", "graveyard": "", "banished": "", "monster": "Your Monster Zone: a Special Summon", "spell_trap": "Your Spell and Trap Zone", "another": "Another zone of the same field"}},
-  "cause_by": {"text": "Whose card did it", "items": {"self": "Yours", "opponent": "Your opponent's"}},
-  "cause_why": {"text": "Why a card moved", "items": {"effect": "By an effect", "cost": "To pay for an effect", "tribute": "It was Tributed", "material": "It was a Fusion Material", "battle": "A battle destroyed it"}},
+  "cause_by": {"text": "Whose card did it", "items": {"self": "Yours", "opponent": "Your opponent's", "this_card": "This card itself"}},
+  "cause_why": {"text": "Why a card moved", "items": {"effect": "By an effect", "cost": "To pay for an effect", "tribute": "It was Tributed", "material": "It was a Fusion Material", "battle": "A battle destroyed it, or its damage", "rule": "None of these: a player did it by the rules, as the normal draw"}},
   "cause_how": {"text": "How a monster was Summoned", "items": {"normal": "Normal Summon without a Tribute", "tribute": "", "flip": "", "special": "Any Special Summon", "fusion": "", "ritual": ""}},
   "later": {"text": "When an action happens that waits", "items": {"end_phase": "In the next End Phase", "standby": "In your next Standby Phase"}},
   "prohibition": {
@@ -296,7 +303,7 @@
   "next_turn": {"text": "", "items": {"next_turn": "Also in the next turn"}},
   "to_opponent": {"text": "", "items": {"self": "Your field", "opponent": "Your opponent's field"}},
   "per": {"text": "", "items": {"counters": "The counters on this card", "paid_cards": "The cards that paid the cost", "chosen_cards": "The cards the actions before took", "die": "The result of `luck = { die = N }`"}},
-  "deed": {"text": "What has happened. The last five are done by a player and count points", "items": {"attacked": "Attacked", "was_attacked": "Was attacked", "destroyed_monster": "Destroyed a monster by battle", "battle_damage": "Inflicted battle damage", "normal_summoned": "Was Normal Summoned", "flip_summoned": "Was Flip Summoned", "special_summoned": "Was Special Summoned", "activated": "Was activated, or its effect", "targeted": "Was targeted", "was_destroyed": "Was destroyed", "sent_to_graveyard": "Was sent to the Graveyard", "was_banished": "Was banished", "discarded": "Was discarded", "tributed": "Was Tributed", "left_field": "Left the field", "returned_to_hand": "Returned to the hand", "drawn": "Was drawn", "gained_lp": "Gained life points", "took_damage": "Took damage", "took_battle_damage": "Took battle damage", "took_effect_damage": "Took effect damage", "paid_lp": "Paid life points"}},
+  "deed": {"text": "What has happened. The last five are done by a player and count points", "items": {"attacked": "Attacked", "was_attacked": "Was attacked", "destroyed_monster": "Destroyed a monster by battle", "battle_damage": "Inflicted battle damage", "normal_summoned": "Was Normal Summoned", "flip_summoned": "Was Flip Summoned", "special_summoned": "Was Special Summoned", "activated": "Was activated, or its effect", "targeted": "Was targeted", "was_destroyed": "Was destroyed", "sent_to_graveyard": "Was sent to the Graveyard", "was_banished": "Was banished", "discarded": "Was discarded", "tributed": "Was Tributed", "left_field": "Left the field", "returned_to_hand": "Returned to the hand", "drawn": "Was drawn", "returned_to_deck": "Returned to the Deck", "control_changed": "Was taken by the other player", "position_changed": "Changed its battle position", "negated": "Was negated", "gained_lp": "Gained life points", "took_damage": "Took damage", "took_battle_damage": "Took battle damage", "took_effect_damage": "Took effect damage", "paid_lp": "Paid life points"}},
   "deed_who": {"text": "Who did it", "items": {"this_card": "The card itself", "self": "Your cards, or you", "opponent": "The cards of your opponent, or your opponent", "any": "Any"}},
   "deed_when": {"text": "During which time", "items": {"this_turn": "", "last_turn": "", "duel": "Since the duel began", "since_summoned": "Since this card came to the field. Only for `this_card`"}},
   "turn_phase": {"text": "Phases of a turn", "items": {"draw": "Draw Phase", "standby": "Standby Phase", "main_1": "Main Phase 1", "battle": "Battle Phase", "main_2": "Main Phase 2", "end": "End Phase"}},
@@ -419,7 +426,9 @@
    {"name": "card", "type": "table", "table": "game filter", "text": "Which card did it."},
    {"name": "why", "type": "choice", "text": "One reason, or a list.", "values": "cause_why"},
    {"name": "from", "type": "choice", "text": "Where the card was: one zone, or a list.", "values": "game_zone"},
-   {"name": "how", "type": "choice", "text": "How it was Summoned: one way, or a list.", "values": "cause_how"}
+   {"name": "how", "type": "choice", "text": "How it was Summoned: one way, or a list.", "values": "cause_how"},
+   {"name": "to", "type": "choice", "text": "Where it went: one zone, or a list.", "values": "game_zone"},
+   {"name": "used", "type": "table", "table": "game filter", "text": "One of the monsters used for the Summon: a Tribute or a material."}
   ],
   "game about": [
    {"name": "card", "type": "choice", "text": "Which card. Of `chosen_cards` all have to fit.", "values": "about", "required": true},
@@ -463,6 +472,7 @@
    {"name": "who", "type": "choice", "text": "For `happened`: who did it.", "values": "deed_who"},
    {"name": "during", "type": "choice", "text": "For `happened`.", "values": "deed_when", "default": "\"this_turn\""},
    {"name": "which", "type": "table", "table": "game filter", "text": "For `happened` and `compare`: only these cards."},
+   {"name": "cause", "type": "table", "table": "game cause", "text": "For `happened`: where that came from, in the same words as the `cause` of a moment."},
    {"name": "compare", "type": "choice", "text": "You against your opponent, with `you_have`.", "values": "compared"},
    {"name": "you_have", "type": "choice", "text": "For `compare`.", "values": "comparison"},
    {"name": "zone", "type": "choice", "text": "For `compare = \"cards\"`: in one zone, or a list.", "values": "game_zone"},
@@ -524,7 +534,7 @@
     {"name": "limit", "type": "choice", "values": "limit", "text": "For all copies of the card together. Without it an effect by hand is once per turn for each copy, the others every time."},
     {"name": "by", "type": "choice", "values": "saved_from", "text": "For `would_be_destroyed` and `another_would_be_destroyed`: only from this. Without it, from both."},
     {"name": "which", "type": "table", "table": "game filter", "text": "The other card it is about: what would be destroyed, was destroyed, Summoned, activated, attacks. Without it, any."},
-    {"name": "cause", "type": "table", "table": "game cause", "text": "Where the event comes from. Which fields there are depends on `when`: `how` is for Summons, the others for cards that move."}
+    {"name": "cause", "type": "table", "table": "game cause", "text": "Where the event comes from. Which fields there are depends on `when`: `how` and `used` are for Summons, `to` for a card that leaves the field."}
    ],
    "details": ["It can do more than the effects with `resolve`, which are written for both engines, and has no functions: what it says is all it does."],
    "rules": [
@@ -534,6 +544,10 @@
     "In a filter `archetype`, `named` and `token` must be written as text, not put together."
    ],
    "examples": [
+    {
+     "card": "monster",
+     "lua": "-- As long as it is face-up, if a \"Fox Call\" has Special Summoned it: 500 more ATK.\nreturn Effect.game {\n    when = \"always\",\n    condition = {\n        happened = \"special_summoned\", who = \"this_card\", during = \"since_summoned\",\n        cause = { card = { named = \"demo.fox-call\" } }\n    },\n    actions = { Action.atk { cards = \"this_card\", amount = 500 } }\n}"
+    },
     {
      "card": "monster",
      "lua": "-- In the End Phase, if it destroyed a monster by battle this turn: send it to the Graveyard; Special Summon the monster of a higher Level it names.\nreturn Effect.game {\n    when = \"end_phase\",\n    turn = \"both\",\n    optional = true,\n    condition = { happened = \"destroyed_monster\", who = \"this_card\" },\n    cost = { send_this_card = true },\n    actions = {\n        Action.special_summon {\n            cards = { controller = \"self\", zone = { \"hand\", \"deck\" }, compared = { with = \"this_card\", named = \"in_its_text\", level = \"higher\" } },\n            ignore_conditions = true\n        }\n    }\n}"

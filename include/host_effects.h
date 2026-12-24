@@ -509,6 +509,8 @@ static void host_pick_more(void)
     duel_0884AD18((int)host_words("Choose another card?"));
 }
 
+static void host_use(int uid, unsigned int p, int summon);
+
 /* The steps of duel_summon_run: 0 goes on, 1 the monster can come, -1 it does not. */
 int host_way_step(void)
 {
@@ -566,6 +568,7 @@ int host_way_step(void)
         unsigned int m = 0;
 
         for (i = 0; i < host_way.n; i++) {
+            host_use(host_way.uids[i], p, 0);
             if (host_way.zones[i] <= 4) {
                 m |= 1 << (host_way.zones[i] + p * 16);
             }
@@ -1640,6 +1643,9 @@ static int host_step_target(DuelAct *a, const unsigned char *g, const unsigned c
     if (host_costs_self(g) && p == a->player && z == a->zone) {
         return 0;
     }
+    if ((s[16 + 7] & 16) && r.uid == a->uid) {     /* "not the card itself" */
+        return 0;
+    }
     old = host_ask(a->uid, a);
     i = host_filter(s + 16, &r, own, 1);
     host_asker = old;
@@ -1959,7 +1965,7 @@ static int host_effect_moment_ok(DuelAct *a, DuelAct *b, unsigned int p, const u
     if (g[0] == HOST_WHEN_MANUAL && a->b3_4 == 3 && a->zone > 4 && card_is_monster(a->id) && HOST_STEP(g, 0)[0] != HOST_VERB_UNION) {
         return 0;                                  /* as an equipment it has no other effect by hand */
     }
-    if (g[0] != HOST_WHEN_MANUAL && (g[1] & (HOST_PROGRAM_HAND | HOST_PROGRAM_GRAVE)) != (a->b3_4 != 2 || a->kind < HOST_MOMENT_GONE ? 0 : a->zone == 0xB ? HOST_PROGRAM_HAND : HOST_PROGRAM_GRAVE)) {
+    if (g[0] != HOST_WHEN_MANUAL && (g[1] & (HOST_PROGRAM_HAND | HOST_PROGRAM_GRAVE)) != (a->b3_4 != 2 || a->kind < HOST_MOMENT_GONE || a->kind >= HOST_MOMENT_TO_HAND ? 0 : a->zone == 0xB ? HOST_PROGRAM_HAND : HOST_PROGRAM_GRAVE)) {
         return 0;
     }
     if (!host_cause_ok(a, b, p, g)) {
@@ -3250,6 +3256,7 @@ static void host_fuse_consume(DuelAct *a, unsigned int p, int how, int k)
     if (!host_find_uid(host_fuse.took[k], &r)) {
         return;
     }
+    host_use(r.uid, p, 0);
     c = host_ref_card(&r);
     if (r.zone == 0xD) {
         host_fuse.deck |= 1u << k;
@@ -4279,6 +4286,9 @@ void host_drawn(unsigned int p, void *card)
 {
     DuelCard *c = card;
 
+    host_moves[CARD_UID(*c)] = host_now;
+    host_moves[CARD_UID(*c)].from = HOST_ZONE_DECK;
+    host_moves[CARD_UID(*c)].to = HOST_ZONE_HAND;
     host_did(HOST_DID_DRAWN, p, CARD_UID(*c));
     if (host_card_when(c->id, HOST_MOMENT_DRAWN, HOST_WHEN_DRAWN)) {
         duel_0884F30C((p & 1) << 31 | 0x32500000 | c->id, CARD_UID(*c), CARD_UID(*c));
@@ -4299,6 +4309,7 @@ void host_banished(void *card, unsigned int ev)
 void host_targeted(void *act)
 {
     DuelAct *a = act;
+    HostCause c;
     unsigned int q;
     int i, z;
 
@@ -4306,7 +4317,9 @@ void host_targeted(void *act)
         for (q = 0; q < 2; q++) {
             for (z = 0; z <= 4; z++) {
                 if (duel.players[q].field[z].card.id != 0 && CARD_UID(duel.players[q].field[z].card) == (int)duel_act_target2(a, i) && a->uid != (int)duel_act_target2(a, i)) {
-                    host_did(HOST_DID_TARGETED, q, duel_act_target2(a, i));
+                    host_cause_card(&c, a->uid, a->player ^ a->opp, HOST_BY_EFFECT);
+                    host_turns[duel_act_target2(a, i) & (HOST_UIDS - 1)] = c;
+                    host_did_by(HOST_DID_TARGETED, q, duel_act_target2(a, i), &c);
                     host_post(q, z, HOST_MOMENT_TARGETED, HOST_WHEN_TARGETED, a->uid);
                 }
             }

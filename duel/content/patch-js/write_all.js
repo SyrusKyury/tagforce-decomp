@@ -60,7 +60,7 @@ for (const kind of kinds) {
         if (JSON.stringify(w.parse(lua)) !== JSON.stringify(program)) { throw new Error("does not read back: " + lua); }
         const short = w.compact(kind, program);
         if (JSON.stringify(w.normalizeProgram(kind, short.program ? short : w.upgrade(kind, short))) !== JSON.stringify(program)) { throw new Error("the short form says something else: " + lua); }
-        if (enough(t) || tried++ % 5 === 4) { continue; }
+        if (enough(t) || tried++ % 5 > 2) { continue; }
         const card = Object.assign({ id: "all.p" + String(n).padStart(4, "0"), name: "Program " + n }, kind,
           kind.type === "monster" ? { race: "dragon", attribute: "light", level: 4, atk: 1000, def: 1000, abilities: kind.abilities || ["effect"] } : {});
         const dir = path.join(process.argv[2], card.id.slice(4));

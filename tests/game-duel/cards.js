@@ -313,6 +313,24 @@ const more = [
   monster(1, 0, 4, prog("always", [{ verb: "atk", n: 500, side: "self", pick: "all", filter: { other: true, like: { card: "self", same: ["attribute"] } } }])),
   monster(1, 0, 4, prog("ignition", [{ verb: "destroy", side: "opponent", from: ["monster"], filter: { like: { card: "self", atk: "lower" } } }])),
   monster(1, 0, 4, prog("ignition", [{ verb: "send", side: "self", from: ["hand"] }, { verb: "to_hand", side: "self", from: ["deck"], filter: { like: { card: "chosen", same: ["name"] } } }])),
+  // where an event comes from: at the moment and later
+  { ...monster(1, 0, 4, prog("always", [{ verb: "atk", n: 500, pick: "self" }], { if: { kind: "did", who: "this", what: "special_summoned", when: "summoned", cause: { card: { named: "t.caller" } } } })), id: "t.called", archetypes: ["sky"] },
+  { ...spell(0, prog("activate", [{ verb: "summon", side: "self", from: ["hand", "graveyard"] }])), id: "t.caller" },
+  spell(0, prog("activate", [{ verb: "summon", side: "self", from: ["hand", "graveyard"] }])),
+  monster(1, 0, 7, prog("summon", [{ verb: "gain_lp", n: 100 }], { cause: { used: { archetype: "sky" } } }), prog("ignition", [{ verb: "gain_lp", n: 1000 }], { if: { kind: "did", who: "this", what: "normal_summoned", when: "summoned", cause: { how: ["tribute"], used: { archetype: "sky" } } } })),
+  monster(1, 0, 4, prog("summon", [{ verb: "gain_lp", n: 100 }], { cause: { used: { archetype: "sky" } } }), { summon: "special", consume: "send_to_graveyard", materials: [{ zone: "hand" }] }),
+  monster(1, 0, 4, prog("added_to_hand", [{ verb: "gain_lp", n: 100 }], { cause: { why: ["effect"], from: ["monster", "graveyard", "deck"] } }), prog("returned_to_deck", [{ verb: "gain_lp", n: 1000 }])),
+  { ...monster(1, 0, 4, prog("ignition", [{ verb: "to_hand", side: "self", from: ["monster", "graveyard", "deck"], filter: { other: true } }])), id: "t.bouncer" },
+  monster(1, 0, 4, prog("ignition", [{ verb: "to_deck", side: "self", from: ["monster"], filter: { other: true } }])),
+  monster(1, 0, 4, prog("position_changed", [{ verb: "gain_lp", n: 100 }], { cause: { why: ["effect"] } }), prog("control_changed", [{ verb: "gain_lp", n: 4000 }], { cause: { by: "self" } }),
+    prog("negated", [{ verb: "gain_lp", n: 1000 }], { cause: { card: { card: "trap" } } }), prog("ignition", [{ verb: "gain_lp", n: 100 }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "position", side: "both", filter: { other: true } }])),
+  monster(1, 0, 4, prog("ignition", [{ verb: "control", side: "opponent", until: "field" }])),
+  trap(6, prog("on_activation", [{ verb: "negate", keep: true }])),
+  monster(1, 0, 4, prog("another_returned_to_hand", [{ verb: "gain_lp", n: 4000 }], { turn: "both", cause: { card: { named: "t.bouncer" } } }), prog("any_summon", [{ verb: "gain_lp", n: 100 }], { turn: "both", cause: { card: { named: "t.caller" } } }),
+    prog("player_damaged", [{ verb: "gain_lp", n: 1000 }], { turn: "both", cause: { why: ["battle"], card: { archetype: "sky" } } }), prog("player_draws", [{ verb: "gain_lp", n: 200 }], { turn: "both", cause: { why: ["effect"] } })),
+  monster(1, 0, 4, prog("summon", [{ verb: "destroy", side: "opponent", pick: "all" }]), prog("ignition", [{ verb: "gain_lp", n: 100 }], { if: { kind: "did", who: "opponent", what: "was_destroyed", cause: { by: "this" } } })),
+  monster(1, 0, 4, prog("leaves_field", [{ verb: "gain_lp", n: 100 }], { cause: { to: ["hand"] } })),
 ];
 more.forEach(({ head, list, token, id, ability, names, archetypes = [] }) => {
   const type = ["", "monster", "spell", "trap"][head[0]], subtype = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]];

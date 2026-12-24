@@ -35,7 +35,7 @@ int host_card_tile(int id);
 
 #define HOST_EFFECTS 4             /* per card */
 #define HOST_PROGRAM_STEPS 5
-#define HOST_PROGRAM_HEAD 96
+#define HOST_PROGRAM_HEAD 136
 #define HOST_PROGRAM_STEP 96
 #define HOST_FILTER_BYTES 20
 
@@ -50,13 +50,21 @@ enum { HOST_IF_NONE, HOST_IF_COUNT, HOST_IF_LIFE, HOST_IF_COUNTERS /* on the car
        points, byte 2 more, fewer, as many */, HOST_IF_PHASE /* byte 1 whose turn, byte 3 a bit for each phase */, HOST_IFS = HOST_IF_PHASE, HOST_IF_LIST = 31 };
 /* More than one condition, or cost: a list of clauses after the actions, first the conditions (byte 90 of the program says how many), then the
    costs (byte 91). A clause: 0 kind, 1-5 as bytes 7 to 11 of the program (4 u16 number), 6 and 7 for HOST_IF_DID, 8 it begins with "or" (else "and",
-   which binds more), 9 a cost of up to that many cards, 10 the text of a way to pay (u32 at 12), 16 filter, 36 nothing. */
-#define HOST_CLAUSE 40
+   which binds more), 9 a cost of up to that many cards, 10 the text of a way to pay (u32 at 12), 16 filter, 36 where what happened comes from. */
+#define HOST_CLAUSE 84
+/* Where an event comes from, at byte 86 of a program and 36 of a clause: 0 whose card did it (1 its player's, 2 the opponent's, 3 the card itself),
+   and masks: 1 why, 2 from which zones, 3 how it was Summoned, and to which zones (byte 92 of a program, 40 of a clause). Then the filter of the card
+   that did it (96, 44) and of one of the monsters used for the Summon (116, 64). include/host_causes.h */
+#define HOST_CAUSE_BLOCK 86
+#define HOST_CAUSE_TO 92
+#define HOST_CAUSE_DOER 96
+#define HOST_CAUSE_USED 116
 #define HOST_CLAUSES 5
 /* What a condition can ask about. From 32 on it is a player who does it, and points are counted. */
 enum { HOST_DID_ATTACKED = 1, HOST_DID_WAS_ATTACKED, HOST_DID_DESTROYED_MONSTER /* by battle */, HOST_DID_BATTLE_DAMAGE, HOST_DID_NORMAL_SUMMONED, HOST_DID_FLIP_SUMMONED,
        HOST_DID_SPECIAL_SUMMONED, HOST_DID_ACTIVATED, HOST_DID_TARGETED, HOST_DID_WAS_DESTROYED, HOST_DID_SENT, HOST_DID_WAS_BANISHED, HOST_DID_DISCARDED,
-       HOST_DID_TRIBUTED, HOST_DID_LEFT, HOST_DID_TO_HAND, HOST_DID_DRAWN, HOST_DID_CARDS = HOST_DID_DRAWN,
+       HOST_DID_TRIBUTED, HOST_DID_LEFT, HOST_DID_TO_HAND, HOST_DID_DRAWN, HOST_DID_TO_DECK, HOST_DID_CONTROL /* the other player took it */,
+       HOST_DID_POSITION, HOST_DID_NEGATED /* its activation or effect */, HOST_DID_CARDS = HOST_DID_NEGATED,
        HOST_DID_GAINED = 32, HOST_DID_DAMAGED, HOST_DID_BATTLE_DAMAGED, HOST_DID_EFFECT_DAMAGED, HOST_DID_PAID, HOST_DID_END = HOST_DID_PAID };
 enum { HOST_IN_TURN, HOST_IN_LAST_TURN, HOST_IN_DUEL, HOST_IN_STAY /* since the card itself was Summoned */ };
 void host_duel_starts(void);
@@ -79,7 +87,10 @@ enum { HOST_WHEN_NORMAL_SUMMON = 1, HOST_WHEN_SUMMON, HOST_WHEN_DESTROYED_BATTLE
        HOST_WHEN_TARGETED, HOST_WHEN_THEY_TRY /* a Trap: a Summon that can still be negated */, HOST_WHEN_INSTEAD /* it would be destroyed: it is not, and this happens */, HOST_WHEN_LAST = HOST_WHEN_INSTEAD,
        /* 31 marks a script. What happens to other cards, and to a player (byte 60: whose) */
        HOST_WHEN_OTHER_DESTROYED = 32, HOST_WHEN_OTHER_SENT, HOST_WHEN_OTHER_BANISHED, HOST_WHEN_OTHER_ATTACKS,
-       HOST_WHEN_PLAYER_DRAWS, HOST_WHEN_PLAYER_GAINS, HOST_WHEN_PLAYER_DAMAGED, HOST_WHEN_ATTACKED /* it is the target of an attack */, HOST_WHEN_END = HOST_WHEN_ATTACKED };
+       HOST_WHEN_PLAYER_DRAWS, HOST_WHEN_PLAYER_GAINS, HOST_WHEN_PLAYER_DAMAGED, HOST_WHEN_ATTACKED /* it is the target of an attack */,
+       /* to the card itself: to the hand (not drawn), into the deck, the other player takes it, its battle position changes, it is negated */
+       HOST_WHEN_TO_HAND, HOST_WHEN_TO_DECK, HOST_WHEN_CONTROL, HOST_WHEN_POSITION, HOST_WHEN_NEGATED,
+       HOST_WHEN_OTHER_TO_HAND, HOST_WHEN_OTHER_TO_DECK, HOST_WHEN_END = HOST_WHEN_OTHER_TO_DECK };
 enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, HOST_VERB_DESTROY, HOST_VERB_BANISH, HOST_VERB_SEND,
        HOST_VERB_TO_HAND, HOST_VERB_TO_DECK, HOST_VERB_SUMMON, HOST_VERB_ATK, HOST_VERB_DEF, HOST_VERB_POSITION, HOST_VERB_FACE_DOWN,
        HOST_VERB_FACE_UP, HOST_VERB_CONTROL, HOST_VERB_NEGATE, HOST_VERB_FUSION, HOST_VERB_RITUAL, HOST_VERB_RULE,
@@ -173,7 +184,8 @@ enum { HOST_MOMENT_STANDBY = 5, HOST_MOMENT_NORMAL_SUMMON = 6, HOST_MOMENT_FLIP_
        HOST_MOMENT_WATCH_SUMMON = 0x103, HOST_MOMENT_DESTROYS = 0x104, HOST_MOMENT_BANISHED = 0x105, HOST_MOMENT_LEAVES = 0x106, HOST_MOMENT_INSTEAD = 0x107,
        /* kinds the game does not have */
        HOST_MOMENT_GONE = 0x30 /* another card was destroyed, sent to the Graveyard or banished */, HOST_MOMENT_PLAYER, HOST_MOMENT_ATTACKER,
-       HOST_MOMENT_ATTACKED, HOST_MOMENT_SUMMON_SEEN, HOST_MOMENT_SPELL_SEEN /* a Summon and a Spell, for a card in the hand or the Graveyard */ };
+       HOST_MOMENT_ATTACKED, HOST_MOMENT_SUMMON_SEEN, HOST_MOMENT_SPELL_SEEN /* a Summon and a Spell, for a card in the hand or the Graveyard */,
+       HOST_MOMENT_TO_HAND /* from here on to the card itself */, HOST_MOMENT_TO_DECK, HOST_MOMENT_CONTROL, HOST_MOMENT_POSITION, HOST_MOMENT_NEGATED };
 
 /* What the card is; HOST_CARD_NONE for the game's cards. */
 enum { HOST_CARD_NONE = -1, HOST_CARD_MAIN, HOST_CARD_FUSION, HOST_CARD_RITUAL, HOST_CARD_SPELL, HOST_CARD_TRAP };
@@ -189,10 +201,16 @@ int host_card_copies(int id);
 
 /* Where an event comes from (include/host_causes.h). The game says it at the moment it happens. */
 void host_acts(void *act, int pays);                             /* DuelAct: its effect is being paid for or resolves; 0: a rule of the game acts */
+extern int host_hand_tribute;                                    /* the card that leaves the hand now is a Tribute */
 void host_moved(unsigned int p, int uid, int from, int to, unsigned int flags);
 void host_left(unsigned int p, int z, int uid, int to, int cause, unsigned int flags, int destroyed, int combat, int by_opponent);
 void host_summoned(int uid, int id, int mode, int tributes, int proper);
+void host_summon_uses(const unsigned short *uids, int n);       /* the Tributes of the Summon that has just begun */
 void host_attack_declared(unsigned int p, int uid);
+void host_battle_hurts(unsigned int p, int z);                  /* monster p,z does what follows in the battle; z < 0: over */
+void host_control_moves(unsigned int from, int fz, unsigned int p, int z);      /* the monster goes to p,z */
+void host_position_changes(unsigned int p, int z, int id, int turned);     /* id: the card that does it, 0 its player; turned: face-down */
+void host_link_negated(void *act, void *by);                    /* DuelAct; by: the link that did it, or 0 */
 void host_player_event(int what, unsigned int p, int n);         /* 1 draws, 2 gains life points, 3 takes damage, 4 in battle */
 int host_later_step(int standby);                                /* one thing an effect has left for this phase; 1 when it did something */
 unsigned int host_banishes(void);                                /* bits of duel_dfc10 */

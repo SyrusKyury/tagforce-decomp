@@ -75,6 +75,8 @@ that do the same.
 | P61 | When it is attacked; attack once more; exchange ATK and DEF | `EVENT_BE_BATTLE_TARGET`, `Duel.ChainAttack`, `EFFECT_SWAP_AD` | `HOST_MOMENT_ATTACKED`, the attack flags of the zone | done |
 | P62 | As long as it is face-up: prohibitions for players, effects negated, Level, attribute and type changed | `EFFECT_CANNOT_*`, `EFFECT_DISABLE`, `EFFECT_CHANGE_*` with a range | `host_forbidden`, `host_held` | done |
 | P63 | Cards compared with another one: this card, the chosen ones, those that paid, the one the effect is about. Named by it or naming it; a higher, lower or equal Level, ATK, DEF; the same type, attribute, archetype, name | a function in each filter | `host_like_fits`; [related cards](related-cards.md#your-own-cards) | done |
+| P64 | Where an event came from, at the moment and later ("if this card was Special Summoned by the effect of X"): which card, whose or this very one, why, from where, to where, which kind of Summon, with which monsters | `GetReasonEffect`, `GetReasonCard`, `GetMaterial` | `include/host_causes.h`, `host_cause_fits`; the record in `include/host_history.h` has the cause of each thing | done |
+| P65 | When it is added or returned to the hand, returned to the Deck, taken by the other player, its battle position changes, it is negated; when another card returns to the hand or the Deck. The cause of draws, damage, life points and flips | `EVENT_TO_HAND`, `EVENT_TO_DECK`, `EVENT_CONTROL_CHANGED`, `EVENT_CHANGE_POS`, `EVENT_CHAIN_NEGATED` | `host_tell_self`, `host_turned`, `host_link_negated` | done |
 
 ## Scripts written by hand (P22)
 

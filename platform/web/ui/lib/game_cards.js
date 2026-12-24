@@ -2,7 +2,7 @@
 // keeps the installed patches in the browser (OPFS, folder tagforce-cards). pre.js hands the file to the game when it starts.
 //
 // The file (little endian; every offset is from its start, pictures at multiples of 16):
-//   "TFGC", version 25, number of cards, offset of the small pictures
+//   "TFGC", version 26, number of cards, offset of the small pictures
 //   per card, 128 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
 //   offsets of the name and the text (UTF-16, ended by 0), of the illustration (GIM) and of the medium picture, and four effects (two words
 //   each: the offset of its program, see "effects" below, or 0 and the number of the card of the game whose effect it uses)
@@ -30,7 +30,7 @@ if (typeof module !== 'undefined' && module.exports) {
   if (!globalThis.TFCompile) require('../../../../duel/content/compile-js/compile_catalog.js');
 }
 const GC = (() => {
-  const VERSION = 25, RECORD = 128, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
+  const VERSION = 26, RECORD = 128, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
 
   // ---- which cards can enter, and why not. monsters: the ids that a material can name
   function refusal(c, monsters = new Set()) {
@@ -91,11 +91,11 @@ const GC = (() => {
   const WHEN = { normal_summon: 1, summon: 2, destroyed_battle: 3, ignition: 4, quick: 4, always: 5, attacks: 7, to_graveyard: 8, standby: 9, flipped: 10,
     activate: 11, ritual: 11, on_attack: 12, on_summon: 13, on_activation: 14, equipped: 15, discarded: 16, milled: 17,
     destroyed: 18, destroyed_effect: 19, end_phase: 20,
-    leaves_field: 21, banished: 22, battle_damage: 23, destroys: 24, any_summon: 25, spell: 26, drawn: 27, targeted: 28, on_summon_try: 29, would_be_destroyed: 30, other_destroyed: 30, another_destroyed: 32, another_sent_to_graveyard: 33, another_banished: 34, another_attacks: 35, player_draws: 36, player_gains_lp: 37, player_damaged: 38, attacked: 39, from_hand: 4, from_hand_quick: 4, from_graveyard: 4 };
+    leaves_field: 21, banished: 22, battle_damage: 23, destroys: 24, any_summon: 25, spell: 26, drawn: 27, targeted: 28, on_summon_try: 29, would_be_destroyed: 30, other_destroyed: 30, another_destroyed: 32, another_sent_to_graveyard: 33, another_banished: 34, another_attacks: 35, player_draws: 36, player_gains_lp: 37, player_damaged: 38, attacked: 39, added_to_hand: 40, returned_to_deck: 41, control_changed: 42, position_changed: 43, negated: 44, another_returned_to_hand: 45, another_returned_to_deck: 46, from_hand: 4, from_hand_quick: 4, from_graveyard: 4 };
   const VERB = { damage: 1, gain_lp: 2, draw: 3, mill: 4, destroy: 5, banish: 6, send: 7, to_hand: 8, to_deck: 9, summon: 10, atk: 11, def: 12, position: 13,
     face_down: 14, face_up: 15, control: 16, negate: 17, fusion: 18, ritual: 19, rule: 20, negate_attack: 21, end_battle: 22, negate_summon: 23, disable: 24, level: 25,
     attribute: 26, race: 27, token: 28, counter: 29, forbid: 30, look_hand: 31, look_deck: 32, order: 33, equip: 34, swap: 35, nothing: 37, choose: 38, life: 39, damage_rule: 40, more_summons: 41, hand_limit: 42, draw_more: 43, win: 44, union: 45, immune: 46, banish_instead: 47, discard: 48, place: 49, move: 50, attack_again: 51, swap_stats: 52 };
-  const WHY = { effect: 1, cost: 2, tribute: 4, material: 8, battle: 16 }, HOW = { normal: 1, tribute: 2, flip: 4, special: 8, fusion: 16, ritual: 32 }, LATER = { end_phase: 1, standby: 2 };
+  const WHY = { effect: 1, cost: 2, tribute: 4, material: 8, battle: 16, rule: 32 }, HOW = { normal: 1, tribute: 2, flip: 4, special: 8, fusion: 16, ritual: 32 }, LATER = { end_phase: 1, standby: 2 };
   const all = (list, codes) => (list || []).reduce((n, k) => n | codes[k], 0);
   const CHANGE = { none: 1, half: 2, double: 3, reflect: 4 }, BY = { battle: 1, effects: 2 }, LIMIT = { name: 1, duel: 2 };
   // byte 60 of an action
@@ -105,14 +105,14 @@ const GC = (() => {
   const PICK = { choose: 0, all: 1, random: 2, self: 3, culprit: 4, equipped: 5, chosen: 6 }, SIDE = { self: 0, opponent: 1, both: 2 };
   const ZONE = { monster: 1, spell_trap: 2, hand: 4, deck: 8, graveyard: 16, banished: 32, extra: 64, counters: 128 };
   const COST = { life: 1, discard: 2, tribute_self: 3, tribute: 4, banish_grave: 5, send_field: 6, counters: 7, half_life: 8, to_hand: 9, to_deck: 10, banish_hand: 11, banish_field: 12, mill: 13, send_deck: 14, grave_to_deck: 15, banish_self: 16, self_to_hand: 17, send_self: 18 };
-  const PER = { counters: 128, paid: 129, chosen: 130, die: 131 }, IF = { count: 1, life: 2, counters: 3, card: 4, did: 5, compare: 6, phase: 7 }, LIST = 31, CLAUSE = 40;
+  const PER = { counters: 128, paid: 129, chosen: 130, die: 131 }, IF = { count: 1, life: 2, counters: 3, card: 4, did: 5, compare: 6, phase: 7 }, LIST = 31, CLAUSE = 84;
   const DID = { ...Object.fromEntries(Object.keys(TFWriter.DEEDS).map((k, i) => [k, i + 1])), ...Object.fromEntries(Object.keys(TFWriter.POINTS).map((k, i) => [k, i + 32])) }, DURING = { turn: 0, last_turn: 1, duel: 2, summoned: 3 }, STATS_LIKE = { higher: 1, lower: 2, equal: 3 }, NAMED = { by: 1, names: 2, either: 3 }, SAME_BIT = { race: 16, attribute: 32, name: 64, archetype: 128 };
   const NAMES = 8;                                       // cards a text can name
-  const KINDS = { normal: 1, effect: 2, fusion: 4, ritual: 8 }, HEAD = 96, STEP = 96;
+  const KINDS = { normal: 1, effect: 2, fusion: 4, ritual: 8 }, HEAD = 136, STEP = 96;
   // a Flip Summon posts both of these itself; every other pair can be on one card, also twice the same moment
   const SAME = [['summon', 'flipped']];
   const bits = (list) => list.reduce((n, z) => n | ZONE[z], 0);
-  const filtersOf = (p) => [...TFWriter.costsOf(p).map((c) => c.filter), ...TFWriter.ifsOf(p).map((c) => c.filter), p.which, p.cause && p.cause.card, ...p.do.flatMap((s) => [s.filter, s.against && s.against.filter, s.per && s.per.filter, s.only && s.only.filter])].filter(Boolean);
+  const filtersOf = (p) => [...TFWriter.costsOf(p).map((c) => c.filter), ...[p, ...TFWriter.ifsOf(p)].flatMap((c) => [c.filter, c.cause && c.cause.card, c.cause && c.cause.used]), p.which, ...p.do.flatMap((s) => [s.filter, s.against && s.against.filter, s.per && s.per.filter, s.only && s.only.filter])].filter(Boolean);
   /* slots: id -> slot of the cards of the player; archetypes: their numbers - 1 */
   function encode(p, rules, slots, archetypes, textAt = () => 0) {
     const ifs = TFWriter.ifsOf(p), costs = TFWriter.costsOf(p);
@@ -150,9 +150,16 @@ const GC = (() => {
     if (p.chance) out.set([p.chance.kind === 'coin' ? 1 : 2, p.chance.min || 0], 12);
     out.set([SIDE[p.turn] || 0, p.one_of ? 1 : 0], 60);
     out.set([LIMIT[p.limit] || 0, (BY[p.by] || 0) | (p.timing === 'other_destroyed' ? 4 : 0)], 64);
-    const from = p.cause || {};
-    filter(66, from.card || p.which);
-    out.set([{ self: 1, opponent: 2 }[from.by] || 0, all(from.why, WHY), bits(from.from || []), all(from.how, HOW)], 86);
+    /* include/host_cards.h, HOST_CAUSE_BLOCK: whose card, why, from where, how, to where, the filters of that card and of the monsters used */
+    const cause = (c, at, to, doer, used) => {
+      if (!c) return;
+      out.set([{ self: 1, opponent: 2, this: 3 }[c.by] || 0, all(c.why, WHY), bits(c.from || []), all(c.how, HOW)], at);
+      out[to] = bits(c.to || []);
+      if (c.card) filter(doer, c.card);
+      if (c.used) filter(used, c.used);
+    };
+    filter(66, p.which);
+    cause(p.cause, 86, 92, 96, 116);
     v.setUint32(56, textAt(TFWriter.effectQuestion(p)), true);
     p.do.forEach((s, k) => {
       const o = HEAD + STEP * k, per = s.against || (s.per && s.per.from ? s.per : null);
@@ -180,6 +187,7 @@ const GC = (() => {
       if (x.kind === 'did') out.set([DID[x.what], DURING[x.when]], o + 6);
       out[o + 8] = x.join === 'or' ? 1 : 0;
       filter(o + 16, x.filter);
+      cause(x.cause, o + 36, o + 40, o + 44, o + 64);
     });
     const ways = TFWriter.waysOf(costs);
     if (more(costs)) costs.forEach((x, k) => {

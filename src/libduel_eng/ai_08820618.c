@@ -1729,6 +1729,9 @@ void duel_atk_begin(void)
         duel_atk_rec.uids[i] = CARD_UID(duel.players[(unsigned char)duel_atk_rec.locs[i] & 1]
                                                .field[duel_atk_rec.locs[i] >> 8 & 0xFF].card);
     }
+#ifndef __MWERKS__
+    host_summon_uses(duel_atk_rec.uids, duel_atk_rec.n); /* the player's own cards */
+#endif
     if (duel_atk_rec.b5 || (duel_h_08914A18 & 4)) {
         duel_088C7DD4(duel_atk_rec.player ^ duel_08821C3C(duel_h_08914A1A), 0x10, 1);
     }

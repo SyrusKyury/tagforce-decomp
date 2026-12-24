@@ -21,7 +21,8 @@ function filter() {
     like: maybe(4, () => ({ card: one(["self", "chosen", "paid", "culprit"]), named: maybe(2, () => one(["by", "names", "either"])), level: maybe(4, way), atk: maybe(4, way), def: maybe(6, way), same: maybe(3, () => some(["race", "attribute", "archetype", "name"], 3)) })) };
 }
 const cost = (join) => ({ join, kind: one(Object.keys(W.COST_KINDS)), n: one([1, 1, 2, 3, 500, 1000]), up_to: roll(3) === 0, filter: roll(2) ? {} : filter() });
-const condition = (join) => ({ join, ...one([{ kind: "did", who: one(Object.keys(W.DEED_WHO)), what: one([...Object.keys(W.DEEDS), ...Object.keys(W.POINTS)]), when: one(Object.keys(W.DEED_WHENS)), cmp: one(["at_least", "at_least", "at_most"]), n: one([0, 1, 1, 2, 500]), filter: roll(2) ? {} : filter() },
+const cause = () => ({ by: one([undefined, undefined, "self", "opponent", "this"]), why: maybe(3, () => some(Object.keys(W.WHYS), 2)), from: maybe(3, () => some(ZONES, 2)), to: maybe(4, () => some(ZONES, 2)), how: maybe(3, () => some(Object.keys(W.HOWS), 2)), card: maybe(2, filter), used: maybe(3, filter) });
+const condition = (join) => ({ join, ...one([{ kind: "did", who: one(Object.keys(W.DEED_WHO)), what: one([...Object.keys(W.DEEDS), ...Object.keys(W.POINTS)]), when: one(Object.keys(W.DEED_WHENS)), cmp: one(["at_least", "at_least", "at_most"]), n: one([0, 1, 1, 2, 500]), filter: roll(2) ? {} : filter(), cause: maybe(2, cause) },
   { kind: "phase", side: side(), phases: some(Object.keys(W.PHASES), 2) }, { kind: "compare", of: one(["life", "cards"]), cmp: one(["more", "fewer", "equal"]), from: some(ZONES, 3), filter: roll(2) ? {} : filter() },
   { kind: "card", card: "self", not: roll(2) === 0, filter: filter() }, { kind: "count", side: side(), from: some(ZONES, 3), n: 1, cmp: one(["at_least", "at_most"]) }]) });
 const amount = () => one([100, 300, 500, 800, 1000, 2000, -300, -500, 1, 2, 3, 4, 8]);
@@ -35,7 +36,7 @@ function step(kind, timing) {
 function effect(kind) {
   const timing = one(W.timings(kind)).key, passive = timing === "always" || timing === "equipped";
   const steps = Array.from({ length: 1 + roll(roll(3) ? 3 : 5) }, () => step(kind, timing));
-  return W.normalizeProgram(kind, { program: 1, timing, optional: roll(2) === 0, cause: maybe(2, () => ({ by: one([undefined, "self", "opponent"]), why: some(Object.keys(W.WHYS), 3), from: some(ZONES, 3), how: some(Object.keys(W.HOWS), 3), card: filter() })), which: maybe(3, filter), turn: one([undefined, "opponent", "both"]), one_of: roll(5) === 0, limit: one([undefined, undefined, undefined, "name", "duel"]), by: one([undefined, "battle", "effects"]), which: filter(), chance: one([null, null, null, { kind: "coin" }, { kind: "die", min: 2 + roll(5) }]),
+  return W.normalizeProgram(kind, { program: 1, timing, optional: roll(2) === 0, cause: maybe(2, cause), which: maybe(3, filter), turn: one([undefined, "opponent", "both"]), one_of: roll(5) === 0, limit: one([undefined, undefined, undefined, "name", "duel"]), by: one([undefined, "battle", "effects"]), which: filter(), chance: one([null, null, null, { kind: "coin" }, { kind: "die", min: 2 + roll(5) }]),
     cost: roll(2) ? undefined : cost(), costs: maybe(2, () => Array.from({ length: 1 + roll(3) }, () => cost(one(["and", "or"])))), ifs: maybe(4, () => [condition("and"), condition("or")].slice(roll(2))), waits: one([undefined, "hand", "graveyard"]),
     if: one([null, null, null, condition(), { kind: "card", card: one(["self", "culprit", "each"]), not: roll(2) === 0, filter: filter() }, { kind: "count", side: side(), from: some(ZONES, 3), n: 1 + roll(3), cmp: one(["at_least", "at_most"]), filter: filter() }, { kind: "life", side: side(), n: 4000, cmp: one(["at_least", "at_most"]) }, { kind: "counters", n: 1 + roll(3) }]), do: steps });
 }

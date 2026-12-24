@@ -188,7 +188,13 @@ void duel_088CABF4(unsigned int p, int i, int x)
     if (x != 0 && duel_count_active(0x19DA) != 0) {
         z = card_attribute_icon_is3(duel.players[p & 1].hand[i].id) ? 0xC : 0xD;
     }
+#ifndef __MWERKS__
+    host_hand_tribute = x != 0;        /* the player's own cards: for a Ritual Summon, not a discard */
+#endif
     duel_088CA4E8(p, &duel.players[p & 1].hand[i], 0x1000, z, 0, 0);
+#ifndef __MWERKS__
+    host_hand_tribute = 0;
+#endif
     if (card_get_type(duel.players[p & 1].hand[i].id) == 1) {
         duel_088C77D4(p, 0x14E2, 2, 0);
     }

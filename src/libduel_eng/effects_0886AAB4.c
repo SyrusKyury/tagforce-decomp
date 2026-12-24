@@ -577,6 +577,18 @@ int duel_0886BCDC(void)
             }
         }
     }
+#ifndef __MWERKS__
+    {
+        /* the player's own cards: one can be negated only as long as it is not. What has not come to rest after so many passes never does,
+           and the duel goes on with it as it is */
+        static int passes;
+
+        passes = changed ? passes + 1 : 0;
+        if (passes > 64) {
+            return 0;
+        }
+    }
+#endif
     return changed;
 }
 

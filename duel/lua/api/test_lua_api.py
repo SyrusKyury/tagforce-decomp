@@ -80,7 +80,7 @@ class LuaApiTests(unittest.TestCase):
             self.compare("Action." + name, there | {"if_did", "only_if", "text"} | ({"later"} if name in waits else set()))
         self.compare("Effect.game", keys(re.search(r"check_keys\(t, (\{when=.*?\}), what\)", GAME)[1]))
         shared = keys(re.search(r"local CARDS = (\{.*?\})", GAME, re.S)[1])
-        wanted = {"game filter": shared, "game per": shared | {"controller", "zone"}, "game against": shared | {"controller"}, "game cause": keys(re.search(r"local MOVED = (\{.*?\})", GAME)[1]) | {"how"}, "game cards": shared | keys(re.search(r"local CHOSEN = (.*)", GAME)[1]),
+        wanted = {"game filter": shared, "game per": shared | {"controller", "zone"}, "game against": shared | {"controller"}, "game cause": set(" ".join(re.findall(r"set '([a-z ]*)'", GAME)).split()), "game cards": shared | keys(re.search(r"local CHOSEN = (.*)", GAME)[1]),
                   "game cost": keys(re.search(r"check_keys\(t, (\{life_points=.*?this_card.*?\})", GAME, re.S)[1]), "game comparison": keys(re.search(r"check_keys\(c, (\{with=.*?\})", GAME)[1]),
                   "game condition": set().union(*(keys(m) for m in re.findall(r"check_keys\(t, (\{(?:cards=1, life_points|happened|phase|compare)=.*?\})", GAME))) | {"card", "is", "is_not"}, "game luck": {"die"}}
         for name, there in wanted.items():

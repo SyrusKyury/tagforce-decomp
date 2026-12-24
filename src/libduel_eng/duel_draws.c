@@ -271,11 +271,12 @@ void duel_088C4864(DuelSpecRec *r)
     }
 
 #ifndef __MWERKS__
-    host_acts(0, 0);
+    host_battle_hurts(r->a[0], r->a[1]);
     host_player_event(4, r->b[0], ev.n); /* the player's own cards */
     if (ev.p != ev.tp) {
         host_battle_damage(r->a[0], r->a[1], *(unsigned int *)&ev); /* the player's own cards */
     }
+    host_battle_hurts(0, -1);
 #endif
     if (duel_atk_direct) {
         duel_dmg_trigger(0x17B5, &ev);

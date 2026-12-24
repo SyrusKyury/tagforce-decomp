@@ -101,9 +101,9 @@
   .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
   .grid > * { grid-column: span 12; }
-  @container (min-width: 250px) { .grid > .s2, .grid > .s3, .grid > .s4, .grid > .s6 { grid-column: span 6; } .grid > .third { grid-column: span 6; } .grid > .third:nth-child(3) { grid-column: span 12; } }
-  @container (min-width: 380px) { .grid > .third:nth-child(n) { grid-column: span 4; } }
-  @container (min-width: 560px) { .grid > .s2 { grid-column: span 2; } .grid > .s3 { grid-column: span 3; } .grid > .s4 { grid-column: span 4; } .grid > .s6 { grid-column: span 6; } .grid > .s9 { grid-column: span 9; } }
+  @container (min-width: 250px) { .grid > .s2, .grid > .s3, .grid > .s4 { grid-column: span 6; } .grid > .third { grid-column: span 6; } .grid > .third:nth-child(3) { grid-column: span 12; } }
+  @container (min-width: 380px) { .grid > .s6 { grid-column: span 6; } .grid > .third:nth-child(n) { grid-column: span 4; } }
+  @container (min-width: 560px) { .grid > .s2 { grid-column: span 2; } .grid > .s3 { grid-column: span 3; } .grid > .s4 { grid-column: span 4; } .grid > .s6 { grid-column: span 6; } .grid > .s8 { grid-column: span 8; } .grid > .s9 { grid-column: span 9; } }
   .line { display: flex; flex-wrap: wrap; gap: 16px; }
   .line > * { flex: 1 1 200px; min-width: 0; }
   .line > .check, .line > .about { flex-basis: 100%; }
@@ -174,6 +174,20 @@
   .scripts > li { border: 1px solid var(--border); border-radius: var(--radius); }
   .script-head { display: flex; align-items: center; gap: 4px; min-height: 48px; padding: 4px 8px 4px 16px; border-bottom: 1px solid var(--border); }
   .script-head h4 { margin-right: auto; }
+  .script-head .fold { margin-right: auto; margin-left: -10px; color: var(--foreground); gap: 6px; } .script-head .fold h4 { margin: 0; }
+  .fold::before { content: ""; width: 14px; height: 14px; background: var(--muted-foreground); clip-path: polygon(30% 15%, 75% 50%, 30% 85%); transition: rotate .15s; } .fold[aria-expanded=true]::before { rotate: 90deg; }
+  .scripts > li > .sentence { padding: 12px 16px; margin: 0; background: var(--muted); border-bottom: 1px solid var(--border); } .scripts > li > .sentence:last-child { border-bottom: 0; border-radius: 0 0 var(--radius) var(--radius); }
+  .part { display: grid; gap: 12px; } .part > h5, .material-row h4 { margin: 0; font-size: 13px; line-height: 20px; font-weight: 600; } .part > button { justify-self: start; margin-left: 4px; }
+  /* one thing asked for, and the × that takes it out */
+  .criteria { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: start; }
+  .criterion, .clause { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; align-items: start; }
+  .criterion { flex: 1 1 240px; } .criterion.wide { flex-basis: 100%; }
+  .criterion > .line { gap: 12px; } .criterion > .line > * { flex-basis: 110px; } .criterion.wide > .line > * { flex-basis: 200px; } .criterion > .line > :is(.ticks, .filter, .about) { flex-basis: 100%; }
+  .clause { border-left: 2px solid var(--border); padding-left: 12px; } .clause > div { display: grid; gap: 12px; min-width: 0; }
+  button.drop { width: 28px; min-height: 28px; padding: 0; font-size: 18px; line-height: 1; } .clause > .drop, .criterion > .drop { margin-top: 28px; } .criterion:has(> .line > :is(.ticks, .check, .filter)) > .drop { margin-top: 0; }
+  .add { flex: 1 0 100%; } .filter:not(details):not(:has(.criterion)) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; } .filter:not(:has(.criterion)) .add { flex: none; }
+  button.adder { border: 1px dashed var(--input); }
+  select.adder { width: fit-content; max-width: 100%; min-height: 32px; padding: 4px 10px; border-style: dashed; box-shadow: none; color: var(--muted-foreground); font-size: 13px; }
   .script-body { padding: 16px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
   .script-body > button { justify-self: start; }
   /* scripts: the colors are those of Visual Studio Code (Light+ and Dark+) */
@@ -221,10 +235,10 @@
   .ticks { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
   .ticks legend { padding: 0; margin-bottom: 4px; font-weight: 500; }
   .filter { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); padding: 8px 12px; container-type: inline-size; }
-  .sentence-box { display: grid; gap: 4px; } .sentence-box .actions { justify-content: flex-end; }
   .filter > summary { cursor: pointer; min-height: 24px; overflow-wrap: anywhere; }
   .filter[open] > :not(summary) { margin-top: 12px; }
-  .sentence { padding: 10px 12px; border-left: 3px solid var(--ring); background: var(--muted); border-radius: var(--radius-sm); overflow-wrap: anywhere; }
+  .sentence { overflow-wrap: anywhere; }
+  .filter { display: grid; gap: 10px; } details.filter { display: block; } .filter > p { margin: 0; overflow-wrap: anywhere; }
   .material-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px 16px 16px; background: var(--muted); border-radius: var(--radius-md); container-type: inline-size; }
   .material-row > header { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
   .material-row > header button { margin-right: -8px; }

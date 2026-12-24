@@ -379,6 +379,11 @@ int duel_08850F44(void)
             if (uz < 11 && a->uid == CARD_UID(SLOT(a->player, uz)->card) && duel_0884FBB0(a)) {
                 duel_088C7E68(a->player, a->zone, 2, 1);
             }
+#ifndef __MWERKS__
+            if (a->b4_1 || a->b4_2) { /* the player's own cards: the link after it did it */
+                host_link_negated(a, duel_chain.unk480 < duel_chain.n_cleanup && !a[1].b4_1 && !a[1].b4_2 ? &a[1] : 0);
+            }
+#endif
             if (!a->b4_1 && a->b3_4 == 0) {
                 /* 0x161A: the cards that counted the activation */
                 for (i = 0; i < 2; i++) {

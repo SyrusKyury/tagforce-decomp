@@ -6,6 +6,7 @@ typedef struct HostDeed {
     unsigned short n;                  /* points; 1 for a card */
     unsigned char what;                /* HOST_DID_* */
     unsigned char p;
+    HostCause cause;
 } HostDeed;
 #define HOST_DEEDS 2048
 static HostDeed host_deeds[HOST_DEEDS];
@@ -14,9 +15,10 @@ static int host_n_deeds;
 void host_duel_starts(void)
 {
     host_n_deeds = 0;
+    host_n_used = host_used_open = 0;
 }
 
-static void host_did_n(int what, unsigned int p, int uid, int n)
+static void host_did_n(int what, unsigned int p, int uid, int n, const HostCause *c)
 {
     HostDeed *d;
     int i;
@@ -34,19 +36,28 @@ static void host_did_n(int what, unsigned int p, int uid, int n)
     d->n = n > 0xFFFF ? 0xFFFF : n;
     d->what = what;
     d->p = p & 1;
+    d->cause = *c;
+}
+
+static void host_did_by(int what, unsigned int p, int uid, const HostCause *c)
+{
+    if (uid > 1) {
+        host_did_n(what, p, uid, 1, c);
+    }
 }
 
 void host_did(int what, unsigned int p, int uid)
 {
-    if (uid > 1) {
-        host_did_n(what, p, uid, 1);
-    }
+    int at = uid & (HOST_UIDS - 1);
+
+    host_did_by(what, p, uid, what >= HOST_DID_NORMAL_SUMMONED && what <= HOST_DID_SPECIAL_SUMMONED ? &host_comes[at] :
+                (what >= HOST_DID_WAS_DESTROYED && what <= HOST_DID_TO_HAND) || what == HOST_DID_TO_DECK ? &host_moves[at] : &host_now);
 }
 
 void host_player_did(int what, unsigned int p, int n)
 {
     if (n > 0) {
-        host_did_n(what, p, 0, n);
+        host_did_n(what, p, 0, n, &host_now);
     }
 }
 
@@ -87,7 +98,8 @@ static int host_deeds_of(DuelAct *a, unsigned int p, const unsigned char *c)
             continue;
         }
         if (d->what == c[6] && (c[1] == 3 ? d->uid == a->uid : c[1] == HOST_SIDE_BOTH || (d->p == (p & 1)) == (c[1] == HOST_SIDE_SELF)) &&
-            !((c[16 + 7] & 16) && d->uid == a->uid) && (c[1] == 3 || d->uid == 0 || host_deed_fits(a->uid, d, c + 16, p))) {
+            !((c[16 + 7] & 16) && d->uid == a->uid) && (c[1] == 3 || d->uid == 0 || host_deed_fits(a->uid, d, c + 16, p)) &&
+            host_cause_fits(a, p, &d->cause, c + 36, c[40], c + 44, c + 64, 0)) {
             n += d->n;
         }
         if (c[7] == HOST_IN_STAY && c[1] == 3 && d->uid == a->uid && (d->what == HOST_DID_NORMAL_SUMMONED || d->what == HOST_DID_SPECIAL_SUMMONED)) {

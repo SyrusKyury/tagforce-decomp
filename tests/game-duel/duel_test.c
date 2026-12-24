@@ -17,6 +17,7 @@ int duel_req_088D557C(void);
 int duel_ai_atk_update(void);
 int duel_088535C0(void);
 void duel_08825DE0(unsigned int p, int uid, int z, int keep, int f);      /* Normal Summon from the hand */
+int duel_088C9878(unsigned int p, int z, int turn, int flips, int id, int opponent);   /* the battle position changes; turn: and the card is turned over */
 void duel_field_stats(unsigned int p, int z, DuelStats *st);
 int duel_0884E340(int id);
 int duel_0886AE08(unsigned int p, int z, int id);
@@ -348,7 +349,8 @@ enum { DAMAGE, DAMAGE_PER_GRAVE, DRAW_ANY_SUMMON, LP_BATTLE, DRAW_OPTIONAL, DEST
        ONLY_FIRST, ONLY_CHOICE, ONLY_ALWAYS, CROWD, UNION, SPIRIT, TOON, TOON_WAY, SHIELD, NO_WEAK, SKIP_PHASES, MORNING,
        NOMI, MERGED, MERGED_THREE, ANYHOW, PROPERLY, SALVAGE, DECK_FUSION, FUSION_BACK, FUSION_AWAY,
        REVENGE, WHY_SENT, AS_MATERIAL, SPIKES, HOW_COMES, SEES_FUSION, ONLY_WEAK, FLAME, MOURNER, CLEANER, WARDEN, LISTENER, BLINK, FLEETING, CURSED, VOID, PAYS_DECK, PAYS_FIELD, DRAW_AND_DISCARD, SETTER, MOVER, STACKER, UP_TO, TWO_TARGETS, THROWS, HERE_OR_THERE, NO_AIM, LV_LOW, LV_HIGH, LV_DOWN, HAS_ATTACKED, THIS_TURN, BEHIND, PAY_EITHER, PAY_BOTH, PER_DISCARD, FLING, SWEEP, PER_DIE, PAY_DECKS,
-       GORZ, LURKER, THORNS, AGAIN, SWAP, NO_SPECIAL, MUFFLER, SHADE, SAME_TYPE, FINDER, SOUGHT, KIN, HUNTER, TWINS };
+       GORZ, LURKER, THORNS, AGAIN, SWAP, NO_SPECIAL, MUFFLER, SHADE, SAME_TYPE, FINDER, SOUGHT, KIN, HUNTER, TWINS,
+       CALLED, CALLER, OTHER_CALLER, HEAVY, MADE_OF, GOES_BACK, BOUNCER, SHUFFLER, TURNED, TURNER, TAKER, NEGATER, SEES_ALL, KILLER, TO_HAND };
 
 /* The number of the card in a slot of the file, from the engine's side. */
 static int second;                                                 /* the second file of cards.js: 120 cards do not hold them all */
@@ -2729,6 +2731,146 @@ static void history(void)
     activate(0, 0);
     check("in the hand", duel.players[0].n_hand == 1 && duel.players[0].hand[0].id == id, 1);
     check("Deck", duel.players[0].n_d, n - 1);
+    end();
+
+    for (n = 0; n < 2; n++) {
+        begin("P64 stronger as long as it is there, if one card has Summoned it");
+        on_field(0, 4, card(SEES_ALL));
+        in_hand(0, id = card(CALLED));
+        play(0, card(n ? CALLER : OTHER_CALLER));
+        back = where_is(0, id);
+        check("ATK", attack_of(0, back), card_get_atk(id) + (n ? 500 : 0));
+        check("another card sees it", LP(0), n ? 8100 : 8000);
+        duel.players[0].lp = 8000;                  /* turn 5 is past the last one of this test: who has more would win */
+        duel.turn += 2;
+        check("two turns later", attack_of(0, back), card_get_atk(id) + (n ? 500 : 0));
+        duel_088D1438(0, back, 0, 0);
+        settle();
+        play(0, card(n ? OTHER_CALLER : CALLER));
+        check("Summoned again, by another", attack_of(0, where_is(0, id)), card_get_atk(id) + (n ? 0 : 500));
+        end();
+    }
+
+    for (n = 0; n < 2; n++) {
+        begin("P64 the monster Tributed for it");
+        on_field(0, 0, card(PLAIN));
+        on_field(0, 1, card(n ? CALLED : PLAIN));
+        duel_summon.n = duel_summon.unk9 = 2;
+        duel_summon.locs[0] = 0;
+        duel_summon.locs[1] = 1 << 8;
+        duel_08825DE0(0, in_hand(0, id = card(HEAVY)), 2, 1, 1);
+        settle();
+        check("it is there", FIELD(0, 2), id);
+        check("at once", LP(0), n ? 8100 : 8000);
+        check("and later", duel_0884F30C(3 << 21 | 2 << 16 | id, uid_of(duel.players[0].field[2].card), 0) != 0, n);
+        end();
+
+        begin("P64 what its own Summon took");
+        in_hand(0, card(n ? CALLED : PLAIN));
+        own_way(0, in_hand(0, id = card(MADE_OF)));
+        check("it is there", where_is(0, id) >= 0, 1);
+        check("LP", LP(0), n ? 8100 : 8000);
+        end();
+    }
+
+    begin("P64 added and returned to the hand, not drawn");
+    ready(BOUNCER);
+    id = card(GOES_BACK);
+    duel.players[0].zone_d[0] = give(0, id);
+    duel_088C5510(0, 1, 1);
+    settle();
+    check("drawn", duel.players[0].n_hand == 1 && LP(0) == 8000, 1);
+    duel.players[0].n_hand = 0;
+    on_field(0, 1, id);
+    on_field(1, 1, card(SEES_ALL));
+    activate(0, 0);
+    check("from the field", duel.players[0].n_hand, 1);
+    check("LP", LP(0), 8100);
+    check("another card sees which one did it", LP(1), 12000);
+    end();
+
+    begin("P64 added from the Deck");
+    ready(BOUNCER);
+    duel.players[0].n_d = 1;
+    duel.players[0].zone_d[0] = give(0, id);
+    activate(0, 0);
+    check("LP", LP(0), 8100);
+    end();
+
+    begin("P64 returned to the Deck");
+    ready(SHUFFLER);
+    on_field(0, 1, id);
+    choice = 1;
+    activate(0, 0);
+    check("it is there", duel.players[0].n_d, 11);
+    check("LP", LP(0), 9000);
+    end();
+
+    begin("P64 where it goes");
+    ready(BOUNCER);
+    on_field(0, 1, card(TO_HAND));
+    activate(0, 0);
+    check("to the hand", LP(0), 8100);
+    on_field(0, 1, card(TO_HAND));
+    duel_088D1438(0, 1, 1, OLD);
+    settle();
+    check("not to the Graveyard", LP(0), 8100);
+    end();
+
+    begin("P64 its battle position: by an effect, not by its player");
+    ready(TURNER);
+    on_field(0, 1, card(TURNED));
+    duel_088C9878(0, 1, 0, 0, 0, 0);
+    settle();
+    check("by its player", LP(0), 8000);
+    choice = 1;
+    activate(0, 0);
+    check("by an effect", LP(0), 8100);
+    end();
+
+    begin("P64 the other player takes it");
+    ready(TAKER);
+    on_field(1, 0, id = card(TURNED));
+    choice = 16;
+    activate(0, 0);
+    calm();
+    check("it is here", where_is(0, id) >= 0, 1);
+    check("LP", LP(0), 12000);
+    end();
+
+    begin("P64 its effect is negated");
+    set_trap(6, card(NEGATER));
+    on_field(1, 0, card(TURNED));
+    duel.turn_player = 1;
+    activate(1, 0);
+    check("answered", responded, 1);
+    check("LP", LP(1), 9000);
+    end();
+
+    begin("P64 battle damage by a certain monster, and a draw by an effect");
+    ready(SEES_ALL);
+    on_field(0, 1, card(PLAIN));
+    on_field(0, 2, card(CALLED));
+    duel_088C5510(0, 1, 1);
+    settle();
+    check("the normal draw", LP(0), 8000);
+    battle(0, 1, -1);
+    check("another monster", LP(0), 8000);
+    battle(0, 2, -1);
+    check("this one", LP(0), 9000);
+    end();
+
+    begin("P64 what this very card has destroyed");
+    on_field(1, 0, OLD);
+    on_field(1, 1, OLD);
+    duel_088D1438(1, 1, 1, OLD);
+    settle();
+    on_field(0, 3, card(KILLER));
+    check("another did it", duel_0884F30C(3 << 21 | 3 << 16 | card(KILLER), uid_of(duel.players[0].field[3].card), 0), 0);
+    summon(0, 0, card(KILLER));
+    check("destroyed", monsters(1), 0);
+    activate(0, 0);
+    check("LP", LP(0), 8100);
     end();
 }
 

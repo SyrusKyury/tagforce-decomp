@@ -187,13 +187,22 @@ def editor(page, tmp):
     """An author without any file: makes a card, looks at it again, breaks it, repairs it, takes it away as a patch."""
     ev, wait = page.cdp.eval, lambda condition: cdp_check.wait_for(page.cdp, condition)
     typed = "(id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', {bubbles: true})); e.dispatchEvent(new Event('change', {bubbles: true})); }"
-    part = "(i, p, v) => { const e = document.querySelectorAll('#e-scripts li')[i].querySelector(`[data-part=\"${p}\"]`); e.value = v; e.dispatchEvent(new Event('change', {bubbles: true})); }"
+    # A field that is not in use is behind an "Add ..." list or a button, which say what they add. Setting nothing takes a field out again.
+    part = ("(i, p, v) => { const root = () => document.querySelectorAll('#e-scripts > li')[i], there = () => root().querySelector(`[data-part=\"${p}\"]`), send = (e) => e.dispatchEvent(new Event('change', {bubbles: true}));"
+            "for (let n = 0; n < 8 && !there(); n++) {"
+            "  const ways = [...root().querySelectorAll('[data-adds]')].flatMap(e => Object.entries(JSON.parse(e.dataset.adds)).flatMap(([k, parts]) => parts.map(x => [e, k, x])))"
+            "    .filter(([, , x]) => p === x || p.startsWith(x + '.') || (x.endsWith('.add') && p.startsWith(x.slice(0, -3))) || (x.endsWith('.kind') && p.startsWith(x.slice(0, -4)))).sort((a, b) => b[2].length - a[2].length);"
+            "  if (!ways.length) { throw new Error('nothing adds ' + p); }"
+            "  const [e, k] = ways[0]; if (e.tagName === 'SELECT') { e.value = k; send(e); } else { e.click(); } }"
+            "const e = there(); if ((v === '' || v === 'none') && /[.](kind|card)$/.test(p) && ![...e.options].some(o => o.value === v)) { e.closest('.clause, .criterion').querySelector(':scope > .drop').click(); return; }"
+            "if (e.type === 'checkbox') { if (e.checked !== (v === 'true' || v === '1')) { e.checked = !e.checked; send(e); } } else { e.value = v; send(e); } }")
 
     def fill(field, value):
         ev(f"({typed})({json.dumps(field)}, {json.dumps(value)})")
 
     def choose(i, name, value):
-        ev(f"({part})({i}, {json.dumps(name)}, {json.dumps(str(value))})")
+        wrong = ev(f"(() => {{ try {{ ({part})({i}, {json.dumps(name)}, {json.dumps(str(value))}); }} catch (e) {{ return String(e); }} }})()")
+        page.expect(f"{name} can be set", not wrong, wrong)
 
     def click(selector, text=None):
         ev(f"[...document.querySelectorAll({json.dumps(selector)})].find(e => {json.dumps(text)} === null || e.textContent === {json.dumps(text)}).click()")
@@ -336,10 +345,9 @@ def editor(page, tmp):
     page.expect("rules are checkboxes and one script", preview("Ready") and "effect" in toml() and not ev("!!document.querySelector('#e-scripts li')"), toml() + page.text("#e-preview"))
     actions = "[...document.querySelectorAll('[data-part=\\\"do.0.verb\\\"] option')].map(o => o.value).join()"
     page.expect("an effect that holds has only what can hold", (click("#e-add"), choose(0, "timing", "always"), ev(actions))[2] == "banish_instead,atk,def,level,attribute,race,rule,immune,damage_rule,draw_more,hand_limit,disable,forbid,more_summons", ev(actions))
-    change = "(p, v) => { const e = document.querySelector(`#e-scripts [data-part=\\\"${p}\\\"]`); if (e.type === 'checkbox') { e.checked = v === 'true'; } else { e.value = v; } e.dispatchEvent(new Event('change', {bubbles: true})); }"
 
     def set_part(name, value):
-        ev(f"({change})({json.dumps(name)}, {json.dumps(value)})")
+        choose(0, name, value)
 
     for name, value in (("timing", "ignition"), ("if.kind", "count"), ("cost.kind", "discard"), ("do.0.verb", "destroy"), ("do.0.filter.attribute", "dark"),
                         ("do.0.filter.level_max", "4"), ("do.0.filter.archetype", "Elemental HERO"), ("cost.filter.card", "spell")):
@@ -383,7 +391,7 @@ def editor(page, tmp):
     for name, value in (("timing", "ignition"), ("do.0.verb", "token"), ("do.0.count", "2"), ("do.0.race", "fiend")):
         set_part(name, value)
     set_part("one_of", "true")
-    page.expect("one of the actions", preview("Ready") and "one of these" in sentence() and ev("document.querySelector('[data-part$=only]')") is not None, sentence())
+    page.expect("one of the actions", preview("Ready") and "one of these" in sentence() and ev("!document.querySelector('[data-part$=only]')"), sentence())
     before = ev("document.getElementById('e-text').value")
     click("#e-scripts button", "Replace card text")
     page.expect("the sentence of the effect becomes the text of the card", ev("document.getElementById('e-text').value") == sentence().strip(), ev("document.getElementById('e-text').value"))
@@ -556,7 +564,7 @@ def editor(page, tmp):
         page.expect(f"every choice has an icon: {verb}", ev(bare) == "", ev(bare))
     choose(0, "do.0.verb", "destroy")
     choose(0, "do.0.count", "-3")
-    page.expect("up to three cards", preview("Ready") and "destroy up to 3 " in ev(said) and ev("document.querySelector('#e-scripts [data-part=\"do.0.no_target\"]') !== null"), ev(said))
+    page.expect("up to three cards", preview("Ready") and "destroy up to 3 " in ev(said) and ev("document.querySelector('#e-scripts [data-part=\"do.0.add\"] option[value=no_target]') !== null"), ev(said))
     page.shot("editor-up-to.png", 1280, 1600)
     choose(0, "do.0.count", "1")
     ev("document.querySelectorAll('#e-scripts details').forEach(d => { d.open = true; })")
@@ -579,6 +587,29 @@ def editor(page, tmp):
     choose(0, "costs.0.kind", "none")
     choose(0, "if.kind", "")
     page.expect("taken out again", preview("Ready") and " if " not in ev(said) and " or " not in ev(said), ev(said))
+    choose(0, "timing", "always")
+    choose(0, "do.0.verb", "atk")
+    choose(0, "do.0.n", "500")
+    choose(0, "if.kind", "did")
+    choose(0, "if.what", "special_summoned")
+    choose(0, "if.cause.card.named", "Dark Magician")
+    page.expect("stronger if a certain card has Summoned it", preview("Ready") and ev(said) == 'As long as it is face-up, if this card was Special Summoned (by a "Dark Magician"): this card gains 500 ATK.'
+                and ev("document.querySelector('#e-scripts [data-part=\"if.when\"]').value") == "summoned", ev(said))
+    choose(0, "if.cause.used.race", "dragon")
+    choose(0, "if.cause.by", "this")
+    page.expect("those choices have icons too", ev(bare) == "", ev(bare))
+    page.shot("editor-remembers.png", 1280, 2600)
+    click("#e-add")
+    ev("document.querySelector('#e-scripts .fold').click()")
+    page.expect("an effect folds into its sentence", ev("document.querySelectorAll('#e-scripts > li')[0].querySelector('.sentence') !== null && !document.querySelectorAll('#e-scripts > li')[0].querySelector('select')"))
+    ev("document.querySelector('#e-scripts .fold').click()")
+    ev("document.querySelectorAll('#e-scripts > li')[1].querySelector('.script-head .ghost:last-child').click()")
+    choose(0, "if.kind", "")
+    choose(0, "timing", "end_phase")
+    choose(0, "do.0.verb", "destroy")
+    choose(0, "do.0.pick", "choose")
+    choose(0, "do.0.side", "opponent")
+    choose(0, "cost.kind", "discard")
     ev("document.getElementById('e-names').open = true")
     for i, name in enumerate(("Armed Dragon LV7", "Dark Magician")):
         ev(f"(() => {{ const e = document.querySelector('[data-part=\"names.{i}\"]'); e.value = '{name}'; e.dispatchEvent(new Event('change', {{bubbles: true}})); }})()")
