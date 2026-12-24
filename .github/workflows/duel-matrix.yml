@@ -1,6 +1,7 @@
 name: Duel engine platform matrix
-# Runs every duel suite (duel/release/linux/matrix.py) on a hosted runner of each non-Linux platform and keeps the JSON summary as an
-# artifact. It is evidence for the platform matrix (W14-B Windows; macOS since W14-C), not a claim about anything it does not run.
+# Runs every duel suite (duel/release/linux/matrix.py) on hosted Linux and Windows runners and keeps the JSON summary as an
+# artifact. It is evidence for the platform matrix (W14-B), not a claim about anything it does not run.
+# macOS is not checked: a free hosted runner was often not available, which held up every pull request.
 on:
   workflow_dispatch:
   pull_request:
@@ -15,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-15]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -45,7 +46,7 @@ jobs:
           path: acceptance/${{ runner.os }}
   compare:
     needs: matrix
-    if: ${{ always() }}          # a hosted runner that is never assigned (seen on macOS) must not hide the other platforms
+    if: ${{ always() }}          # a job that fails or never gets a runner must not hide the other platform
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -59,7 +60,7 @@ jobs:
       - name: Compare the platforms
         shell: bash
         run: |
-          for os in Linux Windows macOS; do
+          for os in Linux Windows; do
             [ -d "platforms/duel-matrix-$os" ] || echo "NOT RUN: $os (no artifact: the job failed or never got a runner)"
           done
           python duel/release/acceptance/compare.py platforms/duel-matrix-*
