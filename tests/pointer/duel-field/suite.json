@@ -178,6 +178,12 @@
       "file": "src/libduel_draw/dd_field_browse.c",
       "replace": "        dd_mouse_hover();\n",
       "with": ""
+    },
+    {
+      "name": "the phases react while a lesson locks the duel",
+      "file": "src/libduel_draw/dd_scene_mode.c",
+      "replace": "    field_ran = 0;\n    return ran;",
+      "with": "    return ran;"
     }
   ]
 }

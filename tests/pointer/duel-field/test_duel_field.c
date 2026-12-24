@@ -152,6 +152,8 @@ static void open_duel(int mode)
     host_pointer_post_leave();
 }
 
+static int lesson_lock;                /* tut_get_lock: the duel manager does not update the duel */
+
 static void frame(void)
 {
     dd_mode_draw(list);
@@ -159,7 +161,8 @@ static void frame(void)
     pad[4] = pad[5] = 0x80;
     sounds = last_sound = 0;
     pad[0] = pad[1] = host_pointer_begin_frame(0, CANCEL, now += 33);
-    dd_mode_update();                                     /* dd_api_draw */
+    if (!lesson_lock)
+        dd_mode_update();                                 /* dd_api_draw */
     dd_lpp_phase_tick(1.0f / 60);                         /* dd_api_update, later in the same frame */
 }
 
@@ -517,6 +520,19 @@ static void phases(void)
         settle();
         EQUAL(ended, 1);
     }
+    test_case("no click on the phases while a lesson locks the duel");
+    lesson_lock = 1;
+    frame();
+    host_pointer_post_move(panel[0] + 32 * 4 + 17, panel[1] + 6, 480, 272);
+    frame();
+    frame();
+    EQUAL(host_pointer_shown(), HOST_HINT_NORMAL);
+    press(HOST_POINTER_LEFT);
+    frame();
+    CHECK(ended == 1 && dd_phase_wish_take(~0u) == -1);
+    lesson_lock = 0;
+    settle();
+    EQUAL(ended, 1);
     test_case("a click on a card is not one on the phases");
     open_duel(2);
     for (i = 0; i < 40; i++)

@@ -372,6 +372,16 @@ void dd_mouse_hover(void)
     }
 }
 
+static int field_ran;
+
+int dd_mouse_field_ran(void)
+{
+    int ran = field_ran;
+
+    field_ran = 0;
+    return ran;
+}
+
 /* The pad with what the mouse does on the field: a click is the accept button on that place. The right button cancels a choice of the
    engine (modes 4 to 10); in every other mode it opens the card menu, because there the cancel button would end the phase. */
 static unsigned int *mouse_on_field(unsigned int *pad, int *armed)
@@ -382,6 +392,7 @@ static unsigned int *mouse_on_field(unsigned int *pad, int *armed)
 
     if (dd_no_input != 0)
         return pad;
+    field_ran = 1;
     host_pointer_own(HOST_POINTER_RIGHT);
     memcpy(with_mouse, pad, sizeof(with_mouse));
     if (dd_08806BC4() == 1)
