@@ -107,6 +107,9 @@ Module.preRun.push(function () {
           // and the booster packs, for platform/pc/packs.c
           bytes = new Uint8Array(await (await (await dir.getFileHandle('packs.bin')).getFile()).arrayBuffer());
           if (bytes.length) { FS.writeFile('/packs.bin', bytes); ENV.TAGFORCE_PACKS = '/packs.bin'; }
+          // and the videos, for platform/pc/clip.c: up to 128 MB, so the file takes this memory over
+          bytes = new Uint8Array(await (await (await dir.getFileHandle('clips.bin')).getFile()).arrayBuffer());
+          if (bytes.length) { FS.writeFile('/clips.bin', bytes, { canOwn: true }); ENV.TAGFORCE_CLIPS = '/clips.bin'; }
         } catch (e) { /* no cards installed */ }
         removeRunDependency('cards');
       })();

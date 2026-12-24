@@ -51,6 +51,14 @@
         row.append(cb, el('span', { textContent: name, title: name }), rm);
         box.append(row);
       }
+      const films = s.clips || { cards: 0, out: [] };
+      if (films.cards) {
+        const row = el('label', { className: 'row' }), cb = el('input', { type: 'checkbox', className: 'switch', checked: !s.noClips, title: 'Videos of cards' });
+        cb.onchange = async () => { try { await GC.setClips(cb.checked); TF.log(`cards: videos ${cb.checked ? 'on' : 'off'}${again()}`); } catch (e) { say(e); } };
+        row.append(cb, el('span', { textContent: `Videos of cards (${films.cards} card${films.cards === 1 ? '' : 's'})` }));
+        box.append(row);
+      }
+      for (const [name, why] of films.out) box.append(el('div', { className: 'muted', textContent: `${name}: ${why}` }));
       const packs = s.packs || { in: [], out: [] };
       if (packs.in.length) box.append(el('div', { className: 'muted', textContent: 'In the shop: ' + packs.in.join(', ') }));
       for (const [name, why] of packs.out) box.append(el('div', { className: 'muted', textContent: `Not in the shop: ${name}, ${why}` }));
