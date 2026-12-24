@@ -39,11 +39,12 @@ FLAGS = ["-m32", "-march=i686", "-O1", "-g", "-Wall", "-Wextra", "-Werror", "-ff
 GAME = ["-std=gnu89", "-DNON_MATCHING", "-w"]
 VARIABLE = 0x10000   # bytes for a variable of the game that nobody defines
 TIMEOUT = 60
+COMMAND_TIMEOUT = 900   # a browser can take minutes to start on a busy runner
 PASSED, FAILED, NOT_RUN = 0, 1, 2
 
 
-def run(*args, **options):
-    return subprocess.run([str(a) for a in args], capture_output=True, text=True, timeout=TIMEOUT, cwd=ROOT, **options)
+def run(*args, timeout=TIMEOUT, **options):
+    return subprocess.run([str(a) for a in args], capture_output=True, text=True, timeout=timeout, cwd=ROOT, **options)
 
 
 def missing_tools():
@@ -181,7 +182,11 @@ def run_suite(name):
                 return FAILED
             state = max(state, native)
     for command in suite.get("commands", []):
-        r = run(*command)
+        try:
+            r = run(*command, timeout=COMMAND_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            print(f"  failed: {' '.join(command)}: no end after {COMMAND_TIMEOUT} s")
+            return FAILED
         label = {0: "passed", 2: "NOT RUN"}.get(r.returncode, "failed")
         print(f"  {label}: {' '.join(command)}\n{r.stdout}{r.stderr}".rstrip())
         if r.returncode not in (0, 2):
