@@ -297,6 +297,8 @@
  "copies:2": "dice-six-faces-two",
  "copies:1": "dice-six-faces-one",
  "copies:0": "cancel",
+ "obtain:start": "stack",
+ "obtain:found": "magnifying-glass",
  "kind:": "infinity",
  "did": "calendar",
  "compare": "trade",

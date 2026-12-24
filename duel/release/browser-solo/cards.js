@@ -148,13 +148,16 @@
       }
       return [target, [...others, ...draft.files.map((f) => ({ path: target + "/" + f.path, bytes: f.bytes }))]];
     };
+    /* [[password, name]] of the other cards. Two cards cannot have the same: the machine of the game would give only one. */
+    const passwords = () => patches.flatMap((p) => p.opened.catalog.cards.filter((c) => c.password && !(p.name === name && c.id === id)).map((c) => [c.password, c.name]));
+    const samePassword = (card) => { const other = card.password && passwords().find(([word]) => word === card.password); return other ? `the password ${card.password} belongs to ${other[1]}` : null; };
     const checkDraft = (draft) => {
       const [target, all] = place(draft), opened = TFPatch.open(all), refused = opened.refused.find((r) => r[0] === target);
       const found = opened.catalog.cards.find((c) => c.id === draft.card.id);
       if (!found) { return { why: refused ? refused[1] : "not a valid card" }; }
       const together = TFPatch.merge([sample, ...patches.filter((p) => p.on && p.name !== name).map((p) => p.opened.catalog), opened.catalog]);
       const state = check(together.bytes, together.count)[draft.card.id];
-      return { why: state.state === "problem" ? state.why : refused ? refused[1] : null, extra: state.state === "extra" };
+      return { why: state.state === "problem" ? state.why : refused ? refused[1] : samePassword(draft.card), extra: state.state === "extra" };
     };
     const art = inside.find((f) => /^artwork\./.test(f.path)), scripts = inside.filter((f) => /\.lua$/.test(f.path)).sort((a, b) => (a.path < b.path ? -1 : 1));
     let picture = null;
@@ -167,7 +170,7 @@
     }, {
       check: checkDraft,
       cards: () => monsters(id), all: () => ofMine(id), tokens: () => tokens(id),
-      archetypes, asked,
+      archetypes, asked, passwords,
       preview: (draft, why) => tile(cardLike(draft.card, draft.files), draft.art, why === null ? { state: "deck" } : { state: "problem", why }),
       save: async (draft) => {
         if (!draft.card.name) { throw new Error("Give the card a name first."); }
@@ -176,6 +179,7 @@
           const refused = opened.refused.find((r) => r[0] === target);
           throw new Error("Not saved. " + (refused ? refused[1] : "This is not a valid card") + ".");
         }
+        if (samePassword(draft.card)) { throw new Error("Not saved. " + samePassword(draft.card).replace(/^t/, "T") + "."); }
         const kept = await storeFiles(name, opened);
         say(draft.card.name + " saved in " + name + "." + (kept ? "" : " This browser did not store it: download the patch before you close the page."), !kept);
       },

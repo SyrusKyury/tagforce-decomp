@@ -30,7 +30,7 @@ int inv_get_count(unsigned short id)
     InvRec *r = inv_rec(id);
 
 #ifndef __MWERKS__
-    if (r && host_card_slot(id) >= 0 && r->count < HOST_CARDS_OWNED)
+    if (r && host_card_slot(id) >= 0 && !host_card_found(id) && r->count < HOST_CARDS_OWNED)
         return HOST_CARDS_OWNED; /* always owned; the save is not touched */
 #endif
     if (r)
@@ -147,6 +147,11 @@ void inv_set_bit0(unsigned short id)
 
     if (r != 0)
         r->flag0 = 1;
+#ifndef __MWERKS__
+    /* only the password machine calls this. A card of the game can be rented then; one of the player is his, one copy each time */
+    if (r != 0 && host_card_slot(id) >= 0 && inv_get_count(id) < host_card_copies(id))
+        inv_adjust_count(id, 1);
+#endif
 }
 
 int inv_get_bit0(unsigned short id)

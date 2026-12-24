@@ -27,7 +27,9 @@
   "summon is optional and for monsters only. normal = false forbids the ordinary summon and, since both are one rule of the engine, the set: set must then be false or absent. special = \"restricted\" asks for a proper first summon before any effect may summon the monster. exclusive and forbidden (specification 7.3) are not supported yet and are refused.",
   "copies is how many the forbidden and limited list of the game allows in a deck: 0 forbidden, 1 limited, 2 semi-limited, 3 when it is missing. The compiled catalog does not have the field.",
   "names: the cards its text names, as the id of a card or the number of one of the game. Effects can look for them. The compiled catalog does not have the field.",
-  "token = true makes the monster a Token: it is never in a deck, an effect Summons it. The compiled catalog does not have the field."
+  "token = true makes the monster a Token: it is never in a deck, an effect Summons it. The compiled catalog does not have the field.",
+  "password: 8 digits as text, not all 0. The password machine of the game finds the card with it. The compiled catalog does not have the field.",
+  "obtain: \"start\", the player has three copies, also when it is missing; \"found\", the player has to find the card in a pack or by its password. The compiled catalog does not have the field."
  ],
  "fields": {
   "schema": {
@@ -218,6 +220,17 @@
    "type": "integer",
    "minimum": 0,
    "maximum": 3
+  },
+  "password": {
+   "type": "string",
+   "pattern": "^(?!0{8}$)[0-9]{8}$"
+  },
+  "obtain": {
+   "type": "string",
+   "enum": [
+    "start",
+    "found"
+   ]
   },
   "token": {
    "type": "boolean",

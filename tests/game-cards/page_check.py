@@ -46,7 +46,7 @@ WORDS = """(async () => {
   const f = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('tagforce-cards')).getFileHandle('cards.bin');
   const v = new DataView(await (await f.getFile()).arrayBuffer());
   const word = (at) => v.getUint32(at, true);
-  return JSON.stringify([0, 1].flatMap((i) => { const at = 16 + 128 * i + 24, program = word(at); return [program ? word(program) : 0, word(at + 4)]; }));
+  return JSON.stringify([0, 1].flatMap((i) => { const at = 16 + 136 * i + 24, program = word(at); return [program ? word(program) : 0, word(at + 4)]; }));
 })()"""
 
 HANDOVER = """(async () => {

@@ -5,7 +5,7 @@
  *
  *   unzip(bytes)            -> Promise of [{ path, bytes }]; throws PatchError on a damaged or oversized archive
  *   zip(files)              -> the bytes of an archive that unzip reads back
- *                              a card of `catalog` has also `rarity`, `filters`, `copies`, `names`, `token` and `ability` (toon, spirit, union) when its card.toml says them
+ *                              a card of `catalog` has also `rarity`, `filters`, `copies`, `names`, `password`, `obtain`, `token` and `ability` (toon, spirit, union) when its card.toml says them
  *   open(files)             -> { catalog, cards, art, like, refused, files }   (like: card id -> number of the game's card whose effect it uses)
  *                              files: [{ path, bytes }]; a single *.tfcards entry is taken as a compiled catalog (it has no artwork)
  *                              catalog: decoded cards (see decode), art: { id: { type, width, height, bytes } }
@@ -304,6 +304,8 @@
         if (c.id === t.id && t.token === true) { c.token = true; }
         if (c.id === t.id && Array.isArray(t.names)) { c.names = t.names; }
         if (c.id === t.id && t.copies < 3) { c.copies = t.copies; }
+        if (c.id === t.id && t.password) { c.password = t.password; }
+        if (c.id === t.id && t.obtain === "found") { c.obtain = t.obtain; }
         if (c.id === t.id && t.type === "monster") { ["toon", "spirit", "union"].forEach(function (a) { if ((t.abilities || []).indexOf(a) >= 0) { c.ability = a; } }); } });
     });
     files.forEach(function (f) {                           // original-effect.txt: the number of the game's card whose effect this card uses

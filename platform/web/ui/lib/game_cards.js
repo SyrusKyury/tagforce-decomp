@@ -2,8 +2,8 @@
 // keeps the installed patches in the browser (OPFS, folder tagforce-cards). pre.js hands the file to the game when it starts.
 //
 // The file (little endian; every offset is from its start, pictures at multiples of 16):
-//   "TFGC", version 26, number of cards, offset of the small pictures
-//   per card, 128 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
+//   "TFGC", version 27, number of cards, offset of the small pictures
+//   per card, 136 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
 //   offsets of the name and the text (UTF-16, ended by 0), of the illustration (GIM) and of the medium picture, and four effects (two words
 //   each: the offset of its program, see "effects" below, or 0 and the number of the card of the game whose effect it uses)
 //   at 56: kind of card (0 main deck, 1 Fusion, 2 Ritual, 3 Spell, 4 Trap), icon of a Spell or Trap (the game's), limits (1 no Normal Summon,
@@ -17,6 +17,7 @@
 //   at 120: the filters of the deck editor, 3 u16 as in CARD_Genre.bin (TFWriter.GENRES), and 0
 //   at 112: the families of the game it belongs to (u32, bits in the order of TFWriter.FAMILIES), also those nothing asks for
 //   at 116: its rules (u32, bits in the order of TFWriter.RULES)
+//   at 128: its password (u32, 0 = none), then 1 when the player has to find it, 0 when three copies are there from the start (u32)
 //   after the cards, 32 offsets: for each number of an archetype its name (ASCII, ended by 0) when it is one of the game's own cards, or 0
 //   the pictures have the formats of the game's own files (docs/formats.md):
 //   - illustration: GIM, 128x64 DXT1. It holds the 78x78 picture and the 96x12 name strip in the pieces of src/BOOT/cardlist.c
@@ -30,7 +31,7 @@ if (typeof module !== 'undefined' && module.exports) {
   if (!globalThis.TFCompile) require('../../../../duel/content/compile-js/compile_catalog.js');
 }
 const GC = (() => {
-  const VERSION = 26, RECORD = 128, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
+  const VERSION = 27, RECORD = 136, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
 
   // ---- which cards can enter, and why not. monsters: the ids that a material can name
   function refusal(c, monsters = new Set()) {
@@ -348,7 +349,7 @@ const GC = (() => {
       return b;
     };
     const texts = new Uint8Array(2 * NAMES * cards.length);
-    add(texts, 4);        // first of all: the cards each one names, filled in below
+    const textsAt = add(texts, 16);        // first of all, so that a u16 can hold a quarter of the place: the cards each one names, filled in below
     const atlas = new Uint8ClampedArray(512 * 256 * 4);
     for (const c of cards) for (let y = 0; y < TILE_H; y++) {
       atlas.set(c.small.subarray(y * TILE_W * 4, (y + 1) * TILE_W * 4), (((c.slot / TILES | 0) * TILE_H + y) * 512 + c.slot % TILES * TILE_W) * 4);
@@ -381,10 +382,11 @@ const GC = (() => {
       out[o + 108] = c.card.token ? 0 : 3 - (c.card.copies ?? 3);
       out[o + 109] = c.card.head[0] === 1 && !c.card.token && !(c.card.head[5] & 6) ? ({ toon: 1, spirit: 2, union: 3 }[c.card.ability] || 0) : 0;
       const others = (c.card.names || []).slice(0, NAMES);
-      v.setUint16(o + 110, others.length, true); v.setUint16(o + 126, others.length ? (start >> 2) + NAMES / 2 * i : 0, true);
+      v.setUint16(o + 110, others.length, true); v.setUint16(o + 126, others.length ? (textsAt >> 2) + NAMES / 2 * i : 0, true);
       others.forEach((m, k) => new DataView(texts.buffer).setUint16(2 * (NAMES * i + k), slots.has(m) ? slots.get(m) + 1 : Number(m) || 0, true));
       v.setUint32(o + 112, belongs(TFWriter.FAMILIES), true);
       v.setUint32(o + 116, found.rules, true);
+      if (!c.card.token) { v.setUint32(o + 128, Number(c.card.password || 0), true); v.setUint32(o + 132, c.card.obtain === 'found' ? 1 : 0, true); }
       out[o + 63] = (TFWriter.RARITIES[c.card.rarity] || TFWriter.RARITIES.common).raw;
       [name, description, picture, medium].forEach((n, k) => v.setUint32(o + 8 + 4 * k, n, true));
       programs.forEach((n, k) => v.setUint32(o + 24 + 8 * k, n, true));
