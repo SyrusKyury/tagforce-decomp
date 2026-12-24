@@ -5,6 +5,11 @@
    summary), the money paid out, the series score of a match and the continue / net wait dialogs. */
 #include "allegrex.h"
 #include "libduel_mgr.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define RES_FOOTER HOST_ZONE('d', 'r', 'f')
+enum { RES_PREVIOUS, RES_NEXT, RES_CONTINUE };
+#endif
 
 /* BOOT */
 int cfg_get_language(void);
@@ -433,7 +438,11 @@ int dmgr_result_update(void)
         break;
     case 7:
         pad = pad_get();
+#ifndef __MWERKS__
+        if ((pad->b.trig & region_pick_value(0)) || host_pointer_advance()) {      /* the picture waits: a click anywhere */
+#else
         if (pad->b.trig & region_pick_value(0)) {
+#endif
             s = dmgr_res_series();
             ask = 0;
             if (s != 0) {
@@ -709,6 +718,30 @@ unsigned short dmgr_res_series(void)
     return 0;
 }
 
+#ifndef __MWERKS__
+/* The pad with what the mouse does: the three texts at the bottom are the buttons they name, and the wheel scrolls the page. */
+static PadState *dmgr_res_mouse(PadState *pad)
+{
+    static PadState with_mouse;
+    int at = host_pointer_zone_at(RES_FOOTER), wheel = host_pointer()->wheel;
+
+    if (at >= 0)
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+    with_mouse = *pad;
+    if (wheel != 0 && host_pointer_take(HOST_POINTER_WHEEL)) {
+        with_mouse.b.rep |= wheel > 0 ? 0x10 : 0x40;
+        return &with_mouse;
+    }
+    if (at < 0 || !host_pointer_take(HOST_POINTER_LEFT))
+        return pad;
+    if (at == RES_CONTINUE)
+        with_mouse.b.trig |= region_pick_value(0);
+    else
+        with_mouse.b.rep |= at == RES_PREVIOUS ? 0x80 : 0x20;
+    return &with_mouse;
+}
+#endif
+
 void dmgr_res_input(void)
 {
     PadState *pad = pad_get();
@@ -719,6 +752,9 @@ void dmgr_res_input(void)
     int last;
     int ask;
     int i;
+#ifndef __MWERKS__
+    pad = dmgr_res_mouse(pad);
+#endif
 
     if (pad->b.trig & region_pick_value(0)) {
         ask = 0;
@@ -1132,6 +1168,14 @@ unsigned int *dmgr_res_draw_footer(unsigned int *list)
     font_set_size(0xE, 0xE);
     font_set_color(0xFFFFFFFF);
     font_text_set(list);
+#ifndef __MWERKS__
+    if (left != 0)
+        host_pointer_zone(RES_FOOTER, RES_PREVIOUS, 0, 0xFF, (0x1E0 - w) / 2, 0x11);
+    if (right != 0)
+        host_pointer_zone(RES_FOOTER, RES_NEXT, (0x1E0 + w) / 2, 0xFF, (0x1E0 - w) / 2, 0x11);
+    if (mid != 0)
+        host_pointer_zone(RES_FOOTER, RES_CONTINUE, (0x1E0 - w) / 2, 0xFF, w, 0x11);
+#endif
     if (left != 0) {
         font_draw_wtext(0x400, 0x4040, ((0x1E0 - w) / 2 - 0x10) * 0x40, left);
     }

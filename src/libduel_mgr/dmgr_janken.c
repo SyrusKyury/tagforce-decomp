@@ -4,6 +4,12 @@
 /* Start menu of a duel: rock-paper-scissors (janken) for the first turn, local or over ad hoc,
    then "go first / go second", the partner selection and the hand-over to the duel. */
 #include "libduel_mgr.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#include "host_ehf.h"
+#define JK_HANDS HOST_ZONE('d', 'j', 'k')      /* id: the hand */
+#define JK_ORDER HOST_ZONE('d', 'j', 'o')      /* id: the choice, 0 first */
+#endif
 
 /* BOOT */
 void font_set_flag1(int on);
@@ -641,6 +647,55 @@ static void dmgr_jk_cards_hover(void)
     }
 }
 
+#ifndef __MWERKS__
+/* The pad with the click of the mouse: hovering one of the things that `screen` drew selects it, a click is the accept button.
+   *selected changes as it does with the pad. Returns 1 when it changed. */
+static int dmgr_jk_mouse(PadState **pad, int screen, int *selected)
+{
+    static PadState with_mouse;
+    int at = host_pointer_zone_at(screen), click, changed;
+
+    if (at < 0)
+        return 0;
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    click = host_pointer_take(HOST_POINTER_LEFT);
+    changed = at != *selected && (click || host_pointer()->moved);
+    if (changed)
+        *selected = at;
+    if (changed && !click)
+        se_play(0x6212);
+    if (click) {
+        with_mouse = **pad;
+        with_mouse.b.trig |= region_pick_value(0);
+        *pad = &with_mouse;
+    }
+    return changed;
+}
+#endif
+
+#ifndef __MWERKS__
+/* The two choices of who goes first are part of an animation, one above the other. Frames 0 and 0x28 show the first and the second one lit
+   (dmgr_jk_title_anim), so what differs between them is the place of both. */
+static void dmgr_jk_order_zones(void)
+{
+    static int box[4] = { 0, 0, 480, 272 };
+    static void *file;                 /* what box was taken from; a file has one place in memory and one content in each language */
+    static int language = -1;
+
+    if (file != dmgr_jk_file(3) || language != cfg_get_language()) {
+        file = dmgr_jk_file(3);
+        language = cfg_get_language();
+        if (!ehf_frame_box(file, 0, 0x28, box)) {
+            box[0] = box[1] = 0;
+            box[2] = 480;
+            box[3] = 272;
+        }
+    }
+    host_pointer_zone(JK_ORDER, 0, box[0], box[1], box[2], box[3] / 2);
+    host_pointer_zone(JK_ORDER, 1, box[0], box[1] + box[3] / 2, box[2], box[3] - box[3] / 2);
+}
+#endif
+
 void dmgr_jk_pick(void)
 {
     PadState *pad = pad_get();
@@ -667,6 +722,11 @@ void dmgr_jk_pick(void)
         }
         dmgr_jk->sub++;
     case 1:
+#ifndef __MWERKS__
+        i = dmgr_jk->pick[0];
+        dmgr_jk_mouse(&pad, JK_HANDS, &i);
+        dmgr_jk->pick[0] = i;
+#endif
         if ((pad->b.trig & region_pick_value(0)) != 0) {
             if (sysvar_get_a98() != 0) {
                 msg[0] = dmgr_jk->pick[0];
@@ -1109,6 +1169,17 @@ void dmgr_jk_choose(void)
 input:
     if (input) {
         pad = pad_get();
+#ifndef __MWERKS__
+        {
+            int choice = dmgr_jk->choice;
+
+            dmgr_jk_order_zones();
+            if (dmgr_jk_mouse(&pad, JK_ORDER, &choice)) {
+                dmgr_jk->choice = choice;
+                dmgr_jk_title_anim(choice);
+            }
+        }
+#endif
         if ((pad->b.trig & region_pick_value(0)) != 0) {
             r = rand_next_alias();
             dmgr_jk_title_anim(dmgr_jk->choice + 2);
@@ -1279,6 +1350,13 @@ unsigned int *dmgr_jk_draw_cards(unsigned int *list)
     list = dl_set_tex_filter(list, 0, 0);
     for (side = 0; side < 2; side++) {
         for (i = 0; i < 3; i++) {
+#ifndef __MWERKS__
+            DmgrJkCard *c = &dmgr_jk->card[side][i];
+
+            /* down to the edge of the screen, because the selected card moves up */
+            if (side == 0 && c->on)
+                host_pointer_zone(JK_HANDS, i, c->cur.x - 0x28, c->cur.y - 0x3A, 0x50, 272 - (c->cur.y - 0x3A));
+#endif
             list = dmgr_jk_draw_card(list, side, &dmgr_jk->card[side][i]);
         }
     }
