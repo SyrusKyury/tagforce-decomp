@@ -38,6 +38,66 @@ int declare_update(void);
 void *declare_draw_item(void *dl, int index, int x, int y);
 int declare_cmp(const void *a, const void *b);
 
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define DECLARE_SCREEN HOST_ZONE('d', 'c', 'l')
+#define DECLARE_BAR_W 8
+#define DECLARE_THUMB_H 16
+unsigned char *syspack_get(void);
+void *ehp_find(void *pack, const char *name, int *size);
+static int declare_drag;               /* the left button holds the scroll bar */
+
+/* The list has far more than a thousand names: while the mouse is in use a scroll bar stands to the right of the rows. x, y: first row. */
+static void *declare_draw_bar(void *dl, int x, int y)
+{
+    MenuWidget *w = declare_list->menu;
+    int room = w->rows * w->item_h, last = w->count - w->rows;
+    void *gim = ehp_find(syspack_get(), "window01.gim", 0);
+
+    if (!host_pointer()->active || last <= 0 || gim == 0)
+        return dl;
+    x += w->item_w + 1;
+    host_pointer_zone(DECLARE_SCREEN, 0, x - 1, y, DECLARE_BAR_W + 6, room);
+    dl = dl_enable(dl, 9);
+    dl = gim_set_texture(dl, gim);
+    dl = dl_ambient_color(dl, 0xFF606060);
+    dl = draw_set_offsets(dl, 1, 1, DECLARE_BAR_W, DECLARE_THUMB_H);
+    return draw_sprite(dl, x, y + (room - DECLARE_THUMB_H) * w->scroll / last, 0, 54, 101, 0, 0);
+}
+
+static void declare_mouse(MenuWidget *w)
+{
+    const HostPointer *mouse = host_pointer();
+    int last = w->count - w->rows, scroll = w->scroll, on_bar, bx, by, bw, bh;
+
+    if (!(mouse->held & HOST_POINTER_LEFT))
+        declare_drag = 0;
+    if (w->state != 3 || last <= 0)
+        return;
+    on_bar = host_pointer_zone_at(DECLARE_SCREEN) == 0;
+    if (on_bar && host_pointer_take(HOST_POINTER_LEFT))
+        declare_drag = 1;
+    if (declare_drag)
+        host_pointer_hint(HOST_HINT_DRAGGING);
+    else if (on_bar)
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+    if (declare_drag && host_pointer_zone_place(DECLARE_SCREEN, 0, &bx, &by, &bw, &bh))
+        scroll = (mouse->y - by - DECLARE_THUMB_H / 2) * last / (bh - DECLARE_THUMB_H);
+    else if (mouse->wheel != 0 && host_pointer_in(w->def.x, w->def.y, w->def.w, w->def.h)) {
+        scroll -= mouse->wheel * 3;
+        host_pointer_take(HOST_POINTER_WHEEL);
+    }
+    if (scroll < 0)
+        scroll = 0;
+    if (scroll > last)
+        scroll = last;
+    if (scroll != w->scroll) {
+        w->scroll = scroll;
+        se_play(0x6212);
+    }
+}
+#endif
+
 void declare_free(void)
 {
     if (declare_list != 0) {
@@ -93,6 +153,10 @@ void *declare_draw_item(void *dl, int index, int x, int y)
     unsigned short *name;
     int h;
 
+#ifndef __MWERKS__
+    if (index == declare_list->menu->scroll)
+        dl = declare_draw_bar(dl, x, y);
+#endif
     font_set_size(12, 12);
     font_set_color(0xFF000000);
     name = declare_name((unsigned short)index);
@@ -161,6 +225,10 @@ int declare_update(void)
     int pos, cur, step, moved;
 
     if (dd_input_on()) {
+#ifndef __MWERKS__
+        declare_mouse(d->menu);
+        d->menu->pad = declare_drag ? dd_pad() : 0;        /* the rows do not follow a pointer that holds the bar */
+#endif
         d->result = menu_update(d->menu);
         if (d->menu->state == 3) {
             pad = dd_pad();

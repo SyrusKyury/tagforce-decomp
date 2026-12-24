@@ -37,6 +37,15 @@ typedef struct DdPickCfg {             /* dd_pick.c, 0x2C */
     int max_pick;
 } DdPickCfg;
 
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define ASK_SCREEN HOST_ZONE('a', 's', 'k')    /* of dd_msg_win.c */
+#define ASK_PREV 0
+#define ASK_NEXT 1
+#define ASK_ACCEPT 2
+int dd_ask_update(MenuWidget *w);
+#endif
+
 extern int dd_prompt_none;             /* 0x08C58810 no entry of the list can be chosen */
 extern MenuWidget *dd_prompt_list;     /* 0x08C58814 */
 extern int dd_attr_mask;               /* 0x08C58818 attributes offered (bit per attribute) */
@@ -194,6 +203,9 @@ unsigned int *func_0882382C(unsigned int *dl, unsigned short i, int x, int y)
         pts[2][1] = pts[0][1] + th;
         pts[3][0] = pts[0][0];
         pts[3][1] = pts[2][1];
+#ifndef __MWERKS__
+        host_pointer_zone(ASK_SCREEN, ASK_ACCEPT, (int)pts[0][0], (int)pts[0][1], tw, th);
+#endif
         dl = dl_ambient_color(dl, 0xFFFFFFFF);
         dl = dd_wline_draw(dl, 0, 4, &pts[0][0], 1);
         font_text_set(dl);
@@ -267,7 +279,11 @@ int func_08823D8C(void)
     unsigned int *pad;
 
     if (dd_input_on())
+#ifndef __MWERKS__
+        func_08825A70(dd_ask_update(w));
+#else
         func_08825A70(menu_update(w));
+#endif
     if (w->state == 3) {
         pad = dd_pad();
         if (pad[1] & 0x100) {
@@ -610,6 +626,11 @@ unsigned int *func_08824D7C(unsigned int *dl, int x, int y)
         back = 1;
         msg = 25;
     }
+#ifndef __MWERKS__
+    host_pointer_zone(ASK_SCREEN, ASK_PREV, x - 16, y + 4, 20, 92);
+    host_pointer_zone(ASK_SCREEN, ASK_ACCEPT, x + 4, y + 4, 92, 92);
+    host_pointer_zone(ASK_SCREEN, ASK_NEXT, x + 96, y + 4, 20, 92);
+#endif
     dl = menu_draw_cursor(dl, w, x + 4, y + 4, 92, 92);
     dl = dl_ambient_color(dl, 0xFFFFFFFF);
     dl = dl_set_tex_filter(dl, 0, 1);

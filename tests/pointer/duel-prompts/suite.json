@@ -1,0 +1,233 @@
+{
+  "game": true,
+  "sources": [
+    "src/libduel_draw/dd_msg_win.c",
+    "src/libduel_draw/dd_prompt_win.c",
+    "src/libduel_draw/dd_pick.c",
+    "src/libduel_draw/dd_dice.c",
+    "src/libduel_draw/dd_card_declare.c",
+    "src/libduel_draw/dd_event_cmd.c",
+    "src/BOOT/menu_widget.c",
+    "platform/pc/pointer.c"
+  ],
+  "tests": [
+    "test_duel_prompts.c",
+    "game.c"
+  ],
+  "quiet": [
+    "dl_*",
+    "draw_*",
+    "gim_*",
+    "font_*",
+    "gfx_*",
+    "fade_*",
+    "light_*",
+    "lighting_*"
+  ],
+  "mutants": [
+    {
+      "name": "replays take the clicks of a question",
+      "file": "src/libduel_draw/dd_msg_win.c",
+      "replace": "if (!dd_input_on() || w->state != 3 || w->style == 0)",
+      "with": "if (w->state != 3 || w->style == 0)"
+    },
+    {
+      "name": "the wheel works beside the window",
+      "file": "src/libduel_draw/dd_msg_win.c",
+      "replace": "if (steps != 0 && host_pointer_in(w->def.x, w->def.y, w->def.w, w->def.h) && host",
+      "with": "if (steps != 0 && host"
+    },
+    {
+      "name": "the wheel goes round at the end",
+      "file": "src/libduel_draw/dd_msg_win.c",
+      "replace": "steps < 0 && w->scroll + w->cursor < w->count - 1; steps++",
+      "with": "steps < 0; steps++"
+    },
+    {
+      "name": "the wheel goes round at the start",
+      "file": "src/libduel_draw/dd_msg_win.c",
+      "replace": "steps > 0 && w->scroll + w->cursor > 0; steps--",
+      "with": "steps > 0; steps--"
+    },
+    {
+      "name": "the wheel sounds at the end",
+      "file": "src/libduel_draw/dd_msg_win.c",
+      "replace": "if (w->scroll + w->cursor != before)\n",
+      "with": "if (1)\n"
+    },
+    {
+      "name": "an answer that is off looks right",
+      "file": "src/libduel_draw/dd_msg_win.c",
+      "replace": "at == ASK_ACCEPT && (w->disabled",
+      "with": "0 && (w->disabled"
+    },
+    {
+      "name": "the arrows are swapped",
+      "file": "src/libduel_draw/dd_msg_win.c",
+      "replace": "at == ASK_PREV ? 0x10 : 0x40",
+      "with": "at == ASK_PREV ? 0x40 : 0x10"
+    },
+    {
+      "name": "the side arrows are swapped",
+      "file": "src/libduel_draw/dd_msg_win.c",
+      "replace": "at == ASK_PREV ? 0x80 : 0x20",
+      "with": "at == ASK_PREV ? 0x20 : 0x80"
+    },
+    {
+      "name": "the arrows answer",
+      "file": "src/libduel_draw/dd_msg_win.c",
+      "replace": "if (at == ASK_ACCEPT)\n",
+      "with": "if (1)\n"
+    },
+    {
+      "name": "the pad stays replaced",
+      "file": "src/libduel_draw/dd_msg_win.c",
+      "replace": "    w->pad = 0;\n    return r;",
+      "with": "    return r;"
+    },
+    {
+      "name": "the right button is refused",
+      "file": "src/libduel_draw/dd_msg_win.c",
+      "replace": "    if (m->w.cancel_blocked)\n        host_pointer_own(HOST_POINTER_RIGHT);\n",
+      "with": ""
+    },
+    {
+      "name": "no look with the middle button",
+      "file": "src/libduel_draw/dd_msg_win.c",
+      "replace": "look = host_pointer_take(HOST_POINTER_MIDDLE);",
+      "with": "look = 0;"
+    },
+    {
+      "name": "looks in a replay",
+      "file": "src/libduel_draw/dd_msg_win.c",
+      "replace": "    if (!dd_input_on())\n        return;\n    if (m->w.cancel",
+      "with": "    if (m->w.cancel"
+    },
+    {
+      "name": "the grid does not know the last window",
+      "file": "src/libduel_draw/dd_pick.c",
+      "replace": "if (p->n_picked > 0 && host_pointer_take(HOST_POINTER_RIGHT))",
+      "with": "if (host_pointer_take(HOST_POINTER_RIGHT))"
+    },
+    {
+      "name": "the mark does not move",
+      "file": "src/libduel_draw/dd_pick.c",
+      "replace": "p->cfg.max_pick == 1 && p->n_picked == 1",
+      "with": "0"
+    },
+    {
+      "name": "an entry that is off takes the mark away",
+      "file": "src/libduel_draw/dd_pick.c",
+      "replace": "click && !off && p->cfg",
+      "with": "click && p->cfg"
+    },
+    {
+      "name": "no double click",
+      "file": "src/libduel_draw/dd_pick.c",
+      "replace": "click && mouse->twice &&",
+      "with": "0 &&"
+    },
+    {
+      "name": "OK looks ready too early",
+      "file": "src/libduel_draw/dd_pick.c",
+      "replace": "p->n_picked < p->cfg.min_pick : w->disabled",
+      "with": "0 : w->disabled"
+    },
+    {
+      "name": "entries that are off look right",
+      "file": "src/libduel_draw/dd_pick.c",
+      "replace": ": w->disabled >> at & 1;",
+      "with": ": 0;"
+    },
+    {
+      "name": "the grid in a replay",
+      "file": "src/libduel_draw/dd_pick.c",
+      "replace": "    if (!dd_input_on())\n        return pad;\n",
+      "with": ""
+    },
+    {
+      "name": "no click on the text of an answer",
+      "file": "src/libduel_draw/dd_prompt_win.c",
+      "replace": "host_pointer_zone(ASK_SCREEN, ASK_ACCEPT, (int)pts[0][0], (int)pts[0][1], tw, th);",
+      "with": ""
+    },
+    {
+      "name": "the coin has one arrow",
+      "file": "src/libduel_draw/dd_prompt_win.c",
+      "replace": "host_pointer_zone(ASK_SCREEN, ASK_NEXT, x + 96, y + 4, 20, 92);",
+      "with": ""
+    },
+    {
+      "name": "the die cannot be chosen",
+      "file": "src/libduel_draw/dd_dice.c",
+      "replace": "host_pointer_zone(ASK_SCREEN, ASK_ACCEPT, x + 4, y + 44, 92, 92);",
+      "with": ""
+    },
+    {
+      "name": "the bar shows with the pad",
+      "file": "src/libduel_draw/dd_card_declare.c",
+      "replace": "if (!host_pointer()->active || last",
+      "with": "if (last"
+    },
+    {
+      "name": "the bar is let go beside it",
+      "file": "src/libduel_draw/dd_card_declare.c",
+      "replace": "if (!(mouse->held & HOST_POINTER_LEFT))\n",
+      "with": "if (!(mouse->held & HOST_POINTER_LEFT) || host_pointer_zone_at(DECLARE_SCREEN) != 0)\n"
+    },
+    {
+      "name": "the bar is never let go",
+      "file": "src/libduel_draw/dd_card_declare.c",
+      "replace": "if (!(mouse->held & HOST_POINTER_LEFT))\n",
+      "with": "if (0)\n"
+    },
+    {
+      "name": "scrolls past the end",
+      "file": "src/libduel_draw/dd_card_declare.c",
+      "replace": "    if (scroll > last)\n        scroll = last;\n",
+      "with": ""
+    },
+    {
+      "name": "scrolls past the start",
+      "file": "src/libduel_draw/dd_card_declare.c",
+      "replace": "    if (scroll < 0)\n        scroll = 0;\n",
+      "with": ""
+    },
+    {
+      "name": "the wheel of the names works everywhere",
+      "file": "src/libduel_draw/dd_card_declare.c",
+      "replace": "mouse->wheel != 0 && host_pointer_in(w->def.x, w->def.y, w->def.w, w->def.h)",
+      "with": "mouse->wheel != 0"
+    },
+    {
+      "name": "the rows follow while the bar is held",
+      "file": "src/libduel_draw/dd_card_declare.c",
+      "replace": "declare_drag ? dd_pad() : 0;",
+      "with": "0;"
+    },
+    {
+      "name": "the left button does not count for the chain",
+      "file": "src/libduel_draw/dd_event_cmd.c",
+      "replace": "(host_pointer()->held & HOST_POINTER_LEFT))\n        down |= region_pick_value(0)",
+      "with": "(0))\n        down |= region_pick_value(0)"
+    },
+    {
+      "name": "the right button does not count for the chain",
+      "file": "src/libduel_draw/dd_event_cmd.c",
+      "replace": "dd_input_on() && (host_pointer()->held & HOST_POINTER_RIGHT)",
+      "with": "0"
+    },
+    {
+      "name": "the chain question in a replay takes the left button",
+      "file": "src/libduel_draw/dd_event_cmd.c",
+      "replace": "dd_input_on() && (host_pointer()->held & HOST_POINTER_LEFT)",
+      "with": "(host_pointer()->held & HOST_POINTER_LEFT)"
+    },
+    {
+      "name": "the chain question in a replay takes the right button",
+      "file": "src/libduel_draw/dd_event_cmd.c",
+      "replace": "dd_input_on() && (host_pointer()->held & HOST_POINTER_RIGHT)",
+      "with": "(host_pointer()->held & HOST_POINTER_RIGHT)"
+    }
+  ]
+}
