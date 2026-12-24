@@ -88,9 +88,11 @@ your own use, like the ISO. The same goes for the desktop installers.
 
 What the page offers:
 
+- **Mouse**: the game can be played with it ([what each button does](#mouse)). *Mouse* below the picture turns it off,
+  *Controls > Pointer* changes the image of the pointer.
 - **Menus at the top**: *Controls* (rebind keys and gamepad buttons), *Textures* (see below) and *Tools* (the log
-  console, a diagnostic report, a memory dump). While the game runs the bars slide away; move the pointer to the top or
-  bottom edge to bring them back.
+  console, a diagnostic report, a memory dump). While the game runs the bars slide away; rest the pointer at the very
+  top or bottom edge to bring them back.
 - **Speed** 1x, 2x, 4x, 8x and **instant text** (whole dialogs at once), remembered between visits; **Fullscreen**.
 - The page follows your light or dark theme.
 
@@ -180,6 +182,59 @@ When the game asks for your name, type it and press `Enter` (`Esc` cancels). The
 | `TAGFORCE_CARDS` | none | file with your own cards ([docs/game-cards.md](docs/game-cards.md)) |
 | `TAGFORCE_AUDIO` | default ALSA device | ALSA device name, or `0` for no sound |
 | `TAGFORCE_TTF` | Liberation Sans, then DejaVu Sans | font file for the in-game text |
+| `TAGFORCE_MOUSE` | on | `0` turns the mouse off |
+| `TAGFORCE_CURSOR` | `classic` | image of the pointer: `classic`, `night`, `glove`, `target`, `blade`, `crystal`, or the path of a PNG |
+| `TAGFORCE_CURSOR_SIZE` | `32` | size of the pointer in pixels, 16 to 128 |
+| `TAGFORCE_CURSOR_HOT` | `0,0` | the point of your own PNG that clicks, `x,y` in its pixels |
+
+### Mouse
+
+Menus, the map, duels and the deck editor work with the mouse alone. The keyboard and the gamepad work as before, and you
+can change from one to the other at any time: the pointer hides while you use them. The game keeps its own rules, so what
+the gamepad cannot do is refused with the mouse too.
+
+| | Left button | Right button | Wheel |
+|---|---|---|---|
+| **Menus and windows** | the entry or button under the pointer | back, or "no" | scrolls |
+| **Text** | shows the whole page, then the next one | | |
+| **Rooms** | walk there, talk to a person, use a thing or a door; double click to run | action menu | |
+| **Campus map** | travel to a place | back to where you were | |
+| **Duel** | the actions of a card, a target, or a phase on the phase panel | cancels a choice; otherwise the card menu | text of the card |
+| **Lists of cards in a duel** | marks a card, or takes the mark back; double click also confirms | takes the last mark back, or leaves the list | scrolls |
+| **Deck editor, card selection, side deck** | rest on a card to read it, drag it to another list or tab, double click for its menu | on a card: moves one copy; elsewhere: leave | scrolls the list or the text |
+
+The **middle button** shows the field while you answer a question in a duel, hides the windows of a lesson while you hold it,
+and opens the help in the deck editor.
+
+Good to know:
+
+- **Closing a window**: in duels and in the deck screens a click beside a window closes it, as the right button does. A yes or no
+  question stays open.
+- **Where a click only selects.** Packs in the shop, decks in the recipe viewer and pages of the help are selected with a
+  click and not by passing over them. In the shop and in the recipe viewer a second click accepts. The shop asks nothing
+  before it buys.
+- **Options** (title, PDA, duel): a click or the wheel changes a value, and the right button **keeps** the changes and leaves.
+- **Phases**: a click on a phase of the panel goes there when the rules allow it, otherwise the game asks as always. The
+  icons in the window of the game work as well.
+- **Optional chains**: where the game looks at which button you hold, hold the left button to be asked and the right one not to be.
+- **Deck editor**: the icons at the foot of a list sort it, turn the order around and filter it. Undo is in the menu of a card.
+- **Card lists in a duel**: a click on the title opens the options of the list. **Limit list**: a click on the title opens its
+  menu, and one on the open tab changes between names and pictures. **Album**: a click on the page number opens the letters.
+- **Lessons**: what a lesson does not allow is refused. While its window waits, the right button asks whether to leave. In the
+  deck building lessons you can also click the blinking pictures of the buttons.
+
+**The pointer** shows what a click would do: normal, clickable, refused, dragging or busy. In the browser and the desktop app,
+*Controls > Pointer* has six sets in three sizes, and *Use your own image* takes a PNG or WebP of up to 1 MB and 512 x 512
+pixels, which stays on your device; click the picture at the point that should click. On native Linux use the `TAGFORCE_CURSOR`
+variables of the table above (PNG only).
+
+To add a set for everybody, draw five images (normal, clickable, refused, dragging, busy) of your own and list them in
+[sets.json](platform/web/ui/cursors/sets.json); the six sets there are made by
+[draw_sets.py](tests/pointer/cursor/draw_sets.py). No material of the game.
+
+Known limits: multiplayer over ad hoc and touch screens have no mouse support. In a duel the mouse on the field pauses while
+the camera moves too far to tell what is under the pointer. The parts were tested one by one without the disc, and the
+browser build was played for a while; the desktop app, native Linux and macOS have not been played with the mouse yet.
 
 ## Textures and mods
 
@@ -284,8 +339,8 @@ changes. The source shapes that make `mwccpsp` emit the original code are in [CO
 
 ## Roadmap
 
-Planned, not started ([docs/ROADMAP.md](docs/ROADMAP.md)): **mouse support** (menus, map and duels, the base for a card
-editor's drag and drop), **resolution changing** (render up to 1080p from the page and the desktop app),
+In testing: **[mouse support](#mouse)**, the base for a card editor's drag and drop. Planned, not started
+([docs/ROADMAP.md](docs/ROADMAP.md)): **resolution changing** (render up to 1080p from the page and the desktop app),
 **multiple languages** (picked automatically from the browser) and **drag and drop for the card editor**.
 
 ## Repository layout

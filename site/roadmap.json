@@ -1,9 +1,9 @@
 {
-  "note": "Planned, not started: no date, no owner. Claim an item to work on it.",
+  "note": "Planned, not started, unless the item says otherwise: no date, no owner. Claim an item to work on it.",
   "items": [
     {
-      "id": "R1", "title": "Mouse support", "state": "planned",
-      "text": "Open menus, move around the map and duel with the mouse. The next step, and the base for the card editor's drag and drop.",
+      "id": "R1", "title": "Mouse support", "state": "in testing",
+      "text": "Menus, the map, duels, the deck editor and the lessons work with the mouse. Playing whole journeys on every platform is left. The base for the card editor's drag and drop.",
       "leads_to": "R3"
     },
     {
