@@ -26,7 +26,7 @@ void suite(void)
 ```
 
 A test of a file in `src/` has `"game": true` in its `suite.json`. It defines the game functions that it expects and checks how they are called.
-Any other game function stops the test with its name. Variables of the game that nobody defines are zero.
+Any other game function stops the test with its name, unless `quiet` lists it (drawing functions, which only pass the display list on). Variables of the game that nobody defines are zero.
 
 For each test, add at least one **mutant**: a wrong version of the code that the test must reject. The runner fails when a mutant passes, and
 when the text a mutant replaces is no longer in the source.

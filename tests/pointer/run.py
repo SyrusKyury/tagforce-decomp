@@ -9,6 +9,7 @@ A suite is a folder here with a suite.json:
   flags      extra compiler flags (optional)
   game       true when the sources are the game's: they are built as the port builds them, without warnings, and every game function
              that is called but not written by the test stops the test with its name. Variables that nobody defines are zero
+  quiet      names or patterns (dl_*) of game functions that may be called and only return their first argument, as drawing does (optional)
   threads    C files with their own main(), built for this computer with threads and the sanitizers (optional)
   mutants    wrong versions of the code that the tests must reject: {"name", "file", "replace", "with"}
   commands   other commands, run from the repository root (optional); exit code 2 means not run
@@ -19,6 +20,7 @@ game functions it expects.
 
 Exit code: 0 passed, 1 failed, 2 something could not run here (1 with --require). Not run is never reported as passed."""
 import argparse
+import fnmatch
 import json
 import platform
 import re
@@ -55,7 +57,7 @@ def missing_tools():
     return None
 
 
-def stand_ins(objects, out):
+def stand_ins(objects, out, quiet):
     """An object with what the game's sources need and nobody defines: functions that stop the test, and variables that are zero."""
     defined, missing = set(), set()
     for line in run("nm", *objects).stdout.splitlines():
@@ -68,6 +70,9 @@ def stand_ins(objects, out):
     text = []
     for name in sorted(missing - defined - {"start"}):
         if name in functions or name.startswith(("func_", "sce")):
+            if any(fnmatch.fnmatchcase(name, pattern) for pattern in quiet):
+                text.append(f".text\n.globl {name}\n{name}: mov 4(%esp), %eax\nret")
+                continue
             text.append(f'.text\n.globl {name}\n{name}: push $1f\ncall shim_unexpected\n.data\n1: .asciz "{name}"')
         else:
             text.append(f".comm {name}, {VARIABLE}, 16")
@@ -91,7 +96,7 @@ def build(suite, folder, out, standard, sources):
             return r.stderr
         objects.append(obj)
     if suite.get("game"):
-        objects.append(stand_ins(objects, out))
+        objects.append(stand_ins(objects, out, suite.get("quiet", [])))
     r = run("ld", "-m", "elf_i386", *objects, "-o", out / "test")
     return r.stderr if r.returncode else ""
 
