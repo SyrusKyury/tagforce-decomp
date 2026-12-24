@@ -69,6 +69,7 @@ static struct {
     int bg;                            /* the room it belongs to */
     int x, z;                          /* the cell to reach; that of the person when the path was made */
     int person;                        /* its kind, as in fld_npc_find */
+    int talk;                          /* there it talks at once, without the menu */
     int leg;                           /* paths made because the last one could not reach the end */
     float far;                         /* from the end of the last leg to the aim */
     int stuck;                         /* searched again because something was in the way */
@@ -91,6 +92,9 @@ int fld_npc_facing_id(FieldNpc *p);
 FieldNpc *fld_npc_find(int id);
 void fld_npc_all(FieldNpc **out, int *n);
 int fld_chr_kind(int id);
+int fld_item_take_a(int cx, int cz, int take);
+int fld_item_take_b(int cx, int cz, int take);
+void *fld_dl_quad(void *list, void *verts);
 unsigned short region_pick_value(int flag);
 
 void fld_walk_cancel(void)
@@ -255,7 +259,7 @@ static int walk_plan(void)
     return n >= 0;
 }
 
-static void walk_start(WalkAim aim, int x, int z, int person)
+static void walk_start(WalkAim aim, int x, int z, int person, int talk)
 {
     walk.aim = aim;
     walk.arrived = 0;
@@ -264,6 +268,7 @@ static void walk_start(WalkAim aim, int x, int z, int person)
     walk.x = x;
     walk.z = z;
     walk.person = person;
+    walk.talk = talk;
     walk.leg = walk.stuck = 0;
     walk.closed_x = walk.closed_z = -1;
     if (!walk_plan())
@@ -335,7 +340,7 @@ static void walk_watch(void)
     }
 }
 
-/* The walk is over: turns the player so that the Triangle button means the aim, and returns that button. */
+/* The walk is over: turns the player so that the Triangle button means the aim, and returns that button, or the one of the menu. */
 static unsigned int walk_act(void)
 {
     FieldChr *c = &field_player.c;
@@ -355,10 +360,113 @@ static unsigned int walk_act(void)
     for (i = 0; i < 8; i++) {
         c->dir = (dir + (i & 1 ? (i + 1) / 2 : 8 - i / 2)) % 8;       /* the best direction, then those beside it */
         if (fld_npc_facing_id((FieldNpc *)c) == want)
-            return 0x1000;
+            return aim == WALK_PERSON && !walk.talk ? region_pick_value(0) : 0x1000;
     }
     c->dir = dir;
     return 0;
+}
+
+/* ---- what the buttons of the mouse would do ---- */
+
+#define TIP_RESTS 60                   /* frames until the tip of the floor goes away from a pointer that rests */
+
+/* For its own words the game has a text in its language; the others are in English. */
+static struct {
+    const char *left, *right;          /* 0: that button has nothing to say */
+    int left_entry, right_entry;       /* entry of the texts of the field instead, 0 none */
+    int rests;
+} tip;
+
+static void tip_set(const char *left, int left_entry, const char *right, int right_entry)
+{
+    tip.left = left;
+    tip.left_entry = left_entry;
+    tip.right = right;
+    tip.right_entry = right_entry;
+}
+
+static unsigned short *tip_text(const char *text, int entry, unsigned short *out)
+{
+    unsigned short *of_game = entry ? table_get_entry(fld_gim_get(5), entry) : 0;
+    int i;
+
+    if (of_game != 0 && of_game[0] != 0)
+        return of_game;
+    for (i = 0; text[i] && i < 15; i++)
+        out[i] = (unsigned char)text[i];
+    out[i] = 0;
+    return out;
+}
+
+static void *tip_rect(void *list, int x, int y, int w, int h, unsigned int color)
+{
+    struct {
+        unsigned int color;
+        short x, y, z, pad;
+    } *v = dl_alloc_inline(&list, 0x18);
+
+    memset(v, 0, 0x18);
+    v[0].x = x;
+    v[0].y = y;
+    v[1].x = x + w;
+    v[1].y = y + h;
+    v[0].color = v[1].color = color;
+    return fld_dl_quad(list, v);
+}
+
+/* a mouse of 10 by 13 pixels with one button lit */
+static void *tip_mouse(void *list, int x, int y, int right)
+{
+    const unsigned int body = 0xFFF0F0F0, line = 0xFF404040, lit = 0xFF20A0FF;
+
+    list = tip_rect(list, x + 1, y, 8, 13, body);
+    list = tip_rect(list, x, y + 1, 10, 11, body);
+    list = tip_rect(list, right ? x + 6 : x + 1, y + 1, 3, 4, lit);
+    list = tip_rect(list, x + 4, y, 1, 5, line);
+    list = tip_rect(list, x + 5, y, 1, 5, line);
+    return tip_rect(list, x, y + 5, 10, 1, line);
+}
+
+void fld_tip_draw(void)
+{
+    void *list;
+    const HostPointer *p = host_pointer();
+    unsigned short own[2][16], *text[2];
+    int width[2] = { 0, 0 }, n = 0, w = 6, x, y, i;
+
+    text[0] = tip.left != 0 ? tip_text(tip.left, tip.left_entry, own[0]) : 0;
+    text[1] = tip.right != 0 ? tip_text(tip.right, tip.right_entry, own[1]) : 0;
+    if (text[0] == 0 && text[1] == 0)
+        return;
+    list = dl_select_layer(4, 0);
+    font_set_size(13, 13);
+    font_set_flag4(1);
+    for (i = 0; i < 2; i++) {
+        if (text[i] != 0) {
+            width[i] = (font_measure_text(text[i]) + 63) >> 6;
+            w += 14 + width[i] + (n++ ? 8 : 0);
+        }
+    }
+    x = p->x + 16;                     /* below the pointer, or on its other side at the edges */
+    y = p->y + 16;
+    if (x + w > 478)
+        x = p->x - w - 4;
+    if (y + 19 > 270)
+        y = p->y - 23;
+    if (x < 2)
+        x = 2;
+    list = tip_rect(list, x, y, w, 19, 0xC0201008);
+    for (i = 0, n = x + 3; i < 2; i++) {
+        if (text[i] == 0)
+            continue;
+        list = tip_mouse(list, n, y + 3, i);
+        font_text_set(list);
+        font_set_color(0xFFFFFFFF);
+        font_draw_text((n + 14) << 6, (y + 3) << 6, (480 - n - 14) << 6, text[i]);
+        list = font_text_clear();
+        n += 14 + width[i] + 8;
+    }
+    dl_set_list(list);
 }
 
 unsigned int fld_walk_mouse(void)
@@ -367,8 +475,11 @@ unsigned int fld_walk_mouse(void)
     FieldNpc *npc;
     int cell, x, z, event;
 
+    tip_set(0, 0, 0, 0);
+    tip.rests = host_pointer()->moved ? 0 : tip.rests + 1;
     host_pointer_own(HOST_POINTER_RIGHT);
-    if (host_pointer_take(HOST_POINTER_RIGHT)) {
+    npc = host_pointer()->active && host_pointer()->inside && host_pointer_zone_at(FIELD_ZONE_PDA) < 0 ? walk_person() : 0;
+    if (npc == 0 && host_pointer_take(HOST_POINTER_RIGHT)) {
         fld_walk_cancel();
         return region_pick_value(0);
     }
@@ -376,11 +487,18 @@ unsigned int fld_walk_mouse(void)
         return walk_act();
     if (!host_pointer()->active || !host_pointer()->inside)
         return 0;
-    npc = walk_person();
+    if (host_pointer_zone_at(FIELD_ZONE_PDA) >= 0) {
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+        tip_set("PDA", 0, 0, 0);
+        return host_pointer_take(HOST_POINTER_LEFT) ? 0x8000 : 0;
+    }
     if (npc != 0) {
         host_pointer_hint(HOST_HINT_CLICKABLE);
+        tip_set("Menu", 0, "Talk", 1);
         if (host_pointer_take(HOST_POINTER_LEFT))
-            walk_start(WALK_PERSON, 0, 0, npc->m.c.kind);
+            walk_start(WALK_PERSON, 0, 0, npc->m.c.kind, 0);
+        else if (host_pointer_take(HOST_POINTER_RIGHT))
+            walk_start(WALK_PERSON, 0, 0, npc->m.c.kind, 1);
         return 0;
     }
     walk_map(&map, WALK_SEEN, 0);
@@ -390,12 +508,23 @@ unsigned int fld_walk_mouse(void)
     x = map.x0 + cell % map.w;
     z = map.z0 + cell / map.w;
     walk.closed_x = walk.aim == WALK_NO ? -1 : walk.closed_x;
-    event = fld_bg_event(fld_bg_id(), x, z) != 0;
-    if (event || walk_cell(x, z) != HOST_PATH_BLOCKED)
+    event = fld_bg_event(fld_bg_id(), x, z);
+    if (event || walk_cell(x, z) != HOST_PATH_BLOCKED) {
         host_pointer_hint(HOST_HINT_CLICKABLE);
+        if (event)
+            tip_set("Use", event + 7, 0, 0);                          /* as in fld_hud_event */
+        else if (fld_cell_marked(x, z))
+            tip_set("Exit", 0, 0, 0);
+        else if (fld_cell_door(x, z) != -1)
+            tip_set("Enter", 0, 0, 0);
+        else if (fld_item_take_a(x, z, 0) > 0 || fld_item_take_b(x, z, 0) > 0)
+            tip_set("Pick up", 0, 0, 0);
+        else if (tip.rests < TIP_RESTS)
+            tip_set("Go here", 0, "Menu", 0);
+    }
     if (host_pointer_take(HOST_POINTER_LEFT)) {
         /* a wall or a table: the free cell beside it, not one at the other end of the room */
-        walk_start(event ? WALK_EVENT : WALK_PLACE, x, z, -1);
+        walk_start(event ? WALK_EVENT : WALK_PLACE, x, z, -1, 0);
         if (walk.aim != WALK_NO && walk.far > 8.0f && walk_cell(x, z) == HOST_PATH_BLOCKED)
             fld_walk_cancel();
     }

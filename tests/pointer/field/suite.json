@@ -3,6 +3,7 @@
   "sources": [
     "src/libfield/f_player.c",
     "src/libfield/f_scene.c",
+    "src/libfield/f_hud3.c",
     "src/libfield/f_chr.c",
     "src/libfield/f_map.c",
     "src/libfield/f_npc.c",
@@ -167,14 +168,74 @@
     {
       "name": "the right button runs",
       "file": "src/libfield/f_player.c",
-      "replace": "    if (host_pointer_take(HOST_POINTER_RIGHT)) {",
-      "with": "    if (0) {"
+      "replace": "if (npc == 0 && host_pointer_take(HOST_POINTER_RIGHT)) {",
+      "with": "if (0) {"
     },
     {
       "name": "the scene keeps the person of before",
       "file": "src/libfield/f_scene.c",
       "replace": "        s->pad8c[0] = fld_npc_facing_id((FieldNpc *)pl);              /*",
       "with": "        ;              /*"
+    },
+    {
+      "name": "the left button talks at once",
+      "file": "src/libfield/f_player.c",
+      "replace": "walk_start(WALK_PERSON, 0, 0, npc->m.c.kind, 0);",
+      "with": "walk_start(WALK_PERSON, 0, 0, npc->m.c.kind, 1);"
+    },
+    {
+      "name": "the right button opens the menu far from the person",
+      "file": "src/libfield/f_player.c",
+      "replace": "if (npc == 0 && host_pointer_take(HOST_POINTER_RIGHT)) {",
+      "with": "if (host_pointer_take(HOST_POINTER_RIGHT)) {"
+    },
+    {
+      "name": "a person behind the PDA is in front",
+      "file": "src/libfield/f_player.c",
+      "replace": "host_pointer()->inside && host_pointer_zone_at(FIELD_ZONE_PDA) < 0 ? walk_person()",
+      "with": "host_pointer()->inside ? walk_person()"
+    },
+    {
+      "name": "only one plate of the PDA",
+      "file": "src/libfield/f_hud3.c",
+      "replace": "        host_pointer_zone(FIELD_ZONE_PDA, 0,",
+      "with": "        if (i == 0)\n            host_pointer_zone(FIELD_ZONE_PDA, 0,"
+    },
+    {
+      "name": "the tip of the last place stays",
+      "file": "src/libfield/f_player.c",
+      "replace": "    tip_set(0, 0, 0, 0);\n    tip.rests",
+      "with": "    tip.rests"
+    },
+    {
+      "name": "the floor never falls silent",
+      "file": "src/libfield/f_player.c",
+      "replace": "else if (tip.rests < TIP_RESTS)",
+      "with": "else"
+    },
+    {
+      "name": "events have the text of their neighbour",
+      "file": "src/libfield/f_player.c",
+      "replace": "event + 7",
+      "with": "event + 8"
+    },
+    {
+      "name": "a missing text is an empty tip",
+      "file": "src/libfield/f_player.c",
+      "replace": "if (of_game != 0 && of_game[0] != 0)",
+      "with": "if (entry)"
+    },
+    {
+      "name": "the tip leaves the screen on the right",
+      "file": "src/libfield/f_player.c",
+      "replace": "    if (x + w > 478)\n        x = p->x - w - 4;\n",
+      "with": ""
+    },
+    {
+      "name": "the tip leaves the screen below",
+      "file": "src/libfield/f_player.c",
+      "replace": "    if (y + 19 > 270)\n        y = p->y - 23;\n",
+      "with": ""
     }
   ]
 }

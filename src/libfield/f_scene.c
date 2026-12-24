@@ -351,6 +351,11 @@ void fld_scene_draw(void)
             list = fdlg_draw_buttons(list, s->padac[2]);
             dl_set_list(list);
         }
+#ifndef __MWERKS__
+        else {
+            fld_tip_draw();
+        }
+#endif
         break;
     case 3:
         list = dl_select_layer(3, 0);
