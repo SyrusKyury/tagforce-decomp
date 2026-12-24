@@ -180,6 +180,7 @@ When the game asks for your name, type it and press `Enter` (`Esc` cancels). The
 | `TAGFORCE_RENDER_SCALE` | `TAGFORCE_SCALE` | internal resolution per PSP pixel (`4` = 1920×1088): sharper 3D, needed for HD textures |
 | `TAGFORCE_MODS` | `mods` | folder with the mods |
 | `TAGFORCE_CARDS` | none | file with your own cards ([docs/game-cards.md](docs/game-cards.md)) |
+| `TAGFORCE_PACKS` | none | file with your own booster packs, made by the page together with the cards |
 | `TAGFORCE_AUDIO` | default ALSA device | ALSA device name, or `0` for no sound |
 | `TAGFORCE_TTF` | Liberation Sans, then DejaVu Sans | font file for the in-game text |
 | `TAGFORCE_MOUSE` | on | `0` turns the mouse off |
@@ -237,6 +238,12 @@ To add a set for everybody, draw five images (normal, clickable, refused, draggi
 Known limits: multiplayer over ad hoc and touch screens have no mouse support. In a duel the mouse on the field pauses while
 the camera moves too far to tell what is under the pointer. The parts were tested one by one without the disc, and the
 browser build was played for a while; the desktop app, native Linux and macOS have not been played with the mouse yet.
+
+## Cards of your own
+
+Cards made in the [card editor](https://syruskyury.github.io/tagforce-decomp/demo/cards.html) enter the game from the *Cards* menu of the browser and desktop port, as a `.zip`. They can be sold in booster packs of
+your own, on a second page of the shop, and have a password for the password machine. What works, and what nobody has tried in the game yet, is in
+[docs/game-cards.md](docs/game-cards.md).
 
 ## Textures and mods
 

@@ -42,6 +42,9 @@ extra deck, `"ritual"` makes it a ritual monster. `subtype` is `continuous`, `eq
 `copies` is how many a deck can have, as in the list of forbidden and limited cards: `0` forbidden, `1` limited, `2` semi-limited. Without it, 3.
 The deck editor of the game uses it; the test duels of the page put a forbidden card in the deck once.
 
+`password` is the card's password for the password machine of the game: 8 digits as text, so that a leading 0 stays, and not `"00000000"`. `obtain = "found"` says that the
+player has to find the card, in a booster pack or by password; without it he starts with 3 copies. A Token has neither.
+
 `names` are the cards the text of the card names, at most eight: the `id` of a card, or the number of one of the game as text. Effects can look for them
 ([how](../related-cards.md#your-own-cards)).
 
@@ -49,6 +52,35 @@ The deck editor of the game uses it; the test duels of the page put a forbidden 
 [summon]
 normal = false          # no ordinary summon and no set
 special = "restricted"  # effects may summon it only after a proper first summon
+```
+
+## Booster packs
+
+A pack for the shop of the [game](../game-cards.md#booster-packs-and-passwords) is `packs/FOLDER/pack.toml` in the same `.zip`. The duel engine here does not use it. The editor writes it: *New booster pack*.
+
+```toml
+id = "me.forest"
+name = "Forest"
+price = 150             # duel points, 0 to 65535
+slots = 2               # cards in a pack, 1 to 10
+message = "Smells of resin."
+look = 17               # the pack of the game it looks like, 1 to 48
+
+[[rarity]]              # odds of the best card of a pack; the others are common
+name = "rare"
+weight = 14
+
+[[game_card]]           # a card of the game, by its number
+number = 4010
+rarity = "common"
+```
+
+Rarities are `common`, `rare`, `super-rare` and `ultra-rare`. A card of yours names the pack in its own `card.toml`:
+
+```toml
+[[distribution]]
+pack = "me.forest"
+rarity = "rare"
 ```
 
 ## Files
