@@ -1,4 +1,4 @@
-/* The pointer service, P01 to P11 of docs/features/F335/FEATURE.md. The screens of a test are 960 x 544 windows, so a window
+/* The pointer service, P01 to P12 of docs/features/F335/FEATURE.md. The screens of a test are 960 x 544 windows, so a window
    pixel is half a game pixel. */
 #include "check.h"
 #include "host_pointer.h"
@@ -450,6 +450,61 @@ static void p11_hints(void)
     host_pointer_enable(1);
 }
 
+static void p12_zones(void)
+{
+    static const int BAG = HOST_ZONE('b', 'a', 'g'), MAP = HOST_ZONE('m', 'a', 'p');
+    int i, x = -7, y = -7, w = -7, h = -7;
+
+    begin("P12 clickable places");
+    host_pointer_zone(BAG, 3, 90, 90, 20, 20);
+    host_pointer_zone(BAG, 4, 100, 100, 5, 5);
+    host_pointer_zone(MAP, 1, 300, 90, 20, 20);
+    EQUAL(host_pointer_zone_at(BAG), -1);          /* not drawn yet for the player */
+    frame();
+    EQUAL(host_pointer_zone_at(BAG), 4);           /* the later one is on top */
+    EQUAL(host_pointer_zone_at(MAP), -1);
+    CHECK(host_pointer_zone_place(BAG, 3, &x, &y, &w, &h) && x == 90 && y == 90 && w == 20 && h == 20);
+    x = -7;
+    CHECK(!host_pointer_zone_place(MAP, 3, &x, &y, &w, &h) && x == -7);
+    /* two frames without drawing, then they are gone */
+    frame();
+    frame();
+    EQUAL(host_pointer_zone_at(BAG), 4);
+    frame();
+    EQUAL(host_pointer_zone_at(BAG), -1);
+    /* a new frame replaces all of the old one */
+    host_pointer_zone(BAG, 3, 90, 90, 20, 20);
+    frame();
+    host_pointer_zone(MAP, 9, 0, 0, 480, 272);
+    frame();
+    EQUAL(host_pointer_zone_at(BAG), -1);
+    EQUAL(host_pointer_zone_at(MAP), 9);
+    /* covered by another screen */
+    host_pointer_zone(BAG, 3, 90, 90, 20, 20);
+    host_pointer_zone(MAP, 0, 100, 0, 1, 272);
+    frame();
+    EQUAL(host_pointer_zone_at(BAG), -1);
+    EQUAL(host_pointer_zone_at(MAP), 0);
+    /* nothing under a pointer that is not in use */
+    host_pointer_begin_frame(0x10, CANCEL, ms);
+    EQUAL(host_pointer_zone_at(MAP), -1);
+    move(101, 101);
+    /* wrong values and too many */
+    host_pointer_zone(MAP, 1, 0, 0, 1, 1);
+    host_pointer_zone(BAG, -1, 90, 90, 20, 20);
+    host_pointer_zone(BAG, 5, 90, 90, 0, 20);
+    host_pointer_zone(BAG, 6, 90, 90, 20, -4);
+    frame();
+    EQUAL(host_pointer_zone_at(BAG), -1);
+    for (i = 0; i < 300; i++)
+        host_pointer_zone(BAG, i, 90, 90, 20, 20);
+    frame();
+    EQUAL(host_pointer_zone_at(BAG), 255);
+    frame();
+    frame();
+    frame();
+}
+
 void suite(void)
 {
     p01_mapping();
@@ -463,4 +518,5 @@ void suite(void)
     p09_right_click();
     p10_areas();
     p11_hints();
+    p12_zones();
 }

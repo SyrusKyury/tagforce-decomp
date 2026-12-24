@@ -224,6 +224,81 @@ static unsigned int right_click(unsigned int cancel)
     return cancel;
 }
 
+/* ---- what is drawn where ---- */
+
+#define ZONES 256
+#define ZONES_KEPT 2                   /* frames without drawing before the last places are forgotten */
+
+typedef struct Zone {
+    int screen, id;
+    int x, y, w, h;
+} Zone;
+
+static Zone zones[2][ZONES];           /* the last drawn frame, and the one being drawn */
+static int zone_count[2], zone_last, zone_age;
+
+/* A frame ends: what it drew is what the player sees now. */
+static void next_zones(void)
+{
+    if (zone_count[!zone_last]) {
+        zone_last = !zone_last;
+        zone_age = 0;
+    } else if (zone_age < ZONES_KEPT) {
+        zone_age++;
+        return;
+    }
+    zone_count[!zone_last] = 0;
+    if (zone_age)
+        zone_count[zone_last] = 0;
+}
+
+void host_pointer_zone(int screen, int id, int x, int y, int w, int h)
+{
+    int i = zone_count[!zone_last];
+    Zone *z = &zones[!zone_last][i];
+
+    if (i >= ZONES || id < 0 || w <= 0 || h <= 0)
+        return;
+    z->screen = screen;
+    z->id = id;
+    z->x = x;
+    z->y = y;
+    z->w = w;
+    z->h = h;
+    zone_count[!zone_last] = i + 1;
+}
+
+int host_pointer_zone_at(int screen)
+{
+    int i;
+
+    for (i = zone_count[zone_last] - 1; i >= 0; i--) {
+        const Zone *z = &zones[zone_last][i];
+
+        if (host_pointer_in(z->x, z->y, z->w, z->h))
+            return z->screen == screen ? z->id : -1;
+    }
+    return -1;
+}
+
+int host_pointer_zone_place(int screen, int id, int *x, int *y, int *w, int *h)
+{
+    int i;
+
+    for (i = zone_count[zone_last] - 1; i >= 0; i--) {
+        const Zone *z = &zones[zone_last][i];
+
+        if (z->screen == screen && z->id == id) {
+            *x = z->x;
+            *y = z->y;
+            *w = z->w;
+            *h = z->h;
+            return 1;
+        }
+    }
+    return 0;
+}
+
 /* ---- the script ---- */
 
 /* A decimal or 0x number at *p; *ok is cleared when there is none or it is too large. Moves *p behind it. */
@@ -382,6 +457,7 @@ unsigned int host_pointer_begin_frame(unsigned int pad_buttons, unsigned int can
     hint = HOST_HINT_NORMAL;
     owned = owned_next;
     owned_next = 0;
+    next_zones();
 
     now.pressed = now.released = now.twice = 0;
     if (__atomic_exchange_n(&resync, 0, __ATOMIC_ACQ_REL)) {

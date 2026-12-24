@@ -32,6 +32,10 @@
     {"name": "P11 a state sticks", "file": "platform/pc/pointer.c",
      "replace": "    hint = HOST_HINT_NORMAL;\n", "with": ""},
     {"name": "P11 the last state wins", "file": "platform/pc/pointer.c",
-     "replace": "if (state > hint && ", "with": "if ("}
+     "replace": "if (state > hint && ", "with": "if ("},
+    {"name": "P12 the first drawn wins", "file": "platform/pc/pointer.c", "replace": "    for (i = zone_count[zone_last] - 1; i >= 0; i--) {\n        const Zone *z = &zones[zone_last][i];\n\n        if (host_pointer_in(", "with": "    for (i = 0; i < zone_count[zone_last]; i++) {\n        const Zone *z = &zones[zone_last][i];\n\n        if (host_pointer_in("},
+    {"name": "P12 seen through another screen", "file": "platform/pc/pointer.c", "replace": "        if (host_pointer_in(z->x, z->y, z->w, z->h))", "with": "        if (z->screen == screen && host_pointer_in(z->x, z->y, z->w, z->h))"},
+    {"name": "P12 a screen that is gone", "file": "platform/pc/pointer.c", "replace": "    if (zone_age)\n        zone_count[zone_last] = 0;\n", "with": ""},
+    {"name": "P12 one frame without drawing", "file": "platform/pc/pointer.c", "replace": "    } else if (zone_age < ZONES_KEPT) {", "with": "    } else if (zone_age < 1) {"}
   ]
 }

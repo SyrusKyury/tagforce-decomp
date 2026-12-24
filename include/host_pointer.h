@@ -75,6 +75,14 @@ void host_pointer_own(int what);
 int host_pointer_in(int x, int y, int w, int h);
 /* Cell under the pointer, by rows, or -1. */
 int host_pointer_grid(int x, int y, int cell_w, int cell_h, int cols, int rows);
+/* While drawing: the thing `id` (0 or more) of `screen` is in this rectangle. It counts from the next frame on, for as long as the screen
+   is drawn. What is drawn later is on top. `screen` is any number that no other screen uses: HOST_ZONE('b', 'a', 'g'). At most 256. */
+#define HOST_ZONE(a, b, c) ((a) << 16 | (b) << 8 | (c))
+void host_pointer_zone(int screen, int id, int x, int y, int w, int h);
+/* The `id` under the pointer in the last drawn frame, or -1; also -1 when a thing of another screen is on top. */
+int host_pointer_zone_at(int screen);
+/* Where a thing was drawn. 0 when it was not, and nothing is written. */
+int host_pointer_zone_place(int screen, int id, int *x, int *y, int *w, int *h);
 /* For text that waits for the player: takes a left press anywhere in the picture. */
 int host_pointer_advance(void);
 /* Reports HOST_HINT_* for what is under the pointer. Call it in every frame. */
