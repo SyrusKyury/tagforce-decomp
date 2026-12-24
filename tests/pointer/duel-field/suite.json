@@ -6,6 +6,7 @@
     "src/libduel_draw/dd_field_cursor.c",
     "src/libduel_draw/dd_action_menu.c",
     "src/libduel_draw/dd_slot.c",
+    "src/libduel_draw/dd_lp.c",
     "platform/pc/pointer.c",
     "platform/pc/pointer_duel.c"
   ],
@@ -149,10 +150,10 @@
       "with": "with_mouse[2] |= region_pick_value(1), *armed = 1;"
     },
     {
-      "name": "a click beside the field accepts",
+      "name": "a click beside the field accepts and never reaches the panel",
       "file": "src/libduel_draw/dd_scene_mode.c",
-      "replace": "else if (here)\n",
-      "with": "else\n"
+      "replace": "left = here && host",
+      "with": "left = host"
     },
     {
       "name": "the wheel turns the other way",

@@ -211,21 +211,30 @@ static void panel(void)
     open_duel(2, 2, 2);
     click(180, 62 + 30 + 4);
     EQUAL(dd_phase_wish_take(~0u), 3);
-    test_case("an animation that does not tell the places");
-    for (k = 3; k <= 4; k++) {
-        open_duel(k, 2, 2);
-        click(X(5), 130);
-        CHECK(ended == 1 && dd_phase_wish_take(~0u) == -1);
+    test_case("an animation that does not tell the places: six equal parts of the panel");
+    for (k = 0; k < 3; k++) {
+        static const int kinds_without[] = { 3, 4, 7 };
+
+        for (p = 3; p < 6; p++) {
+            open_duel(kinds_without[k], 2, 2);
+            click(160 + 260 * p / 6 + 2, 130);
+            CHECK(ended == 1 && dd_phase_wish_take(~0u) == p);
+            open_duel(kinds_without[k], 2, 2);
+            click(160 + 260 * (p + 1) / 6 - 2, 130);
+            EQUAL(dd_phase_wish_take(~0u), p);
+        }
     }
-    open_duel(7, 2, 2);
-    click(170 + 8 * 5 + 28, 130);
-    CHECK(ended == 1 && dd_phase_wish_take(~0u) == -1);
-    for (k = 5; k <= 6; k++) {
-        open_duel(k, 2, 2);
-        click(X(5), 130);
-        EQUAL(ended, 0);
-        EQUAL(n_boxes, 1);
-    }
+    test_case("something large is in the animation too");
+    open_duel(5, 2, 2);
+    click(X(5), 130);
+    CHECK(ended == 1 && dd_phase_wish_take(~0u) == 5);
+    open_duel(5, 2, 2);
+    click(X(5), 200);
+    EQUAL(ended, 0);
+    test_case("nothing to see");
+    open_duel(6, 2, 2);
+    click(X(5), 130);
+    EQUAL(ended, 0);
     test_case("the end of the battle");
     open_duel(0, 3, 3);
     click(X(4), 130);
