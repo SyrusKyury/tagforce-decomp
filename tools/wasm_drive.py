@@ -1,19 +1,23 @@
 #!/usr/bin/env python3
 """Drive the browser build of the game from a script: the way an agent looks at it, presses keys and reads its state.
 
-  wasm_drive.py [--iso GAME.iso] [--wait running|SECONDS] [--keys KeyZ,Enter,...] [--eval JS] [--shot FILE.png] [--logs]
+  wasm_drive.py [--iso GAME.iso] [--wait running|SECONDS] [--keys KeyZ,Enter,...] [--mouse "240,136,left;..."]
+                [--eval JS] [--shot FILE.png] [--logs]
   wasm_drive.py --cdp http://127.0.0.1:9222 ...        drive the Chrome that `make wasm-browser` opened (agent on the host)
   wasm_drive.py selftest
 
 Needs `pip install playwright` and `playwright install chromium` (both in the Docker image) and a built page
 (`make wasm-web`). It starts `tools/wasm_build.py serve` itself when nothing listens on port 8000, picks the first *.iso
 of the repository folder when --iso is not given, and prints what it did, one line each, ending with the page status.
+--mouse takes steps separated by ";": "x,y" moves, "x,y,left", "x,y,right" and "x,y,double" click, "x,y,wheel-3" scrolls down three steps
+(wheel+3 up). x and y are pixels of the game, 0..479 and 0..271. --keys and --mouse can be repeated and run in the order they are written.
 No GPU is needed: Chromium renders with SwiftShader (slow, so the game runs at a fraction of its speed; use --wait running).
 Nothing from the disc leaves the machine: the ISO is handed to the page's file picker, as a person would.
 """
 import argparse
 import glob
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -42,7 +46,53 @@ def port_open(port=8000):
         return s.connect_ex(("127.0.0.1", port)) == 0
 
 
-def main(argv):
+def mouse_steps(text):
+    """[(x, y, action, amount)] from the text of --mouse; action is move, left, right, double or wheel."""
+    steps = []
+    for part in filter(None, (p.strip() for p in text.split(";"))):
+        m = re.fullmatch(r"(\d+),(\d+)(?:,(left|right|double|wheel([+-]\d+)))?", part)
+        if not m or int(m[1]) > 479 or int(m[2]) > 271 or m[4] and int(m[4]) == 0:
+            raise ValueError(f"--mouse: {part!r} is not x,y[,left|right|double|wheel+n|wheel-n] with x below 480 and y below 272")
+        steps.append((int(m[1]), int(m[2]), "wheel" if m[4] else m[3] or "move", int(m[4] or 0)))
+    return steps
+
+
+def mouse_step(page, step):
+    """One step through the events of the browser, at the middle of the game's pixel wherever the picture is on the page."""
+    x, y, action, amount = step
+    left, top, width, height = page.evaluate("(() => { const r = document.getElementById('view').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()")
+    page.mouse.move(left + (x + 0.5) * width / 480, top + (y + 0.5) * height / 272)
+    if action == "wheel":
+        page.mouse.wheel(0, -100 * amount)
+    elif action != "move":
+        for _ in range(2 if action == "double" else 1):
+            button = "right" if action == "right" else "left"
+            page.mouse.down(button=button)
+            page.mouse.up(button=button)
+
+
+class Steps(argparse.Action):
+    """--keys and --mouse fill one list, in the order of the command line."""
+
+    def __call__(self, parser, namespace, value, option=None):
+        try:
+            steps = [("mouse", s) for s in mouse_steps(value)] if self.dest == "mouse" else [("key", k) for k in value.split(",") if k]
+        except ValueError as error:
+            parser.error(str(error))
+        namespace.steps = [*(getattr(namespace, "steps", None) or []), *steps]
+
+
+def play(page, steps, delay):
+    for kind, step in steps:
+        if kind == "key":
+            page.keyboard.press(step)
+        else:
+            mouse_step(page, step)
+        time.sleep(delay)
+        print("pressed " + step if kind == "key" else "mouse {} {} {}".format(*step) + (f" {step[3]:+d}" if step[3] else ""))
+
+
+def arguments(argv):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--iso")
     ap.add_argument("--url", default=URL)
@@ -50,13 +100,19 @@ def main(argv):
     ap.add_argument("--wait", default="running", help="'running' (the page status) or a number of seconds; default running")
     ap.add_argument("--timeout", type=int, default=180, help="seconds to wait for 'running'")
     ap.add_argument("--settle", type=float, default=10, help="seconds to let the game draw after the status says running (it starts black)")
-    ap.add_argument("--keys", default="", help="comma separated key codes pressed in order, e.g. KeyZ,Enter")
-    ap.add_argument("--key-delay", type=float, default=0.4)
+    ap.add_argument("--keys", action=Steps, help="comma separated key codes pressed in order, e.g. KeyZ,Enter")
+    ap.add_argument("--mouse", action=Steps, help='mouse steps in game pixels, e.g. "240,136,left;240,136,wheel-1"')
+    ap.add_argument("--key-delay", type=float, default=0.4, help="seconds after each key and mouse step")
+    ap.set_defaults(steps=[])
     ap.add_argument("--eval", dest="js", help="JavaScript evaluated in the page, e.g. 'Module._web_frames()'")
     ap.add_argument("--shot", help="screenshot file (PNG)")
     ap.add_argument("--logs", action="store_true", help="print the page's console errors and page errors")
     ap.add_argument("--visible", action="store_true", help="open a window instead of running headless")
-    a = ap.parse_args(argv)
+    return ap.parse_args(argv)
+
+
+def main(argv):
+    a = arguments(argv)
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
@@ -94,10 +150,7 @@ def main(argv):
                 time.sleep(float(a.wait))
             time.sleep(a.settle)
             print("status:", page.inner_text("#status"))
-            for k in [k for k in a.keys.split(",") if k]:
-                page.keyboard.press(k)
-                time.sleep(a.key_delay)
-                print("pressed", k)
+            play(page, a.steps, a.key_delay)
             if a.js:
                 print("eval:", page.evaluate(a.js))
             if a.shot:

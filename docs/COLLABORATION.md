@@ -123,10 +123,13 @@ python3 tools/prepare_disc.py game.iso                       # once: extracted/ 
 python3 tools/wasm_link.py && make wasm-web                  # once per change of the C code
 python3 tools/wasm_drive.py --settle 40 --shot title.png --logs   # first *.iso of the folder, waits for "running", then 40 s to draw, screenshot
 python3 tools/wasm_drive.py --keys KeyZ,KeyZ,Enter --eval "Module._web_frames()" --shot after.png
+python3 tools/wasm_drive.py --keys Enter --mouse "240,136,left;400,60,wheel-2;300,200,right" --shot mouse.png
 ```
 
 `tools/wasm_drive.py` starts the page server itself, hands the ISO to the page's file picker (as a person would),
 waits until the status says *running* (the screen is still black then: `--settle` gives it time to draw, 40 s reaches the intro movie under software GL), presses the keys in order (`KeyZ` confirm, `KeyX` cancel, `Enter` start, arrows),
+uses the mouse (`--mouse`: moves, clicks with `left`, `right` or `double`, and scrolls with `wheel+1` up or `wheel-1` down, in game pixels
+of 480 x 272; `--keys` and `--mouse` can be repeated and run in the order you write them),
 runs the JavaScript you give it in the page (the game's exports are on `Module`: `_web_frames()`, `_web_pad_polls()`,
 `_web_set_speed(n)`, `_web_set_text_instant(0|1)`), and prints one line for each step. It renders with software GL, so
 the game runs at a fraction of its speed: wait for states, not for seconds, and read the screenshot yourself. Look at the
