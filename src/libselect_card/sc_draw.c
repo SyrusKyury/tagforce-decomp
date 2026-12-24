@@ -29,6 +29,10 @@ void *sc_draw_confirm(void *list);
 void *sc_draw_result(void *list);
 void *sc_draw_detail(void *list);
 void *sc_draw_popup(void *list);
+#ifndef __MWERKS__
+#include "host_pointer.h"
+ScEnt *sc_mouse_dragged(void);         /* sc_input.c: the card that hangs on the pointer, or null */
+#endif
 
 /* export: once per frame */
 void libselect_card_08807630(void)
@@ -145,6 +149,11 @@ void *sc_draw_overlay(void *list)
         list = sc_draw_help(list, hx, hy, 1, 0xF001, res_get(0x8013), res_get(0x8033));
         break;
     }
+#ifndef __MWERKS__
+    if (sc_mouse_dragged() != 0)
+        list = sc_draw_card_pict(list, host_pointer()->x - 11, host_pointer()->y - 15, 1, 0xFFFFFFFF, sc_mouse_dragged(), res_get(0x8001),
+                                 res_get(0x8002), res_get(0x8032));
+#endif
     if (scv.popup != 0)
         list = sc_draw_popup(list);
     return list;

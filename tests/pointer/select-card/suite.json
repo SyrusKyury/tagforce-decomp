@@ -1,0 +1,213 @@
+{
+  "game": true,
+  "sources": [
+    "src/libselect_card/sc_input.c",
+    "src/libselect_card/sc_move.c",
+    "src/libselect_card/sc_state.c",
+    "src/libselect_card/sc_panes.c",
+    "src/libselect_card/sc_draw.c",
+    "src/libselect_card/sc_sort.c",
+    "src/libselect_card/sc_fmenu.c",
+    "src/libselect_card/sc_word.c",
+    "src/libselect_card/sc_action.c",
+    "src/libselect_card/sc_lists.c",
+    "src/libselect_card/sc_filter.c",
+    "src/libselect_card/sc_match.c",
+    "src/libselect_card/sc_info.c",
+    "src/BOOT/menu.c",
+    "src/BOOT/menu_draw.c",
+    "src/BOOT/menu_widget.c",
+    "platform/pc/pointer.c"
+  ],
+  "tests": [
+    "test_select_card.c",
+    "game.c"
+  ],
+  "quiet": [
+    "dl_*",
+    "font_*",
+    "draw_*",
+    "gim_*",
+    "gfx_*",
+    "ehf_*",
+    "fade_*",
+    "sc_draw_*",
+    "bgm_*"
+  ],
+  "mutants": [
+    {
+      "name": "the text goes past its end",
+      "file": "include/host_pointer_deck.h",
+      "replace": "to = to < 0 || max <= 0 ? 0 : to > max ? max : to;",
+      "with": "to = to < 0 || max <= 0 ? 0 : to;"
+    },
+    {
+      "name": "the page scrolls instead of the line",
+      "file": "include/host_pointer_deck.h",
+      "replace": "    if (s->wide())\n        *s->line = to;\n    else\n        *s->page = to;",
+      "with": "    *s->page = to;"
+    },
+    {
+      "name": "a refused move makes no sound",
+      "file": "include/host_pointer_deck.h",
+      "replace": "    if (!s->move(to, x, y))\n        se_play(0x6215);",
+      "with": "    s->move(to, x, y);"
+    },
+    {
+      "name": "a drop on a pane is none",
+      "file": "include/host_pointer_deck.h",
+      "replace": "            if (host_deck_over(&p))\n                to = s->list(side);",
+      "with": "            if (host_deck_over(&p))\n                to = -1;"
+    },
+    {
+      "name": "a drop on the own list",
+      "file": "include/host_pointer_deck.h",
+      "replace": "to >= 0 && to != s->list(s->cursor_side())",
+      "with": "to >= 0"
+    },
+    {
+      "name": "the right button does not end a drag",
+      "file": "include/host_pointer_deck.h",
+      "replace": "s->drag->on && host_pointer_take(HOST_POINTER_RIGHT)",
+      "with": "0"
+    },
+    {
+      "name": "the cursor leaves the card that is held",
+      "file": "include/host_pointer_deck.h",
+      "replace": "    return s->drag->down || s->drag->on;\n}\n\n/* Call",
+      "with": "    return 0;\n}\n\n/* Call"
+    },
+    {
+      "name": "the right button moves the cursor's card",
+      "file": "include/host_pointer_deck.h",
+      "replace": "                s->cursor(side, at);\n                host_deck_try",
+      "with": "                host_deck_try"
+    },
+    {
+      "name": "the right button is not kept from the pad",
+      "file": "include/host_pointer_deck.h",
+      "replace": "    host_pointer_own(HOST_POINTER_RIGHT);\n    if (host_deck_dragging",
+      "with": "    if (host_deck_dragging"
+    },
+    {
+      "name": "the right button beside the cards does nothing",
+      "file": "include/host_pointer_deck.h",
+      "replace": "        pad->b.trig |= region_pick_value(1);\n        return 0;",
+      "with": "        pad->b.trig |= 0;\n        return 0;"
+    },
+    {
+      "name": "the icon works on the other pane",
+      "file": "include/host_pointer_deck.h",
+      "replace": "        s->cursor(side, -1);\n        if (icon) {",
+      "with": "        if (icon) {"
+    },
+    {
+      "name": "a tab does not open",
+      "file": "include/host_pointer_deck.h",
+      "replace": "        s->open(side, at);\n",
+      "with": ""
+    },
+    {
+      "name": "one click opens the action menu",
+      "file": "include/host_pointer_deck.h",
+      "replace": "        if (twice) {\n            s->action",
+      "with": "        if (twice || 1) {\n            s->action"
+    },
+    {
+      "name": "a press on a card starts no drag",
+      "file": "include/host_pointer_deck.h",
+      "replace": "        if (at >= 0)\n            host_deck_drag(s->drag, 1);",
+      "with": "        ;"
+    },
+    {
+      "name": "a resting pointer holds the cursor",
+      "file": "include/host_pointer_deck.h",
+      "replace": "if ((host_pointer()->moved || (host_pointer()->pressed & HOST_POINTER_LEFT)) && s->cursor(side, at)",
+      "with": "if (s->cursor(side, at)"
+    },
+    {
+      "name": "the second pane without one",
+      "file": "src/libselect_card/sc_input.c",
+      "replace": "side > 1 || (side == 1 && scv.mode < 2)",
+      "with": "side > 1"
+    },
+    {
+      "name": "the tabs of the other pane",
+      "file": "src/libselect_card/sc_input.c",
+      "replace": "*side = scv.mode > 1 && i == 1;",
+      "with": "*side = 0;"
+    },
+    {
+      "name": "a sort icon that is not there",
+      "file": "src/libselect_card/sc_input.c",
+      "replace": "return l->sort != 0 ? HOST_DECK_SORT : 0;",
+      "with": "return HOST_DECK_SORT;"
+    },
+    {
+      "name": "a filter icon that is not there",
+      "file": "src/libselect_card/sc_input.c",
+      "replace": "l->filter != 0 && host_pointer_in",
+      "with": "host_pointer_in"
+    },
+    {
+      "name": "the direction does not turn",
+      "file": "src/libselect_card/sc_input.c",
+      "replace": "!l->dir);\n        se",
+      "with": "l->dir);\n        se"
+    },
+    {
+      "name": "the tab of the second pane by its number",
+      "file": "src/libselect_card/sc_input.c",
+      "replace": "sc_select_tab(side, tab - side, 2);",
+      "with": "sc_select_tab(side, tab, 2);"
+    },
+    {
+      "name": "the wrong column",
+      "file": "src/libselect_card/sc_input.c",
+      "replace": "p->cx = (at - p->top) % cols;",
+      "with": "p->cx = at % (cols + 1);"
+    },
+    {
+      "name": "a card at the menu that has none",
+      "file": "src/libselect_card/sc_input.c",
+      "replace": "sc_action_open(card ? sc_cur_entry(scv.side) : 0);",
+      "with": "sc_action_open(0);"
+    },
+    {
+      "name": "the message counts as a refusal",
+      "file": "src/libselect_card/sc_move.c",
+      "replace": "        return scv.popup != 0;",
+      "with": "        return 0;"
+    },
+    {
+      "name": "the card flies from its place",
+      "file": "src/libselect_card/sc_move.c",
+      "replace": "        sc_flight->from[0] = sc_flight->x = x;\n        sc_flight->from[1] = sc_flight->y = y;",
+      "with": "        ;"
+    },
+    {
+      "name": "the layouts do not see the mouse",
+      "file": "src/libselect_card/sc_action.c",
+      "replace": "    pad = host_deck_layouts(m, pad, sc_set_mode_u);\n",
+      "with": ""
+    },
+    {
+      "name": "the filter does not see the mouse",
+      "file": "src/libselect_card/sc_fmenu.c",
+      "replace": "            sc_fmenu->page = page;\n",
+      "with": "            ;\n"
+    },
+    {
+      "name": "the search does not see the mouse",
+      "file": "src/libselect_card/sc_word.c",
+      "replace": "        sc_word->step = step;\n",
+      "with": "        ;\n"
+    },
+    {
+      "name": "the held card is not drawn",
+      "file": "src/libselect_card/sc_draw.c",
+      "replace": "    if (sc_mouse_dragged() != 0)",
+      "with": "    if (0)"
+    }
+  ]
+}

@@ -5,6 +5,9 @@
    as button icons with labels. */
 #include "libselect_card.h"
 #include "menu.h"
+#ifndef __MWERKS__
+#include "host_pointer_deck.h"
+#endif
 unsigned short sc_list_filter_reset(ScList *l);
 void sc_list_sort(ScList *l, int sort, unsigned short dir);
 
@@ -65,7 +68,11 @@ void sc_action_free(void)
 /* step 0: the action menu itself */
 void sc_action_step0(void)
 {
+#ifndef __MWERKS__
+    int r = host_deck_action_menu(sc_action->menu, sc_action->no_ent);
+#else
     int r = menu_update(sc_action->menu);
+#endif
     unsigned short id;
 
     if (r == -1)
@@ -207,7 +214,11 @@ void sc_action_menu_sub(void)
 void sc_action_step1(void)
 {
     MenuWidget *m = sc_action->sub;
+#ifndef __MWERKS__
+    int r = host_deck_menu(m);
+#else
     int r = menu_update(m);
+#endif
 
     if (r == -1)
         return;
@@ -264,7 +275,11 @@ void sc_action_step2(void)
 {
     int done = 0;
     MenuWidget *m = sc_action->sub;
+#ifndef __MWERKS__
+    int r = host_deck_menu(m);
+#else
     int r = menu_update(m);
+#endif
 
     if (r == -1)
         return;
@@ -328,6 +343,9 @@ void sc_action_step3(void)
     int c;
 
     menu_update(m);
+#ifndef __MWERKS__
+    pad = host_deck_layouts(m, pad, sc_set_mode_u);
+#endif
     if (m->state == 6) {
         if (m->cancelled) {
             sc_set_mode_u(sc_action->mode % 8);
@@ -389,7 +407,11 @@ void sc_action_mark_open(void)
 void sc_action_step4(void)
 {
     MenuWidget *m = sc_action->sub;
+#ifndef __MWERKS__
+    int r = host_deck_menu(m);
+#else
     int r = menu_update(m);
+#endif
 
     if (r == -1)
         return;

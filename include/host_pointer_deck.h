@@ -176,6 +176,154 @@ static inline int host_deck_drag(HostDeckDrag *d, int pressed)
     return HOST_DECK_DROPPED;
 }
 
+/* ---- the lists of a screen ----
+   What the mouse does on the two panes of a screen: resting on a card selects it, the right button moves it, it can be dragged to another
+   list, a double click opens the action menu, and the tabs, the icons, the scroll bars and the wheel work. src/libdeck has more places for
+   a card to go to, and code of its own. */
+enum { HOST_DECK_SORT = 1, HOST_DECK_DIRECTION, HOST_DECK_FILTER };
+
+typedef struct HostDeckScreen {
+    HostDeckBar *bar;
+    HostDeckDrag *drag;
+    int (*pane)(int side, HostDeckPane *out);  /* 0 when the layout does not show it */
+    int (*tab)(int *side);             /* the list whose tab is under the pointer, or -1, and its pane */
+    int (*icon)(int *side);            /* HOST_DECK_* of the icon under the pointer, or 0, and its pane */
+    int (*cursor_side)(void);          /* the pane with the cursor */
+    int (*list)(int side);             /* the list in the pane */
+    void (*scroll)(int side, int top);
+    int (*cursor)(int side, int at);   /* puts it on position `at` of the list, which is on the screen, or only in the pane (-1): 1 when it
+                                          was not there */
+    void (*open)(int side, int list);  /* shows the list, and puts the cursor in the pane */
+    void (*icon_click)(int icon);      /* for the pane with the cursor */
+    void (*action)(int card);          /* the action menu, of the cursor's card or without one */
+    int (*move)(int to, int x, int y); /* the cursor's card to list `to`, from that place, or to its first one (-1): 1 when it goes, or
+                                          when the game says why not */
+    int (*wide)(void);                 /* the text of the card is a line below the panes, not a page beside them */
+    unsigned int *page, *page_max;     /* how far the one and the other are scrolled */
+    int *line, *line_max;
+} HostDeckScreen;
+
+static inline void host_deck_text(const HostDeckScreen *s)
+{
+    int to = -host_pointer()->wheel * 0x400, max;
+
+    if (to == 0 || !(s->wide() ? host_pointer_in(0, 241, 480, 31) : host_pointer_in(0, 0, 148, 272)))
+        return;
+    host_pointer_take(HOST_POINTER_WHEEL);
+    max = s->wide() ? *s->line_max : (int)*s->page_max;
+    to += s->wide() ? *s->line : (int)*s->page;
+    to = to < 0 || max <= 0 ? 0 : to > max ? max : to;
+    if (s->wide())
+        *s->line = to;
+    else
+        *s->page = to;
+}
+
+static inline void host_deck_try(const HostDeckScreen *s, int to, int x, int y)
+{
+    if (!s->move(to, x, y))
+        se_play(0x6215);
+}
+
+/* A drag: 0 when there is none, else nothing else counts in this frame. The list the card came from is no place to go to. */
+static inline int host_deck_dragging(const HostDeckScreen *s)
+{
+    HostDeckPane p;
+    int what, side, to;
+
+    if (!s->drag->down && !s->drag->on)
+        return 0;
+    what = host_deck_drag(s->drag, 0);
+    if (s->drag->on && host_pointer_take(HOST_POINTER_RIGHT)) {
+        s->drag->on = s->drag->down = 0;
+        se_play(0x6214);
+    } else if (what == HOST_DECK_BEGINS) {
+        se_play(0x6212);
+    } else if (what == HOST_DECK_DROPPED) {
+        to = s->tab(&side);
+        for (side = 0; to < 0 && s->pane(side, &p); side++) {
+            if (host_deck_over(&p))
+                to = s->list(side);
+        }
+        if (to >= 0 && to != s->list(s->cursor_side()))
+            host_deck_try(s, to, host_pointer()->x, host_pointer()->y);
+        return 1;
+    }
+    return s->drag->down || s->drag->on;
+}
+
+/* Call it in every frame in which the d-pad could move the cursor. The right button beside the cards becomes the cancel button of `pad`.
+   1 when a window opened or a card moves: the pad has nothing more to do in this frame. */
+static inline int host_deck_lists(const HostDeckScreen *s, PadState *pad)
+{
+    HostDeckPane p;
+    int side, at, icon, twice = host_pointer()->twice;
+
+    host_pointer_own(HOST_POINTER_RIGHT);
+    if (host_deck_dragging(s))
+        return 1;
+    if (!host_pointer()->active)
+        return 0;
+    for (side = 0; s->pane(side, &p); side++) {
+        if (host_deck_bar(s->bar, &p, side) | host_deck_wheel(&p)) {
+            s->scroll(side, p.top);
+            se_play(0x6212);
+        }
+    }
+    host_deck_text(s);
+    if (s->bar->held)
+        return 0;
+    if (host_pointer_take(HOST_POINTER_RIGHT)) {
+        for (side = 0; s->pane(side, &p); side++) {
+            at = host_deck_card(&p);
+            if (at >= 0) {
+                s->cursor(side, at);
+                host_deck_try(s, -1, 0, 0);
+                return 1;
+            }
+        }
+        pad->b.trig |= region_pick_value(1);
+        return 0;
+    }
+    at = s->tab(&side);
+    icon = at < 0 ? s->icon(&side) : 0;
+    if (at >= 0 || icon) {
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+        if (!host_pointer_take(HOST_POINTER_LEFT))
+            return 0;
+        s->cursor(side, -1);
+        if (icon) {
+            s->icon_click(icon);
+            return 1;
+        }
+        se_play(s->list(side) == at ? 0x6212 : 0x621B);
+        s->open(side, at);
+        return 0;
+    }
+    for (side = 0; s->pane(side, &p); side++) {
+        if (!host_deck_over(&p))
+            continue;
+        at = host_deck_card(&p);
+        if (at >= 0) {
+            host_pointer_hint(HOST_HINT_CLICKABLE);
+            if ((host_pointer()->moved || (host_pointer()->pressed & HOST_POINTER_LEFT)) && s->cursor(side, at)
+                && !(host_pointer()->pressed & HOST_POINTER_LEFT))
+                se_play(0x6212);
+        }
+        if (!host_pointer_take(HOST_POINTER_LEFT))
+            return 0;
+        s->cursor(side, -1);           /* also a pane without cards, for the menus that work on the list */
+        if (twice) {
+            s->action(at >= 0);
+            return 1;
+        }
+        if (at >= 0)
+            host_deck_drag(s->drag, 1);
+        return 0;
+    }
+    return 0;
+}
+
 /* ---- the windows of these screens ----
    They are MenuWidgets that the game copied from screen to screen. Some draw their entries themselves, and then menu_update does not know
    where the entries are. The functions below do, and give the game the button that a click stands for. For files that include menu.h. */
@@ -323,7 +471,7 @@ static inline PadState *host_deck_word(MenuWidget *m, MenuWidget *words, int *st
         return pad;
     x = m->def.x + m->def.pad_l + 4;
     y = menu_cursor_y(&m->menu, &m->def) + 1;
-    field = host_pointer_in(x, y + 5, 0xC8, 0x11);
+    field = host_pointer_in(x, y + 4, 0xC8, 0x12);  /* it is 17 high, and a pixel higher in the card selection */
     ok = host_pointer_in(x + 0xD6, y, 0x3C, 0x18);
     if (field || ok) {
         host_pointer_hint(HOST_HINT_CLICKABLE);

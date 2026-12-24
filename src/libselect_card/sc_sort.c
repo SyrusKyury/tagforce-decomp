@@ -4,6 +4,9 @@
    pane is re-sorted live while the cursor moves, and restored on cancel. Sort/direction icons. */
 #include "libselect_card.h"
 #include "menu.h"
+#ifndef __MWERKS__
+#include "host_pointer_deck.h"
+#endif
 void sc_list_sort(ScList *l, unsigned short sort, unsigned short dir);
 
 typedef struct ScButton {
@@ -137,9 +140,16 @@ void sc_input_search(void)
     switch (sc_sort_menu->step) {
     case 0:
         sc_sort_menu_place();
+#ifndef __MWERKS__
+        sc_sort_menu->focus = host_deck_sort_focus(sc_sort_menu->keys, sc_sort_menu->dirs, sc_sort_menu->focus);
+#endif
         switch (sc_sort_menu->focus) {
         case 0:
+#ifndef __MWERKS__
+            r = host_deck_menu(sc_sort_menu->keys);
+#else
             r = menu_update(sc_sort_menu->keys);
+#endif
             if (pad->b.trig & 0x20) {
                 sc_sort_menu->keys->no_cancel = 0;
                 sc_sort_menu->dirs->no_cancel = 1;
@@ -152,7 +162,11 @@ void sc_input_search(void)
             }
             break;
         case 1:
+#ifndef __MWERKS__
+            r = host_deck_menu(sc_sort_menu->dirs);
+#else
             r = menu_update(sc_sort_menu->dirs);
+#endif
             if (pad->b.trig & 0x80) {
                 sc_sort_menu->dirs->no_cancel = 0;
                 sc_sort_menu->keys->no_cancel = 1;

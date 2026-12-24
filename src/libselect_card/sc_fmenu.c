@@ -6,6 +6,9 @@
    icons and labels; the opening of the word search window. */
 #include "libselect_card.h"
 #include "menu.h"
+#ifndef __MWERKS__
+#include "host_pointer_deck.h"
+#endif
 
 typedef struct ScButton {
     unsigned short res;
@@ -141,7 +144,11 @@ void sc_input_confirm(void)
     pad_get();
     switch (sc_fmenu->step) {
     case 0:
+#ifndef __MWERKS__
+        r = host_deck_menu(sc_fmenu->kinds);
+#else
         r = menu_update(sc_fmenu->kinds);
+#endif
         if (r == -1)
             break;
         if (r == -2) {
@@ -204,6 +211,15 @@ void sc_fmenu_values(void)
 
     switch (sc_fmenu->sub) {
     case 0:
+#ifndef __MWERKS__
+        {
+            int col = sc_fmenu->col, page = sc_fmenu->page;
+
+            pad = host_deck_values(m, def->last - def->first + (sc_fmenu->alt || f != 7), &col, &page, pad);
+            sc_fmenu->col = col;
+            sc_fmenu->page = page;
+        }
+#endif
         if (pad->b.trig & region_pick_value(0)) {
             if (sc_fmenu->page == 0xF) {
                 menu_set_cursor(sc_fmenu->vals, 0);
