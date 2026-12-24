@@ -209,6 +209,25 @@ void dk_help_open(int id, void *heap, void *gim, void *strtbl, void *strtbl_ui)
     dk_help_pages_set_cur(page);
 }
 
+#ifndef __MWERKS__
+#include "host_pointer.h"
+
+/* The pad buttons of the clicked caption of the button bar (dk_help_bar_draw). A click beside the topics closes them, as cancel does. */
+static unsigned int help_mouse(DkHelp *h)
+{
+    int at = host_pointer_zone_at(HOST_ZONE('d', 'k', 'h'));
+
+    if (at >= 0) {
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+        if (host_pointer_take(HOST_POINTER_LEFT))
+            return at == 2 ? 8 : 0x1000;
+    } else if (h->on_pages == 0 && !host_pointer_in(75, 4, 401, 234) && host_pointer_take(HOST_POINTER_LEFT)) {
+        return region_pick_value(1);
+    }
+    return 0;
+}
+#endif
+
 /* per frame; 1 once the help has faded out */
 int dk_help_update(void)
 {
@@ -219,6 +238,10 @@ int dk_help_update(void)
     int topic;
     int r;
 
+#ifndef __MWERKS__
+    if (h->state == 1)
+        pad_get()->b.trig |= help_mouse(h);                /* read by the lists and dk_help_input in this frame */
+#endif
     dk_help_topics_update();
     dk_help_pages_update();
     dk_help_text_update();

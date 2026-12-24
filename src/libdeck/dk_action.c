@@ -54,6 +54,10 @@ void *dk_draw_sub_item(void *list, unsigned short i, int x, int y);
 void *dk_draw_deck_item(void *list, unsigned short i, int x, int y);
 void *dk_draw_mark_item(void *list, unsigned short i, int x, int y);
 
+#ifndef __MWERKS__
+#include "host_pointer_deck.h"
+#endif
+
 /* opens the action menu on the card entry `ent` (0: on an empty slot) */
 void dk_action_open(DkEnt *ent)
 {
@@ -208,7 +212,11 @@ void dk_action_free(void)
 /* step 0: the action menu itself */
 void dk_action_step0(void)
 {
+#ifndef __MWERKS__
+    int r = host_deck_action_menu(dk_action->menu, dk_action->no_ent);
+#else
     int r = menu_update(dk_action->menu);
+#endif
     unsigned short id;
 
     if (r == -1)
@@ -346,7 +354,11 @@ void dk_action_menu_sub(void)
 void dk_action_step1(void)
 {
     MenuWidget *m = dk_action->sub;
+#ifndef __MWERKS__
+    int r = host_deck_menu(m);
+#else
     int r = menu_update(m);
+#endif
 
     if (r == -1)
         return;
@@ -407,7 +419,11 @@ void dk_action_step2(void)
 {
     int done = 0;
     MenuWidget *m = dk_action->sub;
+#ifndef __MWERKS__
+    int r = host_deck_menu(m);
+#else
     int r = menu_update(m);
+#endif
 
     if (r == -1)
         return;
@@ -493,6 +509,9 @@ void dk_action_step3(PadState *pad)
         }
         return;
     }
+#ifndef __MWERKS__
+    pad = host_deck_layouts(m, pad, dk_action_set_mode);
+#endif
     if (pad->b.trig & region_pick_value(1)) {
         m->cancelled = 1;
         menu_finish(m);
@@ -541,7 +560,11 @@ void dk_action_mark_open(void)
 void dk_action_step4(void)
 {
     MenuWidget *m = dk_action->sub;
+#ifndef __MWERKS__
+    int r = host_deck_menu(m);
+#else
     int r = menu_update(m);
+#endif
 
     if (r == -1)
         return;

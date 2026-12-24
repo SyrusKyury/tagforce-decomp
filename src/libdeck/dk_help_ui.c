@@ -146,6 +146,87 @@ void *dk_help_scroll_arrows(void *list, int x1, int y1, int x2, int y2);
 void *dk_help_scroll_up(void *list, int x, int y);
 void *dk_help_scroll_down(void *list, int x, int y);
 
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define HELP_VIEW 195                  /* height of the visible part of a page, as in dk_help_text_scroll */
+
+/* The pad with what the mouse does on a list: resting on a row moves the cursor there, a click accepts it, and the wheel moves the cursor,
+   which the list follows. The places are those of dk_pager_draw. */
+static PadState *mouse_pager(DkPager *p, PadState *pad)
+{
+    static PadState with_mouse;
+    const HostPointer *mouse = host_pointer();
+    int w = p->w - p->pad_l - p->pad_r, top = p->y + p->pad_t, cur = p->cur, y, h, i;
+
+    with_mouse = *pad;
+    if (p->no_move || !host_pointer_in(p->x, top, p->w, p->h - p->pad_t - p->pad_b))
+        return &with_mouse;
+    if (mouse->wheel != 0) {
+        cur -= mouse->wheel;
+        host_pointer_take(HOST_POINTER_WHEEL);
+        cur = cur < 0 ? 0 : cur >= p->n ? p->n - 1 : cur;
+    }
+    for (i = 0, y = top + p->scroll; i < p->n; i++, y += h) {
+        h = p->row_height(i, w);
+        if (!host_pointer_in(p->x + p->pad_l, y, w, h))
+            continue;
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+        if (mouse->moved || (mouse->pressed & HOST_POINTER_LEFT))
+            cur = i;
+        if (host_pointer_take(HOST_POINTER_LEFT))
+            with_mouse.b.trig |= region_pick_value(0);
+        break;
+    }
+    if (cur != p->cur) {
+        p->cur = cur;
+        se_play(0x6212);
+    }
+    return &with_mouse;
+}
+
+/* A page loads its text and picture, and the way to the text goes over other pages: only a click or the wheel selects one. */
+static void mouse_pages(DkPager *p)
+{
+    const HostPointer *mouse = host_pointer();
+    int over = p->active && host_pointer_in(p->x, p->y, p->w, p->h), to = p->cur - mouse->wheel;
+
+    if (over && mouse->wheel != 0) {
+        host_pointer_take(HOST_POINTER_WHEEL);
+        to = to < 0 ? 0 : to >= p->n ? p->n - 1 : to;
+        if (to != p->cur)
+            se_play(0x6212);
+        p->cur = to;
+    }
+    p->no_move = over && mouse->moved && !(mouse->pressed & HOST_POINTER_LEFT) && !(pad_get()->b.rep & 0x50);
+    if (p->no_move)
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+}
+
+/* The wheel, which the list of pages has had before when the pointer is on it, and the scroll bar. */
+static void mouse_text(DkHelpText *t)
+{
+    static int drag;
+    const HostPointer *mouse = host_pointer();
+    int over = t->total - HELP_VIEW, wheel = mouse->wheel;
+
+    if (!(mouse->held & HOST_POINTER_LEFT))
+        drag = 0;
+    if (over <= 0)
+        return;
+    if (wheel != 0 && host_pointer_take(HOST_POINTER_WHEEL))
+        t->scroll += wheel * 32;       /* about two lines */
+    if (host_pointer_in(458, 34, 17, 200)) {
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+        if (host_pointer_take(HOST_POINTER_LEFT))
+            drag = 1;
+    }
+    if (drag) {
+        host_pointer_hint(HOST_HINT_DRAGGING);
+        t->scroll = -(mouse->y - 38) * over / 193;
+    }
+}
+#endif
+
 /* the bar frame, in the menu of its own */
 void dk_help_bar_init(void *heap, void *gim, void *strtbl)
 {
@@ -235,6 +316,12 @@ void *dk_help_bar_draw(void *list, int no_select)
         w3 = 101;
         break;
     }
+#ifndef __MWERKS__
+    /* the captions that can be clicked: 1 opens the topics, 2 leaves (help_mouse in dk_help.c) */
+    if (!no_select)
+        host_pointer_zone(HOST_ZONE('d', 'k', 'h'), 1, dx2 + 213, 240, dx3 - dx2 + 98, 27);
+    host_pointer_zone(HOST_ZONE('d', 'k', 'h'), 2, dx3 + 313, 240, 160 - dx3, 27);
+#endif
     menu_layout(&list, &b->menu);
     list = dl_ambient_color(list, 0xFFFFFFFF);
     list = dl_enable(list, 9);
@@ -294,6 +381,9 @@ void dk_pager_input(DkPager *p)
 
     if (p->result != 2 && p->result != 1 && p->active) {
         pad = pad_get();
+#ifndef __MWERKS__
+        pad = mouse_pager(p, pad);
+#endif
         if (pad->b.trig & region_pick_value(0)) {
             if (!p->no_ok) {
                 p->result = 1;
@@ -803,6 +893,9 @@ void dk_help_pages_set(int first, int last)
 
 void dk_help_pages_update(void)
 {
+#ifndef __MWERKS__
+    mouse_pages(&dk_help_pages.pager);
+#endif
     dk_pager_update(&dk_help_pages.pager);
 }
 
@@ -1076,6 +1169,9 @@ void dk_help_text_scroll(void)
         t->scroll -= ((pad->b.analog_y - 158) * 4) / 64.0f;
     if (pad->b.analog_y < 98)
         t->scroll -= ((pad->b.analog_y - 98) * 4) / 64.0f;
+#ifndef __MWERKS__
+    mouse_text(t);
+#endif
     if (t->scroll > 0)
         t->scroll = 0;
     if (t->total > 195) {
