@@ -19,6 +19,11 @@ played in the browser; the desktop app, native Linux and macOS have no report ye
 **Done**, with the mouse support: cards are dragged between the collection, the main deck, the side deck and the extra deck, onto a list
 or its tab. The same works in the card selection and in the side deck between duels.
 
+### Booster packs and passwords for your own cards
+**Built, not yet played in the game.** Packs made in the card editor are sold on a second page of the shop, cards can have a password, and a card can be one that has to be found.
+How to use them is in [game-cards.md](game-cards.md#booster-packs-and-passwords); the design and the reports are in [features/F434](features/F434/FEATURE.md). A picture of your own on
+the pack is still missing.
+
 ### Resolution changing
 The game can be rendered at a resolution of your choice, up to 1080p (1920×1088 internal), instead of the PSP's 480×272.
 Plan: [resolution.md](resolution.md).

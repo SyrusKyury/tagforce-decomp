@@ -1,14 +1,16 @@
 # Cards of your own in the game
 
 The browser and desktop port of the original game can add cards made with the [card editor](duel-engine/CARD-AUTHORING.md). Status: the
-code is tested with the game's own sources on a synthetic disc. **It has not been seen running in the game yet.**
+code is tested with the game's own sources on a synthetic disc. The maintainer has tried a couple of cards in the game and they work; which kinds and effects was not
+recorded. **Booster packs and passwords have not been seen running in the game yet.**
 
 ## Use
 
 1. Build the game's page again (`python3 tools/wasm_link.py`, then `make wasm-serve`) and open it.
 2. Start the game and take a copy of the saves: menu *Tools*, *Download my saves*. *Restore saves* puts it back.
 3. Menu *Cards*, *Install card patch*: choose the `.zip` downloaded from the editor. The console says which cards enter and why others do not.
-4. Reload the page and open the disc again. The cards are in the deck editor, three copies each, before the others in the order by name.
+4. Reload the page and open the disc again. The cards are in the deck editor, three copies each, before the others in the order by name. Those that
+   have to be found are not there yet: see [Booster packs and passwords](#booster-packs-and-passwords).
 
 Take the cards out of the decks before removing a patch. A deck with a card that is no longer there is not valid until it is edited.
 
@@ -24,7 +26,8 @@ Take the cards out of the decks before removing a patch. A deck with a card that
 | Effects | those made from the editor's choices in the next table, at most 4 per card. The console names the others; the card enters without them. Or the effect of a card of the game, see *Borrowing* |
 | Refused, with the reason | a Spell or Trap without an effect that can run; a Fusion Monster without materials; a monster that could never be Summoned |
 | How many | 120, counting every card ever installed in that browser |
-| Shops, passwords, trades, card album, opponents' decks | the cards do not appear there |
+| Shop, password machine | yes, in your own packs and with a password: see [Booster packs and passwords](#booster-packs-and-passwords) |
+| Trades, card album, opponents' decks | the cards do not appear there |
 | Name and text | cut at 40 and 500 characters |
 | 3D background of a Field Spell | the usual field: the disc has a background only for the game's own Field Spells |
 
@@ -146,10 +149,44 @@ A rule given by an effect holds until the end of the turn.
 The *Deck editor filters* show the icons of the game when `duel/release/browser-solo/filter_icons.png` is there. `python3 tools/filter_icons.py` makes it from your
 extracted disc; without the file they have similar ones.
 
-The rarity is one of the game's four. The game keeps it in the card and the name has its color; cards of yours are not sold in packs.
+The rarity is one of the game's four. The game keeps it in the card and the name has its color. How rare the card is in a pack is chosen in the pack.
 
 `copies` (0 to 3) is the limit of the card in a deck. The game asks for it where it asks for its own (`inv_get_limit`, `card_limit_default`), so its deck editor and
 the check before a duel use it. It is the card's own: a limit list chosen in the game does not change it.
+
+### Booster packs and passwords
+
+By default you own 3 copies of each card of yours. *In the collection: Has to be found* in the card editor changes that: you start with none, and get it from a pack or with a
+password. A deck that already has such a card is not valid until the card is found or the deck is edited.
+
+**Making a pack.** *New booster pack* in the card editor.
+
+| Field | |
+|---|---|
+| Name, price | up to 40 characters; 0 to 65535 duel points |
+| Cards in a pack | 1 to 10 |
+| *What the clerk says* | a line about the pack, up to 120 characters |
+| *Looks like the pack of the game in* | the pack of the game whose box, icon and wrapping are used, by its place on the shelf. A picture of your own is not possible yet |
+| *Cards* | cards of yours and of the game, found by name or number, each with its rarity in this pack |
+| *Odds of the best card* | one card of every pack is drawn with these odds, the others are Common. The game's own packs have 14 Rare, 4 Super Rare and 2 Ultra Rare |
+
+The badge says *Ready* or *Not in the shop*, with the reason: fewer different cards than *Cards in a pack*, no Common card in a pack of more than one card, a rarity with
+odds but no card, or the other way round. The pack is part of the `.zip`: install it from the *Cards* menu as a patch of cards. When a pack and its cards are in different patches, install
+both. The menu lists what is *In the shop* and what is not.
+
+**Buying it.** In the shop **L** or **R**, or a click on the mark *L 1/2 R* at the top left, turns the shelf to its second page. There is room for 48 packs. Buying and opening are the
+game's own. A copy of each card that comes out goes to the collection.
+
+- The game's 48 packs, their odds and their stock do not change. Without packs of your own there is no second page.
+- The stock of your packs is full again at every visit: the save has no place for it.
+- A card that is no longer installed leaves the pack. If the pack is then not valid it leaves the shop, and the console says why. The copies you found stay in the save and are
+  there again when the patch is.
+
+**Passwords.** *Password* in the card editor takes 8 digits; *Suggest one* finds a free one. Typed in the password machine it gives one copy of the card each time, up to as many as a
+deck can have, and also marks the card as one that can be rented, as the game does with its own. The editor refuses a password that another card of yours has. One that belongs to a
+card of the game does not work: only the disc knows them, so the console says it when the game starts.
+
+**Unknown, not seen in the game:** how the second page, the opening and the password scene look with these cards, and whether a card of yours shows up in the rental list.
 
 ### Archetypes
 
@@ -194,6 +231,8 @@ resolves its effect with the functions of that card.
   file, `cards.bin`; its first comment is the format. `platform/web/pre.js` gives it to the game as `TAGFORCE_CARDS`.
 - `platform/pc/cards.c` checks the file and extends the card tables when the game has loaded them (`card_db_load`). The pictures, the
   collection and the lists ask it through `include/host_cards.h`. All of it is outside of what the original compiler sees.
+- The same page code writes the packs into `packs.bin` (`TAGFORCE_PACKS`). `platform/pc/packs.c` checks it again and answers for the shop (`include/host_packs.h`); in
+  `src/libshop` the packs of the player are the kinds 48 to 95. The format is in [features/F434](features/F434/FEATURE.md), section 5.
 - `include/host_effects.h` runs the effects: one set of handlers for the engine's card tables (`src/libduel_eng/card_desc.c`), reading the
   words the page wrote, and the Summons of a card's own way. The game's own Fusion and Ritual code asks it for the materials
   (`effects_088A6464.c`) and gets a longer table of rituals (`host_rituals`). The places where the engine names its own cards one by one (summon, attack, battle, Graveyard, Standby Phase, ATK and
@@ -208,6 +247,7 @@ resolves its effect with the functions of that card.
 
 `python3 -m unittest discover -s tests/game-cards` compiles the game's card code for wasm32 and runs it, `card_desc.c` with synthetic effect
 tables too, to check the borrowed number (needs clang, wasm-ld, node).
+`python3 -m unittest discover -s tests/game-packs` plays the booster packs from the `.zip` to the shop's own code (needs gcc for i386, node).
 `python3 -m unittest discover -s tests/game-duel` links the game's whole duel engine for i386 Linux and plays the Summons, Spells, Traps and effects, the person's and
 the computer's, with whole battles (needs gcc and ld for i386, node). Its tables of card effects are zeros, so how these effects mix with the game's own cards is
 not tested. `python3 tests/game-cards/page_check.py` uses the menu in Chromium. All run in the workflow *Browser pages*.
