@@ -8,12 +8,53 @@ void listw_input_reset(DdList *l)
     l->result = 0;
 }
 
+#ifndef __MWERKS__
+#include "host_pointer.h"
+
+/* The pad with what the mouse does on the list: resting on an entry moves the cursor there, a click accepts it, and the wheel moves
+   the cursor, which the list follows. The places are those of list_draw. */
+static PadState *listw_mouse(DdList *l, PadState *pad)
+{
+    static PadState with_mouse;
+    const HostPointer *mouse = host_pointer();
+    int w = l->w - l->pad_l - l->pad_r, top = l->y + l->pad_t, cursor = l->cursor, y, h, i;
+
+    with_mouse = *pad;
+    if (l->no_move || !host_pointer_in(l->x, top, l->w, l->h - l->pad_t - l->pad_b))
+        return &with_mouse;
+    if (mouse->wheel != 0) {
+        cursor -= mouse->wheel;
+        host_pointer_take(HOST_POINTER_WHEEL);
+        cursor = cursor < 0 ? 0 : cursor >= l->count ? l->count - 1 : cursor;
+    }
+    for (i = 0, y = top + l->scroll; i < l->count; i++, y += h) {
+        h = l->item_h(i, w);
+        if (!host_pointer_in(l->x + l->pad_l, y, w, h))
+            continue;
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+        if (mouse->moved || (mouse->pressed & HOST_POINTER_LEFT))
+            cursor = i;
+        if (host_pointer_take(HOST_POINTER_LEFT))
+            with_mouse.b.trig |= region_pick_value(0);
+        break;
+    }
+    if (cursor != l->cursor) {
+        l->cursor = cursor;
+        se_play(0x6212);
+    }
+    return &with_mouse;
+}
+#endif
+
 void listw_input(DdList *l)
 {
     PadState *pad;
 
     if (l->result != 2 && l->result != 1 && l->active) {
         pad = pad_get();
+#ifndef __MWERKS__
+        pad = listw_mouse(l, pad);
+#endif
         if (pad->b.trig & region_pick_value(0)) {
             if (!l->no_cancel) {
                 l->result = 1;

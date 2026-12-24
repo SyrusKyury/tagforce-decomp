@@ -57,6 +57,21 @@ typedef struct DdUv16 {
 } DdUv16;
 
 extern DdSel dd_sel;                   /* 0x08C547B4 */
+#ifndef __MWERKS__
+#include "host_pointer.h"
+/* Things to click, as host_pointer_zone knows them. A card has its place in the list, 0 to 511. */
+#define SEL_SCREEN HOST_ZONE('s', 'e', 'l')
+#define SEL_OK 1000
+#define SEL_SORT 1001
+#define SEL_DIR 1002
+#define SEL_FILTER 1003
+#define SEL_TITLE 1004
+#define SEL_BAR 1005
+#define SEL_BACK 1006
+#define SEL_ON 1007
+#define SEL_NEW_DIR 1008               /* the arrow under the sort window */
+int dd_input_on(void);
+#endif
 
 DdSelOpt dd_sel_opts[5] = {
     { 0, 0, 0x42, 4 }, { 1, 0x4E, 0x69, 0x35 }, { 2, 0x5B, 0x69, 0x36 }, { 3, 0x4E, 0x5C, 0x34 }, { 4, 0x34, 0x4F, 0x33 },
@@ -281,6 +296,154 @@ void dd_sel_show(int i);
 void dd_sel_toggle(int i);
 void dd_sel_unpick(int i);
 
+#ifndef __MWERKS__
+static int mouse_drag;                 /* the left button holds the scroll bar */
+
+static void mouse_done(DdSel *s, int on)
+{
+    if (s->done == on)
+        return;
+    s->done = on;
+    s->list.no_cancel = !on;
+    if (!(host_pointer()->pressed & HOST_POINTER_LEFT))
+        se_play(0x6212);
+}
+
+/* Scroll bar, its arrows, and the wheel while the cursor is on OK (otherwise the menu widget has the wheel). */
+static void mouse_scroll(DdSel *s, int at, int click)
+{
+    const HostPointer *mouse = host_pointer();
+    int last = s->list.count - s->list.rows, to = s->list.scroll, x, y, w, h;
+
+    if (!(mouse->held & HOST_POINTER_LEFT))
+        mouse_drag = 0;
+    if (at == SEL_BAR && click)
+        mouse_drag = 1;
+    if (last <= 0)
+        return;
+    if (mouse_drag && host_pointer_zone_place(SEL_SCREEN, SEL_BAR, &x, &y, &w, &h))
+        to = (mouse->x - x) * s->list.count / w - s->list.rows / 2;
+    else if (click && (at == SEL_BACK || at == SEL_ON))
+        to += at == SEL_BACK ? -s->list.rows : s->list.rows;
+    else if (s->done && mouse->wheel != 0 && host_pointer_in(s->list.def.x, s->list.def.y, s->list.def.w, s->list.def.h)) {
+        to -= mouse->wheel;
+        host_pointer_take(HOST_POINTER_WHEEL);
+    }
+    to = to < 0 ? 0 : to > last ? last : to;
+    if (to == s->list.scroll)
+        return;
+    mouse_done(s, 0);
+    s->list.scroll = to;
+    se_play(0x6212);
+}
+
+/* The pad with what the mouse does in the list, or 0 when it opened a window. A click marks a card or takes the mark back; where one card
+   is wanted, a click on another one moves the mark, and a double click confirms. The right button takes the last mark back or cancels;
+   when neither is possible it opens the options, as Triangle does. */
+static unsigned int *mouse_list(DdSel *s, unsigned int *pad)
+{
+    static unsigned int with_mouse[10];
+    const HostPointer *mouse = host_pointer();
+    int at = host_pointer_zone_at(SEL_SCREEN), click, i, off, marked = 0;
+
+    if (!dd_input_on())
+        return pad;
+    host_pointer_own(HOST_POINTER_RIGHT);
+    memcpy(with_mouse, pad, sizeof(with_mouse));
+    if (host_pointer_take(HOST_POINTER_MIDDLE))
+        pad[1] |= 0x8000;              /* the field, as Square; dd_m2_update reads it after the list */
+    if (host_pointer_take(HOST_POINTER_RIGHT)) {
+        if (s->n_picked > 0 && s->done && s->list.count > 0)
+            mouse_done(s, 0);
+        with_mouse[1] |= s->n_picked > 0 || !s->list.cancel_blocked ? region_pick_value(1) : 0x1000;
+        return with_mouse;
+    }
+    click = at >= 0 && host_pointer_take(HOST_POINTER_LEFT);
+    mouse_scroll(s, at, click);
+    s->list.pad = mouse_drag ? pad_get() : 0;              /* the cards do not follow a pointer that holds the bar */
+    if (mouse_drag) {
+        host_pointer_hint(HOST_HINT_DRAGGING);
+        return with_mouse;
+    }
+    if (at < 0 || (at < SEL_OK && s->max == 0))
+        return with_mouse;             /* a list to look at: the menu widget moves the cursor */
+    for (i = 0; at < SEL_OK && i < s->n_picked; i++)
+        marked |= s->picked[i] == s->order[at];
+    off = at == SEL_OK ? !dd_sel_can_accept() : at < SEL_OK && !marked && s->max > 1 && s->n_picked >= s->max;
+    host_pointer_hint(off ? HOST_HINT_REFUSED : HOST_HINT_CLICKABLE);
+    if (click && mouse->twice && marked && s->n_picked >= s->max)
+        at = SEL_OK;                   /* the first click marked the last card */
+    if (at <= SEL_OK && (click || mouse->moved))
+        mouse_done(s, at == SEL_OK);
+    if (!click)
+        return with_mouse;
+    switch (at) {
+    default:
+        if (at < SEL_OK) {
+            s->list.cursor = at - s->list.scroll;
+            if (s->max == 1 && s->n_picked == 1 && !marked)
+                s->n_picked = 0;
+        }
+        with_mouse[1] |= region_pick_value(0);
+        break;
+    case SEL_SORT:
+        dd_sel_open_sort();
+        s->mode = 1;
+        return 0;
+    case SEL_FILTER:
+        dd_sel_open_filter();
+        s->mode = 3;
+        return 0;
+    case SEL_DIR:
+        s->dir = !s->dir;
+        memcpy(s->order, s->filt, s->n << 2);
+        dd_sel_sort(s->order, s->n, s->key, s->dir);
+        s->last = -1;
+        se_play(0x6212);
+        break;
+    case SEL_TITLE:
+        with_mouse[1] |= 0x1000;
+        break;
+    case SEL_BACK:
+    case SEL_ON:
+        break;
+    }
+    return with_mouse;
+}
+
+/* menu_update of a window over the list: a click beside it closes it, as cancel does. */
+static int mouse_sub_update(MenuWidget *w)
+{
+    static PadState with_mouse;
+    int r;
+
+    if (w->state != 3 || !(host_pointer()->pressed & HOST_POINTER_LEFT) || host_pointer_in(w->def.x, w->def.y, w->def.w, w->def.h) ||
+        host_pointer_zone_at(SEL_SCREEN) == SEL_NEW_DIR || !host_pointer_take(HOST_POINTER_LEFT))
+        return menu_update(w);
+    memcpy(&with_mouse, dd_pad(), sizeof(with_mouse));
+    with_mouse.b.trig |= region_pick_value(1);
+    w->pad = &with_mouse;
+    r = menu_update(w);
+    w->pad = 0;
+    return r;
+}
+
+/* The arrow under the sort window: up or down on the pad. */
+static unsigned int *mouse_direction(unsigned int *pad)
+{
+    static unsigned int with_mouse[10];
+
+    if (!dd_input_on() || host_pointer_zone_at(SEL_SCREEN) != SEL_NEW_DIR)
+        return pad;
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    if (!host_pointer_take(HOST_POINTER_LEFT))
+        return pad;
+    memcpy(with_mouse, pad, sizeof(with_mouse));
+    with_mouse[1] |= 0x40;
+    return with_mouse;
+}
+#endif
+
 void dd_sel_update(void)
 {
     DdSel *s = &dd_sel;
@@ -297,6 +460,13 @@ void dd_sel_update(void)
         menu_update(&s->list);
         return;
     }
+#ifndef __MWERKS__
+    if (s->mode == 0) {
+        pad = mouse_list(s, pad);
+        if (pad == 0)
+            return;
+    }
+#endif
     switch (s->mode) {
     case 0:
         if (pad[1] & 0x1000) {
@@ -419,6 +589,10 @@ void *dd_sel_draw_item(void *dl, int i, int x, int y)
     int f = dv_0884C8E4(id);
     int uid;
 
+#ifndef __MWERKS__
+    if (s->mode == 0)
+        host_pointer_zone(SEL_SCREEN, (unsigned short)i, x, y + 0x14, 0x31, 0x7F);
+#endif
     dl = dl_ambient_color(dl, 0xFFFFFFFF);
     list = dl_set_tex_filter(dl, 0, 1);
     uid = duel_0884C830(id);
@@ -559,6 +733,14 @@ void *dd_sel_draw_after(void *dl, int x0, int y0, int w0, int h0)
     if (gim != 0)
         list = gim_set_texture(list, gim);
     list = dl_ambient_color(list, 0xFFFFFFFF);
+#ifndef __MWERKS__
+    if (s->mode == 0) {
+        host_pointer_zone(SEL_SCREEN, SEL_SORT, x, y - 1, px + 0x1E - x, 0x11);
+        host_pointer_zone(SEL_SCREEN, SEL_DIR, px + 0x1F, y - 1, 0x11, 0x11);
+        host_pointer_zone(SEL_SCREEN, SEL_FILTER, px + 0x34, y - 1, x + cx - (px + 0x34), 0x11);
+        host_pointer_zone(SEL_SCREEN, SEL_TITLE, d->x, d->y - d->title_h, d->title_w, d->title_h);
+    }
+#endif
     list = dd_sel_draw_key(list, px + 0xC, y - 1, s->key);
     list = dd_sel_draw_dir(list, px + 0x1F, y - 1, s->dir);
     if (s->filter != 0) {
@@ -589,6 +771,13 @@ void *dd_sel_draw_after(void *dl, int x0, int y0, int w0, int h0)
     gim = dd_gim_get(0x40004);
     if (gim != 0)
         list = gim_set_texture(list, gim);
+#ifndef __MWERKS__
+    if (s->mode == 0) {
+        host_pointer_zone(SEL_SCREEN, SEL_BACK, bx - 2, by - 2, 12, 13);
+        host_pointer_zone(SEL_SCREEN, SEL_BAR, bx + 10, by - 2, bw, 13);
+        host_pointer_zone(SEL_SCREEN, SEL_ON, bx + 10 + bw, by - 2, 12, 13);
+    }
+#endif
     list = card_draw_glow(list, bx, by, 1, gfx_get_state()[1], pos > 0);
     bx += 10;
     list = cardlist_draw_bar(list, bx, by, bw, pos, size);
@@ -603,6 +792,10 @@ void *dd_sel_draw_after(void *dl, int x0, int y0, int w0, int h0)
         else
             t = dd_text(0x16);
         tw = (font_measure_text(t) >> 6) + 2;
+#ifndef __MWERKS__
+        if (s->mode == 0)
+            host_pointer_zone(SEL_SCREEN, SEL_OK, cx - 0x1E, ty - 6, 60, 24);
+#endif
         list = menu_draw_button(list, &s->list, cx - 0x1E, ty - 6, 0, s->done != 0);
         font_set_size(0xC, 0xC);
         if (dd_sel_can_accept() != 0)
@@ -775,7 +968,11 @@ int dd_sel_sort_update(void)
 {
     MenuWidget *w = &dd_sel.sub;
     DdSel *s = &dd_sel;
+#ifndef __MWERKS__
+    int r = mouse_sub_update(w);
+#else
     int r = menu_update(w);
+#endif
     unsigned int *pad;
     int k;
     int changed;
@@ -785,6 +982,9 @@ int dd_sel_sort_update(void)
         pad = dd_pad();
         if (menu_item_is_open(&w->menu, &w->def) == 0)
             return 0;
+#ifndef __MWERKS__
+        pad = mouse_direction(pad);
+#endif
         if (pad[1] & 0x50) {
             changed = 1;
             s->dir = !s->dir;
@@ -839,6 +1039,9 @@ void *dd_sel_sort_draw_item(void *dl, int i, int x, int y)
         r[7] = (float)(y + 0x2B);
         r[9] = r[0];
         r[10] = r[7];
+#ifndef __MWERKS__
+        host_pointer_zone(SEL_SCREEN, SEL_NEW_DIR, x + 4, y + 0x16, 0x15, 0x15);
+#endif
         list = dl_ambient_color(list, 0xFF808080);
         list = dd_wline_sprite(list, 0, &r[0], &r[6]);
         list = dd_wline_draw(list, 0, 4, r, 1);
@@ -1055,7 +1258,11 @@ void dd_sel_sub_reset2(void)
 int dd_sel_opts_update(void)
 {
     DdSel *s = &dd_sel;
+#ifndef __MWERKS__
+    int r = mouse_sub_update(&dd_sel.sub);
+#else
     int r = menu_update(&dd_sel.sub);
+#endif
     int ret;
 
     if (r == -1)
@@ -1191,7 +1398,11 @@ int dd_sel_filter_update(void)
 {
     MenuWidget *w = &dd_sel.sub;
     DdSel *s = &dd_sel;
+#ifndef __MWERKS__
+    int r = mouse_sub_update(w);
+#else
     int r = menu_update(w);
+#endif
     int f;
     int changed;
 
