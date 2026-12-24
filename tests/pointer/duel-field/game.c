@@ -1,6 +1,6 @@
 /* The engine and the scene around the field. */
 unsigned int pad[20];
-int last_sound, sounds, flags, answers, engine_mode, no_actions, ended, scrolled, popups, tag, hidden, refused[4], warnings, removed;
+int last_sound, sounds, flags, answers, engine_mode, no_actions, ended, scrolled, popups, tag, hidden, refused[4], warnings, removed, panel[4];
 float matrices[3][16];                 /* projection, view and model, by the mode of the matrix stack */
 static int mode;
 static int list[256];
@@ -87,3 +87,20 @@ int func_088232E0(void) { return 1; }
 int opt_start() { return 0; }
 int opt_draw_layer() { return 0; }
 int opt_tick() { return 0; }
+
+/* the phase panel, when a test has one: the animation has no picture for each phase */
+void *dd_ehf_get(int id) { return id == 0x20003 && panel[2] ? panel : 0; }
+int ehf_get_frame_count(void *e) { (void)e; return 0; }
+int ehf_frame_box(void *e, int frame, int base, int box[4])
+{
+    int i;
+
+    (void)e;
+    (void)frame;
+    for (i = 0; i < 4; i++)
+        box[i] = panel[i];
+    return base < 0;
+}
+int dd_input_on(void) { return 1; }
+int dv_phase(void) { return 2; }
+int dv_turn_side(void) { return 0; }

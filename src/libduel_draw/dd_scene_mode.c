@@ -387,11 +387,11 @@ static unsigned int *mouse_on_field(unsigned int *pad, int *armed)
     if (dd_08806BC4() == 1)
         host_pointer_hint(HOST_HINT_BUSY);                 /* the other player decides, or something moves */
     dd_mouse_hover();
-    left = host_pointer_take(HOST_POINTER_LEFT);
+    here = dd_mouse_location(&at);
+    left = here && host_pointer_take(HOST_POINTER_LEFT);   /* a click on nothing is left for the phase panel, which comes later in the frame */
     right = host_pointer_take(HOST_POINTER_RIGHT);
     if (!left && !right)
         return with_mouse;
-    here = dd_mouse_location(&at);
     mode = dv_08835924();
     if (right && mode >= 4 && mode <= 10) {
         with_mouse[2] |= region_pick_value(1) & 0xFFFF;
@@ -402,7 +402,7 @@ static unsigned int *mouse_on_field(unsigned int *pad, int *armed)
         dd_cursor_set(at.player, at.zone, at.idx, 0);
     if (right)
         with_mouse[1] |= 0x1000;
-    else if (here)
+    else
         with_mouse[1] |= region_pick_value(0) & 0xFFFF;
     return with_mouse;
 }

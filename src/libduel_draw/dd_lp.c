@@ -498,9 +498,10 @@ int se_play(int id);
 typedef struct PhasePlaces {
     void *ehf;                         /* the animation they belong to */
     int step;                          /* pairs of phases compared so far; -1 done */
-    int found;                         /* 2 a place for each phase, 1 only the whole panel, 0 nothing */
+    int found;                         /* the places are known */
     int box[PHASES][4];                /* x0, y0, x1, y1 */
-    int all[4];
+    int lit[PHASES][4];                /* the same from the comparisons, not finished before step -1 */
+    int all[4];                        /* x, y, w, h of the panel; w 0: not known */
 } PhasePlaces;
 
 static PhasePlaces places;
@@ -530,7 +531,7 @@ static void cut_neighbour(int *box, const int *other, int axis)
 /* 1 when the six boxes are apart along one axis and large enough for a pointer */
 static int places_good(void)
 {
-    int (*b)[4] = places.box;
+    int (*b)[4] = places.lit;
     int dx = b[4][0] - b[1][0], dy = b[4][1] - b[1][1], axis, i, k;
 
     axis = dx * dx < dy * dy;
@@ -550,6 +551,19 @@ static int places_good(void)
     return 1;
 }
 
+/* The panel of the game is a row of six equal boxes (seen in the game), so without better knowledge each phase has a sixth of it. */
+static void split_panel(void)
+{
+    int i;
+
+    for (i = 0; i < PHASES; i++) {
+        places.box[i][0] = places.all[0] + places.all[2] * i / PHASES;
+        places.box[i][1] = places.all[1];
+        places.box[i][2] = places.all[0] + places.all[2] * (i + 1) / PHASES;
+        places.box[i][3] = places.all[1] + places.all[3];
+    }
+}
+
 /* Q2: where the phases are. The animation tells it: what is different between the panel with one phase lit and with another one. Every
    frame compares one pair, because a comparison plays the animation from its start. */
 static void find_places(void *e)
@@ -559,11 +573,11 @@ static void find_places(void *e)
     if (places.ehf != e) {
         memset(&places, 0, sizeof(places));
         places.ehf = e;
-        if (!ehf_frame_box(e, lit_frame(2), -1, box) || box[3] > 64)
-            places.step = -1;          /* nothing, or not a panel: the phase still ends from the menu of the right button */
-        else {
+        /* all of the animation, when that has the shape of a panel and nothing else is in it */
+        if (ehf_frame_box(e, lit_frame(2), -1, box) && box[3] <= 64 && box[2] > box[3] * 3) {
             places.found = 1;
             memcpy(places.all, box, sizeof(box));
+            split_panel();
         }
         return;
     }
@@ -578,15 +592,17 @@ static void find_places(void *e)
     box[2] += box[0];
     box[3] += box[1];
     for (n = 0; n < 2; n++) {
-        if (k == 0 || box[n] > places.box[i][n])
-            places.box[i][n] = box[n];
-        if (k == 0 || box[n + 2] < places.box[i][n + 2])
-            places.box[i][n + 2] = box[n + 2];
+        if (k == 0 || box[n] > places.lit[i][n])
+            places.lit[i][n] = box[n];
+        if (k == 0 || box[n + 2] < places.lit[i][n + 2])
+            places.lit[i][n + 2] = box[n + 2];
     }
     if (++places.step == PHASES * (PHASES - 1)) {
         places.step = -1;
-        if (places_good())
-            places.found = 2;
+        if (places_good()) {
+            places.found = 1;
+            memcpy(places.box, places.lit, sizeof(places.box));
+        }
     }
 }
 
@@ -595,13 +611,13 @@ static int phase_at(void)
 {
     int i;
 
-    for (i = 0; places.found == 2 && i < PHASES; i++) {
+    for (i = 0; places.found && i < PHASES; i++) {
         const int *b = places.box[i];
 
         if (host_pointer_in(b[0], b[1], b[2] - b[0], b[3] - b[1]))
             return i;
     }
-    if (places.found != 0 && host_pointer_in(places.all[0], places.all[1], places.all[2], places.all[3]))
+    if (places.all[2] != 0 && host_pointer_in(places.all[0], places.all[1], places.all[2], places.all[3]))
         return PHASES;
     return -1;
 }
@@ -632,10 +648,8 @@ static void phase_mouse(void *e)
     if (at < 0 || dd_mouse_location(&loc))
         return;                        /* a card lies on it: dd_m1_update */
     host_pointer_hint(HOST_HINT_CLICKABLE);
-    /* dd_m1_update may have been here first and found no card, so the press can be taken already */
-    if (!(host_pointer()->pressed & HOST_POINTER_LEFT))
-        return;
-    host_pointer_take(HOST_POINTER_LEFT);
+    if (!host_pointer_take(HOST_POINTER_LEFT))
+        return;                        /* dd_m1_update was here first and leaves a click that is on no card */
     wish.phase = at < PHASES && at > dv_phase() ? at : -1;
     wish.from = dv_phase();
     wish.age = 0;

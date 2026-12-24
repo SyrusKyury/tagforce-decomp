@@ -10,7 +10,7 @@
 #define DETAIL 0x1000
 
 extern unsigned int pad[20];           /* game.c: down, trig, release, rep, stick x and y */
-extern int last_sound, sounds, flags, answers, engine_mode, no_actions, ended, scrolled, popups, tag, hidden, refused[4], warnings, removed;
+extern int last_sound, sounds, flags, answers, engine_mode, no_actions, ended, scrolled, popups, tag, hidden, refused[4], warnings, removed, panel[4];
 extern float matrices[3][16];
 extern DdCursor dd_cursor;
 extern int dd_no_input;
@@ -32,6 +32,8 @@ void dd_cursor_lock(int on);
 void dd_slot_xform(DdXyzw *pos, DdXyzw *rot, DdPos at);
 void dd_act_set_filter(int (*f)(void));
 void func_088215A0(void);
+void dd_lpp_phase_tick(float dt);
+int dd_phase_wish_take(unsigned int offered);
 void browse_start(void);
 void browse_update(void);
 extern int browse_state;
@@ -157,7 +159,8 @@ static void frame(void)
     pad[4] = pad[5] = 0x80;
     sounds = last_sound = 0;
     pad[0] = pad[1] = host_pointer_begin_frame(0, CANCEL, now += 33);
-    dd_mode_update();
+    dd_mode_update();                                     /* dd_api_draw */
+    dd_lpp_phase_tick(1.0f / 60);                         /* dd_api_update, later in the same frame */
 }
 
 static void settle(void)
@@ -486,6 +489,45 @@ static void wheel(void)
     EQUAL(scrolled, 0x400);
 }
 
+/* the panel between the two sides of the field: six boxes, 32 pixels each */
+static void phases(void)
+{
+    DdLoc at;
+    float middle[3] = { 0.0f, 0.0f, 0.0f }, p[2];
+    int i;
+
+    test_case("a click on the phases, which the field sees first");
+    for (i = 3; i < 6; i++) {
+        open_duel(2);
+        CHECK(pixel(middle, p));
+        panel[0] = (int)p[0] - 96;
+        panel[1] = (int)p[1] - 6;
+        panel[2] = 192;
+        panel[3] = 12;
+        for (at.idx = 0; at.idx < 40; at.idx++)
+            frame();
+        host_pointer_post_move(panel[0] + 32 * i + 16, panel[1] + 6, 480, 272);
+        frame();
+        frame();
+        CHECK(!dd_mouse_location(&at));
+        EQUAL(host_pointer_shown(), HOST_HINT_CLICKABLE);
+        press(HOST_POINTER_LEFT);
+        frame();
+        CHECK(ended == 1 && dd_mode_get() == 1 && dd_phase_wish_take(~0u) == i);
+        settle();
+        EQUAL(ended, 1);
+    }
+    test_case("a click on a card is not one on the phases");
+    open_duel(2);
+    for (i = 0; i < 40; i++)
+        frame();
+    at_place(0, 2);
+    press(HOST_POINTER_LEFT);
+    frame();
+    CHECK(ended == 0 && dd_mode_get() == 4);
+    panel[2] = 0;
+}
+
 /* Q4: the action window puts its tab over the card by the same matrices. */
 static void window(void)
 {
@@ -556,6 +598,7 @@ void suite(void)
     right_button();
     switched_off();
     wheel();
+    phases();
     window();
     browsing();
 }
