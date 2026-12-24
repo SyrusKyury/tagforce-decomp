@@ -4,6 +4,9 @@
    frame on up to three lines (speed from the options, held button to hurry), pages and the blinking
    "next" arrow, and the font state it draws with. */
 #include "libshop.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#endif
 
 void se_play(int id);
 int sysflag_test(unsigned int bit);
@@ -130,6 +133,11 @@ int shop_msgwin_update(void)
     int i;
     int fast;
 
+#ifndef __MWERKS__
+    /* a click anywhere is the button, while the text waits for it */
+    if (m->state == 2 && m->input != 0 && m->hold == 0 && m->closed == 0 && m->text != 0 && host_pointer_advance())
+        trig |= region_pick_value(0);
+#endif
     shop_msg.speed = cfg_get_byte0_bits4_5();
     switch (shop_msg.state) {
     case 0:

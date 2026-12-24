@@ -1,0 +1,117 @@
+{
+  "game": true,
+  "sources": [
+    "src/libfield/f_msg.c",
+    "src/libshop/shop_msgwin.c",
+    "src/libtutorial/tut_text.c",
+    "src/libdeck_tutorial/dt_text.c",
+    "platform/pc/pointer.c"
+  ],
+  "tests": [
+    "test_text.c"
+  ],
+  "mutants": [
+    {
+      "name": "T01 fmsg: a click after the end",
+      "file": "src/libfield/f_msg.c",
+      "replace": "    if (m->state == 2 && m->input != 0 && m->lock == 0 && m->done == 0 && m->text != 0 && host_pointer_advance())",
+      "with": "    if (m->state == 2 && m->input != 0 && m->lock == 0 && m->text != 0 && host_pointer_advance())"
+    },
+    {
+      "name": "T01 fmsg: a locked window",
+      "file": "src/libfield/f_msg.c",
+      "replace": "    if (m->state == 2 && m->input != 0 && m->lock == 0 && m->done == 0 && m->text != 0 && host_pointer_advance())",
+      "with": "    if (m->state == 2 && m->input != 0 && m->done == 0 && m->text != 0 && host_pointer_advance())"
+    },
+    {
+      "name": "T01 fmsg: a window without input",
+      "file": "src/libfield/f_msg.c",
+      "replace": "    if (m->state == 2 && m->input != 0 && m->lock == 0 && m->done == 0 && m->text != 0 && host_pointer_advance())",
+      "with": "    if (m->state == 2 && m->lock == 0 && m->done == 0 && m->text != 0 && host_pointer_advance())"
+    },
+    {
+      "name": "T01 fmsg: a window that slides",
+      "file": "src/libfield/f_msg.c",
+      "replace": "    if (m->state == 2 && m->input != 0 && m->lock == 0 && m->done == 0 && m->text != 0 && host_pointer_advance())",
+      "with": "    if (m->input != 0 && m->lock == 0 && m->done == 0 && m->text != 0 && host_pointer_advance())"
+    },
+    {
+      "name": "T01 shop: a click after the end",
+      "file": "src/libshop/shop_msgwin.c",
+      "replace": "    if (m->state == 2 && m->input != 0 && m->hold == 0 && m->closed == 0 && m->text != 0 && host_pointer_advance())",
+      "with": "    if (m->state == 2 && m->input != 0 && m->hold == 0 && m->text != 0 && host_pointer_advance())"
+    },
+    {
+      "name": "T01 shop: a locked window",
+      "file": "src/libshop/shop_msgwin.c",
+      "replace": "    if (m->state == 2 && m->input != 0 && m->hold == 0 && m->closed == 0 && m->text != 0 && host_pointer_advance())",
+      "with": "    if (m->state == 2 && m->input != 0 && m->closed == 0 && m->text != 0 && host_pointer_advance())"
+    },
+    {
+      "name": "T01 shop: a window without input",
+      "file": "src/libshop/shop_msgwin.c",
+      "replace": "    if (m->state == 2 && m->input != 0 && m->hold == 0 && m->closed == 0 && m->text != 0 && host_pointer_advance())",
+      "with": "    if (m->state == 2 && m->hold == 0 && m->closed == 0 && m->text != 0 && host_pointer_advance())"
+    },
+    {
+      "name": "T01 shop: a window that slides",
+      "file": "src/libshop/shop_msgwin.c",
+      "replace": "    if (m->state == 2 && m->input != 0 && m->hold == 0 && m->closed == 0 && m->text != 0 && host_pointer_advance())",
+      "with": "    if (m->input != 0 && m->hold == 0 && m->closed == 0 && m->text != 0 && host_pointer_advance())"
+    },
+    {
+      "name": "T01 duel lessons: a click after the end",
+      "file": "src/libtutorial/tut_text.c",
+      "replace": "    if (t->state == 2 && t->wait != 0 && t->no_skip == 0 && t->done == 0 && t->text != 0 && host_pointer_advance())",
+      "with": "    if (t->state == 2 && t->wait != 0 && t->no_skip == 0 && t->text != 0 && host_pointer_advance())"
+    },
+    {
+      "name": "T01 duel lessons: a locked window",
+      "file": "src/libtutorial/tut_text.c",
+      "replace": "    if (t->state == 2 && t->wait != 0 && t->no_skip == 0 && t->done == 0 && t->text != 0 && host_pointer_advance())",
+      "with": "    if (t->state == 2 && t->wait != 0 && t->done == 0 && t->text != 0 && host_pointer_advance())"
+    },
+    {
+      "name": "T01 duel lessons: a window without input",
+      "file": "src/libtutorial/tut_text.c",
+      "replace": "    if (t->state == 2 && t->wait != 0 && t->no_skip == 0 && t->done == 0 && t->text != 0 && host_pointer_advance())",
+      "with": "    if (t->state == 2 && t->no_skip == 0 && t->done == 0 && t->text != 0 && host_pointer_advance())"
+    },
+    {
+      "name": "T01 duel lessons: a window that slides",
+      "file": "src/libtutorial/tut_text.c",
+      "replace": "    if (t->state == 2 && t->wait != 0 && t->no_skip == 0 && t->done == 0 && t->text != 0 && host_pointer_advance())",
+      "with": "    if (t->wait != 0 && t->no_skip == 0 && t->done == 0 && t->text != 0 && host_pointer_advance())"
+    },
+    {
+      "name": "T01 deck lessons: a click after the end",
+      "file": "src/libdeck_tutorial/dt_text.c",
+      "replace": "    if (t->state == 2 && t->wait != 0 && t->no_skip == 0 && t->done == 0 && t->text != 0 && host_pointer_advance())",
+      "with": "    if (t->state == 2 && t->wait != 0 && t->no_skip == 0 && t->text != 0 && host_pointer_advance())"
+    },
+    {
+      "name": "T01 deck lessons: a locked window",
+      "file": "src/libdeck_tutorial/dt_text.c",
+      "replace": "    if (t->state == 2 && t->wait != 0 && t->no_skip == 0 && t->done == 0 && t->text != 0 && host_pointer_advance())",
+      "with": "    if (t->state == 2 && t->wait != 0 && t->done == 0 && t->text != 0 && host_pointer_advance())"
+    },
+    {
+      "name": "T01 deck lessons: a window without input",
+      "file": "src/libdeck_tutorial/dt_text.c",
+      "replace": "    if (t->state == 2 && t->wait != 0 && t->no_skip == 0 && t->done == 0 && t->text != 0 && host_pointer_advance())",
+      "with": "    if (t->state == 2 && t->no_skip == 0 && t->done == 0 && t->text != 0 && host_pointer_advance())"
+    },
+    {
+      "name": "T01 deck lessons: a window that slides",
+      "file": "src/libdeck_tutorial/dt_text.c",
+      "replace": "    if (t->state == 2 && t->wait != 0 && t->no_skip == 0 && t->done == 0 && t->text != 0 && host_pointer_advance())",
+      "with": "    if (t->wait != 0 && t->no_skip == 0 && t->done == 0 && t->text != 0 && host_pointer_advance())"
+    },
+    {
+      "name": "T01 the button held",
+      "file": "src/libtutorial/tut_text.c",
+      "replace": "t->state == 2 && t->wait != 0 && t->no_skip == 0 && t->done == 0 && t->text != 0 && host_pointer_advance()",
+      "with": "t->state == 2 && t->wait != 0 && t->no_skip == 0 && t->done == 0 && t->text != 0 && host_pointer()->active"
+    }
+  ]
+}
