@@ -28,7 +28,11 @@ extern int dl_mode;                    /* 0x08905570 */
 extern char dl_send_arg[];             /* 0x08905574 */
 extern DlState dl;                     /* 0x089055F4 */
 
+#ifdef __MWERKS__
 #define BASE(p) (((unsigned int)(p) >> 24 & 0xF) << 16 | 0x10000000)
+#else
+#define BASE(p) (((unsigned int)(p) >> 24) << 16 | 0x10000000) /* port: host pointers need all 8 high bits (platform/pc/video/ge_addr.h) */
+#endif
 #define ADDR(op, p) (((unsigned int)(p) & 0xFFFFFF) | (op))
 #define FBITS(f) (*(unsigned int *)&(f) >> 8)
 
@@ -213,7 +217,11 @@ unsigned int *dl_alloc_inline(unsigned int **list, int bytes)
     unsigned int *end = l + (bytes + 3) / 4 + 8;
     unsigned int cmd[2] = { 0 };
 
+#ifdef __MWERKS__
     cmd[0] = (((unsigned int)end & 0xFF000000) >> 24 & 0xF) << 16 | 0x10000000;
+#else
+    cmd[0] = BASE(end);
+#endif
     cmd[1] = ADDR(0x08000000, end);
 #ifdef __MWERKS__
     dl_push(l, cmd, 2);
@@ -624,7 +632,11 @@ unsigned int *dl_prim_end(unsigned int *list)
 {
     unsigned int *p = sys_conf.prim;
 
+#ifdef __MWERKS__
     p[0] = ((unsigned int)list >> 24 & 0xF) << 16 | 0x10000000;
+#else
+    p[0] = BASE(list);
+#endif
     p[1] = ADDR(0x09000000, list);
     sys_conf.prim = 0;
     return list;
