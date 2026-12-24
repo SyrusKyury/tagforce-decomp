@@ -16,7 +16,8 @@
 #define ABILITY_RITUAL 4u
 #define FLAG_NO_ORDINARY 1u
 #define FLAG_RESTRICTED 2u
-#define FLAGS_ALL 3u
+#define FLAG_EXCLUSIVE 4u /* only a Fusion Monster has it */
+#define FLAGS_ALL 7u
 #define STAT_MAX 5100
 
 typedef struct Entry {
@@ -125,6 +126,7 @@ static void take_values(Reader *in, Entry *e, CardFile *file) {
     f->is_monster = file->kind == LCARD_MONSTER;
     f->no_ordinary = (flags & FLAG_NO_ORDINARY) != 0u;
     f->special_only = (flags & FLAG_RESTRICTED) != 0u;
+    f->exclusive = (flags & FLAG_EXCLUSIVE) != 0u;
     f->atk = e->atk < 0 ? 0 : e->atk;
     f->def = e->def < 0 ? 0 : e->def;
     if ((abilities & (ABILITY_FUSION | ABILITY_RITUAL)) != 0u) {
@@ -133,6 +135,7 @@ static void take_values(Reader *in, Entry *e, CardFile *file) {
     }
     in->bad |= (int)file->kind < (int)LCARD_MONSTER || e->atk < CATALOG_UNKNOWN_STAT || e->atk > STAT_MAX ||
                e->def < CATALOG_UNKNOWN_STAT || e->def > STAT_MAX || (f->is_monster && f->level == 0u) ||
+               (f->exclusive && (abilities & ABILITY_FUSION) == 0u) ||
                (!f->is_monster && (abilities != 0u || flags != 0u));
 }
 

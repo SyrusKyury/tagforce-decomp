@@ -20,6 +20,8 @@
 #define DECK 20u
 #define VANILLA 4100u /* level 4, ATK 1000 */
 
+static uint8_t statue_exclusive; /* no effect may summon the STATUE */
+
 /* Synthetic effect cards. Definitions from 1000 are monsters: 1000 * level + ATK / 10. */
 enum {
     KILL = 10, /* spell, 500 LP: destroy 1 opponent monster */
@@ -381,6 +383,7 @@ static int effect_facts(const void *catalog, DefinitionId definition, CardFacts 
         break;
     case STATUE:
         out->special_only = 1u;
+        out->exclusive = statue_exclusive;
         break;
     case PAIR:
         e->timing = EFFECT_NORMAL_SPELL;
@@ -619,6 +622,15 @@ static void test_revival(void) {
     r = &duel.board.summons.rec[duel.board.summons.count - 1u];
     CHECK(r->instance == dead && r->origin == ORIGIN_BY_EFFECT && r->responsible_effect == 1u);
     CHECK(!duel.board.ordinary.used[0]); /* it does not use the summon of the turn */
+    begin();
+    spell = hold(0u, 1u, REVIVE);
+    dead = hold(0u, 0u, STATUE);
+    CHECK(zones_move(&duel.board.zones, (InstanceId){dead}, (ZoneId){0u, ZONE_GRAVEYARD}, 0u) == ZONES_OK);
+    duel.board.summons.rec[duel.board.summons.count++] = (SummonRecord){dead, 1u, WINDOW_SPECIAL, ORIGIN_DIRECT, 0u, 1u, 1u, 0u};
+    statue_exclusive = 1u;
+    CHECK(act(&duel, BOARD_ACTION_ACTIVATE, spell) == BOARD_ILLEGAL); /* never, also after a proper summon */
+    statue_exclusive = 0u;
+    CHECK(act(&duel, BOARD_ACTION_ACTIVATE, spell) == BOARD_WAITING);
     PASS("an_effect_revives_a_monster_only_when_its_summon_history_allows_it");
 }
 

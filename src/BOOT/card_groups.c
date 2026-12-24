@@ -400,6 +400,10 @@ int card_is_group_c(int id)
 
 int card_is_in_group_1a58(int id)
 {
+#ifndef __MWERKS__
+    if (host_card_limits(id) & HOST_EXCLUSIVE) /* the player's own Fusion Monsters with the rule of these */
+        return 0;
+#endif
     if (card_is_attribute7(id) != 0)
         return 0;
     switch (id) {

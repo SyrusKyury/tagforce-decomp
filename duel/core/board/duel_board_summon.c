@@ -145,7 +145,7 @@ int board_change_position(DuelSessionState *s, StepContext *ctx, uint8_t side, I
 
 int board_may_be_special_summoned(const DuelSessionState *s, InstanceId card) {
     CardFacts facts;
-    return board_facts(s, card, &facts) && facts.is_monster &&
+    return board_facts(s, card, &facts) && facts.is_monster && !facts.exclusive &&
            (!facts.special_only || history_revival_allowed(&s->board.summons, card.value));
 }
 

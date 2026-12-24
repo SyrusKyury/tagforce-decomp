@@ -69,7 +69,7 @@ const GC = (() => {
   function putSummoning(out, o, c, slots, archetypes) {
     const s = summoning(c, new Set(slots.keys())), kind = c.head[0] !== 1 ? c.head[0] + 1 : c.head[5] & 2 ? 1 : c.head[5] & 4 ? 2 : 0, races = TFCompile.tables.RACE, attributes = TFCompile.tables.ATTRIBUTE;
     const code = (names, name) => (name ? Number(Object.keys(names).find((k) => names[k] === name)) : 0);
-    out.set([kind, c.head[0] === 1 ? 0 : ICON[c.head[1]], c.token ? 4 : c.head[0] === 1 ? c.head[6] : 0, s.way, s.consume, s.materials.length, s.when], o + 56);
+    out.set([kind, c.head[0] === 1 ? 0 : ICON[c.head[1]], c.token ? 4 : c.head[0] === 1 ? c.head[6] & 3 | (c.head[6] & 4 ? 8 : 0) : 0, s.way, s.consume, s.materials.length, s.when], o + 56);
     const one = (m) => (m.named ? slots.get(m.named) + 1 : m.original || 0);
     s.materials.forEach((m, i) => out.set([PLACE[m.zone] || 0, code(attributes, m.attribute), code(races, m.race), m.level_min || 0, 0, archetypes.indexOf(m.archetype) + 1, one(m) & 255, one(m) >> 8], o + 64 + 8 * i));
   }

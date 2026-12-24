@@ -191,10 +191,11 @@ enum { HOST_MOMENT_STANDBY = 5, HOST_MOMENT_NORMAL_SUMMON = 6, HOST_MOMENT_FLIP_
 enum { HOST_CARD_NONE = -1, HOST_CARD_MAIN, HOST_CARD_FUSION, HOST_CARD_RITUAL, HOST_CARD_SPELL, HOST_CARD_TRAP };
 int host_card_kind(int id);
 
-/* 1 no Normal Summon and no Set. 2 effects may Special Summon it only after a proper Summon. */
+/* 1 no Normal Summon and no Set. 2 effects may Special Summon it only after a proper Summon. 8 effects may never do it (a Fusion Monster). */
 #define HOST_NO_NORMAL 1
 #define HOST_RESTRICTED 2
 #define HOST_IS_TOKEN 4            /* it is never in a deck: an effect puts it on the field */
+#define HOST_EXCLUSIVE 8
 int host_card_limits(int id);
 /* How many of it a deck can have, 0 to 3: the list of forbidden and limited cards. */
 int host_card_copies(int id);

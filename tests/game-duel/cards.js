@@ -386,6 +386,21 @@ if (process.argv[3] === "3") {
   })));
   process.exit(0);
 }
+if (process.argv[3] === "6") {                           // Fusion Monsters that can only be Fusion Summoned (F457)
+  const two = { summon: "fusion", materials: [{}, {}] }, from = ["hand", "extra", "graveyard", "banished"];
+  const list = [monster(2, 0, 8, two), monster(2, 4, 8, two), monster(2, 4, 8, two, { summon: "contact", consume: "shuffle_into_deck" }), spell(0, { timing: "activate", action: "fusion" }),
+    monster(1, 0, 4, prog("ignition", [{ verb: "fusion", from: ["hand", "monster"], consume: "banish" }])), monster(1, 0, 4, prog("ignition", [{ verb: "summon", side: "self", from }])),
+    monster(1, 0, 4, prog("ignition", [{ verb: "summon", side: "self", from, ignore: true }])), monster(1, 0, 4, { timing: "normal_summon", action: "revive" })];
+  fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, list: recipes }, slot) => {
+    const kind = { type: ["", "monster", "spell"][head[0]], subtype: "normal", abilities: [head[5] & 2 ? "fusion" : "effect"] };
+    const write = (r) => W.build(r.summon ? W.normalizeSummon(r) : r.program ? W.normalizeProgram(kind, r) : W.normalize(kind, r));
+    const card = { ...cards[0].card, id: "f." + slot, head, scripts: recipes.map((r, i) => [(r.summon ? "summon-" : "effect-") + "ab"[i] + ".lua", new TextEncoder().encode(write(r))]) };
+    const why = [GC.refusal(card, new Set()), ...GC.effects(card).problems].filter(Boolean);
+    if (why.length) { throw new Error(card.id + ": " + why.join()); }
+    return { ...cards[0], slot, card };
+  })));
+  process.exit(0);
+}
 const LATER = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"only":{'));
 const NEW = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"negate_attack"'));
 const LAST = cards.findIndex((c) => c.card.id === "t.low");

@@ -37,7 +37,7 @@ RACE = {name: code for code, name in map_card.RACE.items()}
 ATTRIBUTE = {name: code for code, name in map_card.ATTRIBUTE.items()}
 ABILITY = {"effect": 1, "fusion": 2, "ritual": 4}
 UNSUPPORTED_ABILITY = {"gemini"}          # spirit, toon and union: the original game plays them (game_cards.js), this engine as Effect Monsters
-FLAG_NO_ORDINARY, FLAG_RESTRICTED = 1, 2
+FLAG_NO_ORDINARY, FLAG_RESTRICTED, FLAG_EXCLUSIVE = 1, 2, 4
 MAX_ARCHETYPES = 32          # one bit each in CardFacts.archetypes
 MAX_SCRIPTS = 8
 MAX_SCRIPT_BYTES = 65536
@@ -78,7 +78,7 @@ def problem_of(card, scripts):
 def flags_of(card):
     summon = card.get("summon", {})
     flags = 0 if summon.get("normal", True) else FLAG_NO_ORDINARY
-    return flags | (FLAG_RESTRICTED if summon.get("special") == "restricted" else 0)
+    return flags | {"restricted": FLAG_RESTRICTED, "exclusive": FLAG_EXCLUSIVE}.get(summon.get("special"), 0)
 
 
 def stat(value):

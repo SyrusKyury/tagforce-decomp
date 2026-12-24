@@ -4,7 +4,7 @@
  * No game data: the disc here has 2479 invented cards, with holes in the numbers as the real one. */
 "use strict";
 const assert = require("assert"), fs = require("fs"), path = require("path");
-const GC = require("../../platform/web/ui/lib/game_cards.js"), W = require("../../duel/content/patch-js/card_writer.js");
+const GC = require("../../platform/web/ui/lib/game_cards.js"), W = require("../../duel/content/patch-js/card_writer.js"), P = require("../../duel/content/patch-js/card_patch.js");
 const IDS = fs.readFileSync(path.join(__dirname, "../../platform/pc/card_ids.h"), "utf8").split("{")[1].match(/\d+/g).map(Number);
 const FIRST = 4000, ROWS = 2480, module_ = new WebAssembly.Module(fs.readFileSync(process.argv[2]));
 
@@ -377,6 +377,16 @@ const tests = {
     assert.match(why(monster(1, 3)), /never be Summoned/);
     assert.match(why(monster(1, 3, { ...own, consume: "send_to_graveyard" })), /cannot be sent to the Graveyard/);
     assert.deepStrictEqual(GC.effects({ scripts: [["effect-a.lua", lua({ timing: "on_attack", action: "destroy_attacker" })], ["effect-b.lua", lua({ timing: "activate", action: "draw", n: 1 })]] }).problems, []);
+  },
+  "only a Fusion Monster can be one that no effect Summons (F457)"() {
+    const TOML = (abilities, special) => `id = "me.hero"\nname = "Hero"\ntype = "monster"\nrace = "warrior"\nattribute = "wind"\nlevel = 6\natk = 2100\ndef = 1200\nabilities = ["${abilities}"]\n[summon]\nspecial = "${special}"\n`;
+    const made = (...a) => P.open([{ path: "hero/card.toml", bytes: new TextEncoder().encode(TOML(...a)) }]);
+    const limits = (special) => start(GC.build([{ ...card(0, "Hero", 0), card: made("fusion", special).catalog.cards[0] }])).e.host_card_limits(FREE[0]);
+    assert.deepStrictEqual(["standard", "restricted", "exclusive"].map(limits), [0, 2, 8]);
+    assert.match(JSON.stringify(made("effect", "exclusive").refused), /only for a Fusion Monster/);
+    // the record: byte 56 is the kind (0 main deck, 1 Fusion, 2 Ritual), 58 the limits
+    const file = GC.build([card(0, "A", 0)]), taken = (kind, limit) => { const f = file.slice(); f[16 + 56] = kind; f[16 + 58] = limit; return start(f).e.host_card_slot(FREE[0]) === 0; };
+    for (let limit = 0; limit < 32; limit++) assert.deepStrictEqual([0, 1, 2].map((kind) => taken(kind, limit)), [limit <= 4, limit <= 3 || (limit >= 8 && limit <= 11), limit <= 3], "limit " + limit);
   },
   "a damaged file adds nothing or stays inside itself"() {
     const small = GC.build([list[0]]);

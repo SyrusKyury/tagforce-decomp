@@ -102,6 +102,9 @@ def validate(card, schema=None):
         for key in schema["monster_only"] + ["summon", "token"]:
             if key in card:
                 out.append(f"{key}: not allowed on a {kind}")
+    summon, abilities = card.get("summon"), card.get("abilities")
+    if isinstance(summon, dict) and summon.get("special") == "exclusive" and not (isinstance(abilities, list) and "fusion" in abilities):
+        out.append('summon.special: "exclusive" is only for a Fusion Monster')
     return out
 
 

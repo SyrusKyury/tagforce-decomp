@@ -140,6 +140,7 @@ typedef struct CardRecipe {
 typedef struct CardFacts {
     uint8_t is_monster;
     uint8_t special_only; /* no ordinary summon, and no revival before a proper summon */
+    uint8_t exclusive;    /* no effect may summon it, not even after a proper summon */
     uint8_t no_ordinary;  /* no ordinary summon and no set; effects may summon it freely */
     uint8_t race;         /* codes of duel/import/map/map_card.py; 0 for a Spell or Trap card */
     uint8_t attribute;
