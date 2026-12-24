@@ -4,6 +4,9 @@
    the camera target, saving the positions of the player and the NPCs, door sounds, waits, and the
    scene GIM loaded with them. */
 #include "libfield.h"
+#ifndef __MWERKS__
+#include "host_pointer_field.h"
+#endif
 
 void fpt_setup(int a, int b);
 void fpt_free(void);
@@ -557,6 +560,15 @@ void fld_scene_input(int *cmd, int *arg)
     unsigned int trig;
     int k;
 
+#ifndef __MWERKS__
+    PadState with_mouse = *pad;
+
+    if (!(pad->b.down & 0x200)) {
+        with_mouse.b.trig |= fld_walk_mouse();
+        s->pad8c[0] = fld_npc_facing_id((FieldNpc *)pl);              /* the mouse may have turned the player */
+    }
+    pad = &with_mouse;
+#endif
     if (!(pad->b.down & 0x200)) {
         if (pad->b.trig & 0x1000) {
             if (s->pad8c[0] != -1) {

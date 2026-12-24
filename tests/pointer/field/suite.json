@@ -1,0 +1,180 @@
+{
+  "game": true,
+  "sources": [
+    "src/libfield/f_player.c",
+    "src/libfield/f_scene.c",
+    "src/libfield/f_chr.c",
+    "src/libfield/f_map.c",
+    "src/libfield/f_npc.c",
+    "src/BOOT/vfpu_vec3.c",
+    "src/BOOT/vfpu_mat.c",
+    "platform/pc/pointer.c",
+    "platform/pc/pointer_path.c"
+  ],
+  "tests": [
+    "test_field.c",
+    "game.c"
+  ],
+  "quiet": [],
+  "flags": [
+    "-Itests/pointer/field/math"
+  ],
+  "mutants": [
+    {
+      "name": "F08 cells are reached too late",
+      "file": "src/libfield/f_player.c",
+      "replace": "#define WALK_REACHED 0.1f",
+      "with": "#define WALK_REACHED 0.02f"
+    },
+    {
+      "name": "F09 running looks a whole frame ahead",
+      "file": "src/libfield/f_player.c",
+      "replace": "if (walk.aim != WALK_NO && !walk.arrived && walk.run)",
+      "with": "if (0)"
+    },
+    {
+      "name": "F09 always runs",
+      "file": "src/libfield/f_player.c",
+      "replace": "walk.run = host_pointer()->twice;",
+      "with": "walk.run = 1;"
+    },
+    {
+      "name": "F10 the direction buttons do not end it",
+      "file": "src/libfield/f_player.c",
+      "replace": "    if (b & 0xF0)\n        fld_walk_cancel(); ",
+      "with": "    if (0)\n        fld_walk_cancel(); "
+    },
+    {
+      "name": "F10 the stick does not end it",
+      "file": "src/libfield/f_player.c",
+      "replace": "            float d;\n\n#ifndef __MWERKS__\n            fld_walk_cancel();",
+      "with": "            float d;\n\n#ifndef __MWERKS__\n            ;"
+    },
+    {
+      "name": "F10 a menu does not end it",
+      "file": "src/libfield/f_player.c",
+      "replace": "    } else {\n#ifndef __MWERKS__\n        fld_walk_cancel();",
+      "with": "    } else {\n#ifndef __MWERKS__\n        ;"
+    },
+    {
+      "name": "F10 goes on in another room",
+      "file": "src/libfield/f_player.c",
+      "replace": "walk.bg != fld_bg_id() || field_player.busy != 0",
+      "with": "field_player.busy != 0"
+    },
+    {
+      "name": "F10 goes on after a script",
+      "file": "src/libfield/f_player.c",
+      "replace": "walk.bg != fld_bg_id() || field_player.busy != 0",
+      "with": "walk.bg != fld_bg_id()"
+    },
+    {
+      "name": "F11 talks from too far",
+      "file": "src/libfield/f_player.c",
+      "replace": "reach = npc->m.c.id == 0x3A ? 1.5f : 0.75f;",
+      "with": "reach = 1.2f;"
+    },
+    {
+      "name": "F11 does not turn",
+      "file": "src/libfield/f_player.c",
+      "replace": "        c->dir = (dir + (i & 1 ? (i + 1) / 2 : 8 - i / 2)) % 8;",
+      "with": "        ;"
+    },
+    {
+      "name": "F11 talks when somebody else is faced",
+      "file": "src/libfield/f_player.c",
+      "replace": "if (fld_npc_facing_id((FieldNpc *)c) == want)",
+      "with": "if (1)"
+    },
+    {
+      "name": "F11 forgets the counter",
+      "file": "src/libfield/f_player.c",
+      "replace": "npc->path != 0 ? npc->n_path : 0",
+      "with": "0"
+    },
+    {
+      "name": "F11 does not follow the person",
+      "file": "src/libfield/f_player.c",
+      "replace": "if (x != walk.x || z != walk.z) {",
+      "with": "if (0) {"
+    },
+    {
+      "name": "F11 walks to somebody who left",
+      "file": "src/libfield/f_player.c",
+      "replace": "if (npc == 0 || !npc->m.c.visible) {",
+      "with": "if (npc == 0) {"
+    },
+    {
+      "name": "F12 never searches again",
+      "file": "src/libfield/f_player.c",
+      "replace": "if (walk.stuck++ || !walk_plan())",
+      "with": "if (1)"
+    },
+    {
+      "name": "F12 waits forever",
+      "file": "src/libfield/f_player.c",
+      "replace": "++walk.waited > WALK_PATIENCE",
+      "with": "0"
+    },
+    {
+      "name": "F12 people are not in the way",
+      "file": "src/libfield/f_player.c",
+      "replace": "attr == 3 || attr == 5",
+      "with": "attr == 5"
+    },
+    {
+      "name": "F13 one leg only",
+      "file": "src/libfield/f_player.c",
+      "replace": "if (walk.far > 0.0f && ++walk.leg < WALK_LEGS && walk_plan())",
+      "with": "if (0)"
+    },
+    {
+      "name": "Q1 the feet only",
+      "file": "src/libfield/f_player.c",
+      "replace": "return host_pointer_in((int)x - 26, (int)y - 75, 52, 85);",
+      "with": "return host_pointer_in((int)x - 10, (int)y - 10, 20, 20);"
+    },
+    {
+      "name": "Q1 the sprite is as high as the model",
+      "file": "src/libfield/f_player.c",
+      "replace": "(int)y - 68, 51, 80)",
+      "with": "(int)y - 75, 51, 87)"
+    },
+    {
+      "name": "Q1 the one behind is in front",
+      "file": "src/libfield/f_player.c",
+      "replace": "depth > nearest",
+      "with": "depth < nearest"
+    },
+    {
+      "name": "R08 exits are floor",
+      "file": "src/libfield/f_player.c",
+      "replace": "fld_cell_marked(x, z) || fld_cell_door(x, z) != -1 ? HOST_PATH_EXIT : HOST_PATH_FREE",
+      "with": "HOST_PATH_FREE"
+    },
+    {
+      "name": "the closed side of the hostel",
+      "file": "src/libfield/f_player.c",
+      "replace": "(bg == 12 || bg == 37) && x == 15",
+      "with": "0 && x == 15"
+    },
+    {
+      "name": "a click deep in a wall walks to it",
+      "file": "src/libfield/f_player.c",
+      "replace": "walk.far > 8.0f && walk_cell(x, z) == HOST_PATH_BLOCKED",
+      "with": "0"
+    },
+    {
+      "name": "the right button runs",
+      "file": "src/libfield/f_player.c",
+      "replace": "    if (host_pointer_take(HOST_POINTER_RIGHT)) {",
+      "with": "    if (0) {"
+    },
+    {
+      "name": "the scene keeps the person of before",
+      "file": "src/libfield/f_scene.c",
+      "replace": "        s->pad8c[0] = fld_npc_facing_id((FieldNpc *)pl);              /*",
+      "with": "        ;              /*"
+    }
+  ]
+}
