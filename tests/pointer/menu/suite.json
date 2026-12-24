@@ -1,0 +1,120 @@
+{
+  "game": true,
+  "sources": [
+    "src/BOOT/menu_widget.c",
+    "platform/pc/pointer.c"
+  ],
+  "tests": [
+    "test_menu.c"
+  ],
+  "mutants": [
+    {
+      "name": "M01 no item offset",
+      "file": "src/BOOT/menu_widget.c",
+      "replace": "int x = p->x + (short)w->item_x, y = p->y + (short)w->item_y;",
+      "with": "int x = p->x, y = p->y;"
+    },
+    {
+      "name": "M01 offsets are never negative",
+      "file": "src/BOOT/menu_widget.c",
+      "replace": "int x = p->x + (short)w->item_x,",
+      "with": "int x = p->x + w->item_x,"
+    },
+    {
+      "name": "M01 centered lists",
+      "file": "src/BOOT/menu_widget.c",
+      "replace": "            p->x += room / 2;",
+      "with": "            ;"
+    },
+    {
+      "name": "M01 centered with the hidden rows",
+      "file": "src/BOOT/menu_widget.c",
+      "replace": "d->y + d->h - d->pad_b - 4 - p->y - p->step_y * p->shown",
+      "with": "d->y + d->h - d->pad_b - 4 - p->y - p->step_y * w->count"
+    },
+    {
+      "name": "M02 yes and ok",
+      "file": "src/BOOT/menu_widget.c",
+      "replace": "return w->buttons < 3 ? 1 : 2;",
+      "with": "return 1;"
+    },
+    {
+      "name": "M02 cancel of three",
+      "file": "src/BOOT/menu_widget.c",
+      "replace": "(w->buttons == 4 ? 0x24 : 10)",
+      "with": "10"
+    },
+    {
+      "name": "M02 buttons beside a list",
+      "file": "src/BOOT/menu_widget.c",
+      "replace": "    if (w->style != 0 || w->buttons == 0",
+      "with": "    if (w->buttons == 0"
+    },
+    {
+      "name": "M03 past the end",
+      "file": "src/BOOT/menu_widget.c",
+      "replace": "    if (scroll > last)\n        scroll = last;\n",
+      "with": "    if (scroll > w->count)\n        scroll = last;\n"
+    },
+    {
+      "name": "M03 an arrow that is not there",
+      "file": "src/BOOT/menu_widget.c",
+      "replace": "    if (w->scroll > 0 && host_pointer_in(w",
+      "with": "    if (host_pointer_in(w"
+    },
+    {
+      "name": "M03 the wheel anywhere",
+      "file": "src/BOOT/menu_widget.c",
+      "replace": "host_pointer()->wheel != 0 && host_pointer_in(w->def.x, w->def.y, w->def.w, w->def.h)",
+      "with": "host_pointer()->wheel != 0"
+    },
+    {
+      "name": "M04 the bit of the row",
+      "file": "src/BOOT/menu_widget.c",
+      "replace": "menu_mouse_disabled(w, w->scroll + row)",
+      "with": "menu_mouse_disabled(w, row)"
+    },
+    {
+      "name": "M04 cursor on a skipped entry",
+      "file": "src/BOOT/menu_widget.c",
+      "replace": "row != w->cursor && !(refused && w->skip_disabled)",
+      "with": "row != w->cursor"
+    },
+    {
+      "name": "M05 no_input",
+      "file": "src/BOOT/menu_widget.c",
+      "replace": "w->state != 3 || w->no_input ||",
+      "with": "w->state != 3 ||"
+    },
+    {
+      "name": "M05 a pad of the module",
+      "file": "src/BOOT/menu_widget.c",
+      "replace": "if (w->pad == 0 && menu_mouse(w))",
+      "with": "if (menu_mouse(w))"
+    },
+    {
+      "name": "M05 own drawing",
+      "file": "src/BOOT/menu_widget.c",
+      "replace": " || w->draw_all != 0)\n        return 0;",
+      "with": ")\n        return 0;"
+    },
+    {
+      "name": "M05 blocked accept",
+      "file": "src/BOOT/menu_widget.c",
+      "replace": "    if (w->accept_blocked || !host_pointer_take",
+      "with": "    if (!host_pointer_take"
+    },
+    {
+      "name": "M06 a resting pointer",
+      "file": "src/BOOT/menu_widget.c",
+      "replace": "    if (host_pointer()->moved || click) {",
+      "with": "    if (1) {"
+    },
+    {
+      "name": "M06 accept on empty space",
+      "file": "src/BOOT/menu_widget.c",
+      "replace": "    if (row < 0 && button == 0)\n        return 0;",
+      "with": "    if (row < 0 && button == 0 && !(host_pointer()->pressed & HOST_POINTER_LEFT))\n        return 0;"
+    }
+  ]
+}
