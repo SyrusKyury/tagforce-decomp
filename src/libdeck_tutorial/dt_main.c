@@ -39,6 +39,11 @@ int dt_files_poll(void);
 int dt_res_cmp(const void *a, const void *b);
 extern ScPack dt_files[9];
 
+#ifndef __MWERKS__
+#include "dt_mouse.h"
+static unsigned int mouse_pictures(void **list);
+#endif
+
 int module_entry(void)
 {
     return 0;
@@ -105,11 +110,18 @@ int dt_update(void)
                 menu_reset(&dt.quit);
             }
         } else {
+#ifndef __MWERKS__
+            host_pointer_own(HOST_POINTER_RIGHT);
+#endif
             dt_editor_update();
             dt_cursor_update();
             dt_input(&dt.pad);
             if (pad_get()->b.trig & 8)
                 dt_pause_open();
+#ifndef __MWERKS__
+            else if (host_pointer_take(HOST_POINTER_RIGHT))
+                dt_pause_open();       /* nothing in the lesson used it */
+#endif
         }
         break;
     case 3:
@@ -204,6 +216,10 @@ void dt_draw(void)
                 list = dt_draw_highlight(list, dt.hl);
             if (dt.show & 4)
                 list = dt_draw_hint_buttons(list);
+#ifndef __MWERKS__
+            if (dt_mouse_turn())
+                mouse_pictures(&list);
+#endif
             if (dt.step == 9)
                 list = dt_draw_buttons(list);
             list = dt_draw_one_button(list);
@@ -918,6 +934,47 @@ void *dt_draw_board(void *list)
     }
     return list;
 }
+
+#ifndef __MWERKS__
+static const struct { unsigned short button, kind; } mouse_faces[4] = { { 0x8000, 3 }, { 0x1000, 2 }, { 0x4000, 1 }, { 0x2000, 0 } };
+static const struct { unsigned short button; short x, y; } mouse_arrows[4] = { { 0x10, 0x11, 0 }, { 0x40, 0x11, 0x14 }, { 0x80, 0, 10 }, { 0x20, 0x20, 10 } };
+static const struct { unsigned short button, kind, w; } mouse_more[3] = { { 1, 6, 0x20 }, { 0x100, 4, 0x25 }, { 0x200, 5, 0x25 } };
+
+/* The pictures of dt_draw_hint_buttons, from right to left, and after them the buttons that it leaves out: they are drawn while the mouse is
+   in use. `list` null: returns the button under the pointer. */
+static unsigned int mouse_pictures(void **list)
+{
+    unsigned int mask = dt.btn_mask2;
+    int x = 0x1D8, i;
+
+    for (i = 0; i < 4; i++) {
+        if (!(mask & mouse_faces[i].button))
+            continue;
+        if (!list && host_pointer_in(x - 0x1E, 0xE6, 0x1E, 0x1B))
+            return mouse_faces[i].button;
+        x -= 0x20;
+    }
+    if (mask & 0xF0) {
+        for (i = 0; !list && i < 4; i++) {
+            if ((mask & mouse_arrows[i].button) && host_pointer_in(x - 0x35 + mouse_arrows[i].x, 0xE0 + mouse_arrows[i].y, 0x13, 0x14))
+                return mouse_arrows[i].button;
+        }
+        x -= 0x37;
+    }
+    for (i = 0; i < 3; i++) {
+        if (!(mask & mouse_more[i].button))
+            continue;
+        x -= mouse_more[i].w + 2;
+        if (list)
+            *list = dt_draw_button(*list, x, i ? 0xEE : 0xE6, mouse_more[i].kind, *gfx_get_state() >> 4 & 1, 0);
+        else if (host_pointer_in(x, 0xEE, mouse_more[i].w, 0xF))
+            return mouse_more[i].button;
+    }
+    return 0;
+}
+
+unsigned int dt_mouse_picture(void) { return mouse_pictures(0); }
+#endif
 
 void dt_res_init(void)
 {

@@ -109,6 +109,32 @@ void dt_fmenu_open(void)
     dts.state = 4;
 }
 
+#ifndef __MWERKS__
+#include "dt_mouse.h"
+
+/* the values of the filter, and below them OK, which is page 15 for the game and one row more here */
+static void mouse_values(MenuWidget *m, int n)
+{
+    MenuItemDef *d = &m->def;
+    int x = d->x + d->pad_l + 4, y = menu_cursor_y(&m->menu, d) + 1, cols = m->count, rows = (n + cols - 1) / cols;
+    int at = host_pointer_grid(x, y, m->item_w, m->item_h, cols, rows), row = dt_fmenu->page == 0xF ? rows : dt_fmenu->page;
+
+    if (!dt_mouse_turn() || !menu_item_is_open(&m->menu, d))
+        return;
+    if (host_pointer_in(x + (d->x + d->w - x - d->pad_r - 5 - 0x3C) / 2, d->y + d->h - d->pad_b - 5 - 0x18, 0x3C, 0x18)) {
+        if (dt_mouse_place(0, rows - row))
+            dt_fmenu->page = 0xF;
+    } else if (at >= 0 && at < n) {
+        if (dt_mouse_place(at % cols - dt_fmenu->col, at / cols - row)) {
+            dt_fmenu->page = at / cols;
+            dt_fmenu->col = at % cols;
+        }
+    } else if (!host_deck_on(m) && host_pointer_take(HOST_POINTER_LEFT)) {
+        dt_mouse_press(region_pick_value(1));
+    }
+}
+#endif
+
 /* state 4 */
 void dt_fmenu_update(PadState *pad)
 {
@@ -116,6 +142,10 @@ void dt_fmenu_update(PadState *pad)
 
     switch (dt_fmenu->step) {
     case 0:
+#ifndef __MWERKS__
+        dt_mouse_rows(dt_fmenu->kinds);
+        dt_mouse_beside(dt_fmenu->kinds);
+#endif
         r = menu_update(dt_fmenu->kinds);
         if (r == -1)
             break;
@@ -163,6 +193,9 @@ void dt_fmenu_values(PadState *pad)
 
     switch (dt_fmenu->sub) {
     case 0:
+#ifndef __MWERKS__
+        mouse_values(m, def->last - def->first + (dt_fmenu->alt || f != 7));
+#endif
         if (pad->b.trig & region_pick_value(0)) {
             if (dt_fmenu->page == 0xF) {
                 if ((dt.show & 4) && dt_fmenu->mask[0] != ~m->disabled)

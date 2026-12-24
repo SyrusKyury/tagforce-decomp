@@ -90,6 +90,51 @@ void dt_word_open(void)
     dts.state = 5;
 }
 
+#ifndef __MWERKS__
+#include "dt_mouse.h"
+
+/* back from the list of the last words, as dt_word_update leaves it */
+static void mouse_leaves(MenuWidget *hist)
+{
+    dt_word->step = 0;
+    hist->cancelled = hist->accepted = 0;
+    hist->no_cancel = 0;
+    hist->cursor = hist->count;
+}
+
+/* The word, OK beside it and the list of the last words below: from the list the d-pad goes up to the word. */
+static void mouse_word(MenuWidget *m, MenuWidget *hist)
+{
+    int x = m->def.x + m->def.pad_l + 4, y = menu_cursor_y(&m->menu, &m->def) + 1, to;
+
+    if (hist != 0 && hist->state == 2)
+        menu_update(hist);             /* it opens now and not with the focus, so that the first click on a word counts */
+    if (dt_mouse_turn() && menu_item_is_open(&m->menu, &m->def)) {
+        to = host_pointer_in(x + 0xD6, y, 0x3C, 0x18) ? 2 : host_pointer_in(x, y + 4, 0xC8, 0x12) ? 0 : -1;
+        if (to >= 0) {
+            if (dt_mouse_place(to / 2 - dt_word->focus / 2, dt_word->step ? -1 - hist->cursor : 0)) {
+                if (dt_word->step)
+                    mouse_leaves(hist);
+                dt_word->focus = to;
+            }
+        } else if (hist != 0 && hist->state == 3 && host_deck_on(hist)) {
+            if (dt_word->step == 0 && host_deck_arrives() && dt_mouse_go(-dt_word->focus / 2, 1)) {
+                dt_word->step = 1;
+                dt_word->focus = 0;
+                hist->cursor = 0;
+                hist->no_cancel = 1;
+            }
+            if (dt_word->step)
+                dt_mouse_rows(hist);
+        } else if (!host_deck_on(m) && host_pointer_take(HOST_POINTER_LEFT)) {
+            dt_mouse_press(region_pick_value(1));
+        }
+    }
+    if (hist != 0)
+        hist->pad = dt_mouse_pad();    /* it has none, and would read the pad and the mouse past the lesson */
+}
+#endif
+
 /* scene state 5 */
 void dt_word_update(PadState *pad)
 {
@@ -98,6 +143,10 @@ void dt_word_update(PadState *pad)
     int c;
     int r;
 
+#ifndef __MWERKS__
+    if (dt_word->step < 2)
+        mouse_word(m, hist);
+#endif
     switch (dt_word->step) {
     case 0:
         if (pad->b.trig & region_pick_value(0)) {

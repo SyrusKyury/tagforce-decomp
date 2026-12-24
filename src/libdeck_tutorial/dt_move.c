@@ -483,6 +483,49 @@ int dt_flight_update(PadBits *pad)
     return 0;
 }
 
+#ifndef __MWERKS__
+#include "dt_mouse.h"
+
+/* The destination window: there are one or two lists to go to. Resting on the tab of the other one is Left or Right, and a click there, or on
+   the window, sends the card. The wheel scrolls the list it would go to. */
+static void mouse_window(void)
+{
+    DtFlight *f = dt_flight;
+    HostDeckPane p;
+    DtPane *d = &dtv.pane[f->dside];
+    unsigned int at, to = f->sel;
+    int i, tab, side, on = host_pointer_in(f->x, f->y, 0xE0, 0x27), wheel = host_pointer()->wheel;
+
+    if (!dt_mouse_turn())
+        return;
+    host_deck_pane(&p, &d->lay, d->list_mode, d->list->count, d->top);
+    if (wheel != 0 && host_deck_over(&p) && host_pointer_take(HOST_POINTER_WHEEL))
+        dt_mouse_press(wheel > 0 ? 0x10 : 0x40);
+    tab = on ? -1 : dt_mouse_tab(&side);
+    for (i = 0; i < f->n; i++) {
+        if (f->dst[i] == tab) {
+            on = 1;
+            to = i;
+        }
+    }
+    if (on && to != f->sel) {
+        at = dt_mouse_may(0x20) ? 0x20 : 0x80;
+        if (!dt_mouse_may(at)) {
+            host_pointer_hint(HOST_HINT_REFUSED);
+            if (host_pointer_take(HOST_POINTER_LEFT))
+                se_play(0x6215);
+            return;
+        }
+        if (host_deck_arrives())
+            dt_mouse_press(at);
+    }
+    if (on)
+        host_pointer_hint(f->full[to] || !dt_mouse_may(region_pick_value(0)) ? HOST_HINT_REFUSED : HOST_HINT_CLICKABLE);
+    if (host_pointer_take(HOST_POINTER_LEFT))
+        dt_mouse_press(region_pick_value(!on));
+}
+#endif
+
 /* the destination window: Left/Right pick the list (the destination pane follows), Up/Down scroll
    that pane by a page, Circle flies the card there (unless that list is full), Cross cancels */
 void dt_flight_window_input(PadBits *pad)
@@ -494,6 +537,9 @@ void dt_flight_window_input(PadBits *pad)
     unsigned short rows;
     unsigned short top;
 
+#ifndef __MWERKS__
+    mouse_window();
+#endif
     if (pad->trig & 0x80)
         dt_flight->sel = (sel + dt_flight->n - 1) % dt_flight->n;
     else if (pad->trig & 0x20)

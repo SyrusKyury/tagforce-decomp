@@ -139,6 +139,38 @@ void dt_sort_menu_open(void)
     dtv.lock = 1;
 }
 
+#ifndef __MWERKS__
+#include "dt_mouse.h"
+
+/* The keys and beside them the direction: the window under the pointer gets the focus, as with Left and Right. */
+static void mouse_sort(void)
+{
+    MenuWidget *keys = dt_sort_menu->keys, *dirs = dt_sort_menu->dirs;
+    int to = dt_sort_menu->focus;
+
+    if (dirs->state == 2)
+        menu_update(dirs);             /* it opens now and not with the focus, so that the first click on it counts */
+    if (dt_mouse_turn() && host_deck_arrives() && keys->state == 3 && dirs->state == 3) {
+        to = host_deck_on(keys) ? 0 : host_deck_on(dirs) ? 1 : to;
+        if (to != dt_sort_menu->focus && dt_mouse_go(to - dt_sort_menu->focus, 0)) {
+            dt_sort_menu->focus = to;
+            keys->no_cancel = to == 0;
+            dirs->no_cancel = to == 1;
+        }
+    }
+    if (dt_sort_menu->focus != to) {   /* the lesson says no */
+        host_pointer_hint(HOST_HINT_REFUSED);
+        if (host_pointer_take(HOST_POINTER_LEFT))
+            se_play(0x6215);
+    } else {
+        dt_mouse_rows(to ? dirs : keys);
+        if (!host_deck_on(to ? keys : dirs))
+            dt_mouse_beside(to ? dirs : keys);
+    }
+    dirs->pad = dt_mouse_pad();        /* it has none, and would read the pad and the mouse past the lesson */
+}
+#endif
+
 /* state 3 */
 void dt_sort_menu_update(PadState *pad)
 {
@@ -150,6 +182,9 @@ void dt_sort_menu_update(PadState *pad)
     switch (dt_sort_menu->step) {
     case 0:
         dt_sort_menu_place();
+#ifndef __MWERKS__
+        mouse_sort();
+#endif
         switch (dt_sort_menu->focus) {
         case 0:
             r = menu_update(dt_sort_menu->keys);

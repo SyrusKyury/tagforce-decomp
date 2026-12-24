@@ -1,0 +1,350 @@
+{
+  "game": true,
+  "sources": [
+    "src/libdeck_tutorial/dt_main.c",
+    "src/libdeck_tutorial/dt_lesson.c",
+    "src/libdeck_tutorial/dt_input.c",
+    "src/libdeck_tutorial/dt_move.c",
+    "src/libdeck_tutorial/dt_mode.c",
+    "src/libdeck_tutorial/dt_pane.c",
+    "src/libdeck_tutorial/dt_edraw.c",
+    "src/libdeck_tutorial/dt_sort.c",
+    "src/libdeck_tutorial/dt_fmenu.c",
+    "src/libdeck_tutorial/dt_word.c",
+    "src/libdeck_tutorial/dt_action.c",
+    "src/libdeck_tutorial/dt_lists.c",
+    "src/libdeck_tutorial/dt_filter.c",
+    "src/libdeck_tutorial/dt_text.c",
+    "src/libdeck_tutorial/dt_eres.c",
+    "src/BOOT/menu.c",
+    "src/BOOT/menu_draw.c",
+    "src/BOOT/menu_widget.c",
+    "platform/pc/pointer.c"
+  ],
+  "tests": [
+    "test_deck_tutorial.c",
+    "game.c"
+  ],
+  "flags": [
+    "-Isrc/libdeck_tutorial"
+  ],
+  "quiet": [
+    "dl_*",
+    "font_*",
+    "draw_*",
+    "gim_*",
+    "gfx_*",
+    "ehf_*",
+    "fade_*",
+    "dt_draw_*",
+    "bgm_*"
+  ],
+  "mutants": [
+    {
+      "name": "the lesson's turn does not matter",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "return (dt.show & 4) && host_pointer()->active;",
+      "with": "return host_pointer()->active;"
+    },
+    {
+      "name": "one allowed button is enough",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "return (dt.btn_mask2 & buttons) == buttons;",
+      "with": "return buttons == 0 || (dt.btn_mask2 & buttons) != 0;"
+    },
+    {
+      "name": "up and down the wrong way",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "(dy < 0 ? 0x10 : dy > 0 ? 0x40 : 0)",
+      "with": "(dy < 0 ? 0x40 : dy > 0 ? 0x10 : 0)"
+    },
+    {
+      "name": "left without its button",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "(dx < 0 ? 0x80 : dx > 0 ? 0x20 : 0)",
+      "with": "(dx > 0 ? 0x20 : 0)"
+    },
+    {
+      "name": "more steps than the lesson waits for",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "|| dt.done + mouse_steps(dx, dy) <= dt.goal_n;",
+      "with": "|| 1;"
+    },
+    {
+      "name": "a free way with a limit",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "return dt_mouse_may(0x50) || dt_mouse_may(0xA0) || ",
+      "with": "return "
+    },
+    {
+      "name": "a jump counts as one step",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "        dt.done += mouse_steps(dx, dy);",
+      "with": "        dt.done++;"
+    },
+    {
+      "name": "steps count for every goal",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "return dt.step == 10 && (dt.goal == 1 || dt.goal == 2);",
+      "with": "return dt.step == 10;"
+    },
+    {
+      "name": "a blocked button is pressed",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "if (button == 0 || !dt_mouse_may(button)) {",
+      "with": "if (button == 0) {"
+    },
+    {
+      "name": "a press does not count",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "        mouse_went_on = 1;\n    if (mouse_counts())\n        dt.done++;",
+      "with": "        mouse_went_on = 1;"
+    },
+    {
+      "name": "a held button instead of a pressed one",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "    dt.pad.trig |= button;\n",
+      "with": ""
+    },
+    {
+      "name": "a press on a picture does not go on",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "        mouse_went_on = 1;\n",
+      "with": "        ;\n"
+    },
+    {
+      "name": "a click anywhere goes on in the player's turn",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "return (dt.show & 4) ? mouse_went_on : host_pointer_advance();",
+      "with": "return host_pointer_advance() || mouse_went_on;"
+    },
+    {
+      "name": "a click accepts what the cursor did not reach",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "        if (here)\n            dt_mouse_press(region_pick_value(0));\n        else\n            se_play(0x6215);",
+      "with": "        dt_mouse_press(region_pick_value(0));"
+    },
+    {
+      "name": "a click beside a window is nothing",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "host_pointer_take(HOST_POINTER_LEFT))\n        dt_mouse_press(region_pick_value(1));",
+      "with": "0)\n        dt_mouse_press(region_pick_value(1));"
+    },
+    {
+      "name": "a question without its button",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "if (dt_mouse_turn() && dt_mouse_may(region_pick_value(0)) && menu_mouse(m)",
+      "with": "if (menu_mouse(m)"
+    },
+    {
+      "name": "the other pane without the d-pad",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "return side == dtv.side || dt_mouse_may(0xF0);",
+      "with": "return 1;"
+    },
+    {
+      "name": "overlapping tabs in the order of the lists",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "for (k = dtv.mode > 1 ? -1 : 1; k < 5; k++)",
+      "with": "for (k = dtv.mode > 1 ? 0 : 1; k < 5; k++)"
+    },
+    {
+      "name": "a tab farther than the presses",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "(!mouse_counts() || dt.done + n <= dt.goal_n)",
+      "with": "1"
+    },
+    {
+      "name": "a tab without Square",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "(dt_mouse_may(0x8000) && !(dt.pad.down & 0x300)",
+      "with": "(!(dt.pad.down & 0x300)"
+    },
+    {
+      "name": "the icons without R",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "((dt.pad.down & 0x200) || dt_mouse_may(0x200))",
+      "with": "1"
+    },
+    {
+      "name": "the filter icon is the sort icon",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "button = i < 2 ? 0x8000 : 0x1000;",
+      "with": "button = 0x8000;"
+    },
+    {
+      "name": "the wheel turns the wrong page",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "host_pointer()->wheel > 0 ? 0x8000 : 0x2000",
+      "with": "host_pointer()->wheel > 0 ? 0x2000 : 0x8000"
+    },
+    {
+      "name": "the wheel although the way is one way",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "} else if (dt_mouse_may(0x50) && mouse_reaches(side)",
+      "with": "} else if (mouse_reaches(side)"
+    },
+    {
+      "name": "the right button accepts with L held",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "dt_mouse_press(dt.pad.down & 0x100 ? 0 : region_pick_value(0));",
+      "with": "dt_mouse_press(region_pick_value(0));"
+    },
+    {
+      "name": "a double click with R held",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "dt_mouse_press(dt.pad.down & 0x300 ? 0 : 0x1000);",
+      "with": "dt_mouse_press(0x1000);"
+    },
+    {
+      "name": "L and R are let go at once",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "            mouse_shoulder ^= button & 0x300;\n",
+      "with": ""
+    },
+    {
+      "name": "the text of the card only in the player's turn",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "    if (host_pointer()->active)\n        host_deck_text(&mouse_text);\n    if (!dt_mouse_turn())\n        return;",
+      "with": "    if (!dt_mouse_turn())\n        return;\n    host_deck_text(&mouse_text);"
+    },
+    {
+      "name": "the right button does not cancel",
+      "file": "src/libdeck_tutorial/dt_input.c",
+      "replace": "    if (dt_mouse_may(region_pick_value(1)) && host_pointer_take(HOST_POINTER_RIGHT))",
+      "with": "    if (0)"
+    },
+    {
+      "name": "the pictures from the left",
+      "file": "src/libdeck_tutorial/dt_main.c",
+      "replace": "    int x = 0x1D8, i;",
+      "with": "    int x = 0x1D8 - 0x20, i;"
+    },
+    {
+      "name": "the pictures one arrow cross too far",
+      "file": "src/libdeck_tutorial/dt_main.c",
+      "replace": "        x -= 0x37;",
+      "with": "        x -= 0x20;"
+    },
+    {
+      "name": "the right button goes to the pad",
+      "file": "src/libdeck_tutorial/dt_main.c",
+      "replace": "            host_pointer_own(HOST_POINTER_RIGHT);\n",
+      "with": ""
+    },
+    {
+      "name": "no way out with the mouse",
+      "file": "src/libdeck_tutorial/dt_main.c",
+      "replace": "else if (host_pointer_take(HOST_POINTER_RIGHT))",
+      "with": "else if (0)"
+    },
+    {
+      "name": "the windows stay with the middle button",
+      "file": "src/libdeck_tutorial/dt_lesson.c",
+      "replace": "(host_pointer()->held & HOST_POINTER_MIDDLE)",
+      "with": "0"
+    },
+    {
+      "name": "a loop does not end",
+      "file": "src/libdeck_tutorial/dt_lesson.c",
+      "replace": "dt.loop_n < 0 && dt_mouse_goes_on()",
+      "with": "0"
+    },
+    {
+      "name": "a board stays",
+      "file": "src/libdeck_tutorial/dt_lesson.c",
+      "replace": "if (dt.board_win.state == 3 && host_pointer_advance())",
+      "with": "if (0)"
+    },
+    {
+      "name": "goal 6 is never reached",
+      "file": "src/libdeck_tutorial/dt_lesson.c",
+      "replace": "        if (dt_mouse_goes_on())\n            return 1;",
+      "with": "        ;"
+    },
+    {
+      "name": "the window takes a blocked list",
+      "file": "src/libdeck_tutorial/dt_move.c",
+      "replace": "        if (!dt_mouse_may(at)) {",
+      "with": "        if (0) {"
+    },
+    {
+      "name": "a click on the window cancels",
+      "file": "src/libdeck_tutorial/dt_move.c",
+      "replace": "dt_mouse_press(region_pick_value(!on));",
+      "with": "dt_mouse_press(region_pick_value(1));"
+    },
+    {
+      "name": "the tabs are not seen",
+      "file": "src/libdeck_tutorial/dt_move.c",
+      "replace": "tab = on ? -1 : dt_mouse_tab(&side);",
+      "with": "tab = -1;"
+    },
+    {
+      "name": "the actions without their rules",
+      "file": "src/libdeck_tutorial/dt_action.c",
+      "replace": "        y += m->item_h + (i + first == 1 || i + first == 4 ? 4 : 0);",
+      "with": "        y += m->item_h;"
+    },
+    {
+      "name": "the layouts up only",
+      "file": "src/libdeck_tutorial/dt_action.c",
+      "replace": "dy != 0 && dt_mouse_may(0x10) ? -1 : dy",
+      "with": "-1"
+    },
+    {
+      "name": "a layout is not shown",
+      "file": "src/libdeck_tutorial/dt_action.c",
+      "replace": "            dt_action_set_mode(at);\n",
+      "with": ""
+    },
+    {
+      "name": "the mark question without the mouse",
+      "file": "src/libdeck_tutorial/dt_action.c",
+      "replace": "        dt_mouse_buttons(dt_action->sub);\n",
+      "with": "        ;\n"
+    },
+    {
+      "name": "the direction reads the mouse past the lesson",
+      "file": "src/libdeck_tutorial/dt_sort.c",
+      "replace": "    dirs->pad = dt_mouse_pad();",
+      "with": "    dirs->pad = 0;"
+    },
+    {
+      "name": "the direction does not see the click",
+      "file": "src/libdeck_tutorial/dt_sort.c",
+      "replace": "    dirs->pad = dt_mouse_pad();",
+      "with": "    dirs->pad = pad_get();"
+    },
+    {
+      "name": "the direction without Right",
+      "file": "src/libdeck_tutorial/dt_sort.c",
+      "replace": "dt_mouse_go(to - dt_sort_menu->focus, 0)",
+      "with": "1"
+    },
+    {
+      "name": "a value in the wrong column",
+      "file": "src/libdeck_tutorial/dt_fmenu.c",
+      "replace": "dt_fmenu->col = at % cols;",
+      "with": "dt_fmenu->col = at % (cols - 1);"
+    },
+    {
+      "name": "OK without the way there",
+      "file": "src/libdeck_tutorial/dt_fmenu.c",
+      "replace": "        if (dt_mouse_place(0, rows - row))",
+      "with": "        if (dt_mouse_place(0, 0) || 1)"
+    },
+    {
+      "name": "the last words without the d-pad",
+      "file": "src/libdeck_tutorial/dt_word.c",
+      "replace": "dt_mouse_go(-dt_word->focus / 2, 1)",
+      "with": "1"
+    },
+    {
+      "name": "the word does not leave the list",
+      "file": "src/libdeck_tutorial/dt_word.c",
+      "replace": "                    mouse_leaves(hist);",
+      "with": "                    ;"
+    }
+  ]
+}
