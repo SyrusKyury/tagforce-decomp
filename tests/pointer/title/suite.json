@@ -1,0 +1,173 @@
+{
+  "game": true,
+  "sources": [
+    "src/libtitle/t_tmenu.c",
+    "src/libtitle/t_screen.c",
+    "src/libtitle/t_screen2.c",
+    "src/libtitle/t_update.c",
+    "src/libtitle/t_name.c",
+    "src/libtitle/t_panel.c",
+    "src/libtitle/t_ext.c",
+    "src/libtitle/t_cfg.c",
+    "src/libtitle/t_cfgdraw.c",
+    "src/libtitle/t_deckpick.c",
+    "src/libtitle/t_duel.c",
+    "platform/pc/pointer.c"
+  ],
+  "tests": [
+    "test_title.c",
+    "game.c"
+  ],
+  "quiet": [
+    "dl_*",
+    "draw_*",
+    "gim_set_texture",
+    "font_*",
+    "title_ehf_draw",
+    "title_sprite",
+    "title_msg*",
+    "title_text*",
+    "title_screen_label",
+    "tframe*",
+    "tscroll_draw",
+    "tbox_*",
+    "tpartner_draw",
+    "tnum_*",
+    "bgm_*",
+    "fade_*"
+  ],
+  "mutants": [
+    {
+      "name": "menus: a disabled panel",
+      "file": "src/libtitle/t_tmenu.c",
+      "replace": "    if (m->item[item] == 1) {\n        host_pointer_hint",
+      "with": "    if (0) {\n        host_pointer_hint"
+    },
+    {
+      "name": "menus: hovering accepts",
+      "file": "src/libtitle/t_tmenu.c",
+      "replace": "    if (!clicked)\n        return pad;\n    with_mouse",
+      "with": "    with_mouse"
+    },
+    {
+      "name": "menus: a menu that only animates",
+      "file": "src/libtitle/t_tmenu.c",
+      "replace": "        if (m->state >= 3)\n            host_pointer_zone",
+      "with": "        host_pointer_zone"
+    },
+    {
+      "name": "press start by moving",
+      "file": "src/libtitle/t_screen.c",
+      "replace": "t->sub == 2 && host_pointer_advance()",
+      "with": "t->sub == 2 && host_pointer()->active"
+    },
+    {
+      "name": "logos that cannot be skipped",
+      "file": "src/libtitle/t_update.c",
+      "replace": "((title.skip == 0 && t->sub >= 3) || t->skippable) && ",
+      "with": ""
+    },
+    {
+      "name": "new game: a click beside the window",
+      "file": "src/libtitle/t_screen2.c",
+      "replace": "w->state == 3 && host_pointer_in(w->def.x, w->def.y, w->def.w, w->def.h)",
+      "with": "w->state == 3"
+    },
+    {
+      "name": "new game: twice",
+      "file": "src/libtitle/t_screen2.c",
+      "replace": "w->state == 3 && host_pointer_in",
+      "with": "host_pointer_in"
+    },
+    {
+      "name": "name: the parts swapped",
+      "file": "src/libtitle/t_name.c",
+      "replace": "at == TNAME_FIELD ?",
+      "with": "at != TNAME_FIELD ?"
+    },
+    {
+      "name": "options: the Japanese row in another language",
+      "file": "src/libtitle/t_cfgdraw.c",
+      "replace": "cfg_get_language() != 0 ? 2 : 1",
+      "with": "1"
+    },
+    {
+      "name": "options: a volume without its channel",
+      "file": "src/libtitle/t_cfg.c",
+      "replace": "{ 2, 0, 1 };   /* as",
+      "with": "{ 0, 1, 2 };   /* as"
+    },
+    {
+      "name": "options: a volume without the button",
+      "file": "src/libtitle/t_cfg.c",
+      "replace": "part >= TCFG_VOLUME && (clicked || (host_pointer()->held & HOST_POINTER_LEFT))",
+      "with": "part >= TCFG_VOLUME"
+    },
+    {
+      "name": "options: right cancels",
+      "file": "src/libtitle/t_cfg.c",
+      "replace": "        with_mouse.b.rep |= region_pick_value(0);\n        return &with_mouse;",
+      "with": "        with_mouse.b.rep |= region_pick_value(1);\n        return &with_mouse;"
+    },
+    {
+      "name": "options: the right button also reaches the pad",
+      "file": "src/libtitle/t_cfg.c",
+      "replace": "    host_pointer_own(HOST_POINTER_RIGHT);\n",
+      "with": ""
+    },
+    {
+      "name": "decks: the row without the scrolling",
+      "file": "src/libtitle/t_deckpick.c",
+      "replace": "    t->u878 = at - top;\n",
+      "with": "    t->u878 = at;\n"
+    },
+    {
+      "name": "decks: past the last one",
+      "file": "src/libtitle/t_deckpick.c",
+      "replace": "top - wheel > last ? last : ",
+      "with": ""
+    },
+    {
+      "name": "decks: a header for one list",
+      "file": "src/libtitle/t_deckpick.c",
+      "replace": "    if (t->u86d > 1)  ",
+      "with": "    if (1)  "
+    },
+    {
+      "name": "partner: taken while the names spin",
+      "file": "src/libtitle/t_duel.c",
+      "replace": "    if (t->u3450 == 0)\n        trig |= tdl_partner_mouse(t);",
+      "with": "    trig |= tdl_partner_mouse(t);"
+    },
+    {
+      "name": "side: a click only turns",
+      "file": "src/libtitle/t_duel.c",
+      "replace": "        if (clicked)\n            trig |= region_pick_value(0);\n    }",
+      "with": "    }"
+    },
+    {
+      "name": "versus: start keeps the seat",
+      "file": "src/libtitle/t_duel.c",
+      "replace": "    t->u86c = at == TDL_START;\n",
+      "with": "    t->u86c = 0;\n"
+    },
+    {
+      "name": "rules: before the last one",
+      "file": "src/libtitle/t_duel.c",
+      "replace": "    if (t->step2 == 5)\n        host_pointer_zone",
+      "with": "    if (1)\n        host_pointer_zone"
+    },
+    {
+      "name": "tabs by hovering",
+      "file": "src/libtitle/t_panel.c",
+      "replace": "title_mouse(TPANEL_TABS, &r) && r <= last",
+      "with": "(title_mouse(TPANEL_TABS, &r), r >= 0)"
+    },
+    {
+      "name": "extra cards: a click beside the list",
+      "file": "src/libtitle/t_ext.c",
+      "replace": "title_mouse(TEXT_ROWS, &r) && r == b->pos",
+      "with": "host_pointer_take(HOST_POINTER_LEFT)"
+    }
+  ]
+}

@@ -6,6 +6,13 @@
    the partner / versus panel. title.sub is the screen (0 load libcharalist, 1 first entry, 2 rules,
    3 partner, 4 opponents, 5 versus, 6 character, 7 deck), title.step the step inside it. */
 #include "libtitle.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+int title_mouse(int screen, int *hover);
+
+#define TDL_SCREEN HOST_ZONE('t', 'd', 'l')
+enum { TDL_SEAT, TDL_SIDE = 20, TDL_START = 30, TDL_RANDOM, TDL_RULES };   /* what can be clicked; a seat and a side have a number to add */
+#endif
 
 int tpartner_update_net(void);
 void *tpartner_draw(void *list);
@@ -438,6 +445,13 @@ void tdl_rules_update(void)
     if (title.step != 9)
         return;
     w->draw_cursor = 0;
+#ifndef __MWERKS__
+    /* after the last rule: the button at the bottom right */
+    if (t->step2 == 5 && w->state == 3 && title_mouse(TDL_SCREEN, &r) && r == TDL_RULES) {
+        se_play(0x6213);
+        menu_set_cursor(w, 0);
+    }
+#endif
     switch (r = menu_update(w)) {
     case -1:
         break;
@@ -591,6 +605,10 @@ void *tdl_rules_draw(void *list)
             n = k - 1;
     }
     list = tbox_side(list, 0x14, n, (TBoxDrawFn)tdl_rules_value);
+#ifndef __MWERKS__
+    if (t->step2 == 5)
+        host_pointer_zone(TDL_SCREEN, TDL_RULES, 0x147, 0xF2, 0x97, 0x17);
+#endif
     if (t->step2 == 5)
         list = tframe_cursor(list, 0xFFFFFFFF, 0x147, 0xF2, 0x97, 0x17);
     return list;
@@ -880,6 +898,41 @@ void tdl_partner_update(void)
     }
 }
 
+#ifndef __MWERKS__
+/* The mouse on the partner screen: hovering selects, a click is the accept button, a click on the text for a random partner is Square.
+   Returns the buttons to add. */
+static unsigned int tdl_partner_mouse(Title *t)
+{
+    int at, clicked = title_mouse(TDL_SCREEN, &at);
+
+    if (at == TDL_RANDOM)
+        return clicked ? 0x8000 : 0;
+    if (at < 0 || at >= t->u86d)
+        return 0;
+    if (at != t->u86c && !clicked)
+        se_play(0x6212);
+    t->u86c = at;
+    return clicked ? region_pick_value(0) : 0;
+}
+
+/* The same for the seats of the versus screen. */
+static unsigned int tdl_vs_mouse(Title *t)
+{
+    int at, clicked = title_mouse(TDL_SCREEN, &at);
+
+    if (at == TDL_RANDOM)
+        return clicked ? 0x8000 : 0;
+    if (at != TDL_START && (at < 0 || at >= t->u874))
+        return 0;
+    if (!clicked && (at == TDL_START ? t->u86c == 0 : t->u86c != 0 || t->arg != at))
+        se_play(0x6212);
+    t->u86c = at == TDL_START;
+    if (at != TDL_START)
+        t->arg = at;
+    return clicked ? region_pick_value(0) : 0;
+}
+#endif
+
 int tdl_partner_input(int cpu)
 {
     Title *t = &title;
@@ -892,6 +945,10 @@ int tdl_partner_input(int cpu)
 
     if (title.u86d > 0)
         last = t->u86d - 1;
+#ifndef __MWERKS__
+    if (t->u3450 == 0)
+        trig |= tdl_partner_mouse(t);
+#endif
     if ((w = t->u3450) == 0) {
         if ((trig & 0x40) || (rep & 0x40)) {
             if (t->u86c < last) {
@@ -974,6 +1031,12 @@ void *tdl_partner_draw(void *list)
     if (t->step >= 9) {
         int r[4][4] = { { 0xEF, 0x55, 0x84, 0x17 }, { 0xDF, 0x6D, 0x94, 0x17 },
                         { 0x6E, 0xCE, 0x94, 0x17 }, { 0x147, 0xF2, 0x97, 0x17 } };
+#ifndef __MWERKS__
+        int i;
+
+        for (i = 0; i < 4; i++)
+            host_pointer_zone(TDL_SCREEN, TDL_SEAT + i, r[i][0], r[i][1], r[i][2], r[i][3]);
+#endif
 
         list = tframe_cursor(list, 0xFFFFFFFF, r[sel][0], r[sel][1], r[sel][2], r[sel][3]);
     }
@@ -982,6 +1045,9 @@ void *tdl_partner_draw(void *list)
 
 void *tdl_random_label(void *list)
 {
+#ifndef __MWERKS__
+    host_pointer_zone(TDL_SCREEN, TDL_RANDOM, 0x25, 0xF4, 0x100, 0x13);
+#endif
     return title_msg_font(list, 0x25, 0xF6, 0x100, 0, 0x4C, 2, 15, 15, 0xFFFFFFFF);
 }
 
@@ -1172,6 +1238,17 @@ int tdl_vs_side(void)
     TDlEnt tmp;
     unsigned int trig = pad_get()->b.trig;
 
+#ifndef __MWERKS__
+    int at, clicked = title_mouse(TDL_SCREEN, &at);
+
+    /* the other side is one step to the right; a click also accepts it */
+    if (at >= TDL_SIDE && at <= TDL_SIDE + 1) {
+        if (at - TDL_SIDE != t->arg)
+            trig |= 0x20;
+        if (clicked)
+            trig |= region_pick_value(0);
+    }
+#endif
     if (trig != 0)
         tframe_cursor_mode(0);
     if (t->u874 > 0)
@@ -1240,6 +1317,10 @@ int tdl_vs_input(void)
     int r;
     short w;
 
+#ifndef __MWERKS__
+    if (t->u3450 == 0)
+        trig |= tdl_vs_mouse(t);
+#endif
     if (title.u3450 == 0 && trig != 0)
         tframe_cursor_mode(0);
     if ((w = t->u3450) == 0) {
@@ -1363,6 +1444,21 @@ void *tdl_vs_draw(void *list)
     if (t->step2 == 1)
         list = title_ehf_draw(list, 11);
     if (t->step >= 9) {
+#ifndef __MWERKS__
+        static const short at[8][4] = { { 90, 95, 132, 23 }, { 90, 119, 148, 23 }, { 90, 192, 132, 23 },
+                            { 90, 216, 148, 23 }, { 259, 95, 132, 23 }, { 243, 119, 148, 23 },
+                            { 259, 192, 132, 23 }, { 243, 216, 148, 23 } };     /* r below */
+        int k;
+
+        if (t->step2 == 0) {
+            for (k = 0; k < 2; k++)
+                host_pointer_zone(TDL_SCREEN, TDL_SIDE + k, at[2 + 4 * k][0], at[2 + 4 * k][1], at[2 + 4 * k][2], at[2 + 4 * k][3]);
+        } else {
+            for (k = 0; k < 8; k++)
+                host_pointer_zone(TDL_SCREEN, TDL_SEAT + k, at[k][0], at[k][1], at[k][2], at[k][3]);
+            host_pointer_zone(TDL_SCREEN, TDL_START, 0x147, 0xF2, 0x97, 0x17);
+        }
+#endif
         if (t->u86c != 0) {
             list = tframe_cursor(list, 0xFFFFFFFF, 0x147, 0xF2, 0x97, 0x17);
         } else {

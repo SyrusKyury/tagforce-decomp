@@ -3,6 +3,15 @@
 /* Options screen of the main menu (state 17): enter/update/draw, the edit state (tcfg) and the copy
    of the system options in and out of it. */
 #include "libtitle.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+int title_mouse(int screen, int *hover);
+
+/* Things to click: a row (its step), and in a row the left and right choice or the volume 0..15. */
+#define TCFG_SCREEN HOST_ZONE('t', 'c', 'f')
+#define TCFG_PART(step, part) (32 + (step) * 32 + (part))
+enum { TCFG_LEFT, TCFG_RIGHT, TCFG_VOLUME };
+#endif
 
 int tcfg_update(void);
 void *tcfg_draw(void *list);
@@ -133,6 +142,60 @@ void tcfg_free(void)
     heap_set_level(tcfg->heap, tcfg);
 }
 
+#ifndef __MWERKS__
+/* ---- the mouse ---- */
+
+static void tcfg_set_volume(TCfg *c, int level)
+{
+    static const unsigned char channel[3] = { 2, 0, 1 };   /* as in tcfg_write */
+    int i = c->step - 2;
+
+    if (i < 0 || i > 2 || c->cur.vol[i] == level)
+        return;
+    c->cur.vol[i] = level;
+    se_play(i == 0 ? 0x6218 : 0x6212);
+    snd_set_volume(channel[i], level);
+}
+
+/* The pad with what the mouse does. Hovering selects a row, a click on a choice or the wheel changes it, and a volume follows the pressed
+   pointer. The right button keeps the options and leaves: that is the accept button here, and there is nothing else to click for it. */
+static PadState *tcfg_mouse(TCfg *c, PadState *pad)
+{
+    static PadState with_mouse;
+    int at, step, part = -1, wheel = host_pointer()->wheel, clicked = title_mouse(TCFG_SCREEN, &at);
+
+    host_pointer_own(HOST_POINTER_RIGHT);
+    with_mouse = *pad;
+    if (host_pointer_take(HOST_POINTER_RIGHT)) {
+        with_mouse.b.rep |= region_pick_value(0);
+        return &with_mouse;
+    }
+    if (at < 0)
+        at = host_pointer_zone_at(TCFG_SCREEN);
+    if (at < 0)
+        return pad;
+    step = at < 32 ? at : at / 32 - 1;
+    if (at >= 32)
+        part = at % 32;
+    if (step != c->step) {
+        if (!clicked && !host_pointer()->moved && !wheel)
+            return pad;
+        c->step = step;
+        if (!clicked)
+            se_play(0x6212);
+    }
+    if (part >= TCFG_VOLUME && (clicked || (host_pointer()->held & HOST_POINTER_LEFT)))
+        tcfg_set_volume(c, part - TCFG_VOLUME);
+    if (clicked && part == TCFG_LEFT)
+        with_mouse.b.rep |= 0x80;
+    if (clicked && part == TCFG_RIGHT)
+        with_mouse.b.rep |= 0x20;
+    if (wheel != 0 && host_pointer_take(HOST_POINTER_WHEEL))
+        with_mouse.b.rep |= wheel > 0 ? 0x20 : 0x80;
+    return &with_mouse;
+}
+#endif
+
 /* input of the options screen; 2 when it is closed (accepted or cancelled), 1 otherwise */
 int tcfg_update(void)
 {
@@ -147,6 +210,9 @@ int tcfg_update(void)
     first = 0;
     if (c->mode == 1)
         first = 3;
+#ifndef __MWERKS__
+    pad = tcfg_mouse(c, pad);
+#endif
     rep = pad->b.rep;
     trig = pad->b.trig;
     if (rep & region_pick_value(0)) {

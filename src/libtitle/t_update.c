@@ -5,6 +5,9 @@
    system save and the card database), the logo sequence with its skip handling, the opening movie,
    and the frame's display list with the sub-screen modules drawn on top. */
 #include "libtitle.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#endif
 
 void title_boot_update(void);
 void title_wait_update(void);
@@ -200,6 +203,10 @@ void title_logo_update(void)
     Title *const t = &title;
     unsigned int trig = pad_get()->b.trig;
 
+#ifndef __MWERKS__
+    if (((title.skip == 0 && t->sub >= 3) || t->skippable) && host_pointer_advance())
+        trig |= region_pick_value(0);
+#endif
     if (title.skip == 0 && t->sub >= 3 && ((trig & 8) || (trig & region_pick_value(0))))
         t->skip = 1;
     if (t->skippable && ((trig & 8) || (trig & region_pick_value(0))))

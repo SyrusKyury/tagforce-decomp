@@ -3,6 +3,9 @@
 /* Title screen, second part: the new game prompt, continuing (save load), and the options screen
    (state 13: a tabbed panel of settings). */
 #include "libtitle.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#endif
 void title_newgame_win_init(void);
 
 void bgm_fade_out(int x, int ms);
@@ -39,6 +42,16 @@ void title_newgame_update(void)
         title_newgame_win_init();
         t->step = 3;
     case 3:
+#ifndef __MWERKS__
+        /* the window has only a text: a click on it accepts */
+        if (w->state == 3 && host_pointer_in(w->def.x, w->def.y, w->def.w, w->def.h)) {
+            host_pointer_hint(HOST_HINT_CLICKABLE);
+            if (host_pointer_take(HOST_POINTER_LEFT)) {
+                se_play(0x6213);
+                menu_set_cursor(w, 0);
+            }
+        }
+#endif
         switch (menu_update(w)) {
         case -1:
             break;

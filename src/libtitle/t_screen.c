@@ -3,6 +3,9 @@
 /* The title screen (state 5: press start, then NEW GAME / CONTINUE / ... with the title call voice)
    and the new game prompt window. */
 #include "libtitle.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#endif
 
 void bgm_fade_out(int x, int ms);
 
@@ -58,6 +61,10 @@ void title_screen_update(void)
     Title *const t = &title;
     unsigned int trig = pad_get()->b.trig;
 
+#ifndef __MWERKS__
+    if (t->sub == 2 && host_pointer_advance())     /* PRESS START: a click anywhere */
+        trig |= region_pick_value(0);
+#endif
     if (title_ehf_frame(0) == 89)
         title_ehf_anim(0, 2, 90, 129);
     switch (t->sub) {
