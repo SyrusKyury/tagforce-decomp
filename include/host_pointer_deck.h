@@ -176,6 +176,186 @@ static inline int host_deck_drag(HostDeckDrag *d, int pressed)
     return HOST_DECK_DROPPED;
 }
 
+/* ---- the windows of these screens ----
+   They are MenuWidgets that the game copied from screen to screen. Some draw their entries themselves, and then menu_update does not know
+   where the entries are. The functions below do, and give the game the button that a click stands for. For files that include menu.h. */
+#ifdef MENU_H
+
+/* The pointer came here, or the click did: a resting pointer leaves the cursor to the pad. */
+static inline int host_deck_arrives(void) { return host_pointer()->moved || (host_pointer()->pressed & HOST_POINTER_LEFT) != 0; }
+
+static inline int host_deck_on(const MenuWidget *m) { return host_pointer_in(m->def.x, m->def.y, m->def.w, m->def.h); }
+
+/* A copy of the pad with `button` pressed in this frame. */
+static inline PadState *host_deck_press(const PadState *pad, unsigned int button)
+{
+    static PadState with_mouse;
+    PadState copy = *pad;
+
+    copy.b.trig |= button;
+    with_mouse = copy;
+    return &with_mouse;
+}
+
+/* menu_update with a pad of its own; menu_mouse leaves such a window alone */
+static inline int host_deck_update(MenuWidget *m, PadState *pad)
+{
+    int r;
+
+    m->pad = pad;
+    r = menu_update(m);
+    m->pad = 0;
+    return r;
+}
+
+/* menu_update, with a left click beside the window as its cancel button. */
+static inline int host_deck_menu(MenuWidget *m)
+{
+    if (m->state != 3 || !host_pointer()->active || host_deck_on(m) || !host_pointer_take(HOST_POINTER_LEFT))
+        return menu_update(m);
+    return host_deck_update(m, host_deck_press(pad_get(), region_pick_value(1)));
+}
+
+/* The action menu of a card (dk_action_draw_items): the first two of its seven items stand beside the picture of the card, and there is a
+   rule after the second and the fifth. Without a card the first two are missing. Resting on an item selects it. */
+static inline int host_deck_action_menu(MenuWidget *m, int no_card)
+{
+    int first = no_card ? 2 : 0, x = m->def.x + m->def.pad_l + 4, y = menu_cursor_y(&m->menu, &m->def) + 1, i;
+
+    for (i = 0; m->state == 3 && i < m->count; i++) {
+        int dx = i + first < 2 ? 0x1D : 0;
+
+        if (host_pointer_in(x + dx, y, m->item_w - dx, m->item_h)) {
+            host_pointer_hint(m->disabled >> i & 1 ? HOST_HINT_REFUSED : HOST_HINT_CLICKABLE);
+            if (host_deck_arrives() && m->cursor != i) {
+                m->cursor = i;
+                if (!(host_pointer()->pressed & HOST_POINTER_LEFT))
+                    se_play(0x6212);
+            }
+            if (!host_pointer_take(HOST_POINTER_LEFT))
+                break;
+            return host_deck_update(m, host_deck_press(pad_get(), region_pick_value(0)));
+        }
+        y += m->item_h + (i + first == 1 || i + first == 4 ? 4 : 0);
+    }
+    return host_deck_menu(m);
+}
+
+/* The layout picker (dk_draw_layouts): resting on a layout shows it, as the d-pad does, a click keeps it, and a click beside the window
+   brings the former layout back. Returns the pad for the game's own code. */
+static inline PadState *host_deck_layouts(MenuWidget *m, PadState *pad, void (*show)(int mode))
+{
+    int x = m->def.x + m->def.pad_l + 4, y = menu_cursor_y(&m->menu, &m->def) + 1;
+    int at = m->state == 3 ? host_pointer_grid(x - 2, y - 2, 36, 20, 4, 2) : -1;
+
+    if (at < 0) {
+        if (m->state == 3 && host_pointer()->active && !host_deck_on(m) && host_pointer_take(HOST_POINTER_LEFT))
+            return host_deck_press(pad, region_pick_value(1));
+        return pad;
+    }
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    if (host_deck_arrives() && m->cursor != at) {
+        m->cursor = at;
+        show(at);
+        if (!(host_pointer()->pressed & HOST_POINTER_LEFT))
+            se_play(0x6212);
+    }
+    return host_pointer_take(HOST_POINTER_LEFT) ? host_deck_press(pad, region_pick_value(0)) : pad;
+}
+
+/* The sort menu is two windows, the keys and beside them the direction: the one under the pointer gets the focus (0 or 1), as with the
+   d-pad. Returns the focus. */
+static inline int host_deck_sort_focus(MenuWidget *keys, MenuWidget *dirs, int focus)
+{
+    int to = focus;
+
+    if (dirs->state == 2)
+        menu_update(dirs);             /* it opens now and not with the focus, so that the first click on it counts */
+    if (host_deck_arrives() && keys->state == 3 && host_deck_on(keys))
+        to = 0;
+    else if (host_deck_arrives() && dirs->state == 3 && host_deck_on(dirs))
+        to = 1;
+    if (to != focus) {
+        keys->no_cancel = to == 0;
+        dirs->no_cancel = to == 1;
+    }
+    return to;
+}
+
+/* The values of a filter (dk_draw_fmenu_values), `n` of them, with OK below as page 15: resting moves the cursor, a click is the accept
+   button, a click beside the window the cancel button. Returns the pad for the game's own code. */
+static inline PadState *host_deck_values(MenuWidget *m, int n, int *col, int *page, PadState *pad)
+{
+    MenuItemDef *d = &m->def;
+    int x = d->x + d->pad_l + 4, y = menu_cursor_y(&m->menu, d) + 1, cols = m->count, at, to_col = *col, to_page;
+
+    if (!menu_item_is_open(&m->menu, d) || !host_pointer()->active)
+        return pad;                    /* nothing calls menu_update here, so the state of the window does not tell */
+    at = host_pointer_grid(x, y, m->item_w, m->item_h, cols, (n + cols - 1) / cols);
+    if (host_pointer_in(x + (d->x + d->w - x - d->pad_r - 5 - 0x3C) / 2, d->y + d->h - d->pad_b - 5 - 0x18, 0x3C, 0x18)) {
+        to_page = 0xF;
+    } else if (at >= 0 && at < n) {
+        to_page = at / cols;
+        to_col = at % cols;
+    } else {
+        return !host_deck_on(m) && host_pointer_take(HOST_POINTER_LEFT) ? host_deck_press(pad, region_pick_value(1)) : pad;
+    }
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    if (host_deck_arrives() && (to_page != *page || to_col != *col)) {
+        *page = to_page;
+        *col = to_col;
+        if (!(host_pointer()->pressed & HOST_POINTER_LEFT))
+            se_play(0x6212);
+    }
+    return host_pointer_take(HOST_POINTER_LEFT) ? host_deck_press(pad, region_pick_value(0)) : pad;
+}
+
+/* The window of the word search (dk_draw_word_win), `words` being the list of the last words or null. `step` is 0 for the window and 1 for
+   that list, `focus` 0 for the field and 2 for OK. Resting brings the focus there, a click is the accept button, and a click beside both
+   the cancel button of the window. Returns the pad for the game's own code. */
+static inline PadState *host_deck_word(MenuWidget *m, MenuWidget *words, int *step, int *focus, PadState *pad)
+{
+    int x, y, field, ok, leave = 0;
+
+    if (words != 0 && words->state == 2)
+        menu_update(words);            /* it opens now and not with the focus, so that the first click on a word counts */
+    if (!menu_item_is_open(&m->menu, &m->def) || !host_pointer()->active)
+        return pad;
+    x = m->def.x + m->def.pad_l + 4;
+    y = menu_cursor_y(&m->menu, &m->def) + 1;
+    field = host_pointer_in(x, y + 5, 0xC8, 0x11);
+    ok = host_pointer_in(x + 0xD6, y, 0x3C, 0x18);
+    if (field || ok) {
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+        if (host_deck_arrives() && (*step == 1 || *focus != (ok ? 2 : 0))) {
+            leave = 1;
+            *focus = ok ? 2 : 0;
+            if (!(host_pointer()->pressed & HOST_POINTER_LEFT))
+                se_play(0x6212);
+        }
+        if (host_pointer_take(HOST_POINTER_LEFT))
+            pad = host_deck_press(pad, region_pick_value(0));
+    } else if (words != 0 && host_deck_on(words)) {
+        if (host_deck_arrives() && *step == 0) {
+            *step = 1;                 /* menu_update does the rest */
+            *focus = 0;
+            words->cursor = 0;
+            words->no_cancel = 1;
+        }
+    } else if (!host_deck_on(m) && host_pointer_take(HOST_POINTER_LEFT)) {
+        leave = 1;
+        pad = host_deck_press(pad, region_pick_value(1));
+    }
+    if (leave && *step == 1) {
+        *step = 0;
+        words->cancelled = words->accepted = 0;
+        words->no_cancel = 0;
+        words->cursor = words->count;
+    }
+    return pad;
+}
+#endif
+
 /* ---- src/libdeck ---- */
 #ifdef LIBDECK_H
 

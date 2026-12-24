@@ -47,6 +47,10 @@ void dk_fmenu_open_values(unsigned short f);
 int font_measure_text(unsigned short *text);
 int card_get_flag31(int id);
 
+#ifndef __MWERKS__
+#include "host_pointer_deck.h"
+#endif
+
 /* opens the sort menu on the pane with the cursor */
 void dk_sort_menu_open(void)
 {
@@ -147,9 +151,16 @@ void dk_sort_menu_update(PadState *pad)
     switch (dk_sort_menu->step) {
     case 0:
         dk_sort_menu_place();
+#ifndef __MWERKS__
+        dk_sort_menu->focus = host_deck_sort_focus(dk_sort_menu->keys, dk_sort_menu->dirs, dk_sort_menu->focus);
+#endif
         switch (dk_sort_menu->focus) {
         case 0:
+#ifndef __MWERKS__
+            r = host_deck_menu(dk_sort_menu->keys);
+#else
             r = menu_update(dk_sort_menu->keys);
+#endif
             if (pad->b.trig & 0x20) {
                 dk_sort_menu->keys->no_cancel = 0;
                 dk_sort_menu->dirs->no_cancel = 1;
@@ -162,7 +173,11 @@ void dk_sort_menu_update(PadState *pad)
             }
             break;
         case 1:
+#ifndef __MWERKS__
+            r = host_deck_menu(dk_sort_menu->dirs);
+#else
             r = menu_update(dk_sort_menu->dirs);
+#endif
             if (pad->b.trig & 0x80) {
                 dk_sort_menu->dirs->no_cancel = 0;
                 dk_sort_menu->keys->no_cancel = 1;
@@ -360,7 +375,11 @@ void dk_fmenu_update(PadState *pad)
 
     switch (dk_fmenu->step) {
     case 0:
+#ifndef __MWERKS__
+        r = host_deck_menu(dk_fmenu->kinds);
+#else
         r = menu_update(dk_fmenu->kinds);
+#endif
         if (r == -1)
             break;
         if (r == -2) {
@@ -407,6 +426,15 @@ void dk_fmenu_values(PadState *pad)
 
     switch (dk_fmenu->sub) {
     case 0:
+#ifndef __MWERKS__
+        {
+            int col = dk_fmenu->col, page = dk_fmenu->page;
+
+            pad = host_deck_values(m, def->last - def->first + (dk_fmenu->alt || f != 7), &col, &page, pad);
+            dk_fmenu->col = col;
+            dk_fmenu->page = page;
+        }
+#endif
         if (pad->b.trig & region_pick_value(0)) {
             if (dk_fmenu->page == 0xF) {
                 menu_set_cursor(dk_fmenu->vals, 0);

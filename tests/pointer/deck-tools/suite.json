@@ -1,0 +1,274 @@
+{
+  "game": true,
+  "sources": [
+    "src/libdeck/dk_action.c",
+    "src/libdeck/dk_draw.c",
+    "src/libdeck/dk_filter.c",
+    "src/libdeck/dk_fmenu.c",
+    "src/libdeck/dk_help.c",
+    "src/libdeck/dk_help_ui.c",
+    "src/libdeck/dk_input.c",
+    "src/libdeck/dk_lists.c",
+    "src/libdeck/dk_mode.c",
+    "src/libdeck/dk_move.c",
+    "src/libdeck/dk_pane.c",
+    "src/libdeck/dk_panes.c",
+    "src/libdeck/dk_scene.c",
+    "src/libdeck/dk_sortmenu.c",
+    "src/libdeck/dk_word.c",
+    "src/BOOT/menu.c",
+    "src/BOOT/menu_draw.c",
+    "src/BOOT/menu_widget.c",
+    "platform/pc/pointer.c"
+  ],
+  "tests": [
+    "test_deck_tools.c",
+    "game.c"
+  ],
+  "quiet": [
+    "dl_*",
+    "font_*",
+    "draw_*",
+    "gim_*",
+    "gfx_*",
+    "ehf_*",
+    "fade_*",
+    "dk_draw_*"
+  ],
+  "mutants": [
+    {
+      "name": "the rules of the action menu are forgotten",
+      "file": "include/host_pointer_deck.h",
+      "replace": "(i + first == 1 || i + first == 4 ? 4 : 0)",
+      "with": "0"
+    },
+    {
+      "name": "the items beside the picture are as wide as the others",
+      "file": "include/host_pointer_deck.h",
+      "replace": "int dx = i + first < 2 ? 0x1D : 0;",
+      "with": "int dx = 0;"
+    },
+    {
+      "name": "the menu without a card has the items of one with a card",
+      "file": "src/libdeck/dk_action.c",
+      "replace": "dk_action->menu, dk_action->no_ent)",
+      "with": "dk_action->menu, 0)"
+    },
+    {
+      "name": "a disabled action looks free",
+      "file": "include/host_pointer_deck.h",
+      "replace": "m->disabled >> i & 1 ? HOST_HINT_REFUSED : HOST_HINT_CLICKABLE",
+      "with": "HOST_HINT_CLICKABLE"
+    },
+    {
+      "name": "no click in the action menu",
+      "file": "include/host_pointer_deck.h",
+      "replace": "            if (!host_pointer_take(HOST_POINTER_LEFT))\n                break;",
+      "with": "            if (1)\n                break;"
+    },
+    {
+      "name": "a click beside a menu does nothing",
+      "file": "include/host_pointer_deck.h",
+      "replace": "return host_deck_update(m, host_deck_press(pad_get(), region_pick_value(1)));",
+      "with": "return menu_update(m);"
+    },
+    {
+      "name": "a click on a menu's own frame closes it",
+      "file": "include/host_pointer_deck.h",
+      "replace": "!host_pointer()->active || host_deck_on(m) || !host",
+      "with": "!host_pointer()->active || !host"
+    },
+    {
+      "name": "the layout is not shown",
+      "file": "include/host_pointer_deck.h",
+      "replace": "        show(at);\n",
+      "with": "        if (at == 99)\n            show(at);\n"
+    },
+    {
+      "name": "a click on a layout keeps nothing",
+      "file": "include/host_pointer_deck.h",
+      "replace": "            se_play(0x6212);\n    }\n    return host_pointer_take(HOST_POINTER_LEFT) ? host_deck_press(pad, region_pick_value(0)) : pad;\n}\n\n/* The sort",
+      "with": "            se_play(0x6212);\n    }\n    return pad;\n}\n\n/* The sort"
+    },
+    {
+      "name": "a click beside the layouts keeps the new one",
+      "file": "include/host_pointer_deck.h",
+      "replace": "            return host_deck_press(pad, region_pick_value(1));\n        return pad;",
+      "with": "            return pad;\n        return pad;"
+    },
+    {
+      "name": "the direction gets no focus",
+      "file": "include/host_pointer_deck.h",
+      "replace": "dirs->state == 3 && host_deck_on(dirs)",
+      "with": "0"
+    },
+    {
+      "name": "the keys get the focus back never",
+      "file": "include/host_pointer_deck.h",
+      "replace": "keys->state == 3 && host_deck_on(keys)",
+      "with": "0"
+    },
+    {
+      "name": "the direction opens with the focus",
+      "file": "include/host_pointer_deck.h",
+      "replace": "    if (dirs->state == 2)\n        menu_update(dirs); ",
+      "with": "    if (0)\n        menu_update(dirs); "
+    },
+    {
+      "name": "the focus is not drawn",
+      "file": "include/host_pointer_deck.h",
+      "replace": "        keys->no_cancel = to == 0;\n        dirs->no_cancel = to == 1;\n",
+      "with": "        ;\n"
+    },
+    {
+      "name": "a value that is not there",
+      "file": "include/host_pointer_deck.h",
+      "replace": "at >= 0 && at < n)",
+      "with": "at >= 0)"
+    },
+    {
+      "name": "the alternate pictures count without one",
+      "file": "src/libdeck/dk_sortmenu.c",
+      "replace": "(dk_fmenu->alt || f != 7)",
+      "with": "1"
+    },
+    {
+      "name": "OK is somewhere else",
+      "file": "include/host_pointer_deck.h",
+      "replace": "- 5 - 0x3C) / 2",
+      "with": "- 5) / 2"
+    },
+    {
+      "name": "the click ticks the value of the cursor",
+      "file": "include/host_pointer_deck.h",
+      "replace": "        *page = to_page;\n        *col = to_col;\n",
+      "with": "        ;\n"
+    },
+    {
+      "name": "a click beside the values does nothing",
+      "file": "include/host_pointer_deck.h",
+      "replace": "return !host_deck_on(m) && host_pointer_take(HOST_POINTER_LEFT) ? host_deck_press(pad, region_pick_value(1)) : pad;",
+      "with": "return pad;"
+    },
+    {
+      "name": "a resting pointer holds the value",
+      "file": "include/host_pointer_deck.h",
+      "replace": "    if (host_deck_arrives() && (to_page",
+      "with": "    if ((to_page"
+    },
+    {
+      "name": "the field and OK swapped",
+      "file": "include/host_pointer_deck.h",
+      "replace": "            *focus = ok ? 2 : 0;",
+      "with": "            *focus = ok ? 0 : 2;"
+    },
+    {
+      "name": "no click in the search",
+      "file": "include/host_pointer_deck.h",
+      "replace": "            pad = host_deck_press(pad, region_pick_value(0));",
+      "with": "            pad = host_deck_press(pad, 0);"
+    },
+    {
+      "name": "the last words open with the focus",
+      "file": "include/host_pointer_deck.h",
+      "replace": "    if (words != 0 && words->state == 2)",
+      "with": "    if (0)"
+    },
+    {
+      "name": "the last words get no focus",
+      "file": "include/host_pointer_deck.h",
+      "replace": "            *step = 1;         ",
+      "with": "            ;         "
+    },
+    {
+      "name": "the last words keep their cursor",
+      "file": "include/host_pointer_deck.h",
+      "replace": "        words->cursor = words->count;\n",
+      "with": ""
+    },
+    {
+      "name": "a click beside the words closes only them",
+      "file": "include/host_pointer_deck.h",
+      "replace": "        leave = 1;\n        pad = host",
+      "with": "        pad = host"
+    },
+    {
+      "name": "a click beside the search does nothing",
+      "file": "include/host_pointer_deck.h",
+      "replace": "        pad = host_deck_press(pad, region_pick_value(1));\n    }\n    if (leave",
+      "with": "        ;\n    }\n    if (leave"
+    },
+    {
+      "name": "a click presses nothing",
+      "file": "include/host_pointer_deck.h",
+      "replace": "    copy.b.trig |= button;\n",
+      "with": "    copy.b.trig |= button & 0;\n"
+    },
+    {
+      "name": "resting on a page loads it",
+      "file": "src/libdeck/dk_help_ui.c",
+      "replace": "    p->no_move = over &&",
+      "with": "    p->no_move = 0 && over &&"
+    },
+    {
+      "name": "the pages move behind the topics",
+      "file": "src/libdeck/dk_help_ui.c",
+      "replace": "int over = p->active && host",
+      "with": "int over = host"
+    },
+    {
+      "name": "the wheel is not taken from the text",
+      "file": "src/libdeck/dk_help_ui.c",
+      "replace": "        host_pointer_take(HOST_POINTER_WHEEL);\n        to =",
+      "with": "        to ="
+    },
+    {
+      "name": "the wheel goes past the last page",
+      "file": "src/libdeck/dk_help_ui.c",
+      "replace": "to >= p->n ? p->n - 1 : to;",
+      "with": "to;"
+    },
+    {
+      "name": "no click on a topic",
+      "file": "src/libdeck/dk_help_ui.c",
+      "replace": "        if (host_pointer_take(HOST_POINTER_LEFT))\n            with_mouse.b.trig |= region_pick_value(0);\n        break;",
+      "with": "        break;"
+    },
+    {
+      "name": "the scrolled rows are forgotten",
+      "file": "src/libdeck/dk_help_ui.c",
+      "replace": "y = top + p->scroll; i",
+      "with": "y = top; i"
+    },
+    {
+      "name": "the text does not scroll",
+      "file": "src/libdeck/dk_help_ui.c",
+      "replace": "        t->scroll += wheel * 32;",
+      "with": "        ;"
+    },
+    {
+      "name": "the bar is let go beside it",
+      "file": "src/libdeck/dk_help_ui.c",
+      "replace": "    if (!(mouse->held & HOST_POINTER_LEFT))\n        drag = 0;",
+      "with": "    if (!(mouse->held & HOST_POINTER_LEFT) || mouse->x < 458)\n        drag = 0;"
+    },
+    {
+      "name": "the caption of the topics while they are open",
+      "file": "src/libdeck/dk_help_ui.c",
+      "replace": "    if (!no_select)\n        host_pointer_zone",
+      "with": "    if (1)\n        host_pointer_zone"
+    },
+    {
+      "name": "the captions swapped",
+      "file": "src/libdeck/dk_help.c",
+      "replace": "at == 2 ? 8 : 0x1000",
+      "with": "at == 2 ? 0x1000 : 8"
+    },
+    {
+      "name": "a click beside the topics does nothing",
+      "file": "src/libdeck/dk_help.c",
+      "replace": "        return region_pick_value(1);\n    }\n    return 0;",
+      "with": "        return 0;\n    }\n    return 0;"
+    }
+  ]
+}

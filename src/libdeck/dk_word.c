@@ -90,6 +90,10 @@ void dk_word_open(void)
     dk_state = 5;
 }
 
+#ifndef __MWERKS__
+#include "host_pointer_deck.h"
+#endif
+
 /* scene state 5 */
 void dk_word_update(PadState *pad)
 {
@@ -98,6 +102,15 @@ void dk_word_update(PadState *pad)
     int c;
     int r;
 
+#ifndef __MWERKS__
+    if (dk_word->step < 2) {
+        int step = dk_word->step, focus = dk_word->focus;
+
+        pad = host_deck_word(m, hist, &step, &focus, pad);
+        dk_word->step = step;
+        dk_word->focus = focus;
+    }
+#endif
     switch (dk_word->step) {
     case 0:
         if (pad->b.trig & region_pick_value(0)) {
