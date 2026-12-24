@@ -27,6 +27,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../../include/host_pointer.h"
+#ifndef HOST_NO_POINTER_IMAGE
+#include "cursor.h"
+#endif
 
 int dprintf(int fd, const char *fmt, ...);
 
@@ -201,8 +204,13 @@ static void text_key(XKeyEvent *e)
     text_title();
 }
 
+static int pointer_x, pointer_y, pointer_in;   /* where the pointer image is drawn, in pixels of the window */
+
 static void pointer_at(int x, int y)
 {
+    pointer_x = x;
+    pointer_y = y;
+    pointer_in = 1;
     /* the same size as host_present, also before the window manager has told us one */
     host_pointer_post_move(x, y, win_w > 0 ? win_w : 480 * scale, win_h > 0 ? win_h : 272 * scale);
 }
@@ -232,12 +240,51 @@ static int pointer_event(const XEvent *ev)
         return 1;
     case LeaveNotify:
         /* other modes: a grab begins or ends (a window manager's shortcut, a menu) while the mouse stays where it is */
-        if (ev->xcrossing.mode == NotifyNormal)
+        if (ev->xcrossing.mode == NotifyNormal) {
+            pointer_in = 0;
             host_pointer_post_leave();
+        }
         return 1;
     }
     return 0;
 }
+
+#ifndef HOST_NO_POINTER_IMAGE
+/* X has no color cursor without another library: the system's one is hidden and host_present draws the image (draw_pointer). The system
+   arrow comes back when there is no image. While the pad is in use there is no pointer at all. */
+static HostCursor pointer_image;
+
+static void follow_pointer(void)
+{
+    static int tried, hidden;
+    static Cursor nothing;
+    const char *e;
+    int hide;
+
+    if (!tried) {
+        static const char empty[1];
+        Pixmap dot = XCreateBitmapFromData(dpy, win, empty, 1, 1);
+        XColor black;
+
+        tried = 1;
+        if ((e = getenv("TAGFORCE_MOUSE")) && !strcmp(e, "0"))
+            tried = -1;                /* no mouse: the arrow of the system stays */
+        else
+            host_cursor_chosen(&pointer_image);
+        memset(&black, 0, sizeof black);
+        nothing = XCreatePixmapCursor(dpy, dot, dot, &black, &black, 0, 0);
+        XFreePixmap(dpy, dot);
+    }
+    hide = tried > 0 && (pointer_image.size || host_pointer_shown() < 0);
+    if (hide != hidden) {
+        if (hide)
+            XDefineCursor(dpy, win, nothing);
+        else
+            XUndefineCursor(dpy, win);
+        hidden = hide;
+    }
+}
+#endif
 
 void host_pump(void)
 {
@@ -262,6 +309,9 @@ void host_pump(void)
         else if (ev.type == ClientMessage && (Atom)ev.xclient.data.l[0] == wm_delete)
             _Exit(0);   /* not exit(): the game's newlib defines exit/_exit, and its _exit is the PSP's (SIGILL) */
     }
+#ifndef HOST_NO_POINTER_IMAGE
+    follow_pointer();
+#endif
 }
 
 #endif
@@ -317,22 +367,14 @@ void host_text_bitmap(const char *s, unsigned char *rgba, int w, int h);   /* fo
 
 enum { OW = 480, OH = 40, OTOP = 116 };
 
-static void text_overlay(int x, int y, int w, int h)
+enum { SHOWN_W = OW, SHOWN_H = 128 };   /* the largest picture for show_pixels */
+
+/* copies w x h pixels (R G B A, SHOWN_W x SHOWN_H at most) to the rectangle of the window from (x0, y0) to (x1, y1), GL coordinates */
+static void show_pixels(const unsigned char *pixels, int w, int h, int x0, int y0, int x1, int y1)
 {
     static GLuint tex, fbo;
-    static unsigned char buf[OW * OH * 4];
-    char line[160];
     GLint read, bound, unit, row, pbo, align;
-    int i;
 
-    snprintf(line, sizeof line, "Name: %s_      (Enter = OK, Esc = cancel)", text);
-    host_text_bitmap(line, buf, OW, OH);
-    for (i = 0; i < OW * OH; i++) {   /* white text over an opaque dark bar (a blit does not blend) */
-        unsigned char *p = buf + i * 4;
-        int a = p[3], bg = 40;
-        p[0] = p[1] = p[2] = (unsigned char)(bg + (255 - bg) * a / 255);
-        p[3] = 255;
-    }
     /* ge.c keeps its own texture/unpack state: save it and put it back */
     glGetIntegerv(GL_ACTIVE_TEXTURE, &unit);
     glActiveTexture(GL_TEXTURE0);
@@ -346,17 +388,16 @@ static void text_overlay(int x, int y, int w, int h)
     if (!tex) {
         glGenTextures(1, &tex);
         glBindTexture(GL_TEXTURE_2D, tex);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, OW, OH, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, SHOWN_W, SHOWN_H, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
         glGenFramebuffers(1, &fbo);
         glBindFramebuffer(GL_READ_FRAMEBUFFER, fbo);
         glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, 0);
     }
     glBindTexture(GL_TEXTURE_2D, tex);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, OW, OH, GL_RGBA, GL_UNSIGNED_BYTE, buf);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
     glBindFramebuffer(GL_READ_FRAMEBUFFER, fbo);
-    glBlitFramebuffer(0, 0, OW, OH, x, y + h - OTOP * h / 272, x + w, y + h - (OTOP + OH) * h / 272,
-                      GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    glBlitFramebuffer(0, 0, w, h, x0, y0, x1, y1, GL_COLOR_BUFFER_BIT, GL_LINEAR);
     glBindFramebuffer(GL_READ_FRAMEBUFFER, (GLuint)read);
     glBindTexture(GL_TEXTURE_2D, (GLuint)bound);
     glActiveTexture((GLenum)unit);
@@ -364,6 +405,64 @@ static void text_overlay(int x, int y, int w, int h)
     glPixelStorei(GL_UNPACK_ALIGNMENT, align);
     glBindBuffer(GL_PIXEL_UNPACK_BUFFER, (GLuint)pbo);
 }
+
+static void text_overlay(int x, int y, int w, int h)
+{
+    static unsigned char buf[OW * OH * 4];
+    char line[160];
+    int i;
+
+    snprintf(line, sizeof line, "Name: %s_      (Enter = OK, Esc = cancel)", text);
+    host_text_bitmap(line, buf, OW, OH);
+    for (i = 0; i < OW * OH; i++) {   /* white text over an opaque dark bar (a blit does not blend) */
+        unsigned char *p = buf + i * 4;
+        int a = p[3], bg = 40;
+        p[0] = p[1] = p[2] = (unsigned char)(bg + (255 - bg) * a / 255);
+        p[3] = 255;
+    }
+    show_pixels(buf, OW, OH, x, y + h - OTOP * h / 272, x + w, y + h - (OTOP + OH) * h / 272);
+}
+
+#if !defined HOST_SDL_VIDEO && !defined HOST_NO_POINTER_IMAGE
+/* the pointer image over the finished picture of a window of ww x wh pixels: read, mixed here and written back, without a shader */
+static void draw_pointer(int ww, int wh)
+{
+    static unsigned char buf[SHOWN_H * SHOWN_H * 4];
+    int hint = host_pointer_shown(), size = pointer_image.size, left = pointer_x - pointer_image.hot_x, top = pointer_y - pointer_image.hot_y;
+    int x0 = left > 0 ? left : 0, y0 = top > 0 ? top : 0, x1 = left + size < ww ? left + size : ww, y1 = top + size < wh ? top + size : wh;
+    int w = x1 - x0, h = y1 - y0, x, y, k;
+    const unsigned char *image;
+    GLint read, pbo, row, align;
+
+    if (!size || size > SHOWN_H || !pointer_in || hint < 0 || w <= 0 || h <= 0)
+        return;
+    image = pointer_image.image[hint < HOST_CURSOR_STATES ? hint : 0];
+    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &read);
+    glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &pbo);
+    glGetIntegerv(GL_PACK_ROW_LENGTH, &row);
+    glGetIntegerv(GL_PACK_ALIGNMENT, &align);
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+    glPixelStorei(GL_PACK_ROW_LENGTH, 0);
+    glPixelStorei(GL_PACK_ALIGNMENT, 4);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    glReadPixels(x0, wh - y1, w, h, GL_RGBA, GL_UNSIGNED_BYTE, buf);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, (GLuint)read);
+    glPixelStorei(GL_PACK_ROW_LENGTH, row);
+    glPixelStorei(GL_PACK_ALIGNMENT, align);
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, (GLuint)pbo);
+    for (y = 0; y < h; y++) {          /* GL's rows go up */
+        for (x = 0; x < w; x++) {
+            const unsigned char *from = image + 4 * (x0 - left + x + (y1 - 1 - y - top) * size);
+            unsigned char *to = buf + 4 * (x + y * w);
+
+            for (k = 0; k < 3; k++)
+                to[k] = (unsigned char)((from[k] * from[3] + to[k] * (255 - from[3]) + 127) / 255);
+            to[3] = 255;
+        }
+    }
+    show_pixels(buf, w, h, x0, wh - y1, x1, wh - y0);
+}
+#endif
 
 extern int ge_rs;   /* ge.c: render scale of the FBOs */
 
@@ -389,6 +488,9 @@ void host_present(void)
                           w != 480 * ge_rs || h != 272 * ge_rs ? GL_LINEAR : GL_NEAREST);
         if (text_on)
             text_overlay(x, y, w, h);
+#if !defined HOST_SDL_VIDEO && !defined HOST_NO_POINTER_IMAGE
+        draw_pointer(ww, wh);
+#endif
         if (sc)
             glEnable(GL_SCISSOR_TEST);
     }
