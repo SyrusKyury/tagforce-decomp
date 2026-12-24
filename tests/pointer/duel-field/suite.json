@@ -1,0 +1,182 @@
+{
+  "game": true,
+  "sources": [
+    "src/libduel_draw/dd_scene_mode.c",
+    "src/libduel_draw/dd_field_browse.c",
+    "src/libduel_draw/dd_field_cursor.c",
+    "src/libduel_draw/dd_action_menu.c",
+    "src/libduel_draw/dd_slot.c",
+    "platform/pc/pointer.c",
+    "platform/pc/pointer_duel.c"
+  ],
+  "tests": [
+    "test_duel_field.c",
+    "game.c"
+  ],
+  "quiet": [
+    "dl_*",
+    "draw_*",
+    "gim_*",
+    "font_*",
+    "gfx_*",
+    "fade_*"
+  ],
+  "mutants": [
+    {
+      "name": "the field counts while it is hidden",
+      "file": "src/libduel_draw/dd_scene_mode.c",
+      "replace": "mouse_field = !dd_scene_flags(8, -1) && ",
+      "with": "mouse_field = "
+    },
+    {
+      "name": "the warning about the camera comes in every frame",
+      "file": "src/libduel_draw/dd_scene_mode.c",
+      "replace": "if (!warned++)",
+      "with": "if (!warned)"
+    },
+    {
+      "name": "a bad camera is used",
+      "file": "src/libduel_draw/dd_scene_mode.c",
+      "replace": "        mouse_field = 0;\n",
+      "with": "        mouse_field = 1;\n"
+    },
+    {
+      "name": "the matrices are multiplied the other way round",
+      "file": "src/libduel_draw/dd_scene_mode.c",
+      "replace": "mat4_mul(mouse_mvp, view, proj);",
+      "with": "mat4_mul(mouse_mvp, proj, view);"
+    },
+    {
+      "name": "replays take the mouse",
+      "file": "src/libduel_draw/dd_scene_mode.c",
+      "replace": "|| dd_no_input != 0)\n        return 0;",
+      "with": ")\n        return 0;"
+    },
+    {
+      "name": "no clicks in a replay forgotten",
+      "file": "src/libduel_draw/dd_scene_mode.c",
+      "replace": "    if (dd_no_input != 0)\n        return pad;\n    host",
+      "with": "    if (0)\n        return pad;\n    host"
+    },
+    {
+      "name": "the raised card loses its place",
+      "file": "src/libduel_draw/dd_scene_mode.c",
+      "replace": "cur.idx == i) {\n                        /*",
+      "with": "cur.idx == -9) {\n                        /*"
+    },
+    {
+      "name": "the raised card keeps the wrong place",
+      "file": "src/libduel_draw/dd_scene_mode.c",
+      "replace": "pos.y -= player == 0 ? 15.0f : 10.0f;",
+      "with": "pos.y += 15.0f;"
+    },
+    {
+      "name": "cards that lie across are upright",
+      "file": "src/libduel_draw/dd_scene_mode.c",
+      "replace": "o = zone < DD_ZONE_HAND ? dd_cobj_at(player, zone, 0) : 0;",
+      "with": "o = 0;"
+    },
+    {
+      "name": "an empty pile has the index -1",
+      "file": "src/libduel_draw/dd_scene_mode.c",
+      "replace": "            if (i < 0)\n                i = 0;\n            o =",
+      "with": "            o ="
+    },
+    {
+      "name": "the second hand is left out",
+      "file": "src/libduel_draw/dd_scene_mode.c",
+      "replace": "if (zone == DD_ZONE_HAND) {\n                int count = dd_zone_count(player, zone);",
+      "with": "if (zone == DD_ZONE_HAND) {\n                int count = player ? 0 : dd_zone_count(player, zone);"
+    },
+    {
+      "name": "a hand is one place",
+      "file": "src/libduel_draw/dd_scene_mode.c",
+      "replace": "a.zone != DD_ZONE_HAND || a.idx == b.idx",
+      "with": "1"
+    },
+    {
+      "name": "a hidden card looks clickable",
+      "file": "src/libduel_draw/dd_scene_mode.c",
+      "replace": "!= 0 || dd_loc_visible(at))",
+      "with": "!= 0 || 1)"
+    },
+    {
+      "name": "a card to look at does not look clickable",
+      "file": "src/libduel_draw/dd_scene_mode.c",
+      "replace": "!= 0 || dd_loc_visible(at))",
+      "with": "!= 0)"
+    },
+    {
+      "name": "a resting pointer takes the cursor from the pad",
+      "file": "src/libduel_draw/dd_scene_mode.c",
+      "replace": "if (host_pointer()->moved && !dd_cursor.locked",
+      "with": "if (!dd_cursor.locked"
+    },
+    {
+      "name": "a locked cursor moves",
+      "file": "src/libduel_draw/dd_scene_mode.c",
+      "replace": "moved && !dd_cursor.locked && !mouse_same",
+      "with": "moved && !mouse_same"
+    },
+    {
+      "name": "the cursor moves in silence",
+      "file": "src/libduel_draw/dd_scene_mode.c",
+      "replace": "        dd_cursor_set(at.player, at.zone, at.idx, 0);\n        se_play(0x6212);",
+      "with": "        dd_cursor_set(at.player, at.zone, at.idx, 0);"
+    },
+    {
+      "name": "the turn of the other player is not shown",
+      "file": "src/libduel_draw/dd_scene_mode.c",
+      "replace": "if (dd_08806BC4() == 1)",
+      "with": "if (0)"
+    },
+    {
+      "name": "the right button cancels in mode 3",
+      "file": "src/libduel_draw/dd_scene_mode.c",
+      "replace": "right && mode >= 4",
+      "with": "right && mode >= 3"
+    },
+    {
+      "name": "the right button does not cancel in mode 10",
+      "file": "src/libduel_draw/dd_scene_mode.c",
+      "replace": "mode <= 10) {\n        with",
+      "with": "mode < 10) {\n        with"
+    },
+    {
+      "name": "the right button cancels the phase",
+      "file": "src/libduel_draw/dd_scene_mode.c",
+      "replace": "with_mouse[1] |= 0x1000;",
+      "with": "with_mouse[2] |= region_pick_value(1), *armed = 1;"
+    },
+    {
+      "name": "a click beside the field accepts",
+      "file": "src/libduel_draw/dd_scene_mode.c",
+      "replace": "else if (here)\n",
+      "with": "else\n"
+    },
+    {
+      "name": "the wheel turns the other way",
+      "file": "src/libduel_draw/dd_scene_mode.c",
+      "replace": "dd_info_scroll(-wheel * 0x400)",
+      "with": "dd_info_scroll(wheel * 0x400)"
+    },
+    {
+      "name": "the wheel scrolls in every mode",
+      "file": "src/libduel_draw/dd_scene_mode.c",
+      "replace": "(s->mode == 1 || s->mode == 7 || host_pointer_in(0, 0, 148, 272))",
+      "with": "1"
+    },
+    {
+      "name": "the wheel does not scroll over the text",
+      "file": "src/libduel_draw/dd_scene_mode.c",
+      "replace": "|| host_pointer_in(0, 0, 148, 272)",
+      "with": ""
+    },
+    {
+      "name": "no mouse while looking at the field",
+      "file": "src/libduel_draw/dd_field_browse.c",
+      "replace": "        dd_mouse_hover();\n",
+      "with": ""
+    }
+  ]
+}
