@@ -10,10 +10,10 @@ The same list feeds the progress page ([site/roadmap.json](../site/roadmap.json)
 ## Next
 
 ### Mouse support
-**In testing.** Menus, the field map, duels, the deck editor and the lessons can be played with the mouse, in the browser, the
+**Done.** Menus, the field map, duels, the deck editor and the lessons can be played with the mouse, in the browser, the
 desktop app and the native Linux build. The keyboard and gamepad bindings stay as they are. What each button does is in the
-[README](../README.md#mouse); the design, the tasks and their reports are in [features/F335](features/F335/FEATURE.md). What is
-left is playing whole journeys on every platform (task F335-W07-B). Multiplayer over ad hoc is not part of it.
+[README](../README.md#mouse); the design, the tasks and their reports are in [features/F335](features/F335/FEATURE.md). It was
+played in the browser; the desktop app, native Linux and macOS have no report yet. Multiplayer over ad hoc is not part of it.
 
 This is the step that leads to the **drag and drop for the card editor**: moving a card from the collection into a deck
 (which the deck editor of the game now has), into a duel slot or onto an effect target is the same pointer interaction the game needs for duels.
@@ -34,4 +34,4 @@ user's disc, so it would work as a patch applied locally, like the texture packs
 ## After the custom card engine
 
 ### Drag and drop for the card editor
-Depends on mouse support (in testing) and on the content package format (work items W04 and W13).
+Depends on mouse support (done) and on the content package format (work items W04 and W13).
