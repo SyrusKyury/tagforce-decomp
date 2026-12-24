@@ -1,0 +1,9 @@
+{
+  "game": true,
+  "sources": ["src/BOOT/dl.c"],
+  "tests": ["test_ge_addresses.c", "game.c"],
+  "flags": ["-iquote", "platform/pc"],
+  "mutants": [
+    {"name": "BASE has 4 bits, as on the PSP", "file": "src/BOOT/dl.c", "replace": "(((unsigned int)(p) >> 24) << 16 | 0x10000000) /*", "with": "(((unsigned int)(p) >> 24 & 0xF) << 16 | 0x10000000) /*"}
+  ]
+}

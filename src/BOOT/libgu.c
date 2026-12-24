@@ -322,8 +322,13 @@ int sceGuCallList(const void *list)
             return r;
         }
     } else {
+#ifdef __MWERKS__
         gu_push((((p & 0xFFFFFFF) >> 24) << 16) | 0x10000000);
         gu_push((p & 0xFFFFFF) | 0x0A000000);
+#else
+        gu_push((p >> 24) << 16 | 0x10000000);
+        gu_push((p & 0xFFFFFF) | 0x0A000000);
+#endif
     }
     return 0;
 }

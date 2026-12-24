@@ -31,7 +31,11 @@ static void ctx_cmd(GuList *l, unsigned int cmd, unsigned int arg)
 /* BASE + 24-bit address command */
 static void ctx_addr(GuList *l, unsigned int cmd, unsigned int a)
 {
+#ifdef __MWERKS__
     ctx_push(l, (((a & 0xFFFFFFF) >> 24) << 16) | 0x10000000);
+#else
+    ctx_push(l, (a >> 24) << 16 | 0x10000000);
+#endif
     ctx_push(l, (a & 0xFFFFFF) | cmd);
 }
 
