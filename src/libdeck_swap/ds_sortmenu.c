@@ -5,6 +5,9 @@
    (same source as libselect_card sc_sort.c and libdeck dk_sortmenu.c). */
 #include "libdeck_swap.h"
 #include "menu.h"
+#ifndef __MWERKS__
+#include "host_pointer_deck.h"
+#endif
 
 typedef struct DsButton {
     unsigned short res;
@@ -137,9 +140,16 @@ void ds_sort_menu_update(void)
     switch (ds_sort_menu->step) {
     case 0:
         ds_sort_menu_place();
+#ifndef __MWERKS__
+        ds_sort_menu->focus = host_deck_sort_focus(ds_sort_menu->keys, ds_sort_menu->dirs, ds_sort_menu->focus);
+#endif
         switch (ds_sort_menu->focus) {
         case 0:
+#ifndef __MWERKS__
+            r = host_deck_menu(ds_sort_menu->keys);
+#else
             r = menu_update(ds_sort_menu->keys);
+#endif
             if (pad->b.trig & 0x20) {
                 ds_sort_menu->keys->no_cancel = 0;
                 ds_sort_menu->dirs->no_cancel = 1;
@@ -152,7 +162,11 @@ void ds_sort_menu_update(void)
             }
             break;
         case 1:
+#ifndef __MWERKS__
+            r = host_deck_menu(ds_sort_menu->dirs);
+#else
             r = menu_update(ds_sort_menu->dirs);
+#endif
             if (pad->b.trig & 0x80) {
                 ds_sort_menu->dirs->no_cancel = 0;
                 ds_sort_menu->keys->no_cancel = 1;

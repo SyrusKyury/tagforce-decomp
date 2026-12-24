@@ -5,6 +5,9 @@
    dk_word.c). */
 #include "libdeck_swap.h"
 #include "menu.h"
+#ifndef __MWERKS__
+#include "host_pointer_deck.h"
+#endif
 
 typedef struct DsWordWin {             /* ds_word 0x0881A41C, 0x54 bytes */
     unsigned short step;               /* 0 edit, 1 history, 2 accept, 3 closing, 4 searching */
@@ -99,6 +102,15 @@ void ds_input_result(void)
     int c;
     int r;
 
+#ifndef __MWERKS__
+    if (ds_word->step < 2) {
+        int step = ds_word->step, focus = ds_word->focus;
+
+        pad = host_deck_word(m, hist, &step, &focus, pad);
+        ds_word->step = step;
+        ds_word->focus = focus;
+    }
+#endif
     switch (ds_word->step) {
     case 0:
         if (pad->b.trig & region_pick_value(0)) {

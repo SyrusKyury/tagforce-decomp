@@ -119,6 +119,22 @@ int ds_flight_open(void)
     return 1;
 }
 
+#ifndef __MWERKS__
+/* The mouse moves the cursor's card to the one list that ds_flight_open has for it: `to` is the list it was dropped on, at (x, y), or -1
+   without a drag. 1 when the card goes. */
+int ds_mouse_move(int to, int x, int y)
+{
+    if ((to >= 0 && to != (dsv.pane[dsv.side].list->tab == 0 ? 2 : 0)) || !ds_flight_open())
+        return 0;
+    if (to >= 0) {                     /* it flies from where it was dropped */
+        ds_flight->from[0] = ds_flight->x = x;
+        ds_flight->from[1] = ds_flight->y = y;
+    }
+    se_play(0x6213);
+    return 1;
+}
+#endif
+
 /* pane of a list; the enum type is what keeps the 0/1 if/else as a branch (an int becomes slti/xori) */
 typedef enum DsSide { DS_SIDE_LEFT, DS_SIDE_RIGHT } DsSide;
 
