@@ -1,0 +1,135 @@
+{
+  "game": true,
+  "sources": [
+    "src/libshop/shop_state.c",
+    "src/libshop/shop_list.c",
+    "src/libshop/shop_shelf.c",
+    "src/libshop/shop_detail.c",
+    "src/libshop/shop_open.c",
+    "src/libshop/shop_sort.c",
+    "src/libshop/shop_lsort.c",
+    "platform/pc/pointer.c"
+  ],
+  "tests": [
+    "test_shop.c",
+    "game.c"
+  ],
+  "quiet": [
+    "dl_*",
+    "draw_*",
+    "gim_set_texture",
+    "font_*",
+    "shop_ui_draw_*",
+    "shop_dl_2d",
+    "shop_draw_box",
+    "shop_draw_number",
+    "cardlist_build",
+    "menu_draw*",
+    "menu_open",
+    "shop_msg*",
+    "shop_pack_msg*",
+    "shop_model_set*",
+    "shop_clerk_*",
+    "shop_wait*",
+    "shop_sel_update",
+    "mtx_*",
+    "model_*",
+    "mat4_*",
+    "vec4_*",
+    "quat_*",
+    "shop_gfx*",
+    "shop_open_draw*",
+    "card_*",
+    "shop_items_count",
+    "shop_ui_kind_icon",
+    "shop_pack_get*",
+    "shop_pack_n*",
+    "gfx_overlay*"
+  ],
+  "mutants": [
+    {
+      "name": "the shelf: a click on another kind forgets the click",
+      "file": "src/libshop/shop_state.c",
+      "replace": "    if (click)\n        shop_mouse_press(pad, region_pick_value(0));\n}\n\n/* The packs",
+      "with": "}\n\n/* The packs"
+    },
+    {
+      "name": "the shelf: sold out looks open",
+      "file": "src/libshop/shop_state.c",
+      "replace": "shop_pack_can_buy(at) == 2 ? HOST_HINT_CLICKABLE : HOST_HINT_REFUSED",
+      "with": "HOST_HINT_CLICKABLE"
+    },
+    {
+      "name": "packs: the first click buys",
+      "file": "src/libshop/shop_state.c",
+      "replace": "at == SHELF_SIDE(shop.cur) ? region_pick_value(0) : at ? 0x20 : 0x80",
+      "with": "region_pick_value(0)"
+    },
+    {
+      "name": "packs: hovering buys",
+      "file": "src/libshop/shop_state.c",
+      "replace": "    if (host_pointer_take(HOST_POINTER_LEFT))\n        shop_mouse_press(pad, at ==",
+      "with": "        shop_mouse_press(pad, at =="
+    },
+    {
+      "name": "packs: the rows swapped",
+      "file": "src/libshop/shop_list.c",
+      "replace": "-3.0f + 6.0f * side + (i & 1",
+      "with": "3.0f - 6.0f * side + (i & 1"
+    },
+    {
+      "name": "cards: scrolled past the end",
+      "file": "src/libshop/shop_state.c",
+      "replace": "top > last ? last : top",
+      "with": "top"
+    },
+    {
+      "name": "cards: the mark of the row, not of the card",
+      "file": "src/libshop/shop_state.c",
+      "replace": "id = shop_item_id_at(shop.top + row);",
+      "with": "id = shop_item_id_at(row);"
+    },
+    {
+      "name": "cards: a mark also opens the card",
+      "file": "src/libshop/shop_state.c",
+      "replace": "    if (at < SHOP_MARK) {",
+      "with": "    if (1) {"
+    },
+    {
+      "name": "cards: the wheel over the text",
+      "file": "src/libshop/shop_state.c",
+      "replace": "        if (at == SHOP_INFO)\n            shop_ui",
+      "with": "        if (0)\n            shop_ui"
+    },
+    {
+      "name": "cards: the bar without the button",
+      "file": "src/libshop/shop_state.c",
+      "replace": "(host_pointer()->held & HOST_POINTER_LEFT) && host_pointer_zone_place",
+      "with": "host_pointer_zone_place"
+    },
+    {
+      "name": "menu of a card: while it blinks",
+      "file": "src/libshop/shop_detail.c",
+      "replace": "at < 0 || w->state != 3",
+      "with": "at < 0"
+    },
+    {
+      "name": "sort: any place moves the input",
+      "file": "src/libshop/shop_sort.c",
+      "replace": " && host_pointer_in(to->def.x, to->def.y, to->def.w, to->def.h)",
+      "with": ""
+    },
+    {
+      "name": "opening: held anywhere skips",
+      "file": "src/libshop/shop_open.c",
+      "replace": "        speed += 2;                    /* the",
+      "with": "        return 1;                    /* the"
+    },
+    {
+      "name": "opening: the hint is not there",
+      "file": "src/libshop/shop_open.c",
+      "replace": "    if (host_pointer_zone_at(SHOP_SKIP) >= 0) {",
+      "with": "    if (0) {"
+    }
+  ]
+}

@@ -1,0 +1,356 @@
+/* The mouse in the card shop: the shelf, the packs of a kind, the opening, the bought cards, their menu and the sort windows. */
+#include "check.h"
+#include "libshop.h"
+#include "host_pointer.h"
+
+#define CANCEL 0x2000
+
+ShopState shop;
+extern PadState pad;                   /* game.c */
+extern int sound, sounds, sold_out, dialog, scrolled, marked, menu_place, menu_answer, sort_opened, points, matrix_x;
+extern void *memory;
+static unsigned int now;
+
+void shop_shelf_input(void);
+void shop_pick_input(void);
+void shop_list_input(void);
+int shop_result_input(void);
+void shop_detail_menu(void);
+void shop_sort_update(void);
+void shop_draw_shelf(void);
+void shop_draw_shelf_3d(void);
+void shop_draw_list(void);
+void shop_draw_open(void);
+unsigned int *shop_detail_draw_all(unsigned int *list, int x, int y);
+
+/* used by game.c, which does not see the structures of the shop */
+int widget_state(void *w, int state);
+int widget_state(void *w, int state)
+{
+    MenuWidget *m = w;
+
+    if (state)
+        m->state = state;
+    return m->scroll + m->cursor;
+}
+
+#define PACKS HOST_ZONE('s', 'p', 'k')
+#define PICK HOST_ZONE('s', 'p', '3')
+#define LIST HOST_ZONE('s', 'l', 's')
+#define DETAIL HOST_ZONE('s', 'd', 't')
+#define SKIP HOST_ZONE('s', 's', 'k')
+
+static void frame(void)
+{
+    host_pointer_begin_frame(0, CANCEL, now += 1000);
+    pad.b.trig = pad.b.rep = pad.b.down = 0;
+    sounds = 0;
+}
+
+static void press(void)
+{
+    host_pointer_post_button(HOST_POINTER_LEFT, 1);
+    host_pointer_post_button(HOST_POINTER_LEFT, 0);
+}
+
+static void go(void (*draw)(void), int screen, int id, int click)
+{
+    int x, y, w, h;
+
+    draw();
+    frame();
+    CHECK(host_pointer_zone_place(screen, id, &x, &y, &w, &h));
+    host_pointer_post_move(x + 2, y + 2, 480, 272);
+    if (click)
+        press();
+    draw();
+    frame();
+}
+
+static void beside(void (*draw)(void), int x, int y)
+{
+    host_pointer_post_move(x, y, 480, 272);
+    press();
+    draw();
+    frame();
+}
+
+static void shelf(void)
+{
+    int i;
+
+    test_case("the shelf");
+    shop.state = 1;
+    for (i = 0; i < 48; i++)
+        shop.stock[i] = 0x33;
+    for (i = 47; i >= 0; i -= 5) {
+        go(shop_draw_shelf, PACKS, i, 0);
+        shop_shelf_input();
+        EQUAL(shop.pack, i);
+        EQUAL(shop.state, 1);
+        EQUAL(sounds, i != 0 || shop.pack != 0);
+    }
+    beside(shop_draw_shelf, 20, 250);
+    shop_shelf_input();
+    EQUAL(shop.state, 1);
+    /* a click on another kind selects it and looks at its packs */
+    go(shop_draw_shelf, PACKS, 30, 1);
+    shop_shelf_input();
+    CHECK(shop.pack == 30 && shop.state == 2 && shop.cur == 2);
+    /* sold out: the clerk's message */
+    shop.state = 1;
+    sold_out = 9;
+    go(shop_draw_shelf, PACKS, 9, 1);
+    shop_shelf_input();
+    CHECK(shop.pack == 9 && shop.state == 1 && sound == 0x6215);
+    host_pointer_begin_frame(0, CANCEL, now += 1000);
+    EQUAL(host_pointer_shown(), HOST_HINT_REFUSED);
+    sold_out = -1;
+}
+
+static void packs(void)
+{
+    int x, y, w, h, x2;
+
+    test_case("the packs of a kind");
+    shop.state = 3;
+    shop.pack = 5;
+    shop.stock[5] = 0x44;
+    shop.cur = 3;
+    points = 1000;
+    shop_draw_shelf_3d();
+    frame();
+    /* as projected by hand: the rows are 6 units apart at a depth of about 38 */
+    CHECK(host_pointer_zone_place(PICK, 0, &x, &y, &w, &h) && host_pointer_zone_place(PICK, 1, &x2, &y, &w, &h));
+    CHECK(x < 240 && x + w <= 240 && x2 >= 240 && x2 - x > 50 && x2 - x < 70);
+    /* the first click on the other row selects it, the second buys */
+    go(shop_draw_shelf_3d, PICK, 1, 1);
+    shop_pick_input();
+    CHECK(shop.state == 3 && shop.cur == (3 | 0x80));
+    go(shop_draw_shelf_3d, PICK, 1, 0);
+    shop_pick_input();
+    CHECK(shop.state == 3);
+    go(shop_draw_shelf_3d, PICK, 1, 1);
+    shop_pick_input();
+    CHECK(shop.state == 4);
+    shop.state = 3;
+    go(shop_draw_shelf_3d, PICK, 0, 1);
+    shop_pick_input();
+    CHECK(shop.state == 3 && shop.cur == 3);
+    host_pointer_post_wheel(1);
+    frame();
+    shop_pick_input();
+    EQUAL(shop.cur, 2);
+    host_pointer_post_wheel(-1);
+    frame();
+    shop_pick_input();
+    EQUAL(shop.cur, 3);
+    beside(shop_draw_shelf_3d, 3, 3);
+    shop_pick_input();
+    EQUAL(shop.state, 3);
+    /* without the points for it */
+    points = 0;
+    dialog = 0;
+    go(shop_draw_shelf_3d, PICK, 0, 1);
+    shop_pick_input();
+    CHECK(shop.state == 3 && dialog == 2);
+    /* an empty row is not there */
+    shop.stock[5] = 0x04;
+    shop_draw_shelf_3d();
+    frame();
+    CHECK(!host_pointer_zone_place(PICK, 1, &x, &y, &w, &h));
+    shop.state = 0;
+}
+
+static void cards(void)
+{
+    static ShopItem items[12];
+    static unsigned short order[12];
+    int i, x, y, w, h;
+
+    test_case("the bought cards");
+    for (i = 0; i < 12; i++) {
+        items[i].id = 100 + i;
+        order[i] = i;
+    }
+    shop.items = items;
+    shop.order = order;
+    shop.n_items = 12;
+    shop.state = 9;
+    shop.top = 3;
+    shop.cursor = 0;
+    pad.b.analog_y = 128;
+    for (i = 4; i >= 0; i--) {
+        go(shop_draw_list, LIST, i, 0);
+        shop_list_input();
+        CHECK(shop.cursor == i && shop.top == 3 && !shop.info);
+    }
+    go(shop_draw_list, LIST, 2, 1);
+    shop_list_input();
+    CHECK(shop.info && shop.cursor == 2);
+    shop.info = 0;
+    marked = 0;
+    go(shop_draw_list, LIST, 14, 1);
+    shop_list_input();
+    CHECK(!shop.info && marked == 107);
+    host_pointer_post_wheel(-3);
+    shop_draw_list();
+    frame();
+    shop_list_input();
+    CHECK(shop.top == 6 && shop.cursor == 4);
+    host_pointer_post_wheel(-3);
+    shop_draw_list();
+    frame();
+    shop_list_input();
+    EQUAL(shop.top, 7);
+    host_pointer_post_wheel(8);
+    shop_draw_list();
+    frame();
+    shop_list_input();
+    EQUAL(shop.top, 0);
+    /* the bar */
+    shop_draw_list();
+    frame();
+    CHECK(host_pointer_zone_place(LIST, 21, &x, &y, &w, &h));
+    host_pointer_post_move(x + 1, y + h - 1, 480, 272);
+    host_pointer_post_button(HOST_POINTER_LEFT, 1);
+    shop_draw_list();
+    frame();
+    shop_list_input();
+    CHECK(shop.top == 7 && !shop.info);
+    host_pointer_post_move(x + 1, y, 480, 272);
+    shop_draw_list();
+    frame();
+    shop_list_input();
+    EQUAL(shop.top, 0);
+    host_pointer_post_button(HOST_POINTER_LEFT, 0);
+    host_pointer_post_move(x + 1, y + h - 1, 480, 272);
+    shop_draw_list();
+    frame();
+    shop_list_input();
+    EQUAL(shop.top, 0);
+    /* the text of the card at the left */
+    host_pointer_post_move(20, 200, 480, 272);
+    host_pointer_post_wheel(-2);
+    shop_draw_list();
+    frame();
+    shop_list_input();
+    CHECK(shop.top == 0 && scrolled == -2);
+    beside(shop_draw_list, 20, 200);
+    shop_list_input();
+    CHECK(!shop.info && shop.state == 9);
+    /* fewer cards than rows */
+    shop.n_items = 2;
+    for (i = 0; i < 4; i++) {
+        shop_draw_list();
+        frame();
+    }
+    CHECK(!host_pointer_zone_place(LIST, 2, &x, &y, &w, &h));
+    host_pointer_post_wheel(-1);
+    shop_list_input();
+    EQUAL(shop.top, 0);
+    shop.sort = 1;
+    go(shop_draw_list, LIST, 20, 1);
+    shop_list_input();
+    EQUAL(shop.state, 12);
+}
+
+static void draw_detail(void) { static unsigned int list[8]; shop_detail_draw_all(list, 140, 70); }
+
+static void nothing(void) { }
+
+static void windows(void)
+{
+    struct { int words[4]; MenuWidget *menu, *sub; } *sort;     /* ShopSort of shop_sort.c */
+    MenuWidget *w;
+
+    test_case("the sort windows");
+    sort = memory;                      /* the first block that shop_sort_open got */
+    CHECK(sort != 0);
+    sort->menu->state = sort->sub->state = 3;
+    sort->menu->def.x = 170;
+    sort->menu->def.y = 58;
+    sort->menu->def.w = 140;
+    sort->menu->def.h = 180;
+    sort->sub->def.x = 306;
+    sort->sub->def.w = 60;
+    sort->sub->def.h = 44;
+    menu_answer = -1;
+    beside(nothing, 20, 20);
+    shop_sort_update();                 /* puts the second window beside the key */
+    beside(nothing, 330, sort->sub->def.y + 20);
+    shop_sort_update();
+    CHECK(sort->sub->no_cancel && !sort->menu->no_cancel);
+    beside(nothing, 200, 100);
+    shop_sort_update();
+    CHECK(!sort->sub->no_cancel && sort->menu->no_cancel);
+    beside(nothing, 20, 20);
+    shop_sort_update();
+    CHECK(sort->menu->no_cancel);
+
+    test_case("the menu of a card");
+    {
+        extern struct ShopDetail { int step; ShopItem *item; MenuWidget *menu; } *shop_detail;
+        static MenuWidget menu;
+        static ShopItem item;
+        static struct ShopDetail detail;
+
+        shop_detail = &detail;
+        detail.menu = w = &menu;
+        detail.item = &item;
+        w->state = 3;
+        w->style = 2;
+        w->count = 3;
+        w->item_w = w->cursor_w = 0xD4;
+        w->item_h = w->cursor_h = 0x13;
+        menu_place = -1;
+        go(draw_detail, DETAIL, 2, 0);
+        shop_detail_menu();
+        CHECK(w->cursor == 2 && menu_place == -1 && sounds == 1);
+        go(draw_detail, DETAIL, 1, 1);
+        shop_detail_menu();
+        CHECK(menu_place == 1 && w->state == 4);
+        go(draw_detail, DETAIL, 0, 1);
+        shop_detail_menu();
+        EQUAL(menu_place, 1);           /* while it blinks */
+        w->state = 3;
+        beside(draw_detail, 5, 5);
+        shop_detail_menu();
+        EQUAL(menu_place, 1);
+    }
+}
+
+static void opening(void)
+{
+    static ShopOpen open;
+
+    test_case("opening packs");
+    shop_open = &open;
+    open.step = 99;
+    host_pointer_post_move(100, 100, 480, 272);
+    shop_draw_open();
+    frame();
+    EQUAL(shop_result_input(), 0);
+    EQUAL(open.speed, 1);
+    host_pointer_post_button(HOST_POINTER_LEFT, 1);
+    shop_draw_open();
+    frame();
+    EQUAL(shop_result_input(), 0);
+    EQUAL(open.speed, 3);
+    host_pointer_post_button(HOST_POINTER_LEFT, 0);
+    shop_draw_open();
+    frame();
+    EQUAL(shop_result_input(), 0);
+    EQUAL(open.speed, 1);
+    go(shop_draw_open, SKIP, 0, 1);
+    EQUAL(shop_result_input(), 1);
+}
+
+void suite(void)
+{
+    shelf();
+    packs();
+    cards();
+    windows();
+    opening();
+}

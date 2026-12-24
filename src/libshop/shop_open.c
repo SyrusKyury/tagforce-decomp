@@ -5,6 +5,16 @@
    cards fly out and turn over one by one (names drawn under them, gold for the rare ones), and the
    cards are added to the bought list (copies of the same card are counted) before the list opens. */
 #include "libshop.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+/* What can be clicked in the shop, for shop_state.c and the files that draw it. */
+#define SHOP_PACKS HOST_ZONE('s', 'p', 'k')    /* id: the pack kind */
+#define SHOP_PICK HOST_ZONE('s', 'p', '3')     /* id: the side of the shelf */
+#define SHOP_LIST HOST_ZONE('s', 'l', 's')
+#define SHOP_DETAIL HOST_ZONE('s', 'd', 't')   /* id: the line */
+#define SHOP_SKIP HOST_ZONE('s', 's', 'k')
+enum { SHOP_ROW = 0, SHOP_MARK = 10, SHOP_SORT = 20, SHOP_BAR, SHOP_INFO };
+#endif
 unsigned short region_pick_value(int flag);
 void *mat4_copy(void *out, void *m);
 void shop_gfx_open(void);
@@ -122,6 +132,15 @@ int shop_result_input(void)
     Vec4 a5;
     Vec4 c5;
 
+#ifndef __MWERKS__
+    if (host_pointer_zone_at(SHOP_SKIP) >= 0) {
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+        if (host_pointer_take(HOST_POINTER_LEFT))
+            return 1;
+    } else if (host_pointer()->active && (host_pointer()->held & HOST_POINTER_LEFT)) {
+        speed += 2;                    /* the button held anywhere else: faster, as cancel on the pad */
+    }
+#endif
     if (pad->b.trig & region_pick_value(0))
         return 1;
     if (pad->b.down & region_pick_value(1))
@@ -278,6 +297,9 @@ void shop_draw_open(void)
     font_set_size(14, 14);
     hint = table_get_entry(shop_str_get(0xC001), 0x1B);
     w = font_measure_text(hint) + 0x40;
+#ifndef __MWERKS__
+    host_pointer_zone(SHOP_SKIP, 0, (0x7700 - w) / 64 - 4, 0xF4, 484 - (0x7700 - w) / 64, 272 - 0xF4);
+#endif
     font_draw_text(0x7700 - w, 0x4300 - font_line_height(),
                    w, table_get_entry(shop_str_get(0xC001), 0x1B));
     dl_set_list(font_text_clear());
