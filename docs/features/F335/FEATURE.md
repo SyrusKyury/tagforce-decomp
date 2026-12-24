@@ -215,6 +215,7 @@ The accept path already filters actions through the engine's mask, the tutorial'
 | Right on empty space | Cancel, as the pad: deck check and exit question |
 | Left on a tab, a sort or filter icon, the scroll bar | The matching command |
 | Wheel | Scrolls the pane under the pointer by one row |
+| Middle | The help of the editor, as START. No icon on the screen leads there |
 
 Going through `dk_flight_*` keeps copy limits, forbidden cards, rented cards, the undo history and animations correct. The adapter never edits a list.
 
@@ -487,3 +488,10 @@ Diagnostics use the host's existing `fprintf(stderr, ...)` traces, at most once 
 - **Affected tasks.** W04-B, whose acceptance asks for the size from the drawing code, and W07-B, which checks it in the game. Both go to the next contract revision. Neither has been accepted.
 
 **Revision of 2026-12-24, tests that build the windows (W01-H only).** `tests/pointer/x11/` and `tests/portable-audio/CMakeLists.txt` compile `platform/pc/window.c` without the rest of the port. The pointer images add a file to it, so both have to know it. W01-H goes to the next contract revision; it has not been started.
+
+**Revision of 2026-12-24, windows of the deck screens (W06-C to W06-F).** Found while implementing W06-C.
+
+- **Scope.** The action menu, the layout picker, the sort menu, the filter values and the word search are the same windows, drawn by the same code under other names, in the editor, the card selection, the deck swap and the deck lessons. `include/host_pointer_deck.h`, which W06-A made for the panes, gets the places of these windows once. So the four tasks may change that header.
+- **Order.** W06-C comes first. A later task may add to the header and must leave the suites of the earlier ones passing.
+- **Help.** The editor shows no way to its help except START. The middle button opens it (section 4.6).
+- **Affected tasks.** W06-C, D, E and F go to the next contract revision. None of them has been accepted.
