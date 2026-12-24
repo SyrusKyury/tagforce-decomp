@@ -59,7 +59,7 @@ HANDOVER = """(async () => {
   window.Module.preRun.forEach((f) => f());
   await ready;
   const b = files['/cards.bin'];
-  return JSON.stringify({ env: window.ENV.TAGFORCE_CARDS || null, file: b ? btoa(Array.from(b, (c) => String.fromCharCode(c)).join('')) : null });
+  return JSON.stringify({ env: window.ENV.TAGFORCE_CARDS || null, packs: [window.ENV.TAGFORCE_PACKS || null, files['/packs.bin'] ? Array.from(files['/packs.bin'].slice(0, 12)).join() : null], file: b ? btoa(Array.from(b, (c) => String.fromCharCode(c)).join('')) : null });
 })()"""
 
 
@@ -138,6 +138,9 @@ def main(argv):
                              f"await TF.features.find(f => f.id === 'cards-install').onFiles([new File([b], {json.dumps(path.name)})]); }})()")
                     return page.text("#log")
 
+                def packs():
+                    return json.loads(cdp.eval(HANDOVER))["packs"]
+
                 def handover():
                     answer = json.loads(cdp.eval(HANDOVER))
                     out = Path(tmp) / "cards.bin"
@@ -171,6 +174,29 @@ def main(argv):
                 cdp.eval("GC.setEnabled('seconda', false)")
                 cards = handover()[1]
                 page.expect("a patch put back finds its old places", json.loads(cards) == [[0, "Drago di Brace", 1700], [1, "Golem", 1200]], cards)
+                load()
+                page.expect("without booster packs the game gets none", packs() == [None, None], str(packs))
+                load()
+                rare = b'[[rarity]]\nname = "rare"\nweight = 1\n'
+                card = b'[[game_card]]\nnumber = 4010\nrarity = "rare"\n'
+                shop = patch(tmp, "bustine.zip", {"packs/cielo": {"pack.toml": b'id = "me.cielo"\nname = "Cielo"\nprice = 100\nslots = 1\n' + rare + card},
+                                                  "packs/vuota": {"pack.toml": b'id = "me.vuota"\nname = "Vuota"\nprice = 100\nslots = 1\n' + rare}})
+                log = install(shop)
+                page.expect("a patch with booster packs says which enter and why others do not", "bustine installed, 0 cards and 1 booster pack (Cielo)" in log
+                            and "Vuota: not in the shop: it has odds for rare cards, but no such card" in log, log)
+                menu = "(async () => { const b = document.createElement('div'); await TF.features.find(f => f.id === 'cards-list').render(b); return b.textContent; })()"
+                page.expect("and so does the menu", cdp.eval(menu).endswith("In the shop: CieloNot in the shop: Vuota, it has odds for rare cards, but no such card"), cdp.eval(menu))
+                load()
+                page.expect("the game gets the packs after a reload", packs() == ["/packs.bin", "84,70,80,75,1,0,0,0,1,0,0,0"])
+                load()
+                cdp.eval("GC.setEnabled('bustine', false)")
+                page.expect("a patch that is off has no packs in the shop", packs() == [None, None])
+                load()
+                cdp.eval("GC.remove('bustine')")
+                cdp.eval("(async () => (await (await navigator.storage.getDirectory()).getDirectoryHandle('tagforce-cards')).removeEntry('packs.bin'))()")
+                load()
+                wait("(async () => { try { await (await (await navigator.storage.getDirectory()).getDirectoryHandle('tagforce-cards')).getFileHandle('packs.bin'); return true; } catch (e) { return false; } })()")
+                page.expect("the file that an older page did not write is made when the page opens", handover()[0] == "/cards.bin")
                 load()
                 log = install(Path(shutil.copy(HERE / "check.js", Path(tmp) / "wrong.zip")))
                 page.expect("a file that is no patch is refused with a reason", "not a zip archive" in log, log)

@@ -1,5 +1,9 @@
 """pack.toml schema (version 1) and PACK_REFERENCE checks for card distributions. Stdlib only, Python 3.11+.
 
+A pack can be sold in the shop of the original game (F434): `message` is the clerk's line, `look` the pack of the game whose box it uses,
+and `[[game_card]]` puts cards of the game in it, by number. There the weights are the odds of the best card of a pack; the other cards are
+Common, so Common cards need no entry in `[[rarity]]`. duel/content/patch-js/card_patch.js has the same rules for the page.
+
 A pack owns its price, its slot count and the weight of every rarity; a card only names the pack and the rarity in its
 `[[distribution]]` entries (W04-A). A broken relationship is dropped without dropping the card (spec section 7.2 and 8),
 and a pack whose eligible pool is empty cannot sell, so the buyer is never charged.
@@ -17,6 +21,10 @@ RARITIES = ("common", "rare", "super-rare", "ultra-rare", "secret-rare")
 MAX_PRICE = 1_000_000
 MAX_SLOTS = 20
 MAX_WEIGHT = 10_000
+MAX_MESSAGE = 120
+LOOKS = 48                       # the packs of the game, whose box a pack can use
+GAME_CARDS = (4007, 6957)
+MAX_GAME_CARDS = 1000
 
 
 def _int(v):
@@ -26,7 +34,7 @@ def _int(v):
 def validate_pack(pack):
     """Problems of a parsed pack table; empty means valid."""
     out = []
-    known = {"schema", "id", "name", "price", "slots", "rarity"}
+    known = {"schema", "id", "name", "price", "slots", "rarity", "message", "look", "game_card"}
     for k in pack:
         if k not in known:
             out.append(f"{k}: unknown field")
@@ -42,6 +50,11 @@ def validate_pack(pack):
     slots = pack.get("slots")
     if not _int(slots) or not 1 <= slots <= MAX_SLOTS:
         out.append(f"slots: required integer from 1 to {MAX_SLOTS}")
+    if "message" in pack and not (isinstance(pack["message"], str) and len(pack["message"]) <= MAX_MESSAGE):
+        out.append(f"message: text of at most {MAX_MESSAGE} characters")
+    if "look" in pack and not (_int(pack["look"]) and 1 <= pack["look"] <= LOOKS):
+        out.append(f"look: integer from 1 to {LOOKS}")
+    out.extend(_game_cards(pack.get("game_card", [])))
     rar = pack.get("rarity")
     if not isinstance(rar, list) or not rar:
         out.append("rarity: at least one [[rarity]] table is required")
@@ -64,6 +77,29 @@ def validate_pack(pack):
         w = r.get("weight")
         if not _int(w) or not 1 <= w <= MAX_WEIGHT:
             out.append(f"rarity[{i}].weight: required integer from 1 to {MAX_WEIGHT}")
+    return out
+
+
+def _game_cards(rows):
+    if not isinstance(rows, list) or len(rows) > MAX_GAME_CARDS:
+        return [f"game_card: at most {MAX_GAME_CARDS} [[game_card]] tables"]
+    out, seen = [], set()
+    for i, r in enumerate(rows):
+        if not isinstance(r, dict):
+            out.append(f"game_card[{i}]: expected a table")
+            continue
+        for k in r:
+            if k not in ("number", "rarity"):
+                out.append(f"game_card[{i}].{k}: unknown field")
+        n = r.get("number")
+        if not _int(n) or not GAME_CARDS[0] <= n <= GAME_CARDS[1]:
+            out.append(f"game_card[{i}].number: integer from {GAME_CARDS[0]} to {GAME_CARDS[1]}")
+        elif n in seen:
+            out.append(f"game_card[{i}].number: {n} appears twice")
+        else:
+            seen.add(n)
+        if not isinstance(r.get("rarity"), str) or r["rarity"] not in RARITIES:
+            out.append(f"game_card[{i}].rarity: not one of {list(RARITIES)}")
     return out
 
 
@@ -97,7 +133,7 @@ def index_distributions(cards, packs):
             if not isinstance(pid, str) or pid not in packs:
                 problems.append((cid, pid, "unknown pack"))
                 continue
-            allowed = {r["name"] for r in packs[pid]["rarity"]}
+            allowed = {r["name"] for r in packs[pid]["rarity"]} | {"common"}
             if not isinstance(rarity, str) or rarity not in allowed:
                 problems.append((cid, pid, f"rarity {rarity!r} is not offered by the pack"))
                 continue

@@ -5,10 +5,11 @@
  *
  *   unzip(bytes)            -> Promise of [{ path, bytes }]; throws PatchError on a damaged or oversized archive
  *   zip(files)              -> the bytes of an archive that unzip reads back
- *                              a card of `catalog` has also `rarity`, `filters`, `copies`, `names`, `password`, `obtain`, `token` and `ability` (toon, spirit, union) when its card.toml says them
- *   open(files)             -> { catalog, cards, art, like, refused, files }   (like: card id -> number of the game's card whose effect it uses)
+ *                              a card of `catalog` has also `rarity`, `filters`, `copies`, `names`, `password`, `obtain`, `distribution`, `token` and `ability` (toon, spirit, union) when its card.toml says them
+ *   open(files)             -> { catalog, cards, art, like, packs, refused, files }   (like: card id -> number of the game's card whose effect it uses)
  *                              files: [{ path, bytes }]; a single *.tfcards entry is taken as a compiled catalog (it has no artwork)
  *                              catalog: decoded cards (see decode), art: { id: { type, width, height, bytes } }
+ *                              packs: the booster packs, one pack.toml in a folder of its own: its table, checked with packProblems
  *                              refused: [[where, reason]]; a wrong artwork refuses only the picture, a wrong card refuses that card
  *                              files: the entries worth keeping, so that a stored patch can be opened again by a newer compiler
  *   decode(bytes)           -> { archetypes, cards }; the exact reverse of the TFCC encoding, checks the hash and every length
@@ -268,22 +269,84 @@
     return { bytes: encode(cards), count: cards.length, replaced: replaced };
   }
 
+  // ---------------------------------------------------------------- booster packs (the rules of duel/content/pack/pack_schema.py)
+
+  var PACK_RARITIES = ["common", "rare", "super-rare", "ultra-rare", "secret-rare"], PACK_ID = /^[a-z][a-z0-9_-]*[.][a-z0-9][a-z0-9._-]*$/;
+  var PACK_FIELDS = ["schema", "id", "name", "price", "slots", "rarity", "message", "look", "game_card"];
+
+  /* What is wrong with a parsed pack.toml, as [text]; empty means valid. */
+  function packProblems(pack) {
+    var out = [];
+    function whole(v, low, high) { return typeof v === "number" && Number.isInteger(v) && v >= low && v <= high; }
+    function length(s) { return Array.from(s).length; }
+    function rows(key, fields, each) {                     // [[key]] tables with these fields, no two with the same first one
+      var seen = [];
+      pack[key].forEach(function (r, i) {
+        var at = key + "[" + i + "]";
+        if (r === null || typeof r !== "object" || Array.isArray(r)) { out.push(at + ": expected a table"); return; }
+        Object.keys(r).forEach(function (k) { if (fields.indexOf(k) < 0) { out.push(at + "." + k + ": unknown field"); } });
+        var why = each(r);
+        if (why) { out.push(at + "." + why); }
+        else if (seen.indexOf(r[fields[0]]) >= 0) { out.push(at + "." + fields[0] + ": " + r[fields[0]] + " appears twice"); }
+        else { seen.push(r[fields[0]]); }
+      });
+    }
+    Object.keys(pack).forEach(function (k) { if (PACK_FIELDS.indexOf(k) < 0) { out.push(k + ": unknown field"); } });
+    if (pack.schema !== undefined && pack.schema !== 1) { out.push("schema: unsupported schema version"); }
+    if (typeof pack.id !== "string" || !PACK_ID.test(pack.id)) { out.push("id: required, in the form namespace.key"); }
+    if (typeof pack.name !== "string" || length(pack.name) < 1 || length(pack.name) > 64) { out.push("name: required, 1 to 64 characters"); }
+    if (!whole(pack.price, 0, 1000000)) { out.push("price: required integer from 0 to 1000000"); }
+    if (!whole(pack.slots, 1, 20)) { out.push("slots: required integer from 1 to 20"); }
+    if (pack.message !== undefined && (typeof pack.message !== "string" || length(pack.message) > 120)) { out.push("message: text of at most 120 characters"); }
+    if (pack.look !== undefined && !whole(pack.look, 1, 48)) { out.push("look: integer from 1 to 48"); }
+    if (pack.game_card !== undefined) {
+      if (!Array.isArray(pack.game_card) || pack.game_card.length > 1000) { out.push("game_card: at most 1000 [[game_card]] tables"); }
+      else {
+        rows("game_card", ["number", "rarity"], function (r) {
+          return !whole(r.number, 4007, 6957) ? "number: integer from 4007 to 6957" : PACK_RARITIES.indexOf(r.rarity) < 0 ? "rarity: not one of " + PACK_RARITIES.join(", ") : null;
+        });
+      }
+    }
+    if (!Array.isArray(pack.rarity) || !pack.rarity.length) { out.push("rarity: at least one [[rarity]] table is required"); }
+    else {
+      rows("rarity", ["name", "weight"], function (r) {
+        return PACK_RARITIES.indexOf(r.name) < 0 ? "name: not one of " + PACK_RARITIES.join(", ") : !whole(r.weight, 1, 10000) ? "weight: required integer from 1 to 10000" : null;
+      });
+    }
+    return out;
+  }
+
+  function openPacks(files, refused) {
+    var packs = [], ids = {};
+    files.filter(function (f) { return /(^|\/)pack\.toml$/.test(f.path); }).forEach(function (f) {
+      var label = f.path.slice(0, -"/pack.toml".length) || ".", pack;
+      try { pack = compiler.parseToml(text(f.bytes)); }
+      catch (e) { refused.push([label, "pack.toml: " + (e instanceof compiler.TomlError ? e.message : "not valid UTF-8")]); return; }
+      var problems = packProblems(pack);
+      if (problems.length) { refused.push([label, "pack.toml: " + problems[0]]); return; }
+      if (ids[pack.id]) { refused.push([label, "id " + pack.id + " is also claimed by another pack"]); return; }
+      ids[pack.id] = true;
+      packs.push(pack);
+    });
+    return packs;
+  }
+
   // ---------------------------------------------------------------- patches
 
   function open(files) {
     var compiled = files.filter(function (f) { return /\.tfcards$/i.test(f.path); });
     if (compiled.length) {
       if (files.length > 1) { fail("a compiled .tfcards file must be alone in a patch"); }
-      return { catalog: decode(compiled[0].bytes), art: {}, like: {}, refused: [], files: files };
+      return { catalog: decode(compiled[0].bytes), art: {}, like: {}, packs: [], refused: [], files: files };
     }
     files = files.filter(function (f) { return !isLitter(f.path); });
-    if (!files.some(function (f) { return /(^|\/)card\.toml$/.test(f.path); })) { fail("no card.toml in it: a patch holds card folders"); }
+    if (!files.some(function (f) { return /(^|\/)(card|pack)\.toml$/.test(f.path); })) { fail("no card.toml in it: a patch holds card folders"); }
     var built = compiler.compile(files), refused = built.refused.slice(), art = {};
     var catalog = built.bytes ? decode(built.bytes) : { archetypes: [], cards: [] }, known = {};
     catalog.cards.forEach(function (c) { known[c.id] = true; });
     var bad = {}, like = {};
     built.refused.forEach(function (r) { bad[r[0]] = true; });
-    var kept = files.filter(function (f) { return /(^|\/)(card\.toml|original-effect\.txt|artwork\.[a-z0-9]{1,8}|(effect|summon)-[a-z][a-z0-9-]*\.lua)$/.test(f.path); });
+    var kept = files.filter(function (f) { return /(^|\/)((card|pack)\.toml|original-effect\.txt|artwork\.[a-z0-9]{1,8}|(effect|summon)-[a-z][a-z0-9-]*\.lua)$/.test(f.path); });
     files.forEach(function (f) {
       var m = /^(?:(.*)\/)?artwork\.[a-z0-9]{1,8}$/.exec(f.path);
       if (!m) { return; }
@@ -306,6 +369,7 @@
         if (c.id === t.id && t.copies < 3) { c.copies = t.copies; }
         if (c.id === t.id && t.password) { c.password = t.password; }
         if (c.id === t.id && t.obtain === "found") { c.obtain = t.obtain; }
+        if (c.id === t.id && t.distribution) { c.distribution = t.distribution; }
         if (c.id === t.id && t.type === "monster") { ["toon", "spirit", "union"].forEach(function (a) { if ((t.abilities || []).indexOf(a) >= 0) { c.ability = a; } }); } });
     });
     files.forEach(function (f) {                           // original-effect.txt: the number of the game's card whose effect this card uses
@@ -337,10 +401,10 @@
         refused.push([m[1] || ".", m[2] + " is not used: the picture of a card must be called artwork.png or artwork.jpg, in lower case"]);
       }
     });
-    return { catalog: catalog, art: art, like: like, refused: refused, files: kept };
+    return { catalog: catalog, art: art, like: like, packs: openPacks(files, refused), refused: refused, files: kept };
   }
 
-  var api = { unzip: unzip, zip: zip, open: open, decode: decode, merge: merge, probeImage: probeImage, crc32: crc32, PatchError: PatchError };
+  var api = { unzip: unzip, zip: zip, open: open, decode: decode, merge: merge, packProblems: packProblems, PACK_RARITIES: PACK_RARITIES, probeImage: probeImage, crc32: crc32, PatchError: PatchError };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; }
   root.TFPatch = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

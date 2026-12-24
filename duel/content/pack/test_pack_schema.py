@@ -58,6 +58,20 @@ class PackSchemaTests(unittest.TestCase):
         self.assertTrue(ps.validate_pack(pack(rarity=[{"name": "rare", "weight": 1, "x": 1}])))
         self.assertTrue(ps.validate_pack(pack(rarity=["rare"])))
 
+    def test_fields_for_the_shop_of_the_game(self):
+        cards = [{"number": 4007, "rarity": "ultra-rare"}, {"number": 6957, "rarity": "common"}]
+        self.assertEqual(ps.validate_pack(pack(message="m" * 120, look=48, game_card=cards)), [])
+        for bad in ({"message": "m" * 121}, {"message": 1}, {"look": 0}, {"look": 49}, {"look": True}, {"game_card": 1}, {"game_card": [1]},
+                    {"game_card": [{"number": 4006, "rarity": "rare"}]}, {"game_card": [{"number": 6958, "rarity": "rare"}]}, {"game_card": [cards[0], cards[0]]},
+                    {"game_card": [{"number": 4010, "rarity": "super"}]}, {"game_card": [{"number": 4010}]}, {"game_card": [{**cards[0], "x": 1}]}):
+            self.assertTrue(ps.validate_pack(pack(**bad)), bad)
+
+    def test_a_common_card_needs_no_odds(self):
+        only = {**SKY, "rarity": [{"name": "rare", "weight": 1}]}
+        members, problems = ps.index_distributions(CARDS, {"lab.sky": only})
+        self.assertIn(("lab.b", "common"), members["lab.sky"])
+        self.assertEqual([p[0] for p in problems], ["lab.b", "lab.c"])
+
     def test_bad_toml(self):
         self.assertTrue(any("TOML" in p for p in ps.validate_pack_text("id = ")))
         self.assertEqual(ps.validate_pack_text((Path(__file__).parent / "fixtures" / "sky.toml").read_text()), [])
