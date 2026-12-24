@@ -5,6 +5,9 @@
    text box; 6 question with a list of answers, 7 free note, 8 full-screen board with a picture)
    updated and drawn by a per-slot callback; faces are loaded on demand and drawn in a corner. */
 #include "libtutorial.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#endif
 
 typedef struct TutSlot TutSlot;
 typedef void *(*TutSlotFn)(void *list, int i, TutSlot *s);
@@ -335,6 +338,10 @@ void *tut_box_update(void *list, int kind, TutSlot *s)
         } else if (kind == 8) {
             unsigned int trig = pad_get()->b.trig;
 
+#ifndef __MWERKS__
+            if (w->state == 3 && host_pointer_advance())
+                trig |= region_pick_value(0);
+#endif
             menu_update(w);
             if (w->state == 3 && (trig & region_pick_value(0)))
                 s->state = 7;

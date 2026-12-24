@@ -5,6 +5,26 @@
    START and the game options that the lesson overrides and restores. */
 #include "libtutorial.h"
 
+#ifndef __MWERKS__
+#include "host_pointer.h"
+
+/* While a window of the lesson waits there is nothing to cancel: the right button asks to quit, as START does. When the player may act,
+   the duel takes the right button before this. */
+static int tut_mouse_quit(void)
+{
+    if (tut.state != 1 || dd_api_menu_state58() != 0)
+        return 0;
+    host_pointer_own(HOST_POINTER_RIGHT);
+    return host_pointer_take(HOST_POINTER_RIGHT);
+}
+
+/* The middle button shows the duel behind the windows while it is held, as L does and as in the questions of a duel. */
+static int tut_mouse_look(void)
+{
+    return host_pointer()->active && (host_pointer()->held & HOST_POINTER_MIDDLE) != 0;
+}
+#endif
+
 /* 0x08804000: one frame of the lesson; called from tut_frame */
 void tut_update(void)
 {
@@ -33,6 +53,14 @@ void tut_update(void)
         tut.show_windows = 0;
     else
         tut.show_windows = 1;
+#ifndef __MWERKS__
+    if (tut_mouse_look())
+        tut.show_windows = 0;
+    if (tut_mouse_quit()) {
+        tut_pause_open();
+        return;
+    }
+#endif
     if ((pad->b.trig & 8) && dd_api_menu_state58() == 0) {
         tut_pause_open();
         return;

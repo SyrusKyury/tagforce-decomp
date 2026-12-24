@@ -1,0 +1,86 @@
+{
+  "game": true,
+  "sources": [
+    "src/libtutorial/tut_main.c",
+    "src/libtutorial/tut_cmd.c",
+    "src/libtutorial/tut_window.c",
+    "src/libtutorial/tut_text.c",
+    "src/libtutorial/tut_sprite.c",
+    "src/libtutorial/tut_script.c",
+    "src/libtutorial/tut_arrow.c",
+    "src/libduel_draw/dd_scene_mode.c",
+    "src/libduel_draw/dd_field_cursor.c",
+    "src/libduel_draw/dd_action_menu.c",
+    "src/libduel_draw/dd_slot.c",
+    "src/libduel_draw/dd_lp.c",
+    "src/BOOT/menu.c",
+    "src/BOOT/menu_draw.c",
+    "src/BOOT/menu_widget.c",
+    "platform/pc/pointer.c",
+    "platform/pc/pointer_duel.c"
+  ],
+  "tests": [
+    "test_tutorial.c",
+    "game.c",
+    "lesson.c"
+  ],
+  "quiet": [
+    "dl_*",
+    "draw_*",
+    "gim_*",
+    "font_*",
+    "gfx_*",
+    "fade_*",
+    "tut_face_*"
+  ],
+  "mutants": [
+    {
+      "name": "the board does not see the mouse",
+      "file": "src/libtutorial/tut_window.c",
+      "replace": "if (w->state == 3 && host_pointer_advance())",
+      "with": "if (0)"
+    },
+    {
+      "name": "the board takes a click before it is open",
+      "file": "src/libtutorial/tut_window.c",
+      "replace": "if (w->state == 3 && host_pointer_advance())\n                trig |= region_pick_value(0);",
+      "with": "if (host_pointer_advance())\n                w->state = 3, trig |= region_pick_value(0);"
+    },
+    {
+      "name": "the right button never asks to quit",
+      "file": "src/libtutorial/tut_main.c",
+      "replace": "    if (tut_mouse_quit()) {",
+      "with": "    if (0) {"
+    },
+    {
+      "name": "the right button is not kept from the pad",
+      "file": "src/libtutorial/tut_main.c",
+      "replace": "    host_pointer_own(HOST_POINTER_RIGHT);\n",
+      "with": ""
+    },
+    {
+      "name": "the right button asks while the player acts",
+      "file": "src/libtutorial/tut_main.c",
+      "replace": "    if (tut.state != 1 || dd_api",
+      "with": "    if (dd_api"
+    },
+    {
+      "name": "it asks over the help of the duel",
+      "file": "src/libtutorial/tut_main.c",
+      "replace": "tut.state != 1 || dd_api_menu_state58() != 0",
+      "with": "tut.state != 1"
+    },
+    {
+      "name": "the middle button hides nothing",
+      "file": "src/libtutorial/tut_main.c",
+      "replace": "    if (tut_mouse_look())\n        tut.show_windows = 0;\n",
+      "with": ""
+    },
+    {
+      "name": "the lesson lets every click pass",
+      "file": "src/libtutorial/tut_script.c",
+      "replace": "    if (block) {\n        tut_act_saved",
+      "with": "    if (0) {\n        tut_act_saved"
+    }
+  ]
+}
