@@ -74,6 +74,23 @@ int dd_mode_push();
 int dd_mode_cancel();
 int dd_mode_set_card();
 unsigned int *dd_pad();
+#ifndef __MWERKS__
+#include "host_pointer.h"
+int dd_input_on(void);
+
+/* The optional chain question asks which button is held: the left mouse button is accept there, the right one cancel. */
+static unsigned int *held_with_mouse(unsigned int *pad)
+{
+    static unsigned int down;
+
+    down = *pad;
+    if (dd_input_on() && (host_pointer()->held & HOST_POINTER_LEFT))
+        down |= region_pick_value(0);
+    if (dd_input_on() && (host_pointer()->held & HOST_POINTER_RIGHT))
+        down |= region_pick_value(1);
+    return &down;
+}
+#endif
 int dd_act();
 int dd_popup();
 int dd_glow_on();
@@ -867,6 +884,9 @@ flag = 0;
         case 0:
         case 1:
             pad = dd_pad();
+#ifndef __MWERKS__
+            pad = held_with_mouse(pad);
+#endif
             if ((*pad & region_pick_value(0)) == 0)
                 goto done;
             if (dd_is_tag_duel() != 0)
@@ -878,8 +898,14 @@ flag = 0;
             goto done;
         }
         pad = dd_pad();
+#ifndef __MWERKS__
+        pad = held_with_mouse(pad);
+#endif
         if ((*pad & region_pick_value(0)) == 0) {
             pad = dd_pad();
+#ifndef __MWERKS__
+            pad = held_with_mouse(pad);
+#endif
             if ((*pad & region_pick_value(1)) != 0)
                 break;
         }

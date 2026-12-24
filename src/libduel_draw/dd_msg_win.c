@@ -4,6 +4,15 @@
    bouncing marks over the monsters that can still attack. */
 #include "dd_field_ui.h"
 
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define ASK_SCREEN HOST_ZONE('a', 's', 'k')    /* also in dd_prompt_win.c and dd_dice.c */
+#define ASK_PREV 0
+#define ASK_NEXT 1
+#define ASK_ACCEPT 2
+unsigned int *dd_pad(void);
+#endif
+
 extern FxVtx D_08876228[];             /* quad of the attack mark */
 
 int dd_free(void *p);
@@ -70,6 +79,11 @@ void *func_088250E8(void *dl, int x, int y, int w_, int h_)
     th = font_line_height() >> 6;
     ty = y + (20 - th / 2);
     tx = x + (cx - tw / 2);
+#ifndef __MWERKS__
+    host_pointer_zone(ASK_SCREEN, ASK_ACCEPT, tx - 10, ty - 5, tw + 20, th + 10);
+    host_pointer_zone(ASK_SCREEN, ASK_PREV, x + cx - 24, ty - 19, 40, 14);
+    host_pointer_zone(ASK_SCREEN, ASK_NEXT, x + cx - 24, ty + th + 5, 40, 14);
+#endif
     dl = menu_draw_cursor(dl, w, tx - 10, ty - 5, tw + 20, th + 10);
     font_text_set(dl);
     font_draw_text(tx << 6, ty << 6, (480 - tx) << 6, text);
@@ -183,6 +197,58 @@ void *func_088255E8(void *dl)
     return dl;
 }
 
+#ifndef __MWERKS__
+/* menu_update of a question that is not a plain list: its arrows, the thing between them or the answer below the tabs, and the wheel.
+   Everything else is left to the mouse of the menu. */
+int dd_ask_update(MenuWidget *w)
+{
+    PadState with_mouse;
+    int at = host_pointer_zone_at(ASK_SCREEN), steps = host_pointer()->wheel, before = w->scroll + w->cursor, r;
+
+    if (!dd_input_on() || w->state != 3 || w->style == 0)
+        return menu_update(w);
+    if (steps != 0 && host_pointer_in(w->def.x, w->def.y, w->def.w, w->def.h) && host_pointer_take(HOST_POINTER_WHEEL)) {
+        for (; steps > 0 && w->scroll + w->cursor > 0; steps--)
+            menu_cursor_prev(w);
+        for (; steps < 0 && w->scroll + w->cursor < w->count - 1; steps++)
+            menu_cursor_next(w);
+        if (w->scroll + w->cursor != before)
+            se_play(0x6212);
+    }
+    if (at < 0)
+        return menu_update(w);
+    host_pointer_hint(at == ASK_ACCEPT && (w->disabled >> (w->scroll + w->cursor) & 1) ? HOST_HINT_REFUSED : HOST_HINT_CLICKABLE);
+    if (!host_pointer_take(HOST_POINTER_LEFT))
+        return menu_update(w);
+    memcpy(&with_mouse, dd_pad(), sizeof(with_mouse));
+    if (at == ASK_ACCEPT)
+        with_mouse.b.trig |= region_pick_value(0);
+    else if (w->style & 1)
+        with_mouse.b.rep |= at == ASK_PREV ? 0x80 : 0x20;
+    else
+        with_mouse.b.rep |= at == ASK_PREV ? 0x10 : 0x40;
+    w->pad = &with_mouse;
+    r = menu_update(w);
+    w->pad = 0;
+    return r;
+}
+
+/* The field during a question (the pad has Square for it): the middle button, and the right one where nothing can be cancelled. */
+static void mouse_look(DdMsgWin *m)
+{
+    int look;
+
+    if (!dd_input_on())
+        return;
+    if (m->w.cancel_blocked)
+        host_pointer_own(HOST_POINTER_RIGHT);
+    look = host_pointer_take(HOST_POINTER_MIDDLE);
+    look |= host_pointer_take(HOST_POINTER_RIGHT);         /* only when it was kept: otherwise it was the cancel button */
+    if (look)
+        dd_pad()[1] |= 0x8000;         /* dd_m4_update reads it right after the window */
+}
+#endif
+
 /* per frame: menu update while the input is on; returns nonzero when the window is done */
 int func_08825674(void)
 {
@@ -190,11 +256,23 @@ int func_08825674(void)
     DdMsgWin *m = &dd_msg_win;
     int cur;
 
+#ifndef __MWERKS__
+    if (dd_msg_win.update) {
+        old = m->update();
+        mouse_look(m);
+        return old;
+    }
+    mouse_look(m);
+#endif
     if (dd_msg_win.update)
         return m->update();
     old = m->w.scroll + m->w.cursor;
     if (dd_input_on())
+#ifndef __MWERKS__
+        m->result = dd_ask_update(&m->w);
+#else
         m->result = menu_update(&m->w);
+#endif
     cur = m->w.scroll + m->w.cursor;
     if (old != cur && m->on_move)
         m->on_move(&m->w, old, cur);

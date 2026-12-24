@@ -85,6 +85,14 @@ unsigned int *draw_set_offsets(unsigned int *list, int tw, int th, int w, int h)
 unsigned int *draw_sprite(unsigned int *list, int x, int y, int z, int u, int v, int flip_uv, int flip_xy);
 unsigned short *dlg_get_text(int i);
 int se_play(int id);
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define ASK_SCREEN HOST_ZONE('a', 's', 'k')    /* of dd_msg_win.c */
+#define ASK_PREV 0
+#define ASK_NEXT 1
+#define ASK_ACCEPT 2
+int dd_ask_update(MenuWidget *w);
+#endif
 void func_08825824(int a, int b, int c, void *setup);
 void dd_mode_push(int a);
 void dd_mode_set_flag(int a);
@@ -389,7 +397,11 @@ int dd_dice_update(void)
 
     switch (dd_dice.state) {
     case 0:
+#ifndef __MWERKS__
+        r = dd_ask_update(w);
+#else
         r = menu_update(w);
+#endif
         if (r >= 0 && d->n_picked < d->max) {
             d->picked[d->n_picked] = r + 1;
             d->n_picked++;
@@ -443,6 +455,11 @@ unsigned int *dd_dice_draw(unsigned int *list, int x, int y)
         face = w->scroll + w->cursor;
         x += (inner - 100) / 2;
         list = dl_tex_func(list, 0, 0);
+#ifndef __MWERKS__
+        host_pointer_zone(ASK_SCREEN, ASK_PREV, x - 16, y + 44, 20, 92);
+        host_pointer_zone(ASK_SCREEN, ASK_ACCEPT, x + 4, y + 44, 92, 92);
+        host_pointer_zone(ASK_SCREEN, ASK_NEXT, x + 96, y + 44, 20, 92);
+#endif
         list = menu_draw_cursor(list, w, x + 4, y + 44, 92, 92);
         list = dl_ambient_color(list, 0xFFFFFFFF);
         list = dl_set_tex_filter(list, 0, 1);

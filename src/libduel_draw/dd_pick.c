@@ -39,6 +39,13 @@ typedef struct DdPick {                /* 0x08C5A888, 0x150 */
 
 extern DdPick dd_pick;
 
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define PICK_SCREEN HOST_ZONE('p', 'c', 'k')
+#define PICK_OK 99
+int dd_input_on(void);
+#endif
+
 void *dd_alloc(int size);
 void dd_free(void *p);
 void *dd_heap_get(void);             /* duel heap */
@@ -132,6 +139,9 @@ unsigned int *dd_pick_draw(unsigned int *list, MenuWidget *w, int x, int y)
             cx = x + col * w->item_w;
         }
         cy = ty + w->item_h * (i / w->count);
+#ifndef __MWERKS__
+        host_pointer_zone(PICK_SCREEN, i, cx, cy, w->item_w, w->item_h);
+#endif
         if (sel == i)
             list = menu_draw_cursor(list, w, cx, cy, p->cfg.cell_w - 1, p->cfg.cell_h - 1);
         list = p->cfg.draw_item(list, cx + ox, cy + oy, i + first);
@@ -144,10 +154,51 @@ unsigned int *dd_pick_draw(unsigned int *list, MenuWidget *w, int x, int y)
         dd_pick_height(w);
         p->confirm->def.x = x + (gw - p->confirm->def.w) / 2 + 1;
         p->confirm->def.y = by;
+#ifndef __MWERKS__
+        host_pointer_zone(PICK_SCREEN, PICK_OK, p->confirm->def.x, by, p->confirm->def.w, p->confirm->def.h);
+#endif
         menu_draw((void **)&list, p->confirm);
     }
     return list;
 }
+
+#ifndef __MWERKS__
+/* The pad with what the mouse does in the grid: a click marks an entry or presses OK, a double click does both, and the right button takes
+   the last mark back. Where only one entry can be marked, a click on another one moves the mark. */
+static PadState *pick_mouse(PadState *pad, MenuWidget *w)
+{
+    static PadState with_mouse;
+    DdPick *p = &dd_pick;
+    const HostPointer *mouse = host_pointer();
+    int at = host_pointer_zone_at(PICK_SCREEN), click, off;
+
+    if (!dd_input_on())
+        return pad;
+    with_mouse = *pad;
+    if (p->n_picked > 0 && host_pointer_take(HOST_POINTER_RIGHT))
+        with_mouse.b.trig |= region_pick_value(1);
+    if (at < 0)
+        return &with_mouse;
+    off = at == PICK_OK ? p->n_picked < p->cfg.min_pick : w->disabled >> at & 1;
+    host_pointer_hint(off ? HOST_HINT_REFUSED : HOST_HINT_CLICKABLE);
+    click = host_pointer_take(HOST_POINTER_LEFT);
+    if (!click && !mouse->moved)
+        return &with_mouse;
+    if (click && mouse->twice && at != PICK_OK && dd_pick_has(at) && p->n_picked >= p->cfg.min_pick)
+        at = PICK_OK;
+    if (at == PICK_OK) {
+        p->cur_y = 9;
+    } else {
+        p->cur_x = at % w->count;
+        p->cur_y = at / w->count;
+        if (click && !off && p->cfg.max_pick == 1 && p->n_picked == 1 && !dd_pick_has(at))
+            dd_pick_toggle(p->picked[0], 0);
+    }
+    if (click)
+        with_mouse.b.trig |= region_pick_value(0);
+    return &with_mouse;
+}
+#endif
 
 void dd_pick_update(MenuWidget *w)
 {
@@ -164,6 +215,9 @@ void dd_pick_update(MenuWidget *w)
             menu_update(w);
             break;
         }
+#ifndef __MWERKS__
+        pad = pick_mouse(pad, w);
+#endif
         if (pad->b.trig & region_pick_value(0)) {
             if (p->cur_y == 9) {
                 if (p->n_picked >= p->cfg.min_pick) {
