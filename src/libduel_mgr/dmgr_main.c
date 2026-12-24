@@ -5,6 +5,9 @@
    tutorial, the duel itself, result screen, net teardown), its exit and draw callbacks, and the
    setup of a duel (players, decks, life points, music). */
 #include "libduel_mgr.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#endif
 
 /* libduel_eng */
 int duel_0884D874(void);
@@ -273,6 +276,10 @@ int dmgr_main(void)
                     case 13:
                         mask = 0xFFFF;
                         dmgr.timer++;
+#ifndef __MWERKS__
+                        if (host_pointer_advance())      /* the demonstration duel ends with any button */
+                            dmgr.timer = 3600;
+#endif
                         break;
                     case 2:
                     case 1:

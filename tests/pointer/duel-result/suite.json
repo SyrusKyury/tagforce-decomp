@@ -1,0 +1,78 @@
+{
+  "game": true,
+  "sources": [
+    "src/libduel_mgr/dmgr_janken.c",
+    "src/libduel_mgr/dmgr_result.c",
+    "platform/pc/pointer.c"
+  ],
+  "tests": [
+    "test_result.c",
+    "game.c"
+  ],
+  "quiet": [
+    "dl_*",
+    "draw_*",
+    "gim_set_texture",
+    "font_*",
+    "ehf_draw",
+    "gfx_*",
+    "menu_draw*",
+    "bgm_*"
+  ],
+  "mutants": [
+    {
+      "name": "hands: hovering plays",
+      "file": "src/libduel_mgr/dmgr_janken.c",
+      "replace": "    if (click) {\n        with_mouse = **pad;",
+      "with": "    {\n        with_mouse = **pad;"
+    },
+    {
+      "name": "hands: those of the opponent",
+      "file": "src/libduel_mgr/dmgr_janken.c",
+      "replace": "            if (side == 0 && c->on)",
+      "with": "            if (c->on)"
+    },
+    {
+      "name": "order: the choices upside down",
+      "file": "src/libduel_mgr/dmgr_janken.c",
+      "replace": "JK_ORDER, 0, box[0], box[1], box[2]",
+      "with": "JK_ORDER, 0, box[0], box[1] + box[3] / 2, box[2]"
+    },
+    {
+      "name": "order: the animation stays behind",
+      "file": "src/libduel_mgr/dmgr_janken.c",
+      "replace": "                dmgr_jk_title_anim(choice);\n",
+      "with": "                ;\n"
+    },
+    {
+      "name": "pages: hovering turns them",
+      "file": "src/libduel_mgr/dmgr_result.c",
+      "replace": "at < 0 || !host_pointer_take(HOST_POINTER_LEFT)",
+      "with": "at < 0"
+    },
+    {
+      "name": "pages: previous and next swapped",
+      "file": "src/libduel_mgr/dmgr_result.c",
+      "replace": "at == RES_PREVIOUS ? 0x80 : 0x20",
+      "with": "at == RES_PREVIOUS ? 0x20 : 0x80"
+    },
+    {
+      "name": "pages: the wheel the other way",
+      "file": "src/libduel_mgr/dmgr_result.c",
+      "replace": "wheel > 0 ? 0x10 : 0x40",
+      "with": "wheel > 0 ? 0x40 : 0x10"
+    },
+    {
+      "name": "picture: goes on by itself",
+      "file": "src/libduel_mgr/dmgr_result.c",
+      "replace": "|| host_pointer_advance()) {",
+      "with": "|| host_pointer()->active) {"
+    },
+    {
+      "name": "order: the whole screen",
+      "file": "src/libduel_mgr/dmgr_janken.c",
+      "replace": "!ehf_frame_box(file, 0, 0x28, box)",
+      "with": "1"
+    }
+  ]
+}
