@@ -401,6 +401,55 @@ const GC = (() => {
     return out;
   }
 
+  // ---- booster packs, sold in the game's shop. The file: docs/features/F434/FEATURE.md, 5.3; platform/pc/packs.c reads it
+  const PACKS = 48, PACK_CARDS = 10, PACK_LIST = 1000, PACK_RARITIES = ['common', 'rare', 'super-rare', 'ultra-rare'];
+  /* packs: tables of pack.toml (card_patch.js), in the order of the shop. cards: [{ slot, card }], those that are in the game.
+     -> { packs: those that can be sold, with their cards by rarity as numbers of the file, out: [[name, why]], notes: [[name, text]] } */
+  function shopPacks(packs, cards) {
+    const good = [], out = [], notes = [], known = new Map(packs.map((p) => [p.id, p])), own = new Map(packs.map((p) => [p.id, []]));
+    for (const { slot, card } of [...cards].sort((a, b) => a.slot - b.slot)) {
+      for (const d of card.distribution || []) {
+        const p = known.get(d.pack), offered = p && (d.rarity === 'common' || p.rarity.some((r) => r.name === d.rarity));
+        if (!p) notes.push([card.name, `the pack ${d.pack} is not among the installed packs`]);
+        else if (!offered) notes.push([card.name, `the pack ${p.name} has no odds for ${d.rarity} cards, so the card is not in it`]);
+        else if (card.token) notes.push([card.name, `a Token cannot be in the pack ${p.name}`]);
+        else own.get(p.id).push([0x8000 | slot, d.rarity]);
+      }
+    }
+    for (const p of packs) {
+      const all = [...own.get(p.id), ...(p.game_card || []).map((c) => [c.number, c.rarity])], list = PACK_RARITIES.map((r) => all.filter((c) => c[1] === r).map((c) => c[0]));
+      const odds = PACK_RARITIES.map((r) => (p.rarity.find((x) => x.name === r) || { weight: 0 }).weight), n = list.flat().length, empty = PACK_RARITIES.find((r, i) => odds[i] && !list[i].length);
+      const why = p.rarity.some((r) => r.name === 'secret-rare') || n < all.length ? 'the game has no secret-rare cards' : p.price > 65535 ? 'the price can be at most 65535'
+        : p.slots > PACK_CARDS ? `a pack of the game has at most ${PACK_CARDS} cards` : n > PACK_LIST ? `more than ${PACK_LIST} different cards` : empty ? `it has odds for ${empty} cards, but no such card`
+          : n < p.slots ? `it needs at least ${p.slots} different cards and has ${n}` : p.slots > 1 && !list[0].length ? 'it needs a common card' : good.length === PACKS ? `the shop has room for ${PACKS}` : null;
+      if (why) { out.push([p.name, why]); continue; }
+      const top = Math.max(...odds);                       // the file has room for odds up to 255
+      good.push({ ...p, list, odds: top > 255 ? odds.map((w) => (w ? Math.max(1, Math.round(w * 255 / top)) : 0)) : odds });
+    }
+    return { packs: good, out, notes };
+  }
+  function buildPacks(packs) {
+    if (!packs.length) return new Uint8Array(0);
+    const blocks = [], places = [];
+    let at = 12 + 32 * packs.length;
+    const words = (list) => { blocks.push(list); const o = at; at += 2 * list.length; return o; };
+    const text = (s, max) => words(String(s || '').replace(/[\u0000-\u001f]/g, ' ').slice(0, max).split('').map((c) => c.charCodeAt(0)).concat(0));
+    for (const p of packs) places.push([text(p.name, 40), text(p.message, 120), words(p.list.flat())]);
+    const out = new Uint8Array(at), v = new DataView(out.buffer);
+    out.set(new TextEncoder().encode('TFPK'));
+    v.setUint32(4, 1, true); v.setUint32(8, packs.length, true);
+    packs.forEach((p, i) => {
+      const o = 12 + 32 * i;
+      places[i].forEach((x, k) => v.setUint32(o + 4 * k, x, true));
+      v.setUint16(o + 16, p.price, true); out[o + 18] = p.slots; out[o + 19] = (p.look || 1) - 1;
+      p.list.forEach((l, k) => v.setUint16(o + 20 + 2 * k, l.length, true));
+      p.odds.forEach((w, k) => { out[o + 28 + k] = w; });
+    });
+    let pos = 12 + 32 * packs.length;
+    for (const b of blocks) for (const w of b) { v.setUint16(pos, w, true); pos += 2; }
+    return out;
+  }
+
   // ---- drawing (needs a canvas): a plain card of our own, no image of the game
   function canvas(w, h, draw) {
     const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d', { willReadFrequently: true });
@@ -511,7 +560,8 @@ const GC = (() => {
     };
   }
 
-  // ---- installed patches: state.json { order, disabled, slots: { card id: slot } }, one file per patch, and the result cards.bin
+  // ---- installed patches: state.json { order, disabled, slots: { card id: slot }, packs: { in: [name], out: [[name, why]] } }, one file per patch, and the results
+  // cards.bin and packs.bin
   const dir = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('tagforce-cards', { create: true });
   const read = async (name) => (await (await dir()).getFileHandle(name)).getFile();
   async function write(name, data) {
@@ -526,13 +576,14 @@ const GC = (() => {
   const fileOf = (name) => 'patch-' + encodeURIComponent(name) + '.zip';
   async function open(name) { return TFPatch.open(await TFPatch.unzip(new Uint8Array(await (await read(fileOf(name))).arrayBuffer()))); }
 
-  /* The cards of the patches that are on; for equal ids the patch installed last wins. */
-  async function cards(s) {
+  /* The cards of the patches that are on; for equal ids the patch installed last wins. packs gets their booster packs in the same way. */
+  async function cards(s, packs = new Map()) {
     const byId = new Map();
     for (const name of s.order) {
       if (s.disabled.includes(name)) continue;
       const p = await open(name);
       p.catalog.cards.forEach((c) => byId.set(c.id, { card: c, art: p.art[c.id], like: (p.like || {})[c.id] || 0 }));
+      (p.packs || []).forEach((x) => packs.set(x.id, x));
     }
     const monsters = new Set([...byId.values()].filter((c) => c.card.head[0] === 1).map((c) => c.card.id));
     byId.forEach((c) => { c.why = refusal(c.card, monsters); });
@@ -551,18 +602,20 @@ const GC = (() => {
     return left;
   }
   async function rebuild(s) {
-    const all = await cards(s), ready = [...all].filter(([, c]) => !c.why), full = giveSlots(s.slots, ready.map(([id]) => id)), list = [];
+    const packs = new Map(), all = await cards(s, packs), ready = [...all].filter(([, c]) => !c.why), full = giveSlots(s.slots, ready.map(([id]) => id)), list = [];
     for (const [id, c] of ready) if (id in s.slots) list.push({ slot: s.slots[id], card: c.card, like: c.like, ...await draw(c.card, c.art, c.like) });
-    const bytes = build(list.sort((a, b) => a.slot - b.slot));
+    const bytes = build(list.sort((a, b) => a.slot - b.slot)), shop = shopPacks([...packs.values()], list);
+    s.packs = { in: shop.packs.map((p) => p.name), out: shop.out };
     await write('state.json', JSON.stringify(s));        // first the slots: a file must never use one that is not remembered
     await write('cards.bin', bytes);
+    await write('packs.bin', buildPacks(shop.packs));
     const tokens = new Set([...all.values()].filter((c) => c.card.token).map((c) => c.card.id));
-    return { count: list.length, full, tokens, monsters: new Set([...all.values()].filter((c) => c.card.head[0] === 1).map((c) => c.card.id)) };
+    return { shop, count: list.length, full, tokens, monsters: new Set([...all.values()].filter((c) => c.card.head[0] === 1).map((c) => c.card.id)) };
   }
   async function install(file) {
     if (/\.tfcards$/i.test(file.name)) throw new Error('choose the .zip: a .tfcards file has no pictures');
     const bytes = new Uint8Array(await file.arrayBuffer()), p = TFPatch.open(await TFPatch.unzip(bytes));
-    if (!p.catalog.cards.length) throw new Error('no card in it can be read. ' + p.refused.map((r) => r.join(': ')).join('; '));
+    if (!p.catalog.cards.length && !p.packs.length) throw new Error('no card in it can be read. ' + p.refused.map((r) => r.join(': ')).join('; '));
     const name = file.name.replace(/\.zip$/i, '').replace(/ \(\d+\)$/, ''), s = await state();
     await write(fileOf(name), bytes);
     s.order = s.order.filter((x) => x !== name).concat(name);
@@ -570,7 +623,9 @@ const GC = (() => {
     const r = await rebuild(s), why = (c) => refusal(c, r.monsters), skipped = p.catalog.cards.filter(why).map((c) => [c.name, why(c)]);
     const silent = p.catalog.cards.filter((c) => !why(c)).flatMap((c) => [...effects(c, p.like[c.id]).problems, ...summoning(c, r.monsters).problems,
       ...effects(c).tokens.filter((id) => !r.tokens.has(id)).map((id) => `the Token ${id} is not among the installed cards`)].map((text) => [c.name, text]));
-    return { name, added: p.catalog.cards.length - skipped.length, skipped: p.refused.concat(skipped, silent), full: r.full };
+    const mine = new Set(p.packs.map((x) => x.name)), names = new Set(p.catalog.cards.map((c) => c.name));
+    return { name, added: p.catalog.cards.length - skipped.length, packs: r.shop.packs.filter((x) => mine.has(x.name)).map((x) => x.name), full: r.full,
+      skipped: p.refused.concat(skipped, silent, r.shop.out.filter(([n]) => mine.has(n)).map(([n, text]) => [n, 'not in the shop: ' + text]), r.shop.notes.filter(([n]) => names.has(n))) };
   }
   async function remove(name) {
     const s = await state();
@@ -588,7 +643,8 @@ const GC = (() => {
   async function refresh() {
     let head;
     try { head = new DataView(await (await read('cards.bin')).slice(0, 8).arrayBuffer()); } catch (e) { return; }      // nothing installed
-    if (head.byteLength === 8 && head.getUint32(4, true) !== VERSION) await rebuild(await state());
+    const packs = await read('packs.bin').then(() => true, () => false);     // a page before the packs did not write it
+    if ((head.byteLength === 8 && head.getUint32(4, true) !== VERSION) || !packs) await rebuild(await state());
   }
   /* "4007 Name" of every card of the disc. nameAt(id): where its UTF-16 text is in the game's memory, 0 = none */
   function numbers(nameAt, memory) {
@@ -601,6 +657,6 @@ const GC = (() => {
     }
     return out;
   }
-  return { SLOTS, numbers, frameOf, draw, softEdges, refusal, effects, encode, scriptBlock, summoning, refresh, dxt1, rgb565, gim, cutUp, build, giveSlots, state, open, install, remove, setEnabled };
+  return { SLOTS, shopPacks, buildPacks, numbers, frameOf, draw, softEdges, refusal, effects, encode, scriptBlock, summoning, refresh, dxt1, rgb565, gim, cutUp, build, giveSlots, state, open, install, remove, setEnabled };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = GC;

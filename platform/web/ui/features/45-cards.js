@@ -12,13 +12,14 @@
     href: 'https://syruskyury.github.io/tagforce-decomp/demo/cards.html', hint: 'Make cards in a new tab and download them as a .zip, then install it here' });
 
   TF.add({ id: 'cards-install', group: 'Cards', kind: 'file', order: 10, icon: 'import', label: 'Install card patch…',
-    accept: '.zip', hint: 'A .zip made with the card editor. Monsters, Spells and Traps enter with the Summons and effects made from the editor\'s choices: the console says which cannot. You own 3 copies of each. First take a copy of your saves (Tools)',
+    accept: '.zip', hint: 'A .zip made with the card editor. Monsters, Spells and Traps enter with the Summons and effects made from the editor\'s choices: the console says which cannot. You own 3 copies of each, but for those that have to be found. Booster packs are on the second page of the shop (L or R). First take a copy of your saves (Tools)',
     async onFiles([f]) {
       if (!f) return;
       TF.status('installing cards', 'busy');
       try {
         const r = await GC.install(f);
-        TF.log(`cards: ${r.name} installed, ${r.added} card${r.added === 1 ? '' : 's'} for the game${again()}`, 'ok');
+        const packs = r.packs.length ? ` and ${r.packs.length} booster pack${r.packs.length === 1 ? '' : 's'} (${r.packs.join(', ')})` : '';
+        TF.log(`cards: ${r.name} installed, ${r.added} card${r.added === 1 ? '' : 's'}${packs} for the game${again()}`, 'ok');
         r.skipped.forEach(([what, why]) => TF.log(`cards: ${what}: ${why}`));
         if (r.full.length) TF.log(`cards: no room for ${r.full.join(', ')}: the save has places for ${GC.SLOTS} added cards`, 'err');
       } catch (e) { say(e); }
@@ -50,5 +51,8 @@
         row.append(cb, el('span', { textContent: name, title: name }), rm);
         box.append(row);
       }
+      const packs = s.packs || { in: [], out: [] };
+      if (packs.in.length) box.append(el('div', { className: 'muted', textContent: 'In the shop: ' + packs.in.join(', ') }));
+      for (const [name, why] of packs.out) box.append(el('div', { className: 'muted', textContent: `Not in the shop: ${name}, ${why}` }));
     } });
 })();

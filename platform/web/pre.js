@@ -104,6 +104,9 @@ Module.preRun.push(function () {
           var dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('tagforce-cards');
           var bytes = new Uint8Array(await (await (await dir.getFileHandle('cards.bin')).getFile()).arrayBuffer());
           if (bytes.length) { FS.writeFile('/cards.bin', bytes); ENV.TAGFORCE_CARDS = '/cards.bin'; }
+          // and the booster packs, for platform/pc/packs.c
+          bytes = new Uint8Array(await (await (await dir.getFileHandle('packs.bin')).getFile()).arrayBuffer());
+          if (bytes.length) { FS.writeFile('/packs.bin', bytes); ENV.TAGFORCE_PACKS = '/packs.bin'; }
         } catch (e) { /* no cards installed */ }
         removeRunDependency('cards');
       })();
