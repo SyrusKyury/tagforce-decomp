@@ -443,6 +443,9 @@ void *shop_box_tex_get(const char *name, int pack)
     char buf[128];
     char *ext;
 
+#ifndef __MWERKS__
+    pack = SHOP_LOOK(pack);
+#endif
     for (i = 0; i < 3; i++) {
         sprintf(buf, shop_box_names[i], 1);
         if (strcmp(buf, name) == 0) {

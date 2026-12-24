@@ -38,6 +38,7 @@ int widget_state(void *w, int state)
 #define PICK HOST_ZONE('s', 'p', '3')
 #define LIST HOST_ZONE('s', 'l', 's')
 #define DETAIL HOST_ZONE('s', 'd', 't')
+#define PAGE HOST_ZONE('s', 'p', 'g')
 #define SKIP HOST_ZONE('s', 's', 'k')
 
 static void frame(void)
@@ -106,6 +107,91 @@ static void shelf(void)
     host_pointer_begin_frame(0, CANCEL, now += 1000);
     EQUAL(host_pointer_shown(), HOST_HINT_REFUSED);
     sold_out = -1;
+}
+
+static void key(unsigned int button)
+{
+    frame();
+    pad.b.trig = pad.b.rep = button;
+    shop_shelf_input();
+}
+
+static void pages(void)
+{
+    int i, x, y, w, h;
+
+    test_case("the second page of the shelf");
+    host_pointer_post_leave();
+    shop.state = 1;
+    shop.pack = 5;
+    /* without packs of the player there is no page to turn */
+    shop_own_count = 0;
+    key(0x200);
+    CHECK(shop.pack == 5 && sounds == 0);
+    shop_draw_shelf();
+    frame();
+    CHECK(!host_pointer_zone_place(PAGE, 0, &x, &y, &w, &h));
+    CHECK(host_pointer_zone_place(PACKS, 47, &x, &y, &w, &h) && !host_pointer_zone_place(PACKS, 48, &x, &y, &w, &h));
+    /* both shoulder buttons turn it, and each page keeps its place */
+    shop_own_count = 14;
+    key(0x200);
+    CHECK(shop.pack == 48 && sounds == 1);
+    for (i = 0; i < 13; i++)
+        key(0x20);
+    EQUAL(shop.pack, 61);
+    key(0x100);
+    EQUAL(shop.pack, 5);
+    key(0x200);
+    EQUAL(shop.pack, 61);
+    /* the arrows go around inside of the page, also over places without a pack */
+    key(0x40);
+    EQUAL(shop.pack, 73);
+    key(0x10);
+    key(0x10);
+    EQUAL(shop.pack, 49);
+    key(0x10);
+    EQUAL(shop.pack, 85);
+    key(0x40);
+    key(0x80);
+    key(0x80);
+    EQUAL(shop.pack, 95);
+    key(0x20);
+    EQUAL(shop.pack, 48);
+    /* only the packs of this page can be clicked, and a place without one does nothing */
+    shop_draw_shelf();
+    frame();
+    CHECK(host_pointer_zone_place(PACKS, 48, &x, &y, &w, &h) && x == 0x56 && y == 5);
+    CHECK(host_pointer_zone_place(PACKS, 61, &x, &y, &w, &h) && !host_pointer_zone_place(PACKS, 62, &x, &y, &w, &h) && !host_pointer_zone_place(PACKS, 47, &x, &y, &w, &h));
+    shop.pack = 70;
+    key(0x4000);
+    EQUAL(shop.state, 1);
+    go(shop_draw_shelf, PACKS, 60, 1);
+    shop_own_stock[12] = 0xAA;
+    shop_shelf_input();
+    CHECK(shop.pack == 60 && shop.state == 2 && shop.cur == 9);
+    shop.state = 1;
+    /* the mark above the picture turns the page too */
+    go(shop_draw_shelf, PAGE, 0, 0);
+    shop_shelf_input();
+    EQUAL(shop.pack, 60);
+    go(shop_draw_shelf, PAGE, 0, 1);
+    shop_shelf_input();
+    CHECK(shop.pack == 5 && shop.state == 1);
+    /* fewer packs than the last time */
+    shop_own_count = 3;
+    host_pointer_post_leave();
+    key(0x100);
+    EQUAL(shop.pack, 48);
+    key(0x100);
+    EQUAL(shop.pack, 5);
+    /* back from the opening the cursor is on the first pack: the other page is still the other page */
+    key(0x100);
+    shop.pack = 0;
+    key(0x100);
+    EQUAL(shop.pack, 48);
+    shop_own_count = 0;
+    shop.pack = 0;
+    shop.state = 0;
 }
 
 static void packs(void)
@@ -349,6 +435,7 @@ static void opening(void)
 void suite(void)
 {
     shelf();
+    pages();
     packs();
     cards();
     windows();

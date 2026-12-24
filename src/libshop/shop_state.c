@@ -10,6 +10,7 @@
 #include "host_pointer.h"
 /* What can be clicked in the shop, for shop_state.c and the files that draw it. */
 #define SHOP_PACKS HOST_ZONE('s', 'p', 'k')    /* id: the pack kind */
+#define SHOP_PAGE HOST_ZONE('s', 'p', 'g')
 #define SHOP_PICK HOST_ZONE('s', 'p', '3')     /* id: the side of the shelf */
 #define SHOP_LIST HOST_ZONE('s', 'l', 's')
 #define SHOP_DETAIL HOST_ZONE('s', 'd', 't')   /* id: the line */
@@ -303,12 +304,32 @@ static void shop_mouse_press(PadState **pad, unsigned int button)
     *pad = &with_mouse;
 }
 
+/* To the other page of the shelf, where the cursor was the last time. */
+static void shop_turn_page(void)
+{
+    static unsigned char last[2] = { 0, 48 };
+    int page = shop.pack >= 48;
+
+    last[page] = shop.pack;
+    if (last[1] - 48 >= shop_own_count)        /* the packs can be others now */
+        last[1] = 48;
+    shop.pack = last[!page];
+}
+
 /* The shelf: hovering selects a pack kind, a click looks at its packs. */
 static void shop_shelf_mouse(PadState **pad)
 {
     int at = host_pointer_zone_at(SHOP_PACKS), click;
 
-    if (at < 0 || shop.back)
+    if (shop.back)
+        return;
+    if (host_pointer_zone_at(SHOP_PAGE) >= 0) {
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+        if (host_pointer_take(HOST_POINTER_LEFT))
+            shop_mouse_press(pad, 0x200);
+        return;
+    }
+    if (at < 0)
         return;
     host_pointer_hint(shop_pack_can_buy(at) == 2 ? HOST_HINT_CLICKABLE : HOST_HINT_REFUSED);
     click = host_pointer_take(HOST_POINTER_LEFT);
@@ -445,9 +466,9 @@ void shop_shelf_input(void)
         shop.timer = 0;
         shop.state = 2;
         memset(shop.lift, 0, sizeof(shop.lift));
-        if (shop.stock[shop.pack] == 0)
-            shop.stock[shop.pack] = 0xAA;
-        r = shop.stock[shop.pack];
+        if (SHOP_STOCK(shop.pack) == 0)
+            SHOP_STOCK(shop.pack) = 0xAA;
+        r = SHOP_STOCK(shop.pack);
         n = r & 0xF;
         if (n > 0) {
             shop.cur = n - 1;
@@ -471,14 +492,18 @@ void shop_shelf_input(void)
         }
         return;
     } else {
+#ifndef __MWERKS__
+        if (shop_own_count > 0 && (pad->b.trig & 0x300))
+            shop_turn_page();
+#endif
         if (pad->b.rep & 0x10)
-            shop.pack = (shop.pack + 36) % 48;
+            shop.pack = SHOP_MOVE(36);
         if (pad->b.rep & 0x40)
-            shop.pack = (shop.pack + 12) % 48;
+            shop.pack = SHOP_MOVE(12);
         if (pad->b.rep & 0x80)
-            shop.pack = (shop.pack + 47) % 48;
+            shop.pack = SHOP_MOVE(47);
         if (pad->b.rep & 0x20)
-            shop.pack = (shop.pack + 1) % 48;
+            shop.pack = SHOP_MOVE(1);
         if (pack != shop.pack) {
             shop_model_set_box(0x8002, shop.pack);
             shop_model_set_box(0x8001, shop.pack);
@@ -526,27 +551,27 @@ void shop_pick_input(void)
         }
     }
     if (pad->b.rep & 0x40) {
-        if (SHELF_IDX(shop.cur) < (shop.stock[shop.pack] >> (side << 2) & 0xF) - 1) {
+        if (SHELF_IDX(shop.cur) < (SHOP_STOCK(shop.pack) >> (side << 2) & 0xF) - 1) {
             shop.cur++;
             se_play(0x6266);
         }
     }
     if (pad->b.rep & 0x80) {
         side = SHELF_SIDE(shop.cur);
-        if ((shop.stock[shop.pack] & 0xF) > 0) {
+        if ((SHOP_STOCK(shop.pack) & 0xF) > 0) {
             shop.cur = SHELF_IDX(shop.cur);
-            if (SHELF_IDX(shop.cur) >= (shop.stock[shop.pack] & 0xF) - 1)
-                shop.cur = (shop.stock[shop.pack] & 0xF) - 1;
+            if (SHELF_IDX(shop.cur) >= (SHOP_STOCK(shop.pack) & 0xF) - 1)
+                shop.cur = (SHOP_STOCK(shop.pack) & 0xF) - 1;
             if (side != SHELF_SIDE(shop.cur))
                 se_play(0x6266);
         }
     }
     if (pad->b.rep & 0x20) {
         side = SHELF_SIDE(shop.cur);
-        if ((shop.stock[shop.pack] >> 4 & 0xF) > 0) {
+        if ((SHOP_STOCK(shop.pack) >> 4 & 0xF) > 0) {
             shop.cur = SHELF_IDX(shop.cur);
-            if (SHELF_IDX(shop.cur) >= (shop.stock[shop.pack] >> 4 & 0xF) - 1)
-                shop.cur = (shop.stock[shop.pack] >> 4 & 0xF) - 1;
+            if (SHELF_IDX(shop.cur) >= (SHOP_STOCK(shop.pack) >> 4 & 0xF) - 1)
+                shop.cur = (SHOP_STOCK(shop.pack) >> 4 & 0xF) - 1;
             shop.cur |= 0x80;
             if (side != SHELF_SIDE(shop.cur))
                 se_play(0x6266);
@@ -649,13 +674,16 @@ void shop_buy_step(void)
 
     switch (shop.step) {
     case 0:
-        if ((shop.stock[shop.pack] >> (side << 2) & 0xF) > 0) {
+        if ((SHOP_STOCK(shop.pack) >> (side << 2) & 0xF) > 0) {
             shop_points_add(-shop_pack_price(shop.pack), 240, 136);
             shop.spent += shop_pack_price(shop.pack);
             se_play(0x6265);
             se_play(0x6267);
             shop_clerk_set(4);
             shop_clerk_voice(3);
+#ifndef __MWERKS__
+            if (shop.pack < 48)        /* the save counts the kinds of the game */
+#endif
             sysstate_set_byte_3e38(shop.pack);
             shop.step++;
         } else {
@@ -692,10 +720,14 @@ void shop_buy_step(void)
         shop.ctrl.y = 2.0f + shop.from.y;
         shop.ctrl.z = c.z;
         shop.ctrl.w = 1.0f;
-        shop.stock[shop.pack] -= (unsigned char)(1 << (side << 2));
-        shop.bought[shop.pack]++;
+        SHOP_STOCK(shop.pack) -= (unsigned char)(1 << (side << 2));
+        SHOP_BOUGHT(shop.pack)++;
         shop.lift[side][SHELF_IDX(shop.cur)] = 0.0f;
+#ifdef __MWERKS__
         s = &((unsigned char *)&shop.stock)[shop.pack];
+#else
+        s = &SHOP_STOCK(shop.pack);
+#endif
         n = *s >> (side << 2) & 0xF;
         if (n <= 0) {
             side = (side + 1) & 1;

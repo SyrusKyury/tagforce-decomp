@@ -33,6 +33,31 @@ extern ShopFlagEnt shop_tab_b[83];     /* 0x08820118 */
 extern ShopFlagEnt shop_tab_c[118];    /* 0x088201C0 */
 extern short shop_rarity_slots[4];     /* 0x088202AC: 0, 14, 4, 2 */
 
+#ifndef __MWERKS__
+int shop_own_count;                    /* packs of the player that can be bought: kinds 48.. */
+unsigned char shop_own_stock[HOST_PACKS_MAX];
+unsigned short shop_own_bought[HOST_PACKS_MAX];
+static unsigned char own_complete[HOST_PACKS_MAX];
+
+/* the cards that the player has from the start were never found, but they are his */
+static int shop_own_has(unsigned short id)
+{
+    return inv_get_state(id) || inv_get_count(id) > 0;
+}
+
+/* Every pack is there again and its stock is full: nothing about them is in the save. */
+static void shop_own_refresh(void)
+{
+    int i;
+
+    shop_own_count = host_packs();
+    for (i = 0; i < shop_own_count; i++) {
+        shop_own_stock[i] = 0xAA;
+        own_complete[i] = host_pack_complete(i, shop_own_has);
+    }
+}
+#endif
+
 void shop_packs_unlock(void);
 unsigned short shop_pack_complete(ShopCardList *l);
 int shop_card_in(unsigned short id, unsigned short *list, unsigned short n);
@@ -48,6 +73,9 @@ void shop_packs_refresh(void)
         shop_pack_defs[i].complete = shop_pack_complete(shop_pack_defs[i].lists);
         shop.stock[i] = sysflag_rec_get_byte0(i);
     }
+#ifndef __MWERKS__
+    shop_own_refresh();
+#endif
 }
 
 /* writes the stock back to the save */
@@ -64,6 +92,10 @@ unsigned short *shop_pack_name(unsigned short pack)
 {
     int *t = (int *)shop_str_get(0xC002);
 
+#ifndef __MWERKS__
+    if (pack >= 48)
+        return host_pack_name(pack - 48);
+#endif
     return (unsigned short *)((char *)t + t[0] + t[pack * 3 + 1]);
 }
 
@@ -76,6 +108,10 @@ unsigned short *shop_pack_msg(unsigned short pack, unsigned short alt)
     char *base = (char *)t + t[0];
     int i = pack * 3;
 
+#ifndef __MWERKS__
+    if (pack >= 48)
+        return host_pack_message(pack - 48);
+#endif
     i++;
     if (alt == 1)
         i++;
@@ -84,26 +120,46 @@ unsigned short *shop_pack_msg(unsigned short pack, unsigned short alt)
 
 int shop_pack_can_buy(unsigned short pack)
 {
+#ifndef __MWERKS__
+    if (pack >= 48)
+        return pack - 48 < shop_own_count ? 2 : 0;
+#endif
     return shop_pack_defs[pack].state;
 }
 
 unsigned short shop_pack_price(unsigned short pack)
 {
+#ifndef __MWERKS__
+    if (pack >= 48)
+        return host_pack_price(pack - 48);
+#endif
     return shop_pack_defs[pack].price;
 }
 
 int shop_pack_n_cards(unsigned short pack)
 {
+#ifndef __MWERKS__
+    if (pack >= 48)
+        return host_pack_size(pack - 48);
+#endif
     return shop_pack_defs[pack].n_cards;
 }
 
 unsigned short shop_pack_rank(unsigned short pack)
 {
+#ifndef __MWERKS__
+    if (pack >= 48)
+        return 5;                      /* the clerk has no line for it */
+#endif
     return shop_pack_defs[pack].rank;
 }
 
 unsigned char shop_pack_get_complete(unsigned short pack)
 {
+#ifndef __MWERKS__
+    if (pack >= 48)
+        return own_complete[pack - 48];
+#endif
     return shop_pack_defs[pack].complete;
 }
 
@@ -141,8 +197,8 @@ int shop_bought_total(void)
     int n = 0;
     int i;
 
-    for (i = 0; i < 48; i++)
-        n += shop.bought[i];
+    for (i = 0; i < SHOP_KINDS; i++)
+        n += SHOP_BOUGHT(i);
     return n;
 }
 
@@ -162,6 +218,12 @@ void shop_pack_open(int pack, unsigned short *out)
     unsigned short *ids;
     int r;
 
+#ifndef __MWERKS__
+    if (pack >= 48) {
+        host_pack_open(pack - 48, out, rand_next_alias);
+        return;
+    }
+#endif
     left[0] = shop_rarity_slots[0];
     left[1] = shop_rarity_slots[1];
     left[2] = shop_rarity_slots[2];

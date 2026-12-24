@@ -203,7 +203,7 @@ int shop_result_input(void)
     case 5:
         shop_open->timer += speed;
         if (shop_open->timer >= 12) {
-            if (shop_open->opened >= shop.bought[shop_open->pack.kind]) {
+            if (shop_open->opened >= SHOP_BOUGHT(shop_open->pack.kind)) {
                 k = shop_open_next_kind(shop_open->pack.kind);
                 if (k < 0)
                     return 1;
@@ -312,8 +312,8 @@ void shop_result_update(void)
     unsigned short n;
     int i;
 
-    if (*kind < 48) {
-        n = shop.bought[*kind];
+    if (*kind < SHOP_KINDS) {
+        n = SHOP_BOUGHT(*kind);
         if (shop_open->opened < n) {
             while (shop_open->opened < n)
                 shop_open_next();
@@ -321,8 +321,8 @@ void shop_result_update(void)
             (*kind)++;
         }
     }
-    while (*kind < 48) {
-        n = shop.bought[*kind];
+    while (*kind < SHOP_KINDS) {
+        n = SHOP_BOUGHT(*kind);
         while (shop_open->opened < n)
             shop_open_next();
         shop_open->opened = 0;
@@ -372,8 +372,8 @@ int shop_open_next_kind(int kind)
 {
     int k;
 
-    for (k = kind + 1; k < 48; k++) {
-        if (shop.bought[k] > 0)
+    for (k = kind + 1; k < SHOP_KINDS; k++) {
+        if (SHOP_BOUGHT(k) > 0)
             return k;
     }
     return -1;
