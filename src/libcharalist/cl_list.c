@@ -4,6 +4,12 @@
    the detail page (costumes, profile scroll, voice test with its theme), the character table and the
    portrait of the duelists without a bust-up. */
 #include "libcharalist.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define CL_PARTS HOST_ZONE('c', 'l', 's')
+/* a row and a tab have their number added; the costume arrows are drawn inside a row; the last four are on the detail page */
+enum { CL_ROW, CL_TAB = 10, CL_BAR = 20, CL_BEFORE = 30, CL_AFTER = 40, CL_TEXT = 50, CL_TEXT_BAR, CL_COSTUME, CL_VOICE, CL_VOICE_BEFORE, CL_VOICE_AFTER };
+#endif
 
 typedef struct ClPair {        /* list_build output: number shown and character */
     unsigned short num;
@@ -240,6 +246,95 @@ void cl_list_build(void)
         heap_set_level(cl.heap, buf[i]);
 }
 
+#ifndef __MWERKS__
+static void cl_scroll(int top)
+{
+    int tab = cl.tab, last = cl.count[tab] > 4 ? cl.count[tab] - 4 : 0;
+
+    top = top < 0 ? 0 : top > last ? last : top;
+    if (top != cl.top[tab]) {
+        cl.top[tab] = top;
+        se_play(0x6212);
+    }
+}
+
+/* The list: hovering selects, a click is the accept button, the small faces change the costume, the wheel and the bar scroll. */
+static PadState *cl_list_mouse(PadState *pad)
+{
+    static PadState with_mouse;
+    int at = host_pointer_zone_at(CL_PARTS), wheel = host_pointer()->wheel, click, row, x, y, w, h;
+
+    if (at < 0 || at >= CL_TEXT)
+        return pad;
+    if (wheel != 0 && host_pointer_take(HOST_POINTER_WHEEL)) {
+        cl_scroll(cl.top[cl.tab] - wheel);
+        return pad;
+    }
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    if (at == CL_BAR) {
+        if ((host_pointer()->held & HOST_POINTER_LEFT) && host_pointer_zone_place(CL_PARTS, CL_BAR, &x, &y, &w, &h))
+            cl_scroll((host_pointer()->y - y) * (cl.count[cl.tab] - 4) / (h - 1));
+        return pad;
+    }
+    click = host_pointer_take(HOST_POINTER_LEFT);
+    if (at >= CL_TAB && at < CL_BAR) {
+        if (click && at - CL_TAB != cl.tab) {
+            cl.tab = at - CL_TAB;
+            se_play(0x621B);
+        }
+        return pad;
+    }
+    row = at % 10;
+    if (row != cl.cursor[cl.tab] && (click || host_pointer()->moved)) {
+        cl.cursor[cl.tab] = row;
+        if (!click)
+            se_play(0x6212);
+    }
+    if (!click)
+        return pad;
+    with_mouse = *pad;
+    if (at < CL_TAB)
+        with_mouse.b.trig |= region_pick_value(0);
+    else
+        with_mouse.b.rep |= at < CL_AFTER ? 0x80 : 0x20;
+    return &with_mouse;
+}
+
+/* The page of a duelist: the wheel and the bar scroll the text, a click on the picture changes the costume, a click on the voice bar plays
+   the voice, its arrows and the wheel choose another. */
+static PadState *cl_detail_mouse(PadState *pad)
+{
+    static PadState with_mouse;
+    int at = host_pointer_zone_at(CL_PARTS), wheel = host_pointer()->wheel, x, y, w, h;
+
+    if (at < CL_TEXT)
+        return pad;
+    with_mouse = *pad;
+    if (wheel != 0 && host_pointer_take(HOST_POINTER_WHEEL)) {
+        if (at >= CL_VOICE)
+            with_mouse.b.rep |= wheel > 0 ? 0x80 : 0x20;
+        else
+            cl.scroll -= wheel * 0x400;            /* cl_detail_update keeps it between the ends */
+        return &with_mouse;
+    }
+    if (at == CL_TEXT)
+        return pad;
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    if (at == CL_TEXT_BAR) {
+        if ((host_pointer()->held & HOST_POINTER_LEFT) && host_pointer_zone_place(CL_PARTS, CL_TEXT_BAR, &x, &y, &w, &h))
+            cl.scroll = (int)cl.scroll_max / 64 * (host_pointer()->y - y) / (h - 1) * 64;
+        return pad;
+    }
+    if (!host_pointer_take(HOST_POINTER_LEFT))
+        return pad;
+    if (at == CL_VOICE)
+        with_mouse.b.trig |= region_pick_value(0);
+    else
+        with_mouse.b.rep |= at == CL_COSTUME ? 0x8000 : at == CL_VOICE_BEFORE ? 0x80 : 0x20;
+    return &with_mouse;
+}
+#endif
+
 /* list input: cancel leaves, confirm opens the detail page (or picks, in the random/labo modes) */
 void cl_input(void)
 {
@@ -252,6 +347,10 @@ void cl_input(void)
     int pos;
     ClInfo *info;
 
+#ifndef __MWERKS__
+    pad = cl_list_mouse(pad);
+    trig = pad->b.trig;
+#endif
     if (trig & region_pick_value(1)) {
         fade_start_in(1, 0xFF000000, 16);
         cl.state = 5;
@@ -479,6 +578,9 @@ void cl_detail_update(void)
                 cl.fade = 0;
             }
         }
+#ifndef __MWERKS__
+        pad = cl_detail_mouse(pad);
+#endif
         if (pad->b.trig & region_pick_value(1)) {
             cl.step++;
             se_play(0x6214);

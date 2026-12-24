@@ -2,6 +2,11 @@
 /* Drawing of the screen: animated background (bg.ehf), title bar, the two tabs, the lesson rows
    (number + title in a frame), the cursor box and the scroll bar with its blinking arrows. */
 #include "libtutoriallist.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define TLIST_PARTS HOST_ZONE('t', 'l', 's')
+enum { TLIST_ROW, TLIST_TAB = 20, TLIST_BAR = 30 };    /* a row (0 = first on the screen) and a tab have their number added */
+#endif
 #include "allegrex.h"
 
 typedef struct GfxState {
@@ -80,6 +85,9 @@ void tlist_draw(void)
             if (i < tl.top[tl.tab])
                 above_top += y;
         }
+#ifndef __MWERKS__
+        host_pointer_zone(TLIST_PARTS, TLIST_BAR, 392, 66, 13, 179);
+#endif
         list = tlist_draw_scrollbar(list, 394, 66, 179, above_top, TL_ROWS, total);
         {
         int y;
@@ -91,6 +99,9 @@ void tlist_draw(void)
             if (tl.top[tl.tab] + i >= tl.count[tl.tab])
                 break;
             id = TL_ENTRY(tl.tab, tl.top[tl.tab] + i);
+#ifndef __MWERKS__
+            host_pointer_zone(TLIST_PARTS, TLIST_ROW + i, 81, y * 24 + 60, 308, tl.lines[id] * 24);
+#endif
             list = tlist_draw_entry(list, 81, y * 24 + 60, id);
             y += tl.lines[id];
             i++;
@@ -216,6 +227,9 @@ unsigned int *tlist_draw_tabs(unsigned int *list, int x, int y, int w, int h)
         list = draw_set_offsets(list, 8, 18, 8, 18);
         list = draw_sprite(list, x, y, 0, u0, v, 0, 0);
         list = draw_sprite(list, x + tw - 8, y, 0, u1, v, 0, 0);
+#ifndef __MWERKS__
+        host_pointer_zone(TLIST_PARTS, TLIST_TAB + i, x, y, tw, 18);
+#endif
         list = draw_set_offsets(list, 1, 18, tw - 16, 18);
         list = draw_sprite(list, x + 8, y, 0, u0 + 4, v, 0, 0);
         if (i != tl.tab) {

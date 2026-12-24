@@ -7,6 +7,39 @@
    card detail, and the "convert again?" question. The card that comes out is a random one of the
    group indexed by the number of cards fed in (cm_groups). */
 #include "libconv_machine.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+/* a text or a picture waits for the player: circle, cross or a click anywhere */
+#define ANY_BUTTON ((pad_get()->b.trig & 0x6000) || host_pointer_advance())
+#else
+#define ANY_BUTTON pad_get()->b.trig & 0x6000
+#endif
+#ifndef __MWERKS__
+#define CM_NAME HOST_ZONE('c', 'm', 'n')
+
+/* The machine asks with a text: a click on it is the accept button that the text names. */
+static int question_clicked(void)
+{
+    if (!host_pointer_in(30, 22, 300, 48))
+        return 0;
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    return host_pointer_take(HOST_POINTER_LEFT);
+}
+
+/* The name of the new card opens its details, as Triangle does. */
+static int name_clicked(void)
+{
+    if (host_pointer_zone_at(CM_NAME) < 0)
+        return 0;
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    return host_pointer_take(HOST_POINTER_LEFT);
+}
+#define ACCEPTED ((pad_get()->b.trig & region_pick_value(0)) || question_clicked())
+#define DETAILS ((pad_get()->b.trig & 0x1000) || name_clicked())
+#else
+#define ACCEPTED pad_get()->b.trig & region_pick_value(0)
+#define DETAILS pad_get()->b.trig & 0x1000
+#endif
 
 typedef struct RandSeed {       /* BOOT rand3_seeds entry, 12 bytes */
     unsigned int lcg;           /* x * 0x41C64E6D + 0x3039 */
@@ -120,7 +153,7 @@ void cm_state_intro(void)
         }
         break;
     case 5:
-        if (cm.lid == 0 && (pad_get()->b.trig & 0x6000)) {
+        if (cm.lid == 0 && (ANY_BUTTON)) {
             cm.state = 2;
             cm.step = 0;
             cm.timer = 0;
@@ -257,7 +290,7 @@ void cm_state_convert(void)
     int i;
     int t;
 
-    if (cm.step >= 2 && cm.step < 8 && (pad_get()->b.trig & 0x6000)) {
+    if (cm.step >= 2 && cm.step < 8 && (ANY_BUTTON)) {
         for (i = 0; i < cm.n_cards; i++) {
             c = &cm.flying[i];
             c->state = 4;
@@ -466,11 +499,11 @@ void cm_state_result(void)
         }
         break;
     case 2:
-        if (pad_get()->b.trig & 0x1000) {
+        if (DETAILS) {
             fade_start_in(1, 0xFF000000, 16);
             cm.step = 10;
         }
-        if (pad_get()->b.trig & 0x6000) {
+        if (ANY_BUTTON) {
             inv_adjust_count(cm.result, 1);
             cm.name_x = 480;
             cm.name_shown = 0;
@@ -537,12 +570,12 @@ void cm_state_ask(void)
         if (cm.state == 7) {
             if (pad_get()->b.trig & region_pick_value(1))
                 go = 1;
-            else if (pad_get()->b.trig & region_pick_value(0))
+            else if (ACCEPTED)
                 quit = 1;
         } else if (cm.state == 6) {
             if (pad_get()->b.trig & region_pick_value(1))
                 quit = 1;
-            else if (pad_get()->b.trig & region_pick_value(0))
+            else if (ACCEPTED)
                 go = 1;
         }
         if (quit) {

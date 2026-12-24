@@ -3,6 +3,10 @@
 /* Labo voice test (last entry of the debug menu): picks character / sub id / pack / voice, plays the
    matching BGM or voice, and shows the character name and the line from labo/voicetest.ehp. */
 #include "ehsys.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define VOICE_ROWS HOST_ZONE('l', 'v', 't')
+#endif
 int cfg_get_language(void);
 
 void *memset(void *, int, unsigned int);
@@ -410,8 +414,34 @@ void voicetest_play_bgm(void)
         bgm_fade(bgm + voicetest.pack);
 }
 
+#ifndef __MWERKS__
+/* The pad with what the mouse does: hovering a row selects it, the wheel changes its value, a click plays the voice. */
+static PadState *voicetest_mouse(void)
+{
+    static PadState with_mouse;
+    int at = host_pointer_zone_at(VOICE_ROWS), wheel = host_pointer()->wheel;
+
+    if (at < 0)
+        return pad_get();
+    host_pointer_hint(HOST_HINT_CLICKABLE);
+    if (host_pointer()->moved || wheel != 0 || (host_pointer()->pressed & HOST_POINTER_LEFT))
+        voicetest.row = at;
+    with_mouse = *pad_get();
+    if (wheel != 0 && host_pointer_take(HOST_POINTER_WHEEL))
+        with_mouse.b.rep |= wheel > 0 ? 0x20 : 0x80;
+    else if (host_pointer_take(HOST_POINTER_LEFT))
+        with_mouse.b.trig |= region_pick_value(0);
+    return &with_mouse;
+}
+#endif
+
 int voicetest_update(void)
 {
+#ifndef __MWERKS__
+    PadState *mouse = voicetest_mouse();
+
+#define pad_get() mouse
+#endif
     if (pad_get()->b.trig & region_pick_value(0)) {
         unsigned short id;
         if (voicetest.chr >= 50) {
@@ -467,6 +497,9 @@ int voicetest_update(void)
     }
     return 0;
 }
+#ifndef __MWERKS__
+#undef pad_get
+#endif
 
 /* character name: special variants by text, generic students/teachers by format, else the game's name */
 void voicetest_draw_name(void)
@@ -555,6 +588,12 @@ void voicetest_draw(void)
 
     font_set_color(0xFFFFFFFF);
     font_set_size(14, 14);
+#ifndef __MWERKS__
+    int row;
+
+    for (row = 0; row < 4; row++)
+        host_pointer_zone(VOICE_ROWS, row, 80, 10 + row * 20, 400, 20);
+#endif
     font_printf(80, voicetest.row * 20 + 10, "\x81\x9e"); /* ◇ */
     sprintf(buf, voicetest_formats[0], voicetest.chr);
     font_printf(100, 10, buf);
