@@ -3,6 +3,9 @@
    cursor with the d-pad until confirm/square, then waits for the panel to close and plays the
    closing sound. */
 #include "dd_duelui.h"
+#ifndef __MWERKS__
+void dd_mouse_hover(void);             /* host_pointer_field_duel.h */
+#endif
 
 typedef struct DdPad {                 /* 0x0881DE50 */
     int f0;
@@ -64,6 +67,9 @@ void browse_update(void)
 
     switch (browse_state) {
     case 1:
+#ifndef __MWERKS__
+        dd_mouse_hover();
+#endif
         if (pad->held & 0x80)
             dd_cursor_move(0x80);
         else if (pad->held & 0x10)

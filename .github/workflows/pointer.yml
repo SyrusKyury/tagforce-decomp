@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install the header of libpng (pointer images of the native build)
+        run: sudo apt-get update && sudo apt-get install -y libpng-dev
       - run: python3 tests/pointer/run.py --all --require
       - name: Compile the service for wasm32
         run: >-

@@ -7,6 +7,12 @@
    5 card info, 6.. other sub-screens), each with enter/draw/update/leave; the scene heaps, the
    message pack, the replay pad and the camera taken from an animation. */
 #include "dd_field_ui.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#include "host_pointer_duel.h"
+#include "host_pointer_field_duel.h"
+extern DdCursor dd_cursor;             /* 0x08C54640 */
+#endif
 
 typedef struct DdModeDef {
     int id;
@@ -237,6 +243,171 @@ int dd_free_sub(void *p)
     return heap_set_level(dd_heap_sub, p);
 }
 
+#ifndef __MWERKS__
+/* ---- the mouse on the field ---- */
+
+static float mouse_mvp[16] __attribute__((aligned(16)));       /* of the last frame that showed the field */
+static int mouse_field;                /* the field was drawn in the last frame */
+
+int dv_n_grave(int player);
+int dv_n_f(int player);
+DdCobj *dd_cobj_at(int player, int zone, int index);
+int dd_zone_count(int player, int zone);
+void dd_slot_xform(DdXyzw *pos, DdXyzw *rot, DdPos at);
+int dprintf(int fd, const char *format, ...);
+
+/* Keeps the matrices, in the pass where the action window reads them (func_088215A0), so both always agree on where a card is. */
+static void mouse_save_view(void)
+{
+    static int warned;
+    static const float middle[3] = { 0.0f, 0.0f, 0.0f };
+    float proj[16] __attribute__((aligned(16))), view[16] __attribute__((aligned(16))), model[16] __attribute__((aligned(16))), at[2];
+
+    mouse_field = !dd_scene_flags(8, -1) && dd_scene_flags(1, -1) != 0;
+    if (!mouse_field)
+        return;
+    mtx_set_mode(2);
+    mtx_get34(proj);
+    mtx_set_mode(1);
+    mtx_get34(view);
+    mtx_set_mode(0);
+    mtx_get34(model);
+    mat4_mul(mouse_mvp, view, proj);
+    mat4_mul(mouse_mvp, model, mouse_mvp);
+    mtx_set_mode(2);
+    if (!host_duel_project(mouse_mvp, middle, at)) {
+        mouse_field = 0;
+        if (!warned++)
+            dprintf(2, "POINTER_DUEL_CAMERA: the field cannot be clicked with this camera\n");
+    }
+}
+
+static void mouse_target(HostDuelTarget *t, const DdXyzw *pos, const DdXyzw *rot, int layer, int player, int zone, int idx)
+{
+    DdLoc loc = { 0 };
+
+    memcpy(t->pos, pos, sizeof(t->pos));
+    memcpy(t->rot, rot, sizeof(t->rot));
+    t->layer = layer;
+    loc.player = player;
+    loc.zone = zone;
+    loc.idx = idx;
+    t->location = *(unsigned short *)&loc;
+}
+
+int dd_mouse_location(DdLoc *out)
+{
+    static HostDuelTarget targets[2 * (80 + 16) + 1];
+    const HostPointer *mouse = host_pointer();
+    int n = 0, player, zone, i, at;
+    unsigned short loc;
+    DdLoc cur;
+
+    if (!mouse_field || !mouse->active || !mouse->inside || dd_no_input != 0)
+        return 0;
+    dd_cursor_get(&cur);
+    for (player = 0; player < 2; player++) {
+        for (zone = 0; zone < 16; zone++) {
+            DdCobj *o;
+            DdXyzw pos, rot;
+            DdPos slot = { 0 };
+
+            if (zone == DD_ZONE_HAND) {
+                int count = dd_zone_count(player, zone);
+
+                for (i = 0; i < count && i < 80; i++) {
+                    o = dd_cobj_at(player, zone, i);
+                    mouse_target(&targets[n++], &o->pos, &o->rot, HOST_DUEL_HAND, player, zone, i);
+                    if (cur.player == player && cur.zone == zone && cur.idx == i) {
+                        /* the card of the cursor stands higher (dd_hand_layout0 and 1): where it was still means this card */
+                        pos = o->pos1;
+                        pos.y -= player == 0 ? 15.0f : 10.0f;
+                        pos.z += player == 0 ? 10.0f : 0.0f;
+                        mouse_target(&targets[n++], &pos, &o->rot1, HOST_DUEL_HAND, player, zone, i);
+                    }
+                }
+                continue;
+            }
+            i = zone == 14 ? dv_n_grave(player) - 1 : zone == 15 ? dv_n_f(player) - 1 : 0;
+            if (i < 0)
+                i = 0;
+            o = zone < DD_ZONE_HAND ? dd_cobj_at(player, zone, 0) : 0;
+            if (o != 0) {              /* it may lie across, and it may still be on its way */
+                mouse_target(&targets[n++], &o->pos, &o->rot, HOST_DUEL_FIELD, player, zone, i);
+            } else {
+                slot.player = player;
+                slot.zone = zone;
+                slot.idx = i;
+                dd_slot_xform(&pos, &rot, slot);
+                mouse_target(&targets[n++], &pos, &rot, HOST_DUEL_FIELD, player, zone, i);
+            }
+        }
+    }
+    at = host_duel_pick(mouse_mvp, targets, n, mouse->x + 0.5f, mouse->y + 0.5f);
+    if (at < 0)
+        return 0;
+    loc = targets[at].location;
+    memcpy(out, &loc, sizeof(*out));
+    return 1;
+}
+
+static int mouse_same(DdLoc a, DdLoc b)
+{
+    return a.player == b.player && a.zone == b.zone && (a.zone != DD_ZONE_HAND || a.idx == b.idx);
+}
+
+void dd_mouse_hover(void)
+{
+    DdLoc at, cur;
+
+    if (!dd_mouse_location(&at))
+        return;
+    /* no more than the pad's cursor shows: what can be done there, or a card that is open to the player */
+    if (dv_08835AEC(at.player, at.zone, at.idx) != 0 || dd_loc_visible(at))
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+    dd_cursor_get(&cur);
+    if (host_pointer()->moved && !dd_cursor.locked && !mouse_same(at, cur)) {
+        dd_cursor_set(at.player, at.zone, at.idx, 0);
+        se_play(0x6212);
+    }
+}
+
+/* The pad with what the mouse does on the field: a click is the accept button on that place. The right button cancels a choice of the
+   engine (modes 4 to 10); in every other mode it opens the card menu, because there the cancel button would end the phase. */
+static unsigned int *mouse_on_field(unsigned int *pad, int *armed)
+{
+    static unsigned int with_mouse[10];
+    int left, right, mode, here;
+    DdLoc at;
+
+    if (dd_no_input != 0)
+        return pad;
+    host_pointer_own(HOST_POINTER_RIGHT);
+    memcpy(with_mouse, pad, sizeof(with_mouse));
+    if (dd_08806BC4() == 1)
+        host_pointer_hint(HOST_HINT_BUSY);                 /* the other player decides, or something moves */
+    dd_mouse_hover();
+    left = host_pointer_take(HOST_POINTER_LEFT);
+    right = host_pointer_take(HOST_POINTER_RIGHT);
+    if (!left && !right)
+        return with_mouse;
+    here = dd_mouse_location(&at);
+    mode = dv_08835924();
+    if (right && mode >= 4 && mode <= 10) {
+        with_mouse[2] |= region_pick_value(1) & 0xFFFF;
+        *armed = 1;
+        return with_mouse;
+    }
+    if (here && !dd_cursor.locked)
+        dd_cursor_set(at.player, at.zone, at.idx, 0);
+    if (right)
+        with_mouse[1] |= 0x1000;
+    else if (here)
+        with_mouse[1] |= region_pick_value(0) & 0xFFFF;
+    return with_mouse;
+}
+#endif
+
 void dd_mode_init(void)
 {
     memset(&dd_mode, 0, sizeof(DdModeStack));
@@ -298,6 +469,9 @@ unsigned int *dd_mode_draw(unsigned int *list)
     DdModeStack *s = &dd_mode;
     DdModeDef *t = dd_modes;
 
+#ifndef __MWERKS__
+    mouse_save_view();
+#endif
     if (dd_mode.entering == 0 && t[s->mode].draw != 0)
         list = t[s->mode].draw(list);
     if (s->flag >= 0)
@@ -324,6 +498,15 @@ void dd_mode_update(void)
         dd_info_scroll((pad[5] - 0x9E) * 4);
     if (pad[5] < 0x62)
         dd_info_scroll((pad[5] - 0x62) * 4);
+#ifndef __MWERKS__
+    /* the wheel scrolls the card text: over the text, and where it has nothing else to do */
+    if (host_pointer()->wheel != 0 && dd_no_input == 0 && (s->mode == 1 || s->mode == 7 || host_pointer_in(0, 0, 148, 272))) {
+        int wheel = host_pointer()->wheel;
+
+        if (host_pointer_take(HOST_POINTER_WHEEL))
+            dd_info_scroll(-wheel * 0x400);
+    }
+#endif
     if (dd_is_tag_duel() == 0 && (pad[1] & 8) && hl_open() != 0)
         se_play(0x6217);
     if (s->entering == 0 && t[s->mode].update != 0)
@@ -448,6 +631,10 @@ void dd_m1_update(void)
         s->cancel_armed = 1;
     if (dd_08806BC4() == 2)
         return;
+#ifndef __MWERKS__
+    if ((pad[0] & 0x100) == 0)
+        pad = mouse_on_field(pad, &s->cancel_armed);
+#endif
     if ((pad[0] & 0x100) == 0) {
         k = pad[3];
         if (k & 0x80) {
