@@ -1,0 +1,203 @@
+{
+  "game": true,
+  "sources": [
+    "src/libfield/f_cal.c",
+    "src/libfield/f_pdamenu.c",
+    "src/libfield/f_pdaparts.c",
+    "src/libfield/f_pdapage.c",
+    "src/libfield/f_bag.c",
+    "src/libfield/f_hour.c",
+    "src/libfield/f_egg.c",
+    "src/libfield/f_get.c",
+    "src/libfield/f_dlg.c",
+    "platform/pc/pointer.c"
+  ],
+  "tests": [
+    "game.c",
+    "test_field_menus.c"
+  ],
+  "quiet": [
+    "dl_*",
+    "draw_*",
+    "gim_*",
+    "font_*",
+    "ehf_draw",
+    "ehf_set_*",
+    "gfx_*",
+    "bgm_*",
+    "fade_*",
+    "snd_*",
+    "menu_draw*",
+    "fface_*"
+  ],
+  "mutants": [
+    {
+      "name": "pages: hovering opens",
+      "file": "src/libfield/f_pdaparts.c",
+      "replace": "    if (!click)\n        return pad;\n    with_mouse",
+      "with": "    with_mouse"
+    },
+    {
+      "name": "status: a click does nothing",
+      "file": "src/libfield/f_cal.c",
+      "replace": "(pad_get()->b.trig & 0x6000) || host_pointer_advance()",
+      "with": "pad_get()->b.trig & 0x6000"
+    },
+    {
+      "name": "choices: hovering opens",
+      "file": "src/libfield/f_pdamenu.c",
+      "replace": "    if (click)\n        pad->b.trig |= region_pick_value(0);\n}\n\nstatic void mails_show",
+      "with": "    pad->b.trig |= region_pick_value(0);\n}\n\nstatic void mails_show"
+    },
+    {
+      "name": "options: the right button takes them back",
+      "file": "src/libfield/f_pdamenu.c",
+      "replace": "if (host_pointer_take(HOST_POINTER_RIGHT))\n        pad->b.trig |= region_pick_value(0);",
+      "with": "if (0)\n        ;"
+    },
+    {
+      "name": "options: a drag changes the row",
+      "file": "src/libfield/f_pdamenu.c",
+      "replace": "(host_pointer()->held & HOST_POINTER_LEFT)))\n            return 0; ",
+      "with": "0))\n            return 0; "
+    },
+    {
+      "name": "options: a gauge moves by one",
+      "file": "src/libfield/f_pdamenu.c",
+      "replace": "field_pda->opt[at] = set > value ? set - 1 : set + 1;",
+      "with": ";"
+    },
+    {
+      "name": "options: a gauge has no zero",
+      "file": "src/libfield/f_pdamenu.c",
+      "replace": "set = x < 100 ? 0 : ",
+      "with": "set = "
+    },
+    {
+      "name": "options: a switch turns over",
+      "file": "src/libfield/f_pdamenu.c",
+      "replace": "!press || x < 0x88 || set == (value != 0) ? 0 : set ? 1 : -1",
+      "with": "!press || x < 0x88 ? 0 : value ? -1 : 1"
+    },
+    {
+      "name": "options: the name changes the value",
+      "file": "src/libfield/f_pdamenu.c",
+      "replace": "!press || x < 0x88 ? 0 : x < 0xB0 ? -1 : 1",
+      "with": "!press ? 0 : x < 0xB0 ? -1 : 1"
+    },
+    {
+      "name": "options: the help stays",
+      "file": "src/libfield/f_pdamenu.c",
+      "replace": "        menu_reset(&field_pda->menu);\n        fpda_options_menu();\n        if (!press",
+      "with": "        if (!press"
+    },
+    {
+      "name": "mails: past the last page",
+      "file": "src/libfield/f_pdamenu.c",
+      "replace": "top > last ? last : top;",
+      "with": "top;"
+    },
+    {
+      "name": "mails: hovering opens",
+      "file": "src/libfield/f_pdamenu.c",
+      "replace": "        if (click)\n            pad->b.trig",
+      "with": "        if (1)\n            pad->b.trig"
+    },
+    {
+      "name": "mails: the bar follows without a press",
+      "file": "src/libfield/f_pdamenu.c",
+      "replace": "(host_pointer()->held & HOST_POINTER_LEFT) && host_pointer_zone_place(PDA_PARTS, PDA_BAR",
+      "with": "host_pointer_zone_place(PDA_PARTS, PDA_BAR"
+    },
+    {
+      "name": "mail: a click does not skip",
+      "file": "src/libfield/f_pdamenu.c",
+      "replace": "(pad_get()->b.trig & region_pick_value(0)) || host_pointer_advance()",
+      "with": "(pad_get()->b.trig & region_pick_value(0))"
+    },
+    {
+      "name": "mail: a click does not close",
+      "file": "src/libfield/f_pdamenu.c",
+      "replace": "(pad->b.trig & region_pick_value(0)) || host_pointer_advance()",
+      "with": "(pad->b.trig & region_pick_value(0))"
+    },
+    {
+      "name": "mail: the text scrolls past the end",
+      "file": "src/libfield/f_pdamenu.c",
+      "replace": "pos > field_pda->max ? field_pda->max : pos;",
+      "with": "pos;"
+    },
+    {
+      "name": "calendar: the wheel goes round",
+      "file": "src/libfield/f_pdamenu.c",
+      "replace": "if (field_pda->month - wheel >= 0 && field_pda->month - wheel < 4)",
+      "with": "if (1)"
+    },
+    {
+      "name": "calendar: hovering changes the month",
+      "file": "src/libfield/f_pdamenu.c",
+      "replace": "if (host_pointer_take(HOST_POINTER_LEFT) && at - PDA_MONTH",
+      "with": "if (at - PDA_MONTH"
+    },
+    {
+      "name": "calendar: empty cells",
+      "file": "src/libfield/f_pdapage.c",
+      "replace": "            if (day > 0)\n                host",
+      "with": "            if (1)\n                host"
+    },
+    {
+      "name": "bag: hovering changes the tab",
+      "file": "src/libfield/f_bag.c",
+      "replace": "if (host_pointer_take(HOST_POINTER_LEFT) && at != b->tab)",
+      "with": "if (at != b->tab)"
+    },
+    {
+      "name": "bag: the front tab changes too",
+      "file": "src/libfield/f_bag.c",
+      "replace": "if (host_pointer_take(HOST_POINTER_LEFT) && at != b->tab)\n            with_mouse.b.trig |= at == 0 ? 0x20 : 0x80;",
+      "with": "if (host_pointer_take(HOST_POINTER_LEFT))\n            with_mouse.b.trig |= 0x8000;"
+    },
+    {
+      "name": "hour: no repetition",
+      "file": "src/libfield/f_hour.c",
+      "replace": "if (held != 1 && (held < 16 || held % 4 != 0))",
+      "with": "if (held != 1)"
+    },
+    {
+      "name": "hour: a step in every frame",
+      "file": "src/libfield/f_hour.c",
+      "replace": "if (held != 1 && (held < 16 || held % 4 != 0))",
+      "with": "if (0)"
+    },
+    {
+      "name": "hour: the window is an arrow",
+      "file": "src/libfield/f_hour.c",
+      "replace": "if (at == HOUR_WINDOW || !host_pointer_take(HOST_POINTER_LEFT))",
+      "with": "if (!host_pointer_take(HOST_POINTER_LEFT))"
+    },
+    {
+      "name": "egg: a click does not stop it",
+      "file": "src/libfield/f_egg.c",
+      "replace": "    if ((pad->b.trig & region_pick_value(0)) || host_pointer_advance()) {\n#else\n    if",
+      "with": "    if ((pad->b.trig & region_pick_value(0))) {\n#else\n    if"
+    },
+    {
+      "name": "card: the right button is cancel",
+      "file": "src/libfield/f_get.c",
+      "replace": "host_pointer_take(HOST_POINTER_RIGHT)",
+      "with": "0"
+    },
+    {
+      "name": "prompts: places without a text",
+      "file": "src/libfield/f_dlg.c",
+      "replace": "if (mask >> i & 1)",
+      "with": "if (1)"
+    },
+    {
+      "name": "prompts: hovering answers",
+      "file": "src/libfield/f_dlg.c",
+      "replace": "        if (host_pointer_take(HOST_POINTER_LEFT))\n            return",
+      "with": "        if (1)\n            return"
+    }
+  ]
+}

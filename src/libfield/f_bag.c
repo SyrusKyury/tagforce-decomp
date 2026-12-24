@@ -5,6 +5,10 @@
    copy) switched with L/R, the help text of the entry under the cursor in the message window, and
    a small menu to pick an entry or throw a card away. */
 #include "libfield.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define BAG_TABS HOST_ZONE('b', 'a', 'g')
+#endif
 
 PadState *pad_get(void);
 unsigned short region_pick_value(int flag);
@@ -99,6 +103,17 @@ int fbag_update(int *picked)
     FieldBag *b = &field_bag;
     MenuItemDef *msg = fmsg_def();
     PadState *pad = pad_get();
+#ifndef __MWERKS__
+    PadState with_mouse = *pad;
+    int at = host_pointer_zone_at(BAG_TABS);
+
+    if (at >= 0) {                     /* a click on the tab behind brings it to the front */
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+        if (host_pointer_take(HOST_POINTER_LEFT) && at != b->tab)
+            with_mouse.b.trig |= at == 0 ? 0x20 : 0x80;
+    }
+    pad = &with_mouse;
+#endif
 
     switch (field_bag.state) {
     case 4:
@@ -197,6 +212,14 @@ void *fbag_draw(void *list)
             tabs = fbag_tabs_jp;
             break;
         }
+#ifndef __MWERKS__
+        if (b->state == 2 || b->state == 4) {
+            int i;
+
+            for (i = 0; i < 2; i++)
+                host_pointer_zone(BAG_TABS, i, tabs[i].x, tabs[i].y, tabs[i].spr.w + (cfg_get_language() == 0 ? 0 : 0x28), tabs[i].spr.h);
+        }
+#endif
         menu_layout(&list, &b->menu);
         switch (b->tab) {
         case 0:

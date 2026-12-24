@@ -3,6 +3,11 @@
 /* Menu of the hour to wait until (field_hour_menu): the title window, the choice list with its help
    text and the hour picker that moves by quarters of hour between the current time and 23:45. */
 #include "libfield.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define HOUR_ARROWS HOST_ZONE('h', 'o', 'u')
+enum { HOUR_WINDOW, HOUR_EARLIER, HOUR_LATER };
+#endif
 
 int sysstate_get_u32_97e8(void);
 FieldStory *fld_story_get(void);
@@ -205,6 +210,35 @@ void fclk_time_open(void)
     fclk_time_setup();
 }
 
+#ifndef __MWERKS__
+/* The arrows move the time by a quarter of an hour, again and again while the button stays down, and so does the wheel. Returns the buttons. */
+static unsigned int fclk_mouse(void)
+{
+    static int held;                   /* frames that the button is down on an arrow */
+    int at = host_pointer_zone_at(HOUR_ARROWS), wheel = host_pointer()->wheel;
+
+    if (at < 0) {
+        held = 0;
+        return 0;
+    }
+    if (wheel != 0 && host_pointer_take(HOST_POINTER_WHEEL))
+        return wheel > 0 ? 0x10 : 0x40;
+    if (at != HOUR_WINDOW)
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+    if (at == HOUR_WINDOW || !(host_pointer()->held & HOST_POINTER_LEFT)) {
+        held = 0;
+        if (at == HOUR_WINDOW || !host_pointer_take(HOST_POINTER_LEFT))
+            return 0;
+    } else {
+        host_pointer_take(HOST_POINTER_LEFT);
+        held++;
+        if (held != 1 && (held < 16 || held % 4 != 0))
+            return 0;                  /* the times of the pad */
+    }
+    return at == HOUR_EARLIER ? 0x10 : 0x40;
+}
+#endif
+
 void fclk_time_update(void)
 {
     FieldHourMenu *c = &field_hour_menu;
@@ -213,6 +247,12 @@ void fclk_time_update(void)
     unsigned int down = pad_get()->b.down;
     unsigned int trig = pad_get()->b.trig;
 
+#ifndef __MWERKS__
+    unsigned int mouse = fclk_mouse();
+
+    rep |= mouse;
+    trig |= mouse;
+#endif
     field_hour_menu.left = 1;
     field_hour_menu.right = 1;
     if (down & 0x10)
@@ -345,6 +385,11 @@ void *fclk_time_draw(void *list)
         p = fclk_pos[0];
         break;
     }
+#ifndef __MWERKS__
+    host_pointer_zone(HOUR_ARROWS, HOUR_WINDOW, x, y, d->w, d->h);
+    host_pointer_zone(HOUR_ARROWS, HOUR_EARLIER, dx + x + p[7].x - 8, y + p[7].y - 6, 30, 20);
+    host_pointer_zone(HOUR_ARROWS, HOUR_LATER, dx + x + p[8].x - 8, y + p[8].y, 30, 20);
+#endif
     list = dl_ambient_color(list, 0xFFFFFFFF);
     list = gim_set_texture(list, w->menu.window_gim);
     list = fld_draw_cell(list, dx + (x + ((volatile FclkPos *)p)[6].x), y + ((volatile FclkPos *)p)[6].y, 0x10, 0x37, 1, 1, 0x53, 0x12);

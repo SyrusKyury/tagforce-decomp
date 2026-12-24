@@ -3,6 +3,10 @@
 /* Yes/no dialog of the field (field_dlg) and the panel of the face buttons of the scene commands:
    which buttons are offered and which one was pressed. */
 #include "libfield.h"
+#ifndef __MWERKS__
+#include "host_pointer.h"
+#define PROMPTS HOST_ZONE('p', 'r', 'o')       /* 0 to 3 as in fdlg_button */
+#endif
 
 int font_measure_text(unsigned short *text);
 unsigned short region_pick_value(int flag);
@@ -128,6 +132,13 @@ int fdlg_button(PadState *pad, unsigned int mask)
         cancel = 0x4000;
         break;
     }
+#ifndef __MWERKS__
+    if (host_pointer_zone_at(PROMPTS) >= 0) {
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+        if (host_pointer_take(HOST_POINTER_LEFT))
+            return host_pointer_zone_at(PROMPTS);
+    }
+#endif
     if ((mask & 1) && (pad->b.trig & ok))
         ret = 0;
     if ((mask & 2) && (pad->b.trig & tri))
@@ -155,6 +166,17 @@ void *fdlg_draw_buttons(void *list, unsigned int mask)
     font_set_size(0xD, 0xD);
     font_set_flag4(1);
     font_set_color(0xFFFFFFFF);
+#ifndef __MWERKS__
+    {
+        static const unsigned char names[4] = { 1, 3, 2, 6 };
+        int i;
+
+        for (i = 0; i < 4; i++) {
+            if (mask >> i & 1)
+                host_pointer_zone(PROMPTS, i, p[i].x + 0xA0 - 3, p[i].y + 0x91 - 3, (font_measure_text(table_get_entry(fld_gim_get(5), names[i])) >> 6) + 7, 19);
+        }
+    }
+#endif
     if (mask & 1) {
         text = table_get_entry(fld_gim_get(5), 1);
         font_draw_text((p[0].x + 0xA0) << 6, (p[0].y + 0x91) << 6, (0x1E0 - (p[0].x + 0xA0)) << 6, text);
