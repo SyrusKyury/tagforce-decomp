@@ -16,7 +16,10 @@ void snd_set_volume(int channel, int v) { volume[channel] = v; }
 int cfg_is_mode1(void) { return 0; }
 unsigned int cfg_get_byte0_bits4_5(void) { return 1; }
 int cfg_get_byte3(int i) { (void)i; return 7; }
-unsigned int cfg_get_bits_1_3_4(void) { return 1; }
+#ifndef ANIMATIONS
+#define ANIMATIONS 1                                    /* the speed of the animations in the save */
+#endif
+unsigned int cfg_get_bits_1_3_4(void) { return ANIMATIONS; }
 unsigned int cfg_get_flag(int i) { (void)i; return 0; }
 void cfg_set_byte0_bit3(int v) { written = 100 + v; }
 void cfg_set_byte0_bits4_5(int v) { (void)v; }

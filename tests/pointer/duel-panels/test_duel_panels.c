@@ -156,7 +156,7 @@ static void option_rows(void)
         option_frame();
     CHECK(!host_pointer_zone_place(OPT, 0, &x, &y, &w, &h) && !host_pointer_zone_place(OPT, 1, &x, &y, &w, &h));
     option_click(PART(5, 1));
-    EQUAL(options->cur.mode, 2);
+    EQUAL(options->cur.mode, 1);                          /* the place: from the first to the second (include/host_speed.h) */
 }
 
 /* ---- help ---- */
