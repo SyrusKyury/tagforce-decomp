@@ -236,12 +236,6 @@
       "file": "src/libfield/f_player.c",
       "replace": "    if (y + 19 > 270)\n        y = p->y - 23;\n",
       "with": ""
-    },
-    {
-      "name": "next day: the menu stays over the new morning",
-      "file": "src/libfield/f_scene.c",
-      "replace": "                    fcal_free();",
-      "with": "                    s->xa8 = 1;"
     }
   ]
 }

@@ -6,7 +6,6 @@
 #include "libfield.h"
 #ifndef __MWERKS__
 #include "host_pointer.h"
-#include "host_menu.h"
 #define PDA_PARTS HOST_ZONE('p', 'd', 'a')
 /* a row (page, mail or option), a month and a day cell have their number added */
 enum { PDA_ROW, PDA_MONTH = 20, PDA_DAY = 40, PDA_BAR = 100 };
@@ -141,10 +140,6 @@ int fcal_update(void)
         r = menu_update(&field_pda->menu);
         if (r == -1)
             return 0;
-#ifndef __MWERKS__
-        if (r == 2 && field_pda->tab == HOST_ROW_NEXT_DAY)
-            return HOST_MENU_NEXT_DAY;
-#endif
         if (r == 2)
             return 5;
         field_pda->dlg = 0;
@@ -164,11 +159,7 @@ int fcal_update(void)
         }
         break;
     case 2:
-#ifdef __MWERKS__
         if (field_pda->timer++ >= 12) {
-#else
-        if (field_pda->timer++ >= HOST_ROWS_UNFOLD) {
-#endif
             field_pda->state = 3;
             field_pda->timer = 0;
         }
@@ -218,10 +209,6 @@ int fcal_update(void)
     case 12:
         fcal_free();
         return 1;
-#ifndef __MWERKS__
-    case HOST_PDA_SAVE:
-        return HOST_MENU_SAVE;
-#endif
     }
     return 0;
 }
@@ -332,12 +319,7 @@ void *fcal_draw_page(void *list, int x, int y)
         break;
     case 3:
     case 11:
-#ifndef __MWERKS__
-    case HOST_PDA_SAVE:
-        list = fcal_draw_tabs(list, px, py, HOST_ROWS_UNFOLD);
-#else
         list = fcal_draw_tabs(list, px, py, 12);
-#endif
         title = table_get_entry(fld_gim_get(5), 0x31);
         break;
     case 4:
@@ -443,7 +425,6 @@ static inline int fcal_tab_hl(FieldPda *p, int hl)
     return 1;
 }
 
-#ifdef __MWERKS__
 /* the month tabs; step < 12 while they unfold one after the other */
 void *fcal_draw_tabs(void *list, int x, int y, int step)
 {
@@ -495,29 +476,3 @@ void *fcal_draw_tabs(void *list, int x, int y, int step)
     }
     return list;
 }
-#else
-/* The rows of the menu; while step < HOST_ROWS_UNFOLD they unfold one after the other, two pictures each. */
-void *fcal_draw_tabs(void *list, int x, int y, int step)
-{
-    /* the two new rows: a name and what the box at the bottom says */
-    static unsigned short save[] = { 'S', 'a', 'v', 'e', 0 }, next_day[] = { 'N', 'e', 'x', 't', ' ', 'd', 'a', 'y', 0 };
-    static unsigned short save_help[] = { 'S', 'a', 'v', 'e', ' ', 't', 'h', 'e', ' ', 'g', 'a', 'm', 'e', '.', 0 };
-    static unsigned short next_day_help[] = { 'S', 'l', 'e', 'e', 'p', ' ', 'u', 'n', 't', 'i', 'l', ' ', 't', 'h', 'e', ' ', 'n', 'e', 'x', 't', ' ', 'm', 'o', 'r', 'n', 'i', 'n', 'g', '.', 0 };
-    int unfolding = step < HOST_ROWS_UNFOLD, last = unfolding ? (step - 1) / 2 : HOST_ROWS - 1, i;
-
-#define ROW_TEXT(row, own_save, own_next_day, table) \
-    ((row) == HOST_ROW_SAVE ? own_save : (row) == HOST_ROW_NEXT_DAY ? own_next_day : table_get_entry(fld_gim_get(5), table[(row) == HOST_ROW_LAST ? 5 : (row)]))
-    list = func_0881FBCC(list, x, y, unfolding ? 0 : ROW_TEXT(field_pda->tab, save_help, next_day_help, fcal_tab_titles));
-    for (i = last; i >= 0; i--) {
-        int ty = y + 0x11 + i * HOST_ROW_HEIGHT, moving = unfolding && i == last && step % 2, here = !unfolding && field_pda->tab == i;
-        unsigned int alpha = moving ? 0x9F : i == HOST_ROW_NEXT_DAY && !host_next_day_allowed() ? 0x60 : 0xFF;
-        unsigned short *text = ROW_TEXT(i, save, next_day, fcal_tab_text);
-
-        if (!unfolding)
-            host_pointer_zone(PDA_PARTS, PDA_ROW + i, x + 3, ty, 0xD8, HOST_ROW_HEIGHT);
-        list = host_draw_row(list, x, moving ? ty - HOST_ROW_HEIGHT / 2 : ty, i, FCAL_XY(0x16E, fcal_tab_v[i == HOST_ROW_LAST ? 5 : i > HOST_ROW_LAST ? 0 : i % 6] * 24), alpha, moving ? 0 : text, here, here && fcal_tab_hl(field_pda, 0));
-    }
-#undef ROW_TEXT
-    return list;
-}
-#endif

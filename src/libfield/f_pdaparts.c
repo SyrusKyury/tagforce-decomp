@@ -6,7 +6,6 @@
 #include "libfield.h"
 #ifndef __MWERKS__
 #include "host_pointer.h"
-#include "host_menu.h"
 #define PDA_PARTS HOST_ZONE('p', 'd', 'a')
 /* a row (page, mail or option), a month and a day cell have their number added */
 enum { PDA_ROW, PDA_MONTH = 20, PDA_DAY = 40, PDA_BAR = 100 };
@@ -381,17 +380,6 @@ void *pda_draw_mail_mask(void *list, int x, int y)
     return draw_sprite(list, x, top, 0, 0x4F, 0x60, 0, 0);
 }
 
-#ifndef __MWERKS__
-int fld_day_part(void);
-int st_sv_alt(void);
-
-/* As with the bed: only in the first story mode. A special chapter has its own place and time. */
-int host_next_day_allowed(void)
-{
-    return fld_day_part() < 2 && !st_sv_alt();
-}
-#endif
-
 /* top bar: cancel leaves, confirm opens the page after a short wait, L/R pick the page */
 #ifndef __MWERKS__
 static PadState *pda_menu_mouse(PadState *pad)
@@ -430,18 +418,7 @@ int pda_input_menu(void)
                 field_pda->month = field_pda->today_month;
                 field_pda->day = fpda_cal_cell(field_pda->today_month, field_pda->today);
                 break;
-#ifndef __MWERKS__
-            case HOST_ROW_SAVE:
-                field_pda->state = HOST_PDA_SAVE;
-                return 0;
-            case HOST_ROW_NEXT_DAY:
-                fpda_ask(table_get_entry(fld_gim_get(5), 0x67));          /* the question of the bed */
-                se_play(0x621A);
-                return 0;
-            case HOST_ROW_LAST:
-#else
             case 5:
-#endif
                 fpda_save_menu();
                 se_play(0x621A);
                 return 0;
@@ -462,12 +439,6 @@ int pda_input_menu(void)
         se_play(0x6263);
         return 0;
     }
-#ifndef __MWERKS__
-    if ((pad->b.trig & region_pick_value(0)) && field_pda->tab == HOST_ROW_NEXT_DAY && !host_next_day_allowed()) {
-        se_play(0x6215);
-        return 0;
-    }
-#endif
     if (pad->b.trig & region_pick_value(0)) {
         field_pda->leaving = 1;
         field_pda->wait = 0;
@@ -475,19 +446,11 @@ int pda_input_menu(void)
         return 0;
     }
     if (pad->b.rep & 0x10) {
-#ifdef __MWERKS__
         field_pda->tab = (field_pda->tab + 5) % 6;
-#else
-        field_pda->tab = (field_pda->tab + HOST_ROWS - 1) % HOST_ROWS;
-#endif
         se_play(0x6212);
     }
     if (pad->b.rep & 0x40) {
-#ifdef __MWERKS__
         field_pda->tab = (field_pda->tab + 1) % 6;
-#else
-        field_pda->tab = (field_pda->tab + 1) % HOST_ROWS;
-#endif
         se_play(0x6212);
     }
     return 0;

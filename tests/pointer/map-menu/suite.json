@@ -1,0 +1,78 @@
+{
+  "game": true,
+  "sources": [
+    "src/libfield/f_hud.c",
+    "src/libfield/f_dlg.c",
+    "src/BOOT/menu_widget.c",
+    "platform/pc/pointer.c"
+  ],
+  "tests": [
+    "test_map_menu.c",
+    "game.c"
+  ],
+  "quiet": [
+    "dl_*",
+    "draw_*",
+    "gim_*",
+    "font_set_*",
+    "font_text_set",
+    "ehp_find",
+    "menu_draw_*"
+  ],
+  "mutants": [
+    {
+      "name": "save: another reason",
+      "file": "src/libfield/f_hud.c",
+      "replace": "*arg = HOST_WALK_SAVE;",
+      "with": "*arg = 9;"
+    },
+    {
+      "name": "save: the walk does not end",
+      "file": "src/libfield/f_hud.c",
+      "replace": "id == HOST_TAB_SAVE) {\n            menu_finish(&t->w1);",
+      "with": "id == HOST_TAB_SAVE) {"
+    },
+    {
+      "name": "next day: no question",
+      "file": "src/libfield/f_hud.c",
+      "replace": "            t->state = HOST_TAB_ASKS;",
+      "with": "            *cmd = 0x17;\n            *arg = HOST_WALK_BED;"
+    },
+    {
+      "name": "next day: everywhere",
+      "file": "src/libfield/f_hud.c",
+      "replace": "return fld_day_part() < 2 && !st_sv_alt();",
+      "with": "return 1;"
+    },
+    {
+      "name": "next day: in a special chapter",
+      "file": "src/libfield/f_hud.c",
+      "replace": "fld_day_part() < 2 && !st_sv_alt()",
+      "with": "fld_day_part() < 2"
+    },
+    {
+      "name": "next day: another row is dim",
+      "file": "src/libfield/f_hud.c",
+      "replace": "w->disabled |= 1 << i;",
+      "with": "w->disabled |= 1 << 4;"
+    },
+    {
+      "name": "next day: no is yes",
+      "file": "src/libfield/f_hud.c",
+      "replace": "    case HOST_TAB_ASKS:\n        switch (fld_dlg_update()) {",
+      "with": "    case HOST_TAB_ASKS:\n        switch (fld_dlg_update() == -1 ? -1 : 2) {"
+    },
+    {
+      "name": "the rows come last",
+      "file": "src/libfield/f_hud.c",
+      "replace": "if (i == 5) { ",
+      "with": "if (i == 0) { "
+    },
+    {
+      "name": "the names are cut",
+      "file": "src/libfield/f_hud.c",
+      "replace": "    if (w->item_w < i)\n        w->item_w = i;\n",
+      "with": ""
+    }
+  ]
+}

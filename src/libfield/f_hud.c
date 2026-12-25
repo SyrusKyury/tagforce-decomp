@@ -3,6 +3,9 @@
 /* HUD of the field: the room name window, the event icon of the cell the player stands on, the
    blinking of the HUD parts, the slide-in of a part, the text callbacks of the menus. */
 #include "libfield.h"
+#ifndef __MWERKS__
+#include "host_menu.h"
+#endif
 int fld_bg_id(void);
 FieldStory *fld_story_get(void);
 
@@ -50,6 +53,22 @@ void *fld_hud_move_draw(void *list);
 void *fld_hud_panel_draw(void *list);
 void *fld_hud_draw_all(void *list);
 
+#ifndef __MWERKS__
+int st_sv_alt(void);
+
+/* The rows of the menu in their order: the game keeps room for its six. */
+static int host_tab[HOST_TABS];
+#define TAB_ID (r < 0 ? -1 : host_tab[r])
+
+/* As with the bed: only in the first story mode. A special chapter has its own place and time. */
+int host_next_day_allowed(void)
+{
+    return fld_day_part() < 2 && !st_sv_alt();
+}
+#else
+#define TAB_ID t->idx[r]
+#endif
+
 /* the scene tabs: tab bar (0, closing 1), bag (2), the two choices (3, closing 4), the dialog (5),
    back to the bar (6). Sets *cmd/*arg to the scene command chosen (0 cancelled). */
 void fld_sctab_update(int *cmd, int *arg, int *picked)
@@ -65,7 +84,7 @@ void fld_sctab_update(int *cmd, int *arg, int *picked)
         r = menu_update(&t->w1);
         if (r == -1)
             break;
-        id = t->idx[r];
+        id = TAB_ID;
         if (r == -2 || id == 0 || id == 1 || id == 4) {
             menu_finish(&t->w1);
             t->state = 1;
@@ -79,12 +98,21 @@ void fld_sctab_update(int *cmd, int *arg, int *picked)
             fld_dlg_open(table_get_entry(fld_gim_get(5), 0x66), 3, 2);
             t->state = 5;
         }
+#ifndef __MWERKS__
+        else if (id == HOST_TAB_SAVE) {
+            menu_finish(&t->w1);
+            t->state = 1;
+        } else if (id == HOST_TAB_NEXT_DAY) {
+            fld_dlg_open(table_get_entry(fld_gim_get(5), 0x67), 3, 2);           /* the question of the bed */
+            t->state = HOST_TAB_ASKS;
+        }
+#endif
         break;
     case 1:
         r = menu_update(&t->w1);
         if (t->w1.state != 6)
             break;
-        id = t->idx[r];
+        id = TAB_ID;
         fld_sctab_reset();
         if (r == -2) {
             *cmd = 0;
@@ -115,6 +143,12 @@ void fld_sctab_update(int *cmd, int *arg, int *picked)
         } else if (id == 4) {
             *cmd = 0xB;
         }
+#ifndef __MWERKS__
+        else if (id == HOST_TAB_SAVE) {
+            *cmd = 0x17;
+            *arg = HOST_WALK_SAVE;
+        }
+#endif
         t->state = 0;
         break;
     case 2:
@@ -198,6 +232,22 @@ void fld_sctab_update(int *cmd, int *arg, int *picked)
             break;
         }
         break;
+#ifndef __MWERKS__
+    case HOST_TAB_ASKS:
+        switch (fld_dlg_update()) {
+        case -2:
+        case 3:
+            t->state = 6;
+            break;
+        case 2:
+            fld_sctab_reset();
+            *cmd = 0x17;
+            *arg = HOST_WALK_BED;
+            t->state = 0;
+            break;
+        }
+        break;
+#endif
     case 6:
         t->w1.no_cancel = 1;
         t->state = 0;
@@ -228,12 +278,24 @@ void fld_sctab_draw(void)
     case 4:
         menu_draw(&list, &t->w2);
         break;
+#ifndef __MWERKS__
+    case HOST_TAB_ASKS:
+#endif
     case 5:
         list = fld_dlg_draw(list);
         break;
     }
     dl_set_list(list);
 }
+
+#ifndef __MWERKS__
+static unsigned short *host_tab_text(int id)
+{
+    static unsigned short save[] = { 'S', 'a', 'v', 'e', 0 }, next_day[] = { 'N', 'e', 'x', 't', ' ', 'd', 'a', 'y', 0 };
+
+    return id == HOST_TAB_SAVE ? save : id == HOST_TAB_NEXT_DAY ? next_day : field_scene_tab.texts[id];
+}
+#endif
 
 /* opens the scene tabs: the six tabs (the sixth only when field_ctx.x14 is 0), their texts, the event
    of the cell and the tab bar widget */
@@ -272,6 +334,17 @@ void fld_sctab_open(void)
             n++;
         }
     }
+#ifndef __MWERKS__
+    n = 0;
+    for (i = 0; i < 6; i++) {
+        if (i == 5) {                  /* before the way out, which is not always there */
+            host_tab[n++] = HOST_TAB_SAVE;
+            host_tab[n++] = HOST_TAB_NEXT_DAY;
+        }
+        if (on[i] != 0)
+            host_tab[n++] = i;
+    }
+#endif
     t->texts[0] = table_get_entry(fld_gim_get(5), 1);
     t->texts[2] = table_get_entry(fld_gim_get(5), 2);
     t->texts[1] = table_get_entry(fld_gim_get(5), 3);
@@ -308,6 +381,16 @@ void fld_sctab_open(void)
     w->item_h = cfg_get_language() == 0 ? 0x11 : 0x13;
     w->cursor_h = cfg_get_language() == 0 ? 0xF : 0x11;
     w->draw_item = (MenuDrawItemFn)fld_sctab_draw_text;
+#ifndef __MWERKS__
+    for (i = 0; i < n; i++) {
+        if (host_tab[i] == HOST_TAB_NEXT_DAY && !host_next_day_allowed())
+            w->disabled |= 1 << i;
+    }
+    font_set_size(15, 15);
+    i = 8 + ((font_measure_text(host_tab_text(HOST_TAB_NEXT_DAY)) + 63) >> 6);          /* the game's width is made for its own words */
+    if (w->item_w < i)
+        w->item_w = i;
+#endif
     w->heap = fld_heap_get();
     menu_open(&t->w1);
     t->state = 0;
@@ -359,13 +442,22 @@ void fld_sctab_open2(void)
 
 void *fld_sctab_draw_text(void *list, unsigned short i, int x, int y)
 {
+#ifdef __MWERKS__
     int k = field_scene_tab.idx[i];
+#else
+    int k = host_tab[i];
+#endif
 
     font_text_set(list);
     font_set_size(15, 15);
     font_set_flag4(1);
+#ifdef __MWERKS__
     font_set_color(0xFF000000);
     font_draw_text((x + 4) << 6, y << 6, (480 - (x + 4)) << 6, field_scene_tab.texts[k]);
+#else
+    font_set_color(k == HOST_TAB_NEXT_DAY && !host_next_day_allowed() ? 0x60000000 : 0xFF000000);
+    font_draw_text((x + 4) << 6, y << 6, (480 - (x + 4)) << 6, host_tab_text(k));
+#endif
     return font_text_clear();
 }
 

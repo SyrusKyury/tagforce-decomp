@@ -198,42 +198,6 @@
       "file": "src/libfield/f_dlg.c",
       "replace": "        if (host_pointer_take(HOST_POINTER_LEFT))\n            return",
       "with": "        if (1)\n            return"
-    },
-    {
-      "name": "rows: the last one opens another page",
-      "file": "include/host_menu.h",
-      "replace": "HOST_ROW_NEXT_DAY, HOST_ROW_LAST,",
-      "with": "HOST_ROW_LAST, HOST_ROW_NEXT_DAY,"
-    },
-    {
-      "name": "rows: only six",
-      "file": "src/libfield/f_pdaparts.c",
-      "replace": "(field_pda->tab + 1) % HOST_ROWS",
-      "with": "(field_pda->tab + 1) % 6"
-    },
-    {
-      "name": "rows: as tall as those of the game",
-      "file": "include/host_menu.h",
-      "replace": "#define HOST_ROW_HEIGHT 24",
-      "with": "#define HOST_ROW_HEIGHT 32"
-    },
-    {
-      "name": "next day: no question",
-      "file": "src/libfield/f_pdaparts.c",
-      "replace": "                fpda_ask(table_get_entry(fld_gim_get(5), 0x67));          /* the question of the bed */\n",
-      "with": ""
-    },
-    {
-      "name": "next day: everywhere",
-      "file": "src/libfield/f_pdaparts.c",
-      "replace": "return fld_day_part() < 2 && !st_sv_alt();",
-      "with": "return 1;"
-    },
-    {
-      "name": "next day: in a special chapter",
-      "file": "src/libfield/f_pdaparts.c",
-      "replace": "fld_day_part() < 2 && !st_sv_alt()",
-      "with": "fld_day_part() < 2"
     }
   ]
 }

@@ -11,11 +11,8 @@ void se_play(int id) { sounds++; last_sound = id; }
 void fld_story_flag(int id, int a) { (void)a; sounds++; last_sound = id; }
 void snd_set_volume(int which, int v) { volume[which] = v; }
 void menu_open(void *w) { (void)w; menus++; }
-int menu_answer = -1, text_asked, day_part, chapter;
-int menu_update(void *w) { (void)w; return menu_answer; }
-int fld_day_part(void) { return day_part; }
-int st_sv_alt(void) { return chapter; }
-void *table_get_entry(void *t, int i) { static unsigned short none[1]; (void)t; text_asked = i; return none; }
+int menu_update(void *w) { (void)w; return -1; }
+void *table_get_entry(void *t, int i) { static unsigned short none[1]; (void)t; (void)i; return none; }
 void *fld_gim_get(int i) { (void)i; return list; }
 void *gfx_get_state(void) { static int state[32] = { 0, 60 }; return state; }
 int cfg_get_language(void) { return language; }
@@ -49,11 +46,6 @@ int cfg_set_byte0_bit3() { return 0; }
 int cfg_set_byte0_bits4_5() { return 0; }
 int cfg_set_bits_1_3_4() { return 0; }
 int cfg_set_flag() { return 0; }
-int cfg_is_mode1() { return 0; }
-int cfg_get_byte0_bits4_5() { return 0; }
-int cfg_get_byte3() { return 0; }
-int cfg_get_bits_1_3_4() { return 1; }
-int cfg_get_flag() { return 0; }
 int chara_get_name() { return 0; }
 void *heap_alloc(void *h, int n) { static int block[64]; (void)h; (void)n; return block; }
 unsigned int font_sample_glyph_size(void) { return 0x03800380; }

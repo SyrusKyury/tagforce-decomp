@@ -130,6 +130,7 @@ void duel_088349BC(void)
 {
     switch (duel_w_08919644) {
     case 0:
+#ifdef __MWERKS__
         if (duel_turn + 1 < 10) {
             duel_0884ACD8(duel_ai_player, 0x52);
             duel_w_08919638 = 0;
@@ -137,6 +138,10 @@ void duel_088349BC(void)
             duel_0884AD18(6);
             duel_w_08919644++;
         }
+#else
+        duel_0884AD18(6);              /* the question, in every turn: the game refuses before the tenth */
+        duel_w_08919644++;
+#endif
         break;
     case 1:
         if (duel_w_08919624 != 0) {

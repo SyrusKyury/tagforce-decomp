@@ -1,0 +1,23 @@
+{
+  "game": true,
+  "sources": [
+    "src/libduel_eng/ai_08834734.c"
+  ],
+  "tests": [
+    "test_surrender.c"
+  ],
+  "mutants": [
+    {
+      "name": "the limit of the game",
+      "file": "src/libduel_eng/ai_08834734.c",
+      "replace": "        duel_0884AD18(6);              /* the question",
+      "with": "        if (duel_turn < 9) { duel_0884ACD8(0, 0x52); duel_w_08919638 = 0; return; }\n        duel_0884AD18(6);              /* the question"
+    },
+    {
+      "name": "without the question",
+      "file": "src/libduel_eng/ai_08834734.c",
+      "replace": "        if (duel_w_08919624 != 0) {\n            duel_cmd((duel_w_0891964C ? 0x8000 : 0) | 0x23, 10,",
+      "with": "        if (1) {\n            duel_cmd((duel_w_0891964C ? 0x8000 : 0) | 0x23, 10,"
+    }
+  ]
+}
