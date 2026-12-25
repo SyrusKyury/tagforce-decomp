@@ -2,7 +2,6 @@
 #include "check.h"
 #include "libfield.h"
 #include "host_pointer.h"
-#include "host_menu.h"
 
 #define ACCEPT 0x4000
 #define CANCEL 0x2000
@@ -13,7 +12,6 @@
 enum { ROW, MONTH = 20, DAY = 40, BAR = 100 };
 
 extern unsigned int pad[20];           /* game.c: down, trig, release, rep, stick */
-extern int menu_answer, text_asked, day_part, chapter;
 extern int sounds, last_sound, volume[3], menus, text_done, language;
 static unsigned int now;
 static int list[64];
@@ -103,9 +101,9 @@ static void pda_pages(void)
     pda.gim = list;
     pda.x = pda.x_home = 8;
     test_case("PDA: the pages");
-    for (i = 0; i < HOST_ROWS; i++) {
+    for (i = 0; i < 6; i++) {
         page(3);
-        pda.tab = (i + 1) % HOST_ROWS;
+        pda.tab = (i + 1) % 6;
         pda_go(ROW + i, -1, 0);
         CHECK(pda.tab == i && !pda.leaving && last_sound == 0x6212);
         pda_go(ROW + i, -1, 1);
@@ -126,106 +124,6 @@ static void pda_pages(void)
     pda_go(ROW + 0, -1, 1);
     CHECK(pda.cursor == 0 && pda.leaving && pda.state == 9);
     pda.leaving = 0;
-}
-
-/* The row is picked with the pad and the page change waited for. Returns what the menu says at the end. */
-static int pick_sound;
-static int pda_pick(int row)
-{
-    int i, r = 0;
-
-    page(3);
-    pda.tab = row;
-    begin();
-    pad[1] = ACCEPT;
-    r = fcal_update();
-    pick_sound = last_sound;
-    for (i = 0; i < 20 && r == 0 && pda.state == 3 && !pda.dlg; i++) {
-        begin();
-        r = fcal_update();
-    }
-    if (r == 0) {
-        begin();
-        r = fcal_update();
-    }
-    return r;
-}
-
-static void pda_save_and_day(void)
-{
-    static const int opens[] = { 8, 4, 6, 5, 10 };
-    int i, x, y, w, h, box = 0;
-
-    test_case("PDA: eight rows");
-    page(3);
-    pda.tab = 0;
-    for (i = 1; i <= HOST_ROWS; i++) {
-        begin();
-        pad[3] = 0x40;                                                    /* down */
-        fcal_update();
-        EQUAL(pda.tab, i % HOST_ROWS);
-    }
-    begin();
-    pad[3] = 0x10;
-    fcal_update();
-    EQUAL(pda.tab, HOST_ROW_LAST);
-    drain();
-    fcal_draw();
-    begin();
-    for (i = 0; i < HOST_ROWS; i++) {
-        CHECK(host_pointer_zone_place(PDA, ROW + i, &x, &y, &w, &h));
-        CHECK(i == 0 || y == box);                                        /* one under the other */
-        box = y + h;
-    }
-    CHECK(box <= pda.y + 4 + 0xD1);                                       /* above the box with the explanation */
-    test_case("PDA: the rows of the game open what they did");
-    for (i = 0; i < 5; i++) {
-        EQUAL(pda_pick(i), 0);
-        EQUAL(pda.state, opens[i]);
-    }
-    test_case("PDA: the last row asks, and yes leaves the game");
-    menu_answer = -1;
-    EQUAL(pda_pick(HOST_ROW_LAST), 0);
-    CHECK(pda.dlg && text_asked == 100);
-    menu_answer = 2;
-    EQUAL(fcal_update(), 5);
-    pda.dlg = 0;
-    test_case("PDA: the rows unfold");
-    page(2);
-    pda.timer = 0;
-    for (i = 0; i < 40 && pda.state == 2; i++) {
-        fcal_draw();
-        begin();
-        CHECK(!host_pointer_zone_place(PDA, ROW, &x, &y, &w, &h) || i < 2 || i == 2 * HOST_ROWS);        /* those of the page before go away */
-        fcal_update();
-    }
-    EQUAL(i, 2 * HOST_ROWS + 1);
-    test_case("PDA: Save ends the walk at once");
-    menu_answer = -1;
-    EQUAL(pda_pick(HOST_ROW_SAVE), HOST_MENU_SAVE);
-    CHECK(!pda.dlg);
-    fcal_draw();
-    test_case("PDA: Next day asks");
-    EQUAL(pda_pick(HOST_ROW_NEXT_DAY), 0);
-    CHECK(pda.dlg && text_asked == 0x67);
-    EQUAL(fcal_update(), 0);
-    menu_answer = 2;
-    EQUAL(fcal_update(), HOST_MENU_NEXT_DAY);
-    menu_answer = 3;                                                      /* no */
-    EQUAL(fcal_update(), 0);
-    CHECK(!pda.dlg && pda.state == 3 && pda.tab == HOST_ROW_NEXT_DAY);
-    menu_answer = -1;
-    test_case("PDA: no next day where there is no bed");
-    for (i = 0; i < 6; i++) {
-        day_part = i < 5 ? i : 1;
-        chapter = i == 5;
-        pda_pick(HOST_ROW_NEXT_DAY);
-        EQUAL(pda.dlg, i < 2);
-        CHECK(pick_sound == (i < 2 ? 0x6213 : 0x6215));
-        pda.dlg = pda.leaving = 0;
-        EQUAL(pda_pick(HOST_ROW_SAVE), HOST_MENU_SAVE);                   /* saving is always there */
-    }
-    day_part = chapter = 0;
 }
 
 static void pda_calendar(void)
@@ -586,7 +484,6 @@ static void prompts(void)
 void suite(void)
 {
     pda_pages();
-    pda_save_and_day();
     pda_calendar();
     pda_options();
     pda_mails();

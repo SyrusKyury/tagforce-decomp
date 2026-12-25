@@ -7,7 +7,6 @@
 #include "libfield.h"
 #ifndef __MWERKS__
 #include "host_pointer.h"
-#include "host_menu.h"
 #include "host_speed.h"
 #define PDA_PARTS HOST_ZONE('p', 'd', 'a')
 /* a row (page, mail or option), a month and a day cell have their number added */
@@ -676,77 +675,6 @@ void *pda_draw_tab(void *list, int pos, int uv, unsigned char alpha, unsigned sh
         list = pda_draw_cursor(list, x + 3, y, 0xD8, 0x1F);
     return list;
 }
-
-#ifndef __MWERKS__
-/* A rectangle of one color, w x h. */
-static void *row_box(void *list, int x, int y, int w, int h, unsigned int color)
-{
-    list = dl_ambient_color(list, color);
-    list = draw_set_offsets(list, 1, 1, w, h);
-    return draw_sprite(list, x, y, 0, 0, 0, 0, 0);
-}
-
-/* The pictures of the two new rows, made of rectangles: a disk to save on, and the moon between two stars. */
-static void *row_icon(void *list, int x, int y, int row, unsigned int alpha)
-{
-    unsigned int a = alpha << 24;
-
-    list = dl_disable(list, 9);                                          /* no texture */
-    if (row == HOST_ROW_SAVE) {
-        list = row_box(list, x + 6, y + 1, 16, 16, a | 0x7A4A20);
-        list = row_box(list, x + 10, y + 1, 8, 6, a | 0xD8D8D8);
-        list = row_box(list, x + 15, y + 2, 2, 4, a | 0x7A4A20);
-        list = row_box(list, x + 8, y + 9, 12, 8, a | 0xF8F8F8);
-        list = row_box(list, x + 10, y + 11, 8, 1, a | 0x909090);
-        list = row_box(list, x + 10, y + 14, 8, 1, a | 0x909090);
-    } else {
-        list = row_box(list, x + 5, y, 20, 18, a | 0x602818);
-        list = row_box(list, x + 11, y + 3, 5, 2, a | 0x80E8FF);
-        list = row_box(list, x + 9, y + 5, 5, 8, a | 0x80E8FF);
-        list = row_box(list, x + 11, y + 13, 5, 2, a | 0x80E8FF);
-        list = row_box(list, x + 14, y + 11, 5, 2, a | 0x80E8FF);
-        list = row_box(list, x + 20, y + 4, 2, 2, a | 0xFFFFFF);
-        list = row_box(list, x + 17, y + 7, 1, 1, a | 0xFFFFFF);
-    }
-    return dl_enable(list, 9);
-}
-
-/* pda_draw_tab for a row of HOST_ROW_HEIGHT: the pictures of the game are drawn lower, the two new rows have their own. */
-void *host_draw_row(void *list, int x, int y, int row, unsigned int icon, unsigned int alpha, unsigned short *text, int sel, int blink)
-{
-    void *gim = field_pda->gim;
-    int frame = blink ? *gfx_get_state() / 5 % 3 : 0, u = sel ? 0x87 : 0x47, own = row == HOST_ROW_SAVE || row == HOST_ROW_NEXT_DAY;
-    unsigned int color = alpha << 24 | 0xFFFFFF;
-
-    if (gim == 0)
-        return list;
-    list = gim_set_texture(list, gim);
-    list = dl_ambient_color(list, color);
-    list = dl_set_tex_filter(list, 0, 0);
-    list = draw_set_offsets(list, 0x28, 0x20, 0x28, HOST_ROW_HEIGHT);
-    list = draw_sprite(list, x + 3, y, 0, u, 0x10, 0, 0);
-    list = draw_set_offsets(list, 1, 0x20, 0x98, HOST_ROW_HEIGHT);
-    list = draw_sprite(list, x + 0x2B, y, 0, u + 0x28, 0x10, 0, 0);
-    list = draw_set_offsets(list, 0x18, 0x20, 0x18, HOST_ROW_HEIGHT);
-    list = draw_sprite(list, x + 0xC3, y, 0, u + 0x28, 0x10, 0, 0);
-    if (own) {
-        list = row_icon(list, x + 6, y + 3, row, alpha);
-    } else {
-        list = draw_set_offsets(list, 0x1E, 0x18, 0x18, 0x13);
-        list = draw_sprite(list, x + 9, y + 3, 0, (icon & 0xFFFF) + frame * 0x1E, icon >> 16, 0, 0);
-    }
-    if (text) {
-        font_text_set(list);
-        font_set_size(0x0E, 0x0E);
-        font_set_color(sel ? color : alpha << 24 | 0x492B02);
-        font_draw_text((x + 0x2D) << 6, (y + (HOST_ROW_HEIGHT - 1 - (font_line_height() >> 6)) / 2) << 6, (480 - (x + 0x2D)) << 6, text);
-        list = font_text_clear();
-    }
-    if (sel)
-        list = pda_draw_cursor(list, x + 3, y, 0xD8, HOST_ROW_HEIGHT - 1);
-    return list;
-}
-#endif
 
 /* yellow cursor frame */
 void *pda_draw_cursor(void *list, int x, int y, int w, int h)
