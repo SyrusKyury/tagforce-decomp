@@ -42,7 +42,7 @@ const GC = (() => {
     if (c.head[0] !== 1) return effects(c).programs.length || effects(c).like || (effects(c).rules && c.head[0] === 2 && c.head[1] === 2) ? null : 'its effect cannot run in the game' + (effects(c).problems.length ? ': ' + effects(c).problems[0] : '');
     const way = summoning(c, monsters);
     if (c.head[5] & 2 && !way.materials.length) return 'a Fusion Monster needs its materials' + (way.problems.length ? ': ' + way.problems[0] : '');
-    if (!(c.head[5] & 6) && c.head[6] & 2 && !way.way && !(c.names || []).length) return 'it could never be Summoned' + (way.problems.length ? ': ' + way.problems[0] : ', it has no way of its own');
+    if (!(c.head[5] & 6) && c.head[6] & 2 && !way.way && !way.own && !(c.names || []).length) return 'it could never be Summoned' + (way.problems.length ? ': ' + way.problems[0] : ', it has no way of its own');
     return null;
   }
 
@@ -75,6 +75,8 @@ const GC = (() => {
   /* { way, consume, when, materials: [at most 5, count is always 1], problems } */
   function summoning(c, monsters = new Set()) {
     const out = { way: 0, consume: 1, when: 0, materials: [], problems: [] }, decoder = new TextDecoder(), fusion = Boolean(c.head[5] & 2);
+    // an effect can be the way too (own_summon): its cost and condition say how
+    out.own = c.scripts.some(([name, bytes]) => { if (!name.startsWith('effect-')) return false; const text = decoder.decode(bytes), r = TFWriter.parse(text); return r ? r.timing === 'own_summon' : /\bwhen\s*=\s*["']own_summon["']/.test(text); });
     for (const [name, bytes] of c.scripts) {
       if (!name.startsWith('summon-')) continue;
       const r = TFWriter.parse(decoder.decode(bytes)), bad = (why) => out.problems.push(`${name}: ${why}`);
@@ -84,6 +86,7 @@ const GC = (() => {
       if (r.summon === 'special' && r.consume === 'send_to_graveyard' && r.materials.some((m) => m.zone === 'graveyard' || !m.zone)) {
         bad('materials of the Graveyard cannot be sent to the Graveyard'); continue;
       }
+      if (out.own && r.summon !== 'fusion') { bad('the card has a way of its own already, an effect: only one of the two works'); continue; }
       if (r.materials) out.materials = r.materials.flatMap((m) => Array(m.count || 1).fill(m));
       if (r.summon !== 'fusion') { out.way = r.summon === 'contact' ? 2 : 1; out.consume = CONSUME[r.consume] || 1; out.when = WAY_WHEN[r.when] || 0; }
     }
@@ -118,10 +121,10 @@ const GC = (() => {
   const WHEN = { normal_summon: 1, summon: 2, destroyed_battle: 3, ignition: 4, quick: 4, always: 5, attacks: 7, to_graveyard: 8, standby: 9, flipped: 10,
     activate: 11, ritual: 11, on_attack: 12, on_summon: 13, on_activation: 14, equipped: 15, equipped_attacks: 7, equipped_battle_damage: 23, equipped_destroys: 24, battles: 47, battled: 48, equipped_battled: 48, discarded: 16, milled: 17,
     destroyed: 18, destroyed_effect: 19, end_phase: 20,
-    leaves_field: 21, banished: 22, battle_damage: 23, destroys: 24, any_summon: 25, spell: 26, drawn: 27, targeted: 28, on_summon_try: 29, would_be_destroyed: 30, other_destroyed: 30, another_destroyed: 32, another_sent_to_graveyard: 33, another_banished: 34, another_attacks: 35, player_draws: 36, player_gains_lp: 37, player_damaged: 38, attacked: 39, added_to_hand: 40, returned_to_deck: 41, control_changed: 42, position_changed: 43, negated: 44, another_returned_to_hand: 45, another_returned_to_deck: 46, battle_end: 49, draw_phase: 50, another_battles: 51, another_position_changed: 52, chain_over: 53, from_hand: 4, from_hand_quick: 4, from_graveyard: 4, quick_activation: 4, from_hand_activation: 4, set_destroyed: 18 };
+    leaves_field: 21, banished: 22, battle_damage: 23, destroys: 24, any_summon: 25, spell: 26, drawn: 27, targeted: 28, on_summon_try: 29, would_be_destroyed: 30, other_destroyed: 30, another_destroyed: 32, another_sent_to_graveyard: 33, another_banished: 34, another_attacks: 35, player_draws: 36, player_gains_lp: 37, player_damaged: 38, attacked: 39, added_to_hand: 40, returned_to_deck: 41, control_changed: 42, position_changed: 43, negated: 44, another_returned_to_hand: 45, another_returned_to_deck: 46, battle_end: 49, draw_phase: 50, another_battles: 51, another_position_changed: 52, chain_over: 53, own_summon: 54, from_hand: 4, from_hand_quick: 4, from_graveyard: 4, quick_activation: 4, from_hand_activation: 4, set_destroyed: 18 };
   const VERB = { damage: 1, gain_lp: 2, draw: 3, mill: 4, destroy: 5, banish: 6, send: 7, to_hand: 8, to_deck: 9, summon: 10, atk: 11, def: 12, position: 13,
     face_down: 14, face_up: 15, control: 16, negate: 17, fusion: 18, ritual: 19, rule: 20, negate_attack: 21, end_battle: 22, negate_summon: 23, disable: 24, level: 25,
-    attribute: 26, race: 27, token: 28, counter: 29, forbid: 30, look_hand: 31, look_deck: 32, order: 33, equip: 34, swap: 35, nothing: 37, choose: 38, life: 39, damage_rule: 40, more_summons: 41, hand_limit: 42, draw_more: 43, win: 44, union: 45, immune: 46, banish_instead: 47, discard: 48, place: 49, move: 50, attack_again: 51, swap_stats: 52, attach: 53, battle_damage: 54, attack_cost: 55, retarget: 56, attack_player: 57, perish: 58, pay: 59, reveal: 60, tributes: 61, two_tributes: 62, summon_if: 63 };
+    attribute: 26, race: 27, token: 28, counter: 29, forbid: 30, look_hand: 31, look_deck: 32, order: 33, equip: 34, swap: 35, nothing: 37, choose: 38, life: 39, damage_rule: 40, more_summons: 41, hand_limit: 42, draw_more: 43, win: 44, union: 45, immune: 46, banish_instead: 47, discard: 48, place: 49, move: 50, attack_again: 51, swap_stats: 52, attach: 53, battle_damage: 54, attack_cost: 55, retarget: 56, attack_player: 57, perish: 58, pay: 59, reveal: 60, tributes: 61, two_tributes: 62, summon_if: 63, own_summon: 64 };
   const WHY = { effect: 1, cost: 2, tribute: 4, material: 8, battle: 16, rule: 32 }, HOW = { normal: 1, tribute: 2, flip: 4, special: 8, fusion: 16, ritual: 32 }, LATER = { end_phase: 1, standby: 2 };
   const all = (list, codes) => (list || []).reduce((n, k) => n | codes[k], 0);
   const CHANGE = { none: 1, half: 2, double: 3, reflect: 4 }, BY = { battle: 1, effects: 2 }, LIMIT = { name: 1, duel: 2 };
@@ -131,7 +134,7 @@ const GC = (() => {
   const ROLE = { attacker: 1, target: 2, direct: 3 }, OF = { other: 14, used: 9, behind: 10, ahead: 11, event: 12, cards: 13, foe: 8, self: 1, each: 2, chosen: 3, culprit: 4, you: 5, opponent: 6, paid: 7 }, STAT = { atk: 1, def: 2, base_atk: 3, base_def: 4, level: 5 };
   const PICK = { choose: 0, all: 1, random: 2, self: 3, culprit: 4, equipped: 5, chosen: 6, used: 7, other: 8 }, SIDE = { self: 0, opponent: 1, both: 2 };
   const ZONE = { monster: 1, spell_trap: 2, hand: 4, deck: 8, graveyard: 16, banished: 32, extra: 64, counters: 128 };
-  const COST = { life: 1, discard: 2, tribute_self: 3, tribute: 4, banish_grave: 5, send_field: 6, counters: 7, half_life: 8, to_hand: 9, to_deck: 10, banish_hand: 11, banish_field: 12, mill: 13, send_deck: 14, grave_to_deck: 15, banish_self: 16, self_to_hand: 17, send_self: 18, reveal: 19 };
+  const COST = { life: 1, discard: 2, tribute_self: 3, tribute: 4, banish_grave: 5, send_field: 6, counters: 7, half_life: 8, to_hand: 9, to_deck: 10, banish_hand: 11, banish_field: 12, mill: 13, send_deck: 14, grave_to_deck: 15, banish_self: 16, self_to_hand: 17, send_self: 18, reveal: 19, move: 20 };
   const PER = { counters: 128, paid: 129, chosen: 130, die: 131, used: 132, link: 133 }, IF = { count: 1, life: 2, counters: 3, card: 4, did: 5, compare: 6, phase: 7, used: 8, chain: 9, battle: 10 }, LIST = 31, CLAUSE = 84;
   const DID = { ...Object.fromEntries(Object.keys(TFWriter.DEEDS).map((k, i) => [k, i + 1])), ...Object.fromEntries(Object.keys(TFWriter.POINTS).map((k, i) => [k, i + 32])) }, DURING = { turn: 0, last_turn: 1, duel: 2, summoned: 3 }, STATS_LIKE = { higher: 1, lower: 2, equal: 3 }, NAMED = { by: 1, names: 2, either: 3 }, SAME_BIT = { race: 16, attribute: 32, name: 64, archetype: 128 };
   const WAS = Object.fromEntries(Object.keys(TFWriter.WAS).map((k, i) => [k, i + 1])), RANK = Object.fromEntries(Object.keys(TFWriter.RANKS).map((k, i) => [k, i + 1]));
@@ -144,7 +147,7 @@ const GC = (() => {
   /* slots: id -> slot of the cards of the player; archetypes: their numbers - 1 */
   function encode(p, rules, slots, archetypes, textAt = () => 0, sets = newSets()) {
     const ifs = TFWriter.ifsOf(p), costs = TFWriter.costsOf(p);
-    const more = (list) => (list === ifs ? list.length > 1 || list.some((c) => IF[c.kind] > 4) : list.length > 1 || list.some((c) => c.up_to)) ? list.length : 0;    // one alone is in the head
+    const more = (list) => (list === ifs ? list.length > 1 || list.some((c) => IF[c.kind] > 4) : list.length > 1 || list.some((c) => c.up_to || c.kind === 'move')) ? list.length : 0;    // one alone is in the head
     const out = new Uint8Array(HEAD + STEP * p.do.length + CLAUSE * (more(ifs) + more(costs))), v = new DataView(out.buffer);
     const code = (names, name) => (name ? Number(Object.keys(names).find((k) => names[k] === name)) || 0 : 0);
     const filter = (at, f = {}) => {
@@ -205,7 +208,7 @@ const GC = (() => {
       const attribute = code(TFCompile.tables.ATTRIBUTE, s.attribute), race = code(TFCompile.tables.RACE, s.race);
       if (s.verb === 'token') { out.set([race || 1, s.level || 1], o + 12); v.setUint16(o + 14, s.def || 0, true); }
       if (s.verb === 'battle_damage') out.set([CHANGE[s.change], s.whose ? 1 : 0], o + 12);
-      if (s.pay) out[o + 12] = 1;
+      if (s.pay || s.alone) out[o + 12] = 1;
       if (s.verb === 'damage_rule') out.set([CHANGE[s.change], BY[s.damage] || 0], o + 12);
       filter(o + 64, s.only && s.only.filter);
       if (s.only) { out.set([OF[s.only.card], s.only.not ? 1 : 0], o + 84); out[o + 90] = ROLE[s.only.role] || 0; }
@@ -232,6 +235,7 @@ const GC = (() => {
     if (more(costs)) costs.forEach((x, k) => {
       const o = list + CLAUSE * (more(ifs) + k), way = ways.length > 1 && ways.find((w) => w[0] === x);
       out[o] = COST[x.kind];
+      if (x.kind === 'move') out.set([SIDE[x.side], Object.keys(TFWriter.GOES).indexOf(x.to), bits(x.from)], o + 1);
       v.setUint16(o + 4, x.n || 0, true);
       out.set([x.join === 'or' ? 1 : 0, x.up_to ? 1 : 0], o + 8);
       if (way) v.setUint32(o + 12, textAt(TFWriter.wayQuestion(way, p)), true);
