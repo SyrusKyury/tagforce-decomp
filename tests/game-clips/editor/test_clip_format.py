@@ -16,10 +16,10 @@ import clips  # noqa: E402
 RUN = """
 const fs = require('fs'), vm = require('vm'), [patch, editor] = process.argv.slice(1);
 globalThis.TFPatch = require(patch);
-const TFClip = vm.runInThisContext(fs.readFileSync(editor, 'utf8') + '; TFClip');
-const bytes = new Uint8Array(Buffer.from(fs.readFileSync(0, 'utf8'), 'hex')), clip = TFClip.read(bytes);
+const { build, read } = vm.runInThisContext(fs.readFileSync(editor, 'utf8') + '; TFClip');
+const bytes = new Uint8Array(Buffer.from(fs.readFileSync(0, 'utf8'), 'hex')), clip = read(bytes);
 console.log(JSON.stringify({ rate: clip.rate, seconds: clip.seconds, pictures: clip.pictures.map((p) => Buffer.from(p).toString('hex')), sound: [...clip.sound],
-  again: Buffer.from(TFClip.build(clip.rate, clip.pictures, clip.sound)).toString('hex'), problem: TFPatch.clipProblem(bytes) }));
+  again: Buffer.from(build(clip.rate, clip.pictures, clip.sound)).toString('hex'), problem: TFPatch.clipProblem(bytes) }));
 """
 
 
