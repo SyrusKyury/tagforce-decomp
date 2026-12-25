@@ -39,6 +39,7 @@ Effect.game { ... } -> Effect
 - The original game carries it out, also in the card editor's test duels; the new engine checks it and skips it.
 - `always` and `equipped` have only `Action.atk`, `Action.def`, `Action.rules`, `Action.change_damage`, `Action.more_normal_summons`, `Action.hand_limit`, `Action.reveal_hand`, `Action.draw_more`, `Action.banish_instead`, `Action.destroy_itself`, `Action.change_tributes`, `Action.two_tributes`, `Action.summon_only_if`, `Action.immune`, `Action.negate_effects`, `Action.level`, `Action.attribute`, `Action.race`, `Action.change_battle_damage`, `Action.attack_cost` and `Action.forbid`, without cost and luck.
 - Once per turn for the effects by hand.
+- An effect with several actions can be used only when all of them are possible, each with cards of its own. Not counted: an action with `if_did`, `only_if`, `later` or `if_possible`, one that takes `all`, and one whose cards an action before it can bring.
 - In a filter `archetype`, `named` and `token` must be written as text, not put together.
 
 ```lua
@@ -536,6 +537,7 @@ Action.damage { ... } -> Action
 | `per` | table, or one of the values |  | The amount counts once for each of these cards: a table with `controller`, `zone` and filters.<br>`"counters"`: the counters on this card.<br>`"paid_cards"`: the cards that paid the cost.<br>`"chosen_cards"`: the cards the actions before took.<br>`"die"`: the result of `luck = { die = N }`.<br>`"chain_link"`: the number of its link in the chain.<br>`"used_cards"`: the cards used for the Summon of this card. Only some: `{ used_cards = { race = "dragon" } }`. |
 | `later` | one of the values |  | Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.<br>`"end_phase"`: in the next End Phase.<br>`"standby"`: in your next Standby Phase. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -564,6 +566,7 @@ Action.gain_lp { ... } -> Action
 | `per` | table, or one of the values |  | The amount counts once for each of these cards: a table with `controller`, `zone` and filters.<br>`"counters"`: the counters on this card.<br>`"paid_cards"`: the cards that paid the cost.<br>`"chosen_cards"`: the cards the actions before took.<br>`"die"`: the result of `luck = { die = N }`.<br>`"chain_link"`: the number of its link in the chain.<br>`"used_cards"`: the cards used for the Summon of this card. Only some: `{ used_cards = { race = "dragon" } }`. |
 | `later` | one of the values |  | Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.<br>`"end_phase"`: in the next End Phase.<br>`"standby"`: in your next Standby Phase. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -593,6 +596,7 @@ Action.draw { ... } -> Action
 | `later` | one of the values |  | Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.<br>`"end_phase"`: in the next End Phase.<br>`"standby"`: in your next Standby Phase. |
 | `until_hand_has` | integer, 1 to 10 |  | Instead of `amount`: until the hand has this many cards. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -620,6 +624,7 @@ Action.mill { ... } -> Action
 | `amount` | integer, 1 to 10 | `1` | Cards. |
 | `per` | table, or one of the values |  | The amount counts once for each of these cards: a table with `controller`, `zone` and filters.<br>`"counters"`: the counters on this card.<br>`"paid_cards"`: the cards that paid the cost.<br>`"chosen_cards"`: the cards the actions before took.<br>`"die"`: the result of `luck = { die = N }`.<br>`"chain_link"`: the number of its link in the chain.<br>`"used_cards"`: the cards used for the Summon of this card. Only some: `{ used_cards = { race = "dragon" } }`. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -647,6 +652,7 @@ Action.move { ... } -> Action
 | `to` | one of the values | **required** | Where they go.<br>`"graveyard"`: to the Graveyard; from the hand they are discarded.<br>`"banished"`: banished.<br>`"hand"`: to the hand of their owner.<br>`"deck"`: to the Deck of their owner.<br>`"tribute"`: tributed. |
 | `later` | one of the values |  | Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.<br>`"end_phase"`: in the next End Phase.<br>`"standby"`: in your next Standby Phase. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -676,6 +682,7 @@ Action.destroy { ... } -> Action
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `later` | one of the values |  | Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.<br>`"end_phase"`: in the next End Phase.<br>`"standby"`: in your next Standby Phase. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -703,6 +710,7 @@ Action.banish { ... } -> Action
 | `later` | one of the values |  | Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.<br>`"end_phase"`: in the next End Phase.<br>`"standby"`: in your next Standby Phase. |
 | `link` | one of the values |  | The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it.<br>`"keep"`: nothing.<br>`"destroy"`: it is destroyed.<br>`"banish"`: it is banished.<br>`"hand"`: it returns to the hand.<br>`"deck"`: it returns to the Deck.<br>`"graveyard"`: it goes to the Graveyard.<br>`"control"`: control of it goes back. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -729,6 +737,7 @@ Action.send_to_graveyard { ... } -> Action
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `later` | one of the values |  | Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.<br>`"end_phase"`: in the next End Phase.<br>`"standby"`: in your next Standby Phase. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -757,6 +766,7 @@ Action.return_to_hand { ... } -> Action
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `later` | one of the values |  | Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.<br>`"end_phase"`: in the next End Phase.<br>`"standby"`: in your next Standby Phase. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -784,6 +794,7 @@ Action.return_to_deck { ... } -> Action
 | `position` | one of the values |  | Where. Without it the Deck is shuffled. `"top"`, `"bottom"`.<br>`"shuffle"`: the Deck is shuffled, as without `position`. |
 | `later` | one of the values |  | Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.<br>`"end_phase"`: in the next End Phase.<br>`"standby"`: in your next Standby Phase. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -814,6 +825,7 @@ Action.special_summon { ... } -> Action
 | `later` | one of the values |  | Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.<br>`"end_phase"`: in the next End Phase.<br>`"standby"`: in your next Standby Phase. |
 | `link` | one of the values |  | The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it.<br>`"keep"`: nothing.<br>`"destroy"`: it is destroyed.<br>`"banish"`: it is banished.<br>`"hand"`: it returns to the hand.<br>`"deck"`: it returns to the Deck.<br>`"graveyard"`: it goes to the Graveyard.<br>`"control"`: control of it goes back. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -846,6 +858,7 @@ Action.atk { ... } -> Action
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"next_turn"`: until the end of the next turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `link` | one of the values |  | The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it.<br>`"keep"`: nothing.<br>`"destroy"`: it is destroyed.<br>`"banish"`: it is banished.<br>`"hand"`: it returns to the hand.<br>`"deck"`: it returns to the Deck.<br>`"graveyard"`: it goes to the Graveyard.<br>`"control"`: control of it goes back. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -881,6 +894,7 @@ Action.def { ... } -> Action
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"next_turn"`: until the end of the next turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `link` | one of the values |  | The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it.<br>`"keep"`: nothing.<br>`"destroy"`: it is destroyed.<br>`"banish"`: it is banished.<br>`"hand"`: it returns to the hand.<br>`"deck"`: it returns to the Deck.<br>`"graveyard"`: it goes to the Graveyard.<br>`"control"`: control of it goes back. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -907,6 +921,7 @@ Action.change_position { ... } -> Action
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `link` | one of the values |  | The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it.<br>`"keep"`: nothing.<br>`"destroy"`: it is destroyed.<br>`"banish"`: it is banished.<br>`"hand"`: it returns to the hand.<br>`"deck"`: it returns to the Deck.<br>`"graveyard"`: it goes to the Graveyard.<br>`"control"`: control of it goes back. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -933,6 +948,7 @@ Action.turn_face_down { ... } -> Action
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `link` | one of the values |  | The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it.<br>`"keep"`: nothing.<br>`"destroy"`: it is destroyed.<br>`"banish"`: it is banished.<br>`"hand"`: it returns to the hand.<br>`"deck"`: it returns to the Deck.<br>`"graveyard"`: it goes to the Graveyard.<br>`"control"`: control of it goes back. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -959,6 +975,7 @@ Action.turn_face_up { ... } -> Action
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `link` | one of the values |  | The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it.<br>`"keep"`: nothing.<br>`"destroy"`: it is destroyed.<br>`"banish"`: it is banished.<br>`"hand"`: it returns to the hand.<br>`"deck"`: it returns to the Deck.<br>`"graveyard"`: it goes to the Graveyard.<br>`"control"`: control of it goes back. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -986,6 +1003,7 @@ Action.take_control { ... } -> Action
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `link` | one of the values |  | The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it.<br>`"keep"`: nothing.<br>`"destroy"`: it is destroyed.<br>`"banish"`: it is banished.<br>`"hand"`: it returns to the hand.<br>`"deck"`: it returns to the Deck.<br>`"graveyard"`: it goes to the Graveyard.<br>`"control"`: control of it goes back. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1011,6 +1029,7 @@ Action.negate_activation { ... } -> Action
 |---|---|---|---|
 | `keep` | boolean | `false` | The card is not destroyed. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1052,6 +1071,7 @@ Action.fusion_summon { ... } -> Action
 | `consume` | one of the values | `"send_to_graveyard"` | What happens to the materials. `"send_to_graveyard"`, `"banish"`, `"shuffle_into_deck"`. |
 | `which` | table |  | Which monsters it can bring. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1087,6 +1107,7 @@ Action.ritual_summon { ... } -> Action
 | Field | Type | Default | |
 |---|---|---|---|
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1115,6 +1136,7 @@ Action.rules { ... } -> Action
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"next_turn"`: until the end of the next turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `link` | one of the values |  | The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it.<br>`"keep"`: nothing.<br>`"destroy"`: it is destroyed.<br>`"banish"`: it is banished.<br>`"hand"`: it returns to the hand.<br>`"deck"`: it returns to the Deck.<br>`"graveyard"`: it goes to the Graveyard.<br>`"control"`: control of it goes back. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1141,6 +1163,7 @@ Action.negate_attack { ... } -> Action
 | Field | Type | Default | |
 |---|---|---|---|
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1165,6 +1188,7 @@ Action.end_battle_phase { ... } -> Action
 | Field | Type | Default | |
 |---|---|---|---|
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1189,6 +1213,7 @@ Action.negate_summon { ... } -> Action
 | Field | Type | Default | |
 |---|---|---|---|
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1216,6 +1241,7 @@ Action.negate_effects { ... } -> Action
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"next_turn"`: until the end of the next turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `link` | one of the values |  | The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it.<br>`"keep"`: nothing.<br>`"destroy"`: it is destroyed.<br>`"banish"`: it is banished.<br>`"hand"`: it returns to the hand.<br>`"deck"`: it returns to the Deck.<br>`"graveyard"`: it goes to the Graveyard.<br>`"control"`: control of it goes back. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1245,6 +1271,7 @@ Action.level { ... } -> Action
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"next_turn"`: until the end of the next turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `link` | one of the values |  | The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it.<br>`"keep"`: nothing.<br>`"destroy"`: it is destroyed.<br>`"banish"`: it is banished.<br>`"hand"`: it returns to the hand.<br>`"deck"`: it returns to the Deck.<br>`"graveyard"`: it goes to the Graveyard.<br>`"control"`: control of it goes back. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1273,6 +1300,7 @@ Action.attribute { ... } -> Action
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"next_turn"`: until the end of the next turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `link` | one of the values |  | The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it.<br>`"keep"`: nothing.<br>`"destroy"`: it is destroyed.<br>`"banish"`: it is banished.<br>`"hand"`: it returns to the hand.<br>`"deck"`: it returns to the Deck.<br>`"graveyard"`: it goes to the Graveyard.<br>`"control"`: control of it goes back. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1301,6 +1329,7 @@ Action.race { ... } -> Action
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"next_turn"`: until the end of the next turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `link` | one of the values |  | The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it.<br>`"keep"`: nothing.<br>`"destroy"`: it is destroyed.<br>`"banish"`: it is banished.<br>`"hand"`: it returns to the hand.<br>`"deck"`: it returns to the Deck.<br>`"graveyard"`: it goes to the Graveyard.<br>`"control"`: control of it goes back. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1336,6 +1365,7 @@ Action.token { ... } -> Action
 | `position` | one of the values |  | Without it, Attack Position.<br>`"defense"`: face-up Defense Position. |
 | `for_each` | table, or one of the values |  | So many for each card this counts.<br>`"counters"`: the counters on this card.<br>`"paid_cards"`: the cards that paid the cost.<br>`"chosen_cards"`: the cards the actions before took.<br>`"die"`: the result of `luck = { die = N }`.<br>`"chain_link"`: the number of its link in the chain.<br>`"used_cards"`: the cards used for the Summon of this card. Only some: `{ used_cards = { race = "dragon" } }`. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1363,6 +1393,7 @@ Action.counters { ... } -> Action
 | `amount` | integer, -99 to 99 | `1` | How many; negative to remove. |
 | `link` | one of the values |  | The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it.<br>`"keep"`: nothing.<br>`"destroy"`: it is destroyed.<br>`"banish"`: it is banished.<br>`"hand"`: it returns to the hand.<br>`"deck"`: it returns to the Deck.<br>`"graveyard"`: it goes to the Graveyard.<br>`"control"`: control of it goes back. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1392,6 +1423,7 @@ Action.forbid { ... } -> Action
 | `which` | table |  | Only these monsters, for `special_summon` and `normal_summon` as long as the card is there (`always`). |
 | `except` | table |  | The same for all monsters but these. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1417,6 +1449,7 @@ Action.look_at_hand { ... } -> Action
 |---|---|---|---|
 | `player` | one of the values | `"opponent"` | Whose: not `"both"`.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1443,6 +1476,7 @@ Action.look_at_deck { ... } -> Action
 | `player` | one of the values | `"self"` | Whose: not `"both"`.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
 | `amount` | integer, 1 to 10 | `3` | Cards. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1469,6 +1503,7 @@ Action.order_deck { ... } -> Action
 | `player` | one of the values | `"self"` | Whose: not `"both"`.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
 | `amount` | integer, 2 to 10 | `3` | Cards. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1495,6 +1530,7 @@ Action.equip { ... } -> Action
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `amount` | integer, 0 to 10000 | `500` | ATK that this monster gains. Or a table with `of` and `stat`: a number of a card, or life points. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1520,6 +1556,7 @@ Action.exchange_control { ... } -> Action
 |---|---|---|---|
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1546,6 +1583,7 @@ Action.choose_cards { ... } -> Action
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards).<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `link` | one of the values |  | The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it.<br>`"keep"`: nothing.<br>`"destroy"`: it is destroyed.<br>`"banish"`: it is banished.<br>`"hand"`: it returns to the hand.<br>`"deck"`: it returns to the Deck.<br>`"graveyard"`: it goes to the Graveyard.<br>`"control"`: control of it goes back. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1588,6 +1626,7 @@ Action.life_points { ... } -> Action
 | `double` | boolean | `false` | Doubled. |
 | `half` | boolean | `false` | Halved, rounded up. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1617,6 +1656,7 @@ Action.change_damage { ... } -> Action
 | `change` | one of the values | **required** | What becomes of it.<br>`"none"`: there is none.<br>`"half"`: half of it, rounded up.<br>`"double"`: twice as much.<br>`"reflect"`: the other player takes it. |
 | `damage` | one of the values |  | Which damage. Without it, all.<br>`"battle"`: battle damage.<br>`"effects"`: effect damage. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1644,6 +1684,7 @@ Action.more_normal_summons { ... } -> Action
 | `amount` | integer, 1 to 5 | `1` | How many times more. |
 | `which` | table |  | Only for these monsters. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1670,6 +1711,7 @@ Action.hand_limit { ... } -> Action
 | `player` | one of the values | `"self"` | Whose.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
 | `amount` | integer, 0 to 60 | `7` | Cards. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1698,6 +1740,7 @@ Action.draw_more { ... } -> Action
 | `player` | one of the values | `"self"` | Whose.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
 | `amount` | integer, 1 to 5 | `1` | Cards more. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1725,6 +1768,7 @@ Action.win { ... } -> Action
 |---|---|---|---|
 | `player` | one of the values | `"self"` | Whose.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1751,6 +1795,7 @@ Action.union_equip { ... } -> Action
 |---|---|---|---|
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1780,6 +1825,7 @@ Action.equip_this_card { ... } -> Action
 | `cards` | table, or one of the values | **required** | Which monster: a table with the fields of [cards](#cards). `zone` is `monster` or `graveyard`.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `position` | one of the values |  | How the monster of the Graveyard comes. Without it the player chooses.<br>`"defense"`: face-up Defense Position.<br>`"face_down"`: face-down Defense Position. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1811,6 +1857,7 @@ Action.change_battle_damage { ... } -> Action
 | `change` | one of the values | **required** | What becomes of it.<br>`"none"`: there is none.<br>`"half"`: half of it, rounded up.<br>`"double"`: twice as much.<br>`"reflect"`: the other player takes it. |
 | `whose` | one of the values | `"inflicts"` | Which damage.<br>`"inflicts"`: what the monster inflicts.<br>`"takes"`: what its controller takes from its battles. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1840,6 +1887,7 @@ Action.attack_cost { ... } -> Action
 | `amount` | integer, 1 to 10000 | `500` | Life points. |
 | `tribute` | boolean | `false` | Another monster is Tributed instead of paying life points. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1868,6 +1916,7 @@ Action.change_attack_target { ... } -> Action
 |---|---|---|---|
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1895,6 +1944,7 @@ Action.make_attack_direct { ... } -> Action
 | Field | Type | Default | |
 |---|---|---|---|
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1923,6 +1973,7 @@ Action.immune { ... } -> Action
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `against` | table |  | By which cards. Without it, by all. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1950,6 +2001,7 @@ Action.banish_instead { ... } -> Action
 |---|---|---|---|
 | `player` | one of the values | `"self"` | Whose.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -1977,6 +2029,7 @@ Action.discard { ... } -> Action
 |---|---|---|---|
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -2005,6 +2058,7 @@ Action.destroy_itself { ... } -> Action
 | Field | Type | Default | |
 |---|---|---|---|
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -2033,6 +2087,7 @@ Action.pay_life_points { ... } -> Action
 |---|---|---|---|
 | `amount` | integer, 1 to 10000 | `500` | How many. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -2063,6 +2118,7 @@ Action.reveal { ... } -> Action
 |---|---|---|---|
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -2092,6 +2148,7 @@ Action.declare { ... } -> Action
 | `player` | one of the values | `"self"` | Who.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
 | `what` | one of the values | **required** | What.<br>`"race"`: a Type.<br>`"attribute"`: an attribute.<br>`"level"`: a Level.<br>`"kind"`: monster, Spell or Trap.<br>`"name"`: the name of a card. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -2122,6 +2179,7 @@ Action.reveal_top_cards { ... } -> Action
 | `per` | table |  | The amount is for each of these. |
 | `which` | table |  | One card after the other, until so many fit. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -2152,6 +2210,7 @@ Action.reveal_hand { ... } -> Action
 |---|---|---|---|
 | `player` | one of the values | `"opponent"` | Whose hand.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -2181,6 +2240,7 @@ Action.change_tributes { ... } -> Action
 | `instead` | boolean | `false` | Only in this way, not with the usual Tributes. |
 | `no_set` | boolean | `false` | Not to Set it. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -2207,6 +2267,7 @@ Action.two_tributes { ... } -> Action
 |---|---|---|---|
 | `monsters` | table |  | Only for the Tribute Summon of these monsters. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -2237,6 +2298,7 @@ Action.becomes_monster { ... } -> Action
 | `def` | integer, 0 to 10000 | `0` | Its DEF. |
 | `position` | one of the values |  | Without it, Attack Position.<br>`"defense"`: face-up Defense Position. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -2262,6 +2324,7 @@ Action.comes { ... } -> Action
 | `to` | one of the values | `"self"` | Whose field it comes to.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
 | `no_normal_summon` | boolean | `false` | You cannot do it after a Normal Summon or Set, and there is none in the rest of the turn. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -2290,6 +2353,7 @@ Action.summon_only_if { ... } -> Action
 |---|---|---|---|
 | `summons` | one of the values |  | Which Summons: one, or a list. Without it, both.<br>`"normal_summon"`: normal Summon, or Set.<br>`"special_summon"`: special Summon. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -2317,6 +2381,7 @@ Action.place_on_field { ... } -> Action
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `face` | one of the values | `"down"` | `"up"` is only for Continuous and Field cards. `"up"`, `"down"`. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -2344,6 +2409,7 @@ Action.attack_again { ... } -> Action
 |---|---|---|---|
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -2371,6 +2437,7 @@ Action.swap_atk_def { ... } -> Action
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `lasts` | one of the values |  | Without it, until the end of the turn.<br>`"next_turn"`: until the end of the next turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -2394,6 +2461,7 @@ Action.move_to_another_zone { ... } -> Action
 |---|---|---|---|
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
@@ -2420,6 +2488,7 @@ Action.nothing { ... } -> Action
 | Field | Type | Default | |
 |---|---|---|---|
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 

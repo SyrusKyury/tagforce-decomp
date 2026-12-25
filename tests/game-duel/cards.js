@@ -700,6 +700,33 @@ if (process.argv[3] === "h") {                           // what is declared, re
   })));
   process.exit(0);
 }
+if (process.argv[3] === "i") {                           // several cards at once, actions in sequence: the enum Q_* of duel_test.c
+  const lua = process.env.CARDS_AS_LUA === "1", sees = (attribute, race, atk, ...list) => ({ head: [1, 0, race, attribute, 4, 0, 0, 0], atk, list });
+  const grave = { side: "self", from: ["graveyard"] }, deck = { side: "self", from: ["deck"] }, dark = { attribute: "dark" }, light = { attribute: "light" };
+  const list = [sees(2, 1, 1000), sees(1, 3, 1500),
+    spell(0, prog("activate", [{ verb: "to_deck", count: 3, ...grave }])),
+    spell(0, prog("activate", [{ verb: "draw", n: 1 }], { cost: { kind: "move", n: 3, from: ["graveyard"], to: "deck" } })),
+    spell(0, prog("activate", [{ verb: "to_hand", ...deck, filter: dark }, { verb: "to_hand", ...deck, filter: light }])),
+    spell(0, prog("activate", [{ verb: "to_hand", ...deck, filter: dark }, { verb: "to_hand", ...deck, filter: dark }])),
+    spell(0, prog("activate", [{ verb: "to_hand", ...deck, filter: dark }, { verb: "to_hand", ...deck, filter: light, maybe: true }])),
+    spell(0, prog("activate", [{ verb: "send", ...deck, filter: dark }, { verb: "summon", ...grave, filter: dark }])),
+    spell(0, prog("activate", [{ verb: "banish", ...grave, count: 5, up_to: true }])),
+    spell(0, prog("activate", [{ verb: "summon", ...grave, count: 3 }])),
+    spell(0, prog("activate", [{ verb: "to_hand", ...deck, filter: dark }, { verb: "destroy", side: "opponent", from: ["monster"] }])),
+    spell(0, prog("activate", [{ verb: "discard", side: "self", count: 2 }, { verb: "gain_lp", n: 100 }])),
+    sees(2, 1, 800, prog("discarded", [{ verb: "gain_lp", n: 1000 }])),
+    sees(2, 1, 900),
+  ];
+  fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, atk = 0, def = 1000, list: recipes }, slot) => {
+    const kind = { type: ["", "monster", "spell", "trap"][head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]], abilities: ["effect"] };
+    const write = (r) => { const p = W.normalizeProgram(kind, r); return lua ? W.build(p).replace(/^.*\n/, "") : W.build(p); };
+    const card = { ...cards[0].card, id: "z." + slot, head, atk: atk === "?" ? -1 : atk, def: def === "?" ? -1 : head[0] === 1 ? def : 0, scripts: recipes.map((r, i) => ["effect-" + "abcd"[i] + ".lua", new TextEncoder().encode(write(r))]) };
+    const why = [GC.refusal(card, new Set()), ...GC.effects(card).problems].filter(Boolean);
+    if (why.length) { throw new Error(card.id + ": " + why.join()); }
+    return { ...cards[0], slot, card };
+  })));
+  process.exit(0);
+}
 const LATER = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"only":{'));
 const NEW = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"negate_attack"'));
 const LAST = cards.findIndex((c) => c.card.id === "t.low");

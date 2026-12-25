@@ -10,7 +10,8 @@
    Draw targets: one FBO (RGBA8 + depth/stencil) per (EDRAM offset, width); a texture whose address falls inside
    one samples it. GL rows = PSP rows (row 0 on top of the PSP screen is GL row 0); host_present flips.
    Fragment alpha is never written outside clear mode: on the PSP the alpha channel of the frame buffer is the
-   stencil value.
+   stencil value. A buffer that is only a picture for later draws (never on the screen) gets it as its alpha when a
+   draw writes the stencil: the cards of the Fusion are drawn beside the screen with it as their transparency.
    Addresses: list words keep 24 bits plus 8 high bits in BASE, TBW, CBW... (video/ge_addr.h).
    Not done (logged once when used): curves (BEZIER/SPLINE), color test, logic op, depth-range clamp, dithering,
    16-bit frame buffers as textures/transfers (an FBO is RGBA8 whatever the PSP format), mipmaps (level 0 only).
@@ -145,7 +146,7 @@ static GLuint prog, vao, vbo;
    the screen is left out; pictures that the game makes for later use go into others. TAGFORCE_DRAW_ALL=1 draws everything. */
 #define SHOW_EVERY 15500                 /* microseconds between two pictures on the screen above 1x: about 60 per second */
 static int unseen, draw_all;
-static GLint u_tex_on, u_func, u_tcc, u_dbl, u_env, u_fog_on, u_fogc, u_atest, u_aref, u_amask, u_uvxf;
+static GLint u_tex_on, u_func, u_tcc, u_dbl, u_env, u_fog_on, u_fogc, u_atest, u_aref, u_amask, u_uvxf, u_alpha;
 
 static const char *vs_src =
     GLSL_VERSION
@@ -158,7 +159,7 @@ static const char *fs_src =
     GLSL_VERSION
     "in vec4 v_c0; in vec3 v_c1; in vec3 v_uv; in float v_fog;\n"
     "uniform sampler2D u_tex; uniform int u_tex_on, u_func, u_tcc, u_dbl, u_fog_on, u_atest, u_aref, u_amask;\n"
-    "uniform vec3 u_env, u_fogc; uniform vec4 u_uvxf;\n"
+    "uniform vec3 u_env, u_fogc; uniform vec4 u_uvxf; uniform float u_alpha;\n"
     "out vec4 o;\n"
     "bool cmp(int f, int a, int b) {\n"
     "  if (f == 0) return false; if (f == 1) return true; if (f == 2) return a == b; if (f == 3) return a != b;\n"
@@ -179,7 +180,7 @@ static const char *fs_src =
     "  if (u_fog_on == 1) c.rgb = mix(u_fogc, c.rgb, clamp(v_fog, 0.0, 1.0));\n"
     "  c = clamp(c, 0.0, 1.0);\n"
     "  if (u_atest >= 0 && !cmp(u_atest, int(c.a * 255.0 + 0.5) & u_amask, u_aref & u_amask)) discard;\n"
-    "  o = c;\n"
+    "  o = vec4(c.rgb, u_alpha >= 0.0 ? u_alpha : c.a);\n"
     "}\n";
 
 static GLuint shader(GLenum type, const char *src)
@@ -235,10 +236,11 @@ static void gl_setup(void)
     glLinkProgram(prog);
     glUseProgram(prog);
 #define U(n) n = glGetUniformLocation(prog, #n)
-    U(u_tex_on); U(u_func); U(u_tcc); U(u_dbl); U(u_env); U(u_fog_on); U(u_fogc); U(u_atest); U(u_aref);
+    U(u_tex_on); U(u_func); U(u_tcc); U(u_dbl); U(u_env); U(u_fog_on); U(u_fogc); U(u_atest); U(u_aref); U(u_alpha);
     U(u_amask); U(u_uvxf);
 #undef U
     glUniform1i(glGetUniformLocation(prog, "u_tex"), 0);
+    glUniform1f(u_alpha, -1);
     glGenVertexArrays(1, &vao);
     glBindVertexArray(vao);
     glGenBuffers(1, &vbo);
@@ -1225,6 +1227,16 @@ static void prim(u32 d)
         glBindBuffer(GL_ARRAY_BUFFER, vbo);
         glBufferData(GL_ARRAY_BUFFER, n * sizeof *gv, gv, GL_STREAM_DRAW);
         glDrawArrays(mode[type], 0, n);
+        if (!clear && !fb->screen && (reg[0x24] & 1) && (reg[0xDC] & 7) == 1 && (reg[0xDD] >> 16 & 7) == 2) {   /* always, replace */
+            glUniform1f(u_alpha, (reg[0xDC] >> 8 & 0xFF) / 255.0f);
+            glColorMask(0, 0, 0, 1);
+            glDisable(GL_BLEND);
+            glDisable(GL_STENCIL_TEST);
+            if ((reg[0x23] & 1) && !(reg[0xE7] & 1))
+                glDepthFunc(GL_EQUAL);              /* the pixels that the draw has just written */
+            glDrawArrays(mode[type], 0, n);
+            glUniform1f(u_alpha, -1);
+        }
     }
 advance:
     if (it)

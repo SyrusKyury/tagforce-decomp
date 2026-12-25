@@ -20,7 +20,7 @@ Take the cards out of the decks before removing a patch. A deck with a card that
 |---|---|
 | Deck editor filters | the card is found under the filters ticked in the editor |
 | Monsters | yes, of the main deck, Fusion and Ritual: name, text, type, attribute, level, ATK, DEF, picture |
-| Small pictures | the frame has the usual color of the kind of card: Normal, Effect, Fusion, Ritual, Spell, Trap. In it are the name, the attribute, the stars or the kind, the text, ATK and DEF, as on the game's own. A monster with a rule about its own Summon is an Effect Monster |
+| Small pictures | the frame has the usual color of the kind of card: Normal, Effect, Fusion, Ritual, Spell, Trap. In it are the name, the attribute, the stars or the kind, the text, ATK and DEF, as on the game's own. A monster with a rule about its own Summon is an Effect Monster. In the lists, 22x30, they are drawn like the game's own: a larger illustration, a low name bar and duller colors |
 | Ways to Summon them | all those of the editor, see *Summons* |
 | Spells and Traps | with an effect from the editor's choices: Normal, Quick-Play, Ritual, Continuous, Field and Equip Spells, Normal and Counter Traps |
 | Effects | those made from the editor's choices in the next table, at most 4 per card. The console names the others; the card enters without them. Or the effect of a card of the game, see *Borrowing* |
@@ -101,7 +101,7 @@ other. Every place that names cards uses the same filter.
 | **Instead of being destroyed** | a moment, for this monster or for others that fit a filter: the monster stays and the actions happen, once per turn, only if they can |
 | **Rules of a player** | damage none, half, double or given back; more Normal Summons; hand limit; more draws. With *As long as it is face-up*, the first two also until the end of the turn |
 | **How often** | under *More options*: once per turn or once per duel for all copies of the card |
-| **Between actions** | one after the other; "and if you do"; or the player chooses one of them |
+| **Between actions** | one after the other; "and if you do"; or the player chooses one of them. An effect with several actions can be used only when all of them are possible, each with cards of its own: "add this card, then that one" needs both in the Deck. It does not wait for an action that depends on the one before or on a condition, that takes all that fit, or whose cards an action before it can bring; nor for one with *Only if it is possible* |
 | **You can** | the game asks the person; the computer player decides by the game's own rules |
 
 An effect for both players' turns can start in your Main Phase and answer what the opponent does: an attack, a Summon, a card. The game asks

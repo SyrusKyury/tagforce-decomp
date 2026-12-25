@@ -14,6 +14,7 @@ int cfg_get_language(void) { return 1; }
 int shop_own_count;                    /* shop_packs.c is in tests/game-packs */
 int shop_pack_can_buy(int pack) { return pack >= 48 + shop_own_count ? 0 : pack == sold_out ? 1 : 2; }
 int host_pack_look(int i) { return 47 - i; }
+void *host_pack_picture(int i, int which) { (void)i; (void)which; return 0; }
 int host_card_tile(int id) { (void)id; return -1; }
 int shop_pack_price(int pack) { (void)pack; return 150; }
 int sysstate_get_u32_54(int i) { (void)i; return points; }

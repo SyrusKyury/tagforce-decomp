@@ -676,6 +676,10 @@ def editor(page, tmp):
     choose(0, "do.0.side", "opponent")
     page.expect("the opponent declares an attribute", preview("Ready") and "your opponent declares 1 attribute" in sentence(), sentence())
     page.expect("declarations have icons", ev(no_icon) == "", ev(no_icon))
+    ev("[...document.querySelectorAll('#e-scripts button')].find(e => e.textContent.trim() === 'Add an action').click()")
+    choose(0, "do.1.verb", "go")
+    choose(0, "do.1.only", "maybe")
+    page.expect("an action the effect can do without", preview("Ready") and "if possible, " in sentence(), sentence())
     click("#e-cancel")
     click("#e-cancel")
 

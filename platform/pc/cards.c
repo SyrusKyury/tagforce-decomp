@@ -298,6 +298,8 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
         return 0;
     if (s[HOST_STEP_EXCEPT] != 0 && verb != HOST_VERB_FORBID)
         return 0;
+    if (s[HOST_STEP_MAYBE] > 1)
+        return 0;
     if (s[HOST_STEP_LINK] > HOST_LINK_LAST || (s[HOST_STEP_LINK] != 0 && (passive || pick == HOST_PICK_SELF)))
         return 0;
     if (when == HOST_WHEN_OWN_SUMMON || verb == HOST_VERB_COMES)
