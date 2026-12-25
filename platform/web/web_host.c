@@ -125,10 +125,14 @@ int host_gfx_init(void)
         return 0;
     }
     emscripten_webgl_make_context_current(ctx);
-    emscripten_set_canvas_element_size("#canvas", 480 * ge_rs, 272 * ge_rs);
     state = 1;
     return 1;
 }
+
+/* The scale the game is drawn at, which can be smaller than the one asked for; 0 when the browser took the graphics card away, -1 before the
+   first picture. The page asks for it (ui/features/40-graphics.js). */
+static volatile int scale_shown = -1;
+EMSCRIPTEN_KEEPALIVE int web_render_scale(void) { return scale_shown; }
 
 /* one thread draws (the video thread), so the context never moves */
 void host_gfx_bind(void) {}
@@ -153,6 +157,14 @@ void host_present(void)
 
     if (state <= 0)
         return;
+    if (emscripten_is_webgl_context_lost(ctx)) {
+        scale_shown = 0;
+        return;
+    }
+    if (scale_shown != ge_rs) {      /* the first picture, or the device could not hold the scale before */
+        emscripten_set_canvas_element_size("#canvas", 480 * ge_rs, 272 * ge_rs);
+        scale_shown = ge_rs;
+    }
     emscripten_get_canvas_element_size("#canvas", &ww, &wh);
     if (ww <= 0 || wh <= 0) {
         ww = 480 * ge_rs;
