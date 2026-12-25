@@ -6,6 +6,8 @@ The menu that opens while walking around (the PDA) gets two rows: *Save* and *Ne
 - Tested revision: `00c0835`. The source was read. **The game was not run** for this design.
 - Work packages: [WORKPACKAGES.csv](WORKPACKAGES.csv).
 
+**Revision of 2026-12-25.** After the first version the maintainer asked for the rows in the other menu: the one that opens on the map with the accept button (talk, bag, PDA...), not the PDA. The PDA is again as in the game. *Save* and *Next day* stand before the last row of that menu. *Next day* asks with the question window of the bed, and is dim where R06 says so. In the sections below, "the menu" is now that one, `fld_sctab_*` in `src/libfield/f_hud.c`; what is said about the rows of the PDA (section 3, the room and the pictures in section 4, `fpda_ask` and the results of `fcal_update` in section 6) belongs to the first version. The save in the story (S03, S04) did not change. S01 and S02 are `tests/pointer/map-menu/`.
+
 Claims about existing behavior are marked **[O]** observed in the source at the tested revision, **[I]** inferred from it, or **[U]** unknown.
 
 ## 1. Product intent
