@@ -137,7 +137,7 @@ int duel_tributable(unsigned int p, unsigned int q, int z)
 int duel_double_tribute(unsigned int p, int id, unsigned int q, int z)
 {
 #ifndef __MWERKS__
-    if (host_slot_rule(q, z, HOST_RULE_TWO_TRIBUTES)) { /* the player's own cards */
+    if (host_slot_rule(q, z, HOST_RULE_TWO_TRIBUTES) || host_two_tributes(p, id, q, z)) { /* the player's own cards */
         return 1;
     }
 #endif

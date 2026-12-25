@@ -47,7 +47,7 @@ enum { HOST_COST_NONE, HOST_COST_LIFE, HOST_COST_DISCARD, HOST_COST_TRIBUTE_SELF
        HOST_COST_LIST = 31 /* those after the actions */ };
 enum { HOST_IF_NONE, HOST_IF_COUNT, HOST_IF_LIFE, HOST_IF_COUNTERS /* on the card itself */, HOST_IF_CARD /* the card of byte 7 (HOST_OF_*) is, or with byte 8 is not, what the filter says */,
        HOST_IF_DID /* only in a list: something has happened, include/host_history.h */, HOST_IF_COMPARE /* you against the opponent: byte 1 cards or life
-       points, byte 2 more, fewer, as many */, HOST_IF_PHASE /* byte 1 whose turn, byte 3 a bit for each phase */, HOST_IFS = HOST_IF_PHASE, HOST_IF_LIST = 31 };
+       points, byte 2 more, fewer, as many */, HOST_IF_PHASE /* byte 1 whose turn, byte 3 a bit for each phase */, HOST_IF_USED /* how many cards were used for the Summon of this card, of those that fit */, HOST_IFS = HOST_IF_USED, HOST_IF_LIST = 31 };
 /* More than one condition, or cost: a list of clauses after the actions, first the conditions (byte 90 of the program says how many), then the
    costs (byte 91). A clause: 0 kind, 1-5 as bytes 7 to 11 of the program (4 u16 number), 6 and 7 for HOST_IF_DID, 8 it begins with "or" (else "and",
    which binds more), 9 a cost of up to that many cards, 10 the text of a way to pay (u32 at 12), 16 filter, 36 where what happened comes from. */
@@ -115,7 +115,20 @@ enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, 
        HOST_VERB_BATTLE_DAMAGE, HOST_VERB_ATTACK_COST,
        HOST_VERB_RETARGET /* the monster is attacked instead */, HOST_VERB_ATTACK_PLAYER /* the attack becomes a direct one */,
        HOST_VERB_PERISH /* as long as the card is there and the condition is met: it is destroyed */, HOST_VERB_PAY /* life points, as an action */,
-       HOST_VERB_REVEAL /* cards of the hand */, HOST_VERB_END = HOST_VERB_REVEAL };
+       HOST_VERB_REVEAL /* cards of the hand */,
+       HOST_VERB_TRIBUTES /* a Normal Summon with other Tributes: how many (byte 8, or so many fewer without HOST_MODE_SET), which (36). Of the card itself, in the hand, or of those that fit 16 */,
+       HOST_VERB_TWO_TRIBUTES /* it counts as two for a monster that fits 36 */, HOST_VERB_SUMMON_IF /* the card itself: Summons of byte 12 only when the condition is met */,
+       HOST_VERB_END = HOST_VERB_SUMMON_IF };
+/* Bytes 12 and 13 of HOST_VERB_TRIBUTES: instead of the usual Tributes, not beside them; not to Set it. */
+enum { HOST_TRIBUTES_ONLY = 12, HOST_TRIBUTES_NOT_SET = 13 };
+/* Of a card of the hand with such an effect: the Normal Summons it can have, as duel_08827DA4 (sum and set are its bits); the steps of one. */
+int host_tribute_rules(unsigned int p, int uid);
+unsigned int host_tribute_can(unsigned int p, int uid, int mode, int tribute, unsigned int sum, unsigned int set);
+int host_tribute_step(void);
+int host_two_tributes(unsigned int p, int id, unsigned int q, int z);
+/* A Normal Summon more is only for some monsters: 1 when uid is none of them. Then: it is used. */
+int host_summon_refused(unsigned int p, int uid);
+void host_summon_used(unsigned int p, int uid);
 /* Byte 91 of an action: a change until the end of a turn holds for so many turns more. */
 #define HOST_STEP_TURNS 91
 /* Byte 92, of a prohibition of Summons as long as a card is there: for all monsters but those that fit the filter. */
@@ -133,15 +146,17 @@ int host_forbids_summon(unsigned int p, int id, int what);
 /* Byte 90 of an action with HOST_OF_FOE, and byte 60 of a program for HOST_WHEN_BATTLES. */
 enum { HOST_ROLE_ANY, HOST_ROLE_ATTACKER, HOST_ROLE_TARGET, HOST_ROLE_DIRECT /* it attacks the player: there is no other monster */ };
 enum { HOST_DAMAGE_NONE = 1, HOST_DAMAGE_HALF, HOST_DAMAGE_DOUBLE, HOST_DAMAGE_REFLECT };
-enum { HOST_PICK_CHOOSE, HOST_PICK_ALL, HOST_PICK_RANDOM, HOST_PICK_SELF, HOST_PICK_CULPRIT, HOST_PICK_EQUIPPED /* the monster this Equip Spell is on, or was on until now */, HOST_PICK_CHOSEN /* by an action before */ };
+enum { HOST_PICK_CHOOSE, HOST_PICK_ALL, HOST_PICK_RANDOM, HOST_PICK_SELF, HOST_PICK_CULPRIT, HOST_PICK_EQUIPPED /* the monster this Equip Spell is on, or was on until now */, HOST_PICK_CHOSEN /* by an action before */, HOST_PICK_USED /* the cards used for the Summon of this card */ };
 /* Bytes 10 and 11 of an action: the amount is a percentage of this number, or points for each level. */
 enum { HOST_OF_NOTHING, HOST_OF_SELF, HOST_OF_EACH /* the monster that changes */, HOST_OF_CHOSEN, HOST_OF_CULPRIT, HOST_OF_LIFE, HOST_OF_THEIR_LIFE, HOST_OF_PAID /* the cards that paid the cost */,
-       HOST_OF_FOE /* only in "only if" of what holds: the monster it battles, while the damage is calculated */ };
+       HOST_OF_FOE /* only in "only if" of what holds: the monster it battles, while the damage is calculated */,
+       HOST_OF_USED /* only an amount: the cards used for the Summon of this card, those that fit the filter at 36 */ };
 enum { HOST_STAT_LIFE, HOST_STAT_ATK, HOST_STAT_DEF, HOST_STAT_BASE_ATK, HOST_STAT_BASE_DEF, HOST_STAT_LEVEL };
 enum { HOST_SIDE_SELF, HOST_SIDE_OPPONENT, HOST_SIDE_BOTH };
 enum { HOST_ZONE_MONSTER = 1, HOST_ZONE_SPELL_TRAP = 2, HOST_ZONE_HAND = 4, HOST_ZONE_DECK = 8, HOST_ZONE_GRAVEYARD = 16, HOST_ZONE_BANISHED = 32, HOST_ZONE_EXTRA = 64,
        HOST_ZONE_COUNTERS = 128 /* only to count: the counters on the card itself */,
-       HOST_PER_PAID, HOST_PER_CHOSEN, HOST_PER_DIE /* also only to count: cards that paid, cards the actions before took, the die */ };
+       HOST_PER_PAID, HOST_PER_CHOSEN, HOST_PER_DIE /* also only to count: cards that paid, cards the actions before took, the die */,
+       HOST_PER_USED /* cards used for the Summon of this card, that fit the filter at 36 */ };
 
 /* Byte 89 of an action: 1, the player can stop before all of the byte 3 cards are chosen ("up to"). */
 /* Byte 88 of an action: it happens later, by itself. */

@@ -287,6 +287,8 @@ int duel_summon_run(void)
     host_acts(0, 0);                   /* what is given up for a Summon */
     if (duel_summon.f1 && host_card_way(id) != HOST_WAY_NONE) { /* the player's own cards, include/host_effects.h */
         r = host_way_step();
+    } else if (!duel_summon.f1 && !duel_summon.f4 && host_tribute_rules(duel_summon.player, duel_summon.uid)) {
+        r = host_tribute_step();
     } else
 #endif
     switch (id) {

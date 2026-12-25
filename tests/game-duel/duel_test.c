@@ -5148,6 +5148,187 @@ static void phases(void)
     end();
 }
 
+/* ---- F533: Normal Summons with other Tributes, and the cards used for a Summon. A file of their own (cards.js FILE c) */
+enum { N_DARK, N_LIGHT, N_LION, N_FREE, N_GOD, N_BIRD, N_TOTEM, N_DRAGON, N_ONLY, N_FROG, N_SIGNAL, N_CRADLE, N_TANK, N_KNIGHT };
+int duel_summon_run(void);
+int host_more_summons(unsigned int p);
+/* What the menu of a card in the hand offers: 1 a Normal Summon, 2 to Set it. */
+static int offers(int p, int uid) { int r = duel_08827DA4(p, uid, 1, 0); return (r >> 4 & 1) | (r >> 6 & 1) << 1; }
+/* The Summon of the game from the menu to the field; set: face-down. 1 when it was not called off. */
+static int normal(int p, int uid, int set)
+{
+    int n;
+
+    memset(&duel_summon, 0, sizeof duel_summon);
+    duel_summon.player = p;
+    duel_summon.uid = uid;
+    duel_summon.id = duel.list[uid].id;
+    duel_summon.kind = set;
+    asked = 0;
+    for (n = 0; n < 200 && !duel_summon_run(); n++) settle();
+    settle();
+    check("the Summon ends", n < 200, 1);
+    return zone_of(p, uid) >= 0;
+}
+static void tributes(void)
+{
+    int n, m;
+
+    begin("one Tribute instead of two, but of a type");
+    n = in_hand(0, s_card(N_LION));
+    on_field(0, 1, s_card(N_LIGHT));
+    check("not with this one", offers(0, n), 0);
+    on_field(0, 3, s_card(N_DARK));
+    check("with this one", offers(0, n), 3);
+    answer = 1;
+    choice = 3;
+    check("it is there", normal(0, n, 0), 1);
+    check("the other one stays", FIELD(0, 1), s_card(N_LIGHT));
+    check("one in the Graveyard", duel.players[0].n_grave, 1);
+    check("that one", duel.players[0].grave[0].id, s_card(N_DARK));
+    end();
+    begin("or the usual two: the game asks which way");
+    n = in_hand(0, s_card(N_LION));
+    on_field(0, 1, s_card(N_LIGHT)); on_field(0, 3, s_card(N_DARK));
+    stop_at = 1;                                   /* no to the first question */
+    choice = -1;
+    check("it is there", normal(0, n, 0), 1);
+    check("asked", asked, 2);
+    check("both are gone", duel.players[0].n_grave, 2);
+    end();
+    begin("no way at all: it is called off");
+    n = in_hand(0, s_card(N_LION));
+    on_field(0, 1, s_card(N_LIGHT)); on_field(0, 3, s_card(N_DARK));
+    answer = 0;
+    check("it is not there", normal(0, n, 0), 0);
+    check("asked for both", asked, 2);
+    check("nothing was Tributed", duel.players[0].n_grave, 0);
+    end();
+
+    begin("without Tributes, when there is no monster; and it knows");
+    n = in_hand(0, s_card(N_FREE));
+    check("offered", offers(0, n), 3);
+    check("it is there", normal(0, n, 0), 1);
+    check("no question", asked, 0);
+    check("none was used", LP(0), 8100);
+    end();
+    begin("else with Tributes");
+    n = in_hand(0, s_card(N_FREE));
+    on_field(0, 1, s_card(N_LIGHT));
+    check("one is not enough", offers(0, n), 0);
+    on_field(0, 2, s_card(N_LIGHT));
+    choice = -1;
+    answer = 1;                                    /* the question of the game about its Tributes */
+    check("it is there", normal(0, n, 0), 1);
+    check("two were used", LP(0), 8000);
+    end();
+    begin("with three Tributes and no other way; it gets their ATK");
+    n = in_hand(0, s_card(N_GOD));
+    on_field(0, 0, s_card(N_LIGHT)); on_field(0, 1, s_card(N_DARK));
+    check("two are not enough", offers(0, n), 0);
+    on_field(0, 2, s_card(N_DARK));
+    check("three are", offers(0, n), 3);
+    choice = -1;
+    check("it is there", normal(0, n, 0), 1);
+    check("three in the Graveyard", duel.players[0].n_grave, 3);
+    check("its ATK", attack_of(0, zone_of(0, n)), 3500);
+    end();
+    begin("the computer does it too");
+    n = in_hand(1, s_card(N_LION));
+    on_field(1, 1, s_card(N_LIGHT)); on_field(1, 3, s_card(N_DARK));
+    duel.turn_player = 1;
+    check("it is there", normal(1, n, 0), 1);
+    check("the fewest", duel.players[1].n_grave, 1);
+    check("the right one", duel.players[1].grave[0].id, s_card(N_DARK));
+    end();
+    begin("not to Set it");
+    n = in_hand(0, s_card(N_KNIGHT));
+    on_field(0, 1, s_card(N_LIGHT));
+    check("only the Summon", offers(0, n), 1);
+    on_field(0, 2, s_card(N_LIGHT));
+    check("with two both", offers(0, n), 3);
+    end();
+
+    begin("another card makes it one Tribute less for dark monsters");
+    n = in_hand(0, s_card(N_DRAGON)); m = in_hand(0, s_card(N_LION));
+    on_field(0, 1, s_card(N_BIRD));
+    check("a dark one", offers(0, n), 3);
+    check("not another one", offers(0, m), 0);
+    choice = -1;
+    check("it is there", normal(0, n, 0), 1);
+    check("one Tribute", duel.players[0].n_grave, 1);
+    end();
+    begin("it counts as two for a Dragon only");
+    n = in_hand(0, s_card(N_DRAGON)); m = in_hand(0, s_card(N_TANK));
+    on_field(0, 1, s_card(N_TOTEM));
+    check("a Dragon", offers(0, n), 3);
+    check("not another one", offers(0, m), 0);
+    end();
+
+    begin("Summoned only when there is a light monster");
+    n = in_hand(0, s_card(N_ONLY));
+    in_grave(0, s_card(N_ONLY));
+    check("not now", offers(0, n), 0);
+    check("nor by an effect", duel_card_dfac8(0, s_card(N_ONLY), 0), 0);
+    check("nor from the Graveyard", duel_grave_card_usable(0, 0, 0), 0);
+    on_field(0, 1, s_card(N_LIGHT));
+    check("now", offers(0, n), 3);
+    check("by an effect too", duel_card_dfac8(0, s_card(N_ONLY), 0) != 0, 1);
+    end();
+
+    begin("one Normal Summon more for dark monsters, once in a turn");
+    on_field(0, 1, s_card(N_FROG));
+    n = in_hand(0, s_card(N_LIGHT));
+    duel.players[0].flags |= 1 << 17;
+    check("not for this hand", host_more_summons(0), 0);
+    m = in_hand(0, s_card(N_DARK)); in_hand(0, s_card(N_DARK));
+    check("now", host_more_summons(0), 1);
+    settle();
+    check("not the light one", offers(0, n), 0);
+    check("a dark one", offers(0, m), 3);
+    check("it is there", normal(0, m, 0), 1);
+    duel.players[0].flags |= 1 << 17;              /* the menu of the game sets it */
+    check("no other one", host_more_summons(0), 0);
+    end();
+    begin("the same from a Spell, for this turn");
+    n = in_hand(0, s_card(N_LIGHT)); m = in_hand(0, s_card(N_DARK));
+    duel.players[0].flags |= 1 << 17;
+    check("not yet", host_more_summons(0), 0);
+    play(0, s_card(N_SIGNAL));
+    check("now", host_more_summons(0), 1);
+    settle();
+    check("not a dark one", offers(0, m), 0);
+    check("it is there", normal(0, n, 0), 1);
+    duel.players[0].flags |= 1 << 17;
+    in_hand(0, s_card(N_LIGHT));
+    check("no other one", host_more_summons(0), 0);
+    end();
+
+    begin("the monster used for its Summon comes back");
+    n = in_hand(0, s_card(N_CRADLE));
+    m = in_hand(0, s_card(N_TANK));
+    on_field(0, 1, s_card(N_LIGHT)); on_field(0, 2, s_card(N_LIGHT));
+    choice = -1;
+    answer = 1;
+    check("another Summon first", normal(0, m, 0), 1);
+    memset(&duel.players[0].field[zone_of(0, m)], 0, sizeof duel.players[0].field[0]);
+    on_field(0, 1, s_card(N_DARK));
+    check("it is there", normal(0, n, 0), 1);
+    check("Tributed", duel.players[0].n_grave, 3);
+    standby(0);
+    check("back", where_is(0, s_card(N_DARK)) >= 0, 1);
+    check("not the other ones", duel.players[0].n_grave, 2);
+    end();
+    begin("points for the cards used, by a filter");
+    n = in_hand(0, s_card(N_TANK));
+    on_field(0, 1, s_card(N_DARK)); on_field(0, 2, s_card(N_LIGHT));
+    choice = -1;
+    answer = 1;
+    check("it is there", normal(0, n, 0), 1);
+    check("its ATK", attack_of(0, zone_of(0, n)), 2000 + 100 + 1500);
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -5157,7 +5338,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

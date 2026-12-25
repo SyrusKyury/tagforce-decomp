@@ -352,7 +352,7 @@ def editor(page, tmp):
         click(f"[data-rule={rule}]")
     page.expect("rules are checkboxes and one script", preview("Ready") and "effect" in toml() and not ev("!!document.querySelector('#e-scripts li')"), toml() + page.text("#e-preview"))
     actions = "[...document.querySelectorAll('[data-part=\\\"do.0.verb\\\"] option')].map(o => o.value).join()"
-    page.expect("an effect that holds has only what can hold", (click("#e-add"), choose(0, "timing", "always"), ev(actions))[2] == "perish,banish_instead,atk,def,battle_damage,attack_cost,level,attribute,race,rule,immune,damage_rule,draw_more,hand_limit,disable,forbid,more_summons", ev(actions))
+    page.expect("an effect that holds has only what can hold", (click("#e-add"), choose(0, "timing", "always"), ev(actions))[2] == "perish,banish_instead,tributes,two_tributes,summon_if,more_summons,atk,def,battle_damage,attack_cost,level,attribute,race,rule,immune,damage_rule,draw_more,hand_limit,disable,forbid", ev(actions))
 
     def set_part(name, value):
         choose(0, name, value)
@@ -579,6 +579,24 @@ def editor(page, tmp):
     for name, value in (("timing", "draw_phase"), ("do.0.verb", "atk"), ("do.0.until", "next_turn")):
         set_part(name, value)
     page.expect("instead of the draw", preview("Ready") and "instead of your normal draw" in sentence().lower() and "until the end of the next turn" in sentence(), sentence())
+    click("#e-cancel")
+    click("#e-cancel")
+
+    click("#new")
+    fill("e-name", "Erede")
+    fill("e-level", "7")
+    click("#e-add")
+    for name, value in (("timing", "always"), ("do.0.verb", "tributes"), ("do.0.n", "1"), ("do.0.fits.race.dragon", "true")):
+        set_part(name, value)
+    page.expect("other Tributes", preview("Ready") and "this card can be Normal Summoned with 1 Tribute (Dragon Monsters)" in sentence(), sentence() + page.text("#e-preview"))
+    page.expect("F533: icons", ev(no_icon) == "", ev(no_icon))
+    page.shot("editor-tributes.png", 1280, 3000)
+    for name, value in (("do.0.verb", "atk"), ("do.0.of.card", "used"), ("do.0.of.stat", "base_atk")):
+        set_part(name, value)
+    page.expect("the ATK of the cards used", preview("Ready") and "original ATK of the cards used for its Summon" in sentence(), sentence())
+    for name, value in (("timing", "standby"), ("if.kind", "used"), ("do.0.verb", "summon"), ("do.0.pick", "used")):
+        set_part(name, value)
+    page.expect("the cards used come back", preview("Ready") and "used for its Summon: Special Summon the cards used for its Summon" in sentence(), sentence())
     click("#e-cancel")
     click("#e-cancel")
 

@@ -96,6 +96,11 @@ that do the same.
 | P82 | Pay life points, or reveal cards of the hand, as an action; reveal as a cost | `Duel.PayLPCost`, `Duel.ConfirmCards` | verbs and a cost | done |
 | P83 | No Summon of some monsters, or of all but some | `EFFECT_CANNOT_SPECIAL_SUMMON`, `EFFECT_CANNOT_SUMMON` with a target | `host_forbids_summon` | done |
 | P84 | No cards from the Deck to the hand; no card is banished | `EFFECT_CANNOT_TO_HAND`, `EFFECT_CANNOT_REMOVE` | two prohibitions as long as a card is there | done |
+| P85 | A Normal Summon with other Tributes, fewer or none | `EFFECT_SUMMON_PROC`, `EFFECT_DECREASE_TRIBUTE` | the ways are counted and asked before those of the game: `host_tribute_ways`, `host_tribute_step` | done |
+| P86 | Two Tributes only for some monsters | `EFFECT_DOUBLE_TRIBUTE` with a value | `host_two_tributes` | done |
+| P87 | A card that can be Summoned only under a condition | `EFFECT_CANNOT_SUMMON` on itself with a condition | `host_summon_if` | done |
+| P88 | A Normal Summon more only for some monsters | `EFFECT_EXTRA_SUMMON_COUNT` with a target | `host_summon_refused`, `host_summon_used` | done |
+| P89 | The cards used for the Summon: how many, their numbers, the cards | `Card.GetMaterial`, `GetMaterialCount` | what was used is kept with its numbers: `host_used_sum`, `host_used_uids` | done |
 
 ## Scripts written by hand (P22)
 
