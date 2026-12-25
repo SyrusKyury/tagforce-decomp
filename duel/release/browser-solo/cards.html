@@ -201,6 +201,15 @@
   select.adder { width: fit-content; max-width: 100%; min-height: 32px; padding: 4px 10px; border-style: dashed; box-shadow: none; color: var(--muted-foreground); font-size: 13px; }
   .script-body { padding: 16px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
   .script-body > button { justify-self: start; }
+  /* videos */
+  #e-clips > li { grid-template-columns: auto minmax(0, 1fr) auto; }
+  #e-clips .clip-words { grid-column: 1 / -2; } #e-clips .clip-view + .clip-words { grid-column: 2; }
+  .clip-view { position: relative; padding: 0; min-height: 0; border: 0; overflow: hidden; background: #000; }
+  .clip-view canvas { display: block; width: 176px; height: auto; }
+  .clip-view::after { content: ""; position: absolute; inset: 0; margin: auto; width: 32px; height: 32px; border-radius: 50%; background: rgb(0 0 0 / .6); }
+  .clip-view::before { content: ""; position: absolute; inset: 0; margin: auto; width: 12px; height: 14px; translate: 2px; z-index: 1; background: white; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+  .clip-view.playing::before, .clip-view.playing::after { display: none; }
+  @container (max-width: 560px) { #e-clips > li { grid-template-columns: minmax(0, 1fr) auto; } #e-clips .clip-view { grid-column: 1 / -1; } .clip-view canvas { width: 100%; } #e-clips .clip-view + .clip-words { grid-column: 1; } }
   /* scripts: the colors are those of Visual Studio Code (Light+ and Dark+) */
   .lua, .lua-shown { --line: 20px; --t-comment: light-dark(#008000, #6a9955); --t-string: light-dark(#a31515, #ce9178); --t-number: light-dark(#098658, #b5cea8); --t-keyword: light-dark(#af00db, #c586c0); --t-known: light-dark(#267f99, #4ec9b0); --t-member: light-dark(#795e26, #dcdcaa); --t-field: light-dark(#0451a5, #9cdcfe); --t-name: light-dark(#001080, #9cdcfe); }
   .lua { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); border: 1px solid var(--input); border-radius: var(--radius-md); background: var(--field); font: 13px/var(--line) var(--mono); }
@@ -357,6 +366,10 @@
           <header><div><h3>Effects</h3><p>What the card does, and when.</p></div><button id="e-add" type="button">Add an effect</button></header>
           <ul id="e-scripts" class="scripts"></ul>
         </section>
+        <section class="panel">
+          <header><div><h3>Videos</h3><p>Shown over the whole screen during a duel of the game, 5 seconds at most. A button skips them. All optional.</p></div></header>
+          <ul id="e-clips" class="rows"></ul>
+        </section>
         <section class="panel" id="e-genres-box">
           <header><div><h3>Deck editor filters</h3><p>What the deck editor of the game finds this card under. They change no rule.</p></div><button type="button" id="e-genres-suggest">Suggest from the effects</button></header>
           <details><summary id="e-genres-chosen"></summary><div id="e-genres" class="genres"></div></details>
@@ -477,6 +490,7 @@
 <script src="lua_api.js"></script>
 <script src="lua_assist.js"></script>
 <script src="lua_editor.js"></script>
+<script src="clip_editor.js"></script>
 <script src="editor.js"></script>
 <script src="pack_editor.js"></script>
 <script src="cards.js"></script>

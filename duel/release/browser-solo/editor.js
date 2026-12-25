@@ -1,6 +1,6 @@
 /* The card editor of cards.html: one card at a time, as fields instead of files.
  *
- *   TFEditor.open(start, host)    start: { card, scripts: [[name, text]], art: { type, bytes } | null, isNew }
+ *   TFEditor.open(start, host)    start: { card, scripts: [[name, text]], art: { type, bytes } | null, clips: { moment: bytes }, isNew }
  *     host.check(draft)           -> { why } where why is null when the engine accepts the card; called while the author types
  *     host.preview(draft, why)    -> an element that shows the card
  *     host.save(draft)            -> Promise; rejects with a message that stays on screen
@@ -20,6 +20,7 @@ const TFEditor = (() => {
   const F = TFCompile.tables.SCHEMA.fields, SUBTYPES = TFCompile.tables.SCHEMA.subtypes_by_family;
   const MAX_SCRIPTS = 6, BIG_PICTURE = 1024, KEEP_BYTES = 3 * 1024 * 1024;
 
+  const videos = TFClip.panel($("e-clips"), () => { $("e-message").textContent = ""; changed(); });
   let host, card, scripts, art, isNew, ownId, dirty = false, timer = 0, next = 0;
 
   /* set: which icons (TFFace.icon) the values have. The button shows the chosen option with its icon where a browser can. */
@@ -82,6 +83,7 @@ const TFEditor = (() => {
     const encoder = new TextEncoder(), files = [{ path: "card.toml", bytes: encoder.encode(TFWriter.toToml(card)) }];
     scripts.forEach((s) => files.push({ path: s.name, bytes: encoder.encode(s.text) }));
     if (art) { files.push({ path: art.type === "image/png" ? "artwork.png" : "artwork.jpg", bytes: art.bytes }); }
+    files.push(...videos.files());
     const donor = donorNumber();
     if ($("e-type").value === "monster" && donor !== "") { files.push({ path: "original-effect.txt", bytes: encoder.encode(donor + "\n") }); }
     return { card, art, files };
@@ -193,8 +195,18 @@ const TFEditor = (() => {
     dirty = true;
     read();
     explainArchetypes();
+    drawVideos();
     clearTimeout(timer);
     timer = setTimeout(show, 250);
+  }
+
+  // ---- videos: each moment of this card that can have one (docs/features/F458/FEATURE.md)
+  function drawVideos() {                              // a background is only kept until the game can show it (F458-W03-A)
+    const monster = card.type === "monster", effects = scripts.filter((s) => !isSummon(s) && s !== rulesScript()).map((s, i) => {
+      const program = TFWriter.upgrade(card, TFWriter.parse(s.text) || {}) || {};
+      return [s.name.replace(/\.lua$/, ""), "Effect " + (i + 1), program.timing === "always" || program.timing === "equipped"];
+    }).filter(([name, , passive]) => !passive || videos.has(name));                        // nobody activates what is always there
+    videos.show([...(monster ? [["summon", "When it is Summoned"], ["attack", "When it attacks"]] : [["activate", "When it is activated"]]), ...(videos.has("field") && card.subtype === "field" ? [["field", "Background of the field", true]] : []), ...(monster || effects.length > 1 || effects.some(([name]) => videos.has(name)) ? effects.map(([name, words]) => [name, words]) : [])]);
   }
 
   // ---- rules: what the monster can and cannot do as long as it is face-up, all in one script (TFWriter.RULES_FILE)
@@ -900,7 +912,7 @@ const TFEditor = (() => {
       if (recipe) { head.append(ghost("Edit the script", () => { s.asCode = true; drawScripts(); })); }
       else if (TFWriter.parse(s.text)) { head.append(ghost("Back to choices", () => { s.asCode = false; drawScripts(); })); }
       if (!summon || !recipe) {                      // a way made from choices goes away with the choice
-        const remove = ghost("Remove", () => { scripts.splice(i, 1); drawScripts(); changed(); });
+        const remove = ghost("Remove", () => { scripts.splice(i, 1); videos.drop(s.name.replace(/\.lua$/, "")); drawScripts(); changed(); });
         remove.setAttribute("aria-label", summon ? "Remove " + s.name : "Remove effect " + (n + 1));
         head.append(remove);
       }
@@ -925,6 +937,7 @@ const TFEditor = (() => {
     $("e-scripts").replaceChildren(...draw(false));
     $("e-summons").replaceChildren(...draw(true));
     explainArchetypes();
+    drawVideos();
     $("e-add").disabled = scripts.length >= MAX_SCRIPTS;
   }
 
@@ -962,7 +975,7 @@ const TFEditor = (() => {
     changed();
   }
 
-  function close() { dirty = false; clearTimeout(timer); $("editor").hidden = true; host.close(); }
+  function close() { dirty = false; clearTimeout(timer); videos.close(); $("editor").hidden = true; host.close(); }
 
   function open(start, newHost) {
     host = newHost;
@@ -972,6 +985,7 @@ const TFEditor = (() => {
     const effects = scripts.filter((s) => !isSummon(s) && s !== rulesScript());
     if (effects.length > 1) { effects.forEach((s) => { s.folded = true; }); }      // first of all what the card does
     art = start.art;
+    videos.open(start.clips || {});
     isNew = start.isNew;
     ownId = !isNew;                                  // the id follows the name until the author or a first save fixes it
     const abilities = card.abilities || [], summon = card.summon || {};
@@ -1068,6 +1082,7 @@ const TFEditor = (() => {
       $("e-message").textContent = "No card of the game has the name or number written at Effect of a card of the game.";
       return;
     }
+    if (videos.busy()) { $("e-message").textContent = "A video is still being converted. Wait for it, or cancel it."; return; }
     try { await host.save(draft()); close(); } catch (error) { $("e-message").textContent = error.message || String(error); }
   };
   addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); } });
