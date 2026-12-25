@@ -2,7 +2,8 @@
 
    The page makes the file (docs/features/F434/FEATURE.md, 5.3, has the format), but nothing in it is trusted: a wrong file adds no pack, a
    wrong pack is left out alone. Little endian: "TFPK", version, number of packs (u32), then 32 bytes for each pack:
-     0 name, 4 message (offsets of UTF-16 texts, ended by 0), 8 cards (offset), 12 pictures (offset, 0 = none)
+     0 name, 4 message (offsets of UTF-16 texts, ended by 0), 8 cards (offset), 12 pictures (offset, a multiple of 16; 0 = none): four GIM one
+       after the other, RGB565: box 128x64, side of the box 32x64, pack 128x256, icon of the shelf 20x40 in one of 32x64
      16 price (u16), 18 cards in one pack, 19 look, 20 how many cards of each rarity (4 u16), 28 odds of each rarity for the best card (4 u8)
    A card is a number of the game or 0x8000 + the slot of a card of the player. The cards are in the order of their rarity.
 
@@ -23,7 +24,8 @@ int card_is_attribute9(int id);
 #define VERSION 1
 #define HEADER_BYTES 12
 #define RECORD_BYTES 32
-#define FILE_MAX_BYTES (4 * 1024 * 1024)
+#define FILE_MAX_BYTES (8 * 1024 * 1024)
+#define GIM_HEAD 0x80              /* bytes before the pixels */
 #define FIRST_ID 4007
 #define GAME_ID_END 6958
 #define OWN_CARD 0x8000
@@ -39,7 +41,7 @@ typedef struct {
     int n[RARITIES];
 } Pack;
 
-static u8 *file;
+static u8 *file, *file_block;      /* file: 16-aligned inside file_block, for the pictures */
 static u32 file_size;
 static int file_tried;
 static Pack packs[HOST_PACKS_MAX];
@@ -62,6 +64,34 @@ static int text_ok(u32 off, int least, int most)
     return 0;
 }
 
+static const u16 picture_size[HOST_PACK_PICTURES][2] = { { 128, 64 }, { 32, 64 }, { 128, 256 }, { 32, 64 } };
+
+/* Picture `which` of the four at `off`; 0 when there is none, or it is not what the page writes. The game reads only what is compared here. */
+static u8 *picture(u32 off, int which)
+{
+    static const u8 blocks[] = { 2, 0, 0, 0 };
+    int i;
+
+    if (off == 0)
+        return 0;
+    for (i = 0; i <= which; i++) {
+        u32 w = picture_size[i][0], h = picture_size[i][1], bytes = w * h * 2;
+        const u8 *g = file + off;
+
+        if (off < HEADER_BYTES || off & 15 || off > file_size || file_size - off < GIM_HEAD + bytes)
+            return 0;
+        if (memcmp(g, "MIG.00.1PSP", 11) != 0 || memcmp(g + 0x10, blocks, 4) != 0 || rd32(g + 0x14) != GIM_HEAD + bytes - 0x10 || rd32(g + 0x18) != 0x10
+            || rd16(g + 0x20) != 3 || rd32(g + 0x24) != GIM_HEAD + bytes - 0x20 || rd32(g + 0x28) != 0x10 || rd16(g + 0x30) != 4 || rd32(g + 0x34) != GIM_HEAD + bytes - 0x30
+            || rd16(g + 0x40) != 0x30 || rd16(g + 0x44) != 0 || rd16(g + 0x46) != 0 || rd16(g + 0x48) != w || rd16(g + 0x4A) != h || rd16(g + 0x4C) != 16
+            || rd32(g + 0x58) != 0x30 || rd32(g + 0x5C) != 0x40 || rd32(g + 0x60) != bytes + 0x40 || rd32(g + 0x70) != 0x40)
+            return 0;
+        if (i == which)
+            return file + off;
+        off += GIM_HEAD + bytes;
+    }
+    return 0;
+}
+
 static void load(void)
 {
     const char *path = getenv("TAGFORCE_PACKS"), *why = 0;
@@ -70,7 +100,9 @@ static void load(void)
     file_tried = 1;
     if (path == 0 || *path == 0 || (fd = open(path, O_RDONLY)) < 0)
         return;
-    file = __libc_malloc(FILE_MAX_BYTES + 1);
+    file_block = __libc_malloc(FILE_MAX_BYTES + 1 + 16);
+    if (file_block != 0)
+        file = file_block + (16 - ((size_t)file_block & 15));
     while (file != 0 && size <= FILE_MAX_BYTES && (got = read(fd, file + size, FILE_MAX_BYTES + 1 - size)) > 0)
         size += got;
     close(fd);
@@ -90,7 +122,7 @@ static void load(void)
     if (*why != 0)
         fprintf(stderr, "packs: %s: %s, no pack added\n", path, why);
     if (file != 0)
-        __libc_free(file);
+        __libc_free(file_block);
     file = 0;
 }
 
@@ -121,10 +153,12 @@ static const char *check(Pack *p, const u8 *r)
 
     if (!text_ok(rd32(r), 1, HOST_PACK_NAME_MAX) || !text_ok(rd32(r + 4), 0, HOST_PACK_MESSAGE_MAX))
         return "wrong text";
-    if (r[18] < 1 || r[18] > HOST_PACK_CARDS_MAX || r[19] >= 48 || rd32(r + 12) != 0)
+    if (r[18] < 1 || r[18] > HOST_PACK_CARDS_MAX || r[19] >= 48)
         return "wrong values";
     for (k = 0; k < RARITIES; k++)
         all += rd16(r + 20 + 2 * k);
+    if (rd32(r + 12) != 0 && picture(rd32(r + 12), HOST_PACK_PICTURES - 1) == 0)
+        return "wrong pictures";
     if (all > HOST_PACK_LIST_MAX || at < HEADER_BYTES || at & 1 || at > file_size || file_size - at < 2 * all)
         return "wrong list of cards";
     p->record = r;
@@ -197,6 +231,7 @@ unsigned short *host_pack_message(int i) { return pack(i) ? (unsigned short *)(f
 int host_pack_price(int i) { return pack(i) ? rd16(pack(i)->record + 16) : 0; }
 int host_pack_size(int i) { return pack(i) ? pack(i)->record[18] : 0; }
 int host_pack_look(int i) { return pack(i) ? pack(i)->record[19] : 0; }
+void *host_pack_picture(int i, int which) { return pack(i) && which >= 0 && which < HOST_PACK_PICTURES ? picture(rd32(pack(i)->record + 12), which) : 0; }
 
 int host_pack_complete(int i, int (*owned)(unsigned short id))
 {

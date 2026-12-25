@@ -72,7 +72,7 @@ class GamePackTests(unittest.TestCase):
         good = build([pack(), pack(name="Second", cards=([4020, 0x8003], [4110], [], []), odds=(0, 1, 0, 0), size=2)])
         self.assertEqual(self.run_file(good, own="3")[0].split()[0], "2")
         for data, why in ((b"text", "not a pack file"), (b"XXXX" + good[4:], "not a pack file"), (build([pack()], version=2), "another version"),
-                          (build([pack()], count=49), "number of packs"), (build([pack()], count=2)[:60], "number of packs"), (good + bytes(4 << 20), "too large")):
+                          (build([pack()], count=49), "number of packs"), (build([pack()], count=2)[:60], "number of packs"), (good + bytes(8 << 20), "too large")):
             out, err = self.run_file(data)
             self.assertEqual((out, why in err, err.count("\n")), ("0\n", True, 1), err)
         for n in range(1, len(good)):

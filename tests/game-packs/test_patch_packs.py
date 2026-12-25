@@ -1,10 +1,13 @@
 """From the .zip of the card editor to the shop of the game: card_patch.js, game_cards.js and platform/pc/packs.c one after the other. (E01 of F434)"""
+import base64
 import importlib.util
 import json
 import shutil
+import struct
 import subprocess
 import sys
 import unittest
+import zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -22,6 +25,8 @@ del spec
 RARITY = '[[rarity]]\nname = "rare"\nweight = 14\n[[rarity]]\nname = "super-rare"\nweight = 4\n[[rarity]]\nname = "ultra-rare"\nweight = 2\n'
 SKY = 'id = "me.sky"\nname = "Cielo ☆"\nprice = 150\nslots = 3\nmessage = "Fresche!"\nlook = 5\n' + RARITY + \
     "".join(f'[[game_card]]\nnumber = {n}\nrarity = "{r}"\n' for n, r in ((4010, "common"), (4012, "common"), (4100, "super-rare"), (4200, "ultra-rare")))
+
+PLAIN = 'id = "me.sky"\nname = "Sky"\nprice = 150\nslots = 1\n[[rarity]]\nname = "common"\nweight = 1\n[[game_card]]\nnumber = 4010\nrarity = "common"\n'
 
 
 def card(name, *packs, more=""):
@@ -49,6 +54,44 @@ class PatchPackTests(unittest.TestCase):
         done = subprocess.run([NODE, str(HERE / "packs.js"), str(out)], input=json.dumps({"files": files, "slots": slots or {}, "more": more}), capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stderr)
         return json.loads(done.stdout), out.read_bytes()
+
+    def test_a_picture_of_its_own(self):
+        def chunk(kind, data):
+            return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+        png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 2, 4, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(bytes(7 * 4))) + chunk(b"IEND", b"")
+        image = "base64:" + base64.b64encode(png).decode()
+        files = {"packs/sky/pack.toml": PLAIN, "packs/sky/picture.png": image, "packs/other/pack.toml": PLAIN.replace("me.sky", "me.other")}
+        said, data = self.patch(files)
+        self.assertEqual((len(said["in"]), said["refused"]), (2, []))
+        four = "- 128x64:0001:ffff 32x64:0002:ffff 128x256:0003:ffff 32x64:0004:ffff - "
+        self.assertEqual(sorted(self.run_file(data, "pictures")[0].splitlines()), sorted([four, "- " * 6]))
+        said, data = self.patch({"packs/sky/pack.toml": PLAIN, "packs/sky/picture.png": "no picture"})
+        self.assertEqual(len(said["in"]), 1)
+        self.assertIn("the pack works, its picture does not", said["refused"][0][1])
+        self.assertEqual(self.run_file(data, "pictures")[0], "- " * 6 + "\n")
+
+    def test_damaged_pictures(self):
+        _, data = self.patch({"packs/sky/pack.toml": PLAIN, "packs/sky/picture.png": "x"}, more=())
+        done = subprocess.run([NODE, str(HERE / "packs.js"), str(Path(self.folder.name) / "made.bin")], input=json.dumps({"files": {"packs/sky/pack.toml": PLAIN}, "slots": {}, "pictures": True}), capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        good = (Path(self.folder.name) / "made.bin").read_bytes()
+        at = struct.unpack_from("<I", good, 12 + 12)[0]
+        self.assertEqual((at % 16, len(good) - at), (0, 4 * 0x80 + 2 * (128 * 64 + 32 * 64 + 128 * 256 + 32 * 64)))
+        self.assertEqual(self.run_file(good)[0].splitlines()[0], "1")
+        wrong = [good[:-1], good[:at + 0x90]]
+        for place in (0, 0x10, 0x14, 0x18, 0x20, 0x24, 0x28, 0x30, 0x34, 0x40, 0x44, 0x48, 0x4A, 0x4C, 0x58, 0x5C, 0x60, 0x70):
+            for picture in (0, 0x80 + 128 * 64 * 2):
+                bad = bytearray(good)
+                bad[at + picture + place] ^= 0x11
+                wrong.append(bytes(bad))
+        for new in (at + 8, 0xFFFFFFF0, len(good) & ~15, 16):
+            bad = bytearray(good)
+            struct.pack_into("<I", bad, 12 + 12, new)
+            wrong.append(bytes(bad))
+        for n, bad in enumerate(wrong):
+            out, err = self.run_file(bad)
+            self.assertEqual((n, out.splitlines()[0]), (n, "0"))
+            self.assertIn("wrong pictures", err)
 
     def test_a_pack_of_the_editor_is_sold_in_the_game(self):
         said, data = self.patch({"packs/sky/pack.toml": SKY, "volpe/card.toml": card("volpe", ("me.sky", "rare")), "drago/card.toml": card("drago", ("me.sky", "common"))},

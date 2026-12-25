@@ -64,6 +64,22 @@ int main(int argc, char **argv)
             }
         return 0;
     }
+    if (argc > 1 && strcmp(argv[1], "pictures") == 0) {   /* of every pack: width, height and first and last pixel of the four */
+        for (i = 0; i < n; i++) {
+            for (k = -1; k <= HOST_PACK_PICTURES; k++) {
+                const unsigned short *g = host_pack_picture(i, k);
+
+                if (g != 0 && ((size_t)g & 15) != 0)
+                    return 5;
+                if (g == 0)
+                    printf("- ");
+                else
+                    printf("%dx%d:%04x:%04x ", g[0x24], g[0x25], g[0x40], g[0x40 + g[0x24] * g[0x25] - 1]);
+            }
+            putchar('\n');
+        }
+        return host_pack_picture(n, 0) != 0 || host_pack_picture(-1, 0) != 0;
+    }
     printf("%d\n", n);
     for (i = 0; i < n; i++) {
         printf("%d %d %d %d %d", host_pack_price(i), host_pack_size(i), host_pack_look(i), host_pack_complete(i, owns_even), host_pack_complete(i, owns_none));
