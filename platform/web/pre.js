@@ -93,7 +93,7 @@ Module.preRun.push(function () {
     FS.mount(IDBFS, {}, '/assets');
     addRunDependency('assets');
     queueSync(true, function () { removeRunDependency('assets'); });
-    // texture packs installed from the Textures menu (OPFS, platform/web/textures.js) are copied into /mods at start
+    // texture packs installed from the Graphics menu (OPFS, platform/web/textures.js) are copied into /mods at start
     ENV.TAGFORCE_MODS = '/mods';
     FS.mkdir('/mods');
     // the player's own cards, made ready by the Cards menu (ui/lib/game_cards.js) for platform/pc/cards.c

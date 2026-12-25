@@ -1,10 +1,10 @@
-// The Textures menu: install patches (PPSSPP texture packs), switch them on and off, export the textures in use as a
+// The Graphics menu, second part, the textures: install patches (PPSSPP texture packs), switch them on and off, export the textures in use as a
 // pack to draw over, and extract every image of the disc for reference. Needs ui/lib/packs.js (TX).
 (() => {
   const status = (t, s) => TF.status(t, s || 'busy');
   const done = () => TF.status(TF.state.phase === 'running' ? 'running' : 'waiting', TF.state.phase === 'running' ? 'running' : 'idle');
 
-  TF.add({ id: 'tx-install', group: 'Textures', section: 'Patches', kind: 'file', order: 10, icon: 'import', label: 'Install patch…',
+  TF.add({ id: 'tx-install', group: 'Graphics', section: 'Texture patches', kind: 'file', order: 10, icon: 'import', label: 'Install patch…',
     accept: '.zip', hint: 'A texture pack (.zip with textures.ini and PNGs): a patch holds only the textures it changes',
     async onFiles([f]) {
       if (!f) return;
@@ -16,7 +16,7 @@
       TF.emit('change');
     } });
 
-  TF.add({ id: 'tx-list', group: 'Textures', kind: 'panel', order: 20,
+  TF.add({ id: 'tx-list', group: 'Graphics', kind: 'panel', order: 20,
     async render(box) {
       const m = await TX.meta();
       if (!m.order.length) { box.append(Object.assign(document.createElement('div'), { className: 'muted', textContent: 'No patches installed' })); return; }
@@ -31,7 +31,7 @@
       }
     } });
 
-  TF.add({ id: 'tx-export', group: 'Textures', section: 'Export', kind: 'button', order: 30, icon: 'export', label: 'Export textures in use', needs: 'running',
+  TF.add({ id: 'tx-export', group: 'Graphics', section: 'Textures of the game', kind: 'button', order: 30, icon: 'export', label: 'Export textures in use', needs: 'running',
     hint: 'A pack with the textures the game has used so far (PNG named by hash + textures.ini). Draw over them, keep only the changed ones: that is a patch',
     run() {
       const FS = Module.FS, dir = '/assets/textures', out = [];
@@ -40,7 +40,7 @@
       TF.log(`textures exported: ${Math.max(0, out.length - 1)} images; draw over them and install the zip as a patch`, 'ok');
     } });
 
-  TF.add({ id: 'tx-extract', group: 'Textures', kind: 'button', order: 40, icon: 'images', label: 'Extract all game images', needs: 'disc',
+  TF.add({ id: 'tx-extract', group: 'Graphics', kind: 'button', order: 40, icon: 'images', label: 'Extract all game images', needs: 'disc',
     hint: 'Every image and movie of the disc (PNG, .h264), named like the game\'s files, as a zip. A reference to look at and draw over; takes a while',
     run() {
       if (!TF.state.iso || !(navigator.storage && navigator.storage.getDirectory)) return;

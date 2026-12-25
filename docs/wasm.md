@@ -170,7 +170,7 @@ Os PNGs são lidos com `open/read` + `png_image_begin_read_from_memory` porque o
 interpostos do jogo. Vídeos (só Linux, `mpeg.c`): `assets/movies/<nome>.mp4` = o H.264 do PMF copiado com `ffmpeg -c copy`
 na primeira exibição e nunca substituído; não há ganho de tamanho (92% do PMF) e o navegador ainda lê o PMF.
 
-### Menu Textures (patches = packs do PPSSPP)
+### Menu Graphics: texturas (patches = packs do PPSSPP)
 
 `platform/web/textures.js` + menu em `index.html`: "Install patch" lê um zip (deflate ou store, lazy por entrada), acha o
 `textures.ini` mais raso e grava a pasta dele em OPFS `tagforce-assets/packs/<nome>/`; `packs.json` guarda ordem e

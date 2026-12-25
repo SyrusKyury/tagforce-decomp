@@ -235,6 +235,7 @@ TF.start = function (file) {
     // called by web_disc.c on the first read, with the address of its request; the memory is shared, so the buffer is the game's
     webIoAttach: (addr) => io.postMessage({ attach: true, addr, buffer: Module.HEAPU8.buffer }),
   };
+  TF.emit('start', window.Module.webEnv);   // a feature can add its variables
   const s = document.createElement('script');
   s.src = (new URLSearchParams(location.search).get('build') || 'tagforce') + '.js';
   s.onerror = () => { TF.status('missing', 'error'); TF.log(s.src + ' not found: run tools/wasm_link.py and make wasm-web.', 'err'); setPhase('aborted'); };

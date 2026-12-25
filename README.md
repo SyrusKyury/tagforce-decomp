@@ -90,9 +90,12 @@ What the page offers:
 
 - **Mouse**: the game can be played with it ([what each button does](#mouse)). *Mouse* below the picture turns it off,
   *Controls > Pointer* changes the image of the pointer.
-- **Menus at the top**: *Controls* (rebind keys and gamepad buttons), *Textures* (see below) and *Tools* (the log
+- **Menus at the top**: *Controls* (rebind keys and gamepad buttons), *Graphics* (the resolution, and
+  [textures](#textures-and-mods)) and *Tools* (the log
   console, a diagnostic report, a memory dump). While the game runs the bars slide away; rest the pointer at the very
   top or bottom edge to bring them back.
+- **Resolution** in *Graphics*: 480×272, 960×544, 1440×816 or 1920×1088. A larger one makes 3D sharper and shows the detail of HD
+  texture packs; if the game becomes slow, take a smaller one. During the game the page asks before it reloads.
 - **Speed** 1x, 2x, 4x, 8x and **instant text** (whole dialogs at once), remembered between visits; **Fullscreen**.
 - The page follows your light or dark theme.
 
@@ -252,7 +255,7 @@ Texture patches are [PPSSPP texture packs](https://www.ppsspp.org/docs/reference
 game loads it and shows yours, so packs made for the emulator work as they are, any size (HD included), and a patch holds
 only what it changes. Nothing on the disc is modified. Mods change only what you see, never the game code.
 
-**Browser and desktop**: the *Textures* menu.
+**Browser and desktop**: the *Graphics* menu. HD textures show their detail only at a higher *Resolution*, in the same menu.
 
 | Item | What it does |
 |---|---|
@@ -348,9 +351,9 @@ changes. The source shapes that make `mwccpsp` emit the original code are in [CO
 
 ## Roadmap
 
-Done: **[mouse support](#mouse)**, with drag and drop in the deck editor. Planned, not started
-([docs/ROADMAP.md](docs/ROADMAP.md)): **resolution changing** (render up to 1080p from the page and the desktop app) and
-**multiple languages** (picked automatically from the browser).
+Done: **[mouse support](#mouse)**, with drag and drop in the deck editor. Done, still to be recorded with
+the game: **resolution changing** (render up to 1080p from the page and the desktop app). Planned, not started
+([docs/ROADMAP.md](docs/ROADMAP.md)): **multiple languages** (picked automatically from the browser).
 
 ## Repository layout
 
