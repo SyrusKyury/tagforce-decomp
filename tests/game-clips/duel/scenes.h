@@ -34,7 +34,7 @@ int host_clip_find(int card, int moment, int effect)
     if (slot < 0) return -1;
     return none >> moment & 1 ? -1 : 1000 + 100 * slot + 10 * moment + (moment == HOST_CLIP_EFFECT ? effect : 0);
 }
-int host_clip_play(int n) { note("["); note_number(n - 1000); note("]"); plays++; return 1; }
+int host_clip_play(int n) { note(voices > 0 ? "[too early " : "["); note_number(n - 1000); note("]"); plays++; return 1; }
 int sys_frame_end(void) { frames++; return 1; }
 
 static void *scene_state(void) { return &header; }

@@ -19,7 +19,6 @@ static void host_with_scenes(void)
     dmgr_event_dispatch();
 }
 /* The turn of p begins, as the engine says it. */
-int duel_host_call(int call, int a, int b, int c);
 static void turn(int p)
 {
     duel.turn_player = dmgr.seq.turn_player = dmgr.seq.act_player = p;
@@ -151,6 +150,8 @@ static void moments(void)
     on_field(0, 0, own(NO_EFFECT));
     on_field(1, 0, OLD);
     on_field(1, 1, OLD);
+    duel_host_call(0xB, 0, 1, -1);                                        /* the person has chosen who attacks, not yet whom */
+    saw("");
     declare(0, 0, 0);
     saw("A[110]");
     declare(0, 0, 1);
