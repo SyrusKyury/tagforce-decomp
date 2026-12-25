@@ -403,6 +403,41 @@ void story_leave(void)
     }
 }
 
+#ifndef __MWERKS__
+#include "host_menu.h"
+void *heap_create(void *mem, unsigned int size);
+int msd_open(int mode, void *heap);
+int msd_update(void);
+void msd_update_dialog(void);
+
+/* Save in the menu while walking around: the field is put away, the game's own save runs, and the room opens again where the player was, which is
+   also where a game loaded from this save starts (reason 0 in story_init). */
+static void host_story_save_begin(void)
+{
+    static long long memory[(1 << 20) / 8];              /* of its own: how much the messages of the save need is only known with the disc */
+
+    st_mod_switch(0, 0);
+    st_req_set_exit(0);
+    if (msd_open(5, heap_create(memory, sizeof(memory))) == 0) {
+        story_ctx.state = 4;
+        return;
+    }
+    gfx_overlay_enable(0);
+    st_fade(1, 1, 0);
+    story_ctx.state = HOST_STORY_SAVING;
+}
+
+static void host_story_save_poll(void)
+{
+    if (msd_update() != 1) {
+        st_fade(0, 1, 0);
+        gfx_overlay_enable(1);
+        story_ctx.state = 4;
+    }
+    msd_update_dialog();
+}
+#endif
+
 /* one frame of the story: 8..0x2D load (odd) and unload (even) the sub-screen modules */
 void story_update(void)
 {
@@ -575,6 +610,14 @@ void story_update(void)
         st_ending_save_done();
         c->state = 0xC;
         break;
+#ifndef __MWERKS__
+    case HOST_STORY_SAVE:
+        host_story_save_begin();
+        break;
+    case HOST_STORY_SAVING:
+        host_story_save_poll();
+        break;
+#endif
     default:
         c->state = 4;
         break;

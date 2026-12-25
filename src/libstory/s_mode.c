@@ -4,6 +4,9 @@
    events and pickups of the room), the room map, the free walk and what its result leads to (talk,
    duel, shop, sub-screens, sleep...), the menu results of the story scripts and the ending checks. */
 #include "libstory.h"
+#ifndef __MWERKS__
+#include "host_menu.h"
+#endif
 
 int st_pl_room_get(void);
 void st_pl_room_set(int place);
@@ -379,6 +382,13 @@ void st_field_walk_poll(void)
         c->state = 12;
         st_req_set_exit(1);
         break;
+#ifndef __MWERKS__
+    case HOST_WALK_SAVE:
+        st_fade(0, 1, 0);
+        gfx_overlay_enable(1);
+        c->state = HOST_STORY_SAVE;
+        break;
+#endif
     case 21:
         st_fade(0, 1, 0);
         gfx_overlay_enable(1);

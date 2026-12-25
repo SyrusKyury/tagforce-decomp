@@ -6,6 +6,7 @@
 #include "libfield.h"
 #ifndef __MWERKS__
 #include "host_pointer_field.h"
+#include "host_menu.h"
 #endif
 
 void fpt_setup(int a, int b);
@@ -212,6 +213,19 @@ void fld_scene_update(void)
                     *mode = 23;
                     *arg = 20;
                     break;
+#ifndef __MWERKS__
+                case HOST_MENU_SAVE:
+                    *mode = 23;
+                    *arg = HOST_WALK_SAVE;
+                    s->xa8 = 1;                                          /* the menu stays while the screen goes dark */
+                    break;
+                case HOST_MENU_NEXT_DAY:
+                    *mode = 23;
+                    *arg = HOST_WALK_BED;
+                    fcal_free();                                         /* unlike the other ways out, this one keeps the field: nothing else puts it away */
+                    fld_hud_show();
+                    break;
+#endif
                 }
             }
             break;
