@@ -936,7 +936,7 @@ static struct {
     int n_before;                      /* those the action before this one chose */
     HostNote before[HOST_NOTES];
     int uid;                           /* the card whose effect it is */
-    HostNote self, culprit;
+    HostNote self, culprit, other;
 } host_notes;
 
 /* The cards that have paid for an activation, until it resolves: how many, and their numbers together. */
@@ -976,6 +976,9 @@ static int host_run_step(void);
 static int host_note_face_up(const HostRef *r);
 int host_field_attribute(unsigned int p, int z);
 static int host_culprit(DuelAct *a, int when, HostRef *r);
+static int host_about(DuelAct *a, int when, int other, HostRef *r);      /* host_culprit, or with other the other card of the event: include/host_does.h */
+static int host_link_number(DuelAct *a, const unsigned char *g);
+static int host_battle_is(DuelAct *a, unsigned int p, const unsigned char *c, const unsigned char *f);
 static int host_wearer(int uid, HostRef *r);
 static int host_attack_on(void);
 static unsigned short host_worn[512];              /* include/host_causes.h */
@@ -1197,6 +1200,9 @@ static int host_step_wanted(int k)
     case HOST_OF_CULPRIT:
         fits = host_note_fits(&host_notes.culprit, k);
         break;
+    case HOST_OF_OTHER:
+        fits = host_note_fits(&host_notes.other, k);
+        break;
     case HOST_OF_CHOSEN:
         for (i = 0; i < host_notes.n && host_note_fits(&host_notes.chosen[i], k); i++) {
         }
@@ -1268,6 +1274,8 @@ static int host_step_amount(DuelAct *a, unsigned int p, const unsigned char *s, 
             return n * (host_notes.on ? host_notes.die : 1);
         case HOST_PER_USED:
             return n * host_used_sum(a, p, s + 36, 0);
+        case HOST_PER_LINK:
+            return n * host_link_number(a, host_asked != 0 ? host_asked : host_program_of(a));
         }
         return s[6] ? n * host_collect(a, p, s[5], s[6], s + 36, now, 0) : n;
     case HOST_OF_SELF:
@@ -1285,6 +1293,13 @@ static int host_step_amount(DuelAct *a, unsigned int p, const unsigned char *s, 
         if (host_notes.on) {
             v = host_notes.culprit.uid != 0 ? host_stat_of(host_notes.culprit.uid, s[11], &host_notes.culprit, now) : 0;
         } else if ((g = host_asked != 0 ? host_asked : host_program_of(a)) != 0 && host_culprit(a, g[0], &r)) {
+            v = host_stat_of(r.uid, s[11], 0, now);
+        }
+        break;
+    case HOST_OF_OTHER:
+        if (host_notes.on) {
+            v = host_notes.other.uid != 0 ? host_stat_of(host_notes.other.uid, s[11], &host_notes.other, now) : 0;
+        } else if ((g = host_asked != 0 ? host_asked : host_program_of(a)) != 0 && host_about(a, g[0], 1, &r)) {
             v = host_stat_of(r.uid, s[11], 0, now);
         }
         break;
@@ -1654,7 +1669,7 @@ static int host_is_now(DuelAct *a, unsigned int p, const unsigned char *g, int w
             return 0;
         }
     } else if (who != HOST_OF_EACH) {
-        if (!host_culprit(a, g[0], &r)) {
+        if (!host_about(a, g[0], who == HOST_OF_OTHER, &r)) {
             return 0;
         }
     } else {
@@ -1709,6 +1724,11 @@ static int host_condition_one(DuelAct *a, unsigned int p, const unsigned char *g
         break;
     case HOST_IF_USED:
         count = host_used_sum(a, p, f, 0);
+        break;
+    case HOST_IF_BATTLE:
+        return host_battle_is(a, p, c, f);
+    case HOST_IF_CHAIN:
+        count = host_link_number(a, g);
         break;
     default:
         count = host_collect(a, p, c[1], c[3], f, now, 0);
@@ -2172,6 +2192,7 @@ static int host_effect_affordable(DuelAct *a, unsigned int p, const unsigned cha
 extern int duel_atk_direct, duel_atk_tz;
 #include "host_causes.h"
 #include "host_history.h"
+#include "host_does.h"
 
 static int host_is_token(int id)
 {
@@ -2286,7 +2307,7 @@ static int host_effect_moment_ok(DuelAct *a, DuelAct *b, unsigned int p, const u
         return 0;
     }
     if (g[0] == HOST_WHEN_MANUAL && g[15] != 0) {
-        return host_answer_ok(a, b, p, g, g[15]) && (g[15] != HOST_WHEN_THEY_ACTIVATE || (host_uid_fits(a, b->uid, g + 66, p) && host_aims_fit(a, b, g, p)));
+        return host_answer_ok(a, b, p, g, g[15]) && (g[15] != HOST_WHEN_THEY_ACTIVATE || (host_uid_fits(a, b->uid, g + 66, p) && host_aims_fit(a, b, g, p) && host_does_fit(b, g, p)));
     }
     if (g[1] & HOST_PROGRAM_ANSWER) {              /* host_cause_ok has looked at the rest */
         return 1;
@@ -2443,10 +2464,10 @@ static int host_step_ready(DuelAct *a, DuelAct *b, unsigned int p, const unsigne
 
         return host_wearer(a->uid, &worn) && host_culprit_can(a, p, s, &worn);
     }
-    if (s[2] == HOST_PICK_CULPRIT) {
+    if (s[2] == HOST_PICK_CULPRIT || s[2] == HOST_PICK_OTHER) {
         HostRef about;
 
-        return host_culprit(a, g[0], &about) && host_culprit_can(a, p, s, &about);
+        return host_about(a, g[0], s[2] == HOST_PICK_OTHER, &about) && host_culprit_can(a, p, s, &about);
     }
     if (s[2] == HOST_PICK_SELF) {                  /* paying can move it: the hand and the Graveyard are looked at again then */
         HostRef self;
@@ -3850,8 +3871,8 @@ static void host_later_add(DuelAct *a, unsigned int p, const unsigned char *g, c
     l->s[9] = points >> 8 & 0xFF;
     if (s[2] == HOST_PICK_SELF) {
         l->uids[l->n++] = a->uid;
-    } else if (s[2] == HOST_PICK_CULPRIT) {
-        if (host_culprit(a, g[0], &r)) {
+    } else if (s[2] == HOST_PICK_CULPRIT || s[2] == HOST_PICK_OTHER) {
+        if (host_about(a, g[0], s[2] == HOST_PICK_OTHER, &r)) {
             l->uids[l->n++] = r.uid;
         }
     } else if (s[2] == HOST_PICK_CHOSEN) {
@@ -3952,6 +3973,9 @@ static int host_effect_do(DuelAct *a, int b)
         }
         if (host_culprit(a, g[0], &r)) {
             host_note(&host_notes.culprit, &r, 1);
+        }
+        if (host_about(a, g[0], 1, &r)) {
+            host_note(&host_notes.other, &r, 1);
         }
     }
     if (HOST_STEP(g, 0)[0] == HOST_VERB_ATTACH && host_run.k == 1 && !host_run.worn) {
@@ -4148,8 +4172,8 @@ static int host_effect_do(DuelAct *a, int b)
             }
             break;
         }
-        if (s[2] == HOST_PICK_CULPRIT || s[2] == HOST_PICK_EQUIPPED) {
-            if ((s[2] == HOST_PICK_CULPRIT ? host_culprit(a, g[0], &r) : host_wearer(a->uid, &r)) && host_culprit_can(a, p, s, &r)) {
+        if (s[2] == HOST_PICK_CULPRIT || s[2] == HOST_PICK_EQUIPPED || s[2] == HOST_PICK_OTHER) {
+            if ((s[2] == HOST_PICK_EQUIPPED ? host_wearer(a->uid, &r) : s[2] == HOST_PICK_CULPRIT ? host_culprit(a, g[0], &r) : host_notes.other.uid > 1 && host_find_uid(host_notes.other.uid, &r)) && host_culprit_can(a, p, s, &r)) {
                 if (verb == HOST_VERB_DESTROY && r.zone <= 10) {
                     duel_088D14B8(a, r.p, r.zone);
                 } else {

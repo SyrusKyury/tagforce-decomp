@@ -593,6 +593,36 @@ if (process.argv[3] === "d") {                           // numbers and filters 
   })));
   process.exit(0);
 }
+if (process.argv[3] === "e") {                           // answers, attacks and chains (F546): the enum V_* of duel_test.c
+  const lua = process.env.CARDS_AS_LUA === "1", sees = (attribute, race, atk, ...list) => ({ head: [1, 0, race, attribute, 4, 0, 0, 0], atk, list });
+  const quick = (steps, more) => spell(4, prog("activate", steps, more)), dragon = { card: "any", filter: { race: "dragon" } }, hurts = (n) => ({ verb: "damage", side: "opponent", n });
+  const on = (does, ...more) => trap(6, prog("on_activation", [{ verb: "negate" }, ...more], { does }));
+  const list = [sees(2, 1, 1000), sees(1, 3, 1500),
+    trap(0, prog("on_attack", [{ verb: "destroy", pick: "culprit" }, { verb: "gain_lp", n: 100, of: { card: "other", stat: "atk" } }], { aims: dragon })),
+    trap(0, prog("on_attack", [{ verb: "end_battle" }], { aims: { card: "player" } })), trap(0, prog("on_attack", [{ verb: "to_hand", pick: "other" }], { turn: "both" })),
+    sees(6, 11, 2000, prog("another_attacks", [{ verb: "retarget", pick: "self" }], { turn: "opponent", aims: dragon })),
+    sees(1, 17, 1100, prog("another_battles", [{ verb: "atk", pick: "culprit", of: { card: "other", stat: "atk" }, n: 100 }], { waits: "hand", which: { attribute: "light" }, cost: { kind: "tribute_self" }, optional: true })),
+    trap(0, prog("on_battle", [{ verb: "forbid", side: "self", forbid: ["battle_damage"] }], { turn: "opponent" })),
+    on(["destroy_monster"]), on(["destroy_spell_trap"]), on(["damage_you"]), on(["damage"]), on(["special_summon"]), on(["draw", "discard_you"]), on(["graveyard"]),
+    quick([{ verb: "destroy", side: "both", filter: { face: "up" } }]), quick([{ verb: "destroy", side: "both", from: ["spell_trap"] }]), quick([hurts(500)]), quick([{ verb: "summon", side: "self", from: ["graveyard"] }]),
+    quick([{ verb: "discard", side: "opponent" }]), quick([{ verb: "damage", side: "self", n: 700 }]),
+    quick([{ ...hurts(400), per: { link: true } }], { if: { kind: "chain", cmp: "at_least", n: 2 } }), quick([{ verb: "gain_lp", n: 100 }]),
+    sees(6, 11, 1000, prog("chain_over", [hurts(1000)], { if: { kind: "chain", cmp: "at_least", n: 3 } })), sees(6, 11, 1000, prog("chain_over", [hurts(100)])),
+    sees(6, 7, 1800, prog("always", [{ verb: "forbid", side: "opponent", forbid: ["spell_trap"] }], { if: { kind: "battle", who: "this", role: "attacker" } })),
+    sees(6, 11, 1000, prog("another_position_changed", [{ verb: "damage", side: "both", n: 100 }], { turn: "both" })),
+    trap(0, prog("on_destroyed", [{ verb: "destroy", pick: "other" }], { cause: { why: ["battle"] }, which: { race: "dragon" } })),
+    sees(6, 11, 1000, prog("always", [{ verb: "atk", side: "self", pick: "all", n: 500, filter: { race: "dragon" } }], { if: { kind: "battle", who: "opponent", filter: { attribute: "light" } } })),
+  ];
+  fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, atk = 0, def = 1000, list: recipes }, slot) => {
+    const kind = { type: ["", "monster", "spell", "trap"][head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]], abilities: ["effect"] };
+    const write = (r) => { const p = W.normalizeProgram(kind, r); return lua ? W.build(p).replace(/^.*\n/, "") : W.build(p); };
+    const card = { ...cards[0].card, id: "v." + slot, head, atk: atk === "?" ? -1 : atk, def: def === "?" ? -1 : head[0] === 1 ? def : 0, scripts: recipes.map((r, i) => ["effect-" + "abcd"[i] + ".lua", new TextEncoder().encode(write(r))]) };
+    const why = [GC.refusal(card, new Set()), ...GC.effects(card).problems].filter(Boolean);
+    if (why.length) { throw new Error(card.id + ": " + why.join()); }
+    return { ...cards[0], slot, card };
+  })));
+  process.exit(0);
+}
 const LATER = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"only":{'));
 const NEW = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"negate_attack"'));
 const LAST = cards.findIndex((c) => c.card.id === "t.low");

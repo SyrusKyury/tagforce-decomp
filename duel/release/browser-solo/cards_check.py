@@ -620,6 +620,16 @@ def editor(page, tmp):
     for name, value in (("do.0.verb", "atk"), ("do.0.of.card", "ahead")):
         choose(1, name, value)
     page.expect("the difference of the life points", preview("Ready") and "the LP you have more than your opponent" in words(), words())
+    choose(1, "timing", "another_attacks")
+    for name, value in (("aims", "any"), ("aims.filter.race.dragon", "true"), ("do.0.verb", "destroy"), ("do.0.pick", "other")):
+        choose(1, name, value)
+    page.expect("which monster is attacked, and that one", preview("Ready") and "the target is a Dragon" in words() and "destroy the other card" in words(), words())
+    choose(1, "aims", "player")
+    page.expect("a direct attack", preview("Ready") and ", directly" in words(), words())
+    choose(1, "timing", "quick_activation")
+    choose(1, "does.special_summon", "true")
+    page.expect("only what Special Summons", preview("Ready") and "that Special Summons a monster" in words(), words())
+    page.expect("F546: icons", ev(no_icon) == "", ev(no_icon))
     click("#e-cancel")
     click("#e-cancel")
 

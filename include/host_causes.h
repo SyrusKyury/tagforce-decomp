@@ -212,6 +212,9 @@ static void host_tell_one(int kind, unsigned int q, int z, unsigned int ev)
 #define HOST_GONE_BANISHED (1 << 12)
 #define HOST_GONE_HAND (1 << 13)
 #define HOST_GONE_DECK (1 << 14)
+#define HOST_GONE_BATTLES (1 << 15)    /* not gone: it battles, its position has changed; a chain is over, with so many links for the card */
+#define HOST_GONE_POSITION (1 << 16)
+#define HOST_GONE_CHAIN (1 << 17)
 /* The card itself, in the pile it has come to. */
 static void host_tell_self(int kind, int uid, int zone, unsigned int ev)
 {
@@ -421,6 +424,9 @@ void host_position_changes(unsigned int p, int z, int id, int turned)
         }
     }
     host_turned(HOST_DID_POSITION, HOST_MOMENT_POSITION, &duel.players[p & 1].field[z], p, z, &c, !turned);
+    if (!turned) {
+        host_tell(HOST_MOMENT_GONE, CARD_UID(duel.players[p & 1].field[z].card), CARD_UID(duel.players[p & 1].field[z].card) | (p & 1) << 9 | HOST_GONE_POSITION);
+    }
 }
 
 /* A link of the chain does nothing. */
@@ -472,6 +478,8 @@ static int host_culprit(DuelAct *a, int when, HostRef *r)
     case HOST_WHEN_BATTLED:
     case HOST_WHEN_OTHER_TO_HAND:
     case HOST_WHEN_OTHER_TO_DECK:
+    case HOST_WHEN_OTHER_BATTLES:
+    case HOST_WHEN_OTHER_POSITION:
         uid = a->idx & 0x1FF;
         break;
     case HOST_WHEN_CONTROL:
@@ -602,6 +610,15 @@ static int host_aims_fit(DuelAct *a, DuelAct *b, const unsigned char *g, unsigne
     return how == HOST_AIMS_ANY;
 }
 
+static int host_does(DuelAct *b, unsigned int p);
+static int host_target_fits(DuelAct *a, const unsigned char *g, unsigned int p);
+
+/* The activation b does one of the things program g asks for. */
+static int host_does_fit(DuelAct *b, const unsigned char *g, unsigned int p)
+{
+    return g[HOST_PROGRAM_DOES] == 0 || (host_does(b, p) & g[HOST_PROGRAM_DOES]) != 0;
+}
+
 static int host_cause_ok(DuelAct *a, DuelAct *b, unsigned int p, const unsigned char *g)
 {
     HostCause c;
@@ -643,7 +660,7 @@ static int host_cause_ok(DuelAct *a, DuelAct *b, unsigned int p, const unsigned 
     case HOST_WHEN_BATTLED:
         return host_uid_fits(a, a->idx & 0x1FF, g + 66, p);
     case HOST_WHEN_THEY_ACTIVATE:
-        return b == 0 || (host_uid_fits(a, b->uid, g + 66, p) && host_aims_fit(a, b, g, p));
+        return b == 0 || (host_uid_fits(a, b->uid, g + 66, p) && host_aims_fit(a, b, g, p) && host_does_fit(b, g, p));
     case HOST_WHEN_SPELL:
         return host_uid_fits(a, (unsigned int)a->idx >> 16, g + 66, p);
     case HOST_WHEN_TARGETED:
@@ -656,15 +673,28 @@ static int host_cause_ok(DuelAct *a, DuelAct *b, unsigned int p, const unsigned 
     case HOST_WHEN_OTHER_TO_HAND:
     case HOST_WHEN_OTHER_TO_DECK:
     case HOST_WHEN_OTHER_ATTACKS:
+        if (g[0] == HOST_WHEN_OTHER_ATTACKS && !host_target_fits(a, g, p)) {
+            return 0;
+        }
         uid = a->idx & 0x1FF;
         if (g[0] != HOST_WHEN_OTHER_ATTACKS &&
-            (!(a->idx & (g[0] == HOST_WHEN_OTHER_DESTROYED ? HOST_GONE_DESTROYED : g[0] == HOST_WHEN_OTHER_SENT ? HOST_GONE_GRAVE : g[0] == HOST_WHEN_OTHER_TO_HAND ? HOST_GONE_HAND :
+            ((a->idx & (HOST_GONE_BATTLES | HOST_GONE_POSITION | HOST_GONE_CHAIN)) || !(a->idx & (g[0] == HOST_WHEN_OTHER_DESTROYED ? HOST_GONE_DESTROYED : g[0] == HOST_WHEN_OTHER_SENT ? HOST_GONE_GRAVE : g[0] == HOST_WHEN_OTHER_TO_HAND ? HOST_GONE_HAND :
                           g[0] == HOST_WHEN_OTHER_TO_DECK ? HOST_GONE_DECK : HOST_GONE_BANISHED)) ||
              !host_event_from(a, p, g, &host_moves[uid]))) {
             return 0;
         }
         side = (a->idx >> 9 & 1) == (int)p ? HOST_SIDE_SELF : HOST_SIDE_OPPONENT;
         return (g[60] == HOST_SIDE_BOTH || g[60] == side) && host_uid_fits(a, uid, g + 66, p);
+    case HOST_WHEN_OTHER_BATTLES:
+    case HOST_WHEN_OTHER_POSITION:
+        uid = a->idx & 0x1FF;
+        side = (a->idx >> 9 & 1) == (int)p ? HOST_SIDE_SELF : HOST_SIDE_OPPONENT;
+        return (a->idx & (g[0] == HOST_WHEN_OTHER_BATTLES ? HOST_GONE_BATTLES : HOST_GONE_POSITION)) && (g[60] == HOST_SIDE_BOTH || g[60] == side) && host_uid_fits(a, uid, g + 66, p) &&
+               (g[0] == HOST_WHEN_OTHER_BATTLES || host_event_from(a, p, g, &host_turns[uid]));
+    case HOST_WHEN_CHAIN_OVER:
+        return (a->idx & HOST_GONE_CHAIN) != 0;
+    case HOST_WHEN_THEY_ATTACK:
+        return host_target_fits(a, g, p);
     case HOST_WHEN_PLAYER_DRAWS:
     case HOST_WHEN_PLAYER_GAINS:
     case HOST_WHEN_PLAYER_DAMAGED:

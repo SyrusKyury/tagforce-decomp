@@ -514,6 +514,9 @@ int duel_08850F44(void)
         duel_chain.res_step++;
     case 102: /* end of the chain */
         duel_chain.unk5d4 = 1;
+#ifndef __MWERKS__
+        host_chain_over(duel_chain.n_cleanup); /* the player's own cards */
+#endif
         for (i = duel_chain.n_cleanup - 1; i >= 0; i--) {
             x = &duel_chain.acts[i];
             uz = x->zone;
