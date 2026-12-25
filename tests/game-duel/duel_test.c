@@ -5329,6 +5329,216 @@ static void tributes(void)
     end();
 }
 
+/* ---- F540: numbers and filters. A file of their own (cards.js FILE d) */
+enum { M_DARK, M_LIGHT, M_BIG, M_PIT, M_CRACK, M_CALL, M_VAMPIRE, M_WAVE, M_SHIRE, M_JUDGE, M_ODD, M_SABER, M_BRIONAC, M_NEOS, M_CURE, M_CALC, M_REFILL, M_COPY, M_SHEEP, M_REST, M_SWORD, M_SKY, M_PITFALL, M_STOP, M_WITNESS };
+int card_get_atk_q(int id);
+static int level_of(int p, int z) { return duel_field_level(p, z); }
+static void numbers(void)
+{
+    int n;
+
+    begin("only the one with the highest ATK can be chosen");
+    on_field(1, 0, s_card(M_DARK)); on_field(1, 1, s_card(M_LIGHT)); on_field(1, 2, s_card(M_BIG));
+    duel.players[1].field[2].faceup = 0;
+    choice = 16 + 1;
+    play(0, s_card(M_PIT));
+    check("one zone", offered, 1 << 17);
+    check("it is gone", FIELD(1, 1), 0);
+    check("the face-down one stays", FIELD(1, 2), s_card(M_BIG));
+    end();
+    begin("of two that have as much the player chooses");
+    on_field(1, 0, s_card(M_DARK)); on_field(1, 1, s_card(M_LIGHT)); on_field(1, 3, s_card(M_LIGHT));
+    choice = 16 + 3;
+    play(0, s_card(M_PIT));
+    check("two zones", offered, 1 << 17 | 1 << 19);
+    check("that one", FIELD(1, 3), 0);
+    end();
+    begin("all with the lowest ATK of the field");
+    on_field(0, 0, s_card(M_DARK)); on_field(1, 1, s_card(M_DARK)); on_field(1, 3, s_card(M_LIGHT));
+    play(0, s_card(M_CRACK));
+    check("the own one", FIELD(0, 0), 0);
+    check("the opponent's", FIELD(1, 1), 0);
+    check("not the stronger one", FIELD(1, 3), s_card(M_LIGHT));
+    end();
+
+    begin("a monster that was destroyed by battle in this turn");
+    in_grave(0, s_card(M_BIG));
+    their_fight(M_LIGHT, M_DARK);
+    duel.turn_player = 0;
+    duel.phase = 2;
+    play(0, s_card(M_CALL));
+    check("it comes back", where_is(0, s_card(M_DARK)) >= 0, 1);
+    check("not the other one", where_is(0, s_card(M_BIG)), -1);
+    end();
+    begin("not in the next turn, nor by an effect");
+    their_fight(M_LIGHT, M_DARK);
+    later(1);
+    duel.turn_player = 0;
+    duel.phase = 2;
+    on_field(0, 1, s_card(M_DARK));
+    set_by(0, 7, M_CALL);
+    respond = -1;
+    check("nothing to bring", duel_0886AF00(0, 7, s_card(M_CALL)), 0);
+    play(0, s_card(M_CRACK));
+    check("destroyed by an effect", FIELD(0, 1), 0);
+    check("still nothing", duel_0886AF00(0, 7, s_card(M_CALL)), 0);
+    end();
+    begin("the monsters this card has destroyed");
+    fight(M_VAMPIRE, M_LIGHT);
+    in_grave(1, s_card(M_BIG));
+    battle_phase_ends(0);
+    check("it comes", where_is(0, s_card(M_LIGHT)) >= 0, 1);
+    end();
+    begin("not those of another one");
+    fight(M_BIG, M_LIGHT);
+    on_field(0, 4, s_card(M_VAMPIRE));
+    battle_phase_ends(0);
+    check("it stays there", where_is(0, s_card(M_LIGHT)), -1);
+    end();
+    begin("the Special Summoned ones");
+    summon(1, 0, s_card(M_LIGHT));
+    in_grave(1, s_card(M_DARK));
+    duel_0882619C(1, &duel.players[1].grave[0], 1, 0, 0);
+    settle();
+    check("two monsters", monsters(1), 2);
+    play(0, s_card(M_WAVE));
+    check("one is left", monsters(1), 1);
+    check("the Normal Summoned one", FIELD(1, 0), s_card(M_LIGHT));
+    end();
+    begin("those that have an Equip Card");
+    on_field(0, 0, s_card(M_DARK)); on_field(1, 1, s_card(M_DARK));
+    choice = 16 + 1;
+    play(0, s_card(M_SWORD));
+    play(0, s_card(M_REST));
+    check("the one with the sword", FIELD(1, 1), 0);
+    check("not the other one", FIELD(0, 0), s_card(M_DARK));
+    end();
+
+    begin("each name counts once");
+    on_field(0, 2, s_card(M_SHIRE));
+    in_grave(0, s_card(M_DARK)); in_grave(0, s_card(M_DARK));
+    check("one name", attack_of(0, 2), 1300);
+    set_by(0, 7, M_JUDGE);
+    respond = -1;
+    check("not two names", duel_0886AF00(0, 7, s_card(M_JUDGE)), 0);
+    in_grave(0, s_card(M_LIGHT));
+    check("two names", duel_0886AF00(0, 7, s_card(M_JUDGE)) != 0, 1);
+    end();
+    begin("two cards with different names");
+    in_grave(0, s_card(M_DARK)); in_grave(0, s_card(M_DARK)); in_grave(0, s_card(M_LIGHT));
+    play(0, s_card(M_ODD));
+    check("two cards", duel.players[0].n_hand, 2);
+    check("not the same", duel.players[0].hand[0].id != duel.players[0].hand[1].id, 1);
+    end();
+    begin("the same name twice is one card");
+    in_grave(0, s_card(M_DARK)); in_grave(0, s_card(M_DARK));
+    play(0, s_card(M_ODD));
+    check("one card", duel.players[0].n_hand, 1);
+    end();
+
+    begin("up to as many as the player has Dragons");
+    on_field(0, 0, s_card(M_DARK)); on_field(0, 1, s_card(M_DARK)); on_field(0, 2, s_card(M_LIGHT));
+    for (n = 0; n < 4; n++) on_field(1, n, s_card(M_LIGHT));
+    answer = 1;
+    choice = -1;
+    play(0, s_card(M_SABER));
+    check("two are gone", monsters(1), 2);
+    end();
+    begin("without one it cannot be activated");
+    on_field(1, 1, s_card(M_LIGHT));
+    set_by(0, 7, M_SABER);
+    respond = -1;
+    check("none", duel_0886AF00(0, 7, s_card(M_SABER)), 0);
+    end();
+    begin("as many as were discarded");
+    on_field(0, 0, s_card(M_BRIONAC));
+    for (n = 0; n < 3; n++) { in_hand(0, s_card(M_DARK)); on_field(1, n, s_card(M_LIGHT)); }
+    stop_at = 2;                                   /* two cards, not a third one */
+    choice = -1;
+    choice_hand = 0;
+    activate(0, 0);
+    check("two were discarded", duel.players[0].n_grave, 2);
+    check("two went back", monsters(1), 1);
+    end();
+    begin("one Token for each monster of the opponent");
+    on_field(1, 0, s_card(M_DARK)); on_field(1, 2, s_card(M_DARK)); on_field(1, 3, s_card(M_DARK));
+    play(0, s_card(M_SHEEP));
+    check("three", monsters(0), 3);
+    end();
+
+    begin("the difference of the life points");
+    on_field(0, 2, s_card(M_NEOS));
+    check("none", attack_of(0, 2), 1000);
+    LP(0) = 6500;
+    check("behind", attack_of(0, 2), 2500);
+    LP(1) = 6000;
+    check("not when ahead", attack_of(0, 2), 1000);
+    end();
+    begin("half of the damage comes back");
+    on_field(0, 4, s_card(M_CURE));
+    their_fight(M_LIGHT, M_DARK);
+    check("in battle", LP(0), 8000 - 500 + 250);
+    end();
+    begin("the Levels of the own monsters together");
+    on_field(0, 2, s_card(M_CALC));
+    check("its own", attack_of(0, 2), 1200);
+    on_field(0, 3, s_card(M_BIG));
+    check("with another one", attack_of(0, 2), 3300);
+    end();
+    begin("a card with ? : 1000 for each card of the hand");
+    check("printed", card_get_atk_q(s_card(M_SKY)), 0xFFFF);
+    on_field(0, 2, s_card(M_SKY));
+    check("an empty hand", attack_of(0, 2), 0);
+    in_hand(0, s_card(M_DARK)); in_hand(0, s_card(M_DARK));
+    check("two cards", attack_of(0, 2), 2000);
+    check("the DEF has no rule", defense_of(0, 2), 0);
+    end();
+    begin("nobody answers its Summon, nor negates it");
+    on_field(1, 0, s_card(M_WITNESS)); on_field(0, 4, s_card(M_WITNESS));
+    set_by(1, 6, M_PITFALL); set_by(1, 7, M_STOP);
+    summon(0, 1, s_card(M_SKY));
+    check("it stays", FIELD(0, 1), s_card(M_SKY));
+    check("both Traps are still Set", FIELD(1, 6) == s_card(M_PITFALL) && FIELD(1, 7) == s_card(M_STOP), 1);
+    check("no effect of a monster", LP(0) == 8000 && LP(1) == 8000, 1);
+    on_field(0, 3, s_card(M_COPY));
+    choice = 16;
+    activate(0, 3);                                /* from then on effects start again */
+    end();
+    begin("the person cannot negate it");
+    set_by(0, 6, M_STOP);
+    in_turn_of(1);
+    summon(1, 1, s_card(M_SKY));
+    check("it stays", FIELD(1, 1), s_card(M_SKY));
+    check("not even asked", responded, 0);
+    respond = 6;
+    summon(1, 2, s_card(M_DARK));
+    check("another one is negated", FIELD(1, 2), 0);
+    end();
+    begin("that of another monster is answered");
+    on_field(1, 0, s_card(M_WITNESS));
+    set_by(1, 6, M_PITFALL);
+    summon(0, 1, s_card(M_DARK));
+    check("destroyed", FIELD(0, 1), 0);
+    check("the monster too", LP(1), 8100);
+    end();
+    begin("until there are three cards in the hand");
+    in_hand(0, s_card(M_DARK));
+    play(0, s_card(M_REFILL));
+    check("three", duel.players[0].n_hand, 3);
+    set_by(0, 7, M_REFILL);
+    respond = -1;
+    check("not again", duel_0886AF00(0, 7, s_card(M_REFILL)), 0);
+    end();
+    begin("the Level of another monster");
+    on_field(0, 2, s_card(M_COPY)); on_field(1, 1, s_card(M_BIG));
+    choice = 16 + 1;
+    activate(0, 2);
+    check("seven", level_of(0, 2), 7);
+    duel_effects_tick();
+    check("for this turn", level_of(0, 2), 4);
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -5338,7 +5548,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

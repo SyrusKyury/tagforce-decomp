@@ -101,6 +101,13 @@ that do the same.
 | P87 | A card that can be Summoned only under a condition | `EFFECT_CANNOT_SUMMON` on itself with a condition | `host_summon_if` | done |
 | P88 | A Normal Summon more only for some monsters | `EFFECT_EXTRA_SUMMON_COUNT` with a target | `host_summon_refused`, `host_summon_used` | done |
 | P89 | The cards used for the Summon: how many, their numbers, the cards | `Card.GetMaterial`, `GetMaterialCount` | what was used is kept with its numbers: `host_used_sum`, `host_used_uids` | done |
+| P90 | The highest or lowest ATK, DEF or Level | `Group.GetMaxGroup` | of the cards an action can take: `host_keep` | done |
+| P91 | A card something has happened to, this turn, or by this card | `Card.IsReason`, `IsSummonType`, flags | the record of the duel: `host_was` | done |
+| P92 | Different names | `Group.GetClassCount(Card.GetCode)` | `host_collect` counts, `host_keep` chooses | done |
+| P93 | As many cards as others | a number from the operation | `host_step_count` | done |
+| P94 | Differences of life points, the points of an event, sums over cards; draw until | `Duel.GetLP`, `ev`, `Group.GetSum` | `host_step_amount`, `host_event_points` | done |
+| P95 | ATK or DEF ? | `atk = -2` with `EFFECT_SET_BASE_ATTACK` | the game shows ? and counts 0; an effect that holds adds | done |
+| P96 | No answer to a Summon, and no negation | `EFFECT_CANNOT_DISABLE_SUMMON`, `Duel.SetChainLimitTillChainEnd` | the windows of the Summon do not open: `host_summon_quiet`, `host_quiet` | done |
 
 ## Scripts written by hand (P22)
 

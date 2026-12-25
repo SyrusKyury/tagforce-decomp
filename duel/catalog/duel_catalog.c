@@ -156,9 +156,25 @@ static void take_card(Reader *in, Entry *e, CardFile *file) {
     }
 }
 
-/* A "?" means that an effect decides the value: without one the card would silently have 0. */
-static int unknown_stat_explained(const Entry *e) {
+/* A "?" means that an effect decides the value: without one the card would silently have 0. An effect of the original game (`Effect.game`)
+ * that holds and changes ATK or DEF counts: only that game carries it out. */
+static int has(const char *text, size_t length, const char *word) {
+    size_t n = strlen(word);
+    for (size_t i = 0u; i + n <= length; i++) {
+        if (memcmp(text + i, word, n) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static int unknown_stat_explained(const Entry *e, const CardFile *file) {
     int atk = 0;
+    for (uint32_t i = 0u; i < file->files; i++) {
+        const char *text = file->file[i].text;
+        size_t length = file->file[i].length;
+        atk |= has(text, length, "Effect.game") && has(text, length, "\"always\"") && (has(text, length, "Action.atk") || has(text, length, "Action.def"));
+    }
     for (uint32_t i = 0u; i < e->facts.aura_count; i++) {
         atk |= e->facts.aura[i].scope == EFFECT_AURA_SELF && e->facts.aura[i].scripted;
     }
@@ -169,8 +185,8 @@ static void load_scripts(Catalog *catalog, uint32_t definition, const CardFile *
     Entry *e = &catalog->entry[definition - 1u];
     e->usable = lcard_load(catalog->scripts, definition, file->kind, file->subtype, file->file, file->files, &e->facts, e->problem,
                            sizeof e->problem) == LCARD_OK;
-    if (e->usable && !unknown_stat_explained(e)) {
-        snprintf(e->problem, sizeof e->problem, "ATK or DEF is \"?\" and no Effect.continuous on ThisCard computes it");
+    if (e->usable && !unknown_stat_explained(e, file)) {
+        snprintf(e->problem, sizeof e->problem, "ATK or DEF is \"?\" and no effect on the card itself says how much it is");
         e->usable = 0;
     }
 }

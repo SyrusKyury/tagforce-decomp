@@ -195,6 +195,7 @@ const TFEditor = (() => {
     dirty = true;
     read();
     explainArchetypes();
+    explainUnknown();
     drawVideos();
     clearTimeout(timer);
     timer = setTimeout(show, 250);
@@ -459,7 +460,7 @@ const TFEditor = (() => {
   const headed = (name, words, ...inside) => make("div", { className: "filter" }, make("p", {}, make("b", { textContent: name + ": " }), words), ...inside);
 
   /* Which cards count. fixed: "monster" where only monsters make sense. likes: the cards it can be compared with (TFWriter.likesOf). */
-  function filterBox(s, path, label, filter, fixed, set, likes = []) {
+  function filterBox(s, path, label, filter, fixed, set, likes = [], more = {}) {      // more: { rank, different }, as in TFWriter.normalizeFilter
     const f = filter || {}, put = (change) => set({ ...f, ...change }), kind = fixed || f.card || "", monsters = kind === "monster" || kind === "", part = (name) => path + "." + name, l = f.like;
     const words = Object.keys(f).filter((k) => k !== "card" || !fixed).length ? TFWriter.filterWords(f, true, "") : fixed === "monster" ? "any monster" : "any card";
     const pick = (key, name, list, icons) => () => [control(s, name, part(key), [["", "Any"], ...list], f[key], (v) => put({ [key]: v }), icons)];
@@ -484,6 +485,11 @@ const TFEditor = (() => {
       monsters && one("position", "Battle position", "Monsters", pick("position", "Battle position", [["attack", "Attack"], ["defense", "Defense"]])),
       monsters && one("monster", "Normal, Effect, Fusion or Ritual", "Monsters", () => [ticks("Monster cards", part("monster"), TFWriter.MONSTER_KINDS.map((k) => [k, word(k)]), f.monster, (monster) => put({ monster }), "frame")], { wide: true, parts: TFWriter.MONSTER_KINDS.map((k) => "monster." + k) }),
       monsters && one("material", "Went away as a Fusion Material", "Monsters", () => [tick("Went to the Graveyard, or was banished, as a Fusion Material", part("material"), Boolean(f.material), (material) => put({ material }))], { start: () => put({ material: true }) }),
+      more.rank && monsters && one("rank", "Only the highest or the lowest", "Monsters", pick("rank", "Of those that fit", Object.entries(TFWriter.RANKS))),
+      more.different && one("different", "With different names", "Any card", () => [tick("Each name counts once", part("different"), Boolean(f.different), (different) => put({ different }))], { start: () => put({ different: true }) }),
+      { key: "was", label: "Something has happened to it", group: "Any card", parts: ["was"], on: Boolean(f.was), clear: drop("was", "this_turn", "by_this"), wide: true, start: () => put({ was: "destroyed_battle" }), draw: () => [
+        control(s, "It", part("was"), Object.entries(TFWriter.WAS), f.was, (was) => put({ was })),
+        ...(TFWriter.WAS_NOW.includes(f.was) ? [] : [tick("Only in this turn", part("this_turn"), Boolean(f.this_turn), (this_turn) => put({ this_turn })), tick("Only by this card", part("by_this"), Boolean(f.by_this), (by_this) => put({ by_this }))])] },
       likes.length > 0 && { key: "like", label: "Compared with another card", group: "Another card", parts: ["like.card"], on: Boolean(l), clear: drop("like"), wide: true, start: () => put({ like: { card: likes[0] } }), draw: () => [
         control(s, "Compared with", part("like.card"), likes.map((k) => [k, TFWriter.LIKE_CARDS[k]]), l.card, (v) => like({ card: v })),
         control(s, "Named in a card text", part("like.named"), [["", "Does not matter"], ...Object.entries(TFWriter.LIKE_NAMED)], l.named, (named) => like({ named })),
@@ -556,19 +562,26 @@ const TFEditor = (() => {
     if (step.verb === "tributes") { add(control(s, "How", path + ".mode", [["set", "With this many"], ["fewer", "With so many fewer"]], step.mode, (mode) => set({ mode, n: undefined }))); add(numberField("Tributes", path + ".n", step.n, { low: step.mode === "set" ? 0 : 1, high: 3 }, (n) => set({ n }))); }
     if (step.verb === "level") { add(control(s, "Change", path + ".mode", [["", "Add or take"], ["set", "Becomes"]], step.mode, (mode) => set({ mode, n: undefined }))); }
     if (stat) { add(control(s, "Change", path + ".mode", [["", "Add or take points"], ...Object.entries(TFWriter.MODES)], step.mode, (mode) => set({ mode, n: undefined }))); }
+    if (step.verb === "draw") { add(control(s, "Change", path + ".mode", [["", "So many cards"], ["until", "Until the hand has so many"]], step.mode, (mode) => set({ mode, n: undefined, per: undefined }))); }
     if (step.verb === "life") { add(control(s, "Change", path + ".mode", [["half", "Halve them"], ["double", "Double them"], ["set", "They become a value"]], step.mode, (mode) => set({ mode, n: undefined, of: undefined }))); }
     const sources = TFWriter.ofCards(card, program.timing, step.verb, before, TFWriter.costsOf(program).some(TFWriter.paysCards));
     if (sources.length && (!step.mode || step.mode === "set")) {
       add(control(s, "How much", path + ".of.card", [["", "A number"], ...sources.map((k) => [k, TFWriter.OF_CARDS[k]])], step.of && step.of.card, (from) =>
         set({ n: undefined, per: undefined, of: from ? { card: from, stat: step.of && step.of.stat } : undefined })), "s6");
       if (step.of) {
-        if (step.of.stat) { add(control(s, "Its", path + ".of.stat", TFWriter.statsFor(program.timing, step.of.card).map((k) => [k, TFWriter.STATS[k]]), step.of.stat, (stat) => set({ n: (stat === "level") === (step.of.stat === "level") ? step.n : undefined, of: { ...step.of, stat } }))); }
+        if (step.of.card === "cards") {
+          const of = (change) => set({ of: { ...step.of, ...change } });
+          extras.push({ key: "of_cards", label: "Which cards together", parts: ["of.side"], on: true, wide: true, draw: () => [control(s, "Whose", path + ".of.side", Object.entries(TFWriter.SIDES).map(([k, w]) => [k, word(w)]), step.of.side, (side) => of({ side })),
+            ticks("In", path + ".of.from", Object.entries(TFWriter.ZONES), step.of.from, (from) => of({ from })), filterBox(s, path + ".of.filter", "Which", step.of.filter, "monster", (filter) => of({ filter }), likes)] });
+        }
+        if (step.of.stat && step.verb !== "level") { add(control(s, "Its", path + ".of.stat", TFWriter.statsFor(program.timing, step.of.card).map((k) => [k, TFWriter.STATS[k]]), step.of.stat, (stat) => set({ n: (stat === "level") === (step.of.stat === "level") ? step.n : undefined, of: { ...step.of, stat } }))); }
         const rule = TFWriter.ofAmount(step.verb, step.of, step.mode);
         add(numberField(rule.label, path + ".n", step.n, rule, (n) => set({ n })));
       }
     }
     if (step.of && step.of.card === "used") { extra("of_filter", "Only some of those cards", step.of.filter, () => [filterBox(s, path + ".of.filter", "Which", step.of.filter, "monster", (filter) => set({ of: { ...step.of, filter } }), ["self"])], { wide: true, parts: ["of.filter"], clear: () => set({ of: { ...step.of, filter: undefined } }) }); }
     if (v.amount && !step.mode && !step.of && !step.pay) { add(numberField(v.amount.label, path + ".n", step.n, v.amount, (n) => set({ n }))); }
+    if (step.mode === "until") { add(numberField("Cards in the hand", path + ".n", step.n, { low: 1, high: 10 }, (n) => set({ n }))); }
     if (step.mode === "set" && !step.of && step.verb !== "tributes") { add(numberField("New value", path + ".n", step.n, step.verb === "level" ? { low: 1, high: 12 } : { low: 0, high: 10000, step: 100 }, (n) => set({ n }))); }
     if (step.verb === "token") {
       const known = host.tokens ? host.tokens() : [], all = step.token && !known.some(([id]) => id === step.token) ? [[step.token, step.token], ...known] : known;
@@ -646,7 +659,7 @@ const TFEditor = (() => {
       if (v.from.length > 1 && !attach) { box.append(ticks(TFWriter.MOVES[step.verb] ? "From" : "Taken from", path + ".from", v.from.map((z) => [z, TFWriter.ZONES[z]]), step.from, (from) => set({ from }))); }
       const monsters = v.monsters || (step.from.length === 1 && step.from[0] === "monster");
       box.append(filterBox(s, path + ".filter", "Which", step.filter, monsters ? "monster" : "", (filter) => set({ filter }),
-        likes));
+        likes, { rank: !passive, different: !passive }));
     }
     const about = TFWriter.aboutCards(card, program.timing, before, step.verb), words = { foe: "The monster it battles", chosen: "The chosen card", self: "This card", culprit: TFWriter.culpritName(program.timing), each: "The equipped monster" };
     if (about.length + i > 0 && !["ritual", "nothing", "union", "attach"].includes(step.verb)) {
@@ -694,6 +707,15 @@ const TFEditor = (() => {
     }
     if (step.verb === "negate") { extra("keep", "Do not destroy the card", step.keep, () => [tick("Do not destroy the card", path + ".keep", Boolean(step.keep), (keep) => set({ keep }))], { start: () => set({ keep: true }) }); }
     if (v.rules) { box.append(ticks("Rules", path + ".rules", TFWriter.RULES.filter((r) => r.group !== "activation").map((r) => [r.key, r.label]), step.rules, (rules) => set({ rules }))); }
+    if (!passive && !united && TFWriter.numbers(step.verb) && step.pick !== "all" && (listed || step.verb === "token")) {
+      const pays = TFWriter.costsOf(program).some(TFWriter.paysCards), begin = { side: "self", from: ["monster"], filter: {} }, number = (change) => set({ number: { ...step.number, ...change } });
+      const kinds = [["cards", "Cards somewhere"], ...(pays ? [["paid", "The cards that paid the cost"]] : []), ...(before ? [["chosen", "The cards chosen before"]] : []), ...(program.chance && program.chance.kind === "die" ? [["die", "The die"]] : []), ...(card.type === "monster" ? [["used", "The cards used for its Summon"]] : [])];
+      extra("number", "As many as other cards", step.number, () => [
+        control(s, "As many as", path + ".number.kind", kinds, step.number.from ? "cards" : Object.keys(step.number)[0], (k) => set({ number: k === "cards" ? begin : { [k]: true } })),
+        ...(step.number.from ? [control(s, "Whose", path + ".number.side", Object.entries(TFWriter.SIDES).map(([k, w]) => [k, word(w)]), step.number.side, (side) => number({ side })),
+          ticks("In", path + ".number.from", Object.entries(TFWriter.ZONES), step.number.from, (from) => number({ from })),
+          filterBox(s, path + ".number.filter", "Which", step.number.filter, "", (filter) => number({ filter }), likes, { different: true })] : [])], { wide: true, parts: ["number.kind"], start: () => set({ number: pays ? { paid: true } : begin }) });
+    }
     if (v.per && !step.mode && !step.of) {
       const pays = TFWriter.costsOf(program).some(TFWriter.paysCards), kinds = [["cards", "Cards somewhere"], ["counters", "The counters on this card"], ...(card.type === "monster" && program.timing !== "equipped" ? [["used", "The cards used for its Summon"]] : []), ...(pays && !passive ? [["paid", "The cards that paid the cost"]] : []),
         ...(before ? [["chosen", "The cards the action before took"]] : []), ...(program.chance && program.chance.kind === "die" ? [["die", "The result of the die"]] : [])];
@@ -703,7 +725,7 @@ const TFEditor = (() => {
         ...(step.per.used ? [filterBox(s, path + ".per.filter", "Which", step.per.filter, "monster", (filter) => set({ per: { used: true, filter } }), ["self"])] : []),
         ...(step.per.from ? [control(s, "Whose", path + ".per.side", Object.entries(TFWriter.SIDES).map(([k, w]) => [k, word(w)]), step.per.side, (side) => per({ side })),
           ticks("In", path + ".per.from", Object.entries(TFWriter.ZONES), step.per.from, (from) => per({ from })),
-          filterBox(s, path + ".per.filter", "Which", step.per.filter, "", (filter) => per({ filter }), likes)] : [])], { wide: true, parts: ["per.kind"], start: () => set({ per: begin }) });
+          filterBox(s, path + ".per.filter", "Which", step.per.filter, "", (filter) => per({ filter }), likes, { different: true })] : [])], { wide: true, parts: ["per.kind"], start: () => set({ per: begin }) });
     }
     if (extras.length) { box.append(criteria(s, path, "Add an option…", extras)); }
     return box;
@@ -745,7 +767,7 @@ const TFEditor = (() => {
     if (when.kind === "phase") { out.push(ticks("Which phases", path + ".phases", Object.entries(TFWriter.PHASES), when.phases, (phases) => cond({ phases }))); }
     if (when.kind === "card") { out.push(filterBox(s, path + ".filter", when.not ? "It is not" : "It is", when.filter, "monster", (filter) => cond({ filter }), TFWriter.likesOf(program.timing).filter((k) => k !== when.card))); }
     if (when.kind === "count" || (when.kind === "compare" && when.of === "cards")) { out.push(ticks("In", path + ".from", Object.entries(TFWriter.ZONES), when.from, (from) => cond({ from }))); }
-    if (["count", "used"].includes(when.kind) || (when.kind === "compare" && when.of === "cards") || (did && !points && when.who !== "this")) { out.push(filterBox(s, path + ".filter", "Which", when.filter, when.kind === "used" ? "monster" : "", (filter) => cond({ filter }), TFWriter.likesOf(program.timing))); }
+    if (["count", "used"].includes(when.kind) || (when.kind === "compare" && when.of === "cards") || (did && !points && when.who !== "this")) { out.push(filterBox(s, path + ".filter", "Which", when.filter, when.kind === "used" ? "monster" : "", (filter) => cond({ filter }), TFWriter.likesOf(program.timing), { different: when.kind === "count" })); }
     if (did) {
       const can = TFWriter.deedCauseOf(when.what);
       if (can) { out.push(causeBox(s, path + ".cause", when.cause, can, when.what, (cause) => cond({ cause }))); }
@@ -998,8 +1020,8 @@ const TFEditor = (() => {
     while (scripts.some((s) => s.name === `effect-e${n}.lua`)) { n++; }
     scripts.push({ key: next++, name: `effect-e${n}.lua`, text: TFWriter.build(program ? TFWriter.normalizeProgram(card, program) : TFWriter.normalize(card, {})) });
   }
-  function addEffect() {
-    addScript();
+  function addEffect(program) {
+    addScript(program);
     drawScripts();
     changed();
   }
@@ -1081,6 +1103,7 @@ const TFEditor = (() => {
     $("e-genres-note").textContent = "";
     read();
     drawScripts();
+    explainUnknown();
     show();
     dirty = false;
     window.scrollTo(0, 0);
@@ -1096,6 +1119,18 @@ const TFEditor = (() => {
       [...$(id).options].forEach((o) => { o.hidden = hidden.includes(o.value); });
     });
   }
+  /* A card with ? : on the field it is worth 0, and an effect that holds says how much more. */
+  const unknown = () => ["atk", "def"].filter((k) => $("e-" + k).value.trim() === "?");
+  function explainUnknown() {
+    const said = scripts.map((s) => TFWriter.parse(s.text)).filter((r) => r && r.timing === "always" && r.do).flatMap((r) => r.do.filter((x) => x.pick === "self").map((x) => x.verb)), open = unknown().filter((k) => !said.includes(k));
+    $("e-unknown-note").textContent = !unknown().length ? "Does it depend on something?" : open.length ? `${open.map((k) => k.toUpperCase()).join(" and ")} ? is worth 0 until an effect says how much.` : "An effect says how much the ? is worth.";
+    $("e-unknown-atk").hidden = unknown().includes("atk");
+    $("e-unknown-def").hidden = unknown().includes("def");
+    $("e-unknown-rule").hidden = !open.length;
+    return open;
+  }
+  ["atk", "def"].forEach((k) => { $("e-unknown-" + k).onclick = () => { $("e-" + k).value = "?"; changed(); }; });
+  $("e-unknown-rule").onclick = () => addEffect({ program: 1, timing: "always", do: explainUnknown().map((verb) => ({ verb, pick: "self", n: 1000, per: { side: "self", from: ["hand"], filter: {} } })) });
   ["e-text", "e-atk", "e-def", "e-archetypes", "e-donor"].forEach((id) => { $(id).oninput = changed; });
   $("e-text").addEventListener("input", () => { $("e-text-note").textContent = ""; });
   ["e-race", "e-attribute", "e-rarity", "e-copies"].forEach((id) => { $(id).onchange = changed; });
@@ -1106,7 +1141,7 @@ const TFEditor = (() => {
   $("e-name").oninput = () => { if (!ownId) { $("e-id").value = "custom." + TFWriter.slug($("e-name").value); } changed(); };
   $("e-id").oninput = () => { ownId = true; changed(); };
   ["e-type", "e-subtype", "e-category", "e-class", "e-summon", "e-contact", "e-exclusive"].forEach((id) => { $(id).onchange = () => { layout(); changed(); refit(); changed(); }; });
-  $("e-add").onclick = addEffect;
+  $("e-add").onclick = () => addEffect();
   $("e-genres-suggest").onclick = suggestGenres;
   { const box = $("e-donor").closest("label"), combo = make("div", { className: "combo s6 monster" }); box.classList.remove("s6", "monster"); box.replaceWith(combo);
     combo.append(box);

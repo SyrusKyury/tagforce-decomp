@@ -2,6 +2,9 @@
 // @data 0x089116A4-0x089116C0
 /* Computer player: tests on the action being considered, queueing actions. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 extern int duel_w_089195EC;
 extern unsigned int duel_view_player;
@@ -109,6 +112,11 @@ void duel_0884F07C(which, code, uid, arg)
 
 int duel_0884F30C(unsigned int code, int uid, int arg)
 {
+#ifndef __MWERKS__
+    if (host_quiet(uid)) { /* the player's own cards */
+        return 0;
+    }
+#endif
     if ((unsigned short)uid >> 1 == 0) {
         uid = (unsigned short)duel_list_find_id((code & 0x80000000) >> 31, code & 0xFFFF);
     }

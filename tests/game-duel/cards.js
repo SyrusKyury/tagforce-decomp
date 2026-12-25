@@ -561,6 +561,38 @@ if (process.argv[3] === "c") {                           // Normal Summons with 
   })));
   process.exit(0);
 }
+if (process.argv[3] === "d") {                           // numbers and filters (F540): the enum M_* of duel_test.c
+  const lua = process.env.CARDS_AS_LUA === "1", sees = (attribute, race, atk, ...list) => ({ head: [1, 0, race, attribute, 4, 0, 0, 0], atk, list }), hurts = (n) => [{ verb: "damage", side: "opponent", n }];
+  const hold = (...steps) => prog("always", steps), big = (attribute, race, level, ...list) => ({ head: [1, 0, race, attribute, level, 0, 0, 0], atk: 2000, list });
+  const use = (steps, more) => spell(0, prog("activate", steps, more)), up = { face: "up" };
+  const list = [sees(2, 1, 1000), sees(1, 3, 1500), big(4, 11, 7),
+    use([{ verb: "destroy", side: "opponent", filter: { rank: "high_atk" } }]), use([{ verb: "destroy", side: "both", pick: "all", filter: { rank: "low_atk" } }]),
+    use([{ verb: "summon", side: "self", from: ["graveyard"], filter: { was: "destroyed_battle", this_turn: true } }]),
+    sees(6, 11, 1800, prog("battle_end", [{ verb: "summon", side: "opponent", from: ["graveyard"], filter: { was: "destroyed_battle", by_this: true, this_turn: true } }])),
+    use([{ verb: "destroy", side: "opponent", pick: "all", filter: { was: "special" } }]),
+    sees(6, 11, 1000, hold({ verb: "atk", pick: "self", n: 300, per: { side: "self", from: ["graveyard"], filter: { attribute: "dark", different: true } } })),
+    use([{ verb: "gain_lp", n: 1000 }], { if: { kind: "count", side: "self", from: ["graveyard"], cmp: "at_least", n: 2, filter: { card: "monster", different: true } } }),
+    use([{ verb: "to_hand", side: "self", from: ["graveyard"], count: 2, filter: { card: "monster", different: true } }]),
+    use([{ verb: "destroy", side: "opponent", up_to: true, count: 1, number: { side: "self", from: ["monster"], filter: { race: "dragon" } } }]),
+    sees(6, 11, 1000, prog("ignition", [{ verb: "to_hand", side: "opponent", number: { paid: true } }], { cost: { kind: "discard", n: 5, up_to: true } })),
+    sees(6, 11, 1000, hold({ verb: "atk", pick: "self", n: 100, of: { card: "behind" } })), sees(6, 11, 1000, prog("player_damaged", [{ verb: "gain_lp", n: 50, of: { card: "event" } }])),
+    sees(6, 11, 0, hold({ verb: "atk", pick: "self", n: 300, of: { card: "cards", stat: "level", side: "self", from: ["monster"], filter: up } })), use([{ verb: "draw", side: "self", mode: "until", n: 3 }]),
+    sees(6, 11, 1000, prog("ignition", [{ verb: "choose", side: "opponent", from: ["monster"], filter: up }, { verb: "level", pick: "self", mode: "set", of: { card: "chosen" } }])),
+    use([{ verb: "token", attribute: "dark", race: "fiend", level: 1, n: 0, def: 0, number: { side: "opponent", from: ["monster"] } }]),
+    use([{ verb: "destroy", side: "both", pick: "all", filter: { was: "equipped" } }]), spell(2, prog("equipped", [{ verb: "atk", n: 100 }])),
+    { ...sees(6, 1, "?", hold({ verb: "atk", pick: "self", n: 1000, per: { side: "self", from: ["hand"], filter: {} } }, { verb: "rule", pick: "self", rules: ["summon_unanswered"] })), def: "?" },
+    trap(0, prog("on_summon", [{ verb: "destroy", pick: "culprit" }], { turn: "both" })), trap(0, prog("on_summon_try", [{ verb: "negate_summon" }])), sees(6, 11, 1000, prog("any_summon", [{ verb: "gain_lp", n: 100 }], { turn: "both" })),
+  ];
+  fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, atk = 0, def = 1000, list: recipes }, slot) => {
+    const kind = { type: ["", "monster", "spell", "trap"][head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]], abilities: ["effect"] };
+    const write = (r) => { const p = W.normalizeProgram(kind, r); return lua ? W.build(p).replace(/^.*\n/, "") : W.build(p); };
+    const card = { ...cards[0].card, id: "m." + slot, head, atk: atk === "?" ? -1 : atk, def: def === "?" ? -1 : head[0] === 1 ? def : 0, scripts: recipes.map((r, i) => ["effect-" + "abcd"[i] + ".lua", new TextEncoder().encode(write(r))]) };
+    const why = [GC.refusal(card, new Set()), ...GC.effects(card).problems].filter(Boolean);
+    if (why.length) { throw new Error(card.id + ": " + why.join()); }
+    return { ...cards[0], slot, card };
+  })));
+  process.exit(0);
+}
 const LATER = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"only":{'));
 const NEW = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"negate_attack"'));
 const LAST = cards.findIndex((c) => c.card.id === "t.low");
