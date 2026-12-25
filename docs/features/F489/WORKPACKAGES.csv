@@ -1,0 +1,3 @@
+id,title,depends_on,paths,acceptance,tests,revision
+F489-W01-A,Save and Next day in the menu of the field,,include/host_menu.h include/libfield.h src/libfield/f_cal.c src/libfield/f_pdaparts.c src/libfield/f_pdamenu.c src/libfield/f_pdapage.c src/libfield/f_scene.c src/libstory/s_mode.c src/libstory/s_story.c tests/pointer/,"R01 to R07 hold in the game's own compiled code",S01 to S04 with their wrong versions; python3 tests/pointer/run.py --all --require; python3 tools/port_guard.py,1
+F489-W02-A,Record with the game,F489-W01-A,docs/features/F489/evidence/,The journeys of section 1 are recorded with platform and result; platforms without a record are listed as not run,Record of the played checks,1
