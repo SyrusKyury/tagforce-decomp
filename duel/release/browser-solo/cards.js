@@ -254,10 +254,11 @@
     const art = inside.find((f) => /^artwork\./.test(f.path)), scripts = inside.filter((f) => /\.lua$/.test(f.path)).sort((a, b) => (a.path < b.path ? -1 : 1));
     let picture = null;
     try { picture = art ? { type: TFPatch.probeImage(art.bytes).type, bytes: art.bytes } : null; } catch (e) { picture = null; }
+    const clips = Object.fromEntries(inside.filter((f) => /^[a-z0-9-]+\.clip$/.test(f.path)).map((f) => [f.path.slice(0, -5), f.bytes]));
     document.querySelector("main").classList.add("editing");
     TFEditor.open({
       card: id ? parse(inside.find((f) => f.path === "card.toml")) : { id: "custom.card", name: "", type: "monster" },
-      scripts: scripts.map((f) => [f.path, new TextDecoder().decode(f.bytes)]), art: picture, isNew: !id,
+      scripts: scripts.map((f) => [f.path, new TextDecoder().decode(f.bytes)]), art: picture, clips, isNew: !id,
       donor: ((inside.find((f) => f.path === "original-effect.txt") || {}).bytes ? new TextDecoder().decode(inside.find((f) => f.path === "original-effect.txt").bytes).trim() : ""),
     }, {
       check: checkDraft,
