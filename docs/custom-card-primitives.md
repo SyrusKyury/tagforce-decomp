@@ -113,6 +113,8 @@ that do the same.
 | P99 | Damage calculation, from the hand, the Graveyard and with Traps | `EVENT_PRE_DAMAGE_CALCULATE` | `host_battle_counts` tells both monsters | done |
 | P100 | The number in the chain, and the end of a chain | `Duel.GetCurrentChain`, `EVENT_CHAIN_END` | `host_link_number`, `host_chain_over` | done |
 | P101 | While a monster battles | `EFFECT_CANNOT_ACTIVATE` with a condition | a condition that holds from the attack to the end of the damage step: `host_battle_is` | done |
+| P102 | A cost that moves any cards, of either player, from any zone to another; Tributes of the opponent's monsters | the cost function with `Duel.SendtoGrave`, `Remove`, `SendtoHand`, `SendtoDeck`, `Release` | `HOST_COST_MOVE`: `host_cost_cards`, `host_cost_goes`, `host_cost_go` | done |
+| P103 | A Summon of its own with the costs and conditions of effects, to either field | `EFFECT_SPSUMMON_PROC`, `EFFECT_SPSUMMON_PROC_G`, `SetTargetRange(POS_FACEUP, 1)` | a program without a moment: `host_own_ready`, `host_own_step`; one card of the cost makes room when the field is full (`host_room`) | done |
 
 ## Scripts written by hand (P22)
 

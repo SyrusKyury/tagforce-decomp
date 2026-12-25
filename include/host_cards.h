@@ -43,13 +43,15 @@ enum { HOST_COST_NONE, HOST_COST_LIFE, HOST_COST_DISCARD, HOST_COST_TRIBUTE_SELF
        HOST_COST_BANISH_GRAVE, HOST_COST_SEND_FIELD, HOST_COST_COUNTERS /* of the card itself */, HOST_COST_HALF_LIFE,
        HOST_COST_TO_HAND /* cards of the field */, HOST_COST_TO_DECK /* of the hand */, HOST_COST_BANISH_HAND, HOST_COST_BANISH_FIELD,
        HOST_COST_MILL /* the top cards of the deck */, HOST_COST_SEND_DECK /* cards of the deck to the Graveyard */, HOST_COST_GRAVE_TO_DECK,
-       HOST_COST_BANISH_SELF /* the card itself, from the field */, HOST_COST_SELF_TO_HAND, HOST_COST_SEND_SELF /* to the Graveyard */, HOST_COST_REVEAL /* cards of the hand */, HOST_COSTS = HOST_COST_REVEAL,
+       HOST_COST_BANISH_SELF /* the card itself, from the field */, HOST_COST_SELF_TO_HAND, HOST_COST_SEND_SELF /* to the Graveyard */, HOST_COST_REVEAL /* cards of the hand */,
+       HOST_COST_MOVE /* cards of the zones of byte 3, of the side of byte 1, go where byte 2 says (HOST_TO_*); only in a list */, HOST_COSTS = HOST_COST_MOVE,
        HOST_COST_LIST = 31 /* those after the actions */ };
 enum { HOST_IF_NONE, HOST_IF_COUNT, HOST_IF_LIFE, HOST_IF_COUNTERS /* on the card itself */, HOST_IF_CARD /* the card of byte 7 (HOST_OF_*) is, or with byte 8 is not, what the filter says */,
        HOST_IF_DID /* only in a list: something has happened, include/host_history.h */, HOST_IF_COMPARE /* you against the opponent: byte 1 cards or life
        points, byte 2 more, fewer, as many */, HOST_IF_PHASE /* byte 1 whose turn, byte 3 a bit for each phase */, HOST_IF_USED /* how many cards were used for the Summon of this card, of those that fit */,
        HOST_IF_CHAIN /* the number of its link in the chain; after a chain, how many links that had */,
        HOST_IF_BATTLE /* a monster battles now, from the declaration of the attack on: byte 1 of whom (3 the card itself), byte 3 HOST_ROLE_* */, HOST_IFS = HOST_IF_BATTLE, HOST_IF_LIST = 31 };
+enum { HOST_TO_GRAVEYARD, HOST_TO_BANISHED, HOST_TO_HAND, HOST_TO_DECK, HOST_TO_TRIBUTE /* monsters of the field */, HOST_TO_LAST = HOST_TO_TRIBUTE };
 /* More than one condition, or cost: a list of clauses after the actions, first the conditions (byte 90 of the program says how many), then the
    costs (byte 91). A clause: 0 kind, 1-5 as bytes 7 to 11 of the program (4 u16 number), 6 and 7 for HOST_IF_DID, 8 it begins with "or" (else "and",
    which binds more), 9 a cost of up to that many cards, 10 the text of a way to pay (u32 at 12), 16 filter, 36 where what happened comes from. */
@@ -107,7 +109,8 @@ enum { HOST_WHEN_NORMAL_SUMMON = 1, HOST_WHEN_SUMMON, HOST_WHEN_DESTROYED_BATTLE
        HOST_WHEN_BATTLES, HOST_WHEN_BATTLED,
        HOST_WHEN_BATTLE_END /* at the end of the Battle Phase, byte 60: of whose turn */, HOST_WHEN_DRAW_PHASE /* instead of the normal draw */,
        HOST_WHEN_OTHER_BATTLES /* a monster of byte 60: when the damage is calculated, also in a direct attack */, HOST_WHEN_OTHER_POSITION, HOST_WHEN_CHAIN_OVER /* of two or more links */,
-       HOST_WHEN_END = HOST_WHEN_CHAIN_OVER };
+       HOST_WHEN_OWN_SUMMON /* no moment: the monster can be Special Summoned from the hand, a Fusion Monster from the extra deck, by paying the cost when the
+          condition is met. No chain. Its only action is HOST_VERB_COMES */, HOST_WHEN_END = HOST_WHEN_OWN_SUMMON };
 enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, HOST_VERB_DESTROY, HOST_VERB_BANISH, HOST_VERB_SEND,
        HOST_VERB_TO_HAND, HOST_VERB_TO_DECK, HOST_VERB_SUMMON, HOST_VERB_ATK, HOST_VERB_DEF, HOST_VERB_POSITION, HOST_VERB_FACE_DOWN,
        HOST_VERB_FACE_UP, HOST_VERB_CONTROL, HOST_VERB_NEGATE, HOST_VERB_FUSION, HOST_VERB_RITUAL, HOST_VERB_RULE,
@@ -132,7 +135,9 @@ enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, 
        HOST_VERB_REVEAL /* cards of the hand */,
        HOST_VERB_TRIBUTES /* a Normal Summon with other Tributes: how many (byte 8, or so many fewer without HOST_MODE_SET), which (36). Of the card itself, in the hand, or of those that fit 16 */,
        HOST_VERB_TWO_TRIBUTES /* it counts as two for a monster that fits 36 */, HOST_VERB_SUMMON_IF /* the card itself: Summons of byte 12 only when the condition is met */,
-       HOST_VERB_END = HOST_VERB_SUMMON_IF };
+       HOST_VERB_COMES /* only for HOST_WHEN_OWN_SUMMON; byte 63: to the field of the opponent */, HOST_VERB_END = HOST_VERB_COMES };
+/* Byte 12 of HOST_VERB_COMES: not after a Normal Summon or Set, and none in the rest of the turn. */
+#define HOST_COMES_ALONE 12
 /* Bytes 12 and 13 of HOST_VERB_TRIBUTES: instead of the usual Tributes, not beside them; not to Set it. */
 enum { HOST_TRIBUTES_ONLY = 12, HOST_TRIBUTES_NOT_SET = 13 };
 /* Of a card of the hand with such an effect: the Normal Summons it can have, as duel_08827DA4 (sum and set are its bits); the steps of one. */
@@ -330,6 +335,8 @@ void *host_rituals(void *game);
 
 /* include/host_effects.h: an own way of Summoning is possible now; one step of it (1 done, 0 goes on). */
 int host_way_open(unsigned int p, int uid);
+/* The Summon that has just been paid for goes to the field of the opponent. */
+int host_way_theirs(int uid);
 int host_way_step(void);
 
 /* The effect of a card of the player at a moment: its program and its first word, 0 when it has none. With more than one

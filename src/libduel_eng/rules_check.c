@@ -215,6 +215,11 @@ int duel_df664(unsigned int p)
 /* Player p can activate cards normally (0x135D lets only the summon checks below through). */
 int duel_can_activate(unsigned int p)
 {
+#ifndef __MWERKS__
+    if (host_forbidden(p, HOST_FORBID_NORMAL_SUMMON)) { /* the player's own cards: neither Set */
+        return 0;
+    }
+#endif
     if (duel_count_active(0x135D) != 0 && duel_can_special_summon(p) == 0) {
         return 0;
     }

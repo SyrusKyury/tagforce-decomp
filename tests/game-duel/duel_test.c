@@ -5771,6 +5771,141 @@ static void fights(void)
     end();
 }
 
+/* ---- F549: Summons of its own with any cost. A file of their own (cards.js FILE f) */
+enum { O_DARK, O_LIGHT, O_BANNER, O_POT, O_SPELL, O_TWIN, O_BACK, O_GOLEM, O_EITHER, O_BOTH, O_CHAOS, O_LIMIT, O_FUSION, O_DRAW, O_USED };
+static int come(int k) { int uid = in_hand(0, s_card(k)); own_way(0, uid); return uid; }
+static int in_hand_of(int k) { duel.players[0].n_hand = 0; in_hand(0, s_card(k)); return s_card(k); }
+static int can_come(int k) { int uid = in_hand(0, s_card(k)), n = duel_08828740(0, uid) & 4; duel.players[0].n_hand--; return n != 0; }
+static void ways(void)
+{
+    int uid, z;
+
+    begin("by banishing a face-up Spell of the field");
+    check("not without one", can_come(O_SPELL), 0);
+    on_field(0, 6, s_card(O_BANNER));
+    duel.players[0].field[6].faceup = 0;
+    check("nor with a Set one", can_come(O_SPELL), 0);
+    duel.players[0].field[6].faceup = 1;
+    come(O_SPELL);
+    check("it is there", where_is(0, s_card(O_SPELL)) >= 0, 1);
+    check("the Spell is banished", banished(0, s_card(O_BANNER)), 1);
+    check("not from the field", FIELD(0, 6), 0);
+    end();
+    begin("by discarding a DARK monster");
+    in_hand(0, s_card(O_LIGHT));
+    check("not another one", can_come(O_TWIN), 0);
+    in_hand(0, s_card(O_DARK));
+    come(O_TWIN);
+    check("it is there", where_is(0, s_card(O_TWIN)) >= 0, 1);
+    check("in the Graveyard", duel.players[0].grave[0].id, s_card(O_DARK));
+    check("the other one stays", duel.players[0].n_hand == 1 && duel.players[0].hand[0].id == s_card(O_LIGHT), 1);
+    end();
+    begin("it does not discard itself");
+    uid = in_hand(0, s_card(O_TWIN));
+    check("alone it cannot", duel_08828740(0, uid), 0);
+    in_hand(0, s_card(O_TWIN));
+    check("with another one it can", duel_08828740(0, uid) & 4, 4);
+    end();
+    begin("by returning two cards of the field, a full one too");
+    for (z = 0; z < 5; z++) on_field(0, z, s_card(O_LIGHT));
+    on_field(0, 6, s_card(O_BANNER));
+    choice_list = 4;                               /* the last one that may: the first has to be a monster, the second is the Spell */
+    come(O_BACK);
+    check("it is there", where_is(0, s_card(O_BACK)) >= 0, 1);
+    check("two cards in the hand", duel.players[0].n_hand, 2);
+    check("one was a monster", monsters(0), 5);
+    check("and one the Spell", FIELD(0, 6), 0);
+    end();
+    begin("to the field of the opponent, with two of his monsters");
+    on_field(1, 0, s_card(O_DARK));
+    check("not with one", can_come(O_GOLEM), 0);
+    for (z = 1; z < 5; z++) on_field(1, z, s_card(O_LIGHT));
+    come(O_GOLEM);
+    check("on his field", where_is(1, s_card(O_GOLEM)) >= 0, 1);
+    check("not on the own one", monsters(0), 0);
+    check("two are gone", monsters(1), 4);
+    check("to his Graveyard", duel.players[1].n_grave, 2);
+    check("no Normal Summon in this turn", duel_08834A84(in_hand_of(O_DARK), 0, 0) & 0x50, 0);
+    end();
+    begin("one way or the other");
+    in_grave(0, s_card(O_DARK)); in_grave(0, s_card(O_DARK));
+    answer = 0;                                    /* not the first way */
+    come(O_EITHER);
+    check("no life points", LP(0), 8000);
+    check("two banished", duel.players[0].n_f, 2);
+    in_grave(0, s_card(O_DARK)); in_grave(0, s_card(O_DARK));
+    LP(0) = 500;
+    check("the second one is enough", can_come(O_EITHER), 1);
+    end();
+    begin("the way that is possible");
+    answer = 0;
+    come(O_EITHER);
+    check("life points", LP(0), 7000);
+    check("it is there", where_is(0, s_card(O_EITHER)) >= 0, 1);
+    end();
+    begin("two costs together");
+    on_field(0, 1, s_card(O_LIGHT));
+    check("one is missing", can_come(O_BOTH), 0);
+    in_hand(0, s_card(O_POT));
+    come(O_BOTH);
+    check("both", duel.players[0].n_grave, 2);
+    check("it is there", where_is(0, s_card(O_BOTH)) >= 0, 1);
+    end();
+    begin("with a full field one of them has to come from there");
+    for (z = 0; z < 4; z++) on_field(0, z, s_card(O_LIGHT));
+    on_field(0, 4, s_card(O_DARK));
+    in_hand(0, s_card(O_DARK)); in_hand(0, s_card(O_DARK));
+    choice_list = 1;                               /* one of the hand first, if it may */
+    come(O_CHAOS);
+    check("the one of the field", FIELD(0, 4) != s_card(O_DARK), 1);
+    check("it is there", where_is(0, s_card(O_CHAOS)) >= 0, 1);
+    check("the other one of the hand", duel.players[0].n_hand, 1);
+    end();
+    begin("not when nothing makes room");
+    for (z = 0; z < 5; z++) on_field(0, z, s_card(O_LIGHT));
+    in_hand(0, s_card(O_DARK)); in_hand(0, s_card(O_DARK));
+    check("no", can_come(O_CHAOS), 0);
+    end();
+    begin("a condition, and once in a turn");
+    on_field(1, 0, s_card(O_LIGHT));
+    check("not with one monster there", can_come(O_LIMIT), 0);
+    on_field(1, 1, s_card(O_LIGHT));
+    come(O_LIMIT);
+    check("the cost", LP(0), 7500);
+    check("not a second one", can_come(O_LIMIT), 0);
+    end();
+    begin("a Fusion Monster from the extra deck");
+    on_field(0, 2, s_card(O_LIGHT));
+    uid = in_extra(0, s_card(O_FUSION));
+    own_way(0, uid);
+    check("it is there", where_is(0, s_card(O_FUSION)) >= 0, 1);
+    check("the monster is gone", duel.players[0].n_grave, 1);
+    end();
+    begin("a cost with the cards of both players, for an effect");
+    on_field(0, 1, s_card(O_DRAW)); on_field(1, 3, s_card(O_DARK)); in_grave(0, s_card(O_DARK));
+    choice = -1;
+    activate(0, 1);
+    check("drawn", duel.players[0].n_hand, 1);
+    check("the opponent's", FIELD(1, 3), 0);
+    check("back in the Decks", duel.players[0].n_d == 10 && duel.players[1].n_d == 11, 1);
+    end();
+    begin("the cards that paid were used for the Summon");
+    in_grave(0, s_card(O_DARK)); in_grave(0, s_card(O_LIGHT)); in_grave(0, s_card(O_POT));
+    answer = 1;
+    come(O_USED);
+    check("three", LP(0), 8300);
+    end();
+    begin("the computer can do it too");
+    in_turn_of(1);
+    on_field(0, 0, s_card(O_DARK)); on_field(0, 1, s_card(O_LIGHT));
+    uid = in_hand(1, s_card(O_GOLEM));
+    check("it can", duel_08828740(1, uid) & 4, 4);
+    duel_0883628C(1, s_card(O_GOLEM), uid);
+    settle();
+    check("on the field of the person", where_is(0, s_card(O_GOLEM)) >= 0, 1);
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -5780,7 +5915,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

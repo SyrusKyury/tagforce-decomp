@@ -208,6 +208,7 @@
     "another_battles": "When a monster battles, while the damage is calculated, also in a direct attack. `turn`: whose monster",
     "on_battle": "A Trap or Quick-Play Spell: the same moment",
     "another_position_changed": "When the battle position of another monster changes",
+    "own_summon": "No moment: the way to Special Summon the card itself, from the hand or, a Fusion Monster, from the extra deck, in your Main Phase and without a chain. `condition`: when. `cost`: what it costs. Its only action is `Action.comes`",
     "chain_over": "After a chain of 2 or more links. `condition = { chain_link = true, at_least = 3 }` asks for longer ones",
     "player_draws": "When a player draws. `turn`: which player",
     "player_gains_lp": "When a player gains life points",
@@ -343,6 +344,7 @@
   "to_opponent": {"text": "", "items": {"self": "Your field", "opponent": "Your opponent's field"}},
   "happened_to": {"text": "What has happened to a card", "items": {"destroyed_battle": "Destroyed by battle", "destroyed_effect": "Destroyed by an effect", "destroyed": "Destroyed", "sent": "Sent to the Graveyard", "special": "Special Summoned", "normal": "Normal Summoned", "tribute": "Tribute Summoned", "flipped": "Flip Summoned", "attacked": "It has attacked", "banished": "Banished", "tributed": "Tributed", "discarded": "Discarded", "equipped": "It has an Equip Card now", "counters": "It has counters now"}},
   "best_of": {"text": "Only the best of the cards that fit", "items": {"high_atk": "The highest ATK", "low_atk": "The lowest ATK", "high_def": "The highest DEF", "low_def": "The lowest DEF", "high_level": "The highest Level", "low_level": "The lowest Level"}},
+  "goes_to": {"text": "Where the cards of a cost go", "items": {"graveyard": "To the Graveyard; from the hand they are discarded", "banished": "Banished", "hand": "To the hand of their owner", "deck": "To the Deck of their owner", "tribute": "Tributed"}},
   "battler": {"text": "Who battles", "items": {"this_card": "The card itself, or the monster this Equip Spell is on", "self": "A monster of yours", "opponent": "A monster of your opponent", "any": "Any monster"}},
   "does": {"text": "What an activation does", "items": {"destroy_monster": "Destroys a monster", "destroy_spell_trap": "Destroys a Spell or Trap", "damage": "Inflicts damage to a player", "damage_you": "Inflicts damage to you", "discard_you": "Makes you discard", "special_summon": "Special Summons", "draw": "Draws cards", "graveyard": "Takes or targets cards in a Graveyard"}},
   "per": {"text": "", "items": {"counters": "The counters on this card", "paid_cards": "The cards that paid the cost", "chosen_cards": "The cards the actions before took", "die": "The result of `luck = { die = N }`", "chain_link": "The number of its link in the chain", "used_cards": "The cards used for the Summon of this card. Only some: `{ used_cards = { race = \"dragon\" } }`"}},
@@ -615,6 +617,10 @@
    {"name": "banish_this_card", "type": "boolean", "text": "Banish this card from the field.", "default": "false"},
    {"name": "return_this_card", "type": "boolean", "text": "Return this card from the field to the hand.", "default": "false"},
    {"name": "up_to", "type": "boolean", "text": "The player pays with 1 card, and can go on up to the number.", "default": "false"},
+   {"name": "move", "type": "integer", "text": "So many cards go from one place to another: with `from`, `to`, `controller` and `which`. For everything the other fields do not say.", "min": 1, "max": 5},
+   {"name": "from", "type": "choice", "text": "For `move`: in one zone, or a list.", "values": "game_zone"},
+   {"name": "to", "type": "choice", "text": "For `move`. `\"tribute\"` is for monsters of the field.", "values": "goes_to", "default": "\"graveyard\""},
+   {"name": "controller", "type": "choice", "text": "For `move`: whose cards.", "values": "side", "default": "\"self\""},
    {"name": "text", "type": "text", "text": "In a list with `\"or\"`, on the first cost of each way to pay: the question of the game."},
    {"name": "which", "type": "table", "table": "game filter", "text": "Which cards can pay."}
   ],
@@ -2464,6 +2470,28 @@
     }
    ],
    "rules": ["Only for `when = \"always\"`. For any monster there is the rule `\"two_tributes\"` too."]
+  },
+  {
+   "name": "Action.comes",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "The card is Special Summoned by its own way.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "to", "type": "choice", "text": "Whose field it comes to.", "values": "player", "default": "\"self\""},
+    {"name": "no_normal_summon", "type": "boolean", "text": "You cannot do it after a Normal Summon or Set, and there is none in the rest of the turn.", "default": "false"},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- Its own way: banish a face-up Spell you control. It comes to your opponent's field.\nreturn Effect.game {\n    when = \"own_summon\",\n    cost = { move = 1, controller = \"self\", from = \"spelltrap\", to = \"banished\", which = { type = \"spell\", face = \"up\" } },\n    actions = {\n        Action.comes { to = \"opponent\" }\n    }\n}"
+    }
+   ],
+   "rules": ["Only for `own_summon`, and alone there."]
   },
   {
    "name": "Action.summon_only_if",

@@ -292,11 +292,14 @@ const TFEditor = (() => {
   }
 
   // ---- how it is Summoned
-  const isSummon = (s) => s.name.startsWith("summon-");
+  /* Its own way is an effect with a cost (own_summon); cards made before can have a file with materials instead. */
+  const isOwnWay = (s) => (TFWriter.parse(s.text) || {}).timing === "own_summon" || /\bwhen\s*=\s*["']own_summon["']/.test(s.text);
+  const isSummon = (s) => s.name.startsWith("summon-") || isOwnWay(s);
   /* Whether a script is one of the engine's three ways, also when it was written by hand. */
-  const isWay = (s, way) => isSummon(s) && new RegExp("\\bSummon\\." + (way === "contact" ? "contact_fusion" : way) + "\\b").test(s.text);
+  const isWay = (s, way) => (way === "special" && isOwnWay(s)) || isSummon(s) && new RegExp("\\bSummon\\." + (way === "contact" ? "contact_fusion" : way) + "\\b").test(s.text);
   function needSummon(way, wanted) {
     const have = scripts.some((s) => isWay(s, way));
+    if (wanted && !have && way === "special") { addScript({ program: 1, timing: "own_summon", cost: { kind: "move", side: "self", from: ["graveyard"], to: "banished", n: 1, filter: { card: "monster" } } }); return; }
     if (wanted && !have) { scripts.push({ key: next++, name: TFWriter.SUMMONS[way].file, text: TFWriter.build(TFWriter.normalizeSummon({ summon: way })) }); }
     if (!wanted) { scripts = scripts.filter((s) => !(isWay(s, way) && TFWriter.parse(s.text))); }       // one written by hand stays, to be removed by hand
   }
@@ -394,9 +397,9 @@ const TFEditor = (() => {
 
   // ---- the moments, by what they are about
   const TIMING_GROUPS = [["You activate it", "ignition quick quick_activation from_hand from_hand_quick from_hand_activation from_graveyard activate ritual"], ["As long as it is there", "always equipped"], ["It is Summoned or goes somewhere", "normal_summon summon flipped to_graveyard leaves_field banished discarded milled drawn added_to_hand returned_to_deck"],
-    ["Something is done to it", "destroyed destroyed_battle destroyed_effect set_destroyed would_be_destroyed targeted negated control_changed position_changed"], ["In battle", "attacks attacked battles battled battle_damage destroys equipped_attacks equipped_battled equipped_battle_damage equipped_destroys"],
-    ["Other cards", "on_attack on_summon on_summon_try on_activation on_destroyed on_sent_to_graveyard on_banished on_returned_to_hand any_summon spell another_destroyed another_sent_to_graveyard another_banished another_returned_to_hand another_returned_to_deck another_attacks other_destroyed"],
-    ["Players and phases", "on_draw on_gain_lp on_damage player_draws player_gains_lp player_damaged draw_phase standby battle_end end_phase"]].map(([name, keys]) => [name, keys.split(" ")]);
+    ["Something is done to it", "destroyed destroyed_battle destroyed_effect set_destroyed would_be_destroyed targeted negated control_changed position_changed"], ["In battle", "attacks attacked battles battled another_battles on_battle battle_damage destroys equipped_attacks equipped_battled equipped_battle_damage equipped_destroys"],
+    ["Other cards", "on_attack on_summon on_summon_try on_activation on_destroyed on_sent_to_graveyard on_banished on_returned_to_hand any_summon spell another_destroyed another_sent_to_graveyard another_banished another_returned_to_hand another_returned_to_deck another_attacks another_position_changed other_destroyed"],
+    ["Players and phases", "on_draw on_gain_lp on_damage player_draws player_gains_lp player_damaged draw_phase standby battle_end end_phase chain_over"]].map(([name, keys]) => [name, keys.split(" ")]);
   const TIMINGS_OF = (c) => { const all = TFWriter.timings(c); return TIMING_GROUPS.flatMap(([name, keys]) => keys.map((k) => all.find((t) => t.key === k)).filter(Boolean).map((t) => [t.key, t.label, name])); };
 
   // ---- one effect: when, a condition, a cost and up to five actions, with the same card filter everywhere (TFWriter.normalizeProgram)
@@ -787,9 +790,14 @@ const TFEditor = (() => {
     const line = make("div", { className: "line" }), rule = TFWriter.COST_KINDS[cost.kind], out = [line];
     line.append(...joinOf(s, cost, path, set), control(s, "What is paid", path + ".kind", kinds, cost.kind, (kind) => set({ ...(cost.join ? { join: cost.join } : {}), kind })));
     if (rule.amount) { line.append(numberField(rule.amount.label, path + ".n", cost.n, rule.amount, (n) => set({ ...cost, n }))); }
+    if (cost.kind === "move") {
+      line.append(control(s, "Whose", path + ".side", Object.entries(TFWriter.SIDES).map(([k, w]) => [k, word(w)]), cost.side, (side) => set({ ...cost, side })),
+        control(s, "Where they go", path + ".to", Object.entries(TFWriter.GOES), cost.to, (to) => set({ ...cost, to })));
+      if (cost.to !== "tribute") { out.push(ticks("From", path + ".from", Object.entries(TFWriter.ZONES).filter(([k]) => k !== cost.to), cost.from, (from) => set({ ...cost, from }))); }
+    }
     if (rule.filter) {
       if (cost.n > 1) { out.push(tick(`As many as the player wants, from 1 to ${cost.n}`, path + ".up_to", Boolean(cost.up_to), (up_to) => set({ ...cost, up_to }))); }
-      out.push(filterBox(s, path + ".filter", "Which cards can pay", cost.filter, cost.kind === "tribute" ? "monster" : "", (filter) => set({ ...cost, filter }), TFWriter.likesOf(program.timing)));
+      out.push(filterBox(s, path + ".filter", "Which cards can pay", cost.filter, cost.kind === "tribute" || (cost.from && cost.from.join() === "monster") ? "monster" : "", (filter) => set({ ...cost, filter }), TFWriter.likesOf(program.timing)));
     }
     return out;
   }
@@ -825,7 +833,8 @@ const TFEditor = (() => {
     if (TFWriter.ROLE_TIMINGS.includes(program.timing)) { whens.append(control(s, "Its part", "role", [["", "It attacks or is attacked"], ...Object.entries(TFWriter.ROLES).filter(([k]) => k !== "direct")], program.role, (role) => put({ role }))); }
     const places = TFWriter.waitsIn(card, program.timing);
     if (places.length) { whens.append(control(s, "Where this card waits for it", "waits", [["", "On the field"], ...places.map((k) => [k, k === "hand" ? "In the hand" : "In the Graveyard"])], program.waits, (waits) => put({ waits }))); }
-    out.push(whens);
+    const comes = program.timing === "own_summon";
+    if (!comes) { out.push(whens); }
     const about_ = TFWriter.WHICH[program.timing], cause = TFWriter.causeOf(program.timing);
     if (about_ !== undefined) { out.push(filterBox(s, "which", about_ ? "Which monster" : "Which card", program.which, about_, (which) => put({ which }), ["self"])); }
     if (aims.length && !attack) { out.push(ticks("Only when it does one of these things. None: whatever it does", "does", Object.entries(TFWriter.EFFECTS).map(([k, w]) => [k, w[0]]), program.does || [], (does) => put({ does }))); }
@@ -847,10 +856,12 @@ const TFEditor = (() => {
     if (chance) {
       section("Luck", clause("luck", () => put({ chance: undefined }), [make("div", { className: "line" }, control(s, "Luck", "chance.kind", Object.entries(TFWriter.CHANCES).filter(([k]) => k !== "none"), chance.kind, (kind) => put({ chance: { kind } })),
         ...(chance.kind === "die" ? [control(s, "It happens on", "chance.min", [1, 2, 3, 4, 5, 6].map((n) => [String(n), n === 1 ? "Any result" : n === 6 ? "6" : n + " or higher"]), chance.min, (min) => put({ chance: { ...chance, min } }))] : []))]));
-    } else if (!passive && !only && !attached) { adds.push(start("Coin or die", ["chance.kind"], () => put({ chance: { kind: "coin" } }))); }
+    } else if (!passive && !only && !attached && !comes) { adds.push(start("Coin or die", ["chance.kind"], () => put({ chance: { kind: "coin" } }))); }
     if (program.limit) { section("How often", clause("limit", () => put({ limit: undefined }), [control(s, "How often", "limit", Object.entries(TFWriter.LIMITS), program.limit, (limit) => put({ limit }))])); }
     else if (!passive) { adds.push(start("Limit for all copies", ["limit"], () => put({ limit: "name" }))); }
     if (adds.length) { out.push(make("div", { className: "actions" }, ...adds)); }
+    if (comes) { out.push(control(s, "It comes to", "do.0.dest", [["", "Your field"], ["opponent", "Your opponent's field"]], program.do[0].dest, (dest) => put({ do: [{ ...program.do[0], dest }] })),
+      tick("You cannot Normal Summon or Set in that turn", "do.0.alone", Boolean(program.do[0].alone), (alone) => put({ do: [{ ...program.do[0], alone }] }))); return out; }
     if (program.do.length > 1 && !passive && !attached) { out.push(tick("The player chooses one of the actions", "one_of", Boolean(program.one_of), (one_of) => put({ one_of }))); }
     program.do.forEach((step, i) => {
       const box = stepBox(s, program, passive, step, i, put);
@@ -933,6 +944,14 @@ const TFEditor = (() => {
       out.push(field("When", e));
       if (recipe.when) { out.push(make("p", { className: "help", textContent: recipe.materials.length ? "The materials are needed too: remove them if the condition is enough." : "It needs no materials." })); }
     }
+    if (special) {
+      out.push(make("button", { type: "button", className: "ghost", textContent: "More kinds of cost: Spells and Traps, discards, life points, the opponent's cards…", onclick: () => {
+        scripts.splice(scripts.indexOf(s), 1);
+        addScript(TFWriter.costsOfSummon(recipe));
+        drawScripts();
+        changed();
+      } }));
+    }
     (recipe.materials || []).forEach((m, i) => {
       const set = (change) => put({ materials: recipe.materials.map((x, k) => (k === i ? { ...x, ...change } : x)) });
       const choose = (part, label, list, chosen, icons) => {
@@ -988,7 +1007,7 @@ const TFEditor = (() => {
   function drawScripts() {
     const draw = (summon) => scripts.map((s, i) => [s, i]).filter(([s]) => isSummon(s) === summon && s !== rulesScript()).map(([s, i], n) => {
       const recipe = s.asCode ? null : TFWriter.parse(s.text), ghost = (textContent, onclick) => make("button", { type: "button", className: "ghost", textContent, onclick });
-      const item = make("li", {}), head = make("div", { className: "script-head" }, make("h4", { textContent: summon ? (recipe ? TFWriter.SUMMONS[recipe.summon].label : "Written by hand") : "Effect " + (n + 1) }));
+      const item = make("li", {}), head = make("div", { className: "script-head" }, make("h4", { textContent: summon ? (recipe ? (recipe.summon ? TFWriter.SUMMONS[recipe.summon].label : "From the " + ($("e-category").value === "fusion" ? "extra deck" : "hand") + ", as a Special Summon") : "Written by hand") : "Effect " + (n + 1) }));
       item.dataset.script = s.key;
       if (recipe) { head.append(ghost("Edit the script", () => { s.asCode = true; drawScripts(); })); }
       else if (TFWriter.parse(s.text)) { head.append(ghost("Back to choices", () => { s.asCode = false; drawScripts(); })); }
@@ -1007,7 +1026,8 @@ const TFEditor = (() => {
         if (s.folded) { return item; }
         item.append(body);
       } else { item.append(head, body); }
-      if (recipe) { body.append(...(summon ? summonForm(s, recipe) : recipeForm(s, recipe))); }
+      if (summon && recipe && !recipe.summon) { body.append(make("p", { className: "sentence", textContent: withNames(TFWriter.describe(TFWriter.upgrade(card, recipe))) })); }
+      if (recipe) { body.append(...(recipe.summon ? summonForm(s, recipe) : recipeForm(s, recipe))); }
       else {
         s.editor = TFLua.create({ value: s.text, label: "Script " + s.name, change: (text) => { s.text = text; changed(); }, names });
         body.append(s.editor.element, make("p", { className: "help" }, s.name + ". Ctrl+Space shows what can go here, the pointer on a word explains it. ", ...(TFWriter.parse(s.text) ? ["Once you change it, it stays code: the choices cannot read it back. "] : []),

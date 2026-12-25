@@ -446,6 +446,11 @@ int duel_summon_run(void)
         if (duel_summon.res_id != 0x1578 && duel_summon.res_id != 0x1A92) {
             any = 0;
         }
+#ifndef __MWERKS__
+        if (duel_summon.f1 && host_way_theirs(duel_summon.uid)) { /* the player's own cards */
+            any = 1;
+        }
+#endif
         q = duel_summon.player ^ any;
         z = duel_pick_monster_zone(q);
         for (k = 0; k < duel_summon.n; k++) {

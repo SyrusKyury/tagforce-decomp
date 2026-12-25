@@ -623,6 +623,31 @@ if (process.argv[3] === "e") {                           // answers, attacks and
   })));
   process.exit(0);
 }
+if (process.argv[3] === "f") {                           // Summons with any cost (F549): the enum O_* of duel_test.c
+  const lua = process.env.CARDS_AS_LUA === "1", sees = (attribute, race, atk, ...list) => ({ head: [1, 0, race, attribute, 4, 0, 0, 0], atk, list });
+  const move = (from, to, filter, more) => ({ kind: "move", side: "self", from: [].concat(from), to, n: 1, filter, ...more });
+  const way = (costs, more = {}, dest, alone) => ({ head: [1, 0, 1, 2, 8, 0, 1, 0], atk: 3000, list: [prog("own_summon", [{ verb: "own_summon", dest, alone }], { cost: costs[0], costs: costs.slice(1), ...more })] });
+  const list = [sees(2, 1, 1000), sees(1, 3, 1500), spell(1, prog("always", [{ verb: "atk", side: "self", pick: "all", n: 100 }])), spell(0, prog("activate", [{ verb: "gain_lp", n: 100 }])),
+    way([move("spell_trap", "banished", { card: "spell", face: "up" })]), way([move("hand", "graveyard", { attribute: "dark" })]), way([move(["monster", "spell_trap"], "hand", {}, { n: 2 })]),
+    way([move("monster", "tribute", {}, { side: "opponent", n: 2 })], {}, "opponent", true), way([{ kind: "life", n: 1000 }, move("graveyard", "banished", { attribute: "dark" }, { join: "or", n: 2 })]),
+    way([move("hand", "graveyard", {}), move("monster", "graveyard", {}, { join: "and" })]), way([move(["hand", "monster"], "banished", { race: "dragon" }, { n: 2 })]),
+    { ...way([{ kind: "life", n: 500 }], { if: { kind: "count", side: "opponent", from: ["monster"], n: 2 }, limit: "name" }) },
+    { ...way([move("monster", "graveyard", { attribute: "light" })]), head: [1, 0, 1, 2, 8, 2, 3, 0] },
+    sees(6, 11, 1000, prog("ignition", [{ verb: "draw", n: 1 }], { cost: move(["monster", "graveyard"], "deck", { race: "dragon" }, { side: "both", n: 2 }) })),
+    { ...way([move("graveyard", "banished", {}, { n: 3, up_to: true })]), },
+  ];
+  list[12].list.push({ summon: "fusion" });
+  list[14].list.push(prog("summon", [{ verb: "gain_lp", n: 100, per: { used: true } }]));
+  fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, atk = 0, def = 1000, list: recipes }, slot) => {
+    const kind = { type: ["", "monster", "spell", "trap"][head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]], abilities: ["effect"] };
+    const write = (r) => { const p = W.normalizeProgram(kind, r); return lua ? W.build(p).replace(/^.*\n/, "") : W.build(p); };
+    const card = { ...cards[0].card, id: "w." + slot, head, atk: atk === "?" ? -1 : atk, def: def === "?" ? -1 : head[0] === 1 ? def : 0, scripts: recipes.map((r, i) => (r.summon ? [W.SUMMONS[r.summon].file, new TextEncoder().encode(W.build(W.normalizeSummon(r)))] : ["effect-" + "abcd"[i] + ".lua", new TextEncoder().encode(write(r))])) };
+    const why = [GC.refusal(card, new Set()), ...GC.effects(card).problems].filter(Boolean);
+    if (why.length) { throw new Error(card.id + ": " + why.join()); }
+    return { ...cards[0], slot, card };
+  })));
+  process.exit(0);
+}
 const LATER = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"only":{'));
 const NEW = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"negate_attack"'));
 const LAST = cards.findIndex((c) => c.card.id === "t.low");

@@ -1415,6 +1415,11 @@ int duel_ai_atk_08824798(void)
             duel_088C77D4(a->player, a->id, 1, 0);
             a->player ^= 1;
         }
+#ifndef __MWERKS__
+        else if (host_way_theirs(a->uid)) { /* the player's own cards */
+            a->player ^= 1;
+        }
+#endif
         duel_cmd(0x2D, a->player | a->zone << 8, a->uid, a->b5 | a->kind << 8);
         switch (a->id) {
         case 0x18B4:

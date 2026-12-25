@@ -296,6 +296,8 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
         return 0;
     if (s[HOST_STEP_EXCEPT] != 0 && verb != HOST_VERB_FORBID)
         return 0;
+    if (when == HOST_WHEN_OWN_SUMMON || verb == HOST_VERB_COMES)
+        return when == HOST_WHEN_OWN_SUMMON && verb == HOST_VERB_COMES && s[HOST_COMES_ALONE] <= 1;
     switch (verb) {                    /* they hold for a player: as long as the card is there, or in this turn */
     case HOST_VERB_DAMAGE_RULE:
         return when != HOST_WHEN_EQUIPPED && s[12] >= HOST_DAMAGE_NONE && s[12] <= HOST_DAMAGE_REFLECT && s[13] <= HOST_BY_EFFECTS;
@@ -447,6 +449,8 @@ static int cost_ok(int kind, int n, int when)
 {
     if (kind < 1 || kind > HOST_COSTS || (n == 0 && kind != HOST_COST_TRIBUTE_SELF && kind != HOST_COST_HALF_LIFE && kind < HOST_COST_BANISH_SELF))
         return 0;
+    if (when == HOST_WHEN_OWN_SUMMON && (kind == HOST_COST_COUNTERS || (kind >= HOST_COST_BANISH_SELF && kind <= HOST_COST_SEND_SELF)))
+        return 0;                      /* it is not on the field */
     return kind != HOST_COST_TRIBUTE_SELF || when == HOST_WHEN_MANUAL || waits(when);
 }
 
@@ -472,7 +476,7 @@ static int clauses_ok(const u8 *g, u32 size, int when)
             return 0;
     }
     for (i = 0; i < g[91]; i++, c += HOST_CLAUSE)
-        if (!cost_ok(c[0], rd16(c + 4), when) || c[8] > 1 || c[9] > 1 || (rd32(c + 12) != 0 && !text_ok(rd32(c + 12), size)) || !filter_ok(c + 16))
+        if (!cost_ok(c[0], rd16(c + 4), when) || (c[0] == HOST_COST_MOVE ? c[1] > HOST_SIDE_BOTH || c[2] > HOST_TO_LAST || c[3] == 0 || c[3] > 127 || (c[2] == HOST_TO_TRIBUTE && c[3] != HOST_ZONE_MONSTER) : (c[1] | c[2] | c[3]) != 0) || c[8] > 1 || c[9] > 1 || (rd32(c + 12) != 0 && !text_ok(rd32(c + 12), size)) || !filter_ok(c + 16))
             return 0;
     return 1;
 }
@@ -484,7 +488,7 @@ static int program_good(const u8 *g, u32 room, u32 size, int spell)
 
     if (when < 1 || when > HOST_WHEN_END || when == HOST_WHEN_LAST + 1 || when == HOST_WHEN_BORROWED || (g[1] & ~(3 | HOST_PROGRAM_NO_LIMIT | HOST_PROGRAM_HAND | HOST_PROGRAM_GRAVE | HOST_PROGRAM_ANSWER)) || n < 1 || n > HOST_PROGRAM_STEPS
         || g[90] > HOST_CLAUSES || g[91] > HOST_CLAUSES || room < (u32)(HOST_PROGRAM_HEAD + n * HOST_PROGRAM_STEP + (g[90] + g[91]) * HOST_CLAUSE)
-        || (g[3] > HOST_COSTS && g[3] != HOST_COST_LIST) || (g[3] == HOST_COST_LIST) != (g[91] != 0) || (g[6] > HOST_IF_CARD && g[6] != HOST_IF_LIST) || (g[6] == HOST_IF_LIST) != (g[90] != 0) || !clauses_ok(g, size, when) || (g[6] == HOST_IF_CARD ? !about_ok(g[7], when, 0) : g[7] > HOST_SIDE_BOTH) || g[64] > HOST_LIMIT_DUEL || (when == HOST_WHEN_INSTEAD ? (g[65] & ~HOST_BY_OTHER) > HOST_BY_EFFECTS : g[65] != HOST_BY_ANY) || !filter_ok(g + 66) || !cause_ok(g + HOST_CAUSE_BLOCK, g[HOST_CAUSE_TO], g + HOST_CAUSE_DOER, g + HOST_CAUSE_USED)
+        || (g[3] >= HOST_COST_MOVE && g[3] != HOST_COST_LIST) || (g[3] == HOST_COST_LIST) != (g[91] != 0) || (g[6] > HOST_IF_CARD && g[6] != HOST_IF_LIST) || (g[6] == HOST_IF_LIST) != (g[90] != 0) || !clauses_ok(g, size, when) || (g[6] == HOST_IF_CARD ? !about_ok(g[7], when, 0) : g[7] > HOST_SIDE_BOTH) || g[64] > HOST_LIMIT_DUEL || (when == HOST_WHEN_INSTEAD ? (g[65] & ~HOST_BY_OTHER) > HOST_BY_EFFECTS : g[65] != HOST_BY_ANY) || !filter_ok(g + 66) || !cause_ok(g + HOST_CAUSE_BLOCK, g[HOST_CAUSE_TO], g + HOST_CAUSE_DOER, g + HOST_CAUSE_USED)
         || g[8] > 1 || g[9] > 127 || g[60] > HOST_SIDE_BOTH || g[61] > 1 || (rd32(g + 56) != 0 && !text_ok(rd32(g + 56), size)) || g[12] > 2 || g[13] > 6 || !filter_ok(g + 16) || !filter_ok(g + 36))
         return 0;
     if ((g[1] & ~1) && when != HOST_WHEN_MANUAL && (!waits(when) || (g[1] & (2 | HOST_PROGRAM_NO_LIMIT))))
@@ -521,6 +525,8 @@ static int program_good(const u8 *g, u32 room, u32 size, int spell)
         if (spell)
             return 0;
     }
+    if (when == HOST_WHEN_OWN_SUMMON && (n != 1 || (g[1] | g[12] | g[61]) != 0))
+        return 0;
     if (when == HOST_WHEN_DRAW_PHASE && (!(g[1] & 1) || g[60] != 0)) /* it is a choice, in his own turn */
         return 0;
     if ((when == HOST_WHEN_ALWAYS || when == HOST_WHEN_EQUIPPED) && (g[3] != HOST_COST_NONE || g[64] != 0))
@@ -1151,6 +1157,16 @@ int host_card_way(int id)
 {
     const u8 *r = record_of(id);
 
+    if (r != 0 && r[59] == HOST_WAY_NONE && r[56] < HOST_CARD_SPELL) {      /* or an effect says it */
+        int i;
+
+        for (i = 0; i < HOST_EFFECTS; i++) {
+            const u8 *g = host_card_program_at(id, i);
+
+            if (g != 0 && g[0] == HOST_WHEN_OWN_SUMMON)
+                return r[56] == HOST_CARD_FUSION ? HOST_WAY_EXTRA : HOST_WAY_HAND;
+        }
+    }
     return r != 0 ? r[59] : HOST_WAY_NONE;
 }
 
