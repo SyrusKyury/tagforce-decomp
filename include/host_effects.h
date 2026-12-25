@@ -752,7 +752,7 @@ static int host_filter(const unsigned char *f, const HostRef *r, unsigned int p,
     int id = c->id;
     int field = r->zone <= 10;
     int up = field && duel.players[r->p & 1].field[r->zone].faceup != 0;
-    int monster = card_is_monster(id);
+    int monster = card_is_monster(id), trap = !monster && r->zone <= 4;      /* a Trap that is a monster now */
     unsigned int n;
     int kinds;
 
@@ -776,11 +776,12 @@ static int host_filter(const unsigned char *f, const HostRef *r, unsigned int p,
     if (f[0] != 0) {
         static const unsigned char of_frame[16] = { 1, 2, 4, 6, 8, 10, 2, 2, 2, 1, 0, 0, 0, 16, 32, 0 };
 
-        kinds = of_frame[card_get_attribute(id) & 15];
+        kinds = of_frame[card_get_attribute(id) & 15] | (trap ? 2 : 0);
         if (!(kinds & f[0])) {
             return 0;
         }
     }
+    monster |= trap;
     if ((f[1] || f[2] || f[4] || (f[5] & 15) || HOST_U16(f + 8) || HOST_U16(f + 10) != 0xFFFF || HOST_U16(f + 12) || HOST_U16(f + 14) != 0xFFFF) && !monster) {
         return 0;
     }
@@ -805,6 +806,10 @@ static int host_filter(const unsigned char *f, const HostRef *r, unsigned int p,
     if (HOST_U16(f + 8) || HOST_U16(f + 10) != 0xFFFF || HOST_U16(f + 12) || HOST_U16(f + 14) != 0xFFFF) {
         int atk = card_get_atk(id), def = card_get_def(id);
 
+        if (trap && host_trap_monster(id) != 0) {
+            atk = HOST_S16(host_trap_monster(id) + 8);
+            def = HOST_U16(host_trap_monster(id) + 14);
+        }
         if (now && up && r->zone <= 4) {
             DuelStats st;
 
@@ -989,6 +994,7 @@ int host_field_attribute(unsigned int p, int z);
 static int host_culprit(DuelAct *a, int when, HostRef *r);
 static int host_about(DuelAct *a, int when, int other, HostRef *r);      /* host_culprit, or with other the other card of the event: include/host_does.h */
 static int host_link_number(DuelAct *a, const unsigned char *g);
+static int host_never_linked(int uid);
 static int host_battle_is(DuelAct *a, unsigned int p, const unsigned char *c, const unsigned char *f);
 static int host_wearer(int uid, HostRef *r);
 static int host_attack_on(void);
@@ -1742,6 +1748,9 @@ static int host_condition_one(DuelAct *a, unsigned int p, const unsigned char *g
         count = host_link_number(a, g);
         break;
     default:
+        if (HOST_WAS(f) == HOST_WAS_LINKED && host_never_linked(a->uid)) {
+            return 0;
+        }
         count = host_collect(a, p, c[1], c[3], f, now, 0);
     }
     return c[2] ? count <= (int)HOST_U16(c + 4) : count >= (int)HOST_U16(c + 4);
@@ -2527,6 +2536,8 @@ static int host_step_ready(DuelAct *a, DuelAct *b, unsigned int p, const unsigne
     case HOST_VERB_DRAW:
     case HOST_VERB_MILL:
         return host_step_changes(a, p, g, s);
+    case HOST_VERB_BECOMES:
+        return a->zone >= 5 && a->zone < 10 && duel_phase_ok2(p) != 0 && duel_count_free_monster_zones(p) != 0;
     case HOST_VERB_ATTACH:
         if (s[4] == HOST_ZONE_MONSTER) {
             break;
@@ -3303,8 +3314,30 @@ static int host_run_step(void)
     return host_run.k + 1;
 }
 
+/* The cards the action that has just run took are linked to this card, if it says so. */
+static void host_run_links(void)
+{
+    const unsigned char *s = host_notes.on && host_notes.g != 0 && host_run.k < host_notes.g[2] ? HOST_STEP(host_notes.g, host_run.k) : 0;
+    HostRef r;
+    int i;
+
+    if (s == 0 || s[HOST_STEP_LINK] == 0 || !host_run.doing || !host_find_uid(host_notes.uid, &r) || r.zone > 10) {
+        return;
+    }
+    if (s[2] == HOST_PICK_CULPRIT || s[2] == HOST_PICK_OTHER) {
+        host_link_add(host_notes.uid, s[2] == HOST_PICK_OTHER ? host_notes.other.uid : host_notes.culprit.uid, s[HOST_STEP_LINK], 0);
+        return;
+    }
+    for (i = 0; i < host_notes.n; i++) {
+        if (host_find_uid(host_notes.chosen[i].uid, &r)) {
+            host_link_add(host_notes.uid, r.uid, s[HOST_STEP_LINK], s[0] == HOST_VERB_BANISH && r.zone != 0xF);
+        }
+    }
+}
+
 static void host_run_next(void)
 {
+    host_run_links();
     host_run.k++;
     host_run.phase = host_run.left = host_run.side = host_run.zone = host_run.ordered = 0;
     host_run.did = host_run.doing;
@@ -4151,6 +4184,12 @@ static int host_effect_do(DuelAct *a, int b)
     switch (verb) {
     case 0:                                        /* a script that chooses no cards here */
     case HOST_VERB_NOTHING:
+        break;
+    case HOST_VERB_BECOMES:
+        if (host_step_ready(a, (DuelAct *)b, p, g, host_run.k) && (int)CARD_UID(duel.players[a->player].field[a->zone].card) == a->uid) {
+            duel_0882619C(p, &duel.players[a->player].field[a->zone].card, 1, s[60] & HOST_STEP_DEFENSE ? 1 : 0, (unsigned int)a->id << 16 | 1);
+            host_run.doing = 1;
+        }
         break;
     case HOST_VERB_PAY:
         if (duel.players[p & 1].lp > HOST_S16(s + 8)) {
@@ -5261,6 +5300,9 @@ int host_perishes(void)
     unsigned int tried = 0;
     int at;
 
+    if (host_link_ends()) {
+        return 1;
+    }
     while ((at = host_perishing(tried)) >= 0) {
         host_acts(0, 0);
         if (duel_088D1438(at >> 4, at & 15, 0, duel.players[at >> 4].field[at & 15].card.id) != 0) {

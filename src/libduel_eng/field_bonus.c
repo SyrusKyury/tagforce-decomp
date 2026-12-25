@@ -291,6 +291,14 @@ void duel_field_base_stats(unsigned int p, int z, DuelStats *st)
     if (duel.players[p & 1].field[z].faceup == 0) {
         return;
     }
+#ifndef __MWERKS__
+    if (duel_field_flag9(p, z) && host_trap_monster(st->id) != 0) { /* the player's own cards: a Trap that is a monster */
+        const unsigned char *s = host_trap_monster(st->id);
+
+        st->batk = s[8] | s[9] << 8;
+        st->bdef = s[14] | s[15] << 8;
+    }
+#endif
     switch (st->id = field_get_card(p, z)) {
     case 0x120E:
         if (duel.players[p & 1].field[z].link != 0) {

@@ -18,6 +18,7 @@ void host_duel_starts(void)
     host_n_deeds = 0;
     host_n_used = host_used_open = 0;
     host_told_phase = host_drawn_turn = 0;
+    host_links_start();
 }
 
 static void host_did_n(int what, unsigned int p, int uid, int n, const HostCause *c)
@@ -118,6 +119,8 @@ static int host_was(const unsigned char *f, const HostRef *r)
     const HostCause *come = &host_comes[uid & (HOST_UIDS - 1)];
 
     switch (was) {
+    case HOST_WAS_LINKED:
+        return host_linked(host_asker.uid, uid);
     case HOST_WAS_EQUIPPED:
         for (i = 0; field && i < 10; i++) {
             if (duel.players[i / 5].field[5 + i % 5].card.id != 0 && duel_slot_e1854(i / 5, 5 + i % 5) == ((r->p & 1) | (unsigned int)r->zone << 8)) {

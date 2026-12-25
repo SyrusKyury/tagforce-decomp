@@ -73,6 +73,12 @@ int duel_field_level(unsigned int p, int z)
                 e = duel.effects[duel.effects[(unsigned short)e].next].next;
                 break;
             case 0x1472:
+#ifndef __MWERKS__
+                if (host_trap_monster(id) != 0) { /* the player's own cards */
+                    lvl = host_trap_monster(id)[13];
+                    break;
+                }
+#endif
                 switch (id) {
                 case 0x1472:
                 case 0x172F:
@@ -208,6 +214,12 @@ unsigned int duel_field_type_ex(unsigned int p, int z, int skip)
                 break;
             case 0x1472:
                 if (best == 0) {
+#ifndef __MWERKS__
+                    if (host_trap_monster(id) != 0) { /* the player's own cards */
+                        type = host_trap_monster(id)[12];
+                        break;
+                    }
+#endif
                     switch (id) {
                     case 0x1472:
                         type = 20;
@@ -326,6 +338,12 @@ int duel_field_kind_ex(unsigned int p, int z, unsigned int *stamp)
                 break;
             case 0x1472:
                 if (best == 0) {
+#ifndef __MWERKS__
+                    if (host_trap_monster(id) != 0) { /* the player's own cards */
+                        kind = host_trap_monster(id)[61];
+                        break;
+                    }
+#endif
                     switch (id) {
                     case 0x1472:
                     case 0x1809:

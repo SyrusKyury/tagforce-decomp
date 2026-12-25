@@ -642,6 +642,26 @@ def editor(page, tmp):
     click("#e-cancel")
 
     click("#new")
+    fill("e-name", "Richiamo")
+    fill("e-type", "trap")
+    fill("e-subtype", "continuous")
+    if not ev("document.querySelectorAll('#e-scripts > li').length"):
+        click("#e-add")
+    for name, value in (("timing", "activate"), ("do.0.verb", "summon"), ("do.0.from.graveyard", "true"), ("do.0.link", "destroy")):
+        choose(0, name, value)
+    page.expect("a monster linked to a Continuous Trap", preview("Ready") and "linked to this card: when it leaves the field, they are destroyed" in sentence(), sentence())
+    click("#e-add")
+    for name, value in (("timing", "always"), ("do.0.verb", "atk"), ("do.0.pick", "all"), ("do.0.filter.was", "linked")):
+        choose(1, name, value)
+    page.expect("and what holds for it", preview("Ready") and "linked to this card" in words(), words())
+    choose(0, "do.0.verb", "become_monster")
+    choose(0, "do.0.def", "2000")
+    page.expect("a Trap Monster", preview("Ready") and "as a monster" in sentence() and "DEF 2000" in sentence(), sentence())
+    page.expect("links have icons", ev(no_icon) == "", ev(no_icon))
+    click("#e-cancel")
+    click("#e-cancel")
+
+    click("#new")
     fill("e-name", "Colosso")
     fill("e-level", "7")
     page.expect("the Tributes of a Normal Summon are explained", "with 2 Tributes (level 7)" in page.text("#e-summon-help"), page.text("#e-summon-help"))
