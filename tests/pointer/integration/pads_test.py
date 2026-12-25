@@ -48,6 +48,8 @@ def play(name, mouse, base, change=None):
     suite["tests"] = [f"../integration/replay/{name}.c", "../integration/replay/rest.c", *(t for t in suite["tests"] if not t.startswith("test_"))]
     suite["flags"] = [*suite.get("flags", []), f"-DREPLAY_MOUSE={mouse}", "-Wno-unused", "-Wno-strict-prototypes", "-Wno-old-style-definition"]
     sources = [run.ROOT / s for s in suite["sources"]]
+    # Extreme (docs/features/F482) took the place of the slowest speed: both versions begin at the second place of that row
+    suite["flags"].append(f"-DANIMATIONS={1 if base else 2}")
     if base:
         sources = [base / s for s in suite["sources"] if s.startswith("src/")] + [s for s in sources if "platform" in s.parts]
         suite["flags"] = [f for f in suite["flags"] if not f.startswith("-Isrc")]

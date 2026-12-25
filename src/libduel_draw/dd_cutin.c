@@ -7,6 +7,10 @@
 
 extern DdCutin dd_cutin;               /* 0x08C546D0 */
 
+#ifndef __MWERKS__
+#include "host_speed.h"
+#endif
+
 /* frames advanced per update by the animation-speed setting */
 int dd_cutin_speed_tab[4] = { 1, 1, 2, 2 };
 
@@ -57,7 +61,11 @@ unsigned int *dd_cutin_draw(unsigned int *list)
     list = ehf_draw(list, e, opts);
     if (c->queued != 0 && c->next.flag > 0)
         req_flag_set(c->next.flag);
+#ifdef __MWERKS__
     if (c->cur.always != 0 || cfg_get_bits_1_3_4() < 2)
+#else
+    if (c->cur.always != 0 || host_speed_level(cfg_get_bits_1_3_4()) < 2)
+#endif
         req_flag_set(c->cur.flag);
     if (c->cur.text_frame > 0 && c->cur.text_frame < opts[0]) {
         text = dd_text(c->cur.text);
@@ -105,6 +113,10 @@ void dd_cutin_update(void)
     cnt = ehf_get_frame_count(e);
     if (dd_cutin_speed() <= 1 || c->looping != 0)
         f = cnt + 1;
+#ifndef __MWERKS__
+    else if (dd_cutin_speed() > 2)
+        f = cnt + dd_cutin_speed();
+#endif
     else
         f = cnt + 2;
     if (f >= ehf_get_data_ptr(e) - 1)
@@ -175,5 +187,9 @@ int dd_cutin_looping(void)
 
 int dd_cutin_speed(void)
 {
+    #ifndef __MWERKS__
+    if (cfg_get_bits_1_3_4() == 0)
+        return 4; /* Extreme, include/host_speed.h */
+#endif
     return dd_cutin_speed_tab[cfg_get_bits_1_3_4()];
 }

@@ -425,5 +425,9 @@ float dd_speed_tab[4] = { 0.5f, 1.0f, 2.0f, 5.0f };
 /* animation speed of the duel option (0..3) */
 float dd_speed_get(void)
 {
+    #ifndef __MWERKS__
+    if (cfg_get_bits_1_3_4() == 0)
+        return 10.0f; /* Extreme, include/host_speed.h */
+#endif
     return dd_speed_tab[cfg_get_bits_1_3_4()];
 }

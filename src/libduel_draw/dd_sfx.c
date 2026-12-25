@@ -88,6 +88,10 @@ float dd_anim_speed(void)
 {
     float speed[4] = { 0.5f, 1.0f, 2.0f, 3.0f };
 
+    #ifndef __MWERKS__
+    if (cfg_get_bits_1_3_4() == 0)
+        return 6.0f; /* Extreme, include/host_speed.h */
+#endif
     return speed[cfg_get_bits_1_3_4()];
 }
 
@@ -95,5 +99,9 @@ int dd_anim_step(void)
 {
     int step[4] = { 1, 1, 2, 2 };
 
+    #ifndef __MWERKS__
+    if (cfg_get_bits_1_3_4() == 0)
+        return 4; /* Extreme, include/host_speed.h */
+#endif
     return step[cfg_get_bits_1_3_4()];
 }
