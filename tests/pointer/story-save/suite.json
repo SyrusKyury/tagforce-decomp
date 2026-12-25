@@ -1,0 +1,48 @@
+{
+  "game": true,
+  "sources": [
+    "src/libstory/s_mode.c",
+    "src/libstory/s_story.c"
+  ],
+  "tests": [
+    "test_story_save.c"
+  ],
+  "flags": [
+    "-Wno-unused-parameter"
+  ],
+  "quiet": [
+    "sys_frame_wait"
+  ],
+  "mutants": [
+    {
+      "name": "a loaded game starts on the map",
+      "file": "src/libstory/s_story.c",
+      "replace": "    st_req_set_exit(0);\n    if (msd_open",
+      "with": "    st_req_set_exit(9);\n    if (msd_open"
+    },
+    {
+      "name": "saves while the field is loaded",
+      "file": "src/libstory/s_story.c",
+      "replace": "    st_mod_switch(0, 0);\n    st_req_set_exit(0);",
+      "with": "    st_req_set_exit(0);"
+    },
+    {
+      "name": "a save that cannot open stops the story",
+      "file": "src/libstory/s_story.c",
+      "replace": "== 0) {\n        story_ctx.state = 4;\n        return;",
+      "with": "== 0) {\n        return;"
+    },
+    {
+      "name": "waits only for a good save",
+      "file": "src/libstory/s_story.c",
+      "replace": "    if (msd_update() != 1) {",
+      "with": "    if (msd_update() == 2) {"
+    },
+    {
+      "name": "the day changes too",
+      "file": "src/libstory/s_mode.c",
+      "replace": "        c->state = HOST_STORY_SAVE;",
+      "with": "        st_fld_setup(7, 0);\n        c->state = HOST_STORY_SAVE;"
+    }
+  ]
+}

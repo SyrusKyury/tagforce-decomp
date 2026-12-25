@@ -6,6 +6,7 @@
 #include "libfield.h"
 #ifndef __MWERKS__
 #include "host_pointer.h"
+#include "host_menu.h"
 #include "host_speed.h"
 #define PDA_PARTS HOST_ZONE('p', 'd', 'a')
 /* a row (page, mail or option), a month and a day cell have their number added */
@@ -794,8 +795,18 @@ void fpda_options_menu(void)
 }
 
 /* YES/NO window of the save prompt, centered */
+#ifdef __MWERKS__
 void fpda_save_menu(void)
 {
+#else
+void fpda_save_menu(void)
+{
+    fpda_ask(table_get_entry(fld_gim_get(5), 100));
+}
+
+void fpda_ask(unsigned short *text)
+{
+#endif
     MenuWidget *w = &field_pda->menu;
     MenuItemDef *d = &w->def;
 
@@ -814,7 +825,11 @@ void fpda_save_menu(void)
     d->pad_b = 0;
     d->font_size = 12;
     d->text_color = 0xFF000000;
+#ifdef __MWERKS__
     d->text = table_get_entry(fld_gim_get(5), 100);
+#else
+    d->text = text;
+#endif
     d->open_anim = 2;
     d->close_anim = 2;
     w->heap = field_pda->heap;

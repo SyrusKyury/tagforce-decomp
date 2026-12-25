@@ -720,6 +720,38 @@ static void tips(void)
     }
 }
 
+/* What the menu says becomes the reason that ends the walk (docs/features/F489). */
+int menu_says, hud, menu_gone;
+int fcal_update(void) { return menu_says; }
+int fld_hud_hidden(void) { return 1; }
+void fld_hud_show(void) { hud++; }
+void fcal_free(void) { menu_gone++; }
+
+static void menu(void)
+{
+    static const int reason[][3] = { { 3, 8, 1 }, { 4, 9, 1 }, { 5, 20, 0 }, { 6, 23, 1 }, { 7, 11, 0 } };
+    int i;
+
+    test_case("menu: each result ends the walk with its reason");
+    for (i = 0; i < 5; i++) {
+        host_pointer_post_leave();
+        field_scene.saving = 1;
+        field_scene.x88 = 12;
+        menu_says = 0;
+        frame(0);
+        EQUAL(field_scene.x88, 12);
+        menu_says = reason[i][0];
+        hud = menu_gone = 0;
+        frame(0);
+        CHECK(field_scene.x88 == 23 && field_scene.bg == reason[i][1] && field_scene.xa8 == reason[i][2]);
+        EQUAL(menu_gone, menu_says == 7);
+        EQUAL(hud, menu_says == 7);
+        frame(0);
+        EQUAL(field_scene.saving, 0);
+    }
+    field_scene.xa8 = 0;
+}
+
 void suite(void)
 {
     places();
@@ -729,4 +761,5 @@ void suite(void)
     events_and_exits();
     pda();
     tips();
+    menu();
 }
