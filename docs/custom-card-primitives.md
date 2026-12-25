@@ -78,6 +78,12 @@ that do the same.
 | P64 | Where an event came from, at the moment and later ("if this card was Special Summoned by the effect of X"): which card, whose or this very one, why, from where, to where, which kind of Summon, with which monsters | `GetReasonEffect`, `GetReasonCard`, `GetMaterial` | `include/host_causes.h`, `host_cause_fits`; the record in `include/host_history.h` has the cause of each thing | done |
 | P65 | When it is added or returned to the hand, returned to the Deck, taken by the other player, its battle position changes, it is negated; when another card returns to the hand or the Deck. The cause of draws, damage, life points and flips | `EVENT_TO_HAND`, `EVENT_TO_DECK`, `EVENT_CONTROL_CHANGED`, `EVENT_CHANGE_POS`, `EVENT_CHAIN_NEGATED` | `host_tell_self`, `host_turned`, `host_link_negated` | done |
 | P66 | An Equip Spell: who can have it, condition, cost and more actions at the activation; a monster of the Graveyard that comes back with it; moments of the card and of its monster; its monster as what an action takes, also after the card has left; control as long as it is there | `aux.AddEquipProcedure`, `EFFECT_SET_CONTROL`, `Card.GetEquipTarget`, `GetPreviousEquipTarget` | `HOST_VERB_ATTACH`, `host_wearer`, `host_post_equips`, `duel_field_controller` as for `0x1322` | done |
+| P67 | Before and after the damage of a battle, with the other monster, as attacker or target | `EVENT_BATTLE_START`, `EVENT_DAMAGE_STEP_END`, `Card.GetBattleTarget` | `host_battle_begins`, `host_battled` in the damage step | done |
+| P68 | ATK, DEF, rules and damage only while the damage is calculated, depending on the other monster. Its ATK is the one before such changes | `EFFECT_UPDATE_ATTACK` with `PHASE_DAMAGE_CAL` | `host_calculated`, `host_foe_fits` | done |
+| P69 | The battle damage of one monster: none, half, double, for the other player | `EFFECT_CHANGE_BATTLE_DAMAGE`, `EFFECT_REFLECT_BATTLE_DAMAGE` | `host_monster_damage` in the battle calculation | done |
+| P70 | A cost to attack: life points or a Tribute | `EFFECT_ATTACK_COST` | as `0x11CD` and `0x128F`: `host_attack_cost` | done |
+| P71 | An attack gets another target, or becomes direct | `Duel.ChangeAttackTarget` | commands `0x19` and `0x1A` | done |
+| P72 | The effects of monsters it destroys by battle are negated | `EFFECT_DISABLE` on the destroyed card | the mark of `0x14B6` | done |
 
 ## Scripts written by hand (P22)
 
@@ -100,7 +106,7 @@ the Lua of the game, and one of them is refused: `Effect.replacement`. The limit
 These are in EDOPro and not here. They need rules this game does not have, or were left out on purpose.
 
 - Synchro, Xyz, Pendulum and Link Summons, their materials and zones: the game is from 2006.
-- Changing the damage calculation, redirecting an attack to another monster, more than two attacks on the same monster.
+- Changing ATK and DEF while the damage is calculated by an effect that is activated then; more than two attacks on the same monster.
 - Copying the name or the effects of another card.
 - Extra turns.
 - Gemini monsters: the game has none.

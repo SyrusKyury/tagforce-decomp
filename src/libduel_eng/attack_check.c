@@ -244,6 +244,16 @@ int duel_attack_check(unsigned int p, int z, int arg)
                 break;
             }
         }
+#ifndef __MWERKS__
+        {
+            int tribute;
+
+            bonus += host_attack_cost(p, z, &tribute); /* the player's own cards */
+            if (tribute && duel_count_tributable_except(p, (unsigned short)((unsigned char)p | (unsigned char)z << 8)) == 0) {
+                return 0;
+            }
+        }
+#endif
         if (((int)(imm & 2) > 0 || (unsigned int)duel.players[p & 1].n_d >= (unsigned int)duel_find_effect_card(q, 0x131D, -1)) &&
             bonus + duel_effect_applies(0x1320, p, imm) * 500 < duel.players[p & 1].lp) {
             goto ok;

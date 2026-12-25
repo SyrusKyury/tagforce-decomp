@@ -262,7 +262,11 @@ int duel_08837020(void)
     }
     if (duel_atk_direct != 0) {
         if (!duel_can_direct_attack(duel_special.player[0], duel_atk_zone) &&
-            !duel_direct_attack_kind(duel_special.player[0], duel_atk_zone, 1)) {
+            !duel_direct_attack_kind(duel_special.player[0], duel_atk_zone, 1)
+#ifndef __MWERKS__
+            && !host_attack_is_direct() /* the player's own cards */
+#endif
+            ) {
             bad = 1;
         }
     } else if (!duel_can_attack_target(duel_special.player[0], duel_atk_zone, duel_atk_tp, duel_atk_tz, 0)) {

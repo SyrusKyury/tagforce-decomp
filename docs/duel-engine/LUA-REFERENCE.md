@@ -18,10 +18,11 @@ Effect.game { ... } -> Effect
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `when` | one of the values | **required** | When it works.<br>`"normal_summon"`: when it is Normal Summoned.<br>`"summon"`: when it is Summoned in any way.<br>`"flipped"`: when it is flipped face-up.<br>`"attacks"`: when it declares an attack.<br>`"destroyed_battle"`: when it is destroyed by battle.<br>`"to_graveyard"`: when it is sent to the Graveyard.<br>`"standby"`: in each of your Standby Phases.<br>`"ignition"`: once per turn, in your Main Phase.<br>`"quick"`: once per turn, in either player's turn.<br>`"always"`: as long as it is face-up.<br>`"discarded"`: when it is discarded from the hand.<br>`"milled"`: when it is sent from the Deck to the Graveyard.<br>`"destroyed"`: when it is destroyed, by battle or by an effect.<br>`"destroyed_effect"`: when it is destroyed by a card effect.<br>`"end_phase"`: in the End Phase.<br>`"leaves_field"`: when it leaves the field.<br>`"banished"`: when it is banished.<br>`"battle_damage"`: when it inflicts battle damage to the opponent.<br>`"destroys"`: when it destroys a monster by battle.<br>`"any_summon"`: when another monster is Summoned.<br>`"spell"`: when a Spell resolves.<br>`"targeted"`: when a card effect targets it.<br>`"would_be_destroyed"`: it is not destroyed, and this happens instead. Only when it can happen, once per turn.<br>`"another_would_be_destroyed"`: the same for another monster, the one `which` describes.<br>`"another_destroyed"`: when another card is destroyed. `turn`: whose card.<br>`"another_sent_to_graveyard"`: when another card is sent to the Graveyard.<br>`"another_banished"`: when another card is banished.<br>`"another_returned_to_hand"`: when another card returns to the hand.<br>`"another_returned_to_deck"`: when another card returns to the Deck.<br>`"added_to_hand"`: when it is added or returned to the hand, not drawn.<br>`"returned_to_deck"`: when it is returned to the Deck.<br>`"control_changed"`: when the other player takes control of it.<br>`"position_changed"`: when its battle position changes.<br>`"negated"`: when its effect or activation is negated.<br>`"another_attacks"`: when another monster attacks.<br>`"player_draws"`: when a player draws. `turn`: which player.<br>`"player_gains_lp"`: when a player gains life points.<br>`"player_damaged"`: when a player takes damage.<br>`"attacked"`: when it is the target of an attack.<br>`"drawn"`: when it is drawn.<br>`"from_hand"`: once per turn, in your Main Phase, from your hand.<br>`"from_hand_quick"`: once per turn, in either player's turn, from your hand.<br>`"from_graveyard"`: once per turn, in your Main Phase, from your Graveyard.<br>`"activate"`: you activate it: a Spell or Trap.<br>`"equipped"`: to the monster it is equipped to.<br>`"equipped_attacks"`: when the monster this Equip Spell is on declares an attack.<br>`"equipped_battle_damage"`: when the monster this Equip Spell is on inflicts battle damage to the opponent.<br>`"equipped_destroys"`: when the monster this Equip Spell is on destroys a monster by battle.<br>`"on_attack"`: when your opponent attacks.<br>`"on_summon"`: when your opponent Summons.<br>`"on_activation"`: when your opponent activates a card.<br>`"on_summon_try"`: when the opponent would Summon a monster.<br>`"ritual"`: a Ritual Spell is activated. |
+| `when` | one of the values | **required** | When it works.<br>`"normal_summon"`: when it is Normal Summoned.<br>`"summon"`: when it is Summoned in any way.<br>`"flipped"`: when it is flipped face-up.<br>`"attacks"`: when it declares an attack.<br>`"destroyed_battle"`: when it is destroyed by battle.<br>`"to_graveyard"`: when it is sent to the Graveyard.<br>`"standby"`: in each of your Standby Phases.<br>`"ignition"`: once per turn, in your Main Phase.<br>`"quick"`: once per turn, in either player's turn.<br>`"always"`: as long as it is face-up.<br>`"discarded"`: when it is discarded from the hand.<br>`"milled"`: when it is sent from the Deck to the Graveyard.<br>`"destroyed"`: when it is destroyed, by battle or by an effect.<br>`"destroyed_effect"`: when it is destroyed by a card effect.<br>`"end_phase"`: in the End Phase.<br>`"leaves_field"`: when it leaves the field.<br>`"banished"`: when it is banished.<br>`"battle_damage"`: when it inflicts battle damage to the opponent.<br>`"destroys"`: when it destroys a monster by battle.<br>`"any_summon"`: when another monster is Summoned.<br>`"spell"`: when a Spell resolves.<br>`"targeted"`: when a card effect targets it.<br>`"would_be_destroyed"`: it is not destroyed, and this happens instead. Only when it can happen, once per turn.<br>`"another_would_be_destroyed"`: the same for another monster, the one `which` describes.<br>`"another_destroyed"`: when another card is destroyed. `turn`: whose card.<br>`"another_sent_to_graveyard"`: when another card is sent to the Graveyard.<br>`"another_banished"`: when another card is banished.<br>`"another_returned_to_hand"`: when another card returns to the hand.<br>`"another_returned_to_deck"`: when another card returns to the Deck.<br>`"added_to_hand"`: when it is added or returned to the hand, not drawn.<br>`"returned_to_deck"`: when it is returned to the Deck.<br>`"control_changed"`: when the other player takes control of it.<br>`"position_changed"`: when its battle position changes.<br>`"negated"`: when its effect or activation is negated.<br>`"another_attacks"`: when another monster attacks.<br>`"player_draws"`: when a player draws. `turn`: which player.<br>`"player_gains_lp"`: when a player gains life points.<br>`"player_damaged"`: when a player takes damage.<br>`"attacked"`: when it is the target of an attack.<br>`"battles"`: when it battles a monster, before the damage is calculated. `role`: only when it attacks, or is attacked.<br>`"battled"`: when it has battled a monster, after the damage. It can be in the Graveyard by then. `role` as above.<br>`"equipped_battled"`: when the monster this Equip Spell is on has battled a monster, after the damage. `role` as above.<br>`"drawn"`: when it is drawn.<br>`"from_hand"`: once per turn, in your Main Phase, from your hand.<br>`"from_hand_quick"`: once per turn, in either player's turn, from your hand.<br>`"from_graveyard"`: once per turn, in your Main Phase, from your Graveyard.<br>`"activate"`: you activate it: a Spell or Trap.<br>`"equipped"`: to the monster it is equipped to.<br>`"equipped_attacks"`: when the monster this Equip Spell is on declares an attack.<br>`"equipped_battle_damage"`: when the monster this Equip Spell is on inflicts battle damage to the opponent.<br>`"equipped_destroys"`: when the monster this Equip Spell is on destroys a monster by battle.<br>`"on_attack"`: when your opponent attacks.<br>`"on_summon"`: when your opponent Summons.<br>`"on_activation"`: when your opponent activates a card.<br>`"on_summon_try"`: when the opponent would Summon a monster.<br>`"ritual"`: a Ritual Spell is activated. |
 | `actions` | list of Action | **required** | 1 to 5 of `Action`, in this order. |
 | `from` | one of the values |  | The card waits there, not on the field. For `any_summon`, `spell`, what happens to another card, and `player_...`. `"graveyard"`.<br>`"hand"`: only monsters. |
 | `turn` | one of the values | `"self"` | Whose Standby or End Phase, Summon or Spell; whose monster would be destroyed.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
+| `role` | one of the values |  | For `battles`, `battled` and `equipped_battled`: only in this part.<br>`"attacker"`: it attacks.<br>`"target"`: it is attacked. |
 | `optional` | boolean | `false` | The player may refuse. For what happens by itself, such as `"summon"`. |
 | `condition` | table |  | One condition, or a list of up to 5: all of them have to be true, and `"or"` between two begins another group that is enough by itself. |
 | `cost` | table |  | One cost, or a list of up to 5: all of them are paid, and `"or"` between two begins another way to pay, which the player can choose. |
@@ -34,7 +35,7 @@ Effect.game { ... } -> Effect
 | `cause` | table |  | Where the event comes from. Which fields there are depends on `when`: `how` and `used` are for Summons, `to` for a card that leaves the field. |
 
 - The original game carries it out, also in the card editor's test duels; the new engine checks it and skips it.
-- `always` and `equipped` have only `Action.atk`, `Action.def`, `Action.rules`, `Action.change_damage`, `Action.more_normal_summons`, `Action.hand_limit`, `Action.draw_more`, `Action.banish_instead`, `Action.immune`, `Action.negate_effects`, `Action.level`, `Action.attribute`, `Action.race` and `Action.forbid`, without cost and luck.
+- `always` and `equipped` have only `Action.atk`, `Action.def`, `Action.rules`, `Action.change_damage`, `Action.more_normal_summons`, `Action.hand_limit`, `Action.draw_more`, `Action.banish_instead`, `Action.immune`, `Action.negate_effects`, `Action.level`, `Action.attribute`, `Action.race`, `Action.change_battle_damage`, `Action.attack_cost` and `Action.forbid`, without cost and luck.
 - Once per turn for the effects by hand.
 - In a filter `archetype`, `named` and `token` must be written as text, not put together.
 
@@ -434,7 +435,7 @@ What `condition` takes.
 | `zone` | one of the values |  | For `compare = "cards"`: in one zone, or a list. `"monster"`, `"spelltrap"`, `"hand"`, `"deck"`, `"graveyard"`, `"banished"`.<br>`"extra"`: the Extra Deck. |
 | `phase` | one of the values |  | It is this phase: one, or a list.<br>`"draw"`: draw Phase.<br>`"standby"`: standby Phase.<br>`"main_1"`: main Phase 1.<br>`"battle"`: battle Phase.<br>`"main_2"`: main Phase 2.<br>`"end"`: end Phase. |
 | `turn` | one of the values | `"any"` | For `phase`: of whose turn. `"opponent"`.<br>`"self"`: the player of this card.<br>`"any"`: both. |
-| `card` | one of the values |  | Asks about this card, with `is` or `is_not`: `this_card`, `event_card` or `equipped_monster`.<br>`"this_card"`: the card itself.<br>`"chosen_cards"`: the cards chosen by an action before.<br>`"event_card"`: the attacking monster, the Summoned one, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this card is equipped to. For `when = "equipped"` and the other moments of an Equip Spell on the field. |
+| `card` | one of the values |  | Asks about this card, with `is` or `is_not`: `this_card`, `event_card` or `equipped_monster`.<br>`"this_card"`: the card itself.<br>`"chosen_cards"`: the cards chosen by an action before.<br>`"event_card"`: the attacking monster, the Summoned one, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this card is equipped to. For `when = "equipped"` and the other moments of an Equip Spell on the field.<br>`"battling_monster"`: the monster it battles: the action holds only while that damage is calculated. For `Action.atk`, `def`, `rules` and `change_battle_damage` with `when = "always"` or `"equipped"`, only in `only_if`. |
 | `is` | table |  | The card fits this filter. |
 | `is_not` | table |  | The card does not fit this filter. |
 | `cards` | table |  | Counts these cards. |
@@ -488,9 +489,10 @@ What `only_if` takes. Exactly one of `is` and `is_not`.
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `card` | one of the values | **required** | Which card. Of `chosen_cards` all have to fit.<br>`"this_card"`: the card itself.<br>`"chosen_cards"`: the cards chosen by an action before.<br>`"event_card"`: the attacking monster, the Summoned one, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this card is equipped to. For `when = "equipped"` and the other moments of an Equip Spell on the field. |
+| `card` | one of the values | **required** | Which card. Of `chosen_cards` all have to fit.<br>`"this_card"`: the card itself.<br>`"chosen_cards"`: the cards chosen by an action before.<br>`"event_card"`: the attacking monster, the Summoned one, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this card is equipped to. For `when = "equipped"` and the other moments of an Equip Spell on the field.<br>`"battling_monster"`: the monster it battles: the action holds only while that damage is calculated. For `Action.atk`, `def`, `rules` and `change_battle_damage` with `when = "always"` or `"equipped"`, only in `only_if`. |
 | `is` | table |  | It fits this filter. |
 | `is_not` | table |  | It does not fit this filter. |
+| `role` | one of the values |  | For `battling_monster`: only when the monster of the action has this part.<br>`"attacker"`: it attacks.<br>`"target"`: it is attacked.<br>`"direct"`: it attacks the player: there is no other monster. |
 
 ### Luck
 
@@ -1067,7 +1069,7 @@ Action.rules { ... } -> Action
 | Field | Type | Default | |
 |---|---|---|---|
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
-| `rules` | one of the values | **required** | One rule, or a list. `"cannot_attack"`, `"cannot_change_position"`, `"not_destroyed_by_battle"`, `"not_destroyed_by_effects"`, `"unaffected_by_spells"`, `"unaffected_by_traps"`.<br>`"not_targeted"`: by effects of the opponent. A `pick` still reaches it.<br>`"direct_attack"`: it can attack past monsters.<br>`"two_attacks"`: in each Battle Phase.<br>`"piercing"`: damage through a monster in Defense Position.<br>`"no_battle_damage"`: you take none from its battles.<br>`"not_tributed_for_summon"`: for the Tribute Summon of another monster.<br>`"not_tributed"`: neither for a Tribute Summon, nor for a Ritual Summon, nor as a cost. An effect that costs this card cannot be used.<br>`"not_banished"`: from the field.<br>`"cannot_change_control"`: in the game itself: in this engine nothing changes control yet.<br>`"not_destroyed_by_battle_once"`: the first time in each turn. In the original game only.<br>`"not_destroyed_by_effects_once"`: the first time in each turn. In the original game only.<br>`"not_destroyed_once"`: the first time in each turn, by a battle or an effect. In the original game only.<br>`"counter_instead"`: as long as it has counters. In the original game only.<br>`"not_attacked"`: when all your monsters have it the opponent attacks directly. In the original game only.<br>`"attacked_first"`: monsters the opponent's attacks have to go to. In the original game only.<br>`"two_tributes"`: for the Tribute Summon of any monster. In the original game only.<br>`"attacks_all"`: every monster of the opponent once in each Battle Phase. In the original game only.<br>`"attacks_in_defense"`: with its ATK. In the original game only.<br>`"must_attack"`: the Battle Phase does not end while it can. In the original game only.<br>`"unaffected_by_monsters"`: by the effects of other monsters that are activated. In the original game only.<br>`"unaffected_by_opponent"`: by the effects of the opponent's cards. In the original game only.<br>`"banished_when_leaves"`: instead of going to the Graveyard, the hand or the Deck. In the original game only. |
+| `rules` | one of the values | **required** | One rule, or a list. `"cannot_attack"`, `"cannot_change_position"`, `"not_destroyed_by_battle"`, `"not_destroyed_by_effects"`, `"unaffected_by_spells"`, `"unaffected_by_traps"`.<br>`"not_targeted"`: by effects of the opponent. A `pick` still reaches it.<br>`"direct_attack"`: it can attack past monsters.<br>`"two_attacks"`: in each Battle Phase.<br>`"piercing"`: damage through a monster in Defense Position.<br>`"no_battle_damage"`: you take none from its battles.<br>`"not_tributed_for_summon"`: for the Tribute Summon of another monster.<br>`"not_tributed"`: neither for a Tribute Summon, nor for a Ritual Summon, nor as a cost. An effect that costs this card cannot be used.<br>`"not_banished"`: from the field.<br>`"cannot_change_control"`: in the game itself: in this engine nothing changes control yet.<br>`"not_destroyed_by_battle_once"`: the first time in each turn. In the original game only.<br>`"not_destroyed_by_effects_once"`: the first time in each turn. In the original game only.<br>`"not_destroyed_once"`: the first time in each turn, by a battle or an effect. In the original game only.<br>`"counter_instead"`: as long as it has counters. In the original game only.<br>`"not_attacked"`: when all your monsters have it the opponent attacks directly. In the original game only.<br>`"attacked_first"`: monsters the opponent's attacks have to go to. In the original game only.<br>`"two_tributes"`: for the Tribute Summon of any monster. In the original game only.<br>`"attacks_all"`: every monster of the opponent once in each Battle Phase. In the original game only.<br>`"attacks_in_defense"`: with its ATK. In the original game only.<br>`"must_attack"`: the Battle Phase does not end while it can. In the original game only.<br>`"unaffected_by_monsters"`: by the effects of other monsters that are activated. In the original game only.<br>`"unaffected_by_opponent"`: by the effects of the opponent's cards. In the original game only.<br>`"banished_when_leaves"`: instead of going to the Graveyard, the hand or the Deck. In the original game only.<br>`"negates_destroyed"`: the effects of the monsters it destroys by battle are negated. In the original game only. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
@@ -1741,6 +1743,119 @@ return Effect.game {
 }
 ```
 
+### `Action.change_battle_damage`
+
+Changes the battle damage of a monster.
+
+```text
+Action.change_battle_damage { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `change` | one of the values | **required** | What becomes of it.<br>`"none"`: there is none.<br>`"half"`: half of it, rounded up.<br>`"double"`: twice as much.<br>`"reflect"`: the other player takes it. |
+| `whose` | one of the values | `"inflicts"` | Which damage.<br>`"inflicts"`: what the monster inflicts.<br>`"takes"`: what its controller takes from its battles. |
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+- With `when = "always"` or `"equipped"`.
+
+```lua
+-- As long as it is face-up: the opponent takes the battle damage you would take from the battles of this card.
+return Effect.game {
+    when = "always",
+    actions = {
+        Action.change_battle_damage { cards = "this_card", whose = "takes", change = "reflect" }
+    }
+}
+```
+
+### `Action.attack_cost`
+
+The controller of a monster has to pay to attack with it.
+
+```text
+Action.attack_cost { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `amount` | integer, 1 to 10000 | `500` | Life points. |
+| `tribute` | boolean | `false` | Another monster is Tributed instead of paying life points. |
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+- With `when = "always"` or `"equipped"`.
+- Who cannot pay cannot attack with it. More of them add up; one monster is Tributed at most.
+
+```lua
+-- As long as it is face-up: to attack with this card you have to pay 1000 LP.
+return Effect.game {
+    when = "always",
+    actions = {
+        Action.attack_cost { cards = "this_card", amount = 1000 }
+    }
+}
+```
+
+### `Action.change_attack_target`
+
+The attack goes on against another monster of the same player.
+
+```text
+Action.change_attack_target { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+- For `on_attack`, `another_attacks` and `attacked`.
+
+```lua
+-- When another monster attacks: it attacks 1 of your monsters of your choice instead.
+return Effect.game {
+    when = "another_attacks",
+    turn = "opponent",
+    actions = {
+        Action.change_attack_target { cards = { controller = "self", zone = "monster", choose = 1 } }
+    }
+}
+```
+
+### `Action.make_attack_direct`
+
+The attack becomes a direct attack.
+
+```text
+Action.make_attack_direct { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+- For `on_attack`, `another_attacks` and `attacked`.
+
+```lua
+-- When it is attacked: the attack becomes a direct attack.
+return Effect.game {
+    when = "attacked",
+    actions = {
+        Action.make_attack_direct {}
+    }
+}
+```
+
 ### `Action.immune`
 
 Cards are unaffected by the effects of some cards.
@@ -2318,7 +2433,7 @@ Status.rule(name) -> Status
 
 | Argument | Type | Default | |
 |---|---|---|---|
-| `name` | one of the values | **required** | Which rule. `"cannot_attack"`, `"cannot_change_position"`, `"not_destroyed_by_battle"`, `"not_destroyed_by_effects"`, `"unaffected_by_spells"`, `"unaffected_by_traps"`.<br>`"not_targeted"`: by effects of the opponent. A `pick` still reaches it.<br>`"direct_attack"`: it can attack past monsters.<br>`"two_attacks"`: in each Battle Phase.<br>`"piercing"`: damage through a monster in Defense Position.<br>`"no_battle_damage"`: you take none from its battles.<br>`"not_tributed_for_summon"`: for the Tribute Summon of another monster.<br>`"not_tributed"`: neither for a Tribute Summon, nor for a Ritual Summon, nor as a cost. An effect that costs this card cannot be used.<br>`"not_banished"`: from the field.<br>`"cannot_change_control"`: in the game itself: in this engine nothing changes control yet.<br>`"not_destroyed_by_battle_once"`: the first time in each turn. In the original game only.<br>`"not_destroyed_by_effects_once"`: the first time in each turn. In the original game only.<br>`"not_destroyed_once"`: the first time in each turn, by a battle or an effect. In the original game only.<br>`"counter_instead"`: as long as it has counters. In the original game only.<br>`"not_attacked"`: when all your monsters have it the opponent attacks directly. In the original game only.<br>`"attacked_first"`: monsters the opponent's attacks have to go to. In the original game only.<br>`"two_tributes"`: for the Tribute Summon of any monster. In the original game only.<br>`"attacks_all"`: every monster of the opponent once in each Battle Phase. In the original game only.<br>`"attacks_in_defense"`: with its ATK. In the original game only.<br>`"must_attack"`: the Battle Phase does not end while it can. In the original game only.<br>`"unaffected_by_monsters"`: by the effects of other monsters that are activated. In the original game only.<br>`"unaffected_by_opponent"`: by the effects of the opponent's cards. In the original game only.<br>`"banished_when_leaves"`: instead of going to the Graveyard, the hand or the Deck. In the original game only. |
+| `name` | one of the values | **required** | Which rule. `"cannot_attack"`, `"cannot_change_position"`, `"not_destroyed_by_battle"`, `"not_destroyed_by_effects"`, `"unaffected_by_spells"`, `"unaffected_by_traps"`.<br>`"not_targeted"`: by effects of the opponent. A `pick` still reaches it.<br>`"direct_attack"`: it can attack past monsters.<br>`"two_attacks"`: in each Battle Phase.<br>`"piercing"`: damage through a monster in Defense Position.<br>`"no_battle_damage"`: you take none from its battles.<br>`"not_tributed_for_summon"`: for the Tribute Summon of another monster.<br>`"not_tributed"`: neither for a Tribute Summon, nor for a Ritual Summon, nor as a cost. An effect that costs this card cannot be used.<br>`"not_banished"`: from the field.<br>`"cannot_change_control"`: in the game itself: in this engine nothing changes control yet.<br>`"not_destroyed_by_battle_once"`: the first time in each turn. In the original game only.<br>`"not_destroyed_by_effects_once"`: the first time in each turn. In the original game only.<br>`"not_destroyed_once"`: the first time in each turn, by a battle or an effect. In the original game only.<br>`"counter_instead"`: as long as it has counters. In the original game only.<br>`"not_attacked"`: when all your monsters have it the opponent attacks directly. In the original game only.<br>`"attacked_first"`: monsters the opponent's attacks have to go to. In the original game only.<br>`"two_tributes"`: for the Tribute Summon of any monster. In the original game only.<br>`"attacks_all"`: every monster of the opponent once in each Battle Phase. In the original game only.<br>`"attacks_in_defense"`: with its ATK. In the original game only.<br>`"must_attack"`: the Battle Phase does not end while it can. In the original game only.<br>`"unaffected_by_monsters"`: by the effects of other monsters that are activated. In the original game only.<br>`"unaffected_by_opponent"`: by the effects of the opponent's cards. In the original game only.<br>`"banished_when_leaves"`: instead of going to the Graveyard, the hand or the Deck. In the original game only.<br>`"negates_destroyed"`: the effects of the monsters it destroys by battle are negated. In the original game only. |
 
 - Only in `Effect.continuous`.
 

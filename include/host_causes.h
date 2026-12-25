@@ -452,6 +452,8 @@ static int host_culprit(DuelAct *a, int when, HostRef *r)
     case HOST_WHEN_OTHER_BANISHED:
     case HOST_WHEN_OTHER_ATTACKS:
     case HOST_WHEN_ATTACKED:
+    case HOST_WHEN_BATTLES:
+    case HOST_WHEN_BATTLED:
     case HOST_WHEN_OTHER_TO_HAND:
     case HOST_WHEN_OTHER_TO_DECK:
         uid = a->idx & 0x1FF;
@@ -605,6 +607,8 @@ static int host_cause_ok(DuelAct *a, DuelAct *b, unsigned int p, const unsigned 
     case HOST_WHEN_WATCH_SUMMON:
         return host_event_from(a, p, g, &host_comes[a->x.s_uid]) && host_uid_fits(a, a->x.s_uid, g + 66, p);
     case HOST_WHEN_ATTACKED:
+    case HOST_WHEN_BATTLES:
+    case HOST_WHEN_BATTLED:
         return host_uid_fits(a, a->idx & 0x1FF, g + 66, p);
     case HOST_WHEN_THEY_ACTIVATE:
         return b == 0 || host_uid_fits(a, b->uid, g + 66, p);

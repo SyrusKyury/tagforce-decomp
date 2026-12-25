@@ -185,6 +185,11 @@ int duel_08839360(unsigned int p)
                 break;
             }
         }
+#ifndef __MWERKS__
+        if (duel_atk_w24 == 0) {
+            host_battle_begins(p);
+        }
+#endif
         duel_w_08919610++;
         return 0;
     case 2: /* flip the face-down target */
@@ -209,6 +214,9 @@ int duel_08839360(unsigned int p)
         duel_w_08919610++;
         return 0;
     case 3: /* damage calculation: cards of the attacker, then of the target */
+#ifndef __MWERKS__
+        host_calculated(1);
+#endif
         duel_088480D0(0);
         if (SLOT_ACTIVE(ATK_SLOT(p, duel_atk_zone))) {
             int id;
@@ -1318,6 +1326,9 @@ int duel_0883D798(unsigned int p)
                 break;
             }
         }
+#ifndef __MWERKS__
+        host_battled(p); /* the player's own cards */
+#endif
         if (duel_slot_effect_kind(tp, duel_atk_tz, 0x18CD, 4) != 0) {
             duel_088D1438(tp, duel_atk_tz, 1, 0x18CD);
         }

@@ -352,7 +352,7 @@ def editor(page, tmp):
         click(f"[data-rule={rule}]")
     page.expect("rules are checkboxes and one script", preview("Ready") and "effect" in toml() and not ev("!!document.querySelector('#e-scripts li')"), toml() + page.text("#e-preview"))
     actions = "[...document.querySelectorAll('[data-part=\\\"do.0.verb\\\"] option')].map(o => o.value).join()"
-    page.expect("an effect that holds has only what can hold", (click("#e-add"), choose(0, "timing", "always"), ev(actions))[2] == "banish_instead,atk,def,level,attribute,race,rule,immune,damage_rule,draw_more,hand_limit,disable,forbid,more_summons", ev(actions))
+    page.expect("an effect that holds has only what can hold", (click("#e-add"), choose(0, "timing", "always"), ev(actions))[2] == "banish_instead,atk,def,battle_damage,attack_cost,level,attribute,race,rule,immune,damage_rule,draw_more,hand_limit,disable,forbid,more_summons", ev(actions))
 
     def set_part(name, value):
         choose(0, name, value)
@@ -517,6 +517,34 @@ def editor(page, tmp):
     set_part("timing", "equipped")
     set_part("do.0.verb", "control")
     page.expect("control as long as the monster has it", preview("Ready") and "take control of the equipped monster" in sentence(), sentence())
+    click("#e-cancel")
+    click("#e-cancel")
+
+    click("#new")
+    fill("e-name", "Duellante")
+    click("#e-add")
+    for name, value in (("timing", "battled"), ("role", "attacker"), ("which.race.dragon", "true"), ("do.0.verb", "go"), ("do.0.to", "banish"), ("do.0.pick", "culprit")):
+        set_part(name, value)
+    no_icon = "[...document.querySelectorAll('#e-form option')].filter(o => !/^-?\\d+$/.test(o.value) && !(o.querySelector('.ico') || {style: {}}).style.backgroundImage).map(o => (o.closest('select').dataset.part || '') + '=' + o.value).join(' ')"
+    page.expect("the part in a battle has icons", ev(no_icon) == "", ev(no_icon))
+    page.expect("after a battle, with the monster it has battled", preview("Ready") and all(w in sentence() for w in ("has battled a Dragon Monster", "(it attacks)", "banish that monster")), sentence() + page.text("#e-preview"))
+    for name, value in (("timing", "always"), ("do.0.verb", "atk"), ("do.0.n", "1000"), ("do.0.only", "foe"), ("do.0.only.role", "attacker"), ("do.0.only.filter.like.card", "each"), ("do.0.only.filter.like.atk", "higher")):
+        set_part(name, value)
+    page.expect("ATK for one battle: icons", ev(no_icon) == "", ev(no_icon))
+    page.expect("ATK for one battle", preview("Ready") and all(w in sentence() for w in ("it attacks a Monster with a higher ATK", "during damage calculation only", "gains 1000 ATK")), sentence())
+    page.shot("editor-battle.png", 1280, 3000)
+    for name, value in (("do.0.only", ""), ("do.0.verb", "battle_damage"), ("do.0.whose", "takes"), ("do.0.change", "reflect")):
+        set_part(name, value)
+    page.expect("its battle damage: icons", ev(no_icon) == "", ev(no_icon))
+    page.expect("its battle damage", preview("Ready") and "is taken by the other player instead" in sentence(), sentence())
+    for name, value in (("do.0.verb", "attack_cost"), ("do.0.pay", "tribute")):
+        set_part(name, value)
+    page.expect("a cost to attack: icons", ev(no_icon) == "", ev(no_icon))
+    page.expect("a cost to attack", preview("Ready") and "has to Tribute another monster" in sentence() and not ev("!!document.querySelector('[data-part=\"do.0.n\"]')"), sentence())
+    for name, value in (("timing", "attacked"), ("do.0.verb", "retarget")):
+        set_part(name, value)
+    page.expect("another target for an attack: icons", ev(no_icon) == "", ev(no_icon))
+    page.expect("another target for an attack", preview("Ready") and "the attack goes on against 1" in sentence(), sentence())
     click("#e-cancel")
     click("#e-cancel")
 

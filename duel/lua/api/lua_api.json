@@ -152,7 +152,8 @@
     "must_attack": "The Battle Phase does not end while it can. In the original game only",
     "unaffected_by_monsters": "By the effects of other monsters that are activated. In the original game only",
     "unaffected_by_opponent": "By the effects of the opponent's cards. In the original game only",
-    "banished_when_leaves": "Instead of going to the Graveyard, the hand or the Deck. In the original game only"
+    "banished_when_leaves": "Instead of going to the Graveyard, the hand or the Deck. In the original game only",
+    "negates_destroyed": "The effects of the monsters it destroys by battle are negated. In the original game only"
    }
   },
   "material_zone": {"text": "Where a material comes from", "items": {"hand": "", "monster": "Your field", "graveyard": ""}},
@@ -205,6 +206,9 @@
     "player_gains_lp": "When a player gains life points",
     "player_damaged": "When a player takes damage",
     "attacked": "When it is the target of an attack",
+    "battles": "When it battles a monster, before the damage is calculated. `role`: only when it attacks, or is attacked",
+    "battled": "When it has battled a monster, after the damage. It can be in the Graveyard by then. `role` as above",
+    "equipped_battled": "When the monster this Equip Spell is on has battled a monster, after the damage. `role` as above",
     "drawn": "When it is drawn",
     "from_hand": "Once per turn, in your Main Phase, from your hand",
     "from_hand_quick": "Once per turn, in either player's turn, from your hand",
@@ -238,7 +242,8 @@
     "this_card": "The card itself",
     "chosen_cards": "The cards chosen by an action before",
     "event_card": "The attacking monster, the Summoned one, the other card something happened to; for what happened to this card: the card that did it",
-    "equipped_monster": "The monster this card is equipped to. For `when = \"equipped\"` and the other moments of an Equip Spell on the field"
+    "equipped_monster": "The monster this card is equipped to. For `when = \"equipped\"` and the other moments of an Equip Spell on the field",
+    "battling_monster": "The monster it battles: the action holds only while that damage is calculated. For `Action.atk`, `def`, `rules` and `change_battle_damage` with `when = \"always\"` or `\"equipped\"`, only in `only_if`"
    }
   },
   "limit": {
@@ -312,7 +317,10 @@
   "turn_phase": {"text": "Phases of a turn", "items": {"draw": "Draw Phase", "standby": "Standby Phase", "main_1": "Main Phase 1", "battle": "Battle Phase", "main_2": "Main Phase 2", "end": "End Phase"}},
   "compared": {"text": "What is compared", "items": {"cards": "", "life_points": ""}},
   "comparison": {"text": "You against your opponent", "items": {"more": "", "fewer": "", "equal": ""}},
-  "compared_with": {"text": "The other card", "items": {"this_card": "The card itself", "event_card": "The card the effect is about, where its moment has one", "chosen_cards": "The cards the action before chose: one of them has to fit", "paid_cards": "The cards that paid the cost: one of them has to fit"}},
+  "whose_damage": {"text": "Which battle damage", "items": {"inflicts": "What the monster inflicts", "takes": "What its controller takes from its battles"}},
+  "battle_role": {"text": "A part in a battle", "items": {"attacker": "It attacks", "target": "It is attacked"}},
+  "foe_role": {"text": "A part in a battle", "items": {"attacker": "It attacks", "target": "It is attacked", "direct": "It attacks the player: there is no other monster"}},
+  "compared_with": {"text": "The other card", "items": {"changed_monster": "For the filter of `battling_monster`: the monster this action is for", "this_card": "The card itself", "event_card": "The card the effect is about, where its moment has one", "chosen_cards": "The cards the action before chose: one of them has to fit", "paid_cards": "The cards that paid the cost: one of them has to fit"}},
   "names_card": {"text": "Which one names the other", "items": {"in_its_text": "The other card names it", "names_it": "It names the other card", "either": "One of the two names the other"}},
   "stat_against": {"text": "Its number against that of the other card", "items": {"higher": "", "lower": "", "equal": ""}},
   "shared": {"text": "What both have", "items": {"race": "The same type", "attribute": "", "name": "", "archetype": "One archetype in common"}},
@@ -439,7 +447,8 @@
   "game about": [
    {"name": "card", "type": "choice", "text": "Which card. Of `chosen_cards` all have to fit.", "values": "about", "required": true},
    {"name": "is", "type": "table", "table": "game filter", "text": "It fits this filter."},
-   {"name": "is_not", "type": "table", "table": "game filter", "text": "It does not fit this filter."}
+   {"name": "is_not", "type": "table", "table": "game filter", "text": "It does not fit this filter."},
+   {"name": "role", "type": "choice", "values": "foe_role", "text": "For `battling_monster`: only when the monster of the action has this part."}
   ],
   "game per": [
    {"name": "controller", "type": "choice", "text": "Whose cards.", "values": "side", "default": "\"any\""},
@@ -532,6 +541,7 @@
     {"name": "actions", "type": "list of Action", "required": true, "text": "1 to 5 of `Action`, in this order."},
     {"name": "from", "type": "choice", "values": "waits_in", "text": "The card waits there, not on the field. For `any_summon`, `spell`, what happens to another card, and `player_...`."},
     {"name": "turn", "type": "choice", "text": "Whose Standby or End Phase, Summon or Spell; whose monster would be destroyed.", "values": "player", "default": "\"self\""},
+    {"name": "role", "type": "choice", "values": "battle_role", "text": "For `battles`, `battled` and `equipped_battled`: only in this part."},
     {"name": "optional", "type": "boolean", "text": "The player may refuse. For what happens by itself, such as `\"summon\"`.", "default": "false"},
     {"name": "condition", "type": "table", "text": "One condition, or a list of up to 5: all of them have to be true, and `\"or\"` between two begins another group that is enough by itself.", "table": "game condition"},
     {"name": "cost", "type": "table", "text": "One cost, or a list of up to 5: all of them are paid, and `\"or\"` between two begins another way to pay, which the player can choose.", "table": "game cost"},
@@ -546,7 +556,7 @@
    "details": ["It can do more than the effects with `resolve`, which are written for both engines, and has no functions: what it says is all it does."],
    "rules": [
     "The original game carries it out, also in the card editor's test duels; the new engine checks it and skips it.",
-    "`always` and `equipped` have only `Action.atk`, `Action.def`, `Action.rules`, `Action.change_damage`, `Action.more_normal_summons`, `Action.hand_limit`, `Action.draw_more`, `Action.banish_instead`, `Action.immune`, `Action.negate_effects`, `Action.level`, `Action.attribute`, `Action.race` and `Action.forbid`, without cost and luck.",
+    "`always` and `equipped` have only `Action.atk`, `Action.def`, `Action.rules`, `Action.change_damage`, `Action.more_normal_summons`, `Action.hand_limit`, `Action.draw_more`, `Action.banish_instead`, `Action.immune`, `Action.negate_effects`, `Action.level`, `Action.attribute`, `Action.race`, `Action.change_battle_damage`, `Action.attack_cost` and `Action.forbid`, without cost and luck.",
     "Once per turn for the effects by hand.",
     "In a filter `archetype`, `named` and `token` must be written as text, not put together."
    ],
@@ -2089,6 +2099,93 @@
     }
    ],
    "rules": ["For an Equip Spell with `when = \"activate\"`, as the first action. Without such an effect it can be equipped to any face-up monster.", "When there is no monster for it any more, the card goes to the Graveyard and the next actions do not happen."]
+  },
+  {
+   "name": "Action.change_battle_damage",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "Changes the battle damage of a monster.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "required": true, "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."},
+    {"name": "change", "type": "choice", "values": "damage_change", "required": true, "text": "What becomes of it."},
+    {"name": "whose", "type": "choice", "values": "whose_damage", "default": "\"inflicts\"", "text": "Which damage."},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- As long as it is face-up: the opponent takes the battle damage you would take from the battles of this card.\nreturn Effect.game {\n    when = \"always\",\n    actions = {\n        Action.change_battle_damage { cards = \"this_card\", whose = \"takes\", change = \"reflect\" }\n    }\n}"
+    }
+   ],
+   "rules": ["With `when = \"always\"` or `\"equipped\"`."]
+  },
+  {
+   "name": "Action.attack_cost",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "The controller of a monster has to pay to attack with it.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "required": true, "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."},
+    {"name": "amount", "type": "integer", "min": 1, "max": 10000, "default": "500", "text": "Life points."},
+    {"name": "tribute", "type": "boolean", "default": "false", "text": "Another monster is Tributed instead of paying life points."},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- As long as it is face-up: to attack with this card you have to pay 1000 LP.\nreturn Effect.game {\n    when = \"always\",\n    actions = {\n        Action.attack_cost { cards = \"this_card\", amount = 1000 }\n    }\n}"
+    }
+   ],
+   "rules": ["With `when = \"always\"` or `\"equipped\"`.", "Who cannot pay cannot attack with it. More of them add up; one monster is Tributed at most."]
+  },
+  {
+   "name": "Action.change_attack_target",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "The attack goes on against another monster of the same player.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "required": true, "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- When another monster attacks: it attacks 1 of your monsters of your choice instead.\nreturn Effect.game {\n    when = \"another_attacks\",\n    turn = \"opponent\",\n    actions = {\n        Action.change_attack_target { cards = { controller = \"self\", zone = \"monster\", choose = 1 } }\n    }\n}"
+    }
+   ],
+   "rules": ["For `on_attack`, `another_attacks` and `attacked`."]
+  },
+  {
+   "name": "Action.make_attack_direct",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "The attack becomes a direct attack.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- When it is attacked: the attack becomes a direct attack.\nreturn Effect.game {\n    when = \"attacked\",\n    actions = {\n        Action.make_attack_direct {}\n    }\n}"
+    }
+   ],
+   "rules": ["For `on_attack`, `another_attacks` and `attacked`."]
   },
   {
    "name": "Action.immune",

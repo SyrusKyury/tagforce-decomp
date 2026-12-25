@@ -882,6 +882,14 @@ void duel_088482F8(int show, int check)
         }
         duel_battle_atk_after(A, D, p, &ATK_ZONE, tp, &ATK_TZ, show, check);
         duel_battle_keep(A, p, &ATK_ZONE, tp, show, check, a_neg, 0);
+#ifndef __MWERKS__
+        if (p != tp && host_slot_rule(p, ATK_ZONE, HOST_RULE_NEGATES_DESTROYED)) { /* the player's own cards */
+            D->w34 = 1;
+        }
+        if (p != tp && host_slot_rule(tp, ATK_TZ, HOST_RULE_NEGATES_DESTROYED)) {
+            A->w34 = 1;
+        }
+#endif
         if (duel_slot_e5a48(tp, ATK_TZ)) {
             if (duel_slot_effect_with(p, ATK_ZONE, 0x15FF, 1)) {
                 D->w34 = 1;
@@ -960,7 +968,12 @@ void duel_088482F8(int show, int check)
 
         r = &DAMAGE[i];
         if (r->w0 != 0) {
+            int own = r->b[0] == p ? ATK_ZONE : ATK_DIRECT ? -1 : ATK_TZ, given = 0;
+
+            r->w0 = host_monster_damage(r->a[0], r->a[1], 0, r->w0, &given);
+            r->w0 = host_monster_damage(r->b[0], own, 1, r->w0, &given);
             r->w0 = host_damage(r->b[0], r->w0, 1, &back);
+            back |= given;
         }
         if (back) {
             if (show && r->w0 != 0) {

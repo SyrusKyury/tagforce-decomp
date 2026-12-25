@@ -213,7 +213,8 @@ typedef struct EffectPlan {
 #define EFFECT_PASSIVE_UNAFFECTED_BY_MONSTERS (1u << 25)
 #define EFFECT_PASSIVE_UNAFFECTED_BY_OPPONENT (1u << 26)
 #define EFFECT_PASSIVE_BANISHED_WHEN_LEAVES (1u << 27)
-#define EFFECT_PASSIVE_ALL ((1u << 28) - 1u)
+#define EFFECT_PASSIVE_NEGATES_DESTROYED (1u << 28)   /* only the original game carries it out */
+#define EFFECT_PASSIVE_ALL ((1u << 29) - 1u)
 
 typedef enum EffectAuraScope {
     EFFECT_AURA_SELF = 1,

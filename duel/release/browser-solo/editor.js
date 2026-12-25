@@ -393,7 +393,7 @@ const TFEditor = (() => {
 
   // ---- the moments, by what they are about
   const TIMING_GROUPS = [["You activate it", "ignition quick from_hand from_hand_quick from_graveyard activate ritual"], ["As long as it is there", "always equipped"], ["It is Summoned or goes somewhere", "normal_summon summon flipped to_graveyard leaves_field banished discarded milled drawn added_to_hand returned_to_deck"],
-    ["Something is done to it", "destroyed destroyed_battle destroyed_effect would_be_destroyed targeted negated control_changed position_changed"], ["In battle", "attacks attacked battle_damage destroys equipped_attacks equipped_battle_damage equipped_destroys"],
+    ["Something is done to it", "destroyed destroyed_battle destroyed_effect would_be_destroyed targeted negated control_changed position_changed"], ["In battle", "attacks attacked battles battled battle_damage destroys equipped_attacks equipped_battled equipped_battle_damage equipped_destroys"],
     ["Other cards", "on_attack on_summon on_summon_try on_activation any_summon spell another_destroyed another_sent_to_graveyard another_banished another_returned_to_hand another_returned_to_deck another_attacks other_destroyed"],
     ["Players and phases", "player_draws player_gains_lp player_damaged standby end_phase"]].map(([name, keys]) => [name, keys.split(" ")]);
   const TIMINGS_OF = (c) => { const all = TFWriter.timings(c); return TIMING_GROUPS.flatMap(([name, keys]) => keys.map((k) => all.find((t) => t.key === k)).filter(Boolean).map((t) => [t.key, t.label, name])); };
@@ -566,7 +566,7 @@ const TFEditor = (() => {
         add(numberField(rule.label, path + ".n", step.n, rule, (n) => set({ n })));
       }
     }
-    if (v.amount && !step.mode && !step.of) { add(numberField(v.amount.label, path + ".n", step.n, v.amount, (n) => set({ n }))); }
+    if (v.amount && !step.mode && !step.of && !step.pay) { add(numberField(v.amount.label, path + ".n", step.n, v.amount, (n) => set({ n }))); }
     if (step.mode === "set" && !step.of) { add(numberField("New value", path + ".n", step.n, step.verb === "level" ? { low: 1, high: 12 } : { low: 0, high: 10000, step: 100 }, (n) => set({ n }))); }
     if (step.verb === "token") {
       const known = host.tokens ? host.tokens() : [], all = step.token && !known.some(([id]) => id === step.token) ? [[step.token, step.token], ...known] : known;
@@ -593,7 +593,7 @@ const TFEditor = (() => {
       if (step.from[0] === "graveyard") { add(control(s, "Position", path + ".position", [["", "As the player chooses"], ["defense", "Face-up Defense"]], step.position, (position) => set({ position }))); }
     }
     if (listed && !united) {
-      if (step.pick !== "all" && step.verb !== "move") {
+      if (step.pick !== "all" && step.verb !== "move" && step.verb !== "retarget") {
         const most = step.pick === "choose" ? ["2", "3", "4", "5"].map((n) => ["-" + n, "Up to " + n]) : [];
         add(control(s, "How many", path + ".count", [...["1", "2", "3", "4", "5"].map((n) => [n, n]), ...most], (step.up_to ? "-" : "") + step.count, (n) => set({ count: String(Math.abs(n)), up_to: n < 0 })));
       }
@@ -603,6 +603,11 @@ const TFEditor = (() => {
       add(control(s, "Which damage", path + ".damage", [["", "All damage"], ...Object.entries(TFWriter.DAMAGE_KINDS)], step.damage, (damage) => set({ damage })));
       add(control(s, "How", path + ".change", Object.entries(TFWriter.DAMAGE_CHANGES), step.change, (change) => set({ change })));
     }
+    if (step.verb === "battle_damage") {
+      add(control(s, "Which damage", path + ".whose", Object.entries(TFWriter.WHOSE_DAMAGE), step.whose || "inflicts", (whose) => set({ whose })), "s6");
+      add(control(s, "How", path + ".change", Object.entries(TFWriter.DAMAGE_CHANGES), step.change, (change) => set({ change })));
+    }
+    if (step.verb === "attack_cost") { add(control(s, "What is paid", path + ".pay", Object.entries(TFWriter.PAYS), step.pay || "life", (pay) => set({ pay, n: undefined }))); }
     const lasts = TFWriter.lasts(program.timing, step.verb);
     if (lasts.length) {
       add(control(s, "How long", path + ".until", lasts.map((k) => [k, k === "field" ? "While it stays on the field" : k ? "In the next turn too" : "Until the end of the turn"]), step.until, (until) => set({ until })), "s6");
@@ -641,13 +646,15 @@ const TFEditor = (() => {
       box.append(filterBox(s, path + ".filter", "Which", step.filter, monsters ? "monster" : "", (filter) => set({ filter }),
         likes));
     }
-    const about = TFWriter.aboutCards(card, program.timing, before), words = { chosen: "The chosen card", self: "This card", culprit: TFWriter.culpritName(program.timing), each: "The equipped monster" };
+    const about = TFWriter.aboutCards(card, program.timing, before, step.verb), words = { foe: "The monster it battles", chosen: "The chosen card", self: "This card", culprit: TFWriter.culpritName(program.timing), each: "The equipped monster" };
     if (about.length + i > 0 && !["ritual", "nothing", "union", "attach"].includes(step.verb)) {
       const did = i > 0 && !passive && !program.one_of, now = step.only ? (step.only.not ? "!" : "") + step.only.card : step.if_did ? "did" : "";
-      const only = (value) => set({ if_did: value === "did", only: !value || value === "did" ? undefined : { card: value.replace("!", ""), not: value[0] === "!", filter: step.only && step.only.filter } });
+      const only = (value) => set({ if_did: value === "did", only: !value || value === "did" ? undefined : { role: step.only && step.only.role, card: value.replace("!", ""), not: value[0] === "!", filter: step.only && step.only.filter } });
       extras.unshift({ key: "only", label: "Only if…", parts: ["only"], on: Boolean(now), wide: true, clear: () => only(""), start: () => only(did ? "did" : about[0]), draw: () => [
         control(s, "Only if", path + ".only", [["", "Always"], ...(did ? [["did", "The action before did something"]] : []), ...about.flatMap((k) => [[k, words[k] + " is…"], ["!" + k, words[k] + " is not…"]])], now, only),
-        ...(step.only ? [filterBox(s, path + ".only.filter", words[step.only.card] + (step.only.not ? " is not" : " is"), step.only.filter, step.only.card === "chosen" ? "" : "monster", (filter) => set({ only: { ...step.only, filter } }), likes.filter((k) => k !== step.only.card))] : [])] });
+        ...(step.only && step.only.card === "foe" ? [control(s, "Its part in the battle", path + ".only.role", [["", "It attacks or is attacked"], ...Object.entries(TFWriter.ROLES)], step.only.role, (role) => set({ only: { ...step.only, role } })),
+          make("p", { className: "muted", textContent: "It holds only while the damage of that battle is calculated." })] : []),
+        ...(step.only && step.only.role !== "direct" ? [filterBox(s, path + ".only.filter", words[step.only.card] + (step.only.not ? " is not" : " is"), step.only.filter, step.only.card === "chosen" ? "" : "monster", (filter) => set({ only: { ...step.only, filter } }), step.only.card === "foe" ? ["each", ...likes] : likes.filter((k) => k !== step.only.card))] : [])] });
     }
     if (step.against) {
       const against = (change) => set({ against: { ...step.against, ...change } });
@@ -768,6 +775,7 @@ const TFEditor = (() => {
     const when_ = control(s, "When", "timing", TIMINGS_OF(card), program.timing, (timing) => put({ timing, ...equipping(timing) })), turns = TFWriter.TURNS[program.timing], whens = make("div", { className: "line" }, when_);
     if (program.timing === "would_be_destroyed" || program.timing === "other_destroyed") { whens.append(control(s, "How", "by", [["", "In battle or by an effect"], ...Object.entries(TFWriter.INSTEAD_BY)], program.by, (by) => put({ by }))); }
     if (turns) { whens.append(control(s, "Whose", "turn", [["", turns[0]], ["opponent", turns[1]], ["both", turns[2]]], program.turn, (turn) => put({ turn }))); }
+    if (TFWriter.ROLE_TIMINGS.includes(program.timing)) { whens.append(control(s, "Its part", "role", [["", "It attacks or is attacked"], ...Object.entries(TFWriter.ROLES).filter(([k]) => k !== "direct")], program.role, (role) => put({ role }))); }
     const places = TFWriter.waitsIn(card, program.timing);
     if (places.length) { whens.append(control(s, "Where this card waits for it", "waits", [["", "On the field"], ...places.map((k) => [k, k === "hand" ? "In the hand" : "In the Graveyard"])], program.waits, (waits) => put({ waits }))); }
     out.push(whens);
