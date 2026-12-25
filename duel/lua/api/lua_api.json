@@ -245,6 +245,7 @@
     "this_card": "The card itself",
     "event_card": "The attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it",
     "equipped_monster": "The monster this Equip Spell is on, or was on until it left the field",
+    "used_cards": "The cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`",
     "chosen_cards": "The cards the last action before that chose cards has taken"
    }
   },
@@ -276,6 +277,7 @@
     "chosen_cards": "The cards chosen by an action before, together",
     "event_card": "The attacking monster, the Summoned one, the other card something happened to; for what happened to this card: the card that did it",
     "paid_cards": "The cards that paid the cost, together, as they were",
+    "used_cards": "The cards used for the Summon of this card, together, as they were",
     "self": "You, for life_points",
     "opponent": "Your opponent, for life_points"
    }
@@ -325,9 +327,10 @@
   "summon_position": {"text": "", "items": {"defense": "Face-up Defense Position", "face_down": "Face-down Defense Position"}},
   "stays": {"text": "", "items": {"next_turn": "Until the end of the next turn", "while_on_field": "As long as the monster is on the field"}},
   "stays_on_field": {"text": "", "items": {"while_on_field": "As long as the monster is on the field"}},
+  "summons": {"text": "Kinds of Summon", "items": {"normal_summon": "Normal Summon, or Set", "special_summon": "Special Summon"}},
   "next_turn": {"text": "", "items": {"next_turn": "Also in the next turn"}},
   "to_opponent": {"text": "", "items": {"self": "Your field", "opponent": "Your opponent's field"}},
-  "per": {"text": "", "items": {"counters": "The counters on this card", "paid_cards": "The cards that paid the cost", "chosen_cards": "The cards the actions before took", "die": "The result of `luck = { die = N }`"}},
+  "per": {"text": "", "items": {"counters": "The counters on this card", "paid_cards": "The cards that paid the cost", "chosen_cards": "The cards the actions before took", "die": "The result of `luck = { die = N }`", "used_cards": "The cards used for the Summon of this card. Only some: `{ used_cards = { race = \"dragon\" } }`"}},
   "deed": {"text": "What has happened. The last five are done by a player and count points", "items": {"attacked": "Attacked", "was_attacked": "Was attacked", "destroyed_monster": "Destroyed a monster by battle", "battle_damage": "Inflicted battle damage", "normal_summoned": "Was Normal Summoned", "flip_summoned": "Was Flip Summoned", "special_summoned": "Was Special Summoned", "activated": "Was activated, or its effect", "targeted": "Was targeted", "was_destroyed": "Was destroyed", "sent_to_graveyard": "Was sent to the Graveyard", "was_banished": "Was banished", "discarded": "Was discarded", "tributed": "Was Tributed", "left_field": "Left the field", "returned_to_hand": "Returned to the hand", "drawn": "Was drawn", "returned_to_deck": "Returned to the Deck", "control_changed": "Was taken by the other player", "position_changed": "Changed its battle position", "negated": "Was negated", "gained_lp": "Gained life points", "took_damage": "Took damage", "took_battle_damage": "Took battle damage", "took_effect_damage": "Took effect damage", "paid_lp": "Paid life points"}},
   "deed_who": {"text": "Who did it", "items": {"this_card": "The card itself", "self": "Your cards, or you", "opponent": "The cards of your opponent, or your opponent", "any": "Any"}},
   "deed_when": {"text": "During which time", "items": {"this_turn": "", "last_turn": "", "duel": "Since the duel began", "since_summoned": "Since this card came to the field. Only for `this_card`"}},
@@ -426,7 +429,8 @@
    {"name": "of", "type": "choice", "text": "Whose number.", "values": "amount_of", "required": true},
    {"name": "stat", "type": "choice", "text": "Which number. With `when = \"always\"` or `\"equipped\"` only `original_atk`, `original_def`, `level` and `life_points`.", "values": "stat", "required": true},
    {"name": "percent", "type": "integer", "text": "How much of it: 50 is half, 200 is double. Negative to take.", "min": -1000, "max": 1000, "default": "100"},
-   {"name": "times", "type": "integer", "text": "Only for `level`: the points for each Level.", "min": -5000, "max": 5000, "default": "100"}
+   {"name": "times", "type": "integer", "text": "Only for `level`: the points for each Level.", "min": -5000, "max": 5000, "default": "100"},
+   {"name": "which", "type": "table", "table": "game filter", "text": "Only for `used_cards`: those that fit."}
   ],
   "game against": [
    {"name": "controller", "type": "choice", "text": "Whose cards.", "values": "side", "default": "\"any\""},
@@ -541,6 +545,7 @@
    {"name": "cards", "type": "table", "table": "game per", "text": "Counts these cards."},
    {"name": "life_points", "type": "choice", "text": "Looks at the life points of this player.", "values": "player"},
    {"name": "counters", "type": "boolean", "text": "Counts the counters on this card.", "default": "false"},
+   {"name": "used_cards", "type": "table", "table": "game filter", "text": "Counts the cards used for the Summon of this card that fit the filter; `{}` for all."},
    {"name": "at_least", "type": "integer", "text": "True from this number on.", "min": 0, "max": 60000},
    {"name": "at_most", "type": "integer", "text": "True up to this number.", "min": 0, "max": 60000}
   ],
@@ -599,7 +604,7 @@
    "details": ["It can do more than the effects with `resolve`, which are written for both engines, and has no functions: what it says is all it does."],
    "rules": [
     "The original game carries it out, also in the card editor's test duels; the new engine checks it and skips it.",
-    "`always` and `equipped` have only `Action.atk`, `Action.def`, `Action.rules`, `Action.change_damage`, `Action.more_normal_summons`, `Action.hand_limit`, `Action.draw_more`, `Action.banish_instead`, `Action.immune`, `Action.negate_effects`, `Action.level`, `Action.attribute`, `Action.race`, `Action.change_battle_damage`, `Action.attack_cost` and `Action.forbid`, without cost and luck.",
+    "`always` and `equipped` have only `Action.atk`, `Action.def`, `Action.rules`, `Action.change_damage`, `Action.more_normal_summons`, `Action.hand_limit`, `Action.draw_more`, `Action.banish_instead`, `Action.destroy_itself`, `Action.change_tributes`, `Action.two_tributes`, `Action.summon_only_if`, `Action.immune`, `Action.negate_effects`, `Action.level`, `Action.attribute`, `Action.race`, `Action.change_battle_damage`, `Action.attack_cost` and `Action.forbid`, without cost and luck.",
     "Once per turn for the effects by hand.",
     "In a filter `archetype`, `named` and `token` must be written as text, not put together."
    ],
@@ -1941,6 +1946,7 @@
      "max": 5,
      "default": "1"
     },
+    {"name": "which", "type": "table", "table": "game filter", "text": "Only for these monsters."},
     {
      "name": "if_did",
      "type": "boolean",
@@ -2363,6 +2369,74 @@
     }
    ],
    "rules": ["The cards stay in the hand. The actions after this one know them as `\"chosen_cards\"`."]
+  },
+  {
+   "name": "Action.change_tributes",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "A monster can be Normal Summoned with other Tributes.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "cards", "type": "table", "table": "game cards", "text": "Monsters of a hand, with `all = true`. Without it, the card itself while it is in the hand."},
+    {"name": "amount", "type": "integer", "text": "How many Tributes.", "min": 0, "max": 3},
+    {"name": "fewer", "type": "integer", "text": "Instead of `amount`: so many fewer than its Level asks for.", "min": 1, "max": 3},
+    {"name": "tributes", "type": "table", "table": "game filter", "text": "Only these monsters as Tributes."},
+    {"name": "instead", "type": "boolean", "text": "Only in this way, not with the usual Tributes.", "default": "false"},
+    {"name": "no_set", "type": "boolean", "text": "Not to Set it.", "default": "false"},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- You can Normal Summon it with 1 Tribute if that is a Beast-Warrior.\nreturn Effect.game {\n    when = \"always\",\n    actions = { Action.change_tributes { amount = 1, tributes = { race = \"beast-warrior\" } } }\n}"
+    }
+   ],
+   "rules": ["Only for `when = \"always\"`. For the card itself the condition of the effect is asked while it is in the hand.", "With several ways the game asks which one, with `text` as the question."]
+  },
+  {
+   "name": "Action.two_tributes",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "The monster counts as 2 Tributes.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "monsters", "type": "table", "table": "game filter", "text": "Only for the Tribute Summon of these monsters."},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- It counts as 2 Tributes for a Dragon.\nreturn Effect.game {\n    when = \"always\",\n    actions = { Action.two_tributes { monsters = { race = \"dragon\" } } }\n}"
+    }
+   ],
+   "rules": ["Only for `when = \"always\"`. For any monster there is the rule `\"two_tributes\"` too."]
+  },
+  {
+   "name": "Action.summon_only_if",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "The card can be Summoned only when the condition of the effect is met.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "summons", "type": "choice", "values": "summons", "text": "Which Summons: one, or a list. Without it, both."},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- It can be Summoned only while you control a LIGHT monster.\nreturn Effect.game {\n    when = \"always\",\n    condition = { cards = { controller = \"self\", zone = \"monster\", attribute = \"light\", face = \"up\" }, at_least = 1 },\n    actions = { Action.summon_only_if {} }\n}"
+    }
+   ],
+   "rules": ["Only for `when = \"always\"`. It holds wherever the card is."]
   },
   {
    "name": "Action.place_on_field",

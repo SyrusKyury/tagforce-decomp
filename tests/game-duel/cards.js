@@ -535,6 +535,32 @@ if (process.argv[3] === "b") {                           // phases, durations an
   })));
   process.exit(0);
 }
+if (process.argv[3] === "c") {                           // Normal Summons with other Tributes, and the cards used for a Summon (F533): the enum N_* of duel_test.c
+  const lua = process.env.CARDS_AS_LUA === "1", sees = (attribute, race, atk, ...list) => ({ head: [1, 0, race, attribute, 4, 0, 0, 0], atk, list }), hurts = (n) => [{ verb: "damage", side: "opponent", n }];
+  const hold = (...steps) => prog("always", steps), big = (attribute, race, level, ...list) => ({ head: [1, 0, race, attribute, level, 0, 0, 0], atk: 2000, list });
+  const other = (more) => hold({ verb: "tributes", pick: "self", mode: "set", ...more }), many = (from, cmp, n, filter) => ({ kind: "count", side: "self", from: [from], cmp, n, filter });
+  const list = [sees(2, 1, 1000), sees(1, 3, 1500),
+    big(6, 11, 7, other({ n: 1, fits: { race: "dragon" } })),
+    big(6, 11, 7, { ...other({ n: 0 }), if: many("monster", "at_most", 0) }, prog("normal_summon", [{ verb: "gain_lp", n: 100 }], { if: { kind: "used", cmp: "at_most", n: 0 } })),
+    big(6, 11, 8, other({ n: 3, instead: true }), prog("normal_summon", [{ verb: "atk", pick: "self", mode: "set", until: "field", of: { card: "used", stat: "atk" }, n: 100 }])),
+    sees(1, 11, 1000, hold({ verb: "tributes", side: "self", pick: "all", filter: { attribute: "dark" }, mode: "fewer", n: 1 })),
+    sees(1, 11, 1000, hold({ verb: "two_tributes", fits: { race: "dragon" } })), big(2, 1, 8),
+    sees(6, 11, 1000, { ...hold({ verb: "summon_if" }), if: many("monster", "at_least", 1, { attribute: "light" }) }),
+    sees(6, 11, 1000, hold({ verb: "more_summons", side: "self", n: 1, filter: { attribute: "dark" } })), spell(0, prog("activate", [{ verb: "more_summons", side: "self", n: 1, filter: { attribute: "light" } }])),
+    big(6, 11, 5, prog("standby", [{ verb: "summon", pick: "used" }])),
+    big(6, 11, 8, hold({ verb: "atk", pick: "self", n: 100, per: { used: true, filter: { race: "dragon" } } }, { verb: "atk", pick: "self", n: 100, of: { card: "used", stat: "base_atk", filter: { race: "fiend" } } })),
+    big(6, 11, 7, other({ n: 1, no_set: true })),
+  ];
+  fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, atk = 0, list: recipes }, slot) => {
+    const kind = { type: ["", "monster", "spell", "trap"][head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]], abilities: ["effect"] };
+    const write = (r) => { const p = W.normalizeProgram(kind, r); return lua ? W.build(p).replace(/^.*\n/, "") : W.build(p); };
+    const card = { ...cards[0].card, id: "n." + slot, head, atk, def: head[0] === 1 ? 1000 : 0, scripts: recipes.map((r, i) => ["effect-" + "abcd"[i] + ".lua", new TextEncoder().encode(write(r))]) };
+    const why = [GC.refusal(card, new Set()), ...GC.effects(card).problems].filter(Boolean);
+    if (why.length) { throw new Error(card.id + ": " + why.join()); }
+    return { ...cards[0], slot, card };
+  })));
+  process.exit(0);
+}
 const LATER = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"only":{'));
 const NEW = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"negate_attack"'));
 const LAST = cards.findIndex((c) => c.card.id === "t.low");

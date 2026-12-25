@@ -50,7 +50,7 @@ static int host_wearer(int uid, HostRef *r)
 
 /* The monsters used for a Summon: Tributes, Fusion Materials, what a Summon of its own takes. summon 0: given up, the monster has yet to come. */
 #define HOST_USED_MAX 256
-static struct { unsigned short uid, id, summon; unsigned char p; } host_used[HOST_USED_MAX];
+static struct { unsigned short uid, id, summon; unsigned char p; int stat[6]; /* HOST_STAT_* as it was used */ } host_used[HOST_USED_MAX];
 static unsigned int host_n_used, host_used_open;
 static unsigned short host_summon_no;
 
@@ -68,6 +68,19 @@ static void host_use(int uid, unsigned int p, int summon)
     host_used[i].id = duel.list[uid].id;
     host_used[i].p = p & 1;
     host_used[i].summon = summon;
+    {
+        HostRef r;
+        HostNote was;
+        int k;
+
+        duel_bzero(host_used[i].stat, sizeof host_used[i].stat);
+        if (host_find_uid(uid, &r)) {
+            host_look(&was, &r, 1);
+            for (k = 0; k < 6; k++) {
+                host_used[i].stat[k] = was.stat[k];
+            }
+        }
+    }
 }
 
 static void host_did_by(int what, unsigned int p, int uid, const HostCause *c);
@@ -660,4 +673,29 @@ static int host_cause_ok(DuelAct *a, DuelAct *b, unsigned int p, const unsigned 
                host_event_from(a, p, g, &host_points[(unsigned int)a->idx >> 16 & (HOST_HURTS - 1)]);
     }
     return 1;
+}
+
+static int host_used_sum(DuelAct *a, unsigned int p, const unsigned char *f, int stat)
+{
+    int i, k, n = 0, summon = host_comes[a->uid & (HOST_UIDS - 1)].summon;
+
+    for (i = 0; summon != 0 && i < (int)host_n_used && i < HOST_USED_MAX; i++) {
+        k = (host_n_used - 1 - i) % HOST_USED_MAX;
+        if (host_used[k].summon == summon && host_was_fits(a, host_used[k].uid, host_used[k].id, host_used[k].p, f, p, 0)) {
+            n += stat == 0 ? 1 : host_used[k].stat[stat];
+        }
+    }
+    return n;
+}
+
+static int host_used_uids(int uid, int *out)
+{
+    int i, n = 0, summon = host_comes[uid & (HOST_UIDS - 1)].summon;
+
+    for (i = 0; summon != 0 && i < (int)host_n_used && i < HOST_USED_MAX && n < HOST_NOTES; i++) {
+        if (host_used[(host_n_used - 1 - i) % HOST_USED_MAX].summon == summon) {
+            out[n++] = host_used[(host_n_used - 1 - i) % HOST_USED_MAX].uid;
+        }
+    }
+    return n;
 }

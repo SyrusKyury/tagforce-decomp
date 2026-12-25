@@ -1724,6 +1724,9 @@ void duel_atk_begin(void)
     duel_atk_rec.f7 = 0;
 #ifndef __MWERKS__
     host_summoned(duel_atk_rec.uid, duel_atk_rec.id, duel_atk_rec.mode, duel_atk_rec.n, duel_h_08914A18 & 1); /* the player's own cards */
+    if (duel_atk_rec.mode == 1) {
+        host_summon_used(duel_atk_rec.player, duel_atk_rec.uid);
+    }
 #endif
     for (i = 0; i < duel_atk_rec.n; i++) {
         duel_atk_rec.uids[i] = CARD_UID(duel.players[(unsigned char)duel_atk_rec.locs[i] & 1]

@@ -191,6 +191,8 @@ static int verb_zones(int verb)
     case HOST_VERB_MOVE: return FIELD;
     case HOST_VERB_TO_HAND: return FIELD | GRAVE | DECK | BANISHED;
     case HOST_VERB_TO_DECK: return FIELD | HAND | GRAVE | BANISHED | DECK;
+    case HOST_VERB_TRIBUTES: return HAND;
+    case HOST_VERB_TWO_TRIBUTES: return MONSTER;
     case HOST_VERB_SUMMON: return HAND | DECK | GRAVE | BANISHED | EXTRA;
     case HOST_VERB_EQUIP: return MONSTER | HAND | GRAVE;
     case HOST_VERB_ATTACH: return MONSTER | GRAVE;
@@ -227,11 +229,11 @@ static int of_ok(const u8 *s, int when, int before)
 
     if (who == HOST_OF_NOTHING)
         return stat == 0;
-    if (who > HOST_OF_PAID || stat > HOST_STAT_LEVEL || (who == HOST_OF_LIFE || who == HOST_OF_THEIR_LIFE) != (stat == HOST_STAT_LIFE) || s[6] != 0 || (short)rd16(s + 8) == 0)
+    if ((who > HOST_OF_PAID && who != HOST_OF_USED) || stat > HOST_STAT_LEVEL || (who == HOST_OF_LIFE || who == HOST_OF_THEIR_LIFE) != (stat == HOST_STAT_LIFE) || s[6] != 0 || (short)rd16(s + 8) == 0)
         return 0;
     if (verb == HOST_VERB_ATK || verb == HOST_VERB_DEF || verb == HOST_VERB_LIFE ? s[7] >> 1 > 1 : verb != HOST_VERB_DAMAGE && verb != HOST_VERB_GAIN_LP && verb != HOST_VERB_EQUIP)
         return 0;
-    if (passive && (stat == HOST_STAT_ATK || stat == HOST_STAT_DEF))    /* it would depend on itself */
+    if (passive && who != HOST_OF_USED && (stat == HOST_STAT_ATK || stat == HOST_STAT_DEF))    /* it would depend on itself */
         return 0;
     switch (who) {
     case HOST_OF_EACH: return verb == HOST_VERB_ATK || verb == HOST_VERB_DEF || verb == HOST_VERB_EQUIP;
@@ -265,8 +267,8 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
     int passive = when == HOST_WHEN_ALWAYS || when == HOST_WHEN_EQUIPPED;
     int amount = (short)rd16(s + 8);
 
-    if (verb < 1 || (verb > HOST_VERB_LAST && (verb < HOST_VERB_NOTHING || verb > HOST_VERB_END)) || s[1] > HOST_SIDE_BOTH || pick > HOST_PICK_CHOSEN || s[3] > 5 || s[5] > HOST_SIDE_BOTH
-        || (s[6] > HOST_ZONE_COUNTERS && (s[6] > HOST_PER_DIE || passive || (s[6] == HOST_PER_CHOSEN && !before))) || s[7] > 7 || (s[4] & ~zones) != 0 || !filter_ok(s + 16) || !filter_ok(s + 36)
+    if (verb < 1 || (verb > HOST_VERB_LAST && (verb < HOST_VERB_NOTHING || verb > HOST_VERB_END)) || s[1] > HOST_SIDE_BOTH || pick > HOST_PICK_USED || s[3] > 5 || s[5] > HOST_SIDE_BOTH
+        || (s[6] > HOST_ZONE_COUNTERS && s[6] != HOST_PER_USED && (s[6] > HOST_PER_USED || passive || (s[6] == HOST_PER_CHOSEN && !before))) || s[7] > 7 || (s[4] & ~zones) != 0 || !filter_ok(s + 16) || !filter_ok(s + 36)
         || amount < -10000 || amount > 10000 || !of_ok(s, when, before) || s[62] > 20 || s[63] > 1 || (rd32(s + 56) != 0 && !text_ok(rd32(s + 56), size)))
         return 0;
     if (s[88] > HOST_LATER_STANDBY || (s[88] != 0 && (passive || (verb >= HOST_VERB_DESTROY && verb <= HOST_VERB_SUMMON ? pick != HOST_PICK_SELF && pick != HOST_PICK_CULPRIT && pick != HOST_PICK_CHOSEN
@@ -287,6 +289,13 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
         return when == HOST_WHEN_ALWAYS && amount >= 1 && amount <= 5;
     case HOST_VERB_BANISH_INSTEAD:
         return when == HOST_WHEN_ALWAYS;
+    case HOST_VERB_TRIBUTES:           /* of itself in the hand, or of others in a hand */
+        return when == HOST_WHEN_ALWAYS && (pick == HOST_PICK_SELF || (pick == HOST_PICK_ALL && s[4] == HOST_ZONE_HAND)) && s[7] >> 1 <= 1 && !(s[7] & 1) && amount >= !(s[7] >> 1) && amount <= 3
+            && s[HOST_TRIBUTES_ONLY] <= 1 && s[HOST_TRIBUTES_NOT_SET] <= 1 && (rd32(s + 56) == 0 || text_ok(rd32(s + 56), size));
+    case HOST_VERB_TWO_TRIBUTES:
+        return when == HOST_WHEN_ALWAYS && pick == HOST_PICK_SELF;
+    case HOST_VERB_SUMMON_IF:
+        return when == HOST_WHEN_ALWAYS && pick == HOST_PICK_SELF && rd16(s + 12) != 0 && (rd16(s + 12) & ~(1 << HOST_FORBID_SPECIAL_SUMMON | 1 << HOST_FORBID_NORMAL_SUMMON)) == 0;
     case HOST_VERB_PERISH:
         return when == HOST_WHEN_ALWAYS && pick == HOST_PICK_SELF;
     case HOST_VERB_PAY:
@@ -379,6 +388,8 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
     }
     if (pick == HOST_PICK_CHOSEN)
         return before && s[4] != 0;
+    if (pick == HOST_PICK_USED)
+        return s[4] != 0 && (s[4] & (HOST_ZONE_MONSTER | HOST_ZONE_SPELL_TRAP)) == 0 && (verb == HOST_VERB_TO_HAND || verb == HOST_VERB_TO_DECK || verb == HOST_VERB_SUMMON || verb == HOST_VERB_BANISH);
     if (pick == HOST_PICK_EQUIPPED)
         return (zones & HOST_ZONE_MONSTER) != 0;
     if (pick == HOST_PICK_CULPRIT)

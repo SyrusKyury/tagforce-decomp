@@ -94,7 +94,7 @@ unsigned int duel_08827DA4(unsigned int p, int uid, int mode, int tribute)
         return 0;
     }
 #ifndef __MWERKS__
-    if (host_card_limits(id) != 0 || host_forbids_summon(p, id, HOST_FORBID_NORMAL_SUMMON)) { /* the player's own cards: no Normal Summon */
+    if (host_card_limits(id) != 0 || host_forbids_summon(p, id, HOST_FORBID_NORMAL_SUMMON) || host_summon_refused(p, uid)) { /* the player's own cards: no Normal Summon */
         return 0;
     }
 #endif
@@ -111,6 +111,11 @@ unsigned int duel_08827DA4(unsigned int p, int uid, int mode, int tribute)
     if (duel_can_activate(p) == 0) {
         set = 0;
     }
+#ifndef __MWERKS__
+    if (host_tribute_rules(p, uid)) { /* the player's own cards: other Tributes */
+        return host_tribute_can(p, uid, mode, tribute, sum, set);
+    }
+#endif
     switch (id) {
     case 0x1386:
     case 0x1387:
