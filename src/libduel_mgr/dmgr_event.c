@@ -1451,6 +1451,50 @@ void dmgr_ev_damage(int *args)
     dmgr_event_push(&ev);
 }
 
+#ifndef __MWERKS__
+#include "host_clips.h"
+int sys_frame_end(void);
+#define DMGR_EV_CLIP 17                /* a: number of the video. The game's own events end at 16 */
+
+/* The videos of the player's cards (docs/features/F458): after what the game has put in the queue for the same call. */
+static void host_clip_scenes(int *args)
+{
+    DmgrSeq *q = &dmgr.seq;
+    DmgrEvent ev;
+    int n = -1, id, attack;
+    static int attacking;              /* who has declared the attack that goes on now; 0 for nobody */
+
+    if (args[0] == 1 || args[0] == 5 || args[0] == 0xC) {    /* a duel or a turn begins; the attack hits */
+        attacking = 0;
+    }
+    if (dmgr_cutins_off() != 0) {
+        return;
+    }
+    switch (args[0]) {
+    case 0xB:
+        id = duel_slot_id(q->turn_player, args[1]);
+        attack = 1 + (id << 4 | (q->turn_player & 1) << 3 | args[1]);
+        if (args[3] >= 0 && attack != attacking) {     /* below 0 the target is not chosen yet; the same one again: it only has another target */
+            attacking = attack;
+            n = host_clip_find(id, HOST_CLIP_ATTACK, 0);
+        }
+        break;
+    case 0x40:                         /* face-up Summons only */
+        n = host_clip_find(args[2], HOST_CLIP_SUMMON, 0);
+        break;
+    case HOST_CALL_ACTIVATED:
+        n = host_clip_find(args[2], HOST_CLIP_EFFECT, args[3]);
+        break;
+    }
+    if (n >= 0) {
+        memset(&ev, 0, sizeof ev);
+        ev.type = DMGR_EV_CLIP;
+        ev.a = n;
+        dmgr_event_push(&ev);
+    }
+}
+#endif
+
 void dmgr_event_dispatch(void)
 {
     DmgrSeq *q = &dmgr.seq;
@@ -1575,6 +1619,9 @@ void dmgr_event_dispatch(void)
     case 0x4A:
         break;
     }
+#ifndef __MWERKS__
+    host_clip_scenes(args);
+#endif
 }
 
 void dmgr_events_draw(void)
@@ -1681,6 +1728,12 @@ void dmgr_events_draw(void)
         case 16:
             bgm_fade_out(ev.a, ev.b);
             break;
+#ifndef __MWERKS__
+        case DMGR_EV_CLIP:
+            sys_frame_end();
+            host_clip_play(ev.a);
+            break;
+#endif
         }
         if (wait) {
             req_flag_set(0);

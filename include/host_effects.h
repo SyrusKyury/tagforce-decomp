@@ -11,6 +11,7 @@
 #define HOST_EFFECTS_H
 
 #include "host_script.h"
+#include "host_clips.h"
 
 int duel_088C4604(DuelAct *a, unsigned int p, int n);      /* damage by the effect of a */
 void duel_088C5424(unsigned int p, int n);                 /* recover LP */
@@ -1457,6 +1458,22 @@ static const unsigned char *host_program_of(DuelAct *a)
     int n;
 
     return host_program_n(a, &n);
+}
+
+/* An effect of the player's card is activated: which one, for its video (include/host_clips.h). */
+void host_clip_activated(void *act)
+{
+    DuelAct *a = act;
+    const unsigned char *g;
+    int i;
+
+    if (host_card_slot(a->id) < 0) {
+        return;
+    }
+    g = host_program_of(a);
+    for (i = 0; i < HOST_EFFECTS && (g == 0 || host_card_program_at(a->id, i) != g); i++) {
+    }
+    duel_host_call(HOST_CALL_ACTIVATED, host_effect_owner(a), a->id, i);      /* HOST_EFFECTS: one borrowed from a card of the game, or none */
 }
 
 /* The first action; -1 when the player still has to say which one it is. */
