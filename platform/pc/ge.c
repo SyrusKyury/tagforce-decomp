@@ -126,17 +126,25 @@ typedef struct {
     u32 fbp, fbw;
     int w, h, maxy;
     GLuint fbo, tex, rb;
+    int rs;       /* the scale it was made with: ge_rs, except inside scale_down */
+    int screen;   /* it was on the screen, so the game draws it again for every frame */
+    int old;      /* drawing into it was left out: it holds an earlier picture */
 } Fbo;
 
 #define NFBO 32
 static Fbo fbos[NFBO];
 /* render scale: every FBO is rs times the PSP's size (sharper 3D and HD texture mods); w/h/maxy and everything the
    game sees (EDRAM, transfers, the CPU's view of a frame buffer) stay at the PSP's size. TAGFORCE_RENDER_SCALE,
-   default TAGFORCE_SCALE (the window size), 1..8 */
+   default TAGFORCE_SCALE (the window size), 1..8. It goes down when the device cannot hold a buffer (scale_down) */
 int ge_rs = 1;
 static GLuint tmp_fbo, tmp_tex;   /* PSP-size copy of a scaled FBO, for the CPU's reads and writes */
 static int nfbo;
 static GLuint prog, vao, vbo;
+
+/* Fast-forward: a frame that ends before the next picture is due is not drawn (frame_unseen, display_frame). Only what goes into a buffer of
+   the screen is left out; pictures that the game makes for later use go into others. TAGFORCE_DRAW_ALL=1 draws everything. */
+#define SHOW_EVERY 15500                 /* microseconds between two pictures on the screen above 1x: about 60 per second */
+static int unseen, draw_all;
 static GLint u_tex_on, u_func, u_tcc, u_dbl, u_env, u_fog_on, u_fogc, u_atest, u_aref, u_amask, u_uvxf;
 
 static const char *vs_src =
@@ -212,8 +220,15 @@ static void gl_setup(void)
         skip_vt = strtoul(getenv("TAGFORCE_GE_SKIP_VT"), 0, 16);
     if (getenv("TAGFORCE_GE_SKIP"))
         skip_draw = atoi(getenv("TAGFORCE_GE_SKIP"));
+    draw_all = getenv("TAGFORCE_DRAW_ALL") != 0;
     if (!host_gfx_init())
         return;
+    {
+        GLint most = 0;
+        glGetIntegerv(GL_MAX_TEXTURE_SIZE, &most);
+        while (ge_rs > 1 && most > 0 && 512 * ge_rs > most)
+            ge_rs--;
+    }
     prog = glCreateProgram();
     glAttachShader(prog, shader(GL_VERTEX_SHADER, vs_src));
     glAttachShader(prog, shader(GL_FRAGMENT_SHADER, fs_src));
@@ -246,6 +261,71 @@ static void gl_setup(void)
     gl_on = 1;
 }
 
+/* The GL side of f at the scale ge_rs, black. 0 when the device cannot hold it; f is then as before. */
+static int fbo_make(Fbo *f)
+{
+    Fbo n = *f;
+    int i, ok;
+
+    for (i = 0; i < 8 && glGetError() != GL_NO_ERROR; i++)   /* only what this buffer causes counts */
+        ;
+    n.rs = ge_rs;
+    glGenTextures(1, &n.tex);
+    glBindTexture(GL_TEXTURE_2D, n.tex);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, f->w * ge_rs, f->h * ge_rs, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
+    glGenRenderbuffers(1, &n.rb);
+    glBindRenderbuffer(GL_RENDERBUFFER, n.rb);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, f->w * ge_rs, f->h * ge_rs);
+    glGenFramebuffers(1, &n.fbo);
+    glBindFramebuffer(GL_FRAMEBUFFER, n.fbo);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, n.tex, 0);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, n.rb);
+    ok = glGetError() == GL_NO_ERROR && glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+    if (!ok && ge_rs > 1) {
+        glDeleteFramebuffers(1, &n.fbo);
+        glDeleteRenderbuffers(1, &n.rb);
+        glDeleteTextures(1, &n.tex);
+        return 0;
+    }
+    *f = n;
+    glDisable(GL_SCISSOR_TEST);
+    glColorMask(1, 1, 1, 1);
+    glDepthMask(1);
+    glStencilMask(0xFF);
+    glClearColor(0, 0, 0, 0);
+    glClearDepth(0);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+    return ok;
+}
+
+/* The next smaller scale that the device can hold: every buffer again, with its picture. 0 when there is none. */
+static int scale_down(void)
+{
+    int i;
+
+    while (ge_rs > 1) {
+        ge_rs--;
+        for (i = 0; i < nfbo; i++) {
+            Fbo *f = &fbos[i], big = *f;
+            if (!f->fbo || f->rs == ge_rs)
+                continue;
+            if (!fbo_make(f))
+                break;
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, big.fbo);
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, f->fbo);
+            glBlitFramebuffer(0, 0, f->w * big.rs, f->h * big.rs, 0, 0, f->w * ge_rs, f->h * ge_rs, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+            glDeleteFramebuffers(1, &big.fbo);
+            glDeleteRenderbuffers(1, &big.rb);
+            glDeleteTextures(1, &big.tex);
+        }
+        if (i == nfbo) {
+            dprintf(2, "ge: this device cannot hold the chosen resolution: %dx%d is used\n", 480 * ge_rs, 272 * ge_rs);
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static Fbo *fbo_get(u32 fbp, u32 fbw)
 {
     Fbo *f;
@@ -263,23 +343,11 @@ static Fbo *fbo_get(u32 fbp, u32 fbw)
     f->fbw = fbw;
     f->w = fbw;
     f->h = 512;
-    glGenTextures(1, &f->tex);
-    glBindTexture(GL_TEXTURE_2D, f->tex);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, f->w * ge_rs, f->h * ge_rs, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
-    glGenRenderbuffers(1, &f->rb);
-    glBindRenderbuffer(GL_RENDERBUFFER, f->rb);
-    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, f->w * ge_rs, f->h * ge_rs);
-    glGenFramebuffers(1, &f->fbo);
-    glBindFramebuffer(GL_FRAMEBUFFER, f->fbo);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, f->tex, 0);
-    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, f->rb);
-    glDisable(GL_SCISSOR_TEST);
-    glColorMask(1, 1, 1, 1);
-    glDepthMask(1);
-    glStencilMask(0xFF);
-    glClearColor(0, 0, 0, 0);
-    glClearDepth(0);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+    while (!fbo_make(f))
+        if (!scale_down()) {
+            log_once(16, "the device cannot hold a frame buffer");
+            break;
+        }
     return f;
 }
 
@@ -851,6 +919,11 @@ static void prim(u32 d)
     if (!fbw)
         goto advance;
     fb = fbo_get(fbp, fbw);
+    if (unseen && fb->screen) {
+        fb->old = 1;
+        goto advance;
+    }
+    fb->old = 0;
     fw = fb->w;
     fh = fb->h;
     xs = f24(reg[0x42]); ys = f24(reg[0x43]); zs = f24(reg[0x44]);
@@ -1488,6 +1561,12 @@ typedef struct {
     int width, format;
 } HostFrame;
 
+/* 1 when the frame that begins now will not be shown: it ends less than SHOW_EVERY after the last one shown. frame_time: how long a frame takes that is not drawn. */
+int frame_unseen(long long now, long long last_shown, long long frame_time, int speed)
+{
+    return speed > 1 && frame_time >= 0 && now + frame_time - last_shown < SHOW_EVERY;
+}
+
 static void display_frame(void *data)
 {
     HostFrame *frame = data;
@@ -1509,6 +1588,7 @@ static void display_frame(void *data)
         } else {
             f = fbo_get(edram_offset(top), bufw);
             fb_write(f, 0, 272, edram + f->fbp);
+            f->old = 0;
         }
     }
     if (top && in_edram(top))
@@ -1521,15 +1601,30 @@ static void display_frame(void *data)
         /* fast-forward: the browser shows at most one frame per display refresh and blocks the game on it, which
            capped any speed at ~2x; above 1x show the latest frame at the display's pace (~60 per second of real
            time) instead of every speed-th one: the game cannot always run at exactly speed x, and counting frames
-           made the shown steps uneven, which looked like judder (the drawing above still happens for all of them) */
-        static long long last_present;
+           made the shown steps uneven, which looked like judder. The frames between are not even drawn. */
+        static long long last_shown, last_frame, quick;   /* quick: how long a frame takes that is not drawn */
+        static int left_out, last_sp;
         int sp = host_speed();
-        long long now = host_now_us();
+        long long now = host_now_us(), took = now - last_frame;
 
-        if (sp <= 1 || now - last_present >= 15500) {
-            last_present = now;
+        /* A drawn frame says nothing about it: on a slow graphics card it takes many times longer. The guess goes down with each of them, so
+           that one slow frame, as at a loading screen, does not end this for good. */
+        if (sp != last_sp)
+            quick = 16667 / (sp > 0 ? sp : 1);
+        else if (unseen || took < quick)
+            quick = took;
+        else
+            quick = quick * 7 / 8;
+        last_sp = sp;
+
+        f->screen = 1;
+        if (!f->old && (sp <= 1 || now - last_shown >= SHOW_EVERY)) {
+            last_shown = now;
             host_present();
         }
+        unseen = !draw_all && left_out < 16 && frame_unseen(now, last_shown, quick, sp);
+        left_out = unseen ? left_out + 1 : 0;
+        last_frame = now;
     }
     return;
 }
