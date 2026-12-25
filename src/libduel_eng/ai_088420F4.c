@@ -249,6 +249,9 @@ int duel_088420F4(void)
             q = p ^ duel_w_08919608 / 11;
             z = duel_w_08919608 % 11;
             id = duel.players[q & 1].field[z].card.id;
+            if (host_phase(HOST_PHASE_END)) {
+                return 0;
+            }
             if (host_spirit_home(q, z)) {
                 duel_w_08919608++;
                 return 0;

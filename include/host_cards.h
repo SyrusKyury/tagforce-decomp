@@ -43,7 +43,7 @@ enum { HOST_COST_NONE, HOST_COST_LIFE, HOST_COST_DISCARD, HOST_COST_TRIBUTE_SELF
        HOST_COST_BANISH_GRAVE, HOST_COST_SEND_FIELD, HOST_COST_COUNTERS /* of the card itself */, HOST_COST_HALF_LIFE,
        HOST_COST_TO_HAND /* cards of the field */, HOST_COST_TO_DECK /* of the hand */, HOST_COST_BANISH_HAND, HOST_COST_BANISH_FIELD,
        HOST_COST_MILL /* the top cards of the deck */, HOST_COST_SEND_DECK /* cards of the deck to the Graveyard */, HOST_COST_GRAVE_TO_DECK,
-       HOST_COST_BANISH_SELF /* the card itself, from the field */, HOST_COST_SELF_TO_HAND, HOST_COST_SEND_SELF /* to the Graveyard */, HOST_COSTS = HOST_COST_SEND_SELF,
+       HOST_COST_BANISH_SELF /* the card itself, from the field */, HOST_COST_SELF_TO_HAND, HOST_COST_SEND_SELF /* to the Graveyard */, HOST_COST_REVEAL /* cards of the hand */, HOST_COSTS = HOST_COST_REVEAL,
        HOST_COST_LIST = 31 /* those after the actions */ };
 enum { HOST_IF_NONE, HOST_IF_COUNT, HOST_IF_LIFE, HOST_IF_COUNTERS /* on the card itself */, HOST_IF_CARD /* the card of byte 7 (HOST_OF_*) is, or with byte 8 is not, what the filter says */,
        HOST_IF_DID /* only in a list: something has happened, include/host_history.h */, HOST_IF_COMPARE /* you against the opponent: byte 1 cards or life
@@ -92,7 +92,8 @@ enum { HOST_WHEN_NORMAL_SUMMON = 1, HOST_WHEN_SUMMON, HOST_WHEN_DESTROYED_BATTLE
        HOST_WHEN_TO_HAND, HOST_WHEN_TO_DECK, HOST_WHEN_CONTROL, HOST_WHEN_POSITION, HOST_WHEN_NEGATED,
        HOST_WHEN_OTHER_TO_HAND, HOST_WHEN_OTHER_TO_DECK,
        /* it battles a monster: before the damage is calculated, and after what the battle has destroyed is gone; byte 60: HOST_ROLE_*. Of an Equip Spell: its monster */
-       HOST_WHEN_BATTLES, HOST_WHEN_BATTLED, HOST_WHEN_END = HOST_WHEN_BATTLED };
+       HOST_WHEN_BATTLES, HOST_WHEN_BATTLED,
+       HOST_WHEN_BATTLE_END /* at the end of the Battle Phase, byte 60: of whose turn */, HOST_WHEN_DRAW_PHASE /* instead of the normal draw */, HOST_WHEN_END = HOST_WHEN_DRAW_PHASE };
 enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, HOST_VERB_DESTROY, HOST_VERB_BANISH, HOST_VERB_SEND,
        HOST_VERB_TO_HAND, HOST_VERB_TO_DECK, HOST_VERB_SUMMON, HOST_VERB_ATK, HOST_VERB_DEF, HOST_VERB_POSITION, HOST_VERB_FACE_DOWN,
        HOST_VERB_FACE_UP, HOST_VERB_CONTROL, HOST_VERB_NEGATE, HOST_VERB_FUSION, HOST_VERB_RITUAL, HOST_VERB_RULE,
@@ -112,7 +113,23 @@ enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, 
        /* as long as the card is there: the battle damage of a monster (byte 12 HOST_DAMAGE_*, byte 13: 0 what it inflicts, 1 what its player takes from its
           battles); what its player pays to attack with it (life points, or with byte 12 a monster) */
        HOST_VERB_BATTLE_DAMAGE, HOST_VERB_ATTACK_COST,
-       HOST_VERB_RETARGET /* the monster is attacked instead */, HOST_VERB_ATTACK_PLAYER /* the attack becomes a direct one */, HOST_VERB_END = HOST_VERB_ATTACK_PLAYER };
+       HOST_VERB_RETARGET /* the monster is attacked instead */, HOST_VERB_ATTACK_PLAYER /* the attack becomes a direct one */,
+       HOST_VERB_PERISH /* as long as the card is there and the condition is met: it is destroyed */, HOST_VERB_PAY /* life points, as an action */,
+       HOST_VERB_REVEAL /* cards of the hand */, HOST_VERB_END = HOST_VERB_REVEAL };
+/* Byte 91 of an action: a change until the end of a turn holds for so many turns more. */
+#define HOST_STEP_TURNS 91
+/* Byte 92, of a prohibition of Summons as long as a card is there: for all monsters but those that fit the filter. */
+#define HOST_STEP_EXCEPT 92
+/* The phases that cards also wait for in the hand or the Graveyard: host_phase. */
+enum { HOST_PHASE_DRAW, HOST_PHASE_STANDBY, HOST_PHASE_BATTLE_END = 3, HOST_PHASE_END = 5 };
+/* The phase begins, or the Battle Phase ends: 1 when effects have been told, once in a turn. */
+int host_phase(int phase);
+/* Player p does not draw: an effect has taken the place of it. */
+int host_no_draw(unsigned int p);
+/* A card of the player is destroyed because its own condition says so: 1 while there is one. */
+int host_perishes(void);
+/* Player p cannot Normal (what: HOST_FORBID_NORMAL_SUMMON) or Special Summon monster id: a prohibition with a filter. */
+int host_forbids_summon(unsigned int p, int id, int what);
 /* Byte 90 of an action with HOST_OF_FOE, and byte 60 of a program for HOST_WHEN_BATTLES. */
 enum { HOST_ROLE_ANY, HOST_ROLE_ATTACKER, HOST_ROLE_TARGET, HOST_ROLE_DIRECT /* it attacks the player: there is no other monster */ };
 enum { HOST_DAMAGE_NONE = 1, HOST_DAMAGE_HALF, HOST_DAMAGE_DOUBLE, HOST_DAMAGE_REFLECT };
@@ -168,7 +185,9 @@ enum { HOST_STEP_IF_DID = 1 /* only when the action before did something */, HOS
 enum { HOST_FORBID_ATTACK, HOST_FORBID_BATTLE_PHASE, HOST_FORBID_SPELL_TRAP, HOST_FORBID_SPECIAL_SUMMON, HOST_FORBID_NORMAL_SUMMON,
        HOST_FORBID_DRAW /* his next Draw Phase */, HOST_FORBID_BATTLE_DAMAGE /* he takes none */,
        HOST_FORBID_MONSTERS /* to activate their effects */, HOST_FORBID_TURN /* he skips his next one */,
-       HOST_FORBID_STANDBY, HOST_FORBID_MAIN_1, HOST_FORBID_MAIN_2, HOST_FORBID_SPELLS, HOST_FORBID_TRAPS /* one of the two of _SPELL_TRAP */, HOST_FORBIDS };
+       HOST_FORBID_STANDBY, HOST_FORBID_MAIN_1, HOST_FORBID_MAIN_2, HOST_FORBID_SPELLS, HOST_FORBID_TRAPS /* one of the two of _SPELL_TRAP */,
+       /* only as long as a card is there: cards from the Deck to the hand without drawing them, banish cards */
+       HOST_FORBID_DECK_TO_HAND, HOST_FORBID_BANISH, HOST_FORBIDS };
 
 /* ATK or DEF until the end of the turn is an entry of kind 2 on the zone, with the number of the card and this word: points, bit 15 for DEF,
    bit 14 when they are taken away. */
@@ -210,7 +229,7 @@ enum { HOST_MOMENT_STANDBY = 5, HOST_MOMENT_NORMAL_SUMMON = 6, HOST_MOMENT_FLIP_
        /* kinds the game does not have */
        HOST_MOMENT_GONE = 0x30 /* another card was destroyed, sent to the Graveyard or banished */, HOST_MOMENT_PLAYER, HOST_MOMENT_ATTACKER,
        HOST_MOMENT_ATTACKED, HOST_MOMENT_SUMMON_SEEN, HOST_MOMENT_SPELL_SEEN /* a Summon and a Spell, for a card in the hand or the Graveyard */,
-       HOST_MOMENT_TO_HAND /* from here on to the card itself */, HOST_MOMENT_TO_DECK, HOST_MOMENT_CONTROL, HOST_MOMENT_POSITION, HOST_MOMENT_NEGATED, HOST_MOMENT_BATTLES, HOST_MOMENT_BATTLED };
+       HOST_MOMENT_TO_HAND /* from here on to the card itself */, HOST_MOMENT_TO_DECK, HOST_MOMENT_CONTROL, HOST_MOMENT_POSITION, HOST_MOMENT_NEGATED, HOST_MOMENT_BATTLES, HOST_MOMENT_BATTLED, HOST_MOMENT_PHASE /* also for the hand and the Graveyard */ };
 
 /* What the card is; HOST_CARD_NONE for the game's cards. */
 enum { HOST_CARD_NONE = -1, HOST_CARD_MAIN, HOST_CARD_FUSION, HOST_CARD_RITUAL, HOST_CARD_SPELL, HOST_CARD_TRAP };

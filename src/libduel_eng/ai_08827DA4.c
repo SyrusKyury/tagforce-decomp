@@ -94,7 +94,7 @@ unsigned int duel_08827DA4(unsigned int p, int uid, int mode, int tribute)
         return 0;
     }
 #ifndef __MWERKS__
-    if (host_card_limits(id) != 0) { /* the player's own cards: no Normal Summon */
+    if (host_card_limits(id) != 0 || host_forbids_summon(p, id, HOST_FORBID_NORMAL_SUMMON)) { /* the player's own cards: no Normal Summon */
         return 0;
     }
 #endif

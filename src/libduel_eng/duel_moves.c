@@ -95,6 +95,11 @@ int duel_088CB55C(unsigned int p, DuelCard *c, int f)
     DuelMoveEv ev;
     int uid;
 
+#ifndef __MWERKS__
+    if (host_forbidden(p, HOST_FORBID_DECK_TO_HAND)) { /* the player's own cards */
+        return 0;
+    }
+#endif
     uid = CARD_UID(*c);
     for (i = 0; i < duel.players[p & 1].n_d; i++) {
         if (uid == CARD_UID(duel.players[p & 1].zone_d[i])) {

@@ -89,6 +89,13 @@ that do the same.
 | P75 | A Trap or Quick-Play Spell activated when something happens to a card or a player | `EVENT_DESTROYED`, `EVENT_DAMAGE`, `EVENT_DRAW` for `EFFECT_TYPE_ACTIVATE` | the event opens the game's window for answers: `host_window` | done |
 | P76 | A Set card that is destroyed | `Card.IsPreviousPosition(POS_FACEDOWN)` | the event of the game says if it was face-up | done |
 | P77 | No Spells, or no Traps, can be activated | `EFFECT_CANNOT_ACTIVATE` | `host_forbids_card` | done |
+| P78 | The Standby and End Phase from the Graveyard or the hand, and the end of the Battle Phase | `EVENT_PHASE` with a range | told once per phase: `host_phase` | done |
+| P79 | An effect instead of the normal draw | `EVENT_PREDRAW` | the draw is left out: `host_no_draw` | done |
+| P80 | Changes and rules until the end of the next turn; rules while the monster stays | `RESET_PHASE` with a count | the high half of the kind of an entry: `duel_effects_tick` | done |
+| P81 | A card is destroyed when its condition says so | `EFFECT_SELF_DESTROY` | with the checks of the game between two steps: `host_perishes` | done |
+| P82 | Pay life points, or reveal cards of the hand, as an action; reveal as a cost | `Duel.PayLPCost`, `Duel.ConfirmCards` | verbs and a cost | done |
+| P83 | No Summon of some monsters, or of all but some | `EFFECT_CANNOT_SPECIAL_SUMMON`, `EFFECT_CANNOT_SUMMON` with a target | `host_forbids_summon` | done |
+| P84 | No cards from the Deck to the hand; no card is banished | `EFFECT_CANNOT_TO_HAND`, `EFFECT_CANNOT_REMOVE` | two prohibitions as long as a card is there | done |
 
 ## Scripts written by hand (P22)
 
@@ -117,7 +124,7 @@ These are in EDOPro and not here. They need rules this game does not have, or we
 - Gemini monsters: the game has none.
 - Counters with different names on the same card.
 - Effects of cards in the banished pile, the Deck or the Extra Deck; an effect by hand of the Graveyard in the other player's turn.
-- Showing a card of the hand as a cost; more than one coin; the start of the Battle Phase and of the Main Phases as moments.
+- More than one coin; the start of the Battle Phase and of the Main Phases as moments.
 - Naming a card or a type in the duel.
 
 ## How a row is added

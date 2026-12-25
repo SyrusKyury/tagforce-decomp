@@ -141,7 +141,7 @@ int duel_card_can_affect(unsigned int p, int z, unsigned short id, unsigned char
 int duel_slot_efacc(unsigned int p, int z)
 {
 #ifndef __MWERKS__
-    if (host_slot_rule(p, z, HOST_RULE_NOT_BANISHED)) { /* the player's own cards */
+    if (host_slot_rule(p, z, HOST_RULE_NOT_BANISHED) || (host_forbidden(0, HOST_FORBID_BANISH) && host_forbidden(1, HOST_FORBID_BANISH))) { /* the player's own cards */
         return 0;
     }
 #endif

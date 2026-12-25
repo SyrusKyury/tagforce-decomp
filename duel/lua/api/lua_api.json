@@ -173,7 +173,9 @@
     "attacks": "When it declares an attack",
     "destroyed_battle": "When it is destroyed by battle",
     "to_graveyard": "When it is sent to the Graveyard",
-    "standby": "In each of your Standby Phases",
+    "standby": "In each of your Standby Phases. With `from`, also from the hand or the Graveyard, as the other phases",
+    "battle_end": "At the end of the Battle Phase, once in a turn",
+    "draw_phase": "Instead of your normal draw, if you want: you do not draw then",
     "ignition": "Once per turn, in your Main Phase",
     "quick": "Once per turn, in either player's turn",
     "always": "As long as it is face-up",
@@ -310,7 +312,9 @@
     "main_1": "Have a Main Phase 1",
     "main_2": "Have a Main Phase 2",
     "spells": "Activate Spells",
-    "traps": "Activate Traps"
+    "traps": "Activate Traps",
+    "deck_to_hand": "Add cards from the Deck to the hand, except by drawing them. Only for `always`",
+    "banish": "Banish cards. Only for `always`"
    }
   },
   "monster_kind": {"text": "Kinds of monster", "items": {"normal": "", "effect": "", "fusion": "", "ritual": ""}},
@@ -319,7 +323,8 @@
   "on_top": {"text": "Where in the Deck", "items": {"top": "", "bottom": ""}},
   "defense": {"text": "", "items": {"defense": "Face-up Defense Position"}},
   "summon_position": {"text": "", "items": {"defense": "Face-up Defense Position", "face_down": "Face-down Defense Position"}},
-  "stays": {"text": "", "items": {"while_on_field": "As long as the monster is on the field"}},
+  "stays": {"text": "", "items": {"next_turn": "Until the end of the next turn", "while_on_field": "As long as the monster is on the field"}},
+  "stays_on_field": {"text": "", "items": {"while_on_field": "As long as the monster is on the field"}},
   "next_turn": {"text": "", "items": {"next_turn": "Also in the next turn"}},
   "to_opponent": {"text": "", "items": {"self": "Your field", "opponent": "Your opponent's field"}},
   "per": {"text": "", "items": {"counters": "The counters on this card", "paid_cards": "The cards that paid the cost", "chosen_cards": "The cards the actions before took", "die": "The result of `luck = { die = N }`"}},
@@ -547,6 +552,7 @@
    {"name": "banish_from_graveyard", "type": "integer", "text": "Banish cards of your Graveyard.", "min": 1, "max": 5},
    {"name": "return_to_hand", "type": "integer", "text": "Return your cards from the field to the hand.", "min": 1, "max": 3},
    {"name": "return_to_deck", "type": "integer", "text": "Return cards of the hand to the Deck.", "min": 1, "max": 5},
+   {"name": "reveal", "type": "integer", "text": "Reveal cards of the hand.", "min": 1, "max": 5},
    {"name": "banish_from_hand", "type": "integer", "text": "Banish cards of the hand.", "min": 1, "max": 5},
    {"name": "banish_from_field", "type": "integer", "text": "Banish your cards from the field.", "min": 1, "max": 3},
    {"name": "send_from_field", "type": "integer", "text": "Send your cards from the field to the Graveyard.", "min": 1, "max": 3},
@@ -1281,7 +1287,7 @@
      "required": true,
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
-    {"name": "lasts", "type": "choice", "text": "How long. Without it, until the end of the turn.", "values": "stays"},
+    {"name": "lasts", "type": "choice", "text": "How long. Without it, until the end of the turn.", "values": "stays_on_field"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
@@ -1380,6 +1386,7 @@
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
     {"name": "rules", "type": "choice", "text": "One rule, or a list.", "values": "rule", "required": true},
+    {"name": "lasts", "type": "choice", "text": "How long. Without it, until the end of the turn.", "values": "stays"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
@@ -1390,7 +1397,7 @@
      "lua": "-- Your Sky monsters deal piercing damage and cannot be targeted.\nreturn Effect.game {\n    when = \"always\",\n    actions = {\n        Action.rules { cards = { controller = \"self\", zone = \"monster\", all = true, archetype = \"sky\" }, rules = { \"piercing\", \"not_targeted\" } }\n    }\n}"
     }
    ],
-   "rules": ["With `when = \"always\"` or `\"equipped\"`: as long as the card is face-up. Otherwise until the end of the turn."]
+   "rules": ["With `when = \"always\"` or `\"equipped\"`: as long as the card is face-up. Otherwise until the end of the turn, or as `lasts` says."]
   },
   {
    "name": "Action.negate_attack",
@@ -1633,6 +1640,8 @@
     {"name": "player", "type": "choice", "text": "Whose.", "values": "player", "default": "\"opponent\""},
     {"name": "what", "type": "choice", "text": "One thing, or a list.", "values": "prohibition", "required": true},
     {"name": "lasts", "type": "choice", "text": "How long. Without it, this turn.", "values": "next_turn"},
+    {"name": "which", "type": "table", "table": "game filter", "text": "Only these monsters, for `special_summon` and `normal_summon` as long as the card is there (`always`)."},
+    {"name": "except", "type": "table", "table": "game filter", "text": "The same for all monsters but these."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
@@ -2292,6 +2301,68 @@
     }
    ],
    "rules": ["You choose, also from the hand of the opponent, unless `chosen_by` says `\"opponent\"`.", "To pay with cards of the hand use `cost`."]
+  },
+  {
+   "name": "Action.destroy_itself",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "This card is destroyed as soon as the condition of the effect is met.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- As long as it is there, if there is no Field Spell: this card is destroyed.\nreturn Effect.game {\n    when = \"always\",\n    condition = { cards = { controller = \"any\", zone = \"spelltrap\", type = \"spell\", icons = \"field\", face = \"up\" }, at_most = 0 },\n    actions = { Action.destroy_itself {} }\n}"
+    }
+   ],
+   "rules": ["Only for `when = \"always\"`.", "Of several cards that cannot be there together the one that came last goes first.", "It does not start a Chain, and it waits while the damage of a battle is calculated."]
+  },
+  {
+   "name": "Action.pay_life_points",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "You pay life points as a part of the effect, not as its cost.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "amount", "type": "integer", "text": "How many.", "min": 1, "max": 10000, "default": "500"},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- In your Standby Phase: pay 500 life points or destroy this card.\nreturn Effect.game {\n    when = \"standby\",\n    choose_one = true,\n    actions = {\n        Action.pay_life_points { amount = 500 },\n        Action.destroy { cards = \"this_card\" }\n    }\n}"
+    }
+   ],
+   "rules": ["It can happen only while you have more life points than that. What follows can have `if_did`.", "To pay for the activation use `cost`."]
+  },
+  {
+   "name": "Action.reveal",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "Shows cards of a hand to both players.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "required": true, "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "spell normal",
+     "lua": "-- Reveal 1 random card of your opponent's hand; if it is a monster, 900 damage.\nreturn Effect.game {\n    when = \"activate\",\n    actions = {\n        Action.reveal { cards = { controller = \"opponent\", zone = \"hand\", random = 1 } },\n        Action.damage { player = \"opponent\", amount = 900, only_if = { card = \"chosen_cards\", is = { type = \"monster\" } } }\n    }\n}"
+    }
+   ],
+   "rules": ["The cards stay in the hand. The actions after this one know them as `\"chosen_cards\"`."]
   },
   {
    "name": "Action.place_on_field",

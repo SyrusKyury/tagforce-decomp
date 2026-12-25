@@ -352,7 +352,7 @@ def editor(page, tmp):
         click(f"[data-rule={rule}]")
     page.expect("rules are checkboxes and one script", preview("Ready") and "effect" in toml() and not ev("!!document.querySelector('#e-scripts li')"), toml() + page.text("#e-preview"))
     actions = "[...document.querySelectorAll('[data-part=\\\"do.0.verb\\\"] option')].map(o => o.value).join()"
-    page.expect("an effect that holds has only what can hold", (click("#e-add"), choose(0, "timing", "always"), ev(actions))[2] == "banish_instead,atk,def,battle_damage,attack_cost,level,attribute,race,rule,immune,damage_rule,draw_more,hand_limit,disable,forbid,more_summons", ev(actions))
+    page.expect("an effect that holds has only what can hold", (click("#e-add"), choose(0, "timing", "always"), ev(actions))[2] == "perish,banish_instead,atk,def,battle_damage,attack_cost,level,attribute,race,rule,immune,damage_rule,draw_more,hand_limit,disable,forbid,more_summons", ev(actions))
 
     def set_part(name, value):
         choose(0, name, value)
@@ -560,6 +560,25 @@ def editor(page, tmp):
     page.expect("only what targets this card", preview("Ready") and "that targets this card" in sentence() and not ev("!!document.querySelector('[data-part^=\"aims.filter\"]')"), sentence())
     for name, value in (("timing", "always"), ("do.0.verb", "forbid"), ("do.0.side", "both")):
         set_part(name, value)
+    click("#e-cancel")
+    click("#e-cancel")
+
+    click("#new")
+    fill("e-name", "Reggente")
+    click("#e-add")
+    for name, value in (("timing", "always"), ("do.0.verb", "forbid"), ("do.0.side", "both"), ("do.0.forbid.special_summon", "true"), ("do.0.forbid.attack", ""), ("do.0.filter.attribute.dark", "true"), ("do.0.except", "1")):
+        set_part(name, value)
+    page.expect("Special Summons of some monsters", preview("Ready") and "each player cannot Special Summon monsters, except" in sentence(), sentence() + page.text("#e-preview"))
+    page.expect("F528: icons", ev(no_icon) == "", ev(no_icon))
+    page.shot("editor-forbid.png", 1280, 3000)
+    set_part("do.0.verb", "perish")
+    page.expect("a card that cannot stay", preview("Ready") and "if there are at most 0 " in sentence() and "this card is destroyed" in sentence(), sentence())
+    for name, value in (("timing", "end_phase"), ("waits", "graveyard"), ("do.0.verb", "pay"), ("do.0.n", "300")):
+        set_part(name, value)
+    page.expect("a phase from the Graveyard", preview("Ready") and "while this card is in your Graveyard" in sentence() and "you pay 300 LP" in sentence(), sentence())
+    for name, value in (("timing", "draw_phase"), ("do.0.verb", "atk"), ("do.0.until", "next_turn")):
+        set_part(name, value)
+    page.expect("instead of the draw", preview("Ready") and "instead of your normal draw" in sentence().lower() and "until the end of the next turn" in sentence(), sentence())
     click("#e-cancel")
     click("#e-cancel")
 

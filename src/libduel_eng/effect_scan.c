@@ -64,7 +64,11 @@ void duel_effects_tick(void)
 #ifndef __MWERKS__
         case 4: /* rules from a card of the player hold until the end of the turn */
             if (host_card_slot(ef->src) >= 0) {
-                duel_effect_free(i);
+                if (ef->kind_hi == 0) {
+                    duel_effect_free(i);
+                } else if (ef->kind_hi != 15) { /* 15: as long as the monster stays */
+                    ef->kind_hi -= 1;
+                }
             }
             break;
 #endif
