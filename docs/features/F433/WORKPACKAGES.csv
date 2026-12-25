@@ -1,0 +1,4 @@
+id,title,depends_on,paths,acceptance,tests,revision
+F433-W01-A,The renderer: frames that nobody sees and a smaller size when the device cannot hold the chosen one,,platform/pc/ge.c platform/web/web_host.c platform/pc/window.c tests/pointer/,"R04 to R07 hold",S01 to S03 with their wrong versions; python3 tests/pointer/run.py --all --require,1
+F433-W01-B,The Graphics menu,F433-W01-A,platform/web/ui/ platform/web/pre.js README.md docs/resolution.md docs/wasm.md tests/pointer/,"R01 to R04 hold in a browser",S04 with its wrong versions,1
+F433-W02-A,Record with the game,F433-W01-B,docs/features/F433/evidence/ docs/ROADMAP.md,"The journeys of section 1 are recorded with platform, graphics card and frames per second; platforms without a record are listed as not run",Record of the played checks,1
