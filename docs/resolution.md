@@ -1,6 +1,6 @@
 # Resolution changing: plan (roadmap item R2)
 
-Status: **plan only**. No code changes yet. This document says what exists today, what the item needs, in which order, and
+Status: **the design is now [F433](features/F433/FEATURE.md)**, which replaces the plan below. P1, P2 and faster fast-forward are done; P0 (numbers) is its record; sharper text (P3) is not part of it. This document says what exists today, what the item needs, in which order, and
 how each step is checked. Base: `071ba7c4`.
 
 Every statement is marked:
