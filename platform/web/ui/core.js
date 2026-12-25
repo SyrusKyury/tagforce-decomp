@@ -143,31 +143,46 @@ function send() {
   if (v === sent) return; sent = v;
   if (TF.runtimeUp && window.Module && Module._web_set_pad) Module._web_set_pad(v);   // before the runtime is up the call aborts the whole game
 }
+// The PSP buttons a key pressed, until it is released: whatever has the focus by then, and even if the key was given to another button.
+const held = new Map();
 function key(e, down) {
+  if (!down) {
+    if (e.key === 'Meta') held.clear();              // macOS reports no release while Command is down
+    else if (!held.delete(e.code)) return;
+    kb = [...held.values()].reduce((a, m) => a | m, 0);
+    send(); e.preventDefault(); return;
+  }
   if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
   const c = input.capture;
   if (c && c.kind === 'key') {
-    if (!down) return;
     e.preventDefault(); e.stopPropagation();
     if (e.code !== 'Escape') input.assign(c.id, 'key', e.code);
     input.capture = null; c.done(e.code !== 'Escape'); return;
   }
   const b = input.buttons.find((x) => input.bind[x.id].key === e.code);
   if (!b) return;
-  kb = down ? kb | b.mask : kb & ~b.mask;
+  held.set(e.code, b.mask);
+  kb |= b.mask;
   send(); e.preventDefault();
 }
 addEventListener('keydown', (e) => key(e, true), true);
 addEventListener('keyup', (e) => key(e, false), true);
-addEventListener('blur', () => { kb = 0; send(); });
+addEventListener('blur', () => { held.clear(); kb = 0; send(); });
 
+// A stick counts only after it was seen at rest: some devices that are not a gamepad report an axis that is always at one end.
+const rested = new Set();
+function axis(g, i) {
+  const v = g.axes[i] || 0, id = g.index + '/' + g.id + '/' + i;
+  if (Math.abs(v) < .3) rested.add(id);
+  return rested.has(id) ? v : 0;
+}
 let lastPad = [];
 (function poll() {
   const pads = (navigator.getGamepads ? [...navigator.getGamepads()] : []).filter(Boolean);
   let m = 0; const down = [];
   for (const g of pads) {
     g.buttons.forEach((b, i) => { if (b.pressed) down[i] = true; });
-    const x = g.axes[0] || 0, y = g.axes[1] || 0;
+    const x = axis(g, 0), y = axis(g, 1);
     if (x < -.5) down[14] = true; if (x > .5) down[15] = true; if (y < -.5) down[12] = true; if (y > .5) down[13] = true;
   }
   const c = input.capture;

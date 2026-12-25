@@ -20,7 +20,7 @@ import cdp_check  # noqa: E402
 GAME = """(() => {
   window.mouseLog = [];
   const note = (name) => (...a) => { mouseLog.push([name, ...a]); };
-  window.Module = { _web_set_pad() {}, _web_pointer_move: note('move'), _web_pointer_button: note('button'), _web_pointer_wheel: note('wheel'),
+  window.Module = { _web_set_pad: (v) => { window.padNow = v; }, _web_pointer_move: note('move'), _web_pointer_button: note('button'), _web_pointer_wheel: note('wheel'),
     _web_pointer_leave: note('leave'), _web_pointer_enable: note('enable') };
   $('drop').hidden = true; TF.runtimeUp = true; setPhase('running'); TF.emit('running');
 })()"""
@@ -32,6 +32,9 @@ MUTANTS = {
     "touchpad steps are lost": ("ui/lib/mouse.js", "rest -= steps;", "rest = 0;"),
     "the bars take the edge at once": ("ui/core.js", "REST_MS = 350", "REST_MS = 0"),
     "the bars open during a drag": ("ui/core.js", "if (!edge || e.buttons)", "if (!edge)"),
+    "a key released in a text field stays down": ("ui/core.js", "  if (!down) {\n", "  if (!down && e.target instanceof HTMLInputElement) return;\n  if (!down) {\n"),
+    "a key that got another button stays down": ("ui/core.js", "kb = [...held.values()].reduce((a, m) => a | m, 0);", "input.buttons.forEach((x) => { if (input.bind[x.id].key === e.code) kb &= ~x.mask; });"),
+    "an axis that is always at one end": ("ui/core.js", "return rested.has(id) ? v : 0;", "return v;"),
     "a drag that leaves the picture never ends": ("ui/lib/mouse.js", "view.setPointerCapture(e.pointerId);", ""),
 }
 
@@ -207,7 +210,35 @@ def check_switch(page):
     page.expect("the switch is on the page", page.cdp.eval("[...document.querySelectorAll('#quick label')].some(l => l.textContent === 'Mouse')"), True)
 
 
-CHECKS = (check_positions, check_buttons, check_leaving, check_wheel, check_bars, check_switch)
+def check_keys(page):
+    page.open(960, 544)
+
+    def key(kind, code, target="document.body", name=""):
+        page.cdp.eval(f"{target}.dispatchEvent(new KeyboardEvent('{kind}', {{ code: '{code}', key: '{name}', bubbles: true, cancelable: true }}))")
+        return page.cdp.eval("padNow")
+    page.expect("two arrows, one released", [key("keydown", "ArrowUp"), key("keydown", "ArrowRight"), key("keyup", "ArrowUp"), key("keyup", "ArrowRight")],
+                [0x10, 0x30, 0x20, 0])
+    page.cdp.eval("window.field = document.body.appendChild(Object.assign(document.createElement('input'), { type: 'text' }))")
+    page.expect("released in a text field", [key("keydown", "ArrowLeft"), key("keyup", "ArrowLeft", "field")], [0x80, 0])
+    page.expect("typing is not for the game", key("keydown", "ArrowLeft", "field"), 0)
+    key("keydown", "ArrowLeft")
+    page.cdp.eval("TF.input.assign('up', 'key', 'ArrowLeft')")
+    page.expect("the key got another button while it was down", key("keyup", "ArrowLeft"), 0)
+    page.cdp.eval("TF.input.reset()")
+    page.expect("macOS: no release while Command is down", [key("keydown", "ArrowUp"), key("keyup", "MetaLeft", name="Meta")], [0x10, 0])
+    # a device with an axis at one end, then a stick that moves
+    page.cdp.eval("window.axes = [-1, 0]; navigator.getGamepads = () => [{ index: 0, id: 'x', buttons: [], axes }]")
+    time.sleep(0.2)
+    page.expect("an axis that never rests", page.cdp.eval("padNow"), 0)
+    page.cdp.eval("axes[0] = 0")
+    time.sleep(0.2)
+    page.cdp.eval("axes[0] = 1")
+    cdp_check.wait_for(page.cdp, "padNow === 0x20", 5)
+    page.cdp.eval("axes[0] = 0")
+    cdp_check.wait_for(page.cdp, "padNow === 0", 5)
+
+
+CHECKS = (check_keys, check_positions, check_buttons, check_leaving, check_wheel, check_bars, check_switch)
 
 
 def run_checks(page, checks=CHECKS):

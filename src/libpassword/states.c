@@ -14,30 +14,68 @@
 #ifndef __MWERKS__
 #include "host_ehf.h"
 
-/* The key under the pointer, or -1. The keys are drawn by an animation, 30 frames for each: the first shows the keypad at rest, the
-   others light the key up, so the difference is the place of the key. Where two lights overlap, the nearer middle counts. */
+#define KEYS (KEY_ENTER + 1)
+#define LIT(key) ((key) * 30 + 8)      /* a frame of the animation in which the key is lit */
+
+static int key_box[KEYS][4];           /* x, y, w, h of the light of a key; w 0: not known */
+static int key_reach[KEYS];            /* half of the way to the next key, twice as the distances below */
+
+static int far_apart(int a, int b) { return a > b ? a - b : b - a; }
+
+/* The keys are drawn by an animation, 30 frames for each: the first shows the keypad at rest, the others light the key up, so the
+   difference is the place of the key. A part that blinks on its own is different too, but it also does so while other keys are lit. */
+static void find_keys(void *ehf)
+{
+    int key, i, x, y, bases[5];
+
+    for (key = 0; key < KEYS; key++) {
+        bases[0] = key * 30;
+        for (i = 1; i < 5; i++)
+            bases[i] = LIT((key + 3 * i) % KEYS);
+        if (!ehf_frame_own_box(ehf, LIT(key), bases, 5, key_box[key]) && !ehf_frame_box(ehf, LIT(key), key * 30, key_box[key]))
+            key_box[key][2] = 0;
+    }
+    for (key = 0; key < KEYS; key++) {
+        key_reach[key] = 0;
+        for (i = 0; i < KEYS; i++) {
+            if (i == key || key_box[i][2] == 0)
+                continue;
+            x = far_apart(2 * key_box[key][0] + key_box[key][2], 2 * key_box[i][0] + key_box[i][2]);
+            y = far_apart(2 * key_box[key][1] + key_box[key][3], 2 * key_box[i][1] + key_box[i][3]);
+            if (y > x)
+                x = y;
+            if (key_reach[key] == 0 || x / 2 < key_reach[key])
+                key_reach[key] = x / 2;
+        }
+    }
+}
+
+/* The key under the pointer, or -1. Only a part of a key may light up, so a key reaches half of the way to the next one. Where two
+   lights overlap, the key counts whose middle is nearer, measured in its own size: the enter key can be wider than the others. */
 static int key_under_pointer(void)
 {
-    static int box[KEY_ENTER + 1][4];
-    static void *asked;                /* the animation that box was taken from */
+    static void *asked;                /* the animation that the places were taken from */
     void *ehf = res_get(RES_KEYPAD);
     int key, best = -1, distance, nearest = 0, dx, dy;
 
-    if (ehf == 0)
+    if (ehf == 0 || !host_pointer()->inside)
         return -1;
     if (asked != ehf) {
         asked = ehf;
-        for (key = 0; key <= KEY_ENTER; key++) {
-            if (!ehf_frame_box(ehf, key * 30 + 8, key * 30, box[key]))
-                box[key][2] = 0;
-        }
+        find_keys(ehf);
     }
-    for (key = 0; key <= KEY_ENTER; key++) {
-        if (!host_pointer_in(box[key][0], box[key][1], box[key][2], box[key][3]))
+    for (key = 0; key < KEYS; key++) {
+        int *box = key_box[key];
+
+        if (box[2] == 0)
             continue;
-        dx = 2 * (host_pointer()->x - box[key][0]) - box[key][2];
-        dy = 2 * (host_pointer()->y - box[key][1]) - box[key][3];
-        distance = dx * dx + dy * dy;
+        dx = far_apart(2 * host_pointer()->x + 1, 2 * box[0] + box[2]);
+        dy = far_apart(2 * host_pointer()->y + 1, 2 * box[1] + box[3]);
+        if (!host_pointer_in(box[0], box[1], box[2], box[3]) && (dx > key_reach[key] || dy > key_reach[key]))
+            continue;
+        dx = dx * 256 / box[2];
+        dy = dy * 256 / box[3];
+        distance = dx > dy ? dx : dy;
         if (best < 0 || distance < nearest) {
             best = key;
             nearest = distance;

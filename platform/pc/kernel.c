@@ -977,10 +977,32 @@ static void pointer_setup(void)
     host_pointer_script(getenv("TAGFORCE_POINTER"));
 }
 
+/* The direction pad of a PSP cannot be pressed on two opposite sides, but keys can: while a player changes from one arrow to the other
+   both are down for a moment, and the game, which looks at right and up first, would go on the wrong way. The one pressed last counts;
+   the other comes back when it is released. Both at once: neither. */
+static unsigned int one_way(unsigned int down)
+{
+    static const unsigned int sides[2] = { 0x10 | 0x40, 0x20 | 0x80 };
+    static unsigned int before, older;     /* what was down in the last read; the directions that wait */
+    unsigned int fresh = down & ~before;
+    int i;
+
+    for (i = 0; i < 2; i++) {
+        unsigned int side = sides[i];
+
+        if ((down & side) != side)
+            older &= ~side;
+        else if (fresh & side)
+            older = (older & ~side) | ((fresh & side) == side ? side : side & ~fresh);
+    }
+    before = down;
+    return down & ~older;
+}
+
 /* the main loop peeks once per pass, which is a frame of the mouse; the movie player has its own blocking reads */
 static void pad_fill(unsigned int *pad, int count, int movie)
 {
-    unsigned int b = host_buttons(), ms = (unsigned int)(host_now_us() / 1000);
+    unsigned int b = one_way(host_buttons()), ms = (unsigned int)(host_now_us() / 1000);
     int i;
 
     pointer_setup();

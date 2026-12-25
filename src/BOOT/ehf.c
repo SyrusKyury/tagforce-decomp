@@ -1712,26 +1712,43 @@ static void ehf_part_bounds(const EhfPart *q, float *lo, float *hi)
 
 int ehf_frame_box(void *ehf, int frame, int base, int box[4])
 {
+    return ehf_frame_own_box(ehf, frame, &base, base >= 0, box);
+}
+
+int ehf_frame_own_box(void *ehf, int frame, const int *bases, int n, int box[4])
+{
+    static unsigned char other[EHF_PARTS];     /* the part is in one of the bases too */
     EhfInst *e = ehf;
     float lo[2] = { 1e9f, 1e9f }, hi[2] = { -1e9f, -1e9f };
-    int i, k, now, wait, frames;
+    int i, k, b, now, wait, frames, fits;
     unsigned short target;
 
     if (ehf == 0)
         return 0;
     e = EHF_INST(e);
     frames = e->movie->frames;
-    if (frame < 0 || frame >= frames || base >= frames)
+    if (frame < 0 || frame >= frames)
         return 0;
+    for (b = 0; b < n; b++) {
+        if (bases[b] < 0 || bases[b] >= frames)
+            return 0;
+    }
     now = e->root.frame;
     target = e->target;
     wait = e->wait;
 
     e->target = 0;
-    ehf_part_count[1] = 0;
-    if (base >= 0)
-        ehf_part_frame(1, e, base);
     ehf_part_frame(0, e, frame);
+    fits = ehf_part_count[0] <= EHF_PARTS;
+    memset(other, 0, sizeof(other));
+    for (b = 0; b < n && fits; b++) {
+        ehf_part_frame(1, e, bases[b]);
+        fits = ehf_part_count[1] <= EHF_PARTS;
+        for (i = 0; i < ehf_part_count[0] && fits; i++) {
+            for (k = 0; k < ehf_part_count[1] && !other[i]; k++)
+                other[i] = ehf_part_same(&ehf_parts[0][i], &ehf_parts[1][k]);
+        }
+    }
 
     /* back to where it was, by the same way: to the target first, then on */
     e->target = target;
@@ -1740,14 +1757,10 @@ int ehf_frame_box(void *ehf, int frame, int base, int box[4])
         ehf_set_frame(e, now);
     e->wait = wait;
 
-    if (ehf_part_count[0] > EHF_PARTS || ehf_part_count[1] > EHF_PARTS)
+    if (!fits)
         return 0;
     for (i = 0; i < ehf_part_count[0]; i++) {
-        for (k = 0; k < ehf_part_count[1]; k++) {
-            if (ehf_part_same(&ehf_parts[0][i], &ehf_parts[1][k]))
-                break;
-        }
-        if (k == ehf_part_count[1])
+        if (!other[i])
             ehf_part_bounds(&ehf_parts[0][i], lo, hi);
     }
     if (hi[0] <= lo[0] || hi[1] <= lo[1])

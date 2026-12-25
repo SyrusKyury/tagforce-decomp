@@ -22,7 +22,8 @@ int ehfile_request_module(int a, const char *name, void *done, int b)
     return 0;
 }
 void *ehp_find(void *p, const char *n, int *s) { (void)p; (void)n; (void)s; return list; }
-void *res_get(int id) { (void)id; return list; }
+extern int keypad;
+void *res_get(int id) { (void)id; return list + keypad; }     /* another keypad is another file */
 void *cm_res_get(int id) { (void)id; return list; }
 void *cl_res_get(int id) { (void)id; return list; }
 void *tlres_get(int id) { (void)id; return list; }
@@ -35,22 +36,46 @@ int cfg_get_byte3_b(int i) { (void)i; return 0; }
 int snd_count_se(void) { return 0; }
 int cfg_get_language(void) { return 1; }
 
-/* The keypad: enter on top, then 1 2 3, 4 5 6, 7 8 9, clear 0 back. A light is larger than its key. */
-int ehf_frame_box(void *e, int frame, int base, int *box)
+int keypad;                            /* how the keys light up: 0 larger than the key, 1 only the number, 2 with a lamp that blinks */
+
+/* The keypad: enter on top, three keys wide, then 1 2 3, 4 5 6, 7 8 9, clear 0 back. A key at rest is 30 pixels wide. */
+static void key_middle(int k, int *x, int *y)
 {
-    int k = base / 30;
     int row = k == 12 ? 0 : k == 0 || k >= 10 ? 4 : (k - 1) / 3 + 1;
     int col = k == 12 || k == 0 ? 1 : k == 10 ? 0 : k == 11 ? 2 : (k - 1) % 3;
 
+    *x = 320 + col * 40;
+    *y = 60 + row * 40;
+}
+
+/* bases: the key at rest, then other lit keys, in which the lamp is as it is here */
+int ehf_frame_own_box(void *e, int frame, const int *bases, int n, int *box)
+{
+    int k = frame / 30, half = keypad == 1 ? 6 : 25, x, y, i, lamp = 1;
+
     (void)e;
-    if (frame != base + 8)
+    if (frame != k * 30 + 8 || k > 12 || bases[0] != k * 30)
         return 0;
+    for (i = 1; i < n; i++) {
+        if (bases[i] % 30 != 8 || bases[i] > 368 || bases[i] == frame)
+            return 0;
+        lamp = 0;
+    }
     boxes_asked++;
-    box[0] = 320 + col * 40 - 25;
-    box[1] = 60 + row * 40 - 25;
-    box[2] = box[3] = 50;
+    key_middle(k, &x, &y);
+    box[0] = x - half - (k == 12 && keypad != 1 ? 40 : 0);
+    box[1] = y - half;
+    box[2] = 2 * (x - box[0]);
+    box[3] = 2 * half;
+    if (keypad == 2 && lamp) {                       /* beside the keypad, at (40, 250) */
+        box[2] += box[0] - 40;
+        box[0] = 40;
+        box[3] = 250 - box[1];
+    }
     return 1;
 }
+
+int ehf_frame_box(void *e, int frame, int base, int *box) { return ehf_frame_own_box(e, frame, &base, 1, box); }
 
 int ehf_get_frame_count(void *e) { (void)e; return 390; }
 void ehf_get_size(void *e, int *w, int *h) { (void)e; *w = *h = 100; }

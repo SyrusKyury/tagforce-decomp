@@ -292,6 +292,50 @@ static void keypad(int kind)
     ehf_set_pos(&file, 0, 0);
 }
 
+/* A lamp that grows on its own in every ten frames, and three keys that light up in the same rhythm. */
+static void lamp(void)
+{
+    static const Track glow[2] = { { 0, 0, 1, -1 }, { 0, 0, 2, -1 } };
+    static const Track place[4] = { { 1000, 4000, 1, -1 }, { 3000, 1000, 1, -1 }, { 5000, 1000, 1, -1 }, { 7000, 1000, 1, -1 } };
+    Command blink[2] = { { 0, 0, 1, 0, 3 }, { 0, 1, 1, 0, 0 } }, c[7];
+    int k, id, inner, bases[3], box[4];
+
+    test_case("a part that moves on its own");
+    begin();
+    id = rectangle(0, 400, 300, glow, 2);
+    blink[0].chr = blink[1].chr = id;
+    inner = sprite(10, blink, 2, place, 1);
+    id = rectangle(0, 600, 600, place, 4);
+    c[0].chr = inner;
+    c[0].track = c[0].clip = 0;
+    c[0].depth = 1;
+    c[0].wait = 4;
+    for (k = 0; k < 3; k++) {
+        c[2 * k + 1].chr = id;
+        c[2 * k + 1].track = k + 1;
+        c[2 * k + 2].chr = -1;
+        c[2 * k + 2].track = 0;
+        c[2 * k + 1].depth = c[2 * k + 2].depth = 5;
+        c[2 * k + 1].clip = c[2 * k + 2].clip = 0;
+        c[2 * k + 1].wait = 5;
+        c[2 * k + 2].wait = k < 2 ? 5 : 0;
+    }
+    finish(c, 7);
+    for (k = 0; k < 3; k++) {
+        bases[0] = 10 * k;
+        bases[1] = 10 * ((k + 1) % 3) + 5;
+        bases[2] = 10 * ((k + 2) % 3) + 5;
+        EQUAL(ehf_frame_box(&file, 10 * k + 5, bases[0], box), 1);
+        EQUAL(box[0], 50);                          /* with the lamp */
+        EQUAL(ehf_frame_own_box(&file, 10 * k + 5, bases, 3, box), 1);
+        CHECK(box[0] == 150 + 100 * k && box[1] == 50 && box[2] >= 30 && box[2] <= 31 && box[3] >= 30 && box[3] <= 31);
+    }
+    bases[1] = 40;
+    EQUAL(ehf_frame_own_box(&file, 5, bases, 3, box), 0);
+    bases[1] = -1;
+    EQUAL(ehf_frame_own_box(&file, 5, bases, 3, box), 0);
+}
+
 static void hidden(void)
 {
     static const Track see[4] = { { 0, 0, 1, -1 }, { 2000, 2000, 1, 0 }, { 4000, 2000, 1, 0x40 }, { 6000, 2000, 1, -1 } };
@@ -376,6 +420,7 @@ void suite(void)
 
     for (kind = 0; kind < 4; kind++)
         keypad(kind);
+    lamp();
     hidden();
     untouched();
     crowded();
