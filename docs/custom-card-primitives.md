@@ -115,6 +115,9 @@ that do the same.
 | P101 | While a monster battles | `EFFECT_CANNOT_ACTIVATE` with a condition | a condition that holds from the attack to the end of the damage step: `host_battle_is` | done |
 | P102 | A cost that moves any cards, of either player, from any zone to another; Tributes of the opponent's monsters | the cost function with `Duel.SendtoGrave`, `Remove`, `SendtoHand`, `SendtoDeck`, `Release` | `HOST_COST_MOVE`: `host_cost_cards`, `host_cost_goes`, `host_cost_go` | done |
 | P103 | A Summon of its own with the costs and conditions of effects, to either field | `EFFECT_SPSUMMON_PROC`, `EFFECT_SPSUMMON_PROC_G`, `SetTargetRange(POS_FACEUP, 1)` | a program without a moment: `host_own_ready`, `host_own_step`; one card of the cost makes room when the field is full (`host_room`) | done |
+| P104 | Cards linked to a card: what holds for them, and what happens to them when it leaves | `Card.SetCardTarget`, `IsHasCardTarget`, `EVENT_LEAVE_FIELD` | `include/host_links.h`: an action writes the links, a filter asks for them, `host_link_ends` does what follows without a chain | done |
+| P105 | Continuous Spells and Traps with an effect at their activation, and Spells and Traps that are sent to the Graveyard | `EVENT_FREE_CHAIN` on `TYPE_CONTINUOUS`, `EVENT_TO_GRAVE` | the moments the game's code had already; the page offered them only for others | done |
+| P106 | Trap Monsters | `Duel.SpecialSummonStep` with `AddMonsterAttribute` | the game's own mark for them, with the values of the action: `host_trap_monster` | done |
 
 ## Scripts written by hand (P22)
 

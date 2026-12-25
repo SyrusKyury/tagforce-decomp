@@ -305,6 +305,7 @@
     "life_points": "The life points of `self` or `opponent`"
    }
   },
+  "link": {"text": "What happens to a linked card when this card leaves the field", "items": {"keep": "Nothing", "destroy": "It is destroyed", "banish": "It is banished", "hand": "It returns to the hand", "deck": "It returns to the Deck", "graveyard": "It goes to the Graveyard", "control": "Control of it goes back"}},
   "goes_to": {"text": "Where `Action.move` puts the cards", "items": {"hand": "The hand of the owner", "deck": "The Deck of the owner", "graveyard": "", "banished": "", "monster": "Your Monster Zone: a Special Summon", "spell_trap": "Your Spell and Trap Zone", "another": "Another zone of the same field"}},
   "cause_by": {"text": "Whose card did it", "items": {"self": "Yours", "opponent": "Your opponent's", "this_card": "This card itself"}},
   "cause_why": {"text": "Why a card moved", "items": {"effect": "By an effect", "cost": "To pay for an effect", "tribute": "It was Tributed", "material": "It was a Fusion Material", "battle": "A battle destroyed it, or its damage", "rule": "None of these: a player did it by the rules, as the normal draw"}},
@@ -342,7 +343,7 @@
   "summons": {"text": "Kinds of Summon", "items": {"normal_summon": "Normal Summon, or Set", "special_summon": "Special Summon"}},
   "next_turn": {"text": "", "items": {"next_turn": "Also in the next turn"}},
   "to_opponent": {"text": "", "items": {"self": "Your field", "opponent": "Your opponent's field"}},
-  "happened_to": {"text": "What has happened to a card", "items": {"destroyed_battle": "Destroyed by battle", "destroyed_effect": "Destroyed by an effect", "destroyed": "Destroyed", "sent": "Sent to the Graveyard", "special": "Special Summoned", "normal": "Normal Summoned", "tribute": "Tribute Summoned", "flipped": "Flip Summoned", "attacked": "It has attacked", "banished": "Banished", "tributed": "Tributed", "discarded": "Discarded", "equipped": "It has an Equip Card now", "counters": "It has counters now"}},
+  "happened_to": {"text": "What has happened to a card", "items": {"destroyed_battle": "Destroyed by battle", "destroyed_effect": "Destroyed by an effect", "destroyed": "Destroyed", "sent": "Sent to the Graveyard", "special": "Special Summoned", "normal": "Normal Summoned", "tribute": "Tribute Summoned", "flipped": "Flip Summoned", "attacked": "It has attacked", "banished": "Banished", "tributed": "Tributed", "discarded": "Discarded", "equipped": "It has an Equip Card now", "counters": "It has counters now", "linked": "The card that asks is linked to it: `link` of an action"}},
   "best_of": {"text": "Only the best of the cards that fit", "items": {"high_atk": "The highest ATK", "low_atk": "The lowest ATK", "high_def": "The highest DEF", "low_def": "The lowest DEF", "high_level": "The highest Level", "low_level": "The lowest Level"}},
   "goes_to": {"text": "Where the cards of a cost go", "items": {"graveyard": "To the Graveyard; from the hand they are discarded", "banished": "Banished", "hand": "To the hand of their owner", "deck": "To the Deck of their owner", "tribute": "Tributed"}},
   "battler": {"text": "Who battles", "items": {"this_card": "The card itself, or the monster this Equip Spell is on", "self": "A monster of yours", "opponent": "A monster of your opponent", "any": "Any monster"}},
@@ -1039,6 +1040,7 @@
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
     {"name": "later", "type": "choice", "text": "Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.", "values": "later"},
+    {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
@@ -1155,6 +1157,7 @@
     {"name": "position", "type": "choice", "text": "Without it the player chooses.", "values": "summon_position"},
     {"name": "ignore_conditions", "type": "boolean", "text": "Any monster, also one that can only be Summoned in another way. It does not count as properly Summoned: after it has left the field it cannot come back without this.", "default": "false"},
     {"name": "later", "type": "choice", "text": "Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.", "values": "later"},
+    {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
@@ -1194,6 +1197,7 @@
      "text": "The amount counts once for each of these cards: a table with `controller`, `zone` and filters."
     },
     {"name": "lasts", "type": "choice", "text": "How long. Without it, until the end of the turn.", "values": "stays"},
+    {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
@@ -1237,6 +1241,7 @@
      "text": "The amount counts once for each of these cards: a table with `controller`, `zone` and filters."
     },
     {"name": "lasts", "type": "choice", "text": "How long. Without it, until the end of the turn.", "values": "stays"},
+    {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
@@ -1264,6 +1269,7 @@
      "required": true,
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
+    {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
@@ -1291,6 +1297,7 @@
      "required": true,
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
+    {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
@@ -1318,6 +1325,7 @@
      "required": true,
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
+    {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
@@ -1346,6 +1354,7 @@
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
     {"name": "lasts", "type": "choice", "text": "How long. Without it, until the end of the turn.", "values": "stays_on_field"},
+    {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
@@ -1445,6 +1454,7 @@
     },
     {"name": "rules", "type": "choice", "text": "One rule, or a list.", "values": "rule", "required": true},
     {"name": "lasts", "type": "choice", "text": "How long. Without it, until the end of the turn.", "values": "stays"},
+    {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
@@ -1531,6 +1541,7 @@
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
     {"name": "lasts", "type": "choice", "text": "How long. Without it, until the end of the turn.", "values": "stays"},
+    {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
@@ -1561,6 +1572,7 @@
     {"name": "amount", "type": "integer", "text": "Levels to add; negative to take.", "min": -12, "max": 12},
     {"name": "set", "type": "integer", "text": "Becomes this Level instead.", "min": 1, "max": 12},
     {"name": "lasts", "type": "choice", "text": "How long. Without it, until the end of the turn.", "values": "stays"},
+    {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
@@ -1590,6 +1602,7 @@
     },
     {"name": "attribute", "type": "choice", "text": "The new one.", "values": "attribute", "required": true},
     {"name": "lasts", "type": "choice", "text": "How long. Without it, until the end of the turn.", "values": "stays"},
+    {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
@@ -1619,6 +1632,7 @@
     },
     {"name": "race", "type": "choice", "text": "The new one.", "values": "race", "required": true},
     {"name": "lasts", "type": "choice", "text": "How long. Without it, until the end of the turn.", "values": "stays"},
+    {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
@@ -1677,6 +1691,7 @@
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
     {"name": "amount", "type": "integer", "text": "How many; negative to remove.", "min": -99, "max": 99, "default": "1"},
+    {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
@@ -1845,6 +1860,7 @@
      "required": true,
      "text": "Which cards: a table with the fields of [cards](#cards)."
     },
+    {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {
      "name": "if_did",
      "type": "boolean",
@@ -2470,6 +2486,32 @@
     }
    ],
    "rules": ["Only for `when = \"always\"`. For any monster there is the rule `\"two_tributes\"` too."]
+  },
+  {
+   "name": "Action.becomes_monster",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "This Continuous Trap is Special Summoned as an Effect Monster with these values. It is still a Trap.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "race", "type": "choice", "values": "race", "text": "Its type.", "default": "\"fiend\""},
+    {"name": "attribute", "type": "choice", "values": "attribute", "text": "Its attribute.", "default": "\"dark\""},
+    {"name": "level", "type": "integer", "min": 1, "max": 12, "text": "Its Level.", "default": "1"},
+    {"name": "atk", "type": "integer", "min": 0, "max": 10000, "text": "Its ATK.", "default": "0"},
+    {"name": "def", "type": "integer", "min": 0, "max": 10000, "text": "Its DEF.", "default": "0"},
+    {"name": "position", "type": "choice", "values": "defense", "text": "Without it, Attack Position."},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "trap continuous",
+     "lua": "return Effect.game {\n    when = \"activate\",\n    actions = { Action.becomes_monster { race = \"rock\", attribute = \"earth\", level = 4, atk = 0, def = 2000, position = \"defense\" } }\n}"
+    }
+   ],
+   "rules": ["Only for a Continuous Trap."]
   },
   {
    "name": "Action.comes",

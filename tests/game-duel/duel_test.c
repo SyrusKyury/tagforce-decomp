@@ -5906,6 +5906,123 @@ static void ways(void)
     end();
 }
 
+/* ---- cards that are linked, and Trap Monsters. A file of their own (cards.js FILE g) */
+enum { L_DARK, L_LIGHT, L_HAUNTED, L_CIRCLE, L_CHARMER, L_APOPHIS, L_SLIME, L_KINKA, L_MAGIC, L_MAP, L_TYPHOON, L_HUNTER };
+/* The Set card in zone z of p is activated, in the turn of its player. */
+static void flip(int p, int z, int k)
+{
+    set_by(p, z, k);
+    respond = -1;
+    check("it can be activated", duel_0886AF00(p, z, s_card(k)) != 0, 1);
+    duel.players[p].field[z].faceup = 1;
+    duel_0884F398((unsigned)p << 31 | z << 16 | s_card(k), CARD_UID(duel.players[p].field[z].card));
+    settle();
+}
+static void typhoon(int at) { choice = at; play(0, s_card(L_TYPHOON)); }
+static void links(void)
+{
+    begin("a monster comes back, and goes with the Trap");
+    in_grave(0, s_card(L_LIGHT));
+    flip(0, 6, L_HAUNTED);
+    check("it is there", where_is(0, s_card(L_LIGHT)) >= 0, 1);
+    check("the Trap stays", FIELD(0, 6), s_card(L_HAUNTED));
+    typhoon(6);
+    check("both are gone", FIELD(0, 6) == 0 && where_is(0, s_card(L_LIGHT)) < 0, 1);
+    check("destroyed", duel.players[0].n_grave, 3);
+    end();
+    begin("and the Trap goes with the monster");
+    in_grave(0, s_card(L_LIGHT));
+    flip(0, 6, L_HAUNTED);
+    duel_088D1438(0, where_is(0, s_card(L_LIGHT)), 0, 0);
+    settle();
+    check("the Trap is gone", FIELD(0, 6), 0);
+    end();
+    begin("another monster is nothing to it");
+    in_grave(0, s_card(L_LIGHT));
+    on_field(0, 4, s_card(L_DARK));
+    flip(0, 6, L_HAUNTED);
+    duel_088D1438(0, 4, 0, 0);
+    settle();
+    check("it stays", FIELD(0, 6), s_card(L_HAUNTED));
+    on_field(0, 7, s_card(L_HAUNTED));             /* one that never had a monster */
+    on_field(1, 2, s_card(L_DARK));
+    duel_088D1438(1, 2, 0, 0);                     /* the game looks around */
+    settle();
+    check("without one it is not gone", FIELD(0, 7), s_card(L_HAUNTED));
+    end();
+    begin("a monster that cannot attack and is weaker, as long as the Trap is there");
+    on_field(1, 1, s_card(L_LIGHT)); on_field(1, 3, s_card(L_LIGHT));
+    choice = 16 + 1;
+    flip(0, 6, L_CIRCLE);
+    check("weaker", attack_of(1, 1), 800);
+    check("the rule", host_slot_rule(1, 1, HOST_RULE_CANNOT_ATTACK), 1);
+    check("not the other one", attack_of(1, 3) == 1500 && !host_slot_rule(1, 3, HOST_RULE_CANNOT_ATTACK), 1);
+    typhoon(6);
+    check("over", attack_of(1, 1) == 1500 && !host_slot_rule(1, 1, HOST_RULE_CANNOT_ATTACK), 1);
+    check("the monster stays", FIELD(1, 1), s_card(L_LIGHT));
+    end();
+    begin("a monster is taken while the Charmer is there");
+    on_field(0, 2, s_card(L_CHARMER)); on_field(1, 1, s_card(L_LIGHT));
+    choice = 16 + 1;
+    activate(0, 2);
+    check("taken", where_is(0, s_card(L_LIGHT)) >= 0, 1);
+    duel_088D1438(0, 2, 0, 0);
+    settle();
+    duel_effects_tick();
+    settle();
+    check("it goes back", where_is(1, s_card(L_LIGHT)) >= 0, 1);
+    end();
+    begin("more than one, and how many they are");
+    in_grave(0, s_card(L_LIGHT)); in_grave(0, s_card(L_DARK)); in_grave(0, s_card(L_LIGHT));
+    answer = 1;
+    summon(0, 1, s_card(L_KINKA));
+    check("three monsters", monsters(0), 3);
+    check("two are linked", attack_of(0, 1), 1200);
+    duel_088D1438(0, where_is(0, s_card(L_DARK)), 0, 0);
+    settle();
+    check("one is left", attack_of(0, 1), 1100);
+    duel_0882619C(0, &duel.players[0].grave[duel.players[0].n_grave - 1], 1, 0, 0);
+    settle();
+    check("the same card is not linked again", attack_of(0, 1), 1100);
+    duel_088D1438(0, 1, 0, 0);
+    settle();
+    check("the linked one is banished", monsters(0) == 1 && duel.players[0].n_f == 1, 1);
+    end();
+
+    begin("a Trap becomes a monster");
+    flip(0, 6, L_APOPHIS);
+    check("in the Monster Zone", FIELD(0, 6) == 0 && where_is(0, s_card(L_APOPHIS)) <= 4 && where_is(0, s_card(L_APOPHIS)) >= 0, 1);
+    check("ATK", attack_of(0, where_is(0, s_card(L_APOPHIS))), 1600);
+    check("DEF", defense_of(0, where_is(0, s_card(L_APOPHIS))), 1800);
+    check("Level", level_of(0, where_is(0, s_card(L_APOPHIS))), 4);
+    choice = where_is(0, s_card(L_APOPHIS));
+    play(0, s_card(L_HUNTER));
+    check("a card that asks for such a monster finds it", where_is(0, s_card(L_APOPHIS)), -1);
+    end();
+    begin("one that comes when he attacks, in Defense Position");
+    set_by(0, 6, L_SLIME);
+    battle_end = 2;
+    their_fight(L_LIGHT, -1);
+    check("it is there", where_is(0, s_card(L_SLIME)) >= 0 && where_is(0, s_card(L_SLIME)) <= 4, 1);
+    check("DEF", defense_of(0, where_is(0, s_card(L_SLIME))), 3000);
+    check("in Defense Position", duel.players[0].field[where_is(0, s_card(L_SLIME))].pos != 0, 1);
+    check("no damage", LP(0), 8000);
+    end();
+    begin("a Continuous Spell with something at its activation and when it leaves");
+    flip(0, 6, L_MAP);
+    check("activated", LP(0), 8200);
+    check("it stays", FIELD(0, 6), s_card(L_MAP));
+    typhoon(6);
+    check("it left", LP(1), 7600);
+    end();
+    begin("a Spell that is discarded");
+    in_hand(0, s_card(L_MAGIC));
+    duel_088CAB04(0, 0, 0);
+    settle();
+    check("the points", LP(0), 8300);
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -5915,7 +6032,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

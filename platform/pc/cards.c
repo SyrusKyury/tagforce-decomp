@@ -296,6 +296,8 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
         return 0;
     if (s[HOST_STEP_EXCEPT] != 0 && verb != HOST_VERB_FORBID)
         return 0;
+    if (s[HOST_STEP_LINK] > HOST_LINK_LAST || (s[HOST_STEP_LINK] != 0 && (passive || pick == HOST_PICK_SELF)))
+        return 0;
     if (when == HOST_WHEN_OWN_SUMMON || verb == HOST_VERB_COMES)
         return when == HOST_WHEN_OWN_SUMMON && verb == HOST_VERB_COMES && s[HOST_COMES_ALONE] <= 1;
     switch (verb) {                    /* they hold for a player: as long as the card is there, or in this turn */
@@ -383,6 +385,8 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
         break;
     case HOST_VERB_LOOK_DECK: case HOST_VERB_ORDER:
         return amount > 0 && amount <= 10;
+    case HOST_VERB_BECOMES:
+        return s[61] >= 1 && s[61] <= 7 && s[12] >= 1 && s[12] <= 20 && s[13] >= 1 && s[13] <= 12 && amount >= 0 && rd16(s + 14) <= 10000;
     case HOST_VERB_TOKEN:
         return s[3] >= 1 && s[61] >= 1 && s[61] <= 7 && s[12] >= 1 && s[12] <= 20 && s[13] >= 1 && s[13] <= 12 && amount >= 0 && rd16(s + 14) <= 10000;
     case HOST_VERB_ATK: case HOST_VERB_DEF:
@@ -868,6 +872,20 @@ const unsigned char *host_card_program_at(int id, int i)
     if (slot < 0 || i < 0 || i >= HOST_EFFECTS)
         return 0;
     return off != 0 && file[off] != HOST_WHEN_SCRIPT ? file + off : host_script_program(slot, i);
+}
+
+const unsigned char *host_trap_monster(int id)
+{
+    int i, k;
+
+    for (i = 0; i < HOST_EFFECTS && host_card_slot(id) >= 0; i++) {
+        const u8 *g = host_card_program_at(id, i);
+
+        for (k = 0; g != 0 && k < g[2]; k++)
+            if ((g + HOST_PROGRAM_HEAD + k * HOST_PROGRAM_STEP)[0] == HOST_VERB_BECOMES)
+                return g + HOST_PROGRAM_HEAD + k * HOST_PROGRAM_STEP;
+    }
+    return 0;
 }
 
 int host_card_has_verb(int id, int verb)

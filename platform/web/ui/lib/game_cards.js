@@ -124,7 +124,7 @@ const GC = (() => {
     leaves_field: 21, banished: 22, battle_damage: 23, destroys: 24, any_summon: 25, spell: 26, drawn: 27, targeted: 28, on_summon_try: 29, would_be_destroyed: 30, other_destroyed: 30, another_destroyed: 32, another_sent_to_graveyard: 33, another_banished: 34, another_attacks: 35, player_draws: 36, player_gains_lp: 37, player_damaged: 38, attacked: 39, added_to_hand: 40, returned_to_deck: 41, control_changed: 42, position_changed: 43, negated: 44, another_returned_to_hand: 45, another_returned_to_deck: 46, battle_end: 49, draw_phase: 50, another_battles: 51, another_position_changed: 52, chain_over: 53, own_summon: 54, from_hand: 4, from_hand_quick: 4, from_graveyard: 4, quick_activation: 4, from_hand_activation: 4, set_destroyed: 18 };
   const VERB = { damage: 1, gain_lp: 2, draw: 3, mill: 4, destroy: 5, banish: 6, send: 7, to_hand: 8, to_deck: 9, summon: 10, atk: 11, def: 12, position: 13,
     face_down: 14, face_up: 15, control: 16, negate: 17, fusion: 18, ritual: 19, rule: 20, negate_attack: 21, end_battle: 22, negate_summon: 23, disable: 24, level: 25,
-    attribute: 26, race: 27, token: 28, counter: 29, forbid: 30, look_hand: 31, look_deck: 32, order: 33, equip: 34, swap: 35, nothing: 37, choose: 38, life: 39, damage_rule: 40, more_summons: 41, hand_limit: 42, draw_more: 43, win: 44, union: 45, immune: 46, banish_instead: 47, discard: 48, place: 49, move: 50, attack_again: 51, swap_stats: 52, attach: 53, battle_damage: 54, attack_cost: 55, retarget: 56, attack_player: 57, perish: 58, pay: 59, reveal: 60, tributes: 61, two_tributes: 62, summon_if: 63, own_summon: 64 };
+    attribute: 26, race: 27, token: 28, counter: 29, forbid: 30, look_hand: 31, look_deck: 32, order: 33, equip: 34, swap: 35, nothing: 37, choose: 38, life: 39, damage_rule: 40, more_summons: 41, hand_limit: 42, draw_more: 43, win: 44, union: 45, immune: 46, banish_instead: 47, discard: 48, place: 49, move: 50, attack_again: 51, swap_stats: 52, attach: 53, battle_damage: 54, attack_cost: 55, retarget: 56, attack_player: 57, perish: 58, pay: 59, reveal: 60, tributes: 61, two_tributes: 62, summon_if: 63, own_summon: 64, become_monster: 65 };
   const WHY = { effect: 1, cost: 2, tribute: 4, material: 8, battle: 16, rule: 32 }, HOW = { normal: 1, tribute: 2, flip: 4, special: 8, fusion: 16, ritual: 32 }, LATER = { end_phase: 1, standby: 2 };
   const all = (list, codes) => (list || []).reduce((n, k) => n | codes[k], 0);
   const CHANGE = { none: 1, half: 2, double: 3, reflect: 4 }, BY = { battle: 1, effects: 2 }, LIMIT = { name: 1, duel: 2 };
@@ -206,17 +206,17 @@ const GC = (() => {
       v.setUint32(o + 12, TFWriter.RULES.reduce((n, x, b) => n | (s.rules && s.rules.includes(x.key) ? 1 << b : 0), 0), true);
       const flags = (s.if_did ? FLAG.if_did : 0) | (s.keep ? FLAG.keep : 0) | (FLAG[s.place] || 0) | (FLAG[s.position] || 0) | ((s.by && s.by !== 'self') || (s.verb === 'discard' && s.side === 'opponent' && s.pick === 'choose' && !s.by) ? FLAG.they_choose : 0) | (s.verb === 'place' && !s.face_up ? FLAG.face_down : 0) | (s.no_target ? FLAG.no_target : 0);
       const attribute = code(TFCompile.tables.ATTRIBUTE, s.attribute), race = code(TFCompile.tables.RACE, s.race);
-      if (s.verb === 'token') { out.set([race || 1, s.level || 1], o + 12); v.setUint16(o + 14, s.def || 0, true); }
+      if (s.verb === 'token' || s.verb === 'become_monster') { out.set([race || 1, s.level || 1], o + 12); v.setUint16(o + 14, s.def || 0, true); }
       if (s.verb === 'battle_damage') out.set([CHANGE[s.change], s.whose ? 1 : 0], o + 12);
       if (s.pay || s.alone) out[o + 12] = 1;
       if (s.verb === 'damage_rule') out.set([CHANGE[s.change], BY[s.damage] || 0], o + 12);
       filter(o + 64, s.only && s.only.filter);
       if (s.only) { out.set([OF[s.only.card], s.only.not ? 1 : 0], o + 84); out[o + 90] = ROLE[s.only.role] || 0; }
       out.set([s.ignore ? 1 : 0, { banish: 2, deck: 3 }[s.consume] || 0, LATER[s.later] || 0, s.up_to ? 1 : 0], o + 86);
-      out.set([s.until === 'next_turn' && s.verb !== 'forbid' ? 1 : 0, s.except ? 1 : 0, s.number ? 1 : 0], o + 91);
+      out.set([s.until === 'next_turn' && s.verb !== 'forbid' ? 1 : 0, s.except ? 1 : 0, s.number ? 1 : 0, Object.keys(TFWriter.LINKS).indexOf(s.link) + 1], o + 91);
       if (s.forbid) v.setUint16(o + 12, Object.keys(TFWriter.FORBIDS).reduce((n, key, b) => n | (s.forbid.includes(key) ? 1 << b : 0), 0), true);
       if (p.one_of) v.setUint32(o + 56, textAt(TFWriter.stepQuestion(s)), true);
-      out.set([flags, s.verb === 'race' ? race : s.verb === 'token' ? attribute || 1 : attribute, s.top || 0, s.dest ? 1 : 0], o + 60);
+      out.set([flags, s.verb === 'race' ? race : s.verb === 'token' || s.verb === 'become_monster' ? attribute || 1 : attribute, s.top || 0, s.dest ? 1 : 0], o + 60);
       filter(o + 16, s.token ? { named: s.token } : s.verb === 'token' ? { original: s.original } : s.filter);
       filter(o + 36, per ? per.filter : s.fits || (s.of && s.of.filter) || (s.per && s.per.filter));
       if (s.verb === 'tributes') { out.set([s.instead ? 1 : 0, s.no_set ? 1 : 0], o + 12); v.setUint32(o + 56, textAt(TFWriter.stepQuestion(s)), true); }

@@ -593,15 +593,20 @@ const TFEditor = (() => {
         set(v[0] === "#" ? { token: "", original: Number(v.slice(1)) } : { token: v, original: "" })), "s6");
       if (!known.length) { row.append(make("p", { className: "muted s12", textContent: "For a Token with its own name and picture make a new card, choose the kind Token, save it, and pick it here." })); }
     }
-    if (step.verb === "attribute" || (step.verb === "token" && !step.token && !step.original)) { add(control(s, "Attribute", path + ".attribute", ATTRIBUTES(), step.attribute, (attribute) => set({ attribute }), "attribute")); }
-    if (step.verb === "race" || (step.verb === "token" && !step.token && !step.original)) { add(control(s, "Type", path + ".race", RACES(), step.race, (race) => set({ race }), "race")); }
+    if (step.verb === "attribute" || step.verb === "become_monster" || (step.verb === "token" && !step.token && !step.original)) { add(control(s, "Attribute", path + ".attribute", ATTRIBUTES(), step.attribute, (attribute) => set({ attribute }), "attribute")); }
+    if (step.verb === "race" || step.verb === "become_monster" || (step.verb === "token" && !step.token && !step.original)) { add(control(s, "Type", path + ".race", RACES(), step.race, (race) => set({ race }), "race")); }
+    const values = () => {
+      add(control(s, "Level", path + ".level", LEVELS(), step.level, (level) => set({ level }), "level"));
+      add(numberField("ATK", path + ".n", step.n, { low: 0, high: 10000, step: 100 }, (n) => set({ n })));
+      add(numberField("DEF", path + ".def", step.def, { low: 0, high: 10000, step: 100 }, (def) => set({ def })));
+    };
+    if (step.verb === "become_monster") {
+      values();
+      add(control(s, "Position", path + ".position", [["", "Attack"], ["defense", "Defense"]], step.position, (position) => set({ position })));
+    }
     if (step.verb === "token") {
       add(control(s, "How many", path + ".count", ["1", "2", "3", "4", "5"].map((n) => [n, n]), step.count, (count) => set({ count })));
-      if (!step.token && !step.original) {
-        add(control(s, "Level", path + ".level", LEVELS(), step.level, (level) => set({ level }), "level"));
-        add(numberField("ATK", path + ".n", step.n, { low: 0, high: 10000, step: 100 }, (n) => set({ n })));
-        add(numberField("DEF", path + ".def", step.def, { low: 0, high: 10000, step: 100 }, (def) => set({ def })));
-      }
+      if (!step.token && !step.original) { values(); }
     }
     if (attach) { add(control(s, "Which monster", path + ".from", [["monster", "One on the field"], ["graveyard", "One of the Graveyard: it is Special Summoned"]], step.from[0], (from) => set({ from: [from], side: from === "monster" ? "both" : "self", position: undefined })), "s6"); }
     if (picks.length && step.verb !== "union" && !attach) { add(control(s, "Which cards", path + ".pick", picks.map((k) => [k, k === "chosen" && TFWriter.fusionBefore(program, i) ? "The monster it brought" : k === "culprit" ? TFWriter.culpritName(program.timing) : k === "other" ? TFWriter.otherOf(program.timing) : TFWriter.PICKS[k]]), step.pick, (pick) => set({ pick }))); }
@@ -729,6 +734,10 @@ const TFEditor = (() => {
         ...(step.per.from ? [control(s, "Whose", path + ".per.side", Object.entries(TFWriter.SIDES).map(([k, w]) => [k, word(w)]), step.per.side, (side) => per({ side })),
           ticks("In", path + ".per.from", Object.entries(TFWriter.ZONES), step.per.from, (from) => per({ from })),
           filterBox(s, path + ".per.filter", "Which", step.per.filter, "", (filter) => per({ filter }), likes, { different: true })] : [])], { wide: true, parts: ["per.kind"], start: () => set({ per: begin }) });
+    }
+    if (TFWriter.canLink(card, program.timing, step.verb, step.pick)) {
+      extra("link", "Link them to this card", step.link, () => [control(s, "When this card leaves the field", path + ".link", Object.entries(TFWriter.LINKS), step.link, (link) => set({ link })),
+        make("p", { className: "help", textContent: "Other effects of this card can be about them: in a filter, Something has happened to it, Is linked to this card." })], { wide: true, parts: ["link"], start: () => set({ link: "destroy" }) });
     }
     if (extras.length) { box.append(criteria(s, path, "Add an option…", extras)); }
     return box;

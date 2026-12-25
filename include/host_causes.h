@@ -25,6 +25,8 @@ static HostCause host_turns[HOST_UIDS];                          /* the last tim
 static HostCause host_points[HOST_HURTS];                        /* of the last events about the life points or draws of a player */
 static int host_n_points;
 
+#include "host_links.h"
+
 /* The monster an Equip Spell was on last. */
 static unsigned short host_worn[HOST_UIDS];
 static void host_wear(int uid, unsigned int at)    /* at: player and zone * 256, 0xFFFF none */
@@ -279,6 +281,7 @@ void host_moved(unsigned int p, int uid, int from, int to, unsigned int flags)
     if (from < 0xB || from > 0xF || to < 0xB || from == to) {
         return;
     }
+    host_links_leave(uid, p);
     *c = host_now;
     if (flags & 0x30) {
         c->why |= HOST_BY_MATERIAL;
@@ -304,6 +307,7 @@ void host_left(unsigned int p, int z, int uid, int to, int cause, unsigned int f
     HostCause *c = &host_moves[uid & (HOST_UIDS - 1)];
     int other;
 
+    host_links_leave(uid, p);
     *c = host_now;
     if (combat && destroyed) {
         other = duel_special.act[0].uid == uid ? duel_special.act[1].uid : duel_special.act[0].uid;

@@ -1202,6 +1202,14 @@ int duel_ai_sum_088239EC(void)
             }
             duel_cmd(0x2D, a->player | a->zone << 8, a->uid, a->b5 | a->kind << 8);
             if (a->h18 & 1) {
+#ifndef __MWERKS__
+                extern const unsigned char *host_trap_monster(int id);
+
+                if (host_trap_monster(a->id) != 0) { /* the player's own cards: a Trap that becomes a monster */
+                    duel_088C87A8(a->player, a->zone, 0x1472, 5, duel_card_locate(a->uid));
+                    duel_088C7E68(a->player, a->zone, 9, 1);
+                }
+#endif
                 switch (a->id) {
                 case 0x13A6:
                     duel_088C87A8(a->player, a->zone, a->id, 5, 0);

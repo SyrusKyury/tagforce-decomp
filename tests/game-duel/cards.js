@@ -648,6 +648,30 @@ if (process.argv[3] === "f") {                           // Summons with any cos
   })));
   process.exit(0);
 }
+if (process.argv[3] === "g") {                           // links and Trap Monsters: the enum L_* of duel_test.c
+  const lua = process.env.CARDS_AS_LUA === "1", sees = (attribute, race, atk, ...list) => ({ head: [1, 0, race, attribute, 4, 0, 0, 0], atk, list });
+  const linked = { was: "linked" }, all = { pick: "all", side: "both", filter: linked }, gone = (n = 0) => ({ kind: "count", side: "both", from: ["monster"], cmp: "at_most", n, filter: linked });
+  const perish = prog("always", [{ verb: "perish" }], { if: gone() });
+  const list = [sees(2, 1, 1000), sees(1, 3, 1500),
+    trap(1, prog("activate", [{ verb: "summon", side: "self", from: ["graveyard"], filter: { card: "monster" }, link: "destroy" }]), perish),
+    trap(1, prog("activate", [{ verb: "choose", side: "opponent", from: ["monster"], link: "keep" }]), prog("always", [{ verb: "rule", rules: ["cannot_attack", "cannot_change_position"], ...all }, { verb: "atk", n: -700, ...all }]), perish),
+    sees(6, 11, 500, prog("ignition", [{ verb: "control", side: "opponent", until: "field", link: "control" }])),
+    trap(1, prog("activate", [{ verb: "become_monster", attribute: "earth", race: "machine", level: 4, n: 1600, def: 1800 }])),
+    trap(1, prog("on_attack", [{ verb: "become_monster", attribute: "water", race: "aqua", level: 10, n: 0, def: 3000, position: "defense" }])),
+    sees(6, 11, 1000, prog("summon", [{ verb: "summon", side: "self", from: ["graveyard"], count: 2, up_to: true, link: "banish" }]), prog("always", [{ verb: "atk", pick: "self", n: 100, per: { side: "both", from: ["monster"], filter: linked } }])),
+    spell(0, prog("to_graveyard", [{ verb: "gain_lp", n: 300 }])), spell(1, prog("activate", [{ verb: "gain_lp", n: 200 }]), prog("leaves_field", [{ verb: "damage", side: "opponent", n: 400 }])),
+    spell(0, prog("activate", [{ verb: "destroy", side: "both", from: ["spell_trap"], filter: { face: "up", other: true } }])), spell(0, prog("activate", [{ verb: "destroy", side: "both", filter: { attribute: "earth", race: "machine", level_min: 4, level_max: 4, atk_min: 1600, atk_max: 1600 } }])),
+  ];
+  fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, atk = 0, def = 1000, list: recipes }, slot) => {
+    const kind = { type: ["", "monster", "spell", "trap"][head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]], abilities: ["effect"] };
+    const write = (r) => { const p = W.normalizeProgram(kind, r); return lua ? W.build(p).replace(/^.*\n/, "") : W.build(p); };
+    const card = { ...cards[0].card, id: "x." + slot, head, atk: atk === "?" ? -1 : atk, def: def === "?" ? -1 : head[0] === 1 ? def : 0, scripts: recipes.map((r, i) => ["effect-" + "abcd"[i] + ".lua", new TextEncoder().encode(write(r))]) };
+    const why = [GC.refusal(card, new Set()), ...GC.effects(card).problems].filter(Boolean);
+    if (why.length) { throw new Error(card.id + ": " + why.join()); }
+    return { ...cards[0], slot, card };
+  })));
+  process.exit(0);
+}
 const LATER = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"only":{'));
 const NEW = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"negate_attack"'));
 const LAST = cards.findIndex((c) => c.card.id === "t.low");

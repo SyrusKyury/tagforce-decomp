@@ -70,7 +70,10 @@ enum { HOST_RANK_HIGH_ATK = 1, HOST_RANK_LOW_ATK, HOST_RANK_HIGH_DEF, HOST_RANK_
 #define HOST_WAS(f) ((f)[5] >> 4)
 enum { HOST_WAS_DESTROYED_BATTLE = 1, HOST_WAS_DESTROYED_EFFECT, HOST_WAS_DESTROYED, HOST_WAS_SENT, HOST_WAS_SPECIAL, HOST_WAS_NORMAL, HOST_WAS_TRIBUTE_SUMMONED, HOST_WAS_FLIPPED,
        HOST_WAS_ATTACKED /* it has attacked */, HOST_WAS_BANISHED, HOST_WAS_TRIBUTED, HOST_WAS_DISCARDED, HOST_WAS_EQUIPPED /* it has an Equip Card */, HOST_WAS_COUNTERS /* it has counters */,
-       HOST_WAS_END = HOST_WAS_COUNTERS };
+       HOST_WAS_LINKED /* the card that asks is linked to it: include/host_links.h */, HOST_WAS_END = HOST_WAS_LINKED };
+/* Byte 94 of an action: the cards it takes are linked to this card, and what happens to them when this card leaves the field. */
+#define HOST_STEP_LINK 94
+enum { HOST_LINK_KEEP = 1, HOST_LINK_DESTROY, HOST_LINK_BANISH, HOST_LINK_HAND, HOST_LINK_DECK, HOST_LINK_GRAVEYARD, HOST_LINK_CONTROL /* back to its owner */, HOST_LINK_LAST = HOST_LINK_CONTROL };
 enum { HOST_WAS_THIS_TURN = 32, HOST_WAS_BY_THIS = 64, HOST_NAMES_DIFFER = 128 };
 /* Byte 93 of an action: it takes as many cards as the number that bytes 5, 6 and 36 count, for each of byte 3. */
 #define HOST_STEP_NUMBER 93
@@ -135,7 +138,9 @@ enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, 
        HOST_VERB_REVEAL /* cards of the hand */,
        HOST_VERB_TRIBUTES /* a Normal Summon with other Tributes: how many (byte 8, or so many fewer without HOST_MODE_SET), which (36). Of the card itself, in the hand, or of those that fit 16 */,
        HOST_VERB_TWO_TRIBUTES /* it counts as two for a monster that fits 36 */, HOST_VERB_SUMMON_IF /* the card itself: Summons of byte 12 only when the condition is met */,
-       HOST_VERB_COMES /* only for HOST_WHEN_OWN_SUMMON; byte 63: to the field of the opponent */, HOST_VERB_END = HOST_VERB_COMES };
+       HOST_VERB_COMES /* only for HOST_WHEN_OWN_SUMMON; byte 63: to the field of the opponent */, HOST_VERB_BECOMES /* a Continuous Trap comes to the Monster Zone as a monster with the values of a Token, and is still a Trap */, HOST_VERB_END = HOST_VERB_BECOMES };
+/* The action with those values when Trap id has one, else 0: 12 type, 13 Level, u16 14 DEF, s16 8 ATK, 61 attribute. */
+const unsigned char *host_trap_monster(int id);
 /* Byte 12 of HOST_VERB_COMES: not after a Normal Summon or Set, and none in the rest of the turn. */
 #define HOST_COMES_ALONE 12
 /* Bytes 12 and 13 of HOST_VERB_TRIBUTES: instead of the usual Tributes, not beside them; not to Set it. */

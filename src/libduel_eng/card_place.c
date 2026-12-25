@@ -100,6 +100,11 @@ unsigned int duel_slot_e5a48(unsigned int p, int z)
 {
     unsigned int id = duel.players[p & 1].field[z].card.id;
 
+#ifndef __MWERKS__
+    if (host_trap_monster(id) != 0) { /* the player's own cards */
+        return duel.players[p & 1].field[z].flags >> 9 & 1;
+    }
+#endif
     switch (id) {
     case 0x1636:
     case 0x172F:

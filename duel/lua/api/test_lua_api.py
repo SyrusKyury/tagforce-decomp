@@ -75,9 +75,9 @@ class LuaApiTests(unittest.TestCase):
         return {m[1]: keys(m[2]) for m in re.finditer(r"^    (\w+) = \{\d+, \{([^}]*)\}", lines, re.M)}
 
     def test_every_field_of_the_games_effects_is_described(self):
-        waits = set(re.findall(r"(\w+)=\d", re.search(r"local WAITS = (\{.*?\})", GAME)[1]))
+        waits, linking = (set(re.findall(r"(\w+)=\d", re.search(rf"local {k} = (\{{.*?\}})", GAME)[1])) for k in ("WAITS", "LINKING"))
         for name, there in self.actions().items():
-            self.compare("Action." + name, there | {"if_did", "only_if", "text"} | ({"later"} if name in waits else set()))
+            self.compare("Action." + name, there | {"if_did", "only_if", "text"} | ({"later"} if name in waits else set()) | ({"link"} if name in linking else set()))
         self.compare("Effect.game", keys(re.search(r"check_keys\(t, (\{when=.*?\}), what\)", GAME)[1]))
         shared = keys(re.search(r"local CARDS = (\{.*?\})", GAME, re.S)[1])
         wanted = {"game filter": shared, "game per": shared | {"controller", "zone"}, "game against": shared | {"controller"}, "game targets": shared | {"controller"}, "game cause": set(" ".join(re.findall(r"set '([a-z ]*)'", GAME)).split()), "game cards": shared | keys(re.search(r"local CHOSEN = (.*)", GAME)[1]),
