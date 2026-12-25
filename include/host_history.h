@@ -12,10 +12,12 @@ typedef struct HostDeed {
 static HostDeed host_deeds[HOST_DEEDS];
 static int host_n_deeds;
 
+static int host_told_phase, host_drawn_turn;       /* host_phase; the turn in which an effect took the place of the draw, + 1 */
 void host_duel_starts(void)
 {
     host_n_deeds = 0;
     host_n_used = host_used_open = 0;
+    host_told_phase = host_drawn_turn = 0;
 }
 
 static void host_did_n(int what, unsigned int p, int uid, int n, const HostCause *c)

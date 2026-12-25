@@ -504,6 +504,36 @@ if (process.argv[3] === "a") {                           // answers (F512): the 
   })));
   process.exit(0);
 }
+if (process.argv[3] === "b") {                           // phases, durations and what a card needs to stay (F528): the enum P_* of duel_test.c
+  const lua = process.env.CARDS_AS_LUA === "1", sees = (attribute, race, atk, ...list) => ({ head: [1, 0, race, attribute, 4, 0, 0, 0], atk, list }), hurts = (n) => [{ verb: "damage", side: "opponent", n }];
+  const hold = (...steps) => prog("always", steps), no_field = { kind: "count", side: "both", from: ["spell_trap"], cmp: "at_most", n: 0, filter: { card: "spell", spell: ["field"] } };
+  const list = [sees(2, 1, 1000), sees(1, 3, 1500),
+    sees(6, 11, 1000, prog("battle_end", [{ verb: "to_deck", pick: "self" }, { verb: "summon", side: "self", from: ["deck"], filter: { named: "p.1" } }], { if: { kind: "did", who: "this", what: "attacked" } })),
+    sees(6, 11, 1000, prog("battle_end", [{ verb: "gain_lp", n: 300 }], { turn: "opponent" })),
+    sees(6, 11, 1000, prog("standby", [{ verb: "summon", pick: "self" }], { waits: "graveyard" })), spell(1, prog("end_phase", hurts(200), { waits: "graveyard", turn: "both" })),
+    sees(6, 11, 1000, prog("draw_phase", [{ verb: "to_hand", side: "self", from: ["graveyard"], filter: { attribute: "light" } }])),
+    sees(6, 11, 1000, { ...hold({ verb: "perish" }), if: no_field }), sees(6, 11, 1000, { ...hold({ verb: "perish" }), if: { kind: "count", side: "both", from: ["monster"], n: 1, filter: { other: true, like: { card: "self", same: ["name"] } } } }),
+    spell(3, hold({ verb: "atk", n: 100, side: "both", pick: "all" })), spell(0, prog("activate", [{ verb: "atk", n: 500, side: "self", pick: "all", until: "next_turn" }, { verb: "rule", rules: ["not_destroyed_by_battle"], side: "self", pick: "all", until: "next_turn" }])),
+    spell(0, prog("activate", [{ verb: "rule", rules: ["cannot_attack"], side: "opponent", pick: "all", until: "field" }])),
+    sees(6, 11, 1000, prog("standby", [{ verb: "pay", n: 500 }, { verb: "destroy", pick: "self" }], { one_of: true })),
+    spell(0, prog("activate", hurts(100), { cost: { kind: "reveal", n: 2, filter: { attribute: "light" } } })),
+    spell(0, prog("activate", [{ verb: "reveal", side: "opponent", pick: "random" }, { verb: "damage", side: "opponent", n: 900, only: { card: "chosen", filter: { card: "monster" } } }])),
+    sees(6, 11, 1000, hold({ verb: "forbid", side: "both", forbid: ["special_summon"], filter: { attribute: "dark" } })), sees(6, 11, 1000, hold({ verb: "forbid", side: "both", forbid: ["normal_summon", "special_summon"], filter: { attribute: "dark" }, except: true })),
+    sees(6, 11, 1000, hold({ verb: "forbid", side: "both", forbid: ["deck_to_hand"] })), sees(6, 11, 1000, hold({ verb: "forbid", side: "opponent", forbid: ["banish"] })),
+    spell(0, prog("activate", [{ verb: "to_hand", side: "self", from: ["deck"], filter: { card: "monster" } }])), spell(0, prog("activate", [{ verb: "banish", side: "opponent", from: ["monster"], pick: "all" }])),
+    spell(0, prog("activate", [{ verb: "summon", side: "self", from: ["graveyard"] }])), spell(0, prog("activate", hurts(100), { cost: { kind: "banish_grave", n: 1 } })),
+    spell(0, prog("activate", [{ verb: "pay", n: 1000 }, { verb: "draw", n: 1, if_did: true }])),
+  ];
+  fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, atk = 0, list: recipes }, slot) => {
+    const kind = { type: ["", "monster", "spell", "trap"][head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]], abilities: ["effect"] };
+    const write = (r) => { const p = W.normalizeProgram(kind, r); return lua ? W.build(p).replace(/^.*\n/, "") : W.build(p); };
+    const card = { ...cards[0].card, id: "p." + slot, head, atk, def: head[0] === 1 ? 1000 : 0, scripts: recipes.map((r, i) => ["effect-" + "abcd"[i] + ".lua", new TextEncoder().encode(write(r))]) };
+    const why = [GC.refusal(card, new Set()), ...GC.effects(card).problems].filter(Boolean);
+    if (why.length) { throw new Error(card.id + ": " + why.join()); }
+    return { ...cards[0], slot, card };
+  })));
+  process.exit(0);
+}
 const LATER = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"only":{'));
 const NEW = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"negate_attack"'));
 const LAST = cards.findIndex((c) => c.card.id === "t.low");

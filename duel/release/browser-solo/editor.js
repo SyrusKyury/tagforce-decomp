@@ -395,7 +395,7 @@ const TFEditor = (() => {
   const TIMING_GROUPS = [["You activate it", "ignition quick quick_activation from_hand from_hand_quick from_hand_activation from_graveyard activate ritual"], ["As long as it is there", "always equipped"], ["It is Summoned or goes somewhere", "normal_summon summon flipped to_graveyard leaves_field banished discarded milled drawn added_to_hand returned_to_deck"],
     ["Something is done to it", "destroyed destroyed_battle destroyed_effect set_destroyed would_be_destroyed targeted negated control_changed position_changed"], ["In battle", "attacks attacked battles battled battle_damage destroys equipped_attacks equipped_battled equipped_battle_damage equipped_destroys"],
     ["Other cards", "on_attack on_summon on_summon_try on_activation on_destroyed on_sent_to_graveyard on_banished on_returned_to_hand any_summon spell another_destroyed another_sent_to_graveyard another_banished another_returned_to_hand another_returned_to_deck another_attacks other_destroyed"],
-    ["Players and phases", "on_draw on_gain_lp on_damage player_draws player_gains_lp player_damaged standby end_phase"]].map(([name, keys]) => [name, keys.split(" ")]);
+    ["Players and phases", "on_draw on_gain_lp on_damage player_draws player_gains_lp player_damaged draw_phase standby battle_end end_phase"]].map(([name, keys]) => [name, keys.split(" ")]);
   const TIMINGS_OF = (c) => { const all = TFWriter.timings(c); return TIMING_GROUPS.flatMap(([name, keys]) => keys.map((k) => all.find((t) => t.key === k)).filter(Boolean).map((t) => [t.key, t.label, name])); };
 
   // ---- one effect: when, a condition, a cost and up to five actions, with the same card filter everywhere (TFWriter.normalizeProgram)
@@ -610,7 +610,7 @@ const TFEditor = (() => {
     if (step.verb === "attack_cost") { add(control(s, "What is paid", path + ".pay", Object.entries(TFWriter.PAYS), step.pay || "life", (pay) => set({ pay, n: undefined }))); }
     const lasts = TFWriter.lasts(program.timing, step.verb);
     if (lasts.length) {
-      add(control(s, "How long", path + ".until", lasts.map((k) => [k, k === "field" ? "While it stays on the field" : k ? "In the next turn too" : "Until the end of the turn"]), step.until, (until) => set({ until })), "s6");
+      add(control(s, "How long", path + ".until", lasts.map((k) => [k, k === "field" ? "While it stays on the field" : k ? (step.verb === "forbid" ? "In the next turn too" : "Until the end of the next turn") : "Until the end of the turn"]), step.until, (until) => set({ until })), "s6");
     }
     if (v.dest) {
       extra("dest", "Onto the opponent's field", step.dest, () => [control(s, "Whose field", path + ".dest", [["", "Yours"], ["opponent", "Your opponent's"]], step.dest, (dest) => set({ dest }))], { start: () => set({ dest: "opponent" }) });
@@ -661,7 +661,12 @@ const TFEditor = (() => {
       box.append(control(s, "Unaffected by the effects of", path + ".against.side", [["opponent", "Your opponent's cards"], ["self", "Your cards"], ["both", "All cards"]], step.against.side, (side) => against({ side })),
         filterBox(s, path + ".against.filter", "Only these", step.against.filter, "", (filter) => against({ filter }), ["self"]));
     }
-    if (step.verb === "forbid") { box.append(ticks("What", path + ".forbid", Object.entries(TFWriter.FORBIDS).map(([k, w]) => [k, word(w)]), step.forbid, (forbid) => set({ forbid }))); }
+    if (step.verb === "forbid") { box.append(ticks("What", path + ".forbid", Object.entries(TFWriter.FORBIDS).filter(([k]) => passive ? k !== "next_turn" : !TFWriter.STANDING.includes(k)).map(([k, w]) => [k, word(w)]), step.forbid, (forbid) => set({ forbid })));
+      if (TFWriter.forbidsSome(program.timing, step.forbid)) {
+        if (step.filter) { box.append(control(s, "For which monsters", path + ".except", [["", "Only these"], ["1", "All but these"]], step.except ? "1" : "", (x) => set({ except: x === "1" }))); }
+        box.append(filterBox(s, path + ".filter", "Which", step.filter, "monster", (filter) => set({ filter }), ["self"]));
+      }
+    }
     if (step.verb === "place") { extra("face_up", "Face-up, not Set", step.face_up, () => [tick("Face-up: only Continuous and Field cards", path + ".face_up", Boolean(step.face_up), (face_up) => set({ face_up }))], { wide: true, start: () => set({ face_up: true }) }); }
     if (step.verb === "move") { box.append(make("p", { className: "muted", textContent: "It goes to the next free zone of the same field." })); }
     if (step.verb === "summon") {

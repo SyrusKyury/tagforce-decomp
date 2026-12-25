@@ -4845,6 +4845,298 @@ static void answers(void)
     end();
 }
 
+/* ---- F528: phases, durations and what a card needs to stay. A file of their own (cards.js FILE b) */
+enum { P_DARK, P_LIGHT, P_SWITCH, P_NIGHT, P_GHOST, P_ASH, P_ARCHER, P_CASTLE, P_SOLE, P_LAND, P_LONG, P_CHAIN, P_RENT, P_SHOW, P_PEEK, P_NODARK, P_ONLYDARK, P_NOSEARCH, P_NOBANISH, P_SEARCH, P_BANISH, P_REVIVE,
+       P_RITE, P_BUY };
+int duel_0883E63C(unsigned int p);
+int duel_0883F3A0(void);
+int duel_slot_efacc(unsigned int p, int z);
+int duel_grave_card_usable(unsigned int p, unsigned int q, int i);
+unsigned int duel_08827DA4(unsigned int p, int uid, int mode, int tribute);     /* the Normal Summons a card of the hand can have */
+int duel_088DFE24(int p, unsigned int q);
+extern int duel_w_08919638, duel_w_08919640;
+/* The Battle Phase of p ends: the first steps of the game for it, those for its own cards come later. */
+static void battle_phase_ends(int p)
+{
+    int n;
+
+    duel.turn_player = p;
+    duel.phase = 3;
+    duel_w_08919610 = 0;
+    for (n = 0; n < 100 && duel_w_08919610 < 4; n++) {
+        duel_0883E63C(p);
+        settle();
+    }
+    check("it ends", duel_w_08919610 >= 4, 1);
+}
+static void draw_phase(int p)
+{
+    int n;
+
+    duel.turn_player = p;
+    duel.phase = 0;
+    duel_w_08919600 = 0;
+    for (n = 0; n < 200 && duel_w_08919600 < 7; n++) {
+        duel_w_08919638 = 1;                       /* the person draws as soon as the game asks for it */
+        duel_w_08919640 = 0xC;
+        duel_0883F3A0();
+        settle();
+    }
+    check("the Draw Phase goes on", duel_w_08919600 >= 7, 1);
+}
+extern int duel_w_089195D8;
+/* n turns later; the limit of turns, after which the one with fewer points has lost, goes on with it */
+static void later(int n) { duel.turn += n; duel_w_089195D8 = duel.turn; }
+static void phases(void)
+{
+    int n;
+
+    begin("at the end of a Battle Phase in which it attacked it changes places with a monster of the Deck");
+    duel.players[0].zone_d[3] = give(0, s_card(P_LIGHT));
+    on_field(0, 2, s_card(P_SWITCH));
+    battle(0, 2, -1);
+    check("not before", FIELD(0, 2), s_card(P_SWITCH));
+    battle_phase_ends(0);
+    check("one monster", monsters(0), 1);
+    check("the other one", where_is(0, s_card(P_LIGHT)) >= 0, 1);
+    check("the Deck has it", duel.players[0].n_d, 10);
+    end();
+    begin("not when it did not attack");
+    duel.players[0].zone_d[3] = give(0, s_card(P_LIGHT));
+    on_field(0, 2, s_card(P_SWITCH));
+    battle_phase_ends(0);
+    check("it stays", FIELD(0, 2), s_card(P_SWITCH));
+    end();
+    begin("the end of the opponent's Battle Phase, once in each turn");
+    on_field(0, 2, s_card(P_NIGHT));
+    battle_phase_ends(0);
+    check("not the own one", LP(0), 8000);
+    later(1);
+    battle_phase_ends(1);
+    check("300 points", LP(0), 8300);
+    battle_phase_ends(1);
+    check("not twice", LP(0), 8300);
+    end();
+
+    begin("in the Standby Phase from the Graveyard");
+    in_grave(0, s_card(P_GHOST));
+    battle_phase_ends(0);
+    end_phase(0);
+    check("not in another phase", monsters(0), 0);
+    standby(1);
+    check("not in the other turn", monsters(0), 0);
+    later(1);
+    standby(0);
+    check("it is back", monsters(0), 1);
+    check("the Graveyard", duel.players[0].n_grave, 0);
+    later(1);
+    standby(0);
+    check("on the field nothing happens", monsters(0), 1);
+    end();
+    begin("in the End Phase from the Graveyard, for each copy, not on the field");
+    in_grave(0, s_card(P_ASH)); in_grave(0, s_card(P_ASH));
+    on_field(0, 6, s_card(P_ASH));
+    standby(0);
+    check("not in the Standby Phase", LP(1), 8000);
+    end_phase(0);
+    check("two of them", LP(1), 7600);
+    later(1);
+    end_phase(1);
+    check("every turn", LP(1), 7200);
+    end();
+
+    begin("a card of the Graveyard instead of the draw");
+    in_grave(0, s_card(P_LIGHT));
+    on_field(0, 2, s_card(P_ARCHER));
+    answer = 1;
+    draw_phase(0);
+    check("asked", asked != 0, 1);
+    check("the hand", duel.players[0].n_hand, 1);
+    check("that card", duel.players[0].hand[0].id, s_card(P_LIGHT));
+    check("the Deck", duel.players[0].n_d, 10);
+    end();
+    begin("or the draw");
+    in_grave(0, s_card(P_LIGHT));
+    on_field(0, 2, s_card(P_ARCHER));
+    answer = 0;
+    draw_phase(0);
+    check("the Deck", duel.players[0].n_d, 9);
+    check("the Graveyard", duel.players[0].n_grave, 1);
+    end();
+    begin("only once, and in the next turn the game asks again");
+    in_grave(0, s_card(P_LIGHT)); in_grave(0, s_card(P_LIGHT));
+    on_field(0, 1, s_card(P_ARCHER)); on_field(0, 2, s_card(P_ARCHER));
+    answer = 1;
+    draw_phase(0);
+    check("one card", duel.players[0].n_hand, 1);
+    later(2);
+    draw_phase(0);
+    check("another one", duel.players[0].n_hand, 2);
+    check("the Deck", duel.players[0].n_d, 10);
+    end();
+
+    begin("it needs a Field Spell");
+    on_field(1, 10, s_card(P_LAND));
+    on_field(0, 2, s_card(P_CASTLE));
+    play(0, s_card(P_LONG));
+    check("it stays", FIELD(0, 2), s_card(P_CASTLE));
+    calm();
+    check("still", FIELD(0, 2), s_card(P_CASTLE));
+    memset(&duel.players[1].field[10], 0, sizeof duel.players[1].field[10]);
+    calm();
+    check("destroyed", FIELD(0, 2), 0);
+    check("the Graveyard", duel.players[0].n_grave, 2);
+    end();
+    begin("a face-down one stays");
+    on_field(0, 2, s_card(P_CASTLE));
+    duel.players[0].field[2].faceup = 0;
+    calm();
+    check("it stays", FIELD(0, 2), s_card(P_CASTLE));
+    end();
+    begin("the only one on the field: the second one goes");
+    summon(0, 1, s_card(P_SOLE));
+    calm();
+    check("alone", FIELD(0, 1), s_card(P_SOLE));
+    summon(1, 3, s_card(P_SOLE));
+    calm();
+    check("the first one stays", FIELD(0, 1), s_card(P_SOLE));
+    check("the second one", FIELD(1, 3), 0);
+    end();
+
+    begin("until the end of the next turn");
+    on_field(0, 2, s_card(P_DARK));
+    play(0, s_card(P_LONG));
+    check("now", attack_of(0, 2), 1500);
+    duel_effects_tick();
+    check("the next turn", attack_of(0, 2), 1500);
+    their_fight(P_LIGHT, P_DARK);
+    check("the rule too", FIELD(0, 2), s_card(P_DARK));
+    check("both had 1500", FIELD(1, 1), 0);
+    duel_effects_tick();
+    check("no more", attack_of(0, 2), 1000);
+    their_fight(P_LIGHT, P_DARK);
+    check("nor the rule", FIELD(0, 2), 0);
+    end();
+    begin("a rule for as long as the monster stays");
+    on_field(1, 1, s_card(P_DARK));
+    play(0, s_card(P_CHAIN));
+    for (n = 0; n < 20; n++) duel_effects_tick();
+    check("still", duel_can_attack(1, 1, 1), 0);
+    on_field(1, 2, s_card(P_DARK));
+    check("not a new one", duel_can_attack(1, 2, 1) != 0, 1);
+    end();
+
+    begin("pay to keep it");
+    on_field(0, 2, s_card(P_RENT));
+    answer = 1;
+    standby(0);
+    check("paid", LP(0), 7500);
+    check("it stays", FIELD(0, 2), s_card(P_RENT));
+    LP(0) = 500;
+    later(2);
+    standby(0);
+    check("not with the last points", LP(0), 500);
+    check("destroyed", FIELD(0, 2), 0);
+    end();
+    begin("the computer has one");
+    on_field(1, 2, s_card(P_RENT));
+    standby(1);
+    check("one of the two", (LP(1) == 7500) + (FIELD(1, 2) == 0), 1);
+    end();
+    begin("pay, and if you do");
+    LP(0) = 1000;
+    play(0, s_card(P_BUY));
+    check("not enough", LP(0), 1000);
+    check("no card", duel.players[0].n_hand, 0);
+    LP(0) = 1001;
+    play(0, s_card(P_BUY));
+    check("paid", LP(0), 1);
+    check("a card", duel.players[0].n_hand, 1);
+    end();
+
+    begin("cards of the hand are shown to pay");
+    in_hand(0, s_card(P_LIGHT)); in_hand(0, s_card(P_DARK));
+    set_by(0, 6, P_SHOW);
+    respond = -1;
+    check("one is not enough", duel_0886AF00(0, 6, s_card(P_SHOW)), 0);
+    in_hand(0, s_card(P_LIGHT));
+    check("two are", duel_0886AF00(0, 6, s_card(P_SHOW)) != 0, 1);
+    end();
+    begin("they stay there");
+    in_hand(0, s_card(P_LIGHT)); in_hand(0, s_card(P_LIGHT));
+    choice_hand = 0;
+    play(0, s_card(P_SHOW));
+    check("damage", LP(1), 7900);
+    check("the hand", duel.players[0].n_hand, 2);
+    end();
+    begin("a random card of the opponent is shown");
+    in_hand(1, s_card(P_DARK));
+    play(0, s_card(P_PEEK));
+    check("a monster", LP(1), 7100);
+    check("it stays", duel.players[1].n_hand, 1);
+    end();
+    begin("another one");
+    in_hand(1, s_card(P_LONG));
+    play(0, s_card(P_PEEK));
+    check("nothing", LP(1), 8000);
+    end();
+
+    begin("no Special Summon of some monsters");
+    on_field(1, 1, s_card(P_NODARK));
+    in_grave(0, s_card(P_DARK)); in_grave(0, s_card(P_LIGHT));
+    check("a dark one of the Graveyard", duel_grave_card_usable(0, 0, 0), 0);
+    check("a light one of the Graveyard", duel_grave_card_usable(0, 0, 1) != 0, 1);
+    check("a dark one", duel_card_dfac8(0, s_card(P_DARK), 0), 0);
+    check("a light one", duel_card_dfac8(0, s_card(P_LIGHT), 0) != 0, 1);
+    play(0, s_card(P_REVIVE));
+    check("the light one comes", where_is(0, s_card(P_LIGHT)) >= 0, 1);
+    n = in_hand(0, s_card(P_DARK));
+    check("a Normal Summon", duel_08827DA4(0, n, 1, 0) != 0, 1);
+    end();
+    begin("only some monsters");
+    on_field(1, 1, s_card(P_ONLYDARK));
+    n = in_hand(0, s_card(P_LIGHT));
+    check("not a light one", duel_08827DA4(0, n, 1, 0), 0);
+    n = in_hand(0, s_card(P_DARK));
+    check("a dark one", duel_08827DA4(0, n, 1, 0) != 0, 1);
+    check("nor another Summon", duel_card_dfac8(0, s_card(P_LIGHT), 0), 0);
+    check("a dark one", duel_card_dfac8(0, s_card(P_DARK), 0) != 0, 1);
+    end();
+    begin("no cards from the Deck to the hand but those that are drawn");
+    duel.players[0].zone_d[3] = give(0, s_card(P_LIGHT));
+    n = on_field(1, 1, s_card(P_NOSEARCH));
+    set_by(0, 6, P_SEARCH);
+    respond = -1;
+    check("not offered", duel_0886AF00(0, 6, s_card(P_SEARCH)), 0);
+    play(0, s_card(P_SEARCH));
+    check("the hand", duel.players[0].n_hand, 0);
+    duel_088C5510(0, 1, 0);
+    settle();
+    check("a draw", duel.players[0].n_hand, 1);
+    memset(&duel.players[1].field[1], 0, sizeof duel.players[1].field[1]);
+    play(0, s_card(P_SEARCH));
+    check("without it", duel.players[0].n_hand, 2);
+    end();
+    begin("no card is banished by the opponent");
+    on_field(1, 1, s_card(P_NOBANISH)); on_field(1, 2, s_card(P_DARK));
+    in_grave(0, s_card(P_DARK));
+    play(0, s_card(P_BANISH));
+    check("it stays", FIELD(1, 2), s_card(P_DARK));
+    check("not from the Graveyard", duel_088DFE24(0, 0), 0);
+    set_by(0, 6, P_RITE);
+    respond = -1;
+    check("nor to pay", duel_0886AF00(0, 6, s_card(P_RITE)), 0);
+    check("the other player can", duel_088DFE24(1, 0) != 0, 1);
+    check("nor by the cards of the game, when nobody can", duel_slot_efacc(1, 2), 1);
+    on_field(0, 1, s_card(P_NOBANISH));
+    check("nobody", duel_slot_efacc(1, 2), 0);
+    memset(&duel.players[0].field[1], 0, sizeof duel.players[0].field[1]);
+    memset(&duel.players[1].field[1], 0, sizeof duel.players[1].field[1]);
+    play(0, s_card(P_BANISH));
+    check("without it", FIELD(1, 2), 0);
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -4854,7 +5146,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

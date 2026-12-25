@@ -186,7 +186,7 @@ static int verb_zones(int verb)
     case HOST_VERB_CHOOSE: return FIELD | HAND | GRAVE | BANISHED;
     case HOST_VERB_BANISH: return FIELD | HAND | GRAVE | DECK | EXTRA;
     case HOST_VERB_SEND: return FIELD | HAND | DECK | EXTRA | BANISHED;
-    case HOST_VERB_DISCARD: return HAND;
+    case HOST_VERB_DISCARD: case HOST_VERB_REVEAL: return HAND;
     case HOST_VERB_PLACE: return HAND | DECK | GRAVE | BANISHED;
     case HOST_VERB_MOVE: return FIELD;
     case HOST_VERB_TO_HAND: return FIELD | GRAVE | DECK | BANISHED;
@@ -249,6 +249,16 @@ static int about_ok(int who, int when, int before)
         || (who == HOST_OF_CULPRIT && about_card(when)) || (who == HOST_OF_FOE && (when == HOST_WHEN_ALWAYS || when == HOST_WHEN_EQUIPPED));      /* step_ok: for which actions */
 }
 
+static int host_filter_empty(const u8 *f)   /* nothing is asked: 20 bytes of 0, or without a highest ATK and DEF */
+{
+    static const u8 any[20] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xFF, 0, 0, 0xFF, 0xFF };
+    int i, set = 0;
+
+    for (i = 0; i < 20; i++)
+        set |= f[i];
+    return set == 0 || memcmp(f, any, sizeof any) == 0;
+}
+
 static int step_ok(const u8 *s, int when, u32 size, int before)
 {
     int verb = s[0], pick = s[2], zones = verb_zones(verb);
@@ -264,6 +274,8 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
         return 0;
     if (s[86] > (verb == HOST_VERB_SUMMON ? HOST_STEP_IGNORE : 0) || s[87] > (verb == HOST_VERB_FUSION ? HOST_CONSUME_DECK : 0) || s[87] == HOST_CONSUME_GRAVEYARD || s[85] > 1 || s[89] > (pick == HOST_PICK_CHOOSE && verb >= HOST_VERB_DESTROY && s[3] > 1) || (s[84] != 0 && (!about_ok(s[84], when, before) || !filter_ok(s + 64))))
         return 0;
+    if (s[HOST_STEP_EXCEPT] != 0 && verb != HOST_VERB_FORBID)
+        return 0;
     switch (verb) {                    /* they hold for a player: as long as the card is there, or in this turn */
     case HOST_VERB_DAMAGE_RULE:
         return when != HOST_WHEN_EQUIPPED && s[12] >= HOST_DAMAGE_NONE && s[12] <= HOST_DAMAGE_REFLECT && s[13] <= HOST_BY_EFFECTS;
@@ -275,11 +287,18 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
         return when == HOST_WHEN_ALWAYS && amount >= 1 && amount <= 5;
     case HOST_VERB_BANISH_INSTEAD:
         return when == HOST_WHEN_ALWAYS;
+    case HOST_VERB_PERISH:
+        return when == HOST_WHEN_ALWAYS && pick == HOST_PICK_SELF;
+    case HOST_VERB_PAY:
+        return !passive && amount > 0 && s[1] == HOST_SIDE_SELF;
     case HOST_VERB_FORBID:
-        return when != HOST_WHEN_EQUIPPED && rd16(s + 12) != 0 && rd16(s + 12) >> HOST_FORBIDS == 0 && !(passive && (rd16(s + 12) >> HOST_FORBID_TURN & 1));
+        return when != HOST_WHEN_EQUIPPED && rd16(s + 12) != 0 && !(passive ? rd16(s + 12) >> HOST_FORBID_TURN & 1 : rd16(s + 12) >> HOST_FORBID_DECK_TO_HAND) && s[HOST_STEP_EXCEPT] <= 1
+            && (host_filter_empty(s + 16) ? s[HOST_STEP_EXCEPT] == 0 : passive && (rd16(s + 12) & ~(1 << HOST_FORBID_SPECIAL_SUMMON | 1 << HOST_FORBID_NORMAL_SUMMON)) == 0);
     case HOST_VERB_WIN:
         return !passive && s[1] != HOST_SIDE_BOTH;
     }
+    if (s[HOST_STEP_TURNS] > 2 || (s[HOST_STEP_TURNS] != 0 && (passive || (s[7] & 1) || !((verb >= HOST_VERB_ATK && verb <= HOST_VERB_DEF) || verb == HOST_VERB_RULE || verb == HOST_VERB_SWAP_STATS || (verb >= HOST_VERB_DISABLE && verb <= HOST_VERB_RACE)))))
+        return 0;
     if (s[90] > HOST_ROLE_DIRECT || (s[90] != 0 && s[84] != HOST_OF_FOE))
         return 0;
     if (s[84] == HOST_OF_FOE && !(passive && (verb == HOST_VERB_ATK || verb == HOST_VERB_DEF || verb == HOST_VERB_RULE || verb == HOST_VERB_BATTLE_DAMAGE)))
@@ -390,7 +409,7 @@ static int script_ok(u32 off, u32 size)
 
 static int waits(int when)             /* a moment that a card in the hand or the Graveyard can wait for */
 {
-    return when == HOST_WHEN_WATCH_SUMMON || when == HOST_WHEN_SPELL || (when >= HOST_WHEN_OTHER_DESTROYED && when <= HOST_WHEN_PLAYER_DAMAGED) || when == HOST_WHEN_OTHER_TO_HAND || when == HOST_WHEN_OTHER_TO_DECK;
+    return when == HOST_WHEN_WATCH_SUMMON || when == HOST_WHEN_SPELL || when == HOST_WHEN_STANDBY || when == HOST_WHEN_END_PHASE || when == HOST_WHEN_BATTLE_END || when == HOST_WHEN_DRAW_PHASE || (when >= HOST_WHEN_OTHER_DESTROYED && when <= HOST_WHEN_PLAYER_DAMAGED) || when == HOST_WHEN_OTHER_TO_HAND || when == HOST_WHEN_OTHER_TO_DECK;
 }
 
 static int cost_ok(int kind, int n, int when)
@@ -459,6 +478,7 @@ static int program_good(const u8 *g, u32 room, u32 size, int spell)
         if (spell && !(g[65] & HOST_BY_OTHER))
             return 0;
         break;
+    case HOST_WHEN_BATTLE_END: case HOST_WHEN_DRAW_PHASE:
     case HOST_WHEN_ALWAYS: case HOST_WHEN_MANUAL: case HOST_WHEN_STANDBY: case HOST_WHEN_END_PHASE: case HOST_WHEN_WATCH_SUMMON: case HOST_WHEN_SPELL:
     case HOST_WHEN_OTHER_DESTROYED: case HOST_WHEN_OTHER_SENT: case HOST_WHEN_OTHER_BANISHED: case HOST_WHEN_OTHER_ATTACKS:
     case HOST_WHEN_OTHER_TO_HAND: case HOST_WHEN_OTHER_TO_DECK: case HOST_WHEN_PLAYER_DRAWS: case HOST_WHEN_PLAYER_GAINS: case HOST_WHEN_PLAYER_DAMAGED:
@@ -469,6 +489,8 @@ static int program_good(const u8 *g, u32 room, u32 size, int spell)
         if (spell)
             return 0;
     }
+    if (when == HOST_WHEN_DRAW_PHASE && (!(g[1] & 1) || g[60] != 0)) /* it is a choice, in his own turn */
+        return 0;
     if ((when == HOST_WHEN_ALWAYS || when == HOST_WHEN_EQUIPPED) && (g[3] != HOST_COST_NONE || g[64] != 0))
         return 0;
     if (g[3] != HOST_COST_NONE && g[3] != HOST_COST_LIST && !cost_ok(g[3], rd16(g + 4), when))
@@ -841,8 +863,8 @@ static int when_fits(int when, int moment)
     case HOST_WHEN_ALWAYS: return moment == HOST_MOMENT_ALWAYS;
     case HOST_WHEN_ATTACKS: return moment == HOST_MOMENT_ATTACK;
     case HOST_WHEN_TO_GRAVEYARD: return moment == HOST_MOMENT_BATTLE || (moment >= HOST_MOMENT_FROM_FIELD && moment <= HOST_MOMENT_SENT);
-    case HOST_WHEN_STANDBY: return moment == HOST_MOMENT_STANDBY && !host_end_phase;
-    case HOST_WHEN_END_PHASE: return moment == HOST_MOMENT_STANDBY && host_end_phase;
+    case HOST_WHEN_STANDBY: return moment == HOST_MOMENT_PHASE || (moment == HOST_MOMENT_STANDBY && !host_end_phase);
+    case HOST_WHEN_END_PHASE: return moment == HOST_MOMENT_PHASE || (moment == HOST_MOMENT_STANDBY && host_end_phase);
     case HOST_WHEN_DESTROYED: return left;
     case HOST_WHEN_DESTROYED_EFFECT: return moment == HOST_MOMENT_FROM_FIELD;
     case HOST_WHEN_FLIPPED: return is_flip(moment);
@@ -857,6 +879,7 @@ static int when_fits(int when, int moment)
     case HOST_WHEN_ATTACKED: return moment == HOST_MOMENT_ATTACKED;
     case HOST_WHEN_BATTLES: return moment == HOST_MOMENT_BATTLES;
     case HOST_WHEN_BATTLED: return moment == HOST_MOMENT_BATTLED;
+    case HOST_WHEN_BATTLE_END: case HOST_WHEN_DRAW_PHASE: return moment == HOST_MOMENT_PHASE;
     case HOST_WHEN_DRAWN: return moment == HOST_MOMENT_DRAWN;
     case HOST_WHEN_TARGETED: return moment == HOST_MOMENT_TARGETED;
     case HOST_WHEN_INSTEAD: return moment == HOST_MOMENT_INSTEAD;

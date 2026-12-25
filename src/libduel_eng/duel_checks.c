@@ -3,6 +3,9 @@
 /* State checks run between the steps of the duel: continuous cards whose condition ended are
    destroyed or lose their effect. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 #include "card_db.h"
 
 extern unsigned int duel_turn_player;
@@ -477,6 +480,9 @@ int duel_088C3F80(void)
     if (duel_088C30D4() != 0) goto busy;
     if (duel_088C168C() != 0) goto busy;
     if (!(duel_w_08917DB4 & 1)) {
+#ifndef __MWERKS__
+        if (host_perishes() != 0) goto busy; /* the player's own cards */
+#endif
         if (duel_088C373C() != 0) goto busy;
         if (duel_088C1E20() != 0) goto busy;
         if (duel_088C25C0() != 0) goto busy;

@@ -1,4 +1,12 @@
 {
+ "battle_end": "halt",
+ "draw_phase": "card-draw",
+ "perish": "broken-shield",
+ "pay": "healing-shield",
+ "reveal": "up-card",
+ "deck_to_hand": "card-pickup",
+ "except:": "check-mark",
+ "except:1": "cancel",
  "go": "clockwise-rotation",
  "later:": "hand",
  "move": "clockwise-rotation",

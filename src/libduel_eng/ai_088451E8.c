@@ -124,6 +124,9 @@ int duel_088451E8(void)
         if (host_later_step(1)) {
             return 0;
         }
+        if (host_phase(HOST_PHASE_STANDBY)) {
+            return 0;
+        }
         for (; duel_w_08919608 < 22; duel_w_08919608++) {
             q = p ^ duel_w_08919608 / 11;
             z = duel_w_08919608 % 11;

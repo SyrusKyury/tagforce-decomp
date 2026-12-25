@@ -335,6 +335,11 @@ int duel_card_dfac8(unsigned int p, int id, int field)
 {
     int r;
 
+#ifndef __MWERKS__
+    if (host_forbids_summon(p, id, HOST_FORBID_SPECIAL_SUMMON)) { /* the player's own cards */
+        return 0;
+    }
+#endif
     if (card_is_in_group_1a58(id) == 0) {
         return 0;
     }
@@ -442,6 +447,11 @@ int duel_088DFE24(int p, unsigned int q)
 {
     int r;
 
+#ifndef __MWERKS__
+    if (host_forbidden(p, HOST_FORBID_BANISH)) { /* the player's own cards */
+        return 0;
+    }
+#endif
     if (duel_find_effect_card(1 - p, 0x1480, -1) != 0) {
         r = 0;
     } else if (duel_count_active(0x159D) != 0 && duel_find_effect_card(q, 0x158B, -1) == 0) {

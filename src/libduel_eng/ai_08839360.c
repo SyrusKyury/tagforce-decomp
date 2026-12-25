@@ -1496,6 +1496,11 @@ int duel_0883E63C(unsigned int p)
 
     switch (duel_w_08919610) {
     case 0:
+#ifndef __MWERKS__
+        if (host_phase(HOST_PHASE_BATTLE_END)) { /* the player's own cards */
+            return 0;
+        }
+#endif
         duel_088AFD5C(23, 0);
         duel_w_08919610++;
         return 0;

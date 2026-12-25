@@ -213,6 +213,15 @@ int duel_0883F3A0(void)
         duel_w_08919600++;
         return 0;
     case 4:
+#ifndef __MWERKS__
+        if (host_phase(HOST_PHASE_DRAW)) { /* the player's own cards */
+            return 0;
+        }
+        if (host_no_draw(p)) {
+            duel_w_08919600 += 3;
+            return 0;
+        }
+#endif
         if (duel_slot_has_effect(p, 0xB, 0x14C4) != 0) {
             duel_w_08919600 += 3;
         } else if (duel_player_type[p] == 1) {
