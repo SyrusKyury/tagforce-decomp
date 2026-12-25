@@ -55,6 +55,7 @@ enum { GL_NO_ERROR, GL_FALSE = 0, GL_OUT_OF_MEMORY = 0x505, FAKE_FIRST = 0x1000,
 #define glTexParameteri(...) ((void)0)
 #define glTexSubImage2D(...) ((void)0)
 #define glUniform1i(...) ((void)0)
+#define glUniform1f(...) ((void)0)
 #define glUniform3fv(...) ((void)0)
 #define glUniform4fv(...) ((void)0)
 #define glUseProgram(...) ((void)0)

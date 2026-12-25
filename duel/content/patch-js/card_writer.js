@@ -168,7 +168,7 @@
    * for rare, gold for ultra, with a dark edge that keeps them readable on the light frames; for the others the color that is read best on the frame,
    * black on monsters and white on Spells and Traps. */
   var RARITIES = { common: { label: "Common", raw: 0 }, rare: { label: "Rare", raw: 1, fill: "#eef1f6", edge: "#23272e" }, "super": { label: "Super", raw: 3 },
-    ultra: { label: "Ultra", raw: 4, fill: "#ffd84d", edge: "#3a2600" } };
+    ultra: { label: "Ultra", raw: 4, fill: "#ffd84d", edge: null } };
   /* How many a deck can have, the forbidden and limited list of the game (inv_get_limit). */
   var COPIES = [["3", "3: no limit"], ["2", "2: Semi-Limited"], ["1", "1: Limited"], ["0", "0: Forbidden"]];
   var OBTAINS = [["start", "3 copies from the start"], ["found", "Has to be found"]];
@@ -295,7 +295,7 @@
    *   the card compared with another one the effect knows
    *   turn   whose, for the moments in TURNS; one_of: true, the player chooses one of the actions; chance { kind: CHANCES, min }
    *   step   { verb: VERBS, side, from: [zone], pick: PICKS, count, filter, n, per: { side, from, filter } or { counters: true }, rules: [key],
-   *            mode: MODES, until: "field" | "next_turn", if_did, by: "opponent", top: n, place: PLACES, position: POSITIONS, dest: "opponent",
+   *            mode: MODES, until: "field" | "next_turn", if_did, maybe: true, the effect can be used when this action is not possible, by: "opponent", top: n, place: PLACES, position: POSITIONS, dest: "opponent",
    *            up_to: true, the player can stop before count cards; no_target: true, of: { card: OF_CARDS, stat: STATS } (then n is a percentage of it, or points for each Level),
    *            token: the id of a Token card, or original: the number of a Token of the game (GAME_TOKENS); then without attribute, race, level, n, def, keep, attribute, race, level, def, forbid: [FORBIDS] }
    *   filter { card, monster: [], spell: [], attribute, race, level_min, level_max, atk_min, atk_max, def_min, def_max, archetype, named, original,
@@ -897,6 +897,7 @@
     if (s.only) { out.only = normalizeAbout(card, timing, s.only, at.before, Object.assign({}, at, { verb: verb })); }
     if (!out.only) { delete out.only; }
     if (active && s.if_did && !out.only) { out.if_did = true; }
+    if (active && s.maybe && !out.only && !out.if_did && !at.first && VERBS[verb].from) { out.maybe = true; }
     if (verb === "battle_damage") {
       out.change = DAMAGE_CHANGES[s.change] ? s.change : "half";
       if (s.whose === "takes") { out.whose = "takes"; }
@@ -1069,8 +1070,9 @@
     out.do = steps.reduce(function (done, s, n) {
       return done.concat(normalizeStep(card, out.timing, s || {}, { first: one || n === 0, before: !one && done.some(choosesCards), shown: !one && done.some(function (d) { return d.verb === "reveal" || d.verb === "excavate"; }), paid: pays.some(paysCards), die: Boolean(!attach && r.chance && r.chance.kind === "die"), attach: attach && n === 0 }));
     }, []);
-    if (one) { out.one_of = true; out.do.forEach(function (x) { delete x.if_did; }); }
+    if (one) { out.one_of = true; out.do.forEach(function (x) { delete x.if_did; delete x.maybe; }); }
     delete out.do[0].if_did;
+    delete out.do[0].maybe;
     if (!passive && LIMITS[r.limit]) { out.limit = r.limit; }
     if (out.timing === "other_destroyed") { out.which = normalizeFilter(r.which, "monster", ["self"]); }
     else if (WHICH[out.timing] !== undefined) {
@@ -1223,7 +1225,7 @@ if (o.filter) { what = "the " + filterWords(o.filter, true, "monster") + " used 
     var n = step.number, each = step.count > 1 ? step.count + " for each of " : "as many as ";
     return " (" + each + (n.paid ? "the cards that paid the cost" : n.chosen ? "the cards chosen before" : n.die ? "the result of the die" : n.used ? "the cards used for its Summon" : filterWords(n.filter, true, n.from.length === 1 ? n.from[0] : "") + " in " + placeWords(n.side, n.from)) + ")";
   }
-  function stepWords(step, passive) { return (step.later === "end_phase" ? "in the End Phase, " : step.later ? "in your next Standby Phase, " : "") + stepNow(step, passive) + (step.link ? linkWords(step.link) : ""); }
+  function stepWords(step, passive) { return (step.maybe ? "if possible, " : "") + (step.later === "end_phase" ? "in the End Phase, " : step.later ? "in your next Standby Phase, " : "") + stepNow(step, passive) + (step.link ? linkWords(step.link) : ""); }
   function linkWords(link) { return " (linked to this card" + (link === "keep" ? "" : ": when it leaves the field, " + LINKS[link].charAt(0).toLowerCase() + LINKS[link].slice(1)) + ")"; }
   function stepNow(step, passive) {
     var v = VERBS[step.verb], who = step.side === "opponent" ? "your opponent" : step.side === "both" ? "each player" : "you", what;
@@ -1531,7 +1533,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
     if (s.verb === "more_summons") { t.which = s.filter && luaFilter(s.filter); }
     t.keep = s.keep; t.to = s.dest; t.position = s.position || s.place;
     t.lasts = s.until === "field" ? "while_on_field" : s.until;
-    t.if_did = s.if_did; t.later = s.later;
+    t.if_did = s.if_did; t.if_possible = s.maybe; t.later = s.later;
     t.damage = s.damage; t.change = s.change; t.whose = s.whose; t.tribute = s.pay === "tribute";
     if (s.only) { t.only_if = luaAbout(s.only); }
     if (asked) { t.text = stepQuestion(s); }

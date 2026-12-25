@@ -254,6 +254,7 @@
  "limit:duel": "dice-six-faces-one",
  "only:": "infinity",
  "only:did": "check-mark",
+ "only:maybe": "uncertainty",
  "only:chosen": "check-mark",
  "only:!chosen": "cancel",
  "only:self": "card-ace-spades",

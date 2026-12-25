@@ -78,6 +78,9 @@ static int stop_at, by_cursor;                                   /* no to questi
 static int answer, asked, choice, offered, choice_hand, choice_list, listed;
 static int pressing;                                              /* 1: the game has a card that can answer, 2: one that waits for this */
 static int declares, declare_next, declared_kinds;                              /* what the person declares, when it is asked; the kinds of question, a bit each */
+unsigned int duel_0884C718(void);
+void duel_0884CB8C(int i, int v);
+static int together;                                              /* how many times several cards were chosen in one list */
 static int respond, responded;                                    /* the zone of the card the person answers with, -1 none */
 static void host(void)
 {
@@ -98,6 +101,16 @@ static void host(void)
         duel_w_08919624 = stop_at != 0 ? asked != stop_at : answer;
     } else if (a[0] == 0x31) {                                      /* "answer with a card?": no */
         duel_w_08919624 = 0;
+    } else if (a[0] == 0x32 && a[2] > 6 && a[2] < 0x4A) {           /* several at once: exactly, or up to; the ones from the choice_list-th on */
+        int most = duel_0884C718(), up_to = a[2] > 0x27, k, i;
+
+        listed = duel_0884C824();
+        together++;
+        for (k = 0, i = choice_list; k < most && k < listed; k++, i++) {
+            if (up_to && k > 0 && !(asked++, stop_at != 0 ? asked != stop_at : answer)) break;
+            duel_0884CB8C(i % listed, k + 1);
+        }
+        duel_w_08919624 = 1;
     } else if (a[0] == 0x32) {                                      /* a list of cards: the choice_list-th */
         listed = duel_0884C824();
         duel_0884C7C0(choice_list < listed ? choice_list : 0);
@@ -2381,13 +2394,13 @@ static void conditions(void)
     end();
 
     for (n = 1; n <= 3; n++) {
-        begin("P56 discarding up to three, in the hand itself");
+        begin("P56 discarding up to three, chosen together");
+        together = 0;
         for (back = 0; back < 4; back++) in_hand(0, OLD);
         stop_at = n;
         play(0, card(THROWS));
         check("discarded", 4 - (int)duel.players[0].n_hand, n);
-        check("with the cursor", by_cursor, n);
-        check("no list", listed, 0);
+        check("in one list", together == 1 && by_cursor == 0, 1);
         end();
     }
 
@@ -5437,10 +5450,10 @@ static void numbers(void)
     check("two cards", duel.players[0].n_hand, 2);
     check("not the same", duel.players[0].hand[0].id != duel.players[0].hand[1].id, 1);
     end();
-    begin("the same name twice is one card");
+    begin("the same name twice is one card, and it needs two");
     in_grave(0, s_card(M_DARK)); in_grave(0, s_card(M_DARK));
     play(0, s_card(M_ODD));
-    check("one card", duel.players[0].n_hand, 1);
+    check("nothing happens", duel.players[0].n_hand, 0);
     end();
 
     begin("up to as many as the player has Dragons");
@@ -6178,6 +6191,93 @@ static void shows(void)
     end();
 }
 
+/* ---- several cards chosen in one list, and actions that are only possible together. A file of their own (cards.js FILE i) */
+enum { Q_DARK, Q_LIGHT, Q_BACK3, Q_COST3, Q_BOTH, Q_TWO, Q_MAYBE, Q_BRINGS, Q_UP_TO, Q_COME3, Q_FIELD, Q_DISCARD2, Q_THROWN, Q_DARK2 };
+/* Spell k can be activated, by the person. */
+static int can_use(int k)
+{
+    int n;
+
+    on_field(0, 7, s_card(k));
+    duel.players[0].field[7].faceup = 0;
+    n = duel_0886AF00(0, 7, s_card(k)) != 0;
+    duel.players[0].field[7].card.id = 0;
+    return n;
+}
+static void begin_sequence(const char *name) { begin_shows(name, 0); together = asked = 0; stop_at = 0; answer = 1; }
+static void sequences(void)
+{
+    int i;
+
+    begin_sequence("three cards go back to the Deck, chosen together");
+    for (i = 0; i < 4; i++) { in_grave(0, s_card(i & 1)); }
+    play(0, s_card(Q_BACK3));
+    check("one list", together, 1);
+    check("the Deck", duel.players[0].n_d, 3);
+    check("one is left, and the Spell", duel.players[0].n_grave, 2);
+    end();
+    begin_sequence("not with two");
+    in_grave(0, s_card(Q_DARK)); in_grave(0, s_card(Q_DARK));
+    check("it cannot be used", can_use(Q_BACK3), 0);
+    in_grave(0, s_card(Q_DARK));
+    check("now it can", can_use(Q_BACK3), 1);
+    end();
+    begin_sequence("the same as a cost");
+    for (i = 0; i < 4; i++) { in_grave(0, s_card(i & 1)); }
+    play(0, s_card(Q_COST3));
+    check("one list", together, 1);
+    check("the Deck, without the one that is drawn", duel.players[0].n_d, 2);
+    check("the hand", duel.players[0].n_hand, 1);
+    end();
+    begin_sequence("up to five");
+    for (i = 0; i < 4; i++) { in_grave(0, s_card(i & 1)); }
+    stop_at = 2;
+    play(0, s_card(Q_UP_TO));
+    check("one list", together, 1);
+    check("two are banished", duel.players[0].n_f, 2);
+    end();
+    begin_sequence("three monsters, with room for two");
+    for (i = 0; i < 4; i++) { in_grave(0, s_card(i & 1)); }
+    for (i = 0; i < 3; i++) { on_field(0, i, s_card(Q_DARK)); }
+    check("it cannot be used", can_use(Q_COME3), 0);
+    duel.players[0].field[2].card.id = 0;
+    play(0, s_card(Q_COME3));
+    check("with room for three they come", monsters(0), 5);
+    check("one list", together, 1);
+    end();
+    begin_sequence("this card and then that one");
+    on_deck(0, Q_DARK);
+    check("one is not in the Deck", can_use(Q_BOTH), 0);
+    check("nor two of the same", can_use(Q_TWO), 0);
+    check("but one that does not need it", can_use(Q_MAYBE), 1);
+    on_deck(0, Q_LIGHT);
+    check("both are there", can_use(Q_BOTH), 1);
+    check("still only one of the same", can_use(Q_TWO), 0);
+    on_deck(0, Q_DARK2);
+    check("two of the same", can_use(Q_TWO), 1);
+    play(0, s_card(Q_TWO));
+    check("both in the hand", duel.players[0].n_hand, 2);
+    end();
+    begin_sequence("the second uses what the first brings");
+    on_deck(0, Q_DARK);
+    check("it can be used", can_use(Q_BRINGS), 1);
+    play(0, s_card(Q_BRINGS));
+    check("the monster is there", monsters(0), 1);
+    end();
+    begin_sequence("the second is about the field");
+    on_deck(0, Q_DARK);
+    check("no monster of the opponent", can_use(Q_FIELD), 0);
+    on_field(1, 1, s_card(Q_LIGHT));
+    check("now there is one", can_use(Q_FIELD), 1);
+    end();
+    begin_sequence("two cards of the hand are discarded, not Tributed");
+    in_hand(0, s_card(Q_THROWN)); in_hand(0, s_card(Q_THROWN)); in_hand(0, s_card(Q_LIGHT));
+    play(0, s_card(Q_DISCARD2));
+    check("one list", together, 1);
+    check("each has been discarded", LP(0), 8000 + 2 * 1000 + 100);
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -6187,7 +6287,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

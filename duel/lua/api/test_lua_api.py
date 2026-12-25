@@ -77,7 +77,7 @@ class LuaApiTests(unittest.TestCase):
     def test_every_field_of_the_games_effects_is_described(self):
         waits, linking = (set(re.findall(r"(\w+)=\d", re.search(rf"local {k} = (\{{.*?\}})", GAME)[1])) for k in ("WAITS", "LINKING"))
         for name, there in self.actions().items():
-            self.compare("Action." + name, there | {"if_did", "only_if", "text"} | ({"later"} if name in waits else set()) | ({"link"} if name in linking else set()))
+            self.compare("Action." + name, there | {"if_did", "if_possible", "only_if", "text"} | ({"later"} if name in waits else set()) | ({"link"} if name in linking else set()))
         self.compare("Effect.game", keys(re.search(r"check_keys\(t, (\{when=.*?\}), what\)", GAME)[1]))
         shared = keys(re.search(r"local CARDS = (\{.*?\})", GAME, re.S)[1])
         wanted = {"game filter": shared, "game per": shared | {"controller", "zone"}, "game against": shared | {"controller"}, "game targets": shared | {"controller"}, "game cause": set(" ".join(re.findall(r"set '([a-z ]*)'", GAME)).split()), "game cards": shared | keys(re.search(r"local CHOSEN = (.*)", GAME)[1]),

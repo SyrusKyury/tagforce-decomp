@@ -676,10 +676,10 @@ const TFEditor = (() => {
     }
     const about = TFWriter.aboutCards(card, program.timing, before, step.verb), words = { foe: "The monster it battles", chosen: "The chosen card", self: "This card", culprit: TFWriter.culpritName(program.timing), each: "The equipped monster" };
     if (about.length + i > 0 && !["ritual", "nothing", "union", "attach"].includes(step.verb)) {
-      const did = i > 0 && !passive && !program.one_of, now = step.only ? (step.only.not ? "!" : "") + step.only.card : step.if_did ? "did" : "";
-      const only = (value) => set({ if_did: value === "did", only: !value || value === "did" ? undefined : { role: step.only && step.only.role, card: value.replace("!", ""), not: value[0] === "!", filter: step.only && step.only.filter } });
+      const did = i > 0 && !passive && !program.one_of, now = step.only ? (step.only.not ? "!" : "") + step.only.card : step.if_did ? "did" : step.maybe ? "maybe" : "", can = did && Boolean(v.from);
+      const only = (value) => set({ if_did: value === "did", maybe: value === "maybe", only: !value || value === "did" || value === "maybe" ? undefined : { role: step.only && step.only.role, card: value.replace("!", ""), not: value[0] === "!", filter: step.only && step.only.filter } });
       extras.unshift({ key: "only", label: "Only if…", parts: ["only"], on: Boolean(now), wide: true, clear: () => only(""), start: () => only(did ? "did" : about[0]), draw: () => [
-        control(s, "Only if", path + ".only", [["", "Always"], ...(did ? [["did", "The action before did something"]] : []), ...about.flatMap((k) => [[k, words[k] + " is…"], ["!" + k, words[k] + " is not…"]])], now, only),
+        control(s, "Only if", path + ".only", [["", "Always"], ...(did ? [["did", "The action before did something"]] : []), ...(can ? [["maybe", "It is possible: the effect can be used without it"]] : []), ...about.flatMap((k) => [[k, words[k] + " is…"], ["!" + k, words[k] + " is not…"]])], now, only),
         ...(step.only && step.only.card === "foe" ? [control(s, "Its part in the battle", path + ".only.role", [["", "It attacks or is attacked"], ...Object.entries(TFWriter.ROLES)], step.only.role, (role) => set({ only: { ...step.only, role } })),
           make("p", { className: "muted", textContent: "It holds only while the damage of that battle is calculated." })] : []),
         ...(step.only && step.only.role !== "direct" ? [filterBox(s, path + ".only.filter", words[step.only.card] + (step.only.not ? " is not" : " is"), step.only.filter, step.only.card === "chosen" ? "" : "monster", (filter) => set({ only: { ...step.only, filter } }), step.only.card === "foe" ? ["each", ...likes] : likes.filter((k) => k !== step.only.card))] : [])] });

@@ -215,7 +215,7 @@ const GC = (() => {
       filter(o + 64, s.only && s.only.filter);
       if (s.only) { out.set([OF[s.only.card], s.only.not ? 1 : 0], o + 84); out[o + 90] = ROLE[s.only.role] || 0; }
       out.set([s.ignore ? 1 : 0, { banish: 2, deck: 3 }[s.consume] || 0, LATER[s.later] || 0, s.up_to ? 1 : 0], o + 86);
-      out.set([s.until === 'next_turn' && s.verb !== 'forbid' ? 1 : 0, s.except ? 1 : 0, s.number ? 1 : 0, Object.keys(TFWriter.LINKS).indexOf(s.link) + 1], o + 91);
+      out.set([s.until === 'next_turn' && s.verb !== 'forbid' ? 1 : 0, s.except ? 1 : 0, s.number ? 1 : 0, Object.keys(TFWriter.LINKS).indexOf(s.link) + 1, s.maybe ? 1 : 0], o + 91);
       if (s.forbid) v.setUint16(o + 12, Object.keys(TFWriter.FORBIDS).reduce((n, key, b) => n | (s.forbid.includes(key) ? 1 << b : 0), 0), true);
       if (p.one_of) v.setUint32(o + 56, textAt(TFWriter.stepQuestion(s)), true);
       out.set([flags, s.verb === 'race' ? race : s.verb === 'token' || s.verb === 'become_monster' ? attribute || 1 : attribute, s.top || 0, s.dest ? 1 : 0], o + 60);
@@ -560,10 +560,12 @@ const GC = (() => {
     g.imageSmoothingQuality = 'high';
     g.drawImage(image, (image.width - s) / 2, (image.height - s) / 2, s, s, x, y, w, h);
   }
-  // frame and name bar: the usual color of each kind of card; then the color behind the name on the game's own large card
-  const FRAMES = { normal: ['#dcb04f', '#f0d38a', 0xc99e3e], effect: ['#c2622b', '#e39a68', 0xc97533], fusion: ['#8a4fae', '#b98bd3', 0x9d5eba],
-    token: ['#85868c', '#bcbdc4', 0x96979c],
-    ritual: ['#3f74c4', '#86ace3', 0x4695ca], spell: ['#1f9a76', '#6cc7ab', 0x31a888], trap: ['#b93680', '#dc83b3', 0xc5629c] };
+  // for each kind of card the color behind the name on the game's own large card
+  const FRAMES = { normal: 0xc99e3e, effect: 0xc97533, fusion: 0x9d5eba, token: 0x96979c, ritual: 0x4695ca, spell: 0x31a888, trap: 0xc5629c };
+  /* The colors of the game's own small pictures, from that color of the frame: the name bar, the edge, the sides beside the illustration, the
+     box of the text. Measured on an Effect Monster of the game; the other kinds follow the same rule. */
+  const mixed = (color, other, part) => '#' + [16, 8, 0].map((b) => Math.round((color >> b & 255) * (1 - part) + (other >> b & 255) * part).toString(16).padStart(2, '0')).join('');
+  const shades = (c) => ({ frame: mixed(c, 0x804000, 0.12), bar: mixed(c, 0xffffff, 0.16), edge: mixed(c, 0x47464c, 0.7), side: mixed(c, 0x6c847a, 0.45), box: mixed(c, 0xbdb7a8, 0.65) });
   function frameOf(c) {
     if (c.head[0] !== 1) return c.head[0] === 2 ? 'spell' : 'trap';
     if (c.token) return 'token';
@@ -573,15 +575,16 @@ const GC = (() => {
   const SYMBOLS = { light: ['#e8c02c', '光'], dark: ['#7b3fa0', '闇'], water: ['#2f7fd0', '水'], fire: ['#d8392b', '炎'], earth: ['#8a6a3c', '地'], wind: ['#3a9b4a', '風'], divine: ['#c9a227', '神'], spell: ['#16907c', '魔'], trap: ['#b0307c', '罠'] };
   /* A whole card for the hand, the field and the lists, with everything a card of the game has in its frame: name, attribute, stars or kind,
      text, ATK and DEF. Units: the 108x154 of a card on the screen; drawn large and made small in halves, so that small letters stay gray lines. */
-  function wholeCard(w, h, image, [frame, bar], c, kind) {
+  function wholeCard(w, h, image, tone, c, kind) {
+    const { frame, bar, edge, box } = shades(tone);
     const S = 4, monster = c.head[0] === 1;
     let from = Object.assign(document.createElement('canvas'), { width: 108 * S, height: 154 * S });
     const g = from.getContext('2d'), fill = (color, ...r) => { g.fillStyle = color; g.fillRect(...r); };
     const write = (font, text, x, y, width, align = 'left') => { g.font = `${font} ${SERIF}`; g.textAlign = align; g.fillText(text, x, y, width); };
     g.scale(S, S);
-    fill('#3b2b1c', 0, 0, 108, 154); fill(frame, 3, 3, 102, 148); fill(bar, 8, 8, 92, 14);
+    fill(edge, 0, 0, 108, 154); fill(frame, 3, 3, 102, 148); fill(bar, 8, 8, 92, 14);
     fill('#5c4426', 13, 32, 82, 82); picture(g, image, 15, 34, 78, 78);
-    fill('#5c4426', 8, 117.5, 92, 30); fill(monster ? '#f3e6c4' : '#eef0ea', 9, 118.5, 90, 28);
+    fill('#5c4426', 8, 117.5, 92, 30); fill(box, 9, 118.5, 90, 28);
 
     const ink = TFWriter.nameInk({ type: monster ? 'monster' : 'spell' }, c.rarity), name = Array.from(c.name).slice(0, NAME_MAX).join('');
     g.font = `bold 11px ${SERIF}`;
@@ -620,12 +623,39 @@ const GC = (() => {
       fill('#5c4426', 11, 137, 86, 0.6);
       g.fillStyle = '#111'; write('bold 8.6px', `ATK/${stat(c.atk)} DEF/${stat(c.def)}`, 97, 145, 86, 'right');
     }
+    return smaller(from, w, h);
+  }
+  /* In halves, so that small letters stay gray lines. */
+  function smaller(from, w, h) {
     while (from.width > 2 * w && from.height > 2 * h) {
       const half = Object.assign(document.createElement('canvas'), { width: Math.ceil(from.width / 2), height: Math.ceil(from.height / 2) }), to = half.getContext('2d');
       to.imageSmoothingQuality = 'high'; to.drawImage(from, 0, 0, half.width, half.height);
       from = half;
     }
     return canvas(w, h, (to) => { to.imageSmoothingQuality = 'high'; to.drawImage(from, 0, 0, w, h); });
+  }
+  /* The one of the lists, 22x30: as the game's own, which is not the card made small. The illustration is larger, the name bar lower, and of the
+     letters only a shade is left. The same units. */
+  function smallCard(w, h, image, tone, c, kind) {
+    const S = 4, from = Object.assign(document.createElement('canvas'), { width: 108 * S, height: 154 * S }), g = from.getContext('2d'), monster = c.head[0] === 1;
+    const { frame, bar, edge, side, box } = shades(tone), fill = (color, ...r) => { g.fillStyle = color; g.fillRect(...r); };
+    g.scale(S, S);
+    fill(edge, 0, 0, 108, 154); fill(frame, 5, 5, 98, 144); fill(bar, 5, 5, 98, 13);
+    fill(side, 5, 25, 98, 93); fill(edge, 9, 117, 90, 5);
+    if (image) {
+      const s = Math.min(image.width, image.height);
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(image, (image.width - s) / 2, (image.height - s) / 2, s, s, 9, 25, 90, 92);
+    } else fill('#6d6a78', 9, 25, 90, 92);
+    fill(box, 5, 122, 98, 20);
+    const ink = TFWriter.nameInk({ type: monster ? 'monster' : 'spell' }, c.rarity);
+    g.globalAlpha = 0.4; g.fillStyle = ink.fill; g.font = `bold 10px ${SERIF}`; g.fillText(Array.from(c.name).slice(0, NAME_MAX).join(''), 9, 15, 74); g.globalAlpha = 1;
+    const [color] = SYMBOLS[monster ? TFCompile.tables.ATTRIBUTE[c.head[3]] : kind] || ['#777'];
+    g.beginPath(); g.arc(94, 11.5, 5.5, 0, 7); g.fillStyle = '#fff'; g.fill();
+    g.beginPath(); g.arc(94, 11.5, 4, 0, 7); g.fillStyle = color; g.fill();
+    if (monster) for (let i = 0; i < Math.min(12, c.head[4]); i++) { g.beginPath(); g.arc(95 - i * 7.4, 21.5, 3.3, 0, 7); g.fillStyle = '#ffd23a'; g.fill(); }
+    if (monster) { g.fillStyle = 'rgba(30,30,30,0.55)'; g.font = `bold 8px ${SERIF}`; g.textAlign = 'right'; g.fillText(`ATK/${c.atk < 0 ? '?' : c.atk} DEF/${c.def < 0 ? '?' : c.def}`, 98, 141, 60); }
+    return smaller(from, w, h);
   }
   /* The name on the large card. A pixel of this texture is there or not, nothing between: the soft edges of the letters are mixed with the
      color behind them, instead of turning into black steps. */
@@ -653,8 +683,8 @@ const GC = (() => {
     if (art) try { image = await createImageBitmap(new Blob([art.bytes], { type: art.type })); } catch (e) { image = null; }
     return {
       picture: canvas(78, 78, (g) => picture(g, image, 0, 0, 78, 78)),
-      strip: nameStrip(Array.from(card.name).slice(0, NAME_MAX).join(''), frame[2], TFWriter.nameInk({ type: card.head[0] === 1 ? 'monster' : 'spell' }, card.rarity)),
-      medium: wholeCard(64, 64, image, frame, card, kind), small: wholeCard(TILE_W, TILE_H, image, frame, card, kind),
+      strip: nameStrip(Array.from(card.name).slice(0, NAME_MAX).join(''), frame, TFWriter.nameInk({ type: card.head[0] === 1 ? 'monster' : 'spell' }, card.rarity)),
+      medium: wholeCard(64, 64, image, frame, card, kind), small: smallCard(TILE_W, TILE_H, image, frame, card, kind),
     };
   }
 
