@@ -203,6 +203,7 @@ static int verb_zones(int verb)
 }
 
 int host_end_phase;
+static int answers;                    /* the program that is looked at answers an activation */
 
 /* The effect is about a card: one that did something, or the one that did it to this card (include/host_causes.h). */
 static int about_card(int when)
@@ -299,7 +300,7 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
             return 0;
         break;
     case HOST_VERB_NEGATE:
-        return when == HOST_WHEN_THEY_ACTIVATE;
+        return answers;
     case HOST_VERB_FUSION:
         return pick == HOST_PICK_CHOOSE && s[4] != 0;
     case HOST_VERB_RITUAL:
@@ -431,12 +432,18 @@ static int program_good(const u8 *g, u32 room, u32 size, int spell)
 {
     int when = g[0], i, n = g[2], before = 0;
 
-    if (when < 1 || when > HOST_WHEN_END || when == HOST_WHEN_LAST + 1 || when == HOST_WHEN_BORROWED || (g[1] & ~(3 | HOST_PROGRAM_HAND | HOST_PROGRAM_GRAVE)) || n < 1 || n > HOST_PROGRAM_STEPS
+    if (when < 1 || when > HOST_WHEN_END || when == HOST_WHEN_LAST + 1 || when == HOST_WHEN_BORROWED || (g[1] & ~(3 | HOST_PROGRAM_NO_LIMIT | HOST_PROGRAM_HAND | HOST_PROGRAM_GRAVE | HOST_PROGRAM_ANSWER)) || n < 1 || n > HOST_PROGRAM_STEPS
         || g[90] > HOST_CLAUSES || g[91] > HOST_CLAUSES || room < (u32)(HOST_PROGRAM_HEAD + n * HOST_PROGRAM_STEP + (g[90] + g[91]) * HOST_CLAUSE)
         || (g[3] > HOST_COSTS && g[3] != HOST_COST_LIST) || (g[3] == HOST_COST_LIST) != (g[91] != 0) || (g[6] > HOST_IF_CARD && g[6] != HOST_IF_LIST) || (g[6] == HOST_IF_LIST) != (g[90] != 0) || !clauses_ok(g, size, when) || (g[6] == HOST_IF_CARD ? !about_ok(g[7], when, 0) : g[7] > HOST_SIDE_BOTH) || g[64] > HOST_LIMIT_DUEL || (when == HOST_WHEN_INSTEAD ? (g[65] & ~HOST_BY_OTHER) > HOST_BY_EFFECTS : g[65] != HOST_BY_ANY) || !filter_ok(g + 66) || !cause_ok(g + HOST_CAUSE_BLOCK, g[HOST_CAUSE_TO], g + HOST_CAUSE_DOER, g + HOST_CAUSE_USED)
         || g[8] > 1 || g[9] > 127 || g[60] > HOST_SIDE_BOTH || g[61] > 1 || (rd32(g + 56) != 0 && !text_ok(rd32(g + 56), size)) || g[12] > 2 || g[13] > 6 || !filter_ok(g + 16) || !filter_ok(g + 36))
         return 0;
-    if ((g[1] & ~1) && when != HOST_WHEN_MANUAL && (!waits(when) || (g[1] & 2)))
+    if ((g[1] & ~1) && when != HOST_WHEN_MANUAL && (!waits(when) || (g[1] & (2 | HOST_PROGRAM_NO_LIMIT))))
+        return 0;
+    if ((g[1] & HOST_PROGRAM_ANSWER) && (!spell || when < HOST_WHEN_OTHER_DESTROYED || when == HOST_WHEN_OTHER_ATTACKS || (g[1] & (3 | HOST_PROGRAM_GRAVE))))
+        return 0;
+    answers = when == HOST_WHEN_THEY_ACTIVATE || (when == HOST_WHEN_MANUAL && g[15] == HOST_WHEN_THEY_ACTIVATE);
+    if ((g[15] != 0 && (when != HOST_WHEN_MANUAL || !(g[1] & 2) || g[15] < HOST_WHEN_THEY_ATTACK || g[15] > HOST_WHEN_THEY_ACTIVATE)) || g[HOST_PROGRAM_AIMS] > (answers ? HOST_AIMS_LAST : 0)
+        || g[HOST_PROGRAM_WAS_SET] > (when == HOST_WHEN_DESTROYED && spell) || g[95] != 0)
         return 0;
     if ((g[1] & HOST_PROGRAM_HAND ? spell : 0) || ((g[1] & HOST_PROGRAM_GRAVE) && (g[1] & (HOST_PROGRAM_HAND | 2))))
         return 0;
@@ -868,6 +875,35 @@ static int when_fits(int when, int moment)
     return 0;
 }
 
+static int program_fits(const u8 *g, int moment)
+{
+    return g[1] & HOST_PROGRAM_ANSWER ? moment == HOST_MOMENT_ACTIVATED : when_fits(g[0], moment);
+}
+
+int host_card_waits(int id)
+{
+    int i;
+
+    for (i = 0; i < HOST_EFFECTS; i++) {
+        const u8 *g = host_card_program_at(id, i);
+
+        if (g != 0 && ((g[1] & HOST_PROGRAM_ANSWER) || (g[0] == HOST_WHEN_MANUAL ? g[15] != 0 : g[0] >= HOST_WHEN_THEY_ATTACK && g[0] <= HOST_WHEN_THEY_ACTIVATE)))
+            return 1;
+    }
+    return 0;
+}
+
+int host_card_answers(int id, int kind)
+{
+    const u8 *g;
+    int n;
+
+    for (n = 0; (g = host_card_program_nth(id, HOST_MOMENT_ACTIVATED, n)) != 0; n++)
+        if ((g[1] & HOST_PROGRAM_ANSWER) && when_fits(g[0], kind))
+            return 1;
+    return 0;
+}
+
 const unsigned char *host_card_program_nth(int id, int moment, int n)
 {
     int i;
@@ -875,7 +911,7 @@ const unsigned char *host_card_program_nth(int id, int moment, int n)
     for (i = 0; i < HOST_EFFECTS; i++) {
         const u8 *g = host_card_program_at(id, i);
 
-        if (g != 0 && when_fits(g[0], moment) && n-- == 0)
+        if (g != 0 && program_fits(g, moment) && n-- == 0)
             return g;
     }
     return 0;

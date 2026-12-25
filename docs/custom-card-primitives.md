@@ -84,6 +84,11 @@ that do the same.
 | P70 | A cost to attack: life points or a Tribute | `EFFECT_ATTACK_COST` | as `0x11CD` and `0x128F`: `host_attack_cost` | done |
 | P71 | An attack gets another target, or becomes direct | `Duel.ChangeAttackTarget` | commands `0x19` and `0x1A` | done |
 | P72 | The effects of monsters it destroys by battle are negated | `EFFECT_DISABLE` on the destroyed card | the mark of `0x14B6` | done |
+| P73 | A monster, also in the hand, answers an activation and negates it | `EVENT_CHAINING`, `Duel.NegateActivation` with `EFFECT_TYPE_QUICK_O` | an effect by hand for both turns that waits for one thing (byte 15) | done |
+| P74 | An activation that targets this card, or a card of yours | `Duel.GetChainInfo` with `CHAININFO_TARGET_CARDS` | the targets of the link before: `host_aims_fit` | done |
+| P75 | A Trap or Quick-Play Spell activated when something happens to a card or a player | `EVENT_DESTROYED`, `EVENT_DAMAGE`, `EVENT_DRAW` for `EFFECT_TYPE_ACTIVATE` | the event opens the game's window for answers: `host_window` | done |
+| P76 | A Set card that is destroyed | `Card.IsPreviousPosition(POS_FACEDOWN)` | the event of the game says if it was face-up | done |
+| P77 | No Spells, or no Traps, can be activated | `EFFECT_CANNOT_ACTIVATE` | `host_forbids_card` | done |
 
 ## Scripts written by hand (P22)
 

@@ -428,7 +428,11 @@ int duel_08869F5C(DuelAct *a, DuelAct *b)
         }
     }
     if (duel_w_08917DB4 & 1) {
+#ifndef __MWERKS__
+        if (duel_card_zone_ok(a->id, a->kind) == 0 && !host_answers_now(a->id, a->kind, b)) { /* the player's own cards */
+#else
         if (duel_card_zone_ok(a->id, a->kind) == 0) {
+#endif
             if (p == duel_view_player) {
                 duel_err = 0x15;
             }
@@ -470,7 +474,7 @@ int duel_act_resolve_6a230(DuelAct *a)
             goto blocked;
         }
 #ifndef __MWERKS__
-        if (host_forbidden(a->player ^ a->opp, HOST_FORBID_SPELL_TRAP)) {
+        if (host_forbids_card(a->player ^ a->opp, a->id)) {
             goto blocked;
         }
 #endif

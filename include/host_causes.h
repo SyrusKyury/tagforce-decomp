@@ -179,6 +179,9 @@ static void host_tell(int kind, int not, unsigned int ev)
         }
     }
     host_tell_piles(kind, not, ev);
+    if (kind == HOST_MOMENT_GONE || kind == HOST_MOMENT_PLAYER) {
+        host_window(kind, ev);
+    }
 }
 
 static void host_tell_one(int kind, unsigned int q, int z, unsigned int ev)
@@ -570,6 +573,22 @@ static int host_event_from(DuelAct *a, unsigned int p, const unsigned char *g, c
     return host_cause_fits(a, p, c, g + HOST_CAUSE_BLOCK, g[HOST_CAUSE_TO], g + HOST_CAUSE_DOER, g + HOST_CAUSE_USED, 1);
 }
 
+/* The activation b targets what program g asks for. */
+static int host_aims_fit(DuelAct *a, DuelAct *b, const unsigned char *g, unsigned int p)
+{
+    int i, how = g[HOST_PROGRAM_AIMS];
+    HostRef r;
+
+    for (i = 0; how != HOST_AIMS_ANY && i < b->n_targets && i < 5; i++) {
+        int uid = duel_act_target2(b, i);
+
+        if (how == HOST_AIMS_SELF ? uid == a->uid : uid > 1 && host_find_uid(uid, &r) && (how == HOST_AIMS_CARD || (r.zone <= 10 && r.p == p)) && host_uid_fits(a, uid, g + HOST_CAUSE_USED, p)) {
+            return 1;
+        }
+    }
+    return how == HOST_AIMS_ANY;
+}
+
 static int host_cause_ok(DuelAct *a, DuelAct *b, unsigned int p, const unsigned char *g)
 {
     HostCause c;
@@ -611,7 +630,7 @@ static int host_cause_ok(DuelAct *a, DuelAct *b, unsigned int p, const unsigned 
     case HOST_WHEN_BATTLED:
         return host_uid_fits(a, a->idx & 0x1FF, g + 66, p);
     case HOST_WHEN_THEY_ACTIVATE:
-        return b == 0 || host_uid_fits(a, b->uid, g + 66, p);
+        return b == 0 || (host_uid_fits(a, b->uid, g + 66, p) && host_aims_fit(a, b, g, p));
     case HOST_WHEN_SPELL:
         return host_uid_fits(a, (unsigned int)a->idx >> 16, g + 66, p);
     case HOST_WHEN_TARGETED:
