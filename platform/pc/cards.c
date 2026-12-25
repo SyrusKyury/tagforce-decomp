@@ -170,7 +170,7 @@ static int attribute_ok(int set)
 static int filter_ok(const u8 *f)
 {
     return f[0] <= 63 && attribute_ok(f[1]) && set_ok(f[2], 24) && f[3] < 128 && (f[4] & 15) <= 12 && (f[5] & 15) <= 12 && HOST_RANK(f) <= HOST_RANK_LOW_LEVEL && HOST_WAS(f) <= HOST_WAS_END && (HOST_WAS(f) || !(f[7] & (HOST_WAS_THIS_TURN | HOST_WAS_BY_THIS))) && set_ok(f[6], ARCHETYPES)
-        && (HOST_LIKE(f) == 0 ? f[18] <= 1 && f[19] == 0 : (1 << HOST_LIKE(f) & (1 << HOST_OF_SELF | 1 << HOST_OF_CHOSEN | 1 << HOST_OF_CULPRIT | 1 << HOST_OF_PAID | 1 << HOST_OF_EACH)) != 0)
+        && (HOST_LIKE(f) == 0 ? f[18] <= 1 && f[19] == 0 : (1 << HOST_LIKE(f) & (1 << HOST_OF_SELF | 1 << HOST_OF_CHOSEN | 1 << HOST_OF_CULPRIT | 1 << HOST_OF_PAID | 1 << HOST_OF_EACH | 1 << HOST_LIKE_DECLARED | 1 << HOST_LIKE_SHOWN)) != 0)
         && (rd16(f + 16) <= HOST_CARDS_MAX || (rd16(f + 16) >= FIRST_ID && rd16(f + 16) < GAME_ID_END) || rd16(f + 16) == 0xFFFF
             || (rd16(f + 16) >= HOST_LIST && rd16(f + 16) < HOST_LIST + LISTS && lists[rd16(f + 16) - HOST_LIST][0] != 0));
 }
@@ -187,7 +187,9 @@ static int verb_zones(int verb)
     case HOST_VERB_CHOOSE: return FIELD | HAND | GRAVE | BANISHED;
     case HOST_VERB_BANISH: return FIELD | HAND | GRAVE | DECK | EXTRA;
     case HOST_VERB_SEND: return FIELD | HAND | DECK | EXTRA | BANISHED;
-    case HOST_VERB_DISCARD: case HOST_VERB_REVEAL: return HAND;
+    case HOST_VERB_DISCARD: return HAND;
+    case HOST_VERB_REVEAL: return HAND | FIELD | DECK | EXTRA;
+    case HOST_VERB_EXCAVATE: return DECK;
     case HOST_VERB_PLACE: return HAND | DECK | GRAVE | BANISHED;
     case HOST_VERB_MOVE: return FIELD;
     case HOST_VERB_TO_HAND: return FIELD | GRAVE | DECK | BANISHED;
@@ -305,6 +307,12 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
         return when != HOST_WHEN_EQUIPPED && s[12] >= HOST_DAMAGE_NONE && s[12] <= HOST_DAMAGE_REFLECT && s[13] <= HOST_BY_EFFECTS;
     case HOST_VERB_MORE_SUMMONS:
         return when != HOST_WHEN_EQUIPPED && amount >= 1 && amount <= 5;
+    case HOST_VERB_OPEN_HAND:
+        return when == HOST_WHEN_ALWAYS;
+    case HOST_VERB_DECLARE:
+        return !passive && s[1] != HOST_SIDE_BOTH && s[12] >= HOST_DECLARE_RACE && s[12] <= HOST_DECLARE_LAST;
+    case HOST_VERB_EXCAVATE:
+        return !passive && s[1] != HOST_SIDE_BOTH && amount > 0 && amount <= 60 && s[13] <= 1 && s[4] == HOST_ZONE_DECK && pick == HOST_PICK_ALL;
     case HOST_VERB_HAND_LIMIT:
         return when == HOST_WHEN_ALWAYS && amount >= 0 && amount <= 60;
     case HOST_VERB_DRAW_MORE:
@@ -340,7 +348,7 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
         return when == HOST_WHEN_EQUIPPED && pick == HOST_PICK_EQUIPPED;
     if (passive)
         return (verb == HOST_VERB_ATK || verb == HOST_VERB_DEF || verb == HOST_VERB_RULE || verb == HOST_VERB_IMMUNE || verb == HOST_VERB_DISABLE || verb == HOST_VERB_LEVEL
-                || (verb == HOST_VERB_ATTRIBUTE && s[61] >= 1 && s[61] <= 7) || (verb == HOST_VERB_RACE && s[61] >= 1 && s[61] <= 20))
+                || (verb == HOST_VERB_ATTRIBUTE && s[61] >= 1 && (s[61] <= 7 || s[61] == HOST_IS_DECLARED)) || (verb == HOST_VERB_RACE && s[61] >= 1 && (s[61] <= 20 || s[61] == HOST_IS_DECLARED)))
             && (when == HOST_WHEN_EQUIPPED ? pick == HOST_PICK_EQUIPPED : pick == HOST_PICK_SELF || pick == HOST_PICK_ALL)
             && s[7] >> 1 <= (verb == HOST_VERB_LEVEL) && (verb == HOST_VERB_LEVEL ? amount >= -12 && amount <= 12 && amount != 0 : verb == HOST_VERB_DISABLE || verb == HOST_VERB_ATTRIBUTE || verb == HOST_VERB_RACE
                 || (verb == HOST_VERB_RULE ? rd32(s + 12) != 0 && RULES_FIT(rd32(s + 12)) : verb == HOST_VERB_IMMUNE || amount != 0));
@@ -398,11 +406,11 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
             return 0;
         break;
     case HOST_VERB_ATTRIBUTE:
-        if (s[61] < 1 || s[61] > 7)
+        if (s[61] < 1 || (s[61] > 7 && s[61] != HOST_IS_DECLARED))
             return 0;
         break;
     case HOST_VERB_RACE:
-        if (s[61] < 1 || s[61] > 20)
+        if (s[61] < 1 || (s[61] > 20 && s[61] != HOST_IS_DECLARED))
             return 0;
         break;
     case HOST_VERB_COUNTER:

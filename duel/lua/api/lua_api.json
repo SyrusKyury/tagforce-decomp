@@ -335,7 +335,8 @@
   "monster_kind": {"text": "Kinds of monster", "items": {"normal": "", "effect": "", "fusion": "", "ritual": ""}},
   "icon": {"text": "Icons of Spells and Traps", "items": {"normal": "", "continuous": "", "equip": "", "field": "", "quick-play": "", "ritual": "", "counter": ""}},
   "luck": {"text": "A coin", "items": {"coin": "Tossed: only on heads"}},
-  "on_top": {"text": "Where in the Deck", "items": {"top": "", "bottom": ""}},
+  "on_top": {"text": "Where in the Deck", "items": {"top": "", "bottom": "", "shuffle": "The Deck is shuffled, as without `position`"}},
+  "declared": {"text": "What a player declares", "items": {"race": "A Type", "attribute": "An attribute", "level": "A Level", "kind": "Monster, Spell or Trap", "name": "The name of a card"}},
   "defense": {"text": "", "items": {"defense": "Face-up Defense Position"}},
   "summon_position": {"text": "", "items": {"defense": "Face-up Defense Position", "face_down": "Face-down Defense Position"}},
   "stays": {"text": "", "items": {"next_turn": "Until the end of the next turn", "while_on_field": "As long as the monster is on the field"}},
@@ -358,7 +359,7 @@
   "whose_damage": {"text": "Which battle damage", "items": {"inflicts": "What the monster inflicts", "takes": "What its controller takes from its battles"}},
   "battle_role": {"text": "A part in a battle", "items": {"attacker": "It attacks", "target": "It is attacked"}},
   "foe_role": {"text": "A part in a battle", "items": {"attacker": "It attacks", "target": "It is attacked", "direct": "It attacks the player: there is no other monster"}},
-  "compared_with": {"text": "The other card", "items": {"changed_monster": "For the filter of `battling_monster`: the monster this action is for", "this_card": "The card itself", "event_card": "The card the effect is about, where its moment has one", "chosen_cards": "The cards the action before chose: one of them has to fit", "paid_cards": "The cards that paid the cost: one of them has to fit"}},
+  "compared_with": {"text": "The other card", "items": {"declared": "No card, but what `Action.declare` of this card has declared. Alone, or with `revealed`", "revealed_cards": "The card is one of those this effect has revealed. Alone", "changed_monster": "For the filter of `battling_monster`: the monster this action is for", "this_card": "The card itself", "event_card": "The card the effect is about, where its moment has one", "chosen_cards": "The cards the action before chose: one of them has to fit", "paid_cards": "The cards that paid the cost: one of them has to fit"}},
   "names_card": {"text": "Which one names the other", "items": {"in_its_text": "The other card names it", "names_it": "It names the other card", "either": "One of the two names the other"}},
   "stat_against": {"text": "Its number against that of the other card", "items": {"higher": "", "lower": "", "equal": ""}},
   "shared": {"text": "What both have", "items": {"race": "The same type", "attribute": "", "name": "", "archetype": "One archetype in common"}},
@@ -571,7 +572,8 @@
    {"name": "level", "type": "choice", "text": "Its Level.", "values": "stat_against"},
    {"name": "atk", "type": "choice", "text": "Its ATK.", "values": "stat_against"},
    {"name": "def", "type": "choice", "text": "Its DEF.", "values": "stat_against"},
-   {"name": "same", "type": "choice|array", "text": "What both have.", "values": "shared"}
+   {"name": "same", "type": "choice|array", "text": "What both have.", "values": "shared"},
+   {"name": "revealed", "type": "boolean", "text": "With `with = \"declared\"`: and this effect has revealed it.", "default": "false"}
   ],
   "game condition": [
    {"name": "happened", "type": "choice", "text": "Something has happened. With `who`, `during`, `which` and `at_least` or `at_most`; `at_most = 0` is never.", "values": "deed"},
@@ -657,7 +659,7 @@
    "details": ["It can do more than the effects with `resolve`, which are written for both engines, and has no functions: what it says is all it does."],
    "rules": [
     "The original game carries it out, also in the card editor's test duels; the new engine checks it and skips it.",
-    "`always` and `equipped` have only `Action.atk`, `Action.def`, `Action.rules`, `Action.change_damage`, `Action.more_normal_summons`, `Action.hand_limit`, `Action.draw_more`, `Action.banish_instead`, `Action.destroy_itself`, `Action.change_tributes`, `Action.two_tributes`, `Action.summon_only_if`, `Action.immune`, `Action.negate_effects`, `Action.level`, `Action.attribute`, `Action.race`, `Action.change_battle_damage`, `Action.attack_cost` and `Action.forbid`, without cost and luck.",
+    "`always` and `equipped` have only `Action.atk`, `Action.def`, `Action.rules`, `Action.change_damage`, `Action.more_normal_summons`, `Action.hand_limit`, `Action.reveal_hand`, `Action.draw_more`, `Action.banish_instead`, `Action.destroy_itself`, `Action.change_tributes`, `Action.two_tributes`, `Action.summon_only_if`, `Action.immune`, `Action.negate_effects`, `Action.level`, `Action.attribute`, `Action.race`, `Action.change_battle_damage`, `Action.attack_cost` and `Action.forbid`, without cost and luck.",
     "Once per turn for the effects by hand.",
     "In a filter `archetype`, `named` and `token` must be written as text, not put together."
    ],
@@ -1600,7 +1602,7 @@
      "required": true,
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
-    {"name": "attribute", "type": "choice", "text": "The new one.", "values": "attribute", "required": true},
+    {"name": "attribute", "type": "choice", "text": "The new one. Also `\"declared\"`: what `Action.declare` of this card has declared.", "values": "attribute", "required": true},
     {"name": "lasts", "type": "choice", "text": "How long. Without it, until the end of the turn.", "values": "stays"},
     {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
@@ -1630,7 +1632,7 @@
      "required": true,
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
-    {"name": "race", "type": "choice", "text": "The new one.", "values": "race", "required": true},
+    {"name": "race", "type": "choice", "text": "The new one. Also `\"declared\"`: what `Action.declare` of this card has declared.", "values": "race", "required": true},
     {"name": "lasts", "type": "choice", "text": "How long. Without it, until the end of the turn.", "values": "stays"},
     {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
@@ -2423,7 +2425,7 @@
    "name": "Action.reveal",
    "kind": "function",
    "group": "Actions of the game",
-   "summary": "Shows cards of a hand to both players.",
+   "summary": "Shows cards to both players: of a hand, a Deck or an extra deck, or Set ones on the field.",
    "returns": "Action",
    "takes": "table",
    "fields": [
@@ -2438,7 +2440,74 @@
      "lua": "-- Reveal 1 random card of your opponent's hand; if it is a monster, 900 damage.\nreturn Effect.game {\n    when = \"activate\",\n    actions = {\n        Action.reveal { cards = { controller = \"opponent\", zone = \"hand\", random = 1 } },\n        Action.damage { player = \"opponent\", amount = 900, only_if = { card = \"chosen_cards\", is = { type = \"monster\" } } }\n    }\n}"
     }
    ],
-   "rules": ["The cards stay in the hand. The actions after this one know them as `\"chosen_cards\"`."]
+   "rules": ["The cards stay where they are; a Deck is shuffled at the end, if no action before has put its cards elsewhere. The actions after this one know them as `\"chosen_cards\"`, and find them with `compared = { with = \"revealed_cards\" }`."]
+  },
+  {
+   "name": "Action.declare",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "A player declares something. Other actions and effects of the card ask for it.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "player", "type": "choice", "values": "player", "text": "Who.", "default": "\"self\""},
+    {"name": "what", "type": "choice", "values": "declared", "text": "What.", "required": true},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "trap continuous",
+     "lua": "-- Declare a Type at the activation. A second effect of the card gives it to all monsters.\nreturn Effect.game {\n    when = \"activate\",\n    actions = { Action.declare { what = \"race\" } }\n}"
+    }
+   ],
+   "rules": ["A filter finds cards that are what was declared with `compared = { with = \"declared\" }`.", "It is kept while the card is on the field; an effect that declares again starts anew. Two declarations of the same kind in one effect: a card needs one of them. Of different kinds: all of them.", "The computer declares what most cards of its opponent have, first the monsters on the field."]
+  },
+  {
+   "name": "Action.reveal_top_cards",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "Shows the top cards of a Deck to both players.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "player", "type": "choice", "values": "player", "text": "Whose Deck.", "default": "\"self\""},
+    {"name": "amount", "type": "integer", "min": 1, "max": 60, "text": "How many. With `which`, how many that fit.", "default": "1"},
+    {"name": "per", "type": "table", "table": "game counted", "text": "The amount is for each of these."},
+    {"name": "which", "type": "table", "table": "game filter", "text": "One card after the other, until so many fit."},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "spell normal",
+     "lua": "-- Reveal cards until there is a monster; Special Summon it, the others go to the Graveyard.\nlocal shown = { with = \"revealed_cards\" }\nreturn Effect.game {\n    when = \"activate\",\n    actions = {\n        Action.reveal_top_cards { which = { type = \"monster\" } },\n        Action.special_summon { cards = { controller = \"self\", zone = \"deck\", all = true, type = \"monster\", compared = shown } },\n        Action.send_to_graveyard { cards = { controller = \"self\", zone = \"deck\", all = true, compared = shown } }\n    }\n}"
+    }
+   ],
+   "rules": ["The cards stay on top of the Deck until an action takes them. `\"chosen_cards\"` are those that fit."]
+  },
+  {
+   "name": "Action.reveal_hand",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "As long as the card is face-up, a player plays with the hand revealed.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "player", "type": "choice", "values": "player", "text": "Whose hand.", "default": "\"opponent\""},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "trap continuous",
+     "lua": "return Effect.game {\n    when = \"always\",\n    actions = { Action.reveal_hand { player = \"opponent\" } }\n}"
+    }
+   ],
+   "rules": ["Only for `always`."]
   },
   {
    "name": "Action.change_tributes",

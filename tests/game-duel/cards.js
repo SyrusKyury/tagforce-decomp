@@ -672,6 +672,34 @@ if (process.argv[3] === "g") {                           // links and Trap Monst
   })));
   process.exit(0);
 }
+if (process.argv[3] === "h") {                           // what is declared, revealed cards: the enum S_* of duel_test.c
+  const lua = process.env.CARDS_AS_LUA === "1", sees = (attribute, race, atk, ...list) => ({ head: [1, 0, race, attribute, 4, 0, 0, 0], atk, list });
+  const declared = { like: { card: "declared" } }, shown = { like: { card: "shown" } }, field = { pick: "all", side: "both", from: ["monster"] }, deck = { side: "self", from: ["deck"] };
+  const list = [sees(2, 1, 1000), sees(1, 3, 1500), spell(0, prog("activate", [{ verb: "gain_lp", n: 100 }])), trap(0, prog("on_attack", [{ verb: "gain_lp", n: 100 }])),
+    trap(1, prog("activate", [{ verb: "declare", what: "race" }]), prog("always", [{ verb: "race", race: "declared", ...field }])),
+    sees(6, 11, 500, prog("ignition", [{ verb: "declare", what: "attribute" }, { verb: "destroy", ...field, filter: declared }])),
+    spell(0, prog("activate", [{ verb: "declare", what: "name" }, { verb: "discard", side: "opponent", pick: "all", filter: declared }])),
+    sees(6, 11, 500, prog("ignition", [{ verb: "excavate", n: 3 }, { verb: "to_hand", ...deck, filter: shown }, { verb: "to_deck", pick: "all", place: "bottom", ...deck, filter: shown }])),
+    spell(0, prog("activate", [{ verb: "excavate", n: 1, stop: true, filter: { card: "monster" } }, { verb: "summon", pick: "all", ...deck, filter: { ...shown, card: "monster" } }, { verb: "send", pick: "all", ...deck, filter: shown }])),
+    spell(0, prog("activate", [{ verb: "reveal", ...deck, count: 3 }, { verb: "to_hand", by: "opponent", ...deck, filter: shown }, { verb: "send", pick: "all", ...deck, filter: shown }])),
+    spell(0, prog("activate", [{ verb: "declare", side: "opponent", what: "kind" }, { verb: "reveal", side: "self", from: ["hand"], pick: "random" }, { verb: "damage", side: "self", n: 1000, only: { card: "chosen", filter: declared } }, { verb: "gain_lp", n: 1000, only: { card: "chosen", not: true, filter: declared } }])),
+    trap(1, prog("always", [{ verb: "open_hand", side: "opponent" }])),
+    spell(0, prog("activate", [{ verb: "declare", side: "opponent", what: "level" }, { verb: "excavate", n: 1, stop: true, filter: { card: "monster" } }, { verb: "send", pick: "all", ...deck, filter: { like: { card: "declared", shown: true } } }, { verb: "summon", pick: "all", ...deck, filter: { ...shown, card: "monster" } }])),
+    sees(6, 11, 500, prog("ignition", [{ verb: "reveal", side: "opponent", from: ["spell_trap"], filter: { face: "down" } }, { verb: "destroy", pick: "all", side: "both", from: ["spell_trap"], filter: { ...shown, card: "trap" } }])),
+    sees(6, 11, 500, prog("ignition", [{ verb: "declare", what: "attribute" }, { verb: "attribute", attribute: "declared", pick: "self", until: "field" }])),
+    sees(6, 11, 500, prog("ignition", [{ verb: "declare", what: "attribute" }, { verb: "declare", what: "attribute" }, { verb: "destroy", ...field, filter: declared }])),
+    trap(1, prog("activate", [{ verb: "declare", what: "race" }, { verb: "declare", what: "attribute" }]), prog("always", [{ verb: "atk", n: -500, ...field, filter: declared }])),
+  ];
+  fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, atk = 0, def = 1000, list: recipes }, slot) => {
+    const kind = { type: ["", "monster", "spell", "trap"][head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]], abilities: ["effect"] };
+    const write = (r) => { const p = W.normalizeProgram(kind, r); return lua ? W.build(p).replace(/^.*\n/, "") : W.build(p); };
+    const card = { ...cards[0].card, id: "y." + slot, head, atk: atk === "?" ? -1 : atk, def: def === "?" ? -1 : head[0] === 1 ? def : 0, scripts: recipes.map((r, i) => ["effect-" + "abcd"[i] + ".lua", new TextEncoder().encode(write(r))]) };
+    const why = [GC.refusal(card, new Set()), ...GC.effects(card).problems].filter(Boolean);
+    if (why.length) { throw new Error(card.id + ": " + why.join()); }
+    return { ...cards[0], slot, card };
+  })));
+  process.exit(0);
+}
 const LATER = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"only":{'));
 const NEW = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"negate_attack"'));
 const LAST = cards.findIndex((c) => c.card.id === "t.low");

@@ -19,6 +19,7 @@ void host_duel_starts(void)
     host_n_used = host_used_open = 0;
     host_told_phase = host_drawn_turn = 0;
     host_links_start();
+    host_show_start();
 }
 
 static void host_did_n(int what, unsigned int p, int uid, int n, const HostCause *c)

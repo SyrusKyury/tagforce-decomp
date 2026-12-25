@@ -358,7 +358,7 @@ def editor(page, tmp):
         click(f"[data-rule={rule}]")
     page.expect("rules are checkboxes and one script", preview("Ready") and "effect" in toml() and not ev("!!document.querySelector('#e-scripts li')"), toml() + page.text("#e-preview"))
     actions = "[...document.querySelectorAll('[data-part=\\\"do.0.verb\\\"] option')].map(o => o.value).join()"
-    page.expect("an effect that holds has only what can hold", (click("#e-add"), choose(0, "timing", "always"), ev(actions))[2] == "perish,banish_instead,tributes,two_tributes,summon_if,more_summons,atk,def,battle_damage,attack_cost,level,attribute,race,rule,immune,damage_rule,draw_more,hand_limit,disable,forbid", ev(actions))
+    page.expect("an effect that holds has only what can hold", (click("#e-add"), choose(0, "timing", "always"), ev(actions))[2] == "perish,banish_instead,tributes,two_tributes,summon_if,more_summons,atk,def,battle_damage,attack_cost,level,attribute,race,rule,immune,damage_rule,draw_more,hand_limit,open_hand,disable,forbid", ev(actions))
 
     def set_part(name, value):
         choose(0, name, value)
@@ -658,6 +658,24 @@ def editor(page, tmp):
     choose(0, "do.0.def", "2000")
     page.expect("a Trap Monster", preview("Ready") and "as a monster" in sentence() and "DEF 2000" in sentence(), sentence())
     page.expect("links have icons", ev(no_icon) == "", ev(no_icon))
+    click("#e-cancel")
+    click("#e-cancel")
+
+    click("#new")
+    fill("e-name", "Veggente")
+    fill("e-type", "spell")
+    if not ev("document.querySelectorAll('#e-scripts > li').length"):
+        click("#e-add")
+    for name, value in (("timing", "activate"), ("do.0.verb", "excavate"), ("do.0.n", "3")):
+        choose(0, name, value)
+    page.expect("the top cards are revealed", preview("Ready") and "reveal the top 3 cards of your Deck" in sentence(), sentence())
+    choose(0, "do.0.filter.card", "monster")
+    page.expect("until some fit", preview("Ready") and "until 3 Monsters are found" in sentence(), sentence())
+    choose(0, "do.0.verb", "declare")
+    choose(0, "do.0.what", "attribute")
+    choose(0, "do.0.side", "opponent")
+    page.expect("the opponent declares an attribute", preview("Ready") and "your opponent declares 1 attribute" in sentence(), sentence())
+    page.expect("declarations have icons", ev(no_icon) == "", ev(no_icon))
     click("#e-cancel")
     click("#e-cancel")
 
