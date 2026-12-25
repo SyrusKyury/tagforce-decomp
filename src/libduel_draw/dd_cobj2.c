@@ -18,6 +18,9 @@ int dv_side_to_player(int side);
 void dv_field_stats(int player, int zone, int *out);
 char *dv_special(void);
 unsigned int cfg_get_bits_1_3_4(void);
+#ifndef __MWERKS__
+#include "host_speed.h"
+#endif
 void dd_cobjs_dirty(void);
 
 /* gathers the monsters of `mask` (zones 0..4 of player p) in the middle of them, lifted */
@@ -332,7 +335,11 @@ void dd_zone_anim_update(int live)
                 za->b1 = bv;
                 za->t = 0.0f;
                 za->dur = dd_move_time();
+#ifdef __MWERKS__
                 if ((int)cfg_get_bits_1_3_4() >= 3) {
+#else
+                if (host_speed_level(cfg_get_bits_1_3_4()) >= 3) {
+#endif
                     za->a = a;
                     za->b = bv;
                     za->t = za->dur;

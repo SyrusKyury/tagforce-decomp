@@ -12,6 +12,9 @@ int memcmp2(const void *a, const void *b, int n);
 void vec3_lerp_w(DdXyzw *out, DdXyzw *a, DdXyzw *b, float t);
 void quat_slerp(DdXyzw *out, DdXyzw *a, DdXyzw *b, float t);
 unsigned int cfg_get_bits_1_3_4(void);
+#ifndef __MWERKS__
+#include "host_speed.h"
+#endif
 void req_flag_set(int i);
 void dd_cobj_goto(DdPos from, DdPos to, int uid, int kind);
 void dd_cobjs_dirty(void);
@@ -149,7 +152,11 @@ void dd_cobj_tick(DdCobj *o, float dt)
         return;
     }
     o->t += dt;
+#ifdef __MWERKS__
     if ((!o->b6 && (o->t < o->dur * 0.5f || o->a0 || (int)cfg_get_bits_1_3_4() <= 1)) || o->c1)
+#else
+    if ((!o->b6 && (o->t < o->dur * 0.5f || o->a0 || host_speed_level(cfg_get_bits_1_3_4()) <= 1)) || o->c1)
+#endif
         req_flag_set(0);
     if (o->b7)
         req_flag_set(0x1D);
@@ -221,6 +228,10 @@ float dd_speed_moves[4] = { 0.5f, 0.375f, 0.25f, 0.1f };
 /* duration of a card move for the animation speed option */
 float dd_move_time(void)
 {
+    #ifndef __MWERKS__
+    if (cfg_get_bits_1_3_4() == 0)
+        return 0.034f; /* Extreme, include/host_speed.h: two pictures. Not 0, it is a divisor */
+#endif
     return dd_speed_moves[cfg_get_bits_1_3_4()];
 }
 

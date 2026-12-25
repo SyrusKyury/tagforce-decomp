@@ -82,6 +82,7 @@ PadState *dd_pad(void);
 
 #ifndef __MWERKS__
 #include "host_pointer.h"
+#include "host_speed.h"
 /* Rows (0 to 8, as Options.cursor) and the parts of their controls. The same as in the options of the title (libtitle/t_cfg.c). */
 #define OPT_SCREEN HOST_ZONE('o', 'p', 't')
 #define OPT_PART(row, part) (32 + (row) * 32 + (part))
@@ -127,6 +128,9 @@ void opt_read(OptValues *v)
     v->se = cfg_get_byte3(0);
     v->voice = cfg_get_byte3(1);
     v->mode = cfg_get_bits_1_3_4();
+#ifndef __MWERKS__
+    v->mode = host_speed_place(v->mode);
+#endif
     v->flag2 = cfg_get_flag(2);
     v->flag0 = cfg_get_flag(0);
     v->flag3 = cfg_get_flag(3);
@@ -139,7 +143,11 @@ void opt_write(OptValues *v)
     snd_set_volume(2, v->bgm);
     snd_set_volume(0, v->se);
     snd_set_volume(1, v->voice);
+#ifdef __MWERKS__
     cfg_set_bits_1_3_4(v->mode);
+#else
+    cfg_set_bits_1_3_4(host_speed_value(v->mode));
+#endif
     cfg_set_flag(2, v->flag2);
     cfg_set_flag(0, v->flag0);
     cfg_set_flag(3, v->flag3);
@@ -810,6 +818,9 @@ void *opt_row(void *list, Options *c, int group, int row, unsigned char sel, int
         } else {
             val = v->mode;
             id = val + 14;
+#ifndef __MWERKS__
+            id = val == HOST_SPEED_EXTREME ? HOST_SPEED_TEXT : host_speed_value(val) + 14;
+#endif
         }
         cx = x + 144;
         list = opt_text(list, cx, ty, 54, id, 1);
@@ -966,7 +977,11 @@ void *opt_text(void *dl, int x, int y, int w, int msg, int center)
     unsigned short *text;
     int tw;
 
+#ifdef __MWERKS__
     text = table_get_entry(ehp_find(o->pack, names.s[cfg_get_language()], 0), msg);
+#else
+    text = msg == HOST_SPEED_TEXT ? host_speed_extreme : table_get_entry(ehp_find(o->pack, names.s[cfg_get_language()], 0), msg);
+#endif
     if (center != 0) {
         tw = font_measure_text(text) >> 6;
         if (tw < w) {

@@ -27,7 +27,12 @@ void req_flag_set(int i);
 unsigned int cfg_get_bits_1_3_4(void);
 int dv_side_to_player(int side);
 
+#ifdef __MWERKS__
 #define SEL_HALF() ((int)(30.0f / ((float)(int)cfg_get_bits_1_3_4() / 2.0f + 1.0f)) / 2)
+#else
+#include "host_speed.h"
+#define SEL_HALF() ((int)(30.0f / ((float)(int)host_speed_level(cfg_get_bits_1_3_4()) / 2.0f + 1.0f)) / 2)
+#endif
 
 int sel_start(int side, int a, int zone, void (*done)(int player, int a, int zone))
 {
@@ -116,7 +121,11 @@ float sel_progress_total(int side)
     switch (s->state) {
     case 1:
     case 2:
+#ifdef __MWERKS__
         return (float)s->total / (float)(int)(30.0f / ((float)(int)cfg_get_bits_1_3_4() / 2.0f + 1.0f));
+#else
+        return (float)s->total / (float)(int)(30.0f / ((float)(int)host_speed_level(cfg_get_bits_1_3_4()) / 2.0f + 1.0f));
+#endif
     }
     return 0.0f;
 }

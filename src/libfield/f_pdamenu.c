@@ -6,6 +6,7 @@
 #include "libfield.h"
 #ifndef __MWERKS__
 #include "host_pointer.h"
+#include "host_speed.h"
 #define PDA_PARTS HOST_ZONE('p', 'd', 'a')
 /* a row (page, mail or option), a month and a day cell have their number added */
 enum { PDA_ROW, PDA_MONTH = 20, PDA_DAY = 40, PDA_BAR = 100 };
@@ -298,6 +299,9 @@ void fpda_options_load(void)
         field_pda->opt[3] = cfg_get_byte3(0);
         field_pda->opt[4] = cfg_get_byte3(1);
         field_pda->opt[5] = cfg_get_bits_1_3_4();
+#ifndef __MWERKS__
+        field_pda->opt[5] = host_speed_place(field_pda->opt[5]);
+#endif
         if (cfg_get_flag(0))
             field_pda->opt[6] = 0;
         else
@@ -331,7 +335,11 @@ void fpda_options_apply(void)
         if (field_pda->opt[4] <= field_pda_opt_max[4])
             snd_set_volume(1, field_pda->opt[4]);
         if (field_pda->opt[5] <= field_pda_opt_max[5])
+#ifdef __MWERKS__
             cfg_set_bits_1_3_4(field_pda->opt[5]);
+#else
+            cfg_set_bits_1_3_4(host_speed_value(field_pda->opt[5]));
+#endif
         if (field_pda->opt[6])
             cfg_set_flag(0, 0);
         else

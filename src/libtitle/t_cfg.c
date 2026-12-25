@@ -5,6 +5,7 @@
 #include "libtitle.h"
 #ifndef __MWERKS__
 #include "host_pointer.h"
+#include "host_speed.h"
 int title_mouse(int screen, int *hover);
 
 /* Things to click: a row (its step), and in a row the left and right choice or the volume 0..15. */
@@ -119,6 +120,9 @@ void tcfg_read(TCfgVals *v)
     v->vol[1] = cfg_get_byte3(0);
     v->vol[2] = cfg_get_byte3(1);
     v->b134 = cfg_get_bits_1_3_4();
+#ifndef __MWERKS__
+    v->b134 = host_speed_place(v->b134);
+#endif
     v->flag2 = cfg_get_flag(2);
     v->flag0 = cfg_get_flag(0);
     v->flag3 = cfg_get_flag(3);
@@ -131,7 +135,11 @@ void tcfg_write(TCfgVals *v)
     snd_set_volume(2, v->vol[0]);
     snd_set_volume(0, v->vol[1]);
     snd_set_volume(1, v->vol[2]);
+#ifdef __MWERKS__
     cfg_set_bits_1_3_4(v->b134);
+#else
+    cfg_set_bits_1_3_4(host_speed_value(v->b134));
+#endif
     cfg_set_flag(2, v->flag2);
     cfg_set_flag(0, v->flag0);
     cfg_set_flag(3, v->flag3);

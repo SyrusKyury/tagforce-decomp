@@ -7,6 +7,7 @@
 #include "libfield.h"
 #ifndef __MWERKS__
 #include "host_pointer.h"
+#include "host_speed.h"
 #define PDA_PARTS HOST_ZONE('p', 'd', 'a')
 /* a row (page, mail or option), a month and a day cell have their number added */
 enum { PDA_ROW, PDA_MONTH = 20, PDA_DAY = 40, PDA_BAR = 100 };
@@ -359,11 +360,22 @@ void *pda_draw_options(void *list, int x, int y)
             font_set_size(0x0D, 0x0D);
             break;
         case 5:
+#ifdef __MWERKS__
             v = &pda_volume_names[field_pda->opt[i]];
             font_set_size((unsigned char)font_measure_wtext(0xF00, table_get_entry(fpda_option_msgs(0), *v)), 0x0D);
             w = vx - (font_measure_text(table_get_entry(fpda_option_msgs(0), *v)) >> 7);
             font_draw_wtext(w << 6, (y + rows[i] + 4) << 6, 0xF00, table_get_entry(fpda_option_msgs(0), *v));
             font_set_size(0x0D, 0x0D);
+#else
+            {
+                unsigned short *t = field_pda->opt[i] == HOST_SPEED_EXTREME ? host_speed_extreme : table_get_entry(fpda_option_msgs(0), pda_volume_names[host_speed_value(field_pda->opt[i])]);
+
+                font_set_size((unsigned char)font_measure_wtext(0xF00, t), 0x0D);
+                w = vx - (font_measure_text(t) >> 7);
+                font_draw_wtext(w << 6, (y + rows[i] + 4) << 6, 0xF00, t);
+                font_set_size(0x0D, 0x0D);
+            }
+#endif
             break;
         }
     }

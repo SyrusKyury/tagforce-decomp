@@ -5,6 +5,7 @@
 #include "libtitle.h"
 #ifndef __MWERKS__
 #include "host_pointer.h"
+#include "host_speed.h"
 int title_mouse(int screen, int *hover);
 
 /* Things to click: a row (its step), and in a row the left and right choice or the volume 0..15. */
@@ -468,6 +469,9 @@ void *tcfg_row(void *list, TCfg *c, int group, int row, unsigned char sel, int x
         } else {
             val = v->b134;
             id = val + 14;
+#ifndef __MWERKS__
+            id = val == HOST_SPEED_EXTREME ? HOST_SPEED_TEXT : host_speed_value(val) + 14;
+#endif
         }
         cx = x + 144;
         list = tcfg_text(list, cx, ty, 54, id, 1);
@@ -625,7 +629,11 @@ void *tcfg_text(void *list, int x, int y, int w, int id, int center)
     unsigned short *text;
     int n;
 
+#ifdef __MWERKS__
     text = table_get_entry(ehp_find(c->pack, names[cfg_get_language()], 0), id);
+#else
+    text = id == HOST_SPEED_TEXT ? host_speed_extreme : table_get_entry(ehp_find(c->pack, names[cfg_get_language()], 0), id);
+#endif
     if (center) {
         n = font_measure_text(text) >> 6;
         if (n < w) {
