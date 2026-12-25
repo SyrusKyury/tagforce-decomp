@@ -134,6 +134,13 @@ unsigned int duel_field_controller(unsigned int p, int z, int arg)
                 if ((int)(imm & ((p != q) + 1)) > 0 && card_get_type(pl->field[zz].card.id & 0xFFFF) != 0x17) {
                     break;
                 }
+#ifndef __MWERKS__
+                if (host_equip_controls(q, zz)) { /* the player's own cards */
+                    base = q;
+                    cur = q;
+                    break;
+                }
+#endif
                 switch (pl->field[zz].card.id) {
                 case 0x1322:
                 case 0x1466:

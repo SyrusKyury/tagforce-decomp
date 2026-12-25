@@ -193,6 +193,7 @@ static int verb_zones(int verb)
     case HOST_VERB_TO_DECK: return FIELD | HAND | GRAVE | BANISHED | DECK;
     case HOST_VERB_SUMMON: return HAND | DECK | GRAVE | BANISHED | EXTRA;
     case HOST_VERB_EQUIP: return MONSTER | HAND | GRAVE;
+    case HOST_VERB_ATTACH: return MONSTER | GRAVE;
     case HOST_VERB_FUSION: return MONSTER | HAND | DECK | GRAVE;
     case HOST_VERB_ATK: case HOST_VERB_DEF: case HOST_VERB_POSITION: case HOST_VERB_FACE_DOWN: case HOST_VERB_FACE_UP: case HOST_VERB_CONTROL:
     case HOST_VERB_RULE: case HOST_VERB_LEVEL: case HOST_VERB_ATTRIBUTE: case HOST_VERB_RACE: case HOST_VERB_SWAP: case HOST_VERB_UNION: case HOST_VERB_IMMUNE: return MONSTER;
@@ -242,7 +243,7 @@ static int of_ok(const u8 *s, int when, int before)
 /* The card a condition is about. */
 static int about_ok(int who, int when, int before)
 {
-    return (who == HOST_OF_SELF && when != HOST_WHEN_EQUIPPED) || (who == HOST_OF_EACH && when == HOST_WHEN_EQUIPPED) || (who == HOST_OF_CHOSEN && before)
+    return (who == HOST_OF_SELF && when != HOST_WHEN_EQUIPPED) || (who == HOST_OF_EACH && when != HOST_WHEN_ALWAYS && when != HOST_WHEN_ACTIVATED) || (who == HOST_OF_CHOSEN && before)
         || (who == HOST_OF_CULPRIT && about_card(when));
 }
 
@@ -277,6 +278,8 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
     case HOST_VERB_WIN:
         return !passive && s[1] != HOST_SIDE_BOTH;
     }
+    if (passive && verb == HOST_VERB_CONTROL)
+        return when == HOST_WHEN_EQUIPPED && pick == HOST_PICK_EQUIPPED;
     if (passive)
         return (verb == HOST_VERB_ATK || verb == HOST_VERB_DEF || verb == HOST_VERB_RULE || verb == HOST_VERB_IMMUNE || verb == HOST_VERB_DISABLE || verb == HOST_VERB_LEVEL
                 || (verb == HOST_VERB_ATTRIBUTE && s[61] >= 1 && s[61] <= 7) || (verb == HOST_VERB_RACE && s[61] >= 1 && s[61] <= 20))
@@ -306,6 +309,8 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
         return 0;
     case HOST_VERB_UNION:
         return when == HOST_WHEN_MANUAL && pick == HOST_PICK_CHOOSE && s[1] == HOST_SIDE_SELF && s[3] == 1 && s[4] == HOST_ZONE_MONSTER && s[60] == 0;
+    case HOST_VERB_ATTACH:
+        return when == HOST_WHEN_ACTIVATED && pick == HOST_PICK_CHOOSE && s[3] == 1 && (s[4] == HOST_ZONE_MONSTER || s[4] == HOST_ZONE_GRAVEYARD) && (s[60] & ~HOST_STEP_DEFENSE) == 0;
     case HOST_VERB_LIFE:
         return s[7] >> 1 >= 1 && (s[7] >> 1 > 1 || amount > 0);
     case HOST_VERB_CHOOSE:
@@ -339,6 +344,8 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
     }
     if (pick == HOST_PICK_CHOSEN)
         return before && s[4] != 0;
+    if (pick == HOST_PICK_EQUIPPED)
+        return (zones & HOST_ZONE_MONSTER) != 0;
     if (pick == HOST_PICK_CULPRIT)
         return about_card(when) || when == HOST_WHEN_SPELL;
     if (pick == HOST_PICK_CHOOSE || pick == HOST_PICK_RANDOM)
@@ -433,6 +440,8 @@ static int program_good(const u8 *g, u32 room, u32 size, int spell)
     case HOST_WHEN_ALWAYS: case HOST_WHEN_MANUAL: case HOST_WHEN_STANDBY: case HOST_WHEN_END_PHASE: case HOST_WHEN_WATCH_SUMMON: case HOST_WHEN_SPELL:
     case HOST_WHEN_OTHER_DESTROYED: case HOST_WHEN_OTHER_SENT: case HOST_WHEN_OTHER_BANISHED: case HOST_WHEN_OTHER_ATTACKS:
     case HOST_WHEN_OTHER_TO_HAND: case HOST_WHEN_OTHER_TO_DECK: case HOST_WHEN_PLAYER_DRAWS: case HOST_WHEN_PLAYER_GAINS: case HOST_WHEN_PLAYER_DAMAGED:
+    case HOST_WHEN_ATTACKS: case HOST_WHEN_DAMAGE: case HOST_WHEN_DESTROYS:             /* of an Equip Spell: its monster does it */
+    case HOST_WHEN_TO_GRAVEYARD: case HOST_WHEN_DESTROYED: case HOST_WHEN_DESTROYED_EFFECT: case HOST_WHEN_LEAVES:
         break;                         /* a monster, or a card that stays on the field */
     default:
         if (spell)
@@ -445,7 +454,8 @@ static int program_good(const u8 *g, u32 room, u32 size, int spell)
     for (i = 0; i < n; i++) {
         const u8 *s = g + HOST_PROGRAM_HEAD + i * HOST_PROGRAM_STEP;
 
-        if (!step_ok(s, when, size, before) || (s[0] == HOST_VERB_UNION && (n != 1 || spell)))
+        if (!step_ok(s, when, size, before) || (s[0] == HOST_VERB_UNION && (n != 1 || spell)) || (s[0] == HOST_VERB_ATTACH && (i != 0 || g[61] != 0 || g[12] != 0))
+            || (s[2] == HOST_PICK_EQUIPPED && !spell && when != HOST_WHEN_EQUIPPED))
             return 0;
         if (s[2] <= HOST_PICK_RANDOM && s[4] != 0 && g[61] == 0)
             before = 1;

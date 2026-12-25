@@ -48,7 +48,7 @@
  "from_hand": "poker-hand",
  "from_hand_quick": "poker-hand",
  "from_graveyard": "raise-zombie",
- "equipped": "sword-smithing",
+ "equipped": "sword-smithing", "equipped_destroys": "skull-crossed-bones", "equipped_battle_damage": "sword-wound", "equipped_attacks": "crossed-swords",
  "activate": "card-play",
  "ritual": "pentacle",
  "on_attack": "sword-clash",

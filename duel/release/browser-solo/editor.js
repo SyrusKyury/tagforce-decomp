@@ -393,7 +393,7 @@ const TFEditor = (() => {
 
   // ---- the moments, by what they are about
   const TIMING_GROUPS = [["You activate it", "ignition quick from_hand from_hand_quick from_graveyard activate ritual"], ["As long as it is there", "always equipped"], ["It is Summoned or goes somewhere", "normal_summon summon flipped to_graveyard leaves_field banished discarded milled drawn added_to_hand returned_to_deck"],
-    ["Something is done to it", "destroyed destroyed_battle destroyed_effect would_be_destroyed targeted negated control_changed position_changed"], ["In battle", "attacks attacked battle_damage destroys"],
+    ["Something is done to it", "destroyed destroyed_battle destroyed_effect would_be_destroyed targeted negated control_changed position_changed"], ["In battle", "attacks attacked battle_damage destroys equipped_attacks equipped_battle_damage equipped_destroys"],
     ["Other cards", "on_attack on_summon on_summon_try on_activation any_summon spell another_destroyed another_sent_to_graveyard another_banished another_returned_to_hand another_returned_to_deck another_attacks other_destroyed"],
     ["Players and phases", "player_draws player_gains_lp player_damaged standby end_phase"]].map(([name, keys]) => [name, keys.split(" ")]);
   const TIMINGS_OF = (c) => { const all = TFWriter.timings(c); return TIMING_GROUPS.flatMap(([name, keys]) => keys.map((k) => all.find((t) => t.key === k)).filter(Boolean).map((t) => [t.key, t.label, name])); };
@@ -545,7 +545,8 @@ const TFEditor = (() => {
       // an amount and a player mean something else for another action
       set({ verb, n: undefined, ...(verb === "fusion" ? { from: undefined, filter: undefined } : {}), ...(["choose", "all", "random"].includes(step.pick) ? {} : { pick: undefined }), ...(v.who || TFWriter.VERBS[verb].who ? { side: undefined } : {}) });
     };
-    add(control(s, "What happens", path + ".verb", verbs, own(step.verb) ? step.verb : "go", (verb) => {
+    const attach = step.verb === "attach";                // an Equip Spell: who can have it. Always the first action
+    add(control(s, "What happens", path + ".verb", attach ? [["attach", v.label]] : verbs, own(step.verb) ? step.verb : "go", (verb) => {
       if (verb !== "go") { become(verb); } else { set({ verb: "to_hand", pick: undefined, side: "self", from: ["deck"], n: undefined }); }   // the most common one: a search
     }), "s6");
     if (TFWriter.MOVES[step.verb]) { add(control(s, "To", path + ".to", goes.map((k) => [k, TFWriter.MOVES[k]]), step.verb, become), "s6"); }
@@ -584,8 +585,13 @@ const TFEditor = (() => {
         add(numberField("DEF", path + ".def", step.def, { low: 0, high: 10000, step: 100 }, (def) => set({ def })));
       }
     }
-    if (picks.length && step.verb !== "union") { add(control(s, "Which cards", path + ".pick", picks.map((k) => [k, k === "chosen" && TFWriter.fusionBefore(program, i) ? "The monster it brought" : k === "culprit" ? TFWriter.culpritName(program.timing) : TFWriter.PICKS[k]]), step.pick, (pick) => set({ pick }))); }
-    const listed = step.pick === "choose" || step.pick === "all" || step.pick === "random", united = step.verb === "union";
+    if (attach) { add(control(s, "Which monster", path + ".from", [["monster", "One on the field"], ["graveyard", "One of the Graveyard: it is Special Summoned"]], step.from[0], (from) => set({ from: [from], side: from === "monster" ? "both" : "self", position: undefined })), "s6"); }
+    if (picks.length && step.verb !== "union" && !attach) { add(control(s, "Which cards", path + ".pick", picks.map((k) => [k, k === "chosen" && TFWriter.fusionBefore(program, i) ? "The monster it brought" : k === "culprit" ? TFWriter.culpritName(program.timing) : TFWriter.PICKS[k]]), step.pick, (pick) => set({ pick }))); }
+    const listed = step.pick === "choose" || step.pick === "all" || step.pick === "random", united = step.verb === "union" || attach;
+    if (attach) {
+      add(control(s, "Whose", path + ".side", Object.entries(TFWriter.SIDES).map(([k, w]) => [k, word(w)]), step.side, (side) => set({ side })));
+      if (step.from[0] === "graveyard") { add(control(s, "Position", path + ".position", [["", "As the player chooses"], ["defense", "Face-up Defense"]], step.position, (position) => set({ position }))); }
+    }
     if (listed && !united) {
       if (step.pick !== "all" && step.verb !== "move") {
         const most = step.pick === "choose" ? ["2", "3", "4", "5"].map((n) => ["-" + n, "Up to " + n]) : [];
@@ -623,20 +629,20 @@ const TFEditor = (() => {
     if (listed && step.from.includes("deck")) { extra("top", "Only the top cards of the Deck", step.top, () => [numberField("Only the top cards", path + ".top", step.top, { low: 0, high: 20, any: "Whole Deck" }, (top) => set({ top }))]); }
     const box = make("div", { className: "material-row" });
     const head = make("header", {}, make("h4", { textContent: program.do.length > 1 ? `Action ${i + 1}` : "Action" }));
-    if (program.do.length > 1) {
+    if (program.do.length > 1 && !attach) {
       const remove = make("button", { type: "button", className: "ghost remove", textContent: "Remove", onclick: () => put({ do: program.do.filter((_, k) => k !== i) }) });
       remove.setAttribute("aria-label", `Remove action ${i + 1}`);
       head.append(remove);
     }
     box.append(head, row);
     if (listed) {
-      if (v.from.length > 1) { box.append(ticks(TFWriter.MOVES[step.verb] ? "From" : "Taken from", path + ".from", v.from.map((z) => [z, TFWriter.ZONES[z]]), step.from, (from) => set({ from }))); }
+      if (v.from.length > 1 && !attach) { box.append(ticks(TFWriter.MOVES[step.verb] ? "From" : "Taken from", path + ".from", v.from.map((z) => [z, TFWriter.ZONES[z]]), step.from, (from) => set({ from }))); }
       const monsters = v.monsters || (step.from.length === 1 && step.from[0] === "monster");
       box.append(filterBox(s, path + ".filter", "Which", step.filter, monsters ? "monster" : "", (filter) => set({ filter }),
         likes));
     }
     const about = TFWriter.aboutCards(card, program.timing, before), words = { chosen: "The chosen card", self: "This card", culprit: TFWriter.culpritName(program.timing), each: "The equipped monster" };
-    if (about.length + i > 0 && !["ritual", "nothing", "union"].includes(step.verb)) {
+    if (about.length + i > 0 && !["ritual", "nothing", "union", "attach"].includes(step.verb)) {
       const did = i > 0 && !passive && !program.one_of, now = step.only ? (step.only.not ? "!" : "") + step.only.card : step.if_did ? "did" : "";
       const only = (value) => set({ if_did: value === "did", only: !value || value === "did" ? undefined : { card: value.replace("!", ""), not: value[0] === "!", filter: step.only && step.only.filter } });
       extras.unshift({ key: "only", label: "Only if…", parts: ["only"], on: Boolean(now), wide: true, clear: () => only(""), start: () => only(did ? "did" : about[0]), draw: () => [
@@ -755,8 +761,11 @@ const TFEditor = (() => {
       put({ [first]: all[0], [rest]: all.slice(1) });
     };
     const another = (text, onclick) => make("button", { type: "button", className: "ghost", textContent: text, onclick });
+    /* The activation of an Equip Spell begins with the monster it goes to; no other moment has that action. */
+    const equipping = (timing) => (card.type === "spell" && card.subtype === "equip" && (timing === "activate") !== (program.do[0].verb === "attach")
+      ? { do: timing === "activate" ? [{ verb: "attach", side: "both", from: ["monster"] }] : program.do.length > 1 ? program.do.slice(1) : [{}] } : {});
     const out = [], passive = program.timing === "always" || program.timing === "equipped";
-    const when_ = control(s, "When", "timing", TIMINGS_OF(card), program.timing, (timing) => put({ timing })), turns = TFWriter.TURNS[program.timing], whens = make("div", { className: "line" }, when_);
+    const when_ = control(s, "When", "timing", TIMINGS_OF(card), program.timing, (timing) => put({ timing, ...equipping(timing) })), turns = TFWriter.TURNS[program.timing], whens = make("div", { className: "line" }, when_);
     if (program.timing === "would_be_destroyed" || program.timing === "other_destroyed") { whens.append(control(s, "How", "by", [["", "In battle or by an effect"], ...Object.entries(TFWriter.INSTEAD_BY)], program.by, (by) => put({ by }))); }
     if (turns) { whens.append(control(s, "Whose", "turn", [["", turns[0]], ["opponent", turns[1]], ["both", turns[2]]], program.turn, (turn) => put({ turn }))); }
     const places = TFWriter.waitsIn(card, program.timing);
@@ -766,7 +775,7 @@ const TFEditor = (() => {
     if (about_ !== undefined) { out.push(filterBox(s, "which", about_ ? "Which monster" : "Which card", program.which, about_, (which) => put({ which }), ["self"])); }
     if (cause) { out.push(causeBox(s, "cause", program.cause, cause, program.timing, (c) => put({ cause: c }))); }
 
-    const ifs = TFWriter.ifsOf(program), costs = passive ? [] : TFWriter.costsOf(program), chance = program.chance, adds = [], only = program.do[0].verb === "nothing";
+    const ifs = TFWriter.ifsOf(program), costs = passive ? [] : TFWriter.costsOf(program), chance = program.chance, adds = [], only = program.do[0].verb === "nothing", attached = program.do[0].verb === "attach";
     const section = (name, ...inside) => out.push(make("section", { className: "part" }, make("h5", { textContent: name }), ...inside));
     const start = (label, parts, onclick) => { const e = another("+ " + label, onclick); e.dataset.adds = JSON.stringify({ "": parts }); return e; };
     const kindOf = (list) => (list.some((c) => c.kind === "life") ? "discard" : "life");
@@ -781,11 +790,11 @@ const TFEditor = (() => {
     if (chance) {
       section("Luck", clause("luck", () => put({ chance: undefined }), [make("div", { className: "line" }, control(s, "Luck", "chance.kind", Object.entries(TFWriter.CHANCES).filter(([k]) => k !== "none"), chance.kind, (kind) => put({ chance: { kind } })),
         ...(chance.kind === "die" ? [control(s, "It happens on", "chance.min", [1, 2, 3, 4, 5, 6].map((n) => [String(n), n === 1 ? "Any result" : n === 6 ? "6" : n + " or higher"]), chance.min, (min) => put({ chance: { ...chance, min } }))] : []))]));
-    } else if (!passive && !only) { adds.push(start("Coin or die", ["chance.kind"], () => put({ chance: { kind: "coin" } }))); }
+    } else if (!passive && !only && !attached) { adds.push(start("Coin or die", ["chance.kind"], () => put({ chance: { kind: "coin" } }))); }
     if (program.limit) { section("How often", clause("limit", () => put({ limit: undefined }), [control(s, "How often", "limit", Object.entries(TFWriter.LIMITS), program.limit, (limit) => put({ limit }))])); }
     else if (!passive) { adds.push(start("Limit for all copies", ["limit"], () => put({ limit: "name" }))); }
     if (adds.length) { out.push(make("div", { className: "actions" }, ...adds)); }
-    if (program.do.length > 1 && !passive) { out.push(tick("The player chooses one of the actions", "one_of", Boolean(program.one_of), (one_of) => put({ one_of }))); }
+    if (program.do.length > 1 && !passive && !attached) { out.push(tick("The player chooses one of the actions", "one_of", Boolean(program.one_of), (one_of) => put({ one_of }))); }
     program.do.forEach((step, i) => {
       const box = stepBox(s, program, passive, step, i, put);
       out.push(box);

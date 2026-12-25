@@ -105,9 +105,10 @@ enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, 
        HOST_VERB_IMMUNE /* to the effects of cards that fit the filter of "for each", of the side at 5 */, 
        HOST_VERB_BANISH_INSTEAD /* the cards of a player are banished instead of going to the Graveyard */, HOST_VERB_DISCARD,
        HOST_VERB_PLACE /* a Spell or Trap onto the field, face-down with HOST_STEP_FACE_DOWN */, HOST_VERB_MOVE /* to another zone of the same field */,
-       HOST_VERB_ATTACK_AGAIN /* a monster that has attacked can do it once more */, HOST_VERB_SWAP_STATS /* its ATK and DEF */, HOST_VERB_END = HOST_VERB_SWAP_STATS };
+       HOST_VERB_ATTACK_AGAIN /* a monster that has attacked can do it once more */, HOST_VERB_SWAP_STATS /* its ATK and DEF */,
+       HOST_VERB_ATTACH /* an Equip Spell that is activated goes to a monster of the field, or to one that it Special Summons from the Graveyard */, HOST_VERB_END = HOST_VERB_ATTACH };
 enum { HOST_DAMAGE_NONE = 1, HOST_DAMAGE_HALF, HOST_DAMAGE_DOUBLE, HOST_DAMAGE_REFLECT };
-enum { HOST_PICK_CHOOSE, HOST_PICK_ALL, HOST_PICK_RANDOM, HOST_PICK_SELF, HOST_PICK_CULPRIT, HOST_PICK_EQUIPPED, HOST_PICK_CHOSEN /* by an action before */ };
+enum { HOST_PICK_CHOOSE, HOST_PICK_ALL, HOST_PICK_RANDOM, HOST_PICK_SELF, HOST_PICK_CULPRIT, HOST_PICK_EQUIPPED /* the monster this Equip Spell is on, or was on until now */, HOST_PICK_CHOSEN /* by an action before */ };
 /* Bytes 10 and 11 of an action: the amount is a percentage of this number, or points for each level. */
 enum { HOST_OF_NOTHING, HOST_OF_SELF, HOST_OF_EACH /* the monster that changes */, HOST_OF_CHOSEN, HOST_OF_CULPRIT, HOST_OF_LIFE, HOST_OF_THEIR_LIFE, HOST_OF_PAID /* the cards that paid the cost */ };
 enum { HOST_STAT_LIFE, HOST_STAT_ATK, HOST_STAT_DEF, HOST_STAT_BASE_ATK, HOST_STAT_BASE_DEF, HOST_STAT_LEVEL };
@@ -238,6 +239,8 @@ int host_card_class(int id);
 int host_spirit_home(unsigned int p, int z);
 /* Monster p,z is unaffected by what the card of `act` (DuelAct) does. */
 int host_immune(void *act, unsigned int p, int z);
+/* The Equip Spell in zone q,i takes control of its monster. */
+int host_equip_controls(unsigned int q, int i);
 
 /* A Summon of its own (HOST_WAY_*) and the materials of it or of a Fusion Summon: how many, and whether a monster can be material i.
    place: 1 hand, 2 field, 4 Graveyard. */

@@ -41,6 +41,7 @@ void duel_088C6BC8(unsigned int p, int z, int i, DuelCard *c, int opp);   /* a c
 int duel_can_attack(unsigned int p, int z, int arg);
 int duel_monster_can_act(unsigned int p, int z);                          /* changes its battle position */
 int duel_slot_ef098(unsigned int p, int z);                               /* its control can change */
+unsigned short duel_slot_e1854(unsigned int p, int z);                    /* the monster a card is equipped to */
 int duel_count_tributes(unsigned int p, int id, int flag);
 int duel_can_tribute(unsigned int p, unsigned int q, int z);              /* for a Tribute Summon */
 int duel_tributable(unsigned int p, unsigned int q, int z);               /* for anything */
@@ -141,6 +142,7 @@ static void cursor(void)
     else if (choice == -1) for (at = 0; at < 32; at++) if (offered >> at & 1) { duel_08835F34(at >> 4, at & 15, 0, 0xB); return; }
 }
 
+static int vanish = -1;                                            /* the monster in this zone is taken away as soon as it is a target */
 /* Runs until the engine has nothing left to do. */
 static void settle(void)
 {
@@ -148,6 +150,10 @@ static void settle(void)
 
     for (n = 0; n < 20000 && idle < 3; n++) {
         cursor();
+        if (vanish >= 0 && duel_chain.len > 0 && duel_chain.acts[0].n_targets > 0) {
+            memset(&duel.players[0].field[vanish], 0, sizeof duel.players[0].field[vanish]);
+            vanish = -1;
+        }
         idle = duel_req_088D557C() || duel_ev_run() || duel_ai_atk_update() || duel_088535C0() ? 0 : idle + 1;
     }
     check("the engine comes to rest", idle, 3);
@@ -4112,6 +4118,265 @@ static void several(void)
     end();
 }
 
+/* ---- F510: Equip Spells. A file of their own (cards.js FILE 8) */
+enum { E_WARRIOR, E_BEAST, E_SWORD, E_BURIAL, E_STEAL, E_FIGHTS, E_PRICE, E_GOODBYE, E_PLAIN, E_BREAKER, E_PHOENIX, E_FRAGILE };
+static void equips(void)
+{
+    int z, k;
+
+    begin("equip only to a Warrior");
+    on_field(0, 0, s_card(E_BEAST)); on_field(1, 1, OLD);
+    in_hand(0, s_card(E_SWORD));
+    check("without one", duel_08834A84(s_card(E_SWORD), 0, 0) & 8, 0);
+    on_field(0, 2, s_card(E_WARRIOR));
+    check("with one", duel_08834A84(s_card(E_SWORD), 0, 0) & 8, 8);
+    on_field(1, 3, s_card(E_WARRIOR));
+    duel.players[0].n_hand = 0;
+    choice = 2;
+    z = play(0, s_card(E_SWORD));
+    check("these can have it", offered, 1 << 2 | 1 << (16 + 3));
+    check("it stays", FIELD(0, z), s_card(E_SWORD));
+    check("ATK", attack_of(0, 2), 1700);
+    check("the others", attack_of(0, 0), 1000);
+    end();
+
+    begin("when it is sent to the Graveyard");
+    on_field(0, 2, s_card(E_WARRIOR));
+    choice = 2;
+    z = play(0, s_card(E_SWORD));
+    check("not yet", LP(1), 8000);
+    duel_088D1438(0, z, 1, OLD);
+    settle();
+    check("gone", FIELD(0, z), 0);
+    check("damage", LP(1), 7500);
+    check("ATK", attack_of(0, 2), 1000);
+    end();
+
+    begin("it goes with its monster, and its effect happens too");
+    on_field(0, 2, s_card(E_WARRIOR));
+    choice = 2;
+    z = play(0, s_card(E_SWORD));
+    duel_088D1438(0, 2, 1, OLD);
+    settle();
+    check("the monster", FIELD(0, 2), 0);
+    check("gone", FIELD(0, z), 0);
+    check("damage", LP(1), 7500);
+    end();
+
+    begin("a monster comes back for it");
+    in_hand(0, s_card(E_BURIAL));
+    check("none is there", duel_08834A84(s_card(E_BURIAL), 0, 0) & 8, 0);
+    duel.players[0].n_hand = 0;
+    in_grave(0, s_card(E_WARRIOR));
+    k = duel.players[0].n_d;
+    z = play(0, s_card(E_BURIAL));
+    check("the cost", LP(0), 7200);
+    check("the monster", where_is(0, s_card(E_WARRIOR)) >= 0 && where_is(0, s_card(E_WARRIOR)) < 5, 1);
+    check("it has the card", duel_slot_e1854(0, z), where_is(0, s_card(E_WARRIOR)) << 8);
+    check("the card stays", FIELD(0, z), s_card(E_BURIAL));
+    check("the next action", duel.players[0].n_d, k - 1);
+    duel_088D1438(0, z, 1, OLD);
+    settle();
+    check("destroyed with it", monsters(0), 0);
+    end();
+
+    begin("not when the monster leaves first, nor when the card only goes away");
+    in_grave(0, s_card(E_WARRIOR));
+    z = play(0, s_card(E_BURIAL));
+    on_field(0, 4, s_card(E_BEAST));
+    duel_088D1438(0, where_is(0, s_card(E_WARRIOR)), 1, OLD);
+    settle();
+    check("the card goes", FIELD(0, z), 0);
+    check("the other monster", FIELD(0, 4), s_card(E_BEAST));
+    end();
+
+    begin("control as long as the monster has it");
+    on_field(0, 0, OLD); on_field(1, 3, s_card(E_BEAST));
+    choice = 16 + 3;
+    z = play(0, s_card(E_STEAL));
+    check("only those of the opponent", offered, 1 << (16 + 3));
+    check("it comes over", where_is(1, s_card(E_BEAST)), -1);
+    k = where_is(0, s_card(E_BEAST));
+    check("to a Monster Zone", k >= 0 && k < 5, 1);
+    check("the card is on it", duel_slot_e1854(0, z), k << 8);
+    standby(0);
+    check("not in the own Standby Phase", LP(1), 8000);
+    standby(1);
+    check("in the one of the opponent", LP(1), 9000);
+    check("still", where_is(0, s_card(E_BEAST)), k);
+    duel_088D1438(0, z, 1, OLD);
+    settle();
+    check("it goes back", where_is(1, s_card(E_BEAST)) >= 0, 1);
+    check("not here", where_is(0, s_card(E_BEAST)), -1);
+    end();
+
+    begin("its monster attacks and inflicts damage");
+    on_field(0, 2, s_card(E_WARRIOR)); on_field(0, 3, s_card(E_WARRIOR));
+    choice = 2;
+    play(0, s_card(E_FIGHTS));
+    battle(0, 2, -1);
+    check("life points", LP(0), 8400);
+    battle(0, 3, -1);
+    check("not for another monster", LP(0), 8400);
+    end();
+
+    begin("its monster destroys one");
+    on_field(0, 2, s_card(E_WARRIOR)); on_field(1, 1, s_card(E_BEAST)); on_field(1, 2, s_card(E_WARRIOR));
+    choice = 2;
+    play(0, s_card(E_PLAIN));
+    play(0, s_card(E_FIGHTS));
+    battle(0, 2, 1);
+    check("life points", LP(0), 8000 + 300 + 1000 + (LP(1) < 8000 ? 100 : 0));
+    check("that one is banished", duel.players[1].n_grave, 0);
+    k = LP(0);
+    duel.players[0].field[2].flags = 0;
+    choice = 2;
+    play(0, s_card(E_PLAIN));
+    battle(0, 2, 2);
+    check("not one that does not fit", LP(0) - k < 1000, 1);
+    check("which stays in the Graveyard", duel.players[1].n_grave, 1);
+    end();
+
+    begin("a condition and a cost");
+    on_field(0, 2, s_card(E_WARRIOR));
+    in_hand(0, OLD); in_hand(0, s_card(E_PRICE));
+    check("too many life points", duel_08834A84(s_card(E_PRICE), 0, 1) & 8, 0);
+    LP(0) = 3000;
+    check("now", duel_08834A84(s_card(E_PRICE), 0, 1) & 8, 8);
+    duel.players[0].n_hand = 0;
+    in_hand(0, s_card(E_PRICE));
+    check("nothing to discard", duel_08834A84(s_card(E_PRICE), 0, 0) & 8, 0);
+    duel.players[0].n_hand = 0;
+    in_hand(0, OLD);
+    k = duel.players[0].n_d;
+    choice = 2;
+    z = play(0, s_card(E_PRICE));
+    check("discarded", duel.players[0].n_grave, 1);
+    check("drawn", duel.players[0].n_d, k - 1);
+    check("it is on the monster", duel_slot_e1854(0, z), 2 << 8);
+    end_phase(0);
+    check("the End Phase", attack_of(0, 2), 800);
+    end_phase(0);
+    check("again", attack_of(0, 2), 600);
+    end();
+
+    begin("by hand, once in a turn, on its monster");
+    on_field(0, 2, s_card(E_WARRIOR)); on_field(0, 3, s_card(E_WARRIOR));
+    in_hand(0, OLD);
+    LP(0) = 3000;
+    choice = 2;
+    z = play(0, s_card(E_PRICE));
+    k = duel.players[0].n_hand;
+    activate(0, z);
+    check("back to the hand", duel.players[0].n_hand, k + 1);
+    check("that one", FIELD(0, 2), 0);
+    check("not the other", FIELD(0, 3), s_card(E_WARRIOR));
+    check("the card", FIELD(0, z), 0);
+    end();
+
+    begin("what its monster was, after it has left, and back to the Deck");
+    on_field(0, 2, s_card(E_WARRIOR));
+    choice = 2;
+    z = play(0, s_card(E_GOODBYE));
+    k = duel.players[0].n_d;
+    duel_088D1438(0, z, 1, OLD);
+    settle();
+    check("a Warrior", LP(0), 9300);
+    check("the Deck", duel.players[0].n_d, k + 1);
+    check("on top", duel.players[0].zone_d[0].id == s_card(E_GOODBYE) || duel.players[0].zone_d[k].id == s_card(E_GOODBYE), 1);
+    end();
+    begin("another one");
+    on_field(0, 2, s_card(E_BEAST));
+    choice = 2;
+    z = play(0, s_card(E_GOODBYE));
+    duel_088D1438(0, z, 1, OLD);
+    settle();
+    check("not a Warrior", LP(0), 8300);
+    end();
+
+    begin("one made before goes on any monster");
+    on_field(0, 0, s_card(E_BEAST)); on_field(1, 1, OLD);
+    choice = 16 + 1;
+    z = play(0, s_card(E_PLAIN));
+    check("these can have it", offered, 1 | 1 << 17);
+    check("it stays", FIELD(0, z), s_card(E_PLAIN));
+    end();
+
+    begin("the monster is gone when it resolves");
+    on_field(0, 2, s_card(E_WARRIOR));
+    k = duel.players[0].n_d;
+    LP(0) = 3000;
+    in_hand(0, OLD);
+    choice = 2;
+    vanish = 2;
+    z = play(0, s_card(E_PRICE));
+    vanish = -1;
+    check("the card goes", FIELD(0, z), 0);
+    check("without its next action", duel.players[0].n_d, k);
+    end();
+
+    begin("two Equip Spells destroyed together");
+    on_field(0, 2, s_card(E_WARRIOR)); on_field(0, 3, s_card(E_BREAKER));
+    choice = 2;
+    play(0, s_card(E_SWORD)); play(0, s_card(E_SWORD));
+    check("both", attack_of(0, 2), 2400);
+    activate(0, 3);
+    check("both of them", LP(1), 7000);
+    end();
+
+    begin("back from the Graveyard by hand");
+    in_grave(0, s_card(E_PHOENIX));
+    check("nothing to pay with", from_pile(0xE), 0);
+    in_grave(0, s_card(E_WARRIOR)); in_grave(0, s_card(E_WARRIOR));
+    check("now", from_pile(0xE), 1);
+    from_grave(s_card(E_PHOENIX));
+    check("the hand", duel.players[0].n_hand, 1);
+    check("the Graveyard", duel.players[0].n_grave, 0);
+    end();
+
+    begin("it destroys itself, the monster stays");
+    on_field(0, 2, s_card(E_WARRIOR));
+    choice = 2;
+    z = play(0, s_card(E_FRAGILE));
+    battle(0, 2, -1);
+    check("gone", FIELD(0, z), 0);
+    check("the monster", FIELD(0, 2), s_card(E_WARRIOR));
+    end();
+
+    begin("a condition about its monster");
+    on_field(0, 2, s_card(E_WARRIOR));
+    choice = 2;
+    play(0, s_card(E_FRAGILE));
+    k = duel.players[0].field[2].pos;
+    standby(0);
+    check("a Warrior turns", duel.players[0].field[2].pos != k, 1);
+    end();
+    begin("another monster does not");
+    on_field(0, 2, s_card(E_BEAST));
+    choice = 2;
+    play(0, s_card(E_FRAGILE));
+    k = duel.players[0].field[2].pos;
+    standby(0);
+    check("a Beast stays", duel.players[0].field[2].pos, k);
+    end();
+
+    begin("the computer equips the right monster");
+    duel.turn_player = 1;
+    on_field(1, 0, s_card(E_BEAST)); on_field(1, 3, s_card(E_WARRIOR)); on_field(0, 0, OLD);
+    z = play(1, s_card(E_SWORD));
+    check("ATK", attack_of(1, 3), 1700);
+    check("not the other", attack_of(1, 0), 1000);
+    end();
+    begin("the computer takes a monster and gets one back");
+    duel.turn_player = 1;
+    on_field(0, 0, OLD); in_grave(1, s_card(E_WARRIOR));
+    play(1, s_card(E_STEAL));
+    check("taken", where_is(1, OLD) >= 0, 1);
+    play(1, s_card(E_BURIAL));
+    check("back", where_is(1, s_card(E_WARRIOR)) >= 0, 1);
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -4121,7 +4386,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 7 */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 8 */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");
