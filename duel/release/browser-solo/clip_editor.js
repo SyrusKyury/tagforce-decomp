@@ -3,6 +3,7 @@
  *   TFClip.make(file, { background, signal, progress(0..1) }) -> Promise of the bytes of a clip: the first 5 seconds. background: 15 pictures each
  *        second, without sound, cut to fill the screen; a still picture is good too. Rejects with a message for the author, or AbortError
  *   TFClip.read(bytes) -> { rate, pictures: [JPEG bytes], sound: Int16Array, seconds }
+ *   TFClip.build(rate, pictures, sound) -> the bytes of a clip; read(build(...)) gives the same
  *   TFClip.panel(list, changed) -> the rows of the form in the element list:
  *        open({ moment: bytes }), show([[moment, words, background]]), files() -> [{ path, bytes }] of the rows shown, drop(moment), busy(), close() */
 "use strict";
@@ -218,5 +219,5 @@ const TFClip = (() => {
     };
   }
 
-  return { make, read, panel, LIMIT };
+  return { make, build, read, panel, LIMIT };
 })();
