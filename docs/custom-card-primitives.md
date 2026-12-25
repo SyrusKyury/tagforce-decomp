@@ -118,6 +118,9 @@ that do the same.
 | P104 | Cards linked to a card: what holds for them, and what happens to them when it leaves | `Card.SetCardTarget`, `IsHasCardTarget`, `EVENT_LEAVE_FIELD` | `include/host_links.h`: an action writes the links, a filter asks for them, `host_link_ends` does what follows without a chain | done |
 | P105 | Continuous Spells and Traps with an effect at their activation, and Spells and Traps that are sent to the Graveyard | `EVENT_FREE_CHAIN` on `TYPE_CONTINUOUS`, `EVENT_TO_GRAVE` | the moments the game's code had already; the page offered them only for others | done |
 | P106 | Trap Monsters | `Duel.SpecialSummonStep` with `AddMonsterAttribute` | the game's own mark for them, with the values of the action: `host_trap_monster` | done |
+| P107 | A player declares a Type, an attribute, a Level, a kind of card or a name; filters and changes ask for it | `Duel.AnnounceRace`, `AnnounceAttribute`, `AnnounceLevel`, `AnnounceType`, `AnnounceCard` | `include/host_show.h`: the game's own questions, the answer is kept for the card; bits 1 to 3 of byte 18 of a filter ask for it | done |
+| P108 | Cards of a Deck are revealed, a number of them or until some fit, and then taken or put back; cards of a hand, Set cards | `Duel.ConfirmDecktop`, `ConfirmCards`, `SelectMatchingCard` in `LOCATION_DECK` | a bit for each card the effect has shown (`host_shown`), and a filter that asks for it | done |
+| P109 | A hand stays revealed | `EFFECT_PUBLIC` | `duel_hand_revealed` | done |
 
 ## Scripts written by hand (P22)
 

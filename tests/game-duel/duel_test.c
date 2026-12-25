@@ -77,6 +77,7 @@ extern unsigned int duel_view_player, duel_turn_player;
 static int stop_at, by_cursor;                                   /* no to question number stop_at; how many cards the cursor chose */
 static int answer, asked, choice, offered, choice_hand, choice_list, listed;
 static int pressing;                                              /* 1: the game has a card that can answer, 2: one that waits for this */
+static int declares, declare_next, declared_kinds;                              /* what the person declares, when it is asked; the kinds of question, a bit each */
 static int respond, responded;                                    /* the zone of the card the person answers with, -1 none */
 static void host(void)
 {
@@ -86,6 +87,12 @@ static void host(void)
     if (a[0] == 0x31 && a[1] == 2 && a[3] != 0 && respond >= 0) {
         duel_w_08919624 = 1;
         pressing = a[3];
+    } else if (a[0] == 0x31 && (a[1] == 3 || a[1] == 5 || a[1] == 6 || a[1] == 10) && declares >= 0) {
+        declared_kinds |= 1 << a[1];
+        duel_w_08919624 = declares;
+        if (declare_next) { declares = declare_next; declare_next = 0; }
+    } else if (a[0] == 0x32 && a[2] == 0x4B) {                      /* a name */
+        duel_w_08919624 = declares;
     } else if (a[0] == 0x31 && a[1] == 1) {                                /* a question with yes and no */
         asked++;
         duel_w_08919624 = stop_at != 0 ? asked != stop_at : answer;
@@ -2510,7 +2517,7 @@ static void history(void)
     check("once is not enough", duel_0884F30C(3 << 21 | id, n, 0), 0);
     duel_0882619C(1, &duel.players[1].grave[0], 1, 0, 0);
     settle();
-    duel.turn += 2;
+    duel.turn++; duel_effects_tick(); settle();
     activate(0, 0);
     check("LP", LP(0), 8100);
     end();
@@ -6023,6 +6030,154 @@ static void links(void)
     end();
 }
 
+/* ---- what a player declares, and cards that are shown. A file of their own (cards.js FILE h) */
+enum { S_DARK, S_LIGHT, S_SPELL, S_TRAP, S_SURGERY, S_VIRUS, S_CRUSH, S_SEER, S_GATE, S_PAINFUL, S_QUIZ, S_EYE, S_REASON, S_NINJA, S_CHANGE, S_TWO, S_CURSE };
+int duel_hand_revealed(unsigned int p);
+static void on_deck(int p, int k) { duel.players[p].zone_d[duel.players[p].n_d++] = give(p, s_card(k)); }      /* under those that are there */
+static int deck_is(int p, int i, int k) { return i < duel.players[p].n_d && duel.players[p].zone_d[i].id == s_card(k); }
+static void begin_shows(const char *name, int says) { begin(name); declares = says; declared_kinds = 0; duel.players[0].n_d = duel.players[1].n_d = 0; }
+static void shows(void)
+{
+    int i;
+
+    begin_shows("a Type is declared, and all monsters become it", 7);
+    on_field(1, 1, s_card(S_LIGHT));
+    flip(0, 6, S_SURGERY);
+    check("the question", declared_kinds, 1 << 5);
+    check("the monster", duel_field_type(1, 1), 7);
+    on_field(0, 2, s_card(S_DARK));
+    check("one that comes later", duel_field_type(0, 2), 7);
+    flip(1, 7, S_SURGERY);                         /* the computer does not have the same one in mind */
+    check("the Trap stays", FIELD(0, 6), s_card(S_SURGERY));
+    duel_088D1438(0, 6, 0, 0); duel_088D1438(1, 7, 0, 0);
+    settle();
+    check("over", duel_field_type(1, 1), 3);
+    end();
+    begin_shows("the computer declares what the person has most of", -1);
+    on_field(0, 2, s_card(S_DARK)); on_field(1, 1, s_card(S_LIGHT));
+    in_turn_of(1);
+    flip(1, 7, S_SURGERY);
+    check("no question", declared_kinds, 0);
+    check("the monster", duel_field_type(1, 1), 1);
+    end();
+    begin_shows("the computer declares without a monster of the person", -1);
+    for (i = 0; i < 512; i++) { duel.list[i].id = 0; }
+    for (i = 0; i < 3; i++) { on_field(1, i, s_card(S_DARK)); in_hand(0, s_card(S_LIGHT)); }
+    in_turn_of(1);
+    flip(1, 7, S_SURGERY);
+    check("the monsters", duel_field_type(1, 1), 3);
+    end();
+    begin_shows("a Type and an attribute: a monster has to have both", 1);
+    on_field(1, 1, s_card(S_LIGHT)); on_field(1, 2, s_card(S_DARK)); on_field(1, 3, s_card(S_SEER));
+    on_field(0, 7, s_card(S_CURSE));               /* one that has declared nothing */
+    check("nothing yet", attack_of(1, 2) == 1000 && attack_of(1, 1) == 1500, 1);
+    declare_next = 1 << 2;
+    flip(0, 6, S_CURSE);
+    check("it has both", attack_of(1, 2), 500);
+    declares = 3; declare_next = 1 << 2;           /* the Type of one, the attribute of the other */
+    flip(0, 8, S_CURSE);
+    check("one is not enough", attack_of(1, 1) == 1500 && attack_of(1, 2) == 500, 1);
+    end();
+    begin_shows("an attribute is declared, its monsters are destroyed", 1 << 2);
+    on_field(0, 0, s_card(S_VIRUS)); on_field(1, 1, s_card(S_LIGHT)); on_field(1, 2, s_card(S_DARK)); on_field(1, 3, s_card(S_DARK));
+    activate(0, 0);
+    check("the question", declared_kinds, 1 << 6);
+    check("the others stay", FIELD(1, 1) == s_card(S_LIGHT) && FIELD(0, 0) == s_card(S_VIRUS), 1);
+    check("these are gone", FIELD(1, 2) == 0 && FIELD(1, 3) == 0, 1);
+    declares = 1 << 1;                             /* the next turn another one, not both */
+    on_field(1, 2, s_card(S_DARK));
+    duel.turn++; duel_effects_tick(); settle();
+    activate(0, 0);
+    check("the other one", FIELD(1, 1) == 0 && FIELD(1, 2) == s_card(S_DARK), 1);
+    end();
+    begin_shows("two attributes are declared", 1 << 2 | 1 << 1);
+    on_field(0, 0, s_card(S_TWO)); on_field(1, 1, s_card(S_LIGHT)); on_field(1, 2, s_card(S_DARK));
+    declare_next = 1 << 2; declares = 1 << 1;
+    activate(0, 0);
+    check("both are gone", FIELD(1, 1) == 0 && FIELD(1, 2) == 0 && FIELD(0, 0) == s_card(S_TWO), 1);
+    end();
+    begin_shows("a name is declared, and discarded from a hand", 0);
+    declares = s_card(S_LIGHT);
+    in_hand(1, s_card(S_LIGHT)); in_hand(1, s_card(S_DARK)); in_hand(1, s_card(S_LIGHT));
+    play(0, s_card(S_CRUSH));
+    check("one is left", duel.players[1].n_hand, 1);
+    check("the other one", duel.players[1].hand[0].id, s_card(S_DARK));
+    end();
+    begin_shows("three cards of the Deck are shown: one to the hand, the others to the bottom", 0);
+    on_deck(0, S_SPELL); on_deck(0, S_LIGHT); on_deck(0, S_TRAP); on_deck(0, S_DARK); on_deck(0, S_DARK);
+    on_field(0, 0, s_card(S_SEER));
+    choice_list = 1;
+    activate(0, 0);
+    choice_list = 0;
+    check("in the hand", duel.players[0].n_hand == 1 && duel.players[0].hand[0].id == s_card(S_LIGHT), 1);
+    check("the next cards are on top", deck_is(0, 0, S_DARK) && deck_is(0, 1, S_DARK) && duel.players[0].n_d == 4, 1);
+    end();
+    begin_shows("cards of the Deck until there is a monster", 0);
+    on_deck(0, S_SPELL); on_deck(0, S_TRAP); on_deck(0, S_LIGHT); on_deck(0, S_DARK); on_deck(0, S_SPELL);
+    play(0, s_card(S_GATE));
+    check("it is there", where_is(0, s_card(S_LIGHT)) >= 0 && monsters(0) == 1, 1);
+    check("the others are in the Graveyard", duel.players[0].n_grave, 3);
+    check("the rest is as it was", duel.players[0].n_d == 2 && deck_is(0, 0, S_DARK) && deck_is(0, 1, S_SPELL), 1);
+    end();
+    begin_shows("three cards of the Deck, the opponent chooses one", 0);
+    for (i = 0; i < 3; i++) { on_deck(0, S_SPELL); on_deck(0, S_DARK); }
+    play(0, s_card(S_PAINFUL));
+    check("one in the hand", duel.players[0].n_hand, 1);
+    check("two and the Spell in the Graveyard", duel.players[0].n_grave, 3);
+    check("the rest is in the Deck", duel.players[0].n_d, 3);
+    duel.players[0].n_d = 0;
+    for (i = 0; i < 12; i++) { on_deck(0, S_SPELL); }
+    for (i = 0; i < 12; i++) { on_deck(0, S_DARK); }
+    play(0, s_card(S_PAINFUL));
+    for (i = 0; i < 9 && deck_is(0, i, S_SPELL); i++) {}
+    check("and is shuffled", i < 9, 1);
+    end();
+    for (i = 0; i < 2; i++) {
+        begin_shows(i ? "the opponent has said what the card is" : "the opponent has not said what the card is", i);
+        in_turn_of(1);
+        in_hand(1, s_card(S_SPELL));               /* the person answers 0, a monster, or 1, a Spell */
+        play(1, s_card(S_QUIZ));
+        check("the question", declared_kinds, 1 << 3);
+        check("points", LP(1), i ? 7000 : 9000);
+        end();
+    }
+    begin_shows("a hand stays revealed", 0);
+    check("nobody sees it", duel_hand_revealed(1), 0);
+    on_field(0, 6, s_card(S_EYE));
+    check("the opponent's", duel_hand_revealed(1), 1);
+    check("not the own", duel_hand_revealed(0), 0);
+    duel.players[0].field[6].faceup = 0;
+    check("not while it is Set", duel_hand_revealed(1), 0);
+    end();
+    for (i = 0; i < 2; i++) {
+        begin_shows(i ? "the Level is the declared one" : "the Level is another one", i ? 4 : 5);
+        in_turn_of(1);
+        on_deck(1, S_SPELL); on_deck(1, S_LIGHT); on_deck(1, S_DARK);
+        play(1, s_card(S_REASON));
+        check("the question", declared_kinds, 1 << 10);
+        check("on the field", monsters(1), !i);
+        check("in the Graveyard", duel.players[1].n_grave, 1 + i);
+        check("the Spell stays in the Deck", deck_is(1, 0, S_SPELL), 1);
+        end();
+    }
+    for (i = 0; i < 2; i++) {
+        begin_shows(i ? "a Set card is shown, a Trap is destroyed" : "a Set card is shown, a Spell stays", 0);
+        on_field(0, 0, s_card(S_NINJA));
+        set_by(1, 7, i ? S_TRAP : S_SPELL);
+        choice = 16 + 7;
+        activate(0, 0);
+        check("the card", FIELD(1, 7) != 0, !i);
+        check("it is still Set", i || duel.players[1].field[7].faceup == 0, 1);
+        end();
+    }
+    begin_shows("a card takes the declared attribute", 1 << 3);
+    on_field(0, 0, s_card(S_CHANGE)); on_field(0, 1, s_card(S_CHANGE));
+    activate(0, 0);
+    check("it has it", host_field_attribute(0, 0), 3);
+    check("the other one does not", host_field_attribute(0, 1), 6);
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -6032,7 +6187,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

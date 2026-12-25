@@ -124,14 +124,14 @@ const GC = (() => {
     leaves_field: 21, banished: 22, battle_damage: 23, destroys: 24, any_summon: 25, spell: 26, drawn: 27, targeted: 28, on_summon_try: 29, would_be_destroyed: 30, other_destroyed: 30, another_destroyed: 32, another_sent_to_graveyard: 33, another_banished: 34, another_attacks: 35, player_draws: 36, player_gains_lp: 37, player_damaged: 38, attacked: 39, added_to_hand: 40, returned_to_deck: 41, control_changed: 42, position_changed: 43, negated: 44, another_returned_to_hand: 45, another_returned_to_deck: 46, battle_end: 49, draw_phase: 50, another_battles: 51, another_position_changed: 52, chain_over: 53, own_summon: 54, from_hand: 4, from_hand_quick: 4, from_graveyard: 4, quick_activation: 4, from_hand_activation: 4, set_destroyed: 18 };
   const VERB = { damage: 1, gain_lp: 2, draw: 3, mill: 4, destroy: 5, banish: 6, send: 7, to_hand: 8, to_deck: 9, summon: 10, atk: 11, def: 12, position: 13,
     face_down: 14, face_up: 15, control: 16, negate: 17, fusion: 18, ritual: 19, rule: 20, negate_attack: 21, end_battle: 22, negate_summon: 23, disable: 24, level: 25,
-    attribute: 26, race: 27, token: 28, counter: 29, forbid: 30, look_hand: 31, look_deck: 32, order: 33, equip: 34, swap: 35, nothing: 37, choose: 38, life: 39, damage_rule: 40, more_summons: 41, hand_limit: 42, draw_more: 43, win: 44, union: 45, immune: 46, banish_instead: 47, discard: 48, place: 49, move: 50, attack_again: 51, swap_stats: 52, attach: 53, battle_damage: 54, attack_cost: 55, retarget: 56, attack_player: 57, perish: 58, pay: 59, reveal: 60, tributes: 61, two_tributes: 62, summon_if: 63, own_summon: 64, become_monster: 65 };
+    attribute: 26, race: 27, token: 28, counter: 29, forbid: 30, look_hand: 31, look_deck: 32, order: 33, equip: 34, swap: 35, nothing: 37, choose: 38, life: 39, damage_rule: 40, more_summons: 41, hand_limit: 42, draw_more: 43, win: 44, union: 45, immune: 46, banish_instead: 47, discard: 48, place: 49, move: 50, attack_again: 51, swap_stats: 52, attach: 53, battle_damage: 54, attack_cost: 55, retarget: 56, attack_player: 57, perish: 58, pay: 59, reveal: 60, tributes: 61, two_tributes: 62, summon_if: 63, own_summon: 64, become_monster: 65, declare: 66, excavate: 67, open_hand: 68 };
   const WHY = { effect: 1, cost: 2, tribute: 4, material: 8, battle: 16, rule: 32 }, HOW = { normal: 1, tribute: 2, flip: 4, special: 8, fusion: 16, ritual: 32 }, LATER = { end_phase: 1, standby: 2 };
   const all = (list, codes) => (list || []).reduce((n, k) => n | codes[k], 0);
   const CHANGE = { none: 1, half: 2, double: 3, reflect: 4 }, BY = { battle: 1, effects: 2 }, LIMIT = { name: 1, duel: 2 };
   // byte 60 of an action
   const FLAG = { if_did: 1, keep: 2, top: 4, bottom: 8, defense: 16, face_down: 32, they_choose: 64, no_target: 128 };
   // bytes 10 and 11: the amount is a percentage of this number of a card (or points for each level)
-  const ROLE = { attacker: 1, target: 2, direct: 3 }, OF = { other: 14, used: 9, behind: 10, ahead: 11, event: 12, cards: 13, foe: 8, self: 1, each: 2, chosen: 3, culprit: 4, you: 5, opponent: 6, paid: 7 }, STAT = { atk: 1, def: 2, base_atk: 3, base_def: 4, level: 5 };
+  const ROLE = { attacker: 1, target: 2, direct: 3 }, OF = { declared: 5, shown: 6, other: 14, used: 9, behind: 10, ahead: 11, event: 12, cards: 13, foe: 8, self: 1, each: 2, chosen: 3, culprit: 4, you: 5, opponent: 6, paid: 7 }, STAT = { atk: 1, def: 2, base_atk: 3, base_def: 4, level: 5 };
   const PICK = { choose: 0, all: 1, random: 2, self: 3, culprit: 4, equipped: 5, chosen: 6, used: 7, other: 8 }, SIDE = { self: 0, opponent: 1, both: 2 };
   const ZONE = { monster: 1, spell_trap: 2, hand: 4, deck: 8, graveyard: 16, banished: 32, extra: 64, counters: 128 };
   const COST = { life: 1, discard: 2, tribute_self: 3, tribute: 4, banish_grave: 5, send_field: 6, counters: 7, half_life: 8, to_hand: 9, to_deck: 10, banish_hand: 11, banish_field: 12, mill: 13, send_deck: 14, grave_to_deck: 15, banish_self: 16, self_to_hand: 17, send_self: 18, reveal: 19, move: 20 };
@@ -161,7 +161,7 @@ const GC = (() => {
       [stat(f.atk_min, 0), stat(f.atk_max, 0xFFFF), stat(f.def_min, 0), stat(f.def_max, 0xFFFF), cardsIn(sets, slots, f)]
         .forEach((n, k) => v.setUint16(at + 8 + 2 * k, n, true));
       const l = f.like, how = (k) => STATS_LIKE[l[k]] || 0;
-      out[at + 18] = (f.material ? 1 : 0) | (l ? OF[l.card] << 1 | (NAMED[l.named] || 0) << 4 | how('level') << 6 : 0);
+      out[at + 18] = (f.material ? 1 : 0) | (l ? OF[l.card] << 1 | (l.shown ? 1 : NAMED[l.named] || 0) << 4 | how('level') << 6 : 0);
       out[at + 19] = l ? (l.same || []).reduce((n, k) => n | SAME_BIT[k], how('atk') | how('def') << 2) : 0;
     };
     const c = more(costs) ? {} : p.cost || {}, i = more(ifs) ? null : p.if;
@@ -205,10 +205,12 @@ const GC = (() => {
       if (s.of) out.set([OF[s.of.card], STAT[s.of.stat] || 0], o + 10);
       v.setUint32(o + 12, TFWriter.RULES.reduce((n, x, b) => n | (s.rules && s.rules.includes(x.key) ? 1 << b : 0), 0), true);
       const flags = (s.if_did ? FLAG.if_did : 0) | (s.keep ? FLAG.keep : 0) | (FLAG[s.place] || 0) | (FLAG[s.position] || 0) | ((s.by && s.by !== 'self') || (s.verb === 'discard' && s.side === 'opponent' && s.pick === 'choose' && !s.by) ? FLAG.they_choose : 0) | (s.verb === 'place' && !s.face_up ? FLAG.face_down : 0) | (s.no_target ? FLAG.no_target : 0);
-      const attribute = code(TFCompile.tables.ATTRIBUTE, s.attribute), race = code(TFCompile.tables.RACE, s.race);
+      const value = (names, name) => (name === 'declared' ? 31 : code(names, name)), attribute = value(TFCompile.tables.ATTRIBUTE, s.attribute), race = value(TFCompile.tables.RACE, s.race);
       if (s.verb === 'token' || s.verb === 'become_monster') { out.set([race || 1, s.level || 1], o + 12); v.setUint16(o + 14, s.def || 0, true); }
       if (s.verb === 'battle_damage') out.set([CHANGE[s.change], s.whose ? 1 : 0], o + 12);
       if (s.pay || s.alone) out[o + 12] = 1;
+      if (s.verb === 'declare') out[o + 12] = 1 + Object.keys(TFWriter.DECLARES).indexOf(s.what);
+      if (s.verb === 'excavate') { out[o + 2] = PICK.all; out[o + 4] = ZONE.deck; out[o + 13] = s.stop ? 1 : 0; }
       if (s.verb === 'damage_rule') out.set([CHANGE[s.change], BY[s.damage] || 0], o + 12);
       filter(o + 64, s.only && s.only.filter);
       if (s.only) { out.set([OF[s.only.card], s.only.not ? 1 : 0], o + 84); out[o + 90] = ROLE[s.only.role] || 0; }

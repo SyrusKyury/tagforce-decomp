@@ -493,11 +493,12 @@ const TFEditor = (() => {
       { key: "was", label: "Something has happened to it", group: "Any card", parts: ["was"], on: Boolean(f.was), clear: drop("was", "this_turn", "by_this"), wide: true, start: () => put({ was: "destroyed_battle" }), draw: () => [
         control(s, "It", part("was"), Object.entries(TFWriter.WAS), f.was, (was) => put({ was })),
         ...(TFWriter.WAS_NOW.includes(f.was) ? [] : [tick("Only in this turn", part("this_turn"), Boolean(f.this_turn), (this_turn) => put({ this_turn })), tick("Only by this card", part("by_this"), Boolean(f.by_this), (by_this) => put({ by_this }))])] },
-      likes.length > 0 && { key: "like", label: "Compared with another card", group: "Another card", parts: ["like.card"], on: Boolean(l), clear: drop("like"), wide: true, start: () => put({ like: { card: likes[0] } }), draw: () => [
+      likes.length > 0 && { key: "like", label: "Compared with another card, declared, revealed", group: "Another card", parts: ["like.card"], on: Boolean(l), clear: drop("like"), wide: true, start: () => put({ like: { card: likes[0] } }), draw: () => [
         control(s, "Compared with", part("like.card"), likes.map((k) => [k, TFWriter.LIKE_CARDS[k]]), l.card, (v) => like({ card: v })),
-        control(s, "Named in a card text", part("like.named"), [["", "Does not matter"], ...Object.entries(TFWriter.LIKE_NAMED)], l.named, (named) => like({ named })),
+        ...(l.card === "declared" && likes.includes("shown") ? [tick("Only revealed cards", part("like.shown"), Boolean(l.shown), (shown) => like({ shown }))] : []),
+        ...(l.card === "declared" || l.card === "shown" ? [] : [control(s, "Named in a card text", part("like.named"), [["", "Does not matter"], ...Object.entries(TFWriter.LIKE_NAMED)], l.named, (named) => like({ named })),
         ...(monsters ? [["level", "Its Level is"], ["atk", "Its ATK is"], ["def", "Its DEF is"]].map(([k, name]) => control(s, name, part("like." + k), [["", "Any"], ...Object.entries(TFWriter.LIKE_STATS)], l[k], (v) => like({ [k]: v }))) : []),
-        ticks("The same as that card", part("like.same"), Object.entries(TFWriter.LIKE_SAME).filter(([k]) => monsters || k === "archetype" || k === "name"), l.same, (same) => like({ same }))] }]));
+        ticks("The same as that card", part("like.same"), Object.entries(TFWriter.LIKE_SAME).filter(([k]) => monsters || k === "archetype" || k === "name"), l.same, (same) => like({ same }))])] }]));
   }
 
   /* Where an event comes from (TFWriter.causeOf, deedCauseOf): the same for the moment of an effect and for something that has happened. */
@@ -560,7 +561,7 @@ const TFEditor = (() => {
     }), "s6");
     if (TFWriter.MOVES[step.verb]) { add(control(s, "To", path + ".to", goes.map((k) => [k, TFWriter.MOVES[k]]), step.verb, become), "s6"); }
     const picks = TFWriter.picksFor(card, program.timing, step.verb, before);
-    if (v.who) { add(control(s, "Who", path + ".side", [["self", "You"], ["opponent", "Your opponent"], ...(/^(look|order|win)/.test(step.verb) ? [] : [["both", "Each player"]])], step.side, (side) => set({ side }))); }
+    if (v.who) { add(control(s, "Who", path + ".side", [["self", "You"], ["opponent", "Your opponent"], ...(/^(look|order|win|declare|excavate)/.test(step.verb) ? [] : [["both", "Each player"]])], step.side, (side) => set({ side }))); }
     const stat = (step.verb === "atk" || step.verb === "def") && !passive;
     if (step.verb === "tributes") { add(control(s, "How", path + ".mode", [["set", "With this many"], ["fewer", "With so many fewer"]], step.mode, (mode) => set({ mode, n: undefined }))); add(numberField("Tributes", path + ".n", step.n, { low: step.mode === "set" ? 0 : 1, high: 3 }, (n) => set({ n }))); }
     if (step.verb === "level") { add(control(s, "Change", path + ".mode", [["", "Add or take"], ["set", "Becomes"]], step.mode, (mode) => set({ mode, n: undefined }))); }
@@ -593,13 +594,17 @@ const TFEditor = (() => {
         set(v[0] === "#" ? { token: "", original: Number(v.slice(1)) } : { token: v, original: "" })), "s6");
       if (!known.length) { row.append(make("p", { className: "muted s12", textContent: "For a Token with its own name and picture make a new card, choose the kind Token, save it, and pick it here." })); }
     }
-    if (step.verb === "attribute" || step.verb === "become_monster" || (step.verb === "token" && !step.token && !step.original)) { add(control(s, "Attribute", path + ".attribute", ATTRIBUTES(), step.attribute, (attribute) => set({ attribute }), "attribute")); }
-    if (step.verb === "race" || step.verb === "become_monster" || (step.verb === "token" && !step.token && !step.original)) { add(control(s, "Type", path + ".race", RACES(), step.race, (race) => set({ race }), "race")); }
+    if (step.verb === "attribute" || step.verb === "become_monster" || (step.verb === "token" && !step.token && !step.original)) { add(control(s, "Attribute", path + ".attribute", [...ATTRIBUTES(), ...(step.verb === "attribute" ? [["declared", "The declared one"]] : [])], step.attribute, (attribute) => set({ attribute }), "attribute")); }
+    if (step.verb === "race" || step.verb === "become_monster" || (step.verb === "token" && !step.token && !step.original)) { add(control(s, "Type", path + ".race", [...RACES(), ...(step.verb === "race" ? [["declared", "The declared one"]] : [])], step.race, (race) => set({ race }), "race")); }
     const values = () => {
       add(control(s, "Level", path + ".level", LEVELS(), step.level, (level) => set({ level }), "level"));
       add(numberField("ATK", path + ".n", step.n, { low: 0, high: 10000, step: 100 }, (n) => set({ n })));
       add(numberField("DEF", path + ".def", step.def, { low: 0, high: 10000, step: 100 }, (def) => set({ def })));
     };
+    if (step.verb === "declare") { add(control(s, "What", path + ".what", Object.entries(TFWriter.DECLARES), step.what, (what) => set({ what }))); }
+    if (step.verb === "excavate") {
+      extra("stop", "Until cards that fit are found", step.stop, () => [filterBox(s, path + ".filter", "Which", step.filter, "", (filter) => set({ filter }), likes)], { wide: true, parts: ["filter"], start: () => set({ stop: true }), clear: () => set({ stop: undefined, filter: undefined }) });
+    }
     if (step.verb === "become_monster") {
       values();
       add(control(s, "Position", path + ".position", [["", "Attack"], ["defense", "Defense"]], step.position, (position) => set({ position })));
@@ -642,7 +647,7 @@ const TFEditor = (() => {
     if (TFWriter.canWait(program.timing, step.verb, step.pick)) {
       extra("later", "Not now: in a later phase", step.later, () => [control(s, "It happens", path + ".later", [["", "Now"], ...Object.entries(TFWriter.LATERS)], step.later, (later) => set({ later }))], { start: () => set({ later: Object.keys(TFWriter.LATERS)[0] }) });
     }
-    if (step.verb === "to_deck") { add(control(s, "Where", path + ".place", [...(step.from && step.from.includes("deck") ? [] : [["", "Shuffled into it"]]), ...Object.entries(TFWriter.PLACES)], step.place, (place) => set({ place }))); }
+    if (step.verb === "to_deck") { add(control(s, "Where", path + ".place", [...(step.from && step.from.includes("deck") ? [] : [["", "Shuffled into it"]]), ...Object.entries(TFWriter.PLACES).filter(([k]) => k !== "shuffle" || (step.from && step.from.includes("deck")))], step.place, (place) => set({ place }))); }
     if (listed && step.pick === "choose" && step.verb !== "summon" && !passive && !united) {
       if (step.verb === "discard") {
         if (step.side === "opponent") { add(control(s, "Who chooses", path + ".by", [["", "Your opponent"], ["self", "You"]], step.by, (by) => set({ by }))); }

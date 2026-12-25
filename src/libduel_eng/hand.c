@@ -321,6 +321,11 @@ int duel_hand_revealed(unsigned int p)
     if (p == duel.turn_player && duel_count_active(0x135E)) {
         return 1;
     }
+#ifndef __MWERKS__
+    if (host_hand_open(p)) {
+        return 1;
+    }
+#endif
     return 0;
 }
 

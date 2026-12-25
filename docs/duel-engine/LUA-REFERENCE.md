@@ -37,7 +37,7 @@ Effect.game { ... } -> Effect
 | `cause` | table |  | Where the event comes from. Which fields there are depends on `when`: `how` and `used` are for Summons, `to` for a card that leaves the field. |
 
 - The original game carries it out, also in the card editor's test duels; the new engine checks it and skips it.
-- `always` and `equipped` have only `Action.atk`, `Action.def`, `Action.rules`, `Action.change_damage`, `Action.more_normal_summons`, `Action.hand_limit`, `Action.draw_more`, `Action.banish_instead`, `Action.destroy_itself`, `Action.change_tributes`, `Action.two_tributes`, `Action.summon_only_if`, `Action.immune`, `Action.negate_effects`, `Action.level`, `Action.attribute`, `Action.race`, `Action.change_battle_damage`, `Action.attack_cost` and `Action.forbid`, without cost and luck.
+- `always` and `equipped` have only `Action.atk`, `Action.def`, `Action.rules`, `Action.change_damage`, `Action.more_normal_summons`, `Action.hand_limit`, `Action.reveal_hand`, `Action.draw_more`, `Action.banish_instead`, `Action.destroy_itself`, `Action.change_tributes`, `Action.two_tributes`, `Action.summon_only_if`, `Action.immune`, `Action.negate_effects`, `Action.level`, `Action.attribute`, `Action.race`, `Action.change_battle_damage`, `Action.attack_cost` and `Action.forbid`, without cost and luck.
 - Once per turn for the effects by hand.
 - In a filter `archetype`, `named` and `token` must be written as text, not put together.
 
@@ -781,7 +781,7 @@ Action.return_to_deck { ... } -> Action
 | Field | Type | Default | |
 |---|---|---|---|
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
-| `position` | one of the values |  | Where. Without it the Deck is shuffled. `"top"`, `"bottom"`. |
+| `position` | one of the values |  | Where. Without it the Deck is shuffled. `"top"`, `"bottom"`.<br>`"shuffle"`: the Deck is shuffled, as without `position`. |
 | `later` | one of the values |  | Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.<br>`"end_phase"`: in the next End Phase.<br>`"standby"`: in your next Standby Phase. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
@@ -1269,7 +1269,7 @@ Action.attribute { ... } -> Action
 | Field | Type | Default | |
 |---|---|---|---|
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
-| `attribute` | one of the values | **required** | The new one. `"light"`, `"dark"`, `"water"`, `"fire"`, `"earth"`, `"wind"`, `"divine"`. |
+| `attribute` | one of the values | **required** | The new one. Also `"declared"`: what `Action.declare` of this card has declared. `"light"`, `"dark"`, `"water"`, `"fire"`, `"earth"`, `"wind"`, `"divine"`. |
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"next_turn"`: until the end of the next turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `link` | one of the values |  | The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it.<br>`"keep"`: nothing.<br>`"destroy"`: it is destroyed.<br>`"banish"`: it is banished.<br>`"hand"`: it returns to the hand.<br>`"deck"`: it returns to the Deck.<br>`"graveyard"`: it goes to the Graveyard.<br>`"control"`: control of it goes back. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
@@ -1297,7 +1297,7 @@ Action.race { ... } -> Action
 | Field | Type | Default | |
 |---|---|---|---|
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
-| `race` | one of the values | **required** | The new one. `"dragon"`, `"zombie"`, `"fiend"`, `"pyro"`, `"sea-serpent"`, `"rock"`, `"machine"`, `"fish"`, `"dinosaur"`, `"insect"`, `"beast"`, `"beast-warrior"`, `"plant"`, `"aqua"`, `"warrior"`, `"winged-beast"`, `"fairy"`, `"spellcaster"`, `"thunder"`, `"reptile"`. |
+| `race` | one of the values | **required** | The new one. Also `"declared"`: what `Action.declare` of this card has declared. `"dragon"`, `"zombie"`, `"fiend"`, `"pyro"`, `"sea-serpent"`, `"rock"`, `"machine"`, `"fish"`, `"dinosaur"`, `"insect"`, `"beast"`, `"beast-warrior"`, `"plant"`, `"aqua"`, `"warrior"`, `"winged-beast"`, `"fairy"`, `"spellcaster"`, `"thunder"`, `"reptile"`. |
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"next_turn"`: until the end of the next turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `link` | one of the values |  | The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it.<br>`"keep"`: nothing.<br>`"destroy"`: it is destroyed.<br>`"banish"`: it is banished.<br>`"hand"`: it returns to the hand.<br>`"deck"`: it returns to the Deck.<br>`"graveyard"`: it goes to the Graveyard.<br>`"control"`: control of it goes back. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
@@ -2053,7 +2053,7 @@ return Effect.game {
 
 ### `Action.reveal`
 
-Shows cards of a hand to both players.
+Shows cards to both players: of a hand, a Deck or an extra deck, or Set ones on the field.
 
 ```text
 Action.reveal { ... } -> Action
@@ -2066,7 +2066,7 @@ Action.reveal { ... } -> Action
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
 
-- The cards stay in the hand. The actions after this one know them as `"chosen_cards"`.
+- The cards stay where they are; a Deck is shuffled at the end, if no action before has put its cards elsewhere. The actions after this one know them as `"chosen_cards"`, and find them with `compared = { with = "revealed_cards" }`.
 
 ```lua
 -- Reveal 1 random card of your opponent's hand; if it is a monster, 900 damage.
@@ -2076,6 +2076,91 @@ return Effect.game {
         Action.reveal { cards = { controller = "opponent", zone = "hand", random = 1 } },
         Action.damage { player = "opponent", amount = 900, only_if = { card = "chosen_cards", is = { type = "monster" } } }
     }
+}
+```
+
+### `Action.declare`
+
+A player declares something. Other actions and effects of the card ask for it.
+
+```text
+Action.declare { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `player` | one of the values | `"self"` | Who.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
+| `what` | one of the values | **required** | What.<br>`"race"`: a Type.<br>`"attribute"`: an attribute.<br>`"level"`: a Level.<br>`"kind"`: monster, Spell or Trap.<br>`"name"`: the name of a card. |
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+- A filter finds cards that are what was declared with `compared = { with = "declared" }`.
+- It is kept while the card is on the field; an effect that declares again starts anew. Two declarations of the same kind in one effect: a card needs one of them. Of different kinds: all of them.
+- The computer declares what most cards of its opponent have, first the monsters on the field.
+
+```lua
+-- Declare a Type at the activation. A second effect of the card gives it to all monsters.
+return Effect.game {
+    when = "activate",
+    actions = { Action.declare { what = "race" } }
+}
+```
+
+### `Action.reveal_top_cards`
+
+Shows the top cards of a Deck to both players.
+
+```text
+Action.reveal_top_cards { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `player` | one of the values | `"self"` | Whose Deck.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
+| `amount` | integer, 1 to 60 | `1` | How many. With `which`, how many that fit. |
+| `per` | table |  | The amount is for each of these. |
+| `which` | table |  | One card after the other, until so many fit. |
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+- The cards stay on top of the Deck until an action takes them. `"chosen_cards"` are those that fit.
+
+```lua
+-- Reveal cards until there is a monster; Special Summon it, the others go to the Graveyard.
+local shown = { with = "revealed_cards" }
+return Effect.game {
+    when = "activate",
+    actions = {
+        Action.reveal_top_cards { which = { type = "monster" } },
+        Action.special_summon { cards = { controller = "self", zone = "deck", all = true, type = "monster", compared = shown } },
+        Action.send_to_graveyard { cards = { controller = "self", zone = "deck", all = true, compared = shown } }
+    }
+}
+```
+
+### `Action.reveal_hand`
+
+As long as the card is face-up, a player plays with the hand revealed.
+
+```text
+Action.reveal_hand { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `player` | one of the values | `"opponent"` | Whose hand.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+- Only for `always`.
+
+```lua
+return Effect.game {
+    when = "always",
+    actions = { Action.reveal_hand { player = "opponent" } }
 }
 ```
 

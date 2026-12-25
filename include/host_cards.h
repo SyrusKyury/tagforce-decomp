@@ -138,7 +138,15 @@ enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, 
        HOST_VERB_REVEAL /* cards of the hand */,
        HOST_VERB_TRIBUTES /* a Normal Summon with other Tributes: how many (byte 8, or so many fewer without HOST_MODE_SET), which (36). Of the card itself, in the hand, or of those that fit 16 */,
        HOST_VERB_TWO_TRIBUTES /* it counts as two for a monster that fits 36 */, HOST_VERB_SUMMON_IF /* the card itself: Summons of byte 12 only when the condition is met */,
-       HOST_VERB_COMES /* only for HOST_WHEN_OWN_SUMMON; byte 63: to the field of the opponent */, HOST_VERB_BECOMES /* a Continuous Trap comes to the Monster Zone as a monster with the values of a Token, and is still a Trap */, HOST_VERB_END = HOST_VERB_BECOMES };
+       HOST_VERB_COMES /* only for HOST_WHEN_OWN_SUMMON; byte 63: to the field of the opponent */, HOST_VERB_BECOMES /* a Continuous Trap comes to the Monster Zone as a monster with the values of a Token, and is still a Trap */,
+       HOST_VERB_DECLARE /* byte 12: HOST_DECLARE_*, byte 1: who */,
+       HOST_VERB_EXCAVATE /* the top cards of a deck are shown: byte 8 of them, or with byte 13 as many as it takes until so many fit the filter */,
+       HOST_VERB_OPEN_HAND /* as long as the card is there: the other player sees this hand */, HOST_VERB_END = HOST_VERB_OPEN_HAND };
+/* Byte 12 of HOST_VERB_DECLARE. A kind of card is 0 monster, 1 Spell, 2 Trap. */
+enum { HOST_DECLARE_RACE = 1, HOST_DECLARE_ATTRIBUTE, HOST_DECLARE_LEVEL, HOST_DECLARE_KIND, HOST_DECLARE_NAME, HOST_DECLARE_LAST = HOST_DECLARE_NAME };
+#define HOST_IS_DECLARED 31        /* byte 61 of HOST_VERB_ATTRIBUTE and _RACE: the declared one */
+/* The last thing of this kind that was declared for card uid, 0 = none. */
+int host_declared_value(int uid, int kind);
 /* The action with those values when Trap id has one, else 0: 12 type, 13 Level, u16 14 DEF, s16 8 ATK, 61 attribute. */
 const unsigned char *host_trap_monster(int id);
 /* Byte 12 of HOST_VERB_COMES: not after a Normal Summon or Set, and none in the rest of the turn. */
@@ -215,6 +223,9 @@ int host_list_add(const unsigned short *cards, int n);
    Byte 19 from bit 4: the same type, attribute, name, an archetype in common. Of several cards one has to be right in all of this. */
 #define HOST_LIKE(f) ((f)[18] >> 1 & 7)
 #define HOST_LIKE_NAMED(f) ((f)[18] >> 4 & 3)
+/* In place of the other card: it is what was declared for this card, with bit 4 and was shown; it was shown by this effect. */
+#define HOST_LIKE_DECLARED 5
+#define HOST_LIKE_SHOWN 6
 enum { HOST_LIKE_RACE = 16, HOST_LIKE_ATTRIBUTE = 32, HOST_LIKE_NAME = 64, HOST_LIKE_ARCHETYPE = 128 };
 #define HOST_NAMES_MAX 8
 /* The cards that card id of the player names in its text, at most HOST_NAMES_MAX. */
@@ -458,6 +469,8 @@ int host_attacked(unsigned int p, int z, int uid);
 /* The damage player p takes after the cards of the players have changed it; *back: the other player takes it. */
 int host_damage(unsigned int p, int n, int battle, int *back);
 int host_hand_limit(unsigned int p, int n);
+/* The other player sees the hand of p. */
+int host_hand_open(unsigned int p);
 int host_draws(unsigned int p);
 /* Player p has used the Normal Summon of the turn and has another one: 1 when it was given back just now. */
 int host_more_summons(unsigned int p);

@@ -5,6 +5,9 @@
    opens it or browses the field; the panel slides in and out, shows the printed stats of the card
    and its current values on the field (ATK/DEF, counters, field spell bonuses). */
 #include "dd_d1.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 typedef struct CardListCfg {           /* BOOT cardlist_init */
     void *gim;
@@ -368,6 +371,21 @@ void dd_info_stats(DdInfoView *v)
                     st.mask = dv_field_card(uid, zone);
                     break;
                 }
+#ifndef __MWERKS__
+                /* what was declared for a card of the player */
+                if (host_card_slot(id) >= 0) {
+                    static const int kinds[] = { HOST_DECLARE_RACE, HOST_DECLARE_ATTRIBUTE, HOST_DECLARE_NAME }, bits[] = { 0x4000, 0x8000, 0x20000 };
+                    int k, v;
+
+                    for (k = 0; k < 3; k++) {
+                        if ((v = host_declared_value(uid, kinds[k])) != 0) {
+                            mask |= bits[k];
+                            st.mask = v;
+                            break;
+                        }
+                    }
+                }
+#endif
             }
         }
     }
