@@ -216,7 +216,7 @@
     if (card.type === "monster" && card.token) { keys = TOKEN_TIMINGS.slice(); }
     else if (card.type === "monster") { keys = ["normal_summon", "summon", "flipped", "attacks", "destroyed_battle", "to_graveyard", "standby", "ignition", "quick", "always", "discarded", "milled", "destroyed", "destroyed_effect", "would_be_destroyed", "end_phase",
       "leaves_field", "banished", "battle_damage", "destroys", "any_summon", "spell", "targeted", "attacked", "drawn", "added_to_hand", "returned_to_deck", "control_changed", "position_changed", "negated", "from_hand", "from_hand_quick", "from_graveyard"]; }
-    else if (card.subtype === "equip") { keys = ["equipped"]; }
+    else if (card.subtype === "equip") { keys = ["equipped", "activate"].concat(EQUIP_TIMINGS); }
     else if (card.subtype === "ritual") { keys = ["ritual"]; }
     else if (card.subtype === "field" || card.subtype === "continuous") { keys = ["always", "ignition", "standby", "end_phase", "any_summon", "spell"]; }
     else if (card.subtype === "counter") { keys = ["on_activation", "on_summon_try"]; }
@@ -224,11 +224,14 @@
     if (classOf(card) === "union") { keys.push("equipped"); }
     if (keys.indexOf("always") >= 0) { keys = keys.concat(WATCHES); }
     if (keys.indexOf("always") >= 0 || keys.indexOf("equipped") >= 0) { keys.push("other_destroyed"); }
-    if (card.type !== "monster" && card.subtype !== "ritual" && card.subtype !== "equip") { keys.push("from_graveyard"); }
+    if (card.type !== "monster" && card.subtype !== "ritual") { keys.push("from_graveyard"); }
     return keys.map(function (k) { return { key: k, label: (TIMINGS[k] || PROGRAM_TIMINGS[k]).label }; });
   }
+  /* The moments of an Equip Spell beside its activation; in battle it is its monster that does something. */
+  var EQUIP_TIMINGS = ["ignition", "equipped_attacks", "equipped_battle_damage", "equipped_destroys", "to_graveyard", "destroyed", "destroyed_effect", "leaves_field", "standby", "end_phase"];
+  function isEquip(card) { return Boolean(card) && card.type === "spell" && card.subtype === "equip"; }
   /* The short choices of a Spell or Trap that stays on the field are only about what holds as long as it is there. */
-  function isShort(timing, card) { return Boolean(TIMINGS[timing]) && !(card && card.type === "monster" && timing === "equipped") && !(card && card.type !== "monster" && ["ignition", "standby"].indexOf(timing) >= 0); }
+  function isShort(timing, card) { return Boolean(TIMINGS[timing]) && !(isEquip(card) && timing !== "equipped") && !(card && card.type === "monster" && timing === "equipped") && !(card && card.type !== "monster" && ["ignition", "standby"].indexOf(timing) >= 0); }
   function actions(timing, card) {
     if (!isShort(timing, card)) { return []; }    // a moment only the programs have
     var passive = TIMINGS[timing].make === "continuous", spell = card && card.type !== "monster";
@@ -338,6 +341,7 @@
     race: { label: "Change the type", from: ["monster"], monsters: true },
     counter: { label: "Put or remove counters", from: ON_FIELD, amount: { label: "Counters (negative to remove)", low: -99, high: 99, step: 1, start: 1 } },
     equip: { label: "Equip a monster to this one", from: ["monster", "hand", "graveyard"], monsters: true, amount: { label: "ATK it gives", low: 0, high: 10000, step: 100, start: 500 } },
+    attach: { label: "Equip this card to a monster", from: ["monster", "graveyard"], monsters: true, dest: false },
     swap: { label: "Exchange control with this monster", from: ["monster"], monsters: true, theirs: true },
     token: { label: "Special Summon Tokens", dest: true },
     negate_attack: { label: "Negate the attack", timings: ["on_attack", "another_attacks", "attacked"] },
@@ -363,12 +367,12 @@
   /* Where a Fusion Summon takes its materials, and what becomes of them; without a word the first two, and to the Graveyard. */
   var FUSION_FROM = ["monster", "hand"], FUSION_ZONES = ["monster", "hand", "deck", "graveyard"];
   var FUSED = { "": "Go to the Graveyard", banish: "Are banished", deck: "Are shuffled into the Deck" };
-  var CONTINUOUS_VERBS = ["atk", "def", "rule", "immune", "damage_rule", "more_summons", "hand_limit", "draw_more", "banish_instead", "disable", "level", "attribute", "race", "forbid"];
+  var CONTINUOUS_VERBS = ["atk", "def", "rule", "immune", "damage_rule", "more_summons", "hand_limit", "draw_more", "banish_instead", "disable", "level", "attribute", "race", "forbid", "control"];
   /* The actions in the order an editor shows them. */
   /* The actions that take cards from a zone to another, by where they go: for an author they are one action. */
   var MOVES = { to_hand: "The hand", to_deck: "The Deck", send: "The Graveyard", banish: "The banished cards", summon: "The Monster Zone (Special Summon)", place: "The Spell and Trap Zone", move: "Another zone of the same field" };
   var VERB_GROUPS = [["Cards", ["to_hand", "to_deck", "send", "banish", "place", "move", "discard", "destroy", "choose", "equip", "banish_instead"]], ["Summon", ["summon", "token", "fusion", "ritual"]],
-    ["Monsters", ["atk", "def", "swap_stats", "attack_again", "level", "attribute", "race", "rule", "immune", "union", "position", "face_down", "face_up", "control", "swap", "counter"]],
+    ["Monsters", ["atk", "def", "swap_stats", "attack_again", "level", "attribute", "race", "rule", "immune", "union", "attach", "position", "face_down", "face_up", "control", "swap", "counter"]],
     ["Life points", ["damage", "gain_lp", "life", "damage_rule"]], ["Deck and hand", ["draw", "mill", "draw_more", "hand_limit", "look_hand", "look_deck", "order"]],
     ["Stop something", ["negate", "negate_summon", "negate_attack", "disable", "end_battle", "forbid"]], ["The duel", ["more_summons", "win", "nothing"]]];
   var DAMAGE_CHANGES = { none: "They take none", half: "It is halved", double: "It is doubled", reflect: "The other player takes it" };
@@ -400,6 +404,8 @@
     destroyed_effect: { label: "When it is destroyed by a card effect", make: "trigger" }, end_phase: { label: "In the End Phase", make: "trigger" },
     leaves_field: { label: "When it leaves the field", make: "trigger" }, banished: { label: "When it is banished", make: "trigger" },
     battle_damage: { label: "When it inflicts battle damage to the opponent", make: "trigger" }, destroys: { label: "When it destroys a monster by battle", make: "trigger" },
+    equipped_attacks: { label: "When the equipped monster declares an attack", make: "trigger" }, equipped_battle_damage: { label: "When the equipped monster inflicts battle damage to the opponent", make: "trigger" },
+    equipped_destroys: { label: "When the equipped monster destroys a monster by battle", make: "trigger" },
     any_summon: { label: "When another monster is Summoned", make: "trigger" }, spell: { label: "When a Spell resolves", make: "trigger" },
     targeted: { label: "When a card effect targets it", make: "trigger" }, drawn: { label: "When it is drawn", make: "trigger" },
     on_summon_try: { label: "When the opponent would Summon a monster", make: "activate" },
@@ -504,6 +510,8 @@
       if (timing === "equipped" && v.who) { return false; }
       if (timing === "ritual") { return k === "ritual"; }
       if (k === "union" && classOf(card) !== "union") { return false; }
+      if (k === "attach") { return false; }                 // the first action of an Equip Spell, and only that one: normalizeProgram
+      if (k === "control" && passive && !(timing === "equipped" && isEquip(card))) { return false; }
       if ((k === "equip" || k === "swap") && spell) { return false; }
       if (passive) { return CONTINUOUS_VERBS.indexOf(k) >= 0; }
       return true;
@@ -538,14 +546,17 @@
     if (!v.from && v.who) { return []; }
     if (passive) { return timing === "equipped" ? ["equipped"] : monster && verb !== "disable" ? ["self", "all"] : ["all"]; }
     if (!v.from) { return []; }
-    var out = ["choose", "all", "random"], stays = ["ignition", "standby", "end_phase", "any_summon", "spell"].indexOf(timing) >= 0;
-    if (!monster && timing === "from_graveyard" && ["to_hand", "to_deck", "banish"].indexOf(verb) >= 0) { out.push("self"); }
+    var out = ["choose", "all", "random"], stays = ["ignition", "standby", "end_phase", "any_summon", "spell"].indexOf(timing) >= 0, equip = isEquip(card), gone = equip && ["to_graveyard", "destroyed", "destroyed_effect", "leaves_field"].indexOf(timing) >= 0;
+    if (verb === "attach") { return ["choose"]; }
+    if (/^equipped_/.test(timing)) { stays = true; }
+    if (!monster && (timing === "from_graveyard" || gone) && ["to_hand", "to_deck", "banish"].indexOf(verb) >= 0) { out.push("self"); }
     if ((monster && ["control", "swap", "equip"].indexOf(verb) < 0) || (!monster && stays && ["destroy", "banish", "send", "to_hand", "counter"].indexOf(verb) >= 0)) { out.push("self"); }
     if (verb === "choose") { return ["choose", "random", "all"]; }
     if (verb === "discard") { return ["choose", "random", "all"]; }
     if (verb === "place") { return !monster && timing === "from_graveyard" ? ["choose", "random", "self"] : ["choose", "random"].concat(before ? ["chosen"] : []); }
     if (verb === "move") { return ["choose", "random"].concat(monster || stays ? ["self"] : []); }
     if (verb === "union") { return ["choose"]; }
+    if (equip && timing !== "from_graveyard" && v.from && v.from.indexOf("monster") >= 0) { out.push("equipped"); }
     if (before) { out.push("chosen"); }
     if (culpritOf(timing) === "card" && ["destroy", "banish", "send", "to_hand", "to_deck", "summon", "atk", "def", "position", "control", "disable", "face_down", "level"].indexOf(verb) >= 0) { out.push("culprit"); }
     if (((timing === "on_attack" || timing === "on_summon" || timing === "any_summon") && ["summon", "face_up", "equip", "swap", "counter"].indexOf(verb) < 0) ||
@@ -561,7 +572,7 @@
     });
   }
   /* Where the card is while its effect can be used, when that is not the field; what it does to pay with itself. */
-  var STAYS_AT = ["ignition", "quick", "standby", "end_phase", "attacks", "attacked", "destroys", "battle_damage", "normal_summon", "summon", "targeted"].concat(WAITS);
+  var STAYS_AT = ["equipped_attacks", "equipped_battle_damage", "equipped_destroys", "ignition", "quick", "standby", "end_phase", "attacks", "attacked", "destroys", "battle_damage", "normal_summon", "summon", "targeted"].concat(WAITS);
   function placeOf(timing) { return (PROGRAM_TIMINGS[timing] || {}).from || ""; }
   function selfCost(timing, waits) { return { hand: "Discard this card", graveyard: "Banish this card" }[waits || placeOf(timing)] || COST_KINDS.tribute_self.label; }
   /* How long a change can last; the first is the usual one. */
@@ -623,15 +634,15 @@
     return Object.keys(out).length ? out : undefined;
   }
   /* The other card an event is about can be described too. "monster": only monsters make sense. */
-  var WHICH = { other_destroyed: "monster", any_summon: "monster", on_summon: "monster", on_summon_try: "monster", destroys: "monster", another_attacks: "monster", attacked: "monster", on_activation: "", spell: "", another_destroyed: "", another_sent_to_graveyard: "", another_banished: "", another_returned_to_hand: "", another_returned_to_deck: "" };
+  var WHICH = { other_destroyed: "monster", any_summon: "monster", on_summon: "monster", on_summon_try: "monster", destroys: "monster", equipped_destroys: "monster", another_attacks: "monster", attacked: "monster", on_activation: "", spell: "", another_destroyed: "", another_sent_to_graveyard: "", another_banished: "", another_returned_to_hand: "", another_returned_to_deck: "" };
   /* What "the card it is about" is at a moment: "card" can be anything anywhere, "monster" is on the field; "" when there is none. */
   function culpritOf(timing) {
     if (["on_attack", "on_summon", "any_summon"].indexOf(timing) >= 0) { return "monster"; }
-    return ["destroyed_battle", "destroyed", "destroyed_effect", "to_graveyard", "leaves_field", "banished", "discarded", "milled", "destroys", "targeted", "another_destroyed", "another_sent_to_graveyard", "another_banished", "another_attacks", "attacked", "another_returned_to_hand", "another_returned_to_deck", "added_to_hand", "returned_to_deck", "control_changed", "position_changed", "negated", "player_gains_lp", "player_damaged"].indexOf(timing) >= 0 ? "card" : "";
+    return ["destroyed_battle", "destroyed", "destroyed_effect", "to_graveyard", "leaves_field", "banished", "discarded", "milled", "destroys", "equipped_destroys", "targeted", "another_destroyed", "another_sent_to_graveyard", "another_banished", "another_attacks", "attacked", "another_returned_to_hand", "another_returned_to_deck", "added_to_hand", "returned_to_deck", "control_changed", "position_changed", "negated", "player_gains_lp", "player_damaged"].indexOf(timing) >= 0 ? "card" : "";
   }
   var DOER = ["destroyed_battle", "destroyed", "destroyed_effect", "to_graveyard", "leaves_field", "banished", "discarded", "milled", "targeted", "added_to_hand", "returned_to_deck", "control_changed", "position_changed", "negated", "player_gains_lp", "player_damaged"];
   /* Its name for the author. */
-  function culpritName(timing) { return DOER.indexOf(timing) >= 0 ? (timing === "destroyed_battle" ? "The monster that did it" : "The card that did it") : timing === "destroys" ? "The monster it destroyed" : timing === "attacked" ? "The monster that attacks" : "The card it is about"; }
+  function culpritName(timing) { return DOER.indexOf(timing) >= 0 ? (timing === "destroyed_battle" ? "The monster that did it" : "The card that did it") : timing === "destroys" || timing === "equipped_destroys" ? "The monster it destroyed" : timing === "attacked" ? "The monster that attacks" : "The card it is about"; }
   /* An action can be left for later: these verbs, about a card that is known by then or about a player. */
   var LATERS = { end_phase: "In the End Phase", standby: "In your next Standby Phase" };
   function canWait(timing, verb, pick) {
@@ -642,7 +653,7 @@
   /* The cards a condition can be about; before: an earlier action chooses cards. */
   function aboutCards(card, timing, before) {
     if (timing === "equipped") { return ["each"]; }
-    return [before && "chosen", (!card || card.type === "monster") && "self", culpritOf(timing) && "culprit"].filter(Boolean);
+    return [isEquip(card) && timing !== "activate" && timing !== "from_graveyard" && "each", before && "chosen", (!card || card.type === "monster") && "self", culpritOf(timing) && "culprit"].filter(Boolean);
   }
   function normalizeAbout(card, timing, c, before, at) {
     var out;
@@ -718,7 +729,7 @@
 
   /* at: { first: it can target, before: an earlier action chooses cards, paid: cards pay the cost, die: a die is rolled } */
   function normalizeStep(card, timing, s, at) {
-    var verbs = programVerbs(card, timing), verb = verbs.indexOf(s.verb) >= 0 ? s.verb : verbs[0], v = VERBS[verb], out = { verb: verb }, picks, pick;
+    var verbs = at.attach ? ["attach"] : programVerbs(card, timing), verb = verbs.indexOf(s.verb) >= 0 ? s.verb : verbs[0], v = VERBS[verb], out = { verb: verb }, picks, pick;
     if (v.who) { out.side = s.side === "self" || s.side === "opponent" || s.side === "both" ? s.side : ["damage", "forbid", "look_hand", "damage_rule"].indexOf(verb) >= 0 && !(verb === "damage_rule" && s.side === undefined && passiveTiming(timing)) ? "opponent" : "self"; }
     if (verb === "win" && out.side === "both") { out.side = "self"; }
     if ((verb === "look_hand" || verb === "look_deck" || verb === "order") && out.side === "both") { out.side = "opponent"; }
@@ -790,6 +801,12 @@
         out.filter = normalizeFilter(s.filter, v.monsters || (out.from.length === 1 && out.from[0] === "monster") ? "monster" : "", likesOf(timing, at));
       }
     }
+    if (verb === "attach") {                       // a monster of the field, or one that comes back for it
+      out.count = 1;
+      if (out.from.length > 1) { out.from = ["monster"]; }
+      if (out.from[0] === "graveyard" && s.position === "defense") { out.position = "defense"; }
+      ["by", "no_target", "up_to", "only", "if_did"].forEach(function (k) { delete out[k]; });
+    }
     if (verb === "union") {                        // the choice is always the same: one of your face-up monsters
       out.side = "self"; out.count = 1;
       delete out.by; delete out.no_target; delete out.up_to;
@@ -834,9 +851,12 @@
     if (waitsIn(card, out.timing).indexOf(r.waits) >= 0) { out.waits = r.waits; }
     if (!passive) { pays = normalizeList(r.cost, r.costs, function (x) { return normalizeCost(card, out.timing, out.waits, x); }); }
     steps = (Array.isArray(r.do) && r.do.length ? r.do : [{}]).slice(0, PROGRAM_STEPS);
-    var one = Boolean(!passive && r.one_of && steps.length > 1);
+    var attach = isEquip(card) && out.timing === "activate";      // it says first who can have the card
+    if (attach && (!steps[0] || steps[0].verb !== "attach")) { steps = [{ verb: "attach", side: "both", from: ["monster"] }].concat(r.do && r.do.length ? steps : []).slice(0, PROGRAM_STEPS); }
+    if (attach) { steps = steps.filter(function (x, n) { return n === 0 || !x || x.verb !== "attach"; }); }
+    var one = Boolean(!passive && !attach && r.one_of && steps.length > 1);
     out.do = steps.reduce(function (done, s, n) {
-      return done.concat(normalizeStep(card, out.timing, s || {}, { first: one || n === 0, before: !one && done.some(choosesCards), paid: pays.some(paysCards), die: Boolean(r.chance && r.chance.kind === "die") }));
+      return done.concat(normalizeStep(card, out.timing, s || {}, { first: one || n === 0, before: !one && done.some(choosesCards), paid: pays.some(paysCards), die: Boolean(!attach && r.chance && r.chance.kind === "die"), attach: attach && n === 0 }));
     }, []);
     if (one) { out.one_of = true; out.do.forEach(function (x) { delete x.if_did; }); }
     delete out.do[0].if_did;
@@ -854,6 +874,7 @@
       if (["ritual", "nothing", "union"].indexOf(out.do[k].verb) >= 0) { out.do = [out.do[k]]; delete out.one_of; delete out.do[0].if_did; delete out.do[0].only; }
     }
     if (!passive) {
+      if (attach) { r = Object.assign({}, r, { chance: undefined }); }
       if (r.chance && r.chance.kind === "coin") { out.chance = { kind: "coin" }; }
       if (r.chance && r.chance.kind === "die") { out.chance = { kind: "die", min: whole(r.chance.min, 1, 6, 4) }; }
       if (out.do[0].verb === "nothing") {              // then there is a cost, and nothing for a coin to decide
@@ -1059,6 +1080,9 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
     }
     if (step.of) { return what + (step.n > 0 ? " gains " : " loses ") + step.verb.toUpperCase() + " equal to " + ofWords(step).replace("-", "") + (passive ? "" : step.until === "field" ? " for as long as it stays on the field" : " until the end of the turn"); }
     if (step.verb === "atk" || step.verb === "def") { return what + (step.n > 0 ? " gains " : " loses ") + Math.abs(step.n) + " " + step.verb.toUpperCase() + per + (passive ? "" : step.until === "field" ? " for as long as it stays on the field" : " until the end of the turn"); }
+    if (step.verb === "attach") {
+      return step.from[0] === "monster" ? "equip this card to " + what.replace(/^1 /, "1 face-up ").replace("face-up face-up", "face-up") : "Special Summon " + what + (step.position ? " in Defense Position" : "") + " and equip it with this card";
+    }
     if (step.verb === "union") { return "equip this card to " + what + ", or if it is equipped, Special Summon it"; }
     if (step.verb === "immune") {
       return what + (step.pick === "all" ? " are" : " is") + " unaffected by the effects of " + { self: "your ", opponent: "your opponent's ", both: "all " }[step.against.side] + filterWords(step.against.filter, true, "");
@@ -1134,7 +1158,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
     if (i) { text += ", if " + ifsOf(program).map(function (x) { return (x.join ? " " + x.join + " " : "") + ifWords(x); }).join(""); }
     if (c) { cost = costsOf(program).map(function (x) { return (x.join ? " " + x.join + " " : "") + costWords(x, program); }).join(""); }
     if (program.do[0].verb === "nothing") { return text + ": " + (program.optional ? "you can " : "") + cost + "."; }
-    var bare = culpritOf(program.timing) === "card" && ["destroyed_battle", "destroys", "another_attacks"].indexOf(program.timing) < 0;
+    var bare = culpritOf(program.timing) === "card" && ["destroyed_battle", "destroys", "equipped_destroys", "another_attacks"].indexOf(program.timing) < 0;
     steps = (program.one_of ? "one of these: " : "") + program.do.map(function (step, k) {
       var brought = !program.one_of && fusionBefore(program, k), words = (k === 0 ? (step.only ? "if " + aboutWords(step.only) + ", " : "") : program.one_of ? "; or " + (step.only ? "if " + aboutWords(step.only) + ", " : "") : step.if_did ? ", and if you do, " : step.only ? ", then, if " + aboutWords(step.only) + ", " : ", then ") + stepWords(step, t.make === "continuous");
       if (brought) { words = words.replace(/the chosen cards?/g, "that monster"); }
@@ -1152,7 +1176,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
   /* The same as Lua, for duel/lua/effects/lua_game_effect.inc. */
   var LUA_COSTS = { life: "life_points", discard: "discard", tribute: "tribute", banish_grave: "banish_from_graveyard", send_field: "send_from_field", counters: "counters", to_hand: "return_to_hand", to_deck: "return_to_deck", banish_hand: "banish_from_hand", banish_field: "banish_from_field",
     grave_to_deck: "return_from_graveyard_to_deck", send_deck: "send_from_deck", mill: "mill", send_self: "send_this_card", banish_self: "banish_this_card", self_to_hand: "return_this_card" };
-  var LUA_ACTIONS = { union: "union_equip", send: "send_to_graveyard", to_hand: "return_to_hand", to_deck: "return_to_deck", summon: "special_summon", position: "change_position", face_down: "turn_face_down",
+  var LUA_ACTIONS = { union: "union_equip", attach: "equip_this_card", send: "send_to_graveyard", to_hand: "return_to_hand", to_deck: "return_to_deck", summon: "special_summon", position: "change_position", face_down: "turn_face_down",
     face_up: "turn_face_up", control: "take_control", negate: "negate_activation", fusion: "fusion_summon", ritual: "ritual_summon", rule: "rules", end_battle: "end_battle_phase",
     disable: "negate_effects", counter: "counters", look_hand: "look_at_hand", look_deck: "look_at_deck", order: "order_deck", swap: "exchange_control", life: "life_points", choose: "choose_cards", place: "place_on_field", move: "move_to_another_zone", swap_stats: "swap_atk_def", damage_rule: "change_damage", more_summons: "more_normal_summons" };
   var LUA_PICKS = { self: "this_card", culprit: "event_card", equipped: "equipped_monster", chosen: "chosen_cards", each: "changed_monster", paid: "paid_cards", you: "self", opponent: "opponent" };

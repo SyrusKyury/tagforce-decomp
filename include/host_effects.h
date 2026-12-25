@@ -938,6 +938,8 @@ static int host_run_step(void);
 static int host_note_face_up(const HostRef *r);
 int host_field_attribute(unsigned int p, int z);
 static int host_culprit(DuelAct *a, int when, HostRef *r);
+static int host_wearer(int uid, HostRef *r);
+static unsigned short host_worn[512];              /* include/host_causes.h */
 
 /* now: with what changes them; the continuous effects ask for the others only, their own answer is a part of these */
 static void host_look(HostNote *note, const HostRef *r, int now)
@@ -1152,6 +1154,18 @@ static int host_step_wanted(int k)
         }
         fits = i == host_notes.n;
         break;
+    case HOST_OF_EACH: {                           /* the monster this Equip Spell is on */
+        HostAsker old;
+        HostRef r;
+
+        if (!host_wearer(host_notes.uid, &r)) {
+            return 0;
+        }
+        old = host_ask(host_notes.uid, 0);
+        fits = host_filter(s + 64, &r, host_notes.p, 1);
+        host_asker = old;
+        break;
+    }
     default:
         return 1;
     }
@@ -1298,6 +1312,8 @@ static int host_verb_can(DuelAct *a, unsigned int p, int verb, const HostRef *r)
     case HOST_VERB_UNION:                          /* a monster has one Union at most */
         return r->zone <= 4 && r->p == p && slot->faceup != 0 && !host_is_self(a, r) && a->zone <= 4 && duel_slot_src_attr8(r->p, r->zone, 0) == 0xFFFF &&
                duel_pick_st_zone(p) >= 0;
+    case HOST_VERB_ATTACH:
+        return r->zone <= 4 ? slot->faceup != 0 : r->zone == 0xE && host_verb_can(a, p, HOST_VERB_SUMMON, r);
     case HOST_VERB_SWAP:
         return r->zone <= 4 && r->p != p && a->zone <= 4 && duel_slot_ef098(r->p, r->zone) != 0 && duel_slot_ef098(a->player, a->zone) != 0;
     case HOST_VERB_EQUIP:
@@ -1488,9 +1504,6 @@ static int host_is_now(DuelAct *a, unsigned int p, const unsigned char *g, int w
     HostAsker old;
     int ok;
     HostRef r;
-    unsigned int q = 0;
-    unsigned int src;
-    int z = 0;
 
     if (who == HOST_OF_SELF) {
         if (!host_find_uid(a->uid, &r)) {
@@ -1501,18 +1514,9 @@ static int host_is_now(DuelAct *a, unsigned int p, const unsigned char *g, int w
             return 0;
         }
     } else {
-        {                                          /* the monster it is equipped to */
-            src = a->zone <= 10 ? duel_slot_e1854(a->player, a->zone) : 0xFFFF;
-            if (src == 0xFFFF) {
-                return 0;
-            }
-            q = src & 0xFF;
-            z = src >> 8 & 0xFF;
+        if (!host_wearer(a->uid, &r)) {            /* the monster it is equipped to */
+            return 0;
         }
-        r.p = q;
-        r.zone = z;
-        r.i = 0;
-        r.uid = CARD_UID(duel.players[q & 1].field[z].card);
     }
     old = host_ask(a->uid, a);
     ok = host_filter(filter, &r, p, now) != (not != 0);
@@ -1621,7 +1625,7 @@ static int host_step_targeted(const unsigned char *s)
 
     return s[2] == HOST_PICK_CHOOSE && s[4] != 0 && (s[4] & ~(HOST_ZONE_MONSTER | HOST_ZONE_SPELL_TRAP)) == 0 &&
            !(s[60] & (HOST_STEP_THEY_CHOOSE | HOST_STEP_NO_TARGET)) && HOST_LIKE(s + 16) != HOST_OF_PAID && (v == HOST_VERB_CHOOSE || (v >= HOST_VERB_DESTROY && v <= HOST_VERB_CONTROL) || v == HOST_VERB_RULE ||
-           (v >= HOST_VERB_DISABLE && v <= HOST_VERB_RACE) || v == HOST_VERB_COUNTER || v == HOST_VERB_EQUIP || v == HOST_VERB_SWAP || v == HOST_VERB_UNION || v == HOST_VERB_SCRIPT);
+           (v >= HOST_VERB_DISABLE && v <= HOST_VERB_RACE) || v == HOST_VERB_COUNTER || v == HOST_VERB_EQUIP || v == HOST_VERB_SWAP || v == HOST_VERB_UNION || v == HOST_VERB_ATTACH || v == HOST_VERB_SCRIPT);
 }
 
 static int host_effect_targeted(DuelAct *a, const unsigned char *g)
@@ -2095,6 +2099,10 @@ static int host_step_ready(DuelAct *a, DuelAct *b, unsigned int p, const unsigne
     case HOST_VERB_DRAW:
     case HOST_VERB_MILL:
         return host_step_changes(a, p, g, s);
+    case HOST_VERB_ATTACH:
+        if (s[4] == HOST_ZONE_MONSTER) {
+            break;
+        }                                          /* fall through */
     case HOST_VERB_TOKEN:
     case HOST_VERB_SUMMON:
         if (duel_phase_ok2(p) == 0 || (duel_count_free_monster_zones(s[63] ? 1 - p : p) == 0 && !(frees && !s[63]))) {
@@ -2107,6 +2115,11 @@ static int host_step_ready(DuelAct *a, DuelAct *b, unsigned int p, const unsigne
     }
     if (s[0] == HOST_VERB_SCRIPT && s[2] == HOST_PICK_CHOOSE && s[3] == 0) {
         return 1;                                  /* no cards to choose */
+    }
+    if (s[2] == HOST_PICK_EQUIPPED) {
+        HostRef worn;
+
+        return host_wearer(a->uid, &worn) && host_culprit_can(a, p, s, &worn);
     }
     if (s[2] == HOST_PICK_CULPRIT) {
         HostRef about;
@@ -2697,6 +2710,15 @@ static void host_apply_equip(DuelAct *a, unsigned int p, const unsigned char *s,
     duel_088C87A8(p, z, a->id, 3, points < 0 ? 0 : points > HOST_BOOST_MAX ? HOST_BOOST_MAX : points);
 }
 
+/* The Equip Spell goes to the monster. */
+static void host_attach(DuelAct *a, const HostRef *r)
+{
+    if (a->zone >= 5 && a->zone <= 9 && CARD_UID(duel.players[a->player].field[a->zone].card) == a->uid) {
+        duel_088C8B70(a->player, a->player | a->zone << 8, r->p | r->zone << 8);
+        host_worn[a->uid & (HOST_UIDS - 1)] = r->uid;
+    }
+}
+
 static void host_script_chose(int uid);
 
 /* An action takes the card: the next ones can ask for it. */
@@ -2713,6 +2735,21 @@ static void host_apply(DuelAct *a, unsigned int p, const unsigned char *s, const
     host_note_chosen(s, r);
     if (s[0] == HOST_VERB_SCRIPT) {
         host_script_chose(r->uid);
+        return;
+    }
+    if (s[0] == HOST_VERB_ATTACH) {
+        if (r->zone <= 4) {
+            host_attach(a, r);
+        } else {
+            unsigned char summon[HOST_PROGRAM_STEP];
+            int i;
+
+            for (i = 0; i < HOST_PROGRAM_STEP; i++) {
+                summon[i] = s[i];
+            }
+            summon[0] = HOST_VERB_SUMMON;
+            host_apply_pile(a, p, summon, r);
+        }
         return;
     }
     if (s[0] == HOST_VERB_UNION) {
@@ -2786,6 +2823,7 @@ static struct {
     int left;
     int did, doing;                    /* the action before this one, and this one, did something */
     int side;                          /* + 1: whose the first of "up to N" cards was */
+    int worn;                          /* the Equip Spell that is activated has gone to its monster, or not */
     int zone;                          /* of the Token that was just Summoned, + 1 */
     unsigned int shuffle;              /* decks to shuffle, a bit each */
     int ordered;
@@ -3551,6 +3589,16 @@ static int host_effect_do(DuelAct *a, int b)
             host_note(&host_notes.culprit, &r, 1);
         }
     }
+    if (HOST_STEP(g, 0)[0] == HOST_VERB_ATTACH && host_run.k == 1 && !host_run.worn) {
+        host_run.worn = 1;
+        if (HOST_STEP(g, 0)[4] != HOST_ZONE_MONSTER && host_notes.n != 0 && host_find_uid(host_notes.chosen[0].uid, &r) && r.zone <= 4) {
+            host_attach(a, &r);                    /* the one it has just Summoned */
+        } else if (duel_slot_e1854(a->player, a->zone) == 0xFFFF) {
+            a->b4_3 = 1;                           /* to the Graveyard, without the other actions */
+            host_run.k = host_run.end;
+        }
+        return 0x7F;
+    }
     if (host_run.k >= host_run.end && HOST_STEP(g, 0)[0] == HOST_VERB_SCRIPT && host_script_do(a, (DuelAct *)b, p, g)) {
         return 0x7F;
     }
@@ -3709,8 +3757,8 @@ static int host_effect_do(DuelAct *a, int b)
             }
             break;
         }
-        if (s[2] == HOST_PICK_CULPRIT) {
-            if (host_culprit(a, g[0], &r) && host_culprit_can(a, p, s, &r)) {
+        if (s[2] == HOST_PICK_CULPRIT || s[2] == HOST_PICK_EQUIPPED) {
+            if ((s[2] == HOST_PICK_CULPRIT ? host_culprit(a, g[0], &r) : host_wearer(a->uid, &r)) && host_culprit_can(a, p, s, &r)) {
                 if (verb == HOST_VERB_DESTROY && r.zone <= 10) {
                     duel_088D14B8(a, r.p, r.zone);
                 } else {
@@ -4247,6 +4295,23 @@ static void host_post(unsigned int p, int z, int kind, int when, unsigned int ev
     }
 }
 
+/* The Equip Spells on monster p,z: it does what they wait for. A Union on it only has what holds. */
+static void host_post_equips(unsigned int p, int z, int kind, int when, unsigned int ev)
+{
+    unsigned int e = z >= 0 && z <= 4 ? duel.players[p & 1].field[z].effects : 0;
+
+    while (e != 0) {
+        DuelEffect *ef = &duel.effects[e];
+        unsigned int q = EFF_PLAYER(ef) & 1;
+        int i = EFF_ZONE(ef);
+
+        e = ef->next;
+        if ((ef->kind & 0xF) == 10 && i >= 5 && i <= 9 && !card_is_monster(duel.players[q].field[i].card.id)) {
+            host_post(q, i, kind, when, ev);
+        }
+    }
+}
+
 void host_watch(int kind, unsigned int ev)
 {
     int i, z;
@@ -4269,6 +4334,7 @@ void host_battle_damage(unsigned int p, int z, unsigned int ev)
 {
     host_did(HOST_DID_BATTLE_DAMAGE, p, CARD_UID(duel.players[p & 1].field[z].card));
     host_post(p, z, HOST_MOMENT_DAMAGE, HOST_WHEN_DAMAGE, ev);
+    host_post_equips(p, z, HOST_MOMENT_DAMAGE, HOST_WHEN_DAMAGE, ev);
 }
 
 /* The card uid was destroyed by the battle: the other one, if it is still there. */
@@ -4282,6 +4348,7 @@ void host_battle_destroys(int uid, unsigned int ev)
         for (z = 0; z <= 4; z++) {
             if (duel.players[q].field[z].card.id != 0 && CARD_UID(duel.players[q].field[z].card) == other) {
                 host_post(q, z, HOST_MOMENT_BATTLE, HOST_WHEN_DESTROYS, ev);
+                host_post_equips(q, z, HOST_MOMENT_BATTLE, HOST_WHEN_DESTROYS, ev);
             }
         }
     }
@@ -4588,6 +4655,22 @@ static const unsigned char *host_held(unsigned int p, int z, int verb, int *at)
         }
         if (host_holds(q, i, g, t)) {
             return t;
+        }
+    }
+    return 0;
+}
+
+int host_equip_controls(unsigned int q, int i)
+{
+    int id = duel.players[q & 1].field[i].card.id, e, k;
+
+    for (e = 0; host_card_kind(id) == HOST_CARD_SPELL && e < HOST_EFFECTS; e++) {
+        const unsigned char *g = host_card_program_at(id, e);
+
+        for (k = 0; g != 0 && g[0] == HOST_WHEN_EQUIPPED && k < g[2]; k++) {
+            if (HOST_STEP(g, k)[0] == HOST_VERB_CONTROL && host_holds(q, i, g, HOST_STEP(g, k))) {
+                return 1;
+            }
         }
     }
     return 0;
@@ -5006,6 +5089,9 @@ static DuelCardDesc *host_effect_desc(DuelAct *a)
 
     if (a->b3_4 == 0 && host_card_kind(a->id) < HOST_CARD_SPELL) {
         return 0;
+    }
+    if (a->b3_4 == 0 && card_get_prop5_hi(a->id) == 3 && (g == 0 || HOST_STEP(g, 0)[0] != HOST_VERB_ATTACH)) {
+        return &equip;                             /* it goes on any face-up monster */
     }
     if (g == 0) {
         return a->b3_4 != 0 ? 0 : card_get_prop5_hi(a->id) == 3 ? &equip : &stays;

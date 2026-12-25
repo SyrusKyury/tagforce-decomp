@@ -18,7 +18,7 @@ Effect.game { ... } -> Effect
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `when` | one of the values | **required** | When it works.<br>`"normal_summon"`: when it is Normal Summoned.<br>`"summon"`: when it is Summoned in any way.<br>`"flipped"`: when it is flipped face-up.<br>`"attacks"`: when it declares an attack.<br>`"destroyed_battle"`: when it is destroyed by battle.<br>`"to_graveyard"`: when it is sent to the Graveyard.<br>`"standby"`: in each of your Standby Phases.<br>`"ignition"`: once per turn, in your Main Phase.<br>`"quick"`: once per turn, in either player's turn.<br>`"always"`: as long as it is face-up.<br>`"discarded"`: when it is discarded from the hand.<br>`"milled"`: when it is sent from the Deck to the Graveyard.<br>`"destroyed"`: when it is destroyed, by battle or by an effect.<br>`"destroyed_effect"`: when it is destroyed by a card effect.<br>`"end_phase"`: in the End Phase.<br>`"leaves_field"`: when it leaves the field.<br>`"banished"`: when it is banished.<br>`"battle_damage"`: when it inflicts battle damage to the opponent.<br>`"destroys"`: when it destroys a monster by battle.<br>`"any_summon"`: when another monster is Summoned.<br>`"spell"`: when a Spell resolves.<br>`"targeted"`: when a card effect targets it.<br>`"would_be_destroyed"`: it is not destroyed, and this happens instead. Only when it can happen, once per turn.<br>`"another_would_be_destroyed"`: the same for another monster, the one `which` describes.<br>`"another_destroyed"`: when another card is destroyed. `turn`: whose card.<br>`"another_sent_to_graveyard"`: when another card is sent to the Graveyard.<br>`"another_banished"`: when another card is banished.<br>`"another_returned_to_hand"`: when another card returns to the hand.<br>`"another_returned_to_deck"`: when another card returns to the Deck.<br>`"added_to_hand"`: when it is added or returned to the hand, not drawn.<br>`"returned_to_deck"`: when it is returned to the Deck.<br>`"control_changed"`: when the other player takes control of it.<br>`"position_changed"`: when its battle position changes.<br>`"negated"`: when its effect or activation is negated.<br>`"another_attacks"`: when another monster attacks.<br>`"player_draws"`: when a player draws. `turn`: which player.<br>`"player_gains_lp"`: when a player gains life points.<br>`"player_damaged"`: when a player takes damage.<br>`"attacked"`: when it is the target of an attack.<br>`"drawn"`: when it is drawn.<br>`"from_hand"`: once per turn, in your Main Phase, from your hand.<br>`"from_hand_quick"`: once per turn, in either player's turn, from your hand.<br>`"from_graveyard"`: once per turn, in your Main Phase, from your Graveyard.<br>`"activate"`: you activate it: a Spell or Trap.<br>`"equipped"`: to the monster it is equipped to.<br>`"on_attack"`: when your opponent attacks.<br>`"on_summon"`: when your opponent Summons.<br>`"on_activation"`: when your opponent activates a card.<br>`"on_summon_try"`: when the opponent would Summon a monster.<br>`"ritual"`: a Ritual Spell is activated. |
+| `when` | one of the values | **required** | When it works.<br>`"normal_summon"`: when it is Normal Summoned.<br>`"summon"`: when it is Summoned in any way.<br>`"flipped"`: when it is flipped face-up.<br>`"attacks"`: when it declares an attack.<br>`"destroyed_battle"`: when it is destroyed by battle.<br>`"to_graveyard"`: when it is sent to the Graveyard.<br>`"standby"`: in each of your Standby Phases.<br>`"ignition"`: once per turn, in your Main Phase.<br>`"quick"`: once per turn, in either player's turn.<br>`"always"`: as long as it is face-up.<br>`"discarded"`: when it is discarded from the hand.<br>`"milled"`: when it is sent from the Deck to the Graveyard.<br>`"destroyed"`: when it is destroyed, by battle or by an effect.<br>`"destroyed_effect"`: when it is destroyed by a card effect.<br>`"end_phase"`: in the End Phase.<br>`"leaves_field"`: when it leaves the field.<br>`"banished"`: when it is banished.<br>`"battle_damage"`: when it inflicts battle damage to the opponent.<br>`"destroys"`: when it destroys a monster by battle.<br>`"any_summon"`: when another monster is Summoned.<br>`"spell"`: when a Spell resolves.<br>`"targeted"`: when a card effect targets it.<br>`"would_be_destroyed"`: it is not destroyed, and this happens instead. Only when it can happen, once per turn.<br>`"another_would_be_destroyed"`: the same for another monster, the one `which` describes.<br>`"another_destroyed"`: when another card is destroyed. `turn`: whose card.<br>`"another_sent_to_graveyard"`: when another card is sent to the Graveyard.<br>`"another_banished"`: when another card is banished.<br>`"another_returned_to_hand"`: when another card returns to the hand.<br>`"another_returned_to_deck"`: when another card returns to the Deck.<br>`"added_to_hand"`: when it is added or returned to the hand, not drawn.<br>`"returned_to_deck"`: when it is returned to the Deck.<br>`"control_changed"`: when the other player takes control of it.<br>`"position_changed"`: when its battle position changes.<br>`"negated"`: when its effect or activation is negated.<br>`"another_attacks"`: when another monster attacks.<br>`"player_draws"`: when a player draws. `turn`: which player.<br>`"player_gains_lp"`: when a player gains life points.<br>`"player_damaged"`: when a player takes damage.<br>`"attacked"`: when it is the target of an attack.<br>`"drawn"`: when it is drawn.<br>`"from_hand"`: once per turn, in your Main Phase, from your hand.<br>`"from_hand_quick"`: once per turn, in either player's turn, from your hand.<br>`"from_graveyard"`: once per turn, in your Main Phase, from your Graveyard.<br>`"activate"`: you activate it: a Spell or Trap.<br>`"equipped"`: to the monster it is equipped to.<br>`"equipped_attacks"`: when the monster this Equip Spell is on declares an attack.<br>`"equipped_battle_damage"`: when the monster this Equip Spell is on inflicts battle damage to the opponent.<br>`"equipped_destroys"`: when the monster this Equip Spell is on destroys a monster by battle.<br>`"on_attack"`: when your opponent attacks.<br>`"on_summon"`: when your opponent Summons.<br>`"on_activation"`: when your opponent activates a card.<br>`"on_summon_try"`: when the opponent would Summon a monster.<br>`"ritual"`: a Ritual Spell is activated. |
 | `actions` | list of Action | **required** | 1 to 5 of `Action`, in this order. |
 | `from` | one of the values |  | The card waits there, not on the field. For `any_summon`, `spell`, what happens to another card, and `player_...`. `"graveyard"`.<br>`"hand"`: only monsters. |
 | `turn` | one of the values | `"self"` | Whose Standby or End Phase, Summon or Spell; whose monster would be destroyed.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
@@ -434,7 +434,7 @@ What `condition` takes.
 | `zone` | one of the values |  | For `compare = "cards"`: in one zone, or a list. `"monster"`, `"spelltrap"`, `"hand"`, `"deck"`, `"graveyard"`, `"banished"`.<br>`"extra"`: the Extra Deck. |
 | `phase` | one of the values |  | It is this phase: one, or a list.<br>`"draw"`: draw Phase.<br>`"standby"`: standby Phase.<br>`"main_1"`: main Phase 1.<br>`"battle"`: battle Phase.<br>`"main_2"`: main Phase 2.<br>`"end"`: end Phase. |
 | `turn` | one of the values | `"any"` | For `phase`: of whose turn. `"opponent"`.<br>`"self"`: the player of this card.<br>`"any"`: both. |
-| `card` | one of the values |  | Asks about this card, with `is` or `is_not`: `this_card`, `event_card` or `equipped_monster`.<br>`"this_card"`: the card itself.<br>`"chosen_cards"`: the cards chosen by an action before.<br>`"event_card"`: the attacking monster, the Summoned one, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this card is equipped to. For `when = "equipped"`. |
+| `card` | one of the values |  | Asks about this card, with `is` or `is_not`: `this_card`, `event_card` or `equipped_monster`.<br>`"this_card"`: the card itself.<br>`"chosen_cards"`: the cards chosen by an action before.<br>`"event_card"`: the attacking monster, the Summoned one, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this card is equipped to. For `when = "equipped"` and the other moments of an Equip Spell on the field. |
 | `is` | table |  | The card fits this filter. |
 | `is_not` | table |  | The card does not fit this filter. |
 | `cards` | table |  | Counts these cards. |
@@ -488,7 +488,7 @@ What `only_if` takes. Exactly one of `is` and `is_not`.
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `card` | one of the values | **required** | Which card. Of `chosen_cards` all have to fit.<br>`"this_card"`: the card itself.<br>`"chosen_cards"`: the cards chosen by an action before.<br>`"event_card"`: the attacking monster, the Summoned one, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this card is equipped to. For `when = "equipped"`. |
+| `card` | one of the values | **required** | Which card. Of `chosen_cards` all have to fit.<br>`"this_card"`: the card itself.<br>`"chosen_cards"`: the cards chosen by an action before.<br>`"event_card"`: the attacking monster, the Summoned one, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this card is equipped to. For `when = "equipped"` and the other moments of an Equip Spell on the field. |
 | `is` | table |  | It fits this filter. |
 | `is_not` | table |  | It does not fit this filter. |
 
@@ -621,7 +621,7 @@ Action.move { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `to` | one of the values | **required** | Where they go. `"graveyard"`, `"banished"`.<br>`"hand"`: the hand of the owner.<br>`"deck"`: the Deck of the owner.<br>`"monster"`: your Monster Zone: a Special Summon.<br>`"spell_trap"`: your Spell and Trap Zone.<br>`"another"`: another zone of the same field. |
 | `later` | one of the values |  | Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.<br>`"end_phase"`: in the next End Phase.<br>`"standby"`: in your next Standby Phase. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
@@ -651,7 +651,7 @@ Action.destroy { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `later` | one of the values |  | Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.<br>`"end_phase"`: in the next End Phase.<br>`"standby"`: in your next Standby Phase. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
@@ -677,7 +677,7 @@ Action.banish { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `later` | one of the values |  | Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.<br>`"end_phase"`: in the next End Phase.<br>`"standby"`: in your next Standby Phase. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
@@ -703,7 +703,7 @@ Action.send_to_graveyard { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `later` | one of the values |  | Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.<br>`"end_phase"`: in the next End Phase.<br>`"standby"`: in your next Standby Phase. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
@@ -731,7 +731,7 @@ Action.return_to_hand { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `later` | one of the values |  | Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.<br>`"end_phase"`: in the next End Phase.<br>`"standby"`: in your next Standby Phase. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
@@ -757,7 +757,7 @@ Action.return_to_deck { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `position` | one of the values |  | Where. Without it the Deck is shuffled. `"top"`, `"bottom"`. |
 | `later` | one of the values |  | Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.<br>`"end_phase"`: in the next End Phase.<br>`"standby"`: in your next Standby Phase. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
@@ -784,7 +784,7 @@ Action.special_summon { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `to` | one of the values | `"self"` | On whose field.<br>`"self"`: your field.<br>`"opponent"`: your opponent's field. |
 | `position` | one of the values |  | Without it the player chooses.<br>`"defense"`: face-up Defense Position.<br>`"face_down"`: face-down Defense Position. |
 | `ignore_conditions` | boolean | `false` | Any monster, also one that can only be Summoned in another way. It does not count as properly Summoned: after it has left the field it cannot come back without this. |
@@ -813,7 +813,7 @@ Action.atk { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `amount` | integer, -10000 to 10000 |  | Points to add; negative to take. Or a table with `of` and `stat`: a number of a card, or life points. |
 | `set` | integer, 0 to 10000 |  | Becomes this value instead. Or a table with `of` and `stat`: a number of a card, or life points. |
 | `double` | boolean | `false` | Doubled instead. |
@@ -847,7 +847,7 @@ Action.def { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `amount` | integer, -10000 to 10000 |  | Points to add; negative to take. Or a table with `of` and `stat`: a number of a card, or life points. |
 | `set` | integer, 0 to 10000 |  | Becomes this value instead. Or a table with `of` and `stat`: a number of a card, or life points. |
 | `double` | boolean | `false` | Doubled instead. |
@@ -878,7 +878,7 @@ Action.change_position { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
@@ -903,7 +903,7 @@ Action.turn_face_down { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
@@ -928,7 +928,7 @@ Action.turn_face_up { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
@@ -953,7 +953,7 @@ Action.take_control { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
@@ -1066,7 +1066,7 @@ Action.rules { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `rules` | one of the values | **required** | One rule, or a list. `"cannot_attack"`, `"cannot_change_position"`, `"not_destroyed_by_battle"`, `"not_destroyed_by_effects"`, `"unaffected_by_spells"`, `"unaffected_by_traps"`.<br>`"not_targeted"`: by effects of the opponent. A `pick` still reaches it.<br>`"direct_attack"`: it can attack past monsters.<br>`"two_attacks"`: in each Battle Phase.<br>`"piercing"`: damage through a monster in Defense Position.<br>`"no_battle_damage"`: you take none from its battles.<br>`"not_tributed_for_summon"`: for the Tribute Summon of another monster.<br>`"not_tributed"`: neither for a Tribute Summon, nor for a Ritual Summon, nor as a cost. An effect that costs this card cannot be used.<br>`"not_banished"`: from the field.<br>`"cannot_change_control"`: in the game itself: in this engine nothing changes control yet.<br>`"not_destroyed_by_battle_once"`: the first time in each turn. In the original game only.<br>`"not_destroyed_by_effects_once"`: the first time in each turn. In the original game only.<br>`"not_destroyed_once"`: the first time in each turn, by a battle or an effect. In the original game only.<br>`"counter_instead"`: as long as it has counters. In the original game only.<br>`"not_attacked"`: when all your monsters have it the opponent attacks directly. In the original game only.<br>`"attacked_first"`: monsters the opponent's attacks have to go to. In the original game only.<br>`"two_tributes"`: for the Tribute Summon of any monster. In the original game only.<br>`"attacks_all"`: every monster of the opponent once in each Battle Phase. In the original game only.<br>`"attacks_in_defense"`: with its ATK. In the original game only.<br>`"must_attack"`: the Battle Phase does not end while it can. In the original game only.<br>`"unaffected_by_monsters"`: by the effects of other monsters that are activated. In the original game only.<br>`"unaffected_by_opponent"`: by the effects of the opponent's cards. In the original game only.<br>`"banished_when_leaves"`: instead of going to the Graveyard, the hand or the Deck. In the original game only. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
@@ -1166,7 +1166,7 @@ Action.negate_effects { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
@@ -1192,7 +1192,7 @@ Action.level { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `amount` | integer, -12 to 12 |  | Levels to add; negative to take. |
 | `set` | integer, 1 to 12 |  | Becomes this Level instead. |
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"while_on_field"`: as long as the monster is on the field. |
@@ -1220,7 +1220,7 @@ Action.attribute { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `attribute` | one of the values | **required** | The new one. `"light"`, `"dark"`, `"water"`, `"fire"`, `"earth"`, `"wind"`, `"divine"`. |
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
@@ -1247,7 +1247,7 @@ Action.race { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `race` | one of the values | **required** | The new one. `"dragon"`, `"zombie"`, `"fiend"`, `"pyro"`, `"sea-serpent"`, `"rock"`, `"machine"`, `"fish"`, `"dinosaur"`, `"insect"`, `"beast"`, `"beast-warrior"`, `"plant"`, `"aqua"`, `"warrior"`, `"winged-beast"`, `"fairy"`, `"spellcaster"`, `"thunder"`, `"reptile"`. |
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
@@ -1308,7 +1308,7 @@ Action.counters { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `amount` | integer, -99 to 99 | `1` | How many; negative to remove. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
@@ -1438,7 +1438,7 @@ Action.equip { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `amount` | integer, 0 to 10000 | `500` | ATK that this monster gains. Or a table with `of` and `stat`: a number of a card, or life points. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
@@ -1464,7 +1464,7 @@ Action.exchange_control { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
@@ -1489,7 +1489,7 @@ Action.choose_cards { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards).<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards).<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
@@ -1693,7 +1693,7 @@ Action.union_equip { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
@@ -1711,6 +1711,36 @@ return Effect.game {
 }
 ```
 
+### `Action.equip_this_card`
+
+Equips this Equip Spell to a monster of the field, or to one it Special Summons from the Graveyard.
+
+```text
+Action.equip_this_card { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `cards` | table, or one of the values | **required** | Which monster: a table with the fields of [cards](#cards). `zone` is `monster` or `graveyard`.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `position` | one of the values |  | How the monster of the Graveyard comes. Without it the player chooses.<br>`"defense"`: face-up Defense Position.<br>`"face_down"`: face-down Defense Position. |
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `only_if` | table |  | Only if a card is, or is not, something. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+- For an Equip Spell with `when = "activate"`, as the first action. Without such an effect it can be equipped to any face-up monster.
+- When there is no monster for it any more, the card goes to the Graveyard and the next actions do not happen.
+
+```lua
+-- When you activate it: pay 800 LP; Special Summon 1 monster from your Graveyard and equip it with this card.
+return Effect.game {
+    when = "activate",
+    cost = { life_points = 800 },
+    actions = {
+        Action.equip_this_card { cards = { controller = "self", zone = "graveyard", choose = 1, type = "monster" } }
+    }
+}
+```
+
 ### `Action.immune`
 
 Cards are unaffected by the effects of some cards.
@@ -1721,7 +1751,7 @@ Action.immune { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `against` | table |  | By which cards. Without it, by all. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
@@ -1776,7 +1806,7 @@ Action.discard { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
@@ -1805,7 +1835,7 @@ Action.place_on_field { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `face` | one of the values | `"down"` | `"up"` is only for Continuous and Field cards. `"up"`, `"down"`. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
@@ -1833,7 +1863,7 @@ Action.attack_again { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |
@@ -1859,7 +1889,7 @@ Action.swap_atk_def { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `lasts` | one of the values |  | Without it, until the end of the turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
@@ -1883,7 +1913,7 @@ Action.move_to_another_zone { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `only_if` | table |  | Only if a card is, or is not, something. |
 | `text` | text |  | The question of the game when `choose_one` offers this action. |

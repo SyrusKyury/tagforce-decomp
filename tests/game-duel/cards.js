@@ -422,6 +422,32 @@ if (process.argv[3] === "7") {                           // several values in on
   })));
   process.exit(0);
 }
+if (process.argv[3] === "8") {                           // Equip Spells (F510): the enum E_* of duel_test.c
+  const lua = process.env.CARDS_AS_LUA === "1", sees = (attribute, race, ...list) => ({ head: [1, 0, race, attribute, 4, 0, 0, 0], list });
+  const to = (side, filter, from = "monster", more = {}) => ({ verb: "attach", side, from: [from], filter, ...more }), worn = (...steps) => prog("equipped", steps);
+  const list = [sees(6, 15), sees(6, 11),
+    spell(2, prog("activate", [to("both", { race: "warrior" })]), worn({ verb: "atk", n: 700 }), prog("to_graveyard", [{ verb: "damage", n: 500 }])),
+    spell(2, prog("activate", [to("self", {}, "graveyard"), { verb: "draw", n: 1 }], { cost: { kind: "life", n: 800 } }), prog("destroyed", [{ verb: "destroy", pick: "equipped" }])),
+    spell(2, prog("activate", [to("opponent")]), worn({ verb: "control" }), prog("standby", [{ verb: "gain_lp", side: "opponent", n: 1000 }], { turn: "opponent" })),
+    spell(2, prog("equipped_attacks", [{ verb: "gain_lp", n: 300 }]), prog("equipped_battle_damage", [{ verb: "gain_lp", n: 100 }]), prog("equipped_destroys", [{ verb: "gain_lp", n: 1000 }, { verb: "banish", pick: "culprit" }], { which: { race: "beast" } })),
+    spell(2, prog("activate", [to("self"), { verb: "draw", n: 1 }], { cost: { kind: "discard", n: 1 }, if: { kind: "life", side: "self", cmp: "at_most", n: 3000 } }),
+      prog("end_phase", [{ verb: "atk", n: -200, pick: "equipped", until: "field" }]), prog("ignition", [{ verb: "to_hand", pick: "equipped" }])),
+    spell(2, prog("activate", [to("self")]), prog("leaves_field", [{ verb: "gain_lp", n: 1000, only: { card: "each", filter: { race: "warrior" } } }, { verb: "gain_lp", n: 300 }]), prog("to_graveyard", [{ verb: "to_deck", pick: "self", place: "top" }])),
+    spell(2, worn({ verb: "atk", n: 100 })),
+    monster(1, 0, 4, prog("ignition", [{ verb: "destroy", side: "both", from: ["spell_trap"], pick: "all" }])),
+    spell(2, worn({ verb: "atk", n: 100 }), prog("from_graveyard", [{ verb: "to_hand", pick: "self" }], { cost: { kind: "banish_grave", n: 2, filter: { race: "warrior" } } })),
+    spell(2, prog("activate", [to("both")]), prog("equipped_battle_damage", [{ verb: "destroy", pick: "self" }]), prog("standby", [{ verb: "position", pick: "equipped" }], { if: { kind: "card", card: "each", filter: { race: "warrior" } } })),
+  ];
+  fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, list: recipes }, slot) => {
+    const kind = { type: ["", "monster", "spell"][head[0]], subtype: head[1] === 2 ? "equip" : "normal", abilities: ["effect"] };
+    const write = (r) => (lua ? W.build(W.normalizeProgram(kind, W.upgrade(kind, r))).replace(/^.*\n/, "") : W.build(W.normalizeProgram(kind, r)));
+    const card = { ...cards[0].card, id: "e." + slot, head, scripts: recipes.map((r, i) => ["effect-" + "abcd"[i] + ".lua", new TextEncoder().encode(write(r))]) };
+    const why = [GC.refusal(card, new Set()), ...GC.effects(card).problems].filter(Boolean);
+    if (why.length) { throw new Error(card.id + ": " + why.join()); }
+    return { ...cards[0], slot, card };
+  })));
+  process.exit(0);
+}
 const LATER = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"only":{'));
 const NEW = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"negate_attack"'));
 const LAST = cards.findIndex((c) => c.card.id === "t.low");

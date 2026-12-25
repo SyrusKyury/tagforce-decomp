@@ -3,6 +3,7 @@
 
 enum { HOST_BY_EFFECT = 1, HOST_BY_COST = 2, HOST_BY_TRIBUTE = 4, HOST_BY_MATERIAL = 8, HOST_BY_COMBAT = 16, HOST_BY_RULE = 32 /* none of these: a player does it, by the rules */ };
 enum { HOST_HOW_NORMAL = 1, HOST_HOW_TRIBUTE = 2, HOST_HOW_FLIP = 4, HOST_HOW_SPECIAL = 8, HOST_HOW_FUSION = 16, HOST_HOW_RITUAL = 32 };
+static void host_post_equips(unsigned int p, int z, int kind, int when, unsigned int ev);
 enum { HOST_EVENT_DRAW = 1, HOST_EVENT_GAIN, HOST_EVENT_DAMAGE };
 
 typedef struct HostCause {
@@ -23,6 +24,29 @@ static HostCause host_turns[HOST_UIDS];                          /* the last tim
 #define HOST_HURTS 16
 static HostCause host_points[HOST_HURTS];                        /* of the last events about the life points or draws of a player */
 static int host_n_points;
+
+/* The monster an Equip Spell was on last. */
+static unsigned short host_worn[HOST_UIDS];
+static void host_wear(int uid, unsigned int at)    /* at: player and zone * 256, 0xFFFF none */
+{
+    if (at != 0xFFFF && (at >> 8 & 0xFF) <= 4 && duel.players[at & 1].field[at >> 8 & 0xFF].card.id != 0) {
+        host_worn[uid & (HOST_UIDS - 1)] = CARD_UID(duel.players[at & 1].field[at >> 8 & 0xFF].card);
+    }
+}
+
+/* The monster this Equip Spell is on, or was on until it left: the game asks whether an effect can happen while the card is still there. */
+static int host_wearer(int uid, HostRef *r)
+{
+    if (host_find_uid(uid, r) && r->zone >= 5 && r->zone <= 9) {
+        unsigned int at = duel_slot_e1854(r->p, r->zone);
+
+        if (at == 0xFFFF) {
+            return 0;
+        }
+        host_wear(uid, at);
+    }
+    return host_worn[uid & (HOST_UIDS - 1)] != 0 && host_find_uid(host_worn[uid & (HOST_UIDS - 1)], r) && r->zone <= 4;
+}
 
 /* The monsters used for a Summon: Tributes, Fusion Materials, what a Summon of its own takes. summon 0: given up, the monster has yet to come. */
 #define HOST_USED_MAX 256
@@ -220,6 +244,7 @@ void host_attack_declared(unsigned int p, int uid)
         host_did_by(HOST_DID_WAS_ATTACKED, 1 - p, CARD_UID(duel.players[(1 - p) & 1].field[duel_atk_tz].card), &c);
         host_tell_one(HOST_MOMENT_ATTACKED, 1 - p, duel_atk_tz, uid | (p & 1) << 9);
     }
+    host_post_equips(p, duel_special.zone[0], HOST_MOMENT_ATTACK, HOST_WHEN_ATTACKS, 1);
     host_tell(HOST_MOMENT_ATTACKER, uid, uid | (p & 1) << 9);
 }
 

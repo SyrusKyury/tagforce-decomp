@@ -35,7 +35,7 @@ for (const kind of kinds) for (const t of W.timings(kind)) for (const verb of W.
     cost: { kind: pick(Object.keys(W.COST_KINDS), n * 3), n: 2, up_to: n % 6 === 1, filter: pick(FILTERS, n + 1) },
     if: pick([null, { kind: "count", side: pick(["self", "opponent", "both"], n), from: ["monster", "extra", "spell_trap"], n: 2, cmp: pick(["at_least", "at_most"], n), filter: pick(FILTERS, n + 2) },
       IFS(n, 3), { kind: "life", side: "both", n: 4000, cmp: "at_most" }, { kind: "counters", n: 3 }, { kind: "card", card: pick(["self", "culprit", "each"], n >> 2), not: n % 3 === 0, filter: pick(FILTERS, n) }], n), limit: pick([undefined, "name", "duel"], n), by: pick([undefined, "battle", "effects"], n), which: pick(FILTERS, n >> 2),
-    do: k ? [step(verb, 0), step(second, 1), step(pick(W.programVerbs(kind, t.key), n), 2)].slice(0, k) : [step(verb, 0)] });
+    do: [...(kind.subtype === "equip" && t.key === "activate" ? [step("attach", 0)] : []), ...(k ? [step(verb, 0), step(second, 1), step(pick(W.programVerbs(kind, t.key), n), 2)].slice(0, k) : [step(verb, 0)])] });
   
   const lua = W.build(program), texts = [];
   if (JSON.stringify(W.parse(lua)) !== JSON.stringify(program)) throw new Error("does not read back: " + lua);

@@ -211,6 +211,9 @@
     "from_graveyard": "Once per turn, in your Main Phase, from your Graveyard",
     "activate": "You activate it: a Spell or Trap",
     "equipped": "To the monster it is equipped to",
+    "equipped_attacks": "When the monster this Equip Spell is on declares an attack",
+    "equipped_battle_damage": "When the monster this Equip Spell is on inflicts battle damage to the opponent",
+    "equipped_destroys": "When the monster this Equip Spell is on destroys a monster by battle",
     "on_attack": "When your opponent attacks",
     "on_summon": "When your opponent Summons",
     "on_activation": "When your opponent activates a card",
@@ -225,7 +228,7 @@
    "items": {
     "this_card": "The card itself",
     "event_card": "The attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it",
-    "equipped_monster": "The monster this Equip Spell is on",
+    "equipped_monster": "The monster this Equip Spell is on, or was on until it left the field",
     "chosen_cards": "The cards the last action before that chose cards has taken"
    }
   },
@@ -235,7 +238,7 @@
     "this_card": "The card itself",
     "chosen_cards": "The cards chosen by an action before",
     "event_card": "The attacking monster, the Summoned one, the other card something happened to; for what happened to this card: the card that did it",
-    "equipped_monster": "The monster this card is equipped to. For `when = \"equipped\"`"
+    "equipped_monster": "The monster this card is equipped to. For `when = \"equipped\"` and the other moments of an Equip Spell on the field"
    }
   },
   "limit": {
@@ -2064,6 +2067,28 @@
     }
    ],
    "rules": ["For a monster with the ability `union` in its `card.toml`, with `when = \"ignition\"`, as the only action.", "While it is equipped its effects with `when = \"equipped\"` work on that monster, and it is destroyed in battle instead of it."]
+  },
+  {
+   "name": "Action.equip_this_card",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "Equips this Equip Spell to a monster of the field, or to one it Special Summons from the Graveyard.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "required": true, "text": "Which monster: a table with the fields of [cards](#cards). `zone` is `monster` or `graveyard`."},
+    {"name": "position", "type": "choice", "text": "How the monster of the Graveyard comes. Without it the player chooses.", "values": "summon_position"},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "spell equip",
+     "lua": "-- When you activate it: pay 800 LP; Special Summon 1 monster from your Graveyard and equip it with this card.\nreturn Effect.game {\n    when = \"activate\",\n    cost = { life_points = 800 },\n    actions = {\n        Action.equip_this_card { cards = { controller = \"self\", zone = \"graveyard\", choose = 1, type = \"monster\" } }\n    }\n}"
+    }
+   ],
+   "rules": ["For an Equip Spell with `when = \"activate\"`, as the first action. Without such an effect it can be equipped to any face-up monster.", "When there is no monster for it any more, the card goes to the Graveyard and the next actions do not happen."]
   },
   {
    "name": "Action.immune",

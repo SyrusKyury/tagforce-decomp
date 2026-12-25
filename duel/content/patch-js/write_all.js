@@ -81,7 +81,7 @@ for (const kind of kinds) {
       for (const card of w.ofCards(kind, t.key, verb, true)) {
         for (const stat of w.statsFor(t.key)) {
           const passive = t.key === "always" || t.key === "equipped", last = { verb, mode: "set", of: { card, stat }, n: asked % 3 ? 100 : 50, pick: passive ? undefined : "chosen" };
-          const program = w.normalizeProgram(kind, { program: 1, timing: t.key, do: passive ? [last] : [{ verb: "choose", no_target: asked % 2 === 0 }, last] }), step = program.do[passive ? 0 : 1];
+          const program = w.normalizeProgram(kind, { program: 1, timing: t.key, do: passive ? [last] : [{ verb: "choose", no_target: asked % 2 === 0 }, last] }), step = program.do[program.do.length - 1];      // an Equip Spell says first who can have it
           if (!step.of || step.of.card !== card || (step.of.stat && step.of.stat !== stat)) { throw new Error("not kept: " + JSON.stringify(program)); }
           const lua = w.build(program), id = "all.o" + String(n).padStart(4, "0"), dir = path.join(process.argv[2], id.slice(4));
           if (JSON.stringify(w.parse(lua)) !== JSON.stringify(program)) { throw new Error("does not read back: " + lua); }
