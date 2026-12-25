@@ -86,6 +86,8 @@ There is no new error: every number of the option is valid.
 | S03 | The three screens: from the left end to the right and back, names, reading and writing the option | *Extreme* on the left; the number and the place mixed up |
 | S04 | A move of a card at each speed ends in its place with whole numbers | a time of 0 |
 
+Two tests of the mouse change with the option: one reads the value inside the options of a duel, one compares that screen with the game before the mouse. They must keep checking every other row as before.
+
 Existing suites that must pass: `tests/game-duel`, `tests/game-cards`, `tests/pointer`, `python3 tools/port_guard.py`.
 
 **With the game (W02-A):** the same duel at the highest speed and with *Extreme*: time, effects of a Fusion, of a coin and of damage; the choice in the three screens; saving and loading.
