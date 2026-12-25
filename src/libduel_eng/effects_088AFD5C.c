@@ -35,7 +35,15 @@ void duel_088AFD5C(unsigned short kind, unsigned int ev)
     if (duel_w_08914924 != 0) {
         return;
     }
+#ifndef __MWERKS__
+    if (kind >= HOST_MOMENT_GONE && duel_chain.n_kinds >= 0x20) {
+        return; /* never in the place of a moment of the game */
+    }
+    /* a moment of the player's own cards does not replace the one that waits, nor the other way round */
+    if (duel_w_08914918 != 0 || (duel_w_089149D4 != 0 && duel_chain.n_kinds != 0 && (kind >= HOST_MOMENT_GONE || duel_chain.kinds[duel_chain.n_kinds - 1] >= HOST_MOMENT_GONE))) {
+#else
     if (duel_w_08914918 != 0) {
+#endif
         n = duel_chain.n_kinds + 1;
         if (n > 0x20) {
             n = 0x20;
@@ -92,6 +100,9 @@ int duel_088AFF8C(unsigned int p, int id)
         if (duel_chain.kinds[i] >= HOST_MOMENT_NORMAL_SUMMON && duel_chain.kinds[i] <= HOST_MOMENT_SPECIAL_SUMMON &&
             host_card_when(id, HOST_MOMENT_ACTIVATED, HOST_WHEN_THEY_SUMMON)) {
             return 1; /* a Trap of the player waits for this */
+        }
+        if (host_card_answers(id, duel_chain.kinds[i])) {
+            return 1;
         }
 #endif
         switch (duel_chain.kinds[i]) {
@@ -275,7 +286,7 @@ int duel_088AFF8C(unsigned int p, int id);
 int duel_088B0504(DuelAct *a, int id)
 {
 #ifndef __MWERKS__
-    if (host_card_when(id, HOST_MOMENT_ACTIVATED, HOST_WHEN_THEY_ACTIVATE)) {
+    if (host_answers_now(id, 0, a)) {
         return 1; /* a Trap of the player waits for this */
     }
 #endif

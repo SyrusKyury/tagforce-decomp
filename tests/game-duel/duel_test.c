@@ -4590,6 +4590,261 @@ static void battles(void)
     end();
 }
 
+void duel_088AFD5C(unsigned short kind, unsigned int ev);
+/* ---- F512: answers. A file of their own (cards.js FILE a) */
+enum { R_DARK, R_LIGHT, R_JUDGE, R_SHY, R_SHIELD, R_HERALD, R_AVENGE, R_BOOK, R_STOP, R_GREED, R_PIT, R_MINE, R_NOTRAPS, R_NOSPELLS, R_AIM, R_BURN, R_GRUDGE, R_SAP, R_FREE, R_DRAW, R_BLAST, R_CHEER, R_WIND,
+       R_WAVE, R_HEAL, R_TOMB, R_LOST, R_EXILE };
+/* a Set card of p, from an earlier turn; the person answers with it */
+static void set_by(int p, int z, int k) { on_field(p, z, s_card(k)); duel.players[p].field[z].faceup = 0; if (p == 0) respond = z; }
+static int in_turn_of(int p) { duel.turn_player = p; return p; }
+static void begin_answers(const char *name) { begin(name); choice = -1; }
+static void answers(void)
+{
+    int z;
+
+    begin_answers("a monster negates a Spell of the opponent, as often as it wants");
+    on_field(0, 1, s_card(R_JUDGE));
+    in_turn_of(1);
+    respond = 1;
+    z = play(1, s_card(R_BURN));
+    check("answered", responded, 1);
+    check("no damage", LP(0), 8000);
+    check("the Spell is gone", FIELD(1, z), 0);
+    respond = 1;
+    play(1, s_card(R_BURN));
+    check("again", responded, 2);
+    check("no damage", LP(0), 8000);
+    check("it stays", FIELD(0, 1), s_card(R_JUDGE));
+    end();
+    begin_answers("not a Trap, and not one of its player");
+    on_field(0, 1, s_card(R_JUDGE));
+    respond = 1;
+    play(0, s_card(R_BURN));
+    check("the own one", LP(1), 7500);
+    in_turn_of(1);
+    respond = 1;
+    play(1, s_card(R_FREE));
+    check("a Trap", LP(0), 7500);
+    check("never answered", responded, 0);
+    end();
+    begin_answers("the computer negates too");
+    on_field(1, 1, s_card(R_JUDGE));
+    play(0, s_card(R_BURN));
+    check("no damage", LP(1), 8000);
+    end();
+    begin_answers("the computer does not negate its own");
+    on_field(1, 1, s_card(R_JUDGE));
+    in_turn_of(1);
+    play(1, s_card(R_BURN));
+    check("damage", LP(0), 7500);
+    end();
+
+    begin_answers("only what targets this card");
+    on_field(0, 1, s_card(R_SHY)); on_field(0, 2, s_card(R_DARK));
+    in_turn_of(1);
+    respond = 1;
+    play(1, s_card(R_BURN));
+    check("not what has no target", LP(0), 7500);
+    check("not answered", responded, 0);
+    memset(&duel.players[0].field[2], 0, sizeof duel.players[0].field[2]);
+    respond = 1;
+    play(1, s_card(R_AIM));
+    check("answered", responded, 1);
+    check("it stays", FIELD(0, 1), s_card(R_SHY));
+    check("the cost", LP(0), 7000);
+    end();
+    begin_answers("the computer: not what targets another card");
+    on_field(1, 1, s_card(R_SHY)); on_field(1, 2, s_card(R_LIGHT));
+    choice = 16 + 2;
+    play(0, s_card(R_AIM));
+    check("the other one", FIELD(1, 2), 0);
+    check("no cost", LP(1), 8000);
+    choice = 16 + 1;
+    play(0, s_card(R_AIM));
+    check("this card", FIELD(1, 1), s_card(R_SHY));
+    end();
+    begin_answers("a Counter Trap: what targets a Dragon of yours");
+    set_by(0, 6, R_SHIELD);
+    on_field(0, 2, s_card(R_DARK));
+    in_turn_of(1);
+    play(1, s_card(R_AIM));
+    check("answered", responded, 1);
+    check("it stays", FIELD(0, 2), s_card(R_DARK));
+    end();
+    begin_answers("not one of another type");
+    set_by(0, 6, R_SHIELD);
+    on_field(0, 2, s_card(R_LIGHT));
+    in_turn_of(1);
+    play(1, s_card(R_AIM));
+    check("not answered", responded, 0);
+    check("destroyed", FIELD(0, 2), 0);
+    end();
+    begin_answers("from the hand, and it is discarded");
+    in_hand(0, s_card(R_HERALD));
+    in_turn_of(1);
+    respond = 0xB;
+    play(1, s_card(R_BURN));
+    check("answered", responded, 1);
+    check("no damage", LP(0), 8000);
+    check("the Graveyard", duel.players[0].n_grave, 1);
+    end();
+    begin_answers("a Trap for the own activations");
+    set_by(0, 6, R_CHEER);
+    play(0, s_card(R_BURN));
+    check("answered", LP(0), 8250);
+    check("both happen", LP(1), 7500);
+    end();
+
+    begin_answers("a Trap when a monster is destroyed by battle: another one comes");
+    duel.players[0].zone_d[3] = give(0, s_card(R_DARK));
+    set_by(0, 6, R_AVENGE);
+    in_turn_of(1);
+    on_field(1, 1, s_card(R_LIGHT)); on_field(0, 2, s_card(R_DARK));
+    battle(1, 1, 2);
+    check("answered", responded, 1);
+    check("it is there", monsters(0), 1);
+    check("the Trap is gone", FIELD(0, 6), 0);
+    end();
+    begin_answers("not when an effect destroys it, nor a monster of the opponent");
+    duel.players[0].zone_d[3] = give(0, s_card(R_DARK));
+    set_by(0, 6, R_AVENGE);
+    in_turn_of(1);
+    on_field(0, 2, s_card(R_DARK));
+    play(1, s_card(R_AIM));
+    in_turn_of(0);
+    on_field(1, 1, s_card(R_DARK)); on_field(0, 2, s_card(R_LIGHT));
+    battle(0, 2, 1);
+    check("not answered", responded, 0);
+    check("it is still Set", FIELD(0, 6), s_card(R_AVENGE));
+    end();
+    begin_answers("the computer has one");
+    set_by(1, 6, R_GRUDGE);
+    on_field(1, 1, s_card(R_DARK));
+    play(0, s_card(R_AIM));
+    check("damage", LP(0), 7400);
+    check("it is gone", FIELD(1, 6), 0);
+    end();
+
+    begin_answers("a Quick-Play Spell when its player takes damage");
+    set_by(0, 6, R_BOOK);
+    in_turn_of(1);
+    play(1, s_card(R_BURN));
+    check("damage by an effect", LP(0), 7900);
+    set_by(0, 7, R_BOOK);
+    on_field(1, 1, s_card(R_DARK));
+    battle(1, 1, -1);
+    check("and in battle", LP(0), 7300);
+    end();
+    begin_answers("the moment is put beside the one of the game");
+    set_by(0, 6, R_BOOK);
+    respond = -1;
+    duel_088AFD5C(0x10, 0);
+    host_window(HOST_MOMENT_PLAYER, 3);
+    check("two of them", duel_chain.n_kinds, 2);
+    check("the one of the game first", duel_chain.kinds[0], 0x10);
+    end();
+    begin_answers("not when the other one does");
+    set_by(0, 6, R_BOOK);
+    play(0, s_card(R_BURN));
+    check("not answered", responded, 0);
+    end();
+    begin_answers("a Quick-Play Spell answers an attack");
+    set_by(0, 6, R_STOP);
+    in_turn_of(1);
+    on_field(1, 1, s_card(R_DARK));
+    battle(1, 1, -1);
+    check("no damage", LP(0), 8000);
+    end();
+
+    begin_answers("when the opponent draws by an effect");
+    set_by(0, 6, R_GREED);
+    in_turn_of(1);
+    play(1, s_card(R_DRAW));
+    check("damage", LP(1), 7700);
+    end();
+    begin_answers("not the own draw");
+    set_by(0, 6, R_GREED);
+    play(0, s_card(R_DRAW));
+    check("not answered", responded, 0);
+    end();
+    begin_answers("when a player gains life points");
+    set_by(0, 6, R_SAP);
+    in_turn_of(1);
+    play(1, s_card(R_HEAL));
+    check("damage", LP(1), 8000 + 100 - 200);
+    end();
+    begin_answers("when a monster returns to the hand");
+    set_by(0, 6, R_WAVE);
+    on_field(0, 1, s_card(R_DARK));
+    in_turn_of(1);
+    play(1, s_card(R_WIND));
+    check("damage", LP(1), 7200);
+    end();
+    begin_answers("when a monster goes to the Graveyard, and when a card is banished");
+    set_by(0, 6, R_TOMB);
+    on_field(1, 1, s_card(R_DARK));
+    play(0, s_card(R_AIM));
+    check("a monster", LP(1), 8000 - 700);
+    set_by(0, 7, R_LOST);
+    on_field(1, 1, s_card(R_DARK));
+    play(0, s_card(R_EXILE));
+    check("a banished one", LP(1), 8000 - 700 - 900);
+    end();
+
+    begin_answers("a Trap for the Summons of both players");
+    set_by(0, 6, R_PIT);
+    summon(0, 1, s_card(R_DARK));
+    check("the own monster", FIELD(0, 1), 0);
+    set_by(0, 6, R_PIT);
+    in_turn_of(1);
+    summon(1, 1, s_card(R_DARK));
+    check("the opponent's", FIELD(1, 1), 0);
+    end();
+    begin_answers("the computer does not use it on itself");
+    set_by(1, 6, R_PIT);
+    in_turn_of(1);
+    summon(1, 1, s_card(R_DARK));
+    check("it stays", FIELD(1, 1), s_card(R_DARK));
+    in_turn_of(0);
+    summon(0, 1, s_card(R_DARK));
+    check("the person's does not", FIELD(0, 1), 0);
+    end();
+
+    begin_answers("a Set card that is destroyed");
+    set_by(0, 6, R_MINE);
+    respond = -1;
+    in_turn_of(1);
+    play(1, s_card(R_BLAST));
+    check("gone", FIELD(0, 6), 0);
+    check("damage", LP(1), 7000);
+    end();
+    begin_answers("not when it was face-up");
+    on_field(0, 6, s_card(R_MINE));
+    in_turn_of(1);
+    play(1, s_card(R_BLAST));
+    check("gone", FIELD(0, 6), 0);
+    check("nothing", LP(1), 8000);
+    end();
+
+    begin_answers("no Traps, but Spells");
+    on_field(0, 1, s_card(R_NOTRAPS));
+    set_by(0, 6, R_FREE);
+    check("the Trap", duel_0886AF00(0, 6, s_card(R_FREE)), 0);
+    set_by(0, 7, R_BURN);
+    check("a Set Spell", duel_0886AF00(0, 7, s_card(R_BURN)) != 0, 1);
+    respond = -1;
+    play(0, s_card(R_BURN));
+    check("the Spell", LP(1), 7500);
+    end();
+    begin_answers("no Spells, but Traps");
+    on_field(0, 1, s_card(R_NOSPELLS));
+    set_by(0, 6, R_FREE);
+    set_by(0, 7, R_BURN);
+    check("the Trap", duel_0886AF00(0, 6, s_card(R_FREE)) != 0, 1);
+    check("the Spell", duel_0886AF00(0, 7, s_card(R_BURN)), 0);
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -4599,7 +4854,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9 */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

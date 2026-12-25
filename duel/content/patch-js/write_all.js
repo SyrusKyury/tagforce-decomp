@@ -9,7 +9,7 @@ const kinds = [{ type: "monster" }, { type: "monster", token: true }, { type: "m
 let n = 0;
 // each moment of other cards is tried with everything, but one of sixteen becomes a card: a folder holds 10000
 let watched = 0, tried = 0;
-const enough = (t) => w.WATCHES.includes(t.key) && watched++ % 16 !== 0;
+const enough = (t) => (w.WATCHES.includes(t.key) || w.ANSWERS[t.key]) && watched++ % 16 !== 0;
 // what a Union has more than another monster; the rest was written for that one
 const again = (kind, t) => (kind.abilities || []).includes("union") && t.key !== "ignition" && t.key !== "equipped";
 for (const kind of kinds) {
@@ -60,7 +60,7 @@ for (const kind of kinds) {
         if (JSON.stringify(w.parse(lua)) !== JSON.stringify(program)) { throw new Error("does not read back: " + lua); }
         const short = w.compact(kind, program);
         if (JSON.stringify(w.normalizeProgram(kind, short.program ? short : w.upgrade(kind, short))) !== JSON.stringify(program)) { throw new Error("the short form says something else: " + lua); }
-        if (enough(t) || tried++ % 5 > 2) { continue; }
+        if (enough(t) || tried++ % 5 > 1) { continue; }
         const card = Object.assign({ id: "all.p" + String(n).padStart(4, "0"), name: "Program " + n }, kind,
           kind.type === "monster" ? { race: "dragon", attribute: "light", level: 4, atk: 1000, def: 1000, abilities: kind.abilities || ["effect"] } : {});
         const dir = path.join(process.argv[2], card.id.slice(4));

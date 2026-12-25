@@ -549,6 +549,21 @@ def editor(page, tmp):
     click("#e-cancel")
 
     click("#new")
+    fill("e-name", "Custode")
+    click("#e-add")
+    for name, value in (("timing", "quick_activation"), ("turn", "both"), ("which.card", "spell"), ("aims", "yours"), ("aims.filter.race.dragon", "true"), ("do.0.verb", "negate")):
+        set_part(name, value)
+    page.expect("answers: icons", ev(no_icon) == "", ev(no_icon))
+    page.expect("a monster that negates", preview("Ready") and "when a player activates a Spell that targets a Dragon card you control: negate that activation" in sentence(), sentence() + page.text("#e-preview"))
+    page.shot("editor-answer.png", 1280, 3000)
+    set_part("aims", "this")
+    page.expect("only what targets this card", preview("Ready") and "that targets this card" in sentence() and not ev("!!document.querySelector('[data-part^=\"aims.filter\"]')"), sentence())
+    for name, value in (("timing", "always"), ("do.0.verb", "forbid"), ("do.0.side", "both")):
+        set_part(name, value)
+    click("#e-cancel")
+    click("#e-cancel")
+
+    click("#new")
     fill("e-name", "Colosso")
     fill("e-level", "7")
     page.expect("the Tributes of a Normal Summon are explained", "with 2 Tributes (level 7)" in page.text("#e-summon-help"), page.text("#e-summon-help"))

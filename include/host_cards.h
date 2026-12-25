@@ -168,7 +168,7 @@ enum { HOST_STEP_IF_DID = 1 /* only when the action before did something */, HOS
 enum { HOST_FORBID_ATTACK, HOST_FORBID_BATTLE_PHASE, HOST_FORBID_SPELL_TRAP, HOST_FORBID_SPECIAL_SUMMON, HOST_FORBID_NORMAL_SUMMON,
        HOST_FORBID_DRAW /* his next Draw Phase */, HOST_FORBID_BATTLE_DAMAGE /* he takes none */,
        HOST_FORBID_MONSTERS /* to activate their effects */, HOST_FORBID_TURN /* he skips his next one */,
-       HOST_FORBID_STANDBY, HOST_FORBID_MAIN_1, HOST_FORBID_MAIN_2, HOST_FORBIDS };
+       HOST_FORBID_STANDBY, HOST_FORBID_MAIN_1, HOST_FORBID_MAIN_2, HOST_FORBID_SPELLS, HOST_FORBID_TRAPS /* one of the two of _SPELL_TRAP */, HOST_FORBIDS };
 
 /* ATK or DEF until the end of the turn is an entry of kind 2 on the zone, with the number of the card and this word: points, bit 15 for DEF,
    bit 14 when they are taken away. */
@@ -185,6 +185,8 @@ int host_slot_change(unsigned int p, int z, int kind, int none);
 int host_slot_level(unsigned int p, int z, int level);
 /* An effect forbids player p something (HOST_FORBID_*). */
 int host_forbidden(unsigned int p, int what);
+/* Player p cannot activate Spell or Trap id. */
+int host_forbids_card(unsigned int p, int id);
 /* Something happened on the field: the effects of the cards of the player that wait for it. ev: the event word of the game. */
 void host_watch(int kind, unsigned int ev);
 /* Player p has a Set card that negates Summons. */
@@ -285,6 +287,23 @@ int host_card_when(int id, int moment, int when);
 int host_card_counters(int id);
 /* One that the player can use while the card is in the hand (HOST_PROGRAM_HAND) or the Graveyard (HOST_PROGRAM_GRAVE), byte 1 of a program. */
 #define HOST_PROGRAM_HAND 16
+/* Byte 1 of a program: a Trap or Quick-Play Spell that is activated when what byte 0 says happens to another card or to a player. */
+#define HOST_PROGRAM_ANSWER 64
+/* Byte 15 of an effect by hand for both players' turns: what it answers (HOST_WHEN_THEY_*). In answers to an attack, a Summon or an activation byte 60
+   is whose: 0 the opponent's, 1 of the player of the card, 2 both. For an activation byte 93: only one that targets HOST_AIMS_*, with the filter at 116.
+   Byte 94, for HOST_WHEN_DESTROYED: 1 it was Set. */
+#define HOST_PROGRAM_WHOSE 60
+#define HOST_PROGRAM_AIMS 93
+#define HOST_PROGRAM_WAS_SET 94
+enum { HOST_AIMS_ANY, HOST_AIMS_SELF /* this card */, HOST_AIMS_YOURS /* a card of its player on the field */, HOST_AIMS_CARD, HOST_AIMS_LAST = HOST_AIMS_CARD };
+/* Card id has an effect that only answers something: an attack, a Summon, an activation, or what byte 0 says. */
+int host_card_waits(int id);
+/* Card id is a Trap or Quick-Play Spell that waits for a moment of this kind (HOST_MOMENT_GONE, HOST_MOMENT_PLAYER). */
+int host_card_answers(int id, int kind);
+/* The same moment opens a window for both players, when a card of one of them waits for it. */
+void host_window(int kind, unsigned int ev);
+/* Card id answers the link b of a chain with an effect that waits for activations, or the moment `kind`: also in the damage step. */
+int host_answers_now(int id, int kind, const void *b);
 /* The same bits for an effect that waits there for something to happen. */
 #define HOST_PROGRAM_GRAVE 32
 int host_card_from(int id, int place);

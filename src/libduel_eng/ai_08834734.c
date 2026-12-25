@@ -240,7 +240,7 @@ unsigned int duel_08834A84(int id, unsigned int p, int i)
         r &= ~0x88;
     }
 #ifndef __MWERKS__
-    if (!card_is_monster(id) && host_forbidden(p, HOST_FORBID_SPELL_TRAP)) {
+    if (host_forbids_card(p, id)) {
         r &= ~8;
     }
 #endif
@@ -399,7 +399,7 @@ unsigned int duel_08835274(int id, unsigned int p, int z)
         r &= ~8;
     }
 #ifndef __MWERKS__
-    if (!card_is_monster(id) && host_forbidden(p, HOST_FORBID_SPELL_TRAP)) {
+    if (host_forbids_card(p, id)) {
         r &= ~8;
     }
 #endif

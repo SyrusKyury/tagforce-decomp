@@ -475,6 +475,35 @@ if (process.argv[3] === "9") {                           // battles (F511): the 
   })));
   process.exit(0);
 }
+if (process.argv[3] === "a") {                           // answers (F512): the enum R_* of duel_test.c
+  const lua = process.env.CARDS_AS_LUA === "1", sees = (attribute, race, atk, ...list) => ({ head: [1, 0, race, attribute, 4, 0, 0, 0], atk, list }), no = [{ verb: "negate" }], hurts = (n) => [{ verb: "damage", side: "opponent", n }];
+  const list = [sees(2, 1, 1000), sees(1, 3, 1500),
+    sees(6, 11, 1000, prog("quick_activation", no, { which: { card: "spell" } })),
+    sees(6, 11, 1000, prog("quick_activation", no, { aims: { card: "this" }, cost: { kind: "life", n: 500 } })),
+    trap(6, prog("on_activation", no, { aims: { card: "yours", filter: { race: "dragon" } } })),
+    sees(6, 11, 1000, prog("from_hand_activation", no, { which: { card: "spell" }, cost: { kind: "tribute_self" } })),
+    trap(0, prog("on_destroyed", [{ verb: "summon", side: "self", from: ["deck"], filter: { attribute: "dark" } }], { which: { card: "monster" }, cause: { why: ["battle"] } })),
+    spell(4, prog("on_damage", [{ verb: "gain_lp", n: 400 }])), spell(4, prog("on_attack", [{ verb: "negate_attack" }])),
+    trap(0, prog("on_draw", hurts(300), { turn: "opponent", cause: { why: ["effect"] } })),
+    trap(0, prog("on_summon", [{ verb: "destroy", pick: "culprit" }], { turn: "both" })), trap(0, prog("set_destroyed", hurts(1000))),
+    sees(6, 11, 1000, prog("always", [{ verb: "forbid", side: "both", forbid: ["traps"] }])), sees(6, 11, 1000, prog("always", [{ verb: "forbid", side: "both", forbid: ["spells"] }])),
+    spell(0, prog("activate", [{ verb: "destroy", side: "opponent", from: ["monster"], pick: "choose" }])), spell(0, prog("activate", hurts(500))),
+    trap(0, prog("on_destroyed", hurts(600), { turn: "both", which: { card: "monster" } })), trap(0, prog("on_gain_lp", hurts(200), { turn: "both" })),
+    trap(0, prog("activate", hurts(500))), spell(0, prog("activate", [{ verb: "draw", side: "self", n: 1 }])), spell(0, prog("activate", [{ verb: "destroy", side: "opponent", from: ["spell_trap"], pick: "choose" }])),
+    trap(0, prog("on_activation", [{ verb: "gain_lp", n: 250 }], { turn: "self" })), spell(0, prog("activate", [{ verb: "to_hand", side: "both", from: ["monster"], pick: "all" }])),
+    trap(0, prog("on_returned_to_hand", hurts(800), { turn: "self", which: { card: "monster" } })), spell(0, prog("activate", [{ verb: "gain_lp", n: 100 }])),
+    trap(0, prog("on_sent_to_graveyard", hurts(700), { turn: "opponent", which: { card: "monster" } })), trap(0, prog("on_banished", hurts(900), { turn: "opponent" })), spell(0, prog("activate", [{ verb: "banish", side: "opponent", from: ["monster"], pick: "choose" }])),
+  ];
+  fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, atk = 0, list: recipes }, slot) => {
+    const kind = { type: ["", "monster", "spell", "trap"][head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]], abilities: ["effect"] };
+    const write = (r) => { const p = W.normalizeProgram(kind, r); return lua ? W.build(p).replace(/^.*\n/, "") : W.build(p); };
+    const card = { ...cards[0].card, id: "r." + slot, head, atk, def: head[0] === 1 ? 1000 : 0, scripts: recipes.map((r, i) => ["effect-" + "abcd"[i] + ".lua", new TextEncoder().encode(write(r))]) };
+    const why = [GC.refusal(card, new Set()), ...GC.effects(card).problems].filter(Boolean);
+    if (why.length) { throw new Error(card.id + ": " + why.join()); }
+    return { ...cards[0], slot, card };
+  })));
+  process.exit(0);
+}
 const LATER = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"only":{'));
 const NEW = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"negate_attack"'));
 const LAST = cards.findIndex((c) => c.card.id === "t.low");

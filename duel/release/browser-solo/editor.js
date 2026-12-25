@@ -392,10 +392,10 @@ const TFEditor = (() => {
   }
 
   // ---- the moments, by what they are about
-  const TIMING_GROUPS = [["You activate it", "ignition quick from_hand from_hand_quick from_graveyard activate ritual"], ["As long as it is there", "always equipped"], ["It is Summoned or goes somewhere", "normal_summon summon flipped to_graveyard leaves_field banished discarded milled drawn added_to_hand returned_to_deck"],
-    ["Something is done to it", "destroyed destroyed_battle destroyed_effect would_be_destroyed targeted negated control_changed position_changed"], ["In battle", "attacks attacked battles battled battle_damage destroys equipped_attacks equipped_battled equipped_battle_damage equipped_destroys"],
-    ["Other cards", "on_attack on_summon on_summon_try on_activation any_summon spell another_destroyed another_sent_to_graveyard another_banished another_returned_to_hand another_returned_to_deck another_attacks other_destroyed"],
-    ["Players and phases", "player_draws player_gains_lp player_damaged standby end_phase"]].map(([name, keys]) => [name, keys.split(" ")]);
+  const TIMING_GROUPS = [["You activate it", "ignition quick quick_activation from_hand from_hand_quick from_hand_activation from_graveyard activate ritual"], ["As long as it is there", "always equipped"], ["It is Summoned or goes somewhere", "normal_summon summon flipped to_graveyard leaves_field banished discarded milled drawn added_to_hand returned_to_deck"],
+    ["Something is done to it", "destroyed destroyed_battle destroyed_effect set_destroyed would_be_destroyed targeted negated control_changed position_changed"], ["In battle", "attacks attacked battles battled battle_damage destroys equipped_attacks equipped_battled equipped_battle_damage equipped_destroys"],
+    ["Other cards", "on_attack on_summon on_summon_try on_activation on_destroyed on_sent_to_graveyard on_banished on_returned_to_hand any_summon spell another_destroyed another_sent_to_graveyard another_banished another_returned_to_hand another_returned_to_deck another_attacks other_destroyed"],
+    ["Players and phases", "on_draw on_gain_lp on_damage player_draws player_gains_lp player_damaged standby end_phase"]].map(([name, keys]) => [name, keys.split(" ")]);
   const TIMINGS_OF = (c) => { const all = TFWriter.timings(c); return TIMING_GROUPS.flatMap(([name, keys]) => keys.map((k) => all.find((t) => t.key === k)).filter(Boolean).map((t) => [t.key, t.label, name])); };
 
   // ---- one effect: when, a condition, a cost and up to five actions, with the same card filter everywhere (TFWriter.normalizeProgram)
@@ -775,12 +775,16 @@ const TFEditor = (() => {
     const when_ = control(s, "When", "timing", TIMINGS_OF(card), program.timing, (timing) => put({ timing, ...equipping(timing) })), turns = TFWriter.TURNS[program.timing], whens = make("div", { className: "line" }, when_);
     if (program.timing === "would_be_destroyed" || program.timing === "other_destroyed") { whens.append(control(s, "How", "by", [["", "In battle or by an effect"], ...Object.entries(TFWriter.INSTEAD_BY)], program.by, (by) => put({ by }))); }
     if (turns) { whens.append(control(s, "Whose", "turn", [["", turns[0]], ["opponent", turns[1]], ["both", turns[2]]], program.turn, (turn) => put({ turn }))); }
+    if (TFWriter.DOES.includes(program.timing)) { whens.append(control(s, "Who does it", "turn", Object.entries(TFWriter.DOERS), program.turn, (turn) => put({ turn }))); }
+    const aims = TFWriter.aimsOf(card, program.timing);
+    if (aims.length) { whens.append(control(s, "What it targets", "aims", [["", "Anything, or nothing"], ...aims.map((k) => [k, TFWriter.AIMS[k]])], program.aims && program.aims.card, (k) => put({ aims: k ? { ...program.aims, card: k } : undefined }))); }
     if (TFWriter.ROLE_TIMINGS.includes(program.timing)) { whens.append(control(s, "Its part", "role", [["", "It attacks or is attacked"], ...Object.entries(TFWriter.ROLES).filter(([k]) => k !== "direct")], program.role, (role) => put({ role }))); }
     const places = TFWriter.waitsIn(card, program.timing);
     if (places.length) { whens.append(control(s, "Where this card waits for it", "waits", [["", "On the field"], ...places.map((k) => [k, k === "hand" ? "In the hand" : "In the Graveyard"])], program.waits, (waits) => put({ waits }))); }
     out.push(whens);
     const about_ = TFWriter.WHICH[program.timing], cause = TFWriter.causeOf(program.timing);
     if (about_ !== undefined) { out.push(filterBox(s, "which", about_ ? "Which monster" : "Which card", program.which, about_, (which) => put({ which }), ["self"])); }
+    if (program.aims && program.aims.card !== "this") { out.push(filterBox(s, "aims.filter", "Which card it targets", program.aims.filter, "", (filter) => put({ aims: { ...program.aims, filter } }), ["self"])); }
     if (cause) { out.push(causeBox(s, "cause", program.cause, cause, program.timing, (c) => put({ cause: c }))); }
 
     const ifs = TFWriter.ifsOf(program), costs = passive ? [] : TFWriter.costsOf(program), chance = program.chance, adds = [], only = program.do[0].verb === "nothing", attached = program.do[0].verb === "attach";

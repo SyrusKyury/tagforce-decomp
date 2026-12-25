@@ -2027,6 +2027,87 @@ static int host_is_token(int id)
     return card_is_attribute9(id) != 0;
 }
 
+/* What happens to other cards is one kind of moment, what happens to a player another one. */
+static int host_waits_for(int when, int kind)
+{
+    return kind == (when >= HOST_WHEN_PLAYER_DRAWS && when <= HOST_WHEN_PLAYER_DAMAGED ? HOST_MOMENT_PLAYER : HOST_MOMENT_GONE);
+}
+
+int host_answers_now(int id, int kind, const void *b)
+{
+    const unsigned char *g;
+    int n;
+
+    if (b == 0) {
+        return host_card_answers(id, kind);
+    }
+    for (n = 0; (g = host_card_program_nth(id, HOST_MOMENT_MANUAL, n)) != 0; n++) {
+        if (g[15] == HOST_WHEN_THEY_ACTIVATE) {
+            return 1;
+        }
+    }
+    return host_card_when(id, HOST_MOMENT_ACTIVATED, HOST_WHEN_THEY_ACTIVATE);
+}
+
+/* A card in the hand or Set waits for this moment. */
+void host_window(int kind, unsigned int ev)
+{
+    int q, i;
+
+    for (q = 0; q < 2; q++) {
+        DuelPlayer *pl = &duel.players[q];
+
+        for (i = 0; i < 10 + (int)pl->n_hand; i++) {
+            int id = i < 10 ? pl->field[i].card.id : pl->hand[i - 10].id;
+
+            if (id != 0 && (i >= 10 || (i > 4 && pl->field[i].faceup == 0)) && host_card_answers(id, kind)) {
+                duel_088AFD5C(kind, ev);
+                return;
+            }
+        }
+    }
+}
+
+/* It harms the card or the player it is about: the computer does not answer itself with it. */
+static int host_harms(const unsigned char *g)
+{
+    int k, v;
+
+    for (k = 0; k < g[2]; k++) {
+        const unsigned char *s = HOST_STEP(g, k);
+
+        v = s[0];
+        if (v == HOST_VERB_NEGATE || v == HOST_VERB_NEGATE_ATTACK || (s[2] == HOST_PICK_CULPRIT && ((v >= HOST_VERB_DESTROY && v <= HOST_VERB_TO_DECK) || v == HOST_VERB_DISABLE || v == HOST_VERB_FACE_DOWN))) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* The attack, the Summon or the activation b that program g answers has just happened, and it is of the right player. */
+static int host_answer_ok(DuelAct *a, DuelAct *b, unsigned int p, const unsigned char *g, int when)
+{
+    int mine;
+
+    if (when == HOST_WHEN_THEY_ACTIVATE) {
+        if (b == 0) {
+            return 0;
+        }
+        mine = (unsigned int)(b->player ^ b->opp) == p;
+    } else if (when == HOST_WHEN_THEY_ATTACK) {
+        if (a->kind != HOST_MOMENT_ATTACK || a->idx == 0) {
+            return 0;
+        }
+        mine = (unsigned int)duel_special.player[0] == p;
+    } else {
+        if (a->kind < HOST_MOMENT_NORMAL_SUMMON || a->kind > HOST_MOMENT_SPECIAL_SUMMON) {
+            return 0;
+        }
+        mine = a->x.s_player == p;
+    }
+    return (g[HOST_PROGRAM_WHOSE] == 2 || g[HOST_PROGRAM_WHOSE] == mine) && !(mine && duel_player_type[p] == 1 && host_harms(g));
+}
+
 /* a Spell or Trap: what the opponent has just done (b: the link of the chain it answers) is what it waits for; the others: the game's event
    is exactly the one of the effect */
 static int host_effect_moment_ok(DuelAct *a, DuelAct *b, unsigned int p, const unsigned char *g)
@@ -2043,6 +2124,9 @@ static int host_effect_moment_ok(DuelAct *a, DuelAct *b, unsigned int p, const u
     if (g[0] != HOST_WHEN_MANUAL && (g[1] & (HOST_PROGRAM_HAND | HOST_PROGRAM_GRAVE)) != (a->b3_4 != 2 || a->kind < HOST_MOMENT_GONE || a->kind >= HOST_MOMENT_TO_HAND ? 0 : a->zone == 0xB ? HOST_PROGRAM_HAND : HOST_PROGRAM_GRAVE)) {
         return 0;
     }
+    if ((g[1] & HOST_PROGRAM_ANSWER) && !host_waits_for(g[0], a->kind)) {
+        return 0;
+    }
     if (!host_cause_ok(a, b, p, g)) {
         return 0;
     }
@@ -2051,22 +2135,21 @@ static int host_effect_moment_ok(DuelAct *a, DuelAct *b, unsigned int p, const u
         return 0;
     }
     if (g[0] == HOST_WHEN_MANUAL && g[15] != 0) {
-        return g[15] == HOST_WHEN_THEY_ATTACK ? a->kind == HOST_MOMENT_ATTACK && a->idx != 0 && (unsigned int)duel_special.player[0] != p :
-               g[15] == HOST_WHEN_THEY_SUMMON ? a->kind >= HOST_MOMENT_NORMAL_SUMMON && a->kind <= HOST_MOMENT_SPECIAL_SUMMON && a->x.s_player != p :
-               b != 0 && (unsigned int)(b->player ^ b->opp) != p;
+        return host_answer_ok(a, b, p, g, g[15]) && (g[15] != HOST_WHEN_THEY_ACTIVATE || (host_uid_fits(a, b->uid, g + 66, p) && host_aims_fit(a, b, g, p)));
+    }
+    if (g[1] & HOST_PROGRAM_ANSWER) {              /* host_cause_ok has looked at the rest */
+        return 1;
     }
     switch (g[0]) {
     case HOST_WHEN_BATTLES:
     case HOST_WHEN_BATTLED:
         return g[60] == HOST_ROLE_ANY || g[60] == ((unsigned int)a->idx >> 9 & 3);
     case HOST_WHEN_THEY_ATTACK:
-        return a->kind == HOST_MOMENT_ATTACK && a->idx != 0 && (unsigned int)duel_special.player[0] != p;
     case HOST_WHEN_THEY_SUMMON:
-        return a->kind >= HOST_MOMENT_NORMAL_SUMMON && a->kind <= HOST_MOMENT_SPECIAL_SUMMON && a->x.s_player != p;
+    case HOST_WHEN_THEY_ACTIVATE:
+        return host_answer_ok(a, b, p, g, g[0]);
     case HOST_WHEN_THEY_TRY:
         return b == 0 && a->kind >= HOST_MOMENT_TRY_NORMAL && a->kind <= HOST_MOMENT_TRY_SPECIAL && a->x.s_player != p;
-    case HOST_WHEN_THEY_ACTIVATE:
-        return b != 0 && (unsigned int)(b->player ^ b->opp) != p;
     case HOST_WHEN_STANDBY:
     case HOST_WHEN_END_PHASE:
         return g[60] == HOST_SIDE_BOTH || (turn == p) == (g[60] == HOST_SIDE_SELF);
@@ -2077,7 +2160,7 @@ static int host_effect_moment_ok(DuelAct *a, DuelAct *b, unsigned int p, const u
     case HOST_WHEN_DESTROYED:
     case HOST_WHEN_DESTROYED_BATTLE:
     case HOST_WHEN_DESTROYED_EFFECT:
-        return a->x.s_b15;
+        return a->x.s_b15 && !(g[HOST_PROGRAM_WAS_SET] && a->x.s_b17);
     case HOST_WHEN_INSTEAD:
         return (g[65] & HOST_BY_OTHER) == (a->idx & HOST_BY_OTHER) && ((g[65] & 3) == HOST_BY_ANY || (g[65] & 3) == (a->idx & 3));
     case HOST_WHEN_LEAVES:                         /* not from the Graveyard or the hand */
@@ -4566,6 +4649,13 @@ int host_forbidden(unsigned int p, int what)
         }
     }
     return 0;
+}
+
+int host_forbids_card(unsigned int p, int id)
+{
+    int type = card_get_type(id);
+
+    return !card_is_monster(id) && (host_forbidden(p, HOST_FORBID_SPELL_TRAP) || (type == 0x16 && host_forbidden(p, HOST_FORBID_SPELLS)) || (type == 0x17 && host_forbidden(p, HOST_FORBID_TRAPS)));
 }
 
 /* ---- what the continuous effects do, for duel_field_stats and host_slot_rule */

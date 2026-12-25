@@ -1,6 +1,9 @@
 // @range 0x08814EC8-0x08815E90
 /* The computer player's choice of a card to activate: the tables of cards with their conditions. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 typedef struct DuelAiCard {            /* 8 */
     unsigned int id;
@@ -93,6 +96,28 @@ int duel_08814EC8(unsigned int p, DuelAiCard *e, DuelAct *b)
     return 0;
 }
 
+#ifndef __MWERKS__
+static int host_yes(DuelAct *a, DuelAct *b) { return a != 0 || b != 0; }
+/* The player's own cards: the game's tables of what the computer answers with do not have them. */
+static int host_computer_answers(unsigned int p, DuelAct *b)
+{
+    DuelPlayer *pl = &duel.players[p & 1];
+    int i;
+
+    for (i = 0; i < 10 + (int)pl->n_hand; i++) {
+        int id = i < 10 ? pl->field[i].card.id : pl->hand[i - 10].id;
+        DuelAiCard card = {0};
+
+        card.id = id;
+        card.cond = (void *)host_yes;
+        if (host_card_waits(id) && duel_08814EC8(p, &card, b) != 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+#endif
+
 int duel_08815288(unsigned int p)
 {
     unsigned int i;
@@ -105,7 +130,14 @@ int duel_08815288(unsigned int p)
             return 1;
         }
     }
+#ifndef __MWERKS__
+    if (duel_08821094(p) == 0) {
+        return host_computer_answers(p, 0);
+    }
+    return 1;
+#else
     return duel_08821094(p) != 0;
+#endif
 }
 
 int duel_0881530C(unsigned int p, DuelAct *b)
@@ -120,6 +152,11 @@ int duel_0881530C(unsigned int p, DuelAct *b)
             return 1;
         }
     }
+#ifndef __MWERKS__
+    if (host_computer_answers(p, b)) {
+        return 1;
+    }
+#endif
     if (!(p != (b->player ^ b->opp) || card_is_monster(b->id) != 0 || b->id == 0x13F9)) {
         return 0;
     }
