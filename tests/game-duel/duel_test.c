@@ -4593,7 +4593,7 @@ static void battles(void)
 void duel_088AFD5C(unsigned short kind, unsigned int ev);
 /* ---- F512: answers. A file of their own (cards.js FILE a) */
 enum { R_DARK, R_LIGHT, R_JUDGE, R_SHY, R_SHIELD, R_HERALD, R_AVENGE, R_BOOK, R_STOP, R_GREED, R_PIT, R_MINE, R_NOTRAPS, R_NOSPELLS, R_AIM, R_BURN, R_GRUDGE, R_SAP, R_FREE, R_DRAW, R_BLAST, R_CHEER, R_WIND,
-       R_WAVE, R_HEAL, R_TOMB, R_LOST, R_EXILE };
+       R_WAVE, R_HEAL, R_TOMB, R_LOST, R_EXILE, R_BOTH };
 /* a Set card of p, from an earlier turn; the person answers with it */
 static void set_by(int p, int z, int k) { on_field(p, z, s_card(k)); duel.players[p].field[z].faceup = 0; if (p == 0) respond = z; }
 static int in_turn_of(int p) { duel.turn_player = p; return p; }
@@ -4637,6 +4637,17 @@ static void answers(void)
     in_turn_of(1);
     play(1, s_card(R_BURN));
     check("damage", LP(0), 7500);
+    end();
+
+    begin_answers("a monster that has used its other effect by hand still answers");
+    on_field(0, 1, s_card(R_BOTH));
+    activate(0, 1);
+    check("the other effect", LP(0), 8150);
+    in_turn_of(1);
+    respond = 1;
+    play(1, s_card(R_BURN));
+    check("answered", responded, 1);
+    check("no damage", LP(0), 8150);
     end();
 
     begin_answers("only what targets this card");

@@ -1490,6 +1490,7 @@ static const unsigned char *host_program_n(DuelAct *a, int *n)
 {
     int moment = host_effect_moment(a);
     const unsigned char *g;
+    DuelAct *link = host_link != 0 ? host_link : a > duel_chain.acts && a < duel_chain.acts + 16 ? a - 1 : 0;       /* in the chain it is the one before */
     int i;
 
     *n = HOST_CHOSEN_EFFECT(a);
@@ -1499,7 +1500,7 @@ static const unsigned char *host_program_n(DuelAct *a, int *n)
     *n = 0;
     if (host_card_program_nth(a->id, moment, 1) != 0) {
         for (i = 0; (g = host_card_program_nth(a->id, moment, i)) != 0; i++) {
-            if (!host_effect_done(a, i) && host_effect_ready(a, host_link, g, i)) {
+            if (!host_effect_done(a, i) && host_effect_ready(a, link, g, i)) {
                 *n = i;
                 return g;
             }

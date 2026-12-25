@@ -493,6 +493,7 @@ if (process.argv[3] === "a") {                           // answers (F512): the 
     trap(0, prog("on_activation", [{ verb: "gain_lp", n: 250 }], { turn: "self" })), spell(0, prog("activate", [{ verb: "to_hand", side: "both", from: ["monster"], pick: "all" }])),
     trap(0, prog("on_returned_to_hand", hurts(800), { turn: "self", which: { card: "monster" } })), spell(0, prog("activate", [{ verb: "gain_lp", n: 100 }])),
     trap(0, prog("on_sent_to_graveyard", hurts(700), { turn: "opponent", which: { card: "monster" } })), trap(0, prog("on_banished", hurts(900), { turn: "opponent" })), spell(0, prog("activate", [{ verb: "banish", side: "opponent", from: ["monster"], pick: "choose" }])),
+    sees(6, 11, 1000, prog("quick", [{ verb: "gain_lp", n: 150 }], { limit: "name" }), prog("quick_activation", no, { which: { card: "spell" } })),
   ];
   fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, atk = 0, list: recipes }, slot) => {
     const kind = { type: ["", "monster", "spell", "trap"][head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]], abilities: ["effect"] };
