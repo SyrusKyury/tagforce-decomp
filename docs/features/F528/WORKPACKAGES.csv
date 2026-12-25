@@ -1,0 +1,3 @@
+id,title,depends_on,paths,acceptance,tests,revision
+F528-W01-A,Phases durations conditions to stay and limits,,include/host_cards.h include/host_effects.h include/host_causes.h include/host_history.h platform/pc/cards.c platform/web/ui/lib/game_cards.js src/libduel_eng/ duel/ tests/game-duel/ tests/game-cards/ docs/game-cards.md docs/custom-card-primitives.md docs/duel-engine/,"R01 to R08 hold in the game's own compiled duel code and in the editor",W01 D01 to D08 and E01 with their wrong versions; python3 tools/port_guard.py,1
+F528-W02-A,Record with the game,F528-W01-A,docs/features/F528/evidence/,The three journeys of section 1 are recorded with platform and result; platforms without a record are listed as not run,Record of the played checks,1
