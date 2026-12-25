@@ -57,6 +57,8 @@ typedef struct SlotConstraint {
     uint8_t own_only;
     uint8_t attribute;          /* 0 = any */
     uint32_t archetypes;        /* 0 = any */
+    uint32_t races;             /* 0 = any; one of these: 1 << race */
+    uint8_t attributes;         /* 0 = any; one of these: 1 << attribute */
 } SlotConstraint;
 
 typedef enum GroupRuleKind { MAT_ALL_SAME_RACE = 1, MAT_LEVEL_SUM_AT_LEAST, MAT_DISTINCT_DEFINITIONS, MAT_FROM_FIELD_AT_LEAST } GroupRuleKind;

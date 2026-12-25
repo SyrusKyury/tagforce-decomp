@@ -31,6 +31,12 @@ MatStatus material_accepts(const MaterialSlot *slot, const SlotConstraint *const
     if (constraint->attribute != 0u && candidate->attribute != constraint->attribute) {
         return MAT_REJECTED;
     }
+    if (constraint->races != 0u && (candidate->race > 31u || (constraint->races >> candidate->race & 1u) == 0u)) {
+        return MAT_REJECTED;
+    }
+    if (constraint->attributes != 0u && (candidate->attribute > 7u || (constraint->attributes >> candidate->attribute & 1u) == 0u)) {
+        return MAT_REJECTED;
+    }
     if (constraint->archetypes != 0u && (candidate->archetypes & constraint->archetypes) == 0u) {
         return MAT_REJECTED;
     }

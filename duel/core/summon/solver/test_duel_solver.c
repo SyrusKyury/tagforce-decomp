@@ -21,7 +21,7 @@ static MaterialCandidate cand(uint32_t inst, uint32_t def, uint8_t race, uint8_t
 
 static SlotConstraint anywhere(void)
 {
-    SlotConstraint k = {MAT_LOC_ALL, 0u, 0u, 0u, 0u, 0u, 0u};
+    SlotConstraint k = {MAT_LOC_ALL, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u};
     return k;
 }
 

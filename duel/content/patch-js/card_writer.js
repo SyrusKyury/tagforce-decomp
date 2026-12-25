@@ -289,6 +289,7 @@
    *            up_to: true, the player can stop before count cards; no_target: true, of: { card: OF_CARDS, stat: STATS } (then n is a percentage of it, or points for each Level),
    *            token: the id of a Token card, or original: the number of a Token of the game (GAME_TOKENS); then without attribute, race, level, n, def, keep, attribute, race, level, def, forbid: [FORBIDS] }
    *   filter { card, monster: [], spell: [], attribute, race, level_min, level_max, atk_min, atk_max, def_min, def_max, archetype, named, original,
+   *            cards: [id or number], instead of named and original for more than one card; attribute, race and archetype can be lists too: one of them is enough,
    *            face, position, other }
    * Every field that is missing accepts anything. normalizeProgram keeps only what the verb can use. */
   var PROGRAM_STEPS = 5;
@@ -436,6 +437,7 @@
   var DEED_WHO = { this: "This card", self: "One of your cards", opponent: "One of your opponent's cards", both: "Any card" };
   var PHASES = { draw: "Draw Phase", standby: "Standby Phase", main_1: "Main Phase 1", battle: "Battle Phase", main_2: "Main Phase 2", end: "End Phase" };
   var COMPARES = { more: "You have more", fewer: "You have fewer", equal: "You have as many" };
+  var CARDS_MAX = 8;                                // cards one filter can name
   var CLAUSES = 5;                                  // conditions, and costs, at most
   /* The moments a card can also wait for in the hand or the Graveyard. */
   var WAITS = ["any_summon", "spell", "another_destroyed", "another_sent_to_graveyard", "another_banished", "another_returned_to_hand", "another_returned_to_deck", "another_attacks", "player_draws", "player_gains_lp", "player_damaged"];
@@ -452,6 +454,16 @@
 
   function whole(v, low, high, start) { var n = Math.round(Number(v)); return v !== "" && v !== null && Number.isFinite(n) ? Math.min(high, Math.max(low, n)) : start; }
   function some(list, allowed) { return allowed.filter(function (x) { return Array.isArray(list) && list.indexOf(x) >= 0; }); }
+  /* One value stays as it is; several, each once, are a list: a card needs only one of them. */
+  function several(v, clean) {
+    var list = (Array.isArray(v) ? v : [v]).map(clean).filter(function (x, i, all) { return x && all.indexOf(x) === i; });
+    return list.length > 1 ? list : list[0];
+  }
+  function listOf(v) { return v === undefined || v === "" || v === null ? [] : Array.isArray(v) ? v : [v]; }
+  function keyword(x) { return /^[a-z][a-z-]*$/.test(x || "") ? x : ""; }
+  function gameNumber(x) { return /^\d+$/.test(x) && x >= 4000 && x <= 6957 ? Number(x) : 0; }
+  /* What a filter or a material asks for by name: one card is `named` (the author's) or `original` (a number of the game), more are `cards`. */
+  function cardsOf(f) { return f.cards ? f.cards : f.named ? [f.named] : f.original ? [f.original] : []; }
   /* like: the cards it can be compared with (likesOf) */
   function normalizeFilter(f, only, like) {
     var out = {}, kind;
@@ -460,16 +472,16 @@
     if (kind && !only) { out.card = kind; }
     if (kind === "monster" || kind === "") {
       if (some(f.monster, MONSTER_KINDS).length) { out.monster = some(f.monster, MONSTER_KINDS); }
-      ["attribute", "race"].forEach(function (k) { if (/^[a-z][a-z-]*$/.test(f[k] || "")) { out[k] = f[k]; } });
+      ["attribute", "race"].forEach(function (k) { var v = several(f[k], keyword); if (v) { out[k] = v; } });
       if (whole(f.level_min, 1, 12, 1) > 1) { out.level_min = whole(f.level_min, 1, 12, 1); }
       if (whole(f.level_max, 1, 12, 12) < 12) { out.level_max = whole(f.level_max, 1, 12, 12); }
       ["atk_min", "def_min"].forEach(function (k) { if (whole(f[k], 0, 10000, 0) > 0) { out[k] = whole(f[k], 0, 10000, 0); } });
       ["atk_max", "def_max"].forEach(function (k) { if (f[k] !== undefined && f[k] !== "" && f[k] !== null) { out[k] = whole(f[k], 0, 10000, 10000); } });
     }
     if ((kind === "spell" || kind === "trap" || kind === "") && some(f.spell, SPELL_KINDS).length) { out.spell = some(f.spell, SPELL_KINDS); }
-    if (archetype(f.archetype)) { out.archetype = archetype(f.archetype); }
-    if (f.named) { out.named = String(f.named).trim(); }
-    else if (/^\d+$/.test(f.original) && f.original >= 4000 && f.original <= 6957) { out.original = Number(f.original); }
+    var kin = several(f.archetype, archetype), cards = several(Array.isArray(f.cards) ? f.cards : f.named ? [String(f.named)] : [f.original], function (x) { return typeof x === "string" && !/^\d+$/.test(x.trim()) ? x.trim() : gameNumber(x); });
+    if (kin) { out.archetype = kin; }
+    if (Array.isArray(cards)) { out.cards = cards.slice(0, CARDS_MAX); } else if (cards) { out[typeof cards === "string" ? "named" : "original"] = cards; }
     if (f.face === "up" || f.face === "down") { out.face = f.face; }
     if (f.position === "attack" || f.position === "defense") { out.position = f.position; }
     if (f.other) { out.other = true; }
@@ -931,13 +943,13 @@
       if (f.level_min) { words.push("Level " + f.level_min + " or higher"); }
       if (f.level_max) { words.push("Level " + f.level_max + " or lower"); }
     }
-    if (f.attribute) { words.push(f.attribute.toUpperCase()); }
-    if (f.race) { words.push(archetypeLabel(f.race)); }
+    if (f.attribute) { words.push(listOf(f.attribute).join(" or ").toUpperCase().replace(/ OR /g, " or ")); }
+    if (f.race) { words.push(listOf(f.race).map(archetypeLabel).join(" or ")); }
     if (f.monster) { words.push(f.monster.map(archetypeLabel).join(" or ")); }
     if (f.spell) { words.push(f.spell.map(archetypeLabel).join(" or ")); }
-    if (f.archetype) { words.push('"' + archetypeLabel(f.archetype) + '"'); }
+    if (f.archetype) { words.push(listOf(f.archetype).map(function (a) { return '"' + archetypeLabel(a) + '"'; }).join(" or ")); }
     var type = f.card || (zone === "monster" ? "monster" : "");
-    words.push(f.named ? '"' + f.named + '"' : f.original ? "copy of card " + f.original : type ? CARD_TYPES[type] + s : zone === "spell_trap" ? "Spell or Trap card" + s : "card" + s);
+    words.push(f.cards ? f.cards.map(function (x) { return typeof x === "string" ? '"' + x + '"' : "copy of card " + x; }).join(" or ") : f.named ? '"' + f.named + '"' : f.original ? "copy of card " + f.original : type ? CARD_TYPES[type] + s : zone === "spell_trap" ? "Spell or Trap card" + s : "card" + s);
     if (f.atk_min) { words.push("with " + f.atk_min + " or more ATK"); }
     if (f.atk_max !== undefined) { words.push("with " + f.atk_max + " or less ATK"); }
     if (f.def_min) { words.push("with " + f.def_min + " or more DEF"); }
@@ -1162,7 +1174,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
   function luaFilter(f) {
     f = f || {};
     return { type: f.card, kinds: f.monster && oneOrMore(f.monster), icons: f.spell && oneOrMore(f.spell), race: f.race, attribute: f.attribute, level_min: f.level_min, level_max: f.level_max,
-      atk_min: f.atk_min, atk_max: f.atk_max, def_min: f.def_min, def_max: f.def_max, archetype: f.archetype, named: f.named, original: f.original, face: f.face, position: f.position, other: f.other, used_as_fusion_material: f.material, compared: f.like && { with: LUA_PICKS[f.like.card], named: f.like.named && { by: "in_its_text", names: "names_it", either: "either" }[f.like.named], level: f.like.level, atk: f.like.atk, def: f.like.def, same: f.like.same && oneOrMore(f.like.same) } };
+      atk_min: f.atk_min, atk_max: f.atk_max, def_min: f.def_min, def_max: f.def_max, archetype: f.archetype, named: f.named, original: f.original, cards: f.cards, face: f.face, position: f.position, other: f.other, used_as_fusion_material: f.material, compared: f.like && { with: LUA_PICKS[f.like.card], named: f.like.named && { by: "in_its_text", names: "names_it", either: "either" }[f.like.named], level: f.like.level, atk: f.like.atk, def: f.like.def, same: f.like.same && oneOrMore(f.like.same) } };
   }
   function luaOf(s) {
     var stat = s.of.stat ? LUA_STATS[s.of.stat] || s.of.stat : "life_points";
@@ -1327,7 +1339,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
     if (!r) { return []; }
     var filters = (r.do || []).reduce(function (all, x) { return all.concat(r.which, x.against && x.against.filter, x.only && x.only.filter, x.filter, x.per && x.per.filter); }, []);
     var causes = [r].concat(r.program ? ifsOf(r) : []).reduce(function (all, x) { return all.concat(x.cause && x.cause.card, x.cause && x.cause.used); }, []);
-    return [r, r.cost && r.cost.filter, r.if && r.if.filter].concat(causes, filters, r.materials || []).map(function (x) { return x && x.archetype; }).filter(Boolean);
+    return [r, r.cost && r.cost.filter, r.if && r.if.filter].concat(causes, filters, r.materials || []).reduce(function (all, x) { return all.concat(x ? listOf(x.archetype) : []); }, []);
   }
 
   function normalizeSummon(r) {
@@ -1344,9 +1356,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
         if (m.named) { one.named = String(m.named).trim(); }
         else if (/^\d+$/.test(m.original) && m.original >= 4000 && m.original <= 6957) { one.original = Number(m.original); }
         else {
-          if (archetype(m.archetype)) { one.archetype = archetype(m.archetype); }
-          if (m.attribute) { one.attribute = m.attribute; }
-          if (m.race) { one.race = m.race; }
+          [["archetype", archetype], ["attribute", keyword], ["race", keyword]].forEach(function (k) { var v = several(m[k[0]], k[1]); if (v) { one[k[0]] = v; } });
           if (Number(m.level_min) > 1) { one.level_min = Math.min(12, Math.round(Number(m.level_min))); }
         }
         out.materials.push(one);
@@ -1363,7 +1373,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
     if (r.materials && r.materials.length) {
       fields.push("materials = {\n        " + r.materials.map(function (m) {
         var keys = ["count", "archetype", "attribute", "race", "level_min", "named", "original", "zone"].filter(function (k) { return m[k] !== undefined; });
-        return "Material {" + (keys.length ? " " + keys.map(function (k) { return k + " = " + value(m[k]); }).join(", ") + " " : "") + "}";
+        return "Material {" + (keys.length ? " " + keys.map(function (k) { return k + " = " + luaValue(m[k], "            "); }).join(", ") + " " : "") + "}";
       }).join(",\n        ") + "\n    }");
     }
     if (r.summon === "contact") { fields.push('recipe = "fusion"', 'counts_as = "special"'); }
@@ -1416,7 +1426,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
     } catch (e) { return null; }                          // not ours, or changed by hand: it is shown as a script
   }
 
-  var api = { BYS: BYS, CAUSE_TO: CAUSE_TO, deedCauseOf: deedCauseOf, DEEDS: DEEDS, POINTS: POINTS, DEED_WHENS: DEED_WHENS, DEED_WHO: DEED_WHO, PHASES: PHASES, COMPARES: COMPARES, CLAUSES: CLAUSES, WAITS: WAITS, waitsIn: waitsIn, LIKE_CARDS: LIKE_CARDS, LIKE_NAMED: LIKE_NAMED, LIKE_STATS: LIKE_STATS, LIKE_SAME: LIKE_SAME, likesOf: likesOf, ifsOf: ifsOf, costsOf: costsOf, waysOf: waysOf, wayQuestion: wayQuestion, ifWords: ifWords, paysCards: paysCards, MOVES: MOVES, causeWords: causeWords, WHYS: WHYS, HOWS: HOWS, causeOf: causeOf, WHICH: WHICH, WATCHES: WATCHES, culpritName: culpritName, LATERS: LATERS, canWait: canWait, fusionBefore: fusionBefore, FUSION_FROM: FUSION_FROM, FUSION_ZONES: FUSION_ZONES, FUSED: FUSED, TURNS: TURNS, PLACES: PLACES, POSITIONS: POSITIONS, FORBIDS: FORBIDS, lasts: lasts, programCosts: programCosts, CLASSES: CLASSES, classOf: classOf, rulesFor: rulesFor, aboutCards: aboutCards, VERB_GROUPS: VERB_GROUPS, DAMAGE_CHANGES: DAMAGE_CHANGES, DAMAGE_KINDS: DAMAGE_KINDS, LIMITS: LIMITS, INSTEAD_BY: INSTEAD_BY, ofCards: ofCards, statsFor: statsFor, ofAmount: ofAmount, canTarget: canTarget, choosesCards: choosesCards, OF_CARDS: OF_CARDS, STATS: STATS, selfCost: selfCost, GAME_TOKENS: GAME_TOKENS, stepQuestion: stepQuestion, effectQuestion: effectQuestion, GENRES: GENRES, suggestFilters: suggestFilters, PROGRAM_STEPS: PROGRAM_STEPS, CHANCES: CHANCES, MODES: MODES, VERBS: VERBS, ZONES: ZONES, SIDES: SIDES, PICKS: PICKS, COST_KINDS: COST_KINDS, MONSTER_KINDS: MONSTER_KINDS, SPELL_KINDS: SPELL_KINDS,
+  var api = { BYS: BYS, CAUSE_TO: CAUSE_TO, deedCauseOf: deedCauseOf, DEEDS: DEEDS, POINTS: POINTS, DEED_WHENS: DEED_WHENS, DEED_WHO: DEED_WHO, PHASES: PHASES, COMPARES: COMPARES, CLAUSES: CLAUSES, CARDS_MAX: CARDS_MAX, listOf: listOf, cardsOf: cardsOf, WAITS: WAITS, waitsIn: waitsIn, LIKE_CARDS: LIKE_CARDS, LIKE_NAMED: LIKE_NAMED, LIKE_STATS: LIKE_STATS, LIKE_SAME: LIKE_SAME, likesOf: likesOf, ifsOf: ifsOf, costsOf: costsOf, waysOf: waysOf, wayQuestion: wayQuestion, ifWords: ifWords, paysCards: paysCards, MOVES: MOVES, causeWords: causeWords, WHYS: WHYS, HOWS: HOWS, causeOf: causeOf, WHICH: WHICH, WATCHES: WATCHES, culpritName: culpritName, LATERS: LATERS, canWait: canWait, fusionBefore: fusionBefore, FUSION_FROM: FUSION_FROM, FUSION_ZONES: FUSION_ZONES, FUSED: FUSED, TURNS: TURNS, PLACES: PLACES, POSITIONS: POSITIONS, FORBIDS: FORBIDS, lasts: lasts, programCosts: programCosts, CLASSES: CLASSES, classOf: classOf, rulesFor: rulesFor, aboutCards: aboutCards, VERB_GROUPS: VERB_GROUPS, DAMAGE_CHANGES: DAMAGE_CHANGES, DAMAGE_KINDS: DAMAGE_KINDS, LIMITS: LIMITS, INSTEAD_BY: INSTEAD_BY, ofCards: ofCards, statsFor: statsFor, ofAmount: ofAmount, canTarget: canTarget, choosesCards: choosesCards, OF_CARDS: OF_CARDS, STATS: STATS, selfCost: selfCost, GAME_TOKENS: GAME_TOKENS, stepQuestion: stepQuestion, effectQuestion: effectQuestion, GENRES: GENRES, suggestFilters: suggestFilters, PROGRAM_STEPS: PROGRAM_STEPS, CHANCES: CHANCES, MODES: MODES, VERBS: VERBS, ZONES: ZONES, SIDES: SIDES, PICKS: PICKS, COST_KINDS: COST_KINDS, MONSTER_KINDS: MONSTER_KINDS, SPELL_KINDS: SPELL_KINDS,
     CARD_TYPES: CARD_TYPES, programVerbs: programVerbs, picksFor: picksFor, normalizeFilter: normalizeFilter, normalizeProgram: normalizeProgram, upgrade: upgrade, compact: compact, filterWords: filterWords, describe: describe, toToml: toToml, slug: slug, timings: timings, actions: actions, counts: counts, costs: costs, canBeOptional: canBeOptional,
     RULES: RULES, RULES_FILE: RULES_FILE, normalizeRules: normalizeRules, rulesOf: rulesOf, RARITIES: RARITIES, COPIES: COPIES, OBTAINS: OBTAINS, freePassword: freePassword, nameInk: nameInk,
     normalize: normalize, build: build, parse: parse, normalizeSummon: normalizeSummon, archetype: archetype, archetypeLabel: archetypeLabel, archetypesOf: archetypesOf, ARCHETYPES: ARCHETYPES, FAMILIES: FAMILIES.map(archetype), SUMMONS: SUMMONS, MATERIAL_ZONES: MATERIAL_ZONES, CONSUMES: CONSUMES, SUMMON_WHENS: SUMMON_WHENS, MATERIALS_MAX: MATERIALS_MAX };

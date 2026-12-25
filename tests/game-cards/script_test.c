@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "host_script.h"
+#include "host_cards.h"
 
 int card_is_monster(int id) { return 1; }
 int host_program_good(const unsigned char *g, int bytes, int spell) { return 1; }
@@ -17,25 +18,47 @@ unsigned int host_text_offset(const unsigned short *text)
     return n_texts;
 }
 
+/* The sets of a case, those the page wrote. A set that is not among them has no number. */
+static const unsigned char *known_sets;
+int host_set_add(unsigned int mask)
+{
+    int i;
+
+    for (i = 1; known_sets != NULL && i < 128; i++)
+        if (mask != 0 && memcmp(known_sets + 4 * i, &mask, 4) == 0) return HOST_SET + i;
+    return 0;
+}
+int host_list_add(const unsigned short *cards, int n)
+{
+    unsigned short list[HOST_LIST_CARDS] = { 0 };
+    int i;
+
+    memcpy(list, cards, 2 * n);
+    for (i = 0; known_sets != NULL && i < 64; i++)
+        if (memcmp(known_sets + 512 + 16 * i, list, 16) == 0) return HOST_LIST + i;
+    return 0;
+}
+
 /* The Lua of the card editor means the program the page makes from the same choices (program_cases.js). */
 static int programs(const char *path)
 {
     FILE *f = fopen(path, "rb");
     static unsigned char *kept[100];              /* a program points into its script: until its place is used again */
-    unsigned int n[3];
+    unsigned int n[4];
     int cases = 0, wrong = 0, i, k, slot;
 
     while (fread(&n[0], 4, 1, f) == 1) {
-        unsigned char *b[3];
+        unsigned char *b[4];
         const unsigned char *g;
         const unsigned short *text;
 
-        for (k = 0; k < 3; k++) {
+        for (k = 0; k < 4; k++) {
             if (k > 0) fread(&n[k], 4, 1, f);
             b[k] = calloc(1, n[k] + 1);
             fread(b[k], 1, n[k], f);
         }
         n_texts = 0;
+        known_sets = b[3];
         slot = cases % 100;
         g = host_script_load(slot, 0, b[0], 1);
         for (i = 0; g != NULL && i < (int)n[1] && g[i] == b[1][i]; i++) {}
@@ -51,7 +74,8 @@ static int programs(const char *path)
             if (wrong++ < 5) printf("DIFFERENT case %d at byte %d: %d, not %d\n", cases, i, g != NULL && i >= 0 ? g[i] : -1, i >= 0 ? b[1][i] : -1);
         }
         cases++;
-        for (k = 1; k < 3; k++) free(b[k]);
+        known_sets = NULL;
+        for (k = 1; k < 4; k++) free(b[k]);
         free(kept[slot]);
         kept[slot] = b[0];
     }

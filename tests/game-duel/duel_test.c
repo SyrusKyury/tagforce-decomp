@@ -4021,6 +4021,97 @@ static void exclusive(void)
     end();
 }
 
+/* ---- F504: several values in one filter or material. A file of their own (cards.js FILE 7) */
+enum { S_SKY, S_SEA, S_TALL, S_NONE, S_COST, S_EACH, S_RACES, S_ATTRIBUTES, S_CARDS, S_LOST, S_IF, S_FUSION, S_POLY, S_WAY };
+static int s_card(int k) { return host_card_number(k); }
+/* The monster k destroys all it finds among the five cards of the opponent: a bit for each that is gone, SKY SEA TALL NONE and one of the game. */
+static int gone(int k)
+{
+    int z, bits = 0;
+
+    for (z = 0; z < 4; z++) on_field(1, z, s_card(S_SKY + z));
+    on_field(1, 4, OLD);
+    on_field(0, 0, s_card(k));
+    activate(0, 0);
+    for (z = 0; z < 5; z++) bits |= (FIELD(1, z) == 0) << z;
+    return bits;
+}
+static void several(void)
+{
+    DuelStats st;
+    int k;
+
+    begin("a cost of three cards of two archetypes, mixed");
+    in_grave(0, s_card(S_SKY)); in_grave(0, s_card(S_NONE)); in_grave(0, s_card(S_SEA)); in_grave(0, OLD); in_grave(0, s_card(S_TALL));
+    k = duel.players[0].n_d;
+    play(0, s_card(S_COST));
+    check("life points", LP(0), 9000);
+    check("the deck", duel.players[0].n_d, k + 3);
+    check("the others stay", duel.players[0].grave[0].id == s_card(S_NONE) && duel.players[0].grave[1].id == OLD, 1);
+    end();
+
+    begin("two of them are not enough");
+    in_grave(0, s_card(S_SKY)); in_grave(0, s_card(S_NONE)); in_grave(0, s_card(S_SEA)); in_grave(0, OLD);
+    in_hand(0, s_card(S_COST));
+    check("it cannot be activated", duel_08834A84(s_card(S_COST), 0, 0) & 8, 0);
+    in_grave(0, s_card(S_TALL));
+    check("with a third one it can", duel_08834A84(s_card(S_COST), 0, 0) & 8, 8);
+    end();
+
+    begin("points for each card of two archetypes");
+    on_field(0, 0, s_card(S_EACH)); on_field(0, 1, s_card(S_SKY)); on_field(0, 2, s_card(S_SEA)); on_field(0, 3, s_card(S_NONE)); on_field(1, 0, s_card(S_SKY));
+    duel_field_stats(0, 0, &st);
+    check("ATK", st.atk, 2000);
+    end();
+
+    begin("types, together with a level");
+    check("gone", gone(S_RACES) & 15, 1 << S_SKY | 1 << S_SEA);
+    end();
+    begin("attributes");
+    check("gone", gone(S_ATTRIBUTES) & 15, 1 << S_SKY | 1 << S_TALL);
+    end();
+    begin("cards: one of the player, one of the game, one that is not there");
+    check("gone", gone(S_CARDS), 1 << S_SKY | 16);
+    end();
+    begin("cards that are all not there");
+    on_field(1, 0, s_card(S_SKY)); on_field(1, 1, OLD); on_field(0, 0, s_card(S_LOST));
+    check("it cannot be activated", duel_0884F30C(3 << 21 | s_card(S_LOST), uid_of(duel.players[0].field[0].card), 0), 0);
+    end();
+
+    begin("a condition: attribute and archetype, each one of two");
+    on_field(0, 0, s_card(S_IF)); on_field(0, 1, s_card(S_SKY)); on_field(0, 2, s_card(S_TALL));
+    check("not yet", duel_0884F30C(3 << 21 | s_card(S_IF), uid_of(duel.players[0].field[0].card), 0), 0);
+    on_field(0, 3, s_card(S_SEA));
+    activate(0, 0);
+    check("life points", LP(0), 8100);
+    end();
+
+    begin("a Fusion Summon with materials of several values");
+    in_extra(0, s_card(S_FUSION));
+    in_hand(0, s_card(S_NONE)); in_hand(0, s_card(S_SEA));
+    in_hand(0, s_card(S_POLY));
+    check("not with these", duel_08834A84(s_card(S_POLY), 0, 2) & 8, 0);
+    duel.players[0].n_hand = 2;
+    in_hand(0, s_card(S_TALL));
+    in_hand(0, s_card(S_POLY));
+    check("with these", duel_08834A84(s_card(S_POLY), 0, 3) & 8, 8);
+    duel.players[0].n_hand = 3;
+    play(0, s_card(S_POLY));
+    check("it comes", where_is(0, s_card(S_FUSION)) >= 0, 1);
+    check("the one that does not fit stays", duel.players[0].hand[0].id, s_card(S_NONE));
+    end();
+
+    begin("its own way with a material of several values");
+    in_grave(0, s_card(S_TALL));
+    k = in_hand(0, s_card(S_WAY));
+    check("water does not fit", duel_08828740(0, k) & 4, 0);
+    in_grave(0, s_card(S_SEA));
+    own_way(0, k);
+    check("it comes", where_is(0, s_card(S_WAY)) >= 0, 1);
+    check("the other stays", duel.players[0].grave[0].id, s_card(S_TALL));
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -4030,7 +4121,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 6 */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 7 */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

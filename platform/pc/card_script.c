@@ -347,6 +347,25 @@ static int h_definition(lua_State *L)
     return 1;
 }
 
+/* Several values of a filter: set(mask) and list({ numbers }) give what stands for them in a program, 0 when there is no room. */
+static int h_set(lua_State *L)
+{
+    lua_pushinteger(L, host_set_add((unsigned int)luaL_checkinteger(L, 1)));
+    return 1;
+}
+
+static int h_list(lua_State *L)
+{
+    unsigned short cards[HOST_LIST_CARDS];
+    int i, n = 0;
+
+    luaL_checktype(L, 1, LUA_TTABLE);
+    for (i = 1; i <= HOST_LIST_CARDS && lua_rawgeti(L, 1, i) == LUA_TNUMBER; i++, lua_pop(L, 1))
+        cards[n++] = (unsigned short)lua_tointeger(L, -1);
+    lua_pushinteger(L, host_list_add(cards, n));
+    return 1;
+}
+
 static int h_compile(lua_State *L)
 {
     size_t length = 0;
@@ -536,7 +555,7 @@ static int h_propose(lua_State *L)
     return 1;
 }
 
-static const luaL_Reg HOST[] = { { "archetype", h_archetype }, { "definition", h_definition }, { "compile", h_compile }, { "card", h_card }, { "call", h_call },
+static const luaL_Reg HOST[] = { { "archetype", h_archetype }, { "definition", h_definition }, { "set", h_set }, { "list", h_list }, { "compile", h_compile }, { "card", h_card }, { "call", h_call },
     { "chosen", h_chosen }, { "hidden", h_hidden }, { "zone", h_zone }, { "life_points", h_life_points }, { "matches", h_matches }, { "propose", h_propose },
     { NULL, NULL } };
 
