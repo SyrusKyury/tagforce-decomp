@@ -32,7 +32,7 @@ does not contain pictures: share the `.zip` when they matter.
 ## card.toml
 
 `id`, `name`, `type` (`monster`, `spell`, `trap`) are required; `description` is display text. A monster also needs `race`, `attribute`,
-`level`, `atk`, `def`. ATK or DEF may be `"?"` when an effect on `ThisCard` computes it. `abilities` with `"fusion"` puts a monster in the
+`level`, `atk`, `def`. ATK or DEF may be `"?"` when an effect on `ThisCard` computes it, or an `Effect.game` with `when = "always"` changes it. `abilities` with `"fusion"` puts a monster in the
 extra deck, `"ritual"` makes it a ritual monster. `subtype` is `continuous`, `equip`, `field`, `quick-play`, `ritual` or `counter`.
 `archetypes` are free names, at most 32 different ones in a catalog.
 `token = true` makes a monster a Token: it is never in a deck, an effect puts it on the field ([how](../game-cards.md#tokens)).

@@ -677,6 +677,12 @@ int duel_ai_atk_08821C80(int kind)
             return 0;
         }
     case 4:
+#ifndef __MWERKS__
+        if (host_summon_quiet(duel_atk_rec.player, duel_atk_rec.zone)) { /* the player's own cards */
+            duel_ai_atk_step = 8;
+            return 0;
+        }
+#endif
         duel_w_08914920 = 0;
         ev.player = duel_atk_rec.player;
         ev.zone = duel_atk_rec.zone;
@@ -1566,6 +1572,9 @@ int duel_ai_atk_update(void)
                 }
                 break;
             }
+#ifndef __MWERKS__
+            host_be_quiet(host_summon_quiet(a->player, a->zone) ? ev.uid : 0); /* the player's own cards */
+#endif
             if (duel_h_08914A18 & 0x20) {
                 q = duel.players[a->player & 1].field[a->zone].card.owner;
                 for (i = 5; i < 10; i++) {
@@ -1672,6 +1681,10 @@ int duel_ai_atk_update(void)
                     }
                 }
             }
+#ifndef __MWERKS__
+            host_be_quiet(0);
+            if (!host_summon_quiet(a->player, a->zone))
+#endif
             duel_088AFD5C(kind, ev);
             if (faceup != 0 && kind == 6) {
                 if (duel_turn_player == a->player) {

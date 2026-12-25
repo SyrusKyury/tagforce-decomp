@@ -60,6 +60,16 @@ enum { HOST_IF_NONE, HOST_IF_COUNT, HOST_IF_LIFE, HOST_IF_COUNTERS /* on the car
 #define HOST_CAUSE_DOER 96
 #define HOST_CAUSE_USED 116
 #define HOST_CLAUSES 5
+/* The bits of a filter that are free elsewhere: which of those that fit (byte 4), what has happened to the card (byte 5) and how (byte 7). */
+#define HOST_RANK(f) ((f)[4] >> 4)
+enum { HOST_RANK_HIGH_ATK = 1, HOST_RANK_LOW_ATK, HOST_RANK_HIGH_DEF, HOST_RANK_LOW_DEF, HOST_RANK_HIGH_LEVEL, HOST_RANK_LOW_LEVEL };
+#define HOST_WAS(f) ((f)[5] >> 4)
+enum { HOST_WAS_DESTROYED_BATTLE = 1, HOST_WAS_DESTROYED_EFFECT, HOST_WAS_DESTROYED, HOST_WAS_SENT, HOST_WAS_SPECIAL, HOST_WAS_NORMAL, HOST_WAS_TRIBUTE_SUMMONED, HOST_WAS_FLIPPED,
+       HOST_WAS_ATTACKED /* it has attacked */, HOST_WAS_BANISHED, HOST_WAS_TRIBUTED, HOST_WAS_DISCARDED, HOST_WAS_EQUIPPED /* it has an Equip Card */, HOST_WAS_COUNTERS /* it has counters */,
+       HOST_WAS_END = HOST_WAS_COUNTERS };
+enum { HOST_WAS_THIS_TURN = 32, HOST_WAS_BY_THIS = 64, HOST_NAMES_DIFFER = 128 };
+/* Byte 93 of an action: it takes as many cards as the number that bytes 5, 6 and 36 count, for each of byte 3. */
+#define HOST_STEP_NUMBER 93
 /* What a condition can ask about. From 32 on it is a player who does it, and points are counted. */
 enum { HOST_DID_ATTACKED = 1, HOST_DID_WAS_ATTACKED, HOST_DID_DESTROYED_MONSTER /* by battle */, HOST_DID_BATTLE_DAMAGE, HOST_DID_NORMAL_SUMMONED, HOST_DID_FLIP_SUMMONED,
        HOST_DID_SPECIAL_SUMMONED, HOST_DID_ACTIVATED, HOST_DID_TARGETED, HOST_DID_WAS_DESTROYED, HOST_DID_SENT, HOST_DID_WAS_BANISHED, HOST_DID_DISCARDED,
@@ -135,6 +145,11 @@ void host_summon_used(unsigned int p, int uid);
 #define HOST_STEP_EXCEPT 92
 /* The phases that cards also wait for in the hand or the Graveyard: host_phase. */
 enum { HOST_PHASE_DRAW, HOST_PHASE_STANDBY, HOST_PHASE_BATTLE_END = 3, HOST_PHASE_END = 5 };
+/* No card but itself can be activated when the monster in this zone is Summoned (HOST_RULE_SUMMON_UNANSWERED). */
+int host_summon_quiet(unsigned int p, int z);
+/* From here on, until 0 is given, only effects of card uid start; host_quiet: 1 when one of card uid has to wait for that. */
+void host_be_quiet(int uid);
+int host_quiet(int uid);
 /* The phase begins, or the Battle Phase ends: 1 when effects have been told, once in a turn. */
 int host_phase(int phase);
 /* Player p does not draw: an effect has taken the place of it. */
@@ -150,7 +165,9 @@ enum { HOST_PICK_CHOOSE, HOST_PICK_ALL, HOST_PICK_RANDOM, HOST_PICK_SELF, HOST_P
 /* Bytes 10 and 11 of an action: the amount is a percentage of this number, or points for each level. */
 enum { HOST_OF_NOTHING, HOST_OF_SELF, HOST_OF_EACH /* the monster that changes */, HOST_OF_CHOSEN, HOST_OF_CULPRIT, HOST_OF_LIFE, HOST_OF_THEIR_LIFE, HOST_OF_PAID /* the cards that paid the cost */,
        HOST_OF_FOE /* only in "only if" of what holds: the monster it battles, while the damage is calculated */,
-       HOST_OF_USED /* only an amount: the cards used for the Summon of this card, those that fit the filter at 36 */ };
+       HOST_OF_USED /* only an amount: the cards used for the Summon of this card, those that fit the filter at 36 */,
+       HOST_OF_BEHIND, HOST_OF_AHEAD /* the life points the opponent, or the player, has more */, HOST_OF_EVENT /* the points the event is about */,
+       HOST_OF_CARDS /* those bytes 5, 6 and 36 say, together */ };
 enum { HOST_STAT_LIFE, HOST_STAT_ATK, HOST_STAT_DEF, HOST_STAT_BASE_ATK, HOST_STAT_BASE_DEF, HOST_STAT_LEVEL };
 enum { HOST_SIDE_SELF, HOST_SIDE_OPPONENT, HOST_SIDE_BOTH };
 enum { HOST_ZONE_MONSTER = 1, HOST_ZONE_SPELL_TRAP = 2, HOST_ZONE_HAND = 4, HOST_ZONE_DECK = 8, HOST_ZONE_GRAVEYARD = 16, HOST_ZONE_BANISHED = 32, HOST_ZONE_EXTRA = 64,
@@ -387,6 +404,7 @@ enum HOST_RULE {
     HOST_RULE_BANISHED_WHEN_LEAVES,
     HOST_RULE_FROM_HAND, HOST_RULE_SET_TURN,       /* of a Trap or a Quick-Play Spell itself */
     HOST_RULE_NEGATES_DESTROYED,                   /* the effects of the monsters it destroys by battle */
+    HOST_RULE_SUMMON_UNANSWERED,                   /* no card is activated when it is Summoned, and nothing negates the Summon */
     HOST_RULES,
     HOST_USED_BATTLE = 36, HOST_USED_EFFECTS, HOST_USED_BOTH, HOST_USED_INSTEAD       /* not rules: a rule of "once per turn" has done its work in this turn */
 };

@@ -601,6 +601,29 @@ def editor(page, tmp):
     click("#e-cancel")
 
     click("#new")
+    fill("e-name", "Drago del Cielo")
+    click("#e-unknown-atk")
+    click("#e-unknown-def")
+    page.expect("ATK and DEF ?", preview("no effect on the card itself says how much") and 'atk = "?"' in toml() and 'def = "?"' in toml() and "until an effect says" in page.text("#e-unknown"), toml() + page.text("#e-preview"))
+    click("#e-unknown-rule")
+    page.expect("the rule for the ?", preview("Ready") and "gains 1000 ATK for each card in your hand" in sentence() and "1000 DEF" in sentence() and "An effect says" in page.text("#e-unknown"), sentence() + page.text("#e-unknown"))
+    page.shot("editor-unknown.png", 1280, 3000)
+    click("#e-add")
+    for name, value in (("timing", "ignition"), ("do.0.verb", "destroy"), ("do.0.filter.rank", "high_atk"), ("do.0.filter.was", "special"), ("do.0.filter.this_turn", "true"), ("do.0.number.kind", "cards")):
+        choose(1, name, value)
+    words = lambda: ev("[...document.querySelectorAll('#e-scripts .sentence')].pop().textContent")
+    page.expect("the highest ATK, Special Summoned, as many as", preview("Ready") and all(w in words() for w in ("with the highest ATK", "Special Summoned this turn", "as many as")), words())
+    page.expect("F540: icons", ev(no_icon) == "", ev(no_icon))
+    for name, value in (("do.0.verb", "draw"), ("do.0.mode", "until"), ("do.0.n", "3")):
+        choose(1, name, value)
+    page.expect("draw until", preview("Ready") and "you draw until you have 3 cards" in words(), words())
+    for name, value in (("do.0.verb", "atk"), ("do.0.of.card", "ahead")):
+        choose(1, name, value)
+    page.expect("the difference of the life points", preview("Ready") and "the LP you have more than your opponent" in words(), words())
+    click("#e-cancel")
+    click("#e-cancel")
+
+    click("#new")
     fill("e-name", "Colosso")
     fill("e-level", "7")
     page.expect("the Tributes of a Normal Summon are explained", "with 2 Tributes (level 7)" in page.text("#e-summon-help"), page.text("#e-summon-help"))

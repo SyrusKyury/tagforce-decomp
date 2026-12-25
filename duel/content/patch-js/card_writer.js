@@ -145,7 +145,8 @@
     ["banished_when_leaves", "Is banished when it leaves the field", "restriction"],
     ["from_hand", "Can be activated from the hand, in the opponent's turn too", "activation"],
     ["set_turn", "Can be activated in the turn it is Set", "activation"],
-    ["negates_destroyed", "Negates the effects of monsters it destroys by battle", "battle"]
+    ["negates_destroyed", "Negates the effects of monsters it destroys by battle", "battle"],
+    ["summon_unanswered", "Nobody can answer or negate its Summon", "protection"]
   ].map(function (r) { return { key: r[0], label: r[1], group: r[2] }; });
   /* The rules a card can have: a monster and an Equip Spell those of monsters, a Trap and a Quick-Play Spell how they are activated. */
   function rulesFor(card) {
@@ -460,9 +461,10 @@
   /* What an amount can be taken from: a card, or the life points of a player. "each": the very monster an action changes. "chosen": those of the last
    * action that chose cards, together. A number that is on the field and face-up is the one of now; of a card that has left, the last one it had. */
   var OF_CARDS = { self: "This card", each: "The monster that changes", chosen: "The cards chosen before", culprit: "The monster it is about",
-    paid: "The cards that paid the cost", used: "The cards used for its Summon", you: "Your life points", opponent: "Your opponent's life points" };
+    cards: "Cards somewhere, together", paid: "The cards that paid the cost", used: "The cards used for its Summon", behind: "The LP your opponent has more than you", ahead: "The LP you have more than your opponent", event: "The points it is about", you: "Your life points", opponent: "Your opponent's life points" };
   var STATS = { atk: "ATK", def: "DEF", base_atk: "Original ATK", base_def: "Original DEF", level: "Level" };
-  var OF_VERBS = ["damage", "gain_lp", "life", "atk", "def", "equip"];
+  var OF_VERBS = ["damage", "gain_lp", "life", "atk", "def", "equip", "level"], OF_LIFE = ["you", "opponent", "behind", "ahead", "event"];
+  var EVENT_POINTS = ["player_gains_lp", "player_damaged", "on_gain_lp", "on_damage", "battle_damage", "equipped_battle_damage"];
   /* Its part in a battle: for the moments in ROLE_TIMINGS, and for "only if the monster it battles is". */
   var ROLES = { attacker: "When it attacks", target: "When it is attacked", direct: "When it attacks directly" }, ROLE_TIMINGS = ["battles", "battled", "equipped_battled"];
   /* The actions that can ask about the monster it battles: they hold only while the damage is calculated then. */
@@ -508,8 +510,14 @@
   function gameNumber(x) { return /^\d+$/.test(x) && x >= 4000 && x <= 6957 ? Number(x) : 0; }
   /* What a filter or a material asks for by name: one card is `named` (the author's) or `original` (a number of the game), more are `cards`. */
   function cardsOf(f) { return f.cards ? f.cards : f.named ? [f.named] : f.original ? [f.original] : []; }
-  /* like: the cards it can be compared with (likesOf) */
-  function normalizeFilter(f, only, like) {
+  /* What has happened to a card; of those that fit only the best. */
+  var WAS = { destroyed_battle: "Was destroyed by battle", destroyed_effect: "Was destroyed by an effect", destroyed: "Was destroyed", sent: "Was sent to the Graveyard", special: "Was Special Summoned", normal: "Was Normal Summoned",
+    tribute: "Was Tribute Summoned", flipped: "Was Flip Summoned", attacked: "Has attacked", banished: "Was banished", tributed: "Was Tributed", discarded: "Was discarded", equipped: "Has an Equip Card", counters: "Has counters" };
+  var WAS_NOW = ["equipped", "counters"];          // no "when" and no "by which card"
+  var RANKS = { high_atk: "The highest ATK", low_atk: "The lowest ATK", high_def: "The highest DEF", low_def: "The lowest DEF", high_level: "The highest Level", low_level: "The lowest Level" };
+  var NOT_OF_A_NAME = ["face", "position", "other", "material", "was", "this_turn", "by_this"];      // for a card that is not on the field, or that nobody has seen yet
+  /* like: the cards it can be compared with (likesOf). more: { rank, different }: an action chooses, or cards are counted */
+  function normalizeFilter(f, only, like, more) {
     var out = {}, kind;
     if (!f) { f = {}; }
     kind = only || (CARD_TYPES[f.card] ? f.card : "");
@@ -530,6 +538,12 @@
     if (f.position === "attack" || f.position === "defense") { out.position = f.position; }
     if (f.other) { out.other = true; }
     if (f.material && (kind === "monster" || kind === "")) { out.material = true; }
+    if (WAS[f.was]) {
+      out.was = f.was;
+      if (WAS_NOW.indexOf(f.was) < 0) { if (f.this_turn) { out.this_turn = true; } if (f.by_this) { out.by_this = true; } }
+    }
+    if (more && more.rank && RANKS[f.rank] && (kind === "monster" || kind === "")) { out.rank = f.rank; }
+    if (more && more.different && f.different) { out.different = true; }
     if (f.like && like && like.indexOf(f.like.card) >= 0) {
       out.like = { card: f.like.card };
       if (LIKE_NAMED[f.like.named]) { out.like.named = f.like.named; }
@@ -561,6 +575,8 @@
     var passive = timing === "always" || timing === "equipped", monster = !card || card.type === "monster";
     if (OF_VERBS.indexOf(verb) < 0) { return []; }
     return Object.keys(OF_CARDS).filter(function (k) {
+      if (verb === "level" && (passive || OF_LIFE.indexOf(k) >= 0 || k === "each")) { return false; }
+      if (k === "event") { return EVENT_POINTS.indexOf(timing) >= 0; }
       if (k === "self" || k === "used") { return monster && timing !== "equipped"; }
       if (k === "each") { return verb === "atk" || verb === "def" || verb === "equip"; }
       if (k === "chosen") { return Boolean(before) && !passive; }
@@ -572,6 +588,7 @@
   /* What holds as long as a card is there cannot ask for the ATK of now: that would depend on itself. */
   function statsFor(timing, from) { return Object.keys(STATS).filter(function (k) { return from === "used" || (timing !== "always" && timing !== "equipped") || (k !== "atk" && k !== "def"); }); }
   function ofAmount(verb, of, mode) {
+    if (verb === "level") { return { label: "Times its Level", low: 1, high: 1, step: 1, start: 1 }; }
     var level = of.stat === "level", less = (verb === "atk" || verb === "def") && !mode;
     return level ? { label: "Points for each Level", low: less ? -5000 : 1, high: 5000, step: 50, start: 100 } : { label: "Percent of it", low: less ? -1000 : 1, high: 1000, step: 50, start: 100 };
   }
@@ -730,7 +747,7 @@
       if (i.kind === "count") {
         from = some(i.from, Object.keys(ZONES));
         out.from = from.length ? from : ["monster"];
-        out.filter = normalizeFilter(i.filter, "", likesOf(timing));
+        out.filter = normalizeFilter(i.filter, "", likesOf(timing), { different: true });
       }
       return out;
     }
@@ -793,17 +810,26 @@
     if (verb === "level" && s.mode === "set") { out.mode = "set"; }
     if (verb === "tributes") { out.mode = s.mode === "fewer" ? "fewer" : "set"; }
     if (verb === "life") { out.mode = MODES[s.mode] ? s.mode : "half"; }
+    if (verb === "level" && s.of && s.mode !== "set") { s = Object.assign({}, s, { of: undefined }); }
     var ofs = out.mode === "double" || out.mode === "half" || (verb === "life" && out.mode !== "set") ? [] : ofCards(card, timing, verb, at.before, at.paid);
     if (s.of && ofs.indexOf(s.of.card) >= 0) {
       out.of = { card: s.of.card };
-      if (s.of.card !== "you" && s.of.card !== "opponent") { out.of.stat = statsFor(timing, s.of.card).indexOf(s.of.stat) >= 0 ? s.of.stat : statsFor(timing, s.of.card)[0]; }
+      if (OF_LIFE.indexOf(s.of.card) < 0) { out.of.stat = statsFor(timing, s.of.card).indexOf(s.of.stat) >= 0 ? s.of.stat : statsFor(timing, s.of.card)[0]; }
       if (s.of.card === "used") { var usedWhich = normalizeFilter(s.of.filter, "monster", ["self"]); if (Object.keys(usedWhich).length) { out.of.filter = usedWhich; } }
+      if (s.of.card === "cards") {
+        var ofFrom = some(s.of.from, Object.keys(ZONES));
+        out.of.side = SIDES[s.of.side] ? s.of.side : "self";
+        out.of.from = ofFrom.length ? ofFrom : ["monster"];
+        out.of.filter = normalizeFilter(s.of.filter, "monster", likesOf(timing, at));
+      }
+      if (verb === "level") { out.of.stat = "level"; }
       var rule = ofAmount(verb, out.of, out.mode);
       out.n = whole(s.n, rule.low, rule.high, rule.start) || rule.start;
     }
     else if (verb === "life" && out.mode === "set") { out.n = whole(s.n, 1, 10000, 1000); }
     else if (verb === "tributes") { out.n = out.mode === "set" ? whole(s.n, 0, 3, 1) : whole(s.n, 1, 3, 1); }
     else if (out.mode === "set") { out.n = verb === "level" ? whole(s.n, 1, 12, 4) : whole(s.n, 0, 10000, 0); }
+    else if (verb === "draw" && s.mode === "until") { out.mode = "until"; out.n = whole(s.n, 1, 10, 5); }
     else if (v.amount && !out.mode) {
       out.n = whole(s.n, v.amount.low, v.amount.high, v.amount.start);
       if (out.n === 0 && verb !== "equip" && verb !== "hand_limit") { out.n = v.amount.start; }
@@ -834,6 +860,7 @@
         out.def = whole(s.def, 0, 10000, 0);
       }
       out.count = whole(s.count, 1, 5, 1);
+      if (s.number) { out.number = normalizeNumber(card, timing, s.number, at); if (!out.number) { delete out.number; } }
     }
     if (v.dest) {
       if (s.dest === "opponent") { out.dest = "opponent"; }
@@ -848,7 +875,7 @@
       if (active && (out.forbid.indexOf("standby") >= 0 || out.forbid.indexOf("main_1") >= 0)) { out.until = "next_turn"; }
       if (s.filter && forbidsSome(timing, out.forbid)) {
         var barred = normalizeFilter(s.filter, "monster", ["self"]);
-        ["face", "position", "other", "material"].forEach(function (k) { delete barred[k]; });
+        NOT_OF_A_NAME.forEach(function (k) { delete barred[k]; });
         if (Object.keys(barred).length) { out.filter = barred; if (s.except) { out.except = true; } }
       }
     }
@@ -869,7 +896,9 @@
         if (verb === "reveal" && out.side !== "self" && pick === "choose") { out.pick = pick = "random"; delete out.up_to; delete out.by; }
         if (at.first && active && s.no_target && canTarget(out)) { out.no_target = true; }
         if (out.from.indexOf("deck") >= 0 && whole(s.top, 0, 20, 0) > 0) { out.top = whole(s.top, 0, 20, 0); }
-        out.filter = normalizeFilter(s.filter, v.monsters || (out.from.length === 1 && out.from[0] === "monster") ? "monster" : "", likesOf(timing, at));
+        out.filter = normalizeFilter(s.filter, v.monsters || (out.from.length === 1 && out.from[0] === "monster") ? "monster" : "", likesOf(timing, at), { rank: active, different: active });
+        if (active && out.filter.different && at.first && canTarget(out)) { out.no_target = true; }      // targets are chosen one by one by the game
+        if (active && s.number && pick !== "all" && numbers(verb)) { out.number = normalizeNumber(card, timing, s.number, at); if (!out.number) { delete out.number; } else if (pick === "choose" && s.up_to) { out.up_to = true; } }
       }
     }
     if (verb === "attach") {                       // a monster of the field, or one that comes back for it
@@ -889,23 +918,23 @@
     if (verb === "tributes" || verb === "two_tributes") {
       var made = normalizeFilter(s.fits, "monster", ["self"]);
       delete made.other;
-      if (verb === "two_tributes") { ["face", "position", "material"].forEach(function (k) { delete made[k]; }); }
+      if (verb === "two_tributes") { NOT_OF_A_NAME.forEach(function (k) { delete made[k]; }); }
       if (Object.keys(made).length) { out.fits = made; }
       if (verb === "tributes" && s.instead) { out.instead = true; }
       if (verb === "tributes" && s.no_set) { out.no_set = true; }
-      if (verb === "tributes" && out.filter) { ["face", "position", "other", "material"].forEach(function (k) { delete out.filter[k]; }); }
+      if (verb === "tributes" && out.filter) { NOT_OF_A_NAME.forEach(function (k) { delete out.filter[k]; }); }
     }
     if (verb === "summon_if") { out.summons = SUMMON_FORBIDS.filter(function (k) { return !Array.isArray(s.summons) || !s.summons.length || s.summons.indexOf(k) >= 0; }); if (!out.summons.length) { out.summons = SUMMON_FORBIDS.slice(); } }
     if (verb === "more_summons") {
       var more = normalizeFilter(s.filter, "monster", ["self"]);
-      ["face", "position", "other", "material"].forEach(function (k) { delete more[k]; });
+      NOT_OF_A_NAME.forEach(function (k) { delete more[k]; });
       if (Object.keys(more).length) { out.filter = more; }
     }
     if (verb === "place" && s.face_up) { out.face_up = true; }
     if (verb === "summon" && s.ignore) { out.ignore = true; }
     if (verb === "fusion") {
       var among = some(s.from, FUSION_ZONES), which = normalizeFilter(s.filter, "monster", likesOf(timing, at));
-      ["face", "position", "other", "material", "monster"].forEach(function (k) { delete which[k]; });
+      NOT_OF_A_NAME.concat("monster").forEach(function (k) { delete which[k]; });
       if (among.length && among.join() !== FUSION_FROM.join()) { out.from = among; }
       if (s.consume && FUSED[s.consume]) { out.consume = s.consume; }
       if (Object.keys(which).length) { out.filter = which; }
@@ -917,7 +946,7 @@
       if (!out.rules.length) { out.rules = [RULES[0].key]; }
     }
     if (LATERS[s.later] && canWait(timing, verb, out.pick)) { out.later = s.later; }
-    if (out.of) { return out; }
+    if (out.of || out.mode === "until") { return out; }
     if (v.per && s.per && s.per.counters) { out.per = { counters: true }; }
     else if (v.per && s.per && s.per.paid && at.paid && active) { out.per = { paid: true }; }
     else if (v.per && s.per && s.per.chosen && at.before && active) { out.per = { chosen: true }; }
@@ -929,9 +958,20 @@
     }
     else if (v.per && s.per && !s.per.paid && !s.per.chosen && !s.per.die && !s.per.used) {
       var from = some(s.per.from, Object.keys(ZONES));
-      out.per = { side: SIDES[s.per.side] ? s.per.side : "self", from: from.length ? from : ["graveyard"], filter: normalizeFilter(s.per.filter, "", likesOf(timing, at)) };
+      out.per = { side: SIDES[s.per.side] ? s.per.side : "self", from: from.length ? from : ["graveyard"], filter: normalizeFilter(s.per.filter, "", likesOf(timing, at), { different: true }) };
     }
     return out;
+  }
+
+  /* The actions that can take as many cards as a number says, and that number: like `per`. */
+  function numbers(verb) { return ["destroy", "banish", "send", "discard", "reveal", "place", "to_hand", "to_deck", "summon", "position", "face_down", "face_up", "control", "choose", "token"].indexOf(verb) >= 0; }
+  function normalizeNumber(card, timing, n, at) {
+    if (n.paid) { return at.paid ? { paid: true } : null; }
+    if (n.chosen) { return at.before ? { chosen: true } : null; }
+    if (n.die) { return at.die ? { die: true } : null; }
+    if (n.used) { return !card || card.type === "monster" ? { used: true } : null; }
+    var from = some(n.from, Object.keys(ZONES));
+    return { side: SIDES[n.side] ? n.side : "self", from: from.length ? from : ["monster"], filter: normalizeFilter(n.filter, "", likesOf(timing, at), { different: true }) };
   }
 
   function normalizeProgram(card, r) {
@@ -1075,6 +1115,12 @@
     if (f.def_min) { words.push("with " + f.def_min + " or more DEF"); }
     if (f.def_max !== undefined) { words.push("with " + f.def_max + " or less DEF"); }
     if (f.material) { words.push("used as Fusion Material"); }
+    if (f.was) {
+      var did = WAS[f.was];
+      words.push("that " + (many ? did.replace(/^Was/, "were").replace(/^Has/, "have") : did.charAt(0).toLowerCase() + did.slice(1)) + (f.by_this ? " by this card" : "") + (f.this_turn ? " this turn" : ""));
+    }
+    if (f.rank) { words.push("with " + RANKS[f.rank].charAt(0).toLowerCase() + RANKS[f.rank].slice(1)); }
+    if (f.different) { words.push("with different names"); }
     if (f.like) { words = words.concat(likeWords(f.like, many)); }
     return words.join(" ");
   }
@@ -1085,13 +1131,20 @@
   }
   function perWords(p) { return p.counters ? " for each counter on this card" : p.paid ? " for each card that paid the cost" : p.chosen ? " for each of those cards" : p.die ? " x the result of the die" : p.used ? " for each " + (p.filter ? filterWords(p.filter, false, "monster") : "card") + " used for its Summon" : " for each " + filterWords(p.filter, false, p.from.length === 1 ? p.from[0] : "") + " in " + placeWords(p.side, p.from); }
   function ofWords(step, what) {
-    var o = step.of, life = o.card === "you" ? "your LP" : o.card === "opponent" ? "your opponent's LP" : "";
-    if (o.filter) { what = "the " + filterWords(o.filter, true, "monster") + " used for its Summon"; }
+    var o = step.of, life = { you: "your LP", opponent: "your opponent's LP", behind: "the LP your opponent has more than you", ahead: "the LP you have more than your opponent", event: "those points" }[o.card] || "";
+    if (o.card === "cards") { what = "all " + filterWords(o.filter, true, o.from.length === 1 ? o.from[0] : "") + " in " + placeWords(o.side, o.from); }
+    else
+if (o.filter) { what = "the " + filterWords(o.filter, true, "monster") + " used for its Summon"; }
     if (o.stat === "level") { return step.n + " x the Level of " + ofCard(o.card, what); }
     return (Math.abs(step.n) === 100 ? "" : Math.abs(step.n) === 50 ? "half " : step.n === 200 || step.n === -200 ? "twice " : Math.abs(step.n) + "% of ")
       + (life || "the " + STATS[o.stat].replace("Original", "original") + " of " + ofCard(o.card, what));
   }
-  function ofCard(card, what) { return { self: "this card", each: what || "that monster", chosen: "the chosen cards", culprit: "the monster it is about", paid: "the cards that paid the cost", used: what || "the cards used for its Summon" }[card]; }
+  function ofCard(card, what) { return { self: "this card", each: what || "that monster", chosen: "the chosen cards", culprit: "the monster it is about", paid: "the cards that paid the cost", used: what || "the cards used for its Summon", cards: what }[card]; }
+  /* "as many as ..." after the cards an action takes. */
+  function numberWords(step) {
+    var n = step.number, each = step.count > 1 ? step.count + " for each of " : "as many as ";
+    return " (" + each + (n.paid ? "the cards that paid the cost" : n.chosen ? "the cards chosen before" : n.die ? "the result of the die" : n.used ? "the cards used for its Summon" : filterWords(n.filter, true, n.from.length === 1 ? n.from[0] : "") + " in " + placeWords(n.side, n.from)) + ")";
+  }
   function stepWords(step, passive) { return (step.later === "end_phase" ? "in the End Phase, " : step.later ? "in your next Standby Phase, " : "") + stepNow(step, passive); }
   function stepNow(step, passive) {
     var v = VERBS[step.verb], who = step.side === "opponent" ? "your opponent" : step.side === "both" ? "each player" : "you", what;
@@ -1122,6 +1175,7 @@
     }
     if (step.verb === "damage") { return "inflict " + step.n + " damage to " + who + per; }
     if (step.verb === "gain_lp") { return who + " gain" + (who === "you" ? "" : "s") + " " + step.n + " LP" + per; }
+    if (step.mode === "until") { return who + " draw" + (who === "you" ? "" : "s") + " until " + (who === "you" ? "you have " : "that hand has ") + step.n + " card" + (step.n > 1 ? "s" : ""); }
     if (step.verb === "draw") { return who + " draw" + (who === "you" ? "" : "s") + " " + step.n + " card" + (step.n > 1 ? "s" : "") + per; }
     if (step.verb === "mill") { return "send the top " + step.n + " card" + (step.n > 1 ? "s" : "") + " of " + (step.side === "self" ? "your" : step.side === "both" ? "each player's" : "your opponent's") + " Deck to the Graveyard" + per; }
     if (step.verb === "negate") { return "negate that activation" + (step.keep ? "" : ", and if you do, destroy that card"); }
@@ -1139,7 +1193,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
     if (step.verb === "look_deck") { return "look at the top " + step.n + " cards of " + whoseDeck + " Deck"; }
     if (step.verb === "order") { return "put the top " + step.n + " cards of " + whoseDeck + " Deck in any order"; }
     if (step.verb === "token") {
-      return "Special Summon " + step.count + (step.token ? ' "' + step.token + '"' : step.original ? " " + gameToken(step.original).label : "") + " Token" + (step.count > 1 ? "s" : "")
+      return "Special Summon " + (step.number ? "" : step.count + " ").trim() + (step.token ? ' "' + step.token + '"' : step.original ? " " + gameToken(step.original).label : "") + " Token" + (step.count > 1 || step.number ? "s" + (step.number ? numberWords(step) : "") : "")
         + (step.token || step.original ? "" : " (" + archetypeLabel(step.race) + "/" + step.attribute.toUpperCase() + "/Level " + step.level + "/ATK " + step.n + "/DEF " + step.def + ")")
         + (step.dest ? " to your opponent's field" : "") + (step.position ? " in Defense Position" : "");
     }
@@ -1162,10 +1216,11 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
     else if (step.pick === "chosen") { what = "the chosen cards"; }
     else if (step.pick === "used") { what = "the cards used for its Summon"; }
     else {
-      var many = step.pick === "all" || step.count > 1, zone = step.from.length === 1 ? step.from[0] : "";
-      what = (step.by === "self" ? "(you choose) " : step.by ? "(your opponent chooses) " : "") + (step.pick === "all" ? "all " : (step.up_to ? "up to " : "") + step.count + (step.pick === "random" ? " random " : " ")) + filterWords(step.filter, many, zone)
+      var numbered = step.number ? numberWords(step) : "";
+      var many = step.pick === "all" || step.count > 1 || Boolean(numbered), zone = step.from.length === 1 ? step.from[0] : "";
+      what = (step.by === "self" ? "(you choose) " : step.by ? "(your opponent chooses) " : "") + (step.pick === "all" ? "all " : (step.up_to ? "up to " : "") + (numbered ? "" : step.count + (step.pick === "random" ? " random " : " "))) + (numbered ? (step.pick === "random" ? "random " : "") : "") + filterWords(step.filter, many, zone)
         + (step.from.length === 1 && zone === "monster" && step.side !== "both" ? (step.side === "self" ? " you control" : " your opponent controls")
-          : " in " + placeWords(step.side, step.from)) + (step.top ? " among the top " + step.top + " cards of the Deck" : "") + (step.no_target ? " (without targeting)" : "");
+          : " in " + placeWords(step.side, step.from)) + (step.top ? " among the top " + step.top + " cards of the Deck" : "") + numbered + (step.no_target ? " (without targeting)" : "");
     }
     var time = passive ? "" : lastWords(step.until);
     if (step.verb === "reveal") { return "reveal " + what; }
@@ -1309,7 +1364,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
   var LUA_ACTIONS = { perish: "destroy_itself", tributes: "change_tributes", summon_if: "summon_only_if", pay: "pay_life_points", union: "union_equip", attach: "equip_this_card", battle_damage: "change_battle_damage", attack_cost: "attack_cost", retarget: "change_attack_target", attack_player: "make_attack_direct", send: "send_to_graveyard", to_hand: "return_to_hand", to_deck: "return_to_deck", summon: "special_summon", position: "change_position", face_down: "turn_face_down",
     face_up: "turn_face_up", control: "take_control", negate: "negate_activation", fusion: "fusion_summon", ritual: "ritual_summon", rule: "rules", end_battle: "end_battle_phase",
     disable: "negate_effects", counter: "counters", look_hand: "look_at_hand", look_deck: "look_at_deck", order: "order_deck", swap: "exchange_control", life: "life_points", choose: "choose_cards", place: "place_on_field", move: "move_to_another_zone", swap_stats: "swap_atk_def", damage_rule: "change_damage", more_summons: "more_normal_summons" };
-  var LUA_PICKS = { self: "this_card", culprit: "event_card", equipped: "equipped_monster", chosen: "chosen_cards", used: "used_cards", each: "changed_monster", foe: "battling_monster", paid: "paid_cards", you: "self", opponent: "opponent" };
+  var LUA_PICKS = { self: "this_card", culprit: "event_card", equipped: "equipped_monster", chosen: "chosen_cards", used: "used_cards", each: "changed_monster", foe: "battling_monster", paid: "paid_cards", you: "self", opponent: "opponent", behind: "behind", ahead: "ahead", event: "event_points" };
   var LUA_STATS = { base_atk: "original_atk", base_def: "original_def" };
   function code(text) { return { code: text }; }
   function oneOrMore(list) { return list.length === 1 ? list[0] : list; }
@@ -1328,10 +1383,11 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
   function luaFilter(f) {
     f = f || {};
     return { type: f.card, kinds: f.monster && oneOrMore(f.monster), icons: f.spell && oneOrMore(f.spell), race: f.race, attribute: f.attribute, level_min: f.level_min, level_max: f.level_max,
-      atk_min: f.atk_min, atk_max: f.atk_max, def_min: f.def_min, def_max: f.def_max, archetype: f.archetype, named: f.named, original: f.original, cards: f.cards, face: f.face, position: f.position, other: f.other, used_as_fusion_material: f.material, compared: f.like && { with: LUA_PICKS[f.like.card], named: f.like.named && { by: "in_its_text", names: "names_it", either: "either" }[f.like.named], level: f.like.level, atk: f.like.atk, def: f.like.def, same: f.like.same && oneOrMore(f.like.same) } };
+      atk_min: f.atk_min, atk_max: f.atk_max, def_min: f.def_min, def_max: f.def_max, archetype: f.archetype, named: f.named, original: f.original, cards: f.cards, face: f.face, position: f.position, other: f.other, used_as_fusion_material: f.material, happened: f.was, this_turn: f.this_turn, by_this_card: f.by_this, only: f.rank, different_names: f.different, compared: f.like && { with: LUA_PICKS[f.like.card], named: f.like.named && { by: "in_its_text", names: "names_it", either: "either" }[f.like.named], level: f.like.level, atk: f.like.atk, def: f.like.def, same: f.like.same && oneOrMore(f.like.same) } };
   }
   function luaOf(s) {
     var stat = s.of.stat ? LUA_STATS[s.of.stat] || s.of.stat : "life_points";
+    if (s.of.card === "cards") { return { stat: stat, of: "cards", cards: Object.assign({ controller: luaSide(s.of.side), zone: luaZones(s.of.from) }, luaFilter(s.of.filter)), times: stat === "level" ? s.n : undefined, percent: stat === "level" || s.n === 100 ? undefined : s.n }; }
     return { stat: stat, of: LUA_PICKS[s.of.card], which: s.of.filter && luaFilter(s.of.filter), times: stat === "level" ? s.n : undefined, percent: stat === "level" || s.n === 100 ? undefined : s.n };
   }
   function luaAbout(c) { var t = { card: c.card === "each" ? "equipped_monster" : LUA_PICKS[c.card] }; t[c.not ? "is_not" : "is"] = luaFilter(c.filter); t.role = c.role; return t; }
@@ -1345,12 +1401,16 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
     if (s.verb === "token") {
       Object.assign(t, { token: s.token, original: s.original, race: s.race, attribute: s.attribute, level: s.level, atk: s.level && s.n, def: s.level && s.def, amount: s.count });
     } else {
-      t[s.mode === "fewer" ? "fewer" : s.mode === "set" && s.verb !== "tributes" ? "set" : "amount"] = s.mode === "double" || s.mode === "half" ? undefined : s.of ? luaOf(s) : s.n;
+      t[s.mode === "until" ? "until_hand_has" : s.mode === "fewer" ? "fewer" : s.mode === "set" && s.verb !== "tributes" ? "set" : "amount"] = s.mode === "double" || s.mode === "half" ? undefined : s.of ? luaOf(s) : s.n;
       t.double = s.mode === "double"; t.half = s.mode === "half";
       t.attribute = s.attribute; t.race = s.race;
     }
     if (s.per && s.per.used) { t.per = s.per.filter ? { used_cards: luaFilter(s.per.filter) } : "used_cards"; }
     else if (s.per) { t.per = s.per.counters ? "counters" : s.per.paid ? "paid_cards" : s.per.chosen ? "chosen_cards" : s.per.die ? "die" : Object.assign({ controller: luaSide(s.per.side), zone: luaZones(s.per.from) }, luaFilter(s.per.filter)); }
+    if (s.number) {
+      var many = s.number.paid ? "paid_cards" : s.number.chosen ? "chosen_cards" : s.number.die ? "die" : s.number.used ? "used_cards" : Object.assign({ controller: luaSide(s.number.side), zone: luaZones(s.number.from) }, luaFilter(s.number.filter));
+      if (t.cards) { t.cards.for_each = many; } else { t.for_each = many; }
+    }
     if (s.against) { t.against = Object.assign({ controller: luaSide(s.against.side) }, luaFilter(s.against.filter)); }
     if (s.verb === "fusion") {
       t.materials_from = s.from && luaZones(s.from); t.consume = { banish: "banish", deck: "shuffle_into_deck" }[s.consume];
@@ -1586,7 +1646,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
     } catch (e) { return null; }                          // not ours, or changed by hand: it is shown as a script
   }
 
-  var api = { STANDING: STANDING, forbidsSome: forbidsSome, ANSWERS: ANSWERS, DOES: DOES, DOERS: DOERS, AIMS: AIMS, aimsOf: aimsOf, ROLES: ROLES, ROLE_TIMINGS: ROLE_TIMINGS, FOE_VERBS: FOE_VERBS, WHOSE_DAMAGE: WHOSE_DAMAGE, PAYS: PAYS, BYS: BYS, CAUSE_TO: CAUSE_TO, deedCauseOf: deedCauseOf, DEEDS: DEEDS, POINTS: POINTS, DEED_WHENS: DEED_WHENS, DEED_WHO: DEED_WHO, PHASES: PHASES, COMPARES: COMPARES, CLAUSES: CLAUSES, CARDS_MAX: CARDS_MAX, listOf: listOf, cardsOf: cardsOf, WAITS: WAITS, waitsIn: waitsIn, LIKE_CARDS: LIKE_CARDS, LIKE_NAMED: LIKE_NAMED, LIKE_STATS: LIKE_STATS, LIKE_SAME: LIKE_SAME, likesOf: likesOf, ifsOf: ifsOf, costsOf: costsOf, waysOf: waysOf, wayQuestion: wayQuestion, ifWords: ifWords, paysCards: paysCards, MOVES: MOVES, causeWords: causeWords, WHYS: WHYS, HOWS: HOWS, causeOf: causeOf, WHICH: WHICH, WATCHES: WATCHES, culpritName: culpritName, LATERS: LATERS, canWait: canWait, fusionBefore: fusionBefore, FUSION_FROM: FUSION_FROM, FUSION_ZONES: FUSION_ZONES, FUSED: FUSED, TURNS: TURNS, PLACES: PLACES, POSITIONS: POSITIONS, FORBIDS: FORBIDS, lasts: lasts, programCosts: programCosts, CLASSES: CLASSES, classOf: classOf, rulesFor: rulesFor, aboutCards: aboutCards, VERB_GROUPS: VERB_GROUPS, DAMAGE_CHANGES: DAMAGE_CHANGES, DAMAGE_KINDS: DAMAGE_KINDS, LIMITS: LIMITS, INSTEAD_BY: INSTEAD_BY, ofCards: ofCards, statsFor: statsFor, ofAmount: ofAmount, canTarget: canTarget, choosesCards: choosesCards, OF_CARDS: OF_CARDS, STATS: STATS, selfCost: selfCost, GAME_TOKENS: GAME_TOKENS, stepQuestion: stepQuestion, effectQuestion: effectQuestion, GENRES: GENRES, suggestFilters: suggestFilters, PROGRAM_STEPS: PROGRAM_STEPS, CHANCES: CHANCES, MODES: MODES, VERBS: VERBS, ZONES: ZONES, SIDES: SIDES, PICKS: PICKS, COST_KINDS: COST_KINDS, MONSTER_KINDS: MONSTER_KINDS, SPELL_KINDS: SPELL_KINDS,
+  var api = { WAS: WAS, WAS_NOW: WAS_NOW, RANKS: RANKS, OF_LIFE: OF_LIFE, numbers: numbers, STANDING: STANDING, forbidsSome: forbidsSome, ANSWERS: ANSWERS, DOES: DOES, DOERS: DOERS, AIMS: AIMS, aimsOf: aimsOf, ROLES: ROLES, ROLE_TIMINGS: ROLE_TIMINGS, FOE_VERBS: FOE_VERBS, WHOSE_DAMAGE: WHOSE_DAMAGE, PAYS: PAYS, BYS: BYS, CAUSE_TO: CAUSE_TO, deedCauseOf: deedCauseOf, DEEDS: DEEDS, POINTS: POINTS, DEED_WHENS: DEED_WHENS, DEED_WHO: DEED_WHO, PHASES: PHASES, COMPARES: COMPARES, CLAUSES: CLAUSES, CARDS_MAX: CARDS_MAX, listOf: listOf, cardsOf: cardsOf, WAITS: WAITS, waitsIn: waitsIn, LIKE_CARDS: LIKE_CARDS, LIKE_NAMED: LIKE_NAMED, LIKE_STATS: LIKE_STATS, LIKE_SAME: LIKE_SAME, likesOf: likesOf, ifsOf: ifsOf, costsOf: costsOf, waysOf: waysOf, wayQuestion: wayQuestion, ifWords: ifWords, paysCards: paysCards, MOVES: MOVES, causeWords: causeWords, WHYS: WHYS, HOWS: HOWS, causeOf: causeOf, WHICH: WHICH, WATCHES: WATCHES, culpritName: culpritName, LATERS: LATERS, canWait: canWait, fusionBefore: fusionBefore, FUSION_FROM: FUSION_FROM, FUSION_ZONES: FUSION_ZONES, FUSED: FUSED, TURNS: TURNS, PLACES: PLACES, POSITIONS: POSITIONS, FORBIDS: FORBIDS, lasts: lasts, programCosts: programCosts, CLASSES: CLASSES, classOf: classOf, rulesFor: rulesFor, aboutCards: aboutCards, VERB_GROUPS: VERB_GROUPS, DAMAGE_CHANGES: DAMAGE_CHANGES, DAMAGE_KINDS: DAMAGE_KINDS, LIMITS: LIMITS, INSTEAD_BY: INSTEAD_BY, ofCards: ofCards, statsFor: statsFor, ofAmount: ofAmount, canTarget: canTarget, choosesCards: choosesCards, OF_CARDS: OF_CARDS, STATS: STATS, selfCost: selfCost, GAME_TOKENS: GAME_TOKENS, stepQuestion: stepQuestion, effectQuestion: effectQuestion, GENRES: GENRES, suggestFilters: suggestFilters, PROGRAM_STEPS: PROGRAM_STEPS, CHANCES: CHANCES, MODES: MODES, VERBS: VERBS, ZONES: ZONES, SIDES: SIDES, PICKS: PICKS, COST_KINDS: COST_KINDS, MONSTER_KINDS: MONSTER_KINDS, SPELL_KINDS: SPELL_KINDS,
     CARD_TYPES: CARD_TYPES, programVerbs: programVerbs, picksFor: picksFor, normalizeFilter: normalizeFilter, normalizeProgram: normalizeProgram, upgrade: upgrade, compact: compact, filterWords: filterWords, describe: describe, toToml: toToml, slug: slug, timings: timings, actions: actions, counts: counts, costs: costs, canBeOptional: canBeOptional,
     RULES: RULES, RULES_FILE: RULES_FILE, normalizeRules: normalizeRules, rulesOf: rulesOf, RARITIES: RARITIES, COPIES: COPIES, OBTAINS: OBTAINS, freePassword: freePassword, nameInk: nameInk,
     normalize: normalize, build: build, parse: parse, normalizeSummon: normalizeSummon, archetype: archetype, archetypeLabel: archetypeLabel, archetypesOf: archetypesOf, ARCHETYPES: ARCHETYPES, FAMILIES: FAMILIES.map(archetype), SUMMONS: SUMMONS, MATERIAL_ZONES: MATERIAL_ZONES, CONSUMES: CONSUMES, SUMMON_WHENS: SUMMON_WHENS, MATERIALS_MAX: MATERIALS_MAX };

@@ -47,6 +47,7 @@ void __libc_free(void *);
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
+#define RULES_FIT(bits) (HOST_RULES >= 32 || (bits) >> (HOST_RULES & 31) == 0)
 
 static struct {
     CardProp prop[ROWS];
@@ -168,7 +169,7 @@ static int attribute_ok(int set)
 
 static int filter_ok(const u8 *f)
 {
-    return f[0] <= 63 && attribute_ok(f[1]) && set_ok(f[2], 24) && f[3] < 128 && f[4] <= 12 && f[5] <= 12 && set_ok(f[6], ARCHETYPES)
+    return f[0] <= 63 && attribute_ok(f[1]) && set_ok(f[2], 24) && f[3] < 128 && (f[4] & 15) <= 12 && (f[5] & 15) <= 12 && HOST_RANK(f) <= HOST_RANK_LOW_LEVEL && HOST_WAS(f) <= HOST_WAS_END && (HOST_WAS(f) || !(f[7] & (HOST_WAS_THIS_TURN | HOST_WAS_BY_THIS))) && set_ok(f[6], ARCHETYPES)
         && (HOST_LIKE(f) == 0 ? f[18] <= 1 && f[19] == 0 : (1 << HOST_LIKE(f) & (1 << HOST_OF_SELF | 1 << HOST_OF_CHOSEN | 1 << HOST_OF_CULPRIT | 1 << HOST_OF_PAID | 1 << HOST_OF_EACH)) != 0)
         && (rd16(f + 16) <= HOST_CARDS_MAX || (rd16(f + 16) >= FIRST_ID && rd16(f + 16) < GAME_ID_END) || rd16(f + 16) == 0xFFFF
             || (rd16(f + 16) >= HOST_LIST && rd16(f + 16) < HOST_LIST + LISTS && lists[rd16(f + 16) - HOST_LIST][0] != 0));
@@ -229,13 +230,16 @@ static int of_ok(const u8 *s, int when, int before)
 
     if (who == HOST_OF_NOTHING)
         return stat == 0;
-    if ((who > HOST_OF_PAID && who != HOST_OF_USED) || stat > HOST_STAT_LEVEL || (who == HOST_OF_LIFE || who == HOST_OF_THEIR_LIFE) != (stat == HOST_STAT_LIFE) || s[6] != 0 || (short)rd16(s + 8) == 0)
+    if (who > HOST_OF_CARDS || who == HOST_OF_FOE || stat > HOST_STAT_LEVEL || (who == HOST_OF_LIFE || who == HOST_OF_THEIR_LIFE || (who >= HOST_OF_BEHIND && who <= HOST_OF_EVENT)) != (stat == HOST_STAT_LIFE) || (who == HOST_OF_CARDS ? s[6] == 0 || s[6] >= HOST_ZONE_COUNTERS : s[6] != 0) || (short)rd16(s + 8) == 0)
         return 0;
-    if (verb == HOST_VERB_ATK || verb == HOST_VERB_DEF || verb == HOST_VERB_LIFE ? s[7] >> 1 > 1 : verb != HOST_VERB_DAMAGE && verb != HOST_VERB_GAIN_LP && verb != HOST_VERB_EQUIP)
+    if (verb == HOST_VERB_ATK || verb == HOST_VERB_DEF || verb == HOST_VERB_LIFE || verb == HOST_VERB_LEVEL ? s[7] >> 1 > 1 : verb != HOST_VERB_DAMAGE && verb != HOST_VERB_GAIN_LP && verb != HOST_VERB_EQUIP)
         return 0;
     if (passive && who != HOST_OF_USED && (stat == HOST_STAT_ATK || stat == HOST_STAT_DEF))    /* it would depend on itself */
         return 0;
+    if (verb == HOST_VERB_LEVEL && (stat != HOST_STAT_LEVEL || s[7] >> 1 != 1))
+        return 0;
     switch (who) {
+    case HOST_OF_EVENT: return when == HOST_WHEN_PLAYER_GAINS || when == HOST_WHEN_PLAYER_DAMAGED || when == HOST_WHEN_DAMAGE;
     case HOST_OF_EACH: return verb == HOST_VERB_ATK || verb == HOST_VERB_DEF || verb == HOST_VERB_EQUIP;
     case HOST_OF_CHOSEN: return before;
     case HOST_OF_CULPRIT: return about_card(when);
@@ -274,7 +278,13 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
     if (s[88] > HOST_LATER_STANDBY || (s[88] != 0 && (passive || (verb >= HOST_VERB_DESTROY && verb <= HOST_VERB_SUMMON ? pick != HOST_PICK_SELF && pick != HOST_PICK_CULPRIT && pick != HOST_PICK_CHOSEN
         : verb != HOST_VERB_DAMAGE && verb != HOST_VERB_GAIN_LP && verb != HOST_VERB_DRAW))))
         return 0;
-    if (s[86] > (verb == HOST_VERB_SUMMON ? HOST_STEP_IGNORE : 0) || s[87] > (verb == HOST_VERB_FUSION ? HOST_CONSUME_DECK : 0) || s[87] == HOST_CONSUME_GRAVEYARD || s[85] > 1 || s[89] > (pick == HOST_PICK_CHOOSE && verb >= HOST_VERB_DESTROY && s[3] > 1) || (s[84] != 0 && (!about_ok(s[84], when, before) || !filter_ok(s + 64))))
+    if (s[86] > (verb == HOST_VERB_SUMMON ? HOST_STEP_IGNORE : 0) || s[87] > (verb == HOST_VERB_FUSION ? HOST_CONSUME_DECK : 0) || s[87] == HOST_CONSUME_GRAVEYARD || s[85] > 1 || s[89] > (pick == HOST_PICK_CHOOSE && verb >= HOST_VERB_DESTROY && (s[3] > 1 || s[HOST_STEP_NUMBER])) || (s[84] != 0 && (!about_ok(s[84], when, before) || !filter_ok(s + 64))))
+        return 0;
+    if (s[HOST_STEP_NUMBER] > 1 || (s[HOST_STEP_NUMBER] && (passive || s[6] == 0 || s[3] == 0 || (pick != HOST_PICK_CHOOSE && pick != HOST_PICK_RANDOM) || s[88] != 0
+            || (verb != HOST_VERB_CHOOSE && verb != HOST_VERB_DISCARD && verb != HOST_VERB_REVEAL && verb != HOST_VERB_TOKEN && (verb < HOST_VERB_DESTROY || verb > HOST_VERB_SUMMON) && verb != HOST_VERB_POSITION
+                && verb != HOST_VERB_FACE_DOWN && verb != HOST_VERB_FACE_UP && verb != HOST_VERB_CONTROL && verb != HOST_VERB_PLACE))))
+        return 0;
+    if (HOST_RANK(s + 16) && (passive || pick > HOST_PICK_RANDOM))
         return 0;
     if (s[HOST_STEP_EXCEPT] != 0 && verb != HOST_VERB_FORBID)
         return 0;
@@ -321,10 +331,10 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
                 || (verb == HOST_VERB_ATTRIBUTE && s[61] >= 1 && s[61] <= 7) || (verb == HOST_VERB_RACE && s[61] >= 1 && s[61] <= 20))
             && (when == HOST_WHEN_EQUIPPED ? pick == HOST_PICK_EQUIPPED : pick == HOST_PICK_SELF || pick == HOST_PICK_ALL)
             && s[7] >> 1 <= (verb == HOST_VERB_LEVEL) && (verb == HOST_VERB_LEVEL ? amount >= -12 && amount <= 12 && amount != 0 : verb == HOST_VERB_DISABLE || verb == HOST_VERB_ATTRIBUTE || verb == HOST_VERB_RACE
-                || (verb == HOST_VERB_RULE ? rd32(s + 12) != 0 && rd32(s + 12) >> HOST_RULES == 0 : verb == HOST_VERB_IMMUNE || amount != 0));
+                || (verb == HOST_VERB_RULE ? rd32(s + 12) != 0 && RULES_FIT(rd32(s + 12)) : verb == HOST_VERB_IMMUNE || amount != 0));
     switch (verb) {
     case HOST_VERB_RULE:
-        if (rd32(s + 12) == 0 || rd32(s + 12) >> HOST_RULES != 0)
+        if (rd32(s + 12) == 0 || !RULES_FIT(rd32(s + 12)))
             return 0;
         break;
     case HOST_VERB_NEGATE:
@@ -566,7 +576,7 @@ static int summoning_ok(const u8 *r)
     if (r[56] > HOST_CARD_TRAP || r[57] > 6 || ((r[58] & ~HOST_EXCLUSIVE) > (HOST_NO_NORMAL | HOST_RESTRICTED) && r[58] != HOST_IS_TOKEN)
         || (r[58] & HOST_EXCLUSIVE && r[56] != HOST_CARD_FUSION) || r[59] > HOST_WAY_EXTRA || r[60] > HOST_CONSUME_DECK
         || r[61] > MATERIALS_MAX || (r[59] != HOST_WAY_NONE && (r[60] == 0 || (r[61] == 0 && r[62] == 0)))
-        || r[63] > 4 || r[108] > 3 || r[109] > HOST_CLASS_UNION || (r[109] != 0 && r[56] != HOST_CARD_MAIN) || rd32(r + 116) >> HOST_RULES != 0
+        || r[63] > 4 || r[108] > 3 || r[109] > HOST_CLASS_UNION || (r[109] != 0 && r[56] != HOST_CARD_MAIN) || !RULES_FIT(rd32(r + 116))
         || (r[56] == HOST_CARD_TRAP && (rd32(r + 116) & ~(1u << HOST_RULE_FROM_HAND | 1u << HOST_RULE_SET_TURN)) != 0)
         || r[62] > HOST_WAY_TOON_WORLD || (r[62] != 0 && r[59] != HOST_WAY_HAND))
         return 0;

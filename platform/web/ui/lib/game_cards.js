@@ -128,18 +128,19 @@ const GC = (() => {
   // byte 60 of an action
   const FLAG = { if_did: 1, keep: 2, top: 4, bottom: 8, defense: 16, face_down: 32, they_choose: 64, no_target: 128 };
   // bytes 10 and 11: the amount is a percentage of this number of a card (or points for each level)
-  const ROLE = { attacker: 1, target: 2, direct: 3 }, OF = { used: 9, foe: 8, self: 1, each: 2, chosen: 3, culprit: 4, you: 5, opponent: 6, paid: 7 }, STAT = { atk: 1, def: 2, base_atk: 3, base_def: 4, level: 5 };
+  const ROLE = { attacker: 1, target: 2, direct: 3 }, OF = { used: 9, behind: 10, ahead: 11, event: 12, cards: 13, foe: 8, self: 1, each: 2, chosen: 3, culprit: 4, you: 5, opponent: 6, paid: 7 }, STAT = { atk: 1, def: 2, base_atk: 3, base_def: 4, level: 5 };
   const PICK = { choose: 0, all: 1, random: 2, self: 3, culprit: 4, equipped: 5, chosen: 6, used: 7 }, SIDE = { self: 0, opponent: 1, both: 2 };
   const ZONE = { monster: 1, spell_trap: 2, hand: 4, deck: 8, graveyard: 16, banished: 32, extra: 64, counters: 128 };
   const COST = { life: 1, discard: 2, tribute_self: 3, tribute: 4, banish_grave: 5, send_field: 6, counters: 7, half_life: 8, to_hand: 9, to_deck: 10, banish_hand: 11, banish_field: 12, mill: 13, send_deck: 14, grave_to_deck: 15, banish_self: 16, self_to_hand: 17, send_self: 18, reveal: 19 };
   const PER = { counters: 128, paid: 129, chosen: 130, die: 131, used: 132 }, IF = { count: 1, life: 2, counters: 3, card: 4, did: 5, compare: 6, phase: 7, used: 8 }, LIST = 31, CLAUSE = 84;
   const DID = { ...Object.fromEntries(Object.keys(TFWriter.DEEDS).map((k, i) => [k, i + 1])), ...Object.fromEntries(Object.keys(TFWriter.POINTS).map((k, i) => [k, i + 32])) }, DURING = { turn: 0, last_turn: 1, duel: 2, summoned: 3 }, STATS_LIKE = { higher: 1, lower: 2, equal: 3 }, NAMED = { by: 1, names: 2, either: 3 }, SAME_BIT = { race: 16, attribute: 32, name: 64, archetype: 128 };
+  const WAS = Object.fromEntries(Object.keys(TFWriter.WAS).map((k, i) => [k, i + 1])), RANK = Object.fromEntries(Object.keys(TFWriter.RANKS).map((k, i) => [k, i + 1]));
   const NAMES = 8;                                       // cards a text can name
   const KINDS = { normal: 1, effect: 2, fusion: 4, ritual: 8 }, HEAD = 136, STEP = 96;
   // a Flip Summon posts both of these itself; every other pair can be on one card, also twice the same moment
   const SAME = [['summon', 'flipped']];
   const bits = (list) => list.reduce((n, z) => n | ZONE[z], 0);
-  const filtersOf = (p) => [...TFWriter.costsOf(p).map((c) => c.filter), ...[p, ...TFWriter.ifsOf(p)].flatMap((c) => [c.filter, c.cause && c.cause.card, c.cause && c.cause.used]), p.which, p.aims && p.aims.filter, ...p.do.flatMap((s) => [s.filter, s.against && s.against.filter, s.per && s.per.filter, s.fits, s.of && s.of.filter, s.only && s.only.filter])].filter(Boolean);
+  const filtersOf = (p) => [...TFWriter.costsOf(p).map((c) => c.filter), ...[p, ...TFWriter.ifsOf(p)].flatMap((c) => [c.filter, c.cause && c.cause.card, c.cause && c.cause.used]), p.which, p.aims && p.aims.filter, ...p.do.flatMap((s) => [s.filter, s.against && s.against.filter, s.per && s.per.filter, s.fits, s.number && s.number.filter, s.of && s.of.filter, s.only && s.only.filter])].filter(Boolean);
   /* slots: id -> slot of the cards of the player; archetypes: their numbers - 1 */
   function encode(p, rules, slots, archetypes, textAt = () => 0, sets = newSets()) {
     const ifs = TFWriter.ifsOf(p), costs = TFWriter.costsOf(p);
@@ -151,8 +152,8 @@ const GC = (() => {
       const icons = (f.spell || []).reduce((n, k) => n | 1 << ICON[TFWriter.SPELL_KINDS.indexOf(k)], 0);
       const face = { up: 1, down: 2 }[f.face] || 0, position = { attack: 4, defense: 8 }[f.position] || 0;
       const codes = (v, names) => TFWriter.listOf(v).map((x) => code(names, x));
-      out.set([kinds, attributesOf(codes(f.attribute, TFCompile.tables.ATTRIBUTE)), setOf(sets, codes(f.race, TFCompile.tables.RACE)), icons, f.level_min || 0, f.level_max || 0,
-        setOf(sets, TFWriter.listOf(f.archetype).map((x) => archetypes.indexOf(x) + 1)), face | position | (f.other ? 16 : 0)], at);
+      out.set([kinds, attributesOf(codes(f.attribute, TFCompile.tables.ATTRIBUTE)), setOf(sets, codes(f.race, TFCompile.tables.RACE)), icons, (f.level_min || 0) | (RANK[f.rank] || 0) << 4, (f.level_max || 0) | (WAS[f.was] || 0) << 4,
+        setOf(sets, TFWriter.listOf(f.archetype).map((x) => archetypes.indexOf(x) + 1)), face | position | (f.other ? 16 : 0) | (f.this_turn ? 32 : 0) | (f.by_this ? 64 : 0) | (f.different ? 128 : 0)], at);
       const stat = (n, none) => (n === undefined ? none : Math.round(n / 10));
       [stat(f.atk_min, 0), stat(f.atk_max, 0xFFFF), stat(f.def_min, 0), stat(f.def_max, 0xFFFF), cardsIn(sets, slots, f)]
         .forEach((n, k) => v.setUint16(at + 8 + 2 * k, n, true));
@@ -194,8 +195,8 @@ const GC = (() => {
     cause(p.cause, 86, 92, 96, 116);
     v.setUint32(56, textAt(TFWriter.effectQuestion(p)), true);
     p.do.forEach((s, k) => {
-      const o = HEAD + STEP * k, per = s.against || (s.per && s.per.from ? s.per : null);
-      out.set([VERB[s.verb], SIDE[s.side] || 0, PICK[s.pick] || 0, s.count || 0, s.from ? bits(s.from) : s.verb === 'fusion' ? bits(TFWriter.FUSION_FROM) : s.pick === 'used' ? bits(['graveyard', 'banished', 'hand', 'deck'].filter((z) => TFWriter.VERBS[s.verb].from.includes(z))) : s.pick === 'chosen' || s.pick === 'culprit' || s.later ? bits(TFWriter.VERBS[s.verb].from || []) : 0, per ? SIDE[per.side] : 0, per ? (per.from ? bits(per.from) : 0) : s.per ? PER[Object.keys(s.per)[0]] : 0, (s.until && !(s.until === 'next_turn' && s.verb !== 'forbid') ? 1 : 0) | ({ set: 1, double: 2, half: 3 }[s.mode] || 0) << 1], o);
+      const o = HEAD + STEP * k, number = s.number || {}, per = s.against || (s.per && s.per.from ? s.per : s.of && s.of.from ? s.of : number.from ? number : null);
+      out.set([VERB[s.verb], SIDE[s.side] || 0, PICK[s.pick] || 0, s.count || 0, s.from ? bits(s.from) : s.verb === 'fusion' ? bits(TFWriter.FUSION_FROM) : s.pick === 'used' ? bits(['graveyard', 'banished', 'hand', 'deck'].filter((z) => TFWriter.VERBS[s.verb].from.includes(z))) : s.pick === 'chosen' || s.pick === 'culprit' || s.later ? bits(TFWriter.VERBS[s.verb].from || []) : 0, per ? SIDE[per.side] : 0, per ? (per.from ? bits(per.from) : 0) : s.per || s.number ? PER[Object.keys(s.per || s.number)[0]] : 0, (s.until && !(s.until === 'next_turn' && s.verb !== 'forbid') ? 1 : 0) | ({ set: 1, until: 1, double: 2, half: 3 }[s.mode] || 0) << 1], o);
       v.setInt16(o + 8, s.n || 0, true);
       if (s.of) out.set([OF[s.of.card], STAT[s.of.stat] || 0], o + 10);
       v.setUint32(o + 12, TFWriter.RULES.reduce((n, x, b) => n | (s.rules && s.rules.includes(x.key) ? 1 << b : 0), 0), true);
@@ -208,7 +209,7 @@ const GC = (() => {
       filter(o + 64, s.only && s.only.filter);
       if (s.only) { out.set([OF[s.only.card], s.only.not ? 1 : 0], o + 84); out[o + 90] = ROLE[s.only.role] || 0; }
       out.set([s.ignore ? 1 : 0, { banish: 2, deck: 3 }[s.consume] || 0, LATER[s.later] || 0, s.up_to ? 1 : 0], o + 86);
-      out.set([s.until === 'next_turn' && s.verb !== 'forbid' ? 1 : 0, s.except ? 1 : 0], o + 91);
+      out.set([s.until === 'next_turn' && s.verb !== 'forbid' ? 1 : 0, s.except ? 1 : 0, s.number ? 1 : 0], o + 91);
       if (s.forbid) v.setUint16(o + 12, Object.keys(TFWriter.FORBIDS).reduce((n, key, b) => n | (s.forbid.includes(key) ? 1 << b : 0), 0), true);
       if (p.one_of) v.setUint32(o + 56, textAt(TFWriter.stepQuestion(s)), true);
       out.set([flags, s.verb === 'race' ? race : s.verb === 'token' ? attribute || 1 : attribute, s.top || 0, s.dest ? 1 : 0], o + 60);

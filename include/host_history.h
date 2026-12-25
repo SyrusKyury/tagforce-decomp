@@ -110,3 +110,65 @@ static int host_deeds_of(DuelAct *a, unsigned int p, const unsigned char *c)
     }
     return n;
 }
+
+/* What has happened to card r, for a filter: HOST_WAS_*. Without "this turn" it is what brought the card to where it is now. */
+static int host_was(const unsigned char *f, const HostRef *r)
+{
+    int was = HOST_WAS(f), i, what, uid = r->uid, field = r->zone <= 4;
+    const HostCause *come = &host_comes[uid & (HOST_UIDS - 1)];
+
+    switch (was) {
+    case HOST_WAS_EQUIPPED:
+        for (i = 0; field && i < 10; i++) {
+            if (duel.players[i / 5].field[5 + i % 5].card.id != 0 && duel_slot_e1854(i / 5, 5 + i % 5) == ((r->p & 1) | (unsigned int)r->zone << 8)) {
+                return 1;
+            }
+        }
+        return 0;
+    case HOST_WAS_COUNTERS:
+        return r->zone <= 10 && duel_slot_e68a0(r->p, r->zone) != 0;
+    case HOST_WAS_SPECIAL:
+    case HOST_WAS_NORMAL:
+    case HOST_WAS_TRIBUTE_SUMMONED:
+    case HOST_WAS_FLIPPED:
+        if (field && !(f[7] & (HOST_WAS_THIS_TURN | HOST_WAS_BY_THIS))) {
+            return (come->how & (was == HOST_WAS_SPECIAL ? HOST_HOW_SPECIAL : was == HOST_WAS_NORMAL ? HOST_HOW_NORMAL | HOST_HOW_TRIBUTE : was == HOST_WAS_FLIPPED ? HOST_HOW_FLIP : HOST_HOW_TRIBUTE)) != 0;
+        }
+        break;
+    }
+    what = was <= HOST_WAS_DESTROYED ? HOST_DID_WAS_DESTROYED : was == HOST_WAS_SENT ? HOST_DID_SENT : was == HOST_WAS_SPECIAL ? HOST_DID_SPECIAL_SUMMONED :
+           was == HOST_WAS_NORMAL || was == HOST_WAS_TRIBUTE_SUMMONED ? HOST_DID_NORMAL_SUMMONED : was == HOST_WAS_FLIPPED ? HOST_DID_FLIP_SUMMONED : was == HOST_WAS_ATTACKED ? HOST_DID_ATTACKED :
+           was == HOST_WAS_BANISHED ? HOST_DID_WAS_BANISHED : was == HOST_WAS_TRIBUTED ? HOST_DID_TRIBUTED : HOST_DID_DISCARDED;
+    for (i = host_n_deeds - 1; i >= 0; i--) {
+        const HostDeed *d = &host_deeds[i];
+
+        if ((f[7] & HOST_WAS_THIS_TURN) && d->turn != (int)duel.turn) {
+            break;
+        }
+        if (d->uid != uid) {
+            continue;
+        }
+        if (d->what == what && (was != HOST_WAS_DESTROYED_BATTLE || (d->cause.why & HOST_BY_COMBAT)) && (was != HOST_WAS_DESTROYED_EFFECT || (d->cause.why & HOST_BY_EFFECT)) &&
+            (was != HOST_WAS_TRIBUTE_SUMMONED || (d->cause.how & HOST_HOW_TRIBUTE)) && (!(f[7] & HOST_WAS_BY_THIS) || d->cause.uid == host_asker.uid)) {
+            return 1;
+        }
+        if ((d->what >= HOST_DID_NORMAL_SUMMONED && d->what <= HOST_DID_SPECIAL_SUMMONED) || d->what == HOST_DID_TO_HAND || d->what == HOST_DID_TO_DECK) {
+            break;                                 /* it has been somewhere else since */
+        }
+    }
+    return 0;
+}
+
+/* The points the event of program g is about: the last ones of that kind. */
+static int host_event_points(unsigned int p, const unsigned char *g)
+{
+    int i, what = g == 0 ? 0 : g[0] == HOST_WHEN_PLAYER_GAINS ? HOST_DID_GAINED : g[0] == HOST_WHEN_DAMAGE ? HOST_DID_BATTLE_DAMAGED : g[0] == HOST_WHEN_PLAYER_DAMAGED ? HOST_DID_DAMAGED : 0;
+
+    for (i = host_n_deeds - 1; what != 0 && i >= 0; i--) {
+        if (host_deeds[i].uid == 0 && host_deeds[i].what == what &&
+            (g[0] == HOST_WHEN_DAMAGE ? host_deeds[i].p != (p & 1) : g[60] == HOST_SIDE_BOTH || (host_deeds[i].p == (p & 1)) == (g[60] == HOST_SIDE_SELF))) {
+            return host_deeds[i].n;
+        }
+    }
+    return 0;
+}
