@@ -325,6 +325,9 @@ int duel_08839360(unsigned int p)
             }
         }
         duel_088AFD5C(20, loc);
+#ifndef __MWERKS__
+        host_battle_counts(); /* the player's own cards */
+#endif
         duel_w_08919610++;
         return 0;
     }

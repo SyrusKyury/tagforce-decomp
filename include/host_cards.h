@@ -47,7 +47,9 @@ enum { HOST_COST_NONE, HOST_COST_LIFE, HOST_COST_DISCARD, HOST_COST_TRIBUTE_SELF
        HOST_COST_LIST = 31 /* those after the actions */ };
 enum { HOST_IF_NONE, HOST_IF_COUNT, HOST_IF_LIFE, HOST_IF_COUNTERS /* on the card itself */, HOST_IF_CARD /* the card of byte 7 (HOST_OF_*) is, or with byte 8 is not, what the filter says */,
        HOST_IF_DID /* only in a list: something has happened, include/host_history.h */, HOST_IF_COMPARE /* you against the opponent: byte 1 cards or life
-       points, byte 2 more, fewer, as many */, HOST_IF_PHASE /* byte 1 whose turn, byte 3 a bit for each phase */, HOST_IF_USED /* how many cards were used for the Summon of this card, of those that fit */, HOST_IFS = HOST_IF_USED, HOST_IF_LIST = 31 };
+       points, byte 2 more, fewer, as many */, HOST_IF_PHASE /* byte 1 whose turn, byte 3 a bit for each phase */, HOST_IF_USED /* how many cards were used for the Summon of this card, of those that fit */,
+       HOST_IF_CHAIN /* the number of its link in the chain; after a chain, how many links that had */,
+       HOST_IF_BATTLE /* a monster battles now, from the declaration of the attack on: byte 1 of whom (3 the card itself), byte 3 HOST_ROLE_* */, HOST_IFS = HOST_IF_BATTLE, HOST_IF_LIST = 31 };
 /* More than one condition, or cost: a list of clauses after the actions, first the conditions (byte 90 of the program says how many), then the
    costs (byte 91). A clause: 0 kind, 1-5 as bytes 7 to 11 of the program (4 u16 number), 6 and 7 for HOST_IF_DID, 8 it begins with "or" (else "and",
    which binds more), 9 a cost of up to that many cards, 10 the text of a way to pay (u32 at 12), 16 filter, 36 where what happened comes from. */
@@ -103,7 +105,9 @@ enum { HOST_WHEN_NORMAL_SUMMON = 1, HOST_WHEN_SUMMON, HOST_WHEN_DESTROYED_BATTLE
        HOST_WHEN_OTHER_TO_HAND, HOST_WHEN_OTHER_TO_DECK,
        /* it battles a monster: before the damage is calculated, and after what the battle has destroyed is gone; byte 60: HOST_ROLE_*. Of an Equip Spell: its monster */
        HOST_WHEN_BATTLES, HOST_WHEN_BATTLED,
-       HOST_WHEN_BATTLE_END /* at the end of the Battle Phase, byte 60: of whose turn */, HOST_WHEN_DRAW_PHASE /* instead of the normal draw */, HOST_WHEN_END = HOST_WHEN_DRAW_PHASE };
+       HOST_WHEN_BATTLE_END /* at the end of the Battle Phase, byte 60: of whose turn */, HOST_WHEN_DRAW_PHASE /* instead of the normal draw */,
+       HOST_WHEN_OTHER_BATTLES /* a monster of byte 60: when the damage is calculated, also in a direct attack */, HOST_WHEN_OTHER_POSITION, HOST_WHEN_CHAIN_OVER /* of two or more links */,
+       HOST_WHEN_END = HOST_WHEN_CHAIN_OVER };
 enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, HOST_VERB_DESTROY, HOST_VERB_BANISH, HOST_VERB_SEND,
        HOST_VERB_TO_HAND, HOST_VERB_TO_DECK, HOST_VERB_SUMMON, HOST_VERB_ATK, HOST_VERB_DEF, HOST_VERB_POSITION, HOST_VERB_FACE_DOWN,
        HOST_VERB_FACE_UP, HOST_VERB_CONTROL, HOST_VERB_NEGATE, HOST_VERB_FUSION, HOST_VERB_RITUAL, HOST_VERB_RULE,
@@ -161,19 +165,20 @@ int host_forbids_summon(unsigned int p, int id, int what);
 /* Byte 90 of an action with HOST_OF_FOE, and byte 60 of a program for HOST_WHEN_BATTLES. */
 enum { HOST_ROLE_ANY, HOST_ROLE_ATTACKER, HOST_ROLE_TARGET, HOST_ROLE_DIRECT /* it attacks the player: there is no other monster */ };
 enum { HOST_DAMAGE_NONE = 1, HOST_DAMAGE_HALF, HOST_DAMAGE_DOUBLE, HOST_DAMAGE_REFLECT };
-enum { HOST_PICK_CHOOSE, HOST_PICK_ALL, HOST_PICK_RANDOM, HOST_PICK_SELF, HOST_PICK_CULPRIT, HOST_PICK_EQUIPPED /* the monster this Equip Spell is on, or was on until now */, HOST_PICK_CHOSEN /* by an action before */, HOST_PICK_USED /* the cards used for the Summon of this card */ };
+enum { HOST_PICK_CHOOSE, HOST_PICK_ALL, HOST_PICK_RANDOM, HOST_PICK_SELF, HOST_PICK_CULPRIT, HOST_PICK_EQUIPPED /* the monster this Equip Spell is on, or was on until now */, HOST_PICK_CHOSEN /* by an action before */, HOST_PICK_USED /* the cards used for the Summon of this card */,
+       HOST_PICK_OTHER /* the other card of an event: what is attacked, what the monster battles, what did it to the card that is gone */ };
 /* Bytes 10 and 11 of an action: the amount is a percentage of this number, or points for each level. */
 enum { HOST_OF_NOTHING, HOST_OF_SELF, HOST_OF_EACH /* the monster that changes */, HOST_OF_CHOSEN, HOST_OF_CULPRIT, HOST_OF_LIFE, HOST_OF_THEIR_LIFE, HOST_OF_PAID /* the cards that paid the cost */,
        HOST_OF_FOE /* only in "only if" of what holds: the monster it battles, while the damage is calculated */,
        HOST_OF_USED /* only an amount: the cards used for the Summon of this card, those that fit the filter at 36 */,
        HOST_OF_BEHIND, HOST_OF_AHEAD /* the life points the opponent, or the player, has more */, HOST_OF_EVENT /* the points the event is about */,
-       HOST_OF_CARDS /* those bytes 5, 6 and 36 say, together */ };
+       HOST_OF_CARDS /* those bytes 5, 6 and 36 say, together */, HOST_OF_OTHER /* that of HOST_PICK_OTHER */ };
 enum { HOST_STAT_LIFE, HOST_STAT_ATK, HOST_STAT_DEF, HOST_STAT_BASE_ATK, HOST_STAT_BASE_DEF, HOST_STAT_LEVEL };
 enum { HOST_SIDE_SELF, HOST_SIDE_OPPONENT, HOST_SIDE_BOTH };
 enum { HOST_ZONE_MONSTER = 1, HOST_ZONE_SPELL_TRAP = 2, HOST_ZONE_HAND = 4, HOST_ZONE_DECK = 8, HOST_ZONE_GRAVEYARD = 16, HOST_ZONE_BANISHED = 32, HOST_ZONE_EXTRA = 64,
        HOST_ZONE_COUNTERS = 128 /* only to count: the counters on the card itself */,
        HOST_PER_PAID, HOST_PER_CHOSEN, HOST_PER_DIE /* also only to count: cards that paid, cards the actions before took, the die */,
-       HOST_PER_USED /* cards used for the Summon of this card, that fit the filter at 36 */ };
+       HOST_PER_USED /* cards used for the Summon of this card, that fit the filter at 36 */, HOST_PER_LINK /* the number of its link in the chain */ };
 
 /* Byte 89 of an action: 1, the player can stop before all of the byte 3 cards are chosen ("up to"). */
 /* Byte 88 of an action: it happens later, by itself. */
@@ -346,7 +351,18 @@ int host_card_counters(int id);
 #define HOST_PROGRAM_WHOSE 60
 #define HOST_PROGRAM_AIMS 93
 #define HOST_PROGRAM_WAS_SET 94
-enum { HOST_AIMS_ANY, HOST_AIMS_SELF /* this card */, HOST_AIMS_YOURS /* a card of its player on the field */, HOST_AIMS_CARD, HOST_AIMS_LAST = HOST_AIMS_CARD };
+enum { HOST_AIMS_ANY, HOST_AIMS_SELF /* this card */, HOST_AIMS_YOURS /* a card of its player on the field */, HOST_AIMS_CARD, HOST_AIMS_LAST = HOST_AIMS_CARD,
+       HOST_AIMS_PLAYER /* of an attack: it is a direct one. For an attack 93 and 116 are about its target */ };
+/* Byte 95 of a program that answers an activation: only one that does one of these things. */
+#define HOST_PROGRAM_DOES 95
+enum { HOST_DOES_MONSTER = 1 /* destroys one */, HOST_DOES_SPELL_TRAP = 2, HOST_DOES_DAMAGE = 4, HOST_DOES_DAMAGE_YOU = 8, HOST_DOES_DISCARD_YOU = 16 /* makes you discard */,
+       HOST_DOES_SUMMON = 32 /* a Special Summon */, HOST_DOES_DRAW = 64, HOST_DOES_GRAVEYARD = 128 /* it takes or targets cards there */ };
+/* The same for the lists the game has for its own cards: what activation act (DuelAct) of a card of the player does. */
+enum { HOST_ASK_MONSTER, HOST_ASK_SPELL_TRAP /* 2 with a target, 4 without */, HOST_ASK_DISCARD /* 1 its own player, 2 the other one */, HOST_ASK_DAMAGE };
+int host_act_does(void *act, int what);
+/* The damage is calculated now. A chain of n links is over. */
+void host_battle_counts(void);
+void host_chain_over(int n);
 /* Card id has an effect that only answers something: an attack, a Summon, an activation, or what byte 0 says. */
 int host_card_waits(int id);
 /* Card id is a Trap or Quick-Play Spell that waits for a moment of this kind (HOST_MOMENT_GONE, HOST_MOMENT_PLAYER). */

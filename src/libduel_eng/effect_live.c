@@ -224,6 +224,11 @@ int duel_act_e30c0(DuelAct *a)
     int i;
     int z;
 
+#ifndef __MWERKS__
+    if (host_card_slot(a->id) >= 0) {
+        return host_act_does(a, HOST_ASK_MONSTER); /* the player's own cards */
+    }
+#endif
     switch (a->id) {
     case 0x101E:
     case 0x10F6:
@@ -410,6 +415,11 @@ int duel_act_e3920(DuelAct *a)
 {
     int i;
 
+#ifndef __MWERKS__
+    if (host_card_slot(a->id) >= 0) {
+        return host_act_does(a, HOST_ASK_SPELL_TRAP); /* the player's own cards */
+    }
+#endif
     switch (a->id) {
     case 0x12FE:
     case 0x12FF:
@@ -569,6 +579,11 @@ int duel_act_e3920(DuelAct *a)
 /* Number of choices activation a asks for. */
 int duel_act_e403c(DuelAct *a)
 {
+#ifndef __MWERKS__
+    if (host_card_slot(a->id) >= 0) {
+        return host_act_does(a, HOST_ASK_DISCARD); /* the player's own cards */
+    }
+#endif
     switch (a->id) {
     case 0x12CC:
     case 0x12FA:
@@ -614,6 +629,11 @@ int duel_act_e4168(DuelAct *a)
     if (duel_find_effect_card(1 - a->player, 0x1256, -1)) {
         flags |= 1;
     }
+#ifndef __MWERKS__
+    if (host_card_slot(a->id) >= 0) {
+        return host_act_does(a, HOST_ASK_DAMAGE); /* the player's own cards */
+    }
+#endif
     switch (a->id) {
     case 0x0FFF:
     case 0x10B0:

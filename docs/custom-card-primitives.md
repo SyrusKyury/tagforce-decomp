@@ -108,6 +108,11 @@ that do the same.
 | P94 | Differences of life points, the points of an event, sums over cards; draw until | `Duel.GetLP`, `ev`, `Group.GetSum` | `host_step_amount`, `host_event_points` | done |
 | P95 | ATK or DEF ? | `atk = -2` with `EFFECT_SET_BASE_ATTACK` | the game shows ? and counts 0; an effect that holds adds | done |
 | P96 | No answer to a Summon, and no negation | `EFFECT_CANNOT_DISABLE_SUMMON`, `Duel.SetChainLimitTillChainEnd` | the windows of the Summon do not open: `host_summon_quiet`, `host_quiet` | done |
+| P97 | Answers by what an activation does: destroys, damages, Special Summons, draws, discards, uses the Graveyard | `Duel.GetOperationInfo` | the lists of the game and two more for its cards, the program for the others: `host_does`; the game's cards see it too (`host_act_does`) | done |
+| P98 | Attacks on some monsters, or direct ones; the monster that is attacked | `Duel.GetAttackTarget` | `host_target_fits`, `host_other` | done |
+| P99 | Damage calculation, from the hand, the Graveyard and with Traps | `EVENT_PRE_DAMAGE_CALCULATE` | `host_battle_counts` tells both monsters | done |
+| P100 | The number in the chain, and the end of a chain | `Duel.GetCurrentChain`, `EVENT_CHAIN_END` | `host_link_number`, `host_chain_over` | done |
+| P101 | While a monster battles | `EFFECT_CANNOT_ACTIVATE` with a condition | a condition that holds from the attack to the end of the damage step: `host_battle_is` | done |
 
 ## Scripts written by hand (P22)
 

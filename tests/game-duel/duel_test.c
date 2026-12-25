@@ -5539,6 +5539,238 @@ static void numbers(void)
     end();
 }
 
+/* ---- F546: answers, attacks and chains. A file of their own (cards.js FILE e) */
+enum { V_DARK, V_LIGHT, V_HATE, V_FADER, V_SLIP, V_MAMMOTH, V_HONEST, V_WALL, V_BODY, V_JUDGE, V_BARRIER, V_FIRE, V_OPPRESS, V_CARDS, V_CURSE, V_CRACK, V_TYPHOON, V_SPARK, V_REBORN, V_FORCE, V_SELF, V_STRIKE, V_POT,
+       V_IRIS, V_ARES, V_GEAR, V_MAP, V_TELE, V_BANNER };
+/* The opponent plays a card; the person has one Set that answers. 1 when he did. */
+static int answered(int k, int id)
+{
+    in_turn_of(1);
+    set_by(0, 6, k);
+    respond = 6;
+    responded = 0;
+    play(1, id);
+    memset(&duel.players[0].field[6], 0, sizeof duel.players[0].field[6]);
+    respond = -1;
+    return responded;
+}
+int duel_act_e30c0(DuelAct *a);
+int duel_act_e3920(DuelAct *a);
+int duel_act_e403c(DuelAct *a);
+int duel_act_e4168(DuelAct *a);
+/* What a list of the game says about the activation of a card of the player. */
+static int known(int k, int (*list)(DuelAct *))
+{
+    DuelAct a = { 0 };
+
+    a.id = s_card(k);
+    a.uid = on_field(0, 6, a.id);
+    a.zone = 6;
+    return list(&a);
+}
+static void fights(void)
+{
+    begin_answers("a Trap for attacks on a Dragon");
+    set_by(0, 6, V_HATE);
+    their_fight(V_LIGHT, V_DARK);
+    check("the attacker", FIELD(1, 1), 0);
+    check("the target stays", FIELD(0, 2), s_card(V_DARK));
+    check("its ATK", LP(0), 9000);
+    end();
+    begin_answers("not for one on another monster, nor for a direct one");
+    set_by(0, 6, V_HATE);
+    their_fight(V_DARK, V_LIGHT);
+    check("still Set", FIELD(0, 6), s_card(V_HATE));
+    on_field(1, 1, s_card(V_DARK));
+    memset(&duel.players[0].field[2], 0, sizeof duel.players[0].field[2]);
+    battle(1, 1, -1);
+    check("nor directly", FIELD(0, 6), s_card(V_HATE));
+    check("damage", LP(0), 7000);
+    end();
+    begin_answers("a Trap for direct attacks");
+    set_by(0, 6, V_FADER);
+    their_fight(V_LIGHT, V_LIGHT);
+    check("not on a monster", FIELD(0, 6), s_card(V_FADER));
+    end();
+    begin_answers("a direct attack ends the Battle Phase");
+    set_by(0, 6, V_FADER);
+    battle_end = 12;
+    their_fight(V_LIGHT, -1);
+    check("used", FIELD(0, 6), 0);
+    check("no damage", LP(0), 8000);
+    end();
+    begin_answers("the monster that is attacked goes away");
+    set_by(0, 6, V_SLIP);
+    battle_end = 2;
+    their_fight(V_LIGHT, V_DARK);
+    check("in the hand", duel.players[0].n_hand, 1);
+    check("the attacker stays", FIELD(1, 1), s_card(V_LIGHT));
+    end();
+    begin_answers("a monster takes the attack on a Dragon");
+    on_field(0, 4, s_card(V_MAMMOTH));
+    their_fight(V_LIGHT, V_DARK);
+    check("the attacker lost", FIELD(1, 1), 0);
+    check("the Dragon stays", FIELD(0, 2), s_card(V_DARK));
+    end();
+    begin_answers("not that on another one");
+    on_field(0, 4, s_card(V_MAMMOTH));
+    their_fight(V_LIGHT, V_LIGHT);
+    check("both are gone", FIELD(1, 1) | FIELD(0, 2), 0);
+    end();
+
+    begin_answers("from the hand, when a LIGHT monster battles: the ATK of the other one");
+    in_hand(0, s_card(V_HONEST));
+    answer = 1;
+    fight(V_LIGHT, V_GEAR);
+    check("asked", asked != 0, 1);
+    check("it won", FIELD(1, 1), 0);
+    check("damage", LP(1), 8000 - 1500);
+    check("it is in the Graveyard", duel.players[0].n_grave, 1);
+    end();
+    begin_answers("not when the other one battles");
+    in_hand(0, s_card(V_HONEST));
+    answer = 1;
+    fight(V_DARK, V_LIGHT);
+    check("it lost", FIELD(0, 2), 0);
+    check("it is still there", duel.players[0].n_hand, 1);
+    end();
+    begin_answers("a Trap during damage calculation");
+    set_by(0, 6, V_WALL);
+    their_fight(V_LIGHT, V_DARK);
+    check("used", FIELD(0, 6), 0);
+    check("no damage", LP(0), 8000);
+    check("destroyed", FIELD(0, 2), 0);
+    end();
+    begin_answers("also in a direct attack");
+    set_by(0, 6, V_WALL);
+    their_fight(V_LIGHT, -1);
+    check("no damage", LP(0), 8000);
+    check("used", FIELD(0, 6), 0);
+    end();
+
+    begin_answers("what destroys a monster is negated");
+    on_field(0, 1, s_card(V_DARK));
+    choice = -1;
+    check("a card of the player", answered(V_BODY, s_card(V_CRACK)), 1);
+    check("it stays", FIELD(0, 1), s_card(V_DARK));
+    check("a card of the game", answered(V_BODY, 4343), 1);
+    check("it stays again", FIELD(0, 1), s_card(V_DARK));
+    check("not damage", answered(V_BODY, s_card(V_SPARK)), 0);
+    check("not a Spell", answered(V_BODY, 4844), 0);
+    end();
+    begin_answers("what destroys a Spell or Trap");
+    on_field(0, 1, s_card(V_DARK)); on_field(0, 8, s_card(V_WALL));
+    check("a card of the player", answered(V_JUDGE, s_card(V_TYPHOON)), 1);
+    check("not a monster", answered(V_JUDGE, s_card(V_CRACK)), 0);
+    end();
+    begin_answers("what inflicts damage to you, or to somebody");
+    check("a card of the player", answered(V_BARRIER, s_card(V_SPARK)), 1);
+    check("a card of the game", answered(V_BARRIER, 4349), 1);
+    check("no damage", LP(0), 8000);
+    check("not to itself", answered(V_BARRIER, s_card(V_SELF)), 0);
+    check("that is damage too", answered(V_FIRE, s_card(V_SELF)), 1);
+    check("not life points", answered(V_FIRE, s_card(V_POT)), 0);
+    end();
+    begin_answers("a Special Summon");
+    in_grave(1, s_card(V_DARK));
+    check("a card of the player", answered(V_OPPRESS, s_card(V_REBORN)), 1);
+    check("a card of the game", answered(V_OPPRESS, 4842), 1);
+    check("not drawing", answered(V_OPPRESS, 4844), 0);
+    end();
+    begin_answers("drawing, or discarding");
+    in_hand(0, s_card(V_DARK));
+    check("a card of the game", answered(V_CARDS, 4844), 1);
+    check("a card of the player", answered(V_CARDS, s_card(V_FORCE)), 1);
+    check("not a Special Summon", answered(V_CARDS, s_card(V_SPARK)), 0);
+    end();
+    begin_answers("cards of a Graveyard");
+    in_grave(1, s_card(V_DARK));
+    check("a card of the player", answered(V_CURSE, s_card(V_REBORN)), 1);
+    check("not another one", answered(V_CURSE, s_card(V_SPARK)), 0);
+    end();
+    begin("the lists of the game know what a card of the player does");       /* its own answers are on the disc: only what they ask is here */
+    check("destroys a monster", known(V_CRACK, duel_act_e30c0), 1);
+    check("not a Spell", known(V_CRACK, duel_act_e3920), 0);
+    check("a Spell or Trap", known(V_TYPHOON, duel_act_e3920), 4);
+    check("not a monster", known(V_TYPHOON, duel_act_e30c0), 0);
+    check("damage to the opponent", known(V_SPARK, duel_act_e4168), 2);
+    check("damage to itself", known(V_SELF, duel_act_e4168), 1);
+    check("the opponent discards", known(V_FORCE, duel_act_e403c), 2);
+    check("nothing of this", known(V_POT, duel_act_e30c0) | known(V_POT, duel_act_e4168), 0);
+    end();
+
+    begin_answers("the number in the chain");
+    set_by(0, 7, V_STRIKE);
+    respond = -1;
+    check("not alone", duel_0886AF00(0, 7, s_card(V_STRIKE)), 0);
+    in_turn_of(1);
+    respond = 7;
+    play(1, s_card(V_POT));
+    check("twice", LP(1), 8000 - 800 + 100);
+    end();
+    begin_answers("after a chain of three");
+    on_field(0, 1, s_card(V_IRIS)); on_field(0, 2, s_card(V_ARES));
+    set_by(0, 7, V_STRIKE);
+    in_turn_of(1);
+    respond = 7;
+    play(1, s_card(V_POT));
+    check("two are enough for one of them", LP(1), 8000 - 800 + 100 - 100);
+    memset(&duel_chain, 0, sizeof duel_chain);
+    host_chain_over(1);                            /* the game says how many links there were */
+    settle();
+    check("one is no chain", LP(1), 7200);
+    host_chain_over(3);
+    settle();
+    check("three are enough for both", LP(1), 7200 - 100 - 1000);
+    end();
+    begin_answers("two that wait for a chain do not go on for ever");
+    on_field(0, 1, s_card(V_ARES)); on_field(0, 2, s_card(V_ARES));
+    set_by(0, 7, V_STRIKE);
+    in_turn_of(1);
+    respond = 7;
+    play(1, s_card(V_POT));
+    check("once each", LP(1), 8000 - 800 + 100 - 200);
+    end();
+
+    begin_answers("while it attacks the opponent activates nothing");
+    set_by(1, 6, V_HATE);
+    set_by(1, 7, V_WALL);
+    fight(V_GEAR, V_DARK);
+    check("both still Set", FIELD(1, 6) == s_card(V_HATE) && FIELD(1, 7) == s_card(V_WALL), 1);
+    check("the attack goes on", LP(1), 7200);
+    end();
+    begin_answers("when it is attacked he can");
+    set_by(1, 7, V_SLIP);
+    battle_end = 2;
+    their_fight(V_DARK, V_GEAR);
+    check("it goes back", duel.players[0].n_hand, 1);
+    check("and the Trap was used", FIELD(1, 7), 0);
+    end();
+    begin_answers("stronger while a LIGHT monster of the opponent battles");
+    on_field(0, 4, s_card(V_BANNER));
+    check("not before", attack_of(0, 4), 1000);
+    fight(V_DARK, V_LIGHT);
+    check("both have 1500", FIELD(1, 1) | FIELD(0, 2), 0);
+    their_fight(V_LIGHT, V_DARK);
+    check("not after the battle", attack_of(0, 4), 1000);
+    end();
+    begin_answers("the battle position of another monster");
+    on_field(0, 1, s_card(V_MAP)); on_field(1, 1, s_card(V_DARK));
+    duel_088C9878(1, 1, 0, 0, 0, 0);
+    settle();
+    check("both", LP(0) == 7900 && LP(1) == 7900, 1);
+    duel_088C9878(0, 1, 0, 0, 0, 0);
+    settle();
+    check("not its own", LP(0), 7900);
+    end();
+    begin_answers("the monster that destroyed a Dragon");
+    set_by(0, 6, V_TELE);
+    their_fight(V_LIGHT, V_DARK);
+    check("destroyed", FIELD(1, 1), 0);
+    check("used", FIELD(0, 6), 0);
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -5548,7 +5780,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

@@ -82,7 +82,7 @@ class LuaApiTests(unittest.TestCase):
         shared = keys(re.search(r"local CARDS = (\{.*?\})", GAME, re.S)[1])
         wanted = {"game filter": shared, "game per": shared | {"controller", "zone"}, "game against": shared | {"controller"}, "game targets": shared | {"controller"}, "game cause": set(" ".join(re.findall(r"set '([a-z ]*)'", GAME)).split()), "game cards": shared | keys(re.search(r"local CHOSEN = (.*)", GAME)[1]),
                   "game cost": keys(re.search(r"check_keys\(t, (\{life_points=.*?this_card.*?\})", GAME, re.S)[1]), "game comparison": keys(re.search(r"check_keys\(c, (\{with=.*?\})", GAME)[1]),
-                  "game condition": set().union(*(keys(m) for m in re.findall(r"check_keys\(t, (\{(?:cards=1, life_points|happened|phase|compare)=.*?\})", GAME))) | {"card", "is", "is_not"}, "game luck": {"die"}}
+                  "game condition": set().union(*(keys(m) for m in re.findall(r"check_keys\(t, (\{(?:cards=1, life_points|happened|phase|compare|battling)=.*?\})", GAME))) | {"card", "is", "is_not"}, "game luck": {"die"}}
         for name, there in wanted.items():
             self.assertEqual({f["name"] for f in API["fields"][name]}, there, name)
         for name, table in (("moment", "MOMENTS"), ("game_zone", "GAME_ZONES"), ("player", "PLAYERS"), ("picked", "PICKED")):
