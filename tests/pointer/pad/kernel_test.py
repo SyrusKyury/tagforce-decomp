@@ -19,6 +19,9 @@ MUTANTS = {
     "a frame in the blocking read": ("    pad_fill(pad, count, 1);", "    pad_fill(pad, count, 0);"),
     "accept and cancel swapped": ("host_pointer_begin_frame(b, region_pick_value(1), ms)", "host_pointer_begin_frame(b, region_pick_value(0), ms)"),
     "the keys do not matter": ("host_pointer_begin_frame(b, ", "host_pointer_begin_frame(0, "),
+    "opposite arrows reach the game": ("one_way(host_buttons())", "host_buttons()"),
+    "the first arrow stays": ("side & ~fresh)", "side & fresh)"),
+    "the arrow that waits never comes back": ("            older &= ~side;", "            ;"),
     "no switch": ("        host_pointer_enable(0);\n", "        ;\n"),
 }
 

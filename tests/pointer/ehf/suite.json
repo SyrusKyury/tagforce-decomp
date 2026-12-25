@@ -71,14 +71,26 @@
     {
       "name": "too many parts are cut off",
       "file": "src/BOOT/ehf.c",
-      "replace": "    if (ehf_part_count[0] > EHF_PARTS || ehf_part_count[1] > EHF_PARTS)\n        return 0;\n",
+      "replace": "    if (!fits)\n        return 0;\n",
       "with": "    if (ehf_part_count[0] > EHF_PARTS)\n        ehf_part_count[0] = EHF_PARTS;\n"
     },
     {
       "name": "frames that do not exist",
       "file": "src/BOOT/ehf.c",
-      "replace": "frame >= frames || base >= frames",
-      "with": "base >= frames - 0 || frame > 1000"
+      "replace": "frame < 0 || frame >= frames",
+      "with": "frame > 1000"
+    },
+    {
+      "name": "frames to compare with that do not exist",
+      "file": "src/BOOT/ehf.c",
+      "replace": "bases[b] < 0 || bases[b] >= frames",
+      "with": "0"
+    },
+    {
+      "name": "only the first frame is compared",
+      "file": "src/BOOT/ehf.c",
+      "replace": "b < n && fits; b++)",
+      "with": "b < 1 && fits; b++)"
     }
   ]
 }

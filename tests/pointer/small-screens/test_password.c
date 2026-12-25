@@ -7,7 +7,45 @@ void st_check(void);
 int st_found(void);
 int st_not_found(void);
 int st_quit(void);
-extern int boxes_asked;
+extern int boxes_asked, keypad;
+
+/* The key that the cursor goes to when the pointer comes to (x, y); -1 when it stays. */
+static int key_at_point(int x, int y)
+{
+    point(5, 5);
+    frame();
+    st_input();
+    point(x, y);
+    frame();
+    st_input();
+    frame();                                              /* the hint of a frame shows in the next */
+    return host_pointer_shown() == HOST_HINT_CLICKABLE ? key_at(pw.cur.col, pw.cur.row) : -1;
+}
+
+/* Every point of the keys, also between them and at their edges. */
+static void every_point(void)
+{
+    static const int keys[5][3] = { { KEY_ENTER, KEY_ENTER, KEY_ENTER }, { 1, 2, 3 }, { 4, 5, 6 }, { 7, 8, 9 }, { KEY_CLEAR, 0, KEY_BACK } };
+    int x, y, wrong;
+
+    pw.ndigits = 0;
+    for (keypad = 0; keypad < 3; keypad++) {
+        for (wrong = 0, y = 41; y < 239; y++) {
+            for (x = 301; x < 419; x += 2) {
+                if ((x + 1) % 40 < 3 || (y - 37) % 40 < 5)
+                    continue;                             /* the border itself */
+                if (keypad == 1 && y < 80 && (x < 341 || x > 379))
+                    continue;                             /* only the middle of the enter key lights up */
+                wrong += key_at_point(x, y) != keys[(y - 40) / 40][(x - 300) / 40];
+            }
+        }
+        EQUAL(wrong, 0);
+        EQUAL(key_at_point(200, 150), -1);
+        EQUAL(key_at_point(50, 240), -1);                 /* the lamp */
+        EQUAL(key_at_point(426, 140), -1);
+    }
+    keypad = 0;
+}
 
 /* The keys as game.c places them: enter on top, then 1 2 3, 4 5 6, 7 8 9, clear 0 back, 40 pixels each. */
 static void key(int k, int press)
@@ -43,7 +81,7 @@ void password_screens(void)
         EQUAL(key_at(pw.cur.col, pw.cur.row), i);
         CHECK(pw.ndigits == 0 && pw.scene == 2);
     }
-    EQUAL(boxes_asked, 13);                         /* the slow question only once */
+    EQUAL(boxes_asked, 13);                     /* the slow question only once */
     for (i = 1; i <= 7; i++) {
         key(i, 1);
         CHECK(pw.ndigits == i && pw.digits[i - 1] == i);
@@ -77,6 +115,8 @@ void password_screens(void)
     frame();
     st_input();
     EQUAL(key_at(pw.cur.col, pw.cur.row), 1);
+    test_case("password: every point of the keypad, however the keys light up");
+    every_point();
     key(KEY_ENTER, 1);
     EQUAL(pw.scene, 3);
 

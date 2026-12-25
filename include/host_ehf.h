@@ -11,4 +11,8 @@
    The animation goes on where it was. Slow (it plays the timeline from its start): call it once and keep the result. Game thread. */
 int ehf_frame_box(void *ehf, int frame, int base, int box[4]);
 
+/* The same for what the animation shows at `frame` and at none of the n frames of `bases`. For one of several buttons: with its frame at
+   rest and the frames of other lit buttons, a part that moves or blinks on its own at the same time does not count. */
+int ehf_frame_own_box(void *ehf, int frame, const int *bases, int n, int box[4]);
+
 #endif

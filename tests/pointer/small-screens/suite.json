@@ -69,6 +69,30 @@
       "with": "if (1)"
     },
     {
+      "name": "password: a blinking part stretches the keys",
+      "file": "src/libpassword/states.c",
+      "replace": "bases, 5, key_box[key])",
+      "with": "bases, 1, key_box[key])"
+    },
+    {
+      "name": "password: only the part that lights up",
+      "file": "src/libpassword/states.c",
+      "replace": "(dx > key_reach[key] || dy > key_reach[key])",
+      "with": "1"
+    },
+    {
+      "name": "password: the middle in pixels",
+      "file": "src/libpassword/states.c",
+      "replace": "        dx = dx * 256 / box[2];\n        dy = dy * 256 / box[3];\n",
+      "with": ""
+    },
+    {
+      "name": "password: a key reaches the next one",
+      "file": "src/libpassword/states.c",
+      "replace": "key_reach[key] = x / 2;",
+      "with": "key_reach[key] = x;"
+    },
+    {
       "name": "password: any click answers",
       "file": "src/libpassword/states.c",
       "replace": "if (!host_pointer_in(25, 78, 280, 161))",

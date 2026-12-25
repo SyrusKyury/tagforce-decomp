@@ -75,6 +75,22 @@ static void real_mouse(void)
     expect("nothing left to take", (unsigned int)host_pointer_take(HOST_POINTER_LEFT), 0);
 }
 
+/* Arrow keys that overlap: the direction pad of a PSP has no opposite sides at once. */
+static void arrows(void)
+{
+    static const unsigned int step[][2] = {
+        { 0x20, 0x20 }, { 0xA0, 0x80 }, { 0xA0, 0x80 }, { 0x80, 0x80 }, { 0xA0, 0x20 }, { 0x80, 0x80 }, { 0, 0 },
+        { 0x40, 0x40 }, { 0x50, 0x10 }, { 0x40, 0x40 }, { 0x50, 0x10 }, { 0x70, 0x30 }, { 0x60, 0x60 }, { 0, 0 },
+        { 0xA0, 0 }, { 0xB0, 0x10 }, { 0x90, 0x90 }, { 0xF0, 0x60 }, { 0x4000, 0x4000 }, { 0x30, 0x30 }, { 0x40F0, 0x40C0 }, { 0, 0 }
+    };
+    unsigned int i;
+
+    for (i = 0; i < sizeof(step) / sizeof(step[0]); i++) {
+        keys = step[i][0];
+        expect("arrows", peek(), step[i][1]);
+    }
+}
+
 static void script(void)
 {
     unsigned int i;
@@ -106,6 +122,6 @@ int main(int argc, char **argv)
     else if (!strcmp(mode, "off"))
         off();
     else
-        real_mouse();
+        real_mouse(), arrows();
     return failures != 0;
 }
