@@ -767,6 +767,10 @@ static void read_material(lua_State *L, int index, CardMaterial *m) {
     m->constraint.race = f.race;
     m->constraint.attribute = f.attribute;
     m->constraint.archetypes = f.archetypes;
+    lua_getfield(L, index, "filter"); /* several types or attributes: one of them is enough */
+    m->constraint.races = (uint32_t)field(L, lua_gettop(L), "races");
+    m->constraint.attributes = (uint8_t)field(L, lua_gettop(L), "attributes");
+    lua_pop(L, 1);
 }
 
 static int take_materials(lua_State *L, Loading *card, CardRecipeKind kind) {

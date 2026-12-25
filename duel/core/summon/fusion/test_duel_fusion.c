@@ -39,7 +39,7 @@ static FusionInput input(void)
     return i;
 }
 
-static const SlotConstraint ANY2[2] = {{MAT_LOC_ALL, 0u, 0u, 0u, 0u, 0u, 0u}, {MAT_LOC_ALL, 0u, 0u, 0u, 0u, 0u, 0u}};
+static const SlotConstraint ANY2[2] = {{MAT_LOC_ALL, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u}, {MAT_LOC_ALL, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u}};
 
 static void test_a_fusion_with_hand_and_field_materials(void)
 {

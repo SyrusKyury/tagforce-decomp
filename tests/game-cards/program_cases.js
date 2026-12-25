@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Every choice of the card editor, twice: as the Lua it writes, in the block platform/pc/card_script.c reads, and as the program game_cards.js makes
  * from it. script_test.c compares the two. usage: program_cases.js OUTPUT
- * The file: per case u32 length and bytes of the block, of the program, and of its texts (UTF-16, each with a 0). */
+ * The file: per case u32 length and bytes of the block, of the program, of its texts (UTF-16, each with a 0), and of the sets its filters name. */
 "use strict";
 const fs = require("fs"), GC = require("../../platform/web/ui/lib/game_cards.js"), W = require("../../duel/content/patch-js/card_writer.js");
 const kinds = [{ type: "monster" }, { type: "monster", token: true }, { type: "monster", ability: "union" }];
@@ -9,6 +9,7 @@ const kinds = [{ type: "monster" }, { type: "monster", token: true }, { type: "m
 ["normal", "counter", "continuous"].forEach((subtype) => kinds.push({ type: "trap", subtype }));
 const slots = new Map([["me.fox", 4], ["me.fluff", 119]]), archetypes = ["sky", "sea-lord"], pick = (list, n) => list[n % list.length];
 const FILTERS = [{}, { card: "monster", attribute: "wind", race: "reptile", level_min: 3, level_max: 7, material: true }, { card: "spell", spell: ["field", "counter", "quick-play"] },
+  { race: ["reptile", "dragon"], attribute: ["divine", "light", "water"], archetype: ["sky", "sea-lord"] }, { cards: ["me.fox", 4700, "me.gone"], archetype: ["sea-lord", "sky"] }, { cards: ["me.fluff", "me.gone"], race: ["fiend", "dragon"] }, { cards: ["me.gone", "me.lost"] },
   { monster: ["effect", "ritual"], atk_min: 1500, def_max: 0, face: "up", position: "defense" }, { archetype: "sea-lord", other: true }, { named: "me.fluff", face: "down" },
   { original: 4700, position: "attack" }, { named: "me.gone" }, { archetype: "sky", atk_max: 2450, def_min: 10, card: "trap" }, { race: "sea-serpent", attribute: "divine" },
   { like: { card: "self", named: "either", level: "higher" } }, { like: { card: "chosen", named: "by", atk: "lower" }, card: "monster" }, { like: { card: "paid", def: "equal", same: ["race", "attribute", "archetype"] } },
@@ -38,7 +39,7 @@ for (const kind of kinds) for (const t of W.timings(kind)) for (const verb of W.
   
   const lua = W.build(program), texts = [];
   if (JSON.stringify(W.parse(lua)) !== JSON.stringify(program)) throw new Error("does not read back: " + lua);
-  const bytes = GC.encode(program, 0, slots, archetypes, (s) => (passive ? 0 : texts.push(s)));
+  const sets = GC.newSets(), bytes = GC.encode(program, 0, slots, archetypes, (s) => (passive ? 0 : texts.push(s)), sets);
   const card = { id: "case", head: [["", "monster", "spell", "trap"].indexOf(kind.type), 0, 0, 0, 0, 0, 0, 0] };
   // Action.move says the same as seven others
   const moved = n % 2 || / to = "/.test(lua) ? lua : lua.replace(/Action\.(return_to_hand|return_to_deck|send_to_graveyard|banish|special_summon|place_on_field|move_to_another_zone) \{/g, (all, name) =>
@@ -46,6 +47,10 @@ for (const kind of kinds) for (const t of W.timings(kind)) for (const verb of W.
   put(GC.scriptBlock({ script: new TextEncoder().encode(moved), name: "case" + n }, card.head, slots, archetypes));
   put(bytes);
   put(Buffer.from(texts.map((s) => Array.from(s).slice(0, 120).join("") + "\0").join(""), "utf16le"));
+  const known = Buffer.alloc(4 * 128 + 2 * 64 * 8);
+  sets.masks.forEach((m, k) => known.writeUInt32LE(m, 4 * k));
+  sets.lists.forEach((l, k) => l.forEach((x, i) => known.writeUInt16LE(x, 512 + 16 * k + 2 * i)));
+  put(known);
   cases.push(lua);
 }
 fs.writeFileSync(process.argv[2], Buffer.concat(parts));

@@ -39,6 +39,9 @@ void __libc_free(void *);
 #define MATERIALS_MAX 5
 #define ARCHETYPES 32
 #define ARCHETYPE_NAME_MAX 33
+#define MASKS 128
+#define LISTS 64
+#define SETS_BYTES (4 * MASKS + 2 * LISTS * HOST_LIST_CARDS)    /* after the archetypes, in version 28 */
 #define FILE_MAX_BYTES (4 * 1024 * 1024)
 
 typedef unsigned char u8;
@@ -92,11 +95,83 @@ static int block_ok(u32 off, u32 bytes, u32 size)
     return off >= HEADER_BYTES && (off & 15) == 0 && off <= size && size - off >= bytes;
 }
 
+/* ---- several values in one place of a filter: first those of the file, then those of the scripts */
+static u32 masks[MASKS];               /* the first is unused; 0: free */
+static u16 lists[LISTS][HOST_LIST_CARDS];
+
+int host_in_set(int value, int set)
+{
+    return set < HOST_SET ? value == set : value >= 1 && value <= 32 && (masks[set & (MASKS - 1)] >> (value - 1) & 1);
+}
+
+int host_attribute_in(int attribute, int set)
+{
+    return set < HOST_SET ? attribute == set : attribute >= 1 && attribute <= 7 && (set >> (attribute - 1) & 1);
+}
+
+static int same_card(int card, int n)
+{
+    return n <= HOST_CARDS_MAX ? host_card_slot(card) == n - 1 : card_same_name(n, card);
+}
+
+int host_card_in(int card, int n)
+{
+    int i;
+
+    if (n < HOST_LIST || n >= HOST_LIST + LISTS)
+        return same_card(card, n);
+    for (i = 0; i < HOST_LIST_CARDS && lists[n - HOST_LIST][i] != 0; i++)
+        if (same_card(card, lists[n - HOST_LIST][i]))
+            return 1;
+    return 0;
+}
+
+int host_set_add(unsigned int mask)
+{
+    int i;
+
+    for (i = 1; mask != 0 && i < MASKS; i++) {
+        if (masks[i] == 0)
+            masks[i] = mask;
+        if (masks[i] == mask)
+            return HOST_SET + i;
+    }
+    return 0;
+}
+
+int host_list_add(const unsigned short *cards, int n)
+{
+    u16 list[HOST_LIST_CARDS] = { 0 };
+    int i;
+
+    for (i = 0; i < n && i < HOST_LIST_CARDS; i++)
+        list[i] = cards[i];
+    for (i = 0; list[0] != 0 && i < LISTS; i++) {
+        if (lists[i][0] == 0)
+            memcpy(lists[i], list, sizeof list);
+        if (memcmp(lists[i], list, sizeof list) == 0)
+            return HOST_LIST + i;
+    }
+    return 0;
+}
+
+/* The byte of a type or an archetype: a value up to `most`, or a mask of such values. */
+static int set_ok(int set, int most)
+{
+    return set <= most || (set > HOST_SET && masks[set - HOST_SET] != 0 && (most >= 32 || masks[set - HOST_SET] >> most == 0));
+}
+
+static int attribute_ok(int set)
+{
+    return set <= 7 || set > HOST_SET;
+}
+
 static int filter_ok(const u8 *f)
 {
-    return f[0] <= 63 && f[1] <= 7 && f[2] <= 24 && f[3] < 128 && f[4] <= 12 && f[5] <= 12 && f[6] <= ARCHETYPES 
+    return f[0] <= 63 && attribute_ok(f[1]) && set_ok(f[2], 24) && f[3] < 128 && f[4] <= 12 && f[5] <= 12 && set_ok(f[6], ARCHETYPES)
         && (HOST_LIKE(f) == 0 ? f[18] <= 1 && f[19] == 0 : (1 << HOST_LIKE(f) & (1 << HOST_OF_SELF | 1 << HOST_OF_CHOSEN | 1 << HOST_OF_CULPRIT | 1 << HOST_OF_PAID)) != 0)
-        && (rd16(f + 16) <= HOST_CARDS_MAX || (rd16(f + 16) >= FIRST_ID && rd16(f + 16) < GAME_ID_END) || rd16(f + 16) == 0xFFFF);
+        && (rd16(f + 16) <= HOST_CARDS_MAX || (rd16(f + 16) >= FIRST_ID && rd16(f + 16) < GAME_ID_END) || rd16(f + 16) == 0xFFFF
+            || (rd16(f + 16) >= HOST_LIST && rd16(f + 16) < HOST_LIST + LISTS && lists[rd16(f + 16) - HOST_LIST][0] != 0));
 }
 
 /* The zones an action can take cards from, 0 = it takes none. */
@@ -437,25 +512,48 @@ static int summoning_ok(const u8 *r)
     for (i = 0; i < r[61]; i++) {
         const u8 *m = r + 64 + 8 * i;
 
-        if (m[0] > 7 || m[1] > 7 || m[2] > 20 || m[3] > 12 || m[4] > 12 || m[5] > 32
+        if (m[0] > 7 || !attribute_ok(m[1]) || !set_ok(m[2], 20) || m[3] > 12 || m[4] > 12 || !set_ok(m[5], ARCHETYPES)
             || (rd16(m + 6) > HOST_CARDS_MAX && (rd16(m + 6) < FIRST_ID || rd16(m + 6) >= GAME_ID_END)))
             return 0;
     }
     return r[1] >= 1 && r[1] <= 12 && r[2] >= 1 && r[2] <= 20 && r[3] >= 1 && r[3] <= 7 && r[57] == 0;
 }
 
+/* Reads the masks and lists of a file of version 28; without them none is known. */
+static int sets_ok(const u8 *at)
+{
+    int i, k;
+
+    memset(masks, 0, sizeof masks);
+    memset(lists, 0, sizeof lists);
+    if (at == 0)
+        return 1;
+    for (i = 0; i < MASKS; i++)
+        masks[i] = rd32(at + 4 * i);
+    for (i = 0; i < LISTS; i++)
+        for (k = 0; k < HOST_LIST_CARDS; k++) {
+            lists[i][k] = rd16(at + 4 * MASKS + 2 * (HOST_LIST_CARDS * i + k));
+            if (!named_ok(lists[i][k]))
+                return 0;
+        }
+    return masks[0] == 0;
+}
+
 static const char *problem(u32 size)
 {
-    u32 n, i, k;
+    u32 n, i, k, sets;
     u8 used[HOST_CARDS_MAX] = { 0 };
 
     if (size < HEADER_BYTES || memcmp(file, "TFGC", 4) != 0)
         return "not a card file";
-    if (rd32(file + 4) != 27)
+    if (rd32(file + 4) != 27 && rd32(file + 4) != 28)
         return "made for another version";
+    sets = rd32(file + 4) == 28;
     n = rd32(file + 8);
-    if (n < 1 || n > HOST_CARDS_MAX || size < HEADER_BYTES + n * RECORD_BYTES + 4 * ARCHETYPES)
+    if (n < 1 || n > HOST_CARDS_MAX || size < HEADER_BYTES + n * RECORD_BYTES + 4 * ARCHETYPES + (sets ? SETS_BYTES : 0))
         return "wrong number of cards";
+    if (!sets_ok(sets ? file + HEADER_BYTES + n * RECORD_BYTES + 4 * ARCHETYPES : 0))
+        return "wrong lists";
     for (i = 0; i < ARCHETYPES; i++)
         if (!archetype_ok(rd32(file + HEADER_BYTES + n * RECORD_BYTES + 4 * i), size))
             return "wrong archetype";
@@ -1020,7 +1118,7 @@ int host_in_family(int card, int family)
     return r != 0 && (rd32(r + 112) >> family & 1);
 }
 
-/* The card belongs to archetype n (1..32); n 0 asks for none. The cards of the player say it themselves; for the others the game has a list,
+/* The card belongs to archetype n (1..32, or one of a mask); n 0 asks for none. The cards of the player say it themselves; for the others the game has a list,
    or else it is their name. */
 int host_in_archetype(int card, int n)
 {
@@ -1030,6 +1128,12 @@ int host_in_archetype(int card, int n)
     u32 at;
     int i;
 
+    if (n >= HOST_SET) {
+        for (i = 1; i <= 32; i++)
+            if (host_in_set(i, n) && host_in_archetype(card, i))
+                return 1;
+        return 0;
+    }
     if (n == 0 || r != 0)
         return n == 0 || (rd32(r + 104) >> (n - 1) & 1);
     if (file == 0 || (name = host_original_name(card)) == 0)
@@ -1053,9 +1157,9 @@ int host_material_fits(int id, int i, int card, int race, int attribute, int lev
         return 0;
     m += 64 + 8 * i;
     one = rd16(m + 6);
-    return (m[0] == 0 || (m[0] & place)) && (m[1] == 0 || m[1] == attribute) && (m[2] == 0 || m[2] == race) && level >= m[3]
+    return (m[0] == 0 || (m[0] & place)) && (m[1] == 0 || host_attribute_in(attribute, m[1])) && (m[2] == 0 || host_in_set(race, m[2])) && level >= m[3]
         && (m[4] == 0 || level <= m[4]) && host_in_archetype(card, m[5])
-        && (one == 0 || (one <= HOST_CARDS_MAX ? one - 1 == host_card_slot(card) : card_same_name(one, card)));
+        && (one == 0 || host_card_in(card, one));
 }
 
 void *host_rituals(void *game)

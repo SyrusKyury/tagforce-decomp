@@ -337,6 +337,12 @@ def editor(page, tmp):
 
     material = "(p, v) => { const e = document.querySelector(`#e-summons [data-part=${p}]`); e.value = v; e.dispatchEvent(new Event('change', {bubbles: true})); }"
 
+    def tick_material(name, value, words):
+        """Type and attribute of a material are boxes, behind a button until one is ticked."""
+        box = f"document.querySelector('#e-summons [data-part=\"{name}.{value}\"]')"
+        ev(f"{box} || [...document.querySelectorAll('#e-summons button')].find(e => e.textContent === '+ {words}').click()")
+        ev(f"{box}.click()")
+
     def choose_material(name, value):
         ev(f"({material})({json.dumps(name)}, {json.dumps(value)})")
 
@@ -351,7 +357,7 @@ def editor(page, tmp):
     def set_part(name, value):
         choose(0, name, value)
 
-    for name, value in (("timing", "ignition"), ("if.kind", "count"), ("cost.kind", "discard"), ("do.0.verb", "destroy"), ("do.0.filter.attribute", "dark"),
+    for name, value in (("timing", "ignition"), ("if.kind", "count"), ("cost.kind", "discard"), ("do.0.verb", "destroy"), ("do.0.filter.attribute.dark", "true"),
                         ("do.0.filter.level_max", "4"), ("do.0.filter.archetype", "Elemental HERO"), ("cost.filter.card", "spell")):
         set_part(name, value)
     click("#e-scripts button", "Add an action")
@@ -375,7 +381,7 @@ def editor(page, tmp):
     set_part("do.0.verb", "fusion")
     set_part("do.0.from.deck", "true")
     set_part("do.0.consume", "banish")
-    set_part("do.0.filter.race", "dragon")
+    set_part("do.0.filter.race.dragon", "true")
     click("#e-scripts button", "Give the monster a bonus")
     page.expect("a Fusion Summon with materials of the Deck, for some monsters, and a bonus", preview("Ready") and all(w in sentence() for w in ("Dragon Fusion Monster", "or Deck", "banished", "gains 500 ATK")), sentence() + page.text("#e-preview"))
     page.shot("editor-fusion-effect.png", 1280, 3000)
@@ -388,7 +394,7 @@ def editor(page, tmp):
     page.expect("where an event comes from, and the card that did it, later", preview("Ready") and all(w in sentence() for w in ("from the Deck, by an effect, by your opponent's Trap", "in the End Phase, destroy that card")), sentence() + page.text("#e-preview"))
     page.shot("editor-cause.png", 1280, 3000)
     set_part("timing", "another_destroyed")
-    set_part("which.race", "dragon")
+    set_part("which.race.dragon", "true")
     page.expect("another card", preview("Ready") and "another Dragon" in sentence(), sentence())
     for name, value in (("timing", "ignition"), ("do.0.verb", "token"), ("do.0.count", "2"), ("do.0.race", "fiend")):
         set_part(name, value)
@@ -403,7 +409,23 @@ def editor(page, tmp):
     set_part("do.0.verb", "destroy")
     set_part("do.0.filter.named", "Dark Magician")
     page.expect("a card of the game is found by its name", ev("document.querySelector('[data-part=\"do.0.filter.named\"]').value") == "Dark Magician (5165)" and '"Dark Magician"' in sentence(), sentence())
+    set_part("do.0.filter.named.1", "blue-eyes white dragon")
+    page.expect("and a second one beside it", preview("Ready") and '"Dark Magician" or "Blue-Eyes White Dragon"' in sentence() and ev("!!document.querySelector('[data-part=\"do.0.filter.named.2\"]')"), sentence())
     set_part("do.0.filter.named", "")
+    page.expect("taking the first away leaves the other", ev("document.querySelector('[data-part=\"do.0.filter.named\"]').value") == "Blue-Eyes White Dragon (4007)" and 'destroy 2 "Blue-Eyes White Dragon" your' in sentence(), sentence())
+    set_part("do.0.filter.named", "")
+    for name in ("light", "dark"):
+        set_part(f"do.0.filter.attribute.{name}", "true")
+    for name in ("dragon", "fiend"):
+        set_part(f"do.0.filter.race.{name}", "true")
+    set_part("do.0.filter.archetype", "ojama, Armed Dragon, Ojama, ")
+    page.expect("several archetypes, attributes and types", preview("Ready") and all(w in sentence() for w in ("LIGHT or DARK", "Dragon or Fiend", '"Ojama" or "Armed Dragon"'))
+                and ev("document.querySelector('[data-part=\"do.0.filter.archetype\"]').value") == "Ojama, Armed Dragon", sentence() + page.text("#e-preview"))
+    page.shot("editor-several.png", 1280, 3000)
+    set_part("do.0.filter.attribute.light", "false")
+    set_part("do.0.filter.archetype", "ojama")
+    page.expect("and one again", preview("Ready") and all(w not in sentence() for w in ("LIGHT", "Armed Dragon")) and "DARK" in sentence(), sentence())
+    set_part("do.0.filter.archetype", "")
     set_part("do.0.verb", "go")
     page.expect("moving cards starts as a search", preview("Ready") and ev("document.querySelector('[data-part=\"do.0.to\"]').value") == "to_hand" and "your Deck" in sentence(), sentence())
     page.shot("editor-move.png", 1280, 3000)
@@ -475,13 +497,14 @@ def editor(page, tmp):
     fill("e-level", "7")
     page.expect("the Tributes of a Normal Summon are explained", "with 2 Tributes (level 7)" in page.text("#e-summon-help"), page.text("#e-summon-help"))
     fill("e-summon", "own")
-    choose_material("attribute", "fire")
+    tick_material("attribute", "fire", "Attribute")
+    page.expect("an attribute of a material", preview("Ready") and ev("document.querySelector('#e-summons [data-part=\"attribute.fire\"]').checked"))
     choose_material("named", "custom.volpe-rossa")
     page.expect("a way of its own is written with its material", preview("Ready") and "normal = false" in toml() and 'special = "restricted"' in toml(), page.text("#e-preview") + toml())
     page.expect("a monster can be named as material", "(custom.volpe-rossa)" in ev("document.querySelector('#e-summons [data-part=named]').value")
-                and not ev("!!document.querySelector('#e-summons [data-part=attribute]')"))
+                and not ev("!!document.querySelector('#e-summons [data-part^=attribute]')"))
     choose_material("named", "")
-    choose_material("race", "beast")
+    tick_material("race", "beast", "Type")
     choose_material("when", "only_opponent_monsters")
     ev("document.querySelector('#e-summons .material-row .remove').click()")
     page.expect("a condition can be enough, without materials", preview("Ready") and "needs no materials" in page.text("#e-summons")
@@ -492,10 +515,10 @@ def editor(page, tmp):
     page.expect("a name that no card has is not taken", ev("document.querySelector('#e-summons [data-part=named]').validity.customError") and "original" not in toml())
     choose_material("named", "blue-eyes white dragon")
     page.expect("a card of the game can be a material, by name or number", preview("Ready") and ev("document.querySelector('#e-summons [data-part=named]').value") == "Blue-Eyes White Dragon (4007)"
-                and not ev("!!document.querySelector('#e-summons [data-part=race]')"), page.text("#e-preview"))
+                and not ev("!!document.querySelector('#e-summons [data-part^=race]')"), page.text("#e-preview"))
     page.shot("editor-original.png")
     choose_material("named", "")
-    choose_material("race", "beast")
+    tick_material("race", "beast", "Type")
     choose_material("archetype", "Sky  Lord")
     page.expect("an archetype nobody has is explained, the card stays good", preview("Ready") and "No card belongs to Sky Lord yet" in page.text("#e-summons"), page.text("#e-preview") + page.text("#e-summons"))
 
@@ -638,7 +661,7 @@ def editor(page, tmp):
     choose(0, "if.cause.card.named", "Dark Magician")
     page.expect("stronger if a certain card has Summoned it", preview("Ready") and ev(said) == 'As long as it is face-up, if this card was Special Summoned (by a "Dark Magician"): this card gains 500 ATK.'
                 and ev("document.querySelector('#e-scripts [data-part=\"if.when\"]').value") == "summoned", ev(said))
-    choose(0, "if.cause.used.race", "dragon")
+    choose(0, "if.cause.used.race.dragon", "true")
     choose(0, "if.cause.by", "this")
     page.expect("those choices have icons too", ev(bare) == "", ev(bare))
     page.shot("editor-remembers.png", 1280, 2600)
@@ -673,7 +696,7 @@ def editor(page, tmp):
     page.expect("an amount from the card chosen before", preview("Ready") and "(without targeting), then inflict damage to your opponent equal to the ATK of the chosen cards" in ev(said), ev(said))
     click("#e-scripts button", "Add an action")
     choose(0, "do.2.only", "!chosen")
-    choose(0, "do.2.only.filter.attribute", "dark")
+    choose(0, "do.2.only.filter.attribute.dark", "true")
     page.expect("only if the chosen card is not", preview("Ready") and "if the chosen card is not a DARK card, you draw 1 card" in ev(said), ev(said))
     page.expect("those choices have icons too", ev(bare) == "", ev(bare))
     page.shot("editor-amount.png", 1280, 2600)

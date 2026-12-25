@@ -121,6 +121,19 @@ enum { HOST_ZONE_MONSTER = 1, HOST_ZONE_SPELL_TRAP = 2, HOST_ZONE_HAND = 4, HOST
 enum { HOST_LATER_NOT, HOST_LATER_END /* in the next End Phase */, HOST_LATER_STANDBY /* in the next Standby Phase of its player */ };
 /* Byte 86 of an action. */
 #define HOST_STEP_IGNORE 1         /* a Special Summon that does not ask for the Summoning conditions: the monster is not properly Summoned */
+/* Several values in a filter or a material, of which a card needs one: an attribute byte is this and a bit for each, a type or an archetype byte
+   this and the number of a mask, "one card" HOST_LIST and the number of a list (platform/pc/cards.c). */
+#define HOST_SET 0x80
+#define HOST_LIST 0x8000
+#define HOST_LIST_CARDS 8
+/* value is the one of the byte, or among the ones of its mask. */
+int host_in_set(int value, int set);
+int host_attribute_in(int attribute, int set);
+/* The card is the one of n (slot + 1 of the player's, a number of the game), or among the ones of its list. */
+int host_card_in(int card, int n);
+/* For the programs that platform/pc/card_script.c makes: the byte for a mask, the number for a list; 0 when there is no room. */
+int host_set_add(unsigned int mask);
+int host_list_add(const unsigned short *cards, int n);
 /* Byte 18 of a filter. */
 #define HOST_FILTER_MATERIAL 1     /* in the Graveyard or banished, where it went as a Fusion Material */
 /* Bits 1-3: the card is compared with another one, HOST_OF_SELF, _CHOSEN, _CULPRIT or _PAID (0 none). Bits 4 and 5: that one names it in its text (1), it names that one (2),
@@ -276,7 +289,7 @@ unsigned short *host_program_text(const unsigned char *at);
 int host_program_good(const unsigned char *g, int bytes, int spell);
 unsigned int host_text_offset(const unsigned short *text);
 
-/* Whether a card belongs to archetype n of a filter (1..32), 0 = any card. For the game's own cards its lists decide, or their name. */
+/* Whether a card belongs to archetype n of a filter (1..32, or HOST_SET and a mask), 0 = any card. For the game's own cards its lists decide, or their name. */
 int host_in_archetype(int card, int n);
 /* The families the game has a list of its cards for (card_groups.c, card_db.c). A card of the player that belongs to one is in that list
    too, for every rule and effect of the game. The order is the one of FAMILIES in duel/content/patch-js/card_writer.js. */

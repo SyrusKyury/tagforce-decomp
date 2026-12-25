@@ -397,15 +397,16 @@ What `cards` takes. Exactly one of `choose`, `random` and `all`. `per` takes the
 | `no_target` | boolean | `false` | `true`: the card is chosen when the effect resolves. Without it, the cards on the field that the first action chooses are targets: `choose = 2` needs two of them. |
 | `top` | integer, 1 to 20 |  | Only among the first cards of the Deck. |
 | `type` | one of the values |  | Kind of card. `"monster"`, `"spell"`, `"trap"`. |
-| `race` | one of the values |  | Type of the monster. `"dragon"`, `"zombie"`, `"fiend"`, `"pyro"`, `"sea-serpent"`, `"rock"`, `"machine"`, `"fish"`, `"dinosaur"`, `"insect"`, `"beast"`, `"beast-warrior"`, `"plant"`, `"aqua"`, `"warrior"`, `"winged-beast"`, `"fairy"`, `"spellcaster"`, `"thunder"`, `"reptile"`. |
-| `attribute` | one of the values |  | Attribute of the monster. `"light"`, `"dark"`, `"water"`, `"fire"`, `"earth"`, `"wind"`, `"divine"`. |
+| `race` | one of the values |  | Type of the monster: one, or a list of which one is enough. `"dragon"`, `"zombie"`, `"fiend"`, `"pyro"`, `"sea-serpent"`, `"rock"`, `"machine"`, `"fish"`, `"dinosaur"`, `"insect"`, `"beast"`, `"beast-warrior"`, `"plant"`, `"aqua"`, `"warrior"`, `"winged-beast"`, `"fairy"`, `"spellcaster"`, `"thunder"`, `"reptile"`. |
+| `attribute` | one of the values |  | Attribute of the monster: one, or a list of which one is enough. `"light"`, `"dark"`, `"water"`, `"fire"`, `"earth"`, `"wind"`, `"divine"`. |
 | `level` | integer, 1 to 12 |  | Exactly this level. |
 | `level_min` | integer, 1 to 12 |  | This level or higher. |
 | `level_max` | integer, 1 to 12 |  | This level or lower. |
 | `atk_min` | integer, 0 to 10000 |  | At least this ATK. On the field the ATK it has now, elsewhere the printed one. |
 | `atk_max` | integer, 0 to 10000 |  | At most this ATK. |
-| `archetype` | archetype |  | Belongs to this archetype. If no loaded card does, nothing fits. |
+| `archetype` | archetype |  | Belongs to this archetype: one, or a list of which one is enough. If no loaded card does, nothing fits. |
 | `named` | card id |  | This card, by the `id` of its card.toml. |
+| `cards` | table |  | One of these cards: at most 8, each the `id` of a card.toml or a number of the original game. |
 | `face` | one of the values |  | Face-up or face-down. `"up"`, `"down"`. |
 | `position` | one of the values |  | Battle position. `"attack"`, `"defense"`. |
 | `other` | boolean | `false` | `true`: not this card itself. |
@@ -2936,7 +2937,7 @@ return Summon.contact_fusion { consume = "banish" }
 
 ### `Material`
 
-One material, or several of the same kind.
+One material, or several of the same kind. Its type, attribute and archetype can each be a list, of which one is enough.
 
 ```text
 Material { ... } -> Material

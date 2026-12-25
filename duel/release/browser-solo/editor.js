@@ -150,7 +150,7 @@ const TFEditor = (() => {
       const [from, to] = part(), typed = input.value.slice(from, to);
       const mine = source ? new Set() : new Set([...cardArchetypes(), ...(host.asked ? host.asked() : []), ...scripts.flatMap((s) => TFWriter.archetypesOf(TFWriter.parse(s.text)))]);
       const others = several ? (input.value.slice(0, from) + "," + input.value.slice(to)).split(",").map(TFWriter.archetype).filter(Boolean) : [];
-      if (!several && !source) { ownArchetypes().forEach((name) => mine.add(name)); }
+      if (input.id !== "e-archetypes" && !source) { ownArchetypes().forEach((name) => mine.add(name)); }
       // a field that is filled shows everything when it is opened, not only what it has
       shown = source ? source.find(input.value === input.dataset.chosen ? "" : typed) : findArchetypes(!several && TFWriter.archetype(typed) === input.dataset.chosen ? "" : typed, others, mine);
       list.replaceChildren(...shown.map((one, i) => {
@@ -323,13 +323,14 @@ const TFEditor = (() => {
   const field = (label, control) => make("label", { textContent: label }, control);
 
   function archetypeField(label, chosen, set, part = "archetype") {
-    const e = make("input", { type: "text", value: chosen ? TFWriter.archetypeLabel(chosen) : "", maxLength: 40, autocomplete: "off", spellcheck: false, placeholder: "Any" });
-    let last = chosen || "";
-    const take = () => { const now = TFWriter.archetype(e.value); if (now !== last) { last = now; set(now); } };
+    const e = make("input", { type: "text", value: TFWriter.listOf(chosen).map(TFWriter.archetypeLabel).join(", "), maxLength: 200, autocomplete: "off", spellcheck: false, placeholder: "Any, or one of: with commas" });
+    const read = () => [...new Set(e.value.split(",").map(TFWriter.archetype).filter(Boolean))];
+    let last = String(TFWriter.listOf(chosen));
+    const take = () => { const now = read(); if (String(now) !== last) { last = String(now); set(now); } };
     e.onchange = take;
     e.dataset.part = part;
     e.dataset.chosen = last;
-    return make("div", { className: "combo" }, field(label, e), suggest(e, false, take));
+    return make("div", { className: "combo" }, field(label, e), suggest(e, true, take));
   }
   // ---- one card: those of the author by name or id, those of the game by name or number (game_cards.json)
   const GAME_NAMES = new Map(typeof TF_GAME_CARDS === "undefined" ? [] : TF_GAME_CARDS), LAST = 6957;
@@ -369,10 +370,18 @@ const TFEditor = (() => {
     e.dataset.chosen = now;
     return make("div", { className: "combo" }, field(label, e), suggest(e, false, take, { label: "Cards", find: (typed) => findCards(typed, all, true) }));
   }
-  function aboutArchetype(name) {
-    const p = make("p", { className: "about" });
-    p.dataset.archetype = name;
-    return p;
+  /* One card, then more of which any will do. set: { named, original, cards } */
+  function cardsFields(label, f, own, set, part) {
+    const chosen = TFWriter.cardsOf(f), one = (x) => ({ named: typeof x === "string" ? x : "", original: typeof x === "number" ? x : "" });
+    const put = (i, found) => set({ named: "", original: "", cards: [...chosen.slice(0, i), found.named || Number(found.original) || "", ...chosen.slice(i + 1)] });
+    return [...chosen, ...(chosen.length < TFWriter.CARDS_MAX ? [""] : [])].map((x, i) => cardField(i ? "or" : label, one(x), own, (found) => put(i, found), i ? `${part}.${i}` : part));
+  }
+  function aboutArchetype(names) {
+    return TFWriter.listOf(names).map((name) => {
+      const p = make("p", { className: "about" });
+      p.dataset.archetype = name;
+      return p;
+    });
   }
   /* Draws the choices again and gives the cursor back to the field it was in. */
   function redraw(s) {
@@ -454,6 +463,7 @@ const TFEditor = (() => {
     const f = filter || {}, put = (change) => set({ ...f, ...change }), kind = fixed || f.card || "", monsters = kind === "monster" || kind === "", part = (name) => path + "." + name, l = f.like;
     const words = Object.keys(f).filter((k) => k !== "card" || !fixed).length ? TFWriter.filterWords(f, true, "") : fixed === "monster" ? "any monster" : "any card";
     const pick = (key, name, list, icons) => () => [control(s, name, part(key), [["", "Any"], ...list], f[key], (v) => put({ [key]: v }), icons)];
+    const any = (key, name, list) => () => [ticks(name, part(key), list, TFWriter.listOf(f[key]), (v) => put({ [key]: v }), key)];
     const has = (...keys) => keys.some((k) => f[k] !== undefined), drop = (...keys) => () => put(Object.fromEntries(keys.map((k) => [k, undefined])));
     const one = (key, name, group, draw, more = {}) => ({ key, label: name, group, parts: [key], on: has(key), clear: drop(key), draw, ...more });
     const between = (key, name, field) => ({ key, label: name, group: "Monsters", parts: [key + "_min", key + "_max"], on: has(key + "_min", key + "_max"), clear: drop(key + "_min", key + "_max"), draw: () => [field(key + "_min", name + " from"), field(key + "_max", name + " up to")] });
@@ -461,13 +471,13 @@ const TFEditor = (() => {
     const like = (change) => put({ like: { ...l, ...change } });
     return headed(label, withNames(words), criteria(s, path, "Add a filter…", [
       !fixed && one("card", "Kind of card", "Any card", () => [control(s, "Kind of card", part("card"), [["", "Any"], ...Object.entries(TFWriter.CARD_TYPES)], f.card, (card_) => put({ card: card_ }), "type")]),
-      one("archetype", "Archetype", "Any card", () => [archetypeField("Archetype", f.archetype, (archetype) => put({ archetype }), part("archetype")), ...(f.archetype ? [aboutArchetype(f.archetype)] : [])]),
-      one("named", "One card", "Any card", () => [cardField("One card", f, host.all ? host.all() : [], (found) => put(found), part("named"))], { on: Boolean(f.named || f.original), clear: drop("named", "original") }),
+      one("archetype", "Archetype", "Any card", () => [archetypeField("Archetype", f.archetype, (archetype) => put({ archetype }), part("archetype")), ...aboutArchetype(f.archetype)]),
+      one("named", "One card", "Any card", () => cardsFields("One card", f, host.all ? host.all() : [], put, part("named")), { on: TFWriter.cardsOf(f).length > 0, clear: drop("named", "original", "cards") }),
       one("face", "Face-up or face-down", "Any card", pick("face", "Face", [["up", "Face-up"], ["down", "Face-down"]])),
       kind !== "monster" && one("spell", "Icon of a Spell or Trap", "Any card", () => [ticks("Spell and Trap icons", part("spell"), TFWriter.SPELL_KINDS.map((k) => [k, word(k)]), f.spell, (spell) => put({ spell }), "subtype")], { wide: true, parts: TFWriter.SPELL_KINDS.map((k) => "spell." + k) }),
       one("other", "Not the card itself", "Any card", () => [tick("Not the card itself", part("other"), Boolean(f.other), (other) => put({ other }))], { start: () => put({ other: true }) }),
-      monsters && one("race", "Type", "Monsters", pick("race", "Type", RACES(), "race")),
-      monsters && one("attribute", "Attribute", "Monsters", pick("attribute", "Attribute", ATTRIBUTES(), "attribute")),
+      monsters && one("race", "Type", "Monsters", any("race", "Type: one of these", RACES()), { wide: true, parts: RACES().map(([k]) => "race." + k) }),
+      monsters && one("attribute", "Attribute", "Monsters", any("attribute", "Attribute: one of these", ATTRIBUTES()), { wide: true, parts: ATTRIBUTES().map(([k]) => "attribute." + k) }),
       monsters && between("level", "Level", (key, name) => control(s, name, part(key), [["", "Any"], ...LEVELS()], f[key], (v) => put({ [key]: v }), "level")),
       monsters && between("atk", "ATK", points),
       monsters && between("def", "DEF", points),
@@ -846,6 +856,7 @@ const TFEditor = (() => {
 
   /* The materials of a Summon, one box each. */
   function summonForm(s, recipe) {
+    s.shown = s.shown || new Set();                     // the boxes of a material that were opened and have nothing ticked yet
     const out = [], M = TFWriter.MATERIAL_ZONES, special = recipe.summon === "special", known = host.cards ? host.cards() : [];
     const put = (change) => { s.text = TFWriter.build(TFWriter.normalizeSummon({ ...recipe, ...change })); redraw(s); changed(); };
     const total = (recipe.materials || []).reduce((n, m) => n + (m.count || 1), 0);
@@ -871,10 +882,14 @@ const TFEditor = (() => {
       row.append(sized(cardField("Which monster", m, known, (one) => set(one), "named"), special ? "s6" : "s9"));
       if (m.original) { row.append(make("p", { className: "about", textContent: "This works only in the game itself: the test duels here do not have its cards." })); }
       if (!m.named && !m.original) {
-        row.append(sized(archetypeField("Archetype", m.archetype, (archetype) => set({ archetype })), "s3"), sized(choose("attribute", "Attribute", [["", "Any"], ...F.attribute.enum.map((a) => [a, title(a)])], m.attribute, "attribute"), "s3"),
-          sized(choose("race", "Type", [["", "Any"], ...F.race.enum.map((r) => [r, title(r)])], m.race, "race"), "s3"),
+        row.append(sized(archetypeField("Archetype", m.archetype, (archetype) => set({ archetype })), "s9"),
           sized(choose("level_min", "Level", [["", "Any"], ...Array.from({ length: F.level.maximum - 1 }, (_, k) => [String(k + 2), `${k + 2} or higher`])], m.level_min, "level"), "s3"));
-        if (m.archetype) { row.append(aboutArchetype(m.archetype)); }
+        row.append(...aboutArchetype(m.archetype));
+        for (const [key, name, list] of [["attribute", "Attribute", ATTRIBUTES()], ["race", "Type", RACES()]]) {
+          const chosen = TFWriter.listOf(m[key]), shown = `material.${i}.${key}`;
+          if (chosen.length || s.shown.has(shown)) { row.append(ticks(name + ": any, or one of these", key, list, chosen, (v) => set({ [key]: v }), key)); }
+          else { row.append(make("button", { type: "button", className: "ghost adder", textContent: "+ " + name, onclick: () => { s.shown.add(shown); redraw(s); } })); }
+        }
       }
       const head = make("header", {}, make("h4", { textContent: "Material " + (i + 1) }));
       if (recipe.materials.length > 1 || recipe.when) {

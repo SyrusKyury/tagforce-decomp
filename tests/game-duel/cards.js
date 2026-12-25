@@ -401,6 +401,27 @@ if (process.argv[3] === "6") {                           // Fusion Monsters that
   })));
   process.exit(0);
 }
+if (process.argv[3] === "7") {                           // several values in one filter or material (F504): the enum S_* of duel_test.c
+  const lua = process.env.CARDS_AS_LUA === "1", land = ["sky", "sea"], sees = (attribute, race, level, archetypes) => ({ head: [1, 0, race, attribute, level, 0, 0, 0], list: [], archetypes });
+  const all = (filter) => prog("ignition", [{ verb: "destroy", side: "opponent", pick: "all", filter }]);
+  const list = [sees(1, 1, 4, ["sky"]), sees(2, 3, 4, ["sea"]), sees(3, 3, 7, ["sky"]), sees(4, 11, 4, []),
+    spell(0, prog("activate", [{ verb: "gain_lp", n: 1000 }], { cost: { kind: "grave_to_deck", n: 3, filter: { archetype: land } } })),
+    monster(1, 0, 4, prog("always", [{ verb: "atk", n: 500, pick: "self", per: { side: "self", from: ["monster"], filter: { archetype: land } } }])),
+    monster(1, 0, 4, all({ race: ["dragon", "fiend"], level_max: 4 })), monster(1, 0, 4, all({ attribute: ["light", "water"] })),
+    monster(1, 0, 4, all({ cards: ["s.0", 4700, "s.gone"] })), monster(1, 0, 4, all({ cards: ["s.gone", "s.lost"] })),
+    monster(1, 0, 4, prog("ignition", [{ verb: "gain_lp", n: 100 }], { if: { kind: "count", side: "self", from: ["monster"], n: 2, filter: { attribute: ["light", "dark"], archetype: land } } })),
+    monster(2, 0, 8, { summon: "fusion", materials: [{ race: ["dragon", "fiend"], archetype: land }, { attribute: ["water", "divine"] }] }), spell(0, { timing: "activate", action: "fusion" }),
+    monster(1, 3, 4, { summon: "special", materials: [{ zone: "graveyard", archetype: land, attribute: ["light", "dark"] }] })];
+  fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, list: recipes, archetypes = [] }, slot) => {
+    const kind = { type: ["", "monster", "spell"][head[0]], subtype: "normal", abilities: [head[5] & 2 ? "fusion" : "effect"] };
+    const write = (r) => (r.summon ? W.build(W.normalizeSummon(r)) : lua ? W.build(W.normalizeProgram(kind, W.upgrade(kind, r))).replace(/^.*\n/, "") : W.build(r.program ? W.normalizeProgram(kind, r) : W.normalize(kind, r)));
+    const card = { ...cards[0].card, id: "s." + slot, head, archetypes, scripts: recipes.map((r, i) => [(r.summon ? "summon-" : "effect-") + "ab"[i] + ".lua", new TextEncoder().encode(write(r))]) };
+    const why = [GC.refusal(card, new Set()), ...GC.effects(card).problems].filter(Boolean);
+    if (why.length) { throw new Error(card.id + ": " + why.join()); }
+    return { ...cards[0], slot, card };
+  })));
+  process.exit(0);
+}
 const LATER = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"only":{'));
 const NEW = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"negate_attack"'));
 const LAST = cards.findIndex((c) => c.card.id === "t.low");

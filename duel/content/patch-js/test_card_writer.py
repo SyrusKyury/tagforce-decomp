@@ -36,6 +36,22 @@ class CardWriterTests(unittest.TestCase):
         self.assertEqual(call("w.normalizeProgram({type: 'monster'}, {program: 1, timing: 'ignition', do: [a[0]]}).do[0].filter",
                               {**step, "filter": {"like": {"card": "paid", "level": "lower"}}}), {})
 
+    def test_several_values_in_one_filter(self):
+        step = {"verb": "destroy", "side": "opponent", "from": ["monster"], "filter": {"archetype": ["Ojama", "Armed Dragon", "ojama"], "attribute": ["light", "dark"], "race": ["dragon"], "cards": ["me.a", "4041", "me.a", "12"]}}
+        text = call("w.build(w.normalizeProgram({type: 'monster'}, {program: 1, timing: 'ignition', do: [a[0]]}))", step)
+        filter_ = {"archetype": ["ojama", "armed-dragon"], "attribute": ["light", "dark"], "race": "dragon", "cards": ["me.a", 4041]}
+        self.assertEqual(call("w.parse(a[0]).do[0].filter", text), filter_)
+        for words in ('LIGHT or DARK Dragon "Ojama" or "Armed Dragon" "me.a" or copy of card 4041', 'archetype = { "ojama", "armed-dragon" }', 'attribute = { "light", "dark" }', 'race = "dragon"', 'cards = { "me.a", 4041 }'):
+            self.assertIn(words, text)
+        self.assertEqual(call("w.archetypesOf(w.parse(a[0]))", text), ["ojama", "armed-dragon"])
+        # one value, in whatever form, is the text it always was
+        same = {"archetype": "sky", "attribute": "light", "race": "dragon", "named": "me.a"}
+        build = "w.build(w.normalizeProgram({type: 'monster'}, {program: 1, timing: 'ignition', do: [{verb: 'destroy', side: 'opponent', filter: a[0]}]}))"
+        self.assertEqual(call(build, {"archetype": ["sky", "Sky"], "attribute": ["light"], "race": ["dragon", ""], "cards": ["me.a"]}), call(build, same))
+        self.assertNotIn("cards =", call(build, {**same, "cards": []}).split("zone =")[1].split("face")[0].replace('named = "me.a"', ""))
+        summon = call("w.build(w.normalizeSummon(a[0]))", {"summon": "fusion", "materials": [{"race": ["dragon", "fiend"], "archetype": ["sky", "sea"], "attribute": ["light", "light"]}]})
+        self.assertIn('Material { archetype = { "sky", "sea" }, attribute = "light", race = { "dragon", "fiend" } }', summon)
+
     def test_every_combination_of_choices_loads_and_plays(self):
         with tempfile.TemporaryDirectory() as tmp:
             made = int(subprocess.run([NODE, str(HERE / "write_all.js"), tmp], check=True, capture_output=True, text=True).stdout)

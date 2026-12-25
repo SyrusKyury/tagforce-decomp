@@ -755,10 +755,10 @@ static int host_filter(const unsigned char *f, const HostRef *r, unsigned int p,
     if ((f[1] || f[2] || f[4] || f[5] || HOST_U16(f + 8) || HOST_U16(f + 10) != 0xFFFF || HOST_U16(f + 12) || HOST_U16(f + 14) != 0xFFFF) && !monster) {
         return 0;
     }
-    if (f[1] && f[1] != (field && up && r->zone <= 4 ? host_field_attribute(r->p, r->zone) : card_get_kind(id))) {
+    if (f[1] && !host_attribute_in(field && up && r->zone <= 4 ? host_field_attribute(r->p, r->zone) : card_get_kind(id), f[1])) {
         return 0;
     }
-    if (f[2] && f[2] != (field && up && r->zone <= 4 ? (duel_field_type(r->p, r->zone) & 0xFFFF) : card_get_type(id))) {
+    if (f[2] && !host_in_set(field && up && r->zone <= 4 ? (duel_field_type(r->p, r->zone) & 0xFFFF) : card_get_type(id), f[2])) {
         return 0;
     }
     if (f[3] && (monster || !(f[3] >> card_get_prop5_hi(id) & 1))) {
@@ -789,7 +789,7 @@ static int host_filter(const unsigned char *f, const HostRef *r, unsigned int p,
         return 0;
     }
     n = HOST_U16(f + 16);
-    if (n != 0 && (n <= HOST_CARDS_MAX ? host_card_slot(id) != (int)n - 1 : !card_same_name(n, id))) {
+    if (n != 0 && !host_card_in(id, n)) {
         return 0;
     }
     return HOST_LIKE(f) == 0 || host_like_fits(f, r, now);

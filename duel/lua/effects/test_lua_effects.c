@@ -73,10 +73,13 @@ static const TestCard CARDS[] = {
      {"return Effect.activate { when = 'opponent_activates', cost = Cost.life_points(1000),\n"
       "  resolve = function(ctx) ctx:negate() end }",
       NULL}},
+    {"lab.many", LCARD_MONSTER, LCARD_NORMAL, 1, 1, 8, 2800,
+     {"return Summon.fusion { materials = { Material { race = {'fiend', 'dragon'}, attribute = {'light', 'divine'}, archetype = {'sea', 'sky'} } } }",
+      NULL}},
 };
 
 #define CARD_COUNT ((uint32_t)(sizeof CARDS / sizeof CARDS[0]))
-enum { PUP = 1, SKY, WELCOME, HUNTER, WEIGH, SEEK, BANNER, TWINS, MERGE, BROKEN, STOP };
+enum { PUP = 1, SKY, WELCOME, HUNTER, WEIGH, SEEK, BANNER, TWINS, MERGE, BROKEN, STOP, MANY };
 
 static CardFacts facts_table[16];
 static LuaCards *cards;
@@ -240,6 +243,9 @@ static void test_files_become_facts(void) {
     CHECK(twins->recipe.slot_count == 2u && twins->recipe.slot[0].definition == SKY && twins->recipe.slot[1].constraint.race == 1u &&
           twins->recipe.slot[0].constraint.archetypes == 0u && twins->recipe.slot[1].constraint.archetypes == 1u &&
           twins->recipe.contact == 1u && twins->recipe.consume == PROC_RETURN_TO_DECK);
+    const SlotConstraint *several = &facts_table[MANY - 1].recipe.slot[0].constraint;
+    CHECK(several->race == 0u && several->attribute == 0u && several->races == (1u << 1 | 1u << 3) && several->attributes == (1u << 1 | 1u << 7) &&
+          several->archetypes == 1u);
     CHECK(facts_table[STOP - 1].effect[0].timing == EFFECT_COUNTER_TRAP);
     CHECK(facts_table[SKY - 1].aura[0].scripted == 1u && facts_table[PUP - 1].effect_count == 0u);
     PASS("card_files_become_plans_auras_and_recipes");

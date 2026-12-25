@@ -388,6 +388,33 @@ const tests = {
     const file = GC.build([card(0, "A", 0)]), taken = (kind, limit) => { const f = file.slice(); f[16 + 56] = kind; f[16 + 58] = limit; return start(f).e.host_card_slot(FREE[0]) === 0; };
     for (let limit = 0; limit < 32; limit++) assert.deepStrictEqual([0, 1, 2].map((kind) => taken(kind, limit)), [limit <= 4, limit <= 3 || (limit >= 8 && limit <= 11), limit <= 3], "limit " + limit);
   },
+  "several values in one filter or material: one is enough, and only a file that has some looks different"() {
+    const lua = (r) => new TextEncoder().encode(W.build(r)), n = (i) => FREE[i], version = (f) => new DataView(f.buffer).getUint32(4, true);
+    const own = (materials) => ({ head: [1, 0, 11, 4, 6, 1, 3, 0], scripts: [["summon-special.lua", lua(W.normalizeSummon({ summon: "special", materials }))]] });
+    const drops = (filter) => ({ scripts: [["effect-a.lua", lua(W.normalizeProgram({ type: "monster" }, { program: 1, timing: "ignition", do: [{ verb: "destroy", side: "opponent", filter }] }))]] });
+    const make = (materials, filter = { race: ["zombie", "reptile"], cards: ["me.0", OLD[3]] }) => GC.build([card(0, "A", 0, { archetypes: ["sky"] }), card(1, "B", 0, { archetypes: ["sea"] }), card(3, "D", 0, own(materials)), card(4, "E", 0, drops(filter))]);
+    const some = make([{ archetype: ["sky", "sea"], attribute: ["dark", "divine"] }, { race: ["dragon", "reptile", "fiend"] }, { race: ["fiend", "dragon", "reptile"], level_min: 5 }]), g = start(some);
+    assert.strictEqual(g.e.host_card_slot(n(0)), 0);
+    const fits = (i, id, race, attribute, level = 4) => g.e.host_material_fits(n(3), i, id, race, attribute, level, 1);
+    assert.deepStrictEqual([fits(0, n(0), 1, 2), fits(0, n(1), 1, 7), fits(0, n(0), 1, 1), fits(0, n(0), 1, 3), fits(0, n(3), 1, 2), fits(0, OLD[0], 1, 2)], [1, 1, 0, 0, 0, 0]);
+    assert.deepStrictEqual([1, 2, 3, 4, 19, 20].map((race) => fits(1, OLD[0], race, 1)), [1, 0, 1, 0, 0, 1]);
+    assert.deepStrictEqual([[3, 5], [3, 4], [2, 9]].map(([race, level]) => fits(2, OLD[0], race, 1, level)), [1, 0, 0]);
+    // the same sets share a place: archetypes, {dragon, reptile, fiend} twice, {zombie, reptile}; one list
+    const first = 16 + 4 * 136 + 128, v = new DataView(some.buffer), masks = Array.from({ length: 128 }, (_, k) => v.getUint32(first + 4 * k, true)), lists = Array.from({ length: 64 * 8 }, (_, k) => v.getUint16(first + 512 + 2 * k, true));
+    assert.deepStrictEqual([version(some), masks.slice(0, 5).map((m) => m >>> 0), masks.slice(5).some(Boolean), lists.slice(0, 9)], [28, [0, 3, 1 << 19 | 5, 1 << 19 | 1 << 1, 0], false, [1, OLD[3], 0, 0, 0, 0, 0, 0, 0]]);
+    // one value, also as a list of one or twice the same, is the file it always was
+    const one = make([{ archetype: "sky", attribute: "dark", race: "dragon" }], { race: "zombie", named: "me.0" });
+    assert.strictEqual(version(one), 27);
+    assert.deepStrictEqual(make([{ archetype: ["sky"], attribute: ["dark", "dark"], race: ["dragon"] }], { race: ["zombie"], cards: ["me.0"] }), one);
+    // damaged: an unknown version, a set that is empty or has values that do not exist, a list with a wrong card, a set in the unused place
+    const spoil = (at, value, size = 32) => { const f = some.slice(); new DataView(f.buffer)["setUint" + size](at, value, true); return start(f).e.host_card_slot(n(0)); };
+    assert.deepStrictEqual([spoil(4, 29), spoil(first + 4, 0), spoil(first + 8, 1 << 22), spoil(first + 12, 1 << 26), spoil(first, 1), spoil(first + 512, 3000, 16), spoil(first + 512, 0, 16), spoil(first + 512, OLD[5], 16)], [-1, -1, -1, -1, -1, -1, -1, 0]);
+    // no room
+    const races = TFCompile.tables.RACE, names = Object.values(races).filter((x) => /^[a-z-]+$/.test(x)).slice(0, 20), pairs = names.flatMap((a, i) => names.slice(i + 1).map((b) => [a, b])).slice(0, 128);
+    const crowd = (list) => GC.build(Array.from({ length: Math.ceil(list.length / 5) }, (_, i) => card(i, "M", 0, own(list.slice(5 * i, 5 * i + 5).map((race) => ({ race }))))));
+    assert.strictEqual(start(crowd(pairs.slice(0, 127))).e.host_card_slot(n(0)), 0);
+    assert.throws(() => crowd(pairs), /more than 127 different lists of types and archetypes/);
+  },
   "a damaged file adds nothing or stays inside itself"() {
     const small = GC.build([list[0]]);
     for (const bad of [new Uint8Array(0), small.subarray(0, 15), small.subarray(0, 47), small.subarray(0, small.length - 1), Buffer.from("text")]) {
