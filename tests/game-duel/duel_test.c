@@ -4377,6 +4377,219 @@ static void equips(void)
     end();
 }
 
+/* ---- F511: battles. A file of their own (cards.js FILE 9) */
+enum { B_DARK, B_LIGHT, B_HEIR, B_EXILE, B_LANCER, B_TOWER, B_HUNTER, B_MIRROR, B_HALF, B_PAYS, B_PANTHER, B_TOLL, B_SILENT, B_STONE, B_DECOY, B_OPEN, B_GUARD, B_BLADE, B_WALL };
+/* p 0's monster `mine` in zone 2 attacks the opponent's `theirs` in zone 1, -1 for a direct attack. */
+static void fight(int mine, int theirs)
+{
+    on_field(0, 2, s_card(mine));
+    duel.players[0].field[2].flags = 0;                             /* it has not attacked yet */
+    if (theirs >= 0) on_field(1, 1, s_card(theirs));
+    battle(0, 2, theirs >= 0 ? 1 : -1);
+}
+static void their_fight(int theirs, int mine)
+{
+    duel.turn_player = 1;
+    on_field(1, 1, s_card(theirs));
+    duel.players[1].field[1].flags = 0;
+    if (mine >= 0) on_field(0, 2, s_card(mine));
+    battle(1, 1, mine >= 0 ? 2 : -1);
+}
+static int banished(int p, int id) { int i, n = 0; for (i = 0; i < (int)duel.players[p].n_f; i++) n += duel.players[p].zone_f[i].id == id; return n; }
+static void battles(void)
+{
+    begin("after a battle: both are banished, the one that was destroyed too");
+    fight(B_EXILE, B_LIGHT);
+    check("it", banished(0, s_card(B_EXILE)), 1);
+    check("the other", banished(1, s_card(B_LIGHT)), 1);
+    check("damage", LP(0), 7500);
+    end();
+    begin("the same when it is attacked, against a monster that loses");
+    their_fight(B_DARK, B_EXILE);
+    check("it", banished(0, s_card(B_EXILE)), 1);
+    check("the other", banished(1, s_card(B_DARK)), 1);
+    end();
+    begin("not after a direct attack");
+    fight(B_EXILE, -1);
+    check("it stays", FIELD(0, 2), s_card(B_EXILE));
+    end();
+
+    begin("before the damage: a monster in Defense is destroyed");
+    on_field(1, 1, s_card(B_LIGHT));
+    duel.players[1].field[1].pos = 1;
+    on_field(0, 2, s_card(B_LANCER));
+    battle(0, 2, 1);
+    check("gone", FIELD(1, 1), 0);
+    check("no damage", LP(0) + LP(1), 16000);
+    end();
+    begin("a face-down one too");
+    on_field(1, 1, s_card(B_LIGHT));
+    duel.players[1].field[1].pos = 1;
+    duel.players[1].field[1].faceup = 0;
+    on_field(0, 2, s_card(B_LANCER));
+    battle(0, 2, 1);
+    check("gone", FIELD(1, 1), 0);
+    end();
+    begin("not one in Attack Position, and not when it is attacked");
+    fight(B_LANCER, B_LIGHT);
+    check("the battle goes on", LP(0), 7500);
+    check("it loses", FIELD(0, 2), 0);
+    end();
+
+    begin("more ATK only while the damage is calculated, against a stronger monster");
+    on_field(0, 10, s_card(B_TOWER));
+    on_field(0, 2, s_card(B_EXILE)); on_field(1, 1, s_card(B_LIGHT));
+    check("before", attack_of(0, 2), 1000);
+    battle(0, 2, 1);
+    check("damage", LP(1), 7500);
+    end();
+    begin("not against a weaker one, nor when it is attacked");
+    on_field(0, 10, s_card(B_TOWER));
+    fight(B_LANCER, B_DARK);
+    check("both are destroyed", FIELD(0, 2) == 0 && FIELD(1, 1) == 0, 1);
+    check("no damage", LP(1), 8000);
+    their_fight(B_LIGHT, B_LANCER);
+    check("damage", LP(0), 7500);
+    end();
+
+    begin("against some monsters");
+    fight(B_HUNTER, B_DARK);
+    check("damage", LP(1), 7500);
+    check("after it", attack_of(0, 2), 1000);
+    duel.players[0].field[2].flags = 0;
+    battle(0, 2, -1);
+    check("a direct attack", LP(1), 7500 - 1700);
+    end();
+    begin("not against others; their attack");
+    on_field(0, 2, s_card(B_HUNTER));
+    duel.players[0].field[2].pos = 1;
+    duel.turn_player = 1;
+    on_field(1, 1, s_card(B_LIGHT));
+    battle(1, 1, 2);
+    check("it had 1300 DEF, not 1500", FIELD(0, 2), 0);
+    end();
+    begin("more DEF when it is attacked, but not by a dark one");
+    on_field(0, 2, s_card(B_HUNTER));
+    duel.players[0].field[2].pos = 1;
+    duel.turn_player = 1;
+    on_field(1, 1, s_card(B_HEIR));
+    battle(1, 1, 2);
+    check("300 less for the attacker", LP(1), 7700);
+    on_field(1, 1, s_card(B_DARK));
+    duel.players[1].field[1].flags = 0;
+    battle(1, 1, 2);
+    check("nothing", LP(1), 7700);
+    end();
+
+    begin("the opponent takes the damage");
+    fight(B_MIRROR, B_LIGHT);
+    check("not the player", LP(0), 8000);
+    check("the opponent", LP(1), 7500);
+    end();
+    begin("the damage is halved");
+    fight(B_HALF, -1);
+    check("direct", LP(1), 7000);
+    fight(B_HALF, B_DARK);
+    check("against a monster", LP(1), 6500);
+    end();
+
+    begin("an attack costs life points");
+    fight(B_PAYS, -1);
+    check("paid", LP(0), 7300);
+    check("damage", LP(1), 7000);
+    LP(0) = 700;
+    duel.players[0].field[2].flags = 0;
+    check("not with the last ones", duel_can_attack(0, 2, 1), 0);
+    LP(0) = 800;
+    check("with more", duel_can_attack(0, 2, 1) != 0, 1);
+    end();
+    begin("or a monster");
+    on_field(0, 2, s_card(B_PANTHER));
+    check("there is none", duel_can_attack(0, 2, 1), 0);
+    on_field(0, 4, OLD);
+    check("now", duel_can_attack(0, 2, 1) != 0, 1);
+    battle(0, 2, -1);
+    check("Tributed", FIELD(0, 4), 0);
+    check("damage", LP(1), 7000);
+    end();
+    begin("for every monster, of both players");
+    on_field(0, 6, s_card(B_TOLL));
+    fight(B_PAYS, -1);
+    check("both costs", LP(0), 8000 - 1200);
+    memset(&duel.players[0].field[2], 0, sizeof duel.players[0].field[2]);
+    their_fight(B_DARK, -1);
+    check("the opponent", LP(1), 7000 - 500);
+    end();
+
+    begin("the effect of a monster it destroys is negated");
+    fight(B_HALF, B_HEIR);
+    check("otherwise it happens", LP(1), 8000 - 500 + 5000);
+    end();
+    begin("by this one");
+    fight(B_SILENT, B_HEIR);
+    check("destroyed", duel.players[1].n_grave, 1);
+    check("nothing gained", LP(1), 7000);
+    end();
+    begin("not destroyed by strong monsters");
+    fight(B_STONE, B_HALF);
+    check("it stays", FIELD(0, 2), s_card(B_STONE));
+    fight(B_STONE, B_LIGHT);
+    check("a weak one destroys it", FIELD(0, 2), 0);
+    end();
+
+    begin("a Trap gives the attack another target");
+    on_field(0, 1, s_card(B_STONE)); on_field(0, 3, s_card(B_HALF));
+    set_trap(6, s_card(B_DECOY));
+    choice = 3;
+    duel.turn_player = 1;
+    on_field(1, 1, s_card(B_LIGHT));
+    battle(1, 1, 1);
+    check("not the attacked one", offered >> 1 & 1, 0);
+    check("nor one of the opponent", offered >> 16, 0);
+    check("the first one stays", FIELD(0, 1), s_card(B_STONE));
+    check("the attacker lost", FIELD(1, 1), 0);
+    end();
+    begin("a Trap makes the attack a direct one");
+    on_field(0, 1, s_card(B_DARK));
+    set_trap(6, s_card(B_OPEN));
+    duel.turn_player = 1;
+    on_field(1, 1, s_card(B_LIGHT));
+    battle(1, 1, 1);
+    check("the monster stays", FIELD(0, 1), s_card(B_DARK));
+    check("damage", LP(0), 6500);
+    end();
+    begin("a monster takes the attack on itself");
+    on_field(0, 1, s_card(B_DARK)); on_field(0, 3, s_card(B_GUARD));
+    answer = 1;
+    duel.turn_player = 1;
+    on_field(1, 1, s_card(B_LIGHT));
+    battle(1, 1, 1);
+    check("the monster stays", FIELD(0, 1), s_card(B_DARK));
+    check("this one does not", FIELD(0, 3), 0);
+    end();
+
+    begin("an Equip Spell and the battles of its monster");
+    on_field(0, 2, s_card(B_DARK)); on_field(1, 1, s_card(B_DARK));
+    choice = 2;
+    play(0, s_card(B_BLADE));
+    battle(0, 2, 1);
+    check("300 more, twice the damage", LP(1), 7400);
+    check("after it", LP(0), 8100);
+    end();
+    begin("the monster that attacked it goes back to the hand");
+    their_fight(B_LIGHT, B_WALL);
+    check("the hand", duel.players[1].n_hand, 1);
+    check("it is gone", FIELD(1, 1), 0);
+    end();
+    begin("not one that it attacks");
+    on_field(1, 1, s_card(B_LIGHT));
+    duel.players[1].field[1].pos = 1;
+    on_field(0, 2, s_card(B_WALL));
+    battle(0, 2, 1);
+    check("it stays", FIELD(1, 1), s_card(B_LIGHT));
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -4386,7 +4599,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 8 */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9 */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

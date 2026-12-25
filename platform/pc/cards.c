@@ -169,7 +169,7 @@ static int attribute_ok(int set)
 static int filter_ok(const u8 *f)
 {
     return f[0] <= 63 && attribute_ok(f[1]) && set_ok(f[2], 24) && f[3] < 128 && f[4] <= 12 && f[5] <= 12 && set_ok(f[6], ARCHETYPES)
-        && (HOST_LIKE(f) == 0 ? f[18] <= 1 && f[19] == 0 : (1 << HOST_LIKE(f) & (1 << HOST_OF_SELF | 1 << HOST_OF_CHOSEN | 1 << HOST_OF_CULPRIT | 1 << HOST_OF_PAID)) != 0)
+        && (HOST_LIKE(f) == 0 ? f[18] <= 1 && f[19] == 0 : (1 << HOST_LIKE(f) & (1 << HOST_OF_SELF | 1 << HOST_OF_CHOSEN | 1 << HOST_OF_CULPRIT | 1 << HOST_OF_PAID | 1 << HOST_OF_EACH)) != 0)
         && (rd16(f + 16) <= HOST_CARDS_MAX || (rd16(f + 16) >= FIRST_ID && rd16(f + 16) < GAME_ID_END) || rd16(f + 16) == 0xFFFF
             || (rd16(f + 16) >= HOST_LIST && rd16(f + 16) < HOST_LIST + LISTS && lists[rd16(f + 16) - HOST_LIST][0] != 0));
 }
@@ -194,6 +194,7 @@ static int verb_zones(int verb)
     case HOST_VERB_SUMMON: return HAND | DECK | GRAVE | BANISHED | EXTRA;
     case HOST_VERB_EQUIP: return MONSTER | HAND | GRAVE;
     case HOST_VERB_ATTACH: return MONSTER | GRAVE;
+    case HOST_VERB_BATTLE_DAMAGE: case HOST_VERB_ATTACK_COST: case HOST_VERB_RETARGET: return MONSTER;
     case HOST_VERB_FUSION: return MONSTER | HAND | DECK | GRAVE;
     case HOST_VERB_ATK: case HOST_VERB_DEF: case HOST_VERB_POSITION: case HOST_VERB_FACE_DOWN: case HOST_VERB_FACE_UP: case HOST_VERB_CONTROL:
     case HOST_VERB_RULE: case HOST_VERB_LEVEL: case HOST_VERB_ATTRIBUTE: case HOST_VERB_RACE: case HOST_VERB_SWAP: case HOST_VERB_UNION: case HOST_VERB_IMMUNE: return MONSTER;
@@ -210,7 +211,7 @@ static int about_card(int when)
     case HOST_WHEN_THEY_ATTACK: case HOST_WHEN_THEY_SUMMON: case HOST_WHEN_WATCH_SUMMON: case HOST_WHEN_DESTROYED_BATTLE: case HOST_WHEN_DESTROYED:
     case HOST_WHEN_DESTROYED_EFFECT: case HOST_WHEN_TO_GRAVEYARD: case HOST_WHEN_LEAVES: case HOST_WHEN_BANISHED: case HOST_WHEN_DISCARDED:
     case HOST_WHEN_MILLED: case HOST_WHEN_DESTROYS: case HOST_WHEN_TARGETED: case HOST_WHEN_OTHER_DESTROYED: case HOST_WHEN_OTHER_SENT:
-    case HOST_WHEN_OTHER_BANISHED: case HOST_WHEN_OTHER_ATTACKS: case HOST_WHEN_ATTACKED: case HOST_WHEN_TO_HAND: case HOST_WHEN_TO_DECK:
+    case HOST_WHEN_OTHER_BANISHED: case HOST_WHEN_OTHER_ATTACKS: case HOST_WHEN_ATTACKED: case HOST_WHEN_BATTLES: case HOST_WHEN_BATTLED: case HOST_WHEN_TO_HAND: case HOST_WHEN_TO_DECK:
     case HOST_WHEN_CONTROL: case HOST_WHEN_POSITION: case HOST_WHEN_NEGATED: case HOST_WHEN_OTHER_TO_HAND: case HOST_WHEN_OTHER_TO_DECK:
     case HOST_WHEN_PLAYER_GAINS: case HOST_WHEN_PLAYER_DAMAGED:
         return 1;
@@ -244,7 +245,7 @@ static int of_ok(const u8 *s, int when, int before)
 static int about_ok(int who, int when, int before)
 {
     return (who == HOST_OF_SELF && when != HOST_WHEN_EQUIPPED) || (who == HOST_OF_EACH && when != HOST_WHEN_ALWAYS && when != HOST_WHEN_ACTIVATED) || (who == HOST_OF_CHOSEN && before)
-        || (who == HOST_OF_CULPRIT && about_card(when));
+        || (who == HOST_OF_CULPRIT && about_card(when)) || (who == HOST_OF_FOE && (when == HOST_WHEN_ALWAYS || when == HOST_WHEN_EQUIPPED));      /* step_ok: for which actions */
 }
 
 static int step_ok(const u8 *s, int when, u32 size, int before)
@@ -278,6 +279,12 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
     case HOST_VERB_WIN:
         return !passive && s[1] != HOST_SIDE_BOTH;
     }
+    if (s[90] > HOST_ROLE_DIRECT || (s[90] != 0 && s[84] != HOST_OF_FOE))
+        return 0;
+    if (s[84] == HOST_OF_FOE && !(passive && (verb == HOST_VERB_ATK || verb == HOST_VERB_DEF || verb == HOST_VERB_RULE || verb == HOST_VERB_BATTLE_DAMAGE)))
+        return 0;
+    if (passive && (verb == HOST_VERB_BATTLE_DAMAGE ? s[12] >= HOST_DAMAGE_NONE && s[12] <= HOST_DAMAGE_REFLECT && s[13] <= 1 : verb == HOST_VERB_ATTACK_COST && s[12] <= 1 && (s[12] ? amount == 0 : amount > 0)))
+        return when == HOST_WHEN_EQUIPPED ? pick == HOST_PICK_EQUIPPED : pick == HOST_PICK_SELF || (pick == HOST_PICK_ALL && s[4] != 0);
     if (passive && verb == HOST_VERB_CONTROL)
         return when == HOST_WHEN_EQUIPPED && pick == HOST_PICK_EQUIPPED;
     if (passive)
@@ -297,6 +304,14 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
         return pick == HOST_PICK_CHOOSE && s[4] != 0;
     case HOST_VERB_RITUAL:
         return when == HOST_WHEN_ACTIVATED;
+    case HOST_VERB_BATTLE_DAMAGE: case HOST_VERB_ATTACK_COST:
+        return 0;
+    case HOST_VERB_ATTACK_PLAYER:
+        return when == HOST_WHEN_THEY_ATTACK || when == HOST_WHEN_OTHER_ATTACKS || when == HOST_WHEN_ATTACKED;
+    case HOST_VERB_RETARGET:
+        if ((when != HOST_WHEN_THEY_ATTACK && when != HOST_WHEN_OTHER_ATTACKS && when != HOST_WHEN_ATTACKED) || (pick != HOST_PICK_CHOOSE && pick != HOST_PICK_RANDOM && pick != HOST_PICK_SELF) || s[3] > 1)
+            return 0;
+        break;
     case HOST_VERB_NEGATE_ATTACK:
         return when == HOST_WHEN_THEY_ATTACK || when == HOST_WHEN_OTHER_ATTACKS || when == HOST_WHEN_ATTACKED;
     case HOST_VERB_NEGATE_SUMMON:
@@ -440,7 +455,7 @@ static int program_good(const u8 *g, u32 room, u32 size, int spell)
     case HOST_WHEN_ALWAYS: case HOST_WHEN_MANUAL: case HOST_WHEN_STANDBY: case HOST_WHEN_END_PHASE: case HOST_WHEN_WATCH_SUMMON: case HOST_WHEN_SPELL:
     case HOST_WHEN_OTHER_DESTROYED: case HOST_WHEN_OTHER_SENT: case HOST_WHEN_OTHER_BANISHED: case HOST_WHEN_OTHER_ATTACKS:
     case HOST_WHEN_OTHER_TO_HAND: case HOST_WHEN_OTHER_TO_DECK: case HOST_WHEN_PLAYER_DRAWS: case HOST_WHEN_PLAYER_GAINS: case HOST_WHEN_PLAYER_DAMAGED:
-    case HOST_WHEN_ATTACKS: case HOST_WHEN_DAMAGE: case HOST_WHEN_DESTROYS:             /* of an Equip Spell: its monster does it */
+    case HOST_WHEN_BATTLES: case HOST_WHEN_BATTLED: case HOST_WHEN_ATTACKS: case HOST_WHEN_DAMAGE: case HOST_WHEN_DESTROYS:             /* of an Equip Spell: its monster does it */
     case HOST_WHEN_TO_GRAVEYARD: case HOST_WHEN_DESTROYED: case HOST_WHEN_DESTROYED_EFFECT: case HOST_WHEN_LEAVES:
         break;                         /* a monster, or a card that stays on the field */
     default:
@@ -833,6 +848,8 @@ static int when_fits(int when, int moment)
     case HOST_WHEN_WATCH_SUMMON: return moment == HOST_MOMENT_WATCH_SUMMON || moment == HOST_MOMENT_SUMMON_SEEN;
     case HOST_WHEN_SPELL: return moment == HOST_MOMENT_SPELL || moment == HOST_MOMENT_SPELL_SEEN;
     case HOST_WHEN_ATTACKED: return moment == HOST_MOMENT_ATTACKED;
+    case HOST_WHEN_BATTLES: return moment == HOST_MOMENT_BATTLES;
+    case HOST_WHEN_BATTLED: return moment == HOST_MOMENT_BATTLED;
     case HOST_WHEN_DRAWN: return moment == HOST_MOMENT_DRAWN;
     case HOST_WHEN_TARGETED: return moment == HOST_MOMENT_TARGETED;
     case HOST_WHEN_INSTEAD: return moment == HOST_MOMENT_INSTEAD;

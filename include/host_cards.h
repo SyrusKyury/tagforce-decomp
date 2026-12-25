@@ -90,7 +90,9 @@ enum { HOST_WHEN_NORMAL_SUMMON = 1, HOST_WHEN_SUMMON, HOST_WHEN_DESTROYED_BATTLE
        HOST_WHEN_PLAYER_DRAWS, HOST_WHEN_PLAYER_GAINS, HOST_WHEN_PLAYER_DAMAGED, HOST_WHEN_ATTACKED /* it is the target of an attack */,
        /* to the card itself: to the hand (not drawn), into the deck, the other player takes it, its battle position changes, it is negated */
        HOST_WHEN_TO_HAND, HOST_WHEN_TO_DECK, HOST_WHEN_CONTROL, HOST_WHEN_POSITION, HOST_WHEN_NEGATED,
-       HOST_WHEN_OTHER_TO_HAND, HOST_WHEN_OTHER_TO_DECK, HOST_WHEN_END = HOST_WHEN_OTHER_TO_DECK };
+       HOST_WHEN_OTHER_TO_HAND, HOST_WHEN_OTHER_TO_DECK,
+       /* it battles a monster: before the damage is calculated, and after what the battle has destroyed is gone; byte 60: HOST_ROLE_*. Of an Equip Spell: its monster */
+       HOST_WHEN_BATTLES, HOST_WHEN_BATTLED, HOST_WHEN_END = HOST_WHEN_BATTLED };
 enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, HOST_VERB_DESTROY, HOST_VERB_BANISH, HOST_VERB_SEND,
        HOST_VERB_TO_HAND, HOST_VERB_TO_DECK, HOST_VERB_SUMMON, HOST_VERB_ATK, HOST_VERB_DEF, HOST_VERB_POSITION, HOST_VERB_FACE_DOWN,
        HOST_VERB_FACE_UP, HOST_VERB_CONTROL, HOST_VERB_NEGATE, HOST_VERB_FUSION, HOST_VERB_RITUAL, HOST_VERB_RULE,
@@ -106,11 +108,18 @@ enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, 
        HOST_VERB_BANISH_INSTEAD /* the cards of a player are banished instead of going to the Graveyard */, HOST_VERB_DISCARD,
        HOST_VERB_PLACE /* a Spell or Trap onto the field, face-down with HOST_STEP_FACE_DOWN */, HOST_VERB_MOVE /* to another zone of the same field */,
        HOST_VERB_ATTACK_AGAIN /* a monster that has attacked can do it once more */, HOST_VERB_SWAP_STATS /* its ATK and DEF */,
-       HOST_VERB_ATTACH /* an Equip Spell that is activated goes to a monster of the field, or to one that it Special Summons from the Graveyard */, HOST_VERB_END = HOST_VERB_ATTACH };
+       HOST_VERB_ATTACH /* an Equip Spell that is activated goes to a monster of the field, or to one that it Special Summons from the Graveyard */, 
+       /* as long as the card is there: the battle damage of a monster (byte 12 HOST_DAMAGE_*, byte 13: 0 what it inflicts, 1 what its player takes from its
+          battles); what its player pays to attack with it (life points, or with byte 12 a monster) */
+       HOST_VERB_BATTLE_DAMAGE, HOST_VERB_ATTACK_COST,
+       HOST_VERB_RETARGET /* the monster is attacked instead */, HOST_VERB_ATTACK_PLAYER /* the attack becomes a direct one */, HOST_VERB_END = HOST_VERB_ATTACK_PLAYER };
+/* Byte 90 of an action with HOST_OF_FOE, and byte 60 of a program for HOST_WHEN_BATTLES. */
+enum { HOST_ROLE_ANY, HOST_ROLE_ATTACKER, HOST_ROLE_TARGET, HOST_ROLE_DIRECT /* it attacks the player: there is no other monster */ };
 enum { HOST_DAMAGE_NONE = 1, HOST_DAMAGE_HALF, HOST_DAMAGE_DOUBLE, HOST_DAMAGE_REFLECT };
 enum { HOST_PICK_CHOOSE, HOST_PICK_ALL, HOST_PICK_RANDOM, HOST_PICK_SELF, HOST_PICK_CULPRIT, HOST_PICK_EQUIPPED /* the monster this Equip Spell is on, or was on until now */, HOST_PICK_CHOSEN /* by an action before */ };
 /* Bytes 10 and 11 of an action: the amount is a percentage of this number, or points for each level. */
-enum { HOST_OF_NOTHING, HOST_OF_SELF, HOST_OF_EACH /* the monster that changes */, HOST_OF_CHOSEN, HOST_OF_CULPRIT, HOST_OF_LIFE, HOST_OF_THEIR_LIFE, HOST_OF_PAID /* the cards that paid the cost */ };
+enum { HOST_OF_NOTHING, HOST_OF_SELF, HOST_OF_EACH /* the monster that changes */, HOST_OF_CHOSEN, HOST_OF_CULPRIT, HOST_OF_LIFE, HOST_OF_THEIR_LIFE, HOST_OF_PAID /* the cards that paid the cost */,
+       HOST_OF_FOE /* only in "only if" of what holds: the monster it battles, while the damage is calculated */ };
 enum { HOST_STAT_LIFE, HOST_STAT_ATK, HOST_STAT_DEF, HOST_STAT_BASE_ATK, HOST_STAT_BASE_DEF, HOST_STAT_LEVEL };
 enum { HOST_SIDE_SELF, HOST_SIDE_OPPONENT, HOST_SIDE_BOTH };
 enum { HOST_ZONE_MONSTER = 1, HOST_ZONE_SPELL_TRAP = 2, HOST_ZONE_HAND = 4, HOST_ZONE_DECK = 8, HOST_ZONE_GRAVEYARD = 16, HOST_ZONE_BANISHED = 32, HOST_ZONE_EXTRA = 64,
@@ -199,7 +208,7 @@ enum { HOST_MOMENT_STANDBY = 5, HOST_MOMENT_NORMAL_SUMMON = 6, HOST_MOMENT_FLIP_
        /* kinds the game does not have */
        HOST_MOMENT_GONE = 0x30 /* another card was destroyed, sent to the Graveyard or banished */, HOST_MOMENT_PLAYER, HOST_MOMENT_ATTACKER,
        HOST_MOMENT_ATTACKED, HOST_MOMENT_SUMMON_SEEN, HOST_MOMENT_SPELL_SEEN /* a Summon and a Spell, for a card in the hand or the Graveyard */,
-       HOST_MOMENT_TO_HAND /* from here on to the card itself */, HOST_MOMENT_TO_DECK, HOST_MOMENT_CONTROL, HOST_MOMENT_POSITION, HOST_MOMENT_NEGATED };
+       HOST_MOMENT_TO_HAND /* from here on to the card itself */, HOST_MOMENT_TO_DECK, HOST_MOMENT_CONTROL, HOST_MOMENT_POSITION, HOST_MOMENT_NEGATED, HOST_MOMENT_BATTLES, HOST_MOMENT_BATTLED };
 
 /* What the card is; HOST_CARD_NONE for the game's cards. */
 enum { HOST_CARD_NONE = -1, HOST_CARD_MAIN, HOST_CARD_FUSION, HOST_CARD_RITUAL, HOST_CARD_SPELL, HOST_CARD_TRAP };
@@ -324,6 +333,7 @@ enum HOST_RULE {
     HOST_RULE_UNAFFECTED_BY_MONSTERS, HOST_RULE_UNAFFECTED_BY_OPPONENT,
     HOST_RULE_BANISHED_WHEN_LEAVES,
     HOST_RULE_FROM_HAND, HOST_RULE_SET_TURN,       /* of a Trap or a Quick-Play Spell itself */
+    HOST_RULE_NEGATES_DESTROYED,                   /* the effects of the monsters it destroys by battle */
     HOST_RULES,
     HOST_USED_BATTLE = 36, HOST_USED_EFFECTS, HOST_USED_BOTH, HOST_USED_INSTEAD       /* not rules: a rule of "once per turn" has done its work in this turn */
 };
@@ -334,6 +344,15 @@ int host_slot_rule(unsigned int p, int z, int rule);
 /* The monster would be destroyed now: a rule of "once per turn" or a counter saves it. now: it really happens, and that is used up. */
 int host_saved(unsigned int p, int z, int battle, int now);
 void host_battle_over(void);
+/* The damage step: it begins; the damage is calculated now, until host_calculated(0) or the end; it is over. */
+void host_battle_begins(unsigned int p);
+void host_calculated(int on);
+void host_battled(unsigned int p);
+/* The battle damage n that player `taker` takes from the monster p,z (or, with whose 1, in the battle of his monster p,z). */
+int host_monster_damage(unsigned int p, int z, int whose, int n, int *back);
+/* What it costs to attack with monster p,z; *tribute: and a monster. */
+int host_attack_cost(unsigned int p, int z, int *tribute);
+int host_attack_is_direct(void);                                /* an effect made this attack a direct one */
 /* Monster p,z attacks: write down whom, for "attacks every monster"; uid 0: the player directly. Whether it did already. */
 void host_attacks(unsigned int p, int z, int uid);
 int host_attacked(unsigned int p, int z, int uid);

@@ -92,7 +92,8 @@ class LuaApiTests(unittest.TestCase):
         self.assertEqual(set(deeds.split()), set(API["values"]["deed"]["items"]))
         for name, first in (("rule", "RULES = bits"), ("prohibition", "PROHIBITIONS = bits"), ("turn_phase", "PHASES = bits")):
             text = GAME[GAME.index(first):]
-            self.assertEqual(set(" ".join(re.findall(r"'([^']*)'", text[:text.index(")")])).split()), set(API["values"][name]["items"]), name)
+            later = set(re.findall(rf"^  {first.split()[0]}\.(\w+) = ", GAME, re.M))     # a list has room for 512 letters
+            self.assertEqual(set(" ".join(re.findall(r"'([^']*)'", text[:text.index(")")])).split()) | later, set(API["values"][name]["items"]), name)
 
     def test_every_field_of_the_engine_is_described(self):
         for group, text in CONSTRUCTORS.items():

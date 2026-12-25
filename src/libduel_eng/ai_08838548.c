@@ -90,6 +90,19 @@ int duel_088385C8(unsigned int p)
         }
         duel_08836ED0(duel_atk_snap);
         duel_atk_w1C = 1;
+#ifndef __MWERKS__
+        {
+            int tribute, points = host_attack_cost(p, duel_atk_zone, &tribute); /* the player's own cards */
+
+            if (points > 0) {
+                duel_088C4564(p, points);
+            }
+            if (tribute) {
+                duel_w_08919610 = 100;
+                return 0;
+            }
+        }
+#endif
         if (FIELD(unsigned short, faceup) & ~(FIELD(unsigned int, flags) >> 5 & 1) & ~(FIELD(unsigned int, flags) >> 1 & 1)) {
             switch (field_get_card(p, duel_atk_zone)) {
             case 0x127D:
