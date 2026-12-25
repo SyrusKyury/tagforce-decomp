@@ -35,4 +35,11 @@ int host_clip_find(int card, int moment, int effect);
    (sys_frame_end). 1 when it was shown to the end, 0 when a button ended it, -1 when it could not be shown. */
 int host_clip_play(int number);
 
+/* The host call that says "an effect of a card of the player is activated": player, card, effect. The game uses none above 0x4A. */
+#define HOST_CALL_ACTIVATED 0x50
+
+/* In the engine (include/host_effects.h): link act (DuelAct) is in the chain and its cost is paid. Makes the call for the player's cards. */
+int duel_host_call(int, int, unsigned int, int);
+void host_clip_activated(void *act);
+
 #endif

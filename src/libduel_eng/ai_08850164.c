@@ -237,6 +237,7 @@ int duel_08850164(void)
             duel_chain.len++;
 #ifndef __MWERKS__
             host_did(HOST_DID_ACTIVATED, cur->player ^ cur->opp, cur->uid); /* the player's own cards */
+            host_clip_activated(cur);
 #endif
         } else {
             k = cur->zone;
