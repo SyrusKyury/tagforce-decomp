@@ -19,6 +19,10 @@ int host_pack_price(int i);
 int host_pack_size(int i);         /* cards in one pack */
 int host_pack_look(int i);         /* 0..47: the pack of the game that it looks like */
 
+/* A picture of the player's own, as GIM: front of the box, its side, the pack, the icon of the shelf (20x40 in its corner). 0: as host_pack_look says. */
+enum { HOST_PACK_BOX, HOST_PACK_SIDE, HOST_PACK_FRONT, HOST_PACK_ICON, HOST_PACK_PICTURES };
+void *host_pack_picture(int i, int which);
+
 /* Percent of the cards of the pack of which count() is above 0. */
 int host_pack_complete(int i, int (*count)(unsigned short id));
 

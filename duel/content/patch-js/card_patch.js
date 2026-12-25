@@ -326,6 +326,11 @@
       if (problems.length) { refused.push([label, "pack.toml: " + problems[0]]); return; }
       if (ids[pack.id]) { refused.push([label, "id " + pack.id + " is also claimed by another pack"]); return; }
       ids[pack.id] = true;
+      var folder = f.path.slice(0, -"pack.toml".length), image = files.filter(function (x) { return x.path.indexOf(folder) === 0 && /^picture\.(png|jpg)$/.test(x.path.slice(folder.length)); })[0];
+      if (image) {
+        try { pack.picture = Object.assign(probeImage(image.bytes), { bytes: image.bytes }); }
+        catch (e) { if (!(e instanceof PatchError)) { throw e; } refused.push([label, "the pack works, its picture does not: " + e.message]); }
+      }
       packs.push(pack);
     });
     return packs;
@@ -372,7 +377,7 @@
     catalog.cards.forEach(function (c) { known[c.id] = true; });
     var bad = {}, like = {};
     built.refused.forEach(function (r) { bad[r[0]] = true; });
-    var kept = files.filter(function (f) { return /(^|\/)((card|pack)\.toml|original-effect\.txt|artwork\.[a-z0-9]{1,8}|(effect|summon)-[a-z][a-z0-9-]*\.lua|(summon|attack|activate|field|effect-[a-z][a-z0-9-]*)\.clip)$/.test(f.path); });
+    var kept = files.filter(function (f) { return /(^|\/)((card|pack)\.toml|original-effect\.txt|artwork\.[a-z0-9]{1,8}|picture\.(png|jpg)|(effect|summon)-[a-z][a-z0-9-]*\.lua|(summon|attack|activate|field|effect-[a-z][a-z0-9-]*)\.clip)$/.test(f.path); });
     files.forEach(function (f) {
       var m = /^(?:(.*)\/)?artwork\.[a-z0-9]{1,8}$/.exec(f.path);
       if (!m) { return; }

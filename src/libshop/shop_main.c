@@ -444,11 +444,17 @@ void *shop_box_tex_get(const char *name, int pack)
     char *ext;
 
 #ifndef __MWERKS__
+    int kind = pack;
+
     pack = SHOP_LOOK(pack);
 #endif
     for (i = 0; i < 3; i++) {
         sprintf(buf, shop_box_names[i], 1);
         if (strcmp(buf, name) == 0) {
+#ifndef __MWERKS__
+            if (kind >= 48 && host_pack_picture(kind - 48, i) != 0)       /* box, side, pack: the same order */
+                return host_pack_picture(kind - 48, i);
+#endif
             if ((row = shop_box_tex[pack])[i])
                 return row[i];
             if (data == 0)

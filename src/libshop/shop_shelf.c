@@ -244,16 +244,27 @@ unsigned int *shop_shelf_icon(unsigned int *list, int x, int y, int pack)
 {
     void *icons = shop_res_get(0x2006);
     void *panel = shop_res_get(0x2002);
+#ifndef __MWERKS__
+    void *own;
+#endif
 
     if (icons == 0 || panel == 0)
         return list;
 #ifndef __MWERKS__
+    own = pack >= 48 ? host_pack_picture(pack - 48, HOST_PACK_ICON) : 0;
     pack = SHOP_LOOK(pack);
 #endif
     list = gim_set_texture(list, panel);
     list = dl_set_tex_filter(list, 0, 0);
     list = draw_set_offsets(list, 0x18, 0x2C, 0x18, 0x2C);
     list = draw_sprite(list, x, y, 0, 0x32, 0xA4, 0, 0);
+#ifndef __MWERKS__
+    if (own != 0) {
+        list = gim_set_texture(list, own);
+        list = draw_set_offsets(list, 0x14, 0x28, 0x14, 0x28);
+        return draw_sprite(list, x, y, 0, 0, 0, 0, 0);
+    }
+#endif
     list = gim_set_texture(list, icons);
     list = draw_set_offsets(list, 0x14, 0x28, 0x14, 0x28);
     return draw_sprite(list, x, y, 0, pack % 12 * 0x14, pack / 12 * 0x28, 0, 0);

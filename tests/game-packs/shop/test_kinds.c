@@ -40,6 +40,8 @@ unsigned short *host_pack_message(int i) { return host_pack_name(i) + 1; }
 int host_pack_price(int i) { return 100 + i; }
 int host_pack_size(int i) { (void)i; return 3; }
 int host_pack_look(int i) { return 40 + i; }
+static char own_picture[4];
+void *host_pack_picture(int i, int which) { return i == 2 ? &own_picture[which] : 0; }        /* only the last pack has pictures */
 int host_pack_complete(int i, int (*count)(unsigned short)) { int k, n = 0; for (k = 0; k < 3; k++) n += count(4010 + 10 * i + k) > 0; return n * 100 / 3; }
 int host_pack_open(int i, unsigned short *out, unsigned int (*rnd)(void)) { int k; (void)rnd; drawn[i]++; for (k = 0; k < 3; k++) out[k] = 4010 + 10 * i + k; return 3; }
 int host_card_tile(int id) { return id == 4011 ? 39105 : -1; }
@@ -205,6 +207,8 @@ void suite(void)
     test_case("pictures");
     CHECK(shop_box_tex_get("box_tex01.iff", 49) != 0);
     EQUAL(asked[7] * 256 + asked[8], '4' * 256 + '1');     /* the look of the pack: 41 */
+    CHECK(shop_box_tex_get("box_tex01.iff", 50) == &own_picture[0] && shop_box_tex_get("box_side01.iff", 50) == &own_picture[1] && shop_box_tex_get("pack_tex01.iff", 50) == &own_picture[2]);
+    CHECK(shop_box_tex_get("box_tex01.iff", 49) != &own_picture[0]);
     shop_box_tex_get("pack_tex01.iff", 5);
     EQUAL(asked[8] * 256 + asked[9], '0' * 256 + '5');
     { unsigned short table[] = { 2, 4000, 4011 }; CHECK(shop_ui_sort_key(4011, table) == 39105 && shop_ui_sort_key(4000, table) == 0); }

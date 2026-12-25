@@ -160,13 +160,19 @@
       const changed = new Map(), name = patch ? patch.name : MINE, filesOf = (n) => changed.get(n) || inFolder((patches.find((p) => p.name === n) || { files: [] }).files);
       let files = filesOf(name);
       const at = files.findIndex((f) => { if (!/(^|\/)pack\.toml$/.test(f.path)) { return false; } try { return parse(f).id === now.pack.id; } catch (e) { return false; } });
-      if (gone) { files = files.filter((_, i) => i !== at); }
+      if (gone) {
+        const beside = at >= 0 ? files[at].path.slice(0, -"pack.toml".length) : null;
+        files = files.filter((f, i) => i !== at && !(at >= 0 && f.path.startsWith(beside) && /^picture\.(png|jpg)$/.test(f.path.slice(beside.length))));
+      }
       else {
         const base = "packs/" + TFWriter.slug(now.pack.name);
         let folder = base;
         for (let n = 2; files.some((f) => under(folder, f)); n++) { folder = base + "-" + n; }
         const file = { path: at >= 0 ? files[at].path : folder + "/pack.toml", bytes: new TextEncoder().encode(TFPackEditor.toToml(now.pack)) };
         files = at >= 0 ? files.map((f, i) => (i === at ? file : f)) : [...files, file];
+        const beside = file.path.slice(0, -"pack.toml".length);
+        files = files.filter((f) => !/^picture\.(png|jpg)$/.test(f.path.startsWith(beside) ? f.path.slice(beside.length) : ""));
+        if (now.picture) { files = [...files, { path: beside + "picture.png", bytes: now.picture }]; }
       }
       changed.set(name, files);
       for (const p of patches.filter((x) => x.on)) {

@@ -85,6 +85,22 @@ def packs(page, tmp):
     fill("p-price", 120)
     fill("p-message", 'Odora di "resina"')
     fill("p-look", 17)
+    choose = """(async (w, h) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d');
+      const colors = ['#c02020', '#20a020', '#2040c0', '#d0b020']; colors.forEach((x, i) => { g.fillStyle = x; g.fillRect(0, i * h / 4, w, h / 4); });
+      const t = new DataTransfer(); t.items.add(new File([await new Promise(r => c.toBlob(r, 'image/jpeg'))], 'mine.jpg', { type: 'image/jpeg' }));
+      const e = document.getElementById('p-art'); e.files = t.files; e.dispatchEvent(new Event('change')); })"""
+    pixel = lambda n, x, y: ev(f"[...document.querySelectorAll('#p-art-view canvas')[{n}].getContext('2d').getImageData({x}, {y}, 1, 1).data].slice(0, 3).join()")  # noqa: E731
+    ev(choose + "(900, 600)")
+    wait("document.querySelectorAll('#p-art-view canvas').length === 4 && document.getElementById('p-art-note').textContent")
+    page.expect("a wide picture: its middle, and it says so", "twice as high as wide" in page.text("#p-art-note"))
+    ev("document.querySelector('#p-art-view').replaceChildren()")
+    ev(choose + "(300, 600)")
+    wait("document.querySelectorAll('#p-art-view canvas').length === 4")
+    sizes = ev("[...document.querySelectorAll('#p-art-view canvas')].map(c => c.width + 'x' + c.height).join()")
+    page.expect("the pack, the box, its side and the icon", sizes == "128x256,128x64,32x64,20x40" and page.text("#p-art-note") == "", sizes + page.text("#p-art-note"))
+    red, blue = [int(v) for v in pixel(0, 40, 40).split(",")], [int(v) for v in pixel(1, 64, 20).split(",")]
+    page.expect("the pack is the whole picture, the box its lower part", red[0] > 150 and red[2] < 90 and blue[2] > 150 and blue[0] < 90, f"{red} {blue}")
+    page.expect("the look of the game is not asked for then", ev("document.getElementById('p-look').closest('label').hidden"))
     page.shot("pack-editor.png", 1280, 1000)
     page.shot("pack-editor-phone.png", 390, 1400)
     click(save)
@@ -96,6 +112,8 @@ def packs(page, tmp):
     page.load()
     page.expect("it is there after a reload", "Bosco ☆" in page.text("#packs"))
     click("#packs button")
+    wait("document.querySelectorAll('#p-art-view canvas').length === 4")
+    page.expect("with its picture", not ev("document.getElementById('p-art-remove').hidden"))
     page.expect("everything comes back", [by_id(i) for i in ("p-name", "p-price", "p-slots", "p-message", "p-look", "p-odds-rare", "p-odds-ultra-rare")] == ["Bosco ☆", "120", "3", 'Odora di "resina"', "17", "6", "2"]
                 and page.text("#p-count") == "2 Common · 1 Rare · 1 Ultra Rare", page.text("#p-count"))
     click("#p-all")

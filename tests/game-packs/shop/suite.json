@@ -12,6 +12,8 @@
     {"name": "every place of the page is on sale", "file": "src/libshop/shop_packs.c", "replace": "pack - 48 < shop_own_count ? 2 : 0", "with": "2"},
     {"name": "cards from the start do not count", "file": "src/libshop/shop_packs.c", "replace": "inv_get_state(id) || inv_get_count(id) > 0", "with": "inv_get_state(id)"},
     {"name": "the picture of the number, not of the look", "file": "src/libshop/shop_main.c", "replace": "    pack = SHOP_LOOK(pack);\n", "with": "    pack %= 48;\n"},
+    {"name": "no picture of its own", "file": "src/libshop/shop_main.c", "replace": "if (kind >= 48 && host_pack_picture(kind - 48, i) != 0)", "with": "if (0)"},
+    {"name": "always the same picture", "file": "src/libshop/shop_main.c", "replace": "return host_pack_picture(kind - 48, i);", "with": "return host_pack_picture(kind - 48, 0);"},
     {"name": "own cards without a small picture", "file": "src/libshop/shop_parts.c", "replace": "    if (host_card_tile(id) >= 0)\n        return host_card_tile(id);\n", "with": ""}
   ]
 }

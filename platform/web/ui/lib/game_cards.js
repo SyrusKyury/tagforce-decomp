@@ -526,6 +526,35 @@ const GC = (() => {
     }
     return { packs: good, out, notes };
   }
+  const PACK_PICTURES = [['box', 128, 64], ['side', 32, 64], ['front', 128, 256], ['icon', 32, 64]];
+  /* What the shop shows of a pack, from one upright picture (twice as high as wide; of another shape its middle), each as a canvas: the pack, the
+     lower half of it on the front of the box, a strip of it on the side, small for the shelf. */
+  function packCanvases(image) {
+    const h = Math.min(image.height, image.width * 2), w = h / 2, x = (image.width - w) / 2, y = (image.height - h) / 2;
+    const make = (cw, ch, paint) => { const c = Object.assign(document.createElement('canvas'), { width: cw, height: ch }), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; paint(g); return c; };
+    const part = (g, px, py, pw, ph, ...to) => g.drawImage(image, x + px * w, y + py * h, pw * w, ph * h, ...to);       // in parts of the picture
+    const white = (g, ...r) => { g.fillStyle = '#f4f4f4'; g.fillRect(...r); };
+    const front = (g, fw, fh) => {
+      part(g, 0, 0, 1, 1, 0, 0, fw, fh);
+      const light = g.createLinearGradient(0, 0, fw, 0);
+      [[0, 0.32], [0.05, 0], [0.12, 0.18], [0.2, 0], [0.85, 0], [0.95, 0.12], [1, 0.3]].forEach(([at, a]) => light.addColorStop(at, `rgba(255,255,255,${a})`));
+      g.fillStyle = light; g.fillRect(0, 0, fw, fh);
+      for (const [top, high] of [[0, 0.055], [0.965, 0.035]]) for (let i = 0; i < high * fh; i += 2) { g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(0, Math.round(top * fh) + i, fw, 1); }       // the seams
+    };
+    const pack = make(128, 256, (g) => front(g, 128, 256));
+    return {
+      box: make(128, 64, (g) => { white(g, 0, 0, 128, 64); part(g, 0, 0.6, 1, 0.25 * 60 / 64, 4, 0, 120, 60); }),
+      side: make(32, 64, (g) => { white(g, 0, 0, 32, 64); part(g, 0.4, 0.6, 0.2, 0.24, 4, 0, 24, 60); }),
+      front: pack,
+      icon: make(32, 64, (g) => { g.drawImage(pack, 0, 0, 20, 40); }),
+    };
+  }
+  async function packPictures(art) {
+    let image;
+    try { image = await createImageBitmap(new Blob([art.bytes], { type: art.type })); } catch (e) { return null; }
+    const all = packCanvases(image);
+    return Object.fromEntries(PACK_PICTURES.map(([name, w, h]) => [name, all[name].getContext('2d').getImageData(0, 0, w, h).data]));
+  }
   function buildPacks(packs) {
     if (!packs.length) return new Uint8Array(0);
     const blocks = [], places = [];
@@ -533,6 +562,12 @@ const GC = (() => {
     const words = (list) => { blocks.push(list); const o = at; at += 2 * list.length; return o; };
     const text = (s, max) => words(String(s || '').replace(/[\u0000-\u001f]/g, ' ').slice(0, max).split('').map((c) => c.charCodeAt(0)).concat(0));
     for (const p of packs) places.push([text(p.name, 40), text(p.message, 120), words(p.list.flat())]);
+    for (const [i, p] of packs.entries()) {              // after all texts: { box, side, front, icon }, RGBA, from packPictures
+      if (!p.pictures) continue;
+      at = at + 15 & ~15;
+      places[i].push(at);
+      at += PACK_PICTURES.reduce((n, [, w, h]) => n + 0x80 + w * h * 2, 0);
+    }
     const out = new Uint8Array(at), v = new DataView(out.buffer);
     out.set(new TextEncoder().encode('TFPK'));
     v.setUint32(4, 1, true); v.setUint32(8, packs.length, true);
@@ -545,6 +580,11 @@ const GC = (() => {
     });
     let pos = 12 + 32 * packs.length;
     for (const b of blocks) for (const w of b) { v.setUint16(pos, w, true); pos += 2; }
+    packs.forEach((p, i) => {
+      if (!p.pictures) return;
+      let to = places[i][3];
+      for (const [name, w, h] of PACK_PICTURES) { const g = gim(0, 16, w, h, rgb565(p.pictures[name], w, h)); out.set(g, to); to += g.length; }
+    });
     return out;
   }
 
@@ -733,6 +773,7 @@ const GC = (() => {
     const packs = new Map(), all = await cards(s, packs), ready = [...all].filter(([, c]) => !c.why), full = giveSlots(s.slots, ready.map(([id]) => id)), list = [];
     for (const [id, c] of ready) if (id in s.slots) list.push({ slot: s.slots[id], card: c.card, like: c.like, clips: c.clips, ...await draw(c.card, c.art, c.like) });
     const bytes = build(list.sort((a, b) => a.slot - b.slot)), shop = shopPacks([...packs.values()], list), films = buildClips(s.noClips ? [] : list);
+    for (const p of shop.packs) if (p.picture) p.pictures = await packPictures(p.picture);
     s.packs = { in: shop.packs.map((p) => p.name), out: shop.out };
     s.clips = { cards: list.filter((c) => c.clips).length, out: films.out };
     await write('state.json', JSON.stringify(s));        // first the slots: a file must never use one that is not remembered
@@ -793,6 +834,6 @@ const GC = (() => {
     }
     return out;
   }
-  return { SLOTS, shopPacks, buildPacks, numbers, frameOf, draw, softEdges, refusal, effects, encode, newSets, scriptBlock, summoning, refresh, dxt1, rgb565, gim, cutUp, build, giveSlots, state, open, install, remove, setEnabled, buildClips, setClips };
+  return { SLOTS, shopPacks, buildPacks, packCanvases, packPictures, PACK_PICTURES, numbers, frameOf, draw, softEdges, refusal, effects, encode, newSets, scriptBlock, summoning, refresh, dxt1, rgb565, gim, cutUp, build, giveSlots, state, open, install, remove, setEnabled, buildClips, setClips };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = GC;

@@ -119,7 +119,10 @@
   #start { display: grid; gap: 16px; }
   .empty { border: 1px dashed var(--input); border-radius: 14px; padding: 56px 24px; text-align: center; display: grid; gap: 4px; justify-items: center; }
   body.over .empty, body.over #cards { outline: 2px dashed var(--ring); outline-offset: 4px; border-radius: 14px; }
-  #e-message:empty, #p-error:empty, #p-why:empty, #p-best:empty, #e-art-note:empty, #message:empty, #result:empty, .about:empty { display: none; }
+  #p-art-view { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
+  #p-art-view figure { margin: 0; display: grid; gap: 4px; justify-items: center; font-size: 13px; }
+  #p-art-view canvas { border-radius: 4px; }
+  #e-message:empty, #p-error:empty, #p-why:empty, #p-best:empty, #e-art-note:empty, #p-art-note:empty, #p-art-view:empty, #message:empty, #result:empty, .about:empty { display: none; }
   #cards { display: grid; gap: 24px 20px; grid-template-columns: repeat(auto-fill, minmax(min(46%, 180px), 1fr)); }
   .tile { display: grid; gap: 6px; align-content: start; min-width: 0; }
   .face { width: 100%; display: block; aspect-ratio: 108 / 154; border-radius: 6px; }
@@ -411,6 +414,15 @@
             <label class="s6">What the clerk says<input id="p-message" type="text" maxlength="120" autocomplete="off"></label>
             <label class="s6">Looks like the pack of the game in<select id="p-look"></select></label>
           </div>
+        </section>
+        <section class="panel">
+          <header><div><h3>Picture</h3><p>Upright, twice as high as wide, for example 512 × 1024. Without one the pack looks like the one of the game chosen above.</p></div>
+            <div class="actions">
+              <button id="p-art-remove" type="button" class="ghost" hidden>Remove</button>
+              <label class="pick">Choose a picture<input id="p-art" type="file" accept="image/*"></label>
+            </div></header>
+          <p id="p-art-note" class="help" role="status"></p>
+          <div id="p-art-view"></div>
         </section>
         <section class="panel">
           <header><div><h3>Cards</h3><p>Each card is in the pack once. The rarity here is how rare it is in this pack.</p></div><button id="p-all" type="button">Add all my cards</button></header>

@@ -1,10 +1,10 @@
 /* The form of a booster pack for the shop of the game (docs/features/F434/FEATURE.md). cards.js opens it and keeps what it makes.
  *
  *   TFPackEditor.open(start, host)
- *   start: { pack: a table of pack.toml or null, own: { card id: rarity }, isNew }
+ *   start: { pack: a table of pack.toml or null, with its picture { type, bytes } if it has one, own: { card id: rarity }, isNew }
  *   host: { own() -> [{ id, name, rarity }] the author's cards that can be in a pack, check(draft) -> why the game cannot sell it or null,
  *           save(draft), remove(), close() }
- *   draft: { pack: the table for pack.toml, own: { card id: rarity } }; own cards name their packs in their own card.toml
+ *   draft: { pack: the table for pack.toml, own: { card id: rarity }, picture: PNG bytes or null }; own cards name their packs in their own card.toml
  *   TFPackEditor.toToml(pack) -> the text of pack.toml */
 "use strict";
 const TFPackEditor = (() => {
@@ -16,7 +16,7 @@ const TFPackEditor = (() => {
   const GAME = new Map(typeof TF_GAME_CARDS === "undefined" ? [] : TF_GAME_CARDS);
   const HIGHEST = 6957, SHOWN = 40;
 
-  let host, start, cards = [], dirty = false, found = new Map(), dressed = false;   // cards: [{ key, name, own: id or null, number, rarity }]
+  let host, start, picture = null, cards = [], dirty = false, found = new Map(), dressed = false;   // cards: [{ key, name, own: id or null, number, rarity }]
 
   const quoted = (s) => JSON.stringify(String(s)).replace(/\u007f/g, "\\u007f");
   function toToml(pack) {
@@ -39,7 +39,7 @@ const TFPackEditor = (() => {
       ...(message ? { message } : {}), look: Number($("p-look").value), rarity: odds() };
     const game = cards.filter((c) => c.own === null);
     if (game.length) { pack.game_card = game.map((c) => ({ number: c.number, rarity: c.rarity })); }
-    return { pack, own: Object.fromEntries(cards.filter((c) => c.own !== null).map((c) => [c.own, c.rarity])) };
+    return { pack, own: Object.fromEntries(cards.filter((c) => c.own !== null).map((c) => [c.own, c.rarity])), picture };
   }
 
   /* What no pack can be saved with. */
@@ -100,6 +100,44 @@ const TFPackEditor = (() => {
     if (fresh.length) { changed(); }
   }
 
+  // ---- a picture of the author's own
+  const NAMES = { front: "The pack", box: "Front of the box", side: "Side of the box", icon: "On the shelf" };
+  async function drawPicture() {
+    const shown = picture;
+    $("p-art-remove").hidden = !picture;
+    $("p-look").closest("label").hidden = Boolean(picture);
+    if (!picture) { $("p-art-view").replaceChildren(); return; }
+    const image = await createImageBitmap(new Blob([picture], { type: "image/png" })), all = GC.packCanvases(image);
+    if (picture !== shown) { return; }
+    const small = make("canvas", { width: 20, height: 40 });
+    small.getContext("2d").drawImage(all.icon, 0, 0);
+    all.icon = small;
+    $("p-art-view").replaceChildren(...["front", "box", "side", "icon"].map((k) => { all[k].setAttribute("role", "img"); all[k].setAttribute("aria-label", NAMES[k]); return make("figure", {}, all[k], make("figcaption", { className: "muted", textContent: NAMES[k] })); }));
+  }
+  /* A picture that came with the patch: the editor keeps PNG. */
+  async function pngOf(p) {
+    if (p.type === "image/png") { return p.bytes; }
+    try {
+      const image = await createImageBitmap(new Blob([p.bytes], { type: p.type })), c = make("canvas", { width: image.width, height: image.height });
+      c.getContext("2d").drawImage(image, 0, 0);
+      return new Uint8Array(await (await new Promise((done) => c.toBlob(done, "image/png"))).arrayBuffer());
+    } catch (e) { return null; }
+  }
+  /* Kept as a PNG of 512 x 1024: the middle of the picture, twice as high as wide. */
+  async function choosePicture(file) {
+    let image;
+    if (!file) { return; }
+    try { image = await createImageBitmap(file); } catch (e) { $("p-art-note").textContent = "This file is not a picture the browser can read."; return; }
+    const h = Math.min(image.height, image.width * 2), w = h / 2, c = make("canvas", { width: 512, height: 1024 }), g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, 512, 1024);
+    g.imageSmoothingQuality = "high";
+    g.drawImage(image, (image.width - w) / 2, (image.height - h) / 2, w, h, 0, 0, 512, 1024);
+    picture = new Uint8Array(await (await new Promise((done) => c.toBlob(done, "image/png"))).arrayBuffer());
+    $("p-art-note").textContent = Math.abs(image.height / image.width - 2) > 0.02 ? "Only the middle of the picture is used: a pack is twice as high as wide." : "";
+    changed();
+    await drawPicture();
+  }
+
   // ---- the form
   function close() { dirty = false; $("pack").hidden = true; host.close(); }
   function dress() {
@@ -112,6 +150,8 @@ const TFPackEditor = (() => {
       if (card) { search.value = ""; put([card]); }
     }, { label: "Cards", find }));
     ["p-name", "p-price", "p-slots", "p-message", "p-look", ...RARITIES.map(([k]) => "p-odds-" + k)].forEach((id) => { $(id).oninput = $(id).onchange = changed; });
+    $("p-art").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; choosePicture(f); };
+    $("p-art-remove").onclick = () => { picture = null; $("p-art-note").textContent = ""; changed(); drawPicture(); };
     $("p-all").onclick = () => put(host.own().map((c) => ofMine(c)));
     $("p-cancel").onclick = () => { if (!dirty || $("p-cancel").dataset.sure) { close(); } else { $("p-error").textContent = "Your changes are not saved. Press Cancel again to drop them."; $("p-cancel").dataset.sure = "1"; } };
     $("p-delete").onclick = async () => {
@@ -138,6 +178,10 @@ const TFPackEditor = (() => {
     $("p-slots").value = pack.slots === undefined ? 5 : pack.slots;
     $("p-message").value = pack.message || "";
     $("p-look").value = String(pack.look || 1);
+    picture = null;
+    $("p-art-note").textContent = "";
+    drawPicture();
+    if (pack.picture) { const mine = start; pngOf(pack.picture).then((bytes) => { if (start === mine && bytes) { picture = bytes; drawPicture(); } }); }
     const onlyCommon = Object.keys(weights).length === 1 && weights.common && !cards.some((c) => c.rarity !== "common");      // written when there was nothing better
     RARITIES.forEach(([k]) => { $("p-odds-" + k).value = onlyCommon || weights[k] === undefined ? ODDS[k] : weights[k]; });
     $("p-search").value = $("p-error").textContent = "";
