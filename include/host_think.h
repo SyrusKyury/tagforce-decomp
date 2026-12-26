@@ -65,13 +65,15 @@ int host_think_zone(unsigned int mask)
 }
 
 /* An entry of the game's list of cards, or -1. */
+unsigned int duel_0884C824(void);
+DuelCard *duel_0884C7EC(int i);
 int duel_08808364(int i);                                      /* it is taken already */
 int host_think_card(void)
 {
     int i, found = -1;
 
-    for (i = 0; ht_plan != 0 && i < (int)duel_w_0891524C.n; i++) {
-        if (!duel_08808364(i) && ht_better(duel_w_0891524C.c[i].id + 64, found < 0)) {
+    for (i = 0; ht_plan != 0 && i < (int)duel_0884C824(); i++) {
+        if (!duel_08808364(i) && ht_better(duel_0884C7EC(i)->id + 64, found < 0)) {
             found = i;
         }
     }
