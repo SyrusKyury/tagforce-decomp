@@ -3557,7 +3557,9 @@ static void more(void)
     check("LP after yes", LP(0), 9000);
     summon(0, 3, card(COST_OPTIONAL));
     check("no question without a card to discard", asked, 2);
+    host_computer_votes = 0;                       /* weighed, a card for 1000 life points is too much */
     summon(1, 1, card(COST_OPTIONAL));
+    host_computer_votes = 3;
     check("the computer pays too", duel.players[1].n_hand, 0);
     check("the computer's LP", LP(1), 9000);
     end();
@@ -6939,15 +6941,18 @@ static void limits(void)
     {
         int seen[2] = { 0, 0 };
 
-        for (n = 0; n < 24; n++) {                 /* one of the two each time, and not always the same */
+        for (n = 0; n < 24; n++) {                 /* one of the two each time; weighed, always the better one for it, else not always the same */
+            host_computer_votes = n < 4 ? 3 : 0;
             begin_shows("the computer chooses", 0);
             for (int k = 0; k < n; k++) duel_rand(1000); /* begin() starts the numbers anew */
             on_field(0, 2, s_card(LM_THEY_CHOOSE));
             activate(0, 2);
             check("nobody is asked, one of the two", asked == 0 && (LP(1) == 7300) != (LP(0) == 8900), 1);
+            check("the one that is worse for the other player", n >= 4 || LP(0) == 8900, 1);
             seen[LP(0) == 8900]++;
             end();
         }
+        host_computer_votes = 3;
         begin_shows("the computer takes any", 0);
         check("both happen", seen[0] > 2 && seen[1] > 2, 1);
         end();
@@ -7401,7 +7406,7 @@ static void uses(void)
 }
 
 /* ---- the computer weighs what the player's own cards do (include/host_computer.h). A file of their own (cards.js FILE v) */
-enum { HC_WEAK, HC_STRONG, HC_BOTH, HC_BURN, HC_DRAWS, HC_ONE, HC_DEAR, HC_OPTION, HC_EITHER, HC_STOPS, HC_THROWS_AWAY, HC_HEALS, HC_ALL, HC_NOTHING, HC_FREE, HC_STAYS };
+enum { HC_WEAK, HC_STRONG, HC_BOTH, HC_BURN, HC_DRAWS, HC_ONE, HC_DEAR, HC_OPTION, HC_EITHER, HC_STOPS, HC_THROWS_AWAY, HC_HEALS, HC_ALL, HC_NOTHING, HC_FREE, HC_STAYS, HC_JUDGE, HC_WASTE };
 int duel_0880EA18(unsigned int p);
 extern int duel_w_08913EC4;
 /* The computer's Main Phase: 1 when it has used something. */
@@ -7487,6 +7492,13 @@ static void weighs(void)
     begin_shows("a Set Trap is not used in the Main Phase", 0);
     on_field(0, 6, s_card(HC_FREE)); duel.players[0].field[6].faceup = 0; on_field(1, 0, s_card(HC_STRONG));
     check("it waits", acts(), 0);
+    end();
+    begin_shows("a link is stopped for what it does, not for what it has cost", 0);
+    on_field(1, 1, s_card(HC_JUDGE));
+    play(0, s_card(HC_BURN));
+    check("no damage", LP(1), 8000);
+    play(0, s_card(HC_WASTE));
+    check("a card that harms its own player is not", LP(0), 7500);
     end();
     begin_shows("once per turn is once", 0);
     on_field(0, 1, s_card(HC_HEALS));

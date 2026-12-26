@@ -215,6 +215,7 @@ static int hc_find(DuelAct *a, unsigned int p, const unsigned char *g, const uns
 }
 
 static int hc_link(DuelAct *b, unsigned int p);
+static int hc_paid;                    /* the effect is on the chain: its cost and its card are gone already */
 /* What action s gains for player p. first: the cards of the action that chooses, for those after it. */
 static int hc_step(DuelAct *a, DuelAct *b, unsigned int p, const unsigned char *g, const unsigned char *s, HostRef *chosen, int *n_chosen)
 {
@@ -411,8 +412,8 @@ static int hc_effect(DuelAct *a, DuelAct *b, const unsigned char *g, int *step)
     if (g[12] != 0 && !g[HOST_LUCK_EACH] && total > 0) {             /* a throw decides whether it happens */
         total /= 2;
     }
-    total -= hc_costs(a, p, g);
-    if (!card_is_monster(a->id) && a->b3_4 == 0 && card_get_prop5_hi(a->id) != 1 && card_get_prop5_hi(a->id) != 2 && card_get_prop5_hi(a->id) != 3) {
+    total -= hc_paid ? 0 : hc_costs(a, p, g);
+    if (!hc_paid && !card_is_monster(a->id) && a->b3_4 == 0 && card_get_prop5_hi(a->id) != 1 && card_get_prop5_hi(a->id) != 2 && card_get_prop5_hi(a->id) != 3) {
         total -= 350;                              /* the card is gone then */
     }
     host_asked = before;
@@ -455,9 +456,9 @@ static int hc_link(DuelAct *b, unsigned int p)
     if (host_card_slot(b->id) < 0 || inside || (g = host_program_of(b)) == 0) {
         return 1200;                               /* a card of the game: nobody has weighed it */
     }
-    inside = 1;
+    inside = hc_paid = 1;
     n = hc_effect(b, 0, g, &step);
-    inside = 0;
+    inside = hc_paid = 0;
     return n;
 }
 
@@ -469,7 +470,7 @@ int host_computer_wants(void *act, void *link)
     if (!host_votes(a->player ^ a->opp)) {
         return 1;
     }
-    return hc_card(a, link) > (link != 0 || a->kind != 0 ? 200 : 0);
+    return hc_card(a, link) > 0;
 }
 
 /* What it has used by hand in this turn. Effects that bring each other back would keep it busy for ever. */
