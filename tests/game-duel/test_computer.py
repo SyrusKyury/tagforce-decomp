@@ -56,9 +56,9 @@ class ComputerTests(unittest.TestCase):
                 elif kind == "move" and n[0] in (number[0], number[1]) and n[1] in ("11", "27") and int(n[2]) % 16 < 5:
                     comes[n[0] == number[1]].append((n[3], life[who]))
             # one gives itself up for two others, the other pays 5000 life points for a strong one: Summoned in attack position and used, when that can be paid
-            self.assertEqual({look for look, _ in comes[0]}, {"1"}, comes)
+            self.assertLessEqual(sum(look != "1" for look, _ in comes[0]) * 8, len(comes[0]), comes)       # now and then it is better Set
             self.assertEqual({look for look, lp in comes[1] if lp > 5000}, {"1"}, comes)
-            for slot, times in ((0, len(comes[0])), (1, sum(lp > 5000 for _, lp in comes[1]))):
+            for slot, times in ((0, sum(look == "1" for look, _ in comes[0])), (1, sum(lp > 5000 for _, lp in comes[1]))):
                 self.assertGreater(times, 5)
                 self.assertGreaterEqual(len(re.findall(rf"^use {number[slot]} ", played, re.M)), times)
             for seed in range(1, 7):

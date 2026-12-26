@@ -192,6 +192,7 @@ int host_computer_target(void *act);
 int host_computer_agrees(void *act);                            /* 1 yes, 0 no, -1 not one of these cards */
 extern int host_computer_thinks, host_think_dry, host_thinking, host_think_tries;  /* include/host_think.h */
 int host_computer_plans(unsigned int p);
+int host_computer_comes(int id, int does);
 int host_think_zone(unsigned int mask);
 int host_think_hides(unsigned int p);                          /* a trial of the other player runs: player p does not answer */
 int host_think_card(void);

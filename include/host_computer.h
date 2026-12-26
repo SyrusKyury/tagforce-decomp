@@ -490,6 +490,21 @@ static int hc_used_up(int id)
     return hc_used.n >= HC_USES || n >= 4;
 }
 
+/* The computer Summons card id in a way of its own (does), or could: two cards can give way to each other for ever, so it counts like a use. */
+int host_computer_comes(int id, int does)
+{
+    if (host_card_slot(id) < 0) {
+        return 1;
+    }
+    if (hc_used_up(id)) {
+        return 0;
+    }
+    if (does) {
+        hc_used.ids[hc_used.n++] = id;
+    }
+    return 1;
+}
+
 /* The best of all effects the computer can use by hand in its Main Phase is used. 1 when there was one. */
 int host_computer_acts(unsigned int p)
 {
