@@ -147,7 +147,12 @@ enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, 
        HOST_VERB_OPEN_HAND /* as long as the card is there: the other player sees this hand */,
        HOST_VERB_RITUAL_MATERIAL /* the card itself, for a Ritual Monster that fits 36: byte 12 HOST_MATERIAL_* */,
        HOST_VERB_WEAR /* the card itself, from wherever it is, becomes an equipment of the monster */,
-       HOST_VERB_LAY /* monsters go face-up to the Spell and Trap Zone of the player, as Continuous Spells */, HOST_VERB_END = HOST_VERB_LAY };
+       HOST_VERB_LAY /* monsters go face-up to the Spell and Trap Zone of the player, as Continuous Spells */, HOST_VERB_NAME /* the card has the name of the one in the filter at 36, or with byte 13 of the one chosen before; of one that holds byte 12: HOST_NAME_* */,
+       HOST_VERB_END = HOST_VERB_NAME };
+enum { HOST_NAME_FIELD = 1, HOST_NAME_GRAVEYARD = 2 };
+/* The card whose name card id in zone z has now, or card i of the Graveyard: itself, or another one. */
+int host_field_name(unsigned int p, int z, int id);
+int host_grave_name(unsigned int p, int i);
 /* These are done one card after the other, also on the field. */
 #define HOST_ONE_BY_ONE(verb) ((verb) == HOST_VERB_EQUIP || (verb) == HOST_VERB_WEAR || (verb) == HOST_VERB_LAY || (verb) == HOST_VERB_SUMMON)
 /* A Spell or Trap that is on a monster, or a monster that became one of these: it stays when its effect is over. */

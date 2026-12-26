@@ -2,6 +2,9 @@
 /* Card of a zone as seen by the rules (copy cards take the copied id), and the deck (zone D) and
    zone C piles: push, shuffle, find, remove, draw, counts. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 #include "card_db.h"
 
 unsigned int duel_slot_effect_arg(unsigned int, int, int);
@@ -68,7 +71,11 @@ int duel_special_get_id(DuelSlot *s)
 
 int duel_field_same_name(unsigned int p, int z, int id)
 {
+#ifndef __MWERKS__
+    return card_same_name(host_field_name(p, z, field_get_card(p, z)), id); /* a name the player's own cards have given */
+#else
     return card_same_name(field_get_card(p, z), id);
+#endif
 }
 
 /* Put card c on top of the deck of player p (index 0). */

@@ -8,6 +8,8 @@ static struct { unsigned short uid; unsigned char kind, gone; short n; } host_co
 void duel_088CC594(unsigned int p, int z, int n, int id);        /* puts or removes n of them */
 int duel_slot_counter_1a90(unsigned int p, int z);
 
+static void host_uncall(int uid);      /* host_names.h */
+static void host_names_start(void);
 static int host_leaving;               /* this card is on its way out: what it had is asked for */
 static void host_counts_start(void) { duel_bzero(host_counts, sizeof host_counts); }
 

@@ -2,6 +2,9 @@
 /* Cards fitting a zone, targets of the chain, counters on the field, and adding and removing cards in
    the graveyard and in zone F. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 #include "card_db.h"
 
 int duel_slot_e8170(unsigned int p, int z, int id);
@@ -223,7 +226,11 @@ int duel_grave_find_name(unsigned int p, int id)
     int i;
 
     for (i = duel.players[p & 1].n_grave - 1; i >= 0; i--) {
+#ifndef __MWERKS__
+        if (card_same_name(host_grave_name(p, i), id)) { /* a name the player's own cards have there */
+#else
         if (card_same_name(duel.players[p & 1].grave[i].id, id)) {
+#endif
             return i;
         }
     }

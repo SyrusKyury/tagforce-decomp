@@ -37,7 +37,7 @@ Effect.game { ... } -> Effect
 | `cause` | table |  | Where the event comes from. Which fields there are depends on `when`: `how` and `used` are for Summons, `to` for a card that leaves the field. |
 
 - The original game carries it out, also in the card editor's test duels; the new engine checks it and skips it.
-- `always` and `equipped` have only `Action.atk`, `Action.def`, `Action.rules`, `Action.change_damage`, `Action.more_normal_summons`, `Action.hand_limit`, `Action.reveal_hand`, `Action.draw_more`, `Action.banish_instead`, `Action.destroy_itself`, `Action.change_tributes`, `Action.two_tributes`, `Action.ritual_material`, `Action.summon_only_if`, `Action.immune`, `Action.negate_effects`, `Action.level`, `Action.attribute`, `Action.race`, `Action.change_battle_damage`, `Action.attack_cost` and `Action.forbid`, without cost and luck.
+- `always` and `equipped` have only `Action.atk`, `Action.def`, `Action.rules`, `Action.change_damage`, `Action.more_normal_summons`, `Action.hand_limit`, `Action.reveal_hand`, `Action.draw_more`, `Action.banish_instead`, `Action.destroy_itself`, `Action.change_tributes`, `Action.two_tributes`, `Action.ritual_material`, `Action.name`, `Action.summon_only_if`, `Action.immune`, `Action.negate_effects`, `Action.level`, `Action.attribute`, `Action.race`, `Action.change_battle_damage`, `Action.attack_cost` and `Action.forbid`, without cost and luck.
 - Once per turn for the effects by hand.
 - An effect with several actions can be used only when all of them are possible, each with cards of its own. Not counted: an action with `if_did`, `only_if`, `later` or `if_possible`, one that takes `all`, and one whose cards an action before it can bring.
 - In a filter `archetype`, `named` and `token` must be written as text, not put together.
@@ -1123,6 +1123,45 @@ return Effect.game {
     when = "activate",
     actions = {
         Action.fusion_summon {}
+    }
+}
+```
+
+### `Action.name`
+
+Monsters have the name of another card, and its archetypes. With `when = "always"` a card says it of itself.
+
+```text
+Action.name { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `cards` | table, or one of the values |  | Which monsters: a table with the fields of [cards](#cards), or a card the effect knows already. Not with `where`.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `name` | text | **required** | Whose name: the id of a card of yours, the number of a card of the game, or `chosen_cards` for the card an earlier action has chosen. |
+| `where` | one of the values |  | Only with `when = "always"`, and needed there: where the card has the name, one place or a list. `"field"`, `"graveyard"`. |
+| `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"next_turn"`: until the end of the next turn.<br>`"while_on_field"`: as long as the monster is on the field. |
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
+| `results` | integer, 0 to 6 |  | With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always. |
+| `only_if` | table |  | Only if a card is, or is not, something. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+```lua
+-- Its name is that of card 4041 on the field and in the Graveyard.
+return Effect.game {
+    when = "always",
+    actions = { Action.name { name = 4041, where = { "field", "graveyard" } } }
+}
+```
+
+```lua
+-- Once per turn: until the end of the turn it has the name of a monster of your Graveyard.
+return Effect.game {
+    when = "ignition",
+    actions = {
+        Action.choose_cards { cards = { controller = "self", zone = "graveyard", choose = 1, type = "monster" } },
+        Action.name { cards = "this_card", name = "chosen_cards" }
     }
 }
 ```

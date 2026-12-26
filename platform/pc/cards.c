@@ -195,7 +195,7 @@ static int verb_zones(int verb)
     case HOST_VERB_TO_HAND: return FIELD | GRAVE | DECK | BANISHED;
     case HOST_VERB_TO_DECK: return FIELD | HAND | GRAVE | BANISHED | DECK;
     case HOST_VERB_TRIBUTES: return HAND;
-    case HOST_VERB_TWO_TRIBUTES: return MONSTER;
+    case HOST_VERB_TWO_TRIBUTES: case HOST_VERB_NAME: return MONSTER;
     case HOST_VERB_SUMMON: return HAND | DECK | GRAVE | BANISHED | EXTRA | HOST_ZONE_SPELL_TRAP;
     case HOST_VERB_EQUIP: return MONSTER | HAND | GRAVE | DECK | BANISHED;
     case HOST_VERB_WEAR: return MONSTER;
@@ -338,6 +338,9 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
             && s[HOST_TRIBUTES_ONLY] <= 1 && s[HOST_TRIBUTES_NOT_SET] <= 1 && (rd32(s + 56) == 0 || text_ok(rd32(s + 56), size));
     case HOST_VERB_TWO_TRIBUTES:
         return when == HOST_WHEN_ALWAYS && pick == HOST_PICK_SELF;
+    case HOST_VERB_NAME:               /* its own, where it says; or that of a monster of the field, given, or of a card chosen before */
+        return passive ? when == HOST_WHEN_ALWAYS && pick == HOST_PICK_SELF && s[12] >= 1 && s[12] <= (HOST_NAME_FIELD | HOST_NAME_GRAVEYARD) && s[13] == 0 && rd16(s + 52) != 0
+            : s[12] == 0 && s[13] <= 1 && (s[13] ? before : rd16(s + 52) != 0) && (pick == HOST_PICK_SELF || pick > HOST_PICK_RANDOM || s[4] == HOST_ZONE_MONSTER);
     case HOST_VERB_RITUAL_MATERIAL:
         return when == HOST_WHEN_ALWAYS && pick == HOST_PICK_SELF && (s[12] == HOST_MATERIAL_WHOLE || s[12] == HOST_MATERIAL_GRAVEYARD);
     case HOST_VERB_SUMMON_IF:

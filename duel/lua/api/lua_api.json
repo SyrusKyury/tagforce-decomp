@@ -161,6 +161,7 @@
   "consume": {"text": "What happens to the materials", "items": {"send_to_graveyard": "", "banish": "", "shuffle_into_deck": ""}},
   "way_when": {"text": "Condition of a Special Summon", "items": {"no_own_monsters": "You control none", "only_opponent_monsters": "The opponent has one and you have none", "toon_world": "You control Toon World. Only in the game itself"}},
   "fusion_zone": {"text": "Where a Fusion or Ritual Summon can take materials", "items": {"monster": "Your Monster Zones", "hand": "", "deck": "", "graveyard": "", "banished": ""}},
+  "name_place": {"text": "Where a card has a name", "items": {"field": "", "graveyard": ""}},
   "ritual_zone": {"text": "Where the Ritual Monster can be", "items": {"hand": "", "deck": "", "graveyard": "", "banished": ""}},
   "recipe": {"text": "", "items": {"fusion": ""}},
   "counts_as": {"text": "", "items": {"special": ""}},
@@ -679,7 +680,7 @@
    "details": ["It can do more than the effects with `resolve`, which are written for both engines, and has no functions: what it says is all it does."],
    "rules": [
     "The original game carries it out, also in the card editor's test duels; the new engine checks it and skips it.",
-    "`always` and `equipped` have only `Action.atk`, `Action.def`, `Action.rules`, `Action.change_damage`, `Action.more_normal_summons`, `Action.hand_limit`, `Action.reveal_hand`, `Action.draw_more`, `Action.banish_instead`, `Action.destroy_itself`, `Action.change_tributes`, `Action.two_tributes`, `Action.ritual_material`, `Action.summon_only_if`, `Action.immune`, `Action.negate_effects`, `Action.level`, `Action.attribute`, `Action.race`, `Action.change_battle_damage`, `Action.attack_cost` and `Action.forbid`, without cost and luck.",
+    "`always` and `equipped` have only `Action.atk`, `Action.def`, `Action.rules`, `Action.change_damage`, `Action.more_normal_summons`, `Action.hand_limit`, `Action.reveal_hand`, `Action.draw_more`, `Action.banish_instead`, `Action.destroy_itself`, `Action.change_tributes`, `Action.two_tributes`, `Action.ritual_material`, `Action.name`, `Action.summon_only_if`, `Action.immune`, `Action.negate_effects`, `Action.level`, `Action.attribute`, `Action.race`, `Action.change_battle_damage`, `Action.attack_cost` and `Action.forbid`, without cost and luck.",
     "Once per turn for the effects by hand.",
     "An effect with several actions can be used only when all of them are possible, each with cards of its own. Not counted: an action with `if_did`, `only_if`, `later` or `if_possible`, one that takes `all`, and one whose cards an action before it can bring.",
     "In a filter `archetype`, `named` and `token` must be written as text, not put together."
@@ -1478,6 +1479,35 @@
     {
      "card": "spell normal",
      "lua": "-- Fusion Summon 1 monster.\nreturn Effect.game {\n    when = \"activate\",\n    actions = {\n        Action.fusion_summon {}\n    }\n}"
+    }
+   ]
+  },
+  {
+   "name": "Action.name",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "Monsters have the name of another card, and its archetypes. With `when = \"always\"` a card says it of itself.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "text": "Which monsters: a table with the fields of [cards](#cards), or a card the effect knows already. Not with `where`."},
+    {"name": "name", "type": "text", "required": true, "text": "Whose name: the id of a card of yours, the number of a card of the game, or `chosen_cards` for the card an earlier action has chosen."},
+    {"name": "where", "type": "choice", "values": "name_place", "text": "Only with `when = \"always\"`, and needed there: where the card has the name, one place or a list."},
+    {"name": "lasts", "type": "choice", "text": "How long. Without it, until the end of the turn.", "values": "stays"},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- Its name is that of card 4041 on the field and in the Graveyard.\nreturn Effect.game {\n    when = \"always\",\n    actions = { Action.name { name = 4041, where = { \"field\", \"graveyard\" } } }\n}"
+    },
+    {
+     "card": "monster",
+     "lua": "-- Once per turn: until the end of the turn it has the name of a monster of your Graveyard.\nreturn Effect.game {\n    when = \"ignition\",\n    actions = {\n        Action.choose_cards { cards = { controller = \"self\", zone = \"graveyard\", choose = 1, type = \"monster\" } },\n        Action.name { cards = \"this_card\", name = \"chosen_cards\" }\n    }\n}"
     }
    ]
   },
