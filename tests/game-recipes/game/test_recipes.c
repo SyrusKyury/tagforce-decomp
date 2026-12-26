@@ -124,7 +124,7 @@ void suite(void)
     test_case("a Fusion Monster in the main deck goes to the Extra Deck");
     prop[int_id[4150 - 4000]].attribute = 3;
     recipe_load(0x168, &d);
-    CHECK(d.n_main == 40 && d.n_extra == 2 && d.extra_ids[0] == 4150 && d.extra_ids[1] == 4150 && d.main_ids[39] == 4119);
+    CHECK(d.n_main == 40 && d.n_extra == 0 && d.n_side == 2 && d.side_ids[0] == 4150 && d.side_ids[1] == 4150 && d.main_ids[39] == 4119);
     CHECK(host_recipe_there(0x168) && !host_recipe_there(0x169));
 
     test_case("a duel of the story with it; meeting it does not unlock it");
@@ -155,18 +155,6 @@ void suite(void)
     for (i = 0; i < 6; i++) deck_slot_get(5)->cards[i] = 1 + i;
     list_of(5);
     CHECK(listed(1) && listed(0x163) && !listed(0x164) && !listed(0x165));
-
-    test_case("the decks of the player, for the page");
-    {
-        SysSave *save = sysstate_get();
-
-        save->deck.n_main = 41; save->deck.main_ids[0] = 4100; save->deck.main_ids[40] = 6959; save->deck.n_extra = 1; save->deck.extra_ids[0] = 4200; save->deck_name[0] = 'O';
-        save->recs[2].used = 1; save->recs[2].name[0] = 'S'; save->recs[2].recipe.n_side = 2; save->recs[2].recipe.side_ids[1] = 4300; save->recs[2].recipe.n_main = 200;
-        CHECK(host_deck_name(0)[0] == 'O' && host_deck_count(0, 0) == 41 && host_deck_card(0, 0, 0) == 4100 && host_deck_card(0, 0, 40) == 0x8001 && host_deck_card(0, 0, 41) == 0 && host_deck_card(0, 1, 0) == 4200);
-        CHECK(host_deck_name(1) == 0 && host_deck_count(1, 0) == 0 && host_deck_card(1, 0, 0) == 0 && host_deck_name(HOST_DECKS) == 0 && host_deck_name(-1) == 0);
-        CHECK(host_deck_name(3)[0] == 'S' && host_deck_card(3, 2, 1) == 4300 && host_deck_count(3, 0) == 0);
-        CHECK(host_character_name(1) == 0 && host_character_name(0x98) == 0 && host_character_name(5)[0] == 'G');
-    }
 
     test_case("Chazz in Obelisk Blue duels, and stays no friend");
     {

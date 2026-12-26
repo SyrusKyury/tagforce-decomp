@@ -4,7 +4,7 @@ const assert = require("assert"), R = require("../../platform/web/ui/lib/recipes
 const deck = (n, extra = 0) => ({ main: Array(n).fill(4100), extra: Array(extra).fill(4101), side: [] }), good = { name: "A", character: 5, parts: [1], from: [2, 1], to: [2, 30], deck: deck(40) };
 assert.strictEqual(R.refusal(good), "");
 for (const [change, why] of [[{ name: " " }, /name/], [{ character: 1 }, /character/], [{ parts: [] }, /part/], [{ parts: [4] }, /part/], [{ from: [2, 31] }, /exist/], [{ to: [9, 1] }, /exist/], [{ to: [1, 31] }, /before/],
-  [{ deck: deck(39) }, /39 cards/], [{ deck: deck(81) }, /81 cards/], [{ deck: deck(40, 16) }, /extra/]]) assert.match(R.refusal({ ...good, ...change }), why);
+  [{ deck: deck(39) }, /39 cards/], [{ deck: deck(81) }, /81 cards/], [{ deck: deck(40, 16) }, /Side Deck/], [{ deck: { ...deck(40), side: Array(31).fill(4021) } }, /Extra Deck/]]) assert.match(R.refusal({ ...good, ...change }), why);
 const s = { list: [], gone: [] }, first = R.add(s, good), other = R.add(s, { ...good, from: [2, 30], to: [3, 1] });
 assert.deepStrictEqual([first.id, other.id], [0x163, 0x164]);
 assert.deepStrictEqual(R.overlaps(first, s.list), [other]);
@@ -30,22 +30,23 @@ for (const [from, to, why] of [['"D"', '""', /name/], ["character = 5", "charact
   assert.strictEqual(bad.decks.length, 0, from); assert.match(bad.refused[0].join(), why);
 }
 const made = R.ofPatch(opened.decks[0], { "me.own": 7, "me.big": 8 }, (c) => c.id === "me.big");
-assert.deepStrictEqual([made.lost, made.recipe.deck.main.length, made.recipe.deck.main.slice(-2), made.recipe.deck.extra, made.recipe.from, made.recipe.to, made.recipe.parts], [["me.gone"], 41, [0x8007, 0x8007], [0x8008], [1, 10], [5, 30], [1, 2]]);
-const t = { list: [], gone: [] }, hand = R.add(t, good), d2 = { ...made, recipe: { ...made.recipe, key: "me.e", name: "E" } }, id = (key) => (t.list.find((r) => r.key === key) || {}).id;
+assert.deepStrictEqual([made.lost, made.recipe.deck.main.length, made.recipe.deck.main.slice(-2), made.recipe.deck.side, made.recipe.deck.extra.length, made.recipe.from, made.recipe.to, made.recipe.parts], [["me.gone"], 41, [0x8007, 0x8007], [0x8008], 0, [1, 10], [5, 30], [1, 2]]);
+const t = { list: [], gone: [] }, d2 = { ...made, recipe: { ...made.recipe, key: "me.e", name: "E" } }, id = (key) => (t.list.find((r) => r.key === key) || {}).id;
+R.add(t, good);                                                     // given in the menu the page once had: it goes
 assert.deepStrictEqual(R.sync(t, [made, d2]), { in: ["D", "E"], out: [] });
-assert.deepStrictEqual([id("me.d"), id("me.e"), t.list.includes(hand)], [0x164, 0x165, true]);
+assert.deepStrictEqual([id("me.d"), id("me.e"), t.list.length], [0x164, 0x165, 2]);
 t.list.find((r) => r.key === "me.d").off = true;
 R.sync(t, [{ ...made, recipe: { ...made.recipe, name: "New" } }, d2]);
 assert.deepStrictEqual([t.list.find((r) => r.key === "me.d").name, id("me.d"), t.list.find((r) => r.key === "me.d").off], ["New", 0x164, true]);
-R.sync(t, [d2]); assert.deepStrictEqual([id("me.d"), t.list.length], [undefined, 2]);
-R.add(t, good);                                                     // does not get the number that waits
+R.sync(t, [d2]); assert.deepStrictEqual([id("me.d"), t.list.length], [undefined, 1]);
+const more = (n, from = 0) => Array.from({ length: n }, (_, i) => ({ ...made, recipe: { ...made.recipe, key: "me.x" + (from + i), name: "X" + (from + i) } }));
+R.sync(t, [d2, ...more(1)]); assert.strictEqual(id("me.x0"), 0x166);      // does not get the number that waits
 R.sync(t, [d2, made]); assert.deepStrictEqual([id("me.d"), id("me.e"), t.list.find((r) => r.key === "me.d").off], [0x164, 0x165, true]);
 const few = { ...made, recipe: { ...made.recipe, deck: deck(39) } };
 assert.match(R.sync(t, [d2, few]).out[0].join(), /D,.*39 cards.*1 of its cards/); assert.strictEqual(id("me.d"), undefined);
-R.sync(t, []); assert.deepStrictEqual(t.list.map((r) => r.key), [undefined, undefined]);
-while (t.list.length < 29) R.add(t, good);
-assert.match(R.sync(t, [made]).out[0][1], /29 recipes/);
-// the file for the deck form
-const memory = new Uint8Array(64); [..."Ada"].forEach((c, i) => { memory[10 + 2 * i] = c.charCodeAt(0); });
-assert.deepStrictEqual(require("../../platform/web/ui/lib/game_cards.js").lists((t) => (t === 5 ? 10 : 0), (n) => (n === 4020 ? 1 : 0), memory), ["character 5 Ada", "fusion 4020"]);
+R.sync(t, []); assert.deepStrictEqual(t.list, []);
+assert.match(R.sync(t, more(30)).out[0][1], /29 recipes/); assert.strictEqual(t.list.length, 29);
+// the names of the characters on the site
+const lists = require("fs").readFileSync(require("path").join(__dirname, "../../duel/release/browser-solo/game_lists.txt"), "utf8").trim().split("\n");
+assert(lists.length > 200 && lists.every((l) => /^(character \d+ \S.*|fusion \d{4})$/.test(l)));
 console.log("ok");

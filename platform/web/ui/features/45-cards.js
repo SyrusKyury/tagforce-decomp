@@ -37,15 +37,6 @@
       TF.log(`cards: ${lines.length} numbers saved`, 'ok');
     } });
 
-  TF.add({ id: 'cards-lists', group: 'Cards', order: 31, needs: 'running', label: 'Save the lists for the decks of characters',
-    hint: 'A text file with the characters of your disc and which cards are Fusion Monsters, for the deck form of the card editor',
-    run() {
-      const lines = TF.runtimeUp && window.Module && Module._web_character_name && Module._web_card_fusion ? GC.lists((t) => Module._web_character_name(t), (id) => Module._web_card_fusion(id), Module.HEAPU8) : [];
-      if (!lines.some((l) => l.startsWith('character '))) { TF.log('cards: the game has not loaded its characters yet: load your save first'); return; }
-      TF.download('tagforce-lists.txt', new Blob(['\ufeff' + lines.join('\r\n') + '\r\n'], { type: 'text/plain;charset=utf-8' }));
-      TF.log(`cards: ${lines.length} lines saved`, 'ok');
-    } });
-
   TF.add({ id: 'cards-list', group: 'Cards', kind: 'panel', order: 20,
     async render(box) {
       let s;
@@ -71,6 +62,8 @@
       for (const [name, why] of films.out) box.append(el('div', { className: 'muted', textContent: `${name}: ${why}` }));
       const packs = s.packs || { in: [], out: [] };
       if (packs.in.length) box.append(el('div', { className: 'muted', textContent: 'In the shop: ' + packs.in.join(', ') }));
+      const decks = await TFRecipes.state().catch(() => ({ list: [] }));
+      for (const r of decks.list) box.append(el('div', { className: 'muted', textContent: `Deck of ${r.characterName}: ${r.name}. ${TFRecipes.describe(r)}` }));
       for (const [name, why] of packs.out) box.append(el('div', { className: 'muted', textContent: `Not in the shop: ${name}, ${why}` }));
     } });
 })();
