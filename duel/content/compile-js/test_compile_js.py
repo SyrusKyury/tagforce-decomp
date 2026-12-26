@@ -64,7 +64,7 @@ MUTATIONS = {
     "duplicate-pack": 'id = "@ID@"\nname = "A"\ntype = "spell"\n[[distribution]]\npack = "lab.one"\nrarity = "common"\n'
                       '[[distribution]]\npack = "lab.one"\nrarity = "rare"\n',
     "archetypes": 'id = "@ID@"\nname = "A"\ntype = "spell"\narchetypes = ["zz", "aa", "mm"]\n',
-    "unsupported-ability": 'id = "@ID@"\nname = "A"\ntype = "monster"\nrace = "dragon"\nattribute = "light"\nlevel = 4\natk = 1000\ndef = 1000\nabilities = ["gemini"]\n',
+    "gemini": 'id = "@ID@"\nname = "A"\ntype = "monster"\nrace = "dragon"\nattribute = "light"\nlevel = 4\natk = 1000\ndef = 1000\nabilities = ["gemini"]\n',
     # refused by both
     "unclosed": "id = [",
     "empty": "",

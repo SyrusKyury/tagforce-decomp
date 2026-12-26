@@ -3,7 +3,7 @@
  * and one for each way to Summon a monster. */
 "use strict";
 const fs = require("fs"), path = require("path"), w = require("./card_writer.js");
-const kinds = [{ type: "monster" }, { type: "monster", token: true }, { type: "monster", abilities: ["effect", "union"] }];
+const kinds = [{ type: "monster" }, { type: "monster", token: true }, { type: "monster", abilities: ["effect", "union"] }, { type: "monster", abilities: ["effect", "gemini"] }];
 ["normal", "quick-play", "ritual", "equip", "field", "continuous"].forEach((subtype) => kinds.push({ type: "spell", subtype }));
 ["normal", "counter", "continuous"].forEach((subtype) => kinds.push({ type: "trap", subtype }));
 let n = 0;
@@ -11,7 +11,7 @@ let n = 0;
 let watched = 0, tried = 0;
 const enough = (t) => (w.WATCHES.includes(t.key) || w.ANSWERS[t.key]) && watched++ % 32 !== 0;
 // what a Union has more than another monster; the rest was written for that one
-const again = (kind, t) => (kind.abilities || []).includes("union") && t.key !== "ignition" && t.key !== "equipped";
+const again = (kind, t) => ((kind.abilities || []).includes("gemini") && t.key !== "ignition") || (kind.abilities || []).includes("union") && t.key !== "ignition" && t.key !== "equipped";
 for (const kind of kinds) {
   for (const t of w.timings(kind)) {
     if (again(kind, t)) { continue; }

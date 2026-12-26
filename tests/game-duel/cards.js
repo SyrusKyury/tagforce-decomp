@@ -848,6 +848,25 @@ if (process.argv[3] === "n") {                           // cards with the name 
   })));
   process.exit(0);
 }
+if (process.argv[3] === "o") {                           // Gemini monsters: the enum G_* of duel_test.c
+  const lua = process.env.CARDS_AS_LUA === "1", sees = (attribute, race, atk, ...list) => ({ head: [1, 0, race, attribute, 4, 0, 0, 0], atk, list });
+  const again = prog("ignition", [{ verb: "wake", pick: "self" }]), gemini = (...list) => ({ ...sees(2, 1, 1000, again, ...list), ability: "gemini" }), own = { side: "self", from: ["monster"] };
+  const list = [sees(2, 1, 1000), gemini(prog("always", [{ verb: "atk", n: 700, pick: "self" }, { verb: "rule", pick: "self", rules: ["not_targeted"] }]), prog("ignition", [{ verb: "gain_lp", n: 200 }])),
+    gemini(prog("destroyed", [{ verb: "gain_lp", n: 1000 }]), prog("from_graveyard", [{ verb: "gain_lp", n: 3000 }])),
+    spell(0, prog("activate", [{ verb: "wake", ...own }])),
+    spell(0, prog("activate", [{ verb: "gain_lp", n: 100, per: { side: "self", from: ["monster", "graveyard"], filter: { card: "monster", monster: ["normal"] } } }])),
+    spell(0, prog("activate", [{ verb: "face_down", ...own }])),
+  ];
+  fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, atk = 0, def = 1000, list: recipes, ability }, slot) => {
+    const kind = { type: ["", "monster", "spell", "trap"][head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]], abilities: [head[5] & 2 ? "fusion" : head[5] & 4 ? "ritual" : "effect"], ability };
+    const write = (r) => { if (r.summon) { return W.build(W.normalizeSummon(r)); } const p = W.normalizeProgram(kind, r); return lua ? W.build(p).replace(/^.*\n/, "") : W.build(p); };
+    const card = { ...cards[0].card, ...(ability ? { ability } : {}), id: "z." + slot, head, atk: atk === "?" ? -1 : atk, def: def === "?" ? -1 : head[0] === 1 ? def : 0, scripts: recipes.map((r, i) => [(r.summon ? "summon-" : "effect-") + "abcd"[i] + ".lua", new TextEncoder().encode(write(r))]) };
+    const why = [GC.refusal(card, new Set(["u.0"])), ...GC.effects(card).problems].filter(Boolean);
+    if (why.length) { throw new Error(card.id + ": " + why.join()); }
+    return { ...cards[0], slot, card };
+  })));
+  process.exit(0);
+}
 const LATER = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"only":{'));
 const NEW = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"negate_attack"'));
 const LAST = cards.findIndex((c) => c.card.id === "t.low");

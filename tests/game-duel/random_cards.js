@@ -45,7 +45,7 @@ function effect(kind) {
 }
 function make(n) {
   const type = n === 0 ? "monster" : one(["monster", "monster", "monster", "spell", "trap"]), token = n === 0, category = token || type !== "monster" ? "main" : one(["main", "main", "main", "main", "main", "fusion", "ritual"]);
-  const subtype = type === "monster" ? "normal" : one(SUBTYPES[type]), kind = { type, subtype, token, ability: type === "monster" && !token && category === "main" ? one([undefined, undefined, undefined, "toon", "spirit", "union", "union"]) : undefined }, level = category === "main" ? one([1, 2, 3, 4, 4, 4, 4, 5, 6, 7, 8]) : 4 + roll(5), list = [];
+  const subtype = type === "monster" ? "normal" : one(SUBTYPES[type]), kind = { type, subtype, token, ability: type === "monster" && !token && category === "main" ? one([undefined, undefined, undefined, "toon", "spirit", "union", "union", "gemini", "gemini"]) : undefined }, level = category === "main" ? one([1, 2, 3, 4, 4, 4, 4, 5, 6, 7, 8]) : 4 + roll(5), list = [];
   const own = category === "fusion" ? { summon: "fusion", materials: [{ race: maybe(2, () => one(RACES)), attribute: maybe(3, () => one(ATTRIBUTES)) }, { archetype: maybe(3, () => one(ARCHETYPES)) }] }
     : category === "main" && type === "monster" && !token && roll(5) === 0 ? { summon: "special", when: one([undefined, "no_own_monsters", "only_opponent_monsters"]), consume: one(["send_to_graveyard", "banish", "shuffle_into_deck"]),
       materials: Array.from({ length: roll(3) }, () => ({ zone: one([undefined, "hand", "monster", "graveyard"]), race: maybe(3, () => one(RACES)) })) } : null;
@@ -59,6 +59,7 @@ function make(n) {
   const effects = type === "monster" ? roll(4) : 1 + roll(2);
   for (let i = 0; i < effects; i++) list.push(["effect-" + "abcd"[i] + ".lua", effect(kind)]);
   if (kind.ability === "union" && effects > 0) list[list.length - 1][1] = W.normalizeProgram(kind, { program: 1, timing: "ignition", do: [{ verb: "union", filter: roll(3) ? {} : filter() }] });
+  if (kind.ability === "gemini" && effects > 0) list[0][1] = W.normalizeProgram(kind, { program: 1, timing: "ignition", do: [{ verb: "wake", pick: "self" }] });
   card.scripts = list.map(([name, r]) => [name, new TextEncoder().encode(W.build(r))]);
   return { card, list };
 }

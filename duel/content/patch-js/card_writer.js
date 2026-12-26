@@ -204,7 +204,8 @@
   var CLASSES = {
     toon: { label: "Toon", help: "It cannot attack in the turn it is Summoned. While you control Toon World it can attack directly, unless your opponent has a Toon: then it has to attack that. It is destroyed when Toon World is destroyed." },
     spirit: { label: "Spirit", help: "It cannot be Special Summoned. In the End Phase of the turn it is Normal Summoned or flipped face-up it returns to the hand." },
-    union: { label: "Union", help: "Once per turn it equips itself to one of your monsters, or comes back from there. In battle it is destroyed instead of that monster. What it gives is an effect with the moment To the monster it is equipped to." } };
+    union: { label: "Union", help: "Once per turn it equips itself to one of your monsters, or comes back from there. In battle it is destroyed instead of that monster. What it gives is an effect with the moment To the monster it is equipped to." },
+    gemini: { label: "Gemini", help: "Face-up on the field and in the Graveyard it is a Normal Monster, without its effects. You can Normal Summon it again when it is face-up on the field: then it is an Effect Monster until it leaves. One of its 4 effects is that Normal Summon." } };
   function classOf(card) {
     if (!card || (card.type && card.type !== "monster")) { return ""; }
     return CLASSES[card.ability] ? card.ability : (card.abilities || []).filter(function (a) { return CLASSES[a]; })[0] || "";
@@ -412,6 +413,7 @@
     draw_more: { label: "Draw more in the Draw Phase", who: true, amount: { label: "Cards more", low: 1, high: 5, step: 1, start: 1 }, timings: ["always"] },
     banish_instead: { label: "Cards are banished instead of going to the Graveyard", who: true, timings: ["always"] },
     win: { label: "Win the duel", who: true },
+    wake: { label: "Make a Gemini monster an Effect Monster", from: ["monster"], monsters: true },
     union: { label: "Equip itself to a monster, or come back (Union)", from: ["monster"], monsters: true, timings: ["ignition"] },
     immune: { label: "Is unaffected by some cards", from: ["monster"], monsters: true, timings: ["always", "equipped"] },
     battle_damage: { label: "Change its battle damage", from: ["monster"], monsters: true, timings: ["always", "equipped"] },
@@ -438,7 +440,7 @@
   /* The actions that take cards from a zone to another, by where they go: for an author they are one action. */
   var MOVES = { to_hand: "The hand", to_deck: "The Deck", send: "The Graveyard", banish: "The banished cards", summon: "The Monster Zone (Special Summon)", place: "The Spell and Trap Zone", move: "Another zone of the same field" };
   var VERB_GROUPS = [["Cards", ["to_hand", "to_deck", "send", "banish", "place", "move", "discard", "destroy", "perish", "choose", "equip", "wear", "lay", "banish_instead"]], ["Summon", ["summon", "token", "become_monster", "fusion", "ritual", "ritual_material", "tributes", "two_tributes", "summon_if", "more_summons"]],
-    ["Monsters", ["atk", "def", "swap_stats", "attack_again", "battle_damage", "attack_cost", "level", "attribute", "race", "name", "rule", "immune", "union", "attach", "position", "face_down", "face_up", "control", "swap", "counter"]],
+    ["Monsters", ["atk", "def", "swap_stats", "attack_again", "battle_damage", "attack_cost", "level", "attribute", "race", "name", "rule", "immune", "union", "wake", "attach", "position", "face_down", "face_up", "control", "swap", "counter"]],
     ["Life points", ["damage", "gain_lp", "pay", "life", "damage_rule"]], ["Deck and hand", ["draw", "mill", "draw_more", "hand_limit", "reveal", "excavate", "declare", "look_hand", "open_hand", "look_deck", "order"]],
     ["Stop something", ["negate", "negate_summon", "negate_attack", "retarget", "attack_player", "disable", "end_battle", "forbid"]], ["The duel", ["win", "nothing"]]];
   var DAMAGE_CHANGES = { none: "They take none", half: "It is halved", double: "It is doubled", reflect: "The other player takes it" };
@@ -681,6 +683,7 @@
     if (verb === "place") { return !monster && timing === "from_graveyard" ? ["choose", "random", "self"] : ["choose", "random"].concat(before ? ["chosen"] : []); }
     if (verb === "move") { return ["choose", "random"].concat(monster || stays ? ["self"] : []); }
     if (verb === "union") { return ["choose"]; }
+    if (verb === "wake") { return (classOf(card) === "gemini" && timing === "ignition" ? ["self"] : []).concat(["choose", "all", "random"], before ? ["chosen"] : []); }
     if (equip && timing !== "from_graveyard" && v.from && v.from.indexOf("monster") >= 0) { out.push("equipped"); }
     if (before) { out.push("chosen"); }
     if (culpritOf(timing) === "card" && ["destroy", "banish", "send", "to_hand", "to_deck", "summon", "atk", "def", "position", "control", "disable", "face_down", "level"].indexOf(verb) >= 0) { out.push("culprit"); }
@@ -1155,7 +1158,7 @@
     if (out.timing === "own_summon") { out.do = [out.do[0]]; delete out.one_of; delete out.optional; r = Object.assign({}, r, { chance: undefined }); }
     // these replace everything else the effect does
     for (k = 0; k < out.do.length; k++) {
-      if (["nothing", "union"].indexOf(out.do[k].verb) >= 0 || out.timing === "ritual") { out.do = [out.do[k]]; delete out.one_of; delete out.do[0].if_did; delete out.do[0].only; }
+      if (["nothing", "union"].indexOf(out.do[k].verb) >= 0 || (out.do[k].verb === "wake" && out.do[k].pick === "self") || out.timing === "ritual") { out.do = [out.do[k]]; delete out.one_of; delete out.do[0].if_did; delete out.do[0].only; }
     }
     if (!passive) {
       if (attach) { r = Object.assign({}, r, { chance: undefined }); }
@@ -1437,6 +1440,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
     if (step.verb === "attach") {
       return step.from[0] === "monster" ? "equip this card to " + what.replace(/^1 /, "1 face-up ").replace("face-up face-up", "face-up") : "Special Summon " + what + (step.position ? " in Defense Position" : "") + " and equip it with this card";
     }
+    if (step.verb === "wake") { return step.pick === "self" ? "Normal Summon this card again; it becomes an Effect Monster" : what + (step.count > 1 || step.pick === "all" ? ", if Gemini, become Effect Monsters" : ", a Gemini, becomes an Effect Monster"); }
     if (step.verb === "union") { return "equip this card to " + what + ", or if it is equipped, Special Summon it"; }
     if (step.verb === "immune") {
       return what + (step.pick === "all" ? " are" : " is") + " unaffected by the effects of " + { self: "your ", opponent: "your opponent's ", both: "all " }[step.against.side] + filterWords(step.against.filter, true, "");
@@ -1562,7 +1566,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
   var LUA_COSTS = { life: "life_points", discard: "discard", tribute: "tribute", banish_grave: "banish_from_graveyard", send_field: "send_from_field", counters: "counters", to_hand: "return_to_hand", to_deck: "return_to_deck", banish_hand: "banish_from_hand", banish_field: "banish_from_field",
     grave_to_deck: "return_from_graveyard_to_deck", send_deck: "send_from_deck", mill: "mill", reveal: "reveal", send_self: "send_this_card", banish_self: "banish_this_card", self_to_hand: "return_this_card" };
   var LUA_ACTIONS = { open_hand: "reveal_hand", excavate: "reveal_top_cards", become_monster: "becomes_monster", own_summon: "comes", perish: "destroy_itself", tributes: "change_tributes", summon_if: "summon_only_if", pay: "pay_life_points", union: "union_equip", attach: "equip_this_card", battle_damage: "change_battle_damage", attack_cost: "attack_cost", retarget: "change_attack_target", attack_player: "make_attack_direct", send: "send_to_graveyard", to_hand: "return_to_hand", to_deck: "return_to_deck", summon: "special_summon", position: "change_position", face_down: "turn_face_down",
-    face_up: "turn_face_up", control: "take_control", negate: "negate_activation", fusion: "fusion_summon", ritual: "ritual_summon", ritual_material: "ritual_material", name: "name", wear: "equip_itself", lay: "place_as_spell", rule: "rules", end_battle: "end_battle_phase",
+    face_up: "turn_face_up", control: "take_control", negate: "negate_activation", fusion: "fusion_summon", ritual: "ritual_summon", ritual_material: "ritual_material", name: "name", wake: "wake_gemini", wear: "equip_itself", lay: "place_as_spell", rule: "rules", end_battle: "end_battle_phase",
     disable: "negate_effects", counter: "counters", look_hand: "look_at_hand", look_deck: "look_at_deck", order: "order_deck", swap: "exchange_control", life: "life_points", choose: "choose_cards", place: "place_on_field", move: "move_to_another_zone", swap_stats: "swap_atk_def", damage_rule: "change_damage", more_summons: "more_normal_summons" };
   var LUA_PICKS = { self: "this_card", culprit: "event_card", equipped: "equipped_monster", chosen: "chosen_cards", used: "used_cards", other: "other_card", each: "changed_monster", foe: "battling_monster", paid: "paid_cards", you: "self", opponent: "opponent", behind: "behind", ahead: "ahead", event: "event_points" };
   var LUA_STATS = { base_atk: "original_atk", base_def: "original_def" };

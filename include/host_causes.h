@@ -310,6 +310,7 @@ void host_left(unsigned int p, int z, int uid, int to, int cause, unsigned int f
     host_links_leave(uid, p);
     host_counters_leave(uid, p, z);
     host_uncall(uid);
+    host_gemini_leaves(uid);
     *c = host_now;
     if (combat && destroyed) {
         other = duel_special.act[0].uid == uid ? duel_special.act[1].uid : duel_special.act[0].uid;
@@ -360,6 +361,7 @@ void host_summoned(int uid, int id, int mode, int tributes, int proper)
     if (mode != 3) {
         host_acts(0, 0);
     }
+    host_gemini_comes(uid);
     *c = host_now;
     c->from = host_zone_bit((unsigned short)at >> 8 & 0xFF);
     c->how = mode == 1 ? (tributes ? HOST_HOW_TRIBUTE : HOST_HOW_NORMAL) : mode == 2 ? HOST_HOW_FLIP :
