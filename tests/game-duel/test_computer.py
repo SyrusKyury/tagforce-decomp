@@ -45,11 +45,22 @@ class ComputerTests(unittest.TestCase):
             self.assertEqual(plain, tried, "a trial leaves something behind in the duel")
             played = run(arena, cards, count, 1, 12, 3, 3, "x").stdout
             number = {int(a): b for a, b in re.findall(r"^slot (\d+) (\d+)", played, re.M)}
-            for slot in (0, 1):                                   # gives itself up for two others; pays 5000 life points for a strong one
-                comes = re.findall(rf"^move {number[slot]} (?:11|27) (?:[0-4]|1[6-9]|20) (\d)", played, re.M)
-                self.assertGreater(len(comes), 5)
-                self.assertEqual(set(comes), {"1"}, "it is Summoned in attack position")
-                self.assertGreaterEqual(len(re.findall(rf"^use {number[slot]} ", played, re.M)), len(comes), "and used")
+            life, who, comes = [8000, 8000], 0, {0: [], 1: []}
+            for kind, *n in (line.split() for line in played.splitlines()):
+                if kind == "lp":
+                    life[int(n[0])] = int(n[2])
+                elif kind == "duel":
+                    life = [8000, 8000]
+                elif kind == "turn":
+                    who = int(n[0])
+                elif kind == "move" and n[0] in (number[0], number[1]) and n[1] in ("11", "27") and int(n[2]) % 16 < 5:
+                    comes[n[0] == number[1]].append((n[3], life[who]))
+            # one gives itself up for two others, the other pays 5000 life points for a strong one: Summoned in attack position and used, when that can be paid
+            self.assertEqual({look for look, _ in comes[0]}, {"1"}, comes)
+            self.assertEqual({look for look, lp in comes[1] if lp > 5000}, {"1"}, comes)
+            for slot, times in ((0, len(comes[0])), (1, sum(lp > 5000 for _, lp in comes[1]))):
+                self.assertGreater(times, 5)
+                self.assertGreaterEqual(len(re.findall(rf"^use {number[slot]} ", played, re.M)), times)
             for seed in range(1, 7):
                 with self.subTest(cards=seed):
                     self.assertEqual(run("node", HERE / "random_cards.js", cards, seed * 31, 60).returncode, 0)
