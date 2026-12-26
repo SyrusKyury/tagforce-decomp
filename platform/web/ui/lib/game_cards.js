@@ -131,7 +131,8 @@ const GC = (() => {
   // byte 60 of an action
   const FLAG = { if_did: 1, keep: 2, top: 4, bottom: 8, defense: 16, face_down: 32, they_choose: 64, no_target: 128 };
   // bytes 10 and 11: the amount is a percentage of this number of a card (or points for each level)
-  const ROLE = { attacker: 1, target: 2, direct: 3 }, OF = { declared: 5, shown: 6, other: 14, used: 9, behind: 10, ahead: 11, event: 12, cards: 13, foe: 8, self: 1, each: 2, chosen: 3, culprit: 4, you: 5, opponent: 6, paid: 7 }, STAT = { atk: 1, def: 2, base_atk: 3, base_def: 4, level: 5 };
+  const ROLE = { attacker: 1, target: 2, direct: 3 }, OF = { declared: 5, shown: 6, other: 14, used: 9, behind: 10, ahead: 11, event: 12, cards: 13, foe: 8, self: 1, each: 2, chosen: 3, culprit: 4, you: 5, opponent: 6, paid: 7 }, STAT = { atk: 1, def: 2, base_atk: 3, base_def: 4, level: 5, counters: 6 };
+  const COUNTER = (k) => (k === 'any' ? 31 : Math.max(0, Object.keys(TFWriter.COUNTERS).indexOf(k || 'spell'))), ON = { self: 1, opponent: 2, both: 3 };
   const PICK = { choose: 0, all: 1, random: 2, self: 3, culprit: 4, equipped: 5, chosen: 6, used: 7, other: 8 }, SIDE = { self: 0, opponent: 1, both: 2 };
   const ZONE = { monster: 1, spell_trap: 2, hand: 4, deck: 8, graveyard: 16, banished: 32, extra: 64, counters: 128 };
   const COST = { life: 1, discard: 2, tribute_self: 3, tribute: 4, banish_grave: 5, send_field: 6, counters: 7, half_life: 8, to_hand: 9, to_deck: 10, banish_hand: 11, banish_field: 12, mill: 13, send_deck: 14, grave_to_deck: 15, banish_self: 16, self_to_hand: 17, send_self: 18, reveal: 19, move: 20 };
@@ -147,7 +148,7 @@ const GC = (() => {
   /* slots: id -> slot of the cards of the player; archetypes: their numbers - 1 */
   function encode(p, rules, slots, archetypes, textAt = () => 0, sets = newSets()) {
     const ifs = TFWriter.ifsOf(p), costs = TFWriter.costsOf(p);
-    const more = (list) => (list === ifs ? list.length > 1 || list.some((c) => IF[c.kind] > 4) : list.length > 1 || list.some((c) => c.up_to || c.kind === 'move')) ? list.length : 0;    // one alone is in the head
+    const more = (list) => (list === ifs ? list.length > 1 || list.some((c) => IF[c.kind] > 4 || c.counter || c.on) : list.length > 1 || list.some((c) => c.up_to || c.kind === 'move' || c.counter || c.on)) ? list.length : 0;    // one alone is in the head
     const out = new Uint8Array(HEAD + STEP * p.do.length + CLAUSE * (more(ifs) + more(costs))), v = new DataView(out.buffer);
     const code = (names, name) => (name ? Number(Object.keys(names).find((k) => names[k] === name)) || 0 : 0);
     const filter = (at, f = {}) => {
@@ -161,8 +162,8 @@ const GC = (() => {
       [stat(f.atk_min, 0), stat(f.atk_max, 0xFFFF), stat(f.def_min, 0), stat(f.def_max, 0xFFFF), cardsIn(sets, slots, f)]
         .forEach((n, k) => v.setUint16(at + 8 + 2 * k, n, true));
       const l = f.like, how = (k) => STATS_LIKE[l[k]] || 0;
-      out[at + 18] = (f.material ? 1 : 0) | (l ? OF[l.card] << 1 | (l.shown ? 1 : NAMED[l.named] || 0) << 4 | how('level') << 6 : 0);
-      out[at + 19] = l ? (l.same || []).reduce((n, k) => n | SAME_BIT[k], how('atk') | how('def') << 2) : 0;
+      out[at + 18] = (f.material ? 1 : 0) | (l ? OF[l.card] << 1 | (l.shown ? 1 : NAMED[l.named] || 0) << 4 | how('level') << 6 : f.was === 'counters' ? ((f.counters || 1) - 1) << 4 : 0);
+      out[at + 19] = l ? (l.same || []).reduce((n, k) => n | SAME_BIT[k], how('atk') | how('def') << 2) : f.was === 'counters' ? COUNTER(f.counter) : 0;
     };
     const c = more(costs) ? {} : p.cost || {}, i = more(ifs) ? null : p.if;
     out.set([WHEN[TFWriter.ANSWERS[p.timing] || p.timing], (p.optional ? 1 : 0) | ({ quick: 2, from_hand: 16, from_hand_quick: 18, from_graveyard: 32, quick_activation: 6, from_hand_activation: 22 }[p.timing] || (TFWriter.ANSWERS[p.timing] ? 64 : 0)) | ({ hand: 16, graveyard: 32 }[p.waits] || 0), p.do.length, more(costs) ? LIST : COST[c.kind] || 0]);
@@ -172,6 +173,7 @@ const GC = (() => {
       if (x.kind === 'card') out.set([4, OF[x.card], x.not ? 1 : 0], at);
       else if (x.kind === 'compare') out.set([6, x.of === 'life' ? 1 : 0, { more: 0, fewer: 1, equal: 2 }[x.cmp], x.from ? bits(x.from) : 0], at);
       else if (x.kind === 'phase') out.set([7, SIDE[x.side], 0, x.phases.reduce((n, k) => n | 1 << Object.keys(TFWriter.PHASES).indexOf(k), 0)], at);
+      else if (x.kind === 'counters') out.set([3, ON[x.on] || 0, x.cmp === 'at_most' ? 1 : 0, COUNTER(x.counter)], at);
       else if (x.kind === 'battle') out.set([10, x.who === 'this' ? 3 : SIDE[x.who], 0, ROLE[x.role] || 0], at);
       else out.set([IF[x.kind], x.who === 'this' ? 3 : SIDE[x.side || x.who] || 0, x.cmp === 'at_most' ? 1 : 0, x.from ? bits(x.from) : 0], at);
       v.setUint16(at + 4, x.n || 0, true);
@@ -202,13 +204,16 @@ const GC = (() => {
       const o = HEAD + STEP * k, number = s.number || {}, per = s.against || (s.per && s.per.from ? s.per : s.of && s.of.from ? s.of : number.from ? number : null);
       out.set([VERB[s.verb], SIDE[s.side] || 0, PICK[s.pick] || 0, s.count || 0, s.from ? bits(s.from) : s.verb === 'fusion' ? bits(TFWriter.FUSION_FROM) : s.pick === 'used' ? bits(['graveyard', 'banished', 'hand', 'deck'].filter((z) => TFWriter.VERBS[s.verb].from.includes(z))) : s.pick === 'chosen' || s.pick === 'culprit' || s.pick === 'other' || s.later ? bits(TFWriter.VERBS[s.verb].from || []) : 0, per ? SIDE[per.side] : 0, per ? (per.from ? bits(per.from) : 0) : s.per || s.number ? PER[Object.keys(s.per || s.number)[0]] : 0, (s.until && !(s.until === 'next_turn' && s.verb !== 'forbid') ? 1 : 0) | ({ set: 1, until: 1, double: 2, half: 3 }[s.mode] || 0) << 1], o);
       v.setInt16(o + 8, s.n || 0, true);
-      if (s.of) out.set([OF[s.of.card], STAT[s.of.stat] || 0], o + 10);
+      if (s.of) out.set([OF[s.of.card], (STAT[s.of.stat] || 0) | (s.of.stat === 'counters' ? COUNTER(s.of.counter) << 3 : 0)], o + 10);
+      if (s.per && s.per.counters) out[o + 11] = COUNTER(s.per.counter) << 3;
+
       v.setUint32(o + 12, TFWriter.RULES.reduce((n, x, b) => n | (s.rules && s.rules.includes(x.key) ? 1 << b : 0), 0), true);
       const flags = (s.if_did ? FLAG.if_did : 0) | (s.keep ? FLAG.keep : 0) | (FLAG[s.place] || 0) | (FLAG[s.position] || 0) | ((s.by && s.by !== 'self') || (s.verb === 'discard' && s.side === 'opponent' && s.pick === 'choose' && !s.by) ? FLAG.they_choose : 0) | (s.verb === 'place' && !s.face_up ? FLAG.face_down : 0) | (s.no_target ? FLAG.no_target : 0);
       const value = (names, name) => (name === 'declared' ? 31 : code(names, name)), attribute = value(TFCompile.tables.ATTRIBUTE, s.attribute), race = value(TFCompile.tables.RACE, s.race);
       if (s.verb === 'token' || s.verb === 'become_monster') { out.set([race || 1, s.level || 1], o + 12); v.setUint16(o + 14, s.def || 0, true); }
       if (s.verb === 'battle_damage') out.set([CHANGE[s.change], s.whose ? 1 : 0], o + 12);
       if (s.pay || s.alone) out[o + 12] = 1;
+      if (s.verb === 'counter') out.set([COUNTER(s.counter), s.all ? 1 : 0], o + 12);
       if (s.verb === 'declare') out[o + 12] = 1 + Object.keys(TFWriter.DECLARES).indexOf(s.what);
       if (s.verb === 'excavate') { out[o + 2] = PICK.all; out[o + 4] = ZONE.deck; out[o + 13] = s.stop ? 1 : 0; }
       if (s.verb === 'damage_rule') out.set([CHANGE[s.change], BY[s.damage] || 0], o + 12);
@@ -238,6 +243,7 @@ const GC = (() => {
       const o = list + CLAUSE * (more(ifs) + k), way = ways.length > 1 && ways.find((w) => w[0] === x);
       out[o] = COST[x.kind];
       if (x.kind === 'move') out.set([SIDE[x.side], Object.keys(TFWriter.GOES).indexOf(x.to), bits(x.from)], o + 1);
+      if (x.kind === 'counters') out.set([ON[x.on] || 0, 0, COUNTER(x.counter)], o + 1);
       v.setUint16(o + 4, x.n || 0, true);
       out.set([x.join === 'or' ? 1 : 0, x.up_to ? 1 : 0], o + 8);
       if (way) v.setUint32(o + 12, textAt(TFWriter.wayQuestion(way, p)), true);

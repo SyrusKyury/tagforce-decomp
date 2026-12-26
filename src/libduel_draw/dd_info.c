@@ -338,7 +338,11 @@ void dd_info_stats(DdInfoView *v)
                 st.extra[2] = dv_slot_link_1a0c(uid, zone);
                 if (card_is_in_group_1a0c(id))
                     mask |= 0x400;
+#ifndef __MWERKS__
+                if ((st.extra[3] = dv_slot_counter_1a90(uid, zone) + host_named_counters(uid, zone)) > 0)
+#else
                 if ((st.extra[3] = dv_slot_counter_1a90(uid, zone)) > 0)
+#endif
                     mask |= 0x800;
                 if ((st.extra[4] = dv_slot_counter_1439(uid, zone)) > 0)
                     mask |= 0x1000;

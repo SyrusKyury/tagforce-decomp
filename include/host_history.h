@@ -19,6 +19,7 @@ void host_duel_starts(void)
     host_n_used = host_used_open = 0;
     host_told_phase = host_drawn_turn = 0;
     host_links_start();
+    host_counts_start();
     host_show_start();
 }
 
@@ -130,7 +131,7 @@ static int host_was(const unsigned char *f, const HostRef *r)
         }
         return 0;
     case HOST_WAS_COUNTERS:
-        return r->zone <= 10 && duel_slot_e68a0(r->p, r->zone) != 0;
+        return host_counters_of(r, HOST_FILTER_COUNTER(f)) >= HOST_FILTER_COUNTS(f);
     case HOST_WAS_SPECIAL:
     case HOST_WAS_NORMAL:
     case HOST_WAS_TRIBUTE_SUMMONED:

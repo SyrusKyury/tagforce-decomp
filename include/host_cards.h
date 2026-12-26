@@ -192,7 +192,16 @@ enum { HOST_OF_NOTHING, HOST_OF_SELF, HOST_OF_EACH /* the monster that changes *
        HOST_OF_USED /* only an amount: the cards used for the Summon of this card, those that fit the filter at 36 */,
        HOST_OF_BEHIND, HOST_OF_AHEAD /* the life points the opponent, or the player, has more */, HOST_OF_EVENT /* the points the event is about */,
        HOST_OF_CARDS /* those bytes 5, 6 and 36 say, together */, HOST_OF_OTHER /* that of HOST_PICK_OTHER */ };
-enum { HOST_STAT_LIFE, HOST_STAT_ATK, HOST_STAT_DEF, HOST_STAT_BASE_ATK, HOST_STAT_BASE_DEF, HOST_STAT_LEVEL };
+enum { HOST_STAT_LIFE, HOST_STAT_ATK, HOST_STAT_DEF, HOST_STAT_BASE_ATK, HOST_STAT_BASE_DEF, HOST_STAT_LEVEL, HOST_STAT_COUNTERS /* and the kind in the bits above */ };
+#define HOST_STAT(b) ((b) & 7)
+#define HOST_STAT_KIND(b) ((b) >> 3)
+/* Kinds of counters: those of the game, then names that only the cards of players know (duel/content/patch-js/card_writer.js has the list). */
+enum { HOST_COUNTER_SPELL, HOST_COUNTER_A, HOST_COUNTERS = 24, HOST_COUNTER_ANY = 31 };
+/* A filter with HOST_WAS_COUNTERS, not compared with another card: the kind, and at least so many. */
+#define HOST_FILTER_COUNTER(f) (HOST_LIKE(f) == 0 ? (f)[19] : 0)
+#define HOST_FILTER_COUNTS(f) (HOST_LIKE(f) == 0 ? ((f)[18] >> 4) + 1 : 1)
+/* Bytes 12 and 13 of HOST_VERB_COUNTER: the kind; 1, all of them are removed. */
+int host_named_counters(unsigned int p, int z);
 enum { HOST_SIDE_SELF, HOST_SIDE_OPPONENT, HOST_SIDE_BOTH };
 enum { HOST_ZONE_MONSTER = 1, HOST_ZONE_SPELL_TRAP = 2, HOST_ZONE_HAND = 4, HOST_ZONE_DECK = 8, HOST_ZONE_GRAVEYARD = 16, HOST_ZONE_BANISHED = 32, HOST_ZONE_EXTRA = 64,
        HOST_ZONE_COUNTERS = 128 /* only to count: the counters on the card itself */,

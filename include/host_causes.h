@@ -308,6 +308,7 @@ void host_left(unsigned int p, int z, int uid, int to, int cause, unsigned int f
     int other;
 
     host_links_leave(uid, p);
+    host_counters_leave(uid, p, z);
     *c = host_now;
     if (combat && destroyed) {
         other = duel_special.act[0].uid == uid ? duel_special.act[1].uid : duel_special.act[0].uid;
@@ -345,6 +346,7 @@ void host_left(unsigned int p, int z, int uid, int to, int cause, unsigned int f
     if (!host_is_token(duel.list[uid].id) || destroyed) {
         host_tell_gone(uid, p, z, host_is_token(duel.list[uid].id) ? 0 : to, destroyed);
     }
+    host_leaving = 0;
 }
 
 /* A Summon begins. mode: 1 from the hand by the rule, 2 a flip, 3 a Special Summon; proper: it is what the monster asks for. */

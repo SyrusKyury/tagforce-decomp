@@ -170,7 +170,7 @@ static int attribute_ok(int set)
 static int filter_ok(const u8 *f)
 {
     return f[0] <= 63 && attribute_ok(f[1]) && set_ok(f[2], 24) && f[3] < 128 && (f[4] & 15) <= 12 && (f[5] & 15) <= 12 && HOST_RANK(f) <= HOST_RANK_LOW_LEVEL && HOST_WAS(f) <= HOST_WAS_END && (HOST_WAS(f) || !(f[7] & (HOST_WAS_THIS_TURN | HOST_WAS_BY_THIS))) && set_ok(f[6], ARCHETYPES)
-        && (HOST_LIKE(f) == 0 ? f[18] <= 1 && f[19] == 0 : (1 << HOST_LIKE(f) & (1 << HOST_OF_SELF | 1 << HOST_OF_CHOSEN | 1 << HOST_OF_CULPRIT | 1 << HOST_OF_PAID | 1 << HOST_OF_EACH | 1 << HOST_LIKE_DECLARED | 1 << HOST_LIKE_SHOWN)) != 0)
+        && (HOST_LIKE(f) == 0 ? (HOST_WAS(f) == HOST_WAS_COUNTERS ? (f[18] & 15) <= 1 && (f[19] < HOST_COUNTERS || f[19] == HOST_COUNTER_ANY) : f[18] <= 1 && f[19] == 0) : (1 << HOST_LIKE(f) & (1 << HOST_OF_SELF | 1 << HOST_OF_CHOSEN | 1 << HOST_OF_CULPRIT | 1 << HOST_OF_PAID | 1 << HOST_OF_EACH | 1 << HOST_LIKE_DECLARED | 1 << HOST_LIKE_SHOWN)) != 0)
         && (rd16(f + 16) <= HOST_CARDS_MAX || (rd16(f + 16) >= FIRST_ID && rd16(f + 16) < GAME_ID_END) || rd16(f + 16) == 0xFFFF
             || (rd16(f + 16) >= HOST_LIST && rd16(f + 16) < HOST_LIST + LISTS && lists[rd16(f + 16) - HOST_LIST][0] != 0));
 }
@@ -232,16 +232,25 @@ static int other_card(int when)
         || when == HOST_WHEN_OTHER_BATTLES || when == HOST_WHEN_OTHER_POSITION;
 }
 
+static int counter_ok(int kind) { return (kind >= 0 && kind < HOST_COUNTERS) || kind == HOST_COUNTER_ANY; }
+
 /* The number an action takes its amount from; before: an action before this one chooses cards. */
 static int of_ok(const u8 *s, int when, int before)
 {
     int verb = s[0], who = s[10], stat = s[11], passive = when == HOST_WHEN_ALWAYS || when == HOST_WHEN_EQUIPPED;
 
     if (who == HOST_OF_NOTHING)
-        return stat == 0;
+        return stat == 0 || (s[6] == HOST_ZONE_COUNTERS && HOST_STAT(stat) == 0 && counter_ok(HOST_STAT_KIND(stat)));
+    if ((verb == HOST_VERB_COUNTER || verb == HOST_VERB_DRAW) && HOST_STAT(stat) != HOST_STAT_COUNTERS)
+        return 0;
+    if (HOST_STAT(stat) == HOST_STAT_COUNTERS) {
+        if (!counter_ok(HOST_STAT_KIND(stat)) || who == HOST_OF_USED || who == HOST_OF_PAID || verb == HOST_VERB_LEVEL)
+            return 0;
+        stat = HOST_STAT_LEVEL;        /* points for each, as for a Level */
+    }
     if (who > HOST_OF_OTHER || who == HOST_OF_FOE || stat > HOST_STAT_LEVEL || (who == HOST_OF_LIFE || who == HOST_OF_THEIR_LIFE || (who >= HOST_OF_BEHIND && who <= HOST_OF_EVENT)) != (stat == HOST_STAT_LIFE) || (who == HOST_OF_CARDS ? s[6] == 0 || s[6] >= HOST_ZONE_COUNTERS : s[6] != 0) || (short)rd16(s + 8) == 0)
         return 0;
-    if (verb == HOST_VERB_ATK || verb == HOST_VERB_DEF || verb == HOST_VERB_LIFE || verb == HOST_VERB_LEVEL ? s[7] >> 1 > 1 : verb != HOST_VERB_DAMAGE && verb != HOST_VERB_GAIN_LP && verb != HOST_VERB_EQUIP)
+    if (verb == HOST_VERB_ATK || verb == HOST_VERB_DEF || verb == HOST_VERB_LIFE || verb == HOST_VERB_LEVEL ? s[7] >> 1 > 1 : verb != HOST_VERB_DAMAGE && verb != HOST_VERB_GAIN_LP && verb != HOST_VERB_EQUIP && verb != HOST_VERB_COUNTER && verb != HOST_VERB_DRAW)
         return 0;
     if (passive && who != HOST_OF_USED && (stat == HOST_STAT_ATK || stat == HOST_STAT_DEF))    /* it would depend on itself */
         return 0;
@@ -416,7 +425,7 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
             return 0;
         break;
     case HOST_VERB_COUNTER:
-        if (amount == 0 || amount < -99 || amount > 99)
+        if (amount == 0 || amount < -99 || amount > 99 || !counter_ok(s[12]) || (s[12] == HOST_COUNTER_ANY && amount > 0) || s[13] > 1)
             return 0;
         break;
     }
@@ -482,7 +491,7 @@ static int clauses_ok(const u8 *g, u32 size, int when)
 
     for (i = 0; i < g[90]; i++, c += HOST_CLAUSE) {
         if (c[0] < 1 || c[0] > HOST_IFS || c[2] > (c[0] == HOST_IF_COMPARE ? 2 : 1) || c[3] > 127 || c[8] > 1 || !filter_ok(c + 16) || (c[0] == HOST_IF_CARD && !about_ok(c[1], when, 0))
-            || (c[0] != HOST_IF_CARD && c[1] > (c[0] == HOST_IF_DID || c[0] == HOST_IF_BATTLE ? 3 : HOST_SIDE_BOTH)) || (c[0] == HOST_IF_BATTLE && c[3] > HOST_ROLE_DIRECT) || (c[0] == HOST_IF_PHASE && (c[3] == 0 || c[3] > 63)))
+            || (c[0] != HOST_IF_CARD && c[1] > (c[0] == HOST_IF_DID || c[0] == HOST_IF_BATTLE || c[0] == HOST_IF_COUNTERS ? 3 : HOST_SIDE_BOTH)) || (c[0] == HOST_IF_COUNTERS && !counter_ok(c[3])) || (c[0] == HOST_IF_BATTLE && c[3] > HOST_ROLE_DIRECT) || (c[0] == HOST_IF_PHASE && (c[3] == 0 || c[3] > 63)))
             return 0;
         if (!cause_ok(c + 36, c[40], c + 44, c + 64))
             return 0;
@@ -490,7 +499,7 @@ static int clauses_ok(const u8 *g, u32 size, int when)
             return 0;
     }
     for (i = 0; i < g[91]; i++, c += HOST_CLAUSE)
-        if (!cost_ok(c[0], rd16(c + 4), when) || (c[0] == HOST_COST_MOVE ? c[1] > HOST_SIDE_BOTH || c[2] > HOST_TO_LAST || c[3] == 0 || c[3] > 127 || (c[2] == HOST_TO_TRIBUTE && c[3] != HOST_ZONE_MONSTER) : (c[1] | c[2] | c[3]) != 0) || c[8] > 1 || c[9] > 1 || (rd32(c + 12) != 0 && !text_ok(rd32(c + 12), size)) || !filter_ok(c + 16))
+        if (!(c[0] == HOST_COST_COUNTERS && c[1] != 0 ? rd16(c + 4) != 0 : cost_ok(c[0], rd16(c + 4), when)) || (c[0] == HOST_COST_COUNTERS ? c[1] > 3 || c[2] != 0 || !counter_ok(c[3]) : c[0] == HOST_COST_MOVE ? c[1] > HOST_SIDE_BOTH || c[2] > HOST_TO_LAST || c[3] == 0 || c[3] > 127 || (c[2] == HOST_TO_TRIBUTE && c[3] != HOST_ZONE_MONSTER) : (c[1] | c[2] | c[3]) != 0) || c[8] > 1 || c[9] > 1 || (rd32(c + 12) != 0 && !text_ok(rd32(c + 12), size)) || !filter_ok(c + 16))
             return 0;
     return 1;
 }
@@ -1030,15 +1039,18 @@ int host_card_counters(int id)
     for (i = 0; i < HOST_EFFECTS; i++) {
         const u8 *g = host_card_program_at(id, i);
 
-        if (g != 0 && (g[3] == HOST_COST_COUNTERS || g[6] == HOST_IF_COUNTERS))
+        if (g != 0 && (g[3] == HOST_COST_COUNTERS || (g[6] == HOST_IF_COUNTERS && g[7] == 0 && g[9] == HOST_COUNTER_SPELL)))
             return 1;
-        for (k = 0; g != 0 && k < g[90] + g[91]; k++)
-            if (g[HOST_PROGRAM_HEAD + g[2] * HOST_PROGRAM_STEP + k * HOST_CLAUSE] == (k < g[90] ? HOST_IF_COUNTERS : HOST_COST_COUNTERS))
+        for (k = 0; g != 0 && k < g[90] + g[91]; k++) {
+            const u8 *c = g + HOST_PROGRAM_HEAD + g[2] * HOST_PROGRAM_STEP + k * HOST_CLAUSE;
+
+            if (c[0] == (k < g[90] ? HOST_IF_COUNTERS : HOST_COST_COUNTERS) && c[1] == 0 && c[3] == HOST_COUNTER_SPELL)
                 return 1;
+        }
         for (k = 0; g != 0 && k < g[2]; k++) {
             const u8 *s = g + HOST_PROGRAM_HEAD + k * HOST_PROGRAM_STEP;
 
-            if (s[0] == HOST_VERB_COUNTER || s[6] == HOST_ZONE_COUNTERS)
+            if ((s[0] == HOST_VERB_COUNTER && s[12] == HOST_COUNTER_SPELL) || (s[6] == HOST_ZONE_COUNTERS && HOST_STAT_KIND(s[11]) == HOST_COUNTER_SPELL))
                 return 1;
         }
     }

@@ -983,11 +983,13 @@ static int host_collect(DuelAct *a, unsigned int p, int side, int zones, const u
     return out != 0 && n > HOST_REFS ? HOST_REFS : n;
 }
 
+#include "host_counters.h"
+
 /* The counters on the card itself. */
 static const unsigned char *host_program_of(DuelAct *a);
-static int host_counters(DuelAct *a)
+static int host_counters(DuelAct *a, int kind)
 {
-    return a->zone <= 10 && CARD_UID(duel.players[a->player].field[a->zone].card) == a->uid ? duel_slot_e68a0(a->player, a->zone) : 0;
+    return a->zone <= 10 && CARD_UID(duel.players[a->player].field[a->zone].card) == a->uid ? host_counters_on(a->player, a->zone, kind) : 0;
 }
 
 /* What a card was when an action chose it, or when the effect began: its numbers are still needed after it has left. */
@@ -995,6 +997,7 @@ typedef struct HostNote {
     int uid, id;
     int race, attribute;
     int stat[6];                       /* HOST_STAT_* */
+    short counters[HOST_COUNTERS + 1];  /* of each kind, and of all of them */
     int zone;
     unsigned int fits;                 /* a bit for each action: the card is what its condition asks for */
 } HostNote;
@@ -1098,6 +1101,9 @@ static void host_look(HostNote *note, const HostRef *r, int now)
     }
     note->zone = r->zone;
     note->fits = 0;
+    for (k = 0; k <= HOST_COUNTERS; k++) {
+        note->counters[k] = host_counters_of(r, k < HOST_COUNTERS ? k : HOST_COUNTER_ANY);
+    }
 }
 
 #include "host_show.h"
@@ -1322,6 +1328,13 @@ static int host_step_wanted(int k)
 }
 
 /* The number of card uid: the one of now while it is face-up on the field, else that of the note, else the printed one. */
+static int host_note_stat(const HostNote *n, int stat)
+{
+    int kind = HOST_STAT_KIND(stat);
+
+    return HOST_STAT(stat) != HOST_STAT_COUNTERS ? n->stat[HOST_STAT(stat)] : n->counters[kind < HOST_COUNTERS ? kind : HOST_COUNTERS];
+}
+
 static int host_stat_of(int uid, int stat, const HostNote *note, int now)
 {
     HostNote is;
@@ -1329,13 +1342,17 @@ static int host_stat_of(int uid, int stat, const HostNote *note, int now)
     int there = host_find_uid(uid, &r);
 
     if ((!there || !host_note_face_up(&r)) && host_notes.on && note != 0 && note->uid == uid) {
-        return note->stat[stat];
+        return host_note_stat(note, stat);
     }
     if (!there) {
         return 0;
     }
     host_note(&is, &r, now);
-    return is.stat[stat];
+    /* the counters that an action before has taken away are still counted: "for each one that was removed" */
+    if (HOST_STAT(stat) == HOST_STAT_COUNTERS && host_notes.on && note != 0 && note->uid == uid && host_note_stat(note, stat) > host_note_stat(&is, stat)) {
+        return host_note_stat(note, stat);
+    }
+    return host_note_stat(&is, stat);
 }
 
 
@@ -1357,7 +1374,7 @@ static int host_step_amount(DuelAct *a, unsigned int p, const unsigned char *s, 
     case HOST_OF_NOTHING:
         switch (s[6]) {
         case HOST_ZONE_COUNTERS:
-            return n * host_counters(a);
+            return n * host_counters(a, HOST_STAT_KIND(s[11]));
         case HOST_PER_PAID:                        /* before that is known: at least one */
             return n * (host_paid_of(a->uid) != 0 && host_notes.on ? host_paid_of(a->uid)->n : 1);
         case HOST_PER_CHOSEN:
@@ -1425,13 +1442,14 @@ static int host_step_amount(DuelAct *a, unsigned int p, const unsigned char *s, 
         break;
     }
     v = v > 60000 ? 60000 : v;
-    v = s[11] == HOST_STAT_LEVEL ? v * n : v * n / 100;
+    v = HOST_STAT(s[11]) >= HOST_STAT_LEVEL ? v * n : v * n / 100;
     return v > 60000 ? 60000 : v < -60000 ? -60000 : v;
 }
 
 /* A Special Summon that ignores the Summoning conditions: only a question, never in a program. */
 #define HOST_VERB_SUMMON_ANY 255
 #define HOST_VERB_PLACE_UP 254
+#define HOST_VERB_COUNTER_SPELL 253    /* a Spell Counter: only some cards can hold it */
 /* Where a Spell or Trap goes on the field of p: a Field Spell has a zone of its own. */
 static int host_place_zone(unsigned int p, int id)
 {
@@ -1443,7 +1461,7 @@ static int host_place_zone(unsigned int p, int id)
 
 static int host_step_verb(const unsigned char *s)
 {
-    return s[0] == HOST_VERB_SUMMON && (s[86] & HOST_STEP_IGNORE) ? HOST_VERB_SUMMON_ANY : s[0] == HOST_VERB_PLACE && !(s[60] & HOST_STEP_FACE_DOWN) ? HOST_VERB_PLACE_UP : s[0];
+    return s[0] == HOST_VERB_SUMMON && (s[86] & HOST_STEP_IGNORE) ? HOST_VERB_SUMMON_ANY : s[0] == HOST_VERB_PLACE && !(s[60] & HOST_STEP_FACE_DOWN) ? HOST_VERB_PLACE_UP : s[0] == HOST_VERB_COUNTER && s[12] == HOST_COUNTER_SPELL ? HOST_VERB_COUNTER_SPELL : s[0];
 }
 
 /* A card verb can do something to the card. */
@@ -1500,6 +1518,8 @@ static int host_verb_can(DuelAct *a, unsigned int p, int verb, const HostRef *r)
     case HOST_VERB_DISABLE:
         return r->zone <= 10 && slot->faceup != 0 && !(slot->flags >> 5 & 1);
     case HOST_VERB_COUNTER:
+        return r->zone <= 10 && slot->faceup != 0;
+    case HOST_VERB_COUNTER_SPELL:
         return r->zone <= 10 && slot->faceup != 0 && card_get_group_value_1983(c->id) != 0;
     case HOST_VERB_UNION:                          /* a monster has one Union at most */
         return r->zone <= 4 && r->p == p && slot->faceup != 0 && !host_is_self(a, r) && a->zone <= 4 && duel_slot_src_attr8(r->p, r->zone, 0) == 0xFFFF &&
@@ -1813,7 +1833,7 @@ static int host_condition_one(DuelAct *a, unsigned int p, const unsigned char *g
         count = duel.players[(c[1] == HOST_SIDE_OPPONENT ? 1 - p : p) & 1].lp;
         break;
     case HOST_IF_COUNTERS:
-        count = host_counters(a);
+        count = c[1] == 0 ? host_counters(a, c[3]) : host_counters_side(p, c[1] - 1, c[3], 0);
         break;
     case HOST_IF_USED:
         count = host_used_sum(a, p, f, 0);
@@ -1963,7 +1983,7 @@ static int host_step_target_one(DuelAct *a, const unsigned char *g, const unsign
     old = host_ask(a->uid, a);
     i = host_filter(s + 16, &r, own, 1);
     host_asker = old;
-    return i && host_verb_fits(a, own, s[0], &r);
+    return i && host_verb_fits(a, own, s[0] == HOST_VERB_COUNTER ? host_step_verb(s) : s[0], &r);
 }
 static int host_step_target(DuelAct *a, const unsigned char *g, const unsigned char *s, unsigned int p, int z)
 {
@@ -2051,9 +2071,9 @@ static HostCost host_cost(const unsigned char *g, int i)
     k.kind = c != 0 ? c[0] : g[3];
     k.n = HOST_U16(c != 0 ? c + 4 : g + 4);
     k.up_to = c != 0 ? c[9] : 0;
-    k.side = c != 0 && c[0] == HOST_COST_MOVE ? c[1] : HOST_SIDE_SELF;
+    k.side = c != 0 && (c[0] == HOST_COST_MOVE || c[0] == HOST_COST_COUNTERS) ? c[1] : HOST_SIDE_SELF;
     k.to = c != 0 && c[0] == HOST_COST_MOVE ? c[2] : 0;
-    k.zones = c != 0 && c[0] == HOST_COST_MOVE ? c[3] : 0;
+    k.zones = c != 0 && (c[0] == HOST_COST_MOVE || c[0] == HOST_COST_COUNTERS) ? c[3] : 0;       /* of counters the kind */
     k.filter = c != 0 ? c + 16 : g + 16;
     return k;
 }
@@ -2294,7 +2314,7 @@ static int host_match_begin(DuelAct *a, unsigned int p, const unsigned char *g, 
 
 static int host_way_payable(DuelAct *a, unsigned int p, const unsigned char *g, int first)
 {
-    int end = host_way_end(g, first), i, lp = duel.players[p & 1].lp, deck = duel.players[p & 1].n_d, counters = host_counters(a), self = 0;
+    int end = host_way_end(g, first), i, lp = duel.players[p & 1].lp, deck = duel.players[p & 1].n_d, counters[HOST_COUNTER_ANY + 1] = { 0 }, sides[HOST_COUNTER_ANY + 1] = { 0 }, self = 0;
 
     for (i = first; i < end; i++) {
         HostCost c = host_cost(g, i);
@@ -2326,7 +2346,11 @@ static int host_way_payable(DuelAct *a, unsigned int p, const unsigned char *g, 
             lp -= lp >> 1;
             break;
         case HOST_COST_COUNTERS:
-            if ((counters -= c.n) < 0) {
+            if (c.side == 0) {                     /* on the card itself */
+                if ((counters[c.zones & 31] += c.n) > host_counters(a, c.zones)) {
+                    return 0;
+                }
+            } else if (host_counters_side(p, c.side - 1, c.zones, 0) < c.n || (sides[c.zones & 31] += c.n) > host_counters_side(p, HOST_SIDE_BOTH, c.zones, 0)) {
                 return 0;
             }
             break;
@@ -3270,7 +3294,8 @@ static void host_apply_field(DuelAct *a, unsigned int p, const unsigned char *s,
             duel_088C87D8(a, q, z, a->id, HOST_LASTS(s), HOST_CHANGE(HOST_CHANGE_DISABLED, 1));
             break;
         case HOST_VERB_COUNTER:
-            duel_088CC284(q, z, HOST_S16(s + 8));
+            n_value = host_step_amount(a, p, s, 1, 0);
+            host_counters_put(q, z, s[12], s[13] ? -999 : n_value);
             break;
         case HOST_VERB_POSITION:
             duel_088C97F0(a, q, z, !duel.players[q & 1].field[z].faceup, 0);
@@ -4858,7 +4883,11 @@ static int host_pay_one(DuelAct *a, unsigned int p, const unsigned char *g, Host
         duel_088C4564(p, duel.players[p & 1].lp >> 1);
         return 1;
     case HOST_COST_COUNTERS:
-        duel_088CC284(a->player, a->zone, -n);
+        if (c.side == 0) {
+            host_counters_put(a->player, a->zone, c.zones, -n);
+        } else {
+            host_counters_side(p, c.side - 1, c.zones, n);
+        }
         return 1;
     case HOST_COST_MILL:
         if (host_paid_of(a->uid) != 0) {
