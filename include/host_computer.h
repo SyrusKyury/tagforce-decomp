@@ -598,6 +598,15 @@ static int hc_pick(unsigned int p)
 {
     int i, best = 0, most = 0;
 
+    if (ht_plan != 0 && hc_for != 0) {             /* a trial of another choice: include/host_think.h */
+        for (i = 0; i < host_offered; i++) {
+            if (ht_better(host_offer[i].zone > 10 ? host_ref_card(&host_offer[i])->id + 64 : host_offer[i].zone + host_offer[i].p * 16 + 1, i == 0)) {
+                best = i;
+            }
+        }
+        ht_asked++;
+        return best;
+    }
     for (i = 0; i < host_offered; i++) {
         int w = hc_for != 0 ? hc_on_card(hc_act, p, hc_for, &host_offer[i]) : host_offer[i].zone == 0xC ? card_get_atk(host_ref_card(&host_offer[i])->id)
               : host_offer[i].p == (p & 1) ? -hc_worth(p, &host_offer[i]) : hc_worth(p, &host_offer[i]);

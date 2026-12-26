@@ -9,7 +9,7 @@
 int host_computer_thinks = 3;                                  /* bit p: the computer as player p */
 int host_thinking;                                             /* a trial is running: nothing is shown, nobody answers for the opponent */
 int host_think_tries, host_think_left;                         /* how many trials were made; how many this turn still has */
-int ht_w[8] = { 900, 800, 500, 60, 1700, 70, 40, 20 };      /* a card in the hand, a Spell or Trap, a monster, % of its ATK, an attacker from the hand, % of a monster that can be beaten, % of a loss, % of LP over 2000 */
+int ht_w[10] = { 900, 800, 500, 60, 1700, 70, 40, 20, 5, 0 };      /* a card in the hand, a Spell or Trap, a monster, % of its ATK, an attacker from the hand, % of a monster that can be beaten, % of a loss, % of LP over 2000 */
 #define HT_TURN 160                                            /* trials in a turn */
 #define HT_STEPS 3000                                          /* a trial that takes longer is given up */
 #define HT_MOVES 40
@@ -33,6 +33,51 @@ extern int duel_host_args[4], duel_w_08917DC4;
 
 static int ht_eager;                                           /* in this trial whatever can be used is used, once: a monster is Summoned for its effect */
 typedef struct { int kind, z, i, arg; } HtMove;                /* 0 as the game would; 1 Summon hand card i, arg: Set; 2 use card i at z */
+
+/* Other choices for the questions of one move: plan 0 is what the game or host_computer.h would choose, each other one is a different mix. A plan says the
+   same for the same cards, whatever their order, so the real move does what its trial did. */
+static int ht_plan, ht_asked;
+static int ht_least;
+static int ht_better(int key, int first)
+{
+    unsigned int h = ((unsigned int)key * 2654435761u ^ (unsigned int)ht_plan * 40503u ^ (unsigned int)ht_asked * 69069u) * 16777619u;
+    int v = (h ^ h >> 15) & 0x7FFFFFFF;
+
+    if (first || v < ht_least) {
+        ht_least = v;
+        return 1;
+    }
+    return 0;
+}
+
+/* A zone of mask (bit z, + 16 for the second player), player | zone << 8, or -1: as without a plan. */
+int host_think_zone(unsigned int mask)
+{
+    int i, found = -1;
+
+    for (i = 0; ht_plan != 0 && i < 32; i++) {
+        if (mask >> i & 1 && ht_better(i + 1, found < 0)) {
+            found = i >> 4 | (i & 15) << 8;
+        }
+    }
+    ht_asked++;
+    return found;
+}
+
+/* An entry of the game's list of cards, or -1. */
+int duel_08808364(int i);                                      /* it is taken already */
+int host_think_card(void)
+{
+    int i, found = -1;
+
+    for (i = 0; ht_plan != 0 && i < (int)duel_w_0891524C.n; i++) {
+        if (!duel_08808364(i) && ht_better(duel_w_0891524C.c[i].id + 64, found < 0)) {
+            found = i;
+        }
+    }
+    ht_asked++;
+    return found;
+}
 
 static void ht_copy(int back)
 {
@@ -93,7 +138,7 @@ static int ht_stat(unsigned int p, int z, int def)             /* as the one who
 }
 
 /* How good this is for player p at the end of its turn, in points. */
-static int ht_worth(unsigned int p)
+static int ht_worth(unsigned int p, int after, int held)       /* after: he has had his turn, held: with that many cards more */
 {
     unsigned int q = 1 - (p & 1), s;
     int z, i, k, sum = 0, threat[6], n = 0, loss = 0;
@@ -111,7 +156,7 @@ static int ht_worth(unsigned int p)
         int v = 0, life = d->lp;
 
         v += (life < 2000 ? life : 2000) * 6 / 10 + (life > 2000 ? life - 2000 : 0) * ht_w[7] / 100;
-        v += ht_w[0] * (int)hc_least(d->n_hand, 6);
+        v += ht_w[0] * (int)hc_least(d->n_hand + (s ? held : 0), 6);
         for (z = 5; z < 11; z++) {
             v += d->field[z].card.id != 0 ? ht_w[1] : 0;
         }
@@ -136,12 +181,12 @@ static int ht_worth(unsigned int p)
         }
         sum += s ? -v : v;
     }
-    for (z = 0; z < 5; z++) {                      /* what can attack next */
+    for (z = 0; z < 5 && !after; z++) {            /* what can attack next */
         if (duel.players[q].field[z].card.id != 0 && duel.players[q].field[z].faceup) {
             threat[n++] = ht_stat(q, z, 0);
         }
     }
-    if (duel.players[q].n_hand > 0 && n < 5) {
+    if (!after && duel.players[q].n_hand > 0 && n < 5) {
         threat[n++] = ht_w[4];                        /* and one from the hand */
     }
     for (i = 0; i < n; i++) {
@@ -279,13 +324,15 @@ static int ht_make(unsigned int p, const HtMove *m)            /* 0: it is not d
     return 1;
 }
 
-static int ht_try(unsigned int p, const HtMove *m, int eager)             /* the duel as it is now is in the copy */
+static int ht_try(unsigned int p, const HtMove *m, int eager, int plan)             /* the duel as it is now is in the copy */
 {
     unsigned int t = duel.turn;
     int k, w;
 
     host_thinking = 1;
     ht_eager = eager;
+    ht_plan = plan;
+    ht_asked = 0;
     duel_host_cb = ht_answer;
     ht_forget(p);
     if (!ht_make(p, m)) {
@@ -296,7 +343,20 @@ static int ht_try(unsigned int p, const HtMove *m, int eager)             /* the
                 break;
             }
         }
-        w = k == HT_STEPS ? -1500000 : ht_worth(p);
+        w = k == HT_STEPS ? -1500000 : ht_worth(p, 0, 0);
+        if (ht_w[9] != 0 && k < HT_STEPS && duel_w_08917DC4 == 0) {            /* what he does with what can be seen of him, and the card he draws */
+            int held = duel.players[1 - (p & 1)].n_hand;
+
+            t = duel.turn;
+            duel.players[1 - (p & 1)].n_hand = 0;
+            ht_eager = 0;
+            for (k = 0; k < HT_STEPS && duel.turn == t; k++) {
+                if (duel_req_088D557C() == 0 && duel_0884D72C() != 0) {
+                    break;
+                }
+            }
+            w = (w * (100 - ht_w[9]) + ht_worth(p, 1, held) * ht_w[9]) / 100;
+        }
         if (duel_w_08917DC4 != 0) {
             const int *mine = duel.players[p & 1].unk20, *his = duel.players[1 - (p & 1)].unk20;
 
@@ -327,9 +387,10 @@ int host_computer_plans(unsigned int p)
 {
     static unsigned int turn, seen;
     HtMove m[HT_MOVES];
-    int i, n, w, best = 0, most = 0, k;
+    int i, n, w, best = 0, most = 0, k, eager = 0, plan = 0;
     unsigned int seed;
 
+    ht_plan = 0;
     if (host_thinking && ht_eager && duel.turn_player == (p & 1) && (duel.phase == 2 || duel.phase == 4)) {
         n = ht_moves(p, m);
         for (i = 1; i < n; i++) {
@@ -371,11 +432,20 @@ int host_computer_plans(unsigned int p)
                 continue;
             }
             ht_seed = seed;
-            w = ht_try(p, &m[i], k);
+            w = ht_try(p, &m[i], k, 0);
             if ((i == 0 && k == 0) || w > most + (best == 0 ? 50 : 0)) {
                 most = w;
                 best = i;
+                eager = k;
             }
+        }
+    }
+    for (k = 1; k <= ht_w[8] && best != 0; k++) {
+        ht_seed = seed;
+        w = ht_try(p, &m[best], eager, k);
+        if (w > most) {
+            most = w;
+            plan = k;
         }
     }
     host_think_left -= n;
@@ -384,6 +454,8 @@ int host_computer_plans(unsigned int p)
         return 0;
     }
     seen = 0;
+    ht_plan = plan;
+    ht_asked = 0;
     return ht_make(p, &m[best]);
 }
 #endif

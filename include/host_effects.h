@@ -7185,6 +7185,8 @@ void host_be_quiet(int uid) { host_quiet_uid = uid; }
 int host_quiet(int uid) { return host_quiet_uid != 0 && uid != host_quiet_uid; }
 
 
+static int ht_plan, ht_asked;
+static int ht_better(int key, int first);
 #include "host_computer.h"
 #include "host_think.h"
 
