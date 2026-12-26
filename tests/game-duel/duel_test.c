@@ -6955,9 +6955,9 @@ static void limits(void)
 }
 
 /* ---- monsters that copy others. A file of their own (cards.js FILE r) */
-enum { CP_PLAIN, CP_BANISH, CP_STAYS, CP_LP, CP_HOLDS, CP_ANSWERS, CP_DIES, CP_BY_NAME, CP_INSTEAD };
+enum { CP_PLAIN, CP_BANISH, CP_STAYS, CP_LP, CP_HOLDS, CP_ANSWERS, CP_DIES, CP_BY_NAME, CP_INSTEAD, CP_NEXT };
 static void lies(int k) { duel.players[0].grave[duel.players[0].n_grave++] = give(0, s_card(k)); }
-static int does(int z) { int i; for (i = 0; i < 9; i++) if (field_get_card(0, z) == s_card(i)) return i; return -1; }
+static int does(int z) { int i; for (i = 0; i <= CP_NEXT; i++) if (field_get_card(0, z) == s_card(i)) return i; return -1; }
 int duel_field_same_name(unsigned int p, int z, int id);
 static void copies(void)
 {
@@ -7028,6 +7028,15 @@ static void copies(void)
     check("they find it", (duel.turn_player = 1, duel_0884F30C(1u << 31 | 3 << 21 | 1 << 16 | s_card(CP_BY_NAME), uid_of(duel.players[1].field[1].card), 0)) != 0, 1);
     settle();
     check("it is destroyed", duel.players[0].field[2].card.id, 0);
+    end();
+    begin_shows("until the end of the next turn", 0);
+    on_field(0, 2, s_card(CP_NEXT)); on_field(1, 1, s_card(CP_LP));
+    choice = 16 + 1;
+    activate(0, 2);
+    duel.turn++;
+    check("in the turn of the opponent", does(2), CP_LP);
+    duel.turn++;
+    check("no longer", does(2), CP_NEXT);
     end();
     begin_shows("a card of the game", 0);
     on_field(0, 2, s_card(CP_STAYS)); on_field(1, 1, OLD);

@@ -50,6 +50,11 @@ void start(int *stack)
                 else deck[p].main[deck[p].n_main++] = id;
             }
         }
+        if (deck[0].n_main == 0) {                     /* the game refuses the whole file for one effect it does not know */
+            say("FAIL no card added: the game has refused the file\n");
+            bad++;
+            continue;
+        }
         for (n = 0; show && n < cards; n++) { say("slot "); number(n); say(" "); number(host_card_number(n)); say("\n"); }
         lab_start(deck, i, i >> 1 & 1, type);
         events = over = uses = 0;
