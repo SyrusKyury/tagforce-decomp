@@ -281,6 +281,7 @@ const TFEditor = (() => {
     });
     const joins = scripts.filter((s) => ((TFWriter.parse(s.text) || {}).do || []).some((x) => x.verb === "union"));
     if (TFWriter.classOf(card) === "union" && !joins.length) { addScript({ program: 1, timing: "ignition", do: [{ verb: "union" }] }); }
+    if (TFWriter.classOf(card) === "gemini" && !scripts.some((s) => ((TFWriter.parse(s.text) || {}).do || []).some((x) => x.verb === "wake" && x.pick === "self"))) { addScript({ program: 1, timing: "ignition", do: [{ verb: "wake", pick: "self" }] }); }
     const rules = rulesScript();
     if (rules) { setRules(TFWriter.parse(rules.text).rules); }
     drawRules();

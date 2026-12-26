@@ -23,6 +23,11 @@ static int duel_effect_alloc(void)
 
     while (EFF(i)->kind != 0) {
         i++;
+#ifndef __MWERKS__
+        if (i >= sizeof duel.effects / sizeof duel.effects[0]) { /* the original writes on past the end */
+            return 0;
+        }
+#endif
     }
     return i;
 }
@@ -87,6 +92,11 @@ void duel_slot_effect_add(unsigned int p, int z, int kind, unsigned short src, u
     DuelEffectBits *ef = EFF(i);
     unsigned short *link = &duel.players[p & 1].field[z].effects;
 
+#ifndef __MWERKS__
+    if (i == 0) {
+        return;
+    }
+#endif
     while (*link != 0) {
         link = &EFF(*link)->next;
     }
@@ -105,6 +115,11 @@ void duel_list_effect_add(int uid, int kind, unsigned short src, unsigned short 
     DuelEffectBits *ef = EFF(i);
     unsigned short *link = (unsigned short *)&duel.list[uid] + 1;
 
+#ifndef __MWERKS__
+    if (i == 0) {
+        return;
+    }
+#endif
     while (*link != 0) {
         link = &EFF(*link)->next;
     }

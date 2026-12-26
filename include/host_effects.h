@@ -838,6 +838,9 @@ static int host_filter(const unsigned char *f, const HostRef *r, unsigned int p,
         static const unsigned char of_frame[16] = { 1, 2, 4, 6, 8, 10, 2, 2, 2, 1, 0, 0, 0, 16, 32, 0 };
 
         kinds = of_frame[card_get_attribute(id) & 15] | (trap ? 2 : 0);
+        if (r->zone <= 4 ? host_gemini_asleep(r->p, r->zone) : r->zone == 0xE && host_card_class(id) == HOST_CLASS_GEMINI) {
+            kinds = 1;
+        }
         if (!(kinds & f[0])) {
             return 0;
         }
@@ -1471,6 +1474,11 @@ static int host_step_verb(const unsigned char *s)
 
 /* A card verb can do something to the card. */
 static int host_self_ref(DuelAct *a, HostRef *r);
+int duel_can_special_summon(unsigned int p);                      /* a Normal Summon, by what it asks */
+static int host_is_gemini(int id);
+static int host_gemini_turn(unsigned int p);
+static int host_gemini_can(DuelAct *a, const unsigned char *g);
+static void host_wake(DuelAct *a, unsigned int p, const unsigned char *s, const HostRef *r);
 static int host_verb_can(DuelAct *a, unsigned int p, int verb, const HostRef *r)
 {
     DuelCard *c = host_ref_card(r);
@@ -1539,6 +1547,8 @@ static int host_verb_can(DuelAct *a, unsigned int p, int verb, const HostRef *r)
         return r->zone <= 4 ? slot->faceup != 0 : r->zone == 0xE && host_verb_can(a, p, HOST_VERB_SUMMON, r);
     case HOST_VERB_SWAP:
         return r->zone <= 4 && r->p != p && a->zone <= 4 && duel_slot_ef098(r->p, r->zone) != 0 && duel_slot_ef098(a->player, a->zone) != 0;
+    case HOST_VERB_WAKE:
+        return r->zone <= 4 && host_gemini_asleep(r->p, r->zone) && (!host_is_self(a, r) || !host_is_gemini(a->id) || host_gemini_turn(p));
     case HOST_VERB_WEAR: {                         /* from the Spell and Trap Zone it needs no other place */
         HostRef me;
 
@@ -2695,6 +2705,9 @@ static int host_step_ready(DuelAct *a, DuelAct *b, unsigned int p, const unsigne
     if (s[2] == HOST_PICK_SELF) {                  /* paying can move it: the hand and the Graveyard are looked at again then */
         HostRef self;
 
+        if (s[0] == HOST_VERB_WAKE) {
+            return host_self_ref(a, &self) && host_verb_can(a, p, HOST_VERB_WAKE, &self);
+        }
         if (s[0] == HOST_VERB_SUMMON && g[0] == HOST_WHEN_MANUAL && a->b3_4 == 3) {
             return a->zone > 4;                    /* from the Spell and Trap Zone */
         }
@@ -3024,7 +3037,7 @@ static int host_effect_ready_now(DuelAct *a, DuelAct *b, const unsigned char *g,
     unsigned int p = host_effect_owner(a);
     int k = 0;
 
-    if (!host_effect_moment_ok(a, b, p, g)) {
+    if (!host_effect_moment_ok(a, b, p, g) || !host_gemini_can(a, g)) {
         return 0;
     }
     /* once per turn: the note is on the zone until the end of the turn */
@@ -3313,6 +3326,9 @@ static void host_apply_field(DuelAct *a, unsigned int p, const unsigned char *s,
             }
             break;
         }
+        case HOST_VERB_WAKE:
+            host_wake(a, p, s, &refs[i]);
+            break;
         case HOST_VERB_NAME: {
             int id = !s[13] ? host_name_wanted(s) : s[2] <= HOST_PICK_RANDOM ? (host_notes.n_before != 0 ? host_notes.before[0].name : 0)      /* this one chooses cards itself */
                                             : host_notes.n != 0 ? host_notes.chosen[0].name : 0;
@@ -4353,6 +4369,7 @@ static int host_fuse_do(DuelAct *a, unsigned int p, const unsigned char *s)
 #include "host_rites.h"
 
 #include "host_names.h"
+#include "host_gemini.h"
 
 /* ---- what an effect leaves for later: an action with its cards, done in a phase without a chain */
 #define HOST_LATER_MAX 24
@@ -5654,7 +5671,7 @@ int host_slot_change(unsigned int p, int z, int kind, int none)
 
         if (!inside) {
             inside = 1;
-            none |= host_held(p, z, HOST_VERB_DISABLE, &at) != 0;
+            none |= host_gemini_asleep(p, z) || host_held(p, z, HOST_VERB_DISABLE, &at) != 0;
             inside = 0;
         }
     }
@@ -5768,6 +5785,7 @@ int host_perishes(void)
     unsigned int tried = 0;
     int at;
 
+    host_gemini_look();
     if (host_link_ends()) {
         return 1;
     }
@@ -6244,7 +6262,6 @@ int host_draws(unsigned int p)
     return n;
 }
 
-#define HOST_SUMMONED 17                           /* the flag of a player: the Normal Summon of the turn is used */
 static const unsigned char *host_action(int id, int number)
 {
     const unsigned char *g = number > 0 ? host_card_program_at(id, (number - 1) / HOST_PROGRAM_STEPS) : 0;

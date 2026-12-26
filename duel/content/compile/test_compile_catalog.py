@@ -46,8 +46,8 @@ class CompileTests(unittest.TestCase):
         self.add("gemini", toon)
         self.add("bytes", SPELL % "bytes").joinpath("effect-x.lua").write_bytes(b"\xff\xfe")
         data, n, refused = cc.compile_folder(self.root)
-        self.assertEqual(n, 1)
-        self.assertEqual({f for f, _ in refused}, {"broken", "twin-1", "twin-2", "gemini", "bytes"})
+        self.assertEqual(n, 2)                 # a Gemini is a card like others here
+        self.assertEqual({f for f, _ in refused}, {"broken", "twin-1", "twin-2", "bytes"})
         self.assertIn(b"lab.good", data)
 
     def test_only_rule_scripts_are_copied_with_unix_lines(self):
