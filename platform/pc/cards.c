@@ -200,7 +200,8 @@ static int verb_zones(int verb)
     case HOST_VERB_EQUIP: return MONSTER | HAND | GRAVE;
     case HOST_VERB_ATTACH: return MONSTER | GRAVE;
     case HOST_VERB_BATTLE_DAMAGE: case HOST_VERB_ATTACK_COST: case HOST_VERB_RETARGET: return MONSTER;
-    case HOST_VERB_FUSION: return MONSTER | HAND | DECK | GRAVE;
+    case HOST_VERB_FUSION: case HOST_VERB_RITUAL: return MONSTER | HAND | DECK | GRAVE | BANISHED;
+    case HOST_VERB_RITUAL_MATERIAL: return MONSTER;
     case HOST_VERB_ATK: case HOST_VERB_DEF: case HOST_VERB_POSITION: case HOST_VERB_FACE_DOWN: case HOST_VERB_FACE_UP: case HOST_VERB_CONTROL:
     case HOST_VERB_RULE: case HOST_VERB_LEVEL: case HOST_VERB_ATTRIBUTE: case HOST_VERB_RACE: case HOST_VERB_SWAP: case HOST_VERB_UNION: case HOST_VERB_IMMUNE: return MONSTER;
     }
@@ -297,7 +298,7 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
     if (s[88] > HOST_LATER_STANDBY || (s[88] != 0 && (passive || (verb >= HOST_VERB_DESTROY && verb <= HOST_VERB_SUMMON ? pick != HOST_PICK_SELF && pick != HOST_PICK_CULPRIT && pick != HOST_PICK_CHOSEN && pick != HOST_PICK_OTHER
         : verb != HOST_VERB_DAMAGE && verb != HOST_VERB_GAIN_LP && verb != HOST_VERB_DRAW))))
         return 0;
-    if (s[86] > (verb == HOST_VERB_SUMMON ? HOST_STEP_IGNORE : 0) || s[87] > (verb == HOST_VERB_FUSION ? HOST_CONSUME_DECK : 0) || s[87] == HOST_CONSUME_GRAVEYARD || s[85] > 1 || s[89] > (pick == HOST_PICK_CHOOSE && verb >= HOST_VERB_DESTROY && (s[3] > 1 || s[HOST_STEP_NUMBER])) || (s[84] != 0 && (!about_ok(s[84], when, before) || !filter_ok(s + 64))))
+    if (s[86] > (verb == HOST_VERB_SUMMON ? HOST_STEP_IGNORE : 0) || s[87] > (verb == HOST_VERB_FUSION || verb == HOST_VERB_RITUAL ? HOST_CONSUME_DECK : 0) || s[87] == HOST_CONSUME_GRAVEYARD || s[85] > 1 || s[89] > (pick == HOST_PICK_CHOOSE && verb >= HOST_VERB_DESTROY && (s[3] > 1 || s[HOST_STEP_NUMBER])) || (s[84] != 0 && (!about_ok(s[84], when, before) || !filter_ok(s + 64))))
         return 0;
     if (s[HOST_STEP_NUMBER] > 1 || (s[HOST_STEP_NUMBER] && (passive || s[6] == 0 || s[6] == HOST_PER_LINK || s[3] == 0 || (pick != HOST_PICK_CHOOSE && pick != HOST_PICK_RANDOM) || s[88] != 0
             || (verb != HOST_VERB_CHOOSE && verb != HOST_VERB_DISCARD && verb != HOST_VERB_REVEAL && verb != HOST_VERB_TOKEN && (verb < HOST_VERB_DESTROY || verb > HOST_VERB_SUMMON) && verb != HOST_VERB_POSITION
@@ -335,6 +336,8 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
             && s[HOST_TRIBUTES_ONLY] <= 1 && s[HOST_TRIBUTES_NOT_SET] <= 1 && (rd32(s + 56) == 0 || text_ok(rd32(s + 56), size));
     case HOST_VERB_TWO_TRIBUTES:
         return when == HOST_WHEN_ALWAYS && pick == HOST_PICK_SELF;
+    case HOST_VERB_RITUAL_MATERIAL:
+        return when == HOST_WHEN_ALWAYS && pick == HOST_PICK_SELF && (s[12] == HOST_MATERIAL_WHOLE || s[12] == HOST_MATERIAL_GRAVEYARD);
     case HOST_VERB_SUMMON_IF:
         return when == HOST_WHEN_ALWAYS && pick == HOST_PICK_SELF && rd16(s + 12) != 0 && (rd16(s + 12) & ~(1 << HOST_FORBID_SPECIAL_SUMMON | 1 << HOST_FORBID_NORMAL_SUMMON)) == 0;
     case HOST_VERB_PERISH:
@@ -371,9 +374,10 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
     case HOST_VERB_NEGATE:
         return answers;
     case HOST_VERB_FUSION:
-        return pick == HOST_PICK_CHOOSE && s[4] != 0;
-    case HOST_VERB_RITUAL:
-        return when == HOST_WHEN_ACTIVATED;
+        return pick == HOST_PICK_CHOOSE && s[4] != 0 && s[12] == 0 && (s[13] & ~(HOST_OF_BOTH_FIELDS | HOST_WITH_ITSELF)) == 0;
+    case HOST_VERB_RITUAL:             /* the plain one, or with rules of its own */
+        return s[4] == 0 ? when == HOST_WHEN_ACTIVATED && s[12] == 0 && s[13] == 0 && s[87] == 0
+            : pick == HOST_PICK_CHOOSE && !passive && s[12] != 0 && (s[12] & ~(HOST_ZONE_HAND | HOST_ZONE_DECK | HOST_ZONE_GRAVEYARD | HOST_ZONE_BANISHED)) == 0 && s[13] <= (HOST_BY_LEVEL_EXACT | HOST_OF_BOTH_FIELDS | HOST_WITH_ITSELF);
     case HOST_VERB_BATTLE_DAMAGE: case HOST_VERB_ATTACK_COST:
         return 0;
     case HOST_VERB_ATTACK_PLAYER:

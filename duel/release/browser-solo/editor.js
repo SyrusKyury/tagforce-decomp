@@ -555,7 +555,7 @@ const TFEditor = (() => {
     const become = (verb) => {
       [...s.shown].filter((k) => k.startsWith(path + ".")).forEach((k) => s.shown.delete(k));
       // an amount and a player mean something else for another action
-      set({ verb, n: undefined, ...(verb === "fusion" ? { from: undefined, filter: undefined } : {}), ...(["choose", "all", "random"].includes(step.pick) ? {} : { pick: undefined }), ...(v.who || TFWriter.VERBS[verb].who ? { side: undefined } : {}) });
+      set({ verb, n: undefined, ...(verb === "fusion" || verb === "ritual" ? { from: undefined, filter: undefined, fits: undefined } : {}), ...(["choose", "all", "random"].includes(step.pick) ? {} : { pick: undefined }), ...(v.who || TFWriter.VERBS[verb].who ? { side: undefined } : {}) });
     };
     const attach = step.verb === "attach";                // an Equip Spell: who can have it. Always the first action
     add(control(s, "What happens", path + ".verb", attach ? [["attach", v.label]] : verbs, own(step.verb) ? step.verb : "go", (verb) => {
@@ -682,7 +682,7 @@ const TFEditor = (() => {
         likes, { rank: !passive, different: !passive }));
     }
     const about = TFWriter.aboutCards(card, program.timing, before, step.verb), words = { foe: "The monster it battles", chosen: "The chosen card", self: "This card", culprit: TFWriter.culpritName(program.timing), each: "The equipped monster" };
-    if (about.length + i > 0 && !["ritual", "nothing", "union", "attach"].includes(step.verb)) {
+    if (about.length + i > 0 && program.timing !== "ritual" && !["nothing", "union", "attach"].includes(step.verb)) {
       const did = i > 0 && !passive && !program.one_of, now = step.only ? (step.only.not ? "!" : "") + step.only.card : step.if_did ? "did" : step.maybe ? "maybe" : "", can = did && Boolean(v.from);
       const only = (value) => set({ if_did: value === "did", maybe: value === "maybe", only: !value || value === "did" || value === "maybe" ? undefined : { role: step.only && step.only.role, card: value.replace("!", ""), not: value[0] === "!", filter: step.only && step.only.filter } });
       extras.unshift({ key: "only", label: "Only if…", parts: ["only"], on: Boolean(now), wide: true, clear: () => only(""), start: () => only(did ? "did" : about[0]), draw: () => [
@@ -716,11 +716,23 @@ const TFEditor = (() => {
       extra("ignore", "Ignore its Summoning conditions", step.ignore, () => [tick("Ignore its Summoning conditions", path + ".ignore", Boolean(step.ignore), (ignore) => set({ ignore })),
         make("p", { className: "about", textContent: "Any monster can come, also a Fusion or Ritual Monster. It is not properly Summoned: after it leaves the field, other effects cannot bring it back." })], { wide: true, start: () => set({ ignore: true }) });
     }
-    if (step.verb === "fusion") {
-      add(control(s, "The materials", path + ".consume", Object.entries(TFWriter.FUSED), step.consume, (consume) => set({ consume })));
+    if (step.verb === "ritual_material") {
+      add(control(s, "How", path + ".way", Object.entries(TFWriter.RITUAL_MATERIALS), step.way, (way) => set({ way })));
+      box.append(filterBox(s, path + ".fits", "For the Ritual Summon of", step.fits, "monster", (fits) => set({ fits }), ["self"]));
+    }
+    if (step.verb === "fusion" || step.verb === "ritual") {
+      const rite = step.verb === "ritual";
+      add(control(s, "The materials", path + ".consume", Object.entries(TFWriter.FUSED).map(([k, w]) => [k, rite && !k ? "Are Tributed" : w]), step.consume, (consume) => set({ consume })));
+      if (rite) {
+        add(control(s, "Their Levels", path + ".exact", [["", "Its Level or more"], ["1", "Exactly its Level"]], step.exact ? "1" : "", (x) => set({ exact: x === "1" })));
+        box.append(ticks("The Ritual Monster is in", path + ".where", TFWriter.RITE_ZONES.map((z) => [z, TFWriter.ZONES[z]]), step.where || ["hand"], (where) => set({ where })));
+      }
       box.append(ticks("Materials from", path + ".from", TFWriter.FUSION_ZONES.map((z) => [z, TFWriter.ZONES[z]]), step.from || TFWriter.FUSION_FROM, (from) => set({ from })));
+      box.append(filterBox(s, path + ".fits", "Which materials", step.fits, "monster", (fits) => set({ fits }), likes));
+      extra("both", "Also monsters of the opponent", step.both, () => [tick("Also face-up monsters of the opponent's field", path + ".both", Boolean(step.both), (both) => set({ both }))], { wide: true, start: () => set({ both: true }) });
+      if (card.type === "monster") { extra("itself", "This card is one of them", step.itself, () => [tick("This card has to be one of the materials", path + ".itself", Boolean(step.itself), (itself) => set({ itself }))], { wide: true, start: () => set({ itself: true }) }); }
       if (step.from && step.from.includes("graveyard") && !step.consume) { box.append(make("p", { className: "muted", textContent: "Those of the Graveyard are banished." })); }
-      box.append(filterBox(s, path + ".filter", "Fusion Monsters it can bring", step.filter, "monster", (filter) => set({ filter }), likes));
+      box.append(filterBox(s, path + ".filter", rite ? "Ritual Monsters it can bring" : "Fusion Monsters it can bring", step.filter, "monster", (filter) => set({ filter }), likes));
       if (!program.one_of && program.do.length < TFWriter.PROGRAM_STEPS) {
         box.append(make("button", { type: "button", className: "ghost", textContent: "Give the monster a bonus", onclick: () => put({ do: [...program.do.slice(0, i + 1), { verb: "atk", pick: "chosen", n: 500, until: "field" }, ...program.do.slice(i + 1)] }) }));
       }
@@ -897,7 +909,7 @@ const TFEditor = (() => {
       const box = stepBox(s, program, passive, step, i, put);
       out.push(box);
     });
-    if (program.do.length < TFWriter.PROGRAM_STEPS && !program.do.some((x) => ["negate", "ritual", "nothing", "union"].includes(x.verb))) {
+    if (program.do.length < TFWriter.PROGRAM_STEPS && program.timing !== "ritual" && !program.do.some((x) => ["negate", "nothing", "union"].includes(x.verb))) {
       out.push(make("button", { type: "button", textContent: "Add an action", onclick: () => put({ do: [...program.do, { verb: passive ? "atk" : "draw" }] }) }));
     }
     if (TFWriter.canBeOptional(program.timing)) { out.push(tick("The player may choose not to", "optional", Boolean(program.optional), (optional) => put({ optional }))); }

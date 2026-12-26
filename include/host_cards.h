@@ -142,7 +142,11 @@ enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, 
        HOST_VERB_COMES /* only for HOST_WHEN_OWN_SUMMON; byte 63: to the field of the opponent */, HOST_VERB_BECOMES /* a Continuous Trap comes to the Monster Zone as a monster with the values of a Token, and is still a Trap */,
        HOST_VERB_DECLARE /* byte 12: HOST_DECLARE_*, byte 1: who */,
        HOST_VERB_EXCAVATE /* the top cards of a deck are shown: byte 8 of them, or with byte 13 as many as it takes until so many fit the filter */,
-       HOST_VERB_OPEN_HAND /* as long as the card is there: the other player sees this hand */, HOST_VERB_END = HOST_VERB_OPEN_HAND };
+       HOST_VERB_OPEN_HAND /* as long as the card is there: the other player sees this hand */,
+       HOST_VERB_RITUAL_MATERIAL /* the card itself, for a Ritual Monster that fits 36: byte 12 HOST_MATERIAL_* */, HOST_VERB_END = HOST_VERB_RITUAL_MATERIAL };
+/* Byte 13 of HOST_VERB_RITUAL and HOST_VERB_FUSION; the first is for a Ritual Summon: the levels are just the level of the monster, not more. */
+enum { HOST_BY_LEVEL_EXACT = 1, HOST_OF_BOTH_FIELDS = 2, HOST_WITH_ITSELF = 4 };
+enum { HOST_MATERIAL_WHOLE = 1 /* it is enough alone */, HOST_MATERIAL_GRAVEYARD /* it can be banished from the Graveyard for it */ };
 /* Byte 12 of HOST_VERB_DECLARE. A kind of card is 0 monster, 1 Spell, 2 Trap. */
 enum { HOST_DECLARE_RACE = 1, HOST_DECLARE_ATTRIBUTE, HOST_DECLARE_LEVEL, HOST_DECLARE_KIND, HOST_DECLARE_NAME, HOST_DECLARE_LAST = HOST_DECLARE_NAME };
 #define HOST_IS_DECLARED 31        /* byte 61 of HOST_VERB_ATTRIBUTE and _RACE: the declared one */
@@ -358,6 +362,9 @@ unsigned short *host_original_name(int id);
 
 /* The game's table of Ritual Monsters (words: monster 13 bits, Spell 13, level 6; ended by 0) with those of the player after it. */
 void *host_rituals(void *game);
+/* The card of player p is enough alone for the Ritual Summon of monster id. */
+int host_ritual_whole(unsigned int p, int card, int uid, int id);
+int host_ritual_whole_any(unsigned int p, int id);
 
 /* include/host_effects.h: an own way of Summoning is possible now; one step of it (1 done, 0 goes on). */
 int host_way_open(unsigned int p, int uid);

@@ -6386,6 +6386,127 @@ static void named(void)
     end();
 }
 
+/* ---- Ritual and Fusion Summons in other ways. A file of their own (cards.js FILE k) */
+enum { T_FOUR, T_THREE, T_SEVEN, T_KING, T_SAGE, T_RITE, T_DECK, T_TOMB, T_BOTH, T_SELF, T_RAVEN, T_DJINN, T_FUSED, T_SUPER, T_WORLD, T_MELD, T_ABYSS };
+static int deck_of(int p, int id) { DuelCard c = give(p, id); duel.players[p].zone_d[duel.players[p].n_d++] = c; return uid_of(c); }
+static void banished_of(int p, int id) { duel.players[p].zone_f[duel.players[p].n_f++] = give(p, id); }
+static int there(int k) { return where_is(0, s_card(k)) >= 0; }
+static int can_ignite(int k, int z) { return duel_0884F30C(3 << 21 | s_card(k), CARD_UID(duel.players[0].field[z].card), 0); }
+static void rites(void)
+{
+    begin_shows("Normal Monsters of the Deck, exactly the Level", 0);
+    in_hand(0, s_card(T_KING)); deck_of(0, s_card(T_FOUR)); deck_of(0, s_card(T_FOUR)); deck_of(0, s_card(T_SELF));
+    check("four and four are not seven", can_use(T_DECK), 0);
+    duel.players[0].n_d = 0; deck_of(0, s_card(T_SELF)); deck_of(0, s_card(T_THREE));
+    check("not with an Effect Monster", can_use(T_DECK), 0);
+    duel.players[0].n_d = 0; in_hand(0, s_card(T_FOUR)); in_hand(0, s_card(T_THREE));
+    check("nor with cards of the hand", can_use(T_DECK), 0);
+    on_field(0, 0, s_card(T_FOUR)); on_field(0, 1, s_card(T_THREE));
+    check("nor of the field", can_use(T_DECK), 0);
+    duel.players[0].field[0].card.id = duel.players[0].field[1].card.id = 0;
+    duel.players[0].n_hand = 0; in_hand(0, s_card(T_SAGE)); deck_of(0, s_card(T_SEVEN));
+    check("seven is too much for four", can_use(T_DECK), 0);
+    duel.players[0].n_hand = duel.players[0].n_d = 0; in_hand(0, s_card(T_KING)); deck_of(0, s_card(T_FOUR)); deck_of(0, s_card(T_FOUR)); deck_of(0, s_card(T_SELF));
+    deck_of(0, s_card(T_THREE)); in_hand(0, s_card(T_KING));
+    choice = -1;
+    play(0, s_card(T_DECK));
+    check("it comes", there(T_KING), 1);
+    check("two went to the Graveyard, and the Spell", duel.players[0].n_grave, 3);
+    check("the Effect Monster is in the Deck", duel.players[0].zone_d[0].id == s_card(T_SELF) || duel.players[0].zone_d[1].id == s_card(T_SELF), 1);
+    check("the others are in the Deck", duel.players[0].n_d, 2);
+    end();
+    begin_shows("from the Graveyard, with cards of it: only LIGHT ones", 0);
+    in_grave(0, s_card(T_SAGE)); in_grave(0, s_card(T_FOUR));
+    check("it is DARK", can_use(T_TOMB), 0);
+    duel.players[0].grave[0] = give(0, s_card(T_KING));
+    check("four are too few", can_use(T_TOMB), 0);
+    in_grave(0, s_card(T_THREE));
+    play(0, s_card(T_TOMB));
+    check("it comes", there(T_KING), 1);
+    check("the materials are banished", duel.players[0].n_f, 2);
+    end();
+    begin_shows("with a monster of the opponent", 0);
+    in_hand(0, s_card(T_KING)); on_field(1, 2, s_card(T_SEVEN));
+    play(0, s_card(T_BOTH));
+    check("it comes", there(T_KING), 1);
+    check("his monster is banished", monsters(1) == 0 && duel.players[1].n_f == 1, 1);
+    end();
+    begin_shows("this card is one of the materials", 0);
+    on_field(0, 0, s_card(T_SELF)); on_field(0, 1, s_card(T_SEVEN)); in_hand(0, s_card(T_KING));
+    check("seven alone would be enough, but it has to be this one", can_ignite(T_SELF, 0), 0);
+    duel.players[0].field[1].card = give(0, s_card(T_THREE));
+    check("four and three", can_ignite(T_SELF, 0), 1);
+    activate(0, 0);
+    check("it comes", there(T_KING), 1);
+    check("the next action is for it", attack_of(0, where_is(0, s_card(T_KING))), 2300);
+    check("both are gone", monsters(0), 1);
+    check("they are in the Graveyard", duel.players[0].n_grave == 2 && duel.players[0].n_f == 0, 1);
+    end();
+    begin_shows("one card is enough, for a LIGHT one", 0);
+    in_hand(0, s_card(T_KING)); in_hand(0, s_card(T_RAVEN));
+    duel.players[0].lp = 9000;
+    check("not when its condition is not met", can_use(T_RITE), 0);
+    duel.players[0].lp = 8000;
+    check("the plain Ritual Spell too", can_use(T_RITE), 1);
+    play(0, s_card(T_RITE));
+    check("it comes", there(T_KING), 1);
+    check("the hand is empty", duel.players[0].n_hand, 0);
+    end();
+    begin_shows("for a DARK one it is worth its Level", 0);
+    in_hand(0, s_card(T_ABYSS)); in_hand(0, s_card(T_RAVEN));
+    check("four for eight", can_use(T_RITE), 0);
+    duel.players[0].n_hand = 0; in_hand(0, s_card(T_KING)); in_hand(0, s_card(T_DJINN));
+    check("the one for the Graveyard is not enough alone", can_use(T_RITE), 0);
+    duel.players[0].n_hand = 0;
+    in_hand(0, s_card(T_SAGE)); in_hand(0, s_card(T_RAVEN));
+    play(0, s_card(T_RITE));
+    check("its own Level is enough here", there(T_SAGE), 1);
+    end();
+    begin_shows("one card is banished from the Graveyard for it", 0);
+    in_hand(0, s_card(T_KING)); in_hand(0, s_card(T_THREE)); in_grave(0, s_card(T_FOUR));
+    check("not with another card of the Graveyard", can_use(T_RITE), 0);
+    in_hand(0, s_card(T_KING)); in_hand(0, s_card(T_THREE)); in_grave(0, s_card(T_DJINN));
+    check("with this one", can_use(T_RITE), 1);
+    play(0, s_card(T_RITE));
+    check("it comes", there(T_KING), 1);
+    check("banished", duel.players[0].n_f, 1);
+    end();
+    begin_shows("no card more than needed is given", 0);
+    in_hand(0, s_card(T_SAGE)); in_hand(0, s_card(T_FOUR)); in_hand(0, s_card(T_THREE)); in_hand(0, s_card(T_SEVEN)); in_grave(0, s_card(T_DJINN));
+    play(0, s_card(T_RITE));
+    check("it comes", there(T_SAGE), 1);
+    check("one or two cards", duel.players[0].n_hand >= 1, 1);
+    end();
+    begin_shows("a Fusion with monsters of both fields", 0);
+    in_extra(0, s_card(T_FUSED)); on_field(0, 0, s_card(T_FOUR)); on_field(1, 1, s_card(T_SEVEN));
+    play(0, s_card(T_SUPER));
+    check("it comes", there(T_FUSED), 1);
+    check("his monster is gone", monsters(1) == 0 && duel.players[1].n_grave == 1, 1);
+    end();
+    begin_shows("a Fusion with banished cards", 0);
+    in_extra(0, s_card(T_FUSED)); banished_of(0, s_card(T_FOUR));
+    check("one is not enough", can_use(T_WORLD), 0);
+    banished_of(0, s_card(T_THREE));
+    play(0, s_card(T_WORLD));
+    check("it comes", there(T_FUSED), 1);
+    check("they are in the Deck", duel.players[0].n_d == 2 && duel.players[0].n_f == 0, 1);
+    end();
+    begin_shows("a Fusion with itself and a small monster", 0);
+    in_extra(0, s_card(T_FUSED)); on_field(0, 0, s_card(T_MELD)); on_field(0, 1, s_card(T_SEVEN));
+    check("not with a big one", can_ignite(T_MELD, 0), 0);
+    duel.players[0].field[2].card = give(0, s_card(T_THREE)); duel.players[0].field[2].faceup = 1;
+    activate(0, 0);
+    check("it comes", there(T_FUSED), 1);
+    check("the big one stays", where_is(0, s_card(T_SEVEN)) >= 0 && monsters(0) == 2, 1);
+    end();
+    begin_shows("it is always one of the materials", 0);
+    in_extra(0, s_card(T_FUSED)); on_field(0, 1, s_card(T_FOUR)); on_field(0, 2, s_card(T_THREE)); on_field(0, 4, s_card(T_MELD));
+    activate(0, 4);
+    check("it comes", there(T_FUSED), 1);
+    check("and this one went", there(T_MELD), 0);
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -6395,7 +6516,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");
