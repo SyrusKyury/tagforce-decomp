@@ -60,7 +60,7 @@
         const on = el('input', { type: 'checkbox', className: 'switch', checked: !r.off, title: 'Enabled', onchange: change((t) => { t.list.find((x) => x.id === r.id).off = !r.off; }) });
         const text = `${r.characterName}: ${r.name}`;
         box.append(el('div', { className: 'row' }, on, el('span', { textContent: text, title: `${text}. ${R.describe(r)}${r.unlocked ? '. Unlocked from the start' : ''}` }),
-          el('button', { textContent: 'Remove', onclick: change((t) => R.remove(t, r.id)) })), el('div', { className: 'muted', textContent: R.describe(r) }));
+          ...(r.key ? [] : [el('button', { textContent: 'Remove', onclick: change((t) => R.remove(t, r.id)) })])), el('div', { className: 'muted', textContent: R.describe(r) + (r.key ? '. From a patch' : '') }));
       }
     } });
 })();

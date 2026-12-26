@@ -76,7 +76,7 @@
   async function add(name, reading) {
     try {
       const opened = TFPatch.open(await reading);
-      if (!opened.catalog.cards.length && !opened.packs.length) {
+      if (!opened.catalog.cards.length && !opened.packs.length && !opened.decks.length) {
         say(name + " was not added. " + opened.refused.map((r) => r.join(": ")).join("; "), true);
         return;
       }
@@ -87,7 +87,7 @@
     } catch (e) { say(name + " was not added: " + (e.message || e), true); }
   }
 
-  const contents = (opened) => [...(opened.catalog.cards.length || !opened.packs.length ? [plural(opened.catalog.cards.length, "card")] : []), ...(opened.packs.length ? [plural(opened.packs.length, "booster pack")] : [])].join(", ");
+  const contents = (opened) => [...(opened.catalog.cards.length || !(opened.packs.length + opened.decks.length) ? [plural(opened.catalog.cards.length, "card")] : []), ...(opened.packs.length ? [plural(opened.packs.length, "booster pack")] : []), ...(opened.decks.length ? [plural(opened.decks.length, "deck") + (opened.decks.length === 1 ? " of a character" : " of characters")] : [])].join(", ");
 
   /* Puts what TFPatch.open returned in the place of the patch with this name, or in a new one, after checking that everything still goes together. */
   async function storeFiles(name, opened) {
@@ -135,10 +135,10 @@
 
   /* A patch that is one card, or one booster pack, without a folder: gives it one, so that others can join it. */
   function ownFolder(files) {
-    const f = files.find((x) => x.path === "card.toml" || x.path === "pack.toml");
+    const f = files.find((x) => x.path === "card.toml" || x.path === "pack.toml" || x.path === "deck.toml");
     return TFWriter.slug((f && parse(f).name) || "card");
   }
-  const inFolder = (files) => (files.some((f) => f.path === "card.toml" || f.path === "pack.toml") ? files.map((f) => ({ path: ownFolder(files) + "/" + f.path, bytes: f.bytes })) : files);
+  const inFolder = (files) => (files.some((f) => f.path === "card.toml" || f.path === "pack.toml" || f.path === "deck.toml") ? files.map((f) => ({ path: ownFolder(files) + "/" + f.path, bytes: f.bytes })) : files);
 
   // ---- booster packs
   const sentence = (s) => s[0].toUpperCase() + s.slice(1) + ".";
@@ -224,6 +224,54 @@
       button.setAttribute("aria-label", "Edit " + x.name);
       return make("li", {}, make("span", {}, x.name, make("span", { className: "muted", textContent: `${x.price} DP, ${plural(x.slots, "card")} in a pack` + (good ? `, ${plural(good.list.flat().length, "different card")}` : "") })),
         make("span", { className: "badge " + (good ? "good" : "bad"), textContent: good ? "Ready" : "Not in the shop" }), button, ...(why ? [make("p", { className: "problem muted", textContent: sentence(why) })] : []));
+    }));
+  }
+
+  // ---- decks of characters
+  const myDecks = () => [...new Map(patches.filter((p) => p.on).flatMap((p) => p.opened.decks.map((x) => [x.id, [x, p]]))).values()];
+  /* The author's cards that enter the game: what a deck can have. */
+  function forDecks() {
+    const all = mine(), names = new Set(all.filter(([c]) => c.head[0] === 1).map(([c]) => c.id));
+    return all.filter(([c]) => !c.token && !GC.refusal(c, names)).map(([c]) => ({ id: c.id, name: c.name, extra: Boolean(c.head[5] & 2) }));
+  }
+  function editDeck(deck, patch) {
+    const taken = new Set(patches.flatMap((p) => p.opened.decks.map((x) => x.id)));
+    async function write(now, gone) {
+      const name = patch ? patch.name : MINE;
+      let files = inFolder((patches.find((p) => p.name === name) || { files: [] }).files);
+      const at = files.findIndex((f) => { if (!/(^|\/)deck\.toml$/.test(f.path)) { return false; } try { return parse(f).id === now.id; } catch (e) { return false; } });
+      if (gone) { files = files.filter((f, i) => i !== at); }
+      else {
+        const base = "decks/" + TFWriter.slug(now.name);
+        let folder = base;
+        for (let n = 2; files.some((f) => under(folder, f)); n++) { folder = base + "-" + n; }
+        const file = { path: at >= 0 ? files[at].path : folder + "/deck.toml", bytes: new TextEncoder().encode(TFDeckEditor.toToml(now)) };
+        files = at >= 0 ? files.map((f, i) => (i === at ? file : f)) : [...files, file];
+      }
+      if (!files.length) { await dropPatch(name); return true; }
+      return storeFiles(name, TFPatch.open(files));
+    }
+    document.querySelector("main").classList.add("decking");
+    TFDeckEditor.open({ deck, isNew: !deck }, {
+      own: forDecks,
+      save: async (now) => {
+        if (!deck) { const base = now.id; for (let n = 2; taken.has(now.id); n++) { now.id = base + "-" + n; } }
+        const kept = await write(now, false);
+        say(now.name + " saved." + (kept ? "" : " This browser did not store it: download the patch before you close the page."), !kept);
+      },
+      remove: async () => { await write(deck, true); say(deck.name + " deleted. Its cards are still there."); },
+      close: () => { document.querySelector("main").classList.remove("decking"); refresh(); $("decks-section").scrollIntoView({ block: "nearest" }); },
+    });
+  }
+  function drawDecks() {
+    const decks = myDecks(), own = new Map(forDecks().map((c) => [c.id, c]));
+    $("decks-section").hidden = !decks.length;
+    $("decks").replaceChildren(...decks.map(([x, p]) => {
+      const why = TFDeckEditor.problem(x, (id) => own.get(id).extra, (id) => own.has(id)), button = make("button", { type: "button", className: "ghost", textContent: "Edit", onclick: () => editDeck(x, p) });
+      button.setAttribute("aria-label", "Edit " + x.name);
+      const day = (s) => Number(s.slice(3)) + " " + ["May", "June", "July", "August", "September", "October", "November", "December"][Number(s.slice(0, 2)) - 5];
+      return make("li", {}, make("span", {}, x.name, make("span", { className: "muted", textContent: `${x.character_name || "Character " + x.character}, part ${x.parts.join(", ")}, ${day(x.from)} to ${day(x.to)}` })),
+        make("span", { className: "badge " + (why ? "bad" : "good"), textContent: why ? "Not played" : "Ready" }), button, ...(why ? [make("p", { className: "problem muted", textContent: why })] : []));
     }));
   }
 
@@ -331,7 +379,7 @@
     save.setAttribute("aria-label", "Download " + p.name);
     const li = make("li", {}, make("label", {}, box, make("span", {}, p.name,
       make("span", { className: "muted", textContent: contents(p.opened) + ", " + (pictures ? plural(pictures, "picture") : "no pictures") }))),
-      make("div", { className: "actions" }, ...(p.files.some((f) => /(^|\/)(card|pack)\.toml$/.test(f.path)) ? [save] : []), remove));
+      make("div", { className: "actions" }, ...(p.files.some((f) => /(^|\/)(card|pack|deck)\.toml$/.test(f.path)) ? [save] : []), remove));
     if (p.opened.refused.length) {
       li.append(make("ul", { className: "notes" }, ...p.opened.refused.map((r) => make("li", { textContent: r.join(": ") }))));
     }
@@ -377,6 +425,7 @@
     $("patches-section").hidden = !patches.length;
     $("order-note").hidden = patches.length < 2;
     drawPacks();
+    drawDecks();
     const cards = mine();
     $("cards-section").hidden = $("try-section").hidden = !cards.length;
     $("none").hidden = patches.length > 0;
@@ -554,6 +603,7 @@
   $("seats").onchange = canRun;
   $("new").onclick = () => edit(null, null);
   $("new-pack").onclick = () => editPack(null, null);
+  $("new-deck").onclick = () => editDeck(null, null);
 
   (async () => {
     $("file").disabled = $("folder").disabled = true;
@@ -565,7 +615,7 @@
     for (const p of (await store.all()).sort((a, b) => a.order - b.order)) {
       try { patches.push({ ...p, opened: TFPatch.open(p.files) }); } catch (e) { lost.push(p.name + ": " + e.message); }
     }
-    $("file").disabled = $("folder").disabled = $("new").disabled = $("new-pack").disabled = false;
+    $("file").disabled = $("folder").disabled = $("new").disabled = $("new-pack").disabled = $("new-deck").disabled = false;
     say(lost.length ? "A stored patch cannot be read. " + lost.join("; ") : store.db ? "" : "This browser does not store data here: patches stay until you close the page.", lost.length > 0);
     refresh();
     document.body.dataset.ready = "1";

@@ -758,13 +758,14 @@ const GC = (() => {
   async function open(name) { return TFPatch.open(await TFPatch.unzip(new Uint8Array(await (await read(fileOf(name))).arrayBuffer()))); }
 
   /* The cards of the patches that are on; for equal ids the patch installed last wins. packs gets their booster packs in the same way. */
-  async function cards(s, packs = new Map()) {
+  async function cards(s, packs = new Map(), decks = new Map()) {
     const byId = new Map();
     for (const name of s.order) {
       if (s.disabled.includes(name)) continue;
       const p = await open(name);
       p.catalog.cards.forEach((c) => byId.set(c.id, { card: c, art: p.art[c.id], like: (p.like || {})[c.id] || 0, clips: (p.clips || {})[c.id] }));
       (p.packs || []).forEach((x) => packs.set(x.id, x));
+      (p.decks || []).forEach((x) => decks.set(x.id, x));
     }
     const monsters = new Set([...byId.values()].filter((c) => c.card.head[0] === 1).map((c) => c.card.id));
     byId.forEach((c) => { c.why = refusal(c.card, monsters); });
@@ -783,7 +784,7 @@ const GC = (() => {
     return left;
   }
   async function rebuild(s) {
-    const packs = new Map(), all = await cards(s, packs), ready = [...all].filter(([, c]) => !c.why), full = giveSlots(s.slots, ready.map(([id]) => id)), list = [];
+    const packs = new Map(), decks = new Map(), all = await cards(s, packs, decks), ready = [...all].filter(([, c]) => !c.why), full = giveSlots(s.slots, ready.map(([id]) => id)), list = [];
     for (const [id, c] of ready) if (id in s.slots) list.push({ slot: s.slots[id], card: c.card, like: c.like, clips: c.clips, ...await draw(c.card, c.art, c.like) });
     const bytes = build(list.sort((a, b) => a.slot - b.slot)), shop = shopPacks([...packs.values()], list), films = buildClips(s.noClips ? [] : list);
     for (const p of shop.packs) if (p.picture) p.pictures = await packPictures(p.picture);
@@ -793,13 +794,21 @@ const GC = (() => {
     await write('cards.bin', bytes);
     await write('packs.bin', buildPacks(shop.packs));
     await write('clips.bin', new Blob(films.parts));
+    let played = { in: [], out: [] };
+    if (typeof TFRecipes !== 'undefined') {              // the decks of the characters: ui/lib/recipes.js keeps them with those given by hand
+      const r = await TFRecipes.state(), slots = Object.fromEntries(ready.map(([id]) => [id, s.slots[id]]).filter(([, n]) => n !== undefined));
+      if (decks.size || r.list.some((x) => x.key)) {
+        played = TFRecipes.sync(r, [...decks.values()].map((d) => TFRecipes.ofPatch(d, slots, (c) => c.id !== undefined && Boolean(all.get(c.id).card.head[5] & 2))));
+        await TFRecipes.save(r);
+      }
+    }
     const tokens = new Set([...all.values()].filter((c) => c.card.token).map((c) => c.card.id));
-    return { shop, films, count: list.length, full, tokens, monsters: new Set([...all.values()].filter((c) => c.card.head[0] === 1).map((c) => c.card.id)) };
+    return { shop, films, played, count: list.length, full, tokens, monsters: new Set([...all.values()].filter((c) => c.card.head[0] === 1).map((c) => c.card.id)) };
   }
   async function install(file) {
     if (/\.tfcards$/i.test(file.name)) throw new Error('choose the .zip: a .tfcards file has no pictures');
     const bytes = new Uint8Array(await file.arrayBuffer()), p = TFPatch.open(await TFPatch.unzip(bytes));
-    if (!p.catalog.cards.length && !p.packs.length) throw new Error('no card in it can be read. ' + p.refused.map((r) => r.join(': ')).join('; '));
+    if (!p.catalog.cards.length && !p.packs.length && !(p.decks || []).length) throw new Error('no card in it can be read. ' + p.refused.map((r) => r.join(': ')).join('; '));
     const name = file.name.replace(/\.zip$/i, '').replace(/ \(\d+\)$/, ''), s = await state();
     await write(fileOf(name), bytes);
     s.order = s.order.filter((x) => x !== name).concat(name);
@@ -807,9 +816,9 @@ const GC = (() => {
     const r = await rebuild(s), why = (c) => refusal(c, r.monsters), skipped = p.catalog.cards.filter(why).map((c) => [c.name, why(c)]);
     const silent = p.catalog.cards.filter((c) => !why(c)).flatMap((c) => [...effects(c, p.like[c.id]).problems, ...summoning(c, r.monsters).problems,
       ...effects(c).tokens.filter((id) => !r.tokens.has(id)).map((id) => `the Token ${id} is not among the installed cards`)].map((text) => [c.name, text]));
-    const mine = new Set(p.packs.map((x) => x.name)), names = new Set(p.catalog.cards.map((c) => c.name));
-    return { name, added: p.catalog.cards.length - skipped.length, packs: r.shop.packs.filter((x) => mine.has(x.name)).map((x) => x.name), full: r.full,
-      skipped: p.refused.concat(skipped, silent, r.shop.out.filter(([n]) => mine.has(n)).map(([n, text]) => [n, 'not in the shop: ' + text]), r.shop.notes.filter(([n]) => names.has(n)), r.films.out.filter(([n]) => names.has(n))) };
+    const mine = new Set(p.packs.map((x) => x.name)), theirs = new Set((p.decks || []).map((x) => x.name.trim())), names = new Set(p.catalog.cards.map((c) => c.name));
+    return { name, added: p.catalog.cards.length - skipped.length, packs: r.shop.packs.filter((x) => mine.has(x.name)).map((x) => x.name), decks: r.played.in.filter((n) => theirs.has(n)), full: r.full,
+      skipped: p.refused.concat(skipped, silent, r.shop.out.filter(([n]) => mine.has(n)).map(([n, text]) => [n, 'not in the shop: ' + text]), r.played.out.filter(([n]) => theirs.has(n)).map(([n, text]) => [n, 'the character does not play it: ' + text]), r.shop.notes.filter(([n]) => names.has(n)), r.films.out.filter(([n]) => names.has(n))) };
   }
   async function remove(name) {
     const s = await state();
@@ -847,6 +856,17 @@ const GC = (() => {
     }
     return out;
   }
-  return { SLOTS, shopPacks, buildPacks, packCanvases, packPictures, PACK_PICTURES, numbers, frameOf, draw, softEdges, refusal, effects, encode, newSets, scriptBlock, summoning, refresh, dxt1, rgb565, gim, cutUp, build, giveSlots, state, open, install, remove, setEnabled, buildClips, setClips };
+  /* "character 5 Name" and "fusion 4100": what the deck form of the editor cannot know. */
+  function lists(nameOf, fusion, memory) {
+    const out = [];
+    for (let t = 2; t < 0x98; t++) {
+      let at = nameOf(t), name = '';
+      for (let c; at && name.length < 64 && (c = memory[at] | memory[at + 1] << 8); at += 2) name += String.fromCharCode(c);
+      if (name) out.push(`character ${t} ${name.replace(/[\r\n]+/g, ' ')}`);
+    }
+    for (let id = 4007; id <= 6957; id++) if (fusion(id)) out.push(`fusion ${id}`);
+    return out;
+  }
+  return { SLOTS, lists, shopPacks, buildPacks, packCanvases, packPictures, PACK_PICTURES, numbers, frameOf, draw, softEdges, refusal, effects, encode, newSets, scriptBlock, summoning, refresh, dxt1, rgb565, gim, cutUp, build, giveSlots, state, open, install, remove, setEnabled, buildClips, setClips };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = GC;
