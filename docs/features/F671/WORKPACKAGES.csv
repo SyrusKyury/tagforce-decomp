@@ -1,0 +1,3 @@
+id,title,depends_on,paths,acceptance,tests,revision
+F671-W01-A,Decks of characters in a patch,,duel/content/patch-js/ duel/release/browser-solo/ platform/pc/recipes.c platform/web/ tests/game-recipes/ tests/game-packs/ docs/recipes.md,R01 to R07 hold in the editor and in the game's page,P01 to P03 and G01; python3 tools/port_guard.py,1
+F671-W02-A,Record with the game,F671-W01-A,docs/features/F671/evidence/,The journey of section 1 is recorded with platform and result; platforms without a record are listed as not run,Record of the played checks,1
