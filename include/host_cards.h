@@ -143,7 +143,13 @@ enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, 
        HOST_VERB_DECLARE /* byte 12: HOST_DECLARE_*, byte 1: who */,
        HOST_VERB_EXCAVATE /* the top cards of a deck are shown: byte 8 of them, or with byte 13 as many as it takes until so many fit the filter */,
        HOST_VERB_OPEN_HAND /* as long as the card is there: the other player sees this hand */,
-       HOST_VERB_RITUAL_MATERIAL /* the card itself, for a Ritual Monster that fits 36: byte 12 HOST_MATERIAL_* */, HOST_VERB_END = HOST_VERB_RITUAL_MATERIAL };
+       HOST_VERB_RITUAL_MATERIAL /* the card itself, for a Ritual Monster that fits 36: byte 12 HOST_MATERIAL_* */,
+       HOST_VERB_WEAR /* the card itself, from wherever it is, becomes an equipment of the monster */,
+       HOST_VERB_LAY /* monsters go face-up to the Spell and Trap Zone of the player, as Continuous Spells */, HOST_VERB_END = HOST_VERB_LAY };
+/* These are done one card after the other, also on the field. */
+#define HOST_ONE_BY_ONE(verb) ((verb) == HOST_VERB_EQUIP || (verb) == HOST_VERB_WEAR || (verb) == HOST_VERB_LAY || (verb) == HOST_VERB_SUMMON)
+/* A Spell or Trap that is on a monster, or a monster that became one of these: it stays when its effect is over. */
+int host_stays_on(unsigned int p, int z, int uid);
 /* Byte 13 of HOST_VERB_RITUAL and HOST_VERB_FUSION; the first is for a Ritual Summon: the levels are just the level of the monster, not more. */
 enum { HOST_BY_LEVEL_EXACT = 1, HOST_OF_BOTH_FIELDS = 2, HOST_WITH_ITSELF = 4 };
 enum { HOST_MATERIAL_WHOLE = 1 /* it is enough alone */, HOST_MATERIAL_GRAVEYARD /* it can be banished from the Graveyard for it */ };

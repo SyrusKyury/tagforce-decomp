@@ -1575,6 +1575,58 @@ return Effect.game {
 }
 ```
 
+### `Action.equip_itself`
+
+This card, from wherever it is, becomes an Equip Card of a monster.
+
+```text
+Action.equip_itself { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `cards` | table, or one of the values | **required** | Which monster: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
+| `only_if` | table |  | Only if a card is, or is not, something. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+- What it gives is another effect of the card, with `when = "equipped"`.
+
+```lua
+-- Equip this card to 1 monster of the opponent.
+return Effect.game {
+    when = "activate",
+    actions = { Action.equip_itself { cards = { controller = "opponent", zone = "monster", choose = 1 } } }
+}
+```
+
+### `Action.place_as_spell`
+
+Monsters go face-up to your Spell & Trap Zone, as Continuous Spells.
+
+```text
+Action.place_as_spell { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `cards` | table, or one of the values | **required** | Which monsters: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
+| `only_if` | table |  | Only if a card is, or is not, something. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+- There they have no effects of monsters. `Action.special_summon` with `zone = "spelltrap"` takes them back.
+
+```lua
+-- Once per turn: place 1 monster of your Graveyard there.
+return Effect.game {
+    when = "ignition",
+    actions = { Action.place_as_spell { cards = { controller = "self", zone = "graveyard", choose = 1 } } }
+}
+```
+
 ### `Action.equip`
 
 Equips monsters to this one, and gives it ATK.
@@ -1587,6 +1639,7 @@ Action.equip { ... } -> Action
 |---|---|---|---|
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
 | `amount` | integer, 0 to 10000 | `500` | ATK that this monster gains. Or a table with `of` and `stat`: a number of a card, or life points. |
+| `to_chosen` | boolean | `false` | To the monster an earlier action has chosen, not to this one. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `only_if` | table |  | Only if a card is, or is not, something. |

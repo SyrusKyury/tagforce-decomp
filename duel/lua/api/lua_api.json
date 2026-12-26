@@ -1886,6 +1886,50 @@
    ]
   },
   {
+   "name": "Action.equip_itself",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "This card, from wherever it is, becomes an Equip Card of a monster.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "required": true, "text": "Which monster: a table with the fields of [cards](#cards), or a card the effect knows already."},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "trap normal",
+     "lua": "-- Equip this card to 1 monster of the opponent.\nreturn Effect.game {\n    when = \"activate\",\n    actions = { Action.equip_itself { cards = { controller = \"opponent\", zone = \"monster\", choose = 1 } } }\n}"
+    }
+   ],
+   "rules": ["What it gives is another effect of the card, with `when = \"equipped\"`."]
+  },
+  {
+   "name": "Action.place_as_spell",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "Monsters go face-up to your Spell & Trap Zone, as Continuous Spells.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "required": true, "text": "Which monsters: a table with the fields of [cards](#cards), or a card the effect knows already."},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- Once per turn: place 1 monster of your Graveyard there.\nreturn Effect.game {\n    when = \"ignition\",\n    actions = { Action.place_as_spell { cards = { controller = \"self\", zone = \"graveyard\", choose = 1 } } }\n}"
+    }
+   ],
+   "rules": ["There they have no effects of monsters. `Action.special_summon` with `zone = \"spelltrap\"` takes them back."]
+  },
+  {
    "name": "Action.equip",
    "kind": "function",
    "group": "Actions of the game",
@@ -1902,6 +1946,7 @@
      "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."
     },
     {"name": "amount", "type": "integer", "text": "ATK that this monster gains. Or a table with `of` and `stat`: a number of a card, or life points.", "table": "game amount", "min": 0, "max": 10000, "default": "500"},
+    {"name": "to_chosen", "type": "boolean", "text": "To the monster an earlier action has chosen, not to this one.", "default": "false"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
