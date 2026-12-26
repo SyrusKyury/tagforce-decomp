@@ -133,6 +133,8 @@ that do the same.
 | P119 | Up to 3 coins, or a die, with an action for each result | `Duel.TossCoin`, `TossDice` | byte 14 of the program and the high bits of byte 85 of the action | done |
 | P120 | A card has the name of another one: always in some places, or for a time | `EFFECT_CHANGE_CODE` | `include/host_names.h`; the game's `duel_field_same_name` and `duel_grave_find_name` ask it | done; cards of the game that compare the number itself do not see it |
 | P121 | Gemini monsters | `aux.EnableDualAttribute`, `EFFECT_DUAL_STATUS` | `include/host_gemini.h`: until it is awake its effects are negated as by an effect of the port | done; it is Summoned again by an effect, not by the menu for Summons |
+| P122 | Free zones that cannot be used | `EFFECT_DISABLE_FIELD` | `include/host_zones.h`, asked by the game's `duel_zone_usable` | done; the outer zones, without a choice |
+| P123 | The cards in the column of a card | `Card.GetColumnGroup` | bit 5 of byte 18 of a filter, with the number of *revealed cards* | done |
 
 ## Scripts written by hand (P22)
 

@@ -831,7 +831,7 @@ static int host_filter(const unsigned char *f, const HostRef *r, unsigned int p,
     /* what a face-down card of the opponent is cannot be asked */
     if (field && !up && r->p != p && !host_seen && !host_is_shown(r->uid) &&
         ((f[0] != 0 && !(f[0] == 15 && r->zone <= 4)) || f[1] || f[2] || f[3] || f[4] || f[5] || f[6] || HOST_U16(f + 8) || HOST_U16(f + 10) != 0xFFFF ||
-         HOST_U16(f + 12) || HOST_U16(f + 14) != 0xFFFF || HOST_U16(f + 16) || HOST_LIKE(f))) {
+         HOST_U16(f + 12) || HOST_U16(f + 14) != 0xFFFF || HOST_U16(f + 16) || (HOST_LIKE(f) && !(HOST_LIKE(f) == HOST_LIKE_SHOWN && (f[18] & HOST_LIKE_COLUMN))))) {
         return 0;
     }
     if (f[0] != 0) {
@@ -989,6 +989,12 @@ static int host_collect(DuelAct *a, unsigned int p, int side, int zones, const u
     return out != 0 && n > HOST_REFS ? HOST_REFS : n;
 }
 
+int duel_count_free_st_zones(unsigned int p);
+static int host_zones_free(unsigned int q, const unsigned char *s);
+static void host_block(DuelAct *a, unsigned int q, const unsigned char *s, int n);
+static int host_same_column(const HostRef *r, const HostRef *of);
+static void host_blocks_leave(int uid);
+static void host_blocks_start(void);
 #include "host_counters.h"
 
 /* The counters on the card itself. */
@@ -1201,6 +1207,9 @@ static int host_like_fits(const unsigned char *f, const HostRef *r, int now)
 
     switch (HOST_LIKE(f)) {
     case HOST_LIKE_SHOWN:
+        if (f[18] & HOST_LIKE_COLUMN) {
+            return r->uid != uid && host_find_uid(uid, &other) && host_same_column(r, &other);
+        }
         return !host_notes.on || host_is_shown(r->uid);
     case HOST_LIKE_DECLARED:
         if (!host_notes.on && host_asked != 0) {   /* the effect itself is going to declare it */
@@ -2642,6 +2651,8 @@ static int host_step_ready(DuelAct *a, DuelAct *b, unsigned int p, const unsigne
         return host_fuse_plain(g, s) ? duel_088A6E5C(a, (int)b) : host_fuse_ready(a, p, s);
     case HOST_VERB_RITUAL:
         return host_rite_plain(p, s) ? duel_088B23AC(a, (int)b) : host_rite_ready(a, p, s);
+    case HOST_VERB_BLOCK:
+        return (s[1] != HOST_SIDE_OPPONENT && host_zones_free(p, s) != 0) || (s[1] != HOST_SIDE_SELF && host_zones_free(1 - p, s) != 0);
     case HOST_VERB_NEGATE:
     case HOST_VERB_NEGATE_SUMMON:
     case HOST_VERB_FORBID:
@@ -3815,6 +3826,7 @@ static int host_offer_top(unsigned int q, int count, const unsigned char *seen)
 }
 
 /* The actions that have steps of their own. 0x7F: again. */
+static HostRef host_block_me;
 static int host_step_special(DuelAct *a, unsigned int p, const unsigned char *s)
 {
     unsigned int q = s[1] == HOST_SIDE_OPPONENT ? 1 - p : p;
@@ -3919,6 +3931,14 @@ static int host_step_special(DuelAct *a, unsigned int p, const unsigned char *s)
             }
         }
         host_run.doing = 1;
+        return 0;
+    case HOST_VERB_BLOCK:
+        for (i = 0; i < 2; i++) {
+            if ((s[1] == HOST_SIDE_BOTH || s[1] == i) && host_self_ref(a, &host_block_me) && host_block_me.zone <= 10) {
+                host_block(a, i == HOST_SIDE_SELF ? p : 1 - p, s, HOST_S16(s + 8));
+                host_run.doing = 1;
+            }
+        }
         return 0;
     case HOST_VERB_DAMAGE_RULE:
     case HOST_VERB_MORE_SUMMONS:                   /* a note on the player until the end of the turn */
@@ -4370,6 +4390,7 @@ static int host_fuse_do(DuelAct *a, unsigned int p, const unsigned char *s)
 
 #include "host_names.h"
 #include "host_gemini.h"
+#include "host_zones.h"
 
 /* ---- what an effect leaves for later: an action with its cards, done in a phase without a chain */
 #define HOST_LATER_MAX 24
@@ -4664,7 +4685,7 @@ static int host_effect_do(DuelAct *a, int b)
         host_run.doing = 1;
         break;
     case HOST_VERB_NEGATE_ATTACK: case HOST_VERB_END_BATTLE: case HOST_VERB_NEGATE_SUMMON: case HOST_VERB_FORBID: case HOST_VERB_LOOK_HAND: case HOST_VERB_DECLARE: case HOST_VERB_EXCAVATE:
-    case HOST_VERB_LOOK_DECK: case HOST_VERB_ORDER: case HOST_VERB_TOKEN: case HOST_VERB_DAMAGE_RULE: case HOST_VERB_MORE_SUMMONS:
+    case HOST_VERB_LOOK_DECK: case HOST_VERB_ORDER: case HOST_VERB_TOKEN: case HOST_VERB_DAMAGE_RULE: case HOST_VERB_BLOCK: case HOST_VERB_MORE_SUMMONS:
     case HOST_VERB_WIN: case HOST_VERB_ATTACK_PLAYER:
         if (host_step_special(a, p, s) != 0) {
             return 0x7F;

@@ -2,6 +2,9 @@
 /* Counting cards on the field: by effective type or attribute, by name, free monster zones. */
 #include "duel.h"
 #include "card_db.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 unsigned int duel_field_type(unsigned int p, int z);
 int duel_field_attr_is(unsigned int p, int z, int attr);
@@ -260,6 +263,11 @@ int duel_count_monsters_pos_is(unsigned int p, unsigned int pos)
 /* Zone z (< 5 monster, else spell/trap) of player p is not locked by an effect. */
 int duel_zone_usable(unsigned int p, unsigned int z)
 {
+#ifndef __MWERKS__
+    if (host_zone_blocked(p, z)) { /* the player's own cards */
+        return 0;
+    }
+#endif
     if ((int)z < 5) {
         int q;
 

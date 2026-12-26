@@ -161,6 +161,7 @@
   "consume": {"text": "What happens to the materials", "items": {"send_to_graveyard": "", "banish": "", "shuffle_into_deck": ""}},
   "way_when": {"text": "Condition of a Special Summon", "items": {"no_own_monsters": "You control none", "only_opponent_monsters": "The opponent has one and you have none", "toon_world": "You control Toon World. Only in the game itself"}},
   "fusion_zone": {"text": "Where a Fusion or Ritual Summon can take materials", "items": {"monster": "Your Monster Zones", "hand": "", "deck": "", "graveyard": "", "banished": ""}},
+  "closed_zone": {"text": "Zones that can be closed", "items": {"monster": "Monster Zones", "spelltrap": "Spell & Trap Zones"}},
   "name_place": {"text": "Where a card has a name", "items": {"field": "", "graveyard": ""}},
   "ritual_zone": {"text": "Where the Ritual Monster can be", "items": {"hand": "", "deck": "", "graveyard": "", "banished": ""}},
   "recipe": {"text": "", "items": {"fusion": ""}},
@@ -363,7 +364,7 @@
   "whose_damage": {"text": "Which battle damage", "items": {"inflicts": "What the monster inflicts", "takes": "What its controller takes from its battles"}},
   "battle_role": {"text": "A part in a battle", "items": {"attacker": "It attacks", "target": "It is attacked"}},
   "foe_role": {"text": "A part in a battle", "items": {"attacker": "It attacks", "target": "It is attacked", "direct": "It attacks the player: there is no other monster"}},
-  "compared_with": {"text": "The other card", "items": {"declared": "No card, but what `Action.declare` of this card has declared. Alone, or with `revealed`", "revealed_cards": "The card is one of those this effect has revealed. Alone", "changed_monster": "For the filter of `battling_monster`: the monster this action is for", "this_card": "The card itself", "event_card": "The card the effect is about, where its moment has one", "chosen_cards": "The cards the action before chose: one of them has to fit", "paid_cards": "The cards that paid the cost: one of them has to fit"}},
+  "compared_with": {"text": "The other card", "items": {"column": "The card is in the column of this one, on either side. Alone", "declared": "No card, but what `Action.declare` of this card has declared. Alone, or with `revealed`", "revealed_cards": "The card is one of those this effect has revealed. Alone", "changed_monster": "For the filter of `battling_monster`: the monster this action is for", "this_card": "The card itself", "event_card": "The card the effect is about, where its moment has one", "chosen_cards": "The cards the action before chose: one of them has to fit", "paid_cards": "The cards that paid the cost: one of them has to fit"}},
   "names_card": {"text": "Which one names the other", "items": {"in_its_text": "The other card names it", "names_it": "It names the other card", "either": "One of the two names the other"}},
   "stat_against": {"text": "Its number against that of the other card", "items": {"higher": "", "lower": "", "equal": ""}},
   "shared": {"text": "What both have", "items": {"race": "The same type", "attribute": "", "name": "", "archetype": "One archetype in common"}},
@@ -1949,6 +1950,30 @@
     {
      "card": "monster",
      "lua": "-- Once per turn: put the top 3 cards of your Deck in any order.\nreturn Effect.game {\n    when = \"ignition\",\n    actions = {\n        Action.order_deck { amount = 3 }\n    }\n}"
+    }
+   ]
+  },
+  {
+   "name": "Action.close_zones",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "Free zones of a player cannot be used as long as this card is face-up on the field, first the outer ones.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "player", "type": "choice", "text": "Whose zones.", "values": "player", "default": "\"opponent\""},
+    {"name": "amount", "type": "integer", "text": "How many.", "min": 1, "max": 5, "default": "1"},
+    {"name": "zone", "type": "choice", "text": "Which ones.", "values": "closed_zone", "default": "\"monster\""},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- When it is Summoned: 2 Monster Zones of the opponent cannot be used.\nreturn Effect.game {\n    when = \"summon\",\n    actions = { Action.close_zones { amount = 2 } }\n}"
     }
    ]
   },

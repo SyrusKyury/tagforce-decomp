@@ -148,7 +148,9 @@ enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, 
        HOST_VERB_RITUAL_MATERIAL /* the card itself, for a Ritual Monster that fits 36: byte 12 HOST_MATERIAL_* */,
        HOST_VERB_WEAR /* the card itself, from wherever it is, becomes an equipment of the monster */,
        HOST_VERB_LAY /* monsters go face-up to the Spell and Trap Zone of the player, as Continuous Spells */, HOST_VERB_NAME /* the card has the name of the one in the filter at 36, or with byte 13 of the one chosen before; of one that holds byte 12: HOST_NAME_* */,
-       HOST_VERB_WAKE /* a Gemini is an Effect Monster from now on; the card itself: by the Normal Summon of its player */, HOST_VERB_END = HOST_VERB_WAKE };
+       HOST_VERB_WAKE /* a Gemini is an Effect Monster from now on; the card itself: by the Normal Summon of its player */, 
+       HOST_VERB_BLOCK /* byte 8 free zones of the kind in byte 4 cannot be used as long as the card is there */, HOST_VERB_END = HOST_VERB_BLOCK };
+int host_zone_blocked(unsigned int p, int z);
 enum { HOST_NAME_FIELD = 1, HOST_NAME_GRAVEYARD = 2 };
 /* The card whose name card id in zone z has now, or card i of the Graveyard: itself, or another one. */
 int host_field_name(unsigned int p, int z, int id);
@@ -253,6 +255,7 @@ int host_list_add(const unsigned short *cards, int n);
 /* In place of the other card: it is what was declared for this card, with bit 4 and was shown; it was shown by this effect. */
 #define HOST_LIKE_DECLARED 5
 #define HOST_LIKE_SHOWN 6
+#define HOST_LIKE_COLUMN 32          /* with the number before: not that, but it is in the column of the card itself */
 enum { HOST_LIKE_RACE = 16, HOST_LIKE_ATTRIBUTE = 32, HOST_LIKE_NAME = 64, HOST_LIKE_ARCHETYPE = 128 };
 #define HOST_NAMES_MAX 8
 /* The cards that card id of the player names in its text, at most HOST_NAMES_MAX. */
