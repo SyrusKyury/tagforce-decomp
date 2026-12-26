@@ -2,6 +2,9 @@
 /* The computer player's summon checks: tributes for the cards that need named or typed monsters,
    and the start of the check of the effects that answer a summon. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 typedef struct DuelAtkRec {            /* 0x08914A14, 0x1C: the attack being resolved (sent as is to the peer) */
     unsigned int player : 1;           /* attacking card */
@@ -147,6 +150,11 @@ int duel_08827934(unsigned int p, int id)
         return 0;
     }
     for (z = 0; z < 5; z++) {
+#ifndef __MWERKS__
+        if (!host_use_ok(p, z, HOST_USE_SUMMON, id)) {
+            continue;
+        }
+#endif
         if (duel.players[p & 1].field[z].card.id != 0 && duel_can_tribute(p, p, z) != 0 &&
             (unsigned short)duel_field_type(p, z) == card_get_type(id)) {
             n++;

@@ -89,15 +89,23 @@ int duel_can_tribute(unsigned int p, unsigned int q, int z)
         break;
     }
 #ifndef __MWERKS__
-    if (host_slot_rule(q, z, HOST_RULE_NOT_TRIBUTED_FOR_SUMMON)) { /* the player's own cards */
+    if (host_slot_rule(q, z, HOST_RULE_NOT_TRIBUTED_FOR_SUMMON) || !host_use_ok(q, z, HOST_USE_SUMMON, 0)) { /* the player's own cards */
         return 0;
     }
+    return host_tributable(p, q, z);
 #endif
     return duel_tributable(p, q, z);
 }
 
 int duel_tributable(unsigned int p, unsigned int q, int z)
 {
+#ifndef __MWERKS__
+    return host_tributable(p, q, z) && host_tribute_now(q, z); /* the player's own cards can say for what */
+}
+
+int host_tributable(unsigned int p, unsigned int q, int z)
+{
+#endif
     int id = field_get_card(q, z);
 
     if (id == 0) {
@@ -210,6 +218,11 @@ int duel_count_tributes(unsigned int p, int id, int flag)
     for (q = 0; q < 2; q++) {
         for (z = 0; z < 5; z++) {
             if (duel.players[q & 1].field[z].card.id != 0 && duel_can_tribute(p, q, z)) {
+#ifndef __MWERKS__
+                if (!host_use_ok(q, z, HOST_USE_SUMMON, id)) {
+                    continue;
+                }
+#endif
                 if (trib_ok_(p, id, flag, q, z)) {
                     n += duel_double_tribute(p, id, q, z) + 1;
                 }

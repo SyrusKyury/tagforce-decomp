@@ -83,6 +83,9 @@ int duel_088B167C(unsigned int p, unsigned int id)
     return sum;
 }
 
+#ifndef __MWERKS__ /* what the Tribute is for: the player's own cards */
+#define duel_tributable(p, q, z) host_tributable_rite(p, q, z)
+#endif
 int duel_088B1774(unsigned int p)
 {
     int q;
@@ -118,6 +121,9 @@ int duel_088B1854(DuelAct *a, unsigned int p, int z, unsigned int i)
     int lv;
     int levels[42];
 
+#ifndef __MWERKS__
+    host_ritual_for(monster);
+#endif
     if (z == 0xB) {
         id = duel.players[p & 1].hand[i].id;
         uid = CARD_UID(duel.players[p & 1].hand[i]);

@@ -39,7 +39,7 @@ Effect.game { ... } -> Effect
 | `cause` | table |  | Where the event comes from. Which fields there are depends on `when`: `how` and `used` are for Summons, `to` for a card that leaves the field. |
 
 - The original game carries it out, also in the card editor's test duels; the new engine checks it and skips it.
-- `always` and `equipped` have only `Action.atk`, `Action.def`, `Action.rules`, `Action.change_damage`, `Action.more_normal_summons`, `Action.hand_limit`, `Action.reveal_hand`, `Action.draw_more`, `Action.banish_instead`, `Action.destroy_itself`, `Action.change_tributes`, `Action.two_tributes`, `Action.ritual_material`, `Action.name`, `Action.summon_only_if`, `Action.immune`, `Action.negate_effects`, `Action.level`, `Action.attribute`, `Action.race`, `Action.change_battle_damage`, `Action.attack_cost` and `Action.forbid`, without cost and luck.
+- `always` and `equipped` have only `Action.atk`, `Action.def`, `Action.rules`, `Action.change_damage`, `Action.more_normal_summons`, `Action.hand_limit`, `Action.reveal_hand`, `Action.draw_more`, `Action.banish_instead`, `Action.destroy_itself`, `Action.change_tributes`, `Action.two_tributes`, `Action.limit_use`, `Action.ritual_material`, `Action.name`, `Action.summon_only_if`, `Action.immune`, `Action.negate_effects`, `Action.level`, `Action.attribute`, `Action.race`, `Action.change_battle_damage`, `Action.attack_cost` and `Action.forbid`, without cost and luck.
 - Once per turn for the effects by hand.
 - An effect with several actions can be used only when all of them are possible, each with cards of its own. Not counted: an action with `if_did`, `only_if`, `later` or `if_possible`, one that takes `all`, and one whose cards an action before it can bring.
 - In a filter `archetype`, `named` and `token` must be written as text, not put together.
@@ -2301,6 +2301,41 @@ return Effect.game {
     when = "always",
     actions = {
         Action.attack_cost { cards = "this_card", amount = 1000 }
+    }
+}
+```
+
+### `Action.limit_use`
+
+What a monster can be Tributed or used for.
+
+```text
+Action.limit_use { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `uses` | one of the values | **required** | One use, or a list.<br>`"tribute_summon"`: a Tribute for a Tribute Summon.<br>`"cost"`: a Tribute for a cost or an effect.<br>`"ritual_summon"`: a material of a Ritual Summon.<br>`"fusion_summon"`: a material of a Fusion Summon. |
+| `which` | table |  | The cards it can be used for: the monster that is Summoned, and for `cost` the card whose cost or effect asks for a Tribute. Without it, any card. |
+| `never` | boolean | `false` | It cannot be used for them, instead of only for them. |
+| `nothing_else` | boolean | `false` | It cannot be used for the uses that are not in the list. |
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
+| `results` | integer, 0 to 6 |  | With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always. |
+| `only_if` | table |  | Only if a card is, or is not, something. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+- With `when = "always"` or `"equipped"`.
+- It needs `which`, `never` or `nothing_else`; `never` and `nothing_else` do not go together.
+- Only a face-up monster has it: a face-down one can be used for anything.
+
+```lua
+-- It can be Tributed only for the Tribute Summon of a Dragon.
+return Effect.game {
+    when = "always",
+    actions = {
+        Action.limit_use { cards = "this_card", uses = "tribute_summon", which = { race = "dragon" }, nothing_else = true }
     }
 }
 ```

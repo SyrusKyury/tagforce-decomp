@@ -158,6 +158,10 @@ int duel_08845070(int id)
     return 0;
 }
 
+#ifndef __MWERKS__ /* what the Tribute is for: the player's own cards */
+#include "host_cards.h"
+#define duel_tributable(p, q, z) host_tributable_by(field_get_card(p, duel_w_08919608), p, q, z)
+#endif
 int duel_08845124(unsigned int p, int z, int i)
 {
     int n = z + i;

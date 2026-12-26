@@ -107,6 +107,7 @@ void host_acts(void *act, int pays)
     }
     host_now.id = host_now.uid = host_now.p = host_now.why = 0;
     if (a != 0 && a->id != 0) {
+        host_tribute_by(a->id);
         host_now.id = duel.list[a->uid].id != 0 ? duel.list[a->uid].id : a->id;
         host_now.uid = a->uid;
         host_now.p = a->player ^ a->opp;

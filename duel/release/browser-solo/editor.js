@@ -719,6 +719,12 @@ const TFEditor = (() => {
       extra("no_set", "Not to Set it", step.no_set, () => [tick("Only a Normal Summon, not a Set", path + ".no_set", Boolean(step.no_set), (no_set) => set({ no_set }))], { start: () => set({ no_set: true }) });
     }
     if (step.verb === "two_tributes") { box.append(filterBox(s, path + ".fits", "For the Tribute Summon of", step.fits, "monster", (fits) => set({ fits }), ["self"])); }
+    if (step.verb === "use_for") {
+      box.append(ticks("What it is used for", path + ".uses", Object.entries(TFWriter.USES).map(([k, w]) => [k, word(w)]), step.uses, (uses) => set({ uses })));
+      add(control(s, "How", path + ".never", [["", "Only for these"], ["1", "Not for these"]], step.never ? "1" : "", (x) => set({ never: x === "1", alone: false })));
+      box.append(filterBox(s, path + ".fits", step.uses.includes("cost") ? "The Summoned monster, or the card that asks" : "The Summoned monster", step.fits, step.uses.includes("cost") ? "" : "monster", (fits) => set({ fits }), ["self"]));
+      if (!step.never && step.fits) { box.append(tick("And for nothing else", path + ".alone", Boolean(step.alone), (alone) => set({ alone }))); }
+    }
     if (step.verb === "summon_if") { box.append(ticks("Which Summons", path + ".summons", [["normal_summon", "Normal Summon, or Set"], ["special_summon", "Special Summon"]], step.summons, (summons) => set({ summons }))); }
     if (step.verb === "more_summons") { box.append(filterBox(s, path + ".filter", "Only for", step.filter, "monster", (filter) => set({ filter }), ["self"])); }
     if (step.verb === "place") { extra("face_up", "Face-up, not Set", step.face_up, () => [tick("Face-up: only Continuous and Field cards", path + ".face_up", Boolean(step.face_up), (face_up) => set({ face_up }))], { wide: true, start: () => set({ face_up: true }) }); }

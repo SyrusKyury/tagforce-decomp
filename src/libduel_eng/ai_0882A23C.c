@@ -25,6 +25,11 @@ int duel_slot_e8170(unsigned int p, int z, int id);
 int duel_list_card_level(unsigned int p, int i);
 int card_is_in_group_1a6x(int id);
 
+#ifndef __MWERKS__ /* what the Tribute is for: the player's own cards */
+#include "host_cards.h"
+#define duel_tributable(p, q, z) host_tributable_by(duel_summon.id, p, q, z)
+#define duel_can_tribute(p, q, z) host_can_tribute_for(duel_summon.id, p, q, z)
+#endif
 /* monsters asked one after the other by 0x1288 (duel_0882A23C) */
 int duel_ritual_ids[3] = { 0x1288, 0x129B, 0x12B8 };
 
