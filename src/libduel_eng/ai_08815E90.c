@@ -2,6 +2,9 @@
 /* Computer player: picking one of its cards (zone mask bit player * 16 + zone) to send away. */
 #include "duel.h"
 #include "card_db.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 int duel_rand(int n);
 int duel_08815548(unsigned int p, unsigned int mask, int atk, int def);
@@ -635,6 +638,16 @@ int duel_08817598(DuelAct *a_, DuelAct *b, int id)
     if (mask == 0) {
         return 1;
     }
+#ifndef __MWERKS__
+    if (host_card_slot(a->id) >= 0 && (k = host_computer_target(a)) != -2) { /* the player's own cards */
+        if (k >= 0) {
+            TARGET(k & 0xFF, k >> 8);
+        }
+        if (a->n_targets > 0) {
+            return 1;
+        }
+    }
+#endif
     p = a->player;
     duel_w_08913CF4.player = p ^ a->opp;
     switch (id) {
