@@ -50,8 +50,6 @@ static volatile int changed;
 static u32 rd32(const u8 *p) { return p[0] | p[1] << 8 | p[2] << 16 | (u32)p[3] << 24; }
 static u16 rd16(const u8 *p) { return (u16)(p[0] | p[1] << 8); }
 
-static int sorted(const Recipe *r, u16 *main, u16 *side, int *n_side);
-
 static int card_ok(u16 c)
 {
     return c >= OWN_CARD ? c - OWN_CARD < HOST_CARDS_MAX : c >= GAME_ID_FIRST && c < GAME_ID_END;
@@ -112,25 +110,6 @@ static const char *record(Recipe *p, const u8 *r)
     if (p->n_main < 40 || !cards(p->main, r + CARDS_AT, p->n_main, 80) || !cards(p->extra, r + CARDS_AT + 160, p->n_extra, 15) || !cards(p->side, r + CARDS_AT + 190, p->n_side, 30))
         return "wrong deck";
     return 0;
-}
-
-/* A deck that would be played today is not: says so in the console, once, with the cards that are not there. */
-static void tell(const Recipe *r)
-{
-    static unsigned int told;                      /* a bit for each number */
-    u16 main[80], side[31];
-    int i, e, left = 12, missing = 0;
-
-    if (told >> (r->id - HOST_RECIPE_FIRST) & 1)
-        return;
-    told |= 1u << (r->id - HOST_RECIPE_FIRST);
-    fprintf(stderr, "recipes: the deck %d of character %d is not played: %d cards of its main deck are there, it needs 40.", r->id, r->type, sorted(r, main, side, &e));
-    for (i = 0; i < r->n_main; i++)
-        if (card_now(r->main[i]) == 0 && (i == 0 || r->main[i] != r->main[i - 1])) {
-            if (left-- > 0)
-                fprintf(stderr, r->main[i] >= OWN_CARD ? "%s your card %d" : "%s %d", missing++ ? "," : " Not in the game:", r->main[i] >= OWN_CARD ? r->main[i] - OWN_CARD : r->main[i]);
-        }
-    fprintf(stderr, "\n");
 }
 
 static void load(void)
@@ -255,12 +234,38 @@ int host_recipe_today(int type, int part, int month, int day)
 
     find(0);
     for (i = count - 1; i >= 0; i--)
-        if (recipes[i].type == type && part >= 1 && part <= 3 && (recipes[i].parts >> (part - 1) & 1) && date >= recipes[i].from && date <= recipes[i].to) {
-            if (there(recipes[i].id) != 0)
-                return recipes[i].id;
-            tell(&recipes[i]);
-        }
+        if (recipes[i].type == type && part >= 1 && part <= 3 && (recipes[i].parts >> (part - 1) & 1) && date >= recipes[i].from && date <= recipes[i].to
+            && there(recipes[i].id) != 0)
+            return recipes[i].id;
     return 0;
+}
+
+/* In the console: the deck a character brings to a duel of the story, and for each of the player's decks for him what it is made for and how much of it is there. */
+void host_recipe_tell(int type, int part, int month, int day, int deck)
+{
+    u16 main[80], side[31];
+    int i, k, e, left;
+
+    find(0);
+    for (i = k = 0; i < count; i++)
+        k += recipes[i].type == type;
+    if (k == 0)
+        return;
+    fprintf(stderr, "recipes: duel with character %d in part %d, month %d (1 is May), day %d: deck %d%s\n", type, part, month, day, deck, deck >= HOST_RECIPE_FIRST ? ", yours" : ", the game's");
+    for (i = 0; i < count; i++) {
+        const Recipe *r = &recipes[i];
+
+        if (r->type != type)
+            continue;
+        fprintf(stderr, "recipes: deck %d is for part%s%s%s, %d/%d to %d/%d (month/day), with %d of the 40 cards its main deck needs", r->id, r->parts & 1 ? " 1" : "", r->parts & 2 ? " 2" : "", r->parts & 4 ? " 3" : "",
+            r->from / 100, r->from % 100, r->to / 100, r->to % 100, sorted(r, main, side, &e));
+        for (k = 0, left = 12; k < r->n_main && left > 0; k++)
+            if (card_now(r->main[k]) == 0 && (k == 0 || r->main[k] != r->main[k - 1])) {
+                fprintf(stderr, "%s%s%d", left == 12 ? "; not there: " : ", ", r->main[k] >= OWN_CARD ? "your card " : "", r->main[k] >= OWN_CARD ? r->main[k] - OWN_CARD : r->main[k]);
+                left--;
+            }
+        fprintf(stderr, "\n");
+    }
 }
 
 static void unlock(int id)

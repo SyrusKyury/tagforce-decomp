@@ -29,7 +29,7 @@ A Fusion Monster goes to the Extra Deck by itself, 30 at most. The names of the 
 `duel/release/browser-solo/game_lists.txt`, given by the maintainer from his disc.
 A deck keeps its number while its patch is there, and gets it again when the patch comes back, as long as no other recipe needed it.
 
-The character plays it on those days, from the next duel on. When a deck of today is not played, the console says why, with the cards that are not in the game. On other days he plays his own decks, as when the patch is switched off or removed.
+The character plays it on those days, from the next duel on. At each duel of the story with a character that has one, the console names the deck he brings, and for each of yours its days and the cards that are not in the game. On other days he plays his own decks, as when the patch is switched off or removed.
 With two decks for the same day the one added last is played. When some of its cards are not installed they are left out, and with fewer than 40 in the main deck
 the character plays his own decks.
 

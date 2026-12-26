@@ -14,6 +14,7 @@ int host_recipe_of(int id);                    /* the character (PlayerSlot.type
 int host_recipe_open(int id);                  /* in the list from the start */
 /* The recipe character `type` plays today, 0 none: the one that was added last. part: 1 to 3; month 1 (May) to 8 (December). */
 int host_recipe_today(int type, int part, int month, int day);
+void host_recipe_tell(int type, int part, int month, int day, int deck);      /* to the console, when a duel of the story begins */
 /* What the lists need to know: the recipes that are there from the start are unlocked. Call it before a list is made. */
 void host_recipes_unlock(void);
 /* The duel of the setup (GameState) was won: the recipes of the opponents are unlocked. */

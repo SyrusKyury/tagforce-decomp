@@ -5,6 +5,9 @@
 #include "libstory.h"
 #ifndef __MWERKS__
 #include "host_recipes.h" /* the recipes of the player, platform/pc/recipes.c */
+int story_mode_get(void);
+int scal_get_month(void);
+int scal_get_day(void);
 #endif
 
 typedef struct StDuelSetup {           /* 0x08ACB36C, a GameState (0x740) with the header bytes named */
@@ -358,6 +361,11 @@ void st_duel_prepare(void)
         }
         break;
     }
+#ifndef __MWERKS__
+    for (i = 0; i < 4; i++)
+        if (st_duel.slot[i].type > 1)
+            host_recipe_tell(st_duel.slot[i].type, story_mode_get(), scal_get_month(), scal_get_day(), st_duel.slot[i].deck_id);
+#endif
     gamestate_load(&st_duel);
 }
 

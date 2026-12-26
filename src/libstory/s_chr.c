@@ -144,7 +144,7 @@ int st_chr_level(int i)
 int st_chr_deck(int i)
 {
 #ifndef __MWERKS__
-    /* The game picks the deck when its clock moves, and keeps it in the save: a deck of a patch that has come, or gone, since then counts at once. */
+    /* The deck of the save is from when the characters were last updated: that of today is asked for again. */
     int r = host_recipe_today(st_id_to_item(i), story_mode_get(), scal_get_month(), scal_get_day());
 
     if (r != 0 ? ST_CHR_SAVE(i)->recipe != r : ST_CHR_SAVE(i)->recipe >= HOST_RECIPE_FIRST)
