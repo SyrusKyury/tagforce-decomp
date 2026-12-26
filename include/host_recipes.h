@@ -20,11 +20,4 @@ void host_recipes_unlock(void);
 void host_recipes_beaten(void *setup);
 void host_recipes_changed(void);               /* the file is another one: it is read again at the next question */
 
-/* The decks of the player, for the page that makes recipes of them: 0 the one in use, 1.. the saved ones. which: 0 main, 1 extra, 2 side, as in RecipeData. */
-#define HOST_DECKS 49
-unsigned short *host_deck_name(int i);         /* 0: there is no such deck */
-int host_deck_count(int i, int which);
-int host_deck_card(int i, int which, int n);   /* a number of the game, or 0x8000 + the slot of a card of the player; 0 none */
-unsigned short *host_character_name(int type); /* 0 for a number without a character */
-
 #endif

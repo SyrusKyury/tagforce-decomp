@@ -47,7 +47,7 @@ def copy_pages(out):
     (out / "card_sheet.js").write_text(f'var TF_SHEET = "{sheet}";\nvar TF_FILTERS = "{filters}";\n' + choices, encoding="ascii")
     known = json.loads((HERE / "game_cards.json").read_text(encoding="utf-8"))   # number -> name of the cards of the game
     (out / "game_card_names.js").write_text(f"var TF_GAME_CARDS = {json.dumps([[int(n), name] for n, name in known.items()], ensure_ascii=False)};\n"
-                                              # what the Cards menu of the game saves as tagforce-lists.txt; empty: the deck form asks for that file
+                                              # the names of the characters and the Fusion Monsters of the game, for the deck form
                                               f"var TF_GAME_LISTS = {json.dumps((HERE / 'game_lists.txt').read_text(encoding='utf-8'), ensure_ascii=False)};\n", encoding="utf-8")
     api = (HERE.parents[1] / "lua" / "api" / "lua_api.json").read_text(encoding="utf-8")
     (out / "lua_api.js").write_text(f"var TF_LUA_API = {api.strip()};\n", encoding="utf-8")

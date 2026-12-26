@@ -122,7 +122,7 @@
   #p-art-view { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
   #p-art-view figure { margin: 0; display: grid; gap: 4px; justify-items: center; font-size: 13px; }
   #p-art-view canvas { border-radius: 4px; }
-  #e-message:empty, #p-error:empty, #d-error:empty, #d-why:empty, #d-lists-note:empty, #p-why:empty, #p-best:empty, #e-art-note:empty, #p-art-note:empty, #p-art-view:empty, #message:empty, #result:empty, .about:empty { display: none; }
+  #e-message:empty, #p-error:empty, #d-error:empty, #d-why:empty, #p-why:empty, #p-best:empty, #e-art-note:empty, #p-art-note:empty, #p-art-view:empty, #message:empty, #result:empty, .about:empty { display: none; }
   #cards { display: grid; gap: 24px 20px; grid-template-columns: repeat(auto-fill, minmax(min(46%, 180px), 1fr)); }
   .tile { display: grid; gap: 6px; align-content: start; min-width: 0; }
   .face { width: 100%; display: block; aspect-ratio: 108 / 154; border-radius: 6px; }
@@ -456,11 +456,6 @@
       <div class="fields">
         <section class="panel">
           <header><div><h3>Who plays it, and when</h3><p>Beat the character while he plays it, and its recipe is yours in Free Duel.</p></div><div><p id="d-state" class="badge"></p><p id="d-why" class="problem muted" role="status"></p></div></header>
-          <div id="d-lists-box">
-            <p class="help">The names of the characters are on your disc. In the game: Cards, “Save the lists for the decks of characters”. Then choose that file here, once.</p>
-            <label class="pick">Choose tagforce-lists.txt<input id="d-lists" type="file" accept=".txt,text/plain"></label>
-            <p id="d-lists-note" class="problem muted" role="status"></p>
-          </div>
           <div class="grid">
             <label class="s6">Character<select id="d-character"></select></label>
             <label class="s6">Name of the deck<input id="d-name" type="text" maxlength="31" autocomplete="off"></label>

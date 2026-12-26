@@ -417,7 +417,7 @@
   function mine() {
     const byId = new Map();
     patches.filter((p) => p.on).forEach((p) => p.opened.catalog.cards.forEach((c) => byId.set(c.id, [c, p.opened.art[c.id], p])));
-    return [...byId.values()].sort((a, b) => (a[0].id < b[0].id ? -1 : 1));
+    return [...byId.values()].sort(([a], [b]) => a.name.localeCompare(b.name, undefined, { sensitivity: "base", numeric: true }) || (a.id < b.id ? -1 : 1));
   }
 
   function refresh() {

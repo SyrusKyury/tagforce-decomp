@@ -799,6 +799,68 @@ static u32 own_password(const u8 *r, int records)
     return password;
 }
 
+/* A letter for the order of names: without case and accents. */
+static int letter(int c)
+{
+    static const char plain[] = "aaaaaaaceeeeiiiidnooooo*ouuuuypsaaaaaaaceeeeiiiidnooooo/ouuuuypy";
+
+    if (c >= 'A' && c <= 'Z')
+        return c + 'a' - 'A';
+    return c >= 0xC0 && c <= 0xFF ? plain[c - 0xC0] : c;
+}
+
+static int name_before(const u16 *a, const u16 *b)
+{
+    while (*a != 0 && letter(*a) == letter(*b)) {
+        a++;
+        b++;
+    }
+    return letter(*a) < letter(*b);
+}
+
+/* The game sorts lists by a number for each name (CARD_Sort), and has none for the cards of the player: they get one between those of the game, whose own
+   order stays as it is. */
+static void sort_names(CardDb *db, int records, int count)
+{
+    static u16 order[ROWS], place[HOST_CARDS_MAX], own[HOST_CARDS_MAX];
+    int i, k, gap, n = 0, m = 0;
+
+    if (db->name == 0 || db->index == 0)
+        return;
+    for (i = 1; i < records; i++)
+        order[n++] = (u16)i;
+    for (gap = n / 2; gap > 0; gap /= 2)
+        for (i = gap; i < n; i++) {
+            u16 r = order[i];
+
+            for (k = i; k >= gap && tables.sort[order[k - gap]] > tables.sort[r]; k -= gap)
+                order[k] = order[k - gap];
+            order[k] = r;
+        }
+    for (i = 0; i < count; i++) {
+        const u8 *r = file + HEADER_BYTES + i * RECORD_BYTES;
+        const u16 *name = (const u16 *)(file + rd32(r + 8));
+
+        if (record_of_slot[r[0]] != r)
+            continue;
+        place[r[0]] = 0;
+        for (k = 0; k < n; k++)
+            place[r[0]] += name_before((const u16 *)(db->name + db->index[order[k]].name_off), name);
+        for (k = m++; k > 0 && (place[own[k - 1]] > place[r[0]] || (place[own[k - 1]] == place[r[0]] && name_before(name, (const u16 *)(file + rd32(record_of_slot[own[k - 1]] + 8))))); k--)
+            own[k] = own[k - 1];
+        own[k] = r[0];
+    }
+    for (i = k = 0; i < n || k < m;) {
+        if (k < m && place[own[k]] <= i) {
+            tables.sort[records + own[k]] = (u16)(i + k + 1);
+            k++;
+        } else {
+            tables.sort[order[i]] = (u16)(i + k + 1);
+            i++;
+        }
+    }
+}
+
 void host_cards_install(CardDb *db)
 {
     u16 numbers[HOST_CARDS_MAX];
@@ -867,6 +929,8 @@ void host_cards_install(CardDb *db)
         }
         added++;
     }
+    if (added)
+        sort_names(db, records, count);
     db->prop = tables.prop;
     db->password = tables.password;
     db->sort = tables.sort;

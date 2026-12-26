@@ -1,0 +1,229 @@
+character 2 Jaden Yuki
+character 3 Syrus Truesdale
+character 4 Chumley Huffington
+character 5 Alexis Rhodes
+character 6 Chazz Princeton
+character 7 Bastion Misawa
+character 8 Zane Truesdale
+character 9 Vellian Crowler
+character 10 Lyman Banner
+character 11 Atticus Rhodes
+character 12 Camula
+character 13 Tania
+character 14 Don Zaloog
+character 15 Abidos the Third
+character 16 Titan
+character 17 Amnael
+character 18 Kagemaru
+character 19 Damon
+character 20 Belowski
+character 21 Jasmine
+character 22 Mindy
+character 23 Wheeler
+character 24 Blair
+character 25 Paradox Brothers • Para
+character 26 Paradox Brothers • Dox
+character 27 Dark Magician Girl
+character 28 Jinzo
+character 29 Kumazo Huffington
+character 30 Sadie
+character 31 Dorothy
+character 32 Slade Princeton
+character 33 Jagger Princeton
+character 34 Jabro
+character 35 Gerard
+character 36 Fonda Fontaine
+character 37 The Gambler
+character 38 Yasmin
+character 39 Chancellor Sheppard
+character 40 Nightshroud
+character 41 Mimicry
+character 42 Wade
+character 43 Georg
+character 44 Hose
+character 45 Dean
+character 46 Lioside
+character 50 Gillian
+character 51 KENYoU
+character 52 Moses
+character 53 Terence
+character 54 Ivan
+character 55 Giry
+character 56 Michael
+character 57 Taku
+character 58 Bawnji
+character 59 Walter
+character 60 Hayden
+character 61 Rei
+character 62 Zanny
+character 63 Nathan
+character 64 Alvaro
+character 65 Rio
+character 66 Tryston
+character 67 Loggy
+character 68 Kura
+character 69 Aite
+character 70 Sigthor
+character 71 Joshua
+character 72 Hiro
+character 73 Laurence
+character 74 Khadim
+character 75 Shannon
+character 76 Yan
+character 77 Faty
+character 78 Craig
+character 79 Pipin
+character 80 Deron
+character 81 Enzo
+character 82 Swin
+character 83 Deloge
+character 84 Vyga
+character 85 Colin
+character 86 Rune
+character 87 Marcel
+character 88 Ray
+character 102 Bivin
+character 103 Pablo
+character 104 Mathew
+character 105 Corey
+character 106 Simon
+character 107 Nova
+character 109 Rock
+character 110 Dante
+character 111 Truly
+character 112 Brown
+character 113 Seydina
+character 114 Woody
+character 115 Hide
+character 117 Jaime
+character 118 Syun
+character 119 Anca
+character 120 Rie
+character 121 Maki
+character 123 Celia
+character 125 Disa
+character 126 Masha
+character 127 Jewels
+character 129 Andrea
+character 131 Lily
+character 136 Yumi
+character 137 Inoso
+character 138 Emperor.Umiuma
+character 139 Mokuma
+character 140 Sanzyudai Yuki
+character 141 Senjome
+character 142 Sironos
+character 143 Doctor
+character 144 Sartyr
+character 145 Gravekeeper's Chief
+character 146 Pharaoh
+character 147 Chairman
+character 148 Researcher
+character 149 Researcher
+character 150 Researcher
+character 151 Researcher
+fusion 4021
+fusion 4036
+fusion 4043
+fusion 4049
+fusion 4075
+fusion 4092
+fusion 4098
+fusion 4121
+fusion 4139
+fusion 4174
+fusion 4195
+fusion 4221
+fusion 4223
+fusion 4229
+fusion 4236
+fusion 4278
+fusion 4300
+fusion 4376
+fusion 4386
+fusion 4391
+fusion 4395
+fusion 4415
+fusion 4433
+fusion 4443
+fusion 4448
+fusion 4464
+fusion 4471
+fusion 4473
+fusion 4477
+fusion 4479
+fusion 4488
+fusion 4493
+fusion 4501
+fusion 4514
+fusion 4515
+fusion 4527
+fusion 4537
+fusion 4539
+fusion 4551
+fusion 4570
+fusion 4571
+fusion 4578
+fusion 4600
+fusion 4619
+fusion 4623
+fusion 4624
+fusion 4645
+fusion 4713
+fusion 4719
+fusion 4740
+fusion 4756
+fusion 4785
+fusion 5003
+fusion 5062
+fusion 5208
+fusion 5302
+fusion 5319
+fusion 5338
+fusion 5383
+fusion 5384
+fusion 5501
+fusion 5502
+fusion 5528
+fusion 5553
+fusion 5556
+fusion 5625
+fusion 5626
+fusion 5628
+fusion 5698
+fusion 6126
+fusion 6127
+fusion 6128
+fusion 6204
+fusion 6205
+fusion 6264
+fusion 6265
+fusion 6344
+fusion 6345
+fusion 6394
+fusion 6395
+fusion 6396
+fusion 6397
+fusion 6454
+fusion 6467
+fusion 6483
+fusion 6484
+fusion 6485
+fusion 6486
+fusion 6487
+fusion 6488
+fusion 6529
+fusion 6535
+fusion 6614
+fusion 6639
+fusion 6643
+fusion 6644
+fusion 6655
+fusion 6656
+fusion 6657
+fusion 6734
+fusion 6739
+fusion 6744
+fusion 6765
+fusion 6766
+fusion 6767
