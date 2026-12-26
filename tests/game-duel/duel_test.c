@@ -7400,6 +7400,106 @@ static void uses(void)
     end();
 }
 
+/* ---- the computer weighs what the player's own cards do (include/host_computer.h). A file of their own (cards.js FILE v) */
+enum { HC_WEAK, HC_STRONG, HC_BOTH, HC_BURN, HC_DRAWS, HC_ONE, HC_DEAR, HC_OPTION, HC_EITHER, HC_STOPS, HC_THROWS_AWAY, HC_HEALS, HC_ALL, HC_NOTHING, HC_FREE, HC_STAYS };
+int duel_0880EA18(unsigned int p);
+extern int duel_w_08913EC4;
+/* The computer's Main Phase: 1 when it has used something. */
+extern int duel_w_08919650, duel_w_08919654;
+static int acts(void)
+{
+    int r, z, i;
+
+    duel_player_type[0] = 1;
+    r = host_computer_acts(0);
+    z = duel_w_08919650;
+    i = duel_w_08919654;
+    if (r && z == 0xB) {                           /* what the turn does with the choice */
+        int uid = uid_of(duel.players[0].hand[i]), id = duel.players[0].hand[i].id;
+
+        z = duel_088C7548(0, i, 1);
+        settle();
+        duel_0884F398((unsigned)z << 16 | id, uid);
+        settle();
+    } else if (r) {
+        activate(0, z);
+    }
+    return r;
+}
+static int used(int k) { int i; for (i = 0; i < (int)duel.players[0].n_grave; i++) if (duel.players[0].grave[i].id == s_card(k)) return 1; return 0; }
+static void weighs(void)
+{
+    begin_shows("it destroys all monsters when the opponent loses more", 0);
+    in_hand(0, s_card(HC_BOTH)); on_field(0, 0, s_card(HC_WEAK)); on_field(1, 1, s_card(HC_STRONG));
+    check("used", acts() && used(HC_BOTH) && monsters(1) == 0, 1);
+    end();
+    begin_shows("not when it loses more itself, nor for nothing", 0);
+    in_hand(0, s_card(HC_BOTH)); on_field(0, 0, s_card(HC_STRONG)); on_field(1, 1, s_card(HC_WEAK));
+    check("kept", acts(), 0);
+    duel.players[0].field[0].card.id = 0; duel.players[1].field[1].card.id = 0; on_field(0, 0, s_card(HC_NOTHING));
+    check("still", acts(), 0);
+    end();
+    begin_shows("it wins when it can", 0);
+    in_deck(0, 10); in_hand(0, s_card(HC_DRAWS)); in_hand(0, s_card(HC_BURN)); duel.players[1].lp = 800;
+    check("the burn, not the draw", acts() && used(HC_BURN) && !used(HC_DRAWS), 1);
+    end();
+    begin_shows("otherwise the draw comes first", 0);
+    in_deck(0, 10); in_hand(0, s_card(HC_BURN)); in_hand(0, s_card(HC_DRAWS));
+    check("the draw", acts() && used(HC_DRAWS) && !used(HC_BURN), 1);
+    end();
+    begin_shows("not when no card is left to draw", 0);
+    duel.players[0].n_d = 1; in_hand(0, s_card(HC_DRAWS));
+    check("kept", acts(), 0);
+    end();
+    begin_shows("the strongest target", 0);
+    in_hand(0, s_card(HC_ONE)); on_field(1, 0, s_card(HC_WEAK)); on_field(1, 1, s_card(HC_STRONG)); on_field(1, 3, s_card(HC_WEAK));
+    check("used", acts(), 1);
+    check("that one", FIELD(1, 1) == 0 && monsters(1) == 2, 1);
+    end();
+    begin_shows("it does not know a face-down monster", 0);
+    in_hand(0, s_card(HC_ONE)); on_field(1, 0, s_card(HC_ALL)); duel.players[1].field[0].faceup = 0; duel.players[1].field[0].pos = 1; on_field(1, 1, s_card(HC_STRONG));
+    check("the one it sees", acts() && FIELD(1, 1) == 0 && FIELD(1, 0) != 0, 1);
+    end();
+    begin_shows("too dear", 0);
+    in_hand(0, s_card(HC_DEAR)); duel.players[0].lp = 3000;
+    check("kept", acts(), 0);
+    duel.players[1].lp = 500;
+    check("but not to win", acts() && used(HC_DEAR), 1);
+    end();
+    begin_shows("a card of the hand for a weak monster is too much", 0);
+    on_field(0, 0, s_card(HC_THROWS_AWAY)); in_hand(0, s_card(HC_STRONG)); on_field(1, 0, s_card(HC_NOTHING));
+    check("kept", acts(), 0);
+    on_field(1, 1, s_card(HC_STRONG));
+    check("for a strong one not", acts() && FIELD(1, 1) == 0 && FIELD(1, 0) != 0, 1);
+    end();
+    begin_shows("the better of two actions", 0);
+    in_hand(0, s_card(HC_EITHER));
+    check("used", acts() && LP(1) == 6000, 1);
+    end();
+    begin_shows("you can: only when it is good", 0);
+    duel_player_type[0] = 1; on_field(0, 0, s_card(HC_STRONG));
+    summon(0, 2, s_card(HC_OPTION));
+    check("its own monster stays", monsters(0), 2);
+    on_field(1, 0, s_card(HC_STRONG));
+    summon(0, 3, s_card(HC_OPTION));
+    check("the opponent's does not", monsters(1) == 0 && monsters(0) == 3, 1);
+    end();
+    begin_shows("a Set Trap is not used in the Main Phase", 0);
+    on_field(0, 6, s_card(HC_FREE)); duel.players[0].field[6].faceup = 0; on_field(1, 0, s_card(HC_STRONG));
+    check("it waits", acts(), 0);
+    end();
+    begin_shows("once per turn is once", 0);
+    on_field(0, 1, s_card(HC_HEALS));
+    check("used", acts() && LP(0) > 8000, 1);
+    check("not again", acts(), 0);
+    end();
+    begin_shows("a monster that attacks every monster: the plan of the attacks ends", 0);
+    on_field(0, 0, s_card(HC_ALL)); on_field(0, 1, s_card(HC_ALL)); on_field(1, 0, s_card(HC_STAYS)); on_field(1, 1, s_card(HC_STAYS));
+    duel_player_type[0] = 1; duel_w_08913EC4 = 0;
+    check("damage", duel_0880EA18(0) > 0, 1);
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -7409,7 +7509,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == 'm') throws(); else if (((char *)stack[3])[0] == 'n') called(); else if (((char *)stack[3])[0] == 'o') geminis(); else if (((char *)stack[3])[0] == 'p') zones(); else if (((char *)stack[3])[0] == 'q') limits(); else if (((char *)stack[3])[0] == 'r') copies(); else if (((char *)stack[3])[0] == 's') singles(); else if (((char *)stack[3])[0] == 't') gifts(); else if (((char *)stack[3])[0] == 'u') uses(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == 'm') throws(); else if (((char *)stack[3])[0] == 'n') called(); else if (((char *)stack[3])[0] == 'o') geminis(); else if (((char *)stack[3])[0] == 'p') zones(); else if (((char *)stack[3])[0] == 'q') limits(); else if (((char *)stack[3])[0] == 'r') copies(); else if (((char *)stack[3])[0] == 's') singles(); else if (((char *)stack[3])[0] == 't') gifts(); else if (((char *)stack[3])[0] == 'u') uses(); else if (((char *)stack[3])[0] == 'v') weighs(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

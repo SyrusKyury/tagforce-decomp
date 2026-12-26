@@ -1,0 +1,31 @@
+#!/usr/bin/env node
+// arena_cards.js FILE: the deck of the computer's duels (arena.c), of what decks of players are made of. Prints how many cards.
+"use strict";
+const fs = require("fs"), GC = require("../../platform/web/ui/lib/game_cards.js"), W = require("../../duel/content/patch-js/card_writer.js");
+const picture = (w, h) => new Uint8ClampedArray(w * h * 4).fill(255);
+const prog = (timing, list, more) => ({ program: 1, timing, do: list, ...more });
+const monster = (level, atk, def, ...list) => ({ head: [1, 0, 1, 2, level, 0, 0, 0], atk, def, list }), spell = (sub, ...list) => ({ head: [2, sub, 0, 0, 0, 0, 0, 0], list }), trap = (sub, ...list) => ({ head: [3, sub, 0, 0, 0, 0, 0, 0], list });
+const theirs = (more) => ({ side: "opponent", from: ["monster"], ...more });
+const list = [
+  monster(4, 1900, 1200), monster(4, 1400, 1800), monster(6, 2400, 1000),
+  monster(4, 1500, 800, prog("ignition", [{ verb: "destroy", ...theirs() }], { cost: { kind: "discard", n: 1 } })),      // not every discard is worth it
+  monster(4, 1600, 500, prog("ignition", [{ verb: "damage", side: "opponent", n: 300 }])),
+  monster(3, 1000, 1000, prog("ignition", [{ verb: "draw", side: "self", n: 1 }], { cost: { kind: "tribute", n: 1 } })),
+  spell(0, prog("activate", [{ verb: "destroy", ...theirs({ pick: "all" }) }])),
+  spell(0, prog("activate", [{ verb: "draw", side: "self", n: 2 }], { cost: { kind: "discard", n: 1 } })),
+  spell(0, prog("activate", [{ verb: "summon", side: "self", from: ["graveyard"] }])),
+  spell(0, prog("activate", [{ verb: "destroy", side: "both", from: ["monster"], pick: "all" }])),                       // only when the opponent loses more
+  spell(0, prog("activate", [{ verb: "gain_lp", side: "self", n: 1000 }])),
+  trap(0, prog("on_attack", [{ verb: "destroy", pick: "culprit" }])),
+  trap(0, prog("activate", [{ verb: "destroy", side: "opponent", from: ["monster", "spell_trap"] }])),
+  spell(4, prog("activate", [{ verb: "atk", side: "self", from: ["monster"], n: 700 }])),
+];
+const cards = list.map(({ head, atk = 0, def = 0, list: recipes }, slot) => {
+  const kind = { type: ["", "monster", "spell", "trap"][head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play"][head[1]], abilities: ["effect"] };
+  const card = { id: "a." + slot, name: "Card " + slot, description: "", archetypes: [], head, atk, def, scripts: recipes.map((r, i) => ["effect-" + "abcd"[i] + ".lua", new TextEncoder().encode(W.build(W.normalizeProgram(kind, r)))]) };
+  const why = [GC.refusal(card, new Set()), ...GC.effects(card).problems].filter(Boolean);
+  if (why.length) { throw new Error(card.id + ": " + why.join()); }
+  return { slot, card, picture: picture(78, 78), strip: picture(96, 12), medium: picture(64, 64), small: picture(22, 30) };
+});
+fs.writeFileSync(process.argv[2], GC.build(cards));
+console.log(cards.length);

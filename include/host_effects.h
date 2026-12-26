@@ -428,7 +428,15 @@ extern int duel_w_08919650, duel_w_08919654;
 void duel_08835978(int (*fn)());                                 /* the cursor, on what fn answers 0x800 to */
 int duel_08835AC0(void);                                         /* it chose a card */
 
-enum { HOST_PICK_BY_LIST, HOST_PICK_BY_CURSOR, HOST_PICK_WHERE, HOST_PICK_BY_BATCH };
+enum { HOST_PICK_BY_LIST, HOST_PICK_BY_CURSOR, HOST_PICK_WHERE, HOST_PICK_BY_BATCH, HOST_PICK_BY_VOTE /* the computer: include/host_computer.h */ };
+static int host_votes(unsigned int p);
+static int hc_pick(unsigned int p);
+static int hc_chosen(DuelAct *a, DuelAct *b, int action);
+static int hc_effect(DuelAct *a, DuelAct *b, const unsigned char *g, int *step);
+static const unsigned char *hc_for;            /* the action whose cards are chosen now, 0: cards to give up */
+static DuelAct *hc_act;
+static int hc_uid;
+static int hc_on_card(DuelAct *a, unsigned int p, const unsigned char *s, const HostRef *r);
 /* Several cards that are not on the field are chosen together, in one list; the code that asks for one after the other then gets them from here. */
 #define HOST_BATCH 32
 static struct {
@@ -488,6 +496,11 @@ static int host_pick_open(unsigned int p, int id)
         host_pick.by = HOST_PICK_BY_BATCH;
         return 1;
     }
+    if (host_votes(p) && host_offered > 0) {
+        hc_uid = host_offer[hc_pick(p)].uid;
+        host_pick.by = HOST_PICK_BY_VOTE;
+        return 1;
+    }
     for (i = 0; i < host_offered; i++) {
         field |= host_offer[i].zone <= 10;
     }
@@ -540,6 +553,10 @@ static int host_pick_uid(void)
 {
     int k, z = duel_w_08919650, i = duel_w_08919654;
 
+    if (host_pick.by == HOST_PICK_BY_VOTE) {
+        host_pick.by = HOST_PICK_BY_LIST;
+        return hc_uid;
+    }
     if (host_pick.by == HOST_PICK_BY_BATCH) {
         host_pick.by = HOST_PICK_BY_LIST;
         return host_batch.uids[host_batch.at++];
@@ -4889,6 +4906,15 @@ static int host_effect_do(DuelAct *a, int b)
         if (host_run.phase == 5 && host_batch_waits()) {
             host_run.phase = 1;
         }
+        if (host_run.phase == 5 && n != 0 && host_votes(chooser)) {            /* "up to N": as many as are good for it */
+            hc_for = s;
+            hc_act = a;
+            i = hc_pick(chooser);
+            hc_for = 0;
+            if (hc_on_card(a, chooser, s, &host_offer[i]) <= 0) {
+                break;
+            }
+        }
         if (host_run.phase == 5 && n != 0 && duel_player_type[chooser] != 1) {
             host_pick_more();
             host_run.phase = 6;
@@ -4899,9 +4925,12 @@ static int host_effect_do(DuelAct *a, int b)
                 host_batch.want = host_together(p, s) ? host_run.left : 0;
                 host_batch.up_to = s[89];
             }
+            hc_for = s;
+            hc_act = a;
             if (host_pick_open(chooser, a->id)) {
                 host_run.phase = 2;
             }
+            hc_for = 0;
             return 0x7F;
         }
         if (s[2] == HOST_PICK_ALL) {
@@ -5071,13 +5100,19 @@ static int host_choose(DuelAct *a, DuelAct *b, const unsigned char *g)
             last = last < 0 ? i : last;
         }
     }
-    if (g != 0 && g[61] == HOST_THEY_CHOOSE && left > 1 && duel_player_type[1 - host_effect_owner(a)] == 1) { /* the computer takes any */
+    if (g != 0 && g[61] == HOST_THEY_CHOOSE && left > 1 && host_votes(1 - host_effect_owner(a))) {           /* the worst for the other player */
+        hc_effect(a, b, g, &last);
+        left = 1;
+    } else if (g != 0 && g[61] == HOST_THEY_CHOOSE && left > 1 && duel_player_type[1 - host_effect_owner(a)] == 1) { /* the computer takes any */
         for (i = duel_rand(left), last = -1; i >= 0; i--) {
             do {
                 last++;
             } while (last <= host_pay.asked || !host_choice_ready(a, b, g, last, &text));
         }
         left = 1;
+    }
+    if (left > 1 && !(g != 0 && g[61] == HOST_THEY_CHOOSE) && (i = hc_chosen(a, b, g != 0)) >= 0) {
+        last = i;
     }
     if (left <= 1 || duel_player_type[g != 0 && g[61] == HOST_THEY_CHOOSE ? 1 - host_effect_owner(a) : host_effect_owner(a)] == 1 || !host_choice_ready(a, b, g, last, &text) || text == 0) {
         a->w[5] |= ((last < 0 ? 0 : last) + 1) << shift;
@@ -7122,5 +7157,8 @@ int host_summon_quiet(unsigned int p, int z)
 static int host_quiet_uid;
 void host_be_quiet(int uid) { host_quiet_uid = uid; }
 int host_quiet(int uid) { return host_quiet_uid != 0 && uid != host_quiet_uid; }
+
+
+#include "host_computer.h"
 
 #endif

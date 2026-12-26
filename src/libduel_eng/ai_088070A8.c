@@ -372,6 +372,11 @@ int duel_08807C7C(DuelAct *a)
     int n;
 
     duel_w_08913CF4.player = p;
+#ifndef __MWERKS__
+    if ((n = host_computer_agrees(a)) >= 0) { /* the player's own cards */
+        return n;
+    }
+#endif
     switch (a->id) {
     case 0x10D6:
         return duel_count_monsters(p) >= 2;

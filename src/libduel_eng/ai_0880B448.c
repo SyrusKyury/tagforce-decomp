@@ -1015,6 +1015,9 @@ int duel_0880E690(unsigned int p)
     int z;
     DuelPlayer *me;
     DuelPlayer *op;
+#ifndef __MWERKS__
+    int planned = 0;
+#endif
 
     duel_w_08913EC8 = 0;
     duel_w_08913ECC = 0;
@@ -1053,6 +1056,11 @@ int duel_0880E690(unsigned int p)
                         }
                     }
                 }
+#ifndef __MWERKS__
+                if (++planned >= 10) { /* the player's own cards can attack more than twice: the plan would never end */
+                    break;
+                }
+#endif
             } while (duel_0880DC1C(p, -1) != 0);
         }
     }

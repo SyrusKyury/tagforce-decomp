@@ -97,7 +97,6 @@ int duel_08814EC8(unsigned int p, DuelAiCard *e, DuelAct *b)
 }
 
 #ifndef __MWERKS__
-static int host_yes(DuelAct *a, DuelAct *b) { return a != 0 || b != 0; }
 /* The player's own cards: the game's tables of what the computer answers with do not have them. */
 static int host_computer_answers(unsigned int p, DuelAct *b)
 {
@@ -109,7 +108,7 @@ static int host_computer_answers(unsigned int p, DuelAct *b)
         DuelAiCard card = {0};
 
         card.id = id;
-        card.cond = (void *)host_yes;
+        card.cond = (void *)host_computer_wants;
         if (host_card_waits(id) && duel_08814EC8(p, &card, b) != 0) {
             return 1;
         }

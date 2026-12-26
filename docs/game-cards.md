@@ -102,7 +102,7 @@ other. Every place that names cards uses the same filter.
 | **Zones** | *Close free zones, as long as this card is there*: 1 to 5 Monster Zones or Spell & Trap Zones of a player, first the outer ones; nobody chooses them. Only while the card is face-up and its effects are not negated. In a filter *Compared with another card* has *The column this card is in*: the cards in front of it and behind it, on both sides, also Set ones |
 | **What a player cannot do** | *A player cannot...*, as long as the card is there, can be about some cards only, or about all but some: Summons (also only Tribute Summons, then a monster can still be Set), or Spells, Traps and the effects of monsters that are activated. For *not more than 2 Summons in a turn* add the condition *Something has happened*: that player has Summoned 2 in this turn. For *when this card attacks* add the condition that it battles as the attacker |
 | **Only monsters of 1 type or attribute** | with *As long as it is face-up*, for one player or both. The kind stays that the player has most of, then that of the highest ATK; nobody is asked. Set monsters do not count, and others can still be Set |
-| **The opponent chooses** | with *The player chooses one of the actions*: the opponent can be the one who chooses, at the activation. The computer takes any of those that are possible |
+| **The opponent chooses** | with *The player chooses one of the actions*: the opponent can be the one who chooses, at the activation. The computer takes the one that is worst for you |
 | **Copy another monster** | *This card takes the name and effects of another monster*: one on the field, in a Graveyard or banished, or the one chosen before, until the end of the turn, of the next turn, or as long as it is on the field. Its own effects are gone meanwhile. ATK, DEF, Level, Type and picture stay; give it the ATK with *Change the ATK*, *Becomes a value*, *Original ATK of the cards chosen before*. When it leaves the field or is turned face-down it is itself again, also for what happens to it then. The monster can be one of the game or of yours. The details of the card show the name of the other |
 | **A throw the card remembers** | the condition *The last throw of this card*: heads counts as 1 and tails as 0, a die as its number. It holds from the throw until the card leaves the field. An Arcana Force is three effects: *When it is Summoned*, *Nothing else: only the throw*; then two that hold as long as it is face-up, one at least 1 (heads) and one at most 0 (tails) |
 | **Set this card again** | for Normal and Quick-Play Spells, Normal and Counter Traps: after its effect it is Set in its zone instead of going to the Graveyard. It cannot be activated again in that turn |
@@ -120,7 +120,7 @@ other. Every place that names cards uses the same filter.
 | **Rules of a player** | damage none, half, double or given back; more Normal Summons; hand limit; more draws. With *As long as it is face-up*, the first two also until the end of the turn |
 | **How often** | under *More options*: once per turn or once per duel for all copies of the card |
 | **Between actions** | one after the other; "and if you do"; or the player chooses one of them. An effect with several actions can be used only when all of them are possible, each with cards of its own: "add this card, then that one" needs both in the Deck. It does not wait for an action that depends on the one before or on a condition, that takes all that fit, or whose cards an action before it can bring; nor for one with *Only if it is possible* |
-| **You can** | the game asks the person; the computer player decides by the game's own rules |
+| **You can** | the game asks the person; the computer player does it when it gains something by it |
 
 An effect for both players' turns can start in your Main Phase and answer what the opponent does: an attack, a Summon, a card. The game asks
 by itself at those moments; at the others (a phase begins, your own card is activated) it asks only while you hold the confirm button, as
@@ -277,6 +277,21 @@ resolves its effect with the functions of that card.
   format**; `python3 tools/free_card_ids.py` checks it when new code is decompiled.
 - The browser remembers the place of each card by its `id`, so a save finds the same card after patches come and go. Clearing the site's
   data loses this list together with the saves. Another browser gives places in its own order: do not move a save with such decks.
+
+## The computer player
+
+The game has lists of its own cards with a condition for each, and no card of a player is in them. So an effect of a custom card is weighed instead
+(`include/host_computer.h`): what its actions gain, less what they cost, in about points of ATK or of life.
+
+- In its Main Phases the computer uses the effect by hand, or the Spell of the hand, that gains most, and weighs all of them again after each.
+- What wins the duel comes before everything else; what would lose it is never done.
+- It chooses the best target, the cheapest cards to pay with, and the better of two actions. *You can* is done when it gains something.
+- An answer (a Trap, a Quick-Play Spell, an effect in the opponent's turn) is kept until it is worth it.
+- It does not know what is face-down or in your hand: a face-down monster counts as one of 1300.
+- It uses the same card at most 4 times in a turn and 24 effects in all, so that effects that bring each other back come to an end.
+
+It looks one effect ahead, so it does not see a combination of cards. How it Summons and attacks, and how it uses the cards of the game, is the game's own.
+`tests/game-duel/arena.c` plays whole duels between two computers with the same deck.
 
 ## Tests
 
