@@ -34,10 +34,17 @@ jobs:
         env:
           GAME_CARDS_REQUIRED: "1"
         run: |
-          python3 -m unittest discover -s tests/game-cards -v
-          python3 -m unittest discover -s tests/game-duel -v
-          python3 -m unittest discover -s tests/game-packs -v
-          for d in tests/game-clips/*/; do python3 -m unittest discover -s "$d" -v; done
+          # one process for each file of tests, a few at a time: one after the other they take longer than the job may
+          mkdir -p "$RUNNER_TEMP/logs"
+          one() {
+            log="$RUNNER_TEMP/logs/$(echo "$1" | tr / _).txt"
+            if (cd "$(dirname "$1")" && python3 -m unittest -v "$(basename "$1" .py)") > "$log" 2>&1; then r=ok; else r=FAILED; fi
+            { echo "::group::$r $1"; cat "$log"; echo "::endgroup::"; echo "$r $1"; } > "$log.all"
+            cat "$log.all"
+            [ $r = ok ]
+          }
+          export -f one
+          find tests/game-cards tests/game-duel tests/game-packs tests/game-clips -name 'test_*.py' | sort | xargs -P 4 -I{} bash -c 'one {}'
           # the port's own compiler and system headers, with the flags of tools/wasm_link.py and tools/wasm_build.py
           source "$EMSDK/emsdk_env.sh"
           emcc -pthread -std=gnu99 -Wall -Werror -O2 -iquote include -Iplatform/pc -c platform/pc/cards.c -o "$RUNNER_TEMP/cards.o"
