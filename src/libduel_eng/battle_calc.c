@@ -975,7 +975,16 @@ void duel_088482F8(int show, int check)
             r->w0 = host_damage(r->b[0], r->w0, 1, &back);
             back |= given;
         }
-        if (back) {
+        if (back & HOST_POINTS_TURN) { /* gained */
+            if (show && r->w0 != 0) {
+                host_points_turned = 1;
+                duel_088C5424(back & HOST_POINTS_REFLECT ? 1 - r->b[0] : r->b[0], r->w0);
+                host_points_turned = 0;
+            }
+            if (check == 0) {
+                r->w0 = 0;
+            }
+        } else if (back) {
             if (show && r->w0 != 0) {
                 duel_088C77D4(r->b[0], 0x1589, 4, r->w0);
             }

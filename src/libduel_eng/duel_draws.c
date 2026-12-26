@@ -291,6 +291,25 @@ void duel_088C5424(unsigned int p, int n)
 {
     DuelLpEv ev;
 
+#ifndef __MWERKS__
+    {                                  /* the player's own cards: a gain is another one, for the other player, or damage */
+        int back;
+
+        if (n > 0 && !host_points_turned) {
+            n = host_gain(p, n, &back);
+            if (back != 0) {
+                host_points_turned = 1;
+                if (back & HOST_POINTS_TURN) {
+                    duel_088C4730(back & HOST_POINTS_REFLECT ? 1 - p : p, n, 1, 0);
+                } else {
+                    duel_088C5424(1 - p, n);
+                }
+                host_points_turned = 0;
+                return;
+            }
+        }
+    }
+#endif
     if (n != 0) {
         if (duel_find_effect_card(1 - p, 0x1256, -1) != 0) {
             duel_088C448C(1 - p, 0x1256);

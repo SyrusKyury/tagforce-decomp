@@ -139,6 +139,9 @@ that do the same.
 | P125 | One type or attribute for each player | `Rivalry of Warlords` | action 75 | done; the player is not asked which one stays |
 | P126 | The opponent chooses one of the actions | `Duel.SelectOption(1-tp)` | byte 61 of a program: 2 | done, at the activation |
 | P127 | The name and effects of another monster | `Card.CopyEffect` | `include/host_copies.h`, through the game's `field_get_card` | done; effects of the game's own cards not seen running: they need the disc |
+| P128 | An effect that stays tied to a throw | the flag effects of `Arcana Force` | condition 11, action 78 | done |
+| P129 | A Spell or Trap that is Set again | `Card.CancelToGrave`, `Duel.ChangePosition` | action 77 | done |
+| P130 | Damage as a gain, a gain as damage | `EFFECT_REVERSE_DAMAGE`, `EFFECT_REVERSE_RECOVER` | `host_damage`, `host_gain` | done |
 
 ## Scripts written by hand (P22)
 

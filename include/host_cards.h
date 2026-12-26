@@ -50,7 +50,8 @@ enum { HOST_IF_NONE, HOST_IF_COUNT, HOST_IF_LIFE, HOST_IF_COUNTERS /* on the car
        HOST_IF_DID /* only in a list: something has happened, include/host_history.h */, HOST_IF_COMPARE /* you against the opponent: byte 1 cards or life
        points, byte 2 more, fewer, as many */, HOST_IF_PHASE /* byte 1 whose turn, byte 3 a bit for each phase */, HOST_IF_USED /* how many cards were used for the Summon of this card, of those that fit */,
        HOST_IF_CHAIN /* the number of its link in the chain; after a chain, how many links that had */,
-       HOST_IF_BATTLE /* a monster battles now, from the declaration of the attack on: byte 1 of whom (3 the card itself), byte 3 HOST_ROLE_* */, HOST_IFS = HOST_IF_BATTLE, HOST_IF_LIST = 31 };
+       HOST_IF_BATTLE /* a monster battles now, from the declaration of the attack on: byte 1 of whom (3 the card itself), byte 3 HOST_ROLE_* */, 
+       HOST_IF_THROWN /* the result of the last throw of this card since it is on the field: heads, or the number of the die. Without a throw it is not met */, HOST_IFS = HOST_IF_THROWN, HOST_IF_LIST = 31 };
 enum { HOST_TO_GRAVEYARD, HOST_TO_BANISHED, HOST_TO_HAND, HOST_TO_DECK, HOST_TO_TRIBUTE /* monsters of the field */, HOST_TO_LAST = HOST_TO_TRIBUTE };
 /* More than one condition, or cost: a list of clauses after the actions, first the conditions (byte 90 of the program says how many), then the
    costs (byte 91). A clause: 0 kind, 1-5 as bytes 7 to 11 of the program (4 u16 number), 6 and 7 for HOST_IF_DID, 8 it begins with "or" (else "and",
@@ -93,7 +94,7 @@ void host_did(int what, unsigned int p, int uid);
 void host_player_did(int what, unsigned int p, int n);
 /* Byte 64 of a program: how often, for all copies of the card together. Byte 65, for HOST_WHEN_INSTEAD: what it saves from. */
 enum { HOST_LIMIT_NONE, HOST_LIMIT_TURN, HOST_LIMIT_DUEL };
-enum { HOST_BY_ANY, HOST_BY_BATTLE, HOST_BY_EFFECTS, HOST_BY_OTHER = 4 /* and another monster would be destroyed: of the side at 60, one that fits the filter at 66 */ };
+enum { HOST_BY_ANY, HOST_BY_BATTLE, HOST_BY_EFFECTS, HOST_BY_GAIN /* HOST_VERB_DAMAGE_RULE: life points gained, no damage */, HOST_BY_OTHER = 4 /* and another monster would be destroyed: of the side at 60, one that fits the filter at 66 */ };
 /* Bytes 64 to 85 of an action: only if the card of byte 84 (HOST_OF_*) fits the filter at 64, or with byte 85 does not. */
 
 enum { HOST_WHEN_NORMAL_SUMMON = 1, HOST_WHEN_SUMMON, HOST_WHEN_DESTROYED_BATTLE, HOST_WHEN_MANUAL, HOST_WHEN_ALWAYS,
@@ -152,7 +153,9 @@ enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, 
        HOST_VERB_WAKE /* a Gemini is an Effect Monster from now on; the card itself: by the Normal Summon of its player */, 
        HOST_VERB_BLOCK /* byte 8 free zones of the kind in byte 4 cannot be used as long as the card is there */, 
        HOST_VERB_ONE_KIND /* the monsters of a player have one type (byte 12: 1) or attribute (2); the others go to the Graveyard */, 
-       HOST_VERB_COPY /* the card itself has the name and the effects of the monster this action takes, instead of its own */, HOST_VERB_END = HOST_VERB_COPY };
+       HOST_VERB_COPY /* the card itself has the name and the effects of the monster this action takes, instead of its own */, 
+       HOST_VERB_AGAIN /* the Spell or Trap itself is Set again when it has resolved, instead of going to the Graveyard */,
+       HOST_VERB_THROW /* nothing: the throw of the effect is all it is for, HOST_IF_THROWN */, HOST_VERB_END = HOST_VERB_THROW };
 int host_zone_blocked(unsigned int p, int z);
 enum { HOST_NAME_FIELD = 1, HOST_NAME_GRAVEYARD = 2 };
 /* The card whose name card id in zone z has now, or card i of the Graveyard: itself, or another one. */
@@ -209,7 +212,9 @@ int host_forbids_summon(unsigned int p, int id, int what);
 int host_forbids_face_up(unsigned int p, int id, int tributes);
 /* Byte 90 of an action with HOST_OF_FOE, and byte 60 of a program for HOST_WHEN_BATTLES. */
 enum { HOST_ROLE_ANY, HOST_ROLE_ATTACKER, HOST_ROLE_TARGET, HOST_ROLE_DIRECT /* it attacks the player: there is no other monster */ };
-enum { HOST_DAMAGE_NONE = 1, HOST_DAMAGE_HALF, HOST_DAMAGE_DOUBLE, HOST_DAMAGE_REFLECT };
+enum { HOST_DAMAGE_NONE = 1, HOST_DAMAGE_HALF, HOST_DAMAGE_DOUBLE, HOST_DAMAGE_REFLECT, HOST_DAMAGE_TURN /* damage is gained, a gain is damage */ };
+/* What the rules of player p make of points: n, how many it is now. HOST_POINTS_REFLECT: for the other player, HOST_POINTS_TURN: the other way round. */
+enum { HOST_POINTS_REFLECT = 1, HOST_POINTS_TURN };
 enum { HOST_PICK_CHOOSE, HOST_PICK_ALL, HOST_PICK_RANDOM, HOST_PICK_SELF, HOST_PICK_CULPRIT, HOST_PICK_EQUIPPED /* the monster this Equip Spell is on, or was on until now */, HOST_PICK_CHOSEN /* by an action before */, HOST_PICK_USED /* the cards used for the Summon of this card */,
        HOST_PICK_OTHER /* the other card of an event: what is attacked, what the monster battles, what did it to the card that is gone */ };
 /* Bytes 10 and 11 of an action: the amount is a percentage of this number, or points for each level. */
@@ -515,6 +520,8 @@ void host_attacks(unsigned int p, int z, int uid);
 int host_attacked(unsigned int p, int z, int uid);
 /* The damage player p takes after the cards of the players have changed it; *back: the other player takes it. */
 int host_damage(unsigned int p, int n, int battle, int *back);
+int host_gain(unsigned int p, int n, int *back);
+extern int host_points_turned;          /* these points were already turned round: nothing changes them again */
 int host_hand_limit(unsigned int p, int n);
 /* The other player sees the hand of p. */
 int host_hand_open(unsigned int p);
