@@ -7,7 +7,7 @@
 //   offsets of the name and the text (UTF-16, ended by 0), of the illustration (GIM) and of the medium picture, and four effects (two words
 //   each: the offset of its program, see "effects" below, or 0 and the number of the card of the game whose effect it uses)
 //   at 56: kind of card (0 main deck, 1 Fusion, 2 Ritual, 3 Spell, 4 Trap), icon of a Spell or Trap (the game's), limits (1 no Normal Summon,
-//   2 only after a proper Summon, 4 it is a Token), own way (0 none, 1 from the hand, 2 from the extra deck), what happens to its materials (1 Graveyard,
+//   2 only after a proper Summon, 4 it is a Token, 16 the game's substitutes can stand for a named material), own way (0 none, 1 from the hand, 2 from the extra deck), what happens to its materials (1 Graveyard,
 //   2 banished, 3 deck), number of materials, condition of the own way (0 none, 1 no own monster,
 //   2 only the opponent has monsters), rarity; then 5 materials of 8 bytes: places (1 hand, 2 field, 4 Graveyard), attribute,
 //   race, lowest and highest level, number of an archetype, then one card (u16): slot + 1, or the number of a card of the game (each 0 = any)
@@ -87,6 +87,7 @@ const GC = (() => {
         bad('materials of the Graveyard cannot be sent to the Graveyard'); continue;
       }
       if (out.own && r.summon !== 'fusion') { bad('the card has a way of its own already, an effect: only one of the two works'); continue; }
+      if (r.substitutes) out.substitutes = true;
       if (r.materials) out.materials = r.materials.flatMap((m) => Array(m.count || 1).fill(m));
       if (r.summon !== 'fusion') { out.way = r.summon === 'contact' ? 2 : 1; out.consume = CONSUME[r.consume] || 1; out.when = WAY_WHEN[r.when] || 0; }
     }
@@ -98,7 +99,7 @@ const GC = (() => {
   function putSummoning(out, o, c, slots, archetypes, sets) {
     const s = summoning(c, new Set(slots.keys())), kind = c.head[0] !== 1 ? c.head[0] + 1 : c.head[5] & 2 ? 1 : c.head[5] & 4 ? 2 : 0, races = TFCompile.tables.RACE, attributes = TFCompile.tables.ATTRIBUTE;
     const code = (names, name) => (name ? Number(Object.keys(names).find((k) => names[k] === name)) : 0);
-    out.set([kind, c.head[0] === 1 ? 0 : ICON[c.head[1]], c.token ? 4 : c.head[0] === 1 ? c.head[6] & 3 | (c.head[6] & 4 ? 8 : 0) : 0, s.way, s.consume, s.materials.length, s.when], o + 56);
+    out.set([kind, c.head[0] === 1 ? 0 : ICON[c.head[1]], c.token ? 4 : c.head[0] === 1 ? c.head[6] & 3 | (c.head[6] & 4 ? 8 : 0) | (s.substitutes ? 16 : 0) : 0, s.way, s.consume, s.materials.length, s.when], o + 56);
     const one = (m) => (m.named ? slots.get(m.named) + 1 : m.original || 0);
     s.materials.forEach((m, i) => out.set([PLACE[m.zone] || 0, attributesOf(TFWriter.listOf(m.attribute).map((x) => code(attributes, x))), setOf(sets, TFWriter.listOf(m.race).map((x) => code(races, x))), m.level_min || 0, 0, setOf(sets, TFWriter.listOf(m.archetype).map((x) => archetypes.indexOf(x) + 1)), one(m) & 255, one(m) >> 8], o + 64 + 8 * i));
   }

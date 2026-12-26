@@ -363,6 +363,8 @@ int host_card_kind(int id);
 #define HOST_RESTRICTED 2
 #define HOST_IS_TOKEN 4            /* it is never in a deck: an effect puts it on the field */
 #define HOST_EXCLUSIVE 8
+#define HOST_SUBSTITUTES 16        /* a Fusion Monster: the monsters of the game that stand for a named material can do it; not in host_card_limits */
+int host_card_substitutes(int id);  /* a bit for each material one can stand for */
 int host_card_limits(int id);
 /* How many of it a deck can have, 0 to 3: the list of forbidden and limited cards. */
 int host_card_copies(int id);

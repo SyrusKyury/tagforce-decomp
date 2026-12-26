@@ -4,6 +4,7 @@
 #include "host_cards.h"
 
 #include "system.h"
+#define SUBSTITUTE 0x1872
 #include "synthetic_disc.h"
 
 /* ---- the engine */
@@ -7520,6 +7521,62 @@ static void weighs(void)
     end();
 }
 
+/* ---- monsters that stand for a Fusion Material, as King of the Swamp. A file of their own (cards.js FILE w) */
+enum { FS_PLAIN, FS_REPLACED, FS_ONLY, FS_BY_TYPE, FS_FUSES, FS_FROM_GRAVE, FS_THREE };
+static void stands(void)
+{
+    begin_shows("a substitute for one named material", 0);
+    in_extra(0, s_card(FS_REPLACED)); in_hand(0, OLD); in_hand(0, SUBSTITUTE);
+    check("it can be used", can_use(FS_FUSES), 1);
+    choice = -1; play(0, s_card(FS_FUSES));
+    check("it comes", there(FS_REPLACED), 1);
+    check("both are gone", duel.players[0].n_hand, 0);
+    end();
+    begin_shows("for either of them, and from the field", 0);
+    in_extra(0, s_card(FS_REPLACED)); on_field(0, 1, SUBSTITUTE); in_hand(0, OLD + 1);
+    choice = -1; play(0, s_card(FS_FUSES));
+    check("it comes", there(FS_REPLACED) && FIELD(0, 1) != SUBSTITUTE, 1);
+    end();
+    begin_shows("one at most", 0);
+    in_extra(0, s_card(FS_REPLACED)); in_hand(0, SUBSTITUTE); in_hand(0, SUBSTITUTE);
+    check("not two", can_use(FS_FUSES), 0);
+    in_hand(0, s_card(FS_PLAIN));
+    check("the other has to be the right one", can_use(FS_FUSES), 0);
+    in_hand(0, OLD);
+    check("now", can_use(FS_FUSES), 1);
+    end();
+    begin_shows("not without the choice", 0);
+    in_extra(0, s_card(FS_ONLY)); in_hand(0, OLD); in_hand(0, SUBSTITUTE);
+    check("no", can_use(FS_FUSES), 0);
+    in_hand(0, OLD + 1);
+    check("with its own materials", can_use(FS_FUSES), 1);
+    end();
+    begin_shows("with its own materials it still works", 0);
+    in_extra(0, s_card(FS_REPLACED)); in_hand(0, OLD); in_hand(0, OLD + 1);
+    choice = -1; play(0, s_card(FS_FUSES));
+    check("it comes", there(FS_REPLACED), 1);
+    end();
+    begin_shows("not for a material asked for by its Type; as itself it can be one", 0);
+    in_extra(0, s_card(FS_BY_TYPE)); in_hand(0, s_card(FS_PLAIN)); in_hand(0, SUBSTITUTE);
+    check("it stands for nothing", can_use(FS_FUSES), 0);
+    end();
+    begin_shows("a material that is any monster, and one it stands for", 0);
+    in_extra(0, s_card(FS_THREE)); in_hand(0, SUBSTITUTE); in_hand(0, SUBSTITUTE); in_hand(0, OLD);
+    check("one as itself, one as a substitute", can_use(FS_FUSES), 1);
+    choice = -1; play(0, s_card(FS_FUSES));
+    check("it comes", there(FS_THREE) && duel.players[0].n_hand == 0, 1);
+    end();
+    begin_shows("from the Graveyard, by a Spell that takes them there", 0);
+    in_extra(0, s_card(FS_REPLACED)); in_grave(0, OLD); in_grave(0, SUBSTITUTE);
+    check("it can be used", can_use(FS_FROM_GRAVE), 1);
+    end();
+    begin_shows("one whose effects are negated stands for nothing", 0);
+    in_extra(0, s_card(FS_REPLACED)); on_field(0, 1, SUBSTITUTE); in_hand(0, OLD);
+    duel.players[0].field[1].flags |= 1 << 5;
+    check("no", can_use(FS_FUSES), 0);
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -7529,7 +7586,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == 'm') throws(); else if (((char *)stack[3])[0] == 'n') called(); else if (((char *)stack[3])[0] == 'o') geminis(); else if (((char *)stack[3])[0] == 'p') zones(); else if (((char *)stack[3])[0] == 'q') limits(); else if (((char *)stack[3])[0] == 'r') copies(); else if (((char *)stack[3])[0] == 's') singles(); else if (((char *)stack[3])[0] == 't') gifts(); else if (((char *)stack[3])[0] == 'u') uses(); else if (((char *)stack[3])[0] == 'v') weighs(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == 'm') throws(); else if (((char *)stack[3])[0] == 'n') called(); else if (((char *)stack[3])[0] == 'o') geminis(); else if (((char *)stack[3])[0] == 'p') zones(); else if (((char *)stack[3])[0] == 'q') limits(); else if (((char *)stack[3])[0] == 'r') copies(); else if (((char *)stack[3])[0] == 's') singles(); else if (((char *)stack[3])[0] == 't') gifts(); else if (((char *)stack[3])[0] == 'u') uses(); else if (((char *)stack[3])[0] == 'v') weighs(); else if (((char *)stack[3])[0] == 'w') stands(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

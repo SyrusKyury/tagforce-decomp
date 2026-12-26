@@ -3932,6 +3932,7 @@ Summon.fusion { ... } -> Summon
 | Field | Type | Default | |
 |---|---|---|---|
 | `materials` | list of Material | **required** | 1 to 5 cards in all. |
+| `substitutes` | boolean | `false` | A monster of the game that can stand for a Fusion Material, as King of the Swamp, can take the place of one material that is named (`named` or `original`). The others have to be the right ones. |
 
 - Needed on every monster with `"fusion"` in `abilities`, only there.
 - The monster is Summoned by a card with `Effect.activate { summon = "fusion" }`. The materials go to the Graveyard.

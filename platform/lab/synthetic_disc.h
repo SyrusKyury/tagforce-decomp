@@ -13,6 +13,10 @@ static void disc(void)
     int_id[OLD - 4000] = 2479;                                      /* the last row, so that the tables have their size */
     prop[2479].unk0 = OLD; prop[2479].atk = 120; prop[2479].def = 80; prop[2479].in_game = 1;
     prop[2479].kind = 1; prop[2479].level = 4; prop[2479].type = 1;
+#ifdef SUBSTITUTE                                                  /* another plain monster, and one of those that stand for a Fusion Material */
+    int_id[OLD + 1 - 4000] = 2450; prop[2450] = prop[2479]; prop[2450].unk0 = OLD + 1;
+    int_id[SUBSTITUTE - 4000] = 2449; prop[2449] = prop[2479]; prop[2449].unk0 = SUBSTITUTE;
+#endif
     int_id[0x14F9 - 4000] = 2478;                                   /* the Token */
     prop[2478].unk0 = 0x14F9; prop[2478].in_game = 1; prop[2478].kind = 3; prop[2478].level = 1; prop[2478].type = 2; prop[2478].attribute = 9;
     int_id[0x154F - 4000] = 2477; int_id[0x1550 - 4000] = 2476; int_id[0x1551 - 4000] = 2475;

@@ -24,6 +24,15 @@ def call(expression, *args):
 
 @unittest.skipIf(NODE is None, "node is not installed")
 class CardWriterTests(unittest.TestCase):
+    def test_every_multiplier_can_be_chosen(self):
+        """The editor writes a recipe through compact(): one for a number of counters has no zones."""
+        made = call("""['monster', 'spell', 'trap'].flatMap((type) => { const card = { type, subtype: 'normal', abilities: ['effect'] };
+            return w.timings(card).flatMap((t) => w.programVerbs(card, t.key).flatMap((verb) => ['counters', 'link', 'used', 'die', 'paid', 'chosen'].map((kind) => {
+              const full = w.normalizeProgram(card, { program: 1, timing: t.key, chance: { kind: 'die', min: 1 }, do: [{ verb, per: { [kind]: true } }] }), text = w.build(w.compact(card, full));
+              return JSON.stringify(w.normalizeProgram(card, w.upgrade(card, w.parse(text)))) === JSON.stringify(full) && (kind !== 'counters' || !full.do[0].per || Boolean(full.do[0].per.counters)); }))); }).reduce((n, ok) => [n[0] + ok, n[1] + 1], [0, 0])""")
+        self.assertEqual(made[0], made[1])
+        self.assertGreater(made[1], 3000)
+
     def test_a_comparison_with_another_card_and_the_older_filter_for_lv_monsters(self):
         step = {"verb": "summon", "side": "self", "from": ["deck"], "filter": {"like": {"card": "self", "named": "either", "level": "higher"}}}
         text = call("w.build(w.normalizeProgram({type: 'monster'}, {program: 1, timing: 'ignition', do: [a[0]]}))", step)

@@ -154,7 +154,7 @@ void duel_088C7CF0(void);
 typedef struct HostPicks {
     int n;
     int field;                         /* one of them frees a monster zone */
-    unsigned char fits[HOST_MATERIALS_MAX + 2];
+    unsigned short fits[HOST_MATERIALS_MAX + 2];       /* from bit 8 on: those it can stand for as a substitute */
     unsigned short uids[HOST_MATERIALS_MAX];
     unsigned char zones[HOST_MATERIALS_MAX];
 } HostPicks;
@@ -176,10 +176,24 @@ static int host_picks_place(const HostPicks *k, int i, int *of, unsigned int *se
 }
 
 /* The picks and one or two more (0: none) can all have a material of their own. */
+static int host_picks_each(const HostPicks *k)
+{
+    int of[HOST_MATERIALS_MAX] = { -1, -1, -1, -1, -1 };
+    int i;
+
+    for (i = 0; i < k->n; i++) {
+        unsigned int seen = 0;
+
+        if (!host_picks_place(k, i, of, &seen)) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 static int host_picks_good(const HostPicks *k, unsigned int more, unsigned int more2)
 {
     HostPicks t = *k;
-    int of[HOST_MATERIALS_MAX] = { -1, -1, -1, -1, -1 };
     int i;
 
     if (more != 0) {
@@ -191,14 +205,21 @@ static int host_picks_good(const HostPicks *k, unsigned int more, unsigned int m
     if (t.n > HOST_MATERIALS_MAX) {
         return 0;
     }
-    for (i = 0; i < t.n; i++) {
-        unsigned int seen = 0;
+    if (host_picks_each(&t)) {
+        return 1;
+    }
+    for (i = 0; i < t.n; i++) {                    /* one of them, no more, is a substitute */
+        unsigned int own = t.fits[i];
 
-        if (!host_picks_place(&t, i, of, &seen)) {
-            return 0;
+        if (own >> 8) {
+            t.fits[i] = own >> 8;
+            if (host_picks_each(&t)) {
+                return 1;
+            }
+            t.fits[i] = own;
         }
     }
-    return 1;
+    return 0;
 }
 
 static unsigned int host_material_fits_all(int id, int card, int race, int attribute, int level, int place)
@@ -233,11 +254,15 @@ void host_fusion_start(void)
     host_fusion.n = 0;
 }
 
-int host_fusion_material(int card, int race, int attribute, int level, int take)
+/* stands: the game lets it stand for a material that is named, and nothing takes that from it now */
+int host_fusion_material(int card, int race, int attribute, int level, int take, int stands)
 {
     /* wherever it is: the materials of a contact fusion say nothing about places, and the game looks in the hand and on the field */
     unsigned int m = host_material_fits_all(duel_w_089149E8, card, race, attribute, level, ~0);
 
+    if (stands) {
+        m |= host_card_substitutes(duel_w_089149E8) << 8;
+    }
     if (m == 0 || !host_picks_good(&host_fusion, m, 0)) {
         return 0;
     }
@@ -4161,7 +4186,7 @@ static int host_fuse_named(const HostRef *r, int take)
     int id = host_ref_card(r)->id, name = host_ref_name(r);
 
     return name == id || host_card_kind(duel_w_089149E8) != HOST_CARD_FUSION ? duel_088A6464(name, take)
-        : host_fusion_material(name, card_get_type(id), card_get_kind(id), card_get_level(id), take);
+        : host_fusion_material(name, card_get_type(id), card_get_kind(id), card_get_level(id), take, card_is_in_group_1872(id));
 }
 
 /* take: it is one of them from now on. */
