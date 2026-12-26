@@ -290,7 +290,17 @@ The game has lists of its own cards with a condition for each, and no card of a 
 - It does not know what is face-down or in your hand: a face-down monster counts as one of 1300.
 - It uses the same card at most 4 times in a turn and 24 effects in all, so that effects that bring each other back come to an end.
 
-It looks one effect ahead, so it does not see a combination of cards. How it Summons and attacks, and how it uses the cards of the game, is the game's own.
+**It tries its moves** (`include/host_think.h`). Before each move of its Main Phases the duel is copied, a move is made, the rest of the turn and the opponent's next turn
+are played by the game's own code, what came of it is judged, and the duel is put back. The best move is made: which monster is Summoned, in attack position or
+Set, which effect is used and on what. So a monster with low ATK is Summoned for its effect. This works for the cards of the game too, because their own code runs.
+
+- A trial does not know what the computer does not know: the decks are shuffled, the opponent does not answer, his hand and his face-down Spells and Traps are not
+  in his turn, and his face-down monsters are common ones. The card he draws comes from his real deck.
+- A move takes at most about 0.7 seconds, then the best one so far is made. Not in duels over the network.
+- The numbers of the judgement (`ht_w`) hardly matter: eleven other sets won the same within chance. Judging after the opponent's turn does: 316 of 400 duels
+  instead of 272 against the computer of before, with a deck of weak monsters with strong effects; 226 instead of 216 with an ordinary one, which can be chance.
+
+Its attacks and its answers in the opponent's turn are the game's own.
 `tests/game-duel/arena.c` plays whole duels between two computers with the same deck.
 
 ## Tests

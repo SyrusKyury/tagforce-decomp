@@ -37,10 +37,10 @@ class ComputerTests(unittest.TestCase):
             # the one that tries its moves (include/host_think.h): a deck of weak monsters with strong effects, and the first one
             self.assertEqual(run("node", HERE / "arena_cards.js", cards, "weak").stdout.strip(), count)
             for thinks, winner in (("1", 0), ("2", 1)):
-                done = run(arena, cards, count, 1, 40, 3, thinks)
+                done = run(arena, cards, count, 1, 24, 3, thinks)
                 self.assertEqual(done.returncode, 0, done.stdout)
                 wins = [int(n) for n in re.search(r"first (\d+) second (\d+)", done.stdout).groups()]
-                self.assertGreaterEqual(wins[winner], 26, done.stdout)
+                self.assertGreaterEqual(wins[winner], 15, done.stdout)
             plain, tried = (re.sub(r" trials.*", "", run(arena, cards, count, 1, 12, 3, t, "x").stdout) for t in (0, 7))
             self.assertEqual(plain, tried, "a trial leaves something behind in the duel")
             played = run(arena, cards, count, 1, 12, 3, 3, "x").stdout

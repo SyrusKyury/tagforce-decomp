@@ -193,6 +193,7 @@ int host_computer_agrees(void *act);                            /* 1 yes, 0 no, 
 extern int host_computer_thinks, host_think_dry, host_thinking, host_think_tries;  /* include/host_think.h */
 int host_computer_plans(unsigned int p);
 int host_think_zone(unsigned int mask);
+int host_think_hides(unsigned int p);                          /* a trial of the other player runs: player p does not answer */
 int host_think_card(void);
 extern int host_computer_votes;                                 /* bit p: the computer as player p weighs what the player's own cards do (host_computer.h) */
 int host_two_tributes(unsigned int p, int id, unsigned int q, int z);
@@ -370,6 +371,7 @@ int host_card_kind(int id);
 #define HOST_SUBSTITUTES 16        /* a Fusion Monster: the monsters of the game that stand for a named material can do it; not in host_card_limits */
 int host_card_substitutes(int id);  /* a bit for each material one can stand for */
 int host_card_limits(int id);
+int host_common_monster(void);     /* a Normal Monster of the game with about the numbers one usually has, 0 without one */
 /* How many of it a deck can have, 0 to 3: the list of forbidden and limited cards. */
 int host_card_copies(int id);
 /* 1 for a card that the player has to find, in a pack or by its password: the save says how many there are. */

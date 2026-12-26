@@ -10,7 +10,7 @@ int host_computer_thinks = 3;                                  /* bit p: the com
 int host_think_dry;                                            /* for a test: it tries, and then does nothing of it */
 int host_thinking;                                             /* a trial is running: nothing is shown, nobody answers for the opponent */
 int host_think_tries, host_think_left;                         /* how many trials were made; how many this turn still has */
-int ht_w[10] = { 900, 800, 500, 60, 1700, 70, 40, 20, 5, 60 };      /* a card in the hand, a Spell or Trap, a monster, % of its ATK, an attacker from the hand, % of a monster that can be beaten, % of a loss, % of LP over 2000 */
+int ht_w[10] = { 900, 800, 500, 60, 1700, 70, 40, 20, 3, 60 };      /* a card in the hand, a Spell or Trap, a monster, % of its ATK, an attacker from the hand, % of a monster that can be beaten, % of a loss, % of LP over 2000 */
 #define HT_TIME 700                                            /* milliseconds for a move: after that the best one so far is made */
 #define HT_TURN 160                                            /* trials in a turn */
 #define HT_STEPS 3000                                          /* a trial that takes longer is given up */
@@ -119,6 +119,9 @@ static void ht_answer(void)                                    /* the game asks 
     }
 }
 
+static int ht_for;                                             /* + 1: the player who thinks */
+int host_think_hides(unsigned int p) { return host_thinking && ht_for != (int)(p & 1) + 1; }
+
 static unsigned int ht_seed;
 static int ht_roll(int n)
 {
@@ -139,6 +142,13 @@ static void ht_forget(unsigned int p)                          /* what player p 
             k = ht_roll(i + 1);
             d->zone_d[i] = d->zone_d[k];
             d->zone_d[k] = c;
+        }
+    }
+    for (i = 0; i < 5; i++) {
+        DuelSlot *s = &duel.players[1 - (p & 1)].field[i];
+
+        if (s->card.id != 0 && s->faceup == 0 && !(s->flags >> 7 & 1) && host_common_monster() != 0) {     /* bit 7: it has been seen */
+            duel.list[CARD_UID(s->card)].id = s->card.id = host_common_monster();
         }
     }
     duel_089195C8 = ht_seed;
@@ -349,6 +359,7 @@ static int ht_try(unsigned int p, const HtMove *m, int eager, int plan)         
     int k, w;
 
     host_thinking = 1;
+    ht_for = (int)(p & 1) + 1;
     ht_eager = eager;
     ht_plan = plan;
     ht_asked = 0;
@@ -364,17 +375,24 @@ static int ht_try(unsigned int p, const HtMove *m, int eager, int plan)         
         }
         w = k == HT_STEPS ? -1500000 : ht_worth(p, 0, 0);
         if (ht_w[9] != 0 && k < HT_STEPS && duel_w_08917DC4 == 0) {            /* what he does with what can be seen of him, and the card he draws */
-            int held = duel.players[1 - (p & 1)].n_hand;
+            DuelPlayer *his = &duel.players[1 - (p & 1)];
+            int held = his->n_hand, set = 0, z;
 
             t = duel.turn;
-            duel.players[1 - (p & 1)].n_hand = 0;
+            his->n_hand = 0;
+            for (z = 5; z < 11; z++) {                 /* nor does his turn know them */
+                if (his->field[z].card.id != 0 && his->field[z].faceup == 0) {
+                    his->field[z].card.id = 0;
+                    set++;
+                }
+            }
             ht_eager = 0;
             for (k = 0; k < HT_STEPS && duel.turn == t; k++) {
                 if (duel_req_088D557C() == 0 && duel_0884D72C() != 0) {
                     break;
                 }
             }
-            w = (w * (100 - ht_w[9]) + ht_worth(p, 1, held) * ht_w[9]) / 100;
+            w = (w * (100 - ht_w[9]) + (ht_worth(p, 1, held) - ht_w[1] * set) * ht_w[9]) / 100;
         }
         if (duel_w_08917DC4 != 0) {
             const int *mine = duel.players[p & 1].unk20, *his = duel.players[1 - (p & 1)].unk20;
