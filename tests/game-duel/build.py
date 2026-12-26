@@ -38,6 +38,7 @@ def build(out, test="duel_test.c"):
         return None
     game = [*sorted((ROOT / "src/libduel_eng").glob("*.c")), *(ROOT / "src/BOOT" / n for n in ("card_db.c", "card_groups.c", "inv.c"))]
     jobs = [(s, ["-std=gnu89", "-DNON_MATCHING", f"-I{ROOT / 'include'}"]) for s in game]
+    jobs.append((HERE / "engine_end.c", ["-std=gnu99"]))        # after the engine's files: where their data ends, for the copies of host_think.h
     shim = f"-I{ROOT / 'tests/game-cards/shim'}"
     jobs.append((ROOT / "platform/pc/cards.c", ["-std=gnu99", shim, "-iquote", ROOT / "include"]))
     jobs.append((HERE / test, ["-std=gnu99", "-Wall", "-Werror=implicit-function-declaration", shim, f"-I{ROOT / 'platform/lab'}", "-iquote", ROOT / "include"]))

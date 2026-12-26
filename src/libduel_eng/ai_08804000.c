@@ -525,6 +525,9 @@ int duel_08805248(void)
         duel_ai_phase = 7;
     }
 #ifndef __MWERKS__
+    if (host_computer_plans(duel_turn_player)) { /* include/host_think.h */
+        return 0;
+    }
     if (host_computer_acts(duel_turn_player)) { /* the player's own cards: include/host_computer.h */
         return 0;
     }

@@ -490,6 +490,21 @@ static int hc_used_up(int id)
     return hc_used.n >= HC_USES || n >= 4;
 }
 
+/* The computer Summons card id in a way of its own (does), or could: two cards can give way to each other for ever, so it counts like a use. */
+int host_computer_comes(int id, int does)
+{
+    if (host_card_slot(id) < 0) {
+        return 1;
+    }
+    if (hc_used_up(id)) {
+        return 0;
+    }
+    if (does) {
+        hc_used.ids[hc_used.n++] = id;
+    }
+    return 1;
+}
+
 /* The best of all effects the computer can use by hand in its Main Phase is used. 1 when there was one. */
 int host_computer_acts(unsigned int p)
 {
@@ -598,6 +613,15 @@ static int hc_pick(unsigned int p)
 {
     int i, best = 0, most = 0;
 
+    if (ht_plan != 0 && hc_for != 0) {             /* a trial of another choice: include/host_think.h */
+        for (i = 0; i < host_offered; i++) {
+            if (ht_better(host_offer[i].zone > 10 ? host_ref_card(&host_offer[i])->id + 64 : host_offer[i].zone + host_offer[i].p * 16 + 1, i == 0)) {
+                best = i;
+            }
+        }
+        ht_asked++;
+        return best;
+    }
     for (i = 0; i < host_offered; i++) {
         int w = hc_for != 0 ? hc_on_card(hc_act, p, hc_for, &host_offer[i]) : host_offer[i].zone == 0xC ? card_get_atk(host_ref_card(&host_offer[i])->id)
               : host_offer[i].p == (p & 1) ? -hc_worth(p, &host_offer[i]) : hc_worth(p, &host_offer[i]);

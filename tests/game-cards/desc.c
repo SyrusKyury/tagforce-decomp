@@ -12,6 +12,10 @@ typedef struct DuelCardDesc {
 } DuelCardDesc;
 
 DuelCardDesc duel_desc_main[0x2FC], duel_desc_1[0x1C6], duel_desc_2[0xAF], duel_desc_3[0xD5];
+/* include/host_think.h: no copy of the duel here, so the computer does not try its moves; tests/game-duel/arena.c does */
+int host_duel_memory(int i, void **at, unsigned int *size) { return 0; }
+void *host_duel_copy(int i, unsigned int size) { return 0; }
+unsigned int host_duel_clock(void) { return 0; }
 Duel duel;                              /* read by include/host_effects.h */
 int duel_step, duel_w_08914908, duel_w_089149E8, duel_w_089149F0, duel_w_089149F4, duel_w_089149FC;            /* the same */
 unsigned int duel_w_089149F8;
@@ -27,6 +31,9 @@ DuelSummon duel_summon;
 __typeof__(duel_special) duel_special;
 int duel_targeting_off;
 DuelAct *duel_w_089147DC;
+int duel_w_089195EC, duel_w_08917DC4, duel_host_args[4];
+unsigned int duel_089195C8;
+void (*duel_host_cb)(void);
 unsigned int probe_seen;
 
 static int probe_cond(DuelAct *a, int b)

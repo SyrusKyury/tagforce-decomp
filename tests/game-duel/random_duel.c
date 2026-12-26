@@ -25,6 +25,10 @@ static int pick(int n) { seed = seed * 1103515245u + 12345u; return (seed >> 16)
 __attribute__((noinline)) static void stuck(void) { __asm__ volatile(""); }      /* for a breakpoint */
 extern unsigned int duel_turn;
 static int duel_turn_number(void) { return duel_turn; }
+/* include/host_think.h: no copy of the duel here, so the computer does not try its moves; tests/game-duel/arena.c does */
+int host_duel_memory(int i, void **at, unsigned int *size) { return 0; }
+void *host_duel_copy(int i, unsigned int size) { return 0; }
+unsigned int host_duel_clock(void) { return 0; }
 void start(int *stack)
 {
     char **arg = (char **)(stack + 1);
