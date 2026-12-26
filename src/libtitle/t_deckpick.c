@@ -7,6 +7,9 @@
 #include "libtitle.h"
 #ifndef __MWERKS__
 #include "host_pointer.h"
+#ifndef __MWERKS__
+#include "host_recipes.h" /* the recipes of the player, platform/pc/recipes.c */
+#endif
 int title_mouse(int screen, int *hover);
 #define TDK_SCREEN HOST_ZONE('t', 'd', 'k')
 #define TDK_NEXT_LIST 1000
@@ -122,7 +125,12 @@ void tdl_decks_build(int type)
     if (type == 1 || type == 0x29) {
         skip = 0;
         n = 0;
+#ifndef __MWERKS__
+        host_recipes_unlock();
+        for (i = 1; i < HOST_RECIPE_END; i++) {
+#else
         for (i = 1; i < 0x15F; i++) {
+#endif
             dn = deck_name_get(i);
             if (recipe_get_id(i) != 0) {
                 if (dn->set) {
@@ -174,6 +182,19 @@ void tdl_decks_build(int type)
                 e->nrecipe = n;
             }
         }
+#ifndef __MWERKS__
+        for (i = HOST_RECIPE_FIRST; i < HOST_RECIPE_END; i++) { /* the save has 6 places for a character: those that found none */
+            for (skip = 0; skip < n && e->recipe[skip].id != i; skip++)
+                ;
+            if (skip == n && host_recipe_of(i) == type && (deck_name_get(i)->set || host_recipe_open(i))) {
+                e->recipe[n].id = i;
+                e->recipe[n].ok = 1;
+                e->recipe[n].num = n + 1;
+                n++;
+                e->nrecipe = n;
+            }
+        }
+#endif
         t->u879 = n;
         t->u874 = e->nrecipe;
     }

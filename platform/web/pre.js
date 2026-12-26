@@ -111,6 +111,11 @@ Module.preRun.push(function () {
           bytes = new Uint8Array(await (await (await dir.getFileHandle('clips.bin')).getFile()).arrayBuffer());
           if (bytes.length) { FS.writeFile('/clips.bin', bytes, { canOwn: true }); ENV.TAGFORCE_CLIPS = '/clips.bin'; }
         } catch (e) { /* no cards installed */ }
+        try {     // the recipes of the characters (ui/lib/recipes.js), for platform/pc/recipes.c
+          bytes = new Uint8Array(await (await (await dir.getFileHandle('recipes.bin')).getFile()).arrayBuffer());
+          if (bytes.length) FS.writeFile('/recipes.bin', bytes);
+        } catch (e) { /* none */ }
+        ENV.TAGFORCE_RECIPES = '/recipes.bin';     // the menu can write it while the game runs
         removeRunDependency('cards');
       })();
     }
