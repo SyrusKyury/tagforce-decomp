@@ -320,7 +320,7 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
         return when == HOST_WHEN_OWN_SUMMON && verb == HOST_VERB_COMES && s[HOST_COMES_ALONE] <= 1;
     switch (verb) {                    /* they hold for a player: as long as the card is there, or in this turn */
     case HOST_VERB_DAMAGE_RULE:
-        return when != HOST_WHEN_EQUIPPED && s[12] >= HOST_DAMAGE_NONE && s[12] <= HOST_DAMAGE_REFLECT && s[13] <= HOST_BY_EFFECTS;
+        return when != HOST_WHEN_EQUIPPED && s[12] >= HOST_DAMAGE_NONE && s[12] <= HOST_DAMAGE_TURN && s[13] <= HOST_BY_GAIN;
     case HOST_VERB_MORE_SUMMONS:
         return when != HOST_WHEN_EQUIPPED && amount >= 1 && amount <= 5;
     case HOST_VERB_OPEN_HAND:
@@ -415,6 +415,10 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
         return when == HOST_WHEN_ACTIVATED && pick == HOST_PICK_CHOOSE && s[3] == 1 && (s[4] == HOST_ZONE_MONSTER || s[4] == HOST_ZONE_GRAVEYARD) && (s[60] & ~HOST_STEP_DEFENSE) == 0;
     case HOST_VERB_WEAR:
         return !passive && (pick == HOST_PICK_CHOOSE ? s[3] == 1 && s[4] != 0 : pick == HOST_PICK_CHOSEN || pick == HOST_PICK_CULPRIT || pick == HOST_PICK_OTHER || pick == HOST_PICK_RANDOM);
+    case HOST_VERB_AGAIN:
+        return when == HOST_WHEN_ACTIVATED || (when >= HOST_WHEN_THEY_ATTACK && when <= HOST_WHEN_THEY_ACTIVATE) || when == HOST_WHEN_THEY_TRY || when >= HOST_WHEN_OTHER_DESTROYED;
+    case HOST_VERB_THROW:
+        return !passive;
     case HOST_VERB_COPY:
         return !passive && (pick == HOST_PICK_CHOOSE || pick == HOST_PICK_RANDOM ? s[3] == 1 && s[4] != 0 : pick == HOST_PICK_CHOSEN);
     case HOST_VERB_LAY:

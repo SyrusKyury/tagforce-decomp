@@ -312,6 +312,7 @@ void host_left(unsigned int p, int z, int uid, int to, int cause, unsigned int f
     host_uncall(uid);
     host_blocks_leave(uid);
     host_uncopy(uid);
+    host_thrown[uid & (HOST_UIDS - 1)] = 0;
     host_gemini_leaves(uid);
     *c = host_now;
     if (combat && destroyed) {
