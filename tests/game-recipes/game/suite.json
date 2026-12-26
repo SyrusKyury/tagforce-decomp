@@ -5,6 +5,10 @@
   "tests": ["test_recipes.c", "lists.c", "viewer.c"],
   "quiet": ["heap_create", "sceKernelAllocateFpl", "sceKernelCreateFpl", "sysflag_test", "qsort", "wtext_strip_tags", "st_chr_costume", "st_costume_face", "wcscpy_quiet", "rvres_init", "rv_build_list", "snd_cmd_fefb", "bgm_fade", "font_set_*", "extdata_open", "deck_validate*"],
   "mutants": [
+    {"name": "Chazz still refuses", "file": "src/libstory/s_chr.c", "replace": "s->x38 = 31000;", "with": ";"},
+    {"name": "Chazz becomes a friend", "file": "src/libstory/s_chr.c", "replace": "if (d > 0 && host_chazz_refuses(i))", "with": "if (0)"},
+    {"name": "Chazz duels in the hours without duels", "file": "src/libstory/s_chr.c", "replace": "if (s->x38 == 20 && host", "with": "if (host"},
+    {"name": "every character with that look", "file": "src/libstory/s_chr.c", "replace": "i == CHAZZ && ", "with": ""},
     {"name": "the first of two recipes", "file": "platform/pc/recipes.c", "replace": "    for (i = count - 1; i >= 0; i--)\n        if (recipes[i].type", "with": "    for (i = 0; i < count; i++)\n        if (recipes[i].type"},
     {"name": "in every part", "file": "platform/pc/recipes.c", "replace": "(recipes[i].parts >> (part - 1) & 1)", "with": "1"},
     {"name": "the last day is not one of them", "file": "platform/pc/recipes.c", "replace": "date <= recipes[i].to", "with": "date < recipes[i].to"},
