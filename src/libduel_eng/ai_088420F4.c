@@ -256,8 +256,9 @@ int duel_088420F4(void)
                 duel_w_08919608++;
                 return 0;
             }
-            if (SLOT_ACTIVE(&duel.players[q & 1].field[z]) && host_card_effect(id, HOST_MOMENT_STANDBY) != 0 &&
-                duel_0884F30C((q << 31 & 0x80000000) | 0xA200000 | (z << 16 & 0x1F0000) | id, CARD_UID(duel.players[q & 1].field[z].card), 0) != 0) {
+            if ((host_given_phase(q, z) |
+                 (SLOT_ACTIVE(&duel.players[q & 1].field[z]) && host_card_effect(id, HOST_MOMENT_STANDBY) != 0 &&
+                  duel_0884F30C((q << 31 & 0x80000000) | 0xA200000 | (z << 16 & 0x1F0000) | id, CARD_UID(duel.players[q & 1].field[z].card), 0) != 0)) != 0) {
                 duel_w_08919608++;
                 return 0;
             }

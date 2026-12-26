@@ -269,7 +269,7 @@ int duel_0884FBB0(DuelAct *a)
         return 0;
     }
 #ifndef __MWERKS__
-    if (host_stays_on(a->player, a->zone, a->uid)) { /* the player's own cards: a Trap that is on a monster */
+    if (a->zone < 5 || host_stays_on(a->player, a->zone, a->uid)) { /* the player's own cards: an effect a Spell has given to a monster; a Trap that is on a monster */
         return 0;
     }
 #endif

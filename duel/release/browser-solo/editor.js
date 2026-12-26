@@ -405,7 +405,9 @@ const TFEditor = (() => {
     ["Something is done to it", "destroyed destroyed_battle destroyed_effect set_destroyed would_be_destroyed targeted negated control_changed position_changed"], ["In battle", "attacks attacked battles battled another_battles on_battle battle_damage destroys equipped_attacks equipped_battled equipped_battle_damage equipped_destroys"],
     ["Other cards", "on_attack on_summon on_summon_try on_activation on_destroyed on_sent_to_graveyard on_banished on_returned_to_hand any_summon spell another_destroyed another_sent_to_graveyard another_banished another_returned_to_hand another_returned_to_deck another_attacks another_position_changed other_destroyed"],
     ["Players and phases", "on_draw on_gain_lp on_damage player_draws player_gains_lp player_damaged draw_phase standby battle_end end_phase chain_over"]].map(([name, keys]) => [name, keys.split(" ")]);
-  const TIMINGS_OF = (c) => { const all = TFWriter.timings(c); return TIMING_GROUPS.flatMap(([name, keys]) => keys.map((k) => all.find((t) => t.key === k)).filter(Boolean).map((t) => [t.key, t.label, name])); };
+  const GIVEN_TIMINGS = () => TIMINGS_IN(TFWriter.givenTimings());
+  const TIMINGS_OF = (c) => TIMINGS_IN(TFWriter.timings(c));
+  const TIMINGS_IN = (all) => { return TIMING_GROUPS.flatMap(([name, keys]) => keys.map((k) => all.find((t) => t.key === k)).filter(Boolean).map((t) => [t.key, t.label, name])); };
 
   // ---- one effect: when, a condition, a cost and up to five actions, with the same card filter everywhere (TFWriter.normalizeProgram)
   const counterKinds = (any) => [...(any ? [["any", "Any counter"]] : []), ...Object.entries(TFWriter.COUNTERS).map(([k, w]) => [k === "spell" ? "" : k, w])];
@@ -865,7 +867,14 @@ const TFEditor = (() => {
     return out;
   }
 
+  /* An effect that is for other monsters has the choices of a monster. */
   function recipeForm(s, recipe) {
+    const own = card;
+    if (!recipe.given) { return ownForm(s, recipe); }
+    card = TFWriter.GIVEN_CARD;
+    try { return ownForm(s, recipe, own); } finally { card = own; }
+  }
+  function ownForm(s, recipe, own = card) {
     const program = TFWriter.upgrade(card, recipe);
     s.open = s.open || new Set();                       // what is open
     s.shown = s.shown || new Set();                     // fields that were added and have no value yet
@@ -886,7 +895,7 @@ const TFEditor = (() => {
     const equipping = (timing) => (card.type === "spell" && card.subtype === "equip" && (timing === "activate") !== (program.do[0].verb === "attach")
       ? { do: timing === "activate" ? [{ verb: "attach", side: "both", from: ["monster"] }] : program.do.length > 1 ? program.do.slice(1) : [{}] } : {});
     const out = [], passive = program.timing === "always" || program.timing === "equipped";
-    const when_ = control(s, "When", "timing", TIMINGS_OF(card), program.timing, (timing) => put({ timing, ...equipping(timing) })), turns = TFWriter.TURNS[program.timing], whens = make("div", { className: "line" }, when_);
+    const when_ = control(s, "When", "timing", program.given ? GIVEN_TIMINGS() : TIMINGS_OF(card), program.timing, (timing) => put({ timing, ...equipping(timing) })), turns = TFWriter.TURNS[program.timing], whens = make("div", { className: "line" }, when_);
     if (program.timing === "would_be_destroyed" || program.timing === "other_destroyed") { whens.append(control(s, "How", "by", [["", "In battle or by an effect"], ...Object.entries(TFWriter.INSTEAD_BY)], program.by, (by) => put({ by }))); }
     if (turns) { whens.append(control(s, "Whose", "turn", [["", turns[0]], ["opponent", turns[1]], ["both", turns[2]]], program.turn, (turn) => put({ turn }))); }
     if (TFWriter.DOES.includes(program.timing)) { whens.append(control(s, "Who does it", "turn", Object.entries(TFWriter.DOERS), program.turn, (turn) => put({ turn }))); }
@@ -898,6 +907,8 @@ const TFEditor = (() => {
     if (places.length) { whens.append(control(s, "Where this card waits for it", "waits", [["", "On the field"], ...places.map((k) => [k, k === "hand" ? "In the hand" : "In the Graveyard"])], program.waits, (waits) => put({ waits }))); }
     const comes = program.timing === "own_summon";
     if (!comes) { out.push(whens); }
+    if (!own.token) { out.push(tick("For the monsters this card gives it to, not for this card", "given", Boolean(program.given), (given) => put({ given, do: given ? [{}] : program.do }))); }
+    if (program.given) { out.push(make("p", { className: "muted", textContent: "Another effect of this card has to give it: Give monsters the effects below that are for them. Here This card is the monster that has the effect." })); }
     const about_ = TFWriter.WHICH[program.timing], cause = TFWriter.causeOf(program.timing);
     if (about_ !== undefined) { out.push(filterBox(s, "which", about_ ? "Which monster" : "Which card", program.which, about_, (which) => put({ which }), ["self"])); }
     if (aims.length && !attack) { out.push(ticks("Only when it does one of these things. None: whatever it does", "does", Object.entries(TFWriter.EFFECTS).map(([k, w]) => [k, w[0]]), program.does || [], (does) => put({ does }))); }

@@ -996,6 +996,16 @@ static void host_block(DuelAct *a, unsigned int q, const unsigned char *s, int n
 static int host_same_column(const HostRef *r, const HostRef *of);
 static void host_blocks_leave(int uid);
 static void host_uncopy(int uid);
+static void host_given_start(void);
+static void host_give(int uid, int id, int until);
+static void host_ungive(int uid);
+static int host_giver(int uid, int n);
+static int host_is_given(DuelAct *a, int moment);
+static int host_slot_acts(const DuelSlot *s);
+static const unsigned char *host_slot_program(unsigned int q, int i, int e, int *id);
+static int host_post_given(unsigned int p, int z, int kind, int when, unsigned int ev);
+#define HOST_GIVEN_EACH 2              /* cards one monster can have effects of; the last ones: include/host_given.h */
+#define HOST_SLOT_EFFECTS (HOST_EFFECTS * (1 + HOST_GIVEN_EACH))
 static unsigned char host_thrown[512];                        /* HOST_UIDS cards of the field: the last throw + 1 */
 static void host_copies_start(void);
 static void host_copy(int uid, int id, int until);
@@ -1525,7 +1535,7 @@ static int host_verb_can(DuelAct *a, unsigned int p, int verb, const HostRef *r)
     case HOST_VERB_MOVE:
         return r->zone <= 4 ? duel_first_free_zone(r->p) >= 0 : r->zone < 10 && duel_pick_st_zone(r->p) >= 0;
     case HOST_VERB_LEVEL:
-    case HOST_VERB_NAME: case HOST_VERB_ATTRIBUTE:
+    case HOST_VERB_NAME: case HOST_VERB_ATTRIBUTE: case HOST_VERB_GIVE:
     case HOST_VERB_RACE:
     case HOST_VERB_RULE:
     case HOST_VERB_ATK:
@@ -1722,6 +1732,14 @@ static int host_effect_moment(DuelAct *a)
     return a->kind;
 }
 
+/* The same to look the program up. */
+static int host_act_moment(DuelAct *a)
+{
+    int moment = host_effect_moment(a);
+
+    return a->b3_4 == 1 && host_is_given(a, moment) ? moment | HOST_MOMENT_GIVEN : moment;
+}
+
 /* the player the effect belongs to */
 static unsigned int host_effect_owner(DuelAct *a)
 {
@@ -1767,7 +1785,7 @@ static DuelAct *host_link;             /* the link before this one, while host_e
 /* The effect the action stands for; n: which of those for its moment. */
 static const unsigned char *host_program_n(DuelAct *a, int *n)
 {
-    int moment = host_effect_moment(a);
+    int moment = host_act_moment(a);
     const unsigned char *g;
     DuelAct *link = host_link != 0 ? host_link : a > duel_chain.acts && a < duel_chain.acts + 16 ? a - 1 : 0;       /* in the chain it is the one before */
     int i;
@@ -1806,7 +1824,7 @@ void host_clip_activated(void *act)
         return;
     }
     g = host_program_of(a);
-    for (i = 0; i < HOST_EFFECTS && (g == 0 || host_card_program_at(a->id, i) != g); i++) {
+    for (i = 0; i < HOST_EFFECTS && (g == 0 || (host_card_program_at(a->id, i) != g && host_card_given_at(a->id, i) != g)); i++) {
     }
     duel_host_call(HOST_CALL_ACTIVATED, host_effect_owner(a), a->id, i);      /* HOST_EFFECTS: one borrowed from a card of the game, or none */
 }
@@ -2937,7 +2955,7 @@ static int host_effect_index(DuelAct *a, const unsigned char *g)
 {
     int i;
 
-    for (i = 0; i < HOST_EFFECTS - 1 && host_card_program_at(a->id, i) != g; i++) {
+    for (i = 0; i < HOST_EFFECTS - 1 && host_card_program_at(a->id, i) != g && host_card_given_at(a->id, i) != g; i++) {
     }
     return i;
 }
@@ -3141,7 +3159,7 @@ static void host_effect_next(DuelAct *a, int n)
 {
     int i, k;
 
-    if (a->b3_4 == 0 || host_by_hand(a) || host_card_program_nth(a->id, host_effect_moment(a), 1) == 0) {
+    if (a->b3_4 == 0 || host_by_hand(a) || host_card_program_nth(a->id, host_act_moment(a), 1) == 0) {
         return;
     }
     i = host_again_place(a);
@@ -3353,6 +3371,9 @@ static void host_apply_field(DuelAct *a, unsigned int p, const unsigned char *s,
             }
             break;
         }
+        case HOST_VERB_GIVE:
+            host_give(refs[i].uid, a->id, s[7] & 1 ? 0 : (int)duel.turn + s[HOST_STEP_TURNS]);
+            break;
         case HOST_VERB_WAKE:
             host_wake(a, p, s, &refs[i]);
             break;
@@ -4412,6 +4433,7 @@ static int host_fuse_do(DuelAct *a, unsigned int p, const unsigned char *s)
 #include "host_gemini.h"
 #include "host_zones.h"
 #include "host_copies.h"
+#include "host_given.h"
 
 /* ---- what an effect leaves for later: an action with its cards, done in a phase without a chain */
 #define HOST_LATER_MAX 24
@@ -5016,7 +5038,7 @@ static int host_step_taking(void)
 static int host_choice_ready(DuelAct *a, DuelAct *b, const unsigned char *g, int i, unsigned short **text)
 {
     if (g == 0) {
-        g = host_card_program_nth(a->id, host_effect_moment(a), i);
+        g = host_card_program_nth(a->id, host_act_moment(a), i);
         *text = g != 0 ? host_program_text(g + 56) : 0;
         return g != 0 && host_effect_ready(a, b, g, i);
     }
@@ -5517,7 +5539,7 @@ static int host_effect_use(DuelAct *a, int b)
         }
         if (HOST_CHOSEN_EFFECT(a) < 0) {
             if (a->b3_4 == 0 || host_by_hand(a)) {
-                if (host_card_program_nth(a->id, host_effect_moment(a), 0) == 0) {
+                if (host_card_program_nth(a->id, host_act_moment(a), 0) == 0) {
                     return 1;
                 }
                 if (host_choose(a, (DuelAct *)b, 0) == 0) {
@@ -5576,6 +5598,7 @@ static void host_post(unsigned int p, int z, int kind, int when, unsigned int ev
     if (s->card.id != 0 && SLOT_ACTIVE(s) && host_card_when(field_get_card(p, z), moment, when)) {
         duel_0884F30C((p & 1) << 31 | (unsigned int)kind << 25 | 1 << 21 | z << 16 | field_get_card(p, z), CARD_UID(s->card), ev);
     }
+    host_post_given(p, z, kind, when, ev);
 }
 
 /* The Equip Spells on monster p,z: it does what they wait for. A Union on it only has what holds. */
@@ -5710,7 +5733,7 @@ static int host_change_held(unsigned int p, int z, int verb, int value)
     inside = 1;
     while ((s = host_held(p, z, verb, &at)) != 0) {
         if (verb != HOST_VERB_LEVEL && s[61] == HOST_IS_DECLARED) {
-            int place = (at - 1) / (HOST_PROGRAM_STEPS * HOST_EFFECTS);
+            int place = (at - 1) / (HOST_PROGRAM_STEPS * HOST_SLOT_EFFECTS);
             int v = host_declared_value(CARD_UID(duel.players[place / 11].field[place % 11].card), verb == HOST_VERB_RACE ? HOST_DECLARE_RACE : HOST_DECLARE_ATTRIBUTE);
 
             value = v != 0 ? v : value;
@@ -5968,9 +5991,8 @@ static void host_stats_add(unsigned int p, int z, unsigned int q, int i, int whe
     DuelCard *source = &duel.players[q & 1].field[i].card;
     DuelAct a = { 0 };
     HostRef r;
-    int e, k;
+    int e, k, from;
 
-    a.id = field_get_card(q, i);
     a.player = q;
     a.zone = i;
     a.uid = CARD_UID(*source);
@@ -5978,8 +6000,10 @@ static void host_stats_add(unsigned int p, int z, unsigned int q, int i, int whe
     r.zone = z;
     r.i = 0;
     r.uid = CARD_UID(duel.players[p & 1].field[z].card);
-    for (e = 0; e < HOST_EFFECTS; e++) {
-        const unsigned char *g = host_card_program_at(a.id, e);
+    for (e = 0; e < HOST_SLOT_EFFECTS; e++) {
+        const unsigned char *g = host_slot_program(q, i, e, &from);
+
+        a.id = from;
 
         for (k = 0; g != 0 && g[0] == when && k < g[2]; k++) {
             const unsigned char *s = HOST_STEP(g, k);
@@ -6040,14 +6064,14 @@ static int host_gives(unsigned int p, int z, unsigned int q, int i, int when, in
 {
     DuelCard *source = &duel.players[q & 1].field[i].card;
     HostRef r;
-    int e, k;
+    int e, k, from;
 
     r.p = p;
     r.zone = z;
     r.i = 0;
     r.uid = CARD_UID(duel.players[p & 1].field[z].card);
-    for (e = 0; e < HOST_EFFECTS; e++) {
-        const unsigned char *g = host_card_program_at(field_get_card(q, i), e);
+    for (e = 0; e < HOST_SLOT_EFFECTS; e++) {
+        const unsigned char *g = host_slot_program(q, i, e, &from);
 
         for (k = 0; g != 0 && g[0] == when && k < g[2]; k++) {
             const unsigned char *s = HOST_STEP(g, k);
@@ -6089,18 +6113,19 @@ static const unsigned char *host_held(unsigned int p, int z, int verb, int *at)
     r.zone = z;
     r.i = 0;
     r.uid = CARD_UID(s->card);
-    while (*at < 22 * HOST_EFFECTS * HOST_PROGRAM_STEPS) {
-        int n = (*at)++, k = n % HOST_PROGRAM_STEPS, e = n / HOST_PROGRAM_STEPS % HOST_EFFECTS, place = n / (HOST_PROGRAM_STEPS * HOST_EFFECTS);
+    while (*at < 22 * HOST_SLOT_EFFECTS * HOST_PROGRAM_STEPS) {
+        int n = (*at)++, k = n % HOST_PROGRAM_STEPS, e = n / HOST_PROGRAM_STEPS % HOST_SLOT_EFFECTS, place = n / (HOST_PROGRAM_STEPS * HOST_SLOT_EFFECTS);
         unsigned int q = place / 11;
         int i = place % 11;
         DuelSlot *from = &duel.players[q].field[i];
+        int giver;
         const unsigned char *g, *t;
 
-        if (from->card.id == 0 || host_card_slot(from->card.id) < 0 || !SLOT_ACTIVE(from)) {
-            *at = (place + 1) * HOST_PROGRAM_STEPS * HOST_EFFECTS;
+        if (!host_slot_acts(from) || !SLOT_ACTIVE(from)) {
+            *at = (place + 1) * HOST_PROGRAM_STEPS * HOST_SLOT_EFFECTS;
             continue;
         }
-        g = host_card_program_at(field_get_card(q, i), e);
+        g = host_slot_program(q, i, e, &giver);
         if (g == 0 || (g[0] != HOST_WHEN_ALWAYS && g[0] != HOST_WHEN_EQUIPPED) || k >= g[2]) {
             continue;
         }
@@ -6321,17 +6346,18 @@ static int host_instead_any(unsigned int p, int z, int battle, int now)
 /* The next action of the face-up cards of both players that holds for player q, or 0. at: where to go on, 0 first; *from: player * 16 + zone. */
 static const unsigned char *host_player_rule(unsigned int q, int verb, int *at, int *from)
 {
-    while (*at < 22 * HOST_EFFECTS * HOST_PROGRAM_STEPS) {
-        int i = (*at)++, k = i % HOST_PROGRAM_STEPS, e = i / HOST_PROGRAM_STEPS % HOST_EFFECTS, z = i / (HOST_PROGRAM_STEPS * HOST_EFFECTS);
+    while (*at < 22 * HOST_SLOT_EFFECTS * HOST_PROGRAM_STEPS) {
+        int i = (*at)++, k = i % HOST_PROGRAM_STEPS, e = i / HOST_PROGRAM_STEPS % HOST_SLOT_EFFECTS, z = i / (HOST_PROGRAM_STEPS * HOST_SLOT_EFFECTS);
         unsigned int p = z / 11;
         DuelSlot *slot = &duel.players[p].field[z % 11];
+        int giver;
         const unsigned char *g, *s;
 
-        if (slot->card.id == 0 || host_card_slot(slot->card.id) < 0 || !SLOT_ACTIVE(slot)) {
-            *at = (z + 1) * HOST_PROGRAM_STEPS * HOST_EFFECTS;
+        if (!host_slot_acts(slot) || !SLOT_ACTIVE(slot)) {
+            *at = (z + 1) * HOST_PROGRAM_STEPS * HOST_SLOT_EFFECTS;
             continue;
         }
-        g = host_card_program_at(field_get_card(p, z % 11), e);
+        g = host_slot_program(p, z % 11, e, &giver);
         if (g == 0 || g[0] != HOST_WHEN_ALWAYS || k >= g[2]) {
             continue;
         }
