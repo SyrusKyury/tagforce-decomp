@@ -6987,6 +6987,7 @@ static void copies(void)
     check("the ATK of the other effect, not of its own", attack_of(0, 2), 1100);
     check("the rule", host_slot_rule(0, 2, HOST_RULE_DIRECT_ATTACK) != 0, 1);
     check("the prohibition", host_forbidden(1, HOST_FORBID_TRAPS), 1);
+    check("the rule of the whole card", host_slot_rule(0, 2, HOST_RULE_PIERCING), 1);
     next_turn();
     check("it stays", does(2), CP_HOLDS);
     duel.players[0].field[2].faceup = 0;

@@ -6106,7 +6106,7 @@ static const unsigned char *host_held(unsigned int p, int z, int verb, int *at)
 
 int host_equip_controls(unsigned int q, int i)
 {
-    int id = field_get_card(q, i), e, k;
+    int id = duel.players[q & 1].field[i].card.id, e, k;
 
     for (e = 0; host_card_kind(id) == HOST_CARD_SPELL && e < HOST_EFFECTS; e++) {
         const unsigned char *g = host_card_program_at(id, e);
