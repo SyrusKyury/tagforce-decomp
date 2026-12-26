@@ -383,7 +383,8 @@
     control: { label: "Take control", from: ["monster"], monsters: true, theirs: true },
     negate: { label: "Negate that activation", timings: ["on_activation", "quick_activation", "from_hand_activation"] },
     fusion: { label: "Fusion Summon 1 monster" },
-    ritual: { label: "Ritual Summon 1 monster", timings: ["ritual"], spell: true },
+    ritual: { label: "Ritual Summon 1 monster" },
+    ritual_material: { label: "Is worth more for a Ritual Summon", from: ["monster"], monsters: true, timings: ["always"], monster: true },
     rule: { label: "Has rules", temporary: "Give rules until the end of the turn", from: ["monster"], monsters: true, rules: true },
     disable: { label: "Negate the effects of cards", from: ON_FIELD },
     level: { label: "Change the Level", from: ["monster"], monsters: true, amount: { label: "Levels (negative to lower)", low: -12, high: 12, step: 1, start: 1 } },
@@ -424,13 +425,14 @@
     nothing: { label: "Nothing else: only the cost" }
   };
   /* Where a Fusion Summon takes its materials, and what becomes of them; without a word the first two, and to the Graveyard. */
-  var FUSION_FROM = ["monster", "hand"], FUSION_ZONES = ["monster", "hand", "deck", "graveyard"];
+  var FUSION_FROM = ["monster", "hand"], FUSION_ZONES = ["monster", "hand", "deck", "graveyard", "banished"], RITE_ZONES = ["hand", "deck", "graveyard", "banished"];
+  var RITUAL_MATERIALS = { whole: "It is enough alone", graveyard: "It can be banished from the Graveyard for it" };
   var FUSED = { "": "Go to the Graveyard", banish: "Are banished", deck: "Are shuffled into the Deck" };
-  var CONTINUOUS_VERBS = ["atk", "def", "rule", "immune", "damage_rule", "more_summons", "hand_limit", "open_hand", "draw_more", "banish_instead", "disable", "level", "attribute", "race", "forbid", "control", "battle_damage", "attack_cost", "perish", "tributes", "two_tributes", "summon_if"];
+  var CONTINUOUS_VERBS = ["atk", "def", "rule", "immune", "damage_rule", "more_summons", "hand_limit", "open_hand", "draw_more", "banish_instead", "disable", "level", "attribute", "race", "forbid", "control", "battle_damage", "attack_cost", "perish", "tributes", "two_tributes", "ritual_material", "summon_if"];
   /* The actions in the order an editor shows them. */
   /* The actions that take cards from a zone to another, by where they go: for an author they are one action. */
   var MOVES = { to_hand: "The hand", to_deck: "The Deck", send: "The Graveyard", banish: "The banished cards", summon: "The Monster Zone (Special Summon)", place: "The Spell and Trap Zone", move: "Another zone of the same field" };
-  var VERB_GROUPS = [["Cards", ["to_hand", "to_deck", "send", "banish", "place", "move", "discard", "destroy", "perish", "choose", "equip", "banish_instead"]], ["Summon", ["summon", "token", "become_monster", "fusion", "ritual", "tributes", "two_tributes", "summon_if", "more_summons"]],
+  var VERB_GROUPS = [["Cards", ["to_hand", "to_deck", "send", "banish", "place", "move", "discard", "destroy", "perish", "choose", "equip", "banish_instead"]], ["Summon", ["summon", "token", "become_monster", "fusion", "ritual", "ritual_material", "tributes", "two_tributes", "summon_if", "more_summons"]],
     ["Monsters", ["atk", "def", "swap_stats", "attack_again", "battle_damage", "attack_cost", "level", "attribute", "race", "rule", "immune", "union", "attach", "position", "face_down", "face_up", "control", "swap", "counter"]],
     ["Life points", ["damage", "gain_lp", "pay", "life", "damage_rule"]], ["Deck and hand", ["draw", "mill", "draw_more", "hand_limit", "reveal", "excavate", "declare", "look_hand", "open_hand", "look_deck", "order"]],
     ["Stop something", ["negate", "negate_summon", "negate_attack", "retarget", "attack_player", "disable", "end_battle", "forbid"]], ["The duel", ["win", "nothing"]]];
@@ -643,7 +645,7 @@
   function canTarget(step) {
     return step.pick === "choose" && !step.by && step.verb !== "move" && step.verb !== "discard" && step.verb !== "reveal" && step.from.every(function (z) { return ON_FIELD.indexOf(z) >= 0; });
   }
-  function choosesCards(step) { return step.verb === "fusion" || step.verb === "excavate" || ["choose", "all", "random"].indexOf(step.pick) >= 0; }
+  function choosesCards(step) { return step.verb === "fusion" || step.verb === "ritual" || step.verb === "excavate" || ["choose", "all", "random"].indexOf(step.pick) >= 0; }
   function picksFor(card, timing, verb, before) {
     var v = VERBS[verb], passive = timing === "always" || timing === "equipped", monster = !card || card.type === "monster";
     if (!v.from && v.who) { return []; }
@@ -1019,6 +1021,12 @@
       if (verb === "tributes" && s.no_set) { out.no_set = true; }
       if (verb === "tributes" && out.filter) { NOT_OF_A_NAME.forEach(function (k) { delete out.filter[k]; }); }
     }
+    if (verb === "ritual_material") {
+      var rites = normalizeFilter(s.fits, "monster", ["self"]);
+      NOT_OF_A_NAME.concat("monster").forEach(function (k) { delete rites[k]; });
+      if (Object.keys(rites).length) { out.fits = rites; }
+      out.way = RITUAL_MATERIALS[s.way] ? s.way : "whole";
+    }
     if (verb === "summon_if") { out.summons = SUMMON_FORBIDS.filter(function (k) { return !Array.isArray(s.summons) || !s.summons.length || s.summons.indexOf(k) >= 0; }); if (!out.summons.length) { out.summons = SUMMON_FORBIDS.slice(); } }
     if (verb === "more_summons") {
       var more = normalizeFilter(s.filter, "monster", ["self"]);
@@ -1027,12 +1035,22 @@
     }
     if (verb === "place" && s.face_up) { out.face_up = true; }
     if (verb === "summon" && s.ignore) { out.ignore = true; }
-    if (verb === "fusion") {
+    if (verb === "fusion" || verb === "ritual") {
       var among = some(s.from, FUSION_ZONES), which = normalizeFilter(s.filter, "monster", likesOf(timing, at));
       NOT_OF_A_NAME.concat("monster").forEach(function (k) { delete which[k]; });
       if (among.length && among.join() !== FUSION_FROM.join()) { out.from = among; }
       if (s.consume && FUSED[s.consume]) { out.consume = s.consume; }
       if (Object.keys(which).length) { out.filter = which; }
+      var wants = normalizeFilter(s.fits, "monster", likesOf(timing, at));
+      if (Object.keys(wants).some(function (k) { return k !== "card"; })) { out.fits = wants; }
+      if (s.both) { out.both = true; }
+      if (s.itself && (!card || card.type === "monster")) { out.itself = true; }
+      if (verb === "ritual") {
+        var where = some(s.where, RITE_ZONES);
+        if (where.length && where.join() !== "hand") { out.where = where; }
+        if (s.exact) { out.exact = true; }
+        if (timing !== "ritual" || out.from || out.consume || out.filter || out.fits || out.both || out.where || out.exact) { out.from = among.length ? among : FUSION_FROM.slice(); }        // without all of them it is the game's own
+      }
     }
     if (verb === "to_deck" && !PLACES[s.place] && out.from && out.from.indexOf("deck") >= 0) { out.place = "top"; }
     if (verb === "to_deck" && PLACES[s.place] && (s.place !== "shuffle" || out.place)) { out.place = s.place; }
@@ -1109,7 +1127,7 @@
     if (out.timing === "own_summon") { out.do = [out.do[0]]; delete out.one_of; delete out.optional; r = Object.assign({}, r, { chance: undefined }); }
     // these replace everything else the effect does
     for (k = 0; k < out.do.length; k++) {
-      if (["ritual", "nothing", "union"].indexOf(out.do[k].verb) >= 0) { out.do = [out.do[k]]; delete out.one_of; delete out.do[0].if_did; delete out.do[0].only; }
+      if (["nothing", "union"].indexOf(out.do[k].verb) >= 0 || out.timing === "ritual") { out.do = [out.do[k]]; delete out.one_of; delete out.do[0].if_did; delete out.do[0].only; }
     }
     if (!passive) {
       if (attach) { r = Object.assign({}, r, { chance: undefined }); }
@@ -1312,10 +1330,18 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
     if (step.verb === "fusion") {
       return "Fusion Summon 1 " + (step.filter ? filterWords(step.filter, false, "monster").replace(/\bMonster\b/, "Fusion Monster") : "Fusion Monster") + " from your Extra Deck"
         + (step.from || step.consume ? ", using monsters of " + placeWords("self", step.from || FUSION_FROM) + (step.consume === "banish" ? ", which are banished" : step.consume ? ", which are shuffled into the Deck"
-          : step.from.indexOf("graveyard") >= 0 ? " (those of the Graveyard are banished)" : "") : "");
+          : step.from.indexOf("graveyard") >= 0 ? " (those of the Graveyard are banished)" : "") : "") + materialWords(step);
     }
     if (step.verb === "attack_player") { return "the attack becomes a direct attack"; }
-    if (step.verb === "ritual") { return "Ritual Summon 1 Ritual Monster from your hand"; }
+    if (step.verb === "ritual") {
+      return "Ritual Summon 1 " + (step.filter ? filterWords(step.filter, false, "monster").replace(/\bMonster\b/, "Ritual Monster") : "Ritual Monster") + " from " + placeWords("self", step.where || ["hand"])
+        + (step.from ? (step.consume || step.from.some(function (z) { return FUSION_FROM.indexOf(z) < 0; }) ? ", using" : ", by Tributing") + " monsters of " + placeWords("self", step.from) + " whose Levels " + (step.exact ? "equal its Level exactly" : "equal or exceed its Level")
+          + (step.consume === "banish" ? ", which are banished" : step.consume ? ", which are shuffled into the Deck" : step.from.indexOf("graveyard") >= 0 ? " (those of the Graveyard are banished)" : "") : "") + materialWords(step);
+    }
+    if (step.verb === "ritual_material") {
+      var rite = "the Ritual Summon of " + (step.fits ? filterWords(step.fits, true, "monster") : "any monster");
+      return step.way === "graveyard" ? "this card can be banished from the Graveyard as a material for " + rite : "this card can be the whole requirement for " + rite;
+    }
     if (step.verb === "summon_if") { return "this card can be " + (step.summons.length > 1 ? "" : step.summons[0] === "special_summon" ? "Special " : "Normal ") + "Summoned only then"; }
     if (step.verb === "two_tributes") { return "this card counts as 2 Tributes for the Tribute Summon of " + (step.fits ? filterWords(step.fits, true, "monster") : "any monster"); }
     if (step.verb === "tributes") {
@@ -1445,14 +1471,18 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
       send_self: "send this card to the Graveyard", banish_self: "banish this card", self_to_hand: "return this card to the hand",
       counters: "remove " + n + " " + counterWord(c.counter, c.n) + " from " + COUNTERS_ON[c.on || "this"] }[c.kind];
   }
+  function materialWords(step) {
+    return (step.both ? ", also face-up monsters of your opponent" : "") + (step.itself ? ", this card among them" : "") + (step.fits ? ", using only " + filterWords(step.fits, true, "monster") : "");
+  }
   /* The question about one way to pay. */
   function wayQuestion(way, program) { return question(way.map(function (c, k) { return (k ? " and " : "") + costWords(c, program); }).join("")); }
   /* What the actions before action k have chosen is the monster of a Fusion Summon. */
-  function fusionBefore(program, k) { var last = program.do.slice(0, k).filter(choosesCards).pop(); return Boolean(last) && last.verb === "fusion"; }
+  function fusionBefore(program, k) { var last = program.do.slice(0, k).filter(choosesCards).pop(); return Boolean(last) && (last.verb === "fusion" || last.verb === "ritual"); }
   function describe(program) {
     var t = TIMINGS[program.timing] || PROGRAM_TIMINGS[program.timing], c = program.cost, i = program.if, text = t.label, cost = "", steps;
     if (program.timing === "own_summon") { text = "You can Special Summon it " + (program.do[0].dest ? "to your opponent's field " : "") + "by its own way"; }
     if (program.timing === "always" && program.do.every(function (x) { return x.verb === "summon_if" || (x.verb === "tributes" && x.pick === "self"); })) { text = "While it is not on the field"; }
+    if (program.timing === "always" && program.do.every(function (x) { return x.verb === "ritual_material"; })) { text = "Wherever it is"; }
     if (program.waits) { text += ", while this card is in your " + (program.waits === "hand" ? "hand" : "Graveyard"); }
     if (program.turn && TURNS[program.timing]) { text += " (" + TURNS[program.timing][program.turn === "opponent" ? 1 : 2] + ")"; }
     if (program.timing === "other_destroyed" && program.which && Object.keys(program.which).length) { text = text.replace("another monster", "another " + filterWords(program.which, false, "monster")); }
@@ -1492,7 +1522,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
   var LUA_COSTS = { life: "life_points", discard: "discard", tribute: "tribute", banish_grave: "banish_from_graveyard", send_field: "send_from_field", counters: "counters", to_hand: "return_to_hand", to_deck: "return_to_deck", banish_hand: "banish_from_hand", banish_field: "banish_from_field",
     grave_to_deck: "return_from_graveyard_to_deck", send_deck: "send_from_deck", mill: "mill", reveal: "reveal", send_self: "send_this_card", banish_self: "banish_this_card", self_to_hand: "return_this_card" };
   var LUA_ACTIONS = { open_hand: "reveal_hand", excavate: "reveal_top_cards", become_monster: "becomes_monster", own_summon: "comes", perish: "destroy_itself", tributes: "change_tributes", summon_if: "summon_only_if", pay: "pay_life_points", union: "union_equip", attach: "equip_this_card", battle_damage: "change_battle_damage", attack_cost: "attack_cost", retarget: "change_attack_target", attack_player: "make_attack_direct", send: "send_to_graveyard", to_hand: "return_to_hand", to_deck: "return_to_deck", summon: "special_summon", position: "change_position", face_down: "turn_face_down",
-    face_up: "turn_face_up", control: "take_control", negate: "negate_activation", fusion: "fusion_summon", ritual: "ritual_summon", rule: "rules", end_battle: "end_battle_phase",
+    face_up: "turn_face_up", control: "take_control", negate: "negate_activation", fusion: "fusion_summon", ritual: "ritual_summon", ritual_material: "ritual_material", rule: "rules", end_battle: "end_battle_phase",
     disable: "negate_effects", counter: "counters", look_hand: "look_at_hand", look_deck: "look_at_deck", order: "order_deck", swap: "exchange_control", life: "life_points", choose: "choose_cards", place: "place_on_field", move: "move_to_another_zone", swap_stats: "swap_atk_def", damage_rule: "change_damage", more_summons: "more_normal_summons" };
   var LUA_PICKS = { self: "this_card", culprit: "event_card", equipped: "equipped_monster", chosen: "chosen_cards", used: "used_cards", other: "other_card", each: "changed_monster", foe: "battling_monster", paid: "paid_cards", you: "self", opponent: "opponent", behind: "behind", ahead: "ahead", event: "event_points" };
   var LUA_STATS = { base_atk: "original_atk", base_def: "original_def" };
@@ -1543,7 +1573,9 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
       if (t.cards) { t.cards.for_each = many; } else { t.for_each = many; }
     }
     if (s.against) { t.against = Object.assign({ controller: luaSide(s.against.side) }, luaFilter(s.against.filter)); }
-    if (s.verb === "fusion") {
+    if (s.verb === "ritual_material") { t.monsters = s.fits && luaFilter(s.fits); t.from_graveyard = s.way === "graveyard" || undefined; }
+    if (s.verb === "fusion" || s.verb === "ritual") {
+      t.materials = s.fits && luaFilter(s.fits); t.both_fields = s.both; t.with_this_card = s.itself; t.from = s.where && luaZones(s.where); t.exact = s.exact;
       t.materials_from = s.from && luaZones(s.from); t.consume = { banish: "banish", deck: "shuffle_into_deck" }[s.consume];
       t.which = s.filter && luaFilter(s.filter);
     }
@@ -1799,7 +1831,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
     } catch (e) { return null; }                          // not ours, or changed by hand: it is shown as a script
   }
 
-  var api = { COUNTERS: COUNTERS, COUNTERS_ON: COUNTERS_ON, counterKind: counterKind, placeOfCost: placeOfCost, DECLARES: DECLARES, LINKS: LINKS, canLink: canLink, GOES: GOES, costsOfSummon: costsOfSummon, EFFECTS: EFFECTS, ATTACK_AIMS: ATTACK_AIMS, ATTACK_TIMINGS: ATTACK_TIMINGS, otherOf: otherOf, WAS: WAS, WAS_NOW: WAS_NOW, RANKS: RANKS, OF_LIFE: OF_LIFE, numbers: numbers, STANDING: STANDING, forbidsSome: forbidsSome, ANSWERS: ANSWERS, DOES: DOES, DOERS: DOERS, AIMS: AIMS, aimsOf: aimsOf, ROLES: ROLES, ROLE_TIMINGS: ROLE_TIMINGS, FOE_VERBS: FOE_VERBS, WHOSE_DAMAGE: WHOSE_DAMAGE, PAYS: PAYS, BYS: BYS, CAUSE_TO: CAUSE_TO, deedCauseOf: deedCauseOf, DEEDS: DEEDS, POINTS: POINTS, DEED_WHENS: DEED_WHENS, DEED_WHO: DEED_WHO, PHASES: PHASES, COMPARES: COMPARES, CLAUSES: CLAUSES, CARDS_MAX: CARDS_MAX, listOf: listOf, cardsOf: cardsOf, WAITS: WAITS, waitsIn: waitsIn, LIKE_CARDS: LIKE_CARDS, LIKE_NAMED: LIKE_NAMED, LIKE_STATS: LIKE_STATS, LIKE_SAME: LIKE_SAME, likesOf: likesOf, ifsOf: ifsOf, costsOf: costsOf, waysOf: waysOf, wayQuestion: wayQuestion, ifWords: ifWords, paysCards: paysCards, MOVES: MOVES, causeWords: causeWords, WHYS: WHYS, HOWS: HOWS, causeOf: causeOf, WHICH: WHICH, WATCHES: WATCHES, culpritName: culpritName, LATERS: LATERS, canWait: canWait, fusionBefore: fusionBefore, FUSION_FROM: FUSION_FROM, FUSION_ZONES: FUSION_ZONES, FUSED: FUSED, TURNS: TURNS, PLACES: PLACES, POSITIONS: POSITIONS, FORBIDS: FORBIDS, lasts: lasts, programCosts: programCosts, CLASSES: CLASSES, classOf: classOf, rulesFor: rulesFor, aboutCards: aboutCards, VERB_GROUPS: VERB_GROUPS, DAMAGE_CHANGES: DAMAGE_CHANGES, DAMAGE_KINDS: DAMAGE_KINDS, LIMITS: LIMITS, INSTEAD_BY: INSTEAD_BY, ofCards: ofCards, statsFor: statsFor, ofAmount: ofAmount, canTarget: canTarget, choosesCards: choosesCards, OF_CARDS: OF_CARDS, STATS: STATS, selfCost: selfCost, GAME_TOKENS: GAME_TOKENS, stepQuestion: stepQuestion, effectQuestion: effectQuestion, GENRES: GENRES, suggestFilters: suggestFilters, PROGRAM_STEPS: PROGRAM_STEPS, CHANCES: CHANCES, MODES: MODES, VERBS: VERBS, ZONES: ZONES, SIDES: SIDES, PICKS: PICKS, COST_KINDS: COST_KINDS, MONSTER_KINDS: MONSTER_KINDS, SPELL_KINDS: SPELL_KINDS,
+  var api = { RITE_ZONES: RITE_ZONES, RITUAL_MATERIALS: RITUAL_MATERIALS, COUNTERS: COUNTERS, COUNTERS_ON: COUNTERS_ON, counterKind: counterKind, placeOfCost: placeOfCost, DECLARES: DECLARES, LINKS: LINKS, canLink: canLink, GOES: GOES, costsOfSummon: costsOfSummon, EFFECTS: EFFECTS, ATTACK_AIMS: ATTACK_AIMS, ATTACK_TIMINGS: ATTACK_TIMINGS, otherOf: otherOf, WAS: WAS, WAS_NOW: WAS_NOW, RANKS: RANKS, OF_LIFE: OF_LIFE, numbers: numbers, STANDING: STANDING, forbidsSome: forbidsSome, ANSWERS: ANSWERS, DOES: DOES, DOERS: DOERS, AIMS: AIMS, aimsOf: aimsOf, ROLES: ROLES, ROLE_TIMINGS: ROLE_TIMINGS, FOE_VERBS: FOE_VERBS, WHOSE_DAMAGE: WHOSE_DAMAGE, PAYS: PAYS, BYS: BYS, CAUSE_TO: CAUSE_TO, deedCauseOf: deedCauseOf, DEEDS: DEEDS, POINTS: POINTS, DEED_WHENS: DEED_WHENS, DEED_WHO: DEED_WHO, PHASES: PHASES, COMPARES: COMPARES, CLAUSES: CLAUSES, CARDS_MAX: CARDS_MAX, listOf: listOf, cardsOf: cardsOf, WAITS: WAITS, waitsIn: waitsIn, LIKE_CARDS: LIKE_CARDS, LIKE_NAMED: LIKE_NAMED, LIKE_STATS: LIKE_STATS, LIKE_SAME: LIKE_SAME, likesOf: likesOf, ifsOf: ifsOf, costsOf: costsOf, waysOf: waysOf, wayQuestion: wayQuestion, ifWords: ifWords, paysCards: paysCards, MOVES: MOVES, causeWords: causeWords, WHYS: WHYS, HOWS: HOWS, causeOf: causeOf, WHICH: WHICH, WATCHES: WATCHES, culpritName: culpritName, LATERS: LATERS, canWait: canWait, fusionBefore: fusionBefore, FUSION_FROM: FUSION_FROM, FUSION_ZONES: FUSION_ZONES, FUSED: FUSED, TURNS: TURNS, PLACES: PLACES, POSITIONS: POSITIONS, FORBIDS: FORBIDS, lasts: lasts, programCosts: programCosts, CLASSES: CLASSES, classOf: classOf, rulesFor: rulesFor, aboutCards: aboutCards, VERB_GROUPS: VERB_GROUPS, DAMAGE_CHANGES: DAMAGE_CHANGES, DAMAGE_KINDS: DAMAGE_KINDS, LIMITS: LIMITS, INSTEAD_BY: INSTEAD_BY, ofCards: ofCards, statsFor: statsFor, ofAmount: ofAmount, canTarget: canTarget, choosesCards: choosesCards, OF_CARDS: OF_CARDS, STATS: STATS, selfCost: selfCost, GAME_TOKENS: GAME_TOKENS, stepQuestion: stepQuestion, effectQuestion: effectQuestion, GENRES: GENRES, suggestFilters: suggestFilters, PROGRAM_STEPS: PROGRAM_STEPS, CHANCES: CHANCES, MODES: MODES, VERBS: VERBS, ZONES: ZONES, SIDES: SIDES, PICKS: PICKS, COST_KINDS: COST_KINDS, MONSTER_KINDS: MONSTER_KINDS, SPELL_KINDS: SPELL_KINDS,
     CARD_TYPES: CARD_TYPES, programVerbs: programVerbs, picksFor: picksFor, normalizeFilter: normalizeFilter, normalizeProgram: normalizeProgram, upgrade: upgrade, compact: compact, filterWords: filterWords, describe: describe, toToml: toToml, slug: slug, timings: timings, actions: actions, counts: counts, costs: costs, canBeOptional: canBeOptional,
     RULES: RULES, RULES_FILE: RULES_FILE, normalizeRules: normalizeRules, rulesOf: rulesOf, RARITIES: RARITIES, COPIES: COPIES, OBTAINS: OBTAINS, freePassword: freePassword, nameInk: nameInk,
     normalize: normalize, build: build, parse: parse, normalizeSummon: normalizeSummon, archetype: archetype, archetypeLabel: archetypeLabel, archetypesOf: archetypesOf, ARCHETYPES: ARCHETYPES, FAMILIES: FAMILIES.map(archetype), SUMMONS: SUMMONS, MATERIAL_ZONES: MATERIAL_ZONES, CONSUMES: CONSUMES, SUMMON_WHENS: SUMMON_WHENS, MATERIALS_MAX: MATERIALS_MAX };

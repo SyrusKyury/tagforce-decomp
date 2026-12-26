@@ -165,6 +165,11 @@ int duel_088B1854(DuelAct *a, unsigned int p, int z, unsigned int i)
             return 0;
         }
     }
+#ifndef __MWERKS__
+    if (a->w[1] == 0 && host_ritual_whole(p, z == 0xB ? id : duel.players[p & 1].field[z + i].card.id, uid, monster)) {
+        return 1;
+    }
+#endif
     switch (a->id) {
     case 0x1698:
     case 0x1716:

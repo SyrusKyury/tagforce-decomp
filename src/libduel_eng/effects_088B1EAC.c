@@ -127,6 +127,11 @@ int duel_088B20A0(DuelAct *a, int i)
         }
         return 0;
     }
+#ifndef __MWERKS__
+    if (host_ritual_whole_any(a->player, r->monster)) {
+        return 1;
+    }
+#endif
     switch (a->id) {
     case 0x1698:
     case 0x1716:
@@ -266,6 +271,11 @@ int duel_088B2460(DuelAct *a)
                 q = duel_w_0891964C;
                 i = duel_w_08919654;
                 lv = duel_list_card_level(a->player, CARD_UID(duel.players[a->player & 1].hand[i]));
+#ifndef __MWERKS__
+                if (a->w[1] == 0 && host_ritual_whole(a->player, duel.players[q & 1].hand[i].id, CARD_UID(duel.players[q & 1].hand[i]), duel_rituals[a->w[0]].monster)) {
+                    lv = 12;
+                }
+#endif
                 duel_host_call(0x28, q, 0xB, CARD_UID(duel.players[q & 1].hand[i]));
                 duel_chain.uids[(duel_chain.uids_head + a->w[1]) & 0x7F] = CARD_UID(duel.players[q & 1].hand[i]);
                 a->w[1]++;
@@ -275,6 +285,11 @@ int duel_088B2460(DuelAct *a)
                 int fz = duel_w_08919650 + duel_w_08919654;
 
                 lv = duel_field_level(fq, fz);
+#ifndef __MWERKS__
+                if (a->w[1] == 0 && host_ritual_whole(fq, duel.players[fq & 1].field[fz].card.id, CARD_UID(duel.players[fq & 1].field[fz].card), duel_rituals[a->w[0]].monster)) {
+                    lv = 12;
+                }
+#endif
                 duel_host_call(0x28, fq, fz, CARD_UID(duel.players[fq & 1].field[fz].card));
                 duel_chain.uids[(duel_chain.uids_head + a->w[1]) & 0x7F] = CARD_UID(duel.players[fq & 1].field[fz].card);
                 a->w[1]++;

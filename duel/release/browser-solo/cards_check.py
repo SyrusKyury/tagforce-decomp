@@ -358,7 +358,7 @@ def editor(page, tmp):
         click(f"[data-rule={rule}]")
     page.expect("rules are checkboxes and one script", preview("Ready") and "effect" in toml() and not ev("!!document.querySelector('#e-scripts li')"), toml() + page.text("#e-preview"))
     actions = "[...document.querySelectorAll('[data-part=\\\"do.0.verb\\\"] option')].map(o => o.value).join()"
-    page.expect("an effect that holds has only what can hold", (click("#e-add"), choose(0, "timing", "always"), ev(actions))[2] == "perish,banish_instead,tributes,two_tributes,summon_if,more_summons,atk,def,battle_damage,attack_cost,level,attribute,race,rule,immune,damage_rule,draw_more,hand_limit,open_hand,disable,forbid", ev(actions))
+    page.expect("an effect that holds has only what can hold", (click("#e-add"), choose(0, "timing", "always"), ev(actions))[2] == "perish,banish_instead,ritual_material,tributes,two_tributes,summon_if,more_summons,atk,def,battle_damage,attack_cost,level,attribute,race,rule,immune,damage_rule,draw_more,hand_limit,open_hand,disable,forbid", ev(actions))
 
     def set_part(name, value):
         choose(0, name, value)
@@ -686,6 +686,17 @@ def editor(page, tmp):
     choose(0, "cost.counter", "venom")
     page.expect("counters of the field are paid", preview("Ready") and "from the field" in sentence(), sentence())
     page.expect("counters have icons", ev(no_icon) == "", ev(no_icon))
+    choose(0, "cost.kind", "none")
+    choose(0, "if.kind", "")
+    for name, value in (("do.0.verb", "ritual"), ("do.0.from.deck", "true"), ("do.0.from.hand", "false"), ("do.0.from.monster", "false"), ("do.0.exact", "1"), ("do.0.fits.attribute.dark", "true"), ("do.0.where.graveyard", "true")):
+        choose(0, name, value)
+    page.expect("a Ritual Summon with cards of the Deck", preview("Ready") and "monsters of your Deck whose Levels equal its Level exactly" in sentence() and "Graveyard" in sentence() and "DARK" in sentence(), sentence())
+    page.expect("Ritual Summons have icons", ev(no_icon) == "", ev(no_icon))
+    choose(0, "do.0.verb", "fusion")
+    choose(0, "do.0.from.banished", "true")
+    choose(0, "do.0.consume", "deck")
+    choose(0, "do.0.both", "true")
+    page.expect("a Fusion Summon with banished cards and those of the opponent", preview("Ready") and "banished" in sentence() and "monsters of your opponent" in sentence(), sentence())
     ev("[...document.querySelectorAll('#e-scripts button')].find(e => e.textContent.trim() === 'Add an action').click()")
     choose(0, "do.1.verb", "go")
     choose(0, "do.1.only", "maybe")

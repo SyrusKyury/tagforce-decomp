@@ -124,6 +124,9 @@ that do the same.
 | P110 | Counters with a name on a card, put, removed, all removed | `Card.AddCounter`, `RemoveCounter`, `Duel.IsCanRemoveCounter` | `include/host_counters.h`: Spell Counters and A-Counters are the game's own, the others a table of the port | done |
 | P111 | Counters of a side or of the field as a cost or a condition | `Duel.RemoveCounter`, `GetCounter` | `host_counters_side`: first from the card that has most | done |
 | P112 | An amount for each counter on a card, also one that left; a filter for cards with N of a kind | `Card.GetCounter`, `EFFECT_COUNTER_PERMIT` | the kind is in the high bits of the stat; what a card had is kept when it leaves | done |
+| P113 | A Ritual Summon by any card, with a place and a filter for the monster and for the materials, exact Levels | `Ritual.AddProcGreater`, `AddProcEqual`, `Duel.SetRitualMaterial` | `include/host_rites.h`: a material can be chosen only when others can complete the total | done |
+| P114 | A card that is the whole requirement of a Ritual Summon, or that is banished from the Graveyard for it | `EFFECT_RITUAL_LEVEL`, `EFFECT_EXTRA_RITUAL_MATERIAL` | `host_rite_says`; the game's own Ritual code asks for the first | done, the second not with Ritual Spells of the game |
+| P115 | Fusion Materials of both fields, banished ones, only those that fit, or with the card itself | `Fusion.SummonEffTG` with `extrafil`, `gc` | bits of byte 13 and the filter at 36 of the action | done |
 
 ## Scripts written by hand (P22)
 

@@ -160,7 +160,8 @@
   "material_zone": {"text": "Where a material comes from", "items": {"hand": "", "monster": "Your field", "graveyard": ""}},
   "consume": {"text": "What happens to the materials", "items": {"send_to_graveyard": "", "banish": "", "shuffle_into_deck": ""}},
   "way_when": {"text": "Condition of a Special Summon", "items": {"no_own_monsters": "You control none", "only_opponent_monsters": "The opponent has one and you have none", "toon_world": "You control Toon World. Only in the game itself"}},
-  "fusion_zone": {"text": "Where a Fusion Summon can take materials", "items": {"monster": "Your Monster Zones", "hand": "", "deck": "", "graveyard": ""}},
+  "fusion_zone": {"text": "Where a Fusion or Ritual Summon can take materials", "items": {"monster": "Your Monster Zones", "hand": "", "deck": "", "graveyard": "", "banished": ""}},
+  "ritual_zone": {"text": "Where the Ritual Monster can be", "items": {"hand": "", "deck": "", "graveyard": "", "banished": ""}},
   "recipe": {"text": "", "items": {"fusion": ""}},
   "counts_as": {"text": "", "items": {"special": ""}},
   "from_hand": {"text": "", "items": {"hand": ""}},
@@ -676,7 +677,7 @@
    "details": ["It can do more than the effects with `resolve`, which are written for both engines, and has no functions: what it says is all it does."],
    "rules": [
     "The original game carries it out, also in the card editor's test duels; the new engine checks it and skips it.",
-    "`always` and `equipped` have only `Action.atk`, `Action.def`, `Action.rules`, `Action.change_damage`, `Action.more_normal_summons`, `Action.hand_limit`, `Action.reveal_hand`, `Action.draw_more`, `Action.banish_instead`, `Action.destroy_itself`, `Action.change_tributes`, `Action.two_tributes`, `Action.summon_only_if`, `Action.immune`, `Action.negate_effects`, `Action.level`, `Action.attribute`, `Action.race`, `Action.change_battle_damage`, `Action.attack_cost` and `Action.forbid`, without cost and luck.",
+    "`always` and `equipped` have only `Action.atk`, `Action.def`, `Action.rules`, `Action.change_damage`, `Action.more_normal_summons`, `Action.hand_limit`, `Action.reveal_hand`, `Action.draw_more`, `Action.banish_instead`, `Action.destroy_itself`, `Action.change_tributes`, `Action.two_tributes`, `Action.ritual_material`, `Action.summon_only_if`, `Action.immune`, `Action.negate_effects`, `Action.level`, `Action.attribute`, `Action.race`, `Action.change_battle_damage`, `Action.attack_cost` and `Action.forbid`, without cost and luck.",
     "Once per turn for the effects by hand.",
     "An effect with several actions can be used only when all of them are possible, each with cards of its own. Not counted: an action with `if_did`, `only_if`, `later` or `if_possible`, one that takes `all`, and one whose cards an action before it can bring.",
     "In a filter `archetype`, `named` and `token` must be written as text, not put together."
@@ -1440,6 +1441,9 @@
     {"name": "materials_from", "type": "choice", "values": "fusion_zone", "text": "Where the materials are: one zone, or a list. Those of the Graveyard are banished, unless they go to the Deck.", "default": "{ \"monster\", \"hand\" }"},
     {"name": "consume", "type": "choice", "values": "consume", "text": "What happens to the materials.", "default": "\"send_to_graveyard\""},
     {"name": "which", "type": "table", "table": "game filter", "text": "Which monsters it can bring."},
+    {"name": "materials", "type": "table", "table": "game filter", "text": "Which materials: all of them have to fit."},
+    {"name": "both_fields", "type": "boolean", "text": "Also face-up monsters of the opponent's field.", "default": "false"},
+    {"name": "with_this_card", "type": "boolean", "text": "This card, on the field, has to be one of the materials.", "default": "false"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
@@ -1457,19 +1461,54 @@
    ]
   },
   {
-   "name": "Action.ritual_summon",
+   "name": "Action.ritual_material",
    "kind": "function",
    "group": "Actions of the game",
-   "summary": "Ritual Summons 1 monster of the hand.",
+   "summary": "The card is worth more as a material of a Ritual Summon: it is enough alone, or it can be banished from the Graveyard for it.",
    "returns": "Action",
    "takes": "table",
    "fields": [
+    {"name": "monsters", "type": "table", "table": "game filter", "text": "Only for the Ritual Summon of these monsters."},
+    {"name": "from_graveyard", "type": "boolean", "text": "It can be banished from the Graveyard as one of the materials.", "default": "false"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
    "examples": [
+    {
+     "card": "monster",
+     "lua": "-- It is enough alone for a DARK Ritual Monster.\nreturn Effect.game {\n    when = \"always\",\n    actions = { Action.ritual_material { monsters = { attribute = \"dark\" } } }\n}"
+    }
+   ],
+   "rules": ["Only for `when = \"always\"`. It works in the hand and in the Graveyard too. From the Graveyard it works for the Ritual Spells of custom cards, not for those of the game."]
+  },
+  {
+   "name": "Action.ritual_summon",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "Ritual Summons 1 monster. The next actions can use it as `chosen_cards`.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "materials_from", "type": "choice", "values": "fusion_zone", "text": "Where the materials are: one zone, or a list. Those of the Graveyard are banished, unless they go to the Deck. Needed when `when` is not `ritual`.", "default": "{ \"monster\", \"hand\" }"},
+    {"name": "consume", "type": "choice", "values": "consume", "text": "What happens to the materials. The usual one Tributes those of the hand and the field.", "default": "\"send_to_graveyard\""},
+    {"name": "which", "type": "table", "table": "game filter", "text": "Which monsters it can bring."},
+    {"name": "from", "type": "choice", "values": "ritual_zone", "text": "Where the Ritual Monster is: one zone, or a list.", "default": "\"hand\""},
+    {"name": "exact", "type": "boolean", "text": "The Levels of the materials are just the Level of the monster, not more.", "default": "false"},
+    {"name": "materials", "type": "table", "table": "game filter", "text": "Which materials: all of them have to fit."},
+    {"name": "both_fields", "type": "boolean", "text": "Also face-up monsters of the opponent's field.", "default": "false"},
+    {"name": "with_this_card", "type": "boolean", "text": "This card, on the field, has to be one of the materials.", "default": "false"},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- Once per turn: Ritual Summon 1 Fairy of the hand with Normal Monsters of the Deck.\nreturn Effect.game {\n    when = \"ignition\",\n    actions = {\n        Action.ritual_summon { materials_from = \"deck\", materials = { type = \"monster\", kinds = \"normal\" }, exact = true, which = { race = \"fairy\" } }\n    }\n}"
+    },
     {
      "card": "spell ritual",
      "lua": "-- Ritual Summon 1 monster.\nreturn Effect.game {\n    when = \"ritual\",\n    actions = {\n        Action.ritual_summon {}\n    }\n}"
