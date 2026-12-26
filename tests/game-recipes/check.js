@@ -45,4 +45,7 @@ assert.match(R.sync(t, [d2, few]).out[0].join(), /D,.*39 cards.*1 of its cards/)
 R.sync(t, []); assert.deepStrictEqual(t.list.map((r) => r.key), [undefined, undefined]);
 while (t.list.length < 29) R.add(t, good);
 assert.match(R.sync(t, [made]).out[0][1], /29 recipes/);
+// the file for the deck form
+const memory = new Uint8Array(64); [..."Ada"].forEach((c, i) => { memory[10 + 2 * i] = c.charCodeAt(0); });
+assert.deepStrictEqual(require("../../platform/web/ui/lib/game_cards.js").lists((t) => (t === 5 ? 10 : 0), (n) => (n === 4020 ? 1 : 0), memory), ["character 5 Ada", "fusion 4020"]);
 console.log("ok");
