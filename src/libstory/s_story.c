@@ -6,6 +6,9 @@
    field setup commands (date/time advance, room info, room objects, player position). */
 #include "libstory.h"
 #include "duel_setup.h"
+#ifndef __MWERKS__
+#include "host_recipes.h" /* the recipes of the player, platform/pc/recipes.c */
+#endif
 int st_room_variant(void);
 #ifndef __MWERKS__ /* port: the original calls these without a prototype; one here changes the mwcc object */
 unsigned short stt_branch_find(unsigned int id);
@@ -247,6 +250,10 @@ int story_start(void)
             st_field_open();
             sys_frame_wait();
             r = game_state2_get();
+#ifndef __MWERKS__
+            if (r->result == 1)
+                host_recipes_beaten(game_state_get());
+#endif
             switch (r->result) {
             case 1:
                 arg = st_duel_param2();

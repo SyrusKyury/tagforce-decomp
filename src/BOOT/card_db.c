@@ -9,6 +9,9 @@
 #include "ehsys.h"
 #include "game.h"
 #include "card_db.h"
+#ifndef __MWERKS__
+#include "host_recipes.h" /* the recipes of the player, platform/pc/recipes.c */
+#endif
 
 void *ehp_find(void *pack, const char *name, int flags);
 void ehp_mount(int slot, void *pack);
@@ -64,6 +67,10 @@ unsigned short recipe_get_id(int i)
 {
     if (i < 0x160)
         return recipe_ids[i];
+#ifndef __MWERKS__
+    if (host_recipe_there(i))
+        return 8; /* as the strong ones of the game */
+#endif
     return 0;
 }
 
@@ -73,6 +80,10 @@ unsigned short *recipe_get_name(int n)
     char name[32];
     char suffix[8] = "jegfis";
 
+#ifndef __MWERKS__
+    if (n >= HOST_RECIPE_FIRST)
+        return host_recipe_name(n);
+#endif
     sprintf(name, "RCP%03d.ydc", n);
     if (ehp_find(pack_recipes, name, 0) == 0)
         return 0;
@@ -90,6 +101,12 @@ void recipe_load(int n, RecipeData *out)
     unsigned int i;
 
     memset(out, 0, sizeof(RecipeData));
+#ifndef __MWERKS__
+    if (n >= HOST_RECIPE_FIRST) {
+        host_recipe_deck(n, out);
+        return;
+    }
+#endif
     sprintf(name, "RCP%03d.ydc", n);
     recipe_get_id(n);
     p = ehp_find(pack_recipes, name, 0);
