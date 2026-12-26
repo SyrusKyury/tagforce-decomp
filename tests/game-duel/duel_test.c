@@ -7173,6 +7173,92 @@ static void singles(void)
     end();
 }
 
+/* ---- effects given to monsters. A file of their own (cards.js FILE t) */
+enum { GV_PLAIN, GV_DESTROYS, GV_REVIVES, GV_TURN, GV_WATCHES, GV_BATTLES, GV_OWN, GV_AURA };
+static void gifts(void)
+{
+    begin_shows("a monster of the game gets an effect, and the Spell is gone", 0);
+    on_field(0, 2, OLD); on_field(1, 1, s_card(GV_PLAIN)); choice = 2;
+    play(0, s_card(GV_DESTROYS)); settle();
+    check("the Spell is in the Graveyard", duel.players[0].grave[0].id, s_card(GV_DESTROYS));
+    battle(0, 2, 1);
+    check("the other is destroyed", monsters(1), 0);
+    check("the effect", LP(0), 8700);
+    end();
+    begin_shows("a bonus that goes by a condition", 0);
+    lies(GV_PLAIN);
+    play(0, s_card(GV_REVIVES)); settle();
+    check("it is there", monsters(0), 1);
+    {
+        int z = duel.players[0].field[2].card.id ? 2 : duel.players[0].field[1].card.id ? 1 : duel.players[0].field[3].card.id ? 3 : duel.players[0].field[0].card.id ? 0 : 4;
+
+        check("not yet", attack_of(0, z), 1000);
+        duel.players[0].lp = 1500;
+        check("now", attack_of(0, z), 1500);
+        check("and the rule", host_slot_rule(0, z, HOST_RULE_PIERCING), 1);
+        next_turn();
+        check("in a later turn too", attack_of(0, z), 1500);
+        duel.players[0].lp = 3000;
+        check("not any more", attack_of(0, z) * 10 + host_slot_rule(0, z, HOST_RULE_PIERCING), 10000);
+        duel.players[0].lp = 1500;
+        duel.players[0].field[z].flags |= 32;
+        check("negated it has nothing", attack_of(0, z), 1000);
+        duel.players[0].field[z].flags &= ~32;
+        duel_088D1438(0, z, 0, 0); settle();
+        duel_0882619C(0, &duel.players[0].grave[duel.players[0].n_grave - 1], 1, 0, 0); settle();
+        check("when it comes back it is without", monsters(0) == 1 && attack_of(0, 0) != 1500 && attack_of(0, 1) != 1500 && attack_of(0, 2) != 1500, 1);
+    }
+    end();
+    begin_shows("until the end of the turn", 0);
+    on_field(0, 2, s_card(GV_PLAIN)); choice = 2;
+    play(0, s_card(GV_TURN)); settle();
+    check("more", attack_of(0, 2), 1300);
+    battle(0, 2, -1);
+    check("when it attacks", LP(0), 8100);
+    next_turn();
+    check("over", attack_of(0, 2), 1000);
+    end();
+    begin_shows("phases and other cards", 0);
+    on_field(0, 2, OLD); on_field(1, 1, OLD); choice = 2;
+    play(0, s_card(GV_WATCHES)); settle();
+    duel_088D1438(1, 1, 0, 0); settle();
+    check("another card is destroyed", LP(0), 8200);
+    on_field(1, 3, OLD);
+    duel_088D1438(1, 3, 0, 0); settle();
+    check("and another one", LP(0), 8400);
+    host_given_phase(0, 2); settle();
+    check("in the Standby Phase", LP(0), 9000);
+    end();
+    begin_shows("a prohibition and battle damage", 0);
+    on_field(0, 2, OLD); choice = 2;
+    play(0, s_card(GV_BATTLES)); settle();
+    check("no Traps", host_forbidden(1, HOST_FORBID_TRAPS), 1);
+    battle(0, 2, -1);
+    check("damage, once", LP(0), 8300);
+    end();
+    begin_shows("besides its own, once each", 0);
+    on_field(0, 2, s_card(GV_OWN)); on_field(1, 1, s_card(GV_PLAIN)); choice = 2;
+    play(0, s_card(GV_DESTROYS)); settle();
+    battle(0, 2, 1);
+    check("both", LP(0), 8800);
+    end();
+    begin_shows("the same gift twice is one", 0);
+    on_field(0, 2, OLD); choice = 2;
+    play(0, s_card(GV_TURN)); settle(); choice = 2;
+    play(0, s_card(GV_TURN)); settle();
+    check("once", attack_of(0, 2), 1500);
+    end();
+    begin_shows("what it gives reaches others, and is not the giver's", 0);
+    on_field(0, 1, s_card(GV_AURA)); on_field(0, 2, OLD); on_field(0, 3, s_card(GV_PLAIN)); choice = 2;
+    check("before", attack_of(0, 3), 1000);
+    activate(0, 1);
+    check("the others", attack_of(0, 3) * 10000 + attack_of(0, 1), 10400940);
+    check("not itself", attack_of(0, 2), 1200);
+    duel_088D1438(0, 1, 0, 0); settle();
+    check("also without the giver", attack_of(0, 3), 1040);
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -7182,7 +7268,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == 'm') throws(); else if (((char *)stack[3])[0] == 'n') called(); else if (((char *)stack[3])[0] == 'o') geminis(); else if (((char *)stack[3])[0] == 'p') zones(); else if (((char *)stack[3])[0] == 'q') limits(); else if (((char *)stack[3])[0] == 'r') copies(); else if (((char *)stack[3])[0] == 's') singles(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == 'm') throws(); else if (((char *)stack[3])[0] == 'n') called(); else if (((char *)stack[3])[0] == 'o') geminis(); else if (((char *)stack[3])[0] == 'p') zones(); else if (((char *)stack[3])[0] == 'q') limits(); else if (((char *)stack[3])[0] == 'r') copies(); else if (((char *)stack[3])[0] == 's') singles(); else if (((char *)stack[3])[0] == 't') gifts(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

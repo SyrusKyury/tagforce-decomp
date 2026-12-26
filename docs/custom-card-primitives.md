@@ -142,6 +142,7 @@ that do the same.
 | P128 | An effect that stays tied to a throw | the flag effects of `Arcana Force` | condition 11, action 78 | done |
 | P129 | A Spell or Trap that is Set again | `Card.CancelToGrave`, `Duel.ChangePosition` | action 77 | done |
 | P130 | Damage as a gain, a gain as damage | `EFFECT_REVERSE_DAMAGE`, `EFFECT_REVERSE_RECOVER` | `host_damage`, `host_gain` | done |
+| P131 | An effect given to another card | `Card.RegisterEffect` on a card that is not the source | `include/host_given.h`, byte 94 of a program: 2 | done for monsters of the field, not for effects by hand |
 
 ## Scripts written by hand (P22)
 
