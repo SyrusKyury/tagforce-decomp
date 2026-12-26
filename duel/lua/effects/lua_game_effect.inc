@@ -652,7 +652,7 @@
     "  end\n",
     "  return strict(out, 'Action'), function(t)\n",
     "    local what = 'Effect.game'\n",
-    "    check_keys(t, {given=1, when=1, from=1, turn=1, optional=1, condition=1, cost=1, luck=1, choose_one=1, chooser=1, text=1, actions=1, limit=1, by=1, which=1, cause=1, role=1, targets=1, does=1}, what)\n",
+    "    check_keys(t, {when=1, given=1, from=1, turn=1, optional=1, condition=1, cost=1, luck=1, choose_one=1, chooser=1, text=1, actions=1, limit=1, by=1, which=1, cause=1, role=1, targets=1, does=1}, what)\n",
     "    if next(t) == nil then return {is = 'game'} end\n",
     "    local when, list = choice(t, 'when', what, MOMENTS, nil) or fail(what, 'missing when'), t.actions\n",
     "    if type(list) == 'table' and list.made_by == 'Action' then list = {list} end\n",

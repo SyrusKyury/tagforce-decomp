@@ -5,7 +5,7 @@ usage: check_all.py [--quick] [--sets N] [--seed N] [--jobs N] [--logs DIR]
 
 1. quick (about 2 minutes): the game takes every file of random cards, the scenarios of the duel engine, the writer of effects, the guards.
 2. the rest: every other suite, and whole duels with random cards. --quick leaves it out.
-It stops at the first failure and shows the end of that log. The random cards are other ones for every commit; the first seed is in the output, and
+A failure in 1 stops it at once; 2 goes on to the end. It shows the end of the log of each failure. The random cards are other ones for every commit; the first seed is in the output, and
 --seed repeats a run. Exit 0: all passed. 1: something failed. 2: a tool is missing, so not everything can run."""
 import argparse
 import os
@@ -87,8 +87,9 @@ def whole_duels(tmp, seed, lua):
         f.unlink()
 
 
-def batch(jobs, workers, logs, times):
-    """jobs: (name, function), the longest first."""
+def batch(jobs, workers, logs, times, to_the_end=False):
+    """jobs: (name, function), the longest first. The first failure stops the others, unless they go on to the end."""
+    failures = []
     with ThreadPoolExecutor(workers) as pool:
         def one(name, work):
             start = time.time()
@@ -98,7 +99,11 @@ def batch(jobs, workers, logs, times):
             times.append((time.time() - start, name))
         futures = {pool.submit(one, *job): job[0] for job in jobs}
         for f in as_completed(futures):
-            if f.exception() is not None:
+            if f.exception() is None:
+                continue
+            e = f.exception()
+            failures.append(f"FAIL {futures[f]}\n" + "\n".join((str(e) or repr(e)).strip().splitlines()[-25 if to_the_end else -40:]))
+            if not to_the_end:
                 stopping.set()
                 with lock:
                     for p in running:
@@ -108,8 +113,9 @@ def batch(jobs, workers, logs, times):
                             pass
                 for other in futures:
                     other.cancel()
-                e = f.exception()
-                raise Failed(f"FAIL {futures[f]}\n" + "\n".join((str(e) or repr(e)).strip().splitlines()[-40:]))
+                break
+    if failures:
+        raise Failed("\n\n".join(failures[:8]) + (f"\n... and {len(failures) - 8} more" if len(failures) > 8 else ""))
 
 
 def main():
@@ -155,7 +161,7 @@ def main():
                 rest += [(str(p.relative_to(ROOT)), lambda p=p: run(PY, p / "run_tests.py")) for p in sorted(own)]
                 rest += [(str(p.relative_to(ROOT)), tests(p)) for p in sorted(folders)]
                 rest += [(f"duels of seed {n}", lambda n=n, k=k: whole_duels(tmp, n, k % 4 == 0)) for k, n in enumerate(range(seed, seed + o.sets))]
-                batch(rest, o.jobs, o.logs, times)
+                batch(rest, o.jobs, o.logs, times, to_the_end=True)
         except Failed as e:
             print(e)
             print(f"stopped after {time.time() - start:.0f} s; seed {seed}")
