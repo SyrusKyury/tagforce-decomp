@@ -3,7 +3,7 @@
    The page makes the file (platform/web/ui/lib/recipes.js), but nothing in it is trusted: a wrong file adds no recipe, a wrong recipe is left out alone.
    Little endian: "TFRC", version, number of recipes (u32), then RECORD_BYTES for each, the one added last at the end:
      0 number (u16, HOST_RECIPE_FIRST..), 2 character (u8), 3 parts of the story (a bit each), 4 from month, day, 6 to month, day (month 1 is May, 8 December),
-     8 flags: 1 unlocked from the start, 10 how many cards: main, extra, side (3 u8; the names are those of RecipeData), 14 name (32 u16, ended by 0),
+     8 flags: 1 unlocked from the start, 10 how many cards: main, extra, side (3 u8; the names are those of RecipeData, where extra is the Side Deck and side the Extra Deck), 14 name (32 u16, ended by 0),
      78 the cards (80 + 15 + 31 u16, each part from its own place).
    A card is a number of the game or 0x8000 + the slot of a card of the player. One that is not there now is left out; with fewer than 40 in the main
    deck the recipe is not there, and the character plays as always. */
@@ -21,7 +21,6 @@ int card_is_attribute9(int id);
 unsigned int card_get_attribute(int id);
 void deck_name_set(int i, unsigned short c);
 void deck_slot_add_card(int i, unsigned int id);
-unsigned short *chara_get_name(int i, int j);
 
 #define VERSION 1
 #define HEADER_BYTES 12
@@ -182,31 +181,32 @@ static int now(const u16 *list, int n, u16 *out)
     return k;
 }
 
-/* A Fusion Monster in the main deck of the file belongs to the Extra Deck: a deck made outside of the game does not know which cards those are. */
+/* A Fusion Monster in the main deck of the file belongs to the Extra Deck: a deck made outside of the game does not know which cards those are. That is the
+   deck of up to 30 cards that RecipeData calls side: the 351 decks of the disc have all their Fusion Monsters there, and none in the one it calls extra. */
 static int fusion(int id) { return (card_get_attribute(id) & ~1u) == 2; }
 
-static int sorted(const Recipe *r, u16 *main, u16 *extra, int *n_extra)
+static int sorted(const Recipe *r, u16 *main, u16 *side, int *n_side)
 {
     u16 list[80];
-    int i, k = 0, e = now(r->extra, r->n_extra, extra), n = now(r->main, r->n_main, list);
+    int i, k = 0, e = now(r->side, r->n_side, side), n = now(r->main, r->n_main, list);
 
     for (i = 0; i < n; i++) {
         if (!fusion(list[i]))
             main[k++] = list[i];
-        else if (e < 15)
-            extra[e++] = list[i];
+        else if (e < 30)
+            side[e++] = list[i];
     }
-    *n_extra = e;
+    *n_side = e;
     return k;
 }
 
 static Recipe *there(int id)
 {
-    u16 main[80], extra[15];
+    u16 main[80], side[31];
     Recipe *r = find(id);
     int e;
 
-    return r != 0 && sorted(r, main, extra, &e) >= 40 ? r : 0;
+    return r != 0 && sorted(r, main, side, &e) >= 40 ? r : 0;
 }
 
 int host_recipe_there(int id) { return there(id) != 0; }
@@ -223,9 +223,9 @@ void host_recipe_deck(int id, void *out)
     memset(d, 0, sizeof *d);
     if (r == 0)
         return;
-    d->n_main = sorted(r, d->main_ids, d->extra_ids, &e);
-    d->n_extra = e;
-    d->n_side = now(r->side, r->n_side, d->side_ids);
+    d->n_main = sorted(r, d->main_ids, d->side_ids, &e);
+    d->n_side = e;
+    d->n_extra = now(r->extra, r->n_extra, d->extra_ids);
 }
 
 int host_recipe_today(int type, int part, int month, int day)
@@ -266,49 +266,4 @@ void host_recipes_beaten(void *setup)
     unlock(g->slot[1].deck_id);                    /* the opponents, also in a Tag Duel; 2 is the player or empty, 0 his partner or himself */
     if (g->partner_mode == 2)
         unlock(g->slot[3].deck_id);
-}
-
-/* ---- the decks of the player */
-static const RecipeData *deck(int i, unsigned short **name)
-{
-    SysSave *s = sysstate_get();
-
-    if (i < 0 || i >= HOST_DECKS || (i > 0 && !s->recs[i - 1].used))
-        return 0;
-    if (name != 0)
-        *name = i == 0 ? s->deck_name : s->recs[i - 1].name;
-    return i == 0 ? &s->deck : &s->recs[i - 1].recipe;
-}
-
-unsigned short *host_deck_name(int i)
-{
-    unsigned short *name = 0;
-
-    return deck(i, &name) != 0 ? name : 0;
-}
-
-int host_deck_count(int i, int which)
-{
-    const RecipeData *d = deck(i, 0);
-    unsigned int n = d == 0 ? 0 : which == 0 ? d->n_main : which == 1 ? d->n_extra : d->n_side;
-
-    return n <= (which == 0 ? 80u : which == 1 ? 15u : 30u) ? (int)n : 0;
-}
-
-int host_deck_card(int i, int which, int n)
-{
-    const RecipeData *d = deck(i, 0);
-    int id;
-
-    if (n < 0 || n >= host_deck_count(i, which))
-        return 0;
-    id = which == 0 ? d->main_ids[n] : which == 1 ? d->extra_ids[n] : d->side_ids[n];
-    return host_card_slot(id) >= 0 ? OWN_CARD + host_card_slot(id) : id;
-}
-
-unsigned short *host_character_name(int type)
-{
-    unsigned short *name = type >= 2 && type < CHARACTERS ? chara_get_name(0, type) : 0;
-
-    return name != 0 && name[0] != 0 ? name : 0;
 }

@@ -9,9 +9,9 @@ const TFDeckEditor = (() => {
   const $ = (id) => document.getElementById(id);
   const make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
   const GAME = new Map(typeof TF_GAME_CARDS === "undefined" ? [] : TF_GAME_CARDS);
-  const HIGHEST = 6957, SHOWN = 40, KEPT = "tagforce-lists";
+  const HIGHEST = 6957, SHOWN = 40;
   let host, start, cards = [], dirty = false, found = new Map(), dressed = false;        // cards: [{ key, name, own: id or null, number, count }]
-  let people = new Map(), fusion = new Set();                                            // from the list of the disc (Cards menu of the game)
+  const people = new Map(), fusion = new Set();                                          // game_lists.txt
 
   function toToml(deck) {
     const value = (v) => (typeof v === "string" ? JSON.stringify(v).replace(/\u007f/g, "\\u007f") : Array.isArray(v) ? `[${v.join(", ")}]` : String(v)), lines = [];
@@ -20,21 +20,10 @@ const TFDeckEditor = (() => {
     return lines.join("\n") + "\n";
   }
   /* "character 5 Name" and "fusion 4100", one in a line. */
-  function readLists(text) {
-    const names = new Map(), extra = new Set();
-    for (const line of text.replace(/^\ufeff/, "").split(/\r?\n/)) {
-      const who = /^character (\d+) (.+)$/.exec(line), card = /^fusion (\d+)$/.exec(line);
-      if (who && Number(who[1]) >= 2 && Number(who[1]) <= 151) { names.set(Number(who[1]), who[2].trim().slice(0, 64)); }
-      if (card) { extra.add(Number(card[1])); }
-    }
-    if (names.size) { people = names; fusion = extra; }
-    return names.size;
-  }
-  function lists() {
-    if (people.size) { return; }
-    let kept = "";
-    try { kept = localStorage.getItem(KEPT) || ""; } catch (e) { /* not in a private window */ }
-    if (!readLists(typeof TF_GAME_LISTS === "undefined" ? "" : TF_GAME_LISTS)) { readLists(kept); }
+  for (const line of (typeof TF_GAME_LISTS === "undefined" ? "" : TF_GAME_LISTS).split(/\r?\n/)) {
+    const who = /^character (\d+) (.+)$/.exec(line), card = /^fusion (\d+)$/.exec(line);
+    if (who) { people.set(Number(who[1]), who[2].trim()); }
+    if (card) { fusion.add(Number(card[1])); }
   }
 
   const extra = (c) => (c.own === null ? fusion.has(c.number) : c.extra);
@@ -56,11 +45,10 @@ const TFDeckEditor = (() => {
     return why ? why[0].toUpperCase() + why.slice(1) + "." : null;
   }
   function short(main, more) {
-    return main < 40 ? `The Main Deck has ${main} cards: it needs 40 to 80.` : main > 80 ? `The Main Deck has ${main} cards: 80 at most.` : more > 15 ? `The Extra Deck has ${more} cards: 15 at most.` : null;
+    return main < 40 ? `The Main Deck has ${main} cards: it needs 40 to 80.` : main > 80 ? `The Main Deck has ${main} cards: 80 at most.` : more > 30 ? `The Extra Deck has ${more} cards: 30 at most.` : null;
   }
   /* For the list of the page: isExtra(row) says what belongs to the Extra Deck, there(id) which cards of the author are there. */
   function problem(deck, isExtra, there) {
-    lists();
     const gone = (deck.card || []).filter((c) => c.id !== undefined && !there(c.id)), rows = (deck.card || []).filter((c) => !gone.includes(c));
     const sum = (which) => rows.filter((c) => (c.number !== undefined ? fusion.has(c.number) : isExtra(c.id)) === which).reduce((n, c) => n + c.count, 0), why = wrong(deck) || short(sum(false), sum(true));
     return why && gone.length ? `${why} ${gone.length} of its cards ${gone.length === 1 ? "is" : "are"} not in a patch that is on.` : why;
@@ -71,7 +59,7 @@ const TFDeckEditor = (() => {
     $("d-state").className = "badge " + (why ? "bad" : "good");
     $("d-state").textContent = why ? "Not played" : "Ready";
     $("d-why").textContent = why || "";
-    $("d-count").textContent = `Main Deck ${total(false)} of 40 to 80 · Extra Deck ${total(true)} of 15 at most` + (fusion.size || !cards.some((c) => c.own === null) ? "" : ". Fusion Monsters of the game are counted in the Main Deck here: load the lists of your disc");
+    $("d-count").textContent = `Main Deck ${total(false)} of 40 to 80 · Extra Deck ${total(true)} of 30 at most`;
     const late = { 2: "08-01", 3: "08-03" }, never = now.parts.filter((p) => late[p] && now.to < late[p]);
     $("d-days").textContent = never.length ? `Part ${never.join(" and ")} begin${never.length === 1 ? "s" : ""} later: it will not be played there.` : "Part 1 begins on 1 May, part 2 on 1 August, part 3 on 3 August.";
     return why;
@@ -93,9 +81,8 @@ const TFDeckEditor = (() => {
   function drawPeople(chosen) {
     const old = start.deck, all = [...people].sort((a, b) => a[1].localeCompare(b[1]) || a[0] - b[0]), same = (name) => all.filter(([, n]) => n === name).length > 1;
     if (old && old.character && !people.has(old.character)) { all.unshift([old.character, old.character_name || "Character " + old.character]); }
-    $("d-character").replaceChildren(make("option", { value: "", textContent: all.length ? "Choose…" : "Load the lists of your disc first" }), ...all.map(([id, name]) => make("option", { value: id, textContent: same(name) ? `${name} (${id})` : name })));
+    $("d-character").replaceChildren(make("option", { value: "", textContent: "Choose…" }), ...all.map(([id, name]) => make("option", { value: id, textContent: same(name) ? `${name} (${id})` : name })));
     $("d-character").value = String(chosen || "");
-    $("d-lists-box").hidden = people.size > 0;
   }
 
   const ofGame = (number, count = 3) => ({ key: "game:" + number, name: GAME.get(number) || "Card " + number, own: null, number, count });
@@ -135,17 +122,6 @@ const TFDeckEditor = (() => {
       if (card) { search.value = ""; cards.push({ ...card }); drawCards(); changed(); }
     }, { label: "Cards", find }));
     ["d-name", "d-character", "d-part-1", "d-part-2", "d-part-3", "d-unlocked"].forEach((id) => { $(id).oninput = $(id).onchange = changed; });
-    $("d-lists").onchange = async (e) => {
-      const f = e.target.files[0], chosen = $("d-character").value;
-      e.target.value = "";
-      if (!f) { return; }
-      const text = await f.text();
-      if (!readLists(text)) { $("d-lists-note").textContent = "No character is in this file. It is the one saved with “Save the lists for the decks of characters” in the Cards menu of the game."; return; }
-      try { localStorage.setItem(KEPT, text); } catch (error) { /* only for now */ }
-      drawPeople(chosen);
-      drawCards();
-      show();
-    };
     $("d-cancel").onclick = () => { if (!dirty || $("d-cancel").dataset.sure) { close(); } else { $("d-error").textContent = "Your changes are not saved. Press Cancel again to drop them."; $("d-cancel").dataset.sure = "1"; } };
     $("d-delete").onclick = async () => {
       if (!$("d-delete").dataset.sure) { $("d-error").textContent = "Press Delete deck again to delete it. Its cards stay."; $("d-delete").dataset.sure = "1"; return; }
@@ -162,7 +138,6 @@ const TFDeckEditor = (() => {
   function open(what, newHost) {
     host = newHost;
     start = what;
-    lists();
     dress();
     const deck = start.deck || {}, mine = new Map(host.own().map((c) => [c.id, c]));
     cards = (deck.card || []).map((c) => (c.number !== undefined ? ofGame(c.number, c.count) : mine.has(c.id) ? ofMine(mine.get(c.id), c.count) : { ...ofMine({ id: c.id, name: c.id }, c.count), gone: true }));
@@ -175,7 +150,7 @@ const TFDeckEditor = (() => {
       $(`d-${which}-day`).value = String(Number(value.slice(3)));
     }
     $("d-unlocked").checked = deck.unlocked === true;
-    $("d-search").value = $("d-error").textContent = $("d-lists-note").textContent = "";
+    $("d-search").value = $("d-error").textContent = "";
     $("d-delete").hidden = start.isNew;
     delete $("d-cancel").dataset.sure;
     delete $("d-delete").dataset.sure;

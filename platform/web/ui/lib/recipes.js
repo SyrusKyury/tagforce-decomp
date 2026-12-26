@@ -1,7 +1,8 @@
 // Recipes: decks of the player that a character plays in a part of the story. The list is kept as recipes.json beside the cards (GC); from it
 // recipes.bin is made, which platform/pc/recipes.c reads (its first comment is the format).
 const TFRecipes = (() => {
-  const FIRST = 0x163, END = 0x180, RECORD = 330, VERSION = 1, SIZES = { main: [40, 80], extra: [0, 15], side: [0, 30] };
+  const FIRST = 0x163, END = 0x180, RECORD = 330, VERSION = 1, SIZES = { main: [40, 80], extra: [0, 15], side: [0, 30] };       // as RecipeData of the game names them: side is the Extra Deck, extra the Side Deck
+  const MADE = 2;                                          // how a recipe is made of a deck; the older ones are made again
   const MONTHS = ['May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], DAYS = [31, 30, 31, 31, 30, 31, 30, 31];
   // the first day of each part, as the game starts it (scal_start)
   const STARTS = { 1: [1, 1], 2: [4, 1], 3: [4, 3] }, LAST = [8, 31];
@@ -16,7 +17,7 @@ const TFRecipes = (() => {
     if (date(r.from) > date(r.to)) return 'the last day is before the first one';
     for (const [k, [least, most]] of Object.entries(SIZES)) {
       const n = ((r.deck || {})[k] || []).length;
-      if (n < least || n > most) return k === 'main' ? `the deck has ${n} cards: it needs 40 to 80` : `too many cards in the ${k} deck`;
+      if (n < least || n > most) return k === 'main' ? `the deck has ${n} cards: it needs 40 to 80` : `too many cards in the ${k === 'side' ? 'Extra' : 'Side'} Deck`;
     }
     return '';
   }
@@ -49,20 +50,21 @@ const TFRecipes = (() => {
      the game puts it into the Extra Deck (platform/pc/recipes.c). lost: the cards that are not installed. */
   const dayOf = (s) => [Number(s.slice(0, 2)) - 4, Number(s.slice(3))];
   function ofPatch(deck, slots, extra = () => false) {
-    const main = [], side = [], more = [], lost = [];
+    const main = [], more = [], lost = [];
     for (const c of deck.card || []) {
       const n = c.number !== undefined ? c.number : c.id in slots ? 0x8000 + slots[c.id] : 0;
       if (!n) { lost.push(c.id); continue; }
-      for (let i = 0; i < c.count; i++) (extra(c) && more.length < 15 ? more : main).push(n);
+      for (let i = 0; i < c.count; i++) (extra(c) && more.length < 30 ? more : main).push(n);
     }
     return { recipe: { key: deck.id, name: deck.name.trim(), character: deck.character, characterName: deck.character_name || `Character ${deck.character}`, parts: [...deck.parts].sort(), from: dayOf(deck.from), to: dayOf(deck.to),
-      unlocked: deck.unlocked === true, deck: { main, extra: more, side } }, lost };
+      unlocked: deck.unlocked === true, v: MADE, deck: { main, extra: [], side: more } }, lost };
   }
-  /* Makes the list hold these recipes of patches and no others, beside those given by hand. A deck keeps its number while it is there, and gets it again
+  /* Makes the list hold these recipes of patches and no others: decks once given in a menu of the page go too. A deck keeps its number while it is there, and gets it again
      when it comes back as long as nobody else has it: the save remembers numbers. Returns { in: [name], out: [[name, why]] }. */
   function sync(s, made) {
     const keys = s.keys = s.keys || {}, now = new Map(made.map((m) => [m.recipe.key, m])), out = [], added = [];
-    for (const r of s.list.filter((x) => x.key && !now.has(x.key))) { keys[r.key] = { id: r.id, off: Boolean(r.off) }; remove(s, r.id); }
+    for (const r of s.list.filter((x) => !x.key)) remove(s, r.id);
+    for (const r of s.list.filter((x) => !now.has(x.key))) { keys[r.key] = { id: r.id, off: Boolean(r.off) }; remove(s, r.id); }
     for (const { recipe, lost } of now.values()) {
       const why = refusal(recipe), at = s.list.findIndex((x) => x.key === recipe.key), old = keys[recipe.key];
       if (why) {
@@ -110,6 +112,6 @@ const TFRecipes = (() => {
     return bytes;
   }
   const describe = (r) => `Part ${r.parts.join(', ')}, ${text(r.from)} to ${text(r.to)}`;
-  return { FIRST, END, MONTHS, DAYS, STARTS, LAST, refusal, overlaps, never, freeId, add, remove, ofPatch, sync, build, state, save, describe };
+  return { FIRST, END, MADE, refusal, overlaps, never, freeId, add, remove, ofPatch, sync, build, state, save, describe };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = TFRecipes;

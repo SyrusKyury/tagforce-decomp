@@ -797,7 +797,7 @@ const GC = (() => {
     let played = { in: [], out: [] };
     if (typeof TFRecipes !== 'undefined') {              // the decks of the characters: ui/lib/recipes.js keeps them with those given by hand
       const r = await TFRecipes.state(), slots = Object.fromEntries(ready.map(([id]) => [id, s.slots[id]]).filter(([, n]) => n !== undefined));
-      if (decks.size || r.list.some((x) => x.key)) {
+      if (decks.size || r.list.length) {
         played = TFRecipes.sync(r, [...decks.values()].map((d) => TFRecipes.ofPatch(d, slots, (c) => c.id !== undefined && Boolean(all.get(c.id).card.head[5] & 2))));
         await TFRecipes.save(r);
       }
@@ -841,9 +841,11 @@ const GC = (() => {
   /* The file of an older version of this page is written again from the patches. */
   async function refresh() {
     let head;
-    try { head = new DataView(await (await read('cards.bin')).slice(0, 8).arrayBuffer()); } catch (e) { return; }      // nothing installed
+    try { head = new DataView(await (await read('cards.bin')).slice(0, 8).arrayBuffer()); } catch (e) { head = { byteLength: 0 }; }      // nothing installed
+    if (!head.byteLength && !(typeof TFRecipes !== 'undefined' && (await TFRecipes.state()).list.length)) return;
     const there = async (name) => read(name).then(() => true, () => false);     // a page before the packs, or before the videos, did not write theirs
-    if ((head.byteLength === 8 && head.getUint32(4, true) !== VERSION) || !await there('packs.bin') || !await there('clips.bin')) await rebuild(await state());
+    if ((head.byteLength === 8 && head.getUint32(4, true) !== VERSION) || !await there('packs.bin') || !await there('clips.bin')
+      || (typeof TFRecipes !== 'undefined' && (await TFRecipes.state()).list.some((r) => !r.key || r.v !== TFRecipes.MADE))) await rebuild(await state());
   }
   /* "4007 Name" of every card of the disc. nameAt(id): where its UTF-16 text is in the game's memory, 0 = none */
   function numbers(nameAt, memory) {
@@ -856,17 +858,6 @@ const GC = (() => {
     }
     return out;
   }
-  /* "character 5 Name" and "fusion 4100": what the deck form of the editor cannot know. */
-  function lists(nameOf, fusion, memory) {
-    const out = [];
-    for (let t = 2; t < 0x98; t++) {
-      let at = nameOf(t), name = '';
-      for (let c; at && name.length < 64 && (c = memory[at] | memory[at + 1] << 8); at += 2) name += String.fromCharCode(c);
-      if (name) out.push(`character ${t} ${name.replace(/[\r\n]+/g, ' ')}`);
-    }
-    for (let id = 4007; id <= 6957; id++) if (fusion(id)) out.push(`fusion ${id}`);
-    return out;
-  }
-  return { SLOTS, lists, shopPacks, buildPacks, packCanvases, packPictures, PACK_PICTURES, numbers, frameOf, draw, softEdges, refusal, effects, encode, newSets, scriptBlock, summoning, refresh, dxt1, rgb565, gim, cutUp, build, giveSlots, state, open, install, remove, setEnabled, buildClips, setClips };
+  return { SLOTS, shopPacks, buildPacks, packCanvases, packPictures, PACK_PICTURES, numbers, frameOf, draw, softEdges, refusal, effects, encode, newSets, scriptBlock, summoning, refresh, dxt1, rgb565, gim, cutUp, build, giveSlots, state, open, install, remove, setEnabled, buildClips, setClips };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = GC;

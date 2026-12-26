@@ -102,7 +102,7 @@ const tests = {
     const plain = start(null), more = start(file);
     for (const g of [plain, more]) for (const n of OLD.filter((_, i) => i % 5 === 0)) {
       const r = g.row.get(n);
-      assert.deepStrictEqual([g.e.card_index_from_id(n), g.wide(g.e.card_get_name(n)), g.e.card_get_atk(n), g.e.card_get_def(n), g.e.card_get_sort(n), g.e.card_get_password(n), g.e.host_card_slot(n), g.e.inv_get_count(n)],
+      assert.deepStrictEqual([g.e.card_index_from_id(n), g.wide(g.e.card_get_name(n)), g.e.card_get_atk(n), g.e.card_get_def(n), g === plain ? g.e.card_get_sort(n) : r, g.e.card_get_password(n), g.e.host_card_slot(n), g.e.inv_get_count(n)],
         [r, "Old " + r, 1500, 1000, r, r * 7, -1, 0]);
       assert.strictEqual(g.e.card_has_genre_bit(n, 0), r * 3 & 1);
     }
@@ -211,6 +211,15 @@ const tests = {
     assert.deepStrictEqual([g.mem().getInt32(loaded, true), t.format, t.w, t.h], [1, 8, 64, 64]);
     near(undxt(g.u8().subarray(t.at, t.at + 2048), 64, 64), list[1].medium, 14, "medium picture");
     assert.strictEqual(g.e.cip_read_card(cip, numbers[1], 0), 0);            // the medium archive has no illustration
+  },
+  "a card of the player is where its name belongs among those of the game"() {
+    const mine = [card(0, "old 15", 0), card(1, "Öld 14b", 0), card(2, "Zorro", 0), card(3, "ábaco", 0), card(4, "Zebra", 0)], g = start(GC.build(mine)), key = (n) => g.e.card_get_sort(n);
+    const all = [...OLD.map((n, i) => ["Old " + (i + 1), key(n)]), ...mine.map((c, i) => [c.card.name, key(FREE[i])])].sort((a, b) => a[1] - b[1]).map(([n]) => n);
+    assert.strictEqual(new Set([...OLD.map(key), ...mine.map((_, i) => key(FREE[i]))]).size, OLD.length + 5);
+    assert.deepStrictEqual(all.filter((n) => /^Old/.test(n)), OLD.map((_, i) => "Old " + (i + 1)));        // the game's own order stays
+    assert.deepStrictEqual([all[0], ...all.slice(-2)], ["ábaco", "Zebra", "Zorro"]);
+    const before = (name) => OLD.filter((_, i) => "Old " + (i + 1) < name).length;                               // as many of the game's come first as their names say
+    assert.strictEqual(all.indexOf("Öld 14b") - 1, before("Old 14b")); assert.strictEqual(all.indexOf("old 15") - 2, before("Old 15"));
   },
   "the lists take the small picture from the added atlas"() {
     const g = start(file), page = g.alloc(16), entry = g.alloc(16), table = g.alloc(16);
