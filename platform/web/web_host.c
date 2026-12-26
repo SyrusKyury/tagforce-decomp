@@ -306,6 +306,9 @@ EMSCRIPTEN_KEEPALIVE unsigned short *web_deck_name(int i) { return host_deck_nam
 EMSCRIPTEN_KEEPALIVE int web_deck_count(int i, int which) { return host_deck_count(i, which); }
 EMSCRIPTEN_KEEPALIVE int web_deck_card(int i, int which, int n) { return host_deck_card(i, which, n); }
 EMSCRIPTEN_KEEPALIVE unsigned short *web_character_name(int type) { return host_character_name(type); }
+unsigned int card_get_attribute(int id);
+/* A Fusion Monster of the disc: kinds 2 and 3. For the same menu. */
+EMSCRIPTEN_KEEPALIVE int web_card_fusion(int id) { return host_original_name(id) != 0 && (card_get_attribute(id) & ~1u) == 2; }
 EMSCRIPTEN_KEEPALIVE void web_recipes_changed(void) { host_recipes_changed(); }
 void host_pump(void) {}
 

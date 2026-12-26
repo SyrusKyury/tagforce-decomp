@@ -115,6 +115,12 @@ void suite(void)
     CHECK(recipe_get_name(0x165)[0] == 'L' && recipe_get_name(0x165)[5] == 0 && recipe_get_id(0x165) != 0);
     CHECK(recipe_get_name(33)[0] == 'G' && recipe_get_id(33) != 0);
 
+    test_case("a Fusion Monster in the main deck goes to the Extra Deck");
+    prop[int_id[4150 - 4000]].attribute = 3;
+    recipe_load(0x168, &d);
+    CHECK(d.n_main == 40 && d.n_extra == 2 && d.extra_ids[0] == 4150 && d.extra_ids[1] == 4150 && d.main_ids[39] == 4119);
+    CHECK(host_recipe_there(0x168) && !host_recipe_there(0x169));
+
     test_case("a duel of the story with it; meeting it does not unlock it");
     part = 1; date.month = 2; date.day = 10; saved[3].recipe = st_chr_deck_find(3);
     st_duel_set_vs(4, 1); st_duel_set_args(0, 0); st_duel_set_rule(1, 0, 1); st_duel_set_params_a(1, 2, 3);
