@@ -15,6 +15,11 @@ DeckSlot *deck_slot_get(int i);
 void gamestate_load(const void *src);
 int st_chr_deck_find(int i);
 int st_chr_deck(int i);
+void st_chr_update(int i, int mode);
+void st_chr_flag_set(int i, unsigned int bit, int on);
+void st_chr_affinity_set(int i, int v);
+void st_chr_affinity_add(int i, int d);
+int st_chr_affinity(int i);
 void st_duel_set_vs(int id, int costume);
 void st_duel_set_opp(int id, int costume);
 void st_duel_set_args(int a, int b);
@@ -55,6 +60,7 @@ int host_pointer_take(void) { return 0; }
 
 /* ---- the rest of the game */
 static int part = 1;
+void se_play_delta(int d) { (void)d; }
 int story_mode_get(void) { return part; }
 unsigned short *chara_get_name(int i, int j) { static unsigned short name[32] = { 'C' }; (void)i; (void)j; return name; }
 void stt_set_c(unsigned short *base, int *off);
@@ -160,6 +166,28 @@ void suite(void)
         CHECK(host_deck_name(1) == 0 && host_deck_count(1, 0) == 0 && host_deck_card(1, 0, 0) == 0 && host_deck_name(HOST_DECKS) == 0 && host_deck_name(-1) == 0);
         CHECK(host_deck_name(3)[0] == 'S' && host_deck_card(3, 2, 1) == 4300 && host_deck_count(3, 0) == 0);
         CHECK(host_character_name(1) == 0 && host_character_name(0x98) == 0 && host_character_name(5)[0] == 'G');
+    }
+
+    test_case("Chazz in Obelisk Blue duels, and stays no friend");
+    {
+        static unsigned short sche[25 * 8], none[16], step[] = { 1, 1000, 0, 0 };
+        static const int event[] = { 20, 49999, 31000 };         /* the refusal, the hours without duels, the duel */
+        StoryChrSave *s = &saved[4];
+
+        for (i = 0; i < 3; i++) { sche[i * 25] = i ? 0 : 20; sche[i * 25 + 1] = i ? i * 10 : 1; sche[i * 25 + 8] = sche[i * 25 + 20] = sche[i * 25 + 21] = sche[i * 25 + 22] = event[i]; }
+        sche[4 * 25] = 21; sche[4 * 25 + 1] = 1; sche[4 * 25 + 22] = 20;
+        st_chr[4].sche = st_chr[5].sche = sche; st_chr[4].step = step;
+        st_chr[4].gp = st_chr[4].gs = st_chr[4].gc = st_chr[4].g = st_chr[5].gp = st_chr[5].gs = st_chr[5].gc = st_chr[5].g = none;
+        part = 1; s->level = 1; s->look_id = 20; st_chr_flag_set(4, 2, 1); date.slot = 5;
+        st_chr_update(4, 1); EQUAL(s->x38, 31000); EQUAL(s->x30, 20);
+        st_chr_affinity_set(4, 100); st_chr_affinity_add(4, 300); EQUAL(st_chr_affinity(4), 100);
+        st_chr_affinity_add(4, -30); EQUAL(st_chr_affinity(4), 70);
+        date.slot = 12; st_chr_update(4, 1); EQUAL(s->x38, 49999);
+        date.slot = 5; part = 2; st_chr_update(4, 1); EQUAL(s->x38, 20); part = 1;
+        st_chr_flag_set(4, 2, 0); st_chr_update(4, 1); EQUAL(s->x38, 20);
+        st_chr_affinity_add(4, 300); EQUAL(st_chr_affinity(4), 370);
+        st_chr_flag_set(4, 2, 1); s->look_id = 21; st_chr_update(4, 1); EQUAL(s->x38, 20);
+        saved[5].look_id = 20; saved[5].level = 1; st_chr_flag_set(5, 2, 1); st_chr_update(5, 1); EQUAL(saved[5].x38, 20);
     }
 
     test_case("a save from when the recipe was there");

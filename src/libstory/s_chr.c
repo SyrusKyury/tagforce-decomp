@@ -316,6 +316,19 @@ void *st_scr_get_el(int i)
     return ST_CHR(i)->el;
 }
 
+#ifndef __MWERKS__
+int story_mode_get(void);
+
+/* Chazz as long as he is in Obelisk Blue, in the first part of the story: look 20 of his schedule, which his flag 2 asks for. There the talk, a gift and
+   the duel are one and the same script, a refusal. */
+static int host_chazz_refuses(int i)
+{
+    enum { CHAZZ = 4, FLAG = 2, LOOK = 20 };
+
+    return i == CHAZZ && ST_CHR_SAVE(i)->look_id == LOOK && st_chr_flag_get(i, FLAG) && story_mode_get() == 1;
+}
+#endif
+
 int st_chr_affinity(int i)
 {
     return deck_slot_get_value(st_id_to_item(i));
@@ -352,6 +365,10 @@ void st_chr_affinity_add(int i, int d)
     int slot;
     int max;
 
+#ifndef __MWERKS__
+    if (d > 0 && host_chazz_refuses(i)) /* he duels, and stays no friend: the best friend is the partner of the Tag Duels */
+        return;
+#endif
     slot = st_id_to_item(i);
     old = deck_slot_get_value(slot);
     v = old + d;
@@ -1028,6 +1045,10 @@ void st_chr_update(int i, int mode)
     s->x30 = t[k * 25 + 20];
     s->x32 = t[k * 25 + 21];
     s->x38 = t[k * 25 + 22];
+#ifndef __MWERKS__
+    if (s->x38 == 20 && host_chazz_refuses(i)) /* the port: the duel every character has, instead of the refusal (event 20); not in the hours without duels */
+        s->x38 = 31000;
+#endif
     s->x34 = t[k * 25 + 23];
     s->x36 = t[k * 25 + 24];
     st_chr_g_update(i);
