@@ -1,0 +1,3 @@
+id,title,depends_on,paths,acceptance,tests,revision
+F665-W01-A,The computer player tries its moves,,include/host_think.h include/host_cards.h include/host_computer.h include/host_copies.h include/host_effects.h src/libduel_eng/ platform/pc/module.c platform/pc/cards.c platform/lab/ tests/game-duel/ tests/game-cards/ docs/game-cards.md,R01 to R06 hold in the game's own duel code,G01 to G03; python3 tools/port_guard.py,1
+F665-W02-A,Record with the game,F665-W01-A,docs/features/F665/evidence/,The journey of section 1 is recorded with platform and result; platforms without a record are listed as not run,Record of the played checks,1
