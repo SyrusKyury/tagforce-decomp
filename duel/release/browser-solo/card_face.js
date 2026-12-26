@@ -137,7 +137,6 @@ const TFFace = (() => {
     g.font = `600 10.5px ${SERIF}`;
     if ("fontVariantCaps" in g) { g.fontVariantCaps = "small-caps"; }
     const ink = TFWriter.nameInk({ type: monster ? "monster" : kind }, c.rarity);
-    if (ink.edge) { g.strokeStyle = ink.edge; g.lineWidth = 1.5; g.lineJoin = "round"; g.strokeText(c.name, 10, 18.6, 75); }
     g.fillStyle = ink.fill;
     g.fillText(c.name, 10, 18.6, 75);
     if ("fontVariantCaps" in g) { g.fontVariantCaps = "normal"; }

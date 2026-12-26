@@ -358,7 +358,7 @@ def editor(page, tmp):
         click(f"[data-rule={rule}]")
     page.expect("rules are checkboxes and one script", preview("Ready") and "effect" in toml() and not ev("!!document.querySelector('#e-scripts li')"), toml() + page.text("#e-preview"))
     actions = "[...document.querySelectorAll('[data-part=\\\"do.0.verb\\\"] option')].map(o => o.value).join()"
-    page.expect("an effect that holds has only what can hold", (click("#e-add"), choose(0, "timing", "always"), ev(actions))[2] == "perish,banish_instead,ritual_material,tributes,two_tributes,summon_if,more_summons,atk,def,battle_damage,attack_cost,level,attribute,race,name,rule,immune,damage_rule,draw_more,hand_limit,open_hand,disable,one_kind,forbid", ev(actions))
+    page.expect("an effect that holds has only what can hold", (click("#e-add"), choose(0, "timing", "always"), ev(actions))[2] == "perish,banish_instead,ritual_material,tributes,two_tributes,use_for,summon_if,more_summons,atk,def,battle_damage,attack_cost,level,attribute,race,name,rule,immune,damage_rule,draw_more,hand_limit,open_hand,disable,one_kind,forbid", ev(actions))
 
     def set_part(name, value):
         choose(0, name, value)
@@ -751,6 +751,13 @@ def editor(page, tmp):
     choose(0, "do.0.change", "turn")
     page.expect("a gain is damage", preview("Ready") and "would gain are damage instead" in sentence(), sentence())
     page.expect("throws and gains have icons", ev(no_icon) == "", ev(no_icon))
+    choose(0, "do.0.verb", "use_for")
+    page.expect("only for a Tribute Summon", preview("Ready") and "can only be Tributed for a Tribute Summon, and for nothing else" in sentence(), sentence())
+    choose(0, "do.0.fits.race.dragon", "true")
+    page.expect("of a Dragon", preview("Ready") and "for a Tribute Summon only of Dragon Monsters, and for nothing else" in sentence(), sentence())
+    choose(0, "do.0.never", "1")
+    page.expect("not of a Dragon", preview("Ready") and "cannot be Tributed for a Tribute Summon of Dragon Monsters" in sentence(), sentence())
+    page.expect("uses have icons", ev(no_icon) == "", ev(no_icon))
     choose(0, "timing", "summon")
     choose(0, "do.0.verb", "give")
     choose(0, "do.0.until", "field")

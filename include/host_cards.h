@@ -156,7 +156,9 @@ enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, 
        HOST_VERB_COPY /* the card itself has the name and the effects of the monster this action takes, instead of its own */, 
        HOST_VERB_AGAIN /* the Spell or Trap itself is Set again when it has resolved, instead of going to the Graveyard */,
        HOST_VERB_THROW /* nothing: the throw of the effect is all it is for, HOST_IF_THROWN */, 
-       HOST_VERB_GIVE /* monsters of the field have the effects of this card with HOST_PROGRAM_GIVEN from now on */, HOST_VERB_END = HOST_VERB_GIVE };
+       HOST_VERB_GIVE /* monsters of the field have the effects of this card with HOST_PROGRAM_GIVEN from now on */, HOST_VERB_USE /* what a monster can be Tributed or used for: HOST_USE_ in 12, the cards that fit 36 */, HOST_VERB_END = HOST_VERB_USE };
+enum { HOST_USE_SUMMON = 1 /* a Tribute Summon */, HOST_USE_COST = 2 /* a Tribute for a cost or an effect */, HOST_USE_RITUAL = 4, HOST_USE_FUSION = 8, HOST_USE_ANY = 15,
+       HOST_USE_NEVER = 1 /* 13: not for them, instead of only for them */, HOST_USE_ALONE = 2 /* and for none of the other uses */ };
 int host_zone_blocked(unsigned int p, int z);
 enum { HOST_NAME_FIELD = 1, HOST_NAME_GRAVEYARD = 2 };
 /* The card whose name card id in zone z has now, or card i of the Graveyard: itself, or another one. */
@@ -185,6 +187,15 @@ int host_tribute_rules(unsigned int p, int uid);
 unsigned int host_tribute_can(unsigned int p, int uid, int mode, int tribute, unsigned int sum, unsigned int set);
 int host_tribute_step(void);
 int host_two_tributes(unsigned int p, int id, unsigned int q, int z);
+/* What a monster can be used for (HOST_VERB_USE). use: one HOST_USE_; id: the card it is for, 0 when it is not known yet */
+int host_use_ok(unsigned int q, int z, int use, int id);
+int host_tribute_by(int id);                                    /* the card whose effect or cost asks for Tributes from now on; the one before */
+int host_tribute_now(unsigned int q, int z);
+int host_tributable(unsigned int p, unsigned int q, int z);     /* duel_tributable, whatever it is for */
+int host_tributable_by(int id, unsigned int p, unsigned int q, int z);
+int host_can_tribute_for(int id, unsigned int p, unsigned int q, int z);
+void host_ritual_for(int id);
+int host_tributable_rite(unsigned int p, unsigned int q, int z);
 /* A Normal Summon more is only for some monsters: 1 when uid is none of them. Then: it is used. */
 int host_summon_refused(unsigned int p, int uid);
 void host_summon_used(unsigned int p, int uid);

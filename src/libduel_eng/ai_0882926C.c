@@ -44,6 +44,11 @@ int card_is_in_group_1b2d(int id);
 int duel_count_free_monster_zones();
 int duel_zone_usable(unsigned int p, unsigned int z);
 
+#ifndef __MWERKS__ /* what the Tribute is for: the player's own cards */
+#include "host_cards.h"
+#define duel_tributable(p, q, z) host_tributable_by(duel_atk_rec.id, p, q, z)
+#define duel_can_tribute(p, q, z) host_can_tribute_for(duel_atk_rec.id, p, q, z)
+#endif
 /* Tribute for the summon of the card a->id (fusion-like monsters with conditions). */
 int duel_0882926C(unsigned int q, int z, int b)
 {

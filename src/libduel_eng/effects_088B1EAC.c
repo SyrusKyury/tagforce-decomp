@@ -115,6 +115,9 @@ int duel_088B20A0(DuelAct *a, int i)
         return 0;
     }
     r = &duel_rituals[i];
+#ifndef __MWERKS__
+    host_ritual_for(r->monster);
+#endif
     a->w[0] = i;
     duel_w_089148FC = duel_rituals[i].level;
     duel_w_08914900 = 0xFF;

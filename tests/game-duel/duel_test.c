@@ -7259,6 +7259,147 @@ static void gifts(void)
     end();
 }
 
+/* ---- what a monster can be Tributed or used for, Tributes of the opponent's field, and effects by hand of a Trap. A file of their own (cards.js FILE u) */
+enum { TU_PLAIN, TU_PAYS, TU_PAYS_DARK, TU_TRAP, TU_SPELL, TU_DRAGON_ONLY, TU_NO_COST, TU_HIGH_BEAST, TU_HIGH_DRAGON, TU_RITE_BEAST, TU_RITE_DRAGON, TU_RITE_SPELL, TU_MATERIAL, TU_FUSED_BEAST, TU_FUSED_DRAGON, TU_FUSES,
+       TU_LAW, TU_FOR_SPELLS, TU_SPELL_PAYS, TU_RITE_FREE };
+void duel_088C87A8(unsigned int p, int z, unsigned short id, unsigned short a, unsigned short b);
+int duel_tributable(unsigned int p, unsigned int q, int z);
+#define SOUL_EXCHANGE 0x13EB
+static void exchanged(int z) { duel_088C87A8(1, z, SOUL_EXCHANGE, 1, 0); settle(); check("the game lets it be Tributed", duel_tributable(0, 1, z) != 0, 1); }
+int duel_0886B0E4(unsigned int w, int uid, int x);
+static int by_hand(int z, int k) { return duel_0886B0E4(3u << 21 | z << 16 | s_card(k), CARD_UID(duel.players[0].field[z].card), 0) != 0; }
+static void uses(void)
+{
+    int n;
+
+    begin_shows("Soul Exchange: a monster of the opponent pays the cost", 0);
+    on_field(0, 0, s_card(TU_PAYS)); on_field(1, 1, s_card(TU_PLAIN)); on_field(1, 2, s_card(TU_PLAIN));
+    check("not without it: only itself", duel_tributable(0, 1, 2), 0);
+    exchanged(2); choice = 16 + 2;
+    activate(0, 0);
+    check("paid", LP(0), 8500);
+    check("with that monster", FIELD(1, 2) == 0 && FIELD(1, 1) != 0 && monsters(0) == 1, 1);
+    check("into its Graveyard", duel.players[1].n_grave, 1);
+    end();
+    begin_shows("without Soul Exchange the monsters of the opponent cannot pay", 0);
+    on_field(0, 0, s_card(TU_PAYS_DARK)); on_field(1, 2, s_card(TU_PLAIN));
+    check("no cost", by_hand(0, TU_PAYS_DARK), 0);
+    exchanged(2);
+    check("now it has one", by_hand(0, TU_PAYS_DARK), 1);
+    duel.players[1].field[2].faceup = 0;
+    check("nobody knows a face-down one", by_hand(0, TU_PAYS_DARK), 0);
+    end();
+    begin_shows("the computer pays with it too", 0);
+    duel_player_type[0] = 1;
+    on_field(0, 0, s_card(TU_PAYS_DARK)); on_field(1, 2, s_card(TU_PLAIN)); exchanged(2);
+    activate(0, 0);
+    check("paid", LP(0) == 8500 && FIELD(1, 2) == 0, 1);
+    duel_player_type[0] = 0;
+    end();
+    begin_shows("Soul Exchange and a Ritual Summon by an effect of the player's cards", 0);
+    in_hand(0, s_card(TU_RITE_BEAST)); on_field(1, 2, s_card(TU_PLAIN));
+    check("not without it", can_use(TU_RITE_FREE), 0);
+    exchanged(2);
+    play(0, s_card(TU_RITE_FREE));
+    check("it comes", there(TU_RITE_BEAST) && FIELD(1, 2) == 0, 1);
+    end();
+
+    begin_shows("a Continuous Trap and the Main Phase", 0);
+    on_field(0, 6, s_card(TU_TRAP)); on_field(0, 7, s_card(TU_SPELL)); respond = -1;
+    check("in the own Main Phase", by_hand(6, TU_TRAP) && by_hand(7, TU_SPELL), 1);
+    activate(0, 6);
+    check("it does it", LP(0), 8200);
+    duel_effects_tick(); duel.turn += 2; settle();
+    duel.phase = 3;
+    check("not in the Battle Phase", by_hand(6, TU_TRAP) || by_hand(7, TU_SPELL), 0);
+    duel.phase = 1;
+    check("nor in the Standby Phase", by_hand(6, TU_TRAP) || by_hand(7, TU_SPELL), 0);
+    duel.phase = 4;
+    check("in Main Phase 2", by_hand(6, TU_TRAP) && by_hand(7, TU_SPELL), 1);
+    duel.phase = 2; duel.turn_player = 1;
+    check("not in the turn of the opponent", by_hand(6, TU_TRAP) || by_hand(7, TU_SPELL), 0);
+    duel.turn_player = 0;
+    end();
+
+    begin_shows("only for the Tribute Summon of a Dragon, and for nothing else", 0);
+    on_field(0, 0, s_card(TU_DRAGON_ONLY)); on_field(0, 1, s_card(TU_PAYS));
+    n = in_hand(0, s_card(TU_HIGH_BEAST));
+    duel.players[0].field[1].card.id = 0;
+    check("not for a Beast", offers(0, n), 0);
+    n = in_hand(0, s_card(TU_HIGH_DRAGON));
+    check("for a Dragon", offers(0, n), 3);
+    on_field(0, 3, s_card(TU_PLAIN));
+    n = duel.players[0].hand[0].uid_hi * 2 + duel.players[0].hand[0].owner; choice = -1; answer = 1;
+    check("the Beast takes the other one", normal(0, n, 0) && FIELD(0, 0) == s_card(TU_DRAGON_ONLY), 1);
+    n = duel.players[0].hand[0].uid_hi * 2 + duel.players[0].hand[0].owner; choice = -1; answer = 1;
+    check("the Dragon takes it", normal(0, n, 0) && FIELD(0, 0) != s_card(TU_DRAGON_ONLY), 1);
+    end();
+    begin_shows("the computer knows it too", 0);
+    duel_player_type[0] = 1;
+    on_field(0, 0, s_card(TU_DRAGON_ONLY)); on_field(0, 3, s_card(TU_PLAIN));
+    n = in_hand(0, s_card(TU_HIGH_BEAST));
+    check("the other one", normal(0, n, 0) && FIELD(0, 0) == s_card(TU_DRAGON_ONLY), 1);
+    duel_player_type[0] = 0;
+    end();
+    begin_shows("and it pays no cost, nor is a material", 0);
+    on_field(0, 0, s_card(TU_PAYS_DARK)); on_field(0, 1, s_card(TU_DRAGON_ONLY));
+    check("no cost", by_hand(0, TU_PAYS_DARK), 0);
+    duel.players[0].field[0].card.id = 0;
+    in_hand(0, s_card(TU_RITE_DRAGON));
+    check("no Ritual Summon", can_use(TU_RITE_SPELL) || can_use(TU_RITE_FREE), 0);
+    duel.players[0].n_hand = 0; in_hand(0, s_card(TU_PLAIN)); in_extra(0, s_card(TU_FUSED_DRAGON));
+    check("no Fusion Summon", can_use(TU_FUSES), 0);
+    duel.players[0].field[1].faceup = 0;
+    check("face-down it says nothing", can_use(TU_FUSES), 1);
+    end();
+    begin_shows("never for a cost, but for the rest", 0);
+    on_field(0, 0, s_card(TU_NO_COST)); on_field(0, 1, s_card(TU_PAYS_DARK));
+    check("no cost", by_hand(1, TU_PAYS_DARK), 0);
+    n = in_hand(0, s_card(TU_HIGH_BEAST)); choice = -1; answer = 1;
+    check("a Tribute Summon", normal(0, n, 0) && where_is(0, s_card(TU_NO_COST)) < 0, 1);
+    end();
+    begin_shows("a material only for Dragons", 0);
+    on_field(0, 1, s_card(TU_MATERIAL)); in_hand(0, s_card(TU_RITE_BEAST));
+    check("not for a Beast", can_use(TU_RITE_SPELL) || can_use(TU_RITE_FREE), 0);
+    in_hand(0, s_card(TU_RITE_DRAGON));
+    duel.players[0].hand[0] = duel.players[0].hand[1]; duel.players[0].n_hand = 1;
+    check("for a Dragon", can_use(TU_RITE_SPELL) && can_use(TU_RITE_FREE), 1);
+    play(0, s_card(TU_RITE_SPELL));
+    check("it comes", there(TU_RITE_DRAGON), 1);
+    end();
+    begin_shows("and a Fusion Material only for Dragons", 0);
+    on_field(0, 1, s_card(TU_MATERIAL)); in_hand(0, s_card(TU_PLAIN)); in_extra(0, s_card(TU_FUSED_BEAST));
+    check("not for a Beast", can_use(TU_FUSES), 0);
+    in_extra(0, s_card(TU_FUSED_DRAGON));
+    check("for a Dragon", can_use(TU_FUSES), 1);
+    play(0, s_card(TU_FUSES));
+    check("the Dragon comes, not the Beast", there(TU_FUSED_DRAGON) && !there(TU_FUSED_BEAST), 1);
+    end();
+    begin_shows("and it can be Tributed for the rest", 0);
+    on_field(0, 0, s_card(TU_PAYS_DARK)); on_field(0, 1, s_card(TU_MATERIAL)); choice = 1;
+    check("a cost", by_hand(0, TU_PAYS_DARK), 1);
+    end();
+    begin_shows("a card says it of the monsters of the field", 0);
+    on_field(0, 1, s_card(TU_PLAIN)); on_field(0, 7, s_card(TU_LAW));
+    n = in_hand(0, s_card(TU_HIGH_BEAST));
+    check("not for a Beast", offers(0, n), 0);
+    n = in_hand(0, s_card(TU_HIGH_DRAGON));
+    check("for a Dragon", offers(0, n), 3);
+    duel.players[0].field[7].faceup = 0;
+    check("without the card for both", offers(0, uid_of(duel.players[0].hand[0])), 3);
+    end();
+    begin_shows("only for the costs of Spells, as long as a condition is met", 0);
+    on_field(0, 0, s_card(TU_PAYS_DARK)); on_field(0, 1, s_card(TU_FOR_SPELLS));
+    check("not of a monster", by_hand(0, TU_PAYS_DARK), 0);
+    duel.players[0].lp = 9500;
+    check("the condition", by_hand(0, TU_PAYS_DARK), 1);
+    duel.players[0].lp = 8100;
+    duel.players[0].field[0].card.id = 0;
+    play(0, s_card(TU_SPELL_PAYS));
+    check("of a Spell", LP(0) == 8800 && monsters(0) == 0, 1);
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -7268,7 +7409,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == 'm') throws(); else if (((char *)stack[3])[0] == 'n') called(); else if (((char *)stack[3])[0] == 'o') geminis(); else if (((char *)stack[3])[0] == 'p') zones(); else if (((char *)stack[3])[0] == 'q') limits(); else if (((char *)stack[3])[0] == 'r') copies(); else if (((char *)stack[3])[0] == 's') singles(); else if (((char *)stack[3])[0] == 't') gifts(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == 'm') throws(); else if (((char *)stack[3])[0] == 'n') called(); else if (((char *)stack[3])[0] == 'o') geminis(); else if (((char *)stack[3])[0] == 'p') zones(); else if (((char *)stack[3])[0] == 'q') limits(); else if (((char *)stack[3])[0] == 'r') copies(); else if (((char *)stack[3])[0] == 's') singles(); else if (((char *)stack[3])[0] == 't') gifts(); else if (((char *)stack[3])[0] == 'u') uses(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

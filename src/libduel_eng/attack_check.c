@@ -248,6 +248,7 @@ int duel_attack_check(unsigned int p, int z, int arg)
         {
             int tribute;
 
+            host_tribute_by(field_get_card(p, z));
             bonus += host_attack_cost(p, z, &tribute); /* the player's own cards */
             if (tribute && duel_count_tributable_except(p, (unsigned short)((unsigned char)p | (unsigned char)z << 8)) == 0) {
                 return 0;

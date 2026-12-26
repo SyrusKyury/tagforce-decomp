@@ -61,7 +61,7 @@ int host_ritual_whole_any(unsigned int p, int id)
         }
     }
     for (i = 0; i < 5; i++) {
-        if (pl->field[i].card.id != 0 && host_ritual_whole(p, pl->field[i].card.id, CARD_UID(pl->field[i].card), id) && duel_tributable(p, p, i) && !duel_slot_immune(p, i, 0)) {
+        if (pl->field[i].card.id != 0 && host_ritual_whole(p, pl->field[i].card.id, CARD_UID(pl->field[i].card), id) && host_tributable(p, p, i) && host_use_ok(p, i, HOST_USE_RITUAL, id) && !duel_slot_immune(p, i, 0)) {
             return 1;
         }
     }
@@ -115,12 +115,12 @@ static int host_rite_can(DuelAct *a, unsigned int p, const unsigned char *s, con
             return 0;
         }
     }
-    if (r->uid == host_rite.uid || !card_is_monster(id) || host_rite_level(p, r) == 0 || (r->p != (p & 1) && (r->zone > 4 || !(s[13] & HOST_OF_BOTH_FIELDS)))) {
+    if (r->uid == host_rite.uid || !card_is_monster(id) || host_rite_level(p, r) == 0 || (r->p != (p & 1) && (r->zone > 4 || (how != 0 && !(s[13] & HOST_OF_BOTH_FIELDS))))) {
         return 0;
     }
     if (r->zone <= 4) {
         if (duel_slot_immune(r->p, r->zone, 0) || (r->p != (p & 1) && !duel.players[r->p].field[r->zone].faceup) ||
-            (how == 0 ? !duel_tributable(p, r->p, r->zone) : duel_field_protected(r->p, r->zone))) {
+            !host_use_ok(r->p, r->zone, HOST_USE_RITUAL, host_rite.id) || (how == 0 ? !host_tributable(p, r->p, r->zone) : duel_field_protected(r->p, r->zone))) {
             return 0;
         }
     } else if (how != 0 || r->zone != 0xB) {
