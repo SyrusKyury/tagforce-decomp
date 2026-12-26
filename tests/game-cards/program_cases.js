@@ -40,7 +40,7 @@ for (const kind of kinds) for (const t of W.timings(kind)) for (const verb of W.
   const lua = W.build(program), texts = [];
   if (JSON.stringify(W.parse(lua)) !== JSON.stringify(program)) throw new Error("does not read back: " + lua);
   const sets = GC.newSets();
-  let head = passive;                                    // what holds has no question of its own; an action of it can have one
+  let head = program.timing === "always" || program.timing === "equipped";                                    // what holds has no question of its own; an action of it can have one
   const bytes = GC.encode(program, 0, slots, archetypes, (s) => { if (head) { head = false; return 0; } return texts.push(s); }, sets);
   const card = { id: "case", head: [["", "monster", "spell", "trap"].indexOf(kind.type), 0, 0, 0, 0, 0, 0, 0] };
   // Action.move says the same as seven others
