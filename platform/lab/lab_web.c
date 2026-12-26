@@ -13,6 +13,10 @@ static int length(const char *s) { int n = 0; while (s[n]) n++; return n; }
 static void say(const char *s) { lab_say(s, length(s)); }
 void unexpected(const char *name) { lab_stop(name, length(name)); __builtin_trap(); }
 
+/* include/host_think.h: no copy of the duel here, so the computer does not try its moves; tests/game-duel/arena.c does */
+int host_duel_memory(int i, void **at, unsigned int *size) { return 0; }
+void *host_duel_copy(int i, unsigned int size) { return 0; }
+unsigned int host_duel_clock(void) { return 0; }
 /* the file of the cards, put here by the page */
 static unsigned char *file;
 static int file_size, file_at;

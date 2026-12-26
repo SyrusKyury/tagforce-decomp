@@ -165,7 +165,13 @@ int duel_08820948(unsigned int p, int b)
                     ok = duel_count_monsters(p) > 0;
                     break;
                 }
+#ifndef __MWERKS__
+                ok = ok && host_computer_comes(id, 0); /* the player's own cards */
+#endif
                 if (ok && duel_08828740(p, CARD_UID(pl->hand[i])) != 0) {
+#ifndef __MWERKS__
+                    host_computer_comes(id, 1);
+#endif
                     duel_ai_player = p;
                     duel_08835F34(p, 0xB, i, 2);
                     duel_w_0891963C = 1;
@@ -192,6 +198,9 @@ int duel_08820948(unsigned int p, int b)
                 ok = duel_count_monsters_faceup_is(1 - p, 0) > 0;
                 break;
             }
+#ifndef __MWERKS__
+            ok = ok && host_computer_comes(c, 1);      /* the player's own cards */
+#endif
             if (ok) {
                 duel_088367A8(p, 0xC, c, CARD_UID(*duel_0884C7EC(q)));
                 return 1;

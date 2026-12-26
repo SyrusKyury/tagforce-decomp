@@ -33,7 +33,7 @@ class RandomDuelTests(unittest.TestCase):
                 self.skipTest("NOT RUN: node, gcc and ld for i386, or clang and wasm-ld for wasm32 is missing")
             done = run("node", HERE / "lab_phases.js", module)
             self.assertEqual(done.returncode, 0, done.stderr)
-            for seed in range(1, SETS + 1):
+            for seed in (*range(1, SETS + 1), 540191):             # the last one: two cards that take each other back to the hand
                 with self.subTest(cards=seed):
                     self.assertEqual(run("node", HERE / "random_cards.js", cards, seed, CARDS).returncode, 0)
                     native = run(program, cards, CARDS, 0, DUELS)

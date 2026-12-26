@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 void *__libc_malloc(unsigned int);   /* the game defines malloc */
 
@@ -124,4 +125,49 @@ int sceKernelUnloadModule(int uid)
         mods[uid][0] = 0;
     }
     return 0;
+}
+
+/* ---- for include/host_think.h: the computer player copies the duel, tries a move and puts it back. What the duel is made of is the writable data of
+   its module. A link that does not say where the data of the C files is (host_link.py) gives nothing: the computer then plays as it did. */
+int host_duel_memory(int part, void **at, unsigned int *size)
+{
+#ifdef HOST_MOD_C
+    int i;
+
+    for (i = 0; host_mod_data[i].module; i++) {
+        const HostModData *d = &host_mod_data[i];
+        char *lo[4] = { d->data, d->bss, d->cdata, d->cbss }, *hi[4] = { d->data_end, d->bss_end, d->cdata_end, d->cbss_end };
+
+        if (strcmp(d->module, "libduel_eng"))
+            continue;
+        if (d->cbss_end <= d->cbss || part < 0 || part > 3)
+            return 0;
+        *at = lo[part];
+        *size = hi[part] > lo[part] ? hi[part] - lo[part] : 0;
+        return 1;
+    }
+#else
+    (void)part; (void)at; (void)size;
+#endif
+    return 0;
+}
+
+void *host_duel_copy(int part, unsigned int size)
+{
+    static void *room[4];
+    static unsigned int room_size[4];
+
+    if (size > room_size[part] || room[part] == 0) {
+        room[part] = __libc_malloc(size + 1);
+        room_size[part] = room[part] ? size : 0;
+    }
+    return room[part];
+}
+
+unsigned int host_duel_clock(void)
+{
+    struct timespec t;
+
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (unsigned int)t.tv_sec * 1000u + (unsigned int)(t.tv_nsec / 1000000);
 }

@@ -639,6 +639,9 @@ int duel_08817598(DuelAct *a_, DuelAct *b, int id)
         return 1;
     }
 #ifndef __MWERKS__
+    if ((k = host_think_zone(mask)) >= 0) {        /* include/host_think.h */
+        TARGET(k & 0xFF, k >> 8);
+    }
     if (host_card_slot(a->id) >= 0 && (k = host_computer_target(a)) != -2) { /* the player's own cards */
         if (k >= 0) {
             TARGET(k & 0xFF, k >> 8);
