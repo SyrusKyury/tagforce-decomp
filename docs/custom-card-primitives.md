@@ -130,6 +130,7 @@ that do the same.
 | P116 | A monster, a Trap or a Continuous Spell becomes an Equip Card of a monster, from anywhere | `Duel.Equip` with the card itself, `EFFECT_EQUIP_LIMIT` | `host_wear_it`: the game's own link between the two; `duel_0884FBB0` leaves such a Trap on the field | done |
 | P117 | Monsters in the Spell and Trap Zone as Continuous Spells, and Summoned from there | `Duel.MoveToField` in `LOCATION_SZONE` with `EFFECT_CHANGE_TYPE` | `host_lay`; the game has the card there without a link, and it has no effects | done |
 | P118 | A monster is equipped to another monster than the card, also from the Deck | `Duel.Equip` | byte 12 of the action | done |
+| P119 | Up to 3 coins, or a die, with an action for each result | `Duel.TossCoin`, `TossDice` | byte 14 of the program and the high bits of byte 85 of the action | done |
 
 ## Scripts written by hand (P22)
 

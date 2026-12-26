@@ -645,7 +645,9 @@
    {"name": "text", "type": "text", "text": "In a list with `\"or\"`, on the first cost of each way to pay: the question of the game."},
    {"name": "which", "type": "table", "table": "game filter", "text": "Which cards can pay."}
   ],
-  "game luck": [{"name": "die", "type": "integer", "text": "A die is rolled: only on this result or higher. 1 is always; `per = \"die\"` multiplies by the result.", "min": 1, "max": 6}]
+  "game luck": [{"name": "die", "type": "integer", "text": "A die is rolled: only on this result or higher. 1 is always; `per = \"die\"` multiplies by the result.", "min": 1, "max": 6},
+   {"name": "coins", "type": "integer", "text": "Coins are tossed, and each action says with how many heads it happens: `results`. `per = \"die\"` multiplies by the heads.", "min": 1, "max": 3},
+   {"name": "each_result", "type": "boolean", "text": "A die is rolled, and each action says with which results it happens: `results`.", "default": "false"}]
  },
  "entries": [
   {
@@ -897,6 +899,7 @@
     {"name": "later", "type": "choice", "text": "Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.", "values": "later"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -927,6 +930,7 @@
     {"name": "later", "type": "choice", "text": "Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.", "values": "later"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -958,6 +962,7 @@
     {"name": "until_hand_has", "type": "integer", "text": "Instead of `amount`: until the hand has this many cards.", "min": 1, "max": 10},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -987,6 +992,7 @@
     },
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1010,6 +1016,7 @@
     {"name": "later", "type": "choice", "text": "Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.", "values": "later"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1040,6 +1047,7 @@
     {"name": "later", "type": "choice", "text": "Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.", "values": "later"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1070,6 +1078,7 @@
     {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1099,6 +1108,7 @@
     {"name": "later", "type": "choice", "text": "Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.", "values": "later"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1128,6 +1138,7 @@
     {"name": "later", "type": "choice", "text": "Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.", "values": "later"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1158,6 +1169,7 @@
     {"name": "later", "type": "choice", "text": "Not now: by itself, without a chain, in a later phase. For a card the effect knows already (`this_card`, `event_card`, `chosen_cards`), or a player.", "values": "later"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1191,6 +1203,7 @@
     {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1232,6 +1245,7 @@
     {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1277,6 +1291,7 @@
     {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1306,6 +1321,7 @@
     {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1335,6 +1351,7 @@
     {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1364,6 +1381,7 @@
     {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1394,6 +1412,7 @@
     {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1415,6 +1434,7 @@
     {"name": "keep", "type": "boolean", "text": "The card is not destroyed.", "default": "false"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1446,6 +1466,7 @@
     {"name": "with_this_card", "type": "boolean", "text": "This card, on the field, has to be one of the materials.", "default": "false"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1472,6 +1493,7 @@
     {"name": "from_graveyard", "type": "boolean", "text": "It can be banished from the Graveyard as one of the materials.", "default": "false"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1501,6 +1523,7 @@
     {"name": "with_this_card", "type": "boolean", "text": "This card, on the field, has to be one of the materials.", "default": "false"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1536,6 +1559,7 @@
     {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1557,6 +1581,7 @@
    "fields": [
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1577,6 +1602,7 @@
    "fields": [
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1597,6 +1623,7 @@
    "fields": [
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1627,6 +1654,7 @@
     {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1659,6 +1687,7 @@
     {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1690,6 +1719,7 @@
     {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1721,6 +1751,7 @@
     {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1752,6 +1783,7 @@
     {"name": "for_each", "type": "choice", "text": "So many for each card this counts.", "values": "per", "table": "game per"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1785,6 +1817,7 @@
     {"name": "link", "type": "choice", "values": "link", "text": "The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1810,6 +1843,7 @@
     {"name": "except", "type": "table", "table": "game filter", "text": "The same for all monsters but these."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1831,6 +1865,7 @@
     {"name": "player", "type": "choice", "text": "Whose: not `\"both\"`.", "values": "player", "default": "\"opponent\""},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1853,6 +1888,7 @@
     {"name": "amount", "type": "integer", "text": "Cards.", "min": 1, "max": 10, "default": "3"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1875,6 +1911,7 @@
     {"name": "amount", "type": "integer", "text": "Cards.", "min": 2, "max": 10, "default": "3"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1896,6 +1933,7 @@
     {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "required": true, "text": "Which monster: a table with the fields of [cards](#cards), or a card the effect knows already."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1918,6 +1956,7 @@
     {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "required": true, "text": "Which monsters: a table with the fields of [cards](#cards), or a card the effect knows already."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1949,6 +1988,7 @@
     {"name": "to_chosen", "type": "boolean", "text": "To the monster an earlier action has chosen, not to this one.", "default": "false"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -1977,6 +2017,7 @@
     },
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -2011,6 +2052,7 @@
      "default": "false"
     },
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {
      "name": "text",
@@ -2068,6 +2110,7 @@
      "default": "false"
     },
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {
      "name": "text",
@@ -2120,6 +2163,7 @@
      "default": "false"
     },
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {
      "name": "only_if",
      "type": "table",
@@ -2170,6 +2214,7 @@
      "default": "false"
     },
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {
      "name": "only_if",
      "type": "table",
@@ -2219,6 +2264,7 @@
      "default": "false"
     },
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {
      "name": "only_if",
      "type": "table",
@@ -2271,6 +2317,7 @@
      "default": "false"
     },
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {
      "name": "only_if",
      "type": "table",
@@ -2315,6 +2362,7 @@
      "default": "false"
     },
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {
      "name": "only_if",
      "type": "table",
@@ -2345,6 +2393,7 @@
     {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "required": true, "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -2368,6 +2417,7 @@
     {"name": "position", "type": "choice", "text": "How the monster of the Graveyard comes. Without it the player chooses.", "values": "summon_position"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -2392,6 +2442,7 @@
     {"name": "whose", "type": "choice", "values": "whose_damage", "default": "\"inflicts\"", "text": "Which damage."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -2416,6 +2467,7 @@
     {"name": "tribute", "type": "boolean", "default": "false", "text": "Another monster is Tributed instead of paying life points."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -2438,6 +2490,7 @@
     {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "required": true, "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -2459,6 +2512,7 @@
    "fields": [
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -2482,6 +2536,7 @@
     {"name": "against", "type": "table", "table": "game against", "text": "By which cards. Without it, by all."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -2504,6 +2559,7 @@
     {"name": "player", "type": "choice", "text": "Whose.", "values": "player", "default": "\"self\""},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -2526,6 +2582,7 @@
     {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "required": true, "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -2547,6 +2604,7 @@
    "fields": [
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -2569,6 +2627,7 @@
     {"name": "amount", "type": "integer", "text": "How many.", "min": 1, "max": 10000, "default": "500"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -2591,6 +2650,7 @@
     {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "required": true, "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -2614,6 +2674,7 @@
     {"name": "what", "type": "choice", "values": "declared", "text": "What.", "required": true},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -2639,6 +2700,7 @@
     {"name": "which", "type": "table", "table": "game filter", "text": "One card after the other, until so many fit."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -2661,6 +2723,7 @@
     {"name": "player", "type": "choice", "values": "player", "text": "Whose hand.", "default": "\"opponent\""},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -2688,6 +2751,7 @@
     {"name": "no_set", "type": "boolean", "text": "Not to Set it.", "default": "false"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -2710,6 +2774,7 @@
     {"name": "monsters", "type": "table", "table": "game filter", "text": "Only for the Tribute Summon of these monsters."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -2737,6 +2802,7 @@
     {"name": "position", "type": "choice", "values": "defense", "text": "Without it, Attack Position."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -2760,6 +2826,7 @@
     {"name": "no_normal_summon", "type": "boolean", "text": "You cannot do it after a Normal Summon or Set, and there is none in the rest of the turn.", "default": "false"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -2782,6 +2849,7 @@
     {"name": "summons", "type": "choice", "values": "summons", "text": "Which Summons: one, or a list. Without it, both."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -2805,6 +2873,7 @@
     {"name": "face", "type": "choice", "values": "face", "text": "`\"up\"` is only for Continuous and Field cards.", "default": "\"down\""},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -2827,6 +2896,7 @@
     {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "required": true, "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -2850,6 +2920,7 @@
     {"name": "lasts", "type": "choice", "values": "stays", "text": "Without it, until the end of the turn."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -2872,6 +2943,7 @@
     {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "required": true, "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
@@ -2893,6 +2965,7 @@
    "fields": [
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
     {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
     {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
    ],
