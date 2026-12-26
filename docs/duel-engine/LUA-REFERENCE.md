@@ -457,6 +457,7 @@ What `condition` takes.
 | `on` | one of the values | `"this_card"` | With `counters`. `"this_card"`, `"your_field"`, `"their_field"`.<br>`"field"`: both fields. |
 | `used_cards` | table |  | Counts the cards used for the Summon of this card that fit the filter; `{}` for all. |
 | `chain_link` | boolean | `false` | Looks at the number of its link in the chain; for `chain_over` at how many links it had. |
+| `last_throw` | boolean | `false` | Looks at the last throw of this card since it is on the field: how many heads, or the number of the die. Without a throw it is not met. |
 | `battling` | one of the values |  | This card, or a monster of this side, battles now: from the declaration of the attack to the end of the damage step. With `role` and `which`. With `always`: "while it attacks".<br>`"this_card"`: the card itself, or the monster this Equip Spell is on.<br>`"self"`: a monster of yours.<br>`"opponent"`: a monster of your opponent.<br>`"any"`: any monster. |
 | `role` | one of the values |  | For `battling`: only in this part.<br>`"attacker"`: it attacks.<br>`"target"`: it is attacked. |
 | `at_least` | integer, 0 to 60000 |  | True from this number on. |
@@ -1707,6 +1708,59 @@ return Effect.game {
 }
 ```
 
+### `Action.set_again`
+
+The Spell or Trap is Set again when it has resolved, instead of going to the Graveyard.
+
+```text
+Action.set_again { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
+| `results` | integer, 0 to 6 |  | With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always. |
+| `only_if` | table |  | Only if a card is, or is not, something. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+- Only for the activation of a Spell or Trap that would go to the Graveyard. It cannot be activated in the turn it is Set.
+
+```lua
+-- When your opponent attacks: negate the attack, and Set this card again.
+return Effect.game {
+    when = "on_attack",
+    actions = { Action.negate_attack {}, Action.set_again {} }
+}
+```
+
+### `Action.only_throw`
+
+Nothing but the throw of `luck`. The card remembers the result as long as it is on the field: `condition = { last_throw = true, at_least = 1 }`.
+
+```text
+Action.only_throw { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
+| `results` | integer, 0 to 6 |  | With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always. |
+| `only_if` | table |  | Only if a card is, or is not, something. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+- Needs `luck = { coins = N }` or `luck = { each_result = true }`.
+
+```lua
+-- When it is Summoned: toss a coin. Other effects ask for the result.
+return Effect.game {
+    when = "summon",
+    luck = { coins = 1 },
+    actions = { Action.only_throw {} }
+}
+```
+
 ### `Action.copy_effects`
 
 This card takes the name and the effects of another monster, instead of its own. The rest of the card does not change.
@@ -1960,8 +2014,8 @@ Action.change_damage { ... } -> Action
 | Field | Type | Default | |
 |---|---|---|---|
 | `player` | one of the values | `"self"` | Whose.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
-| `change` | one of the values | **required** | What becomes of it.<br>`"none"`: there is none.<br>`"half"`: half of it, rounded up.<br>`"double"`: twice as much.<br>`"reflect"`: the other player takes it. |
-| `damage` | one of the values |  | Which damage. Without it, all.<br>`"battle"`: battle damage.<br>`"effects"`: effect damage. |
+| `change` | one of the values | **required** | What becomes of it.<br>`"none"`: there is none.<br>`"half"`: half of it, rounded up.<br>`"double"`: twice as much.<br>`"reflect"`: the other player takes it.<br>`"turn"`: damage is gained as life points, and a gain is damage. Not for `change_battle_damage`. |
+| `damage` | one of the values |  | Which damage. Without it, all.<br>`"battle"`: battle damage.<br>`"effects"`: effect damage.<br>`"gained"`: not damage: the life points the player gains. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `results` | integer, 0 to 6 |  | With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always. |
@@ -2168,7 +2222,7 @@ Action.change_battle_damage { ... } -> Action
 | Field | Type | Default | |
 |---|---|---|---|
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
-| `change` | one of the values | **required** | What becomes of it.<br>`"none"`: there is none.<br>`"half"`: half of it, rounded up.<br>`"double"`: twice as much.<br>`"reflect"`: the other player takes it. |
+| `change` | one of the values | **required** | What becomes of it.<br>`"none"`: there is none.<br>`"half"`: half of it, rounded up.<br>`"double"`: twice as much.<br>`"reflect"`: the other player takes it.<br>`"turn"`: damage is gained as life points, and a gain is damage. Not for `change_battle_damage`. |
 | `whose` | one of the values | `"inflicts"` | Which damage.<br>`"inflicts"`: what the monster inflicts.<br>`"takes"`: what its controller takes from its battles. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |

@@ -996,6 +996,7 @@ static void host_block(DuelAct *a, unsigned int q, const unsigned char *s, int n
 static int host_same_column(const HostRef *r, const HostRef *of);
 static void host_blocks_leave(int uid);
 static void host_uncopy(int uid);
+static unsigned char host_thrown[512];                        /* HOST_UIDS cards of the field: the last throw + 1 */
 static void host_copies_start(void);
 static void host_copy(int uid, int id, int until);
 static void host_blocks_start(void);
@@ -1889,6 +1890,12 @@ static int host_condition_one(DuelAct *a, unsigned int p, const unsigned char *g
     case HOST_IF_CHAIN:
         count = host_link_number(a, g);
         break;
+    case HOST_IF_THROWN:
+        if (a->uid <= 0 || a->uid >= (int)sizeof host_thrown || host_thrown[a->uid] == 0) {
+            return 0;
+        }
+        count = host_thrown[a->uid] - 1;
+        break;
     default:
         if (HOST_WAS(f) == HOST_WAS_LINKED && host_never_linked(a->uid)) {
             return 0;
@@ -2665,7 +2672,7 @@ static int host_step_ready(DuelAct *a, DuelAct *b, unsigned int p, const unsigne
     case HOST_VERB_NEGATE:
     case HOST_VERB_NEGATE_SUMMON:
     case HOST_VERB_FORBID:
-    case HOST_VERB_NOTHING:
+    case HOST_VERB_NOTHING: case HOST_VERB_THROW: case HOST_VERB_AGAIN:
     case HOST_VERB_DAMAGE_RULE:
     case HOST_VERB_MORE_SUMMONS:
     case HOST_VERB_WIN:
@@ -2965,7 +2972,7 @@ static int host_step_brings(const unsigned char *s)
     case HOST_VERB_MILL: case HOST_VERB_SEND: case HOST_VERB_DESTROY: case HOST_VERB_DISCARD: case HOST_VERB_NEGATE: case HOST_VERB_NEGATE_SUMMON:
         return HOST_ZONE_GRAVEYARD | HOST_ZONE_BANISHED;
     case HOST_VERB_CHOOSE: case HOST_VERB_REVEAL: case HOST_VERB_LOOK_HAND: case HOST_VERB_LOOK_DECK: case HOST_VERB_ORDER: case HOST_VERB_DAMAGE:
-    case HOST_VERB_GAIN_LP: case HOST_VERB_LIFE: case HOST_VERB_PAY: case HOST_VERB_NOTHING: case HOST_VERB_DECLARE: case HOST_VERB_EXCAVATE:
+    case HOST_VERB_GAIN_LP: case HOST_VERB_LIFE: case HOST_VERB_PAY: case HOST_VERB_NOTHING: case HOST_VERB_THROW: case HOST_VERB_DECLARE: case HOST_VERB_EXCAVATE:
         return 0;
     case HOST_VERB_FUSION: case HOST_VERB_RITUAL:
         return HOST_ZONE_MONSTER | HOST_ZONE_SPELL_TRAP | HOST_ZONE_GRAVEYARD | HOST_ZONE_BANISHED;
@@ -4604,6 +4611,13 @@ static int host_effect_do(DuelAct *a, int b)
             host_notes.die = n;
             duel_cmd((p ? 0x8000 : 0) | 0x5D, a->id, n, 0);
         }
+        {
+            HostRef thrower;
+
+            if (a->uid > 0 && a->uid < HOST_UIDS && host_find_uid(a->uid, &thrower) && thrower.zone <= 10) {
+                host_thrown[a->uid] = n + 1;
+            }
+        }
         if (g[HOST_LUCK_EACH] == 0 && (g[12] == 1 ? n == 0 : n < g[13])) {
             host_run.k = host_run.end;         /* nothing left to do */
         }
@@ -4664,7 +4678,13 @@ static int host_effect_do(DuelAct *a, int b)
     }
     switch (verb) {
     case 0:                                        /* a script that chooses no cards here */
-    case HOST_VERB_NOTHING:
+    case HOST_VERB_NOTHING: case HOST_VERB_THROW:
+        break;
+    case HOST_VERB_AGAIN:
+        if (a->zone >= 5 && a->zone <= 9 && (int)CARD_UID(duel.players[a->player].field[a->zone].card) == a->uid && duel.players[a->player].field[a->zone].faceup) {
+            duel_cmd(0x41, (a->uid & 0x3FF) << 6 | (a->player | a->zone << 1), a->player | a->zone << 1, 0);
+            host_run.doing = 1;
+        }
         break;
     case HOST_VERB_BECOMES:
         if (host_step_ready(a, (DuelAct *)b, p, g, host_run.k) && (int)CARD_UID(duel.players[a->player].field[a->zone].card) == a->uid) {
@@ -6326,10 +6346,10 @@ static const unsigned char *host_player_rule(unsigned int q, int verb, int *at, 
 
 static int host_damage_changed(int n, int how, int by, int battle, int *back)
 {
-    if (by != HOST_BY_ANY && (by == HOST_BY_BATTLE) != battle) {
+    if (battle == 2 ? by != HOST_BY_GAIN : by == HOST_BY_GAIN || (by != HOST_BY_ANY && (by == HOST_BY_BATTLE) != battle)) {
         return n;
     }
-    *back |= how == HOST_DAMAGE_REFLECT;
+    *back |= how == HOST_DAMAGE_REFLECT ? HOST_POINTS_REFLECT : how == HOST_DAMAGE_TURN ? HOST_POINTS_TURN : 0;
     return how == HOST_DAMAGE_NONE ? 0 : how == HOST_DAMAGE_HALF ? (n + 1) / 2 : how == HOST_DAMAGE_DOUBLE ? n * 2 : n;
 }
 
@@ -6352,6 +6372,9 @@ int host_damage(unsigned int p, int n, int battle, int *back)
     }
     return n > 0xFFFF ? 0xFFFF : n;
 }
+
+int host_points_turned;
+int host_gain(unsigned int p, int n, int *back) { return host_damage(p, n, 2, back); }
 
 int host_hand_open(unsigned int p)
 {

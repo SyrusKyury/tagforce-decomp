@@ -23,6 +23,7 @@ void host_duel_starts(void)
     host_names_start();
     host_blocks_start();
     host_copies_start();
+    duel_bzero(host_thrown, sizeof host_thrown);
     host_gemini_start();
     host_show_start();
 }

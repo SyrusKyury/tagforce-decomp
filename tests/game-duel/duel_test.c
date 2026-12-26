@@ -7038,6 +7038,132 @@ static void copies(void)
     end();
 }
 
+/* ---- a throw the card remembers, Set again, damage and life points. A file of their own (cards.js FILE s) */
+enum { TH_PLAIN, TH_COIN, TH_DIE, TH_SCARECROW, TH_NURSE, TH_EFFECTS_HEAL, TH_BATTLE_HEALS, TH_NO_GAIN, TH_DOUBLE_GAIN, TH_TAKES_GAIN, TH_GAIN, TH_BURN, TH_SPELL_AGAIN, TH_TURN };
+static void singles(void)
+{
+    int n, seen[2] = { 0, 0 }, high = 0, low = 0;
+
+    for (n = 0; n < 12; n++) {
+        begin_shows("a coin when it is Summoned, and what holds goes by it", 0);
+        for (int k = 0; k < n; k++) duel_rand(1000);
+        summon(0, 2, s_card(TH_COIN));
+        check("heads or tails", attack_of(0, 2) == 1500 || attack_of(0, 2) == 700, 1);
+        seen[attack_of(0, 2) == 1500]++;
+        end();
+    }
+    for (n = 0; n < 12; n++) {
+        begin_shows("a die: 5 or 6", 0);
+        for (int k = 0; k < n; k++) duel_rand(1000);
+        summon(0, 2, s_card(TH_DIE));
+        attack_of(0, 2) == 1500 ? high++ : low++;
+        end();
+    }
+    begin_shows("without a throw neither holds", 0);
+    check("both sides have come", seen[0] > 0 && seen[1] > 0, 1);
+    check("high and low", high > 0 && low > 0 && low > high, 1);
+    on_field(0, 2, s_card(TH_COIN));
+    check("not thrown yet", attack_of(0, 2), 1000);
+    end();
+    begin_shows("a throw is forgotten when it leaves", 0);
+    summon(0, 2, s_card(TH_COIN));
+    duel_088D1438(0, 2, 0, 0); settle();
+    on_field(0, 3, s_card(TH_PLAIN));
+    duel.players[0].field[1] = duel.players[0].field[3];
+    duel.players[0].field[1].card = duel.players[0].grave[0]; duel.players[0].n_grave = 0;
+    check("the same card, without a throw", attack_of(0, 1), 1000);
+    end();
+    begin_shows("the Trap is Set again", 0);
+    on_field(0, 6, s_card(TH_SCARECROW)); duel.players[0].field[6].faceup = 0;
+    on_field(1, 2, OLD); on_field(1, 3, OLD);
+    duel.turn_player = 1; respond = 6;
+    battle(1, 2, -1);
+    check("the attack is negated", LP(0), 8000);
+    check("it is there, face-down", duel.players[0].field[6].card.id == s_card(TH_SCARECROW) && !duel.players[0].field[6].faceup, 1);
+    check("not in the Graveyard", duel.players[0].n_grave, 0);
+    check("it is one that was Set in this turn", duel.players[0].field[6].flags >> 20 & 1, 1);
+    check("and not a used one", duel.players[0].field[6].flags >> 2 & 1, 0);
+    responded = 0; respond = 6;
+    battle(1, 3, -1);
+    check("not twice in a turn", responded, 0);
+    check("damage", LP(0), 6800);
+    end();
+    begin_shows("and works again in a later turn", 0);
+    on_field(0, 6, s_card(TH_SCARECROW)); duel.players[0].field[6].faceup = 0;
+    on_field(1, 2, OLD); on_field(1, 3, OLD);
+    duel.turn_player = 1; respond = 6;
+    battle(1, 2, -1);
+    check("the attack is negated", LP(0), 8000);
+    check("it is there, face-down", duel.players[0].field[6].card.id == s_card(TH_SCARECROW) && !duel.players[0].field[6].faceup, 1);
+    check("not in the Graveyard", duel.players[0].n_grave, 0);
+    next_turn(); duel.players[0].field[6].flags &= ~(1u << 20); on_field(1, 4, OLD); responded = 0; respond = 6;
+    battle(1, 4, -1);
+    check("answered", responded, 1);
+    check("but in a later one", LP(0), 8000);
+    end();
+    begin_shows("a Spell is Set again", 0);
+    play(0, s_card(TH_SPELL_AGAIN)); settle();
+    check("the effect", LP(0), 8100);
+    check("no Graveyard", duel.players[0].n_grave, 0);
+    end();
+    begin_shows("a gain of the opponent is damage", 0);
+    on_field(0, 2, s_card(TH_NURSE));
+    duel_088C5424(1, 600); settle();
+    check("damage", LP(1), 7400);
+    duel_088C5424(0, 600); settle();
+    check("not mine", LP(0), 8600);
+    play(0, s_card(TH_BURN)); settle();
+    check("damage stays damage", LP(1), 7000);
+    end();
+    begin_shows("effect damage is gained", 0);
+    on_field(1, 2, s_card(TH_EFFECTS_HEAL));
+    play(0, s_card(TH_BURN)); settle();
+    check("gained", LP(1), 8400);
+    on_field(0, 1, OLD);
+    battle(0, 1, 2);
+    check("battle damage is not", LP(1), 8400 - 300);
+    end();
+    begin_shows("battle damage is gained", 0);
+    on_field(1, 2, s_card(TH_BATTLE_HEALS)); on_field(0, 1, OLD);
+    battle(0, 1, 2);
+    check("once", LP(1), 8300);
+    play(0, s_card(TH_BURN)); settle();
+    check("effect damage is not", LP(1), 7900);
+    end();
+    begin_shows("nobody gains", 0);
+    on_field(1, 2, s_card(TH_NO_GAIN));
+    play(0, s_card(TH_GAIN)); settle();
+    check("nothing", LP(0), 8000);
+    end();
+    begin_shows("gains are doubled", 0);
+    on_field(0, 2, s_card(TH_DOUBLE_GAIN));
+    play(0, s_card(TH_GAIN)); settle();
+    check("doubled", LP(0), 8800);
+    end();
+    begin_shows("the other one gains it", 0);
+    on_field(1, 2, s_card(TH_TAKES_GAIN));
+    play(0, s_card(TH_GAIN)); settle();
+    check("he does", LP(1) * 10 + LP(0), 84000 + 8000);
+    end();
+    begin_shows("damage and gain turned at the same time do not go on for ever", 0);
+    on_field(1, 2, s_card(TH_EFFECTS_HEAL)); on_field(0, 2, s_card(TH_NURSE));
+    play(0, s_card(TH_BURN)); settle();
+    check("it ends, turned once", LP(1), 8400);
+    duel_088C5424(1, 600); settle();
+    check("a gain too", LP(1), 7800);
+    end();
+    begin_shows("in this turn only", 0);
+    play(0, s_card(TH_TURN)); settle();
+    duel_088C4730(0, 500, 1, 0); settle();
+    check("gained", LP(0), 8500);
+    duel_088C5424(0, 100); settle();
+    check("a gain stays a gain", LP(0), 8600);
+    next_turn();
+    duel_088C4730(0, 500, 1, 0); settle();
+    check("damage", LP(0), 8100);
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -7047,7 +7173,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == 'm') throws(); else if (((char *)stack[3])[0] == 'n') called(); else if (((char *)stack[3])[0] == 'o') geminis(); else if (((char *)stack[3])[0] == 'p') zones(); else if (((char *)stack[3])[0] == 'q') limits(); else if (((char *)stack[3])[0] == 'r') copies(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == 'm') throws(); else if (((char *)stack[3])[0] == 'n') called(); else if (((char *)stack[3])[0] == 'o') geminis(); else if (((char *)stack[3])[0] == 'p') zones(); else if (((char *)stack[3])[0] == 'q') limits(); else if (((char *)stack[3])[0] == 'r') copies(); else if (((char *)stack[3])[0] == 's') singles(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

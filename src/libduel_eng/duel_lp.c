@@ -131,11 +131,17 @@ int duel_088C4730(unsigned int p, int n, int f, int id)
         return 0;
     }
 #ifndef __MWERKS__
-    {                                  /* the player's own cards change it, or give it back */
+    if (!host_points_turned) {         /* the player's own cards change it, or give it back */
         static int returned;
         int back;
 
         n = host_damage(p, n, 0, &back);
+        if (back & HOST_POINTS_TURN) {
+            host_points_turned = 1;
+            duel_088C5424(back & HOST_POINTS_REFLECT ? 1 - p : p, n);
+            host_points_turned = 0;
+            return 0;
+        }
         if (back && !returned) {
             returned = 1;
             n = duel_088C4730(1 - p, n, 1, id);

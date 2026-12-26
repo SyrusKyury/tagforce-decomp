@@ -276,10 +276,10 @@
    "items": {"once_per_turn_by_name": "Once in each turn", "once_per_duel": "Once in the duel"}
   },
   "saved_from": {"text": "What would destroy it", "items": {"battle": "A battle", "effects": "An effect"}},
-  "damage_kind": {"text": "Which damage", "items": {"battle": "Battle damage", "effects": "Effect damage"}},
+  "damage_kind": {"text": "Which damage", "items": {"battle": "Battle damage", "effects": "Effect damage", "gained": "Not damage: the life points the player gains"}},
   "damage_change": {
    "text": "What becomes of the damage",
-   "items": {"none": "There is none", "half": "Half of it, rounded up", "double": "Twice as much", "reflect": "The other player takes it"}
+   "items": {"none": "There is none", "half": "Half of it, rounded up", "double": "Twice as much", "reflect": "The other player takes it", "turn": "Damage is gained as life points, and a gain is damage. Not for `change_battle_damage`"}
   },
   "amount_of": {
    "text": "Whose number an amount is",
@@ -615,6 +615,7 @@
    {"name": "on", "type": "choice", "text": "With `counters`.", "values": "counters_on", "default": "\"this_card\""},
    {"name": "used_cards", "type": "table", "table": "game filter", "text": "Counts the cards used for the Summon of this card that fit the filter; `{}` for all."},
    {"name": "chain_link", "type": "boolean", "text": "Looks at the number of its link in the chain; for `chain_over` at how many links it had.", "default": "false"},
+   {"name": "last_throw", "type": "boolean", "text": "Looks at the last throw of this card since it is on the field: how many heads, or the number of the die. Without a throw it is not met.", "default": "false"},
    {"name": "battling", "type": "choice", "text": "This card, or a monster of this side, battles now: from the declaration of the attack to the end of the damage step. With `role` and `which`. With `always`: \"while it attacks\".", "values": "battler"},
    {"name": "role", "type": "choice", "text": "For `battling`: only in this part.", "values": "battle_role"},
    {"name": "at_least", "type": "integer", "text": "True from this number on.", "min": 0, "max": 60000},
@@ -2004,6 +2005,50 @@
      "lua": "-- When it is Summoned: 2 Monster Zones of the opponent cannot be used.\nreturn Effect.game {\n    when = \"summon\",\n    actions = { Action.close_zones { amount = 2 } }\n}"
     }
    ]
+  },
+  {
+   "name": "Action.set_again",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "The Spell or Trap is Set again when it has resolved, instead of going to the Graveyard.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "trap normal",
+     "lua": "-- When your opponent attacks: negate the attack, and Set this card again.\nreturn Effect.game {\n    when = \"on_attack\",\n    actions = { Action.negate_attack {}, Action.set_again {} }\n}"
+    }
+   ],
+   "rules": ["Only for the activation of a Spell or Trap that would go to the Graveyard. It cannot be activated in the turn it is Set."]
+  },
+  {
+   "name": "Action.only_throw",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "Nothing but the throw of `luck`. The card remembers the result as long as it is on the field: `condition = { last_throw = true, at_least = 1 }`.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- When it is Summoned: toss a coin. Other effects ask for the result.\nreturn Effect.game {\n    when = \"summon\",\n    luck = { coins = 1 },\n    actions = { Action.only_throw {} }\n}"
+    }
+   ],
+   "rules": ["Needs `luck = { coins = N }` or `luck = { each_result = true }`."]
   },
   {
    "name": "Action.copy_effects",
