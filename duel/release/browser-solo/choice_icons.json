@@ -434,6 +434,7 @@
  "gemini": "sunrise",
  "wake": "sunrise",
  "block": "stone-wall",
+ "give": "present",
  "gained": "heart-plus",
  "turn": "heart-wings",
  "thrown": "rolling-dices",

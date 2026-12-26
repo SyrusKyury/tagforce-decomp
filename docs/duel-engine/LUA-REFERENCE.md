@@ -30,6 +30,7 @@ Effect.game { ... } -> Effect
 | `cost` | table |  | One cost, or a list of up to 5: all of them are paid, and `"or"` between two begins another way to pay, which the player can choose. |
 | `luck` | table, or one of the values |  | The effect needs a throw. Without it, none.<br>`"coin"`: tossed: only on heads. |
 | `choose_one` | boolean | `false` | The player chooses one of the actions instead of doing all. |
+| `given` | boolean | `false` | Not an effect of this card: `Action.give_effects` gives it to monsters, and `this_card` is that monster. For `always`, battles, phases, `any_summon`, `spell`, `targeted` and what happens to other cards. |
 | `chooser` | one of the values | `"self"` | With `choose_one`: who chooses. `"self"`, `"opponent"`. |
 | `text` | text |  | The question of the game when the card has more effects to choose from. |
 | `limit` | one of the values |  | For all copies of the card together. Without it an effect by hand is once per turn for each copy, the others every time.<br>`"once_per_turn_by_name"`: once in each turn.<br>`"once_per_duel"`: once in the duel. |
@@ -1758,6 +1759,36 @@ return Effect.game {
     when = "summon",
     luck = { coins = 1 },
     actions = { Action.only_throw {} }
+}
+```
+
+### `Action.give_effects`
+
+Monsters of the field get the effects of this card that have `given = true`, besides their own, also when this card is gone.
+
+```text
+Action.give_effects { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `cards` | table, or one of the values | **required** | Which monsters: a table with the fields of [cards](#cards), or cards the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"next_turn"`: until the end of the next turn.<br>`"while_on_field"`: as long as the monster is on the field. |
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
+| `results` | integer, 0 to 6 |  | With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always. |
+| `only_if` | table |  | Only if a card is, or is not, something. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+- A monster keeps the given effects of the last 2 cards. They are gone when it leaves the field; while its effects are negated they do not work.
+
+```lua
+-- 1 of your monsters gets the effect of another file of this card, one with given = true.
+return Effect.game {
+    when = "activate",
+    actions = {
+        Action.give_effects { cards = { controller = "self", zone = "monster", choose = 1 }, lasts = "while_on_field" }
+    }
 }
 ```
 

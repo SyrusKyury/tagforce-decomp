@@ -676,6 +676,7 @@
     {"name": "cost", "type": "table", "text": "One cost, or a list of up to 5: all of them are paid, and `\"or\"` between two begins another way to pay, which the player can choose.", "table": "game cost"},
     {"name": "luck", "type": "choice", "values": "luck", "table": "game luck", "text": "The effect needs a throw. Without it, none."},
     {"name": "choose_one", "type": "boolean", "text": "The player chooses one of the actions instead of doing all.", "default": "false"},
+    {"name": "given", "type": "boolean", "text": "Not an effect of this card: `Action.give_effects` gives it to monsters, and `this_card` is that monster. For `always`, battles, phases, `any_summon`, `spell`, `targeted` and what happens to other cards.", "default": "false"},
     {"name": "chooser", "type": "choice", "values": "chooser", "text": "With `choose_one`: who chooses.", "default": "\"self\""},
     {"name": "text", "type": "text", "text": "The question of the game when the card has more effects to choose from."},
     {"name": "limit", "type": "choice", "values": "limit", "text": "For all copies of the card together. Without it an effect by hand is once per turn for each copy, the others every time."},
@@ -2049,6 +2050,30 @@
     }
    ],
    "rules": ["Needs `luck = { coins = N }` or `luck = { each_result = true }`."]
+  },
+  {
+   "name": "Action.give_effects",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "Monsters of the field get the effects of this card that have `given = true`, besides their own, also when this card is gone.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "required": true, "text": "Which monsters: a table with the fields of [cards](#cards), or cards the effect knows already."},
+    {"name": "lasts", "type": "choice", "text": "How long. Without it, until the end of the turn.", "values": "stays"},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "spell normal",
+     "lua": "-- 1 of your monsters gets the effect of another file of this card, one with given = true.\nreturn Effect.game {\n    when = \"activate\",\n    actions = {\n        Action.give_effects { cards = { controller = \"self\", zone = \"monster\", choose = 1 }, lasts = \"while_on_field\" }\n    }\n}"
+    }
+   ],
+   "rules": ["A monster keeps the given effects of the last 2 cards. They are gone when it leaves the field; while its effects are negated they do not work."]
   },
   {
    "name": "Action.copy_effects",

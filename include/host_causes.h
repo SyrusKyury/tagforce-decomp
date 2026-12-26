@@ -184,6 +184,9 @@ static void host_tell(int kind, int not, unsigned int ev)
             DuelSlot *s = &duel.players[q & 1].field[z];
             int uid = CARD_UID(s->card);
 
+            if (s->card.id != 0 && uid != not && !(duel.zone_off >> (z + (q & 1) * 16) & 1) && host_giver(uid, 0) != 0 && host_may_tell(uid)) {
+                host_told[uid] += host_post_given(q, z, kind, 0, ev);
+            }
             if (s->card.id == 0 || uid == not || !SLOT_ACTIVE(s) || (duel.zone_off >> (z + (q & 1) * 16) & 1) || (z > 4 && card_is_monster(s->card.id)) ||
                 host_card_program_nth(host_copy_of(s), kind, 0) == 0 || host_told[uid] >= HOST_EVENTS_MAX) {
                 continue;
@@ -207,6 +210,7 @@ static void host_tell_one(int kind, unsigned int q, int z, unsigned int ev)
         duel_0884F30C((q & 1) << 31 | (unsigned int)kind << 25 | 1 << 21 | z << 16 | host_copy_of(s), CARD_UID(s->card), ev) != 0) {
         host_told[CARD_UID(s->card)]++;
     }
+    host_post_given(q, z, kind, 0, ev);
 }
 
 #define HOST_GONE_DESTROYED (1 << 10)
@@ -266,6 +270,7 @@ void host_attack_declared(unsigned int p, int uid)
         host_tell_one(HOST_MOMENT_ATTACKED, 1 - p, duel_atk_tz, uid | (p & 1) << 9);
     }
     host_post_equips(p, duel_special.zone[0], HOST_MOMENT_ATTACK, HOST_WHEN_ATTACKS, 1);
+    host_post_given(p, duel_special.zone[0], HOST_MOMENT_ATTACK, HOST_WHEN_ATTACKS, 1);
     host_tell(HOST_MOMENT_ATTACKER, uid, uid | (p & 1) << 9);
 }
 
@@ -313,6 +318,7 @@ void host_left(unsigned int p, int z, int uid, int to, int cause, unsigned int f
     host_blocks_leave(uid);
     host_uncopy(uid);
     host_thrown[uid & (HOST_UIDS - 1)] = 0;
+    host_ungive(uid);
     host_gemini_leaves(uid);
     *c = host_now;
     if (combat && destroyed) {

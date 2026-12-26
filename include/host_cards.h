@@ -155,7 +155,8 @@ enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, 
        HOST_VERB_ONE_KIND /* the monsters of a player have one type (byte 12: 1) or attribute (2); the others go to the Graveyard */, 
        HOST_VERB_COPY /* the card itself has the name and the effects of the monster this action takes, instead of its own */, 
        HOST_VERB_AGAIN /* the Spell or Trap itself is Set again when it has resolved, instead of going to the Graveyard */,
-       HOST_VERB_THROW /* nothing: the throw of the effect is all it is for, HOST_IF_THROWN */, HOST_VERB_END = HOST_VERB_THROW };
+       HOST_VERB_THROW /* nothing: the throw of the effect is all it is for, HOST_IF_THROWN */, 
+       HOST_VERB_GIVE /* monsters of the field have the effects of this card with HOST_PROGRAM_GIVEN from now on */, HOST_VERB_END = HOST_VERB_GIVE };
 int host_zone_blocked(unsigned int p, int z);
 enum { HOST_NAME_FIELD = 1, HOST_NAME_GRAVEYARD = 2 };
 /* The card whose name card id in zone z has now, or card i of the Graveyard: itself, or another one. */
@@ -425,6 +426,8 @@ int host_card_counters(int id);
    Byte 94, for HOST_WHEN_DESTROYED: 1 it was Set. */
 #define HOST_PROGRAM_WHOSE 60
 #define HOST_PROGRAM_AIMS 93
+#define HOST_PROGRAM_GIVEN 2           /* in byte 94: not an effect of the card, but one it gives to monsters */
+#define HOST_MOMENT_GIVEN 0x1000        /* with a moment: only those effects, and without it only the others */
 #define HOST_PROGRAM_WAS_SET 94
 enum { HOST_AIMS_ANY, HOST_AIMS_SELF /* this card */, HOST_AIMS_YOURS /* a card of its player on the field */, HOST_AIMS_CARD, HOST_AIMS_LAST = HOST_AIMS_CARD,
        HOST_AIMS_PLAYER /* of an attack: it is a direct one. For an attack 93 and 116 are about its target */ };
@@ -456,6 +459,10 @@ int host_card_has_verb(int id, int verb);
 extern int host_end_phase;
 /* Effect i of the card (0..HOST_EFFECTS-1), for the continuous ones, which add up. */
 const unsigned char *host_card_program_at(int id, int i);
+/* The same for the effects the card gives to monsters, which the other one leaves out. */
+const unsigned char *host_card_given_at(int id, int i);
+/* Monster p,z has a Standby or End Phase: what it was given. 1 when something happens. (host_effects.h) */
+int host_given_phase(unsigned int p, int z);
 /* The text a program (at byte 56) or an action (at byte 56) has for a question to the player, or 0. */
 unsigned short *host_program_text(const unsigned char *at);
 /* For the programs that platform/pc/card_script.c makes: whether the game can carry one out (without texts), and what to write for a text. */
