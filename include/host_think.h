@@ -9,6 +9,7 @@
 int host_computer_thinks = 3;                                  /* bit p: the computer as player p */
 int host_thinking;                                             /* a trial is running: nothing is shown, nobody answers for the opponent */
 int host_think_tries, host_think_left;                         /* how many trials were made; how many this turn still has */
+int ht_w[8] = { 900, 800, 500, 60, 1700, 70, 40, 20 };      /* a card in the hand, a Spell or Trap, a monster, % of its ATK, an attacker from the hand, % of a monster that can be beaten, % of a loss, % of LP over 2000 */
 #define HT_TURN 160                                            /* trials in a turn */
 #define HT_STEPS 3000                                          /* a trial that takes longer is given up */
 #define HT_MOVES 40
@@ -109,10 +110,10 @@ static int ht_worth(unsigned int p)
         const DuelPlayer *d = &duel.players[w];
         int v = 0, life = d->lp;
 
-        v += (life < 2000 ? life : 2000) * 6 / 10 + (life > 2000 ? life - 2000 : 0) * 2 / 10;
-        v += 900 * (int)hc_least(d->n_hand, 6);
+        v += (life < 2000 ? life : 2000) * 6 / 10 + (life > 2000 ? life - 2000 : 0) * ht_w[7] / 100;
+        v += ht_w[0] * (int)hc_least(d->n_hand, 6);
         for (z = 5; z < 11; z++) {
-            v += d->field[z].card.id != 0 ? 800 : 0;
+            v += d->field[z].card.id != 0 ? ht_w[1] : 0;
         }
         for (z = 0; z < 5; z++) {
             if (d->field[z].card.id != 0) {
@@ -130,7 +131,7 @@ static int ht_worth(unsigned int p)
                 } else {
                     f = ht_stat(w, z, 1);
                 }
-                v += 500 + (a > f ? a : (a + f) / 2) * 6 / 10;
+                v += ht_w[2] + (a > f ? a : (a + f) / 2) * ht_w[3] / 100;
             }
         }
         sum += s ? -v : v;
@@ -141,7 +142,7 @@ static int ht_worth(unsigned int p)
         }
     }
     if (duel.players[q].n_hand > 0 && n < 5) {
-        threat[n++] = 1700;                        /* and one from the hand */
+        threat[n++] = ht_w[4];                        /* and one from the hand */
     }
     for (i = 0; i < n; i++) {
         for (k = i + 1; k < n; k++) {
@@ -183,7 +184,7 @@ static int ht_worth(unsigned int p)
                 if (threat[i] <= wall) {
                     continue;
                 }
-                g = 500 + (st.atk > st.def ? st.atk : (st.atk + st.def) / 2) * 6 / 10 + (face ? threat[i] - wall : 0);
+                g = ht_w[2] + (st.atk > st.def ? st.atk : (st.atk + st.def) / 2) * ht_w[3] / 100 + (face ? threat[i] - wall : 0);
                 if (g > most) {
                     most = g;
                     best = z;
@@ -195,7 +196,7 @@ static int ht_worth(unsigned int p)
                 hit[best] = 1;
                 left--;
                 duel_field_stats(p, best, &st);
-                sum -= (500 + (st.atk > st.def ? st.atk : (st.atk + st.def) / 2) * 6 / 10) * 7 / 10;
+                sum -= (ht_w[2] + (st.atk > st.def ? st.atk : (st.atk + st.def) / 2) * ht_w[3] / 100) * ht_w[5] / 100;
                 if (duel.players[p].field[best].pos == 0) {
                     loss += threat[i] - st.atk;
                 }
@@ -204,7 +205,7 @@ static int ht_worth(unsigned int p)
         if (loss >= life) {
             sum -= 6000;
         } else {
-            sum -= loss * 4 / 10;
+            sum -= loss * ht_w[6] / 100;
         }
     }
     return sum;

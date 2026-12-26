@@ -55,7 +55,8 @@ void start(int *stack)
     cards_path = arg[1];
     cards = number_of(arg[2]); first = number_of(arg[3]); duels = number_of(arg[4]); votes = number_of(arg[5]);
     thinks = stack[0] > 6 ? number_of(arg[6]) : 0;
-    show = talk = stack[0] > 7;
+    { extern int ht_w[8]; for (i = 8; i + 1 < stack[0]; i += 2) ht_w[number_of(arg[i])] = number_of(arg[i + 1]); }
+    show = talk = stack[0] > 7 && arg[7][0] == 'x';
     for (i = first; i < first + duels; i++) {
         LabDeck deck[2] = { { 0 } };
         int type[2] = { 1, 1 };
