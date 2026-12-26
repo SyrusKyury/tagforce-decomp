@@ -73,7 +73,7 @@ const TFDeckEditor = (() => {
     $("d-why").textContent = why || "";
     $("d-count").textContent = `Main Deck ${total(false)} of 40 to 80 · Extra Deck ${total(true)} of 15 at most` + (fusion.size || !cards.some((c) => c.own === null) ? "" : ". Fusion Monsters of the game are counted in the Main Deck here: load the lists of your disc");
     const late = { 2: "08-01", 3: "08-03" }, never = now.parts.filter((p) => late[p] && now.to < late[p]);
-    $("d-days").textContent = never.length ? `Part ${never.join(" and ")} begins later: it will not be played there.` : "Part 1 begins on 1 May, part 2 on 1 August, part 3 on 3 August.";
+    $("d-days").textContent = never.length ? `Part ${never.join(" and ")} begin${never.length === 1 ? "s" : ""} later: it will not be played there.` : "Part 1 begins on 1 May, part 2 on 1 August, part 3 on 3 August.";
     return why;
   }
   function changed() { dirty = true; delete $("d-cancel").dataset.sure; delete $("d-delete").dataset.sure; $("d-error").textContent = ""; show(); }
