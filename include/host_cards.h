@@ -151,14 +151,15 @@ enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, 
        HOST_VERB_LAY /* monsters go face-up to the Spell and Trap Zone of the player, as Continuous Spells */, HOST_VERB_NAME /* the card has the name of the one in the filter at 36, or with byte 13 of the one chosen before; of one that holds byte 12: HOST_NAME_* */,
        HOST_VERB_WAKE /* a Gemini is an Effect Monster from now on; the card itself: by the Normal Summon of its player */, 
        HOST_VERB_BLOCK /* byte 8 free zones of the kind in byte 4 cannot be used as long as the card is there */, 
-       HOST_VERB_ONE_KIND /* the monsters of a player have one type (byte 12: 1) or attribute (2); the others go to the Graveyard */, HOST_VERB_END = HOST_VERB_ONE_KIND };
+       HOST_VERB_ONE_KIND /* the monsters of a player have one type (byte 12: 1) or attribute (2); the others go to the Graveyard */, 
+       HOST_VERB_COPY /* the card itself has the name and the effects of the monster this action takes, instead of its own */, HOST_VERB_END = HOST_VERB_COPY };
 int host_zone_blocked(unsigned int p, int z);
 enum { HOST_NAME_FIELD = 1, HOST_NAME_GRAVEYARD = 2 };
 /* The card whose name card id in zone z has now, or card i of the Graveyard: itself, or another one. */
 int host_field_name(unsigned int p, int z, int id);
 int host_grave_name(unsigned int p, int i);
 /* These are done one card after the other, also on the field. */
-#define HOST_ONE_BY_ONE(verb) ((verb) == HOST_VERB_EQUIP || (verb) == HOST_VERB_WEAR || (verb) == HOST_VERB_LAY || (verb) == HOST_VERB_SUMMON)
+#define HOST_ONE_BY_ONE(verb) ((verb) == HOST_VERB_EQUIP || (verb) == HOST_VERB_WEAR || (verb) == HOST_VERB_LAY || (verb) == HOST_VERB_SUMMON || (verb) == HOST_VERB_COPY)
 /* A Spell or Trap that is on a monster, or a monster that became one of these: it stays when its effect is over. */
 int host_stays_on(unsigned int p, int z, int uid);
 /* Byte 13 of HOST_VERB_RITUAL and HOST_VERB_FUSION; the first is for a Ritual Summon: the levels are just the level of the monster, not more. */
@@ -200,6 +201,8 @@ int host_phase(int phase);
 int host_no_draw(unsigned int p);
 /* A card of the player is destroyed because its own condition says so: 1 while there is one. */
 int host_perishes(void);
+/* The card a monster on the field is for its name and effects: itself, or the one it copies. slot: a DuelSlot. */
+int host_copy_of(const void *slot);
 /* Player p cannot Normal (what: HOST_FORBID_NORMAL_SUMMON) or Special Summon monster id: a prohibition with a filter. */
 int host_forbids_summon(unsigned int p, int id, int what);
 /* It can only be Set. tributes: it needs some. */

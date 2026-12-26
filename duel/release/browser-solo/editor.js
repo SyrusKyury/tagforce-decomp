@@ -723,6 +723,7 @@ const TFEditor = (() => {
     if (step.verb === "one_kind") { add(control(s, "Only one", path + ".what", Object.entries(TFWriter.ONE_KINDS), step.what, (what) => set({ what }))); }
     if (step.verb === "block") { add(control(s, "Which zones", path + ".zone", [["monster", "Monster Zones"], ["spell_trap", "Spell & Trap Zones"]], step.zone || "monster", (zone) => set({ zone }))); }
     if (step.verb === "wear") { box.append(make("p", { className: "muted", textContent: "This card goes there from wherever it is. What it gives is another effect, with the moment To the monster it is equipped to." })); }
+    if (step.verb === "copy") { box.append(make("p", { className: "muted", textContent: "Its ATK, DEF, Level, Type and picture do not change. In the Graveyard it is itself again." })); }
     if (step.verb === "lay") { box.append(make("p", { className: "muted", textContent: "There they have no effects of monsters. Special Summon can take them back." })); }
     if (step.verb === "equip" && before) { extra("onto", "To the monster chosen before", step.onto, () => [tick("To the monster chosen before, not to this card", path + ".onto", Boolean(step.onto), (onto) => set({ onto }))], { wide: true, start: () => set({ onto: true }) }); }
     if (step.verb === "move") { box.append(make("p", { className: "muted", textContent: "It goes to the next free zone of the same field." })); }

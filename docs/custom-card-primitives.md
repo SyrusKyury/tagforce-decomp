@@ -138,6 +138,7 @@ that do the same.
 | P124 | Prohibitions for some Spells, Traps or effects only; Tribute Summons | `EFFECT_CANNOT_ACTIVATE`, `EFFECT_CANNOT_SUMMON` with a value | the filter of action 30, bit 16 of its mask | done; as long as a card is there |
 | P125 | One type or attribute for each player | `Rivalry of Warlords` | action 75 | done; the player is not asked which one stays |
 | P126 | The opponent chooses one of the actions | `Duel.SelectOption(1-tp)` | byte 61 of a program: 2 | done, at the activation |
+| P127 | The name and effects of another monster | `Card.CopyEffect` | `include/host_copies.h`, through the game's `field_get_card` | done; effects of the game's own cards not seen running: they need the disc |
 
 ## Scripts written by hand (P22)
 

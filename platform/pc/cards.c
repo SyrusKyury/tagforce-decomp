@@ -201,6 +201,7 @@ static int verb_zones(int verb)
     case HOST_VERB_EQUIP: return MONSTER | HAND | GRAVE | DECK | BANISHED;
     case HOST_VERB_WEAR: return MONSTER;
     case HOST_VERB_LAY: return MONSTER | HAND | DECK | GRAVE | BANISHED;
+    case HOST_VERB_COPY: return MONSTER | GRAVE | BANISHED;
     case HOST_VERB_ATTACH: return MONSTER | GRAVE;
     case HOST_VERB_BATTLE_DAMAGE: case HOST_VERB_ATTACK_COST: case HOST_VERB_RETARGET: return MONSTER;
     case HOST_VERB_FUSION: case HOST_VERB_RITUAL: return MONSTER | HAND | DECK | GRAVE | BANISHED;
@@ -362,7 +363,7 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
     case HOST_VERB_WIN:
         return !passive && s[1] != HOST_SIDE_BOTH;
     }
-    if (s[HOST_STEP_TURNS] > 2 || (s[HOST_STEP_TURNS] != 0 && (passive || (s[7] & 1) || !((verb >= HOST_VERB_ATK && verb <= HOST_VERB_DEF) || verb == HOST_VERB_RULE || verb == HOST_VERB_SWAP_STATS || (verb >= HOST_VERB_DISABLE && verb <= HOST_VERB_RACE)))))
+    if (s[HOST_STEP_TURNS] > 2 || (s[HOST_STEP_TURNS] != 0 && (passive || (s[7] & 1) || !((verb >= HOST_VERB_ATK && verb <= HOST_VERB_DEF) || verb == HOST_VERB_RULE || verb == HOST_VERB_COPY || verb == HOST_VERB_SWAP_STATS || (verb >= HOST_VERB_DISABLE && verb <= HOST_VERB_RACE)))))
         return 0;
     if (s[90] > HOST_ROLE_DIRECT || (s[90] != 0 && s[84] != HOST_OF_FOE))
         return 0;
@@ -414,6 +415,8 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
         return when == HOST_WHEN_ACTIVATED && pick == HOST_PICK_CHOOSE && s[3] == 1 && (s[4] == HOST_ZONE_MONSTER || s[4] == HOST_ZONE_GRAVEYARD) && (s[60] & ~HOST_STEP_DEFENSE) == 0;
     case HOST_VERB_WEAR:
         return !passive && (pick == HOST_PICK_CHOOSE ? s[3] == 1 && s[4] != 0 : pick == HOST_PICK_CHOSEN || pick == HOST_PICK_CULPRIT || pick == HOST_PICK_OTHER || pick == HOST_PICK_RANDOM);
+    case HOST_VERB_COPY:
+        return !passive && (pick == HOST_PICK_CHOOSE || pick == HOST_PICK_RANDOM ? s[3] == 1 && s[4] != 0 : pick == HOST_PICK_CHOSEN);
     case HOST_VERB_LAY:
         return !passive && (pick == HOST_PICK_SELF || pick == HOST_PICK_CHOSEN || pick == HOST_PICK_CULPRIT || pick == HOST_PICK_OTHER || s[4] != 0);
     case HOST_VERB_LIFE:

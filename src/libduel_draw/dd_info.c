@@ -379,14 +379,18 @@ void dd_info_stats(DdInfoView *v)
                 /* what was declared for a card of the player */
                 if (host_card_slot(id) >= 0) {
                     static const int kinds[] = { HOST_DECLARE_RACE, HOST_DECLARE_ATTRIBUTE, HOST_DECLARE_NAME }, bits[] = { 0x4000, 0x8000, 0x20000 };
-                    int k, v;
+                    int k, declared;
 
                     for (k = 0; k < 3; k++) {
-                        if ((v = host_declared_value(uid, kinds[k])) != 0) {
+                        if ((declared = host_declared_value(v->uid, kinds[k])) != 0) {
                             mask |= bits[k];
-                            st.mask = v;
+                            st.mask = declared;
                             break;
                         }
+                    }
+                    if (zone < 5 && dv_field_card(uid, zone) != id) { /* it copies another one */
+                        mask = (mask & ~0xC000) | 0x20000;
+                        st.mask = dv_field_card(uid, zone);
                     }
                 }
 #endif

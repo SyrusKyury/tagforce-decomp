@@ -185,10 +185,10 @@ static void host_tell(int kind, int not, unsigned int ev)
             int uid = CARD_UID(s->card);
 
             if (s->card.id == 0 || uid == not || !SLOT_ACTIVE(s) || (duel.zone_off >> (z + (q & 1) * 16) & 1) || (z > 4 && card_is_monster(s->card.id)) ||
-                host_card_program_nth(s->card.id, kind, 0) == 0 || host_told[uid] >= HOST_EVENTS_MAX) {
+                host_card_program_nth(host_copy_of(s), kind, 0) == 0 || host_told[uid] >= HOST_EVENTS_MAX) {
                 continue;
             }
-            if (duel_0884F30C((q & 1) << 31 | (unsigned int)kind << 25 | 1 << 21 | z << 16 | s->card.id, uid, ev) != 0) {
+            if (duel_0884F30C((q & 1) << 31 | (unsigned int)kind << 25 | 1 << 21 | z << 16 | host_copy_of(s), uid, ev) != 0) {
                 host_told[uid]++;
             }
         }
@@ -203,8 +203,8 @@ static void host_tell_one(int kind, unsigned int q, int z, unsigned int ev)
 {
     DuelSlot *s = &duel.players[q & 1].field[z];
 
-    if (s->card.id != 0 && SLOT_ACTIVE(s) && host_card_program_nth(s->card.id, kind, 0) != 0 && host_may_tell(CARD_UID(s->card)) &&
-        duel_0884F30C((q & 1) << 31 | (unsigned int)kind << 25 | 1 << 21 | z << 16 | s->card.id, CARD_UID(s->card), ev) != 0) {
+    if (s->card.id != 0 && SLOT_ACTIVE(s) && host_card_program_nth(host_copy_of(s), kind, 0) != 0 && host_may_tell(CARD_UID(s->card)) &&
+        duel_0884F30C((q & 1) << 31 | (unsigned int)kind << 25 | 1 << 21 | z << 16 | host_copy_of(s), CARD_UID(s->card), ev) != 0) {
         host_told[CARD_UID(s->card)]++;
     }
 }
@@ -311,6 +311,7 @@ void host_left(unsigned int p, int z, int uid, int to, int cause, unsigned int f
     host_counters_leave(uid, p, z);
     host_uncall(uid);
     host_blocks_leave(uid);
+    host_uncopy(uid);
     host_gemini_leaves(uid);
     *c = host_now;
     if (combat && destroyed) {
@@ -408,8 +409,8 @@ static void host_turned(int what, int kind, const DuelSlot *s, unsigned int p, i
 
     host_turns[uid & (HOST_UIDS - 1)] = *c;
     host_did_by(what, p, uid, c);
-    if (tell && s->card.id != 0 && SLOT_ACTIVE(s) && host_card_program_nth(s->card.id, kind, 0) != 0 && host_may_tell(uid) &&
-        duel_0884F30C((p & 1) << 31 | (unsigned int)kind << 25 | 1 << 21 | z << 16 | s->card.id, uid, uid) != 0) {
+    if (tell && s->card.id != 0 && SLOT_ACTIVE(s) && host_card_program_nth(host_copy_of(s), kind, 0) != 0 && host_may_tell(uid) &&
+        duel_0884F30C((p & 1) << 31 | (unsigned int)kind << 25 | 1 << 21 | z << 16 | host_copy_of(s), uid, uid) != 0) {
         host_told[uid]++;
     }
 }
