@@ -7521,6 +7521,10 @@ static void weighs(void)
     end();
 }
 
+/* include/host_think.h: no copy of the duel here, so the computer does not try its moves; tests/game-duel/arena.c does */
+int host_duel_memory(int i, void **at, unsigned int *size) { return 0; }
+void *host_duel_copy(int i, unsigned int size) { return 0; }
+unsigned int host_duel_clock(void) { return 0; }
 /* ---- monsters that stand for a Fusion Material, as King of the Swamp. A file of their own (cards.js FILE w) */
 enum { FS_PLAIN, FS_REPLACED, FS_ONLY, FS_BY_TYPE, FS_FUSES, FS_FROM_GRAVE, FS_THREE };
 static void stands(void)

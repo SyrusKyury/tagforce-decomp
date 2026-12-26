@@ -122,6 +122,11 @@ int duel_08815288(unsigned int p)
     unsigned int i;
     int r;
 
+#ifndef __MWERKS__
+    if (host_think_hides(p)) {                     /* a trial of the other one, who does not know what this one has */
+        return 0;
+    }
+#endif
     duel_w_08913CF4 = p;
     for (i = 0; i < 0x101; i++) {
         r = !duel_08814EC8(p, &duel_ai_cards[i], 0);
@@ -144,6 +149,11 @@ int duel_0881530C(unsigned int p, DuelAct *b)
     unsigned int i;
     int r;
 
+#ifndef __MWERKS__
+    if (host_think_hides(p)) {                     /* a trial of the other one, who does not know what this one has */
+        return 0;
+    }
+#endif
     duel_w_08913CF4 = p;
     for (i = 0; i < 0x56; i++) {
         r = !duel_08814EC8(p, &duel_ai_chain_cards[i], b);

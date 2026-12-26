@@ -1241,6 +1241,21 @@ int host_card_limits(int id)
     return r != 0 ? r[58] & ~HOST_SUBSTITUTES : 0;
 }
 
+int host_common_monster(void)
+{
+    static int found;
+    int i;
+
+    for (i = FIRST_ID; found == 0 && i < GAME_ID_END; i++) {
+        int row = card_db_ptr->int_id[i - FIRST_ID];
+        const CardProp *c = &card_db_ptr->prop[row];
+
+        if (row != 0 && host_card_slot(i) < 0 && c->attribute == 0 && c->level == 4 && c->atk >= 100 && c->atk <= 140 && c->def >= 80 && c->def <= 140)
+            found = i;
+    }
+    return found;
+}
+
 int host_card_substitutes(int id)
 {
     const u8 *r = record_of(id);

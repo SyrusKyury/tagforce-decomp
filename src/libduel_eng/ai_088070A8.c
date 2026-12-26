@@ -626,6 +626,11 @@ int duel_088087C0(unsigned int p, int id)
     if (n == 0) {
         return -1;
     }
+#ifndef __MWERKS__
+    if ((r = host_think_card()) >= 0) {            /* include/host_think.h */
+        return r;
+    }
+#endif
     if (duel_0880AEF4(p, 0xFBB) != 0) {
         if (duel_0880AEF4(p, 0x1645) != 0) {
             switch (id) {
