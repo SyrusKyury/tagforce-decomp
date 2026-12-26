@@ -911,6 +911,7 @@ if (process.argv[3] === "r") {                           // monsters that copy o
     sees(2, 2, 900, prog("ignition", [{ verb: "gain_lp", n: 500 }])), sees(2, 2, 900, prog("always", [{ verb: "atk", pick: "self", n: 400 }, { verb: "rule", pick: "self", rules: ["direct_attack"] }]), prog("always", [{ verb: "forbid", side: "opponent", forbid: ["traps"] }]), { rules: ["piercing"] }),
     sees(2, 2, 900, prog("another_destroyed", [{ verb: "gain_lp", n: 200 }], { turn: "both" })), sees(2, 2, 900, prog("destroyed", [{ verb: "damage", side: "opponent", n: 900 }])),
     sees(2, 2, 900, prog("ignition", [{ verb: "destroy", side: "opponent", from: ["monster"], pick: "all", filter: { named: "m.3" } }])), sees(2, 2, 900, prog("would_be_destroyed", [{ verb: "gain_lp", n: 300 }])),
+    sees(1, 1, 700, prog("ignition", [{ verb: "copy", side: "both", from: ["monster"], until: "next_turn" }])),
   ];
   fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, atk = 0, def = 1000, list: recipes }, slot) => {
     const kind = { type: ["", "monster", "spell", "trap"][head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]], abilities: [head[5] & 2 ? "fusion" : head[5] & 4 ? "ritual" : "effect"] };
