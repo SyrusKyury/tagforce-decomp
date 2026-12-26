@@ -5733,7 +5733,7 @@ static int host_change_held(unsigned int p, int z, int verb, int value)
     inside = 1;
     while ((s = host_held(p, z, verb, &at)) != 0) {
         if (verb != HOST_VERB_LEVEL && s[61] == HOST_IS_DECLARED) {
-            int place = (at - 1) / (HOST_PROGRAM_STEPS * HOST_EFFECTS);
+            int place = (at - 1) / (HOST_PROGRAM_STEPS * HOST_SLOT_EFFECTS);
             int v = host_declared_value(CARD_UID(duel.players[place / 11].field[place % 11].card), verb == HOST_VERB_RACE ? HOST_DECLARE_RACE : HOST_DECLARE_ATTRIBUTE);
 
             value = v != 0 ? v : value;
