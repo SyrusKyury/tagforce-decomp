@@ -1449,6 +1449,7 @@ static int host_step_amount(DuelAct *a, unsigned int p, const unsigned char *s, 
 /* A Special Summon that ignores the Summoning conditions: only a question, never in a program. */
 #define HOST_VERB_SUMMON_ANY 255
 #define HOST_VERB_PLACE_UP 254
+#define HOST_VERB_EQUIP_ON 252         /* HOST_VERB_EQUIP with byte 12 */
 #define HOST_VERB_COUNTER_SPELL 253    /* a Spell Counter: only some cards can hold it */
 /* Where a Spell or Trap goes on the field of p: a Field Spell has a zone of its own. */
 static int host_place_zone(unsigned int p, int id)
@@ -1461,10 +1462,11 @@ static int host_place_zone(unsigned int p, int id)
 
 static int host_step_verb(const unsigned char *s)
 {
-    return s[0] == HOST_VERB_SUMMON && (s[86] & HOST_STEP_IGNORE) ? HOST_VERB_SUMMON_ANY : s[0] == HOST_VERB_PLACE && !(s[60] & HOST_STEP_FACE_DOWN) ? HOST_VERB_PLACE_UP : s[0] == HOST_VERB_COUNTER && s[12] == HOST_COUNTER_SPELL ? HOST_VERB_COUNTER_SPELL : s[0];
+    return s[0] == HOST_VERB_SUMMON && (s[86] & HOST_STEP_IGNORE) ? HOST_VERB_SUMMON_ANY : s[0] == HOST_VERB_PLACE && !(s[60] & HOST_STEP_FACE_DOWN) ? HOST_VERB_PLACE_UP : s[0] == HOST_VERB_COUNTER && s[12] == HOST_COUNTER_SPELL ? HOST_VERB_COUNTER_SPELL : s[0] == HOST_VERB_EQUIP && s[12] ? HOST_VERB_EQUIP_ON : s[0];
 }
 
 /* A card verb can do something to the card. */
+static int host_self_ref(DuelAct *a, HostRef *r);
 static int host_verb_can(DuelAct *a, unsigned int p, int verb, const HostRef *r)
 {
     DuelCard *c = host_ref_card(r);
@@ -1479,6 +1481,9 @@ static int host_verb_can(DuelAct *a, unsigned int p, int verb, const HostRef *r)
     case HOST_VERB_SUMMON:
         if (!card_is_monster(c->id)) {
             return 0;
+        }
+        if (r->zone <= 10) {
+            return r->zone > 4;
         }
         return r->zone == 0xE ? duel_grave_card_usable(p, r->p, r->i) != 0 : duel_card_dfac8(p, c->id, 0) != 0;
     case HOST_VERB_SUMMON_ANY:
@@ -1530,6 +1535,15 @@ static int host_verb_can(DuelAct *a, unsigned int p, int verb, const HostRef *r)
         return r->zone <= 4 ? slot->faceup != 0 : r->zone == 0xE && host_verb_can(a, p, HOST_VERB_SUMMON, r);
     case HOST_VERB_SWAP:
         return r->zone <= 4 && r->p != p && a->zone <= 4 && duel_slot_ef098(r->p, r->zone) != 0 && duel_slot_ef098(a->player, a->zone) != 0;
+    case HOST_VERB_WEAR: {                         /* from the Spell and Trap Zone it needs no other place */
+        HostRef me;
+
+        return r->zone <= 4 && slot->faceup != 0 && !host_is_self(a, r) && (host_self_ref(a, &me) && me.zone > 4 && me.zone < 10 ? me.p == (p & 1) : duel_pick_st_zone(p) >= 0);   /* after a battle it may be on its way */
+    }
+    case HOST_VERB_LAY:
+        return card_is_monster(c->id) && (r->zone <= 4 || r->zone > 10) && !(r->zone <= 4 && r->p != (p & 1)) && duel_pick_st_zone(p) >= 0;
+    case HOST_VERB_EQUIP_ON:                       /* the monster it goes to was chosen before */
+        return card_is_monster(c->id) && duel_pick_st_zone(p) >= 0;
     case HOST_VERB_EQUIP:
         return card_is_monster(c->id) && !host_is_self(a, r) && a->zone <= 4 && CARD_UID(duel.players[a->player].field[a->zone].card) == a->uid &&
                duel_pick_st_zone(p) >= 0;
@@ -1983,7 +1997,7 @@ static int host_step_target_one(DuelAct *a, const unsigned char *g, const unsign
     old = host_ask(a->uid, a);
     i = host_filter(s + 16, &r, own, 1);
     host_asker = old;
-    return i && host_verb_fits(a, own, s[0] == HOST_VERB_COUNTER ? host_step_verb(s) : s[0], &r);
+    return i && host_verb_fits(a, own, s[0] == HOST_VERB_COUNTER || s[0] == HOST_VERB_EQUIP ? host_step_verb(s) : s[0], &r);
 }
 static int host_step_target(DuelAct *a, const unsigned char *g, const unsigned char *s, unsigned int p, int z)
 {
@@ -2484,7 +2498,8 @@ static int host_effect_moment_ok(DuelAct *a, DuelAct *b, unsigned int p, const u
         (g[1] & (HOST_PROGRAM_HAND | HOST_PROGRAM_GRAVE)) != (a->b3_4 == 3 ? 0 : a->zone == 0xB ? HOST_PROGRAM_HAND : HOST_PROGRAM_GRAVE)) {
         return 0;
     }
-    if (g[0] == HOST_WHEN_MANUAL && a->b3_4 == 3 && a->zone > 4 && card_is_monster(a->id) && HOST_STEP(g, 0)[0] != HOST_VERB_UNION) {
+    if (g[0] == HOST_WHEN_MANUAL && a->b3_4 == 3 && a->zone > 4 && card_is_monster(a->id) && HOST_STEP(g, 0)[0] != HOST_VERB_UNION &&
+        !(HOST_STEP(g, 0)[0] == HOST_VERB_SUMMON && HOST_STEP(g, 0)[2] == HOST_PICK_SELF)) {
         return 0;                                  /* as an equipment it has no other effect by hand */
     }
     if (g[0] != HOST_WHEN_MANUAL && (g[1] & (HOST_PROGRAM_HAND | HOST_PROGRAM_GRAVE)) != (a->b3_4 != 2 || a->kind < HOST_MOMENT_GONE || (a->kind >= HOST_MOMENT_TO_HAND && a->kind != HOST_MOMENT_PHASE) ? 0 : a->zone == 0xB ? HOST_PROGRAM_HAND : HOST_PROGRAM_GRAVE)) {
@@ -2673,6 +2688,9 @@ static int host_step_ready(DuelAct *a, DuelAct *b, unsigned int p, const unsigne
     if (s[2] == HOST_PICK_SELF) {                  /* paying can move it: the hand and the Graveyard are looked at again then */
         HostRef self;
 
+        if (s[0] == HOST_VERB_SUMMON && g[0] == HOST_WHEN_MANUAL && a->b3_4 == 3) {
+            return a->zone > 4;                    /* from the Spell and Trap Zone */
+        }
         return s[0] != HOST_VERB_SUMMON || !host_from_pile(a) || (host_self_ref(a, &self) && host_verb_can(a, p, host_step_verb(s), &self));
     }
     if (k == host_first_step(a, g) && host_step_targeted(s)) {
@@ -2918,7 +2936,7 @@ static int host_step_brings(const unsigned char *s)
 /* The cards it takes are not where they were for the next action. */
 static int host_step_moves(int verb)
 {
-    return (verb >= HOST_VERB_DESTROY && verb <= HOST_VERB_SUMMON) || verb == HOST_VERB_DISCARD || verb == HOST_VERB_PLACE || verb == HOST_VERB_EQUIP;
+    return (verb >= HOST_VERB_DESTROY && verb <= HOST_VERB_SUMMON) || verb == HOST_VERB_DISCARD || verb == HOST_VERB_PLACE || verb == HOST_VERB_EQUIP || verb == HOST_VERB_LAY;
 }
 
 static struct {
@@ -3347,21 +3365,74 @@ static void host_apply_field(DuelAct *a, unsigned int p, const unsigned char *s,
 }
 
 /* A monster becomes an equipment of the monster whose effect this is, which gets the points of the action as long as it has it. */
+/* A card that is not on the field comes face-up to zone z. */
+static void host_show_in(const HostRef *r, unsigned int p, int z)
+{
+    duel_cmd(0x41, (r->uid & 0x3FF) << 6 | ((r->p & 1) | r->zone << 1), (p & 1) | z << 1, 1);
+}
+
 static void host_apply_equip(DuelAct *a, unsigned int p, const unsigned char *s, const HostRef *r)
 {
     int z = duel_pick_st_zone(p);
     int points = host_step_amount(a, p, s, 1, r); /* before it moves */
 
+    HostRef on;
+
+    on.p = a->player;
+    on.zone = a->zone;
+    if (s[12] && (host_notes.n_before == 0 || !host_find_uid(host_notes.before[0].uid, &on) || on.zone > 4 || on.uid == r->uid)) {
+        return;
+    }
     if (z < 0 || (r->zone <= 10 && duel_act_immune(a, r->p, r->zone) != 0)) {
         return;
     }
     if (r->zone <= 10) {
         duel_088CA184(r->p | r->zone << 8, p | z << 8);
     } else {
-        host_move_to(r, p, z);
+        host_show_in(r, p, z);
     }
-    duel_088C8B70(p, p | z << 8, a->player | a->zone << 8);
+    duel_088C8B70(p, p | z << 8, on.p | on.zone << 8);
     duel_088C87A8(p, z, a->id, 3, points < 0 ? 0 : points > HOST_BOOST_MAX ? HOST_BOOST_MAX : points);
+}
+
+/* The card itself, from wherever it is, goes to the monster. */
+static void host_wear_it(DuelAct *a, unsigned int p, const HostRef *r)
+{
+    HostRef me;
+    int z;
+
+    if (!host_verb_can(a, p, HOST_VERB_WEAR, r) || !host_self_ref(a, &me)) {
+        return;
+    }
+    z = me.zone;
+    if (z <= 4 || z > 10) {
+        z = duel_pick_st_zone(p);
+        if (me.zone <= 4) {
+            duel_088CA184(me.p | me.zone << 8, p | z << 8);
+        } else {
+            host_show_in(&me, p, z);
+        }
+    }
+    duel_088C8B70(p, p | z << 8, r->p | r->zone << 8);
+}
+
+/* The monster goes to the Spell and Trap Zone. */
+static void host_lay(unsigned int p, const HostRef *r)
+{
+    int z = duel_pick_st_zone(p);
+
+    if (z >= 0) {
+        if (r->zone <= 4) {
+            duel_088CA184(r->p | r->zone << 8, p | z << 8);
+        } else {
+            host_show_in(r, p, z);
+        }
+    }
+}
+
+int host_stays_on(unsigned int p, int z, int uid)
+{
+    return z >= 5 && z <= 9 && (int)CARD_UID(duel.players[p & 1].field[z].card) == uid && host_card_slot(duel.players[p & 1].field[z].card.id) >= 0 && duel_slot_e1854(p, z) != 0xFFFF;
 }
 
 /* The Equip Spell goes to the monster. */
@@ -3449,6 +3520,12 @@ static void host_apply(DuelAct *a, unsigned int p, const unsigned char *s, const
             duel_088CA184(a->player | a->zone << 8, p | z << 8);
             duel_088C8B78(p, p | z << 8, r->p | r->zone << 8, 11);
         }
+    } else if (s[0] == HOST_VERB_WEAR) {
+        host_wear_it(a, p, r);
+    } else if (s[0] == HOST_VERB_LAY) {
+        host_lay(p, r);
+    } else if (s[0] == HOST_VERB_SUMMON && r->zone <= 10) {        /* a monster of the Spell and Trap Zone */
+        host_apply_pile(a, p, s, r);
     } else if (s[0] == HOST_VERB_EQUIP) {
         host_apply_equip(a, p, s, r);
     } else if (r->zone <= 10) {
@@ -4584,7 +4661,7 @@ static int host_effect_do(DuelAct *a, int b)
             HostRef refs[HOST_NOTES];
 
             for (i = n = 0; i < host_notes.n; i++) {           /* those of the field together, the others one by one */
-                if (host_chosen_there(a, p, s, i, &r) && r.zone <= 10 && verb != HOST_VERB_EQUIP) {
+                if (host_chosen_there(a, p, s, i, &r) && r.zone <= 10 && !HOST_ONE_BY_ONE(verb)) {
                     refs[n++] = r;
                 }
             }
@@ -4632,7 +4709,7 @@ static int host_effect_do(DuelAct *a, int b)
                     n++;
                 }
             }
-            if (n > 1 && verb != HOST_VERB_EQUIP && verb != HOST_VERB_SWAP && verb != HOST_VERB_SCRIPT) {      /* together */
+            if (n > 1 && !HOST_ONE_BY_ONE(verb) && verb != HOST_VERB_SWAP && verb != HOST_VERB_SCRIPT) {      /* together */
                 for (i = 0; i < n; i++) {
                     host_note_chosen(s, &refs[i]);
                 }
@@ -4689,7 +4766,7 @@ static int host_effect_do(DuelAct *a, int b)
             while (field < n && host_offer[field].zone > 10) {
                 field++;
             }
-            if (field < n && verb != HOST_VERB_EQUIP) {        /* those of the field together */
+            if (field < n && !HOST_ONE_BY_ONE(verb)) {        /* those of the field together */
                 for (i = 0; i < n; i++) {
                     if (host_offer[i].zone <= 10) {
                         host_note_chosen(s, &host_offer[i]);

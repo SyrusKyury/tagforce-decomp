@@ -6507,6 +6507,94 @@ static void rites(void)
     end();
 }
 
+/* ---- cards that equip themselves, monsters in the Spell and Trap Zone. A file of their own (cards.js FILE l) */
+enum { W_DARK, W_LIGHT, W_TRAP, W_SNAKE, W_GHOST, W_CUFFS, W_BEAST, W_BLESSING, W_PROMISE, W_RETURN, W_SIRE };
+static void wears(void)
+{
+    int z;
+
+    begin_shows("a Trap goes on a monster", 0);
+    check("not without a monster", can_use(W_TRAP), 0);
+    on_field(1, 1, s_card(W_LIGHT)); on_field(1, 2, s_card(W_DARK));
+    choice = 16 + 1;
+    play(0, s_card(W_TRAP));
+    check("500 less", attack_of(1, 1), 1000);
+    check("it cannot attack", host_slot_rule(1, 1, HOST_RULE_CANNOT_ATTACK), 1);
+    check("not the other one", attack_of(1, 2) == 1000 && !host_slot_rule(1, 2, HOST_RULE_CANNOT_ATTACK), 1);
+    z = where_is(0, s_card(W_TRAP));
+    check("the Trap stays", z >= 5 && duel.players[0].n_grave == 0, 1);
+    duel_088D1438(1, 1, 0, 0); settle();
+    check("it goes with the monster", where_is(0, s_card(W_TRAP)) < 0 && duel.players[0].n_grave == 1, 1);
+    end();
+    begin_shows("the monster is gone when the Trap resolves", 0);
+    on_field(1, 1, s_card(W_LIGHT));
+    choice = 16 + 1;
+    play(0, s_card(W_TRAP));
+    duel_088D1438(0, where_is(0, s_card(W_TRAP)), 0, 0); settle();
+    check("without the Trap it has its ATK", attack_of(1, 1), 1500);
+    end();
+    begin_shows("a monster goes on one of the opponent, and comes back", 0);
+    on_field(0, 0, s_card(W_SNAKE)); on_field(1, 1, s_card(W_LIGHT));
+    choice = 16 + 1;
+    activate(0, 0);
+    z = where_is(0, s_card(W_SNAKE));
+    check("it is in the Spell and Trap Zone", z >= 5 && z <= 9, 1);
+    check("800 less", attack_of(1, 1), 700);
+    check("no monster is left", monsters(0), 0);
+    duel.turn += 2; duel_effects_tick(); settle();
+    activate(0, z);
+    check("it is a monster again", where_is(0, s_card(W_SNAKE)) >= 0 && where_is(0, s_card(W_SNAKE)) <= 4, 1);
+    check("the other one has its ATK", attack_of(1, 1), 1500);
+    end();
+    begin_shows("from the Graveyard", 0);
+    on_field(0, 0, s_card(W_DARK)); in_grave(0, s_card(W_GHOST));
+    from_grave(s_card(W_GHOST));
+    check("600 more", attack_of(0, 0), 1600);
+    check("it left the Graveyard", duel.players[0].n_grave, 0);
+    end();
+    begin_shows("on the monster that destroyed it", 0);
+    on_field(1, 1, s_card(W_LIGHT));
+    on_field(0, 2, s_card(W_CUFFS));
+    battle(0, 2, 1);
+    check("1000 less", attack_of(1, 1), 500);
+    end();
+    begin_shows("destroyed, it is a Continuous Spell", 0);
+    on_field(0, 0, s_card(W_BEAST));
+    duel_088D1438(0, 0, 0, 0); settle();
+    z = where_is(0, s_card(W_BEAST));
+    check("it is there", z >= 5 && z <= 9, 1);
+    duel.turn += 2; duel_effects_tick(); settle();
+    check("it stays, without its effects", where_is(0, s_card(W_BEAST)) == z && !duel_0884F30C(3 << 21 | z << 16 | s_card(W_BEAST), CARD_UID(duel.players[0].field[z].card), 0), 1);
+    end();
+    begin_shows("two are placed, and Summoned", 0);
+    in_grave(0, s_card(W_DARK)); in_grave(0, s_card(W_LIGHT));
+    choice = -1;
+    check("none is there yet", can_use(W_PROMISE), 0);
+    play(0, s_card(W_BLESSING));
+    check("two", (where_is(0, s_card(W_DARK)) >= 5) + (where_is(0, s_card(W_LIGHT)) >= 5), 2);
+    play(0, s_card(W_PROMISE));
+    check("two monsters", monsters(0), 2);
+    end();
+    begin_shows("a monster comes back, with the Trap on it", 0);
+    banished_of(0, s_card(W_LIGHT));
+    choice = -1;
+    play(0, s_card(W_RETURN));
+    check("it came", monsters(0), 1);
+    z = where_is(0, s_card(W_RETURN));
+    check("the Trap is on it", z >= 5, 1);
+    duel_088D1438(0, z < 0 ? 5 : z, 0, 0); settle();
+    check("without the Trap it is destroyed", monsters(0), 0);
+    end();
+    begin_shows("a monster of the Deck goes on another monster", 0);
+    on_field(0, 0, s_card(W_SIRE)); on_field(0, 1, s_card(W_DARK)); deck_of(0, s_card(W_LIGHT));
+    choice = 1;
+    activate(0, 0);
+    check("500 more", attack_of(0, 1), 1500);
+    check("not for itself", attack_of(0, 0), 800);
+    check("the Deck is empty", duel.players[0].n_d, 0);
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -6516,7 +6604,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

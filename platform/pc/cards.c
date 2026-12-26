@@ -196,8 +196,10 @@ static int verb_zones(int verb)
     case HOST_VERB_TO_DECK: return FIELD | HAND | GRAVE | BANISHED | DECK;
     case HOST_VERB_TRIBUTES: return HAND;
     case HOST_VERB_TWO_TRIBUTES: return MONSTER;
-    case HOST_VERB_SUMMON: return HAND | DECK | GRAVE | BANISHED | EXTRA;
-    case HOST_VERB_EQUIP: return MONSTER | HAND | GRAVE;
+    case HOST_VERB_SUMMON: return HAND | DECK | GRAVE | BANISHED | EXTRA | HOST_ZONE_SPELL_TRAP;
+    case HOST_VERB_EQUIP: return MONSTER | HAND | GRAVE | DECK | BANISHED;
+    case HOST_VERB_WEAR: return MONSTER;
+    case HOST_VERB_LAY: return MONSTER | HAND | DECK | GRAVE | BANISHED;
     case HOST_VERB_ATTACH: return MONSTER | GRAVE;
     case HOST_VERB_BATTLE_DAMAGE: case HOST_VERB_ATTACK_COST: case HOST_VERB_RETARGET: return MONSTER;
     case HOST_VERB_FUSION: case HOST_VERB_RITUAL: return MONSTER | HAND | DECK | GRAVE | BANISHED;
@@ -400,6 +402,10 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
         return when == HOST_WHEN_MANUAL && pick == HOST_PICK_CHOOSE && s[1] == HOST_SIDE_SELF && s[3] == 1 && s[4] == HOST_ZONE_MONSTER && s[60] == 0;
     case HOST_VERB_ATTACH:
         return when == HOST_WHEN_ACTIVATED && pick == HOST_PICK_CHOOSE && s[3] == 1 && (s[4] == HOST_ZONE_MONSTER || s[4] == HOST_ZONE_GRAVEYARD) && (s[60] & ~HOST_STEP_DEFENSE) == 0;
+    case HOST_VERB_WEAR:
+        return !passive && (pick == HOST_PICK_CHOOSE ? s[3] == 1 && s[4] != 0 : pick == HOST_PICK_CHOSEN || pick == HOST_PICK_CULPRIT || pick == HOST_PICK_OTHER || pick == HOST_PICK_RANDOM);
+    case HOST_VERB_LAY:
+        return !passive && (pick == HOST_PICK_SELF || pick == HOST_PICK_CHOSEN || pick == HOST_PICK_CULPRIT || pick == HOST_PICK_OTHER || s[4] != 0);
     case HOST_VERB_LIFE:
         return s[7] >> 1 >= 1 && (s[7] >> 1 > 1 || amount > 0);
     case HOST_VERB_CHOOSE:
