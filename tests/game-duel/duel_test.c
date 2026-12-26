@@ -7406,7 +7406,7 @@ static void uses(void)
 }
 
 /* ---- the computer weighs what the player's own cards do (include/host_computer.h). A file of their own (cards.js FILE v) */
-enum { HC_WEAK, HC_STRONG, HC_BOTH, HC_BURN, HC_DRAWS, HC_ONE, HC_DEAR, HC_OPTION, HC_EITHER, HC_STOPS, HC_THROWS_AWAY, HC_HEALS, HC_ALL, HC_NOTHING, HC_FREE, HC_STAYS, HC_JUDGE, HC_WASTE };
+enum { HC_WEAK, HC_STRONG, HC_BOTH, HC_BURN, HC_DRAWS, HC_ONE, HC_DEAR, HC_OPTION, HC_EITHER, HC_STOPS, HC_THROWS_AWAY, HC_HEALS, HC_ALL, HC_NOTHING, HC_FREE, HC_STAYS, HC_JUDGE, HC_WASTE, HC_SMALL };
 int duel_0880EA18(unsigned int p);
 extern int duel_w_08913EC4;
 /* The computer's Main Phase: 1 when it has used something. */
@@ -7497,8 +7497,16 @@ static void weighs(void)
     on_field(1, 1, s_card(HC_JUDGE));
     play(0, s_card(HC_BURN));
     check("no damage", LP(1), 8000);
+    end();
+    begin_shows("a card that harms its own player is not stopped", 0);
+    on_field(1, 1, s_card(HC_JUDGE));
     play(0, s_card(HC_WASTE));
-    check("a card that harms its own player is not", LP(0), 7500);
+    check("damage", LP(0), 7500);
+    end();
+    begin_shows("also one that does less than it has cost", 0);
+    on_field(1, 1, s_card(HC_JUDGE));
+    play(0, s_card(HC_SMALL));
+    check("no damage", LP(1), 8000);
     end();
     begin_shows("once per turn is once", 0);
     on_field(0, 1, s_card(HC_HEALS));
