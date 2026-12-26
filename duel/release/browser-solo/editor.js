@@ -723,6 +723,12 @@ const TFEditor = (() => {
       extra("ignore", "Ignore its Summoning conditions", step.ignore, () => [tick("Ignore its Summoning conditions", path + ".ignore", Boolean(step.ignore), (ignore) => set({ ignore })),
         make("p", { className: "about", textContent: "Any monster can come, also a Fusion or Ritual Monster. It is not properly Summoned: after it leaves the field, other effects cannot bring it back." })], { wide: true, start: () => set({ ignore: true }) });
     }
+    if (step.verb === "name") {
+      if (before && !passive) { add(control(s, "Which name", path + ".as", [["", "This one"], ["chosen", "That of the card chosen before"]], step.as, (as) => set({ as }))); }
+      if (!step.as) { box.append(cardField("The name of", { named: (step.fits || {}).named || "", original: (step.fits || {}).original || "" }, host.all ? host.all() : [], (found) => set({ fits: { named: found.named || "", original: found.original || "" } }), path + ".fits.named")); }
+      if (passive) { box.append(ticks("Where", path + ".where", [["field", "On the field"], ["graveyard", "In the Graveyard"]], step.where, (where) => set({ where }))); }
+      box.append(make("p", { className: "muted", textContent: "Its archetypes are those of that name too. Its effects stay." }));
+    }
     if (step.verb === "ritual_material") {
       add(control(s, "How", path + ".way", Object.entries(TFWriter.RITUAL_MATERIALS), step.way, (way) => set({ way })));
       box.append(filterBox(s, path + ".fits", "For the Ritual Summon of", step.fits, "monster", (fits) => set({ fits }), ["self"]));

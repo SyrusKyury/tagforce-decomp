@@ -85,7 +85,7 @@ int duel_088A65EC(unsigned int p, int z, int f)
 
 #ifndef __MWERKS__
     if (host_card_kind(duel_w_089149E8) == HOST_CARD_FUSION) { /* the player's own cards, include/host_effects.h */
-        return host_fusion_material(field_get_card(p, z), duel_field_type(p, z), host_field_attribute(p, z), duel_field_level(p, z), f);
+        return host_fusion_material(host_field_name(p, z, field_get_card(p, z)), duel_field_type(p, z), host_field_attribute(p, z), duel_field_level(p, z), f);
     }
 #endif
     if (duel_w_089149E8 == 0x1A4E && f == 2) {

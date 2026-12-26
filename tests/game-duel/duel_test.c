@@ -6650,6 +6650,80 @@ static void throws(void)
     begin_shows("the two results of it", 0); check("both", seen, 3); end();
 }
 
+/* ---- cards with the name of another one. A file of their own (cards.js FILE n) */
+enum { Y_IT, Y_QUEEN, Y_WIGHT, Y_ASKS, Y_TAKES, Y_COPY, Y_GIVES, Y_LIGHT, Y_FUSED, Y_POLY, Y_IF, Y_EACH };
+int duel_count_faceup_name(unsigned int p, int id);
+int duel_grave_find_name(unsigned int p, int id);
+static void called(void)
+{
+    begin_shows("its name on the field", 0);
+    on_field(0, 0, s_card(Y_LIGHT)); on_field(0, 1, s_card(Y_WIGHT));
+    check("not these", can_use(Y_ASKS), 0);
+    on_field(0, 2, s_card(Y_QUEEN));
+    check("this one", can_use(Y_ASKS), 1);
+    check("the game's own question", duel_count_faceup_name(0, s_card(Y_IT)), 1);
+    check("not its old name", duel_count_faceup_name(0, s_card(Y_QUEEN)), 0);
+    duel.players[0].field[2].faceup = 0;
+    check("face-down it has none", duel_count_faceup_name(0, s_card(Y_IT)), 0);
+    end();
+    begin_shows("its name in the Graveyard", 0);
+    in_grave(0, s_card(Y_LIGHT)); in_grave(0, s_card(Y_IF));
+    check("not these", can_use(Y_TAKES) || duel_grave_find_name(0, s_card(Y_IT)) >= 0, 0);
+    in_grave(0, s_card(Y_WIGHT));
+    check("the game's own question", duel_grave_find_name(0, s_card(Y_IT)), 2);
+    choice = -1;
+    play(0, s_card(Y_TAKES));
+    check("this one comes to the hand", duel.players[0].n_hand == 1 && duel.players[0].hand[0].id == s_card(Y_WIGHT), 1);
+    end();
+    begin_shows("the name of a card of the Graveyard, for this turn", 0);
+    on_field(0, 0, s_card(Y_COPY)); in_grave(0, s_card(Y_IT));
+    choice = -1;
+    activate(0, 0);
+    check("it has it", duel_count_faceup_name(0, s_card(Y_IT)), 1);
+    duel.turn++; duel_effects_tick(); settle();
+    check("and no more", duel_count_faceup_name(0, s_card(Y_IT)) == 0 && duel_count_faceup_name(0, s_card(Y_COPY)) == 1, 1);
+    end();
+    begin_shows("a name that is given, as long as it is there", 0);
+    on_field(1, 1, s_card(Y_LIGHT)); on_field(1, 2, s_card(Y_COPY));
+    choice = 16 + 1;
+    play(0, s_card(Y_GIVES));
+    duel.turn += 3; duel_effects_tick(); settle();
+    check("only this one", duel_count_faceup_name(1, s_card(Y_IT)) == 1 && duel_count_faceup_name(1, s_card(Y_LIGHT)) == 0, 1);
+    on_field(0, 0, s_card(Y_LIGHT));
+    choice = 0;
+    play(0, s_card(Y_GIVES));
+    check("mine too", can_use(Y_ASKS), 1);
+    duel.players[0].field[0].faceup = 0;
+    check("not face-down", can_use(Y_ASKS), 0);
+    duel_088D1438(1, 1, 0, 0); settle();
+    duel_0882619C(1, &duel.players[1].grave[duel.players[1].n_grave - 1], 1, 0, 0); settle();
+    check("when it comes back it has its own", duel_count_faceup_name(1, s_card(Y_LIGHT)), 1);
+    end();
+    begin_shows("Fusion Materials by that name", 0);
+    choice = -1;
+    in_extra(0, s_card(Y_FUSED)); on_field(0, 0, s_card(Y_LIGHT)); on_field(0, 1, s_card(Y_WIGHT));
+    check("not with these", can_use(Y_POLY), 0);
+    on_field(0, 2, s_card(Y_QUEEN));
+    check("with one of the field", can_use(Y_POLY), 1);
+    duel.players[0].field[2].card.id = duel.players[0].field[1].card.id = 0;
+    in_grave(0, s_card(Y_WIGHT));
+    check("with one of the Graveyard", can_use(Y_POLY), 1);
+    play(0, s_card(Y_POLY));
+    check("it comes", there(Y_FUSED), 1);
+    end();
+    begin_shows("a condition", 0);
+    on_field(0, 0, s_card(Y_IF));
+    check("not yet", duel_count_faceup_name(0, s_card(Y_IT)), 0);
+    duel.players[0].lp = 3000;
+    check("now", duel_count_faceup_name(0, s_card(Y_IT)), 1);
+    end();
+    begin_shows("two with one name are one", 0);
+    on_field(0, 0, s_card(Y_IT)); on_field(0, 1, s_card(Y_QUEEN)); on_field(0, 2, s_card(Y_LIGHT));
+    play(0, s_card(Y_EACH));
+    check("two names", LP(0), 8200);
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -6659,7 +6733,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == 'm') throws(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == 'm') throws(); else if (((char *)stack[3])[0] == 'n') called(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

@@ -131,6 +131,7 @@ that do the same.
 | P117 | Monsters in the Spell and Trap Zone as Continuous Spells, and Summoned from there | `Duel.MoveToField` in `LOCATION_SZONE` with `EFFECT_CHANGE_TYPE` | `host_lay`; the game has the card there without a link, and it has no effects | done |
 | P118 | A monster is equipped to another monster than the card, also from the Deck | `Duel.Equip` | byte 12 of the action | done |
 | P119 | Up to 3 coins, or a die, with an action for each result | `Duel.TossCoin`, `TossDice` | byte 14 of the program and the high bits of byte 85 of the action | done |
+| P120 | A card has the name of another one: always in some places, or for a time | `EFFECT_CHANGE_CODE` | `include/host_names.h`; the game's `duel_field_same_name` and `duel_grave_find_name` ask it | done; cards of the game that compare the number itself do not see it |
 
 ## Scripts written by hand (P22)
 
