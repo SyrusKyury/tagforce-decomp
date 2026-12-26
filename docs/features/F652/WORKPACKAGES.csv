@@ -1,0 +1,3 @@
+id,title,depends_on,paths,acceptance,tests,revision
+F652-W01-A,Recipes of the player for the characters,,include/host_recipes.h platform/pc/recipes.c platform/web/ src/BOOT/ src/libstory/ src/libtitle/ src/librecipe_viewer/ tests/game-recipes/ tools/check_all.py tools/wasm_link.py .github/workflows/browser-pages.yml docs/recipes.md README.md,"R01 to R07 hold in the game's own code and in the page",G01 P01 and P02 with their wrong versions; python3 tools/port_guard.py,1
+F652-W02-A,Record with the game,F652-W01-A,docs/features/F652/evidence/,The journey of section 1 is recorded with platform and result; platforms without a record are listed as not run,Record of the played checks,1
