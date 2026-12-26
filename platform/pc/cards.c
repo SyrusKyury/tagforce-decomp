@@ -300,7 +300,7 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
     if (s[88] > HOST_LATER_STANDBY || (s[88] != 0 && (passive || (verb >= HOST_VERB_DESTROY && verb <= HOST_VERB_SUMMON ? pick != HOST_PICK_SELF && pick != HOST_PICK_CULPRIT && pick != HOST_PICK_CHOSEN && pick != HOST_PICK_OTHER
         : verb != HOST_VERB_DAMAGE && verb != HOST_VERB_GAIN_LP && verb != HOST_VERB_DRAW))))
         return 0;
-    if (s[86] > (verb == HOST_VERB_SUMMON ? HOST_STEP_IGNORE : 0) || s[87] > (verb == HOST_VERB_FUSION || verb == HOST_VERB_RITUAL ? HOST_CONSUME_DECK : 0) || s[87] == HOST_CONSUME_GRAVEYARD || s[85] > 1 || s[89] > (pick == HOST_PICK_CHOOSE && verb >= HOST_VERB_DESTROY && (s[3] > 1 || s[HOST_STEP_NUMBER])) || (s[84] != 0 && (!about_ok(s[84], when, before) || !filter_ok(s + 64))))
+    if (s[86] > (verb == HOST_VERB_SUMMON ? HOST_STEP_IGNORE : 0) || s[87] > (verb == HOST_VERB_FUSION || verb == HOST_VERB_RITUAL ? HOST_CONSUME_DECK : 0) || s[87] == HOST_CONSUME_GRAVEYARD || (s[84] == 0 && (s[85] & 1)) || s[89] > (pick == HOST_PICK_CHOOSE && verb >= HOST_VERB_DESTROY && (s[3] > 1 || s[HOST_STEP_NUMBER])) || (s[84] != 0 && (!about_ok(s[84], when, before) || !filter_ok(s + 64))))
         return 0;
     if (s[HOST_STEP_NUMBER] > 1 || (s[HOST_STEP_NUMBER] && (passive || s[6] == 0 || s[6] == HOST_PER_LINK || s[3] == 0 || (pick != HOST_PICK_CHOOSE && pick != HOST_PICK_RANDOM) || s[88] != 0
             || (verb != HOST_VERB_CHOOSE && verb != HOST_VERB_DISCARD && verb != HOST_VERB_REVEAL && verb != HOST_VERB_TOKEN && (verb < HOST_VERB_DESTROY || verb > HOST_VERB_SUMMON) && verb != HOST_VERB_POSITION
@@ -522,7 +522,7 @@ static int program_good(const u8 *g, u32 room, u32 size, int spell)
     if (when < 1 || when > HOST_WHEN_END || when == HOST_WHEN_LAST + 1 || when == HOST_WHEN_BORROWED || (g[1] & ~(3 | HOST_PROGRAM_NO_LIMIT | HOST_PROGRAM_HAND | HOST_PROGRAM_GRAVE | HOST_PROGRAM_ANSWER)) || n < 1 || n > HOST_PROGRAM_STEPS
         || g[90] > HOST_CLAUSES || g[91] > HOST_CLAUSES || room < (u32)(HOST_PROGRAM_HEAD + n * HOST_PROGRAM_STEP + (g[90] + g[91]) * HOST_CLAUSE)
         || (g[3] >= HOST_COST_MOVE && g[3] != HOST_COST_LIST) || (g[3] == HOST_COST_LIST) != (g[91] != 0) || (g[6] > HOST_IF_CARD && g[6] != HOST_IF_LIST) || (g[6] == HOST_IF_LIST) != (g[90] != 0) || !clauses_ok(g, size, when) || (g[6] == HOST_IF_CARD ? !about_ok(g[7], when, 0) : g[7] > HOST_SIDE_BOTH) || g[64] > HOST_LIMIT_DUEL || (when == HOST_WHEN_INSTEAD ? (g[65] & ~HOST_BY_OTHER) > HOST_BY_EFFECTS : g[65] != HOST_BY_ANY) || !filter_ok(g + 66) || !cause_ok(g + HOST_CAUSE_BLOCK, g[HOST_CAUSE_TO], g + HOST_CAUSE_DOER, g + HOST_CAUSE_USED)
-        || g[8] > 1 || g[9] > 127 || g[60] > HOST_SIDE_BOTH || g[61] > 1 || (rd32(g + 56) != 0 && !text_ok(rd32(g + 56), size)) || g[12] > 2 || g[13] > 6 || !filter_ok(g + 16) || !filter_ok(g + 36))
+        || g[8] > 1 || g[9] > 127 || g[60] > HOST_SIDE_BOTH || g[61] > 1 || (rd32(g + 56) != 0 && !text_ok(rd32(g + 56), size)) || g[12] > 2 || g[13] > 6 || g[HOST_LUCK_EACH] > (g[12] == 1 ? 3 : g[12] == 2) || (g[HOST_LUCK_EACH] && (g[61] || g[13])) || !filter_ok(g + 16) || !filter_ok(g + 36))
         return 0;
     if ((g[1] & ~1) && when != HOST_WHEN_MANUAL && (!waits(when) || (g[1] & (2 | HOST_PROGRAM_NO_LIMIT))))
         return 0;
@@ -569,7 +569,7 @@ static int program_good(const u8 *g, u32 room, u32 size, int spell)
     for (i = 0; i < n; i++) {
         const u8 *s = g + HOST_PROGRAM_HEAD + i * HOST_PROGRAM_STEP;
 
-        if (!step_ok(s, when, size, before) || (s[0] == HOST_VERB_UNION && (n != 1 || spell)) || (s[0] == HOST_VERB_ATTACH && (i != 0 || g[61] != 0 || g[12] != 0))
+        if (!step_ok(s, when, size, before) || (HOST_STEP_RESULTS(s) && g[HOST_LUCK_EACH] == 0) || (s[0] == HOST_VERB_UNION && (n != 1 || spell)) || (s[0] == HOST_VERB_ATTACH && (i != 0 || g[61] != 0 || g[12] != 0))
             || (s[2] == HOST_PICK_EQUIPPED && !spell && when != HOST_WHEN_EQUIPPED))
             return 0;
         if (s[2] <= HOST_PICK_RANDOM && s[4] != 0 && g[61] == 0)

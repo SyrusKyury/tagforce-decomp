@@ -182,7 +182,7 @@ const GC = (() => {
     if (more(ifs)) out[6] = LIST;
     out.set([more(ifs), more(costs)], 90);
     filter(36, i ? i.filter : undefined);
-    if (p.chance) out.set([p.chance.kind === 'coin' ? 1 : 2, p.chance.min || 0], 12);
+    if (p.chance) out.set([p.chance.kind === 'coin' ? 1 : 2, p.chance.min || 0, p.chance.each ? p.chance.coins || 1 : 0], 12);
     // an answer to what a player does: 0 the opponent, 1 you, 2 both
     out.set([TFWriter.DOES.includes(p.timing) ? { self: 1, both: 2 }[p.turn] || 0 : ROLE[p.role] || SIDE[p.turn] || 0, p.one_of ? 1 : 0], 60);
     if (p.timing === 'quick_activation' || p.timing === 'from_hand_activation') out[15] = WHEN.on_activation;
@@ -222,6 +222,7 @@ const GC = (() => {
       if (s.verb === 'damage_rule') out.set([CHANGE[s.change], BY[s.damage] || 0], o + 12);
       filter(o + 64, s.only && s.only.filter);
       if (s.only) { out.set([OF[s.only.card], s.only.not ? 1 : 0], o + 84); out[o + 90] = ROLE[s.only.role] || 0; }
+      if (s.on) out[o + 85] |= s.on.reduce((n, x) => n | 2 << x, 0);
       out.set([s.ignore ? 1 : 0, { banish: 2, deck: 3 }[s.consume] || 0, LATER[s.later] || 0, s.up_to ? 1 : 0], o + 86);
       out.set([s.until === 'next_turn' && s.verb !== 'forbid' ? 1 : 0, s.except ? 1 : 0, s.number ? 1 : 0, Object.keys(TFWriter.LINKS).indexOf(s.link) + 1, s.maybe ? 1 : 0], o + 91);
       if (s.forbid) v.setUint16(o + 12, Object.keys(TFWriter.FORBIDS).reduce((n, key, b) => n | (s.forbid.includes(key) ? 1 << b : 0), 0), true);

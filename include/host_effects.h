@@ -1324,7 +1324,7 @@ static int host_step_wanted(int k)
     default:
         return 1;
     }
-    return fits != s[85];
+    return fits != (s[85] & 1);
 }
 
 /* The number of card uid: the one of now while it is face-up on the field, else that of the note, else the printed one. */
@@ -1813,7 +1813,7 @@ static int host_is_now(DuelAct *a, unsigned int p, const unsigned char *g, int w
 /* The condition of action s, when it is one that can be asked before the effect resolves: not about cards an action chooses. */
 static int host_only_now(DuelAct *a, unsigned int p, const unsigned char *g, const unsigned char *s, int now)
 {
-    return s[84] == 0 || s[84] == HOST_OF_CHOSEN || host_is_now(a, p, g, s[84], s[85], s + 64, now);
+    return s[84] == 0 || s[84] == HOST_OF_CHOSEN || host_is_now(a, p, g, s[84], s[85] & 1, s + 64, now);
 }
 
 /* "Only if" of the program. */
@@ -1907,7 +1907,7 @@ static int host_foe_fits(int source, unsigned int q, const unsigned char *s, uns
     }
     old = host_ask(source, 0);
     host_fight.asks = k + 1;
-    ok = host_filter(s + 64, &r, q, 0) != (s[85] != 0);
+    ok = host_filter(s + 64, &r, q, 0) != (s[85] & 1);
     host_fight.asks = 0;
     host_asker = old;
     return ok;
@@ -1947,6 +1947,9 @@ static int host_step_targeted(const unsigned char *s)
 {
     int v = s[0];
 
+    if (HOST_STEP_RESULTS(s)) {                    /* the throw comes after the targets */
+        return 0;
+    }
     if (s[HOST_STEP_NUMBER] && s[6] == HOST_PER_PAID) {      /* how many is only known when the cost is paid */
         return 0;
     }
@@ -2977,7 +2980,7 @@ static int host_sequence_ready(DuelAct *a, DuelAct *b, unsigned int p, const uns
         if (s[0] == HOST_VERB_SCRIPT) {
             return 1;
         }
-        if ((s[2] == HOST_PICK_CHOOSE || s[2] == HOST_PICK_RANDOM) && s[4] != 0 && !(s[60] & HOST_STEP_IF_DID) && s[84] == 0 && s[88] == HOST_LATER_NOT && !s[HOST_STEP_MAYBE]
+        if ((s[2] == HOST_PICK_CHOOSE || s[2] == HOST_PICK_RANDOM) && s[4] != 0 && !(s[60] & HOST_STEP_IF_DID) && s[84] == 0 && s[88] == HOST_LATER_NOT && !s[HOST_STEP_MAYBE] && !HOST_STEP_RESULTS(s)
             && s[0] != HOST_VERB_FUSION && s[0] != HOST_VERB_RITUAL && s[0] != HOST_VERB_UNION && s[0] != HOST_VERB_ATTACH && s[0] != HOST_VERB_RETARGET && !(s[4] & brought)) {
             if (s[0] == HOST_VERB_SUMMON && !(brought & (HOST_ZONE_MONSTER | HOST_ZONE_GRAVEYARD)) && !host_cost_frees(g) && !s[63]) {
                 room -= s[89] ? 1 : host_step_count(a, p, s);
@@ -3040,8 +3043,15 @@ static int host_effect_ready_now(DuelAct *a, DuelAct *b, const unsigned char *g,
         return 0;
     }
     if (g[61] == 0) {                              /* the first action whose condition is met */
-        while (k < g[2] && !host_only_now(a, p, g, HOST_STEP(g, k), 1)) {
+        while (k < g[2] && (HOST_STEP_RESULTS(HOST_STEP(g, k)) || !host_only_now(a, p, g, HOST_STEP(g, k), 1))) {
             k++;
+        }
+        if (g[HOST_LUCK_EACH] && k == g[2]) {      /* all of them depend on the throw: one can happen */
+            for (k = 0; k < g[2]; k++) {
+                if (HOST_STEP_RESULTS(HOST_STEP(g, k)) && host_step_ready(a, b, p, g, k)) {
+                    return 1;
+                }
+            }
         }
         return k < g[2] && host_step_ready(a, b, p, g, k) && host_sequence_ready(a, b, p, g, k);
     }
@@ -4505,20 +4515,32 @@ static int host_effect_do(DuelAct *a, int b)
     if (g[12] != 0 && !host_run.tossed) {
         host_run.tossed = 1;
         if (g[12] == 1) {
-            n = duel_rand(2);
-            duel_cmd((p ? 0x8000 : 0) | 0x5C, a->id, 1 | 1 << 8, n);
+            int coins = g[HOST_LUCK_EACH] ? g[HOST_LUCK_EACH] : 1;
+
+            for (i = n = 0; i < coins; i++) {
+                n |= duel_rand(2) << i;
+            }
+            duel_cmd((p ? 0x8000 : 0) | 0x5C, a->id, coins | 1 << 8, n);
+            n = (n & 1) + (n >> 1 & 1) + (n >> 2 & 1);
+            host_notes.die = n;
         } else {
             n = duel_rand(6) + 1;
             host_notes.die = n;
             duel_cmd((p ? 0x8000 : 0) | 0x5D, a->id, n, 0);
         }
-        if (g[12] == 1 ? n == 0 : n < g[13]) {
+        if (g[HOST_LUCK_EACH] == 0 && (g[12] == 1 ? n == 0 : n < g[13])) {
             host_run.k = host_run.end;         /* nothing left to do */
         }
         return 0x7F;
     }
     s = HOST_STEP(g, host_run.k);
     verb = s[0];
+    if (HOST_STEP_RESULTS(s) && !(HOST_STEP_RESULTS(s) >> host_notes.die & 1)) {        /* not with this result; what the action before did still counts */
+        n = host_run.did;
+        host_run_next();
+        host_run.did = n;
+        return 0x7F;
+    }
     if ((s[60] & HOST_STEP_IF_DID) && !host_run.did && host_run.phase == 0) {
         host_run_next();
         return 0x7F;

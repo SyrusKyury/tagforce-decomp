@@ -691,6 +691,10 @@ const TFEditor = (() => {
           make("p", { className: "muted", textContent: "It holds only while the damage of that battle is calculated." })] : []),
         ...(step.only && step.only.role !== "direct" ? [filterBox(s, path + ".only.filter", words[step.only.card] + (step.only.not ? " is not" : " is"), step.only.filter, step.only.card === "chosen" ? "" : "monster", (filter) => set({ only: { ...step.only, filter } }), step.only.card === "foe" ? ["each", ...likes] : likes.filter((k) => k !== step.only.card))] : [])] });
     }
+    const results = program.one_of ? [] : TFWriter.resultsOf(program.chance);
+    if (results.length) {
+      box.append(ticks("It happens on", path + ".on", results.map((n) => [String(n), program.chance.kind === "die" ? String(n) : TFWriter.resultWords(program.chance, [n]).slice(3)]), (step.on || results).map(String), (on) => set({ on: on.map(Number) })));
+    }
     if (step.against) {
       const against = (change) => set({ against: { ...step.against, ...change } });
       box.append(control(s, "Unaffected by the effects of", path + ".against.side", [["opponent", "Your opponent's cards"], ["self", "Your cards"], ["both", "All cards"]], step.against.side, (side) => against({ side })),
@@ -900,7 +904,9 @@ const TFEditor = (() => {
     } else if (!passive) { adds.push(start("Cost", ["cost.kind"], () => put({ cost: { kind: "life" } }))); }
     if (chance) {
       section("Luck", clause("luck", () => put({ chance: undefined }), [make("div", { className: "line" }, control(s, "Luck", "chance.kind", Object.entries(TFWriter.CHANCES).filter(([k]) => k !== "none"), chance.kind, (kind) => put({ chance: { kind } })),
-        ...(chance.kind === "die" ? [control(s, "It happens on", "chance.min", [1, 2, 3, 4, 5, 6].map((n) => [String(n), n === 1 ? "Any result" : n === 6 ? "6" : n + " or higher"]), chance.min, (min) => put({ chance: { ...chance, min } }))] : []))]));
+        control(s, "What it decides", "chance.each", [["", "Whether all of it happens"], ["each", "Each action says when it happens"]], chance.each ? "each" : "", (x) => put({ chance: { kind: chance.kind, each: x === "each" } })),
+        ...(chance.each && chance.kind === "coin" ? [control(s, "How many coins", "chance.coins", [["1", "1"], ["2", "2"], ["3", "3"]], String(chance.coins), (n) => put({ chance: { ...chance, coins: Number(n) } }))] : []),
+        ...(chance.kind === "die" && !chance.each ? [control(s, "It happens on", "chance.min", [1, 2, 3, 4, 5, 6].map((n) => [String(n), n === 1 ? "Any result" : n === 6 ? "6" : n + " or higher"]), chance.min, (min) => put({ chance: { ...chance, min } }))] : []))]));
     } else if (!passive && !only && !attached && !comes) { adds.push(start("Coin or die", ["chance.kind"], () => put({ chance: { kind: "coin" } }))); }
     if (program.limit) { section("How often", clause("limit", () => put({ limit: undefined }), [control(s, "How often", "limit", Object.entries(TFWriter.LIMITS), program.limit, (limit) => put({ limit }))])); }
     else if (!passive) { adds.push(start("Limit for all copies", ["limit"], () => put({ limit: "name" }))); }
