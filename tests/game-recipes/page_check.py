@@ -107,6 +107,19 @@ def main(argv):
                 page.expect("the list is there without the game", "Ada: Dragons" in text, text)
                 text = ev("press([...document.querySelectorAll('#recipes-here button')].find(b => b.textContent === 'Remove'))")
                 page.expect("removed", "Dragons" not in text and len(json.loads(ev(FILE))) == 12, text)
+                # ---- a deck in a patch
+                deck = 'id = "me.d"\\nname = "Storm"\\ncharacter = 9\\ncharacter_name = "Bruno"\\nparts = [1]\\nfrom = "05-02"\\nto = "05-20"\\n' + "".join(f"[[card]]\\nnumber = {4100 + i}\\ncount = 3\\n" for i in range(14))
+                said = json.loads(ev("""(async () => { const b = TFPatch.zip([{ path: 'decks/storm/deck.toml', bytes: new TextEncoder().encode("%s") }]);
+                  const r = await GC.install(new File([b], 'storm.zip')); return JSON.stringify([r.name, r.decks, r.skipped]); })()""" % deck.replace('"', '\\"')))
+                page.expect("a patch with only a deck is installed", said == ["storm", ["Storm"], []], str(said))
+                text, made = ev("panel()"), json.loads(ev(FILE))
+                page.expect("the character plays it", "Bruno: Storm" in text and "From a patch" in text and "Remove" not in text and made[14:20] == [9, 1, 1, 2, 1, 20] and made[22] == 42, text + str(made[:30]))
+                ev("GC.setEnabled('storm', false)")
+                page.expect("not with its patch switched off", "Storm" not in ev("panel()") and len(json.loads(ev(FILE))) == 12, "")
+                ev("GC.setEnabled('storm', true)")
+                page.expect("and again with it", "Bruno: Storm" in ev("panel()") and json.loads(ev(FILE))[12:14] == made[12:14], "")
+                ev("GC.remove('storm')")
+                page.expect("gone with the patch", "Storm" not in ev("panel()"), "")
         finally:
             server.shutdown()
     print("FAILED: " + "; ".join(page.failures) if page.failures else "all checks passed")

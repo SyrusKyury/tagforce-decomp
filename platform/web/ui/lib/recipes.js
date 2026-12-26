@@ -45,6 +45,42 @@ const TFRecipes = (() => {
     s.gone.push(id);
   }
 
+  /* ---- decks of patches (deck.toml): deck -> what a recipe of the list has. slots: { card id: slot } of the installed cards. A Fusion Monster can be anywhere:
+     the game puts it into the Extra Deck (platform/pc/recipes.c). lost: the cards that are not installed. */
+  const dayOf = (s) => [Number(s.slice(0, 2)) - 4, Number(s.slice(3))];
+  function ofPatch(deck, slots, extra = () => false) {
+    const main = [], side = [], more = [], lost = [];
+    for (const c of deck.card || []) {
+      const n = c.number !== undefined ? c.number : c.id in slots ? 0x8000 + slots[c.id] : 0;
+      if (!n) { lost.push(c.id); continue; }
+      for (let i = 0; i < c.count; i++) (extra(c) && more.length < 15 ? more : main).push(n);
+    }
+    return { recipe: { key: deck.id, name: deck.name.trim(), character: deck.character, characterName: deck.character_name || `Character ${deck.character}`, parts: [...deck.parts].sort(), from: dayOf(deck.from), to: dayOf(deck.to),
+      unlocked: deck.unlocked === true, deck: { main, extra: more, side } }, lost };
+  }
+  /* Makes the list hold these recipes of patches and no others, beside those given by hand. A deck keeps its number while it is there, and gets it again
+     when it comes back as long as nobody else has it: the save remembers numbers. Returns { in: [name], out: [[name, why]] }. */
+  function sync(s, made) {
+    const keys = s.keys = s.keys || {}, now = new Map(made.map((m) => [m.recipe.key, m])), out = [], added = [];
+    for (const r of s.list.filter((x) => x.key && !now.has(x.key))) { keys[r.key] = { id: r.id, off: Boolean(r.off) }; remove(s, r.id); }
+    for (const { recipe, lost } of now.values()) {
+      const why = refusal(recipe), at = s.list.findIndex((x) => x.key === recipe.key), old = keys[recipe.key];
+      if (why) {
+        if (at >= 0) { keys[recipe.key] = { id: s.list[at].id, off: Boolean(s.list[at].off) }; remove(s, s.list[at].id); }
+        out.push([recipe.name, why + (lost.length ? `, ${lost.length} of its cards are not installed` : '')]);
+        continue;
+      }
+      if (at >= 0) { s.list[at] = { ...recipe, id: s.list[at].id, ...(s.list[at].off ? { off: true } : {}) }; added.push(recipe.name); continue; }
+      const own = old && s.gone.includes(old.id) ? old.id : freeId(s);
+      if (!own) { out.push([recipe.name, `there is room for ${END - FIRST} recipes`]); continue; }
+      s.gone = s.gone.filter((x) => x !== own);
+      for (const k of Object.keys(keys)) if (keys[k].id === own && k !== recipe.key) delete keys[k];
+      s.list.push({ ...recipe, id: own, ...(old && old.off ? { off: true } : {}) });
+      added.push(recipe.name);
+    }
+    return { in: added, out };
+  }
+
   function build(list) {
     const on = list.filter((r) => !r.off && !refusal(r)), out = new Uint8Array(12 + RECORD * on.length), v = new DataView(out.buffer);
     out.set([84, 70, 82, 67]);                             // TFRC
@@ -74,6 +110,6 @@ const TFRecipes = (() => {
     return bytes;
   }
   const describe = (r) => `Part ${r.parts.join(', ')}, ${text(r.from)} to ${text(r.to)}`;
-  return { FIRST, END, MONTHS, DAYS, STARTS, LAST, refusal, overlaps, never, freeId, add, remove, build, state, save, describe };
+  return { FIRST, END, MONTHS, DAYS, STARTS, LAST, refusal, overlaps, never, freeId, add, remove, ofPatch, sync, build, state, save, describe };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = TFRecipes;

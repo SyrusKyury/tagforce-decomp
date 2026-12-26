@@ -18,6 +18,7 @@
 char *getenv(const char *);        /* not <stdlib.h>: see cards.c */
 int card_get_flag31(int id);
 int card_is_attribute9(int id);
+unsigned int card_get_attribute(int id);
 void deck_name_set(int i, unsigned short c);
 void deck_slot_add_card(int i, unsigned int id);
 unsigned short *chara_get_name(int i, int j);
@@ -181,11 +182,31 @@ static int now(const u16 *list, int n, u16 *out)
     return k;
 }
 
+/* A Fusion Monster in the main deck of the file belongs to the Extra Deck: a deck made outside of the game does not know which cards those are. */
+static int fusion(int id) { return (card_get_attribute(id) & ~1u) == 2; }
+
+static int sorted(const Recipe *r, u16 *main, u16 *extra, int *n_extra)
+{
+    u16 list[80];
+    int i, k = 0, e = now(r->extra, r->n_extra, extra), n = now(r->main, r->n_main, list);
+
+    for (i = 0; i < n; i++) {
+        if (!fusion(list[i]))
+            main[k++] = list[i];
+        else if (e < 15)
+            extra[e++] = list[i];
+    }
+    *n_extra = e;
+    return k;
+}
+
 static Recipe *there(int id)
 {
+    u16 main[80], extra[15];
     Recipe *r = find(id);
+    int e;
 
-    return r != 0 && now(r->main, r->n_main, 0) >= 40 ? r : 0;
+    return r != 0 && sorted(r, main, extra, &e) >= 40 ? r : 0;
 }
 
 int host_recipe_there(int id) { return there(id) != 0; }
@@ -197,12 +218,13 @@ void host_recipe_deck(int id, void *out)
 {
     RecipeData *d = out;
     Recipe *r = there(id);
+    int e;
 
     memset(d, 0, sizeof *d);
     if (r == 0)
         return;
-    d->n_main = now(r->main, r->n_main, d->main_ids);
-    d->n_extra = now(r->extra, r->n_extra, d->extra_ids);
+    d->n_main = sorted(r, d->main_ids, d->extra_ids, &e);
+    d->n_extra = e;
     d->n_side = now(r->side, r->n_side, d->side_ids);
 }
 

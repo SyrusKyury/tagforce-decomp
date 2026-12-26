@@ -44,8 +44,8 @@
   .top nav a:hover { background: var(--muted); color: var(--foreground); }
   main { flex: 1; width: min(1120px, 100% - 32px); margin: 0 auto; padding: 32px 0 64px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 24px; }
   main.editing { padding-top: 0; }
-  main.editing > :not(#editor), main.packing > :not(#pack) { display: none; }
-  main.packing { padding-top: 0; }
+  main.editing > :not(#editor), main.packing > :not(#pack), main.decking > :not(#deck) { display: none; }
+  main.packing, main.decking { padding-top: 0; }
   footer { border-top: 1px solid var(--border); padding: 20px 0; font-size: 12px; color: var(--muted-foreground); }
 
   /* controls */
@@ -122,7 +122,7 @@
   #p-art-view { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
   #p-art-view figure { margin: 0; display: grid; gap: 4px; justify-items: center; font-size: 13px; }
   #p-art-view canvas { border-radius: 4px; }
-  #e-message:empty, #p-error:empty, #p-why:empty, #p-best:empty, #e-art-note:empty, #p-art-note:empty, #p-art-view:empty, #message:empty, #result:empty, .about:empty { display: none; }
+  #e-message:empty, #p-error:empty, #d-error:empty, #d-why:empty, #d-lists-note:empty, #p-why:empty, #p-best:empty, #e-art-note:empty, #p-art-note:empty, #p-art-view:empty, #message:empty, #result:empty, .about:empty { display: none; }
   #cards { display: grid; gap: 24px 20px; grid-template-columns: repeat(auto-fill, minmax(min(46%, 180px), 1fr)); }
   .tile { display: grid; gap: 6px; align-content: start; min-width: 0; }
   .face { width: 100%; display: block; aspect-ratio: 108 / 154; border-radius: 6px; }
@@ -136,7 +136,7 @@
   .rows > li > span > .muted { display: block; font-weight: 400; font-size: 13px; }
   .rows select { width: 140px; }
   .rows .problem { grid-column: 1 / -1; }
-  #p-cards { max-height: 560px; overflow: auto; overscroll-behavior: contain; }
+  #p-cards, #d-cards { max-height: 560px; overflow: auto; overscroll-behavior: contain; }
   @media (max-width: 480px) { .rows select { width: 118px; } }
   #patches { list-style: none; margin: 0; padding: 0; }
   #patches > li { padding: 12px 0; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
@@ -179,7 +179,7 @@
   /* editor */
   .bar { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 0; margin-bottom: 16px; background: color-mix(in oklab, var(--background) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
   .bar h2 { font-size: 18px; margin-right: auto; }
-  .bar :is(#e-message, #p-error) { flex: 1 0 100%; order: 5; }
+  .bar :is(#e-message, #p-error, #d-error) { flex: 1 0 100%; order: 5; }
   .columns { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) 280px; align-items: start; }
   .fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
   .side { position: sticky; top: 80px; }
@@ -444,12 +444,56 @@
     </form>
   </section>
 
+  <section aria-labelledby="h-deck" id="deck" hidden>
+    <form id="d-form" novalidate>
+      <div class="bar">
+        <h2 id="h-deck">New deck of a character</h2>
+        <button id="d-delete" type="button" class="ghost danger">Delete deck</button>
+        <button id="d-cancel" type="button">Cancel</button>
+        <button type="submit" class="main">Save deck</button>
+        <p id="d-error" class="bad" role="alert"></p>
+      </div>
+      <div class="fields">
+        <section class="panel">
+          <header><div><h3>Who plays it, and when</h3><p>Beat the character while he plays it, and its recipe is yours in Free Duel.</p></div><div><p id="d-state" class="badge"></p><p id="d-why" class="problem muted" role="status"></p></div></header>
+          <div id="d-lists-box">
+            <p class="help">The names of the characters are on your disc. In the game: Cards, “Save the lists for the decks of characters”. Then choose that file here, once.</p>
+            <label class="pick">Choose tagforce-lists.txt<input id="d-lists" type="file" accept=".txt,text/plain"></label>
+            <p id="d-lists-note" class="problem muted" role="status"></p>
+          </div>
+          <div class="grid">
+            <label class="s6">Character<select id="d-character"></select></label>
+            <label class="s6">Name of the deck<input id="d-name" type="text" maxlength="31" autocomplete="off"></label>
+            <label class="s3">First day<select id="d-from-day"></select></label>
+            <label class="s3">Month<select id="d-from-month"></select></label>
+            <label class="s3">Last day<select id="d-to-day"></select></label>
+            <label class="s3">Month<select id="d-to-month"></select></label>
+          </div>
+          <div class="checks" role="group" aria-label="Parts of the story">
+            <label class="check"><input id="d-part-1" type="checkbox">Part 1</label>
+            <label class="check"><input id="d-part-2" type="checkbox">Part 2</label>
+            <label class="check"><input id="d-part-3" type="checkbox">Part 3</label>
+            <label class="check"><input id="d-unlocked" type="checkbox">Its recipe is unlocked from the start</label>
+          </div>
+          <p class="help" id="d-days" role="status"></p>
+        </section>
+        <section class="panel">
+          <header><div><h3>Cards</h3><p>40 to 80 cards. Fusion Monsters go to the Extra Deck by themselves.</p></div></header>
+          <div class="combo"><label>Add a card<input id="d-search" type="text" autocomplete="off" spellcheck="false" placeholder="Name of a card of yours or of the game"></label></div>
+          <p class="help" id="d-count" role="status"></p>
+          <ul id="d-cards" class="rows"></ul>
+        </section>
+      </div>
+    </form>
+  </section>
+
   <section aria-labelledby="h-start" id="start">
     <div class="page-head">
       <div><h1 id="h-start">Your cards</h1><p>Make cards, try them in duels, take them into the game as a .zip. Everything stays in this browser.</p></div>
       <div class="actions">
         <label class="pick">Import .zip<input id="file" type="file" accept=".zip,.tfcards" multiple></label>
         <label class="pick">Import folder<input id="folder" type="file" webkitdirectory multiple></label>
+        <button id="new-deck" type="button" disabled>New deck of a character</button>
         <button id="new-pack" type="button" disabled>New booster pack</button>
         <button id="new" type="button" class="main" disabled>New card</button>
       </div>
@@ -467,8 +511,13 @@
     <ul id="packs" class="rows"></ul>
   </section>
 
+  <section aria-labelledby="h-decks" id="decks-section" class="panel" hidden>
+    <header><div><h2 id="h-decks">Decks of characters</h2><p>A character of the game plays one on its days of the story, and his own decks on the others.</p></div></header>
+    <ul id="decks" class="rows"></ul>
+  </section>
+
   <section aria-labelledby="h-patches" id="patches-section" class="panel" hidden>
-    <header><div><h2 id="h-patches">Patches</h2><p>A patch is a .zip of cards and booster packs. Install it from the Cards menu of the game.</p></div></header>
+    <header><div><h2 id="h-patches">Patches</h2><p>A patch is a .zip of cards, booster packs and decks of characters. Install it from the Cards menu of the game.</p></div></header>
     <ul id="patches"></ul>
     <p class="help" id="order-note" hidden>When two patches have a card with the same id, the lower one in the list wins.</p>
   </section>
@@ -506,6 +555,7 @@
 <script src="clip_editor.js"></script>
 <script src="editor.js"></script>
 <script src="pack_editor.js"></script>
+<script src="deck_editor.js"></script>
 <script src="cards.js"></script>
 <script src="lab_wasm.js" async></script>
 </body>

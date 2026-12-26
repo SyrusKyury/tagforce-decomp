@@ -10,6 +10,7 @@
  *                              files: [{ path, bytes }]; a single *.tfcards entry is taken as a compiled catalog (it has no artwork)
  *                              catalog: decoded cards (see decode), art: { id: { type, width, height, bytes } }
  *                              packs: the booster packs, one pack.toml in a folder of its own: its table, checked with packProblems
+ *                              decks: the decks of characters, one deck.toml in a folder of its own: its table, checked with deckProblems
  *                              refused: [[where, reason]]; a wrong artwork refuses only the picture, a wrong card refuses that card
  *                              files: the entries worth keeping, so that a stored patch can be opened again by a newer compiler
  *   decode(bytes)           -> { archetypes, cards }; the exact reverse of the TFCC encoding, checks the hash and every length
@@ -269,6 +270,59 @@
     return { bytes: encode(cards), count: cards.length, replaced: replaced };
   }
 
+  // ---------------------------------------------------------------- decks of characters (docs/recipes.md, "In a patch")
+
+  var DECK_FIELDS = ["schema", "id", "name", "character", "character_name", "parts", "from", "to", "unlocked", "card"], DECK_DAYS = [31, 30, 31, 31, 30, 31, 30, 31];
+  /* "05-01" to "12-31", a day of the story: [month, day], month 1 is May. null when it is none. */
+  function deckDay(s) {
+    var m = typeof s === "string" ? /^(\d\d)-(\d\d)$/.exec(s) : null, month = m ? Number(m[1]) - 4 : 0, day = m ? Number(m[2]) : 0;
+    return month >= 1 && month <= 8 && day >= 1 && day <= DECK_DAYS[month - 1] ? [month, day] : null;
+  }
+  /* What is wrong with a parsed deck.toml, as [text]; empty means valid. How many cards a deck needs is not asked here: one can be saved half done. */
+  function deckProblems(deck) {
+    var out = [], seen = {};
+    function whole(v, low, high) { return typeof v === "number" && Number.isInteger(v) && v >= low && v <= high; }
+    Object.keys(deck).forEach(function (k) { if (DECK_FIELDS.indexOf(k) < 0) { out.push(k + ": unknown field"); } });
+    if (deck.schema !== undefined && deck.schema !== 1) { out.push("schema: unsupported schema version"); }
+    if (typeof deck.id !== "string" || !PACK_ID.test(deck.id)) { out.push("id: required, in the form namespace.key"); }
+    if (typeof deck.name !== "string" || !deck.name.trim() || deck.name.length > 31) { out.push("name: required, 1 to 31 characters"); }
+    if (!whole(deck.character, 2, 151)) { out.push("character: required, the number of a character from 2 to 151"); }
+    if (deck.character_name !== undefined && (typeof deck.character_name !== "string" || deck.character_name.length > 64)) { out.push("character_name: text of at most 64 characters"); }
+    if (!Array.isArray(deck.parts) || !deck.parts.length || deck.parts.some(function (p, i) { return !whole(p, 1, 3) || deck.parts.indexOf(p) !== i; })) { out.push("parts: required, some of 1, 2 and 3"); }
+    ["from", "to"].forEach(function (k) { if (!deckDay(deck[k])) { out.push(k + ': required, a day of the story from "05-01" to "12-31"'); } });
+    if (deckDay(deck.from) && deckDay(deck.to) && deck.from > deck.to) { out.push("to: before from"); }
+    if (deck.unlocked !== undefined && typeof deck.unlocked !== "boolean") { out.push("unlocked: true or false"); }
+    if (deck.card !== undefined && (!Array.isArray(deck.card) || deck.card.length > 125)) { out.push("card: at most 125 [[card]] tables"); }
+    else {
+      (deck.card || []).forEach(function (c, i) {
+        var at = "card[" + i + "]", key;
+        if (c === null || typeof c !== "object" || Array.isArray(c)) { out.push(at + ": expected a table"); return; }
+        Object.keys(c).forEach(function (k) { if (["number", "id", "count"].indexOf(k) < 0) { out.push(at + "." + k + ": unknown field"); } });
+        key = c.number !== undefined ? c.number : c.id;
+        if ((c.number === undefined) === (c.id === undefined)) { out.push(at + ": a number of the game or the id of a card, one of them"); }
+        else if (c.number !== undefined ? !whole(c.number, 4007, 6957) : typeof c.id !== "string" || !PACK_ID.test(c.id)) { out.push(at + ": not a card"); }
+        else if (seen["_" + key]) { out.push(at + ": " + key + " appears twice"); }
+        if (!whole(c.count, 1, 3)) { out.push(at + ".count: 1 to 3"); }
+        seen["_" + key] = true;
+      });
+    }
+    return out;
+  }
+  function openDecks(files, refused) {
+    var decks = [], ids = {};
+    files.filter(function (f) { return /(^|\/)deck\.toml$/.test(f.path); }).forEach(function (f) {
+      var label = f.path.slice(0, -"/deck.toml".length) || ".", deck, problems;
+      try { deck = compiler.parseToml(text(f.bytes)); }
+      catch (e) { refused.push([label, "deck.toml: " + (e instanceof compiler.TomlError ? e.message : "not valid UTF-8")]); return; }
+      problems = deckProblems(deck);
+      if (problems.length) { refused.push([label, "deck.toml: " + problems[0]]); return; }
+      if (ids[deck.id]) { refused.push([label, "id " + deck.id + " is also claimed by another deck"]); return; }
+      ids[deck.id] = true;
+      decks.push(deck);
+    });
+    return decks;
+  }
+
   // ---------------------------------------------------------------- booster packs (the rules of duel/content/pack/pack_schema.py)
 
   var PACK_RARITIES = ["common", "rare", "super-rare", "ultra-rare", "secret-rare"], PACK_ID = /^[a-z][a-z0-9_-]*[.][a-z0-9][a-z0-9._-]*$/;
@@ -368,16 +422,16 @@
     var compiled = files.filter(function (f) { return /\.tfcards$/i.test(f.path); });
     if (compiled.length) {
       if (files.length > 1) { fail("a compiled .tfcards file must be alone in a patch"); }
-      return { catalog: decode(compiled[0].bytes), art: {}, like: {}, clips: {}, packs: [], refused: [], files: files };
+      return { catalog: decode(compiled[0].bytes), art: {}, like: {}, clips: {}, packs: [], decks: [], refused: [], files: files };
     }
     files = files.filter(function (f) { return !isLitter(f.path); });
-    if (!files.some(function (f) { return /(^|\/)(card|pack)\.toml$/.test(f.path); })) { fail("no card.toml in it: a patch holds card folders"); }
+    if (!files.some(function (f) { return /(^|\/)(card|pack|deck)\.toml$/.test(f.path); })) { fail("no card.toml in it: a patch holds card folders"); }
     var built = compiler.compile(files), refused = built.refused.slice(), art = {};
     var catalog = built.bytes ? decode(built.bytes) : { archetypes: [], cards: [] }, known = {};
     catalog.cards.forEach(function (c) { known[c.id] = true; });
     var bad = {}, like = {};
     built.refused.forEach(function (r) { bad[r[0]] = true; });
-    var kept = files.filter(function (f) { return /(^|\/)((card|pack)\.toml|original-effect\.txt|artwork\.[a-z0-9]{1,8}|picture\.(png|jpg)|(effect|summon)-[a-z][a-z0-9-]*\.lua|(summon|attack|activate|field|effect-[a-z][a-z0-9-]*)\.clip)$/.test(f.path); });
+    var kept = files.filter(function (f) { return /(^|\/)((card|pack|deck)\.toml|original-effect\.txt|artwork\.[a-z0-9]{1,8}|picture\.(png|jpg)|(effect|summon)-[a-z][a-z0-9-]*\.lua|(summon|attack|activate|field|effect-[a-z][a-z0-9-]*)\.clip)$/.test(f.path); });
     files.forEach(function (f) {
       var m = /^(?:(.*)\/)?artwork\.[a-z0-9]{1,8}$/.exec(f.path);
       if (!m) { return; }
@@ -448,10 +502,10 @@
         refused.push([m[1] || ".", m[2] + " is not used: the picture of a card must be called artwork.png or artwork.jpg, in lower case"]);
       }
     });
-    return { catalog: catalog, art: art, like: like, clips: clips, packs: openPacks(files, refused), refused: refused, files: kept };
+    return { catalog: catalog, art: art, like: like, clips: clips, packs: openPacks(files, refused), decks: openDecks(files, refused), refused: refused, files: kept };
   }
 
-  var api = { unzip: unzip, zip: zip, open: open, decode: decode, merge: merge, packProblems: packProblems, PACK_RARITIES: PACK_RARITIES, clipProblem: clipProblem, clipMoments: clipMoments, CLIP: { width: CLIP_W, height: CLIP_H, seconds: CLIP_SECONDS, soundRate: CLIP_SOUND_RATE }, probeImage: probeImage, crc32: crc32, PatchError: PatchError };
+  var api = { unzip: unzip, zip: zip, open: open, decode: decode, merge: merge, packProblems: packProblems, deckProblems: deckProblems, PACK_RARITIES: PACK_RARITIES, clipProblem: clipProblem, clipMoments: clipMoments, CLIP: { width: CLIP_W, height: CLIP_H, seconds: CLIP_SECONDS, soundRate: CLIP_SOUND_RATE }, probeImage: probeImage, crc32: crc32, PatchError: PatchError };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; }
   root.TFPatch = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

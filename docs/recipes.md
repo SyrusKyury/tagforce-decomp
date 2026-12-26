@@ -17,6 +17,33 @@ than 40 in the main deck the character plays his own decks.
 **Free Duel and the recipe viewer** show it with the others once it is unlocked: when you beat the character while he plays it, in the story. In a Tag Duel
 that counts for both opponents. *Unlocked from the start* shows it at once. To play it yourself you need its cards, as for every recipe.
 
+## In a patch
+
+A deck can travel in the .zip of the card editor, with the cards and booster packs it goes with: whoever installs the patch meets the character with it.
+
+1. In the editor, *New deck of a character*: the character, a name, the days, 40 to 80 cards of the game and of yours.
+2. Download the patch. In the zip it is `decks/<name>/deck.toml`.
+3. *Install card patch* in the game's page. The deck is in *Recipes of the characters*, where it can be switched off. It goes with its patch.
+
+```toml
+id = "custom.storm"
+name = "Storm"              # 1 to 31 characters
+character = 9               # 2 to 151
+character_name = "Bruno"    # only for people
+parts = [1, 2]
+from = "05-02"              # month and day of the story, "05-01" to "12-31"
+to = "05-20"
+unlocked = false            # its recipe is there from the start
+
+[[card]]
+number = 4007               # a card of the game, or id = "custom.card" for one of a patch
+count = 3
+```
+
+A Fusion Monster goes to the Extra Deck by itself. The names of the characters, and which cards of the game are Fusion Monsters, are on the disc: *Save the lists for the
+decks of characters* in the *Cards* menu writes them into a file that the form asks for once. `duel/release/browser-solo/game_lists.txt` can hold the same lines for everyone.
+A deck keeps its number while its patch is there, and gets it again when the patch comes back, as long as no other recipe needed it.
+
 ## Numbers
 
 The recipes of the game are 1 to 350, and 351 to 354 have a meaning of their own. Those of the player are **355 to 383**, 29 in all: the save keeps
