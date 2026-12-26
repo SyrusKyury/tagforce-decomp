@@ -47,6 +47,8 @@ def copy_pages(out):
     (out / "card_sheet.js").write_text(f'var TF_SHEET = "{sheet}";\nvar TF_FILTERS = "{filters}";\n' + choices, encoding="ascii")
     known = json.loads((HERE / "game_cards.json").read_text(encoding="utf-8"))   # number -> name of the cards of the game
     (out / "game_card_names.js").write_text(f"var TF_GAME_CARDS = {json.dumps([[int(n), name] for n, name in known.items()], ensure_ascii=False)};\n"
+                                              # numbers this list had once for cards the disc has under another: patches still name them
+                                              "var TF_GAME_MOVED = { 4867: 4837, 5165: 4041 };\n"
                                               # the names of the characters and the Fusion Monsters of the game, for the deck form
                                               f"var TF_GAME_LISTS = {json.dumps((HERE / 'game_lists.txt').read_text(encoding='utf-8'), ensure_ascii=False)};\n", encoding="utf-8")
     api = (HERE.parents[1] / "lua" / "api" / "lua_api.json").read_text(encoding="utf-8")

@@ -14,6 +14,7 @@ const TFPackEditor = (() => {
   const FROM_CARD = { common: "common", rare: "rare", super: "super-rare", ultra: "ultra-rare" };
   const ODDS = { common: 0, rare: 14, "super-rare": 4, "ultra-rare": 2 };      // 20 packs of the game: 14 rare, 4 super, 2 ultra
   const GAME = new Map(typeof TF_GAME_CARDS === "undefined" ? [] : TF_GAME_CARDS);
+  const now = (number) => (typeof TF_GAME_MOVED !== "undefined" && TF_GAME_MOVED[number]) || number;      // the number of the disc for one the list had wrong
   const HIGHEST = 6957, SHOWN = 40;
 
   let host, start, picture = null, cards = [], dirty = false, found = new Map(), dressed = false;   // cards: [{ key, name, own: id or null, number, rarity }]
@@ -79,7 +80,7 @@ const TFPackEditor = (() => {
 
   // ---- adding cards
   const ownKey = (id) => "own:" + id, gameKey = (n) => "game:" + n;
-  const ofGame = (number, rarity = "common") => ({ key: gameKey(number), name: GAME.get(number) || "Card " + number, own: null, number, rarity });
+  const ofGame = (listed, rarity = "common") => { const number = now(listed); return { key: gameKey(number), name: GAME.get(number) || "Card " + number, own: null, number, rarity }; };
   const ofMine = (c, rarity) => ({ key: ownKey(c.id), name: c.name, own: c.id, rarity: rarity || FROM_CARD[c.rarity] || "common" });
   function find(typed) {
     const words = typed.trim().toLowerCase(), has = new Set(cards.map((c) => c.key)), fits = (name) => name.toLowerCase().includes(words), first = (a, b) => b[0].toLowerCase().startsWith(words) - a[0].toLowerCase().startsWith(words);

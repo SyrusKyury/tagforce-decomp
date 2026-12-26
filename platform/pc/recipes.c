@@ -18,6 +18,7 @@
 char *getenv(const char *);        /* not <stdlib.h>: see cards.c */
 int card_get_flag31(int id);
 int card_is_attribute9(int id);
+int card_id_remap(int id);
 unsigned int card_get_attribute(int id);
 void deck_name_set(int i, unsigned short c);
 void deck_slot_add_card(int i, unsigned int id);
@@ -58,7 +59,10 @@ static int card_ok(u16 c)
 /* The number card c has now, 0 when it is not there. */
 static int card_now(u16 c)
 {
-    int id = c >= OWN_CARD ? host_card_number(c - OWN_CARD) : c;
+    int id = c >= OWN_CARD ? host_card_number(c - OWN_CARD) : c, k;
+
+    for (k = 0; k < 5 && id != 0 && !card_get_flag31(id); k++)       /* a number of the game that this disc has no card for: the same card with another picture */
+        id = card_id_remap(id);
 
     return id != 0 && !card_is_attribute9(id) && card_get_flag31(id) ? id : 0;
 }

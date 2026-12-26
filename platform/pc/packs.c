@@ -20,6 +20,7 @@ void *__libc_malloc(size_t);
 void __libc_free(void *);
 int card_get_flag31(int id);
 int card_is_attribute9(int id);
+int card_id_remap(int id);
 
 #define VERSION 1
 #define HEADER_BYTES 12
@@ -129,7 +130,7 @@ static void load(void)
 /* The number a card of the file has now, 0 when it is not there; -1 when it cannot be in a pack. */
 static int card_now(u16 card)
 {
-    int id = card;
+    int id = card, k;
 
     if (card >= OWN_CARD) {
         if (card - OWN_CARD >= HOST_CARDS_MAX)
@@ -140,6 +141,8 @@ static int card_now(u16 card)
     } else if (id < FIRST_ID || id >= GAME_ID_END) {
         return -1;
     }
+    for (k = 0; k < 5 && !card_get_flag31(id); k++)       /* a number that this disc has no card for: the same card with another picture */
+        id = card_id_remap(id);
     if (card_is_attribute9(id))
         return -1;
     return card_get_flag31(id) ? id : 0;
