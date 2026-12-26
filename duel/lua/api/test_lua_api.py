@@ -77,12 +77,12 @@ class LuaApiTests(unittest.TestCase):
     def test_every_field_of_the_games_effects_is_described(self):
         waits, linking = (set(re.findall(r"(\w+)=\d", re.search(rf"local {k} = (\{{.*?\}})", GAME)[1])) for k in ("WAITS", "LINKING"))
         for name, there in self.actions().items():
-            self.compare("Action." + name, there | {"if_did", "if_possible", "only_if", "text"} | ({"later"} if name in waits else set()) | ({"link"} if name in linking else set()))
+            self.compare("Action." + name, there | {"if_did", "if_possible", "only_if", "results", "text"} | ({"later"} if name in waits else set()) | ({"link"} if name in linking else set()))
         self.compare("Effect.game", keys(re.search(r"check_keys\(t, (\{when=.*?\}), what\)", GAME)[1]))
         shared = keys(re.search(r"local CARDS = (\{.*?\})", GAME, re.S)[1])
         wanted = {"game filter": shared, "game per": shared | {"controller", "zone"}, "game against": shared | {"controller"}, "game targets": shared | {"controller"}, "game cause": set(" ".join(re.findall(r"set '([a-z ]*)'", GAME)).split()), "game cards": shared | keys(re.search(r"local CHOSEN = (.*)", GAME)[1]),
                   "game cost": keys(re.search(r"check_keys\(t, (\{life_points=.*?this_card.*?\})", GAME, re.S)[1]), "game comparison": keys(re.search(r"check_keys\(c, (\{with=.*?\})", GAME)[1]),
-                  "game condition": set().union(*(keys(m) for m in re.findall(r"check_keys\(t, (\{(?:cards=1, life_points|happened|phase|compare|battling)=.*?\})", GAME))) | {"card", "is", "is_not"}, "game luck": {"die"}}
+                  "game condition": set().union(*(keys(m) for m in re.findall(r"check_keys\(t, (\{(?:cards=1, life_points|happened|phase|compare|battling)=.*?\})", GAME))) | {"card", "is", "is_not"}, "game luck": {"die", "coins", "each_result"}}
         for name, there in wanted.items():
             self.assertEqual({f["name"] for f in API["fields"][name]}, there, name)
         for name, table in (("moment", "MOMENTS"), ("game_zone", "GAME_ZONES"), ("player", "PLAYERS"), ("picked", "PICKED")):

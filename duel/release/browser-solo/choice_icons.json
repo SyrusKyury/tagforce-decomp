@@ -328,6 +328,8 @@
  "way:graveyard": "portal",
  "exact:": "arrow-up",
  "exact:1": "on-target",
+ "each:": "check-mark",
+ "each:each": "checklist",
  "none": "plain-circle",
  "life": "heart-minus",
  "discard": "card-discard",

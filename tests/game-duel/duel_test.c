@@ -6595,6 +6595,61 @@ static void wears(void)
     end();
 }
 
+/* ---- a throw with an action for each result. A file of their own (cards.js FILE m) */
+enum { X_DARK, X_CUP, X_GAMBLER, X_HUNTER, X_HEADS, X_EITHER, X_DID };
+static void throw_it(int n, int k) { while (n--) duel_rand(1000); choice = 16 + 1; play(0, s_card(k)); }
+static void throws(void)
+{
+    int n, seen = 0, won, r;
+
+    for (n = 0; n < 40 && seen != 3; n++) {
+        begin_shows("heads for me, tails for the other", 0);
+        throw_it(n, X_CUP);
+        check("one of the two", LP(0) + LP(1), 16200);
+        seen |= LP(0) == 8200 ? 1 : LP(1) == 8200 ? 2 : 4;
+        end();
+    }
+    begin_shows("both have happened", 0); check("never something else", seen, 3); end();
+    for (n = seen = 0; n < 80 && seen != 15; n++) {
+        begin_shows("three coins", 0);
+        on_field(1, 1, s_card(X_DARK));
+        throw_it(n, X_GAMBLER);
+        r = (8000 - LP(1)) / 300;
+        check("0 to 3 heads", r >= 0 && r <= 3 && LP(1) == 8000 - 300 * r, 1);
+        check("three destroy all", monsters(1), r != 3);
+        check("none or two give 500", LP(0), r == 0 || r == 2 ? 8500 : 8000);
+        seen |= 1 << r;
+        end();
+    }
+    begin_shows("each number of heads has happened", 0); check("all four", seen, 15); end();
+    for (n = seen = 0; n < 80 && seen != 126; n++) {
+        begin_shows("a die: the target is destroyed on 2 to 5", 0);
+        on_field(1, 1, s_card(X_DARK));
+        throw_it(n, X_HUNTER);
+        r = (LP(0) - 8000) / 100;
+        check("1 to 6", r >= 1 && r <= 6, 1);
+        check("destroyed", monsters(1), r == 1 || r == 6);
+        seen |= 1 << r;
+        end();
+    }
+    begin_shows("each number has happened", 0); check("all six", seen, 126); end();
+    begin_shows("can it be used", 0);
+    check("nothing to destroy on heads", can_use(X_HEADS), 0);
+    check("but something on tails", can_use(X_EITHER), 1);
+    on_field(1, 1, s_card(X_DARK));
+    check("now there is", can_use(X_HEADS), 1);
+    end();
+    for (n = seen = 0; n < 40 && seen != 3; n++) {
+        begin_shows("and if you do: of the last action that was done", 0);
+        throw_it(n, X_DID);
+        won = LP(0) == 9100 && LP(1) == 8000;
+        check("both, or the damage", won || (LP(0) == 8100 && LP(1) == 7900), 1);
+        seen |= won ? 1 : 2;
+        end();
+    }
+    begin_shows("the two results of it", 0); check("both", seen, 3); end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -6604,7 +6659,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == 'm') throws(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

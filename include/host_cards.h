@@ -73,6 +73,8 @@ enum { HOST_WAS_DESTROYED_BATTLE = 1, HOST_WAS_DESTROYED_EFFECT, HOST_WAS_DESTRO
        HOST_WAS_LINKED /* the card that asks is linked to it: include/host_links.h */, HOST_WAS_END = HOST_WAS_LINKED };
 /* Byte 94 of an action: the cards it takes are linked to this card, and what happens to them when this card leaves the field. */
 #define HOST_STEP_LINK 94
+#define HOST_STEP_RESULTS(s) ((s)[85] >> 1)        /* a bit for each result of the throw with which the action happens, 0 always: heads (0 to 3), or 1 to 6 of the die */
+#define HOST_LUCK_EACH 14          /* of the program: 0 the throw decides whether all happens; 1 to 3 throws (a die: 1), each action says its results */
 #define HOST_STEP_MAYBE 95         /* 1: the effect can be used when this action is not possible */
 enum { HOST_LINK_KEEP = 1, HOST_LINK_DESTROY, HOST_LINK_BANISH, HOST_LINK_HAND, HOST_LINK_DECK, HOST_LINK_GRAVEYARD, HOST_LINK_CONTROL /* back to its owner */, HOST_LINK_LAST = HOST_LINK_CONTROL };
 enum { HOST_WAS_THIS_TURN = 32, HOST_WAS_BY_THIS = 64, HOST_NAMES_DIFFER = 128 };
