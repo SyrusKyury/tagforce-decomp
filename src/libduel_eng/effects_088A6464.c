@@ -14,7 +14,7 @@ int duel_088A6264(int k, int id);
 int duel_088A62AC(int k, unsigned int p, int z);
 int card_is_in_group_1872(int id);
 #ifndef __MWERKS__
-int host_fusion_material(int id, int race, int attribute, int level, int take);
+int host_fusion_material(int id, int race, int attribute, int level, int take, int stands);
 int card_get_kind(int id);
 int card_get_level(int id);
 unsigned int duel_field_type(unsigned int p, int z);
@@ -37,7 +37,7 @@ int duel_088A6464(int id, int f)
 
 #ifndef __MWERKS__
     if (host_card_kind(duel_w_089149E8) == HOST_CARD_FUSION) { /* the player's own cards, include/host_effects.h */
-        return host_fusion_material(id, card_get_type(id), card_get_kind(id), card_get_level(id), f);
+        return host_fusion_material(id, card_get_type(id), card_get_kind(id), card_get_level(id), f, card_is_in_group_1872(id));
     }
 #endif
     if (duel_w_089149E8 == 0x1A4E && f == 2) {
@@ -88,7 +88,8 @@ int duel_088A65EC(unsigned int p, int z, int f)
         return 0;
     }
     if (host_card_kind(duel_w_089149E8) == HOST_CARD_FUSION) { /* the player's own cards, include/host_effects.h */
-        return host_fusion_material(host_field_name(p, z, field_get_card(p, z)), duel_field_type(p, z), host_field_attribute(p, z), duel_field_level(p, z), f);
+        return host_fusion_material(host_field_name(p, z, field_get_card(p, z)), duel_field_type(p, z), host_field_attribute(p, z), duel_field_level(p, z), f,
+                                    card_is_in_group_1872(field_get_card(p, z)) && !(duel.players[p & 1].field[z].flags >> 5 & 1));
     }
 #endif
     if (duel_w_089149E8 == 0x1A4E && f == 2) {

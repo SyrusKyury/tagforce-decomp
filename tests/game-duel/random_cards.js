@@ -46,7 +46,7 @@ function effect(kind) {
 function make(n) {
   const type = n === 0 ? "monster" : one(["monster", "monster", "monster", "spell", "trap"]), token = n === 0, category = token || type !== "monster" ? "main" : one(["main", "main", "main", "main", "main", "fusion", "ritual"]);
   const subtype = type === "monster" ? "normal" : one(SUBTYPES[type]), kind = { type, subtype, token, ability: type === "monster" && !token && category === "main" ? one([undefined, undefined, undefined, "toon", "spirit", "union", "union", "gemini", "gemini"]) : undefined }, level = category === "main" ? one([1, 2, 3, 4, 4, 4, 4, 5, 6, 7, 8]) : 4 + roll(5), list = [];
-  const own = category === "fusion" ? { summon: "fusion", materials: [{ race: maybe(2, () => one(RACES)), attribute: maybe(3, () => one(ATTRIBUTES)) }, { archetype: maybe(3, () => one(ARCHETYPES)) }] }
+  const own = category === "fusion" ? { summon: "fusion", substitutes: roll(2) === 0, materials: [{ race: maybe(2, () => one(RACES)), attribute: maybe(3, () => one(ATTRIBUTES)) }, { archetype: maybe(3, () => one(ARCHETYPES)) }] }
     : category === "main" && type === "monster" && !token && roll(5) === 0 ? { summon: "special", when: one([undefined, "no_own_monsters", "only_opponent_monsters"]), consume: one(["send_to_graveyard", "banish", "shuffle_into_deck"]),
       materials: Array.from({ length: roll(3) }, () => ({ zone: one([undefined, "hand", "monster", "graveyard"]), race: maybe(3, () => one(RACES)) })) } : null;
   const card = { names: maybe(2, () => [id(roll(COUNT)), one([6106, id(roll(COUNT))]), id(roll(COUNT))]), id: id(n), name: "Random " + n, description: "", archetypes: some(ARCHETYPES, 3), atk: 100 * roll(31), def: 100 * roll(31), token: token || undefined, ability: kind.ability,

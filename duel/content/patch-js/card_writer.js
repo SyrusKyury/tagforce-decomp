@@ -1260,7 +1260,7 @@
       actions(full.timing, card).forEach(function (a) {
         if (found || rulesOf({ action: a.key }).length) { return; }
         var filter = step.filter || {}, r = normalize(card, { timing: full.timing, action: a.key, n: a.key === "search" ? filter.level_max : step.n,
-          per: step.per ? (step.per.from[0] === "hand" ? "own_hand" : step.per.side === "opponent" ? "their_field" : "own_graveyard") : "fixed",
+          per: step.per && step.per.from ? (step.per.from[0] === "hand" ? "own_hand" : step.per.side === "opponent" ? "their_field" : "own_graveyard") : "fixed",
           archetype: filter.archetype, cost: full.cost ? (full.cost.kind === "tribute_self" ? "tribute" : full.cost.kind) : "none", costN: full.cost && full.cost.n,
           optional: full.optional });
         if (JSON.stringify(normalizeProgram(card, upgrade(card, r))) === want) { found = r; }
@@ -1865,6 +1865,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
         out.materials.push(one);
       });
     }
+    if (way === "fusion" && r.substitutes) { out.substitutes = true; }
     if (way === "contact" || (way === "special" && out.materials.length)) { out.consume = CONSUMES[r.consume] ? r.consume : way === "contact" ? "shuffle_into_deck" : "banish"; }
     return out;
   }
@@ -1891,6 +1892,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
         return "Material {" + (keys.length ? " " + keys.map(function (k) { return k + " = " + luaValue(m[k], "            "); }).join(", ") + " " : "") + "}";
       }).join(",\n        ") + "\n    }");
     }
+    if (r.substitutes) { fields.push("substitutes = true"); }
     if (r.summon === "contact") { fields.push('recipe = "fusion"', 'counts_as = "special"'); }
     if (r.consume) { fields.push("consume = " + value(r.consume)); }
     return MARK + JSON.stringify(r) + "\nreturn Summon." + (r.summon === "contact" ? "contact_fusion" : r.summon) + " {\n    " + fields.join(",\n    ") + "\n}\n";
