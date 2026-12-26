@@ -23,6 +23,7 @@ int duel_0884E340(int id);
 int duel_0886AE08(unsigned int p, int z, int id);
 int duel_0886AF00(unsigned int p, int z, int id);
 int duel_0884F30C(unsigned int code, int uid, int arg);
+int field_get_card(unsigned int p, int z);
 void duel_effects_tick(void);
 int duel_slot_has_effect(unsigned int p, int z, int id);
 int duel_ev_run(void);                                                    /* questions about the hand */
@@ -259,7 +260,7 @@ static void activate(int p, int z)
 {
     DuelCard c = duel.players[p].field[z].card;
 
-    check("it is activated", duel_0884F30C((unsigned)p << 31 | 3 << 21 | z << 16 | c.id, uid_of(c), 0), 1);
+    check("it is activated", duel_0884F30C((unsigned)p << 31 | 3 << 21 | z << 16 | field_get_card(p, z), uid_of(c), 0), 1);
     settle();
 }
 
@@ -6953,6 +6954,99 @@ static void limits(void)
     }
 }
 
+/* ---- monsters that copy others. A file of their own (cards.js FILE r) */
+enum { CP_PLAIN, CP_BANISH, CP_STAYS, CP_LP, CP_HOLDS, CP_ANSWERS, CP_DIES, CP_BY_NAME, CP_INSTEAD, CP_NEXT };
+static void lies(int k) { duel.players[0].grave[duel.players[0].n_grave++] = give(0, s_card(k)); }
+static int does(int z) { int i; for (i = 0; i <= CP_NEXT; i++) if (field_get_card(0, z) == s_card(i)) return i; return -1; }
+int duel_field_same_name(unsigned int p, int z, int id);
+static void copies(void)
+{
+    begin_shows("it banishes a monster and has its effects in this turn", 0);
+    on_field(0, 2, s_card(CP_BANISH)); lies(CP_LP);
+    check("itself", does(2), CP_BANISH);
+    activate(0, 2);
+    check("the other is banished", duel.players[0].n_f, 1);
+    check("it is the other", does(2), CP_LP);
+    check("the name", duel_field_same_name(0, 2, s_card(CP_LP)) != 0 && !duel_field_same_name(0, 2, s_card(CP_BANISH)), 1);
+    check("its own ATK", attack_of(0, 2), 700);
+    activate(0, 2);
+    check("the effect of the other", LP(0), 8500);
+    next_turn();
+    check("in the next turn it is itself", does(2), CP_BANISH);
+    end();
+    begin_shows("without a monster it cannot", 0);
+    on_field(0, 2, s_card(CP_BANISH));
+    check("no", can_ignite(CP_BANISH, 2) != 0, 0);
+    end();
+    begin_shows("what holds, for as long as it is on the field", 0);
+    on_field(0, 2, s_card(CP_STAYS)); on_field(1, 1, s_card(CP_HOLDS));
+    choice = 16 + 1;
+    check("before", attack_of(0, 2), 750);
+    check("no prohibition from it", host_forbidden(1, HOST_FORBID_TRAPS), 0);
+    activate(0, 2);
+    check("the ATK of the other effect, not of its own", attack_of(0, 2), 1100);
+    check("the rule", host_slot_rule(0, 2, HOST_RULE_DIRECT_ATTACK) != 0, 1);
+    check("the prohibition", host_forbidden(1, HOST_FORBID_TRAPS), 1);
+    check("the rule of the whole card", host_slot_rule(0, 2, HOST_RULE_PIERCING), 1);
+    next_turn();
+    check("it stays", does(2), CP_HOLDS);
+    duel.players[0].field[2].faceup = 0;
+    check("face-down it is itself", does(2), CP_STAYS);
+    duel.players[0].field[2].faceup = 1;
+    duel.players[0].field[2].flags |= 32;
+    check("negated it has nothing", attack_of(0, 2), 700);
+    duel.players[0].field[2].flags &= ~32;
+    duel_088D1438(0, 2, 0, 0); settle();
+    check("it leaves as itself", duel.players[0].grave[0].id, s_card(CP_STAYS));
+    check("with its own effect", LP(1), 8000 - 150);
+    duel_0882619C(0, &duel.players[0].grave[0], 1, 0, 0); settle();
+    check("and comes back as itself", monsters(0) == 1 && (does(0) == CP_STAYS || does(1) == CP_STAYS || does(2) == CP_STAYS || does(3) == CP_STAYS || does(4) == CP_STAYS), 1);
+    end();
+    begin_shows("a moment of the other", 0);
+    on_field(0, 2, s_card(CP_BANISH)); lies(CP_ANSWERS); on_field(1, 3, s_card(CP_PLAIN));
+    activate(0, 2);
+    duel_088D1438(1, 3, 0, 0); settle();
+    check("it answers", LP(0), 8200);
+    end();
+    begin_shows("what happens to it in the Graveyard is its own", 0);
+    on_field(0, 2, s_card(CP_BANISH)); lies(CP_DIES);
+    activate(0, 2);
+    duel_088D1438(0, 2, 0, 0); settle();
+    check("no damage", LP(1), 8000);
+    end();
+    begin_shows("instead of being destroyed", 0);
+    on_field(0, 2, s_card(CP_BANISH)); lies(CP_INSTEAD);
+    activate(0, 2);
+    duel_088D1438(0, 2, 1, OLD); settle();
+    check("it stays", does(2), CP_INSTEAD);
+    check("and that happens", LP(0), 8300);
+    end();
+    begin_shows("effects about a name find it", 0);
+    on_field(0, 2, s_card(CP_BANISH)); lies(CP_LP);
+    activate(0, 2);
+    on_field(1, 1, s_card(CP_BY_NAME));
+    check("they find it", (duel.turn_player = 1, duel_0884F30C(1u << 31 | 3 << 21 | 1 << 16 | s_card(CP_BY_NAME), uid_of(duel.players[1].field[1].card), 0)) != 0, 1);
+    settle();
+    check("it is destroyed", duel.players[0].field[2].card.id, 0);
+    end();
+    begin_shows("until the end of the next turn", 0);
+    on_field(0, 2, s_card(CP_NEXT)); on_field(1, 1, s_card(CP_LP));
+    choice = 16 + 1;
+    activate(0, 2);
+    duel.turn++;
+    check("in the turn of the opponent", does(2), CP_LP);
+    duel.turn++;
+    check("no longer", does(2), CP_NEXT);
+    end();
+    begin_shows("a card of the game", 0);
+    on_field(0, 2, s_card(CP_STAYS)); on_field(1, 1, OLD);
+    choice = 16 + 1;
+    activate(0, 2);
+    check("the game takes it for that one", field_get_card(0, 2), OLD);
+    check("nothing of its own", attack_of(0, 2), 700);
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -6962,7 +7056,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == 'm') throws(); else if (((char *)stack[3])[0] == 'n') called(); else if (((char *)stack[3])[0] == 'o') geminis(); else if (((char *)stack[3])[0] == 'p') zones(); else if (((char *)stack[3])[0] == 'q') limits(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == 'm') throws(); else if (((char *)stack[3])[0] == 'n') called(); else if (((char *)stack[3])[0] == 'o') geminis(); else if (((char *)stack[3])[0] == 'p') zones(); else if (((char *)stack[3])[0] == 'q') limits(); else if (((char *)stack[3])[0] == 'r') copies(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

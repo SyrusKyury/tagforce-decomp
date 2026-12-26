@@ -50,6 +50,12 @@ int field_get_card(unsigned int p, int z)
             }
             break;
         }
+#ifndef __MWERKS__
+        q = host_copy_of(&duel.players[p & 1].field[z]); /* the player's own cards: one that copies another */
+        if (q != duel.players[p & 1].field[z].card.id && !duel_card_protected(q, -1)) {
+            id = q;
+        }
+#endif
     }
     return id;
 }

@@ -379,6 +379,7 @@
     "    ritual_summon = {19, {materials_from=1, consume=1, which=1, materials=1, both_fields=1, with_this_card=1, from=1, exact=1}, ritual},\n",
     "    one_kind = {75, {player=1, what=1}, player('both'), function(t, what, s) s.extra = char(choice(t, 'what', what, {race=1, attribute=2}, 1), 0, 0, 0) end},\n",
     "    close_zones = {74, {player=1, amount=1, zone=1}, player('opponent'), amounts(1, 5, 1), function(t, what, s) s.zones = choice(t, 'zone', what, {monster=1, spelltrap=2}, 1) end},\n",
+    "    copy_effects = {76, {cards=1, lasts=1}, cards('monster graveyard banished'), function(t, what, s) if s.pick == 1 or s.pick == 3 or s.count > 1 then fail(what, 'it is one other monster') end end, STAYS},\n",
     "    wake_gemini = {73, {cards=1}, cards('monster')},\n",
     "    name = {72, {cards=1, name=1, where=1, lasts=1}, function(t, what, s)\n",
     "      if t.where ~= nil then\n",

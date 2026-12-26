@@ -1707,6 +1707,37 @@ return Effect.game {
 }
 ```
 
+### `Action.copy_effects`
+
+This card takes the name and the effects of another monster, instead of its own. The rest of the card does not change.
+
+```text
+Action.copy_effects { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `cards` | table, or one of the values | **required** | The other monster: a table with the fields of [cards](#cards), or `chosen_cards`.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"next_turn"`: until the end of the next turn.<br>`"while_on_field"`: as long as the monster is on the field. |
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
+| `results` | integer, 0 to 6 |  | With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always. |
+| `only_if` | table |  | Only if a card is, or is not, something. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+- Only for monsters. The card has to be face-up in the Monster Zone.
+
+```lua
+-- Once per turn: banish 1 monster of your Graveyard and have its name and effects in this turn.
+return Effect.game {
+    when = "ignition",
+    actions = {
+        Action.banish { cards = { controller = "self", zone = "graveyard", choose = 1, type = "monster" } },
+        Action.copy_effects { cards = "chosen_cards" }
+    }
+}
+```
+
 ### `Action.wake_gemini`
 
 Gemini monsters become Effect Monsters until they leave the field. The card itself: by the Normal Summon of its player.
