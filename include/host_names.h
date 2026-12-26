@@ -93,6 +93,6 @@ int host_grave_name(unsigned int p, int i)
 
 static int host_ref_name(const HostRef *r)
 {
-    return r->zone <= 10 ? host_field_name(r->p, r->zone, host_ref_card(r)->id) : r->zone == 0xE ? host_grave_name(r->p, r->i) : host_ref_card(r)->id;
+    return r->zone <= 10 ? host_field_name(r->p, r->zone, field_get_card(r->p, r->zone)) : r->zone == 0xE ? host_grave_name(r->p, r->i) : host_ref_card(r)->id;
 }
 #endif

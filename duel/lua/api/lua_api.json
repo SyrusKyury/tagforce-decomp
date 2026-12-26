@@ -2006,6 +2006,30 @@
    ]
   },
   {
+   "name": "Action.copy_effects",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "This card takes the name and the effects of another monster, instead of its own. The rest of the card does not change.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "required": true, "text": "The other monster: a table with the fields of [cards](#cards), or `chosen_cards`."},
+    {"name": "lasts", "type": "choice", "text": "How long. Without it, until the end of the turn.", "values": "stays"},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- Once per turn: banish 1 monster of your Graveyard and have its name and effects in this turn.\nreturn Effect.game {\n    when = \"ignition\",\n    actions = {\n        Action.banish { cards = { controller = \"self\", zone = \"graveyard\", choose = 1, type = \"monster\" } },\n        Action.copy_effects { cards = \"chosen_cards\" }\n    }\n}"
+    }
+   ],
+   "rules": ["Only for monsters. The card has to be face-up in the Monster Zone."]
+  },
+  {
    "name": "Action.wake_gemini",
    "kind": "function",
    "group": "Actions of the game",

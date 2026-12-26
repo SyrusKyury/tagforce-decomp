@@ -434,6 +434,7 @@
  "gemini": "sunrise",
  "wake": "sunrise",
  "block": "stone-wall",
+ "copy": "mirror-mirror",
  "one_kind": "funnel",
  "forbid.tribute_summon": "card-play",
  "zone:monster": "wolf-head",
