@@ -156,6 +156,8 @@ def main():
                 rest = [("tests/game-cards", tests("tests/game-cards")), ("editor", lambda: run(PY, "duel/release/browser-solo/cards_check.py", "--native")),
                         ("tests/game-packs", tests("tests/game-packs")), ("page", lambda: run(PY, "tests/game-cards/page_check.py")),
                         ("other duel engines", lambda: run("node", DUEL / "lab_phases.js", tmp / "lab.wasm"))]
+                rest += [(str(p.relative_to(ROOT)), lambda p=p: run(PY, p)) for p in sorted(DUEL.glob("test_*.py")) if p.name not in ("test_game_duel.py", "test_random_duels.py")]
+                rest += [(str(p.relative_to(ROOT)), tests(p)) for p in sorted({p.parent for p in (ROOT / "tests/game-clips").rglob("test_*.py")})]
                 own = {p.parent for p in (ROOT / "duel").rglob("run_tests.py")}
                 folders = {p.parent for p in (ROOT / "duel").rglob("test_*.py")} - own - {ROOT / "duel/content/patch-js"}
                 rest += [(str(p.relative_to(ROOT)), lambda p=p: run(PY, p / "run_tests.py")) for p in sorted(own)]
