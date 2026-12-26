@@ -707,8 +707,8 @@ const TFEditor = (() => {
     }
     if (step.verb === "forbid") { box.append(ticks("What", path + ".forbid", Object.entries(TFWriter.FORBIDS).filter(([k]) => passive ? k !== "next_turn" : !TFWriter.STANDING.includes(k)).map(([k, w]) => [k, word(w)]), step.forbid, (forbid) => set({ forbid })));
       if (TFWriter.forbidsSome(program.timing, step.forbid)) {
-        if (step.filter) { box.append(control(s, "For which monsters", path + ".except", [["", "Only these"], ["1", "All but these"]], step.except ? "1" : "", (x) => set({ except: x === "1" }))); }
-        box.append(filterBox(s, path + ".filter", "Which", step.filter, "monster", (filter) => set({ filter }), ["self"]));
+        if (step.filter) { box.append(control(s, TFWriter.SUMMON_FORBIDS.includes(step.forbid[0]) ? "For which monsters" : "For which cards", path + ".except", [["", "Only these"], ["1", "All but these"]], step.except ? "1" : "", (x) => set({ except: x === "1" }))); }
+        box.append(filterBox(s, path + ".filter", "Which", step.filter, TFWriter.SUMMON_FORBIDS.includes(step.forbid[0]) ? "monster" : "", (filter) => set({ filter }), ["self"]));
       }
     }
     if (step.verb === "tributes") {
@@ -720,7 +720,8 @@ const TFEditor = (() => {
     if (step.verb === "summon_if") { box.append(ticks("Which Summons", path + ".summons", [["normal_summon", "Normal Summon, or Set"], ["special_summon", "Special Summon"]], step.summons, (summons) => set({ summons }))); }
     if (step.verb === "more_summons") { box.append(filterBox(s, path + ".filter", "Only for", step.filter, "monster", (filter) => set({ filter }), ["self"])); }
     if (step.verb === "place") { extra("face_up", "Face-up, not Set", step.face_up, () => [tick("Face-up: only Continuous and Field cards", path + ".face_up", Boolean(step.face_up), (face_up) => set({ face_up }))], { wide: true, start: () => set({ face_up: true }) }); }
-    if (step.verb === "block") { add(control(s, "Which zones", path + ".zone", [["", "Monster Zones"], ["spell_trap", "Spell & Trap Zones"]], step.zone, (zone) => set({ zone }))); }
+    if (step.verb === "one_kind") { add(control(s, "Only one", path + ".what", Object.entries(TFWriter.ONE_KINDS), step.what, (what) => set({ what }))); }
+    if (step.verb === "block") { add(control(s, "Which zones", path + ".zone", [["monster", "Monster Zones"], ["spell_trap", "Spell & Trap Zones"]], step.zone || "monster", (zone) => set({ zone }))); }
     if (step.verb === "wear") { box.append(make("p", { className: "muted", textContent: "This card goes there from wherever it is. What it gives is another effect, with the moment To the monster it is equipped to." })); }
     if (step.verb === "lay") { box.append(make("p", { className: "muted", textContent: "There they have no effects of monsters. Special Summon can take them back." })); }
     if (step.verb === "equip" && before) { extra("onto", "To the monster chosen before", step.onto, () => [tick("To the monster chosen before, not to this card", path + ".onto", Boolean(step.onto), (onto) => set({ onto }))], { wide: true, start: () => set({ onto: true }) }); }
@@ -925,7 +926,8 @@ const TFEditor = (() => {
     if (adds.length) { out.push(make("div", { className: "actions" }, ...adds)); }
     if (comes) { out.push(control(s, "It comes to", "do.0.dest", [["", "Your field"], ["opponent", "Your opponent's field"]], program.do[0].dest, (dest) => put({ do: [{ ...program.do[0], dest }] })),
       tick("You cannot Normal Summon or Set in that turn", "do.0.alone", Boolean(program.do[0].alone), (alone) => put({ do: [{ ...program.do[0], alone }] }))); return out; }
-    if (program.do.length > 1 && !passive && !attached) { out.push(tick("The player chooses one of the actions", "one_of", Boolean(program.one_of), (one_of) => put({ one_of }))); }
+    if (program.do.length > 1 && !passive && !attached) { out.push(tick("The player chooses one of the actions", "one_of", Boolean(program.one_of), (one_of) => put({ one_of })));
+      if (program.one_of) { out.push(control(s, "Who chooses", "chooser", [["", "You"], ["opponent", "Your opponent"]], program.chooser, (chooser) => put({ chooser }))); } }
     program.do.forEach((step, i) => {
       const box = stepBox(s, program, passive, step, i, put);
       out.push(box);

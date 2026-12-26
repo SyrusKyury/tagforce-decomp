@@ -30,6 +30,7 @@ Effect.game { ... } -> Effect
 | `cost` | table |  | One cost, or a list of up to 5: all of them are paid, and `"or"` between two begins another way to pay, which the player can choose. |
 | `luck` | table, or one of the values |  | The effect needs a throw. Without it, none.<br>`"coin"`: tossed: only on heads. |
 | `choose_one` | boolean | `false` | The player chooses one of the actions instead of doing all. |
+| `chooser` | one of the values | `"self"` | With `choose_one`: who chooses. `"self"`, `"opponent"`. |
 | `text` | text |  | The question of the game when the card has more effects to choose from. |
 | `limit` | one of the values |  | For all copies of the card together. Without it an effect by hand is once per turn for each copy, the others every time.<br>`"once_per_turn_by_name"`: once in each turn.<br>`"once_per_duel"`: once in the duel. |
 | `by` | one of the values |  | For `would_be_destroyed` and `another_would_be_destroyed`: only from this. Without it, from both.<br>`"battle"`: a battle.<br>`"effects"`: an effect. |
@@ -1548,10 +1549,10 @@ Action.forbid { ... } -> Action
 | Field | Type | Default | |
 |---|---|---|---|
 | `player` | one of the values | `"opponent"` | Whose.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
-| `what` | one of the values | **required** | One thing, or a list.<br>`"attack"`: declare attacks.<br>`"battle_phase"`: begin the Battle Phase.<br>`"spell_trap"`: activate Spells and Traps.<br>`"special_summon"`: special Summon.<br>`"normal_summon"`: normal Summon or Set monsters.<br>`"draw"`: draw in the next Draw Phase.<br>`"battle_damage"`: take battle damage.<br>`"monster_effects"`: activate the effects of monsters.<br>`"next_turn"`: take the next turn.<br>`"standby"`: have a Standby Phase.<br>`"main_1"`: have a Main Phase 1.<br>`"main_2"`: have a Main Phase 2.<br>`"spells"`: activate Spells.<br>`"traps"`: activate Traps.<br>`"deck_to_hand"`: add cards from the Deck to the hand, except by drawing them. Only for `always`.<br>`"banish"`: banish cards. Only for `always`. |
+| `what` | one of the values | **required** | One thing, or a list.<br>`"attack"`: declare attacks.<br>`"battle_phase"`: begin the Battle Phase.<br>`"spell_trap"`: activate Spells and Traps.<br>`"special_summon"`: special Summon.<br>`"normal_summon"`: normal Summon or Set monsters.<br>`"draw"`: draw in the next Draw Phase.<br>`"battle_damage"`: take battle damage.<br>`"monster_effects"`: activate the effects of monsters.<br>`"next_turn"`: take the next turn.<br>`"standby"`: have a Standby Phase.<br>`"main_1"`: have a Main Phase 1.<br>`"main_2"`: have a Main Phase 2.<br>`"spells"`: activate Spells.<br>`"traps"`: activate Traps.<br>`"deck_to_hand"`: add cards from the Deck to the hand, except by drawing them. Only for `always`.<br>`"banish"`: banish cards. Only for `always`.<br>`"tribute_summon"`: tribute Summon monsters; they can be Set. Only for `always`. |
 | `lasts` | one of the values |  | How long. Without it, this turn.<br>`"next_turn"`: also in the next turn. |
-| `which` | table |  | Only these monsters, for `special_summon` and `normal_summon` as long as the card is there (`always`). |
-| `except` | table |  | The same for all monsters but these. |
+| `which` | table |  | Only these cards, as long as the card is there (`always`): for `special_summon`, `normal_summon` and `tribute_summon`, or for `spell_trap`, `spells`, `traps` and `monster_effects`. |
+| `except` | table |  | The same for all but these. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `results` | integer, 0 to 6 |  | With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always. |
@@ -1648,6 +1649,34 @@ return Effect.game {
     actions = {
         Action.order_deck { amount = 3 }
     }
+}
+```
+
+### `Action.one_kind`
+
+As long as the card is face-up, a player can have monsters of only one type or attribute. The others go to the Graveyard, and no other one can be Summoned.
+
+```text
+Action.one_kind { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `player` | one of the values | `"both"` | Whose monsters.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
+| `what` | one of the values | `"race"` | One type or one attribute.<br>`"race"`: the type.<br>`"attribute"`: the attribute. |
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
+| `results` | integer, 0 to 6 |  | With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always. |
+| `only_if` | table |  | Only if a card is, or is not, something. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+- Only for `always`.
+- Of face-up monsters the kind stays that the player has most of, then that of the highest ATK. Set monsters do not count.
+
+```lua
+return Effect.game {
+    when = "always",
+    actions = { Action.one_kind { player = "both", what = "attribute" } }
 }
 ```
 

@@ -112,6 +112,11 @@ unsigned int duel_08827DA4(unsigned int p, int uid, int mode, int tribute)
         set = 0;
     }
 #ifndef __MWERKS__
+    if (host_forbids_face_up(p, id, duel_list_card_level(p, uid) > 4 && !host_tribute_rules(p, uid))) {
+        sum = 0;                                   /* the player's own cards */
+    }
+#endif
+#ifndef __MWERKS__
     if (host_tribute_rules(p, uid)) { /* the player's own cards: other Tributes */
         return host_tribute_can(p, uid, mode, tribute, sum, set);
     }
