@@ -2,7 +2,7 @@
 
 A monster takes the name and the effects of another one for a time.
 
-- Request: [#620](https://github.com/SyrusKyury/tagforce-decomp/issues/620). Design issue: [#621](https://github.com/SyrusKyury/tagforce-decomp/issues/621). Design lead: SyrusKyury, with an LLM.
+- Request: [#620](https://github.com/SyrusKyury/tagforce-decomp/issues/620). Design issue: [#622](https://github.com/SyrusKyury/tagforce-decomp/issues/622). Design lead: SyrusKyury, with an LLM.
 - Tested revision: `02a38c7`. The source was read and a prototype was run in the game's duel code (`tests/game-duel`). **The game was not run** for this design.
 - Work packages: [WORKPACKAGES.csv](WORKPACKAGES.csv).
 
