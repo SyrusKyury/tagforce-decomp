@@ -17,6 +17,10 @@ int duel_088373A4(), duel_08837500(), duel_08837B9C(), duel_088385C8(), duel_088
     duel_0883AEF8(), duel_0883B4A8(), duel_0883BB00(), duel_0883D798(), duel_0883E63C();
 extern struct { unsigned int key; Step fn; } duel_w_08912988[0x16D];                  /* what fills the list of cards of each question, by its key */
 void duel_08836370();                                          /* the cards of a pile that can be used */
+extern Step duel_ai_phases[];                                  /* the computer's turn */
+typedef struct AiCard { unsigned int id; Step cond; } AiCard;
+extern AiCard duel_ai_summons[], duel_ai_field_cards[], duel_ai_monster_cards[], duel_ai_st_cards[], duel_ai_cards[], duel_ai_chain_cards[], duel_ai_cards_08906D80[], duel_ai_cards_08906DA0[];
+int duel_ai_step_08820E08(), duel_08804828(), duel_08804EDC(), duel_088050D8(), duel_08804FEC(), duel_08804BAC(), duel_ai_step_08821ABC();
 extern int duel_player_type[2], duel_zone_order[5], duel_zone_order_st[5];
 extern unsigned int duel_view_player, duel_ai_player;          /* the player at the machine; the one who has the cursor */
 extern unsigned int duel_w_089149D0;                           /* who can answer an event */
@@ -239,6 +243,20 @@ static void more_tokens(void)
 
 static int ready;
 static int nothing(void) { return 1; }
+static int never(void) { return 0; }
+/* The computer's turn: the game's own handlers. Their order in the original is in its data; this one is as their code reads: from the 7th on it is Main Phase 2. */
+static void computer(void)
+{
+    static const Step phases[] = { duel_ai_step_08820E08, duel_08804828, duel_08804EDC, duel_088050D8, nothing, nothing, nothing, duel_08804FEC, duel_08804BAC, duel_ai_step_08821ABC, 0 };
+    static const struct { AiCard *list; int n; } lists[] = { { duel_ai_field_cards, 0x3D }, { duel_ai_monster_cards, 0x103 }, { duel_ai_st_cards, 0x57 }, { duel_ai_cards, 0x101 },
+        { duel_ai_chain_cards, 0x56 }, { duel_ai_cards_08906D80, 4 }, { duel_ai_cards_08906DA0, 5 }, { duel_ai_summons, 0xB6 } };
+    int i, k;
+
+    for (i = 0; i < (int)(sizeof phases / sizeof *phases); i++) duel_ai_phases[i] = phases[i];
+    for (k = 0; k < (int)(sizeof lists / sizeof *lists); k++)
+        for (i = 0; i < lists[k].n; i++) { lists[k].list[i].id = 1; lists[k].list[i].cond = never; }      /* no card */
+    duel_ai_summons[0].id = 0x1379;                            /* the end of the list */
+}
 
 void lab_start(const LabDeck decks[2], unsigned int seed, int first, const int type[2])
 {
@@ -260,6 +278,7 @@ void lab_start(const LabDeck decks[2], unsigned int seed, int first, const int t
     for (i = 0; i < 5; i++) duel_ai_checks_08907E04[i] = nothing;
     for (i = 0; i < 67; i++) duel_ai_checks_08907E38[i] = nothing;
     for (i = 0; i < 4; i++) duel_ai_checks_08907F44[i] = nothing;
+    computer();
     duel_w_08912988[0x16B].key = 0xFFFE;
     duel_w_08912988[0x16B].fn = (Step)duel_08836370;
     duel_w_08912988[0x16C].key = 0xFFFF;

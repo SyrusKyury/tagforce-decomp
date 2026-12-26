@@ -2,6 +2,9 @@
 /* Computer player: the main-phase steps that summon monsters from the hand. */
 #include "duel.h"
 #include "card_db.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 extern unsigned int duel_turn_player;
 extern unsigned int duel_turn;
@@ -521,6 +524,11 @@ int duel_08805248(void)
     if (duel_ai_phase == 0 && duel_phase == 4) {
         duel_ai_phase = 7;
     }
+#ifndef __MWERKS__
+    if (host_computer_acts(duel_turn_player)) { /* the player's own cards: include/host_computer.h */
+        return 0;
+    }
+#endif
     fn = duel_ai_phases[duel_ai_phase];
     if (fn != 0) {
         if (fn() != 0) {
