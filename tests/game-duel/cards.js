@@ -965,6 +965,29 @@ if (process.argv[3] === "t") {                           // effects given to mon
   })));
   process.exit(0);
 }
+if (process.argv[3] === "u") {                           // what a monster can be Tributed or used for, and Tributes of the opponent's field: the enum TU_* of duel_test.c
+  const lua = process.env.CARDS_AS_LUA === "1", sees = (attribute, race, atk, ...list) => ({ head: [1, 0, race, attribute, 4, 0, 0, 0], atk, list }), high = (race, level) => ({ head: [1, 0, race, 1, level, 0, 0, 0], atk: 2000, list: [] });
+  const DRAGON = 1, BEAST = 11;
+  const use = (more, extra) => prog("always", [{ verb: "use_for", pick: "self", ...more }], extra), pays = (cost) => prog("ignition", [{ verb: "gain_lp", n: 500 }], { cost });
+  const rite = (race) => ({ head: [1, 0, race, 1, 4, 5, 0, 0], atk: 2000, list: [] }), fused = (race) => ({ head: [1, 0, race, 4, 8, 3, 0, 0], atk: 2500, list: [{ summon: "fusion", materials: [{}, {}] }] });
+  const list = [sees(2, 1, 1000), sees(1, 1, 1500, pays({ kind: "tribute", n: 1 })), sees(1, 1, 1500, pays({ kind: "tribute", n: 1, filter: { attribute: "dark" } })),
+    { head: [3, 1, 0, 0, 0, 0, 0, 0], list: [prog("ignition", [{ verb: "gain_lp", n: 200 }])] }, { head: [2, 1, 0, 0, 0, 0, 0, 0], list: [prog("ignition", [{ verb: "gain_lp", n: 200 }])] },
+    sees(2, 1, 900, use({ uses: ["summon"], fits: { race: "dragon" }, alone: true })), sees(2, 1, 900, use({ uses: ["cost"], never: true })), high(BEAST, 5), high(DRAGON, 5), rite(BEAST), rite(DRAGON), spell(5, prog("ritual", [{ verb: "ritual" }])),
+    sees(2, 1, 900, use({ uses: ["ritual", "fusion"], fits: { race: "dragon" } })), fused(BEAST), fused(DRAGON), spell(0, prog("activate", [{ verb: "fusion" }])),
+    spell(1, prog("always", [{ verb: "use_for", side: "both", pick: "all", filter: { attribute: "dark" }, uses: ["summon"], never: true, fits: { race: "beast" } }])),
+    sees(2, 1, 900, use({ uses: ["cost"], fits: { card: "spell" } }, { if: { kind: "life", side: "self", cmp: "at_most", n: 9000 } })), spell(0, prog("activate", [{ verb: "gain_lp", n: 700 }], { cost: { kind: "tribute", n: 1 } })),
+    spell(0, prog("activate", [{ verb: "ritual", from: ["monster", "hand"], exact: true }])),
+  ];
+  fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, atk = 0, def = 1000, list: recipes }, slot) => {
+    const kind = { type: ["", "monster", "spell", "trap"][head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]], abilities: [head[5] & 2 ? "fusion" : head[5] & 4 ? "ritual" : "effect"] };
+    const write = (r) => { if (r.rules) { return W.build({ rules: r.rules }); } if (r.summon) { return W.build(W.normalizeSummon(r)); } const p = W.normalizeProgram(kind, r); return lua ? W.build(p).replace(/^.*\n/, "") : W.build(p); };
+    const card = { ...cards[0].card, id: "m." + slot, head, atk: atk === "?" ? -1 : atk, def: def === "?" ? -1 : head[0] === 1 ? def : 0, scripts: recipes.map((r, i) => [(r.summon ? "summon-" : "effect-") + "abcd"[i] + ".lua", new TextEncoder().encode(write(r))]) };
+    const why = [GC.refusal(card, new Set(["u.0"])), ...GC.effects(card).problems].filter(Boolean);
+    if (why.length) { throw new Error(card.id + ": " + why.join()); }
+    return { ...cards[0], slot, card };
+  })));
+  process.exit(0);
+}
 const LATER = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"only":{'));
 const NEW = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"negate_attack"'));
 const LAST = cards.findIndex((c) => c.card.id === "t.low");

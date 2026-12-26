@@ -117,6 +117,12 @@ int duel_0884E398(DuelAct *a, int b)
     DuelCardDesc *d = duel_card_desc(a);
 
     if (d != 0 && d->cond != 0) {
+#ifndef __MWERKS__
+        int old = host_tribute_by(a->id), r = d->cond(a, b);
+
+        host_tribute_by(old);
+        return r;
+#endif
         return d->cond(a, b);
     }
     return 1;

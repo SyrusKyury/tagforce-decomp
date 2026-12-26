@@ -279,7 +279,7 @@ static int host_way_find(unsigned int p, int id, int uid)
     int i;
 
     for (i = 0; i <= 4; i++) {
-        if (pl->field[i].card.id != 0 && !duel_field_protected(p, i)) {
+        if (pl->field[i].card.id != 0 && !duel_field_protected(p, i) && (!extra || host_use_ok(p, i, HOST_USE_FUSION, id))) {
             n += host_way_add(n, id, &pl->field[i].card, i, 0, duel_field_type(p, i), host_field_attribute(p, i), duel_field_level(p, i), HOST_PLACE_FIELD);
         }
     }
@@ -2277,7 +2277,8 @@ static void host_cost_go(DuelAct *a, unsigned int p, const HostRef *r, int to)
 /* The cards that can pay cost c for player p, into host_offer. room: only monsters that leave a free zone on the field of player room - 1. */
 static int host_cost_cards(DuelAct *a, unsigned int p, const HostCost *c, const unsigned char *seen, int room)
 {
-    int n = host_collect(a, p, c->side, host_cost_zones(c), c->filter, 1, host_offer);
+    int tribute = c->kind == HOST_COST_TRIBUTE || (c->kind == HOST_COST_MOVE && c->to == HOST_TO_TRIBUTE);
+    int n = host_collect(a, p, tribute && c->side == HOST_SIDE_SELF ? HOST_SIDE_BOTH : c->side, host_cost_zones(c), c->filter, 1, host_offer);
     int i, k = 0, t;
 
     for (i = 0; i < n; i++) {
@@ -2294,8 +2295,11 @@ static int host_cost_cards(DuelAct *a, unsigned int p, const HostCost *c, const 
         if (room != 0 && (r->zone > 4 || r->p != (unsigned int)room - 1 || !duel_zone_usable(r->p, r->zone))) {
             continue;
         }
-        if ((c->kind == HOST_COST_TRIBUTE || (c->kind == HOST_COST_MOVE && c->to == HOST_TO_TRIBUTE)) && !duel_tributable(r->p, r->p, r->zone)) {
-            continue;
+        if (tribute) {
+            /* one of the opponent instead of the own ones: when the game lets p Tribute it, as after Soul Exchange */
+            if (!host_tributable_by(a->id, c->side == HOST_SIDE_SELF ? p : r->p, r->p, r->zone)) {
+                continue;
+            }
         }
         if (c->kind == HOST_COST_MOVE && !host_cost_goes(p, r, c->to)) {
             continue;
@@ -2396,7 +2400,7 @@ static int host_way_payable(DuelAct *a, unsigned int p, const unsigned char *g, 
 
         switch (c.kind) {
         case HOST_COST_TRIBUTE_SELF:               /* from the hand it is discarded, from the Graveyard banished */
-            if (self++ || !(a->zone == 0xB ? duel_hand_can_discard(p, 1, 0, 0, 0) : a->zone == 0xE ? duel_088DFE24(p, p) : duel_tributable(p, a->player, a->zone))) {
+            if (self++ || !(a->zone == 0xB ? duel_hand_can_discard(p, 1, 0, 0, 0) : a->zone == 0xE ? duel_088DFE24(p, p) : host_tributable_by(a->id, p, a->player, a->zone))) {
                 return 0;
             }
             break;
@@ -2616,7 +2620,7 @@ static int host_effect_moment_ok(DuelAct *a, DuelAct *b, unsigned int p, const u
     case HOST_WHEN_LEAVES:                         /* not from the Graveyard or the hand */
         return a->kind == HOST_MOMENT_BATTLE || a->kind == HOST_MOMENT_FROM_FIELD;
     case HOST_WHEN_MANUAL:                         /* beside one for both players' turns, one that is not */
-        return (g[1] & 2) || (!host_card_quick(a->id) && a->b3_4 == 3) || (turn == p && (duel.phase == 2 || duel.phase == 4) && b == 0 && a->kind == 0);
+        return (g[1] & 2) || (!host_card_quick(a->id) && a->b3_4 == 3 && a->zone < 5) || (turn == p && (duel.phase == 2 || duel.phase == 4) && b == 0 && a->kind == 0);
     }
     return 1;
 }
@@ -6873,7 +6877,7 @@ static int host_tribute_ok(unsigned int p, int uid, const HostTributeWay *w)
     }
     for (q = 0; q < 2; q++) {
         for (z = 0; z < 5; z++) {
-            if (duel.players[q].field[z].card.id != 0 && duel_can_tribute(p, q, z) && host_tribute_fits(w, q, z)) {
+            if (duel.players[q].field[z].card.id != 0 && host_can_tribute_for(duel.list[uid].id, p, q, z) && host_tribute_fits(w, q, z)) {
                 n += 1 + (duel_double_tribute(p, duel.list[uid].id, q, z) != 0);
                 free |= q == (int)(p & 1) && duel_zone_usable(q, z) != 0;
             }
@@ -6996,6 +7000,68 @@ int host_tribute_step(void)
         return 0;
     }
     return -1;
+}
+
+/* ---- what a monster can be Tributed or used for: HOST_VERB_USE */
+static struct { int by, rite; } host_tribute_ask;                  /* the card that asks for Tributes, the Ritual Monster */
+
+int host_use_ok(unsigned int q, int z, int use, int id)
+{
+    const unsigned char *s;
+    DuelAct a = { 0 };
+    int at = 0;
+
+    if (z < 0 || z > 4) {
+        return 1;
+    }
+    a.uid = CARD_UID(duel.players[q & 1].field[z].card);
+    while ((s = host_held(q, z, HOST_VERB_USE, &at)) != 0) {
+        if (!(s[12] & use)) {
+            if (s[13] & HOST_USE_ALONE) {
+                return 0;
+            }
+        } else if (!host_filter_set(s + 36)) {
+            if (s[13] & HOST_USE_NEVER) {
+                return 0;
+            }
+        } else if (id != 0 && host_was_fits(&a, 0, id, q, s + 36, q, 0) == (s[13] & HOST_USE_NEVER)) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+int host_tribute_by(int id)
+{
+    int old = host_tribute_ask.by;
+
+    host_tribute_ask.by = id;
+    return old;
+}
+
+int host_tribute_now(unsigned int q, int z)
+{
+    return host_use_ok(q, z, HOST_USE_COST, host_tribute_ask.by);
+}
+
+int host_tributable_by(int id, unsigned int p, unsigned int q, int z)
+{
+    return host_tributable(p, q, z) && host_use_ok(q, z, HOST_USE_COST, id);
+}
+
+int host_can_tribute_for(int id, unsigned int p, unsigned int q, int z)
+{
+    return duel_can_tribute(p, q, z) && host_use_ok(q, z, HOST_USE_SUMMON, id);
+}
+
+void host_ritual_for(int id)
+{
+    host_tribute_ask.rite = id;
+}
+
+int host_tributable_rite(unsigned int p, unsigned int q, int z)
+{
+    return host_tributable(p, q, z) && host_use_ok(q, z, HOST_USE_RITUAL, host_tribute_ask.rite);
 }
 
 /* Monster q,z counts as two Tributes for monster id of player p, by an effect that says for which. */

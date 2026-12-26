@@ -203,7 +203,7 @@ static int verb_zones(int verb)
     case HOST_VERB_LAY: return MONSTER | HAND | DECK | GRAVE | BANISHED;
     case HOST_VERB_COPY: return MONSTER | GRAVE | BANISHED;
     case HOST_VERB_ATTACH: return MONSTER | GRAVE;
-    case HOST_VERB_BATTLE_DAMAGE: case HOST_VERB_ATTACK_COST: case HOST_VERB_RETARGET: return MONSTER;
+    case HOST_VERB_BATTLE_DAMAGE: case HOST_VERB_ATTACK_COST: case HOST_VERB_RETARGET: case HOST_VERB_USE: return MONSTER;
     case HOST_VERB_FUSION: case HOST_VERB_RITUAL: return MONSTER | HAND | DECK | GRAVE | BANISHED;
     case HOST_VERB_RITUAL_MATERIAL: return MONSTER;
     case HOST_VERB_ATK: case HOST_VERB_DEF: case HOST_VERB_POSITION: case HOST_VERB_FACE_DOWN: case HOST_VERB_FACE_UP: case HOST_VERB_CONTROL:
@@ -371,6 +371,9 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
         return 0;
     if (passive && (verb == HOST_VERB_BATTLE_DAMAGE ? s[12] >= HOST_DAMAGE_NONE && s[12] <= HOST_DAMAGE_REFLECT && s[13] <= 1 : verb == HOST_VERB_ATTACK_COST && s[12] <= 1 && (s[12] ? amount == 0 : amount > 0)))
         return when == HOST_WHEN_EQUIPPED ? pick == HOST_PICK_EQUIPPED : pick == HOST_PICK_SELF || (pick == HOST_PICK_ALL && s[4] != 0);
+    if (passive && verb == HOST_VERB_USE)
+        return s[12] >= 1 && s[12] <= HOST_USE_ANY && s[13] <= HOST_USE_ALONE && (s[13] != 0 || !host_filter_empty(s + 36))
+            && (when == HOST_WHEN_EQUIPPED ? pick == HOST_PICK_EQUIPPED : pick == HOST_PICK_SELF || (pick == HOST_PICK_ALL && s[4] != 0));
     if (passive && verb == HOST_VERB_CONTROL)
         return when == HOST_WHEN_EQUIPPED && pick == HOST_PICK_EQUIPPED;
     if (passive)
@@ -391,7 +394,7 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
     case HOST_VERB_RITUAL:             /* the plain one, or with rules of its own */
         return s[4] == 0 ? when == HOST_WHEN_ACTIVATED && s[12] == 0 && s[13] == 0 && s[87] == 0
             : pick == HOST_PICK_CHOOSE && !passive && s[12] != 0 && (s[12] & ~(HOST_ZONE_HAND | HOST_ZONE_DECK | HOST_ZONE_GRAVEYARD | HOST_ZONE_BANISHED)) == 0 && s[13] <= (HOST_BY_LEVEL_EXACT | HOST_OF_BOTH_FIELDS | HOST_WITH_ITSELF);
-    case HOST_VERB_BATTLE_DAMAGE: case HOST_VERB_ATTACK_COST:
+    case HOST_VERB_BATTLE_DAMAGE: case HOST_VERB_ATTACK_COST: case HOST_VERB_USE:
         return 0;
     case HOST_VERB_ATTACK_PLAYER:
         return when == HOST_WHEN_THEY_ATTACK || when == HOST_WHEN_OTHER_ATTACKS || when == HOST_WHEN_ATTACKED;

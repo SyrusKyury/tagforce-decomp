@@ -143,6 +143,7 @@ that do the same.
 | P129 | A Spell or Trap that is Set again | `Card.CancelToGrave`, `Duel.ChangePosition` | action 77 | done |
 | P130 | Damage as a gain, a gain as damage | `EFFECT_REVERSE_DAMAGE`, `EFFECT_REVERSE_RECOVER` | `host_damage`, `host_gain` | done |
 | P131 | An effect given to another card | `Card.RegisterEffect` on a card that is not the source | `include/host_given.h`, byte 94 of a program: 2 | done for monsters of the field, not for effects by hand |
+| P132 | What a monster can be Tributed or used for | `EFFECT_UNRELEASABLE_SUM`, `EFFECT_UNRELEASABLE_NONSUM`, `EFFECT_CANNOT_BE_FUSION_MATERIAL` with a value | `host_use_ok`, asked in `duel_can_tribute`, `duel_tributable`, the Ritual and Fusion materials | done; not for Synchro Summons |
 
 ## Scripts written by hand (P22)
 

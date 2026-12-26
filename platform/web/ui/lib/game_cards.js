@@ -124,7 +124,7 @@ const GC = (() => {
     leaves_field: 21, banished: 22, battle_damage: 23, destroys: 24, any_summon: 25, spell: 26, drawn: 27, targeted: 28, on_summon_try: 29, would_be_destroyed: 30, other_destroyed: 30, another_destroyed: 32, another_sent_to_graveyard: 33, another_banished: 34, another_attacks: 35, player_draws: 36, player_gains_lp: 37, player_damaged: 38, attacked: 39, added_to_hand: 40, returned_to_deck: 41, control_changed: 42, position_changed: 43, negated: 44, another_returned_to_hand: 45, another_returned_to_deck: 46, battle_end: 49, draw_phase: 50, another_battles: 51, another_position_changed: 52, chain_over: 53, own_summon: 54, from_hand: 4, from_hand_quick: 4, from_graveyard: 4, quick_activation: 4, from_hand_activation: 4, set_destroyed: 18 };
   const VERB = { damage: 1, gain_lp: 2, draw: 3, mill: 4, destroy: 5, banish: 6, send: 7, to_hand: 8, to_deck: 9, summon: 10, atk: 11, def: 12, position: 13,
     face_down: 14, face_up: 15, control: 16, negate: 17, fusion: 18, ritual: 19, rule: 20, negate_attack: 21, end_battle: 22, negate_summon: 23, disable: 24, level: 25,
-    attribute: 26, race: 27, token: 28, counter: 29, forbid: 30, look_hand: 31, look_deck: 32, order: 33, equip: 34, swap: 35, nothing: 37, choose: 38, life: 39, damage_rule: 40, more_summons: 41, hand_limit: 42, draw_more: 43, win: 44, union: 45, immune: 46, banish_instead: 47, discard: 48, place: 49, move: 50, attack_again: 51, swap_stats: 52, attach: 53, battle_damage: 54, attack_cost: 55, retarget: 56, attack_player: 57, perish: 58, pay: 59, reveal: 60, tributes: 61, two_tributes: 62, summon_if: 63, own_summon: 64, become_monster: 65, declare: 66, excavate: 67, open_hand: 68, ritual_material: 69, wear: 70, lay: 71, name: 72, wake: 73, block: 74, one_kind: 75, copy: 76, set_again: 77, throw: 78, give: 79 };
+    attribute: 26, race: 27, token: 28, counter: 29, forbid: 30, look_hand: 31, look_deck: 32, order: 33, equip: 34, swap: 35, nothing: 37, choose: 38, life: 39, damage_rule: 40, more_summons: 41, hand_limit: 42, draw_more: 43, win: 44, union: 45, immune: 46, banish_instead: 47, discard: 48, place: 49, move: 50, attack_again: 51, swap_stats: 52, attach: 53, battle_damage: 54, attack_cost: 55, retarget: 56, attack_player: 57, perish: 58, pay: 59, reveal: 60, tributes: 61, two_tributes: 62, summon_if: 63, own_summon: 64, become_monster: 65, declare: 66, excavate: 67, open_hand: 68, ritual_material: 69, wear: 70, lay: 71, name: 72, wake: 73, block: 74, one_kind: 75, copy: 76, set_again: 77, throw: 78, give: 79, use_for: 80 };
   const WHY = { effect: 1, cost: 2, tribute: 4, material: 8, battle: 16, rule: 32 }, HOW = { normal: 1, tribute: 2, flip: 4, special: 8, fusion: 16, ritual: 32 }, LATER = { end_phase: 1, standby: 2 };
   const all = (list, codes) => (list || []).reduce((n, k) => n | codes[k], 0);
   const CHANGE = { none: 1, half: 2, double: 3, reflect: 4, turn: 5 }, BY = { battle: 1, effects: 2, gained: 3 }, LIMIT = { name: 1, duel: 2 };
@@ -212,13 +212,14 @@ const GC = (() => {
       const value = (names, name) => (name === 'declared' ? 31 : code(names, name)), attribute = value(TFCompile.tables.ATTRIBUTE, s.attribute), race = value(TFCompile.tables.RACE, s.race);
       if (s.verb === 'token' || s.verb === 'become_monster') { out.set([race || 1, s.level || 1], o + 12); v.setUint16(o + 14, s.def || 0, true); }
       if (s.verb === 'battle_damage') out.set([CHANGE[s.change], s.whose ? 1 : 0], o + 12);
-      if (s.pay || s.alone || s.onto) out[o + 12] = 1;
+      if (s.pay || (s.alone && !s.uses) || s.onto) out[o + 12] = 1;
       if (s.verb === 'ritual' && s.from) out[o + 12] = bits(s.where || ['hand']);
       if (s.verb === 'fusion' || s.verb === 'ritual') out[o + 13] = (s.exact ? 1 : 0) | (s.both ? 2 : 0) | (s.itself ? 4 : 0);
       if (s.verb === 'name') out.set([(s.where || []).reduce((n, z) => n | (z === 'field' ? 1 : 2), 0), s.as ? 1 : 0], o + 12);
       if (s.verb === 'ritual_material') out[o + 12] = s.way === 'graveyard' ? 2 : 1;
       if (s.verb === 'counter') out.set([COUNTER(s.counter), s.all ? 1 : 0], o + 12);
       if (s.verb === 'block') out[o + 4] = ZONE[s.zone || 'monster'];
+      if (s.uses) out.set([Object.keys(TFWriter.USES).reduce((n, key, b) => n | (s.uses.includes(key) ? 1 << b : 0), 0), (s.never ? 1 : 0) | (s.alone ? 2 : 0)], o + 12);
       if (s.verb === 'one_kind') out[o + 12] = 1 + Object.keys(TFWriter.ONE_KINDS).indexOf(s.what);
       if (s.verb === 'declare') out[o + 12] = 1 + Object.keys(TFWriter.DECLARES).indexOf(s.what);
       if (s.verb === 'excavate') { out[o + 2] = PICK.all; out[o + 4] = ZONE.deck; out[o + 13] = s.stop ? 1 : 0; }
@@ -641,7 +642,6 @@ const GC = (() => {
 
     const ink = TFWriter.nameInk({ type: monster ? 'monster' : 'spell' }, c.rarity), name = Array.from(c.name).slice(0, NAME_MAX).join('');
     g.font = `bold 11px ${SERIF}`;
-    if (ink.edge) { g.strokeStyle = ink.edge; g.lineWidth = 1.5; g.lineJoin = 'round'; g.strokeText(name, 10, 18.8, 74); }
     g.fillStyle = ink.fill; write('bold 11px', name, 10, 18.8, 74);
     const [color, sign] = SYMBOLS[monster ? TFCompile.tables.ATTRIBUTE[c.head[3]] : kind] || ['#777', ''];
     g.beginPath(); g.arc(93, 15, 7, 0, 7); g.fillStyle = '#fff'; g.fill();
@@ -717,7 +717,6 @@ const GC = (() => {
       g.font = '600 11px "Palatino Linotype", Palatino, "Book Antiqua", "Noto Serif", Georgia, serif';
       if ('fontVariantCaps' in g) g.fontVariantCaps = 'small-caps';
       g.textBaseline = 'alphabetic';
-      if (ink.edge) { g.strokeStyle = ink.edge; g.lineWidth = 1.2; g.lineJoin = 'round'; g.strokeText(name, 1.5, 9.6, 76); }
       g.fillStyle = ink.fill; g.fillText(name, 1.5, 9.6, 76);
     });
     return softEdges(data, behind);

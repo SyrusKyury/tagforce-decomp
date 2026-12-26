@@ -2,6 +2,9 @@
 /* Computer player: card lists and the search for tribute targets. */
 #include "duel.h"
 #include "card_db.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 typedef struct DuelPick {              /* 0x0891524C */
     int unk0;
@@ -214,6 +217,13 @@ int duel_0880750C(unsigned int p, int id, int a, int n, unsigned short *buf)
     for (i = 0; i < n; i++) {
         mask &= ~(1 << ((buf[i] >> 8 & 0xFF) + (buf[i] & 0xFF) * 16));
     }
+#ifndef __MWERKS__
+    for (i = 0; i < 10; i++) {                     /* the player's own cards can say for what they are Tributed */
+        if (!host_use_ok(i / 5, i % 5, any ? HOST_USE_SUMMON : HOST_USE_COST, id)) {
+            mask &= ~(1u << (i % 5 + i / 5 * 16));
+        }
+    }
+#endif
     r = duel_08807474(p, any, mask);
     if (r != -1) {
         return r;

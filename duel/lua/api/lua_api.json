@@ -316,6 +316,15 @@
   "cause_why": {"text": "Why a card moved", "items": {"effect": "By an effect", "cost": "To pay for an effect", "tribute": "It was Tributed", "material": "It was a Fusion Material", "battle": "A battle destroyed it, or its damage", "rule": "None of these: a player did it by the rules, as the normal draw"}},
   "cause_how": {"text": "How a monster was Summoned", "items": {"normal": "Normal Summon without a Tribute", "tribute": "", "flip": "", "special": "Any Special Summon", "fusion": "", "ritual": ""}},
   "later": {"text": "When an action happens that waits", "items": {"end_phase": "In the next End Phase", "standby": "In your next Standby Phase"}},
+  "tribute use": {
+   "text": "What a monster is Tributed or used for",
+   "items": {
+    "tribute_summon": "A Tribute for a Tribute Summon",
+    "cost": "A Tribute for a cost or an effect",
+    "ritual_summon": "A material of a Ritual Summon",
+    "fusion_summon": "A material of a Fusion Summon"
+   }
+  },
   "prohibition": {
    "text": "What a player cannot do",
    "items": {
@@ -687,7 +696,7 @@
    "details": ["It can do more than the effects with `resolve`, which are written for both engines, and has no functions: what it says is all it does."],
    "rules": [
     "The original game carries it out, also in the card editor's test duels; the new engine checks it and skips it.",
-    "`always` and `equipped` have only `Action.atk`, `Action.def`, `Action.rules`, `Action.change_damage`, `Action.more_normal_summons`, `Action.hand_limit`, `Action.reveal_hand`, `Action.draw_more`, `Action.banish_instead`, `Action.destroy_itself`, `Action.change_tributes`, `Action.two_tributes`, `Action.ritual_material`, `Action.name`, `Action.summon_only_if`, `Action.immune`, `Action.negate_effects`, `Action.level`, `Action.attribute`, `Action.race`, `Action.change_battle_damage`, `Action.attack_cost` and `Action.forbid`, without cost and luck.",
+    "`always` and `equipped` have only `Action.atk`, `Action.def`, `Action.rules`, `Action.change_damage`, `Action.more_normal_summons`, `Action.hand_limit`, `Action.reveal_hand`, `Action.draw_more`, `Action.banish_instead`, `Action.destroy_itself`, `Action.change_tributes`, `Action.two_tributes`, `Action.limit_use`, `Action.ritual_material`, `Action.name`, `Action.summon_only_if`, `Action.immune`, `Action.negate_effects`, `Action.level`, `Action.attribute`, `Action.race`, `Action.change_battle_damage`, `Action.attack_cost` and `Action.forbid`, without cost and luck.",
     "Once per turn for the effects by hand.",
     "An effect with several actions can be used only when all of them are possible, each with cards of its own. Not counted: an action with `if_did`, `only_if`, `later` or `if_possible`, one that takes `all`, and one whose cards an action before it can bring.",
     "In a filter `archetype`, `named` and `token` must be written as text, not put together."
@@ -2678,6 +2687,33 @@
     }
    ],
    "rules": ["With `when = \"always\"` or `\"equipped\"`.", "Who cannot pay cannot attack with it. More of them add up; one monster is Tributed at most."]
+  },
+  {
+   "name": "Action.limit_use",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "What a monster can be Tributed or used for.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "required": true, "text": "Which cards: a table with the fields of [cards](#cards), or a card the effect knows already."},
+    {"name": "uses", "type": "choice", "values": "tribute use", "required": true, "text": "One use, or a list."},
+    {"name": "which", "type": "table", "table": "game filter", "text": "The cards it can be used for: the monster that is Summoned, and for `cost` the card whose cost or effect asks for a Tribute. Without it, any card."},
+    {"name": "never", "type": "boolean", "default": "false", "text": "It cannot be used for them, instead of only for them."},
+    {"name": "nothing_else", "type": "boolean", "default": "false", "text": "It cannot be used for the uses that are not in the list."},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- It can be Tributed only for the Tribute Summon of a Dragon.\nreturn Effect.game {\n    when = \"always\",\n    actions = {\n        Action.limit_use { cards = \"this_card\", uses = \"tribute_summon\", which = { race = \"dragon\" }, nothing_else = true }\n    }\n}"
+    }
+   ],
+   "rules": ["With `when = \"always\"` or `\"equipped\"`.", "It needs `which`, `never` or `nothing_else`; `never` and `nothing_else` do not go together.", "Only a face-up monster has it: a face-down one can be used for anything."]
   },
   {
    "name": "Action.change_attack_target",
