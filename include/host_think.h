@@ -389,7 +389,7 @@ int host_computer_plans(unsigned int p)
 {
     static unsigned int turn, seen;
     HtMove m[HT_MOVES];
-    int i, n, w, best = 0, most = 0, k, eager = 0, plan = 0;
+    int i, n, w, best = 0, most = 0, k, own = 0, own_worth = 0, own_eager = 0, plan = 0;
     unsigned int seed;
 
     if (!host_thinking || ht_asked > 0) {          /* the move is over; a trial goes on until something has been chosen */
@@ -437,18 +437,23 @@ int host_computer_plans(unsigned int p)
             }
             ht_seed = seed;
             w = ht_try(p, &m[i], k, 0);
+            if (i != 0 && (own == 0 || w > own_worth)) {
+                own_worth = w;
+                own = i;
+                own_eager = k;
+            }
             if ((i == 0 && k == 0) || w > most + (best == 0 ? 50 : 0)) {
                 most = w;
                 best = i;
-                eager = k;
             }
         }
     }
-    for (k = 1; k <= ht_w[8] && best != 0; k++) {
+    for (k = 1; k <= ht_w[8] && own_worth > most - 1000; k++) {
         ht_seed = seed;
-        w = ht_try(p, &m[best], eager, k);
-        if (w > most) {
+        w = ht_try(p, &m[own], own_eager, k);
+        if (w > most + (best == 0 ? 50 : 0)) {
             most = w;
+            best = own;
             plan = k;
         }
     }
