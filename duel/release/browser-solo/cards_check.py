@@ -358,7 +358,7 @@ def editor(page, tmp):
         click(f"[data-rule={rule}]")
     page.expect("rules are checkboxes and one script", preview("Ready") and "effect" in toml() and not ev("!!document.querySelector('#e-scripts li')"), toml() + page.text("#e-preview"))
     actions = "[...document.querySelectorAll('[data-part=\\\"do.0.verb\\\"] option')].map(o => o.value).join()"
-    page.expect("an effect that holds has only what can hold", (click("#e-add"), choose(0, "timing", "always"), ev(actions))[2] == "perish,banish_instead,ritual_material,tributes,two_tributes,summon_if,more_summons,atk,def,battle_damage,attack_cost,level,attribute,race,rule,immune,damage_rule,draw_more,hand_limit,open_hand,disable,forbid", ev(actions))
+    page.expect("an effect that holds has only what can hold", (click("#e-add"), choose(0, "timing", "always"), ev(actions))[2] == "perish,banish_instead,ritual_material,tributes,two_tributes,summon_if,more_summons,atk,def,battle_damage,attack_cost,level,attribute,race,name,rule,immune,damage_rule,draw_more,hand_limit,open_hand,disable,forbid", ev(actions))
 
     def set_part(name, value):
         choose(0, name, value)
@@ -713,6 +713,16 @@ def editor(page, tmp):
     choose(0, "do.0.on.6", "false")
     page.expect("or of a die", preview("Ready") and "roll a die; on 2, 3, 4 or 5 you draw" in sentence(), sentence())
     page.expect("results have icons", ev(no_icon) == "", ev(no_icon))
+    fill("e-type", "monster")
+    choose(0, "timing", "always")
+    choose(0, "do.0.verb", "name")
+    choose(0, "do.0.fits.named", "4041")
+    choose(0, "do.0.where.field", "false")
+    page.expect("the name of another card", preview("Ready") and "the name of this card is that of card 4041 in the Graveyard" in sentence(), sentence())
+    page.expect("names have icons", ev(no_icon) == "", ev(no_icon))
+    fill("e-type", "trap")
+    choose(0, "timing", "activate")
+    choose(0, "do.0.verb", "draw")
     ev("[...document.querySelectorAll('#e-scripts button')].find(e => e.textContent.trim() === 'Add an action').click()")
     choose(0, "do.1.verb", "go")
     choose(0, "do.1.only", "maybe")

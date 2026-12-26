@@ -804,6 +804,9 @@ static struct {
 } host_fight;
 static int host_was(const unsigned char *f, const HostRef *r);
 static int host_is_shown(int uid);
+static int host_ref_name(const HostRef *r);
+static int host_name_wanted(const unsigned char *s);
+static void host_call(int uid, int id, int until);
 static int host_filter(const unsigned char *f, const HostRef *r, unsigned int p, int now)
 {
     DuelCard *c = host_ref_card(r);
@@ -884,11 +887,11 @@ static int host_filter(const unsigned char *f, const HostRef *r, unsigned int p,
             return 0;
         }
     }
-    if (f[6] && !host_in_archetype(id, f[6])) {
+    if (f[6] && !host_in_archetype(host_ref_name(r), f[6])) {
         return 0;
     }
     n = HOST_U16(f + 16);
-    if (n != 0 && !host_card_in(id, n)) {
+    if (n != 0 && !host_card_in(host_ref_name(r), n)) {
         return 0;
     }
     return HOST_LIKE(f) == 0 || host_like_fits(f, r, now);
@@ -961,7 +964,7 @@ static int host_collect(DuelAct *a, unsigned int p, int side, int zones, const u
                     continue;
                 }
                 if (out == 0 && (f[7] & HOST_NAMES_DIFFER)) {      /* counted: each name once */
-                    int id = host_ref_card(&r)->id, j;
+                    int id = host_ref_name(&r), j;
 
                     for (j = 0; j < names && host_counted[j] != id; j++) {
                     }
@@ -994,7 +997,7 @@ static int host_counters(DuelAct *a, int kind)
 
 /* What a card was when an action chose it, or when the effect began: its numbers are still needed after it has left. */
 typedef struct HostNote {
-    int uid, id;
+    int uid, id, name;                 /* name: the card whose name it has */
     int race, attribute;
     int stat[6];                       /* HOST_STAT_* */
     short counters[HOST_COUNTERS + 1];  /* of each kind, and of all of them */
@@ -1100,6 +1103,7 @@ static void host_look(HostNote *note, const HostRef *r, int now)
         v[k] = v[k] < 0 ? 0 : v[k];
     }
     note->zone = r->zone;
+    note->name = host_ref_name(r);
     note->fits = 0;
     for (k = 0; k <= HOST_COUNTERS; k++) {
         note->counters[k] = host_counters_of(r, k < HOST_COUNTERS ? k : HOST_COUNTER_ANY);
@@ -1163,7 +1167,7 @@ static int host_like_one(const unsigned char *f, const HostNote *is, const HostN
 {
     int named = HOST_LIKE_NAMED(f), k;
 
-    if (named != 0 && !((named & 1) && host_names(to->id, is->id)) && !((named & 2) && host_names(is->id, to->id))) {
+    if (named != 0 && !((named & 1) && host_names(to->id, is->name)) && !((named & 2) && host_names(is->id, to->name))) {
         return 0;
     }
     if (((f[18] >> 6) | (f[19] & (HOST_LIKE_RACE | HOST_LIKE_ATTRIBUTE | 15))) != 0 && !(card_is_monster(is->id) && card_is_monster(to->id))) {
@@ -1174,11 +1178,11 @@ static int host_like_one(const unsigned char *f, const HostNote *is, const HostN
         return 0;
     }
     if (((f[19] & HOST_LIKE_RACE) && is->race != to->race) || ((f[19] & HOST_LIKE_ATTRIBUTE) && is->attribute != to->attribute) ||
-        ((f[19] & HOST_LIKE_NAME) && !card_same_name(is->id, to->id))) {
+        ((f[19] & HOST_LIKE_NAME) && !card_same_name(is->name, to->name))) {
         return 0;
     }
     if (f[19] & HOST_LIKE_ARCHETYPE) {
-        for (k = 1; k <= 32 && !(host_in_archetype(is->id, k) && host_in_archetype(to->id, k)); k++) {
+        for (k = 1; k <= 32 && !(host_in_archetype(is->name, k) && host_in_archetype(to->name, k)); k++) {
         }
         return k <= 32;
     }
@@ -1499,7 +1503,7 @@ static int host_verb_can(DuelAct *a, unsigned int p, int verb, const HostRef *r)
     case HOST_VERB_MOVE:
         return r->zone <= 4 ? duel_first_free_zone(r->p) >= 0 : r->zone < 10 && duel_pick_st_zone(r->p) >= 0;
     case HOST_VERB_LEVEL:
-    case HOST_VERB_ATTRIBUTE:
+    case HOST_VERB_NAME: case HOST_VERB_ATTRIBUTE:
     case HOST_VERB_RACE:
     case HOST_VERB_RULE:
     case HOST_VERB_ATK:
@@ -1605,11 +1609,11 @@ static int host_keep(const unsigned char *f, HostRef *list, int n, int chosen)
         int j, out = 0;
 
         for (i = 0; i < n; i++) {
-            int id = host_ref_card(&list[i])->id;
+            int id = host_ref_name(&list[i]);
 
-            for (j = 0; j < out && host_ref_card(&list[j])->id != id; j++) {
+            for (j = 0; j < out && host_ref_name(&list[j]) != id; j++) {
             }
-            for (k = 0; chosen == 1 && j == out && k < host_notes.n && host_notes.chosen[k].id != id; k++) {
+            for (k = 0; chosen == 1 && j == out && k < host_notes.n && host_notes.chosen[k].name != id; k++) {
             }
             if (j == out && (chosen != 1 || k == host_notes.n)) {
                 list[out++] = list[i];
@@ -3309,6 +3313,15 @@ static void host_apply_field(DuelAct *a, unsigned int p, const unsigned char *s,
             }
             break;
         }
+        case HOST_VERB_NAME: {
+            int id = !s[13] ? host_name_wanted(s) : s[2] <= HOST_PICK_RANDOM ? (host_notes.n_before != 0 ? host_notes.before[0].name : 0)      /* this one chooses cards itself */
+                                            : host_notes.n != 0 ? host_notes.chosen[0].name : 0;
+
+            if (id != 0) {
+                host_call(refs[i].uid, id, s[7] & 1 ? 0 : (int)duel.turn + s[HOST_STEP_TURNS]);
+            }
+            break;
+        }
         case HOST_VERB_LEVEL:
             duel_088C87D8(a, q, z, a->id, HOST_LASTS(s), s[7] >> 1 ? HOST_CHANGE(HOST_CHANGE_LEVEL, s[10] ? host_a_level(host_step_amount(a, p, s, 1, 0)) : HOST_S16(s + 8))
                                                                      : HOST_CHANGE(HOST_CHANGE_LEVEL_ADD, HOST_S16(s + 8) + 128));
@@ -4044,6 +4057,15 @@ static int host_fuse_ask(int id)
     return host_fuse.need > 0 && host_fuse.need <= HOST_FUSE_MAX;
 }
 
+/* A card that is not on the field can be a material; in the Graveyard it can have another name. */
+static int host_fuse_named(const HostRef *r, int take)
+{
+    int id = host_ref_card(r)->id, name = host_ref_name(r);
+
+    return name == id || host_card_kind(duel_w_089149E8) != HOST_CARD_FUSION ? duel_088A6464(name, take)
+        : host_fusion_material(name, card_get_type(id), card_get_kind(id), card_get_level(id), take);
+}
+
 /* take: it is one of them from now on. */
 static int host_fuse_fits(unsigned int p, const HostRef *r, int take)
 {
@@ -4061,7 +4083,7 @@ static int host_fuse_fits(unsigned int p, const HostRef *r, int take)
         if (duel_field_protected(r->p, r->zone) || duel_slot_immune(r->p, r->zone, 0) || (r->p != (p & 1) && !duel.players[r->p].field[r->zone].faceup) || !duel_088A65EC(r->p, r->zone, 0)) {
             return 0;
         }
-    } else if (duel_card_protected(id, r->uid) || (r->zone == 0xE && !duel_088DFE24(p, p)) || !duel_088A6464(id, 0)) {
+    } else if (duel_card_protected(id, r->uid) || (r->zone == 0xE && !duel_088DFE24(p, p)) || !host_fuse_named(r, 0)) {
         return 0;
     }
     /* with a full field the first one leaves a zone */
@@ -4072,7 +4094,7 @@ static int host_fuse_fits(unsigned int p, const HostRef *r, int take)
         if (r->zone <= 4) {
             duel_088A65EC(r->p, r->zone, 1);
         } else {
-            duel_088A6464(id, 1);
+            host_fuse_named(r, 1);
         }
         host_fuse.took[host_fuse.n++] = r->uid;
     }
@@ -4329,6 +4351,8 @@ static int host_fuse_do(DuelAct *a, unsigned int p, const unsigned char *s)
 }
 
 #include "host_rites.h"
+
+#include "host_names.h"
 
 /* ---- what an effect leaves for later: an action with its cards, done in a phase without a chain */
 #define HOST_LATER_MAX 24
