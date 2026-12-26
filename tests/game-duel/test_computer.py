@@ -30,14 +30,30 @@ class ComputerTests(unittest.TestCase):
                 self.skipTest("NOT RUN: node, or gcc and ld for i386, is missing")
             count = run("node", HERE / "arena_cards.js", cards).stdout.strip()
             for votes, winner in (("1", 0), ("2", 1)):
-                done = run(arena, cards, count, 1, 60, votes)
+                done = run(arena, cards, count, 1, 60, votes)       # nobody tries his moves: only what a card's effect is worth
                 self.assertEqual(done.returncode, 0, done.stdout)
                 wins = [int(n) for n in re.search(r"first (\d+) second (\d+)", done.stdout).groups()]
                 self.assertGreaterEqual(wins[winner], 54, done.stdout)
+            # the one that tries its moves (include/host_think.h): a deck of weak monsters with strong effects, and the first one
+            self.assertEqual(run("node", HERE / "arena_cards.js", cards, "weak").stdout.strip(), count)
+            for thinks, winner in (("1", 0), ("2", 1)):
+                done = run(arena, cards, count, 1, 40, 3, thinks)
+                self.assertEqual(done.returncode, 0, done.stdout)
+                wins = [int(n) for n in re.search(r"first (\d+) second (\d+)", done.stdout).groups()]
+                self.assertGreaterEqual(wins[winner], 26, done.stdout)
+            plain, tried = (re.sub(r" trials.*", "", run(arena, cards, count, 1, 12, 3, t, "x").stdout) for t in (0, 7))
+            self.assertEqual(plain, tried, "a trial leaves something behind in the duel")
+            played = run(arena, cards, count, 1, 12, 3, 3, "x").stdout
+            number = {int(a): b for a, b in re.findall(r"^slot (\d+) (\d+)", played, re.M)}
+            for slot in (0, 1):                                   # gives itself up for two others; pays 5000 life points for a strong one
+                comes = re.findall(rf"^move {number[slot]} (?:11|27) (?:[0-4]|1[6-9]|20) (\d)", played, re.M)
+                self.assertGreater(len(comes), 5)
+                self.assertEqual(set(comes), {"1"}, "it is Summoned in attack position")
+                self.assertGreaterEqual(len(re.findall(rf"^use {number[slot]} ", played, re.M)), len(comes), "and used")
             for seed in range(1, 7):
                 with self.subTest(cards=seed):
                     self.assertEqual(run("node", HERE / "random_cards.js", cards, seed * 31, 60).returncode, 0)
-                    done = run(arena, cards, 60, 31, 8, 3)
+                    done = run(arena, cards, 60, 31, 4, 3, 3)
                     self.assertEqual(done.returncode, 0, done.stdout[-400:])
                     self.assertNotIn("no card added", done.stdout)
 

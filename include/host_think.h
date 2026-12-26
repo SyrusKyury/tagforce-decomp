@@ -7,15 +7,18 @@
 #define HOST_THINK_H
 
 int host_computer_thinks = 3;                                  /* bit p: the computer as player p */
+int host_think_dry;                                            /* for a test: it tries, and then does nothing of it */
 int host_thinking;                                             /* a trial is running: nothing is shown, nobody answers for the opponent */
 int host_think_tries, host_think_left;                         /* how many trials were made; how many this turn still has */
 int ht_w[10] = { 900, 800, 500, 60, 1700, 70, 40, 20, 5, 60 };      /* a card in the hand, a Spell or Trap, a monster, % of its ATK, an attacker from the hand, % of a monster that can be beaten, % of a loss, % of LP over 2000 */
+#define HT_TIME 700                                            /* milliseconds for a move: after that the best one so far is made */
 #define HT_TURN 160                                            /* trials in a turn */
 #define HT_STEPS 3000                                          /* a trial that takes longer is given up */
 #define HT_MOVES 40
 
 /* From the host: the memory of the duel, part i; 0 after the last. */
 int host_duel_memory(int i, void **at, unsigned int *size);
+unsigned int host_duel_clock(void);                            /* milliseconds; it stops at 0 in the tests, which have to come out the same */
 void *host_duel_copy(int i, unsigned int size);                /* room for a copy of part i, outside of that memory */
 
 int duel_req_088D557C(void);
@@ -29,7 +32,7 @@ int duel_monster_can_act(unsigned int p, int z);
 extern int duel_ai_main_step, duel_ai_phase;
 extern unsigned int duel_089195C8;                             /* the duel's chance */
 extern void (*duel_host_cb)(void);
-extern int duel_host_args[4], duel_w_08917DC4;
+extern int duel_host_args[4], duel_w_08917DC4, duel_w_089195EC;       /* the last one: a duel over the network */
 
 static int ht_eager;                                           /* in this trial whatever can be used is used, once: a monster is Summoned for its effect */
 typedef struct { int kind, z, i, arg; } HtMove;                /* 0 as the game would; 1 Summon hand card i, arg: Set; 2 use card i at z */
@@ -79,6 +82,20 @@ int host_think_card(void)
     }
     ht_asked++;
     return found;
+}
+
+static int ht_can(void)                                        /* this host can copy the duel */
+{
+    void *at;
+    unsigned int size;
+    int i;
+
+    for (i = 0; host_duel_memory(i, &at, &size); i++) {
+        if (host_duel_copy(i, size) == 0) {
+            return 0;
+        }
+    }
+    return i > 0;
 }
 
 static void ht_copy(int back)
@@ -390,7 +407,7 @@ int host_computer_plans(unsigned int p)
     static unsigned int turn, seen;
     HtMove m[HT_MOVES];
     int i, n, w, best = 0, most = 0, k, own = 0, own_worth = 0, own_eager = 0, plan = 0;
-    unsigned int seed;
+    unsigned int seed, t0;
 
     if (!host_thinking || ht_asked > 0) {          /* the move is over; a trial goes on until something has been chosen */
         ht_plan = 0;
@@ -411,7 +428,7 @@ int host_computer_plans(unsigned int p)
         return 0;
     }
 
-    if (host_thinking || duel_player_type[p & 1] != 1 || !(host_computer_thinks >> (p & 1) & 1) || (duel.phase != 2 && duel.phase != 4) || duel.turn_player != (p & 1)) {
+    if (host_thinking || duel_w_089195EC != 0 || duel_player_type[p & 1] != 1 || !(host_computer_thinks >> (p & 1) & 1) || (duel.phase != 2 && duel.phase != 4) || duel.turn_player != (p & 1)) {
         return 0;
     }
     if (turn != duel.turn) {
@@ -428,11 +445,15 @@ int host_computer_plans(unsigned int p)
         return 0;
     }
     hc_used_up(0);
+    if (!ht_can()) {
+        return 0;
+    }
+    t0 = host_duel_clock();
     seed = duel_089195C8 ^ duel.turn * 2654435761u;
     ht_copy(0);
     for (k = 0; k < 2; k++) {
         for (i = 0; i < n; i++) {
-            if (k == 1 && i == 0) {
+            if ((k == 1 && i == 0) || host_duel_clock() - t0 > HT_TIME) {
                 continue;
             }
             ht_seed = seed;
@@ -448,7 +469,7 @@ int host_computer_plans(unsigned int p)
             }
         }
     }
-    for (k = 1; k <= ht_w[8] && own_worth > most - 1000; k++) {
+    for (k = 1; k <= ht_w[8] && own_worth > most - 1000 && host_duel_clock() - t0 <= HT_TIME; k++) {
         ht_seed = seed;
         w = ht_try(p, &m[own], own_eager, k);
         if (w > most + (best == 0 ? 50 : 0)) {
@@ -459,7 +480,7 @@ int host_computer_plans(unsigned int p)
     }
     host_think_left -= n;
     host_think_tries += 2 * n - 1;
-    if (best == 0) {
+    if (best == 0 || host_think_dry) {
         return 0;
     }
     seen = 0;

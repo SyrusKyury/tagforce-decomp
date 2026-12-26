@@ -190,7 +190,7 @@ int host_computer_acts(unsigned int p);
 int host_computer_wants(void *act, void *link);                 /* DuelAct */
 int host_computer_target(void *act);
 int host_computer_agrees(void *act);                            /* 1 yes, 0 no, -1 not one of these cards */
-extern int host_computer_thinks, host_thinking, host_think_tries;  /* include/host_think.h */
+extern int host_computer_thinks, host_think_dry, host_thinking, host_think_tries;  /* include/host_think.h */
 int host_computer_plans(unsigned int p);
 int host_think_zone(unsigned int mask);
 int host_think_card(void);

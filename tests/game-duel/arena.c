@@ -17,6 +17,7 @@ int host_duel_memory(int i, void **at, unsigned int *size)     /* the engine's d
     *size = i == 0 ? 0x8000 : (unsigned int)engine_end - (unsigned int)own;
     return i < 2;
 }
+unsigned int host_duel_clock(void) { return 0; }
 void *host_duel_copy(int i, unsigned int size)
 {
     static struct { char none[0x1000]; } *room[2];
@@ -54,7 +55,9 @@ void start(int *stack)
 
     cards_path = arg[1];
     cards = number_of(arg[2]); first = number_of(arg[3]); duels = number_of(arg[4]); votes = number_of(arg[5]);
-    thinks = stack[0] > 6 ? number_of(arg[6]) : 0;
+    thinks = stack[0] > 6 ? number_of(arg[6]) : 0;                 /* 4 more: it tries and does nothing of it */
+    host_think_dry = thinks >> 2;
+    thinks &= 3;
     { extern int ht_w[10]; for (i = 8; i + 1 < stack[0]; i += 2) ht_w[number_of(arg[i])] = number_of(arg[i + 1]); }
     show = talk = stack[0] > 7 && arg[7][0] == 'x';
     for (i = first; i < first + duels; i++) {
