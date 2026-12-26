@@ -21,6 +21,7 @@ void host_duel_starts(void)
     host_links_start();
     host_counts_start();
     host_names_start();
+    host_blocks_start();
     host_gemini_start();
     host_show_start();
 }

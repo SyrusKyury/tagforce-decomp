@@ -6815,6 +6815,51 @@ static void geminis(void)
     end();
 }
 
+/* ---- zones. A file of their own (cards.js FILE p) */
+enum { ZN_DARK, ZN_KNIGHT, ZN_MIST, ZN_STORM, ZN_STAYS, ZN_HIDES };
+int duel_count_free_st_zones(unsigned int p);
+int duel_count_free_monster_zones(unsigned int p);
+int duel_zone_usable(unsigned int p, unsigned int z);
+static void zones(void)
+{
+    int z;
+
+    begin_shows("two Monster Zones of the opponent are closed", 0);
+    on_field(1, 4, s_card(ZN_DARK));
+    summon(0, 2, s_card(ZN_KNIGHT));
+    check("two of four", duel_count_free_monster_zones(1), 2);
+    check("one with a monster is not among them", duel_zone_usable(1, 4) != 0 && !duel_zone_usable(1, 0) && !duel_zone_usable(1, 3), 1);
+    check("not mine", duel_count_free_monster_zones(0), 4);
+    check("nor his Spell and Trap Zones", duel_count_free_st_zones(1), 5);
+    duel_088D1438(0, 2, 0, 0); settle();
+    check("they are open when it is gone", duel_count_free_monster_zones(1), 4);
+    duel_0882619C(0, &duel.players[0].grave[duel.players[0].n_grave - 1], 1, 0, 0); settle();
+    check("when it comes back it closes two, not four", duel_count_free_monster_zones(1), 2);
+    end();
+    begin_shows("all Spell and Trap Zones", 0);
+    summon(0, 2, s_card(ZN_MIST));
+    check("none is free", duel_count_free_st_zones(0) + duel_count_free_st_zones(1), 0);
+    check("the Monster Zones are", duel_count_free_monster_zones(1), 5);
+    end();
+    begin_shows("face-down it closes nothing", 0);
+    summon(0, 2, s_card(ZN_KNIGHT));
+    duel.players[0].field[2].faceup = 0;
+    check("five", duel_count_free_monster_zones(1), 5);
+    end();
+    begin_shows("the column of a card, from both sides", 0);
+    on_field(0, 1, s_card(ZN_STORM));
+    for (z = 0; z < 5; z++) { on_field(1, z, s_card(ZN_DARK)); on_field(1, 5 + z, s_card(ZN_STAYS)); }
+    on_field(0, 0, s_card(ZN_DARK)); on_field(0, 6, s_card(ZN_STAYS)); on_field(0, 5, s_card(ZN_STAYS));
+    duel.players[1].field[8].faceup = 0;
+    check("one monster of his", attack_of(0, 1), 1400);
+    activate(0, 1);
+    check("his monster and his Set card", duel.players[1].field[3].card.id == 0 && duel.players[1].field[8].card.id == 0, 1);
+    check("my card behind it", duel.players[0].field[6].card.id, 0);
+    check("no other one", duel.players[0].n_grave == 1 && duel.players[1].n_grave == 2 && monsters(0) == 2, 1);
+    check("the ATK is less now", attack_of(0, 1), 900);
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -6824,7 +6869,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == 'm') throws(); else if (((char *)stack[3])[0] == 'n') called(); else if (((char *)stack[3])[0] == 'o') geminis(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == 'm') throws(); else if (((char *)stack[3])[0] == 'n') called(); else if (((char *)stack[3])[0] == 'o') geminis(); else if (((char *)stack[3])[0] == 'p') zones(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

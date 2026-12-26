@@ -1651,6 +1651,33 @@ return Effect.game {
 }
 ```
 
+### `Action.close_zones`
+
+Free zones of a player cannot be used as long as this card is face-up on the field, first the outer ones.
+
+```text
+Action.close_zones { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `player` | one of the values | `"opponent"` | Whose zones.<br>`"self"`: you.<br>`"opponent"`: your opponent.<br>`"both"`: each player. |
+| `amount` | integer, 1 to 5 | `1` | How many. |
+| `zone` | one of the values | `"monster"` | Which ones.<br>`"monster"`: monster Zones.<br>`"spelltrap"`: spell & Trap Zones. |
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
+| `results` | integer, 0 to 6 |  | With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always. |
+| `only_if` | table |  | Only if a card is, or is not, something. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+```lua
+-- When it is Summoned: 2 Monster Zones of the opponent cannot be used.
+return Effect.game {
+    when = "summon",
+    actions = { Action.close_zones { amount = 2 } }
+}
+```
+
 ### `Action.wake_gemini`
 
 Gemini monsters become Effect Monsters until they leave the field. The card itself: by the Normal Summon of its player.

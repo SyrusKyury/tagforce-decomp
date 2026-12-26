@@ -275,6 +275,10 @@ const TFEditor = (() => {
   }
   /* After the kind changed: choices that no longer fit are replaced, scripts written by hand stay. */
   function refit() {
+    if (TFWriter.classOf(card) !== "gemini") {              // its second Normal Summon goes with the kind
+      const wakes = (s) => ((TFWriter.parse(s.text) || {}).do || []).some((x) => x.verb === "wake" && x.pick === "self");
+      for (let k = scripts.length - 1; k >= 0; k--) { if (wakes(scripts[k])) { scripts.splice(k, 1); } }
+    }
     scripts.forEach((s) => {
       const recipe = TFWriter.parse(s.text);
       if (recipe && !recipe.summon && !recipe.rules) { s.text = TFWriter.build(TFWriter.compact(card, TFWriter.upgrade(card, recipe))); }
@@ -499,7 +503,7 @@ const TFEditor = (() => {
       likes.length > 0 && { key: "like", label: "Compared with another card, declared, revealed", group: "Another card", parts: ["like.card"], on: Boolean(l), clear: drop("like"), wide: true, start: () => put({ like: { card: likes[0] } }), draw: () => [
         control(s, "Compared with", part("like.card"), likes.map((k) => [k, TFWriter.LIKE_CARDS[k]]), l.card, (v) => like({ card: v })),
         ...(l.card === "declared" && likes.includes("shown") ? [tick("Only revealed cards", part("like.shown"), Boolean(l.shown), (shown) => like({ shown }))] : []),
-        ...(l.card === "declared" || l.card === "shown" ? [] : [control(s, "Named in a card text", part("like.named"), [["", "Does not matter"], ...Object.entries(TFWriter.LIKE_NAMED)], l.named, (named) => like({ named })),
+        ...(["declared", "shown", "column"].includes(l.card) ? [] : [control(s, "Named in a card text", part("like.named"), [["", "Does not matter"], ...Object.entries(TFWriter.LIKE_NAMED)], l.named, (named) => like({ named })),
         ...(monsters ? [["level", "Its Level is"], ["atk", "Its ATK is"], ["def", "Its DEF is"]].map(([k, name]) => control(s, name, part("like." + k), [["", "Any"], ...Object.entries(TFWriter.LIKE_STATS)], l[k], (v) => like({ [k]: v }))) : []),
         ticks("The same as that card", part("like.same"), Object.entries(TFWriter.LIKE_SAME).filter(([k]) => monsters || k === "archetype" || k === "name"), l.same, (same) => like({ same }))])] }]));
   }
@@ -716,6 +720,7 @@ const TFEditor = (() => {
     if (step.verb === "summon_if") { box.append(ticks("Which Summons", path + ".summons", [["normal_summon", "Normal Summon, or Set"], ["special_summon", "Special Summon"]], step.summons, (summons) => set({ summons }))); }
     if (step.verb === "more_summons") { box.append(filterBox(s, path + ".filter", "Only for", step.filter, "monster", (filter) => set({ filter }), ["self"])); }
     if (step.verb === "place") { extra("face_up", "Face-up, not Set", step.face_up, () => [tick("Face-up: only Continuous and Field cards", path + ".face_up", Boolean(step.face_up), (face_up) => set({ face_up }))], { wide: true, start: () => set({ face_up: true }) }); }
+    if (step.verb === "block") { add(control(s, "Which zones", path + ".zone", [["", "Monster Zones"], ["spell_trap", "Spell & Trap Zones"]], step.zone, (zone) => set({ zone }))); }
     if (step.verb === "wear") { box.append(make("p", { className: "muted", textContent: "This card goes there from wherever it is. What it gives is another effect, with the moment To the monster it is equipped to." })); }
     if (step.verb === "lay") { box.append(make("p", { className: "muted", textContent: "There they have no effects of monsters. Special Summon can take them back." })); }
     if (step.verb === "equip" && before) { extra("onto", "To the monster chosen before", step.onto, () => [tick("To the monster chosen before, not to this card", path + ".onto", Boolean(step.onto), (onto) => set({ onto }))], { wide: true, start: () => set({ onto: true }) }); }

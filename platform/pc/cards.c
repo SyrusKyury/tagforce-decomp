@@ -196,6 +196,7 @@ static int verb_zones(int verb)
     case HOST_VERB_TO_DECK: return FIELD | HAND | GRAVE | BANISHED | DECK;
     case HOST_VERB_TRIBUTES: return HAND;
     case HOST_VERB_TWO_TRIBUTES: case HOST_VERB_NAME: case HOST_VERB_WAKE: return MONSTER;
+    case HOST_VERB_BLOCK: return FIELD;
     case HOST_VERB_SUMMON: return HAND | DECK | GRAVE | BANISHED | EXTRA | HOST_ZONE_SPELL_TRAP;
     case HOST_VERB_EQUIP: return MONSTER | HAND | GRAVE | DECK | BANISHED;
     case HOST_VERB_WEAR: return MONSTER;
@@ -341,6 +342,8 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
     case HOST_VERB_NAME:               /* its own, where it says; or that of a monster of the field, given, or of a card chosen before */
         return passive ? when == HOST_WHEN_ALWAYS && pick == HOST_PICK_SELF && s[12] >= 1 && s[12] <= (HOST_NAME_FIELD | HOST_NAME_GRAVEYARD) && s[13] == 0 && rd16(s + 52) != 0
             : s[12] == 0 && s[13] <= 1 && (s[13] ? before : rd16(s + 52) != 0) && (pick == HOST_PICK_SELF || pick > HOST_PICK_RANDOM || s[4] == HOST_ZONE_MONSTER);
+    case HOST_VERB_BLOCK:
+        return !passive && amount >= 1 && amount <= 5 && (s[4] == HOST_ZONE_MONSTER || s[4] == HOST_ZONE_SPELL_TRAP);
     case HOST_VERB_WAKE:
         return !passive && (pick != HOST_PICK_SELF || when == HOST_WHEN_MANUAL);
     case HOST_VERB_RITUAL_MATERIAL:
