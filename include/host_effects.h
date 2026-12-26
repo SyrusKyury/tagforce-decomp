@@ -88,6 +88,7 @@ int duel_card_protected(int id, int uid);
 int duel_088DFE24(int p, unsigned int q);                        /* p may banish from the Graveyard of q */
 int duel_field_attr_is(unsigned int p, int z, int attribute);
 int duel_field_level(unsigned int p, int z);
+int duel_088D1BEC(unsigned int p, int z, int q, int id);              /* sends it to the Graveyard, by card id of q */
 unsigned int duel_field_type(unsigned int p, int z);
 int field_get_card(unsigned int p, int z);
 unsigned int card_get_type(int id);
@@ -5011,7 +5012,15 @@ static int host_choose(DuelAct *a, DuelAct *b, const unsigned char *g)
             last = last < 0 ? i : last;
         }
     }
-    if (left <= 1 || duel_player_type[host_effect_owner(a)] == 1 || !host_choice_ready(a, b, g, last, &text) || text == 0) {
+    if (g != 0 && g[61] == HOST_THEY_CHOOSE && left > 1 && duel_player_type[1 - host_effect_owner(a)] == 1) { /* the computer takes any */
+        for (i = duel_rand(left), last = -1; i >= 0; i--) {
+            do {
+                last++;
+            } while (last <= host_pay.asked || !host_choice_ready(a, b, g, last, &text));
+        }
+        left = 1;
+    }
+    if (left <= 1 || duel_player_type[g != 0 && g[61] == HOST_THEY_CHOOSE ? 1 - host_effect_owner(a) : host_effect_owner(a)] == 1 || !host_choice_ready(a, b, g, last, &text) || text == 0) {
         a->w[5] |= ((last < 0 ? 0 : last) + 1) << shift;
         host_pay.asked = -1;
         return 1;
@@ -5736,7 +5745,7 @@ int host_forbidden(unsigned int p, int what)
         int at = 0, from;
 
         while ((s = host_player_rule(p, HOST_VERB_FORBID, &at, &from)) != 0) {
-            if ((HOST_U16(s + 12) >> what & 1) && !host_filter_set(s + 16)) { /* the others: host_forbids_summon */
+            if ((HOST_U32(s + 12) >> what & 1) && !host_filter_set(s + 16)) { /* the others: host_forbids_id */
                 return 1;
             }
         }
@@ -5745,19 +5754,86 @@ int host_forbidden(unsigned int p, int what)
 }
 
 static int host_summon_if(unsigned int p, int id, int what);
-int host_forbids_summon(unsigned int p, int id, int what)
+/* A prohibition with a filter: is card id of player p one of those? */
+static int host_forbids_id(unsigned int p, int id, int what)
 {
     const unsigned char *s;
     DuelAct a = { 0 };
     int at = 0, from;
 
-    while (card_is_monster(id) && (s = host_player_rule(p, HOST_VERB_FORBID, &at, &from)) != 0) {
+    while ((s = host_player_rule(p, HOST_VERB_FORBID, &at, &from)) != 0) {
         a.uid = CARD_UID(duel.players[from >> 4 & 1].field[from & 15].card);
-        if ((HOST_U16(s + 12) >> what & 1) && host_filter_set(s + 16) && host_was_fits(&a, 0, id, p, s + 16, from >> 4 & 1, 0) != s[HOST_STEP_EXCEPT]) {
+        if ((HOST_U32(s + 12) >> what & 1) && host_filter_set(s + 16) && host_was_fits(&a, 0, id, p, s + 16, from >> 4 & 1, 0) != s[HOST_STEP_EXCEPT]) {
             return 1;
         }
     }
-    return host_card_slot(id) >= 0 && host_summon_if(p, id, what);
+    return 0;
+}
+
+/* The type (what: 1) or attribute (2) of a face-up monster on the field. */
+static int host_kind_of(unsigned int p, int z, int what)
+{
+    return what == 1 ? (int)(duel_field_type(p, z) & 0xFFFF) : host_field_attribute(p, z);
+}
+
+/* The one kind of monsters player p keeps, by rule s: the one he has most of, then that of the highest ATK. 0 when he has none.
+   *others: a bit for each zone with a monster of another kind. */
+static int host_kind_kept(unsigned int p, const unsigned char *s, int *others)
+{
+    int z, y, best = -1, keep = 0;
+
+    *others = 0;
+    for (z = 0; z < 5; z++) {
+        DuelSlot *slot = &duel.players[p & 1].field[z];
+        int kind, n = 0, score;
+        DuelStats st;
+
+        if (slot->card.id == 0 || !slot->faceup) {
+            continue;
+        }
+        kind = host_kind_of(p, z, s[12]);
+        for (y = 0; y < 5; y++) {
+            n += duel.players[p & 1].field[y].card.id != 0 && duel.players[p & 1].field[y].faceup && host_kind_of(p, y, s[12]) == kind;
+        }
+        duel_field_stats(p, z, &st);
+        score = n * 0x10000 + st.atk;
+        if (score > best) {
+            best = score;
+            keep = kind;
+        }
+    }
+    for (z = 0; z < 5; z++) {
+        if (duel.players[p & 1].field[z].card.id != 0 && duel.players[p & 1].field[z].faceup && host_kind_of(p, z, s[12]) != keep) {
+            *others |= 1 << z;
+        }
+    }
+    return keep;
+}
+
+/* Player p already has face-up monsters of the one kind he can have, and id is of another. */
+static int host_other_kind(unsigned int p, int id)
+{
+    const unsigned char *s;
+    int at = 0, from, others, keep;
+
+    while (card_is_monster(id) && (s = host_player_rule(p, HOST_VERB_ONE_KIND, &at, &from)) != 0) {
+        keep = host_kind_kept(p, s, &others);
+        if (keep != 0 && keep != (s[12] == 1 ? (int)card_get_type(id) : (int)card_get_kind(id))) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int host_forbids_summon(unsigned int p, int id, int what)
+{
+    return (card_is_monster(id) && host_forbids_id(p, id, what)) || (what == HOST_FORBID_SPECIAL_SUMMON && host_other_kind(p, id)) ||
+           (host_card_slot(id) >= 0 && host_summon_if(p, id, what));
+}
+
+int host_forbids_face_up(unsigned int p, int id, int tributes)
+{
+    return host_other_kind(p, id) || (tributes && (host_forbidden(p, HOST_FORBID_TRIBUTE_SUMMON) || host_forbids_id(p, id, HOST_FORBID_TRIBUTE_SUMMON)));
 }
 
 int host_phase(int phase)
@@ -5810,6 +5886,23 @@ int host_perishes(void)
     if (host_link_ends()) {
         return 1;
     }
+    for (at = 0; at < 2; at++) {                   /* only one kind of monsters */
+        const unsigned char *s;
+        int i = 0, from, others, z, sent = 0;
+
+        while ((s = host_player_rule(at, HOST_VERB_ONE_KIND, &i, &from)) != 0) {
+            host_kind_kept(at, s, &others);
+            for (z = 0; z < 5; z++) {
+                if (others >> z & 1) {
+                    host_acts(0, 0);
+                    sent |= duel_088D1BEC(at, z, from >> 4 & 1, duel.players[from >> 4 & 1].field[from & 15].card.id);
+                }
+            }
+            if (sent) {
+                return 1;
+            }
+        }
+    }
     while ((at = host_perishing(tried)) >= 0) {
         host_acts(0, 0);
         if (duel_088D1438(at >> 4, at & 15, 0, duel.players[at >> 4].field[at & 15].card.id) != 0) {
@@ -5824,7 +5917,14 @@ int host_forbids_card(unsigned int p, int id)
 {
     int type = card_get_type(id);
 
-    return !card_is_monster(id) && (host_forbidden(p, HOST_FORBID_SPELL_TRAP) || (type == 0x16 && host_forbidden(p, HOST_FORBID_SPELLS)) || (type == 0x17 && host_forbidden(p, HOST_FORBID_TRAPS)));
+    int one = type == 0x16 ? HOST_FORBID_SPELLS : HOST_FORBID_TRAPS;
+
+    return !card_is_monster(id) && (host_forbidden(p, HOST_FORBID_SPELL_TRAP) || host_forbids_id(p, id, HOST_FORBID_SPELL_TRAP) || host_forbidden(p, one) || host_forbids_id(p, id, one));
+}
+
+int host_forbids_effect(unsigned int p, int id)
+{
+    return card_is_monster(id) && (host_forbidden(p, HOST_FORBID_MONSTERS) || host_forbids_id(p, id, HOST_FORBID_MONSTERS));
 }
 
 /* ---- what the continuous effects do, for duel_field_stats and host_slot_rule */

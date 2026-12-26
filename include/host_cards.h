@@ -74,6 +74,7 @@ enum { HOST_WAS_DESTROYED_BATTLE = 1, HOST_WAS_DESTROYED_EFFECT, HOST_WAS_DESTRO
 /* Byte 94 of an action: the cards it takes are linked to this card, and what happens to them when this card leaves the field. */
 #define HOST_STEP_LINK 94
 #define HOST_STEP_RESULTS(s) ((s)[85] >> 1)        /* a bit for each result of the throw with which the action happens, 0 always: heads (0 to 3), or 1 to 6 of the die */
+#define HOST_THEY_CHOOSE 2          /* byte 61 of the program: 0 all the actions, 1 the player chooses one of them, 2 the opponent does */
 #define HOST_LUCK_EACH 14          /* of the program: 0 the throw decides whether all happens; 1 to 3 throws (a die: 1), each action says its results */
 #define HOST_STEP_MAYBE 95         /* 1: the effect can be used when this action is not possible */
 enum { HOST_LINK_KEEP = 1, HOST_LINK_DESTROY, HOST_LINK_BANISH, HOST_LINK_HAND, HOST_LINK_DECK, HOST_LINK_GRAVEYARD, HOST_LINK_CONTROL /* back to its owner */, HOST_LINK_LAST = HOST_LINK_CONTROL };
@@ -149,7 +150,8 @@ enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, 
        HOST_VERB_WEAR /* the card itself, from wherever it is, becomes an equipment of the monster */,
        HOST_VERB_LAY /* monsters go face-up to the Spell and Trap Zone of the player, as Continuous Spells */, HOST_VERB_NAME /* the card has the name of the one in the filter at 36, or with byte 13 of the one chosen before; of one that holds byte 12: HOST_NAME_* */,
        HOST_VERB_WAKE /* a Gemini is an Effect Monster from now on; the card itself: by the Normal Summon of its player */, 
-       HOST_VERB_BLOCK /* byte 8 free zones of the kind in byte 4 cannot be used as long as the card is there */, HOST_VERB_END = HOST_VERB_BLOCK };
+       HOST_VERB_BLOCK /* byte 8 free zones of the kind in byte 4 cannot be used as long as the card is there */, 
+       HOST_VERB_ONE_KIND /* the monsters of a player have one type (byte 12: 1) or attribute (2); the others go to the Graveyard */, HOST_VERB_END = HOST_VERB_ONE_KIND };
 int host_zone_blocked(unsigned int p, int z);
 enum { HOST_NAME_FIELD = 1, HOST_NAME_GRAVEYARD = 2 };
 /* The card whose name card id in zone z has now, or card i of the Graveyard: itself, or another one. */
@@ -200,6 +202,8 @@ int host_no_draw(unsigned int p);
 int host_perishes(void);
 /* Player p cannot Normal (what: HOST_FORBID_NORMAL_SUMMON) or Special Summon monster id: a prohibition with a filter. */
 int host_forbids_summon(unsigned int p, int id, int what);
+/* It can only be Set. tributes: it needs some. */
+int host_forbids_face_up(unsigned int p, int id, int tributes);
 /* Byte 90 of an action with HOST_OF_FOE, and byte 60 of a program for HOST_WHEN_BATTLES. */
 enum { HOST_ROLE_ANY, HOST_ROLE_ATTACKER, HOST_ROLE_TARGET, HOST_ROLE_DIRECT /* it attacks the player: there is no other monster */ };
 enum { HOST_DAMAGE_NONE = 1, HOST_DAMAGE_HALF, HOST_DAMAGE_DOUBLE, HOST_DAMAGE_REFLECT };
@@ -275,7 +279,11 @@ enum { HOST_FORBID_ATTACK, HOST_FORBID_BATTLE_PHASE, HOST_FORBID_SPELL_TRAP, HOS
        HOST_FORBID_MONSTERS /* to activate their effects */, HOST_FORBID_TURN /* he skips his next one */,
        HOST_FORBID_STANDBY, HOST_FORBID_MAIN_1, HOST_FORBID_MAIN_2, HOST_FORBID_SPELLS, HOST_FORBID_TRAPS /* one of the two of _SPELL_TRAP */,
        /* only as long as a card is there: cards from the Deck to the hand without drawing them, banish cards */
-       HOST_FORBID_DECK_TO_HAND, HOST_FORBID_BANISH, HOST_FORBIDS };
+       HOST_FORBID_DECK_TO_HAND, HOST_FORBID_BANISH,
+       HOST_FORBID_TRIBUTE_SUMMON /* also only as long as a card is there; to Set it is still allowed */, HOST_FORBIDS };
+/* Those that can be about some cards only: Summons, and what is activated. */
+#define HOST_FORBID_SUMMONS (1u << HOST_FORBID_SPECIAL_SUMMON | 1u << HOST_FORBID_NORMAL_SUMMON | 1u << HOST_FORBID_TRIBUTE_SUMMON)
+#define HOST_FORBID_CARDS (1u << HOST_FORBID_SPELL_TRAP | 1u << HOST_FORBID_SPELLS | 1u << HOST_FORBID_TRAPS | 1u << HOST_FORBID_MONSTERS)
 
 /* ATK or DEF until the end of the turn is an entry of kind 2 on the zone, with the number of the card and this word: points, bit 15 for DEF,
    bit 14 when they are taken away. */
@@ -294,6 +302,8 @@ int host_slot_level(unsigned int p, int z, int level);
 int host_forbidden(unsigned int p, int what);
 /* Player p cannot activate Spell or Trap id. */
 int host_forbids_card(unsigned int p, int id);
+/* Player p cannot activate the effects of monster id. */
+int host_forbids_effect(unsigned int p, int id);
 /* Something happened on the field: the effects of the cards of the player that wait for it. ev: the event word of the game. */
 void host_watch(int kind, unsigned int ev);
 /* Player p has a Set card that negates Summons. */

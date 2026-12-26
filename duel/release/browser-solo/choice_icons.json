@@ -434,6 +434,8 @@
  "gemini": "sunrise",
  "wake": "sunrise",
  "block": "stone-wall",
+ "one_kind": "funnel",
+ "forbid.tribute_summon": "card-play",
  "zone:monster": "wolf-head",
  "zone:spell_trap": "spell-book",
  "fusion_material": "magic-swirl",

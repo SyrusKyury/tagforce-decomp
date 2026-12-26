@@ -6860,6 +6860,99 @@ static void zones(void)
     end();
 }
 
+/* ---- what players cannot do, and who chooses. A file of their own (cards.js FILE q) */
+enum { LM_DARK, LM_LIGHT, LM_BIG_LIGHT, LM_BIG_DARK, LM_WIND, LM_DARK_MACHINE, LM_NO_TRIBUTE, LM_NO_QUICK, LM_NO_DARK_EFFECT, LM_ONE_ATTRIBUTE, LM_ONE_RACE,
+       LM_SPELL, LM_QUICK, LM_DARK_USES, LM_LIGHT_USES, LM_GEAR, LM_TRAP, LM_THEY_CHOOSE };
+int host_forbids_card(unsigned int p, int id);
+int host_forbids_summon(unsigned int p, int id, int what);
+static unsigned int comes(int p, int k) { unsigned int r = duel_08827DA4(p, in_hand(p, s_card(k)), 1, 0); duel.players[p].n_hand--; return r; }
+static void limits(void)
+{
+    int n;
+
+    begin_shows("no Tribute Summon but of dark monsters", 0);
+    on_field(0, 2, s_card(LM_WIND)); on_field(0, 3, s_card(LM_WIND));
+    check("a light one can come before", comes(0, LM_BIG_LIGHT) >> 4 & 1, 1);
+    on_field(1, 2, s_card(LM_NO_TRIBUTE));
+    check("it can only be Set", comes(0, LM_BIG_LIGHT), 0x40);
+    check("a dark one can come", comes(0, LM_BIG_DARK) >> 4 & 1, 1);
+    check("and one without Tributes", comes(0, LM_LIGHT) >> 4 & 1, 1);
+    end();
+    begin_shows("no Quick-Play Spells", 0);
+    on_field(0, 2, s_card(LM_NO_QUICK));
+    check("not that one", host_forbids_card(1, s_card(LM_QUICK)), 1);
+    check("another Spell", host_forbids_card(1, s_card(LM_SPELL)), 0);
+    check("nor a Trap", host_forbids_card(1, s_card(LM_TRAP)), 0);
+    check("not its own player", host_forbids_card(0, s_card(LM_QUICK)), 0);
+    end();
+    begin_shows("no effects of dark monsters", 0);
+    on_field(1, 2, s_card(LM_NO_DARK_EFFECT));
+    on_field(0, 1, s_card(LM_DARK_USES)); on_field(0, 2, s_card(LM_LIGHT_USES));
+    check("a dark one", can_ignite(LM_DARK_USES, 1) != 0, 0);
+    check("a light one", can_ignite(LM_LIGHT_USES, 2) != 0, 1);
+    end();
+    begin_shows("one attribute for each player", 0);
+    on_field(0, 0, s_card(LM_DARK)); on_field(0, 1, s_card(LM_LIGHT)); on_field(0, 2, s_card(LM_DARK_MACHINE));
+    on_field(1, 0, s_card(LM_WIND)); on_field(1, 1, s_card(LM_BIG_DARK)); on_field(1, 2, s_card(LM_WIND)); on_field(1, 3, s_card(LM_WIND));
+    duel.players[1].field[2].faceup = duel.players[1].field[3].faceup = 0;
+    play(0, s_card(LM_ONE_ATTRIBUTE)); settle();
+    check("of mine the dark ones stay, there are more", duel.players[0].field[0].card.id != 0 && duel.players[0].field[1].card.id == 0 && duel.players[0].field[2].card.id != 0, 1);
+    check("of his the strongest, and the Set one", duel.players[1].field[0].card.id == 0 && duel.players[1].field[1].card.id != 0 && duel.players[1].field[2].card.id != 0, 1);
+    check("they are in the Graveyard", duel.players[0].n_grave == 1 && duel.players[1].n_grave == 1, 1);
+    check("no other attribute can come", duel_card_dfac8(0, s_card(LM_LIGHT), 0), 0);
+    check("nor with a Normal Summon", comes(0, LM_LIGHT), 0x40);
+    check("the same one can", duel_card_dfac8(0, s_card(LM_DARK_MACHINE), 0) != 0 && (comes(0, LM_DARK) >> 4 & 1), 1);
+    end();
+    begin_shows("one Type for the opponent", 0);
+    on_field(0, 0, s_card(LM_DARK)); on_field(0, 1, s_card(LM_WIND)); on_field(1, 0, s_card(LM_DARK)); on_field(1, 1, s_card(LM_WIND)); on_field(1, 2, s_card(LM_LIGHT));
+    play(0, s_card(LM_ONE_RACE)); settle();
+    check("mine stay, his are two", monsters(0) * 10 + monsters(1), 22);
+    check("without monsters any can come", (duel_088D1438(1, 0, 0, 0), duel_088D1438(1, 2, 0, 0), settle(), duel_card_dfac8(1, s_card(LM_WIND), 0) != 0), 1);
+    end();
+    begin_shows("no Spells and Traps when it attacks", 0);
+    on_field(0, 2, s_card(LM_GEAR)); on_field(1, 6, s_card(LM_TRAP)); duel.players[1].field[6].faceup = 0;
+    check("before it can", host_forbids_card(1, s_card(LM_TRAP)), 0);
+    respond = 6;
+    battle(0, 2, -1);
+    check("nobody answers", responded, 0);
+    check("the damage", LP(1), 8000 - 1900);
+    end();
+    begin_shows("another one can be answered", 0);
+    on_field(0, 2, s_card(LM_GEAR)); on_field(0, 3, s_card(LM_DARK)); on_field(1, 6, s_card(LM_TRAP)); duel.players[1].field[6].faceup = 0;
+    respond = 6;
+    battle(0, 3, -1);
+    check("no damage", LP(1), 8000);
+    end();
+    for (n = 0; n < 2; n++) {
+        begin_shows("the opponent chooses what happens", 0);
+        on_field(0, 2, s_card(LM_THEY_CHOOSE));
+        answer = n;
+        duel_player_type[0] = 1;                   /* the player with the card is the computer: the other one is asked */
+        duel_player_type[1] = 0;
+        activate(0, 2);
+        check("asked", asked, 1);
+        check("the first with a yes", LP(1), n ? 7300 : 8000);
+        check("the other with a no", LP(0), n ? 8000 : 8900);
+        end();
+    }
+    {
+        int seen[2] = { 0, 0 };
+
+        for (n = 0; n < 24; n++) {                 /* one of the two each time, and not always the same */
+            begin_shows("the computer chooses", 0);
+            for (int k = 0; k < n; k++) duel_rand(1000); /* begin() starts the numbers anew */
+            on_field(0, 2, s_card(LM_THEY_CHOOSE));
+            activate(0, 2);
+            check("nobody is asked, one of the two", asked == 0 && (LP(1) == 7300) != (LP(0) == 8900), 1);
+            seen[LP(0) == 8900]++;
+            end();
+        }
+        begin_shows("the computer takes any", 0);
+        check("both happen", seen[0] > 2 && seen[1] > 2, 1);
+        end();
+    }
+}
+
 void start(int *stack)
 {
     int i;
@@ -6869,7 +6962,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == 'm') throws(); else if (((char *)stack[3])[0] == 'n') called(); else if (((char *)stack[3])[0] == 'o') geminis(); else if (((char *)stack[3])[0] == 'p') zones(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == 'm') throws(); else if (((char *)stack[3])[0] == 'n') called(); else if (((char *)stack[3])[0] == 'o') geminis(); else if (((char *)stack[3])[0] == 'p') zones(); else if (((char *)stack[3])[0] == 'q') limits(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");
