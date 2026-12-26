@@ -6,6 +6,9 @@
    release state machine and the result (selected recipe). */
 #include "librecipe_viewer.h"
 #ifndef __MWERKS__
+#include "host_recipes.h" /* the recipes of the player, platform/pc/recipes.c */
+#endif
+#ifndef __MWERKS__
 void rv_mouse(void);
 #endif
 #include "game.h"
@@ -55,7 +58,12 @@ void recipe_viewer_init(int mode, RvParams *p)
     }
     n = 0;
     rv.n_recipes = 0;
+#ifndef __MWERKS__
+    host_recipes_unlock();
+    for (i = 1; i < HOST_RECIPE_END; i++) {
+#else
     for (i = 1; i < 351; i++) {
+#endif
         DeckName *d = deck_name_get(i);
         if (recipe_get_id(i)) {
             n++;

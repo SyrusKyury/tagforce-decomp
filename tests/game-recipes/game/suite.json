@@ -1,0 +1,22 @@
+{
+  "game": true,
+  "flags": ["-Itests/game-cards/shim"],
+  "sources": ["platform/pc/recipes.c", "src/BOOT/card_db.c", "src/BOOT/deck.c", "src/BOOT/cfg.c", "src/BOOT/save.c", "src/BOOT/inv.c", "src/libstory/s_chr.c", "src/libstory/s_cal.c", "src/libstory/s_idmap.c", "src/libstory/s_duel.c", "src/libtitle/t_deckpick.c", "src/librecipe_viewer/rv_main.c"],
+  "tests": ["test_recipes.c", "lists.c", "viewer.c"],
+  "quiet": ["heap_create", "sceKernelAllocateFpl", "sceKernelCreateFpl", "sysflag_test", "qsort", "wtext_strip_tags", "st_chr_costume", "st_costume_face", "wcscpy_quiet", "rvres_init", "rv_build_list", "snd_cmd_fefb", "bgm_fade", "font_set_*", "extdata_open", "deck_validate*"],
+  "mutants": [
+    {"name": "the first of two recipes", "file": "platform/pc/recipes.c", "replace": "    for (i = count - 1; i >= 0; i--)\n        if (recipes[i].type", "with": "    for (i = 0; i < count; i++)\n        if (recipes[i].type"},
+    {"name": "in every part", "file": "platform/pc/recipes.c", "replace": "(recipes[i].parts >> (part - 1) & 1)", "with": "1"},
+    {"name": "the last day is not one of them", "file": "platform/pc/recipes.c", "replace": "date <= recipes[i].to", "with": "date < recipes[i].to"},
+    {"name": "a deck without its cards", "file": "platform/pc/recipes.c", "replace": "now(r->main, r->n_main, 0) >= 40", "with": "1"},
+    {"name": "the file is not read again", "file": "platform/pc/recipes.c", "replace": "if (!tried || changed)", "with": "if (!tried)"},
+    {"name": "all are open", "file": "platform/pc/recipes.c", "replace": "r != 0 && (r->flags & 1)", "with": "r != 0"},
+    {"name": "the second opponent is forgotten", "file": "platform/pc/recipes.c", "replace": "        unlock(g->slot[3].deck_id);", "with": "        ;"},
+    {"name": "unlocked by meeting it", "file": "src/libstory/s_duel.c", "replace": "            if (st_duel.slot[i].deck_id >= HOST_RECIPE_FIRST) /* unlocked when it is beaten */\n                continue;\n#endif\n            deck_slot_add_card(st_duel.slot[i].type, st_duel.slot[i].deck_id);\n        }\n        break;\n    case 2:", "with": "#endif\n            deck_slot_add_card(st_duel.slot[i].type, st_duel.slot[i].deck_id);\n        }\n        break;\n    case 2:"},
+    {"name": "a save with a recipe that is gone", "file": "src/libstory/s_chr.c", "replace": "ST_CHR_SAVE(i)->recipe >= HOST_RECIPE_FIRST && !host", "with": "0 && !host"},
+    {"name": "Free Duel does not load it", "file": "src/BOOT/cfg.c", "replace": "deck < 0x163 || host_recipe_there(deck)", "with": "deck < 0x163"},
+    {"name": "the list ends with the game's", "file": "src/libtitle/t_deckpick.c", "replace": "i < HOST_RECIPE_END; i++) {\n#else", "with": "i < 0x15F; i++) {\n#else"},
+    {"name": "a full character shows none", "file": "src/libtitle/t_deckpick.c", "replace": "if (skip == n && host_recipe_of(i) == type", "with": "if (0 && host_recipe_of(i) == type"},
+    {"name": "the viewer ends with the game's", "file": "src/librecipe_viewer/rv_main.c", "replace": "i < HOST_RECIPE_END", "with": "i < 351"}
+  ]
+}

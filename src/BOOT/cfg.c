@@ -6,6 +6,9 @@
 #include "libc.h"
 #include "ehsys.h"
 #include "game.h"
+#ifndef __MWERKS__
+#include "host_recipes.h" /* the recipes of the player, platform/pc/recipes.c */
+#endif
 
 unsigned short *chara_get_name(int i, int j);
 void wtext_strip_tags(unsigned short *dst, const unsigned short *src);
@@ -240,7 +243,11 @@ void gamestate_load(const void *src)
             break;
         }
         deck = slot->deck_id;
+#ifndef __MWERKS__
+        if (deck < 0x163 || host_recipe_there(deck)) {
+#else
         if (deck < 0x163) {
+#endif
             switch (deck) {
             case 0x15F:
                 break;

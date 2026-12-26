@@ -3,6 +3,9 @@
    decks and costumes, tag partner), filled piece by piece by the script; five ready bits say when it
    is complete. Also the lesson duels and the 8 words of lesson parameters. */
 #include "libstory.h"
+#ifndef __MWERKS__
+#include "host_recipes.h" /* the recipes of the player, platform/pc/recipes.c */
+#endif
 
 typedef struct StDuelSetup {           /* 0x08ACB36C, a GameState (0x740) with the header bytes named */
     RecipeData deck;                   /* +0x000 */
@@ -335,6 +338,10 @@ void st_duel_prepare(void)
             if (all && i == 0)
                 continue;
             st_chr_note_deck(st_id_to_deck(st_duel.slot[i].type));
+#ifndef __MWERKS__
+            if (st_duel.slot[i].deck_id >= HOST_RECIPE_FIRST) /* unlocked when it is beaten */
+                continue;
+#endif
             deck_slot_add_card(st_duel.slot[i].type, st_duel.slot[i].deck_id);
         }
         break;
@@ -343,6 +350,10 @@ void st_duel_prepare(void)
             if (i == 2)
                 continue;
             st_chr_note_deck(st_id_to_deck(st_duel.slot[i].type));
+#ifndef __MWERKS__
+            if (st_duel.slot[i].deck_id >= HOST_RECIPE_FIRST) /* unlocked when it is beaten */
+                continue;
+#endif
             deck_slot_add_card(st_duel.slot[i].type, st_duel.slot[i].deck_id);
         }
         break;

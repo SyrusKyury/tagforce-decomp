@@ -5,6 +5,9 @@
    (date, level, flags, weekday, daytime) and the daily update that picks look, place and deck. */
 #include "libstory.h"
 #include "card_db.h"
+#ifndef __MWERKS__
+#include "host_recipes.h" /* the recipes of the player, platform/pc/recipes.c */
+#endif
 
 /* the original indexes both tables by byte offset, which fixes the order of the loads */
 #define ST_CHR_SAVE(i) ((StoryChrSave *)((char *)st_chr_save + (i) * sizeof(StoryChrSave)))
@@ -140,6 +143,10 @@ int st_chr_level(int i)
 
 int st_chr_deck(int i)
 {
+#ifndef __MWERKS__
+    if (ST_CHR_SAVE(i)->recipe >= HOST_RECIPE_FIRST && !host_recipe_there(ST_CHR_SAVE(i)->recipe)) /* a save from when it was there */
+        st_chr_deck_update(i);
+#endif
     return ST_CHR_SAVE(i)->recipe;
 }
 
@@ -1100,6 +1107,10 @@ int st_chr_deck_find(int i)
     int k = 0;
     unsigned short *p = t;
 
+#ifndef __MWERKS__
+    if ((k = host_recipe_today(st_id_to_item(i), story_mode_get(), scal_get_month(), scal_get_day())) != 0)
+        return k;
+#endif
     for (;;) {
         if (p[7] == 0)
             break;

@@ -183,6 +183,7 @@ When the game asks for your name, type it and press `Enter` (`Esc` cancels). The
 | `TAGFORCE_RENDER_SCALE` | `TAGFORCE_SCALE` | internal resolution per PSP pixel (`4` = 1920×1088): sharper 3D, needed for HD textures |
 | `TAGFORCE_MODS` | `mods` | folder with the mods |
 | `TAGFORCE_CARDS` | none | file with your own cards ([docs/game-cards.md](docs/game-cards.md)) |
+| `TAGFORCE_RECIPES` | none | file with recipes for the characters ([docs/recipes.md](docs/recipes.md)); the page makes it |
 | `TAGFORCE_PACKS` | none | file with your own booster packs, made by the page together with the cards |
 | `TAGFORCE_AUDIO` | default ALSA device | ALSA device name, or `0` for no sound |
 | `TAGFORCE_TTF` | Liberation Sans, then DejaVu Sans | font file for the in-game text |

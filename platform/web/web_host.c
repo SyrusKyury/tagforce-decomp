@@ -295,6 +295,18 @@ EMSCRIPTEN_KEEPALIVE int web_pointer_hint(void) { return host_pointer_shown(); }
 unsigned short *host_original_name(int id);      /* cards.c */
 /* The name of a card of the disc (UTF-16), for the list of numbers of the Cards menu; the text never changes after it is loaded. */
 EMSCRIPTEN_KEEPALIVE unsigned short *web_card_name(int id) { return host_original_name(id); }
+/* For the menu of the recipes (platform/pc/recipes.c): deck 0 is the one in use, 1 to 48 the saved ones. The game writes them while this reads: the
+   page only asks when its player presses something. */
+unsigned short *host_deck_name(int i);
+int host_deck_count(int i, int which);
+int host_deck_card(int i, int which, int n);
+unsigned short *host_character_name(int type);
+void host_recipes_changed(void);
+EMSCRIPTEN_KEEPALIVE unsigned short *web_deck_name(int i) { return host_deck_name(i); }
+EMSCRIPTEN_KEEPALIVE int web_deck_count(int i, int which) { return host_deck_count(i, which); }
+EMSCRIPTEN_KEEPALIVE int web_deck_card(int i, int which, int n) { return host_deck_card(i, which, n); }
+EMSCRIPTEN_KEEPALIVE unsigned short *web_character_name(int type) { return host_character_name(type); }
+EMSCRIPTEN_KEEPALIVE void web_recipes_changed(void) { host_recipes_changed(); }
 void host_pump(void) {}
 
 /* TAGFORCE_PAD="poll:mask[:polls],...": hold the PSP buttons mask (hex) from that pad poll on, for polls (default 1);
