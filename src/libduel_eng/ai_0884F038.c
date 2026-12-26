@@ -268,6 +268,11 @@ int duel_0884FBB0(DuelAct *a)
     if (card_is_monster(a->id) != 0) {
         return 0;
     }
+#ifndef __MWERKS__
+    if (host_stays_on(a->player, a->zone, a->uid)) { /* the player's own cards: a Trap that is on a monster */
+        return 0;
+    }
+#endif
     t = card_get_prop5_hi(a->id);
     switch (t) {
     case 2:

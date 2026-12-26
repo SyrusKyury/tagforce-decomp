@@ -127,6 +127,9 @@ that do the same.
 | P113 | A Ritual Summon by any card, with a place and a filter for the monster and for the materials, exact Levels | `Ritual.AddProcGreater`, `AddProcEqual`, `Duel.SetRitualMaterial` | `include/host_rites.h`: a material can be chosen only when others can complete the total | done |
 | P114 | A card that is the whole requirement of a Ritual Summon, or that is banished from the Graveyard for it | `EFFECT_RITUAL_LEVEL`, `EFFECT_EXTRA_RITUAL_MATERIAL` | `host_rite_says`; the game's own Ritual code asks for the first | done, the second not with Ritual Spells of the game |
 | P115 | Fusion Materials of both fields, banished ones, only those that fit, or with the card itself | `Fusion.SummonEffTG` with `extrafil`, `gc` | bits of byte 13 and the filter at 36 of the action | done |
+| P116 | A monster, a Trap or a Continuous Spell becomes an Equip Card of a monster, from anywhere | `Duel.Equip` with the card itself, `EFFECT_EQUIP_LIMIT` | `host_wear_it`: the game's own link between the two; `duel_0884FBB0` leaves such a Trap on the field | done |
+| P117 | Monsters in the Spell and Trap Zone as Continuous Spells, and Summoned from there | `Duel.MoveToField` in `LOCATION_SZONE` with `EFFECT_CHANGE_TYPE` | `host_lay`; the game has the card there without a link, and it has no effects | done |
+| P118 | A monster is equipped to another monster than the card, also from the Deck | `Duel.Equip` | byte 12 of the action | done |
 
 ## Scripts written by hand (P22)
 

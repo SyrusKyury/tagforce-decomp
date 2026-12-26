@@ -28,6 +28,8 @@
  "summons:special_summon": "summon",
  "tributes": "sacrificial-dagger",
  "ritual_material": "sacrificial-dagger",
+ "wear": "sword-smithing",
+ "lay": "gems",
  "two_tributes": "sacrificial-dagger",
  "summon_if": "magic-gate",
  "used": "sacrificial-dagger",
