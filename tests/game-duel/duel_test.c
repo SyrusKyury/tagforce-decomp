@@ -6278,6 +6278,114 @@ static void sequences(void)
     end();
 }
 
+/* ---- counters with a name. A file of their own (cards.js FILE j) */
+enum { NC_DARK, NC_LIGHT, NC_SHOT, NC_SWAMP, NC_BURN, NC_CLOUD, NC_LORD, NC_ASKS, NC_ALIEN, NC_MOURNS, NC_CYCLONE, NC_SPELLS, NC_KEEPER, NC_PAYS };
+int host_named_counters(unsigned int p, int z);
+int duel_slot_counter_1a90(unsigned int p, int z);
+static void shot(int at) { choice = at; play(0, s_card(NC_SHOT)); }
+static void named(void)
+{
+    int n;
+
+    begin("two counters on a monster, and what they do");
+    on_field(1, 1, s_card(NC_LIGHT)); on_field(1, 2, s_card(NC_DARK)); on_field(0, 7, s_card(NC_SWAMP));
+    check("nothing yet", attack_of(1, 1), 1500);
+    shot(16 + 1);
+    check("two", host_named_counters(1, 1), 2);
+    check("500 less for each", attack_of(1, 1), 500);
+    check("it needs three to be stopped", host_slot_rule(1, 1, HOST_RULE_CANNOT_ATTACK), 0);
+    check("not the other one", attack_of(1, 2) == 1000 && !host_slot_rule(1, 2, HOST_RULE_CANNOT_ATTACK) && host_named_counters(1, 2) == 0, 1);
+    shot(16 + 1);
+    check("four", host_named_counters(1, 1), 4);
+    check("it cannot attack", host_slot_rule(1, 1, HOST_RULE_CANNOT_ATTACK), 1);
+    duel.players[1].field[1].faceup = 0;
+    check("none on a face-down card", host_named_counters(1, 1), 0);
+    end();
+    begin("they are removed, and counted");
+    on_field(1, 1, s_card(NC_LIGHT)); on_field(1, 2, s_card(NC_DARK));
+    check("nothing to choose", can_use(NC_BURN), 0);
+    shot(16 + 1); shot(16 + 1);
+    choice = 16 + 1;
+    play(0, s_card(NC_BURN));
+    check("none is left", host_named_counters(1, 1), 0);
+    check("700 for each of four", LP(1), 8000 - 4 * 700);
+    end();
+    begin("one for each monster, two are paid");
+    on_field(1, 1, s_card(NC_LIGHT));
+    summon(0, 0, s_card(NC_CLOUD));
+    check("two monsters", host_named_counters(0, 0), 2);
+    duel.players[0].n_hand = 0;
+    activate(0, 0);
+    check("paid", host_named_counters(0, 0), 0);
+    check("a card", duel.players[0].n_hand, 1);
+    duel.turn++; duel_effects_tick(); settle();
+    check("not without them", duel_0884F30C(3 << 21 | s_card(NC_CLOUD), CARD_UID(duel.players[0].field[0].card), 0), 0);
+    end();
+    begin("a Summon paid with counters of the whole field");
+    on_field(1, 1, s_card(NC_LIGHT)); on_field(1, 2, s_card(NC_DARK));
+    summon(0, 0, s_card(NC_CLOUD));                 /* three of another kind */
+    shot(16 + 1);
+    check("two are not enough", can_come(NC_LORD), 0);
+    shot(16 + 2);
+    check("four are", can_come(NC_LORD), 1);
+    come(NC_LORD);
+    check("it is there", where_is(0, s_card(NC_LORD)) >= 0, 1);
+    check("one is left", host_named_counters(1, 1) + host_named_counters(1, 2), 1);
+    end();
+    begin("a Spell Card is paid with counters of the opponent's field");
+    on_field(1, 1, s_card(NC_LIGHT)); on_field(1, 2, s_card(NC_DARK)); on_field(0, 1, s_card(NC_DARK));
+    summon(0, 0, s_card(NC_CLOUD));
+    shot(16 + 1); shot(1); shot(1);
+    check("his two are not enough", can_use(NC_PAYS), 0);
+    shot(16 + 2);
+    check("four are", can_use(NC_PAYS), 1);
+    n = host_named_counters(0, 0);
+    play(0, s_card(NC_PAYS));
+    check("paid", LP(0), 8500);
+    check("three less", host_named_counters(1, 1) + host_named_counters(1, 2), 1);
+    check("the others are still there", n > 0 && host_named_counters(0, 0) == n && host_named_counters(0, 1) == 4, 1);
+    end();
+    begin("a condition about all kinds, on one side");
+    on_field(0, 0, s_card(NC_ASKS)); on_field(1, 1, s_card(NC_LIGHT));
+    shot(16 + 1);
+    check("two", duel_0884F30C(3 << 21 | s_card(NC_ASKS), CARD_UID(duel.players[0].field[0].card), 0), 0);
+    choice = 16 + 1;
+    play(0, s_card(NC_ALIEN));
+    check("the game's own counter", duel_slot_counter_1a90(1, 1), 1);
+    activate(0, 0);
+    check("three", LP(0), 8100);
+    end();
+    begin("a monster that had counters is destroyed");
+    on_field(0, 7, s_card(NC_MOURNS)); on_field(1, 1, s_card(NC_LIGHT)); on_field(1, 2, s_card(NC_DARK));
+    duel_088D1438(1, 2, 0, 0); settle();
+    check("not this one", LP(0), 8000);
+    shot(16 + 1);
+    duel.players[0].n_hand = 0;
+    choice = 16 + 1;
+    play(0, s_card(NC_CYCLONE));
+    check("this one", LP(0), 9000);
+    check("a card for each counter it had", duel.players[0].n_hand, 2);
+    end();
+    begin("a card that comes back has none");
+    on_field(1, 1, s_card(NC_LIGHT));
+    shot(16 + 1);
+    duel_088D1438(1, 1, 0, 0); settle();
+    duel_0882619C(1, &duel.players[1].grave[duel.players[1].n_grave - 1], 1, 0, 0); settle();
+    check("it is there", where_is(1, s_card(NC_LIGHT)) >= 0, 1);
+    check("without counters", host_named_counters(1, where_is(1, s_card(NC_LIGHT))), 0);
+    end();
+    begin("Spell Counters only on cards that can hold them");
+    on_field(0, 0, s_card(NC_DARK));
+    check("not on this one", can_use(NC_SPELLS), 0);
+    on_field(0, 1, s_card(NC_KEEPER));
+    check("on this one", can_use(NC_SPELLS), 1);
+    choice = 1;
+    play(0, s_card(NC_SPELLS));
+    check("three", duel_slot_e68a0(0, 1), 3);
+    check("100 for each", attack_of(0, 1), 800);
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -6287,7 +6395,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

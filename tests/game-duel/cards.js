@@ -727,6 +727,33 @@ if (process.argv[3] === "i") {                           // several cards at onc
   })));
   process.exit(0);
 }
+if (process.argv[3] === "j") {                           // counters with a name: the enum N_* of duel_test.c
+  const lua = process.env.CARDS_AS_LUA === "1", sees = (attribute, race, atk, ...list) => ({ head: [1, 0, race, attribute, 4, 0, 0, 0], atk, list });
+  const venom = { counter: "venom" }, had = { was: "counters", counter: "venom" }, all = { pick: "all", side: "both", from: ["monster"] }, theirs = { side: "opponent", from: ["monster"] };
+  const list = [sees(2, 1, 1000), sees(1, 3, 1500),
+    spell(0, prog("activate", [{ verb: "counter", n: 2, ...venom, side: "both", from: ["monster"] }])),
+    trap(1, prog("always", [{ verb: "atk", n: -500, of: { card: "each", stat: "counters", ...venom }, ...all }, { verb: "rule", rules: ["cannot_attack"], ...all, filter: { ...had, counters: 3 } }])),
+    spell(0, prog("activate", [{ verb: "choose", side: "both", from: ["monster"], filter: had }, { verb: "counter", all: true, ...venom, pick: "chosen" }, { verb: "damage", side: "opponent", n: 700, of: { card: "chosen", stat: "counters", ...venom } }])),
+    sees(6, 11, 500, prog("ignition", [{ verb: "draw", n: 1 }], { cost: { kind: "counters", n: 2, counter: "fog" } }), prog("normal_summon", [{ verb: "counter", n: 1, counter: "fog", pick: "self", per: { side: "both", from: ["monster"], filter: {} } }])),
+    sees(6, 11, 500, prog("own_summon", [{ verb: "own_summon" }], { cost: { kind: "counters", n: 3, counter: "venom", on: "both" } })),
+    sees(6, 11, 500, prog("ignition", [{ verb: "gain_lp", n: 100 }], { if: { kind: "counters", n: 3, counter: "any", on: "opponent" } })),
+    spell(0, prog("activate", [{ verb: "counter", n: 1, counter: "a", ...theirs }])),
+    trap(1, prog("another_destroyed", [{ verb: "gain_lp", n: 1000 }], { turn: "both", which: had })),
+    spell(0, prog("activate", [{ verb: "destroy", ...theirs, filter: had }, { verb: "draw", n: 1, of: { card: "chosen", stat: "counters", ...venom } }])),
+    spell(0, prog("activate", [{ verb: "counter", n: 3, counter: "spell", side: "self", from: ["monster"] }])),
+    sees(6, 11, 500, prog("ignition", [{ verb: "counter", n: 1, pick: "self" }]), prog("always", [{ verb: "atk", n: 100, pick: "self", per: { counters: true } }])),
+    spell(0, prog("activate", [{ verb: "gain_lp", n: 500 }], { cost: { kind: "counters", n: 3, counter: "venom", on: "opponent" } })),
+  ];
+  fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, atk = 0, def = 1000, list: recipes }, slot) => {
+    const kind = { type: ["", "monster", "spell", "trap"][head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]], abilities: ["effect"] };
+    const write = (r) => { const p = W.normalizeProgram(kind, r); return lua ? W.build(p).replace(/^.*\n/, "") : W.build(p); };
+    const card = { ...cards[0].card, id: "k." + slot, head, atk: atk === "?" ? -1 : atk, def: def === "?" ? -1 : head[0] === 1 ? def : 0, scripts: recipes.map((r, i) => ["effect-" + "abcd"[i] + ".lua", new TextEncoder().encode(write(r))]) };
+    const why = [GC.refusal(card, new Set()), ...GC.effects(card).problems].filter(Boolean);
+    if (why.length) { throw new Error(card.id + ": " + why.join()); }
+    return { ...cards[0], slot, card };
+  })));
+  process.exit(0);
+}
 const LATER = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"only":{'));
 const NEW = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"negate_attack"'));
 const LAST = cards.findIndex((c) => c.card.id === "t.low");

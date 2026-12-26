@@ -79,7 +79,7 @@ for (const kind of kinds) {
     if (again(kind, t)) { continue; }
     for (const verb of w.programVerbs(kind, t.key)) {
       for (const card of w.ofCards(kind, t.key, verb, true)) {
-        for (const stat of w.statsFor(t.key, card)) {
+        for (const stat of w.statsFor(t.key, card, verb)) {
           if (verb === "level" && stat !== "level") { continue; }
           const passive = t.key === "always" || t.key === "equipped", last = { verb, mode: "set", of: { card, stat }, n: asked % 3 ? 100 : 50, pick: passive ? undefined : "chosen" };
           const program = w.normalizeProgram(kind, { program: 1, timing: t.key, do: passive ? [last] : [{ verb: "choose", no_target: asked % 2 === 0 }, last] }), step = program.do[program.do.length - 1];      // an Equip Spell says first who can have it

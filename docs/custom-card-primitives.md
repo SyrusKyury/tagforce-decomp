@@ -121,6 +121,9 @@ that do the same.
 | P107 | A player declares a Type, an attribute, a Level, a kind of card or a name; filters and changes ask for it | `Duel.AnnounceRace`, `AnnounceAttribute`, `AnnounceLevel`, `AnnounceType`, `AnnounceCard` | `include/host_show.h`: the game's own questions, the answer is kept for the card; bits 1 to 3 of byte 18 of a filter ask for it | done |
 | P108 | Cards of a Deck are revealed, a number of them or until some fit, and then taken or put back; cards of a hand, Set cards | `Duel.ConfirmDecktop`, `ConfirmCards`, `SelectMatchingCard` in `LOCATION_DECK` | a bit for each card the effect has shown (`host_shown`), and a filter that asks for it | done |
 | P109 | A hand stays revealed | `EFFECT_PUBLIC` | `duel_hand_revealed` | done |
+| P110 | Counters with a name on a card, put, removed, all removed | `Card.AddCounter`, `RemoveCounter`, `Duel.IsCanRemoveCounter` | `include/host_counters.h`: Spell Counters and A-Counters are the game's own, the others a table of the port | done |
+| P111 | Counters of a side or of the field as a cost or a condition | `Duel.RemoveCounter`, `GetCounter` | `host_counters_side`: first from the card that has most | done |
+| P112 | An amount for each counter on a card, also one that left; a filter for cards with N of a kind | `Card.GetCounter`, `EFFECT_COUNTER_PERMIT` | the kind is in the high bits of the stat; what a card had is kept when it leaves | done |
 
 ## Scripts written by hand (P22)
 
