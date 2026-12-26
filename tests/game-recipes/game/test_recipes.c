@@ -156,6 +156,12 @@ void suite(void)
     list_of(5);
     CHECK(listed(1) && listed(0x163) && !listed(0x164) && !listed(0x165));
 
+    test_case("a deck that comes or goes counts at once, without waiting for the clock");
+    part = 1; date.month = 2; date.day = 10; saved[3].recipe = 33; again();
+    EQUAL(st_chr_deck(3), 0x163);
+    date.day = 9; EQUAL(st_chr_deck(3), 33);
+    saved[3].recipe = 27; EQUAL(st_chr_deck(3), 27);         /* a deck of the game stays as it was picked */
+
     test_case("Chazz in Obelisk Blue duels, and stays no friend");
     {
         static unsigned short sche[25 * 8], none[16], step[] = { 1, 1000, 0, 0 };

@@ -5,6 +5,8 @@
   "tests": ["test_recipes.c", "lists.c", "viewer.c"],
   "quiet": ["heap_create", "sceKernelAllocateFpl", "sceKernelCreateFpl", "sysflag_test", "qsort", "wtext_strip_tags", "st_chr_costume", "st_costume_face", "wcscpy_quiet", "rvres_init", "rv_build_list", "snd_cmd_fefb", "bgm_fade", "font_set_*", "extdata_open", "deck_validate*"],
   "mutants": [
+    {"name": "the deck of the save is played", "file": "src/libstory/s_chr.c", "replace": "if (r != 0 ? ST_CHR_SAVE(i)->recipe != r", "with": "if (r != 0 ? 0"},
+    {"name": "a deck stays after its days", "file": "src/libstory/s_chr.c", "replace": "!= r : ST_CHR_SAVE(i)->recipe >= HOST_RECIPE_FIRST", "with": "!= r : 0"},
     {"name": "Chazz still refuses", "file": "src/libstory/s_chr.c", "replace": "s->x38 = 31000;", "with": ";"},
     {"name": "Chazz becomes a friend", "file": "src/libstory/s_chr.c", "replace": "if (d > 0 && host_chazz_refuses(i))", "with": "if (0)"},
     {"name": "Chazz duels in the hours without duels", "file": "src/libstory/s_chr.c", "replace": "if (s->x38 == 20 && host", "with": "if (host"},
@@ -18,7 +20,6 @@
     {"name": "all are open", "file": "platform/pc/recipes.c", "replace": "r != 0 && (r->flags & 1)", "with": "r != 0"},
     {"name": "the second opponent is forgotten", "file": "platform/pc/recipes.c", "replace": "        unlock(g->slot[3].deck_id);", "with": "        ;"},
     {"name": "unlocked by meeting it", "file": "src/libstory/s_duel.c", "replace": "            if (st_duel.slot[i].deck_id >= HOST_RECIPE_FIRST) /* unlocked when it is beaten */\n                continue;\n#endif\n            deck_slot_add_card(st_duel.slot[i].type, st_duel.slot[i].deck_id);\n        }\n        break;\n    case 2:", "with": "#endif\n            deck_slot_add_card(st_duel.slot[i].type, st_duel.slot[i].deck_id);\n        }\n        break;\n    case 2:"},
-    {"name": "a save with a recipe that is gone", "file": "src/libstory/s_chr.c", "replace": "ST_CHR_SAVE(i)->recipe >= HOST_RECIPE_FIRST && !host", "with": "0 && !host"},
     {"name": "Free Duel does not load it", "file": "src/BOOT/cfg.c", "replace": "deck < 0x163 || host_recipe_there(deck)", "with": "deck < 0x163"},
     {"name": "the list ends with the game's", "file": "src/libtitle/t_deckpick.c", "replace": "i < HOST_RECIPE_END; i++) {\n#else", "with": "i < 0x15F; i++) {\n#else"},
     {"name": "a full character shows none", "file": "src/libtitle/t_deckpick.c", "replace": "if (skip == n && host_recipe_of(i) == type", "with": "if (0 && host_recipe_of(i) == type"},
