@@ -342,6 +342,8 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
     case HOST_VERB_NAME:               /* its own, where it says; or that of a monster of the field, given, or of a card chosen before */
         return passive ? when == HOST_WHEN_ALWAYS && pick == HOST_PICK_SELF && s[12] >= 1 && s[12] <= (HOST_NAME_FIELD | HOST_NAME_GRAVEYARD) && s[13] == 0 && rd16(s + 52) != 0
             : s[12] == 0 && s[13] <= 1 && (s[13] ? before : rd16(s + 52) != 0) && (pick == HOST_PICK_SELF || pick > HOST_PICK_RANDOM || s[4] == HOST_ZONE_MONSTER);
+    case HOST_VERB_ONE_KIND:
+        return when == HOST_WHEN_ALWAYS && (s[12] == 1 || s[12] == 2);
     case HOST_VERB_BLOCK:
         return !passive && amount >= 1 && amount <= 5 && (s[4] == HOST_ZONE_MONSTER || s[4] == HOST_ZONE_SPELL_TRAP);
     case HOST_VERB_WAKE:
@@ -355,8 +357,8 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
     case HOST_VERB_PAY:
         return !passive && amount > 0 && s[1] == HOST_SIDE_SELF;
     case HOST_VERB_FORBID:
-        return when != HOST_WHEN_EQUIPPED && rd16(s + 12) != 0 && !(passive ? rd16(s + 12) >> HOST_FORBID_TURN & 1 : rd16(s + 12) >> HOST_FORBID_DECK_TO_HAND) && s[HOST_STEP_EXCEPT] <= 1
-            && (host_filter_empty(s + 16) ? s[HOST_STEP_EXCEPT] == 0 : passive && (rd16(s + 12) & ~(1 << HOST_FORBID_SPECIAL_SUMMON | 1 << HOST_FORBID_NORMAL_SUMMON)) == 0);
+        return when != HOST_WHEN_EQUIPPED && rd32(s + 12) != 0 && rd32(s + 12) >> HOST_FORBIDS == 0 && !(passive ? rd32(s + 12) >> HOST_FORBID_TURN & 1 : rd32(s + 12) >> HOST_FORBID_DECK_TO_HAND) && s[HOST_STEP_EXCEPT] <= 1
+            && (host_filter_empty(s + 16) ? s[HOST_STEP_EXCEPT] == 0 : passive && ((rd32(s + 12) & ~HOST_FORBID_SUMMONS) == 0 || (rd32(s + 12) & ~HOST_FORBID_CARDS) == 0));
     case HOST_VERB_WIN:
         return !passive && s[1] != HOST_SIDE_BOTH;
     }
@@ -530,7 +532,7 @@ static int program_good(const u8 *g, u32 room, u32 size, int spell)
     if (when < 1 || when > HOST_WHEN_END || when == HOST_WHEN_LAST + 1 || when == HOST_WHEN_BORROWED || (g[1] & ~(3 | HOST_PROGRAM_NO_LIMIT | HOST_PROGRAM_HAND | HOST_PROGRAM_GRAVE | HOST_PROGRAM_ANSWER)) || n < 1 || n > HOST_PROGRAM_STEPS
         || g[90] > HOST_CLAUSES || g[91] > HOST_CLAUSES || room < (u32)(HOST_PROGRAM_HEAD + n * HOST_PROGRAM_STEP + (g[90] + g[91]) * HOST_CLAUSE)
         || (g[3] >= HOST_COST_MOVE && g[3] != HOST_COST_LIST) || (g[3] == HOST_COST_LIST) != (g[91] != 0) || (g[6] > HOST_IF_CARD && g[6] != HOST_IF_LIST) || (g[6] == HOST_IF_LIST) != (g[90] != 0) || !clauses_ok(g, size, when) || (g[6] == HOST_IF_CARD ? !about_ok(g[7], when, 0) : g[7] > HOST_SIDE_BOTH) || g[64] > HOST_LIMIT_DUEL || (when == HOST_WHEN_INSTEAD ? (g[65] & ~HOST_BY_OTHER) > HOST_BY_EFFECTS : g[65] != HOST_BY_ANY) || !filter_ok(g + 66) || !cause_ok(g + HOST_CAUSE_BLOCK, g[HOST_CAUSE_TO], g + HOST_CAUSE_DOER, g + HOST_CAUSE_USED)
-        || g[8] > 1 || g[9] > 127 || g[60] > HOST_SIDE_BOTH || g[61] > 1 || (rd32(g + 56) != 0 && !text_ok(rd32(g + 56), size)) || g[12] > 2 || g[13] > 6 || g[HOST_LUCK_EACH] > (g[12] == 1 ? 3 : g[12] == 2) || (g[HOST_LUCK_EACH] && (g[61] || g[13])) || !filter_ok(g + 16) || !filter_ok(g + 36))
+        || g[8] > 1 || g[9] > 127 || g[60] > HOST_SIDE_BOTH || g[61] > HOST_THEY_CHOOSE || (rd32(g + 56) != 0 && !text_ok(rd32(g + 56), size)) || g[12] > 2 || g[13] > 6 || g[HOST_LUCK_EACH] > (g[12] == 1 ? 3 : g[12] == 2) || (g[HOST_LUCK_EACH] && (g[61] || g[13])) || !filter_ok(g + 16) || !filter_ok(g + 36))
         return 0;
     if ((g[1] & ~1) && when != HOST_WHEN_MANUAL && (!waits(when) || (g[1] & (2 | HOST_PROGRAM_NO_LIMIT))))
         return 0;

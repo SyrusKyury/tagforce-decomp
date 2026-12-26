@@ -67,7 +67,7 @@ int duel_0886AAB4(DuelAct *a, DuelAct *b)
         return 0;
     }
 #ifndef __MWERKS__
-    if (card_is_monster(a->id) && host_forbidden(p, HOST_FORBID_MONSTERS)) { /* the player's own cards */
+    if (host_forbids_effect(p, a->id)) { /* the player's own cards */
         return 0;
     }
 #endif

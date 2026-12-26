@@ -358,7 +358,7 @@ def editor(page, tmp):
         click(f"[data-rule={rule}]")
     page.expect("rules are checkboxes and one script", preview("Ready") and "effect" in toml() and not ev("!!document.querySelector('#e-scripts li')"), toml() + page.text("#e-preview"))
     actions = "[...document.querySelectorAll('[data-part=\\\"do.0.verb\\\"] option')].map(o => o.value).join()"
-    page.expect("an effect that holds has only what can hold", (click("#e-add"), choose(0, "timing", "always"), ev(actions))[2] == "perish,banish_instead,ritual_material,tributes,two_tributes,summon_if,more_summons,atk,def,battle_damage,attack_cost,level,attribute,race,name,rule,immune,damage_rule,draw_more,hand_limit,open_hand,disable,forbid", ev(actions))
+    page.expect("an effect that holds has only what can hold", (click("#e-add"), choose(0, "timing", "always"), ev(actions))[2] == "perish,banish_instead,ritual_material,tributes,two_tributes,summon_if,more_summons,atk,def,battle_damage,attack_cost,level,attribute,race,name,rule,immune,damage_rule,draw_more,hand_limit,open_hand,disable,one_kind,forbid", ev(actions))
 
     def set_part(name, value):
         choose(0, name, value)
@@ -733,6 +733,11 @@ def editor(page, tmp):
     choose(0, "do.0.filter.like.card", "column")
     page.expect("the column of the card", preview("Ready") and "in the column of this card" in sentence(), sentence())
     page.expect("zones have icons", ev(no_icon) == "", ev(no_icon))
+    choose(0, "timing", "always")
+    choose(0, "do.0.verb", "one_kind")
+    choose(0, "do.0.what", "attribute")
+    page.expect("one attribute", preview("Ready") and "monsters of only 1 attribute" in sentence(), sentence())
+    page.expect("one kind has icons", ev(no_icon) == "", ev(no_icon))
     fill("e-type", "trap")
     choose(0, "timing", "activate")
     choose(0, "do.0.verb", "draw")

@@ -135,6 +135,9 @@ that do the same.
 | P121 | Gemini monsters | `aux.EnableDualAttribute`, `EFFECT_DUAL_STATUS` | `include/host_gemini.h`: until it is awake its effects are negated as by an effect of the port | done; it is Summoned again by an effect, not by the menu for Summons |
 | P122 | Free zones that cannot be used | `EFFECT_DISABLE_FIELD` | `include/host_zones.h`, asked by the game's `duel_zone_usable` | done; the outer zones, without a choice |
 | P123 | The cards in the column of a card | `Card.GetColumnGroup` | bit 5 of byte 18 of a filter, with the number of *revealed cards* | done |
+| P124 | Prohibitions for some Spells, Traps or effects only; Tribute Summons | `EFFECT_CANNOT_ACTIVATE`, `EFFECT_CANNOT_SUMMON` with a value | the filter of action 30, bit 16 of its mask | done; as long as a card is there |
+| P125 | One type or attribute for each player | `Rivalry of Warlords` | action 75 | done; the player is not asked which one stays |
+| P126 | The opponent chooses one of the actions | `Duel.SelectOption(1-tp)` | byte 61 of a program: 2 | done, at the activation |
 
 ## Scripts written by hand (P22)
 
