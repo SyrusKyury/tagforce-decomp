@@ -886,6 +886,12 @@ def editor(page, tmp):
     page.expect("it can be one that is only Fusion Summoned", preview("Ready") and 'special = "exclusive"' in toml() and "never Special Summon" in page.text("#e-summon-help") and "Its own way" in page.text("#e-summon-help"), toml() + page.text("#e-summon-help"))
     page.shot("editor-fusion.png")
     page.shot("editor-fusion-phone.png", 390, 844)
+    sub = "document.querySelector('#e-summons [data-part=\"substitutes\"]')"
+    said = "[...document.querySelectorAll('#e-summons .help')].map((e) => e.textContent).join(' ')"
+    page.expect("without the choice only the materials themselves", ev(f"{sub} !== null && !{sub}.checked") and "Only with the materials above" in ev(said), ev(said))
+    ev(f"{sub}.click()")
+    page.expect("a material can be replaced by one of the game's substitutes", ev(f"{sub}.checked") and preview("Ready") and ("no effect yet" in ev(said) or "At most one" in ev(said)), ev(said) + page.text("#e-preview"))
+    ev(f"{sub}.click()")
     fill("e-category", "main")
     page.expect("the rule leaves with the kind of card", "exclusive" not in toml() and ev("document.getElementById('e-exclusive-box').hidden"), toml())
     fill("e-category", "fusion")
