@@ -720,7 +720,7 @@ const TFEditor = (() => {
     if (step.verb === "summon_if") { box.append(ticks("Which Summons", path + ".summons", [["normal_summon", "Normal Summon, or Set"], ["special_summon", "Special Summon"]], step.summons, (summons) => set({ summons }))); }
     if (step.verb === "more_summons") { box.append(filterBox(s, path + ".filter", "Only for", step.filter, "monster", (filter) => set({ filter }), ["self"])); }
     if (step.verb === "place") { extra("face_up", "Face-up, not Set", step.face_up, () => [tick("Face-up: only Continuous and Field cards", path + ".face_up", Boolean(step.face_up), (face_up) => set({ face_up }))], { wide: true, start: () => set({ face_up: true }) }); }
-    if (step.verb === "block") { add(control(s, "Which zones", path + ".zone", [["", "Monster Zones"], ["spell_trap", "Spell & Trap Zones"]], step.zone, (zone) => set({ zone }))); }
+    if (step.verb === "block") { add(control(s, "Which zones", path + ".zone", [["monster", "Monster Zones"], ["spell_trap", "Spell & Trap Zones"]], step.zone || "monster", (zone) => set({ zone }))); }
     if (step.verb === "wear") { box.append(make("p", { className: "muted", textContent: "This card goes there from wherever it is. What it gives is another effect, with the moment To the monster it is equipped to." })); }
     if (step.verb === "lay") { box.append(make("p", { className: "muted", textContent: "There they have no effects of monsters. Special Summon can take them back." })); }
     if (step.verb === "equip" && before) { extra("onto", "To the monster chosen before", step.onto, () => [tick("To the monster chosen before, not to this card", path + ".onto", Boolean(step.onto), (onto) => set({ onto }))], { wide: true, start: () => set({ onto: true }) }); }

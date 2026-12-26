@@ -434,7 +434,7 @@
  "gemini": "sunrise",
  "wake": "sunrise",
  "block": "stone-wall",
- "zone:": "wolf-head",
+ "zone:monster": "wolf-head",
  "zone:spell_trap": "spell-book",
  "fusion_material": "magic-swirl",
  "flip": "horizontal-flip",
