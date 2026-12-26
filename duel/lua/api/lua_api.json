@@ -1953,6 +1953,29 @@
    ]
   },
   {
+   "name": "Action.wake_gemini",
+   "kind": "function",
+   "group": "Actions of the game",
+   "summary": "Gemini monsters become Effect Monsters until they leave the field. The card itself: by the Normal Summon of its player.",
+   "returns": "Action",
+   "takes": "table",
+   "fields": [
+    {"name": "cards", "type": "choice", "values": "picked", "table": "game cards", "required": true, "text": "Which monster: a table with the fields of [cards](#cards), or a card the effect knows already."},
+    {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
+    {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
+    {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},
+    {"name": "only_if", "type": "table", "table": "game about", "text": "Only if a card is, or is not, something."},
+    {"name": "text", "type": "text", "text": "The question of the game when `choose_one` offers this action."}
+   ],
+   "examples": [
+    {
+     "card": "monster",
+     "lua": "-- Normal Summon it again: it becomes an Effect Monster.\nreturn Effect.game {\n    when = \"ignition\",\n    actions = { Action.wake_gemini { cards = \"this_card\" } }\n}"
+    }
+   ],
+   "rules": ["For `cards = \"this_card\"` the card has the ability `gemini` and this is the only action, with `when = \"ignition\"`."]
+  },
+  {
    "name": "Action.equip_itself",
    "kind": "function",
    "group": "Actions of the game",

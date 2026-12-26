@@ -6282,6 +6282,7 @@ static void sequences(void)
 enum { NC_DARK, NC_LIGHT, NC_SHOT, NC_SWAMP, NC_BURN, NC_CLOUD, NC_LORD, NC_ASKS, NC_ALIEN, NC_MOURNS, NC_CYCLONE, NC_SPELLS, NC_KEEPER, NC_PAYS };
 int host_named_counters(unsigned int p, int z);
 int duel_slot_counter_1a90(unsigned int p, int z);
+void duel_088CC594(unsigned int p, int z, int n, int id);
 static void shot(int at) { choice = at; play(0, s_card(NC_SHOT)); }
 static void named(void)
 {
@@ -6354,6 +6355,13 @@ static void named(void)
     check("the game's own counter", duel_slot_counter_1a90(1, 1), 1);
     activate(0, 0);
     check("three", LP(0), 8100);
+    end();
+    begin("the game's list of effects ends at 512, each A-Counter is one");
+    on_field(1, 1, s_card(NC_LIGHT));
+    n = duel.turn;
+    duel_088CC594(1, 1, 600, 0x1A90); settle();
+    check("no more than there is room for", duel_slot_counter_1a90(1, 1) > 400 && duel_slot_counter_1a90(1, 1) <= 512, 1);
+    check("what comes after the list is as it was", duel.turn, n);
     end();
     begin("a monster that had counters is destroyed");
     on_field(0, 7, s_card(NC_MOURNS)); on_field(1, 1, s_card(NC_LIGHT)); on_field(1, 2, s_card(NC_DARK));
@@ -6724,6 +6732,89 @@ static void called(void)
     end();
 }
 
+/* ---- Gemini monsters. A file of their own (cards.js FILE o) */
+enum { G_DARK, G_BLAZE, G_GIANT, G_WAKES, G_COUNTS, G_HIDES };
+static void next_turn(void) { duel.turn += 2; duel.players[0].flags &= ~(1u << 17); duel_effects_tick(); duel_0886BCDC(); settle(); }
+static int where_in_grave(int id) { int i; for (i = duel.players[0].n_grave - 1; i > 0 && duel.players[0].grave[i].id != id; i--) {} return i; }
+static void geminis(void)
+{
+    begin_shows("a Normal Monster until it is Normal Summoned again", 0);
+    summon(0, 0, s_card(G_BLAZE)); duel_0886BCDC(); settle();
+    check("no effect", attack_of(0, 0), 1000);
+    check("no rule", host_slot_rule(0, 0, HOST_RULE_NOT_TARGETED), 0);
+    duel.players[0].flags |= 1u << 17;
+    check("the Normal Summon of this turn is used", can_ignite(G_BLAZE, 0), 0);
+    next_turn();
+    activate(0, 0); duel_0886BCDC(); settle();
+    check("the effect", attack_of(0, 0), 1700);
+    check("the rule", host_slot_rule(0, 0, HOST_RULE_NOT_TARGETED), 1);
+    check("the Normal Summon is used", duel.players[0].flags >> 17 & 1, 1);
+    check("no life points for that", LP(0), 8000);
+    next_turn();
+    activate(0, 0);
+    check("its other effect by hand", LP(0), 8200);
+    check("not a third time", attack_of(0, 0), 1700);
+    end();
+    begin_shows("a Spell does it, without a Normal Summon", 0);
+    on_field(0, 0, s_card(G_DARK));
+    check("not another monster", can_use(G_WAKES), 0);
+    on_field(0, 1, s_card(G_BLAZE)); duel.players[0].flags |= 1u << 17;
+    choice = 1;
+    play(0, s_card(G_WAKES)); duel_0886BCDC(); settle();
+    check("the effect", attack_of(0, 1), 1700);
+    check("it is awake", can_use(G_WAKES), 0);
+    end();
+    begin_shows("it counts as a Normal Monster", 0);
+    on_field(0, 0, s_card(G_BLAZE)); in_grave(0, s_card(G_GIANT)); in_grave(0, s_card(G_DARK));
+    play(0, s_card(G_COUNTS));
+    check("three", LP(0), 8300);
+    choice = 0;
+    play(0, s_card(G_WAKES));
+    play(0, s_card(G_COUNTS));
+    check("two more", LP(0), 8500);
+    end();
+    begin_shows("what happens when it is destroyed", 0);
+    on_field(0, 0, s_card(G_GIANT));
+    duel_088D1438(0, 0, 0, 0); settle();
+    check("nothing as a Normal Monster", LP(0), 8000);
+    on_field(0, 0, s_card(G_GIANT));
+    choice = 0;
+    play(0, s_card(G_WAKES));
+    duel_088D1438(0, 0, 0, 0); settle();
+    check("its effect as an Effect Monster", LP(0), 9000);
+    from_grave(s_card(G_GIANT));
+    check("in the Graveyard it has none", LP(0), 9000);
+    end();
+    begin_shows("the same after a battle", 0);
+    on_field(0, 0, s_card(G_GIANT)); on_field(1, 1, s_card(G_DARK));
+    battle(0, 0, 1);
+    check("nothing as a Normal Monster", LP(0) == 8000 && monsters(0) == 0, 1);
+    on_field(0, 0, s_card(G_GIANT)); on_field(1, 1, s_card(G_DARK));
+    choice = 0;
+    play(0, s_card(G_WAKES));
+    battle(0, 0, 1);
+    check("its effect", LP(0) == 9000 && monsters(0) == 0, 1);
+    end();
+    begin_shows("it comes back as a Normal Monster", 0);
+    on_field(0, 0, s_card(G_BLAZE));
+    choice = 0;
+    play(0, s_card(G_WAKES));
+    duel_088D1438(0, 0, 0, 0); settle();
+    duel_0882619C(0, &duel.players[0].grave[where_in_grave(s_card(G_BLAZE))], 1, 0, 0); settle(); duel_0886BCDC(); settle();
+    check("no effect", attack_of(0, where_is(0, s_card(G_BLAZE))), 1000);
+    duel.players[0].flags |= 1u << 17;
+    check("nor by hand", can_ignite(G_BLAZE, where_is(0, s_card(G_BLAZE))), 0);
+    end();
+    begin_shows("face-down it sleeps again", 0);
+    on_field(0, 0, s_card(G_BLAZE));
+    choice = 0;
+    play(0, s_card(G_WAKES));
+    play(0, s_card(G_HIDES));
+    duel.players[0].field[0].faceup = 1; duel_0886BCDC(); settle();
+    check("no effect", attack_of(0, 0), 1000);
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -6733,7 +6824,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == 'm') throws(); else if (((char *)stack[3])[0] == 'n') called(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == 'm') throws(); else if (((char *)stack[3])[0] == 'n') called(); else if (((char *)stack[3])[0] == 'o') geminis(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

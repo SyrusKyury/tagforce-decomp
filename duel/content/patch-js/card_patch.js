@@ -401,7 +401,7 @@
         if (c.id === t.id && t.password) { c.password = t.password; }
         if (c.id === t.id && t.obtain === "found") { c.obtain = t.obtain; }
         if (c.id === t.id && t.distribution) { c.distribution = t.distribution; }
-        if (c.id === t.id && t.type === "monster") { ["toon", "spirit", "union"].forEach(function (a) { if ((t.abilities || []).indexOf(a) >= 0) { c.ability = a; } }); } });
+        if (c.id === t.id && t.type === "monster") { ["toon", "spirit", "union", "gemini"].forEach(function (a) { if ((t.abilities || []).indexOf(a) >= 0) { c.ability = a; } }); } });
     });
     files.forEach(function (f) {                           // original-effect.txt: the number of the game's card whose effect this card uses
       var m = /^(?:(.*)\/)?original-effect\.txt$/.exec(f.path);

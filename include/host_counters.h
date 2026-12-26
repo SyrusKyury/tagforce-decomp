@@ -3,6 +3,7 @@
 /* Counters with a name. A part of include/host_effects.h. Spell Counters and A-Counters are the game's own, with its cards and its pictures; the
    others are only here. A counter lies on a face-up card of the field; when the card leaves, how many it had is remembered until it comes back. */
 #define HOST_COUNTS 160
+#define HOST_A_COUNTERS 40             /* on one card: the game keeps each in an entry of its own, and has 512 for everything */
 #define HOST_A_COUNTER 0x1A90          /* the card of the game its effects have in their entries */
 static struct { unsigned short uid; unsigned char kind, gone; short n; } host_counts[HOST_COUNTS];
 void duel_088CC594(unsigned int p, int z, int n, int id);        /* puts or removes n of them */
@@ -10,6 +11,9 @@ int duel_slot_counter_1a90(unsigned int p, int z);
 
 static void host_uncall(int uid);      /* host_names.h */
 static void host_names_start(void);
+static void host_gemini_leaves(int uid);        /* host_gemini.h */
+static void host_gemini_comes(int uid);
+static void host_gemini_start(void);
 static int host_leaving;               /* this card is on its way out: what it had is asked for */
 static void host_counts_start(void) { duel_bzero(host_counts, sizeof host_counts); }
 
@@ -102,6 +106,9 @@ static int host_counters_put(unsigned int p, int z, int kind, int n)
     }
     had = host_counters_on(p, z, kind);
     n = had + n < 0 ? -had : n;
+    if (kind == HOST_COUNTER_A && n > 0 && had + n > HOST_A_COUNTERS) {
+        n = had < HOST_A_COUNTERS ? HOST_A_COUNTERS - had : 0;
+    }
     if (n == 0) {
         return 0;
     }

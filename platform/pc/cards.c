@@ -195,7 +195,7 @@ static int verb_zones(int verb)
     case HOST_VERB_TO_HAND: return FIELD | GRAVE | DECK | BANISHED;
     case HOST_VERB_TO_DECK: return FIELD | HAND | GRAVE | BANISHED | DECK;
     case HOST_VERB_TRIBUTES: return HAND;
-    case HOST_VERB_TWO_TRIBUTES: case HOST_VERB_NAME: return MONSTER;
+    case HOST_VERB_TWO_TRIBUTES: case HOST_VERB_NAME: case HOST_VERB_WAKE: return MONSTER;
     case HOST_VERB_SUMMON: return HAND | DECK | GRAVE | BANISHED | EXTRA | HOST_ZONE_SPELL_TRAP;
     case HOST_VERB_EQUIP: return MONSTER | HAND | GRAVE | DECK | BANISHED;
     case HOST_VERB_WEAR: return MONSTER;
@@ -341,6 +341,8 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
     case HOST_VERB_NAME:               /* its own, where it says; or that of a monster of the field, given, or of a card chosen before */
         return passive ? when == HOST_WHEN_ALWAYS && pick == HOST_PICK_SELF && s[12] >= 1 && s[12] <= (HOST_NAME_FIELD | HOST_NAME_GRAVEYARD) && s[13] == 0 && rd16(s + 52) != 0
             : s[12] == 0 && s[13] <= 1 && (s[13] ? before : rd16(s + 52) != 0) && (pick == HOST_PICK_SELF || pick > HOST_PICK_RANDOM || s[4] == HOST_ZONE_MONSTER);
+    case HOST_VERB_WAKE:
+        return !passive && (pick != HOST_PICK_SELF || when == HOST_WHEN_MANUAL);
     case HOST_VERB_RITUAL_MATERIAL:
         return when == HOST_WHEN_ALWAYS && pick == HOST_PICK_SELF && (s[12] == HOST_MATERIAL_WHOLE || s[12] == HOST_MATERIAL_GRAVEYARD);
     case HOST_VERB_SUMMON_IF:
@@ -629,7 +631,7 @@ static int summoning_ok(const u8 *r)
     if (r[56] > HOST_CARD_TRAP || r[57] > 6 || ((r[58] & ~HOST_EXCLUSIVE) > (HOST_NO_NORMAL | HOST_RESTRICTED) && r[58] != HOST_IS_TOKEN)
         || (r[58] & HOST_EXCLUSIVE && r[56] != HOST_CARD_FUSION) || r[59] > HOST_WAY_EXTRA || r[60] > HOST_CONSUME_DECK
         || r[61] > MATERIALS_MAX || (r[59] != HOST_WAY_NONE && (r[60] == 0 || (r[61] == 0 && r[62] == 0)))
-        || r[63] > 4 || r[108] > 3 || r[109] > HOST_CLASS_UNION || (r[109] != 0 && r[56] != HOST_CARD_MAIN) || !RULES_FIT(rd32(r + 116))
+        || r[63] > 4 || r[108] > 3 || r[109] > HOST_CLASS_GEMINI || (r[109] != 0 && r[56] != HOST_CARD_MAIN) || !RULES_FIT(rd32(r + 116))
         || (r[56] == HOST_CARD_TRAP && (rd32(r + 116) & ~(1u << HOST_RULE_FROM_HAND | 1u << HOST_RULE_SET_TURN)) != 0)
         || r[62] > HOST_WAY_TOON_WORLD || (r[62] != 0 && r[59] != HOST_WAY_HAND))
         return 0;
@@ -821,7 +823,7 @@ void host_cards_install(CardDb *db)
         p->attribute = r[56] >= HOST_CARD_SPELL ? 10 + r[56] : 2 * r[56] + (rd32(r + 24) != 0 || rd32(r + 28) != 0 || rd32(r + 116) != 0 || (r[56] == HOST_CARD_MAIN && (r[58] != 0 || r[59] != HOST_WAY_NONE)));
         if (r[58] == HOST_IS_TOKEN)             /* the game's own mark: not in the collection, gone when it leaves the field */
             p->attribute = 9;
-        else if (r[109] != HOST_CLASS_NONE)     /* 6 Toon, 7 Spirit, 8 Union */
+        else if (r[109] != HOST_CLASS_NONE && r[109] != HOST_CLASS_GEMINI)     /* 6 Toon, 7 Spirit, 8 Union */
             p->attribute = 5 + r[109];
         p->prop5_hi = r[57];
         p->kind = r[3];

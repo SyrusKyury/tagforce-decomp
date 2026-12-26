@@ -148,7 +148,7 @@ enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, 
        HOST_VERB_RITUAL_MATERIAL /* the card itself, for a Ritual Monster that fits 36: byte 12 HOST_MATERIAL_* */,
        HOST_VERB_WEAR /* the card itself, from wherever it is, becomes an equipment of the monster */,
        HOST_VERB_LAY /* monsters go face-up to the Spell and Trap Zone of the player, as Continuous Spells */, HOST_VERB_NAME /* the card has the name of the one in the filter at 36, or with byte 13 of the one chosen before; of one that holds byte 12: HOST_NAME_* */,
-       HOST_VERB_END = HOST_VERB_NAME };
+       HOST_VERB_WAKE /* a Gemini is an Effect Monster from now on; the card itself: by the Normal Summon of its player */, HOST_VERB_END = HOST_VERB_WAKE };
 enum { HOST_NAME_FIELD = 1, HOST_NAME_GRAVEYARD = 2 };
 /* The card whose name card id in zone z has now, or card i of the Graveyard: itself, or another one. */
 int host_field_name(unsigned int p, int z, int id);
@@ -348,7 +348,8 @@ int host_later_step(int standby);                                /* one thing an
 unsigned int host_banishes(void);                                /* bits of duel_dfc10 */
 
 /* The kinds of monster with rules of their own. The game does a part of them for every card of the kind, the rest is where its own cards are named. */
-enum { HOST_CLASS_NONE, HOST_CLASS_TOON, HOST_CLASS_SPIRIT, HOST_CLASS_UNION };
+enum { HOST_CLASS_NONE, HOST_CLASS_TOON, HOST_CLASS_SPIRIT, HOST_CLASS_UNION, HOST_CLASS_GEMINI };
+int host_gemini_asleep(unsigned int p, int z);
 int host_card_class(int id);
 /* End Phase: the Spirit in the zone goes back to the hand when it was Summoned or flipped in this turn; 1 when it did. */
 int host_spirit_home(unsigned int p, int z);

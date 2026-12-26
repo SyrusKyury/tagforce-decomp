@@ -1651,6 +1651,33 @@ return Effect.game {
 }
 ```
 
+### `Action.wake_gemini`
+
+Gemini monsters become Effect Monsters until they leave the field. The card itself: by the Normal Summon of its player.
+
+```text
+Action.wake_gemini { ... } -> Action
+```
+
+| Field | Type | Default | |
+|---|---|---|---|
+| `cards` | table, or one of the values | **required** | Which monster: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
+| `if_did` | boolean | `false` | Only if the action before this one did something. |
+| `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
+| `results` | integer, 0 to 6 |  | With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always. |
+| `only_if` | table |  | Only if a card is, or is not, something. |
+| `text` | text |  | The question of the game when `choose_one` offers this action. |
+
+- For `cards = "this_card"` the card has the ability `gemini` and this is the only action, with `when = "ignition"`.
+
+```lua
+-- Normal Summon it again: it becomes an Effect Monster.
+return Effect.game {
+    when = "ignition",
+    actions = { Action.wake_gemini { cards = "this_card" } }
+}
+```
+
 ### `Action.equip_itself`
 
 This card, from wherever it is, becomes an Equip Card of a monster.
