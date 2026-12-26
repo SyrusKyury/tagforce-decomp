@@ -378,6 +378,12 @@ const tests = {
     assert.match(why(monster(1, 3, { ...own, consume: "send_to_graveyard" })), /cannot be sent to the Graveyard/);
     assert.deepStrictEqual(GC.effects({ scripts: [["effect-a.lua", lua({ timing: "on_attack", action: "destroy_attacker" })], ["effect-b.lua", lua({ timing: "activate", action: "draw", n: 1 })]] }).problems, []);
   },
+  "the game's substitutes stand only for a material that is named, and only if the card says so"() {
+    const lua = (r) => new TextEncoder().encode(W.build(W.normalizeSummon(r))), materials = [{ named: "me.0" }, { race: "dragon" }, { original: OLD[0] }];
+    const one = (i, r) => card(i, "F" + i, 0, { head: [1, 0, 11, 4, 6, 2, 0, 0], scripts: [["summon-fusion.lua", lua(r)]] });
+    const g = start(GC.build([card(0, "A", 0), one(1, { summon: "fusion", materials, substitutes: true }), one(2, { summon: "fusion", materials })]));
+    assert.deepStrictEqual([1, 2].map((i) => [g.e.host_card_substitutes(FREE[i]), g.e.host_card_limits(FREE[i])]), [[5, 0], [0, 0]]);
+  },
   "only a Fusion Monster can be one that no effect Summons (F457)"() {
     const TOML = (abilities, special) => `id = "me.hero"\nname = "Hero"\ntype = "monster"\nrace = "warrior"\nattribute = "wind"\nlevel = 6\natk = 2100\ndef = 1200\nabilities = ["${abilities}"]\n[summon]\nspecial = "${special}"\n`;
     const made = (...a) => P.open([{ path: "hero/card.toml", bytes: new TextEncoder().encode(TOML(...a)) }]);
@@ -386,7 +392,7 @@ const tests = {
     assert.match(JSON.stringify(made("effect", "exclusive").refused), /only for a Fusion Monster/);
     // the record: byte 56 is the kind (0 main deck, 1 Fusion, 2 Ritual), 58 the limits
     const file = GC.build([card(0, "A", 0)]), taken = (kind, limit) => { const f = file.slice(); f[16 + 56] = kind; f[16 + 58] = limit; return start(f).e.host_card_slot(FREE[0]) === 0; };
-    for (let limit = 0; limit < 32; limit++) assert.deepStrictEqual([0, 1, 2].map((kind) => taken(kind, limit)), [limit <= 4, limit <= 3 || (limit >= 8 && limit <= 11), limit <= 3], "limit " + limit);
+    for (let limit = 0; limit < 32; limit++) assert.deepStrictEqual([0, 1, 2].map((kind) => taken(kind, limit)), [limit <= 4, (limit & 7) <= 3, limit <= 3], "limit " + limit);
   },
   "several values in one filter or material: one is enough, and only a file that has some looks different"() {
     const lua = (r) => new TextEncoder().encode(W.build(r)), n = (i) => FREE[i], version = (f) => new DataView(f.buffer).getUint32(4, true);

@@ -1072,6 +1072,12 @@ const TFEditor = (() => {
     if (recipe.materials && total < TFWriter.MATERIALS_MAX) {
       out.push(make("button", { type: "button", textContent: "Add a material", onclick: () => put({ materials: [...recipe.materials, special ? { zone: "graveyard" } : {}] }) }));
     }
+    if (recipe.summon === "fusion") {
+      const named = (recipe.materials || []).some((m) => m.named || m.original);
+      out.push(tick("One named material can be replaced by a monster like King of the Swamp", "substitutes", Boolean(recipe.substitutes), (substitutes) => put({ substitutes })));
+      out.push(make("p", { className: "help", textContent: recipe.substitutes && !named ? "It has no effect yet: only a material that names one monster can be replaced, not one asked for by Type, Attribute or archetype."
+        : recipe.substitutes ? "At most one of them, and only a material that names one monster." : "Only with the materials above." }));
+    }
     if (recipe.consume) {
       const e = make("select", { onchange: () => put({ consume: e.value }) });
       e.dataset.part = "consume";

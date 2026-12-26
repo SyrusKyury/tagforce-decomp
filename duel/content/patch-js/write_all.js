@@ -112,7 +112,7 @@ const named = "all.c0000", ways = [
   { summon: "special", materials: [{ named, zone: "graveyard" }, { count: 2 }, { original: 4007 }], consume: "shuffle_into_deck" },
   { summon: "special", when: "only_opponent_monsters", materials: [] }, { summon: "special", when: "no_own_monsters", materials: [{ zone: "hand" }] },
   { summon: "special", materials: [{ archetype: "Test Group", zone: "hand" }] }, { summon: "fusion", materials: [{ archetype: "test-group", level_min: 2 }, {}] },
-  { summon: "fusion" }, { summon: "fusion", materials: [{ named }, { count: 4, attribute: "light" }] }];
+  { summon: "fusion" }, { summon: "fusion", materials: [{ named }, { count: 4, attribute: "light" }] }, { summon: "fusion", materials: [{ named }, {}], substitutes: true }];
 for (const way of ways) {
   for (const contact of way.summon === "fusion" ? [null, "banish", "shuffle_into_deck", "send_to_graveyard"] : [null]) {
     const files = [w.normalizeSummon(way), ...(contact ? [w.normalizeSummon({ summon: "contact", consume: contact })] : [])];

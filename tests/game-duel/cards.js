@@ -1008,6 +1008,21 @@ if (process.argv[3] === "v") {                           // what the computer we
   })));
   process.exit(0);
 }
+if (process.argv[3] === "w") {                           // monsters that stand for a Fusion Material: the enum FS_* of duel_test.c
+  const lua = process.env.CARDS_AS_LUA === "1", fused = (materials, substitutes) => ({ head: [1, 0, 6, 4, 8, 3, 0, 0], atk: 2500, list: [{ summon: "fusion", materials, substitutes }] }), two = [{ original: 4700 }, { original: 4701 }];
+  const list = [{ head: [1, 0, 11, 2, 4, 0, 0, 0], atk: 1000, list: [] }, fused(two, true), fused(two), fused([{ race: "beast" }, { race: "fiend" }], true), spell(0, prog("activate", [{ verb: "fusion" }])),
+    spell(0, prog("activate", [{ verb: "fusion", from: ["graveyard"], consume: "banish" }])), fused([{}, ...two], true),
+  ];
+  fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, atk = 0, def = 1000, list: recipes }, slot) => {
+    const kind = { type: ["", "monster", "spell", "trap"][head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]], abilities: [head[5] & 2 ? "fusion" : head[5] & 4 ? "ritual" : "effect"] };
+    const write = (r) => { if (r.rules) { return W.build({ rules: r.rules }); } if (r.summon) { return W.build(W.normalizeSummon(r)); } const p = W.normalizeProgram(kind, r); return lua ? W.build(p).replace(/^.*\n/, "") : W.build(p); };
+    const card = { ...cards[0].card, id: "m." + slot, head, atk: atk === "?" ? -1 : atk, def: def === "?" ? -1 : head[0] === 1 ? def : 0, scripts: recipes.map((r, i) => [(r.summon ? "summon-" : "effect-") + "abcd"[i] + ".lua", new TextEncoder().encode(write(r))]) };
+    const why = [GC.refusal(card, new Set(["u.0"])), ...GC.effects(card).problems].filter(Boolean);
+    if (why.length) { throw new Error(card.id + ": " + why.join()); }
+    return { ...cards[0], slot, card };
+  })));
+  process.exit(0);
+}
 const LATER = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"only":{'));
 const NEW = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"negate_attack"'));
 const LAST = cards.findIndex((c) => c.card.id === "t.low");

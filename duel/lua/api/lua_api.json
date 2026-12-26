@@ -3909,7 +3909,8 @@
    "summary": "The materials of a Fusion Monster.",
    "returns": "Summon",
    "takes": "table",
-   "fields": [{"name": "materials", "type": "list of Material", "text": "1 to 5 cards in all.", "required": true}],
+   "fields": [{"name": "materials", "type": "list of Material", "text": "1 to 5 cards in all.", "required": true},
+    {"name": "substitutes", "type": "boolean", "default": "false", "text": "A monster of the game that can stand for a Fusion Material, as King of the Swamp, can take the place of one material that is named (`named` or `original`). The others have to be the right ones."}],
    "rules": [
     "Needed on every monster with `\"fusion\"` in `abilities`, only there.",
     "The monster is Summoned by a card with `Effect.activate { summon = \"fusion\" }`. The materials go to the Graveyard."
