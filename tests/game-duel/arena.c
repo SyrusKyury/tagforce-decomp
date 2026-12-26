@@ -1,4 +1,4 @@
-/* arena CARDS_FILE CARDS SEED DUELS VOTES [show]: whole duels between two computer players with the same deck of the first CARDS cards of the file, 3 of each up
+/* arena CARDS_FILE CARDS SEED DUELS VOTES [THINK] [show]: whole duels between two computer players with the same deck of the first CARDS cards of the file, 3 of each up
    to 40. VOTES: 1 the first player weighs the effects of the player's cards (include/host_computer.h), 2 the second, 3 both, 0 nobody. Exit 0 when every duel
    came to its end in a sound state. The game's lists of cards for the computer are not here (see build.py): it Summons, attacks and changes positions by the
    game's own code. */
@@ -6,13 +6,32 @@
 #include "card_db.h"
 #include "host_cards.h"
 #include "lab.h"
+#include <string.h>
 
-static int show, uses[2], used[2];
+extern char __bss_start[], engine_end[];
+int host_duel_memory(int i, void **at, unsigned int *size)     /* the engine's data at its own place, and what the C files have */
+{
+    char *own = (char *)((unsigned int)__bss_start & ~0xFFFu);
+
+    *at = i == 0 ? (void *)0x08913000 : own;
+    *size = i == 0 ? 0x8000 : (unsigned int)engine_end - (unsigned int)own;
+    return i < 2;
+}
+void *host_duel_copy(int i, unsigned int size)
+{
+    static struct { char none[0x1000]; } *room[2];
+
+    if (room[i] == 0) { int a[6] = { 0, size, 3, 0x22, -1, 0 }; room[i] = (void *)sys(90, (int)a, 0, 0); }
+    return room[i];
+}
+
+static int tried, show, uses[2], used[2];
 static const char *const names[] = { "turn", "phase", "move", "face", "lp", "use", "attack", "stats", "counters", "end" };
 static int result;
 extern unsigned int duel_turn;
 void lab_event(int kind, int a, int b, int c, int d)
 {
+    if (host_thinking) return;
     if (kind == LAB_END) result = a;
     if (kind == LAB_USE) uses[b & 1]++;
     if (!show) return;
@@ -31,11 +50,12 @@ static void shuffle(unsigned short *a, int n, unsigned int seed)
 void start(int *stack)
 {
     char **arg = (char **)(stack + 1);
-    int cards, duels, first, votes, i, k, n, over, bad = 0, wins[4] = { 0 };
+    int thinks, cards, duels, first, votes, i, k, n, over, bad = 0, wins[4] = { 0 };
 
     cards_path = arg[1];
     cards = number_of(arg[2]); first = number_of(arg[3]); duels = number_of(arg[4]); votes = number_of(arg[5]);
-    show = talk = stack[0] > 6;
+    thinks = stack[0] > 6 ? number_of(arg[6]) : 0;
+    show = talk = stack[0] > 7;
     for (i = first; i < first + duels; i++) {
         LabDeck deck[2] = { { 0 } };
         int type[2] = { 1, 1 };
@@ -52,19 +72,20 @@ void start(int *stack)
         deck[1] = deck[0];
         for (k = 0; k < 2; k++) shuffle(deck[k].main, deck[k].n_main, i * 31 + k);
         for (n = 0; show && n < cards; n++) { say("slot "); number(n); say(" "); number(host_card_number(n)); say("\n"); }
-        host_computer_votes = votes;
+        host_computer_votes = votes; host_computer_thinks = thinks;
         lab_start(deck, i, i & 1, type);
         host_computer_votes = votes;
+        host_computer_thinks = thinks;
         over = result = uses[0] = uses[1] = 0;
         for (n = 0; n < 400000 && !over && !lab_wrong(); n++) {
             over = lab_step();
             if (!over && !lab_wrong() && duel_turn > 200) { over = 2; result = 3; }
         }
         if (!over) { say("BAD duel "); number(i); say(": "); say(lab_wrong() ? lab_wrong() : "it does not end"); say("\n"); bad++; continue; }
-        wins[result & 3]++; used[0] += uses[0]; used[1] += uses[1];
+        wins[result & 3]++; tried += host_think_tries; host_think_tries = 0; used[0] += uses[0]; used[1] += uses[1];
         if (show) { say("duel "); number(i); say(" turn "); number(duel_turn); say(" result "); number(result); say("\n"); }
     }
-    say("first "); number(wins[1]); say(" second "); number(wins[2]); say(" nobody "); number(wins[3]); say(" uses "); number(used[0]); say(" "); number(used[1]); say("\n");
+    say("first "); number(wins[1]); say(" second "); number(wins[2]); say(" nobody "); number(wins[3]); say(" uses "); number(used[0]); say(" "); number(used[1]); say(" trials "); number(tried); say("\n");
     sys(1, bad != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

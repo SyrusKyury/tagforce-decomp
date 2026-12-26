@@ -190,6 +190,8 @@ int host_computer_acts(unsigned int p);
 int host_computer_wants(void *act, void *link);                 /* DuelAct */
 int host_computer_target(void *act);
 int host_computer_agrees(void *act);                            /* 1 yes, 0 no, -1 not one of these cards */
+extern int host_computer_thinks, host_thinking, host_think_tries;  /* include/host_think.h */
+int host_computer_plans(unsigned int p);
 extern int host_computer_votes;                                 /* bit p: the computer as player p weighs what the player's own cards do (host_computer.h) */
 int host_two_tributes(unsigned int p, int id, unsigned int q, int z);
 /* What a monster can be used for (HOST_VERB_USE). use: one HOST_USE_; id: the card it is for, 0 when it is not known yet */

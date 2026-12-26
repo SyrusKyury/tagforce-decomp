@@ -103,6 +103,9 @@ static int host_computer_answers(unsigned int p, DuelAct *b)
     DuelPlayer *pl = &duel.players[p & 1];
     int i;
 
+    if (host_thinking && p != duel.turn_player) {  /* a trial of the other one: he does not know what this one has */
+        return 0;
+    }
     for (i = 0; i < 10 + (int)pl->n_hand; i++) {
         int id = i < 10 ? pl->field[i].card.id : pl->hand[i - 10].id;
         DuelAiCard card = {0};

@@ -1,0 +1,388 @@
+/* The computer player tries its moves before it makes one: the duel is copied, a move is made and the rest of the turn is played by the game's own code,
+   what came of it is judged, and the duel is put back. The best move is made. Works for every card, because the cards' own code runs.
+   Included by host_effects.h.
+
+   What it may not know is not in the trial: the decks are shuffled, the opponent does not answer, and his face-down monsters are common ones. */
+#ifndef HOST_THINK_H
+#define HOST_THINK_H
+
+int host_computer_thinks = 3;                                  /* bit p: the computer as player p */
+int host_thinking;                                             /* a trial is running: nothing is shown, nobody answers for the opponent */
+int host_think_tries, host_think_left;                         /* how many trials were made; how many this turn still has */
+#define HT_TURN 160                                            /* trials in a turn */
+#define HT_STEPS 3000                                          /* a trial that takes longer is given up */
+#define HT_MOVES 40
+
+/* From the host: the memory of the duel, part i; 0 after the last. */
+int host_duel_memory(int i, void **at, unsigned int *size);
+void *host_duel_copy(int i, unsigned int size);                /* room for a copy of part i, outside of that memory */
+
+int duel_req_088D557C(void);
+int duel_0884D72C(void);
+int duel_088042D4(unsigned int p, int h, int a);               /* the game: Summons monster h of the hand; a: Set */
+int duel_088066D0(unsigned int p);                             /* it can still Summon */
+int duel_08827D98(unsigned int p, int uid);
+int duel_can_special_summon(unsigned int p);
+int duel_can_activate(unsigned int p);
+int duel_monster_can_act(unsigned int p, int z);
+extern int duel_ai_main_step, duel_ai_phase;
+extern unsigned int duel_089195C8;                             /* the duel's chance */
+extern void (*duel_host_cb)(void);
+extern int duel_host_args[4], duel_w_08917DC4;
+
+static int ht_eager;                                           /* in this trial whatever can be used is used, once: a monster is Summoned for its effect */
+typedef struct { int kind, z, i, arg; } HtMove;                /* 0 as the game would; 1 Summon hand card i, arg: Set; 2 use card i at z */
+
+static void ht_copy(int back)
+{
+    void *at, *copy;
+    unsigned int size;
+    int i;
+
+    for (i = 0; host_duel_memory(i, &at, &size); i++) {
+        copy = host_duel_copy(i, size);
+        memcpy(back ? at : copy, back ? copy : at, size);
+    }
+}
+
+static void ht_answer(void)                                    /* the game asks its player something in a trial */
+{
+    extern int duel_w_08919624;
+
+    if (duel_host_args[0] == 0x31 || duel_host_args[0] == 0x32) {
+        duel_w_08919624 = 1;
+    }
+}
+
+static unsigned int ht_seed;
+static int ht_roll(int n)
+{
+    ht_seed = ht_seed * 1103515245u + 12345u;
+    return n > 0 ? (int)((ht_seed >> 16) % (unsigned int)n) : 0;
+}
+
+static void ht_forget(unsigned int p)                          /* what player p does not know becomes something else */
+{
+    int q, i, k;
+
+    for (q = 0; q < 2; q++) {
+        DuelPlayer *d = &duel.players[q];
+
+        for (i = (int)d->n_d - 1; i > 0; i--) {
+            DuelCard c = d->zone_d[i];
+
+            k = ht_roll(i + 1);
+            d->zone_d[i] = d->zone_d[k];
+            d->zone_d[k] = c;
+        }
+    }
+    duel_089195C8 = ht_seed;
+    duel_player_type[1 - (p & 1)] = 1;
+}
+
+static int ht_stat(unsigned int p, int z, int def)             /* as the one who thinks knows it */
+{
+    DuelStats st;
+
+    if (!duel.players[p & 1].field[z].faceup) {
+        return def ? 1200 : 1000;
+    }
+    duel_field_stats(p, z, &st);
+    return def ? st.def : st.atk;
+}
+
+/* How good this is for player p at the end of its turn, in points. */
+static int ht_worth(unsigned int p)
+{
+    unsigned int q = 1 - (p & 1), s;
+    int z, i, k, sum = 0, threat[6], n = 0, loss = 0;
+
+    p &= 1;
+    if (duel.players[q].lp <= 0) {
+        return 1000000;
+    }
+    if (duel.players[p].lp <= 0) {
+        return -1000000;
+    }
+    for (s = 0; s < 2; s++) {
+        unsigned int w = s ? q : p;
+        const DuelPlayer *d = &duel.players[w];
+        int v = 0, life = d->lp;
+
+        v += (life < 2000 ? life : 2000) * 6 / 10 + (life > 2000 ? life - 2000 : 0) * 2 / 10;
+        v += 900 * (int)hc_least(d->n_hand, 6);
+        for (z = 5; z < 11; z++) {
+            v += d->field[z].card.id != 0 ? 800 : 0;
+        }
+        for (z = 0; z < 5; z++) {
+            if (d->field[z].card.id != 0) {
+                int a = w == q ? ht_stat(w, z, 0) : 0, f = 0;
+
+                if (w == p) {
+                    DuelStats st;
+                    unsigned int up = d->field[z].faceup;
+
+                    duel.players[p].field[z].faceup = 1;
+                    duel_field_stats(p, z, &st);
+                    duel.players[p].field[z].faceup = up;
+                    a = st.atk;
+                    f = st.def;
+                } else {
+                    f = ht_stat(w, z, 1);
+                }
+                v += 500 + (a > f ? a : (a + f) / 2) * 6 / 10;
+            }
+        }
+        sum += s ? -v : v;
+    }
+    for (z = 0; z < 5; z++) {                      /* what can attack next */
+        if (duel.players[q].field[z].card.id != 0 && duel.players[q].field[z].faceup) {
+            threat[n++] = ht_stat(q, z, 0);
+        }
+    }
+    if (duel.players[q].n_hand > 0 && n < 5) {
+        threat[n++] = 1700;                        /* and one from the hand */
+    }
+    for (i = 0; i < n; i++) {
+        for (k = i + 1; k < n; k++) {
+            if (threat[k] > threat[i]) {
+                int t = threat[i];
+
+                threat[i] = threat[k];
+                threat[k] = t;
+            }
+        }
+    }
+    {
+        int hit[5] = { 0 }, left = 0, best, most, face, life = duel.players[p].lp;
+
+        for (z = 0; z < 5; z++) {
+            left += duel.players[p].field[z].card.id != 0;
+        }
+        for (i = 0; i < n; i++) {
+            best = -1;
+            most = 0;
+            if (left == 0) {
+                loss += threat[i];
+                continue;
+            }
+            for (z = 0; z < 5; z++) {
+                DuelSlot *d = &duel.players[p].field[z];
+                DuelStats st;
+                unsigned int up = d->faceup;
+                int g, wall;
+
+                if (d->card.id == 0 || hit[z]) {
+                    continue;
+                }
+                d->faceup = 1;
+                duel_field_stats(p, z, &st);
+                d->faceup = up;
+                face = d->pos == 0;                /* in attack position */
+                wall = face ? st.atk : st.def;
+                if (threat[i] <= wall) {
+                    continue;
+                }
+                g = 500 + (st.atk > st.def ? st.atk : (st.atk + st.def) / 2) * 6 / 10 + (face ? threat[i] - wall : 0);
+                if (g > most) {
+                    most = g;
+                    best = z;
+                }
+            }
+            if (best >= 0) {
+                DuelStats st;
+
+                hit[best] = 1;
+                left--;
+                duel_field_stats(p, best, &st);
+                sum -= (500 + (st.atk > st.def ? st.atk : (st.atk + st.def) / 2) * 6 / 10) * 7 / 10;
+                if (duel.players[p].field[best].pos == 0) {
+                    loss += threat[i] - st.atk;
+                }
+            }
+        }
+        if (loss >= life) {
+            sum -= 6000;
+        } else {
+            sum -= loss * 4 / 10;
+        }
+    }
+    return sum;
+}
+
+static int ht_moves(unsigned int p, HtMove *m)
+{
+    DuelPlayer *pl = &duel.players[p & 1];
+    int i, k, n = 1;
+
+    m[0].kind = 0;
+    if (duel_088066D0(p) != 0 && !(pl->flags >> 17 & 1)) {
+        for (i = 0; i < (int)pl->n_hand && n < HT_MOVES - 2; i++) {
+            unsigned int can;
+
+            for (k = 0; k < i && pl->hand[k].id != pl->hand[i].id; k++) {
+            }
+            if (k < i || !card_is_monster(pl->hand[i].id)) {      /* another one of the same is the same move */
+                continue;
+            }
+            can = duel_08827D98(p, CARD_UID(pl->hand[i]));
+            if (can & 0x10) {
+                m[n].kind = 1; m[n].i = i; m[n].arg = 0; m[n++].z = 0xB;
+            }
+            if (can & 0x40) {
+                m[n].kind = 1; m[n].i = i; m[n].arg = 1; m[n++].z = 0xB;
+            }
+        }
+    }
+    for (i = 0; i < 11 + (int)pl->n_hand && n < HT_MOVES; i++) {
+        DuelAct t = { 0 };
+
+        t.id = i < 11 ? pl->field[i].card.id : pl->hand[i - 11].id;
+        for (k = 11; k < i && pl->hand[k - 11].id != t.id; k++) {
+        }
+        if (i > 11 && k < i) {
+            continue;
+        }
+        if (t.id == 0 || (host_card_slot(t.id) >= 0 && hc_used_up(t.id)) || (i < 11 && ((pl->field[i].flags >> 5 & 1) || (pl->field[i].flags >> 1 & 1))) || (i >= 11 && duel_0880AFC4(p) == 0)) {
+            continue;
+        }
+        t.player = p;
+        t.zone = i < 11 ? i : 0xB;
+        t.uid = i < 11 ? CARD_UID(pl->field[i].card) : CARD_UID(pl->hand[i - 11]);
+        if ((i < 11 && pl->field[i].faceup != 0 ? duel_0886981C(&t, 0) : duel_08869ACC(&t, 0)) == 0 || duel_ai_0882054C(&t) != 0) {
+            continue;
+        }
+        if (!card_is_monster(t.id) && card_get_type(t.id) == 0x17 && i < 11 && pl->field[i].faceup == 0) {
+            continue;
+        }
+        m[n].kind = 2; m[n].z = t.zone; m[n].arg = 0; m[n++].i = i < 11 ? 0 : i - 11;
+    }
+    return n;
+}
+
+static int ht_make(unsigned int p, const HtMove *m)            /* 0: it is not done after all */
+{
+    if (m->kind == 1) {
+        return duel_088042D4(p, m->i, m->arg) >= 0;
+    }
+    if (m->kind == 2) {
+        DuelPlayer *pl = &duel.players[p & 1];
+
+        if (hc_used.turn == duel.turn && hc_used.n < HC_USES) {
+            hc_used.ids[hc_used.n++] = m->z == 0xB ? pl->hand[m->i].id : pl->field[m->z].card.id;
+        }
+        duel_ai_player = p;
+        duel_08835F34(p, m->z, m->i, 3);
+        duel_w_0891963C = 1;
+    }
+    return 1;
+}
+
+static int ht_try(unsigned int p, const HtMove *m, int eager)             /* the duel as it is now is in the copy */
+{
+    unsigned int t = duel.turn;
+    int k, w;
+
+    host_thinking = 1;
+    ht_eager = eager;
+    duel_host_cb = ht_answer;
+    ht_forget(p);
+    if (!ht_make(p, m)) {
+        w = -2000000;
+    } else {
+        for (k = 0; k < HT_STEPS && duel.turn == t; k++) {
+            if (duel_req_088D557C() == 0 && duel_0884D72C() != 0) {
+                break;
+            }
+        }
+        w = k == HT_STEPS ? -1500000 : ht_worth(p);
+        if (duel_w_08917DC4 != 0) {
+            const int *mine = duel.players[p & 1].unk20, *his = duel.players[1 - (p & 1)].unk20;
+
+            w = mine[3] != 0 && his[3] == 0 ? 1000000 : mine[3] == 0 && his[3] != 0 ? -1000000 : 0;
+        }
+    }
+    ht_copy(1);
+    return w;
+}
+
+static unsigned int ht_look(unsigned int p)                    /* what the last decision was about */
+{
+    unsigned int h = duel.turn * 31 + duel.phase, i, q;
+
+    for (q = 0; q < 2; q++) {
+        const DuelPlayer *d = &duel.players[q];
+
+        h = (h * 16777619u ^ d->n_hand) * 16777619u ^ d->lp ^ d->n_grave << 8;
+        for (i = 0; i < 11; i++) {
+            h = (h ^ d->field[i].card.id ^ d->field[i].faceup << 14 ^ d->field[i].pos << 15) * 16777619u;
+        }
+    }
+    return h;
+}
+
+/* The computer has nothing under way in its Main Phase. 1 when it has made a move of its own; else the game goes on as it would. */
+int host_computer_plans(unsigned int p)
+{
+    static unsigned int turn, seen;
+    HtMove m[HT_MOVES];
+    int i, n, w, best = 0, most = 0, k;
+    unsigned int seed;
+
+    if (host_thinking && ht_eager && duel.turn_player == (p & 1) && (duel.phase == 2 || duel.phase == 4)) {
+        n = ht_moves(p, m);
+        for (i = 1; i < n; i++) {
+            int id = m[i].kind != 2 ? 0 : m[i].z == 0xB ? duel.players[p & 1].hand[m[i].i].id : duel.players[p & 1].field[m[i].z].card.id;
+
+            hc_used_up(0);
+            for (k = 0; id != 0 && k < hc_used.n; k++) {
+                id = hc_used.ids[k] == id ? 0 : id;
+            }
+            if (id != 0) {
+                return ht_make(p, &m[i]);
+            }
+        }
+        return 0;
+    }
+
+    if (host_thinking || duel_player_type[p & 1] != 1 || !(host_computer_thinks >> (p & 1) & 1) || (duel.phase != 2 && duel.phase != 4) || duel.turn_player != (p & 1)) {
+        return 0;
+    }
+    if (turn != duel.turn) {
+        turn = duel.turn;
+        host_think_left = HT_TURN;
+        seen = 0;
+    }
+    if (seen == ht_look(p)) {
+        return 0;
+    }
+    seen = ht_look(p);
+    n = ht_moves(p, m);
+    if (n < 2 || host_think_left < n) {
+        return 0;
+    }
+    hc_used_up(0);
+    seed = duel_089195C8 ^ duel.turn * 2654435761u;
+    ht_copy(0);
+    for (k = 0; k < 2; k++) {
+        for (i = 0; i < n; i++) {
+            if (k == 1 && i == 0) {
+                continue;
+            }
+            ht_seed = seed;
+            w = ht_try(p, &m[i], k);
+            if ((i == 0 && k == 0) || w > most + (best == 0 ? 50 : 0)) {
+                most = w;
+                best = i;
+            }
+        }
+    }
+    host_think_left -= n;
+    host_think_tries += 2 * n - 1;
+    if (best == 0) {
+        return 0;
+    }
+    seen = 0;
+    return ht_make(p, &m[best]);
+}
+#endif

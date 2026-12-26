@@ -6191,6 +6191,7 @@ static const unsigned char *host_held(unsigned int p, int z, int verb, int *at)
         }
         g = host_slot_program(q, i, e, &giver);
         if (g == 0 || (g[0] != HOST_WHEN_ALWAYS && g[0] != HOST_WHEN_EQUIPPED) || k >= g[2]) {
+            *at = n - k + HOST_PROGRAM_STEPS;      /* the next effect */
             continue;
         }
         t = HOST_STEP(g, k);
@@ -7185,5 +7186,6 @@ int host_quiet(int uid) { return host_quiet_uid != 0 && uid != host_quiet_uid; }
 
 
 #include "host_computer.h"
+#include "host_think.h"
 
 #endif
