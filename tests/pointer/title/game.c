@@ -62,3 +62,11 @@ void menu_draw(void **dl, void *w) { (void)dl; (void)w; }
 void *tcfade_draw(void *l) { return l; }
 void title_load_confirm(void) { }
 void title_goto_fade_n(int a, int b, int c, int d) { (void)a; (void)b; (void)c; (void)d; }
+
+/* The recipes of the player (platform/pc/recipes.c, tests/game-recipes): none here. */
+void host_recipes_unlock(void);
+int host_recipe_of(int id);
+int host_recipe_open(int id);
+void host_recipes_unlock(void) {}
+int host_recipe_of(int id) { (void)id; return 0; }
+int host_recipe_open(int id) { (void)id; return 0; }
