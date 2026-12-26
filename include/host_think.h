@@ -9,7 +9,7 @@
 int host_computer_thinks = 3;                                  /* bit p: the computer as player p */
 int host_thinking;                                             /* a trial is running: nothing is shown, nobody answers for the opponent */
 int host_think_tries, host_think_left;                         /* how many trials were made; how many this turn still has */
-int ht_w[10] = { 900, 800, 500, 60, 1700, 70, 40, 20, 5, 0 };      /* a card in the hand, a Spell or Trap, a monster, % of its ATK, an attacker from the hand, % of a monster that can be beaten, % of a loss, % of LP over 2000 */
+int ht_w[10] = { 900, 800, 500, 60, 1700, 70, 40, 20, 5, 60 };      /* a card in the hand, a Spell or Trap, a monster, % of its ATK, an attacker from the hand, % of a monster that can be beaten, % of a loss, % of LP over 2000 */
 #define HT_TURN 160                                            /* trials in a turn */
 #define HT_STEPS 3000                                          /* a trial that takes longer is given up */
 #define HT_MOVES 40
@@ -392,7 +392,9 @@ int host_computer_plans(unsigned int p)
     int i, n, w, best = 0, most = 0, k, eager = 0, plan = 0;
     unsigned int seed;
 
-    ht_plan = 0;
+    if (!host_thinking || ht_asked > 0) {          /* the move is over; a trial goes on until something has been chosen */
+        ht_plan = 0;
+    }
     if (host_thinking && ht_eager && duel.turn_player == (p & 1) && (duel.phase == 2 || duel.phase == 4)) {
         n = ht_moves(p, m);
         for (i = 1; i < n; i++) {
