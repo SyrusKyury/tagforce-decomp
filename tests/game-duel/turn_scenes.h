@@ -60,4 +60,35 @@ static void scenes(void)
     begin("he has only the weak one that grows", 1);
     hold(T_WEAK); put(1, 1, T_LILY, 0, 1);
     turn(); check("not in attack position", attacks_with(T_WEAK), 0);
+    /* from duels that a person has played against it, 27 December */
+    begin("a monster that does something when it is flipped, and he has nothing", 1);
+    hold(T_JAR);
+    turn(); check("Set", is_set(T_JAR), 1);
+    begin("one that takes everything with it", 1);
+    hold(T_BOOM);
+    turn(); check("Set", is_set(T_BOOM), 1);
+    begin("two halves and two Fusion Spells", 1);
+    hold(T_HERO_A); hold(T_HERO_B); hold(T_FUSE); hold(T_FUSE);
+    turn(); check("the second Spell only waits for the first", there(0, T_FUSED_AB) != 0, 1);
+    begin("his monster gives him something when it is destroyed", 1);
+    put(0, 0, T_GOOD, 0, 1); put(1, 0, T_GIFT, 0, 1);
+    turn(); check("it is left alone", there(1, T_GIFT) != 0, 1); check("before a stronger one", attacks_with(T_GOOD), 1);
+    begin("the same, and he has another one", 1);
+    put(0, 0, T_GOOD, 0, 1); put(1, 0, T_GIFT, 0, 1); put(1, 1, T_ROID, 0, 1);
+    turn(); check("it is left alone", there(1, T_GIFT) != 0, 1); check("the other one is attacked", there(1, T_ROID), 0);
+    begin("1200 damage are worth it", 1);
+    put(0, 0, T_FOE, 0, 1); put(1, 0, T_GIFT, 0, 1);
+    turn(); check("destroyed", there(1, T_GIFT), 0);
+    begin("and so is the duel", 1);
+    put(0, 0, T_GOOD, 0, 1); put(1, 0, T_GIFT, 0, 1); duel.players[1].lp = 400;
+    turn(); check("the duel is over", duel.players[1].lp, 0);
+    begin("a Trap for all monsters, and he Summons one", 1);
+    put(0, 0, T_BOOM, 1, 0); put(0, 5, T_MASS, 0, 0); duel.players[1].n_hand = 0; duel.players[1].hand[duel.players[1].n_hand++] = take(1, T_GIFT);
+    turn(); his_turn(); check("it waits", in_grave(T_MASS), 0);
+    begin("the same Trap, he has two and Summons one", 1);
+    put(0, 5, T_MASS, 0, 0); put(1, 0, T_GOOD, 0, 1); put(1, 1, T_ROID, 0, 1); duel.players[1].hand[0] = take(1, T_WEAK);
+    turn(); his_turn(); check("used", in_grave(T_MASS), 1);
+    begin("one is enough when it is life or death", 1);
+    put(0, 5, T_MASS, 0, 0); duel.players[1].n_hand = 0; duel.players[1].hand[duel.players[1].n_hand++] = take(1, T_GOOD); duel.players[0].lp = 1500;
+    turn(); his_turn(); check("used", in_grave(T_MASS), 1);
 }

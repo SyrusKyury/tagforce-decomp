@@ -194,7 +194,7 @@ int host_plan_card(unsigned int p, int id)
 static int hp_swamp(const DuelAct *a)
 {
     DuelPlayer *d = &duel.players[a->player & 1];
-    int i, n = d->n_hand, best;
+    int i, n = d->n_hand, best, k = 0;
     DuelCard gone;
 
     if (hp_spell(a->player)) {
@@ -211,7 +211,16 @@ static int hp_swamp(const DuelAct *a)
     best = hp_best(a->player);
     d->n_hand++;
     d->hand[i] = gone;
-    return best == 0;
+    if (best != 0) {
+        return 0;
+    }
+    for (i = 0; i < (int)d->n_d; i++) {            /* nothing to fuse yet, but there are more ways to it with the Spell in the hand: other ones like it, and searches */
+        k += d->zone_d[i].id == a->id || hp_searches(d->zone_d[i].id);
+    }
+    for (i = 0; i < n; i++) {
+        k += CARD_UID(d->hand[i]) != a->uid && (d->hand[i].id == a->id || hp_searches(d->hand[i].id));
+    }
+    return k < 3;
 }
 
 /* The computer leaves card a alone for now. */

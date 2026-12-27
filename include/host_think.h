@@ -8,6 +8,7 @@
 #include "host_observer.h"
 
 int host_computer_thinks = 3;                                  /* bit p: the computer as player p */
+int host_think_guesses = 15;                                   /* bit p: in the trials the opponent has monsters in his hand; bit p + 2: the game says which ones are Set. A test turns it off */
 int host_think_dry;                                            /* for a test: it tries, and then does nothing of it */
 int host_thinking;                                             /* a trial is running: nothing is shown, nobody answers for the opponent */
 int host_think_tries, host_think_left;                         /* how many trials were made; how many this turn still has */
@@ -17,6 +18,7 @@ int ht_w[11] = { 900, 800, 500, 60, 1700, 70, 40, 20, 3, 60, 200 };      /* a ca
 #define HT_TURN 160                                            /* trials in a turn */
 #define HT_STEPS 3000                                          /* a trial that takes longer is given up */
 #define HT_MOVES 40
+#define HT_LUCK 4                                              /* orders of the cards that are tried when everything loses */
 #define HT_NOT_TRIED (-3000000)                                /* there was no time for it */
 
 /* From the host: the memory of the duel, part i; 0 after the last. */
@@ -31,6 +33,7 @@ int duel_088066D0(unsigned int p);                             /* it can still S
 int duel_08827D98(unsigned int p, int uid);
 int duel_can_special_summon(unsigned int p);
 int duel_can_activate(unsigned int p);
+int duel_08805DA4(unsigned int p, int id, int set, int tribute);      /* the game: 0 this monster is Summoned in attack position for what it does, 1 it is Set, -1 its ATK and DEF decide */
 int duel_monster_can_act(unsigned int p, int z);
 extern int duel_ai_main_step, duel_ai_phase;
 extern unsigned int duel_089195C8;                             /* the duel's chance */
@@ -132,6 +135,8 @@ static int ht_roll(int n)
     return n > 0 ? (int)((ht_seed >> 16) % (unsigned int)n) : 0;
 }
 
+static int ht_game_sets(unsigned int p) { return host_think_guesses >> ((p & 1) + 2) & 1; }
+static int ht_guesses(unsigned int p) { return (host_think_guesses >> (p & 1) & 1) && host_common_attacker() != 0; }
 static void ht_forget(unsigned int p)                          /* what player p does not know becomes something else */
 {
     int q, i, k;
@@ -153,6 +158,11 @@ static void ht_forget(unsigned int p)                          /* what player p 
         if (s->card.id != 0 && s->faceup == 0 && !(s->flags >> 7 & 1) && host_common_monster() != 0) {     /* bit 7: it has been seen */
             duel.list[CARD_UID(s->card)].id = s->card.id = host_common_monster();
         }
+    }
+    for (i = 0; i < (int)duel.players[1 - (p & 1)].n_hand && ht_guesses(p); i++) {      /* his hand: monsters one usually has. He plays one a turn */
+        DuelCard *c = &duel.players[1 - (p & 1)].hand[i];
+
+        duel.list[CARD_UID(*c)].id = c->id = host_common_attacker();
     }
     duel_089195C8 = ht_seed;
     duel_player_type[1 - (p & 1)] = 1;
@@ -211,6 +221,10 @@ static int ht_worth(unsigned int p, int after, int held)       /* after: he has 
                 v += ht_w[2] + (a > f ? a : (a + f) / 2) * ht_w[3] / 100 + (w == q && host_battle_beats(p, z) < 0 ? 800 : 0);
             }
         }
+        for (i = k = 0; !s && i < (int)d->n_hand; i++) {       /* a second Fusion Spell waits for the first one: it is not a whole card */
+            k += hp_fuses(d->hand[i].id);
+        }
+        v -= k > 1 && ht_game_sets(p) ? (k - 1) * 700 : 0;
         if (!s && hp_on(p) && d->n_18 != 0 && d->n_hand > 0) {     /* the parts of a Fusion Monster are worth more together */
             v += hp_best(p) != 0 ? hp_spell(p) ? 250 : 80 : 0;
         }
@@ -296,8 +310,8 @@ static int ht_moves(unsigned int p, HtMove *m)
     DuelPlayer *pl = &duel.players[p & 1];
     int i, k, n = 1;
 
-    m[0].kind = 0;
-    if (hp_on(p) && hp_spell(p) && hp_best(p)) {
+    memset(m, 0, 2 * sizeof *m);
+    if (hp_on(p) && hp_spell(p) && hp_best(p) && (!ht_game_sets(p) || hp_spell(p) == 1 || hc_strongest(p, 1 - (p & 1)) >= hp_best(p))) {      /* with a second Fusion Spell there is nothing to wait for, as the game thinks */
         m[n++].kind = 3;
     }
     if (duel_088066D0(p) != 0 && !(pl->flags >> 17 & 1)) {
@@ -310,7 +324,9 @@ static int ht_moves(unsigned int p, HtMove *m)
                 continue;
             }
             can = duel_08827D98(p, CARD_UID(pl->hand[i]));
-            if (can & 0x10) {
+            /* the game knows monsters that have to be Set. Where it only compares ATK and DEF it is too careful: both positions are tried */
+            k = ht_game_sets(p) && (can & 0x40) && duel_08805DA4(p, pl->hand[i].id, 0, 0) == 1 && !host_battle_wins_with(p, pl->hand[i].id);
+            if ((can & 0x10) && !k) {
                 m[n].kind = 1; m[n].i = i; m[n].arg = 0; m[n++].z = 0xB;
             }
             if (can & 0x40) {
@@ -390,10 +406,10 @@ static int ht_try(unsigned int p, const HtMove *m, int eager, int plan)         
         w = k == HT_STEPS ? -1500000 : ht_worth(p, 0, 0);
         if (ht_w[9] != 0 && k < HT_STEPS && duel_w_08917DC4 == 0) {            /* what he does with what can be seen of him, and the card he draws */
             DuelPlayer *his = &duel.players[1 - (p & 1)];
-            int held = his->n_hand, set = 0, z;
+            int held = ht_guesses(p) ? 0 : his->n_hand, set = 0, z;
 
             t = duel.turn;
-            his->n_hand = 0;
+            his->n_hand = held != 0 ? 0 : his->n_hand;
             for (z = 5; z < 11; z++) {                 /* nor does his turn know them */
                 if (his->field[z].card.id != 0 && his->field[z].faceup == 0) {
                     his->field[z].card.id = 0;
@@ -434,10 +450,136 @@ static unsigned int ht_look(unsigned int p)                    /* what the last 
     return h;
 }
 
+/* ---- a card that answers in the turn of the opponent, a Trap: the rest of his turn is played with it and without it */
+int host_computer_answers_well = 3;                            /* bit p: the computer as player p */
+static struct { unsigned int seen; int refused; } ht_reply;
+static int ht_holds;                                           /* in this trial the card with that uid is not used */
+
+/* The cards of p; what has cost more than one card, a Tribute or a Fusion Summon, counts twice. A Token is none. */
+static int ht_cards(unsigned int p)
+{
+    const DuelPlayer *d = &duel.players[p & 1];
+    int z, n = d->n_hand;
+
+    for (z = 0; z < 11; z++) {
+        int id = d->field[z].card.id;
+
+        n += id != 0 && !host_is_token(id) ? 1 + (z < 5 && d->field[z].faceup != 0 && (card_get_level(id) > 4 || (card_get_attribute(id) & ~1) == 2)) : 0;
+    }
+    return n;
+}
+
+/* Card id can take more than one card at once: it is worth waiting for. */
+static int ht_hits_many(int id)
+{
+    int i, k;
+
+    switch (id) {
+    case 0x13FA: case 0x10F6: case 0x10F7: case 0x131B: case 0x1317: case 0x16E2:      /* Torrential Tribute, Dark Hole, Raigeki, Heavy Storm, Mirror Force, Dark Mirror Force */
+        return 1;
+    }
+    for (i = 0; i < HOST_EFFECTS && host_card_slot(id) >= 0; i++) {
+        const unsigned char *g = host_card_program_at(id, i);
+
+        for (k = 0; g != 0 && k < g[2]; k++) {
+            const unsigned char *s = HOST_STEP(g, k);
+
+            if (s[2] == HOST_PICK_ALL && (s[4] & HOST_ZONE_MONSTER) && (s[0] == HOST_VERB_DESTROY || s[0] == HOST_VERB_BANISH || s[0] == HOST_VERB_SEND || s[0] == HOST_VERB_TO_HAND || s[0] == HOST_VERB_TO_DECK)) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+typedef struct { int worth, cards, lp; } HtEnd;
+static int ht_rest(unsigned int p, int holds, unsigned int seed, HtEnd *e)      /* the rest of his turn; 0: it does not come to an end */
+{
+    static const signed char at[] = { 0, 0, 1, 3, 7, 9 };
+    unsigned int t = duel.turn;
+    int k;
+
+    host_thinking = 1;
+    ht_for = (int)(p & 1) + 1;
+    ht_eager = ht_plan = ht_asked = 0;
+    ht_holds = holds;
+    ht_seed = seed;
+    duel_host_cb = ht_answer;
+    if (duel_player_type[1 - (p & 1)] != 1) {      /* the person's turn goes on as one of the computer, from this phase */
+        duel_ai_phase = duel.phase < 6 ? at[duel.phase] : 9;
+        duel_ai_main_step = duel.phase == 3 ? 2 : 0;
+    }
+    ht_forget(p);
+    for (k = 0; k < HT_STEPS && duel.turn == t; k++) {
+        if (duel_req_088D557C() == 0 && duel_0884D72C() != 0) {
+            break;
+        }
+    }
+    if (duel_w_08917DC4 != 0) {
+        const int *mine = duel.players[p & 1].unk20, *his = duel.players[1 - (p & 1)].unk20;
+
+        e->worth = mine[3] != 0 && his[3] == 0 ? 1000000 : mine[3] == 0 && his[3] != 0 ? -1000000 : 0;
+    } else {
+        e->worth = ht_worth(p, 1, 0);
+    }
+    e->cards = ht_cards(p) - ht_cards(1 - p);
+    e->lp = duel.players[p & 1].lp;
+    ht_holds = 0;
+    ht_copy(1);
+    return k < HT_STEPS;
+}
+
+/* The computer is about to answer with card a: 1 when it keeps it. It answers when it wins cards with it, when it would lose the duel or most of its life points without
+   it, and when an attack costs it as much. One that takes several cards at once waits until it wins at least one. */
+int host_answer_refused(void *act)
+{
+    const DuelAct *a = act;
+    unsigned int p = a->player & 1, look, seed;
+    int i, n = 0, gain = 0, better = 0, need, uid = a->uid;
+    HtEnd with, without;
+
+    if (host_thinking) {
+        return ht_holds != 0 && ht_holds == uid;
+    }
+    if (duel.turn_player == p || duel_w_089195EC != 0 || duel_player_type[p] != 1 || !(host_computer_answers_well >> p & 1) || !(host_computer_thinks >> p & 1) || a->zone == 0xB || card_is_monster(a->id) || !ht_can()) {
+        return 0;
+    }
+    look = ((ht_look(p) * 16777619u ^ uid) * 16777619u ^ duel_chain.len ^ duel_special.uid << 4) | 1;
+    if (ht_reply.seen == look) {
+        return ht_reply.refused;
+    }
+    seed = duel_089195C8 ^ duel.turn * 2654435761u;
+    ht_copy(0);
+    for (i = 0; i < 3; i++) {                      /* three orders of the cards that come */
+        if (!ht_rest(p, 0, seed + i * 7919u, &with) || !ht_rest(p, uid, seed + i * 7919u, &without)) {
+            continue;
+        }
+        n++;
+        gain += with.cards - without.cards;
+        better += with.worth - without.worth;
+        if (without.worth <= -900000 || (without.lp < 2000 && with.lp - without.lp >= 1000)) {
+            better += 1000000;                     /* life or death */
+            gain += 100;
+        }
+    }
+    need = ht_hits_many(a->id) && duel.phase != 3 ? n : 0;
+    ht_reply.seen = look;
+    ht_reply.refused = n != 0 && (gain < need || better < -300 * n);
+    return ht_reply.refused;
+}
+
+static int ht_turn;                                            /* + 1 */
+static unsigned int ht_seen;
+void host_think_starts(void)                                   /* a new duel */
+{
+    ht_turn = 0;
+    ht_seen = 0;
+    ht_reply.seen = 0;
+}
+
 /* The computer has nothing under way in its Main Phase. 1 when it has made a move of its own; else the game goes on as it would. */
 int host_computer_plans(unsigned int p)
 {
-    static unsigned int turn, seen;
     HtMove m[HT_MOVES];
     int worth[HT_MOVES];               /* the better of the two trials of each, for host_observer */
     int i, n, w, best = 0, most = 0, k, first = 0, first_worth = 0, own = 0, own_worth = 0, own_eager = 0, plan = 0;
@@ -465,15 +607,15 @@ int host_computer_plans(unsigned int p)
     if (host_thinking || duel_w_089195EC != 0 || duel_player_type[p & 1] != 1 || !(host_computer_thinks >> (p & 1) & 1) || (duel.phase != 2 && duel.phase != 4) || duel.turn_player != (p & 1)) {
         return 0;
     }
-    if (turn != duel.turn) {
-        turn = duel.turn;
+    if (ht_turn != (int)duel.turn + 1) {
+        ht_turn = duel.turn + 1;
         host_think_left = HT_TURN;
-        seen = 0;
+        ht_seen = 0;
     }
-    if (seen == ht_look(p)) {
+    if (ht_seen == ht_look(p)) {
         return 0;
     }
-    seen = ht_look(p);
+    ht_seen = ht_look(p);
     host_hold = 0;
     n = ht_moves(p, m);
     if (n < 2 || host_think_left < n) {
@@ -489,13 +631,20 @@ int host_computer_plans(unsigned int p)
     t0 = host_duel_clock();
     seed = duel_089195C8 ^ duel.turn * 2654435761u;
     ht_copy(0);
-    for (k = 0; k < 2; k++) {
+    for (k = 0; k < 2 * HT_LUCK; k++) {
+        if (k >= 2 && k % 2 == 0) {                /* every move loses: what if the cards come in another order? */
+            if (most > -900000) {
+                break;
+            }
+            seed = seed * 69069u + 1;
+            best = first = own = 0;
+        }
         for (i = 0; i < n; i++) {
-            if ((k == 1 && i == 0) || host_duel_clock() - t0 > HT_TIME) {
+            if ((k % 2 == 1 && i == 0) || host_duel_clock() - t0 > HT_TIME) {
                 continue;
             }
             ht_seed = seed;
-            w = ht_try(p, &m[i], k, 0);
+            w = ht_try(p, &m[i], k % 2, 0);
             w += m[i].kind == 3 && w > -1000000 ? ht_w[10] : 0;
             if (hp_on(p) && m[i].kind == 2 && w > -1000000 && (first == 0 || w > first_worth) && hp_searches(m[i].z == 0xB ? duel.players[p & 1].hand[m[i].i].id : duel.players[p & 1].field[m[i].z].card.id)) {
                 first = i;
@@ -507,9 +656,9 @@ int host_computer_plans(unsigned int p)
             if (i != 0 && (own == 0 || w > own_worth)) {
                 own_worth = w;
                 own = i;
-                own_eager = k;
+                own_eager = k % 2;
             }
-            if ((i == 0 && k == 0) || w > most + (best == 0 ? 50 : 0)) {
+            if ((i == 0 && k % 2 == 0) || w > most + (best == 0 ? 50 : 0)) {
                 most = w;
                 best = i;
             }
@@ -524,7 +673,7 @@ int host_computer_plans(unsigned int p)
             plan = k;
         }
     }
-    if (first != 0 && best != first && most < 900000 && first_worth > most - 500) {      /* a card from the deck first: then it knows more */
+    if (first != 0 && best != first && most < 900000 && first_worth > most - 2000) {      /* a card from the deck first: then it knows more, and what was better before it can still be done */
         best = first;
         plan = 0;
     }
@@ -544,7 +693,7 @@ int host_computer_plans(unsigned int p)
         host_hold = duel.turn + 1;
         return 0;
     }
-    seen = 0;
+    ht_seen = 0;
     ht_plan = plan;
     ht_asked = 0;
     return ht_make(p, &m[best]);

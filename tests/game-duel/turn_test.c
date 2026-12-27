@@ -4,6 +4,7 @@
 #include "host_cards.h"
 #include "duel.h"
 #include "lab.h"
+#include "host_observer.h"
 #include <string.h>
 
 extern char __bss_start[], engine_end[];
@@ -26,8 +27,8 @@ void *host_duel_copy(int i, unsigned int size)
 }
 
 /* turn_cards.js */
-enum { T_WEAK, T_WALL, T_ZERO, T_FOE, T_LILY, T_FUSE, T_SEARCH, T_SWAMP, T_ROID, T_HERO_A, T_HERO_B, T_HERO_C, T_FUSED_AB, T_FUSED_CD, T_FUSED_ROID, T_HERO_D, T_GOOD, T_DRAW, T_GROWS };
-#define N_CARDS 19
+enum { T_WEAK, T_WALL, T_ZERO, T_FOE, T_LILY, T_FUSE, T_SEARCH, T_SWAMP, T_ROID, T_HERO_A, T_HERO_B, T_HERO_C, T_FUSED_AB, T_FUSED_CD, T_FUSED_ROID, T_HERO_D, T_GOOD, T_DRAW, T_GROWS, T_GIFT, T_JAR, T_MASS, T_BOOM };
+#define N_CARDS 23
 static int show, bad, first_used, summons, order[64], n_order;
 static const char *const names[] = { "turn", "phase", "move", "face", "lp", "use", "attack", "stats", "counters", "end" };
 static int slot_of(int id) { int k; for (k = 0; k < N_CARDS; k++) if (host_card_number(k) == id) return k; return -1; }
@@ -37,6 +38,12 @@ void lab_event(int kind, int a, int b, int c, int d)
     if (kind == LAB_USE && n_order < 64) order[n_order++] = slot_of(a);
     if (!show) return;
     say("    "); say(names[kind]); say(" "); number(a); say(" "); number(b); say(" "); number(c); say(" "); number(d); say("\n");
+}
+
+static void weighed(int what, int a, int b, int c, int d)       /* shown with the moves: what the computer thought of them */
+{
+    if (what != HOST_WATCH_CHOICE || host_thinking) return;
+    say(a & HOST_WATCH_CHOSEN ? "    > " : "      "); number(b); say(" card "); number(c ? slot_of(c) : -1); say(": "); number(d); say("\n");
 }
 
 static DuelCard take(int p, int k)                             /* a card k of p from the deck, or the extra deck */
@@ -100,6 +107,8 @@ static void begin(const char *name, unsigned int seed)         /* the computer's
     n_order = 0;
 }
 static void turn(void) { int n; for (n = 0; n < 400000 && duel_turn == 2 && !lab_wrong(); n++) if (lab_step()) break; if (lab_wrong()) { say("FAIL "); say(lab_wrong()); say("\n"); bad++; } }
+static void his_turn(void) { int n; for (n = 0; n < 400000 && duel_turn <= 3 && !lab_wrong(); n++) if (lab_step()) break; if (lab_wrong()) { say("FAIL "); say(lab_wrong()); say("\n"); bad++; } }
+static int is_set(int k) { int z; for (z = 0; z < 11; z++) if (duel.players[0].field[z].card.id == host_card_number(k)) return !duel.players[0].field[z].faceup; return 0; }
 static int there(int p, int k) { int z; for (z = 0; z < 5; z++) if (duel.players[p].field[z].card.id == host_card_number(k)) return z + 1; return 0; }
 static int attacks_with(int k) { int z = there(0, k); return z && duel.players[0].field[z - 1].faceup && duel.players[0].field[z - 1].pos == 0; }
 static int in_hand(int k) { int i, n = 0; for (i = 0; i < (int)duel.players[0].n_hand; i++) n += duel.players[0].hand[i].id == host_card_number(k); return n; }
@@ -121,6 +130,7 @@ void start(int *stack)
 
     cards_path = arg[1];
     show = stack[0] > 2;
+    if (show) host_observer = weighed;
     scenes();
     say(bad ? "failed\n" : "passed\n");
     sys(1, bad != 0, 0, 0);

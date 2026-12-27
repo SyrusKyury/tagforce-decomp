@@ -270,7 +270,11 @@ The game compares ATK and DEF for one attack at a time. `include/host_battle.h` 
   of something, not to lose.
 - Cards that search (E - Emergency Call, Reinforcement of the Army, your own Spells) are used before anything else is decided. They bring the card that completes a Fusion Monster,
   or the one that is nearest to it with what is still in the deck.
-- King of the Swamp gives itself up only when there is no Polymerization yet and what is left can be fused. Wroughtweiler brings back a monster for the hand.
+- King of the Swamp gives itself up only when there is no Polymerization yet and what is left can be fused, or the deck still has several ways to it. With a second Fusion Spell in the hand it does
+  not wait: the game's own computer decides.
+- A monster that gives its player something when it is destroyed (Giant Rat, Sangan, your own cards) is attacked only for 1000 damage or more, or to win; another one is attacked instead.
+- Before it answers with a Trap it plays the rest of the turn with it and without it. One that takes several monsters has to win at least one card, unless it would lose the duel.
+- Monsters that do something when they are flipped are Set. That, and which monsters come for their effect, is what the game itself knows about its cards. Wroughtweiler brings back a monster for the hand.
 
 `tests/game-duel/turn_test.c` plays one turn from positions like these; add one when the computer has played badly. *Tools > Save duel log* on the page of the game gives the last duel in words, with both hands and what the computer thought of each move (`platform/pc/duel_log.c`): the way to find such a position. *Tools > Show the opponents' hands* shows
 what it had to choose from.

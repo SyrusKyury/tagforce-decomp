@@ -144,7 +144,7 @@ void dd_hand_layout0(int force, int instant)
 }
 
 #ifndef __MWERKS__
-extern volatile int host_hands_shown;
+#include "host_observer.h"
 int dv_zone_faceup(int player, int zone, int index);
 static int hands_shown;                /* as the cards lie now */
 #endif
@@ -201,8 +201,8 @@ void dd_hand_layout1(int force, int instant)
 #ifndef __MWERKS__
         if (o->a5 || o->a6 || o->a7 || o->b0)
             busy = 1;
-        else if (host_hands_shown != hands_shown)
-            o->b3 = dv_zone_faceup(1, 11, i) != 0;     /* switched during the duel: the cards turn over */
+        else if (host_hands_shown || hands_shown)      /* every card that has arrived turns over, also one that is drawn later; and back when it is switched off */
+            o->b3 = dv_zone_faceup(1, 11, i) != 0;
 #endif
         if (o->a5) {
             pos = base;

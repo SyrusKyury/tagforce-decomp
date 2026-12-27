@@ -48,6 +48,14 @@ if (process.argv[3] === "fusion") {                     // a deck of halves of F
     fuse(), fuse(), spell(0, prog("activate", [{ verb: "to_hand", side: "self", from: ["deck"], filter: { race: "warrior" } }])), spell(0, prog("activate", [{ verb: "destroy", ...theirs() }])),
     trap(0, prog("on_attack", [{ verb: "destroy", pick: "culprit" }])), fused(2100, 1200, 0, 1), fused(2000, 2500, 2, 3), fused(2400, 1500, 0, 3), fused(2200, 1800, 1, 2));
 }
+if (process.argv[3] === "gifts") {                      // monsters that give something when they are gone, cards that take several at once, monsters that have to be Set
+  list.splice(0, list.length,
+    monster(4, 1400, 1400, prog("destroyed_battle", [{ verb: "summon", side: "self", from: ["deck"], count: 1, filter: { atk_max: 1500 } }])), monster(4, 1100, 1400, prog("sent_to_graveyard", [{ verb: "draw", side: "self", n: 1 }])),
+    monster(3, 1000, 600, prog("destroyed_battle", [{ verb: "draw", side: "self", n: 1 }])), monster(4, 1900, 1200), monster(4, 1800, 1000), monster(4, 1700, 1300), monster(4, 1500, 1600), monster(4, 1600, 900), monster(6, 2400, 1000),
+    monster(2, 700, 600, prog("flipped", [{ verb: "draw", side: "self", n: 2 }])), monster(4, 900, 900, prog("flipped", [{ verb: "destroy", side: "both", from: ["monster"], pick: "all" }])),
+    trap(0, prog("on_summon", [{ verb: "destroy", side: "both", from: ["monster"], pick: "all" }])), trap(0, prog("on_attack", [{ verb: "destroy", pick: "culprit" }])), spell(0, prog("activate", [{ verb: "destroy", ...theirs() }])),
+  );
+}
 if (process.argv[3] === "turn") {                       // the positions of turn_test.c: its enum T_*
   const race = (r, m) => { m.head[2] = r; return m; }, hero = (atk, def, attribute) => { const m = race(15, monster(4, atk, def)); m.head[3] = attribute; return m; };
   const fused = (atk, def, ...materials) => ({ head: [1, 0, 3, 4, 6, 3, 0, 0], atk, def, list: [{ summon: "fusion", materials }] });
@@ -60,6 +68,8 @@ if (process.argv[3] === "turn") {                       // the positions of turn
     hero(1600, 1400, 1), hero(1200, 800, 2), hero(1000, 1500, 3), fused(2100, 1200, named(9), named(10)), fused(2000, 2500, named(11), named(15)), fused(2200, 1500, named(8), named(7)),
     hero(800, 2000, 4), monster(4, 1800, 1000), spell(0, prog("activate", [{ verb: "draw", side: "self", n: 1 }])),
     monster(4, -1, 0, prog("always", [{ verb: "atk", pick: "self", n: 300, per: { side: "self", from: ["graveyard"], filter: { race: "dragon" } } }])),
+    monster(4, 1400, 1400, prog("destroyed_battle", [{ verb: "draw", side: "self", n: 1 }])), monster(2, 700, 600, prog("flipped", [{ verb: "draw", side: "self", n: 3 }])),
+    trap(0, prog("on_summon", [{ verb: "destroy", side: "both", from: ["monster"], pick: "all" }])), monster(4, 900, 900, prog("flipped", [{ verb: "destroy", side: "both", from: ["monster"], pick: "all" }])),
   );
 }
 const cards = list.map(({ head, atk = 0, def = 0, list: recipes }, slot) => {
