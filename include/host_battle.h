@@ -486,7 +486,7 @@ int host_battle_exposed(unsigned int p, int id)
             effect |= g != 0 && (g[0] == HOST_WHEN_SUMMON || g[0] == HOST_WHEN_NORMAL_SUMMON || (g[0] == HOST_WHEN_MANUAL && atk > 0));
         }
     } else {
-        effect = host_think_guesses >> p & 1 ? duel_08805DA4(p, id, 0, 0) == 0 : card_get_attribute(id) != 0;      /* the game's own list of those that come for what they do */
+        effect = host_think_guesses >> (p + 2) & 1 ? duel_08805DA4(p, id, 0, 0) == 0 : card_get_attribute(id) != 0;      /* the game's own list of those that come for what they do */
     }
     return !effect && gap >= (lp <= 2000 ? 300 : 600);
 }

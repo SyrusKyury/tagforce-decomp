@@ -8,7 +8,7 @@
 #include "host_observer.h"
 
 int host_computer_thinks = 3;                                  /* bit p: the computer as player p */
-int host_think_guesses = 3;                                    /* bit p: in the trials the opponent has monsters in his hand, and the game says which ones are Set; a test turns it off */
+int host_think_guesses = 15;                                   /* bit p: in the trials the opponent has monsters in his hand; bit p + 2: the game says which ones are Set. A test turns it off */
 int host_think_dry;                                            /* for a test: it tries, and then does nothing of it */
 int host_thinking;                                             /* a trial is running: nothing is shown, nobody answers for the opponent */
 int host_think_tries, host_think_left;                         /* how many trials were made; how many this turn still has */
@@ -135,6 +135,7 @@ static int ht_roll(int n)
     return n > 0 ? (int)((ht_seed >> 16) % (unsigned int)n) : 0;
 }
 
+static int ht_game_sets(unsigned int p) { return host_think_guesses >> ((p & 1) + 2) & 1; }
 static int ht_guesses(unsigned int p) { return (host_think_guesses >> (p & 1) & 1) && host_common_attacker() != 0; }
 static void ht_forget(unsigned int p)                          /* what player p does not know becomes something else */
 {
@@ -223,7 +224,7 @@ static int ht_worth(unsigned int p, int after, int held)       /* after: he has 
         for (i = k = 0; !s && i < (int)d->n_hand; i++) {       /* a second Fusion Spell waits for the first one: it is not a whole card */
             k += hp_fuses(d->hand[i].id);
         }
-        v -= k > 1 && ht_guesses(p) ? (k - 1) * 700 : 0;
+        v -= k > 1 && ht_game_sets(p) ? (k - 1) * 700 : 0;
         if (!s && hp_on(p) && d->n_18 != 0 && d->n_hand > 0) {     /* the parts of a Fusion Monster are worth more together */
             v += hp_best(p) != 0 ? hp_spell(p) ? 250 : 80 : 0;
         }
@@ -310,7 +311,7 @@ static int ht_moves(unsigned int p, HtMove *m)
     int i, k, n = 1;
 
     memset(m, 0, 2 * sizeof *m);
-    if (hp_on(p) && hp_spell(p) && hp_best(p) && (!ht_guesses(p) || hp_spell(p) == 1 || hc_strongest(p, 1 - (p & 1)) >= hp_best(p))) {      /* with a second Fusion Spell there is nothing to wait for, as the game thinks */
+    if (hp_on(p) && hp_spell(p) && hp_best(p) && (!ht_game_sets(p) || hp_spell(p) == 1 || hc_strongest(p, 1 - (p & 1)) >= hp_best(p))) {      /* with a second Fusion Spell there is nothing to wait for, as the game thinks */
         m[n++].kind = 3;
     }
     if (duel_088066D0(p) != 0 && !(pl->flags >> 17 & 1)) {
@@ -325,12 +326,12 @@ static int ht_moves(unsigned int p, HtMove *m)
             can = duel_08827D98(p, CARD_UID(pl->hand[i]));
             /* the position is the game's choice: it knows which monsters have to be Set and which come for what they do */
             k = duel_0880F1D0(p, pl->hand[i].id, 0, 0, 0, 0) == 1 && !host_battle_wins_with(p, pl->hand[i].id);
-            if (can & (k || !ht_guesses(p) ? 0x40 : 0x10)) {
-                m[n].kind = 1; m[n].i = i; m[n].arg = k || !ht_guesses(p); m[n++].z = 0xB;
+            if (can & (k || !ht_game_sets(p) ? 0x40 : 0x10)) {
+                m[n].kind = 1; m[n].i = i; m[n].arg = k || !ht_game_sets(p); m[n++].z = 0xB;
             } else if (can & 0x50) {
                 m[n].kind = 1; m[n].i = i; m[n].arg = !k; m[n++].z = 0xB;
             }
-            if (!ht_guesses(p) && (can & 0x50) == 0x50) {
+            if (!ht_game_sets(p) && (can & 0x50) == 0x50) {
                 m[n].kind = 1; m[n].i = i; m[n].arg = 0; m[n++].z = 0xB;
             }
         }
