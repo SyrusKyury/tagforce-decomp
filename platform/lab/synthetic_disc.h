@@ -18,6 +18,8 @@ static void disc(void)
     int_id[SUBSTITUTE - 4000] = 2449; prop[2449] = prop[2479]; prop[2449].unk0 = SUBSTITUTE;
     int_id[0x1119 - 4000] = 2448; prop[2448] = prop[2479]; prop[2448].unk0 = 0x1119; prop[2448].atk = 260; prop[2448].def = 220; prop[2448].level = 7; prop[2448].attribute = 1;      /* Sanga of the Thunder */
     int_id[0x166C - 4000] = 2447; prop[2447] = prop[2479]; prop[2447].unk0 = 0x166C; prop[2447].atk = prop[2447].def = 0; prop[2447].kind = 9; prop[2447].type = 0x17; prop[2447].prop5_hi = 1;      /* Skill Drain */
+    int_id[0x13A7 - 4000] = 2445; prop[2445] = prop[2479]; prop[2445].unk0 = 0x13A7; prop[2445].atk = 40; prop[2445].def = 150; prop[2445].level = 3; prop[2445].attribute = 1;      /* Injection Fairy Lily */
+    int_id[0x1956 - 4000] = 2446; prop[2446] = prop[2479]; prop[2446].unk0 = 0x1956; prop[2446].atk = 200; prop[2446].def = 250; prop[2446].level = 6; prop[2446].attribute = 3;      /* Elemental Hero Rampart Blaster */
 #endif
     int_id[0x14F9 - 4000] = 2478;                                   /* the Token */
     prop[2478].unk0 = 0x14F9; prop[2478].in_game = 1; prop[2478].kind = 3; prop[2478].level = 1; prop[2478].type = 2; prop[2478].attribute = 9;

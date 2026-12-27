@@ -1,6 +1,6 @@
-/* arena CARDS_FILE CARDS SEED DUELS VOTES [THINK] [show] [90 BATTLE]: whole duels between two computer players with the same deck of the first CARDS cards of the file, 3 of each up
-   to 40. VOTES: 1 the first player weighs the effects of the player's cards (include/host_computer.h), 2 the second, 3 both, 0 nobody. BATTLE: who plans his attacks (include/host_battle.h).
-   Exit 0 when every duel
+/* arena CARDS_FILE CARDS SEED DUELS VOTES [THINK] [show] [90 BATTLE] [91 FUSION]: whole duels between two computer players with the same deck of the first CARDS cards of the file, 3 of each up
+   to 40. VOTES: 1 the first player weighs the effects of the player's cards (include/host_computer.h), 2 the second, 3 both, 0 nobody. BATTLE: who plans his attacks (include/host_battle.h). FUSION:
+   who plans his Fusion Summons (include/host_plan.h). Exit 0 when every duel
    came to its end in a sound state. The game's lists of cards for the computer are not here (see build.py): it Summons, attacks and changes positions by the
    game's own code. */
 #include "system.h"
@@ -59,7 +59,7 @@ void start(int *stack)
     thinks = stack[0] > 6 ? number_of(arg[6]) : 0;                 /* 4 more: it tries and does nothing of it */
     host_think_dry = thinks >> 2;
     thinks &= 3;
-    { extern int ht_w[10], host_battle_thinks; for (i = 8; i + 1 < stack[0]; i += 2) *(number_of(arg[i]) == 90 ? &host_battle_thinks : &ht_w[number_of(arg[i])]) = number_of(arg[i + 1]); }
+    { extern int ht_w[11], host_battle_thinks, host_computer_plans_fusion; for (i = 8; i + 1 < stack[0]; i += 2) *(number_of(arg[i]) == 91 ? &host_computer_plans_fusion : number_of(arg[i]) == 90 ? &host_battle_thinks : &ht_w[number_of(arg[i])]) = number_of(arg[i + 1]); }
     show = talk = stack[0] > 7 && arg[7][0] == 'x';
     for (i = first; i < first + duels; i++) {
         LabDeck deck[2] = { { 0 } };

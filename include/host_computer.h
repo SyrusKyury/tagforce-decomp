@@ -103,6 +103,38 @@ int host_attack_threat(unsigned int q, int tz, unsigned int p, int z, int *less)
     return threat;
 }
 
+/* How much ATK monster z of p, a card of the player, gives itself when it battles or attacks. */
+int host_attack_grows(unsigned int p, int z)
+{
+    const DuelSlot *slot = &duel.players[p & 1].field[z];
+    DuelAct a = { 0 };
+    HostRef self = { 0 };
+    int i, k, sum = 0;
+
+    if (host_card_slot(slot->card.id) < 0 || slot->faceup == 0) {
+        return 0;
+    }
+    a.id = slot->card.id;
+    a.player = self.p = p & 1;
+    a.zone = self.zone = z;
+    a.uid = self.uid = CARD_UID(slot->card);
+    for (i = 0; i < HOST_EFFECTS; i++) {
+        const unsigned char *g = host_card_program_at(a.id, i);
+
+        if (g == 0 || !(g[0] == HOST_WHEN_ATTACKS || (g[0] == HOST_WHEN_BATTLES && (g[60] == HOST_ROLE_ANY || g[60] == HOST_ROLE_ATTACKER)))
+            || host_limit_used(&a, p & 1, g) || (g[6] != 0 && !host_condition(&a, p & 1, g, 1)) || !host_effect_affordable(&a, p & 1, g)) {
+            continue;
+        }
+        for (k = 0; k < g[2]; k++) {
+            const unsigned char *s = HOST_STEP(g, k);
+            int n = s[0] == HOST_VERB_ATK && s[2] == HOST_PICK_SELF && s[7] >> 1 == 0 ? host_step_amount(&a, p & 1, s, 1, &self) : 0;
+
+            sum += n > 0 ? n : 0;
+        }
+    }
+    return sum;
+}
+
 /* What a card is worth to the player who has it. */
 static int hc_worth(unsigned int p, const HostRef *r)
 {
@@ -205,6 +237,9 @@ static int hc_on_card(DuelAct *a, unsigned int p, const unsigned char *s, const 
     case HOST_VERB_TO_HAND:
         if (field) {
             return mine ? 500 - w : hc_removed(p, r, w) - 600;
+        }
+        if (mine && r->zone >= 0xD && hp_on(p)) {              /* its own, from the deck or the Graveyard: what it can become */
+            return HC_CARD + hp_gain(p, host_ref_card(r)) / 5;
         }
         return -sign * (HC_CARD + (card_is_monster(host_ref_card(r)->id) ? hc_least(card_get_atk(host_ref_card(r)->id), 3000) / 10 : 100));
     case HOST_VERB_TO_DECK:

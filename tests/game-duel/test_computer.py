@@ -21,6 +21,16 @@ def run(*args):
 
 
 class ComputerTests(unittest.TestCase):
+    def test_positions(self):
+        """One turn of the computer from positions that it once played badly (turn_scenes.h)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            turn = Path(tmp) / "turn"
+            if build.build(turn, "turn_test.c") is None:
+                self.skipTest("gcc and ld for i386 are missing")
+            run("node", HERE / "arena_cards.js", Path(tmp) / "cards.bin", "turn")
+            done = run(turn, Path(tmp) / "cards.bin")
+            self.assertEqual(done.returncode, 0, done.stdout)
+
     def test_duels(self):
         with tempfile.TemporaryDirectory() as tmp:
             arena, cards = Path(tmp) / "arena", Path(tmp) / "cards.bin"
