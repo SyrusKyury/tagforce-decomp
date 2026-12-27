@@ -408,7 +408,7 @@ static void shop_pick_mouse(PadState **pad)
     if (host_pointer_zone_at(SHOP_BOX) >= 0) {
         host_pointer_hint(HOST_HINT_CLICKABLE);
         if (host_pointer_take(HOST_POINTER_LEFT))
-            shop_mouse_press(pad, 0x200);
+            shop_mouse_press(pad, 0x100);
         return;
     }
     if (at < 0)
