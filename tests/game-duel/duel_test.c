@@ -6431,6 +6431,8 @@ static void named(void)
     check("two of three", duel_slot_e68a0(0, 1), 2);
     check("so 200 more", attack_of(0, 1), 700);
     check("it is full", can_use(NC_SPELLS), 0);
+    duel_088CC284(0, 1, 5); settle();
+    check("nor can the game's own cards put more", duel_slot_e68a0(0, 1), 2);
     end();
     begin("a counter for each Spell stops at the most it can have");
     on_field(0, 0, s_card(NC_TWO)); on_field(1, 1, s_card(NC_DARK));
