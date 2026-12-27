@@ -44,6 +44,8 @@ def build(out, test="duel_test.c"):
     jobs.append((HERE / test, ["-std=gnu99", "-Wall", "-Werror=implicit-function-declaration", shim, f"-I{ROOT / 'platform/lab'}", "-iquote", ROOT / "include"]))
     if test != "duel_test.c":
         jobs.append((ROOT / "platform/lab/lab.c", jobs[-1][1]))
+    if test == "log_test.c":
+        jobs.append((ROOT / "platform/pc/duel_log.c", jobs[-1][1]))
     # Lua and the scripts written by hand: the system's headers, platform/lab/libc32/ for what a 32-bit C library would give
     lua = ["-std=gnu99", "-fbuiltin", "-U_FORTIFY_SOURCE", f"-I{ROOT / 'platform/lab/libc32'}", "-isystem", f"/usr/include/{run('gcc', '-print-multiarch').stdout.strip()}"]
     jobs.append((ROOT / "platform/pc/card_script.c", [*lua, "-iquote", ROOT / "include", f"-I{ROOT / 'third_party/lua/src'}", f"-I{ROOT / 'duel/lua/vm-native'}"]))

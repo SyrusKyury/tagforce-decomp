@@ -272,17 +272,30 @@ int duel_0884D72C(void)
     return 0;
 }
 
+#ifndef __MWERKS__
+#include "host_observer.h"
+#endif
 int duel_0884D874(void)
 {
     if (duel_end_steps2[duel_w_089195F8] != 0) {
         if (duel_w_089195EC != 0 && duel_msg_poll() == 0) {
             return 1;
         }
+#ifndef __MWERKS__
+        if (host_observer != 0)           /* platform/pc/duel_log.c */
+            host_observer(HOST_WATCH_STEP, 0, 0, 0, 0);
+#endif
         if (duel_req_088D557C() == 0) {
             if (duel_end_steps2[duel_w_089195F8]() != 0) {
                 duel_w_089195F8++;
                 duel_w_08919600 = 0;
             }
+#ifndef __MWERKS__
+            if (host_observer != 0)
+                host_observer(HOST_WATCH_STEP, 1, 0, 0, 0);
+        } else if (host_observer != 0) {
+            host_observer(HOST_WATCH_STEP, 2, 0, 0, 0);
+#endif
         }
         return 0;
     }

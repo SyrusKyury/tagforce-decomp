@@ -1,4 +1,5 @@
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -30,6 +31,41 @@ class GameDuelTests(unittest.TestCase):
                     self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                     self.assertNotIn("FAIL", done.stdout)
                     self.assertEqual(done.stdout.count("PASS "), scenarios, done.stdout)
+
+
+    def test_the_log_of_a_duel(self):
+        """The log says what happened (platform/pc/duel_log.c), watching changes nothing, and the page keeps it."""
+        if not shutil.which("node"):
+            self.fail("node is missing") if NEEDED else self.skipTest("NOT RUN: node is missing")
+        page = subprocess.run(["node", HERE / "log_page.js"], capture_output=True, text=True)
+        self.assertEqual(page.returncode, 0, page.stderr)
+        with tempfile.TemporaryDirectory() as tmp:
+            program, cards = Path(tmp) / "log", Path(tmp) / "cards.bin"
+            if build.build(program, "log_test.c") is None:
+                self.fail("gcc and ld for i386 are missing") if NEEDED else self.skipTest("NOT RUN: gcc and ld for i386 are missing")
+            for deck in ("fusion", "plain"):
+                count = subprocess.run(["node", HERE / "arena_cards.js", cards, *([deck] if deck != "plain" else [])], capture_output=True, text=True, check=True).stdout.strip()
+                for seed in ("1", "2", "3", "4"):
+                    log, bare = (subprocess.run([program, cards, count, seed, *more], capture_output=True, text=True, timeout=300).stdout for more in ((), ("bare",)))
+                    text, real = log.rsplit("really: state ", 1)
+                    state, really = real.split(" ", 1)
+                    self.assertEqual(state, "3")
+                    self.assertEqual(really, bare.rsplit("really: state 0 ", 1)[1], "watching has changed the duel")
+                    turn, one, two, result = map(int, re.match(r"turn (\d+) lp (\d+) (\d+) result (\d)", really).groups())
+                    life = {"You": 8000, "Opponent": 8000}
+                    for who, before, after in re.findall(r"^  (You|Opponent): (\d+) -> (\d+) LP$", text, re.M):
+                        self.assertEqual(int(before), life[who], text[-600:])
+                        life[who] = int(after)
+                    self.assertEqual(life, {"You": one, "Opponent": two})
+                    self.assertEqual(re.findall(r"^=== Turn (\d+): (\w+) ===$", text, re.M), [(str(n + 1), ("You", "Opponent")[(n + int(seed)) % 2]) for n in range(turn)])
+                    self.assertTrue(text.rstrip().splitlines()[-1].startswith({1: "=== You win", 2: "=== The opponent wins", 3: "=== Nobody wins"}[result]), text[-200:])
+                    self.assertIn("Opponent (computer) weighs its moves:", text)
+                    self.assertNotIn("You (computer)", text)
+                    for weighed in re.findall(r"weighs its moves:\n((?:    [> ] .*\n)+)", text):
+                        self.assertEqual(weighed.count("    > "), 1, weighed)
+                    # the number of cards in a hand is that of the cards it names
+                    for hand, cards_in in re.findall(r"^    Hand \((\d+)\): (.*)$", text, re.M):
+                        self.assertEqual(int(hand), 0 if cards_in == "none" else sum(int((re.match(r"(\d+)x ", c) or [0, 1])[1]) for c in cards_in.split(", ")))
 
 
 if __name__ == "__main__":

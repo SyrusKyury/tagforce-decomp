@@ -120,7 +120,7 @@ unsigned short duel_zone_pos(unsigned int p, int z, int i)
 }
 
 #ifndef __MWERKS__
-volatile int host_hands_shown;         /* to try cards out: the opponents' hands are seen, as with a card that reveals them. Only seen: no rule asks for it */
+#include "host_observer.h"
 #endif
 
 /* Card i of zone z of player p is visible to the viewer. */
