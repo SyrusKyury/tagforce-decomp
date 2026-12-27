@@ -259,6 +259,22 @@ The game compares ATK and DEF for one attack at a time. `include/host_battle.h` 
 
 `tests/game-duel` part `x` has the scenarios; `arena.c` lets two computers play whole duels, one with and one without.
 
+- **Weak monsters stay out of the way.** One that the opponent's strongest monster (with the 3000 of Injection Fairy Lily and of your cards like it), or a common one from his
+  hand, would only run over is Set instead of Summoned, unless the computer wins now or the monster comes for its effect.
+
+### The Fusion Monsters of the computer player
+
+`include/host_plan.h`. The game's own check of the materials says what can be fused, so your cards count.
+
+- A Fusion Summon costs three cards for one. In its trials the computer also plays the turn without its Fusion Spells, and fuses only when that is clearly worse: to win, to get rid
+  of something, not to lose.
+- Cards that search (E - Emergency Call, Reinforcement of the Army, your own Spells) are used before anything else is decided. They bring the card that completes a Fusion Monster,
+  or the one that is nearest to it with what is still in the deck.
+- King of the Swamp gives itself up only when there is no Polymerization yet and what is left can be fused. Wroughtweiler brings back a monster for the hand.
+
+`tests/game-duel/turn_test.c` plays one turn from positions like these; add one when the computer has played badly. *Tools > Show the opponents' hands* on the page of the game shows
+what it had to choose from.
+
 ### Borrowing the effect of a card of the game
 
 In the card editor, *More* has the field *Use the effect of a card of the game*; it writes the file below for you. Or put a file `original-effect.txt` in the card's folder with one number from 4000 to 6957, the number of the game's card whose effect should run

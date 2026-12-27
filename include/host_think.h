@@ -10,7 +10,8 @@ int host_computer_thinks = 3;                                  /* bit p: the com
 int host_think_dry;                                            /* for a test: it tries, and then does nothing of it */
 int host_thinking;                                             /* a trial is running: nothing is shown, nobody answers for the opponent */
 int host_think_tries, host_think_left;                         /* how many trials were made; how many this turn still has */
-int ht_w[10] = { 900, 800, 500, 60, 1700, 70, 40, 20, 3, 60 };      /* a card in the hand, a Spell or Trap, a monster, % of its ATK, an attacker from the hand, % of a monster that can be beaten, % of a loss, % of LP over 2000 */
+int ht_w[11] = { 900, 800, 500, 60, 1700, 70, 40, 20, 3, 60, 200 };      /* a card in the hand, a Spell or Trap, a monster, % of its ATK, an attacker from the hand, % of a monster that can be beaten, % of a loss, % of LP over 2000, other choices, % of his next turn,
+                                                                  what a Fusion Summon has to be worth more than waiting: it costs three cards for one */
 #define HT_TIME 700                                            /* milliseconds for a move: after that the best one so far is made */
 #define HT_TURN 160                                            /* trials in a turn */
 #define HT_STEPS 3000                                          /* a trial that takes longer is given up */
@@ -35,7 +36,7 @@ extern void (*duel_host_cb)(void);
 extern int duel_host_args[4], duel_w_08917DC4, duel_w_089195EC;       /* the last one: a duel over the network */
 
 static int ht_eager;                                           /* in this trial whatever can be used is used, once: a monster is Summoned for its effect */
-typedef struct { int kind, z, i, arg; } HtMove;                /* 0 as the game would; 1 Summon hand card i, arg: Set; 2 use card i at z */
+typedef struct { int kind, z, i, arg; } HtMove;                /* 0 as the game would; 1 Summon hand card i, arg: Set; 2 use card i at z; 3 as the game would, without its Fusion Spells in this turn */
 
 /* Other choices for the questions of one move: plan 0 is what the game or host_computer.h would choose, each other one is a different mix. A plan says the
    same for the same cards, whatever their order, so the real move does what its trial did. */
@@ -163,7 +164,7 @@ static int ht_stat(unsigned int p, int z, int def)             /* as the one who
         return def ? 1200 : 1000;
     }
     duel_field_stats(p, z, &st);
-    return def ? st.def : st.atk;
+    return def ? st.def : st.atk + host_battle_grows(p, z);
 }
 
 /* How good this is for player p at the end of its turn, in points. */
@@ -207,6 +208,9 @@ static int ht_worth(unsigned int p, int after, int held)       /* after: he has 
                 }
                 v += ht_w[2] + (a > f ? a : (a + f) / 2) * ht_w[3] / 100 + (w == q && host_battle_beats(p, z) < 0 ? 800 : 0);
             }
+        }
+        if (!s && hp_on(p) && d->n_18 != 0 && d->n_hand > 0) {     /* the parts of a Fusion Monster are worth more together */
+            v += hp_best(p) != 0 ? hp_spell(p) ? 250 : 80 : 0;
         }
         sum += s ? -v : v;
     }
@@ -291,6 +295,9 @@ static int ht_moves(unsigned int p, HtMove *m)
     int i, k, n = 1;
 
     m[0].kind = 0;
+    if (hp_on(p) && hp_spell(p) && hp_best(p)) {
+        m[n++].kind = 3;
+    }
     if (duel_088066D0(p) != 0 && !(pl->flags >> 17 & 1)) {
         for (i = 0; i < (int)pl->n_hand && n < HT_MOVES - 2; i++) {
             unsigned int can;
@@ -337,6 +344,10 @@ static int ht_moves(unsigned int p, HtMove *m)
 
 static int ht_make(unsigned int p, const HtMove *m)            /* 0: it is not done after all */
 {
+    if (m->kind == 3) {
+        host_hold = duel.turn + 1;
+        return 1;
+    }
     if (m->kind == 1) {
         return duel_088042D4(p, m->i, m->arg) >= 0;
     }
@@ -359,6 +370,7 @@ static int ht_try(unsigned int p, const HtMove *m, int eager, int plan)         
     int k, w;
 
     host_thinking = 1;
+    host_hold = 0;
     ht_for = (int)(p & 1) + 1;
     ht_eager = eager;
     ht_plan = plan;
@@ -401,6 +413,7 @@ static int ht_try(unsigned int p, const HtMove *m, int eager, int plan)         
         }
     }
     ht_copy(1);
+    host_hold = 0;
     return w;
 }
 
@@ -424,7 +437,7 @@ int host_computer_plans(unsigned int p)
 {
     static unsigned int turn, seen;
     HtMove m[HT_MOVES];
-    int i, n, w, best = 0, most = 0, k, own = 0, own_worth = 0, own_eager = 0, plan = 0;
+    int i, n, w, best = 0, most = 0, k, first = 0, first_worth = 0, own = 0, own_worth = 0, own_eager = 0, plan = 0;
     unsigned int seed, t0;
 
     if (!host_thinking || ht_asked > 0) {          /* the move is over; a trial goes on until something has been chosen */
@@ -458,6 +471,7 @@ int host_computer_plans(unsigned int p)
         return 0;
     }
     seen = ht_look(p);
+    host_hold = 0;
     n = ht_moves(p, m);
     if (n < 2 || host_think_left < n) {
         return 0;
@@ -476,6 +490,11 @@ int host_computer_plans(unsigned int p)
             }
             ht_seed = seed;
             w = ht_try(p, &m[i], k, 0);
+            w += m[i].kind == 3 && w > -1000000 ? ht_w[10] : 0;
+            if (hp_on(p) && m[i].kind == 2 && w > -1000000 && (first == 0 || w > first_worth) && hp_searches(m[i].z == 0xB ? duel.players[p & 1].hand[m[i].i].id : duel.players[p & 1].field[m[i].z].card.id)) {
+                first = i;
+                first_worth = w;
+            }
             if (i != 0 && (own == 0 || w > own_worth)) {
                 own_worth = w;
                 own = i;
@@ -496,9 +515,20 @@ int host_computer_plans(unsigned int p)
             plan = k;
         }
     }
+    if (first != 0 && best != first && most < 900000 && first_worth > most - 500) {      /* a card from the deck first: then it knows more */
+        best = first;
+        plan = 0;
+    }
+    if (best == first && duel.players[p & 1].n_18 != 0) {      /* which card: the one for a Fusion Monster (host_plan.h), not the best for this turn alone */
+        plan = 0;
+    }
     host_think_left -= n;
     host_think_tries += 2 * n - 1;
     if (best == 0 || host_think_dry) {
+        return 0;
+    }
+    if (m[best].kind == 3) {                       /* nothing has been done yet: the game goes on, and is asked again when the field changes */
+        host_hold = duel.turn + 1;
         return 0;
     }
     seen = 0;

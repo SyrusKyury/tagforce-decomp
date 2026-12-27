@@ -170,9 +170,11 @@ int duel_can_attack(unsigned int p, int z, int arg)
             if (duel.players[p & 1].field[z].flags >> 5 & 1) {
                 return 0;
             }
+#ifdef __MWERKS__                      /* the card says nothing of the opponent's monsters: it attacks directly past them */
             if (duel_count_monsters(1 - p)) {
                 return 0;
             }
+#endif
             break;
         default:
             return 0;

@@ -924,8 +924,17 @@ int duel_ai_088204A8(DuelAct *a, int b)
     return duel_find_effect_card(a->player, 0x1982, -1) != 0;
 }
 
+#ifndef __MWERKS__
+int host_plan_refuses(void *act);      /* include/host_plan.h */
+#endif
+
 int duel_ai_0882054C(DuelAct *a)
 {
+#ifndef __MWERKS__
+    if (host_plan_refuses(a)) {
+        return 1;
+    }
+#endif
     if (card_get_type(a->id) == 0x16) {
         if (duel_find_effect_card(1 - a->player, 0x17D4, -1) != 0) {
             return 1;

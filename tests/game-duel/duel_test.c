@@ -7649,6 +7649,13 @@ static void stands(void)
 /* ---- one menu for a choice (include/host_choices.h), and the attacks of the computer (include/host_battle.h). A file of their own (cards.js FILE x) */
 enum { BX_COSTS, BX_FIVE, BX_FIFTEEN, BX_STRONG, BX_STRONGEST, BX_GOOD, BX_TINY, BX_PUNISHES, BX_REVENGE, BX_GROWS, BX_ONCE, BX_REMOVES };
 #define SKILL_DRAIN 0x166C
+#define LILY 0x13A7
+int duel_can_attack(unsigned int p, int z, int arg);
+int duel_direct_attack_kind(unsigned int p, int z, int arg);
+int duel_can_attack_target(unsigned int p, int z, unsigned int q, int i, int arg);
+unsigned int duel_zone_faceup(unsigned int p, int z, int i);
+int duel_hand_locked(unsigned int p);
+extern volatile int host_hands_shown;
 #define SANGA 0x1119                                            /* the game knows it by its number; here with its values alone */
 extern struct { int direct, ok, z, tz, lost, won, dmg_self, dmg_opp; } duel_w_08913EF0;
 int duel_0880EA88(unsigned int p, int mode);
@@ -7728,6 +7735,30 @@ static void battle_plans(void)
     on_field(1, 1, s_card(BX_PUNISHES)); on_field(0, 0, s_card(BX_STRONG));
     duel.players[1].field[1].flags |= 1 << 5;
     check("it is attacked", attacks(), 1);
+    end();
+    begin_shows("Elemental Hero Rampart Blaster in defense position attacks past the monsters", -1);
+    on_field(0, 1, 0x1956); on_field(1, 2, s_card(BX_STRONGEST)); duel.players[0].field[1].pos = 1; duel.phase = 3;
+    check("it may attack", duel_can_attack(0, 1, 1), 1);
+    check("directly", duel_direct_attack_kind(0, 1, 1), 2);
+    check("not the monster", duel_can_attack_target(0, 1, 1, 2, 1), 0);
+    check("the computer does it", attacks(), 16 + 5);
+    duel.players[0].field[1].flags |= 1 << 5;
+    check("not while its effect is negated", duel_can_attack(0, 1, 1), 0);
+    duel.players[0].field[1].flags &= ~(1 << 5); duel.players[0].field[1].pos = 0;
+    check("in attack position it is one like all others", duel_can_attack_target(0, 1, 1, 2, 1) && !duel_direct_attack_kind(0, 1, 1), 1);
+    end();
+    begin_shows("Injection Fairy Lily is stronger than it looks", -1);
+    on_field(1, 2, LILY); on_field(0, 0, s_card(BX_GOOD));
+    check("not attacked", attacks(), -1);
+    LP(1) = 2000;
+    check("without the life points for it", attacks(), 2);
+    end();
+    begin_shows("the opponent's hand, seen and not known", -1);
+    in_hand(1, OLD);
+    check("face-down", duel_zone_faceup(1, 0xB, 0), 0);
+    host_hands_shown = 1;
+    check("seen", duel_zone_faceup(1, 0xB, 0), 1); check("no rule knows it", duel_hand_locked(1), 0);
+    host_hands_shown = 0;
     end();
     begin_shows("next to Sanga there is a weak one", -1);
     on_field(1, 2, SANGA); on_field(1, 3, s_card(BX_FIFTEEN)); on_field(0, 0, s_card(BX_STRONG));

@@ -196,6 +196,7 @@ int host_computer_comes(int id, int does);
 int host_think_zone(unsigned int mask);
 int host_think_hides(unsigned int p);                          /* a trial of the other player runs: player p does not answer */
 int host_think_card(void);
+int host_plan_card(unsigned int p, int id);
 extern int host_computer_votes;                                 /* bit p: the computer as player p weighs what the player's own cards do (host_computer.h) */
 int host_two_tributes(unsigned int p, int id, unsigned int q, int z);
 /* What a monster can be used for (HOST_VERB_USE). use: one HOST_USE_; id: the card it is for, 0 when it is not known yet */
@@ -491,6 +492,9 @@ int host_attack_threat(unsigned int q, int tz, unsigned int p, int z, int *less)
 /* The computer's attacks: with all its monsters in attack position it wins now; it beats zone tz without a loss (1), or should not attack it (-1). */
 int host_battle_all_in(unsigned int p);
 int host_battle_beats(unsigned int p, int tz);
+int host_attack_grows(unsigned int p, int z);                  /* the same for a card of the player only: what its effects say */
+int host_battle_grows(unsigned int p, int z);                  /* how much ATK it can get in a battle that is not seen on it */
+int host_battle_exposed(unsigned int p, int id);      /* Summoned in attack position it would only be lost, with life points */
 
 /* Effect i of the card (0..HOST_EFFECTS-1), for the continuous ones, which add up. */
 const unsigned char *host_card_program_at(int id, int i);

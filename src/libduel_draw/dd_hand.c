@@ -143,6 +143,12 @@ void dd_hand_layout0(int force, int instant)
     }
 }
 
+#ifndef __MWERKS__
+extern volatile int host_hands_shown;
+int dv_zone_faceup(int player, int zone, int index);
+static int hands_shown;                /* as the cards lie now */
+#endif
+
 void dd_hand_layout1(int force, int instant)
 {
     DdXyzw base;
@@ -155,6 +161,9 @@ void dd_hand_layout1(int force, int instant)
     DdCobj *o;
     int i;
     float w = 70.0f;
+#ifndef __MWERKS__
+    int busy = 0;                      /* a card on its way turns over when it has arrived */
+#endif
 
     {
         DdPos at = { 1, 11 };
@@ -189,6 +198,12 @@ void dd_hand_layout1(int force, int instant)
     }
     o = dd_zone_list(1, 11)->next;
     for (i = 0; i < n; i++, o = o->next) {
+#ifndef __MWERKS__
+        if (o->a5 || o->a6 || o->a7 || o->b0)
+            busy = 1;
+        else if (host_hands_shown != hands_shown)
+            o->b3 = dv_zone_faceup(1, 11, i) != 0;     /* switched during the duel: the cards turn over */
+#endif
         if (o->a5) {
             pos = base;
             rot = base_rot;
@@ -235,5 +250,9 @@ void dd_hand_layout1(int force, int instant)
                 o->c0 = 1;
         }
     }
+#ifndef __MWERKS__
+    if (n > 0 && !busy)
+        hands_shown = host_hands_shown;
+#endif
 }
 

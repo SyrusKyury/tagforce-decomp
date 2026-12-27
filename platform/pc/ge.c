@@ -34,6 +34,7 @@
 #endif
 #include "video/edram.h"
 #include "video/ge_addr.h"
+#include "video/ge_blend.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -146,7 +147,7 @@ static GLuint prog, vao, vbo;
    the screen is left out; pictures that the game makes for later use go into others. TAGFORCE_DRAW_ALL=1 draws everything. */
 #define SHOW_EVERY 15500                 /* microseconds between two pictures on the screen above 1x: about 60 per second */
 static int unseen, draw_all;
-static GLint u_tex_on, u_func, u_tcc, u_dbl, u_env, u_fog_on, u_fogc, u_atest, u_aref, u_amask, u_uvxf, u_alpha;
+static GLint u_tex_on, u_func, u_tcc, u_dbl, u_env, u_fog_on, u_fogc, u_atest, u_aref, u_amask, u_uvxf, u_alpha, u_srcf, u_dbla, u_srcfix;
 
 static const char *vs_src =
     GLSL_VERSION
@@ -159,7 +160,7 @@ static const char *fs_src =
     GLSL_VERSION
     "in vec4 v_c0; in vec3 v_c1; in vec3 v_uv; in float v_fog;\n"
     "uniform sampler2D u_tex; uniform int u_tex_on, u_func, u_tcc, u_dbl, u_fog_on, u_atest, u_aref, u_amask;\n"
-    "uniform vec3 u_env, u_fogc; uniform vec4 u_uvxf; uniform float u_alpha;\n"
+    "uniform vec3 u_env, u_fogc; uniform vec4 u_uvxf; uniform float u_alpha; uniform int u_srcf, u_dbla; uniform vec3 u_srcfix;\n"
     "out vec4 o;\n"
     "bool cmp(int f, int a, int b) {\n"
     "  if (f == 0) return false; if (f == 1) return true; if (f == 2) return a == b; if (f == 3) return a != b;\n"
@@ -180,7 +181,10 @@ static const char *fs_src =
     "  if (u_fog_on == 1) c.rgb = mix(u_fogc, c.rgb, clamp(v_fog, 0.0, 1.0));\n"
     "  c = clamp(c, 0.0, 1.0);\n"
     "  if (u_atest >= 0 && !cmp(u_atest, int(c.a * 255.0 + 0.5) & u_amask, u_aref & u_amask)) discard;\n"
-    "  o = vec4(c.rgb, u_alpha >= 0.0 ? u_alpha : c.a);\n"
+    "  float a2 = min(c.a * 2.0, 1.0);\n"
+    "  if (u_srcf == 1) c.rgb *= c.a; else if (u_srcf == 2) c.rgb *= 1.0 - c.a; else if (u_srcf == 3) c.rgb *= a2;\n"
+    "  else if (u_srcf == 4) c.rgb *= 1.0 - a2; else if (u_srcf == 5) c.rgb *= u_srcfix;\n"
+    "  o = vec4(c.rgb, u_alpha >= 0.0 ? u_alpha : u_dbla == 1 ? a2 : c.a);\n"
     "}\n";
 
 static GLuint shader(GLenum type, const char *src)
@@ -236,7 +240,7 @@ static void gl_setup(void)
     glLinkProgram(prog);
     glUseProgram(prog);
 #define U(n) n = glGetUniformLocation(prog, #n)
-    U(u_tex_on); U(u_func); U(u_tcc); U(u_dbl); U(u_env); U(u_fog_on); U(u_fogc); U(u_atest); U(u_aref); U(u_alpha);
+    U(u_tex_on); U(u_func); U(u_tcc); U(u_dbl); U(u_env); U(u_fog_on); U(u_fogc); U(u_atest); U(u_aref); U(u_alpha); U(u_srcf); U(u_dbla); U(u_srcfix);
     U(u_amask); U(u_uvxf);
 #undef U
     glUniform1i(glGetUniformLocation(prog, "u_tex"), 0);
@@ -1092,6 +1096,8 @@ static void prim(u32 d)
     }
     if (!n)
         goto advance;
+    glUniform1i(u_srcf, GE_SRC_NONE);
+    glUniform1i(u_dbla, 0);
     {   /* GL state */
         static const GLenum func[] = { GL_NEVER, GL_ALWAYS, GL_EQUAL, GL_NOTEQUAL, GL_LESS, GL_LEQUAL, GL_GREATER,
                                        GL_GEQUAL };
@@ -1131,30 +1137,25 @@ static void prim(u32 d)
         } else {
             u32 mask = reg[0xE8];
             if (reg[0x21] & 1) {
-                static const GLenum sf[] = { GL_DST_COLOR, GL_ONE_MINUS_DST_COLOR, GL_SRC_ALPHA,
-                                             GL_ONE_MINUS_SRC_ALPHA, GL_DST_ALPHA, GL_ONE_MINUS_DST_ALPHA,
-                                             GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_DST_ALPHA,
-                                             GL_ONE_MINUS_DST_ALPHA, GL_CONSTANT_COLOR };
-                static const GLenum df[] = { GL_SRC_COLOR, GL_ONE_MINUS_SRC_COLOR, GL_SRC_ALPHA,
-                                             GL_ONE_MINUS_SRC_ALPHA, GL_DST_ALPHA, GL_ONE_MINUS_DST_ALPHA,
-                                             GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_DST_ALPHA,
-                                             GL_ONE_MINUS_DST_ALPHA, GL_CONSTANT_COLOR };
-                static const GLenum eq[] = { GL_FUNC_ADD, GL_FUNC_SUBTRACT, GL_FUNC_REVERSE_SUBTRACT, GL_MIN, GL_MAX,
-                                             GL_FUNC_ADD, GL_FUNC_ADD, GL_FUNC_ADD };
-                u32 b = reg[0xDF], a = b & 15, c = b >> 4 & 15;
-                GLenum ga = sf[a > 10 ? 10 : a], gb = df[c > 10 ? 10 : c];
+                static const GLenum sf[] = { GL_ONE, GL_ZERO, GL_DST_COLOR, GL_ONE_MINUS_DST_COLOR, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA,
+                                             GL_DST_ALPHA, GL_ONE_MINUS_DST_ALPHA, GL_CONSTANT_COLOR };
+                static const GLenum df[] = { GL_ONE, GL_ZERO, GL_SRC_COLOR, GL_ONE_MINUS_SRC_COLOR, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA,
+                                             GL_DST_ALPHA, GL_ONE_MINUS_DST_ALPHA, GL_CONSTANT_COLOR };
+                static const GLenum eq[] = { GL_FUNC_ADD, GL_FUNC_SUBTRACT, GL_FUNC_REVERSE_SUBTRACT, GL_MIN, GL_MAX };
+                GeBlend b = ge_blend(reg[0xDF], reg[0xE1]);
                 float fc[3];
-                if (a == 10 && (reg[0xE0] & 0xFFFFFF) == 0xFFFFFF) ga = GL_ONE;
-                if (a == 10 && !(reg[0xE0] & 0xFFFFFF)) ga = GL_ZERO;
-                if (c == 10 && (reg[0xE1] & 0xFFFFFF) == 0xFFFFFF) gb = GL_ONE;
-                if (c == 10 && !(reg[0xE1] & 0xFFFFFF)) gb = GL_ZERO;
-                rgb(ga == GL_CONSTANT_COLOR ? reg[0xE0] : reg[0xE1], fc);
-                if (ga == GL_CONSTANT_COLOR && gb == GL_CONSTANT_COLOR && (reg[0xE0] ^ reg[0xE1]) & 0xFFFFFF)
-                    log_once(5, "blend with two different fixed colors");
+
+                if (b.src == GE_F_DST_ALPHA || b.src == GE_F_INV_DST_ALPHA || b.dst == GE_F_DST_ALPHA || b.dst == GE_F_INV_DST_ALPHA)
+                    log_once(5, "blend with the alpha of the target");
+                rgb(reg[0xE0], fc);
+                glUniform3fv(u_srcfix, 1, fc);
+                glUniform1i(u_srcf, b.shader);
+                glUniform1i(u_dbla, b.double_alpha);
+                rgb(reg[b.fixed_a ? 0xE0 : 0xE1], fc);
                 glBlendColor(fc[0], fc[1], fc[2], 1);
                 glEnable(GL_BLEND);
-                glBlendFunc(ga, gb);
-                glBlendEquation(eq[b >> 8 & 7]);
+                glBlendFunc(sf[b.src], df[b.dst]);
+                glBlendEquation(eq[b.op]);
             } else {
                 glDisable(GL_BLEND);
             }

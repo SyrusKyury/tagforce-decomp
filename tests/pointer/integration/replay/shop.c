@@ -54,7 +54,8 @@ void suite(void)
         stays = states[i];
         shop.pack = 5;
         shop.cur = 3;
-        replay_screen("shop", 141 + i, 2000, i == 2 ? 0xE1F1 : 0xF3F1, with_buttons, see);
+        /* in front of the packs of one kind L and R now sell the whole box (shop_box_buy); they did nothing there. shop/test_shop.c has them */
+        replay_screen("shop", 141 + i, 2000, i == 2 ? 0xE1F1 : i == 1 ? 0xF0F1 : 0xF3F1, with_buttons, see);
     }
     CHECK(replay_changes > REPLAY_LIVES);
 }

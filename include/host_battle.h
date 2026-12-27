@@ -17,6 +17,7 @@ int duel_count_facedown_st(unsigned int p);
 extern int duel_player_type[2];
 int duel_0886C448(DuelAct *a);
 int duel_0886C2E0(int q, int id);
+void duel_0880EFAC(unsigned int p, int id, int n, unsigned short *list, DuelStats *st);
 int duel_act_can_target(DuelAct *a, unsigned int p, int z);
 int duel_0880C50C(unsigned int p, int skip, int check);
 void duel_0880E388(DuelSlot *buf, unsigned int p);
@@ -56,6 +57,9 @@ static int hb_threat(unsigned int p, int z, int tz, int *less)
     switch (field_get_card(q, tz)) {
     case 0x1119: case 0x111A: case 0x111B:         /* Sanga of the Thunder, Kazejin, Suijin: ATK 0, once while it is face-up */
         return (hb_spent >> tz & 1) || duel_slot_effect_kind(q, tz, 0x1119, 3) || hb_silent(q, tz, p, z, 1) ? HOST_THREAT_NONE : HOST_THREAT_ZERO;
+    case 0x13A7:                                   /* Injection Fairy Lily: 3000 more for 2000 life points, every time */
+        *less = duel.players[q].lp > 2000 && !hb_silent(q, tz, p, z, 0) ? 3000 : 0;
+        return *less ? HOST_THREAT_LESS : HOST_THREAT_NONE;
     case 0x10A6: case 0x1657: case 0x172C:         /* D.D. Warrior, D.D. Warrior Lady, D.D. Assailant */
     case 0x156C: case 0x1591: case 0x1310:         /* Newdoria, Yomi Ship, Wall of Illusion */
         return hb_silent(q, tz, p, z, 0) ? HOST_THREAT_NONE : HOST_THREAT_TRADE;
@@ -366,6 +370,74 @@ int host_battle_all_in(unsigned int p)
     busy = 0;
     was = won;
     return won;
+}
+
+/* Injection Fairy Lily, and cards of the player like it: it fights with 3000 more than one can see. */
+int host_battle_grows(unsigned int p, int z)
+{
+    if (duel.players[p & 1].field[z].card.id == 0 || hb_silent(p & 1, z, 1 - (p & 1), 0, 0)) {
+        return 0;
+    }
+    if (field_get_card(p, z) != 0x13A7) {
+        return host_attack_grows(p, z);
+    }
+    return duel.players[p & 1].lp > 2000 ? 3000 : 0;
+}
+
+/* The computer would Summon monster id in attack position: 1 when it is only a gift for the opponent, who has a stronger one or can be
+   expected to have. Not when it wins with it now, and not when it comes for its effect: a Set monster has none. */
+int host_battle_exposed(unsigned int p, int id)
+{
+    unsigned int q = 1 - (p & 1);
+    int z, i, gap, threat = 0, atk, sum, none = 1, effect, lp = duel.players[p & 1].lp;
+    DuelStats own;
+
+    p &= 1;
+    if (!hb_on(p)) {
+        return 0;
+    }
+    duel_0880EFAC(p, id, 0, 0, &own);              /* as it would be there: an ATK of "?" grows by its own effect */
+    sum = atk = own.atk < 0 ? 0 : own.atk;
+    for (z = 0; z < 5; z++) {
+        const DuelSlot *s = &duel.players[q].field[z];
+        DuelStats st;
+
+        if (s->card.id != 0) {
+            none = 0;
+            if (s->faceup) {
+                duel_field_stats(q, z, &st);
+                st.atk += host_battle_grows(q, z);
+                threat = st.atk > threat ? st.atk : threat;
+            }
+        }
+        if (duel.players[p].field[z].card.id != 0 && duel_monster_can_act(p, z)) {
+            duel_field_stats(p, z, &st);
+            sum += st.atk;
+        }
+    }
+    if (none && duel_08836868(p) != 0 && sum >= duel.players[q].lp) {
+        return 0;                                  /* it wins */
+    }
+    if (none && duel.players[q].n_hand > 0) {
+        threat = 1700;                             /* one from his hand */
+    }
+    gap = threat - atk;
+    if (gap <= 0) {
+        return 0;
+    }
+    if (gap >= lp) {
+        return 1;                                  /* that attack would be the end */
+    }
+    if (host_card_slot(id) >= 0) {
+        for (i = 0, effect = 0; i < HOST_EFFECTS; i++) {
+            const unsigned char *g = host_card_program_at(id, i);
+
+            effect |= g != 0 && (g[0] == HOST_WHEN_SUMMON || g[0] == HOST_WHEN_NORMAL_SUMMON || (g[0] == HOST_WHEN_MANUAL && atk > 0));
+        }
+    } else {
+        effect = card_get_attribute(id) != 0;
+    }
+    return !effect && gap >= (lp <= 2000 ? 300 : 600);
 }
 
 /* For the choice of a target: 1 when a monster of p beats zone tz in this turn, without a loss. -1: attacking it is a mistake. */

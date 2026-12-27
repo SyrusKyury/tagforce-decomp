@@ -157,6 +157,13 @@ int duel_direct_attack_kind(unsigned int p, int z, int arg)
         switch (field_get_card(p, z)) {
         case 0x14FE:
             return 2;
+#ifndef __MWERKS__
+        case 0x1956:                   /* Elemental Hero Rampart Blaster in defense position: directly, and nothing else */
+            if (duel.players[p & 1].field[z].pos != 0) {
+                return 2;
+            }
+            break;
+#endif
         case 0x1129:
         case 0x1133:
         case 0x1134:

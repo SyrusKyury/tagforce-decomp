@@ -707,6 +707,11 @@ int duel_0880D288(unsigned int p, int z, int tz, int careful)
         if (duel_w_08913CF4.st[p][z].atk >= duel.players[q & 1].lp) {
             return 1;
         }
+#ifndef __MWERKS__
+        if (duel.players[p & 1].field[z].pos != 0) {       /* it attacks from its defense position, and is as safe there as before */
+            return 1;
+        }
+#endif
         switch (field_get_card(p, z)) {
         case 0x14D6:
         case 0x1993:

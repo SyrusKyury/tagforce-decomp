@@ -170,6 +170,11 @@ int duel_088042D4(unsigned int p, int h, int a)
     if (duel_can_special_summon(p) == 0) {
         a = 1;
     }
+#ifndef __MWERKS__
+    if (a == 0 && n == 0 && (duel_08827D98(p, CARD_UID(duel.players[p & 1].hand[h])) & 0x40) && host_battle_exposed(p, id)) {
+        a = 1;                         /* Set: include/host_battle.h */
+    }
+#endif
     for (i = 0; i < n; i++) {
         r = duel_0880750C(p, id, 0, i, buf);
         if (r == -1) {
