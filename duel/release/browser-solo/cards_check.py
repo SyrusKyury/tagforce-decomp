@@ -1156,6 +1156,15 @@ def booster_packs(page, tmp):
     module.packs(page, tmp)
 
 
+def deck_builder(page, tmp):
+    """The decks of characters: tests/deck-builder/page_check.py, which needs this file."""
+    sys.modules.setdefault("cards_check", sys.modules[__name__])
+    spec = importlib.util.spec_from_file_location("deck_page_check", HERE.parents[2] / "tests/deck-builder/page_check.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.builder(page, tmp)
+
+
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--native", action="store_true")
@@ -1184,7 +1193,7 @@ def main(argv):
             if not ok:
                 print("build failed:\n" + err)
                 return 1
-        server = http.server.HTTPServer(("127.0.0.1", 0), handler(site, lib))
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler(site, lib))
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             with cdp_check.browser(chrome, tmp) as cdp:
@@ -1195,6 +1204,7 @@ def main(argv):
                 scenario(page, patches(tmp))
                 editor(page, tmp)
                 booster_packs(page, tmp)
+                deck_builder(page, tmp)
         finally:
             server.shutdown()
     print("FAILED: " + "; ".join(page.failures) if page.failures else f"all checks passed ({'native engine' if args.native else 'wasm engine'})")

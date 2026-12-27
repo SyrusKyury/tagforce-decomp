@@ -232,9 +232,10 @@
   /* The author's cards that enter the game: what a deck can have. */
   function forDecks() {
     const all = mine(), names = new Set(all.filter(([c]) => c.head[0] === 1).map(([c]) => c.id));
-    return all.filter(([c]) => !c.token && !GC.refusal(c, names)).map(([c]) => ({ id: c.id, name: c.name, extra: Boolean(c.head[5] & 2) }));
+    return all.filter(([c]) => !c.token && !GC.refusal(c, names)).map(([c, art]) => ({ id: c.id, name: c.name, extra: Boolean(c.head[5] & 2), card: c, art }));
   }
-  function editDeck(deck, patch) {
+  /* like: a new deck begins with these cards */
+  function editDeck(deck, patch, like) {
     const taken = new Set(patches.flatMap((p) => p.opened.decks.map((x) => x.id)));
     async function write(now, gone) {
       const name = patch ? patch.name : MINE;
@@ -252,7 +253,7 @@
       return storeFiles(name, TFPatch.open(files));
     }
     document.querySelector("main").classList.add("decking");
-    TFDeckEditor.open({ deck, isNew: !deck }, {
+    TFDeckEditor.open({ deck: deck || (like ? { ...like, id: undefined, character: 0, character_name: undefined, name: ("Copy of " + like.name).slice(0, 31) } : null), isNew: !deck, dirty: Boolean(like) }, {
       own: forDecks,
       save: async (now) => {
         if (!deck) { const base = now.id; for (let n = 2; taken.has(now.id); n++) { now.id = base + "-" + n; } }
@@ -267,11 +268,11 @@
     const decks = myDecks(), own = new Map(forDecks().map((c) => [c.id, c]));
     $("decks-section").hidden = !decks.length;
     $("decks").replaceChildren(...decks.map(([x, p]) => {
-      const why = TFDeckEditor.problem(x, (id) => own.get(id).extra, (id) => own.has(id)), button = make("button", { type: "button", className: "ghost", textContent: "Edit", onclick: () => editDeck(x, p) });
-      button.setAttribute("aria-label", "Edit " + x.name);
+      const why = TFDeckEditor.problem(x, (id) => own.get(id).extra, (id) => own.has(id)), button = make("button", { type: "button", className: "ghost", textContent: "Edit", onclick: () => editDeck(x, p) }), copy = make("button", { type: "button", className: "ghost", textContent: "Copy", title: "The same cards for another character", onclick: () => editDeck(null, null, x) });
+      button.setAttribute("aria-label", "Edit " + x.name); copy.setAttribute("aria-label", "Copy " + x.name);
       const day = (s) => Number(s.slice(3)) + " " + ["May", "June", "July", "August", "September", "October", "November", "December"][Number(s.slice(0, 2)) - 5];
       return make("li", {}, make("span", {}, x.name, make("span", { className: "muted", textContent: `${x.character_name || "Character " + x.character}, part ${x.parts.join(", ")}, ${day(x.from)} to ${day(x.to)}` })),
-        make("span", { className: "badge " + (why ? "bad" : "good"), textContent: why ? "Not played" : "Ready" }), button, ...(why ? [make("p", { className: "problem muted", textContent: why })] : []));
+        make("span", { className: "badge " + (why ? "bad" : "good"), textContent: why ? "Not played" : "Ready" }), make("span", { className: "actions" }, copy, button), ...(why ? [make("p", { className: "problem muted", textContent: why })] : []));
     }));
   }
 
