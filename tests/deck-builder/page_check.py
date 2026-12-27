@@ -4,9 +4,11 @@
 usage: page_check.py [--native] [--shots DIR]      as duel/release/browser-solo/cards_check.py, which runs these checks too"""
 import base64
 import json
+import struct
 import sys
 import time
 import zipfile
+import zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -58,6 +60,12 @@ def builder(page, tmp):
     count = lambda: (page.text("#d-count-main"), page.text("#d-count-extra"))  # noqa: E731
     hold = "(() => { const make = URL.createObjectURL; window.saved = []; URL.createObjectURL = (b) => { window.saved.push(b); return make.call(URL, b); }; HTMLAnchorElement.prototype.click = function () { window.savedAs = this.download; }; })()"
 
+    # ---- the site with the pictures: an invented one, never the real one in a test. At first it cannot be reached.
+    art = Path(tmp) / "site/art"
+    cdp.call("Page.addScriptToEvaluateOnNewDocument", source="window.TF_ART_URL = '/art/'")
+    at = lambda selector, x, y: json.loads(ev(f"JSON.stringify((() => {{ const c = document.querySelector({json.dumps(selector)}); return [...c.getContext('2d').getImageData({x} * c.width, {y} * c.height, 1, 1).data].slice(0, 3); }})())"))  # noqa: E731
+    near = lambda a, b: all(abs(x - y) < 40 for x, y in zip(a, b))  # noqa: E731
+
     window()
     page.load()
     patch = out / "fox.zip"
@@ -84,6 +92,27 @@ def builder(page, tmp):
     wait("document.getElementById('d-said').textContent.includes('disc first')")
     view("builder-names.png")
 
+    # ---- pictures from the site, with names only
+    dirty = lambda: click("#d-cancel") or click("#d-cancel")  # noqa: E731
+    dirty()
+    art.mkdir()
+    (art / "manifest.json").write_text(json.dumps({"cards": {"4008": {"1": {"bestArt": "//none.invalid/x.png", "bestTCG": "en/8.png"}, "2": {"bestArt": "en/no.png"}}, "4007": {"1": {"bestArt": "/art/en/7.png"}},
+                                                             "4011": {"1": {"bestArt": "en/lost.png"}}, "9999": {"1": {"bestArt": "en/no.png"}}}}), encoding="utf-8")
+    (art / "en").mkdir()
+    (art / "en/8.png").write_bytes(png(60, 60, (255, 0, 0)))
+    (art / "en/7.png").write_bytes(png(60, 60, (0, 0, 255)))
+    page.load()
+    click("#new-deck")
+    wait("!document.getElementById('deck').hidden && document.querySelectorAll('#d-hits li').length > 5")
+    search("mystical elf")
+    wait("!!document.querySelector('#d-hits .d-pic.drawn')")
+    page.expect("without a disc a card has its picture and its name", near(at("#d-hits .drawn canvas", .5, .6), (255, 0, 0)), str(at("#d-hits .drawn canvas", .5, .6)))
+    for _ in range(3):
+        on("#d-hits .d-add", "click")
+    kept = "new Promise(r => { const q = indexedDB.open('tagforce-art', 1); q.onsuccess = () => { const g = q.result.transaction('index').objectStore('index').get('paths'); g.onsuccess = () => { q.result.close(); r(JSON.stringify(g.result.paths)); }; }; })"
+    page.expect("only what the game can have is kept of the index", json.loads(ev(kept)) == {"4007": "/art/en/7.png", "4008": "en/8.png", "4011": "en/lost.png"}, ev(kept))
+    (art / "manifest.json").unlink()
+
     # ---- the disc
     disc = out / "game.iso"
     make_disc.make(disc)
@@ -96,6 +125,8 @@ def builder(page, tmp):
     search("blue-eyes white dragon")
     ev("document.querySelector('#d-hits .d-hit').dispatchEvent(new PointerEvent('pointerover', {bubbles: true, pointerType: 'mouse'}))")
     wait("document.querySelector('#d-front-face canvas') && document.querySelector('#d-front-face canvas').width > 300")
+    wait("!!document.querySelector('#d-front-face canvas') && document.getElementById('d-front-name').textContent.startsWith('Blue')")
+    page.expect("the picture of the site is in the frame of the game", near(at('#d-front-face canvas', .5, .5), (0, 0, 255)), str(at('#d-front-face canvas', .5, .5)))
     page.expect("pointing at a card shows it", "ATK 3000   DEF 2500" in page.text("#d-front-stats") and "made up" in page.text("#d-front-text") and "Light Dragon, Level 8 · Normal" in page.text("#d-front-line"), page.text("#d-front"))
     wait("!!document.querySelector('#d-hits .d-pic.drawn')")
 
@@ -229,6 +260,11 @@ def builder(page, tmp):
     ev("document.querySelector('#patches [aria-label^=Remove]').click()")
     wait("!document.querySelectorAll('#patches li').length")
     cdp.call("Emulation.clearDeviceMetricsOverride")
+
+
+def png(w, h, color):
+    chunk = lambda kind, d: struct.pack(">I", len(d)) + kind + d + struct.pack(">I", zlib.crc32(kind + d))  # noqa: E731
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress((b"\0" + bytes(color) * w) * h)) + chunk(b"IEND", b"")
 
 
 def make_file(path, text):

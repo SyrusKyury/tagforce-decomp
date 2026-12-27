@@ -1,6 +1,6 @@
 /* The deck builder: a deck that a character of the game plays on some days of the story (docs/recipes.md). cards.js opens it and keeps what it makes.
- * Three places as in the programs people know: the card in front, the deck, the search. With the owner's disc (disc_cards.js) the cards of the game have
- * pictures, texts and values; without it only names.
+ * Three places as in the programs people know: the card in front, the deck, the search. The pictures of the game's cards come
+ * from web_art.js, or from the owner's disc (disc_cards.js); their texts and values only from the disc.
  *
  *   TFDeckEditor.open(start, host)
  *   start: { deck: a table of deck.toml or null, isNew }
@@ -119,11 +119,25 @@ const TFDeckEditor = (() => {
   function paint(canvas, image) { canvas.width = image.width; canvas.height = image.height; canvas.getContext("2d").putImageData(new ImageData(image.rgba, image.width, image.height), 0, 0); }
   const bitmap = (c) => (c.art ? createImageBitmap(new Blob([c.art.bytes], { type: c.art.type })).catch(() => null) : Promise.resolve(null));
   async function face(c) {                                // the whole card as large as TFFace draws it, or null
-    if (!c.info) { return null; }
-    const canvas = document.createElement("canvas"), art = c.own === null && disc ? disc.art(c.number) : null;
-    let image = null;
+    const canvas = document.createElement("canvas");
+    let image = c.own === null ? await TFArt.image(c.number) : null;
+    if (!c.info) { return image && named(canvas, c, image); }
+    const art = !image && c.own === null && disc ? disc.art(c.number) : null;
     if (art) { image = document.createElement("canvas"); paint(image, art); } else if (c.own !== null) { image = await bitmap(c); }
     TFFace.draw(canvas, c.info, image);
+    return canvas;
+  }
+  /* A card of which only the name and the picture are known. */
+  function named(canvas, c, image) {
+    canvas.width = 324; canvas.height = 462;
+    const g = canvas.getContext("2d"), side = Math.min(image.width, image.height);
+    g.fillStyle = extra(c) ? "#68398a" : "#55565c"; g.fillRect(0, 0, 324, 462);
+    g.imageSmoothingQuality = "high";
+    g.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 18, 120, 288, 288);
+    g.fillStyle = "#fff"; g.textBaseline = "top"; g.font = "600 32px Inter, system-ui, sans-serif";
+    const lines = [""];
+    for (const w of c.name.split(" ")) { const longer = (lines[lines.length - 1] + " " + w).trim(); if (g.measureText(longer).width > 288 && lines[lines.length - 1]) { lines.push(w); } else { lines[lines.length - 1] = longer; } }
+    lines.slice(0, 3).forEach((l, i) => g.fillText(l, 18, 14 + 34 * i, 288));
     return canvas;
   }
   /* large: for the deck, drawn like the card in front; the lists have the game's own small pictures. */
@@ -132,9 +146,9 @@ const TFDeckEditor = (() => {
     if (!faces.has(key)) {
       faces.set(key, (async () => {
         const image = c.own === null && disc ? disc.thumb(c.number) : null, canvas = document.createElement("canvas");
-        if (image && !(large && disc.art(c.number))) { paint(canvas, image); return canvas; }
+        if (image && !large) { paint(canvas, image); return canvas; }
         const whole = await face(c);
-        if (!whole) { return null; }
+        if (!whole) { if (image) { paint(canvas, image); return canvas; } return null; }
         canvas.width = 216; canvas.height = 308;
         const g = canvas.getContext("2d");
         g.imageSmoothingQuality = "high";
@@ -154,7 +168,7 @@ const TFDeckEditor = (() => {
     const canvas = make("canvas", { width: 1, height: 1 }), box = make("span", { className: "d-pic " + (known(c) || (extra(c) ? "fusion" : "plain")) }, make("span", { textContent: c.name }), canvas);
     box.setAttribute("aria-hidden", "true");
     canvas.tfCard = c; canvas.tfLarge = large;
-    if (c.info) { seen.observe(canvas); }
+    if (c.info || c.own === null) { seen.observe(canvas); }
     return box;
   }
 
@@ -182,7 +196,7 @@ const TFDeckEditor = (() => {
     if (open) { $("d-front").classList.add("open"); }
     const canvas = await face(c).catch(() => null);
     if (chosen !== c) { return; }
-    $("d-front-face").replaceChildren(canvas || picture({ ...c, info: null }));
+    $("d-front-face").replaceChildren(canvas || make("span", { className: "d-pic " + (known(c) || "plain") }, make("span", { textContent: c.name })));
   }
   function counted() {
     if (!chosen) { return; }

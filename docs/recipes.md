@@ -26,8 +26,10 @@ count = 3
 ```
 
 **The deck builder** has the card in front, the deck and the search side by side. A card is put in or taken out with two clicks, the right button, by dragging it, or with + and Delete.
+The pictures of the game's cards come from [YGO Resources](https://github.com/yugioh-artworks/artworks-index), which offers them to web apps like deck viewers (`web_art.js`): a card has the
+same number there and in the game. That site sees which cards somebody looks at; when it cannot be reached the pictures of the disc are used.
 *Choose .iso* reads names, texts, values, passwords and pictures of the cards from the owner's disc (`disc_cards.js`). They stay in the browser, which remembers them;
-nothing is sent, and nothing of the disc is in the site. Without a disc there are only names. *Import* takes a `.ydk` of other programs, which needs the disc for the passwords, or a text with
+nothing of it is sent, and nothing of the disc is in the site. Without a disc there are only names and the pictures of YGO Resources. *Import* takes a `.ydk` of other programs, which needs the disc for the passwords, or a text with
 `3 Name` in each line; *Export* writes them. The Side Deck of a `.ydk` is left out: characters have none. *Copy* in the list gives the same cards to another character.
 
 A Fusion Monster goes to the Extra Deck by itself, 30 at most. The names of the characters and the numbers of the Fusion Monsters are in
