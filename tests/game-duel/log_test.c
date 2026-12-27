@@ -52,7 +52,7 @@ void start(int *stack)
         else if (deck[0].n_main < 40) deck[0].main[deck[0].n_main++] = id;
     }
     deck[1] = deck[0];
-    host_computer_votes = 3; host_computer_thinks = 2;
+    host_computer_votes = 3; host_computer_thinks = 2; host_computer_tries = 1;
     if (stack[0] < 5) host_duel_log_start();
     lab_start(deck, seed, seed & 1, type);
     host_computer_votes = 3; host_computer_thinks = 2;         /* the opponent weighs his moves */

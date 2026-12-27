@@ -3,6 +3,7 @@
    Its own deck and extra deck are no secret to it, only the order of the deck is. Included by host_effects.h. */
 #ifndef HOST_PLAN_H
 #define HOST_PLAN_H
+#include "host_observer.h"
 
 static int hc_least(int a, int b);
 unsigned int duel_0884C824(void);
@@ -167,7 +168,7 @@ int host_plan_card(unsigned int p, int id)
 {
     int i, n = duel_0884C824(), best = -1, most = 0, extra = duel.players[p & 1].n_18;
 
-    if (duel_player_type[p & 1] != 1 || !(host_computer_thinks >> (p & 1) & 1) || !hp_on(p) || extra == 0) {
+    if (duel_player_type[p & 1] != 1 || !host_computer_tries || !(host_computer_thinks >> (p & 1) & 1) || !hp_on(p) || extra == 0) {
         return -1;
     }
     switch (id) {
@@ -228,7 +229,7 @@ int host_plan_refuses(void *act)
 {
     const DuelAct *a = act;
 
-    if (duel_player_type[a->player & 1] != 1 || !(host_computer_thinks >> (a->player & 1) & 1) || !hp_on(a->player)) {
+    if (duel_player_type[a->player & 1] != 1 || !host_computer_tries || !(host_computer_thinks >> (a->player & 1) & 1) || !hp_on(a->player)) {
         return 0;
     }
     if (host_hold == (int)duel.turn + 1 && duel.turn_player == a->player && hp_fuses(a->id)) {

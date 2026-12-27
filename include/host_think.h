@@ -492,6 +492,31 @@ static int ht_hits_many(int id)
     return 0;
 }
 
+/* A card that destroys all monsters is worth it when he loses one card more than p does with it: what has cost him more counts twice, one that gives him something when it
+   goes to the Graveyard not at all. And when what he has now could be the end. */
+static int ht_pays(unsigned int p)
+{
+    unsigned int q = 1 - (p & 1);
+    int z, his = 0, mine = 1, atk = 0;
+
+    p &= 1;
+    for (z = 0; z < 5; z++) {
+        const DuelSlot *s = &duel.players[q].field[z];
+        DuelStats st;
+
+        mine += duel.players[p].field[z].card.id != 0 && !host_is_token(duel.players[p].field[z].card.id);
+        if (s->card.id == 0) {
+            continue;
+        }
+        if (s->faceup) {
+            duel_field_stats(q, z, &st);
+            atk += s->pos == 0 ? st.atk : 0;
+        }
+        his += host_is_token(s->card.id) || host_battle_gives(q, z) ? 0 : 1 + (s->faceup && (card_get_level(s->card.id) > 4 || (card_get_attribute(s->card.id) & ~1) == 2));
+    }
+    return his > mine || atk >= duel.players[p].lp;
+}
+
 typedef struct { int worth, cards, lp; } HtEnd;
 static int ht_rest(unsigned int p, int holds, unsigned int seed, HtEnd *e)      /* the rest of his turn; 0: it does not come to an end */
 {
@@ -540,6 +565,9 @@ int host_answer_refused(void *act)
 
     if (host_thinking) {
         return ht_holds != 0 && ht_holds == uid;
+    }
+    if (!host_computer_tries) {
+        return duel_player_type[p] == 1 && ht_hits_many(a->id) && duel.turn_player != p && !card_is_monster(a->id) && duel.phase != 3 && !ht_pays(p);
     }
     if (duel.turn_player == p || duel_w_089195EC != 0 || duel_player_type[p] != 1 || !(host_computer_answers_well >> p & 1) || !(host_computer_thinks >> p & 1) || a->zone == 0xB || card_is_monster(a->id) || !ht_can()) {
         return 0;
@@ -604,7 +632,7 @@ int host_computer_plans(unsigned int p)
         return 0;
     }
 
-    if (host_thinking || duel_w_089195EC != 0 || duel_player_type[p & 1] != 1 || !(host_computer_thinks >> (p & 1) & 1) || (duel.phase != 2 && duel.phase != 4) || duel.turn_player != (p & 1)) {
+    if (host_thinking || duel_w_089195EC != 0 || duel_player_type[p & 1] != 1 || !host_computer_tries || !(host_computer_thinks >> (p & 1) & 1) || (duel.phase != 2 && duel.phase != 4) || duel.turn_player != (p & 1)) {
         return 0;
     }
     if (ht_turn != (int)duel.turn + 1) {

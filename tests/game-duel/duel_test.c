@@ -7662,10 +7662,12 @@ int duel_0880EA88(unsigned int p, int mode);
 int duel_0880EB64(unsigned int p, int z, int force);
 int duel_08805810(unsigned int p, int z);
 void duel_088C87A8(unsigned int p, int z, unsigned short id, unsigned short a, unsigned short b);
+#include "host_observer.h"
 extern int host_battle_thinks;
 /* The computer, player 0, looks for its next attack: attacker * 16 + target, 5 for the player himself; -1 it does not attack. */
 static int attacks(void)
 {
+    host_computer_tries = 1;
     duel_player_type[0] = 1; duel.phase = 3;
     if (!duel_0880EA88(0, 0)) return -1;
     { int z = duel_w_08913EF0.z; return duel_0880EB64(0, z, 0) ? z * 16 + duel_w_08913EF0.tz : -2; }

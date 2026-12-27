@@ -226,7 +226,7 @@ static void watch(int what, int a, int b, int c, int d)
         fresh = 0;
         wrong = 0;
         for_long = 0;
-        put("Yu-Gi-Oh! GX Tag Force, duel "); put_n(number); line();
+        put("Yu-Gi-Oh! GX Tag Force, duel "); put_n(number); put(host_computer_tries ? ", the computer that tries its moves" : ", the game's own computer"); line();
         for (a = 0; a < 2; a++) {
             const DuelPlayer *q = &duel.players[a ^ (duel_view_player & 1)];
 
