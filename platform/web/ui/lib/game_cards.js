@@ -318,7 +318,7 @@ const GC = (() => {
   // ---- pictures: RGBA in, the game's formats out
   function dxt1(rgba, w, h) {
     const out = new Uint8Array(w * h / 2), v = new DataView(out.buffer), px = new Int32Array(64);
-    const pack = (i) => (px[i * 4] >> 3) << 11 | (px[i * 4 + 1] >> 2) << 5 | px[i * 4 + 2] >> 3;
+    const near = (x, most) => Math.max(0, Math.min(most, Math.round(x * most / 255))), pack565 = (c) => near(c[0], 31) << 11 | near(c[1], 63) << 5 | near(c[2], 31);
     const wide = (c) => [(c >> 11) * 255 / 31, (c >> 5 & 63) * 255 / 63, (c & 31) * 255 / 31];
     for (let by = 0, at = 0; by < h; by += 4) for (let bx = 0; bx < w; bx += 4, at += 8) {
       const solid = [];
@@ -327,29 +327,62 @@ const GC = (() => {
         for (let k = 0; k < 4; k++) px[i * 4 + k] = rgba[o + k];
         if (px[i * 4 + 3] >= 128) solid.push(i);
       }
-      // the ends are the two colors that are farthest apart
+      // the two colors that are farthest apart are a first guess for the ends; then the ends that leave the smallest error
       let a = solid[0] || 0, b = a, far = -1;
       for (const i of solid) for (const j of solid) {
         const d = (px[i * 4] - px[j * 4]) ** 2 + (px[i * 4 + 1] - px[j * 4 + 1]) ** 2 + (px[i * 4 + 2] - px[j * 4 + 2]) ** 2;
         if (j > i && d > far) { far = d; a = i; b = j; }
       }
-      let c0 = solid.length ? pack(a) : 0, c1 = solid.length ? pack(b) : 0;
       const holes = solid.length < 16;                   // the first color not above the second: 3 colors and transparent
-      if (holes ? c0 > c1 : c0 < c1) [c0, c1] = [c1, c0];
-      const p = wide(c0), q = wide(c1), mix = (s, t) => p.map((x, k) => (x * s + q[k] * t) / (s + t));
-      const colors = c0 > c1 ? [p, q, mix(2, 1), mix(1, 2)] : [p, q, mix(1, 1)];
-      let bits = 0;
-      for (let i = 0; i < 16; i++) {
-        let best = 3;
-        if (px[i * 4 + 3] >= 128) {
+      let best = null;
+      const attempt = (u, w) => {
+        let [c0, c1] = [pack565(u), pack565(w)];
+        if (holes ? c0 > c1 : c0 < c1) [c0, c1] = [c1, c0];
+        const p = wide(c0), q = wide(c1), shares = c0 > c1 ? [1, 0, 2 / 3, 1 / 3] : [1, 0, 0.5], colors = shares.map((t) => p.map((x, k) => x * t + q[k] * (1 - t)));
+        const picks = new Uint8Array(16).fill(3);
+        let error = 0;
+        for (const i of solid) {
           let low = Infinity;
-          colors.forEach((c, k) => {
-            const d = (px[i * 4] - c[0]) ** 2 + (px[i * 4 + 1] - c[1]) ** 2 + (px[i * 4 + 2] - c[2]) ** 2;
-            if (d < low) { low = d; best = k; }
-          });
+          for (let n = 0; n < colors.length; n++) {
+            const d = (px[i * 4] - colors[n][0]) ** 2 + (px[i * 4 + 1] - colors[n][1]) ** 2 + (px[i * 4 + 2] - colors[n][2]) ** 2;
+            if (d < low) { low = d; picks[i] = n; }
+          }
+          error += low;
         }
-        bits |= best << 2 * i;
-      }
+        if (!best || error < best.error) best = { error, c0, c1, picks, shares };
+        return { picks, shares };
+      };
+      /* The two ends that fit these picks best (least squares); null when all pixels have the same. */
+      const fitted = ({ picks, shares }) => {
+        let aa = 0, ab = 0, bb = 0;
+        const x = [0, 0, 0], y = [0, 0, 0];
+        for (const i of solid) {
+          const t = shares[picks[i]], u = 1 - t;
+          aa += t * t; ab += t * u; bb += u * u;
+          for (let k = 0; k < 3; k++) { x[k] += t * px[i * 4 + k]; y[k] += u * px[i * 4 + k]; }
+        }
+        const det = aa * bb - ab * ab;
+        return Math.abs(det) < 1e-6 ? null : [[0, 1, 2].map((k) => (x[k] * bb - y[k] * ab) / det), [0, 1, 2].map((k) => (y[k] * aa - x[k] * ab) / det)];
+      };
+      if (solid.length) {
+        const color = (i) => [px[i * 4], px[i * 4 + 1], px[i * 4 + 2]], mean = [0, 1, 2].map((k) => solid.reduce((n, i) => n + px[i * 4 + k], 0) / solid.length);
+        let axis = color(a).map((x, k) => x - color(b)[k]);
+        for (let n = 0; n < 4; n++) {                    // the direction in which the colors of the block differ most
+          const to = [0, 0, 0];
+          for (const i of solid) { const d = color(i).map((x, k) => x - mean[k]), t = d[0] * axis[0] + d[1] * axis[1] + d[2] * axis[2]; for (let k = 0; k < 3; k++) to[k] += d[k] * t; }
+          const size = Math.hypot(...to);
+          if (!size) break;
+          axis = to.map((x) => x / size);
+        }
+        const size = Math.hypot(...axis) || 1, along = solid.map((i) => color(i).reduce((n, x, k) => n + (x - mean[k]) * axis[k] / size, 0));
+        const at = (t) => mean.map((x, k) => x + axis[k] / size * t);
+        for (let start of [[color(a), color(b)], [at(Math.max(...along)), at(Math.min(...along))]]) {
+          for (let n = 0; n < 4 && start; n++) start = fitted(attempt(...start));
+        }
+      } else best = { c0: 0, c1: 0, picks: new Uint8Array(16).fill(3) };
+      const { c0, c1 } = best;
+      let bits = 0;
+      for (let i = 0; i < 16; i++) bits |= best.picks[i] << 2 * i;
       v.setUint32(at, bits >>> 0, true);                 // the PSP has the indices first
       v.setUint16(at + 4, c0, true);
       v.setUint16(at + 6, c1, true);
@@ -622,6 +655,9 @@ const GC = (() => {
      box of the text. Measured on an Effect Monster of the game; the other kinds follow the same rule. */
   const mixed = (color, other, part) => '#' + [16, 8, 0].map((b) => Math.round((color >> b & 255) * (1 - part) + (other >> b & 255) * part).toString(16).padStart(2, '0')).join('');
   const shades = (c) => ({ frame: mixed(c, 0x804000, 0.12), bar: mixed(c, 0xffffff, 0.16), edge: mixed(c, 0x47464c, 0.7), side: mixed(c, 0x6c847a, 0.45), box: mixed(c, 0xbdb7a8, 0.65) });
+  /* Those of its medium pictures (hand, field): the full color of the frame, and a blue gray around the card and the illustration. Measured on a Normal and
+     an Effect Monster of the game in a duel. */
+  const mediumShades = (c, kind) => ({ frame: mixed(c, 0xffffff, 0.02), bar: kind === 'normal' ? mixed(c, 0xffffff, 0.06) : mixed(c, 0xb8b0a8, 0.4), edge: '#4a4b64', line: '#4b4a5c', box: mixed(c, 0xbdb7a8, 0.65) });
   function frameOf(c) {
     if (c.head[0] !== 1) return c.head[0] === 2 ? 'spell' : 'trap';
     if (c.token) return 'token';
@@ -632,15 +668,15 @@ const GC = (() => {
   /* A whole card for the hand, the field and the lists, with everything a card of the game has in its frame: name, attribute, stars or kind,
      text, ATK and DEF. Units: the 108x154 of a card on the screen; drawn large and made small in halves, so that small letters stay gray lines. */
   function wholeCard(w, h, image, tone, c, kind) {
-    const { frame, bar, edge, box } = shades(tone);
+    const { frame, bar, edge, line: border, box } = mediumShades(tone, kind);
     const S = 4, monster = c.head[0] === 1;
     let from = Object.assign(document.createElement('canvas'), { width: 108 * S, height: 154 * S });
     const g = from.getContext('2d'), fill = (color, ...r) => { g.fillStyle = color; g.fillRect(...r); };
     const write = (font, text, x, y, width, align = 'left') => { g.font = `${font} ${SERIF}`; g.textAlign = align; g.fillText(text, x, y, width); };
     g.scale(S, S);
     fill(edge, 0, 0, 108, 154); fill(frame, 3, 3, 102, 148); fill(bar, 8, 8, 92, 14);
-    fill('#5c4426', 13, 32, 82, 82); picture(g, image, 15, 34, 78, 78);
-    fill('#5c4426', 8, 117.5, 92, 30); fill(box, 9, 118.5, 90, 28);
+    fill(border, 13, 32, 82, 82); picture(g, image, 15, 34, 78, 78);
+    fill(border, 8, 117.5, 92, 30); fill(box, 9, 118.5, 90, 28);
 
     const ink = TFWriter.nameInk({ type: monster ? 'monster' : 'spell' }, c.rarity), name = Array.from(c.name).slice(0, NAME_MAX).join('');
     g.font = `bold 11px ${SERIF}`;
@@ -791,6 +827,7 @@ const GC = (() => {
     for (const p of shop.packs) if (p.picture) p.pictures = await packPictures(p.picture);
     s.packs = { in: shop.packs.map((p) => p.name), out: shop.out };
     s.clips = { cards: list.filter((c) => c.clips).length, out: films.out };
+    s.drawn = DRAWN;
     await write('state.json', JSON.stringify(s));        // first the slots: a file must never use one that is not remembered
     await write('cards.bin', bytes);
     await write('packs.bin', buildPacks(shop.packs));
@@ -840,12 +877,13 @@ const GC = (() => {
     await rebuild(s);
   }
   /* The file of an older version of this page is written again from the patches. */
+  const DRAWN = 2;                                         // how the pictures are made: those of an older page are drawn again
   async function refresh() {
     let head;
     try { head = new DataView(await (await read('cards.bin')).slice(0, 8).arrayBuffer()); } catch (e) { head = { byteLength: 0 }; }      // nothing installed
     if (!head.byteLength && !(typeof TFRecipes !== 'undefined' && (await TFRecipes.state()).list.length)) return;
     const there = async (name) => read(name).then(() => true, () => false);     // a page before the packs, or before the videos, did not write theirs
-    if ((head.byteLength === 8 && head.getUint32(4, true) !== VERSION) || !await there('packs.bin') || !await there('clips.bin')
+    if ((head.byteLength === 8 && head.getUint32(4, true) !== VERSION) || (await state()).drawn !== DRAWN || !await there('packs.bin') || !await there('clips.bin')
       || (typeof TFRecipes !== 'undefined' && (await TFRecipes.state()).list.some((r) => !r.key || r.v !== TFRecipes.MADE))) await rebuild(await state());
   }
   /* "4007 Name" of every card of the disc. nameAt(id): where its UTF-16 text is in the game's memory, 0 = none */
