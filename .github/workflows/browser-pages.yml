@@ -5,10 +5,10 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['duel/**', 'platform/**', 'src/**', 'include/**', 'tests/game-cards/**', 'tests/game-duel/**', 'tests/game-packs/**', 'tests/game-clips/**', 'tests/game-recipes/**', 'third_party/**', 'tools/free_card_ids.py', 'tools/wasm_build.py', 'tools/lab_build.py', 'tools/wasm_link.py', 'tools/wasm_obj.py', '.github/workflows/browser-pages.yml']
+    paths: ['duel/**', 'platform/**', 'src/**', 'include/**', 'tests/game-cards/**', 'tests/game-duel/**', 'tests/game-packs/**', 'tests/deck-builder/**', 'tests/game-clips/**', 'tests/game-recipes/**', 'third_party/**', 'tools/free_card_ids.py', 'tools/wasm_build.py', 'tools/lab_build.py', 'tools/wasm_link.py', 'tools/wasm_obj.py', '.github/workflows/browser-pages.yml']
   pull_request:
     branches: [main]
-    paths: ['duel/**', 'platform/**', 'src/**', 'include/**', 'tests/game-cards/**', 'tests/game-duel/**', 'tests/game-packs/**', 'tests/game-clips/**', 'tests/game-recipes/**', 'third_party/**', 'tools/free_card_ids.py', 'tools/wasm_build.py', 'tools/lab_build.py', 'tools/wasm_link.py', 'tools/wasm_obj.py', '.github/workflows/browser-pages.yml']
+    paths: ['duel/**', 'platform/**', 'src/**', 'include/**', 'tests/game-cards/**', 'tests/game-duel/**', 'tests/game-packs/**', 'tests/deck-builder/**', 'tests/game-clips/**', 'tests/game-recipes/**', 'third_party/**', 'tools/free_card_ids.py', 'tools/wasm_build.py', 'tools/lab_build.py', 'tools/wasm_link.py', 'tools/wasm_obj.py', '.github/workflows/browser-pages.yml']
 permissions:
   contents: read
 jobs:
@@ -44,7 +44,7 @@ jobs:
             [ $r = ok ]
           }
           export -f one
-          find tests/game-cards tests/game-duel tests/game-packs tests/game-clips tests/game-recipes -name 'test_*.py' | sort | xargs -P 4 -I{} bash -c 'one {}'
+          find tests/game-cards tests/game-duel tests/game-packs tests/game-clips tests/game-recipes tests/deck-builder -name 'test_*.py' | sort | xargs -P 4 -I{} bash -c 'one {}'
           # the port's own compiler and system headers, with the flags of tools/wasm_link.py and tools/wasm_build.py
           source "$EMSDK/emsdk_env.sh"
           emcc -pthread -std=gnu99 -Wall -Werror -O2 -iquote include -Iplatform/pc -c platform/pc/cards.c -o "$RUNNER_TEMP/cards.o"

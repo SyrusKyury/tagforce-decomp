@@ -6,7 +6,7 @@ A deck of the player becomes a recipe that a character plays on some days of the
 
 A deck can travel in the .zip of the card editor, with the cards and booster packs it goes with: whoever installs the patch meets the character with it.
 
-1. In the editor, *New deck of a character*: the character, a name, the days, 40 to 80 cards of the game and of yours.
+1. In the editor, *New deck of a character*: the deck builder. *Choose who plays it* has the character, the days and the parts; the deck takes 40 to 80 cards of the game and of yours.
 2. Download the patch. In the zip it is `decks/<name>/deck.toml`.
 3. *Install card patch* in the game's page. The list of installed cards names the deck. It goes with its patch.
 
@@ -24,6 +24,11 @@ unlocked = false            # its recipe is there from the start
 number = 4007               # a card of the game, or id = "custom.card" for one of a patch
 count = 3
 ```
+
+**The deck builder** has the card in front, the deck and the search side by side. A card is put in or taken out with two clicks, the right button, by dragging it, or with + and Delete.
+*Choose .iso* reads names, texts, values, passwords and pictures of the cards from the owner's disc (`disc_cards.js`). They stay in the browser, which remembers them;
+nothing is sent, and nothing of the disc is in the site. Without a disc there are only names. *Import* takes a `.ydk` of other programs, which needs the disc for the passwords, or a text with
+`3 Name` in each line; *Export* writes them. The Side Deck of a `.ydk` is left out: characters have none. *Copy* in the list gives the same cards to another character.
 
 A Fusion Monster goes to the Extra Deck by itself, 30 at most. The names of the characters and the numbers of the Fusion Monsters are in
 `duel/release/browser-solo/game_lists.txt`, given by the maintainer from his disc.

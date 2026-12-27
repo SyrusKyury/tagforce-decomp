@@ -136,7 +136,7 @@
   .rows > li > span > .muted { display: block; font-weight: 400; font-size: 13px; }
   .rows select { width: 140px; }
   .rows .problem { grid-column: 1 / -1; }
-  #p-cards, #d-cards { max-height: 560px; overflow: auto; overscroll-behavior: contain; }
+  #p-cards { max-height: 560px; overflow: auto; overscroll-behavior: contain; }
   @media (max-width: 480px) { .rows select { width: 118px; } }
   #patches { list-style: none; margin: 0; padding: 0; }
   #patches > li { padding: 12px 0; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
@@ -284,6 +284,102 @@
     #e-preview .face { grid-row: 1 / span 6; }
     .panel { padding: 16px; }
     main { padding-top: 24px; }
+  }
+  /* deck builder: the page is a program as high as the window, the card in front, the deck, the search */
+  body.building { height: 100dvh; overflow: hidden; }
+  body.building > .top, body.building > footer { display: none; }
+  body.building main { width: 100%; padding: 0; min-height: 0; display: block; }
+  #deck, #d-form { height: 100%; min-height: 0; }
+  #d-form { display: flex; flex-direction: column; }
+  .d-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 16px; background: var(--card); border-bottom: 1px solid var(--border); }
+  .d-head > #d-name { flex: 0 1 260px; min-width: 0; font-weight: 600; }
+  .d-head > #d-error { flex-basis: 100%; }
+  .d-head > .badge { margin-left: auto; }
+  #d-settings { position: relative; min-width: 0; } #d-form summary { margin: 0; }
+  #d-settings > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: var(--control); padding: 0 12px; border: 1px solid var(--input); border-radius: var(--radius-md); }
+  #d-settings > summary::after { content: "▾"; color: var(--muted-foreground); }
+  #d-settings.todo > summary { border-color: var(--destructive); }
+  #d-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .d-sheet { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: min(340px, 100vw - 32px); max-height: calc(100dvh - 90px); overflow: auto; display: grid; gap: 14px; padding: 16px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px rgb(0 0 0 / .25); }
+  .d-sheet .danger { justify-self: start; margin-left: -10px; }
+  .d-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .d-tabs { display: none; }
+  #d-build { flex: 1; min-height: 0; display: grid; grid-template-columns: 264px minmax(0, 1fr) 360px; }
+  #d-build > * { min-height: 0; min-width: 0; }
+  #d-front { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-right: 1px solid var(--border); background: var(--card); overflow: auto; }
+  #d-front-close { display: none; }
+  #d-front-face { width: 100%; aspect-ratio: 108 / 154; flex: none; border-radius: 8px; background: var(--muted); overflow: hidden; }
+  #d-front-face > canvas, #d-front-face > .d-pic { display: block; width: 100%; height: 100%; }
+  .d-front-words { display: none; gap: 6px; align-content: start; }
+  #d-front.filled .d-front-words { display: grid; } #d-front.filled .d-hint { display: none; }
+  #d-front h3 { font-size: 16px; line-height: 22px; }
+  #d-front-stats { font-weight: 600; font-variant-numeric: tabular-nums; white-space: pre; }
+  #d-front-text { font-size: 13px; line-height: 20px; white-space: pre-line; }
+  #d-front p:empty { display: none; }
+  .d-count { display: flex; align-items: center; gap: 12px; }
+  .d-count button { width: var(--control); padding: 0; font-size: 18px; } .d-count span { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+  .d-middle { display: flex; flex-direction: column; }
+  .d-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 6px 12px; border-bottom: 1px solid var(--border); }
+  .d-gap { flex: 1; }
+  .pick.ghost { border-color: transparent; background: none; box-shadow: none; color: var(--muted-foreground); padding: 0 10px; min-height: 32px; font-size: 13px; }
+  .pick.ghost:hover { background: var(--muted); color: var(--foreground); }
+  .d-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 12px 16px 0; padding: 12px 16px; border: 1px solid var(--input); border-radius: 12px; background: var(--card); }
+  .d-notice p { flex: 1 1 260px; }
+  #d-table { flex: 1; min-height: 0; overflow: auto; padding: 12px 16px; --columns: 10; }
+  #d-main, #d-extra { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: 4px; }
+  #d-build.over-deck #d-table { background: color-mix(in oklab, var(--success) 9%, transparent); }
+  #d-build.over-out .d-search, #d-build.over-out #d-front { background: color-mix(in oklab, var(--destructive) 9%, var(--card)); }
+  .d-title { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+  #d-main + p + .d-title { margin-top: 16px; }
+  #d-empty { padding: 40px 0; text-align: center; }
+  .d-tile { all: unset; display: block; box-sizing: border-box; cursor: pointer; border-radius: 4px; aspect-ratio: 108 / 154; }
+  .d-tile:focus-visible, .d-hit:focus-visible { outline: 3px solid var(--ring); outline-offset: 1px; }
+  .d-tile.now .d-pic, .now .d-hit .d-pic { box-shadow: 0 0 0 2px var(--foreground); }
+  .d-tile.gone { opacity: .45; }
+  .d-pic { position: relative; display: block; width: 100%; height: 100%; border-radius: 4px; overflow: hidden; background: #55565c; color: #fff; container-type: inline-size; }
+  .d-pic > span { position: absolute; inset: 0; padding: 8%; font-size: clamp(8px, 15cqw, 18px); line-height: 1.15; overflow: hidden; overflow-wrap: anywhere; }
+  .d-pic > canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+  .d-pic.drawn > canvas { opacity: 1; }
+  .d-pic.normal { background: #7d6224; } .d-pic.effect { background: #8a4a1f; } .d-pic.fusion { background: #68398a; } .d-pic.ritual { background: #2b628a; } .d-pic.spell { background: #1c6b5b; } .d-pic.trap { background: #863a67; }
+  .d-foot { display: flex; flex-wrap: wrap; gap: 2px 16px; min-height: 34px; padding: 6px 16px; border-top: 1px solid var(--border); font-size: 13px; }
+  .d-foot p:empty { display: none; } #d-said { margin-left: auto; }
+  .d-search { display: flex; flex-direction: column; gap: 10px; padding: 12px 0 0; border-left: 1px solid var(--border); background: var(--card); }
+  .d-search > :not(#d-hits) { margin: 0 12px; }
+  .d-search > #d-search { width: auto; }
+  #d-chips { display: flex; flex-wrap: wrap; gap: 3px; }
+  #d-chips button, .d-tabs button { min-height: 28px; padding: 0 7px; border-radius: 99px; font-size: 12px; box-shadow: none; }
+  #d-chips [aria-pressed=true], .d-tabs [aria-pressed=true] { background: var(--primary); color: var(--primary-foreground); border-color: transparent; }
+  .d-filters > summary { cursor: pointer; font-weight: 500; }
+  .d-filters > div { display: grid; gap: 8px; padding-top: 10px; }
+  .d-range { display: grid; grid-template-columns: 48px 1fr 1fr; gap: 8px; align-items: center; }
+  .d-filters .ghost { justify-self: start; margin-left: -10px; }
+  .d-order { display: flex; align-items: center; justify-content: space-between; color: var(--muted-foreground); font-size: 13px; }
+  .d-order select { width: 110px; min-height: 32px; padding: 3px 10px; }
+  .names .d-filters, .names .d-order select { display: none; }
+  #d-hits { flex: 1; min-height: 0; overflow: auto; list-style: none; margin: 0; padding: 0 8px 12px; border-top: 1px solid var(--border); overscroll-behavior: contain; }
+  #d-hits > li { display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 8px; }
+  #d-hits > li.now { background: var(--muted); }
+  #d-hits > .none { padding: 32px 12px; text-align: center; }
+  .d-hit { all: unset; flex: 1; min-width: 0; display: flex; gap: 10px; align-items: center; cursor: pointer; border-radius: 6px; }
+  .d-hit > .d-pic { width: 44px; height: 63px; flex: none; } .d-hit > .d-pic > span { font-size: 7px; }
+  .d-hit > span:last-child { display: grid; min-width: 0; font-size: 13px; line-height: 18px; } .d-hit b { font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #d-hits .mine b::after { content: "Yours"; margin-left: 6px; padding: 1px 6px; border-radius: 99px; background: var(--muted); font-size: 11px; }
+  .d-n { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .d-add { width: 36px; min-height: 36px !important; padding: 0 !important; font-size: 20px !important; }
+  #d-hand { border: 1px solid var(--border); border-radius: 14px; padding: 20px; background: var(--card); color: var(--foreground); width: min(640px, 100vw - 32px); }
+  #d-hand::backdrop { background: rgb(0 0 0 / .5); }
+  #d-hand-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 16px 0; }
+  @media (max-width: 1240px) { #d-build { grid-template-columns: 210px minmax(0, 1fr) 310px; } #d-front { padding: 12px; } }
+  @media (max-width: 900px) {
+    .d-tabs { display: flex; gap: 6px; padding: 8px 16px; } .d-tabs button { flex: 1; min-height: 40px; }
+    .d-head > #d-name { flex: 1 1 140px; } .d-head > #d-settings { order: 5; flex: 1 1 200px; } .d-head > .badge { order: 6; margin-left: 0; }
+    #d-build { grid-template-columns: minmax(0, 1fr); }
+    #d-build[data-pane=deck] .d-search, #d-build[data-pane=search] .d-middle { display: none; }
+    .d-tools { gap: 0; padding: 6px; } .d-tools > * { padding: 0 8px !important; } .d-gap { display: none; }
+    .d-search { border: 0; } .d-add { width: 44px; min-height: 44px !important; }
+    #d-front { display: none; }
+    #d-front.open { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-content: start; position: fixed; z-index: 20; inset: auto 0 0 0; max-height: 62dvh; border: 0; border-top: 1px solid var(--border); border-radius: 16px 16px 0 0; box-shadow: 0 -8px 32px rgb(0 0 0 / .3); }
+    #d-front.open #d-front-close { display: inline-flex; grid-column: 1 / -1; justify-self: end; margin: -6px -6px -12px 0; } .d-hint { display: none; }
   }
 </style>
 </head>
@@ -444,41 +540,90 @@
     </form>
   </section>
 
-  <section aria-labelledby="h-deck" id="deck" hidden>
+  <section aria-label="Deck builder" id="deck" hidden>
     <form id="d-form" novalidate>
-      <div class="bar">
-        <h2 id="h-deck">New deck of a character</h2>
-        <button id="d-delete" type="button" class="ghost danger">Delete deck</button>
-        <button id="d-cancel" type="button">Cancel</button>
+      <div class="d-head">
+        <button id="d-cancel" type="button" class="ghost">Close</button>
+        <input id="d-name" type="text" maxlength="31" autocomplete="off" aria-label="Name of the deck" placeholder="Name of the deck">
+        <details id="d-settings">
+          <summary><span id="d-who"></span></summary>
+          <div class="d-sheet">
+            <label>Character<select id="d-character"></select></label>
+            <div class="d-two"><label>First day<select id="d-from-day"></select></label><label>Month<select id="d-from-month"></select></label></div>
+            <div class="d-two"><label>Last day<select id="d-to-day"></select></label><label>Month<select id="d-to-month"></select></label></div>
+            <div class="checks" role="group" aria-label="Parts of the story">
+              <label class="check"><input id="d-part-1" type="checkbox">Part 1</label>
+              <label class="check"><input id="d-part-2" type="checkbox">Part 2</label>
+              <label class="check"><input id="d-part-3" type="checkbox">Part 3</label>
+            </div>
+            <label class="check"><input id="d-unlocked" type="checkbox">Its recipe is unlocked from the start</label>
+            <p class="help" id="d-days" role="status"></p>
+            <button id="d-delete" type="button" class="ghost danger">Delete deck</button>
+          </div>
+        </details>
+        <p id="d-state" class="badge"></p>
         <button type="submit" class="main">Save deck</button>
         <p id="d-error" class="bad" role="alert"></p>
       </div>
-      <div class="fields">
-        <section class="panel">
-          <header><div><h3>Who plays it, and when</h3><p>Beat the character while he plays it, and its recipe is yours in Free Duel.</p></div><div><p id="d-state" class="badge"></p><p id="d-why" class="problem muted" role="status"></p></div></header>
-          <div class="grid">
-            <label class="s6">Character<select id="d-character"></select></label>
-            <label class="s6">Name of the deck<input id="d-name" type="text" maxlength="31" autocomplete="off"></label>
-            <label class="s3">First day<select id="d-from-day"></select></label>
-            <label class="s3">Month<select id="d-from-month"></select></label>
-            <label class="s3">Last day<select id="d-to-day"></select></label>
-            <label class="s3">Month<select id="d-to-month"></select></label>
+      <div class="d-tabs" role="group" aria-label="What to show"><button id="d-tab-deck" type="button">Deck</button><button id="d-tab-search" type="button">Add cards</button></div>
+      <div id="d-build" data-pane="deck">
+        <aside id="d-front" aria-label="The card in front">
+          <button id="d-front-close" type="button" class="ghost">Close</button>
+          <div id="d-front-face"></div>
+          <div class="d-front-words">
+            <h3 id="d-front-name"></h3>
+            <p id="d-front-line" class="muted"></p>
+            <p id="d-front-stats"></p>
+            <div class="d-count"><button id="d-front-less" type="button" aria-label="Take one out">−</button><span id="d-front-count"></span><button id="d-front-more" type="button" aria-label="Add one">+</button></div>
+            <p id="d-front-text"></p>
           </div>
-          <div class="checks" role="group" aria-label="Parts of the story">
-            <label class="check"><input id="d-part-1" type="checkbox">Part 1</label>
-            <label class="check"><input id="d-part-2" type="checkbox">Part 2</label>
-            <label class="check"><input id="d-part-3" type="checkbox">Part 3</label>
-            <label class="check"><input id="d-unlocked" type="checkbox">Its recipe is unlocked from the start</label>
+          <p class="d-hint muted">Point at a card to read it. Two clicks, the right button or dragging put it in the deck or take it out.</p>
+        </aside>
+        <div class="d-middle">
+          <div class="d-tools">
+            <button id="d-undo" type="button" class="ghost">Undo</button>
+            <button id="d-redo" type="button" class="ghost">Redo</button>
+            <button id="d-clear" type="button" class="ghost">Clear</button>
+            <button id="d-draw" type="button" class="ghost">Test hand</button>
+            <span class="d-gap"></span>
+            <label class="pick ghost">Import<input id="d-file" type="file" accept=".ydk,.txt"></label>
+            <button id="d-send" type="button" class="ghost">Export</button>
           </div>
-          <p class="help" id="d-days" role="status"></p>
-        </section>
-        <section class="panel">
-          <header><div><h3>Cards</h3><p>40 to 80 cards. Fusion Monsters go to the Extra Deck by themselves.</p></div></header>
-          <div class="combo"><label>Add a card<input id="d-search" type="text" autocomplete="off" spellcheck="false" placeholder="Name of a card of yours or of the game"></label></div>
-          <p class="help" id="d-count" role="status"></p>
-          <ul id="d-cards" class="rows"></ul>
-        </section>
+          <div id="d-no-disc" class="d-notice" hidden>
+            <p><b>See the cards of the game.</b> Choose your .iso: pictures, texts and filters come from it. It stays in this browser, nothing is sent.</p>
+            <label class="pick">Choose .iso<input id="d-iso" type="file" accept=".iso"></label>
+          </div>
+          <div id="d-table">
+            <p class="d-title"><b>Main Deck</b> <span><b id="d-count-main"></b> of 40 to 80</span> <span id="d-kinds" class="muted"></span></p>
+            <div id="d-main" role="group" aria-label="Main Deck"></div>
+            <p id="d-empty" class="muted">No cards yet. Search one and press +, or import a .ydk.</p>
+            <p class="d-title"><b>Extra Deck</b> <span><b id="d-count-extra"></b> of 30 at most</span> <span class="muted">Fusion Monsters go here by themselves</span></p>
+            <div id="d-extra" role="group" aria-label="Extra Deck"></div>
+          </div>
+          <div class="d-foot"><p id="d-why" class="problem muted" role="status"></p><p id="d-curve" class="muted"></p><p id="d-said" class="muted" role="status"></p></div>
+        </div>
+        <div class="d-search">
+          <input id="d-search" type="text" autocomplete="off" spellcheck="false" aria-label="Search a card" placeholder="Search a card">
+          <div id="d-chips" role="group" aria-label="Kind of card">
+            <button type="button" value="all" aria-pressed="true">All</button><button type="button" value="monster">Monsters</button><button type="button" value="spell">Spells</button><button type="button" value="trap">Traps</button><button type="button" value="extra">Fusions</button><button type="button" value="mine">Mine</button>
+          </div>
+          <details class="d-filters">
+            <summary>Filters<span id="d-filters-count"></span></summary>
+            <div>
+              <label class="check"><input id="d-f-text" type="checkbox">Search in the texts too</label>
+              <div class="d-two"><select id="d-f-frame" aria-label="Kind of monster"></select><select id="d-f-subtype" aria-label="Kind of Spell or Trap"></select></div>
+              <div class="d-two"><select id="d-f-attribute" aria-label="Attribute"></select><select id="d-f-race" aria-label="Type"></select></div>
+              <div class="d-range"><span>Level</span><input id="d-f-level-min" type="number" min="1" max="12" aria-label="Lowest Level" placeholder="from"><input id="d-f-level-max" type="number" min="1" max="12" aria-label="Highest Level" placeholder="to"></div>
+              <div class="d-range"><span>ATK</span><input id="d-f-atk-min" type="number" min="0" step="100" aria-label="Lowest ATK" placeholder="from"><input id="d-f-atk-max" type="number" min="0" step="100" aria-label="Highest ATK" placeholder="to"></div>
+              <div class="d-range"><span>DEF</span><input id="d-f-def-min" type="number" min="0" step="100" aria-label="Lowest DEF" placeholder="from"><input id="d-f-def-max" type="number" min="0" step="100" aria-label="Highest DEF" placeholder="to"></div>
+              <button id="d-clear-filters" type="button" class="ghost">Clear filters</button>
+            </div>
+          </details>
+          <div class="d-order"><span id="d-found" role="status"></span><select id="d-sort" aria-label="Order"><option value="name">Name</option><option value="kind">Kind</option><option value="atk">ATK</option><option value="def">DEF</option><option value="level">Level</option></select></div>
+          <ul id="d-hits"></ul>
+        </div>
       </div>
+      <dialog id="d-hand" aria-label="Test hand"><h2>Test hand</h2><div id="d-hand-cards"></div><div class="actions"><button id="d-hand-again" type="button">Draw again</button><button id="d-hand-close" type="button" class="main">Close</button></div></dialog>
     </form>
   </section>
 
@@ -550,6 +695,7 @@
 <script src="clip_editor.js"></script>
 <script src="editor.js"></script>
 <script src="pack_editor.js"></script>
+<script src="disc_cards.js"></script>
 <script src="deck_editor.js"></script>
 <script src="cards.js"></script>
 <script src="lab_wasm.js" async></script>
