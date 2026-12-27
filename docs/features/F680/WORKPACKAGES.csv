@@ -1,3 +1,3 @@
 id,title,depends_on,paths,acceptance,tests,revision
-F680-W01-A,Deck builder,,duel/release/browser-solo/ tests/deck-builder/ tests/game-packs/ tools/check_all.py .github/workflows/browser-pages.yml docs/recipes.md,R01 to R08 hold in the card editor,P01 and P02,1
+F680-W01-A,Deck builder,,duel/release/browser-solo/ tests/deck-builder/ tests/game-packs/ tools/check_all.py .github/workflows/browser-pages.yml docs/recipes.md,R01 to R09 hold in the card editor,P01 and P02,1
 F680-W02-A,Record with a real disc,F680-W01-A,docs/features/F680/evidence/,The journey of section 1 is recorded with platform and result; platforms without a record are listed as not run,Record of the played checks,1
