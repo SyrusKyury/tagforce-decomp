@@ -56,6 +56,13 @@ int duel_can_attack_target(unsigned int p, int z, unsigned int q, int i, int arg
         switch (id) {
         case 0x14FE:
             return 0;
+#ifndef __MWERKS__
+        case 0x1956:
+            if (duel.players[p & 1].field[z].pos != 0) {
+                return 0;
+            }
+            break;
+#endif
         case 0x1505:
         case 0x1644:
         case 0x1958:

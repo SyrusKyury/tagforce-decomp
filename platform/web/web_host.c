@@ -278,6 +278,8 @@ void host_set_text_instant(int on);
 EMSCRIPTEN_KEEPALIVE void web_set_text_instant(int on) { host_set_text_instant(on); }
 void host_set_speed(int speed);
 void host_set_skip_loading(int on);
+extern volatile int host_hands_shown;          /* src/libduel_eng/rules_check.c */
+EMSCRIPTEN_KEEPALIVE void web_set_show_hands(int on) { host_hands_shown = on != 0; }
 EMSCRIPTEN_KEEPALIVE void web_set_speed(int speed) { host_set_speed(speed); }
 EMSCRIPTEN_KEEPALIVE void web_set_skip_loading(int on) { host_set_skip_loading(on); }
 extern unsigned int frame_no, host_pad_polls;   /* ge.c, kernel.c */

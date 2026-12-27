@@ -23,6 +23,7 @@
     "shop_dl_2d",
     "shop_draw_box",
     "shop_pts_draw",
+    "sysstate_set_byte_3e38",
     "shop_points_add",
     "shop_draw_number",
     "cardlist_build",
