@@ -6283,7 +6283,7 @@ static void sequences(void)
 }
 
 /* ---- counters with a name. A file of their own (cards.js FILE j) */
-enum { NC_DARK, NC_LIGHT, NC_SHOT, NC_SWAMP, NC_BURN, NC_CLOUD, NC_LORD, NC_ASKS, NC_ALIEN, NC_MOURNS, NC_CYCLONE, NC_SPELLS, NC_KEEPER, NC_PAYS };
+enum { NC_DARK, NC_LIGHT, NC_SHOT, NC_SWAMP, NC_BURN, NC_CLOUD, NC_LORD, NC_ASKS, NC_ALIEN, NC_MOURNS, NC_CYCLONE, NC_SPELLS, NC_KEEPER, NC_PAYS, NC_THREE, NC_TWO, NC_HOLDER };
 int host_named_counters(unsigned int p, int z);
 int duel_slot_counter_1a90(unsigned int p, int z);
 void duel_088CC594(unsigned int p, int z, int n, int id);
@@ -6395,6 +6395,53 @@ static void named(void)
     play(0, s_card(NC_SPELLS));
     check("three", duel_slot_e68a0(0, 1), 3);
     check("100 for each", attack_of(0, 1), 800);
+    end();
+    begin("a card with room for three counters: the others are not put");
+    on_field(1, 1, s_card(NC_THREE));
+    shot(16 + 1);
+    check("two", host_named_counters(1, 1), 2);
+    shot(16 + 1);
+    check("two more, of which one fits", host_named_counters(1, 1), 3);
+    check("a full card cannot be chosen", can_use(NC_SHOT), 0);
+    on_field(1, 2, s_card(NC_DARK));
+    check("another one can", can_use(NC_SHOT), 1);
+    choice = 16 + 1;
+    play(0, s_card(NC_BURN));
+    check("without its counters", host_named_counters(1, 1), 0);
+    shot(16 + 1);
+    check("it has room again", host_named_counters(1, 1), 2);
+    end();
+    begin("the same of its own effect, and each kind by itself");
+    on_field(0, 0, s_card(NC_THREE));
+    shot(0); shot(0);
+    check("full of one kind", host_named_counters(0, 0), 3);
+    activate(0, 0);
+    check("another kind has room", host_named_counters(0, 0), 5);
+    duel.turn += 2; duel_effects_tick(); settle();
+    activate(0, 0);
+    check("up to three", host_named_counters(0, 0), 6);
+    duel.turn += 2; duel_effects_tick(); settle();
+    check("then its effect is not there", duel_0884F30C(3 << 21 | s_card(NC_THREE), CARD_UID(duel.players[0].field[0].card), 0), 0);
+    end();
+    begin("Spell Counters too: the game knows how many fit");
+    on_field(0, 1, s_card(NC_HOLDER));
+    check("there is room", can_use(NC_SPELLS), 1);
+    choice = 1;
+    play(0, s_card(NC_SPELLS));
+    check("two of three", duel_slot_e68a0(0, 1), 2);
+    check("so 200 more", attack_of(0, 1), 700);
+    check("it is full", can_use(NC_SPELLS), 0);
+    duel_088CC284(0, 1, 5); settle();
+    check("nor can the game's own cards put more", duel_slot_e68a0(0, 1), 2);
+    end();
+    begin("a counter for each Spell stops at the most it can have");
+    on_field(0, 0, s_card(NC_TWO)); on_field(1, 1, s_card(NC_DARK));
+    shot(16 + 1);
+    check("one", host_named_counters(0, 0), 1);
+    shot(16 + 1);
+    check("two", host_named_counters(0, 0), 2);
+    shot(16 + 1); shot(16 + 1);
+    check("not three", host_named_counters(0, 0), 2);
     end();
 }
 

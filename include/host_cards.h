@@ -440,6 +440,8 @@ const unsigned char *host_card_program(int id, int moment);
 const unsigned char *host_card_program_nth(int id, int moment, int n);
 /* One of them has this HOST_WHEN_*. */
 int host_card_when(int id, int moment, int when);
+/* How many counters of a kind can be on it, 0 without a limit. */
+int host_card_counters_max(int id);
 /* It can have counters. */
 int host_card_counters(int id);
 /* One that the player can use while the card is in the hand (HOST_PROGRAM_HAND) or the Graveyard (HOST_PROGRAM_GRAVE), byte 1 of a program. */

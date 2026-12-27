@@ -93,6 +93,14 @@ static int host_counters_of(const HostRef *r, int kind)
     return n;
 }
 
+/* How many more counters of a kind the card has room for. */
+static int host_counters_room(unsigned int p, int z, int kind)
+{
+    int most = host_card_counters_max(duel.players[p & 1].field[z].card.id), had = most != 0 ? host_counters_on(p, z, kind) : 0;
+
+    return most == 0 ? 999 : had < most ? most - had : 0;
+}
+
 /* Puts n counters of a kind on the card, or removes -n; of HOST_COUNTER_ANY only removes. Returns how many were removed. */
 static int host_counters_put(unsigned int p, int z, int kind, int n)
 {
@@ -108,6 +116,9 @@ static int host_counters_put(unsigned int p, int z, int kind, int n)
     n = had + n < 0 ? -had : n;
     if (kind == HOST_COUNTER_A && n > 0 && had + n > HOST_A_COUNTERS) {
         n = had < HOST_A_COUNTERS ? HOST_A_COUNTERS - had : 0;
+    }
+    if (n > 0 && n > host_counters_room(p, z, kind)) {
+        n = host_counters_room(p, z, kind);
     }
     if (n == 0) {
         return 0;

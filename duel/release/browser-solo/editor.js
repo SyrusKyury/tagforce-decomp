@@ -65,6 +65,7 @@ const TFEditor = (() => {
     } else { card.subtype = $("e-subtype").value; }
     if ($("e-rarity").value !== "common") { card.rarity = $("e-rarity").value; }
     if ($("e-copies").value !== "3" && !card.token) { card.copies = Number($("e-copies").value); }
+    if ($("e-counters").value.trim()) { card.counters_max = Number($("e-counters").value); }
     if (!card.token) {
       if ($("e-password").value.trim()) { card.password = $("e-password").value.trim(); }
       if ($("e-obtain").value === "found") { card.obtain = "found"; }
@@ -1189,6 +1190,7 @@ const TFEditor = (() => {
     options($("e-copies"), TFWriter.COPIES, String(card.copies === undefined ? 3 : card.copies), "word", ["copies"]);
     options($("e-obtain"), TFWriter.OBTAINS, card.obtain || "start", "word", ["obtain"]);
     $("e-password").value = card.password || "";
+    $("e-counters").value = card.counters_max || "";
     options($("e-level"), Array.from({ length: F.level.maximum }, (_, i) => [String(i + 1), String(i + 1)]), String(card.level || 4), "level");
     options($("e-subtype"), (SUBTYPES[card.type] || SUBTYPES.spell).map((s) => [s, title(s)]), card.subtype || "normal", "subtype");
     $("e-category").value = abilities.includes("fusion") ? "fusion" : abilities.includes("ritual") ? "ritual" : card.token ? "token" : "main";
@@ -1248,7 +1250,7 @@ const TFEditor = (() => {
   }
   ["atk", "def"].forEach((k) => { $("e-unknown-" + k).onclick = () => { $("e-" + k).value = "?"; changed(); }; });
   $("e-unknown-rule").onclick = () => addEffect({ program: 1, timing: "always", do: explainUnknown().map((verb) => ({ verb, pick: "self", n: 1000, per: { side: "self", from: ["hand"], filter: {} } })) });
-  ["e-text", "e-atk", "e-def", "e-archetypes", "e-donor"].forEach((id) => { $(id).oninput = changed; });
+  ["e-text", "e-atk", "e-def", "e-counters", "e-archetypes", "e-donor"].forEach((id) => { $(id).oninput = changed; });
   $("e-text").addEventListener("input", () => { $("e-text-note").textContent = ""; });
   ["e-race", "e-attribute", "e-rarity", "e-copies"].forEach((id) => { $(id).onchange = changed; });
   $("e-obtain").onchange = $("e-password").oninput = () => { explainObtain(); changed(); };

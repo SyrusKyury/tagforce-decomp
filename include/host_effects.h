@@ -1524,6 +1524,7 @@ static int host_step_amount(DuelAct *a, unsigned int p, const unsigned char *s, 
 #define HOST_VERB_PLACE_UP 254
 #define HOST_VERB_EQUIP_ON 252         /* HOST_VERB_EQUIP with byte 12 */
 #define HOST_VERB_COUNTER_SPELL 253    /* a Spell Counter: only some cards can hold it */
+#define HOST_VERB_COUNTER_PUT 256      /* and the kind: one more has to fit */
 /* Where a Spell or Trap goes on the field of p: a Field Spell has a zone of its own. */
 static int host_place_zone(unsigned int p, int id)
 {
@@ -1535,7 +1536,7 @@ static int host_place_zone(unsigned int p, int id)
 
 static int host_step_verb(const unsigned char *s)
 {
-    return s[0] == HOST_VERB_SUMMON && (s[86] & HOST_STEP_IGNORE) ? HOST_VERB_SUMMON_ANY : s[0] == HOST_VERB_PLACE && !(s[60] & HOST_STEP_FACE_DOWN) ? HOST_VERB_PLACE_UP : s[0] == HOST_VERB_COUNTER && s[12] == HOST_COUNTER_SPELL ? HOST_VERB_COUNTER_SPELL : s[0] == HOST_VERB_EQUIP && s[12] ? HOST_VERB_EQUIP_ON : s[0];
+    return s[0] == HOST_VERB_COUNTER && s[13] == 0 && HOST_S16(s + 8) > 0 ? HOST_VERB_COUNTER_PUT + s[12] : s[0] == HOST_VERB_SUMMON && (s[86] & HOST_STEP_IGNORE) ? HOST_VERB_SUMMON_ANY : s[0] == HOST_VERB_PLACE && !(s[60] & HOST_STEP_FACE_DOWN) ? HOST_VERB_PLACE_UP : s[0] == HOST_VERB_COUNTER && s[12] == HOST_COUNTER_SPELL ? HOST_VERB_COUNTER_SPELL : s[0] == HOST_VERB_EQUIP && s[12] ? HOST_VERB_EQUIP_ON : s[0];
 }
 
 /* A card verb can do something to the card. */
@@ -1545,6 +1546,7 @@ static int host_is_gemini(int id);
 static int host_gemini_turn(unsigned int p);
 static int host_gemini_can(DuelAct *a, const unsigned char *g);
 static void host_wake(DuelAct *a, unsigned int p, const unsigned char *s, const HostRef *r);
+static int host_counters_room(unsigned int p, int z, int kind);
 static int host_verb_can(DuelAct *a, unsigned int p, int verb, const HostRef *r)
 {
     DuelCard *c = host_ref_card(r);
@@ -1552,6 +1554,10 @@ static int host_verb_can(DuelAct *a, unsigned int p, int verb, const HostRef *r)
 
     if (r->zone <= 10 && duel_act_can_affect(a, r->p, r->zone, 1) == 0) {
         return 0;
+    }
+    if (verb >= HOST_VERB_COUNTER_PUT) {
+        return host_verb_can(a, p, verb == HOST_VERB_COUNTER_PUT + HOST_COUNTER_SPELL ? HOST_VERB_COUNTER_SPELL : HOST_VERB_COUNTER, r) &&
+               host_counters_room(r->p, r->zone, verb - HOST_VERB_COUNTER_PUT) > 0;
     }
     switch (verb) {
     case HOST_VERB_SCRIPT:
@@ -2801,6 +2807,9 @@ static int host_step_ready(DuelAct *a, DuelAct *b, unsigned int p, const unsigne
         }
         if (s[0] == HOST_VERB_SUMMON && g[0] == HOST_WHEN_MANUAL && a->b3_4 == 3) {
             return a->zone > 4;                    /* from the Spell and Trap Zone */
+        }
+        if (host_step_verb(s) >= HOST_VERB_COUNTER_PUT && g[3] != HOST_COST_COUNTERS && host_self_ref(a, &self) && self.zone <= 10 && duel.players[self.p & 1].field[self.zone].faceup) {      /* paying with some of them makes room */
+            return host_counters_room(self.p, self.zone, s[12]) > 0;
         }
         return s[0] != HOST_VERB_SUMMON || !host_from_pile(a) || (host_self_ref(a, &self) && host_verb_can(a, p, host_step_verb(s), &self));
     }
