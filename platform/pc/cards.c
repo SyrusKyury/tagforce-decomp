@@ -976,6 +976,9 @@ void *host_card_atlas(int page)
 }
 
 /* a text of a program, for a question to the player */
+#include "host_choices.h"
+unsigned short host_menu_text[HOST_MENU_MAX][HOST_MENU_LETTERS];
+
 unsigned short *host_program_text(const unsigned char *at)
 {
     return rd32(at) != 0 ? (unsigned short *)(file + (int)rd32(at)) : 0;

@@ -84,6 +84,9 @@ unsigned int duel_0884C718(void);
 void duel_0884CB8C(int i, int v);
 static int together;                                              /* how many times several cards were chosen in one list */
 static int respond, responded;                                    /* the zone of the card the person answers with, -1 none */
+#include "host_choices.h"
+int *duel_list2_get(void);
+static int menus, menu_n, menu_on, menu_takes = -1;              /* how many menus were opened; the last one: its choices, those that can be used */
 static void host(void)
 {
     int a[4];
@@ -92,6 +95,20 @@ static void host(void)
     if (a[0] == 0x31 && a[1] == 2 && a[3] != 0 && respond >= 0) {
         duel_w_08919624 = 1;
         pressing = a[3];
+    } else if (a[0] == 0x31 && a[1] == 3 && (duel_list2_get()[4] & 0x1F00) == HOST_MENU_TEXT) {
+        const int *list = duel_list2_get();                          /* one menu with the choices of a card: "yes" takes the first that can be used, "no" goes to the next */
+        int i, usable = 0;
+
+        menus++;
+        menu_n = list[3];
+        menu_on = 0;
+        for (i = 0; i < list[3]; i++) usable += list[4 + i] >> 14 & 1, menu_on |= (list[4 + i] >> 14 & 1) << i;
+        for (i = 0; i < list[3]; i++) {
+            if (!(list[4 + i] >> 14 & 1)) continue;
+            duel_w_08919624 = i;
+            if (--usable == 0 || (asked++, stop_at != 0 ? asked != stop_at : answer)) break;
+        }
+        if (menu_takes >= 0) duel_w_08919624 = menu_takes;
     } else if (a[0] == 0x31 && (a[1] == 3 || a[1] == 5 || a[1] == 6 || a[1] == 10) && declares >= 0) {
         declared_kinds |= 1 << a[1];
         duel_w_08919624 = declares;
@@ -216,7 +233,8 @@ static void begin(const char *name)
     memset(&duel_chain, 0, sizeof duel_chain);
     memset(&duel_special, 0, sizeof duel_special);
     host_acts(0, 0);
-    next_uid[0] = next_uid[1] = asked = answer = choice = offered = choice_hand = choice_list = listed = responded = stop_at = by_cursor = 0;
+    menu_takes = -1;
+    next_uid[0] = next_uid[1] = menus = menu_n = menu_on = asked = answer = choice = offered = choice_hand = choice_list = listed = responded = stop_at = by_cursor = 0;
     respond = -1;
     duel.players[0].lp = duel.players[1].lp = 8000;
     duel.turn = 3;
@@ -7628,6 +7646,144 @@ static void stands(void)
     end();
 }
 
+/* ---- one menu for a choice (include/host_choices.h), and the attacks of the computer (include/host_battle.h). A file of their own (cards.js FILE x) */
+enum { BX_COSTS, BX_FIVE, BX_FIFTEEN, BX_STRONG, BX_STRONGEST, BX_GOOD, BX_TINY, BX_PUNISHES, BX_REVENGE, BX_GROWS, BX_ONCE, BX_REMOVES };
+#define SKILL_DRAIN 0x166C
+#define SANGA 0x1119                                            /* the game knows it by its number; here with its values alone */
+extern struct { int direct, ok, z, tz, lost, won, dmg_self, dmg_opp; } duel_w_08913EF0;
+int duel_0880EA88(unsigned int p, int mode);
+int duel_0880EB64(unsigned int p, int z, int force);
+int duel_08805810(unsigned int p, int z);
+void duel_088C87A8(unsigned int p, int z, unsigned short id, unsigned short a, unsigned short b);
+extern int host_battle_thinks;
+/* The computer, player 0, looks for its next attack: attacker * 16 + target, 5 for the player himself; -1 it does not attack. */
+static int attacks(void)
+{
+    duel_player_type[0] = 1; duel.phase = 3;
+    if (!duel_0880EA88(0, 0)) return -1;
+    { int z = duel_w_08913EF0.z; return duel_0880EB64(0, z, 0) ? z * 16 + duel_w_08913EF0.tz : -2; }
+}
+static void set_down(int p, int z, int id) { on_field(p, z, id); duel.players[p].field[z].faceup = 0; duel.players[p].field[z].pos = z < 5; }
+static void battle_plans(void)
+{
+    begin_shows("several effects by hand: one menu, those that cannot be used are grey", -1);
+    on_field(0, 0, s_card(BX_COSTS)); in_hand(0, OLD);
+    menu_takes = 1;
+    activate(0, 0);
+    check("one menu", menus, 1); check("of three", menu_n, 3); check("not the third", menu_on, 3);
+    check("the second", LP(0), 8000 - 500 + 200);
+    end();
+    begin_shows("only one is possible: no menu", -1);
+    on_field(0, 0, s_card(BX_COSTS));
+    activate(0, 0);
+    check("no menu", menus, 0); check("it is that one", LP(0), 8000 - 500 + 200);
+    end();
+    begin_shows("five actions, one of them", -1);
+    menu_takes = 4;
+    play(0, s_card(BX_FIVE));
+    check("one menu", menus, 1); check("of five", menu_n, 5); check("nothing to destroy", menu_on, 27);
+    check("the last", LP(0), 8500);
+    check("the text is no question", host_menu_text[4][0] != 0 && host_menu_text[4][14] != '?', 1);
+    end();
+
+    begin_shows("Sanga: not with one stronger monster", -1);
+    on_field(1, 2, SANGA); on_field(0, 0, s_card(BX_STRONG)); on_field(0, 1, s_card(BX_FIFTEEN));
+    check("no attack", attacks(), -1);
+    host_battle_thinks = 0; check("the game alone does", attacks(), 2); host_battle_thinks = 3;
+    duel.players[1].field[2].pos = 1;
+    check("nor in defense position", attacks(), -1);
+    duel.players[1].field[2].pos = 0;
+    duel_088C87A8(1, 2, SANGA, 3, 0); settle();
+    check("its effect is used up", attacks(), 2);
+    end();
+    begin_shows("Sanga: with two, and the less valuable first", -1);
+    on_field(1, 2, SANGA); on_field(0, 0, s_card(BX_STRONGEST)); on_field(0, 1, s_card(BX_STRONG));
+    check("the first", attacks(), 16 + 2);
+    LP(0) = 2600;
+    check("not when that loses the duel", attacks(), -1);
+    LP(0) = 2700;
+    check("it does not", attacks(), 16 + 2);
+    set_down(1, 7, s_card(BX_FIVE));
+    check("a face-down card: not with so few life points", attacks(), -1);
+    LP(0) = 8000;
+    check("with many", attacks(), 16 + 2);
+    set_down(1, 8, s_card(BX_FIVE));
+    check("two of them: two monsters are not enough", attacks(), -1);
+    on_field(0, 3, s_card(BX_STRONG));
+    check("three are", attacks() >= 0, 1);
+    end();
+    begin_shows("Sanga whose effects are negated", -1);
+    on_field(1, 2, SANGA); on_field(0, 0, s_card(BX_STRONG)); duel.players[1].field[2].flags |= 1 << 5;
+    check("it is attacked", attacks(), 2);
+    end();
+    begin_shows("Sanga under a card that negates the effects of all monsters", -1);
+    on_field(1, 2, SANGA); on_field(0, 0, s_card(BX_STRONG));
+    check("no attack", attacks(), -1);
+    on_field(0, 7, SKILL_DRAIN);
+    check("it is attacked", attacks(), 2);
+    duel.players[0].field[7].faceup = 0;
+    check("not while that card is Set", attacks(), -1);
+    end();
+    begin_shows("a card of a player whose effects are negated", -1);
+    on_field(1, 1, s_card(BX_PUNISHES)); on_field(0, 0, s_card(BX_STRONG));
+    duel.players[1].field[1].flags |= 1 << 5;
+    check("it is attacked", attacks(), 1);
+    end();
+    begin_shows("next to Sanga there is a weak one", -1);
+    on_field(1, 2, SANGA); on_field(1, 3, s_card(BX_FIFTEEN)); on_field(0, 0, s_card(BX_STRONG));
+    check("that one", attacks(), 3);
+    end();
+
+    begin_shows("all together they win", -1);
+    LP(1) = 2700; on_field(1, 0, SANGA); on_field(0, 0, s_card(BX_STRONG)); on_field(0, 1, s_card(BX_STRONGEST)); on_field(0, 2, s_card(BX_STRONG));
+    check("the first is given up", attacks() % 16, 0);
+    end();
+    begin_shows("the strong one makes room for the others", -1);
+    LP(1) = 3400; on_field(1, 0, s_card(BX_FIFTEEN)); on_field(0, 0, s_card(BX_GOOD)); on_field(0, 1, s_card(BX_STRONG)); on_field(0, 2, s_card(BX_TINY));
+    check("400 and 2700 and 400", attacks(), 0);
+    LP(1) = 3100 + 401; 
+    check("not enough either way: as before", attacks() >= 0, 1);
+    end();
+    begin_shows("in the Main Phase they turn to attack position for it", -1);
+    LP(1) = 1300; duel_player_type[0] = 1;
+    on_field(0, 0, s_card(BX_TINY)); on_field(0, 1, s_card(BX_FIFTEEN)); duel.players[0].field[0].pos = 1; duel.players[0].field[1].pos = 1;
+    check("the weak one too", duel_08805810(0, 0), 1);
+    LP(1) = 8000;
+    check("otherwise not for that", host_battle_all_in(0), 0);
+    check("nothing has moved", duel.players[0].field[0].pos, 1);
+    end();
+
+    begin_shows("a card of a player destroys what attacks it", -1);
+    on_field(1, 1, s_card(BX_PUNISHES)); on_field(0, 0, s_card(BX_STRONG));
+    check("no attack", attacks(), -1);
+    end();
+    begin_shows("one that takes the attacker with it", -1);
+    on_field(1, 1, s_card(BX_REVENGE)); duel.players[1].field[1].pos = 1; on_field(0, 0, s_card(BX_STRONGEST));
+    check("not the strongest", attacks(), -1);
+    on_field(0, 2, s_card(BX_FIFTEEN));
+    check("nor one that is worth more", attacks(), -1);
+    end();
+    begin_shows("one that grows when it is attacked", -1);
+    on_field(1, 1, s_card(BX_GROWS)); on_field(0, 0, s_card(BX_GOOD));
+    check("1900 is not enough", attacks(), -1);
+    on_field(0, 1, s_card(BX_STRONG));
+    check("2700 is", attacks(), 16 + 1);
+    end();
+
+    begin_shows("a face-down monster and the last life points", -1);
+    set_down(1, 1, s_card(BX_TINY)); on_field(0, 0, s_card(BX_FIFTEEN));
+    check("8000: yes", attacks(), 1);
+    LP(0) = 1500;
+    check("1500: no", attacks(), -1);
+    end();
+
+    begin_shows("an effect takes the one that a battle cannot", -1);
+    in_hand(0, s_card(BX_REMOVES)); on_field(0, 0, s_card(BX_STRONGEST)); on_field(1, 0, s_card(BX_STRONG)); on_field(1, 1, SANGA);
+    check("used", acts(), 1);
+    check("Sanga, not the stronger one", FIELD(1, 1) == 0 && FIELD(1, 0) != 0, 1);
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -7637,7 +7793,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == 'm') throws(); else if (((char *)stack[3])[0] == 'n') called(); else if (((char *)stack[3])[0] == 'o') geminis(); else if (((char *)stack[3])[0] == 'p') zones(); else if (((char *)stack[3])[0] == 'q') limits(); else if (((char *)stack[3])[0] == 'r') copies(); else if (((char *)stack[3])[0] == 's') singles(); else if (((char *)stack[3])[0] == 't') gifts(); else if (((char *)stack[3])[0] == 'u') uses(); else if (((char *)stack[3])[0] == 'v') weighs(); else if (((char *)stack[3])[0] == 'w') stands(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == 'm') throws(); else if (((char *)stack[3])[0] == 'n') called(); else if (((char *)stack[3])[0] == 'o') geminis(); else if (((char *)stack[3])[0] == 'p') zones(); else if (((char *)stack[3])[0] == 'q') limits(); else if (((char *)stack[3])[0] == 'r') copies(); else if (((char *)stack[3])[0] == 's') singles(); else if (((char *)stack[3])[0] == 't') gifts(); else if (((char *)stack[3])[0] == 'u') uses(); else if (((char *)stack[3])[0] == 'v') weighs(); else if (((char *)stack[3])[0] == 'w') stands(); else if (((char *)stack[3])[0] == 'x') battle_plans(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

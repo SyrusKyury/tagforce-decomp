@@ -3,12 +3,13 @@
 #include "check.h"
 #include "dd_field_ui.h"
 #include "host_pointer.h"
+#include "host_choices.h"
 
 #define ACCEPT 0x4000
 #define CANCEL 0x2000
 
 extern unsigned int pad[24];           /* game.c: down, trig, release, rep */
-extern int no_input, sounds, last_sound, answer, answers, refused_sounds, opened_chain, n_choices, bad_choice, n_names;
+extern int own_choices, no_input, sounds, last_sound, answer, answers, refused_sounds, opened_chain, n_choices, bad_choice, n_names;
 static unsigned int now;
 static unsigned int list[64];
 static int looks;                      /* the player asked for the field */
@@ -287,6 +288,35 @@ static void choices(void)
     CHECK(answers == 1 && answer == 0);
 }
 
+/* the menu of a card of the player: up to eight, as wide as its texts need, right of the panel of the card (include/host_choices.h) */
+static void own_menu(void)
+{
+    MenuWidget *w = func_08825818();
+    int n;
+
+    own_choices = 1;
+    bad_choice = -1;
+    for (n = 2; n <= HOST_MENU_MAX; n++) {
+        test_case("the menu of a card of the player: it fits, and the last one can be chosen");
+        start();
+        n_choices = n;
+        func_08823674(text);
+        open_window();
+        EQUAL(w->count, n);
+        CHECK(w->item_w * n > HOST_MENU_WIDTH - n && w->item_w >= 30);
+        CHECK(w->def.x >= 145 && w->def.x + w->def.w <= 480 && w->def.w >= w->item_w * n);
+        move(w->def.x + 30, w->def.y + w->def.h - 10);
+        host_pointer_post_wheel(-(n - 1));
+        frame();
+        EQUAL(w->cursor, n - 1);
+        click(n_ask, 2);
+        frames(30);
+        CHECK(answers == 1 && answer == n - 1);
+    }
+    own_choices = 0;
+    n_choices = 3;
+}
+
 static void grids(void)
 {
     test_case("attributes: two of them");
@@ -510,6 +540,7 @@ void suite(void)
     number();
     coin();
     choices();
+    own_menu();
     grids();
     dice();
     declaration();

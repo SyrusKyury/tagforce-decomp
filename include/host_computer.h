@@ -40,6 +40,69 @@ static int hc_strength(unsigned int p, unsigned int q, int z)
     return s->pos != 0 ? st.def : st.atk;
 }
 
+/* What a monster of the player's own cards does to one that attacks it: only what its effects say, and only when they can be used now (include/host_cards.h). */
+int host_attack_threat(unsigned int q, int tz, unsigned int p, int z, int *less)
+{
+    const DuelSlot *slot = &duel.players[q & 1].field[tz];
+    DuelAct a = { 0 };
+    HostRef attacker = { 0 };
+    const unsigned char *g;
+    int i, k, threat = HOST_THREAT_NONE;
+
+    *less = 0;
+    if (host_card_slot(slot->card.id) < 0) {
+        return HOST_THREAT_NONE;
+    }
+    a.id = slot->card.id;
+    a.player = q & 1;
+    a.zone = tz;
+    a.uid = CARD_UID(slot->card);
+    attacker.p = p & 1;
+    attacker.zone = z;
+    attacker.uid = CARD_UID(duel.players[p & 1].field[z].card);
+    for (i = 0; i < HOST_EFFECTS; i++) {
+        int role, before, after;
+
+        if ((g = host_card_program_at(a.id, i)) == 0) {
+            continue;
+        }
+        role = g[60] == HOST_ROLE_ANY || g[60] == HOST_ROLE_TARGET;
+        before = g[0] == HOST_WHEN_ATTACKED || (g[0] == HOST_WHEN_BATTLES && role);
+        after = g[0] == HOST_WHEN_DESTROYED_BATTLE || g[0] == HOST_WHEN_DESTROYED || (g[0] == HOST_WHEN_BATTLED && role);
+        if ((!before && !after) || host_limit_used(&a, q, g) || (g[6] != 0 && !host_condition(&a, q, g, 1)) || !host_effect_affordable(&a, q, g)) {
+            continue;
+        }
+        for (k = 0; k < g[2]; k++) {
+            const unsigned char *s = HOST_STEP(g, k);
+            int self = s[2] == HOST_PICK_SELF, it = s[2] == HOST_PICK_CULPRIT || s[2] == HOST_PICK_OTHER
+                || (s[2] <= HOST_PICK_RANDOM && s[1] != HOST_SIDE_SELF && (s[4] & HOST_ZONE_MONSTER));
+            int now, n;
+
+            switch (s[0]) {
+            case HOST_VERB_DESTROY: case HOST_VERB_BANISH: case HOST_VERB_SEND: case HOST_VERB_TO_HAND: case HOST_VERB_TO_DECK: case HOST_VERB_CONTROL:
+                if (it) {
+                    threat = before ? HOST_THREAT_TAKEN : threat == HOST_THREAT_NONE ? HOST_THREAT_TRADE : threat;
+                }
+                break;
+            case HOST_VERB_ATK:
+                if (!before || (!it && !self) || (self && slot->pos != 0)) {       /* in defense position its DEF counts */
+                    break;
+                }
+                now = self ? hc_strength(p, q, tz) : hc_strength(p, p, z);
+                n = host_step_amount(&a, q, s, 1, &attacker);
+                n = s[7] >> 1 == 1 ? n - now : s[7] >> 1 == 2 ? now : s[7] >> 1 == 3 ? -now / 2 : n;
+                n = self ? n : -n;
+                if (n > 0 && threat != HOST_THREAT_TAKEN) {
+                    *less += n;
+                    threat = HOST_THREAT_LESS;
+                }
+                break;
+            }
+        }
+    }
+    return threat;
+}
+
 /* What a card is worth to the player who has it. */
 static int hc_worth(unsigned int p, const HostRef *r)
 {
@@ -118,6 +181,14 @@ static int hc_atk(unsigned int p, const HostRef *r, int n, int lasts)
     return gain;
 }
 
+/* An effect takes this card of the opponent: more for a monster that should not be attacked, less for one that a battle removes just as well. */
+static int hc_removed(unsigned int p, const HostRef *r, int w)
+{
+    int beats = r->zone <= 4 && host_votes(p) ? host_battle_beats(p, r->zone) : 0;
+
+    return beats < 0 ? w + 800 : beats > 0 ? w / 2 : w;
+}
+
 /* What action s does to card r, for player p. */
 static int hc_on_card(DuelAct *a, unsigned int p, const unsigned char *s, const HostRef *r)
 {
@@ -126,17 +197,18 @@ static int hc_on_card(DuelAct *a, unsigned int p, const unsigned char *s, const 
 
     switch (s[0]) {
     case HOST_VERB_DESTROY: case HOST_VERB_BANISH: case HOST_VERB_SEND: case HOST_VERB_DISCARD:
+        w = mine ? w : hc_removed(p, r, w);
         if (field || r->zone == 0xB) {
             return sign * w;
         }
         return r->zone == 0xD ? (s[0] == HOST_VERB_BANISH ? sign * 30 : -sign * 100) : r->zone == 0xE ? sign * 120 : 0;
     case HOST_VERB_TO_HAND:
         if (field) {
-            return mine ? 500 - w : w - 600;
+            return mine ? 500 - w : hc_removed(p, r, w) - 600;
         }
         return -sign * (HC_CARD + (card_is_monster(host_ref_card(r)->id) ? hc_least(card_get_atk(host_ref_card(r)->id), 3000) / 10 : 100));
     case HOST_VERB_TO_DECK:
-        return field || r->zone == 0xB ? sign * w : sign * 60;
+        return field || r->zone == 0xB ? sign * (mine ? w : hc_removed(p, r, w)) : sign * 60;
     case HOST_VERB_SUMMON:
         n = hc_least(card_get_atk(host_ref_card(r)->id), 6000);
         n = (n < 0 ? 1000 : n) + 500;
@@ -156,7 +228,7 @@ static int hc_on_card(DuelAct *a, unsigned int p, const unsigned char *s, const 
         }
         return n >= 0 ? -sign * hc_atk(p, r, n, s[7] & 1) : sign * hc_least(-n, w) * 2 / 3;
     case HOST_VERB_DISABLE: case HOST_VERB_FACE_DOWN:
-        return sign * 400;
+        return sign * (!mine && field && host_votes(p) && r->zone <= 4 && host_battle_beats(p, r->zone) < 0 ? 1200 : 400);      /* then it can be attacked */
     case HOST_VERB_POSITION:
         return field && hc_strength(p, r->p, r->zone) > hc_strongest(p, 1 - r->p) ? sign * 500 : sign * 50;
     case HOST_VERB_COPY:

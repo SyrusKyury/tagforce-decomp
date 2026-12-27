@@ -53,13 +53,15 @@ int dd_free(void *p)
     }
     return 0;
 }
+#include "host_choices.h"
+int own_choices;
 void *dv_list2(void)
 {
     int i;
 
     choices.n = n_choices;
     for (i = 0; i < n_choices; i++)
-        choices.e[i][0] = i == bad_choice ? 0 : 0x4000;
+        choices.e[i][0] = (i == bad_choice ? 0 : 0x4000) | (own_choices ? HOST_MENU_TEXT + i : 0);
     return &choices;
 }
 int func_0882214C() { opened_chain++; return 0; }

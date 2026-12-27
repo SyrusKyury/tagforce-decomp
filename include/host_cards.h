@@ -484,6 +484,14 @@ unsigned int host_card_effect(int id, int moment);
 int host_card_has_verb(int id, int verb);
 /* The End Phase has the same kind of trigger as the Standby Phase: the step machine of each phase (ai_088451E8.c, ai_088420F4.c) says which one is on. */
 extern int host_end_phase;
+/* What a face-up monster (q, tz) does to a monster (p, z) that attacks it: nothing, its ATK is 0 once, its ATK is `less` lower, it is gone before the damage,
+   it goes with the one it destroys. The first two and the last also for cards of the game: include/host_battle.h. */
+enum { HOST_THREAT_NONE, HOST_THREAT_ZERO, HOST_THREAT_LESS, HOST_THREAT_TAKEN, HOST_THREAT_TRADE };
+int host_attack_threat(unsigned int q, int tz, unsigned int p, int z, int *less);
+/* The computer's attacks: with all its monsters in attack position it wins now; it beats zone tz without a loss (1), or should not attack it (-1). */
+int host_battle_all_in(unsigned int p);
+int host_battle_beats(unsigned int p, int tz);
+
 /* Effect i of the card (0..HOST_EFFECTS-1), for the continuous ones, which add up. */
 const unsigned char *host_card_program_at(int id, int i);
 /* The same for the effects the card gives to monsters, which the other one leaves out. */

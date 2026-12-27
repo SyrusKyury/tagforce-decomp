@@ -41,6 +41,13 @@ class ComputerTests(unittest.TestCase):
                 self.assertEqual(done.returncode, 0, done.stdout)
                 wins = [int(n) for n in re.search(r"first (\d+) second (\d+)", done.stdout).groups()]
                 self.assertGreaterEqual(wins[winner], 15, done.stdout)
+            # the one that plans his attacks (include/host_battle.h), with monsters that are better left alone
+            self.assertEqual(run("node", HERE / "arena_cards.js", Path(tmp) / "traps.bin", "traps").stdout.strip(), count)
+            for battle, winner in (("1", 0), ("2", 1)):
+                done = run(arena, Path(tmp) / "traps.bin", count, 1, 100, 3, 0, "n", 90, battle)
+                self.assertEqual(done.returncode, 0, done.stdout)
+                wins = [int(n) for n in re.search(r"first (\d+) second (\d+)", done.stdout).groups()]
+                self.assertGreaterEqual(wins[winner], 53, done.stdout)
             plain, tried = (re.sub(r" trials.*", "", run(arena, cards, count, 1, 12, 3, t, "x").stdout) for t in (0, 7))
             self.assertEqual(plain, tried, "a trial leaves something behind in the duel")
             played = run(arena, cards, count, 1, 12, 3, 3, "x").stdout

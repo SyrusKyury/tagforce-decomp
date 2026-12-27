@@ -44,6 +44,7 @@ typedef struct DdPickCfg {             /* dd_pick.c, 0x2C */
 #define ASK_NEXT 1
 #define ASK_ACCEPT 2
 int dd_ask_update(MenuWidget *w);
+#include "host_choices.h"
 #endif
 
 extern int dd_prompt_none;             /* 0x08C58810 no entry of the list can be chosen */
@@ -164,6 +165,12 @@ void func_08823724(MenuWidget *w, int open)
         w->disabled = off;
         w->item_w = 70;
         w->item_h = 18;
+#ifndef __MWERKS__
+        if (n > 0 && c->e[0].text >= HOST_MENU_TEXT) {
+            w->item_w = HOST_MENU_WIDTH / n;
+            w->def.max_w = HOST_MENU_WIDTH + 20;   /* right of the panel of the card there is room for it */
+        }
+#endif
         w->draw_item = (MenuDrawItemFn)func_0882382C;
         w->draw_cursor = (MenuDrawCursorFn)func_08823D84;
         dd_prompt_list = w;
@@ -212,7 +219,11 @@ unsigned int *func_0882382C(unsigned int *dl, unsigned short i, int x, int y)
         font_set_size(12, 12);
         c = dv_list2();
         k = dd_prompt_list->cursor;
+#ifndef __MWERKS__
+        text = c->e[k].text >= HOST_MENU_TEXT ? host_menu_text[c->e[k].text - HOST_MENU_TEXT] : dlg_get_text(c->e[k].text);
+#else
         text = dlg_get_text(c->e[k].text);
+#endif
         if (c->e[k].on)
             font_set_color(0xFF000000);
         else

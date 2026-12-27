@@ -12,6 +12,7 @@
 
 #include "host_script.h"
 #include "host_clips.h"
+#include "host_choices.h"
 
 int duel_088C4604(DuelAct *a, unsigned int p, int n);      /* damage by the effect of a */
 void duel_088C5424(unsigned int p, int n);                 /* recover LP */
@@ -494,6 +495,49 @@ static const unsigned short *host_words(const char *s)
     out[i] = 0;
     return out;
 }
+
+typedef struct {                       /* the list that the game's windows show, duel_dlg_cards from +8 on */
+    int before[2], first, n;
+    struct { unsigned short text : 13, off : 1, on : 1, unused : 1, pad; } e[HOST_MENU_MAX];
+} HostMenu;
+int *duel_list2_get(void);
+
+/* Choice i of a menu; on: it can be used now. */
+static void host_menu_set(int i, const unsigned short *text, int on)
+{
+    HostMenu *m = (HostMenu *)duel_list2_get();
+    int k;
+
+    for (k = 0; k < HOST_MENU_LETTERS - 1 && text[k] != 0; k++) {
+        host_menu_text[i][k] = text[k];
+    }
+    k -= k > 0 && text[k - 1] == '?';              /* the text is a question where there is only a yes and a no */
+    host_menu_text[i][k] = 0;
+    m->e[i].text = HOST_MENU_TEXT + i;
+    m->e[i].off = 0;
+    m->e[i].on = on != 0;
+    m->e[i].unused = 0;
+}
+
+static void host_menu_show(int n, int msg)
+{
+    HostMenu *m = (HostMenu *)duel_list2_get();
+
+    m->n = n;
+    m->first = 0;
+    duel_host_call(0x31, 3, msg, 0);
+}
+
+static void host_menu_open(unsigned short *text[HOST_MENU_MAX], int n, unsigned int on, int msg)
+{
+    int i;
+
+    for (i = 0; i < n; i++) {
+        host_menu_set(i, text[i], on >> i & 1);
+    }
+    host_menu_show(n, msg);
+}
+
 
 static int host_pick_at(unsigned int p, int z, int i)
 {
@@ -5058,7 +5102,7 @@ enum { HOST_PAY_CHOOSE, HOST_PAY_ASKED, HOST_PAY_TARGET, HOST_PAY_COST };
 static struct {
     int stage;
     int uid;
-    int asked;                         /* the choice in question */
+    unsigned char menu[HOST_MENU_MAX]; /* the choices in the menu, + 1 */
     int phase;
     int paid;
     int noted;                         /* the limit is written down */
@@ -5102,60 +5146,65 @@ static int host_step_taking(void)
 }
 
 /* Choice i, of the effects for this moment or of the actions of effect g: its text; 0 when it cannot be done. */
-static int host_choice_ready(DuelAct *a, DuelAct *b, const unsigned char *g, int i, unsigned short **text)
+static int host_choice_ready(DuelAct *a, DuelAct *b, const unsigned char *g, int i, unsigned short **text)       /* 0 or 1 */
 {
     if (g == 0) {
         g = host_card_program_nth(a->id, host_act_moment(a), i);
         *text = g != 0 ? host_program_text(g + 56) : 0;
-        return g != 0 && host_effect_ready(a, b, g, i);
+        return g != 0 && host_effect_ready(a, b, g, i) != 0;
     }
     *text = i < g[2] ? host_program_text(HOST_STEP(g, i) + 56) : 0;
-    return i < g[2] && host_step_ready(a, b, host_effect_owner(a), g, i);
+    return i < g[2] && host_step_ready(a, b, host_effect_owner(a), g, i) != 0;
 }
 
-/* Asks "this one?" for every choice but the last. 1 when a->w[5] has it. */
+/* The player says which one in one menu. 1 when a->w[5] has it. */
 static int host_choose(DuelAct *a, DuelAct *b, const unsigned char *g)
 {
-    unsigned short *text;
-    int i, left = 0, last = -1;
+    unsigned short *text, *texts[HOST_MENU_MAX];
+    unsigned int on = 0;
+    int i, n = 0, left = 0, last = -1;
     int shift = g == 0 ? 8 : 0;
+    int they = g != 0 && g[61] == HOST_THEY_CHOOSE;
+    unsigned int who = they ? 1 - host_effect_owner(a) : host_effect_owner(a);
 
     if (host_pay.stage == HOST_PAY_ASKED) {
         host_pay.stage = HOST_PAY_CHOOSE;
-        if (duel_w_08919624 != 0) {
-            a->w[5] |= (host_pay.asked + 1) << shift;
-            host_pay.asked = -1;
-            return 1;
-        }
+        a->w[5] |= host_pay.menu[duel_w_08919624 & (HOST_MENU_MAX - 1)] << shift;
+        return 1;
     }
     for (i = 0; i < (g == 0 ? HOST_EFFECTS : g[2]); i++) {
-        if (i > host_pay.asked && host_choice_ready(a, b, g, i, &text)) {
+        int ready = host_choice_ready(a, b, g, i, &text);
+
+        if (ready) {
             left++;
             last = last < 0 ? i : last;
         }
+        if (text != 0 && n < HOST_MENU_MAX) {
+            texts[n] = text;
+            on |= ready << n;
+            host_pay.menu[n++] = i + 1;
+        }
     }
-    if (g != 0 && g[61] == HOST_THEY_CHOOSE && left > 1 && host_votes(1 - host_effect_owner(a))) {           /* the worst for the other player */
+    if (they && left > 1 && host_votes(who)) {     /* the worst for the other player */
         hc_effect(a, b, g, &last);
         left = 1;
-    } else if (g != 0 && g[61] == HOST_THEY_CHOOSE && left > 1 && duel_player_type[1 - host_effect_owner(a)] == 1) { /* the computer takes any */
+    } else if (they && left > 1 && duel_player_type[who] == 1) {      /* the computer takes any */
         for (i = duel_rand(left), last = -1; i >= 0; i--) {
             do {
                 last++;
-            } while (last <= host_pay.asked || !host_choice_ready(a, b, g, last, &text));
+            } while (!host_choice_ready(a, b, g, last, &text));
         }
         left = 1;
     }
-    if (left > 1 && !(g != 0 && g[61] == HOST_THEY_CHOOSE) && (i = hc_chosen(a, b, g != 0)) >= 0) {
+    if (left > 1 && !they && (i = hc_chosen(a, b, g != 0)) >= 0) {
         last = i;
     }
-    if (left <= 1 || duel_player_type[g != 0 && g[61] == HOST_THEY_CHOOSE ? 1 - host_effect_owner(a) : host_effect_owner(a)] == 1 || !host_choice_ready(a, b, g, last, &text) || text == 0) {
+    if (left <= 1 || duel_player_type[who] == 1 || on == 0) {
         a->w[5] |= ((last < 0 ? 0 : last) + 1) << shift;
-        host_pay.asked = -1;
         return 1;
     }
-    host_pay.asked = last;
     host_pay.stage = HOST_PAY_ASKED;
-    duel_0884AD18((int)text);
+    host_menu_open(texts, n, on, 0x103);
     return 0;
 }
 
@@ -5355,28 +5404,36 @@ static int host_own_payable(DuelAct *a, unsigned int p, const unsigned char *g, 
 /* One step of paying: which way, when there is a choice, then its costs one after the other, the card itself last. 1 when all is paid. */
 static int host_pay_costs(DuelAct *a, unsigned int p, const unsigned char *g)
 {
+    static unsigned short which[] = { 'W', 'h', 'i', 'c', 'h', ' ', 'c', 'o', 's', 't', '?', 0 };
     int i, first, end, len, last = -1, left = 0;
 
     if (host_pay.way == 0) {
-        if (host_pay.phase != 0) {                 /* "pay this?" */
+        unsigned short *texts[HOST_MENU_MAX];
+        unsigned int on = 0;
+        int n = 0;
+
+        if (host_pay.phase != 0) {                 /* the menu of the ways has been answered */
             host_pay.phase = 0;
-            if (duel_w_08919624 != 0) {
-                host_pay.way = host_pay.asked + 1;
-                return 0;
-            }
-        } else {
-            host_pay.asked = -1;
+            host_pay.way = host_pay.menu[duel_w_08919624 & (HOST_MENU_MAX - 1)];
+            return 0;
         }
         for (i = 0; i < host_costs_n(g); i = host_way_end(g, i)) {
-            if (i > host_pay.asked && (g[0] == HOST_WHEN_OWN_SUMMON ? host_own_payable(a, p, g, i) : host_way_payable(a, p, g, i))) {
+            unsigned short *text = host_program_text(host_clause(g, g[90] + i) + 12);
+            int ready = (g[0] == HOST_WHEN_OWN_SUMMON ? host_own_payable(a, p, g, i) : host_way_payable(a, p, g, i)) != 0;
+
+            if (ready) {
                 left++;
                 last = last < 0 ? i : last;
             }
+            if (text != 0 && n < HOST_MENU_MAX) {
+                texts[n] = text;
+                on |= ready << n;
+                host_pay.menu[n++] = i + 1;
+            }
         }
-        if (left > 1 && duel_player_type[p] != 1 && host_program_text(host_clause(g, g[90] + last) + 12) != 0) {
-            host_pay.asked = last;
+        if (left > 1 && duel_player_type[p] != 1 && on != 0) {
             host_pay.phase = 1;
-            duel_0884AD18((int)host_program_text(host_clause(g, g[90] + last) + 12));
+            host_menu_open(texts, n, on, (int)which);
             return 0;
         }
         host_pay.way = (last < 0 ? 0 : last) + 1;
@@ -5406,7 +5463,7 @@ static int host_pay_costs(DuelAct *a, unsigned int p, const unsigned char *g)
 }
 
 /* ---- a Summon of its own by a program: HOST_WHEN_OWN_SUMMON. The card pays while it is still in the hand or the extra deck. */
-static struct { DuelAct act; const unsigned char *g; int asked, theirs, uid; } host_own;
+static struct { DuelAct act; const unsigned char *g; int asked, theirs, uid; unsigned char menu[HOST_MENU_MAX]; } host_own;
 
 /* Program n of that kind. */
 static const unsigned char *host_own_program(int id, int n)
@@ -5495,7 +5552,7 @@ int host_way_theirs(int uid) { return host_own.theirs && host_own.uid == uid; }
 static int host_own_step(void)
 {
     unsigned int p = duel_summon.player;
-    const unsigned char *g, *more;
+    const unsigned char *g;
     DuelAct *a = &host_own.act;
     int n;
 
@@ -5511,19 +5568,30 @@ static int host_own_step(void)
         duel_summon.step = 1;
         return 0;
     case 1:
-        if (host_own.asked >= 0 && duel_w_08919624 != 0) {
-            host_own.g = host_own_program(a->id, host_own.asked);
-        }
-        for (n = host_own.asked + 1; host_own.g == 0 && (g = host_own_program(a->id, n)) != 0; n++) {
-            if (!host_own_ready(a, p, g)) {
-                continue;
+        if (host_own.asked >= 0) {                 /* the answer to the menu */
+            host_own.g = host_own_program(a->id, host_own.menu[duel_w_08919624 & (HOST_MENU_MAX - 1)]);
+        } else {
+            unsigned short *text, *texts[HOST_MENU_MAX];
+            unsigned int on = 0;
+            int left = 0, k = 0;
+
+            for (n = 0; (g = host_own_program(a->id, n)) != 0; n++) {
+                int ready = host_own_ready(a, p, g) != 0;
+
+                if (ready) {
+                    left++;
+                    host_own.g = host_own.g == 0 ? g : host_own.g;
+                }
+                if ((text = host_program_text(g + 56)) != 0 && k < HOST_MENU_MAX) {
+                    texts[k] = text;
+                    on |= ready << k;
+                    host_own.menu[k++] = n;
+                }
             }
-            for (host_own.asked = n; (more = host_own_program(a->id, ++n)) != 0 && !host_own_ready(a, p, more); ) {
-            }
-            if (more == 0 || duel_player_type[p] == 1 || host_program_text(g + 56) == 0) {
-                host_own.g = g;
-            } else {
-                duel_0884AD18((int)host_program_text(g + 56));
+            if (left > 1 && duel_player_type[p] != 1 && on != 0) {
+                host_own.g = 0;
+                host_own.asked = 0;
+                host_menu_open(texts, k, on, 0x103);
                 return 0;
             }
         }
@@ -5532,7 +5600,6 @@ static int host_own_step(void)
         }
         duel_bzero(&host_pay, sizeof host_pay);
         host_pay.uid = a->uid;
-        host_pay.asked = -1;
         host_paid_start(a->uid);
         duel_summon.step = 2;
         return 0;
@@ -5601,7 +5668,6 @@ static int host_effect_use(DuelAct *a, int b)
     if (duel_w_08914908 == 0 && !(host_pay.stage == HOST_PAY_TARGET && host_pay.uid == a->uid && a->w[5] != 0)) {
         duel_bzero(&host_pay, sizeof host_pay);
         host_pay.uid = a->uid;
-        host_pay.asked = -1;
         a->w[5] = 0;
         host_paid_start(a->uid);
     }
@@ -6973,7 +7039,7 @@ unsigned int host_tribute_can(unsigned int p, int uid, int mode, int tribute, un
     return r;
 }
 
-static struct { HostTributeWay w; int next; } host_tribute;
+static struct { HostTributeWay w, ways[HOST_MENU_MAX]; int n, asked; } host_tribute;
 static int host_tribute_zone(unsigned int q, int z, int i)
 {
     return z + i <= 4 && duel_0882926C(q, z, i) != 0 && host_tribute_fits(&host_tribute.w, q, z + i) ? 0x800 : 0;
@@ -6989,7 +7055,6 @@ int host_tribute_step(void)
 
     switch (duel_summon.step) {
     case 0:
-        host_tribute.next = 0;
         duel_summon.n = 0;
         duel_summon.step = 5;
         return 0;
@@ -7000,29 +7065,39 @@ int host_tribute_step(void)
                 w[left++] = w[i];
             }
         }
-        if (host_tribute.next >= left) {
+        if (left == 0) {
             return -1;
         }
-        i = left - 1 - host_tribute.next++;        /* the usual one last */
+        left = left < HOST_MENU_MAX ? left : HOST_MENU_MAX - 1;
+        i = left - 1;
         if (computer) {                            /* the fewest Tributes */
             for (z = 0; z < left; z++) {
                 i = w[z].need < w[i].need ? z : i;
             }
         }
         host_tribute.w = w[i];
-        if (left == 1 || computer) {
-            duel_w_08919624 = 1;
-        } else if (host_tribute.w.s != 0 && host_program_text(host_tribute.w.s + 56) != 0) {
-            duel_0884AD18((int)host_program_text(host_tribute.w.s + 56));
-        } else {
-            duel_0884AD18((int)host_words(ask[host_tribute.w.need]));
+        host_tribute.asked = left > 1 && !computer;
+        if (host_tribute.asked) {
+            for (z = 0; z < left; z++) {           /* the usual one last, and then none of them */
+                HostTributeWay *one = &host_tribute.ways[z];
+                const unsigned short *text;
+
+                *one = w[left - 1 - z];
+                text = one->s != 0 ? host_program_text(one->s + 56) : 0;
+                host_menu_set(z, text != 0 ? text : host_words(ask[one->need]), 1);
+            }
+            host_menu_set(left, host_words("Do not Summon it"), 1);
+            host_tribute.n = left;
+            host_menu_show(left + 1, (int)host_words("Summon it how?"));
         }
         duel_summon.step = 1;
         return 0;
     case 1:
-        if (duel_w_08919624 == 0) {
-            duel_summon.step = 5;
-            return 0;
+        if (host_tribute.asked) {
+            if (duel_w_08919624 >= (unsigned int)host_tribute.n) {
+                return -1;
+            }
+            host_tribute.w = host_tribute.ways[duel_w_08919624];
         }
         if (host_tribute.w.need == 0) {
             return 1;

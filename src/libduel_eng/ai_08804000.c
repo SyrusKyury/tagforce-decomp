@@ -690,6 +690,11 @@ int duel_08805810(unsigned int p, int z)
     int i;
     DuelStats st;
 
+#ifndef __MWERKS__
+    if (host_battle_all_in(p)) {       /* they win now: every one of them attacks */
+        return 1;
+    }
+#endif
     id = field_get_card(p, z);
     if (!(duel.players[p & 1].field[z].flags >> 5 & 1)) {
         switch (id) {

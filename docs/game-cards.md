@@ -239,8 +239,25 @@ The editor suggests archetypes while you type; any other name makes a new one.
   its own effects do not know the archetype. `duel/content/patch-js/card_writer.js` has both lists.
 - An archetype of your own never includes a card of the game. A single one can be a material, by its number.
 
-A card can have more effects for the same moment: triggers follow each other, for the others the game asks which one. Only *Summoned in any way*
+A card can have more effects for the same moment: triggers follow each other, for the others one menu shows them all, as the game does for its own cards; what cannot be used now is grey (`include/host_choices.h`). The same menu asks for one of the
+actions, for one of the ways to pay and for the ways to Summon the card. Only *Summoned in any way*
 and *flipped* do not go together. A card with an effect for being flipped is a Flip monster for the game's other cards.
+
+### The attacks of the computer player
+
+The game compares ATK and DEF for one attack at a time. `include/host_battle.h` adds what it does not think of:
+
+- **All attacks together.** When those of this turn can win the duel it makes them all, in the order that does it, and its monsters turn to attack position for it.
+- **Monsters that are better left alone.** Sanga of the Thunder, Kazejin and Suijin make the ATK of an attacker 0 once: with one stronger monster it does not attack, with two the
+  less valuable goes first. It does not when that damage would lose the duel; with a face-down Spell or Trap it wants 2000 life points more, with two of them a third monster.
+  D.D. Warrior Lady, Newdoria and the like take the attacker with them: only a monster that is not worth more attacks them. The effects of your cards for *When it is
+  attacked*, *When it battles* and *When it is destroyed by battle* count too, when they take the attacker or change ATK.
+- **None of this when the effect does nothing**: used up, negated on that monster or by a card for the whole field (Skill Drain), or without a possible target. Then the
+  monster is one like all others. The game's own checks decide (`duel_0886C448`).
+- **Removal for what a battle cannot remove.** An effect of your cards takes Sanga before a stronger monster that can be beaten, and negates it if that is what it does.
+- **Face-down monsters**: not with a weak attacker and few life points left.
+
+`tests/game-duel` part `x` has the scenarios; `arena.c` lets two computers play whole duels, one with and one without.
 
 ### Borrowing the effect of a card of the game
 
