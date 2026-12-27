@@ -5,6 +5,7 @@
    What it may not know is not in the trial: the decks are shuffled, the opponent does not answer, and his face-down monsters are common ones. */
 #ifndef HOST_THINK_H
 #define HOST_THINK_H
+#include "host_observer.h"
 
 int host_computer_thinks = 3;                                  /* bit p: the computer as player p */
 int host_think_dry;                                            /* for a test: it tries, and then does nothing of it */
@@ -16,6 +17,7 @@ int ht_w[11] = { 900, 800, 500, 60, 1700, 70, 40, 20, 3, 60, 200 };      /* a ca
 #define HT_TURN 160                                            /* trials in a turn */
 #define HT_STEPS 3000                                          /* a trial that takes longer is given up */
 #define HT_MOVES 40
+#define HT_NOT_TRIED (-3000000)                                /* there was no time for it */
 
 /* From the host: the memory of the duel, part i; 0 after the last. */
 int host_duel_memory(int i, void **at, unsigned int *size);
@@ -437,6 +439,7 @@ int host_computer_plans(unsigned int p)
 {
     static unsigned int turn, seen;
     HtMove m[HT_MOVES];
+    int worth[HT_MOVES];               /* the better of the two trials of each, for host_observer */
     int i, n, w, best = 0, most = 0, k, first = 0, first_worth = 0, own = 0, own_worth = 0, own_eager = 0, plan = 0;
     unsigned int seed, t0;
 
@@ -480,6 +483,9 @@ int host_computer_plans(unsigned int p)
     if (!ht_can()) {
         return 0;
     }
+    for (i = 0; i < n; i++) {
+        worth[i] = HT_NOT_TRIED;
+    }
     t0 = host_duel_clock();
     seed = duel_089195C8 ^ duel.turn * 2654435761u;
     ht_copy(0);
@@ -494,6 +500,9 @@ int host_computer_plans(unsigned int p)
             if (hp_on(p) && m[i].kind == 2 && w > -1000000 && (first == 0 || w > first_worth) && hp_searches(m[i].z == 0xB ? duel.players[p & 1].hand[m[i].i].id : duel.players[p & 1].field[m[i].z].card.id)) {
                 first = i;
                 first_worth = w;
+            }
+            if (worth[i] == HT_NOT_TRIED || w > worth[i]) {
+                worth[i] = w;
             }
             if (i != 0 && (own == 0 || w > own_worth)) {
                 own_worth = w;
@@ -521,6 +530,10 @@ int host_computer_plans(unsigned int p)
     }
     if (best == first && duel.players[p & 1].n_18 != 0) {      /* which card: the one for a Fusion Monster (host_plan.h), not the best for this turn alone */
         plan = 0;
+    }
+    for (i = 0; i < n && host_observer != 0 && !host_think_dry; i++) {
+        host_observer(HOST_WATCH_CHOICE, (p & 1) | (i == best ? HOST_WATCH_CHOSEN : 0), m[i].kind | m[i].arg << 3,
+                   m[i].kind == 1 ? duel.players[p & 1].hand[m[i].i].id : m[i].kind == 2 ? (m[i].z == 0xB ? duel.players[p & 1].hand[m[i].i].id : duel.players[p & 1].field[m[i].z].card.id) : 0, worth[i]);
     }
     host_think_left -= n;
     host_think_tries += 2 * n - 1;

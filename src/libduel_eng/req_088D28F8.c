@@ -5,6 +5,7 @@
 #include "duel.h"
 #ifndef __MWERKS__
 #include "host_cards.h"
+#include "host_observer.h"
 #endif
 #include "card_db.h"
 
@@ -1485,6 +1486,10 @@ void duel_req_088D5830(void)
         }
         duel_player_flag_set(p, 0x12, 1);
         duel_mode_set(1, 1);
+#ifndef __MWERKS__
+        if (host_observer != 0 && !host_thinking)
+            host_observer(HOST_WATCH_ATTACK, p, z, tp, tz);
+#endif
         duel_host_call(0xB, z, tp, tz);
         duel_req_step++;
     }
@@ -1522,6 +1527,10 @@ void duel_req_088D5BA0(void)
         }
         duel_player_flag_set(p, 0x12, 1);
         duel_mode_set(1, 1);
+#ifndef __MWERKS__
+        if (host_observer != 0 && !host_thinking)
+            host_observer(HOST_WATCH_ATTACK, p, z, 1 - p, 5);
+#endif
         duel_host_call(0xB, z, 1 - p, 5);
         duel_req_step++;
     }

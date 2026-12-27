@@ -472,6 +472,12 @@ int card_index_from_id(int id)
     return *(unsigned short *)((char *)card_db_ptr->int_id + id * 2 - 8000);
 }
 
+#ifndef __MWERKS__
+#include "host_observer.h"
+void (*host_observer)(int what, int a, int b, int c, int d);
+volatile int host_hands_shown;
+#endif
+
 unsigned short *card_get_name(int id)
 {
     CardDb *db = card_db_ptr;

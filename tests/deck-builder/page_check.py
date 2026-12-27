@@ -162,6 +162,27 @@ def builder(page, tmp):
     ev("(() => { const l = document.getElementById('d-hits'); l.scrollTop = l.scrollHeight; })()")
     wait(f"document.querySelectorAll('#d-hits li').length > {first}")
 
+    # ---- stars
+    search("polymerization")
+    click("#d-hits .d-star")
+    page.expect("a star, which adds no card", page.text("#d-hits .d-star")[0] == "★" and "has a star" in page.text("#d-said") and count()[0] == "3", page.text("#d-said") + str(count()))
+    on("#d-hits .d-star", "dblclick")
+    page.expect("nor do two clicks on it", count()[0] == "3", str(count()))
+    search("corvina")
+    on("#d-hits .d-hit", "click")
+    click("#d-front .d-star")
+    page.expect("the card in front has the same star as the list", page.text("#d-hits .d-star") == page.text("#d-front .d-star") == "★")
+    search("")
+    click("#d-starred")
+    page.expect("only the cards with a star", page.text("#d-hits b").split("\n")[:3] == ["Corvina", "Polymerization"] and page.text("#d-found") == "2 cards", page.text("#d-hits b"))
+    view("builder-stars.png")
+    click("#d-chips [value=spell]")
+    page.expect("together with a kind", page.text("#d-found") == "1 card", page.text("#d-found"))
+    click("#d-hits .d-star")
+    page.expect("it is still there to take back a slip", page.text("#d-hits .d-star") == "☆" and page.text("#d-found") == "1 card")
+    click("#d-starred")
+    click("#d-chips [value=all]")
+
     # ---- building
     search("polymerization")
     drag = """(from, to) => { const t = new DataTransfer(), send = (e, k) => e.dispatchEvent(new DragEvent(k, {bubbles: true, cancelable: true, dataTransfer: t}));
@@ -243,6 +264,7 @@ def builder(page, tmp):
     click("#decks [aria-label='Edit Fox deck']")
     wait("!document.getElementById('deck').hidden && document.getElementById('d-count-main').textContent === '45'")
     wait("document.getElementById('d-kinds').textContent.includes('monsters')")
+    page.expect("the stars are remembered, and the list begins with all cards", ev("localStorage.getItem('tagforce.stars')") == '["own:deck.corvina"]' and ev("document.getElementById('d-starred').getAttribute('aria-pressed')") == "false")
     page.expect("the texts are remembered", ev("document.getElementById('d-no-facts').hidden") and count() == ("45", "6"), page.text("#d-kinds"))
     wait("document.querySelectorAll('#d-main .d-pic.drawn').length === 45")
     click("#d-cancel")

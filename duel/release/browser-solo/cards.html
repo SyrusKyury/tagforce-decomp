@@ -347,13 +347,14 @@
   .d-search > :not(.d-hits) { margin: 0 12px; }
   .d-search > .d-typed { width: auto; }
   .d-chips { display: flex; flex-wrap: wrap; gap: 3px; }
-  .d-chips button, .d-tabs button { min-height: 28px; padding: 0 7px; border-radius: 99px; font-size: 12px; box-shadow: none; }
-  .d-chips [aria-pressed=true], .d-tabs [aria-pressed=true] { background: var(--primary); color: var(--primary-foreground); border-color: transparent; }
+  .d-chips button, .d-tabs button, .d-only { min-height: 28px; padding: 0 7px; border-radius: 99px; font-size: 12px; box-shadow: none; }
+  .d-chips [aria-pressed=true], .d-tabs [aria-pressed=true], .d-only[aria-pressed=true] { background: var(--primary); color: var(--primary-foreground); border-color: transparent; }
   .d-filters > summary { cursor: pointer; font-weight: 500; }
   .d-filters > div { display: grid; gap: 8px; padding-top: 10px; }
   .d-range { display: grid; grid-template-columns: 48px 1fr 1fr; gap: 8px; align-items: center; }
   .d-filters .ghost { justify-self: start; margin-left: -10px; }
-  .d-order { display: flex; align-items: center; justify-content: space-between; color: var(--muted-foreground); font-size: 13px; }
+  .d-order { display: flex; align-items: center; gap: 8px; justify-content: space-between; color: var(--muted-foreground); font-size: 13px; }
+  .d-only { margin-left: auto; padding: 0 10px; }
   .d-order select { width: 110px; min-height: 32px; padding: 3px 10px; }
   .names .d-filters, .names .d-order select { display: none; }
   .d-hits { flex: 1; min-height: 0; overflow: auto; list-style: none; margin: 0; padding: 0 8px 12px; border-top: 1px solid var(--border); overscroll-behavior: contain; }
@@ -366,6 +367,8 @@
   .d-hits .mine b::after { content: "Yours"; margin-left: 6px; padding: 1px 6px; border-radius: 99px; background: var(--muted); font-size: 11px; }
   .d-n { font-weight: 600; font-variant-numeric: tabular-nums; }
   .d-add { width: 36px; min-height: 36px !important; padding: 0 !important; font-size: 20px !important; }
+  .d-star { width: 32px; min-height: 36px !important; padding: 0 !important; font-size: 18px !important; flex: none; color: var(--muted-foreground); } .d-star[aria-pressed=true] { color: #d39a1e; }
+  .d-front-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; } .d-front-head .d-star { margin: -7px -6px 0 0; }
   .d-hand { border: 1px solid var(--border); border-radius: 14px; padding: 20px; background: var(--card); color: var(--foreground); width: min(640px, 100vw - 32px); }
   .d-hand::backdrop { background: rgb(0 0 0 / .5); }
   .d-hand-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 16px 0; }

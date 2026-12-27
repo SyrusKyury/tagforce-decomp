@@ -9,6 +9,7 @@
  *            add(card), take(key), counted(card): after the card in front or the table changed, key(event, card, inTable) -> true when it was used,
  *            over(dragged, element) -> null or [class for the page, element or null], drop(dragged, element)        dragged: { card, hit: from the search },
  *            state() -> [[key, value]], restore(rows), draw(), changed(), bring(list, file name, lost), fit() }
+ *   A star marks a card the author likes, in both builders and in every deck; the stars stay in this browser.
  *   card: { key, name, own: id or null, number, extra, info: decoded card or null, art, gone } */
 "use strict";
 const TFCardTable = (() => {
@@ -27,6 +28,18 @@ const TFCardTable = (() => {
   const kindOf = (c) => (!c.info ? "" : c.info.head[0] === 1 ? "monster" : c.info.head[0] === 2 ? "spell" : "trap");
   const ofGame = (listed) => { const number = now(listed); return { key: "game:" + number, name: GAME.get(number) || "Card " + number, own: null, number, info: (facts && facts.cards.get(number)) || null }; };
   const ofMine = (c) => ({ key: "own:" + c.id, name: c.name, own: c.id, extra: Boolean(c.extra), info: c.card || null, art: c.art || null, rarity: c.rarity });
+
+  // ---- stars: the keys of the cards, the same for both builders
+  const STARS = "tagforce.stars", stars = new Set();
+  const readStars = () => { try { const l = JSON.parse(localStorage.getItem(STARS) || "[]"); stars.clear(); if (Array.isArray(l)) { l.forEach((k) => stars.add(String(k))); } } catch (e) { /* no storage: they last as long as the page */ } };
+  const starOf = (c) => make("button", { type: "button", className: "ghost d-star", tfStar: c });
+  function drawStar(b) {
+    const on = stars.has(b.tfStar.key);
+    b.textContent = on ? "★" : "☆";
+    b.title = on ? "Take the star away" : "Star this card";
+    b.setAttribute("aria-label", "Star " + b.tfStar.name);
+    b.setAttribute("aria-pressed", String(on));
+  }
 
   // ---- pictures: a small canvas for each card, drawn when it comes into view
   const faces = new Map();
@@ -71,18 +84,18 @@ const TFCardTable = (() => {
       ${[["level", "Level", 'min="1" max="12"'], ["atk", "ATK", 'min="0" step="100"'], ["def", "DEF", 'min="0" step="100"']].map(([k, l, more]) => `<div class="d-range"><span>${l}</span><input id="${p}-f-${k}-min" type="number" ${more} aria-label="Lowest ${l}" placeholder="from"><input id="${p}-f-${k}-max" type="number" ${more} aria-label="Highest ${l}" placeholder="to"></div>`).join("")}
       <button id="${p}-clear-filters" type="button" class="ghost">Clear filters</button></div></details>
     ${above || ""}
-    <div class="d-order"><span id="${p}-found" role="status"></span><select id="${p}-sort" aria-label="Order"><option value="name">Name</option><option value="kind">Kind</option><option value="atk">ATK</option><option value="def">DEF</option><option value="level">Level</option></select></div>
+    <div class="d-order"><span id="${p}-found" role="status"></span><button id="${p}-starred" type="button" class="d-only" title="Only the cards with a star" aria-pressed="false">★ Starred</button><select id="${p}-sort" aria-label="Order"><option value="name">Name</option><option value="kind">Kind</option><option value="atk">ATK</option><option value="def">DEF</option><option value="level">Level</option></select></div>
     <ul id="${p}-hits" class="d-hits"></ul>`;
   const inFront = (p, controls, hint) => `
     <button id="${p}-front-close" type="button" class="ghost d-front-close">Close</button>
     <div id="${p}-front-face" class="d-front-face"></div>
-    <div class="d-front-words"><h3 id="${p}-front-name"></h3><p id="${p}-front-line" class="muted"></p><p id="${p}-front-stats" class="d-front-stats"></p>${controls}
+    <div class="d-front-words"><div class="d-front-head"><h3 id="${p}-front-name"></h3><span id="${p}-front-star"></span></div><p id="${p}-front-line" class="muted"></p><p id="${p}-front-stats" class="d-front-stats"></p>${controls}
       <p id="${p}-front-text" class="d-front-text"></p><p id="${p}-front-today" class="d-front-today muted" hidden>The text of today: the one in the game can differ.</p></div>
     <p class="d-hint muted">${hint}</p>`;
 
   return (p, hooks) => {
     const at = (name) => $(p + "-" + name);
-    let mine = new Map(), pool = [], byKey = new Map(), hits = [], shown = 0, chosen = null, past = [], future = [], kind = "all", dressed = false, turn = 0;
+    let mine = new Map(), pool = [], byKey = new Map(), hits = [], shown = 0, chosen = null, past = [], future = [], kind = "all", starred = false, dressed = false, turn = 0;
     const FILTERS = ["text", "frame", "attribute", "race", "subtype", "level-min", "level-max", "atk-min", "atk-max", "def-min", "def-max"].map((n) => "f-" + n);
 
     function gather(own) {
@@ -90,6 +103,13 @@ const TFCardTable = (() => {
       pool = [...[...mine.values()].map(ofMine), ...[...GAME.keys()].map(ofGame)];
       pool.forEach((c) => { c.plain = plain(c.name); c.words = plain(c.info ? `${c.info.name} ${c.info.description || ""}` : ""); });
       byKey = new Map(pool.map((c) => [c.key, c]));
+    }
+    function mark(c) {
+      readStars();                                                 // another tab may have changed them
+      if (!stars.delete(c.key)) { stars.add(c.key); }
+      try { localStorage.setItem(STARS, JSON.stringify([...stars])); } catch (e) { /* as above */ }
+      at("build").querySelectorAll(".d-star").forEach(drawStar);   // a card that loses its star stays in the list until the next search, to undo a slip
+      tell(c.name + (stars.has(c.key) ? " has a star." : " has no star any more."));
     }
     /* The card of a key, also of one that is not there now. */
     const card = (key) => ({ ...(byKey.get(key) || (key.startsWith("own:") ? { ...ofMine({ id: key.slice(4), name: key.slice(4) }), gone: true } : ofGame(Number(key.slice(5))))) });
@@ -145,6 +165,8 @@ const TFCardTable = (() => {
       at("build").querySelectorAll(".now").forEach((e) => e.classList.remove("now"));
       at("build").querySelectorAll("[data-key]").forEach((e) => { if (e.dataset.key === c.key) { e.classList.add("now"); } });
       at("front-name").textContent = c.name;
+      at("front-star").replaceChildren(starOf(c));
+      drawStar(at("front-star").firstChild);
       at("front-line").textContent = [line(c), kindWords(c)].filter(Boolean).join(" · ");
       at("front-stats").textContent = kindOf(c) === "monster" ? `ATK ${stat(c.info.atk)}   DEF ${stat(c.info.def)}` : "";
       at("front-text").textContent = c.info ? c.info.description || "" : c.gone ? "Yours, but not in a patch that is on." : "";
@@ -174,6 +196,7 @@ const TFCardTable = (() => {
       const [frame, attribute, race, subtype] = ["f-frame", "f-attribute", "f-race", "f-subtype"].map(v);
       const ranges = [["level", (i) => i.head[4]], ["atk", (i) => i.atk], ["def", (i) => i.def]].map(([k, of]) => [num(`f-${k}-min`), num(`f-${k}-max`), of]).filter(([a, b]) => a !== null || b !== null);
       return pool.filter((c) => {
+        if (starred && !stars.has(c.key)) { return false; }
         if (kind === "mine" ? c.own === null : kind === "extra" ? !hooks.extra(c) : kind !== "all" && kindOf(c) !== kind) { return false; }
         if (!typed.every((t) => c.plain.includes(t) || (inText && c.words.includes(t)) || (c.own === null && String(c.number) === t))) { return false; }
         const i = c.info, monster = i && i.head[0] === 1;
@@ -206,7 +229,8 @@ const TFCardTable = (() => {
         const plus = make("button", { type: "button", className: "ghost d-add", textContent: "+", title: "Add" }), main = make("button", { type: "button", className: "d-hit" }, picture(c),
           make("span", {}, make("b", { textContent: c.name }), make("span", { className: "muted", textContent: line(c) }), make("span", { className: "muted", textContent: kindOf(c) === "monster" ? `${stat(c.info.atk)} / ${stat(c.info.def)}` : "" })));
         plus.setAttribute("aria-label", "Add " + c.name);
-        const li = make("li", { draggable: true }, main, make("span", { className: "d-n" }), plus);
+        const star = starOf(c), li = make("li", { draggable: true }, main, make("span", { className: "d-n" }), star, plus);
+        drawStar(star);
         li.dataset.key = c.key;
         li.tfCard = c;
         if (c.own !== null) { li.classList.add("mine"); }
@@ -214,7 +238,7 @@ const TFCardTable = (() => {
         badge(li);
         return li;
       }));
-      if (!hits.length) { at("hits").append(make("li", { className: "none muted", textContent: facts || kind === "all" || kind === "mine" || kind === "extra" ? "No card fits." : "Kinds and filters need the texts of the cards, which are not here yet." })); }
+      if (!hits.length) { at("hits").append(make("li", { className: "none muted", textContent: starred && !stars.size ? "No card has a star yet. Press ☆ beside a card." : facts || kind === "all" || kind === "mine" || kind === "extra" ? "No card fits." : "Kinds and filters need the texts of the cards, which are not here yet." })); }
     }
 
     // ---- lists of other programs
@@ -287,6 +311,7 @@ const TFCardTable = (() => {
       const soon = () => { clearTimeout(wait); wait = setTimeout(find, 90); }, chips = [...at("chips").children];
       ["search", "sort", ...FILTERS].forEach((n) => { at(n).oninput = soon; at(n).onchange = soon; });
       chips.forEach((b) => { b.onclick = () => { kind = b.value; chips.forEach((x) => x.setAttribute("aria-pressed", String(x === b))); find(); }; });
+      at("starred").onclick = () => { starred = !starred; at("starred").setAttribute("aria-pressed", String(starred)); find(); };
       at("clear-filters").onclick = () => { unfilter(); find(); };
       at("hits").onscroll = () => { const l = at("hits"); if (shown < hits.length && l.scrollTop + l.clientHeight > l.scrollHeight - 600) { more(); } };
       at("search").onkeydown = (e) => {
@@ -301,17 +326,19 @@ const TFCardTable = (() => {
       build.addEventListener("pointerover", (e) => { if (e.pointerType === "mouse") { look(cardAt(e)); } });
       build.addEventListener("focusin", (e) => look(cardAt(e)));
       build.addEventListener("click", (e) => {
-        const el = cardAt(e);
+        const el = cardAt(e), star = e.target.closest(".d-star");
+        if (star) { mark(star.tfStar); return; }
         if (!el) { return; }
         if (e.target.closest(".d-add")) { hooks.add(el.tfCard); } else if (e.detail === 0) { if (ofHits(el)) { hooks.add(el.tfCard); } else { front(el.tfCard, true); } } else { front(el.tfCard, touch() || narrow()); }
       });
-      build.addEventListener("dblclick", (e) => { const el = cardAt(e); if (el && !e.target.closest(".d-add")) { move(el); } });
+      build.addEventListener("dblclick", (e) => { const el = cardAt(e); if (el && !e.target.closest(".d-add, .d-star")) { move(el); } });
       build.addEventListener("contextmenu", (e) => { const el = cardAt(e); if (el) { e.preventDefault(); if (e.pointerType === "touch") { front(el.tfCard, true); } else { move(el); } } });
       build.addEventListener("keydown", (e) => {
         const el = cardAt(e);
         if (!el || e.ctrlKey || e.metaKey || e.altKey) { return; }
         if (hooks.key && hooks.key(e, el.tfCard, !ofHits(el))) { e.preventDefault(); return; }
         if (e.key === "Delete" || e.key === "Backspace" || e.key === "-") { e.preventDefault(); hooks.take(el.dataset.key); }
+        if (e.key === "*") { e.preventDefault(); mark(el.tfCard); }
         if (e.key === "+") { e.preventDefault(); hooks.add(el.tfCard); }
         const list = el.parentElement, inHits = ofHits(el), all = [...(inHits ? list : table).querySelectorAll(inHits ? ".d-hit" : ".d-tile")], i = all.indexOf(e.target), columns = inHits ? 1 : getComputedStyle(list).gridTemplateColumns.split(" ").length;
         const to = { ArrowDown: i + columns, ArrowUp: i - columns, ...(inHits ? {} : { ArrowRight: i + 1, ArrowLeft: i - 1 }) }[e.key];
@@ -348,6 +375,9 @@ const TFCardTable = (() => {
       past = []; future = []; chosen = null; faces.clear();
       dress();
       gather(own);
+      readStars();
+      starred = false;
+      at("starred").setAttribute("aria-pressed", "false");
     }
     function begun(first) {
       at("search").value = "";

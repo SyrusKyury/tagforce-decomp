@@ -272,7 +272,7 @@ The game compares ATK and DEF for one attack at a time. `include/host_battle.h` 
   or the one that is nearest to it with what is still in the deck.
 - King of the Swamp gives itself up only when there is no Polymerization yet and what is left can be fused. Wroughtweiler brings back a monster for the hand.
 
-`tests/game-duel/turn_test.c` plays one turn from positions like these; add one when the computer has played badly. *Tools > Show the opponents' hands* on the page of the game shows
+`tests/game-duel/turn_test.c` plays one turn from positions like these; add one when the computer has played badly. *Tools > Save duel log* on the page of the game gives the last duel in words, with both hands and what the computer thought of each move (`platform/pc/duel_log.c`): the way to find such a position. *Tools > Show the opponents' hands* shows
 what it had to choose from.
 
 ### Borrowing the effect of a card of the game

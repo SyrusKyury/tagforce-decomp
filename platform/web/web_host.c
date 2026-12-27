@@ -278,8 +278,14 @@ void host_set_text_instant(int on);
 EMSCRIPTEN_KEEPALIVE void web_set_text_instant(int on) { host_set_text_instant(on); }
 void host_set_speed(int speed);
 void host_set_skip_loading(int on);
-extern volatile int host_hands_shown;          /* src/libduel_eng/rules_check.c */
+extern volatile int host_hands_shown;          /* include/host_observer.h */
 EMSCRIPTEN_KEEPALIVE void web_set_show_hands(int on) { host_hands_shown = on != 0; }
+/* The log of the duel (platform/pc/duel_log.c), for ui/features/26-duel-log.js. The page reads while the game writes: the text only grows, and its length is written last. */
+const char *host_duel_log(void);
+unsigned int host_duel_log_size(void), host_duel_log_state(void);
+EMSCRIPTEN_KEEPALIVE const char *web_duel_log(void) { return host_duel_log(); }
+EMSCRIPTEN_KEEPALIVE unsigned int web_duel_log_size(void) { return host_duel_log_size(); }
+EMSCRIPTEN_KEEPALIVE unsigned int web_duel_log_state(void) { return host_duel_log_state(); }
 EMSCRIPTEN_KEEPALIVE void web_set_speed(int speed) { host_set_speed(speed); }
 EMSCRIPTEN_KEEPALIVE void web_set_skip_loading(int on) { host_set_skip_loading(on); }
 extern unsigned int frame_no, host_pad_polls;   /* ge.c, kernel.c */

@@ -67,12 +67,18 @@ void duel_setup_load_text(char *text);
 /* duel_player_type seen as members of duel_setup (+0x08) */
 #define SETUP_TYPE ((int *)&duel_setup.unk8)
 
+#ifndef __MWERKS__
+#include "host_observer.h"
+#endif
+
 /* clears the whole duel state */
 void duel_0884B094(void)
 {
     duel_bzero(&duel, sizeof(Duel));
 #ifndef __MWERKS__
     host_duel_starts(); /* the player's own cards */
+    if (host_observer != 0)
+        host_observer(HOST_WATCH_START, 0, 0, 0, 0);
 #endif
     duel_bzero(&duel_w_0891524C, 0xC10);
     duel_bzero(duel_req, 0x81C);
