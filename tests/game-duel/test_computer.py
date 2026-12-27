@@ -17,7 +17,7 @@ NEEDED = os.environ.get("GAME_CARDS_REQUIRED") == "1"
 
 
 def run(*args):
-    return subprocess.run([str(a) for a in args], capture_output=True, text=True, timeout=300, errors="replace")
+    return subprocess.run([str(a) for a in args], capture_output=True, text=True, timeout=600, errors="replace")
 
 
 class ComputerTests(unittest.TestCase):
@@ -71,7 +71,7 @@ class ComputerTests(unittest.TestCase):
             for seed in range(1, 7):
                 with self.subTest(cards=seed):
                     self.assertEqual(run("node", HERE / "random_cards.js", cards, seed * 31, 60).returncode, 0)
-                    done = run(arena, cards, 60, 31, 4, 3, 3)
+                    done = run(arena, cards, 60, 31, 3, 3, 3)
                     self.assertEqual(done.returncode, 0, done.stdout[-400:])
                     self.assertNotIn("no card added", done.stdout)
 

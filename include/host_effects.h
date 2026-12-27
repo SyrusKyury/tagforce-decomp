@@ -6203,13 +6203,16 @@ static int host_gives(unsigned int p, int z, unsigned int q, int i, int when, in
 {
     DuelCard *source = &duel.players[q & 1].field[i].card;
     HostRef r;
-    int e, k, from;
+    int e, k, from, most = HOST_SLOT_EFFECTS;
 
     r.p = p;
     r.zone = z;
     r.i = 0;
     r.uid = CARD_UID(duel.players[p & 1].field[z].card);
-    for (e = 0; e < HOST_SLOT_EFFECTS; e++) {
+    if (host_giver(CARD_UID(*source), 0) == 0) {   /* asked thousands of times in a turn: only its own effects */
+        most = host_card_slot(field_get_card(q, i)) < 0 ? 0 : HOST_EFFECTS;
+    }
+    for (e = 0; e < most; e++) {
         const unsigned char *g = host_slot_program(q, i, e, &from);
 
         for (k = 0; g != 0 && g[0] == when && k < g[2]; k++) {
@@ -6499,6 +6502,7 @@ static const unsigned char *host_player_rule(unsigned int q, int verb, int *at, 
         }
         g = host_slot_program(p, z % 11, e, &giver);
         if (g == 0 || g[0] != HOST_WHEN_ALWAYS || k >= g[2]) {
+            *at = (i / HOST_PROGRAM_STEPS + 1) * HOST_PROGRAM_STEPS;       /* the next effect */
             continue;
         }
         s = HOST_STEP(g, k);

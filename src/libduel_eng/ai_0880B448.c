@@ -1034,6 +1034,7 @@ int duel_0880E690(unsigned int p)
 #ifndef __MWERKS__
     int planned = 0;
 
+    hb_simulates++;
     hb_spent = 0;
 #endif
 
@@ -1084,6 +1085,7 @@ int duel_0880E690(unsigned int p)
         }
     }
 #ifndef __MWERKS__
+    hb_simulates--;
     hb_spent = 0;
 #endif
     return total;

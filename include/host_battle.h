@@ -9,6 +9,7 @@
 
 int host_battle_thinks = 3;                                    /* bit p: the computer as player p */
 static int hb_raw;                                             /* the game's own judgement is asked for */
+static int hb_simulates;                                       /* the game goes through the attacks of a turn: positions are settled */
 static int hb_spent;                                           /* in the plan of a turn: zones whose effect that works once has been used */
 
 int duel_slot_effect_kind(unsigned int p, int z, int id, int kind);
@@ -307,18 +308,41 @@ static int hb_wins(unsigned int p, int only, DuelAtkGuess *g)
     return 1;
 }
 
+/* What a question about the field depends on, in one number: the answer is asked for again and again before anything changes. */
+static unsigned int hb_field(unsigned int p)
+{
+    unsigned int h = p + duel.turn * 8 + duel.phase, i, q;
+
+    for (q = 0; q < 2; q++) {
+        const unsigned int *w = (const unsigned int *)duel.players[q].field;
+
+        for (i = 0; i < sizeof duel.players[q].field / 4; i++) {
+            h = (h ^ w[i]) * 16777619u;
+            h ^= h >> 15;
+        }
+        h = ((h ^ duel.players[q].lp) * 16777619u ^ duel.players[q].effects) * 16777619u ^ duel.players[q].n_hand << 8 ^ duel.players[q].n_grave;
+    }
+    return h * 16777619u ^ duel.zone_off;
+}
+
 /* In the Main Phase: with all its monsters in attack position the computer wins in this turn. */
 int host_battle_all_in(unsigned int p)
 {
-    static int busy;
+    static int busy, was;
+    static unsigned int seen;
     unsigned int before = duel_w_08913CF4.player;
     DuelSlot field[10];
     int won, z, sum = HB_MORE;
 
     p &= 1;
-    if (busy || !hb_on(p) || duel.turn_player != p || duel.phase != 2) {
+    if (busy || hb_simulates || !hb_on(p) || duel.turn_player != p || duel.phase != 2) {
         return 0;
     }
+    if (seen == hb_field(p)) {
+        return was;
+    }
+    seen = hb_field(p);
+    was = 0;
     for (z = 0; z < 5; z++) {
         if (duel.players[p].field[z].card.id != 0) {
             DuelStats st;
@@ -340,6 +364,7 @@ int host_battle_all_in(unsigned int p)
     duel_w_08913CF4.player = before;
     duel_ai_view_refresh();
     busy = 0;
+    was = won;
     return won;
 }
 
