@@ -194,7 +194,8 @@ the check before a duel use it. It is the card's own: a limit list chosen in the
 By default you own 3 copies of each card of yours. *In the collection: Has to be found* in the card editor changes that: you start with none, and get it from a pack or with a
 password. A deck that already has such a card is not valid until the card is found or the deck is edited.
 
-**Making a pack.** *New booster pack* in the card editor.
+**Making a pack.** *New booster pack* in the card editor: a row for each rarity, the best on top. *Add as* chooses the row the search puts cards into; drag a card from row to row, press 1 to 4,
+or use the buttons below the card in front. Each row has its odds and says how often its cards come. *Open a pack* draws one as the shop does. Price, message and picture are behind the button beside the name.
 
 | Field | |
 |---|---|

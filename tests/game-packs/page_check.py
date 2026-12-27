@@ -30,11 +30,20 @@ def packs(page, tmp):
         ev(f"document.querySelector({json.dumps(selector)}).click()")
 
     def add(typed, n=0):
+        found(typed)
+        ev(f"document.querySelectorAll('#p-hits .d-add')[{n}].click()")
+
+    def found(typed):
         fill("p-search", typed)
-        ev(f"document.querySelectorAll('#p-search ~ [role=listbox] li, .combo:has(#p-search) [role=listbox] li')[{n}].click()")
+        time.sleep(0.25)
+        return page.text("#p-hits b").split("\n")
 
     def rarity(name, value):
-        ev(f"(() => {{ const e = [...document.querySelectorAll('#p-cards select')].find(x => x.ariaLabel === {json.dumps('Rarity of ' + name)} || x.getAttribute('aria-label') === {json.dumps('Rarity of ' + name)}); e.value = '{value}'; e.dispatchEvent(new Event('change')); }})()")
+        ev(f"(() => {{ const e = [...document.querySelectorAll('#p-table .d-tile')].find(x => x.title === {json.dumps(name)}); e.click(); document.querySelector('#p-front [data-set={value}]').click(); }})()")
+
+    row = lambda k: page.text(f"#p-cards-{k} .d-pic > span").split("\n")  # noqa: E731
+    drag = """(from, to) => { const t = new DataTransfer(), send = (e, k) => e.dispatchEvent(new DragEvent(k, {bubbles: true, cancelable: true, dataTransfer: t}));
+      const a = document.querySelector(from), b = document.querySelector(to); send(a, 'dragstart'); send(b, 'dragover'); send(b, 'drop'); send(document.body.contains(a) ? a : b, 'dragend'); }"""
 
     why = lambda: page.text("#p-why")  # noqa: E731
     state = lambda: page.text("#p-state")  # noqa: E731
@@ -47,6 +56,9 @@ def packs(page, tmp):
                 z.writestr(entry, data)
         return path
 
+    # no test asks the real sites for pictures and texts
+    page.cdp.call("Page.addScriptToEvaluateOnNewDocument", source="window.TF_ART_URL = '/none/'; window.TF_FACTS_URL = '/none/cards'")
+    page.cdp.call("Emulation.setDeviceMetricsOverride", width=1440, height=900, deviceScaleFactor=1, mobile=False)
     page.load()
     ev("(async () => { for (const b of [...document.querySelectorAll('#patches button')].filter(b => b.textContent === 'Remove')) { b.click(); await new Promise(r => setTimeout(r, 100)); } })()")
     monster = cards_check.monster
@@ -61,21 +73,38 @@ def packs(page, tmp):
     page.expect("a pack needs a name", "Give the pack a name" in page.text("#p-error") and not ev("document.getElementById('pack').hidden"))
     fill("p-name", "Bosco ☆")
     page.expect("it says what is missing", "card" in why() and state() == "Not in the shop", why())
+    click("#p-find [data-into=ultra-rare]")
     add("volpe")
-    page.expect("a card of mine is found first and keeps its rarity", "Volpe" in page.text("#p-cards") and "1 Ultra Rare" in page.text("#p-count"), page.text("#p-count"))
-    page.expect("the field is empty for the next one", by_id("p-search") == "")
-    fill("p-search", "volpe")
-    page.expect("a card that is in the pack is not offered again", "Volpe" not in ev("[...document.querySelectorAll('.combo:has(#p-search) [role=option]')].map(e => e.textContent).join('|')"))
+    page.expect("a card of mine goes into the row that was chosen", row("ultra-rare") == ["Volpe"] and page.text("#p-count") == "1 Ultra Rare", page.text("#p-count"))
+    page.expect("a card that is in the pack says where and is not added again", page.text("#p-hits li .d-n") == "UR" and ev("document.querySelector('#p-hits .d-add').disabled"))
+    click(".p-row[data-rarity=common] .p-title")
     fill("p-slots", 3)
     page.expect("too few cards", "at least 3 different cards" in why(), why())
     add("mystical elf")
     add("4010")
-    page.expect("cards of the game by name and by number", "Mystical Elf" in page.text("#p-cards") and "Baby Dragon" in page.text("#p-cards") and state() == "Ready", page.text("#p-cards") + why())
+    page.expect("cards of the game by name and by number", "Mystical Elf" in page.text("#p-table") and "Baby Dragon" in page.text("#p-table") and state() == "Ready", page.text("#p-table") + why())
     page.expect("only rarities that the pack has are in the odds", "Ultra Rare 100%" in page.text("#p-best") and "other 2 are Common" in page.text("#p-best"), page.text("#p-best"))
     add("lupo")
     rarity("Lupo", "rare")
     page.expect("the odds follow the rarity", "Rare 88%, Ultra Rare 13%" in page.text("#p-best"), page.text("#p-best"))
+    page.expect("and stands at each row", page.text("#p-chance-rare") == "in 88% of the packs" and "the other 2 cards of a pack" == page.text("#p-chance-common"), page.text("#p-chance-rare") + page.text("#p-chance-common"))
+    ev(f"({drag})('#p-cards-rare .d-tile', '#p-cards-super-rare')")
+    page.expect("dragging a card to another row", "Lupo" in row("super-rare") and page.text("#p-n-rare") == "0 cards", str(row("super-rare")))
+    ev("document.querySelector('#p-cards-super-rare .d-tile').focus()")
+    ev("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key: '2', bubbles: true, cancelable: true}))")
+    page.expect("or a number, and it stays in hand", "Lupo" in row("rare") and ev("document.activeElement.title") == "Lupo", ev("document.activeElement.title"))
+    ev(f"({drag})('#p-cards-rare .d-tile', '#p-hits')")
+    page.expect("dragging it away takes it out", page.text("#p-n-rare") == "0 cards")
+    click("#p-undo")
+    page.expect("undo brings it back", "Lupo" in row("rare"))
+    drawn = json.loads(ev("""JSON.stringify((() => { const all = {}; for (let i = 0; i < 400; i++) { document.getElementById(i ? 'p-opened-again' : 'p-open').click();
+      const c = [...document.querySelectorAll('#p-opened-cards .d-tile')].map(e => e.title), r = [...document.querySelectorAll('#p-opened-cards figcaption')].map(e => e.textContent);
+      if (new Set(c).size !== 3) { return 'a card twice'; } all[r[2]] = (all[r[2]] || 0) + 1; } return all; })())"""))
+    page.expect("a pack opens as in the shop: the best card last, by the odds, no card twice", set(drawn) == {"Rare", "Ultra Rare"} and 310 < drawn["Rare"] < 385, str(drawn))
+    page.shot("pack-opened.png", 1440, 900)
+    click("#p-opened-close")
     fill("p-odds-rare", 0)
+    page.expect("the row says it too", page.text("#p-chance-rare") == "never comes out", page.text("#p-chance-rare"))
     page.expect("a card that would never come out is named", "Rare cards must be at least 1" in why(), why())
     fill("p-odds-rare", 6)
     fill("p-price", 70000)
@@ -101,8 +130,22 @@ def packs(page, tmp):
     red, blue = [int(v) for v in pixel(0, 40, 40).split(",")], [int(v) for v in pixel(1, 64, 20).split(",")]
     page.expect("the pack is the whole picture, the box its lower part", red[0] > 150 and red[2] < 90 and blue[2] > 150 and blue[0] < 90, f"{red} {blue}")
     page.expect("the look of the game is not asked for then", ev("document.getElementById('p-look').closest('label').hidden"))
-    page.shot("pack-editor.png", 1280, 1000)
-    page.shot("pack-editor-phone.png", 390, 1400)
+    page.shot("pack-settings.png", 1440, 900)
+    ev("document.getElementById('p-settings').open = false")
+    names = [n for i, n in enumerate(json.loads((ROOT / "duel/release/browser-solo/game_cards.json").read_text(encoding="utf-8")).values()) if i % 40 == 7][:44]
+    before = page.text("#p-count")
+    for k, some in (("super-rare", names[:6]), ("rare", names[6:18]), ("common", names[18:])):
+        (Path(tmp) / f"{k}.txt").write_text("\n".join(some) + "\n1 Nobody knows this\n", encoding="utf-8")
+        click(f"#p-find [data-into={k}]")
+        node = page.cdp.call("DOM.querySelector", nodeId=page.cdp.call("DOM.getDocument")["root"]["nodeId"], selector="#p-file")["nodeId"]
+        page.cdp.call("DOM.setFileInputFiles", files=[str(Path(tmp) / f"{k}.txt")], nodeId=node)
+        wait(f"document.getElementById('p-said').textContent.includes('from {k}.txt')")
+    page.expect("a list of names goes into the chosen row", page.text("#p-n-super-rare") == "6 cards" and "not in the game, left out: 1 Nobody knows this" in page.text("#p-said"), page.text("#p-n-super-rare") + page.text("#p-said"))
+    page.shot("pack-editor.png", 1440, 900)
+    page.shot("pack-editor-phone.png", 390, 844)
+    for _ in range(3):
+        click("#p-undo")
+    page.expect("undo takes each list back", page.text("#p-count") == before, page.text("#p-count"))
     click(save)
     wait("document.getElementById('pack').hidden && document.getElementById('packs').textContent.includes('Bosco')")
     page.expect("the pack is in the list", "Bosco ☆120 DP, 3 cards in a pack, 4 different cards" in page.text("#packs") and "Ready" in page.text("#packs"), page.text("#packs"))
@@ -117,8 +160,9 @@ def packs(page, tmp):
     page.expect("everything comes back", [by_id(i) for i in ("p-name", "p-price", "p-slots", "p-message", "p-look", "p-odds-rare", "p-odds-ultra-rare")] == ["Bosco ☆", "120", "3", 'Odora di "resina"', "17", "6", "2"]
                 and page.text("#p-count") == "2 Common · 1 Rare · 1 Ultra Rare", page.text("#p-count"))
     click("#p-all")
-    page.expect("all my cards at once", "Orso" in page.text("#p-cards") and "3 Common" in page.text("#p-count"), page.text("#p-count"))
-    ev("[...document.querySelectorAll('#p-cards button')].find(b => b.getAttribute('aria-label') === 'Take out Lupo').click()")
+    page.expect("all my cards at once", "Orso" in page.text("#p-table") and "3 Common" in page.text("#p-count"), page.text("#p-count"))
+    page.expect("with the rarity of each", row("rare") == ["Lupo"] and "Orso" in row("common"), str(row("rare")))
+    ev("document.querySelector('#p-cards-rare .d-tile').dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true}))")
     click("#p-cancel")
     page.expect("leaving with changes asks first", "not saved" in page.text("#p-error") and not ev("document.getElementById('pack').hidden"))
     click(save)
@@ -210,6 +254,7 @@ def packs(page, tmp):
     page.expect("the cards of a deleted pack are still there, and the empty patch is gone", "Volpe" in page.text("#cards") and "My cards" not in page.text("#patches"), page.text("#patches"))
     page.pick(archive("sola.zip", {"pack.toml": b'id = "me.sola"\nname = "Sola"\nprice = 1\nslots = 1\n[[rarity]]\nname = "common"\nweight = 1\n[[game_card]]\nnumber = 4007\nrarity = "common"\n'}))
     page.expect("a patch with only a pack is taken", "sola added: 1 booster pack." in page.text("#message") and "Sola" in page.text("#packs"), page.text("#message"))
+    page.cdp.call("Emulation.clearDeviceMetricsOverride")
 
 
     # ---- the order of the cards is that of their names, not of their ids
