@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What the deck builder reads from a disc, with an invented one (make_disc.py). The page itself: page_check.py. usage: test_deck_builder.py"""
+"""What the deck builder makes of an answer of the card database, with an invented one (made_up.py). The page itself: page_check.py. usage: test_deck_builder.py"""
 import os
 import shutil
 import subprocess
@@ -10,31 +10,26 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import make_disc  # noqa: E402
+import made_up  # noqa: E402
 
-SITE = make_disc.SITE
-WRONG = (("the readings stay in the names", "if (c === 82) { ruby = true; continue; }", ""), ("the first color for the second", "colors[bits >>> 2 * k & 3]", "colors[1 - (bits >>> 2 * k & 1)]"),
-         ("a list of pictures is taken for a picture", "if (chunk >>> 31)", "if (false)"), ("cards that are not in the game", "if (!(a >>> 31) || !frame)", "if (!frame)"), ("? is a number", "n === 0x1FF ? -1 :", ""),
-         ("the lower part of the picture is missing", "[0, 60, 48, 18, 80, 0], ", ""))
+WRONG = (("? is a number", 'typeof n === "number" && n >= 0 ? n : -1', "Number(n)"), ("a type of two words is not known", ".replace(/[^a-z]/g, \"\")", ""), ("cards that are not in the game", "want.has(number) && ", ""),
+         ("a password of another picture", "...(c.card_images || []).map((i) => i.id)", ""), ("a Fusion with an effect has none", "/effect|flip/i.test(words)", "/effect|flip/i.test(kind)"), ("a Trap is a Spell", "spell ? 2 : 3", "2"))
 
 
-class DiscTests(unittest.TestCase):
-    def test_the_cards_of_a_disc(self):
+class FactsTests(unittest.TestCase):
+    def test_the_cards_of_an_answer(self):
         if not shutil.which("node"):
             if os.environ.get("GAME_CARDS_REQUIRED") == "1":
                 self.fail("needs node")
             self.skipTest("needs node")
         with tempfile.TemporaryDirectory() as tmp:
-            disc = Path(tmp) / "game.iso"
-            make_disc.make(disc)
-            code = (SITE / "disc_cards.js").read_text(encoding="utf-8")
-            check = (HERE / "check.js").read_text(encoding="utf-8").replace('path.join(__dirname, "../../duel/release/browser-solo")', "process.argv[3]")
-            (Path(tmp) / "check.js").write_text(check, encoding="utf-8")
-            shutil.copy(SITE / "game_cards.json", tmp)
+            answer, facts = Path(tmp) / "answer.json", Path(tmp) / "card_facts.js"
+            made_up.make(answer)
+            code = (made_up.SITE / "card_facts.js").read_text(encoding="utf-8")
 
             def run(text):
-                (Path(tmp) / "disc_cards.js").write_text(text, encoding="utf-8")
-                return subprocess.run(["node", str(Path(tmp) / "check.js"), str(disc), tmp], capture_output=True, text=True, timeout=120)
+                facts.write_text(text, encoding="utf-8")
+                return subprocess.run(["node", str(HERE / "check.js"), str(answer), str(facts)], capture_output=True, text=True, timeout=120)
             done = run(code)
             self.assertEqual((done.returncode, done.stdout), (0, "ok\n"), done.stderr)
             for name, old, new in WRONG:

@@ -1,6 +1,6 @@
 /* The deck builder: a deck that a character of the game plays on some days of the story (docs/recipes.md). cards.js opens it and keeps what it makes.
  * Three places as in the programs people know: the card in front, the deck, the search. The pictures of the game's cards come
- * from web_art.js, or from the owner's disc (disc_cards.js); their texts and values only from the disc.
+ * from web_art.js, their texts and values from card_facts.js. Without them the cards have their names.
  *
  *   TFDeckEditor.open(start, host)
  *   start: { deck: a table of deck.toml or null, isNew }
@@ -15,7 +15,7 @@ const TFDeckEditor = (() => {
   const MAIN = [40, 80], EXTRA = 30, COPIES = 3, PAGE = 60;
   const MONTHS = ["May", "June", "July", "August", "September", "October", "November", "December"];
   let host, start, cards = [], dirty = false, dressed = false;        // cards: [{ key, name, own: id or null, number, count, info: decoded card or null }]
-  let disc = null, mine = new Map(), pool = [], hits = [], shown = 0, chosen = null, past = [], future = [];
+  let facts = null, mine = new Map(), pool = [], hits = [], shown = 0, chosen = null, past = [], future = [];
   const people = new Map(), fusion = new Set();                                          // game_lists.txt
 
   function toToml(deck) {
@@ -63,15 +63,14 @@ const TFDeckEditor = (() => {
   const known = (card) => card.info && TFFace.frameOf(card.info);
   const kindOf = (c) => (!c.info ? "" : c.info.head[0] === 1 ? "monster" : c.info.head[0] === 2 ? "spell" : "trap");
   function ofGame(listed, count = 0) {
-    const number = now(listed), info = (disc && disc.cards.get(number)) || null;
-    return { key: "game:" + number, name: (info && info.name) || GAME.get(number) || "Card " + number, own: null, number, count, info };
+    const number = now(listed), info = (facts && facts.cards.get(number)) || null;
+    return { key: "game:" + number, name: GAME.get(number) || "Card " + number, own: null, number, count, info };
   }
   const ofMine = (c, count = 0) => ({ key: "own:" + c.id, name: c.name, own: c.id, extra: Boolean(c.extra), count, info: c.card || null, art: c.art || null });
   function gather() {
     mine = new Map(host.own().map((c) => [c.id, c]));
-    const game = disc ? [...disc.cards.values()].filter((c) => !c.token).map((c) => c.number) : [...GAME.keys()];
-    pool = [...[...mine.values()].map((c) => ofMine(c)), ...game.map((n) => ofGame(n))];
-    pool.forEach((c) => { c.plain = plain(c.name); c.words = plain(c.info ? c.info.description || "" : ""); });
+    pool = [...[...mine.values()].map((c) => ofMine(c)), ...[...GAME.keys()].map((n) => ofGame(n))];
+    pool.forEach((c) => { c.plain = plain(c.name); c.words = plain(c.info ? `${c.info.name} ${c.info.description || ""}` : ""); });
   }
   const plain = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const inDeck = (key) => cards.find((c) => c.key === key);
@@ -116,45 +115,27 @@ const TFDeckEditor = (() => {
 
   // ---- pictures: a small canvas for each card, drawn when it comes into view
   const faces = new Map();
-  function paint(canvas, image) { canvas.width = image.width; canvas.height = image.height; canvas.getContext("2d").putImageData(new ImageData(image.rgba, image.width, image.height), 0, 0); }
   const bitmap = (c) => (c.art ? createImageBitmap(new Blob([c.art.bytes], { type: c.art.type })).catch(() => null) : Promise.resolve(null));
-  async function face(c) {                                // the whole card as large as TFFace draws it, or null
-    const canvas = document.createElement("canvas");
-    let image = c.own === null ? await TFArt.image(c.number) : null;
-    if (!c.info) { return image && named(canvas, c, image); }
-    const art = !image && c.own === null && disc ? disc.art(c.number) : null;
-    if (art) { image = document.createElement("canvas"); paint(image, art); } else if (c.own !== null) { image = await bitmap(c); }
-    TFFace.draw(canvas, c.info, image);
-    return canvas;
-  }
-  /* A card of which only the name and the picture are known. */
-  function named(canvas, c, image) {
-    canvas.width = 324; canvas.height = 462;
-    const g = canvas.getContext("2d"), side = Math.min(image.width, image.height);
-    g.fillStyle = extra(c) ? "#68398a" : "#55565c"; g.fillRect(0, 0, 324, 462);
+  function shrunk(from, width) {
+    const canvas = make("canvas", { width, height: Math.round(width * 154 / 108) }), g = canvas.getContext("2d");
     g.imageSmoothingQuality = "high";
-    g.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 18, 120, 288, 288);
-    g.fillStyle = "#fff"; g.textBaseline = "top"; g.font = "600 32px Inter, system-ui, sans-serif";
-    const lines = [""];
-    for (const w of c.name.split(" ")) { const longer = (lines[lines.length - 1] + " " + w).trim(); if (g.measureText(longer).width > 288 && lines[lines.length - 1]) { lines.push(w); } else { lines[lines.length - 1] = longer; } }
-    lines.slice(0, 3).forEach((l, i) => g.fillText(l, 18, 14 + 34 * i, 288));
+    g.drawImage(from, 0, 0, canvas.width, canvas.height);
     return canvas;
   }
-  /* large: for the deck, drawn like the card in front; the lists have the game's own small pictures. */
-  async function small(c, large) {
+  /* The whole card, or null. One of the game is a picture of the card as it was printed; one of the author, or one without a picture, is drawn. */
+  async function face(c) {
+    const printed = c.own === null ? await TFArt.image(c.number) : null;
+    if (printed) { return shrunk(printed, 432); }
+    if (!c.info) { return null; }
+    const canvas = make("canvas");
+    TFFace.draw(canvas, c.info, c.own === null ? null : await bitmap(c));
+    return canvas;
+  }
+  /* large: for the deck; the search has small ones. */
+  function small(c, large) {
     const key = c.key + (large ? " large" : "");
     if (!faces.has(key)) {
-      faces.set(key, (async () => {
-        const image = c.own === null && disc ? disc.thumb(c.number) : null, canvas = document.createElement("canvas");
-        if (image && !large) { paint(canvas, image); return canvas; }
-        const whole = await face(c);
-        if (!whole) { if (image) { paint(canvas, image); return canvas; } return null; }
-        canvas.width = 216; canvas.height = 308;
-        const g = canvas.getContext("2d");
-        g.imageSmoothingQuality = "high";
-        g.drawImage(whole, 0, 0, 216, 308);
-        return canvas;
-      })().catch(() => null).then((made) => { if (!made) { faces.delete(key); } return made; }));      // tried again when it is seen again
+      faces.set(key, face(c).catch(() => null).then((whole) => { if (!whole) { faces.delete(key); return null; } return shrunk(whole, large ? 216 : 108); }));      // tried again when it is seen again
     }
     return faces.get(key);
   }
@@ -190,7 +171,8 @@ const TFDeckEditor = (() => {
     $("d-front-name").textContent = c.name;
     $("d-front-line").textContent = [line(c), kindWords(c)].filter(Boolean).join(" · ");
     $("d-front-stats").textContent = kindOf(c) === "monster" ? `ATK ${stat(c.info.atk)}   DEF ${stat(c.info.def)}` : "";
-    $("d-front-text").textContent = c.info ? c.info.description || "" : c.gone ? "Yours, but not in a patch that is on." : "Choose your disc to read this card.";
+    $("d-front-text").textContent = c.info ? c.info.description || "" : c.gone ? "Yours, but not in a patch that is on." : "";
+    $("d-front-today").hidden = !c.info || c.own !== null;
     counted();
     $("d-front").classList.add("filled");
     if (open) { $("d-front").classList.add("open"); }
@@ -259,14 +241,14 @@ const TFDeckEditor = (() => {
   function find() {
     const typed = plain($("d-search").value.trim()), by = $("d-sort").value, name = (a, b) => a.name.localeCompare(b.name);
     const value = { atk: (c) => c.info.atk, def: (c) => c.info.def, level: (c) => c.info.head[4] }[by];
-    hits = matches().sort((a, b) => (typed ? b.plain.startsWith(typed) - a.plain.startsWith(typed) : 0)
+    hits = matches().sort((a, b) => (typed ? (b.plain === typed) - (a.plain === typed) || b.plain.startsWith(typed) - a.plain.startsWith(typed) || b.plain.includes(typed) - a.plain.includes(typed) || b.words.includes(typed) - a.words.includes(typed) : 0)
       || (value ? (kindOf(b) === "monster") - (kindOf(a) === "monster") || (kindOf(a) === "monster" && kindOf(b) === "monster" ? value(b) - value(a) : 0) : by === "kind" ? inOrder(a, b) : 0) || name(a, b));
     shown = 0;
     $("d-hits").replaceChildren();
     $("d-hits").scrollTop = 0;
     more();
     $("d-found").textContent = hits.length === 1 ? "1 card" : hits.length + " cards";
-    const set = FILTERS.filter((id) => (id === "d-f-text" ? $(id).checked : $(id).value !== "")).length;
+    const set = FILTERS.filter((id) => (id === "d-f-text" ? !$(id).checked : $(id).value !== "")).length;
     $("d-filters-count").textContent = set ? ` (${set})` : "";
     $("d-clear-filters").disabled = !set;
   }
@@ -286,14 +268,14 @@ const TFDeckEditor = (() => {
       badge(li);
       return li;
     }));
-    if (!hits.length) { $("d-hits").append(make("li", { className: "none muted", textContent: disc || kind === "all" || kind === "mine" || kind === "extra" ? "No card fits." : "Kinds and filters need your disc: only names are known without it." })); }
+    if (!hits.length) { $("d-hits").append(make("li", { className: "none muted", textContent: facts || kind === "all" || kind === "mine" || kind === "extra" ? "No card fits." : "Kinds and filters need the texts of the cards, which are not here yet." })); }
   }
 
   // ---- decks from and to other programs
   /* A .ydk has passwords; other lines are "3 Name", "3x Name" or "Name x3". -> [added cards, lines nobody knows] */
   function readList(text) {
     const byName = new Map(pool.map((c) => [c.plain, c])), byPassword = new Map(), out = new Map(), lost = [];
-    if (disc) { disc.byPassword.forEach((number, p) => byPassword.set(p, "game:" + number)); }
+    if (facts) { facts.byPassword.forEach((number, p) => byPassword.set(p, "game:" + number)); }
     mine.forEach((c) => { if (c.card && c.card.password) { byPassword.set(Number(c.card.password), "own:" + c.id); } });
     const byKey = new Map(pool.map((c) => [c.key, c]));
     let side = false;
@@ -314,9 +296,8 @@ const TFDeckEditor = (() => {
     return [[...out.values()], lost];
   }
   async function bring(file) {
-    if (/\.iso$/i.test(file.name)) { await takeDisc(file); return; }
     const text = await file.text(), ydk = /^#main/m.test(text) || /^\d{5,8}\s*$/m.test(text);
-    if (ydk && !disc) { tell("A .ydk names cards by password: choose your disc first.", true); return; }
+    if (ydk && !facts) { tell("A .ydk names cards by password, and the passwords are not here yet. Try again.", true); return; }
     const [got, lost] = readList(text);
     if (!got.length) { tell("No card of this file is in the game.", true); return; }
     change(() => { cards = got; });
@@ -330,7 +311,7 @@ const TFDeckEditor = (() => {
   function send() {
     const without = [], part = (which) => cards.filter((c) => Boolean(extra(c)) === which).flatMap((c) => { const p = Number(c.info && c.info.password); if (!p) { without.push(c.name); return []; } return Array(c.count).fill(String(p)); });
     const name = TFWriter.slug($("d-name").value.trim() || "deck");
-    if (!disc) { save(name + ".txt", cards.map((c) => `${c.count} ${c.name}`).join("\n") + "\n"); tell("Saved as a list of names: passwords need your disc."); return; }
+    if (!facts) { save(name + ".txt", cards.map((c) => `${c.count} ${c.name}`).join("\n") + "\n"); tell("Saved as a list of names: the passwords are not here yet."); return; }
     save(name + ".ydk", ["#created by Tag Force card editor", "#main", ...part(false), "#extra", ...part(true), "!side", ""].join("\n"));
     tell(without.length ? "Saved without the cards that have no password: " + without.join(", ") : "Saved as " + name + ".ydk.", without.length > 0);
   }
@@ -341,25 +322,26 @@ const TFDeckEditor = (() => {
     if (!$("d-hand").open) { $("d-hand").showModal(); }
   }
 
-  // ---- the disc
-  async function takeDisc(file) {
-    tell("Reading the disc…");
-    try {
-      const [got, kept] = await TFDisc.choose(file);
-      useDisc(got);
-      tell(`${got.cards.size} cards read.` + (kept ? " This browser keeps them: you will not be asked again." : " This browser did not keep them: choose the disc again next time."), !kept);
-    } catch (e) { tell(e.message || String(e), true); }
+  // ---- texts and values of the cards of the game: they come after the page is there, the first time with some seconds
+  async function learn(again) {
+    const at = start;
+    $("d-no-facts").hidden = true;
+    if (!facts) { tell("Reading the texts of the cards…"); }
+    const got = await TFFacts.load([...GAME.keys()], again);
+    if (start !== at || $("deck").hidden) { return; }
+    if (got) { useFacts(got); } else { $("d-no-facts").hidden = false; }
+    if ($("d-said").textContent === "Reading the texts of the cards…") { tell(""); }
   }
-  function useDisc(got) {
-    disc = got;
+  function useFacts(got) {
+    facts = got;
     faces.clear();
-    const old = snapshot();
+    const old = snapshot(), shownTo = $("d-hits").scrollTop;
     gather();
     cards = [];
     restore(old);
-    $("d-no-disc").hidden = Boolean(disc);
-    $("d-build").classList.toggle("names", !disc);
+    $("d-build").classList.remove("names");
     drawDeck(); find(); show();
+    $("d-hits").scrollTop = shownTo;
     if (chosen) { const c = pool.find((x) => x.key === chosen.key); if (c) { front(c); } }
   }
 
@@ -372,7 +354,7 @@ const TFDeckEditor = (() => {
     $("d-count-main").textContent = `${total(false)}`;
     $("d-count-extra").textContent = `${total(true)}`;
     $("d-count-main").className = total(false) < MAIN[0] || total(false) > MAIN[1] ? "bad" : "";
-    $("d-kinds").textContent = disc && total(false) ? `${of("monster")} monsters · ${of("spell")} Spells · ${of("trap")} Traps` : "";
+    $("d-kinds").textContent = facts && total(false) ? `${of("monster")} monsters · ${of("spell")} Spells · ${of("trap")} Traps` : "";
     const levels = cards.filter((c) => kindOf(c) === "monster" && !extra(c));
     $("d-curve").textContent = levels.length ? `Level 1–4: ${levels.filter((c) => c.info.head[4] < 5).reduce((n, c) => n + c.count, 0)} · 5–6: ${levels.filter((c) => c.info.head[4] > 4 && c.info.head[4] < 7).reduce((n, c) => n + c.count, 0)} · 7+: ${levels.filter((c) => c.info.head[4] > 6).reduce((n, c) => n + c.count, 0)}` : "";
     const late = { 2: "08-01", 3: "08-03" }, never = deck.parts.filter((p) => late[p] && deck.to < late[p]);
@@ -399,6 +381,7 @@ const TFDeckEditor = (() => {
   function dress() {
     if (dressed) { return; }
     dressed = true;
+    try { indexedDB.deleteDatabase("tagforce-disc"); } catch (e) { /* what an earlier page kept of a disc; nothing needs it */ }
     for (const which of ["from", "to"]) {
       $(`d-${which}-month`).replaceChildren(...MONTHS.map((m, i) => make("option", { value: String(i + 5).padStart(2, "0"), textContent: m })));
       const days = () => {
@@ -422,7 +405,7 @@ const TFDeckEditor = (() => {
     const soon = () => { clearTimeout(wait); wait = setTimeout(find, 90); };
     ["d-search", "d-sort", ...FILTERS].forEach((id) => { $(id).oninput = soon; $(id).onchange = soon; });
     document.querySelectorAll("#d-chips button").forEach((b) => { b.onclick = () => { kind = b.value; document.querySelectorAll("#d-chips button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); find(); }; });
-    $("d-clear-filters").onclick = () => { FILTERS.forEach((id) => { if (id === "d-f-text") { $(id).checked = false; } else { $(id).value = ""; } }); find(); };
+    $("d-clear-filters").onclick = () => { FILTERS.forEach((id) => { if (id === "d-f-text") { $(id).checked = true; } else { $(id).value = ""; } }); find(); };
     $("d-hits").onscroll = () => { const l = $("d-hits"); if (shown < hits.length && l.scrollTop + l.clientHeight > l.scrollHeight - 600) { more(); } };
     $("d-search").onkeydown = (e) => {
       if (e.key === "Enter") { e.preventDefault(); clearTimeout(wait); find(); if (hits.length) { front(hits[0]); add(hits[0]); } }
@@ -482,7 +465,7 @@ const TFDeckEditor = (() => {
     document.addEventListener("pointerdown", (e) => { if ($("d-settings").open && !$("d-settings").contains(e.target)) { $("d-settings").open = false; } });
     $("d-clear").onclick = () => change(() => { cards = []; }, "The deck is empty. Undo brings it back.");
     $("d-file").onchange = async () => { const f = $("d-file").files[0]; $("d-file").value = ""; if (f) { await bring(f); } };
-    $("d-iso").onchange = async () => { const f = $("d-iso").files[0]; $("d-iso").value = ""; if (f) { await takeDisc(f); } };
+    $("d-again").onclick = () => learn(true);
     $("d-send").onclick = send;
     $("d-draw").onclick = $("d-hand-again").onclick = hand;
     $("d-hand-close").onclick = () => $("d-hand").close();
@@ -508,7 +491,6 @@ const TFDeckEditor = (() => {
     dress();
     const deck = start.deck || {};
     past = []; future = []; chosen = null; faces.clear();
-    disc = await TFDisc.load();
     gather();
     cards = (deck.card || []).map((c) => (c.number !== undefined ? ofGame(c.number, c.count) : mine.has(c.id) ? ofMine(mine.get(c.id), c.count) : { ...ofMine({ id: c.id, name: c.id }, c.count), gone: true }));
     $("d-name").value = deck.name || "";
@@ -521,7 +503,7 @@ const TFDeckEditor = (() => {
     $("d-unlocked").checked = deck.unlocked === true;
     $("d-search").value = $("d-error").textContent = "";
     tell("");
-    FILTERS.forEach((id) => { if (id === "d-f-text") { $(id).checked = false; } else { $(id).value = ""; } });
+    FILTERS.forEach((id) => { if (id === "d-f-text") { $(id).checked = true; } else { $(id).value = ""; } });
     $("d-delete").hidden = start.isNew;
     delete $("d-cancel").dataset.sure;
     delete $("d-delete").dataset.sure;
@@ -530,8 +512,7 @@ const TFDeckEditor = (() => {
     $("d-front").classList.remove("filled", "open");
     $("d-front-name").textContent = $("d-front-line").textContent = $("d-front-stats").textContent = $("d-front-text").textContent = "";
     $("d-front-face").replaceChildren();
-    $("d-no-disc").hidden = Boolean(disc);
-    $("d-build").classList.toggle("names", !disc);
+    $("d-build").classList.toggle("names", !facts);
     document.body.classList.add("building");
     $("deck").hidden = false;
     pane(cards.length ? "deck" : "search");
@@ -540,6 +521,7 @@ const TFDeckEditor = (() => {
     show();
     dirty = Boolean(start.dirty);
     window.scrollTo(0, 0);
+    learn();
     if (matchMedia("(hover: hover)").matches) { $("d-search").focus({ preventScroll: true }); }
   }
   return { open, toToml, problem };

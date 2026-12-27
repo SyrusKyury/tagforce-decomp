@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The deck builder of the card editor in a headless Chromium, without a disc and with an invented one (make_disc.py).
+"""The deck builder of the card editor in a headless Chromium, with invented pictures and texts (made_up.py).
 
 usage: page_check.py [--native] [--shots DIR]      as duel/release/browser-solo/cards_check.py, which runs these checks too"""
 import base64
@@ -15,7 +15,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "duel/release/browser-solo")]
 import cards_check  # noqa: E402
 import cdp_check  # noqa: E402
-import make_disc  # noqa: E402
+import made_up  # noqa: E402
 
 CARD = 'schema = 1\nid = "deck.corvina"\nname = "Corvina"\ntype = "monster"\nabilities = ["effect"]\nattribute = "fire"\nrace = "beast"\nlevel = 4\natk = 1500\ndef = 1000\ndescription = "A fox."\n'
 
@@ -60,9 +60,9 @@ def builder(page, tmp):
     count = lambda: (page.text("#d-count-main"), page.text("#d-count-extra"))  # noqa: E731
     hold = "(() => { const make = URL.createObjectURL; window.saved = []; URL.createObjectURL = (b) => { window.saved.push(b); return make.call(URL, b); }; HTMLAnchorElement.prototype.click = function () { window.savedAs = this.download; }; })()"
 
-    # ---- the site with the pictures: an invented one, never the real one in a test. At first it cannot be reached.
-    art = Path(tmp) / "site/art"
-    cdp.call("Page.addScriptToEvaluateOnNewDocument", source="window.TF_ART_URL = '/art/'")
+    # ---- the sites with the pictures and the texts: invented ones, never the real ones in a test. At first they cannot be reached.
+    art, facts = Path(tmp) / "site/art", Path(tmp) / "site/facts"
+    cdp.call("Page.addScriptToEvaluateOnNewDocument", source="window.TF_ART_URL = '/art/'; window.TF_FACTS_URL = '/facts/cardinfo.php'")
     at = lambda selector, x, y: json.loads(ev(f"JSON.stringify((() => {{ const c = document.querySelector({json.dumps(selector)}); return [...c.getContext('2d').getImageData({x} * c.width, {y} * c.height, 1, 1).data].slice(0, 3); }})())"))  # noqa: E731
     near = lambda a, b: all(abs(x - y) < 40 for x, y in zip(a, b))  # noqa: E731
 
@@ -74,10 +74,11 @@ def builder(page, tmp):
     said = page.pick(patch)
     page.expect("the card of the tests is ready", "Ready" in page.text("#cards") and "Corvina" in page.text("#cards"), said + page.text("#cards"))
 
-    # ---- without a disc: names only
+    # ---- no site: names only
     click("#new-deck")
     wait("!document.getElementById('deck').hidden && document.querySelectorAll('#d-hits li').length > 5")
-    page.expect("without a disc it says what the disc gives", not ev("document.getElementById('d-no-disc').hidden") and "stays in this browser" in page.text("#d-no-disc"))
+    wait("!document.getElementById('d-no-facts').hidden")
+    page.expect("it asks for no disc", "disc" not in ev("document.getElementById('deck').textContent").lower() and ".iso" not in ev("document.getElementById('deck').innerHTML"))
     page.expect("a card of mine and one of the game by name", search("corvina") == ["Corvina"] and search("mystical elf")[0] == "Mystical Elf", str(search("mystical elf")))
     page.expect("the characters of the game are there", ev("document.getElementById('d-character').options.length") == 125)
     click("#d-form button[type=submit]")
@@ -89,7 +90,7 @@ def builder(page, tmp):
     on("#d-hits .d-hit", "contextmenu")
     page.expect("not a fourth", count() == ("3", "0") and "3 copies" in page.text("#d-said"), page.text("#d-said"))
     give("#d-file", make_file(out / "a.ydk", "#main\n24094653\n#extra\n!side\n"))
-    wait("document.getElementById('d-said').textContent.includes('disc first')")
+    wait("document.getElementById('d-said').textContent.includes('not here yet')")
     view("builder-names.png")
 
     # ---- pictures from the site, with names only
@@ -99,41 +100,38 @@ def builder(page, tmp):
     (art / "manifest.json").write_text(json.dumps({"cards": {"4008": {"1": {"bestArt": "//none.invalid/x.png", "bestTCG": "en/8.png"}, "2": {"bestArt": "en/no.png"}}, "4007": {"1": {"bestArt": "/art/en/7.png"}},
                                                              "4011": {"1": {"bestArt": "en/lost.png"}}, "9999": {"1": {"bestArt": "en/no.png"}}}}), encoding="utf-8")
     (art / "en").mkdir()
-    (art / "en/8.png").write_bytes(png(60, 60, (255, 0, 0)))
-    (art / "en/7.png").write_bytes(png(60, 60, (0, 0, 255)))
+    (art / "en/8.png").write_bytes(png(60, 86, (255, 0, 0)))
+    (art / "en/7.png").write_bytes(png(60, 86, (0, 0, 255)))
     page.load()
     click("#new-deck")
     wait("!document.getElementById('deck').hidden && document.querySelectorAll('#d-hits li').length > 5")
     search("mystical elf")
     wait("!!document.querySelector('#d-hits .d-pic.drawn')")
     lost = "performance.getEntriesByType('resource').filter(e => e.name.includes('lost.png')).length"
-    page.expect("without a disc a card has its picture and its name", near(at("#d-hits .drawn canvas", .5, .6), (255, 0, 0)), str(at("#d-hits .drawn canvas", .5, .6)))
+    page.expect("without its text a card has its picture, whole", near(at("#d-hits .drawn canvas", .5, .02), (255, 0, 0)) and near(at("#d-hits .drawn canvas", .02, .98), (255, 0, 0)), str(at("#d-hits .drawn canvas", .5, .02)))
     for _ in range(3):
         on("#d-hits .d-add", "click")
     kept = "new Promise(r => { const q = indexedDB.open('tagforce-art', 1); q.onsuccess = () => { const g = q.result.transaction('index').objectStore('index').get('paths'); g.onsuccess = () => { q.result.close(); r(JSON.stringify(g.result.paths)); }; }; })"
     page.expect("only what the game can have is kept of the index", json.loads(ev(kept)) == {"4007": "/art/en/7.png", "4008": "en/8.png", "4011": "en/lost.png"}, ev(kept))
     search("ryu-kishin")
     wait(f"{lost} > 0")
-    (art / "en/lost.png").write_bytes(png(60, 60, (0, 255, 0)))
+    (art / "en/lost.png").write_bytes(png(60, 86, (0, 255, 0)))
     wait("!!document.querySelector('#d-hits [data-key=\"game:4011\"] .drawn')")
     page.expect("a picture that did not come is asked for again", near(at('#d-hits [data-key="game:4011"] canvas', .5, .6), (0, 255, 0)), "")
     search("mystical elf")
     (art / "manifest.json").unlink()
 
-    # ---- the disc
-    disc = out / "game.iso"
-    make_disc.make(disc)
-    give("#d-iso", make_file(out / "wrong.iso", "x" * 90000))
-    wait("document.getElementById('d-said').textContent.includes('not the .iso')")
-    give("#d-iso", disc)
-    wait("document.getElementById('d-said').textContent.includes('cards read')")
-    page.expect("the deck stays, with what is known now", count() == ("3", "0") and "3 monsters" in page.text("#d-kinds") and ev("document.getElementById('d-no-disc').hidden"), page.text("#d-kinds"))
-    page.expect("a Token is not offered", search("sheep token") == [""] or not search("sheep token"), str(search("sheep token")))
+    # ---- the texts
+    facts.mkdir()
+    made_up.make(facts / "cardinfo.php")
+    click("#d-again")
+    wait("!document.getElementById('d-build').classList.contains('names')")
+    page.expect("the deck stays, with what is known now", count() == ("3", "0") and "3 monsters" in page.text("#d-kinds") and ev("document.getElementById('d-no-facts').hidden"), page.text("#d-kinds"))
     search("blue-eyes white dragon")
     ev("document.querySelector('#d-hits .d-hit').dispatchEvent(new PointerEvent('pointerover', {bubbles: true, pointerType: 'mouse'}))")
-    wait("document.querySelector('#d-front-face canvas') && document.querySelector('#d-front-face canvas').width > 300")
+    wait("document.querySelector('#d-front-face canvas') && document.querySelector('#d-front-face canvas').width === 432")
     wait("!!document.querySelector('#d-front-face canvas') && document.getElementById('d-front-name').textContent.startsWith('Blue')")
-    page.expect("the picture of the site is in the frame of the game", near(at('#d-front-face canvas', .5, .5), (0, 0, 255)), str(at('#d-front-face canvas', .5, .5)))
+    page.expect("the card in front is the printed one", near(at('#d-front-face canvas', .5, .02), (0, 0, 255)) and "text of today" in page.text("#d-front-today"), str(at('#d-front-face canvas', .5, .5)))
     page.expect("pointing at a card shows it", "ATK 3000   DEF 2500" in page.text("#d-front-stats") and "made up" in page.text("#d-front-text") and "Light Dragon, Level 8 · Normal" in page.text("#d-front-line"), page.text("#d-front"))
     wait("!!document.querySelector('#d-hits .d-pic.drawn')")
 
@@ -153,8 +151,10 @@ def builder(page, tmp):
     page.expect("filters and order", len(lines) > 3 and all(line[0].startswith("Dark ") and int(line[0].split("Level ")[1]) >= 7 for line in lines) and attack == sorted(attack, reverse=True) and attack[-1] >= 1000 and "(3)" in page.text("#d-filters-count"), str(lines[:3]))
     click("#d-clear-filters")
     click("#d-chips [value=all]")
+    found = search("draw a card")
+    page.expect("the effects are searched, names first", len(search("draw card corvina")) == 0 and len(found) > 5 and search("dark magician")[0] == "Dark Magician" and search("a fox")[0] == "Corvina", str([search(x)[:2] for x in ("draw card corvina", "draw a card", "dark magician", "a fox")]))
     ev("document.getElementById('d-f-text').click()")
-    page.expect("the texts too", len(search("draw card corvina")) == 0 and len(search("draw a card")) > 5, str(search("draw a card")[:3]))
+    page.expect("or only the names", len(search("made up for the tests")) == 0)
     ev("document.getElementById('d-f-text').click()")
     fill("d-sort", "name")
     search("")
@@ -186,9 +186,9 @@ def builder(page, tmp):
     click("#d-chips [value=all]")
 
     # ---- decks of other programs
-    main = [n for n in range(4007, 4060) if str(n) in json.loads((make_disc.SITE / "game_cards.json").read_text(encoding="utf-8"))]
-    fusions = {int(line.split()[1]) for line in (make_disc.SITE / "game_lists.txt").read_text(encoding="utf-8").splitlines() if line.startswith("fusion ")}
-    word = lambda n: str(make_disc.KNOWN[n][6] if n in make_disc.KNOWN else 10000000 + n)  # noqa: E731
+    main = [n for n in range(4007, 4060) if str(n) in json.loads((made_up.SITE / "game_cards.json").read_text(encoding="utf-8"))]
+    fusions = {int(line.split()[1]) for line in (made_up.SITE / "game_lists.txt").read_text(encoding="utf-8").splitlines() if line.startswith("fusion ")}
+    word = lambda n: str(made_up.password(n))  # noqa: E731
     plain = [n for n in main if n not in fusions][:15]
     some = sorted(fusions)[:6]
     ydk = "#created by me\n#main\n" + "".join((word(n) + "\n") * 3 for n in plain) + "99999999\n#extra\n" + "".join(word(n) + "\n" for n in some) + "!side\n" + word(4837) + "\n"
@@ -239,9 +239,11 @@ def builder(page, tmp):
     wait("document.querySelectorAll('#decks li').length === 1")
     page.expect("the deck is in the list and in the patch", "Chazz Princeton, part 1, 2, 3, 1 May to 30 June" in page.text("#decks") and "Ready" in page.text("#decks") and "1 deck of a character" in page.text("#patches"), page.text("#decks") + page.text("#patches"))
     page.load()
+    (facts / "cardinfo.php").unlink()
     click("#decks [aria-label='Edit Fox deck']")
     wait("!document.getElementById('deck').hidden && document.getElementById('d-count-main').textContent === '45'")
-    page.expect("the disc is remembered", ev("document.getElementById('d-no-disc').hidden") and count() == ("45", "6") and "monsters" in page.text("#d-kinds"), page.text("#d-kinds"))
+    wait("document.getElementById('d-kinds').textContent.includes('monsters')")
+    page.expect("the texts are remembered", ev("document.getElementById('d-no-facts').hidden") and count() == ("45", "6"), page.text("#d-kinds"))
     wait("document.querySelectorAll('#d-main .d-pic.drawn').length === 45")
     click("#d-cancel")
     ev("[...document.querySelectorAll('#patches li')].find(l => l.textContent.includes('fox')).querySelector('input').click()")
