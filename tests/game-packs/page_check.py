@@ -216,39 +216,11 @@ def packs(page, tmp):
     names = page.text("#cards h3").split("\n")
     page.expect("the cards are in the order of their names", names == sorted(names, key=str.lower) and len(names) > 2, str(names))
 
-    # ---- a deck of a character
-    click("#new-deck")
-    page.expect("the characters of the game are there", ev("document.getElementById('d-character').options.length") == 125 and "Rock" in page.text("#d-character"), "")
-    fill("d-character", 109)
-    click("#d-form button[type=submit]")
-    page.expect("a deck needs a name", "Give the deck a name" in page.text("#d-error"), page.text("#d-error"))
-    fill("d-name", "Storm")
-    for typed in ("Volpe", *map(str, range(4008, 4022))):
-        fill("d-search", typed)
-        ev("document.querySelector('.combo:has(#d-search) [role=listbox] li').click()")
-    page.expect("the Fusion Monster is not in the Main Deck", "Main Deck 42 of 40 to 80 · Extra Deck 3 of 30" in page.text("#d-count") and page.text("#d-state") == "Ready", page.text("#d-count") + page.text("#d-why"))
-    ev("(() => { const e = document.getElementById('d-to-month'); e.value = '06'; e.dispatchEvent(new Event('change')); })()")
-    page.expect("a month has its days", ev("document.getElementById('d-to-day').options.length") == 30 and "Part 2 and 3" in page.text("#d-days"), page.text("#d-days"))
-    page.shot("deck-editor.png", 1280, 1000)
-    page.shot("deck-editor-phone.png", 390, 1400)
-    click("#d-form button[type=submit]")
-    wait("document.querySelectorAll('#decks li').length === 1")
-    page.expect("the deck is in the list and in the patch", "Rock, part 1, 2, 3, 1 May to 30 June" in page.text("#decks") and "Ready" in page.text("#decks") and "1 deck of a character" in page.text("#patches"), page.text("#decks") + page.text("#patches"))
-    ev("(() => { const b = [...document.querySelectorAll('#patches li')].find(l => l.textContent.includes('volpi')).querySelector('input'); b.click(); })()")
-    wait("document.getElementById('decks').textContent.includes('Not played')")
-    page.expect("without the patch of its card it is too small", "39 cards" in page.text("#decks") and "1 of its cards is not in a patch that is on" in page.text("#decks"), page.text("#decks"))
-    page.load()
-    click("#decks button")
-    page.expect("everything comes back", [by_id(i) for i in ("d-character", "d-name", "d-from-month", "d-from-day", "d-to-month", "d-to-day")] == ["109", "Storm", "05", "1", "06", "30"] and "Yours, but not in a patch" in page.text("#d-cards"), page.text("#d-cards"))
-    click("#d-delete")
-    click("#d-delete")
-    wait("document.getElementById('decks-section').hidden")
-
 
 def main(argv):
     cards_check.scenario = lambda *_: None
     cards_check.editor = packs
-    cards_check.booster_packs = lambda *_: None
+    cards_check.booster_packs = cards_check.deck_builder = lambda *_: None
     return cards_check.main(argv)
 
 
