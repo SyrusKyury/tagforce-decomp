@@ -17,7 +17,7 @@ import cards_check  # noqa: E402
 import cdp_check  # noqa: E402
 import make_disc  # noqa: E402
 
-CARD = 'schema = 1\nid = "me.volpe"\nname = "Volpe"\ntype = "monster"\nabilities = ["effect"]\nattribute = "fire"\nrace = "beast"\nlevel = 4\natk = 1500\ndef = 1000\ndescription = "A fox."\n'
+CARD = 'schema = 1\nid = "deck.corvina"\nname = "Corvina"\ntype = "monster"\nabilities = ["effect"]\nattribute = "fire"\nrace = "beast"\nlevel = 4\natk = 1500\ndef = 1000\ndescription = "A fox."\n'
 
 
 def builder(page, tmp):
@@ -70,15 +70,15 @@ def builder(page, tmp):
     page.load()
     patch = out / "fox.zip"
     with zipfile.ZipFile(patch, "w") as z:
-        z.writestr("volpe/card.toml", CARD)
+        z.writestr("corvina/card.toml", CARD)
     said = page.pick(patch)
-    page.expect("the card of the tests is ready", "Ready" in page.text("#cards") and "Volpe" in page.text("#cards"), said + page.text("#cards"))
+    page.expect("the card of the tests is ready", "Ready" in page.text("#cards") and "Corvina" in page.text("#cards"), said + page.text("#cards"))
 
     # ---- without a disc: names only
     click("#new-deck")
     wait("!document.getElementById('deck').hidden && document.querySelectorAll('#d-hits li').length > 5")
     page.expect("without a disc it says what the disc gives", not ev("document.getElementById('d-no-disc').hidden") and "stays in this browser" in page.text("#d-no-disc"))
-    page.expect("a card of mine and one of the game by name", search("volpe") == ["Volpe"] and search("mystical elf")[0] == "Mystical Elf", str(search("mystical elf")))
+    page.expect("a card of mine and one of the game by name", search("corvina") == ["Corvina"] and search("mystical elf")[0] == "Mystical Elf", str(search("mystical elf")))
     page.expect("the characters of the game are there", ev("document.getElementById('d-character').options.length") == 125)
     click("#d-form button[type=submit]")
     page.expect("a deck needs a name", "Give the deck a name" in page.text("#d-error"), page.text("#d-error"))
@@ -147,7 +147,7 @@ def builder(page, tmp):
     click("#d-clear-filters")
     click("#d-chips [value=all]")
     ev("document.getElementById('d-f-text').click()")
-    page.expect("the texts too", len(search("draw card volpe")) == 0 and len(search("draw a card")) > 5, str(search("draw a card")[:3]))
+    page.expect("the texts too", len(search("draw card corvina")) == 0 and len(search("draw a card")) > 5, str(search("draw a card")[:3]))
     ev("document.getElementById('d-f-text').click()")
     fill("d-sort", "name")
     search("")
@@ -169,7 +169,7 @@ def builder(page, tmp):
     page.expect("redo", count()[0] == "3", str(count()))
     on("#d-main .d-tile", "contextmenu")
     page.expect("the right button takes a copy out", count()[0] == "2", str(count()))
-    fill("d-search", "volpe")
+    fill("d-search", "corvina")
     ev("document.getElementById('d-search').dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true}))")
     page.expect("Enter in the search adds the first one", count()[0] == "3", str(count()))
     search("")
@@ -208,7 +208,7 @@ def builder(page, tmp):
     page.expect("the arrows go through the deck", ev("[...document.querySelectorAll('#d-main .d-tile')].indexOf(document.activeElement)") == 1)
     ev("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key: 'Delete', bubbles: true, cancelable: true}))")
     page.expect("Delete takes one out and stays there", count()[0] == "44" and ev("[...document.querySelectorAll('#d-main .d-tile')].indexOf(document.activeElement)") == 1, str(count()))
-    search("volpe")
+    search("corvina")
     on("#d-hits .d-add", "click")
     search("")
     view("builder.png")
