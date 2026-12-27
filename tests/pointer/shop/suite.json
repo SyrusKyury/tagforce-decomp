@@ -22,6 +22,8 @@
     "shop_ui_draw_*",
     "shop_dl_2d",
     "shop_draw_box",
+    "shop_pts_draw",
+    "shop_points_add",
     "shop_draw_number",
     "cardlist_build",
     "menu_draw*",
@@ -48,10 +50,34 @@
   ],
   "mutants": [
     {
+      "name": "the box: bought at once",
+      "file": "src/libshop/shop_state.c",
+      "replace": "    if (!shop_box_asked) {",
+      "with": "    if (0) {"
+    },
+    {
+      "name": "the box: always 20",
+      "file": "src/libshop/shop_state.c",
+      "replace": "    int n = shop_box_left(), cost",
+      "with": "    int n = 20, cost"
+    },
+    {
+      "name": "the box: on credit",
+      "file": "src/libshop/shop_state.c",
+      "replace": "sysstate_get_u32_54(0) < cost",
+      "with": "sysstate_get_u32_54(0) < shop_pack_price(shop.pack)"
+    },
+    {
+      "name": "the box: remembers the first press",
+      "file": "src/libshop/shop_state.c",
+      "replace": "        shop_box_asked = 0;            /* anything else",
+      "with": "        ;            /* anything else"
+    },
+    {
       "name": "the shelf: a click on another kind forgets the click",
       "file": "src/libshop/shop_state.c",
-      "replace": "    if (click)\n        shop_mouse_press(pad, region_pick_value(0));\n}\n\n/* The packs",
-      "with": "}\n\n/* The packs"
+      "replace": "    if (click)\n        shop_mouse_press(pad, region_pick_value(0));\n}\n\n/* ---- the whole",
+      "with": "}\n\n/* ---- the whole"
     },
     {
       "name": "the shelf: sold out looks open",

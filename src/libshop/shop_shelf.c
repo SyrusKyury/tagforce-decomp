@@ -6,6 +6,7 @@
 #ifndef __MWERKS__
 #include "host_pointer.h"
 /* What can be clicked in the shop, for shop_state.c and the files that draw it. */
+#define SHOP_BOX HOST_ZONE('s', 'b', 'x')
 #define SHOP_PACKS HOST_ZONE('s', 'p', 'k')    /* id: the pack kind */
 #define SHOP_PAGE HOST_ZONE('s', 'p', 'g')
 #define SHOP_PICK HOST_ZONE('s', 'p', '3')     /* id: the side of the shelf */
@@ -35,6 +36,7 @@ unsigned int *shop_shelf_slide(unsigned int *list);
 unsigned int *shop_shelf_tag(unsigned int *list);
 #ifndef __MWERKS__
 unsigned int *shop_shelf_page(unsigned int *list);
+static unsigned int *shop_box_line(unsigned int *list);
 #endif
 
 void shop_draw_counter(void)
@@ -46,6 +48,9 @@ void shop_draw_counter(void)
     list = shop_clerk_draw(list);
     list = shop_pts_draw(list);
     list = shop_draw_spent(list);
+#ifndef __MWERKS__
+    list = shop_box_line(list);
+#endif
     shop_msgwin_draw(&list);
     if (shop.state)
         menu_draw((void **)&list, &shop.menu);
@@ -342,6 +347,56 @@ unsigned int *shop_shelf_page(unsigned int *list)
     list = font_text_clear();
     font_set_flag4(1);
     host_pointer_zone(SHOP_PAGE, 0, 0, 0, 0x50, 15);
+    return list;
+}
+#endif
+
+#ifndef __MWERKS__
+int shop_box_left(void);
+extern int shop_box_asked;
+
+/* text and a number (not when it is below 0) from place i of s on; returns the next place */
+static int shop_box_word(unsigned short *s, int i, const char *text, int n)
+{
+    int d = 1;
+
+    for (; *text; text++)
+        s[i++] = (unsigned char)*text;
+    if (n >= 0) {
+        while (n / d >= 10)
+            d *= 10;
+        for (; d > 0; d /= 10)
+            s[i++] = '0' + n / d % 10;
+    }
+    s[i] = 0;
+    return i;
+}
+
+/* over the packs of one kind: the whole box for its price, L or R or a click (shop_state.c) */
+static unsigned int *shop_box_line(unsigned int *list)
+{
+    unsigned short s[80];
+    int n = shop_box_left(), i, w, x;
+
+    if (shop.state != 3 || n == 0)
+        return list;
+    i = shop_box_word(s, 0, shop_box_asked ? "L/R again: buy " : "L/R  Whole box: ", n);
+    i = shop_box_word(s, i, shop_box_asked ? " packs for " : " packs, ", n * shop_pack_price(shop.pack));
+    shop_box_word(s, i, " DP", -1);
+    font_set_size(14, 14);
+    font_set_flag4(0);
+    w = font_measure_text(s) >> 6;
+    w = w < 60 ? 60 : w > 330 ? 330 : w;
+    x = 240 - w / 2;
+    font_text_set(list);
+    font_set_color(0xFF000000);
+    for (i = 0; i < 4; i++)
+        font_draw_text((x + (i & 1 ? 1 : -1)) << 6, (8 + (i & 2 ? 1 : -1)) << 6, 340 << 6, s);
+    font_set_color(shop_box_asked ? 0xFF00E0FF : 0xFFFFFFFF);
+    font_draw_text(x << 6, 8 << 6, 340 << 6, s);
+    list = font_text_clear();
+    font_set_flag4(1);
+    host_pointer_zone(SHOP_BOX, 0, x - 8, 2, w + 16, 24);
     return list;
 }
 #endif

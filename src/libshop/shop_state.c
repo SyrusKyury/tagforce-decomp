@@ -9,6 +9,7 @@
 #ifndef __MWERKS__
 #include "host_pointer.h"
 /* What can be clicked in the shop, for shop_state.c and the files that draw it. */
+#define SHOP_BOX HOST_ZONE('s', 'b', 'x')
 #define SHOP_PACKS HOST_ZONE('s', 'p', 'k')    /* id: the pack kind */
 #define SHOP_PAGE HOST_ZONE('s', 'p', 'g')
 #define SHOP_PICK HOST_ZONE('s', 'p', '3')     /* id: the side of the shelf */
@@ -87,6 +88,9 @@ void shop_after_open(void);
 int shop_item_key(ShopItem *it, unsigned short key);
 
 /* the pack message has to follow the cursor */
+#ifndef __MWERKS__
+extern int shop_box_asked;
+#endif
 inline void shop_pack_msg_refresh(void)
 {
     if (shop.msg_dirty) {
@@ -347,6 +351,50 @@ static void shop_shelf_mouse(PadState **pad)
         shop_mouse_press(pad, region_pick_value(0));
 }
 
+/* ---- the whole box: every pack of this kind that is in it now, 20 when it is new. It costs as much as the packs one by one, and saves going for each
+   of them. That is a lot of points for one press, so the first one asks and the second one buys. */
+int shop_box_asked;
+
+int shop_box_left(void)
+{
+    return (SHOP_STOCK(shop.pack) & 0xF) + (SHOP_STOCK(shop.pack) >> 4 & 0xF);
+}
+
+static void shop_box_buy(void)
+{
+    int n = shop_box_left(), cost = n * shop_pack_price(shop.pack);
+
+    if (n == 0)
+        return;
+    if (sysstate_get_u32_54(0) < cost) {
+        shop_dialog_open(2, 0);
+        shop_clerk_voice(4);
+        shop_box_asked = 0;
+        return;
+    }
+    if (!shop_box_asked) {
+        shop_box_asked = 1;
+        se_play(0x6212);
+        return;
+    }
+    shop_box_asked = 0;
+    if (shop.mode == 0) {
+        shop.mode = 1;
+        shop_wait_deck_pack();
+    }
+    shop_points_add(-cost, 240, 136);
+    shop.spent += cost;
+    se_play(0x6265);
+    se_play(0x6267);
+    shop_clerk_set(4);
+    shop_clerk_voice(3);
+    if (shop.pack < 48)                /* the save counts the kinds of the game */
+        sysstate_set_byte_3e38(shop.pack);
+    SHOP_BOUGHT(shop.pack) += n;
+    SHOP_STOCK(shop.pack) = 0;
+    shop.back = 1;                     /* the box is empty: back to the shelf, as after its last pack */
+}
+
 /* The packs of one kind. Buying asks nothing, so the first click on a row only selects it; one on the selected row buys. The wheel
    goes through the packs of the row. */
 static void shop_pick_mouse(PadState **pad)
@@ -355,6 +403,12 @@ static void shop_pick_mouse(PadState **pad)
 
     if (wheel != 0 && host_pointer_take(HOST_POINTER_WHEEL)) {
         shop_mouse_press(pad, wheel > 0 ? 0x10 : 0x40);
+        return;
+    }
+    if (host_pointer_zone_at(SHOP_BOX) >= 0) {
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+        if (host_pointer_take(HOST_POINTER_LEFT))
+            shop_mouse_press(pad, 0x200);
         return;
     }
     if (at < 0)
@@ -464,6 +518,9 @@ void shop_shelf_input(void)
             se_play(0x6213);
         }
         shop.timer = 0;
+#ifndef __MWERKS__
+        shop_box_asked = 0;
+#endif
         shop.state = 2;
         memset(shop.lift, 0, sizeof(shop.lift));
         if (SHOP_STOCK(shop.pack) == 0)
@@ -525,6 +582,12 @@ void shop_pick_input(void)
     int points;
 #ifndef __MWERKS__
     shop_pick_mouse(&pad);
+    if (!shop.back && (pad->b.trig & 0x300)) {
+        shop_box_buy();
+        return;
+    }
+    if (pad->b.trig | pad->b.rep)
+        shop_box_asked = 0;            /* anything else: it was not meant */
 #endif
 
     if (shop.back || (pad->b.trig & region_pick_value(1))) {

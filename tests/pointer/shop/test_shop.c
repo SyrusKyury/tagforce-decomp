@@ -36,6 +36,10 @@ int widget_state(void *w, int state)
 
 #define PACKS HOST_ZONE('s', 'p', 'k')
 #define PICK HOST_ZONE('s', 'p', '3')
+#define BOX HOST_ZONE('s', 'b', 'x')
+extern int shop_box_asked;
+void shop_draw_counter(void);
+int shop_pack_price(int pack);
 #define LIST HOST_ZONE('s', 'l', 's')
 #define DETAIL HOST_ZONE('s', 'd', 't')
 #define PAGE HOST_ZONE('s', 'p', 'g')
@@ -240,6 +244,37 @@ static void packs(void)
     go(shop_draw_shelf_3d, PICK, 0, 1);
     shop_pick_input();
     CHECK(shop.state == 3 && dialog == 2);
+    /* the whole box: 8 packs, asked once; another click in between forgets it */
+    {
+        int price = shop_pack_price(5), before = shop.spent;
+
+        shop.bought[5] = 1;
+        shop.mode = 1;
+        shop.back = 0;
+        points = 8 * price - 1;
+        dialog = 0;
+        go(shop_draw_counter, BOX, 0, 1);
+        shop_pick_input();
+        CHECK(dialog == 2 && shop.bought[5] == 1 && !shop_box_asked);
+        points = 8 * price;
+        go(shop_draw_counter, BOX, 0, 1);
+        shop_pick_input();
+        CHECK(shop_box_asked && shop.bought[5] == 1);
+        go(shop_draw_shelf_3d, PICK, 1, 1);
+        shop_pick_input();
+        CHECK(!shop_box_asked);
+        go(shop_draw_counter, BOX, 0, 1);
+        shop_pick_input();
+        go(shop_draw_counter, BOX, 0, 0);
+        shop_pick_input();
+        CHECK(shop.bought[5] == 1);
+        go(shop_draw_counter, BOX, 0, 1);
+        shop_pick_input();
+        CHECK(shop.bought[5] == 9 && shop.stock[5] == 0 && shop.spent - before == 8 * price && shop.back && !shop_box_asked);
+        shop.back = 0;
+        shop.bought[5] = 0;
+        shop.state = 3;
+    }
     /* an empty row is not there */
     shop.stock[5] = 0x04;
     shop_draw_shelf_3d();
