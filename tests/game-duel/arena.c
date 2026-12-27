@@ -59,7 +59,7 @@ void start(int *stack)
     thinks = stack[0] > 6 ? number_of(arg[6]) : 0;                 /* 4 more: it tries and does nothing of it */
     host_think_dry = thinks >> 2;
     thinks &= 3;
-    { extern int ht_w[11], host_battle_thinks, host_computer_plans_fusion; for (i = 8; i + 1 < stack[0]; i += 2) *(number_of(arg[i]) == 91 ? &host_computer_plans_fusion : number_of(arg[i]) == 90 ? &host_battle_thinks : &ht_w[number_of(arg[i])]) = number_of(arg[i + 1]); }
+    { extern int ht_w[11], host_battle_thinks, host_computer_plans_fusion; for (i = 8; i + 1 < stack[0]; i += 2) *(number_of(arg[i]) == 91 ? &host_computer_plans_fusion : number_of(arg[i]) == 90 ? &host_battle_thinks : number_of(arg[i]) == 92 ? &host_computer_answers_well : number_of(arg[i]) == 93 ? &host_think_guesses : &ht_w[number_of(arg[i])]) = number_of(arg[i + 1]); }
     show = talk = stack[0] > 7 && arg[7][0] == 'x';
     for (i = first; i < first + duels; i++) {
         LabDeck deck[2] = { { 0 } };

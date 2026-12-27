@@ -73,6 +73,11 @@ int duel_08814EC8(unsigned int p, DuelAiCard *e, DuelAct *b)
                 r = duel_08869ACC(&t, b);
             }
             if (r != 0 && duel_ai_0882054C(&t) == 0 && e->cond(&t, b) != 0) {
+#ifndef __MWERKS__
+                if (host_answer_refused(&t)) {     /* include/host_think.h */
+                    continue;
+                }
+#endif
                 duel_ai_player = p;
                 duel_08835F34(p, z, 0, 3);
                 return 1;

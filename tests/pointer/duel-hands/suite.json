@@ -1,0 +1,19 @@
+{
+  "game": true,
+  "sources": ["src/libduel_draw/dd_hand.c"],
+  "tests": ["test_duel_hands.c"],
+  "mutants": [
+    {
+      "name": "only the cards that are there turn over",
+      "file": "src/libduel_draw/dd_hand.c",
+      "replace": "host_hands_shown || hands_shown)",
+      "with": "host_hands_shown != hands_shown)"
+    },
+    {
+      "name": "they stay open when it is switched off",
+      "file": "src/libduel_draw/dd_hand.c",
+      "replace": "host_hands_shown || hands_shown)",
+      "with": "host_hands_shown)"
+    }
+  ]
+}

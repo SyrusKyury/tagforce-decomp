@@ -1330,6 +1330,23 @@ int host_common_monster(void)
     return found;
 }
 
+int host_common_attacker(void)
+{
+    static int found;
+    int i, best = 0;
+
+    for (i = FIRST_ID; found == 0 && i < GAME_ID_END; i++) {
+        int row = card_db_ptr->int_id[i - FIRST_ID];
+        const CardProp *c = &card_db_ptr->prop[row];
+
+        if (row != 0 && host_card_slot(i) < 0 && c->attribute == 0 && c->level == 4 && c->atk <= 170 && c->atk > best) {
+            best = c->atk;
+            found = i;
+        }
+    }
+    return found;
+}
+
 int host_card_substitutes(int id)
 {
     const u8 *r = record_of(id);

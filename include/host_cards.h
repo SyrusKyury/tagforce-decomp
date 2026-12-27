@@ -190,6 +190,7 @@ int host_computer_acts(unsigned int p);
 int host_computer_wants(void *act, void *link);                 /* DuelAct */
 int host_computer_target(void *act);
 int host_computer_agrees(void *act);                            /* 1 yes, 0 no, -1 not one of these cards */
+extern int host_think_guesses, host_computer_answers_well;
 extern int host_computer_thinks, host_think_dry, host_thinking, host_think_tries;  /* include/host_think.h */
 int host_computer_plans(unsigned int p);
 int host_computer_comes(int id, int does);
@@ -373,6 +374,9 @@ int host_card_kind(int id);
 #define HOST_SUBSTITUTES 16        /* a Fusion Monster: the monsters of the game that stand for a named material can do it; not in host_card_limits */
 int host_card_substitutes(int id);  /* a bit for each material one can stand for */
 int host_card_limits(int id);
+int host_gives_back(unsigned int q, int z, int battle, int away);      /* include/host_computer.h */
+int host_answer_refused(void *act);   /* include/host_think.h: the computer keeps the card that it could answer with */
+int host_common_attacker(void);    /* the same for one that is Summoned to attack: 1700 ATK, or the next lower */
 int host_common_monster(void);     /* a Normal Monster of the game with about the numbers one usually has, 0 without one */
 /* How many of it a deck can have, 0 to 3: the list of forbidden and limited cards. */
 int host_card_copies(int id);

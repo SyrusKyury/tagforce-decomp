@@ -7,7 +7,8 @@
 #define HOST_BATTLE_H
 #include "host_cards.h"
 
-int host_battle_thinks = 3;                                    /* bit p: the computer as player p */
+int host_battle_thinks = 15;                                   /* bit p: the computer as player p; bit p + 2: it leaves monsters alone that give something when they are gone */
+#define HB_WORTH_IT 1000               /* unless an attack on one of them does that much damage */
 static int hb_raw;                                             /* the game's own judgement is asked for */
 static int hb_simulates;                                       /* the game goes through the attacks of a turn: positions are settled */
 static int hb_spent;                                           /* in the plan of a turn: zones whose effect that works once has been used */
@@ -24,6 +25,8 @@ void duel_0880E388(DuelSlot *buf, unsigned int p);
 void duel_0880E3CC(DuelSlot *buf, unsigned int p);
 void duel_0880E414(unsigned int p);
 static void hb_judge(unsigned int p, int z, int tz, int force, DuelAtkGuess *g);
+int duel_08805DA4(unsigned int p, int id, int set, int tribute);      /* the game: 0 this monster is Summoned in attack position for what it does, 1 it is Set, -1 its ATK and DEF decide */
+int duel_count_monsters(unsigned int p);
 static inline void duel_ai_view_refresh(void);
 
 static int hb_on(unsigned int p) { return duel_player_type[p & 1] == 1 && (host_battle_thinks >> (p & 1) & 1); }
@@ -42,6 +45,31 @@ static int hb_silent(unsigned int q, int tz, unsigned int p, int z, int targets)
     a.kind = 0xD;
     a.b3_4 = 1;
     return !SLOT_ACTIVE(s) || (duel.zone_off >> (tz + q * 16) & 1) || duel_0886C448(&a) || duel_0886C2E0(q, a.id) || (targets && !duel_act_can_target(&a, p, z));
+}
+
+/* Monster z of q gives its player something when it is gone. by: HB_BATTLE destroyed in battle, HB_AWAY sent to the Graveyard by an effect. The game has both lists: the
+   monsters it likes to lose (duel_088070A8, duel_088071E8), and what each of them asks for in leave_field.c. */
+#define HB_BATTLE 1
+#define HB_AWAY 2
+int duel_088070A8(int id);
+int duel_088071E8(int id);
+static int hb_gives(unsigned int q, int z, int by)
+{
+    const DuelSlot *s = &duel.players[q & 1].field[z];
+    int id = s->card.id;
+
+    if (id == 0 || s->faceup == 0 || hb_silent(q & 1, z, 1 - (q & 1), 0, 0)) {
+        return 0;
+    }
+    if (host_card_slot(id) < 0) {
+        switch (id) {
+        case 0xFD6: case 0x11E4: case 0x13E9: case 0x10D6: case 0x10DD: case 0x10DF: case 0x10E0: case 0x10E7: case 0x1174: case 0x133B:
+        case 0x13E3: case 0x1185: case 0x1309: case 0x17C5: case 0x19FE:       /* wherever they come from the field to the Graveyard */
+            return 1;
+        }
+        return (by & HB_BATTLE) && (duel_088070A8(id) || duel_088071E8(id));
+    }
+    return host_gives_back(q, z, by & HB_BATTLE, by & HB_AWAY);
 }
 
 /* What happens to p's monster z that attacks zone tz of the opponent; less: how much ATK it loses. */
@@ -153,6 +181,9 @@ static void hb_judge(unsigned int p, int z, int tz, int force, DuelAtkGuess *g)
             }
             break;
         }
+    }
+    if (ok && g->won && g->dmg_opp < HB_WORTH_IT && g->dmg_opp < (int)duel.players[q].lp && (host_battle_thinks >> (p + 2) & 1) && hb_gives(q, tz, HB_BATTLE)) {
+        ok = 0;                                    /* he gets another one for it: it stays where it is, before a stronger one. When all attacks together win, hb_wins says so */
     }
     if (force == 0) {
         g->ok = ok;
@@ -384,6 +415,26 @@ int host_battle_grows(unsigned int p, int z)
     return duel.players[p & 1].lp > 2000 ? 3000 : 0;
 }
 
+/* It has nobody in its way and wins in this turn when monster id is Summoned. */
+int host_battle_wins_with(unsigned int p, int id)
+{
+    int z, sum;
+    DuelStats st;
+
+    p &= 1;
+    if (duel_count_monsters(1 - p) != 0 || duel_08836868(p) == 0) {
+        return 0;
+    }
+    duel_0880EFAC(p, id, 0, 0, &st);
+    for (z = 0, sum = st.atk; z < 5; z++) {
+        if (duel.players[p].field[z].card.id != 0 && duel_monster_can_act(p, z)) {
+            duel_field_stats(p, z, &st);
+            sum += st.atk;
+        }
+    }
+    return sum >= duel.players[1 - p].lp;
+}
+
 /* The computer would Summon monster id in attack position: 1 when it is only a gift for the opponent, who has a stronger one or can be
    expected to have. Not when it wins with it now, and not when it comes for its effect: a Set monster has none. */
 int host_battle_exposed(unsigned int p, int id)
@@ -435,7 +486,7 @@ int host_battle_exposed(unsigned int p, int id)
             effect |= g != 0 && (g[0] == HOST_WHEN_SUMMON || g[0] == HOST_WHEN_NORMAL_SUMMON || (g[0] == HOST_WHEN_MANUAL && atk > 0));
         }
     } else {
-        effect = card_get_attribute(id) != 0;
+        effect = host_think_guesses >> p & 1 ? duel_08805DA4(p, id, 0, 0) == 0 : card_get_attribute(id) != 0;      /* the game's own list of those that come for what they do */
     }
     return !effect && gap >= (lp <= 2000 ? 300 : 600);
 }

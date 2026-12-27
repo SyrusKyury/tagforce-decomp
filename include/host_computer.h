@@ -103,6 +103,28 @@ int host_attack_threat(unsigned int q, int tz, unsigned int p, int z, int *less)
     return threat;
 }
 
+/* Monster z of q, a card of the player, does something when it is destroyed in battle, or when an effect sends it to the Graveyard. */
+int host_gives_back(unsigned int q, int z, int battle, int away)
+{
+    const DuelSlot *slot = &duel.players[q & 1].field[z];
+    DuelAct a = { 0 };
+    int i;
+
+    a.id = slot->card.id;
+    a.player = q & 1;
+    a.zone = z;
+    a.uid = CARD_UID(slot->card);
+    for (i = 0; i < HOST_EFFECTS && host_card_slot(a.id) >= 0; i++) {
+        const unsigned char *g = host_card_program_at(a.id, i);
+
+        if (g != 0 && (g[0] == HOST_WHEN_TO_GRAVEYARD || g[0] == HOST_WHEN_LEAVES || g[0] == HOST_WHEN_DESTROYED || (g[0] == HOST_WHEN_DESTROYED_BATTLE && battle) || (g[0] == HOST_WHEN_DESTROYED_EFFECT && away)) &&
+            !host_limit_used(&a, q & 1, g)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 /* How much ATK monster z of p, a card of the player, gives itself when it battles or attacks. */
 int host_attack_grows(unsigned int p, int z)
 {
