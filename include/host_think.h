@@ -205,7 +205,7 @@ static int ht_worth(unsigned int p, int after, int held)       /* after: he has 
                 } else {
                     f = ht_stat(w, z, 1);
                 }
-                v += ht_w[2] + (a > f ? a : (a + f) / 2) * ht_w[3] / 100;
+                v += ht_w[2] + (a > f ? a : (a + f) / 2) * ht_w[3] / 100 + (w == q && host_battle_beats(p, z) < 0 ? 800 : 0);
             }
         }
         sum += s ? -v : v;

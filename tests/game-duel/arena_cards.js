@@ -33,6 +33,14 @@ if (process.argv[3] === "weak") {                       // monsters whose worth 
     trap(0, prog("on_attack", [{ verb: "destroy", pick: "culprit" }])),
   );
 }
+if (process.argv[3] === "traps") {                      // monsters that are better left alone, for who plans his attacks (include/host_battle.h)
+  list.splice(0, list.length,
+    monster(4, 1900, 1200), monster(4, 1700, 1000), monster(4, 1500, 1500), monster(4, 1300, 1000), monster(4, 1600, 800), monster(6, 2400, 1000), monster(4, 1400, 1800),
+    monster(4, 1200, 1200, prog("attacked", [{ verb: "destroy", pick: "culprit" }], { limit: "turn" })), monster(4, 1000, 1000, prog("attacked", [{ verb: "atk", pick: "self", n: 1400 }])),
+    monster(4, 1400, 600, prog("destroyed_battle", [{ verb: "destroy", pick: "culprit" }])), monster(4, 500, 2000),
+    spell(0, prog("activate", [{ verb: "destroy", ...theirs() }])), trap(0, prog("on_attack", [{ verb: "destroy", pick: "culprit" }])), spell(0, prog("activate", [{ verb: "draw", side: "self", n: 1 }])),
+  );
+}
 const cards = list.map(({ head, atk = 0, def = 0, list: recipes }, slot) => {
   const kind = { type: ["", "monster", "spell", "trap"][head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play"][head[1]], abilities: [head[5] & 2 ? "fusion" : "effect"] };
   const card = { id: "a." + slot, name: "Card " + slot, description: "", archetypes: [], head, atk, def, scripts: recipes.map((r, i) => [r.summon ? "summon-fusion.lua" : "effect-" + "abcd"[i] + ".lua", new TextEncoder().encode(W.build(r.summon ? W.normalizeSummon(r) : W.normalizeProgram(kind, r)))]) };

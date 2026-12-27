@@ -16,6 +16,8 @@ static void disc(void)
 #ifdef SUBSTITUTE                                                  /* another plain monster, and one of those that stand for a Fusion Material */
     int_id[OLD + 1 - 4000] = 2450; prop[2450] = prop[2479]; prop[2450].unk0 = OLD + 1;
     int_id[SUBSTITUTE - 4000] = 2449; prop[2449] = prop[2479]; prop[2449].unk0 = SUBSTITUTE;
+    int_id[0x1119 - 4000] = 2448; prop[2448] = prop[2479]; prop[2448].unk0 = 0x1119; prop[2448].atk = 260; prop[2448].def = 220; prop[2448].level = 7; prop[2448].attribute = 1;      /* Sanga of the Thunder */
+    int_id[0x166C - 4000] = 2447; prop[2447] = prop[2479]; prop[2447].unk0 = 0x166C; prop[2447].atk = prop[2447].def = 0; prop[2447].kind = 9; prop[2447].type = 0x17; prop[2447].prop5_hi = 1;      /* Skill Drain */
 #endif
     int_id[0x14F9 - 4000] = 2478;                                   /* the Token */
     prop[2478].unk0 = 0x14F9; prop[2478].in_game = 1; prop[2478].kind = 3; prop[2478].level = 1; prop[2478].type = 2; prop[2478].attribute = 9;

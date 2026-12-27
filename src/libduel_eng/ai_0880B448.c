@@ -464,6 +464,9 @@ extern DuelSpecialCopy duel_special_save; /* duel_special (0x08913F10) */
 /* Simulate the attack of p's monster at z on the opponent's zone tz (>= 5: direct attack) and judge it.
    Forma: a cópia de duel_special pelo alias duel_special_save (campos escalares: lw/sw como no original; por
    ponteiro sai cópia em bloco), forced = 0 depois da cópia, ok por variável, campos de st sem ponteiro. */
+#ifndef __MWERKS__
+static void hb_judge(unsigned int p, int z, int tz, int force, DuelAtkGuess *g);
+#endif
 void duel_0880C60C(unsigned int p, int z, int tz, int force, DuelAtkGuess *g)
 {
     DuelSpecialCopy saved;
@@ -598,9 +601,16 @@ void duel_0880C60C(unsigned int p, int z, int tz, int force, DuelAtkGuess *g)
         if (force != 0 && forced) {
             g->ok = 1;
         }
+#ifndef __MWERKS__
+        hb_judge(p, z, tz, force, g);
+#endif
     }
     duel_special_save = saved;
 }
+
+#ifndef __MWERKS__
+#include "host_battle.h"
+#endif
 
 /* Is the attack of p's monster at z on zone tz (>= 5: direct) worth trying at all? */
 int duel_0880D288(unsigned int p, int z, int tz, int careful)
@@ -864,6 +874,12 @@ int duel_0880DC1C(unsigned int p, int mode)
     duel_w_08913EF0.dmg_opp = 0;
     duel_w_08913EF0.lost = 0;
     duel_w_08913EF0.won = 0;
+#ifndef __MWERKS__
+    if (hb_wins(p, -1, &g)) {
+        duel_memcpy(&duel_w_08913EF0, &g, sizeof(g));
+        return 1;
+    }
+#endif
     for (z = 0; z < 5; z++) {
         if (duel_can_attack_any(p, z, 1) == 0) {
             continue;
@@ -1017,6 +1033,9 @@ int duel_0880E690(unsigned int p)
     DuelPlayer *op;
 #ifndef __MWERKS__
     int planned = 0;
+
+    hb_simulates++;
+    hb_spent = 0;
 #endif
 
     duel_w_08913EC8 = 0;
@@ -1057,6 +1076,7 @@ int duel_0880E690(unsigned int p)
                     }
                 }
 #ifndef __MWERKS__
+                hb_spent |= duel_w_08913EF0.tz < 5 ? 1 << duel_w_08913EF0.tz : 0;
                 if (++planned >= 10) { /* the player's own cards can attack more than twice: the plan would never end */
                     break;
                 }
@@ -1064,6 +1084,10 @@ int duel_0880E690(unsigned int p)
             } while (duel_0880DC1C(p, -1) != 0);
         }
     }
+#ifndef __MWERKS__
+    hb_simulates--;
+    hb_spent = 0;
+#endif
     return total;
 }
 
@@ -1093,6 +1117,11 @@ int duel_0880EB64(unsigned int p, int z, int force)
 {
     duel_w_08913CF4.player = p;
     duel_ai_view_refresh();
+#ifndef __MWERKS__
+    if (hb_wins(p, z, &duel_w_08913EF0)) {
+        return 1;
+    }
+#endif
     return duel_0880D924(p, z, 1, &duel_w_08913EF0, force);
 }
 
