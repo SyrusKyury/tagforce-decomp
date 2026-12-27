@@ -17,7 +17,7 @@
 //   at 120: the filters of the deck editor, 3 u16 as in CARD_Genre.bin (TFWriter.GENRES), and 0
 //   at 112: the families of the game it belongs to (u32, bits in the order of TFWriter.FAMILIES), also those nothing asks for
 //   at 116: its rules (u32, bits in the order of TFWriter.RULES)
-//   at 128: its password (u32, 0 = none), then 1 when the player has to find it, 0 when three copies are there from the start (u32)
+//   at 128: its password (u32, 0 = none), then 1 when the player has to find it, 0 when three copies are there from the start, then how many counters of a kind it can have (0 = no limit), then 0, 0
 //   after the cards, 32 offsets: for each number of an archetype its name (ASCII, ended by 0) when it is one of the game's own cards, or 0
 //   in version 28, only when a filter or a material names several values, the sets: 128 masks (u32, bit = type or archetype number - 1; the first
 //     is unused) and 64 lists of 8 cards (u16). In the bytes of a filter or a material: attribute 0x80 + a bit for each, type and archetype
@@ -468,6 +468,7 @@ const GC = (() => {
       v.setUint32(o + 112, belongs(TFWriter.FAMILIES), true);
       v.setUint32(o + 116, found.rules, true);
       if (!c.card.token) { v.setUint32(o + 128, Number(c.card.password || 0), true); v.setUint32(o + 132, c.card.obtain === 'found' ? 1 : 0, true); }
+      out[o + 133] = c.card.counters_max || 0;
       out[o + 63] = (TFWriter.RARITIES[c.card.rarity] || TFWriter.RARITIES.common).raw;
       [name, description, picture, medium].forEach((n, k) => v.setUint32(o + 8 + 4 * k, n, true));
       programs.forEach((n, k) => v.setUint32(o + 24 + 8 * k, n, true));

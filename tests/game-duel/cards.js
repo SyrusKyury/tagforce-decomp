@@ -743,11 +743,15 @@ if (process.argv[3] === "j") {                           // counters with a name
     spell(0, prog("activate", [{ verb: "counter", n: 3, counter: "spell", side: "self", from: ["monster"] }])),
     sees(6, 11, 500, prog("ignition", [{ verb: "counter", n: 1, pick: "self" }]), prog("always", [{ verb: "atk", n: 100, pick: "self", per: { counters: true } }])),
     spell(0, prog("activate", [{ verb: "gain_lp", n: 500 }], { cost: { kind: "counters", n: 3, counter: "venom", on: "opponent" } })),
+    // cards that have room for three, and for two
+    { ...sees(6, 11, 500, prog("ignition", [{ verb: "counter", n: 2, counter: "fog", pick: "self" }]), prog("always", [{ verb: "atk", n: 100, pick: "self", per: { counters: true } }])), most: 3 },
+    { ...sees(6, 11, 500, prog("spell", [{ verb: "counter", n: 1, counter: "fog", pick: "self" }], { turn: "both" }), prog("always", [{ verb: "atk", n: 100, pick: "self", per: { counters: true } }])), most: 2 },
+    { ...sees(6, 11, 500, prog("ignition", [{ verb: "counter", n: 1, pick: "self" }]), prog("always", [{ verb: "atk", n: 100, pick: "self", per: { counters: true } }])), most: 2 },
   ];
-  fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, atk = 0, def = 1000, list: recipes }, slot) => {
+  fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, atk = 0, def = 1000, most, list: recipes }, slot) => {
     const kind = { type: ["", "monster", "spell", "trap"][head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]], abilities: ["effect"] };
     const write = (r) => { const p = W.normalizeProgram(kind, r); return lua ? W.build(p).replace(/^.*\n/, "") : W.build(p); };
-    const card = { ...cards[0].card, id: "k." + slot, head, atk: atk === "?" ? -1 : atk, def: def === "?" ? -1 : head[0] === 1 ? def : 0, scripts: recipes.map((r, i) => ["effect-" + "abcd"[i] + ".lua", new TextEncoder().encode(write(r))]) };
+    const card = { ...cards[0].card, id: "k." + slot, counters_max: most, head, atk: atk === "?" ? -1 : atk, def: def === "?" ? -1 : head[0] === 1 ? def : 0, scripts: recipes.map((r, i) => ["effect-" + "abcd"[i] + ".lua", new TextEncoder().encode(write(r))]) };
     const why = [GC.refusal(card, new Set()), ...GC.effects(card).problems].filter(Boolean);
     if (why.length) { throw new Error(card.id + ": " + why.join()); }
     return { ...cards[0], slot, card };

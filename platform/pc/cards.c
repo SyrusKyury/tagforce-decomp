@@ -713,7 +713,7 @@ static const char *problem(u32 size)
 
         if (r[0] >= HOST_CARDS_MAX || used[r[0]]++)
             return "wrong slot";
-        if (!summoning_ok(r) || !names_ok(r, size) || rd16(r + 4) > 0x1FF || rd16(r + 6) > 0x1FF || rd32(r + 128) > PASSWORD_MAX || rd32(r + 132) > 1)
+        if (!summoning_ok(r) || !names_ok(r, size) || rd16(r + 4) > 0x1FF || rd16(r + 6) > 0x1FF || rd32(r + 128) > PASSWORD_MAX || r[132] > 1 || r[133] > 99 || rd16(r + 134) != 0)
             return "wrong values";
         if (!text_ok(rd32(r + 8), size) || !text_ok(rd32(r + 12), size))
             return "wrong text";
@@ -1289,6 +1289,13 @@ int host_card_copies(int id)
     const u8 *r = record_of(id);
 
     return r != 0 ? 3 - r[108] : 3;
+}
+
+int host_card_counters_max(int id)
+{
+    const u8 *r = record_of(id);
+
+    return r != 0 ? r[133] : 0;
 }
 
 int host_card_found(int id)

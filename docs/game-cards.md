@@ -189,6 +189,9 @@ The rarity is one of the game's four. The game keeps it in the card and the name
 `copies` (0 to 3) is the limit of the card in a deck. The game asks for it where it asks for its own (`inv_get_limit`, `card_limit_default`), so its deck editor and
 the check before a duel use it. It is the card's own: a limit list chosen in the game does not change it.
 
+`counters_max` (1 to 99), *Most counters on it* in the editor, is how many counters of each kind the card can have. No effect puts more on it, whichever card it is of: what does not fit is not put,
+and a card that is full cannot be chosen for one more. Without it there is no limit.
+
 ### Booster packs and passwords
 
 By default you own 3 copies of each card of yours. *In the collection: Has to be found* in the card editor changes that: you start with none, and get it from a pack or with a

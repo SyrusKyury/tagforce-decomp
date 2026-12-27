@@ -295,6 +295,9 @@ const tests = {
     const listed = start(GC.build([0, 1, 2, 3, undefined].map((copies, i) => card(i, "Copie", 1000, copies === undefined ? {} : { copies }))));
     assert.deepStrictEqual([0, 1, 2, 3, 4].map((i) => listed.e.host_card_copies(FREE[i])), [0, 1, 2, 3, 3]);
     assert.strictEqual(listed.e.host_card_copies(OLD[0]), 3);
+    const most = start(GC.build([undefined, 3, 99].map((counters_max, i) => card(i, "Segnalini", 1000, { counters_max }))));
+    assert.deepStrictEqual([0, 1, 2].map((i) => most.e.host_card_counters_max(FREE[i])).concat(most.e.host_card_counters_max(OLD[0])), [0, 3, 99, 0]);
+    for (const where of [133, 134]) { const bad = file.slice(); bad[16 + where] = 100; assert.strictEqual(start(bad).e.host_card_slot(n), -1, "counters"); }
     { const bad = file.slice(); bad[16 + 108] = 4; assert.strictEqual(start(bad).e.host_card_slot(n), -1, "copies"); }
     // the filters of the deck editor are the game's genre words of the card
     const genres = start(GC.build([card(0, "Generi", 1000, { filters: ["banish", "original"] })]));

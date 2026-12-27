@@ -25,6 +25,7 @@
   "atk and def are an integer from 0 to 5100 in steps of 10, or the text \"?\" for an unknown stat. The original database stores value/10 in 9 bits and reserves 511 for the unknown stat (W01-B), so a value that cannot be stored is rejected and an unknown stat is never coerced to 0.",
   "Monsters need race, attribute, level, atk and def. Spells and traps must not carry them.",
   "summon is optional and for monsters only. normal = false forbids the ordinary summon and, since both are one rule of the engine, the set: set must then be false or absent. special = \"restricted\" asks for a proper first summon before any effect may summon the monster. special = \"exclusive\" is for a Fusion Monster: no effect may summon it, not even after a proper summon. forbidden (specification 7.3) is not supported yet and is refused.",
+  "counters_max: how many counters of a kind the card can have, 1 to 99; no limit when it is missing. The compiled catalog does not have the field.",
   "copies is how many the forbidden and limited list of the game allows in a deck: 0 forbidden, 1 limited, 2 semi-limited, 3 when it is missing. The compiled catalog does not have the field.",
   "names: the cards its text names, as the id of a card or the number of one of the game. Effects can look for them. The compiled catalog does not have the field.",
   "token = true makes the monster a Token: it is never in a deck, an effect Summons it. The compiled catalog does not have the field.",
@@ -220,6 +221,11 @@
    "type": "integer",
    "minimum": 0,
    "maximum": 3
+  },
+  "counters_max": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 99
   },
   "password": {
    "type": "string",
