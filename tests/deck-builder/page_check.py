@@ -257,8 +257,8 @@ def builder(page, tmp):
         click("#d-delete")
         wait("document.getElementById('deck').hidden")
     wait("document.getElementById('decks-section').hidden")
-    ev("document.querySelector('#patches [aria-label^=Remove]').click()")
-    wait("!document.querySelectorAll('#patches li').length")
+    ev("[...document.querySelectorAll('#patches li')].find(l => l.textContent.includes('fox')).querySelector('[aria-label^=Remove]').click()")
+    wait("!document.getElementById('patches').textContent.includes('fox')")
     cdp.call("Emulation.clearDeviceMetricsOverride")
 
 
