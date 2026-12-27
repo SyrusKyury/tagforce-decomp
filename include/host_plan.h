@@ -39,8 +39,8 @@ static int hp_searches(int id)
     int i, k;
 
     switch (id) {
-    case 0x12EC: case 0x12CC: case 0x14D0: case 0x1308: case 0x1562: case 0x15A1: case 0x1A10:        /* Pot of Greed, Graceful Charity, Reinforcement of the Army,
-                                                                      Fusion Sage, Toon Table of Contents, Terraforming, E - Emergency Call */
+    case 0x12EC: case 0x12CC: case 0x14D0: case 0x1308: case 0x1562: case 0x1A10:        /* Pot of Greed, Graceful Charity, Reinforcement of the Army,
+                                                                      Fusion Sage, Toon Table of Contents, E - Emergency Call */
         return 1;
     }
     for (i = 0; i < HOST_EFFECTS && host_card_slot(id) >= 0 && !card_is_monster(id); i++) {
