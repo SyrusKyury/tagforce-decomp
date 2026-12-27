@@ -226,7 +226,7 @@ def builder(page, tmp):
     ev("document.querySelector('.d-filters').open = false; document.getElementById('d-settings').open = true")
     view("builder-settings.png")
     ev("document.getElementById('d-settings').open = false")
-    click("#d-tab-deck")
+    click("#d-tab-table")
     view("builder-phone.png", 390, 844, phone=True)
     click("#d-tab-search")
     ev("document.querySelector('#d-front').classList.add('open')")

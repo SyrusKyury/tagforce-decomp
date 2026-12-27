@@ -200,7 +200,7 @@
       pack, isNew: !pack,
       own: Object.fromEntries(pack ? mine().flatMap(([c]) => (c.distribution || []).filter((d) => d.pack === id).map((d) => [c.id, d.rarity])) : []),
     }, {
-      own: () => forPacks().map((c) => ({ id: c.id, name: c.name, rarity: c.rarity })),
+      own: () => { const good = new Set(forPacks().map((c) => c.id)); return mine().filter(([c]) => good.has(c.id)).map(([c, art]) => ({ id: c.id, name: c.name, rarity: c.rarity, extra: Boolean(c.head[5] & 2), card: c, art })); },
       check: (now) => {
         const said = inShop([...others, now.pack], forPacks().map((c) => ({ ...c, distribution: rowsWith(c, now) }))), mineOut = said.out.find(([n]) => n === now.pack.name);
         return mineOut && !said.packs.some((p) => p.id === now.pack.id) ? sentence(mineOut[1]) : null;

@@ -1,8 +1,9 @@
-/* The form of a booster pack for the shop of the game (docs/features/F434/FEATURE.md). cards.js opens it and keeps what it makes.
+/* The pack builder: a booster pack for the shop of the game (docs/features/F434/FEATURE.md). cards.js opens it and keeps what it makes.
+ * The pack is a row of cards for each rarity, the best on top; the card in front and the search are card_table.js.
  *
  *   TFPackEditor.open(start, host)
  *   start: { pack: a table of pack.toml or null, with its picture { type, bytes } if it has one, own: { card id: rarity }, isNew }
- *   host: { own() -> [{ id, name, rarity }] the author's cards that can be in a pack, check(draft) -> why the game cannot sell it or null,
+ *   host: { own() -> [{ id, name, rarity, extra, card, art }] the author's cards that can be in a pack, check(draft) -> why the game cannot sell it or null,
  *           save(draft), remove(), close() }
  *   draft: { pack: the table for pack.toml, own: { card id: rarity }, picture: PNG bytes or null }; own cards name their packs in their own card.toml
  *   TFPackEditor.toToml(pack) -> the text of pack.toml */
@@ -10,14 +11,13 @@
 const TFPackEditor = (() => {
   const $ = (id) => document.getElementById(id);
   const make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-  const RARITIES = [["common", "Common"], ["rare", "Rare"], ["super-rare", "Super Rare"], ["ultra-rare", "Ultra Rare"]];
+  const RARITIES = [["common", "Common"], ["rare", "Rare"], ["super-rare", "Super Rare"], ["ultra-rare", "Ultra Rare"]], BEST = [...RARITIES].reverse(), SHORT = { common: "C", rare: "R", "super-rare": "SR", "ultra-rare": "UR" };
+  const LABEL = Object.fromEntries(RARITIES);
   const FROM_CARD = { common: "common", rare: "rare", super: "super-rare", ultra: "ultra-rare" };
   const ODDS = { common: 0, rare: 14, "super-rare": 4, "ultra-rare": 2 };      // 20 packs of the game: 14 rare, 4 super, 2 ultra
-  const GAME = new Map(typeof TF_GAME_CARDS === "undefined" ? [] : TF_GAME_CARDS);
-  const now = (number) => (typeof TF_GAME_MOVED !== "undefined" && TF_GAME_MOVED[number]) || number;      // the number of the disc for one the list had wrong
-  const HIGHEST = 6957, SHOWN = 40;
 
-  let host, start, picture = null, cards = [], dirty = false, found = new Map(), dressed = false;   // cards: [{ key, name, own: id or null, number, rarity }]
+  let host, start, picture = null, cards = [], dirty = false, dressed = false, into = "common";   // cards: those of card_table.js with rarity; into: where the search puts them
+  const fusion = new Set((typeof TF_GAME_LISTS === "undefined" ? "" : TF_GAME_LISTS).split(/\r?\n/).map((l) => /^fusion (\d+)$/.exec(l)).filter(Boolean).map((m) => Number(m[1])));
 
   const quoted = (s) => JSON.stringify(String(s)).replace(/\u007f/g, "\\u007f");
   function toToml(pack) {
@@ -52,53 +52,79 @@ const TFPackEditor = (() => {
     return wrong(now) || (dead ? `The odds of the ${dead[1]} cards must be at least 1, or the cards would never come out.` : host.check(now));
   }
 
+  const rarityOf = (key) => { const c = cards.find((x) => x.key === key); return c ? c.rarity : ""; };
+  const percent = (x) => (x > 0 && x < 0.1 ? "under 0.1%" : (x >= 10 ? Math.round(x) : Math.round(x * 10) / 10) + "%");
   function show() {
-    const now = draft(), why = problem(now), all = now.pack.rarity.reduce((n, r) => n + r.weight, 0);
+    const now = draft(), why = problem(now), all = now.pack.rarity.reduce((n, r) => n + r.weight, 0), others = now.pack.slots - 1;
     $("p-state").className = "badge " + (why ? "bad" : "good");
     $("p-state").textContent = why ? "Not in the shop" : "Ready";
     $("p-why").textContent = why || "";
-    const best = now.pack.rarity.map((r) => `${RARITIES.find(([k]) => k === r.name)[1]} ${Math.round(r.weight * 100 / all)}%`).join(", ");
-    $("p-best").textContent = cards.length ? `The best card of a pack: ${best}.` + (now.pack.slots > 1 ? ` The other ${now.pack.slots === 2 ? "one is" : now.pack.slots - 1 + " are"} Common.` : "") : "";
-    $("p-count").textContent = cards.length ? RARITIES.filter(([k]) => count(k)).map(([k, label]) => `${count(k)} ${label}`).join(" · ") : "No cards yet. Search one above.";
+    const best = now.pack.rarity.map((r) => `${LABEL[r.name]} ${Math.round(r.weight * 100 / all)}%`).join(", ");
+    $("p-best").textContent = cards.length ? `The best card of a pack: ${best}.` + (others > 0 ? ` The other ${others === 1 ? "one is" : others + " are"} Common.` : "") : "";
+    $("p-count").textContent = RARITIES.filter(([k]) => count(k)).map(([k, label]) => `${count(k)} ${label}`).join(" · ");
+    for (const [k] of RARITIES) {
+      const n = count(k), row = now.pack.rarity.find((x) => x.name === k), share = n && row ? row.weight * 100 / all : 0, dead = k !== "common" && n && !row;
+      $("p-n-" + k).textContent = n === 1 ? "1 card" : n + " cards";
+      $("p-chance-" + k).className = dead ? "bad" : "muted";
+      $("p-chance-" + k).textContent = dead ? "never comes out" : [share ? `in ${percent(share)} of the packs` + (n > 1 ? `, each card ${percent(share / n)}` : "") : "", k === "common" && n && others > 0 ? (others === 1 ? "the other card" : `the other ${others} cards`) + " of a pack" : ""].filter(Boolean).join(" · ");
+    }
+    $("p-what").textContent = `${Number.isNaN(now.pack.price) ? "?" : now.pack.price} DP · ${Number.isNaN(now.pack.slots) ? "?" : now.pack.slots} ${now.pack.slots === 1 ? "card" : "cards"} a pack`;
+    T.steps();
+    $("p-clear").disabled = !cards.length;
+    $("p-open").disabled = Boolean(why);
     return why;
   }
   function changed() { dirty = true; delete $("p-cancel").dataset.sure; delete $("p-delete").dataset.sure; $("p-error").textContent = ""; show(); }
 
-  function drawCards() {
-    const rank = (c) => RARITIES.findIndex(([k]) => k === c.rarity);
-    cards.sort((a, b) => rank(b) - rank(a) || a.name.localeCompare(b.name));
-    $("p-cards").replaceChildren(...cards.map((c) => {
-      const rarity = make("select", { onchange: () => { c.rarity = rarity.value; drawCards(); changed(); } }, ...RARITIES.map(([value, label]) => make("option", { value, selected: value === c.rarity, textContent: label })));
-      rarity.setAttribute("aria-label", "Rarity of " + c.name);
-      const drop = make("button", { type: "button", className: "ghost drop", textContent: "×", onclick: () => { cards = cards.filter((x) => x !== c); drawCards(); changed(); } });
-      drop.setAttribute("aria-label", "Take out " + c.name);
-      const li = make("li", {}, make("span", {}, c.name, make("span", { className: "muted", textContent: c.own === null ? "Card of the game, " + c.number : c.gone ? "Yours, but not in a patch that is on" : "Yours" })), rarity, drop);
-      li.dataset.key = c.key;
-      return li;
-    }));
+  // ---- the rows
+  function put(card, rarity) {
+    const old = cards.find((c) => c.key === card.key);
+    if (old && old.rarity === rarity) { return; }
+    T.change(() => { cards = cards.filter((c) => c !== old); cards.push({ ...card, rarity }); }, `${card.name}: ${LABEL[rarity]}.`);
+  }
+  const add = (card) => { if (rarityOf(card.key)) { T.tell(`${card.name} is in the pack already: ${LABEL[rarityOf(card.key)]}.`, true); } else { put(card, into); } };
+  function take(key) { const c = cards.find((x) => x.key === key); if (c) { T.change(() => { cards = cards.filter((x) => x !== c); }, c.name + " taken out."); } }
+  function aim(rarity) {
+    into = rarity;
+    document.querySelectorAll("#pack [data-into]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.into === rarity)));
+    document.querySelectorAll("#p-table .p-row").forEach((e) => e.classList.toggle("aim", e.dataset.rarity === rarity));
+  }
+  const rowAt = (el) => el.closest && el.closest(".p-row");
+  const T = TFCardTable("p", {
+    section: $("pack"), extra: (c) => (c.own === null ? fusion.has(c.number) : c.extra), add, take, follow: true,
+    controls: `<div class="p-rarities" role="group" aria-label="Rarity in this pack">${BEST.map(([k, l]) => `<button type="button" data-set="${k}" class="p-${k}">${l}</button>`).join("")}</div><button id="p-front-less" type="button" class="ghost">Take out</button>`,
+    above: `<div class="p-into"><span>Add as</span><div role="group" aria-label="Rarity of the cards you add">${BEST.map(([k, l]) => `<button type="button" data-into="${k}" class="p-${k}" title="${l}" aria-label="${l}">${SHORT[k]}</button>`).join("")}</div></div>`,
+    hint: "Point at a card to read it. Two clicks, the right button or + put it in the pack with the chosen rarity. Drag it from row to row, or press 1 to 4.",
+    badge: (key) => SHORT[rarityOf(key)] || "", closed: (c) => Boolean(rarityOf(c.key)),
+    counted: (c) => { const now = rarityOf(c.key); document.querySelectorAll("#p-front [data-set]").forEach((b) => { b.setAttribute("aria-pressed", String(b.dataset.set === now)); b.disabled = Boolean(c.gone) && !now; }); $("p-front-less").disabled = !now; },
+    key: (e, card, inTable) => { const rarity = inTable && /^[1-4]$/.test(e.key) ? RARITIES[Number(e.key) - 1][0] : null; if (rarity) { put(card, rarity); } return Boolean(rarity); },
+    over: (from, el) => { const row = rowAt(el); return row ? ["", row] : from.hit || $("p-table").contains(el) ? null : ["over-out", null]; },
+    drop: (from, el) => { const row = rowAt(el); if (row) { put(from.card, row.dataset.rarity); } else { take(from.card.key); } },
+    state: () => cards.map((c) => [c.key, c.rarity]),
+    restore: (rows) => { cards = rows.map(([key, rarity]) => ({ ...T.card(key), rarity })); },
+    draw: () => { cards.sort(T.inOrder); T.lay(RARITIES.map(([k, l]) => [$("p-cards-" + k), cards.filter((c) => c.rarity === k).map((c) => T.tile(c, `${c.name}, ${l}`))])); },
+    changed: () => changed(), show: () => show(),
+    file: (f, bring) => (/^image\//.test(f.type) ? choosePicture(f) : bring(f)),
+    bring: (list) => several(list.map(([c]) => ({ ...c, rarity: into }))),
+  });
+  /* Puts in those that are not there yet -> how many of them are in the pack now */
+  function several(list) {
+    const fresh = list.filter((c) => !rarityOf(c.key));
+    T.change(() => { cards.push(...fresh); });
+    return list.length;
   }
 
-  // ---- adding cards
-  const ownKey = (id) => "own:" + id, gameKey = (n) => "game:" + n;
-  const ofGame = (listed, rarity = "common") => { const number = now(listed); return { key: gameKey(number), name: GAME.get(number) || "Card " + number, own: null, number, rarity }; };
-  const ofMine = (c, rarity) => ({ key: ownKey(c.id), name: c.name, own: c.id, rarity: rarity || FROM_CARD[c.rarity] || "common" });
-  function find(typed) {
-    const words = typed.trim().toLowerCase(), has = new Set(cards.map((c) => c.key)), fits = (name) => name.toLowerCase().includes(words), first = (a, b) => b[0].toLowerCase().startsWith(words) - a[0].toLowerCase().startsWith(words);
-    const mine = host.own().filter((c) => !has.has(ownKey(c.id)) && fits(c.name)).map((c) => [c.name, "yours", ofMine(c)]);
-    const game = words.length < 2 ? [] : [...GAME].filter(([n, name]) => !has.has(gameKey(n)) && (fits(name) || String(n) === words)).map(([n, name]) => [name, "the game's, " + n, ofGame(n)]);
-    if (/^\d{4}$/.test(words) && Number(words) >= 4007 && Number(words) <= HIGHEST && !GAME.has(Number(words)) && !has.has(gameKey(Number(words)))) { game.push(["Card " + words, "the game's", ofGame(Number(words))]); }
-    found = new Map();
-    return [...mine.sort(first), ...game.sort(first)].slice(0, SHOWN).map(([name, where, card]) => {
-      const label = found.has(name) ? `${name} (${where})` : name;           // two cards can have the same name
-      found.set(label, card);
-      return [label, where];
-    });
-  }
-  function put(list) {
-    const has = new Set(cards.map((c) => c.key)), fresh = list.filter((c) => !has.has(c.key));
-    cards.push(...fresh);
-    drawCards();
-    if (fresh.length) { changed(); }
+  // ---- a pack as the shop gives it: host_pack_open in platform/pc/packs.c
+  function openPack() {
+    const now = draft().pack, any = (list) => list[Math.floor(Math.random() * list.length)], all = now.rarity.reduce((n, r) => n + r.weight, 0);
+    let at = Math.floor(Math.random() * all);
+    const row = now.rarity.find((r) => { at -= r.weight; return at < 0; }), best = any(cards.filter((c) => c.rarity === row.name)), got = [best];
+    while (got.length < now.slots) {
+      const left = cards.filter((c) => !got.includes(c)), common = left.filter((c) => c.rarity === "common");
+      got.push(any(common.length ? common : left));
+    }
+    $("p-opened-cards").replaceChildren(...[...got.slice(1), best].map((c) => make("figure", { className: "p-" + c.rarity }, Object.assign(T.tile(c, `${c.name}, ${LABEL[c.rarity]}`), { onclick: () => T.front(c) }), make("figcaption", { textContent: LABEL[c.rarity] }))));
+    if (!$("p-opened").open) { $("p-opened").showModal(); }
   }
 
   // ---- a picture of the author's own
@@ -140,21 +166,22 @@ const TFPackEditor = (() => {
   }
 
   // ---- the form
-  function close() { dirty = false; $("pack").hidden = true; host.close(); }
+  function close() { dirty = false; if ($("p-opened").open) { $("p-opened").close(); } T.end(); host.close(); }
   function dress() {
     if (dressed) { return; }
     dressed = true;
     $("p-look").replaceChildren(...[1, 2, 3, 4].map((row) => make("optgroup", { label: "Row " + row }, ...Array.from({ length: 12 }, (_, i) => make("option", { value: (row - 1) * 12 + i + 1, textContent: `Row ${row}, pack ${i + 1}` })))));
-    const search = $("p-search");
-    search.closest(".combo").append(TFEditor.suggest(search, false, () => {
-      const card = found.get(search.value);
-      if (card) { search.value = ""; put([card]); }
-    }, { label: "Cards", find }));
+    document.querySelectorAll("#pack [data-into]").forEach((b) => { b.onclick = () => aim(b.dataset.into); });
+    document.querySelectorAll("#p-front [data-set]").forEach((b) => { b.onclick = () => { if (T.chosen()) { put(T.chosen(), b.dataset.set); } }; });
+    $("p-front-less").onclick = () => { if (T.chosen()) { take(T.chosen().key); } };
+    $("p-clear").onclick = () => T.change(() => { cards = []; }, "The pack is empty. Undo brings it back.");
+    $("p-open").onclick = $("p-opened-again").onclick = openPack;
+    $("p-opened-close").onclick = () => $("p-opened").close();
     ["p-name", "p-price", "p-slots", "p-message", "p-look", ...RARITIES.map(([k]) => "p-odds-" + k)].forEach((id) => { $(id).oninput = $(id).onchange = changed; });
     $("p-art").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; choosePicture(f); };
     $("p-art-remove").onclick = () => { picture = null; $("p-art-note").textContent = ""; changed(); drawPicture(); };
-    $("p-all").onclick = () => put(host.own().map((c) => ofMine(c)));
-    $("p-cancel").onclick = () => { if (!dirty || $("p-cancel").dataset.sure) { close(); } else { $("p-error").textContent = "Your changes are not saved. Press Cancel again to drop them."; $("p-cancel").dataset.sure = "1"; } };
+    $("p-all").onclick = () => several(host.own().map((c) => ({ ...T.card("own:" + c.id), rarity: FROM_CARD[c.rarity] || "common" })));
+    $("p-cancel").onclick = () => { if (!dirty || $("p-cancel").dataset.sure) { close(); } else { $("p-error").textContent = "Your changes are not saved. Press Close again to drop them."; $("p-cancel").dataset.sure = "1"; } };
     $("p-delete").onclick = async () => {
       if (!$("p-delete").dataset.sure) { $("p-error").textContent = "Press Delete pack again to delete it. Its cards stay."; $("p-delete").dataset.sure = "1"; return; }
       try { await host.remove(); close(); } catch (e) { $("p-error").textContent = e.message || String(e); }
@@ -162,7 +189,7 @@ const TFPackEditor = (() => {
     $("p-form").onsubmit = async (e) => {
       e.preventDefault();
       const now = draft(), why = wrong(now);
-      if (why) { $("p-error").textContent = "Not saved. " + why; return; }     // one without cards can be saved and finished later
+      if (why) { $("p-error").textContent = "Not saved. " + why; $("p-settings").open = Boolean(now.pack.name); return; }     // one without cards can be saved and finished later
       try { await host.save(now); close(); } catch (error) { $("p-error").textContent = error.message || String(error); }
     };
     addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); } });
@@ -170,10 +197,10 @@ const TFPackEditor = (() => {
   function open(what, newHost) {
     host = newHost;
     start = what;
+    T.begin(host.own());
     dress();
-    const pack = start.pack || {}, mine = new Map(host.own().map((c) => [c.id, c])), weights = Object.fromEntries((pack.rarity || []).map((r) => [r.name, r.weight]));
-    cards = [...Object.entries(start.own).map(([id, rarity]) => (mine.has(id) ? ofMine(mine.get(id), rarity) : { ...ofMine({ id, name: id }, rarity), gone: true })), ...(pack.game_card || []).map((c) => ofGame(c.number, c.rarity))];
-    $("h-pack").textContent = start.isNew ? "New booster pack" : "Edit booster pack";
+    const pack = start.pack || {}, weights = Object.fromEntries((pack.rarity || []).map((r) => [r.name, r.weight]));
+    cards = [...Object.entries(start.own).map(([id, rarity]) => ({ ...T.card("own:" + id), rarity })), ...(pack.game_card || []).map((c) => ({ ...T.card("game:" + c.number), rarity: c.rarity }))];
     $("p-name").value = pack.name || "";
     $("p-price").value = pack.price === undefined ? 150 : pack.price;
     $("p-slots").value = pack.slots === undefined ? 5 : pack.slots;
@@ -185,17 +212,16 @@ const TFPackEditor = (() => {
     if (pack.picture) { const mine = start; pngOf(pack.picture).then((bytes) => { if (start === mine && bytes) { picture = bytes; drawPicture(); } }); }
     const onlyCommon = Object.keys(weights).length === 1 && weights.common && !cards.some((c) => c.rarity !== "common");      // written when there was nothing better
     RARITIES.forEach(([k]) => { $("p-odds-" + k).value = onlyCommon || weights[k] === undefined ? ODDS[k] : weights[k]; });
-    $("p-search").value = $("p-error").textContent = "";
-    $("p-all").hidden = !mine.size;
+    $("p-error").textContent = "";
+    $("p-all").hidden = !host.own().length;
     $("p-delete").hidden = start.isNew;
     delete $("p-cancel").dataset.sure;
     delete $("p-delete").dataset.sure;
-    $("pack").hidden = false;
-    drawCards();
+    aim("common");
+    T.begun(cards.length ? "table" : "search");
     show();
     dirty = false;
-    window.scrollTo(0, 0);
-    $("p-name").focus({ preventScroll: true });
+    if (start.isNew) { $("p-name").focus({ preventScroll: true }); }
   }
   return { open, toToml };
 })();
