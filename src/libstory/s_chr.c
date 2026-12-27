@@ -144,7 +144,10 @@ int st_chr_level(int i)
 int st_chr_deck(int i)
 {
 #ifndef __MWERKS__
-    if (ST_CHR_SAVE(i)->recipe >= HOST_RECIPE_FIRST && !host_recipe_there(ST_CHR_SAVE(i)->recipe)) /* a save from when it was there */
+    /* The deck of the save is from when the characters were last updated: that of today is asked for again. */
+    int r = host_recipe_today(st_id_to_item(i), story_mode_get(), scal_get_month(), scal_get_day());
+
+    if (r != 0 ? ST_CHR_SAVE(i)->recipe != r : ST_CHR_SAVE(i)->recipe >= HOST_RECIPE_FIRST)
         st_chr_deck_update(i);
 #endif
     return ST_CHR_SAVE(i)->recipe;

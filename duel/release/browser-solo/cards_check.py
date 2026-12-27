@@ -414,7 +414,7 @@ def editor(page, tmp):
     fill("e-text", before)
     set_part("do.0.verb", "destroy")
     set_part("do.0.filter.named", "Dark Magician")
-    page.expect("a card of the game is found by its name", ev("document.querySelector('[data-part=\"do.0.filter.named\"]').value") == "Dark Magician (5165)" and '"Dark Magician"' in sentence(), sentence())
+    page.expect("a card of the game is found by its name", ev("document.querySelector('[data-part=\"do.0.filter.named\"]').value") == "Dark Magician (4041)" and '"Dark Magician"' in sentence(), sentence())
     set_part("do.0.filter.named.1", "blue-eyes white dragon")
     page.expect("and a second one beside it", preview("Ready") and '"Dark Magician" or "Blue-Eyes White Dragon"' in sentence() and ev("!!document.querySelector('[data-part=\"do.0.filter.named.2\"]')"), sentence())
     set_part("do.0.filter.named", "")

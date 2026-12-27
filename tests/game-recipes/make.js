@@ -11,4 +11,5 @@ R.add(s, { ...all, name: "Lost cards", character: 7, deck: { ...deck(4100), main
 const mixed = (n) => ({ main: [...Array.from({ length: n }, (_, i) => 4100 + i % 20), 4150, 4150], extra: [], side: [] });           // 4150: a Fusion Monster of the test
 R.add(s, { ...all, name: "Mixed", character: 11, deck: mixed(40) });                                                      // 0x168
 R.add(s, { ...all, name: "Too few", character: 11, deck: mixed(39) });                                                    // 0x169: 39 without them
+R.add(s, { ...all, name: "Pictures", character: 12, deck: { main: [...deck(4100).main.slice(3), 4867, 4867, 4867], extra: [], side: [] } });          // 0x16A: Polymerization, which the disc has as 4837
 fs.writeFileSync(process.argv[2] + "/made.h", "static const unsigned char made[] = {" + [...R.build(s.list)].join(",") + "};\n");

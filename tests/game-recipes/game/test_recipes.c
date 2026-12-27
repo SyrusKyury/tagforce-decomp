@@ -127,6 +127,12 @@ void suite(void)
     CHECK(d.n_main == 40 && d.n_extra == 0 && d.n_side == 2 && d.side_ids[0] == 4150 && d.side_ids[1] == 4150 && d.main_ids[39] == 4119);
     CHECK(host_recipe_there(0x168) && !host_recipe_there(0x169));
 
+    test_case("a card this disc has only under the number of another picture");
+    prop[int_id[4867 - 4000]].in_game = 0;
+    recipe_load(0x16A, &d);
+    CHECK(host_recipe_there(0x16A) && d.n_main == 40 && d.main_ids[37] == 4837 && d.main_ids[39] == 4837);
+    prop[int_id[4837 - 4000]].in_game = 0; CHECK(!host_recipe_there(0x16A));
+
     test_case("a duel of the story with it; meeting it does not unlock it");
     part = 1; date.month = 2; date.day = 10; saved[3].recipe = st_chr_deck_find(3);
     st_duel_set_vs(4, 1); st_duel_set_args(0, 0); st_duel_set_rule(1, 0, 1); st_duel_set_params_a(1, 2, 3);
@@ -155,6 +161,12 @@ void suite(void)
     for (i = 0; i < 6; i++) deck_slot_get(5)->cards[i] = 1 + i;
     list_of(5);
     CHECK(listed(1) && listed(0x163) && !listed(0x164) && !listed(0x165));
+
+    test_case("a deck that comes or goes counts at once, without waiting for the clock");
+    part = 1; date.month = 2; date.day = 10; saved[3].recipe = 33; again();
+    EQUAL(st_chr_deck(3), 0x163);
+    date.day = 9; EQUAL(st_chr_deck(3), 33);
+    saved[3].recipe = 27; EQUAL(st_chr_deck(3), 27);         /* a deck of the game stays as it was picked */
 
     test_case("Chazz in Obelisk Blue duels, and stays no friend");
     {

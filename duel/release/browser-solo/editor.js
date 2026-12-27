@@ -343,9 +343,10 @@ const TFEditor = (() => {
   }
   // ---- one card: those of the author by name or id, those of the game by name or number (game_cards.json)
   const GAME_NAMES = new Map(typeof TF_GAME_CARDS === "undefined" ? [] : TF_GAME_CARDS), LAST = 6957;
+  const gameName = (n) => GAME_NAMES.get((typeof TF_GAME_MOVED !== "undefined" && TF_GAME_MOVED[n]) || Number(n));      // also for a number the list had wrong once
   const plainText = (text) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   const cardWords = (key, name) => (name && name !== String(key) ? `${name} (${key})` : String(key));
-  const gameWords = (number) => (number ? cardWords(number, GAME_NAMES.get(Number(number))) : "");
+  const gameWords = (number) => (number ? cardWords(number, gameName(number)) : "");
   /* At most 60: what begins with the text, then what has it somewhere. Nothing typed: the cards of the author. */
   function findCards(typed, own, ofGameToo) {
     const query = plainText(typed), rank = (key, name) => { const n = plainText(name); return !query ? 0 : n.startsWith(query) || String(key).startsWith(query) ? 0 : n.includes(" " + query) ? 1 : n.includes(query) || plainText(String(key)).includes(query) ? 2 : 3; };
@@ -545,7 +546,7 @@ const TFEditor = (() => {
   /* A sentence names cards by their id: here the author sees their names. */
   function withNames(text) {
     const names = new Map([...(host.all ? host.all() : []), ...(host.tokens ? host.tokens() : [])]);
-    return text.replace(/"([^"]+)"/g, (all, id) => (names.has(id) ? `"${names.get(id)}"` : all)).replace(/copy of card (\d+)/g, (all, n) => (GAME_NAMES.has(Number(n)) ? `"${GAME_NAMES.get(Number(n))}"` : all));
+    return text.replace(/"([^"]+)"/g, (all, id) => (names.has(id) ? `"${names.get(id)}"` : all)).replace(/copy of card (\d+)/g, (all, n) => (gameName(n) ? `"${gameName(n)}"` : all));
   }
 
   function stepBox(s, program, passive, step, i, put) {
@@ -968,7 +969,7 @@ const TFEditor = (() => {
   // ---- the cards the text of this one names (include/host_cards.h, host_card_names)
   const NAMES = F.names.maxItems;
   function drawNames() {
-    const names = card.names || [], own = host.all ? host.all() : [], say = (k) => { const mine = own.find(([id]) => id === k); return mine ? mine[1] : GAME_NAMES.get(Number(k)) || k; };
+    const names = card.names || [], own = host.all ? host.all() : [], say = (k) => { const mine = own.find(([id]) => id === k); return mine ? mine[1] : gameName(k) || k; };
     $("e-names-now").textContent = names.length ? names.map(say).join(", ") : "none";
     const one = (i) => cardField(i < names.length ? "Card" : "Add a card", /^\d+$/.test(names[i] || "") ? { original: names[i] } : { named: names[i] || "" }, own, (found) => {
       const all = names.slice();

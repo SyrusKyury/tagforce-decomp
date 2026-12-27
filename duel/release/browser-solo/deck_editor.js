@@ -9,6 +9,7 @@ const TFDeckEditor = (() => {
   const $ = (id) => document.getElementById(id);
   const make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
   const GAME = new Map(typeof TF_GAME_CARDS === "undefined" ? [] : TF_GAME_CARDS);
+  const now = (number) => (typeof TF_GAME_MOVED !== "undefined" && TF_GAME_MOVED[number]) || number;      // the number of the disc for one the list had wrong
   const HIGHEST = 6957, SHOWN = 40;
   let host, start, cards = [], dirty = false, found = new Map(), dressed = false;        // cards: [{ key, name, own: id or null, number, count }]
   const people = new Map(), fusion = new Set();                                          // game_lists.txt
@@ -85,7 +86,7 @@ const TFDeckEditor = (() => {
     $("d-character").value = String(chosen || "");
   }
 
-  const ofGame = (number, count = 3) => ({ key: "game:" + number, name: GAME.get(number) || "Card " + number, own: null, number, count });
+  const ofGame = (listed, count = 3) => { const number = now(listed); return { key: "game:" + number, name: GAME.get(number) || "Card " + number, own: null, number, count }; };
   const ofMine = (c, count = 3) => ({ key: "own:" + c.id, name: c.name, own: c.id, extra: Boolean(c.extra), count });
   function find(typed) {
     const words = typed.trim().toLowerCase(), has = new Set(cards.map((c) => c.key)), fits = (name) => name.toLowerCase().includes(words), first = (a, b) => b[0].toLowerCase().startsWith(words) - a[0].toLowerCase().startsWith(words);

@@ -18,6 +18,7 @@
 char *getenv(const char *);        /* not <stdlib.h>: see cards.c */
 int card_get_flag31(int id);
 int card_is_attribute9(int id);
+int card_id_remap(int id);
 unsigned int card_get_attribute(int id);
 void deck_name_set(int i, unsigned short c);
 void deck_slot_add_card(int i, unsigned int id);
@@ -58,7 +59,10 @@ static int card_ok(u16 c)
 /* The number card c has now, 0 when it is not there. */
 static int card_now(u16 c)
 {
-    int id = c >= OWN_CARD ? host_card_number(c - OWN_CARD) : c;
+    int id = c >= OWN_CARD ? host_card_number(c - OWN_CARD) : c, k;
+
+    for (k = 0; k < 5 && id != 0 && !card_get_flag31(id); k++)       /* a number of the game that this disc has no card for: the same card with another picture */
+        id = card_id_remap(id);
 
     return id != 0 && !card_is_attribute9(id) && card_get_flag31(id) ? id : 0;
 }
@@ -238,6 +242,34 @@ int host_recipe_today(int type, int part, int month, int day)
             && there(recipes[i].id) != 0)
             return recipes[i].id;
     return 0;
+}
+
+/* In the console: the deck a character brings to a duel of the story, and for each of the player's decks for him what it is made for and how much of it is there. */
+void host_recipe_tell(int type, int part, int month, int day, int deck)
+{
+    u16 main[80], side[31];
+    int i, k, e, left;
+
+    find(0);
+    for (i = k = 0; i < count; i++)
+        k += recipes[i].type == type;
+    if (k == 0)
+        return;
+    fprintf(stderr, "recipes: duel with character %d in part %d, month %d (1 is May), day %d: deck %d%s\n", type, part, month, day, deck, deck >= HOST_RECIPE_FIRST ? ", yours" : ", the game's");
+    for (i = 0; i < count; i++) {
+        const Recipe *r = &recipes[i];
+
+        if (r->type != type)
+            continue;
+        fprintf(stderr, "recipes: deck %d is for part%s%s%s, %d/%d to %d/%d (month/day), with %d of the 40 cards its main deck needs", r->id, r->parts & 1 ? " 1" : "", r->parts & 2 ? " 2" : "", r->parts & 4 ? " 3" : "",
+            r->from / 100, r->from % 100, r->to / 100, r->to % 100, sorted(r, main, side, &e));
+        for (k = 0, left = 12; k < r->n_main && left > 0; k++)
+            if (card_now(r->main[k]) == 0 && (k == 0 || r->main[k] != r->main[k - 1])) {
+                fprintf(stderr, "%s%s%d", left == 12 ? "; not there: " : ", ", r->main[k] >= OWN_CARD ? "your card " : "", r->main[k] >= OWN_CARD ? r->main[k] - OWN_CARD : r->main[k]);
+                left--;
+            }
+        fprintf(stderr, "\n");
+    }
 }
 
 static void unlock(int id)

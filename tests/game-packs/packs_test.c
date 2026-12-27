@@ -18,6 +18,7 @@ static int own(int slot)
 }
 int host_card_number(int slot) { return own(slot) ? 4019 + 10 * slot : 0; }
 int card_get_flag31(int id) { return id % 10 != 9 || own((id - 4019) / 10); }
+int card_id_remap(int id) { return id == 4867 ? 4837 : id == 4837 ? 4867 : id; }
 int card_is_attribute9(int id) { return id == 4500; }
 /* what lies after the file is a list of a good card, 0x1010 = 4112, so that reading past the end is noticed */
 void *__libc_malloc(size_t n) { void *p = malloc(n); return p ? memset(p, 0x10, n) : 0; }
