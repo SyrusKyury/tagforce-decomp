@@ -10,7 +10,7 @@ int host_computer_thinks = 3;                                  /* bit p: the com
 int host_think_dry;                                            /* for a test: it tries, and then does nothing of it */
 int host_thinking;                                             /* a trial is running: nothing is shown, nobody answers for the opponent */
 int host_think_tries, host_think_left;                         /* how many trials were made; how many this turn still has */
-int ht_w[11] = { 900, 800, 500, 60, 1700, 70, 40, 20, 3, 60, 500 };      /* a card in the hand, a Spell or Trap, a monster, % of its ATK, an attacker from the hand, % of a monster that can be beaten, % of a loss, % of LP over 2000, other choices, % of his next turn,
+int ht_w[11] = { 900, 800, 500, 60, 1700, 70, 40, 20, 3, 60, 200 };      /* a card in the hand, a Spell or Trap, a monster, % of its ATK, an attacker from the hand, % of a monster that can be beaten, % of a loss, % of LP over 2000, other choices, % of his next turn,
                                                                   what a Fusion Summon has to be worth more than waiting: it costs three cards for one */
 #define HT_TIME 700                                            /* milliseconds for a move: after that the best one so far is made */
 #define HT_TURN 160                                            /* trials in a turn */
