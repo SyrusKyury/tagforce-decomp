@@ -33,7 +33,7 @@ int duel_088066D0(unsigned int p);                             /* it can still S
 int duel_08827D98(unsigned int p, int uid);
 int duel_can_special_summon(unsigned int p);
 int duel_can_activate(unsigned int p);
-int duel_0880F1D0(unsigned int p, int id, int set, int n, unsigned short *list, int tribute);      /* the game: 0 attack position, 1 Set */
+int duel_08805DA4(unsigned int p, int id, int set, int tribute);      /* the game: 0 this monster is Summoned in attack position for what it does, 1 it is Set, -1 its ATK and DEF decide */
 int duel_monster_can_act(unsigned int p, int z);
 extern int duel_ai_main_step, duel_ai_phase;
 extern unsigned int duel_089195C8;                             /* the duel's chance */
@@ -324,15 +324,13 @@ static int ht_moves(unsigned int p, HtMove *m)
                 continue;
             }
             can = duel_08827D98(p, CARD_UID(pl->hand[i]));
-            /* the position is the game's choice: it knows which monsters have to be Set and which come for what they do */
-            k = duel_0880F1D0(p, pl->hand[i].id, 0, 0, 0, 0) == 1 && !host_battle_wins_with(p, pl->hand[i].id);
-            if (can & (k || !ht_game_sets(p) ? 0x40 : 0x10)) {
-                m[n].kind = 1; m[n].i = i; m[n].arg = k || !ht_game_sets(p); m[n++].z = 0xB;
-            } else if (can & 0x50) {
-                m[n].kind = 1; m[n].i = i; m[n].arg = !k; m[n++].z = 0xB;
-            }
-            if (!ht_game_sets(p) && (can & 0x50) == 0x50) {
+            /* the game knows monsters that have to be Set. Where it only compares ATK and DEF it is too careful: both positions are tried */
+            k = ht_game_sets(p) && (can & 0x40) && duel_08805DA4(p, pl->hand[i].id, 0, 0) == 1 && !host_battle_wins_with(p, pl->hand[i].id);
+            if ((can & 0x10) && !k) {
                 m[n].kind = 1; m[n].i = i; m[n].arg = 0; m[n++].z = 0xB;
+            }
+            if (can & 0x40) {
+                m[n].kind = 1; m[n].i = i; m[n].arg = 1; m[n++].z = 0xB;
             }
         }
     }
@@ -675,7 +673,7 @@ int host_computer_plans(unsigned int p)
             plan = k;
         }
     }
-    if (first != 0 && best != first && most < 900000 && first_worth > most - 500) {      /* a card from the deck first: then it knows more */
+    if (first != 0 && best != first && most < 900000 && first_worth > most - 2000) {      /* a card from the deck first: then it knows more, and what was better before it can still be done */
         best = first;
         plan = 0;
     }
