@@ -31,7 +31,7 @@ DuelSummon duel_summon;
 __typeof__(duel_special) duel_special;
 int duel_targeting_off;
 DuelAct *duel_w_089147DC;
-int duel_w_089195EC, duel_w_08917DC4, duel_host_args[4];
+int duel_w_089195EC, duel_w_08917DC4, duel_host_args[4], duel_ai_phase, duel_ai_main_step;
 unsigned int duel_089195C8;
 void (*duel_host_cb)(void);
 unsigned int probe_seen;
