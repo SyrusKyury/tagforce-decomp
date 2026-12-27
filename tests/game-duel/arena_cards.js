@@ -70,6 +70,7 @@ if (process.argv[3] === "turn") {                       // the positions of turn
     monster(4, -1, 0, prog("always", [{ verb: "atk", pick: "self", n: 300, per: { side: "self", from: ["graveyard"], filter: { race: "dragon" } } }])),
     monster(4, 1400, 1400, prog("destroyed_battle", [{ verb: "draw", side: "self", n: 1 }])), monster(2, 700, 600, prog("flipped", [{ verb: "draw", side: "self", n: 3 }])),
     trap(0, prog("on_summon", [{ verb: "destroy", side: "both", from: ["monster"], pick: "all" }])), monster(4, 900, 900, prog("flipped", [{ verb: "destroy", side: "both", from: ["monster"], pick: "all" }])),
+    trap(0, prog("activate", [{ verb: "summon", side: "self", from: ["graveyard"], pick: "choose", count: 3, up_to: true, position: "defense" }, { verb: "disable", pick: "chosen", until: "field" }, { verb: "destroy", pick: "chosen", later: "end_phase" }])),
   );
 }
 const cards = list.map(({ head, atk = 0, def = 0, list: recipes }, slot) => {

@@ -375,6 +375,8 @@ int host_card_kind(int id);
 int host_card_substitutes(int id);  /* a bit for each material one can stand for */
 int host_card_limits(int id);
 int host_gives_back(unsigned int q, int z, int battle, int away);      /* include/host_computer.h */
+int host_flip_wanted(unsigned int p, int z);       /* include/host_computer.h */
+int host_battle_gives(unsigned int q, int z);      /* include/host_battle.h */
 int host_answer_refused(void *act);   /* include/host_think.h: the computer keeps the card that it could answer with */
 int host_common_attacker(void);    /* the same for one that is Summoned to attack: 1700 ATK, or the next lower */
 int host_common_monster(void);     /* a Normal Monster of the game with about the numbers one usually has, 0 without one */

@@ -276,6 +276,11 @@ The game compares ATK and DEF for one attack at a time. `include/host_battle.h` 
 - Before it answers with a Trap it plays the rest of the turn with it and without it. One that takes several monsters has to win at least one card, unless it would lose the duel.
 - Monsters that do something when they are flipped are Set. That, and which monsters come for their effect, is what the game itself knows about its cards. Wroughtweiler brings back a monster for the hand.
 
+All of this is the *Experimental computer player* of the menu *Tools*. Without it, which is how the page begins, the game's own computer plays: lists of cards, each with its condition,
+in an order. For your own cards the condition is worked out from what the effect does. It also has a few things that its lists lack: a Trap of yours with *When you activate it* is
+used when the opponent attacks, Set monsters with a flip effect are flipped when that is worth something, Torrential Tribute and cards like it have to win a card, and monsters that
+give something when they are gone are left alone, as above.
+
 `tests/game-duel/turn_test.c` plays one turn from positions like these; add one when the computer has played badly. *Tools > Save duel log* on the page of the game gives the last duel in words, with both hands and what the computer thought of each move (`platform/pc/duel_log.c`): the way to find such a position. *Tools > Show the opponents' hands* shows
 what it had to choose from.
 

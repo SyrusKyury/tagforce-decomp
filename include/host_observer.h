@@ -11,4 +11,5 @@ enum {
 #define HOST_WATCH_CHOSEN 16
 extern void (*host_observer)(int what, int a, int b, int c, int d);
 extern volatile int host_hands_shown;  /* to try cards out: the opponents' hands are seen, as with a card that reveals them. No rule asks for it */
+extern volatile int host_computer_tries;       /* the computer tries its moves before it makes one (host_think.h), in place of the game's own computer. Off: the game decides, with its lists of cards */
 #endif

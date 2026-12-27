@@ -114,7 +114,9 @@ static int host_computer_answers(unsigned int p, DuelAct *b)
 
         card.id = id;
         card.cond = (void *)host_computer_wants;
-        if (host_card_waits(id) && duel_08814EC8(p, &card, b) != 0) {
+        /* a Trap that says no moment of its own: when he attacks. What it does then is weighed as always (host_computer_wants) */
+        if ((host_card_waits(id) || (i >= 5 && i < 10 && host_card_slot(id) >= 0 && card_get_type(id) == 0x17 && duel.turn_player != (p & 1) && duel.phase == 3)) &&
+            duel_08814EC8(p, &card, b) != 0) {
             return 1;
         }
     }

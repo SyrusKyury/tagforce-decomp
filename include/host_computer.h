@@ -619,6 +619,30 @@ static int hc_used_up(int id)
     return hc_used.n >= HC_USES || n >= 4;
 }
 
+/* What Set monster z of p, a card of the player, does when it is flipped is worth something now. */
+int host_flip_wanted(unsigned int p, int z)
+{
+    DuelSlot *s = &duel.players[p & 1].field[z];
+    DuelAct t = { 0 };
+    int i, step, best = 0;
+
+    t.id = s->card.id;
+    t.player = p & 1;
+    t.zone = z;
+    t.uid = CARD_UID(s->card);
+    t.b3_4 = 1;
+    for (i = 0; i < HOST_EFFECTS; i++) {
+        const unsigned char *g = host_card_program_at(t.id, i);
+
+        if (g != 0 && g[0] == HOST_WHEN_FLIPPED) {
+            int n = hc_effect(&t, 0, g, &step);
+
+            best = n > best ? n : best;
+        }
+    }
+    return best > 0;
+}
+
 /* The computer Summons card id in a way of its own (does), or could: two cards can give way to each other for ever, so it counts like a use. */
 int host_computer_comes(int id, int does)
 {

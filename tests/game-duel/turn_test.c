@@ -27,8 +27,8 @@ void *host_duel_copy(int i, unsigned int size)
 }
 
 /* turn_cards.js */
-enum { T_WEAK, T_WALL, T_ZERO, T_FOE, T_LILY, T_FUSE, T_SEARCH, T_SWAMP, T_ROID, T_HERO_A, T_HERO_B, T_HERO_C, T_FUSED_AB, T_FUSED_CD, T_FUSED_ROID, T_HERO_D, T_GOOD, T_DRAW, T_GROWS, T_GIFT, T_JAR, T_MASS, T_BOOM };
-#define N_CARDS 23
+enum { T_WEAK, T_WALL, T_ZERO, T_FOE, T_LILY, T_FUSE, T_SEARCH, T_SWAMP, T_ROID, T_HERO_A, T_HERO_B, T_HERO_C, T_FUSED_AB, T_FUSED_CD, T_FUSED_ROID, T_HERO_D, T_GOOD, T_DRAW, T_GROWS, T_GIFT, T_JAR, T_MASS, T_BOOM, T_BACK };
+#define N_CARDS 24
 static int show, bad, first_used, summons, order[64], n_order;
 static const char *const names[] = { "turn", "phase", "move", "face", "lp", "use", "attack", "stats", "counters", "end" };
 static int slot_of(int id) { int k; for (k = 0; k < N_CARDS; k++) if (host_card_number(k) == id) return k; return -1; }
@@ -85,7 +85,7 @@ static void begin(const char *name, unsigned int seed)         /* the computer's
             int id = host_card_number(k);
 
             if (host_card_kind(id) == 1) deck[p].extra[deck[p].n_extra++] = id;
-            else for (i = 0; i < 3; i++) deck[p].main[deck[p].n_main++] = id;
+            else for (i = 0; i < (k < T_GIFT ? 3 : 2); i++) deck[p].main[deck[p].n_main++] = id;
         }
     }
     host_computer_thinks = 0;
@@ -108,6 +108,7 @@ static void begin(const char *name, unsigned int seed)         /* the computer's
 }
 static void turn(void) { int n; for (n = 0; n < 400000 && duel_turn == 2 && !lab_wrong(); n++) if (lab_step()) break; if (lab_wrong()) { say("FAIL "); say(lab_wrong()); say("\n"); bad++; } }
 static void his_turn(void) { int n; for (n = 0; n < 400000 && duel_turn <= 3 && !lab_wrong(); n++) if (lab_step()) break; if (lab_wrong()) { say("FAIL "); say(lab_wrong()); say("\n"); bad++; } }
+static void bury(int k) { duel.players[0].grave[duel.players[0].n_grave++] = take(0, k); }
 static int is_set(int k) { int z; for (z = 0; z < 11; z++) if (duel.players[0].field[z].card.id == host_card_number(k)) return !duel.players[0].field[z].faceup; return 0; }
 static int there(int p, int k) { int z; for (z = 0; z < 5; z++) if (duel.players[p].field[z].card.id == host_card_number(k)) return z + 1; return 0; }
 static int attacks_with(int k) { int z = there(0, k); return z && duel.players[0].field[z - 1].faceup && duel.players[0].field[z - 1].pos == 0; }
@@ -130,6 +131,7 @@ void start(int *stack)
 
     cards_path = arg[1];
     show = stack[0] > 2;
+    host_computer_tries = 1;
     if (show) host_observer = weighed;
     scenes();
     say(bad ? "failed\n" : "passed\n");

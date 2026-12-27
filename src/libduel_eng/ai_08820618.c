@@ -429,6 +429,14 @@ int duel_08821124(unsigned int p)
             case 0x11F5:
                 ok = *n < 5;
                 break;
+#ifndef __MWERKS__
+            case 0x1839:                       /* not in the game's lists. Dekoichi: a card */
+                ok = duel.players[p & 1].n_d > 5;
+                break;
+            default:                           /* the player's own cards */
+                ok = host_card_slot(id) >= 0 && host_card_flips(id) && host_flip_wanted(p, k);
+                break;
+#endif
             case 0x11F0:
             case 0x1489:
                 ok = duel_count_field_all(q) >= 2;

@@ -286,6 +286,8 @@ unsigned int host_duel_log_size(void), host_duel_log_state(void);
 EMSCRIPTEN_KEEPALIVE const char *web_duel_log(void) { return host_duel_log(); }
 EMSCRIPTEN_KEEPALIVE unsigned int web_duel_log_size(void) { return host_duel_log_size(); }
 EMSCRIPTEN_KEEPALIVE unsigned int web_duel_log_state(void) { return host_duel_log_state(); }
+extern volatile int host_computer_tries;       /* include/host_observer.h */
+EMSCRIPTEN_KEEPALIVE void web_set_computer_tries(int on) { host_computer_tries = on != 0; }
 EMSCRIPTEN_KEEPALIVE void web_set_speed(int speed) { host_set_speed(speed); }
 EMSCRIPTEN_KEEPALIVE void web_set_skip_loading(int on) { host_set_skip_loading(on); }
 extern unsigned int frame_no, host_pad_polls;   /* ge.c, kernel.c */

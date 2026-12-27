@@ -6,6 +6,7 @@
 #ifndef HOST_BATTLE_H
 #define HOST_BATTLE_H
 #include "host_cards.h"
+#include "host_observer.h"
 
 int host_battle_thinks = 15;                                   /* bit p: the computer as player p; bit p + 2: it leaves monsters alone that give something when they are gone */
 #define HB_WORTH_IT 1000               /* unless an attack on one of them does that much damage */
@@ -71,6 +72,8 @@ static int hb_gives(unsigned int q, int z, int by)
     }
     return host_gives_back(q, z, by & HB_BATTLE, by & HB_AWAY);
 }
+
+int host_battle_gives(unsigned int q, int z) { return hb_gives(q, z, HB_AWAY); }      /* by an effect */
 
 /* What happens to p's monster z that attacks zone tz of the opponent; less: how much ATK it loses. */
 static int hb_threat(unsigned int p, int z, int tz, int *less)
@@ -148,7 +151,7 @@ static void hb_judge(unsigned int p, int z, int tz, int force, DuelAtkGuess *g)
         return;
     }
     if (s->faceup == 0 && !(s->flags >> 7 & 1)) {
-        if (ok && atk < 2000 && 2000 - atk >= lp / 4) {        /* a common one has up to 2000 DEF: not with the last life points */
+        if (host_computer_tries && ok && atk < 2000 && 2000 - atk >= lp / 4) {        /* a common one has up to 2000 DEF: not with the last life points */
             ok = 0;
         }
     } else {
@@ -444,7 +447,7 @@ int host_battle_exposed(unsigned int p, int id)
     DuelStats own;
 
     p &= 1;
-    if (!hb_on(p)) {
+    if (!host_computer_tries || !hb_on(p)) {
         return 0;
     }
     duel_0880EFAC(p, id, 0, 0, &own);              /* as it would be there: an ATK of "?" grows by its own effect */

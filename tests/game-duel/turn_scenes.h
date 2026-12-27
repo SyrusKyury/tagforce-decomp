@@ -91,4 +91,25 @@ static void scenes(void)
     begin("one is enough when it is life or death", 1);
     put(0, 5, T_MASS, 0, 0); duel.players[1].n_hand = 0; duel.players[1].hand[duel.players[1].n_hand++] = take(1, T_GOOD); duel.players[0].lp = 1500;
     turn(); his_turn(); check("used", in_grave(T_MASS), 1);
+
+    /* the game's own computer, with what its lists do not have */
+    host_computer_tries = 0;
+    begin("the game's computer: a Trap that brings three monsters back, and he attacks", 1);
+    put(0, 5, T_BACK, 0, 0); bury(T_WEAK); bury(T_WALL); bury(T_ROID); put(1, 0, T_GOOD, 0, 1); put(1, 1, T_FOE, 0, 1); duel.players[0].lp = 3000;
+    turn(); his_turn(); check("used", in_grave(T_BACK), 1); check("it lives", duel.players[0].lp > 0, 1);
+    begin("the same without a monster in the Graveyard", 1);
+    put(0, 5, T_BACK, 0, 0); put(1, 0, T_WEAK, 0, 1);
+    turn(); his_turn(); check("not used", in_grave(T_BACK), 0);
+    begin("a Set monster that gives cards when it is flipped", 1);
+    put(0, 1, T_JAR, 1, 0);
+    turn(); check("flipped", is_set(T_JAR), 0);
+    begin("the Trap for all monsters, he Summons his only one, and there is one on the other side", 1);
+    put(0, 0, T_WALL, 1, 1); put(0, 5, T_MASS, 0, 0); duel.players[1].n_hand = 0; duel.players[1].hand[duel.players[1].n_hand++] = take(1, T_GOOD);
+    turn(); his_turn(); check("it waits", in_grave(T_MASS), 0);
+    begin("the same, he has two and Summons one", 1);
+    put(0, 5, T_MASS, 0, 0); put(1, 0, T_GOOD, 0, 1); put(1, 1, T_ROID, 0, 1); duel.players[1].hand[0] = take(1, T_WEAK);
+    turn(); his_turn(); check("used", in_grave(T_MASS), 1);
+    begin("his monster that gives something, and another one", 1);
+    put(0, 0, T_GOOD, 0, 1); put(1, 0, T_GIFT, 0, 1); put(1, 1, T_ROID, 0, 1);
+    turn(); check("it is left alone", there(1, T_GIFT) != 0, 1); check("the other one is attacked", there(1, T_ROID), 0);
 }
