@@ -106,11 +106,18 @@ def builder(page, tmp):
     wait("!document.getElementById('deck').hidden && document.querySelectorAll('#d-hits li').length > 5")
     search("mystical elf")
     wait("!!document.querySelector('#d-hits .d-pic.drawn')")
+    lost = "performance.getEntriesByType('resource').filter(e => e.name.includes('lost.png')).length"
     page.expect("without a disc a card has its picture and its name", near(at("#d-hits .drawn canvas", .5, .6), (255, 0, 0)), str(at("#d-hits .drawn canvas", .5, .6)))
     for _ in range(3):
         on("#d-hits .d-add", "click")
     kept = "new Promise(r => { const q = indexedDB.open('tagforce-art', 1); q.onsuccess = () => { const g = q.result.transaction('index').objectStore('index').get('paths'); g.onsuccess = () => { q.result.close(); r(JSON.stringify(g.result.paths)); }; }; })"
     page.expect("only what the game can have is kept of the index", json.loads(ev(kept)) == {"4007": "/art/en/7.png", "4008": "en/8.png", "4011": "en/lost.png"}, ev(kept))
+    search("ryu-kishin")
+    wait(f"{lost} > 0")
+    (art / "en/lost.png").write_bytes(png(60, 60, (0, 255, 0)))
+    wait("!!document.querySelector('#d-hits [data-key=\"game:4011\"] .drawn')")
+    page.expect("a picture that did not come is asked for again", near(at('#d-hits [data-key="game:4011"] canvas', .5, .6), (0, 255, 0)), "")
+    search("mystical elf")
     (art / "manifest.json").unlink()
 
     # ---- the disc

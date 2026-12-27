@@ -38,7 +38,7 @@ const TFArt = (() => {
     try { kept = await store("readonly", (s) => s.get("paths")); } catch (e) { /* a browser that keeps nothing */ }
     if (kept && kept.home === HOME && Date.now() - kept.at < DAYS * 864e5) { return kept.paths; }
     try {
-      const answer = await fetch(new URL("manifest.json", HOME), { credentials: "omit", referrerPolicy: "no-referrer" });
+      const answer = await fetch(new URL("manifest.json", HOME), { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(20000) });
       if (!answer.ok) { throw new Error(String(answer.status)); }
       const now = wanted(await answer.json());
       store("readwrite", (s) => s.put({ home: HOME, at: Date.now(), paths: now }, "paths")).catch(() => {});
@@ -50,17 +50,24 @@ const TFArt = (() => {
     paths = await asked;
     return Boolean(paths);
   }
+  function picture(address) {
+    return new Promise((resolve, reject) => {
+      const i = new Image(), late = setTimeout(() => { i.src = ""; reject(new Error("no answer")); }, 20000);
+      i.crossOrigin = "anonymous"; i.referrerPolicy = "no-referrer";                // without the first a canvas could not be drawn with it
+      i.onload = () => { clearTimeout(late); resolve(i); };
+      i.onerror = () => { clearTimeout(late); reject(new Error("no picture")); };
+      i.src = address;
+    });
+  }
   function image(number) {
     if (!got.has(number)) {
       got.set(number, (async () => {
         if (!await ready() || !paths[number]) { return null; }
         const url = new URL(paths[number], HOME);
         if (!/^https?:$/.test(url.protocol)) { return null; }
-        const i = new Image();
-        i.crossOrigin = "anonymous"; i.referrerPolicy = "no-referrer"; i.decoding = "async";      // without the first a canvas could not be drawn with it
-        i.src = url.href;
-        await i.decode();
-        return i;
+        for (let left = 2; ; left--) {                                             // a slow or broken connection: asked for again
+          try { return await picture(url.href); } catch (e) { if (!left) { throw e; } await new Promise((r) => setTimeout(r, 1500)); }
+        }
       })().catch(() => { got.delete(number); return null; }));                    // the next time it is seen it is asked for again
     }
     return got.get(number);

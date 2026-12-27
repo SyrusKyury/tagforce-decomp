@@ -1193,7 +1193,7 @@ def main(argv):
             if not ok:
                 print("build failed:\n" + err)
                 return 1
-        server = http.server.HTTPServer(("127.0.0.1", 0), handler(site, lib))
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler(site, lib))
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             with cdp_check.browser(chrome, tmp) as cdp:

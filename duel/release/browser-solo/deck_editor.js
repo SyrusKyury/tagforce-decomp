@@ -154,7 +154,7 @@ const TFDeckEditor = (() => {
         g.imageSmoothingQuality = "high";
         g.drawImage(whole, 0, 0, 216, 308);
         return canvas;
-      })().catch(() => null));
+      })().catch(() => null).then((made) => { if (!made) { faces.delete(key); } return made; }));      // tried again when it is seen again
     }
     return faces.get(key);
   }
