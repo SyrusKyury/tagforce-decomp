@@ -475,7 +475,7 @@ int card_index_from_id(int id)
 #ifndef __MWERKS__
 #include "host_observer.h"
 void (*host_observer)(int what, int a, int b, int c, int d);
-volatile int host_hands_shown, host_computer_tries;
+volatile int host_hands_shown, host_computer_tries, host_voices;
 #include "host_characters.h"
 volatile int host_here[7];
 #endif

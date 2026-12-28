@@ -222,6 +222,17 @@ int cfg_get_byte3(int i)
     return c->bytes3[i];
 }
 
+#ifndef __MWERKS__
+#include "host_observer.h"
+static int host_voices_now;                    /* what the volume of the voices was set for */
+/* The page has turned the voices on or off: their volume follows before the next one is heard. */
+static void host_voices_follow(void)
+{
+    if (host_voices_now != host_voices)
+        snd_set_volume(2, cfg_get_byte3(2));
+}
+#endif
+
 /* Config volume 0..15 for channel 0 BGM, 1 SE, 2 voice (muted outside Japanese). */
 void snd_set_volume(int ch, int vol)
 {
@@ -238,7 +249,12 @@ void snd_set_volume(int ch, int vol)
         snd_set_channel_volume(1, vol, 200);
         break;
     case 2:
+#ifndef __MWERKS__
+        host_voices_now = host_voices;
+        if (host_voices_now || cfg_get_language() == 0)
+#else
         if (cfg_get_language() == 0)
+#endif
             snd_set_channel_volume(2, vol, 200);
         else
             snd_set_channel_volume(2, 0, 200);
@@ -307,6 +323,9 @@ int se_play_at(int id, int pan)
 int voice_play(int obj, int idx)
 {
     int base = snd_obj_base_id(obj);
+#ifndef __MWERKS__
+    host_voices_follow();
+#endif
     if (base < 0)
         return 0;
     return se_play_pan(base + idx, 0, 0);
@@ -471,6 +490,9 @@ void snd_channels_update(void)
     int slot;
     SndChannelSlot *q;
 
+#ifndef __MWERKS__
+    host_voices_follow();
+#endif
     for (slot = 0; slot < 4; slot++) {
         if (snd_channel_tab.active[slot] == 0)
             continue;

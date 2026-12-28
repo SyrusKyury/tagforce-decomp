@@ -330,6 +330,12 @@ def person(page, tmp):
     click("#w-form button[type=submit]")
     page.expect("a phrase that is too long is named", "201 characters" in page.text("#w-error"), page.text("#w-error"))
     fill("#w-says label:nth-child(6) textarea", "Let's duel")
+    click("#w-ready")
+    page.expect("ready phrases go only where nothing is written", ev("[...document.querySelectorAll('#w-says textarea')].every(t => t.value.trim())") and ev("document.querySelector('#w-says label:nth-child(6) textarea').value") == "Let's duel"
+                and ev("document.querySelector('#w-rows li:nth-child(1) textarea').value").startswith("Hello")
+                and "I'm Kai Storm" in ev("document.querySelector('#w-says label:nth-child(1) textarea').value"), "")
+    click("#w-ready")
+    page.expect("and once", page.text("#w-ready-said") == "Nothing is empty.", page.text("#w-ready-said"))
     fill("#w-from-month", "06")
     fill("#w-from-day", "15")
     click("#w-part-3")
