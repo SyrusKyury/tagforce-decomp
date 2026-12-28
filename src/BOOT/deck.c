@@ -204,6 +204,10 @@ int deck_find_best_slot(void)
     int i, best = 2, bestv = 0;
 
     for (i = 2; i < 0x98; i++) {
+#ifndef __MWERKS__
+        if (host_character(i))         /* the scenes of the best friend are written for those of the game */
+            continue;
+#endif
         if (bestv < d[i].value) {
             bestv = d[i].value;
             best = i;

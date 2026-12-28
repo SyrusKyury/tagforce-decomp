@@ -1,6 +1,12 @@
 # Characters of the player
 
-New duelists in the .zip of the card editor, with the cards, booster packs and decks they go with. For now those of **page 3** of the list (students and teachers).
+New duelists in the .zip of the card editor, with the cards, booster packs and decks they go with, for the three pages of the list of duelists:
+
+| Page | He has |
+|---|---|
+| 1 | what page 2 has, friendship, sandwiches he likes or not, and a table of dialogues |
+| 2 | what page 3 has, a big figure and a text on his page of the list |
+| 3 | portrait, timetable, phrases, videos, decks |
 
 ## Use
 
@@ -10,9 +16,9 @@ New duelists in the .zip of the card editor, with the cards, booster packs and d
 4. Download the patch and install it in the game's page. *Rename* in the list of patches changes the name of the .zip.
 
 ```toml
-id = "custom.kai"           # characters/kai/character.toml, and portrait.png or portrait.jpg beside it
+id = "custom.kai"           # characters/kai/character.toml, and portrait.png or .jpg beside it; figure.png or .jpg for pages 1 and 2
 name = "Kai"                # 1 to 20 characters
-page = 3
+page = 1                    # 1, 2 or 3
 rank = "blue"               # red, yellow, blue, teacher
 like = 50                   # the number of a student or teacher of page 3 (game_lists.txt)
 open = true                 # in Free Duel from the start; else after you beat him in the story
@@ -21,6 +27,22 @@ from = "06-15"              # his first day on the map, "05-01" to "12-31"
 to = "09-10"                # his last one
 talk = ["Hello."]           # what he says, see below; all of these can be left out
 challenge = ["Let's duel!"]
+profile = "He came by sea." # pages 1 and 2: up to 900 characters
+loves = ["I love this!"]    # page 1: what he says to a sandwich of this group
+
+[sandwiches]                # page 1, by number, 1 to 50; one that is not here he likes
+50 = "favourite"            # favourite, loves, enjoys, likes, soso, dislikes, hates
+10 = "loves"
+
+[[line]]                    # the table of dialogues, up to 900
+say = "Sit with me!"
+moment = "talk"             # any of the lists below; without it, talk
+friendship = [4, 8]         # lowest and highest, 1 to 9
+name = "Canteen"            # only for people
+room = 9
+parts = [1]
+from = "06-01"
+to = "06-30"                # each of these can be left out: then it holds always
 
 [[place]]
 from = "08:00"              # a quarter of an hour from 05:45 to 23:45, until the next line
@@ -47,7 +69,8 @@ Lists of phrases, up to 200 characters each; one of the list is said by chance, 
 | `talk` | when you talk to him and the line has none |
 | `partner` | when you ask him to be your partner |
 | `joined` | some duel you for that first: when you beat them |
-| `gift` | when you offer him an item or a card; none of page 3 takes it |
+| `gift` | when you offer him a card, or a sandwich he does not take: pages 2 and 3 take none |
+| `favourite`, `loves`, `enjoys`, `likes`, `soso`, `dislikes`, `hates` | page 1: you gave him a sandwich of this group |
 | `challenge` | when you ask him for a duel |
 | `accept`, `refuse` | in the second part of the story he names a number of medals: your yes and your no |
 | `beaten`, `won`, `draw` | after the duel: you beat him, he beat you, nobody won |
@@ -57,6 +80,17 @@ other one would say in that moment and leaves out the rest of it. A moment witho
 that you have none. `host_events` gives him the talk, the refusal of a present and the duel at every hour, also while the other one is nowhere. The Deck Recipe that he gives after a lost duel is his own.
 
 Six students and teachers have an errand in the story, which would come along with their talks (45, 46, 58, 59, 60, 85): the editor does not offer them. 41 and 112 say nothing in the second part; there the next number speaks.
+
+Of the phrases that hold now the game takes those that fit best, and one of them by chance: a phrase of the timetable, then one for this room, then one for this friendship, then one for these days, then the lists.
+
+*Fill what is empty with ready phrases* writes general ones where there is nothing. The table takes rows of a spreadsheet: friendship, place, period, moment, phrase.
+
+## Friendship
+
+Page 1, in the first part of the story. A level for each 1000 points, 1 to 9. A sandwich gives 1000, 500, 250, 100 or 50 points, or takes 50 or 500; a duel you win 300, 150 or 50, by your Life Points, one you lose 5.
+The gains are those of the main characters' own scripts below level 9. Theirs stop at each level until a scene of the story has passed; he has no such scenes and goes on. The bar in the list of duelists shows the points.
+
+He is never "the best friend" of the story's scenes, which are written for the characters of the game (`deck_find_best_slot`).
 
 ## Videos in a duel
 
@@ -77,7 +111,7 @@ Without one for the scene and without `other` the student he is like is seen. Th
 
 ## What he borrows
 
-Model, moves and voice in the scenes of a duel without a video, figure on the map, the words he has no phrase for, and the friendship of the talk scripts are those of `like`.
+Model, moves and voice in the scenes of a duel without a video, figure on the map, the words he has no phrase for, and how the talk scripts go are those of `like`.
 Name, dormitory, portrait, days, places, decks, record and friendship are his own.
 
 ## How
@@ -87,6 +121,7 @@ Name, dormitory, portrait, days, places, decks, record and friendship are his ow
 - `platform/web/ui/lib/characters.js` makes `characters.bin`; `platform/pc/characters.c` reads it, and its first comment is the format. A wrong character is left out alone.
 - `charmap_lookup` and `charmap_lookup3` answer with the face and the voice of the lender: the duel, the map and the lists ask them for everything else. `HOST_PORTRAIT` draws the picture in the four functions that draw one.
 - `src/libstory/s_msg.c` loads the tables and words of the lender; `st_chr_update` puts his own place over them; `host_speaker` (`s_idmap.c`) makes the number of the lender mean him while his words run.
+- `host_befriend` (`src/libstory/s_ev.c`) gives the points. `libstory` names his figure to `libfield` as `HOST_FIGURE` + his number, and `src/libfield/f_bustup.c` draws the picture where a bust-up would be; `src/libcharalist` does the same on his page.
 - A room holds 32 people. From 28 on, characters of the player stay out of it.
 - `host_scene_video` (`src/libduel_mgr/dmgr_event.c`) puts a video in the queue of scenes in place of one of his; `clips.bin` has them with those of the cards, under 0x8000 + his number.
 

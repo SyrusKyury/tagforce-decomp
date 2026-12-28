@@ -26,10 +26,18 @@
     {"name": "the words of the lender", "file": "src/libstory/s_vmcond.c", "replace": "    if (own != 0) {", "with": "    if (0) {"},
     {"name": "he says everything twice", "file": "src/libstory/s_ev.c", "replace": "    if (text != 0 && host_talk.said == moment + 1)", "with": "    if (0)"},
     {"name": "one phrase for all moments of a talk", "file": "src/libstory/s_ev.c", "replace": "host_talk.said == moment + 1", "with": "host_talk.said"},
-    {"name": "the same words everywhere", "file": "platform/pc/characters.c", "replace": "pass == 0 ? line : 255", "with": "255"},
+    {"name": "the same words everywhere", "file": "platform/pc/characters.c", "replace": "        if (p[1] != line)", "with": "        if (1)"},
     {"name": "who won", "file": "src/libstory/s_ev.c", "replace": "        if (result == 1)", "with": "        if (result == 2)"},
     {"name": "one day too long", "file": "platform/pc/characters.c", "replace": "date > r[78] * 100 + r[79])\n        return -1;", "with": "date > r[78] * 100 + r[79] + 1)\n        return -1;"},
     {"name": "in every part", "file": "platform/pc/characters.c", "replace": "!(r[6] >> (when->part - 1) & 1)", "with": "0"},
+    {"name": "the friendship before the place", "file": "platform/pc/characters.c", "replace": "        points += 4;", "with": "        points += 1;"},
+    {"name": "for any friendship", "file": "platform/pc/characters.c", "replace": "when->friendship > p[3]", "with": "0"},
+    {"name": "on any day", "file": "platform/pc/characters.c", "replace": "(date < p[6] * 100 + p[7] || date > p[8] * 100 + p[9])", "with": "0"},
+    {"name": "he keeps his sandwich", "file": "src/libstory/s_ev.c", "replace": "            st_pl_card_dec(sandwich);", "with": "            ;"},
+    {"name": "everybody is a friend", "file": "platform/pc/characters.c", "replace": "return host_character_page(id) == 1;", "with": "return host_character_page(id) != 0;"},
+    {"name": "friends in every part", "file": "src/libstory/s_ev.c", "replace": " || story_mode_get() != 1", "with": ""},
+    {"name": "never above the steps of the other", "file": "src/libstory/s_chr.c", "replace": "    if (own)\n        return own;", "with": "    if (0 && own)\n        return own;"},
+    {"name": "the best friend of all", "file": "src/BOOT/deck.c", "replace": "        if (host_character(i))         /*", "with": "        if (0)         /*"},
     {"name": "a number of the game", "file": "platform/pc/characters.c", "replace": "    if (!free_number(r[0]))", "with": "    if (0)"}
   ]
 }

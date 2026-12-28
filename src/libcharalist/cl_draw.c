@@ -6,6 +6,7 @@
 #include "libcharalist.h"
 #ifndef __MWERKS__
 #include "host_pointer.h"
+#include "host_characters.h"
 #define CL_PARTS HOST_ZONE('c', 'l', 's')
 /* a row and a tab have their number added; the costume arrows are drawn inside a row; the last four are on the detail page */
 enum { CL_ROW, CL_TAB = 10, CL_BAR = 20, CL_BEFORE = 30, CL_AFTER = 40, CL_TEXT = 50, CL_TEXT_BAR, CL_COSTUME, CL_VOICE, CL_VOICE_BEFORE, CL_VOICE_AFTER };
@@ -336,6 +337,12 @@ unsigned int *cl_draw_card(unsigned int *list, int x, int y, ClEntry *e)
     list = cl_draw_rank(list, x + 100, y + 30, 6, rank);
     list = dl_scissor(list, x + 3, y + 3, 40, 40);
     list = dl_enable(list, 2);
+#ifndef __MWERKS__
+    if (host_character(e->id)) {
+        list = cl_draw_portrait(list, e->id, x - 2, y - 4, 100, cl_res_get(0x1006), cl_res_get(0x1007));
+        list = dl_disable(list, 2);
+    } else
+#endif
     if (!e->simple) {
         face = e->u.info->face + e->u.info->cur;
         lit = cl.state == 4 && e->id == cl.chosen;   /* the one just picked */
@@ -761,6 +768,17 @@ unsigned int *cl_draw_bustup(unsigned int *list, ClEntry *e)
     int k;
     int t;
 
+#ifndef __MWERKS__
+    void *own = host_character_figure(e->id);
+
+    if (own != 0) {                    /* it slides in as the others do, and stands where they stand */
+        list = dl_ambient_color(list, 0xFFFFFFFF);
+        list = dl_set_tex_filter(list, 1, 1);
+        list = gim_set_texture(list, own);
+        list = draw_set_offsets(list, 256, 256, 256, 256);
+        return draw_sprite(list, 512 - cl.anim * 250 / 12, 16, 0, 0, 0, 0, 0);
+    }
+#endif
     if (body == 0)
         return list;
     mouth = cl_bustup_get(e, 1);

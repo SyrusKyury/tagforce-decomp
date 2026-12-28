@@ -201,7 +201,34 @@ unsigned int rand_next(void);
 void *game_state2_get(void);
 
 int st_chr_named(int chr);
+int story_mode_get(void);
+enum { HOST_TALK_SANDWICH = 2, HOST_TALK_DUEL = 6 };        /* kinds of st_event_start */
 int host_recipe_today(int type, int month, int day, int part);
+int st_chr_affinity(int i);
+void st_chr_affinity_add(int i, int d);
+int st_pl_x20_get(void);
+int st_pl_x154_get(void);
+void st_pl_card_dec(int n);
+
+/* A sandwich or a duel makes him a friend, as with those of the game: more the better he likes it, or the more Life Points you have left. */
+static void host_befriend(int chr, int item, int kind)
+{
+    int result = ((DuelResults *)game_state2_get())->result, left = st_pl_x154_get(), sandwich = st_pl_x20_get(), d;
+
+    if (!host_character_friend(item) || story_mode_get() != 1)
+        return;
+    if (kind == HOST_TALK_SANDWICH) {
+        d = host_character_likes(item, sandwich);
+        if (d != 0) {
+            st_pl_card_dec(sandwich);
+            st_chr_affinity_add(chr, d);
+        }
+    } else if (kind == HOST_TALK_DUEL && result != 0) {
+        d = result == 1 ? left >= 8000 ? 300 : left >= 4000 ? 150 : 50 : result == 2 ? 5 : 0;
+        if (d != 0)
+            st_chr_affinity_add(chr, d);
+    }
+}
 
 /* The talk of a character of the player: the script is that of another one and keeps its questions, duels and presents; the words are his, one phrase for each moment. */
 static struct { int item, kind, ev, answers, answer, said; } host_talk;
@@ -212,6 +239,8 @@ void host_talk_begin(int chr, int kind, int ev)
     host_talk.item = chr >= 0 ? st_id_to_item(chr) : 0;
     host_talk.kind = kind;
     host_talk.ev = ev;
+    if (host_talk.item != 0)
+        host_befriend(chr, host_talk.item, kind);
 }
 
 void host_talk_answer(int n)
@@ -235,13 +264,14 @@ static int host_talk_moment(void)
             return host_talk.answer == 2 ? HOST_SAYS_PARTNER : -1;
         return st_chr_named(st_id_to_deck(host_talk.item)) ? HOST_SAYS_TALK : HOST_SAYS_FIRST;
     case 1:
-    case 2:
         return HOST_SAYS_GIFT;
+    case HOST_TALK_SANDWICH:
+        return host_character_friend(host_talk.item) ? HOST_SAYS_FAVOURITE + host_character_taste(host_talk.item, st_pl_x20_get()) : HOST_SAYS_GIFT;
     case 3:                            /* in the second part of the story he asks for medals: yes or no */
         if (host_talk.answer != 0)
             return host_talk.answer == 1 ? HOST_SAYS_ACCEPT : HOST_SAYS_REFUSE;
         return st_chr_named(st_id_to_deck(host_talk.item)) ? HOST_SAYS_CHALLENGE : HOST_SAYS_FIRST;
-    case 6:
+    case HOST_TALK_DUEL:
         result = ((DuelResults *)game_state2_get())->result;
         if (result == 1)
             return host_talk.ev == 2 ? HOST_SAYS_JOINED : HOST_SAYS_BEATEN;      /* 2: the duel to become partners */
@@ -252,12 +282,13 @@ static int host_talk_moment(void)
 
 unsigned short *host_talk_words(int item)
 {
-    HostWhen when = { story_mode_get(), scal_get_month(), scal_get_day(), sdate_get_0c(), sdate_weekday_flag(0) };
+    HostWhen when = { story_mode_get(), scal_get_month(), scal_get_day(), sdate_get_0c(), sdate_weekday_flag(0), 0 };
     unsigned short *text;
     int moment;
 
     if (item != host_talk.item || !host_character(item) || (moment = host_talk_moment()) < 0)
         return 0;
+    when.friendship = 1 + st_chr_affinity(st_id_to_deck(item)) / 1000;
     text = host_character_says(item, moment, &when, rand_next());
     if (text != 0 && host_talk.said == moment + 1)
         return HOST_TALK_SILENT;

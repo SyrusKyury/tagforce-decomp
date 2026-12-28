@@ -2,7 +2,7 @@
  * on the same site (platform/web/ui/features/46-places.js), or come from the file that page exports.
  *
  *   TFPersonEditor.open(start, host)
- *   start: { person: a table of character.toml or null, face: { bytes, type } or null, scenes: { scene: video }, isNew };  host: { save(person, face, [{ path, bytes }] videos), remove(), close() }
+ *   start: { person: a table of character.toml or null, face, figure: { bytes, type } or null, scenes: { scene: video }, isNew };  host: { save(person, face, [{ path, bytes }] videos, figure), remove(), close() }
  *   TFPersonEditor.toToml(person) -> the text of character.toml;  RANKS: { rank: words } */
 "use strict";
 const TFPersonEditor = (() => {
@@ -10,11 +10,13 @@ const TFPersonEditor = (() => {
   const make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
   const RANKS = { red: "Slifer Red", yellow: "Ra Yellow", blue: "Obelisk Blue", teacher: "Teacher" }, PLACES = "tf.places";
   const TIMES = Array.from({ length: 73 }, (_, i) => { const m = 345 + 15 * i; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; });
-  let host, start, rows = [], face = null, dirty = false, dressed = false;          // rows: [[place]] tables
+  let host, start, rows = [], face = null, figure = null, dirty = false, dressed = false;          // rows: [[place]] tables
 
   function toToml(person) {
     const value = (v) => (typeof v === "string" ? JSON.stringify(v).replace(/\u007f/g, "\\u007f") : Array.isArray(v) ? `[${v.map(value).join(", ")}]` : String(v)), lines = [];
-    ["schema", "id", "name", "page", "rank", "like", "like_name", "open", "parts", "from", "to", ...TFPatch.PEOPLE_SAY].forEach((k) => { if (person[k] !== undefined) { lines.push(k + " = " + value(person[k])); } });
+    ["schema", "id", "name", "page", "rank", "like", "like_name", "open", "parts", "from", "to", "profile", ...TFPatch.PEOPLE_SAY].forEach((k) => { if (person[k] !== undefined) { lines.push(k + " = " + value(person[k])); } });
+    if (Object.keys(person.sandwiches || {}).length) { lines.push("", "[sandwiches]", ...Object.entries(person.sandwiches).map(([k, v]) => k + " = " + value(v))); }
+    (person.line || []).forEach((l) => { lines.push("", "[[line]]", ...["say", "moment", "friendship", "name", "room", "parts", "from", "to"].filter((k) => l[k] !== undefined).map((k) => k + " = " + value(l[k]))); });
     (person.place || []).forEach((p) => { lines.push("", "[[place]]", ...["from", "days", "name", "room", "x", "z", "dir", "walk", "say"].filter((k) => p[k] !== undefined).map((k) => k + " = " + value(p[k]))); });
     return lines.join("\n") + "\n";
   }
@@ -45,7 +47,7 @@ const TFPersonEditor = (() => {
   }
 
   // ---- what he says: a line is a phrase
-  const SAYS = [["first", "The first time you meet, before anything else"], ["talk", "When you talk to him, where the timetable has nothing"], ["partner", "When you ask him to be your partner"], ["joined", "If he duels you for that first: when you beat him"], ["gift", "When you offer him something: he does not take it"], ["challenge", "When you challenge him"], ["accept", "Part 2: you accept his number of medals"], ["refuse", "Part 2: you say no"], ["beaten", "After you beat him"], ["won", "After he beats you"], ["draw", "After a draw"]];
+  const SAYS = [["first", "The first time you meet, before anything else"], ["talk", "When you talk to him, where the timetable has nothing"], ["partner", "When you ask him to be your partner"], ["joined", "If he duels you for that first: when you beat him"], ["gift", "When you offer him a card, or a sandwich he does not take"], ["challenge", "When you challenge him"], ["accept", "Part 2: you accept his number of medals"], ["refuse", "Part 2: you say no"], ["beaten", "After you beat him"], ["won", "After he beats you"], ["draw", "After a draw"]];
   /* Phrases for everybody, by the dormitory where it makes a difference: for the moments and the hours that the author leaves empty. */
   const READY = {
     first: ["Oh, a new face! I'm {name}. Nice to meet you!", "We haven't met, have we? I'm {name}.", "You're {player}, right? I've heard of you. I'm {name}."],
@@ -68,11 +70,19 @@ const TFPersonEditor = (() => {
   };
   const READY_HOUR = [["05:45", ["Good morning, {player}. You're up early!", "I'm still half asleep..."]], ["09:00", ["Class is about to start. Are you ready?", "I hope there's no test today."]], ["12:00", ["I'm so hungry. Is it lunch time yet?", "Have you eaten? The sandwiches are gone in no time."]],
     ["14:00", ["Afternoons are perfect for a duel.", "What a nice day. Want to walk for a while?"]], ["18:00", ["What a long day. How was yours?", "I like it here in the evening. It's quiet."]], ["21:00", ["It's late. Shouldn't you be in your dorm?", "One last look at my Deck, and then to bed."]]];
+  /* For page 1, by friendship: the table of dialogues when it has no line yet. */
+  const READY_FRIEND = [[[1, 3], ["Hi. You're {player}, aren't you?", "Do you need something?", "I don't really know you yet, but you look like a good duelist."]], [[4, 6], ["Hey, {player}! I was just thinking about our last duel.", "It's always fun to talk to you.", "Let's look at each other's Decks one of these days!"]],
+    [[7, 9], ["{player}! You always cheer me up.", "I'm really glad that we're friends.", "Whatever happens, you can count on me, {player}."]]];
+  const READY_TASTE = { favourite: ["My favourite! How did you know? Thank you, {player}!"], loves: ["I love this one! Thank you so much!"], enjoys: ["Oh, this is really good. Thanks!"], likes: ["Thanks! I like it."], soso: ["It's not bad. Thanks."], dislikes: ["Hmm... this isn't really for me."], hates: ["Ugh! I can't stand this one!"] };
   /* Into what is empty only. Returns how many moments and hours got some. */
   function fillReady() {
     const name = $("w-name").value.trim() || "me", rank = $("w-rank").value, put = (list) => list.map((t) => t.replace("{name}", name));
     let n = 0;
     SAYS.forEach(([k]) => { if (!(says[k] || []).length) { says[k] = put([...((READY_RANK[rank] || {})[k] || []), ...READY[k]]); n += 1; } });
+    if (page() === 1) {
+      TFPatch.TASTES.forEach((k) => { if (!(says[k] || []).length) { says[k] = [...READY_TASTE[k]]; n += 1; } });
+      if (!lines.length) { READY_FRIEND.forEach(([friendship, list]) => put(list).forEach((say) => lines.push({ say, friendship: [...friendship] }))); n += 1; }
+    }
     rows.filter((r) => r.room && !(r.say || []).length).forEach((r) => { r.say = put(READY_HOUR.filter(([from]) => from <= r.from).pop()[1]); n += 1; });
     return n;
   }
@@ -83,6 +93,115 @@ const TFPersonEditor = (() => {
   }
   let says = {};                                                                      // moment -> phrases
   function drawSays() { $("w-says").replaceChildren(...SAYS.map(([key, words]) => make("label", {}, words, area(words, says[key], (list) => { says[key] = list; })))); }
+
+  // ---- page 1: what he likes, and the table of dialogues
+  const page = () => Number($("w-page").value);
+  const SANDWICHES = ["Curry", "Fried noodles", "Croquette", "Cheese", "Egg", "Ham", "Hamburger", "Sausage", "Chicken", "Steak", "Chestnut", "Bean paste", "Jam", "Cream", "Chocolate", "Spicy curry", "Spicy fish eggs", "Hot pepper", "Kimchi", "Hottest pepper", "Lettuce", "Carrot", "Tomato", "Goya", "Best salad", "Grape", "Pineapple", "Tangerine", "Melon", "Durian", "Sardine", "Mackerel", "Salmon", "Fried shrimp", "Lobster", "Strong cheese", "Garlic", "Fermented beans", "Gyoza", "Rice ball", "Ramen", "Soba", "Tofu", "The cook's", "Foie gras", "Truffle", "Caviar", "", "Nothing inside", "Golden egg"];
+  const TASTE = { favourite: ["His favourite", "+1000"], loves: ["Loves", "+500"], enjoys: ["Likes a lot", "+250"], likes: ["Likes", "+100"], soso: ["So-so", "+50"], dislikes: ["Does not like", "-50"], hates: ["Hates", "-500"] };
+  let taste = {}, held = 0, lines = [];                                               // number of a sandwich -> group (else likes); the one taken; the table
+  function put(n, group) { if (group === "likes") { delete taste[n]; } else { taste[n] = group; } held = 0; changed(); drawTaste(); }
+  function drawTaste() {
+    $("w-taste").replaceChildren(...TFPatch.TASTES.map((g) => {
+      const here = SANDWICHES.map((name, i) => [i + 1, name]).filter(([n, name]) => name && (taste[n] || "likes") === g);
+      const box = make("div", { className: "w-group", ondragover: (e) => { e.preventDefault(); }, ondrop: (e) => { e.preventDefault(); const n = Number(e.dataTransfer.getData("text/plain")); if (SANDWICHES[n - 1]) { put(n, g); } } },
+        make("header", {}, make("b", { textContent: TASTE[g][0] }), make("span", { className: "muted", textContent: TASTE[g][1] }), ...(held && (taste[held] || "likes") !== g ? [make("button", { type: "button", textContent: "Put here", ariaLabel: `Put ${SANDWICHES[held - 1]} in: ${TASTE[g][0]}`, onclick: () => put(held, g) })] : [])),
+        make("div", { className: "w-chips" }, ...here.map(([n, name]) => make("button", { type: "button", draggable: true, className: "w-chip", textContent: name, ariaPressed: String(held === n), onclick: () => { held = held === n ? 0 : n; drawTaste(); }, ondragstart: (e) => { e.dataTransfer.setData("text/plain", String(n)); } }))),
+        make("label", {}, "What he answers", area("What he answers: " + TASTE[g][0], says[g], (list) => { says[g] = list; })));
+      box.dataset.group = g;
+      return box;
+    }));
+  }
+
+  const MONTHS = ["May", "June", "July", "August", "September", "October", "November", "December"], LAST = [31, 30, 31, 31, 30, 31, 30, 31];
+  const PERIODS = [["", "Always"], ...[1, 2, 3].map((n) => ["p" + n, "Part " + n]), ...MONTHS.map((m, i) => ["m" + i, m])];
+  const periodOf = (l) => (l.parts && l.parts.length === 1 && !l.from && !l.to ? "p" + l.parts[0] : !l.parts && (l.from || l.to) ? "m" + LAST.findIndex((d, i) => l.from === String(i + 5).padStart(2, "0") + "-01" && l.to === String(i + 5).padStart(2, "0") + "-" + d) : l.parts ? "x" : "");
+  function setPeriod(l, v) {
+    if (v === "x" || v === "m-1") { return; }                                          // days that only the file can say: they stay
+    ["parts", "from", "to"].forEach((k) => delete l[k]);
+    if (v[0] === "p") { l.parts = [Number(v[1])]; }
+    if (v[0] === "m") { const i = Number(v.slice(1)), m = String(i + 5).padStart(2, "0"); l.from = m + "-01"; l.to = m + "-" + LAST[i]; }
+  }
+  /* The rooms that have a name: a phrase holds in the whole room, wherever he stands. */
+  function rooms() {
+    const all = new Map();
+    [...saved(), ...rows, ...lines].filter((p) => p.room).forEach((p) => { if (!all.has(p.room)) { all.set(p.room, p.name || "Room " + p.room); } });
+    return [...all].sort((a, b) => a[1].localeCompare(b[1]));
+  }
+  const levels = (l) => (l.friendship ? l.friendship.join("-") : ""), WHEN = () => [["talk", "Talk"], ...SAYS.filter(([k]) => k !== "talk").map(([k, words]) => [k, { first: "First meeting", partner: "Be my partner", joined: "Now partners", gift: "A present", challenge: "Challenge", accept: "Medals: yes", refuse: "Medals: no", beaten: "You beat him", won: "He beat you", draw: "Draw" }[k] || words])];
+  const SHOWN = 200;
+  function drawLines() {
+    const known = rooms(), option = ([value, textContent]) => make("option", { value, textContent });
+    const f = { level: $("w-by-level").value, room: $("w-by-room").value, period: $("w-by-period").value, text: $("w-by-text").value.trim().toLowerCase() };
+    $("w-by-room").replaceChildren(...[["", "Every place"], ...known].map(option)); $("w-by-room").value = known.some(([n]) => String(n) === f.room) ? f.room : "";
+    const some = lines.filter((l) => (!f.level || (l.friendship && l.friendship[0] <= Number(f.level) && l.friendship[1] >= Number(f.level))) && (!f.room || String(l.room) === f.room) && (!f.period || periodOf(l) === f.period) && (!f.text || l.say.toLowerCase().includes(f.text)));
+    const select = (l, label, list, value, set) => { const s = make("select", { ariaLabel: label, onchange: () => { set(s.value); changed(); } }, ...list.map(option)); s.value = value; return s; };
+    $("w-lines").replaceChildren(...some.slice(0, SHOWN).map((l) => {
+      const say = make("input", { type: "text", value: l.say, maxLength: LONG, ariaLabel: "Phrase", placeholder: "What he says", oninput: () => { l.say = say.value; changed(); } });
+      const level = (i) => select(l, i ? "Friendship to" : "Friendship from", [["", "Any"], ...Array.from({ length: 9 }, (_, k) => [k + 1, k + 1])], l.friendship ? String(l.friendship[i]) : "", (v) => {
+        if (!v) { delete l.friendship; } else { const n = Number(v), old = l.friendship || [n, n]; l.friendship = i ? [Math.min(old[0], n), n] : [n, Math.max(old[1], n)]; }
+        drawLines();
+      });
+      const at = periodOf(l), odd = at === "x" || at === "m-1";
+      return make("tr", {}, make("td", {}, level(0), " to ", level(1)),
+        make("td", {}, select(l, "Place", [["", "Everywhere"], ...known], String(l.room || ""), (v) => { if (v) { l.room = Number(v); l.name = known.find(([n]) => String(n) === v)[1]; } else { delete l.room; delete l.name; } })),
+        make("td", {}, select(l, "Period", odd ? [...PERIODS, [at, "Other days"]] : PERIODS, at, (v) => setPeriod(l, v))),
+        make("td", {}, select(l, "Moment", WHEN(), l.moment || "talk", (v) => { if (v === "talk") { delete l.moment; } else { l.moment = v; } })),
+        make("td", { className: "w-phrase" }, say),
+        make("td", {}, make("button", { type: "button", className: "ghost", textContent: "Remove", ariaLabel: "Remove this phrase", onclick: () => { lines = lines.filter((x) => x !== l); changed(); drawLines(); } })));
+    }));
+    $("w-count").textContent = !lines.length ? "No phrases yet." : some.length === lines.length && lines.length <= SHOWN ? `${lines.length} ${lines.length === 1 ? "phrase" : "phrases"}.` : `${Math.min(some.length, SHOWN)} of ${lines.length} phrases shown.`;
+  }
+  /* The table as a spreadsheet has it: a row for each phrase, tabs between the columns. */
+  const COLUMNS = ["Friendship", "Place", "Period", "Moment", "Phrase"];
+  const copyText = () => [COLUMNS, ...lines.map((l) => [levels(l), l.room ? l.name || "Room " + l.room : "", (PERIODS.find(([k]) => k && k === periodOf(l)) || ["", ""])[1], l.moment ? WHEN().find(([k]) => k === l.moment)[1] : "Talk", l.say.replace(/\s+/g, " ")])].map((r) => r.join("\t")).join("\n");
+  /* Returns { good: [line], bad: [text] }. A cell in quotes can hold a tab or a new line, as spreadsheets write them. */
+  function readTable(text) {
+    const cells = [[]], good = [], bad = [], split = text.includes("\t") ? "\t" : text.includes(";") ? ";" : ",", low = (s) => s.trim().toLowerCase();
+    for (let i = 0, cell = "", quoted = false; i <= text.length; i++) {
+      const c = text[i];
+      if (quoted && c !== undefined) { if (c !== '"') { cell += c; } else if (text[i + 1] === '"') { cell += '"'; i++; } else { quoted = false; } continue; }
+      if (c === '"' && !cell) { quoted = true; continue; }
+      if (c === "\r") { continue; }
+      if (c === split || c === "\n" || c === undefined) { cells[cells.length - 1].push(cell.replace(/\s+/g, " ").trim()); cell = ""; if (c === "\n") { cells.push([]); } continue; }
+      cell += c;
+    }
+    const known = rooms(), all = ["", "all", "any", "tutte", "tutti", "sempre", "always", "everywhere", "ovunque"];
+    cells.forEach((r, i) => {
+      if (!r.some(Boolean) || (i === 0 && /^(friendship|amicizia)$/i.test(r[0]))) { return; }
+      const fail = (why) => bad.push(`Row ${i + 1}: ${why}`), [level = "", place = "", period = "", moment = ""] = r, say = r.slice(4).join(split === "\t" ? " " : split).trim(), l = { say };
+      if (!say) { fail("no phrase in the fifth column."); return; }
+      if (say.length > LONG) { fail(`the phrase has ${say.length} characters, ${LONG} at most.`); return; }
+      if (!all.includes(low(level))) {
+        const m = /^([1-9])(?:\s*[-\u2013]\s*(10|[1-9]))?$/.exec(level.trim()), top = m && Math.min(9, Number(m[2] || m[1]));
+        if (!m || top < Number(m[1])) { fail(`friendship "${level}" is not a level such as 4 or 4-8.`); return; }
+        l.friendship = [Number(m[1]), top];
+      }
+      if (!all.includes(low(place))) {
+        const room = known.find(([, name]) => low(name) === low(place));
+        if (!room) { fail(`the place "${place}" is not saved. Save it in the game first.`); return; }
+        [l.room, l.name] = room;
+      }
+      if (!all.includes(low(period))) {
+        const p = PERIODS.find(([, name]) => low(name) === low(period));
+        if (!p) { fail(`the period "${period}" is not Part 1 to 3 or a month.`); return; }
+        setPeriod(l, p[0]);
+      }
+      if (low(moment) && low(moment) !== "talk") {
+        const w = WHEN().find(([k, name]) => low(name) === low(moment) || k === low(moment));
+        if (!w) { fail(`the moment "${moment}" is not in the list.`); return; }
+        l.moment = w[0];
+      }
+      good.push(l);
+    });
+    return { good, bad };
+  }
+  function drawPage() {
+    const n = page();
+    $("w-large").hidden = n === 3;
+    $("w-friend").hidden = n !== 1;
+    $("w-dialogues").hidden = n !== 1 && !lines.length;
+    $("w-page-help").textContent = ["", "Page 1: he can become your friend. He takes sandwiches, and what he says changes with the friendship.", "Page 2: a big figure and a text about him, and what he says changes with the place.", "Page 3: a student like many others, with a portrait only."][n];
+  }
 
   // ---- the timetable
   const order = (a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : (a.days || "all") < (b.days || "all") ? -1 : 1);
@@ -105,23 +224,26 @@ const TFPersonEditor = (() => {
     $("w-help").textContent = saved().length ? "" : "No places saved yet. In the game walk to one, then Tools, Save this place: it appears here by itself.";
   }
 
-  // ---- the portrait, drawn as platform/web/ui/lib/characters.js does
-  async function drawFace() {
-    const c = $("w-face"), g = c.getContext("2d");
+  // ---- the pictures, drawn as platform/web/ui/lib/characters.js does
+  async function drawPicture(what, canvas, none) {
+    const c = $(canvas), g = c.getContext("2d");
     g.clearRect(0, 0, c.width, c.height);
-    $("w-no-face").hidden = !face;
-    if (!face) { return true; }
+    $(none).hidden = !what;
+    if (!what) { return true; }
     try {
-      const image = await createImageBitmap(new Blob([face.bytes], { type: face.type })), k = Math.min(102 / image.width, 168 / image.height), w = image.width * k, h = image.height * k;
+      const image = await createImageBitmap(new Blob([what.bytes], { type: what.type })), k = Math.min(c.width / image.width, c.height / image.height), w = image.width * k, h = image.height * k;
       g.imageSmoothingQuality = "high";
-      g.drawImage(image, (102 - w) / 2, 168 - h, w, h);
+      g.drawImage(image, (c.width - w) / 2, c.height - h, w, h);
       return true;
     } catch (e) { return false; }
   }
-  async function takeFace(file) {
-    const bytes = new Uint8Array(await file.arrayBuffer()), old = face;
-    try { face = { bytes, type: TFPatch.probeImage(bytes).type }; } catch (e) { $("w-error").textContent = file.name + ": " + e.message; return; }
-    if (!/^image\/(png|jpeg)$/.test(face.type) || !await drawFace()) { face = old; await drawFace(); $("w-error").textContent = file.name + " cannot be used: a PNG or a JPEG."; return; }
+  const drawFace = () => drawPicture(face, "w-face", "w-no-face"), drawFigure = () => drawPicture(figure, "w-figure", "w-no-figure");
+  async function takePicture(file, old, set, show) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let made;
+    try { made = { bytes, type: TFPatch.probeImage(bytes).type }; } catch (e) { $("w-error").textContent = file.name + ": " + e.message; return; }
+    set(made);
+    if (!/^image\/(png|jpeg)$/.test(made.type) || !await show()) { set(old); await show(); $("w-error").textContent = file.name + " cannot be used: a PNG or a JPEG."; return; }
     changed();
   }
 
@@ -132,7 +254,7 @@ const TFPersonEditor = (() => {
   function changed() { dirty = true; delete $("w-cancel").dataset.sure; delete $("w-delete").dataset.sure; $("w-error").textContent = ""; }
   function draft() {
     const name = $("w-name").value.trim(), like = Number($("w-like").value) || 0, lender = lenders().find(([n]) => n === like);
-    return { schema: 1, id: start.person ? start.person.id : "custom." + TFWriter.slug(name || "character"), name, page: 3, rank: $("w-rank").value, like, ...(lender ? { like_name: lender[1] } : {}), open: $("w-open").checked, parts: [1, 2, 3].filter((n) => $("w-part-" + n).checked), from: date("from"), to: date("to"), ...Object.fromEntries(SAYS.filter(([k]) => (says[k] || []).length).map(([k]) => [k, says[k]])), place: rows.map((r) => ({ ...r })) };
+    return { schema: 1, id: start.person ? start.person.id : "custom." + TFWriter.slug(name || "character"), name, page: page(), rank: $("w-rank").value, like, ...(lender ? { like_name: lender[1] } : {}), open: $("w-open").checked, parts: [1, 2, 3].filter((n) => $("w-part-" + n).checked), from: date("from"), to: date("to"), ...(page() < 3 && $("w-profile").value.trim() ? { profile: $("w-profile").value.trim() } : {}), ...(page() === 1 && Object.keys(taste).length ? { sandwiches: { ...taste } } : {}), ...(lines.length ? { line: lines.filter((l) => l.say.trim()).map((l) => ({ ...l, say: l.say.trim() })) } : {}), ...Object.fromEntries([...SAYS, ...(page() === 1 ? TFPatch.TASTES.map((k) => [k]) : [])].filter(([k]) => (says[k] || []).length).map(([k]) => [k, says[k]])), place: rows.map((r) => ({ ...r })) };
   }
   const date = (which) => $(`w-${which}-month`).value + "-" + $(`w-${which}-day`).value.padStart(2, "0");
   /* The days of the month that is chosen. */
@@ -146,6 +268,7 @@ const TFPersonEditor = (() => {
     if (!person.like) { return "Choose who he is like in duels and on the map."; }
     if (!person.parts.length) { return "Choose a part of the story."; }
     if (person.from > person.to) { return "His last day is before the first one."; }
+    if (lines.length > 900) { return `The table has ${lines.length} phrases, 900 at most.`; }
     const long = [...Object.values(says), ...rows.map((r) => r.say || [])].flat().find((t) => t.length > LONG);
     if (long) { return `A phrase has ${long.length} characters, ${LONG} at most: "${long.slice(0, 40)}…"`; }
     const why = TFPatch.characterProblems(person)[0], twice = why && /place\[(\d+)\]\.from: (\S+) is there twice/.exec(why);
@@ -164,7 +287,22 @@ const TFPersonEditor = (() => {
       $(`w-${which}-day`).onchange = changed;
     }
     ["w-name", "w-rank", "w-like", "w-open", "w-part-1", "w-part-2", "w-part-3"].forEach((id) => { $(id).oninput = $(id).onchange = changed; });
-    $("w-file").onchange = async (e) => { const [f] = e.target.files; e.target.value = ""; if (f) { await takeFace(f); } };
+    $("w-file").onchange = async (e) => { const [f] = e.target.files; e.target.value = ""; if (f) { await takePicture(f, face, (x) => { face = x; }, drawFace); } };
+    $("w-large-file").onchange = async (e) => { const [f] = e.target.files; e.target.value = ""; if (f) { await takePicture(f, figure, (x) => { figure = x; }, drawFigure); } };
+    $("w-no-figure").onclick = () => { figure = null; changed(); drawFigure(); };
+    $("w-page").onchange = () => { changed(); drawPage(); };
+    $("w-profile").oninput = changed;
+    $("w-by-level").replaceChildren(make("option", { value: "", textContent: "Every friendship" }), ...Array.from({ length: 9 }, (_, i) => make("option", { value: i + 1, textContent: "Friendship " + (i + 1) })));
+    $("w-by-period").replaceChildren(...PERIODS.map(([value, name]) => make("option", { value, textContent: value ? name : "Every period" })));
+    ["w-by-level", "w-by-room", "w-by-period"].forEach((id) => { $(id).onchange = drawLines; });
+    $("w-by-text").oninput = drawLines;
+    $("w-line-add").onclick = () => { const l = { say: "" }, room = rooms().find(([n]) => String(n) === $("w-by-room").value), level = Number($("w-by-level").value); if (level) { l.friendship = [level, level]; } if (room) { [l.room, l.name] = room; } setPeriod(l, $("w-by-period").value); $("w-by-text").value = ""; lines.unshift(l); changed(); drawLines(); $("w-lines").querySelector("input").focus(); };
+    $("w-copy").onclick = async () => { try { await navigator.clipboard.writeText(copyText()); $("w-table-said").textContent = "Copied. Paste it in a spreadsheet, and paste it back here when it is ready."; } catch (e) { $("w-paste").value = copyText(); $("w-paste").select(); $("w-table-said").textContent = "Copy the text in the box."; } };
+    $("w-take").onclick = () => {
+      const { good, bad } = readTable($("w-paste").value), swap = $("w-swap").checked;
+      if (good.length) { lines = swap ? good : [...lines, ...good]; changed(); drawLines(); $("w-paste").value = ""; }
+      $("w-table-said").textContent = `${good.length} ${good.length === 1 ? "phrase" : "phrases"} added.` + (bad.length ? ` ${bad.length} left out. ` + bad.slice(0, 5).join(" ") : "");
+    };
     $("w-no-face").onclick = () => { face = null; changed(); drawFace(); };
     $("w-places").onchange = async (e) => { const [f] = e.target.files; e.target.value = ""; if (f) { await importPlaces(f); } };
     $("w-add").onclick = () => {
@@ -176,7 +314,7 @@ const TFPersonEditor = (() => {
     videos = TFClip.panel($("w-scenes"), changed);
     $("w-ready").onclick = () => {
       const n = fillReady();
-      if (n) { changed(); drawSays(); draw(); }
+      if (n) { changed(); drawSays(); draw(); drawTaste(); drawLines(); }
       $("w-ready-said").textContent = n ? "Done. Change them as you like: they are his now." : "Nothing is empty.";
     };
     addEventListener("storage", (e) => { if (e.key === PLACES && !$("person").hidden) { draw(); } });       // a place saved in the game's tab meanwhile
@@ -189,7 +327,7 @@ const TFPersonEditor = (() => {
       e.preventDefault();
       const person = draft(), why = wrong(person) || (videos.busy() ? "A video is still being converted. Wait for it, or cancel it." : null);
       if (why) { $("w-error").textContent = "Not saved. " + why; return; }
-      try { await host.save(person, face, videos.files()); close(); } catch (error) { $("w-error").textContent = error.message || String(error); }
+      try { await host.save(person, face, videos.files(), page() < 3 ? figure : null); close(); } catch (error) { $("w-error").textContent = error.message || String(error); }
     };
     addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); } });
   }
@@ -199,10 +337,20 @@ const TFPersonEditor = (() => {
     dress();
     const p = start.person || {};
     rows = (p.place || []).map((r) => ({ ...r }));
-    says = Object.fromEntries(SAYS.map(([k]) => [k, p[k] || []]));
+    says = Object.fromEntries(TFPatch.PEOPLE_SAY.map((k) => [k, p[k] || []]));
+    lines = (p.line || []).map((l) => ({ ...l }));
+    taste = Object.fromEntries(Object.entries(p.sandwiches || {}).filter(([, v]) => v !== "likes"));
+    held = 0;
+    $("w-page").value = String(p.page || 3);
+    $("w-profile").value = p.profile || "";
+    $("w-paste").value = $("w-by-text").value = $("w-by-level").value = $("w-by-period").value = $("w-table-said").textContent = "";
     drawSays();
+    drawTaste();
+    drawLines();
+    drawPage();
     $("w-ready-said").textContent = "";
     face = start.face;
+    figure = start.figure || null;
     videos.open(start.scenes || {});
     videos.show(SCENES);
     $("w-name").value = p.name || "";
@@ -223,6 +371,7 @@ const TFPersonEditor = (() => {
     $("person").hidden = false;
     draw();
     drawFace();
+    drawFigure();
     dirty = false;
     scrollTo(0, 0);
     $("w-name").focus();

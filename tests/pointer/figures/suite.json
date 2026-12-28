@@ -1,0 +1,13 @@
+{
+  "game": true,
+  "sources": ["src/libfield/f_bustup.c", "src/libcharalist/cl_list.c", "src/libcharalist/cl_draw.c", "src/libcharalist/cl_res.c", "platform/pc/pointer.c"],
+  "tests": ["figures_test.c", "list_test.c"],
+  "quiet": ["dl_*", "draw_set_offsets", "font_*", "gfx_begin_2d", "gfx_end_2d", "ehf_draw", "se_play", "sysflag_test", "region_get", "heap_set_level", "table_get_entry", "cfg_get_language"],
+  "mutants": [
+    {"name": "it waits for a file", "file": "src/libfield/f_bustup.c", "replace": "            if (--b->to_load <= 0)\n                b->ready = 1;\n            continue;", "with": "            continue;"},
+    {"name": "not over the others", "file": "src/libfield/f_bustup.c", "replace": "    if (s->loaded && s->chara > HOST_FIGURE)\n        dl = host_figure(dl, s);", "with": "    if (s->loaded && s->chara > HOST_FIGURE)\n        ;"},
+    {"name": "no fade", "file": "src/libfield/f_bustup.c", "replace": "(unsigned int)s->body_opts.color[3] << 24", "with": "0xFF000000"},
+    {"name": "the page looks for a file", "file": "src/libcharalist/cl_res.c", "replace": "    if (e->id >= CL_CHARAS)", "with": "    if (0)"},
+    {"name": "the profile of nobody", "file": "src/libcharalist/cl_list.c", "replace": "info->text[i] = host_character_profile(id);", "with": ";"}
+  ]
+}

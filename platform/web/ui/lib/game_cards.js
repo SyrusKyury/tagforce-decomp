@@ -809,7 +809,7 @@ const GC = (() => {
       p.catalog.cards.forEach((c) => byId.set(c.id, { card: c, art: p.art[c.id], like: (p.like || {})[c.id] || 0, clips: (p.clips || {})[c.id] }));
       (p.packs || []).forEach((x) => packs.set(x.id, x));
       (p.decks || []).forEach((x) => decks.set(x.id, x));
-      (p.characters || []).forEach((x) => people.set(x.id, { character: x, art: p.faces[x.id], scenes: (p.scenes || {})[x.id] }));
+      (p.characters || []).forEach((x) => people.set(x.id, { character: x, art: p.faces[x.id], figure: (p.figures || {})[x.id], scenes: (p.scenes || {})[x.id] }));
     }
     const monsters = new Set([...byId.values()].filter((c) => c.card.head[0] === 1).map((c) => c.card.id));
     byId.forEach((c) => { c.why = refusal(c.card, monsters); });
@@ -837,6 +837,7 @@ const GC = (() => {
     const numbers = s.people = s.people || {}, noRoom = typeof TFCharacters === 'undefined' ? [...people.keys()] : TFCharacters.giveNumbers(numbers, [...people.keys()]);
     const met = [...people].filter(([id]) => !noRoom.includes(id)).map(([id, x]) => ({ number: numbers[id], ...x }));
     for (const x of met) x.pixels = x.art ? await TFCharacters.picture(x.art) : null;
+    for (const x of met) x.large = x.figure && x.character.page < 3 ? await TFCharacters.picture(x.figure, true) : null;
     s.characters = met.map((x) => x.character.name);
     const films = buildClips(s.noClips ? [] : list, CLIPS_MAX, s.noClips ? [] : met);
     s.clips = { cards: list.filter((c) => c.clips).length + met.filter((x) => x.scenes).length, out: films.out };
@@ -890,7 +891,7 @@ const GC = (() => {
     await rebuild(s);
   }
   /* The file of an older version of this page is written again from the patches. */
-  const DRAWN = 3;                                         // how the pictures are made: those of an older page are drawn again
+  const DRAWN = 4;                                         // how the pictures are made: those of an older page are drawn again
   async function refresh() {
     let head;
     try { head = new DataView(await (await read('cards.bin')).slice(0, 8).arrayBuffer()); } catch (e) { head = { byteLength: 0 }; }      // nothing installed

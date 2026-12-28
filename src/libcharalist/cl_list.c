@@ -730,10 +730,20 @@ unsigned short cl_entries_build(ClEntry *out, ClPair *src, unsigned short n)
             info->n = v;
             for (i = 0; i < v; i++) {
                 info->rank[i] = c->u.f.rank;
+#ifndef __MWERKS__
+                if (host_character(id)) {
+                    info->text[i] = host_character_profile(id);
+                    info->voice = 0;
+                    continue;
+                }
+#endif
                 info->text[i] = table_get_entry(cl_res_get(CL_STRINGS), cl_profile_text[id][0]);
                 if (info->voice)
                     info->bgm[i] = cl_voice_set[id][i];
             }
+#ifndef __MWERKS__
+            if (!host_character(id))
+#endif
             if (cl_profile_text[id][1] != 0)
                 info->text[1] = table_get_entry(cl_res_get(CL_STRINGS), cl_profile_text[id][1]);
             info->face = c->face.face;
@@ -921,6 +931,11 @@ void cl_profile_measure(ClEntry *e)
         font_set_flag8(1);
     }
     font_set_size(14, 14);
+#ifndef __MWERKS__
+    if (e->u.info->text[e->u.info->cur] == 0)      /* a character of the player without a profile */
+        h = 0;
+    else
+#endif
     h = font_wtext_lines(0x4180, e->u.info->text[e->u.info->cur]);
     font_set_flags(flags);
     h -= 0x2640;                /* the part that does not fit the window */
@@ -1075,6 +1090,18 @@ unsigned int *cl_draw_portrait(unsigned int *list, unsigned short id, int x, int
 
 ClChara *cl_chara_find(unsigned short id)
 {
+#ifndef __MWERKS__
+    static ClChara own;
+
+    if (host_character(id)) {          /* page 1 or 2: one costume, no voice test */
+        own.u.raw = 0;
+        own.u.f.id = id;
+        own.u.f.rank = host_character_rank(id);
+        own.u.f.n = 1;
+        own.bustup[0] = "";
+        return &own;
+    }
+#endif
     int lo = 0;
     int hi = CL_CHARAS - 1;
     int mid;
