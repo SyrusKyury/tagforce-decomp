@@ -1,0 +1,10 @@
+{
+  "game": true,
+  "sources": ["src/BOOT/sndapi.c"],
+  "tests": ["voices_test.c"],
+  "mutants": [
+    {"name": "only in Japanese", "file": "src/BOOT/sndapi.c", "replace": "if (host_voices_now || cfg_get_language() == 0)", "with": "if (cfg_get_language() == 0)"},
+    {"name": "the switch changes nothing", "file": "src/BOOT/sndapi.c", "replace": "    if (host_voices_now != host_voices)\n", "with": "    if (0)\n"},
+    {"name": "set again at each frame", "file": "src/BOOT/sndapi.c", "replace": "        host_voices_now = host_voices;\n", "with": "        host_voices_now = 2;\n"}
+  ]
+}

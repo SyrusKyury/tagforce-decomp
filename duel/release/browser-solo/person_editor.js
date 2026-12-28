@@ -46,6 +46,36 @@ const TFPersonEditor = (() => {
 
   // ---- what he says: a line is a phrase
   const SAYS = [["first", "The first time you meet, before anything else"], ["talk", "When you talk to him, where the timetable has nothing"], ["partner", "When you ask him to be your partner"], ["joined", "If he duels you for that first: when you beat him"], ["gift", "When you offer him something: he does not take it"], ["challenge", "When you challenge him"], ["accept", "Part 2: you accept his number of medals"], ["refuse", "Part 2: you say no"], ["beaten", "After you beat him"], ["won", "After he beats you"], ["draw", "After a draw"]];
+  /* Phrases for everybody, by the dormitory where it makes a difference: for the moments and the hours that the author leaves empty. */
+  const READY = {
+    first: ["Oh, a new face! I'm {name}. Nice to meet you!", "We haven't met, have we? I'm {name}.", "You're {player}, right? I've heard of you. I'm {name}."],
+    talk: ["Hey, {player}. How's your Deck coming along?", "I changed a few cards in my Deck last night. I think it's better now.", "Have you opened any good packs lately?", "One good draw can turn a whole duel around.", "Do you ever dream about your cards? I do."],
+    partner: ["You and me, as a team? Sounds good!", "Partners? Let's see what we can do together."],
+    joined: ["You're really strong. All right, from today we're partners!", "I couldn't ask for a better partner. Let's do our best!"],
+    gift: ["That's kind of you, but keep it.", "Thanks, but you need it more than I do."],
+    challenge: ["A duel? I was hoping you'd ask!", "All right, {player}. Show me what your Deck can do!", "You're on! I won't hold back."],
+    accept: ["It's a deal. Let's go!", "Good. No backing out now!"],
+    refuse: ["Another time, then.", "All right. Come back when you're ready."],
+    beaten: ["I lost... You played that really well.", "So close! Next time I'll win for sure.", "Wow. I have to go over my Deck again."],
+    won: ["I won! That was a great duel.", "Yes! My Deck didn't let me down.", "Don't worry about it. Let's duel again soon!"],
+    draw: ["A draw? I didn't see that coming!", "Nobody won... We have to settle this one day."],
+  };
+  const READY_RANK = {
+    red: { talk: ["People look down on Slifer Red, but a duel is decided by the cards.", "The food in our dorm isn't much, but the company is great!"] },
+    yellow: { talk: ["In Ra Yellow we study a lot. It pays off in the end.", "I keep notes on every duel I lose."] },
+    blue: { talk: ["Obelisk Blue expects results. I don't mind the pressure.", "Rank isn't everything. But it's something."], challenge: ["You want to duel an Obelisk Blue? You've got nerve."] },
+    teacher: { talk: ["Remember to look over your notes before the next test.", "A good duelist never stops learning."], challenge: ["Very well. Think of it as a lesson."], beaten: ["Excellent! You've learned your lessons well."], won: ["Go over your mistakes, and then try again."] },
+  };
+  const READY_HOUR = [["05:45", ["Good morning, {player}. You're up early!", "I'm still half asleep..."]], ["09:00", ["Class is about to start. Are you ready?", "I hope there's no test today."]], ["12:00", ["I'm so hungry. Is it lunch time yet?", "Have you eaten? The sandwiches are gone in no time."]],
+    ["14:00", ["Afternoons are perfect for a duel.", "What a nice day. Want to walk for a while?"]], ["18:00", ["What a long day. How was yours?", "I like it here in the evening. It's quiet."]], ["21:00", ["It's late. Shouldn't you be in your dorm?", "One last look at my Deck, and then to bed."]]];
+  /* Into what is empty only. Returns how many moments and hours got some. */
+  function fillReady() {
+    const name = $("w-name").value.trim() || "me", rank = $("w-rank").value, put = (list) => list.map((t) => t.replace("{name}", name));
+    let n = 0;
+    SAYS.forEach(([k]) => { if (!(says[k] || []).length) { says[k] = put([...((READY_RANK[rank] || {})[k] || []), ...READY[k]]); n += 1; } });
+    rows.filter((r) => r.room && !(r.say || []).length).forEach((r) => { r.say = put(READY_HOUR.filter(([from]) => from <= r.from).pop()[1]); n += 1; });
+    return n;
+  }
   const phrases = (text) => text.split("\n").map((t) => t.trim()).filter(Boolean), LONG = 200;
   function area(words, list, onchange) {
     const box = make("textarea", { rows: 2, value: (list || []).join("\n"), ariaLabel: words, placeholder: "One phrase in each line", oninput: () => { onchange(phrases(box.value)); changed(); } });
@@ -144,6 +174,11 @@ const TFPersonEditor = (() => {
       draw();
     };
     videos = TFClip.panel($("w-scenes"), changed);
+    $("w-ready").onclick = () => {
+      const n = fillReady();
+      if (n) { changed(); drawSays(); draw(); }
+      $("w-ready-said").textContent = n ? "Done. Change them as you like: they are his now." : "Nothing is empty.";
+    };
     addEventListener("storage", (e) => { if (e.key === PLACES && !$("person").hidden) { draw(); } });       // a place saved in the game's tab meanwhile
     $("w-cancel").onclick = () => { if (!dirty || $("w-cancel").dataset.sure) { close(); } else { $("w-error").textContent = "Your changes are not saved. Press Close again to drop them."; $("w-cancel").dataset.sure = "1"; } };
     $("w-delete").onclick = async () => {
@@ -166,6 +201,7 @@ const TFPersonEditor = (() => {
     rows = (p.place || []).map((r) => ({ ...r }));
     says = Object.fromEntries(SAYS.map(([k]) => [k, p[k] || []]));
     drawSays();
+    $("w-ready-said").textContent = "";
     face = start.face;
     videos.open(start.scenes || {});
     videos.show(SCENES);

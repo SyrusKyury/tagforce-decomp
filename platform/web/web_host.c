@@ -288,6 +288,8 @@ EMSCRIPTEN_KEEPALIVE unsigned int web_duel_log_size(void) { return host_duel_log
 EMSCRIPTEN_KEEPALIVE unsigned int web_duel_log_state(void) { return host_duel_log_state(); }
 extern volatile int host_computer_tries;       /* include/host_observer.h */
 EMSCRIPTEN_KEEPALIVE void web_set_computer_tries(int on) { host_computer_tries = on != 0; }
+extern volatile int host_voices;               /* include/host_observer.h */
+EMSCRIPTEN_KEEPALIVE void web_set_voices(int on) { host_voices = on != 0; }
 extern volatile int host_here[7];              /* include/host_characters.h */
 EMSCRIPTEN_KEEPALIVE const volatile int *web_here(void) { return host_here; }
 EMSCRIPTEN_KEEPALIVE void web_set_speed(int speed) { host_set_speed(speed); }
