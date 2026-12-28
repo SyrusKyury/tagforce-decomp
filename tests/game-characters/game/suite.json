@@ -1,0 +1,26 @@
+{
+  "game": true,
+  "flags": ["-Itests/game-cards/shim"],
+  "sources": ["platform/pc/characters.c", "platform/pc/recipes.c", "src/BOOT/card_db.c", "src/BOOT/deck.c", "src/BOOT/cfg.c", "src/BOOT/save.c", "src/BOOT/inv.c", "src/BOOT/wstr.c", "src/libstory/s_chr.c", "src/libstory/s_cal.c", "src/libstory/s_idmap.c", "src/libstory/s_msg.c", "src/libtitle/t_chr.c"],
+  "tests": ["test_characters.c"],
+  "quiet": ["heap_create", "sceKernelAllocateFpl", "sceKernelCreateFpl", "sysflag_test", "qsort", "wtext_strip_tags", "sysflag_get2", "sysflag_set", "sysflag_set2", "dl_ambient_color", "dl_set_tex_filter", "stt_set_*", "sev_set_table", "st_pickup_set_table", "st_mail_set_*", "st_lesson_set_*", "st_morning_set_*"],
+  "mutants": [
+    {"name": "the rank of the lender", "file": "src/BOOT/wstr.c", "replace": "*kind_out = rank;", "with": ";"},
+    {"name": "his own face of the game", "file": "src/BOOT/wstr.c", "replace": "    int rank = host_character_rank(ch);\n\n    ch = host_character_base(ch);", "with": "    int rank = host_character_rank(ch);\n"},
+    {"name": "no name", "file": "src/BOOT/deck.c", "replace": "    if (host_character(j))\n", "with": "    if (0)\n"},
+    {"name": "where the lender is", "file": "src/libstory/s_chr.c", "replace": "        look = place.room;", "with": "        ;"},
+    {"name": "at the cell of the lender", "file": "src/libstory/s_chr.c", "replace": "        s->x0c = place.x;", "with": "        ;"},
+    {"name": "silent when the lender is nowhere", "file": "src/libstory/s_chr.c", "replace": "        k = host_sche_about(t, k);", "with": "        k = k < 0 ? 0 : k;"},
+    {"name": "Sunday as any day", "file": "platform/pc/characters.c", "replace": "(when->sunday ? 2 : 1)", "with": "1"},
+    {"name": "the first line of the day", "file": "platform/pc/characters.c", "replace": "            at = p;", "with": "            at = at ? at : p;"},
+    {"name": "the words of the free number", "file": "src/libstory/s_msg.c", "replace": "host_character_base(st_id_to_item(i))", "with": "st_id_to_item(i)"},
+    {"name": "the words speak of the lender", "file": "src/libstory/s_idmap.c", "replace": "? item - 1 : id;", "with": "? id : id;"},
+    {"name": "also when nobody speaks", "file": "src/libstory/s_idmap.c", "replace": " || story_vm.script == 0", "with": ""},
+    {"name": "no portrait", "file": "src/libtitle/t_chr.c", "replace": "    HOST_PORTRAIT(list, kind, x, y, scale);", "with": "    ;"},
+    {"name": "no deck on other days", "file": "platform/pc/recipes.c", "replace": "i >= 0 && host_character(type); i--)", "with": "0; i--)"},
+    {"name": "not in Free Duel", "file": "platform/pc/recipes.c", "replace": "                deck_slot_set_level(id, 2);", "with": "                ;"},
+    {"name": "one day too long", "file": "platform/pc/characters.c", "replace": "date > r[78] * 100 + r[79])\n        return 1;", "with": "date > r[78] * 100 + r[79] + 1)\n        return 1;"},
+    {"name": "in every part", "file": "platform/pc/characters.c", "replace": "!(r[6] >> (when->part - 1) & 1)", "with": "0"},
+    {"name": "a number of the game", "file": "platform/pc/characters.c", "replace": "    if (!free_number(r[0]))", "with": "    if (0)"}
+  ]
+}

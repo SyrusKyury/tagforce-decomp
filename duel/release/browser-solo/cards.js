@@ -4,7 +4,10 @@
  * complete a deck are in sample_cards.js (TF_SAMPLE, base64), written by build_demo.py. All text of a card goes in as text, never as markup. */
 "use strict";
 (function () {
-  const MINE = "My cards";                           // the patch of the cards made here
+  /* The patch of what is made here. Its name is that of the .zip, and the author can change it. */
+  const NAMED = "tf.card-patch";
+  let MINE = "My cards";
+  try { MINE = localStorage.getItem(NAMED) || MINE; } catch (e) { /* the usual one */ }
   const DECK = 20;                                   // LOCAL_DECK_SIZE of duel/bridge/local
   const $ = (id) => document.getElementById(id);
   const make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -76,7 +79,7 @@
   async function add(name, reading) {
     try {
       const opened = TFPatch.open(await reading);
-      if (!opened.catalog.cards.length && !opened.packs.length && !opened.decks.length) {
+      if (!opened.catalog.cards.length && !opened.packs.length && !opened.decks.length && !opened.characters.length) {
         say(name + " was not added. " + opened.refused.map((r) => r.join(": ")).join("; "), true);
         return;
       }
@@ -87,7 +90,7 @@
     } catch (e) { say(name + " was not added: " + (e.message || e), true); }
   }
 
-  const contents = (opened) => [...(opened.catalog.cards.length || !(opened.packs.length + opened.decks.length) ? [plural(opened.catalog.cards.length, "card")] : []), ...(opened.packs.length ? [plural(opened.packs.length, "booster pack")] : []), ...(opened.decks.length ? [plural(opened.decks.length, "deck") + (opened.decks.length === 1 ? " of a character" : " of characters")] : [])].join(", ");
+  const contents = (opened) => [...(opened.catalog.cards.length || !(opened.packs.length + opened.decks.length + opened.characters.length) ? [plural(opened.catalog.cards.length, "card")] : []), ...(opened.packs.length ? [plural(opened.packs.length, "booster pack")] : []), ...(opened.decks.length ? [plural(opened.decks.length, "deck") + (opened.decks.length === 1 ? " of a character" : " of characters")] : []), ...(opened.characters.length ? [plural(opened.characters.length, "character")] : [])].join(", ");
 
   /* Puts what TFPatch.open returned in the place of the patch with this name, or in a new one, after checking that everything still goes together. */
   async function storeFiles(name, opened) {
@@ -135,7 +138,7 @@
 
   /* A patch that is one card, or one booster pack, without a folder: gives it one, so that others can join it. */
   function ownFolder(files) {
-    const f = files.find((x) => x.path === "card.toml" || x.path === "pack.toml" || x.path === "deck.toml");
+    const f = files.find((x) => x.path === "card.toml" || x.path === "pack.toml" || x.path === "deck.toml" || x.path === "character.toml");
     return TFWriter.slug((f && parse(f).name) || "card");
   }
   const inFolder = (files) => (files.some((f) => f.path === "card.toml" || f.path === "pack.toml" || f.path === "deck.toml") ? files.map((f) => ({ path: ownFolder(files) + "/" + f.path, bytes: f.bytes })) : files);
@@ -235,7 +238,7 @@
     return all.filter(([c]) => !c.token && !GC.refusal(c, names)).map(([c, art]) => ({ id: c.id, name: c.name, extra: Boolean(c.head[5] & 2), card: c, art }));
   }
   /* like: a new deck begins with these cards */
-  function editDeck(deck, patch, like) {
+  function editDeck(deck, patch, like, who) {
     const taken = new Set(patches.flatMap((p) => p.opened.decks.map((x) => x.id)));
     async function write(now, gone) {
       const name = patch ? patch.name : MINE;
@@ -253,8 +256,8 @@
       return storeFiles(name, TFPatch.open(files));
     }
     document.querySelector("main").classList.add("decking");
-    TFDeckEditor.open({ deck: deck || (like ? { ...like, id: undefined, character: 0, character_name: undefined, name: ("Copy of " + like.name).slice(0, 31) } : null), isNew: !deck, dirty: Boolean(like) }, {
-      own: forDecks,
+    TFDeckEditor.open({ deck: deck || (like ? { ...like, id: undefined, character: 0, character_name: undefined, name: ("Copy of " + like.name).slice(0, 31) } : who ? { name: who.name + "'s deck", character: who.id, unlocked: true } : null), isNew: !deck, dirty: Boolean(like) }, {
+      own: forDecks, people: myPeople().map(([x]) => [x.id, x.name]),
       save: async (now) => {
         if (!deck) { const base = now.id; for (let n = 2; taken.has(now.id); n++) { now.id = base + "-" + n; } }
         const kept = await write(now, false);
@@ -264,14 +267,58 @@
       close: () => { document.querySelector("main").classList.remove("decking"); refresh(); $("decks-section").scrollIntoView({ block: "nearest" }); },
     });
   }
+  const nameOf = (deck) => (myPeople().find(([x]) => x.id === deck.character) || [{ name: deck.character_name || "Character " + deck.character }])[0].name;
+
+  // ---- characters of the author
+  const myPeople = () => [...new Map(patches.filter((p) => p.on).flatMap((p) => p.opened.characters.map((x) => [x.id, [x, p]]))).values()];
+  function editPerson(person, patch) {
+    const name = patch ? patch.name : MINE, taken = new Set(patches.flatMap((p) => p.opened.characters.map((x) => x.id)));
+    const now = () => inFolder((patches.find((p) => p.name === name) || { files: [] }).files);
+    const folderIn = (files) => { const f = files.find((x) => { if (!/(^|\/)character\.toml$/.test(x.path)) { return false; } try { return parse(x).id === person.id; } catch (e) { return false; } }); return f.path.slice(0, -"/character.toml".length); };
+    document.querySelector("main").classList.add("peopling");
+    TFPersonEditor.open({ person, face: person ? patch.opened.faces[person.id] || null : null, isNew: !person }, {
+      save: async (made, face) => {
+        let files = now(), folder;
+        if (person) { folder = folderIn(files); files = files.filter((f) => !under(folder, f)); }
+        else {
+          const id = made.id, base = "characters/" + TFWriter.slug(made.name);
+          for (let n = 2; taken.has(made.id); n++) { made.id = id + "-" + n; }
+          folder = base;
+          for (let n = 2; files.some((f) => under(folder, f)); n++) { folder = base + "-" + n; }
+        }
+        files.push({ path: folder + "/character.toml", bytes: new TextEncoder().encode(TFPersonEditor.toToml(made)) });
+        if (face) { files.push({ path: `${folder}/portrait.${face.type === "image/png" ? "png" : "jpg"}`, bytes: face.bytes }); }
+        const kept = await storeFiles(name, TFPatch.open(files));
+        say(made.name + " saved." + (kept ? "" : " This browser did not store it: download the patch before you close the page."), !kept);
+      },
+      remove: async () => {
+        const files = now(), folder = folderIn(files), left = files.filter((f) => !under(folder, f));
+        if (left.length) { await storeFiles(name, TFPatch.open(left)); } else { await dropPatch(name); }
+        say(person.name + " deleted. His decks are still there.");
+      },
+      close: () => { document.querySelector("main").classList.remove("peopling"); refresh(); $("people-section").scrollIntoView({ block: "nearest" }); },
+    });
+  }
+  function drawPeople() {
+    const people = myPeople(), decks = myDecks().map(([x]) => x);
+    $("people-section").hidden = !people.length;
+    $("people").replaceChildren(...people.map(([x, p]) => {
+      const own = decks.filter((d) => d.character === x.id), times = (x.place || []).filter((t) => t.room).length;
+      const deck = make("button", { type: "button", className: "ghost", textContent: "New deck", ariaLabel: "New deck of " + x.name, onclick: () => editDeck(null, null, null, x) });
+      const button = make("button", { type: "button", className: "ghost", textContent: "Edit", ariaLabel: "Edit " + x.name, onclick: () => editPerson(x, p) });
+      const why = own.length ? times ? "" : "On no place of the map: only in Free Duel." : "Needs a deck: until then he plays that of the student he is like, and is not in Free Duel.";
+      return make("li", {}, make("span", {}, x.name, make("span", { className: "muted", textContent: `Page ${x.page}, ${TFPersonEditor.RANKS[x.rank]}, ${plural(own.length, "deck")}, ${plural(times, "place")}` })),
+        make("span", { className: "badge " + (own.length ? "good" : "bad"), textContent: own.length ? "Ready" : "No deck" }), make("span", { className: "actions" }, deck, button), ...(why ? [make("p", { className: "problem muted", textContent: why })] : []));
+    }));
+  }
   function drawDecks() {
-    const decks = myDecks(), own = new Map(forDecks().map((c) => [c.id, c]));
+    const decks = myDecks(), own = new Map(forDecks().map((c) => [c.id, c])), people = new Set(myPeople().map(([x]) => x.id));
     $("decks-section").hidden = !decks.length;
     $("decks").replaceChildren(...decks.map(([x, p]) => {
-      const why = TFDeckEditor.problem(x, (id) => own.get(id).extra, (id) => own.has(id)), button = make("button", { type: "button", className: "ghost", textContent: "Edit", onclick: () => editDeck(x, p) }), copy = make("button", { type: "button", className: "ghost", textContent: "Copy", title: "The same cards for another character", onclick: () => editDeck(null, null, x) });
+      const why = typeof x.character === "string" && !people.has(x.character) ? "Its character is not in a patch that is on." : TFDeckEditor.problem(x, (id) => own.get(id).extra, (id) => own.has(id)), button = make("button", { type: "button", className: "ghost", textContent: "Edit", onclick: () => editDeck(x, p) }), copy = make("button", { type: "button", className: "ghost", textContent: "Copy", title: "The same cards for another character", onclick: () => editDeck(null, null, x) });
       button.setAttribute("aria-label", "Edit " + x.name); copy.setAttribute("aria-label", "Copy " + x.name);
       const day = (s) => Number(s.slice(3)) + " " + ["May", "June", "July", "August", "September", "October", "November", "December"][Number(s.slice(0, 2)) - 5];
-      return make("li", {}, make("span", {}, x.name, make("span", { className: "muted", textContent: `${x.character_name || "Character " + x.character}, part ${x.parts.join(", ")}, ${day(x.from)} to ${day(x.to)}` })),
+      return make("li", {}, make("span", {}, x.name, make("span", { className: "muted", textContent: `${nameOf(x)}, part ${x.parts.join(", ")}, ${day(x.from)} to ${day(x.to)}` })),
         make("span", { className: "badge " + (why ? "bad" : "good"), textContent: why ? "Not played" : "Ready" }), make("span", { className: "actions" }, copy, button), ...(why ? [make("p", { className: "problem muted", textContent: why })] : []));
     }));
   }
@@ -348,6 +395,27 @@
         ["effect", "fusion", "ritual"].reduce((bits, a, i) => bits | ((c.abilities || []).includes(a) ? 1 << i : 0), 0), 0], scripts: files.filter((f) => /\.lua$/.test(f.path)) };
   }
 
+  /* Another name for a patch, and so for its .zip. What is made from now on still goes into the same one. Why not, or null. */
+  async function rename(p, to) {
+    const name = to.trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").replace(/\.zip$/i, "").slice(0, 60), from = p.name;
+    if (!name || name === from) { return name ? null : "Give it a name."; }
+    if (patches.some((x) => x !== p && x.name === name)) { return "There is a patch with this name."; }
+    p.name = name;
+    try { await store.put(p); await store.remove(from); } catch (e) { p.name = from; return "This browser did not store it."; }
+    if (from === MINE) { MINE = name; try { localStorage.setItem(NAMED, name); } catch (e) { /* until the page is closed */ } }
+    say(`${from} is called ${name} now: ${name}.zip. In the game, remove ${from} before you install it.`);
+    refresh();
+    return null;
+  }
+  function askName(p, li) {
+    const box = make("input", { type: "text", value: p.name, maxLength: 60, ariaLabel: "Name of the patch and of its .zip" }), why = make("span", { className: "bad" });
+    const form = make("form", { className: "rename", onsubmit: async (e) => { e.preventDefault(); why.textContent = await rename(p, box.value) || ""; if (!why.textContent) { refresh(); } } },
+      box, make("span", { className: "muted", textContent: ".zip" }), make("button", { type: "submit", className: "main", textContent: "Save name" }), make("button", { type: "button", className: "ghost", textContent: "Cancel", onclick: refresh }), why);
+    li.replaceChildren(form);
+    box.focus();
+    box.select();
+  }
+
   function download(p) {
     const url = URL.createObjectURL(new Blob([TFPatch.zip(p.files)], { type: "application/zip" }));
     const a = make("a", { href: url, download: p.name.replace(/[\\/:*?"<>|]/g, "_") + ".zip" });
@@ -378,9 +446,11 @@
     remove.setAttribute("aria-label", "Remove " + p.name);
     const save = make("button", { type: "button", className: "ghost", textContent: "Download", onclick: () => download(p) });
     save.setAttribute("aria-label", "Download " + p.name);
+    const called = make("button", { type: "button", className: "ghost", textContent: "Rename", onclick: () => askName(p, li) });
+    called.setAttribute("aria-label", "Rename " + p.name);
     const li = make("li", {}, make("label", {}, box, make("span", {}, p.name,
       make("span", { className: "muted", textContent: contents(p.opened) + ", " + (pictures ? plural(pictures, "picture") : "no pictures") }))),
-      make("div", { className: "actions" }, ...(p.files.some((f) => /(^|\/)(card|pack|deck)\.toml$/.test(f.path)) ? [save] : []), remove));
+      make("div", { className: "actions" }, called, ...(p.files.some((f) => /(^|\/)(card|pack|deck|character)\.toml$/.test(f.path)) ? [save] : []), remove));
     if (p.opened.refused.length) {
       li.append(make("ul", { className: "notes" }, ...p.opened.refused.map((r) => make("li", { textContent: r.join(": ") }))));
     }
@@ -426,6 +496,7 @@
     $("patches-section").hidden = !patches.length;
     $("order-note").hidden = patches.length < 2;
     drawPacks();
+    drawPeople();
     drawDecks();
     const cards = mine();
     $("cards-section").hidden = $("try-section").hidden = !cards.length;
@@ -583,7 +654,7 @@
   }
 
   // ---- start
-  const editing = () => !$("editor").hidden || !$("pack").hidden;
+  const editing = () => !$("editor").hidden || !$("pack").hidden || !$("deck").hidden || !$("person").hidden;
   $("file").onchange = async (e) => { const list = [...e.target.files]; e.target.value = ""; await addFiles(list); };
   $("folder").onchange = async (e) => {
     const list = [...e.target.files];
@@ -605,6 +676,7 @@
   $("new").onclick = () => edit(null, null);
   $("new-pack").onclick = () => editPack(null, null);
   $("new-deck").onclick = () => editDeck(null, null);
+  $("new-person").onclick = () => editPerson(null, null);
 
   (async () => {
     $("file").disabled = $("folder").disabled = true;
@@ -616,7 +688,7 @@
     for (const p of (await store.all()).sort((a, b) => a.order - b.order)) {
       try { patches.push({ ...p, opened: TFPatch.open(p.files) }); } catch (e) { lost.push(p.name + ": " + e.message); }
     }
-    $("file").disabled = $("folder").disabled = $("new").disabled = $("new-pack").disabled = $("new-deck").disabled = false;
+    $("file").disabled = $("folder").disabled = $("new").disabled = $("new-pack").disabled = $("new-deck").disabled = $("new-person").disabled = false;
     say(lost.length ? "A stored patch cannot be read. " + lost.join("; ") : store.db ? "" : "This browser does not store data here: patches stay until you close the page.", lost.length > 0);
     refresh();
     document.body.dataset.ready = "1";

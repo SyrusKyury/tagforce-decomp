@@ -3,6 +3,20 @@
 /* Remaps of the ids used by the story scripts to the indexes of the BOOT tables (characters, records,
    item and deck slots), one dense switch each; and the init/term of a 2-byte flag. */
 #include "libstory.h"
+#ifndef __MWERKS__
+#include "host_characters.h"
+
+/* The words of a character of the player are those of another one, whose number they say: while they run, that number means him. */
+static int host_speaker(int id)
+{
+    int item;
+
+    if (story_vm_slot == 0 || story_vm.script == 0)
+        return id;
+    item = *story_vm_slot + 2;         /* st_id_to_item; a script counts from 1 and a character of the save from 2 */
+    return host_character(item) && id + 1 == host_character_base(item) ? item - 1 : id;
+}
+#endif
 
 int st_room_variant(void);
 
@@ -20,6 +34,9 @@ void st_term_810d38(void)
 
 int st_id_to_chr(int id)
 {
+#ifndef __MWERKS__
+    id = host_speaker(id);
+#endif
     switch (id) {
     case 1: return 0;
     case 2: return 1;
@@ -177,6 +194,9 @@ int st_id_to_chr(int id)
 
 int st_id_to_rec(int id)
 {
+#ifndef __MWERKS__
+    id = host_speaker(id);
+#endif
     switch (id) {
     case 1: return 2;
     case 2: return 3;

@@ -13,7 +13,7 @@ A deck can travel in the .zip of the card editor, with the cards and booster pac
 ```toml
 id = "custom.storm"
 name = "Storm"              # 1 to 31 characters
-character = 9               # 2 to 151
+character = 9               # 2 to 151, or the id of a character of a patch (docs/characters.md)
 character_name = "Bruno"    # only for people
 parts = [1, 2]
 from = "05-02"              # month and day of the story, "05-01" to "12-31"

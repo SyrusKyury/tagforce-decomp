@@ -4,6 +4,20 @@
    the tables of the field, items, cards, mails, lessons and mornings) and its per-language pack
    (st0N_t01_<lang>.ehp, the messages); the per-character and per-event message files loaded on demand. */
 #include "libstory.h"
+#ifndef __MWERKS__
+#include "host_characters.h"
+int st_id_to_item(int id);
+int st_id_to_deck(int id);
+
+/* A character of the player has the tables and the words of the one he borrows from; where he is, his deck and his name are his own (s_chr.c). */
+static int host_script(int i)
+{
+    return st_id_to_deck(host_character_base(st_id_to_item(i)));
+}
+#define HOST_SCRIPT(i) host_script(i)
+#else
+#define HOST_SCRIPT(i) i
+#endif
 
 typedef struct StMsg {                 /* 0x08AC935C */
     void *ehp;                         /* +0x00 brain.ehp */
@@ -107,15 +121,15 @@ int st_msg_load_all(void)
     if (m->ehp_lang == 0)
         return 0;
     for (i = 0; i < 150; i++) {
-        st_scr_set_step(i, st_ehp_find_num(m->ehp, "Scr", i, 0, "Step", ".bin"));
-        st_scr_set_deck(i, st_ehp_find_num(m->ehp, "Scr", i, 0, "Deck", ".bin"));
-        st_scr_set_dh(i, st_ehp_find_num(m->ehp, "Scr", i, 0, "DH", ".bin"));
-        st_scr_set_dn(i, st_ehp_find_num(m->ehp, "Scr", i, 0, "DN", ".bin"));
-        st_scr_set_sche(i, st_ehp_find_num(m->ehp, "Scr", i, 0, "Sche", ".bin"));
-        gp = st_ehp_find_num(m->ehp, "Scr", i, "G", "P", ".bin");
-        gs = st_ehp_find_num(m->ehp, "Scr", i, "G", "S", ".bin");
-        gc = st_ehp_find_num(m->ehp, "Scr", i, "G", "C", ".bin");
-        st_scr_set_g(i, gp, gs, gc, st_ehp_find_num(m->ehp, "Scr", i, "G", "G", ".bin"));
+        st_scr_set_step(i, st_ehp_find_num(m->ehp, "Scr", HOST_SCRIPT(i), 0, "Step", ".bin"));
+        st_scr_set_deck(i, st_ehp_find_num(m->ehp, "Scr", HOST_SCRIPT(i), 0, "Deck", ".bin"));
+        st_scr_set_dh(i, st_ehp_find_num(m->ehp, "Scr", HOST_SCRIPT(i), 0, "DH", ".bin"));
+        st_scr_set_dn(i, st_ehp_find_num(m->ehp, "Scr", HOST_SCRIPT(i), 0, "DN", ".bin"));
+        st_scr_set_sche(i, st_ehp_find_num(m->ehp, "Scr", HOST_SCRIPT(i), 0, "Sche", ".bin"));
+        gp = st_ehp_find_num(m->ehp, "Scr", HOST_SCRIPT(i), "G", "P", ".bin");
+        gs = st_ehp_find_num(m->ehp, "Scr", HOST_SCRIPT(i), "G", "S", ".bin");
+        gc = st_ehp_find_num(m->ehp, "Scr", HOST_SCRIPT(i), "G", "C", ".bin");
+        st_scr_set_g(i, gp, gs, gc, st_ehp_find_num(m->ehp, "Scr", HOST_SCRIPT(i), "G", "G", ".bin"));
     }
     stt_set_c(st_ehp_find_lang("SysMsgL"), st_ehp_find_lang("SysMsgI"));
     stt_set_a(ehp_find(m->ehp, "ImpChrMsgScrTag.bin", 0), st_ehp_find_lang("ImpChrMsgL"),
@@ -143,11 +157,11 @@ void st_msg_load_chr(int i)
     char name[32];
 
     if (st_msg.ehp != 0 && m->ehp_lang != 0) {
-        st_make_name(name, "Scr", i, "ES", "M", ".bin.gz");
+        st_make_name(name, "Scr", HOST_SCRIPT(i), "ES", "M", ".bin.gz");
         st_scr_set_es(i, st_ehp_load(m->ehp, name, 1));
-        st_make_name(name, "Scr", i, "EI", st_lang_suffix[m->lang], ".bin.gz");
+        st_make_name(name, "Scr", HOST_SCRIPT(i), "EI", st_lang_suffix[m->lang], ".bin.gz");
         st_scr_set_ei(i, st_ehp_load(m->ehp_lang, name, 1));
-        st_make_name(name, "Scr", i, "EL", st_lang_suffix[m->lang], ".bin.gz");
+        st_make_name(name, "Scr", HOST_SCRIPT(i), "EL", st_lang_suffix[m->lang], ".bin.gz");
         st_scr_set_el(i, st_ehp_load(m->ehp_lang, name, 1));
     }
 }

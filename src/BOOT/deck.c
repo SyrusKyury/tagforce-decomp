@@ -7,6 +7,9 @@
 #include "libc.h"
 #include "ehsys.h"
 #include "game.h"
+#ifndef __MWERKS__
+#include "host_characters.h" /* the player's own characters, platform/pc/characters.c */
+#endif
 
 unsigned short *table_get_entry(void *table, int i);
 void *ehp_find(void *pack, const char *name, int flags);
@@ -58,6 +61,10 @@ unsigned short *chara_get_name(int i, int j)
 {
     char name[32];
 
+#ifndef __MWERKS__
+    if (host_character(j))
+        return host_character_name(j);
+#endif
     switch (cfg_get_language()) {
     case 0:
         strcpy(name, "chr_name_j.bin");
@@ -85,6 +92,10 @@ unsigned short *chara_get_name(int i, int j)
 
 int value_to_tier(int v)
 {
+#ifndef __MWERKS__
+    if (host_character(v))
+        return host_character_page(v);
+#endif
     if (v >= 2) {
         if (v < 9)
             return 1;

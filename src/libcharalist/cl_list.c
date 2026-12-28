@@ -5,6 +5,10 @@
    portrait of the duelists without a bust-up. */
 #include "libcharalist.h"
 #ifndef __MWERKS__
+#include "host_characters.h"
+#include "host_recipes.h"
+#endif
+#ifndef __MWERKS__
 #include "host_pointer.h"
 #define CL_PARTS HOST_ZONE('c', 'l', 's')
 /* a row and a tab have their number added; the costume arrows are drawn inside a row; the last four are on the detail page */
@@ -176,6 +180,9 @@ void cl_list_build(void)
     int ok;
     int id;
 
+#ifndef __MWERKS__
+    host_recipes_unlock();             /* also knows the characters that are there from the start */
+#endif
     for (i = 0; i < 3; i++) {
         buf[i] = heap_alloc(cl.heap, 0x260);
         n[i] = 0;
@@ -1000,6 +1007,9 @@ unsigned int *cl_draw_portrait(unsigned int *list, unsigned short id, int x, int
     int c;
     int sw;
 
+#ifndef __MWERKS__
+    HOST_PORTRAIT(list, id, x, y, scale);
+#endif
     if (head == 0 || body == 0) {
         return list;
     }

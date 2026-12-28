@@ -7,6 +7,7 @@
 #include "card_db.h"
 #ifndef __MWERKS__
 #include "host_recipes.h" /* the recipes of the player, platform/pc/recipes.c */
+#include "host_characters.h" /* his characters, platform/pc/characters.c */
 #endif
 
 /* the original indexes both tables by byte offset, which fixes the order of the loads */
@@ -995,6 +996,22 @@ static inline int st_chr_sche_slot(unsigned short *t)
     }
 }
 
+#ifndef __MWERKS__
+/* A character of the player talks as the one he borrows from does while that one is about: when he is nowhere at this hour (the row has no room), as in another
+   row of the same day. */
+static int host_sche_about(unsigned short *t, int k)
+{
+    int n;
+
+    if (k >= 0 && t[k * 25 + 2] != 0)
+        return k;
+    for (n = 0; t[n * 25] == t[0] && t[n * 25 + 1] != 0; n++)
+        if (t[n * 25 + 2] != 0)
+            return n;
+    return k < 0 ? 0 : k;
+}
+#endif
+
 /* daily update of a character: look id (mode 0 picks it again), look entry, place, deck */
 void st_chr_update(int i, int mode)
 {
@@ -1004,6 +1021,11 @@ void st_chr_update(int i, int mode)
     int day;
     int k;
     unsigned short look;
+#ifndef __MWERKS__
+    HostPlace place;
+    HostWhen when;
+    int own;
+#endif
 
     switch (mode) {
     case 0:
@@ -1012,6 +1034,14 @@ void st_chr_update(int i, int mode)
     case 1:
         break;
     }
+#ifndef __MWERKS__
+    when.part = story_mode_get();
+    when.month = scal_get_month();
+    when.day = scal_get_day();
+    when.slot = sdate_get_0c();
+    when.sunday = sdate_weekday_flag(0);
+    own = host_character_place(st_id_to_item(i), &when, &place);
+#endif
     t = c->sche;
     for (;;) {
         if (*t == s->look_id)
@@ -1019,7 +1049,15 @@ void st_chr_update(int i, int mode)
         t += 25;
     }
     k = st_chr_sche_slot(t);
+#ifndef __MWERKS__
+    if (own)
+        k = host_sche_about(t, k);
+#endif
     look = t[k * 25 + 2];
+#ifndef __MWERKS__
+    if (own)
+        look = place.room;
+#endif
     day = sdate_weekday();
     if (s->look != look)
         s->state |= 4;
@@ -1033,6 +1071,14 @@ void st_chr_update(int i, int mode)
     s->attr = chr_attr_remap(t[k * 25 + 5]);
     s->x16 = t[k * 25 + 6];
     s->x17 = t[k * 25 + 7];
+#ifndef __MWERKS__
+    if (own) {
+        s->x0c = place.x;
+        s->x10 = place.z;
+        s->attr = place.dir;
+        s->x16 = place.walk;
+    }
+#endif
     s->pick_a[0] = t[k * 25 + 8];
     s->pick_a[1] = t[k * 25 + 10];
     s->pick_a[2] = t[k * 25 + 12];

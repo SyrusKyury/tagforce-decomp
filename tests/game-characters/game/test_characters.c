@@ -1,0 +1,185 @@
+/* Characters of the player in the game's own code. made.h is the file as the page makes it (../make.js): 47 "Kai", like 50, Obelisk Blue, with a picture;
+   Monday to Saturday from 8:00 (slot 10) in room 9, every day from 12:00 (26) in room 5, from 18:00 (50) nowhere; from 1 June to 10 September, parts 1 and 2. 135 "Teo", like the teacher 41, not known from the start. */
+#include "check.h"
+#include "game.h"
+#include "card_db.h"
+#include "libstory.h"
+#include "host_recipes.h"
+#include "host_characters.h"
+#include "made.h"
+
+int charmap_lookup(int ch, int *kind_out);
+int charmap_lookup3(int ch);
+unsigned short *chara_get_name(int i, int j);
+int value_to_tier(int v);
+DeckSlot *deck_slot_get(int i);
+int st_chr_deck_find(int i);
+void st_chr_update(int i, int mode);
+int st_msg_load_all(void);
+int st_id_to_chr(int id);
+int st_id_to_rec(int id);
+void scal_bind(ScalDate *date, int *state, unsigned int *flags);
+int st_msg_open(int route);
+void *tpt_draw_chr(void *list, unsigned short kind, int x, int y, int scale, void *face, void *body);
+
+/* ---- the two files: that of the characters, and one recipe for 47 in June of the first part (0x163) and one for 135 (0x164) */
+static unsigned char file[sizeof made], recipes[12 + 2 * 330], *now;
+static int size, at;
+char *getenv(const char *name) { return name[9] == 'C' ? "c" : name[9] == 'R' ? "r" : 0; }
+int open(const char *path, int mode, ...) { (void)mode; at = 0; now = path[0] == 'c' ? file : recipes; size = path[0] == 'c' ? (int)sizeof made : (int)sizeof recipes; return 3; }
+int read(int fd, void *out, unsigned long n) { int i; (void)fd; for (i = 0; i < (int)n && at < size; i++) ((unsigned char *)out)[i] = now[at++]; return i; }
+int close(int fd) { return fd; }
+int memcmp(const void *a, const void *b, unsigned long n) { const unsigned char *x = a, *y = b; for (; n; n--, x++, y++) if (*x != *y) return *x - *y; return 0; }
+static void deck_of(int k, int who, int month)
+{
+    unsigned char *r = recipes + 12 + k * 330;
+    int i;
+
+    r[0] = 0x63 + k; r[1] = 1; r[2] = who; r[3] = 1; r[4] = r[6] = month; r[5] = 1; r[7] = 30; r[10] = 40; r[14] = 'D';
+    for (i = 0; i < 40; i++) { r[78 + 2 * i] = (4100 + i % 20) & 0xFF; r[79 + 2 * i] = (4100 + i % 20) >> 8; }
+}
+
+static CardProp prop[3000];
+static unsigned short int_id[3000];
+static struct CardDb db;
+extern struct CardDb *card_db_ptr;
+int host_card_number(int slot) { (void)slot; return 0; }
+int host_card_slot(int id) { (void)id; return -1; }
+int host_card_copies(int id) { (void)id; return 3; }
+int host_card_found(int id) { (void)id; return 0; }
+void *host_card_text(int id) { (void)id; return 0; }
+int host_in_family(int id, int n) { (void)id; (void)n; return 0; }
+void host_cards_install(struct CardDb *d) { (void)d; }
+
+static int part = 1;
+int story_mode_get(void) { return part; }
+int story_mode_is1(void) { return part == 1; }
+void se_play_delta(int d) { (void)d; }
+unsigned short *wcscpy(unsigned short *d, const unsigned short *s) { int i = -1; do { i++; d[i] = s[i]; } while (s[i]); return d; }
+unsigned short *table_get_entry(void *t, int i) { static unsigned short name[2] = { 'G' }; (void)t; (void)i; return name; }
+unsigned short *stext_get(int i) { static unsigned short name[2] = { '?' }; (void)i; return name; }
+int sprintf(char *out, const char *format, ...)       /* "%03d" is all that is asked for here */
+{
+    __builtin_va_list more;
+    int n, i;
+
+    __builtin_va_start(more, format);
+    n = __builtin_va_arg(more, int);
+    __builtin_va_end(more);
+    if (format[0] != '%') { for (i = 0; format[i]; i++) out[i] = format[i]; out[i] = 0; return i; }
+    out[0] = '0' + n / 100; out[1] = '0' + n / 10 % 10; out[2] = '0' + n % 10; out[3] = 0;
+    return 3;
+}
+char *strcpy(char *d, const char *s) { int i = -1; do { i++; d[i] = s[i]; } while (s[i]); return d; }
+char *strcat(char *d, const char *s) { int i = 0; while (d[i]) i++; strcpy(d + i, s); return d; }
+
+/* the pack of the story: the timetable that is asked for says whose it is */
+static int asked[152];
+static unsigned short sche[152][25 * 8], none[64], step[] = { 1, 1000, 0, 0 };
+void *ehp_find(void *pack, const char *name, int *n)
+{
+    int who = (name[3] - '0') * 100 + (name[4] - '0') * 10 + name[5] - '0';
+
+    (void)pack; (void)n;
+    if (name[0] != 'S' || name[1] != 'c')
+        return none;
+    if (name[6] == 'S' && name[7] == 'c') { asked[who]++; return sche[who]; }
+    return name[6] == 'S' ? step : none;
+}
+void *st_file_load(const char *path, int kind) { (void)path; (void)kind; return none; }
+static int drawn_u, drawn_h, drawn_y; static void *shown;
+void *gim_set_texture(void *list, void *gim) { shown = gim; return list; }
+void *gim_set_texture_sub(void *list, void *gim, int a, int b, int c, int d) { (void)a; (void)b; (void)c; (void)d; shown = gim; return list; }
+void *draw_set_offsets(void *list, int tw, int th, int w, int h) { (void)tw; (void)th; (void)w; drawn_h = h; return list; }
+void *draw_sprite(void *list, int x, int y, int z, int u, int v, int a, int b) { (void)x; (void)z; (void)v; (void)a; (void)b; drawn_u = u; drawn_y = y; return list; }
+
+static ScalDate date;
+static int state_now[4];
+static unsigned int flags_now[16];
+static StoryChrSave saved[150];
+static StoryChrFlags seen;
+enum { KAI = 45, LIKE = 48 };                         /* 47 and 50 as the story counts them */
+static StoryChrSave *at_hour(int day, int slot) { date.day = day; date.slot = slot; st_chr_update(KAI, 0); return &saved[KAI]; }
+
+void suite(void)
+{
+    static int slot;
+    StoryChrSave *s;
+    HostPlace p;
+    static const HostWhen when = { 1, 2, 3, 10, 0 };
+    int kind = 0, i, sunday, monday;
+
+    for (i = 0; i < (int)sizeof made; i++) file[i] = made[i];
+    file[12 + 2 * 592] = 50;                          /* the third one wants a number of the game */
+    recipes[0] = 'T'; recipes[1] = 'F'; recipes[2] = 'R'; recipes[3] = 'C'; recipes[4] = 1; recipes[8] = 2;
+    deck_of(0, 47, 2); deck_of(1, 135, 2);
+    for (i = 0; i < 3000; i++) { int_id[i] = i; prop[i].in_game = 1; prop[i].attribute = 1; }
+    card_db_ptr = &db; db.prop = prop; db.int_id = int_id; db.sort = int_id;
+    st_chr_save = saved; st_chr_flags = &seen; story_vm_slot = &slot;
+    scal_bind(&date, state_now, flags_now);
+
+    test_case("who he is: a name and a rank of his own, the model and the voice of the other");
+    EQUAL(charmap_lookup(47, &kind), charmap_lookup(50, 0)); EQUAL(kind, 3); EQUAL(charmap_lookup3(47), charmap_lookup3(50));
+    EQUAL(charmap_lookup(135, &kind), 1000); EQUAL(kind, 4);
+    CHECK(chara_get_name(0, 47)[0] == 'K' && chara_get_name(0, 47)[3] == 0 && chara_get_name(0, 135)[0] == 'T');
+    EQUAL(value_to_tier(47), 3);
+    test_case("the others are as they were");
+    charmap_lookup(48, &kind); EQUAL(kind, 0); charmap_lookup(50, &kind); EQUAL(kind, 1);
+    CHECK(chara_get_name(0, 50)[0] == 'G' && !host_character(50) && !host_character(48) && host_character_base(9) == 9 && !host_character_place(50, &when, &p));
+
+    test_case("his picture");
+    tpt_draw_chr(none, 47, 10, 50, 100, none, none);
+    CHECK(shown == host_character_portrait(47) && shown != 0 && drawn_h == 84 && drawn_y == 44 && drawn_u == 0);
+    tpt_draw_chr(none, 135, 10, 50, 100, none, step);
+    CHECK(shown == step && host_character_portrait(135) == 0);
+
+    test_case("the tables of the other");
+    for (i = 0; i < 152; i++) { sche[i][0] = 0; sche[i][1] = 1; sche[i][2] = 77; sche[i][8] = i; sche[i][25 + 1] = 0; }
+    /* the lender: at school until slot 30, then nowhere and without a word */
+    sche[LIKE + 1][25] = 0; sche[LIKE + 1][25 + 1] = 30; sche[LIKE + 1][25 + 2] = 0; sche[LIKE + 1][25 + 8] = 0; sche[LIKE + 1][50 + 1] = 0;
+    st_msg_open(1);
+    CHECK(st_msg_load_all());
+    EQUAL(asked[LIKE + 1], 2); EQUAL(asked[KAI + 1], 0); EQUAL(asked[KAI], 1);
+
+    test_case("where he is at each hour");
+    date.month = 2;
+    for (i = 1, sunday = monday = 0; i < 15; i++) { date.day = i; if (sdate_weekday_flag(0)) sunday = i; else monday = i; }
+    CHECK(sunday && monday);
+    s = at_hour(monday, 9); EQUAL(s->look, 0);
+    s = at_hour(monday, 10); CHECK(s->look == 9 && s->x0c == 12 && s->x10 == 7 && s->attr == 3 && s->x16 == 2);
+    s = at_hour(monday, 25); EQUAL(s->look, 9);
+    s = at_hour(monday, 26); CHECK(s->look == 5 && s->x0c == 4 && s->x10 == 30 && s->attr == 7 && s->x16 == 0);
+    s = at_hour(monday, 50); EQUAL(s->look, 0);
+    s = at_hour(sunday, 12); EQUAL(s->look, 0);
+    s = at_hour(sunday, 27); EQUAL(s->look, 5);
+    test_case("only in his days and his parts");
+    date.month = 1; date.day = 31; s = at_hour(31, 27); EQUAL(s->look, 0);
+    date.month = 2; s = at_hour(1, 27); EQUAL(s->look, 5);
+    date.month = 5; s = at_hour(10, 27); EQUAL(s->look, 5);
+    s = at_hour(11, 27); EQUAL(s->look, 0);
+    date.month = 4; part = 2; s = at_hour(20, 27); EQUAL(s->look, 5);
+    part = 3; s = at_hour(20, 27); EQUAL(s->look, 0);
+    part = 1; date.month = 2;
+    test_case("he has words also while the other is nowhere");
+    s = at_hour(monday, 40); EQUAL(s->look, 5); EQUAL(s->pick_a[0], LIKE + 1);
+    test_case("the other stays where he was");
+    date.slot = 12; st_chr_update(LIKE, 0); EQUAL(saved[LIKE].look, 77);
+    st_chr_update(KAI + 1, 0); EQUAL(saved[KAI + 1].look, 77);
+
+    test_case("his words mean him, not the other");
+    slot = KAI; story_vm.script = 0;
+    EQUAL(st_id_to_chr(LIKE + 1), LIKE);
+    story_vm.script = (void *)none;
+    EQUAL(st_id_to_chr(LIKE + 1), KAI); EQUAL(st_id_to_rec(LIKE + 1), 47); EQUAL(st_id_to_chr(1), 0); EQUAL(st_id_to_rec(1), 2);
+    slot = LIKE; EQUAL(st_id_to_chr(LIKE + 1), LIKE);
+    story_vm.script = 0;
+
+    test_case("his deck, on its days and on the others");
+    date.month = 2; date.day = 3; EQUAL(st_chr_deck_find(KAI), 0x163);
+    date.month = 5; EQUAL(st_chr_deck_find(KAI), 0x163); EQUAL(st_chr_deck_find(LIKE), 0);
+    test_case("in Free Duel from the start with a deck, but for one who is to be met first");
+    EQUAL(deck_slot_get(47)->count, 0);
+    host_recipes_unlock();
+    CHECK(deck_slot_get(47)->count == 1 && deck_slot_get(47)->cards[0] == 0x163 && deck_slot_get(47)->level == 2);
+    CHECK(deck_slot_get(135)->count == 0 && deck_slot_get(135)->level == 0);
+}
