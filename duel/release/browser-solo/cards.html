@@ -380,6 +380,7 @@
   #w-rows li { display: grid; grid-template-columns: 100px 170px minmax(140px, 1fr) auto auto; gap: 10px; align-items: center; }
   #w-rows select { width: 100%; margin: 0; } #w-rows .check { margin: 0; white-space: nowrap; }
   .w-films { grid-column: 1 / -1; } #w-says { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 12px; }
+  .disc-line { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 13px; } .disc-line p { margin: 0; flex: 1 1 300px; }
   .w-build > * { min-width: 0; } .w-face #w-figure { height: 102px; } #w-large { display: grid; gap: 12px; } #w-large[hidden], #w-friend[hidden], #w-dialogues[hidden] { display: none; }
   .w-by { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; } .w-scroll { position: relative; overflow: auto; max-height: 480px; }
   .w-table { width: 100%; border-collapse: collapse; } .w-table th { text-align: left; } .w-table th, .w-table td { padding: 4px 6px 4px 0; white-space: nowrap; } .w-table select { width: auto; margin: 0; } .w-table td:first-child select { display: inline-flex; min-width: 70px; } .w-by input { margin: 0; } .w-table .w-phrase { width: 60%; min-width: 260px; } .w-phrase input { width: 100%; }
@@ -403,7 +404,7 @@
   .p-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 6px; min-height: 40px; }
   .p-cards:empty::after { content: "Drag cards here"; grid-column: 1 / -1; align-self: center; text-align: center; color: var(--muted-foreground); font-size: 13px; }
   .p-into { display: flex; align-items: center; justify-content: space-between; font-size: 13px; } .p-into > div { display: flex; gap: 4px; }
-  .p-into button { min-height: 30px; min-width: 40px; padding: 0 8px; box-shadow: none; font-weight: 600; font-size: 12px; }
+  .p-into .p-own { --tone: #333; } .p-into button { min-height: 30px; min-width: 40px; padding: 0 8px; box-shadow: none; font-weight: 600; font-size: 12px; }
   .p-rarities { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .p-rarities button { min-height: 32px; padding: 0 6px; font-size: 12.5px; box-shadow: none; }
   .d-front-words > .ghost { justify-self: start; margin-left: -10px; }
   .p-sheet { width: min(420px, 100vw - 32px); } .p-sheet #p-art-view canvas { max-width: 100%; }
@@ -569,6 +570,7 @@
             <button id="p-open" type="button" class="ghost">Open a pack</button>
             <span class="d-gap"></span>
             <button id="p-all" type="button" class="ghost">Add all my cards</button>
+            <button id="p-own" type="button" class="ghost">Rarities of the game</button>
             <label class="pick ghost">Import<input id="p-file" type="file" accept=".ydk,.txt"></label>
           </div>
           <div id="p-no-facts" class="d-notice" hidden>
@@ -750,6 +752,8 @@
       </div>
     </div>
     <p id="message" role="status" class="muted">Loading the duel engine…</p>
+    <div class="disc-line"><p id="disc-said" class="muted" role="status"></p>
+      <label class="pick ghost">Add your disc<input id="disc" type="file" accept=".iso"></label><button id="disc-drop" type="button" class="ghost" hidden>Forget the disc</button></div>
     <div id="none" class="empty" hidden><h2>No cards yet</h2><p class="muted">Create one, or drop a .zip of cards here.</p></div>
   </section>
 
@@ -812,6 +816,7 @@
 <script src="editor.js"></script>
 
 <script src="card_facts.js"></script>
+<script src="disc.js"></script>
 <script src="web_art.js"></script>
 <script src="card_table.js"></script>
 <script src="pack_editor.js"></script>

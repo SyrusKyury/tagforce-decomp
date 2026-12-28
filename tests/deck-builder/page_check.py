@@ -293,6 +293,72 @@ def builder(page, tmp):
     cdp.call("Emulation.clearDeviceMetricsOverride")
 
 
+def small_disc():
+    """An .iso with an invented card database (the numbers and names of game_cards.json) and one picture: what disc.js reads."""
+    names = {int(k): v for k, v in json.loads((made_up.SITE / "game_cards.json").read_text(encoding="utf-8")).items()}
+    prop, ids, passwords, index, name_text, text = [bytes(8)], [0] * 2958, [0], [(0, 0)], bytearray(2), bytearray(2)
+    for i, n in enumerate(sorted(names), 1):
+        ids[n - 4000] = i
+        prop.append(struct.pack("<II", n | (123 << 13) | (45 << 22), 1 | 1 << 4 | 4 << 8 | 11 << 15))      # an Effect Monster, LIGHT, Level 4, Beast, 1230 / 450
+        passwords.append(10000000 + i)
+        index.append((len(name_text), len(text)))
+        name_text += (names[n] + "\0").encode("utf-16-le")
+        text += (f"From the disc, {n}.\0").encode("utf-16-le")
+    files = {"CARD_Prop.bin": b"".join(prop), "CARD_IntID.bin": struct.pack("<2958H", *ids), "CARD_Pass.bin": struct.pack(f"<{len(passwords)}I", *passwords),
+             "CARD_Indx_E.bin": b"".join(struct.pack("<II", *x) for x in index), "CARD_Name_E.bin": bytes(name_text), "CARD_Desc_E.bin": bytes(text)}
+    head, body, at = b"", b"", 16 + 8 * len(files)
+    for name in files: at += len(name) + 1 + 4
+    where = 16 + 8 * len(files)
+    for name, data in files.items():
+        head += struct.pack("<II", where, at + len(body))
+        where += len(name) + 5
+        body += data + bytes(-len(data) % 16)
+    info = b"EHP\x03" + struct.pack("<III", 0, 0, len(files)) + head + b"".join(n.encode() + b"\0" + struct.pack("<I", len(d)) for n, d in files.items()) + body
+    slots = len(names) + 1
+    red = struct.pack("<IHH", 0, 0xF800, 0) * 512
+    art = b"CIP\x1a" + struct.pack("<IIIIIIII", 0, 0, 0, 0, 4007, 6957, 0x30, 2)
+    art += bytes(0x800 - len(art)) + (bytes(0x80) + red[:4096 - 0x80]) * slots + red
+    sector = 2048
+    record = lambda name, lba, size, folder: (lambda n: struct.pack("<BBIIII7sBBBHHB", 33 + len(n) + (1 - len(n) % 2), 0, lba, 0, size, 0, bytes(7), 2 if folder else 0, 0, 0, 1, 0, len(n)) + n + bytes(1 - len(n) % 2))(name.encode())  # noqa: E731
+    pad = lambda b: b + bytes(-len(b) % sector)  # noqa: E731
+    first = 23
+    art_at = first + len(pad(info)) // sector
+    out = bytearray(16 * sector)
+    volume = bytearray(sector); volume[:6] = b"\x01CD001"; volume[156:156 + 34] = record("\0", 18, sector, True)
+    out += volume + bytes(sector)
+    for folder in ([("PSP_GAME", 19, sector, True)], [("USRDIR", 20, sector, True)], [("card", 21, sector, True), ("duelsys", 22, sector, True)],
+                   [("cardh_e.cip;1", art_at, len(art), False)], [("cardinfo_eng.ehp;1", first, len(info), False)]):
+        out += pad(b"".join(record(*x) for x in folder))
+    return bytes(out) + pad(info) + pad(art)
+
+
+def disc(page, tmp):
+    """The author's own disc: texts, values and pictures of the game's cards in the builders."""
+    cdp, ev = page.cdp, page.cdp.eval
+    wait = lambda condition: cdp_check.wait_for(cdp, condition)  # noqa: E731
+
+    def give(name, data):
+        path = Path(tmp) / name
+        path.write_bytes(data)
+        node = cdp.call("DOM.querySelector", nodeId=cdp.call("DOM.getDocument")["root"]["nodeId"], selector="#disc")["nodeId"]
+        cdp.call("DOM.setFileInputFiles", files=[str(path)], nodeId=node)
+
+    page.load()
+    wait("document.getElementById('disc-said').textContent.startsWith('Optional')")
+    give("other.iso", bytes(60000))
+    wait("document.getElementById('disc-said').textContent.includes('not an .iso')")
+    page.expect("another file is refused, with the reason", ev("document.getElementById('disc-drop').hidden"), page.text("#disc-said"))
+    give("game.iso", small_disc())
+    wait("document.getElementById('disc-said').textContent.startsWith('Your disc is used')")
+    page.load()
+    wait("document.getElementById('disc-said').textContent.startsWith('Your disc is used')")
+    got = ev("(async () => { const f = await TFDisc.facts(), c = f.cards.get(4007), i = await TFDisc.image(4007), k = document.createElement('canvas').getContext('2d'); k.drawImage(i, 0, 0); return [f.cards.size > 2000, c.description, c.atk, c.def, String(c.head), f.byPassword.get(c.password), i.width, String(k.getImageData(40, 40, 1, 1).data)].join('|'); })()")
+    page.expect("it is there after the page is loaded again, with texts, values and pictures", got == "true|From the disc, 4007.|1230|450|1,0,11,1,4,1,0,0|4007|78|255,0,0,255", got)
+    ev("document.getElementById('disc-drop').click()")
+    wait("document.getElementById('disc-said').textContent.startsWith('Optional')")
+    page.expect("and forgotten", ev("TFDisc.facts().then((f) => f === null)"), "")
+
+
 def person(page, tmp):
     """A character of the author (duel/release/browser-solo/person_editor.js), his deck, and the name of the patch."""
     cdp, ev = page.cdp, page.cdp.eval

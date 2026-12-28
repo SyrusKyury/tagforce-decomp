@@ -3504,7 +3504,7 @@ static void host_apply_field(DuelAct *a, unsigned int p, const unsigned char *s,
             host_counters_put(q, z, s[12], s[13] ? -999 : n_value);
             break;
         case HOST_VERB_POSITION:
-            duel_088C97F0(a, q, z, !duel.players[q & 1].field[z].faceup, 0);
+            duel_088C97F0(a, q, z, !duel.players[q & 1].field[z].faceup, 1);      /* turned face-up, its Flip effect happens */
             break;
         case HOST_VERB_FACE_DOWN:
             duel_088C9D24(a, q, z);
@@ -6242,6 +6242,21 @@ static int host_rule_from(unsigned int p, int z, unsigned int q, int i, int when
     return host_gives(p, z, q, i, when, pick, rule, 0);
 }
 
+/* What monster q,i does as long as it is there does not reach monster p,z, which is unaffected by other monsters, or by the opponent. */
+int host_out_of_reach(unsigned int p, int z, unsigned int q, int i)
+{
+    static int inside;
+    int out;
+
+    if (inside || z > 4 || i > 4 || (((p ^ q) & 1) == 0 && i == z)) {
+        return 0;
+    }
+    inside = 1;
+    out = host_slot_rule(p, z, HOST_RULE_UNAFFECTED_BY_MONSTERS) || (((p ^ q) & 1) != 0 && host_slot_rule(p, z, HOST_RULE_UNAFFECTED_BY_OPPONENT));
+    inside = 0;
+    return out;
+}
+
 /* The next passive action `verb` that reaches the card p,z: its own, that of its equipment, or one for all cards of the field; at: 0 first. */
 static const unsigned char *host_held(unsigned int p, int z, int verb, int *at)
 {
@@ -6264,6 +6279,10 @@ static const unsigned char *host_held(unsigned int p, int z, int verb, int *at)
         const unsigned char *g, *t;
 
         if (!host_slot_acts(from) || !SLOT_ACTIVE(from)) {
+            *at = (place + 1) * HOST_PROGRAM_STEPS * HOST_SLOT_EFFECTS;
+            continue;
+        }
+        if (i <= 4 && host_out_of_reach(p, z, q, i)) {
             *at = (place + 1) * HOST_PROGRAM_STEPS * HOST_SLOT_EFFECTS;
             continue;
         }
@@ -6290,6 +6309,23 @@ static const unsigned char *host_held(unsigned int p, int z, int verb, int *at)
         }
     }
     return 0;
+}
+
+/* ATK and DEF are exchanged as long as a card says so; two of them undo each other. */
+int host_stats_swapped(unsigned int p, int z)
+{
+    static int inside;                 /* a condition can ask for the ATK */
+    int at = 0, odd = 0;
+
+    if (inside || z > 4) {
+        return 0;
+    }
+    inside = 1;
+    while (host_held(p, z, HOST_VERB_SWAP_STATS, &at) != 0) {
+        odd ^= 1;
+    }
+    inside = 0;
+    return odd;
 }
 
 int host_equip_controls(unsigned int q, int i)
@@ -6396,7 +6432,7 @@ int host_slot_rule(unsigned int p, int z, int rule)
     inside = 1;
     for (q = 0; q < 2 && !found; q++) {
         for (i = 0; i <= 10 && !found; i++) {
-            if (duel.players[q].field[i].card.id != 0 && SLOT_ACTIVE(&duel.players[q].field[i]) && (rule != HOST_RULE_UNAFFECTED_BY_SPELLS || i <= 4)) {
+            if (duel.players[q].field[i].card.id != 0 && SLOT_ACTIVE(&duel.players[q].field[i]) && (rule != HOST_RULE_UNAFFECTED_BY_SPELLS || i <= 4) && !host_out_of_reach(p, z, q, i)) {
                 found = host_rule_from(p, z, q, i, HOST_WHEN_ALWAYS, HOST_PICK_ALL, rule);
             }
         }

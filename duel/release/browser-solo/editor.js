@@ -381,6 +381,8 @@ const TFEditor = (() => {
     e.dataset.chosen = now;
     return make("div", { className: "combo" }, field(label, e), suggest(e, false, take, { label: "Cards", find: (typed) => findCards(typed, all, true) }));
   }
+  /* The cards an effect can name: this one too, under the name it has now. */
+  const everyCard = () => [...(host.all ? [[$("e-id").value.trim(), $("e-name").value.trim() || "This card"]] : []), ...(host.all ? host.all() : [])];
   /* One card, then more of which any will do. set: { named, original, cards } */
   function cardsFields(label, f, own, set, part) {
     const chosen = TFWriter.cardsOf(f), one = (x) => ({ named: typeof x === "string" ? x : "", original: typeof x === "number" ? x : "" });
@@ -486,7 +488,7 @@ const TFEditor = (() => {
     return headed(label, withNames(words), criteria(s, path, "Add a filter…", [
       !fixed && one("card", "Kind of card", "Any card", () => [control(s, "Kind of card", part("card"), [["", "Any"], ...Object.entries(TFWriter.CARD_TYPES)], f.card, (card_) => put({ card: card_ }), "type")]),
       one("archetype", "Archetype", "Any card", () => [archetypeField("Archetype", f.archetype, (archetype) => put({ archetype }), part("archetype")), ...aboutArchetype(f.archetype)]),
-      one("named", "One card", "Any card", () => cardsFields("One card", f, host.all ? host.all() : [], put, part("named")), { on: TFWriter.cardsOf(f).length > 0, clear: drop("named", "original", "cards") }),
+      one("named", "One card", "Any card", () => cardsFields("One card", f, everyCard(), put, part("named")), { on: TFWriter.cardsOf(f).length > 0, clear: drop("named", "original", "cards") }),
       one("face", "Face-up or face-down", "Any card", pick("face", "Face", [["up", "Face-up"], ["down", "Face-down"]])),
       kind !== "monster" && one("spell", "Icon of a Spell or Trap", "Any card", () => [ticks("Spell and Trap icons", part("spell"), TFWriter.SPELL_KINDS.map((k) => [k, word(k)]), f.spell, (spell) => put({ spell }), "subtype")], { wide: true, parts: TFWriter.SPELL_KINDS.map((k) => "spell." + k) }),
       one("other", "Not the card itself", "Any card", () => [tick("Not the card itself", part("other"), Boolean(f.other), (other) => put({ other }))], { start: () => put({ other: true }) }),
@@ -546,8 +548,8 @@ const TFEditor = (() => {
 
   /* A sentence names cards by their id: here the author sees their names. */
   function withNames(text) {
-    const names = new Map([...(host.all ? host.all() : []), ...(host.tokens ? host.tokens() : [])]);
-    return text.replace(/"([^"]+)"/g, (all, id) => (names.has(id) ? `"${names.get(id)}"` : all)).replace(/copy of card (\d+)/g, (all, n) => (gameName(n) ? `"${gameName(n)}"` : all));
+    const names = new Map([...(everyCard()), ...(host.tokens ? host.tokens() : [])]);
+    return text.replace(/"([^"]+)"/g, (all, id) => (names.has(id) ? `"${names.get(id)}"` : all)).replace(/(?:copy of )?card (\d{4})/g, (all, n) => (gameName(n) ? `"${gameName(n)}"` : all));
   }
 
   function stepBox(s, program, passive, step, i, put) {
@@ -559,9 +561,12 @@ const TFEditor = (() => {
     const can = TFWriter.programVerbs(card, program.timing), extras = [], extra = (key, label, on, draw, more = {}) => extras.push({ key, label, parts: [key], on: Boolean(on), draw, clear: () => set({ [key]: undefined }), ...more });      // what is seldom needed
     // the actions that only differ in where the cards go are one, with the zone beside it
     const goes = Object.keys(TFWriter.MOVES).filter((k) => can.includes(k)), own = (k) => k === "summon" || !TFWriter.MOVES[k];
+    const equal = { atk_of_def: ["atk", "def", "Gain ATK equal to DEF"], def_of_atk: ["def", "atk", "Gain DEF equal to ATK"] };        // shorter ways to an action that has them
     const verbs = TFWriter.VERB_GROUPS.flatMap(([group, keys]) => [...(group === "Cards" && goes.length ? [["go", "Move cards from a zone to another", group]] : []),
-      ...keys.filter((k) => can.includes(k) && own(k)).map((k) => [k, (!passive && TFWriter.VERBS[k].temporary) || TFWriter.VERBS[k].label, group])]);
+      ...keys.filter((k) => can.includes(k) && own(k)).map((k) => [k, (!passive && TFWriter.VERBS[k].temporary) || TFWriter.VERBS[k].label, group]),
+      ...(group === "Monsters" ? Object.entries(equal).filter(([, [k]]) => can.includes(k)).map(([key, [, , label]]) => [key, label, group]) : [])]);
     const become = (verb) => {
+      if (equal[verb]) { set({ verb: equal[verb][0], mode: undefined, per: undefined, n: 100, of: { card: "each", stat: equal[verb][1] } }); return; }
       [...s.shown].filter((k) => k.startsWith(path + ".")).forEach((k) => s.shown.delete(k));
       // an amount and a player mean something else for another action
       set({ verb, n: undefined, ...(verb === "fusion" || verb === "ritual" ? { from: undefined, filter: undefined, fits: undefined } : {}), ...(["choose", "all", "random"].includes(step.pick) ? {} : { pick: undefined }), ...(v.who || TFWriter.VERBS[verb].who ? { side: undefined } : {}) });
@@ -743,7 +748,7 @@ const TFEditor = (() => {
     }
     if (step.verb === "name") {
       if (before && !passive) { add(control(s, "Which name", path + ".as", [["", "This one"], ["chosen", "That of the card chosen before"]], step.as, (as) => set({ as }))); }
-      if (!step.as) { box.append(cardField("The name of", { named: (step.fits || {}).named || "", original: (step.fits || {}).original || "" }, host.all ? host.all() : [], (found) => set({ fits: { named: found.named || "", original: found.original || "" } }), path + ".fits.named")); }
+      if (!step.as) { box.append(cardField("The name of", { named: (step.fits || {}).named || "", original: (step.fits || {}).original || "" }, everyCard(), (found) => set({ fits: { named: found.named || "", original: found.original || "" } }), path + ".fits.named")); }
       if (passive) { box.append(ticks("Where", path + ".where", [["field", "On the field"], ["graveyard", "In the Graveyard"]], step.where, (where) => set({ where }))); }
       box.append(make("p", { className: "muted", textContent: "Its archetypes are those of that name too. Its effects stay." }));
     }
@@ -970,7 +975,7 @@ const TFEditor = (() => {
   // ---- the cards the text of this one names (include/host_cards.h, host_card_names)
   const NAMES = F.names.maxItems;
   function drawNames() {
-    const names = card.names || [], own = host.all ? host.all() : [], say = (k) => { const mine = own.find(([id]) => id === k); return mine ? mine[1] : gameName(k) || k; };
+    const names = card.names || [], own = everyCard(), say = (k) => { const mine = own.find(([id]) => id === k); return mine ? mine[1] : gameName(k) || k; };
     $("e-names-now").textContent = names.length ? names.map(say).join(", ") : "none";
     const one = (i) => cardField(i < names.length ? "Card" : "Add a card", /^\d+$/.test(names[i] || "") ? { original: names[i] } : { named: names[i] || "" }, own, (found) => {
       const all = names.slice();
@@ -1030,7 +1035,7 @@ const TFEditor = (() => {
       if (recipe.when) { out.push(make("p", { className: "help", textContent: recipe.materials.length ? "The materials are needed too: remove them if the condition is enough." : "It needs no materials." })); }
     }
     if (special) {
-      out.push(make("button", { type: "button", className: "ghost", textContent: "More kinds of cost: Spells and Traps, discards, life points, the opponent's cards…", onclick: () => {
+      out.push(make("button", { type: "button", className: "ghost", textContent: "Several costs, each its own way: 1 card from the hand, 1 from the Graveyard and 1 from the field, discards, life points…", onclick: () => {
         scripts.splice(scripts.indexOf(s), 1);
         addScript(TFWriter.costsOfSummon(recipe));
         drawScripts();
@@ -1091,7 +1096,7 @@ const TFEditor = (() => {
 
   /* What only this page knows, for the suggestions in a script: names of archetypes and of cards. */
   function names(type) {
-    if (type === "card id") { return host.all ? host.all() : []; }
+    if (type === "card id") { return everyCard(); }
     return [...new Set([...ownArchetypes(), ...cardArchetypes(), ...TFWriter.ARCHETYPES])].map((name) => [name, ofGame(name) ? "the game's" : "yours"]);
   }
 
@@ -1257,8 +1262,19 @@ const TFEditor = (() => {
   $("e-password-new").onclick = () => { $("e-password").value = TFWriter.freePassword(host.passwords().map(([word]) => word), Math.random); explainObtain(); changed(); };
   $("e-archetypes").closest(".combo").append(suggest($("e-archetypes"), true, changed));
   $("e-level").onchange = () => { explainSummon(); changed(); };
-  $("e-name").oninput = () => { if (!ownId) { $("e-id").value = "custom." + TFWriter.slug($("e-name").value); } changed(); };
-  $("e-id").oninput = () => { ownId = true; changed(); };
+  /* The scripts that name this card follow its id. */
+  let lastId = "";
+  const sameId = () => {
+    const id = $("e-id").value.trim();
+    if (id === lastId) { return; }
+    let any = false;
+    scripts.forEach((s) => { const text = lastId ? s.text.split(JSON.stringify(lastId)).join(JSON.stringify(id)) : s.text; any = any || text !== s.text; s.text = text; });
+    lastId = id;
+    if (any) { drawScripts(); }
+  };
+  $("e-name").onfocus = $("e-id").onfocus = () => { lastId = $("e-id").value.trim(); };
+  $("e-name").oninput = () => { if (!ownId) { lastId = lastId || $("e-id").value.trim(); $("e-id").value = "custom." + TFWriter.slug($("e-name").value); sameId(); } changed(); };
+  $("e-id").oninput = () => { ownId = true; sameId(); changed(); };
   ["e-type", "e-subtype", "e-category", "e-class", "e-summon", "e-contact", "e-exclusive"].forEach((id) => { $(id).onchange = () => { layout(); changed(); refit(); changed(); }; });
   $("e-add").onclick = () => addEffect();
   $("e-genres-suggest").onclick = suggestGenres;

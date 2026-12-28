@@ -303,6 +303,11 @@ int peer_self_get(void);
 int peer_self_u32();
 void req_flags_clear(void);
 int partner_count_get(void);
+#ifndef __MWERKS__
+#define DMGR_RENTED (partner_count_get() > 3 ? 3 : partner_count_get())    /* a duel knows of three */
+#else
+#define DMGR_RENTED partner_count_get()
+#endif
 int partner_voice_id(unsigned int chr, unsigned int variant);
 void bgm_fade(int x);
 void bgm_cmd3(int x);

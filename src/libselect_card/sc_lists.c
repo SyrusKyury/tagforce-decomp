@@ -45,7 +45,11 @@ void sc_lists_build(int count, unsigned short *ids)
         sc_list_alloc(l, 0x993);
         l->n = sc_list_build_rental(l);
         l = &sc.list[1];
+#ifndef __MWERKS__
+        sc_list_alloc(l, HOST_RENTED_MAX);
+#else
         sc_list_alloc(l, 3);
+#endif
         l->n = sc_list_build_partner(l);
         n = 2;
         break;

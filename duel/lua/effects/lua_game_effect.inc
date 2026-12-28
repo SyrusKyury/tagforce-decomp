@@ -316,7 +316,7 @@
     "  local ATTACKS, LATERS = {on_attack=1, another_attacks=1, attacked=1}, {end_phase=1, standby=2}\n",
     "  local WAITS = {damage=0, gain_lp=0, draw=0, destroy=1, banish=1, send_to_graveyard=1, return_to_hand=1, return_to_deck=1, special_summon=1}\n",
     "  local PASSIVE = {banish_instead=1, atk=1, def=1, rules=1, change_damage=1, more_normal_summons=1, hand_limit=1, reveal_hand=1, draw_more=1, immune=1, negate_effects=1, level=1, attribute=1, race=1, forbid=1, one_kind=1, take_control=1,\n",
-    "    change_battle_damage=1, attack_cost=1, destroy_itself=1, change_tributes=1, two_tributes=1, limit_use=1, ritual_material=1, summon_only_if=1, name=1}\n",
+    "    change_battle_damage=1, attack_cost=1, destroy_itself=1, change_tributes=1, two_tributes=1, limit_use=1, ritual_material=1, summon_only_if=1, name=1, swap_atk_def=1}\n",
     "  local ROLES, FIGHTS = {attacker=1, target=2, direct=3}, {atk=1, def=1, rules=1, change_battle_damage=1}\n",
     "  local function about(t, what)\n",
     "    if t == nil then return ANY .. char(0, 0), 0 end\n",

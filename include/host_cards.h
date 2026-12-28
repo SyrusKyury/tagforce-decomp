@@ -2,6 +2,7 @@
 #ifndef HOST_CARDS_H
 #define HOST_CARDS_H
 
+#define HOST_RENTED_MAX 50         /* cards rented at once; the game has 3 */
 #define HOST_CARDS_MAX 120        /* 2600 records in the save (SysSave.inv) minus the 2480 of the game */
 #define HOST_CARDS_TILE_PAGE 100  /* page of the small pictures; the game's atlas has 7 */
 #define HOST_CARDS_OWNED 3        /* copies the player always has, but for a card that has to be found */
@@ -409,6 +410,8 @@ int host_card_class(int id);
 int host_spirit_home(unsigned int p, int z);
 /* Monster p,z is unaffected by what the card of `act` (DuelAct) does. */
 int host_immune(void *act, unsigned int p, int z);
+int host_stats_swapped(unsigned int p, int z);
+int host_out_of_reach(unsigned int p, int z, unsigned int q, int i);
 /* The Equip Spell in zone q,i takes control of its monster. */
 int host_equip_controls(unsigned int q, int i);
 

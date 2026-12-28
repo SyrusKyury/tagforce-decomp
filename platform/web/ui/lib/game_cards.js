@@ -36,6 +36,11 @@ if (typeof module !== 'undefined' && module.exports) {
 const GC = (() => {
   const VERSION = 27, VERSION_SETS = 28, MASKS = 128, LISTS = 64, LIST_CARDS = 8, SETS = 4 * MASKS + 2 * LISTS * LIST_CARDS, RECORD = 136, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
 
+  // ---- the names in the questions of an effect: of the installed cards, and of those of the game (game_card_names.js)
+  const GAME_NAMES = new Map(typeof TF_GAME_CARDS === 'undefined' ? [] : TF_GAME_CARDS), MOVED = typeof TF_GAME_MOVED === 'undefined' ? {} : TF_GAME_MOVED;
+  let ownNames = new Map();
+  const nameOfCard = (x) => (typeof x === 'string' ? ownNames.get(x) : GAME_NAMES.get(MOVED[x] || Number(x)));
+
   // ---- which cards can enter, and why not. monsters: the ids that a material can name
   function refusal(c, monsters = new Set()) {
     if (c.token) return c.head[0] === 1 && !(c.head[5] & 6) ? null : 'a Token is a monster, not a Fusion or Ritual one';
@@ -200,7 +205,7 @@ const GC = (() => {
     };
     filter(66, p.which);
     cause(p.cause, 86, 92, 96, 116);
-    v.setUint32(56, textAt(TFWriter.effectQuestion(p)), true);
+    v.setUint32(56, textAt(TFWriter.effectQuestion(p, nameOfCard)), true);
     p.do.forEach((s, k) => {
       const o = HEAD + STEP * k, number = s.number || {}, per = s.against || (s.per && s.per.from ? s.per : s.of && s.of.from ? s.of : number.from ? number : null);
       out.set([VERB[s.verb], SIDE[s.side] || 0, PICK[s.pick] || 0, s.count || 0, s.from ? bits(s.from) : s.verb === 'fusion' ? bits(TFWriter.FUSION_FROM) : s.pick === 'used' ? bits(['graveyard', 'banished', 'hand', 'deck'].filter((z) => TFWriter.VERBS[s.verb].from.slice(0, TFWriter.VERBS[s.verb].usual).includes(z))) : s.pick === 'chosen' || s.pick === 'culprit' || s.pick === 'other' || s.later ? bits((TFWriter.VERBS[s.verb].from || []).slice(0, TFWriter.VERBS[s.verb].usual)) : 0, per ? SIDE[per.side] : 0, per ? (per.from ? bits(per.from) : 0) : s.per || s.number ? PER[Object.keys(s.per || s.number)[0]] : 0, (s.until && !(s.until === 'next_turn' && s.verb !== 'forbid') ? 1 : 0) | ({ set: 1, until: 1, double: 2, half: 3 }[s.mode] || 0) << 1], o);
@@ -231,11 +236,11 @@ const GC = (() => {
       out.set([s.ignore ? 1 : 0, { banish: 2, deck: 3 }[s.consume] || 0, LATER[s.later] || 0, s.up_to ? 1 : 0], o + 86);
       out.set([s.until === 'next_turn' && s.verb !== 'forbid' ? 1 : 0, s.except ? 1 : 0, s.number ? 1 : 0, Object.keys(TFWriter.LINKS).indexOf(s.link) + 1, s.maybe ? 1 : 0], o + 91);
       if (s.forbid) v.setUint32(o + 12, Object.keys(TFWriter.FORBIDS).reduce((n, key, b) => n | (s.forbid.includes(key) ? 1 << b : 0), 0), true);
-      if (p.one_of) v.setUint32(o + 56, textAt(TFWriter.stepQuestion(s, p.chooser)), true);
+      if (p.one_of) v.setUint32(o + 56, textAt(TFWriter.stepQuestion(s, p.chooser, nameOfCard)), true);
       out.set([flags, s.verb === 'race' ? race : s.verb === 'token' || s.verb === 'become_monster' ? attribute || 1 : attribute, s.top || 0, s.dest ? 1 : 0], o + 60);
       filter(o + 16, s.token ? { named: s.token } : s.verb === 'token' ? { original: s.original } : s.filter);
       filter(o + 36, per ? per.filter : s.fits || (s.of && s.of.filter) || (s.per && s.per.filter));
-      if (s.verb === 'tributes') { out.set([s.instead ? 1 : 0, s.no_set ? 1 : 0], o + 12); v.setUint32(o + 56, textAt(TFWriter.stepQuestion(s)), true); }
+      if (s.verb === 'tributes') { out.set([s.instead ? 1 : 0, s.no_set ? 1 : 0], o + 12); v.setUint32(o + 56, textAt(TFWriter.stepQuestion(s, undefined, nameOfCard)), true); }
       if (s.summons) v.setUint16(o + 12, Object.keys(TFWriter.FORBIDS).reduce((n, key, b) => n | (s.summons.includes(key) ? 1 << b : 0), 0), true);
     });
     const list = HEAD + STEP * p.do.length;
@@ -255,7 +260,7 @@ const GC = (() => {
       if (x.kind === 'counters') out.set([ON[x.on] || 0, 0, COUNTER(x.counter)], o + 1);
       v.setUint16(o + 4, x.n || 0, true);
       out.set([x.join === 'or' ? 1 : 0, x.up_to ? 1 : 0], o + 8);
-      if (way) v.setUint32(o + 12, textAt(TFWriter.wayQuestion(way, p)), true);
+      if (way) v.setUint32(o + 12, textAt(TFWriter.wayQuestion(way, p, nameOfCard)), true);
       filter(o + 16, x.filter);
     });
     return out;
@@ -830,6 +835,7 @@ const GC = (() => {
   async function rebuild(s) {
     const packs = new Map(), decks = new Map(), people = new Map(), all = await cards(s, packs, decks, people), ready = [...all].filter(([, c]) => !c.why), full = giveSlots(s.slots, ready.map(([id]) => id)), list = [];
     for (const [id, c] of ready) if (id in s.slots) list.push({ slot: s.slots[id], card: c.card, like: c.like, clips: c.clips, ...await draw(c.card, c.art, c.like) });
+    ownNames = new Map(list.map((x) => [x.card.id, x.card.name]));
     const bytes = build(list.sort((a, b) => a.slot - b.slot)), shop = shopPacks([...packs.values()], list);
     for (const p of shop.packs) if (p.picture) p.pictures = await packPictures(p.picture);
     s.packs = { in: shop.packs.map((p) => p.name), out: shop.out };
@@ -891,7 +897,7 @@ const GC = (() => {
     await rebuild(s);
   }
   /* The file of an older version of this page is written again from the patches. */
-  const DRAWN = 4;                                         // how the pictures are made: those of an older page are drawn again
+  const DRAWN = 5;                                         // how the pictures are made: those of an older page are drawn again
   async function refresh() {
     let head;
     try { head = new DataView(await (await read('cards.bin')).slice(0, 8).arrayBuffer()); } catch (e) { head = { byteLength: 0 }; }      // nothing installed

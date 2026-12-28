@@ -377,10 +377,10 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
     if (passive && verb == HOST_VERB_CONTROL)
         return when == HOST_WHEN_EQUIPPED && pick == HOST_PICK_EQUIPPED;
     if (passive)
-        return (verb == HOST_VERB_ATK || verb == HOST_VERB_DEF || verb == HOST_VERB_RULE || verb == HOST_VERB_IMMUNE || verb == HOST_VERB_DISABLE || verb == HOST_VERB_LEVEL
+        return (verb == HOST_VERB_ATK || verb == HOST_VERB_DEF || verb == HOST_VERB_RULE || verb == HOST_VERB_IMMUNE || verb == HOST_VERB_DISABLE || verb == HOST_VERB_LEVEL || verb == HOST_VERB_SWAP_STATS
                 || (verb == HOST_VERB_ATTRIBUTE && s[61] >= 1 && (s[61] <= 7 || s[61] == HOST_IS_DECLARED)) || (verb == HOST_VERB_RACE && s[61] >= 1 && (s[61] <= 20 || s[61] == HOST_IS_DECLARED)))
             && (when == HOST_WHEN_EQUIPPED ? pick == HOST_PICK_EQUIPPED : pick == HOST_PICK_SELF || pick == HOST_PICK_ALL)
-            && s[7] >> 1 <= (verb == HOST_VERB_LEVEL) && (verb == HOST_VERB_LEVEL ? amount >= -12 && amount <= 12 && amount != 0 : verb == HOST_VERB_DISABLE || verb == HOST_VERB_ATTRIBUTE || verb == HOST_VERB_RACE
+            && s[7] >> 1 <= (verb == HOST_VERB_LEVEL) && (verb == HOST_VERB_LEVEL ? amount >= -12 && amount <= 12 && amount != 0 : verb == HOST_VERB_DISABLE || verb == HOST_VERB_ATTRIBUTE || verb == HOST_VERB_RACE || verb == HOST_VERB_SWAP_STATS
                 || (verb == HOST_VERB_RULE ? rd32(s + 12) != 0 && RULES_FIT(rd32(s + 12)) : verb == HOST_VERB_IMMUNE || amount != 0));
     switch (verb) {
     case HOST_VERB_RULE:

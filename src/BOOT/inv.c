@@ -399,8 +399,30 @@ void deck_add_card(int which, unsigned short id)
     }
 }
 
+#ifndef __MWERKS__
+/* More rented cards than the three that the save has room for: the others are in the last byte of the inventory records, which the game never uses. Record 0 has the
+   mark, record 1 how many, then two bytes for each: its number, and its state above it. partner_count stays at 3 then, so an older version still reads three. */
+#define RENTED_MARK 0xA7
+#define RENTED(i) (sysstate_get()->inv[2 + 2 * ((i) - 3)].pad3 | sysstate_get()->inv[3 + 2 * ((i) - 3)].pad3 << 8)
+static int host_rented_more(void)
+{
+    SysSave *s = sysstate_get();
+
+    return s->partner_count == 3 && s->inv[0].pad3 == RENTED_MARK && s->inv[1].pad3 <= HOST_RENTED_MAX - 3 ? s->inv[1].pad3 : 0;
+}
+
+static void host_rented_put(int i, unsigned int v)
+{
+    sysstate_get()->inv[2 + 2 * (i - 3)].pad3 = (unsigned char)v;
+    sysstate_get()->inv[3 + 2 * (i - 3)].pad3 = (unsigned char)(v >> 8);
+}
+#endif
+
 int partner_count_get(void)
 {
+#ifndef __MWERKS__
+    return sysstate_get()->partner_count + host_rented_more();
+#endif
     return sysstate_get()->partner_count;
 }
 
@@ -408,6 +430,14 @@ void partner_count_set(unsigned short v)
 {
     SysSave *s = sysstate_get();
 
+#ifndef __MWERKS__
+    if (v <= HOST_RENTED_MAX) {
+        s->inv[0].pad3 = v > 3 ? RENTED_MARK : 0;
+        s->inv[1].pad3 = v > 3 ? v - 3 : 0;
+        s->partner_count = v > 3 ? 3 : v;
+        return;
+    }
+#endif
     if (v >= 0 && v < 4)
         s->partner_count = v;
 }
@@ -416,6 +446,10 @@ unsigned short partner_id_get(int i)
 {
     SysSave *s = sysstate_get();
 
+#ifndef __MWERKS__
+    if (i >= 3 && i < HOST_RENTED_MAX)
+        return RENTED(i) & 0x1FFF;
+#endif
     if (i < 0 || i >= 3)
         return 0;
     return s->partner_ids[i];
@@ -425,6 +459,12 @@ void partner_id_set(int i, unsigned short v)
 {
     SysSave *s = sysstate_get();
 
+#ifndef __MWERKS__
+    if (i >= 3 && i < HOST_RENTED_MAX) {
+        host_rented_put(i, (RENTED(i) & 0xE000) | (v & 0x1FFF));
+        return;
+    }
+#endif
     if (i < 0 || i >= 3)
         return;
     s->partner_ids[i] = v;
@@ -437,6 +477,10 @@ int partner_state_get(int i)
     if (i >= 0) {
         if (i < 3)
             return s->partner_state[i];
+#ifndef __MWERKS__
+        if (i < HOST_RENTED_MAX)
+            return RENTED(i) >> 13;
+#endif
     }
     return 0;
 }
@@ -447,6 +491,10 @@ void partner_state_set(int i, unsigned short v)
 
     if (i >= 0 && i < 3)
         s->partner_state[i] = v;
+#ifndef __MWERKS__
+    else if (i >= 3 && i < HOST_RENTED_MAX)
+        host_rented_put(i, (RENTED(i) & 0x1FFF) | (v & 7) << 13);
+#endif
 }
 
 /* Partners in state 1 or 3, plus state 2 when `include2` */

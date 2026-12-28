@@ -191,6 +191,16 @@ static void moments(void)
     saw("SAv");
     end();
 
+    begin("a movie of the game: whoever has the card, once");
+    turn(0);
+    duel_host_call(0x40, 0, 0x18C8, 0); draw(); saw("GAME");
+    duel_host_call(0x40, 0, OLD, 0); draw(); saw("");
+    turn(1);
+    duel_host_call(0x40, 1, 0x18C8, 0); draw(); saw("vGAME");
+    header.slot[duel_tag_slot(1)].type = 2;        /* its own character shows it himself */
+    duel_host_call(0x40, 1, 0x18C8, 0); draw(); saw("vGAME");
+    end();
+
     begin("a character of the player: his videos in place of his scenes");
     turn(1);
     header.slot[duel_tag_slot(1)].type = 47;

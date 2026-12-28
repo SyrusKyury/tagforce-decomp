@@ -3113,7 +3113,11 @@ int duel_088766B0(DuelAct *a)
     }
     for (i = 0; i <= 4; i++) {
         if (duel_slot_efb84(a->player, i) == 0) {
+#ifndef __MWERKS__
+            continue;                  /* the game gives up at the first empty zone: Manticore of Darkness could never come back */
+#else
             return 0;
+#endif
         }
         switch ((unsigned short)duel_field_type(a->player, i)) {
         case 0xB:
@@ -3126,7 +3130,11 @@ int duel_088766B0(DuelAct *a)
         c = &duel.players[p & 1].hand[i];
         id = c->id;
         if (duel_088DFCC8(CARD_UID(*c)) == 0) {
+#ifndef __MWERKS__
+            continue;                  /* the game gives up at the first card that cannot be sent: Manticore of Darkness could never come back */
+#else
             return 0;
+#endif
         }
         switch (card_get_type(id)) {
         case 0xB:

@@ -726,7 +726,7 @@ void dmgr_deck_swap(void)
         break;
     case 1:
         if (dmgr.swap_loaded) {
-            libdeck_swap_088157E8(gs, partner_count_get(), gs->extra);
+            libdeck_swap_088157E8(gs, DMGR_RENTED, gs->extra);
             dmgr.sub++;
         } else if (modmgr_none_loading() != 0) {
             dmgr.swap_loaded = 1;
