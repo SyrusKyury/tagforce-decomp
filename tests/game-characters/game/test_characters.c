@@ -107,10 +107,19 @@ unsigned int rand_next(void) { return (unsigned int)reply; }
 void stext_split(unsigned short *text, unsigned short **lines, int *count) { (void)text; (void)lines; *count = 2; }
 void *game_state2_get(void);
 int st_pl_points_get(void) { return 0; }
+static int sandwich, life, eaten;
+int st_pl_x20_get(void) { return sandwich; }
+int st_pl_x154_get(void) { return life; }
+void st_pl_card_dec(int n) { eaten = n; }
+int st_chr_affinity(int i);
+void st_chr_affinity_set(int i, int v);
+int st_chr_best(void);
+static int gives(int n) { int before = st_chr_affinity(47); sandwich = n; eaten = 0; host_talk_begin(47, 2, 40000); return st_chr_affinity(47) - before; }
 int st_sv_alt(void) { return 0; }
 int st_free_state0(void) { return 0; }
 int st_ev2_get_0(void) { return 0; }
-int st_duel_param0(void) { return 45; }
+static int rival = 45;
+int st_duel_param0(void) { return rival; }
 /* a script of the lender (his number in scripts is 49), as the real ones are: a phrase, another one, a question, its answers, the phrases for both, one after a
    condition that holds, and one of the game. The same for each event. */
 #define EVENT(n) { n, 0, 0, 0, 0 }, { 0xC352, 49, 1, 0, 0 }, { 0xC352, 49, 1, 0, 1 }, { 0xC352, 49, 1, 0, 5 }, { 0xC35B, 0, 0, 0, 6 }, { 0xC35C, 1, 0, 0, 0 }, { 0xC352, 49, 1, 0, 2 }, \
@@ -128,9 +137,11 @@ static const char *talk_of(int chr, int kind, int ev, int answer, int result)
     for (i = 0; i < 40 && story_vm.script; i++) vm_step();
     return heard;
 }
+static int same(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
 static const char *talk(int chr, int kind, int answer, int result) { return talk_of(chr, kind, 32000, answer, result); }
 static void know(int chr, int on) { st_chr_flags->named[chr / 32] = on ? 1u << chr % 32 : 0; }
-static int same(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
+/* what 49 says at this friendship, hour and month */
+static const char *ami(int points, int slot, int month);
 
 static ScalDate date;
 static int state_now[4];
@@ -140,16 +151,18 @@ static StoryChrFlags seen;
 enum { KAI = 45, LIKE = 48 };                         /* 47 and 50 as the story counts them */
 static StoryChrSave *at_hour(int day, int slot) { date.day = day; date.slot = slot; st_chr_update(KAI, 0); return &saved[KAI]; }
 
+static const char *ami(int points, int slot, int month) { st_chr_affinity_set(47, points); date.month = month; date.slot = slot; know(47, 1); st_chr_update(47, 0); return talk(47, 0, 0, 0); }
+
 void suite(void)
 {
     static int slot;
     StoryChrSave *s;
     HostPlace p;
-    static const HostWhen when = { 1, 2, 3, 10, 0 };
+    static const HostWhen when = { 1, 2, 3, 10, 0, 0 };
     int kind = 0, i, sunday, monday;
 
     for (i = 0; i < (int)sizeof made; i++) file[i] = made[i];
-    file[12 + 2 * 600] = 50;                          /* the third one wants a number of the game */
+    file[12 + 3 * 660] = 50;                          /* the fourth one wants a number of the game */
     recipes[0] = 'T'; recipes[1] = 'F'; recipes[2] = 'R'; recipes[3] = 'C'; recipes[4] = 1; recipes[8] = 2;
     deck_of(0, 47, 2); deck_of(1, 135, 2);
     for (i = 0; i < 3000; i++) { int_id[i] = i; prop[i].in_game = 1; prop[i].attribute = 1; }
@@ -179,7 +192,7 @@ void suite(void)
     sche[LIKE + 1][25] = 0; sche[LIKE + 1][25 + 1] = 30; sche[LIKE + 1][25 + 2] = 0; sche[LIKE + 1][25 + 8] = 0; sche[LIKE + 1][50 + 1] = 0;
     st_msg_open(1);
     CHECK(st_msg_load_all());
-    EQUAL(asked[LIKE + 1], 2); EQUAL(asked[KAI + 1], 0); EQUAL(asked[KAI], 1);
+    EQUAL(asked[LIKE + 1], 3); EQUAL(asked[KAI + 1], 0); EQUAL(asked[KAI], 1);
 
     test_case("where he is at each hour");
     date.month = 2;
@@ -225,7 +238,7 @@ void suite(void)
     CHECK(same(talk_of(KAI, 6, 2, 0, 1), "[We are][?][m][g]"));
     CHECK(same(talk(KAI, 6, 0, 2), "[a][b][?][y][m][g]"));
     test_case("one of the phrases by chance");
-    at_hour(monday, 11); reply = 1; { static const HostWhen w = { 1, 2, 3, 11, 0 }; CHECK(host_character_says(47, 0, &w, 1)[0] == 'H' && host_character_says(47, 0, &w, 2)[0] == 'I'); }
+    at_hour(monday, 11); reply = 1; { static const HostWhen w = { 1, 2, 3, 11, 0, 0 }; CHECK(host_character_says(47, 0, &w, 1)[0] == 'H' && host_character_says(47, 0, &w, 2)[0] == 'I'); }
     test_case("the first time");
     know(KAI, 0);
     CHECK(same(talk(KAI, 0, 0, 0), "[I am Kai][?][m][g]"));
@@ -242,6 +255,39 @@ void suite(void)
     EQUAL(host_talk_recipe(250), 0x163);
     host_talk_begin(LIKE, 6, 32000); EQUAL(host_talk_recipe(250), 250);
     story_vm.script = 0;
+
+    st_chr_update(47, 0); EQUAL(saved[47].x32, 35000);
+    test_case("page 1: a figure, a text, no borrowed page");
+    CHECK(host_character_figure(49) != 0 && host_character_figure(47) == 0 && host_character_profile(49)[0] == 'W' && host_character_profile(47) == 0 && value_to_tier(49) == 1);
+    test_case("what he says: the line of the timetable, the place, the friendship, the days, the rest");
+    part = 1; date.day = 3;
+    CHECK(same(ami(0, 30, 2), "[Stranger][?][m][g]"));
+    CHECK(same(ami(2999, 30, 2), "[Stranger][?][m][g]"));
+    CHECK(same(ami(3000, 30, 2), "[Friend][?][m][g]"));
+    CHECK(same(ami(8000, 30, 2), "[Friend][?][m][g]"));
+    CHECK(same(ami(8000, 30, 3), "[Late][?][m][g]"));
+    CHECK(same(ami(8000, 12, 2), "[Eat][?][m][g]"));
+    CHECK(same(ami(0, 12, 2), "[Room][?][m][g]"));
+    CHECK(same(ami(8000, 55, 3), "[Line][?][m][g]"));
+    { static const HostWhen two = { 2, 4, 3, 30, 0, 0 }; CHECK(host_character_says(49, 0, &two, 0)[0] == 'T'); }
+    test_case("a sandwich: as many points as he likes it, and it is gone");
+    saved[47].level = 1;                              /* the other one could not go above 1000 here */
+    st_chr_affinity_set(47, 2000);
+    EQUAL(gives(10), 500); EQUAL(eaten, 10); EQUAL(gives(1), 100); EQUAL(gives(21), -500); EQUAL(gives(50), 1000);
+    st_chr_affinity_set(47, 7900); EQUAL(gives(50), 100); st_chr_affinity_set(47, 100); EQUAL(gives(21), -100);
+    EQUAL(gives(0), 0); EQUAL(eaten, 0);
+    know(47, 1); sandwich = 10; CHECK(same(talk(47, 2, 0, 0), "[Steak!][?][m][g]"));
+    sandwich = 21; CHECK(talk(47, 2, 0, 0)[1] == 'U');            /* one that the author left empty has an answer too */
+    test_case("only in the first part, and only on page 1");
+    part = 2; EQUAL(gives(10), 0); EQUAL(eaten, 0); part = 1;
+    sandwich = 10; host_talk_begin(KAI, 2, 40000); EQUAL(eaten, 0); EQUAL(st_chr_affinity(KAI), 0);
+    test_case("a duel");
+    rival = 47; st_chr_affinity_set(47, 0); life = 8000; CHECK(same(talk(47, 6, 0, 1), "[Rematch][?][m][g]")); EQUAL(st_chr_affinity(47), 300);
+    life = 4000; talk(47, 6, 0, 1); EQUAL(st_chr_affinity(47), 450); life = 100; talk(47, 6, 0, 1); EQUAL(st_chr_affinity(47), 500);
+    talk(47, 6, 0, 2); EQUAL(st_chr_affinity(47), 505); talk(47, 6, 0, 3); EQUAL(st_chr_affinity(47), 505);
+    talk(47, 0, 0, 1); EQUAL(st_chr_affinity(47), 505);
+    test_case("the best friend of the story's scenes stays one of the game");
+    rival = 45; EQUAL(st_chr_best(), 0); st_chr_affinity_set(47, 0);
 
     test_case("his deck, on its days and on the others");
     date.month = 2; date.day = 3; EQUAL(st_chr_deck_find(KAI), 0x163);

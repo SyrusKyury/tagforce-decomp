@@ -9,6 +9,18 @@ int st_id_to_chr(int id);
 int st_id_to_rec(int id);
 int st_chr_costume(int chr);
 unsigned short *st_chr_text_a(int chr);
+#ifndef __MWERKS__
+#include "host_characters.h"
+int st_id_to_item(int id);
+/* A character of the player shows his own figure, if he has one: the bust-up of nobody of the game stands for him. */
+static int host_costume(int chr)
+{
+    int item = st_id_to_item(chr);
+
+    return host_character_figure(item) != 0 ? HOST_FIGURE + item : st_chr_costume(chr);
+}
+#define st_chr_costume host_costume
+#endif
 unsigned short *stt_get_a(int i);
 unsigned short *stt_get_b(int i);
 void st_fld_wait_idle(void);

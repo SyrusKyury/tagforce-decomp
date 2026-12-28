@@ -3,6 +3,11 @@
    mouth EHF, fading in and out, blinking at random intervals and talking while their line is shown.
    The field commands load, open, animate, close and unload them; the speaker is drawn on top. */
 #include "libfield.h"
+#ifndef __MWERKS__
+#include "host_characters.h"
+void *dl_tex_func(void *list, int func, int rgba);
+void *dl_blend_func(void *list, int op, int src, int dst, unsigned int fixa, unsigned int fixb);
+#endif
 
 void fld_bu_reset(void);
 void fld_bu_clear(FieldBuSlot *s);
@@ -84,6 +89,10 @@ void fld_bu_update(void)
                 }
                 break;
             }
+#ifndef __MWERKS__
+            if (s->chara > HOST_FIGURE)            /* a picture: no eyes, no mouth */
+                continue;
+#endif
             if (s->blink) {
                 f = fld_anim_frame(s->chara, s->anim);
                 if (ehf_get_frame_count(s->body) >= f->frame + 14) {
@@ -115,6 +124,27 @@ void fld_bu_update(void)
         b->closing = 0;
 }
 
+#ifndef __MWERKS__
+/* The figure of a character of the player: one picture, on the lower edge, where the bust-up of the game would stand. */
+static void *host_figure(void *dl, FieldBuSlot *s)
+{
+    void *picture = host_character_figure(s->chara - HOST_FIGURE);
+
+    if (picture == 0)
+        return dl;
+    dl = dl_enable(dl, 9);
+    dl = dl_enable(dl, 4);
+    dl = dl_disable(dl, 1);
+    dl = dl_tex_func(dl, 0, 1);
+    dl = dl_blend_func(dl, 0, 2, 3, 0, 0);
+    dl = dl_ambient_color(dl, (unsigned int)s->body_opts.color[3] << 24 | 0xFFFFFF);
+    dl = gim_set_texture(dl, picture);
+    dl = dl_set_tex_filter(dl, 1, 1);
+    dl = draw_set_offsets(dl, 256, 256, 256, 256);
+    return draw_sprite(dl, 112 + field_bu_xpos[s->index], 16, 0, 0, 0, 0, 0);
+}
+#endif
+
 void fld_bu_draw(void)
 {
     FieldBu *b = &field_bu;
@@ -125,6 +155,12 @@ void fld_bu_draw(void)
     for (i = 0; i < 3; i++) {
         s = &b->slot[i];
         if (s->loaded && s->file && *s->file && i != b->speaker) {
+#ifndef __MWERKS__
+            if (s->chara > HOST_FIGURE) {
+                dl = host_figure(dl, s);
+                continue;
+            }
+#endif
             if (s->mouth) {
                 dl = gfx_begin_2d(dl);
                 dl = ehf_draw(dl, s->mouth, &s->mouth_opts);
@@ -136,6 +172,11 @@ void fld_bu_draw(void)
         }
     }
     s = &b->slot[b->speaker];
+#ifndef __MWERKS__
+    if (s->loaded && s->chara > HOST_FIGURE)
+        dl = host_figure(dl, s);
+    else
+#endif
     if (s->loaded && s->file && *s->file) {
         if (s->mouth) {
             dl = gfx_begin_2d(dl);
@@ -230,6 +271,17 @@ void fld_bu_cmd_open(FieldList *l)
         s->mouth_opts.color[2] = 0xFF;
         s->mouth_opts.color[3] = 0;
         s->mouth_opts.x = field_bu_xpos[e->index];
+#ifndef __MWERKS__
+        if (s->chara > HOST_FIGURE) {              /* nothing to read */
+            static int there = 1;
+
+            s->file = &there;
+            s->loaded = 1;
+            if (--b->to_load <= 0)
+                b->ready = 1;
+            continue;
+        }
+#endif
         fld_load(s->chara, (void (*)(int *, void *))fld_bu_loaded, s, 1);
     }
 }
@@ -290,6 +342,10 @@ void fld_bu_set_anim(int i, int anim)
     FieldAnimFrame *f;
 
     s->anim = anim;
+#ifndef __MWERKS__
+    if (s->chara > HOST_FIGURE)
+        return;
+#endif
     s->blink = 0;
     s->blink_wait = (unsigned short)rand() % 210 + 90;
     f = fld_anim_frame(s->chara, s->anim);

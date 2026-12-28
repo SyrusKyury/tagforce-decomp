@@ -158,10 +158,17 @@ int st_chr_deck(int i)
 #ifdef NON_MATCHING /* mesma forma; a alocação de registradores (a1/a2, v1/a0) não bate */
 int st_chr_step_value(int i)
 {
+#ifndef __MWERKS__
+    int own = host_character_friend(st_id_to_item(i)) ? HOST_FRIENDSHIP_MOST : 0;    /* no scene of the story stands between his levels */
+#endif
     unsigned char level = ST_CHR_SAVE(i)->level;
     int k = 1;
     unsigned short *t = ST_CHR(i)->step;
 
+#ifndef __MWERKS__
+    if (own)
+        return own;
+#endif
     do {
         if (t[k * 2 - 2] == 0)
             break;
@@ -1008,7 +1015,7 @@ static void host_events(StoryChrSave *s, int base)
     for (n = 0; n < 6; n++)
         s->pick_a[n] = s->pick_b[n] = talk;
     s->x30 = 35000;
-    s->x32 = story_mode_is1() ? 40000 : HOST_NO_EVENT;
+    s->x32 = !story_mode_is1() ? HOST_NO_EVENT : host_character_friend(st_id_to_item((int)(s - st_chr_save))) ? s->x30 : 40000;    /* a friend answers for himself: three teachers would begin a lesson */
     s->x38 = HOST_DUEL_EVENT;
     s->x34 = s->x36 = HOST_NO_EVENT;
 }

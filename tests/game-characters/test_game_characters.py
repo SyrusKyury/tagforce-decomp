@@ -17,6 +17,8 @@ NEEDED = os.environ.get("GAME_CARDS_REQUIRED") == "1"        # set in CI: a miss
 
 
 class CharacterTests(unittest.TestCase):
+    maxDiff = None
+
     def need(self, why):
         if why:
             if NEEDED:

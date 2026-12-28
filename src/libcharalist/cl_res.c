@@ -142,6 +142,10 @@ void *cl_bustup_get(ClEntry *e, unsigned short which)
         return 0;
     if (e->simple)
         return 0;
+#ifndef __MWERKS__
+    if (e->id >= CL_CHARAS)            /* a character of the player: cl_draw_bustup has his figure */
+        return 0;
+#endif
     id = e->id;
     var = e->u.info->cur;
     if (id == b->id && var == b->var)

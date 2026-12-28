@@ -87,3 +87,10 @@ int wsprintf() { return 0; }
 int deck_slot_get_level() { return 0; }
 int sysstate2_rec_get_u16() { return 0; }
 int cl_bustup_get() { return 0; }
+
+/* no characters of the player here: tests/pointer/figures has one */
+int host_character(int id) { (void)id; return 0; }
+int host_character_rank(int id) { (void)id; return 0; }
+void *host_character_figure(int id) { (void)id; return 0; }
+void *host_character_portrait(int id) { (void)id; return 0; }
+unsigned short *host_character_profile(int id) { (void)id; return 0; }
