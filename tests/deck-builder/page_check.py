@@ -349,7 +349,8 @@ def person(page, tmp):
     page.expect("a character comes with her videos, and the wrong ones are named", "1 character" in said and "no scene has this name" in page.text("#patches") and "scene-lose.clip does not" in page.text("#patches"), said + page.text("#patches"))
     click("#people [aria-label='Edit Ada']")
     wait("!document.getElementById('person').hidden")
-    scenes = "[...document.querySelectorAll('#w-scenes li')].filter(l => l.textContent.includes('with sound')).map(l => l.dataset.clip).join()"
+    scenes = "[...document.querySelectorAll('#w-scenes li')].filter(l => l.textContent.includes('MB')).map(l => l.dataset.clip).join()"
+    wait(f"{scenes} === 'win'")
     page.expect("the form shows it in its scene", ev(scenes) == "win" and ev("document.querySelectorAll('#w-scenes li').length") == 9, ev(scenes))
     page.shot("person-films.png")
     fill("#w-name", "Ada B")
@@ -357,6 +358,7 @@ def person(page, tmp):
     wait("document.getElementById('person').hidden")
     click("#people [aria-label='Edit Ada B']")
     wait("!document.getElementById('person').hidden")
+    wait(f"{scenes} === 'win'")
     page.expect("it is still there after saving", ev(scenes) == "win", ev(scenes))
     click("#w-scenes [data-clip=win] button.ghost")
     click("#w-form button[type=submit]")
