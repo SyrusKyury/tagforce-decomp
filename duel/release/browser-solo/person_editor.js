@@ -2,7 +2,7 @@
  * on the same site (platform/web/ui/features/46-places.js), or come from the file that page exports.
  *
  *   TFPersonEditor.open(start, host)
- *   start: { person: a table of character.toml or null, face: { bytes, type } or null, isNew };  host: { save(person, face), remove(), close() }
+ *   start: { person: a table of character.toml or null, face: { bytes, type } or null, scenes: { scene: video }, isNew };  host: { save(person, face, [{ path, bytes }] videos), remove(), close() }
  *   TFPersonEditor.toToml(person) -> the text of character.toml;  RANKS: { rank: words } */
 "use strict";
 const TFPersonEditor = (() => {
@@ -82,6 +82,10 @@ const TFPersonEditor = (() => {
     changed();
   }
 
+  // ---- the videos of his scenes (clip_editor.js)
+  const SCENES = [["start", "The duel begins"], ["draw", "His turn: he draws"], ["summon", "He Summons a monster"], ["activate", "He plays a Spell, a Trap or an effect"], ["attack", "He attacks"], ["damage", "He takes damage"], ["win", "He wins"], ["lose", "He loses"], ["other", "Every other scene"]];
+  let videos = null;
+
   function changed() { dirty = true; delete $("w-cancel").dataset.sure; delete $("w-delete").dataset.sure; $("w-error").textContent = ""; }
   function draft() {
     const name = $("w-name").value.trim(), like = Number($("w-like").value) || 0, lender = lenders().find(([n]) => n === like);
@@ -102,7 +106,7 @@ const TFPersonEditor = (() => {
     const why = TFPatch.characterProblems(person)[0], twice = why && /place\[(\d+)\]\.from: (\S+) is there twice/.exec(why);
     return twice ? `Two lines begin at ${twice[2]} on the same day.` : why ? why[0].toUpperCase() + why.slice(1) + "." : null;
   }
-  function close() { dirty = false; $("person").hidden = true; host.close(); }
+  function close() { dirty = false; videos.close(); $("person").hidden = true; host.close(); }
   function dress() {
     if (dressed) { return; }
     dressed = true;
@@ -124,6 +128,7 @@ const TFPersonEditor = (() => {
       changed();
       draw();
     };
+    videos = TFClip.panel($("w-scenes"), changed);
     addEventListener("storage", (e) => { if (e.key === PLACES && !$("person").hidden) { draw(); } });       // a place saved in the game's tab meanwhile
     $("w-cancel").onclick = () => { if (!dirty || $("w-cancel").dataset.sure) { close(); } else { $("w-error").textContent = "Your changes are not saved. Press Close again to drop them."; $("w-cancel").dataset.sure = "1"; } };
     $("w-delete").onclick = async () => {
@@ -132,9 +137,9 @@ const TFPersonEditor = (() => {
     };
     $("w-form").onsubmit = async (e) => {
       e.preventDefault();
-      const person = draft(), why = wrong(person);
+      const person = draft(), why = wrong(person) || (videos.busy() ? "A video is still being converted. Wait for it, or cancel it." : null);
       if (why) { $("w-error").textContent = "Not saved. " + why; return; }
-      try { await host.save(person, face); close(); } catch (error) { $("w-error").textContent = error.message || String(error); }
+      try { await host.save(person, face, videos.files()); close(); } catch (error) { $("w-error").textContent = error.message || String(error); }
     };
     addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); } });
   }
@@ -145,6 +150,8 @@ const TFPersonEditor = (() => {
     const p = start.person || {};
     rows = (p.place || []).map((r) => ({ ...r }));
     face = start.face;
+    videos.open(start.scenes || {});
+    videos.show(SCENES);
     $("w-name").value = p.name || "";
     $("w-rank").value = p.rank || "red";
     $("w-like").value = String(p.like || "");

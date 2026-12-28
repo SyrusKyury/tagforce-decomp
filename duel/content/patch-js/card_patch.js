@@ -11,7 +11,7 @@
  *                              catalog: decoded cards (see decode), art: { id: { type, width, height, bytes } }
  *                              packs: the booster packs, one pack.toml in a folder of its own: its table, checked with packProblems
  *                              decks: the decks of characters, one deck.toml in a folder of its own: its table, checked with deckProblems
- *                              characters: those of the player, one character.toml in a folder of its own: its table, checked with characterProblems; faces: { id: picture }
+ *                              characters: those of the player, one character.toml in a folder of its own: its table, checked with characterProblems; faces: { id: picture }, scenes: { id: { scene: video } }
  *                              refused: [[where, reason]]; a wrong artwork refuses only the picture, a wrong card refuses that card
  *                              files: the entries worth keeping, so that a stored patch can be opened again by a newer compiler
  *   decode(bytes)           -> { archetypes, cards }; the exact reverse of the TFCC encoding, checks the hash and every length
@@ -367,9 +367,11 @@
     });
     return out;
   }
-  /* The characters of a patch; faces: { id: picture }, from portrait.png or portrait.jpg beside character.toml. */
+  /* The scenes of a duel in which a character can have a video, in the order of HOST_SCENE_* (include/host_clips.h). */
+  var SCENES = ["start", "draw", "summon", "activate", "attack", "damage", "win", "lose", "other"];
+  /* The characters of a patch; faces: { id: picture }, from portrait.png or portrait.jpg beside character.toml; scenes: { id: { scene: video } }, from scene-NAME.clip. */
   function openCharacters(files, refused) {
-    var people = [], faces = {}, ids = {};
+    var people = [], faces = {}, scenes = {}, ids = {};
     files.filter(function (f) { return /(^|\/)character\.toml$/.test(f.path); }).forEach(function (f) {
       var folder = f.path.slice(0, -"character.toml".length), label = folder.slice(0, -1) || ".", c, problems, face;
       try { c = compiler.parseToml(text(f.bytes)); }
@@ -380,11 +382,17 @@
       ids[c.id] = true;
       people.push(c);
       face = files.filter(function (x) { return x.path === folder + "portrait.png" || x.path === folder + "portrait.jpg"; })[0];
+      files.forEach(function (x) {
+        var m = x.path.indexOf(folder) === 0 ? /^scene-([a-z]+)\.clip$/.exec(x.path.slice(folder.length)) : null, why = m && SCENES.indexOf(m[1]) >= 0 ? clipProblem(x.bytes) : "no scene has this name";
+        if (!m) { return; }
+        if (why) { refused.push([label, "the character works, " + m[0] + " does not: " + why]); return; }
+        (scenes[c.id] = scenes[c.id] || {})[m[1]] = x.bytes;
+      });
       if (!face) { return; }
       try { faces[c.id] = Object.assign(probeImage(face.bytes), { bytes: face.bytes }); }
       catch (e) { if (!(e instanceof PatchError)) { throw e; } refused.push([label, "the character works, the picture does not: " + e.message]); }
     });
-    return { list: people, faces: faces };
+    return { list: people, faces: faces, scenes: scenes };
   }
 
   // ---------------------------------------------------------------- booster packs (the rules of duel/content/pack/pack_schema.py)
@@ -486,7 +494,7 @@
     var compiled = files.filter(function (f) { return /\.tfcards$/i.test(f.path); });
     if (compiled.length) {
       if (files.length > 1) { fail("a compiled .tfcards file must be alone in a patch"); }
-      return { catalog: decode(compiled[0].bytes), art: {}, like: {}, clips: {}, packs: [], decks: [], characters: [], faces: {}, refused: [], files: files };
+      return { catalog: decode(compiled[0].bytes), art: {}, like: {}, clips: {}, packs: [], decks: [], characters: [], faces: {}, scenes: {}, refused: [], files: files };
     }
     files = files.filter(function (f) { return !isLitter(f.path); });
     if (!files.some(function (f) { return /(^|\/)(card|pack|deck|character)\.toml$/.test(f.path); })) { fail("no card.toml in it: a patch holds card folders"); }
@@ -495,7 +503,7 @@
     catalog.cards.forEach(function (c) { known[c.id] = true; });
     var bad = {}, like = {};
     built.refused.forEach(function (r) { bad[r[0]] = true; });
-    var kept = files.filter(function (f) { return /(^|\/)((card|pack|deck|character)\.toml|portrait\.(png|jpg)|original-effect\.txt|artwork\.[a-z0-9]{1,8}|picture\.(png|jpg)|(effect|summon)-[a-z][a-z0-9-]*\.lua|(summon|attack|activate|field|effect-[a-z][a-z0-9-]*)\.clip)$/.test(f.path); });
+    var kept = files.filter(function (f) { return /(^|\/)((card|pack|deck|character)\.toml|portrait\.(png|jpg)|original-effect\.txt|artwork\.[a-z0-9]{1,8}|picture\.(png|jpg)|(effect|summon)-[a-z][a-z0-9-]*\.lua|scene-[a-z]+\.clip|(summon|attack|activate|field|effect-[a-z][a-z0-9-]*)\.clip)$/.test(f.path); });
     files.forEach(function (f) {
       var m = /^(?:(.*)\/)?artwork\.[a-z0-9]{1,8}$/.exec(f.path);
       if (!m) { return; }
@@ -568,10 +576,10 @@
       }
     });
     var people = openCharacters(files, refused);
-    return { catalog: catalog, art: art, like: like, clips: clips, packs: openPacks(files, refused), decks: openDecks(files, refused), characters: people.list, faces: people.faces, refused: refused, files: kept };
+    return { catalog: catalog, art: art, like: like, clips: clips, packs: openPacks(files, refused), decks: openDecks(files, refused), characters: people.list, faces: people.faces, scenes: people.scenes, refused: refused, files: kept };
   }
 
-  var api = { unzip: unzip, zip: zip, open: open, decode: decode, merge: merge, packProblems: packProblems, deckProblems: deckProblems, characterProblems: characterProblems, canLend: canLend, PACK_RARITIES: PACK_RARITIES, clipProblem: clipProblem, clipMoments: clipMoments, CLIP: { width: CLIP_W, height: CLIP_H, seconds: CLIP_SECONDS, soundRate: CLIP_SOUND_RATE }, probeImage: probeImage, crc32: crc32, PatchError: PatchError };
+  var api = { unzip: unzip, zip: zip, open: open, decode: decode, merge: merge, packProblems: packProblems, deckProblems: deckProblems, characterProblems: characterProblems, canLend: canLend, SCENES: SCENES, PACK_RARITIES: PACK_RARITIES, clipProblem: clipProblem, clipMoments: clipMoments, CLIP: { width: CLIP_W, height: CLIP_H, seconds: CLIP_SECONDS, soundRate: CLIP_SOUND_RATE }, probeImage: probeImage, crc32: crc32, PatchError: PatchError };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; }
   root.TFPatch = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

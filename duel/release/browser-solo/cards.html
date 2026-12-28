@@ -204,14 +204,14 @@
   .script-body { padding: 16px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
   .script-body > button { justify-self: start; }
   /* videos */
-  #e-clips > li { grid-template-columns: auto minmax(0, 1fr) auto; }
-  #e-clips .clip-words { grid-column: 1 / -2; } #e-clips .clip-view + .clip-words { grid-column: 2; }
+  .clips > li { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .clips .clip-words { grid-column: 1 / -2; } .clips .clip-view + .clip-words { grid-column: 2; }
   .clip-view { position: relative; padding: 0; min-height: 0; border: 0; overflow: hidden; background: #000; }
   .clip-view canvas { display: block; width: 176px; height: auto; }
   .clip-view::after { content: ""; position: absolute; inset: 0; margin: auto; width: 32px; height: 32px; border-radius: 50%; background: rgb(0 0 0 / .6); }
   .clip-view::before { content: ""; position: absolute; inset: 0; margin: auto; width: 12px; height: 14px; translate: 2px; z-index: 1; background: white; clip-path: polygon(0 0, 100% 50%, 0 100%); }
   .clip-view.playing::before, .clip-view.playing::after { display: none; }
-  @container (max-width: 560px) { #e-clips > li { grid-template-columns: minmax(0, 1fr) auto; } #e-clips .clip-view { grid-column: 1 / -1; } .clip-view canvas { width: 100%; } #e-clips .clip-view + .clip-words { grid-column: 1; } }
+  @container (max-width: 560px) { .clips > li { grid-template-columns: minmax(0, 1fr) auto; } .clips .clip-view { grid-column: 1 / -1; } .clip-view canvas { width: 100%; } .clips .clip-view + .clip-words { grid-column: 1; } }
   /* scripts: the colors are those of Visual Studio Code (Light+ and Dark+) */
   .lua, .lua-shown { --line: 20px; --t-comment: light-dark(#008000, #6a9955); --t-string: light-dark(#a31515, #ce9178); --t-number: light-dark(#098658, #b5cea8); --t-keyword: light-dark(#af00db, #c586c0); --t-known: light-dark(#267f99, #4ec9b0); --t-member: light-dark(#795e26, #dcdcaa); --t-field: light-dark(#0451a5, #9cdcfe); --t-name: light-dark(#001080, #9cdcfe); }
   .lua { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); border: 1px solid var(--input); border-radius: var(--radius-md); background: var(--field); font: 13px/var(--line) var(--mono); }
@@ -379,6 +379,7 @@
   .w-face canvas { width: 102px; height: 168px; flex: none; border: 1px solid var(--line); border-radius: 8px; }
   #w-rows li { display: grid; grid-template-columns: 100px 170px minmax(140px, 1fr) auto auto; gap: 10px; align-items: center; }
   #w-rows select { width: 100%; margin: 0; } #w-rows .check { margin: 0; white-space: nowrap; }
+  .w-films { grid-column: 1 / -1; }
   .w-days { display: grid; grid-template-columns: 90px minmax(0, 150px) 90px minmax(0, 150px); gap: 10px; margin-top: 10px; }
   .w-times .checks { display: flex; flex-wrap: wrap; gap: 18px; margin: 12px 0 0; }
   .rename { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100%; } .rename input { flex: 1 1 200px; margin: 0; }
@@ -501,7 +502,7 @@
         </section>
         <section class="panel">
           <header><div><h3>Videos</h3><p>Shown over the whole screen during a duel of the game, 5 seconds at most. A button skips them. All optional.</p></div></header>
-          <ul id="e-clips" class="rows"></ul>
+          <ul id="e-clips" class="rows clips"></ul>
         </section>
         <section class="panel" id="e-genres-box">
           <header><div><h3>Deck editor filters</h3><p>What the deck editor of the game finds this card under. They change no rule.</p></div><button type="button" id="e-genres-suggest">Suggest from the effects</button></header>
@@ -690,6 +691,10 @@
           <p id="w-none" class="muted">No hours yet: he is not on the map.</p>
           <button id="w-add" type="button">Add an hour</button>
           <p id="w-help" class="help" role="status"></p>
+        </div>
+        <div class="panel w-films">
+          <header><div><h3>His videos in a duel</h3><p>Each takes the whole screen in place of the scene where the game shows him, with its sound: his voice is yours. 5 seconds at most, and a button skips it. Without one the student he is like is seen, or the video of "Every other scene".</p></div></header>
+          <ul id="w-scenes" class="rows clips"></ul>
         </div>
       </div>
     </form>

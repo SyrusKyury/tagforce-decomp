@@ -523,7 +523,7 @@ const GC = (() => {
   /* clips.bin for platform/pc/clip.c: "TFCS", version, number of videos, 0, then 16 bytes for each (slot, moment, number of the effect, offset, size, 0)
      and the videos. cards: [{ slot, card, clips: { summon: bytes, "effect-a": bytes ... } }]. Returns { parts, out: [[card, what is left out]] }. */
   const CLIP_MOMENTS = ['summon', 'attack', 'activate', 'field'], CLIPS_MAX = 128 * 1024 * 1024;
-  function buildClips(cards, most = CLIPS_MAX) {
+  function buildClips(cards, most = CLIPS_MAX, people = []) {
     const list = [], out = [];
     let size = 16;
     for (const { slot, card, clips } of [...cards].sort((a, b) => a.slot - b.slot)) {
@@ -536,6 +536,12 @@ const GC = (() => {
         size += room;
         list.push({ slot, moment: moment < 0 ? 4 : moment, effect: Math.max(0, effect), bytes });
       }
+    }
+    for (const { number, character, scenes } of people) for (const name of Object.keys(scenes || {}).sort()) {        // in the scenes of a duel in place of him
+      const bytes = scenes[name], room = 16 + (bytes.length + 15 & ~15);
+      if (size + room > most) { out.push([character.name, `no room for his video "${name}": all videos can have ${most >> 20} MB together`]); continue; }
+      size += room;
+      list.push({ slot: 0x8000 + number, moment: TFPatch.SCENES.indexOf(name), effect: 0, bytes });
     }
     if (!list.length) return { parts: [], out };
     const head = new Uint8Array(16 + 16 * list.length), v = new DataView(head.buffer), parts = [head];
@@ -803,7 +809,7 @@ const GC = (() => {
       p.catalog.cards.forEach((c) => byId.set(c.id, { card: c, art: p.art[c.id], like: (p.like || {})[c.id] || 0, clips: (p.clips || {})[c.id] }));
       (p.packs || []).forEach((x) => packs.set(x.id, x));
       (p.decks || []).forEach((x) => decks.set(x.id, x));
-      (p.characters || []).forEach((x) => people.set(x.id, { character: x, art: p.faces[x.id] }));
+      (p.characters || []).forEach((x) => people.set(x.id, { character: x, art: p.faces[x.id], scenes: (p.scenes || {})[x.id] }));
     }
     const monsters = new Set([...byId.values()].filter((c) => c.card.head[0] === 1).map((c) => c.card.id));
     byId.forEach((c) => { c.why = refusal(c.card, monsters); });
@@ -824,15 +830,16 @@ const GC = (() => {
   async function rebuild(s) {
     const packs = new Map(), decks = new Map(), people = new Map(), all = await cards(s, packs, decks, people), ready = [...all].filter(([, c]) => !c.why), full = giveSlots(s.slots, ready.map(([id]) => id)), list = [];
     for (const [id, c] of ready) if (id in s.slots) list.push({ slot: s.slots[id], card: c.card, like: c.like, clips: c.clips, ...await draw(c.card, c.art, c.like) });
-    const bytes = build(list.sort((a, b) => a.slot - b.slot)), shop = shopPacks([...packs.values()], list), films = buildClips(s.noClips ? [] : list);
+    const bytes = build(list.sort((a, b) => a.slot - b.slot)), shop = shopPacks([...packs.values()], list);
     for (const p of shop.packs) if (p.picture) p.pictures = await packPictures(p.picture);
     s.packs = { in: shop.packs.map((p) => p.name), out: shop.out };
-    s.clips = { cards: list.filter((c) => c.clips).length, out: films.out };
     s.drawn = DRAWN;
     const numbers = s.people = s.people || {}, noRoom = typeof TFCharacters === 'undefined' ? [...people.keys()] : TFCharacters.giveNumbers(numbers, [...people.keys()]);
     const met = [...people].filter(([id]) => !noRoom.includes(id)).map(([id, x]) => ({ number: numbers[id], ...x }));
     for (const x of met) x.pixels = x.art ? await TFCharacters.picture(x.art) : null;
     s.characters = met.map((x) => x.character.name);
+    const films = buildClips(s.noClips ? [] : list, CLIPS_MAX, s.noClips ? [] : met);
+    s.clips = { cards: list.filter((c) => c.clips).length + met.filter((x) => x.scenes).length, out: films.out };
     await write('state.json', JSON.stringify(s));        // first the slots: a file must never use one that is not remembered
     await write('cards.bin', bytes);
     await write('packs.bin', buildPacks(shop.packs));
@@ -862,7 +869,7 @@ const GC = (() => {
       ...effects(c).tokens.filter((id) => !r.tokens.has(id)).map((id) => `the Token ${id} is not among the installed cards`)].map((text) => [c.name, text]));
     const mine = new Set(p.packs.map((x) => x.name)), theirs = new Set((p.decks || []).map((x) => x.name.trim())), names = new Set(p.catalog.cards.map((c) => c.name)), known = new Set((p.characters || []).map((c) => c.id));
     return { name, added: p.catalog.cards.length - skipped.length, packs: r.shop.packs.filter((x) => mine.has(x.name)).map((x) => x.name), decks: r.played.in.filter((n) => theirs.has(n)), characters: r.met.filter((x) => known.has(x.character.id)).map((x) => x.character.name), full: r.full,
-      skipped: p.refused.concat(skipped, silent, (p.characters || []).filter((c) => r.noRoom.includes(c.name)).map((c) => [c.name, 'there is room for 26 characters: remove one first']), r.shop.out.filter(([n]) => mine.has(n)).map(([n, text]) => [n, 'not in the shop: ' + text]), r.played.out.filter(([n]) => theirs.has(n)).map(([n, text]) => [n, 'the character does not play it: ' + text]), r.shop.notes.filter(([n]) => names.has(n)), r.films.out.filter(([n]) => names.has(n))) };
+      skipped: p.refused.concat(skipped, silent, (p.characters || []).filter((c) => r.noRoom.includes(c.name)).map((c) => [c.name, 'there is room for 26 characters: remove one first']), r.shop.out.filter(([n]) => mine.has(n)).map(([n, text]) => [n, 'not in the shop: ' + text]), r.played.out.filter(([n]) => theirs.has(n)).map(([n, text]) => [n, 'the character does not play it: ' + text]), r.shop.notes.filter(([n]) => names.has(n)), r.films.out.filter(([n]) => names.has(n) || (p.characters || []).some((c) => c.name === n))) };
   }
   async function remove(name) {
     const s = await state();

@@ -93,6 +93,9 @@ def main(argv):
                 page.expect("the list names him", "Characters: Kai" in ev("panel()") and "Deck of Kai: Storm" in ev("panel()"), ev("panel()"))
                 given = json.loads(ev(GIVEN.replace("RECIPES", "CHARACTERS").replace("recipes.bin", "characters.bin")))
                 page.expect("the game gets him at the next start", given[0] == "/characters.bin" and given[1].startswith("84,70,67,72,1,0,0,0,1,0,0,0,47,3"), str(given))
+                films = json.loads(ev("""(() => { const video = new Uint8Array(20), r = GC.buildClips([], 1000, [{ number: 47, character: { name: 'Kai' }, scenes: { win: video, other: video } }, { number: 48, character: { name: 'Teo' }, scenes: { start: new Uint8Array(2000) } }]);
+                  return JSON.stringify([[...r.parts[0]], r.out]); })()"""))
+                page.expect("his videos go in under his number", films[0][8] == 2 and films[0][16:20] == [47, 128, 8, 0] and films[0][32:36] == [47, 128, 6, 0] and films[1][0][0] == "Teo", str(films))
                 ev("GC.setEnabled('kai', false)")
                 page.expect("gone with his patch", json.loads(ev(FILE.replace("recipes.bin", "characters.bin"))) == [] and "Kai" not in ev("panel()"), "")
                 ev("GC.setEnabled('kai', true)")

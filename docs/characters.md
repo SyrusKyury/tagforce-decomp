@@ -33,9 +33,26 @@ walk = 2                    # how many cells he walks around; without it he stan
 
 A deck is his with `character = "custom.kai"` (docs/recipes.md). On days that no deck of his has, he plays the one added last.
 
+## Videos in a duel
+
+`scene-NAME.clip` in his folder takes the place of a scene where the game shows him, over the whole screen and with its sound. The editor makes them of any video the browser plays (5 seconds at most). NAME:
+
+| | |
+|---|---|
+| `start` | the duel begins |
+| `draw` | his turn: he draws |
+| `summon` | he Summons a monster face-up |
+| `activate` | he plays a Spell, a Trap or an effect; once when the game would say the same card twice |
+| `attack` | he attacks |
+| `damage` | he takes damage |
+| `win`, `lose` | the end |
+| `other` | every scene without a video of its own: Setting a card, paying Life Points, a draw game... |
+
+Without one for the scene and without `other` the student he is like is seen. They are switched off with the videos of the cards, and where the game's own scenes are off.
+
 ## What he borrows
 
-Model and moves in the duel, voice, figure on the map, what he says, and the presents and friendship of the talk scripts are those of `like`. While the other one is nowhere he talks as at another hour of the day.
+Model, moves and voice in the scenes of a duel without a video, figure on the map, what he says, and the presents and friendship of the talk scripts are those of `like`. While the other one is nowhere he talks as at another hour of the day.
 Name, dormitory, portrait, days, places, decks, record and friendship are his own.
 
 ## How
@@ -46,6 +63,7 @@ Name, dormitory, portrait, days, places, decks, record and friendship are his ow
 - `charmap_lookup` and `charmap_lookup3` answer with the face and the voice of the lender: the duel, the map and the lists ask them for everything else. `HOST_PORTRAIT` draws the picture in the four functions that draw one.
 - `src/libstory/s_msg.c` loads the tables and words of the lender; `st_chr_update` puts his own place over them; `host_speaker` (`s_idmap.c`) makes the number of the lender mean him while his words run.
 - A room holds 32 people. From 28 on, characters of the player stay out of it.
+- `host_scene_video` (`src/libduel_mgr/dmgr_event.c`) puts a video in the queue of scenes in place of one of his; `clips.bin` has them with those of the cards, under 0x8000 + his number.
 
 That the 26 numbers are unused is read from the code: the disc was not looked at.
 

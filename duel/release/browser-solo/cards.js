@@ -276,8 +276,8 @@
     const now = () => inFolder((patches.find((p) => p.name === name) || { files: [] }).files);
     const folderIn = (files) => { const f = files.find((x) => { if (!/(^|\/)character\.toml$/.test(x.path)) { return false; } try { return parse(x).id === person.id; } catch (e) { return false; } }); return f.path.slice(0, -"/character.toml".length); };
     document.querySelector("main").classList.add("peopling");
-    TFPersonEditor.open({ person, face: person ? patch.opened.faces[person.id] || null : null, isNew: !person }, {
-      save: async (made, face) => {
+    TFPersonEditor.open({ person, face: person ? patch.opened.faces[person.id] || null : null, scenes: person ? patch.opened.scenes[person.id] || {} : {}, isNew: !person }, {
+      save: async (made, face, videos) => {
         let files = now(), folder;
         if (person) { folder = folderIn(files); files = files.filter((f) => !under(folder, f)); }
         else {
@@ -288,6 +288,7 @@
         }
         files.push({ path: folder + "/character.toml", bytes: new TextEncoder().encode(TFPersonEditor.toToml(made)) });
         if (face) { files.push({ path: `${folder}/portrait.${face.type === "image/png" ? "png" : "jpg"}`, bytes: face.bytes }); }
+        videos.forEach((v) => files.push({ path: `${folder}/scene-${v.path}`, bytes: v.bytes }));
         const kept = await storeFiles(name, TFPatch.open(files));
         say(made.name + " saved." + (kept ? "" : " This browser did not store it: download the patch before you close the page."), !kept);
       },
