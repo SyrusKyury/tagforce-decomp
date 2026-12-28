@@ -299,7 +299,7 @@ def person(page, tmp):
     wait = lambda condition: cdp_check.wait_for(cdp, condition)  # noqa: E731
     fill = lambda i, value: ev(f"(() => {{ const e = document.querySelector({json.dumps(i)}); e.value = {json.dumps(value)}; e.dispatchEvent(new Event('input', {{bubbles: true}})); e.dispatchEvent(new Event('change', {{bubbles: true}})); }})()")  # noqa: E731
     click = lambda selector: ev(f"document.querySelector({json.dumps(selector)}).click()")  # noqa: E731
-    text = lambda: ev("(() => { const zip = TFPatch.zip; let t = ''; TFPatch.zip = (files) => { t = files.map((f) => f.path + '\\n' + (/toml$/.test(f.path) ? new TextDecoder().decode(f.bytes) : '')).join('\\n'); return zip(files); }; const a = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { window.called = this.download; }; [...document.querySelectorAll('#patches button')].find((b) => b.textContent === 'Download').click(); TFPatch.zip = zip; HTMLAnchorElement.prototype.click = a; return t; })()")  # noqa: E731
+    text = lambda: ev("(() => { const zip = TFPatch.zip; let t = ''; TFPatch.zip = (files) => { t = files.map((f) => f.path + '\\n' + (/toml$/.test(f.path) ? new TextDecoder().decode(f.bytes) : '')).join('\\n'); return zip(files); }; const a = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { window.called = this.download; }; document.querySelector('#patches [aria-label^=\"Download Storm\"]').click(); TFPatch.zip = zip; HTMLAnchorElement.prototype.click = a; return t; })()")  # noqa: E731
     ev("localStorage.setItem('tf.places', JSON.stringify([{ name: 'Canteen', room: 9, x: 12, z: 7, dir: 3 }]))")
     page.load()
     click("#new-person")
@@ -394,8 +394,8 @@ def person(page, tmp):
     click("#w-delete")
     wait("document.getElementById('person').hidden && document.getElementById('people-section').hidden")
     page.expect("the deck of a deleted character says so", "Its character is not in a patch that is on" in page.text("#decks"), page.text("#decks"))
-    ev("document.querySelector('#patches [aria-label^=Remove]').click(); localStorage.removeItem('tf.card-patch'); localStorage.removeItem('tf.places')")
-    wait("document.getElementById('patches-section').hidden")
+    ev("document.querySelector('#patches [aria-label^=\"Remove Storm\"]').click(); localStorage.removeItem('tf.card-patch'); localStorage.removeItem('tf.places')")
+    wait("!document.getElementById('patches').textContent.includes('Storm')")
     page.load()
 
 
