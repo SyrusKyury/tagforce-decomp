@@ -30,6 +30,32 @@ jobs:
         run: python3 duel/release/browser-solo/cdp_check.py
       - name: Custom cards page
         run: python3 duel/release/browser-solo/cards_check.py --shots shots
+      - name: Cards menu of the game's page
+        run: |
+          python3 tests/game-cards/page_check.py --shots shots
+          python3 tests/game-recipes/page_check.py --shots shots
+          python3 tests/game-characters/page_check.py --shots shots
+          for f in $(find tests/game-clips -name page_check.py); do python3 "$f" --shots shots; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: custom-cards-page
+          path: shots
+          if-no-files-found: ignore
+  game-code:                    # beside the pages: together they take longer than a job may
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install emsdk
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install latest
+          "$RUNNER_TEMP/emsdk/emsdk" activate latest
+          echo "EMSDK=$RUNNER_TEMP/emsdk" >> "$GITHUB_ENV"
       - name: Cards in the real game's code
         env:
           GAME_CARDS_REQUIRED: "1"
@@ -57,15 +83,3 @@ jobs:
           for f in $(grep -rlE 'host_(cards|effects|recipes|characters)\.h' src); do
             emcc -std=gnu89 -DNON_MATCHING -w -Wno-error -Wno-incompatible-function-pointer-types -Wno-int-conversion -Wno-incompatible-pointer-types -Iinclude -c "$f" -o "$RUNNER_TEMP/unit.o"
           done
-      - name: Cards menu of the game's page
-        run: |
-          python3 tests/game-cards/page_check.py --shots shots
-          python3 tests/game-recipes/page_check.py --shots shots
-          python3 tests/game-characters/page_check.py --shots shots
-          for f in $(find tests/game-clips -name page_check.py); do python3 "$f" --shots shots; done
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: custom-cards-page
-          path: shots
-          if-no-files-found: ignore
