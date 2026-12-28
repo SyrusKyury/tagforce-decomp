@@ -1,0 +1,179 @@
+/* Characters made by the player (optional): reads the file named by $TAGFORCE_CHARACTERS.
+
+   The page makes the file (platform/web/ui/lib/characters.js), but nothing in it is trusted: a wrong file adds nobody, a wrong character is left out alone.
+   Little endian: "TFCH", version, number of characters (u32), then RECORD_BYTES for each:
+     0 number (one of the free ones), 1 page, 2 rank, 3 the character of the game it borrows from (u8), 4 flags: 1 known from the start, 5 lines of the timetable, 6 parts of the story he is in (a bit each), 7 zero (u8),
+     8 name (32 u16, ended by 0), 72 place of the picture (u32, 0 none), 76 his first day: month, day, 78 his last one: month, day (u8; month 1 is May, 8 December), 80 the timetable: PLACE_BYTES each, in the order of the day:
+       0 from (quarter of an hour, 1..73), 1 days: 1 Monday to Saturday, 2 Sunday, 2 room (0: nowhere), 3 direction + 16 * how far he walks around, 4 x, 5 z, 6 zero (u16).
+   A picture is a GIM of 64x128 with 8888 pixels, at a multiple of 16. */
+#include <fcntl.h>
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include "host_characters.h"
+
+char *getenv(const char *);        /* not <stdlib.h>: see cards.c */
+
+#define VERSION 1
+#define HEADER_BYTES 12
+#define PLACE_BYTES 8
+#define PLACES_AT 80
+#define RECORD_BYTES (PLACES_AT + HOST_CHARACTER_PLACES * PLACE_BYTES)
+#define PICTURE_BYTES (0x80 + 64 * 128 * 4)
+#define FILE_MAX_BYTES (HEADER_BYTES + 16 + HOST_CHARACTERS_MAX * (RECORD_BYTES + PICTURE_BYTES))
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+
+static u8 file[FILE_MAX_BYTES + 1] __attribute__((aligned(16)));
+static u16 names[HOST_CHARACTERS_MAX][32];
+static const u8 *record_of[256];   /* by number */
+static int tried;
+
+static u32 rd32(const u8 *p) { return p[0] | p[1] << 8 | p[2] << 16 | (u32)p[3] << 24; }
+static u16 rd16(const u8 *p) { return (u16)(p[0] | p[1] << 8); }
+
+/* The numbers of charmap_table (src/BOOT/wstr.c) that have a face and no rank: no list, room or duel of the game has them. */
+static int free_number(int id)
+{
+    return (id >= 47 && id <= 49) || (id >= 89 && id <= 101) || id == 108 || id == 116 || id == 122 || id == 124 || id == 128 || id == 130 || (id >= 132 && id <= 135);
+}
+
+/* The students and teachers of the third page: made of a head and a body, so any of them can stand in. */
+static int can_lend(int id) { return id >= 41 && id <= 136 && !free_number(id); }
+
+static int picture_ok(u32 at, u32 size)
+{
+    const u8 *g = file + at;
+    const u32 bytes = PICTURE_BYTES;
+
+    return at >= HEADER_BYTES && (at & 15) == 0 && at <= size && size - at >= bytes && memcmp(g, "MIG.00.1PSP", 11) == 0
+        && rd32(g + 0x10) == 2 && rd32(g + 0x14) == bytes - 0x10 && rd32(g + 0x18) == 0x10 && rd16(g + 0x20) == 3 && rd32(g + 0x24) == bytes - 0x20 && rd32(g + 0x28) == 0x10
+        && rd16(g + 0x30) == 4 && rd32(g + 0x34) == bytes - 0x30 && rd16(g + 0x40) == 0x30 && rd16(g + 0x44) == 3 && rd16(g + 0x46) == 0 && rd16(g + 0x48) == 64
+        && rd16(g + 0x4A) == 128 && rd16(g + 0x4C) == 32 && rd32(g + 0x58) == 0x30 && rd32(g + 0x5C) == 0x40 && rd32(g + 0x60) == bytes - 0x40 && rd32(g + 0x70) == 0x40;
+}
+
+/* Why r is no character, 0 when it is one. */
+static const char *check(const u8 *r, u32 size)
+{
+    int i, n;
+
+    if (!free_number(r[0]))
+        return "its number belongs to the game";
+    if (record_of[r[0]] != 0)
+        return "its number is there twice";
+    if (r[1] != 3)
+        return "a page this version does not have";
+    if (r[2] < 1 || r[2] > 4 || !can_lend(r[3]))
+        return "wrong values";
+    for (n = 0; n < HOST_CHARACTER_NAME_MAX + 1 && rd16(r + 8 + 2 * n) != 0; n++)
+        if (rd16(r + 8 + 2 * n) < 32)
+            return "wrong name";
+    if (n < 1 || n > HOST_CHARACTER_NAME_MAX)
+        return "wrong name";
+    if (rd32(r + 72) != 0 && !picture_ok(rd32(r + 72), size))
+        return "wrong picture";
+    if (r[6] < 1 || r[6] > 7 || r[76] < 1 || r[76] > 8 || r[78] < 1 || r[78] > 8 || r[77] < 1 || r[77] > 31 || r[79] < 1 || r[79] > 31 || r[76] * 100 + r[77] > r[78] * 100 + r[79])
+        return "wrong days";
+    if (r[5] > HOST_CHARACTER_PLACES)
+        return "wrong timetable";
+    for (i = 0; i < r[5]; i++) {
+        const u8 *p = r + PLACES_AT + i * PLACE_BYTES;
+
+        if (p[0] < 1 || p[0] > 73 || p[1] < 1 || p[1] > 3 || (p[3] & 15) > 7 || p[3] >> 4 > 8 || (i > 0 && p[0] < p[-PLACE_BYTES]))
+            return "wrong timetable";
+    }
+    return 0;
+}
+
+static void load(void)
+{
+    const char *path = getenv("TAGFORCE_CHARACTERS"), *why = 0;
+    int fd, got, size = 0;
+    u32 i, k;
+
+    tried = 1;
+    if (path == 0 || *path == 0 || (fd = open(path, O_RDONLY)) < 0)
+        return;
+    while (size <= FILE_MAX_BYTES && (got = (int)read(fd, file + size, (size_t)(FILE_MAX_BYTES + 1 - size))) > 0)
+        size += got;
+    close(fd);
+    if (size == 0)
+        return;
+    if (size < HEADER_BYTES || size > FILE_MAX_BYTES || memcmp(file, "TFCH", 4) != 0)
+        why = "not a file of characters";
+    else if (rd32(file + 4) != VERSION)
+        why = "made for another version";
+    else if (rd32(file + 8) > HOST_CHARACTERS_MAX || (u32)size < HEADER_BYTES + rd32(file + 8) * RECORD_BYTES)
+        why = "wrong size";
+    if (why != 0) {
+        fprintf(stderr, "characters: %s: %s, nobody added\n", path, why);
+        return;
+    }
+    for (i = 0; i < rd32(file + 8); i++) {
+        const u8 *r = file + HEADER_BYTES + i * RECORD_BYTES;
+
+        why = check(r, (u32)size);
+        if (why != 0) {
+            fprintf(stderr, "characters: number %d: %s, left out\n", r[0], why);
+            continue;
+        }
+        for (k = 0; k < 32; k++)
+            names[i][k] = k < HOST_CHARACTER_NAME_MAX ? rd16(r + 8 + 2 * k) : 0;
+        record_of[r[0]] = r;
+    }
+}
+
+static const u8 *find(int id)
+{
+    if (!tried)
+        load();
+    return id > 0 && id < 256 ? record_of[id] : 0;
+}
+
+int host_character(int id) { return find(id) != 0; }
+int host_character_base(int id) { const u8 *r = find(id); return r != 0 ? r[3] : id; }
+int host_character_rank(int id) { const u8 *r = find(id); return r != 0 ? r[2] : 0; }
+int host_character_page(int id) { const u8 *r = find(id); return r != 0 ? r[1] : 0; }
+int host_character_open(int id) { const u8 *r = find(id); return r != 0 && (r[4] & 1); }
+
+unsigned short *host_character_name(int id)
+{
+    const u8 *r = find(id);
+
+    return r != 0 ? names[(r - file - HEADER_BYTES) / RECORD_BYTES] : 0;
+}
+
+void *host_character_portrait(int id)
+{
+    const u8 *r = find(id);
+
+    return r != 0 && rd32(r + 72) != 0 ? file + rd32(r + 72) : 0;
+}
+
+int host_character_place(int id, const HostWhen *when, HostPlace *out)
+{
+    const u8 *r = find(id), *at = 0;
+    int i, date = when->month * 100 + when->day;
+
+    if (r == 0)
+        return 0;
+    memset(out, 0, sizeof *out);
+    if (when->part < 1 || when->part > 3 || !(r[6] >> (when->part - 1) & 1) || date < r[76] * 100 + r[77] || date > r[78] * 100 + r[79])
+        return 1;
+    for (i = 0; i < r[5]; i++) {
+        const u8 *p = r + PLACES_AT + i * PLACE_BYTES;
+
+        if (p[0] <= when->slot && (p[1] & (when->sunday ? 2 : 1)))
+            at = p;
+    }
+    if (at != 0 && at[2] != 0) {
+        out->room = at[2];
+        out->dir = at[3] & 15;
+        out->walk = at[3] >> 4;
+        out->x = at[4];
+        out->z = at[5];
+    }
+    return 1;
+}

@@ -5,6 +5,7 @@
 #include "libfield.h"
 #ifndef __MWERKS__
 #include "host_pointer.h"
+#include "host_characters.h"
 #include "host_pointer_path.h"
 #include "host_pointer_field.h"
 #endif
@@ -34,6 +35,9 @@ Vec3 *vec3_zero(Vec3 *out);
 void fld_player_init(void)
 {
     memset(&field_player, 0, sizeof(FieldPlayer));
+#ifndef __MWERKS__
+    host_here[0] = 0;
+#endif
 }
 
 void fld_player_reset(void)
@@ -535,6 +539,24 @@ unsigned int fld_walk_mouse(void)
 /* per frame: input and step (twice when running), the block in front of the rooms 0x0C/0x25, the walk
    toward a target cell, the cell marks, the effect of the event under the player (padac[2] on) and
    the footstep sound flags on frames 1 and 4 of the walk (padac[3] last frame) */
+#ifndef __MWERKS__
+FieldStory *fld_story_get(void);
+/* where he stands, for the button that keeps places */
+static void host_here_write(FieldChr *c)
+{
+    FieldStory *st = fld_story_get();
+    int x, z;
+
+    fld_pos_to_cell(c->pos.x, c->pos.z, &x, &z);
+    host_here[1] = x;
+    host_here[2] = z;
+    host_here[3] = c->dir;
+    host_here[4] = st->w[3] != 0 ? *(int *)st->w[3] : 0;
+    host_here[5] = st->w[4] != 0 ? *(int *)st->w[4] : 0;
+    host_here[0] = host_here[6];
+}
+#endif
+
 void fld_player_update(void)
 {
     FieldPlayer *p = &field_player;
@@ -590,6 +612,9 @@ void fld_player_update(void)
     vec3_add(&c->pos, &c->pos, &c->vel);
     fld_player_mark_cells(1);
     fld_chr_update(c);
+#ifndef __MWERKS__
+    host_here_write(c);
+#endif
     ev = fld_bg_event(fld_bg_id(), ((volatile Vec3 *)&c->pos)->x / 0.5f, c->pos.z / 0.5f);
     if (ev == 0) {
         if (p->padac[2] != 0)

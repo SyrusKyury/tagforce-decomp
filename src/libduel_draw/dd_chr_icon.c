@@ -3,6 +3,9 @@
    portrait sheet), or for charmap characters a body sprite plus the face (palette from the
    charmap entry). */
 #include "dd_duelui.h"
+#ifndef __MWERKS__
+#include "host_characters.h"
+#endif
 
 void *gim_set_texture_sub(void *list, void *gim, int a, int b, int c, int frame);
 
@@ -13,6 +16,9 @@ void *chr_icon_draw(void *dl, int chr, int x, int y, int scale, void *face_gim, 
     int u, v;
     int id, w;
 
+#ifndef __MWERKS__
+    HOST_PORTRAIT(dl, chr, x, y, scale);
+#endif
     if (face_gim == 0 || gim == 0)
         return dl;
     id = charmap_lookup((unsigned short)chr, 0);

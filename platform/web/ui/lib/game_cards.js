@@ -795,7 +795,7 @@ const GC = (() => {
   async function open(name) { return TFPatch.open(await TFPatch.unzip(new Uint8Array(await (await read(fileOf(name))).arrayBuffer()))); }
 
   /* The cards of the patches that are on; for equal ids the patch installed last wins. packs gets their booster packs in the same way. */
-  async function cards(s, packs = new Map(), decks = new Map()) {
+  async function cards(s, packs = new Map(), decks = new Map(), people = new Map()) {
     const byId = new Map();
     for (const name of s.order) {
       if (s.disabled.includes(name)) continue;
@@ -803,6 +803,7 @@ const GC = (() => {
       p.catalog.cards.forEach((c) => byId.set(c.id, { card: c, art: p.art[c.id], like: (p.like || {})[c.id] || 0, clips: (p.clips || {})[c.id] }));
       (p.packs || []).forEach((x) => packs.set(x.id, x));
       (p.decks || []).forEach((x) => decks.set(x.id, x));
+      (p.characters || []).forEach((x) => people.set(x.id, { character: x, art: p.faces[x.id] }));
     }
     const monsters = new Set([...byId.values()].filter((c) => c.card.head[0] === 1).map((c) => c.card.id));
     byId.forEach((c) => { c.why = refusal(c.card, monsters); });
@@ -821,32 +822,37 @@ const GC = (() => {
     return left;
   }
   async function rebuild(s) {
-    const packs = new Map(), decks = new Map(), all = await cards(s, packs, decks), ready = [...all].filter(([, c]) => !c.why), full = giveSlots(s.slots, ready.map(([id]) => id)), list = [];
+    const packs = new Map(), decks = new Map(), people = new Map(), all = await cards(s, packs, decks, people), ready = [...all].filter(([, c]) => !c.why), full = giveSlots(s.slots, ready.map(([id]) => id)), list = [];
     for (const [id, c] of ready) if (id in s.slots) list.push({ slot: s.slots[id], card: c.card, like: c.like, clips: c.clips, ...await draw(c.card, c.art, c.like) });
     const bytes = build(list.sort((a, b) => a.slot - b.slot)), shop = shopPacks([...packs.values()], list), films = buildClips(s.noClips ? [] : list);
     for (const p of shop.packs) if (p.picture) p.pictures = await packPictures(p.picture);
     s.packs = { in: shop.packs.map((p) => p.name), out: shop.out };
     s.clips = { cards: list.filter((c) => c.clips).length, out: films.out };
     s.drawn = DRAWN;
+    const numbers = s.people = s.people || {}, noRoom = typeof TFCharacters === 'undefined' ? [...people.keys()] : TFCharacters.giveNumbers(numbers, [...people.keys()]);
+    const met = [...people].filter(([id]) => !noRoom.includes(id)).map(([id, x]) => ({ number: numbers[id], ...x }));
+    for (const x of met) x.pixels = x.art ? await TFCharacters.picture(x.art) : null;
+    s.characters = met.map((x) => x.character.name);
     await write('state.json', JSON.stringify(s));        // first the slots: a file must never use one that is not remembered
     await write('cards.bin', bytes);
     await write('packs.bin', buildPacks(shop.packs));
     await write('clips.bin', new Blob(films.parts));
+    await write('characters.bin', met.length ? TFCharacters.build(met, gim) : new Uint8Array(0));
     let played = { in: [], out: [] };
     if (typeof TFRecipes !== 'undefined') {              // the decks of the characters: ui/lib/recipes.js keeps them with those given by hand
       const r = await TFRecipes.state(), slots = Object.fromEntries(ready.map(([id]) => [id, s.slots[id]]).filter(([, n]) => n !== undefined));
       if (decks.size || r.list.length) {
-        played = TFRecipes.sync(r, [...decks.values()].map((d) => TFRecipes.ofPatch(d, slots, (c) => c.id !== undefined && Boolean(all.get(c.id).card.head[5] & 2))));
+        played = TFRecipes.sync(r, [...decks.values()].map((d) => TFRecipes.ofPatch(d, slots, (c) => c.id !== undefined && Boolean(all.get(c.id).card.head[5] & 2), Object.fromEntries(met.map((x) => [x.character.id, x.number])))));
         await TFRecipes.save(r);
       }
     }
     const tokens = new Set([...all.values()].filter((c) => c.card.token).map((c) => c.card.id));
-    return { shop, films, played, count: list.length, full, tokens, monsters: new Set([...all.values()].filter((c) => c.card.head[0] === 1).map((c) => c.card.id)) };
+    return { shop, films, played, met, noRoom: noRoom.map((id) => people.get(id).character.name), count: list.length, full, tokens, monsters: new Set([...all.values()].filter((c) => c.card.head[0] === 1).map((c) => c.card.id)) };
   }
   async function install(file) {
     if (/\.tfcards$/i.test(file.name)) throw new Error('choose the .zip: a .tfcards file has no pictures');
     const bytes = new Uint8Array(await file.arrayBuffer()), p = TFPatch.open(await TFPatch.unzip(bytes));
-    if (!p.catalog.cards.length && !p.packs.length && !(p.decks || []).length) throw new Error('no card in it can be read. ' + p.refused.map((r) => r.join(': ')).join('; '));
+    if (!p.catalog.cards.length && !p.packs.length && !(p.decks || []).length && !(p.characters || []).length) throw new Error('no card in it can be read. ' + p.refused.map((r) => r.join(': ')).join('; '));
     const name = file.name.replace(/\.zip$/i, '').replace(/ \(\d+\)$/, ''), s = await state();
     await write(fileOf(name), bytes);
     s.order = s.order.filter((x) => x !== name).concat(name);
@@ -854,9 +860,9 @@ const GC = (() => {
     const r = await rebuild(s), why = (c) => refusal(c, r.monsters), skipped = p.catalog.cards.filter(why).map((c) => [c.name, why(c)]);
     const silent = p.catalog.cards.filter((c) => !why(c)).flatMap((c) => [...effects(c, p.like[c.id]).problems, ...summoning(c, r.monsters).problems,
       ...effects(c).tokens.filter((id) => !r.tokens.has(id)).map((id) => `the Token ${id} is not among the installed cards`)].map((text) => [c.name, text]));
-    const mine = new Set(p.packs.map((x) => x.name)), theirs = new Set((p.decks || []).map((x) => x.name.trim())), names = new Set(p.catalog.cards.map((c) => c.name));
-    return { name, added: p.catalog.cards.length - skipped.length, packs: r.shop.packs.filter((x) => mine.has(x.name)).map((x) => x.name), decks: r.played.in.filter((n) => theirs.has(n)), full: r.full,
-      skipped: p.refused.concat(skipped, silent, r.shop.out.filter(([n]) => mine.has(n)).map(([n, text]) => [n, 'not in the shop: ' + text]), r.played.out.filter(([n]) => theirs.has(n)).map(([n, text]) => [n, 'the character does not play it: ' + text]), r.shop.notes.filter(([n]) => names.has(n)), r.films.out.filter(([n]) => names.has(n))) };
+    const mine = new Set(p.packs.map((x) => x.name)), theirs = new Set((p.decks || []).map((x) => x.name.trim())), names = new Set(p.catalog.cards.map((c) => c.name)), known = new Set((p.characters || []).map((c) => c.id));
+    return { name, added: p.catalog.cards.length - skipped.length, packs: r.shop.packs.filter((x) => mine.has(x.name)).map((x) => x.name), decks: r.played.in.filter((n) => theirs.has(n)), characters: r.met.filter((x) => known.has(x.character.id)).map((x) => x.character.name), full: r.full,
+      skipped: p.refused.concat(skipped, silent, (p.characters || []).filter((c) => r.noRoom.includes(c.name)).map((c) => [c.name, 'there is room for 26 characters: remove one first']), r.shop.out.filter(([n]) => mine.has(n)).map(([n, text]) => [n, 'not in the shop: ' + text]), r.played.out.filter(([n]) => theirs.has(n)).map(([n, text]) => [n, 'the character does not play it: ' + text]), r.shop.notes.filter(([n]) => names.has(n)), r.films.out.filter(([n]) => names.has(n))) };
   }
   async function remove(name) {
     const s = await state();
@@ -883,7 +889,7 @@ const GC = (() => {
     try { head = new DataView(await (await read('cards.bin')).slice(0, 8).arrayBuffer()); } catch (e) { head = { byteLength: 0 }; }      // nothing installed
     if (!head.byteLength && !(typeof TFRecipes !== 'undefined' && (await TFRecipes.state()).list.length)) return;
     const there = async (name) => read(name).then(() => true, () => false);     // a page before the packs, or before the videos, did not write theirs
-    if ((head.byteLength === 8 && head.getUint32(4, true) !== VERSION) || (await state()).drawn !== DRAWN || !await there('packs.bin') || !await there('clips.bin')
+    if ((head.byteLength === 8 && head.getUint32(4, true) !== VERSION) || (await state()).drawn !== DRAWN || !await there('packs.bin') || !await there('clips.bin') || !await there('characters.bin')
       || (typeof TFRecipes !== 'undefined' && (await TFRecipes.state()).list.some((r) => !r.key || r.v !== TFRecipes.MADE))) await rebuild(await state());
   }
   /* "4007 Name" of every card of the disc. nameAt(id): where its UTF-16 text is in the game's memory, 0 = none */

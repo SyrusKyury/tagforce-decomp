@@ -3,7 +3,7 @@
  *
  *   TFDeckEditor.open(start, host)
  *   start: { deck: a table of deck.toml or null, isNew }
- *   host: { own() -> [{ id, name, extra, card, art }] the author's cards that enter the game (card: decoded, art: { bytes, type }), taken: { name } others, save(deck), remove(), close() }
+ *   host: { people: [[id, name]] the characters of the author, own() -> [{ id, name, extra, card, art }] the author's cards that enter the game (card: decoded, art: { bytes, type }), taken: { name } others, save(deck), remove(), close() }
  *   TFDeckEditor.toToml(deck) -> the text of deck.toml;  problem(deck) -> why no character plays it, null when one does */
 "use strict";
 const TFDeckEditor = (() => {
@@ -12,6 +12,7 @@ const TFDeckEditor = (() => {
   const MAIN = [40, 80], EXTRA = 30, COPIES = 3;
   const MONTHS = ["May", "June", "July", "August", "September", "October", "November", "December"];
   let host, start, cards = [], dirty = false, dressed = false;        // cards: those of card_table.js with count
+  let mine = new Map();                                                                  // the characters of the author: id -> name
   const people = new Map(), fusion = new Set();                                          // game_lists.txt
 
   function toToml(deck) {
@@ -31,8 +32,8 @@ const TFDeckEditor = (() => {
   const total = (which) => cards.filter((c) => Boolean(extra(c)) === which).reduce((n, c) => n + c.count, 0);
   const date = (which) => $(`d-${which}-month`).value + "-" + $(`d-${which}-day`).value.padStart(2, "0");
   function draft() {
-    const old = start.deck || {}, name = $("d-name").value.trim(), who = Number($("d-character").value) || 0;
-    return { schema: 1, id: old.id || "custom." + TFWriter.slug(name || "deck"), name, character: who, ...(people.get(who) || old.character_name ? { character_name: people.get(who) || old.character_name } : {}),
+    const old = start.deck || {}, name = $("d-name").value.trim(), who = Number($("d-character").value) || $("d-character").value || 0, called = mine.get(who) || people.get(who) || old.character_name;
+    return { schema: 1, id: old.id || "custom." + TFWriter.slug(name || "deck"), name, character: who, ...(called ? { character_name: called } : {}),
       parts: [1, 2, 3].filter((p) => $("d-part-" + p).checked), from: date("from"), to: date("to"), unlocked: $("d-unlocked").checked,
       card: cards.map((c) => ({ ...(c.own === null ? { number: c.number } : { id: c.own }), count: c.count })) };
   }
@@ -141,8 +142,8 @@ const TFDeckEditor = (() => {
 
   function drawPeople(who) {
     const old = start.deck, all = [...people].sort((a, b) => a[1].localeCompare(b[1]) || a[0] - b[0]), same = (name) => all.filter(([, n]) => n === name).length > 1;
-    if (old && old.character && !people.has(old.character)) { all.unshift([old.character, old.character_name || "Character " + old.character]); }
-    $("d-character").replaceChildren(make("option", { value: "", textContent: "Choose…" }), ...all.map(([id, name]) => make("option", { value: id, textContent: same(name) ? `${name} (${id})` : name })));
+    if (old && old.character && !people.has(old.character) && !mine.has(old.character)) { all.unshift([old.character, old.character_name || "Character " + old.character]); }
+    $("d-character").replaceChildren(make("option", { value: "", textContent: "Choose…" }), ...[...mine].map(([id, name]) => make("option", { value: id, textContent: name + ", yours" })), ...all.map(([id, name]) => make("option", { value: id, textContent: same(name) ? `${name} (${id})` : name })));
     $("d-character").value = String(who || "");
   }
 
@@ -186,6 +187,7 @@ const TFDeckEditor = (() => {
   function open(what, newHost) {
     host = newHost;
     start = what;
+    mine = new Map(host.people || []);
     const deck = start.deck || {};
     T.begin(host.own());
     dress();

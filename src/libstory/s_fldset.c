@@ -5,6 +5,9 @@
    partner, the story events and pickups of the room, the night flag, the room links, and the fade
    in/out of the field (libfield commands 8, 0xB, 6, 7, 1, 2, 0x1F and 0x20). */
 #include "libstory.h"
+#ifndef __MWERKS__
+#include "host_characters.h"
+#endif
 
 int st_pl_room_get(void);
 int st_pl_x14_get(void);
@@ -145,11 +148,18 @@ int st_fld_place_chrs(void)
     last_name = -1000;
     n = -1;
     place = st_pl_room_get();
+#ifndef __MWERKS__
+    host_here[6] = place;
+#endif
     partner = st_pl_x14_get();
     for (i = 0, e = list - 1; i < 150; i++) {
         at = st_chr_place(i);
         if (place != at || at == 0 || partner == i)
             continue;
+#ifndef __MWERKS__
+        if (n >= 27 && host_character(st_id_to_item(i)))   /* the map has 32 of them: some are left for those of the game */
+            continue;
+#endif
         e++;
         n++;
         e->item = st_id_to_item(i);

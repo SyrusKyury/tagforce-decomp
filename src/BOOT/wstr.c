@@ -79,12 +79,20 @@ static CharmapRevEntry charmap_rev_table[101] = {     { 0x064, 0, 0, 0, 0 }, { 0
 static unsigned short excluded_card_ids[3] = { 0x143D, 0x1445, 0x1446 };
 
 /* Binary search of `ch`; returns the glyph code (and the kind nibble) or -1. */
+#ifndef __MWERKS__
+#include "host_characters.h" /* the player's own characters, platform/pc/characters.c */
+#endif
 int charmap_lookup(int ch, int *kind_out)
 {
     int lo = 0;
     int hi = 110;
     int mid;
     CharmapEntry *e;
+#ifndef __MWERKS__
+    int rank = host_character_rank(ch);
+
+    ch = host_character_base(ch);
+#endif
 
     do {
         mid = (lo + hi) / 2;
@@ -92,6 +100,10 @@ int charmap_lookup(int ch, int *kind_out)
         if (e->ch == ch) {
             if (kind_out != 0)
                 *kind_out = e->kind & 0xF;
+#ifndef __MWERKS__
+            if (kind_out != 0 && rank != 0)
+                *kind_out = rank;
+#endif
             return e->code;
         }
         if (e->ch < ch)
@@ -109,6 +121,9 @@ int charmap_lookup3(int ch)
     int mid;
     CharmapEntry *e;
 
+#ifndef __MWERKS__
+    ch = host_character_base(ch);
+#endif
     do {
         mid = (lo + hi) / 2;
         e = &charmap_table[mid];

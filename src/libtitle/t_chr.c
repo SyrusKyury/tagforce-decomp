@@ -4,6 +4,9 @@
    portrait (face over body, scaled) and the character table of the face sprites (the same code as
    libduel_mgr's dmgr_partner.c). */
 #include "libtitle.h"
+#ifndef __MWERKS__
+#include "host_characters.h"
+#endif
 int charmap_lookup2(int code, void *out);
 
 int charmap_lookup(unsigned short c, int a);
@@ -57,6 +60,9 @@ void *tpt_draw_chr(void *list, unsigned short kind, int x, int y, int scale, voi
     int c;
     int sw;
 
+#ifndef __MWERKS__
+    HOST_PORTRAIT(list, kind, x, y, scale);
+#endif
     if (face == 0 || body == 0) {
         return list;
     }

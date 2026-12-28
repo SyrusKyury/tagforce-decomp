@@ -4,6 +4,9 @@
 /* Partner / versus panel of the start menu: who plays with and against whom (faces, names, decks),
    the slide-in animations of its EHF layers and the small text and sprite helpers it draws with. */
 #include "libduel_mgr.h"
+#ifndef __MWERKS__
+#include "host_characters.h"
+#endif
 
 typedef struct DmgrSpr {               /* a sprite of the panel textures, 10 bytes */
     unsigned char file;                /* index into the gim names, 0 = by language */
@@ -1327,6 +1330,9 @@ unsigned int *dmgr_pt_draw_chr(unsigned int *list, unsigned short kind, int x, i
     int c;
     int sw;
 
+#ifndef __MWERKS__
+    HOST_PORTRAIT(list, kind, x, y, scale);
+#endif
     if (face == 0 || body == 0) {
         return list;
     }

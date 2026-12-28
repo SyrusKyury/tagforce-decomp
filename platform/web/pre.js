@@ -110,6 +110,9 @@ Module.preRun.push(function () {
           // and the videos, for platform/pc/clip.c: up to 128 MB, so the file takes this memory over
           bytes = new Uint8Array(await (await (await dir.getFileHandle('clips.bin')).getFile()).arrayBuffer());
           if (bytes.length) { FS.writeFile('/clips.bin', bytes, { canOwn: true }); ENV.TAGFORCE_CLIPS = '/clips.bin'; }
+          // and the characters, for platform/pc/characters.c
+          bytes = new Uint8Array(await (await (await dir.getFileHandle('characters.bin')).getFile()).arrayBuffer());
+          if (bytes.length) { FS.writeFile('/characters.bin', bytes); ENV.TAGFORCE_CHARACTERS = '/characters.bin'; }
         } catch (e) { /* no cards installed */ }
         try {     // the recipes of the characters (ui/lib/recipes.js), for platform/pc/recipes.c
           bytes = new Uint8Array(await (await (await dir.getFileHandle('recipes.bin')).getFile()).arrayBuffer());

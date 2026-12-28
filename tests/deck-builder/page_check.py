@@ -293,6 +293,83 @@ def builder(page, tmp):
     cdp.call("Emulation.clearDeviceMetricsOverride")
 
 
+def person(page, tmp):
+    """A character of the author (duel/release/browser-solo/person_editor.js), his deck, and the name of the patch."""
+    cdp, ev = page.cdp, page.cdp.eval
+    wait = lambda condition: cdp_check.wait_for(cdp, condition)  # noqa: E731
+    fill = lambda i, value: ev(f"(() => {{ const e = document.querySelector({json.dumps(i)}); e.value = {json.dumps(value)}; e.dispatchEvent(new Event('input', {{bubbles: true}})); e.dispatchEvent(new Event('change', {{bubbles: true}})); }})()")  # noqa: E731
+    click = lambda selector: ev(f"document.querySelector({json.dumps(selector)}).click()")  # noqa: E731
+    text = lambda: ev("(() => { const zip = TFPatch.zip; let t = ''; TFPatch.zip = (files) => { t = files.map((f) => f.path + '\\n' + (/toml$/.test(f.path) ? new TextDecoder().decode(f.bytes) : '')).join('\\n'); return zip(files); }; const a = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { window.called = this.download; }; [...document.querySelectorAll('#patches button')].find((b) => b.textContent === 'Download').click(); TFPatch.zip = zip; HTMLAnchorElement.prototype.click = a; return t; })()")  # noqa: E731
+    ev("localStorage.setItem('tf.places', JSON.stringify([{ name: 'Canteen', room: 9, x: 12, z: 7, dir: 3 }]))")
+    page.load()
+    click("#new-person")
+    wait("!document.getElementById('person').hidden")
+    click("#w-form button[type=submit]")
+    page.expect("a character needs a name", "Give the character a name" in page.text("#w-error"), page.text("#w-error"))
+    fill("#w-name", "Kai Storm")
+    click("#w-form button[type=submit]")
+    page.expect("and somebody he is like", "who he is like" in page.text("#w-error"), page.text("#w-error"))
+    names = page.text("#w-like option")
+    page.expect("only students and teachers of page 3 are offered", "Jaden" not in names and names.count("\n") > 40, names[:200])
+    fill("#w-like", "50")
+    fill("#w-rank", "blue")
+    face = Path(tmp) / "face.png"
+    face.write_bytes(png(30, 60, (200, 30, 30)))
+    node = cdp.call("DOM.querySelector", nodeId=cdp.call("DOM.getDocument")["root"]["nodeId"], selector="#w-file")["nodeId"]
+    cdp.call("DOM.setFileInputFiles", files=[str(face)], nodeId=node)
+    wait("document.getElementById('w-face').getContext('2d').getImageData(51, 100, 1, 1).data[3] === 255")
+    for _ in range(3):
+        click("#w-add")
+    page.expect("each new line is later", ev("[...document.querySelectorAll('#w-rows li')].map(l => l.querySelector('select').value).join()") == "08:00,10:00,12:00", "")
+    fill("#w-rows li:nth-child(1) [aria-label=Place]", "9,12,7,3")
+    click("#w-rows li:nth-child(1) input")
+    fill("#w-rows li:nth-child(2) [aria-label=Place]", "9,12,7,3")
+    fill("#w-rows li:nth-child(2) [aria-label=Days]", "sunday")
+    fill("#w-from-month", "06")
+    fill("#w-from-day", "15")
+    click("#w-part-3")
+    page.shot("person.png")
+    if page.shots:
+        cdp.call("Emulation.setDeviceMetricsOverride", width=390, height=844, deviceScaleFactor=2, mobile=True)
+        page.expect("no sideways scrolling on a phone", ev("document.documentElement.scrollWidth <= 390"), str(ev("document.documentElement.scrollWidth")))
+        (Path(page.shots) / "person-phone.png").write_bytes(base64.b64decode(cdp.call("Page.captureScreenshot", format="png")["data"]))
+        cdp.call("Emulation.clearDeviceMetricsOverride")
+    click("#w-form button[type=submit]")
+    wait("document.getElementById('person').hidden && !document.getElementById('people-section').hidden")
+    page.expect("he is in the list, and needs a deck", "Kai Storm" in page.text("#people") and "Needs a deck" in page.text("#people") and "2 places" in page.text("#people"), page.text("#people"))
+    click("#people [aria-label='New deck of Kai Storm']")
+    wait("!document.getElementById('deck').hidden")
+    page.expect("the deck is for him", ev("document.getElementById('d-character').value") == "custom.kai-storm" and ev("document.getElementById('d-name').value") == "Kai Storm's deck", "")
+    click("#d-form button[type=submit]")
+    wait("document.getElementById('deck').hidden")
+    page.expect("the list of decks has his name", "Kai Storm" in page.text("#decks") and "1 deck" in page.text("#people"), page.text("#decks"))
+    # ---- the name of the .zip
+    click("#patches [aria-label='Rename My cards']")
+    ev("document.querySelector('.rename input').value = 'Storm / season'; document.querySelector('.rename').requestSubmit()")
+    wait("document.getElementById('patches').textContent.includes('Storm _ season')")
+    made = text()
+    page.expect("the .zip has the new name", ev("window.called") == "Storm _ season.zip", ev("window.called"))
+    page.expect("character, portrait and deck are all in it", all(x in made for x in ("characters/kai-storm/character.toml", "characters/kai-storm/portrait.png", "decks/kai-storm-s-deck/deck.toml", 'character = "custom.kai-storm"', 'rank = "blue"', 'days = "sunday"', "walk = 2", 'name = "Canteen"', 'from = "06-15"', 'to = "12-31"', "parts = [1, 2]")), made)
+    page.load()
+    page.expect("all is there after a reload", "Kai Storm" in page.text("#people") and "Storm _ season" in page.text("#patches") and "My cards" not in page.text("#patches"), page.text("#patches"))
+    click("#people [aria-label='Edit Kai Storm']")
+    wait("!document.getElementById('person').hidden && document.getElementById('w-face').getContext('2d').getImageData(51, 100, 1, 1).data[3] === 255")
+    page.expect("he opens as he was saved", ev("[...document.querySelectorAll('#w-rows [aria-label=Place]')].map(s => s.value).join('|')") == "9,12,7,3|9,12,7,3|" and ev("document.querySelector('#w-rows input').checked && document.getElementById('w-from-day').value === '15' && !document.getElementById('w-part-3').checked"), "")
+    fill("#w-name", "Kai")
+    click("#w-form button[type=submit]")
+    wait("document.getElementById('person').hidden")
+    page.expect("another name, the same character: his deck stays, in the renamed patch", "1 deck" in page.text("#people") and "Kai, part" in page.text("#decks") and "My cards" not in page.text("#patches"), page.text("#people") + page.text("#decks"))
+    click("#people [aria-label='Edit Kai']")
+    wait("!document.getElementById('person').hidden")
+    click("#w-delete")
+    click("#w-delete")
+    wait("document.getElementById('person').hidden && document.getElementById('people-section').hidden")
+    page.expect("the deck of a deleted character says so", "Its character is not in a patch that is on" in page.text("#decks"), page.text("#decks"))
+    ev("document.querySelector('#patches [aria-label^=Remove]').click(); localStorage.removeItem('tf.card-patch'); localStorage.removeItem('tf.places')")
+    wait("document.getElementById('patches-section').hidden")
+    page.load()
+
+
 def png(w, h, color):
     chunk = lambda kind, d: struct.pack(">I", len(d)) + kind + d + struct.pack(">I", zlib.crc32(kind + d))  # noqa: E731
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress((b"\0" + bytes(color) * w) * h)) + chunk(b"IEND", b"")

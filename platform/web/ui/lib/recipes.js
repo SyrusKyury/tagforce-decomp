@@ -11,7 +11,7 @@ const TFRecipes = (() => {
   /* Why a recipe cannot be used, '' when it can. */
   function refusal(r) {
     if (!r.name || !r.name.trim()) return 'it has no name';
-    if (!(r.character >= 2 && r.character < 0x98)) return 'choose a character';
+    if (!(r.character >= 2 && r.character < 0x98)) return 'its character is not installed';
     if (!r.parts || !r.parts.length || r.parts.some((p) => !STARTS[p])) return 'choose a part of the story';
     for (const x of [r.from, r.to]) if (!x || !(x[0] >= 1 && x[0] <= 8 && x[1] >= 1 && x[1] <= DAYS[x[0] - 1])) return 'a date does not exist';
     if (date(r.from) > date(r.to)) return 'the last day is before the first one';
@@ -49,14 +49,14 @@ const TFRecipes = (() => {
   /* ---- decks of patches (deck.toml): deck -> what a recipe of the list has. slots: { card id: slot } of the installed cards. A Fusion Monster can be anywhere:
      the game puts it into the Extra Deck (platform/pc/recipes.c). lost: the cards that are not installed. */
   const dayOf = (s) => [Number(s.slice(0, 2)) - 4, Number(s.slice(3))];
-  function ofPatch(deck, slots, extra = () => false) {
+  function ofPatch(deck, slots, extra = () => false, people = {}) {
     const main = [], more = [], lost = [];
     for (const c of deck.card || []) {
       const n = c.number !== undefined ? c.number : c.id in slots ? 0x8000 + slots[c.id] : 0;
       if (!n) { lost.push(c.id); continue; }
       for (let i = 0; i < c.count; i++) (extra(c) && more.length < 30 ? more : main).push(n);
     }
-    return { recipe: { key: deck.id, name: deck.name.trim(), character: deck.character, characterName: deck.character_name || `Character ${deck.character}`, parts: [...deck.parts].sort(), from: dayOf(deck.from), to: dayOf(deck.to),
+    return { recipe: { key: deck.id, name: deck.name.trim(), character: typeof deck.character === 'string' ? people[deck.character] || 0 : deck.character, characterName: deck.character_name || `Character ${deck.character}`, parts: [...deck.parts].sort(), from: dayOf(deck.from), to: dayOf(deck.to),
       unlocked: deck.unlocked === true, v: MADE, deck: { main, extra: [], side: more } }, lost };
   }
   /* Makes the list hold these recipes of patches and no others: decks once given in a menu of the page go too. A deck keeps its number while it is there, and gets it again

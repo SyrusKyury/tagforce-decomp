@@ -1170,6 +1170,7 @@ def deck_builder(page, tmp):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     module.builder(page, tmp)
+    module.person(page, tmp)
 
 
 def main(argv):

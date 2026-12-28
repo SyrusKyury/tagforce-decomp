@@ -14,6 +14,7 @@
 #include "game.h"
 #include "host_cards.h"
 #include "host_recipes.h"
+#include "host_characters.h"
 
 char *getenv(const char *);        /* not <stdlib.h>: see cards.c */
 int card_get_flag31(int id);
@@ -22,6 +23,8 @@ int card_id_remap(int id);
 unsigned int card_get_attribute(int id);
 void deck_name_set(int i, unsigned short c);
 void deck_slot_add_card(int i, unsigned int id);
+void deck_slot_set_level(int i, int n);
+int deck_slot_get_level(int i);
 
 #define VERSION 1
 #define HEADER_BYTES 12
@@ -241,6 +244,9 @@ int host_recipe_today(int type, int part, int month, int day)
         if (recipes[i].type == type && part >= 1 && part <= 3 && (recipes[i].parts >> (part - 1) & 1) && date >= recipes[i].from && date <= recipes[i].to
             && there(recipes[i].id) != 0)
             return recipes[i].id;
+    for (i = count - 1; i >= 0 && host_character(type); i--)      /* one of the player has no deck of the game: on the other days too he plays one of these */
+        if (recipes[i].type == type && there(recipes[i].id) != 0)
+            return recipes[i].id;
     return 0;
 }
 
@@ -289,6 +295,12 @@ void host_recipes_unlock(void)
     for (id = HOST_RECIPE_FIRST; id < HOST_RECIPE_END; id++)
         if (host_recipe_open(id))
             unlock(id);
+    for (id = 2; id < CHARACTERS; id++)            /* with a deck he can be chosen in Free Duel from the start */
+        if (host_character_open(id) && host_recipe_today(id, 0, 0, 0) != 0) {
+            unlock(host_recipe_today(id, 0, 0, 0));
+            if (deck_slot_get_level(id) < 2)
+                deck_slot_set_level(id, 2);
+        }
 }
 
 void host_recipes_beaten(void *setup)
