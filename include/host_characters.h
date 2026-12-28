@@ -27,16 +27,18 @@ typedef struct HostWhen {
 int host_character_place(int id, const HostWhen *when, HostPlace *out);
 
 /* What he says in the story, in place of the words he borrows. TALK can depend on the line of the timetable that holds. */
-enum { HOST_SAYS_TALK, HOST_SAYS_GIFT, HOST_SAYS_CHALLENGE, HOST_SAYS_ACCEPT, HOST_SAYS_REFUSE, HOST_SAYS_BEATEN, HOST_SAYS_WON, HOST_SAYS };
+enum { HOST_SAYS_TALK, HOST_SAYS_FIRST, HOST_SAYS_PARTNER, HOST_SAYS_JOINED, HOST_SAYS_GIFT, HOST_SAYS_CHALLENGE, HOST_SAYS_ACCEPT, HOST_SAYS_REFUSE, HOST_SAYS_BEATEN, HOST_SAYS_WON, HOST_SAYS_DRAW, HOST_SAYS };
 /* One of his phrases for this moment, UTF-16; which: any number, it chooses among them. 0 when he has none. */
 unsigned short *host_character_says(int id, int moment, const HostWhen *when, unsigned int which);
 
 /* The talk that goes on, for the instructions of its script (src/libstory/s_ev.c). */
-void host_talk_begin(int chr, int kind);
+void host_talk_begin(int chr, int kind, int ev);
 void host_talk_answer(int n);                  /* the player has chosen the answer n of a question, from 1 */
 /* Character `item` says something: his own phrase, 0 when the words of the script hold, HOST_TALK_SILENT when he has said his own already. */
 #define HOST_TALK_SILENT ((unsigned short *)-1)
 unsigned short *host_talk_words(int item);
+/* The Deck Recipe that a script speaks of: his own while he talks with borrowed words, if he has one. */
+int host_talk_recipe(int recipe);
 
 /* Where the player stands on the map, for the button of the page that keeps places. It lies in BOOT, see host_observer.h. The last one is the room as libstory
    knows it; libfield copies it to the first one while the player is on the map. */

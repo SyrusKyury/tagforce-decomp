@@ -42,14 +42,21 @@ Lists of phrases, up to 200 characters each; one of the list is said by chance, 
 
 | | |
 |---|---|
+| `first` | the first time you meet, in place of "My name is..." |
 | `say` in a `[[place]]` | when you talk to him while that line of the timetable holds |
 | `talk` | when you talk to him and the line has none |
-| `gift` | when you give him an item or a card |
-| `challenge`, then `accept` or `refuse` | when you ask him for a duel, and after the first or another answer to the question of the script |
-| `beaten`, `won` | after the duel: you beat him, he beat you |
+| `partner` | when you ask him to be your partner |
+| `joined` | some duel you for that first: when you beat them |
+| `gift` | when you offer him an item or a card; none of page 3 takes it |
+| `challenge` | when you ask him for a duel |
+| `accept`, `refuse` | in the second part of the story he names a number of medals: your yes and your no |
+| `beaten`, `won`, `draw` | after the duel: you beat him, he beat you, nobody won |
 
-The scripts are still those of the student he is like: they keep the questions, the duel, the presents and what the game itself says. `host_talk_words` (`src/libstory/s_ev.c`) puts his phrase in place of the first
-thing the other one would say in that moment and leaves out the rest of it. A moment without a phrase is as the other one says it.
+The scripts are still those of the student he is like: they keep the questions, the duel and what the game itself says. `host_talk_words` (`src/libstory/s_ev.c`) puts his phrase in place of the first thing the
+other one would say in that moment and leaves out the rest of it. A moment without a phrase is as the other one says it. Three things always stay: what stands right before a question, how many medals he wants, and
+that you have none. `host_events` gives him the talk, the refusal of a present and the duel at every hour, also while the other one is nowhere. The Deck Recipe that he gives after a lost duel is his own.
+
+Six students and teachers have an errand in the story, which would come along with their talks (45, 46, 58, 59, 60, 85): the editor does not offer them. 41 and 112 say nothing in the second part; there the next number speaks.
 
 ## Videos in a duel
 
@@ -70,7 +77,7 @@ Without one for the scene and without `other` the student he is like is seen. Th
 
 ## What he borrows
 
-Model, moves and voice in the scenes of a duel without a video, figure on the map, the words he has no phrase for, and the presents and friendship of the talk scripts are those of `like`. While the other one is nowhere he talks as at another hour of the day.
+Model, moves and voice in the scenes of a duel without a video, figure on the map, the words he has no phrase for, and the friendship of the talk scripts are those of `like`.
 Name, dormitory, portrait, days, places, decks, record and friendship are his own.
 
 ## How
@@ -83,7 +90,7 @@ Name, dormitory, portrait, days, places, decks, record and friendship are his ow
 - A room holds 32 people. From 28 on, characters of the player stay out of it.
 - `host_scene_video` (`src/libduel_mgr/dmgr_event.c`) puts a video in the queue of scenes in place of one of his; `clips.bin` has them with those of the cards, under 0x8000 + his number.
 
-That the 26 numbers are unused is read from the code: the disc was not looked at.
+The files of the disc agree: in both parts of the story these 26 have a timetable without a room.
 
 ## Tests
 

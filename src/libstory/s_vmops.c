@@ -4,6 +4,9 @@
    characters on the map, partner) and the helpers of the interpreter: block skipping, comparisons
    and the text lookup of the running script. */
 #include "libstory.h"
+#ifndef __MWERKS__
+#include "host_characters.h"
+#endif
 void st_pl_item_inc(int i);
 void st_pl_item_dec(int i);
 void st_pl_card_dec(int i);
@@ -324,6 +327,9 @@ void op_deck_name(void)
     int rec = st_id_to_rec(CMD.a);
     int c = CMD.b;
 
+#ifndef __MWERKS__
+    c = host_talk_recipe(c);
+#endif
     deck_slot_add_card(rec, c);
     deck_name_set(c, rec);
 }

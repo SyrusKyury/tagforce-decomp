@@ -326,7 +326,7 @@
 
   // ---------------------------------------------------------------- characters (docs/characters.md)
 
-  var PEOPLE_FIELDS = ["schema", "id", "name", "page", "rank", "like", "like_name", "open", "parts", "from", "to", "place", "talk", "gift", "challenge", "accept", "refuse", "beaten", "won"], PEOPLE_SAY = ["talk", "gift", "challenge", "accept", "refuse", "beaten", "won"], PEOPLE_RANKS = ["red", "yellow", "blue", "teacher"], PLACE_FIELDS = ["from", "days", "name", "room", "x", "z", "dir", "walk", "say"];
+  var PEOPLE_FIELDS = ["schema", "id", "name", "page", "rank", "like", "like_name", "open", "parts", "from", "to", "place", "talk", "first", "partner", "joined", "gift", "challenge", "accept", "refuse", "beaten", "won", "draw"], PEOPLE_SAY = ["talk", "first", "partner", "joined", "gift", "challenge", "accept", "refuse", "beaten", "won", "draw"], PEOPLE_RANKS = ["red", "yellow", "blue", "teacher"], PLACE_FIELDS = ["from", "days", "name", "room", "x", "z", "dir", "walk", "say"];
   /* The characters of the game that can lend their model, voice and words: those of the third page with a name. */
   function canLend(n) { return Number.isInteger(n) && n >= 41 && n <= 136 && !((n >= 47 && n <= 49) || (n >= 89 && n <= 101) || [108, 116, 122, 124, 128, 130, 132, 133, 134, 135].indexOf(n) >= 0); }
   /* What is wrong with a parsed character.toml, as [text]; empty means valid. */

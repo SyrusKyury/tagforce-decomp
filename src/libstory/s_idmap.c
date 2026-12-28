@@ -6,6 +6,16 @@
 #ifndef __MWERKS__
 #include "host_characters.h"
 
+int story_mode_is1(void);
+
+/* Whose tables and words a character of the player has: those of the one he is like. Two of them say nothing in the second part of the story: there the next one speaks. */
+int host_words_of(int item)
+{
+    int base = host_character_base(item);
+
+    return base != item && !story_mode_is1() && (base == 41 || base == 112) ? base + 1 : base;
+}
+
 /* The words of a character of the player are those of another one, whose number they say: while they run, that number means him. */
 static int host_speaker(int id)
 {
@@ -14,7 +24,7 @@ static int host_speaker(int id)
     if (story_vm_slot == 0 || story_vm.script == 0)
         return id;
     item = *story_vm_slot + 2;         /* st_id_to_item; a script counts from 1 and a character of the save from 2 */
-    return host_character(item) && id + 1 == host_character_base(item) ? item - 1 : id;
+    return host_character(item) && id + 1 == host_words_of(item) ? item - 1 : id;
 }
 #endif
 

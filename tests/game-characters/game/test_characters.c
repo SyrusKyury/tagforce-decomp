@@ -106,26 +106,30 @@ int fld_cmd_poll(int cmd, void *res) { (void)cmd; *(int *)res = reply; return 1;
 unsigned int rand_next(void) { return (unsigned int)reply; }
 void stext_split(unsigned short *text, unsigned short **lines, int *count) { (void)text; (void)lines; *count = 2; }
 void *game_state2_get(void);
+int st_pl_points_get(void) { return 0; }
 int st_sv_alt(void) { return 0; }
 int st_free_state0(void) { return 0; }
 int st_ev2_get_0(void) { return 0; }
 int st_duel_param0(void) { return 45; }
-/* a script of the lender (his number in scripts is 49): a phrase, another one, a question, a phrase for yes, one for no, and one of the game */
-static StoryCmd script[] = { { 7, 0, 0, 0, 0 }, { 0xC351, 49, 1, 0, 0 }, { 0xC351, 49, 1, 0, 1 }, { 0xC35C, 1, 0, 0, 0 }, { 0xC351, 49, 1, 0, 2 }, { 0xC35C, 2, 0, 0, 0 }, { 0xC351, 49, 1, 0, 3 }, { 0xC35C, 11, 0, 0, 0 }, { 0xC358, 0, 0, 0, 4 }, { 0, 0, 0, 0, 0 } };
-static unsigned short letters[] = { 'a', 0, 'b', 0, 'y', 0, 'n', 0, 'g', 0 };
-static int places_of[] = { 0, 2, 4, 6, 8 };
-static const char *talk(int chr, int kind, int answer, int result)
+/* a script of the lender (his number in scripts is 49), as the real ones are: a phrase, another one, a question, its answers, the phrases for both, one after a
+   condition that holds, and one of the game. The same for each event. */
+#define EVENT(n) { n, 0, 0, 0, 0 }, { 0xC352, 49, 1, 0, 0 }, { 0xC352, 49, 1, 0, 1 }, { 0xC352, 49, 1, 0, 5 }, { 0xC35B, 0, 0, 0, 6 }, { 0xC35C, 1, 0, 0, 0 }, { 0xC352, 49, 1, 0, 2 }, \
+    { 0xC35C, 2, 0, 0, 0 }, { 0xC352, 49, 1, 0, 3 }, { 0xC352, 49, 1, 0, 3 }, { 0xC35C, 11, 0, 0, 0 }, { 0xC374, 1, 4, 0, 0 }, { 0xC352, 49, 1, 0, 7 }, { 0xC358, 0, 0, 0, 4 }, { 0, 0, 0, 0, 0 }
+static StoryCmd script[] = { EVENT(1), EVENT(2), EVENT(31000), EVENT(32000), EVENT(35000) };
+static unsigned short letters[] = { 'a', 0, 'b', 0, 'y', 0, 'n', 0, 'g', 0, '?', 0, '1', '2', 0, 'm', 0 };
+static int places_of[] = { 0, 2, 4, 6, 8, 10, 12, 15 };
+static const char *talk_of(int chr, int kind, int ev, int answer, int result)
 {
-    StoryChrSave *s = &st_chr_save[chr];
     int i;
 
     st_chr[chr].es = (unsigned short *)script; st_chr[chr].ei = places_of; st_chr[chr].el = letters;
-    s->x30 = s->x32 = s->x38 = s->pick_a[0] = s->pick_b[0] = 7; s->pick_a[1] = 0; s->state |= 4;
     reply = answer; ((DuelResults *)game_state2_get())->result = result; heard[0] = 0;
-    st_event_start(kind, chr, 7);
-    for (i = 0; i < 30 && story_vm.script; i++) vm_step();
+    st_event_start(kind, chr, ev);
+    for (i = 0; i < 40 && story_vm.script; i++) vm_step();
     return heard;
 }
+static const char *talk(int chr, int kind, int answer, int result) { return talk_of(chr, kind, 32000, answer, result); }
+static void know(int chr, int on) { st_chr_flags->named[chr / 32] = on ? 1u << chr % 32 : 0; }
 static int same(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
 
 static ScalDate date;
@@ -196,8 +200,6 @@ void suite(void)
     date.month = 4; part = 2; s = at_hour(20, 27); EQUAL(s->look, 5);
     part = 3; s = at_hour(20, 27); EQUAL(s->look, 0);
     part = 1; date.month = 2;
-    test_case("he has words also while the other is nowhere");
-    s = at_hour(monday, 40); EQUAL(s->look, 5); EQUAL(s->pick_a[0], LIKE + 1);
     test_case("the other stays where he was");
     date.slot = 12; st_chr_update(LIKE, 0); EQUAL(saved[LIKE].look, 77);
     st_chr_update(KAI + 1, 0); EQUAL(saved[KAI + 1].look, 77);
@@ -210,18 +212,36 @@ void suite(void)
     slot = LIKE; EQUAL(st_id_to_chr(LIKE + 1), LIKE);
     story_vm.script = 0;
 
-    test_case("what he says: by place, by moment, else the words he borrows");
+    test_case("what he says: by place, by moment, else the words he borrows; the questions stay");
+    know(KAI, 1);
     at_hour(monday, 11);
-    CHECK(same(talk(KAI, 0, 0, 0), "[In class][g]"));
-    CHECK(same(talk(KAI, 0, 1, 0), "[Hi <PLAYER>][g]"));
-    at_hour(monday, 30); CHECK(same(talk(KAI, 0, 0, 0), "[Anywhere][g]"));
-    CHECK(same(talk(KAI, 3, 0, 0), "[Duel?][Go][g]"));
-    CHECK(same(talk(KAI, 3, 1, 0), "[Duel?][n][g]"));              /* no phrase of his for a refusal */
-    CHECK(same(talk(KAI, 6, 0, 1), "[Argh][g]"));
-    CHECK(same(talk(KAI, 6, 0, 2), "[a][b][y][g]"));
-    CHECK(same(talk(KAI, 1, 0, 0), "[a][b][y][g]"));
+    CHECK(same(talk(KAI, 0, 0, 0), "[In class][?][m][g]"));
+    at_hour(monday, 30); CHECK(same(talk(KAI, 0, 0, 0), "[Anywhere][?][m][g]"));
+    CHECK(same(talk(KAI, 0, 1, 0), "[Anywhere][?][Partners?][m][g]"));
+    CHECK(same(talk(KAI, 3, 0, 0), "[Duel?][?][Go][m][g]"));
+    CHECK(same(talk(KAI, 3, 1, 0), "[Duel?][?][n][n][m][g]"));     /* no phrase of his for a refusal */
+    CHECK(same(talk(KAI, 1, 0, 0), "[a][b][?][y][m][g]"));
+    CHECK(same(talk(KAI, 6, 0, 1), "[Argh][?][m][g]"));
+    CHECK(same(talk_of(KAI, 6, 2, 0, 1), "[We are][?][m][g]"));
+    CHECK(same(talk(KAI, 6, 0, 2), "[a][b][?][y][m][g]"));
+    test_case("one of the phrases by chance");
+    at_hour(monday, 11); reply = 1; { static const HostWhen w = { 1, 2, 3, 11, 0 }; CHECK(host_character_says(47, 0, &w, 1)[0] == 'H' && host_character_says(47, 0, &w, 2)[0] == 'I'); }
+    test_case("the first time");
+    know(KAI, 0);
+    CHECK(same(talk(KAI, 0, 0, 0), "[I am Kai][?][m][g]"));
+    CHECK(same(talk(KAI, 3, 0, 0), "[I am Kai][?][Go][m][g]"));
+    test_case("he talks and duels at every hour, also when the other one is nowhere");
+    at_hour(monday, 11); at_hour(monday, 40);
+    CHECK(saved[KAI].pick_a[0] == 1 && saved[KAI].x38 == 31000 && saved[KAI].x30 == 35000 && saved[KAI].x32 == 40000);
+    part = 2; at_hour(monday, 40); EQUAL(saved[KAI].x32, 49999); part = 1;
     test_case("the other one still says his own");
-    CHECK(same(talk(LIKE, 0, 0, 0), "[a][b][y][g]"));
+    saved[LIKE].x38 = 31000;
+    CHECK(same(talk(LIKE, 3, 0, 0), "[a][b][?][y][m][g]"));
+    test_case("the recipe he gives is his own");
+    story_vm.script = script; host_talk_begin(KAI, 6, 32000);
+    EQUAL(host_talk_recipe(250), 0x163);
+    host_talk_begin(LIKE, 6, 32000); EQUAL(host_talk_recipe(250), 250);
+    story_vm.script = 0;
 
     test_case("his deck, on its days and on the others");
     date.month = 2; date.day = 3; EQUAL(st_chr_deck_find(KAI), 0x163);

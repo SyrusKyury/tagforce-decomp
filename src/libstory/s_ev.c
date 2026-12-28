@@ -200,22 +200,54 @@ int sdate_weekday_flag(int n);
 unsigned int rand_next(void);
 void *game_state2_get(void);
 
-/* The talk of a character of the player: the script is that of another one and keeps its questions, duels and presents; the words are his, one phrase for each moment. */
-static struct { int item, kind, answer, said; } host_talk;
+int st_chr_named(int chr);
+int host_recipe_today(int type, int month, int day, int part);
 
-void host_talk_begin(int chr, int kind)
+/* The talk of a character of the player: the script is that of another one and keeps its questions, duels and presents; the words are his, one phrase for each moment. */
+static struct { int item, kind, ev, answers, answer, said; } host_talk;
+
+void host_talk_begin(int chr, int kind, int ev)
 {
+    memset(&host_talk, 0, sizeof host_talk);
     host_talk.item = chr >= 0 ? st_id_to_item(chr) : 0;
     host_talk.kind = kind;
-    host_talk.answer = 0;
-    host_talk.said = 0;
+    host_talk.ev = ev;
 }
 
 void host_talk_answer(int n)
 {
+    host_talk.answers++;
     host_talk.answer = n;
-    if (host_talk.kind == 3)           /* the answer to his challenge has a phrase of its own */
-        host_talk.said = 0;
+}
+
+/* The moment of what the script says now, -1 to leave it as it is. */
+static int host_talk_moment(void)
+{
+    const StoryCmd *now = &story_vm.script[story_vm.pc];
+    int result;
+
+    /* A question stands right before its answers. How many medals he wants, or that the player has none, stands right after a condition. */
+    if (now[1].op == 0xC35B || now[-1].op == 0xC369 || now[-1].op == 0xC374 || host_talk.answers > 1)
+        return -1;
+    switch (host_talk.kind) {
+    case 0:                            /* "Have a chat. / Ask to be partners." */
+        if (host_talk.answer > 1)
+            return host_talk.answer == 2 ? HOST_SAYS_PARTNER : -1;
+        return st_chr_named(st_id_to_deck(host_talk.item)) ? HOST_SAYS_TALK : HOST_SAYS_FIRST;
+    case 1:
+    case 2:
+        return HOST_SAYS_GIFT;
+    case 3:                            /* in the second part of the story he asks for medals: yes or no */
+        if (host_talk.answer != 0)
+            return host_talk.answer == 1 ? HOST_SAYS_ACCEPT : HOST_SAYS_REFUSE;
+        return st_chr_named(st_id_to_deck(host_talk.item)) ? HOST_SAYS_CHALLENGE : HOST_SAYS_FIRST;
+    case 6:
+        result = ((DuelResults *)game_state2_get())->result;
+        if (result == 1)
+            return host_talk.ev == 2 ? HOST_SAYS_JOINED : HOST_SAYS_BEATEN;      /* 2: the duel to become partners */
+        return result == 2 ? HOST_SAYS_WON : HOST_SAYS_DRAW;
+    }
+    return -1;
 }
 
 unsigned short *host_talk_words(int item)
@@ -224,30 +256,20 @@ unsigned short *host_talk_words(int item)
     unsigned short *text;
     int moment;
 
-    if (item != host_talk.item || !host_character(item))
+    if (item != host_talk.item || !host_character(item) || (moment = host_talk_moment()) < 0)
         return 0;
-    switch (host_talk.kind) {
-    case 0:
-        moment = HOST_SAYS_TALK;
-        break;
-    case 1:
-    case 2:
-        moment = HOST_SAYS_GIFT;
-        break;
-    case 3:
-        moment = host_talk.answer == 0 ? HOST_SAYS_CHALLENGE : host_talk.answer == 1 ? HOST_SAYS_ACCEPT : HOST_SAYS_REFUSE;
-        break;
-    case 6:
-        moment = ((DuelResults *)game_state2_get())->result == 1 ? HOST_SAYS_BEATEN : HOST_SAYS_WON;
-        break;
-    default:
-        return 0;
-    }
     text = host_character_says(item, moment, &when, rand_next());
-    if (text != 0 && host_talk.said)
+    if (text != 0 && host_talk.said == moment + 1)
         return HOST_TALK_SILENT;
-    host_talk.said = text != 0;
+    host_talk.said = moment + 1;
     return text;
+}
+
+int host_talk_recipe(int recipe)
+{
+    int own = story_vm.script != 0 && host_character(host_talk.item) ? host_recipe_today(host_talk.item, 0, 0, 0) : 0;
+
+    return own != 0 ? own : recipe;
 }
 #endif
 
@@ -364,7 +386,7 @@ void st_event_start(int kind, int chr, int ev)
         break;
     }
 #ifndef __MWERKS__
-    host_talk_begin(chr, kind);
+    host_talk_begin(chr, kind, ev);
 #endif
     if (chr > 0 || ev > 0)
         st_chr_x1c_set(chr, ev);

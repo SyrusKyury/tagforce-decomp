@@ -381,6 +381,9 @@ void op_if_c36d(void)
     StoryVm *const vm = &story_vm;
     int set = deck_name_get(CMD.a)->set == 1;
 
+#ifndef __MWERKS__
+    set = deck_name_get(host_talk_recipe(CMD.a))->set == 1;
+#endif
     if (!vm_test2(set, vm->script[vm->pc].b))
         vm_skip(0xC38E, 0, 0, 0);
 }

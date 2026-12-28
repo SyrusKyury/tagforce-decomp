@@ -4,7 +4,7 @@ const TFCharacters = (() => {
   // the numbers the game keeps for characters and never uses; the save has a place for each
   const NUMBERS = [47, 48, 49, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 108, 116, 122, 124, 128, 130, 132, 133, 134, 135];
   const RANKS = ['', 'red', 'yellow', 'blue', 'teacher'], DAYS = { week: 1, sunday: 2, all: 3 }, PLACES = 64, NAME = 20, SAYS_AT = 80 + 8 * PLACES, RECORD = SAYS_AT + 8, W = 64, H = 128;
-  const MOMENTS = ['talk', 'gift', 'challenge', 'accept', 'refuse', 'beaten', 'won'];      // HOST_SAYS_* of include/host_characters.h
+  const MOMENTS = ['talk', 'first', 'partner', 'joined', 'gift', 'challenge', 'accept', 'refuse', 'beaten', 'won', 'draw'];      // HOST_SAYS_* of include/host_characters.h
   const slotOf = (time) => { const [h, m] = time.split(':').map(Number); return (h * 60 + m - 345) / 15 + 1; };      // "05:45" is 1, "23:45" is 73
 
   const dayOf = (s) => [Number(s.slice(0, 2)) - 4, Number(s.slice(3))];                                              // month 1 of the story is May

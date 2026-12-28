@@ -18,6 +18,8 @@ const TFPersonEditor = (() => {
     (person.place || []).forEach((p) => { lines.push("", "[[place]]", ...["from", "days", "name", "room", "x", "z", "dir", "walk", "say"].filter((k) => p[k] !== undefined).map((k) => k + " = " + value(p[k]))); });
     return lines.join("\n") + "\n";
   }
+  /* Those with an errand in the story, which their talks would bring along: not offered, but kept where one is chosen already. */
+  const BUSY = [45, 46, 58, 59, 60, 85];
   /* Those who can lend their model, by name. */
   const lenders = () => (typeof TF_GAME_LISTS === "undefined" ? "" : TF_GAME_LISTS).split(/\r?\n/).map((l) => /^character (\d+) (.+)$/.exec(l)).filter((m) => m && TFPatch.canLend(Number(m[1]))).map((m) => [Number(m[1]), m[2].trim()]).sort((a, b) => a[1].localeCompare(b[1]) || a[0] - b[0]);
 
@@ -43,7 +45,7 @@ const TFPersonEditor = (() => {
   }
 
   // ---- what he says: a line is a phrase
-  const SAYS = [["talk", "When you talk to him, where the timetable has nothing"], ["gift", "When you give him something"], ["challenge", "When you challenge him"], ["accept", "Then, if you say yes"], ["refuse", "Then, if you say no"], ["beaten", "After you beat him"], ["won", "After he beats you"]];
+  const SAYS = [["first", "The first time you meet, before anything else"], ["talk", "When you talk to him, where the timetable has nothing"], ["partner", "When you ask him to be your partner"], ["joined", "If he duels you for that first: when you beat him"], ["gift", "When you offer him something: he does not take it"], ["challenge", "When you challenge him"], ["accept", "Part 2: you accept his number of medals"], ["refuse", "Part 2: you say no"], ["beaten", "After you beat him"], ["won", "After he beats you"], ["draw", "After a draw"]];
   const phrases = (text) => text.split("\n").map((t) => t.trim()).filter(Boolean), LONG = 200;
   function area(words, list, onchange) {
     const box = make("textarea", { rows: 2, value: (list || []).join("\n"), ariaLabel: words, placeholder: "One phrase in each line", oninput: () => { onchange(phrases(box.value)); changed(); } });
@@ -169,6 +171,7 @@ const TFPersonEditor = (() => {
     videos.show(SCENES);
     $("w-name").value = p.name || "";
     $("w-rank").value = p.rank || "red";
+    $("w-like").querySelectorAll("option").forEach((o) => { o.hidden = o.disabled = BUSY.includes(Number(o.value)) && Number(o.value) !== p.like; });
     $("w-like").value = String(p.like || "");
     $("w-open").checked = p.open !== false;
     [1, 2, 3].forEach((n) => { $("w-part-" + n).checked = (p.parts || [1, 2, 3]).includes(n); });
