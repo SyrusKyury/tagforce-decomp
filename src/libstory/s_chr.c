@@ -998,6 +998,7 @@ static inline int st_chr_sche_slot(unsigned short *t)
 
 #ifndef __MWERKS__
 #define HOST_NO_EVENT 49999
+#define HOST_DUEL_EVENT 31000
 /* What a character of the player answers with: the talk, the refused present and the duel that all students and teachers have. The rows of the one he borrows from are
    without them at the hours when that one is nowhere, and lead to talks of single days. */
 static void host_events(StoryChrSave *s, int base)
@@ -1008,7 +1009,7 @@ static void host_events(StoryChrSave *s, int base)
         s->pick_a[n] = s->pick_b[n] = talk;
     s->x30 = 35000;
     s->x32 = story_mode_is1() ? 40000 : HOST_NO_EVENT;
-    s->x38 = 31000;
+    s->x38 = HOST_DUEL_EVENT;
     s->x34 = s->x36 = HOST_NO_EVENT;
 }
 #endif
