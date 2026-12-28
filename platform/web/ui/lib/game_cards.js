@@ -890,7 +890,7 @@ const GC = (() => {
     await rebuild(s);
   }
   /* The file of an older version of this page is written again from the patches. */
-  const DRAWN = 2;                                         // how the pictures are made: those of an older page are drawn again
+  const DRAWN = 3;                                         // how the pictures are made: those of an older page are drawn again
   async function refresh() {
     let head;
     try { head = new DataView(await (await read('cards.bin')).slice(0, 8).arrayBuffer()); } catch (e) { head = { byteLength: 0 }; }      // nothing installed

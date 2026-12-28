@@ -190,6 +190,67 @@ int st_chr_flag_b(int chr)
     return st_chr_x17(chr);
 }
 
+#ifndef __MWERKS__
+#include "duel_setup.h"
+#include "host_characters.h"
+int scal_get_month(void);
+int scal_get_day(void);
+int sdate_get_0c(void);
+int sdate_weekday_flag(int n);
+unsigned int rand_next(void);
+void *game_state2_get(void);
+
+/* The talk of a character of the player: the script is that of another one and keeps its questions, duels and presents; the words are his, one phrase for each moment. */
+static struct { int item, kind, answer, said; } host_talk;
+
+void host_talk_begin(int chr, int kind)
+{
+    host_talk.item = chr >= 0 ? st_id_to_item(chr) : 0;
+    host_talk.kind = kind;
+    host_talk.answer = 0;
+    host_talk.said = 0;
+}
+
+void host_talk_answer(int n)
+{
+    host_talk.answer = n;
+    if (host_talk.kind == 3)           /* the answer to his challenge has a phrase of its own */
+        host_talk.said = 0;
+}
+
+unsigned short *host_talk_words(int item)
+{
+    HostWhen when = { story_mode_get(), scal_get_month(), scal_get_day(), sdate_get_0c(), sdate_weekday_flag(0) };
+    unsigned short *text;
+    int moment;
+
+    if (item != host_talk.item || !host_character(item))
+        return 0;
+    switch (host_talk.kind) {
+    case 0:
+        moment = HOST_SAYS_TALK;
+        break;
+    case 1:
+    case 2:
+        moment = HOST_SAYS_GIFT;
+        break;
+    case 3:
+        moment = host_talk.answer == 0 ? HOST_SAYS_CHALLENGE : host_talk.answer == 1 ? HOST_SAYS_ACCEPT : HOST_SAYS_REFUSE;
+        break;
+    case 6:
+        moment = ((DuelResults *)game_state2_get())->result == 1 ? HOST_SAYS_BEATEN : HOST_SAYS_WON;
+        break;
+    default:
+        return 0;
+    }
+    text = host_character_says(item, moment, &when, rand_next());
+    if (text != 0 && host_talk.said)
+        return HOST_TALK_SILENT;
+    host_talk.said = text != 0;
+    return text;
+}
+#endif
+
 /* starts the event script of a character; kind picks which event (0 random, 1..5 by slot, 6..8 the
    lesson duel, 9 the best partner, 10..13 fixed scripts) */
 void st_event_start(int kind, int chr, int ev)
@@ -302,6 +363,9 @@ void st_event_start(int kind, int chr, int ev)
             script = st_free_entry(st_free_state2());
         break;
     }
+#ifndef __MWERKS__
+    host_talk_begin(chr, kind);
+#endif
     if (chr > 0 || ev > 0)
         st_chr_x1c_set(chr, ev);
     vm_start(chr, script);

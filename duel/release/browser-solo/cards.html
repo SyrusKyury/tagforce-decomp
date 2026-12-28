@@ -379,7 +379,8 @@
   .w-face canvas { width: 102px; height: 168px; flex: none; border: 1px solid var(--line); border-radius: 8px; }
   #w-rows li { display: grid; grid-template-columns: 100px 170px minmax(140px, 1fr) auto auto; gap: 10px; align-items: center; }
   #w-rows select { width: 100%; margin: 0; } #w-rows .check { margin: 0; white-space: nowrap; }
-  .w-films { grid-column: 1 / -1; }
+  .w-films { grid-column: 1 / -1; } #w-says { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 12px; }
+  #w-says textarea, .w-say textarea { min-height: 0; resize: vertical; } #w-rows .w-say { grid-column: 1 / -1; }
   .w-days { display: grid; grid-template-columns: 90px minmax(0, 150px) 90px minmax(0, 150px); gap: 10px; margin-top: 10px; }
   .w-times .checks { display: flex; flex-wrap: wrap; gap: 18px; margin: 12px 0 0; }
   .rename { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100%; } .rename input { flex: 1 1 200px; margin: 0; }
@@ -691,6 +692,10 @@
           <p id="w-none" class="muted">No hours yet: he is not on the map.</p>
           <button id="w-add" type="button">Add an hour</button>
           <p id="w-help" class="help" role="status"></p>
+        </div>
+        <div class="panel w-films">
+          <header><div><h3>What he says</h3><p>One phrase in each line: he says one of them by chance. <b>{player}</b> becomes the name of the player. What you leave empty is said by the student he is like. What he says in a place is in the timetable above.</p></div></header>
+          <div id="w-says"></div>
         </div>
         <div class="panel w-films">
           <header><div><h3>His videos in a duel</h3><p>Each takes the whole screen in place of the scene where the game shows him, with its sound: his voice is yours. 5 seconds at most, and a button skips it. Without one the student he is like is seen, or the video of "Every other scene".</p></div></header>

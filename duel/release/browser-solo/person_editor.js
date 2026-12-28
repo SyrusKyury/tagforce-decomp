@@ -13,9 +13,9 @@ const TFPersonEditor = (() => {
   let host, start, rows = [], face = null, dirty = false, dressed = false;          // rows: [[place]] tables
 
   function toToml(person) {
-    const value = (v) => (typeof v === "string" ? JSON.stringify(v).replace(/\u007f/g, "\\u007f") : Array.isArray(v) ? `[${v.join(", ")}]` : String(v)), lines = [];
-    ["schema", "id", "name", "page", "rank", "like", "like_name", "open", "parts", "from", "to"].forEach((k) => { if (person[k] !== undefined) { lines.push(k + " = " + value(person[k])); } });
-    (person.place || []).forEach((p) => { lines.push("", "[[place]]", ...["from", "days", "name", "room", "x", "z", "dir", "walk"].filter((k) => p[k] !== undefined).map((k) => k + " = " + value(p[k]))); });
+    const value = (v) => (typeof v === "string" ? JSON.stringify(v).replace(/\u007f/g, "\\u007f") : Array.isArray(v) ? `[${v.map(value).join(", ")}]` : String(v)), lines = [];
+    ["schema", "id", "name", "page", "rank", "like", "like_name", "open", "parts", "from", "to", ...TFPatch.PEOPLE_SAY].forEach((k) => { if (person[k] !== undefined) { lines.push(k + " = " + value(person[k])); } });
+    (person.place || []).forEach((p) => { lines.push("", "[[place]]", ...["from", "days", "name", "room", "x", "z", "dir", "walk", "say"].filter((k) => p[k] !== undefined).map((k) => k + " = " + value(p[k]))); });
     return lines.join("\n") + "\n";
   }
   /* Those who can lend their model, by name. */
@@ -42,6 +42,16 @@ const TFPersonEditor = (() => {
     $("w-help").textContent = `${more.length} ${more.length === 1 ? "place" : "places"} added` + (more.length < list.length ? `, ${list.length - more.length} were there already.` : ".");
   }
 
+  // ---- what he says: a line is a phrase
+  const SAYS = [["talk", "When you talk to him, where the timetable has nothing"], ["gift", "When you give him something"], ["challenge", "When you challenge him"], ["accept", "Then, if you say yes"], ["refuse", "Then, if you say no"], ["beaten", "After you beat him"], ["won", "After he beats you"]];
+  const phrases = (text) => text.split("\n").map((t) => t.trim()).filter(Boolean), LONG = 200;
+  function area(words, list, onchange) {
+    const box = make("textarea", { rows: 2, value: (list || []).join("\n"), ariaLabel: words, placeholder: "One phrase in each line", oninput: () => { onchange(phrases(box.value)); changed(); } });
+    return box;
+  }
+  let says = {};                                                                      // moment -> phrases
+  function drawSays() { $("w-says").replaceChildren(...SAYS.map(([key, words]) => make("label", {}, words, area(words, says[key], (list) => { says[key] = list; })))); }
+
   // ---- the timetable
   const order = (a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : (a.days || "all") < (b.days || "all") ? -1 : 1);
   function draw() {
@@ -53,10 +63,11 @@ const TFPersonEditor = (() => {
         select([["all", "Every day"], ["week", "Monday to Saturday"], ["sunday", "Sunday"]], r.days || "all", "Days", (v) => { r.days = v; }),
         select([["", "Nowhere"], ...known], spot(r), "Place", (v) => {
           ["room", "x", "z", "dir", "name"].forEach((k) => delete r[k]);
-          if (v) { const [room, x, z, dir] = v.split(",").map(Number); Object.assign(r, { name: known.find(([k]) => k === v)[1], room, x, z, dir }); } else { delete r.walk; }
+          if (v) { const [room, x, z, dir] = v.split(",").map(Number); Object.assign(r, { name: known.find(([k]) => k === v)[1], room, x, z, dir }); } else { delete r.walk; delete r.say; }
         }),
         make("label", { className: "check" }, walk, "Walks around"),
-        make("button", { type: "button", className: "ghost", textContent: "Remove", ariaLabel: `Remove ${r.from}`, onclick: () => { rows = rows.filter((x) => x !== r); changed(); draw(); } }));
+        make("button", { type: "button", className: "ghost", textContent: "Remove", ariaLabel: `Remove ${r.from}`, onclick: () => { rows = rows.filter((x) => x !== r); changed(); draw(); } }),
+        ...(r.room ? [make("label", { className: "w-say" }, "What he says here", area("What he says here", r.say, (list) => { if (list.length) { r.say = list; } else { delete r.say; } }))] : []));
     }));
     $("w-none").hidden = rows.length > 0;
     $("w-help").textContent = saved().length ? "" : "No places saved yet. In the game walk to one, then Tools, Save this place: it appears here by itself.";
@@ -89,7 +100,7 @@ const TFPersonEditor = (() => {
   function changed() { dirty = true; delete $("w-cancel").dataset.sure; delete $("w-delete").dataset.sure; $("w-error").textContent = ""; }
   function draft() {
     const name = $("w-name").value.trim(), like = Number($("w-like").value) || 0, lender = lenders().find(([n]) => n === like);
-    return { schema: 1, id: start.person ? start.person.id : "custom." + TFWriter.slug(name || "character"), name, page: 3, rank: $("w-rank").value, like, ...(lender ? { like_name: lender[1] } : {}), open: $("w-open").checked, parts: [1, 2, 3].filter((n) => $("w-part-" + n).checked), from: date("from"), to: date("to"), place: rows.map((r) => ({ ...r })) };
+    return { schema: 1, id: start.person ? start.person.id : "custom." + TFWriter.slug(name || "character"), name, page: 3, rank: $("w-rank").value, like, ...(lender ? { like_name: lender[1] } : {}), open: $("w-open").checked, parts: [1, 2, 3].filter((n) => $("w-part-" + n).checked), from: date("from"), to: date("to"), ...Object.fromEntries(SAYS.filter(([k]) => (says[k] || []).length).map(([k]) => [k, says[k]])), place: rows.map((r) => ({ ...r })) };
   }
   const date = (which) => $(`w-${which}-month`).value + "-" + $(`w-${which}-day`).value.padStart(2, "0");
   /* The days of the month that is chosen. */
@@ -103,6 +114,8 @@ const TFPersonEditor = (() => {
     if (!person.like) { return "Choose who he is like in duels and on the map."; }
     if (!person.parts.length) { return "Choose a part of the story."; }
     if (person.from > person.to) { return "His last day is before the first one."; }
+    const long = [...Object.values(says), ...rows.map((r) => r.say || [])].flat().find((t) => t.length > LONG);
+    if (long) { return `A phrase has ${long.length} characters, ${LONG} at most: "${long.slice(0, 40)}…"`; }
     const why = TFPatch.characterProblems(person)[0], twice = why && /place\[(\d+)\]\.from: (\S+) is there twice/.exec(why);
     return twice ? `Two lines begin at ${twice[2]} on the same day.` : why ? why[0].toUpperCase() + why.slice(1) + "." : null;
   }
@@ -149,6 +162,8 @@ const TFPersonEditor = (() => {
     dress();
     const p = start.person || {};
     rows = (p.place || []).map((r) => ({ ...r }));
+    says = Object.fromEntries(SAYS.map(([k]) => [k, p[k] || []]));
+    drawSays();
     face = start.face;
     videos.open(start.scenes || {});
     videos.show(SCENES);

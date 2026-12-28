@@ -4,6 +4,7 @@
 #include "game.h"
 #include "card_db.h"
 #include "libstory.h"
+#include "duel_setup.h"
 #include "host_recipes.h"
 #include "host_characters.h"
 #include "made.h"
@@ -51,9 +52,8 @@ void *host_card_text(int id) { (void)id; return 0; }
 int host_in_family(int id, int n) { (void)id; (void)n; return 0; }
 void host_cards_install(struct CardDb *d) { (void)d; }
 
-static int part = 1;
-int story_mode_get(void) { return part; }
-int story_mode_is1(void) { return part == 1; }
+extern int st_req[3];                              /* s_ev.c: the part of the story is the third */
+#define part st_req[2]
 void se_play_delta(int d) { (void)d; }
 unsigned short *wcscpy(unsigned short *d, const unsigned short *s) { int i = -1; do { i++; d[i] = s[i]; } while (s[i]); return d; }
 unsigned short *table_get_entry(void *t, int i) { static unsigned short name[2] = { 'G' }; (void)t; (void)i; return name; }
@@ -93,6 +93,41 @@ void *gim_set_texture_sub(void *list, void *gim, int a, int b, int c, int d) { (
 void *draw_set_offsets(void *list, int tw, int th, int w, int h) { (void)tw; (void)th; (void)w; drawn_h = h; return list; }
 void *draw_sprite(void *list, int x, int y, int z, int u, int v, int a, int b) { (void)x; (void)z; (void)v; (void)a; (void)b; drawn_u = u; drawn_y = y; return list; }
 
+/* ---- the talk: what is said and asked, in letters */
+void st_event_start(int kind, int chr, int ev);
+void vm_step(void);
+static char heard[200];
+static int reply;
+static void hear(const unsigned short *t) { int n = 0; while (heard[n]) n++; heard[n++] = '['; while (*t && n < 190) { heard[n++] = *t == 0x300A ? '<' : *t == 0x300B ? '>' : (char)*t; t++; } heard[n++] = ']'; heard[n] = 0; }
+void stalk_say(int id, int anim, int no_speaker, int pos, unsigned short *text) { (void)id; (void)anim; (void)no_speaker; (void)pos; hear(text); }
+void stalk_show(unsigned short *text, int id) { (void)id; hear(text); }
+int fld_cmd_start(int cmd, void *arg) { (void)cmd; (void)arg; return 1; }
+int fld_cmd_poll(int cmd, void *res) { (void)cmd; *(int *)res = reply; return 1; }
+unsigned int rand_next(void) { return (unsigned int)reply; }
+void stext_split(unsigned short *text, unsigned short **lines, int *count) { (void)text; (void)lines; *count = 2; }
+void *game_state2_get(void);
+int st_sv_alt(void) { return 0; }
+int st_free_state0(void) { return 0; }
+int st_ev2_get_0(void) { return 0; }
+int st_duel_param0(void) { return 45; }
+/* a script of the lender (his number in scripts is 49): a phrase, another one, a question, a phrase for yes, one for no, and one of the game */
+static StoryCmd script[] = { { 7, 0, 0, 0, 0 }, { 0xC351, 49, 1, 0, 0 }, { 0xC351, 49, 1, 0, 1 }, { 0xC35C, 1, 0, 0, 0 }, { 0xC351, 49, 1, 0, 2 }, { 0xC35C, 2, 0, 0, 0 }, { 0xC351, 49, 1, 0, 3 }, { 0xC35C, 11, 0, 0, 0 }, { 0xC358, 0, 0, 0, 4 }, { 0, 0, 0, 0, 0 } };
+static unsigned short letters[] = { 'a', 0, 'b', 0, 'y', 0, 'n', 0, 'g', 0 };
+static int places_of[] = { 0, 2, 4, 6, 8 };
+static const char *talk(int chr, int kind, int answer, int result)
+{
+    StoryChrSave *s = &st_chr_save[chr];
+    int i;
+
+    st_chr[chr].es = (unsigned short *)script; st_chr[chr].ei = places_of; st_chr[chr].el = letters;
+    s->x30 = s->x32 = s->x38 = s->pick_a[0] = s->pick_b[0] = 7; s->pick_a[1] = 0; s->state |= 4;
+    reply = answer; ((DuelResults *)game_state2_get())->result = result; heard[0] = 0;
+    st_event_start(kind, chr, 7);
+    for (i = 0; i < 30 && story_vm.script; i++) vm_step();
+    return heard;
+}
+static int same(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
+
 static ScalDate date;
 static int state_now[4];
 static unsigned int flags_now[16];
@@ -110,7 +145,7 @@ void suite(void)
     int kind = 0, i, sunday, monday;
 
     for (i = 0; i < (int)sizeof made; i++) file[i] = made[i];
-    file[12 + 2 * 592] = 50;                          /* the third one wants a number of the game */
+    file[12 + 2 * 600] = 50;                          /* the third one wants a number of the game */
     recipes[0] = 'T'; recipes[1] = 'F'; recipes[2] = 'R'; recipes[3] = 'C'; recipes[4] = 1; recipes[8] = 2;
     deck_of(0, 47, 2); deck_of(1, 135, 2);
     for (i = 0; i < 3000; i++) { int_id[i] = i; prop[i].in_game = 1; prop[i].attribute = 1; }
@@ -118,6 +153,7 @@ void suite(void)
     st_chr_save = saved; st_chr_flags = &seen; story_vm_slot = &slot;
     scal_bind(&date, state_now, flags_now);
 
+    part = 1;
     test_case("who he is: a name and a rank of his own, the model and the voice of the other");
     EQUAL(charmap_lookup(47, &kind), charmap_lookup(50, 0)); EQUAL(kind, 3); EQUAL(charmap_lookup3(47), charmap_lookup3(50));
     EQUAL(charmap_lookup(135, &kind), 1000); EQUAL(kind, 4);
@@ -173,6 +209,19 @@ void suite(void)
     EQUAL(st_id_to_chr(LIKE + 1), KAI); EQUAL(st_id_to_rec(LIKE + 1), 47); EQUAL(st_id_to_chr(1), 0); EQUAL(st_id_to_rec(1), 2);
     slot = LIKE; EQUAL(st_id_to_chr(LIKE + 1), LIKE);
     story_vm.script = 0;
+
+    test_case("what he says: by place, by moment, else the words he borrows");
+    at_hour(monday, 11);
+    CHECK(same(talk(KAI, 0, 0, 0), "[In class][g]"));
+    CHECK(same(talk(KAI, 0, 1, 0), "[Hi <PLAYER>][g]"));
+    at_hour(monday, 30); CHECK(same(talk(KAI, 0, 0, 0), "[Anywhere][g]"));
+    CHECK(same(talk(KAI, 3, 0, 0), "[Duel?][Go][g]"));
+    CHECK(same(talk(KAI, 3, 1, 0), "[Duel?][n][g]"));              /* no phrase of his for a refusal */
+    CHECK(same(talk(KAI, 6, 0, 1), "[Argh][g]"));
+    CHECK(same(talk(KAI, 6, 0, 2), "[a][b][y][g]"));
+    CHECK(same(talk(KAI, 1, 0, 0), "[a][b][y][g]"));
+    test_case("the other one still says his own");
+    CHECK(same(talk(LIKE, 0, 0, 0), "[a][b][y][g]"));
 
     test_case("his deck, on its days and on the others");
     date.month = 2; date.day = 3; EQUAL(st_chr_deck_find(KAI), 0x163);

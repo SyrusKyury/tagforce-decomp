@@ -22,9 +22,9 @@ for (const [n, kind] of table) { assert.strictEqual(P.canLend(n), kind > 0 && ki
 
 const open = (o, more = []) => P.open([file("characters/kai/character.toml", words(o)), ...more]), good = open(kai);
 assert.deepStrictEqual([good.characters, good.refused, good.files.length], [[kai], [], 1]);
-const wrong = { page: 2, rank: "green", like: 47, name: "x".repeat(21), id: "Kai", colour: "red", open: 1, parts: [4], from: "04-30", to: "13-01" };
+const wrong = { page: 2, rank: "green", like: 47, name: "x".repeat(21), id: "Kai", colour: "red", open: 1, parts: [4], from: "04-30", to: "13-01", talk: "Hi", won: ["x".repeat(201)], gift: [""] };
 for (const [k, v] of Object.entries(wrong)) { const p = open({ ...kai, [k]: v }); assert.deepStrictEqual([p.characters.length, p.refused.length], [0, 1], k); }
-for (const p of [{ from: "05:30" }, { from: "08:10" }, { from: "24:00" }, { from: "8:00" }, { from: "08:00", days: "monday" }, { from: "08:00", room: 3 }, { from: "08:00", room: 3, x: 1, z: 1, dir: 8 }, { from: "08:00", room: 300, x: 1, z: 1, dir: 1 }]) {
+for (const p of [{ from: "05:30" }, { from: "08:10" }, { from: "24:00" }, { from: "08:00", say: "Hi" }, { from: "8:00" }, { from: "08:00", days: "monday" }, { from: "08:00", room: 3 }, { from: "08:00", room: 3, x: 1, z: 1, dir: 8 }, { from: "08:00", room: 300, x: 1, z: 1, dir: 1 }]) {
   assert.strictEqual(open({ ...kai, place: [p] }).characters.length, 0, JSON.stringify(p));
 }
 const twice = (a, b) => P.characterProblems({ ...kai, place: [{ from: "08:00", days: a }, { from: "08:00", days: b }] }).length;

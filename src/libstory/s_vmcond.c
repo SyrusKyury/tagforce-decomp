@@ -6,6 +6,9 @@
 int inv_get_bit3(unsigned short id);
 
 #define CMD (story_vm.script[story_vm.pc])
+#ifndef __MWERKS__
+#include "host_characters.h"
+#endif
 
 typedef struct StoryChoiceArg {        /* argument of the field command 0x14 (choice window) */
     unsigned short **lines;
@@ -67,6 +70,16 @@ void op_msg(void)
     int b = st_remap_812334(CMD.b);
     int cc = CMD.c;
     int op = CMD.op;
+#ifndef __MWERKS__
+    unsigned short *own = host_talk_words(st_id_to_rec(a));
+
+    if (own == HOST_TALK_SILENT)
+        return;
+    if (own != 0) {
+        stalk_say(a, b, cc, op, (int)own);
+        return;
+    }
+#endif
 
     stalk_say(a, b, cc, op, vm_text(CMD.d));
 }
@@ -127,6 +140,14 @@ void op_c358(void)
 void op_c359(void)
 {
     int text = vm_text(CMD.d);
+#ifndef __MWERKS__
+    unsigned short *own = host_talk_words(st_id_to_rec(CMD.a));
+
+    if (own == HOST_TALK_SILENT)
+        return;
+    if (own != 0)
+        text = (int)own;
+#endif
 
     stalk_show(text, CMD.a);
 }
@@ -177,6 +198,9 @@ void op_choice(void)
         case 3: n = 4; break;
         case 4: n = 5; break;
         }
+#ifndef __MWERKS__
+        host_talk_answer(n);
+#endif
         if (n != 1)
             vm_skip(0xC35C, n, 0, 0);
         break;

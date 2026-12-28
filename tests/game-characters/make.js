@@ -5,7 +5,7 @@ globalThis.document = { createElement: () => ({ getContext: () => ({}) }) };
 globalThis.TFCharacters = require("../../platform/web/ui/lib/characters.js");
 const source = fs.readFileSync(path.join(__dirname, "../../platform/web/ui/lib/game_cards.js"), "utf8"), gim = new Function(source.slice(source.indexOf("  function gim("), source.indexOf("  /* 78x78 picture")) + "return gim;")();
 const pixels = new Uint8ClampedArray(64 * 128 * 4).map((_, i) => i % 251);
-const kai = { id: "me.kai", name: "Kai", page: 3, rank: "blue", like: 50, parts: [1, 2], from: "06-01", to: "09-10", place: [{ from: "18:00" }, { from: "08:00", days: "week", room: 9, x: 12, z: 7, dir: 3, walk: 2 }, { from: "12:00", days: "all", room: 5, x: 4, z: 30, dir: 7 }] };
+const kai = { id: "me.kai", name: "Kai", page: 3, rank: "blue", like: 50, parts: [1, 2], from: "06-01", to: "09-10", talk: ["Anywhere"], challenge: ["Duel?"], accept: ["Go"], beaten: ["Argh"], place: [{ from: "18:00" }, { from: "08:00", days: "week", room: 9, x: 12, z: 7, dir: 3, walk: 2, say: ["In class", "Hi {player}"] }, { from: "12:00", days: "all", room: 5, x: 4, z: 30, dir: 7 }] };
 const out = TFCharacters.build([{ number: 47, character: kai, pixels }, { number: 135, character: { id: "me.teo", name: "Teo", page: 3, rank: "teacher", like: 41, open: false }, pixels: null },
   { number: 48, character: { id: "me.zed", name: "Zed", page: 3, rank: "red", like: 51 }, pixels: null }], gim);
 if (require.main === module) { fs.writeFileSync(process.argv[2] + "/made.h", "static const unsigned char made[] = {" + [...out].join(",") + "};\n"); }

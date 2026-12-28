@@ -19,6 +19,8 @@ open = true                 # in Free Duel from the start; else after you beat h
 parts = [1, 2]              # of the story; without it all
 from = "06-15"              # his first day on the map, "05-01" to "12-31"
 to = "09-10"                # his last one
+talk = ["Hello."]           # what he says, see below; all of these can be left out
+challenge = ["Let's duel!"]
 
 [[place]]
 from = "08:00"              # a quarter of an hour from 05:45 to 23:45, until the next line
@@ -29,9 +31,25 @@ x = 12
 z = 7
 dir = 3
 walk = 2                    # how many cells he walks around; without it he stands
+say = ["Hungry?", "Hi {player}!"]   # what he says there, one of them by chance
 ```
 
 A deck is his with `character = "custom.kai"` (docs/recipes.md). On days that no deck of his has, he plays the one added last.
+
+## What he says
+
+Lists of phrases, up to 200 characters each; one of the list is said by chance, and `{player}` becomes the player's name. The game breaks lines and pages by itself.
+
+| | |
+|---|---|
+| `say` in a `[[place]]` | when you talk to him while that line of the timetable holds |
+| `talk` | when you talk to him and the line has none |
+| `gift` | when you give him an item or a card |
+| `challenge`, then `accept` or `refuse` | when you ask him for a duel, and after the first or another answer to the question of the script |
+| `beaten`, `won` | after the duel: you beat him, he beat you |
+
+The scripts are still those of the student he is like: they keep the questions, the duel, the presents and what the game itself says. `host_talk_words` (`src/libstory/s_ev.c`) puts his phrase in place of the first
+thing the other one would say in that moment and leaves out the rest of it. A moment without a phrase is as the other one says it.
 
 ## Videos in a duel
 
@@ -52,7 +70,7 @@ Without one for the scene and without `other` the student he is like is seen. Th
 
 ## What he borrows
 
-Model, moves and voice in the scenes of a duel without a video, figure on the map, what he says, and the presents and friendship of the talk scripts are those of `like`. While the other one is nowhere he talks as at another hour of the day.
+Model, moves and voice in the scenes of a duel without a video, figure on the map, the words he has no phrase for, and the presents and friendship of the talk scripts are those of `like`. While the other one is nowhere he talks as at another hour of the day.
 Name, dormitory, portrait, days, places, decks, record and friendship are his own.
 
 ## How

@@ -326,7 +326,7 @@
 
   // ---------------------------------------------------------------- characters (docs/characters.md)
 
-  var PEOPLE_FIELDS = ["schema", "id", "name", "page", "rank", "like", "like_name", "open", "parts", "from", "to", "place"], PEOPLE_RANKS = ["red", "yellow", "blue", "teacher"], PLACE_FIELDS = ["from", "days", "name", "room", "x", "z", "dir", "walk"];
+  var PEOPLE_FIELDS = ["schema", "id", "name", "page", "rank", "like", "like_name", "open", "parts", "from", "to", "place", "talk", "gift", "challenge", "accept", "refuse", "beaten", "won"], PEOPLE_SAY = ["talk", "gift", "challenge", "accept", "refuse", "beaten", "won"], PEOPLE_RANKS = ["red", "yellow", "blue", "teacher"], PLACE_FIELDS = ["from", "days", "name", "room", "x", "z", "dir", "walk", "say"];
   /* The characters of the game that can lend their model, voice and words: those of the third page with a name. */
   function canLend(n) { return Number.isInteger(n) && n >= 41 && n <= 136 && !((n >= 47 && n <= 49) || (n >= 89 && n <= 101) || [108, 116, 122, 124, 128, 130, 132, 133, 134, 135].indexOf(n) >= 0); }
   /* What is wrong with a parsed character.toml, as [text]; empty means valid. */
@@ -345,6 +345,11 @@
     if (c.parts !== undefined && (!Array.isArray(c.parts) || !c.parts.length || c.parts.some(function (p, i) { return !whole(p, 1, 3) || c.parts.indexOf(p) !== i; }))) { out.push("parts: some of 1, 2 and 3"); }
     ["from", "to"].forEach(function (k) { if (c[k] !== undefined && !deckDay(c[k])) { out.push(k + ': a day of the story from "05-01" to "12-31"'); } });
     if ((c.from || "05-01") > (c.to || "12-31")) { out.push("to: before from"); }
+    function phrases(list, at) {                           // what he says: some phrases, one of them by chance
+      if (list === undefined) { return; }
+      if (!Array.isArray(list) || list.length > 100 || list.some(function (t) { return typeof t !== "string" || !t.trim() || t.length > 200; })) { out.push(at + ": at most 100 texts of 1 to 200 characters"); }
+    }
+    PEOPLE_SAY.forEach(function (k) { phrases(c[k], k); });
     if (c.place !== undefined && (!Array.isArray(c.place) || c.place.length > 64)) { out.push("place: at most 64 [[place]] tables"); return out; }
     (c.place || []).forEach(function (p, i) {
       var at = "place[" + i + "]", m, minute;
@@ -361,6 +366,7 @@
         return twice;
       });
       if (p.name !== undefined && (typeof p.name !== "string" || p.name.length > 40)) { out.push(at + ".name: text of at most 40 characters"); }
+      phrases(p.say, at + ".say");
       if (p.room === undefined) { return; }                // nowhere
       if (!whole(p.room, 1, 255) || !whole(p.x, 0, 255) || !whole(p.z, 0, 255) || !whole(p.dir, 0, 7)) { out.push(at + ": room, x, z and dir go together, as the game saved them"); }
       if (p.walk !== undefined && !whole(p.walk, 0, 8)) { out.push(at + ".walk: 0 to 8"); }
@@ -579,7 +585,7 @@
     return { catalog: catalog, art: art, like: like, clips: clips, packs: openPacks(files, refused), decks: openDecks(files, refused), characters: people.list, faces: people.faces, scenes: people.scenes, refused: refused, files: kept };
   }
 
-  var api = { unzip: unzip, zip: zip, open: open, decode: decode, merge: merge, packProblems: packProblems, deckProblems: deckProblems, characterProblems: characterProblems, canLend: canLend, SCENES: SCENES, PACK_RARITIES: PACK_RARITIES, clipProblem: clipProblem, clipMoments: clipMoments, CLIP: { width: CLIP_W, height: CLIP_H, seconds: CLIP_SECONDS, soundRate: CLIP_SOUND_RATE }, probeImage: probeImage, crc32: crc32, PatchError: PatchError };
+  var api = { unzip: unzip, zip: zip, open: open, decode: decode, merge: merge, packProblems: packProblems, deckProblems: deckProblems, characterProblems: characterProblems, canLend: canLend, PEOPLE_SAY: PEOPLE_SAY, SCENES: SCENES, PACK_RARITIES: PACK_RARITIES, clipProblem: clipProblem, clipMoments: clipMoments, CLIP: { width: CLIP_W, height: CLIP_H, seconds: CLIP_SECONDS, soundRate: CLIP_SOUND_RATE }, probeImage: probeImage, crc32: crc32, PatchError: PatchError };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; }
   root.TFPatch = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
