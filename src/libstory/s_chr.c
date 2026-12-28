@@ -997,18 +997,20 @@ static inline int st_chr_sche_slot(unsigned short *t)
 }
 
 #ifndef __MWERKS__
-/* A character of the player talks as the one he borrows from does while that one is about: when he is nowhere at this hour (the row has no room), as in another
-   row of the same day. */
-static int host_sche_about(unsigned short *t, int k)
+#define HOST_NO_EVENT 49999
+#define HOST_DUEL_EVENT 31000
+/* What a character of the player answers with: the talk, the refused present and the duel that all students and teachers have. The rows of the one he borrows from are
+   without them at the hours when that one is nowhere, and lead to talks of single days. */
+static void host_events(StoryChrSave *s, int base)
 {
-    int n;
+    int n, talk = story_mode_is1() && base >= 43 && base <= 46 ? 2 : 1;      /* four teachers have it under another number */
 
-    if (k >= 0 && t[k * 25 + 2] != 0)
-        return k;
-    for (n = 0; t[n * 25] == t[0] && t[n * 25 + 1] != 0; n++)
-        if (t[n * 25 + 2] != 0)
-            return n;
-    return k < 0 ? 0 : k;
+    for (n = 0; n < 6; n++)
+        s->pick_a[n] = s->pick_b[n] = talk;
+    s->x30 = 35000;
+    s->x32 = story_mode_is1() ? 40000 : HOST_NO_EVENT;
+    s->x38 = HOST_DUEL_EVENT;
+    s->x34 = s->x36 = HOST_NO_EVENT;
 }
 #endif
 
@@ -1050,8 +1052,8 @@ void st_chr_update(int i, int mode)
     }
     k = st_chr_sche_slot(t);
 #ifndef __MWERKS__
-    if (own)
-        k = host_sche_about(t, k);
+    if (own && k < 0)
+        k = 0;                         /* before the first hour of the other one */
 #endif
     look = t[k * 25 + 2];
 #ifndef __MWERKS__
@@ -1100,6 +1102,10 @@ void st_chr_update(int i, int mode)
 #endif
     s->x34 = t[k * 25 + 23];
     s->x36 = t[k * 25 + 24];
+#ifndef __MWERKS__
+    if (own)
+        host_events(s, host_character_base(st_id_to_item(i)));
+#endif
     st_chr_g_update(i);
     if (st_chr_named(i))
         st_chr_name_real(i);

@@ -37,7 +37,7 @@ class SceneTests(unittest.TestCase):
 
     def test_moments_and_rules(self):
         program = self.program(HERE / "scenes_test.c")
-        for maker, part, scenarios in ((HERE / "cards.js", [], 18), (GAME / "cards.js", ["all"], 120)):
+        for maker, part, scenarios in ((HERE / "cards.js", [], 19), (GAME / "cards.js", ["all"], 120)):
             with self.subTest(part=part):
                 self.assertEqual(run("node", maker, self.cards).returncode, 0)
                 done = run(program, self.cards, *part)

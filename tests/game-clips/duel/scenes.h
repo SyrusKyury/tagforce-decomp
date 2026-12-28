@@ -8,6 +8,9 @@
 #define sysvar_get_a98 scene_watched
 static void *scene_state(void);
 #include "../../../src/libduel_mgr/dmgr_event.c"
+#undef dd_voice_state
+#undef dd_voice_set
+#undef dd_voice_play
 #undef memset
 #undef memcpy
 #undef card_get_level
@@ -33,6 +36,13 @@ int host_clip_find(int card, int moment, int effect)
 
     if (slot < 0) return -1;
     return none >> moment & 1 ? -1 : 1000 + 100 * slot + 10 * moment + (moment == HOST_CLIP_EFFECT ? effect : 0);
+}
+/* character 47 of the player has videos for the scenes with a bit in `scenes`, the video of scene n has the number 2000 + n; bit 8: of all others */
+static int scenes;
+int host_clip_character(int character, int scene)
+{
+    if (character != 47) return -1;
+    return scenes >> scene & 1 ? 2000 + scene : scenes >> HOST_SCENE_OTHER & 1 ? 2000 + HOST_SCENE_OTHER : -1;
 }
 int host_clip_play(int n) { note(voices > 0 ? "[too early " : "["); note_number(n - 1000); note("]"); plays++; return 1; }
 int sys_frame_end(void) { frames++; return 1; }

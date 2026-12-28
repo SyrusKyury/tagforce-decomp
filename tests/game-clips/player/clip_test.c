@@ -95,6 +95,10 @@ int main(int argc, char **argv)
         for (i = 2; i + 2 < argc; i += 3) printf("%d ", host_clip_find(atoi(argv[i]), atoi(argv[i + 1]), atoi(argv[i + 2])));
         return 0;
     }
+    if (argc > 1 && strcmp(argv[1], "character") == 0) {
+        for (i = 2; i + 1 < argc; i += 2) printf("%d ", host_clip_character(atoi(argv[i]), atoi(argv[i + 1])));
+        return 0;
+    }
     host_clip_find(5000, 0, 0);
     slow = number(argc, argv, "slow", 0);
     speed = number(argc, argv, "speed", 1);

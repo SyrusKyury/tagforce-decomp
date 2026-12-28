@@ -55,9 +55,9 @@
       }
       const films = s.clips || { cards: 0, out: [] };
       if (films.cards) {
-        const row = el('label', { className: 'row' }), cb = el('input', { type: 'checkbox', className: 'switch', checked: !s.noClips, title: 'Videos of cards' });
+        const row = el('label', { className: 'row' }), cb = el('input', { type: 'checkbox', className: 'switch', checked: !s.noClips, title: 'Videos of cards and characters' });
         cb.onchange = async () => { try { await GC.setClips(cb.checked); TF.log(`cards: videos ${cb.checked ? 'on' : 'off'}${again()}`); } catch (e) { say(e); } };
-        row.append(cb, el('span', { textContent: `Videos of cards (${films.cards} card${films.cards === 1 ? '' : 's'})` }));
+        row.append(cb, el('span', { textContent: `Videos of cards and characters (${films.cards})` }));
         box.append(row);
       }
       for (const [name, why] of films.out) box.append(el('div', { className: 'muted', textContent: `${name}: ${why}` }));

@@ -31,6 +31,12 @@ enum { HOST_CLIP_SUMMON, HOST_CLIP_ATTACK, HOST_CLIP_ACTIVATE, HOST_CLIP_FIELD, 
    that of the activation of its card. The first call reads the table of $TAGFORCE_CLIPS. */
 int host_clip_find(int card, int moment, int effect);
 
+/* The videos of a character of the player (host_characters.h), in place of the scenes where the game shows him. In the file their slot is HOST_CLIP_CHARACTER + his number.
+   One without a video for this scene has that of HOST_SCENE_OTHER. */
+#define HOST_CLIP_CHARACTER 0x8000
+enum { HOST_SCENE_START, HOST_SCENE_DRAW, HOST_SCENE_SUMMON, HOST_SCENE_ACTIVATE, HOST_SCENE_ATTACK, HOST_SCENE_DAMAGE, HOST_SCENE_WIN, HOST_SCENE_LOSE, HOST_SCENE_OTHER, HOST_SCENES };
+int host_clip_character(int character, int scene);
+
 /* Plays a video over the whole screen, on the thread of the game: returns after its end or after a button. The caller has finished its frame
    (sys_frame_end). 1 when it was shown to the end, 0 when a button ended it, -1 when it could not be shown. */
 int host_clip_play(int number);

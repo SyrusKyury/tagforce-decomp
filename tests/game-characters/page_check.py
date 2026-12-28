@@ -78,7 +78,7 @@ def main(argv):
                 # ---- a character in a patch, with his deck
                 load()
                 deck = 'id = "me.d"\nname = "Storm"\ncharacter = "me.kai"\ncharacter_name = "Kai"\nparts = [1]\nfrom = "05-02"\nto = "05-20"\n' + "".join(f"[[card]]\nnumber = {4100 + i}\ncount = 3\n" for i in range(14))
-                kai = 'id = "me.kai"\nname = "Kai"\npage = 3\nrank = "blue"\nlike = 50\n[[place]]\nfrom = "08:00"\nroom = 9\nx = 12\nz = 7\ndir = 3\n'
+                kai = 'id = "me.kai"\nname = "Kai"\npage = 3\nrank = "blue"\nlike = 50\n[[place]]\nfrom = "08:00"\nroom = 9\nx = 12\nz = 7\ndir = 3\nsay = ["Hi {player}"]\n'
                 give = lambda files: json.loads(ev("""(async () => { const c = Object.assign(document.createElement('canvas'), { width: 40, height: 80 }), g = c.getContext('2d'); g.fillStyle = '#f00'; g.fillRect(0, 0, 40, 80);
                   const face = new Uint8Array(await (await new Promise((r) => c.toBlob(r))).arrayBuffer()), text = %s;
                   const b = TFPatch.zip([...Object.entries(text).map(([path, t]) => ({ path, bytes: new TextEncoder().encode(t) })), { path: 'characters/kai/portrait.png', bytes: face }]);
@@ -92,7 +92,10 @@ def main(argv):
                 page.expect("the picture stands on the lower edge", pixel(25, 80) == [255, 0, 0, 255] and pixel(25, 83)[3] > 200 and pixel(1, 40)[3] == 0 and pixel(60, 40)[3] == 0, str([pixel(25, 80), pixel(1, 40)]))
                 page.expect("the list names him", "Characters: Kai" in ev("panel()") and "Deck of Kai: Storm" in ev("panel()"), ev("panel()"))
                 given = json.loads(ev(GIVEN.replace("RECIPES", "CHARACTERS").replace("recipes.bin", "characters.bin")))
-                page.expect("the game gets him at the next start", given[0] == "/characters.bin" and given[1].startswith("84,70,67,72,1,0,0,0,1,0,0,0,47,3"), str(given))
+                page.expect("the game gets him at the next start", given[0] == "/characters.bin" and given[1].startswith("84,70,67,72,2,0,0,0,1,0,0,0,47,3"), str(given))
+                films = json.loads(ev("""(() => { const video = new Uint8Array(20), r = GC.buildClips([], 1000, [{ number: 47, character: { name: 'Kai' }, scenes: { win: video, other: video } }, { number: 48, character: { name: 'Teo' }, scenes: { start: new Uint8Array(2000) } }]);
+                  return JSON.stringify([[...r.parts[0]], r.out]); })()"""))
+                page.expect("his videos go in under his number", films[0][8] == 2 and films[0][16:20] == [47, 128, 8, 0] and films[0][32:36] == [47, 128, 6, 0] and films[1][0][0] == "Teo", str(films))
                 ev("GC.setEnabled('kai', false)")
                 page.expect("gone with his patch", json.loads(ev(FILE.replace("recipes.bin", "characters.bin"))) == [] and "Kai" not in ev("panel()"), "")
                 ev("GC.setEnabled('kai', true)")

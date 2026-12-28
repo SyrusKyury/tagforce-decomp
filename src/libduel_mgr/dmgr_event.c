@@ -425,6 +425,87 @@ int dmgr_is_npc(int chr)
     return r;
 }
 
+#ifndef __MWERKS__
+#include "host_clips.h"
+int sys_frame_end(void);
+#define DMGR_EV_CLIP 17                /* a: number of the video. The game's own events end at 16 */
+void dmgr_event_push(DmgrEvent *ev);
+void dmgr_cutin_show(int on);
+
+/* The scenes where a character shows himself, in place of which one of the player's has a video (platform/pc/clip.c). The game asks for one with dd_voice_state, then
+   says the card and what he says: that is left out when it is a video. It asks at once (the video then waits its turn in the queue) or from the queue (it is shown now). */
+static int host_said, host_said_queued;        /* the last scene of the two kinds was a video */
+static int host_active[3];                     /* the activation that was shown last: slot, card, 1 */
+
+/* The scene of the pose `kind` in call `call` of the engine. */
+static int host_scene_of(int kind, int call)
+{
+    switch (kind) {
+    case 1:
+        return HOST_SCENE_START;
+    case 2:
+        return HOST_SCENE_DRAW;
+    case 5: case 6: case 7: case 10: case 0x14: case 0x15: case 0x17:
+        return HOST_SCENE_ACTIVATE;
+    case 8:
+        return call == 0x40 ? HOST_SCENE_SUMMON : HOST_SCENE_OTHER;       /* else a monster is Set */
+    case 9: case 0x16:
+        return HOST_SCENE_SUMMON;
+    case 0xB: case 0x13:
+        return HOST_SCENE_ATTACK;
+    case 0xD: case 0xE:
+        return HOST_SCENE_DAMAGE;
+    case 0x10:
+        return HOST_SCENE_WIN;
+    case 0x11:
+        return HOST_SCENE_LOSE;
+    }
+    return HOST_SCENE_OTHER;
+}
+
+static int host_scene_video(int slot, int kind, int queued)
+{
+    DmgrEvent ev;
+    int args[4] = { 0, 0, 0, 0 }, scene, n;
+
+    if (!queued)
+        duel_host_args_get(args);
+    scene = host_scene_of(kind, args[0]);
+    n = host_clip_character(((DmgrGameHdr *)game_state_get())->slot[slot].type, scene);
+    if (n < 0)
+        return 0;
+    dmgr_cutin_show(0);
+    if (scene == HOST_SCENE_ACTIVATE) {        /* a card played from the hand is said twice: put down, then activated */
+        if (host_active[2] && host_active[0] == slot && host_active[1] == args[2])
+            return 1;
+        host_active[0] = slot;
+        host_active[1] = args[2];
+    }
+    host_active[2] = scene == HOST_SCENE_ACTIVATE;
+    if (queued) {
+        sys_frame_end();
+        host_clip_play(n);
+        return 1;
+    }
+    memset(&ev, 0, sizeof ev);
+    ev.type = DMGR_EV_CLIP;
+    ev.a = n;
+    dmgr_event_push(&ev);
+    return 1;
+}
+static void host_scene_state(int slot, int kind)
+{
+    host_said = host_scene_video(slot, kind, 0);
+    if (!host_said)
+        dd_voice_state(slot, kind);
+}
+static void host_scene_card(int card) { if (!host_said) dd_voice_set(card); }
+static void host_scene_say(int a, int b) { if (!host_said) dd_voice_play(a, b); }
+#define dd_voice_state(slot, kind) host_scene_state(slot, kind)
+#define dd_voice_set(card) host_scene_card(card)
+#define dd_voice_play(a, b) host_scene_say(a, b)
+#endif
+
 void dmgr_cutin_show(int on)
 {
     if (on != dd_voice_active()) {
@@ -1452,9 +1533,8 @@ void dmgr_ev_damage(int *args)
 }
 
 #ifndef __MWERKS__
-#include "host_clips.h"
-int sys_frame_end(void);
-#define DMGR_EV_CLIP 17                /* a: number of the video. The game's own events end at 16 */
+#undef dd_voice_state                  /* from here on the scenes of the queue */
+#undef dd_voice_play
 
 /* The videos of the player's cards (docs/features/F458): after what the game has put in the queue for the same call. */
 static void host_clip_scenes(int *args)
@@ -1635,6 +1715,10 @@ void dmgr_events_draw(void)
     while (dmgr_event_peek(&ev)) {
         switch (ev.type) {
         case 1:
+#ifndef __MWERKS__
+            if ((host_said_queued = host_scene_video(ev.a, ev.b, 1)) != 0)
+                break;
+#endif
             dmgr_cutin_show(1);
             dd_voice_state(ev.a, ev.b);
             break;
@@ -1723,6 +1807,10 @@ void dmgr_events_draw(void)
             }
             break;
         case 15:
+#ifndef __MWERKS__
+            if (host_said_queued)
+                break;
+#endif
             dd_voice_play(ev.a, ev.b);
             break;
         case 16:

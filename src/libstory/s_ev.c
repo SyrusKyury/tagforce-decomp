@@ -190,6 +190,89 @@ int st_chr_flag_b(int chr)
     return st_chr_x17(chr);
 }
 
+#ifndef __MWERKS__
+#include "duel_setup.h"
+#include "host_characters.h"
+int scal_get_month(void);
+int scal_get_day(void);
+int sdate_get_0c(void);
+int sdate_weekday_flag(int n);
+unsigned int rand_next(void);
+void *game_state2_get(void);
+
+int st_chr_named(int chr);
+int host_recipe_today(int type, int month, int day, int part);
+
+/* The talk of a character of the player: the script is that of another one and keeps its questions, duels and presents; the words are his, one phrase for each moment. */
+static struct { int item, kind, ev, answers, answer, said; } host_talk;
+
+void host_talk_begin(int chr, int kind, int ev)
+{
+    memset(&host_talk, 0, sizeof host_talk);
+    host_talk.item = chr >= 0 ? st_id_to_item(chr) : 0;
+    host_talk.kind = kind;
+    host_talk.ev = ev;
+}
+
+void host_talk_answer(int n)
+{
+    host_talk.answers++;
+    host_talk.answer = n;
+}
+
+/* The moment of what the script says now, -1 to leave it as it is. */
+static int host_talk_moment(void)
+{
+    const StoryCmd *now = &story_vm.script[story_vm.pc];
+    int result;
+
+    /* A question stands right before its answers. How many medals he wants, or that the player has none, stands right after a condition. */
+    if (now[1].op == 0xC35B || now[-1].op == 0xC369 || now[-1].op == 0xC374 || host_talk.answers > 1)
+        return -1;
+    switch (host_talk.kind) {
+    case 0:                            /* "Have a chat. / Ask to be partners." */
+        if (host_talk.answer > 1)
+            return host_talk.answer == 2 ? HOST_SAYS_PARTNER : -1;
+        return st_chr_named(st_id_to_deck(host_talk.item)) ? HOST_SAYS_TALK : HOST_SAYS_FIRST;
+    case 1:
+    case 2:
+        return HOST_SAYS_GIFT;
+    case 3:                            /* in the second part of the story he asks for medals: yes or no */
+        if (host_talk.answer != 0)
+            return host_talk.answer == 1 ? HOST_SAYS_ACCEPT : HOST_SAYS_REFUSE;
+        return st_chr_named(st_id_to_deck(host_talk.item)) ? HOST_SAYS_CHALLENGE : HOST_SAYS_FIRST;
+    case 6:
+        result = ((DuelResults *)game_state2_get())->result;
+        if (result == 1)
+            return host_talk.ev == 2 ? HOST_SAYS_JOINED : HOST_SAYS_BEATEN;      /* 2: the duel to become partners */
+        return result == 2 ? HOST_SAYS_WON : HOST_SAYS_DRAW;
+    }
+    return -1;
+}
+
+unsigned short *host_talk_words(int item)
+{
+    HostWhen when = { story_mode_get(), scal_get_month(), scal_get_day(), sdate_get_0c(), sdate_weekday_flag(0) };
+    unsigned short *text;
+    int moment;
+
+    if (item != host_talk.item || !host_character(item) || (moment = host_talk_moment()) < 0)
+        return 0;
+    text = host_character_says(item, moment, &when, rand_next());
+    if (text != 0 && host_talk.said == moment + 1)
+        return HOST_TALK_SILENT;
+    host_talk.said = moment + 1;
+    return text;
+}
+
+int host_talk_recipe(int recipe)
+{
+    int own = story_vm.script != 0 && host_character(host_talk.item) ? host_recipe_today(host_talk.item, 0, 0, 0) : 0;
+
+    return own != 0 ? own : recipe;
+}
+#endif
+
 /* starts the event script of a character; kind picks which event (0 random, 1..5 by slot, 6..8 the
    lesson duel, 9 the best partner, 10..13 fixed scripts) */
 void st_event_start(int kind, int chr, int ev)
@@ -302,6 +385,9 @@ void st_event_start(int kind, int chr, int ev)
             script = st_free_entry(st_free_state2());
         break;
     }
+#ifndef __MWERKS__
+    host_talk_begin(chr, kind, ev);
+#endif
     if (chr > 0 || ev > 0)
         st_chr_x1c_set(chr, ev);
     vm_start(chr, script);

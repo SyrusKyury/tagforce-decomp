@@ -57,7 +57,7 @@ int snd_is_muted(void);
 #define CLIP_HEADER 16
 #define TABLE_HEADER 16
 #define RECORD_BYTES 16
-#define VIDEOS_MAX (HOST_CARDS_MAX * (HOST_CLIP_EFFECT + HOST_EFFECTS))
+#define VIDEOS_MAX (HOST_CARDS_MAX * (HOST_CLIP_EFFECT + HOST_EFFECTS) + 26 * HOST_SCENES)
 #define FRAME_BYTES (CLIP_STRIDE * CLIP_H * 4)
 #define SOUND_BLOCK 512            /* samples of the video in one block for the speaker, where each is there twice */
 
@@ -170,7 +170,7 @@ static int find(int slot, int moment, int effect)
     int i;
 
     for (i = 0; i < videos; i++, r += RECORD_BYTES)
-        if ((int)rd16(r) == slot && r[2] == moment && (moment != HOST_CLIP_EFFECT || r[3] == effect))
+        if ((int)rd16(r) == slot && r[2] == moment && (moment != HOST_CLIP_EFFECT || slot >= HOST_CLIP_CHARACTER || r[3] == effect))
             return i;
     return -1;
 }
@@ -185,6 +185,16 @@ int host_clip_find(int card, int moment, int effect)
         load_table();
     i = find(slot, moment, effect);
     return i < 0 && moment == HOST_CLIP_EFFECT ? find(slot, HOST_CLIP_ACTIVATE, 0) : i;
+}
+
+int host_clip_character(int character, int scene)
+{
+    int i;
+
+    if (!table_tried)
+        load_table();
+    i = find(HOST_CLIP_CHARACTER + character, scene, 0);
+    return i < 0 ? find(HOST_CLIP_CHARACTER + character, HOST_SCENE_OTHER, 0) : i;
 }
 
 static u8 *load_video(int number, Clip *clip)
@@ -296,7 +306,10 @@ done:
     if (why != 0) {
         const u8 *r = table + number * RECORD_BYTES;
 
-        fprintf(stderr, "clip: card %d %s: %s\n", host_card_number((int)rd16(r)), r[2] < HOST_CLIP_MOMENTS ? MOMENTS[r[2]] : "?", why);
+        if (rd16(r) >= HOST_CLIP_CHARACTER)
+            fprintf(stderr, "clip: character %d, scene %d: %s\n", (int)rd16(r) - HOST_CLIP_CHARACTER, r[2], why);
+        else
+            fprintf(stderr, "clip: card %d %s: %s\n", host_card_number((int)rd16(r)), r[2] < HOST_CLIP_MOMENTS ? MOMENTS[r[2]] : "?", why);
     }
     if (pixels != 0)
         __libc_free(pixels);

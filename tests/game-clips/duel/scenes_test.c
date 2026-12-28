@@ -44,6 +44,16 @@ static void saw(const char *want)
 enum { TWO_EFFECTS, NO_EFFECT, A_SPELL, A_TRAP, A_FUSION, A_FUSION_SPELL, REVIVES, A_FLIP };
 static int own(int slot) { return host_card_number(slot); }
 
+/* One call of the engine for player 1, as it comes. */
+static void test_scene(int call, int card, const char *want)
+{
+    shown[0] = 0;
+    if (call == 0x49) scenes &= ~(1 << HOST_SCENE_DAMAGE);
+    duel_host_call(call, 1, call == 0x49 ? (unsigned int)-500 : (unsigned int)card, 0);
+    draw();
+    saw(want);
+}
+
 static void moments(void)
 {
     int p, z;
@@ -179,6 +189,30 @@ static void moments(void)
     summon(0, 0, OLD);
     attack(0, 0, -1);
     saw("SAv");
+    end();
+
+    begin("a character of the player: his videos in place of his scenes");
+    turn(1);
+    header.slot[duel_tag_slot(1)].type = 47;
+    scenes = 0;
+    summon(1, 0, own(NO_EFFECT));
+    saw("Sv[100]");
+    scenes = 1 << HOST_SCENE_SUMMON | 1 << HOST_SCENE_ATTACK;
+    summon(1, 1, OLD);
+    saw("S[1002]");
+    summon(1, 2, own(NO_EFFECT));
+    saw("S[1002][100]");
+    attack(1, 1, -1);
+    saw("A[1004]");
+    dmgr.seq.n_monsters[duel_tag_slot(1)] = 0;
+    test_scene(0x44, OLD, "v");                    /* his first Set has none */
+    scenes |= 1 << HOST_SCENE_OTHER;
+    dmgr.seq.n_monsters[duel_tag_slot(1)] = 0;
+    test_scene(0x44, OLD, "[1008]");
+    test_scene(5, 0, "[1008]");                    /* his turn: from the queue */
+    scenes |= 1 << HOST_SCENE_DRAW;
+    test_scene(5, 0, "[1001]");
+    test_scene(0x49, 0, "[1008]");
     end();
 
     begin("switched off, and while others watch");

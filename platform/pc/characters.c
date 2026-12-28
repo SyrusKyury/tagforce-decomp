@@ -5,6 +5,8 @@
      0 number (one of the free ones), 1 page, 2 rank, 3 the character of the game it borrows from (u8), 4 flags: 1 known from the start, 5 lines of the timetable, 6 parts of the story he is in (a bit each), 7 zero (u8),
      8 name (32 u16, ended by 0), 72 place of the picture (u32, 0 none), 76 his first day: month, day, 78 his last one: month, day (u8; month 1 is May, 8 December), 80 the timetable: PLACE_BYTES each, in the order of the day:
        0 from (quarter of an hour, 1..73), 1 days: 1 Monday to Saturday, 2 Sunday, 2 room (0: nowhere), 3 direction + 16 * how far he walks around, 4 x, 5 z, 6 zero (u16).
+     and at the end: how many phrases (u16), zero (u16), the place of their list (u32): 8 bytes each: 0 moment (HOST_SAYS_*), 1 the line of the timetable they are for, 255 for
+     all (u8), 2 zero (u16), 4 place of the text (u32): UTF-16, ended by 0.
    A picture is a GIM of 64x128 with 8888 pixels, at a multiple of 16. */
 #include <fcntl.h>
 #include <stdio.h>
@@ -14,13 +16,17 @@
 
 char *getenv(const char *);        /* not <stdlib.h>: see cards.c */
 
-#define VERSION 1
+#define VERSION 2
 #define HEADER_BYTES 12
 #define PLACE_BYTES 8
 #define PLACES_AT 80
-#define RECORD_BYTES (PLACES_AT + HOST_CHARACTER_PLACES * PLACE_BYTES)
+#define SAYS_AT (PLACES_AT + HOST_CHARACTER_PLACES * PLACE_BYTES)
+#define RECORD_BYTES (SAYS_AT + 8)
+#define PHRASES_MAX 1000
+#define PHRASE_MAX 240                 /* the game works on 256 letters of a text, with the names it puts in */
+#define TEXT_BYTES (2 * 1024 * 1024)
 #define PICTURE_BYTES (0x80 + 64 * 128 * 4)
-#define FILE_MAX_BYTES (HEADER_BYTES + 16 + HOST_CHARACTERS_MAX * (RECORD_BYTES + PICTURE_BYTES))
+#define FILE_MAX_BYTES (HEADER_BYTES + 16 + HOST_CHARACTERS_MAX * (RECORD_BYTES + PICTURE_BYTES) + TEXT_BYTES)
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -54,6 +60,33 @@ static int picture_ok(u32 at, u32 size)
         && rd16(g + 0x4A) == 128 && rd16(g + 0x4C) == 32 && rd32(g + 0x58) == 0x30 && rd32(g + 0x5C) == 0x40 && rd32(g + 0x60) == bytes - 0x40 && rd32(g + 0x70) == 0x40;
 }
 
+static int phrases_ok(const u8 *r, u32 size)
+{
+    u32 n = rd16(r + SAYS_AT), at = rd32(r + SAYS_AT + 4), i, text;
+    int k;
+
+    if (n == 0)
+        return 1;
+    if (n > PHRASES_MAX || at < HEADER_BYTES || at > size || size - at < 8 * n)
+        return 0;
+    for (i = 0; i < n; i++, at += 8) {
+        if (file[at] >= HOST_SAYS || (file[at + 1] != 255 && file[at + 1] >= r[5]))
+            return 0;
+        text = rd32(file + at + 4);
+        if (text < HEADER_BYTES || text & 1)
+            return 0;
+        for (k = 0; ; k++, text += 2) {
+            if (k > PHRASE_MAX || text > size || size - text < 2)
+                return 0;
+            if (rd16(file + text) == 0)
+                break;
+        }
+        if (k == 0)
+            return 0;
+    }
+    return 1;
+}
+
 /* Why r is no character, 0 when it is one. */
 static const char *check(const u8 *r, u32 size)
 {
@@ -84,6 +117,8 @@ static const char *check(const u8 *r, u32 size)
         if (p[0] < 1 || p[0] > 73 || p[1] < 1 || p[1] > 3 || (p[3] & 15) > 7 || p[3] >> 4 > 8 || (i > 0 && p[0] < p[-PLACE_BYTES]))
             return "wrong timetable";
     }
+    if (!phrases_ok(r, size))
+        return "wrong phrases";
     return 0;
 }
 
@@ -152,22 +187,33 @@ void *host_character_portrait(int id)
     return r != 0 && rd32(r + 72) != 0 ? file + rd32(r + 72) : 0;
 }
 
-int host_character_place(int id, const HostWhen *when, HostPlace *out)
+/* The line of the timetable that holds, -1 for none. */
+static int line_now(const u8 *r, const HostWhen *when)
 {
-    const u8 *r = find(id), *at = 0;
-    int i, date = when->month * 100 + when->day;
+    int i, at = -1, date = when->month * 100 + when->day;
 
-    if (r == 0)
-        return 0;
-    memset(out, 0, sizeof *out);
     if (when->part < 1 || when->part > 3 || !(r[6] >> (when->part - 1) & 1) || date < r[76] * 100 + r[77] || date > r[78] * 100 + r[79])
-        return 1;
+        return -1;
     for (i = 0; i < r[5]; i++) {
         const u8 *p = r + PLACES_AT + i * PLACE_BYTES;
 
         if (p[0] <= when->slot && (p[1] & (when->sunday ? 2 : 1)))
-            at = p;
+            at = i;
     }
+    return at;
+}
+
+int host_character_place(int id, const HostWhen *when, HostPlace *out)
+{
+    const u8 *r = find(id), *at = 0;
+    int line;
+
+    if (r == 0)
+        return 0;
+    memset(out, 0, sizeof *out);
+    line = line_now(r, when);
+    if (line >= 0)
+        at = r + PLACES_AT + line * PLACE_BYTES;
     if (at != 0 && at[2] != 0) {
         out->room = at[2];
         out->dir = at[3] & 15;
@@ -176,4 +222,25 @@ int host_character_place(int id, const HostWhen *when, HostPlace *out)
         out->z = at[5];
     }
     return 1;
+}
+
+unsigned short *host_character_says(int id, int moment, const HostWhen *when, unsigned int which)
+{
+    const u8 *r = find(id), *list;
+    int n, i, k, line, pass, found;
+
+    if (r == 0 || (n = rd16(r + SAYS_AT)) == 0)
+        return 0;
+    list = file + rd32(r + SAYS_AT + 4);
+    line = line_now(r, when);
+    for (pass = 0; pass < 2; pass++) {             /* those of this line of the timetable, else those for everywhere */
+        int want = pass == 0 ? line : 255;
+
+        for (i = found = 0; i < n; i++)
+            found += list[8 * i] == moment && list[8 * i + 1] == want;
+        for (i = 0, k = found ? (int)(which % (unsigned int)found) : 0; i < n && found; i++)
+            if (list[8 * i] == moment && list[8 * i + 1] == want && k-- == 0)
+                return (unsigned short *)(void *)(file + rd32(list + 8 * i + 4));
+    }
+    return 0;
 }

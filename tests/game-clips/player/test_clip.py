@@ -85,6 +85,13 @@ class ClipTests(unittest.TestCase):
         asked = [(5003, SUMMON, 0), (5003, ATTACK, 0), (5003, ACTIVATE, 0), (5003, EFFECT, 1), (5003, EFFECT, 0), (5004, EFFECT, 0), (5004, EFFECT, 1), (5004, SUMMON, 0), (5005, FIELD, 0), (4010, SUMMON, 0), (5006, SUMMON, 0)]
         self.assertEqual(self.run_it("find", *[x for a in asked for x in a], videos=shelf)[0].split(), "0 1 2 3 2 4 -1 -1 5 -1 -1".split())
 
+    def test_t02_characters(self):
+        v = clips.clip(GRAYS[:1])
+        self.run_it("find", videos=[(0x8000 + 47, 6, 0, v), (0x8000 + 47, 8, 0, v), (0x8000 + 48, 6, 0, v), (47, SUMMON, 0, v)])
+        self.assertEqual(self.run_it("character", 47, 6, 47, 1, 48, 6, 48, 1, 50, 6)[0].split(), "0 1 2 -1 -1".split())
+        self.run_it("find", videos=[(0x8000 + 47, 6, 0, clips.clip([b"\xff\xd8\xff\xd9"]))])
+        self.assertEqual(self.play(0)[2], "clip: character 47, scene 6: a picture cannot be read\n")
+
     def test_t02_wrong_files(self):
         v = clips.clip(GRAYS[:1])
         good = clips.shelf([(0, SUMMON, 0, v)])

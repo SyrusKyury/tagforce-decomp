@@ -8,11 +8,12 @@
 #include "host_characters.h"
 int st_id_to_item(int id);
 int st_id_to_deck(int id);
+int host_words_of(int item);
 
 /* A character of the player has the tables and the words of the one he borrows from; where he is, his deck and his name are his own (s_chr.c). */
 static int host_script(int i)
 {
-    return st_id_to_deck(host_character_base(st_id_to_item(i)));
+    return st_id_to_deck(host_words_of(st_id_to_item(i)));
 }
 #define HOST_SCRIPT(i) host_script(i)
 #else
