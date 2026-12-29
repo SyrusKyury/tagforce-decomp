@@ -8,6 +8,6 @@
     {"name": "not over the others", "file": "src/libfield/f_bustup.c", "replace": "    if (s->loaded && s->chara > HOST_FIGURE)\n        dl = host_figure(dl, s);", "with": "    if (s->loaded && s->chara > HOST_FIGURE)\n        ;"},
     {"name": "no fade", "file": "src/libfield/f_bustup.c", "replace": "(unsigned int)s->body_opts.color[3] << 24", "with": "0xFF000000"},
     {"name": "the page looks for a file", "file": "src/libcharalist/cl_res.c", "replace": "    if (e->id >= CL_CHARAS)", "with": "    if (0)"},
-    {"name": "the profile of nobody", "file": "src/libcharalist/cl_list.c", "replace": "info->text[i] = host_character_profile(id);", "with": ";"}
+    {"name": "the profile of nobody", "file": "src/libcharalist/cl_list.c", "replace": "info->text[i] = host_character_profile(id);\n                    info->voice = 0;", "with": "info->voice = 0;"}
   ]
 }
