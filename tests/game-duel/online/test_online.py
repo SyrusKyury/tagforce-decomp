@@ -18,13 +18,13 @@ GAME = ["src/BOOT/net_main.c", "src/BOOT/net_ctl.c", "src/BOOT/net_match.c", "sr
 
 
 class Online(unittest.TestCase):
-    def play(self, program, tmp, deck, first, duels, lag=0, stalls=0, person=False):
+    def play(self, program, tmp, deck, first, duels, lag=0, stalls=0, person=False, scenes=None):
         """`deck`: a deck of arena_cards.js, or a number: cards made by chance from it."""
         cards = Path(tmp) / "cards.bin"
         made = ["random_cards.js", cards, deck, 60] if isinstance(deck, int) else ["arena_cards.js", cards, *([deck] if deck != "strong" else [])]
         count = subprocess.run(["node", *map(str, [build.HERE / made[0], *made[1:]])], check=True, capture_output=True, text=True).stdout.strip()
         logs = [Path(tmp) / "host.log", Path(tmp) / "guest.log"]
-        args = (program, cards, 60 if isinstance(deck, int) else count, first, duels, lag, stalls, *logs, *(["person"] if person else []))
+        args = (program, cards, 60 if isinstance(deck, int) else count, first, duels, lag, stalls, *logs, *(["person", *(scenes or ())] if person or scenes else []))
         done = subprocess.run([str(x) for x in args], capture_output=True, text=True, timeout=900)
         host, guest = (p.read_text().splitlines() for p in logs)
         for a, b in zip(host, guest):
@@ -44,6 +44,21 @@ class Online(unittest.TestCase):
             for n in range(12):              # the blocks before a duel, on a slow line: a step of them could be missed, once in 16 times
                 with self.subTest(slow=n):
                     self.assertEqual(self.play(program, tmp, "strong", 1, 1, lag=12, stalls=200), 1)
+            for scenes in ((60, 3), (3, 60)):                    # one computer draws much slower
+                with self.subTest(scenes=scenes):
+                    self.assertEqual(self.play(program, tmp, "strong", 1, 2, scenes=scenes), 2)
+
+    def test_the_console_says_why_a_duel_waits(self):
+        if not shutil.which("gcc"):
+            self.skipTest("no gcc")
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run(["gcc", "-std=gnu99", "-Wall", "-iquote", ROOT / "include", HERE / "watch_test.c", ROOT / "platform/pc/online_watch.c", "-o", Path(tmp) / "watch"], check=True)
+            lines = subprocess.run([Path(tmp) / "watch"], check=True, capture_output=True, text=True).stdout.splitlines()
+        self.assertEqual(lines[0], "online: turn 1 took 10 s at 30 frames a second: 3 s of scenes here, 5 s until the other side was ready, 1 s to choose here, 0 s for the rest")
+        self.assertIn("online: nothing has moved for 15 s. State: turn 1 phase 1 ", lines[1])
+        self.assertTrue(lines[1].endswith(" flags 0 flags1 20000 flags2 0"), lines[1])
+        self.assertEqual(lines[2], "online: last messages, > to the other, < from him, 20 in all:" + "".join(f" {'<>'[i % 2]}7,{i:x},2,3" for i in range(4, 19)) + " >8")
+        self.assertEqual(len(lines), 3)                          # once, however long it stands still
 
     def start(self, tmp):
         """start_test.c with the game's screens. What these ask of the game for sound and pictures says 0."""

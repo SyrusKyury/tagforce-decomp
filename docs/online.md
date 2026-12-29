@@ -37,6 +37,8 @@ Two consoles run at the same speed, two computers do not. The game's screens bef
 | nobody is asked anything for a minute though both games run | the duel stands still: the same choice |
 | the other one leaves or closes the page | at once |
 
+The console says more, for a report: at each turn how long it took and with what (scenes here, waiting for the other side, choosing), and, when nothing moves for 15 seconds, the state of the duel and its last messages (`platform/pc/online_watch.c`). A report needs the console of both players.
+
 ## Tests
 
 - `tests/game-duel/online/test_online.py`: two processes with the wireless code and the duel engine meet, exchange their blocks and play whole duels; the state is compared at every turn. With delays, with windows that stand still, with computer players and with a robot that answers as a person.

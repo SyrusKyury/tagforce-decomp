@@ -18,4 +18,11 @@ void host_link_read(void);
    0 nothing (no duel, or the game does not run), 1 he is not asked, 2 he is. */
 void host_link_asks(int asked);
 int host_link_duel(void);
+
+/* What a duel over the link tells the console (platform/pc/online_watch.c): the engine's state in every frame, and each message (out: 1 to the other side). */
+enum { HOST_ONLINE_TURN, HOST_ONLINE_PHASE, HOST_ONLINE_OF, HOST_ONLINE_ME, HOST_ONLINE_ASKED, HOST_ONLINE_SCENE, HOST_ONLINE_COMMAND, HOST_ONLINE_QUEUED, HOST_ONLINE_BUSY, HOST_ONLINE_BUSY2,
+       HOST_ONLINE_REMOTE, HOST_ONLINE_MSG, HOST_ONLINE_EV, HOST_ONLINE_CHOICE, HOST_ONLINE_SHOWN, HOST_ONLINE_PICKED, HOST_ONLINE_PART, HOST_ONLINE_STEP, HOST_ONLINE_CHAIN, HOST_ONLINE_CHAIN_OF,
+       HOST_ONLINE_CHAIN_YES, HOST_ONLINE_LINKS, HOST_ONLINE_FLAGS, HOST_ONLINE_COUNT = HOST_ONLINE_FLAGS + 3 };
+void host_online_step(const int *now);
+void host_online_said(int out, const unsigned short *m, int words);
 #endif
