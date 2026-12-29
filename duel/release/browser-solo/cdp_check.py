@@ -130,7 +130,7 @@ def browser(chrome, tmp, tries=3, seconds=60):
     for n in range(tries):
         profile = Path(tmp) / f"profile-{n}"
         with open(Path(tmp) / f"chromium-{n}.log", "w+", encoding="utf-8", errors="replace") as log:
-            proc = subprocess.Popen([chrome, "--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", "--remote-debugging-port=0",
+            proc = subprocess.Popen([chrome, "--headless=new", "--no-sandbox", "--disable-gpu", "--enable-unsafe-swiftshader", "--no-first-run", "--remote-debugging-port=0",
                                      f"--user-data-dir={profile}", "about:blank"], stdout=log, stderr=log)
             try:
                 url, end = None, time.time() + seconds

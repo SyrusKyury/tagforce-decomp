@@ -6,7 +6,7 @@ New scenes on some days of the story, with characters of the game and of the aut
 
 1. In the editor, *New event*: when it happens at the left, the scene at the right. *Play the scene* shows it as it goes on, with the buttons of the player's choices.
 2. With the author's disc (*Add your disc*) the figures of the game are drawn there with their expressions, and a duel can be with any deck that he has in the story (docs/recipes.md).
-3. For a place: in the game walk there, *Tools*, *Save this place*. The list of places comes from there.
+3. *Where* has the rooms of the game. With the disc the room is seen behind the scene; `room` is all that the file keeps.
 4. Download the patch, install it in the game's page. The console names the events, and what one still needs.
 
 ```toml
