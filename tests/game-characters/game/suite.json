@@ -7,7 +7,7 @@
   "mutants": [
     {"name": "the rank of the lender", "file": "src/BOOT/wstr.c", "replace": "*kind_out = rank;", "with": ";"},
     {"name": "his own face of the game", "file": "src/BOOT/wstr.c", "replace": "    int rank = host_character_rank(ch);\n\n    ch = host_character_base(ch);", "with": "    int rank = host_character_rank(ch);\n"},
-    {"name": "no name", "file": "src/BOOT/deck.c", "replace": "    if (host_character(j))\n", "with": "    if (0)\n"},
+    {"name": "no name", "file": "src/BOOT/deck.c", "replace": "    if (host_character_name(j) != 0)\n", "with": "    if (0)\n"},
     {"name": "where the lender is", "file": "src/libstory/s_chr.c", "replace": "        look = place.room;", "with": "        ;"},
     {"name": "at the cell of the lender", "file": "src/libstory/s_chr.c", "replace": "        s->x0c = place.x;", "with": "        ;"},
     {"name": "silent when the lender is nowhere", "file": "src/libstory/s_chr.c", "replace": "        host_events(s, host_character_base(st_id_to_item(i)));", "with": "        ;"},
@@ -38,6 +38,12 @@
     {"name": "friends in every part", "file": "src/libstory/s_ev.c", "replace": " || story_mode_get() != 1", "with": ""},
     {"name": "never above the steps of the other", "file": "src/libstory/s_chr.c", "replace": "    if (own)\n        return own;", "with": "    if (0 && own)\n        return own;"},
     {"name": "the best friend of all", "file": "src/BOOT/deck.c", "replace": "        if (host_character(i))         /*", "with": "        if (0)         /*"},
-    {"name": "a number of the game", "file": "platform/pc/characters.c", "replace": "    if (!free_number(r[0]))", "with": "    if (0)"}
+    {"name": "a number of the game", "file": "platform/pc/characters.c", "replace": ": !free_number(r[0]))", "with": ": 0)"},
+    {"name": "a change makes a new one", "file": "platform/pc/characters.c", "replace": "return r != 0 && !(r[4] & CHANGE) ? r : 0;", "with": "return r;"},
+    {"name": "out of a scene of the story", "file": "src/libstory/s_chr.c", "replace": "        return row[8] <= HOST_TALK_ORDINARY;", "with": "        return 1;"},
+    {"name": "where he has nothing to say", "file": "src/libstory/s_chr.c", "replace": "    return host_talks_always(item, story_mode_is1());", "with": "    return 1;"},
+    {"name": "his answers of the day are lost", "file": "src/libstory/s_chr.c", "replace": " || t[k * 25 + 2] == 0))", "with": " || 1))"},
+    {"name": "his phrases in a scene", "file": "src/libstory/s_ev.c", "replace": "        return ev <= HOST_TALK_ORDINARY;", "with": "        return 1;"},
+    {"name": "his phrases after a duel of the story", "file": "src/libstory/s_ev.c", "replace": "        return ev == 32000 || ev == 2;", "with": "        return 1;"}
   ]
 }

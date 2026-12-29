@@ -289,6 +289,48 @@ void suite(void)
     test_case("the best friend of the story's scenes stays one of the game");
     rival = 45; EQUAL(st_chr_best(), 0); st_chr_affinity_set(47, 0);
 
+    test_case("one of the game that the player has changed is still one of the game");
+    CHECK(!host_character(11) && host_character_changed(11) && host_character_base(11) == 11 && host_character_page(11) == 0 && host_character_rank(11) == 0 && value_to_tier(11) == 2 && !host_character_open(11));
+    CHECK(!host_character_changed(47) && !host_character_changed(12) && !host_character_friend(11) && host_character_likes(11, 10) == 0);
+    CHECK(chara_get_name(0, 11)[0] == 'L' && host_character_profile(11)[0] == 'N' && host_character_portrait(11) != 0 && host_character_figure(11) != 0);
+    CHECK(host_character_changed(51) && host_character_name(51) == 0 && chara_get_name(0, 51)[0] == 'G' && host_character_portrait(51) == 0);
+    test_case("his places, but not in a scene of the story");
+    {
+        enum { ELEVEN = 9 };                          /* 11 as the story counts */
+        unsigned short *r = sche[ELEVEN + 1];
+        r[8] = 1; r[20] = 7;
+        r[25] = 0; r[26] = 20; r[27] = 78; r[33] = 60;             /* from slot 20 a scene, from 30 nowhere, from 40 at school */
+        r[50] = 0; r[51] = 30; r[52] = 0; r[58] = 49999;
+        r[75] = 0; r[76] = 40; r[77] = 79; r[83] = 2; r[101] = 0;
+        date.month = 2; date.day = 3; saved[ELEVEN].look_id = 0;
+        date.slot = 9; st_chr_update(ELEVEN, 1); EQUAL(saved[ELEVEN].look, 77);          /* his own table has no hour yet */
+        date.slot = 12; st_chr_update(ELEVEN, 1); s = &saved[ELEVEN];
+        CHECK(s->look == 6 && s->x0c == 3 && s->x10 == 4 && s->attr == 2 && s->x16 == 1 && s->pick_a[0] == 1 && s->x30 == 7);      /* what he answers stays */
+        date.slot = 25; st_chr_update(ELEVEN, 1); CHECK(s->look == 78 && s->pick_a[0] == 60);
+        date.slot = 35; st_chr_update(ELEVEN, 1); CHECK(s->look == 6 && s->pick_a[0] == 1 && s->x38 == 31000);
+        part = 2; st_chr_update(ELEVEN, 1); EQUAL(s->look, 0); part = 1;                 /* the second part has no talk of his */
+        date.slot = 45; st_chr_update(ELEVEN, 1); CHECK(s->look == 6 && s->pick_a[0] == 2);
+        date.slot = 60; st_chr_update(ELEVEN, 1); EQUAL(s->look, 79);
+        date.month = 7; date.slot = 45; st_chr_update(ELEVEN, 1); EQUAL(s->look, 79); date.month = 2;
+    }
+    test_case("his phrases on ordinary days only");
+    {
+        enum { FIFTYONE = 49 };                       /* number 51: 49 is what the scripts call the one before him, so a script of his own */
+        int i;
+        for (i = 0; i < (int)(sizeof script / sizeof *script); i++) if (script[i].op == 0xC352) script[i].a = 50;
+        saved[FIFTYONE].pick_a[0] = 1;
+        know(FIFTYONE, 1);
+        CHECK(host_character_says(51, 0, &when, 0)[0] == 'H');
+        story_vm.script = script + 1; story_vm.pc = 1;
+        host_talk_begin(FIFTYONE, 0, 1); CHECK(host_talk_words(51) != 0);
+        host_talk_begin(FIFTYONE, 0, 60); CHECK(host_talk_words(51) == 0);
+        host_talk_begin(9, 6, 32000); ((DuelResults *)game_state2_get())->result = 1; CHECK(host_talk_words(11) != 0);
+        host_talk_begin(9, 6, 32017); CHECK(host_talk_words(11) == 0);
+        host_talk_begin(9, 3, 31000); know(9, 1); CHECK(host_talk_words(11) != 0);
+        host_talk_begin(9, 2, 40000); CHECK(host_talk_words(11) == 0);
+        story_vm.script = 0;
+    }
+
     test_case("his deck, on its days and on the others");
     date.month = 2; date.day = 3; EQUAL(st_chr_deck_find(KAI), 0x163);
     date.month = 5; EQUAL(st_chr_deck_find(KAI), 0x163); EQUAL(st_chr_deck_find(LIKE), 0);

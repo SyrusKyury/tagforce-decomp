@@ -326,11 +326,13 @@
 
   // ---------------------------------------------------------------- characters (docs/characters.md)
 
-  var PEOPLE_FIELDS = ["schema", "id", "name", "page", "rank", "like", "like_name", "open", "parts", "from", "to", "place", "talk", "first", "partner", "joined", "gift", "challenge", "accept", "refuse", "beaten", "won", "draw", "profile", "sandwiches", "line"], PEOPLE_SAY = ["talk", "first", "partner", "joined", "gift", "challenge", "accept", "refuse", "beaten", "won", "draw"], TASTES = ["favourite", "loves", "enjoys", "likes", "soso", "dislikes", "hates"], LINE_FIELDS = ["say", "moment", "friendship", "name", "room", "parts", "from", "to"], PEOPLE_RANKS = ["red", "yellow", "blue", "teacher"], PLACE_FIELDS = ["from", "days", "name", "room", "x", "z", "dir", "walk", "say"];
+  var PEOPLE_FIELDS = ["schema", "id", "name", "changes", "page", "rank", "like", "like_name", "open", "parts", "from", "to", "place", "talk", "first", "partner", "joined", "gift", "challenge", "accept", "refuse", "beaten", "won", "draw", "profile", "sandwiches", "line"], PEOPLE_SAY = ["talk", "first", "partner", "joined", "gift", "challenge", "accept", "refuse", "beaten", "won", "draw"], TASTES = ["favourite", "loves", "enjoys", "likes", "soso", "dislikes", "hates"], LINE_FIELDS = ["say", "moment", "friendship", "name", "room", "parts", "from", "to"], PEOPLE_RANKS = ["red", "yellow", "blue", "teacher"], PLACE_FIELDS = ["from", "days", "name", "room", "x", "z", "dir", "walk", "say"];
   PEOPLE_SAY = PEOPLE_SAY.concat(TASTES);                  // what he says to a sandwich he likes so much
   PEOPLE_FIELDS = PEOPLE_FIELDS.concat(TASTES);
   /* The characters of the game that can lend their model, voice and words: those of the third page with a name. */
   function canLend(n) { return Number.isInteger(n) && n >= 41 && n <= 136 && !((n >= 47 && n <= 49) || (n >= 89 && n <= 101) || [108, 116, 122, 124, 128, 130, 132, 133, 134, 135].indexOf(n) >= 0); }
+  /* Those with a face, a name and words of their own in the game: `changes` can be about any of them. */
+  function ofGame(n) { return Number.isInteger(n) && n >= 2 && n <= 151 && (canLend(n) || n < 41 || n > 136); }
   /* What is wrong with a parsed character.toml, as [text]; empty means valid. */
   function characterProblems(c) {
     var out = [], times = {};
@@ -340,7 +342,9 @@
     if (c.schema !== undefined && c.schema !== 1) { out.push("schema: unsupported schema version"); }
     if (typeof c.id !== "string" || !PACK_ID.test(c.id)) { out.push("id: required, in the form namespace.key"); }
     if (typeof c.name !== "string" || !c.name.trim() || c.name.trim().length > 20) { out.push("name: required, 1 to 20 characters"); }
-    if (!whole(c.page, 1, 3)) { out.push("page: required, 1, 2 or 3"); }
+    if (c.changes !== undefined && typeof c.changes !== "boolean") { out.push("changes: true or false"); }
+    if (c.changes) { ["page", "rank", "open", "sandwiches"].concat(TASTES).forEach(function (k) { if (c[k] !== undefined) { out.push(k + ": a character of the game keeps his own"); } }); }
+    if (!c.changes && !whole(c.page, 1, 3)) { out.push("page: required, 1, 2 or 3"); }
     if (c.profile !== undefined && (typeof c.profile !== "string" || !c.profile.trim() || c.profile.length > 900)) { out.push("profile: text of 1 to 900 characters"); }
     if (c.sandwiches !== undefined) {
       if (c.sandwiches === null || typeof c.sandwiches !== "object" || Array.isArray(c.sandwiches)) { out.push("sandwiches: expected a table"); }
@@ -349,8 +353,9 @@
         else if (TASTES.indexOf(c.sandwiches[k]) < 0) { out.push("sandwiches." + k + ": one of " + TASTES.join(", ")); }
       }); }
     }
-    if (PEOPLE_RANKS.indexOf(c.rank) < 0) { out.push("rank: required, one of " + PEOPLE_RANKS.join(", ")); }
-    if (!canLend(c.like)) { out.push("like: required, the number of a student or teacher of the third page"); }
+    if (!c.changes && PEOPLE_RANKS.indexOf(c.rank) < 0) { out.push("rank: required, one of " + PEOPLE_RANKS.join(", ")); }
+    if (c.changes && !ofGame(c.like)) { out.push("like: required, the number of the character of the game that changes"); }
+    if (!c.changes && !canLend(c.like)) { out.push("like: required, the number of a student or teacher of the third page"); }
     if (c.like_name !== undefined && (typeof c.like_name !== "string" || c.like_name.length > 64)) { out.push("like_name: text of at most 64 characters"); }
     if (c.open !== undefined && typeof c.open !== "boolean") { out.push("open: true or false"); }
     if (c.parts !== undefined && !someParts(c.parts)) { out.push("parts: some of 1, 2 and 3"); }
@@ -615,7 +620,7 @@
     return { catalog: catalog, art: art, like: like, clips: clips, packs: openPacks(files, refused), decks: openDecks(files, refused), characters: people.list, faces: people.faces, figures: people.figures, scenes: people.scenes, refused: refused, files: kept };
   }
 
-  var api = { unzip: unzip, zip: zip, open: open, decode: decode, merge: merge, packProblems: packProblems, deckProblems: deckProblems, characterProblems: characterProblems, canLend: canLend, PEOPLE_SAY: PEOPLE_SAY, TASTES: TASTES, SCENES: SCENES, PACK_RARITIES: PACK_RARITIES, clipProblem: clipProblem, clipMoments: clipMoments, CLIP: { width: CLIP_W, height: CLIP_H, seconds: CLIP_SECONDS, soundRate: CLIP_SOUND_RATE }, probeImage: probeImage, crc32: crc32, PatchError: PatchError };
+  var api = { unzip: unzip, zip: zip, open: open, decode: decode, merge: merge, packProblems: packProblems, deckProblems: deckProblems, characterProblems: characterProblems, canLend: canLend, ofGame: ofGame, PEOPLE_SAY: PEOPLE_SAY, TASTES: TASTES, SCENES: SCENES, PACK_RARITIES: PACK_RARITIES, clipProblem: clipProblem, clipMoments: clipMoments, CLIP: { width: CLIP_W, height: CLIP_H, seconds: CLIP_SECONDS, soundRate: CLIP_SOUND_RATE }, probeImage: probeImage, crc32: crc32, PatchError: PatchError };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; }
   root.TFPatch = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

@@ -21,6 +21,7 @@
         const packs = r.packs.length ? ` and ${r.packs.length} booster pack${r.packs.length === 1 ? '' : 's'} (${r.packs.join(', ')})` : '';
         const decks = r.decks.length ? ` and ${r.decks.length} deck${r.decks.length === 1 ? '' : 's'} of characters (${r.decks.join(', ')})` : '';
         TF.log(`cards: ${r.name} installed, ${r.added} card${r.added === 1 ? '' : 's'}${packs}${decks} for the game${again()}`, 'ok');
+        if ((r.changed || []).length) TF.log(`cards: ${r.changed.join(', ')}: changed as the patch says`, 'ok');
         if (r.characters.length) TF.log(`cards: ${r.characters.join(', ')}: in the story, and with a deck of his own in Free Duel`, 'ok');
         r.skipped.forEach(([what, why]) => TF.log(`cards: ${what}: ${why}`));
         if (r.full.length) TF.log(`cards: no room for ${r.full.join(', ')}: the save has places for ${GC.SLOTS} added cards`, 'err');

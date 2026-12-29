@@ -280,13 +280,35 @@ static int host_talk_moment(void)
     return -1;
 }
 
+/* A changed character of the game says phrases of the player on ordinary days only: the scenes of the story, what he thinks of a sandwich, and those with an errand (docs/characters.md) are left alone. */
+static int host_talk_free(int item)
+{
+    int ev = host_talk.ev;
+
+    if (host_character(item))
+        return 1;
+    if (!host_character_changed(item) || item == 45 || item == 46 || (item >= 58 && item <= 60) || item == 85)
+        return 0;
+    switch (host_talk.kind) {
+    case 0:
+        return ev <= HOST_TALK_ORDINARY;
+    case 1:
+        return ev == 35000;
+    case 3:
+        return ev == 31000 || ev == 2;
+    case HOST_TALK_DUEL:
+        return ev == 32000 || ev == 2;
+    }
+    return 0;
+}
+
 unsigned short *host_talk_words(int item)
 {
     HostWhen when = { story_mode_get(), scal_get_month(), scal_get_day(), sdate_get_0c(), sdate_weekday_flag(0), 0 };
     unsigned short *text;
     int moment;
 
-    if (item != host_talk.item || !host_character(item) || (moment = host_talk_moment()) < 0)
+    if (item != host_talk.item || !host_talk_free(item) || (moment = host_talk_moment()) < 0)
         return 0;
     when.friendship = 1 + st_chr_affinity(st_id_to_deck(item)) / 1000;
     text = host_character_says(item, moment, &when, rand_next());

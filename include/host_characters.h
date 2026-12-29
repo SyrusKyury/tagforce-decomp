@@ -2,12 +2,13 @@
 #ifndef HOST_CHARACTERS_H
 #define HOST_CHARACTERS_H
 
-#define HOST_CHARACTERS_MAX 26
+#define HOST_CHARACTERS_MAX 64          /* 26 of his own, and changes to those of the game */
 #define HOST_CHARACTER_PLACES 64       /* lines in the timetable of one */
 #define HOST_CHARACTER_NAME_MAX 20
 
 /* id: the number of a character as in PlayerSlot.type and in the save (deck_slots). */
 int host_character(int id);                    /* 1 for one of these */
+int host_character_changed(int id);            /* 1 for one of the game that the player has changed: his name, pictures, text, places and phrases are asked for below too; what is not changed is 0 */
 int host_character_base(int id);               /* the character of the game that lends its model, voice, words and map figure; id itself for the others */
 int host_character_rank(int id);               /* 1 red, 2 yellow, 3 blue, 4 teacher; 0 for the others */
 int host_character_page(int id);               /* 1 to 3, the page of the list; 0 for the others */
@@ -29,8 +30,11 @@ typedef struct HostWhen {
     int slot, sunday;                          /* 1..73, quarters of an hour from 5:45 */
     int friendship;                            /* 1 to 9: 1 + a level for each 1000 points */
 } HostWhen;
-/* Where he is then: nowhere outside his days. 0 for the others. */
+/* Where he is then: nowhere outside his days. 0 for the others, and for a changed one when the game keeps him where it wants. */
 int host_character_place(int id, const HostWhen *when, HostPlace *out);
+
+/* The talks of ordinary days have the numbers up to this in the timetables; those above belong to scenes of the story. */
+#define HOST_TALK_ORDINARY 11
 
 /* What he says in the story, in place of the words he borrows. TALK can depend on the line of the timetable that holds. */
 enum { HOST_SAYS_TALK, HOST_SAYS_FIRST, HOST_SAYS_PARTNER, HOST_SAYS_JOINED, HOST_SAYS_GIFT, HOST_SAYS_CHALLENGE, HOST_SAYS_ACCEPT, HOST_SAYS_REFUSE, HOST_SAYS_BEATEN, HOST_SAYS_WON, HOST_SAYS_DRAW,

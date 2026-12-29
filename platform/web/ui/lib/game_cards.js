@@ -840,11 +840,12 @@ const GC = (() => {
     for (const p of shop.packs) if (p.picture) p.pictures = await packPictures(p.picture);
     s.packs = { in: shop.packs.map((p) => p.name), out: shop.out };
     s.drawn = DRAWN;
-    const numbers = s.people = s.people || {}, noRoom = typeof TFCharacters === 'undefined' ? [...people.keys()] : TFCharacters.giveNumbers(numbers, [...people.keys()]);
-    const met = [...people].filter(([id]) => !noRoom.includes(id)).map(([id, x]) => ({ number: numbers[id], ...x }));
+    const numbers = s.people = s.people || {}, own = [...people.keys()].filter((id) => !people.get(id).character.changes), noRoom = typeof TFCharacters === 'undefined' ? [...people.keys()] : TFCharacters.giveNumbers(numbers, own);
+    const changes = new Map([...people].filter(([id, x]) => x.character.changes && !noRoom.includes(id)).map(([, x]) => [x.character.like, { number: x.character.like, ...x }]));        // two changes to the same one: the last holds
+    const met = [...own.filter((id) => !noRoom.includes(id)).map((id) => ({ number: numbers[id], ...people.get(id) })), ...[...changes.values()].slice(0, 38)];
     for (const x of met) x.pixels = x.art ? await TFCharacters.picture(x.art) : null;
-    for (const x of met) x.large = x.figure && x.character.page < 3 ? await TFCharacters.picture(x.figure, true) : null;
-    s.characters = met.map((x) => x.character.name);
+    for (const x of met) x.large = x.figure && TFCharacters.big(x.character) ? await TFCharacters.picture(x.figure, true) : null;
+    s.characters = met.map((x) => x.character.name + (x.character.changes ? ' (changed)' : ''));
     const films = buildClips(s.noClips ? [] : list, CLIPS_MAX, s.noClips ? [] : met);
     s.clips = { cards: list.filter((c) => c.clips).length + met.filter((x) => x.scenes).length, out: films.out };
     await write('state.json', JSON.stringify(s));        // first the slots: a file must never use one that is not remembered
@@ -856,7 +857,7 @@ const GC = (() => {
     if (typeof TFRecipes !== 'undefined') {              // the decks of the characters: ui/lib/recipes.js keeps them with those given by hand
       const r = await TFRecipes.state(), slots = Object.fromEntries(ready.map(([id]) => [id, s.slots[id]]).filter(([, n]) => n !== undefined));
       if (decks.size || r.list.length) {
-        played = TFRecipes.sync(r, [...decks.values()].map((d) => TFRecipes.ofPatch(d, slots, (c) => c.id !== undefined && Boolean(all.get(c.id).card.head[5] & 2), Object.fromEntries(met.map((x) => [x.character.id, x.number])))));
+        played = TFRecipes.sync(r, [...decks.values()].map((d) => TFRecipes.ofPatch(d, slots, (c) => c.id !== undefined && Boolean(all.get(c.id).card.head[5] & 2), Object.fromEntries([...met.map((x) => [x.character.id, x.number]), ...[...people].filter(([, x]) => x.character.changes).map(([id, x]) => [id, x.character.like])]))));
         await TFRecipes.save(r);
       }
     }
@@ -875,7 +876,7 @@ const GC = (() => {
     const silent = p.catalog.cards.filter((c) => !why(c)).flatMap((c) => [...effects(c, p.like[c.id]).problems, ...summoning(c, r.monsters).problems,
       ...effects(c).tokens.filter((id) => !r.tokens.has(id)).map((id) => `the Token ${id} is not among the installed cards`)].map((text) => [c.name, text]));
     const mine = new Set(p.packs.map((x) => x.name)), theirs = new Set((p.decks || []).map((x) => x.name.trim())), names = new Set(p.catalog.cards.map((c) => c.name)), known = new Set((p.characters || []).map((c) => c.id));
-    return { name, added: p.catalog.cards.length - skipped.length, packs: r.shop.packs.filter((x) => mine.has(x.name)).map((x) => x.name), decks: r.played.in.filter((n) => theirs.has(n)), characters: r.met.filter((x) => known.has(x.character.id)).map((x) => x.character.name), full: r.full,
+    return { name, added: p.catalog.cards.length - skipped.length, packs: r.shop.packs.filter((x) => mine.has(x.name)).map((x) => x.name), decks: r.played.in.filter((n) => theirs.has(n)), characters: r.met.filter((x) => known.has(x.character.id) && !x.character.changes).map((x) => x.character.name), changed: r.met.filter((x) => known.has(x.character.id) && x.character.changes).map((x) => x.character.like_name || x.character.name), full: r.full,
       skipped: p.refused.concat(skipped, silent, (p.characters || []).filter((c) => r.noRoom.includes(c.name)).map((c) => [c.name, 'there is room for 26 characters: remove one first']), r.shop.out.filter(([n]) => mine.has(n)).map(([n, text]) => [n, 'not in the shop: ' + text]), r.played.out.filter(([n]) => theirs.has(n)).map(([n, text]) => [n, 'the character does not play it: ' + text]), r.shop.notes.filter(([n]) => names.has(n)), r.films.out.filter(([n]) => names.has(n) || (p.characters || []).some((c) => c.name === n))) };
   }
   async function remove(name) {

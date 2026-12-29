@@ -325,7 +325,16 @@ def small_disc():
     red = struct.pack("<IHH", 0, 0xF800, 0) * 512
     art = b"CIP\x1a" + struct.pack("<IIIIIIII", 0, 0, 0, 0, 4007, 6957, 0x30, 2)
     art += bytes(0x800 - len(art)) + (bytes(0x80) + red[:4096 - 0x80]) * slots + red
-    return {"duelsys/cardinfo_eng.ehp": info, "card/cardh_e.cip": art, "field/bustup/bu_jdi.ehp.gz": gzip.compress(small_figure())}
+    # two decks inside the program, and who plays them: character 2 the first one on 2 to 5 June of the first part and the other on the other days; in the second part the first one
+    deck = lambda main, more: bytes(8) + struct.pack(f"<H{len(main)}H", len(main), *main) + struct.pack(f"<H{len(more)}H", len(more), *more) + bytes(2)  # noqa: E731
+    said = ["", "Heroes", "Others"]
+    at = [2 * sum(len(x) + 1 for x in said[:i]) for i in range(3)]
+    names_of = struct.pack("<6I", 3, 12, 24, *at) + "".join(x + "\0" for x in said).encode("utf-16-le")
+    program = b"\x7fELF EHP" + bytes(4001) + archive({"recipe_name_e.bin": names_of, "RCP001.ydc": deck([4007] * 3 + [4100] * 37, [4021]), "RCP002.ydc": deck([4007] * 41, [])}) + bytes(500)
+    play = lambda *lines: b"".join(struct.pack("<8H", *x) for x in lines) + bytes(16)  # noqa: E731
+    first = archive({"Scr001Deck.bin": play((2, 2, 2, 5, 0, 0, 0, 1), (0, 0, 0, 0, 0, 0, 0, 2)), "Scr002Deck.bin": play()})
+    return {"duelsys/cardinfo_eng.ehp": info, "card/cardh_e.cip": art, "field/bustup/bu_jdi.ehp.gz": gzip.compress(small_figure()),
+            "../SYSDIR/BOOT.BIN": program, "script/st01_t01_brain.ehp": first, "script/st02_t01_brain.ehp": archive({"Scr001Deck.bin": play((0, 0, 0, 0, 0, 1, 0, 1))})}
 
 
 def small_figure():
@@ -355,7 +364,7 @@ def small_iso(files):
     sector = 2048
     record = lambda name, lba, size, folder: (lambda n: struct.pack("<BBIIII7sBBBHHB", 33 + len(n) + (1 - len(n) % 2), 0, lba, 0, size, 0, bytes(7), 2 if folder else 0, 0, 0, 1, 0, len(n)) + n + bytes(1 - len(n) % 2))(name.encode())  # noqa: E731
     pad = lambda b: b + bytes(-len(b) % sector)  # noqa: E731
-    files = {"PSP_GAME/USRDIR/" + k: v for k, v in files.items()}
+    files = {("PSP_GAME/USRDIR/" + k).replace("USRDIR/../", ""): v for k, v in files.items()}
     folders = [""] + sorted({"/".join(k.split("/")[:i]) for k in files for i in range(1, k.count("/") + 1)}, key=lambda f: (f.count("/"), f))
     place = {f: 18 + i for i, f in enumerate(folders)}
     at, body = 18 + len(folders), b""
@@ -398,12 +407,30 @@ def disc(page, tmp):
     got = ev("(async () => { const f = await TFDisc.facts(), c = f.cards.get(4007), i = await TFDisc.image(4007), k = document.createElement('canvas').getContext('2d'); k.drawImage(i, 0, 0); return [f.cards.size > 2000, c.description, c.atk, c.def, String(c.head), f.byPassword.get(c.password), i.width, String(k.getImageData(40, 40, 1, 1).data)].join('|'); })()")
     page.expect("it is there after the page is loaded again, with texts, values and pictures", got == "true|From the disc, 4007.|1230|450|1,0,11,1,4,1,0,0|4007|78|255,0,0,255", got)
     page.expect("a figure of the game is put together from its pieces", figure() == "0,255,0,255|0,0,0,0", figure())
+    # ---- the decks of the game
+    pick = lambda i, value: ev(f"(() => {{ const e = document.getElementById('{i}'); e.value = '{value}'; e.dispatchEvent(new Event('input', {{bubbles: true}})); e.dispatchEvent(new Event('change', {{bubbles: true}})); }})()")  # noqa: E731
+    ev("document.getElementById('new-deck').click()")
+    wait("!document.getElementById('deck').hidden")
+    page.expect("no decks before he is chosen", ev("document.getElementById('d-real').hidden"), "")
+    pick("d-character", 2)
+    wait("document.querySelectorAll('#d-real-list li').length === 3")
+    real = page.text("#d-real-list li")
+    page.expect("the decks he has in the game, with their days", all(w in real for w in ("Heroes", "Part 1, 2 June to 5 June", "Others", "Part 1, the other days", "Part 2 and 3, the other days")), real)
+    ev("document.querySelector('#d-real-list button').click()")
+    page.expect("one of them is the beginning of a new deck", page.text("#d-count-main") + page.text("#d-count-extra") == "401" and ev("document.getElementById('d-name').value") == "Heroes" and ev("document.getElementById('d-from-day').value + document.getElementById('d-to-month').value") == "206"
+                and ev("[1, 2, 3].map((p) => document.getElementById('d-part-' + p).checked).join()") == "true,false,false", page.text("#d-count-main") + page.text("#d-who"))
+    page.shot("deck-real.png")
+    pick("d-character", 3)
+    wait("document.getElementById('d-real').hidden")
+    page.load()
+    wait("document.getElementById('disc-said').textContent.startsWith('Your disc is used')")
+    page.expect("the deck builder leaves the disc where it is", ev("TFDisc.decks(2).then((d) => d.length)") == 3, "")
     ev("document.getElementById('disc-drop').click()")
     wait("document.getElementById('disc-said').textContent.startsWith('Optional')")
     packed = io.BytesIO()
     with zipfile.ZipFile(packed, "w", zipfile.ZIP_DEFLATED) as z:
         for name, data in small_disc().items():
-            z.writestr("workspace/USRDIR/" + name, data)
+            z.writestr(("workspace/USRDIR/" + name).replace("USRDIR/../", ""), data)
     give("project.pspstudio", packed.getvalue())
     wait("document.getElementById('disc-said').textContent.startsWith('Your disc is used')")
     page.expect("a .zip of the same files does as well", ev("TFDisc.facts().then((f) => f.cards.size > 2000)") and figure() == "0,255,0,255|0,0,0,0", page.text("#disc-said"))
@@ -411,8 +438,35 @@ def disc(page, tmp):
     wait("document.querySelectorAll('#w-stand-in option').length === 2")
     ev("""(() => { const s = document.getElementById('w-stand-in'); s.value = 'jdi'; s.onchange(); })()""")
     wait("String(document.getElementById('w-screen').getContext('2d').getImageData(300, 200, 1, 1).data) === '0,255,0,255'")
+    page.expect("a .zip with the program has the decks too", ev("TFDisc.decks(2).then((d) => d.length)") == 3, "")
     page.expect("and he stands in for the character that is made", page.text("#w-stand-in option:checked") == "Jaden Yuki", page.text("#w-stand-in"))
     ev("document.getElementById('w-cancel').click()")
+    # ---- a character of the game, changed
+    seen = lambda i: ev(f"document.getElementById('{i}').getClientRects().length > 0")  # noqa: E731
+    ev("document.getElementById('change-person').click()")
+    wait("!document.getElementById('person').hidden")
+    ev("document.querySelector('#w-form button[type=submit]').click()")
+    page.expect("which one has to be said", "Choose the character that changes" in page.text("#w-error"), page.text("#w-error"))
+    pick("w-like", 2)
+    wait("document.getElementById('w-stand-in').value === 'jdi'")
+    page.expect("the form has his name and what can be changed", ev("document.getElementById('w-name').value") == "Jaden Yuki" and seen("w-large") and seen("w-dialogues") and not (seen("w-rank") or seen("w-open") or seen("w-page") or seen("w-friend") or seen("w-ready")), "")
+    pick("w-name", "Jay")
+    ev("(() => { const t = document.querySelector('#w-says textarea'); t.value = 'Get your game on!'; t.dispatchEvent(new Event('input', {bubbles: true})); })()")
+    page.shot("person-change.png")
+    ev("document.querySelector('#w-form button[type=submit]').click()")
+    wait("document.getElementById('person').hidden")
+    page.expect("he is in the list as one of the game", "Jaden Yuki, of the game, changed, 0 decks of yours" in page.text("#people") and "Ready" in page.text("#people"), page.text("#people"))
+    ev("document.querySelector('#people [aria-label=\"New deck of Jay\"]').click()")
+    wait("!document.getElementById('deck').hidden")
+    page.expect("and his deck is that of the one of the game", ev("document.getElementById('d-character').value") == "2" and "Jay, yours" not in page.text("#d-character"), ev("document.getElementById('d-character').value"))
+    ev("document.getElementById('d-cancel').click()")
+    ev("document.querySelector('#people [aria-label=\"Edit Jay\"]').click()")
+    wait("!document.getElementById('person').hidden")
+    page.expect("the changes are there again", ev("document.getElementById('w-like').value") == "2" and seen("w-large") and not seen("w-rank") and page.text("#w-delete") == "Undo the changes", "")
+    ev("document.getElementById('w-delete').click()")
+    ev("document.getElementById('w-delete').click()")
+    wait("document.getElementById('person').hidden && document.getElementById('people-section').hidden")
+    page.expect("and can be undone", "as the game has him" in page.text("#message"), page.text("#message"))
     ev("document.getElementById('disc-drop').click()")
     wait("document.getElementById('disc-said').textContent.startsWith('Optional')")
     page.expect("and forgotten", ev("TFDisc.facts().then((f) => f === null)"), "")

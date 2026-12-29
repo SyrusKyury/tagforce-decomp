@@ -44,6 +44,10 @@ the character plays his own decks.
 **Free Duel and the recipe viewer** show it with the others once it is unlocked: when you beat the character while he plays it, in the story. In a Tag Duel
 that counts for both opponents. *Unlocked from the start* shows it at once. To play it yourself you need its cards, as for every recipe.
 
+**His decks in the game.** With the author's disc the box of the character lists the decks he plays in the story, with their days; *Use its cards* puts one in the builder with its days, to be changed. `TFDisc.readDecks` takes them
+from the program (`PSP_GAME/SYSDIR/BOOT.BIN`), which holds `RCP%03d.ydc` and their names, and who plays which from `Scr%03dDeck.bin` of the story's scripts. A `.zip` of a project has them only if it has `SYSDIR/BOOT.BIN` too.
+A disc added before this was there has to be added again. They stay in the browser like the rest of the disc.
+
 ## The Extra Deck
 
 The decompiled names are the other way round. A deck of the disc (`RCP%03d.ydc`) is 8 bytes the game does not read, then three lists, each with its number of cards:
