@@ -12,6 +12,7 @@ import socketserver
 import sys
 import tempfile
 import threading
+import time
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
@@ -32,7 +33,8 @@ GAME = """(cards) => {
 
 class Meeting(socketserver.StreamRequestHandler):
     """The few words of a PeerJS server: OPEN, ID-TAKEN, EXPIRE, and messages from one name to another."""
-    names, lock, heard = {}, threading.Lock(), []
+    names, lock, heard, tokens, kept = {}, threading.Lock(), [], {}, {}
+    drops = []                                            # who is thrown out when he sends the next message of a kind: [(kind, before or after it is passed on)]
 
     def say(self, message):
         data = json.dumps(message).encode()
@@ -47,12 +49,14 @@ class Meeting(socketserver.StreamRequestHandler):
                 key = line.split(b":", 1)[1].strip().decode()
         accept = base64.b64encode(hashlib.sha1((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest()).decode()
         self.wfile.write(f"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n\r\n".encode())
-        name = parse_qs(urlparse(path).query)["id"][0]
+        name, token = (parse_qs(urlparse(path).query)[k][0] for k in ("id", "token"))
         with self.lock:
-            taken = name in self.names
+            taken = name in self.names and self.tokens[name] != token
             if not taken:
-                self.names[name] = self
+                self.names[name], self.tokens[name] = self, token
         self.say({"type": "ID-TAKEN" if taken else "OPEN"})
+        for m in [] if taken else self.kept.pop(name, []):
+            self.say(m)
         try:
             while not taken and (head := self.rfile.read(2)) and len(head) == 2 and head[0] & 15 != 8:
                 size = head[1] & 127
@@ -60,10 +64,21 @@ class Meeting(socketserver.StreamRequestHandler):
                 mask, data = self.rfile.read(4), self.rfile.read(size)
                 m = json.loads(bytes(b ^ mask[i % 4] for i, b in enumerate(data)))
                 if "dst" in m:
+                    drop = next((d for d in self.drops if d[0] == m["type"]), None)
+                    if drop:
+                        self.drops.remove(drop)
+                        if drop[1] == "before":
+                            break
+                        with self.lock:                   # gone before the answer: it is kept for him
+                            self.names.pop(name, None)
                     self.heard.append(m["type"])
                     other = self.names.get(m["dst"])
                     if other:
                         other.say({**m, "src": name})
+                        if drop:
+                            break
+                    elif m["dst"] in self.tokens and m["type"] == "ANSWER":
+                        self.kept.setdefault(m["dst"], []).append({**m, "src": name})
                     else:
                         self.say({"type": "EXPIRE", "src": m["dst"], "dst": name})
         except (OSError, ValueError):
@@ -204,6 +219,48 @@ def checks(cdp, url, meeting, shots):
     until(0, "gone === 1 && !document.querySelector('dialog.room')")
 
 
+def drops(cdp, url, meeting):
+    """The service closes a line in the middle: the room keeps its code, and both meet all the same."""
+    wait = lambda what: cdp_check.wait_for(cdp, what, 20)  # noqa: E731
+    page = page_test.Page(cdp, url)
+    run = lambda i, code: cdp.eval(f"frames[{i}].eval({json.dumps(code)})")  # noqa: E731
+    for what in ([("OFFER", "before")], [("OFFER", "after")], [("ANSWER", "before")], [("OFFER", "before"), ("OFFER", "before"), ("ANSWER", "before")]):
+        Meeting.drops[:] = what
+        cdp.call("Page.navigate", url="about:blank")
+        wait("location.href === 'about:blank'")
+        cdp.call("Page.navigate", url=url.replace("index.html", "two.html"))
+        wait("window.frames.length === 2 && [0, 1].every((i) => { const w = frames[i]; return w.TF && w.eval(\"typeof TFLink !== 'undefined'\"); })")
+        for i in (0, 1):
+            run(i, f"TFLink.SERVER = {json.dumps(meeting)}; TFLink.ICE = []; TFLink.PAUSE = 100; window.said = []; window.told = []; window.l = TFLink.create({{ hello: {{ v: 1 }}, onmessage: () => {{}}, onstate: (s, w) => said.push(s + ' ' + w) }}); l.onlog = (w) => told.push(w); 0")
+        run(0, "l.host().then((c) => { window.code = c; }); 0")
+        wait("!!frames[0].eval('window.code')")
+        run(1, f"l.join({json.dumps(run(0, 'code'))}).catch(() => {{}}); 0")
+        try:
+            wait("[0, 1].every((i) => frames[i].eval('l.state') === 'open')")
+            met = True
+        except RuntimeError:
+            met = False
+        page.expect(f"they meet though the service closes the line: {what}", (met, Meeting.drops), (True, []))
+        page.expect("the console says so", "trying again" in run(0, "told.join()") + run(1, "told.join()"), True)
+    # who waits alone and is dropped keeps his room
+    run(0, "TFLink.TRIES = 2; l.close(); window.l = TFLink.create({ hello: {}, onmessage: () => {}, onstate: (s, w) => said.push(s + ' ' + w) }); window.code = ''; l.host().then((c) => { window.code = c; }); 0")
+    wait("!!frames[0].eval('window.code')")
+    code = run(0, "code")
+    old = Meeting.names["tagforce-gx-" + code]
+    old.connection.shutdown(2)
+    cdp_check.wait_for(cdp, "true", 5)
+    for _ in range(100):
+        if Meeting.names.get("tagforce-gx-" + code) not in (None, old):
+            break
+        time.sleep(0.05)
+    page.expect("a room is there again under its code", (Meeting.names.get("tagforce-gx-" + code) not in (None, old), run(0, "l.state")), (True, "waiting"))
+    # a service that does not come back
+    run(0, "TFLink.SERVER = 'ws://127.0.0.1:9/peerjs?key=peerjs'; 0")
+    Meeting.names["tagforce-gx-" + code].connection.shutdown(2)
+    wait("frames[0].eval('l.state') === 'closed'")
+    page.expect("and what to do when it never comes back", "Without a code" in run(0, "said.pop()"), True)
+
+
 def main():
     chrome = cdp_check.find_chrome()
     if chrome is None:
@@ -235,6 +292,7 @@ def main():
             with cdp_check.browser(chrome, temporary) as cdp:
                 cdp.call("Page.enable")
                 checks(cdp, f"http://127.0.0.1:{server.server_port}/index.html", f"ws://127.0.0.1:{meeting.server_address[1]}/peerjs?key=peerjs", shots)
+                drops(cdp, f"http://127.0.0.1:{server.server_port}/index.html", f"ws://127.0.0.1:{meeting.server_address[1]}/peerjs?key=peerjs")
         except Failed as failed:
             print(failed)
             return 1

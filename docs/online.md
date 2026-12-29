@@ -28,6 +28,7 @@ The blocks that both sides exchange before a duel go piece by piece, and nobody 
 
 | | |
 |---|---|
+| the service closes a line while they meet | both take it up again under the same name, up to 6 times, and say once more what was not answered; the code of the room stays. The console says why it was closed |
 | the time to answer is over | the game's own rule: that player loses |
 | the line breaks | both pages look for each other again for 90 seconds, by the same service. Every message has a number and is kept until the other page has it, so the duel goes on where it stopped; the game sees only a pause |
 | the other one's game does not run (a hidden window) | a notice after 3 seconds; after a minute the player can leave the duel. The title of the hidden page says that somebody waits |

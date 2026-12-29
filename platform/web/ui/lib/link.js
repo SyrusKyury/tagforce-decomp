@@ -10,6 +10,7 @@
  *     state: "waiting" for the other, "joining", "open", "lost" (the line is gone, the pages look for each other again), "closed"; words: why
  *   A line that comes back goes on where it stopped: every message has a number, and is kept until the other page says that it has it.
  *   await link.host() -> the code of a new room      link.join(code)
+ *   link.onlog(words): what the service did, for the console
  *   link.tell(news): said to the other page every second, as link.news there      link.send(bytes), link.close(), link.me: 1 who made the room, 2 who joined it */
 'use strict';
 const TFLink = (() => {
@@ -18,13 +19,13 @@ const TFLink = (() => {
   const some = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (v) => LETTERS[v % LETTERS.length]).join('');
   const clean = (code) => String(code).toUpperCase().replace(/[^A-Z0-9]/g, '');
 
-  /* A line to the server under a name. on(message) gets what others send; the promise fails with words for the player. */
-  function line(name, on, lost) {
+  /* A line to the server under a name. on(message) gets what others send; the promise fails with words for the player. lost(why): it was open and is closed. */
+  function line(name, on, lost, token = some(12)) {
     return new Promise((resolve, reject) => {
       let ws, beat = 0, open = false;
       const close = () => { clearInterval(beat); clearTimeout(late); if (ws) { ws.onclose = null; ws.close(); } };
       const late = setTimeout(() => { close(); reject(new Error('The service that lets players meet does not answer.')); }, 12000);
-      try { ws = new WebSocket(`${api.SERVER}&id=${encodeURIComponent(name)}&token=${some(12)}&version=1.5.4`); } catch (e) { clearTimeout(late); reject(new Error('The service that lets players meet cannot be reached.')); return; }
+      try { ws = new WebSocket(`${api.SERVER}&id=${encodeURIComponent(name)}&token=${token}&version=1.5.4`); } catch (e) { clearTimeout(late); reject(new Error('The service that lets players meet cannot be reached.')); return; }
       ws.onmessage = (e) => {
         let m;
         try { m = JSON.parse(e.data); } catch (x) { return; }
@@ -33,12 +34,31 @@ const TFLink = (() => {
           beat = setInterval(() => { if (ws.readyState === 1) { ws.send('{"type":"HEARTBEAT"}'); } }, 5000);
           resolve({ send: (type, dst, payload) => ws.send(JSON.stringify({ type, dst, payload })), close });
         } else if (m.type === 'ID-TAKEN') { close(); reject(Object.assign(new Error('This room is taken.'), { taken: true })); }
-        else if (m.type === 'ERROR' || m.type === 'INVALID-KEY') { close(); if (open) { lost(); } else { reject(new Error('The service that lets players meet refused.')); } }
+        else if (m.type === 'ERROR' || m.type === 'INVALID-KEY') { const said = String((m.payload && m.payload.msg) || m.type).slice(0, 100); close(); if (open) { lost(said); } else { reject(new Error(`The service that lets players meet refused: ${said}.`)); } }
         else if (open) { on(m); }
       };
-      ws.onclose = () => { close(); if (open) { lost(); } else { reject(new Error('The service that lets players meet cannot be reached.')); } };
+      ws.onclose = (e) => { close(); if (open) { lost(`code ${e.code}${e.reason ? ', ' + String(e.reason).slice(0, 100) : ''}`); } else { reject(new Error('The service that lets players meet cannot be reached.')); } };
     });
   }
+
+  /* A line that is taken up again when the service drops it, under the same name and token: the service keeps for some seconds what came for the name meanwhile.
+     again(): it is back, what was not answered has to be said once more. gone(words): it does not come back. */
+  async function steady(name, { on, again, gone, log }) {
+    const token = some(12);
+    let now = null, over = false, falls = 0, timer = 0;
+    const open = () => line(name, on, (why) => { now = null; log(`the service closed the line (${why}), trying again`); back(); }, token);
+    function back() {
+      if (over) { return; }
+      if (++falls > api.TRIES) { over = true; gone('The service that lets players meet closes the line again and again. Try later, or use "Without a code".'); return; }
+      timer = setTimeout(async () => {
+        try { const l = await open(); if (over) { l.close(); return; } now = l; again(); } catch (e) { back(); }
+      }, Math.min(5000, api.PAUSE * falls));
+    }
+    now = await open();
+    return { send: (...m) => { if (now) { now.send(...m); } }, close: () => { over = true; clearTimeout(timer); if (now) { now.close(); } } };
+  }
+  /* What the messages of PeerJS's own page have around the description. */
+  const wrap = (sdp, connectionId) => ({ sdp, type: 'data', connectionId, label: connectionId, serialization: 'raw', reliable: true });
 
   /* A description with all its addresses in it, so that one message each way is enough. */
   async function whole(pc) {
@@ -162,18 +182,23 @@ const TFLink = (() => {
     }
     async function offer() { start(true); await pc.setLocalDescription(await pc.createOffer()); return whole(pc); }
     async function answer(d) { start(false); await pc.setRemoteDescription(d); await pc.setLocalDescription(await pc.createAnswer()); return whole(pc); }
+    const log = (words) => { if (!over && link.onlog) { link.onlog(words); } };
     const guard = (work) => async (...a) => { try { return await work(...a); } catch (e) { end(e.message || String(e)); throw e; } };
 
     link.host = guard(async () => {
       link.me = 1;
+      let guest = '', reply = null;                       // the first who knocks, and what was said to him
+      const tell = () => { if (reply && server) { server.send('ANSWER', guest, reply); } };
       for (let tries = 0; ; tries++) {
         const code = some(5);
         try {
-          server = await line(PREFIX + code, async (m) => {
-            if (m.type !== 'OFFER' || pc) { return; }                    // the first who knocks
+          server = await steady(PREFIX + code, { log, gone: end, again: tell, on: async (m) => {
+            if (m.type !== 'OFFER') { return; }
+            if (guest) { if (m.src === guest) { tell(); } return; }      // he has not heard the answer
+            guest = m.src;
             say('joining');
-            try { const d = await answer(m.payload.sdp); server.send('ANSWER', m.src, { sdp: d }); wait(25000, 'The two networks do not let you connect directly.'); } catch (e) { end('The other player could not be reached.'); }
-          }, () => { if (link.state === 'waiting') { end('The service that lets players meet is gone. Make a new room.'); } });
+            try { const d = await answer(m.payload.sdp); reply = wrap(d, m.payload.connectionId); tell(); wait(25000, 'The two networks do not let you connect directly.'); } catch (e) { end('The other player could not be reached.'); }
+          } });
           if (over) { server.close(); throw new Error('Closed.'); }
           say('waiting');
           return code;
@@ -185,13 +210,16 @@ const TFLink = (() => {
       if (code.length !== 5) { throw new Error('The code of a room has 5 letters or numbers.'); }
       link.me = 2;
       say('joining');
-      server = await line(PREFIX + 'P' + some(10), async (m) => {
-        if (m.type === 'ANSWER') { try { await pc.setRemoteDescription(m.payload.sdp); } catch (e) { end('The other player could not be reached.'); } }
-        if (m.type === 'EXPIRE') { end('There is no room with this code.'); }
-      }, () => { if (link.state !== 'open' && !pc.remoteDescription) { end('The service that lets players meet is gone.'); } });
+      let plea = null, answered = false, missed = 0;
+      const ask = () => { if (plea && !answered && server) { server.send('OFFER', PREFIX + code, plea); } };
+      server = await steady(PREFIX + 'P' + some(10), { log, again: ask, gone: (words) => { if (!answered) { end(words); } }, on: async (m) => {
+        if (m.type === 'ANSWER' && !answered && pc) { answered = true; try { await pc.setRemoteDescription(m.payload.sdp); } catch (e) { end('The other player could not be reached.'); } }
+        if (m.type === 'EXPIRE' && !answered) { if (++missed > 1) { end('There is no room with this code.'); } else { setTimeout(ask, api.PAUSE); } }      // once more: the line of the other one may just come back
+      } });
       const d = await offer();
       if (over) { return; }
-      server.send('OFFER', PREFIX + code, { sdp: d });
+      plea = wrap(d, 'dc_' + some(12).toLowerCase());
+      ask();
       wait(25000, 'Nobody answers in this room, or the two networks do not let you connect directly.');
     });
     // by hand: the one who begins sends the first text, the other sends one back
@@ -213,7 +241,7 @@ const TFLink = (() => {
     if (mine.cards !== theirs.cards) { return !mine.cards ? 'The other player has custom cards installed and you have none. Install the same .zip.' : !theirs.cards ? 'You have custom cards installed and the other player has none. Install the same .zip.' : 'You do not have the same custom cards. Install the same .zip.'; }
     return '';
   }
-  const api = { SERVER, ICE, SILENCE: 12000, PATIENCE: 90000, create, differ, clean };
+  const api = { SERVER, ICE, SILENCE: 12000, PATIENCE: 90000, TRIES: 6, PAUSE: 1000, create, differ, clean };
   return api;
 })();
 if (typeof module !== 'undefined' && module.exports) { module.exports = TFLink; }
