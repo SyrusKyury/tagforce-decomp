@@ -334,7 +334,7 @@ def small_disc():
     play = lambda *lines: b"".join(struct.pack("<8H", *x) for x in lines) + bytes(16)  # noqa: E731
     first = archive({"Scr001Deck.bin": play((2, 2, 2, 5, 0, 0, 0, 1), (0, 0, 0, 0, 0, 0, 0, 2)), "Scr002Deck.bin": play()})
     return {"duelsys/cardinfo_eng.ehp": info, "card/cardh_e.cip": art, "field/bustup/bu_jdi.ehp.gz": gzip.compress(small_figure()),
-            "../SYSDIR/BOOT.BIN": program, "script/st01_t01_brain.ehp": first, "script/st02_t01_brain.ehp": archive({"Scr001Deck.bin": play((0, 0, 0, 0, 0, 1, 0, 1))})}
+            "field/map/bg_01_01.ehp": small_room(), "../SYSDIR/BOOT.BIN": program, "script/st01_t01_brain.ehp": first, "script/st02_t01_brain.ehp": archive({"Scr001Deck.bin": play((0, 0, 0, 0, 0, 1, 0, 1))})}
 
 
 def small_figure():
@@ -357,6 +357,25 @@ def small_figure():
     image = struct.pack("<HHIII", 4, 0, 16 + 64 + len(pixels), 0, 16) + struct.pack("<HHHHHHHHHHIIII", 48, 0, 3, 0, 64, 64, 32, 16, 8, 2, 0, 0, 64, 0) + bytes(64 - 36) + pixels
     gim = b"MIG.00.1PSP\0" + bytes(4) + struct.pack("<HHIII", 2, 0, 16 + len(image), 16, 16) + struct.pack("<HHIII", 3, 0, 16 + len(image), 16, 16) + image
     return archive({"body.ehf": ehf, "body0001.gim": gim})
+
+
+def small_room():
+    """A room of 6 x 4 cells: a red floor of two triangles, and one cell, 5 0, where nobody can stand."""
+    corner = lambda x, z: struct.pack("<2f4B6h", 0, 0, 255, 0, 0, 255, 0, 32767, 0, x, 0, z)  # noqa: E731
+    verts = b"".join(corner(x, z) for x, z in ((-24576, -16384), (-24576, 16384), (24576, -16384), (24576, 16384)))        # times 2 are 3 x 2 units
+    head = 0x60
+    draws = struct.pack("<3I", 4, 4, 0) + bytes(4)
+    layer = lambda on: struct.pack("<IiII4B4bII", on, -1, 0, 0xFFFFFFFF, 7, 0, 255, 0, 0, 2, 3, 0, 0, 0)  # noqa: E731
+    mats = struct.pack("<5If", 0, 0, 0, 0, 0, 0) + layer(3) + layer(0) * 3 + struct.pack("<i2H4B", -1, 1, 0, 0, 0, 0, 0)
+    prims = struct.pack("<8Hi2H", *[0xFFFF] * 8, 0x15F, 1, 0)
+    at = [head]
+    for part in (draws, verts, mats, prims):
+        at.append(at[-1] + len(part))
+    matrix = struct.pack("<16f", 2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 1)
+    model = struct.pack("<16I", 0x534D4754, at[0], at[1], at[2], 0, at[3], 0, 0, at[4], at[4], 1, 0, 1, 0, 0, 0) + bytes(head - 64) + draws + verts + mats + prims + matrix
+    grid = b"".join(struct.pack("<3f", -1.5 + 0.5 * x, 0, -1 + 0.5 * z) for z in range(5) for x in range(7))
+    ground = struct.pack("<6H2I", 35, 7, 5, 24, 6, 4, 20, 20 + len(grid)) + grid + bytes([1] * 5 + [0] + [1] * 18)
+    return archive({"bg_01_01.tms": model, "bg_01_01.hmp": ground})
 
 
 def small_iso(files):
@@ -439,6 +458,28 @@ def disc(page, tmp):
     ev("""(() => { const s = document.getElementById('w-stand-in'); s.value = 'jdi'; s.onchange(); })()""")
     wait("String(document.getElementById('w-screen').getContext('2d').getImageData(300, 200, 1, 1).data) === '0,255,0,255'")
     page.expect("a .zip with the program has the decks too", ev("TFDisc.decks(2).then((d) => d.length)") == 3, "")
+    # ---- a place is a click in the room of the disc
+    here = "document.querySelector('.r-pick canvas')"
+    touch = lambda x, y: ev(f"(() => {{ const c = {here}, b = c.getBoundingClientRect(); c.setPointerCapture = () => {{}}; for (const t of ['pointerdown', 'pointerup']) c.dispatchEvent(new PointerEvent(t, {{ clientX: b.left + {x} * b.width / 960, clientY: b.top + {y} * b.height / 544, pointerId: 1 }})); }})()")  # noqa: E731
+    ev("document.getElementById('w-add').click()")
+    wait("document.querySelector('#w-rows [aria-label=Place] option[value=map]') !== null")
+    ev("(() => { const s = document.querySelector('#w-rows [aria-label=Place]'); s.value = 'map'; s.onchange(); })()")
+    wait("document.querySelector('.r-pick') && document.querySelector('.r-pick p').textContent.startsWith('Click')")
+    page.expect("the room is drawn in the view of the game", ev(f"String({here}.getContext('2d').getImageData(480, 200, 1, 1).data)") == "255,0,0,255", ev(f"String({here}.getContext('2d').getImageData(480, 200, 1, 1).data)"))
+    page.shot("room.png")
+    touch(480 + 2 * 45, 272 + 2 * 26)                    # two cells to the lower right are two more in x
+    touch(480 + 2 * 45, 272 + 2 * 26)
+    ev("document.querySelector('.r-pick .main').click()")
+    wait("!document.querySelector('.r-pick')")
+    place = ev("document.querySelector('#w-rows [aria-label=Place]').value")
+    page.expect("the cell that was clicked, turned once", place == "6,5,2,1", place)
+    ev("(() => { const s = document.querySelector('#w-rows [aria-label=Place]'); s.value = 'map'; s.onchange(); })()")
+    wait("document.querySelector('.r-pick') && document.querySelector('.r-pick p').textContent.startsWith('Click')")
+    ev(f"['ArrowUp', 'ArrowUp', 'ArrowRight'].forEach((key) => {here}.dispatchEvent(new KeyboardEvent('keydown', {{ key }})))")
+    page.expect("where nobody can stand cannot be used", ev("document.querySelector('.r-pick .main').disabled") and "Nobody" in ev("document.querySelector('.r-pick p').textContent"), ev("document.querySelector('.r-pick p').textContent"))
+    ev("document.querySelector('.r-pick').close()")
+    wait("!document.querySelector('.r-pick')")
+    page.expect("closed without a choice the place stays", ev("document.querySelector('#w-rows [aria-label=Place]').value") == "6,5,2,1", "")
     page.expect("and he stands in for the character that is made", page.text("#w-stand-in option:checked") == "Jaden Yuki", page.text("#w-stand-in"))
     ev("document.getElementById('w-cancel').click()")
     # ---- a character of the game, changed
@@ -467,6 +508,12 @@ def disc(page, tmp):
     ev("document.getElementById('w-delete').click()")
     wait("document.getElementById('person').hidden && document.getElementById('people-section').hidden")
     page.expect("and can be undone", "as the game has him" in page.text("#message"), page.text("#message"))
+    ev("document.getElementById('new-event').click()")
+    wait("!document.getElementById('event').hidden")
+    pick("v-room", 6)
+    wait("String(document.getElementById('v-screen').getContext('2d').getImageData(480, 200, 1, 1).data) === '255,0,0,255'")
+    page.expect("the room is behind the scene of an event", True, "")
+    ev("document.getElementById('v-cancel').click(); document.getElementById('v-cancel').click()")
     ev("document.getElementById('disc-drop').click()")
     wait("document.getElementById('disc-said').textContent.startsWith('Optional')")
     page.expect("and forgotten", ev("TFDisc.facts().then((f) => f === null)"), "")

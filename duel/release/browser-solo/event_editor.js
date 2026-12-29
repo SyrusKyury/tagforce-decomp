@@ -148,6 +148,16 @@ const TFEventEditor = (() => {
     }
     return stage.pictures.get(key);
   }
+  /* The place behind the scene, from the author's disc. */
+  let ofRoom = { room: 0, picture: null };
+  async function ground() {
+    const n = Number($("v-room").value);
+    if (ofRoom.room !== n) {
+      const mine = ofRoom = { room: n, picture: null }, room = n ? await TFRoom.open(n).catch(() => null) : null;
+      if (room) { mine.picture = make("canvas", { width: 960, height: 544 }); room.draw(mine.picture, { ...TFRoom.middle(room), zoom: 1 }); }
+    }
+    return ofRoom.picture;
+  }
   function play(list, i = 0) {
     Object.assign(stage, { queue: list.slice(i), cast: [], page: 0, step: null });
     next();
@@ -170,9 +180,10 @@ const TFEventEditor = (() => {
   async function shown() {
     const s = stage.step, ask = ++stage.ask, says = s && (s.kind === "say" || s.kind === "tell"), cast = [];
     for (const c of stage.cast) { const look = await lookOf(c.who, c.face); if (look) { cast.push({ ...look, who: c.who, x: [-110, 0, 110][stage.cast.length === 1 ? 1 : c.at] }); } }
+    const behind = await ground();
     if (ask !== stage.ask) { return; }
     cast.sort((a, b) => (s && a.who === s.who) - (s && b.who === s.who));          // the one who speaks is in front
-    const pages = TFView.talk($("v-screen"), { name: s && s.kind === "say" ? nameOf(s.who) : "", text: says ? s.say || "…" : "", page: stage.page, cast, quiet: !says });
+    const pages = TFView.talk($("v-screen"), { name: s && s.kind === "say" ? nameOf(s.who) : "", text: says ? s.say || "…" : "", page: stage.page, cast, quiet: !says, behind });
     const button = (textContent, onclick, props) => make("button", { type: "button", textContent, onclick, ...props }), into = (l) => { stage.queue = [...l, ...stage.queue]; next(); }, buttons = [];
     let said = "";
     if (!s) { said = steps.length ? "The scene is over." : "Add a step: the scene is played here."; } else if (says) { said = pages > 1 ? `Page ${stage.page + 1} of ${pages}` : ""; buttons.push(button("Next", () => { if (stage.page < pages - 1) { stage.page++; shown(); } else { next(); } })); } else if (s.kind === "ask") { said = "The player answers:"; s.answers.forEach((a, i) => buttons.push(button(a || "…", () => into(s.inside[i])))); } else if (s.kind === "duel") {
@@ -188,7 +199,6 @@ const TFEventEditor = (() => {
   }
 
   // ---- when it begins
-  const places = () => { try { const seen = new Map(); JSON.parse(localStorage.getItem("tf.places") || "[]").forEach((p) => { if (p && p.room > 0 && typeof p.name === "string") { seen.set(p.room, seen.has(p.room) ? seen.get(p.room) + ", " + p.name : p.name); } }); return [...seen]; } catch (e) { return []; } };
   function draft() {
     const get = (id) => $(id).value, date = (w) => get(`v-${w}-month`) + "-" + get(`v-${w}-day`).padStart(2, "0"), who = idOf(get("v-who")), friend = idOf(get("v-friend")), room = Number(get("v-room")), name = get("v-name").trim(), talk = get("v-start") === "talk", parts = [1, 2, 3].filter((n) => $("v-part-" + n).checked);
     return { schema: 1, id: start.event ? start.event.id : "custom." + TFWriter.slug(name || "event"), name, start: talk ? "talk" : "auto", ...(talk && who ? { who, ...(typeof who === "number" ? { who_name: nameOf(who) } : {}) } : {}), ...(parts.length < 3 ? { parts } : {}), from: date("from"), to: date("to"),
@@ -242,6 +252,7 @@ const TFEventEditor = (() => {
     for (const id of ["v-low", "v-high"]) { $(id).replaceChildren(...Array.from({ length: 9 }, (_, i) => make("option", { value: i + 1, textContent: i + 1 }))); }
     ["v-name", "v-start", "v-who", "v-from-day", "v-to-day", "v-at", "v-until", "v-days", "v-room", "v-friend", "v-low", "v-high", "v-after", "v-result", "v-not", "v-part-1", "v-part-2", "v-part-3"].forEach((id) => { $(id)[/name$/.test(id) ? "oninput" : "onchange"] = changed; });
     $("v-play").onclick = () => play(steps);
+    $("v-room").addEventListener("change", () => shown());
     $("v-cancel").onclick = () => { if (!dirty || $("v-cancel").dataset.sure) { close(); } else { $("v-error").textContent = "Your changes are not saved. Press Close again to drop them."; $("v-cancel").dataset.sure = "1"; } };
     $("v-delete").onclick = async () => {
       if (!$("v-delete").dataset.sure) { $("v-error").textContent = "Press Delete event again to delete it."; $("v-delete").dataset.sure = "1"; return; }
@@ -272,10 +283,10 @@ const TFEventEditor = (() => {
     [1, 2, 3].forEach((n) => { $("v-part-" + n).checked = (e.parts || [1, 2, 3]).includes(n); });
     for (const [w, v] of [["from", e.from || "05-10"], ["to", e.to || "05-10"]]) { $(`v-${w}-month`).value = v.slice(0, 2); days(w); $(`v-${w}-day`).value = String(Number(v.slice(3))); }
     $("v-at").value = e.at || TIMES[0]; $("v-until").value = e.until || ""; $("v-days").value = e.days || "all";
-    const spots = places(), at = e.room && !spots.some(([r]) => r === e.room) ? [[e.room, e.room_name || "Room " + e.room]] : [];
+    const spots = TFRoom.ROOMS, at = e.room && !spots.some(([r]) => r === e.room) ? [[e.room, e.room_name || "Room " + e.room]] : [];
+    ofRoom = { room: 0, picture: null };
     $("v-room").replaceChildren(...[["", "Everywhere"], ...at, ...spots].map(([v, t]) => make("option", { value: v, textContent: t })));
     $("v-room").value = String(e.room || "");
-    $("v-room-help").textContent = spots.length ? "" : "For a place: in the game walk there, then Tools, Save this place.";
     $("v-after").replaceChildren(make("option", { value: "", textContent: "No other event" }), ...host.events.map((x) => make("option", { value: x.id, textContent: x.name })), ...(e.after && !host.events.some((x) => x.id === e.after) ? [make("option", { value: e.after, textContent: e.after })] : []));
     $("v-after").value = e.after || ""; $("v-result").value = e.result || "seen"; $("v-not").checked = e.not === true;
     $("v-cards").replaceChildren(...host.cards.map((c) => make("option", { value: c.name })), ...[...GAME].map(([n, name]) => make("option", { value: `${name} (${n})` })));

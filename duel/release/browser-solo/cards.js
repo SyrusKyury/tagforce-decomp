@@ -747,10 +747,11 @@
     e.target.value = "";
     if (!file) { return; }
     $("disc-said").textContent = "Reading the disc…";
-    try { const got = await TFDisc.take(file); await aboutDisc(`Your disc is used: ${got.cards} cards with the texts and values of the game` + (got.decks ? `, and the decks of ${got.decks} characters.` : ".") + (got.stored ? "" : " This browser does not keep it: give it again the next time.")); }
+    TFRoom.forget();
+    try { const got = await TFDisc.take(file); await aboutDisc(`Your disc is used: ${got.cards} cards with the texts and values of the game` + (got.decks ? `, the decks of ${got.decks} characters` : "") + (await TFDisc.rooms() ? " and the rooms of the map." : ".") + (got.stored ? "" : " This browser does not keep it: give it again the next time.")); }
     catch (error) { await aboutDisc(error.message || String(error)); }
   };
-  $("disc-drop").onclick = async () => { await TFDisc.drop(); await aboutDisc(); };
+  $("disc-drop").onclick = async () => { await TFDisc.drop(); TFRoom.forget(); await aboutDisc(); };
   aboutDisc();
   $("new-pack").onclick = () => editPack(null, null);
   $("new-deck").onclick = () => editDeck(null, null);

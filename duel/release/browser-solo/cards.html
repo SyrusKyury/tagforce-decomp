@@ -301,6 +301,11 @@
   .d-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .d-sheet { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: min(340px, 100vw - 32px); max-height: calc(100dvh - 90px); overflow: auto; display: grid; gap: 14px; padding: 16px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px rgb(0 0 0 / .25); }
   #person.changes .own-only, #person:not(.changes) .changes-only { display: none; }
+  .r-pick { width: min(1000px, calc(100vw - 24px)); padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: inherit; }
+  .r-pick::backdrop { background: rgb(0 0 0 / .5); }
+  .r-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .r-head select { width: auto; }
+  .r-view { display: block; width: 100%; height: auto; border-radius: 8px; background: #17202a; touch-action: none; cursor: grab; }
   .v-build { display: grid; grid-template-columns: minmax(260px, 330px) minmax(0, 1fr); gap: 16px; align-items: start; }
   .v-build > .panel { display: grid; gap: 14px; margin: 0; }
   .v-build label:not(.check) { display: grid; gap: 4px; }
@@ -803,7 +808,6 @@
           </div>
           <p class="help">Part 1 begins on 1 May, part 2 on 1 August, part 3 on 3 August.</p>
           <label>Where<select id="v-room"></select></label>
-          <p id="v-room-help" class="help"></p>
           <h3>Only if</h3>
           <label>Friendship with<select id="v-friend"></select></label>
           <div id="v-friend-row" class="v-two"><label>From level<select id="v-low"></select></label><label>To level<select id="v-high"></select></label></div>
@@ -918,6 +922,7 @@
 <script src="card_table.js"></script>
 <script src="pack_editor.js"></script>
 <script src="deck_editor.js"></script>
+<script src="room_view.js"></script>
 <script src="person_editor.js"></script>
 <script src="event_editor.js"></script>
 <script src="cards.js"></script>

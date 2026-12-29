@@ -11,6 +11,7 @@
  *                             the days that no other line has; [] when the disc has none for him or was given without its program
  *   TFDisc.allDecks()      -> a promise of { character: his decks }, as decks gives them, each with its number
  *   TFDisc.poses()         -> a promise of the expressions of each big figure: { character: [{ face, frame }] }, face as a script of the story counts them, frame of its animation
+ *   TFDisc.room(name)      -> a promise of the files of a room of the map, "bg_01_01" and so on (room_view.js), or null; rooms() of how many there are
  *   TFDisc.drop()          -> forgets it
  *   TFDisc.read(cardinfo)  -> the rows for TFFacts.open, from the bytes of duelsys/cardinfo_eng.ehp        (formats: docs/formats.md, CARD-DATABASE.md) */
 "use strict";
@@ -172,8 +173,9 @@ const TFDisc = (() => {
     return out;
   }
 
+  const ROOM_FILES = "01_01 01_02 02_01 02_02 02_03 02_04 02_05 02_06 02_07 02_08 03_01 04_01 05_01 06_01 07_01 08_01 09_01 10_01 11_01 14_01 15_01 16_01 18_01 19_01 20_01 21_01 22_01 22_02".split(" ").map((n) => "bg_" + n), maps = new Map();      // maps: only without a database
   let kept = null;                                                                   // a promise of { facts, art, slots } or null
-  const opened = ({ info, art, busts, decks, poses }) => ({ poses: poses || {}, decks: decks || {}, busts: busts || {}, facts: TFFacts.open(read(info)), art, slots: unpack(info)["CARD_IntID.bin"] });
+  const opened = ({ info, art, busts, decks, poses, rooms }) => ({ rooms: rooms || [], poses: poses || {}, decks: decks || {}, busts: busts || {}, facts: TFFacts.open(read(info)), art, slots: unpack(info)["CARD_IntID.bin"] });
   function there() {
     kept = kept || store("readonly", (s) => s.get("disc")).then((d) => (d ? opened(d) : null)).catch(() => null);
     return kept;
@@ -183,17 +185,28 @@ const TFDisc = (() => {
     for (const name of BUST_NAMES) { const d = await get(`field/bustup/bu_${name}.ehp.gz`).catch(() => null); if (d) { busts[name] = d; } }
     const decks = await (async () => readDecks(await get(PROGRAM), [await get(STORY[0]), await get(STORY[1])]))().catch(() => ({}));
     const poses = await (async () => readPoses(await get("gmodule/libfield.prx")))().catch(() => ({}));
-    const disc = { info, art, busts, decks, poses }, now = opened(disc);
+    /* The rooms are large: each is kept by itself and read when it is looked at. */
+    const rooms = [];
+    maps.clear();
+    for (const name of ROOM_FILES) { const d = await get(`field/map/${name}.ehp`).catch(() => null); if (d) { rooms.push(name); maps.set(name, d); } }
+    const disc = { info, art, busts, decks, poses, rooms }, now = opened(disc);
     kept = Promise.resolve(now);
     pictures.clear();
     let stored = true;
-    try { await store("readwrite", (s) => s.put(disc, "disc")); } catch (e) { stored = false; }
+    try { await store("readwrite", (s) => { s.clear(); maps.forEach((d, name) => s.put(d, "room " + name)); return s.put(disc, "disc"); }); maps.clear(); } catch (e) { stored = false; }
     return { cards: now.facts.cards.size, figures: Object.keys(busts).length, decks: Object.keys(decks).length, stored };
   }
   const decks = async (who) => { const d = await there(); return (d && d.decks[who]) || []; };
   const allDecks = async () => { const d = await there(); return d ? d.decks : {}; };
   const poses = async () => { const d = await there(), out = {}; if (d) { (await busts()).forEach(([n, name]) => { if (!out[n] && d.poses[name]) { out[n] = d.poses[name]; } }); } return out; };
-  async function drop() { kept = Promise.resolve(null); pictures.clear(); try { await store("readwrite", (s) => s.delete("disc")); } catch (e) { /* nothing was kept */ } }
+  const rooms = async () => { const d = await there(); return d ? d.rooms.length : 0; };
+  async function room(name) {
+    const d = await there();
+    if (!d || !d.rooms.includes(name)) { return null; }
+    const bytes = maps.get(name) || await store("readonly", (s) => s.get("room " + name)).catch(() => null);
+    return bytes ? unpack(bytes) : null;
+  }
+  async function drop() { kept = Promise.resolve(null); pictures.clear(); maps.clear(); try { await store("readwrite", (s) => s.clear()); } catch (e) { /* nothing was kept */ } }
   const facts = async () => { const d = await there(); return d && d.facts; };
 
   /* DXT1 as the PSP has it: the indices of a block first, then its two colours. */
@@ -229,6 +242,6 @@ const TFDisc = (() => {
     if (!d || !d.busts[name]) { return null; }
     return unpack(new Uint8Array(await new Response(new Blob([d.busts[name]]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()));
   }
-  return { take, unpack, decks, allDecks, poses, readDecks, readPoses, facts, busts, bust, image, drop, read, illustration, find };
+  return { take, unpack, room, rooms, decks, allDecks, poses, readDecks, readPoses, facts, busts, bust, image, drop, read, illustration, find };
 })();
 if (typeof module !== "undefined" && module.exports) { module.exports = TFDisc; }

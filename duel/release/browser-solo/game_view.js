@@ -146,11 +146,12 @@ const TFView = (() => {
   }
 
   const PLAYER = "Player";                                                             // nobody knows yet how the player calls himself
-  /* cast: more figures, those behind first: { bust or figure, x: how far from the middle }. quiet: without the window. */
-  function talk(canvas, { name, text, page = 0, figure, bust: game, cast = [], quiet = false }) {
+  /* cast: more figures, those behind first: { bust or figure, x: how far from the middle }. quiet: without the window. behind: a picture of the place (room_view.js). */
+  function talk(canvas, { name, text, page = 0, figure, bust: game, cast = [], quiet = false, behind = null }) {
     const g = begin(canvas, W, H), sky = g.createLinearGradient(0, 0, 0, H);
     sky.addColorStop(0, "#5f7f9c"); sky.addColorStop(1, "#33475a");
     g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    if (behind) { g.drawImage(behind, 0, 0, W, H); }
     for (const c of [...cast, { bust: game, figure, x: 0 }]) {
       if (c.bust) { g.drawImage(c.bust, c.x, 0); }
       if (c.figure) { const k = Math.min(256 / c.figure.width, 256 / c.figure.height), w = c.figure.width * k, h = c.figure.height * k; g.drawImage(c.figure, 112 + c.x + (256 - w) / 2, H - h, w, h); }

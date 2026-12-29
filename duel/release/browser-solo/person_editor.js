@@ -36,6 +36,15 @@ const TFPersonEditor = (() => {
     rows.filter((r) => r.room && !all.has(spot(r))).forEach((r) => all.set(spot(r), r.name || `Room ${r.room}, ${r.x}, ${r.z}`));
     return [...all].sort((a, b) => a[1].localeCompare(b[1]));
   }
+  /* With the author's disc a place is a click in the room (room_view.js). */
+  let mapped = false;
+  async function choose(r) {
+    const p = await TFRoom.pick(r.room ? { room: r.room, x: r.x, z: r.z, dir: r.dir } : {});
+    if (!p) { return; }
+    const same = rows.find((x) => x !== r && spot(x) === spot(p)) || saved().find((x) => spot(x) === spot(p));
+    Object.assign(r, p, { name: same && same.name ? same.name : `${TFRoom.nameOf(p.room)} ${p.x}, ${p.z}`.slice(0, 40) });
+    changed(); draw();
+  }
   async function importPlaces(file) {
     let list;
     try { list = JSON.parse(await file.text()); } catch (e) { list = null; }
@@ -214,7 +223,8 @@ const TFPersonEditor = (() => {
       const walk = make("input", { type: "checkbox", checked: r.walk > 0, disabled: !r.room, onchange: () => { if (walk.checked) { r.walk = 2; } else { delete r.walk; } changed(); } });
       return make("li", {}, select(TIMES.map((t) => [t, t]), r.from, "From", (v) => { r.from = v; }),
         select([["all", "Every day"], ["week", "Monday to Saturday"], ["sunday", "Sunday"]], r.days || "all", "Days", (v) => { r.days = v; }),
-        select([["", "Nowhere"], ...known], spot(r), "Place", (v) => {
+        select([["", "Nowhere"], ...(mapped ? [["map", "Choose on the map…"]] : []), ...known], spot(r), "Place", (v) => {
+          if (v === "map") { choose(r); return; }
           ["room", "x", "z", "dir", "name"].forEach((k) => delete r[k]);
           if (v) { const [room, x, z, dir] = v.split(",").map(Number); Object.assign(r, { name: known.find(([k]) => k === v)[1], room, x, z, dir }); } else { delete r.walk; delete r.say; }
         }),
@@ -223,7 +233,7 @@ const TFPersonEditor = (() => {
         ...(r.room ? [make("label", { className: "w-say" }, "What he says here", area("What he says here", r.say, (list) => { if (list.length) { r.say = list; } else { delete r.say; } }))] : []));
     }));
     $("w-none").hidden = rows.length > 0;
-    $("w-help").textContent = saved().length ? "" : "No places saved yet. In the game walk to one, then Tools, Save this place: it appears here by itself.";
+    $("w-help").textContent = mapped ? "In Place, Choose on the map shows the rooms of the game." : saved().length ? "" : "No places saved yet. In the game walk to one, then Tools, Save this place: it appears here by itself. With your disc (first page) you can choose them on the map.";
   }
 
   // ---- the pictures, drawn as platform/web/ui/lib/characters.js does
@@ -438,6 +448,7 @@ const TFPersonEditor = (() => {
     drawFace();
     drawFigure();
     fillStage().then(chosen);
+    TFDisc.rooms().then((n) => { mapped = n > 0; draw(); }).catch(() => {});
     dirty = false;
     scrollTo(0, 0);
     $("w-name").focus();

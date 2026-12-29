@@ -10,7 +10,8 @@ New duelists in the .zip of the card editor, with the cards, booster packs and d
 
 ## Use
 
-1. In the game, walk to where he should stand and look where he should look: *Tools*, *Save this place*, and a name. The list is under it; *Export places* makes a file for another browser.
+1. With your disc in the editor (first page, *Add your disc*) choose *Choose on the map* as the place of an hour: the room is drawn as the game shows it, a click is where he stands, another click there turns him.
+   Without it: in the game, walk to where he should stand and look where he should look: *Tools*, *Save this place*, and a name. The list is under it; *Export places* makes a file for another browser.
 2. In the editor, *New character*: name, portrait, dormitory, the student or teacher he is like, his days and his timetable. The saved places are there by themselves: both pages are on one site.
 3. *New deck* in the list of characters. Without a deck he plays that of the student he is like, and is not in Free Duel.
 4. Download the patch and install it in the game's page. *Rename* in the list of patches changes the name of the .zip.
@@ -84,6 +85,11 @@ talk = ["Get your game on!"]
 The editor shows the phrase under the cursor in a window as large as that of the game, with his big figure and as many pages as the game makes of it (`game_view.js`; lines from `fmsg_paginate`, letters from
 `platform/pc/font.c`). The frame of the window is plainer than the real one. With your disc, a character of the game can stand in his place, to compare the size. He is only shown, never put into the `.zip`.
 The form of a card shows the panel of a duel in the same way, and how many lines of its text are seen at once.
+
+## The rooms
+
+`duel/release/browser-solo/room_view.js` reads a room of the author's disc (`field/map/bg_*.ehp`) and draws it with WebGL: the model (`TGMS`, `src/BOOT/tms.c`: materials, triangles and strips, 24 bytes a corner), its pictures (`GIM`), and the height map (`.hmp`, `FieldMap`: cells of half a unit, which
+can be walked on, and how high they are). The view is that of the game (`fcam_view`: from 4, 4, 4, parallel, 64 pixels a unit), the light that of the day. Doors, things that move and people are not drawn. The rooms are read once and kept in the browser, each by itself; nothing of them is in the `.zip`.
 
 ## What he says
 
