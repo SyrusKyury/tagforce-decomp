@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""Two game pages (platform/web) in one headless Chromium find each other and pass messages (ui/lib/link.js, ui/features/44-online.js). The game is a stand-in
+that writes down what comes, and the service that lets them meet is a small one here that speaks as a PeerJS server does.
+
+usage: online_test.py [--shots DIR]      exit 0 all checks pass, 1 a check failed, 2 NOT RUN (no Chromium: set CHROME)"""
+import base64
+import functools
+import hashlib
+import http.server
+import json
+import socketserver
+import sys
+import tempfile
+import threading
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+import page_test
+from page_test import Failed, cdp_check
+
+GAME = """(cards) => {
+  const memory = new Uint8Array(4096), out = [];
+  window.got = []; window.links = []; window.wanted = 0; window.gone = 0;
+  window.Module = { HEAPU8: memory, _web_set_pad: () => {}, _web_link_ready: () => 100, _web_link_wanted: () => wanted, _web_link_cancel: () => { gone++; wanted = 0; },
+    _web_link_put: (n) => { got.push(Array.from(memory.slice(100, 100 + n))); }, _web_link_set: (me) => { links.push(me); if (me) { wanted = 0; } },
+    _web_link_next: () => { const m = out.shift(); if (!m) return 0; memory.set(m, 100); return m.length; },
+    FS: { analyzePath: () => ({ exists: !!cards }), readFile: () => new TextEncoder().encode(cards) } };
+  window.sendOut = (m) => { out.push(m); Module.linkOut(); };
+  $('drop').hidden = true; TF.runtimeUp = true; setPhase('running'); TF.emit('running');
+}"""
+
+
+class Meeting(socketserver.StreamRequestHandler):
+    """The few words of a PeerJS server: OPEN, ID-TAKEN, EXPIRE, and messages from one name to another."""
+    names, lock, heard = {}, threading.Lock(), []
+
+    def say(self, message):
+        data = json.dumps(message).encode()
+        head = bytes([0x81, len(data)]) if len(data) < 126 else bytes([0x81, 126]) + len(data).to_bytes(2, "big")
+        self.wfile.write(head + data)
+        self.wfile.flush()
+
+    def handle(self):
+        path, key = self.rfile.readline().decode().split()[1], ""
+        while (line := self.rfile.readline().strip()):
+            if line.lower().startswith(b"sec-websocket-key:"):
+                key = line.split(b":", 1)[1].strip().decode()
+        accept = base64.b64encode(hashlib.sha1((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest()).decode()
+        self.wfile.write(f"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n\r\n".encode())
+        name = parse_qs(urlparse(path).query)["id"][0]
+        with self.lock:
+            taken = name in self.names
+            if not taken:
+                self.names[name] = self
+        self.say({"type": "ID-TAKEN" if taken else "OPEN"})
+        try:
+            while not taken and (head := self.rfile.read(2)) and len(head) == 2 and head[0] & 15 != 8:
+                size = head[1] & 127
+                size = int.from_bytes(self.rfile.read({126: 2, 127: 8}[size]), "big") if size > 125 else size
+                mask, data = self.rfile.read(4), self.rfile.read(size)
+                m = json.loads(bytes(b ^ mask[i % 4] for i, b in enumerate(data)))
+                if "dst" in m:
+                    self.heard.append(m["type"])
+                    other = self.names.get(m["dst"])
+                    if other:
+                        other.say({**m, "src": name})
+                    else:
+                        self.say({"type": "EXPIRE", "src": m["dst"], "dst": name})
+        except (OSError, ValueError):
+            pass
+        with self.lock:
+            if self.names.get(name) is self:
+                del self.names[name]
+
+
+def checks(cdp, url, meeting, shots):
+    wait = lambda what: cdp_check.wait_for(cdp, what, 20)  # noqa: E731
+    page = page_test.Page(cdp, url)
+    expect = page.expect
+
+    def pages(one="", two=""):
+        cdp.call("Page.navigate", url="about:blank")
+        wait("location.href === 'about:blank'")
+        cdp.call("Page.navigate", url=url.replace("index.html", "two.html"))
+        wait("window.frames.length === 2 && [0, 1].every((i) => { const w = frames[i]; return w.TF && w.eval(\"typeof TFLink !== 'undefined' && TF.features.some((f) => f.id === 'online')\"); })")
+        for i, cards in enumerate((one, two)):
+            run(i, f"localStorage.clear(); TFLink.SERVER = {json.dumps(meeting)}; TFLink.ICE = []; ({GAME})({json.dumps(cards)})")
+
+    def run(i, code):
+        return cdp.eval(f"frames[{i}].eval({json.dumps(code)})")
+
+    def until(i, code):
+        wait(f"frames[{i}].eval({json.dumps(code)})")
+
+    def push(i, words, among="button"):
+        run(i, f"[...document.querySelectorAll('.room {among}')].find((b) => b.textContent === {json.dumps(words)}).click()")
+
+    said = lambda i: run(i, "(document.querySelector('.room-said') || {}).textContent")  # noqa: E731
+
+    def join(code):
+        run(1, f"(() => {{ document.querySelector('.room-in').value = {json.dumps(code)}; document.querySelector('.room-join').requestSubmit(); }})()")
+
+    # ---- a room and its code
+    pages("same", "same")
+    run(0, "wanted = 1; 0")
+    until(0, "!!document.querySelector('dialog.room[open]')")                        # the game looks for somebody: the window comes by itself
+    push(0, "Create a room")
+    until(0, "!!document.querySelector('.room-code')")
+    code = run(0, "document.querySelector('.room-code').textContent")
+    expect("a code of five", len(code), 5)
+    if shots:
+        cdp.call("Emulation.setDeviceMetricsOverride", width=1200, height=1400, deviceScaleFactor=2, mobile=False)
+        (shots / "room.png").write_bytes(base64.b64decode(cdp.call("Page.captureScreenshot", format="png")["data"]))
+    run(1, "TF.features.find((f) => f.id === 'online').run()")
+    join("ab")
+    until(1, "document.querySelector('.room-said').textContent.includes('5 letters')")
+    join("22222")
+    until(1, "document.querySelector('.room-said').textContent.includes('no room')")
+    if shots:
+        (shots / "join.png").write_bytes(base64.b64decode(cdp.call("Page.captureScreenshot", format="png")["data"]))
+    join(f" {code[:2].lower()}-{code[2:].lower()} ")
+    for i in (0, 1):
+        until(i, "links.length === 1")
+    expect("who is who", [run(0, "links[0]"), run(1, "links[0]")], [1, 2])
+    expect("the service hears two messages for a room", Meeting.heard[-2:], ["OFFER", "ANSWER"])
+    run(0, "for (let i = 0; i < 300; i++) sendOut([i & 255, i >> 8, 7]); 0")
+    until(1, "got.length === 300")
+    expect("all of them, whole and in their order", run(1, "got.every((m, i) => m.length === 3 && m[0] + 256 * m[1] === i)"), True)
+    run(1, "sendOut(new Array(1024).fill(9)); 0")
+    until(0, "got.length === 1 && got[0].length === 1024")
+    push(1, "Disconnect")
+    for i in (0, 1):
+        until(i, "links.length === 2 && links[1] === 0")
+    expect("the other one is told", said(0), "The other player left.")
+
+    # ---- cards that are not the same, and none
+    for one, two, words in (("a", "b", "same custom cards"), ("", "b", "you have none"), ("a", "", "the other player has none")):
+        pages(one, two)
+        for i in (0, 1):
+            run(i, "TF.features.find((f) => f.id === 'online').run()")
+        push(0, "Create a room")
+        until(0, "!!document.querySelector('.room-code')")
+        join(run(0, "document.querySelector('.room-code').textContent"))
+        until(0, "document.querySelector('.room-said').textContent.includes('Install the same .zip')")
+        expect(f"cards {one!r} and {two!r}", (words in said(0), run(0, "links.length"), run(1, "links.length")), (True, 0, 0))
+
+    # ---- without the service
+    pages()
+    for i in (0, 1):
+        run(i, "TFLink.SERVER = 'ws://127.0.0.1:9/x?'; TF.features.find((f) => f.id === 'online').run()")
+    push(0, "Create a room")
+    until(0, "document.querySelector('.room-said').textContent.includes('cannot be reached')")
+    push(0, "I begin")
+    until(0, "!!document.querySelector('.room textarea[readonly]')")
+    run(1, f"document.querySelector('.room textarea').value = {json.dumps(run(0, 'document.querySelector(chr).value'.replace('chr', repr('.room textarea[readonly]')))[:-30])}")
+    push(1, "Answer his text")
+    until(1, "document.querySelector('.room-said').textContent.includes('not complete')")
+    first = run(0, "document.querySelector('.room textarea[readonly]').value")
+    run(1, f"document.querySelector('.room textarea').value = {json.dumps(first)}")
+    push(1, "Answer his text")
+    until(1, "!!document.querySelector('.room textarea[readonly]')")
+    back = run(1, "document.querySelector('.room textarea[readonly]').value")
+    run(0, f"document.querySelector('.room textarea:not([readonly])').value = {json.dumps(back)}")
+    push(0, "Connect")
+    for i in (0, 1):
+        until(i, "links.length === 1")
+
+    # ---- the player goes back: the game stops waiting
+    pages()
+    run(0, "wanted = 1; 0")
+    until(0, "!!document.querySelector('dialog.room[open]')")
+    push(0, "Back to the game")
+    until(0, "gone === 1 && !document.querySelector('dialog.room')")
+
+
+def main():
+    chrome = cdp_check.find_chrome()
+    if chrome is None:
+        print("NOT RUN: Chromium is missing (set CHROME)")
+        return 2
+    shots = Path(sys.argv[sys.argv.index("--shots") + 1]) if "--shots" in sys.argv else None
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporary:
+        folder = Path(temporary) / "site"
+        folder.mkdir()
+        page_test.site(folder)
+        (folder / "two.html").write_text('<!doctype html><style>iframe{width:100%;height:660px;border:0}</style><iframe src="index.html"></iframe><iframe src="index.html"></iframe>')
+
+        class Handler(http.server.SimpleHTTPRequestHandler):
+            def end_headers(self):
+                self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+                self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
+                self.send_header("Cache-Control", "no-store")
+                super().end_headers()
+
+            def log_message(self, *_a):
+                pass
+
+        class Server(socketserver.ThreadingTCPServer):
+            daemon_threads = allow_reuse_address = True
+        server, meeting = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(folder))), Server(("127.0.0.1", 0), Meeting)
+        for s in (server, meeting):
+            threading.Thread(target=s.serve_forever, daemon=True).start()
+        try:
+            with cdp_check.browser(chrome, temporary) as cdp:
+                cdp.call("Page.enable")
+                checks(cdp, f"http://127.0.0.1:{server.server_port}/index.html", f"ws://127.0.0.1:{meeting.server_address[1]}/peerjs?key=peerjs", shots)
+        except Failed as failed:
+            print(failed)
+            return 1
+        finally:
+            server.shutdown()
+            meeting.shutdown()
+    print("two pages meet with a code and with texts, and pass messages")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(cdp_check.run(main))
