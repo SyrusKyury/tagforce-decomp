@@ -1,11 +1,14 @@
-/* link_test CARDS_FILE CARDS FIRST DUELS LAG STALLS HOST_LOG GUEST_LOG [person]: two processes, each with the game's own wireless code (src/BOOT/net_*.c, netsync.c), its duel engine and
+/* link_test CARDS_FILE CARDS FIRST DUELS LAG STALLS HOST_LOG GUEST_LOG [person [SCENES_HOST SCENES_GUEST]]: two processes, each with the game's own wireless code (src/BOOT/net_*.c, netsync.c), its duel engine and
    platform/pc/adhoc.c, and two pipes for the link. They meet as two consoles do, one as host and one as guest, and play whole duels: each side
    has a computer player of its own, and hears of the other's moves only by the link. Every turn each writes down the state of the duel as it has it; test_online.py compares them.
    With `person` a robot answers the questions of the screen on each side, as the person there would (platform/lab/lab.c).
-   LAG: a message waits up to so many frames. STALLS: one frame in so many is a window that stands still for a while; 0: none. */
+   LAG: a message waits up to so many frames. STALLS: one frame in so many is a window that stands still for a while; 0: none.
+   SCENES: the pictures of a command keep each side busy for up to so many frames, as a computer that draws slowly. */
 #define sysvar_get_a98 lab_alone
+#define req_flag_get lab_flag
 #include "../system.h"
 #undef sysvar_get_a98
+#undef req_flag_get
 #include "duel.h"
 #include "host_cards.h"
 #include "host_link.h"
@@ -115,6 +118,24 @@ static void until(int state, const char *what)
     if (net_get_state() != state) { say(guest ? "guest" : "host"); say(" FAIL "); say(what); say(": state "); number(net_get_state()); say("\n"); sys(1, 1, 0, 0); }
 }
 
+void host_online_said(int out, const unsigned short *m, int words) { (void)out; (void)m; (void)words; }
+void host_online_step(const int *now) { (void)now; }
+
+/* ---- the pictures: each call to the screen keeps its flag for some frames, on each side as many as its computer needs. The engine waits for it (duel_req_flag). */
+extern void (*duel_host_cb)(void);
+void duel_host_args_get(int *args);
+static void (*lab_host)(void);
+static int shows, until_frame[0x60];           /* shows: frames of a scene here; 0: none */
+static void show_it(void)
+{
+    int a[4];
+
+    duel_host_args_get(a);
+    lab_host();
+    if (shows && a[0] > 0 && a[0] < 0x60 && a[0] != 3 && a[0] != 0x31 && a[0] != 0x32) until_frame[a[0]] = frame + 1 + roll(shows);
+}
+int req_flag_get(int i) { return shows && i > 0 && i < 0x60 && until_frame[i] > frame; }
+
 /* ---- the duels */
 static void put(const char *s) { int n = 0; while (s[n]) n++; sys(4, log_fd, (int)s, n); }
 static void put_n(int v) { char b[12]; int i = 11; unsigned u = v < 0 ? -v : v; b[i] = 0; do b[--i] = '0' + u % 10; while (u /= 10); if (v < 0) b[--i] = '-'; put(b + i); }
@@ -165,6 +186,7 @@ int start(int *stack)
     lag = number_of(arg[5]); stalls = number_of(arg[6]);
     sys(42, (int)to, 0, 0); sys(42, (int)from, 0, 0);
     guest = sys(2, 0, 0, 0) == 0;
+    if (stack[0] > 11) shows = number_of(arg[10 + guest]);
     in_fd = guest ? to[0] : from[0]; out_fd = guest ? from[1] : to[1];
     close(guest ? to[1] : from[1]); close(guest ? from[0] : to[0]);
     sys(55, in_fd, 4, 0x800); sys(55, out_fd, 4, 0x800);
@@ -225,6 +247,9 @@ int start(int *stack)
         netsync_set_mode(1);
         lab_start(deck, duel_no, duel_no & 1, type);
         duel_view_player_set(guest);
+        lab_host = duel_host_cb;
+        duel_host_cb = show_it;
+        memset(until_frame, 0, sizeof until_frame);
         over = 0;
         for (n = 0, still = 0, mark = 0; n < 400000 && still < 20000 && !over && !lab_wrong() && net_get_state() == 0x1F; n++) {
             one_frame();

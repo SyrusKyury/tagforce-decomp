@@ -274,6 +274,50 @@ int duel_0884D72C(void)
 
 #ifndef __MWERKS__
 #include "host_observer.h"
+#include "host_link.h"
+int duel_must_answer(int p);
+extern int duel_req_queue_step, duel_w_089149CC, duel_w_089149D8;
+extern unsigned int duel_w_089149D0;
+extern int duel_busy_0891523C;
+extern unsigned char duel_w_0891434C, duel_ev_flags[];
+extern unsigned short duel_req[];         /* DuelReqQueue: the command that runs, 256 more, and at +0x808 how many */
+
+/* For the console: what a duel with another player waits for (platform/pc/online_watch.c). */
+static void online_look(void)
+{
+    const unsigned char *msg = &duel_msg_state;
+    int now[HOST_ONLINE_COUNT], i;
+
+    memset(now, 0, sizeof now);
+    now[HOST_ONLINE_TURN] = duel_turn;
+    now[HOST_ONLINE_PHASE] = duel.phase;
+    now[HOST_ONLINE_OF] = duel_turn_player;
+    now[HOST_ONLINE_ME] = duel_view_player;
+    now[HOST_ONLINE_ASKED] = duel_must_answer(duel_view_player) != 0;
+    now[HOST_ONLINE_SCENE] = duel_req_queue_step;
+    now[HOST_ONLINE_COMMAND] = duel_req[0] & 0xFFF;
+    now[HOST_ONLINE_QUEUED] = duel_req[0x404];
+    now[HOST_ONLINE_BUSY] = duel_busy_0891523C;
+    now[HOST_ONLINE_BUSY2] = duel_busy_08915238;
+    now[HOST_ONLINE_REMOTE] = (msg[0] & 4) != 0 ? 1 + duel_w_0891434C : 0;
+    now[HOST_ONLINE_MSG] = msg[0] | msg[1] << 8 | msg[2] << 16;
+    now[HOST_ONLINE_EV] = duel_ev_flags[0];
+    now[HOST_ONLINE_CHOICE] = duel_w_08919630;
+    now[HOST_ONLINE_SHOWN] = duel_w_08919634;
+    now[HOST_ONLINE_PICKED] = duel_w_08919638;
+    now[HOST_ONLINE_PART] = duel_w_089195FC;
+    now[HOST_ONLINE_STEP] = duel_w_08919600;
+    now[HOST_ONLINE_CHAIN] = duel_w_089149CC;
+    now[HOST_ONLINE_CHAIN_OF] = duel_w_089149D0;
+    now[HOST_ONLINE_CHAIN_YES] = duel_w_089149D8;
+    now[HOST_ONLINE_LINKS] = duel_chain.len;
+    for (i = 0; i < 0x60; i++) {
+        if (duel_req_flag(i) != 0) {
+            now[HOST_ONLINE_FLAGS + i / 32] |= 1 << i % 32;
+        }
+    }
+    host_online_step(now);
+}
 #endif
 int duel_0884D874(void)
 {
@@ -282,6 +326,8 @@ int duel_0884D874(void)
             return 1;
         }
 #ifndef __MWERKS__
+        if (duel_w_089195EC != 0)
+            online_look();
         if (host_observer != 0)           /* platform/pc/duel_log.c */
             host_observer(HOST_WATCH_STEP, 0, 0, 0, 0);
 #endif

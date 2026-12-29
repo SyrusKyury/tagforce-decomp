@@ -4,6 +4,9 @@
    payload, the count of commands still waiting for an answer, and duel_msg_poll, which reads
    the next command from the other console and applies it to the local state. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_link.h"
+#endif
 
 typedef union DuelMsgState {           /* 0x08914340 */
     struct {
@@ -98,6 +101,9 @@ void duel_msg_send(unsigned short cmd, int arg, void *data, int len)
         n += (unsigned int)(len + 1) >> 1;
     }
     duel_msg_count(cmd, 1);
+#ifndef __MWERKS__
+    host_online_said(1, buf, n);
+#endif
     duel_msg_post(buf, n * 2);
 }
 
@@ -161,6 +167,9 @@ int duel_msg_poll(void)
         return 1;
     }
     duel_msg_count(duel_msg_buf[0], 0);
+#ifndef __MWERKS__
+    host_online_said(0, duel_msg_buf, size / 2);
+#endif
     switch (duel_msg_buf[0]) {
     case 0:
         return 1;
