@@ -168,7 +168,7 @@ int start(int *stack)
     in_fd = guest ? to[0] : from[0]; out_fd = guest ? from[1] : to[1];
     close(guest ? to[1] : from[1]); close(guest ? from[0] : to[0]);
     sys(55, in_fd, 4, 0x800); sys(55, out_fd, 4, 0x800);
-    log_fd = open(arg[7 + guest], 0x241, 0644);
+    log_fd = sys(5, (int)arg[7 + guest], 0x241, 0644);          /* `open` of system.h gives no rights */
     chance = 77 + guest + first * 10;
     host_link_out = send_out;
     sys(48, 13, 1, 0);                 /* the other one may be gone at the end */

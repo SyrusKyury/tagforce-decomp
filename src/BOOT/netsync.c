@@ -123,9 +123,30 @@ int netsync_exchange(void)
     return 0;
 }
 
+#ifndef __MWERKS__
+/* The port's own queue. The game's holds 32 packets and loses the next one without a word: an effect that touches many cards makes more than that at once, and
+   the duel waits for ever. It also shows each packet for 5 frames, in case the other console misses some; here the link loses none, and the other side keeps
+   each until its duel has read it (platform/pc/adhoc.c), so one frame is enough. */
+#define HOST_QUEUE 1024
+static struct { int size; unsigned char data[0x100]; } host_queue[HOST_QUEUE];
+static unsigned int host_queue_in, host_queue_out;
+#endif
+
 /* Moves the oldest queued packet into the local record after 5 frames. */
 void netsync_queue_pop(void)
 {
+#ifndef __MWERKS__
+    if (host_queue_in != host_queue_out) {
+        int n = host_queue_out++ % HOST_QUEUE;
+
+        memcpy(local_record_get() + 4, host_queue[n].data, host_queue[n].size);
+        netsync_q.send_size = host_queue[n].size + 4;
+    }
+}
+
+static void netsync_queue_pop_original(void)
+{
+#endif
     NetQueue *q = (NetQueue *)(char *)&netsync_q;
     unsigned char *rec;
     int i;
@@ -184,6 +205,9 @@ void netsync_init(void)
     NetQueue *q = (NetQueue *)(char *)&netsync_q;
 
     memset(q, 0, 0x10C);
+#ifndef __MWERKS__
+    host_queue_in = host_queue_out = 0;
+#endif
     q->heap = heap_create(netsync_heap_mem, 0x800);
 }
 
@@ -195,6 +219,15 @@ void netsync_queue_push(void *data, int size)
     if (sysvar_get_a98() == 0) {
         return;
     }
+#ifndef __MWERKS__
+    if (host_queue_in - host_queue_out < HOST_QUEUE && size <= 0xFC) {
+        host_queue[host_queue_in % HOST_QUEUE].size = size;
+        memcpy(host_queue[host_queue_in++ % HOST_QUEUE].data, data, size);
+    } else {
+        net_fail();
+    }
+    return;
+#endif
     if (((q->tail + 1) & 0x1F) == q->head) {
         return;
     }

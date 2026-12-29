@@ -33,9 +33,10 @@ class Online(unittest.TestCase):
             program = Path(tmp) / "link"
             if build.build(program, HERE / "link_test.c", GAME) is None:
                 self.skipTest("no i386 linker")
-            for deck, duels, more in (("strong", 6, {}), ("strong", 2, {"lag": 12, "stalls": 200}), ("strong", 6, {"person": True}), ("fusion", 4, {"person": True}), ("gifts", 4, {}), (31, 2, {}), (93, 1, {"person": True})):
+            for deck, duels, more in (("strong", 6, {}), ("strong", 2, {"lag": 12, "stalls": 200}), ("strong", 6, {"person": True}), ("fusion", 4, {"person": True}), ("gifts", 4, {}), (31, 2, {}), (93, 1, {"person": True}), (155, 1, {"person": True, "first": 157})):      # the last: 40 messages at once
+                more = dict(more)
                 with self.subTest(deck=deck, **more):
-                    self.assertEqual(self.play(program, tmp, deck, 1, duels, **more), duels)
+                    self.assertEqual(self.play(program, tmp, deck, more.pop("first", 1), duels, **more), duels)
 
 
 if __name__ == "__main__":

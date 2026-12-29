@@ -21,6 +21,7 @@ Each of the two can find out the internet address of the other.
 | `platform/web/ui/features/44-online.js` | the window |
 
 On a console a frame is never long enough to miss a record of the other. A window can stand still, so `adhoc.c` keeps each message of a duel until `duel_net_recv` has looked at it.
+The game sends one message of a duel in five frames, and loses those of an effect that makes more than 32 at once. The port has its own queue (`netsync.c`): 1024 messages, one in each frame.
 
 ## When something stops
 
@@ -39,5 +40,4 @@ On a console a frame is never long enough to miss a record of the other. A windo
 
 ## Known limits
 
-- A duel can stand still when an effect of a custom card makes the other player Summon in the Battle Phase: one of about 120 duels with cards made by chance (`random_cards.js` 155, duel 157, `person`).
 - No relay (TURN): some networks, often those of phones, do not let two browsers connect directly.
