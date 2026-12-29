@@ -16,7 +16,7 @@
     return { v: 1, build, cards };
   }
   function drain() {
-    if (!link || link.state !== 'open') { return; }
+    if (!link || (link.state !== 'open' && link.state !== 'lost')) { return; }
     for (let n; (n = Module._web_link_next()) > 0;) { link.send(Module.HEAPU8.slice(at, at + n)); }
   }
   async function begin(how) {
@@ -27,12 +27,40 @@
     link = TFLink.create({ hello: await hello(), onmessage: (bytes) => { if (bytes.length <= 1024) { Module.HEAPU8.set(bytes, at); Module._web_link_put(bytes.length); } },
       onstate: (state, why) => {
         words = why;
-        if (state === 'open') { open = true; Module._web_link_set(link.me); TF.log('online: connected', 'ok'); }
+        if (state === 'open') { if (!open) { Module._web_link_set(link.me); } TF.log(open ? 'online: connected again' : 'online: connected', 'ok'); open = true; }
+        if (state === 'lost') { TF.log('online: ' + why + ' Trying again', 'err'); }
         if (state === 'closed') { if (open) { Module._web_link_set(0); } open = false; link = null; code = text = step = ''; TF.log('online: ' + why, 'err'); }
         TF.emit('change');
         draw();
+        notice();
       } });
     starting = null;
+  }
+  /* ---- the duel waits: for a line that is gone, for a game that does not run, for nobody. After a minute the player can go. */
+  const GO = 60000;
+  let bar = null, why = '', since = 0, still = 0, frames = -1, moved = Date.now(), title = '';
+  function look() {
+    if (!open || !link || !running()) { return; }
+    const now = Date.now(), f = Module._web_frames(), duel = Module._web_link_duel(), theirs = link.news;
+    if (f !== frames) { frames = f; moved = now; }
+    const paused = now - moved > 3000;
+    link.tell({ paused, duel });
+    // both games run, there is a duel, and nobody is asked anything: no scene of the game is as long as this
+    still = !paused && duel === 1 && theirs.duel === 1 && link.state === 'open' ? still || now : 0;
+    notice();
+    if (document.hidden && theirs.duel) { title = title || document.title; document.title = 'Your friend is waiting'; } else if (title) { document.title = title; title = ''; }
+  }
+  function notice() {
+    const now = Date.now(), next = !link || !open ? '' : link.state === 'lost' ? 'The connection was lost. Looking for the other player…' : link.news.paused ? 'The other player has the game paused.' : still && now - still > GO ? 'The duel stands still.' : '';
+    if (next !== why) { why = next; since = now; }
+    if (!why) { if (bar) { bar.remove(); bar = null; } return; }
+    if (!bar) { bar = el('div', { className: 'online-bar' }); bar.setAttribute('role', 'status'); }
+    const go = why === 'The duel stands still.' || now - since > GO, home = document.fullscreenElement || document.body;
+    if (bar.dataset.now !== why + go) {
+      bar.dataset.now = why + go;
+      bar.replaceChildren(el('span', { textContent: why }), ...(go ? [el('button', { type: 'button', textContent: 'Wait', onclick: () => { since = Date.now(); if (still) { still = since; } notice(); } }), el('button', { type: 'button', textContent: 'Leave the duel', onclick: () => link && link.close() })] : []));
+    }
+    if (bar.parentNode !== home) { home.append(bar); }
   }
   const quiet = (work) => work.catch((e) => { words = e.message || String(e); draw(); });
 
@@ -41,7 +69,7 @@
     const button = (textContent, onclick, more) => el('button', { type: 'button', textContent, onclick, ...more }), note = (textContent) => el('p', { className: 'muted', textContent });
     const close = button(asked && !open ? 'Back to the game' : 'Close', hide), parts = [];
     if (open) {
-      parts.push(el('p', { textContent: 'You are connected.' }), note(`In the game open Free Duel and its wireless mode. ${link.me === 1 ? 'You can be the host' : 'The other player can be the host'}, the other one joins. Keep this page in sight during the duel.`),
+      parts.push(el('p', { textContent: link.state === 'lost' ? 'The connection was lost. Looking for the other player…' : 'You are connected.' }), note(`In the game open Free Duel and its wireless mode. ${link.me === 1 ? 'You can be the host' : 'The other player can be the host'}, the other one joins. Keep this page in sight during the duel.`),
         el('div', { className: 'row' }, button('Disconnect', () => link.close()), close));
     } else if (link || starting) {
       if (code) { parts.push(note('Tell this code to your friend:'), el('output', { className: 'room-code', textContent: code }), note('Waiting for the other player…')); }
@@ -95,6 +123,7 @@
       if (!wants && asked && open) { asked = false; }
       drain();
     }, 250);
+    setInterval(look, 1000);
   });
   addEventListener('pagehide', () => { if (link) { link.close(); } });
 })();

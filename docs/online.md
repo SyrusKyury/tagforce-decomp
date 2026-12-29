@@ -22,6 +22,16 @@ Each of the two can find out the internet address of the other.
 
 On a console a frame is never long enough to miss a record of the other. A window can stand still, so `adhoc.c` keeps each message of a duel until `duel_net_recv` has looked at it.
 
+## When something stops
+
+| | |
+|---|---|
+| the time to answer is over | the game's own rule: that player loses |
+| the line breaks | both pages look for each other again for 90 seconds, by the same service. Every message has a number and is kept until the other page has it, so the duel goes on where it stopped; the game sees only a pause |
+| the other one's game does not run (a hidden window) | a notice after 3 seconds; after a minute the player can leave the duel. The title of the hidden page says that somebody waits |
+| nobody is asked anything for a minute though both games run | the duel stands still: the same choice |
+| the other one leaves or closes the page | at once |
+
 ## Tests
 
 - `tests/game-duel/online/test_online.py`: two processes with the wireless code and the duel engine meet, exchange their blocks and play whole duels; the state is compared at every turn. With delays, with windows that stand still, with computer players and with a robot that answers as a person.

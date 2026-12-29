@@ -38,6 +38,7 @@ static int send_out(const void *data, int size)
 /* The page can make links: from now on the game waits for one instead of saying that there is no network. */
 EMSCRIPTEN_KEEPALIVE unsigned char *web_link_ready(void) { host_link_out = send_out; return passing; }
 EMSCRIPTEN_KEEPALIVE int web_link_wanted(void) { return host_link_wanted(); }
+EMSCRIPTEN_KEEPALIVE int web_link_duel(void) { return host_link_duel(); }
 EMSCRIPTEN_KEEPALIVE void web_link_cancel(void) { host_link_cancel(); }
 EMSCRIPTEN_KEEPALIVE void web_link_put(int size) { host_link_put(passing, size); }
 

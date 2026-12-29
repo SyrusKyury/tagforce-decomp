@@ -64,18 +64,31 @@ static void mac_of(int who, unsigned char *mac)
     mac[5] = who;
 }
 
+/* A message of the duel, as netsync.c sends it in queued mode: 4 bytes of time, then DuelNetMsg from its kind on, never a whole record. */
+static int of_duel(const unsigned char *data, int size) { return size >= 16 && size < 0x100 && data[4] == 6; }
+/* The record `b` says what `a` said, with a newer clock, or neither is a message of the duel: then only the last counts. */
+static int replaces(const unsigned char *a, int a_size, const unsigned char *b, int b_size)
+{
+    return of_duel(a, a_size) ? of_duel(b, b_size) && memcmp(a + 4, b + 4, 8) == 0 : !of_duel(b, b_size);
+}
+static int same_record(const Packet *last, const void *data, int size)
+{
+    return last->data[0] == M_RECORD && ((const unsigned char *)data)[0] == M_RECORD && replaces(last->data + 1, last->size - 1, (const unsigned char *)data + 1, size - 1);
+}
+
 void host_link_put(const void *data, int size)
 {
+    Packet *last, *p;
+
     if (size <= 0 || size > ROOM)
         return;
     hold();
-    if (come_in - come_out < MANY) {
-        Packet *p = &come[come_in++ % MANY];
-
-        p->size = size;
-        memcpy(p->data, data, size);
-    } else if (((const unsigned char *)data)[0] == M_RECORD && come[(come_in - 1) % MANY].data[0] == M_RECORD) {
-        Packet *p = &come[(come_in - 1) % MANY];      /* the game does not run: only the newest is of use */
+    last = come_in != come_out ? &come[(come_in - 1) % MANY] : 0;
+    if (last != 0 && same_record(last, data, size)) {        /* the game does not run, or many come at once: the newest is enough */
+        last->size = size;
+        memcpy(last->data, data, size);
+    } else if (come_in - come_out < MANY) {
+        p = &come[come_in++ % MANY];
 
         p->size = size;
         memcpy(p->data, data, size);
@@ -96,6 +109,9 @@ void host_link_set(int who)
 void host_link_cancel(void) { cancelled = 1; }
 int host_link_wanted(void) { return wanted ? 1 : ctl_on ? 2 : 0; }
 void host_link_read(void) { record_read = 1; }
+static volatile int asks;
+void host_link_asks(int asked) { asks = asked ? 2 : 1; }
+int host_link_duel(void) { int now = asks; asks = 0; return now; }
 
 static int say(int kind, const void *data, int size)
 {
@@ -118,19 +134,13 @@ static void event(int e, void *opt, int size)
         match.handler(1, e, mac, size, opt);
 }
 
-/* A message of the duel, as netsync.c sends it in queued mode: 4 bytes of time, then DuelNetMsg from its kind on, never a whole record. */
-static int of_duel(const Packet *p) { return p->size >= 16 && p->size < 0x100 && p->data[4] == 6; }
-
 static void keep_record(const unsigned char *data, int size)
 {
     Packet *last = rec_in != rec_out ? &records[(rec_in - 1) % MANY] : 0, *p;
-    Packet now;
 
     if (!pdp || size > ROOM)
         return;
-    now.size = size;
-    memcpy(now.data, data, size);
-    if (last != 0 && (of_duel(last) ? of_duel(&now) && memcmp(last->data + 4, now.data + 4, 8) == 0 : !of_duel(&now)))
+    if (last != 0 && replaces(last->data, last->size, data, size))
         p = last;
     else if (rec_in - rec_out < MANY)
         p = &records[rec_in++ % MANY];
@@ -471,9 +481,9 @@ int sceNetAdhocPdpRecv(int id, unsigned char *mac, unsigned short *port, void *d
     if (rec_in == rec_out)
         return WOULD_BLOCK;
     p = &records[rec_out % MANY];
-    if (record_held && !record_read && !(of_duel(p) && memcmp(p->data + 4, record_key, 8) == 0))
+    if (record_held && !record_read && !(of_duel(p->data, p->size) && memcmp(p->data + 4, record_key, 8) == 0))
         return WOULD_BLOCK;
-    if (of_duel(p)) {
+    if (of_duel(p->data, p->size)) {
         if (!record_held || memcmp(p->data + 4, record_key, 8) != 0)
             record_read = 0;
         record_held = 1;

@@ -7,9 +7,10 @@
  *
  *   const link = TFLink.create({ hello, onstate(state, words), onmessage(bytes) })
  *     hello: what this page says of itself; TFLink.differ(mine, theirs) -> why they cannot play, or ""
- *     state: "waiting" for the other, "joining", "open", "closed"; words: why
+ *     state: "waiting" for the other, "joining", "open", "lost" (the line is gone, the pages look for each other again), "closed"; words: why
+ *   A line that comes back goes on where it stopped: every message has a number, and is kept until the other page says that it has it.
  *   await link.host() -> the code of a new room      link.join(code)
- *   link.send(bytes), link.close(), link.me: 1 who made the room, 2 who joined it */
+ *   link.tell(news): said to the other page every second, as link.news there      link.send(bytes), link.close(), link.me: 1 who made the room, 2 who joined it */
 'use strict';
 const TFLink = (() => {
   const SERVER = 'wss://0.peerjs.com/peerjs?key=peerjs', PREFIX = 'tagforce-gx-', LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';     // none that looks like another
@@ -55,45 +56,109 @@ const TFLink = (() => {
   }
 
   function create({ hello, onstate, onmessage }) {
-    let pc = null, channel = null, server = null, over = false, last = 0, watch = 0, limit = 0;
-    const link = { me: 0, state: 'new' };
+    let pc = null, channel = null, server = null, over = false, last = 0, watch = 0, limit = 0, again = '', back = 0, news = {};
+    let sent = [], number = 0, heard = 0;                 // [number, bytes] that the other page may not have; the last number of each side
+    const link = { me: 0, state: 'new', news: {} };
     const say = (state, words) => { if (over) { return; } link.state = state; onstate(state, words || ''); };
     function end(words) {
       if (over) { return; }
       say('closed', words); over = true;
-      clearInterval(watch); clearTimeout(limit);
+      clearInterval(watch); clearTimeout(limit); clearInterval(back);
       if (server) { server.close(); server = null; }
       if (channel) { try { channel.close(); } catch (e) { /* it was */ } }
       if (pc) { pc.close(); }
     }
     const wait = (ms, words) => { clearTimeout(limit); limit = setTimeout(() => { if (link.state !== 'open') { end(words); } }, ms); };
+    const put = (c, n, bytes) => { const m = new Uint8Array(4 + bytes.length); new DataView(m.buffer).setUint32(0, n); m.set(bytes, 4); c.send(m); };
+    const drop = (got) => { while (sent.length && sent[0][0] <= got) { sent.shift(); } };
     function use(c) {
       channel = c;
+      let known = false;
       c.binaryType = 'arraybuffer';
-      c.onopen = () => { c.send(JSON.stringify({ hello })); last = Date.now(); };
-      c.onclose = () => end('The other player is gone.');
+      const greet = () => { last = Date.now(); c.send(JSON.stringify({ hello, again: again || (again = link.me === 1 ? some(12) : ''), got: heard })); };
+      c.onopen = () => { if (c === channel) { greet(); } };
+      c.onclose = () => { if (c === channel) { gone('The other player is gone.'); } };
       c.onmessage = (e) => {
+        if (c !== channel) { return; }
         last = Date.now();
-        if (typeof e.data !== 'string') { if (link.state === 'open') { onmessage(new Uint8Array(e.data)); } return; }
+        if (typeof e.data !== 'string') {
+          const n = new DataView(e.data).getUint32(0);
+          if (known && n === heard + 1) { heard = n; onmessage(new Uint8Array(e.data, 4)); }       // one that came twice is not passed on
+          return;
+        }
         let m;
         try { m = JSON.parse(e.data); } catch (x) { return; }
         if (m.bye) { end(m.bye); return; }
-        if (m.hello && link.state !== 'open') {
+        if (m.hello && !known) {
           const why = api.differ(hello, m.hello);
           if (why) { end(why); return; }                  // the other page finds the same
-          clearTimeout(limit);
+          if (link.me === 2) { if (again && m.again !== again) { end('This is another game now.'); return; } again = m.again; }
+          clearTimeout(limit); clearInterval(back); back = 0;
           if (server) { server.close(); server = null; }
-          link.theirs = m.hello;
+          known = true;
+          drop(m.got || 0);
+          sent.forEach(([n, bytes]) => put(c, n, bytes));
           say('open');
-          // a page that is hidden is slow but not gone: half a minute without a word is
-          watch = setInterval(() => { if (channel.readyState === 'open') { channel.send('{}'); } if (Date.now() - last > 30000) { end('The other player does not answer any more.'); } }, 2000);
+          if (!watch) { watch = setInterval(beat, 1000); }
         }
+        if (m.got !== undefined) { drop(m.got); }
+        if (m.news) { link.news = m.news; if (link.onnews) { link.onnews(m.news); } }
       };
     }
+    function beat() {
+      if (link.state !== 'open') { return; }
+      if (channel.readyState === 'open') { channel.send(JSON.stringify({ got: heard, news })); }
+      if (Date.now() - last > api.SILENCE) { gone('The other player does not answer any more.'); }
+    }
+    /* The line is gone. If they were connected both look for each other again: who made the room waits under a name that only the two know. */
+    function gone(words) {
+      if (over || link.state === 'lost') { return; }
+      if (link.state !== 'open') { end(words); return; }
+      if (sent.length > 3000) { end(words); return; }
+      const old = pc;
+      channel = null; pc = null;
+      if (old) { old.close(); }
+      say('lost', words);
+      wait(api.PATIENCE, words);
+      const look = link.me === 1 ? keep : knock;
+      look();
+      back = setInterval(look, 5000);
+    }
+    let busy = false;
+    async function keep() {                               // the one who made the room
+      if (busy || server || link.state !== 'lost') { return; }
+      busy = true;
+      try {
+        server = await line(PREFIX + 'A' + again, async (m) => {
+          if (m.type !== 'OFFER' || link.state !== 'lost') { return; }
+          if (pc) { const old = pc; channel = null; pc = null; old.close(); }        // the last try led nowhere
+          try { const d = await answer(m.payload.sdp); if (server) { server.send('ANSWER', m.src, { sdp: d }); } } catch (e) { /* the other knocks again */ }
+        }, () => { server = null; });
+        if (over || link.state === 'open') { server.close(); server = null; }
+      } catch (e) { server = null; }
+      busy = false;
+    }
+    let since = 0;
+    async function knock() {                              // the one who joined
+      if (busy || link.state !== 'lost' || (pc && Date.now() - since < 12000)) { return; }
+      busy = true;
+      try {
+        if (server) { server.close(); server = null; }
+        if (pc) { const old = pc; channel = null; pc = null; old.close(); }
+        since = Date.now();
+        server = await line(PREFIX + 'P' + some(10), async (m) => {
+          if (m.type === 'ANSWER' && pc) { try { await pc.setRemoteDescription(m.payload.sdp); } catch (e) { since = 0; } }
+          if (m.type === 'EXPIRE') { since = 0; }
+        }, () => { server = null; });
+        const d = await offer();
+        if (server && link.state === 'lost') { server.send('OFFER', PREFIX + 'A' + again, { sdp: d }); }
+      } catch (e) { server = null; since = 0; }
+      busy = false;
+    }
     function start(mine) {
-      pc = new RTCPeerConnection({ iceServers: api.ICE });
-      pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') { end(link.state === 'open' ? 'The connection was lost.' : 'The two networks do not let you connect directly. Try another network, for example not that of a phone.'); } };
-      if (mine) { use(pc.createDataChannel('game', { ordered: true })); } else { pc.ondatachannel = (e) => use(e.channel); }
+      const made = pc = new RTCPeerConnection({ iceServers: api.ICE });
+      made.onconnectionstatechange = () => { if (made === pc && made.connectionState === 'failed') { if (link.state === 'open') { gone('The connection was lost.'); } else if (link.state !== 'lost') { end('The two networks do not let you connect directly. Try another network, for example not that of a phone.'); } } };
+      if (mine) { use(made.createDataChannel('game', { ordered: true })); } else { made.ondatachannel = (e) => { if (made === pc) { use(e.channel); } }; }
     }
     async function offer() { start(true); await pc.setLocalDescription(await pc.createOffer()); return whole(pc); }
     async function answer(d) { start(false); await pc.setRemoteDescription(d); await pc.setLocalDescription(await pc.createAnswer()); return whole(pc); }
@@ -133,7 +198,12 @@ const TFLink = (() => {
     link.offer = guard(async () => { link.me = 1; const t = pack(await offer()); say('waiting'); return t; });
     link.answer = async (text) => { const d = unpack(text, 'offer'); link.me = 2; say('joining'); return guard(async () => pack(await answer(d)))(); };
     link.accept = async (text) => { const d = unpack(text, 'answer'); say('joining'); wait(25000, 'The two networks do not let you connect directly.'); return guard(async () => pc.setRemoteDescription(d))(); };
-    link.send = (bytes) => { if (link.state === 'open' && channel.readyState === 'open') { channel.send(bytes); } };
+    link.send = (bytes) => {
+      if (link.state !== 'open' && link.state !== 'lost') { return; }
+      sent.push([++number, bytes]);
+      if (link.state === 'open' && channel && channel.readyState === 'open') { put(channel, number, bytes); }
+    };
+    link.tell = (what) => { news = what; };
     link.close = (words) => { if (channel && channel.readyState === 'open') { channel.send(JSON.stringify({ bye: words || 'The other player left.' })); } end('You left.'); };
     return link;
   }
@@ -143,7 +213,7 @@ const TFLink = (() => {
     if (mine.cards !== theirs.cards) { return !mine.cards ? 'The other player has custom cards installed and you have none. Install the same .zip.' : !theirs.cards ? 'You have custom cards installed and the other player has none. Install the same .zip.' : 'You do not have the same custom cards. Install the same .zip.'; }
     return '';
   }
-  const api = { SERVER, ICE, create, differ, clean };
+  const api = { SERVER, ICE, SILENCE: 12000, PATIENCE: 90000, create, differ, clean };
   return api;
 })();
 if (typeof module !== 'undefined' && module.exports) { module.exports = TFLink; }

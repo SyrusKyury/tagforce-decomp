@@ -7,6 +7,7 @@
 #include "libduel_mgr.h"
 #ifndef __MWERKS__
 #include "host_pointer.h"
+#include "host_link.h"
 #endif
 
 /* libduel_eng */
@@ -1026,6 +1027,10 @@ void dmgr_answer_time_update(void)
     int *p;
 
     if (sysvar_get_a98() != 0) {
+#ifndef __MWERKS__
+        i = netsync_local_side();
+        host_link_asks(i < 2 && duel_must_answer(i) != 0);      /* for the page: who is waited for */
+#endif
         for (i = 0; i < 2; i++) {
             k = duel_tag_slot(i);
             id = gs->slot[k].net_id;

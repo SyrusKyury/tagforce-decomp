@@ -21,7 +21,7 @@ from page_test import Failed, cdp_check
 GAME = """(cards) => {
   const memory = new Uint8Array(4096), out = [];
   window.got = []; window.links = []; window.wanted = 0; window.gone = 0;
-  window.Module = { HEAPU8: memory, _web_set_pad: () => {}, _web_link_ready: () => 100, _web_link_wanted: () => wanted, _web_link_cancel: () => { gone++; wanted = 0; },
+  window.Module = { HEAPU8: memory, _web_set_pad: () => {}, _web_link_ready: () => 100, _web_frames: () => (window.stopped ? 5 : performance.now() | 0), _web_link_duel: () => window.duel || 0, _web_link_wanted: () => wanted, _web_link_cancel: () => { gone++; wanted = 0; },
     _web_link_put: (n) => { got.push(Array.from(memory.slice(100, 100 + n))); }, _web_link_set: (me) => { links.push(me); if (me) { wanted = 0; } },
     _web_link_next: () => { const m = out.shift(); if (!m) return 0; memory.set(m, 100); return m.length; },
     FS: { analyzePath: () => ({ exists: !!cards }), readFile: () => new TextEncoder().encode(cards) } };
@@ -84,7 +84,7 @@ def checks(cdp, url, meeting, shots):
         cdp.call("Page.navigate", url=url.replace("index.html", "two.html"))
         wait("window.frames.length === 2 && [0, 1].every((i) => { const w = frames[i]; return w.TF && w.eval(\"typeof TFLink !== 'undefined' && TF.features.some((f) => f.id === 'online')\"); })")
         for i, cards in enumerate((one, two)):
-            run(i, f"localStorage.clear(); TFLink.SERVER = {json.dumps(meeting)}; TFLink.ICE = []; ({GAME})({json.dumps(cards)})")
+            run(i, f"localStorage.clear(); TFLink.SERVER = {json.dumps(meeting)}; TFLink.ICE = []; window.lines = []; RTCPeerConnection = class extends RTCPeerConnection {{ constructor(...a) {{ super(...a); lines.push(this); }} }}; ({GAME})({json.dumps(cards)})")
 
     def run(i, code):
         return cdp.eval(f"frames[{i}].eval({json.dumps(code)})")
@@ -128,9 +128,40 @@ def checks(cdp, url, meeting, shots):
     expect("all of them, whole and in their order", run(1, "got.every((m, i) => m.length === 3 && m[0] + 256 * m[1] === i)"), True)
     run(1, "sendOut(new Array(1024).fill(9)); 0")
     until(0, "got.length === 1 && got[0].length === 1024")
+    # ---- the line breaks in the middle of a duel, and nothing is missing after it
+    for i in (0, 1):
+        run(i, "TFLink.SILENCE = 2500; got.length = 0; 0")
+        run(i, "(() => { const b = [...document.querySelectorAll('.room button')].find((x) => x.textContent === 'Close'); if (b) { b.click(); } })()")
+    run(0, "for (let i = 0; i < 40; i++) sendOut([i, 1]); lines.forEach((p) => p.close()); for (let i = 40; i < 80; i++) sendOut([i, 1]); 0")
+    run(1, "for (let i = 0; i < 50; i++) sendOut([i, 2]); 0")
+    until(0, "!!document.querySelector('.online-bar') && document.querySelector('.online-bar').textContent.includes('was lost')")
+    for i, n in ((1, 80), (0, 50)):
+        until(i, f"got.length === {n} && !document.querySelector('.online-bar')")
+        expect("all of them once, in their order", run(i, "got.every((m, k) => m[0] === k)"), True)
+    expect("the game has noticed nothing", [run(0, "links.length"), run(1, "links.length")], [1, 1])
+
+    # ---- a game that does not run, and a duel in which nobody is asked
+    run(1, "stopped = 1; duel = 1; 0")
+    until(0, "!!document.querySelector('.online-bar') && document.querySelector('.online-bar').textContent === 'The other player has the game paused.'")
+    run(1, "stopped = 0; 0")
+    until(0, "!document.querySelector('.online-bar')")
+    run(0, "duel = 1; Date.now = ((real) => () => real() + (window.later || 0))(Date.now); 0")
+    cdp_check.time.sleep(2.5)
+    expect("nothing is said at once", run(0, "!!document.querySelector('.online-bar')"), False)
+    run(0, "later = 61000; TFLink.SILENCE = 1e9; 0")
+    until(0, "!!document.querySelector('.online-bar') && document.querySelector('.online-bar').textContent.includes('stands still') && document.querySelectorAll('.online-bar button').length === 2")
+    run(0, "document.querySelector('.online-bar button').click()")
+    until(0, "!document.querySelector('.online-bar')")
+    run(1, "duel = 2; 0")
+    cdp_check.time.sleep(2)
+    run(0, "later = 200000; 0")
+    cdp_check.time.sleep(2)
+    expect("a player who thinks is no duel that stands still", run(0, "!!document.querySelector('.online-bar')"), False)
+    run(1, "TF.features.find((f) => f.id === 'online').run()")
     push(1, "Disconnect")
     for i in (0, 1):
         until(i, "links.length === 2 && links[1] === 0")
+    run(0, "TF.features.find((f) => f.id === 'online').run()")
     expect("the other one is told", said(0), "The other player left.")
 
     # ---- cards that are not the same, and none
