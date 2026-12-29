@@ -6237,9 +6237,31 @@ static int host_gives(unsigned int p, int z, unsigned int q, int i, int when, in
     return 0;
 }
 
+static int host_slot_entry(unsigned int p, int z, int rule);
 static int host_rule_from(unsigned int p, int z, unsigned int q, int i, int when, int pick, int rule)
 {
     return host_gives(p, z, q, i, when, pick, rule, 0);
+}
+
+/* Some card on the field may hold `what`; quick, for the questions that the game asks at every number of a monster. */
+static int host_field_holds(int what)
+{
+    int place;
+
+    for (place = 0; place < 22; place++) {
+        DuelCard *c = &duel.players[place / 11].field[place % 11].card;
+
+        if (c->id != 0 && ((host_card_holds(field_get_card(place / 11, place % 11)) & what) || host_giver(CARD_UID(*c), 0) != 0)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* host_out_of_reach can be true for this monster: asked once before a round over the field. */
+int host_reach_there(unsigned int p, int z)
+{
+    return z <= 4 && (host_field_holds(HOST_HOLDS_REACH) || host_slot_entry(p, z, HOST_RULE_UNAFFECTED_BY_MONSTERS) || host_slot_entry(p, z, HOST_RULE_UNAFFECTED_BY_OPPONENT));
 }
 
 /* What monster q,i does as long as it is there does not reach monster p,z, which is unaffected by other monsters, or by the opponent. */
@@ -6250,6 +6272,9 @@ int host_out_of_reach(unsigned int p, int z, unsigned int q, int i)
 
     if (inside || z > 4 || i > 4 || (((p ^ q) & 1) == 0 && i == z)) {
         return 0;
+    }
+    if (!host_field_holds(HOST_HOLDS_REACH)) {     /* then only what an effect has given until the end of the turn */
+        return host_slot_entry(p, z, HOST_RULE_UNAFFECTED_BY_MONSTERS) || (((p ^ q) & 1) != 0 && host_slot_entry(p, z, HOST_RULE_UNAFFECTED_BY_OPPONENT));
     }
     inside = 1;
     out = host_slot_rule(p, z, HOST_RULE_UNAFFECTED_BY_MONSTERS) || (((p ^ q) & 1) != 0 && host_slot_rule(p, z, HOST_RULE_UNAFFECTED_BY_OPPONENT));
@@ -6282,17 +6307,13 @@ static const unsigned char *host_held(unsigned int p, int z, int verb, int *at)
             *at = (place + 1) * HOST_PROGRAM_STEPS * HOST_SLOT_EFFECTS;
             continue;
         }
-        if (i <= 4 && host_out_of_reach(p, z, q, i)) {
-            *at = (place + 1) * HOST_PROGRAM_STEPS * HOST_SLOT_EFFECTS;
-            continue;
-        }
         g = host_slot_program(q, i, e, &giver);
         if (g == 0 || (g[0] != HOST_WHEN_ALWAYS && g[0] != HOST_WHEN_EQUIPPED) || k >= g[2]) {
             *at = n - k + HOST_PROGRAM_STEPS;      /* the next effect */
             continue;
         }
         t = HOST_STEP(g, k);
-        if (t[0] != verb) {
+        if (t[0] != verb || host_out_of_reach(p, z, q, i)) {
             continue;
         }
         /* a card that silences others is only silenced by one before it: two of them would switch each other on and off for ever */
@@ -6317,7 +6338,7 @@ int host_stats_swapped(unsigned int p, int z)
     static int inside;                 /* a condition can ask for the ATK */
     int at = 0, odd = 0;
 
-    if (inside || z > 4) {
+    if (inside || z > 4 || !host_field_holds(HOST_HOLDS_SWAP)) {
         return 0;
     }
     inside = 1;
@@ -6432,8 +6453,8 @@ int host_slot_rule(unsigned int p, int z, int rule)
     inside = 1;
     for (q = 0; q < 2 && !found; q++) {
         for (i = 0; i <= 10 && !found; i++) {
-            if (duel.players[q].field[i].card.id != 0 && SLOT_ACTIVE(&duel.players[q].field[i]) && (rule != HOST_RULE_UNAFFECTED_BY_SPELLS || i <= 4) && !host_out_of_reach(p, z, q, i)) {
-                found = host_rule_from(p, z, q, i, HOST_WHEN_ALWAYS, HOST_PICK_ALL, rule);
+            if (duel.players[q].field[i].card.id != 0 && SLOT_ACTIVE(&duel.players[q].field[i]) && (rule != HOST_RULE_UNAFFECTED_BY_SPELLS || i <= 4)) {
+                found = host_rule_from(p, z, q, i, HOST_WHEN_ALWAYS, HOST_PICK_ALL, rule) && !host_out_of_reach(p, z, q, i);
             }
         }
     }
