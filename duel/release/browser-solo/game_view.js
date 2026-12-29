@@ -94,8 +94,8 @@ const TFView = (() => {
   }
 
   const board = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
-  /* The figure looks at us with its mouth closed: frame 4 of the first pose (field_anim_frames). First the mouth, then the body, as fld_bu_draw does. */
-  function bust(files) {
+  /* The figure looks at us with its mouth closed: frame 4 of a pose, which begins at `pose` (field_anim_frames; TFDisc.poses). First the mouth, then the body, as fld_bu_draw does. */
+  function bust(files, pose = 0) {
     const all = board(W, H), g = all.getContext("2d"), made = new Map();
     const texture = (name) => {
       if (!made.has(name)) {
@@ -106,7 +106,7 @@ const TFView = (() => {
       return made.get(name);
     };
     for (const file of ["mouth.ehf", "body.ehf"]) {
-      for (const [name, [u, v, w, h], m] of files[file] ? frameOf(files[file], 4) : []) {
+      for (const [name, [u, v, w, h], m] of files[file] ? frameOf(files[file], pose + 4) : []) {
         const t = texture(name);
         if (!t) { continue; }
         const sw = Math.round(w * t.width), sh = Math.round(h * t.height), x = Math.round(m[4]), y = Math.round(m[5]);
@@ -146,12 +146,16 @@ const TFView = (() => {
   }
 
   const PLAYER = "Player";                                                             // nobody knows yet how the player calls himself
-  function talk(canvas, { name, text, page = 0, figure, bust: game }) {
+  /* cast: more figures, those behind first: { bust or figure, x: how far from the middle }. quiet: without the window. */
+  function talk(canvas, { name, text, page = 0, figure, bust: game, cast = [], quiet = false }) {
     const g = begin(canvas, W, H), sky = g.createLinearGradient(0, 0, 0, H);
     sky.addColorStop(0, "#5f7f9c"); sky.addColorStop(1, "#33475a");
     g.fillStyle = sky; g.fillRect(0, 0, W, H);
-    if (game) { g.drawImage(game, 0, 0); }
-    if (figure) { const k = Math.min(256 / figure.width, 256 / figure.height), w = figure.width * k, h = figure.height * k; g.drawImage(figure, 112 + (256 - w) / 2, H - h, w, h); }
+    for (const c of [...cast, { bust: game, figure, x: 0 }]) {
+      if (c.bust) { g.drawImage(c.bust, c.x, 0); }
+      if (c.figure) { const k = Math.min(256 / c.figure.width, 256 / c.figure.height), w = c.figure.width * k, h = c.figure.height * k; g.drawImage(c.figure, 112 + c.x + (256 - w) / 2, H - h, w, h); }
+    }
+    if (quiet) { return 1; }
     const box = (x, y, w, h, r, fill, line) => { g.beginPath(); g.roundRect(x + 0.5, y + 0.5, w - 1, h - 1, r); g.fillStyle = fill; g.fill(); g.strokeStyle = line; g.stroke(); };
     g.font = font(14);
     if (name) { box(39, 192, Math.ceil(g.measureText(name).width) + 20, 22, 3, "#2c5a8c", "#12263c"); g.fillStyle = "#fff"; g.fillText(name, 45, 207); }

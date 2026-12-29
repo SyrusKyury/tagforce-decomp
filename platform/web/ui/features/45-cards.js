@@ -21,6 +21,7 @@
         const packs = r.packs.length ? ` and ${r.packs.length} booster pack${r.packs.length === 1 ? '' : 's'} (${r.packs.join(', ')})` : '';
         const decks = r.decks.length ? ` and ${r.decks.length} deck${r.decks.length === 1 ? '' : 's'} of characters (${r.decks.join(', ')})` : '';
         TF.log(`cards: ${r.name} installed, ${r.added} card${r.added === 1 ? '' : 's'}${packs}${decks} for the game${again()}`, 'ok');
+        if ((r.events || []).length) TF.log(`cards: ${r.events.length === 1 ? 'the event' : 'the events'} ${r.events.join(', ')}: in the story, on ${r.events.length === 1 ? 'its' : 'their'} days`, 'ok');
         if ((r.changed || []).length) TF.log(`cards: ${r.changed.join(', ')}: changed as the patch says`, 'ok');
         if (r.characters.length) TF.log(`cards: ${r.characters.join(', ')}: in the story, and with a deck of his own in Free Duel`, 'ok');
         r.skipped.forEach(([what, why]) => TF.log(`cards: ${what}: ${why}`));
@@ -64,6 +65,7 @@
       for (const [name, why] of films.out) box.append(el('div', { className: 'muted', textContent: `${name}: ${why}` }));
       const packs = s.packs || { in: [], out: [] };
       if (packs.in.length) box.append(el('div', { className: 'muted', textContent: 'In the shop: ' + packs.in.join(', ') }));
+      if (((s.scenes || {}).in || []).length) box.append(el('div', { className: 'muted', textContent: 'Events: ' + s.scenes.in.join(', ') }));
       if ((s.characters || []).length) box.append(el('div', { className: 'muted', textContent: 'Characters: ' + s.characters.join(', ') }));
       const decks = await TFRecipes.state().catch(() => ({ list: [] }));
       for (const r of decks.list) box.append(el('div', { className: 'muted', textContent: `Deck of ${r.characterName}: ${r.name}. ${TFRecipes.describe(r)}` }));

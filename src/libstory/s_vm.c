@@ -5,6 +5,10 @@
    starts the queued script or reports what stopped the last one, vm_run executes instructions until
    one of them has to wait for the next frame. */
 #include "libstory.h"
+#ifndef __MWERKS__
+#include "host_events.h"
+void host_duel_deck(int recipe);
+#endif
 
 void st_chr_clear_ext_all(void);
 void st_sv_set_14(int);
@@ -679,6 +683,11 @@ int vm_run(void)
         case 0xC3F5:
             op_sv_08_2();
             break;
+#ifndef __MWERKS__
+        case HOST_OP_DECK:
+            host_duel_deck(vm->script[vm->pc].a);
+            break;
+#endif
         default:
             return op != 0;
         }

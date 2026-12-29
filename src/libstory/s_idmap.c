@@ -5,6 +5,7 @@
 #include "libstory.h"
 #ifndef __MWERKS__
 #include "host_characters.h"
+#include "host_events.h"
 
 int story_mode_is1(void);
 
@@ -21,7 +22,7 @@ static int host_speaker(int id)
 {
     int item;
 
-    if (story_vm_slot == 0 || story_vm.script == 0)
+    if (story_vm_slot == 0 || story_vm.script == 0 || host_event_texts(story_vm.script, 0, 0))     /* an event of the player names him himself */
         return id;
     item = *story_vm_slot + 2;         /* st_id_to_item; a script counts from 1 and a character of the save from 2 */
     return host_character(item) && id + 1 == host_words_of(item) ? item - 1 : id;

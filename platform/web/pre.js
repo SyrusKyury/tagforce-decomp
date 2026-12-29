@@ -113,6 +113,9 @@ Module.preRun.push(function () {
           // and the characters, for platform/pc/characters.c
           bytes = new Uint8Array(await (await (await dir.getFileHandle('characters.bin')).getFile()).arrayBuffer());
           if (bytes.length) { FS.writeFile('/characters.bin', bytes); ENV.TAGFORCE_CHARACTERS = '/characters.bin'; }
+          // and the events, for platform/pc/events.c
+          bytes = new Uint8Array(await (await (await dir.getFileHandle('events.bin')).getFile()).arrayBuffer());
+          if (bytes.length) { FS.writeFile('/events.bin', bytes); ENV.TAGFORCE_EVENTS = '/events.bin'; }
         } catch (e) { /* no cards installed */ }
         try {     // the recipes of the characters (ui/lib/recipes.js), for platform/pc/recipes.c
           bytes = new Uint8Array(await (await (await dir.getFileHandle('recipes.bin')).getFile()).arrayBuffer());

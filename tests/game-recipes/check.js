@@ -3,7 +3,7 @@
 const assert = require("assert"), R = require("../../platform/web/ui/lib/recipes.js");
 const deck = (n, extra = 0) => ({ main: Array(n).fill(4100), extra: Array(extra).fill(4101), side: [] }), good = { name: "A", character: 5, parts: [1], from: [2, 1], to: [2, 30], deck: deck(40) };
 assert.strictEqual(R.refusal(good), "");
-for (const [change, why] of [[{ name: " " }, /name/], [{ character: 1 }, /character/], [{ parts: [] }, /part/], [{ parts: [4] }, /part/], [{ from: [2, 31] }, /exist/], [{ to: [9, 1] }, /exist/], [{ to: [1, 31] }, /before/],
+for (const [change, why] of [[{ name: " " }, /name/], [{ character: 1 }, /character/], [{ parts: [4] }, /part/], [{ from: [2, 31] }, /exist/], [{ to: [9, 1] }, /exist/], [{ to: [1, 31] }, /before/],
   [{ deck: deck(39) }, /39 cards/], [{ deck: deck(81) }, /81 cards/], [{ deck: deck(40, 16) }, /Side Deck/], [{ deck: { ...deck(40), side: Array(31).fill(4021) } }, /Extra Deck/]]) assert.match(R.refusal({ ...good, ...change }), why);
 const s = { list: [], gone: [] }, first = R.add(s, good), other = R.add(s, { ...good, from: [2, 30], to: [3, 1] });
 assert.deepStrictEqual([first.id, other.id], [0x163, 0x164]);

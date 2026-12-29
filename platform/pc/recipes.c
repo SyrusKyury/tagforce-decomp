@@ -103,7 +103,7 @@ static const char *record(Recipe *p, const u8 *r)
             return "its number is there twice";
     if (p->type < 2 || p->type >= CHARACTERS)
         return "wrong character";
-    if (p->parts == 0 || p->parts > 7)
+    if (p->parts > 7)                              /* 0: only in events of the player */
         return "no part of the story";
     if (r[4] < 1 || r[4] > 8 || r[6] < 1 || r[6] > 8 || r[5] < 1 || r[5] > 31 || r[7] < 1 || r[7] > 31 || p->from > p->to)
         return "wrong dates";
@@ -245,7 +245,7 @@ int host_recipe_today(int type, int part, int month, int day)
             && there(recipes[i].id) != 0)
             return recipes[i].id;
     for (i = count - 1; i >= 0 && host_character(type); i--)      /* one of the player has no deck of the game: on the other days too he plays one of these */
-        if (recipes[i].type == type && there(recipes[i].id) != 0)
+        if (recipes[i].type == type && recipes[i].parts != 0 && there(recipes[i].id) != 0)
             return recipes[i].id;
     return 0;
 }

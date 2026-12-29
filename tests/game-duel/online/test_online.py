@@ -37,6 +37,9 @@ class Online(unittest.TestCase):
                 more = dict(more)
                 with self.subTest(deck=deck, **more):
                     self.assertEqual(self.play(program, tmp, deck, more.pop("first", 1), duels, **more), duels)
+            for n in range(12):              # the blocks before a duel, on a slow line: a step of them could be missed, once in 16 times
+                with self.subTest(slow=n):
+                    self.assertEqual(self.play(program, tmp, "strong", 1, 1, lag=12, stalls=200), 1)
 
 
 if __name__ == "__main__":

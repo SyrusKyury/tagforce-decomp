@@ -233,6 +233,38 @@ static void host_befriend(int chr, int item, int kind)
 /* The talk of a character of the player: the script is that of another one and keeps its questions, duels and presents; the words are his, one phrase for each moment. */
 static struct { int item, kind, ev, answers, answer, said; } host_talk;
 
+#include "host_events.h"
+int st_pl_room_get(void);
+int st_free_state0(void);
+int st_ev2_get_0(void);
+void st_pl_x18_set(int v);
+#define EVENT_BYTES st_chr_save[0].pad8d, sizeof(StoryChrSave)
+
+static int host_friendship(int item) { return 1 + st_chr_affinity(st_id_to_deck(item)) / 1000; }
+
+/* The event of the player that begins now: item, whom he talks to, 0 when he walks around. */
+static StoryCmd *host_event_begin(int item)
+{
+    HostEventNow now = { story_mode_get(), scal_get_month(), scal_get_day(), sdate_get_0c(), sdate_weekday_flag(0), st_pl_room_get(), item, EVENT_BYTES, host_friendship };
+
+    if (st_sv_alt() || st_free_state0() || st_ev2_get_0())     /* a chapter, a day off or a morning of the game's own */
+        return 0;
+    return host_event_now(&now);
+}
+
+/* Before the player walks: 1 when an event has begun by itself. */
+int host_event_walk(void)
+{
+    StoryCmd *script = host_event_begin(0);
+
+    if (script == 0)
+        return 0;
+    memset(&host_talk, 0, sizeof host_talk);
+    st_pl_x18_set(-1);
+    vm_start(0, script);
+    return 1;
+}
+
 void host_talk_begin(int chr, int kind, int ev)
 {
     memset(&host_talk, 0, sizeof host_talk);
@@ -245,6 +277,10 @@ void host_talk_begin(int chr, int kind, int ev)
 
 void host_talk_answer(int n)
 {
+    if (host_event_texts(story_vm.script, 0, 0)) {
+        host_event_answer(story_vm.script, n, EVENT_BYTES);
+        return;
+    }
     host_talk.answers++;
     host_talk.answer = n;
 }
@@ -320,7 +356,7 @@ unsigned short *host_talk_words(int item)
 
 int host_talk_recipe(int recipe)
 {
-    int own = story_vm.script != 0 && host_character(host_talk.item) ? host_recipe_today(host_talk.item, 0, 0, 0) : 0;
+    int own = story_vm.script != 0 && host_talk.item != 0 && host_character(host_talk.item) ? host_recipe_today(host_talk.item, 0, 0, 0) : 0;
 
     return own != 0 ? own : recipe;
 }
@@ -332,6 +368,14 @@ void st_event_start(int kind, int chr, int ev)
 {
     StoryCmd *script;
 
+#ifndef __MWERKS__
+    script = kind == 0 && chr >= 0 ? host_event_begin(st_id_to_item(chr)) : kind == 6 && ev >= HOST_EVENT_AFTER ? host_event_after(ev, ((DuelResults *)game_state2_get())->result, EVENT_BYTES) : 0;
+    if (script != 0) {
+        memset(&host_talk, 0, sizeof host_talk);
+        vm_start(kind == 6 ? st_duel_param0() : chr, script);
+        return;
+    }
+#endif
     switch (kind) {
     case 0:
     default:

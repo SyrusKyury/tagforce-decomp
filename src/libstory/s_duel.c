@@ -112,6 +112,15 @@ void st_duel_set_vs(int id, int costume)
     h->partner = 1;
 }
 
+#ifndef __MWERKS__
+/* An event of the player: the opponent plays this deck today, if it can be played with the cards that are there. */
+void host_duel_deck(int recipe)
+{
+    if (recipe < HOST_RECIPE_FIRST || host_recipe_there(recipe))
+        st_duel.slot[1].deck_id = recipe;
+}
+#endif
+
 /* tag duel: the player in slot 3 */
 void st_duel_set_tag(int id, int costume)
 {
