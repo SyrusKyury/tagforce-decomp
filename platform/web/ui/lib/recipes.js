@@ -83,6 +83,16 @@ const TFRecipes = (() => {
     return { in: added, out };
   }
 
+  /* ---- which number each deck has, for a copy of the saves; adopt takes over those of another browser: the list is made again from the patches (sync). */
+  const numbers = (s) => Object.fromEntries([...Object.entries(s.keys || {}).map(([k, x]) => [k, x.id]).filter(([, id]) => !s.list.some((r) => r.id === id)), ...s.list.filter((r) => r.key).map((r) => [r.key, r.id])]);
+  function adopt(s, theirs) {
+    const mine = numbers(s), used = new Set(Object.values(theirs)), off = (k) => Boolean((s.list.find((r) => r.key === k) || (s.keys || {})[k] || {}).off);
+    const all = { ...Object.fromEntries(Object.entries(mine).filter(([k, id]) => !(k in theirs) && !used.has(id))), ...theirs };
+    s.keys = Object.fromEntries(Object.entries(all).map(([k, id]) => [k, { id, off: off(k) }]));
+    s.list = [];
+    s.gone = [...new Set(Object.values(all))];
+  }
+
   function build(list) {
     const on = list.filter((r) => !r.off && !refusal(r)), out = new Uint8Array(12 + RECORD * on.length), v = new DataView(out.buffer);
     out.set([84, 70, 82, 67]);                             // TFRC
@@ -112,6 +122,6 @@ const TFRecipes = (() => {
     return bytes;
   }
   const describe = (r) => `Part ${r.parts.join(', ')}, ${text(r.from)} to ${text(r.to)}`;
-  return { FIRST, END, MADE, refusal, overlaps, never, freeId, add, remove, ofPatch, sync, build, state, save, describe };
+  return { numbers, adopt, FIRST, END, MADE, refusal, overlaps, never, freeId, add, remove, ofPatch, sync, build, state, save, describe };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = TFRecipes;

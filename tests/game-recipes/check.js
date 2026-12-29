@@ -46,6 +46,14 @@ const few = { ...made, recipe: { ...made.recipe, deck: deck(39) } };
 assert.match(R.sync(t, [d2, few]).out[0].join(), /D,.*39 cards.*1 of its cards/); assert.strictEqual(id("me.d"), undefined);
 R.sync(t, []); assert.deepStrictEqual(t.list, []);
 assert.match(R.sync(t, more(30)).out[0][1], /29 recipes/); assert.strictEqual(t.list.length, 29);
+// the numbers of another browser: a deck gets the one it has there, one that only this browser has makes room
+{
+  const made = (...keys) => keys.map((key) => ({ recipe: { ...good, key }, lost: [] })), u = { list: [], gone: [] }; R.sync(u, made("a", "b", "c")); u.list[0].off = true;
+  assert.deepStrictEqual(R.numbers(u), { a: 0x163, b: 0x164, c: 0x165 });
+  R.adopt(u, { b: 0x163, a: 0x164, z: 0x166 }); R.sync(u, made("a", "b", "c"));
+  assert.deepStrictEqual(R.numbers(u), { z: 0x166, a: 0x164, b: 0x163, c: 0x165 });
+  assert.deepStrictEqual(u.list.filter((r) => r.off).map((r) => r.key), ["a"]);
+}
 // the names of the characters on the site
 const lists = require("fs").readFileSync(require("path").join(__dirname, "../../duel/release/browser-solo/game_lists.txt"), "utf8").trim().split("\n");
 assert(lists.length > 200 && lists.every((l) => /^(character \d+ \S.*|fusion \d{4}|rarity (rare|super-rare|ultra-rare) \d{4}( \d{4})*)$/.test(l)));

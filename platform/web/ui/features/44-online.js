@@ -7,13 +7,13 @@
 
   /* What both must have alike: the build of the game, and the cards it was started with. */
   async function hello() {
-    let cards = '', build = '';
+    let same = { cards: '', numbers: '' }, build = '';
     try { build = (await (await fetch('ui/manifest.json', { cache: 'no-cache' })).json()).build || ''; } catch (e) { /* a page of its own */ }
     try {
       const bytes = Module.FS && Module.FS.analyzePath('/cards.bin').exists ? Module.FS.readFile('/cards.bin') : null;
-      if (bytes) { cards = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (b) => b.toString(16).padStart(2, '0')).join('').slice(0, 24); }
-    } catch (e) { cards = '?'; }
-    return { v: 1, build, cards };
+      if (bytes) { same = await GC.sameAs(bytes); }
+    } catch (e) { same = { cards: '?', numbers: '' }; TF.log('online: your custom cards cannot be read: ' + (e.message || e), 'err'); }
+    return { v: 1, build, ...same };
   }
   function drain() {
     if (!link || (link.state !== 'open' && link.state !== 'lost')) { return; }
