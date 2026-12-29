@@ -22,6 +22,7 @@ Each of the two can find out the internet address of the other.
 
 On a console a frame is never long enough to miss a record of the other. A window can stand still, so `adhoc.c` keeps each message of a duel until `duel_net_recv` has looked at it.
 The game sends one message of a duel in five frames, and loses those of an effect that makes more than 32 at once. The port has its own queue (`netsync.c`): 1024 messages, one in each frame.
+The blocks that both sides exchange before a duel go piece by piece, and nobody waits until the other one has seen the last: the port shows each step for a frame (`of_transfer` in `adhoc.c`). Before that a duel on a slow line did not begin once in about 16 times.
 
 ## When something stops
 
