@@ -322,7 +322,8 @@ resolves its effect with the functions of that card.
 - A card gets a number the disc does not use and no rule mentions (`platform/pc/card_ids.h`). **The order of that table is part of the save
   format**; `python3 tools/free_card_ids.py` checks it when new code is decompiled.
 - The browser remembers the place of each card by its `id`, so a save finds the same card after patches come and go. Clearing the site's
-  data loses this list together with the saves. Another browser gives places in its own order: do not move a save with such decks.
+  data loses this list together with the saves. Another browser gives places in its own order, so *Download my saves* puts the list into the copy (`tagforce-numbers.json`: cards, characters,
+  events and decks) and *Restore saves* takes it over before the saves. A copy made before 29 December 2026 has no list; the page says so.
 
 **Rented cards.** The laboratory gives up to 50 at once instead of 3. The save has room for three; the others are in a byte of the inventory records that the game never uses
 (`src/BOOT/inv.c`), so an older version of the port still reads the first three. A duel knows of three, as before.

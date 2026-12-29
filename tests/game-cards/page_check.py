@@ -209,6 +209,15 @@ def main(argv):
                 result = json.loads(cdp.eval(SAVES))
                 page.expect("the saves go into a zip and come back the same", result["back"] == [["PSP/SAVEDATA/A/DATA.BIN", "1,2,3"], ["PSP/SAVEDATA/B/DATA.BIN", "4"]], str(result))
                 page.expect("a zip of something else restores nothing", result["other"] == 0, str(result))
+                other_art = patch(tmp, "terza.zip", {"drago": {"card.toml": cards_check.monster("me.drago", "Drago di Brace", 1700, "Testo"), "effect-a.lua": EFFECT},
+                                                        "golem": {"card.toml": cards_check.monster("me.golem", "Golem", 1200), "effect-a.lua": EFFECT.split("\n", 1)[1]}, "lampo": {"card.toml": spell}})
+                files = json.dumps([[p.name, base64.b64encode(Path(p).read_bytes()).decode()] for p in (Path(first), Path(second), Path(other_art))])
+                two = json.loads(cdp.eval(f"({TWO})({files})"))
+                page.expect("two browsers can give a card different numbers", [{k: v for k, v in x.items() if k in ("me.alba", "me.drago")} for x in two["before"]] == [{"me.alba": 0, "me.drago": 2}, {"me.drago": 0, "me.alba": 2}] and "number them differently" in two["words"], str(two))
+                page.expect("a restored copy of the saves brings the numbers", two["after"] == two["before"][0] and two["same"] and two["saved"] == "1,2" and two["now"] == "", str(two))
+                page.expect("an old copy without them says so", two["old"], str(two))
+                page.expect("other pictures are no other cards, other values are", two["art"] == [True, False, True], str(two))
+                page.expect("damaged numbers change nothing", two["bad"], str(two))
                 copied = cdp.eval("(async () => { TF.log('linea di prova'); window.__copied = null; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => { window.__copied = t; } }, configurable: true }); const b = document.getElementById('console-copy'); b.click(); await new Promise((r) => setTimeout(r, 100)); return JSON.stringify([window.__copied === document.getElementById('log').textContent, window.__copied.includes('linea di prova'), b.textContent]); })()")
                 page.expect("the console has a button that copies all of it", json.loads(copied) == [True, True, "Copied"], copied)
                 if args.shots:
@@ -236,7 +245,7 @@ SAVES = """(async () => {
   const at = (id) => TF.features.find((f) => f.id === id); let zip;
   TF.download = (name, blob) => { zip = new File([blob], name); };
   window.Module = { FS: make({ '/saves/ms0/PSP/SAVEDATA/A/DATA.BIN': new Uint8Array([1, 2, 3]), '/saves/ms0/PSP/SAVEDATA/B/DATA.BIN': new Uint8Array([4]) }) };
-  at('save-export').run();
+  await at('save-export').run();
   window.Module = { FS: make({}) };
   await at('save-import').onFiles([zip]);
   const back = Object.entries(Module.FS.files).map(([p, b]) => [p.slice(11), [...b].join()]);
@@ -244,6 +253,37 @@ SAVES = """(async () => {
   await at('save-import').onFiles([new File([TX.zipBuild([{ path: 'PSP/SAVEDATA/A/OK', data: new Uint8Array(1) }, { path: 'other.txt', data: new Uint8Array(1) }])], 'x.zip')]);
   return JSON.stringify({ back, other: Object.keys(Module.FS.files).length });
 })()"""
+
+# two browsers, one after the other, that got the same two patches in another order; the second one restores the saves of the first
+TWO = """async (packed) => {
+  const file = ([name, b]) => new File([Uint8Array.from(atob(b), (c) => c.charCodeAt(0))], name), [first, second, third] = packed.map(file), at = (id) => TF.features.find((f) => f.id === id), root = await navigator.storage.getDirectory();
+  const clean = () => root.removeEntry('tagforce-cards', { recursive: true }).catch(() => {}), bin = async () => new Uint8Array(await (await (await (await root.getDirectoryHandle('tagforce-cards')).getFileHandle('cards.bin')).getFile()).arrayBuffer());
+  const disk = (files) => { const dirs = new Set(['/saves/ms0']); return { files, readdir: (d) => ['.', '..', ...new Set(Object.keys(files).filter((p) => p.startsWith(d + '/')).map((p) => p.slice(d.length + 1).split('/')[0]))], stat: (p) => ({ mode: p in files ? 0 : 1 }), isDir: (m) => m === 1,
+    readFile: (p) => files[p], analyzePath: (p) => ({ exists: dirs.has(p) || p in files }), mkdir: (p) => dirs.add(p), writeFile: (p, b) => { files[p] = b; } }; };
+  const said = () => document.getElementById('log').textContent, was = [window.Module, TF.download]; let zip;
+  TF.download = (name, blob) => { zip = new File([blob], name); };
+  await clean(); await GC.install(second); await GC.install(first);
+  const one = (await GC.state()).slots, bytes = await bin(), mine = await GC.sameAs(bytes);
+  window.Module = { FS: disk({ '/saves/ms0/PSP/SAVEDATA/A/DATA0': new Uint8Array([1, 2]) }) };
+  await at('save-export').run();
+  await clean(); await GC.install(first); await GC.install(second);
+  const other = (await GC.state()).slots, theirs = await GC.sameAs(await bin());
+  const words = TFLink.differ({ v: 1, build: '', ...mine }, { v: 1, build: '', ...theirs });
+  window.Module = { FS: disk({}) };
+  await at('save-import').onFiles([zip]);
+  const after = (await GC.state()).slots, again = await bin(), now = TFLink.differ({ v: 1, build: '', ...mine }, { v: 1, build: '', ...await GC.sameAs(again) }), saved = String(Module.FS.files['/saves/ms0/PSP/SAVEDATA/A/DATA0']);
+  const had = said(); await at('save-import').onFiles([new File([TX.zipBuild([{ path: 'PSP/SAVEDATA/A/DATA0', data: new Uint8Array(1) }])], 'x.zip')]);
+  const old = said().slice(had.length).includes('mixed up');
+  const before = JSON.stringify((await GC.state()).slots); window.Module = { FS: disk({}) };
+  await at('save-import').onFiles([new File([TX.zipBuild([{ path: 'tagforce-numbers.json', data: new TextEncoder().encode('{"v":1,"cards":{"a.a":3,"a.b":3}}') }, { path: 'PSP/SAVEDATA/A/DATA0', data: new Uint8Array(1) }])], 'y.zip')]);
+  const bad = JSON.stringify((await GC.state()).slots) === before && !Object.keys(Module.FS.files).length;
+  await clean(); await GC.install(first); const a = await bin(), sa = await GC.sameAs(a);
+  await clean(); await GC.install(third); const b = await bin(), sb = await GC.sameAs(b);
+  await clean(); await GC.install(second); const sc = await GC.sameAs(await bin());
+  await clean();
+  [window.Module, TF.download] = was;
+  return JSON.stringify({ before: [one, other], words, after, same: String(again) === String(bytes), saved, now, old, bad, art: [String(a) !== String(b) && sa.cards === sb.cards && sa.numbers === sb.numbers, sa.cards === sc.cards, sa.cards.length === 24] });
+}"""
 
 # the pictures of the first card as the game holds them, side by side
 PICTURES = """(async () => {

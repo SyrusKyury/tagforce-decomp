@@ -833,14 +833,58 @@ const GC = (() => {
     }
     return left;
   }
+  /* ---- the numbers a save remembers: which place each card, character, event and deck has. Each browser gives them in its own order, so they go with a copy of the saves. */
+  async function copyNumbers() {
+    const s = await state(), r = typeof TFRecipes === 'undefined' ? { list: [] } : await TFRecipes.state();
+    return { v: 1, cards: s.slots || {}, characters: s.people || {}, events: s.events || {}, decks: TFRecipes.numbers(r) };
+  }
+  /* What a file says, or an error: ids with numbers that are allowed, none of them twice. */
+  function readNumbers(text) {
+    const m = JSON.parse(text), out = {};
+    if (!m || m.v !== 1) throw new Error('its numbers of the cards are of another version');
+    const good = { cards: (n) => n < SLOTS, characters: (n) => TFCharacters.NUMBERS.includes(n), events: (n) => n < TFEvents.MOST, decks: (n) => n >= TFRecipes.FIRST && n < TFRecipes.END };
+    for (const [k, fits] of Object.entries(good)) {
+      const list = Object.entries(m[k] || {});
+      if (list.some(([id, n]) => typeof id !== 'string' || id.length > 200 || id === '__proto__' || !Number.isInteger(n) || n < 0 || !fits(n)) || new Set(list.map(([, n]) => n)).size !== list.length) throw new Error('its numbers of the cards are damaged');
+      out[k] = Object.fromEntries(list);
+    }
+    return out;
+  }
+  /* Theirs count; what only this browser knows keeps its number when it is free, else rebuild gives another. */
+  function mergeNumbers(mine, theirs) {
+    const used = new Set(Object.values(theirs));
+    return { ...Object.fromEntries(Object.entries(mine || {}).filter(([id, n]) => !(id in theirs) && !used.has(n))), ...theirs };
+  }
+  async function useNumbers(text) {
+    const theirs = readNumbers(text), s = await state(), before = JSON.stringify([s.slots, s.people, s.events]);
+    s.slots = mergeNumbers(s.slots, theirs.cards); s.people = mergeNumbers(s.people, theirs.characters); s.events = mergeNumbers(s.events, theirs.events);
+    const r = await TFRecipes.state();
+    TFRecipes.adopt(r, theirs.decks);
+    await TFRecipes.save(r);
+    await rebuild(s);
+    return { changed: before !== JSON.stringify([s.slots, s.people, s.events]), missing: Object.keys(theirs.cards).length > 0 && !s.order.length };
+  }
+  const hash = async (data) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', data)), (b) => b.toString(16).padStart(2, '0')).join('').slice(0, 24);
+  /* What two players must have alike, said without the pictures: each computer draws those a little differently. Kept for the file it belongs to, because the game plays with that of its start. */
+  async function sumOf(list, bytes) {
+    const text = new TextEncoder(), cards = list.map((c) => [c.card.id, c]).sort(([a], [b]) => (a < b ? -1 : 1));
+    return { file: await hash(bytes), cards: cards.length ? await hash(text.encode(JSON.stringify(cards.map(([, c]) => [c.card, c.like || 0])))) : '', numbers: cards.length ? await hash(text.encode(JSON.stringify(cards.map(([id, c]) => [id, c.slot])))) : '' };
+  }
+  /* bytes: the cards.bin of the running game -> { cards, numbers } */
+  async function sameAs(bytes) {
+    const file = await hash(bytes), found = ((await state()).sums || []).find((x) => x.file === file);
+    return found ? { cards: found.cards, numbers: found.numbers } : { cards: file, numbers: '' };
+  }
+
   async function rebuild(s) {
     const packs = new Map(), decks = new Map(), people = new Map(), events = new Map(), all = await cards(s, packs, decks, people, events), ready = [...all].filter(([, c]) => !c.why), full = giveSlots(s.slots, ready.map(([id]) => id)), list = [];
     for (const [id, c] of ready) if (id in s.slots) list.push({ slot: s.slots[id], card: c.card, like: c.like, clips: c.clips, ...await draw(c.card, c.art, c.like) });
     ownNames = new Map(list.map((x) => [x.card.id, x.card.name]));
-    const bytes = build(list.sort((a, b) => a.slot - b.slot)), shop = shopPacks([...packs.values()], list);
+    const bytes = build(list.sort((a, b) => a.slot - b.slot)), sum = await sumOf(list, bytes), shop = shopPacks([...packs.values()], list);
     for (const p of shop.packs) if (p.picture) p.pictures = await packPictures(p.picture);
     s.packs = { in: shop.packs.map((p) => p.name), out: shop.out };
     s.drawn = DRAWN;
+    s.sums = [sum, ...(s.sums || []).filter((x) => x.file !== sum.file)].slice(0, 4);
     const numbers = s.people = s.people || {}, own = [...people.keys()].filter((id) => !people.get(id).character.changes), noRoom = typeof TFCharacters === 'undefined' ? [...people.keys()] : TFCharacters.giveNumbers(numbers, own);
     const changes = new Map([...people].filter(([id, x]) => x.character.changes && !noRoom.includes(id)).map(([, x]) => [x.character.like, { number: x.character.like, ...x }]));        // two changes to the same one: the last holds
     const met = [...own.filter((id) => !noRoom.includes(id)).map((id) => ({ number: numbers[id], ...people.get(id) })), ...[...changes.values()].slice(0, 38)];
@@ -917,7 +961,7 @@ const GC = (() => {
     try { head = new DataView(await (await read('cards.bin')).slice(0, 8).arrayBuffer()); } catch (e) { head = { byteLength: 0 }; }      // nothing installed
     if (!head.byteLength && !(typeof TFRecipes !== 'undefined' && (await TFRecipes.state()).list.length)) return;
     const there = async (name) => read(name).then(() => true, () => false);     // a page before the packs, or before the videos, did not write theirs
-    if ((head.byteLength === 8 && head.getUint32(4, true) !== VERSION) || (await state()).drawn !== DRAWN || !await there('packs.bin') || !await there('clips.bin') || !await there('characters.bin') || !await there('events.bin')
+    if ((head.byteLength === 8 && head.getUint32(4, true) !== VERSION) || (await state()).drawn !== DRAWN || !(await state()).sums || !await there('packs.bin') || !await there('clips.bin') || !await there('characters.bin') || !await there('events.bin')
       || (typeof TFRecipes !== 'undefined' && (await TFRecipes.state()).list.some((r) => !r.key || r.v !== TFRecipes.MADE))) await rebuild(await state());
   }
   /* "4007 Name" of every card of the disc. nameAt(id): where its UTF-16 text is in the game's memory, 0 = none */
@@ -931,6 +975,6 @@ const GC = (() => {
     }
     return out;
   }
-  return { SLOTS, shopPacks, buildPacks, packCanvases, packPictures, PACK_PICTURES, numbers, frameOf, draw, softEdges, refusal, effects, encode, newSets, scriptBlock, summoning, refresh, dxt1, rgb565, gim, cutUp, build, giveSlots, state, open, install, remove, setEnabled, buildClips, setClips };
+  return { copyNumbers, readNumbers, mergeNumbers, useNumbers, sameAs, SLOTS, shopPacks, buildPacks, packCanvases, packPictures, PACK_PICTURES, numbers, frameOf, draw, softEdges, refusal, effects, encode, newSets, scriptBlock, summoning, refresh, dxt1, rgb565, gim, cutUp, build, giveSlots, state, open, install, remove, setEnabled, buildClips, setClips };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = GC;
