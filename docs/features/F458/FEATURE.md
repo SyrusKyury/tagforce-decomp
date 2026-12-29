@@ -31,7 +31,7 @@ Claims about existing behavior are marked **[O]** observed in the source at the 
 | R09 | Editor | A video of any format that the browser can open is converted when it is chosen, with a progress line and *Cancel*. Longer than 5 seconds: the first 5 are taken, and the page says so. Preview and *Remove* for each |
 | R10 | Files | The videos are in the card's folder in the `.zip`. A patch without videos stays byte for byte the same |
 | R11 | Speed | When the duel is sped up the video goes at that speed, without sound |
-| R12 | Nothing else changes (later, on request: the game's own movies are shown for the player and every opponent, not only for the character they were made for) | Cards without videos and the game's own movies behave as at the tested revision. The byte match of every module is unchanged |
+| R12 | Nothing else changes | Cards without videos and the game's own movies behave as at the tested revision. The byte match of every module is unchanged |
 
 ## 3. Existing system and evidence
 
