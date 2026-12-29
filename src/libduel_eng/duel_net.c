@@ -4,6 +4,9 @@
 #include "duel.h"
 #include "libc.h"
 #include "duel_setup.h"
+#ifndef __MWERKS__
+#include "host_link.h"
+#endif
 
 typedef struct DuelNetMsg {            /* 0x100, record of one player; sent from +0x04 */
     int len;
@@ -159,6 +162,9 @@ int duel_net_recv(void *buf)
         memcpy(&duel_net_in[i], peer_get(i), 0x104);
     }
     k = duel_net_poll();
+#ifndef __MWERKS__
+    host_link_read();                  /* the link can bring the next one */
+#endif
     if (k < 0) {
         return 0;
     }

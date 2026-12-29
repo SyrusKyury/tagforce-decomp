@@ -10,6 +10,7 @@
 
 Sanity check: `check` must end with "0 failed"; `web` runs the probe under node and must print "layout checks: OK".
 """
+import hashlib
 import json
 import concurrent.futures as cf
 import os
@@ -88,8 +89,10 @@ def web():
     import build_demo                                     # the names of the game's cards, for the questions of effects
     (ui / "lib" / "03-game_card_names.js").write_text(build_demo.card_names(), encoding="utf-8")
     scripts = [f"ui/{d}/{p.name}" for d in ("lib", "features") for p in sorted((ui / d).glob("*.js"))]
-    (ui / "manifest.json").write_text(json.dumps({"scripts": scripts}, indent=1) + "\n")
     game = ROOT / os.environ.get("WASM_OUT", "build/wasmhost")
+    # which build it is: two players who duel over the internet need the same one (ui/features/44-online.js)
+    build = hashlib.sha256((game / "tagforce.wasm").read_bytes()).hexdigest()[:16] if (game / "tagforce.wasm").exists() else ""
+    (ui / "manifest.json").write_text(json.dumps({"scripts": scripts, "build": build}, indent=1) + "\n")
     for ext in ("js", "wasm", "data"):   # the game, when tools/wasm_link.py has built it
         if (game / f"tagforce.{ext}").exists():
             shutil.copy(game / f"tagforce.{ext}", out / f"tagforce.{ext}")

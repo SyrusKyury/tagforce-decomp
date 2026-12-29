@@ -33,11 +33,12 @@ def run(*args, **kw):
     return subprocess.run([str(a) for a in args], check=True, capture_output=True, text=True, **kw)
 
 
-def build(out, test="duel_test.c"):
+def build(out, test="duel_test.c", more=()):
     if not all(map(shutil.which, ("gcc", "ld", "nm"))) or "elf_i386" not in run("ld", "-V").stdout:
         return None
     game = [*sorted((ROOT / "src/libduel_eng").glob("*.c")), *(ROOT / "src/BOOT" / n for n in ("card_db.c", "card_groups.c", "inv.c"))]
     jobs = [(s, ["-std=gnu89", "-DNON_MATCHING", f"-I{ROOT / 'include'}"]) for s in game]
+    jobs += [(ROOT / s, ["-std=gnu99", f"-I{ROOT / 'tests/game-cards/shim'}", "-iquote", ROOT / "include"] if s.startswith("platform") else ["-std=gnu89", "-DNON_MATCHING", f"-I{ROOT / 'include'}"]) for s in more]
     jobs.append((HERE / "engine_end.c", ["-std=gnu99"]))        # after the engine's files: where their data ends, for the copies of host_think.h
     shim = f"-I{ROOT / 'tests/game-cards/shim'}"
     jobs.append((ROOT / "platform/pc/cards.c", ["-std=gnu99", shim, "-iquote", ROOT / "include"]))
