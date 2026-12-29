@@ -280,7 +280,7 @@ TWO = """async (packed) => {
   await clean(); await GC.install(first); const a = await bin(), sa = await GC.sameAs(a);
   await clean(); await GC.install(third); const b = await bin(), sb = await GC.sameAs(b);
   await clean(); await GC.install(second); const sc = await GC.sameAs(await bin());
-  await clean();
+  await clean(); await GC.install(first);               // the pictures below are of these cards
   [window.Module, TF.download] = was;
   return JSON.stringify({ before: [one, other], words, after, same: String(again) === String(bytes), saved, now, old, bad, art: [String(a) !== String(b) && sa.cards === sb.cards && sa.numbers === sb.numbers, sa.cards === sc.cards, sa.cards.length === 24] });
 }"""
