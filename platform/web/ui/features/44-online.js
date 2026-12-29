@@ -6,6 +6,7 @@
   const running = () => TF.runtimeUp && window.Module && Module._web_link_ready;
 
   /* What both must have alike: the build of the game, and the cards it was started with. */
+  const FORMAT = 2;                                        // goes up when what is compared changes: an older page cannot be told from other cards
   async function hello() {
     let same = { cards: '', numbers: '' }, build = '';
     try { build = (await (await fetch('ui/manifest.json', { cache: 'no-cache' })).json()).build || ''; } catch (e) { /* a page of its own */ }
@@ -13,7 +14,7 @@
       const bytes = Module.FS && Module.FS.analyzePath('/cards.bin').exists ? Module.FS.readFile('/cards.bin') : null;
       if (bytes) { same = await GC.sameAs(bytes); }
     } catch (e) { same = { cards: '?', numbers: '' }; TF.log('online: your custom cards cannot be read: ' + (e.message || e), 'err'); }
-    return { v: 1, build, ...same };
+    return { v: FORMAT, build, ...same };
   }
   function drain() {
     if (!link || (link.state !== 'open' && link.state !== 'lost')) { return; }

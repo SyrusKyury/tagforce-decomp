@@ -217,6 +217,7 @@ def main(argv):
                 page.expect("a restored copy of the saves brings the numbers", two["after"] == two["before"][0] and two["same"] and two["saved"] == "1,2" and two["now"] == "", str(two))
                 page.expect("an old copy without them says so", two["old"], str(two))
                 page.expect("other pictures are no other cards, other values are", two["art"] == [True, False, True], str(two))
+                page.expect("a game with cards that the page does not know is told to reload, an older page to update", two["strange"].startswith("they were changed") and [x.split(" an older")[0] for x in two["older"]] == ["The other player has", "You have"], str(two))
                 page.expect("damaged numbers change nothing", two["bad"], str(two))
                 copied = cdp.eval("(async () => { TF.log('linea di prova'); window.__copied = null; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => { window.__copied = t; } }, configurable: true }); const b = document.getElementById('console-copy'); b.click(); await new Promise((r) => setTimeout(r, 100)); return JSON.stringify([window.__copied === document.getElementById('log').textContent, window.__copied.includes('linea di prova'), b.textContent]); })()")
                 page.expect("the console has a button that copies all of it", json.loads(copied) == [True, True, "Copied"], copied)
@@ -280,9 +281,10 @@ TWO = """async (packed) => {
   await clean(); await GC.install(first); const a = await bin(), sa = await GC.sameAs(a);
   await clean(); await GC.install(third); const b = await bin(), sb = await GC.sameAs(b);
   await clean(); await GC.install(second); const sc = await GC.sameAs(await bin());
+  const strange = await GC.sameAs(new Uint8Array([1])).then(() => '', (e) => e.message), older = [TFLink.differ({ v: 2 }, { v: 1 }), TFLink.differ({ v: 1 }, { v: 2 })];
   await clean(); await GC.install(first);               // the pictures below are of these cards
   [window.Module, TF.download] = was;
-  return JSON.stringify({ before: [one, other], words, after, same: String(again) === String(bytes), saved, now, old, bad, art: [String(a) !== String(b) && sa.cards === sb.cards && sa.numbers === sb.numbers, sa.cards === sc.cards, sa.cards.length === 24] });
+  return JSON.stringify({ before: [one, other], words, after, same: String(again) === String(bytes), saved, now, old, bad, strange, older, art: [String(a) !== String(b) && sa.cards === sb.cards && sa.numbers === sb.numbers, sa.cards === sc.cards, sa.cards.length === 24] });
 }"""
 
 # the pictures of the first card as the game holds them, side by side
