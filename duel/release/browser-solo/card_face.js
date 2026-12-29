@@ -118,10 +118,17 @@ const TFFace = (() => {
     }
   }
 
+  /* "[Warrior/Fusion/Effect]"; nothing for a Spell or a Trap. */
+  function typeOf(c) {
+    const kind = frameOf(c), monster = c.head[0] === 1, race = TFCompile.tables.RACE[c.head[2]];
+    const word = (s) => String(s || "").replace(/(^|-)[a-z]/g, (x) => x.toUpperCase());
+    return monster ? `[${[word(race), { fusion: "Fusion", ritual: "Ritual", token: "Token" }[kind], { toon: "Toon", spirit: "Spirit", union: "Union" }[c.ability], kind === "effect" || (kind !== "normal" && c.head[5] & 1) ? "Effect" : ""].filter(Boolean).join("/")}]` : "";
+  }
+
   function draw(canvas, c, picture) {
     canvas.width = W * SCALE; canvas.height = H * SCALE;
     const g = canvas.getContext("2d"), kind = frameOf(c), [at, color] = FRAMES[kind], monster = c.head[0] === 1, names = TFCompile.tables;
-    const race = names.RACE[c.head[2]], attribute = monster ? names.ATTRIBUTE[c.head[3]] : kind, subtype = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][c.head[1]] || "normal";
+    const attribute = monster ? names.ATTRIBUTE[c.head[3]] : kind, subtype = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][c.head[1]] || "normal";
     g.scale(SCALE, SCALE);
     g.imageSmoothingQuality = "high";
     const fill = (style, ...r) => { g.fillStyle = style; g.fillRect(...r); };
@@ -151,8 +158,7 @@ const TFFace = (() => {
       if (subtype !== "normal") { symbol("subtype", subtype, 86.5, 22.5, 8); }
     }
     g.fillStyle = "#111";
-    const word = (s) => String(s || "").replace(/(^|-)[a-z]/g, (x) => x.toUpperCase());
-    const type = monster ? `[${[word(race), { fusion: "Fusion", ritual: "Ritual", token: "Token" }[kind], { toon: "Toon", spirit: "Spirit", union: "Union" }[c.ability], kind === "effect" || (kind !== "normal" && c.head[5] & 1) ? "Effect" : ""].filter(Boolean).join("/")}]` : "";
+    const type = typeOf(c);
     textBox(g, type, c.description || "", 11, 120.5, 86, monster ? 15.5 : 24);
     if (monster) {
       const stat = (v) => (v < 0 ? "?" : v);
@@ -163,5 +169,5 @@ const TFFace = (() => {
     }
   }
 
-  return { ready, draw, icon, frameOf };
+  return { typeOf, ready, draw, icon, frameOf };
 })();

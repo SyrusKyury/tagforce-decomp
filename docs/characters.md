@@ -58,6 +58,12 @@ say = ["Hungry?", "Hi {player}!"]   # what he says there, one of them by chance
 
 A deck is his with `character = "custom.kai"` (docs/recipes.md). On days that no deck of his has, he plays the one added last.
 
+## On the screen of the game
+
+The editor shows the phrase under the cursor in a window as large as that of the game, with his big figure and as many pages as the game makes of it (`game_view.js`; lines from `fmsg_paginate`, letters from
+`platform/pc/font.c`). The frame of the window is plainer than the real one. With your disc, a character of the game can stand in his place, to compare the size. He is only shown, never put into the `.zip`.
+The form of a card shows the panel of a duel in the same way, and how many lines of its text are seen at once.
+
 ## What he says
 
 Lists of phrases, up to 200 characters each; one of the list is said by chance, and `{player}` becomes the player's name. The game breaks lines and pages by itself.

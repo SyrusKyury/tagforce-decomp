@@ -380,6 +380,8 @@
   #w-rows li { display: grid; grid-template-columns: 100px 170px minmax(140px, 1fr) auto auto; gap: 10px; align-items: center; }
   #w-rows select { width: 100%; margin: 0; } #w-rows .check { margin: 0; white-space: nowrap; }
   .w-films { grid-column: 1 / -1; } #w-says { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 12px; }
+  .game-panel { display: flex; gap: 14px; align-items: flex-start; margin: 14px 0 0; } .game-panel canvas { width: 146px; height: 272px; flex: none; border-radius: 4px; } .game-panel p { margin: 0 0 8px; }
+  #w-screen { display: block; width: 100%; max-width: 480px; height: auto; border-radius: 4px; } .w-stage { display: grid; gap: 14px; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); align-items: start; } @media (max-width: 760px) { .w-stage { grid-template-columns: minmax(0, 1fr); } }
   .disc-line { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 13px; } .disc-line p { margin: 0; flex: 1 1 300px; }
   .w-build > * { min-width: 0; } .w-face #w-figure { height: 102px; } #w-large { display: grid; gap: 12px; } #w-large[hidden], #w-friend[hidden], #w-dialogues[hidden] { display: none; }
   .w-by { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; } .w-scroll { position: relative; overflow: auto; max-height: 480px; }
@@ -714,6 +716,13 @@
           <p id="w-ready-said" class="help" role="status"></p>
           <div id="w-says"></div>
         </div>
+        <div class="panel w-films" id="w-stage">
+          <header><div><h3>On the screen of the game</h3><p>The phrase you are writing, with his big figure. Click another phrase to see it.</p></div></header>
+          <div class="w-stage"><canvas id="w-screen" width="960" height="544" role="img" aria-label="The phrase on the screen of the game"></canvas>
+            <div><p id="w-screen-said" role="status"></p>
+              <div class="actions"><button id="w-screen-back" type="button" class="ghost">Previous page</button><button id="w-screen-next" type="button">Next page</button></div>
+              <label id="w-stand">Compare him with<select id="w-stand-in"></select></label><p id="w-stand-help" class="help"></p></div></div>
+        </div>
         <div class="panel w-films" id="w-dialogues">
           <header><div><h3>Table of dialogues</h3><p>A phrase in each row, and when he can say it. The game takes the rows that fit best: the place first, then the friendship, then the period. A phrase of the timetable comes before them, and those of the box above are for when no row fits.</p></div>
             <button id="w-line-add" type="button">Add a phrase</button></header>
@@ -753,7 +762,7 @@
     </div>
     <p id="message" role="status" class="muted">Loading the duel engine…</p>
     <div class="disc-line"><p id="disc-said" class="muted" role="status"></p>
-      <label class="pick">Add your disc<input id="disc" type="file" accept=".iso"></label><button id="disc-drop" type="button" class="ghost" hidden>Forget the disc</button></div>
+      <label class="pick">Add your disc<input id="disc" type="file" accept=".iso,.zip,.pspstudio"></label><button id="disc-drop" type="button" class="ghost" hidden>Forget the disc</button></div>
     <div id="none" class="empty" hidden><h2>No cards yet</h2><p class="muted">Create one, or drop a .zip of cards here.</p></div>
   </section>
 
@@ -817,6 +826,7 @@
 
 <script src="card_facts.js"></script>
 <script src="disc.js"></script>
+<script src="game_view.js"></script>
 <script src="web_art.js"></script>
 <script src="card_table.js"></script>
 <script src="pack_editor.js"></script>

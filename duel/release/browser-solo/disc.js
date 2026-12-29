@@ -1,15 +1,21 @@
 /* TFDisc: what the editor can read from the author's own disc of the game, if he gives it: texts, values and passwords of the cards as this game has them, and its
- * small pictures. Without it everything works as before, with card_facts.js and web_art.js. Nothing of the disc leaves the browser: the two files that are
+ * small pictures. Without it everything works as before, with card_facts.js and web_art.js. Nothing of the disc leaves the browser: the files that are
  * needed are kept in a database of this page, so the disc is asked for once.
  *
- *   TFDisc.take(file)      -> reads an .iso; { cards } how many; an Error that says why not
+ *   TFDisc.take(file)      -> reads an .iso, or a .zip of its files (a .pspstudio project is one); { cards, figures } how many; an Error that says why not
  *   TFDisc.facts()         -> a promise of { cards, byPassword } as TFFacts.load gives them, or null without a disc
  *   TFDisc.image(number)   -> a promise of the illustration, 78x78, or null
+ *   TFDisc.busts()         -> a promise of the characters whose big figure the disc has: [[number, name of the file], ...]
+ *   TFDisc.bust(name)      -> a promise of that figure for TFView.bust, or null
  *   TFDisc.drop()          -> forgets it
  *   TFDisc.read(cardinfo)  -> the rows for TFFacts.open, from the bytes of duelsys/cardinfo_eng.ehp        (formats: docs/formats.md, CARD-DATABASE.md) */
 "use strict";
 const TFDisc = (() => {
   const INFO = "duelsys/cardinfo_eng.ehp", ART = "card/cardh_e.cip", FIRST = 4000, SECTOR = 2048;
+  /* The big figures: number of the character -> field/bustup/bu_<name>.ehp.gz (cl_charas in src/libcharalist/cl_list.c). */
+  const BUSTS = { 2: "jdi", 3: "sho", 4: "hyt", 5: "ask", 6: "mab maa", 7: "mis", 8: "ryo", 9: "cro", 10: "dai", 11: "fba fbb", 12: "cmu", 13: "tny", 14: "zrg zmg", 15: "ad3", 16: "tiy tit", 17: "amu", 18: "kgy kgo kgw",
+    19: "tai", 20: "mtg", 21: "jun", 22: "moe", 23: "sal", 24: "rei rec", 25: "ani", 26: "oto", 27: "bmg", 28: "sas", 29: "kmz", 30: "sei", 31: "tob tom", 32: "cho", 33: "shg", 35: "kni", 36: "ayu", 37: "boy", 38: "sra", 39: "sam", 40: "daa" };
+  const BUST_NAMES = Object.values(BUSTS).join(" ").split(" ");
   const u32 = (d, o) => (d[o] | d[o + 1] << 8 | d[o + 2] << 16 | d[o + 3] << 24) >>> 0, u16 = (d, o) => d[o] | d[o + 1] << 8;
   const bytesOf = async (blob, at, size) => new Uint8Array(await blob.slice(at, at + size).arrayBuffer());
 
@@ -46,6 +52,36 @@ const TFDisc = (() => {
     }
     return iso.slice(at, at + size);
   }
+  /* The same files in a .zip, wherever its USRDIR is: path -> a function that unpacks it. */
+  async function listZip(file) {
+    const from = Math.max(0, file.size - 65557), tail = await bytesOf(file, from, 65557);
+    let end = tail.length - 22;
+    while (end >= 0 && u32(tail, end) !== 0x06054b50) { end--; }
+    if (end < 0) { throw new Error("This .zip is damaged."); }
+    const list = await bytesOf(file, u32(tail, end + 16), u32(tail, end + 12)), out = new Map();
+    for (let at = 0; at + 46 <= list.length && u32(list, at) === 0x02014b50;) {
+      const method = u16(list, at + 10), packed = u32(list, at + 20), size = u32(list, at + 24), length = u16(list, at + 28), local = u32(list, at + 42);
+      const name = new TextDecoder().decode(list.subarray(at + 46, at + 46 + length)), path = /(?:^|\/)USRDIR\/(.+)$/i.exec(name.replace(/\\/g, "/"));
+      if (path && size) {
+        out.set(path[1].toLowerCase(), async () => {
+          const head = await bytesOf(file, local, 30), start = local + 30 + u16(head, 26) + u16(head, 28), part = file.slice(start, start + packed);
+          if (method === 0) { return part; }
+          if (method !== 8) { throw new Error("This .zip is packed in a way that cannot be read here."); }
+          return new Response(part.stream().pipeThrough(new DecompressionStream("deflate-raw"))).blob();
+        });
+      }
+      at += 46 + length + u16(list, at + 30) + u16(list, at + 32);
+    }
+    return out;
+  }
+  /* path -> a promise of its bytes, for a disc or a .zip; an Error that says why not. */
+  async function source(file) {
+    const zip = u32(await bytesOf(file, 0, 4).then((d) => (d.length === 4 ? d : new Uint8Array(4))), 0) === 0x04034b50 ? await listZip(file) : null;
+    return async (path) => {
+      if (zip && !zip.has(path.toLowerCase())) { throw new Error("This .zip has no USRDIR/" + path + " of the game."); }
+      return new Uint8Array(await (zip ? await zip.get(path.toLowerCase())() : await find(file, path)).arrayBuffer());
+    };
+  }
   /* The files of an EHP archive: name -> bytes. */
   function unpack(d) {
     const out = {}, n = u32(d, 12);
@@ -77,19 +113,20 @@ const TFDisc = (() => {
   }
 
   let kept = null;                                                                   // a promise of { facts, art, slots } or null
-  const opened = ({ info, art }) => ({ facts: TFFacts.open(read(info)), art, slots: unpack(info)["CARD_IntID.bin"] });
+  const opened = ({ info, art, busts }) => ({ busts: busts || {}, facts: TFFacts.open(read(info)), art, slots: unpack(info)["CARD_IntID.bin"] });
   function there() {
     kept = kept || store("readonly", (s) => s.get("disc")).then((d) => (d ? opened(d) : null)).catch(() => null);
     return kept;
   }
   async function take(file) {
-    const found = await find(file, INFO), art = await find(file, ART).catch(() => null);
-    const disc = { info: new Uint8Array(await found.arrayBuffer()), art: art && new Uint8Array(await art.arrayBuffer()) }, now = opened(disc);
+    const get = await source(file), info = await get(INFO), art = await get(ART).catch(() => null), busts = {};
+    for (const name of BUST_NAMES) { const d = await get(`field/bustup/bu_${name}.ehp.gz`).catch(() => null); if (d) { busts[name] = d; } }
+    const disc = { info, art, busts }, now = opened(disc);
     kept = Promise.resolve(now);
     pictures.clear();
     let stored = true;
     try { await store("readwrite", (s) => s.put(disc, "disc")); } catch (e) { stored = false; }
-    return { cards: now.facts.cards.size, stored };
+    return { cards: now.facts.cards.size, figures: Object.keys(busts).length, stored };
   }
   async function drop() { kept = Promise.resolve(null); pictures.clear(); try { await store("readwrite", (s) => s.delete("disc")); } catch (e) { /* nothing was kept */ } }
   const facts = async () => { const d = await there(); return d && d.facts; };
@@ -121,6 +158,12 @@ const TFDisc = (() => {
     if (!pictures.has(number)) { const p = illustration(d.art, u16(d.slots, k)); pictures.set(number, p ? createImageBitmap(new ImageData(p, 78, 78)) : Promise.resolve(null)); }
     return pictures.get(number);
   }
-  return { take, facts, image, drop, read, illustration, find };
+  const busts = async () => { const d = await there(); return d ? Object.entries(BUSTS).flatMap(([n, names]) => names.split(" ").filter((x) => d.busts[x]).map((x) => [Number(n), x])) : []; };
+  async function bust(name) {
+    const d = await there();
+    if (!d || !d.busts[name]) { return null; }
+    return unpack(new Uint8Array(await new Response(new Blob([d.busts[name]]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()));
+  }
+  return { take, facts, busts, bust, image, drop, read, illustration, find };
 })();
 if (typeof module !== "undefined" && module.exports) { module.exports = TFDisc; }
