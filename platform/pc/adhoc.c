@@ -66,14 +66,14 @@ static void mac_of(int who, unsigned char *mac)
 
 /* A message of the duel, as netsync.c sends it in queued mode: 4 bytes of time, then DuelNetMsg from its kind on, never a whole record. */
 static int of_duel(const unsigned char *data, int size) { return size >= 16 && size < 0x100 && data[4] == 6; }
-/* A piece of the blocks both sides exchange before a duel (netsync_transfer): 7, a step, the number of the piece. The other side goes on, after the last piece even to something else, when it has
-   seen ours, and does not wait until we have seen its own: each step has to stay for a frame. */
-static int of_transfer(const unsigned char *data, int size) { return size == 0x100 && data[0] == 7; }
+/* A step of the screens before and after a duel, a whole record: its screen, the step there, a flag or the number of a piece (netsync_transfer). The other side goes on to the next one
+   when it has seen ours, and does not wait until we have seen its own: each step has to stay for a frame, however long one of our frames was. */
+static int of_step(const unsigned char *data, int size) { (void)data; return size == 0x100; }
 /* The record `b` says what `a` said, with a newer clock, or neither is a message of the duel: then only the last counts. */
 static int replaces(const unsigned char *a, int a_size, const unsigned char *b, int b_size)
 {
-    if (of_transfer(a, a_size) || of_transfer(b, b_size))
-        return of_transfer(a, a_size) && of_transfer(b, b_size) && memcmp(a, b, 3) == 0;
+    if (of_step(a, a_size) || of_step(b, b_size))
+        return of_step(a, a_size) && of_step(b, b_size) && memcmp(a, b, 3) == 0;
     return of_duel(a, a_size) ? of_duel(b, b_size) && memcmp(a + 4, b + 4, 8) == 0 : !of_duel(b, b_size);
 }
 static int same_record(const Packet *last, const void *data, int size)
@@ -480,7 +480,7 @@ int sceNetAdhocPdpSend(int id, unsigned char *mac, unsigned short port, void *da
 
 int sceNetAdhocPdpRecv(int id, unsigned char *mac, unsigned short *port, void *data, int *size, unsigned int timeout, int nonblock)
 {
-    static int step;                   /* a piece of a transfer has been given in this frame: the game asks until there is nothing more */
+    static int step;                   /* a step has been given in this frame: the game asks until there is nothing more */
     Packet *p;
 
     host_adhoc_step();
@@ -500,7 +500,7 @@ int sceNetAdhocPdpRecv(int id, unsigned char *mac, unsigned short *port, void *d
         memcpy(record_key, p->data + 4, 8);
     } else {
         record_held = 0;
-        step = of_transfer(p->data, p->size);
+        step = of_step(p->data, p->size);
     }
     mac_of(3 - me, mac);
     *port = 0x315;
