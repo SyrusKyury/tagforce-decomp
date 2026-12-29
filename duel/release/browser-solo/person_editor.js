@@ -237,7 +237,7 @@ const TFPersonEditor = (() => {
       return true;
     } catch (e) { return false; }
   }
-  const drawFace = () => drawPicture(face, "w-face", "w-no-face"), drawFigure = () => drawPicture(figure, "w-figure", "w-no-figure");
+  const drawFace = () => drawPicture(face, "w-face", "w-no-face"), drawFigure = () => { drawStage(); return drawPicture(figure, "w-figure", "w-no-figure"); };
   async function takePicture(file, old, set, show) {
     const bytes = new Uint8Array(await file.arrayBuffer());
     let made;
@@ -250,6 +250,40 @@ const TFPersonEditor = (() => {
   // ---- the videos of his scenes (clip_editor.js)
   const SCENES = [["start", "The duel begins"], ["draw", "His turn: he draws"], ["summon", "He Summons a monster"], ["activate", "He plays a Spell, a Trap or an effect"], ["attack", "He attacks"], ["damage", "He takes damage"], ["win", "He wins"], ["lose", "He loses"], ["other", "Every other scene"]];
   let videos = null;
+
+  // ---- a phrase on the screen of the game (game_view.js)
+  const stage = { text: "", page: 0, own: null, ownOf: null, ask: 0 };
+  /* The phrase under the cursor: a line of a list, or a row of the table. null: this field is no phrase. */
+  function phraseOf(e) {
+    if (e.matches("#w-lines .w-phrase input")) { return e.value; }
+    if (!e.matches("#w-says textarea, #w-taste textarea, #w-rows textarea")) { return null; }
+    const at = e.selectionStart || 0;
+    return e.value.slice(e.value.lastIndexOf("\n", at - 1) + 1).split("\n")[0];
+  }
+  async function drawStage() {
+    const ask = ++stage.ask, stand = $("w-stand-in").value, own = page() < 3 ? figure : null;
+    if (stage.ownOf !== own) { stage.ownOf = own; stage.own = own ? await createImageBitmap(new Blob([own.bytes], { type: own.type })).catch(() => null) : null; }
+    const files = stand ? await TFDisc.bust(stand).catch(() => null) : null;
+    if (ask !== stage.ask) { return; }
+    const text = stage.text || "What he says is shown here.", pages = TFView.talk($("w-screen"), { name: $("w-name").value.trim(), text, page: stage.page, figure: files ? null : stage.own, bust: files && TFView.bust(files) });
+    stage.page = Math.min(stage.page, pages - 1);
+    $("w-screen-back").disabled = stage.page === 0;
+    $("w-screen-next").disabled = stage.page >= pages - 1;
+    $("w-screen-said").textContent = (pages > 1 ? `Page ${stage.page + 1} of ${pages}: the player presses a button to read on.` : "The phrase is on one page.") + (page() === 3 ? " On page 3 of the list he has no big figure: only the window is seen." : own || files ? "" : " He has no big figure yet.");
+  }
+  function watch(e) {
+    const text = e.target.matches ? phraseOf(e.target) : null;
+    if (text === null) { if (e.type === "input" && e.target.id === "w-name") { drawStage(); } return; }
+    if (text !== stage.text) { stage.text = text; stage.page = 0; drawStage(); }
+  }
+  async function fillStage() {
+    const known = new Map((typeof TF_GAME_LISTS === "undefined" ? "" : TF_GAME_LISTS).split(/\r?\n/).map((l) => /^character (\d+) (.+)$/.exec(l)).filter(Boolean).map((m) => [Number(m[1]), m[2].trim()]));
+    const all = await TFDisc.busts(), many = (n) => all.filter(([k]) => k === n).length > 1;
+    $("w-stand-in").replaceChildren(make("option", { value: "", textContent: "Nobody" }), ...all.map(([n, file], i) => make("option", { value: file, textContent: (known.get(n) || "Character " + n) + (many(n) ? ` (${all.slice(0, i + 1).filter(([k]) => k === n).length})` : "") })));
+    $("w-stand-in").disabled = !all.length;
+    $("w-stand-help").textContent = all.length ? "A character of the game stands in his place, to see how big a figure should be. It is not put into your .zip." : "With your disc (first page, Add your disc) the characters of the game can be seen here.";
+    drawStage();
+  }
 
   function changed() { dirty = true; delete $("w-cancel").dataset.sure; delete $("w-delete").dataset.sure; $("w-error").textContent = ""; }
   function draft() {
@@ -289,8 +323,12 @@ const TFPersonEditor = (() => {
     ["w-name", "w-rank", "w-like", "w-open", "w-part-1", "w-part-2", "w-part-3"].forEach((id) => { $(id).oninput = $(id).onchange = changed; });
     $("w-file").onchange = async (e) => { const [f] = e.target.files; e.target.value = ""; if (f) { await takePicture(f, face, (x) => { face = x; }, drawFace); } };
     $("w-large-file").onchange = async (e) => { const [f] = e.target.files; e.target.value = ""; if (f) { await takePicture(f, figure, (x) => { figure = x; }, drawFigure); } };
+    ["focusin", "input", "keyup", "click"].forEach((k) => $("w-form").addEventListener(k, watch));
+    $("w-screen-back").onclick = () => { stage.page--; drawStage(); };
+    $("w-screen-next").onclick = () => { stage.page++; drawStage(); };
+    $("w-stand-in").onchange = drawStage;
     $("w-no-figure").onclick = () => { figure = null; changed(); drawFigure(); };
-    $("w-page").onchange = () => { changed(); drawPage(); };
+    $("w-page").onchange = () => { changed(); drawPage(); drawStage(); };
     $("w-profile").oninput = changed;
     $("w-by-level").replaceChildren(make("option", { value: "", textContent: "Every friendship" }), ...Array.from({ length: 9 }, (_, i) => make("option", { value: i + 1, textContent: "Friendship " + (i + 1) })));
     $("w-by-period").replaceChildren(...PERIODS.map(([value, name]) => make("option", { value, textContent: value ? name : "Every period" })));
@@ -353,6 +391,7 @@ const TFPersonEditor = (() => {
     figure = start.figure || null;
     videos.open(start.scenes || {});
     videos.show(SCENES);
+    Object.assign(stage, { text: says.talk[0] || says.first[0] || "", page: 0 });
     $("w-name").value = p.name || "";
     $("w-rank").value = p.rank || "red";
     $("w-like").querySelectorAll("option").forEach((o) => { o.hidden = o.disabled = BUSY.includes(Number(o.value)) && Number(o.value) !== p.like; });
@@ -372,6 +411,7 @@ const TFPersonEditor = (() => {
     draw();
     drawFace();
     drawFigure();
+    fillStage();
     dirty = false;
     scrollTo(0, 0);
     $("w-name").focus();

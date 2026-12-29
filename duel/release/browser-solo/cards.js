@@ -368,7 +368,10 @@
       check: checkDraft,
       cards: () => monsters(id), all: () => ofMine(id), tokens: () => tokens(id),
       archetypes, asked, passwords,
-      preview: (draft, why) => tile(cardLike(draft.card, draft.files), draft.art, why === null ? { state: "deck" } : { state: "problem", why }),
+      preview: (draft, why) => {
+        const c = cardLike(draft.card, draft.files);
+        return make("div", {}, tile(c, draft.art, why === null ? { state: "deck" } : { state: "problem", why }), gamePanel(c, draft.art));
+      },
       save: async (draft) => {
         if (!draft.card.name) { throw new Error("Give the card a name first."); }
         const [target, all] = place(draft), opened = TFPatch.open(all);
@@ -484,6 +487,16 @@
       make("p", { className: "sr", textContent: words }),
       ...(state.state === "problem" ? [make("p", { className: "badge bad", textContent: "Cannot be played" }), make("p", { className: "problem muted", textContent: state.why })]
         : [make("p", { className: "badge good", textContent: "Ready" }), ...(c.token ? [make("p", { className: "problem muted", textContent: "A Token: an effect puts it on the field" })] : [])]));
+  }
+
+  /* The card beside the field, as a duel and the deck editor of the game show it. */
+  function gamePanel(c, art) {
+    const canvas = make("canvas", {}), said = make("p", { className: "help" }), full = TFView.panel(canvas, c, null);
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", c.name + ", in the panel of the game");
+    said.textContent = full.lines > full.room ? `The text has ${full.lines} lines, with the name. The game shows ${full.room} at once: the player scrolls for the others.` : "The whole text is seen without scrolling.";
+    if (art) { createImageBitmap(new Blob([art.bytes], { type: art.type })).then((image) => TFView.panel(canvas, c, image)).catch(() => {}); }
+    return make("div", { className: "game-panel" }, canvas, make("div", {}, make("p", {}, make("b", { textContent: "In the game" })), said));
   }
 
   /* The cards of the patches that are on, as they are after merging: [card, artwork, patch]. */
@@ -678,8 +691,8 @@
   $("new").onclick = () => edit(null, null);
 
   // ---- the author's own disc, if he wants to give it (disc.js)
-  const WITHOUT = "Optional: with the .iso of your game the builders have its own texts, values and pictures, also offline. It stays in this browser.";
-  const aboutDisc = async (words) => { const d = await TFDisc.facts(); $("disc-drop").hidden = !d; $("disc-said").textContent = words || (d ? `Your disc is used: ${d.cards.size} cards with the texts and values of the game.` : WITHOUT); };
+  const WITHOUT = "Optional: with the .iso of your game, or a .zip of its files, the builders have its own texts, values, pictures and figures of the characters, also offline. It stays in this browser.";
+  const aboutDisc = async (words) => { const d = await TFDisc.facts(); $("disc-drop").hidden = !d; $("disc-said").textContent = words && d && !(await TFDisc.busts()).length ? words + " It has no figures of the characters." : words || (d ? `Your disc is used: ${d.cards.size} cards with the texts and values of the game.` : WITHOUT); };
   $("disc").onchange = async (e) => {
     const [file] = e.target.files;
     e.target.value = "";

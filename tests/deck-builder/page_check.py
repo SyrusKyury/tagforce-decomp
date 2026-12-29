@@ -3,6 +3,8 @@
 
 usage: page_check.py [--native] [--shots DIR]      as duel/release/browser-solo/cards_check.py, which runs these checks too"""
 import base64
+import gzip
+import io
 import json
 import struct
 import sys
@@ -293,8 +295,20 @@ def builder(page, tmp):
     cdp.call("Emulation.clearDeviceMetricsOverride")
 
 
+def archive(files):
+    """An EHP archive."""
+    head, body, at = b"", b"", 16 + 8 * len(files)
+    for name in files: at += len(name) + 1 + 4
+    where = 16 + 8 * len(files)
+    for name, data in files.items():
+        head += struct.pack("<II", where, at + len(body))
+        where += len(name) + 5
+        body += data + bytes(-len(data) % 16)
+    return b"EHP\x03" + struct.pack("<III", 0, 0, len(files)) + head + b"".join(n.encode() + b"\0" + struct.pack("<I", len(d)) for n, d in files.items()) + body
+
+
 def small_disc():
-    """An .iso with an invented card database (the numbers and names of game_cards.json) and one picture: what disc.js reads."""
+    """The files of a disc with an invented card database (the numbers and names of game_cards.json) and one picture: what disc.js reads."""
     names = {int(k): v for k, v in json.loads((made_up.SITE / "game_cards.json").read_text(encoding="utf-8")).items()}
     prop, ids, passwords, index, name_text, text = [bytes(8)], [0] * 2958, [0], [(0, 0)], bytearray(2), bytearray(2)
     for i, n in enumerate(sorted(names), 1):
@@ -306,30 +320,56 @@ def small_disc():
         text += (f"From the disc, {n}.\0").encode("utf-16-le")
     files = {"CARD_Prop.bin": b"".join(prop), "CARD_IntID.bin": struct.pack("<2958H", *ids), "CARD_Pass.bin": struct.pack(f"<{len(passwords)}I", *passwords),
              "CARD_Indx_E.bin": b"".join(struct.pack("<II", *x) for x in index), "CARD_Name_E.bin": bytes(name_text), "CARD_Desc_E.bin": bytes(text)}
-    head, body, at = b"", b"", 16 + 8 * len(files)
-    for name in files: at += len(name) + 1 + 4
-    where = 16 + 8 * len(files)
-    for name, data in files.items():
-        head += struct.pack("<II", where, at + len(body))
-        where += len(name) + 5
-        body += data + bytes(-len(data) % 16)
-    info = b"EHP\x03" + struct.pack("<III", 0, 0, len(files)) + head + b"".join(n.encode() + b"\0" + struct.pack("<I", len(d)) for n, d in files.items()) + body
+    info = archive(files)
     slots = len(names) + 1
     red = struct.pack("<IHH", 0, 0xF800, 0) * 512
     art = b"CIP\x1a" + struct.pack("<IIIIIIII", 0, 0, 0, 0, 4007, 6957, 0x30, 2)
     art += bytes(0x800 - len(art)) + (bytes(0x80) + red[:4096 - 0x80]) * slots + red
+    return {"duelsys/cardinfo_eng.ehp": info, "card/cardh_e.cip": art, "field/bustup/bu_jdi.ehp.gz": gzip.compress(small_figure())}
+
+
+def small_figure():
+    """A big figure as the game keeps them: one green square of 64 x 64 at 100, 50 of the screen, that comes in the third frame."""
+    head = 16 + 48
+    movie = struct.pack("<8i", 30, 0, 2, 0, 0, 9600, 0, 5440)
+    commands = struct.pack("<iHHHH", -1, 0, 0xFFFF, 0, 2) + struct.pack("<iHHHH", 0, 0, 1, 0, 20)
+    # a shape: its place and scale, one mesh of four vertices, a track without keys; 1280 twips are 64 pixels
+    mesh = struct.pack("<6I", 0xFFFFFF, 0xFF, 0x12000102, 0xFFFF0000, 0, 4 << 16 | 4)
+    corners = b"".join(struct.pack("<hhhhh", u, v, u, v, 0) for u, v in ((0, 2047), (2047, 2047), (0, 0), (2047, 0)))
+    track = struct.pack("<9f4H", 1, 0, 0, 1, 1500, 1000, 1, 1, 1, 0, 0, 0, 0)
+    shape = struct.pack("<i3f5i", 0, 500, 0, 1280 / 2047, 48, len(mesh), 48 + len(mesh), len(corners), 48 + len(mesh) + len(corners)) + bytes(12)
+    shape += mesh + corners + struct.pack("<i", 4) + track
+    at = [head, head + len(movie), head + len(movie) + len(commands)]
+    chars = at[2] + -at[2] % 16
+    textures = chars + len(shape)
+    ehf = b"EHF\x1a" + bytes(12) + struct.pack("<11i", at[0], 0, 0, 0, at[1], len(commands), chars, 0, textures, 16, 0) + bytes(4)
+    ehf += movie + commands + bytes(chars - at[2]) + shape + b"body0001" + bytes(8)
+    pixels = struct.pack("<I", 0xFF00FF00) * 64 * 64
+    image = struct.pack("<HHIII", 4, 0, 16 + 64 + len(pixels), 0, 16) + struct.pack("<HHHHHHHHHHIIII", 48, 0, 3, 0, 64, 64, 32, 16, 8, 2, 0, 0, 64, 0) + bytes(64 - 36) + pixels
+    gim = b"MIG.00.1PSP\0" + bytes(4) + struct.pack("<HHIII", 2, 0, 16 + len(image), 16, 16) + struct.pack("<HHIII", 3, 0, 16 + len(image), 16, 16) + image
+    return archive({"body.ehf": ehf, "body0001.gim": gim})
+
+
+def small_iso(files):
+    """An ISO 9660 image with these files under PSP_GAME/USRDIR."""
     sector = 2048
     record = lambda name, lba, size, folder: (lambda n: struct.pack("<BBIIII7sBBBHHB", 33 + len(n) + (1 - len(n) % 2), 0, lba, 0, size, 0, bytes(7), 2 if folder else 0, 0, 0, 1, 0, len(n)) + n + bytes(1 - len(n) % 2))(name.encode())  # noqa: E731
     pad = lambda b: b + bytes(-len(b) % sector)  # noqa: E731
-    first = 23
-    art_at = first + len(pad(info)) // sector
-    out = bytearray(16 * sector)
-    volume = bytearray(sector); volume[:6] = b"\x01CD001"; volume[156:156 + 34] = record("\0", 18, sector, True)
-    out += volume + bytes(sector)
-    for folder in ([("PSP_GAME", 19, sector, True)], [("USRDIR", 20, sector, True)], [("card", 21, sector, True), ("duelsys", 22, sector, True)],
-                   [("cardh_e.cip;1", art_at, len(art), False)], [("cardinfo_eng.ehp;1", first, len(info), False)]):
-        out += pad(b"".join(record(*x) for x in folder))
-    return bytes(out) + pad(info) + pad(art)
+    files = {"PSP_GAME/USRDIR/" + k: v for k, v in files.items()}
+    folders = [""] + sorted({"/".join(k.split("/")[:i]) for k in files for i in range(1, k.count("/") + 1)}, key=lambda f: (f.count("/"), f))
+    place = {f: 18 + i for i, f in enumerate(folders)}
+    at, body = 18 + len(folders), b""
+    for name, data in files.items():
+        place[name] = at + len(body) // sector
+        body += pad(data)
+    volume = bytearray(sector)
+    volume[:6] = b"\x01CD001"
+    volume[156:156 + 34] = record("\0", 18, sector, True)
+    out = bytes(16 * sector) + bytes(volume) + bytes(sector)
+    for f in folders:
+        inside = [x for x in place if x and "/".join(x.split("/")[:-1]) == f]
+        out += pad(b"".join(record(x.split("/")[-1] + ("" if x in folders else ";1"), place[x], sector if x in folders else len(files[x]), x in folders) for x in inside))
+    return out + body
 
 
 def disc(page, tmp):
@@ -343,17 +383,36 @@ def disc(page, tmp):
         node = cdp.call("DOM.querySelector", nodeId=cdp.call("DOM.getDocument")["root"]["nodeId"], selector="#disc")["nodeId"]
         cdp.call("DOM.setFileInputFiles", files=[str(path)], nodeId=node)
 
+    def figure():
+        return ev("(async () => { const g = TFView.bust(await TFDisc.bust('jdi')).getContext('2d'); return [[110, 60], [90, 60]].map((p) => String(g.getImageData(...p, 1, 1).data)).join('|'); })()")
+
     page.load()
     wait("document.getElementById('disc-said').textContent.startsWith('Optional')")
     give("other.iso", bytes(60000))
     wait("document.getElementById('disc-said').textContent.includes('not an .iso')")
     page.expect("another file is refused, with the reason", ev("document.getElementById('disc-drop').hidden"), page.text("#disc-said"))
-    give("game.iso", small_disc())
+    give("game.iso", small_iso(small_disc()))
     wait("document.getElementById('disc-said').textContent.startsWith('Your disc is used')")
     page.load()
     wait("document.getElementById('disc-said').textContent.startsWith('Your disc is used')")
     got = ev("(async () => { const f = await TFDisc.facts(), c = f.cards.get(4007), i = await TFDisc.image(4007), k = document.createElement('canvas').getContext('2d'); k.drawImage(i, 0, 0); return [f.cards.size > 2000, c.description, c.atk, c.def, String(c.head), f.byPassword.get(c.password), i.width, String(k.getImageData(40, 40, 1, 1).data)].join('|'); })()")
     page.expect("it is there after the page is loaded again, with texts, values and pictures", got == "true|From the disc, 4007.|1230|450|1,0,11,1,4,1,0,0|4007|78|255,0,0,255", got)
+    page.expect("a figure of the game is put together from its pieces", figure() == "0,255,0,255|0,0,0,0", figure())
+    ev("document.getElementById('disc-drop').click()")
+    wait("document.getElementById('disc-said').textContent.startsWith('Optional')")
+    packed = io.BytesIO()
+    with zipfile.ZipFile(packed, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in small_disc().items():
+            z.writestr("workspace/USRDIR/" + name, data)
+    give("project.pspstudio", packed.getvalue())
+    wait("document.getElementById('disc-said').textContent.startsWith('Your disc is used')")
+    page.expect("a .zip of the same files does as well", ev("TFDisc.facts().then((f) => f.cards.size > 2000)") and figure() == "0,255,0,255|0,0,0,0", page.text("#disc-said"))
+    ev("document.getElementById('new-person').click()")
+    wait("document.querySelectorAll('#w-stand-in option').length === 2")
+    ev("""(() => { const s = document.getElementById('w-stand-in'); s.value = 'jdi'; s.onchange(); })()""")
+    wait("String(document.getElementById('w-screen').getContext('2d').getImageData(300, 200, 1, 1).data) === '0,255,0,255'")
+    page.expect("and he stands in for the character that is made", page.text("#w-stand-in option:checked") == "Jaden Yuki", page.text("#w-stand-in"))
+    ev("document.getElementById('w-cancel').click()")
     ev("document.getElementById('disc-drop').click()")
     wait("document.getElementById('disc-said').textContent.startsWith('Optional')")
     page.expect("and forgotten", ev("TFDisc.facts().then((f) => f === null)"), "")
@@ -396,6 +455,12 @@ def person(page, tmp):
     click("#w-form button[type=submit]")
     page.expect("a phrase that is too long is named", "201 characters" in page.text("#w-error"), page.text("#w-error"))
     fill("#w-says label:nth-child(6) textarea", "Let's duel")
+    fill("#w-says label:nth-child(2) textarea", "Short one\n" + "WHAT A MARVELLOUS MORNING " * 7)
+    wait("document.getElementById('w-screen-said').textContent.startsWith('Page 1 of 2')")
+    click("#w-screen-next")
+    wait("document.getElementById('w-screen-said').textContent.startsWith('Page 2 of 2')")
+    page.expect("a long phrase has two pages in the game's window", ev("document.getElementById('w-screen-next').disabled"), page.text("#w-screen-said"))
+    fill("#w-says label:nth-child(2) textarea", "")
     click("#w-ready")
     page.expect("ready phrases go only where nothing is written", ev("[...document.querySelectorAll('#w-says textarea')].every(t => t.value.trim())") and ev("document.querySelector('#w-says label:nth-child(6) textarea').value") == "Let's duel"
                 and ev("document.querySelector('#w-rows li:nth-child(1) textarea').value").startswith("Hello")
