@@ -56,7 +56,7 @@ const TFCardTable = (() => {
     if (printed) { return shrunk(printed, 432); }
     if (!c.info) { return null; }
     const canvas = make("canvas");
-    TFFace.draw(canvas, c.info, c.own === null ? null : await bitmap(c));
+    TFFace.draw(canvas, c.info, c.own === null ? await TFDisc.image(c.number) : await bitmap(c));
     return canvas;
   }
   /* large: for the table; the search has small ones. */
@@ -278,7 +278,7 @@ const TFCardTable = (() => {
       const mineNow = turn, reading = "Reading the texts of the cards…";
       at("no-facts").hidden = true;
       if (!facts) { tell(reading); }
-      const had = facts, got = await TFFacts.load([...GAME.keys()], again);
+      const had = facts, got = (await TFDisc.facts()) || await TFFacts.load([...GAME.keys()], again);
       if (turn !== mineNow || hooks.section.hidden) { return; }
       if (got && got !== had) {
         facts = got;

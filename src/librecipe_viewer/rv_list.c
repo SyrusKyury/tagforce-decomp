@@ -623,12 +623,22 @@ void rv_build_list(RecipeData *d, RvRecipe *r)
     r->have = have;
 }
 
+#ifndef __MWERKS__
+#include "host_cards.h"
+#define RV_USED(e) (host_card_slot((e)->id) >= 0 ? 0x994 + host_card_slot((e)->id) : (e)->file)
+#else
+#define RV_USED(e) e->file
+#endif
 /* fills the grid with the sorted cards of recipe d; a card counts as owned while copies are
    left, or (marked) while partners hold it */
 void rv_fill_grid(RvCards *c, RecipeData *src)
 {
     RecipeData d;
+#ifndef __MWERKS__
+    unsigned char used[0x994 + HOST_CARDS_MAX];    /* those of the player are not in the table of files: each has a place after it */
+#else
     unsigned char used[0x994];
+#endif
     unsigned int i;
 
     memcpy(&d, src, sizeof(d));
@@ -646,14 +656,14 @@ void rv_fill_grid(RvCards *c, RecipeData *src)
 
         e->id = id;
         e->file = rv_file_index(id, rvres_get(0x8031));
-        u = used[e->file];
+        u = used[RV_USED(e)];
         if (have - u > 0) {
             e->owned = 1;
-            used[e->file]++;
+            used[RV_USED(e)]++;
         } else if (have - u + rv_partner_count(id) > 0) {
             e->owned = 1;
             e->flag7 = 1;
-            used[e->file]++;
+            used[RV_USED(e)]++;
         } else {
             e->owned = 0;
         }
@@ -667,14 +677,14 @@ void rv_fill_grid(RvCards *c, RecipeData *src)
 
         e->id = id;
         e->file = rv_file_index(id, rvres_get(0x8031));
-        u = used[e->file];
+        u = used[RV_USED(e)];
         if (have - u > 0) {
             e->owned = 1;
-            used[e->file]++;
+            used[RV_USED(e)]++;
         } else if (have - u + rv_partner_count(id) > 0) {
             e->owned = 1;
             e->flag7 = 1;
-            used[e->file]++;
+            used[RV_USED(e)]++;
         } else {
             e->owned = 0;
         }
@@ -688,14 +698,14 @@ void rv_fill_grid(RvCards *c, RecipeData *src)
 
         e->id = id;
         e->file = rv_file_index(id, rvres_get(0x8031));
-        u = used[e->file];
+        u = used[RV_USED(e)];
         if (have - u > 0) {
             e->owned = 1;
-            used[e->file]++;
+            used[RV_USED(e)]++;
         } else if (have - u + rv_partner_count(id) > 0) {
             e->owned = 1;
             e->flag7 = 1;
-            used[e->file]++;
+            used[RV_USED(e)]++;
         } else {
             e->owned = 0;
         }

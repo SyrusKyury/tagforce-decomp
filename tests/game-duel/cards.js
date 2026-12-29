@@ -1048,6 +1048,31 @@ if (process.argv[3] === "x") {                           // one menu for a choic
   })));
   process.exit(0);
 }
+if (process.argv[3] === "y") {                           // what players have reported: the enum Y_* of duel_test.c
+  const lua = process.env.CARDS_AS_LUA === "1", one = (head, more, ...list) => ({ head, atk: 1000, def: 1000, ...more, list }), body = [1, 0, 1, 2, 4, 0, 0, 0], SPICE = { archetypes: ["spice"] };
+  const banish = (from) => ({ kind: "move", join: "and", n: 1, side: "self", from: [from], to: "banished", filter: {} }), all = { pick: "all", side: "both", from: ["monster"], filter: { other: true } };
+  const list = [
+    one([2, 1, 0, 0, 0, 0, 0, 0], {}, prog("spell", [{ verb: "counter", pick: "self", n: 1, counter: "one" }], { turn: "both", which: { archetype: "spice" } })),
+    one([3, 0, 0, 0, 0, 0, 0, 0], SPICE, prog("activate", [{ verb: "draw", n: 1 }])), one([2, 0, 0, 0, 0, 0, 0, 0], SPICE, prog("activate", [{ verb: "draw", n: 1 }])), one([3, 0, 0, 0, 0, 0, 0, 0], {}, prog("activate", [{ verb: "draw", n: 1 }])),
+    one(body, {}, prog("ignition", [{ verb: "position", side: "opponent", from: ["monster"], pick: "all", filter: {} }])), one(body, {}, prog("flipped", [{ verb: "gain_lp", n: 100 }])),
+    one(body, {}, { rules: ["unaffected_by_monsters"] }), one(body, {}, prog("always", [{ verb: "atk", n: -500, ...all }, { verb: "level", n: 2, ...all }])),
+    one(body, { def: 2500 }, prog("always", [{ verb: "swap_stats", pick: "self" }])), one(body, {}, prog("always", [{ verb: "swap_stats", ...all }])),
+    one(body, { def: 700 }, prog("always", [{ verb: "atk", pick: "self", n: 100, of: { card: "each", stat: "def" } }])),
+    one(body, {}, prog("always", [{ verb: "atk", pick: "self", n: 300, per: { side: "self", from: ["graveyard"], filter: { named: "m.11" } } }])),
+    one([1, 0, 1, 2, 4, 0, 1, 0], {}, prog("own_summon", [{ verb: "own_summon" }], { cost: banish("hand"), costs: [banish("graveyard"), banish("monster")] })),
+    one([2, 1, 0, 0, 0, 0, 0, 0], {}, prog("spell", [{ verb: "counter", pick: "self", n: 1, counter: "one" }], { turn: "both" })),
+    one(body, {}, { rules: ["unaffected_by_opponent"] }), one(body, { atk: 300, def: 900 }, prog("ignition", [{ verb: "swap_stats", pick: "self" }])), one([1, 0, Number(Object.entries(TFCompile.tables.RACE).find(([, n]) => n === "beast")[0]), 4, 4, 0, 0, 0], {}),
+  ];
+  fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, atk, def, archetypes = [], list: recipes }, slot) => {
+    const kind = { type: ["", "monster", "spell", "trap"][head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]], abilities: ["effect"] };
+    const write = (r) => { if (r.rules) { return W.build({ rules: r.rules }); } const p = W.normalizeProgram(kind, r); return lua ? W.build(p).replace(/^.*\n/, "") : W.build(p); };
+    const card = { ...cards[0].card, id: "m." + slot, head, atk: head[0] === 1 ? atk : 0, def: head[0] === 1 ? def : 0, archetypes, scripts: recipes.map((r, i) => ["effect-" + "abcd"[i] + ".lua", new TextEncoder().encode(write(r))]) };
+    const why = [GC.refusal(card, new Set(["u.0"])), ...GC.effects(card).problems].filter(Boolean);
+    if (why.length) { throw new Error(card.id + ": " + why.join()); }
+    return { ...cards[0], slot, card };
+  })));
+  process.exit(0);
+}
 const LATER = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"only":{'));
 const NEW = cards.findIndex((c) => new TextDecoder().decode((c.card.scripts[0] || [, new Uint8Array()])[1]).includes('"negate_attack"'));
 const LAST = cards.findIndex((c) => c.card.id === "t.low");

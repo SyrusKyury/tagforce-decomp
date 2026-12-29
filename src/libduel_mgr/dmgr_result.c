@@ -193,7 +193,7 @@ void dmgr_result_init(void)
     int c;
     partners = 0;
     c = 0;
-    if (c < partner_count_get()) {
+    if (c < DMGR_RENTED) {
         off = 0;
         do {
             k = *(unsigned short *)((char *)game_state_get() + 0x108 + off);
@@ -204,7 +204,7 @@ void dmgr_result_init(void)
             }
             off += 2;
             c++;
-        } while (c < partner_count_get());
+        } while (c < DMGR_RENTED);
     }
 
     {

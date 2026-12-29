@@ -80,7 +80,7 @@ other. Every place that names cards uses the same filter.
 | **Cost** | life points (never the last ones); discard, Tribute, banish from your Graveyard or send from your field cards that fit a filter; the card itself (Tributed, discarded from the hand, banished from the Graveyard); counters on it or on the cards of the field; cards returned from your field to the hand or from your hand to the deck; cards banished from your hand or field; cards of the Deck, of its top, or from the Graveyard back to it; the card itself sent, banished or returned from the field; cards of the hand that are revealed. Up to 5, joined by *and* (all are paid) or *or* (the player chooses a way to pay). With cards the player can also pay *as many as he wants*. A card never pays twice, and a way that cannot be paid whole is not offered |
 | **Luck** | a coin (it happens on heads), or a die (on a chosen result or higher). The game shows the throw |
 | **Actions on a player** | damage, gain life points, draw, send cards from the top of the deck to the Graveyard. The amount can be multiplied by the number of cards that fit a filter |
-| **Actions on cards** | destroy, banish, send to the Graveyard, return or add to the hand, return to the deck, Special Summon, change the battle position, turn face-down or face-up, take control, exchange control, negate their effects, put or remove counters (Spell Counters, A-Counters, and 19 other names), or all of them, equip a monster to this one, change Level, attribute or type |
+| **Actions on cards** | destroy, banish, send to the Graveyard, return or add to the hand, return to the deck, Special Summon, change the battle position, turn face-down or face-up, take control, exchange control, swap ATK and DEF (also as long as the card is there), gain ATK equal to DEF or the other way round, negate their effects, put or remove counters (Spell Counters, A-Counters, and 19 other names), or all of them, equip a monster to this one, change Level, attribute or type |
 | **Actions on ATK and DEF** | add or take points, become a value, double, halve; until the end of the turn, of the next turn, or while the monster stays on the field |
 | **Rules** | any rule of the table below, for as long as the card is face-up or given to monsters until the end of the turn, of the next turn, or while they stay on the field |
 | **Only a cost** | the action *Nothing else: only the cost*: for example discard 1 card in each of your End Phases. Without cards to pay nothing happens. For "or destroy this card" use two actions instead, send 1 card from your hand and destroy this card, with *The player chooses one of the actions*; when only one is possible it happens by itself |
@@ -173,7 +173,7 @@ use up the 4 effects.
 | once per turn not destroyed by battle, by effects, or by either | where the game decides that a monster is destroyed (`host_saved`). The battle damage is still taken. The turn is counted for the monster, and starts again when it leaves the field |
 | loses 1 counter instead of being destroyed | the same place, as long as it has counters |
 | counts as 2 Tributes; attacks every monster; attacks in Defense Position; has to attack | the count of the Tributes, the checks of an attack and of the end of the Battle Phase |
-| unaffected by other monsters, by the opponent | effects that are activated; the opponent's Spells and Traps as with the two rules above |
+| unaffected by other monsters, by the opponent | effects that are activated, and those that hold as long as a card is there (`host_out_of_reach`): a change of ATK, a rule, "negate their effects"; the opponent's Spells and Traps as with the two rules above |
 | negates the effects of monsters it destroys by battle | the mark the game gives them for Dark Balter and others |
 | nobody can answer or negate its Summon | no window opens after it, no other effect starts because of it and nothing negates it. With a condition (*Was Normal Summoned*) only for that kind of Summon |
 | a Trap or Quick-Play Spell from the hand, or in the turn it is Set | the check of an activation. They are the only rules of these cards |
@@ -197,7 +197,7 @@ and a card that is full cannot be chosen for one more. Without it there is no li
 By default you own 3 copies of each card of yours. *In the collection: Has to be found* in the card editor changes that: you start with none, and get it from a pack or with a
 password. A deck that already has such a card is not valid until the card is found or the deck is edited.
 
-**Making a pack.** *New booster pack* in the card editor: a row for each rarity, the best on top. *Add as* chooses the row the search puts cards into; drag a card from row to row, press 1 to 4,
+**Making a pack.** *New booster pack* in the card editor: a row for each rarity, the best on top. *Add as* chooses the row the search puts cards into: *As in the game* takes the rarity a card has there, and *Rarities of the game* gives it to all that are in the pack; drag a card from row to row, press 1 to 4,
 or use the buttons below the card in front. Each row has its odds and says how often its cards come. *Open a pack* draws one as the shop does. Price, message and picture are behind the button beside the name.
 
 | Field | |
@@ -323,6 +323,11 @@ resolves its effect with the functions of that card.
   format**; `python3 tools/free_card_ids.py` checks it when new code is decompiled.
 - The browser remembers the place of each card by its `id`, so a save finds the same card after patches come and go. Clearing the site's
   data loses this list together with the saves. Another browser gives places in its own order: do not move a save with such decks.
+
+**Rented cards.** The laboratory gives up to 50 at once instead of 3. The save has room for three; the others are in a byte of the inventory records that the game never uses
+(`src/BOOT/inv.c`), so an older version of the port still reads the first three. A duel knows of three, as before.
+
+**Movies of the game's cards** (Flame Wingman, Cyber End Dragon...) are shown whoever has the card, the player too: `host_game_movie` in `src/libduel_mgr/dmgr_event.c`.
 
 ## The computer player
 

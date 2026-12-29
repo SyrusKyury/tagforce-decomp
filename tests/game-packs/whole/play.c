@@ -7,6 +7,8 @@
      B kind       buys one pack: 1 when the shop sold it
      O            opens what was bought and takes it home: id:kind:copies ...
      P password   types it: the number of the card, 0 when the machine does not know it
+     N n          rents n cards: how many are rented, how many have the right number and state, and how many there are after all but one are given back
+     D id         a recipe with this card four times and 4017 twice: which of them it shows as owned
      W            writes the save */
 #include "check.h"
 #include "libshop.h"
@@ -190,6 +192,37 @@ static int type(int password)
     return pw.step == 5 ? pw.card_id : -1;
 }
 
+int partner_count_get(void);
+void partner_count_set(unsigned short v);
+unsigned short partner_id_get(int i);
+void partner_id_set(int i, unsigned short v);
+int partner_state_get(int i);
+void partner_state_set(int i, unsigned short v);
+int recipe_shows(int id, int which, int *owned);
+
+static void rent(int n)
+{
+    int i, right = 0;
+
+    partner_count_set(n);
+    for (i = 0; i < n; i++) partner_id_set(i, 4007 + i * 50), partner_state_set(i, i % 4);
+    for (i = 0; i < partner_count_get(); i++) right += partner_id_get(i) == 4007 + i * 50 && partner_state_get(i) == i % 4;
+    number(partner_count_get(), " ");
+    number(right, " ");
+    partner_count_set(1);
+    number(partner_count_get(), "\n");
+}
+
+static void recipe(int id)
+{
+    int i, owned[6];
+
+    for (i = recipe_shows(id, id, owned) - 1; i >= 0; i--) number(owned[i], "");
+    out(" ");
+    for (i = recipe_shows(id, 4017, owned) - 1; i >= 0; i--) number(owned[i], "");
+    out("\n");
+}
+
 void suite(void)
 {
     char *order, *before = file("save.bin", 0);
@@ -212,6 +245,8 @@ void suite(void)
         if (what == 'B') number(buy(n), "\n");
         if (what == 'O') open_all();
         if (what == 'P') number(type(n), "\n");
+        if (what == 'N') rent(n);
+        if (what == 'D') recipe(n);
         if (what == 'W') { fd = open("save.bin", 01 | 0100 | 01000); sys(4, fd, (int)save, sizeof(save)); close(fd); }
     }
 }

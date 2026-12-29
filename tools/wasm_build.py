@@ -84,6 +84,9 @@ def web():
     # the readers of card patches, shared with the card editor (duel/release/browser-solo); the numbers give the load order
     for n, source in enumerate(("compile-js/compile_catalog.js", "patch-js/card_patch.js", "patch-js/card_writer.js")):
         shutil.copy(ROOT / "duel/content" / source, ui / "lib" / f"{n:02d}-{Path(source).name}")
+    sys.path.insert(0, str(ROOT / "duel/release/browser-solo"))
+    import build_demo                                     # the names of the game's cards, for the questions of effects
+    (ui / "lib" / "03-game_card_names.js").write_text(build_demo.card_names(), encoding="utf-8")
     scripts = [f"ui/{d}/{p.name}" for d in ("lib", "features") for p in sorted((ui / d).glob("*.js"))]
     (ui / "manifest.json").write_text(json.dumps({"scripts": scripts}, indent=1) + "\n")
     game = ROOT / os.environ.get("WASM_OUT", "build/wasmhost")

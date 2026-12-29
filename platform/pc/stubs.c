@@ -496,12 +496,6 @@ int sceWlanGetEtherAddr()
     return 0;
 }
 
-int sceRtcGetCurrentClockLocalTime()
-{
-    STUB();
-    return 0;
-}
-
 int sceNetInetInit()
 {
     STUB();

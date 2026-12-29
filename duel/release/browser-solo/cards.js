@@ -676,6 +676,20 @@
   $("run").onclick = run;
   $("seats").onchange = canRun;
   $("new").onclick = () => edit(null, null);
+
+  // ---- the author's own disc, if he wants to give it (disc.js)
+  const WITHOUT = "Optional: with the .iso of your game the builders have its own texts, values and pictures, also offline. It stays in this browser.";
+  const aboutDisc = async (words) => { const d = await TFDisc.facts(); $("disc-drop").hidden = !d; $("disc-said").textContent = words || (d ? `Your disc is used: ${d.cards.size} cards with the texts and values of the game.` : WITHOUT); };
+  $("disc").onchange = async (e) => {
+    const [file] = e.target.files;
+    e.target.value = "";
+    if (!file) { return; }
+    $("disc-said").textContent = "Reading the disc…";
+    try { const got = await TFDisc.take(file); await aboutDisc(`Your disc is used: ${got.cards} cards with the texts and values of the game.` + (got.stored ? "" : " This browser does not keep it: give it again the next time.")); }
+    catch (error) { await aboutDisc(error.message || String(error)); }
+  };
+  $("disc-drop").onclick = async () => { await TFDisc.drop(); await aboutDisc(); };
+  aboutDisc();
   $("new-pack").onclick = () => editPack(null, null);
   $("new-deck").onclick = () => editDeck(null, null);
   $("new-person").onclick = () => editPerson(null, null);

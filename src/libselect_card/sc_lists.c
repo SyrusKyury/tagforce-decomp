@@ -3,6 +3,9 @@
    conversion counts), the rental cards and the partner's rental list; entries added and removed
    one copy at a time, totals, and the result written back (caller's list, sysstate, flags). */
 #include "libselect_card.h"
+#ifndef __MWERKS__
+#include "host_cards.h" /* how many cards can be rented */
+#endif
 
 int deck_card_free_count_a(unsigned short id);
 int deck_card_free_count_b(unsigned short id);
@@ -45,7 +48,11 @@ void sc_lists_build(int count, unsigned short *ids)
         sc_list_alloc(l, 0x993);
         l->n = sc_list_build_rental(l);
         l = &sc.list[1];
+#ifndef __MWERKS__
+        sc_list_alloc(l, HOST_RENTED_MAX);
+#else
         sc_list_alloc(l, 3);
+#endif
         l->n = sc_list_build_partner(l);
         n = 2;
         break;

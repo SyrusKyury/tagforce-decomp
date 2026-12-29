@@ -50,7 +50,7 @@ unsigned short (*dk_list_builders[6])(DkList *l) = {
 unsigned short dk_list_caps[6] = { 0x55, 0x23, 0x14, 0x993, 0, 3 };
 #else
 #include "host_cards.h" /* the player's own cards add to the owned ones */
-unsigned short dk_list_caps[6] = { 0x55, 0x23, 0x14, HOST_CARDS_LIST, 0, 3 };
+unsigned short dk_list_caps[6] = { 0x55, 0x23, 0x14, HOST_CARDS_LIST, 0, HOST_RENTED_MAX };
 #endif
 
 void dk_list_alloc(DkList *l, unsigned short tab)

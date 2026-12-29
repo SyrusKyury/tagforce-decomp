@@ -75,6 +75,9 @@ void duel_field_stats(unsigned int p, int z, DuelStats *st);
 void duel_field_stats(unsigned int p, int z, DuelStats *st)
 {
     int q;
+#ifndef __MWERKS__
+    int reach;                         /* it may be unaffected by what other cards do */
+#endif
     unsigned int e;
     int def_bon;
     int atk_fld;                       /* field spell bonus not yet counted */
@@ -486,9 +489,17 @@ void duel_field_stats(unsigned int p, int z, DuelStats *st)
     }
 
     /* bonuses given by the cards on both fields */
+#ifndef __MWERKS__
+    reach = host_reach_there(p, z);
+#endif
     for (q = 0; q < 2; q++) {
         for (i = 0; i < 10; i++) {
             if (duel.players[q & 1].field[i].card.id != 0 && SLOT_ACTIVE(&duel.players[q & 1].field[i])) {
+#ifndef __MWERKS__
+                if (reach && host_out_of_reach(p, z, q, i)) {
+                    continue;
+                }
+#endif
                 b = duel_card_bonus(st, q, i, p, z);
                 atk_bon += (short)(b & 0xFFFF);
                 def_bon += (short)(b >> 16 & 0xFFFF);
@@ -498,7 +509,7 @@ void duel_field_stats(unsigned int p, int z, DuelStats *st)
 #ifndef __MWERKS__
     for (q = 0; q < 2; q++) {          /* the player's own cards that act on every monster */
         for (i = 0; i <= 10; i++) {
-            if (duel.players[q & 1].field[i].card.id != 0 && SLOT_ACTIVE(&duel.players[q & 1].field[i]) && AFFECTS(IMMUNE(st->imm, p, q))) {
+            if (duel.players[q & 1].field[i].card.id != 0 && SLOT_ACTIVE(&duel.players[q & 1].field[i]) && AFFECTS(IMMUNE(st->imm, p, q)) && !(reach && host_out_of_reach(p, z, q, i))) {
                 host_stats_field(p, z, q, i, &atk_bon, &def_bon);
             }
         }
@@ -1206,6 +1217,13 @@ void duel_field_stats(unsigned int p, int z, DuelStats *st)
             st->def = (st->def + 1) >> 1;
         }
     }
+#ifndef __MWERKS__
+    if (host_stats_swapped(p, z)) {    /* as long as a card of the player says so */
+        n = st->atk;
+        st->atk = st->def;
+        st->def = n;
+    }
+#endif
     if (st->atk < 0) {
         st->atk = 0;
     }

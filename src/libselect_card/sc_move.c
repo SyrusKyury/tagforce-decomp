@@ -210,6 +210,13 @@ int sc_popup_done(int layer)
     return 0;
 }
 
+#ifndef __MWERKS__
+#include "host_cards.h"
+#define SC_RENTED HOST_RENTED_MAX
+#else
+#define SC_RENTED 3
+#endif
+
 /* Circle: moves the cursor's card to the other list (if the kind allows it) */
 int sc_cancel_request(void)
 {
@@ -226,7 +233,7 @@ int sc_cancel_request(void)
     l = &sc.list[(unsigned short)to];
     switch (sc.kind) {
     case 0:
-        if ((unsigned short)to == 1 && l->n >= 3) {
+        if ((unsigned short)to == 1 && l->n >= SC_RENTED) {
             sc_popup_open(2, 3);
             se_play(0x621A);
             return 0;

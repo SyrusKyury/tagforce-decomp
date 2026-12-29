@@ -856,6 +856,26 @@ int sceKernelLibcGettimeofday(void *tp, void *tzp)
     return 0;
 }
 
+/* ScePspDateTime: year, month, day, hour, minute, second (u16), microsecond (u32). */
+int sceRtcGetCurrentClockLocalTime(void *out)
+{
+    unsigned short *t = out;
+    time_t now = time(NULL);
+    struct tm *found = localtime(&now), here;       /* localtime_r is not on Windows */
+
+    if (found == NULL)
+        return -1;
+    here = *found;
+    t[0] = (unsigned short)(here.tm_year + 1900);
+    t[1] = (unsigned short)(here.tm_mon + 1);
+    t[2] = (unsigned short)here.tm_mday;
+    t[3] = (unsigned short)here.tm_hour;
+    t[4] = (unsigned short)here.tm_min;
+    t[5] = (unsigned short)here.tm_sec;
+    ((unsigned int *)out)[3] = 0;                  /* the game does not read the microseconds */
+    return 0;
+}
+
 int sceRtcGetCurrentTick(unsigned long long *tick)
 {
     const char *fixed = getenv("TAGFORCE_RTC");   /* the game seeds rand() with it: fixed = repeatable runs */

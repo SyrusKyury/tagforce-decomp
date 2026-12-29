@@ -45,6 +45,20 @@ class CardWriterTests(unittest.TestCase):
         self.assertEqual(call("w.normalizeProgram({type: 'monster'}, {program: 1, timing: 'ignition', do: [a[0]]}).do[0].filter",
                               {**step, "filter": {"like": {"card": "paid", "level": "lower"}}}), {})
 
+    def test_a_question_has_the_names_of_the_cards_and_the_script_their_numbers(self):
+        program = {"program": 1, "timing": "ignition", "do": [{"verb": "summon", "side": "self", "from": ["hand"], "filter": {"cards": ["me.koala", 4041, 4042]}}]}
+        names = "(x) => ({'me.koala': 'Koala Kun', 4041: 'Dark Magician'})[x]"
+        asked, plain, text = call(f"((p) => [w.effectQuestion(p, {names}), w.effectQuestion(p), w.build(p)])(w.normalizeProgram({{type: 'monster'}}, a[0]))", program)
+        self.assertIn('"Koala Kun" or "Dark Magician" or copy of card 4042', asked)
+        for unchanged in (plain, text):
+            self.assertIn('"me.koala" or copy of card 4041', unchanged)
+
+    def test_atk_and_def_can_be_swapped_as_long_as_the_card_is_there(self):
+        program = {"program": 1, "timing": "always", "do": [{"verb": "swap_stats", "side": "both"}, {"verb": "atk", "side": "self", "target": "self", "of": {"card": "self", "stat": "def"}}]}
+        made = call("w.normalizeProgram({type: 'monster'}, a[0])", program)
+        self.assertEqual(made["do"][0]["verb"], "swap_stats")
+        self.assertIn("swapped", call("w.build(a[0])", made))
+
     def test_several_values_in_one_filter(self):
         step = {"verb": "destroy", "side": "opponent", "from": ["monster"], "filter": {"archetype": ["Ojama", "Armed Dragon", "ojama"], "attribute": ["light", "dark"], "race": ["dragon"], "cards": ["me.a", "4041", "me.a", "12"]}}
         text = call("w.build(w.normalizeProgram({type: 'monster'}, {program: 1, timing: 'ignition', do: [a[0]]}))", step)

@@ -16,7 +16,7 @@ const TFPackEditor = (() => {
   const FROM_CARD = { common: "common", rare: "rare", super: "super-rare", ultra: "ultra-rare" };
   const ODDS = { common: 0, rare: 14, "super-rare": 4, "ultra-rare": 2 };      // 20 packs of the game: 14 rare, 4 super, 2 ultra
 
-  let host, start, picture = null, cards = [], dirty = false, dressed = false, into = "common";   // cards: those of card_table.js with rarity; into: where the search puts them
+  let host, start, picture = null, cards = [], dirty = false, dressed = false, into = "";   // cards: those of card_table.js with rarity; into: where the search puts them, "" for the rarity each card has
   const fusion = new Set((typeof TF_GAME_LISTS === "undefined" ? "" : TF_GAME_LISTS).split(/\r?\n/).map((l) => /^fusion (\d+)$/.exec(l)).filter(Boolean).map((m) => Number(m[1])));
 
   const quoted = (s) => JSON.stringify(String(s)).replace(/\u007f/g, "\\u007f");
@@ -76,13 +76,17 @@ const TFPackEditor = (() => {
   }
   function changed() { dirty = true; delete $("p-cancel").dataset.sure; delete $("p-delete").dataset.sure; $("p-error").textContent = ""; show(); }
 
+  // ---- the rarity a card has by itself: one of the game as its shop marks it (game_lists.txt), one of the author as he wrote on the card
+  const PRINTED = new Map((typeof TF_GAME_LISTS === "undefined" ? "" : TF_GAME_LISTS).split(/\r?\n/).map((l) => /^rarity (\S+) (.+)$/.exec(l)).filter(Boolean).flatMap((m) => m[2].split(" ").map((n) => [Number(n), m[1]])));
+  const itsOwn = (c) => (c.own === null ? PRINTED.get(c.number) : FROM_CARD[c.rarity === undefined ? (host.own().find((x) => x.id === c.own) || {}).rarity : c.rarity]) || "common";
+
   // ---- the rows
   function put(card, rarity) {
     const old = cards.find((c) => c.key === card.key);
     if (old && old.rarity === rarity) { return; }
     T.change(() => { cards = cards.filter((c) => c !== old); cards.push({ ...card, rarity }); }, `${card.name}: ${LABEL[rarity]}.`);
   }
-  const add = (card) => { if (rarityOf(card.key)) { T.tell(`${card.name} is in the pack already: ${LABEL[rarityOf(card.key)]}.`, true); } else { put(card, into); } };
+  const add = (card) => { if (rarityOf(card.key)) { T.tell(`${card.name} is in the pack already: ${LABEL[rarityOf(card.key)]}.`, true); } else { put(card, into || itsOwn(card)); } };
   function take(key) { const c = cards.find((x) => x.key === key); if (c) { T.change(() => { cards = cards.filter((x) => x !== c); }, c.name + " taken out."); } }
   function aim(rarity) {
     into = rarity;
@@ -93,8 +97,8 @@ const TFPackEditor = (() => {
   const T = TFCardTable("p", {
     section: $("pack"), extra: (c) => (c.own === null ? fusion.has(c.number) : c.extra), add, take, follow: true,
     controls: `<div class="p-rarities" role="group" aria-label="Rarity in this pack">${BEST.map(([k, l]) => `<button type="button" data-set="${k}" class="p-${k}">${l}</button>`).join("")}</div><button id="p-front-less" type="button" class="ghost">Take out</button>`,
-    above: `<div class="p-into"><span>Add as</span><div role="group" aria-label="Rarity of the cards you add">${BEST.map(([k, l]) => `<button type="button" data-into="${k}" class="p-${k}" title="${l}" aria-label="${l}">${SHORT[k]}</button>`).join("")}</div></div>`,
-    hint: "Point at a card to read it. Two clicks, the right button or + put it in the pack with the chosen rarity. Drag it from row to row, or press 1 to 4.",
+    above: `<div class="p-into"><span>Add as</span><div role="group" aria-label="Rarity of the cards you add"><button type="button" data-into="" class="p-own" title="The rarity the card has in the game">As in the game</button>${BEST.map(([k, l]) => `<button type="button" data-into="${k}" class="p-${k}" title="${l}" aria-label="${l}">${SHORT[k]}</button>`).join("")}</div></div>`,
+    hint: "Point at a card to read it. Two clicks, the right button or + put it in the pack with the rarity it has in the game, or the one you chose. Drag it from row to row, or press 1 to 4.",
     badge: (key) => SHORT[rarityOf(key)] || "", closed: (c) => Boolean(rarityOf(c.key)),
     counted: (c) => { const now = rarityOf(c.key); document.querySelectorAll("#p-front [data-set]").forEach((b) => { b.setAttribute("aria-pressed", String(b.dataset.set === now)); b.disabled = Boolean(c.gone) && !now; }); $("p-front-less").disabled = !now; },
     key: (e, card, inTable) => { const rarity = inTable && /^[1-4]$/.test(e.key) ? RARITIES[Number(e.key) - 1][0] : null; if (rarity) { put(card, rarity); } return Boolean(rarity); },
@@ -105,7 +109,7 @@ const TFPackEditor = (() => {
     draw: () => { cards.sort(T.inOrder); T.lay(RARITIES.map(([k, l]) => [$("p-cards-" + k), cards.filter((c) => c.rarity === k).map((c) => T.tile(c, `${c.name}, ${l}`))])); },
     changed: () => changed(), show: () => show(),
     file: (f, bring) => (/^image\//.test(f.type) ? choosePicture(f) : bring(f)),
-    bring: (list) => several(list.map(([c]) => ({ ...c, rarity: into }))),
+    bring: (list) => several(list.map(([c]) => ({ ...c, rarity: into || itsOwn(c) }))),
   });
   /* Puts in those that are not there yet -> how many of them are in the pack now */
   function several(list) {
@@ -175,6 +179,7 @@ const TFPackEditor = (() => {
     document.querySelectorAll("#p-front [data-set]").forEach((b) => { b.onclick = () => { if (T.chosen()) { put(T.chosen(), b.dataset.set); } }; });
     $("p-front-less").onclick = () => { if (T.chosen()) { take(T.chosen().key); } };
     $("p-clear").onclick = () => T.change(() => { cards = []; }, "The pack is empty. Undo brings it back.");
+    $("p-own").onclick = () => T.change(() => { cards = cards.map((c) => ({ ...c, rarity: itsOwn(T.card(c.key)) })); }, "Every card has the rarity of the game. Undo brings the others back.");
     $("p-open").onclick = $("p-opened-again").onclick = openPack;
     $("p-opened-close").onclick = () => $("p-opened").close();
     ["p-name", "p-price", "p-slots", "p-message", "p-look", ...RARITIES.map(([k]) => "p-odds-" + k)].forEach((id) => { $(id).oninput = $(id).onchange = changed; });
@@ -217,7 +222,7 @@ const TFPackEditor = (() => {
     $("p-delete").hidden = start.isNew;
     delete $("p-cancel").dataset.sure;
     delete $("p-delete").dataset.sure;
-    aim("common");
+    aim("");
     T.begun(cards.length ? "table" : "search");
     show();
     dirty = false;

@@ -7817,6 +7817,98 @@ static void battle_plans(void)
     end();
 }
 
+/* ---- what players have reported. A file of their own (cards.js FILE y) */
+enum { Y_POT, Y_SPICE_TRAP, Y_SPICE, Y_TRAP, Y_TURNS, Y_FLIPS, Y_ALONE, Y_WEAKENS, Y_SWAPPED, Y_SWAPS, Y_FROM_DEF, Y_KOALA, Y_PAYS, Y_ANY_POT, Y_NOT_YOURS, Y_SWAPS_ONCE, Y_BEAST };
+int duel_field_def(unsigned int p, int z);
+int duel_field_level(unsigned int p, int z);
+int duel_field_atk(unsigned int p, int z);
+int duel_088766B0(DuelAct *a);
+static void reports(void)
+{
+    int uid;
+
+    begin("the cards of an archetype are counted, a Trap too");
+    on_field(0, 6, s_card(Y_POT));
+    play(0, s_card(Y_SPICE)); check("a Spell", host_named_counters(0, 6), 1);
+    play(0, s_card(Y_SPICE_TRAP)); check("a Trap", host_named_counters(0, 6), 2);
+    play(0, s_card(Y_TRAP)); check("not another Trap", host_named_counters(0, 6), 2);
+    end();
+    begin("where no card is named only Spells are counted");
+    on_field(0, 6, s_card(Y_ANY_POT));
+    play(0, s_card(Y_SPICE)); play(0, s_card(Y_SPICE_TRAP));
+    check("one", host_named_counters(0, 6), 1);
+    end();
+
+    begin("turned face-up by an effect, its Flip effect happens");
+    on_field(0, 0, s_card(Y_TURNS)); set_down(1, 1, s_card(Y_FLIPS));
+    activate(0, 0);
+    check("face-up", duel.players[1].field[1].faceup, 1);
+    check("the effect", LP(1), 8100);
+    end();
+    begin("turned the other way nothing happens");
+    on_field(0, 0, s_card(Y_TURNS)); on_field(1, 1, s_card(Y_FLIPS));
+    activate(0, 0);
+    check("nothing", LP(1), 8000);
+    end();
+
+    begin("unaffected by other monsters, also by what they do all the time");
+    on_field(0, 0, s_card(Y_ALONE)); on_field(0, 1, OLD); on_field(1, 0, s_card(Y_WEAKENS)); on_field(1, 1, s_card(Y_SWAPS)); on_field(0, 2, s_card(Y_NOT_YOURS));
+    check("ATK", duel_field_atk(0, 0), 1000);
+    check("Level", duel_field_level(0, 0), 4);
+    check("another one is weaker", duel_field_level(0, 1) == card_get_level(OLD) + 2, 1);
+    check("the opponent's do not reach this one", duel_field_level(0, 2), 4);
+    on_field(0, 3, s_card(Y_WEAKENS));
+    check("its own side's do", duel_field_level(0, 2), 6);
+    check("but not the first", duel_field_level(0, 0), 4);
+    end();
+
+    begin("ATK and DEF are swapped as long as a card says so");
+    on_field(0, 0, s_card(Y_SWAPPED));
+    check("ATK", duel_field_atk(0, 0), 2500); check("DEF", duel_field_def(0, 0), 1000);
+    on_field(1, 0, s_card(Y_SWAPS));
+    check("twice is not at all", duel_field_atk(0, 0), 1000);
+    end();
+    begin("swapped once, by hand");
+    on_field(0, 0, s_card(Y_SWAPS_ONCE)); activate(0, 0);
+    check("ATK", duel_field_atk(0, 0), 900); check("DEF", duel_field_def(0, 0), 300);
+    end();
+    begin("ATK as much as the DEF");
+    on_field(0, 0, s_card(Y_FROM_DEF));
+    check("1000 and 700", duel_field_atk(0, 0), 1700);
+    end();
+    begin("a card that names itself");
+    on_field(0, 0, s_card(Y_KOALA)); in_grave(0, s_card(Y_KOALA)); in_grave(0, OLD); in_grave(0, s_card(Y_KOALA));
+    check("two in the Graveyard", duel_field_atk(0, 0), 1600);
+    end();
+
+    begin("one card from the hand, one from the Graveyard and one from the field");
+    uid = in_hand(0, s_card(Y_PAYS)); in_hand(0, OLD); in_grave(0, OLD);
+    check("not without the one of the field", duel_08828740(0, uid) & 4, 0);
+    on_field(0, 0, OLD); choice = -1;
+    own_way(0, uid); settle();
+    check("it comes", where_is(0, s_card(Y_PAYS)) >= 0, 1);
+    check("three are banished", duel.players[0].n_f, 3);
+    check("none is left", duel.players[0].n_hand + duel.players[0].n_grave, 0);
+    end();
+
+    begin("Manticore of Darkness comes back with empty zones on the field");
+    {
+        DuelAct a = { 0 };
+
+        a.id = 0x16F9;
+        in_grave(0, 0x16F9);
+        a.uid = uid_of(duel.players[0].grave[0]);
+        in_hand(0, OLD);
+        check("nothing to send", duel_088766B0(&a), 0);
+        in_hand(0, s_card(Y_BEAST));
+        check("a Beast of the hand", duel_088766B0(&a), 1);
+        duel.players[0].n_hand = 0;
+        on_field(0, 3, s_card(Y_BEAST));
+        check("or of the fourth zone", duel_088766B0(&a), 1);
+    }
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -7826,7 +7918,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == 'm') throws(); else if (((char *)stack[3])[0] == 'n') called(); else if (((char *)stack[3])[0] == 'o') geminis(); else if (((char *)stack[3])[0] == 'p') zones(); else if (((char *)stack[3])[0] == 'q') limits(); else if (((char *)stack[3])[0] == 'r') copies(); else if (((char *)stack[3])[0] == 's') singles(); else if (((char *)stack[3])[0] == 't') gifts(); else if (((char *)stack[3])[0] == 'u') uses(); else if (((char *)stack[3])[0] == 'v') weighs(); else if (((char *)stack[3])[0] == 'w') stands(); else if (((char *)stack[3])[0] == 'x') battle_plans(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == 'm') throws(); else if (((char *)stack[3])[0] == 'n') called(); else if (((char *)stack[3])[0] == 'o') geminis(); else if (((char *)stack[3])[0] == 'p') zones(); else if (((char *)stack[3])[0] == 'q') limits(); else if (((char *)stack[3])[0] == 'r') copies(); else if (((char *)stack[3])[0] == 's') singles(); else if (((char *)stack[3])[0] == 't') gifts(); else if (((char *)stack[3])[0] == 'u') uses(); else if (((char *)stack[3])[0] == 'v') weighs(); else if (((char *)stack[3])[0] == 'w') stands(); else if (((char *)stack[3])[0] == 'x') battle_plans(); else if (((char *)stack[3])[0] == 'y') reports(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

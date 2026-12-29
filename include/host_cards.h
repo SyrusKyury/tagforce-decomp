@@ -2,6 +2,7 @@
 #ifndef HOST_CARDS_H
 #define HOST_CARDS_H
 
+#define HOST_RENTED_MAX 50         /* cards rented at once; the game has 3 */
 #define HOST_CARDS_MAX 120        /* 2600 records in the save (SysSave.inv) minus the 2480 of the game */
 #define HOST_CARDS_TILE_PAGE 100  /* page of the small pictures; the game's atlas has 7 */
 #define HOST_CARDS_OWNED 3        /* copies the player always has, but for a card that has to be found */
@@ -409,6 +410,9 @@ int host_card_class(int id);
 int host_spirit_home(unsigned int p, int z);
 /* Monster p,z is unaffected by what the card of `act` (DuelAct) does. */
 int host_immune(void *act, unsigned int p, int z);
+int host_stats_swapped(unsigned int p, int z);
+int host_reach_there(unsigned int p, int z);
+int host_out_of_reach(unsigned int p, int z, unsigned int q, int i);
 /* The Equip Spell in zone q,i takes control of its monster. */
 int host_equip_controls(unsigned int q, int i);
 
@@ -489,6 +493,9 @@ int host_card_from(int id, int place);
 unsigned int host_card_effect(int id, int moment);
 /* One of its programs has the action. */
 int host_card_has_verb(int id, int verb);
+#define HOST_HOLDS_SWAP 1          /* exchanges ATK and DEF */
+#define HOST_HOLDS_REACH 2         /* makes a monster unaffected by other monsters, or by the opponent */
+int host_card_holds(int id);
 /* The End Phase has the same kind of trigger as the Standby Phase: the step machine of each phase (ai_088451E8.c, ai_088420F4.c) says which one is on. */
 extern int host_end_phase;
 /* What a face-up monster (q, tz) does to a monster (p, z) that attacks it: nothing, its ATK is 0 once, its ATK is `less` lower, it is gone before the damage,

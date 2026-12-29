@@ -15,6 +15,7 @@ void *gfx_get_state(void) { static int state[32] = { 0, 60 }; return state; }
 int cfg_get_language(void) { return 1; }
 void ehf_set_anim(void *e, int from, int to) { (void)e; (void)to; anim_from = from; }
 int card_get_sort(int id) { return id; }
+int host_card_slot(int id) { (void)id; return -1; }       /* no card of the player here */
 int card_get_attribute_icon(int id) { (void)id; return 0; }
 
 void qsort(void *base, unsigned int n, unsigned int size, int (*cmp)(const void *, const void *))

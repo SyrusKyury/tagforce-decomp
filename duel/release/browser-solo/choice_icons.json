@@ -161,6 +161,8 @@
  "verb:summon": "summon",
  "atk": "crossed-swords",
  "def": "shield",
+ "atk_of_def": "crossed-swords",
+ "def_of_atk": "shield",
  "verb:position": "clockwise-rotation",
  "verb:face_down": "card-joker",
  "verb:face_up": "up-card",

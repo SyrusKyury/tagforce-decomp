@@ -449,7 +449,7 @@ int duel_08850F44(void)
             }
 #ifndef __MWERKS__
             if (!a->b4_1) { /* the player's own cards, include/host_effects.h */
-                if (a->b3_4 == 0 && card_get_type(a->id) == 0x16) {
+                if (a->b3_4 == 0 && (card_get_type(a->id) == 0x16 || card_get_type(a->id) == 0x17)) {
                     host_watch(HOST_MOMENT_SPELL, a->player | (unsigned int)a->uid << 16);
                 }
                 host_targeted(a);

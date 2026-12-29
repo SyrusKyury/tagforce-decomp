@@ -638,6 +638,14 @@ static int host_does_fit(DuelAct *b, const unsigned char *g, unsigned int p)
     return g[HOST_PROGRAM_DOES] == 0 || (host_does(b, p) & g[HOST_PROGRAM_DOES]) != 0;
 }
 
+/* "A Spell has resolved": a Trap counts only when the filter says which cards, by a kind, an archetype or a name ("a "Spice" card"). */
+static int host_spell_or_named(DuelAct *a, const unsigned char *f)
+{
+    HostRef r;
+
+    return !host_find_uid((unsigned int)a->idx >> 16, &r) || card_get_type(host_ref_card(&r)->id) != 0x17 || f[0] != 0 || f[6] != 0 || HOST_S16(f + 16) != 0;
+}
+
 static int host_cause_ok(DuelAct *a, DuelAct *b, unsigned int p, const unsigned char *g)
 {
     HostCause c;
@@ -681,7 +689,7 @@ static int host_cause_ok(DuelAct *a, DuelAct *b, unsigned int p, const unsigned 
     case HOST_WHEN_THEY_ACTIVATE:
         return b == 0 || (host_uid_fits(a, b->uid, g + 66, p) && host_aims_fit(a, b, g, p) && host_does_fit(b, g, p));
     case HOST_WHEN_SPELL:
-        return host_uid_fits(a, (unsigned int)a->idx >> 16, g + 66, p);
+        return host_spell_or_named(a, g + 66) && host_uid_fits(a, (unsigned int)a->idx >> 16, g + 66, p);
     case HOST_WHEN_TARGETED:
         return host_event_from(a, p, g, &host_turns[a->uid]);
     case HOST_WHEN_DESTROYS:

@@ -21,6 +21,16 @@ sys.path.insert(0, str(HERE))
 import check_solo  # noqa: E402
 
 
+def card_names():
+    """What the pages know of the game's cards, as a script: number -> name, and the lists of game_lists.txt."""
+    known = json.loads((HERE / "game_cards.json").read_text(encoding="utf-8"))
+    return (f"var TF_GAME_CARDS = {json.dumps([[int(n), name] for n, name in known.items()], ensure_ascii=False)};\n"
+            # numbers this list had once for cards the disc has under another: patches still name them
+            "var TF_GAME_MOVED = { 4867: 4837, 5165: 4041 };\n"
+            # the names of the characters and the Fusion Monsters of the game, for the deck form
+            f"var TF_GAME_LISTS = {json.dumps((HERE / 'game_lists.txt').read_text(encoding='utf-8'), ensure_ascii=False)};\n")
+
+
 def find_env():
     env = check_solo.emcc_env()
     if env is not None:
@@ -33,7 +43,7 @@ def find_env():
 def copy_pages(out):
     """Everything of the pages except solo.js."""
     content = HERE.parents[1] / "content"
-    for source in (HERE / "index.html", HERE / "cards.html", HERE / "cards.js", HERE / "editor.js", HERE / "pack_editor.js", HERE / "card_table.js", HERE / "card_facts.js", HERE / "web_art.js", HERE / "deck_editor.js", HERE / "person_editor.js", HERE / "clip_editor.js", HERE / "card_face.js", HERE / "lua_editor.js", HERE / "lab_duel.js", HERE.parents[2] / "platform/lab/lab.js", HERE.parents[2] / "platform/web/ui/lib/game_cards.js",
+    for source in (HERE / "index.html", HERE / "cards.html", HERE / "cards.js", HERE / "editor.js", HERE / "pack_editor.js", HERE / "card_table.js", HERE / "card_facts.js", HERE / "disc.js", HERE / "web_art.js", HERE / "deck_editor.js", HERE / "person_editor.js", HERE / "clip_editor.js", HERE / "card_face.js", HERE / "lua_editor.js", HERE / "lab_duel.js", HERE.parents[2] / "platform/lab/lab.js", HERE.parents[2] / "platform/web/ui/lib/game_cards.js",
                    HERE.parents[1] / "lua" / "api" / "lua_assist.js", content / "compile-js" / "compile_catalog.js",
                    content / "patch-js" / "card_patch.js", content / "patch-js" / "card_writer.js"):
         shutil.copy(source, out / source.name)
@@ -45,12 +55,7 @@ def copy_pages(out):
     order = sorted(set(names.values()))
     choices = f"var TF_CHOICES = {json.dumps({'sheet': base64.b64encode((HERE / 'choice_icons.png').read_bytes()).decode(), 'count': len(order), 'at': {k: order.index(v) for k, v in names.items()}})};\n"
     (out / "card_sheet.js").write_text(f'var TF_SHEET = "{sheet}";\nvar TF_FILTERS = "{filters}";\n' + choices, encoding="ascii")
-    known = json.loads((HERE / "game_cards.json").read_text(encoding="utf-8"))   # number -> name of the cards of the game
-    (out / "game_card_names.js").write_text(f"var TF_GAME_CARDS = {json.dumps([[int(n), name] for n, name in known.items()], ensure_ascii=False)};\n"
-                                              # numbers this list had once for cards the disc has under another: patches still name them
-                                              "var TF_GAME_MOVED = { 4867: 4837, 5165: 4041 };\n"
-                                              # the names of the characters and the Fusion Monsters of the game, for the deck form
-                                              f"var TF_GAME_LISTS = {json.dumps((HERE / 'game_lists.txt').read_text(encoding='utf-8'), ensure_ascii=False)};\n", encoding="utf-8")
+    (out / "game_card_names.js").write_text(card_names(), encoding="utf-8")
     api = (HERE.parents[1] / "lua" / "api" / "lua_api.json").read_text(encoding="utf-8")
     (out / "lua_api.js").write_text(f"var TF_LUA_API = {api.strip()};\n", encoding="utf-8")
     (out / "sample_cards.js").write_text(f'var TF_SAMPLE = "{sample}";\n', encoding="ascii")

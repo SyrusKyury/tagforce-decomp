@@ -1536,12 +1536,32 @@ void dmgr_ev_damage(int *args)
 #undef dd_voice_state                  /* from here on the scenes of the queue */
 #undef dd_voice_play
 
+/* The game has a movie for this card (each of dmgr_cutin_attack has one) and shows it only when its own character has the card: here it is seen when anybody else
+   has it, the player too. 0 when the game shows it by itself. */
+static int host_game_movie(int player, int card)
+{
+    DmgrGameHdr *gs = (DmgrGameHdr *)game_state_get();
+    DmgrCardPair *t;
+    int who = dmgr_slot(gs, duel_tag_slot(player))->type;
+
+    if (dmgr_is_npc(who) != 0 && dmgr_cutin_card(0, who, card) != 0) {
+        return 0;
+    }
+    for (t = dmgr_cutin_attack; t->chr != 0; t++) {
+        if (t->card == card) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 /* The videos of the player's cards (docs/features/F458): after what the game has put in the queue for the same call. */
 static void host_clip_scenes(int *args)
 {
     DmgrSeq *q = &dmgr.seq;
     DmgrEvent ev;
-    int n = -1, id, attack;
+    int n = -1, id = 0, attack;
+    int movie = -1;
     static int attacking;              /* who has declared the attack that goes on now; 0 for nobody */
 
     if (args[0] == 1 || args[0] == 5 || args[0] == 0xC) {    /* a duel or a turn begins; the attack hits */
@@ -1557,10 +1577,13 @@ static void host_clip_scenes(int *args)
         if (args[3] >= 0 && attack != attacking) {     /* below 0 the target is not chosen yet; the same one again: it only has another target */
             attacking = attack;
             n = host_clip_find(id, HOST_CLIP_ATTACK, 0);
+            movie = host_game_movie(q->turn_player, id) ? 1 : -1;
         }
         break;
     case 0x40:                         /* face-up Summons only */
-        n = host_clip_find(args[2], HOST_CLIP_SUMMON, 0);
+        id = args[2];
+        n = host_clip_find(id, HOST_CLIP_SUMMON, 0);
+        movie = host_game_movie(args[1], id) ? 0 : -1;
         break;
     case HOST_CALL_ACTIVATED:
         n = host_clip_find(args[2], HOST_CLIP_EFFECT, args[3]);
@@ -1570,6 +1593,13 @@ static void host_clip_scenes(int *args)
         memset(&ev, 0, sizeof ev);
         ev.type = DMGR_EV_CLIP;
         ev.a = n;
+        dmgr_event_push(&ev);
+    } else if (movie >= 0) {
+        dd_movie_preload(id, movie);
+        memset(&ev, 0, sizeof ev);
+        ev.type = 9;
+        ev.a = id;
+        ev.b = movie;
         dmgr_event_push(&ev);
     }
 }

@@ -28,6 +28,7 @@ int sceKernelDeleteSema(int);
 int sceKernelDelayThread(unsigned int);
 long long host_now_us(void);
 int sceRtcGetCurrentTick(unsigned long long *);
+int sceRtcGetCurrentClockLocalTime(void *);
 int sceKernelAllocPartitionMemory(int, const char *, int, unsigned int, void *);
 void *sceKernelGetBlockHeadAddr(int);
 int sceKernelFreePartitionMemory(int);
@@ -54,6 +55,10 @@ static void exercise(void)
     assert(!sceKernelDelayThread(1500));
     assert(host_now_us() - before >= 1500);
     assert(!sceRtcGetCurrentTick(&tick) && tick == 1234567);
+    {
+        unsigned short now[8] = { 0 };                                    /* ScePspDateTime: a recipe is saved with it */
+        assert(!sceRtcGetCurrentClockLocalTime(now) && now[0] >= 2026 && now[1] >= 1 && now[1] <= 12 && now[2] >= 1 && now[2] <= 31 && now[3] < 24 && now[4] < 60);
+    }
     gate = sceKernelCreateSema("gate", 0, 0, 1, NULL);
     assert(sceKernelWaitSema(gate, 1, &timeout) < 0);
     id = sceKernelCreateThread("preempt", child, 10, 0, 0, NULL);

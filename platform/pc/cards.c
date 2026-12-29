@@ -377,10 +377,10 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
     if (passive && verb == HOST_VERB_CONTROL)
         return when == HOST_WHEN_EQUIPPED && pick == HOST_PICK_EQUIPPED;
     if (passive)
-        return (verb == HOST_VERB_ATK || verb == HOST_VERB_DEF || verb == HOST_VERB_RULE || verb == HOST_VERB_IMMUNE || verb == HOST_VERB_DISABLE || verb == HOST_VERB_LEVEL
+        return (verb == HOST_VERB_ATK || verb == HOST_VERB_DEF || verb == HOST_VERB_RULE || verb == HOST_VERB_IMMUNE || verb == HOST_VERB_DISABLE || verb == HOST_VERB_LEVEL || verb == HOST_VERB_SWAP_STATS
                 || (verb == HOST_VERB_ATTRIBUTE && s[61] >= 1 && (s[61] <= 7 || s[61] == HOST_IS_DECLARED)) || (verb == HOST_VERB_RACE && s[61] >= 1 && (s[61] <= 20 || s[61] == HOST_IS_DECLARED)))
             && (when == HOST_WHEN_EQUIPPED ? pick == HOST_PICK_EQUIPPED : pick == HOST_PICK_SELF || pick == HOST_PICK_ALL)
-            && s[7] >> 1 <= (verb == HOST_VERB_LEVEL) && (verb == HOST_VERB_LEVEL ? amount >= -12 && amount <= 12 && amount != 0 : verb == HOST_VERB_DISABLE || verb == HOST_VERB_ATTRIBUTE || verb == HOST_VERB_RACE
+            && s[7] >> 1 <= (verb == HOST_VERB_LEVEL) && (verb == HOST_VERB_LEVEL ? amount >= -12 && amount <= 12 && amount != 0 : verb == HOST_VERB_DISABLE || verb == HOST_VERB_ATTRIBUTE || verb == HOST_VERB_RACE || verb == HOST_VERB_SWAP_STATS
                 || (verb == HOST_VERB_RULE ? rd32(s + 12) != 0 && RULES_FIT(rd32(s + 12)) : verb == HOST_VERB_IMMUNE || amount != 0));
     switch (verb) {
     case HOST_VERB_RULE:
@@ -861,6 +861,8 @@ static void sort_names(CardDb *db, int records, int count)
     }
 }
 
+static u8 holds[HOST_CARDS_MAX];           /* host_card_holds: 0 not looked yet, else 128 and its bits */
+
 void host_cards_install(CardDb *db)
 {
     u16 numbers[HOST_CARDS_MAX];
@@ -871,6 +873,7 @@ void host_cards_install(CardDb *db)
     memset(slot_of_id, 0, sizeof slot_of_id);
     memset(record_of_slot, 0, sizeof record_of_slot);
     memset(number_of_slot, 0, sizeof number_of_slot);
+    memset(holds, 0, sizeof holds);
     host_script_forget();
     if (!file_tried)
         load();
@@ -1184,6 +1187,33 @@ int host_card_rule(int id, int rule)
     int slot = host_card_slot(id);
 
     return slot >= 0 && (rd32(record_of_slot[slot] + 116) >> rule & 1);
+}
+
+/* HOST_HOLDS_*: what an effect of the card could do. The game asks at every number of a monster, so the programs are read once. */
+int host_card_holds(int id)
+{
+    int slot = host_card_slot(id), i, k;
+
+    if (slot < 0)
+        return 0;
+    if (holds[slot] == 0) {
+        holds[slot] = 128;
+        if (host_card_rule(id, HOST_RULE_UNAFFECTED_BY_MONSTERS) || host_card_rule(id, HOST_RULE_UNAFFECTED_BY_OPPONENT))
+            holds[slot] |= HOST_HOLDS_REACH;
+        for (i = 0; i < HOST_EFFECTS; i++) {
+            const u8 *g = any_program_at(id, i);
+
+            for (k = 0; g != 0 && k < g[2]; k++) {
+                const u8 *s = g + HOST_PROGRAM_HEAD + k * HOST_PROGRAM_STEP;
+
+                if (s[0] == HOST_VERB_SWAP_STATS)
+                    holds[slot] |= HOST_HOLDS_SWAP;
+                if (s[0] == HOST_VERB_RULE && (rd32(s + 12) >> HOST_RULE_UNAFFECTED_BY_MONSTERS & 1 || rd32(s + 12) >> HOST_RULE_UNAFFECTED_BY_OPPONENT & 1))
+                    holds[slot] |= HOST_HOLDS_REACH;
+            }
+        }
+    }
+    return holds[slot] & 127;
 }
 
 int host_card_class(int id)
