@@ -368,7 +368,7 @@ static void moves(void)
     test_case("the limits of the calling screen, with the game's message");
     for (kind = 0; kind < 3; kind++) {
         for (how = 0; how < 2; how++) {
-            screen(kind, 5, kind == 0 ? 3 : kind == 1 ? 99 : 5);
+            screen(kind, 5, kind == 0 ? 50 : kind == 1 ? 99 : 5);
             show(0, 4);
             save(&before);
             to_cursor();

@@ -3,6 +3,9 @@
    conversion counts), the rental cards and the partner's rental list; entries added and removed
    one copy at a time, totals, and the result written back (caller's list, sysstate, flags). */
 #include "libselect_card.h"
+#ifndef __MWERKS__
+#include "host_cards.h" /* how many cards can be rented */
+#endif
 
 int deck_card_free_count_a(unsigned short id);
 int deck_card_free_count_b(unsigned short id);
