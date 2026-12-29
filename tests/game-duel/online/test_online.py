@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Two copies of the game's wireless code and duel engine play each other over a link (link_test.c). usage: test_online.py"""
+"""Two copies of the game's wireless code and duel engine play each other over a link (link_test.c), and come from the screens before a duel into it (start_test.c). usage: test_online.py"""
+import itertools
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -7,6 +10,7 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
 sys.path.insert(0, str(HERE.parent))
 import build  # noqa: E402
 
@@ -40,6 +44,30 @@ class Online(unittest.TestCase):
             for n in range(12):              # the blocks before a duel, on a slow line: a step of them could be missed, once in 16 times
                 with self.subTest(slow=n):
                     self.assertEqual(self.play(program, tmp, "strong", 1, 1, lag=12, stalls=200), 1)
+
+    def start(self, tmp):
+        """start_test.c with the game's screens. What these ask of the game for sound and pictures says 0."""
+        flags = ["-O1", "-w", "-fcommon", "-fno-strict-aliasing", "-fno-builtin", "-ffunction-sections", "-fdata-sections"]
+        run = lambda *a: subprocess.run([str(x) for x in a], capture_output=True, text=True, check=True)  # noqa: E731
+        objects = []
+        for source in ("src/libduel_mgr/dmgr_janken.c", "src/libduel_mgr/dmgr_partner.c", "src/BOOT/netsync.c", "platform/pc/adhoc.c", "tests/game-duel/online/start_test.c"):
+            objects.append(Path(tmp) / (Path(source).stem + ".o"))
+            run("gcc", *flags, *(["-std=gnu89", "-DNON_MATCHING", "-I", ROOT / "include"] if source.startswith("src") else ["-std=gnu99", "-iquote", ROOT / "include"]), "-c", ROOT / source, "-o", objects[-1])
+        link = ["gcc", "-Wl,--gc-sections,-z,muldefs", *map(str, objects)]
+        missing = sorted(set(re.findall(r"undefined reference to [`'](\w+)'", subprocess.run([*link, "-o", str(Path(tmp) / "none")], capture_output=True, text=True).stderr)))
+        (Path(tmp) / "quiet.c").write_text("".join(f"long {name}() {{ return 0; }}\n" for name in missing))
+        run(*link, "-w", Path(tmp) / "quiet.c", "-o", Path(tmp) / "start")
+        return Path(tmp) / "start"
+
+    def test_computers_of_other_speed_come_to_the_duel(self):
+        if not shutil.which("gcc"):
+            self.skipTest("no gcc")
+        with tempfile.TemporaryDirectory() as tmp:
+            program = self.start(tmp)
+            for speed, lag, load, hands, hitch in itertools.product(((100, 100), (100, 40), (40, 100), (100, 20), (10, 100)), (1, 12), ((200, 200), (600, 100), (100, 900)), ((0, 1), (1, 0)), (0, 40)):
+                with self.subTest(speed=speed, lag=lag, load=load, hands=hands, hitch=hitch):
+                    done = subprocess.run([str(x) for x in (program, *speed, lag, *load, *hands, hitch)], capture_output=True, text=True, timeout=60)
+                    self.assertEqual((done.returncode, done.stdout), (0, ""))
 
 
 if __name__ == "__main__":

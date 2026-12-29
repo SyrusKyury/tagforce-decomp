@@ -9,6 +9,8 @@
 #include "host_ehf.h"
 #define JK_HANDS HOST_ZONE('d', 'j', 'k')      /* id: the hand */
 #define JK_ORDER HOST_ZONE('d', 'j', 'o')      /* id: the choice, 0 first */
+/* Two consoles run at the same speed, two computers do not. The quicker one leaves the last screen while the slower one still counts its frames: that both were there once has to be enough. */
+static int jk_met;
 #endif
 
 /* BOOT */
@@ -302,9 +304,16 @@ int dmgr_menu_update(void)
         a = dmgr_jk->closed;
         if (sysvar_get_a98() != 0 && a != 0) {
             local_record_set1(1);
+#ifndef __MWERKS__
+            if (peers_all_match(4, 1, 1) != 0) {
+                jk_met = 1;
+            }
+            a = jk_met;
+#else
             if (peers_all_match(4, 1, 1) == 0) {
                 a = 0;
             }
+#endif
         }
         if (dmgr_partner_update(a) != 0) {
             fade_start_in(1, 0xFFFFFFFF, 0x10);
@@ -1129,7 +1138,12 @@ void dmgr_jk_choose(void)
                 }
                 peer = (signed char *)peer_get(k);
             }
+#ifndef __MWERKS__
+            /* the quicker one can be a screen ahead (state 11), its choice is still in the record */
+            if (peer[0] == 4 && (peer[1] == 2 || (peer[1] == 1 && peer[2] == 1))) {
+#else
             if (peer[0] == 4 && peer[1] == 2) {
+#endif
                 dmgr_jk->choice = peer[4];
                 if (peer[2] == 1) {
                     memcpy(&r3, peer + 5, 4);
@@ -1251,6 +1265,9 @@ int dmgr_jk_done(void)
             dmgr_jk->state = 11;
             dmgr_jk->sub = 0;
             dmgr_jk->timer = 0;
+#ifndef __MWERKS__
+            jk_met = 0;
+#endif
         }
         break;
     }

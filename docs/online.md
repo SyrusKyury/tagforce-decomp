@@ -23,7 +23,8 @@ Each of the two can find out the internet address of the other.
 
 On a console a frame is never long enough to miss a record of the other. A window can stand still, so `adhoc.c` keeps each message of a duel until `duel_net_recv` has looked at it.
 The game sends one message of a duel in five frames, and loses those of an effect that makes more than 32 at once. The port has its own queue (`netsync.c`): 1024 messages, one in each frame.
-The blocks that both sides exchange before a duel go piece by piece, and nobody waits until the other one has seen the last: the port shows each step for a frame (`of_transfer` in `adhoc.c`). Before that a duel on a slow line did not begin once in about 16 times.
+The blocks that both sides exchange before a duel go piece by piece, and nobody waits until the other one has seen the last: the port shows each step for a frame (`of_step` in `adhoc.c`). Before that a duel on a slow line did not begin once in about 16 times.
+Two consoles run at the same speed, two computers do not. The game's screens before a duel wait for a state of the other side at one moment, which the quicker computer had already left: the slower one waited for ever. In the port it is enough that both were there once (`dmgr_janken.c`), and every step of these screens stays for a frame.
 
 ## When something stops
 
@@ -39,6 +40,7 @@ The blocks that both sides exchange before a duel go piece by piece, and nobody 
 ## Tests
 
 - `tests/game-duel/online/test_online.py`: two processes with the wireless code and the duel engine meet, exchange their blocks and play whole duels; the state is compared at every turn. With delays, with windows that stand still, with computer players and with a robot that answers as a person.
+- `tests/game-duel/online/start_test.c`: the game's screens from rock-paper-scissors to the duel, on two computers of which one is up to ten times slower, with a slow line, other loading times and frames that hang.
 - `tests/pointer/web/online_test.py`: two pages in Chromium meet, with a small server that speaks as PeerJS.
 
 ## Known limits
