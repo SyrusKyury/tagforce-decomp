@@ -34,6 +34,7 @@
         draw();
         notice();
       } });
+    link.onlog = (what) => TF.log('online: ' + what);
     starting = null;
   }
   /* ---- the duel waits: for a line that is gone, for a game that does not run, for nobody. After a minute the player can go. */
