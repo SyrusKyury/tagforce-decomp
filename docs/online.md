@@ -8,7 +8,7 @@ The wireless mode of the game (Free Duel, ad hoc, two players) works over the in
 2. One creates a room and tells the other the code of five letters. Without the service that passes the code on: *Without a code*, two texts that the players send each other.
 3. In the game's wireless mode one is the host and the other joins, as on two consoles.
 
-Both need the same build of the game and the same custom cards, or none: the pages compare them before they connect. The pictures are not compared, each computer draws them a little differently.
+Both need the same build of the game and the same custom cards, or none: the pages compare them before they connect. The pictures are not compared, each computer draws them a little differently. When the cards differ the message names them; an older page on one side has a message of its own.
 The cards need the same numbers too, and each browser gives its own (docs/game-cards.md): one player's *Download my saves* and the other one's *Restore saves* make them alike. Two new browsers with the same .zip have them alike from the start. The page has to stay in sight: a browser stops a game that is hidden.
 Each of the two can find out the internet address of the other.
 

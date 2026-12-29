@@ -236,10 +236,18 @@ const TFLink = (() => {
     return link;
   }
 
+  /* Which cards are the reason: [[id, name, sum]] of both. Theirs comes from another computer: anything can be in it. */
+  function which(mine, theirs) {
+    const read = (list) => new Map((Array.isArray(list) ? list : []).slice(0, 200).filter((x) => Array.isArray(x) && x.length === 3).map(([id, name, sum]) => [String(id), [String(name).slice(0, 40), String(sum)]]));
+    const a = read(mine), b = read(theirs), names = (list) => list.slice(0, 5).map(([, [name]]) => name).join(', ') + (list.length > 5 ? ` and ${list.length - 5} more` : '');
+    const parts = [['Only you have', [...a].filter(([id]) => !b.has(id))], ['Only the other player has', [...b].filter(([id]) => !a.has(id))], ['Not the same version of', [...a].filter(([id, x]) => b.has(id) && b.get(id)[1] !== x[1])]];
+    return parts.filter(([, list]) => list.length).map(([words, list]) => `${words}: ${names(list)}. `).join('');
+  }
   function differ(mine, theirs) {
-    if (mine.v !== theirs.v || mine.build !== theirs.build) { return 'You have different versions of the game. Both reload the page, then try again.'; }
+    if (mine.v !== theirs.v) { return `${(theirs.v || 0) < mine.v ? 'The other player has' : 'You have'} an older version of this page. Update and build it there again, then reload it.`; }
+    if (mine.build !== theirs.build) { return 'You have different versions of the game. Both reload the page, then try again.'; }
     if (mine.cards === '?' || theirs.cards === '?') { return `The custom cards of ${mine.cards === '?' ? 'this page' : 'the other player'} cannot be read. Reload the page, then try again.`; }
-    if (mine.cards !== theirs.cards) { return !mine.cards ? 'The other player has custom cards installed and you have none. Install the same .zip.' : !theirs.cards ? 'You have custom cards installed and the other player has none. Install the same .zip.' : 'You do not have the same custom cards. Install the same .zip.'; }
+    if (mine.cards !== theirs.cards) { return !mine.cards ? 'The other player has custom cards installed and you have none. Install the same .zip.' : !theirs.cards ? 'You have custom cards installed and the other player has none. Install the same .zip.' : 'You do not have the same custom cards. ' + which(mine.list, theirs.list) + 'Switch on the same .zip files on both, and no others, then reload the page.'; }
     if ((mine.numbers || '') !== (theirs.numbers || '')) { return 'You have the same custom cards, but the two games number them differently. One of you uses Tools, Download my saves, the other one Tools, Restore saves with that file: it takes over the numbers, and the saves.'; }
     return '';
   }

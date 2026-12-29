@@ -21,7 +21,7 @@ from page_test import Failed, cdp_check
 
 GAME = """(cards) => {
   const memory = new Uint8Array(4096), out = [];
-  window.GC = { sameAs: async (b) => { const [cards, numbers] = new TextDecoder().decode(b).split('/'); if (cards === 'broken') throw new Error('broken'); return { cards, numbers: numbers || '' }; } };       // this page is without ui/lib/game_cards.js
+  window.GC = { sameAs: async (b) => { const [cards, numbers] = new TextDecoder().decode(b).split('/'); if (cards === 'broken') throw new Error('broken'); return { cards, numbers: numbers || '', list: [['x.' + cards, 'Card ' + cards, '1'], ['x.both', 'Both', cards]] }; } };       // this page is without ui/lib/game_cards.js
   window.got = []; window.links = []; window.wanted = 0; window.gone = 0;
   window.Module = { HEAPU8: memory, _web_set_pad: () => {}, _web_link_ready: () => 100, _web_frames: () => (window.stopped ? 5 : performance.now() | 0), _web_link_duel: () => window.duel || 0, _web_link_wanted: () => wanted, _web_link_cancel: () => { gone++; wanted = 0; },
     _web_link_put: (n) => { got.push(Array.from(memory.slice(100, 100 + n))); }, _web_link_set: (me) => { links.push(me); if (me) { wanted = 0; } },
@@ -181,7 +181,7 @@ def checks(cdp, url, meeting, shots):
     expect("the other one is told", said(0), "The other player left.")
 
     # ---- cards that are not the same, and none
-    for one, two, words in (("a", "b", "same custom cards"), ("", "b", "you have none"), ("a", "", "the other player has none"), ("a/1", "a/2", "number them differently"), ("broken", "broken", "cannot be read")):
+    for one, two, words in (("a", "b", "Only you have: Card a. Only the other player has: Card b. Not the same version of: Both. "), ("", "b", "you have none"), ("a", "", "the other player has none"), ("a/1", "a/2", "number them differently"), ("broken", "broken", "cannot be read")):
         pages(one, two)
         for i in (0, 1):
             run(i, "TF.features.find((f) => f.id === 'online').run()")

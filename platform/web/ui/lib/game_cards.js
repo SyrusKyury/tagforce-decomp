@@ -868,12 +868,14 @@ const GC = (() => {
   /* What two players must have alike, said without the pictures: each computer draws those a little differently. Kept for the file it belongs to, because the game plays with that of its start. */
   async function sumOf(list, bytes) {
     const text = new TextEncoder(), cards = list.map((c) => [c.card.id, c]).sort(([a], [b]) => (a < b ? -1 : 1));
-    return { file: await hash(bytes), cards: cards.length ? await hash(text.encode(JSON.stringify(cards.map(([, c]) => [c.card, c.like || 0])))) : '', numbers: cards.length ? await hash(text.encode(JSON.stringify(cards.map(([id, c]) => [id, c.slot])))) : '' };
+    const each = await Promise.all(cards.map(async ([id, c]) => [id, c.card.name, (await hash(text.encode(JSON.stringify([c.card, c.like || 0])))).slice(0, 8)]));       // for the words when they differ
+    return { file: await hash(bytes), list: each, cards: cards.length ? await hash(text.encode(JSON.stringify(cards.map(([, c]) => [c.card, c.like || 0])))) : '', numbers: cards.length ? await hash(text.encode(JSON.stringify(cards.map(([id, c]) => [id, c.slot])))) : '' };
   }
-  /* bytes: the cards.bin of the running game -> { cards, numbers } */
+  /* bytes: the cards.bin of the running game -> { cards, numbers, list } */
   async function sameAs(bytes) {
     const file = await hash(bytes), found = ((await state()).sums || []).find((x) => x.file === file);
-    return found ? { cards: found.cards, numbers: found.numbers } : { cards: file, numbers: '' };
+    if (!found || !found.list) throw new Error('they were changed after the game started');
+    return { cards: found.cards, numbers: found.numbers, list: found.list };
   }
 
   async function rebuild(s) {
@@ -961,7 +963,7 @@ const GC = (() => {
     try { head = new DataView(await (await read('cards.bin')).slice(0, 8).arrayBuffer()); } catch (e) { head = { byteLength: 0 }; }      // nothing installed
     if (!head.byteLength && !(typeof TFRecipes !== 'undefined' && (await TFRecipes.state()).list.length)) return;
     const there = async (name) => read(name).then(() => true, () => false);     // a page before the packs, or before the videos, did not write theirs
-    if ((head.byteLength === 8 && head.getUint32(4, true) !== VERSION) || (await state()).drawn !== DRAWN || !(await state()).sums || !await there('packs.bin') || !await there('clips.bin') || !await there('characters.bin') || !await there('events.bin')
+    if ((head.byteLength === 8 && head.getUint32(4, true) !== VERSION) || (await state()).drawn !== DRAWN || !((await state()).sums || [{}])[0].list || !await there('packs.bin') || !await there('clips.bin') || !await there('characters.bin') || !await there('events.bin')
       || (typeof TFRecipes !== 'undefined' && (await TFRecipes.state()).list.some((r) => !r.key || r.v !== TFRecipes.MADE))) await rebuild(await state());
   }
   /* "4007 Name" of every card of the disc. nameAt(id): where its UTF-16 text is in the game's memory, 0 = none */
