@@ -860,18 +860,19 @@ int sceKernelLibcGettimeofday(void *tp, void *tzp)
 int sceRtcGetCurrentClockLocalTime(void *out)
 {
     unsigned short *t = out;
-    struct timespec now;
-    struct tm here;
+    time_t now = time(NULL);
+    struct tm *found = localtime(&now), here;       /* localtime_r is not on Windows */
 
-    if (clock_gettime(CLOCK_REALTIME, &now) != 0 || localtime_r(&now.tv_sec, &here) == 0)
+    if (found == NULL)
         return -1;
+    here = *found;
     t[0] = (unsigned short)(here.tm_year + 1900);
     t[1] = (unsigned short)(here.tm_mon + 1);
     t[2] = (unsigned short)here.tm_mday;
     t[3] = (unsigned short)here.tm_hour;
     t[4] = (unsigned short)here.tm_min;
     t[5] = (unsigned short)here.tm_sec;
-    ((unsigned int *)out)[3] = (unsigned int)(now.tv_nsec / 1000);
+    ((unsigned int *)out)[3] = 0;                  /* the game does not read the microseconds */
     return 0;
 }
 
