@@ -49,6 +49,8 @@ const TFCharacters = (() => {
   /* When a phrase can be said, 11 bytes from the second one on: its line of the timetable (255 any), friendship, room, parts, days. */
   const when = (l) => [255, ...(l.friendship || [0, 0]), l.room || 0, (l.parts || []).reduce((n, p) => n | 1 << (p - 1), 0), ...(l.from || l.to ? [...dayOf(l.from || '05-01'), ...dayOf(l.to || '12-31')] : [0, 0, 0, 0])];
 
+  const big = (c) => (c.changes ? c.like < 41 : c.page < 3);                                                       // he has a figure and a page of text
+
   /* list: [{ number, character, pixels, large }], pixels: RGBA of 64x128 or null, large: of 256x256, for pages 1 and 2. gim: that of GC. */
   function build(list, gim) {
     if (!list.length) return new Uint8Array(0);
@@ -57,7 +59,7 @@ const TFCharacters = (() => {
     const put = (bytes) => { const o = at; chunks.push([o, bytes]); at = at + bytes.length + 15 & ~15; return o; };
     const pictures = list.map((x) => (x.pixels ? put(gim(3, 32, W, H, new Uint8Array(x.pixels.buffer, x.pixels.byteOffset, x.pixels.length))) : 0));
     const figures = list.map((x) => (x.large ? put(gim(3, 32, 256, 256, new Uint8Array(x.large.buffer, x.large.byteOffset, x.large.length))) : 0));
-    const profiles = list.map(({ character: c }) => (c.page < 3 && c.profile ? put(bytesOf(c.profile.trim().replace(/[\u0000-\u0009\u000b-\u001f]/g, ' '))) : 0));
+    const profiles = list.map(({ character: c }) => (big(c) && c.profile ? put(bytesOf(c.profile.trim().replace(/[\u0000-\u0009\u000b-\u001f]/g, ' '))) : 0));
     const says = list.map(({ character: c }, i) => {
       const lines = c.line || [], has = (m) => (c[m] || []).length || lines.some((l) => l.moment === m && !l.friendship && !l.room && !l.parts && !l.from && !l.to), thanks = c.page === 1 ? TASTES.filter((m) => !has(m)) : [];
       const all = [...thanks.map((m) => [MOMENTS.indexOf(m), when({}), words(THANKS[m])]), ...places[i].flatMap((p, k) => (p.say || []).map((t) => [0, [k], words(t)])), ...MOMENTS.flatMap((m, k) => (c[m] || []).map((t) => [k, when({}), words(t)])), ...lines.map((l) => [MOMENTS.indexOf(l.moment || 'talk'), when(l), words(l.say)])].filter(([, , t]) => t).slice(0, 1000);
@@ -76,8 +78,8 @@ const TFCharacters = (() => {
     v.setUint32(4, 3, true); v.setUint32(8, list.length, true);
     chunks.forEach(([o, bytes]) => out.set(bytes, o));
     list.forEach(({ number, character: c }, i) => {
-      const o = 12 + RECORD * i, name = c.name.trim().replace(/[\u0000-\u001f]/g, ' ').slice(0, NAME);
-      out.set([number, c.page, RANKS.indexOf(c.rank), c.like, c.open === false ? 0 : 1, places[i].length, (c.parts || [1, 2, 3]).reduce((n, p) => n | 1 << (p - 1), 0)], o);
+      const o = 12 + RECORD * i, name = (c.changes && c.name.trim() === c.like_name ? '' : c.name).trim().replace(/[\u0000-\u001f]/g, ' ').slice(0, NAME);
+      out.set([number, c.page || 0, c.changes ? 0 : RANKS.indexOf(c.rank), c.like, c.changes ? 2 : c.open === false ? 0 : 1, places[i].length, (c.parts || [1, 2, 3]).reduce((n, p) => n | 1 << (p - 1), 0)], o);
       out.set([...dayOf(c.from || '05-01'), ...dayOf(c.to || '12-31')], o + 76);
       for (let k = 0; k < name.length; k++) v.setUint16(o + 8 + 2 * k, name.charCodeAt(k), true);
       v.setUint32(o + 72, pictures[i], true);
@@ -88,6 +90,6 @@ const TFCharacters = (() => {
     });
     return out;
   }
-  return { NUMBERS, RANKS, MOMENTS, TASTES, fitLarge, words, PLACES, slotOf, giveNumbers, fit, picture, build };
+  return { big, NUMBERS, RANKS, MOMENTS, TASTES, fitLarge, words, PLACES, slotOf, giveNumbers, fit, picture, build };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = TFCharacters;

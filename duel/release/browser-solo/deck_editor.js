@@ -147,11 +147,34 @@ const TFDeckEditor = (() => {
     $("d-character").value = String(who || "");
   }
 
+  /* The decks he has in the game, from the disc of the author (disc.js): one of them can be the beginning of this one. */
+  let asked = 0;
+  async function drawReal() {
+    const who = Number($("d-character").value), ask = ++asked, real = who ? await TFDisc.decks(who).catch(() => []) : [], day = (s) => `${Number(s.slice(3))} ${MONTHS[Number(s.slice(0, 2)) - 5]}`;
+    if (ask !== asked) { return; }
+    $("d-real").hidden = !real.length;
+    $("d-real-list").replaceChildren(...real.map((d) => {
+      const when = `Part ${d.parts.join(" and ")}, ${d.from ? d.from === d.to ? day(d.from) : `${day(d.from)} to ${day(d.to)}` : "the other days"}`;
+      const use = make("button", { type: "button", className: "ghost", textContent: "Use its cards", ariaLabel: `Use the cards of ${d.name}, ${when}`, onclick: () => {
+        T.change(() => { cards = d.card.map((c) => ({ ...T.card("game:" + c.number), count: c.count })); }, d.name + ": change it as you like. Undo brings your cards back.");
+        if (!$("d-name").value.trim()) { $("d-name").value = d.name.slice(0, 31); }
+        [1, 2, 3].forEach((p) => { $("d-part-" + p).checked = d.parts.includes(p); });
+        for (const [which, value] of [["from", d.from || "05-01"], ["to", d.to || "12-31"]]) { setDay(which, value); }
+        changed();
+      } });
+      return make("li", {}, make("span", {}, d.name, make("span", { className: "muted", textContent: when })), use);
+    }));
+  }
+  function setDay(which, value) {
+    $(`d-${which}-month`).value = value.slice(0, 2);
+    $(`d-${which}-month`).onchange();
+    $(`d-${which}-day`).value = String(Number(value.slice(3)));
+  }
+
   function close() { dirty = false; if ($("d-hand").open) { $("d-hand").close(); } T.end(); host.close(); }
   function dress() {
     if (dressed) { return; }
     dressed = true;
-    try { indexedDB.deleteDatabase("tagforce-disc"); } catch (e) { /* what an earlier page kept of a disc; nothing needs it */ }
     for (const which of ["from", "to"]) {
       $(`d-${which}-month`).replaceChildren(...MONTHS.map((m, i) => make("option", { value: String(i + 5).padStart(2, "0"), textContent: m })));
       const days = () => {
@@ -164,6 +187,7 @@ const TFDeckEditor = (() => {
       $(`d-${which}-day`).onchange = changed;
     }
     ["d-name", "d-character", "d-part-1", "d-part-2", "d-part-3", "d-unlocked"].forEach((id) => { $(id).oninput = $(id).onchange = changed; });
+    $("d-character").addEventListener("change", drawReal);
     $("d-front-more").onclick = () => { if (T.chosen()) { add(T.chosen()); } };
     $("d-front-less").onclick = () => { if (T.chosen()) { take(T.chosen().key); } };
     $("d-clear").onclick = () => T.change(() => { cards = []; }, "The deck is empty. Undo brings it back.");
@@ -194,17 +218,14 @@ const TFDeckEditor = (() => {
     cards = (deck.card || []).map((c) => ({ ...T.card(c.number !== undefined ? "game:" + c.number : "own:" + c.id), count: c.count }));
     $("d-name").value = deck.name || "";
     [1, 2, 3].forEach((p) => { $("d-part-" + p).checked = (deck.parts || [1, 2, 3]).includes(p); });
-    for (const [which, value] of [["from", deck.from || "05-01"], ["to", deck.to || "12-31"]]) {
-      $(`d-${which}-month`).value = value.slice(0, 2);
-      $(`d-${which}-month`).onchange();
-      $(`d-${which}-day`).value = String(Number(value.slice(3)));
-    }
+    for (const [which, value] of [["from", deck.from || "05-01"], ["to", deck.to || "12-31"]]) { setDay(which, value); }
     $("d-unlocked").checked = deck.unlocked === true;
     $("d-error").textContent = "";
     $("d-delete").hidden = start.isNew;
     delete $("d-cancel").dataset.sure;
     delete $("d-delete").dataset.sure;
     drawPeople(deck.character);
+    drawReal();
     T.begun(cards.length ? "table" : "search");
     show();
     dirty = Boolean(start.dirty);

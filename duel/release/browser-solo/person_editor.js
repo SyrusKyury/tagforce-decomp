@@ -2,7 +2,7 @@
  * on the same site (platform/web/ui/features/46-places.js), or come from the file that page exports.
  *
  *   TFPersonEditor.open(start, host)
- *   start: { person: a table of character.toml or null, face, figure: { bytes, type } or null, scenes: { scene: video }, isNew };  host: { save(person, face, [{ path, bytes }] videos, figure), remove(), close() }
+ *   start: { person: a table of character.toml or null, changes: true for one of the game (person.changes says it later), face, figure: { bytes, type } or null, scenes: { scene: video }, isNew };  host: { save(person, face, [{ path, bytes }] videos, figure), remove(), close() }
  *   TFPersonEditor.toToml(person) -> the text of character.toml;  RANKS: { rank: words } */
 "use strict";
 const TFPersonEditor = (() => {
@@ -10,11 +10,12 @@ const TFPersonEditor = (() => {
   const make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
   const RANKS = { red: "Slifer Red", yellow: "Ra Yellow", blue: "Obelisk Blue", teacher: "Teacher" }, PLACES = "tf.places";
   const TIMES = Array.from({ length: 73 }, (_, i) => { const m = 345 + 15 * i; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; });
+  let change = false;                                                                    // a character of the game, not one of his own
   let host, start, rows = [], face = null, figure = null, dirty = false, dressed = false;          // rows: [[place]] tables
 
   function toToml(person) {
     const value = (v) => (typeof v === "string" ? JSON.stringify(v).replace(/\u007f/g, "\\u007f") : Array.isArray(v) ? `[${v.map(value).join(", ")}]` : String(v)), lines = [];
-    ["schema", "id", "name", "page", "rank", "like", "like_name", "open", "parts", "from", "to", "profile", ...TFPatch.PEOPLE_SAY].forEach((k) => { if (person[k] !== undefined) { lines.push(k + " = " + value(person[k])); } });
+    ["schema", "id", "name", "changes", "page", "rank", "like", "like_name", "open", "parts", "from", "to", "profile", ...TFPatch.PEOPLE_SAY].forEach((k) => { if (person[k] !== undefined) { lines.push(k + " = " + value(person[k])); } });
     if (Object.keys(person.sandwiches || {}).length) { lines.push("", "[sandwiches]", ...Object.entries(person.sandwiches).map(([k, v]) => k + " = " + value(v))); }
     (person.line || []).forEach((l) => { lines.push("", "[[line]]", ...["say", "moment", "friendship", "name", "room", "parts", "from", "to"].filter((k) => l[k] !== undefined).map((k) => k + " = " + value(l[k]))); });
     (person.place || []).forEach((p) => { lines.push("", "[[place]]", ...["from", "days", "name", "room", "x", "z", "dir", "walk", "say"].filter((k) => p[k] !== undefined).map((k) => k + " = " + value(p[k]))); });
@@ -22,8 +23,8 @@ const TFPersonEditor = (() => {
   }
   /* Those with an errand in the story, which their talks would bring along: not offered, but kept where one is chosen already. */
   const BUSY = [45, 46, 58, 59, 60, 85];
-  /* Those who can lend their model, by name. */
-  const lenders = () => (typeof TF_GAME_LISTS === "undefined" ? "" : TF_GAME_LISTS).split(/\r?\n/).map((l) => /^character (\d+) (.+)$/.exec(l)).filter((m) => m && TFPatch.canLend(Number(m[1]))).map((m) => [Number(m[1]), m[2].trim()]).sort((a, b) => a[1].localeCompare(b[1]) || a[0] - b[0]);
+  /* Those who can lend their model, or those that can be changed, by name. */
+  const lenders = (test = change ? TFPatch.ofGame : TFPatch.canLend) => (typeof TF_GAME_LISTS === "undefined" ? "" : TF_GAME_LISTS).split(/\r?\n/).map((l) => /^character (\d+) (.+)$/.exec(l)).filter((m) => m && test(Number(m[1]))).map((m) => [Number(m[1]), m[2].trim()]).sort((a, b) => a[1].localeCompare(b[1]) || a[0] - b[0]);
 
   // ---- places
   const good = (p) => p && typeof p.name === "string" && p.name.trim() && p.name.length <= 40 && [p.room, p.x, p.z, p.dir].every((n) => Number.isInteger(n) && n >= 0 && n < 256) && p.room > 0 && p.dir < 8;
@@ -95,7 +96,8 @@ const TFPersonEditor = (() => {
   function drawSays() { $("w-says").replaceChildren(...SAYS.map(([key, words]) => make("label", {}, words, area(words, says[key], (list) => { says[key] = list; })))); }
 
   // ---- page 1: what he likes, and the table of dialogues
-  const page = () => Number($("w-page").value);
+  /* One of the game: with a figure and a page of text up to number 40, else as those of page 3. */
+  const page = () => (change ? (Number($("w-like").value) < 41 ? 2 : 3) : Number($("w-page").value));
   const SANDWICHES = ["Curry", "Fried noodles", "Croquette", "Cheese", "Egg", "Ham", "Hamburger", "Sausage", "Chicken", "Steak", "Chestnut", "Bean paste", "Jam", "Cream", "Chocolate", "Spicy curry", "Spicy fish eggs", "Hot pepper", "Kimchi", "Hottest pepper", "Lettuce", "Carrot", "Tomato", "Goya", "Best salad", "Grape", "Pineapple", "Tangerine", "Melon", "Durian", "Sardine", "Mackerel", "Salmon", "Fried shrimp", "Lobster", "Strong cheese", "Garlic", "Fermented beans", "Gyoza", "Rice ball", "Ramen", "Soba", "Tofu", "The cook's", "Foie gras", "Truffle", "Caviar", "", "Nothing inside", "Golden egg"];
   const TASTE = { favourite: ["His favourite", "+1000"], loves: ["Loves", "+500"], enjoys: ["Likes a lot", "+250"], likes: ["Likes", "+100"], soso: ["So-so", "+50"], dislikes: ["Does not like", "-50"], hates: ["Hates", "-500"] };
   let taste = {}, held = 0, lines = [];                                               // number of a sandwich -> group (else likes); the one taken; the table
@@ -199,7 +201,7 @@ const TFPersonEditor = (() => {
     const n = page();
     $("w-large").hidden = n === 3;
     $("w-friend").hidden = n !== 1;
-    $("w-dialogues").hidden = n !== 1 && !lines.length;
+    $("w-dialogues").hidden = n !== 1 && !change && !lines.length;
     $("w-page-help").textContent = ["", "Page 1: he can become your friend. He takes sandwiches, and what he says changes with the friendship.", "Page 2: a big figure and a text about him, and what he says changes with the place.", "Page 3: a student like many others, with a portrait only."][n];
   }
 
@@ -288,7 +290,7 @@ const TFPersonEditor = (() => {
   function changed() { dirty = true; delete $("w-cancel").dataset.sure; delete $("w-delete").dataset.sure; $("w-error").textContent = ""; }
   function draft() {
     const name = $("w-name").value.trim(), like = Number($("w-like").value) || 0, lender = lenders().find(([n]) => n === like);
-    return { schema: 1, id: start.person ? start.person.id : "custom." + TFWriter.slug(name || "character"), name, page: page(), rank: $("w-rank").value, like, ...(lender ? { like_name: lender[1] } : {}), open: $("w-open").checked, parts: [1, 2, 3].filter((n) => $("w-part-" + n).checked), from: date("from"), to: date("to"), ...(page() < 3 && $("w-profile").value.trim() ? { profile: $("w-profile").value.trim() } : {}), ...(page() === 1 && Object.keys(taste).length ? { sandwiches: { ...taste } } : {}), ...(lines.length ? { line: lines.filter((l) => l.say.trim()).map((l) => ({ ...l, say: l.say.trim() })) } : {}), ...Object.fromEntries([...SAYS, ...(page() === 1 ? TFPatch.TASTES.map((k) => [k]) : [])].filter(([k]) => (says[k] || []).length).map(([k]) => [k, says[k]])), place: rows.map((r) => ({ ...r })) };
+    return { schema: 1, id: start.person ? start.person.id : "custom." + TFWriter.slug(name || "character"), name, ...(change ? { changes: true } : { page: page(), rank: $("w-rank").value }), like, ...(lender ? { like_name: lender[1] } : {}), ...(change ? {} : { open: $("w-open").checked }), parts: [1, 2, 3].filter((n) => $("w-part-" + n).checked), from: date("from"), to: date("to"), ...(page() < 3 && $("w-profile").value.trim() ? { profile: $("w-profile").value.trim() } : {}), ...(!change && page() === 1 && Object.keys(taste).length ? { sandwiches: { ...taste } } : {}), ...(lines.length ? { line: lines.filter((l) => l.say.trim()).map((l) => ({ ...l, say: l.say.trim() })) } : {}), ...Object.fromEntries([...SAYS, ...(page() === 1 ? TFPatch.TASTES.map((k) => [k]) : [])].filter(([k]) => (says[k] || []).length).map(([k]) => [k, says[k]])), place: rows.map((r) => ({ ...r })) };
   }
   const date = (which) => $(`w-${which}-month`).value + "-" + $(`w-${which}-day`).value.padStart(2, "0");
   /* The days of the month that is chosen. */
@@ -298,8 +300,8 @@ const TFPersonEditor = (() => {
     day.value = String(at);
   }
   function wrong(person) {
-    if (!person.name) { return "Give the character a name."; }
-    if (!person.like) { return "Choose who he is like in duels and on the map."; }
+    if (!person.name && !(change && !person.like)) { return "Give the character a name."; }
+    if (!person.like) { return change ? "Choose the character that changes." : "Choose who he is like in duels and on the map."; }
     if (!person.parts.length) { return "Choose a part of the story."; }
     if (person.from > person.to) { return "His last day is before the first one."; }
     if (lines.length > 900) { return `The table has ${lines.length} phrases, 900 at most.`; }
@@ -308,21 +310,41 @@ const TFPersonEditor = (() => {
     const why = TFPatch.characterProblems(person)[0], twice = why && /place\[(\d+)\]\.from: (\S+) is there twice/.exec(why);
     return twice ? `Two lines begin at ${twice[2]} on the same day.` : why ? why[0].toUpperCase() + why.slice(1) + "." : null;
   }
+  /* The form for one of his own, or for changes to one of the game. */
+  function shape() {
+    const all = lenders(), same = (name) => all.filter(([, n]) => n === name).length > 1;
+    $("w-like").replaceChildren(make("option", { value: "", textContent: "Choose…" }), ...all.map(([id, name]) => make("option", { value: id, textContent: same(name) ? `${name} (${id})` : name })));
+    $("person").classList.toggle("changes", change);
+    $("w-like-label").textContent = change ? "Character of the game" : "In duels and on the map he is like";
+    $("w-none").textContent = change ? "No hours: he is where the game has him." : "No hours yet: he is not on the map.";
+    $("w-where").textContent = change ? "From each hour on, until the next line. Before the first line, and where a line says Nowhere, he is where the game has him. In a scene of the story too." : "From each hour on, until the next line. Before the first line of a day he is nowhere.";
+    $("w-delete").textContent = change ? "Undo the changes" : "Delete character";
+  }
+  /* One of the game was chosen: his own name, and his own figure on the screen. */
+  let called = "";
+  function chosen() {
+    if (!change) { return; }
+    const one = lenders().find(([n]) => n === Number($("w-like").value));
+    if (one && ["", called].includes($("w-name").value.trim())) { $("w-name").value = one[1].slice(0, 20); }
+    called = one ? one[1] : "";
+    TFDisc.busts().then((all) => { const his = one && all.find(([n]) => n === one[0]); if (his && [...$("w-stand-in").options].some((o) => o.value === his[1])) { $("w-stand-in").value = figure ? "" : his[1]; } drawStage(); }).catch(() => {});
+    drawPage();
+  }
+
   function close() { dirty = false; videos.close(); $("person").hidden = true; host.close(); }
   function dress() {
     if (dressed) { return; }
     dressed = true;
     $("w-rank").replaceChildren(...Object.entries(RANKS).map(([value, textContent]) => make("option", { value, textContent })));
-    const all = lenders(), same = (name) => all.filter(([, n]) => n === name).length > 1;
-    $("w-like").replaceChildren(make("option", { value: "", textContent: "Choose…" }), ...all.map(([id, name]) => make("option", { value: id, textContent: same(name) ? `${name} (${id})` : name })));
     for (const which of ["from", "to"]) {
       $(`w-${which}-month`).replaceChildren(...["May", "June", "July", "August", "September", "October", "November", "December"].map((m, i) => make("option", { value: String(i + 5).padStart(2, "0"), textContent: m })));
       $(`w-${which}-month`).onchange = () => { days(which); changed(); };
       $(`w-${which}-day`).onchange = changed;
     }
     ["w-name", "w-rank", "w-like", "w-open", "w-part-1", "w-part-2", "w-part-3"].forEach((id) => { $(id).oninput = $(id).onchange = changed; });
+    $("w-like").addEventListener("change", chosen);
     $("w-file").onchange = async (e) => { const [f] = e.target.files; e.target.value = ""; if (f) { await takePicture(f, face, (x) => { face = x; }, drawFace); } };
-    $("w-large-file").onchange = async (e) => { const [f] = e.target.files; e.target.value = ""; if (f) { await takePicture(f, figure, (x) => { figure = x; }, drawFigure); } };
+    $("w-large-file").onchange = async (e) => { const [f] = e.target.files; e.target.value = ""; if (f) { await takePicture(f, figure, (x) => { figure = x; if (change) { $("w-stand-in").value = ""; } }, drawFigure); } };
     ["focusin", "input", "keyup", "click"].forEach((k) => $("w-form").addEventListener(k, watch));
     $("w-screen-back").onclick = () => { stage.page--; drawStage(); };
     $("w-screen-next").onclick = () => { stage.page++; drawStage(); };
@@ -358,7 +380,7 @@ const TFPersonEditor = (() => {
     addEventListener("storage", (e) => { if (e.key === PLACES && !$("person").hidden) { draw(); } });       // a place saved in the game's tab meanwhile
     $("w-cancel").onclick = () => { if (!dirty || $("w-cancel").dataset.sure) { close(); } else { $("w-error").textContent = "Your changes are not saved. Press Close again to drop them."; $("w-cancel").dataset.sure = "1"; } };
     $("w-delete").onclick = async () => {
-      if (!$("w-delete").dataset.sure) { $("w-error").textContent = "Press Delete character again to delete him."; $("w-delete").dataset.sure = "1"; return; }
+      if (!$("w-delete").dataset.sure) { $("w-error").textContent = change ? "Press Undo the changes again: he will be as the game has him." : "Press Delete character again to delete him."; $("w-delete").dataset.sure = "1"; return; }
       try { await host.remove(); close(); } catch (e) { $("w-error").textContent = e.message || String(e); }
     };
     $("w-form").onsubmit = async (e) => {
@@ -372,14 +394,18 @@ const TFPersonEditor = (() => {
   function open(what, newHost) {
     host = newHost;
     start = what;
-    dress();
     const p = start.person || {};
+    change = Boolean(p.changes || start.changes);
+    dress();
+    shape();
     rows = (p.place || []).map((r) => ({ ...r }));
     says = Object.fromEntries(TFPatch.PEOPLE_SAY.map((k) => [k, p[k] || []]));
     lines = (p.line || []).map((l) => ({ ...l }));
     taste = Object.fromEntries(Object.entries(p.sandwiches || {}).filter(([, v]) => v !== "likes"));
     held = 0;
     $("w-page").value = String(p.page || 3);
+    $("w-like").value = String(p.like || "");
+    called = p.like_name || "";
     $("w-profile").value = p.profile || "";
     $("w-paste").value = $("w-by-text").value = $("w-by-level").value = $("w-by-period").value = $("w-table-said").textContent = "";
     drawSays();
@@ -394,7 +420,7 @@ const TFPersonEditor = (() => {
     Object.assign(stage, { text: says.talk[0] || says.first[0] || "", page: 0 });
     $("w-name").value = p.name || "";
     $("w-rank").value = p.rank || "red";
-    $("w-like").querySelectorAll("option").forEach((o) => { o.hidden = o.disabled = BUSY.includes(Number(o.value)) && Number(o.value) !== p.like; });
+    $("w-like").querySelectorAll("option").forEach((o) => { o.hidden = o.disabled = !change && BUSY.includes(Number(o.value)) && Number(o.value) !== p.like; });
     $("w-like").value = String(p.like || "");
     $("w-open").checked = p.open !== false;
     [1, 2, 3].forEach((n) => { $("w-part-" + n).checked = (p.parts || [1, 2, 3]).includes(n); });
@@ -411,7 +437,7 @@ const TFPersonEditor = (() => {
     draw();
     drawFace();
     drawFigure();
-    fillStage();
+    fillStage().then(chosen);
     dirty = false;
     scrollTo(0, 0);
     $("w-name").focus();

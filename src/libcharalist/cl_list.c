@@ -738,6 +738,10 @@ unsigned short cl_entries_build(ClEntry *out, ClPair *src, unsigned short n)
                 }
 #endif
                 info->text[i] = table_get_entry(cl_res_get(CL_STRINGS), cl_profile_text[id][0]);
+#ifndef __MWERKS__
+                if (host_character_profile(id) != 0)       /* one of the game with another text */
+                    info->text[i] = host_character_profile(id);
+#endif
                 if (info->voice)
                     info->bgm[i] = cl_voice_set[id][i];
             }

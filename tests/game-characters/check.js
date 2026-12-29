@@ -30,6 +30,13 @@ for (const p of [{ from: "05:30" }, { from: "08:10" }, { from: "24:00" }, { from
 for (const l of [{}, { say: "Hi", friendship: [0, 3] }, { say: "Hi", friendship: 4 }, { say: "Hi", moment: "supper" }, { say: "Hi", room: 0 }, { say: "Hi", parts: [] }, { say: "Hi", from: "08-01", to: "07-01" }, { say: "Hi", place: 3 }]) { assert.strictEqual(open({ ...kai, line: [l] }).characters.length, 0, JSON.stringify(l)); }
 for (const s of [{ 0: "loves" }, { 3: "adores" }]) { assert.strictEqual(P.characterProblems({ ...kai, sandwiches: s }).length, 1); }
 assert.deepStrictEqual(P.characterProblems({ ...kai, page: 1, profile: "Me", sandwiches: { 50: "favourite" }, line: [{ say: "Hi", friendship: [4, 8], name: "Shop", room: 3, parts: [1], from: "06-01", to: "06-30", moment: "talk" }], favourite: ["Yes"] }), []);
+// changes to one of the game
+const change = { id: "me.jaden", changes: true, like: 2, like_name: "Jaden Yuki", name: "Jay", profile: "Me", talk: ["Hi"], place: [{ from: "08:00", room: 3, x: 1, z: 1, dir: 0 }] };
+assert.deepStrictEqual(P.characterProblems(change), []);
+for (const more of [{ like: 1 }, { like: 47 }, { like: 152 }, { page: 1 }, { rank: "red" }, { open: true }, { loves: ["Yes"] }, { sandwiches: {} }, { changes: 1 }, { name: "" }]) { assert.ok(P.characterProblems({ ...change, ...more }).length, JSON.stringify(more)); }
+assert.ok(P.characterProblems({ ...kai, like: 2 }).length);
+assert.deepStrictEqual([1, 2, 40, 41, 47, 151, 152].map((n) => P.ofGame(n)), [false, true, true, true, false, true, false]);
+assert.deepStrictEqual([C.big(change), C.big({ ...change, like: 41 }), C.big(kai)], [true, false, false]);
 assert.deepStrictEqual(P.PEOPLE_SAY, C.MOMENTS); assert.deepStrictEqual(P.TASTES, C.TASTES);
 assert.deepStrictEqual(C.fitLarge(128, 256), [64, 0, 128, 256]); assert.deepStrictEqual(C.fitLarge(512, 256), [0, 128, 256, 128]);
 const twice = (a, b) => P.characterProblems({ ...kai, place: [{ from: "08:00", days: a }, { from: "08:00", days: b }] }).length;

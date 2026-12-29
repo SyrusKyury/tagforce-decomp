@@ -1021,6 +1021,29 @@ static void host_events(StoryChrSave *s, int base)
 }
 #endif
 
+#ifndef __MWERKS__
+/* The scripts of the disc have the talk of an ordinary day for him: not for those the second part never shows, nor for some behind the last student. */
+static int host_talks_always(int item, int first)
+{
+    if (first || item >= 41)
+        return item <= 136;
+    return !((item >= 11 && item <= 18) || item == 20 || item == 23 || (item >= 27 && item <= 29) || item == 34 || item == 35 || item == 40);
+}
+
+/* A character of the game with places of the player: `row` is what the game wants now, 0 when he has no hour yet. In a scene of the story he stays where it has him. Where the game has him
+   nowhere he answers as on an ordinary day, if his scripts have one. 0: no change. */
+static int host_moved(int item, const unsigned short *row)
+{
+    int place = row != 0 ? row[2] : 0;
+
+    if (!host_character_changed(item))
+        return 1;
+    if (place != 0)
+        return row[8] <= HOST_TALK_ORDINARY;
+    return host_talks_always(item, story_mode_is1());
+}
+#endif
+
 /* daily update of a character: look id (mode 0 picks it again), look entry, place, deck */
 void st_chr_update(int i, int mode)
 {
@@ -1059,6 +1082,7 @@ void st_chr_update(int i, int mode)
     }
     k = st_chr_sche_slot(t);
 #ifndef __MWERKS__
+    own = own && host_moved(st_id_to_item(i), k < 0 ? 0 : &t[k * 25]);
     if (own && k < 0)
         k = 0;                         /* before the first hour of the other one */
 #endif
@@ -1110,7 +1134,7 @@ void st_chr_update(int i, int mode)
     s->x34 = t[k * 25 + 23];
     s->x36 = t[k * 25 + 24];
 #ifndef __MWERKS__
-    if (own)
+    if (own && (host_character(st_id_to_item(i)) || t[k * 25 + 2] == 0))
         host_events(s, host_character_base(st_id_to_item(i)));
 #endif
     st_chr_g_update(i);

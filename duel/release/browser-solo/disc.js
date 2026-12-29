@@ -7,6 +7,8 @@
  *   TFDisc.image(number)   -> a promise of the illustration, 78x78, or null
  *   TFDisc.busts()         -> a promise of the characters whose big figure the disc has: [[number, name of the file], ...]
  *   TFDisc.bust(name)      -> a promise of that figure for TFView.bust, or null
+ *   TFDisc.decks(number)   -> a promise of the decks a character of the game plays in the story: [{ name, card: [{ number, count }], parts, from, to }], from and to null for
+ *                             the days that no other line has; [] when the disc has none for him or was given without its program
  *   TFDisc.drop()          -> forgets it
  *   TFDisc.read(cardinfo)  -> the rows for TFFacts.open, from the bytes of duelsys/cardinfo_eng.ehp        (formats: docs/formats.md, CARD-DATABASE.md) */
 "use strict";
@@ -16,6 +18,7 @@ const TFDisc = (() => {
   const BUSTS = { 2: "jdi", 3: "sho", 4: "hyt", 5: "ask", 6: "mab maa", 7: "mis", 8: "ryo", 9: "cro", 10: "dai", 11: "fba fbb", 12: "cmu", 13: "tny", 14: "zrg zmg", 15: "ad3", 16: "tiy tit", 17: "amu", 18: "kgy kgo kgw",
     19: "tai", 20: "mtg", 21: "jun", 22: "moe", 23: "sal", 24: "rei rec", 25: "ani", 26: "oto", 27: "bmg", 28: "sas", 29: "kmz", 30: "sei", 31: "tob tom", 32: "cho", 33: "shg", 35: "kni", 36: "ayu", 37: "boy", 38: "sra", 39: "sam", 40: "daa" };
   const BUST_NAMES = Object.values(BUSTS).join(" ").split(" ");
+  const PROGRAM = "SYSDIR/BOOT.BIN", STORY = ["script/st01_t01_brain.ehp", "script/st02_t01_brain.ehp"];
   const u32 = (d, o) => (d[o] | d[o + 1] << 8 | d[o + 2] << 16 | d[o + 3] << 24) >>> 0, u16 = (d, o) => d[o] | d[o + 1] << 8;
   const bytesOf = async (blob, at, size) => new Uint8Array(await blob.slice(at, at + size).arrayBuffer());
 
@@ -33,11 +36,11 @@ const TFDisc = (() => {
   }
 
   /* The place of PSP_GAME/USRDIR/path in an ISO 9660 image. */
-  async function find(iso, path) {
+  async function find(iso, path, top = "USRDIR") {
     const volume = await bytesOf(iso, 16 * SECTOR, SECTOR);
     if (volume.length < SECTOR || volume[0] !== 1 || String.fromCharCode(...volume.subarray(1, 6)) !== "CD001") { throw new Error("This is not an .iso of a PSP disc. A .cso has to be unpacked first."); }
     let at = u32(volume, 158) * SECTOR, size = u32(volume, 166);
-    for (const part of ["PSP_GAME", "USRDIR", ...path.split("/")]) {
+    for (const part of ["PSP_GAME", top, ...path.split("/")]) {
       const d = await bytesOf(iso, at, Math.min(size, 1 << 20));
       let next = null;
       for (let o = 0; o + 33 < d.length && !next;) {
@@ -61,9 +64,9 @@ const TFDisc = (() => {
     const list = await bytesOf(file, u32(tail, end + 16), u32(tail, end + 12)), out = new Map();
     for (let at = 0; at + 46 <= list.length && u32(list, at) === 0x02014b50;) {
       const method = u16(list, at + 10), packed = u32(list, at + 20), size = u32(list, at + 24), length = u16(list, at + 28), local = u32(list, at + 42);
-      const name = new TextDecoder().decode(list.subarray(at + 46, at + 46 + length)), path = /(?:^|\/)USRDIR\/(.+)$/i.exec(name.replace(/\\/g, "/"));
+      const name = new TextDecoder().decode(list.subarray(at + 46, at + 46 + length)), path = /(?:^|\/)(?:USRDIR\/(.+)|(SYSDIR\/BOOT\.BIN))$/i.exec(name.replace(/\\/g, "/"));
       if (path && size) {
-        out.set(path[1].toLowerCase(), async () => {
+        out.set((path[1] || path[2]).toLowerCase(), async () => {
           const head = await bytesOf(file, local, 30), start = local + 30 + u16(head, 26) + u16(head, 28), part = file.slice(start, start + packed);
           if (method === 0) { return part; }
           if (method !== 8) { throw new Error("This .zip is packed in a way that cannot be read here."); }
@@ -78,6 +81,7 @@ const TFDisc = (() => {
   async function source(file) {
     const zip = u32(await bytesOf(file, 0, 4).then((d) => (d.length === 4 ? d : new Uint8Array(4))), 0) === 0x04034b50 ? await listZip(file) : null;
     return async (path) => {
+      if (!zip && path === PROGRAM) { return new Uint8Array(await (await find(file, "BOOT.BIN", "SYSDIR")).arrayBuffer()); }
       if (zip && !zip.has(path.toLowerCase())) { throw new Error("This .zip has no USRDIR/" + path + " of the game."); }
       return new Uint8Array(await (zip ? await zip.get(path.toLowerCase())() : await find(file, path)).arrayBuffer());
     };
@@ -112,8 +116,47 @@ const TFDisc = (() => {
     return rows;
   }
 
+  /* The decks of the disc lie in the program itself, as an archive of RCP<number>.ydc: 8 bytes the game does not read, then the main deck, the Extra Deck and the Side Deck,
+     each with its number of cards (docs/recipes.md). Who plays which on what days is in the scripts of the story: Scr<character - 1>Deck.bin, eight numbers in a line: first and
+     last day (month 1 is May), three conditions, the deck; the first line that holds counts. -> { character: [deck, ...] } */
+  function readDecks(program, stories) {
+    const word = [..."RCP001.ydc"].map((c) => c.charCodeAt(0)), at = program.findIndex((b, i) => b === 82 && word.every((c, k) => program[i + k] === c));
+    let head = at;
+    const has = (o) => { for (let i = 0, n = Math.min(4096, u32(program, o + 12)); i < n; i++) { if (o + u32(program, o + 16 + 8 * i) === at) { return true; } } return false; };
+    while (head >= 0 && !(program[head] === 69 && program[head + 1] === 72 && program[head + 2] === 80 && has(head))) { head--; }
+    if (head < 0) { throw new Error("no decks in it"); }
+    const pack = unpack(program.subarray(head)), names = pack["recipe_name_e.bin"], out = {}, day = (m, d) => String(m + 4).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+    const nameOf = (n) => {
+      if (!names || n >= u32(names, 0)) { return "Deck " + n; }
+      const from = u32(names, 8) + u32(names, u32(names, 4) + 4 * n);
+      let end = from;
+      while (end + 1 < names.length && (names[end] || names[end + 1])) { end += 2; }
+      return new TextDecoder("utf-16le").decode(names.subarray(from, end)) || "Deck " + n;
+    };
+    const cardsOf = (n) => {
+      const d = pack[`RCP${String(n).padStart(3, "0")}.ydc`], count = new Map();
+      if (!d) { return []; }
+      const main = u16(d, 8), more = u16(d, 10 + 2 * main);
+      if (main > 80 || more > 30) { return []; }
+      for (let i = 0; i < main + more; i++) { const c = u16(d, 10 + 2 * (i < main ? i : i + 1)); count.set(c, (count.get(c) || 0) + 1); }
+      return [...count].map(([number, n]) => ({ number, count: n }));
+    };
+    stories.forEach((story, s) => {
+      const scripts = unpack(story);
+      for (let who = 2; who <= 151; who++) {
+        const t = scripts[`Scr${String(who - 1).padStart(3, "0")}Deck.bin`], seen = new Set();
+        for (let o = 0; t && o + 16 <= t.length && u16(t, o + 14); o += 16) {
+          const n = u16(t, o + 14), dated = u16(t, o) > 0, key = [n, ...(dated ? [0, 2, 4, 6].map((k) => u16(t, o + k)) : [])].join(), card = seen.has(key) ? [] : cardsOf(n);
+          seen.add(key);
+          if (card.length) { (out[who] = out[who] || []).push({ name: nameOf(n), card, parts: s ? [2, 3] : [1], from: dated ? day(u16(t, o), u16(t, o + 2)) : null, to: dated ? day(u16(t, o + 4), u16(t, o + 6)) : null }); }
+        }
+      }
+    });
+    return out;
+  }
+
   let kept = null;                                                                   // a promise of { facts, art, slots } or null
-  const opened = ({ info, art, busts }) => ({ busts: busts || {}, facts: TFFacts.open(read(info)), art, slots: unpack(info)["CARD_IntID.bin"] });
+  const opened = ({ info, art, busts, decks }) => ({ decks: decks || {}, busts: busts || {}, facts: TFFacts.open(read(info)), art, slots: unpack(info)["CARD_IntID.bin"] });
   function there() {
     kept = kept || store("readonly", (s) => s.get("disc")).then((d) => (d ? opened(d) : null)).catch(() => null);
     return kept;
@@ -121,13 +164,15 @@ const TFDisc = (() => {
   async function take(file) {
     const get = await source(file), info = await get(INFO), art = await get(ART).catch(() => null), busts = {};
     for (const name of BUST_NAMES) { const d = await get(`field/bustup/bu_${name}.ehp.gz`).catch(() => null); if (d) { busts[name] = d; } }
-    const disc = { info, art, busts }, now = opened(disc);
+    const decks = await (async () => readDecks(await get(PROGRAM), [await get(STORY[0]), await get(STORY[1])]))().catch(() => ({}));
+    const disc = { info, art, busts, decks }, now = opened(disc);
     kept = Promise.resolve(now);
     pictures.clear();
     let stored = true;
     try { await store("readwrite", (s) => s.put(disc, "disc")); } catch (e) { stored = false; }
-    return { cards: now.facts.cards.size, figures: Object.keys(busts).length, stored };
+    return { cards: now.facts.cards.size, figures: Object.keys(busts).length, decks: Object.keys(decks).length, stored };
   }
+  const decks = async (who) => { const d = await there(); return (d && d.decks[who]) || []; };
   async function drop() { kept = Promise.resolve(null); pictures.clear(); try { await store("readwrite", (s) => s.delete("disc")); } catch (e) { /* nothing was kept */ } }
   const facts = async () => { const d = await there(); return d && d.facts; };
 
@@ -164,6 +209,6 @@ const TFDisc = (() => {
     if (!d || !d.busts[name]) { return null; }
     return unpack(new Uint8Array(await new Response(new Blob([d.busts[name]]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()));
   }
-  return { take, facts, busts, bust, image, drop, read, illustration, find };
+  return { take, decks, readDecks, facts, busts, bust, image, drop, read, illustration, find };
 })();
 if (typeof module !== "undefined" && module.exports) { module.exports = TFDisc; }

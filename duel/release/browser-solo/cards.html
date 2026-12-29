@@ -300,6 +300,9 @@
   .d-settings.todo > summary { border-color: var(--destructive); }
   .d-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .d-sheet { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: min(340px, 100vw - 32px); max-height: calc(100dvh - 90px); overflow: auto; display: grid; gap: 14px; padding: 16px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px rgb(0 0 0 / .25); }
+  #person.changes .own-only, #person:not(.changes) .changes-only { display: none; }
+  .d-real { display: grid; gap: 8px; }
+  .d-real h3 { margin: 0; font-size: 1rem; }
   .d-sheet .danger { justify-self: start; margin-left: -10px; }
   .d-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .d-tabs { display: none; }
@@ -623,6 +626,7 @@
             </div>
             <label class="check"><input id="d-unlocked" type="checkbox">Its recipe is unlocked from the start</label>
             <p class="help" id="d-days" role="status"></p>
+            <div id="d-real" class="d-real" hidden><h3>His decks in the game</h3><ul id="d-real-list" class="rows"></ul></div>
             <button id="d-delete" type="button" class="ghost danger">Delete deck</button>
           </div>
         </details>
@@ -678,13 +682,14 @@
           <h3>Who he is</h3>
           <div class="w-face"><canvas id="w-face" width="102" height="168" role="img" aria-label="The portrait as the game shows it"></canvas>
             <div><label class="pick">Portrait<input id="w-file" type="file" accept="image/png,image/jpeg"></label><button id="w-no-face" type="button" class="ghost">Remove</button>
-              <p class="help">A figure from the waist up. A PNG without a background looks best. Without a portrait he has the face of the student below.</p></div></div>
-          <label>Dormitory<select id="w-rank"></select></label>
-          <label>In duels and on the map he is like<select id="w-like"></select></label>
-          <p class="help">The game's model, voice, walk and words of this student or teacher.</p>
-          <label class="check"><input id="w-open" type="checkbox">In Free Duel from the start, as soon as he has a deck</label>
-          <label>Page of the list of duelists<select id="w-page"><option value="1">1, a friend</option><option value="2">2, a duelist with a figure</option><option value="3">3, a student</option></select></label>
-          <p id="w-page-help" class="help"></p>
+              <p class="help">A figure from the waist up. A PNG without a background looks best. <span class="own-only">Without a portrait he has the face of the student below.</span></p></div></div>
+          <label class="own-only">Dormitory<select id="w-rank"></select></label>
+          <label><span id="w-like-label">In duels and on the map he is like</span><select id="w-like"></select></label>
+          <p class="help changes-only">What you leave empty stays as the game has it. His decks: <b>New deck of a character</b>.</p>
+          <p class="help own-only">The game's model, voice, walk and words of this student or teacher.</p>
+          <label class="check own-only"><input id="w-open" type="checkbox">In Free Duel from the start, as soon as he has a deck</label>
+          <label class="own-only">Page of the list of duelists<select id="w-page"><option value="1">1, a friend</option><option value="2">2, a duelist with a figure</option><option value="3">3, a student</option></select></label>
+          <p id="w-page-help" class="help own-only"></p>
           <div id="w-large">
             <div class="w-face"><canvas id="w-figure" width="168" height="168" role="img" aria-label="The big figure as the game shows it"></canvas>
               <div><label class="pick">Big figure<input id="w-large-file" type="file" accept="image/png,image/jpeg"></label><button id="w-no-figure" type="button" class="ghost">Remove</button>
@@ -693,7 +698,7 @@
           </div>
         </div>
         <div class="panel w-times">
-          <header><div><h3>Where he is</h3><p>From each hour on, until the next line. Before the first line of a day he is nowhere.</p></div>
+          <header><div><h3>Where he is</h3><p id="w-where">From each hour on, until the next line. Before the first line of a day he is nowhere.</p></div>
             <label class="pick ghost">Import places<input id="w-places" type="file" accept=".json"></label></header>
           <div class="w-days">
             <label>First day<select id="w-from-day"></select></label><label>Month<select id="w-from-month"></select></label>
@@ -704,15 +709,15 @@
             <label class="check"><input id="w-part-2" type="checkbox">Part 2</label>
             <label class="check"><input id="w-part-3" type="checkbox">Part 3</label>
           </div>
-          <p class="help">Before the first day and after the last one he is not on the map. Part 1 begins on 1 May, part 2 on 1 August, part 3 on 3 August.</p>
+          <p class="help"><span class="own-only">Before the first day and after the last one he is not on the map.</span><span class="changes-only">Before the first day and after the last one he is where the game has him.</span> Part 1 begins on 1 May, part 2 on 1 August, part 3 on 3 August.</p>
           <ul id="w-rows" class="rows"></ul>
           <p id="w-none" class="muted">No hours yet: he is not on the map.</p>
           <button id="w-add" type="button">Add an hour</button>
           <p id="w-help" class="help" role="status"></p>
         </div>
         <div class="panel w-films">
-          <header><div><h3>What he says</h3><p>One phrase in each line: he says one of them by chance. <b>{player}</b> becomes the name of the player. What you leave empty is said by the student he is like. What he says in a place is in the timetable above.</p></div>
-            <button id="w-ready" type="button">Fill what is empty with ready phrases</button></header>
+          <header><div><h3>What he says</h3><p>One phrase in each line: he says one of them by chance. <b>{player}</b> becomes the name of the player. <span class="own-only">What you leave empty is said by the student he is like.</span><span class="changes-only">On ordinary days only: the scenes of the story keep their words, and so does what you leave empty.</span> What he says in a place is in the timetable above.</p></div>
+            <button id="w-ready" type="button" class="own-only">Fill what is empty with ready phrases</button></header>
           <p id="w-ready-said" class="help" role="status"></p>
           <div id="w-says"></div>
         </div>
@@ -741,7 +746,7 @@
           <div id="w-taste"></div>
         </div>
         <div class="panel w-films">
-          <header><div><h3>His videos in a duel</h3><p>Each takes the whole screen in place of the scene where the game shows him, with its sound: his voice is yours. 5 seconds at most, and a button skips it. Without one the student he is like is seen, or the video of "Every other scene".</p></div></header>
+          <header><div><h3>His videos in a duel</h3><p>Each takes the whole screen in place of the scene where the game shows him, with its sound: his voice is yours. 5 seconds at most, and a button skips it. Without one the scene of the game is seen, or the video of "Every other scene".</p></div></header>
           <ul id="w-scenes" class="rows clips"></ul>
         </div>
       </div>
@@ -755,6 +760,7 @@
         <label class="pick">Import .zip<input id="file" type="file" accept=".zip,.tfcards" multiple></label>
         <label class="pick">Import folder<input id="folder" type="file" webkitdirectory multiple></label>
         <button id="new-person" type="button" disabled>New character</button>
+        <button id="change-person" type="button" disabled>Change a character of the game</button>
         <button id="new-deck" type="button" disabled>New deck of a character</button>
         <button id="new-pack" type="button" disabled>New booster pack</button>
         <button id="new" type="button" class="main" disabled>New card</button>

@@ -257,7 +257,7 @@
     }
     document.querySelector("main").classList.add("decking");
     TFDeckEditor.open({ deck: deck || (like ? { ...like, id: undefined, character: 0, character_name: undefined, name: ("Copy of " + like.name).slice(0, 31) } : who ? { name: who.name + "'s deck", character: who.id, unlocked: true } : null), isNew: !deck, dirty: Boolean(like) }, {
-      own: forDecks, people: myPeople().map(([x]) => [x.id, x.name]),
+      own: forDecks, people: myPeople().filter(([x]) => !x.changes).map(([x]) => [x.id, x.name]),
       save: async (now) => {
         if (!deck) { const base = now.id; for (let n = 2; taken.has(now.id); n++) { now.id = base + "-" + n; } }
         const kept = await write(now, false);
@@ -271,12 +271,13 @@
 
   // ---- characters of the author
   const myPeople = () => [...new Map(patches.filter((p) => p.on).flatMap((p) => p.opened.characters.map((x) => [x.id, [x, p]]))).values()];
-  function editPerson(person, patch) {
+  /* changes: one of the game, not one of his own */
+  function editPerson(person, patch, changes = false) {
     const name = patch ? patch.name : MINE, taken = new Set(patches.flatMap((p) => p.opened.characters.map((x) => x.id)));
     const now = () => inFolder((patches.find((p) => p.name === name) || { files: [] }).files);
     const folderIn = (files) => { const f = files.find((x) => { if (!/(^|\/)character\.toml$/.test(x.path)) { return false; } try { return parse(x).id === person.id; } catch (e) { return false; } }); return f.path.slice(0, -"/character.toml".length); };
     document.querySelector("main").classList.add("peopling");
-    TFPersonEditor.open({ person, face: person ? patch.opened.faces[person.id] || null : null, figure: person ? patch.opened.figures[person.id] || null : null, scenes: person ? patch.opened.scenes[person.id] || {} : {}, isNew: !person }, {
+    TFPersonEditor.open({ person, changes, face: person ? patch.opened.faces[person.id] || null : null, figure: person ? patch.opened.figures[person.id] || null : null, scenes: person ? patch.opened.scenes[person.id] || {} : {}, isNew: !person }, {
       save: async (made, face, videos, figure) => {
         let files = now(), folder;
         if (person) { folder = folderIn(files); files = files.filter((f) => !under(folder, f)); }
@@ -296,7 +297,7 @@
       remove: async () => {
         const files = now(), folder = folderIn(files), left = files.filter((f) => !under(folder, f));
         if (left.length) { await storeFiles(name, TFPatch.open(left)); } else { await dropPatch(name); }
-        say(person.name + " deleted. His decks are still there.");
+        say(person.changes ? `${person.like_name || person.name} is as the game has him.` : person.name + " deleted. His decks are still there.");
       },
       close: () => { document.querySelector("main").classList.remove("peopling"); refresh(); $("people-section").scrollIntoView({ block: "nearest" }); },
     });
@@ -305,10 +306,14 @@
     const people = myPeople(), decks = myDecks().map(([x]) => x);
     $("people-section").hidden = !people.length;
     $("people").replaceChildren(...people.map(([x, p]) => {
-      const own = decks.filter((d) => d.character === x.id), times = (x.place || []).filter((t) => t.room).length;
-      const deck = make("button", { type: "button", className: "ghost", textContent: "New deck", ariaLabel: "New deck of " + x.name, onclick: () => editDeck(null, null, null, x) });
+      const own = decks.filter((d) => d.character === (x.changes ? x.like : x.id)), times = (x.place || []).filter((t) => t.room).length;
+      const deck = make("button", { type: "button", className: "ghost", textContent: "New deck", ariaLabel: "New deck of " + x.name, onclick: () => editDeck(null, null, null, x.changes ? { id: x.like, name: x.name } : x) });
       const button = make("button", { type: "button", className: "ghost", textContent: "Edit", ariaLabel: "Edit " + x.name, onclick: () => editPerson(x, p) });
       const why = own.length ? times ? "" : "On no place of the map: only in Free Duel." : "Needs a deck: until then he plays that of the student he is like, and is not in Free Duel.";
+      if (x.changes) {
+        return make("li", {}, make("span", {}, x.name, make("span", { className: "muted", textContent: `${x.name === x.like_name ? "" : x.like_name + ", "}of the game, changed, ${plural(own.length, "deck")} of yours, ${plural(times, "place")}` })),
+          make("span", { className: "badge good", textContent: "Ready" }), make("span", { className: "actions" }, deck, button));
+      }
       return make("li", {}, make("span", {}, x.name, make("span", { className: "muted", textContent: `Page ${x.page}, ${TFPersonEditor.RANKS[x.rank]}, ${plural(own.length, "deck")}, ${plural(times, "place")}` })),
         make("span", { className: "badge " + (own.length ? "good" : "bad"), textContent: own.length ? "Ready" : "No deck" }), make("span", { className: "actions" }, deck, button), ...(why ? [make("p", { className: "problem muted", textContent: why })] : []));
     }));
@@ -698,7 +703,7 @@
     e.target.value = "";
     if (!file) { return; }
     $("disc-said").textContent = "Reading the disc…";
-    try { const got = await TFDisc.take(file); await aboutDisc(`Your disc is used: ${got.cards} cards with the texts and values of the game.` + (got.stored ? "" : " This browser does not keep it: give it again the next time.")); }
+    try { const got = await TFDisc.take(file); await aboutDisc(`Your disc is used: ${got.cards} cards with the texts and values of the game` + (got.decks ? `, and the decks of ${got.decks} characters.` : ".") + (got.stored ? "" : " This browser does not keep it: give it again the next time.")); }
     catch (error) { await aboutDisc(error.message || String(error)); }
   };
   $("disc-drop").onclick = async () => { await TFDisc.drop(); await aboutDisc(); };
@@ -706,6 +711,7 @@
   $("new-pack").onclick = () => editPack(null, null);
   $("new-deck").onclick = () => editDeck(null, null);
   $("new-person").onclick = () => editPerson(null, null);
+  $("change-person").onclick = () => editPerson(null, null, true);
 
   (async () => {
     $("file").disabled = $("folder").disabled = true;
@@ -717,7 +723,7 @@
     for (const p of (await store.all()).sort((a, b) => a.order - b.order)) {
       try { patches.push({ ...p, opened: TFPatch.open(p.files) }); } catch (e) { lost.push(p.name + ": " + e.message); }
     }
-    $("file").disabled = $("folder").disabled = $("new").disabled = $("new-pack").disabled = $("new-deck").disabled = $("new-person").disabled = false;
+    $("file").disabled = $("folder").disabled = $("new").disabled = $("new-pack").disabled = $("new-deck").disabled = $("new-person").disabled = $("change-person").disabled = false;
     say(lost.length ? "A stored patch cannot be read. " + lost.join("; ") : store.db ? "" : "This browser does not store data here: patches stay until you close the page.", lost.length > 0);
     refresh();
     document.body.dataset.ready = "1";

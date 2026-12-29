@@ -100,6 +100,10 @@ def main(argv):
                 page.expect("gone with his patch", json.loads(ev(FILE.replace("recipes.bin", "characters.bin"))) == [] and "Kai" not in ev("panel()"), "")
                 ev("GC.setEnabled('kai', true)")
                 page.expect("and back under the same number", json.loads(ev(FILE.replace("recipes.bin", "characters.bin")))[12] == 47, "")
+                jay = 'id = "me.jay"\nchanges = true\nlike = 2\nlike_name = "Jaden Yuki"\nname = "Jay"\ntalk = ["Yo"]\n'
+                said = give({"characters/kai/character.toml": jay, "decks/storm/deck.toml": deck.replace('"me.kai"', "2")})
+                made = json.loads(ev(FILE.replace("recipes.bin", "characters.bin")))
+                page.expect("one of the game that changes keeps his number, and his deck is there", said == [[], ["Storm"], []] and made[8] == 1 and made[12:18] == [2, 0, 0, 2, 2, 0] and made[20:26] == [74, 0, 97, 0, 121, 0] and "Jay (changed)" in ev("panel()"), str(said) + str(made[:30]))
                 said = give({"decks/storm/deck.toml": deck})
                 page.expect("a deck without its character says why", said[2] and "its character is not installed" in str(said[2]), str(said))
         finally:

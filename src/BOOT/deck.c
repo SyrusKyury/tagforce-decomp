@@ -62,7 +62,7 @@ unsigned short *chara_get_name(int i, int j)
     char name[32];
 
 #ifndef __MWERKS__
-    if (host_character(j))
+    if (host_character_name(j) != 0)
         return host_character_name(j);
 #endif
     switch (cfg_get_language()) {

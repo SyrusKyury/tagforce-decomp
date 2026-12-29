@@ -58,6 +58,27 @@ say = ["Hungry?", "Hi {player}!"]   # what he says there, one of them by chance
 
 A deck is his with `character = "custom.kai"` (docs/recipes.md). On days that no deck of his has, he plays the one added last.
 
+## Changing a character of the game
+
+*Change a character of the game* in the editor: the same form for one of those the game has. What is left empty stays as the game has it.
+
+```toml
+id = "custom.jay"
+changes = true
+like = 2                    # who changes: 2 to 151, not one of the 26 free numbers
+like_name = "Jaden Yuki"    # only for people
+name = "Jay"                # the same as like_name: his own name stays, in every language
+talk = ["Get your game on!"]
+```
+
+- Name, portrait, phrases, places, days, parts and videos for all; `profile` and the big figure up to number 40 (the others have none). `page`, `rank`, `open`, `sandwiches` and what he says to a sandwich stay his own.
+  The big figure replaces all of his. His name changes where the game asks for it (lists, duels, the tags of the texts), not where a text has it written out.
+- **The scenes of the story win.** The talks of ordinary days have the numbers 1 to 11 in the timetables of the disc; at hours with a higher one he stays where the game has him and says what it wrote.
+  At hours when the game has him nowhere he can be put on the map if his scripts have an ordinary talk: not 137 and above, and in parts 2 and 3 not 11-18, 20, 23, 27-29, 34, 35 and 40.
+- The six with an errand (see below) keep their words.
+- His decks are recipes for his number (docs/recipes.md). With two changes to one character the patch installed last holds.
+- In `characters.bin` it is a record with flag 2 under his own number. `host_character` is 0 for him, so he counts as one of the game everywhere; `host_character_changed` is 1.
+
 ## On the screen of the game
 
 The editor shows the phrase under the cursor in a window as large as that of the game, with his big figure and as many pages as the game makes of it (`game_view.js`; lines from `fmsg_paginate`, letters from

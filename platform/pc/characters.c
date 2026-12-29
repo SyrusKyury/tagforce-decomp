@@ -2,7 +2,8 @@
 
    The page makes the file (platform/web/ui/lib/characters.js), but nothing in it is trusted: a wrong file adds nobody, a wrong character is left out alone.
    Little endian: "TFCH", version, number of characters (u32), then RECORD_BYTES for each:
-     0 number (one of the free ones), 1 page, 2 rank, 3 the character of the game it borrows from (u8), 4 flags: 1 known from the start, 5 lines of the timetable, 6 parts of the story he is in (a bit each), 7 zero (u8),
+     0 number (one of the free ones), 1 page, 2 rank, 3 the character of the game it borrows from (u8), 4 flags: 1 known from the start, 2 a change to a character of the
+       game (0 and 3 are both his number, 1 and 2 are not looked at, and an empty name keeps his), 5 lines of the timetable, 6 parts of the story he is in (a bit each), 7 zero (u8),
      8 name (32 u16, ended by 0), 72 place of the picture (u32, 0 none), 76 his first day: month, day, 78 his last one: month, day (u8; month 1 is May, 8 December), 80 the timetable: PLACE_BYTES each, in the order of the day:
        0 from (quarter of an hour, 1..73), 1 days: 1 Monday to Saturday, 2 Sunday, 2 room (0: nowhere), 3 direction + 16 * how far he walks around, 4 x, 5 z, 6 zero (u16).
      and at the end: how many phrases (u16), zero (u16), the place of their list (u32): PHRASE_BYTES each: 0 moment (HOST_SAYS_*), 1 the line of the timetable they are for, 255 for
@@ -49,6 +50,8 @@ static u32 rd32(const u8 *p) { return p[0] | p[1] << 8 | p[2] << 16 | (u32)p[3] 
 static u16 rd16(const u8 *p) { return (u16)(p[0] | p[1] << 8); }
 
 /* The numbers of charmap_table (src/BOOT/wstr.c) that have a face and no rank: no list, room or duel of the game has them. */
+#define CHANGE 2                       /* flag */
+
 static int free_number(int id)
 {
     return (id >= 47 && id <= 49) || (id >= 89 && id <= 101) || id == 108 || id == 116 || id == 122 || id == 124 || id == 128 || id == 130 || (id >= 132 && id <= 135);
@@ -104,18 +107,20 @@ static const char *check(const u8 *r, u32 size)
 {
     int i, n;
 
-    if (!free_number(r[0]))
-        return "its number belongs to the game";
+    int change = r[4] & CHANGE;
+
+    if (change ? r[0] < 2 || r[0] > 151 || free_number(r[0]) || r[3] != r[0] : !free_number(r[0]))
+        return change ? "it changes nobody of the game" : "its number belongs to the game";
     if (record_of[r[0]] != 0)
         return "its number is there twice";
-    if (r[1] < 1 || r[1] > 3)
+    if (!change && (r[1] < 1 || r[1] > 3))
         return "a page this version does not have";
-    if (r[2] < 1 || r[2] > 4 || !can_lend(r[3]))
+    if (!change && (r[2] < 1 || r[2] > 4 || !can_lend(r[3])))
         return "wrong values";
     for (n = 0; n < HOST_CHARACTER_NAME_MAX + 1 && rd16(r + 8 + 2 * n) != 0; n++)
         if (rd16(r + 8 + 2 * n) < 32)
             return "wrong name";
-    if (n < 1 || n > HOST_CHARACTER_NAME_MAX)
+    if (n < !change || n > HOST_CHARACTER_NAME_MAX)
         return "wrong name";
     if (rd32(r + 72) != 0 && !picture_ok(rd32(r + 72), size, 64, 128))
         return "wrong picture";
@@ -186,18 +191,22 @@ static const u8 *find(int id)
     return id > 0 && id < 256 ? record_of[id] : 0;
 }
 
-int host_character(int id) { return find(id) != 0; }
-int host_character_base(int id) { const u8 *r = find(id); return r != 0 ? r[3] : id; }
-int host_character_rank(int id) { const u8 *r = find(id); return r != 0 ? r[2] : 0; }
-int host_character_page(int id) { const u8 *r = find(id); return r != 0 ? r[1] : 0; }
+/* One of his own, not a change. */
+static const u8 *own(int id) { const u8 *r = find(id); return r != 0 && !(r[4] & CHANGE) ? r : 0; }
+
+int host_character(int id) { return own(id) != 0; }
+int host_character_changed(int id) { return find(id) != 0 && own(id) == 0; }
+int host_character_base(int id) { const u8 *r = own(id); return r != 0 ? r[3] : id; }
+int host_character_rank(int id) { const u8 *r = own(id); return r != 0 ? r[2] : 0; }
+int host_character_page(int id) { const u8 *r = own(id); return r != 0 ? r[1] : 0; }
 int host_character_friend(int id) { return host_character_page(id) == 1; }
-int host_character_open(int id) { const u8 *r = find(id); return r != 0 && (r[4] & 1); }
+int host_character_open(int id) { const u8 *r = own(id); return r != 0 && (r[4] & 1); }
 
 unsigned short *host_character_name(int id)
 {
     const u8 *r = find(id);
 
-    return r != 0 ? names[(r - file - HEADER_BYTES) / RECORD_BYTES] : 0;
+    return r != 0 && rd16(r + 8) != 0 ? names[(r - file - HEADER_BYTES) / RECORD_BYTES] : 0;
 }
 
 void *host_character_portrait(int id)
@@ -209,7 +218,7 @@ void *host_character_portrait(int id)
 
 int host_character_taste(int id, int sandwich)
 {
-    const u8 *r = find(id);
+    const u8 *r = own(id);
 
     return r != 0 && sandwich >= 1 && sandwich <= SANDWICHES ? r[MORE_AT + 8 + sandwich - 1] : 0;
 }
@@ -269,7 +278,7 @@ int host_character_place(int id, const HostWhen *when, HostPlace *out)
         out->x = at[4];
         out->z = at[5];
     }
-    return 1;
+    return own(id) != 0 || out->room != 0;
 }
 
 /* How well a phrase fits now: 0 not at all. The place counts more than the friendship, and that more than the days. */
