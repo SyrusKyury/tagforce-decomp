@@ -627,7 +627,7 @@ void rv_build_list(RecipeData *d, RvRecipe *r)
 #include "host_cards.h"
 #define RV_USED(e) (host_card_slot((e)->id) >= 0 ? 0x994 + host_card_slot((e)->id) : (e)->file)
 #else
-#define RV_USED(e) (e)->file
+#define RV_USED(e) e->file
 #endif
 /* fills the grid with the sorted cards of recipe d; a card counts as owned while copies are
    left, or (marked) while partners hold it */

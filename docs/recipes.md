@@ -29,7 +29,8 @@ count = 3
 The pictures of the game's cards come from [YGO Resources](https://github.com/yugioh-artworks/artworks-index), which offers them to web apps like deck viewers (`web_art.js`): a card has the
 same number there and in the game. Their texts, values and passwords come from the database of [YGOPRODeck](https://ygoprodeck.com/api-guide/) (`card_facts.js`), asked for once in 30 days and
 kept by the browser: they are those of today, and the game's can differ. The search looks in names and effects. When the sites cannot be reached there are names. No disc is needed, and those sites see
-who asks. *Import* takes a `.ydk` of other programs or a text with
+who asks. *Add your disc* on the first page is optional: it takes the `.iso` of your game and reads from it the texts, values, passwords and small pictures of the cards (`disc.js`). The texts and values
+replace those of the site; the pictures, which are small, are used when the other site has none or cannot be reached. They stay in this browser; *Forget the disc* removes them. *Import* takes a `.ydk` of other programs or a text with
 `3 Name` in each line; *Export* writes them. The Side Deck of a `.ydk` is left out: characters have none. *Copy* in the list gives the same cards to another character.
 
 A Fusion Monster goes to the Extra Deck by itself, 30 at most. The names of the characters and the numbers of the Fusion Monsters are in

@@ -73,7 +73,7 @@ int gamestate_slot_snd(int slot, int arg) { (void)slot; (void)arg; return 0; }
 void dmgr_answer_time_reset(void) { }
 void bgm_cmd(int a) { (void)a; }
 void stat_event_record(int a, int b) { (void)a; (void)b; }
-int scene_stack_peek_arg(int depth) { (void)depth; return 0; }
+unsigned short scene_stack_peek_arg(unsigned short scene) { (void)scene; return 0; }
 void req_flag_set(int i) { (void)i; }
 
 static void draw(void)                                                    /* the pictures of the game until no scene waits */

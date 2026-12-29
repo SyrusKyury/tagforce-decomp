@@ -358,7 +358,7 @@ def editor(page, tmp):
         click(f"[data-rule={rule}]")
     page.expect("rules are checkboxes and one script", preview("Ready") and "effect" in toml() and not ev("!!document.querySelector('#e-scripts li')"), toml() + page.text("#e-preview"))
     actions = "[...document.querySelectorAll('[data-part=\\\"do.0.verb\\\"] option')].map(o => o.value).join()"
-    page.expect("an effect that holds has only what can hold", (click("#e-add"), choose(0, "timing", "always"), ev(actions))[2] == "perish,banish_instead,ritual_material,tributes,two_tributes,use_for,summon_if,more_summons,atk,def,battle_damage,attack_cost,level,attribute,race,name,rule,immune,damage_rule,draw_more,hand_limit,open_hand,disable,one_kind,forbid", ev(actions))
+    page.expect("an effect that holds has only what can hold", (click("#e-add"), choose(0, "timing", "always"), ev(actions))[2] == "perish,banish_instead,ritual_material,tributes,two_tributes,use_for,summon_if,more_summons,atk,def,swap_stats,battle_damage,attack_cost,level,attribute,race,name,rule,immune,atk_of_def,def_of_atk,damage_rule,draw_more,hand_limit,open_hand,disable,one_kind,forbid", ev(actions))
 
     def set_part(name, value):
         choose(0, name, value)
@@ -725,7 +725,7 @@ def editor(page, tmp):
     choose(0, "do.0.verb", "name")
     choose(0, "do.0.fits.named", "4041")
     choose(0, "do.0.where.field", "false")
-    page.expect("the name of another card", preview("Ready") and "the name of this card is that of card 4041 in the Graveyard" in sentence(), sentence())
+    page.expect("the name of another card", preview("Ready") and "the name of this card is that of \"Dark Magician\" in the Graveyard" in sentence(), sentence())
     page.expect("names have icons", ev(no_icon) == "", ev(no_icon))
     fill("e-class", "gemini")
     page.expect("a Gemini has its second Normal Summon", preview("Ready") and "Normal Summon this card again; it becomes an Effect Monster" in page.text("#e-scripts"), page.text("#e-scripts") + page.text("#e-preview"))
@@ -1169,6 +1169,7 @@ def deck_builder(page, tmp):
     spec = importlib.util.spec_from_file_location("deck_page_check", HERE.parents[2] / "tests/deck-builder/page_check.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    module.disc(page, tmp)
     module.builder(page, tmp)
     module.person(page, tmp)
 

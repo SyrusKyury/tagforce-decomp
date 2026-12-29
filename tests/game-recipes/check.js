@@ -48,5 +48,5 @@ R.sync(t, []); assert.deepStrictEqual(t.list, []);
 assert.match(R.sync(t, more(30)).out[0][1], /29 recipes/); assert.strictEqual(t.list.length, 29);
 // the names of the characters on the site
 const lists = require("fs").readFileSync(require("path").join(__dirname, "../../duel/release/browser-solo/game_lists.txt"), "utf8").trim().split("\n");
-assert(lists.length > 200 && lists.every((l) => /^(character \d+ \S.*|fusion \d{4})$/.test(l)));
+assert(lists.length > 200 && lists.every((l) => /^(character \d+ \S.*|fusion \d{4}|rarity (rare|super-rare|ultra-rare) \d{4}( \d{4})*)$/.test(l)));
 console.log("ok");

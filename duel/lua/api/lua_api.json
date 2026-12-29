@@ -150,8 +150,8 @@
     "attacks_all": "Every monster of the opponent once in each Battle Phase. In the original game only",
     "attacks_in_defense": "With its ATK. In the original game only",
     "must_attack": "The Battle Phase does not end while it can. In the original game only",
-    "unaffected_by_monsters": "By the effects of other monsters that are activated. In the original game only",
-    "unaffected_by_opponent": "By the effects of the opponent's cards. In the original game only",
+    "unaffected_by_monsters": "By the effects of other monsters, those that are activated and those that hold all the time. In the original game only",
+    "unaffected_by_opponent": "By the effects of the opponent's cards, those that are activated and those that hold all the time. In the original game only",
     "banished_when_leaves": "Instead of going to the Graveyard, the hand or the Deck. In the original game only",
     "negates_destroyed": "The effects of the monsters it destroys by battle are negated. In the original game only",
     "summon_unanswered": "No other card can be activated when it is Summoned, and nothing negates the Summon. In the original game only"

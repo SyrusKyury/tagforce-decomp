@@ -133,6 +133,11 @@ def way(test, program, folder):
     test.assertEqual(sum(c[2] for c in bought if c[1] == 7), 5)
     test.assertEqual(answers[6:], [["2", "0"], ["2", "0"], ["2", "0"]])
 
+    # what the recipe shows as owned: as many copies as there are, of a card of the player too, and each card counts for itself
+    test.assertEqual(play(program, folder, f"D{old}", f"D{fox}", f"D{owl}"), [["1110", "11"], ["1100", "11"], ["0000", "11"]])
+    # rented cards: 50 fit in the save, 3 as the game keeps them; more are refused
+    test.assertEqual(play(program, folder, "N50", "N3", "N4", "N1", "N51"), [["50", "50", "1"], ["3", "3", "1"], ["4", "4", "1"], ["1", "1", "1"], ["1", "1", "1"]])
+
     # the password: up to as many as a deck can have, which are 2 and are there already; the owl has none
     test.assertEqual(play(program, folder, f"C{fox}", "P12345", f"C{fox}", "P99999999", f"C{owl}"), [["2", "0"], [str(fox)], ["2", "1"], ["0"], ["0", "0"]])
     (Path(folder) / "save.bin").rename(Path(folder) / "kept.bin")
