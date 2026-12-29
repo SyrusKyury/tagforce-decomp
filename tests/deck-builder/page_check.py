@@ -472,6 +472,72 @@ def disc(page, tmp):
     page.expect("and forgotten", ev("TFDisc.facts().then((f) => f === null)"), "")
 
 
+def event(page, tmp):
+    """An event of the story (duel/release/browser-solo/event_editor.js): a scene with a question and a duel, played in the form, saved, opened again."""
+    cdp, ev = page.cdp, page.cdp.eval
+    wait = lambda condition: cdp_check.wait_for(cdp, condition)  # noqa: E731
+    fill = lambda i, value: ev(f"(() => {{ const e = document.querySelector({json.dumps(i)}); e.value = {json.dumps(value)}; e.dispatchEvent(new Event('input', {{bubbles: true}})); e.dispatchEvent(new Event('change', {{bubbles: true}})); }})()")  # noqa: E731
+    click = lambda selector: ev(f"document.querySelector({json.dumps(selector)}).click()")  # noqa: E731
+    press = lambda word: ev(f"[...document.querySelectorAll('#v-buttons button')].find((b) => b.textContent === {json.dumps(word)}).click()")  # noqa: E731
+    page.load()
+    click("#new-event")
+    wait("!document.getElementById('event').hidden")
+    click("#v-form button[type=submit]")
+    page.expect("an event needs a name", "Give the event a name" in page.text("#v-error"), page.text("#v-error"))
+    fill("#v-name", "First meeting")
+    fill("#v-from-month", "06"); fill("#v-from-day", "15"); fill("#v-to-month", "06"); fill("#v-to-day", "20")
+    fill("#v-scene > div > .v-add", "say")
+    fill("#v-scene .v-step select", "2")
+    fill("#v-scene .v-step textarea", "Hey, {player}!")
+    fill("#v-scene > div > .v-add", "ask")
+    fill("#v-scene .v-step:nth-child(2) .v-in:nth-of-type(2) .v-add", "duel")
+    page.expect("a new step begins with the one who spoke", ev("document.querySelector('#v-scene .v-step .v-step select').value") == "2", "")
+    fill("#v-scene .v-step .v-step .v-in .v-add", "card")
+    fill("#v-scene .v-step .v-step .v-step input", "No such card")
+    page.expect("a wrong name is no card", "choose the card" in page.text("#v-why"), page.text("#v-why"))
+    name = ev("(() => { const o = [...document.querySelectorAll('#v-cards option')].find((x) => /\\(4\\d{3}\\)$/.test(x.value)); return o.value; })()")
+    fill("#v-scene .v-step .v-step .v-step input", name)
+    page.expect("now it is ready", page.text("#v-state") == "Ready", page.text("#v-why"))
+    click("#v-play")
+    wait("document.querySelectorAll('#v-buttons button').length === 2")
+    press("Next")
+    page.expect("the question waits for an answer", "answers" in page.text("#v-said") and "Yes" in page.text("#v-buttons"), page.text("#v-said"))
+    press("Yes")
+    page.expect("and leads to the duel", "Duel against Jaden Yuki" in page.text("#v-said"), page.text("#v-said"))
+    press("Won")
+    page.expect("which gives its card", "1 × " in page.text("#v-said"), page.text("#v-said"))
+    press("Next")
+    page.expect("and ends", "over" in page.text("#v-said"), page.text("#v-said"))
+    page.shot("event.png")
+    if page.shots:
+        cdp.call("Emulation.setDeviceMetricsOverride", width=390, height=844, deviceScaleFactor=2, mobile=True)
+        page.expect("no sideways scrolling on a phone", ev("document.documentElement.scrollWidth <= 390"), str(ev("document.documentElement.scrollWidth")))
+        cdp.call("Emulation.clearDeviceMetricsOverride")
+    click("#v-form button[type=submit]")
+    wait("document.getElementById('event').hidden")
+    page.expect("it is in the list", "15 June to 20 June, by itself" in page.text("#events") and "Ready" in page.text("#events"), page.text("#events"))
+    click("#new-event")
+    wait("!document.getElementById('event').hidden")
+    fill("#v-name", "Second meeting"); fill("#v-start", "talk"); fill("#v-who", "2"); fill("#v-after", "custom.first-meeting"); fill("#v-result", "won")
+    fill("#v-scene > div > .v-add", "tell"); fill("#v-scene textarea", "Again")
+    fill("#v-from-month", "06"); fill("#v-from-day", "25"); fill("#v-to-month", "07")
+    click("#v-form button[type=submit]")
+    wait("document.getElementById('event').hidden")
+    page.expect("the second one names the first", "when the player talks to Jaden Yuki, after First meeting" in page.text("#events"), page.text("#events") + page.text("#v-error"))
+    click("#events [aria-label='Edit First meeting']")
+    wait("!document.getElementById('event').hidden")
+    page.expect("the scene is there again, one step inside the other", ev("document.querySelectorAll('#v-scene .v-step').length") == 4 and ev("document.querySelector('#v-scene .v-step .v-step .v-step input').value") == name and ev("document.getElementById('v-from-day').value") == "15", "")
+    ev("(() => { const e = { step: [{ kind: 'ask', answers: ['A', 'B'], goes: ['x', 'y'] }, { block: 'x', kind: 'duel', who: 2, won: 'z', lost: 'w', draw: 'w' }, { block: 'z', kind: 'tell', say: 'Z' }, { block: 'w', kind: 'tell', say: 'W' }] }, t = TFEventEditor.tree(e); window.round = JSON.stringify(t) === JSON.stringify(TFEventEditor.tree({ step: TFEventEditor.flat(t) })) && t[0].inside[0][0].draw === null; })()")
+    page.expect("written and read, a scene is the same", ev("window.round"), "")
+    click("#v-delete"); click("#v-delete")
+    wait("document.getElementById('event').hidden")
+    page.expect("one that follows a deleted one says so", "comes after is not" in page.text("#events"), page.text("#events"))
+    click("#events [aria-label='Edit Second meeting']")
+    wait("!document.getElementById('event').hidden")
+    click("#v-delete"); click("#v-delete")
+    wait("document.getElementById('events-section').hidden")
+
+
 def person(page, tmp):
     """A character of the author (duel/release/browser-solo/person_editor.js), his deck, and the name of the patch."""
     cdp, ev = page.cdp, page.cdp.eval

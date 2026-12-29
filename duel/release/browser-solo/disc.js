@@ -9,6 +9,8 @@
  *   TFDisc.bust(name)      -> a promise of that figure for TFView.bust, or null
  *   TFDisc.decks(number)   -> a promise of the decks a character of the game plays in the story: [{ name, card: [{ number, count }], parts, from, to }], from and to null for
  *                             the days that no other line has; [] when the disc has none for him or was given without its program
+ *   TFDisc.allDecks()      -> a promise of { character: his decks }, as decks gives them, each with its number
+ *   TFDisc.poses()         -> a promise of the expressions of each big figure: { character: [{ face, frame }] }, face as a script of the story counts them, frame of its animation
  *   TFDisc.drop()          -> forgets it
  *   TFDisc.read(cardinfo)  -> the rows for TFFacts.open, from the bytes of duelsys/cardinfo_eng.ehp        (formats: docs/formats.md, CARD-DATABASE.md) */
 "use strict";
@@ -148,15 +150,30 @@ const TFDisc = (() => {
         for (let o = 0; t && o + 16 <= t.length && u16(t, o + 14); o += 16) {
           const n = u16(t, o + 14), dated = u16(t, o) > 0, key = [n, ...(dated ? [0, 2, 4, 6].map((k) => u16(t, o + k)) : [])].join(), card = seen.has(key) ? [] : cardsOf(n);
           seen.add(key);
-          if (card.length) { (out[who] = out[who] || []).push({ name: nameOf(n), card, parts: s ? [2, 3] : [1], from: dated ? day(u16(t, o), u16(t, o + 2)) : null, to: dated ? day(u16(t, o + 4), u16(t, o + 6)) : null }); }
+          if (card.length) { (out[who] = out[who] || []).push({ number: n, name: nameOf(n), card, parts: s ? [2, 3] : [1], from: dated ? day(u16(t, o), u16(t, o + 2)) : null, to: dated ? day(u16(t, o + 4), u16(t, o + 6)) : null }); }
         }
       }
     });
     return out;
   }
 
+  /* The expressions: libfield.prx has a table of 19 pairs (number, frame) for each file of a figure (field_anim_frames), and the names of the files in the same order, 16 bytes each.
+     Both lie in its data as they lie in memory, so one tells where the other is. -> { name of the file: [{ face, frame }] } */
+  function readPoses(prx) {
+    const word = [..."bu_jdi.ehp.gz"].map((c) => c.charCodeAt(0)), names = prx.findIndex((b, i) => b === 98 && word.every((c, k) => prx[i + k] === c)), table = names - (0x0883B660 - 0x08832AB8), out = {};
+    if (names < 0 || table < 0) { throw new Error("no figures in it"); }
+    for (let row = 0; row < 54; row++) {
+      const name = /^bu_([a-z0-9]{3})\.ehp\.gz/.exec(String.fromCharCode(...prx.subarray(names + 16 * row, names + 16 * row + 13)));
+      if (!name) { continue; }
+      const list = [];
+      for (let k = 0; k < 19; k++) { const o = table + 152 * row + 8 * k, face = u32(prx, o) + 1, frame = u32(prx, o + 4); if (face > 19 || frame > 2000) { throw new Error("another version"); } if (!list.some((x) => x.face === face || x.frame === frame)) { list.push({ face, frame }); } }
+      out[name[1]] = list;
+    }
+    return out;
+  }
+
   let kept = null;                                                                   // a promise of { facts, art, slots } or null
-  const opened = ({ info, art, busts, decks }) => ({ decks: decks || {}, busts: busts || {}, facts: TFFacts.open(read(info)), art, slots: unpack(info)["CARD_IntID.bin"] });
+  const opened = ({ info, art, busts, decks, poses }) => ({ poses: poses || {}, decks: decks || {}, busts: busts || {}, facts: TFFacts.open(read(info)), art, slots: unpack(info)["CARD_IntID.bin"] });
   function there() {
     kept = kept || store("readonly", (s) => s.get("disc")).then((d) => (d ? opened(d) : null)).catch(() => null);
     return kept;
@@ -165,7 +182,8 @@ const TFDisc = (() => {
     const get = await source(file), info = await get(INFO), art = await get(ART).catch(() => null), busts = {};
     for (const name of BUST_NAMES) { const d = await get(`field/bustup/bu_${name}.ehp.gz`).catch(() => null); if (d) { busts[name] = d; } }
     const decks = await (async () => readDecks(await get(PROGRAM), [await get(STORY[0]), await get(STORY[1])]))().catch(() => ({}));
-    const disc = { info, art, busts, decks }, now = opened(disc);
+    const poses = await (async () => readPoses(await get("gmodule/libfield.prx")))().catch(() => ({}));
+    const disc = { info, art, busts, decks, poses }, now = opened(disc);
     kept = Promise.resolve(now);
     pictures.clear();
     let stored = true;
@@ -173,6 +191,8 @@ const TFDisc = (() => {
     return { cards: now.facts.cards.size, figures: Object.keys(busts).length, decks: Object.keys(decks).length, stored };
   }
   const decks = async (who) => { const d = await there(); return (d && d.decks[who]) || []; };
+  const allDecks = async () => { const d = await there(); return d ? d.decks : {}; };
+  const poses = async () => { const d = await there(), out = {}; if (d) { (await busts()).forEach(([n, name]) => { if (!out[n] && d.poses[name]) { out[n] = d.poses[name]; } }); } return out; };
   async function drop() { kept = Promise.resolve(null); pictures.clear(); try { await store("readwrite", (s) => s.delete("disc")); } catch (e) { /* nothing was kept */ } }
   const facts = async () => { const d = await there(); return d && d.facts; };
 
@@ -209,6 +229,6 @@ const TFDisc = (() => {
     if (!d || !d.busts[name]) { return null; }
     return unpack(new Uint8Array(await new Response(new Blob([d.busts[name]]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()));
   }
-  return { take, decks, readDecks, facts, busts, bust, image, drop, read, illustration, find };
+  return { take, unpack, decks, allDecks, poses, readDecks, readPoses, facts, busts, bust, image, drop, read, illustration, find };
 })();
 if (typeof module !== "undefined" && module.exports) { module.exports = TFDisc; }

@@ -71,7 +71,7 @@ typedef struct StoryChrSave {          /* state of a story character (save data,
     unsigned short pad86;
     unsigned int flags;                /* +0x88 bits 1..32 */
     unsigned char state;               /* +0x8C bit0 shown, bit2 re-pick */
-    unsigned char pad8d[3];
+    unsigned char pad8d[3];            /* never used by the game; the port keeps the byte of an event of the player in the first one (host_events.h) */
     int day;                           /* +0x90 weekday of the last look update */
     int pick;                          /* +0x94 index picked in pick_a */
 } StoryChrSave;

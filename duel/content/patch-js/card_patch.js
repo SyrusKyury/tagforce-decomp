@@ -289,7 +289,7 @@
     if (typeof deck.name !== "string" || !deck.name.trim() || deck.name.length > 31) { out.push("name: required, 1 to 31 characters"); }
     if (!whole(deck.character, 2, 151) && !(typeof deck.character === "string" && PACK_ID.test(deck.character))) { out.push("character: required, the number of a character from 2 to 151 or the id of one of a patch"); }
     if (deck.character_name !== undefined && (typeof deck.character_name !== "string" || deck.character_name.length > 64)) { out.push("character_name: text of at most 64 characters"); }
-    if (!Array.isArray(deck.parts) || !deck.parts.length || deck.parts.some(function (p, i) { return !whole(p, 1, 3) || deck.parts.indexOf(p) !== i; })) { out.push("parts: required, some of 1, 2 and 3"); }
+    if (!Array.isArray(deck.parts) || deck.parts.some(function (p, i) { return !whole(p, 1, 3) || deck.parts.indexOf(p) !== i; })) { out.push("parts: required, some of 1, 2 and 3, or none for a deck of events"); }
     ["from", "to"].forEach(function (k) { if (!deckDay(deck[k])) { out.push(k + ': required, a day of the story from "05-01" to "12-31"'); } });
     if (deckDay(deck.from) && deckDay(deck.to) && deck.from > deck.to) { out.push("to: before from"); }
     if (deck.unlocked !== undefined && typeof deck.unlocked !== "boolean") { out.push("unlocked: true or false"); }
@@ -438,6 +438,93 @@
 
   // ---------------------------------------------------------------- booster packs (the rules of duel/content/pack/pack_schema.py)
 
+  // ---------------------------------------------------------------- events (docs/events.md)
+
+  var EVENT_FIELDS = ["schema", "id", "name", "start", "who", "who_name", "parts", "from", "to", "at", "until", "days", "room", "room_name", "friend", "friendship", "after", "result", "not", "step"], EVENT_STEPS = 400,
+    STEP_FIELDS = { say: ["who", "say", "side", "face"], tell: ["say"], leave: [], ask: ["answers", "goes"], duel: ["who", "deck", "won", "lost", "draw"], card: ["number", "id", "count"], money: ["amount"], friendship: ["who", "points"] };
+  /* What is wrong with a parsed event.toml, as [text]; empty means valid. */
+  function eventProblems(e) {
+    var out = [], blocks = { "": true }, called = {}, duels = 0;
+    function whole(v, low, high) { return typeof v === "number" && Number.isInteger(v) && v >= low && v <= high; }
+    function person(v) { return whole(v, 2, 151) || (typeof v === "string" && PACK_ID.test(v)); }
+    function hour(s) { var m = typeof s === "string" ? /^(\d\d):(\d\d)$/.exec(s) : null, n = m && Number(m[2]) < 60 ? Number(m[1]) * 60 + Number(m[2]) : 0; return n >= 345 && n <= 1425 && n % 15 === 0 ? n : 0; }
+    function short(v, most) { return typeof v === "string" && v.trim() !== "" && v.length <= most; }
+    function block(v) { return typeof v === "string" && /^[a-z0-9-]{1,40}$/.test(v); }
+    Object.keys(e).forEach(function (k) { if (EVENT_FIELDS.indexOf(k) < 0) { out.push(k + ": unknown field"); } });
+    if (e.schema !== undefined && e.schema !== 1) { out.push("schema: unsupported schema version"); }
+    if (typeof e.id !== "string" || !PACK_ID.test(e.id)) { out.push("id: required, in the form namespace.key"); }
+    if (!short(e.name, 40)) { out.push("name: required, 1 to 40 characters"); }
+    if (["talk", "auto"].indexOf(e.start) < 0) { out.push("start: required, talk or auto"); }
+    if (e.start === "talk" && !person(e.who)) { out.push("who: required, the character the player talks to"); }
+    ["who_name", "room_name"].forEach(function (k) { if (e[k] !== undefined && (typeof e[k] !== "string" || e[k].length > 64)) { out.push(k + ": text of at most 64 characters"); } });
+    if (e.parts !== undefined && (!Array.isArray(e.parts) || !e.parts.length || e.parts.some(function (p, i) { return !whole(p, 1, 3) || e.parts.indexOf(p) !== i; }))) { out.push("parts: some of 1, 2 and 3"); }
+    ["from", "to"].forEach(function (k) { if (!deckDay(e[k])) { out.push(k + ': required, a day of the story from "05-01" to "12-31"'); } });
+    if (deckDay(e.from) && deckDay(e.to) && e.from > e.to) { out.push("to: before from"); }
+    ["at", "until"].forEach(function (k) { if (e[k] !== undefined && !hour(e[k])) { out.push(k + ': a quarter of an hour from "05:45" to "23:45"'); } });
+    if (e.until !== undefined && hour(e.until) && hour(e.until) <= (hour(e.at) || 345)) { out.push("until: not after at"); }
+    if (e.days !== undefined && ["all", "week", "sunday"].indexOf(e.days) < 0) { out.push("days: all, week or sunday"); }
+    if (e.room !== undefined && !whole(e.room, 1, 255)) { out.push("room: the number of a room, 1 to 255"); }
+    if (e.friendship !== undefined && (!Array.isArray(e.friendship) || e.friendship.length !== 2 || !whole(e.friendship[0], 1, 9) || !whole(e.friendship[1], e.friendship[0], 9) || !(person(e.friend) || (e.friend === undefined && e.start === "talk")))) { out.push("friendship: the lowest and the highest level, 1 to 9, with friend"); }
+    if (e.after !== undefined && (typeof e.after !== "string" || !PACK_ID.test(e.after) || e.after === e.id)) { out.push("after: the id of another event"); }
+    if (e.result !== undefined && !(typeof e.result === "string" && /^(seen|won|lost|answer [1-5])$/.test(e.result))) { out.push("result: seen, won, lost, or answer 1 to 5"); }
+    if (e.not !== undefined && typeof e.not !== "boolean") { out.push("not: true or false"); }
+    if (!Array.isArray(e.step) || !e.step.length || e.step.length > EVENT_STEPS) { out.push("step: 1 to " + EVENT_STEPS + " [[step]] tables"); return out; }
+    function go(at, name) {                                // every piece is there once: no circles
+      if (!block(name)) { out.push(at + ": the name of a block, letters, digits and -"); } else if (called[name]) { out.push(at + ": " + name + " is there twice"); }
+      called[name] = true;
+    }
+    e.step.some(function (s, i) {
+      var at = "step[" + i + "]", fields, before = out.length;
+      if (s === null || typeof s !== "object" || Array.isArray(s)) { out.push(at + ": expected a table"); return true; }
+      fields = STEP_FIELDS[s.kind];
+      if (!Object.prototype.hasOwnProperty.call(STEP_FIELDS, s.kind)) { out.push(at + ".kind: one of " + Object.keys(STEP_FIELDS).join(", ")); return true; }
+      Object.keys(s).forEach(function (k) { if (k !== "kind" && k !== "block" && k !== "who_name" && fields.indexOf(k) < 0) { out.push(at + "." + k + ": unknown field"); } });
+      if (s.block !== undefined) { if (!block(s.block)) { out.push(at + ".block: letters, digits and -"); } blocks[s.block] = true; }
+      if (fields.indexOf("who") >= 0 && !person(s.who)) { out.push(at + ".who: the number of a character or the id of one of a patch"); }
+      if (fields.indexOf("say") >= 0 && !short(s.say, 200)) { out.push(at + ".say: text of 1 to 200 characters"); }
+      if (s.side !== undefined && ["left", "right"].indexOf(s.side) < 0) { out.push(at + ".side: left or right"); }
+      if (s.face !== undefined && !whole(s.face, 1, 19)) { out.push(at + ".face: 1 to 19"); }
+      if (s.kind === "ask") {
+        if (!Array.isArray(s.answers) || s.answers.length < 2 || s.answers.length > 5 || s.answers.some(function (a) { return !short(a, 40); })) { out.push(at + ".answers: 2 to 5 texts of 1 to 40 characters"); }
+        else if (!Array.isArray(s.goes) || s.goes.length !== s.answers.length) { out.push(at + ".goes: a block for each answer"); } else { s.goes.forEach(function (g) { go(at + ".goes", g); }); }
+      }
+      if (s.kind === "duel") {
+        duels++;
+        if (s.deck !== undefined && !whole(s.deck, 1, 350) && !(typeof s.deck === "string" && PACK_ID.test(s.deck))) { out.push(at + ".deck: a deck of the game, 1 to 350, or the id of one of a patch"); }
+        ["won", "lost", "draw"].forEach(function (k) { if (s[k] !== undefined && !(k === "draw" && s.draw === s.lost)) { go(at + "." + k, s[k]); } });
+      }
+      if (s.kind === "card") {
+        if ((s.number === undefined) === (s.id === undefined) || (s.number !== undefined ? !whole(s.number, 4007, 6957) : typeof s.id !== "string" || !PACK_ID.test(s.id))) { out.push(at + ": a number of the game or the id of a card, one of them"); }
+        if (s.count !== undefined && !whole(s.count, 1, 3)) { out.push(at + ".count: 1 to 3"); }
+      }
+      if (s.kind === "money" && (!whole(s.amount, -60000, 60000) || !s.amount)) { out.push(at + ".amount: 1 to 60000, or less than 0"); }
+      if (s.kind === "friendship" && (!whole(s.points, -8000, 8000) || !s.points)) { out.push(at + ".points: 1 to 8000, or less than 0"); }
+      return out.length > before;                          // one wrong step is enough
+    });
+    if (duels > 10) { out.push("step: at most 10 duels"); }
+    Object.keys(blocks).forEach(function (b) { if (b && !called[b]) { out.push("block " + b + ": nothing goes there"); } });
+    if (!out.length) {                                     // a block that leads to itself is one that nothing outside leads to
+      var reached = {}, open = [""], steps = function (b) { return e.step.filter(function (s) { return (s.block || "") === b; }); };
+      while (open.length) { var b = open.pop(); reached[b] = true; steps(b).forEach(function (s) { [].concat(s.goes || [], s.won || [], s.lost || []).forEach(function (g) { if (!reached[g]) { open.push(g); } }); }); }
+      Object.keys(blocks).forEach(function (n) { if (!reached[n]) { out.push("block " + n + ": nothing goes there"); } });
+    }
+    return out;
+  }
+  function openEvents(files, refused) {
+    var events = [], ids = {};
+    files.filter(function (f) { return /(^|\/)event\.toml$/.test(f.path); }).forEach(function (f) {
+      var label = f.path.slice(0, -"/event.toml".length) || ".", e, problems;
+      try { e = compiler.parseToml(text(f.bytes)); }
+      catch (x) { refused.push([label, "event.toml: " + (x instanceof compiler.TomlError ? x.message : "not valid UTF-8")]); return; }
+      problems = eventProblems(e);
+      if (problems.length) { refused.push([label, "event.toml: " + problems[0]]); return; }
+      if (ids[e.id]) { refused.push([label, "id " + e.id + " is also claimed by another event"]); return; }
+      ids[e.id] = true;
+      events.push(e);
+    });
+    return events;
+  }
+
   var PACK_RARITIES = ["common", "rare", "super-rare", "ultra-rare", "secret-rare"], PACK_ID = /^[a-z][a-z0-9_-]*[.][a-z0-9][a-z0-9._-]*$/;
   var PACK_FIELDS = ["schema", "id", "name", "price", "slots", "rarity", "message", "look", "game_card"];
 
@@ -535,16 +622,16 @@
     var compiled = files.filter(function (f) { return /\.tfcards$/i.test(f.path); });
     if (compiled.length) {
       if (files.length > 1) { fail("a compiled .tfcards file must be alone in a patch"); }
-      return { catalog: decode(compiled[0].bytes), art: {}, like: {}, clips: {}, packs: [], decks: [], characters: [], faces: {}, figures: {}, scenes: {}, refused: [], files: files };
+      return { catalog: decode(compiled[0].bytes), art: {}, like: {}, clips: {}, packs: [], decks: [], characters: [], events: [], faces: {}, figures: {}, scenes: {}, refused: [], files: files };
     }
     files = files.filter(function (f) { return !isLitter(f.path); });
-    if (!files.some(function (f) { return /(^|\/)(card|pack|deck|character)\.toml$/.test(f.path); })) { fail("no card.toml in it: a patch holds card folders"); }
+    if (!files.some(function (f) { return /(^|\/)(card|pack|deck|character|event)\.toml$/.test(f.path); })) { fail("no card.toml in it: a patch holds card folders"); }
     var built = compiler.compile(files), refused = built.refused.slice(), art = {};
     var catalog = built.bytes ? decode(built.bytes) : { archetypes: [], cards: [] }, known = {};
     catalog.cards.forEach(function (c) { known[c.id] = true; });
     var bad = {}, like = {};
     built.refused.forEach(function (r) { bad[r[0]] = true; });
-    var kept = files.filter(function (f) { return /(^|\/)((card|pack|deck|character)\.toml|(portrait|figure)\.(png|jpg)|original-effect\.txt|artwork\.[a-z0-9]{1,8}|picture\.(png|jpg)|(effect|summon)-[a-z][a-z0-9-]*\.lua|scene-[a-z]+\.clip|(summon|attack|activate|field|effect-[a-z][a-z0-9-]*)\.clip)$/.test(f.path); });
+    var kept = files.filter(function (f) { return /(^|\/)((card|pack|deck|character|event)\.toml|(portrait|figure)\.(png|jpg)|original-effect\.txt|artwork\.[a-z0-9]{1,8}|picture\.(png|jpg)|(effect|summon)-[a-z][a-z0-9-]*\.lua|scene-[a-z]+\.clip|(summon|attack|activate|field|effect-[a-z][a-z0-9-]*)\.clip)$/.test(f.path); });
     files.forEach(function (f) {
       var m = /^(?:(.*)\/)?artwork\.[a-z0-9]{1,8}$/.exec(f.path);
       if (!m) { return; }
@@ -617,10 +704,10 @@
       }
     });
     var people = openCharacters(files, refused);
-    return { catalog: catalog, art: art, like: like, clips: clips, packs: openPacks(files, refused), decks: openDecks(files, refused), characters: people.list, faces: people.faces, figures: people.figures, scenes: people.scenes, refused: refused, files: kept };
+    return { catalog: catalog, art: art, like: like, clips: clips, packs: openPacks(files, refused), decks: openDecks(files, refused), events: openEvents(files, refused), characters: people.list, faces: people.faces, figures: people.figures, scenes: people.scenes, refused: refused, files: kept };
   }
 
-  var api = { unzip: unzip, zip: zip, open: open, decode: decode, merge: merge, packProblems: packProblems, deckProblems: deckProblems, characterProblems: characterProblems, canLend: canLend, ofGame: ofGame, PEOPLE_SAY: PEOPLE_SAY, TASTES: TASTES, SCENES: SCENES, PACK_RARITIES: PACK_RARITIES, clipProblem: clipProblem, clipMoments: clipMoments, CLIP: { width: CLIP_W, height: CLIP_H, seconds: CLIP_SECONDS, soundRate: CLIP_SOUND_RATE }, probeImage: probeImage, crc32: crc32, PatchError: PatchError };
+  var api = { unzip: unzip, zip: zip, open: open, decode: decode, merge: merge, packProblems: packProblems, deckProblems: deckProblems, characterProblems: characterProblems, eventProblems: eventProblems, canLend: canLend, ofGame: ofGame, PEOPLE_SAY: PEOPLE_SAY, TASTES: TASTES, SCENES: SCENES, PACK_RARITIES: PACK_RARITIES, clipProblem: clipProblem, clipMoments: clipMoments, CLIP: { width: CLIP_W, height: CLIP_H, seconds: CLIP_SECONDS, soundRate: CLIP_SOUND_RATE }, probeImage: probeImage, crc32: crc32, PatchError: PatchError };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; }
   root.TFPatch = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

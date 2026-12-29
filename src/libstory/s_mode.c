@@ -67,6 +67,10 @@ int sdate_check(int a);
 int scal_get_cal_month(void);
 int st_check_ending(void);
 
+#ifndef __MWERKS__
+int host_event_walk(void);
+#endif
+
 typedef struct StFreeChr {             /* character moved during the free walk */
     int id;
     int x;
@@ -193,6 +197,12 @@ void st_field_walk(void)
     int arg;
 
     st_fld_wait_idle();
+#ifndef __MWERKS__
+    if (host_event_walk()) {           /* an event of the player begins by itself */
+        story_ctx.state = 11;
+        return;
+    }
+#endif
     fld_cmd_start(0x11, &arg);
     story_ctx.state = 6;
 }

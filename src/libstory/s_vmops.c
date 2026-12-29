@@ -6,6 +6,7 @@
 #include "libstory.h"
 #ifndef __MWERKS__
 #include "host_characters.h"
+#include "host_events.h"
 #endif
 void st_pl_item_inc(int i);
 void st_pl_item_dec(int i);
@@ -1067,6 +1068,10 @@ int vm_text(int id)
     int *slot = story_vm_slot;
     int ei, el;
 
+#ifndef __MWERKS__
+    if (host_event_texts(story_vm.script, &ei, &el))
+        return st_text_at(id, ei, el);
+#endif
     if (st_free_state0()) {
         ei = st_free_xc();
         el = st_free_x8();

@@ -79,7 +79,7 @@
   async function add(name, reading) {
     try {
       const opened = TFPatch.open(await reading);
-      if (!opened.catalog.cards.length && !opened.packs.length && !opened.decks.length && !opened.characters.length) {
+      if (!opened.catalog.cards.length && !opened.packs.length && !opened.decks.length && !opened.characters.length && !opened.events.length) {
         say(name + " was not added. " + opened.refused.map((r) => r.join(": ")).join("; "), true);
         return;
       }
@@ -90,7 +90,7 @@
     } catch (e) { say(name + " was not added: " + (e.message || e), true); }
   }
 
-  const contents = (opened) => [...(opened.catalog.cards.length || !(opened.packs.length + opened.decks.length + opened.characters.length) ? [plural(opened.catalog.cards.length, "card")] : []), ...(opened.packs.length ? [plural(opened.packs.length, "booster pack")] : []), ...(opened.decks.length ? [plural(opened.decks.length, "deck") + (opened.decks.length === 1 ? " of a character" : " of characters")] : []), ...(opened.characters.length ? [plural(opened.characters.length, "character")] : [])].join(", ");
+  const contents = (opened) => [...(opened.catalog.cards.length || !(opened.packs.length + opened.decks.length + opened.characters.length + opened.events.length) ? [plural(opened.catalog.cards.length, "card")] : []), ...(opened.packs.length ? [plural(opened.packs.length, "booster pack")] : []), ...(opened.decks.length ? [plural(opened.decks.length, "deck") + (opened.decks.length === 1 ? " of a character" : " of characters")] : []), ...(opened.characters.length ? [plural(opened.characters.length, "character")] : []), ...(opened.events.length ? [plural(opened.events.length, "event")] : [])].join(", ");
 
   /* Puts what TFPatch.open returned in the place of the patch with this name, or in a new one, after checking that everything still goes together. */
   async function storeFiles(name, opened) {
@@ -138,10 +138,10 @@
 
   /* A patch that is one card, or one booster pack, without a folder: gives it one, so that others can join it. */
   function ownFolder(files) {
-    const f = files.find((x) => x.path === "card.toml" || x.path === "pack.toml" || x.path === "deck.toml" || x.path === "character.toml");
+    const f = files.find((x) => x.path === "card.toml" || x.path === "pack.toml" || x.path === "deck.toml" || x.path === "character.toml" || x.path === "event.toml");
     return TFWriter.slug((f && parse(f).name) || "card");
   }
-  const inFolder = (files) => (files.some((f) => f.path === "card.toml" || f.path === "pack.toml" || f.path === "deck.toml") ? files.map((f) => ({ path: ownFolder(files) + "/" + f.path, bytes: f.bytes })) : files);
+  const inFolder = (files) => (files.some((f) => f.path === "card.toml" || f.path === "pack.toml" || f.path === "deck.toml" || f.path === "event.toml") ? files.map((f) => ({ path: ownFolder(files) + "/" + f.path, bytes: f.bytes })) : files);
 
   // ---- booster packs
   const sentence = (s) => s[0].toUpperCase() + s.slice(1) + ".";
@@ -318,6 +318,49 @@
         make("span", { className: "badge " + (own.length ? "good" : "bad"), textContent: own.length ? "Ready" : "No deck" }), make("span", { className: "actions" }, deck, button), ...(why ? [make("p", { className: "problem muted", textContent: why })] : []));
     }));
   }
+  // ---- events of the story
+  const myEvents = () => [...new Map(patches.filter((p) => p.on).flatMap((p) => p.opened.events.map((x) => [x.id, [x, p]]))).values()];
+  function editEvent(event, patch) {
+    const name = patch ? patch.name : MINE, taken = new Set(patches.flatMap((p) => p.opened.events.map((x) => x.id)));
+    const now = () => inFolder((patches.find((p) => p.name === name) || { files: [] }).files);
+    const isIt = (f) => { if (!/(^|\/)event\.toml$/.test(f.path)) { return false; } try { return parse(f).id === event.id; } catch (e) { return false; } };
+    document.querySelector("main").classList.add("telling");
+    TFEventEditor.open({ event, isNew: !event }, {
+      people: myPeople().map(([x, p]) => ({ id: x.id, name: x.name, ...(x.changes ? { like: x.like } : {}), figure: p.opened.figures[x.id] || null })), cards: forDecks().map((c) => ({ id: c.id, name: c.name })),
+      decks: myDecks().map(([x]) => ({ id: x.id, name: x.name, character: x.character })), events: myEvents().map(([x]) => ({ id: x.id, name: x.name })).filter((x) => !event || x.id !== event.id),
+      save: async (made) => {
+        let files = now();
+        const file = { path: "", bytes: null };
+        if (event) { file.path = files.find(isIt).path; files = files.filter((f) => !isIt(f)); } else {
+          const id = made.id, base = "events/" + TFWriter.slug(made.name);
+          for (let n = 2; taken.has(made.id); n++) { made.id = id + "-" + n; }
+          let folder = base;
+          for (let n = 2; files.some((f) => under(folder, f)); n++) { folder = base + "-" + n; }
+          file.path = folder + "/event.toml";
+        }
+        file.bytes = new TextEncoder().encode(TFEventEditor.toToml(made));
+        const kept = await storeFiles(name, TFPatch.open([...files, file]));
+        say(made.name + " saved." + (kept ? "" : " This browser did not store it: download the patch before you close the page."), !kept);
+      },
+      remove: async () => {
+        const left = now().filter((f) => !isIt(f));
+        if (left.length) { await storeFiles(name, TFPatch.open(left)); } else { await dropPatch(name); }
+        say(event.name + " deleted.");
+      },
+      close: () => { document.querySelector("main").classList.remove("telling"); refresh(); $("events-section").scrollIntoView({ block: "nearest" }); },
+    });
+  }
+  function drawEvents() {
+    const events = myEvents(), ids = new Set(events.map(([x]) => x.id)), people = new Set(myPeople().map(([x]) => x.id)), decks = new Set(myDecks().map(([x]) => x.id)), cards = new Set(forDecks().map((c) => c.id));
+    $("events-section").hidden = !events.length;
+    $("events").replaceChildren(...events.map(([x, p]) => {
+      const all = [x, ...x.step], lost = all.some((s) => [s.who, s.friend].some((w) => typeof w === "string" && !people.has(w))) ? "One of its characters is not in a patch that is on." : all.some((s) => typeof s.deck === "string" && !decks.has(s.deck)) ? "One of its decks is not in a patch that is on."
+        : x.step.some((s) => s.kind === "card" && s.id !== undefined && !cards.has(s.id)) ? "A card that it gives does not enter the game." : x.after && !ids.has(x.after) ? "The event it comes after is not in a patch that is on." : "";
+      const button = make("button", { type: "button", className: "ghost", textContent: "Edit", ariaLabel: "Edit " + x.name, onclick: () => editEvent(x, p) }), after = x.after && events.find(([y]) => y.id === x.after);
+      return make("li", {}, make("span", {}, x.name, make("span", { className: "muted", textContent: `${TFEventEditor.when(x)}, ${x.start === "talk" ? "when the player talks to " + (nameOf({ character: x.who, character_name: x.who_name })) : "by itself"}${after ? ", after " + after[0].name : ""}` })),
+        make("span", { className: "badge " + (lost ? "bad" : "good"), textContent: lost ? "Does not happen" : "Ready" }), button, ...(lost ? [make("p", { className: "problem muted", textContent: lost })] : []));
+    }));
+  }
   function drawDecks() {
     const decks = myDecks(), own = new Map(forDecks().map((c) => [c.id, c])), people = new Set(myPeople().map(([x]) => x.id));
     $("decks-section").hidden = !decks.length;
@@ -325,7 +368,7 @@
       const why = typeof x.character === "string" && !people.has(x.character) ? "Its character is not in a patch that is on." : TFDeckEditor.problem(x, (id) => own.get(id).extra, (id) => own.has(id)), button = make("button", { type: "button", className: "ghost", textContent: "Edit", onclick: () => editDeck(x, p) }), copy = make("button", { type: "button", className: "ghost", textContent: "Copy", title: "The same cards for another character", onclick: () => editDeck(null, null, x) });
       button.setAttribute("aria-label", "Edit " + x.name); copy.setAttribute("aria-label", "Copy " + x.name);
       const day = (s) => Number(s.slice(3)) + " " + ["May", "June", "July", "August", "September", "October", "November", "December"][Number(s.slice(0, 2)) - 5];
-      return make("li", {}, make("span", {}, x.name, make("span", { className: "muted", textContent: `${nameOf(x)}, part ${x.parts.join(", ")}, ${day(x.from)} to ${day(x.to)}` })),
+      return make("li", {}, make("span", {}, x.name, make("span", { className: "muted", textContent: nameOf(x) + (x.parts.length ? `, part ${x.parts.join(", ")}, ${day(x.from)} to ${day(x.to)}` : ", only in events") })),
         make("span", { className: "badge " + (why ? "bad" : "good"), textContent: why ? "Not played" : "Ready" }), make("span", { className: "actions" }, copy, button), ...(why ? [make("p", { className: "problem muted", textContent: why })] : []));
     }));
   }
@@ -460,7 +503,7 @@
     called.setAttribute("aria-label", "Rename " + p.name);
     const li = make("li", {}, make("label", {}, box, make("span", {}, p.name,
       make("span", { className: "muted", textContent: contents(p.opened) + ", " + (pictures ? plural(pictures, "picture") : "no pictures") }))),
-      make("div", { className: "actions" }, called, ...(p.files.some((f) => /(^|\/)(card|pack|deck|character)\.toml$/.test(f.path)) ? [save] : []), remove));
+      make("div", { className: "actions" }, called, ...(p.files.some((f) => /(^|\/)(card|pack|deck|character|event)\.toml$/.test(f.path)) ? [save] : []), remove));
     if (p.opened.refused.length) {
       li.append(make("ul", { className: "notes" }, ...p.opened.refused.map((r) => make("li", { textContent: r.join(": ") }))));
     }
@@ -517,6 +560,7 @@
     $("order-note").hidden = patches.length < 2;
     drawPacks();
     drawPeople();
+    drawEvents();
     drawDecks();
     const cards = mine();
     $("cards-section").hidden = $("try-section").hidden = !cards.length;
@@ -674,7 +718,7 @@
   }
 
   // ---- start
-  const editing = () => !$("editor").hidden || !$("pack").hidden || !$("deck").hidden || !$("person").hidden;
+  const editing = () => !$("editor").hidden || !$("pack").hidden || !$("deck").hidden || !$("person").hidden || !$("event").hidden;
   $("file").onchange = async (e) => { const list = [...e.target.files]; e.target.value = ""; await addFiles(list); };
   $("folder").onchange = async (e) => {
     const list = [...e.target.files];
@@ -710,6 +754,7 @@
   aboutDisc();
   $("new-pack").onclick = () => editPack(null, null);
   $("new-deck").onclick = () => editDeck(null, null);
+  $("new-event").onclick = () => editEvent(null, null);
   $("new-person").onclick = () => editPerson(null, null);
   $("change-person").onclick = () => editPerson(null, null, true);
 
@@ -723,7 +768,7 @@
     for (const p of (await store.all()).sort((a, b) => a.order - b.order)) {
       try { patches.push({ ...p, opened: TFPatch.open(p.files) }); } catch (e) { lost.push(p.name + ": " + e.message); }
     }
-    $("file").disabled = $("folder").disabled = $("new").disabled = $("new-pack").disabled = $("new-deck").disabled = $("new-person").disabled = $("change-person").disabled = false;
+    $("file").disabled = $("folder").disabled = $("new").disabled = $("new-pack").disabled = $("new-deck").disabled = $("new-person").disabled = $("change-person").disabled = $("new-event").disabled = false;
     say(lost.length ? "A stored patch cannot be read. " + lost.join("; ") : store.db ? "" : "This browser does not store data here: patches stay until you close the page.", lost.length > 0);
     refresh();
     document.body.dataset.ready = "1";

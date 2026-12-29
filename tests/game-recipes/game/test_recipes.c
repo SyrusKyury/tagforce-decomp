@@ -202,7 +202,7 @@ void suite(void)
     for (i = 0; i < 12; i++) { again(); file[i] ^= 0x40; CHECK(!host_recipe_there(0x163)); }
     for (size = 0; size < (int)sizeof made; size += 7) { there = 1; host_recipes_changed(); CHECK(!host_recipe_there(0x163)); }
     {
-        static const struct { int at, to; } wrong[] = { { 0, 0x62 }, { 1, 2 }, { 2, 1 }, { 2, 0x98 }, { 3, 0 }, { 3, 8 }, { 4, 0 }, { 4, 9 }, { 5, 0 }, { 6, 1 }, { 7, 32 }, { 10, 39 }, { 10, 81 }, { 11, 16 }, { 12, 31 }, { 14, 0 }, { 76, 1 }, { 79, 0 }, { 79, 0x7F }, { 79, 0xFF } };
+        static const struct { int at, to; } wrong[] = { { 0, 0x62 }, { 1, 2 }, { 2, 1 }, { 2, 0x98 }, { 3, 8 }, { 4, 0 }, { 4, 9 }, { 5, 0 }, { 6, 1 }, { 7, 32 }, { 10, 39 }, { 10, 81 }, { 11, 16 }, { 12, 31 }, { 14, 0 }, { 76, 1 }, { 79, 0 }, { 79, 0x7F }, { 79, 0xFF } };
 
         for (i = 0; i < (int)(sizeof wrong / sizeof *wrong); i++) {
             again(); file[12 + wrong[i].at] = wrong[i].to;

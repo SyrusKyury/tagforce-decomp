@@ -1,0 +1,22 @@
+{
+  "game": true,
+  "flags": ["-Itests/game-cards/shim"],
+  "sources": ["platform/pc/events.c", "platform/pc/characters.c", "platform/pc/recipes.c", "src/BOOT/card_db.c", "src/BOOT/deck.c", "src/BOOT/cfg.c", "src/BOOT/save.c", "src/BOOT/wstr.c", "src/libstory/s_chr.c", "src/libstory/s_cal.c", "src/libstory/s_idmap.c", "src/libstory/s_ev.c", "src/libstory/s_vm.c", "src/libstory/s_vmcond.c", "src/libstory/s_vmops.c", "src/libstory/s_duel.c"],
+  "tests": ["test_events.c"],
+  "quiet": ["*"],
+  "mutants": [
+    {"name": "again and again", "file": "platform/pc/events.c", "replace": "    if (now->seen[r[0] * now->stride] & HOST_EVENT_SEEN)", "with": "    if (0)"},
+    {"name": "on every day", "file": "platform/pc/events.c", "replace": "date < r[4] * 100 + r[5] || date > r[6] * 100 + r[7])\n        return 0;", "with": "0)\n        return 0;"},
+    {"name": "with everybody", "file": "platform/pc/events.c", "replace": "now->talk != r[2] :", "with": "now->talk == 0 :"},
+    {"name": "in every room", "file": "platform/pc/events.c", "replace": "(r[10] != 0 && r[10] != now->room)", "with": "0"},
+    {"name": "with any friendship", "file": "platform/pc/events.c", "replace": "        if (level < r[13] || level > r[14])", "with": "        if (0)"},
+    {"name": "however the other one ended", "file": "platform/pc/events.c", "replace": "(((was & r[16]) != 0) == (r[17] != 0))", "with": "0"},
+    {"name": "before the other one", "file": "platform/pc/events.c", "replace": "        if (!(was & HOST_EVENT_SEEN))", "with": "        if (0)"},
+    {"name": "who won is forgotten", "file": "platform/pc/events.c", "replace": "result == 1 ? HOST_EVENT_WON :", "with": "result == 1 ? 0 :"},
+    {"name": "the last answer counts", "file": "platform/pc/events.c", "replace": " && seen[r[0] * stride] < HOST_EVENT_ANSWER)", "with": ")"},
+    {"name": "the texts of the character", "file": "src/libstory/s_vmops.c", "replace": "    if (host_event_texts(story_vm.script, &ei, &el))", "with": "    if (0 && host_event_texts(story_vm.script, &ei, &el))"},
+    {"name": "the deck of the day", "file": "src/libstory/s_vm.c", "replace": "            host_duel_deck(vm->script[vm->pc].a);", "with": "            ;"},
+    {"name": "a deck of events on a day", "file": "platform/pc/recipes.c", "replace": "recipes[i].parts != 0 && there", "with": "there"},
+    {"name": "on a day off", "file": "src/libstory/s_ev.c", "replace": " || st_free_state0() ||", "with": " ||"}
+  ]
+}

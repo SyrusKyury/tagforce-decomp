@@ -1172,6 +1172,7 @@ def deck_builder(page, tmp):
     module.disc(page, tmp)
     module.builder(page, tmp)
     module.person(page, tmp)
+    module.event(page, tmp)
 
 
 def main(argv):

@@ -41,7 +41,6 @@ const TFDeckEditor = (() => {
   function wrong(deck) {
     if (!deck.name) { return "Give the deck a name."; }
     if (!deck.character) { return "Choose a character."; }
-    if (!deck.parts.length) { return "Choose a part of the story."; }
     if (deck.from > deck.to) { return "The last day is before the first one."; }
     const why = TFPatch.deckProblems(deck)[0];
     return why ? why[0].toUpperCase() + why.slice(1) + "." : null;
@@ -132,7 +131,7 @@ const TFDeckEditor = (() => {
     $("d-days").textContent = never.length ? `Part ${never.join(" and ")} begin${never.length === 1 ? "s" : ""} later: it will not be played there.` : "Part 1 begins on 1 May, part 2 on 1 August, part 3 on 3 August.";
     const day = (s) => `${Number(s.slice(3))} ${MONTHS[Number(s.slice(0, 2)) - 5]}`;
     $("d-settings").classList.toggle("todo", !deck.character);
-    $("d-who").textContent = deck.character ? `${deck.character_name || "Character " + deck.character} · part ${deck.parts.join(", ") || "?"} · ${day(deck.from)} to ${day(deck.to)}` : "Choose who plays it";
+    $("d-who").textContent = deck.character ? `${deck.character_name || "Character " + deck.character} · ${deck.parts.length ? `part ${deck.parts.join(", ")} · ${day(deck.from)} to ${day(deck.to)}` : "only in events"}` : "Choose who plays it";
     T.steps();
     $("d-clear").disabled = $("d-send").disabled = !cards.length;
     $("d-draw").disabled = total(false) < 5;

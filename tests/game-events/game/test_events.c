@@ -1,0 +1,188 @@
+/* Events of the player in the game's own code. made.h: the events and a character, as the page makes them (../make.js).
+   Number 0 begins by itself from 15 to 20 June before noon on weekdays, 1 when Jaden is spoken to in room 9 after a won 0, 2 on 21 June after its second answer, 3 without it. */
+#include "check.h"
+#include "game.h"
+#include "card_db.h"
+#include "libstory.h"
+#include "duel_setup.h"
+#include "host_recipes.h"
+#include "host_events.h"
+#include "made.h"
+
+static unsigned char files[3][sizeof people + 1];
+static int sizes[3] = { sizeof made, 12 + 2 * 330, sizeof people }, now, at;
+char *getenv(const char *name) { return name[9] == 'E' ? "0" : name[9] == 'R' ? "1" : name[9] == 'C' && name[10] == 'H' ? "2" : 0; }
+int open(const char *path, int mode, ...) { (void)mode; at = 0; now = path[0] - '0'; return 3; }
+int read(int fd, void *out, unsigned long n) { int i; (void)fd; for (i = 0; i < (int)n && at < sizes[now]; i++) ((unsigned char *)out)[i] = files[now][at++]; return i; }
+int close(int fd) { return fd; }
+int memcmp(const void *a, const void *b, unsigned long n) { const unsigned char *x = a, *y = b; for (; n; n--, x++, y++) if (*x != *y) return *x - *y; return 0; }
+
+static CardProp prop[3000];
+static unsigned short int_id[3000];
+static struct CardDb db;
+extern struct CardDb *card_db_ptr;
+static int mine = 6990;
+int host_card_number(int slot) { return slot == 3 ? mine : 0; }
+int host_card_slot(int id) { (void)id; return -1; }
+int host_card_copies(int id) { (void)id; return 3; }
+int host_card_found(int id) { (void)id; return 0; }
+void *host_card_text(int id) { (void)id; return 0; }
+int host_in_family(int id, int n) { (void)id; (void)n; return 0; }
+void host_cards_install(struct CardDb *d) { (void)d; }
+
+extern int st_req[3];
+#define part st_req[2]
+unsigned short *wcscpy(unsigned short *d, const unsigned short *s) { int i = -1; do { i++; d[i] = s[i]; } while (s[i]); return d; }
+unsigned short *table_get_entry(void *t, int i) { static unsigned short name[2] = { 'G' }; (void)t; (void)i; return name; }
+unsigned short *stext_get(int i) { static unsigned short name[2] = { '?' }; (void)i; return name; }
+int sprintf(char *out, const char *format, ...) { (void)format; out[0] = 0; return 0; }
+char *strcpy(char *d, const char *s) { int i = -1; do { i++; d[i] = s[i]; } while (s[i]); return d; }
+char *strcat(char *d, const char *s) { int i = 0; while (d[i]) i++; strcpy(d + i, s); return d; }
+
+/* ---- what happens on the screen, in letters */
+static char heard[300];
+static int reply;
+static void letter(int c) { int n = 0; while (heard[n]) n++; heard[n] = (char)c; }
+static void number(int v) { if (v < 0) { letter('-'); v = -v; } if (v >= 10) number(v / 10); letter('0' + v % 10); }
+static void hear(const unsigned short *t) { letter('['); while (*t) { letter(*t == 0x300A ? '<' : *t == 0x300B ? '>' : *t); t++; } letter(']'); }
+void stalk_say(int id, int anim, int no_speaker, int pos, unsigned short *text) { (void)no_speaker; number(id); letter(pos == 0xC351 ? 'l' : 'r'); number(anim); hear(text); }
+void stalk_show(unsigned short *text, int id) { (void)id; hear(text); }
+int stalk_msg_close(void) { letter('x'); return 0; }
+static int asked;
+int fld_cmd_start(int cmd, void *arg) { if (cmd == 0x19) { letter('c'); number(*(int *)arg); } if (cmd == 0x1A) { letter('$'); number(*(int *)arg); } if (cmd == 0x14) asked++; return 1; }
+int fld_cmd_poll(int cmd, void *res) { if (cmd == 0x14) *(int *)res = asked == 1 ? reply % 10 : reply / 10; return 1; }
+void stext_split(unsigned short *text, unsigned short **lines, int *count) { (void)lines; hear(text); *count = 2; }
+void inv_adjust_count(unsigned short id, int dir) { letter(dir ? '+' : '-'); number(id); }
+void *game_state2_get(void);
+int st_sv_alt(void) { return 0; }
+static int off;
+int st_free_state0(void) { return off; }
+int st_ev2_get_0(void) { return 0; }
+static int room = 5;
+int st_pl_room_get(void) { return room; }
+int st_chr_affinity(int i);
+void st_chr_affinity_set(int i, int v);
+
+void stt_set_c();
+int host_event_walk(void);
+void st_event_start(int kind, int chr, int ev);
+void vm_step(void);
+int st_duel_pending(void);
+void st_duel_clear(void);
+int st_duel_param0(void); int st_duel_param2(void); int st_duel_param3(void); int st_duel_param4(void);
+void scal_bind(ScalDate *date, int *state, unsigned int *flags);
+extern int *st_duel_params;
+extern struct { char before[0x120]; PlayerSlot slot[4]; } st_duel;
+
+static ScalDate date;
+static int state_now[4];
+static unsigned int flags_now[16];
+static StoryChrSave saved[150];
+static StoryChrFlags seen;
+static unsigned short sche[25 * 8], none[64], step[] = { 1, 1000, 9, 8000, 0, 0 };
+static StoryCmd plain[] = { { 1, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0 } };
+static int same(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
+static void run(void) { int i; for (i = 0; i < 90 && story_vm.script; i++) vm_step(); }
+static const char *walk(int month, int day, int slot, int answers)
+{
+    int i;
+
+    for (i = 0; i < (int)sizeof heard; i++) heard[i] = 0;
+    date.month = month; date.day = day; date.slot = slot; reply = answers; asked = 0;
+    if (!host_event_walk())
+        return "nothing";
+    run();
+    return heard;
+}
+static const char *back(int kept, int result)
+{
+    int i;
+
+    for (i = 0; i < (int)sizeof heard; i++) heard[i] = 0;
+    ((DuelResults *)game_state2_get())->result = result;
+    st_duel_clear();
+    st_event_start(6, -1, kept);
+    run();
+    return heard;
+}
+static const char *talk(int chr)
+{
+    int i;
+
+    for (i = 0; i < (int)sizeof heard; i++) heard[i] = 0;
+    st_chr[chr].es = (unsigned short *)plain;
+    st_event_start(0, chr, -1);
+    run();
+    return heard;
+}
+#define SEEN(n) saved[n].pad8d[0]
+
+void suite(void)
+{
+    static int slot, params[8];
+    int i, k, won, lost;
+
+    for (i = 0; i < (int)sizeof made; i++) files[0][i] = made[i];
+    for (i = 0; i < (int)sizeof people; i++) files[2][i] = people[i];
+    { unsigned char *r = files[1]; r[0] = 'T'; r[1] = 'F'; r[2] = 'R'; r[3] = 'C'; r[4] = 1; r[8] = 2;
+      for (k = 0, r += 12; k < 2; k++, r += 330) {        /* 0x163 on every day of the first part, 0x164 in no part: only for events */
+          r[0] = 0x63 + k; r[1] = 1; r[2] = 47; r[3] = k == 0; r[4] = 1; r[5] = 1; r[6] = 8; r[7] = 31; r[10] = 40; r[14] = 'D';
+          for (i = 0; i < 40; i++) { r[78 + 2 * i] = (4100 + i % 20) & 0xFF; r[79 + 2 * i] = (4100 + i % 20) >> 8; } } }
+    for (i = 0; i < 3000; i++) { int_id[i] = i; prop[i].in_game = 1; prop[i].attribute = 1; }
+    card_db_ptr = &db; db.prop = prop; db.int_id = int_id; db.sort = int_id;
+    st_chr_save = saved; st_chr_flags = &seen; story_vm_slot = &slot; st_duel_params = params;
+    for (i = 0; i < 150; i++) { st_chr[i].deck = none; st_chr[i].sche = sche; st_chr[i].step = step; saved[i].level = 9; }
+    { static int zero[64]; stt_set_c((void *)none, (void *)zero); }
+    scal_bind(&date, state_now, flags_now);
+    part = 1;
+
+    test_case("when it begins");
+    date.month = 2;
+    for (k = 0, i = 15; i <= 20; i++) { date.day = i; if (sdate_weekday_flag(0)) k = i; }
+    CHECK(k != 0);
+    CHECK(same(walk(2, 14, 1, 0), "nothing") && same(walk(2, 21, 1, 0), "[Not two]") == 0);
+    SEEN(2) = SEEN(3) = 0;
+    CHECK(same(walk(2, k, 1, 0), "nothing") && same(walk(2, k == 15 ? 16 : 15, 26, 0), "nothing"));      /* Sunday; noon */
+    part = 2; CHECK(same(walk(2, k == 15 ? 16 : 15, 25, 0), "nothing")); part = 1;
+    off = 1; CHECK(same(walk(2, k == 15 ? 16 : 15, 25, 0), "nothing")); off = 0;
+    k = k == 15 ? 16 : 15;                                /* a weekday of its own */
+    EQUAL(SEEN(0), 0);
+
+    test_case("what is said, an answer inside an answer, and it is over");
+    CHECK(same(walk(2, k, 25, 11), "46r0[Hi <PLAYER>]1l2[Kai?][Duel\nNo\nLater\n]46r0[Shame][Sorry\nGood\n][After]"));
+    EQUAL(SEEN(0), HOST_EVENT_SEEN | 2 * HOST_EVENT_ANSWER);      /* the first question counts */
+    CHECK(!st_duel_pending() && same(walk(2, k, 25, 0), "nothing"));
+    SEEN(0) = 0; walk(2, k, 25, 2); CHECK(same(heard, "46r0[Hi <PLAYER>]1l2[Kai?][Duel\nNo\nLater\n][After]"));      /* an answer that goes nowhere */
+    test_case("friendship less");
+    st_chr_affinity_set(45, 900); SEEN(0) = 0; walk(2, k, 25, 11); EQUAL(st_chr_affinity(45), 400);
+    st_chr_affinity_set(45, 900); SEEN(0) = 0; walk(2, k, 25, 1); EQUAL(st_chr_affinity(45), 900); EQUAL(SEEN(0), HOST_EVENT_SEEN | 2 * HOST_EVENT_ANSWER);
+
+    test_case("a duel, with a deck that is only for this");
+    SEEN(0) = 0; st_chr_affinity_set(45, 0);
+    CHECK(same(walk(2, k, 25, 0), "46r0[Hi <PLAYER>]1l2[Kai?][Duel\nNo\nLater\n]46r0[Go]"));
+    CHECK(st_duel_pending() && st_duel.slot[1].type == 47 && st_duel.slot[1].deck_id == 0x164 && st_duel.slot[0].type == 1);
+    won = st_duel_param2(); lost = st_duel_param3();
+    CHECK(won >= HOST_EVENT_AFTER && lost == won + 1 && st_duel_param4() == won + 2);
+    EQUAL(host_recipe_today(47, 1, 2, k), 0x163); EQUAL(host_recipe_today(47, 2, 4, 1), 0x163);      /* never on another day */
+    test_case("lost, and nobody won");
+    CHECK(same(back(lost, 2), "46r0[Ha]")); EQUAL(SEEN(0), HOST_EVENT_SEEN | HOST_EVENT_LOST | HOST_EVENT_ANSWER);
+    CHECK(same(back(won + 2, 3), "46r0[Ha]"));
+    test_case("won: presents, and a second duel");
+    SEEN(0) = HOST_EVENT_SEEN;
+    CHECK(same(back(won, 1), "c4100+4100c4100+4100c6990+6990$300")); EQUAL(SEEN(0), HOST_EVENT_SEEN | HOST_EVENT_WON); EQUAL(st_chr_affinity(45), 2000);
+    CHECK(st_duel_pending() && st_duel.slot[1].type == 10 && st_duel_param2() == won + 3);
+    CHECK(same(back(won + 3, 1), "[Twice]") && !st_duel_pending());
+
+    test_case("the next one: who is spoken to, where, how close they are, and how the first one ended");
+    date.day = k; room = 9; st_chr_affinity_set(0, 2000);
+    SEEN(1) = 0; CHECK(same(talk(1), "")); EQUAL(SEEN(1), 0);          /* somebody else says his own */
+    room = 8; CHECK(same(talk(0), "")); room = 9;
+    st_chr_affinity_set(0, 1999); CHECK(same(talk(0), "")); st_chr_affinity_set(0, 2000);
+    SEEN(0) = HOST_EVENT_SEEN | HOST_EVENT_LOST; CHECK(same(talk(0), ""));
+    SEEN(0) = HOST_EVENT_SEEN | HOST_EVENT_WON; CHECK(same(talk(0), "1r0[You won]x"));
+    CHECK(same(talk(0), ""));                                          /* once */
+    test_case("an answer, or any other one");
+    SEEN(0) = 0; CHECK(same(walk(2, 21, 30, 0), "nothing"));
+    SEEN(0) = HOST_EVENT_SEEN | 2 * HOST_EVENT_ANSWER; SEEN(2) = SEEN(3) = 0; CHECK(same(walk(2, 21, 30, 0), "[Two]")); CHECK(same(walk(2, 21, 30, 0), "nothing"));
+    SEEN(0) = HOST_EVENT_SEEN | 1 * HOST_EVENT_ANSWER; SEEN(2) = SEEN(3) = 0; CHECK(same(walk(2, 21, 30, 0), "[Not two]")); CHECK(same(walk(2, 21, 30, 0), "nothing"));
+}

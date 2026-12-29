@@ -12,7 +12,7 @@ const TFRecipes = (() => {
   function refusal(r) {
     if (!r.name || !r.name.trim()) return 'it has no name';
     if (!(r.character >= 2 && r.character < 0x98)) return 'its character is not installed';
-    if (!r.parts || !r.parts.length || r.parts.some((p) => !STARTS[p])) return 'choose a part of the story';
+    if (!r.parts || r.parts.some((p) => !STARTS[p])) return 'choose a part of the story';      // none: only in events
     for (const x of [r.from, r.to]) if (!x || !(x[0] >= 1 && x[0] <= 8 && x[1] >= 1 && x[1] <= DAYS[x[0] - 1])) return 'a date does not exist';
     if (date(r.from) > date(r.to)) return 'the last day is before the first one';
     for (const [k, [least, most]] of Object.entries(SIZES)) {
