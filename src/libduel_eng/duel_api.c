@@ -463,8 +463,14 @@ DuelLog *duel_log_end(void)
     return duel_log_buf;
 }
 
+#ifndef __MWERKS__
+int host_screen_calls;                 /* how often the engine has asked the screen for something */
+#endif
 int duel_host_call(int a, int b, unsigned int c, int d)
 {
+#ifndef __MWERKS__
+    host_screen_calls++;
+#endif
     duel_host_args[0] = a;
     duel_host_args[1] = b;
     duel_host_args[2] = c;

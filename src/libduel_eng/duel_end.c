@@ -280,6 +280,8 @@ extern int duel_req_queue_step, duel_w_089149CC, duel_w_089149D8;
 extern unsigned int duel_w_089149D0;
 extern int duel_busy_0891523C;
 extern unsigned char duel_w_0891434C, duel_ev_flags[];
+extern int host_screen_calls;             /* duel_api.c */
+extern unsigned short duel_msg_buf[];
 extern unsigned short duel_req[];         /* DuelReqQueue: the command that runs, 256 more, and at +0x808 how many */
 
 /* For the console: what a duel with another player waits for (platform/pc/online_watch.c). */
@@ -321,12 +323,19 @@ static void online_look(void)
 #endif
 int duel_0884D874(void)
 {
+#ifndef __MWERKS__
+    int pass = 0, calls;
+#endif
     if (duel_end_steps2[duel_w_089195F8] != 0) {
+#ifndef __MWERKS__
+again:
+        calls = host_screen_calls;
+#endif
         if (duel_w_089195EC != 0 && duel_msg_poll() == 0) {
             return 1;
         }
 #ifndef __MWERKS__
-        if (duel_w_089195EC != 0)
+        if (duel_w_089195EC != 0 && pass == 0)
             online_look();
         if (host_observer != 0)           /* platform/pc/duel_log.c */
             host_observer(HOST_WATCH_STEP, 0, 0, 0, 0);
@@ -343,6 +352,13 @@ int duel_0884D874(void)
             host_observer(HOST_WATCH_STEP, 2, 0, 0, 0);
 #endif
         }
+#ifndef __MWERKS__
+        /* Each command of a duel with another player goes there and its answer comes back. A frame for every step of that is long on a slow computer: the engine goes on at once
+           as long as there is something to do, and nothing that the screen has to show first or a player to choose. */
+        if (duel_w_089195EC != 0 && ++pass < 8 && calls == host_screen_calls && duel_busy_0891523C == 0 && (duel_msg_buf[0] != 0 || duel_req[0x404] != 0) &&
+            duel_end_steps2[duel_w_089195F8] != 0 && duel_must_answer(duel_view_player) == 0)
+            goto again;
+#endif
         return 0;
     }
     duel_w_08913C14 = duel_w_089195E4;

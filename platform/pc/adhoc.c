@@ -3,8 +3,11 @@
      matching   the host says hello until it stops; request, accept, established, deny, cancel, leave and bye are one message each
      PTP        one connection, for the list of players that the host sends before a game
      PDP        the records of netsync.c. The game sends its record in every frame, reads all that have come and keeps the last one: on
-                two consoles side by side no frame lasts long enough to miss one. Here a window can be hidden for a minute, so a message of a duel
-                stays until the duel has looked at it (host_link_read); of equal records in a row only the last is kept. */
+                two consoles side by side no frame lasts long enough to miss one. Here a window can be hidden for a minute, so each step of the
+                screens before and after a duel stays for a frame (of_step).
+     duel       the messages of a duel do not go in the records, as on a console, where each one waits for a frame there and for one here: they have a
+                queue of their own on both sides (host_duel_send, host_duel_next), nothing takes the place of another, and each has a number. */
+#include <stdio.h>
 #include <string.h>
 #include "host_link.h"
 
@@ -13,10 +16,10 @@
 #define NO_ENTRY ((int)0x80410716)
 #define BAD_ID ((int)0x80410711)
 
-enum { M_HELLO = 1, M_REQUEST, M_ACCEPT, M_ESTABLISHED, M_DENY, M_CANCEL, M_LEAVE, M_BYE, M_CONNECT, M_CONNECTED, M_REFUSED, M_DATA, M_CLOSE, M_RECORD };
+enum { M_HELLO = 1, M_REQUEST, M_ACCEPT, M_ESTABLISHED, M_DENY, M_CANCEL, M_LEAVE, M_BYE, M_CONNECT, M_CONNECTED, M_REFUSED, M_DATA, M_CLOSE, M_RECORD, M_DUEL, M_HEARD };
 enum { E_HELLO = 1, E_REQUEST, E_LEAVE, E_DENY, E_CANCEL, E_ACCEPT, E_ESTABLISHED, E_TIMEOUT, E_ERROR, E_BYE };
 #define ROOM 0x400                     /* the longest message */
-#define MANY 128
+#define MANY 1024
 
 int (*host_link_out)(const void *data, int size);
 
@@ -40,8 +43,8 @@ static struct {                        /* the matching context; there is one at 
     void (*handler)(int id, int event, unsigned char *mac, int size, void *opt);
 } match;
 static struct { int listens, wants, state, refused; Packet got; } ptp;  /* state: 0 closed, 1 opened, 2 asked, 3 connected */
-static int pdp, record_read = 1, record_held;
-static unsigned char record_key[8], last_sent[ROOM];
+static int pdp;
+static unsigned char last_sent[ROOM];
 static int last_size, last_skipped;
 static int group_state;                /* sceNetAdhocctlGetState: 0 disconnected, 1 connected */
 static void (*ctl_handler)(int event, int error, void *arg);
@@ -64,17 +67,15 @@ static void mac_of(int who, unsigned char *mac)
     mac[5] = who;
 }
 
-/* A message of the duel, as netsync.c sends it in queued mode: 4 bytes of time, then DuelNetMsg from its kind on, never a whole record. */
-static int of_duel(const unsigned char *data, int size) { return size >= 16 && size < 0x100 && data[4] == 6; }
 /* A step of the screens before and after a duel, a whole record: its screen, the step there, a flag or the number of a piece (netsync_transfer). The other side goes on to the next one
    when it has seen ours, and does not wait until we have seen its own: each step has to stay for a frame, however long one of our frames was. */
 static int of_step(const unsigned char *data, int size) { (void)data; return size == 0x100; }
-/* The record `b` says what `a` said, with a newer clock, or neither is a message of the duel: then only the last counts. */
+/* The record `b` takes the place of `a`, which nobody has read yet: the same step, or the clocks during a duel. */
 static int replaces(const unsigned char *a, int a_size, const unsigned char *b, int b_size)
 {
     if (of_step(a, a_size) || of_step(b, b_size))
         return of_step(a, a_size) && of_step(b, b_size) && memcmp(a, b, 3) == 0;
-    return of_duel(a, a_size) ? of_duel(b, b_size) && memcmp(a + 4, b + 4, 8) == 0 : !of_duel(b, b_size);
+    return 1;
 }
 static int same_record(const Packet *last, const void *data, int size)
 {
@@ -113,7 +114,6 @@ void host_link_set(int who)
 
 void host_link_cancel(void) { cancelled = 1; }
 int host_link_wanted(void) { return wanted ? 1 : ctl_on ? 2 : 0; }
-void host_link_read(void) { record_read = 1; }
 static volatile int asks;
 void host_link_asks(int asked) { asks = asked ? 2 : 1; }
 int host_link_duel(void) { int now = asks; asks = 0; return now; }
@@ -128,6 +128,104 @@ static int say(int kind, const void *data, int size)
     if (size > 0)
         memcpy(m + 1, data, size);
     return host_link_out(m, size + 1);
+}
+
+/* ---- the messages of a duel. Each has a number, is taken only in its turn, and is kept until the other side says that it has it (M_HEARD, the next number it waits for): a duel in which
+   one is missing waits for ever, wherever that one was lost. Both sides count the duels of this game: one can still say something in the old duel, or already in the new one, when the
+   other is not there. */
+typedef struct Said { unsigned char kind, duel, none[2]; unsigned int number; unsigned char data[0x100]; } Said;
+#define SAID_HEAD 8
+static struct { int size; long long at; Said m; } duel_out[MANY], duel_in[MANY];              /* at: when it was last passed to the link */
+static unsigned int duel_out_in, duel_out_out, duel_out_kept, duel_in_in, duel_in_out;      /* the next to say, to pass to the link, the first that the other does not have; to come, to read */
+static unsigned int heard_before, heard_told;
+static long long heard_at;
+static unsigned char duel_now;
+
+static void duel_flush(void)
+{
+    for (; duel_out_in != duel_out_out; duel_out_out++) {
+        int n = duel_out_out % MANY;
+
+        if (me == 0 || host_link_out == 0 || host_link_out(&duel_out[n].m, duel_out[n].size) < 0)
+            return;                    /* the link has no room now: host_adhoc_step tries again */
+        duel_out[n].at = sceKernelGetSystemTimeWide();
+    }
+}
+
+/* What has come, four times a second when it is new, else every second. */
+static void duel_tell(void)
+{
+    long long now = sceKernelGetSystemTimeWide();
+
+    if (!pdp || now - heard_at < (duel_in_in != heard_told ? 250000 : 1000000))
+        return;
+    heard_at = now;
+    heard_told = duel_in_in;
+    say(M_HEARD, &heard_told, sizeof heard_told);
+}
+
+static void duel_heard(unsigned int number)
+{
+    if (number - duel_out_kept > duel_out_in - duel_out_kept)
+        return;                        /* of a game before this one */
+    duel_out_kept = number;
+    if (duel_out_out - number > MANY)
+        duel_out_out = number;
+    if (number == heard_before && number != duel_out_out && sceKernelGetSystemTimeWide() - duel_out[number % MANY].at > 2000000) {      /* he waits for one that is long on its way */
+        printf("online: message %u of the duel did not arrive, said again\n", number);
+        duel_out_out = number;
+        duel_flush();
+    }
+    heard_before = number;
+}
+
+void host_duel_begin(void) { duel_now++; }
+
+int host_duel_send(const void *data, int size)
+{
+    int n = duel_out_in % MANY;
+
+    if (size <= 0 || size > 0x100 || duel_out_in - duel_out_kept >= MANY)
+        return -1;
+    duel_out[n].size = size + SAID_HEAD;
+    duel_out[n].m.kind = M_DUEL;
+    duel_out[n].m.duel = duel_now;
+    duel_out[n].m.number = duel_out_in;
+    memcpy(duel_out[n].m.data, data, size);
+    duel_out_in++;
+    duel_flush();
+    return 0;
+}
+
+int host_duel_next(void *data, int room)
+{
+    while (duel_in_in != duel_in_out) {
+        int n = duel_in_out % MANY, size = duel_in[n].size - SAID_HEAD;
+        signed char ahead = duel_in[n].m.duel - duel_now;
+
+        if (ahead > 0)
+            return 0;                  /* the other side is in the next duel already */
+        duel_in_out++;
+        if (ahead < 0 || size > room)
+            continue;
+        memcpy(data, duel_in[n].m.data, size);
+        return size;
+    }
+    return 0;
+}
+
+static void duel_take(const unsigned char *m, int size)
+{
+    unsigned int number;
+
+    if (!pdp || size <= SAID_HEAD || size > (int)sizeof(Said))
+        return;
+    memcpy(&number, m + 4, 4);
+    if (number != duel_in_in || duel_in_in - duel_in_out >= MANY)
+        return;                        /* one before it is missing, or it is here already, or there is no room: it comes again */
+    duel_in[number % MANY].size = size;
+    memcpy(&duel_in[number % MANY].m, m, size);
+    duel_in_in++;
 }
 
 static void event(int e, void *opt, int size)
@@ -218,6 +316,17 @@ static void take(unsigned char *m, int size)
     case M_RECORD:
         keep_record(data, size);
         break;
+    case M_DUEL:
+        duel_take(m, size + 1);
+        break;
+    case M_HEARD:
+        if (size == 4) {
+            unsigned int number;
+
+            memcpy(&number, data, 4);
+            duel_heard(number);
+        }
+        break;
     }
 }
 
@@ -246,6 +355,8 @@ void host_adhoc_step(void)
             break;
         take(p.data, p.size);
     }
+    duel_flush();
+    duel_tell();
     if (match.on && match.mode == 1 && sceKernelGetSystemTimeWide() - match.said > 500000) {
         match.said = sceKernelGetSystemTimeWide();
         say(M_HELLO, match.opt, match.opt_size);
@@ -457,8 +568,9 @@ int sceNetAdhocPdpCreate(unsigned char *mac, unsigned short port, unsigned int s
 {
     pdp = 1;
     rec_in = rec_out = 0;
-    record_read = 1;
-    record_held = 0;
+    duel_out_in = duel_out_out = duel_out_kept = duel_in_in = duel_in_out = heard_told = 0;
+    heard_before = ~0u;
+    duel_now = 0;
     last_size = -1;
     return 1;
 }
@@ -491,17 +603,7 @@ int sceNetAdhocPdpRecv(int id, unsigned char *mac, unsigned short *port, void *d
     if (rec_in == rec_out)
         return WOULD_BLOCK;
     p = &records[rec_out % MANY];
-    if (record_held && !record_read && !(of_duel(p->data, p->size) && memcmp(p->data + 4, record_key, 8) == 0))
-        return WOULD_BLOCK;
-    if (of_duel(p->data, p->size)) {
-        if (!record_held || memcmp(p->data + 4, record_key, 8) != 0)
-            record_read = 0;
-        record_held = 1;
-        memcpy(record_key, p->data + 4, 8);
-    } else {
-        record_held = 0;
-        step = of_step(p->data, p->size);
-    }
+    step = of_step(p->data, p->size);
     mac_of(3 - me, mac);
     *port = 0x315;
     if (*size > p->size)

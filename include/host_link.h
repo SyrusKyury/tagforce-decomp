@@ -11,8 +11,11 @@ void host_link_set(int me);
 void host_link_cancel(void);           /* the player does not want to wait for a link any longer */
 int host_link_wanted(void);            /* 1 while the game waits for a link, 2 while it uses one, else 0 */
 
-/* src/libduel_eng/duel_net.c has looked at the record of the other player: the next message of the duel can take its place. */
-void host_link_read(void);
+/* The messages of a duel, between src/BOOT/netsync.c and src/libduel_eng/duel_net.c of the two games: all of them, in their order. begin: a new duel (netsync_set_mode);
+   next: the size of the oldest one that has not been read, 0 for none. */
+void host_duel_begin(void);
+int host_duel_send(const void *data, int size);
+int host_duel_next(void *data, int room);
 
 /* src/libduel_mgr/dmgr_main.c says in every frame of a duel whether this player is asked something. host_link_duel: what it said since the last call,
    0 nothing (no duel, or the game does not run), 1 he is not asked, 2 he is. */

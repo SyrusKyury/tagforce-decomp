@@ -1,6 +1,7 @@
-/* start_test HOST_SPEED GUEST_SPEED LAG LOAD_HOST LOAD_GUEST HAND_HOST HAND_GUEST HITCH: two processes with the game's screens before a duel (rock-paper-scissors, who begins, the two
+/* start_test HOST_SPEED GUEST_SPEED LAG LOAD_HOST LOAD_GUEST HAND_HOST HAND_GUEST HITCH LOSE: two processes with the game's screens before a duel (rock-paper-scissors, who begins, the two
    players: dmgr_janken.c, dmgr_partner.c), netsync.c and platform/pc/adhoc.c. They go step by step together, and each runs a frame in SPEED of 100 steps, as two computers of which
-   one is slower. LAG: steps that a message takes. LOAD: frames until the duel is loaded. HITCH: one frame in so many takes 60 steps more; 0: none. Both have to come to the duel and hear
+   one is slower. LAG: steps that a message takes. LOAD: frames until the duel is loaded. HITCH: one frame in so many takes 60 steps more; 0: none. LOSE: one message of the
+   duel in so many never arrives; 0: none. Both have to come to the duel and hear
    the first messages of the other there. */
 #include <signal.h>
 #include <stdio.h>
@@ -31,7 +32,6 @@ long long netsync_xfer[8], netsync_q[256];       /* longer than the game's: poin
 
 int dmgr_menu_update(void), netsync_open(void), netsync_exchange(void);
 void dmgr_menu_init(void *pack, void *heap), dmgr_menu_close(void), netsync_queue_push(void *data, int size), local_record_set_u32(int v);
-unsigned char *peer_get(int i);
 
 static int guest, step, failed;
 static GameState *game;
@@ -96,7 +96,7 @@ static int send_out(const void *data, int size)
     all(1, &m, 4 + size);
     return 0;
 }
-static int others_done;
+static int others_done, lose;
 static void next_step(int lag, int done)
 {
     int end = done ? -2 : -1;
@@ -113,15 +113,15 @@ static void next_step(int lag, int done)
     }
     step++;
     for (; w_in != w_out && wire[w_out % 4096].due <= step; w_out++)
-        host_link_put(wire[w_out % 4096].m.data, wire[w_out % 4096].m.size);
+        if (!lose || wire[w_out % 4096].m.data[0] != 15 || rand() % lose) host_link_put(wire[w_out % 4096].m.data, wire[w_out % 4096].m.size);
 }
 
 int main(int argc, char **argv)
 {
-    int a[9] = { 0 }, two[2], i, frames = 0, part = 0, wait = 0, duel = 0, heard = 0, sent = 0, status = 0, done;
+    int a[10] = { 0 }, two[2], i, frames = 0, part = 0, wait = 0, duel = 0, heard = 0, sent = 0, status = 0, done;
     pid_t child;
 
-    for (i = 1; i < argc && i < 9; i++) a[i] = atoi(argv[i]);
+    for (i = 1; i < argc && i < 10; i++) a[i] = atoi(argv[i]);
     socketpair(AF_UNIX, SOCK_STREAM, 0, two);
     signal(SIGPIPE, SIG_IGN);
     child = fork();
@@ -129,6 +129,7 @@ int main(int argc, char **argv)
     line = two[guest];
     close(two[!guest]);
     srand(5 + guest);
+    lose = a[9];
     host_link_out = send_out;
     host_link_set(1 + guest);
     net.peer_count = 2; net.self = guest; net.hello.role = guest ? 2 : 1;
@@ -158,13 +159,12 @@ int main(int argc, char **argv)
             if (i >= 3) { duel = 1; netsync_init(); netsync_set_mode(1); }
             else if (frames == a[4 + guest]) dmgr_menu_close();
         } else {
-            unsigned char m[0x20] = { 6, 0, 15, guest, guest, sent }, *r = peer_get(!guest);
+            unsigned char m[0x20] = { 6, 0, 15, guest, guest, sent }, r[0x100];
 
-            if (sent < 5) { netsync_queue_push(m, sizeof m); sent++; }
+            if (sent < 40) { netsync_queue_push(m, sizeof m); sent++; }
             local_record_set_u32(3600);
-            if (r[4] == 6 && r[8] == !guest && r[9] == heard) heard++;
-            host_link_read();
-            done = heard == 5;
+            while (host_duel_next(r, sizeof r) > 0) if (r[0] == 6 && r[4] == !guest && r[5] == heard) heard++;
+            done = heard == 40;
         }
     }
     if (!done || failed) printf("%s waits for ever: %s, screen %d, %d messages heard\n", guest ? "guest" : "host", duel ? "in the duel" : "before the duel", dmgr_jk ? dmgr_jk->state : -1, heard);

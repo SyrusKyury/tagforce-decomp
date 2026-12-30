@@ -48,6 +48,17 @@ class Online(unittest.TestCase):
                 with self.subTest(scenes=scenes):
                     self.assertEqual(self.play(program, tmp, "strong", 1, 2, scenes=scenes), 2)
 
+    def test_a_lost_message_comes_again(self):
+        if not shutil.which("gcc"):
+            self.skipTest("no gcc")
+        with tempfile.TemporaryDirectory() as tmp:
+            program = self.start(tmp)
+            for speed, lose in itertools.product(((100, 100), (100, 25), (25, 100)), (2, 10)):
+                with self.subTest(speed=speed, lose=lose):
+                    done = subprocess.run([str(x) for x in (program, *speed, 3, 200, 200, 0, 1, 0, lose)], capture_output=True, text=True, timeout=60)
+                    self.assertEqual(done.returncode, 0, done.stdout)
+                    self.assertIn("did not arrive, said again", done.stdout)
+
     def test_the_console_says_why_a_duel_waits(self):
         if not shutil.which("gcc"):
             self.skipTest("no gcc")

@@ -39,7 +39,8 @@ int sceKernelPollMbx(int id, void **m) { (void)id; if (!box) return -1; *m = box
 int sceKernelCreateThread(const char *n, int (*e)(unsigned int, void *), int p, int s, unsigned int a, void *o) { (void)n; (void)e; (void)p; (void)s; (void)a; (void)o; return 9; }
 int sceKernelStartThread(int t, unsigned int n, void *a) { (void)t; (void)n; (void)a; return 0; }       /* the loop below takes its place */
 int sceKernelDelayThread(unsigned int us) { (void)us; return 0; }
-long long sceKernelGetSystemTimeWide(void) { return (long long)frame * 16667; }
+/* the same clock for both: their frames go as fast as they can */
+long long sceKernelGetSystemTimeWide(void) { int t[2]; sys(265, 1, (int)t, 0); return t[0] * 1000000LL + t[1] / 1000; }
 int sceUmdGetDriveStat(void) { return 0x32; }
 int sceKernelDeleteFpl(int i) { (void)i; return 0; }
 int sceUtilityLoadNetModule(int m) { (void)m; return 0; }
@@ -251,10 +252,10 @@ int start(int *stack)
         duel_host_cb = show_it;
         memset(until_frame, 0, sizeof until_frame);
         over = 0;
-        for (n = 0, still = 0, mark = 0; n < 400000 && still < 20000 && !over && !lab_wrong() && net_get_state() == 0x1F; n++) {
+        for (n = 0, still = 0, mark = 0; n < 400000 && still < 60000 && !over && !lab_wrong() && net_get_state() == 0x1F; n++) {
             one_frame();
             if (duel_msg_poll() == 0 && !duel.msg_done) over = 2;   /* as duel_0884D874, which is the game's own loop */
-            for (i = 0; i < 20 && !over; i++) over = lab_step();
+            for (i = 0; i < (shows ? 1 : 20) && !over; i++) over = lab_step();
             if (duel.turn > 60) break;
             still = duel_net_mark() == mark ? still + 1 : 0; mark = duel_net_mark();
             if (n % 32 == 31) rest(1);

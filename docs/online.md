@@ -21,8 +21,9 @@ Each of the two can find out the internet address of the other.
 | `platform/web/web_link.c`, `platform/web/ui/lib/link.js` | that link: a WebRTC data channel. `TFLink.SERVER` is a public PeerJS server; it passes one offer and one answer, then nothing more |
 | `platform/web/ui/features/44-online.js` | the window |
 
-On a console a frame is never long enough to miss a record of the other. A window can stand still, so `adhoc.c` keeps each message of a duel until `duel_net_recv` has looked at it.
-The game sends one message of a duel in five frames, and loses those of an effect that makes more than 32 at once. The port has its own queue (`netsync.c`): 1024 messages, one in each frame.
+The game puts one message of a duel into its record for five frames, trusts that no frame of the other side is long enough to miss it, and loses those of an effect that makes more than 32 at once.
+In the port the messages of a duel have a queue of their own (`host_duel_send`, `host_duel_next` in `adhoc.c`): each has a number, is taken only in its turn, and is said again when the other side does not have it. The records only carry the clocks.
+The engine goes on within a frame while it only talks to the other side (`duel_0884D874`): otherwise each command costs the slower computer a frame more.
 The blocks that both sides exchange before a duel go piece by piece, and nobody waits until the other one has seen the last: the port shows each step for a frame (`of_step` in `adhoc.c`). Before that a duel on a slow line did not begin once in about 16 times.
 Two consoles run at the same speed, two computers do not. The game's screens before a duel wait for a state of the other side at one moment, which the quicker computer had already left: the slower one waited for ever. In the port it is enough that both were there once (`dmgr_janken.c`), and every step of these screens stays for a frame.
 
