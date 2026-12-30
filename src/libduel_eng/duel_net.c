@@ -132,9 +132,11 @@ int duel_msg_post(unsigned short *buf, int size)
     case 1:
         from = duel_net_cur.m.from;
         m.mask = 1 << from;
+#ifdef __MWERKS__                      /* port: an answer always goes to the other player */
         if (from == peer_self_get()) {
             return 0;
         }
+#endif
         break;
     case 2:
         /* g->slot[k].net_id; the original adds the base first */
@@ -158,13 +160,19 @@ int duel_net_recv(void *buf)
     int k;
     DuelNetRec *r;
 
+#ifndef __MWERKS__
+    /* port: in their own queue, there is one other player */
+    k = host_duel_next(&duel_net_cur.m.kind, 0xFC);
+    if (k < 0xC || duel_net_cur.m.kind != 6 || duel_net_cur.m.size < 0 || duel_net_cur.m.size > k - 0xC) {
+        return 0;
+    }
+    memcpy(buf, duel_net_cur.m.data, duel_net_cur.m.size);
+    return duel_net_cur.m.size;
+#endif
     for (i = 0; i < 4; i++) {
         memcpy(&duel_net_in[i], peer_get(i), 0x104);
     }
     k = duel_net_poll();
-#ifndef __MWERKS__
-    host_link_read();                  /* the link can bring the next one */
-#endif
     if (k < 0) {
         return 0;
     }

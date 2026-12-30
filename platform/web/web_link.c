@@ -5,7 +5,7 @@
 #include "host_link.h"
 
 #define ROOM 0x400
-#define MANY 256
+#define MANY 1024
 
 static struct { int size; unsigned char data[ROOM]; } out[MANY];
 static unsigned int out_in, out_out;
