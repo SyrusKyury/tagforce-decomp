@@ -57,6 +57,27 @@ const TFLink = (() => {
     now = await open();
     return { send: (...m) => { if (now) { now.send(...m); } }, close: () => { over = true; clearTimeout(timer); if (now) { now.close(); } } };
   }
+  /* ---- both pages come from the same server, and that one passes the messages on (tools/meet.py): nobody else is needed, and no direct way between the two computers. */
+  async function house() {
+    try {
+      const stop = new AbortController(), late = setTimeout(() => stop.abort(), 3000), r = await fetch(api.HOUSE, { cache: 'no-store', signal: stop.signal });
+      clearTimeout(late);
+      return r.ok && (await r.json()).meet === 1;
+    } catch (e) { return false; }
+  }
+  /* A room there. ready(channel): the other one is in; it looks like the channel of a direct connection. gone(code): before that. -> what closes it */
+  function room(code, side, key, ready, gone) {
+    const at = new URL(api.HOUSE, location.href);
+    at.protocol = at.protocol === 'https:' ? 'wss:' : 'ws:';
+    at.search = `?room=${code}&side=${side}&key=${key}`;
+    const ws = new WebSocket(at), c = { get readyState() { return ws.readyState === 1 ? 'open' : 'closed'; }, send: (m) => ws.send(m), close: () => ws.close() };
+    let there = false;
+    ws.binaryType = 'arraybuffer';
+    ws.onmessage = (e) => { if (there) { c.onmessage(e); } else if (e.data === '!') { there = true; ready(c); c.onopen(); } };
+    ws.onclose = (e) => { if (there) { c.onclose(); } else { gone(e.code); } };
+    return () => ws.close();
+  }
+
   /* What the messages of PeerJS's own page have around the description. */
   const wrap = (sdp, connectionId) => ({ sdp, type: 'data', connectionId, label: connectionId, serialization: 'raw', reliable: true });
 
@@ -78,6 +99,8 @@ const TFLink = (() => {
   function create({ hello, onstate, onmessage }) {
     let pc = null, channel = null, server = null, over = false, last = 0, watch = 0, limit = 0, again = '', back = 0, news = {};
     let sent = [], number = 0, heard = 0;                 // [number, bytes] that the other page may not have; the last number of each side
+    let home = '', leave = null, looking = false;         // the room on the page's own server; what leaves it; one try at a time
+    const homeKey = some(12);
     const link = { me: 0, state: 'new', news: {} };
     const say = (state, words) => { if (over) { return; } link.state = state; onstate(state, words || ''); };
     function end(words) {
@@ -85,6 +108,7 @@ const TFLink = (() => {
       say('closed', words); over = true;
       clearInterval(watch); clearTimeout(limit); clearInterval(back);
       if (server) { server.close(); server = null; }
+      if (leave) { leave(); leave = null; }
       if (channel) { try { channel.close(); } catch (e) { /* it was */ } }
       if (pc) { pc.close(); }
     }
@@ -118,6 +142,7 @@ const TFLink = (() => {
           known = true;
           drop(m.got || 0);
           sent.forEach(([n, bytes]) => put(c, n, bytes));
+          if (home) { log('the server of this page passes the messages on'); }
           say('open');
           if (!watch) { watch = setInterval(beat, 1000); }
         }
@@ -140,9 +165,15 @@ const TFLink = (() => {
       if (old) { old.close(); }
       say('lost', words);
       wait(api.PATIENCE, words);
-      const look = link.me === 1 ? keep : knock;
+      const look = home ? enter : link.me === 1 ? keep : knock;
       look();
-      back = setInterval(look, 5000);
+      back = setInterval(look, home ? 1000 : 5000);
+    }
+    function enter() {                                    // again, on the page's own server
+      if (looking || link.state !== 'lost') { return; }
+      looking = true;
+      if (leave) { leave(); }
+      leave = room(home, link.me, homeKey, (c) => { looking = false; use(c); }, () => { looking = false; });
     }
     let busy = false;
     async function keep() {                               // the one who made the room
@@ -192,13 +223,28 @@ const TFLink = (() => {
       for (let tries = 0; ; tries++) {
         const code = some(5);
         try {
-          server = await steady(PREFIX + code, { log, gone: end, again: tell, on: async (m) => {
+          const own = await house();
+          if (over) { throw new Error('Closed.'); }
+          if (own) {
+            await new Promise((resolve, reject) => {
+              const sure = setTimeout(resolve, 1000);      // the server closes a line at once when the room is not free
+              leave = room(code, 1, homeKey, (c) => { if (guest || over) { c.onopen = c.onclose = c.onmessage = () => {}; c.close(); return; } guest = 'here'; home = code; use(c); resolve(); },
+                (why) => { clearTimeout(sure); reject(Object.assign(new Error('This room is taken.'), { taken: why === 4409 })); if (!guest && link.state === 'waiting') { log('the room on the server of this page is closed'); } });
+            });
+          }
+          const service = steady(PREFIX + code, { log, gone: own ? log : end, again: tell, on: async (m) => {
             if (m.type !== 'OFFER') { return; }
             if (guest) { if (m.src === guest) { tell(); } return; }      // he has not heard the answer
             guest = m.src;
             say('joining');
             try { const d = await answer(m.payload.sdp); reply = wrap(d, m.payload.connectionId); tell(); wait(25000, 'The two networks do not let you connect directly.'); } catch (e) { end('The other player could not be reached.'); }
           } });
+          if (own) {                                       // a friend elsewhere needs the service, one on this server does not
+            service.then((s) => { if (over || home || link.state === 'open') { s.close(); } else { server = s; } }, (e) => log(`${e.message} Only a page of the same server can come in.`));
+            if (!home) { say('waiting'); }
+            return code;
+          }
+          server = await service;
           if (over) { server.close(); throw new Error('Closed.'); }
           say('waiting');
           return code;
@@ -210,6 +256,14 @@ const TFLink = (() => {
       if (code.length !== 5) { throw new Error('The code of a room has 5 letters or numbers.'); }
       link.me = 2;
       say('joining');
+      if (await house()) {
+        const here = await new Promise((resolve) => {
+          const late = setTimeout(() => resolve(false), 4000);
+          leave = room(code, 2, homeKey, (c) => { clearTimeout(late); if (over) { c.onopen = c.onclose = c.onmessage = () => {}; c.close(); return; } home = code; use(c); wait(25000, 'The other player does not answer.'); resolve(true); }, () => { clearTimeout(late); resolve(false); });
+        });
+        if (over || here) { return; }
+        leave();
+      }
       let plea = null, answered = false, missed = 0;
       const ask = () => { if (plea && !answered && server) { server.send('OFFER', PREFIX + code, plea); } };
       server = await steady(PREFIX + 'P' + some(10), { log, again: ask, gone: (words) => { if (!answered) { end(words); } }, on: async (m) => {
@@ -251,7 +305,7 @@ const TFLink = (() => {
     if ((mine.numbers || '') !== (theirs.numbers || '')) { return 'You have the same custom cards, but the two games number them differently. One of you uses Tools, Download my saves, the other one Tools, Restore saves with that file: it takes over the numbers, and the saves.'; }
     return '';
   }
-  const api = { SERVER, ICE, SILENCE: 12000, PATIENCE: 90000, TRIES: 6, PAUSE: 1000, create, differ, clean };
+  const api = { SERVER, HOUSE: 'meet', ICE, SILENCE: 12000, PATIENCE: 90000, TRIES: 6, PAUSE: 1000, create, differ, clean };
   return api;
 })();
 if (typeof module !== 'undefined' && module.exports) { module.exports = TFLink; }

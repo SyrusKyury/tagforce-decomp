@@ -104,6 +104,8 @@ def web():
 def serve():
     """http.server with the headers that make the page cross-origin isolated (SharedArrayBuffer, threads)."""
     import http.server
+    sys.path.insert(0, str(ROOT / "tools"))
+    import meet
     os.chdir(ROOT / os.environ.get("WEB_OUT", "build/web"))
 
     class Handler(http.server.SimpleHTTPRequestHandler):
@@ -112,6 +114,12 @@ def serve():
             self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
             self.send_header("Cache-Control", "no-store")
             super().end_headers()
+
+        def do_GET(self):
+            if self.path.split("?")[0] == "/meet":            # two players on this server (tools/meet.py)
+                meet.talk(self)
+            else:
+                super().do_GET()
 
         def log_message(self, *a):
             pass
