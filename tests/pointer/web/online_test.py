@@ -8,6 +8,7 @@ import functools
 import hashlib
 import http.server
 import json
+import socket
 import socketserver
 import sys
 import tempfile
@@ -18,6 +19,9 @@ from urllib.parse import parse_qs, urlparse
 
 import page_test
 from page_test import Failed, cdp_check
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools"))
+import meet  # noqa: E402
 
 GAME = """(cards) => {
   const memory = new Uint8Array(4096), out = [];
@@ -35,6 +39,7 @@ GAME = """(cards) => {
 class Meeting(socketserver.StreamRequestHandler):
     """The few words of a PeerJS server: OPEN, ID-TAKEN, EXPIRE, and messages from one name to another."""
     names, lock, heard, tokens, kept = {}, threading.Lock(), [], {}, {}
+    home = False                                          # whether the server of the pages passes messages on itself (tools/meet.py)
     drops = []                                            # who is thrown out when he sends the next message of a kind: [(kind, before or after it is passed on)]
 
     def say(self, message):
@@ -262,6 +267,88 @@ def drops(cdp, url, meeting):
     page.expect("and what to do when it never comes back", "Without a code" in run(0, "said.pop()"), True)
 
 
+def at_home(cdp, url, meeting):
+    """Both pages come from one server, and that passes the messages on: no service, and no way between the computers."""
+    wait = lambda what: cdp_check.wait_for(cdp, what, 20)  # noqa: E731
+    page = page_test.Page(cdp, url)
+    run = lambda i, code: cdp.eval(f"frames[{i}].eval({json.dumps(code)})")  # noqa: E731
+
+    def pages(service, direct):
+        cdp.call("Page.navigate", url="about:blank")
+        wait("location.href === 'about:blank'")
+        cdp.call("Page.navigate", url=url.replace("index.html", "two.html"))
+        wait("window.frames.length === 2 && [0, 1].every((i) => { const w = frames[i]; return w.TF && w.eval(\"typeof TFLink !== 'undefined'\"); })")
+        for i in (0, 1):
+            run(i, ("" if direct else "RTCPeerConnection = class { constructor() { throw new Error('no direct way'); } }; ") + f"TFLink.SERVER = {json.dumps(service)}; TFLink.ICE = []; TFLink.PAUSE = 50; window.make = (v) => {{ window.said = []; window.told = []; window.got = [];"
+                "window.l = TFLink.create({ hello: { v }, onmessage: (b) => got.push(b[0]), onstate: (s, w) => said.push(s + ' ' + w) }); l.onlog = (w) => told.push(w); }; make(1); 0")
+
+    def host():
+        run(0, "window.code = ''; l.host().then((c) => { window.code = c; }); 0")
+        wait("!!frames[0].eval('window.code')")
+        return run(0, "code")
+    both = lambda state: wait(f"[0, 1].every((i) => frames[i].eval('l.state') === {json.dumps(state)})")  # noqa: E731
+    none = "ws://127.0.0.1:9/peerjs?key=peerjs"
+    pages(none, False)
+    code = host()
+    page.expect("a room without the service", run(0, "l.state"), "waiting")
+    run(1, f"l.join({json.dumps(code)}).catch(() => {{}}); 0")
+    both("open")
+    run(0, "for (let i = 0; i < 200; i++) l.send(new Uint8Array([i])); l.send(new Uint8Array(1000).fill(7)); 0")
+    run(1, "for (let i = 0; i < 50; i++) l.send(new Uint8Array([i])); 0")
+    wait("frames[1].eval('got.length') === 201 && frames[0].eval('got.length') === 50")
+    page.expect("all of them, in their order", run(1, "got.slice(0, 200).every((n, i) => n === i)") and run(0, "got.every((n, i) => n === i)"), True)
+    # a third one, and one with another address
+    for name, asked, origin, code_wanted in (("a room that is full", f"room={code}&side=2&key=ABCDEFGHJKLM", "", 4409), ("a page from elsewhere", f"room={code}&side=2&key=ABCDEFGHJKLM", "http://elsewhere.example", 403)):
+        page.expect(name, knock(url, asked, origin), code_wanted)
+    # the line breaks: both come back, nothing is missing
+    for side in (1, 2):
+        with meet.lock:
+            meet.rooms[code][side].handler.connection.shutdown(socket.SHUT_RDWR)
+        run(0, "got.length = 0; for (let i = 0; i < 20; i++) l.send(new Uint8Array([i])); 0")
+        run(1, "got.length = 0; for (let i = 0; i < 30; i++) l.send(new Uint8Array([i])); 0")
+        wait("frames[1].eval('got.length') >= 20 && frames[0].eval('got.length') >= 30")
+        both("open")
+        page.expect("once each, after a break", [run(1, "got.join()"), run(0, "got.join()")], [",".join(map(str, range(n))) for n in (20, 30)])
+    run(1, "l.close(); 0")
+    both("closed")
+    page.expect("the other one is told", run(0, "said.pop()"), "closed The other player left.")
+    for _ in range(100):
+        if not meet.rooms:
+            break
+        time.sleep(0.05)
+    page.expect("the room is gone", len(meet.rooms), 0)
+    # not the same version
+    run(0, "make(2); 0")
+    run(1, "make(1); 0")
+    run(1, f"l.join({json.dumps(host())}).catch(() => {{}}); 0")
+    both("closed")
+    page.expect("an older page is found out", "older version" in run(0, "said.pop()"), True)
+    # a friend whose page is from another server still comes in with the service
+    pages(meeting, True)
+    run(1, "TFLink.HOUSE = 'nothing-here'; 0")
+    code = host()
+    for _ in range(100):
+        if "tagforce-gx-" + code in Meeting.names:
+            break
+        time.sleep(0.05)
+    run(1, f"l.join({json.dumps(code)}).catch(() => {{}}); 0")
+    both("open")
+
+
+def knock(url, asked, origin):
+    """What /meet says to someone who is not a page: the status, or the code it closes with."""
+    where = urlparse(url).netloc
+    with socket.create_connection((where.split(":")[0], int(where.split(":")[1])), 5) as s, s.makefile("rb") as f:
+        s.sendall(f"GET /meet?{asked} HTTP/1.1\r\nHost: {where}\r\nOrigin: {origin or 'http://' + where}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: AAAA\r\n\r\n".encode())
+        status = int(f.readline().split()[1])
+        while f.readline().strip():
+            pass
+        if status != 101:
+            return status
+        head = f.read(2)
+        return int.from_bytes(f.read(head[1]), "big")
+
+
 def main():
     chrome = cdp_check.find_chrome()
     if chrome is None:
@@ -281,6 +368,12 @@ def main():
                 self.send_header("Cache-Control", "no-store")
                 super().end_headers()
 
+            def do_GET(self):
+                if self.path.split("?")[0] == "/meet" and Meeting.home:
+                    meet.talk(self)
+                else:
+                    super().do_GET()
+
             def log_message(self, *_a):
                 pass
 
@@ -294,6 +387,8 @@ def main():
                 cdp.call("Page.enable")
                 checks(cdp, f"http://127.0.0.1:{server.server_port}/index.html", f"ws://127.0.0.1:{meeting.server_address[1]}/peerjs?key=peerjs", shots)
                 drops(cdp, f"http://127.0.0.1:{server.server_port}/index.html", f"ws://127.0.0.1:{meeting.server_address[1]}/peerjs?key=peerjs")
+                Meeting.home = True
+                at_home(cdp, f"http://127.0.0.1:{server.server_port}/index.html", f"ws://127.0.0.1:{meeting.server_address[1]}/peerjs?key=peerjs")
         except Failed as failed:
             print(failed)
             return 1

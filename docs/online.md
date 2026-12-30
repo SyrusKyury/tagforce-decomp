@@ -12,6 +12,8 @@ Both need the same build of the game and the same custom cards, or none: the pag
 The cards need the same numbers too, and each browser gives its own (docs/game-cards.md): one player's *Download my saves* and the other one's *Restore saves* make them alike. Two new browsers with the same .zip have them alike from the start. The page has to stay in sight: a browser stops a game that is hidden.
 Each of the two can find out the internet address of the other.
 
+Two computers on one network: one runs `TAGFORCE_BIND=0.0.0.0 make wasm-serve` and both open the page from it. That server then passes the messages on itself (`tools/meet.py`): neither the service nor a direct way between the two browsers is needed, and the console says *the server of this page passes the messages on*.
+
 ## How it works
 
 | | |
@@ -19,6 +21,7 @@ Each of the two can find out the internet address of the other.
 | `src/BOOT/net_*.c`, `netsync.c`, `src/libduel_eng/duel_net.c`, `msg.c` | the game's own code, unchanged but for one call: who leads sends each operation of the duel, the other carries it out too |
 | `platform/pc/adhoc.c` | `sceNetAdhoc*` and the network dialog for one other player, on a link that passes whole messages in their order (`include/host_link.h`) |
 | `platform/web/web_link.c`, `platform/web/ui/lib/link.js` | that link: a WebRTC data channel. `TFLink.SERVER` is a public PeerJS server; it passes one offer and one answer, then nothing more |
+| `tools/meet.py` | the same link through the server of `make wasm-serve`, when both pages come from it; the page tries that first |
 | `platform/web/ui/features/44-online.js` | the window |
 
 The game puts one message of a duel into its record for five frames, trusts that no frame of the other side is long enough to miss it, and loses those of an effect that makes more than 32 at once.
