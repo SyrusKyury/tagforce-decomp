@@ -4,7 +4,7 @@ The wireless mode of the game (Free Duel, ad hoc, two players) works over the in
 
 ## Use
 
-1. Both start the game, and open *Tools*, *Play online*; the wireless mode of Free Duel opens the same window when it looks for somebody.
+1. Both start the game, and open *Online*, *Play online*; the wireless mode of Free Duel opens the same window when it looks for somebody.
 2. One creates a room and tells the other the code of five letters. Without the service that passes the code on: *Without a code*, two texts that the players send each other.
 3. In the game's wireless mode one is the host and the other joins, as on two consoles.
 

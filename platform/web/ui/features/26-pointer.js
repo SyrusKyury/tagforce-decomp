@@ -1,8 +1,8 @@
-// Controls menu: the image of the mouse pointer, its size, and an image of the player with the point that clicks (ui/lib/cursor.js).
+// Options > Pointer: the image of the mouse pointer, its size, and an image of the player with the point that clicks (ui/lib/cursor.js).
 (() => {
 let redraw = () => {};                 // of the panel on the page
 TF.on('cursor', () => redraw());
-TF.add({ id: 'pointer', group: 'Controls', kind: 'panel', order: 26, sep: true, section: 'Pointer',
+TF.add({ id: 'pointer', menu: 'Options', kind: 'panel', window: true, order: 41, label: 'Pointer…',
   render(box) {
     const C = TF.cursor, note = el('small', { className: 'note' });
     const say = (text) => { note.textContent = text; };

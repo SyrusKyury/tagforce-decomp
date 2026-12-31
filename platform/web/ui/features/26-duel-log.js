@@ -41,10 +41,10 @@
       TF.emit('change');
     }
   }
-  const button = { id: 'duel-log', group: 'Tools', section: 'Duels', kind: 'button', order: 2, icon: 'export', label: 'Save duel log',
+  const button = { id: 'duel-log', menu: 'Duel', sep: true, kind: 'button', order: 2, icon: 'export', label: 'Save duel log',
     hint: 'The last duel in words, as a text file: every move, both hands, and what the computer thought of its moves', run: () => { look(); last(); } };
   TF.add(button);
-  TF.add({ id: 'duel-logs', group: 'Tools', kind: 'button', order: 3, icon: 'export', label: 'Save the last 10 duel logs', hint: 'All in one text file. They stay in this browser',
+  TF.add({ id: 'duel-logs', menu: 'Duel', kind: 'button', order: 3, icon: 'export', label: 'Save the last 10 duel logs', hint: 'All in one text file. They stay in this browser',
     run() { look(); const l = all(); if (l.length) save('tagforce-duels.txt', l.map(words).join('\n\n' + '#'.repeat(60) + '\n\n')); else TF.log('duel log: no duel yet', 'err'); } });
   setInterval(look, 1000);
   addEventListener('pagehide', () => { look(); if (now && !now.kept && now.text) keep({ when: now.when, text: now.text, over: now.over }); });

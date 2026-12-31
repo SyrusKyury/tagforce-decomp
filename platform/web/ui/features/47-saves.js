@@ -12,7 +12,7 @@
     return out;
   };
 
-  TF.add({ id: 'save-export', group: 'Tools', section: 'Saves', kind: 'button', order: 30, icon: 'export', label: 'Download my saves', needs: 'running',
+  TF.add({ id: 'save-export', menu: 'Game', sep: true, kind: 'button', order: 30, icon: 'export', label: 'Download my saves', needs: 'running',
     hint: 'A .zip with every save of the game. Do it before trying cards or a new version',
     async run() {
       const FS = Module.FS, files = FS.analyzePath(ROOT).exists ? walk(FS, ROOT, []) : [];
@@ -25,7 +25,7 @@
       TF.log(`saves: ${files.filter((f) => f.path !== NUMBERS).length} files downloaded`, 'ok');
     } });
 
-  TF.add({ id: 'save-import', group: 'Tools', kind: 'file', order: 40, icon: 'import', label: 'Restore saves…', accept: '.zip', needs: 'running',
+  TF.add({ id: 'save-import', menu: 'Game', kind: 'file', order: 40, icon: 'import', label: 'Restore saves…', accept: '.zip', needs: 'running',
     hint: 'Puts back a .zip made here, over the saves with the same name. Do it on the title screen',
     async onFiles([f]) {
       if (!f) return;

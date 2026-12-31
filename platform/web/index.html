@@ -8,51 +8,35 @@
 <link rel="stylesheet" href="ui/ui.css">
 </head>
 <body>
-<!-- The page is a shell: ui/core.js builds the menus, the quick controls and the key legend from what the files in
-     ui/features/ register (TF.add), so a new feature is one new file there and appears by itself. -->
-<!-- Refraction for the glass: displaces what is behind a panel a little, more toward its edge. Used by ui.css on Chromium only. -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-  <filter id="lg" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-    <feTurbulence type="fractalNoise" baseFrequency=".012 .02" numOctaves="2" seed="7" result="n"/>
-    <feGaussianBlur in="n" stdDeviation="3" result="nb"/>
-    <feDisplacementMap in="SourceGraphic" in2="nb" scale="20" xChannelSelector="R" yChannelSelector="G"/>
-  </filter>
-</svg>
+<!-- The page is a shell, laid out as a desktop program: the menus on top, the game, the console when it is open, the status line. ui/core.js builds
+     the menus from what the files in ui/features/ register (TF.add), so a new feature is one new file there and appears by itself. -->
+<header class="menubar" id="menubar"><nav id="menus" role="menubar" aria-label="Menus"></nav></header>
 
-<main>
-  <section class="stage" id="stage">
-    <!-- #canvas is handed to the game's video thread (OffscreenCanvas); the frames come back as bitmaps and are shown on #view -->
-    <canvas id="canvas" width="960" height="544" hidden></canvas>
-    <canvas id="view" width="960" height="544" tabindex="0"></canvas>
+<main class="stage" id="stage">
+  <!-- #canvas is handed to the game's video thread (OffscreenCanvas); the frames come back as bitmaps and are shown on #view -->
+  <canvas id="canvas" width="960" height="544" hidden></canvas>
+  <canvas id="view" width="960" height="544" tabindex="0"></canvas>
 
-    <!-- ui/core.js builds the menus, the quick controls and the key legend from what the files in ui/features/ register
-         (TF.add), so a new feature is one new file there and appears by itself. The bars float over the screen as glass. -->
-    <header class="bar glass">
-      <h1>Tag Force</h1>
-      <nav id="menus" class="menus" aria-label="Menus"></nav>
-      <span class="grow"></span>
-      <output id="status" class="pill" data-state="idle">Waiting for a disc image</output>
-    </header>
-
-    <div class="drop" id="drop">
-      <div class="card glass">
-        <h2>Choose your disc image</h2>
-        <p>The North American release (ULUS-10136). Pick the file or drop it on this window; it is read on this device and never uploaded.</p>
-        <label class="primary">Choose file<input type="file" id="iso" accept=".iso,.ISO" hidden></label>
-      </div>
+  <div class="drop" id="drop">
+    <div class="card">
+      <h2>Choose your disc image</h2>
+      <p>The North American release (ULUS-10136). Pick the file or drop it on this window; it is read on this device and never uploaded.</p>
+      <label class="primary">Choose file<input type="file" id="iso" accept=".iso,.ISO" hidden></label>
     </div>
-
-    <!-- the console: a floating window opened from Tools > Console; drag it by its title, resize from the corner -->
-    <aside class="win glass" id="console" role="dialog" aria-label="Console" hidden>
-      <header id="console-head"><span>Console</span><button id="console-copy" type="button" title="Copy everything in the console">Copy all</button><button id="console-close" aria-label="Close console" title="Close">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
-      <pre id="log"></pre>
-    </aside>
-
-    <div class="quick glass" id="quick" aria-label="Quick controls"></div>
-  </section>
-
+  </div>
 </main>
+
+<!-- the console: a panel under the game (View > Console); its title bar changes the height -->
+<aside class="win" id="console" aria-label="Console" hidden>
+  <header id="console-head"><span>Console</span><button id="console-copy" type="button" title="Copy everything in the console">Copy all</button><button id="console-close" aria-label="Close console" title="Close">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <pre id="log"></pre>
+</aside>
+
+<footer class="statusbar" id="statusbar">
+  <output id="status" data-state="idle">Waiting for a disc image</output>
+  <span id="facts"></span><span class="grow"></span><span id="quick"></span>
+</footer>
 
 <script src="ui/core.js"></script>
 </body>

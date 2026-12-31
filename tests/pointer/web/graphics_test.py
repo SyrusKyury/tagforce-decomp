@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The Graphics menu of the game's page (docs/features/F433) in a headless Chromium: the sizes, what the game is started with, the question before a
+"""The View menu of the game's page (docs/features/F433) in a headless Chromium: the sizes, what the game is started with, the question before a
 reload, a device that holds less and one that loses its graphics card. The game is a stand-in: the real one needs the disc.
 
 usage: graphics_test.py [--shots DIR]      exit 0 all checks pass, 1 a check failed, 2 NOT RUN (no Chromium: set CHROME)"""
@@ -23,13 +23,13 @@ MUTANTS = {
     "never asks": (MENU, "if (started && own && chosen() !== started)", "if (0)"),
     "a smaller size is not remembered": (MENU, "if (own) TF.set('resolution', next);", ""),
     "a lost graphics card is not told": (MENU, "if (now < 0 || now === started) return;", "if (now <= 0 || now === started) return;"),
-    "a Textures menu beside it": ("ui/features/40-textures.js", "id: 'tx-extract', group: 'Graphics'", "id: 'tx-extract', group: 'Textures'"),
+    "a Textures menu beside it": ("ui/features/40-textures.js", "id: 'tx-extract', menu: 'View'", "id: 'tx-extract', menu: 'Textures'"),
 }
 
 
 def checks(page, shots=None):
     ev, wait = page.cdp.eval, lambda what: cdp_check.wait_for(page.cdp, what, 10)
-    menu = "[...document.querySelectorAll('#menus > button')].find(b => b.textContent === 'Graphics')"
+    menu = "[...document.querySelectorAll('#menus > button')].find(b => b.textContent === 'View')"
     pop = f"document.getElementById({menu}.getAttribute('popovertarget'))"
     start = "TF.start({ name: 'x.iso', size: 7e8 })"
     given = lambda: ev("Module.webEnv.TAGFORCE_RENDER_SCALE")
@@ -41,10 +41,10 @@ def checks(page, shots=None):
     # ---- before the game
     page.open(1100, 700, game=False)
     page.open(1100, 700, game=False, forget=False)
-    page.expect("one menu for both", ev("[...document.querySelectorAll('#menus > button')].map(b => b.textContent).filter(t => /Graphics|Textures/.test(t)).join()"), "Graphics")
+    page.expect("one menu for both", ev("[...document.querySelectorAll('#menus > button')].map(b => b.textContent).filter(t => /View|Graphics|Textures/.test(t)).join()"), "View")
     page.expect("the sizes", ev(f"[...{pop}.querySelectorAll('input[type=radio]')].map(i => i.parentNode.textContent).join('|')"), "480×272|960×544 (default)|1440×816|1920×1088")
-    page.expect("the resolution is first, the textures below", [ev(f"[...{pop}.querySelectorAll('.sect')].map(e => e.textContent).join('|')"), "Install patch" in text(), "Extract all game images" in text()],
-                ["Resolution|Texture patches|Textures of the game", True, True])
+    page.expect("the resolution is first, the textures below", [ev(f"[...{pop}.querySelectorAll('.sect')].map(e => e.textContent).join('|')"), "Install a texture patch" in text(), "Extract all game images" in text()],
+                ["Resolution|Textures", True, True])
     page.expect("today's size without a choice", checked(), "2")
     ev("TF.set('resolution', '')")
     running()
@@ -161,7 +161,7 @@ def main():
                         return 1
         finally:
             server.shutdown()
-    print(f"the Graphics menu passed, {len(MUTANTS)} wrong versions rejected")
+    print(f"the View menu passed, {len(MUTANTS)} wrong versions rejected")
     return 0
 
 

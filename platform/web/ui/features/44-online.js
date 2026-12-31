@@ -114,7 +114,9 @@
     if (asked && !open && running()) { if (link) { link.close(); } Module._web_link_cancel(); }           // the game stops waiting
     asked = false;
   }
-  TF.add({ id: 'online', group: 'Tools', section: 'Online', kind: 'button', order: 5, needs: 'running', label: 'Play online', hint: 'Duel with a friend in the wireless mode of Free Duel', run: show });
+  TF.add({ id: 'online', menu: 'Online', kind: 'button', order: 5, needs: 'running', label: 'Play online…', hint: 'Duel with a friend in the wireless mode of Free Duel', run: show });
+  TF.add({ id: 'online-end', menu: 'Online', kind: 'button', order: 10, needs: 'running', label: 'Disconnect', hint: 'Ends the connection with the other player', run() { if (link) { link.close(); } else { TF.log('online: you are not connected'); } } });
+  TF.fact(40, () => (TF.state.phase !== 'running' ? '' : !link ? 'Online: off' : link.state === 'open' ? 'Online: connected' : link.state === 'lost' ? 'Online: connection lost' : 'Online: waiting'));
   TF.on('running', () => {
     if (!running()) { return; }
     at = Module._web_link_ready();

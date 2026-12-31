@@ -1,7 +1,8 @@
-// The page's core: feature registry, menus, quick controls, key legend, status and the game's lifecycle (disc, I/O worker,
+// The page's core: feature registry, menus, status line, windows and the game's lifecycle (disc, I/O worker,
 // Module, pad). Features are the files of ui/features/ (listed in ui/manifest.json, which tools/wasm_build.py writes from
 // the directory), each calling TF.add({...}); the menus and controls are drawn from that list, so adding a file is all it
-// takes to add a feature. Everything is local: the disc and the packs never leave this device.
+// takes to add a feature: { menu: one of MENUS, order, section: a heading above it, sep: a line above it, kind, label, hint, keys, needs, run ... }.
+// kind: button, link, file, toggle, select (its options are all in the menu), panel (drawn in the menu, or with `window: true` in a window of its own). Everything is local: the disc and the packs never leave this device.
 'use strict';
 const $ = (id) => document.getElementById(id);
 
@@ -11,7 +12,7 @@ const TF = window.TF = {
   _on: {},
   on(ev, fn) { (this._on[ev] = this._on[ev] || []).push(fn); },
   emit(ev, d) { (this._on[ev] || []).forEach((fn) => { try { fn(d); } catch (e) { console.error(e); } }); },
-  add(f) { this.features.push(Object.assign({ order: 100, kind: 'button' }, f)); this._dirty(); },
+  add(f) { if (f.order === undefined) f.order = 100; f.kind = f.kind || 'button'; this.features.push(f); this._dirty(); },
   get(k, def) { const v = localStorage.getItem('tf.' + k); return v === null ? def : v; },
   set(k, v) { localStorage.setItem('tf.' + k, v); },
   status(text, st) { const s = $('status'); s.textContent = text; s.dataset.state = st || (this.state.phase === 'running' ? 'running' : 'idle'); },
@@ -22,7 +23,7 @@ const TF = window.TF = {
     const box = $('log'), stick = box.scrollTop + box.clientHeight >= box.scrollHeight - 8;
     box.append(s);
     if (stick) box.scrollTop = box.scrollHeight;
-    if (cls === 'err') $('console').hidden = false;
+    if (cls === 'err') { this.errors = (this.errors || 0) + 1; TF.facts(); }
   },
   download(name, blob) {
     const a = document.createElement('a');
@@ -56,57 +57,127 @@ TF.icon = (n) => { const s = document.createElement('span'); s.className = 'ic';
   if (ICONS[n]) s.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="' + ICONS[n] + '"/></svg>';
   return s; };
 
-function control(f) {   // a quick control: toggle, select or button
-  const off = !TF.enabled(f);
-  if (f.kind === 'toggle') {
-    const cb = el('input', { type: 'checkbox', className: 'switch', checked: !!f.value, disabled: off, title: f.hint || '' });
-    cb.onchange = () => { f.value = cb.checked; f.set && f.set(cb.checked); };
-    return el('label', { className: 'ctl', title: f.hint || '' }, cb, f.label);
-  }
-  if (f.kind === 'select') {
-    const sel = el('select', { disabled: off, title: f.hint || '' });
-    f.options.forEach(([v, t]) => sel.append(el('option', { value: v, textContent: t, selected: String(v) === String(f.value) })));
-    sel.onchange = () => { f.value = sel.value; f.set && f.set(sel.value); };
-    return el('label', { className: 'ctl', title: f.hint || '' }, f.label, sel);
-  }
-  return el('button', { disabled: off, title: f.hint || '', onclick: () => f.run && f.run() }, f.icon ? TF.icon(f.icon) : '', f.label);
-}
+const MENUS = ['Game', 'Duel', 'Online', 'Cards', 'View', 'Options', 'Help'];
+const home = () => document.fullscreenElement || document.body;
+/* A window over the page: a title, what fill(box, close) puts in it, and Close when it has no buttons of its own. Returns { box, close }. */
+TF.window = (title, fill, more) => {
+  const box = el('dialog', { className: 'window ' + ((more || {}).className || '') }), body = el('div', { className: 'body' }), name = 'win-' + (++popId);
+  const close = () => { if (box.isConnected) { box.close(); box.remove(); TF.focusGame(); } };
+  box.setAttribute('aria-labelledby', name);
+  box.append(el('h2', { id: name, textContent: title }), body);
+  ['keydown', 'keyup'].forEach((t) => box.addEventListener(t, (e) => { if (!TF.input.capture) e.stopPropagation(); }));       // the keys are for the window, not for the game
+  box.addEventListener('close', () => { box.remove(); TF.input.cancel(); });
+  if ((more || {}).locked) box.addEventListener('cancel', (e) => e.preventDefault());
+  home().append(box);
+  Promise.resolve(fill(body, close)).catch((e) => TF.log(String(e.message || e), 'err'));
+  if (!(more || {}).buttons && !(more || {}).locked) box.append(el('div', { className: 'foot' }, el('button', { type: 'button', textContent: 'Close', onclick: close })));
+  box.showModal();
+  return { box, close };
+};
+/* Asks before something that cannot be taken back. buttons: [[label, run or null, 'danger' or '']]; the first has the focus. */
+TF.ask = (title, text, buttons) => TF.window(title, (box, close) => {
+  text.forEach((t) => box.append(el('p', { textContent: t })));
+  box.append(el('div', { className: 'foot' }, ...buttons.map(([label, run, kind]) => el('button', { type: 'button', textContent: label, className: kind || '', onclick: () => { if (!run || run() !== false) close(); } }))));
+}, { buttons: true });
+/* How far a long work is: a window with a bar, until close(). set(done, total, text); without a total the bar only moves. */
+TF.progress = (title) => {
+  const bar = el('progress', { max: 1 }), said = el('p', { className: 'muted', textContent: 'Reading the file…' }), part = el('output', { className: 'part' });
+  bar.setAttribute('aria-label', title);
+  said.setAttribute('aria-live', 'polite');
+  const w = TF.window(title, (box) => { box.append(el('div', { className: 'progress' }, bar, part), said); }, { locked: true, className: 'busy' });
+  return { close: w.close,
+    set(done, total, text) {
+      if (total > 0) { bar.value = Math.min(1, done / total); part.textContent = Math.round(bar.value * 100) + '%'; } else { bar.removeAttribute('value'); part.textContent = ''; }
+      if (text && said.textContent !== text) said.textContent = text;
+    } };
+};
+TF.focusGame = () => { if (TF.state.phase === 'running') $('view').focus({ preventScroll: true }); };
 
+function shut() { document.querySelectorAll('#menus [popover]').forEach((p) => { if (p.matches(':popover-open')) p.hidePopover(); }); }
+function item(f, role, label, on, run) {                   // one line of a menu: a mark, the words, the key
+  const b = el('button', { type: 'button', className: 'item', disabled: !TF.enabled(f), title: f.hint || '', onclick: () => { shut(); TF.focusGame(); run(); } },
+    el('span', { className: 'mark', textContent: on ? (role === 'menuitemradio' ? '●' : '✓') : '' }), el('span', { className: 'words', textContent: label }), el('kbd', { textContent: f.keys || '' }));
+  b.setAttribute('role', role);
+  if (role !== 'menuitem') b.setAttribute('aria-checked', String(!!on));
+  return b;
+}
 function menuItem(f) {
-  if (f.kind === 'panel') { const box = el('div', { className: 'rows' }); f.render && f.render(box); return box; }
+  if (f.kind === 'panel' && !f.window) { const box = el('div', { className: 'rows' }); f.render && f.render(box); return [box]; }
+  if (f.kind === 'panel') return [item(f, 'menuitem', f.label, false, () => {
+    let box = null;
+    const again = () => { if (box && box.isConnected && !TF.input.capture) { box.replaceChildren(); f.render(box); } };
+    TF.window(f.title || f.label.replace(/…$/, ''), (b) => { box = el('div', { className: 'rows' }); b.append(box); return f.render(box); });
+    TF.on('change', again);
+  })];
+  if (f.kind === 'toggle') return [item(f, 'menuitemcheckbox', f.label, f.value, () => { f.value = !f.value; f.set && f.set(f.value); TF.emit('change'); })];
+  if (f.kind === 'select') return f.options.map(([v, t]) => item(f, 'menuitemradio', t, String(v) === String(f.value), () => { f.value = v; f.set && f.set(v); TF.emit('change'); }));
   if (f.kind === 'file') {
     const inp = el('input', { type: 'file', accept: f.accept || '', multiple: !!f.multiple, hidden: true });
     inp.onchange = () => { const files = [...inp.files]; inp.value = ''; f.onFiles && f.onFiles(files); };
-    const b = el('button', { className: 'item', disabled: !TF.enabled(f), title: f.hint || '', onclick: () => inp.click() },
-      TF.icon(f.icon), el('span', {}, f.label, f.hint ? el('small', { textContent: f.hint }) : ''));
-    return el('div', {}, b, inp);
+    return [item(f, 'menuitem', f.label, false, () => inp.click()), inp];
   }
-  if (f.kind === 'link') return el('a', { className: 'item', href: f.href, target: '_blank', rel: 'noopener', title: f.hint || '' }, TF.icon(f.icon), el('span', {}, f.label, f.hint ? el('small', { textContent: f.hint }) : ''));
-  return el('button', { className: 'item', disabled: !TF.enabled(f), title: f.hint || '', onclick: () => f.run && f.run() },
-    TF.icon(f.icon), el('span', {}, f.label, f.hint ? el('small', { textContent: f.hint }) : ''));
+  if (f.kind === 'link') { const a = el('a', { className: 'item', href: f.href, target: '_blank', rel: 'noopener', title: f.hint || '', onclick: shut }, el('span', { className: 'mark' }), el('span', { className: 'words', textContent: f.label }), el('kbd')); a.setAttribute('role', 'menuitem'); return [a]; }
+  return [item(f, 'menuitem', f.label, false, () => f.run && f.run())];
 }
 
-let popId = 0;
+let popId = 0, openMenu = '';
 TF.render = function () {
   const byOrder = (a, b) => a.order - b.order || String(a.id).localeCompare(String(b.id));
-  const fs = this.features.slice().sort(byOrder);
-  const quick = $('quick'), menus = $('menus');
-  quick.replaceChildren(...fs.filter((f) => f.quick).map(control));
-  const groups = [...new Set(fs.filter((f) => f.group).map((f) => f.group))];
-  menus.replaceChildren(...groups.flatMap((g) => {
-    const id = 'menu-' + (++popId), pop = el('div', { id, popover: 'auto' });
-    fs.filter((f) => f.group === g).forEach((f) => { if (f.sep) pop.append(el('div', { className: 'sep' })); if (f.section) pop.append(el('div', { className: 'sect', textContent: f.section })); pop.append(menuItem(f)); });
-    const b = el('button', { textContent: g, ariaExpanded: 'false' });
+  const fs = this.features.slice().sort(byOrder), menus = $('menus');
+  const had = document.activeElement && menus.contains(document.activeElement) ? openMenu : '';
+  $('quick').replaceChildren(...fs.filter((f) => f.quick).map((f) => el('button', { type: 'button', title: f.hint || '', disabled: !TF.enabled(f), textContent: f.label, onclick: () => { f.run(); TF.focusGame(); } })));
+  const names = [...MENUS.filter((g) => fs.some((f) => f.menu === g)), ...new Set(fs.map((f) => f.menu).filter((g) => g && !MENUS.includes(g)))];
+  menus.replaceChildren(...names.flatMap((g) => {
+    const id = 'menu-' + g.toLowerCase(), pop = el('div', { id, popover: 'auto' });
+    pop.setAttribute('role', 'menu'); pop.setAttribute('aria-label', g);
+    fs.filter((f) => f.menu === g).forEach((f, i) => { if (i && (f.sep || f.section)) pop.append(el('div', { className: 'sep' })); if (f.section) pop.append(el('div', { className: 'sect', textContent: f.section })); pop.append(...menuItem(f)); });
+    const b = el('button', { type: 'button', textContent: g });
+    b.setAttribute('role', 'menuitem'); b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false');
     b.setAttribute('popovertarget', id);
+    const show = () => { if (!pop.matches(':popover-open')) pop.showPopover(); };
+    b.onpointerenter = (e) => { if (e.pointerType === 'mouse' && openMenu && openMenu !== g) show(); };       // with one open the others follow the pointer
     pop.addEventListener('beforetoggle', (e) => {
-      b.setAttribute('aria-expanded', e.newState === 'open');
-      if (e.newState === 'open') { const r = b.getBoundingClientRect(); pop.style.position = 'fixed'; pop.style.top = r.bottom + 6 + 'px'; pop.style.left = Math.min(r.left, innerWidth - 300) + 'px'; }
+      b.setAttribute('aria-expanded', String(e.newState === 'open'));
+      if (e.newState === 'open') { const r = b.getBoundingClientRect(); openMenu = g; pop.style.top = r.bottom + 'px'; pop.style.left = Math.max(0, Math.min(r.left, innerWidth - 270)) + 'px'; } else if (openMenu === g) { openMenu = ''; }
     });
+    const lines = () => [...pop.querySelectorAll('.item, input, select, .rows button')].filter((x) => !x.disabled && !x.hidden);
+    const side = (d) => { const all = [...menus.querySelectorAll('[aria-haspopup]')], next = all[(all.indexOf(b) + d + all.length) % all.length], was = openMenu; next.focus(); if (was) document.getElementById(next.getAttribute('popovertarget')).showPopover(); };
+    const keys = (e) => {
+      const list = lines(), at = list.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { show(); const l = lines(), k = at < 0 ? (e.key === 'ArrowDown' ? 0 : l.length - 1) : (at + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length; if (l[k]) l[k].focus(); }
+      else if (e.key === 'ArrowRight') side(1);
+      else if (e.key === 'ArrowLeft') side(-1);
+      else return;
+      e.preventDefault();
+    };
+    b.onkeydown = keys;
+    pop.addEventListener('keydown', (e) => { if (!/^(text|search)$/.test(e.target.type || '')) keys(e); });
     return [b, pop];
   }));
+  if (had && $('menu-' + had.toLowerCase())) $('menu-' + had.toLowerCase()).showPopover();
+  TF.facts();
 };
+/* The right words of the status line: features add theirs with TF.fact(order, () => text or ''). */
+const facts = [];
+TF.fact = (order, text) => { facts.push({ order, text }); facts.sort((a, b) => a.order - b.order); };
+TF.facts = () => {
+  const box = $('facts'), words = facts.map((f) => f.text()).filter(Boolean), errors = TF.errors ? `${TF.errors} message${TF.errors === 1 ? '' : 's'} in the console` : '';
+  if (box.dataset.now === words.join('|') + errors) return;
+  box.dataset.now = words.join('|') + errors;
+  box.replaceChildren(...words.map((t) => el('span', { textContent: t })), ...(errors ? [el('button', { type: 'button', className: 'errors', textContent: errors, onclick: () => TF.console(true) })] : []));
+};
+/* A key that the page itself answers: F11 or Ctrl+O. One that is given to a button of the game is the game's. */
+addEventListener('keydown', (e) => {
+  if (e.repeat || TF.input.capture || document.querySelector('dialog[open]')) return;
+  const word = (e.ctrlKey || e.metaKey ? 'Ctrl+' : '') + (e.key.length === 1 ? e.key.toUpperCase() : e.key), f = TF.features.find((x) => x.keys === word);
+  if (!f || (!e.ctrlKey && Object.values(TF.input.bind).some((b) => b.key === e.code))) return;
+  e.preventDefault(); e.stopPropagation();
+  if (!TF.enabled(f)) return;
+  if (f.kind === 'panel') TF.window(f.title || f.label.replace(/…$/, ''), (b) => { const box = el('div', { className: 'rows' }); b.append(box); return f.render(box); }); else f.run();
+}, true);
 // the disabled state follows the game's phase; a panel redraws on 'change'
 ['phase', 'change'].forEach((ev) => TF.on(ev, () => TF._dirty()));
+setInterval(() => TF.facts(), 1000);
 
 // ---- the game ----
 // Input: every PSP button has a keyboard key and a gamepad button, both rebindable (ui/features/25-controls.js draws the
@@ -137,9 +208,10 @@ const input = TF.input = {
   cancel() { const c = this.capture; this.capture = null; c && c.done(false); },
 };
 input.load();
-let kb = 0, gp = 0, sent = -1;
+let kb = 0, gp = 0, screen = 0, sent = -1;
+input.press = (mask) => { screen = mask; send(); };           // the buttons on the screen (ui/features/29-buttons.js)
 function send() {
-  const v = kb | gp;
+  const v = kb | gp | screen;
   if (v === sent) return; sent = v;
   if (TF.runtimeUp && window.Module && Module._web_set_pad) Module._web_set_pad(v);   // before the runtime is up the call aborts the whole game
 }
@@ -152,13 +224,13 @@ function key(e, down) {
     kb = [...held.values()].reduce((a, m) => a | m, 0);
     send(); e.preventDefault(); return;
   }
-  if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
   const c = input.capture;
   if (c && c.kind === 'key') {
     e.preventDefault(); e.stopPropagation();
     if (e.code !== 'Escape') input.assign(c.id, 'key', e.code);
     input.capture = null; c.done(e.code !== 'Escape'); return;
   }
+  if (e.target instanceof Element && e.target.closest('dialog, #menubar, #statusbar, #console, input, textarea')) return;       // the menus and the windows have the keys then
   const b = input.buttons.find((x) => input.bind[x.id].key === e.code);
   if (!b) return;
   held.set(e.code, b.mask);
@@ -226,7 +298,7 @@ onmessage = (e) => {
   }
 };`;
 
-function setPhase(p) { TF.state.phase = p; document.body.dataset.phase = p; if (p === 'running') delete document.body.dataset.reveal; if (p === 'running' && document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); TF.emit('phase', p); }
+function setPhase(p) { TF.state.phase = p; document.body.dataset.phase = p; if (p === 'running' && document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); TF.emit('phase', p); }
 
 TF.start = function (file) {
   if (TF.state.phase !== 'idle') return;
@@ -281,45 +353,31 @@ if (!self.crossOriginIsolated) TF.log('Not cross-origin isolated: threads need t
   TF.emit('ready');
 })();
 
-// Refracting glass needs backdrop-filter: url(#…), which only Chromium honours; elsewhere the CSS falls back to blur.
-if (navigator.userAgentData) document.documentElement.classList.add('lg');
-
-// While the game runs the bars hide; the pointer in the top or bottom band of the screen (or a key press on a control) shows them.
-// When the game has the mouse (TF.mouse) that band is part of the game: only resting at the very edge shows a bar, never a press or a
-// drag, and it goes as soon as the pointer is off it.
+// In full screen the menus and the status line leave; the pointer that rests at the top or the bottom edge brings one back, and it goes when the pointer
+// is off it. In the window they are always there and nothing covers the game.
 {
-  const stage = $('stage'), EDGE = 72, REST_EDGE = 3, REST_MS = 350;
-  let t = 0, resting = 0, restAt = '';
-  const show = (v) => { clearTimeout(t); t = 0; if (v) document.body.dataset.reveal = v; else delete document.body.dataset.reveal; };
+  const REST_EDGE = 3, REST_MS = 350, body = document.body;
+  let resting = 0, restAt = '';
   const forget = () => { clearTimeout(resting); resting = 0; restAt = ''; };
-  function game(e) {
-    const r = stage.getBoundingClientRect(), y = e.clientY - r.top, shown = document.body.dataset.reveal || '';
-    const box = shown && (shown === 'top' ? $('menus').closest('.bar') : $('quick')).getBoundingClientRect();
-    if (shown && !(shown === 'top' ? e.clientY < box.bottom + 8 : e.clientY > box.top - 8)) show('');
-    const edge = y < REST_EDGE ? 'top' : r.height - y <= REST_EDGE ? 'bottom' : '';
+  const show = (v) => { if (v) body.dataset.reveal = v; else delete body.dataset.reveal; };
+  document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) body.dataset.full = '1'; else delete body.dataset.full; forget(); show(''); TF.emit('change'); });
+  document.addEventListener('pointerdown', forget);
+  document.addEventListener('pointermove', (e) => {
+    if (!body.dataset.full) return;
+    const y = e.clientY, shown = body.dataset.reveal || '', bar = shown === 'top' ? $('menubar') : $('statusbar');
+    if (shown && !openMenu) { const r = bar.getBoundingClientRect(); if (shown === 'top' ? y > r.bottom + 8 : y < r.top - 8) show(''); }
+    const edge = y < REST_EDGE ? 'top' : innerHeight - y <= REST_EDGE ? 'bottom' : '';
     if (!edge || e.buttons) return forget();
     if (edge === restAt) return;
     forget(); restAt = edge;
     resting = setTimeout(() => { show(edge); forget(); }, REST_MS);
-  }
-  const reveal = (v) => { clearTimeout(t); if (v) { document.body.dataset.reveal = v; } else t = setTimeout(() => { delete document.body.dataset.reveal; }, 900); };
-  stage.addEventListener('pointerdown', forget);
-  stage.addEventListener('pointermove', (e) => {
-    if (TF.mouse && TF.mouse.on) return game(e);
-    const r = stage.getBoundingClientRect(), y = e.clientY - r.top;
-    const bar = $('menus').closest('.bar').getBoundingClientRect(), dock = $('quick').getBoundingClientRect();
-    const shown = document.body.dataset.reveal || '';
-    const top = y < EDGE || (shown.includes('top') && e.clientY < bar.bottom + 24);
-    const bottom = r.height - y < EDGE + 20 || (shown.includes('bottom') && e.clientY > dock.top - 24);
-    reveal([top && 'top', bottom && 'bottom'].filter(Boolean).join(' '));
   });
-  stage.addEventListener('pointerleave', () => { forget(); reveal(''); });
 }
 
-// Console window: toggled from the Tools menu, dragged by its title bar, kept inside the stage.
+// The console: under the game, opened from the View menu; its title bar changes the height.
 {
-  const win = $('console'), head = $('console-head'), stage = $('stage');
-  TF.console = (open) => { win.hidden = open === undefined ? !win.hidden : !open; TF.emit('change'); if (!win.hidden) { const b = $('log'); b.scrollTop = b.scrollHeight; } };
+  const win = $('console'), head = $('console-head');
+  TF.console = (open) => { win.hidden = open === undefined ? !win.hidden : !open; if (!win.hidden) { TF.errors = 0; const b = $('log'); b.scrollTop = b.scrollHeight; } TF.emit('change'); };
   TF.consoleOpen = () => !win.hidden;
   $('console-close').onclick = () => TF.console(false);
   // everything in the console as plain text, for a bug report; the textarea way is for a page without the clipboard API
@@ -339,13 +397,9 @@ if (navigator.userAgentData) document.documentElement.classList.add('lg');
   };
   head.addEventListener('pointerdown', (e) => {
     if (e.target.closest('button')) return;
-    const s = stage.getBoundingClientRect(), w = win.getBoundingClientRect(), dx = e.clientX - w.left, dy = e.clientY - w.top;
+    const from = e.clientY + win.offsetHeight;
     head.setPointerCapture(e.pointerId);
-    const move = (m) => {
-      win.style.left = Math.max(0, Math.min(s.width - 80, m.clientX - s.left - dx)) + 'px';
-      win.style.top = Math.max(0, Math.min(s.height - 40, m.clientY - s.top - dy)) + 'px';
-      win.style.right = win.style.bottom = 'auto';
-    };
+    const move = (m) => { win.style.height = Math.max(90, Math.min(innerHeight * 0.7, from - m.clientY)) + 'px'; };
     const up = () => { head.removeEventListener('pointermove', move); head.removeEventListener('pointerup', up); };
     head.addEventListener('pointermove', move); head.addEventListener('pointerup', up);
   });

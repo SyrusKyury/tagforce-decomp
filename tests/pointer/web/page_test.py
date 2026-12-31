@@ -35,6 +35,10 @@ MUTANTS = {
     "a key released in a text field stays down": ("ui/core.js", "  if (!down) {\n", "  if (!down && e.target instanceof HTMLInputElement) return;\n  if (!down) {\n"),
     "a key that got another button stays down": ("ui/core.js", "kb = [...held.values()].reduce((a, m) => a | m, 0);", "input.buttons.forEach((x) => { if (input.bind[x.id].key === e.code) kb &= ~x.mask; });"),
     "an axis that is always at one end": ("ui/core.js", "return rested.has(id) ? v : 0;", "return v;"),
+    "the console lies on the picture": ("ui/ui.css", ".win { flex: none;", ".win { position: absolute; bottom: 26px; left: 0; right: 0;"),
+    "the arrows in a menu play the game": ("ui/core.js", "closest('dialog, #menubar, #statusbar,", "closest('dialog, #statusbar,"),
+    "a finger that slides keeps its button": ("ui/features/29-buttons.js", "if (id !== fingers.get(e.pointerId))", "if (false)"),
+    "unlocking does not ask": ("ui/features/48-unlock.js", "      ['Cancel'],\n", "      ['Cancel', () => Module._web_unlock_all()],\n"),
     "a drag that leaves the picture never ends": ("ui/lib/mouse.js", "view.setPointerCapture(e.pointerId);", ""),
 }
 
@@ -56,7 +60,8 @@ class Page:
     def __init__(self, cdp, url):
         self.cdp, self.url = cdp, url
 
-    def open(self, width, height, density=1, game=True, forget=True):
+    def open(self, width, height, density=1, game=True, forget=True, full=True):
+        """full: as in full screen, where the picture has the whole window."""
         self.cdp.call("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=density, mobile=False)
         self.cdp.call("Page.navigate", url="about:blank")
         cdp_check.wait_for(self.cdp, "location.href === 'about:blank'")
@@ -64,6 +69,8 @@ class Page:
         cdp_check.wait_for(self.cdp, "window.TF && !!TF.mouse && TF.features.some(f => f.id === 'mouse')")
         if forget:
             self.cdp.eval("localStorage.clear()")
+        if full:
+            self.cdp.eval("document.body.dataset.full = '1'")
         self.mouse("mouseMoved", width / 2, height / 2)
         if game:
             self.cdp.eval(GAME)
@@ -197,8 +204,6 @@ def check_switch(page):
     page.mouse("mouseReleased", 300, 200, "left", 0, clickCount=1)
     page.mouse("mouseWheel", 300, 200, deltaX=0, deltaY=100)
     page.expect("off: nothing is sent", page.sent(), [])
-    page.mouse("mouseMoved", 300, 30)
-    page.expect("off: the bars as before", page.reveal(), "top")
     page.open(960, 544, game=False, forget=False)
     page.expect("the choice is kept", page.cdp.eval("TF.mouse.wanted"), False)
     page.cdp.eval(GAME)
@@ -207,7 +212,65 @@ def check_switch(page):
     page.mouse("mouseMoved", 320, 200)
     sent = page.sent()
     page.expect("on again", [sent[0], sent[1][0]], [["enable", 1], "move"])
-    page.expect("the switch is on the page", page.cdp.eval("[...document.querySelectorAll('#quick label')].some(l => l.textContent === 'Mouse')"), True)
+    page.expect("the switch is in a menu", page.cdp.eval("[...document.querySelectorAll('#menu-options .item')].filter(l => l.textContent.includes('Mouse')).map(l => l.getAttribute('role')).join()"), "menuitemcheckbox")
+
+
+def check_window(page):
+    """In the window: bars that are always there and never on the picture, menus, windows, the buttons on the screen."""
+    ev = page.cdp.eval
+    for width, height in ((1280, 760), (700, 900), (1700, 420)):
+        page.open(width, height, full=False)
+        ev("TF.console(true)")
+        over = ev("(() => { const r = (id) => $(id).getBoundingClientRect(), v = r('view'); return [r('menubar').bottom <= v.top + .5, v.bottom <= r('console').top + .5, r('console').bottom <= r('statusbar').top + .5, Math.abs(v.width / v.height - 480 / 272) < .01, document.documentElement.scrollWidth <= innerWidth].join(); })()")
+        page.expect(f"nothing covers the picture in {width}x{height}", over, "true,true,true,true,true")
+    page.open(1280, 760, full=False)
+    left, top, wide = json.loads(ev("(() => { const v = $('view').getBoundingClientRect(); return JSON.stringify([v.left, v.top, v.width]); })()"))
+    page.mouse("mouseMoved", left + 240.5 * wide / 480, top + 136.5 * wide / 480)
+    page.expect("the middle of the picture", picture(page.sent()), [[240, 136]])
+    # the menus: one click opens, the others follow the pointer, a choice closes; their keys are not for the game
+    spot = lambda name: json.loads(ev(f"(() => {{ const r = [...document.querySelectorAll('#menus > button')].find(b => b.textContent === '{name}').getBoundingClientRect(); return JSON.stringify([r.left + 5, r.top + 5]); }})()"))  # noqa: E731
+    shown = lambda: ev("[...document.querySelectorAll('[popover]')].filter(p => p.matches(':popover-open')).map(p => p.id).join()")  # noqa: E731
+    page.mouse("mouseMoved", *spot("Duel"))
+    page.expect("only a click opens the first one", shown(), "")
+    page.mouse("mousePressed", *spot("Game"), "left", 1, clickCount=1)
+    page.mouse("mouseReleased", *spot("Game"), "left", 0, clickCount=1)
+    page.expect("open", shown(), "menu-game")
+    page.mouse("mouseMoved", *spot("Options"))
+    page.expect("the open menu follows the pointer", shown(), "menu-options")
+    words = ev("[...document.querySelectorAll('#menu-options .item')].map(b => b.querySelector('.mark').textContent + b.querySelector('.words').textContent).join('|')")
+    page.expect("the speeds have names", words.startswith("●Normal|Fast|Faster|Extreme|"), True)
+    before = ev("window.padNow")
+    ev("[...document.querySelectorAll('#menu-options .item')][0].focus()")
+    page.cdp.call("Input.dispatchKeyEvent", type="keyDown", key="ArrowDown", code="ArrowDown")
+    page.cdp.call("Input.dispatchKeyEvent", type="keyUp", key="ArrowDown", code="ArrowDown")
+    page.expect("the arrows move in the menu", ev("document.activeElement.textContent"), "Fast")
+    page.expect("and not in the game", ev("window.padNow") == before, True)
+    ev("document.activeElement.click()")
+    page.expect("a choice closes the menu, the game has the keys", [shown(), ev("document.activeElement.id"), ev("TF.get('speed')")], ["", "view", "2"])
+    cdp_check.wait_for(page.cdp, "[...document.querySelectorAll('#menu-options .item')].filter(b => b.querySelector('.mark').textContent === '●').map(b => b.querySelector('.words').textContent).join() === 'Fast'", 5)
+    # unlocking asks first
+    ev("window.asked = 0; Module._web_unlock_all = () => { asked++; }; Module._web_unlocked = () => 7; TF.features.find(f => f.id === 'unlock').run()")
+    page.expect("a warning first", [ev("asked"), "no way back" in ev("document.querySelector('dialog').textContent"), ev("document.activeElement.textContent")], [0, True, "Cancel"])
+    ev("[...document.querySelectorAll('dialog button')].find(b => b.textContent === 'Cancel').click()")
+    page.expect("Cancel does nothing", [ev("asked"), ev("document.querySelector('dialog') === null")], [0, True])
+    ev("TF.features.find(f => f.id === 'unlock').run(); [...document.querySelectorAll('dialog button')].find(b => b.textContent === 'Unlock').click()")
+    page.expect("Unlock asks the game once", ev("asked"), 1)
+    cdp_check.wait_for(page.cdp, "$('status').textContent.startsWith('7 cards unlocked')", 5)
+    # a long work: the bar, and no way to close it by hand
+    ev("window.work = TF.progress('Installing x'); work.set(1, 4, 'Card 1 of 4')")
+    page.expect("the bar", ev("[document.querySelector('progress').value, document.querySelector('dialog').textContent.includes('25%'), document.querySelector('dialog button') === null].join()"), "0.25,true,true")
+    ev("work.close()")
+    page.expect("and gone", ev("document.querySelector('dialog') === null"), True)
+    # the buttons on the screen
+    ev("(() => { const f = TF.features.find(f => f.id === 'buttons'); f.value = true; f.set(true); })()")
+    at = lambda name: json.loads(ev(f"(() => {{ const r = document.querySelector('.psp.{name}').getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 2]); }})()"))  # noqa: E731
+    page.mouse("mousePressed", *at("cross"), "left", 1, clickCount=1)
+    page.expect("cross is down", ev("padNow"), 0x4000)
+    page.mouse("mouseMoved", *at("circle"), "left", 1)
+    page.expect("a finger that slides", ev("padNow"), 0x2000)
+    page.mouse("mouseReleased", *at("circle"), "left", 0, clickCount=1)
+    page.expect("and lets go", ev("padNow"), 0)
+    page.expect("beside the picture", ev("(() => { const v = $('view').getBoundingClientRect(); return [...document.querySelectorAll('.psp')].every(b => { const r = b.getBoundingClientRect(); return r.right <= v.left + 1 || r.left >= v.right - 1; }); })()"), True)
 
 
 def check_keys(page):
@@ -238,7 +301,7 @@ def check_keys(page):
     cdp_check.wait_for(page.cdp, "padNow === 0", 5)
 
 
-CHECKS = (check_keys, check_positions, check_buttons, check_leaving, check_wheel, check_bars, check_switch)
+CHECKS = (check_window, check_keys, check_positions, check_buttons, check_leaving, check_wheel, check_bars, check_switch)
 
 
 def run_checks(page, checks=CHECKS):

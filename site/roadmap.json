@@ -23,8 +23,8 @@
       "text": "In the card editor: a duration for one battle only, beside the end of this turn and of the next."
     },
     {
-      "id": "R7", "title": "The game's window as a desktop application", "state": "planned",
-      "text": "A menu bar that is always there and never covers the game, speeds with names, all cards unlocked after a warning, and buttons on the screen. Being designed."
+      "id": "R7", "title": "The game's window as a desktop application", "state": "done",
+      "text": "A menu bar that is always there and never covers the game, speeds with names, all cards unlocked after a warning, and buttons on the screen."
     },
     {
       "id": "R3", "title": "Drag and drop in the deck editor", "state": "done",

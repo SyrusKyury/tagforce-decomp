@@ -17,6 +17,8 @@
 #include <unistd.h>
 #include <GLES3/gl3.h>
 #include "host_pointer.h"
+#include "host_cards.h"
+#include "host_unlock.h"
 
 extern int ge_rs;   /* ge.c: render scale of the FBOs */
 int __wrap_main(void);
@@ -349,7 +351,20 @@ static unsigned int scripted(void)
     return b;
 }
 
-unsigned int host_buttons(void) { return pad | scripted(); }
+/* Options > Unlock all cards (ui/features/48-unlock.js): asked on the page, done by the game between two pictures. web_unlocked: how many cards that changed, -1 not yet. */
+static volatile int unlock_asked, unlocked = -1;
+void *sysstate_get(void);
+EMSCRIPTEN_KEEPALIVE void web_unlock_all(void) { unlocked = -1; unlock_asked = 1; }
+EMSCRIPTEN_KEEPALIVE int web_unlocked(void) { return unlocked; }
+
+unsigned int host_buttons(void)
+{
+    if (unlock_asked && sysstate_get() != 0) {
+        unlock_asked = 0;
+        unlocked = host_unlock(host_card_number, HOST_CARDS_MAX);
+    }
+    return pad | scripted();
+}
 
 /* ---- name entry: the browser's prompt, on the main thread ---- */
 static char name[64];

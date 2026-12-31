@@ -1,6 +1,6 @@
-// Controls menu: each PSP button with its keyboard key and its gamepad button. Click a value, then press the new key or
+// Options > Keys and gamepad: each PSP button with its keyboard key and its gamepad button. Click a value, then press the new key or
 // gamepad button (Esc cancels). Bindings are saved on this device.
-TF.add({ id: 'controls', group: 'Controls', kind: 'panel', order: 10,
+TF.add({ id: 'controls', menu: 'Options', sep: true, kind: 'panel', window: true, order: 40, label: 'Keys and gamepad…',
   render(box) {
     const I = TF.input, chips = [];
     const refresh = () => chips.forEach(([c, id, kind]) => {

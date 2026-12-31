@@ -302,7 +302,7 @@ const TFLink = (() => {
     if (mine.build !== theirs.build) { return 'You have different versions of the game. Both reload the page, then try again.'; }
     if (mine.cards === '?' || theirs.cards === '?') { return `The custom cards of ${mine.cards === '?' ? 'this page' : 'the other player'} cannot be read. Reload the page, then try again.`; }
     if (mine.cards !== theirs.cards) { return !mine.cards ? 'The other player has custom cards installed and you have none. Install the same .zip.' : !theirs.cards ? 'You have custom cards installed and the other player has none. Install the same .zip.' : 'You do not have the same custom cards. ' + which(mine.list, theirs.list) + 'Switch on the same .zip files on both, and no others, then reload the page.'; }
-    if ((mine.numbers || '') !== (theirs.numbers || '')) { return 'You have the same custom cards, but the two games number them differently. One of you uses Tools, Download my saves, the other one Tools, Restore saves with that file: it takes over the numbers, and the saves.'; }
+    if ((mine.numbers || '') !== (theirs.numbers || '')) { return 'You have the same custom cards, but the two games number them differently. One of you uses Game, Download my saves, the other one Tools, Restore saves with that file: it takes over the numbers, and the saves.'; }
     return '';
   }
   const api = { SERVER, HOUSE: 'meet', ICE, SILENCE: 12000, PATIENCE: 90000, TRIES: 6, PAUSE: 1000, create, differ, clean };

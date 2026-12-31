@@ -88,16 +88,15 @@ your own use, like the ISO. The same goes for the desktop installers.
 
 What the page offers:
 
-- **Mouse**: the game can be played with it ([what each button does](#mouse)). *Mouse* below the picture turns it off,
-  *Controls > Pointer* changes the image of the pointer.
-- **Menus at the top**: *Controls* (rebind keys and gamepad buttons), *Graphics* (the resolution, and
-  [textures](#textures-and-mods)) and *Tools* (the log
-  console, a diagnostic report, a memory dump). While the game runs the bars slide away; rest the pointer at the very
-  top or bottom edge to bring them back.
-- **Resolution** in *Graphics*: 480×272, 960×544, 1440×816 or 1920×1088. A larger one makes 3D sharper and shows the detail of HD
+- **Mouse**: the game can be played with it ([what each button does](#mouse)). *Options > Mouse* turns it off,
+  *Options > Pointer* changes the image of the pointer.
+- **Menus at the top**, always there: *Game* (disc image, places, saves), *Duel*, *Online*, *Cards*, *View* (full screen, the resolution,
+  [textures](#textures-and-mods), the console), *Options* (speed, mouse, keys and gamepad, buttons on the screen, all cards unlocked) and
+  *Help* (the keys, a diagnostic report, a memory dump). The line below says the speed, the pictures per second, the custom cards and
+  the connection. In full screen both leave; rest the pointer at the very top or bottom edge to bring them back.
+- **Resolution** in *View*: 480×272, 960×544, 1440×816 or 1920×1088. A larger one makes 3D sharper and shows the detail of HD
   texture packs; if the game becomes slow, take a smaller one. During the game the page asks before it reloads.
-- **Speed** 1x, 2x, 4x, 8x and **instant text** (whole dialogs at once), remembered between visits; **Fullscreen**.
-- The page follows your light or dark theme.
+- **Speed**: *Normal*, *Fast*, *Faster*, *Extreme* (1, 2, 4 and 8 times), and **instant text** (whole dialogs at once), remembered between visits; **Fullscreen**.
 
 Notes: the page needs the `Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy` headers (threads need
 `SharedArrayBuffer`); `make wasm-serve` sends them, a plain static host does not. Saves live in the browser's storage
@@ -161,7 +160,7 @@ data ([tests/portable-audio](tests/portable-audio/README.md)); CI runs them on L
 
 ### Controls and options
 
-Defaults (the browser and desktop *Controls* menu changes them, keyboard and gamepad; the left stick always moves the
+Defaults (the browser and desktop *Options > Keys and gamepad* changes them, keyboard and gamepad; the left stick always moves the
 D-pad):
 
 | PSP | Keyboard |
@@ -256,7 +255,7 @@ Texture patches are [PPSSPP texture packs](https://www.ppsspp.org/docs/reference
 game loads it and shows yours, so packs made for the emulator work as they are, any size (HD included), and a patch holds
 only what it changes. Nothing on the disc is modified. Mods change only what you see, never the game code.
 
-**Browser and desktop**: the *Graphics* menu. HD textures show their detail only at a higher *Resolution*, in the same menu.
+**Browser and desktop**: the *View* menu. HD textures show their detail only at a higher *Resolution*, in the same menu.
 
 | Item | What it does |
 |---|---|
