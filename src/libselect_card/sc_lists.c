@@ -6,6 +6,14 @@
 #ifndef __MWERKS__
 #include "host_cards.h" /* how many cards can be rented */
 #endif
+#ifndef __MWERKS__
+#include "host_cards.h"
+#define SC_LIST_ALL host_cards_rows()
+#define CARD_IDS_END host_cards_end() /* also the player's own cards */
+#else
+#define SC_LIST_ALL 0x993
+#define CARD_IDS_END 0x1B2E
+#endif
 
 int deck_card_free_count_a(unsigned short id);
 int deck_card_free_count_b(unsigned short id);
@@ -45,7 +53,7 @@ void sc_lists_build(int count, unsigned short *ids)
     switch (sc.kind) {
     case 0:
         l = &sc.list[0];
-        sc_list_alloc(l, 0x993);
+        sc_list_alloc(l, SC_LIST_ALL);
         l->n = sc_list_build_rental(l);
         l = &sc.list[1];
 #ifndef __MWERKS__
@@ -61,7 +69,7 @@ void sc_lists_build(int count, unsigned short *ids)
         sc_list_alloc(q, 99);
         q->n = sc_list_build_ids(q, count, ids, 0);
         l = &sc.list[0];
-        sc_list_alloc(l, 0x993);
+        sc_list_alloc(l, SC_LIST_ALL);
         l->n = sc_list_build_conv(l);
         n = 2;
         fav = 0;
@@ -71,7 +79,7 @@ void sc_lists_build(int count, unsigned short *ids)
         sc_list_alloc(q, 5);
         q->n = sc_list_build_ids(q, count, ids, 1);
         l = &sc.list[0];
-        sc_list_alloc(l, 0x993);
+        sc_list_alloc(l, SC_LIST_ALL);
         l->n = sc_list_build_trade(l);
         n = 2;
         fav = 0;
@@ -154,7 +162,7 @@ unsigned short sc_list_build_trade(ScList *l)
             }
         }
         id++;
-    } while (id < 0x1B2E);
+    } while (id < CARD_IDS_END);
     return n;
 }
 
@@ -184,7 +192,7 @@ unsigned short sc_list_build_conv(ScList *l)
             }
         }
         id++;
-    } while (id < 0x1B2E);
+    } while (id < CARD_IDS_END);
     return n;
 }
 
@@ -213,7 +221,7 @@ unsigned short sc_list_build_rental(ScList *l)
             }
         }
         id++;
-    } while (id < 0x1B2E);
+    } while (id < CARD_IDS_END);
     return n;
 }
 

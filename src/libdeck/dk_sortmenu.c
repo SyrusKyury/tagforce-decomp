@@ -50,6 +50,12 @@ int card_get_flag31(int id);
 #ifndef __MWERKS__
 #include "host_pointer_deck.h"
 #endif
+#ifndef __MWERKS__
+#include "host_cards.h"
+#define CARD_IDS_END host_cards_end() /* also the player's own cards */
+#else
+#define CARD_IDS_END 0x1B2E
+#endif
 
 /* opens the sort menu on the pane with the cursor */
 void dk_sort_menu_open(void)
@@ -352,7 +358,7 @@ void dk_fmenu_open(void)
         menu_open(m);
         d->x = (0x1E0 - d->w) / 2;
     }
-    for (id = 0xFA7; id < 0x1B2E; id++) {
+    for (id = 0xFA7; id < CARD_IDS_END; id++) {
         if (card_get_flag31(id) && inv_get_bit3(id)) {
             dk_fmenu->alt = 1;
             break;

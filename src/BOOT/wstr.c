@@ -11,6 +11,12 @@ int card_get_flag31(int id);
 #ifndef __MWERKS__
 #include "host_cards.h"
 #endif
+#ifndef __MWERKS__
+#include "host_cards.h"
+#define CARD_IDS_END host_cards_end() /* also the player's own cards */
+#else
+#define CARD_IDS_END 0x1B2E
+#endif
 int card_is_attribute9(int id);
 int card_is_excluded(unsigned short id);
 
@@ -206,7 +212,7 @@ unsigned short inv_collection_permille(void)
     unsigned short total = 0;
     int id;
 
-    for (id = 0xFA7; id < 0x1B2E; id++) {
+    for (id = 0xFA7; id < CARD_IDS_END; id++) {
         if (card_get_flag31(id) == 0)
             continue;
         if (card_is_attribute9(id))

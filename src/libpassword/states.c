@@ -391,7 +391,11 @@ void st_check(void)
             pass += pw.digits[i];
         }
         id = card_id_from_password(pass);
+#ifndef __MWERKS__
+        if (id >= 0xFA7 && id < 8192 && card_get_flag31(id) && !card_is_forbidden(id)) {
+#else
         if (id >= 0xFA7 && id <= 0x1B2D && card_get_flag31(id) && !card_is_forbidden(id)) {
+#endif
             pw.card_id = id;
             cip_read_card(pw.cip, id, inv_get_hi(id));
             pw.scene = 4;

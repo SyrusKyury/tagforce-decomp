@@ -3,12 +3,27 @@
 #define HOST_CARDS_H
 
 #define HOST_RENTED_MAX 50         /* cards rented at once; the game has 3 */
-#define HOST_CARDS_MAX 120        /* 2600 records in the save (SysSave.inv) minus the 2480 of the game */
-#define HOST_CARDS_TILE_PAGE 100  /* page of the small pictures; the game's atlas has 7 */
+#define HOST_CARDS_MAX 1600       /* the free numbers of card_ids.h. The save has 2600 records and the game uses 2480: those after them are src/BOOT/inv.c's own */
+#define HOST_CARDS_TILE_PAGE 100  /* first page of the small pictures; the game's atlas has 7 */
+#define HOST_CARDS_TILES 184      /* on a page */
 #define HOST_CARDS_OWNED 3        /* copies the player always has, but for a card that has to be found */
-#define HOST_CARDS_LIST 2600      /* entries for a list that can hold every card */
+#define HOST_CARDS_LIST 4080      /* entries for a list that can hold every card: 2480 and HOST_CARDS_MAX */
+#define HOST_CARDS_TOKENS 128     /* Tokens of the player with a picture in a duel */
 
 struct CardDb;
+
+/* The end of the card numbers for a loop over all of them: 6958 as in the game, more when a card of the player has a higher one. */
+int host_cards_end(void);
+/* Entries for a list of every card that is there now, at least 2600. */
+int host_cards_rows(void);
+
+/* The records of the inventory after those of the save (src/BOOT/inv.c). They are in the same file, after what the game writes (platform/pc/utility.c). */
+void host_inv_reset(void);                                      /* a new game */
+int host_inv_changed(void);                                     /* since the last time it was asked */
+int host_inv_write(unsigned char *out, int room);               /* -> bytes, 0 when no card needs them */
+void host_inv_read(const unsigned char *from, int size);        /* what a file had there, 0 bytes: nothing. Kept until: */
+void host_inv_loaded(void);                                     /* the game takes the save it read */
+#define HOST_INV_BYTES (16 + 4 * HOST_CARDS_LIST)
 
 /* After the game's tables are bound: extends them when a card file is there. */
 void host_cards_install(struct CardDb *db);

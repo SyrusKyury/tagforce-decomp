@@ -14,6 +14,72 @@ unsigned short *sysmsg_get(int i);
 #ifndef __MWERKS__
 #include "host_cards.h" /* the player's own cards, platform/pc/cards.c */
 #endif
+#ifndef __MWERKS__
+#include "host_cards.h"
+#define CARD_IDS_END host_cards_end() /* also the player's own cards */
+#else
+#define CARD_IDS_END 0x1B2E
+#endif
+
+#ifndef __MWERKS__
+/* The records after the 2600 of the save: a card of the player past the 120th. In the file they come after what the game writes: "TFIV", version, how many, the sum of
+   the records, and the records. */
+static InvRec inv_more[HOST_CARDS_LIST - 2600], inv_read[HOST_CARDS_LIST - 2600];
+static unsigned int inv_seen;
+
+static unsigned int inv_sum(const InvRec *r)
+{
+    const unsigned char *b = (const unsigned char *)r;
+    unsigned int i, sum = 0;
+
+    for (i = 0; i < sizeof inv_more; i++)
+        sum = sum * 31 + b[i];
+    return sum;
+}
+
+void host_inv_reset(void)
+{
+    memset(inv_more, 0, sizeof inv_more);
+}
+
+int host_inv_changed(void)
+{
+    unsigned int was = inv_seen;
+
+    inv_seen = inv_sum(inv_more);
+    return inv_seen != was;
+}
+
+int host_inv_write(unsigned char *out, int room)
+{
+    unsigned int head[4] = { 0x56494654, 1, HOST_CARDS_LIST - 2600, 0 };
+
+    head[3] = inv_sum(inv_more);
+    if (head[3] == 0 || room < (int)(sizeof head + sizeof inv_more))
+        return 0;
+    memcpy(out, head, sizeof head);
+    memcpy(out + sizeof head, inv_more, sizeof inv_more);
+    return sizeof head + sizeof inv_more;
+}
+
+void host_inv_read(const unsigned char *from, int size)
+{
+    unsigned int head[4];
+
+    memset(inv_read, 0, sizeof inv_read);
+    if (size < (int)(sizeof head + sizeof inv_read))
+        return;
+    memcpy(head, from, sizeof head);
+    memcpy(inv_read, from + sizeof head, sizeof inv_read);
+    if (head[0] != 0x56494654 || head[1] != 1 || head[2] != HOST_CARDS_LIST - 2600 || head[3] != inv_sum(inv_read))
+        memset(inv_read, 0, sizeof inv_read);
+}
+
+void host_inv_loaded(void)
+{
+    memcpy(inv_more, inv_read, sizeof inv_more);
+}
+#endif
 
 static InvRec *inv_rec(int id)
 {
@@ -22,6 +88,10 @@ static InvRec *inv_rec(int id)
 
     if (idx == 0 || card_is_attribute9(id))
         return 0;
+#ifndef __MWERKS__
+    if (idx >= 2600)
+        return idx < HOST_CARDS_LIST ? &inv_more[idx - 2600] : 0;
+#endif
     return &s->inv[idx];
 }
 
@@ -243,7 +313,7 @@ void newgame_init_inventory(void)
 {
     int i;
 
-    for (i = 4007; i < 0x1B2E; i++)
+    for (i = 4007; i < CARD_IDS_END; i++)
         inv_set_limit(i, 3);
     for (i = 0; i < sizeof(card_limit_table) / sizeof(card_limit_table[0]); i += 2)
         inv_set_limit(card_limit_table[i], card_limit_table[i + 1]);

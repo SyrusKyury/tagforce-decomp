@@ -30,6 +30,7 @@ int read(int fd, void *to, unsigned long n)
     file_at += n;
     return n;
 }
+long lseek(int fd, long to, int from) { (void)fd; return file_at = from == 2 ? file_size : to; }
 int close(int fd) { (void)fd; return 0; }
 
 /* ---- what happens, five numbers each */

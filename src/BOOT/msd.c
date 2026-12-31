@@ -9,6 +9,9 @@
 #include "psp.h"
 #include "libc.h"
 #include "savedata.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 extern unsigned short msd_mode;        /* 0x08E1FD48 operation, see msd_update */
 extern unsigned short msd_dialog;      /* 0x08E1FD4A 1 savedata utility, 2 message dialog */
@@ -98,6 +101,9 @@ int msd_run_autoload(void)
                     msd_result = 3;
                 } else {
                     memcpy(sysstate_get(), p->data_buf, sysstate_size());
+#ifndef __MWERKS__
+                    host_inv_loaded();
+#endif
                     sysstate_checksum();
                     sysvar_set_a94(1);
                     msd_state = 98;
@@ -525,6 +531,9 @@ int msd_run_load(void)
                     break;
                 }
                 memcpy(sysstate_get(), p->data_buf, sysstate_size());
+#ifndef __MWERKS__
+                host_inv_loaded();
+#endif
                 sysstate_checksum();
                 sysvar_set_a94(1);
                 msgbox_close();

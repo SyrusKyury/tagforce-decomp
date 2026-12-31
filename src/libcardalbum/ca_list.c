@@ -5,6 +5,12 @@
    the next/previous group of the sort order, the card detail screen, fast turning while L/R is held,
    the skip-menu animation, and the list of page objects (created, shifted, freed, placed by slot). */
 #include "libcardalbum.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#define CARD_IDS_END host_cards_end() /* also the player's own cards */
+#else
+#define CARD_IDS_END 0x1B2E
+#endif
 
 typedef struct CaSlot {        /* position of each stack slot */
     float x, y, z;
@@ -59,7 +65,11 @@ int ca_is_extra(unsigned short id)
    last normal page */
 void ca_list_build(void)
 {
+#ifndef __MWERKS__
+    static unsigned short sorted[HOST_CARDS_LIST]; /* the player's own cards have places among those of the game */
+#else
     unsigned short sorted[0x9B0];
+#endif
     unsigned short extra[500];
     int n_extra;
     unsigned short c;
@@ -72,7 +82,7 @@ void ca_list_build(void)
     int k;
 
     memset(sorted, 0, sizeof(sorted));
-    for (id = 0xFA7; id < 0x1B2E; id++) {
+    for (id = 0xFA7; id < CARD_IDS_END; id++) {
         k = card_get_sort(id);
         if (k > 0)
             sorted[k - 1] = id;
@@ -80,8 +90,13 @@ void ca_list_build(void)
     n = 0;
     n_extra = 0;
     owned = 0;
+#ifndef __MWERKS__
+    memset(ca.cards, 0, sizeof ca.cards);
+    for (i = 0, src = sorted, dst = extra; i < HOST_CARDS_LIST; i++, src++) {
+#else
     memset(ca.cards, 0, 0x1326);
     for (i = 0, src = sorted, dst = extra; i < 0x9B0; i++, src++) {
+#endif
         c = *src;
         if (c != 0 && card_get_flag31(c)) {
             if (ca_is_extra(c)) {

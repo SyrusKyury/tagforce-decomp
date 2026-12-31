@@ -12,7 +12,7 @@ const FIRST = 4000, ROWS = 2480, module_ = new WebAssembly.Module(fs.readFileSyn
 const holes = new Set([4000, 4001, 4002, 4003, 4004, 4005, 4006]);
 for (let i = 0; holes.size < 7 + 430; i++) { if (i % 7 !== 3) holes.add(IDS[i]); }
 for (let n = 4100; holes.size < 2958 - 2479; n += 31) { if (!IDS.includes(n)) holes.add(n); }
-const FREE = IDS.filter((n) => holes.has(n)), OLD = [];
+const FREE = IDS.filter((n) => holes.has(n) || n > 6957), OLD = [];
 for (let n = 4007; n < 6958; n++) if (!holes.has(n)) OLD.push(n);
 assert.strictEqual(OLD.length, 2479);
 
@@ -30,7 +30,7 @@ const FAMILY = {
 const HEADER = fs.readFileSync(path.join(__dirname, "../../include/host_cards.h"), "utf8"), W_rules = (keys) => new TextEncoder().encode(W.build(W.normalizeRules({ type: "monster" }, keys)));
 
 function start(file, first = "Old 1") {                  // first: the name of the first card of the disc
-  let top = 24 << 20, position = 0, e;
+  let top = 40 << 20, position = 0, e;
   const state = { textures: [], images: [] };
   const mem = () => new DataView(e.memory.buffer), u8 = () => new Uint8Array(e.memory.buffer);
   const alloc = (n) => { const p = top; top = (top + n + 63) & ~63; return p; };
@@ -39,6 +39,7 @@ function start(file, first = "Old 1") {                  // first: the name of t
   const given = {
     ehp_mount: () => 1, ehp_find: (_p, name) => { const n = string(name); assert(n in pack, n); return pack[n]; }, cfg_get_language: () => 1,
     getenv: (name) => { assert.strictEqual(string(name), "TAGFORCE_CARDS"); return file ? pack.path : 0; }, open: () => { position = 0; return 5; },
+    lseek: (_fd, to, from) => { position = from === 2 ? file.length : Number(to); return typeof to === "bigint" ? BigInt(position) : position; },
     close: () => 0, read: (_fd, p, n) => { const part = file.subarray(position, position + Math.min(n, 100000)); u8().set(part, p); position += part.length; return part.length; },
     sysstate_get: () => save.at, sysvar_get_a8c: () => 0,
     dl_tex_mode: (list, format) => { state.format = format; return list; },
@@ -48,7 +49,7 @@ function start(file, first = "Old 1") {                  // first: the name of t
   const env = {};
   for (const i of WebAssembly.Module.imports(module_)) env[i.name] = given[i.name] || (() => { throw new Error("unexpected call of " + i.name); });
   e = new WebAssembly.Instance(module_, { env }).exports;
-  assert(e.__heap_base.value + (5 << 20) < 24 << 20);
+  assert(e.__heap_base.value + (30 << 20) < 40 << 20);
   pack.path = alloc(16); u8().set(Buffer.from("/cards.bin\0"), pack.path);
   // tables of the pack
   const words = (list, size) => { const p = alloc(list.length * size); list.forEach((v, i) => (size === 2 ? mem().setUint16(p + i * 2, v, true) : mem().setUint32(p + i * 4, v, true))); return p; };
@@ -173,8 +174,8 @@ const tests = {
     delete slots.b;
     GC.giveSlots(slots, ["d"]);
     assert.strictEqual(slots.d, 1);
-    const many = {}, left = GC.giveSlots(many, Array.from({ length: 125 }, (_, i) => "x" + String(i).padStart(3, "0")));
-    assert.deepStrictEqual([Object.keys(many).length, left.length], [120, 5]);
+    const many = {}, left = GC.giveSlots(many, Array.from({ length: GC.SLOTS + 5 }, (_, i) => "x" + String(i).padStart(4, "0")));
+    assert.deepStrictEqual([Object.keys(many).length, left.length], [GC.SLOTS, 5]);
   },
   "the illustration is cut as the card on screen puts it together"() {
     const g = start(file), cip = g.alloc(0x200), m = g.mem();
@@ -297,7 +298,7 @@ const tests = {
     assert.strictEqual(listed.e.host_card_copies(OLD[0]), 3);
     const most = start(GC.build([undefined, 3, 99].map((counters_max, i) => card(i, "Segnalini", 1000, { counters_max }))));
     assert.deepStrictEqual([0, 1, 2].map((i) => most.e.host_card_counters_max(FREE[i])).concat(most.e.host_card_counters_max(OLD[0])), [0, 3, 99, 0]);
-    for (const where of [133, 134]) { const bad = file.slice(); bad[16 + where] = 100; assert.strictEqual(start(bad).e.host_card_slot(n), -1, "counters"); }
+    for (const where of [133, 135, 0]) { const bad = file.slice(); bad[16 + where] = 100; assert.strictEqual(start(bad).e.host_card_slot(n), -1, "counters"); }
     { const bad = file.slice(); bad[16 + 108] = 4; assert.strictEqual(start(bad).e.host_card_slot(n), -1, "copies"); }
     // the filters of the deck editor are the game's genre words of the card
     const genres = start(GC.build([card(0, "Generi", 1000, { filters: ["banish", "original"] })]));
@@ -419,14 +420,14 @@ const tests = {
     assert.deepStrictEqual([[3, 5], [3, 4], [2, 9]].map(([race, level]) => fits(2, OLD[0], race, 1, level)), [1, 0, 0]);
     // the same sets share a place: archetypes, {dragon, reptile, fiend} twice, {zombie, reptile}; one list
     const first = 16 + 4 * 168 + 128, v = new DataView(some.buffer), masks = Array.from({ length: 128 }, (_, k) => v.getUint32(first + 4 * k, true)), lists = Array.from({ length: 64 * 8 }, (_, k) => v.getUint16(first + 512 + 2 * k, true));
-    assert.deepStrictEqual([version(some), masks.slice(0, 5).map((m) => m >>> 0), masks.slice(5).some(Boolean), lists.slice(0, 9)], [30, [0, 3, 1 << 19 | 5, 1 << 19 | 1 << 1, 0], false, [1, OLD[3], 0, 0, 0, 0, 0, 0, 0]]);
+    assert.deepStrictEqual([version(some), masks.slice(0, 5).map((m) => m >>> 0), masks.slice(5).some(Boolean), lists.slice(0, 9)], [32, [0, 3, 1 << 19 | 5, 1 << 19 | 1 << 1, 0], false, [1, OLD[3], 0, 0, 0, 0, 0, 0, 0]]);
     // one value, also as a list of one or twice the same, is the file it always was
     const one = make([{ archetype: "sky", attribute: "dark", race: "dragon" }], { race: "zombie", named: "me.0" });
-    assert.strictEqual(version(one), 29);
+    assert.strictEqual(version(one), 31);
     assert.deepStrictEqual(make([{ archetype: ["sky"], attribute: ["dark", "dark"], race: ["dragon"] }], { race: ["zombie"], cards: ["me.0"] }), one);
     // damaged: an unknown version, a set that is empty or has values that do not exist, a list with a wrong card, a set in the unused place
     const spoil = (at, value, size = 32) => { const f = some.slice(); new DataView(f.buffer)["setUint" + size](at, value, true); return start(f).e.host_card_slot(n(0)); };
-    assert.deepStrictEqual([spoil(4, 31), spoil(first + 4, 0), spoil(first + 8, 1 << 22), spoil(first + 12, 1 << 26), spoil(first, 1), spoil(first + 512, 3000, 16), spoil(first + 512, 0, 16), spoil(first + 512, OLD[5], 16)], [-1, -1, -1, -1, -1, -1, -1, 0]);
+    assert.deepStrictEqual([spoil(4, 33), spoil(first + 4, 0), spoil(first + 8, 1 << 22), spoil(first + 12, 1 << 26), spoil(first, 1), spoil(first + 512, 3000, 16), spoil(first + 512, 0, 16), spoil(first + 512, OLD[5], 16)], [-1, -1, -1, -1, -1, -1, -1, 0]);
     // no room
     const races = TFCompile.tables.RACE, names = Object.values(races).filter((x) => /^[a-z-]+$/.test(x)).slice(0, 20), pairs = names.flatMap((a, i) => names.slice(i + 1).map((b) => [a, b])).slice(0, 128);
     const crowd = (list) => GC.build(Array.from({ length: Math.ceil(list.length / 5) }, (_, i) => card(i, "M", 0, own(list.slice(5 * i, 5 * i + 5).map((race) => ({ race }))))));
@@ -447,12 +448,12 @@ const tests = {
       for (const n of FREE.slice(0, 120)) {
         if (g.e.host_card_slot(n) < 0) continue;
         const base = g.e.host_card_atlas(100), p = g.e.host_card_picture(n, 0), q = g.e.host_card_picture(n, 1);
-        for (const [a, size] of [[p, 0x1080], [q, 2048], [base, 0x40080]]) assert(a % 16 === 0 && a + size < 24 << 20);
+        for (const [a, size] of [[p, 0x1080], [q, 2048], [base, 0x40080]]) assert(a % 16 === 0 && a + size < 40 << 20);
         g.wide(g.e.card_get_name(n)); g.wide(g.e.card_get_desc(n));
       }
     }
     const twice = GC.build([list[0], card(1, "B", 100)]);
-    twice[16 + 168] = 0;                                                      // the same slot twice
+    twice[16 + 168 + 134] = 0;                                                      // the same slot twice
     assert.strictEqual(start(twice).e.host_card_slot(FREE[0]), -1);
   },
   "a card uses the effect of the game's card it names, and every other number stays as it is"() {
@@ -491,9 +492,28 @@ const tests = {
     const plain = start(null); plain.e.desc_init();                                // no file: nothing is borrowed
     assert.strictEqual(plain.e.duel_0884E340(FREE[0]), 0);
   },
-  "120 cards fit"() {
-    const g = start(GC.build(Array.from({ length: 120 }, (_, i) => card(i, "Carta " + i, 1000))));
-    for (let i = 0; i < 120; i++) assert.strictEqual(g.wide(g.e.card_get_name(FREE[i])), "Carta " + i);
+  "as many cards as there are places for, past the end of the game's numbers and of the save"() {
+    const most = GC.SLOTS, bytes = GC.build(Array.from({ length: most }, (_, i) => card(i, "Carta " + i, 1000, i === most - 1 ? { obtain: "found", names: ["me.0", "me." + (most - 2)] } : {}))), g = start(bytes), e = g.e;
+    assert.strictEqual(HEADER.match(/HOST_CARDS_MAX (\d+)/)[1], String(most));
+    for (let i = 0; i < most; i++) assert.deepStrictEqual([g.wide(e.card_get_name(FREE[i])), e.host_card_slot(FREE[i])], ["Carta " + i, i]);
+    const last = FREE[most - 1], out = g.alloc(64), page = e.host_card_atlas(100);
+    assert(last > 6957 && last < 8191);
+    assert.deepStrictEqual([e.host_cards_end(), e.host_cards_rows()], [last + 1, 2480 + most]);
+    assert.deepStrictEqual([0, 183, 184, most - 1].map((i) => e.host_card_tile(FREE[i])), [39100, 39283, 39491, (100 + Math.floor((most - 1) / 184)) * 391 + (most - 1) % 184]);
+    assert.deepStrictEqual([e.host_card_atlas(101) - page, e.host_card_atlas(108) - page, e.host_card_atlas(109), e.host_card_atlas(99)], [0x40080, 8 * 0x40080, 0, 0]);
+    const small = (i) => g.mem().getUint16(e.host_card_atlas(100 + Math.floor(i / 184)) + 0x80, true) !== undefined;
+    assert(small(most - 1));
+    assert.deepStrictEqual([e.host_card_names(last, out), g.mem().getInt32(out, true), g.mem().getInt32(out + 4, true)], [2, FREE[0], FREE[most - 2]]);
+    // copies: the first 120 in the save, the others after it in the file
+    const room = 16 + 4 * 4080, file = g.alloc(room), again = start(bytes), copy = again.alloc(room);
+    assert.strictEqual(e.host_inv_write(file, room), 0);                       // nobody needs it: the file stays as the game makes it
+    e.host_inv_changed();
+    e.inv_set_count(last, 7); e.inv_set_count(FREE[119], 5);
+    const size = e.host_inv_write(file, room);
+    assert.deepStrictEqual([e.inv_get_count(last), e.host_inv_changed(), e.host_inv_changed(), size], [7, 1, 0, 16 + 4 * (4080 - 2600)]);
+    const load = (part) => { again.u8().set(part, copy); again.e.host_inv_read(copy, part.length); assert.strictEqual(again.e.inv_get_count(last), 0); again.e.host_inv_loaded(); const n = again.e.inv_get_count(last); again.e.host_inv_reset(); return n; };
+    const tail = g.u8().slice(file, file + size), bad = tail.slice(); bad[size - 3] ^= 1; tail[size - 1] ^= 0;
+    assert.deepStrictEqual([load(tail), load(bad), load(tail.subarray(0, size - 1)), load(new Uint8Array(0))], [7, 0, 0, 0]);
   },
 };
 const SPRITES = {};                                                          // read from the game's source, so that the test follows it

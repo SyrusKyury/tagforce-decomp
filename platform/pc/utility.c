@@ -26,6 +26,10 @@
 
 #include "host_paths.h"
 void host_make_parents(char *path);
+#include "../../include/host_cards.h"
+
+/* After the bytes of the game a file can have the records of the player's cards that have no place in them (src/BOOT/inv.c). */
+static unsigned char more[HOST_INV_BYTES];
 
 enum { NONE, INIT, VISIBLE, QUIT, FINISHED };
 
@@ -83,7 +87,7 @@ static int sd_load(SaveParam *p)
 #else
     int fd;
 #endif
-    long n;
+    long n, rest;
 
     if (!sd_path(p, p->file_name, path, sizeof path))
         return ERR_RW_ACCESS;
@@ -91,12 +95,14 @@ static int sd_load(SaveParam *p)
     n = file_size(path);
     if (n < 0)
         return ERR_LOAD_NO_DATA;
-    if (!p->data_buf || n > p->data_buf_size)
+    if (!p->data_buf || n > p->data_buf_size + (long)sizeof more)
         return ERR_RW_ACCESS;
     file = SDL_IOFromFile(path, "rb");
     if (!file)
         return ERR_RW_ACCESS;
-    if (SDL_ReadIO(file, p->data_buf, n) != (size_t)n)
+    rest = n > p->data_buf_size ? n - p->data_buf_size : 0;
+    n -= rest;
+    if (SDL_ReadIO(file, p->data_buf, n) != (size_t)n || SDL_ReadIO(file, more, rest) != (size_t)rest)
         n = -1;
     SDL_CloseIO(file);
 #else
@@ -106,11 +112,13 @@ static int sd_load(SaveParam *p)
        definition interposes glibc's in this executable; on a glibc FILE it read 0 bytes and every load failed
        with "the data is corrupted" (0x80110326). tools/host_link.py now refuses such calls */
     n = read(fd, p->data_buf, p->data_buf_size);
+    rest = n == p->data_buf_size ? read(fd, more, sizeof more) : 0;
     close(fd);
 #endif
     if (n < 0)
         return ERR_RW_ACCESS;
     p->data_size = (int)n;
+    host_inv_read(more, rest > 0 ? (int)rest : 0);
     fprintf(stderr, "savedata: load %s (%ld bytes)\n", path, n);
     return 0;
 }
@@ -126,6 +134,8 @@ static int sd_save(SaveParam *p)
     int fd, ok;
 #endif
 
+    int extra;
+
     if (!sd_path(p, p->file_name, path, sizeof path))
         return ERR_RW_ACCESS;
 #ifdef SD_SDL
@@ -136,19 +146,28 @@ static int sd_save(SaveParam *p)
     written = snprintf(temporary, sizeof temporary, "%s.pending", path);
     if (written < 0 || written >= (int)sizeof temporary)
         return ERR_SAVE_ACCESS;
-    if (!SDL_SaveFile(temporary, p->data_buf, p->data_size) ||
-        file_size(temporary) != p->data_size || !SDL_RenamePath(temporary, path)) {
+    extra = host_inv_write(more, sizeof more);
+    {
+        SDL_IOStream *file = SDL_IOFromFile(temporary, "wb");
+
+        written = file && SDL_WriteIO(file, p->data_buf, p->data_size) == (size_t)p->data_size && SDL_WriteIO(file, more, extra) == (size_t)extra;
+        if (file && !SDL_CloseIO(file))
+            written = 0;
+    }
+    if (!written ||
+        file_size(temporary) != p->data_size + extra || !SDL_RenamePath(temporary, path)) {
         SDL_RemovePath(temporary);
         return ERR_SAVE_ACCESS;
     }
 #else
     if (!p->data_buf || p->data_size <= 0 || p->data_size > p->data_buf_size)
         return ERR_SAVE_ACCESS;
+    extra = host_inv_write(more, sizeof more);
     host_make_parents(path);
     snprintf(temporary, sizeof temporary, "%s.pending", path);
     if ((fd = open(temporary, O_WRONLY | O_CREAT | O_TRUNC, 0644)) < 0)
         return ERR_SAVE_ACCESS;
-    ok = write(fd, p->data_buf, p->data_size) == p->data_size;
+    ok = write(fd, p->data_buf, p->data_size) == p->data_size && write(fd, more, extra) == extra;
     close(fd);
     if (!ok || rename(temporary, path) != 0) {
         unlink(temporary);

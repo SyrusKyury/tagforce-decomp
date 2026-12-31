@@ -10,7 +10,7 @@
  * Both players are a robot that does something the rules allow, by chance: it shows whether a card works, not whether it is good. */
 "use strict";
 const TFTry = (() => {
-  const SLOTS = 120, DECK = 40, blank = (w, h) => new Uint8ClampedArray(w * h * 4);
+  const SLOTS = GC.SLOTS, DECK = 40, blank = (w, h) => new Uint8ClampedArray(w * h * 4);
   const word = (s) => String(s).replace(/(^|-)[a-z]/g, (x) => x.toUpperCase());
 
   /* Cards to complete a deck: they attack, defend, draw, discard, destroy and answer, so that the moments of the player's cards come. */
@@ -36,7 +36,7 @@ const TFTry = (() => {
       if (why) refused.push([c.name, why]);
       if (!GC.refusal(c, monsters)) mine.push(c);
     }
-    if (mine.length > SLOTS - helpers.length) mine.splice(SLOTS - helpers.length).forEach((c) => refused.push([c.name, "a file of the game has room for 120 cards, with the training cards"]));
+    if (mine.length > SLOTS - helpers.length) mine.splice(SLOTS - helpers.length).forEach((c) => refused.push([c.name, `a file of the game has room for ${SLOTS} cards, with the training cards`]));
     const all = [...mine, ...helpers], picture = { picture: blank(78, 78), strip: blank(96, 12), medium: blank(64, 64), small: blank(22, 30) };
     const lab = TFLab.open(module, GC.build(all.map((card, slot) => ({ slot, card, like: 0, ...picture }))));
     lab.console();                                                               // "n of n cards added"

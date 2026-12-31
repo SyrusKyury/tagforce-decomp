@@ -52,10 +52,21 @@ unsigned short dk_list_caps[6] = { 0x55, 0x23, 0x14, 0x993, 0, 3 };
 #include "host_cards.h" /* the player's own cards add to the owned ones */
 unsigned short dk_list_caps[6] = { 0x55, 0x23, 0x14, HOST_CARDS_LIST, 0, HOST_RENTED_MAX };
 #endif
+#ifndef __MWERKS__
+#include "host_cards.h"
+#define CARD_IDS_END host_cards_end() /* also the player's own cards */
+#else
+#define CARD_IDS_END 0x1B2E
+#endif
 
 void dk_list_alloc(DkList *l, unsigned short tab)
 {
     unsigned short n = dk_list_caps[tab];
+
+#ifndef __MWERKS__
+    if (n == HOST_CARDS_LIST)
+        n = host_cards_rows(); /* only what is needed: the heap is that of the game */
+#endif
 
     if (n > 0) {
         l->ents = heap_alloc(dk_heap, n * 6);
@@ -114,7 +125,7 @@ unsigned short dk_list_build_owned(DkList *l)
         if (inv_get_count(id) > 0)
             dk_deck.owned_kinds++;
         id++;
-    } while (id < 0x1B2E);
+    } while (id < CARD_IDS_END);
     return n;
 }
 

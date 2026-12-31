@@ -10,6 +10,7 @@ static int sys(int n, int a, int b, int c)
 }
 int open(const char *path, int flags, ...) { return sys(5, (int)path, flags, 0); }
 int read(int fd, void *p, unsigned long n) { return sys(3, fd, (int)p, n); }
+long lseek(int fd, long to, int from) { return sys(19, fd, to, from); }
 int close(int fd) { return sys(6, fd, 0, 0); }
 static void say(const char *s) { int n = 0; while (s[n]) n++; sys(4, 1, (int)s, n); }
 static void number(int v) { char b[12]; int i = 11; unsigned u = v < 0 ? -v : v; b[i] = 0; do b[--i] = '0' + u % 10; while (u /= 10); if (v < 0) b[--i] = '-'; say(b + i); }

@@ -27,7 +27,7 @@ process.stdout.write(JSON.stringify(asked));"""
 class GameCardTests(unittest.TestCase):
     def test_no_free_number_is_mentioned_by_the_game(self):
         self.assertEqual(free_card_ids.main(["x"]), 0)
-        self.assertEqual(len(free_card_ids.table()), 828)      # entries may become 0, never go away
+        self.assertEqual(len(free_card_ids.table()), 828 + 1231)      # entries may become 0, never go away
 
     def test_the_position_window_shows_the_card_it_is_asked_for(self):
         """The engine packs the card and a flag in one word. In wasm a function trusts its caller to cut a 16-bit argument."""
@@ -54,6 +54,15 @@ class GameCardTests(unittest.TestCase):
         if done.returncode == 2 and not NEEDED:
             self.skipTest(done.stdout)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_the_records_of_cards_without_a_place_go_at_the_end_of_the_file_of_a_save(self):
+        compiler = shutil.which("gcc") or shutil.which("clang")
+        if compiler is None or sys.platform == "win32":
+            self.skipTest("NOT RUN: no C compiler")
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run([compiler, "-std=gnu11", str(HERE / "save_tail.c"), "-o", f"{tmp}/save_tail"], check=True, capture_output=True)
+            done = subprocess.run([f"{tmp}/save_tail", tmp], capture_output=True, text=True)
+            self.assertEqual((done.returncode, done.stdout), (0, "ok\n"), done.stderr)
 
     def test_the_game_reads_the_cards_the_page_makes(self):
         node = shutil.which("node")

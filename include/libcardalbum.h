@@ -108,8 +108,12 @@ typedef struct CardAlbum {     /* ca 0x0880DD20, 0x13B0 bytes cleared by cardalb
     CaPage *pages;             /* +0x08 */
     unsigned short n_cards;    /* +0x0C entries of the normal part (owned or not) */
     unsigned short n_total;    /* +0x0E plus the extra pages after it */
+#ifndef __MWERKS__
+    unsigned short cards[4080 + 18]; /* HOST_CARDS_LIST: also the player's own cards */
+#else
     unsigned short cards[0x993]; /* +0x10 card ids, 0 = empty slot */
     unsigned short pad1336[18];
+#endif
     unsigned short permille;   /* +0x135A owned cards in per mille */
     float book_x;              /* +0x135C camera shift while the cover opens */
     CaCursor cur;              /* +0x1360 */

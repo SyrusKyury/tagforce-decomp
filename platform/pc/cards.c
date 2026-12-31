@@ -32,7 +32,8 @@ void __libc_free(void *);
 #define GAME_ID_END 6958           /* CARD_IntID ends here */
 #define GIM_BYTES (0x80 + 4096)
 #define MEDIUM_BYTES 2048
-#define ATLAS_BYTES (0x80 + 512 * 256 * 2)
+#define ATLAS_BYTES (0x80 + 512 * 256 * 2)    /* a page of the small pictures */
+#define ATLAS_STEP ((ATLAS_BYTES + 15) & ~15)
 #define HEADER_BYTES 16
 #define RECORD_BYTES 168            /* at 24 four effects, at 56 how it is Summoned, at 128 its password, at 136 four more effects: platform/web/ui/lib/game_cards.js */
 #define EFFECT_AT(i) ((i) < 4 ? 24 + 8 * (i) : 104 + 8 * (i))    /* its program, and after it the card of the game that lends it */
@@ -43,7 +44,7 @@ void __libc_free(void *);
 #define MASKS 128
 #define LISTS 64
 #define SETS_BYTES (4 * MASKS + 2 * LISTS * HOST_LIST_CARDS)    /* after the archetypes, in version 28 */
-#define FILE_MAX_BYTES (4 * 1024 * 1024)
+#define FILE_MAX_BYTES (48 * 1024 * 1024)
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -61,7 +62,9 @@ static struct {
 static u8 *file, *file_block;      /* file: 16-aligned inside file_block */
 static int file_tried;
 static int base;                   /* first added row; 0 = no card added */
-static signed char slot_of_id[ID_END];         /* slot + 1 */
+static u16 slot_of_id[ID_END];                 /* slot + 1 */
+static int ids_end = GAME_ID_END, last_slot = -1;
+#define SLOT(r) rd16((r) + 134)     /* byte 0 of a record is not used */
 static const u8 *record_of_slot[HOST_CARDS_MAX];
 static u16 number_of_slot[HOST_CARDS_MAX];
 
@@ -633,11 +636,11 @@ static int named_ok(int n)             /* a card of the player (slot + 1) or of 
     return n <= HOST_CARDS_MAX || (n >= FIRST_ID && n < GAME_ID_END);
 }
 
-/* The cards the text of a card names: how many at 110, a quarter of where they are at 126. */
+/* The cards the text of a card names: how many at 110, a 16th of where they are at 126. */
 static int names_ok(const u8 *r, u32 size)
 {
     int n = rd16(r + 110), k;
-    u32 at = rd16(r + 126) * 4;
+    u32 at = rd16(r + 126) * 16;
 
     if (n > HOST_NAMES_MAX || (n != 0 && !block_ok(at, 2 * n, size)))
         return 0;
@@ -695,14 +698,15 @@ static int sets_ok(const u8 *at)
 
 static const char *problem(u32 size)
 {
-    u32 n, i, k, sets;
-    u8 used[HOST_CARDS_MAX] = { 0 };
+    u32 n, i, k, sets, last;
+    static u8 used[HOST_CARDS_MAX];
 
     if (size < HEADER_BYTES || memcmp(file, "TFGC", 4) != 0)
         return "not a card file";
-    if (rd32(file + 4) != 29 && rd32(file + 4) != 30)
+    if (rd32(file + 4) != 31 && rd32(file + 4) != 32)
         return "made for another version";
-    sets = rd32(file + 4) == 30;
+    sets = rd32(file + 4) == 32;
+    memset(used, 0, sizeof used);
     n = rd32(file + 8);
     if (n < 1 || n > HOST_CARDS_MAX || size < HEADER_BYTES + n * RECORD_BYTES + 4 * ARCHETYPES + (sets ? SETS_BYTES : 0))
         return "wrong number of cards";
@@ -711,14 +715,19 @@ static const char *problem(u32 size)
     for (i = 0; i < ARCHETYPES; i++)
         if (!archetype_ok(rd32(file + HEADER_BYTES + n * RECORD_BYTES + 4 * i), size))
             return "wrong archetype";
-    if (!block_ok(rd32(file + 12), ATLAS_BYTES, size))
+    for (i = last = 0; i < n; i++)
+        if (SLOT(file + HEADER_BYTES + i * RECORD_BYTES) > last)
+            last = SLOT(file + HEADER_BYTES + i * RECORD_BYTES);
+    if (last >= HOST_CARDS_MAX)
+        return "wrong slot";
+    if (!block_ok(rd32(file + 12), (last / HOST_CARDS_TILES + 1) * ATLAS_STEP, size))
         return "wrong small pictures";
     for (i = 0; i < n; i++) {
         const u8 *r = file + HEADER_BYTES + i * RECORD_BYTES;
 
-        if (r[0] >= HOST_CARDS_MAX || used[r[0]]++)
+        if (SLOT(r) >= HOST_CARDS_MAX || used[SLOT(r)]++)
             return "wrong slot";
-        if (!summoning_ok(r) || !names_ok(r, size) || rd16(r + 4) > 0x1FF || rd16(r + 6) > 0x1FF || rd32(r + 128) > PASSWORD_MAX || r[132] > 1 || r[133] > 99 || rd16(r + 134) != 0)
+        if (!summoning_ok(r) || !names_ok(r, size) || rd16(r + 4) > 0x1FF || rd16(r + 6) > 0x1FF || rd32(r + 128) > PASSWORD_MAX || r[132] > 1 || r[133] > 99 || r[0] != 0)
             return "wrong values";
         if (!text_ok(rd32(r + 8), size) || !text_ok(rd32(r + 12), size))
             return "wrong text";
@@ -738,22 +747,26 @@ static const char *problem(u32 size)
 static void load(void)
 {
     const char *path = getenv("TAGFORCE_CARDS"), *why;
-    int fd, got, size = 0;
+    int fd, got, length, size = 0;
 
     file_tried = 1;
     if (path == 0 || *path == 0 || (fd = open(path, O_RDONLY)) < 0)
         return;
-    file_block = __libc_malloc(FILE_MAX_BYTES + 32);
+    length = (int)lseek(fd, 0, SEEK_END);
+    lseek(fd, 0, SEEK_SET);
+    file_block = length > 0 && length <= FILE_MAX_BYTES ? __libc_malloc(length + 32) : 0;
+    if (length > FILE_MAX_BYTES)
+        fprintf(stderr, "cards: %s: too large, no card added\n", path);
     if (file_block != 0) {
-        memset(file_block, 0, FILE_MAX_BYTES + 32);
+        memset(file_block, 0, length + 32);
         file = file_block + (16 - ((size_t)file_block & 15));
-        while (size <= FILE_MAX_BYTES && (got = read(fd, file + size, FILE_MAX_BYTES + 1 - size)) > 0)
+        while (size < length && (got = read(fd, file + size, length - size)) > 0)
             size += got;
     }
     close(fd);
     if (file == 0)
         return;
-    why = size > FILE_MAX_BYTES ? "too large" : problem(size);
+    why = problem(size);
     if (why != 0) {
         fprintf(stderr, "cards: %s: %s, no card added\n", path, why);
         __libc_free(file_block);
@@ -768,7 +781,7 @@ static int free_numbers(const u16 *int_id, u16 *out)
     int n = 0;
 
     for (i = 0; i < sizeof card_ids / sizeof card_ids[0] && n < HOST_CARDS_MAX; i++)
-        if (card_ids[i] != 0 && int_id[card_ids[i] - FIRST_ID] == 0)
+        if (card_ids[i] != 0 && (card_ids[i] >= GAME_ID_END || int_id[card_ids[i] - FIRST_ID] == 0))
             out[n++] = card_ids[i];
     return n;
 }
@@ -798,7 +811,7 @@ static u32 own_password(const u8 *r, int records)
     for (i = 0; i < end; i++)
         if (tables.password[i] == password) {
             fprintf(stderr, "cards: the password %08u belongs to %s and does not work for the card in slot %d\n", password,
-                    i < records ? "a card of the game" : "another card of yours", r[0]);
+                    i < records ? "a card of the game" : "another card of yours", SLOT(r));
             return 0;
         }
     return password;
@@ -846,14 +859,14 @@ static void sort_names(CardDb *db, int records, int count)
         const u8 *r = file + HEADER_BYTES + i * RECORD_BYTES;
         const u16 *name = (const u16 *)(file + rd32(r + 8));
 
-        if (record_of_slot[r[0]] != r)
+        if (record_of_slot[SLOT(r)] != r)
             continue;
-        place[r[0]] = 0;
+        place[SLOT(r)] = 0;
         for (k = 0; k < n; k++)
-            place[r[0]] += name_before((const u16 *)(db->name + db->index[order[k]].name_off), name);
-        for (k = m++; k > 0 && (place[own[k - 1]] > place[r[0]] || (place[own[k - 1]] == place[r[0]] && name_before(name, (const u16 *)(file + rd32(record_of_slot[own[k - 1]] + 8))))); k--)
+            place[SLOT(r)] += name_before((const u16 *)(db->name + db->index[order[k]].name_off), name);
+        for (k = m++; k > 0 && (place[own[k - 1]] > place[SLOT(r)] || (place[own[k - 1]] == place[SLOT(r)] && name_before(name, (const u16 *)(file + rd32(record_of_slot[own[k - 1]] + 8))))); k--)
             own[k] = own[k - 1];
-        own[k] = r[0];
+        own[k] = SLOT(r);
     }
     for (i = k = 0; i < n || k < m;) {
         if (k < m && place[own[k]] <= i) {
@@ -871,7 +884,7 @@ static u8 holds[HOST_CARDS_MAX];           /* host_card_holds: 0 not looked yet,
 
 void host_cards_install(CardDb *db)
 {
-    u16 numbers[HOST_CARDS_MAX];
+    static u16 numbers[HOST_CARDS_MAX];
     int i, k, n, count, records, added = 0;
 
     tables_ready = 1;
@@ -879,6 +892,8 @@ void host_cards_install(CardDb *db)
     memset(slot_of_id, 0, sizeof slot_of_id);
     memset(record_of_slot, 0, sizeof record_of_slot);
     memset(number_of_slot, 0, sizeof number_of_slot);
+    ids_end = GAME_ID_END;
+    last_slot = -1;
     memset(holds, 0, sizeof holds);
     memset(places, 0, sizeof places);
     host_script_forget();
@@ -901,11 +916,11 @@ void host_cards_install(CardDb *db)
     count = (int)rd32(file + 8);
     for (i = 0; i < count; i++) {
         const u8 *r = file + HEADER_BYTES + i * RECORD_BYTES;
-        CardProp *p = &tables.prop[records + r[0]];
+        CardProp *p = &tables.prop[records + SLOT(r)];
 
-        if (r[0] >= n)             /* this disc has fewer free numbers than expected */
+        if (SLOT(r) >= n)             /* this disc has fewer free numbers than expected */
             continue;
-        p->unk0 = numbers[r[0]];
+        p->unk0 = numbers[SLOT(r)];
         p->atk = rd16(r + 4);
         p->def = rd16(r + 6);
         p->in_game = 1;
@@ -920,22 +935,26 @@ void host_cards_install(CardDb *db)
         p->kind = r[3];
         p->level = r[1];
         p->type = r[2];
-        tables.password[records + r[0]] = own_password(r, records);
-        number_of_slot[r[0]] = numbers[r[0]];
-        tables.int_id[numbers[r[0]] - FIRST_ID] = (u16)(records + r[0]);
+        tables.password[records + SLOT(r)] = own_password(r, records);
+        number_of_slot[SLOT(r)] = numbers[SLOT(r)];
+        if (numbers[SLOT(r)] >= ids_end)
+            ids_end = numbers[SLOT(r)] + 1;
+        if (SLOT(r) > last_slot)
+            last_slot = SLOT(r);
+        tables.int_id[numbers[SLOT(r)] - FIRST_ID] = (u16)(records + SLOT(r));
         for (k = 0; k < 3; k++)                 /* what the deck editor filters by */
-            tables.genre[records + r[0]][k] = rd16(r + 120 + 2 * k);
-        slot_of_id[numbers[r[0]]] = (signed char)(r[0] + 1);
-        record_of_slot[r[0]] = r;
+            tables.genre[records + SLOT(r)][k] = rd16(r + 120 + 2 * k);
+        slot_of_id[numbers[SLOT(r)]] = (u16)(SLOT(r) + 1);
+        record_of_slot[SLOT(r)] = r;
         for (k = 0; k < HOST_EFFECTS; k++) {
             u32 off = rd32(r + EFFECT_AT(k));
             int free_place = HOST_EFFECTS;
 
             if (off == 0 || file[off] != HOST_WHEN_SCRIPT)
                 continue;
-            while (--free_place >= 0 && (rd32(r + EFFECT_AT(free_place)) != 0 || rd32(r + EFFECT_AT(free_place) + 4) != 0 || host_script_program(r[0], free_place) != 0))
+            while (--free_place >= 0 && (rd32(r + EFFECT_AT(free_place)) != 0 || rd32(r + EFFECT_AT(free_place) + 4) != 0 || host_script_program(SLOT(r), free_place) != 0))
                 ;
-            host_script_load(r[0], k, file + off, free_place);
+            host_script_load(SLOT(r), k, file + off, free_place);
         }
         added++;
     }
@@ -953,6 +972,16 @@ void host_cards_install(CardDb *db)
 int host_card_slot(int id)
 {
     return id > 0 && id < ID_END ? slot_of_id[id] - 1 : -1;
+}
+
+int host_cards_end(void)
+{
+    return ids_end;
+}
+
+int host_cards_rows(void)
+{
+    return base + last_slot + 1 > 2600 ? base + last_slot + 1 : 2600;
 }
 
 int host_card_number(int slot)
@@ -978,12 +1007,13 @@ int host_card_tile(int id)
 {
     int slot = host_card_slot(id);
 
-    return slot >= 0 ? HOST_CARDS_TILE_PAGE * 391 + slot : -1;
+    return slot >= 0 ? (HOST_CARDS_TILE_PAGE + slot / HOST_CARDS_TILES) * 391 + slot % HOST_CARDS_TILES : -1;
 }
 
 void *host_card_atlas(int page)
 {
-    return base != 0 && page == HOST_CARDS_TILE_PAGE ? file + rd32(file + 12) : 0;
+    page -= HOST_CARDS_TILE_PAGE;
+    return base != 0 && page >= 0 && page <= last_slot / HOST_CARDS_TILES ? file + rd32(file + 12) + page * ATLAS_STEP : 0;
 }
 
 /* a text of a program, for a question to the player */
@@ -1305,7 +1335,7 @@ int host_card_names(int id, int *out)
     int slot = host_card_slot(id), k, n = 0;
 
     for (k = 0; slot >= 0 && k < rd16(record_of_slot[slot] + 110); k++) {
-        int other = rd16(file + rd16(record_of_slot[slot] + 126) * 4 + 2 * k);
+        int other = rd16(file + rd16(record_of_slot[slot] + 126) * 16 + 2 * k);
 
         if (other != 0 && other <= HOST_CARDS_MAX)
             other = host_card_number(other - 1);
@@ -1564,7 +1594,7 @@ void *host_rituals(void *game)
         return all;
     for (; from[n] != 0 && n < 256; n++)
         all[n] = from[n];
-    for (i = GAME_ID_END - 1; i >= FIRST_ID; i--)
+    for (i = ids_end - 1; i >= FIRST_ID; i--)
         if (host_card_kind(i) == HOST_CARD_RITUAL)
             all[n++] = (u32)i | 0x1FFFu << 13 | (u32)record_of(i)[1] << 26;        /* no Spell of the game names it */
     all[n] = 0;

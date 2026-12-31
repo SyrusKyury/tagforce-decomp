@@ -2,8 +2,8 @@
 // keeps the installed patches in the browser (OPFS, folder tagforce-cards). pre.js hands the file to the game when it starts.
 //
 // The file (little endian; every offset is from its start, pictures at multiples of 16):
-//   "TFGC", version 29, number of cards, offset of the small pictures
-//   per card, 168 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
+//   "TFGC", version 31, number of cards, offset of the small pictures
+//   per card, 168 bytes: 0 (the slot is at 134), level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
 //   offsets of the name and the text (UTF-16, ended by 0), of the illustration (GIM) and of the medium picture, and the first four effects (two words
 //   each: the offset of its program, see "effects" below, or 0 and the number of the card of the game whose effect it uses)
 //   at 56: kind of card (0 main deck, 1 Fusion, 2 Ritual, 3 Spell, 4 Trap), icon of a Spell or Trap (the game's), limits (1 no Normal Summon,
@@ -13,20 +13,20 @@
 //   race, lowest and highest level, number of an archetype, then one card (u16): slot + 1, or the number of a card of the game (each 0 = any)
 //   at 104: the archetypes of the card (u32, bit number - 1). Only those that a material or an effect asks for have a number, 1 to 32
 //   at 108: how many copies fewer than 3 a deck can have, kind of monster (1 Toon, 2 Spirit, 3 Union), u16 how many cards its text names, at 126
-  //   a quarter of where they are (u16 each, slot + 1 or a number of the game)
+  //   a 16th of where they are (u16 each, slot + 1 or a number of the game)
 //   at 120: the filters of the deck editor, 3 u16 as in CARD_Genre.bin (TFWriter.GENRES), and 0
 //   at 112: the families of the game it belongs to (u32, bits in the order of TFWriter.FAMILIES), also those nothing asks for
 //   at 116: its rules (u32, bits in the order of TFWriter.RULES)
 //   at 128: its password (u32, 0 = none), then 1 when the player has to find it, 0 when three copies are there from the start, then how many counters of a kind it can have (0 = no limit), then 0, 0
 //   at 136: four more effects
 //   after the cards, 32 offsets: for each number of an archetype its name (ASCII, ended by 0) when it is one of the game's own cards, or 0
-//   in version 30, only when a filter or a material names several values, the sets: 128 masks (u32, bit = type or archetype number - 1; the first
+//   in version 32, only when a filter or a material names several values, the sets: 128 masks (u32, bit = type or archetype number - 1; the first
 //     is unused) and 64 lists of 8 cards (u16). In the bytes of a filter or a material: attribute 0x80 + a bit for each, type and archetype
 //     0x80 + the number of a mask, one card 0x8000 + the number of a list
 //   the pictures have the formats of the game's own files (docs/formats.md):
 //   - illustration: GIM, 128x64 DXT1. It holds the 78x78 picture and the 96x12 name strip in the pieces of src/BOOT/cardlist.c
 //   - medium picture: the whole card, 64x64 DXT1 without a header
-//   - small pictures: one GIM, 512x256 RGB565, tiles of 22x30 in rows of 23, tile number = slot
+//   - small pictures: one GIM, 512x256 RGB565, tiles of 22x30 in rows of 23, 184 in one; one GIM after the other, as many as the last slot needs
 //
 // The slot of a card is remembered by its id for ever, also after its patch is removed: a save knows the card by it.
 'use strict';
@@ -35,7 +35,7 @@ if (typeof module !== 'undefined' && module.exports) {
   if (!globalThis.TFCompile) require('../../../../duel/content/compile-js/compile_catalog.js');
 }
 const GC = (() => {
-  const VERSION = 29, VERSION_SETS = 30, MASKS = 128, LISTS = 64, LIST_CARDS = 8, SETS = 4 * MASKS + 2 * LISTS * LIST_CARDS, RECORD = 168, ARCHETYPES = 32, EFFECTS = 8, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
+  const VERSION = 31, VERSION_SETS = 32, MASKS = 128, LISTS = 64, LIST_CARDS = 8, SETS = 4 * MASKS + 2 * LISTS * LIST_CARDS, RECORD = 168, ARCHETYPES = 32, EFFECTS = 8, SLOTS = 1600, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
 
   // ---- the names in the questions of an effect: of the installed cards, and of those of the game (game_card_names.js)
   const GAME_NAMES = new Map(typeof TF_GAME_CARDS === 'undefined' ? [] : TF_GAME_CARDS), MOVED = typeof TF_GAME_MOVED === 'undefined' ? {} : TF_GAME_MOVED;
@@ -466,10 +466,11 @@ const GC = (() => {
       return b;
     };
     const texts = new Uint8Array(2 * NAMES * cards.length);
-    const textsAt = add(texts, 16);        // first of all, so that a u16 can hold a quarter of the place: the cards each one names, filled in below
-    const atlas = new Uint8ClampedArray(512 * 256 * 4);
+    const textsAt = add(texts, 16);        // first of all, so that a u16 can hold a 16th of the place: the cards each one names, filled in below
+    const PAGE = 8 * TILES, atlases = Array.from({ length: Math.floor(Math.max(...cards.map((c) => c.slot)) / PAGE) + 1 }, () => new Uint8ClampedArray(512 * 256 * 4));
     for (const c of cards) for (let y = 0; y < TILE_H; y++) {
-      atlas.set(c.small.subarray(y * TILE_W * 4, (y + 1) * TILE_W * 4), (((c.slot / TILES | 0) * TILE_H + y) * 512 + c.slot % TILES * TILE_W) * 4);
+      const at = c.slot % PAGE;
+      atlases[Math.floor(c.slot / PAGE)].set(c.small.subarray(y * TILE_W * 4, (y + 1) * TILE_W * 4), (((at / TILES | 0) * TILE_H + y) * 512 + at % TILES * TILE_W) * 4);
     }
     const slots = new Map(cards.map((c) => [c.card.id, c.slot])), ids = new Set(slots.keys());
     const archetypes = archetypesOf(cards, ids);
@@ -477,7 +478,7 @@ const GC = (() => {
     const nameOf = new Map(cards.map((c) => [c.card.id, c.card.name])), named = (t) => t.replace(/"([^"]+)"/g, (all, id) => (nameOf.has(id) ? `"${nameOf.get(id)}"` : all));
     // in Lua the questions have the names between \" \", and nothing else has
     const withNames = (p) => ({ ...p, script: new TextEncoder().encode(new TextDecoder().decode(p.script).replace(/\\"([^"\\\n]+)\\"/g, (all, id) => (nameOf.has(id) ? `\\"${nameOf.get(id).replace(/["\\\n]/g, ' ')}\\"` : all))) });
-    const atlasAt = add(gim(0, 16, 512, 256, rgb565(atlas, 512, 256)), 16);
+    const [atlasAt] = atlases.map((atlas) => add(gim(0, 16, 512, 256, rgb565(atlas, 512, 256)), 16));
     for (const c of cards) {
       const found = effects(c.card, c.like);
       records.push([c, add(text(c.card.name, NAME_MAX), 2), add(text(c.card.description, TEXT_MAX), 2),
@@ -494,7 +495,7 @@ const GC = (() => {
     records.forEach(([c, name, description, picture, medium, programs, found], i) => {
       const o = 16 + RECORD * i;
       const monster = c.card.head[0] === 1;              // a Spell or Trap has the codes the game gives them
-      out.set(monster ? [c.slot, c.card.head[4], c.card.head[2], c.card.head[3]] : [c.slot, 0, c.card.head[0] + 20, c.card.head[0] + 6], o);
+      out.set(monster ? [0, c.card.head[4], c.card.head[2], c.card.head[3]] : [0, 0, c.card.head[0] + 20, c.card.head[0] + 6], o);
       if (monster) { v.setUint16(o + 4, stat(c.card.atk), true); v.setUint16(o + 6, stat(c.card.def), true); }
       putSummoning(out, o, c.card, slots, archetypes, sets);
       const belongs = (list) => list.reduce((bits, a, bit) => (bits | (((c.card.archetypes || []).includes(a) || (a === 'toon' && c.card.ability === 'toon')) ? 1 << bit : 0)) >>> 0, 0);
@@ -502,12 +503,13 @@ const GC = (() => {
       out[o + 108] = c.card.token ? 0 : 3 - (c.card.copies ?? 3);
       out[o + 109] = c.card.head[0] === 1 && !c.card.token && !(c.card.head[5] & 6) ? ({ toon: 1, spirit: 2, union: 3, gemini: 4 }[c.card.ability] || 0) : 0;
       const others = (c.card.names || []).slice(0, NAMES);
-      v.setUint16(o + 110, others.length, true); v.setUint16(o + 126, others.length ? (textsAt >> 2) + NAMES / 2 * i : 0, true);
+      v.setUint16(o + 110, others.length, true); v.setUint16(o + 126, others.length ? (textsAt >> 4) + NAMES / 8 * i : 0, true);
       others.forEach((m, k) => new DataView(texts.buffer).setUint16(2 * (NAMES * i + k), slots.has(m) ? slots.get(m) + 1 : Number(m) || 0, true));
       v.setUint32(o + 112, belongs(TFWriter.FAMILIES), true);
       v.setUint32(o + 116, found.rules, true);
       if (!c.card.token) { v.setUint32(o + 128, Number(c.card.password || 0), true); v.setUint32(o + 132, c.card.obtain === 'found' ? 1 : 0, true); }
       out[o + 133] = c.card.counters_max || 0;
+      v.setUint16(o + 134, c.slot, true);
       out[o + 63] = (TFWriter.RARITIES[c.card.rarity] || TFWriter.RARITIES.common).raw;
       [name, description, picture, medium].forEach((n, k) => v.setUint32(o + 8 + 4 * k, n, true));
       const effectAt = (k) => o + (k < 4 ? 24 : 104) + 8 * k;

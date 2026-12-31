@@ -5,6 +5,9 @@
    (duel/bg/fmagicNNNN.ehp) and the character cut-ins with their faces and voices; the binary
    search shared by the resource tables. */
 #include "dd_d1.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 void dd_cards_term(void);
 void dd_cutin_free(void);
@@ -21,8 +24,13 @@ void dd_cards_reset(void)
     dd_cards_init();
     c->e[dd_cards.n].id = 0;
     dd_cards.n++;
+#ifndef __MWERKS__
+    for (id = 4000; id < 8192; id++) {
+        if (card_is_attribute9(id) && c->n < 0x1CC - 440 + HOST_CARDS_TOKENS) { /* the rest is for the decks */
+#else
     for (id = 4000; id < 7000; id++) {
         if (card_is_attribute9(id)) {
+#endif
             c->e[c->n].id = id;
             c->n++;
         }
@@ -391,8 +399,13 @@ int dd_bg_loaded(int slot, int size)
 void dd_cards_init(void)
 {
     memset(&dd_cards, 0, sizeof(DdCards));
+#ifndef __MWERKS__
+    dd_cards.cip_h = cip_open_h(dd_cards.buf_h, sizeof dd_cards.buf_h, 0);
+    dd_cards.cip_m = cip_open_m(dd_cards.buf_m, sizeof dd_cards.buf_m, 0);
+#else
     dd_cards.cip_h = cip_open_h(dd_cards.buf_h, 0x1D2000, 0);
     dd_cards.cip_m = cip_open_m(dd_cards.buf_m, 0xEC000, 0);
+#endif
 }
 
 /* closes the CIP readers (waiting for them) and clears the cache */

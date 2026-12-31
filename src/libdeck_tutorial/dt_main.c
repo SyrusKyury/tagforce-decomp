@@ -43,6 +43,12 @@ extern ScPack dt_files[9];
 #include "dt_mouse.h"
 static unsigned int mouse_pictures(void **list);
 #endif
+#ifndef __MWERKS__
+#include "host_cards.h"
+#define CARD_IDS_END host_cards_end() /* also the player's own cards */
+#else
+#define CARD_IDS_END 0x1B2E
+#endif
 
 int module_entry(void)
 {
@@ -54,9 +60,13 @@ void dt_init(unsigned short lesson, DtCfg *cfg)
 {
     int id;
 
+#ifndef __MWERKS__
+    memset(&dt, 0, sizeof dt);
+#else
     memset(&dt, 0, 0x107C);
+#endif
     dt.lesson = lesson;
-    for (id = 0xFA7; id < 0x1B2E; id++) {
+    for (id = 0xFA7; id < CARD_IDS_END; id++) {
         dt.saved_flags[id - 0xFA7] = inv_get_flag7(id);
         inv_set_flag7(id, 0);
     }
@@ -180,7 +190,7 @@ int dt_unload(void)
             heap_free_block(dts.heap);
             heap_set_level(dt.parent_heap, dt.fpl_mem);
         }
-        for (id = 0xFA7; id < 0x1B2E; id++)
+        for (id = 0xFA7; id < CARD_IDS_END; id++)
             inv_set_flag7(id, dt.saved_flags[id - 0xFA7]);
         cfg_set_byte0_hi2(dt.saved_cfg);
         dts.unload_step = 0;
