@@ -3,6 +3,10 @@
  *   ready                      resolves when the graphics are there
  *   draw(canvas, c, picture)   c: a decoded card (or one in that shape), picture: an image or null. Units: the 108 x 154 of a card on the
  *                              game's screen, with everything where the game puts it (src/BOOT/cardlist.c, card_draw_card)
+ *   light(rarity, letters, printed)   the light of a rarity over a card, one element for every place that shows one, null for a common card: put it after the
+ *                              picture, in a box with a position. The letters of the name shine (rare, ultra), and the illustration (super, ultra).
+ *                              letters: a mask, name(c) for a card drawn here or printedName(canvas) for the picture of a printed one, null: none
+ *   rarity(name)               the rarity as a card has it, also from the names a pack has for them
  *   icon(set, key)             a small element for an option; set: "race", "attribute", "type", "subtype", "category", "frame", "level", "word", "filter"; null: it has none
  *
  * The graphics are card_sheet.png (TF_SHEET, base64, written by build_demo.py): six card frames and the icons of Yu-Gi-Oh! GX Tag Force,
@@ -182,8 +186,42 @@ const TFFace = (() => {
     return canvas.toDataURL();
   }
 
+  /* The same from the picture of a printed card: what is much darker, or much lighter, than its strip. null when it cannot be told. */
+  function printedName(from) {
+    const w = from.width, h = from.height, x0 = Math.round(w * 0.065), x1 = Math.round(w * 0.81), y0 = Math.round(h * 0.045), y1 = Math.round(h * 0.108);
+    const canvas = document.createElement("canvas"), g = canvas.getContext("2d");
+    canvas.width = w; canvas.height = h;
+    try {
+      const strip = from.getContext("2d").getImageData(x0, y0, x1 - x0, y1 - y0), d = strip.data, light = [];
+      for (let i = 0; i < d.length; i += 4) { light.push((d[i] * 3 + d[i + 1] * 6 + d[i + 2]) / 10); }
+      const usual = [...light].sort((a, b) => a - b)[light.length >> 1];
+      let n = 0;
+      light.forEach((v, i) => { const far = Math.abs(v - usual), a = Math.max(0, Math.min(255, (far - 45) * 6)); n += a > 128; d[4 * i + 3] = a; });
+      if (n < light.length * 0.02 || n > light.length * 0.45) { return null; }
+      g.putImageData(strip, x0, y0);
+      return canvas.toDataURL();
+    } catch (e) { return null; }                          // a picture that the browser does not let be read
+  }
+
+  const RARE = { "super-rare": "super", "ultra-rare": "ultra", rare: "rare", super: "super", ultra: "ultra" }, rarity = (name) => RARE[name] || "common";
+  /* The rarity of a card of the game, with the name a pack has for it, as its shop marks it (game_lists.txt); undefined for a common one. */
+  let marked = null;
+  function gameRarity(number) {
+    marked = marked || new Map((typeof TF_GAME_LISTS === "undefined" ? "" : TF_GAME_LISTS).split(/\r?\n/).map((l) => /^rarity (\S+) (.+)$/.exec(l)).filter(Boolean).flatMap((m) => m[2].split(" ").map((n) => [Number(n), m[1]])));
+    return marked.get(number);
+  }
+  function light(which, letters, printed) {
+    const r = rarity(which), add = (name) => { const e = document.createElement("i"); e.className = name; return e; };
+    if (r === "common") { return null; }
+    const box = add("light r-" + r + (printed ? " printed" : ""));
+    box.setAttribute("aria-hidden", "true");
+    if (r !== "super" && letters) { const e = add("light-name"); e.style.mask = `url(${letters}) 0 0 / 100% 100% no-repeat`; box.append(e); }
+    if (r !== "rare") { box.append(add("light-foil")); }
+    return box;
+  }
+
   /* A color of its own for a name, always the same one: 0 to 359, from the end of its hash. */
   const hue = (s) => { let n = 0; for (const c of s) { n = (n * 31 + c.charCodeAt(0)) >>> 0; } return n % 360; };
 
-  return { typeOf, ready, draw, name, icon, frameOf, hue };
+  return { typeOf, ready, draw, name, printedName, light, rarity, gameRarity, icon, frameOf, hue };
 })();

@@ -509,7 +509,8 @@
     const stat = (n) => n < 0 ? "?" : n;
     // what the drawn card says, for who does not see it
     const words = [kindLine(c), ...(c.head[0] === 1 ? [`ATK ${stat(c.atk)}  DEF ${stat(c.def)}`] : []), ...(c.description ? [c.description] : [])].join("\n");
-    return make("article", { className: "tile" }, face,
+    const light = state.state === "problem" ? null : TFFace.light(c.rarity, TFFace.name(c));
+    return make("article", { className: "tile" }, make("span", { className: "lit" }, face, ...(light ? [light] : [])),
       make("div", { className: "name" }, make("h3", { textContent: c.name, title: c.name }),
         ...(state.state === "problem" || c.token ? [] : [make("button", { type: "button", className: "ghost try", textContent: "Try", ariaLabel: "Try " + c.name + " in a duel", onclick: () => tryCard(c.id) })]),
         ...(patch ? [make("button", { type: "button", className: "ghost", textContent: "Edit", ariaLabel: "Edit " + c.name, onclick: () => edit(patch, c.id) })] : [])),

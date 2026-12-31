@@ -51,12 +51,13 @@ input[data-set] { border-color: var(--cyan); }
 .c-open:focus-visible { outline: 3px solid var(--cyan); outline-offset: 4px; }
 .c-face { position: relative; display: block; border-radius: 6px; overflow: hidden; box-shadow: 0 6px 16px #000a; transition: box-shadow .16s; } .c-face .face { border-radius: 0; }
 .c-open:hover .c-face { box-shadow: 0 0 0 2px var(--cyan), 0 0 22px #18e3f366, 0 20px 30px #000c; }
-.c-name, .c-foil { position: absolute; pointer-events: none; }
-.c-name { inset: 0; background: linear-gradient(100deg, #7f8aa3 0 30%, #fff 48%, #cfd8ea 54%, #7f8aa3 72%) 0 0 / 300% 100%; }
-.r-ultra .c-name { background-image: linear-gradient(100deg, #c98f14 0 28%, #fffbe0 48%, #ffe27a 55%, #c98f14 74%); }
-.c-foil { left: 13.9%; top: 22.1%; width: 72.2%; height: 50.6%; mix-blend-mode: color-dodge; opacity: .38; background: linear-gradient(115deg, #ff3cac77, #ffe45e77, #3cffd077, #3c8bff77, #c03cff77, #ff3cac77) var(--shine, 0) 0 / 300% 100%; }
-.r-ultra .c-foil { opacity: .6; }
-@media (prefers-reduced-motion: no-preference) { .c-name { animation: c-shine 4.5s linear infinite; } .c-foil { animation: c-shine 7s linear infinite; } @keyframes c-shine { to { background-position: -300% 0; } } }
+/* the light of a rarity (TFFace.light), the same over every card of the page. The colors are a band that begins as it ends and slides by its own length, so that no edge is seen. */
+.c-face, .d-front-face, .lit { position: relative; } .lit { display: block; } .light { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; container-type: size; }
+.light-name, .light-foil { position: absolute; overflow: hidden; } .light-name { inset: 0; } .light-foil { left: 13.9%; top: 22.1%; width: 72.2%; height: 50.6%; mix-blend-mode: color-dodge; opacity: .38; } .r-ultra > .light-foil { opacity: .6; } .printed > .light-foil { left: 12%; top: 18%; width: 76%; height: 52%; }
+.light-name::before, .light-foil::before { content: ""; position: absolute; top: 0; bottom: 0; left: -360cqw; width: 520cqw; transform: skewX(-20deg); background: linear-gradient(90deg, #7f8aa3 0 30%, #fff 48%, #cfd8ea 54%, #7f8aa3 72%) 0 0 / 300cqw 100%; }
+.r-ultra > .light-name::before { background-image: linear-gradient(90deg, #c98f14 0 28%, #fffbe0 48%, #ffe27a 55%, #c98f14 74%); }
+.light-foil::before { background-image: linear-gradient(90deg, #ff3cac77, #ffe45e77, #3cffd077, #3c8bff77, #c03cff77, #ff3cac77); }
+@media (prefers-reduced-motion: no-preference) { .light-name::before { animation: light 4.5s linear infinite; } .light-foil::before { animation: light 7s linear infinite; } @keyframes light { to { transform: translateX(300cqw) skewX(-20deg); } } @keyframes c-shine { to { background-position: -300% 0; } } }
 .not-ready .c-face, .not-ready .solid, .not-ready .portrait { filter: grayscale(1) brightness(.6); }
 .c-why { position: absolute; left: 0; right: 0; bottom: 0; padding: 9px 10px; background: #17060cf2; border-top: 1px solid var(--destructive); color: var(--destructive); font-size: 13px; line-height: 18px; overflow-wrap: anywhere; opacity: 0; transition: opacity .15s; }
 .c-open:hover .c-why, .c-open:focus-visible .c-why { opacity: 1; } @media (hover: none) { .c-why { opacity: 1; } }
@@ -92,7 +93,7 @@ nav.tree .t-name { flex: 1; } nav.tree small { color: var(--muted-foreground); f
 .p-row { position: relative; border-radius: 0; border-left-width: 0; padding-left: 18px; background: linear-gradient(90deg, color-mix(in oklab, var(--tone) 16%, var(--card)), var(--card) 34%); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%); }
 .p-row::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--foil, var(--tone)); background-size: 100% 300%; } .p-row.over { background: color-mix(in oklab, var(--tone) 26%, var(--card)); }
 .p-common { --tone: #8b95a8; } .p-rare { --tone: #a9b6cf; --shine: linear-gradient(100deg, #8d9ab3 0 32%, #fff 48%, #dbe4f5 54%, #8d9ab3 70%); --foil: linear-gradient(180deg, #8d9ab3, #fff, #8d9ab3); }
-.p-super-rare { --tone: #a35bd6; --shine: linear-gradient(100deg, #ff8fd0, #ffe98a, #8affdc, #8ab8ff, #dd9aff, #ff8fd0); --foil: linear-gradient(180deg, #ff3cac, #ffe45e, #3cffd0, #3c8bff, #c03cff, #ff3cac); }
+.p-super-rare { --tone: #a35bd6; --shine: linear-gradient(90deg, #ff8fd0, #ffe98a, #8affdc, #8ab8ff, #dd9aff, #ff8fd0); --foil: linear-gradient(180deg, #ff3cac, #ffe45e, #3cffd0, #3c8bff, #c03cff, #ff3cac); }
 .p-ultra-rare { --tone: #d9a521; --shine: linear-gradient(100deg, #d9a021 0 28%, #fffbe0 46%, #ffe27a 54%, #d9a021 74%); --foil: linear-gradient(180deg, #c98f14, #fffbe0, #ffd34d, #ff7ad0, #6fd0ff, #c98f14); }
 .p-title { font-size: 16px; font-weight: 700; letter-spacing: .02em; border-radius: 0; }
 :is(.p-title, .p-rarities button, .p-into button):is(.p-rare, .p-super-rare, .p-ultra-rare, .p-rare *, .p-super-rare *, .p-ultra-rare *):not([aria-pressed=true]) { color: transparent; background: var(--shine) 0 0 / 300% 100%; background-clip: text; -webkit-background-clip: text; }

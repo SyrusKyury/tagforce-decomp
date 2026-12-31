@@ -53,17 +53,25 @@ const TFCardTable = (() => {
   /* The whole card, or null. One of the game is a picture of the card as it was printed; one of the author, or one without a picture, is drawn. */
   async function face(c) {
     const printed = c.own === null ? await TFArt.image(c.number) : null;
-    if (printed) { return shrunk(printed, 432); }
+    if (printed) { const canvas = shrunk(printed, 432); canvas.tfPrinted = canvas; return canvas; }         // tfPrinted: where its letters can be read
     if (!c.info) { return null; }
     const canvas = make("canvas");
     TFFace.draw(canvas, c.info, c.own === null ? await TFDisc.image(c.number) : await bitmap(c));
     return canvas;
   }
+  /* The light of its rarity: in a pack the one it has there, else its own; for a card of the game as its shop marks it (game_lists.txt). */
+  const rarityOf = (c) => TFFace.rarity(c.rarity || (c.own === null && TFFace.gameRarity(c.number)));
+  function light(c, whole) {
+    const rarity = rarityOf(c);
+    if (rarity === "common") { return null; }
+    if (whole.tfLetters === undefined) { whole.tfLetters = whole.tfPrinted ? TFFace.printedName(whole.tfPrinted) : c.info ? TFFace.name(c.info) : null; }
+    return TFFace.light(rarity, whole.tfLetters, whole.tfPrinted);
+  }
   /* large: for the table; the search has small ones. */
   function small(c, large) {
     const key = c.key + (large ? " large" : "");
     if (!faces.has(key)) {
-      faces.set(key, face(c).catch(() => null).then((whole) => { if (!whole) { faces.delete(key); return null; } return shrunk(whole, large ? 216 : 108); }));      // tried again when it is seen again
+      faces.set(key, face(c).catch(() => null).then((whole) => { if (!whole) { faces.delete(key); return null; } return Object.assign(shrunk(whole, large ? 216 : 108), { tfPrinted: whole.tfPrinted }); }));      // tried again when it is seen again
     }
     return faces.get(key);
   }
@@ -71,7 +79,7 @@ const TFCardTable = (() => {
     if (!e.isIntersecting) { return; }
     seen.unobserve(e.target);
     const from = await small(e.target.tfCard, e.target.tfLarge);
-    if (from) { e.target.width = from.width; e.target.height = from.height; e.target.getContext("2d").drawImage(from, 0, 0); e.target.parentElement.classList.add("drawn"); }
+    if (from) { e.target.width = from.width; e.target.height = from.height; e.target.getContext("2d").drawImage(from, 0, 0); e.target.parentElement.classList.add("drawn"); const l = e.target.nextSibling ? null : light(e.target.tfCard, from); if (l) { e.target.after(l); } }
   }), { rootMargin: "300px" });
 
   const search = (p, above) => `
@@ -176,7 +184,8 @@ const TFCardTable = (() => {
       if (open) { at("front").classList.add("open"); }
       const canvas = await face(c).catch(() => null);
       if (chosen !== c) { return; }
-      at("front-face").replaceChildren(canvas || make("span", { className: "d-pic " + (known(c) || "plain") }, make("span", { textContent: c.name })));
+      const lit = canvas && light(c, canvas);
+      at("front-face").replaceChildren(...(lit ? [canvas, lit] : [canvas || make("span", { className: "d-pic " + (known(c) || "plain") }, make("span", { textContent: c.name }))]));
     }
 
     /* Puts tiles into the grids: [[element, [tile]]]. The focus stays where it was. */

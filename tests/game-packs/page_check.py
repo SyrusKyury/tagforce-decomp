@@ -84,6 +84,9 @@ def packs(page, tmp):
     page.expect("the pack is empty again", page.text("#p-count") == "" or "0" in page.text("#p-count") or row("ultra-rare") == row("common") == [], page.text("#p-count"))
     click("#p-find [data-into=ultra-rare]")
     add("volpe")
+    light = "[...document.querySelectorAll('#p-table [data-rarity] .d-tile')].filter(e => e.title === 'Volpe').map(e => { const l = e.querySelector('.light'); return l ? l.className + ' ' + [...l.children].map(x => x.className).join() : 'none'; }).join()"
+    wait("!!document.querySelector('#p-table .light')")
+    page.expect("the rare cards of a pack shine as in the list", ev(light) == "light r-ultra light-name,light-foil", ev(light))
     page.expect("a card of mine goes into the row that was chosen", row("ultra-rare") == ["Volpe"] and page.text("#p-count") == "1 Ultra Rare", page.text("#p-count"))
     page.expect("a card that is in the pack says where and is not added again", page.text("#p-hits li .d-n") == "UR" and ev("document.querySelector('#p-hits .d-add').disabled"))
     click(".p-row[data-rarity=common] .p-title")
