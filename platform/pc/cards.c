@@ -394,7 +394,7 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
     case HOST_VERB_NEGATE:
         return answers;
     case HOST_VERB_FUSION:
-        return pick == HOST_PICK_CHOOSE && s[4] != 0 && s[12] == 0 && (s[13] & ~(HOST_OF_BOTH_FIELDS | HOST_WITH_ITSELF)) == 0;
+        return pick == HOST_PICK_CHOOSE && s[4] != 0 && s[12] == 0 && (s[13] & ~(HOST_OF_BOTH_FIELDS | HOST_WITH_ITSELF | HOST_WITHOUT_SPELL)) == 0;
     case HOST_VERB_RITUAL:             /* the plain one, or with rules of its own */
         return s[4] == 0 ? when == HOST_WHEN_ACTIVATED && s[12] == 0 && s[13] == 0 && s[87] == 0
             : pick == HOST_PICK_CHOOSE && !passive && s[12] != 0 && (s[12] & ~(HOST_ZONE_HAND | HOST_ZONE_DECK | HOST_ZONE_GRAVEYARD | HOST_ZONE_BANISHED)) == 0 && s[13] <= (HOST_BY_LEVEL_EXACT | HOST_OF_BOTH_FIELDS | HOST_WITH_ITSELF);

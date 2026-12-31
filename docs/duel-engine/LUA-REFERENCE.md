@@ -1106,6 +1106,7 @@ Action.fusion_summon { ... } -> Action
 | `materials` | table |  | Which materials: all of them have to fit. |
 | `both_fields` | boolean | `false` | Also face-up monsters of the opponent's field. |
 | `with_this_card` | boolean | `false` | This card, on the field, has to be one of the materials. |
+| `any_fusion` | boolean | `false` | Also the Fusion Monsters of the game that no Fusion Spell can bring, such as XYZ-Dragon Cannon, VWXYZ-Dragon Catapult Cannon and Elemental Hero Aqua Neos. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
 | `if_possible` | boolean | `false` | The effect can be used when this action is not possible. |
 | `results` | integer, 0 to 6 |  | With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always. |

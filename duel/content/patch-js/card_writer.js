@@ -1111,6 +1111,7 @@
       if (Object.keys(wants).some(function (k) { return k !== "card"; })) { out.fits = wants; }
       if (s.both) { out.both = true; }
       if (s.itself && (!card || card.type === "monster")) { out.itself = true; }
+      if (verb === "fusion" && s.without_spell) { out.without_spell = true; }
       if (verb === "ritual") {
         var where = some(s.where, RITE_ZONES);
         if (where.length && where.join() !== "hand") { out.where = where; }
@@ -1421,7 +1422,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
     if (step.verb === "fusion") {
       return "Fusion Summon 1 " + (step.filter ? filterWords(step.filter, false, "monster").replace(/\bMonster\b/, "Fusion Monster") : "Fusion Monster") + " from your Extra Deck"
         + (step.from || step.consume ? ", using monsters of " + placeWords("self", step.from || FUSION_FROM) + (step.consume === "banish" ? ", which are banished" : step.consume ? ", which are shuffled into the Deck"
-          : step.from.indexOf("graveyard") >= 0 ? " (those of the Graveyard are banished)" : "") : "") + materialWords(step);
+          : step.from.indexOf("graveyard") >= 0 ? " (those of the Graveyard are banished)" : "") : "") + materialWords(step) + (step.without_spell ? ", also one that cannot be Summoned with a Spell" : "");
     }
     if (step.verb === "attack_player") { return "the attack becomes a direct attack"; }
     if (step.verb === "ritual") {
@@ -1700,7 +1701,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
     if (s.verb === "name") { t.name = s.as ? "chosen_cards" : s.fits.named || s.fits.original; t.where = s.where && oneOrMore(s.where); }
     if (s.verb === "ritual_material") { t.monsters = s.fits && luaFilter(s.fits); t.from_graveyard = s.way === "graveyard" || undefined; }
     if (s.verb === "fusion" || s.verb === "ritual") {
-      t.materials = s.fits && luaFilter(s.fits); t.both_fields = s.both; t.with_this_card = s.itself; t.from = s.where && luaZones(s.where); t.exact = s.exact;
+      t.materials = s.fits && luaFilter(s.fits); t.both_fields = s.both; t.with_this_card = s.itself; t.any_fusion = s.without_spell; t.from = s.where && luaZones(s.where); t.exact = s.exact;
       t.materials_from = s.from && luaZones(s.from); t.consume = { banish: "banish", deck: "shuffle_into_deck" }[s.consume];
       t.which = s.filter && luaFilter(s.filter);
     }

@@ -4295,6 +4295,7 @@ static struct {
     int need, n;
     unsigned short took[HOST_FUSE_MAX];
     unsigned int deck;                 /* a bit for each that came from the Deck */
+    int without;                       /* HOST_WITHOUT_SPELL */
 } host_fuse;
 extern int duel_w_089149F0, duel_w_089149F4, duel_w_089149FC;
 extern unsigned int duel_w_089149F8;
@@ -4318,10 +4319,18 @@ static int host_fuse_plain(const unsigned char *g, const unsigned char *s)
     return g[2] == 1 && g[0] == HOST_WHEN_ACTIVATED && s[4] == (HOST_ZONE_HAND | HOST_ZONE_MONSTER) && s[87] == 0 && s[84] == 0 && s[13] == 0 && host_filter_any(s + 16) && host_filter_any(s + 36);
 }
 
+/* The monsters that the game brings only from the field and without a Spell (card_not_in_group_1a6f). Their materials are not in its table of
+   recipes (duel_tbl_08912624) but in the code of that Summon (duel_0882D398): the same numbers. */
+static const unsigned short host_fuse_field[9][4] = {
+    { 0x15B1, 0x1580, 0x15B0, 0 }, { 0x15B4, 0x1580, 0x15B0, 0x15B3 }, { 0x15F9, 0x1580, 0x15B3, 0 }, { 0x15FA, 0x15B0, 0x15B3, 0 }, { 0x1953, 0x1947, 0x194B, 0 },
+    { 0x1954, 0x1953, 0x15B4, 0 }, { 0x1A6D, 0x19FD, 0x1A74, 0 }, { 0x1A6E, 0x19FD, 0x1A70, 0 }, { 0x1A6F, 0x19FD, 0x1A75, 0 } };
+
 /* The game's questions about materials are now about monster id. */
 static int host_fuse_ask(int id)
 {
-    if (card_get_attribute_icon(id) != 3 || duel_card_protected(id, -1) || card_not_in_group_1a6f(id) == 0) {
+    int i, k;
+
+    if (card_get_attribute_icon(id) != 3 || duel_card_protected(id, -1) || (card_not_in_group_1a6f(id) == 0 && !host_fuse.without)) {
         return 0;
     }
     duel_w_089149E8 = id;
@@ -4330,6 +4339,14 @@ static int host_fuse_ask(int id)
     duel_w_089149F8 = 0;
     duel_w_089149FC = !card_not_in_group_1a53(id);
     duel_088A63F8();
+    for (i = 0; i < 9; i++) {
+        if (host_fuse_field[i][0] == id) {
+            duel_w_089149F0 = host_fuse_field[i][3] ? 3 : 2;
+            for (k = 0; k < 3; k++) {
+                ((int *)&duel_chain)[0x6B0 / 4 + k] = host_fuse_field[i][k + 1];
+            }
+        }
+    }
     host_fuse.n = 0;
     host_fuse.need = duel_w_089149F0;
     return host_fuse.need > 0 && host_fuse.need <= HOST_FUSE_MAX;
@@ -4418,6 +4435,7 @@ static int host_fuse_list(DuelAct *a, unsigned int p, const unsigned char *s)
     HostAsker old = host_ask(a->uid, a);
     int n = 0, i, count = duel.players[p & 1].n_18;
 
+    host_fuse.without = s[13] & HOST_WITHOUT_SPELL;
     for (i = 0; i < count && i < 60; i++) {
         found[n].p = p;
         found[n].zone = 0xC;
@@ -4529,6 +4547,7 @@ static int host_fuse_do(DuelAct *a, unsigned int p, const unsigned char *s)
     HostRef r;
     int i, how = s[87] != 0 ? s[87] : HOST_CONSUME_GRAVEYARD;
 
+    host_fuse.without = s[13] & HOST_WITHOUT_SPELL;
     switch (host_run.phase) {
     case 0:
         if (!host_fuse_ready(a, p, s)) {

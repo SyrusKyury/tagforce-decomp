@@ -6475,7 +6475,7 @@ static void named(void)
 }
 
 /* ---- Ritual and Fusion Summons in other ways. A file of their own (cards.js FILE k) */
-enum { T_FOUR, T_THREE, T_SEVEN, T_KING, T_SAGE, T_RITE, T_DECK, T_TOMB, T_BOTH, T_SELF, T_RAVEN, T_DJINN, T_FUSED, T_SUPER, T_WORLD, T_MELD, T_ABYSS };
+enum { T_FOUR, T_THREE, T_SEVEN, T_KING, T_SAGE, T_RITE, T_DECK, T_TOMB, T_BOTH, T_SELF, T_RAVEN, T_DJINN, T_FUSED, T_SUPER, T_WORLD, T_MELD, T_ABYSS, T_ANY, T_PLAIN, T_ANY_TOMB };
 static int deck_of(int p, int id) { DuelCard c = give(p, id); duel.players[p].zone_d[duel.players[p].n_d++] = c; return uid_of(c); }
 static void banished_of(int p, int id) { duel.players[p].zone_f[duel.players[p].n_f++] = give(p, id); }
 static int there(int k) { return where_is(0, s_card(k)) >= 0; }
@@ -6564,6 +6564,21 @@ static void rites(void)
     play(0, s_card(T_RITE));
     check("it comes", there(T_SAGE), 1);
     check("one or two cards", duel.players[0].n_hand >= 1, 1);
+    end();
+    begin("XZ-Tank Cannon with a Spell that can bring any");
+    in_extra(0, 0x15F9); in_hand(0, 0x1580); on_field(0, 2, 0x15B3); choice = -1;
+    check("a usual one cannot", can_use(T_PLAIN), 0); check("this one can", can_use(T_ANY), 1);
+    play(0, s_card(T_ANY));
+    check("it is there", where_is(0, 0x15F9) >= 0, 1); check("the hand", duel.players[0].n_hand, 0); check("the materials and the Spell", duel.players[0].n_grave, 3);
+    end();
+    begin("not with other materials");
+    in_extra(0, 0x15F9); in_hand(0, 0x1580); on_field(0, 2, OLD);
+    check("no", can_use(T_ANY), 0);
+    end();
+    begin("from the Graveyard");
+    in_extra(0, 0x15F9); in_grave(0, 0x1580); in_grave(0, 0x15B3);
+    play(0, s_card(T_ANY_TOMB));
+    check("it is there", where_is(0, 0x15F9) >= 0, 1); check("both are banished", duel.players[0].n_f, 2);
     end();
     begin_shows("a Fusion with monsters of both fields", 0);
     in_extra(0, s_card(T_FUSED)); on_field(0, 0, s_card(T_FOUR)); on_field(1, 1, s_card(T_SEVEN));

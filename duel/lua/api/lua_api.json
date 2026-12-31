@@ -1486,6 +1486,7 @@
     {"name": "materials", "type": "table", "table": "game filter", "text": "Which materials: all of them have to fit."},
     {"name": "both_fields", "type": "boolean", "text": "Also face-up monsters of the opponent's field.", "default": "false"},
     {"name": "with_this_card", "type": "boolean", "text": "This card, on the field, has to be one of the materials.", "default": "false"},
+    {"name": "any_fusion", "type": "boolean", "text": "Also the Fusion Monsters of the game that no Fusion Spell can bring, such as XYZ-Dragon Cannon, VWXYZ-Dragon Catapult Cannon and Elemental Hero Aqua Neos.", "default": "false"},
     {"name": "if_did", "type": "boolean", "text": "Only if the action before this one did something.", "default": "false"},
     {"name": "if_possible", "type": "boolean", "text": "The effect can be used when this action is not possible.", "default": "false"},
     {"name": "results", "type": "integer", "text": "With `luck = { coins = N }` or `luck = { each_result = true }`: only with this result, or a list of them. Of coins it is the number of heads, from 0. Without it, always.", "min": 0, "max": 6},

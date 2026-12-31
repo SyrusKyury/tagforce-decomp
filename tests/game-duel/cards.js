@@ -773,6 +773,7 @@ if (process.argv[3] === "k") {                           // Ritual and Fusion Su
     spell(0, poly({ both: true, from: ["monster"] })),
     spell(0, poly({ from: ["banished"], consume: "deck" })),
     sees(6, 11, 500, prog("ignition", [{ verb: "fusion", itself: true, fits: { level_max: 4 } }])), rite(8, 2, 1),
+    spell(0, poly({ without_spell: true })), spell(0, poly({})), spell(0, poly({ without_spell: true, from: ["graveyard"] })),
   ];
   fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, atk = 0, def = 1000, list: recipes }, slot) => {
     const kind = { type: ["", "monster", "spell", "trap"][head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]], abilities: [head[5] & 2 ? "fusion" : head[5] & 4 ? "ritual" : "effect"] };
