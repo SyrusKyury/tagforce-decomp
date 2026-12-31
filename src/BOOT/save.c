@@ -6,6 +6,9 @@
 #include "ehsys.h"
 #include "game.h"
 #include "allegrex.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 int sceUtilityGetSystemParamString(int id, char *out, int size);
 int sceOpenPSIDGetOpenPSID(void *psid);
@@ -42,6 +45,9 @@ void newgame_init(void)
     x = sysstate2_get_ptr_51c();
     lang = cfg_get_language();
     memset(s, 0, 0xFCA4);
+#ifndef __MWERKS__
+    host_inv_reset();
+#endif
     cfg_set_byte0_bits0_2(lang);
     sceUtilityGetSystemParamString(1, nick, 0x80);
     str_to_wide(nick16, 0x1F, nick);
@@ -130,6 +136,9 @@ int sysstate_checksum(void)
     chk = ~sum - 0x7E4C;
     changed = g_game.save_checksum != chk;
     g_game.save_checksum = chk;
+#ifndef __MWERKS__
+    changed |= host_inv_changed();
+#endif
     return changed;
 }
 

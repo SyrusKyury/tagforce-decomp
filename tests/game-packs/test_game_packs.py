@@ -112,7 +112,7 @@ class GamePackTests(unittest.TestCase):
                 ("no odds", {"odds": (0, 0, 0, 1)}, {"odds": (0, 0, 0, 0)}), ("twice", {}, {"cards": (COMMON, [4010], SUPER, ULTRA)}),
                 ("Token", {}, {"cards": (COMMON, [4500], SUPER, ULTRA)}), ("first number", {"cards": ([4007, *COMMON], RARE, SUPER, ULTRA)}, {"cards": ([4006, *COMMON], RARE, SUPER, ULTRA)}),
                 ("last number", {"cards": ([6957, *COMMON], RARE, SUPER, ULTRA)}, {"cards": ([6958, *COMMON], RARE, SUPER, ULTRA)}),
-                ("slot", {"cards": ([0x8077, *COMMON], RARE, SUPER, ULTRA)}, {"cards": ([0x8078, *COMMON], RARE, SUPER, ULTRA)}),
+                ("slot", {"cards": ([0x8000 + 1599, *COMMON], RARE, SUPER, ULTRA)}, {"cards": ([0x8000 + 1600, *COMMON], RARE, SUPER, ULTRA)}),
                 ("list", {"cards": (many[:1000], [], [], []), "odds": (1, 0, 0, 0)}, {"cards": (many[:1001], [], [], []), "odds": (1, 0, 0, 0)})):
             self.assertEqual((self.sold(pack(**good)), self.sold(pack(**bad), pack())[0]), ((1, ""), 1), name)
 

@@ -6,6 +6,12 @@
    recipe viewer, deck tutorial, each faded in and out) and the cursor's info text, and the
    callback that keeps the id of a sub-screen module loaded asynchronously. */
 #include "libdeck.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#define CARD_IDS_END host_cards_end() /* also the player's own cards */
+#else
+#define CARD_IDS_END 6958
+#endif
 
 unsigned char sysstate_get_byte_97d0(int i);
 void sysstate_max_byte_97d0(int i, unsigned char v);
@@ -94,7 +100,7 @@ void dk_check_rewards(void)
         }
     }
     if (sysstate_get_byte_97d0(1) != 2) {
-        for (id = 4007; id < 6958; id++) {
+        for (id = 4007; id < CARD_IDS_END; id++) {
             if (card_get_flag31(id) && deck_card_free_count_a(id) > 0 && card_attribute_icon_is3(id)) {
                 sysstate_max_byte_97d0(1, 2);
                 dk_flags.lo = 1;
@@ -120,7 +126,7 @@ void dk_check_rewards(void)
         int n = 0;
         int i;
 
-        for (i = 4007; i < 6958; i++) {
+        for (i = 4007; i < CARD_IDS_END; i++) {
             if (card_get_flag31(i))
                 n += deck_card_free_count_a(i);
         }
@@ -138,7 +144,7 @@ void dk_check_rewards(void)
         int i;
         int n = 0;
 
-        for (i = 4007; i < 6958; i++) {
+        for (i = 4007; i < CARD_IDS_END; i++) {
             if (card_get_flag31(i))
                 n += deck_card_free_count_a(i);
         }

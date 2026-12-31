@@ -13,7 +13,11 @@ int module_entry(void)
 /* 0x08804008: export; heap 0 = allocate an own 8 MB block */
 void cardalbum_init(int mode, void *heap)
 {
+#ifndef __MWERKS__
+    memset(&ca, 0, sizeof ca);
+#else
     memset(&ca, 0, 0x13B0);
+#endif
     ca.mode = mode;
     if (heap == 0) {
         ca.fpl = sceKernelCreateFpl("", 2, 0, 0x800000, 1, 0);

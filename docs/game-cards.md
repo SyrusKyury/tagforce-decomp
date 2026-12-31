@@ -29,7 +29,7 @@ Take the cards out of the decks before removing a patch. A deck with a card that
 | Spells and Traps | with an effect from the editor's choices: Normal, Quick-Play, Ritual, Continuous, Field and Equip Spells, Normal and Counter Traps |
 | Effects | those made from the editor's choices in the next table, at most 8 per card, the ways of its own to be Summoned included. The console names the others; the card enters without them. Or the effect of a card of the game, see *Borrowing* |
 | Refused, with the reason | a Spell or Trap without an effect that can run; a Fusion Monster without materials; a monster that could never be Summoned |
-| How many | 120, counting every card ever installed in that browser |
+| How many | 1600, counting every card ever installed in that browser (in one file also: 32 archetypes of your own, 128 different Tokens) |
 | Shop, password machine | yes, in your own packs and with a password: see [Booster packs and passwords](#booster-packs-and-passwords) |
 | Trades, card album, opponents' decks | the cards do not appear there |
 | Name and text | cut at 40 and 500 characters |
@@ -157,7 +157,7 @@ A Token can be a card of yours, with its own name, picture, text, type, Level, A
 1. In the card editor make a new card and choose *Monster*, kind *Token* (`token = true` in `card.toml`). Save it.
 2. On the card that brings it, add the action *Special Summon Tokens* and pick it under *Which Token*. Choose how many, on whose field and in which position.
 
-The Token uses one of the 120 places for cards. It is not in the collection, so it cannot be put in a deck, and it is gone when it leaves the field.
+The Token uses one of the 1600 places for cards. It is not in the collection, so it cannot be put in a deck, and it is gone when it leaves the field.
 *Which Token* also has the 19 Tokens of the game, such as the Sheep of Scapegoat or the Ojama Tokens: with the game's picture, values and rules (an Ojama Token still does
 300 damage when it is destroyed, the Metal Fiend Token still asks for life points). Tokens with more pictures come one of each. Those that copy another
 monster are missing, because without it they have no values. Without a Token card the action takes type, attribute, Level, ATK and DEF, and the Token looks like the game's. An effect whose Token card is not installed cannot start; the
@@ -341,6 +341,12 @@ resolves its effect with the functions of that card.
 - The browser remembers the place of each card by its `id`, so a save finds the same card after patches come and go. Clearing the site's
   data loses this list together with the saves. Another browser gives places in its own order, so *Download my saves* puts the list into the copy (`tagforce-numbers.json`: cards, characters,
   events and decks) and *Restore saves* takes it over before the saves. A copy made before 29 December 2026 has no list; the page says so.
+
+**Numbers and saves.** A card has a number of 13 bits. Below 4000 the game says "not a card", 6958 and 6959 are named by its rules and 8191 is its mark for no card, so the
+free numbers are the holes of the disc and 6960 to 8190; 1600 are used. The game's save has records of copies for 2600 cards, 120 more than the disc's. The records of the others
+(`inv_more` in `src/BOOT/inv.c`) are appended to the file of the save (`platform/pc/utility.c`), after the bytes of the game and with their own checksum, only when one of them is
+in use: a save without them is the same file as before. An older version of the port reads such a save without the added records, and loses them when it saves. **The two players of
+an online duel need the same version.**
 
 **Rented cards.** The laboratory gives up to 50 at once instead of 3. The save has room for three; the others are in a byte of the inventory records that the game never uses
 (`src/BOOT/inv.c`), so an older version of the port still reads the first three. A duel knows of three, as before.

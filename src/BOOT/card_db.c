@@ -34,6 +34,12 @@ static int card_db_loaded(void *arg, int size);
 #ifndef __MWERKS__
 #include "host_cards.h" /* the player's own cards, platform/pc/cards.c */
 #endif
+#ifndef __MWERKS__
+#include "host_cards.h"
+#define CARD_IDS_END host_cards_end() /* also the player's own cards */
+#else
+#define CARD_IDS_END 0x1B2E
+#endif
 
 const char lang_codes[6][8] = { "jpn", "eng", "ger", "fra", "ita", "spa" };
 
@@ -550,7 +556,7 @@ int card_id_from_password(unsigned int pass)
         if (card_get_password(id) == pass)
             return id;
         id++;
-    } while (id < 0x1B2E);
+    } while (id < CARD_IDS_END);
     return -1;
 }
 

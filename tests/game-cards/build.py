@@ -38,7 +38,7 @@ def build(out):
             obj = f"{tmp}/{i}.o"
             subprocess.run([*base, *flags, str(source), "-o", obj], check=True)
             objects.append(obj)
-        subprocess.run([linker, "--no-entry", "--export-all", "--import-undefined", "--initial-memory=33554432", "-z", "stack-size=65536", *objects, "-o", str(out)], check=True)
+        subprocess.run([linker, "--no-entry", "--export-all", "--import-undefined", "--initial-memory=67108864", "-z", "stack-size=65536", *objects, "-o", str(out)], check=True)
     return out
 
 

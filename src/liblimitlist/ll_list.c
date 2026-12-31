@@ -11,6 +11,12 @@
 enum { LL_PART_CARD, LL_PART_TAB = 100, LL_PART_BAR = 110, LL_PART_TITLE };
 #endif
 #include "card_db.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#define CARD_IDS_END host_cards_end() /* also the player's own cards */
+#else
+#define CARD_IDS_END 6958
+#endif
 
 typedef struct LlCount {       /* card of the deck check and its copies */
     unsigned short id;
@@ -67,7 +73,7 @@ void ll_build(void)
         ids[i] = heap_alloc(ll.heap, 0x1326);
         ll.count[i] = 0;
     }
-    for (id = 4007; id < 6958; id++) {
+    for (id = 4007; id < CARD_IDS_END; id++) {
         if (card_get_flag31(id)) {
             int lim = card_get_limit(id);
             if (lim < 3) {

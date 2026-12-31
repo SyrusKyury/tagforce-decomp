@@ -162,7 +162,11 @@ typedef struct DtState {         /* dt 0x088228D0 (.bss), cleared by dt_init (0x
     unsigned char pad3c4 : 7;
     unsigned char pad3c5[3];
     MenuWidget quit;             /* +0x3C8 */
+#ifndef __MWERKS__
+    unsigned char saved_flags[8192 - 0xFA7]; /* also those of the player's own cards */
+#else
     unsigned char saved_flags[0xB87]; /* +0x4E8 inventory flag 7 of cards 0xFA7..0x1B2D */
+#endif
     unsigned char pad106f;
     unsigned short saved_cfg;    /* +0x1070 */
     unsigned short pad1072;

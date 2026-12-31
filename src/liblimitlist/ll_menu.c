@@ -4,6 +4,12 @@
    the default list, clear, or load a list found in the extra data through the BOOT save dialog). */
 #include "liblimitlist.h"
 #include "menu.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#define CARD_IDS_END host_cards_end() /* also the player's own cards */
+#else
+#define CARD_IDS_END 6958
+#endif
 
 typedef struct LlMenu {        /* llm 0x0880D6CC (.bss), 0x530 bytes */
     unsigned short kind;       /* +0x00 0 list menu, 1 saved lists, 3 illegal card warning */
@@ -297,7 +303,7 @@ int ll_apply_list(unsigned short choice)
     } else {
         int id;
 
-        for (id = 4007; id < 6958; id++)
+        for (id = 4007; id < CARD_IDS_END; id++)
             inv_set_limit(id, 3);
         if (choice == 1) {
             unsigned short *t;

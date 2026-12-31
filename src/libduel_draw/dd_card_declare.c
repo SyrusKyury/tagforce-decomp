@@ -8,7 +8,7 @@ typedef struct DeclareList {           /* 0x26CC, heap */
 #ifdef __MWERKS__
     int ids[2480];
 #else
-    int ids[2600]; /* with the player's own cards, platform/pc/cards.c */
+    int ids[4080]; /* HOST_CARDS_LIST: with the player's own cards, platform/pc/cards.c */
 #endif
     int count;                         /* 0x26C0 */
     int result;                        /* 0x26C4 menu_update */
@@ -97,6 +97,12 @@ static void declare_mouse(MenuWidget *w)
     }
 }
 #endif
+#ifndef __MWERKS__
+#include "host_cards.h"
+#define CARD_IDS_END host_cards_end() /* also the player's own cards */
+#else
+#define CARD_IDS_END 6958
+#endif
 
 void declare_free(void)
 {
@@ -183,7 +189,7 @@ void declare_build(int kind)
                 d->count++;
             }
             id++;
-        } while (id < 6958);
+        } while (id < CARD_IDS_END);
         break;
     case 76:
         id = 4007;
@@ -193,7 +199,7 @@ void declare_build(int kind)
                 d->count++;
             }
             id++;
-        } while (id < 6958);
+        } while (id < CARD_IDS_END);
         break;
     case 77:
         id = 4007;
@@ -204,7 +210,7 @@ void declare_build(int kind)
                 d->count++;
             }
             id++;
-        } while (id < 6958);
+        } while (id < CARD_IDS_END);
         break;
     }
     qsort(d->ids, d->count, 4, declare_cmp);

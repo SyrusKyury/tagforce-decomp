@@ -536,13 +536,22 @@ typedef struct DdCardEnt {             /* card image cache entry, 0x10 */
 } DdCardEnt;
 
 typedef struct DdCards {               /* card images (CIP) of the duel, 0x0897D0D0, 0x2BFCE0 */
+#ifndef __MWERKS__
+    DdCardEnt e[0x1CC + 128];          /* HOST_CARDS_TOKENS: the player's own Tokens */
+#else
     DdCardEnt e[0x1CC];
+#endif
     int n;                             /* +0x1CC0 */
     int pad1cc4;
     void *cip_h;                       /* +0x1CC8 large images */
     void *cip_m;                       /* +0x1CCC medium images */
+#ifndef __MWERKS__
+    unsigned char buf_h[0x1D2000 + 128 * 0x1100];
+    unsigned char buf_m[0xEC000 + 128 * 0x900];
+#else
     unsigned char buf_h[0x1D2000];     /* +0x1CD0 */
     unsigned char buf_m[0xEC000];      /* +0x1D3CD0 */
+#endif
     int pad2bfcd0[4];
 } DdCards;
 
