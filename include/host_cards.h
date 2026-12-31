@@ -451,6 +451,8 @@ int host_way_step(void);
 const unsigned char *host_card_program(int id, int moment);
 /* The n-th of its programs for that moment. */
 const unsigned char *host_card_program_nth(int id, int moment, int n);
+/* How many of its HOST_EFFECTS places can have a program: the engine asks for them thousands of times in a turn. 0 for a card of the game. */
+int host_card_effects(int id);
 /* One of them has this HOST_WHEN_*. */
 int host_card_when(int id, int moment, int when);
 /* How many counters of a kind can be on it, 0 without a limit. */

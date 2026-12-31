@@ -31,7 +31,7 @@ static int host_rite_says(unsigned int p, int card, int uid, int id, int how)
     a.id = card;
     a.player = p;
     a.zone = 0xB;
-    for (i = 0; i < HOST_EFFECTS * HOST_PROGRAM_STEPS; i++) {
+    for (i = 0; i < host_card_effects(card) * HOST_PROGRAM_STEPS; i++) {
         const unsigned char *g = host_card_program_at(card, i / HOST_PROGRAM_STEPS);
 
         k = i % HOST_PROGRAM_STEPS;

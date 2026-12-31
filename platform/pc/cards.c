@@ -866,6 +866,7 @@ static void sort_names(CardDb *db, int records, int count)
     }
 }
 
+static u8 places[HOST_CARDS_MAX];          /* host_card_effects + 1, 0 not looked yet */
 static u8 holds[HOST_CARDS_MAX];           /* host_card_holds: 0 not looked yet, else 128 and its bits */
 
 void host_cards_install(CardDb *db)
@@ -879,6 +880,7 @@ void host_cards_install(CardDb *db)
     memset(record_of_slot, 0, sizeof record_of_slot);
     memset(number_of_slot, 0, sizeof number_of_slot);
     memset(holds, 0, sizeof holds);
+    memset(places, 0, sizeof places);
     host_script_forget();
     if (!file_tried)
         load();
@@ -937,6 +939,7 @@ void host_cards_install(CardDb *db)
         }
         added++;
     }
+    memset(places, 0, sizeof places);          /* the scripts are read now */
     if (added)
         sort_names(db, records, count);
     db->prop = tables.prop;
@@ -1002,6 +1005,20 @@ static const u8 *any_program_at(int id, int i)
     return off != 0 && file[off] != HOST_WHEN_SCRIPT ? file + off : host_script_program(slot, i);
 }
 
+int host_card_effects(int id)
+{
+    int slot = host_card_slot(id), n;
+
+    if (slot < 0)
+        return 0;
+    if (places[slot] == 0) {
+        for (n = HOST_EFFECTS; n > 0 && any_program_at(id, n - 1) == 0; n--)
+            ;
+        places[slot] = (u8)(n + 1);
+    }
+    return places[slot] - 1;
+}
+
 const unsigned char *host_card_program_at(int id, int i)
 {
     const u8 *g = any_program_at(id, i);
@@ -1034,7 +1051,7 @@ int host_card_has_verb(int id, int verb)
 {
     int i, k;
 
-    for (i = 0; i < HOST_EFFECTS; i++) {
+    for (i = 0; i < host_card_effects(id); i++) {
         const u8 *g = host_card_program_at(id, i);
 
         for (k = 0; g != 0 && k < g[2]; k++)
@@ -1106,7 +1123,7 @@ int host_card_waits(int id)
 {
     int i;
 
-    for (i = 0; i < HOST_EFFECTS; i++) {
+    for (i = 0; i < host_card_effects(id); i++) {
         const u8 *g = host_card_program_at(id, i);
 
         if (g != 0 && ((g[1] & HOST_PROGRAM_ANSWER) || (g[0] == HOST_WHEN_MANUAL ? g[15] != 0 : g[0] >= HOST_WHEN_THEY_ATTACK && g[0] <= HOST_WHEN_THEY_ACTIVATE)))
@@ -1130,7 +1147,7 @@ const unsigned char *host_card_program_nth(int id, int moment, int n)
 {
     int i;
 
-    for (i = 0; i < HOST_EFFECTS; i++) {
+    for (i = 0; i < host_card_effects(id); i++) {
         const u8 *g = moment & HOST_MOMENT_GIVEN ? host_card_given_at(id, i) : host_card_program_at(id, i);
 
         if (g != 0 && program_fits(g, moment & ~HOST_MOMENT_GIVEN) && n-- == 0)
@@ -1159,7 +1176,7 @@ int host_card_counters(int id)
 {
     int i, k;
 
-    for (i = 0; i < HOST_EFFECTS; i++) {
+    for (i = 0; i < host_card_effects(id); i++) {
         const u8 *g = host_card_program_at(id, i);
 
         if (g != 0 && (g[3] == HOST_COST_COUNTERS || (g[6] == HOST_IF_COUNTERS && g[7] == 0 && g[9] == HOST_COUNTER_SPELL)))
@@ -1205,7 +1222,7 @@ int host_card_holds(int id)
         holds[slot] = 128;
         if (host_card_rule(id, HOST_RULE_UNAFFECTED_BY_MONSTERS) || host_card_rule(id, HOST_RULE_UNAFFECTED_BY_OPPONENT))
             holds[slot] |= HOST_HOLDS_REACH;
-        for (i = 0; i < HOST_EFFECTS; i++) {
+        for (i = 0; i < host_card_effects(id); i++) {
             const u8 *g = any_program_at(id, i);
 
             for (k = 0; g != 0 && k < g[2]; k++) {
@@ -1399,7 +1416,7 @@ int host_card_way(int id)
     if (r != 0 && r[59] == HOST_WAY_NONE && r[56] < HOST_CARD_SPELL) {      /* or an effect says it */
         int i;
 
-        for (i = 0; i < HOST_EFFECTS; i++) {
+        for (i = 0; i < host_card_effects(id); i++) {
             const u8 *g = host_card_program_at(id, i);
 
             if (g != 0 && g[0] == HOST_WHEN_OWN_SUMMON)

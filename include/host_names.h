@@ -59,7 +59,7 @@ static int host_name_of(int id, int uid, unsigned int p, int zone, int place)
     a.uid = uid;
     a.player = p & 1;
     a.zone = zone;
-    for (i = 0; i < HOST_EFFECTS * HOST_PROGRAM_STEPS; i++) {
+    for (i = 0; i < host_card_effects(id) * HOST_PROGRAM_STEPS; i++) {
         const unsigned char *g = host_card_program_at(id, i / HOST_PROGRAM_STEPS), *s = g != 0 ? HOST_STEP(g, i % HOST_PROGRAM_STEPS) : 0;
 
         if (g != 0 && g[0] == HOST_WHEN_ALWAYS && i % HOST_PROGRAM_STEPS < g[2] && s[0] == HOST_VERB_NAME && (s[12] & place) && host_name_wanted(s) != 0) {
