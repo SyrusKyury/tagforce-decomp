@@ -77,8 +77,7 @@ const TFPackEditor = (() => {
   function changed() { dirty = true; delete $("p-cancel").dataset.sure; delete $("p-delete").dataset.sure; $("p-error").textContent = ""; show(); }
 
   // ---- the rarity a card has by itself: one of the game as its shop marks it (game_lists.txt), one of the author as he wrote on the card
-  const PRINTED = new Map((typeof TF_GAME_LISTS === "undefined" ? "" : TF_GAME_LISTS).split(/\r?\n/).map((l) => /^rarity (\S+) (.+)$/.exec(l)).filter(Boolean).flatMap((m) => m[2].split(" ").map((n) => [Number(n), m[1]])));
-  const itsOwn = (c) => (c.own === null ? PRINTED.get(c.number) : FROM_CARD[c.rarity === undefined ? (host.own().find((x) => x.id === c.own) || {}).rarity : c.rarity]) || "common";
+  const itsOwn = (c) => (c.own === null ? TFFace.gameRarity(c.number) : FROM_CARD[c.rarity === undefined ? (host.own().find((x) => x.id === c.own) || {}).rarity : c.rarity]) || "common";
 
   // ---- the rows
   function put(card, rarity) {

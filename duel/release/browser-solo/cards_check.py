@@ -476,6 +476,8 @@ def editor(page, tmp):
     page.expect("eight zeros are refused", preview("Cannot be played"))
     fill("e-password", "00012345")
     page.expect("a password keeps its zeros", 'password = "00012345"' in toml() and preview("Ready"), toml())
+    lit = ev("[...document.querySelectorAll('#e-preview .lit > .light.r-ultra > *')].map(e => e.className).join()")
+    page.expect("the preview has the light of the rarity", lit == "light-name,light-foil", lit)
     page.expect("the rarity colors the name", 'rarity = "ultra"' in toml() and ev(name_color) > before + 100, f"{before} {ev(name_color)} {toml()}")
     page.shot("editor-rules.png")
     click("#e-form button[type=submit]")

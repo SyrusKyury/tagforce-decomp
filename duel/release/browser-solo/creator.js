@@ -48,9 +48,8 @@ const TFCreator = (() => {
       if (m.pointerType !== "mouse" || still.matches) { return; }
       const r = e.parentNode.getBoundingClientRect(), x = (m.clientX - r.left) / r.width - 0.5, y = (m.clientY - r.top) / r.height - 0.5;
       e.style.transform = `perspective(900px) rotateY(${(x * 22).toFixed(1)}deg) rotateX(${(-y * 18).toFixed(1)}deg) scale(1.05)`;
-      e.style.setProperty("--shine", (50 + x * 90).toFixed(0) + "%");
     });
-    e.addEventListener("pointerleave", () => { e.style.transform = ""; e.style.removeProperty("--shine"); });
+    e.addEventListener("pointerleave", () => { e.style.transform = ""; });
   }
   const useTilt = () => { const ref = useRef(null); useEffect(() => { if (ref.current) { tilt(ref.current); } }, []); return ref; };
 
@@ -108,19 +107,22 @@ const TFCreator = (() => {
 
   // ---- a card as the player sees it; the letters of its name shine by its rarity, and so does the picture
   function Face({ c, art, bad }) {
-    const canvas = useRef(null), shine = useRef(null), [picture, setPicture] = useState(art ? "loading" : "none"), rarity = rarityOf(c);
+    const canvas = useRef(null), box = useRef(null), [picture, setPicture] = useState(art ? "loading" : "none"), rarity = rarityOf(c);
     useEffect(() => {
       let gone = false;
       TFFace.draw(canvas.current, c, null);
-      if (shine.current) { const mask = `url(${TFFace.name(c)}) 0 0 / 100% 100% no-repeat`; shine.current.style.mask = mask; }
       if (art) {
         setPicture("loading");
         createImageBitmap(new Blob([art.bytes], { type: art.type })).then((image) => { if (!gone) { TFFace.draw(canvas.current, c, image); setPicture("shown"); } }, () => { if (!gone) { setPicture("broken"); } });
       } else { setPicture("none"); }
       return () => { gone = true; };
     }, [c, art]);
-    return h("span", { className: `c-face r-${rarity}` }, h("canvas", { className: "face", ref: canvas, role: "img", "aria-label": c.name + ", as a card", "data-picture": picture }),
-      !bad && (rarity === "rare" || rarity === "ultra") && h("i", { className: "c-name", ref: shine, "aria-hidden": true }), !bad && (rarity === "super" || rarity === "ultra") && h("i", { className: "c-foil", "aria-hidden": true }),
+    useEffect(() => {
+      const e = bad ? null : TFFace.light(rarity, TFFace.name(c));
+      if (e) { box.current.append(e); }
+      return () => { if (e) { e.remove(); } };
+    }, [c, rarity, bad]);
+    return h("span", { className: "c-face", ref: box }, h("canvas", { className: "face", ref: canvas, role: "img", "aria-label": c.name + ", as a card", "data-picture": picture }),
       picture === "broken" && h("span", { className: "bad c-broken" }, "The picture cannot be shown"));
   }
   function CardTile({ x }) {

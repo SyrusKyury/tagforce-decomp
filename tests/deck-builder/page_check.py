@@ -133,6 +133,7 @@ def builder(page, tmp):
     ev("document.querySelector('#d-hits .d-hit').dispatchEvent(new PointerEvent('pointerover', {bubbles: true, pointerType: 'mouse'}))")
     wait("document.querySelector('#d-front-face canvas') && document.querySelector('#d-front-face canvas').width === 432")
     wait("!!document.querySelector('#d-front-face canvas') && document.getElementById('d-front-name').textContent.startsWith('Blue')")
+    page.expect("one of the game has the light of its rarity too, on its printed picture", ev("document.querySelectorAll('#d-front-face .light.r-ultra.printed > .light-foil').length") == 1 and ev("document.querySelectorAll('#d-hits .drawn > .light.r-ultra').length") >= 1)
     page.expect("the card in front is the printed one", near(at('#d-front-face canvas', .5, .02), (0, 0, 255)) and "text of today" in page.text("#d-front-today"), str(at('#d-front-face canvas', .5, .5)))
     page.expect("pointing at a card shows it", "ATK 3000   DEF 2500" in page.text("#d-front-stats") and "made up" in page.text("#d-front-text") and "Light Dragon, Level 8 · Normal" in page.text("#d-front-line"), page.text("#d-front"))
     wait("!!document.querySelector('#d-hits .d-pic.drawn')")
