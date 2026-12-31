@@ -399,6 +399,7 @@
     };
     /* [[password, name]] of the other cards. Two cards cannot have the same: the machine of the game would give only one. */
     const passwords = () => patches.flatMap((p) => p.opened.catalog.cards.filter((c) => c.password && !(p.name === name && c.id === id)).map((c) => [c.password, c.name]));
+    const taken = async () => { const f = (await TFDisc.facts().catch(() => null)) || await TFFacts.load(TF_GAME_CARDS.map(([n]) => n)); return f ? [...f.byPassword.keys()].map((p) => String(p).padStart(8, "0")) : []; };
     const samePassword = (card) => { const other = card.password && passwords().find(([word]) => word === card.password); return other ? `the password ${card.password} belongs to ${other[1]}` : null; };
     const checkDraft = (draft) => {
       const [target, all] = place(draft), opened = TFPatch.open(all), refused = opened.refused.find((r) => r[0] === target);
@@ -420,7 +421,7 @@
     }, {
       check: checkDraft,
       cards: () => monsters(id), all: () => ofMine(id), tokens: () => tokens(id),
-      archetypes, asked, passwords,
+      archetypes, asked, passwords, taken,
       preview: (draft, why) => {
         const c = cardLike(draft.card, draft.files);
         return make("div", {}, tile(c, draft.art, why === null ? { state: "deck" } : { state: "problem", why }), gamePanel(c, draft.art));

@@ -182,5 +182,8 @@ const TFFace = (() => {
     return canvas.toDataURL();
   }
 
-  return { typeOf, ready, draw, name, icon, frameOf };
+  /* A color of its own for a name, always the same one: 0 to 359, from the end of its hash. */
+  const hue = (s) => { let n = 0; for (const c of s) { n = (n * 31 + c.charCodeAt(0)) >>> 0; } return n % 360; };
+
+  return { typeOf, ready, draw, name, icon, frameOf, hue };
 })();

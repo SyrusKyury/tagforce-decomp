@@ -143,7 +143,7 @@ const TFCreator = (() => {
 
   // ---- boxes in three dimensions
   const useImage = (picture) => { const [url, setUrl] = useState(null); useEffect(() => { if (!picture) { setUrl(null); return undefined; } const u = URL.createObjectURL(new Blob([picture.bytes], { type: picture.type })); setUrl(u); return () => URL.revokeObjectURL(u); }, [picture]); return url; };
-  const hue = (s) => { let n = 0; for (const c of s) { n = (n * 31 + c.charCodeAt(0)) >>> 0; } return n % 360; };
+  const hue = TFFace.hue;
   function Box({ kind, name, small, why, cover, label, onOpen, children }) {
     return h("article", { className: `c-box ${kind}` + (why ? " not-ready" : "") },
       h("button", { type: "button", className: "c-open", "aria-label": label, onClick: onOpen }, h("span", { className: "solid", style: { "--hue": hue(name) } }, kind === "deckbox" && h("i", { className: "edge" }), kind === "deckbox" && h("i", { className: "lid" }),
