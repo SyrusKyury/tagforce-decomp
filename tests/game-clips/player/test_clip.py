@@ -96,7 +96,7 @@ class ClipTests(unittest.TestCase):
         v = clips.clip(GRAYS[:1])
         good = clips.shelf([(0, SUMMON, 0, v)])
         for data, why in ((b"", "not a file of videos"), (b"XXXX" + good[4:], "not a file of videos"), (clips.shelf([(0, 0, 0, v)], version=2), "another version"),
-                          (clips.shelf([(0, 0, 0, v)], count=2000), "too many"), (clips.shelf([], count=3), "cannot be read")):
+                          (clips.shelf([(0, 0, 0, v)], count=1 << 20), "too many"), (clips.shelf([], count=3), "cannot be read")):
             out, err = self.run_it("find", 5000, 0, 0, videos=data)
             self.assertEqual(out, "-1 ")
             self.assertIn(why, err)
