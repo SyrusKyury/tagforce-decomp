@@ -25,12 +25,12 @@ How to use them is in [game-cards.md](game-cards.md#booster-packs-and-passwords)
 the pack is still missing.
 
 ### Card editor: effects that never miss the timing
-An effect the player may refuse can miss its timing, as in the original game: when something else happens after the event, the game says so and the effect is gone.
+**Built, not yet played in the game.** An effect the player may refuse can miss its timing, as in the original game: when something else happens after the event, the game says so and the effect is gone.
 One that has to happen never does. Missing is the third kind, "If ... you can": a box *Never misses the timing* beside *The player may choose not to*, with "If" in place of
 "When" in the card's text, and a line in the editor that says what each choice means.
 
 ### Card editor: until the end of the damage step
-A duration beside *until the end of the turn* and *until the end of the next turn*, for example to negate the effects of Spells and Traps only for one battle. What an opponent
+**Built, not yet played in the game.** A duration beside *until the end of the turn* and *until the end of the next turn*, for example to negate the effects of Spells and Traps only for one battle. What an opponent
 cannot *activate* during a battle can already be made with *As long as it is face-up* and the condition *A monster battles now*.
 
 ### The window of the game as a desktop application

@@ -895,6 +895,8 @@ def editor(page, tmp):
     page.shot("editor-fusion-phone.png", 390, 844)
     sub = "document.querySelector('#e-summons [data-part=\"substitutes\"]')"
     said = "[...document.querySelectorAll('#e-summons .help')].map((e) => e.textContent).join(' ')"
+    page.expect("a new Fusion Monster takes the game's substitutes", ev(f"{sub} !== null && {sub}.checked"), ev(said))
+    ev(f"{sub}.click()")
     page.expect("without the choice only the materials themselves", ev(f"{sub} !== null && !{sub}.checked") and "Only with the materials above" in ev(said), ev(said))
     ev(f"{sub}.click()")
     page.expect("a material can be replaced by one of the game's substitutes", ev(f"{sub}.checked") and preview("Ready") and ("no effect yet" in ev(said) or "At most one" in ev(said)), ev(said) + page.text("#e-preview"))

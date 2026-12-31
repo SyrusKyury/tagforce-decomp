@@ -1062,6 +1062,19 @@ if (process.argv[3] === "y") {                           // what players have re
     one([1, 0, 1, 2, 4, 0, 1, 0], {}, prog("own_summon", [{ verb: "own_summon" }], { cost: banish("hand"), costs: [banish("graveyard"), banish("monster")] })),
     one([2, 1, 0, 0, 0, 0, 0, 0], {}, prog("spell", [{ verb: "counter", pick: "self", n: 1, counter: "one" }], { turn: "both" })),
     one(body, {}, { rules: ["unaffected_by_opponent"] }), one(body, { atk: 300, def: 900 }, prog("ignition", [{ verb: "swap_stats", pick: "self" }])), one([1, 0, Number(Object.entries(TFCompile.tables.RACE).find(([, n]) => n === "beast")[0]), 4, 4, 0, 0, 0], {}),
+    // targets, costs and the timing
+    one(body, {}, prog("ignition", [{ verb: "destroy", pick: "all", side: "self", from: ["monster"], filter: { other: true } }, { verb: "draw", n: 2 }])),
+    one(body, {}, prog("to_graveyard", [{ verb: "gain_lp", n: 1000 }], { optional: true })),
+    one(body, {}, prog("to_graveyard", [{ verb: "gain_lp", n: 1000 }], { optional: true, in_time: true })),
+    one(body, {}, prog("summon", [{ verb: "gain_lp", n: 1000 }], { optional: true, in_time: true })),
+    one(body, {}, prog("ignition", [{ verb: "summon", from: ["hand"], side: "self", pick: "choose" }, { verb: "draw", n: 1 }])),
+    one(body, {}, prog("ignition", [{ verb: "destroy", side: "both", from: ["monster"], pick: "choose", count: 1 }], { cost: { kind: "tribute", n: 1 } })),
+    one([2, 0, 0, 0, 0, 0, 0, 0], {}, prog("activate", [{ verb: "summon", side: "both", from: ["graveyard"], pick: "choose", count: 1 }])),
+    one([2, 0, 0, 0, 0, 0, 0, 0], {}, prog("activate", [{ verb: "to_hand", side: "self", from: ["graveyard"], pick: "choose", count: 2 }])),
+    one([2, 0, 0, 0, 0, 0, 0, 0], {}, prog("activate", [{ verb: "summon", side: "both", from: ["graveyard"], pick: "choose", count: 1, no_target: true }])),
+    one(body, {}, prog("ignition", [{ verb: "atk", pick: "self", n: 700, until: "damage_step" }, { verb: "rule", pick: "self", rules: ["piercing"], until: "damage_step" }])),
+    one(body, {}, prog("ignition", [{ verb: "disable", side: "opponent", from: ["spell_trap"], pick: "all", until: "damage_step" }, { verb: "forbid", side: "opponent", forbid: ["traps"], until: "damage_step" }])),
+    one([2, 0, 0, 0, 0, 0, 0, 0], {}, prog("activate", [{ verb: "atk", side: "self", from: ["monster"], pick: "choose", count: 1, n: 500 }], { cost: { kind: "tribute", n: 1 } })),
   ];
   fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, atk, def, archetypes = [], list: recipes }, slot) => {
     const kind = { type: ["", "monster", "spell", "trap"][head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]], abilities: ["effect"] };

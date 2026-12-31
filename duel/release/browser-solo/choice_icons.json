@@ -368,6 +368,7 @@
  "mode:double": "expand",
  "mode:half": "contract",
  "until:": "sunset",
+ "until:damage_step": "crossed-swords",
  "until:field": "infinity",
  "until:next_turn": "calendar",
  "position:": "uncertainty",

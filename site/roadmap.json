@@ -15,11 +15,11 @@
       "text": "Any number of languages, picked automatically from the browser and changeable from the page. Starts with the page and the desktop app; the game's own text would be a local patch."
     },
     {
-      "id": "R5", "title": "Effects that never miss the timing", "state": "planned",
+      "id": "R5", "title": "Effects that never miss the timing", "state": "done",
       "text": "In the card editor: a choice for effects the player may refuse, \"If ... you can\", that never miss their timing."
     },
     {
-      "id": "R6", "title": "Effects until the end of the damage step", "state": "planned",
+      "id": "R6", "title": "Effects until the end of the damage step", "state": "done",
       "text": "In the card editor: a duration for one battle only, beside the end of this turn and of the next."
     },
     {

@@ -252,6 +252,11 @@ int duel_0886B4E8(DuelAct *a)
     unsigned int uid;
     unsigned int i;
 
+#ifndef __MWERKS__
+    if (host_in_time(a)) { /* a card of the player that says so */
+        return 0;
+    }
+#endif
     switch (k) {
     case 6:
     case 7:
