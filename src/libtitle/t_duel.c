@@ -7,11 +7,8 @@
    3 partner, 4 opponents, 5 versus, 6 character, 7 deck), title.step the step inside it. */
 #include "libtitle.h"
 #ifndef __MWERKS__
-#include "host_pointer.h"
-int title_mouse(int screen, int *hover);
+#include "title_mouse.h"
 
-#define TDL_SCREEN HOST_ZONE('t', 'd', 'l')
-enum { TDL_SEAT, TDL_SIDE = 20, TDL_START = 30, TDL_RANDOM, TDL_RULES };   /* what can be clicked; a seat and a side have a number to add */
 #endif
 
 int tpartner_update_net(void);

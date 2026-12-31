@@ -2,6 +2,9 @@
 // @rodata 0x0882AFD8-0x0882B118
 /* Free duel: drawing dispatch, the vs CPU screens, the cursor and regulation sub-screens. */
 #include "libtitle.h"
+#ifndef __MWERKS__
+#include "title_mouse.h"
+#endif
 int inv_get_bit7_default1(unsigned short id);
 
 void *tfd_icon_setup(void *list, MenuWidget *w, int x, int y, int cw, int ch);
@@ -378,6 +381,10 @@ void *tfd_vscpu_draw(void *list)
     list = tfd_config_draw_text(list, 8, 4);
     list = tfd_config_draw_bg(list);
     list = tpanel_draw(list, p);
+#ifndef __MWERKS__
+    if (t->step == 11)
+        TFD_START_ZONE();
+#endif
     if (t->u86c)
         list = tframe_cursor(list, 0xFFFFFFFF, 0x147, 0xF2, 0x97, 0x17);
     if ((unsigned int)(t->step - 0x14) < 2)
@@ -520,6 +527,16 @@ void tfd_cursor_handler(void)
     int r;
 
     r = menu_update(w);
+#ifndef __MWERKS__
+    {
+        int at;
+
+        if (r == -1 && t->step2 == 6 && title_mouse(TFD_SCREEN, &at) && at == TFD_START) {
+            se_play(0x6213);
+            r = 0;
+        }
+    }
+#endif
     switch (r) {
     case -1:
         break;
@@ -686,6 +703,10 @@ void *tfd_cursor_draw(void *list)
         }
     }
     list = tbox_side(list, 0x14, n, tfd_cursor_sprite);
+#ifndef __MWERKS__
+    if (t->step2 == 6 && t->step == 11)
+        TFD_START_ZONE();
+#endif
     if (t->step2 == 6)
         list = tframe_cursor(list, 0xFFFFFFFF, 0x147, 0xF2, 0x97, 0x17);
     return list;
@@ -989,6 +1010,21 @@ int tfd_regulation_input(void)
     pad = pad_get();
     rep = pad->b.rep;
     trig = pad->b.trig;
+#ifndef __MWERKS__
+    if (title.sub == 6) {
+        int at, clicked = title_mouse(TFD_SCREEN, &at);
+
+        if (at == TFD_START || (at >= TFD_PLACE && at < TFD_PLACE + b->count)) {
+            if (!clicked && (at == TFD_START ? t->u86c == 0 : t->u86c != 0 || b->pos != at - TFD_PLACE))
+                se_play(0x6212);
+            t->u86c = at == TFD_START;
+            if (at != TFD_START)
+                b->pos = at - TFD_PLACE;
+            if (clicked)
+                rep |= region_pick_value(0);
+        }
+    }
+#endif
     if (title.sub == 6) {
         if (b->count > 0)
             last = b->count - 1;
@@ -1105,6 +1141,15 @@ void *tfd_regulation_draw(void *list)
             b->no_cursor = 0;
         list = tbox_draw(list, b);
         list = tfd_rule_init(list);
+#ifndef __MWERKS__
+        if (t->step == 11) {
+            int i;
+
+            for (i = 0; i < b->n; i++)       /* as tbox_draw lays them out */
+                host_pointer_zone(TFD_SCREEN, TFD_PLACE + i, b->ix + (b->iw + 3) * (i / (b->n / b->cols)), b->iy + (b->ih + 1) * (i % (b->n / b->cols)), b->iw, b->ih);
+            TFD_START_ZONE();
+        }
+#endif
     }
     list = tbox_side(list, 0x14, o->kind == 0 ? 5 : 1, tfd_cursor_sprite);
     if (t->u86c)
