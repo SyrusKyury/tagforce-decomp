@@ -29,6 +29,7 @@ void host_make_parents(char *path);
 #include "../../include/host_cards.h"
 
 /* After the bytes of the game a file can have the records of the player's cards that have no place in them (src/BOOT/inv.c). */
+#define GAME_BYTES 0x10000 /* src/BOOT/savedata.c */
 static unsigned char more[HOST_INV_BYTES];
 
 enum { NONE, INIT, VISIBLE, QUIT, FINISHED };
@@ -95,7 +96,7 @@ static int sd_load(SaveParam *p)
     n = file_size(path);
     if (n < 0)
         return ERR_LOAD_NO_DATA;
-    if (!p->data_buf || n > p->data_buf_size + (long)sizeof more)
+    if (!p->data_buf || n > p->data_buf_size + (p->data_buf_size == GAME_BYTES ? (long)sizeof more : 0))
         return ERR_RW_ACCESS;
     file = SDL_IOFromFile(path, "rb");
     if (!file)
