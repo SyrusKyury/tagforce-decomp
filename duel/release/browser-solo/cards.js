@@ -354,8 +354,11 @@
         small: (x.start === "talk" ? "When the player talks to " + (nameOf({ character: x.who, character_name: x.who_name })) : "By itself") + (after ? ", after " + after[0].name : "") };
     });
   }
-  /* The card on the box of a deck: the one with the most ATK, of the author when there is one. */
+  /* The card on the box of a deck: the one he chose, else the one with the most ATK, of the author when there is one. */
   function coverOf(deck, own) {
+    const chosen = own.get(deck.cover);
+    if (chosen && chosen.art) { return { name: chosen.name, art: chosen.art }; }
+    if (typeof deck.cover === "number") { return null; }
     const mineIn = (deck.card || []).map((x) => own.get(x.id)).filter((c) => c && c.art).sort((a, b) => b.card.atk - a.card.atk)[0];
     return mineIn ? { name: mineIn.name, art: mineIn.art } : null;
   }
@@ -363,7 +366,7 @@
     const numbers = (deck.card || []).map((x) => x.number).filter(Boolean);
     if (!numbers.length) { return null; }
     const own = await TFDisc.facts().catch(() => null), facts = own || await TFFacts.load(TF_GAME_CARDS.map(([n]) => n)), atk = (n) => { const c = facts && facts.cards.get(n); return c && c.head[0] === 1 ? c.atk : -1; };
-    for (const n of [...new Set(numbers)].sort((a, b) => atk(b) - atk(a)).slice(0, 3)) {
+    for (const n of [...new Set([...(numbers.includes(deck.cover) ? [deck.cover] : []), ...[...new Set(numbers)].sort((a, b) => atk(b) - atk(a)).slice(0, 3)])]) {
       const image = await TFArt.image(n);
       if (image) { return image.src; }
     }

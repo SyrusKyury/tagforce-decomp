@@ -304,7 +304,7 @@ const TFEventEditor = (() => {
     const [all, decks] = await Promise.all([TFDisc.poses().catch(() => ({})), TFDisc.allDecks().catch(() => ({}))]);
     poses = all;
     ofGame = decks;
-    $("v-stage-help").textContent = Object.keys(all).length ? "" : "With your disc (first page, Add your disc) the figures of the game and their expressions are seen here.";
+    $("v-stage-help").textContent = Object.keys(all).length ? "" : "With your disc (Patches, Add your disc) the figures of the game and their expressions are seen here.";
     if (steps.length && !dirty) { stage.pictures.clear(); draw(); play(steps); scrollTo(0, 0); }
   }
   return { open, toToml, tree, flat, when };

@@ -19,6 +19,7 @@ parts = [1, 2]
 from = "05-02"              # month and day of the story, "05-01" to "12-31"
 to = "05-20"
 unlocked = false            # its recipe is there from the start
+cover = 4007                # the card on its box in the editor, a number or an id; without it the monster with the most ATK
 
 [[card]]
 number = 4007               # a card of the game, or id = "custom.card" for one of a patch

@@ -95,6 +95,19 @@ static const unsigned char *host_slot_program(unsigned int q, int i, int e, int 
     return *id != 0 ? host_card_given_at(*id, e % HOST_EFFECTS) : 0;
 }
 
+/* For a scan of the field (place, effect, action): where to go on when effect e of card q,i is not there. */
+static int host_slot_next(unsigned int q, int i, int e, int place)
+{
+    e++;
+    if (e < HOST_EFFECTS && e >= host_card_effects(field_get_card(q, i))) {
+        e = HOST_EFFECTS;
+    }
+    if (e >= HOST_EFFECTS && host_giver(CARD_UID(duel.players[q & 1].field[i].card), 0) == 0) {
+        e = HOST_SLOT_EFFECTS;
+    }
+    return (place * HOST_SLOT_EFFECTS + e) * HOST_PROGRAM_STEPS;
+}
+
 /* A monster has a moment: its given effects happen. How many did. */
 static int host_post_given(unsigned int p, int z, int kind, int when, unsigned int ev)
 {

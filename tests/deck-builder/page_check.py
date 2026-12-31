@@ -220,6 +220,12 @@ def builder(page, tmp):
     page.expect("a .ydk gives its deck and names what is not there", count() == ("45", "6") and "51 cards from b.ydk. 1 not in the game, left out: 99999999" in page.text("#d-said") and "Ready" not in page.text("#d-state"), str(count()) + page.text("#d-said"))
     fill("d-character", 6)
     fill("d-name", "Fox deck")
+    on("#d-main .d-tile", "click")
+    wait("!document.getElementById('d-front-cover').hidden")
+    chosen = page.text("#d-front-name")
+    page.expect("the box has the best card until one is chosen", ev("document.getElementById('d-cover').value") == "" and page.text("#d-front-cover") == "Put on the box", page.text("#d-front-cover"))
+    click("#d-front-cover")
+    page.expect("the card in front goes on the box", page.text("#d-front-cover") == "On the box" and ev("(o => o.selectedOptions[0].textContent)(document.getElementById('d-cover'))") == chosen, chosen)
     page.expect("ready when somebody plays it", page.text("#d-state") == "Ready" and "Chazz Princeton · part 1, 2, 3 · 1 May to 31 December" in page.text("#d-who"), page.text("#d-why") + page.text("#d-who"))
     fill("d-to-month", "06")
     page.expect("a month has its days", ev("document.getElementById('d-to-day').options.length") == 30 and "Part 2 and 3" in page.text("#d-days"), page.text("#d-days"))
@@ -267,6 +273,7 @@ def builder(page, tmp):
     wait("!document.getElementById('deck').hidden && document.getElementById('d-count-main').textContent === '45'")
     wait("document.getElementById('d-kinds').textContent.includes('monsters')")
     page.expect("the stars are remembered, and the list begins with all cards", ev("localStorage.getItem('tagforce.stars')") == '["own:deck.corvina"]' and ev("document.getElementById('d-starred').getAttribute('aria-pressed')") == "false")
+    page.expect("the card on the box is remembered", ev("(o => o.selectedOptions[0].textContent)(document.getElementById('d-cover'))") == chosen, chosen)
     page.expect("the texts are remembered", ev("document.getElementById('d-no-facts').hidden") and count() == ("45", "6"), page.text("#d-kinds"))
     wait("document.querySelectorAll('#d-main .d-pic.drawn').length === 45")
     click("#d-cancel")
@@ -483,7 +490,9 @@ def disc(page, tmp):
     page.expect("and he stands in for the character that is made", page.text("#w-stand-in option:checked") == "Jaden Yuki", page.text("#w-stand-in"))
     ev("document.getElementById('w-cancel').click()")
     # ---- a character of the game, changed
-    seen = lambda i: ev(f"document.getElementById('{i}').getClientRects().length > 0")  # noqa: E731
+    # in one of the parts of the form, the open one or another
+    seen = lambda i: ev(f"(() => {{ for (let e = document.getElementById('{i}'); e && e.id !== 'person'; e = e.parentElement) {{ if (e.hidden || (!e.classList.contains('off') && getComputedStyle(e).display === 'none')) {{ return false; }} }} return true; }})()")  # noqa: E731
+    folders = "[...document.querySelectorAll('#w-tree button')].map(e => e.textContent)"
     ev("document.getElementById('change-person').click()")
     wait("!document.getElementById('person').hidden")
     ev("document.querySelector('#w-form button[type=submit]').click()")
@@ -491,6 +500,10 @@ def disc(page, tmp):
     pick("w-like", 2)
     wait("document.getElementById('w-stand-in').value === 'jdi'")
     page.expect("the form has his name and what can be changed", ev("document.getElementById('w-name').value") == "Jaden Yuki" and seen("w-large") and seen("w-dialogues") and not (seen("w-rank") or seen("w-open") or seen("w-page") or seen("w-friend") or seen("w-ready")), "")
+    page.expect("its parts are a tree, one open at a time", ev(folders) == ["Who he is", "Where he is", "What he says", "Table of dialogues", "Videos"] and ev("[...document.querySelectorAll('.w-build > .panel')].filter(e => e.getClientRects().length).length") == 1, str(ev(folders)))
+    ev("document.querySelector('#w-tree [data-open=says]').click()")
+    page.expect("the screen of the game is beside what he says", ev("[...document.querySelectorAll('.w-build > .panel')].filter(e => e.getClientRects().length).map(e => e.querySelector('h3').textContent).sort().join()") == "On the screen of the game,What he says")
+    ev("document.querySelector('#w-tree [data-open=who]').click()")
     pick("w-name", "Jay")
     ev("(() => { const t = document.querySelector('#w-says textarea'); t.value = 'Get your game on!'; t.dispatchEvent(new Event('input', {bubbles: true})); })()")
     page.shot("person-change.png")
@@ -676,11 +689,12 @@ def person(page, tmp):
     page.expect("removed", ev(scenes) == "", ev(scenes))
     # ---- page 1: figure, text, sandwiches, table of dialogues
     hidden = lambda i: ev(f"getComputedStyle(document.getElementById('{i}')).display === 'none'")  # noqa: E731
+    folders = "[...document.querySelectorAll('#w-tree button')].map(e => e.textContent)"
     page.expect("page 3 has no figure and no friendship", hidden("w-large") and hidden("w-friend") and hidden("w-dialogues"), "")
     fill("#w-page", "2")
     page.expect("page 2 has a figure", not hidden("w-large") and hidden("w-friend"), "")
     fill("#w-page", "1")
-    page.expect("page 1 has all", not (hidden("w-large") or hidden("w-friend") or hidden("w-dialogues")), "")
+    page.expect("page 1 has all", not hidden("w-large") and ev(folders) == ["Who he is", "Where he is", "What he says", "Table of dialogues", "Sandwiches", "Videos"], str(ev(folders)))
     node = cdp.call("DOM.querySelector", nodeId=cdp.call("DOM.getDocument")["root"]["nodeId"], selector="#w-large-file")["nodeId"]
     cdp.call("DOM.setFileInputFiles", files=[str(face)], nodeId=node)
     wait("document.getElementById('w-figure').getContext('2d').getImageData(84, 100, 1, 1).data[3] === 255")

@@ -233,7 +233,7 @@ const TFPersonEditor = (() => {
         ...(r.room ? [make("label", { className: "w-say" }, "What he says here", area("What he says here", r.say, (list) => { if (list.length) { r.say = list; } else { delete r.say; } }))] : []));
     }));
     $("w-none").hidden = rows.length > 0;
-    $("w-help").textContent = mapped ? "In Place, Choose on the map shows the rooms of the game." : saved().length ? "" : "No places saved yet. In the game walk to one, then Game, Save this place: it appears here by itself. With your disc (first page) you can choose them on the map.";
+    $("w-help").textContent = mapped ? "In Place, Choose on the map shows the rooms of the game." : saved().length ? "" : "No places saved yet. In the game walk to one, then Game, Save this place: it appears here by itself. With your disc (Patches) you can choose them on the map.";
   }
 
   // ---- the pictures, drawn as platform/web/ui/lib/characters.js does
@@ -293,7 +293,7 @@ const TFPersonEditor = (() => {
     const all = await TFDisc.busts(), many = (n) => all.filter(([k]) => k === n).length > 1;
     $("w-stand-in").replaceChildren(make("option", { value: "", textContent: "Nobody" }), ...all.map(([n, file], i) => make("option", { value: file, textContent: (known.get(n) || "Character " + n) + (many(n) ? ` (${all.slice(0, i + 1).filter(([k]) => k === n).length})` : "") })));
     $("w-stand-in").disabled = !all.length;
-    $("w-stand-help").textContent = all.length ? "A character of the game stands in his place, to see how big a figure should be. It is not put into your .zip." : "With your disc (first page, Add your disc) the characters of the game can be seen here.";
+    $("w-stand-help").textContent = all.length ? "A character of the game stands in his place, to see how big a figure should be. It is not put into your .zip." : "With your disc (Patches, Add your disc) the characters of the game can be seen here.";
     drawStage();
   }
 
@@ -444,6 +444,7 @@ const TFPersonEditor = (() => {
     delete $("w-cancel").dataset.sure;
     delete $("w-delete").dataset.sure;
     $("person").hidden = false;
+    TFCreator.folders($("w-tree"), $("w-tree").parentNode, "who");
     draw();
     drawFace();
     drawFigure();
