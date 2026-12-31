@@ -15,6 +15,18 @@
       "text": "Any number of languages, picked automatically from the browser and changeable from the page. Starts with the page and the desktop app; the game's own text would be a local patch."
     },
     {
+      "id": "R5", "title": "Effects that never miss the timing", "state": "planned",
+      "text": "In the card editor: a choice for effects the player may refuse, \"If ... you can\", that never miss their timing."
+    },
+    {
+      "id": "R6", "title": "Effects until the end of the damage step", "state": "planned",
+      "text": "In the card editor: a duration for one battle only, beside the end of this turn and of the next."
+    },
+    {
+      "id": "R7", "title": "The game's window as a desktop application", "state": "planned",
+      "text": "A menu bar that is always there and never covers the game, speeds with names, all cards unlocked after a warning, and buttons on the screen. Being designed."
+    },
+    {
       "id": "R3", "title": "Drag and drop in the deck editor", "state": "done",
       "text": "Move cards between the collection, the main, side and extra deck with the pointer. Came with the mouse support.",
       "after": ["R1"]

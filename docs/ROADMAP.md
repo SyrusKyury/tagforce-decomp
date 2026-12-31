@@ -24,6 +24,22 @@ or its tab. The same works in the card selection and in the side deck between du
 How to use them is in [game-cards.md](game-cards.md#booster-packs-and-passwords); the design and the reports are in [features/F434](features/F434/FEATURE.md). A picture of your own on
 the pack is still missing.
 
+### Card editor: effects that never miss the timing
+An effect the player may refuse can miss its timing, as in the original game: when something else happens after the event, the game says so and the effect is gone.
+One that has to happen never does. Missing is the third kind, "If ... you can": a box *Never misses the timing* beside *The player may choose not to*, with "If" in place of
+"When" in the card's text, and a line in the editor that says what each choice means.
+
+### Card editor: until the end of the damage step
+A duration beside *until the end of the turn* and *until the end of the next turn*, for example to negate the effects of Spells and Traps only for one battle. What an opponent
+cannot *activate* during a battle can already be made with *As long as it is face-up* and the condition *A monster battles now*.
+
+### The window of the game as a desktop application
+**Being designed**, no work before the design is agreed. A menu bar that is always there and never covers the game, with menus that open downwards and show every entry, check marks and
+keys, and a status line. No title bar with window buttons. With it:
+- the speeds are called *Normal*, *Fast*, *Faster* and *Extreme*;
+- *Unlock all cards*, after a warning that the save changes for good and an offer to download a copy first;
+- buttons on the screen (directions, the four symbols, L, R, Start, Select), for touch and mouse.
+
 ### Resolution changing
 The game can be rendered at a resolution of your choice, up to 1080p (1920×1088 internal), instead of the PSP's 480×272.
 Plan: [resolution.md](resolution.md).
