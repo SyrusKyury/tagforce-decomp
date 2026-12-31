@@ -2,9 +2,9 @@
 // keeps the installed patches in the browser (OPFS, folder tagforce-cards). pre.js hands the file to the game when it starts.
 //
 // The file (little endian; every offset is from its start, pictures at multiples of 16):
-//   "TFGC", version 27, number of cards, offset of the small pictures
-//   per card, 136 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
-//   offsets of the name and the text (UTF-16, ended by 0), of the illustration (GIM) and of the medium picture, and four effects (two words
+//   "TFGC", version 29, number of cards, offset of the small pictures
+//   per card, 168 bytes: slot, level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
+//   offsets of the name and the text (UTF-16, ended by 0), of the illustration (GIM) and of the medium picture, and the first four effects (two words
 //   each: the offset of its program, see "effects" below, or 0 and the number of the card of the game whose effect it uses)
 //   at 56: kind of card (0 main deck, 1 Fusion, 2 Ritual, 3 Spell, 4 Trap), icon of a Spell or Trap (the game's), limits (1 no Normal Summon,
 //   2 only after a proper Summon, 4 it is a Token, 16 the game's substitutes can stand for a named material), own way (0 none, 1 from the hand, 2 from the extra deck), what happens to its materials (1 Graveyard,
@@ -18,8 +18,9 @@
 //   at 112: the families of the game it belongs to (u32, bits in the order of TFWriter.FAMILIES), also those nothing asks for
 //   at 116: its rules (u32, bits in the order of TFWriter.RULES)
 //   at 128: its password (u32, 0 = none), then 1 when the player has to find it, 0 when three copies are there from the start, then how many counters of a kind it can have (0 = no limit), then 0, 0
+//   at 136: four more effects
 //   after the cards, 32 offsets: for each number of an archetype its name (ASCII, ended by 0) when it is one of the game's own cards, or 0
-//   in version 28, only when a filter or a material names several values, the sets: 128 masks (u32, bit = type or archetype number - 1; the first
+//   in version 30, only when a filter or a material names several values, the sets: 128 masks (u32, bit = type or archetype number - 1; the first
 //     is unused) and 64 lists of 8 cards (u16). In the bytes of a filter or a material: attribute 0x80 + a bit for each, type and archetype
 //     0x80 + the number of a mask, one card 0x8000 + the number of a list
 //   the pictures have the formats of the game's own files (docs/formats.md):
@@ -34,7 +35,7 @@ if (typeof module !== 'undefined' && module.exports) {
   if (!globalThis.TFCompile) require('../../../../duel/content/compile-js/compile_catalog.js');
 }
 const GC = (() => {
-  const VERSION = 27, VERSION_SETS = 28, MASKS = 128, LISTS = 64, LIST_CARDS = 8, SETS = 4 * MASKS + 2 * LISTS * LIST_CARDS, RECORD = 136, ARCHETYPES = 32, EFFECTS = 4, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
+  const VERSION = 29, VERSION_SETS = 30, MASKS = 128, LISTS = 64, LIST_CARDS = 8, SETS = 4 * MASKS + 2 * LISTS * LIST_CARDS, RECORD = 168, ARCHETYPES = 32, EFFECTS = 8, SLOTS = 120, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
 
   // ---- the names in the questions of an effect: of the installed cards, and of those of the game (game_card_names.js)
   const GAME_NAMES = new Map(typeof TF_GAME_CARDS === 'undefined' ? [] : TF_GAME_CARDS), MOVED = typeof TF_GAME_MOVED === 'undefined' ? {} : TF_GAME_MOVED;
@@ -192,7 +193,7 @@ const GC = (() => {
     // an answer to what a player does: 0 the opponent, 1 you, 2 both
     out.set([TFWriter.DOES.includes(p.timing) ? { self: 1, both: 2 }[p.turn] || 0 : ROLE[p.role] || SIDE[p.turn] || 0, p.one_of ? (p.chooser ? 2 : 1) : 0], 60);
     if (p.timing === 'quick_activation' || p.timing === 'from_hand_activation') out[15] = WHEN.on_activation;
-    out.set([p.aims ? { this: 1, yours: 2, any: 3, player: 4 }[p.aims.card] : 0, p.given ? 2 : p.timing === 'set_destroyed' ? 1 : 0, (p.does || []).reduce((n, k) => n | 1 << Object.keys(TFWriter.EFFECTS).indexOf(k), 0)], 93);
+    out.set([p.aims ? { this: 1, yours: 2, any: 3, player: 4 }[p.aims.card] : 0, (p.given ? 2 : p.timing === 'set_destroyed' ? 1 : 0) | (p.group || 0) << 4 | (p.group_more ? 128 : 0), (p.does || []).reduce((n, k) => n | 1 << Object.keys(TFWriter.EFFECTS).indexOf(k), 0)], 93);
     if (p.aims && p.aims.card !== 'this' && p.aims.card !== 'player') filter(116, p.aims.filter);
     out.set([LIMIT[p.limit] || 0, (BY[p.by] || 0) | (p.timing === 'other_destroyed' ? 4 : 0)], 64);
     /* include/host_cards.h, HOST_CAUSE_BLOCK: whose card, why, from where, how, to where, the filters of that card and of the monsters used */
@@ -284,7 +285,7 @@ const GC = (() => {
     return Uint8Array.from(bytes);
   }
 
-  /* { programs: [at most 4], like: the card of the game whose effect it uses or 0, archetypes: those the programs ask for, named: the cards of
+  /* { programs: [at most 8], like: the card of the game whose effect it uses or 0, archetypes: those the programs ask for, named: the cards of
      the player they name, tokens: the Token cards they put on the field, rules: bits, problems: [text] } of a decoded card */
   function effects(c, like = 0) {
     const out = { programs: [], files: [], like: like >= 4000 && like <= 6957 ? like : 0, archetypes: [], named: [], tokens: [], rules: 0, problems: [] };
@@ -509,8 +510,9 @@ const GC = (() => {
       out[o + 133] = c.card.counters_max || 0;
       out[o + 63] = (TFWriter.RARITIES[c.card.rarity] || TFWriter.RARITIES.common).raw;
       [name, description, picture, medium].forEach((n, k) => v.setUint32(o + 8 + 4 * k, n, true));
-      programs.forEach((n, k) => v.setUint32(o + 24 + 8 * k, n, true));
-      if (found.like) v.setUint32(o + 28 + 8 * programs.length, found.like, true);
+      const effectAt = (k) => o + (k < 4 ? 24 : 104) + 8 * k;
+      programs.forEach((n, k) => v.setUint32(effectAt(k), n, true));
+      if (found.like) v.setUint32(effectAt(programs.length) + 4, found.like, true);
       TFWriter.GENRES.forEach((g, bit) => {                // the filters of the deck editor, three words of 16 bits
         if ((c.card.filters || []).includes(g.key)) v.setUint16(o + 120 + 2 * (bit + 1 >> 4), v.getUint16(o + 120 + 2 * (bit + 1 >> 4), true) | 1 << (bit + 1 & 15), true);
       });

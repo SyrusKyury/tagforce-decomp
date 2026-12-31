@@ -20,7 +20,7 @@ const TFEditor = (() => {
   const title = (s) => s.replace(/(^|-)[a-z]/g, (x) => x.toUpperCase());
   const F = TFCompile.tables.SCHEMA.fields, SUBTYPES = TFCompile.tables.SCHEMA.subtypes_by_family;
   const LEVEL = /^([1-9]|1[0-2])$/;
-  const MAX_SCRIPTS = 6, BIG_PICTURE = 1024, KEEP_BYTES = 3 * 1024 * 1024;
+  const MAX_EFFECTS = 8, BIG_PICTURE = 1024, KEEP_BYTES = 3 * 1024 * 1024;
 
   const videos = TFClip.panel($("e-clips"), () => { $("e-message").textContent = ""; changed(); });
   let host, card, scripts, art, isNew, ownId, dirty = false, timer = 0, next = 0;
@@ -223,13 +223,25 @@ const TFEditor = (() => {
   // ---- the parts of the card, as the folders of a disk: one is open at a time
   let page = "general", wrong = "";
   const effectsOf = () => scripts.filter((s) => !isSummon(s) && s !== rulesScript());
+  const full = () => scripts.filter((s) => s !== rulesScript() && !(isSummon(s) && !isOwnWay(s))).length >= MAX_EFFECTS;      // the ways of its own count too
+  const programOf = (s) => { const r = s.asCode ? null : TFWriter.parse(s.text); return r && !r.summon && !r.rules ? TFWriter.upgrade(r.given ? TFWriter.GIVEN_CARD : card, r) : null; };
+  const groupOf = (s) => (programOf(s) || {}).group || 0, inGroup = (n) => effectsOf().filter((s) => groupOf(s) === n);
   const sentenceOf = (s) => { const r = s.asCode ? null : TFWriter.parse(s.text); return r ? withNames(TFWriter.describe(TFWriter.upgrade(card, r))) : "Written by hand"; };
   /* -> [[page, words, what it holds, children]] */
   function parts() {
     const token = card.token, some = (n) => (n ? String(n) : ""), rules = rulesScript();
     return [["general", "General"], ...(card.type === "monster" && !token ? [["summon", "Summon"]] : []), ["rules", "Rules", some(rules ? TFWriter.parse(rules.text).rules.length : 0)],
-      ["effects", "Effects", some(effectsOf().length), effectsOf().map((s, i) => ["effect:" + s.key, "Effect " + (i + 1), sentenceOf(s), s])],
+      ["effects", "Effects", some(effectsOf().length), effectBranches()],
       ["videos", "Videos", some(videos.files().length)], ...(token ? [] : [["filters", "Deck editor filters", some(tickedFilters().length)]]), ["advanced", "Advanced"]];
+  }
+  /* The effects in their order; those of a group are together, where its first one is. */
+  function effectBranches() {
+    const out = [], line = (s, i) => ["effect:" + s.key, "Effect " + (i + 1), sentenceOf(s)];
+    effectsOf().forEach((s, i) => {
+      const n = groupOf(s), at = out.find((x) => x[0] === "group:" + n);
+      if (at) { at[3].push(line(s, i)); } else if (n) { out.push(["group:" + n, "Group " + n, programOf(s).group_more ? "One or more" : "Only one", [line(s, i)]]); } else { out.push(line(s, i)); }
+    });
+    return out;
   }
   /* The part that the message of the engine is about. */
   function wrongPart() {
@@ -237,17 +249,17 @@ const TFEditor = (() => {
     return !wrong ? "" : file ? (file === rulesScript() ? "rules" : isSummon(file) ? "summon" : "effect:" + file.key) : /counters_max/.test(wrong) ? "rules" : /\.clip\b/.test(wrong) ? "videos" : /^(card\.toml: )?id\b/.test(wrong) ? "advanced" : "general";
   }
   function drawTree() {
-    const list = parts(), all = list.flatMap((x) => [x, ...(x[3] || [])]), bad = wrongPart(), had = document.activeElement && document.activeElement.closest("#e-tree") ? document.activeElement.dataset.page : "";
-    if (!all.some(([key]) => key === page)) { page = page.startsWith("effect:") ? "effects" : "general"; showPage(); }
+    const list = parts(), flat = (x) => [x, ...(x[3] || []).flatMap(flat)], all = list.flatMap(flat), bad = wrongPart(), had = document.activeElement && document.activeElement.closest("#e-tree") ? document.activeElement.dataset.page : "";
+    if (!all.some(([key]) => key === page)) { page = page.startsWith("effect:") || page.startsWith("group:") ? "effects" : "general"; showPage(); }
     const line = ([key, words, more, kids]) => {
       const b = make("button", { type: "button", onclick: () => goTo(key) }, make("span", { className: "t-name", textContent: words }), ...(more ? [make("small", { textContent: more })] : []));
       b.dataset.page = key;
       if (key === page) { b.setAttribute("aria-current", "true"); }
       if (key === bad) { b.classList.add("wrong"); b.title = wrong; } else if (key.startsWith("effect:")) { b.title = more; }
       const li = make("li", {}, b);
-      if (key === "effects") {
-        const add = make("button", { type: "button", className: "t-new", textContent: "New effect", disabled: scripts.length >= MAX_SCRIPTS, onclick: () => $("e-add").click() });
-        li.append(make("ul", {}, ...kids.map(line), make("li", {}, add)));
+      if (kids) {
+        const add = (textContent, onclick) => make("li", {}, make("button", { type: "button", className: "t-new", textContent, disabled: full(), onclick }));
+        li.append(make("ul", {}, ...kids.map(line), ...(key === "effects" ? [add("New effect", () => $("e-add").click())] : [])));
       }
       return li;
     };
@@ -256,7 +268,8 @@ const TFEditor = (() => {
   }
   function showPage() {
     const one = page.startsWith("effect:") ? page.slice(7) : "";
-    document.querySelectorAll("#editor .fields > [data-page]").forEach((e) => { e.classList.toggle("off", e.dataset.page !== (one ? "effects" : page)); });
+    document.querySelectorAll("#editor .fields > [data-page]").forEach((e) => { e.classList.toggle("off", e.dataset.page !== (one ? "effects" : page.split(":")[0])); });
+    if (page.startsWith("group:")) { drawGroup(Number(page.slice(6))); }
     $("e-effects-box").classList.toggle("one", Boolean(one));
     document.querySelectorAll("#e-scripts > li").forEach((li) => { li.classList.toggle("off", Boolean(one) && li.dataset.script !== one); });
   }
@@ -268,6 +281,42 @@ const TFEditor = (() => {
     showPage();
     const top = $("e-form").getBoundingClientRect().top;
     if (top < 0) { window.scrollTo(0, window.scrollY + top); }
+  }
+
+  // ---- groups: effects that are one choice of the player. Each effect says its number, how many can be taken and how often; the three are the same in all of them.
+  function setProgram(s, change) {
+    const own = programOf(s).given ? TFWriter.GIVEN_CARD : card;
+    s.text = TFWriter.build(TFWriter.compact(own, { ...programOf(s), ...change }));
+  }
+  function join(s, n) {
+    const first = inGroup(n)[0], like = first && first !== s ? programOf(first) : {};
+    setProgram(s, n ? { group: n, group_more: like.group_more, ...(first && first !== s ? { limit: like.limit } : {}) } : { group: undefined, group_more: undefined });
+  }
+  const freeGroup = () => { let n = 1; while (inGroup(n).length) { n++; } return n; };
+  const canJoin = (s) => { const p = programOf(s); return Boolean(p) && TFWriter.canGroup(p.timing); };
+  function newInGroup(n) {                             // like the first of the group, with another action
+    const first = inGroup(n)[0], p = first && programOf(first), timing = p ? p.timing : TIMINGS_OF(card).map(([key]) => key).find((key) => key === "ignition" || key === "activate");
+    addScript({ program: 1, timing: timing || TIMINGS_OF(card).map(([key]) => key).find(TFWriter.canGroup), turn: p && p.turn, waits: p && p.waits, group: n, group_more: p && p.group_more, limit: p && p.limit, do: [{ verb: "draw" }] });
+  }
+  function drawGroup(n) {
+    const all = effectsOf(), has = inGroup(n), first = has.length ? programOf(has[0]) : {}, fresh = () => { drawScripts(); changed(); }, fake = { open: new Set(), shown: new Set() };
+    const one = (label, part, list, chosen, set) => control(fake, label, part, list, chosen || "", (v) => { has.forEach((s) => setProgram(s, set(v))); fresh(); });
+    const often = first.limit ? "" : ["ignition", "quick", "from_hand", "from_hand_quick", "from_graveyard", "quick_activation", "from_hand_activation"].includes(first.timing) ? "Once per turn for this copy of the card." : "Every time its moment comes.";
+    const words = (first.group_more ? "You can use one or more of these effects" : "You can use one of these effects") + (first.limit ? ", " + TFWriter.LIMITS[first.limit].toLowerCase() : "") + ": " + has.map((s, i) => "(" + (i + 1) + ") " + sentenceOf(s)).join(" ");
+    $("e-group-title").textContent = "Group " + n;
+    $("e-group-add").disabled = full();
+    $("e-group").replaceChildren(make("div", { className: "line" }, one("The player uses", "group_more", [["", TFWriter.GROUPS.one], ["more", TFWriter.GROUPS.more]], first.group_more ? "more" : "", (v) => ({ group_more: v === "more" })),
+      one("How often", "group_often", [["", "As usual"], ...Object.entries(TFWriter.LIMITS)], first.limit, (v) => ({ limit: v || undefined }))),
+      ...(often ? [make("p", { className: "help", textContent: often }) ] : []),
+      ...(first.group_more ? [make("p", { className: "help", textContent: "All that are chosen are paid for when the card is activated, and happen in the order in which they were chosen." })] : []),
+      ...(new Set(has.map((s) => programOf(s).timing)).size > 1 ? [make("p", { className: "bad", textContent: "These effects have different moments. Only those of the same moment are offered together." })] : []),
+      make("section", { className: "part" }, make("h5", { textContent: "Its effects" }), ...all.map((s, i) => {
+        const e = make("input", { type: "checkbox", checked: groupOf(s) === n, disabled: !canJoin(s), onchange: () => { join(s, e.checked ? n : 0); fresh(); } });
+        e.dataset.effect = s.key;
+        return make("label", { className: "check" }, e, make("span", {}, make("b", { textContent: "Effect " + (i + 1) + ". " }), sentenceOf(s), ...(canJoin(s) ? [] : [make("span", { className: "muted", textContent: " It is not a choice of the player." })])));
+      })),
+      make("div", { className: "actions" }, make("button", { type: "button", className: "ghost", textContent: "Add to card text", onclick: () => writeText(words, true) }),
+        make("button", { type: "button", className: "ghost", textContent: "Undo the group", title: "The effects stay", onclick: () => { has.forEach((s) => join(s, 0)); fresh(); } })));
   }
 
   // ---- videos: each moment of this card that can have one (docs/features/F458/FEATURE.md)
@@ -970,6 +1019,7 @@ const TFEditor = (() => {
     const put = (change) => {
       if ("timing" in change || "one_of" in change || (change.do && change.do.length !== program.do.length)) { s.shown.clear(); }     // what was added was for another effect
       s.text = TFWriter.build(TFWriter.compact(card, { ...program, ...change }));
+      if (program.group && "limit" in change) { inGroup(program.group).forEach((x) => setProgram(x, { limit: change.limit })); drawScripts(); }
       redraw(s);
       changed();
     };
@@ -996,7 +1046,7 @@ const TFEditor = (() => {
     if (places.length) { whens.append(control(s, "Where this card waits for it", "waits", [["", "On the field"], ...places.map((k) => [k, k === "hand" ? "In the hand" : "In the Graveyard"])], program.waits, (waits) => put({ waits }))); }
     const comes = program.timing === "own_summon";
     if (!comes) { out.push(whens); }
-    if (!own.token) { out.push(tick("For the monsters this card gives it to, not for this card", "given", Boolean(program.given), (given) => put({ given, do: given ? [{}] : program.do }))); }
+    if (!own.token && !comes) { out.push(tick("For the monsters this card gives it to, not for this card", "given", Boolean(program.given), (given) => put({ given, do: given ? [{}] : program.do }))); }
     if (program.given) { out.push(make("p", { className: "muted", textContent: "Another effect of this card has to give it: Give monsters the effects below that are for them. Here This card is the monster that has the effect." })); }
     const about_ = TFWriter.WHICH[program.timing], cause = TFWriter.causeOf(program.timing);
     if (about_ !== undefined) { out.push(filterBox(s, "which", about_ ? "Which monster" : "Which card", program.which, about_, (which) => put({ which }), ["self"])); }
@@ -1022,6 +1072,12 @@ const TFEditor = (() => {
         ...(chance.each && chance.kind === "coin" ? [control(s, "How many coins", "chance.coins", [["1", "1"], ["2", "2"], ["3", "3"]], String(chance.coins), (n) => put({ chance: { ...chance, coins: Number(n) } }))] : []),
         ...(chance.kind === "die" && !chance.each ? [control(s, "It happens on", "chance.min", [1, 2, 3, 4, 5, 6].map((n) => [String(n), n === 1 ? "Any result" : n === 6 ? "6" : n + " or higher"]), chance.min, (min) => put({ chance: { ...chance, min } }))] : []))]));
     } else if (!passive && !only && !attached && !comes) { adds.push(start("Coin or die", ["chance.kind"], () => put({ chance: { kind: "coin" } }))); }
+    if (!passive && TFWriter.canGroup(program.timing)) {
+      const known = [...new Set(effectsOf().map(groupOf).filter(Boolean))].sort(), move = (n) => { join(s, n); redraw(s); changed(); drawScripts(); };
+      if (program.group) { section("Group", clause("group", () => move(0), [control(s, "One choice with the other effects of", "group", [...new Set([...known, program.group])].map((n) => [String(n), "Group " + n]), String(program.group), (n) => move(Number(n))),
+        make("button", { type: "button", className: "ghost", textContent: "Open the group", onclick: () => goTo("group:" + program.group) })])); }
+      else { adds.push(another("+ Group", () => { const n = known[0] || freeGroup(); move(n); goTo("group:" + n); })); }
+    }
     if (program.limit) { section("How often", clause("limit", () => put({ limit: undefined }), [control(s, "How often", "limit", Object.entries(TFWriter.LIMITS), program.limit, (limit) => put({ limit }))])); }
     else if (!passive) { adds.push(start("Limit for all copies", ["limit"], () => put({ limit: "name" }))); }
     if (adds.length) { out.push(make("div", { className: "actions" }, ...adds)); }
@@ -1185,13 +1241,14 @@ const TFEditor = (() => {
   function drawScripts() {
     const draw = (summon) => scripts.map((s, i) => [s, i]).filter(([s]) => isSummon(s) === summon && s !== rulesScript()).map(([s, i], n) => {
       const recipe = s.asCode ? null : TFWriter.parse(s.text), ghost = (textContent, onclick) => make("button", { type: "button", className: "ghost", textContent, onclick });
-      const item = make("li", {}), head = make("div", { className: "script-head" }, make("h4", { textContent: summon ? (recipe ? (recipe.summon ? TFWriter.SUMMONS[recipe.summon].label : "From the " + ($("e-category").value === "fusion" ? "extra deck" : "hand") + ", as a Special Summon") : "Written by hand") : "Effect " + (n + 1) }));
+      const item = make("li", {}), head = make("div", { className: "script-head" }, make("h4", { textContent: summon ? (recipe ? (recipe.summon ? TFWriter.SUMMONS[recipe.summon].label : (scripts.filter(isOwnWay).length > 1 ? "Way " + (n + 1) + ": from" : "From") + " the " + ($("e-category").value === "fusion" ? "extra deck" : "hand") + ", as a Special Summon") : "Written by hand") : "Effect " + (n + 1) }));
       item.dataset.script = s.key;
       if (recipe) { head.append(ghost("Edit the script", () => { s.asCode = true; drawScripts(); })); }
       else if (TFWriter.parse(s.text)) { head.append(ghost("Back to choices", () => { s.asCode = false; drawScripts(); })); }
-      if (!summon || !recipe) {                      // a way made from choices goes away with the choice
+      const others = summon && isOwnWay(s) ? scripts.filter(isOwnWay).length - 1 : 0;
+      if (!summon || !recipe || others > 0) {        // the only way made from choices goes away with the choice
         const remove = ghost("Remove", () => { scripts.splice(i, 1); videos.drop(s.name.replace(/\.lua$/, "")); drawScripts(); changed(); });
-        remove.setAttribute("aria-label", summon ? "Remove " + s.name : "Remove effect " + (n + 1));
+        remove.setAttribute("aria-label", summon ? "Remove " + (others > 0 ? "way " + (n + 1) : s.name) : "Remove effect " + (n + 1));
         head.append(remove);
       }
       const body = make("div", { className: "script-body" });
@@ -1217,7 +1274,11 @@ const TFEditor = (() => {
     $("e-summons").replaceChildren(...draw(true));
     explainArchetypes();
     drawVideos();
-    $("e-add").disabled = scripts.length >= MAX_SCRIPTS;
+    $("e-add").disabled = $("e-add-group").disabled = full();
+    const ways = scripts.filter(isOwnWay).length;
+    $("e-add-way").hidden = !ways;
+    $("e-ways-help").hidden = ways < 2;
+    $("e-add-way").disabled = full();
     drawTree();
     showPage();
   }
@@ -1377,6 +1438,9 @@ const TFEditor = (() => {
   $("e-id").oninput = () => { ownId = true; sameId(); changed(); };
   ["e-type", "e-subtype", "e-category", "e-class", "e-summon", "e-contact", "e-exclusive"].forEach((id) => { $(id).onchange = () => { layout(); if ($("e-category").value !== "token" || $("e-type").value !== "monster") { givePassword(); } changed(); refit(); changed(); }; });
   $("e-add").onclick = () => { addEffect(); goTo("effect:" + scripts[scripts.length - 1].key); };
+  $("e-add-group").onclick = () => { const n = freeGroup(); newInGroup(n); if (!full()) { newInGroup(n); } drawScripts(); changed(); goTo("group:" + n); };
+  $("e-add-way").onclick = () => addEffect({ program: 1, timing: "own_summon", cost: { kind: "life", n: 1000 } });
+  $("e-group-add").onclick = () => { newInGroup(Number(page.slice(6))); drawScripts(); changed(); };
   $("e-genres-suggest").onclick = suggestGenres;
   { const box = $("e-donor").closest("label"), combo = make("div", { className: "combo s6 monster" }); box.classList.remove("s6", "monster"); box.replaceWith(combo);
     combo.append(box);

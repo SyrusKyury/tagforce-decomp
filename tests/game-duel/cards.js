@@ -1048,6 +1048,31 @@ if (process.argv[3] === "x") {                           // one menu for a choic
   })));
   process.exit(0);
 }
+if (process.argv[3] === "z") {                           // groups of effects, and more than four: the enum G_* of duel_test.c
+  const lua = process.env.CARDS_AS_LUA === "1", one = (head, ...list) => ({ head, list }), body = [1, 0, 1, 2, 4, 0, 0, 0], group = { group: 1 }, more = { group: 1, group_more: true }, life = (n) => ({ cost: { kind: "life", n } });
+  const kill = { verb: "destroy", side: "opponent", from: ["monster"], pick: "choose", count: 1 }, tribute = { cost: { kind: "tribute", n: 1, filter: { other: true } } }, gain = (n) => [{ verb: "gain_lp", n }];
+  const list = [
+    one(body, prog("ignition", [{ verb: "draw", n: 2 }], { ...tribute, ...group }), prog("ignition", [kill], { ...life(500), ...group }), prog("ignition", gain(100))),
+    one(body, prog("ignition", [{ verb: "draw", n: 2 }], { ...tribute, ...more }), prog("ignition", [kill], { ...life(500), ...more }), prog("ignition", gain(1000), { cost: { kind: "discard", n: 1 }, ...more })),
+    one(body, prog("summon", gain(300), group), prog("summon", [{ verb: "damage", n: 400 }], group)),
+    one(body, prog("summon", gain(300), more), prog("summon", [kill], more), prog("summon", gain(100))),
+    one(body, ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => prog("to_graveyard", gain(100 * n)))),
+    one(body, prog("ignition", gain(100), { ...group, limit: "name" }), prog("ignition", gain(200), { ...group, limit: "name" })),
+    one([2, 0, 0, 0, 0, 0, 0, 0], prog("activate", gain(100), more), prog("activate", [kill], { ...life(500), ...more })),
+    one(body, prog("ignition", [{ verb: "gain_lp", n: 100, of: { card: "paid", stat: "atk" } }], { ...tribute, ...more }), prog("ignition", [{ verb: "damage", n: 100, of: { card: "paid", stat: "atk" } }], { ...tribute, ...more })),
+    one(body, prog("ignition", gain(100), { cost: { kind: "tribute_self" }, ...more }), prog("ignition", gain(200), more)),
+    one(body, ...[1, 2, 3, 4, 5, 6].map((n) => prog("ignition", gain(100 * n)))),
+    one([1, 0, 1, 2, 8, 0, 1, 0], ...[{ kind: "life", n: 1000 }, { kind: "discard", n: 1, filter: {} }, { kind: "tribute", n: 2 }].map((cost) => prog("own_summon", [{ verb: "own_summon" }], { cost }))),
+  ];
+  fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, list: recipes }, slot) => {
+    const kind = { type: ["", "monster", "spell", "trap"][head[0]], subtype: "normal", abilities: ["effect"] }, write = (r) => { const p = W.normalizeProgram(kind, r); return lua ? W.build(p).replace(/^.*\n/, "") : W.build(p); };
+    const card = { ...cards[0].card, id: "m." + slot, head, atk: head[0] === 1 ? 1000 : 0, def: head[0] === 1 ? 1000 : 0, scripts: recipes.map((r, i) => ["effect-" + "abcdefgh"[i] + ".lua", new TextEncoder().encode(write(r))]) };
+    const why = [GC.refusal(card, new Set()), ...GC.effects(card).problems].filter(Boolean);
+    if (why.length) { throw new Error(card.id + ": " + why.join()); }
+    return { ...cards[0], slot, card };
+  })));
+  process.exit(0);
+}
 if (process.argv[3] === "y") {                           // what players have reported: the enum Y_* of duel_test.c
   const lua = process.env.CARDS_AS_LUA === "1", one = (head, more, ...list) => ({ head, atk: 1000, def: 1000, ...more, list }), body = [1, 0, 1, 2, 4, 0, 0, 0], SPICE = { archetypes: ["spice"] };
   const banish = (from) => ({ kind: "move", join: "and", n: 1, side: "self", from: [from], to: "banished", filter: {} }), all = { pick: "all", side: "both", from: ["monster"], filter: { other: true } };

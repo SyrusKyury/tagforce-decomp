@@ -27,7 +27,7 @@ Take the cards out of the decks before removing a patch. A deck with a card that
 | Small pictures | the frame has the usual color of the kind of card: Normal, Effect, Fusion, Ritual, Spell, Trap. In it are the name, the attribute, the stars or the kind, the text, ATK and DEF, as on the game's own. A monster with a rule about its own Summon is an Effect Monster. In the lists, 22x30, they are drawn like the game's own: a larger illustration, a low name bar and duller colors |
 | Ways to Summon them | all those of the editor, see *Summons* |
 | Spells and Traps | with an effect from the editor's choices: Normal, Quick-Play, Ritual, Continuous, Field and Equip Spells, Normal and Counter Traps |
-| Effects | those made from the editor's choices in the next table, at most 4 per card. The console names the others; the card enters without them. Or the effect of a card of the game, see *Borrowing* |
+| Effects | those made from the editor's choices in the next table, at most 8 per card, the ways of its own to be Summoned included. The console names the others; the card enters without them. Or the effect of a card of the game, see *Borrowing* |
 | Refused, with the reason | a Spell or Trap without an effect that can run; a Fusion Monster without materials; a monster that could never be Summoned |
 | How many | 120, counting every card ever installed in that browser |
 | Shop, password machine | yes, in your own packs and with a password: see [Booster packs and passwords](#booster-packs-and-passwords) |
@@ -196,6 +196,18 @@ the check before a duel use it. It is the card's own: a limit list chosen in the
 
 `counters_max` (1 to 99), *Most counters on it* in the editor, is how many counters of each kind the card can have. No effect puts more on it, whichever card it is of: what does not fit is not put,
 and a card that is full cannot be chosen for one more. Without it there is no limit.
+
+### Groups of effects
+
+Effects can be one choice of the player: *New group* in *Effects*, or *+ Group* in an effect. The game shows them in one menu, and one that cannot be paid for is grey.
+
+- **Only one of them**: when one has been used, all of them have, for this turn or for the limit of the group.
+- **One or more of them**: after the first the menu asks for another one. Each is paid for and has its targets when the card is activated; they happen one after the other, in the order in which they were chosen, as one link of the chain.
+
+Each effect keeps its own cost, conditions and targets. In *The player chooses one of the actions*, inside one effect, the actions share them. Only effects with the same moment are offered
+together. A card that answers an activation because of its targets sees those of the first effect only.
+
+A monster can also have several ways of its own to be Summoned: *Summon*, *Add another way to Summon it*. The game asks which one, among those that are open.
 
 ### Booster packs and passwords
 

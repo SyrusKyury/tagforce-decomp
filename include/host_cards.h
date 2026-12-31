@@ -34,7 +34,7 @@ int host_card_tile(int id);
 #define HOST_EFFECT_OPTIONAL(e) ((e) >> 8 & 1)
 #define HOST_EFFECT_QUICK(e) ((e) >> 9 & 1)
 
-#define HOST_EFFECTS 4             /* per card */
+#define HOST_EFFECTS 8             /* per card */
 #define HOST_PROGRAM_STEPS 5
 #define HOST_PROGRAM_HEAD 136
 #define HOST_PROGRAM_STEP 96
@@ -472,6 +472,11 @@ int host_in_time(void *act);
 #define HOST_PROGRAM_GIVEN 2           /* in byte 94: not an effect of the card, but one it gives to monsters */
 #define HOST_MOMENT_GIVEN 0x1000        /* with a moment: only those effects, and without it only the others */
 #define HOST_PROGRAM_WAS_SET 94
+#define HOST_PROGRAM_STATE(g) ((g)[HOST_PROGRAM_WAS_SET] & 15)
+/* The rest of byte 94: the group of the effect, 1 to 7. The effects of a group are one choice: when one has been used, all of them have. With the high bit the
+   player can take more than one of them in the same activation: each is paid for and has its targets, and they happen in the order they were chosen in. */
+#define HOST_PROGRAM_GROUP(g) ((g)[HOST_PROGRAM_WAS_SET] >> 4 & 7)
+#define HOST_PROGRAM_GROUP_MORE(g) ((g)[HOST_PROGRAM_WAS_SET] >> 7)
 enum { HOST_AIMS_ANY, HOST_AIMS_SELF /* this card */, HOST_AIMS_YOURS /* a card of its player on the field */, HOST_AIMS_CARD, HOST_AIMS_LAST = HOST_AIMS_CARD,
        HOST_AIMS_PLAYER /* of an attack: it is a direct one. For an attack 93 and 116 are about its target */ };
 /* Byte 95 of a program that answers an activation: only one that does one of these things. */

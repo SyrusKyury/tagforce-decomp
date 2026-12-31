@@ -20,6 +20,7 @@ footer .wrap { width: min(1360px, 100% - 40px); }
 .top nav.c-pages, .top nav.c-more { display: flex; gap: 2px; align-items: stretch; } .c-more { margin-left: auto; }
 .top nav button { border: 0; background: none; box-shadow: none; min-height: 0; padding: 0 20px; color: var(--muted-foreground); font-size: 15px; } .top nav.c-more button, .top nav.c-more a { padding: 0 12px; font-size: 13px; display: flex; align-items: center; }
 .top nav button:hover { background: #12263a; color: var(--foreground); }
+#editor .bar, #pack .bar, #deck .bar, #person .bar, #event .bar { top: 54px; }
 .top nav button[aria-current] { color: #fff; background: linear-gradient(180deg, #0f5561, #1794a1 60%, #0d434d); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%); }
 
 /* pages */

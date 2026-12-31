@@ -34,7 +34,8 @@ void __libc_free(void *);
 #define MEDIUM_BYTES 2048
 #define ATLAS_BYTES (0x80 + 512 * 256 * 2)
 #define HEADER_BYTES 16
-#define RECORD_BYTES 136            /* at 24 four effects, at 56 how it is Summoned, at 128 its password: platform/web/ui/lib/game_cards.js */
+#define RECORD_BYTES 168            /* at 24 four effects, at 56 how it is Summoned, at 128 its password, at 136 four more effects: platform/web/ui/lib/game_cards.js */
+#define EFFECT_AT(i) ((i) < 4 ? 24 + 8 * (i) : 104 + 8 * (i))    /* its program, and after it the card of the game that lends it */
 #define PASSWORD_MAX 99999999
 #define MATERIALS_MAX 5
 #define ARCHETYPES 32
@@ -542,7 +543,7 @@ static int program_good(const u8 *g, u32 room, u32 size, int spell)
 {
     int when = g[0], i, n = g[2], before = 0;
 
-    if (g[HOST_PROGRAM_WAS_SET] == HOST_PROGRAM_GIVEN)
+    if (HOST_PROGRAM_STATE(g) == HOST_PROGRAM_GIVEN)
         spell = 0;                     /* it is a monster that has the effect */
 
     if (when < 1 || when > HOST_WHEN_END || when == HOST_WHEN_LAST + 1 || when == HOST_WHEN_BORROWED || (g[1] & ~(3 | HOST_PROGRAM_NO_LIMIT | HOST_PROGRAM_HAND | HOST_PROGRAM_GRAVE | HOST_PROGRAM_ANSWER | HOST_PROGRAM_IN_TIME)) || ((g[1] & HOST_PROGRAM_IN_TIME) && (!(g[1] & 1) || when == HOST_WHEN_MANUAL)) || n < 1 || n > HOST_PROGRAM_STEPS
@@ -556,8 +557,9 @@ static int program_good(const u8 *g, u32 room, u32 size, int spell)
         return 0;
     answers = when == HOST_WHEN_THEY_ACTIVATE || (when == HOST_WHEN_MANUAL && g[15] == HOST_WHEN_THEY_ACTIVATE);
     if ((g[15] != 0 && (when != HOST_WHEN_MANUAL || !(g[1] & 2) || g[15] < HOST_WHEN_THEY_ATTACK || g[15] > HOST_WHEN_THEY_ACTIVATE)) || g[HOST_PROGRAM_AIMS] > (answers ? HOST_AIMS_LAST : when == HOST_WHEN_THEY_ATTACK || when == HOST_WHEN_OTHER_ATTACKS ? HOST_AIMS_PLAYER : 0)
-        || (g[HOST_PROGRAM_WAS_SET] != HOST_PROGRAM_GIVEN && g[HOST_PROGRAM_WAS_SET] > (when == HOST_WHEN_DESTROYED && spell))
-        || (g[HOST_PROGRAM_WAS_SET] == HOST_PROGRAM_GIVEN && ((g[1] & ~(1 | HOST_PROGRAM_IN_TIME)) || when == HOST_WHEN_MANUAL || when == HOST_WHEN_OWN_SUMMON || when == HOST_WHEN_EQUIPPED || when == HOST_WHEN_INSTEAD)) || (g[HOST_PROGRAM_DOES] != 0 && !answers))
+        || (g[HOST_PROGRAM_WAS_SET] > 15 && (HOST_PROGRAM_GROUP(g) == 0 || when == HOST_WHEN_ALWAYS || when == HOST_WHEN_EQUIPPED || when == HOST_WHEN_OWN_SUMMON || when == HOST_WHEN_INSTEAD))
+        || (HOST_PROGRAM_STATE(g) != HOST_PROGRAM_GIVEN && HOST_PROGRAM_STATE(g) > (when == HOST_WHEN_DESTROYED && spell))
+        || (HOST_PROGRAM_STATE(g) == HOST_PROGRAM_GIVEN && ((g[1] & ~(1 | HOST_PROGRAM_IN_TIME)) || when == HOST_WHEN_MANUAL || when == HOST_WHEN_OWN_SUMMON || when == HOST_WHEN_EQUIPPED || when == HOST_WHEN_INSTEAD)) || (g[HOST_PROGRAM_DOES] != 0 && !answers))
         return 0;
     if ((g[1] & HOST_PROGRAM_HAND ? spell : 0) || ((g[1] & HOST_PROGRAM_GRAVE) && (g[1] & (HOST_PROGRAM_HAND | 2))))
         return 0;
@@ -698,9 +700,9 @@ static const char *problem(u32 size)
 
     if (size < HEADER_BYTES || memcmp(file, "TFGC", 4) != 0)
         return "not a card file";
-    if (rd32(file + 4) != 27 && rd32(file + 4) != 28)
+    if (rd32(file + 4) != 29 && rd32(file + 4) != 30)
         return "made for another version";
-    sets = rd32(file + 4) == 28;
+    sets = rd32(file + 4) == 30;
     n = rd32(file + 8);
     if (n < 1 || n > HOST_CARDS_MAX || size < HEADER_BYTES + n * RECORD_BYTES + 4 * ARCHETYPES + (sets ? SETS_BYTES : 0))
         return "wrong number of cards";
@@ -723,10 +725,10 @@ static const char *problem(u32 size)
         if (!block_ok(rd32(r + 16), GIM_BYTES, size) || !block_ok(rd32(r + 20), MEDIUM_BYTES, size))
             return "wrong picture";
         for (k = 0; k < HOST_EFFECTS; k++) {
-            u32 donor = rd32(r + 28 + 8 * k);
+            u32 donor = rd32(r + EFFECT_AT(k) + 4);
 
-            if (!program_ok(rd32(r + 24 + 8 * k), size, r[56] >= HOST_CARD_SPELL)
-                || (donor != 0 && (rd32(r + 24 + 8 * k) != 0 || donor < FIRST_ID || donor >= GAME_ID_END)))
+            if (!program_ok(rd32(r + EFFECT_AT(k)), size, r[56] >= HOST_CARD_SPELL)
+                || (donor != 0 && (rd32(r + EFFECT_AT(k)) != 0 || donor < FIRST_ID || donor >= GAME_ID_END)))
                 return "wrong effect";
         }
     }
@@ -924,12 +926,12 @@ void host_cards_install(CardDb *db)
         slot_of_id[numbers[r[0]]] = (signed char)(r[0] + 1);
         record_of_slot[r[0]] = r;
         for (k = 0; k < HOST_EFFECTS; k++) {
-            u32 off = rd32(r + 24 + 8 * k);
+            u32 off = rd32(r + EFFECT_AT(k));
             int free_place = HOST_EFFECTS;
 
             if (off == 0 || file[off] != HOST_WHEN_SCRIPT)
                 continue;
-            while (--free_place >= 0 && (rd32(r + 24 + 8 * free_place) != 0 || rd32(r + 28 + 8 * free_place) != 0 || host_script_program(r[0], free_place) != 0))
+            while (--free_place >= 0 && (rd32(r + EFFECT_AT(free_place)) != 0 || rd32(r + EFFECT_AT(free_place) + 4) != 0 || host_script_program(r[0], free_place) != 0))
                 ;
             host_script_load(r[0], k, file + off, free_place);
         }
@@ -993,7 +995,7 @@ unsigned short *host_program_text(const unsigned char *at)
 static const u8 *any_program_at(int id, int i)
 {
     int slot = host_card_slot(id);
-    u32 off = slot >= 0 && i >= 0 && i < HOST_EFFECTS ? rd32(record_of_slot[slot] + 24 + 8 * i) : 0;
+    u32 off = slot >= 0 && i >= 0 && i < HOST_EFFECTS ? rd32(record_of_slot[slot] + EFFECT_AT(i)) : 0;
 
     if (slot < 0 || i < 0 || i >= HOST_EFFECTS)
         return 0;
@@ -1259,7 +1261,7 @@ int host_card_effect_donor(int id)
     int i;
 
     for (i = 0; slot >= 0 && i < HOST_EFFECTS; i++) {
-        u32 donor = rd32(record_of_slot[slot] + 28 + 8 * i);
+        u32 donor = rd32(record_of_slot[slot] + EFFECT_AT(i) + 4);
 
         if (donor != 0)
             return (int)donor;

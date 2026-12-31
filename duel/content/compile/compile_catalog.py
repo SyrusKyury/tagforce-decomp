@@ -39,7 +39,7 @@ ABILITY = {"effect": 1, "fusion": 2, "ritual": 4}
 UNSUPPORTED_ABILITY = set()             # spirit, toon, union and gemini: the original game plays them (game_cards.js), this engine as Effect Monsters
 FLAG_NO_ORDINARY, FLAG_RESTRICTED, FLAG_EXCLUSIVE = 1, 2, 4
 MAX_ARCHETYPES = 32          # one bit each in CardFacts.archetypes
-MAX_SCRIPTS = 8
+MAX_SCRIPTS = 12
 MAX_SCRIPT_BYTES = 65536
 
 
