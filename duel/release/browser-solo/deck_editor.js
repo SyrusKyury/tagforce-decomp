@@ -12,12 +12,13 @@ const TFDeckEditor = (() => {
   const MAIN = [40, 80], EXTRA = 30, COPIES = 3;
   const MONTHS = ["May", "June", "July", "August", "September", "October", "November", "December"];
   let host, start, cards = [], dirty = false, dressed = false;        // cards: those of card_table.js with count
+  let cover;                                                                              // the card on the box: a number of the game or an id, undefined: the best one
   let mine = new Map();                                                                  // the characters of the author: id -> name
   const people = new Map(), fusion = new Set();                                          // game_lists.txt
 
   function toToml(deck) {
     const value = (v) => (typeof v === "string" ? JSON.stringify(v).replace(/\u007f/g, "\\u007f") : Array.isArray(v) ? `[${v.join(", ")}]` : String(v)), lines = [];
-    ["schema", "id", "name", "character", "character_name", "parts", "from", "to", "unlocked"].forEach((k) => { if (deck[k] !== undefined) { lines.push(k + " = " + value(deck[k])); } });
+    ["schema", "id", "name", "character", "character_name", "parts", "from", "to", "unlocked", "cover"].forEach((k) => { if (deck[k] !== undefined) { lines.push(k + " = " + value(deck[k])); } });
     (deck.card || []).forEach((row) => { lines.push("", "[[card]]", ...Object.keys(row).map((x) => x + " = " + value(row[x]))); });
     return lines.join("\n") + "\n";
   }
@@ -34,7 +35,7 @@ const TFDeckEditor = (() => {
   function draft() {
     const old = start.deck || {}, name = $("d-name").value.trim(), who = Number($("d-character").value) || $("d-character").value || 0, called = mine.get(who) || people.get(who) || old.character_name;
     return { schema: 1, id: old.id || "custom." + TFWriter.slug(name || "deck"), name, character: who, ...(called ? { character_name: called } : {}),
-      parts: [1, 2, 3].filter((p) => $("d-part-" + p).checked), from: date("from"), to: date("to"), unlocked: $("d-unlocked").checked,
+      parts: [1, 2, 3].filter((p) => $("d-part-" + p).checked), from: date("from"), to: date("to"), unlocked: $("d-unlocked").checked, ...(cover !== undefined && cards.some((c) => nameOf(c) === cover) ? { cover } : {}),
       card: cards.map((c) => ({ ...(c.own === null ? { number: c.number } : { id: c.own }), count: c.count })) };
   }
   /* What no deck can be saved with. */
@@ -55,6 +56,15 @@ const TFDeckEditor = (() => {
     return why && gone.length ? `${why} ${gone.length} of its cards ${gone.length === 1 ? "is" : "are"} not in a patch that is on.` : why;
   }
 
+  const nameOf = (c) => (c.own === null ? c.number : c.own);
+  function drawCover() {
+    const c = T.chosen(), on = c && nameOf(c) === cover, b = $("d-front-cover");
+    b.hidden = !c || !inDeck(c.key);
+    b.textContent = on ? "On the box" : "Put on the box";
+    b.setAttribute("aria-pressed", String(Boolean(on)));
+    const known = cards.some((x) => nameOf(x) === cover);
+    $("d-cover").replaceChildren(make("option", { value: "", textContent: "The monster with the most ATK" }), ...cards.map((x) => make("option", { value: x.key, textContent: x.name, selected: known && nameOf(x) === cover })));
+  }
   const kindOf = TFCardTable.kindOf, inDeck = (key) => cards.find((c) => c.key === key), copies = (key) => { const c = inDeck(key); return c ? c.count : 0; };
   function full(c) {
     if (copies(c.key) >= COPIES) { return `${c.name}: ${COPIES} copies are the most a deck can have.`; }
@@ -82,11 +92,11 @@ const TFDeckEditor = (() => {
   const tiles = (which) => cards.filter((c) => Boolean(extra(c)) === which).flatMap((c) => Array.from({ length: c.count }, (_, k) => T.tile(c, `${c.name}, copy ${k + 1} of ${c.count}`)));
   const T = TFCardTable("d", {
     section: $("deck"), extra, add, take, fit,
-    controls: '<div class="d-count"><button id="d-front-less" type="button" aria-label="Take one out">−</button><span id="d-front-count"></span><button id="d-front-more" type="button" aria-label="Add one">+</button></div>',
+    controls: '<div class="d-count"><button id="d-front-less" type="button" aria-label="Take one out">−</button><span id="d-front-count"></span><button id="d-front-more" type="button" aria-label="Add one">+</button><button id="d-front-cover" type="button" class="ghost" title="The card that is seen on the box of the deck" hidden>Put on the box</button></div>',
     hint: "Point at a card to read it. Two clicks, the right button or dragging put it in the deck or take it out.",
     badge: (key) => { const n = copies(key); return n ? "×" + n : ""; },
     closed: (c) => copies(c.key) >= COPIES,
-    counted: (c) => { const n = copies(c.key); $("d-front-count").textContent = `${n} of ${COPIES}`; $("d-front-less").disabled = !n; $("d-front-more").disabled = Boolean(full(c)) || Boolean(c.gone); },
+    counted: (c) => { const n = copies(c.key); $("d-front-count").textContent = `${n} of ${COPIES}`; $("d-front-less").disabled = !n; $("d-front-more").disabled = Boolean(full(c)) || Boolean(c.gone); drawCover(); },
     over: (from, el) => { const deck = $("d-table").contains(el); return deck !== from.hit ? null : [deck ? "over-deck" : "over-out", null]; },
     drop: (from) => { if (from.hit) { add(from.card); } else { take(from.card.key); } },
     state: () => cards.map((c) => [c.key, c.count]),
@@ -133,6 +143,7 @@ const TFDeckEditor = (() => {
     $("d-settings").classList.toggle("todo", !deck.character);
     $("d-who").textContent = deck.character ? `${deck.character_name || "Character " + deck.character} · ${deck.parts.length ? `part ${deck.parts.join(", ")} · ${day(deck.from)} to ${day(deck.to)}` : "only in events"}` : "Choose who plays it";
     T.steps();
+    drawCover();
     $("d-clear").disabled = $("d-send").disabled = !cards.length;
     $("d-draw").disabled = total(false) < 5;
     return why;
@@ -189,6 +200,8 @@ const TFDeckEditor = (() => {
     $("d-character").addEventListener("change", drawReal);
     $("d-front-more").onclick = () => { if (T.chosen()) { add(T.chosen()); } };
     $("d-front-less").onclick = () => { if (T.chosen()) { take(T.chosen().key); } };
+    $("d-front-cover").onclick = () => { const c = T.chosen(); cover = nameOf(c) === cover ? undefined : nameOf(c); changed(); };
+    $("d-cover").onchange = () => { const c = inDeck($("d-cover").value); cover = c ? nameOf(c) : undefined; changed(); };
     $("d-clear").onclick = () => T.change(() => { cards = []; }, "The deck is empty. Undo brings it back.");
     $("d-send").onclick = send;
     $("d-draw").onclick = $("d-hand-again").onclick = hand;
@@ -215,6 +228,7 @@ const TFDeckEditor = (() => {
     T.begin(host.own());
     dress();
     cards = (deck.card || []).map((c) => ({ ...T.card(c.number !== undefined ? "game:" + c.number : "own:" + c.id), count: c.count }));
+    cover = deck.cover;
     $("d-name").value = deck.name || "";
     [1, 2, 3].forEach((p) => { $("d-part-" + p).checked = (deck.parts || [1, 2, 3]).includes(p); });
     for (const [which, value] of [["from", deck.from || "05-01"], ["to", deck.to || "12-31"]]) { setDay(which, value); }

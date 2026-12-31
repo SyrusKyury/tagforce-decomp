@@ -3,6 +3,7 @@
  *
  *   TFCreator.go(page)      page: "cards", "decks", "packs", "people", "events", "patches", "try". With a form open it asks that form to close first
  *   TFCreator.tilt(element) an element that turns a little towards the pointer
+ *   TFCreator.folders(nav, root, key)   the panels of a form (data-folder, data-name) as a tree at its left, one open at a time; a hidden panel is not in it
  *
  * No build step and no JSX: h(type, props, ...children) makes an element. */
 "use strict";
@@ -82,6 +83,28 @@ const TFCreator = (() => {
     h(Combo, { label, free: true, options, text: value, value: "", onType, onChange: (_v, words) => onType(words) }), value && h("button", { type: "button", className: "ghost clear", "aria-label": "Clear the search", onClick: () => onType("") }, "×"));
   const Empty = ({ title, children }) => h("div", { className: "empty" }, h("h2", null, title), h("p", { className: "muted" }, children));
   const Head = ({ title, children }) => h("header", { className: "c-head" }, h("h1", null, title), h("div", { className: "actions" }, children));
+
+  /* A panel with several words in data-folder is seen with each of them. */
+  const watched = new WeakSet();
+  function folders(nav, root, first) {
+    const panels = [...root.querySelectorAll(":scope > [data-folder]")], draw = () => {
+      const there = panels.filter((e) => e.dataset.name && !e.hidden);
+      if (!there.some((e) => e.dataset.folder === nav.dataset.open)) { nav.dataset.open = there[0].dataset.folder; }
+      const ul = document.createElement("ul");
+      ul.append(...there.map((e) => {
+        const li = document.createElement("li"), b = Object.assign(document.createElement("button"), { type: "button", textContent: e.dataset.name, onclick: () => { nav.dataset.open = e.dataset.folder; draw(); nav.querySelector("[aria-current]").focus({ preventScroll: true }); if (root.getBoundingClientRect().top < 0) { window.scrollTo(0, 0); } } });
+        b.dataset.open = e.dataset.folder;
+        if (e.dataset.folder === nav.dataset.open) { b.setAttribute("aria-current", "true"); }
+        li.append(b);
+        return li;
+      }));
+      nav.replaceChildren(ul);
+      panels.forEach((e) => { e.classList.toggle("off", !e.dataset.folder.split(" ").includes(nav.dataset.open)); });
+    };
+    nav.dataset.open = first;
+    if (!watched.has(nav)) { watched.add(nav); const seen = new MutationObserver(draw); panels.forEach((e) => seen.observe(e, { attributes: true, attributeFilter: ["hidden"] })); }
+    draw();
+  }
 
   // ---- a card as the player sees it; the letters of its name shine by its rarity, and so does the picture
   function Face({ c, art, bad }) {
@@ -212,5 +235,5 @@ const TFCreator = (() => {
   }
   /* cards.js: a form was closed. where: the page of what it made. */
   function closed(where) { const to = waiting || where; waiting = null; show(to); }
-  return { start, go, closed, tilt, page: () => page };
+  return { start, go, closed, tilt, folders, page: () => page };
 })();

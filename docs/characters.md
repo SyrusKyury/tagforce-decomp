@@ -91,6 +91,8 @@ The form of a card shows the panel of a duel in the same way, and how many lines
 `duel/release/browser-solo/room_view.js` reads a room of the author's disc (`field/map/bg_*.ehp`) and draws it with WebGL: the model (`TGMS`, `src/BOOT/tms.c`: materials, triangles and strips, 24 bytes a corner), its pictures (`GIM`), and the height map (`.hmp`, `FieldMap`: cells of half a unit, which
 can be walked on, and how high they are). The view is that of the game (`fcam_view`: from 4, 4, 4, parallel, 64 pixels a unit), the light that of the day. Doors, things that move and people are not drawn. The rooms are read once and kept in the browser, each by itself; nothing of them is in the `.zip`.
 
+In the editor the parts of a character are at the left, as those of a card: *Who he is*, *Where he is*, *What he says*, *Table of dialogues*, *Sandwiches*, *Videos*.
+
 ## What he says
 
 Lists of phrases, up to 200 characters each; one of the list is said by chance, and `{player}` becomes the player's name. The game breaks lines and pages by itself.

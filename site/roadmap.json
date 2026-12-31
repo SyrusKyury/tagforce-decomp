@@ -27,8 +27,8 @@
       "text": "A menu bar that is always there and never covers the game, speeds with names, all cards unlocked after a warning, and buttons on the screen."
     },
     {
-      "id": "R8", "title": "TF-Patch Creator", "state": "planned",
-      "text": "The card editor anew: sections, a search with filters, cards that shine, decks and packs on a shelf. That is there, with the parts of a card as a tree. Groups of effects and several ways to Summon a monster are there too. Next come the cover card of a deck and the lights of the rarities in the booster packs."
+      "id": "R8", "title": "TF-Patch Creator", "state": "done",
+      "text": "The card editor anew: sections, a search with filters, cards that shine, decks and packs on a shelf, the parts of a card and of a character as a tree, groups of effects, several ways to Summon a monster."
     },
     {
       "id": "R3", "title": "Drag and drop in the deck editor", "state": "done",

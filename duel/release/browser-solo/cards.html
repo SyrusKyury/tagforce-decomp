@@ -398,13 +398,13 @@
   .d-hand::backdrop { background: rgb(0 0 0 / .5); }
   .d-hand-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 16px 0; }
   /* characters: who he is, and where at each hour */
-  .w-build { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 16px; }
+  .w-build { display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 16px; }
   .w-who { display: grid; gap: 12px; } .w-who h3, .w-times h3, .w-who p { margin: 0; }
   .w-face { display: flex; gap: 14px; align-items: flex-start; } .w-face > div { display: grid; gap: 8px; justify-items: start; }
   .w-face canvas { width: 102px; height: 168px; flex: none; border: 1px solid var(--line); border-radius: 8px; }
   #w-rows li { display: grid; grid-template-columns: 100px 170px minmax(140px, 1fr) auto auto; gap: 10px; align-items: center; }
   #w-rows select { width: 100%; margin: 0; } #w-rows .check { margin: 0; white-space: nowrap; }
-  .w-films { grid-column: 1 / -1; } #w-says { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 12px; }
+  #w-says { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 12px; }
   .game-panel { display: flex; gap: 14px; align-items: flex-start; margin: 14px 0 0; } .game-panel canvas { width: 146px; height: 272px; flex: none; border-radius: 4px; } .game-panel p { margin: 0 0 8px; }
   #w-screen { display: block; width: 100%; max-width: 480px; height: auto; border-radius: 4px; } .w-stage { display: grid; gap: 14px; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); align-items: start; } @media (max-width: 760px) { .w-stage { grid-template-columns: minmax(0, 1fr); } }
   .disc-line { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 13px; } .disc-line p { margin: 0; flex: 1 1 300px; }
@@ -466,7 +466,7 @@
         <p id="e-message" class="bad" role="alert"></p>
       </div>
       <div class="columns">
-      <nav id="e-tree" aria-label="Parts of the card"></nav>
+      <nav id="e-tree" class="tree" aria-label="Parts of the card"></nav>
       <div class="fields">
         <section class="panel" data-page="general">
           <header><div><h3>General</h3></div></header>
@@ -663,6 +663,7 @@
             <p class="help">Without any part he plays it only in your events.</p>
             <label class="check"><input id="d-unlocked" type="checkbox">Its recipe is unlocked from the start</label>
             <p class="help" id="d-days" role="status"></p>
+            <label>Card on the box<select id="d-cover"></select></label>
             <div id="d-real" class="d-real" hidden><h3>His decks in the game</h3><ul id="d-real-list" class="rows"></ul></div>
             <button id="d-delete" type="button" class="ghost danger">Delete deck</button>
           </div>
@@ -715,7 +716,8 @@
         <p id="w-error" class="bad" role="alert"></p>
       </div>
       <div class="w-build">
-        <div class="panel w-who">
+        <nav id="w-tree" class="tree" aria-label="Parts of the character"></nav>
+        <div class="panel w-who" data-folder="who" data-name="Who he is">
           <h3>Who he is</h3>
           <div class="w-face"><canvas id="w-face" width="102" height="168" role="img" aria-label="The portrait as the game shows it"></canvas>
             <div><label class="pick">Portrait<input id="w-file" type="file" accept="image/png,image/jpeg"></label><button id="w-no-face" type="button" class="ghost">Remove</button>
@@ -734,7 +736,7 @@
             <label>About him<textarea id="w-profile" rows="4" maxlength="900" placeholder="The text of his page in the list of duelists"></textarea></label>
           </div>
         </div>
-        <div class="panel w-times">
+        <div class="panel w-times" data-folder="times" data-name="Where he is">
           <header><div><h3>Where he is</h3><p id="w-where">From each hour on, until the next line. Before the first line of a day he is nowhere.</p></div>
             <label class="pick ghost">Import places<input id="w-places" type="file" accept=".json"></label></header>
           <div class="w-days">
@@ -752,21 +754,21 @@
           <button id="w-add" type="button">Add an hour</button>
           <p id="w-help" class="help" role="status"></p>
         </div>
-        <div class="panel w-films">
-          <header><div><h3>What he says</h3><p>One phrase in each line: he says one of them by chance. <b>{player}</b> becomes the name of the player. <span class="own-only">What you leave empty is said by the student he is like.</span><span class="changes-only">On ordinary days only: the scenes of the story keep their words, and so does what you leave empty.</span> What he says in a place is in the timetable above.</p></div>
+        <div class="panel w-films" data-folder="says" data-name="What he says">
+          <header><div><h3>What he says</h3><p>One phrase in each line: he says one of them by chance. <b>{player}</b> becomes the name of the player. <span class="own-only">What you leave empty is said by the student he is like.</span><span class="changes-only">On ordinary days only: the scenes of the story keep their words, and so does what you leave empty.</span> What he says in a place is in <b>Where he is</b>.</p></div>
             <button id="w-ready" type="button" class="own-only">Fill what is empty with ready phrases</button></header>
           <p id="w-ready-said" class="help" role="status"></p>
           <div id="w-says"></div>
         </div>
-        <div class="panel w-films" id="w-stage">
+        <div class="panel w-films" id="w-stage" data-folder="says dialogues times">
           <header><div><h3>On the screen of the game</h3><p>The phrase you are writing, with his big figure. Click another phrase to see it.</p></div></header>
           <div class="w-stage"><canvas id="w-screen" width="960" height="544" role="img" aria-label="The phrase on the screen of the game"></canvas>
             <div><p id="w-screen-said" role="status"></p>
               <div class="actions"><button id="w-screen-back" type="button" class="ghost">Previous page</button><button id="w-screen-next" type="button">Next page</button></div>
               <label id="w-stand">Compare him with<select id="w-stand-in"></select></label><p id="w-stand-help" class="help"></p></div></div>
         </div>
-        <div class="panel w-films" id="w-dialogues">
-          <header><div><h3>Table of dialogues</h3><p>A phrase in each row, and when he can say it. The game takes the rows that fit best: the place first, then the friendship, then the period. A phrase of the timetable comes before them, and those of the box above are for when no row fits.</p></div>
+        <div class="panel w-films" id="w-dialogues" data-folder="dialogues" data-name="Table of dialogues">
+          <header><div><h3>Table of dialogues</h3><p>A phrase in each row, and when he can say it. The game takes the rows that fit best: the place first, then the friendship, then the period. A phrase of the timetable comes before them, and those of <b>What he says</b> are for when no row fits.</p></div>
             <button id="w-line-add" type="button">Add a phrase</button></header>
           <div class="w-by"><select id="w-by-level" aria-label="Show friendship"></select><select id="w-by-room" aria-label="Show place"></select><select id="w-by-period" aria-label="Show period"></select><input id="w-by-text" type="text" aria-label="Search the phrases" placeholder="Search"></div>
           <div class="w-scroll"><table class="w-table"><thead><tr><th>Friendship</th><th>Place</th><th>Period</th><th>Moment</th><th>Phrase</th><th><span class="sr">Remove</span></th></tr></thead><tbody id="w-lines"></tbody></table></div>
@@ -778,11 +780,11 @@
             <div class="actions"><button id="w-take" type="button">Read the rows</button><button id="w-copy" type="button" class="ghost">Copy the table</button></div></details>
           <p id="w-table-said" class="help" role="status"></p>
         </div>
-        <div class="panel w-films" id="w-friend">
+        <div class="panel w-films" id="w-friend" data-folder="sandwiches" data-name="Sandwiches">
           <header><div><h3>Sandwiches</h3><p>Each one makes him more or less of a friend. Drag a sandwich to its group, or press it and then "Put here". In the first part of the story only; a duel counts too: 50 to 300 points when you beat him.</p></div></header>
           <div id="w-taste"></div>
         </div>
-        <div class="panel w-films">
+        <div class="panel w-films" data-folder="videos" data-name="Videos">
           <header><div><h3>His videos in a duel</h3><p>Each takes the whole screen in place of the scene where the game shows him, with its sound: his voice is yours. 5 seconds at most, and a button skips it. Without one the scene of the game is seen, or the video of "Every other scene".</p></div></header>
           <ul id="w-scenes" class="rows clips"></ul>
         </div>

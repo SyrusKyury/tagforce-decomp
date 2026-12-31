@@ -273,7 +273,7 @@
 
   // ---------------------------------------------------------------- decks of characters (docs/recipes.md, "In a patch")
 
-  var DECK_FIELDS = ["schema", "id", "name", "character", "character_name", "parts", "from", "to", "unlocked", "card"], DECK_DAYS = [31, 30, 31, 31, 30, 31, 30, 31];
+  var DECK_FIELDS = ["schema", "id", "name", "character", "character_name", "parts", "from", "to", "unlocked", "cover", "card"], DECK_DAYS = [31, 30, 31, 31, 30, 31, 30, 31];
   /* "05-01" to "12-31", a day of the story: [month, day], month 1 is May. null when it is none. */
   function deckDay(s) {
     var m = typeof s === "string" ? /^(\d\d)-(\d\d)$/.exec(s) : null, month = m ? Number(m[1]) - 4 : 0, day = m ? Number(m[2]) : 0;
@@ -293,6 +293,7 @@
     ["from", "to"].forEach(function (k) { if (!deckDay(deck[k])) { out.push(k + ': required, a day of the story from "05-01" to "12-31"'); } });
     if (deckDay(deck.from) && deckDay(deck.to) && deck.from > deck.to) { out.push("to: before from"); }
     if (deck.unlocked !== undefined && typeof deck.unlocked !== "boolean") { out.push("unlocked: true or false"); }
+    if (deck.cover !== undefined && (typeof deck.cover === "number" ? !whole(deck.cover, 4007, 6957) : typeof deck.cover !== "string" || !PACK_ID.test(deck.cover))) { out.push("cover: the number or the id of a card"); }
     if (deck.card !== undefined && (!Array.isArray(deck.card) || deck.card.length > 125)) { out.push("card: at most 125 [[card]] tables"); }
     else {
       (deck.card || []).forEach(function (c, i) {
