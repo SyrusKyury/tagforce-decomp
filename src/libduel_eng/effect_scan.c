@@ -64,7 +64,7 @@ void duel_effects_tick(void)
 #ifndef __MWERKS__
         case 4: /* rules from a card of the player hold until the end of the turn */
             if (host_card_slot(ef->src) >= 0) {
-                if (ef->kind_hi == 0) {
+                if (ef->kind_hi == 0 || ef->kind_hi == HOST_TURNS_BATTLE) {
                     duel_effect_free(i);
                 } else if (ef->kind_hi != 15) { /* 15: as long as the monster stays */
                     ef->kind_hi -= 1;
@@ -74,6 +74,12 @@ void duel_effects_tick(void)
 #endif
         case 1:
         case 2:
+#ifndef __MWERKS__
+            if (ef->kind_hi == HOST_TURNS_BATTLE && host_card_slot(ef->src) >= 0) { /* until the end of the damage step */
+                duel_effect_free(i);
+                break;
+            }
+#endif
             if (ef->kind_hi != 0) {
                 ef->kind_hi -= 1;
             } else {
@@ -114,6 +120,7 @@ void duel_effects_end_turn(void)       /* after a battle and at the start of a p
 
 #ifndef __MWERKS__
     host_battle_over(); /* the player's own cards */
+    host_battle_left();
 #endif
     for (p = 0; (int)p < 2; p++) {
         for (z = 0; z <= 11; z++) {

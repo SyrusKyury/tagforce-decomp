@@ -26,6 +26,7 @@ int duel_0886AF00(unsigned int p, int z, int id);
 int duel_0884F30C(unsigned int code, int uid, int arg);
 int field_get_card(unsigned int p, int z);
 void duel_effects_tick(void);
+unsigned int duel_act_target(DuelAct *a, int i);
 int duel_slot_has_effect(unsigned int p, int z, int id);
 int duel_ev_run(void);                                                    /* questions about the hand */
 extern unsigned int duel_w_08919670;                                      /* and who answers */
@@ -181,6 +182,8 @@ static void cursor(void)
     else if (choice == -1) for (at = 0; at < 32; at++) if (offered >> at & 1) { duel_08835F34(at >> 4, at & 15, 0, 0xB); return; }
 }
 
+static int aimed;                                                  /* zone of the first target of the chain, + 1 */
+static int no_grave;                                               /* the Graveyards are emptied as soon as there is a target */
 static int vanish = -1;                                            /* the monster in this zone is taken away as soon as it is a target */
 /* Runs until the engine has nothing left to do. */
 static void settle(void)
@@ -189,6 +192,10 @@ static void settle(void)
 
     for (n = 0; n < 20000 && idle < 3; n++) {
         cursor();
+        if (duel_chain.len > 0 && duel_chain.acts[0].n_targets > 0) {
+            aimed = (duel_act_target(&duel_chain.acts[0], 0) >> 8 & 0xFF) + 1;
+            if (no_grave) duel.players[0].n_grave = duel.players[1].n_grave = no_grave = 0;
+        }
         if (vanish >= 0 && duel_chain.len > 0 && duel_chain.acts[0].n_targets > 0) {
             memset(&duel.players[0].field[vanish], 0, sizeof duel.players[0].field[vanish]);
             vanish = -1;
@@ -234,6 +241,7 @@ static void begin(const char *name)
     memset(&duel_special, 0, sizeof duel_special);
     host_acts(0, 0);
     menu_takes = -1;
+    aimed = no_grave = 0;
     next_uid[0] = next_uid[1] = menus = menu_n = menu_on = asked = answer = choice = offered = choice_hand = choice_list = listed = responded = stop_at = by_cursor = 0;
     respond = -1;
     duel.players[0].lp = duel.players[1].lp = 8000;
@@ -7818,7 +7826,8 @@ static void battle_plans(void)
 }
 
 /* ---- what players have reported. A file of their own (cards.js FILE y) */
-enum { Y_POT, Y_SPICE_TRAP, Y_SPICE, Y_TRAP, Y_TURNS, Y_FLIPS, Y_ALONE, Y_WEAKENS, Y_SWAPPED, Y_SWAPS, Y_FROM_DEF, Y_KOALA, Y_PAYS, Y_ANY_POT, Y_NOT_YOURS, Y_SWAPS_ONCE, Y_BEAST };
+enum { Y_POT, Y_SPICE_TRAP, Y_SPICE, Y_TRAP, Y_TURNS, Y_FLIPS, Y_ALONE, Y_WEAKENS, Y_SWAPPED, Y_SWAPS, Y_FROM_DEF, Y_KOALA, Y_PAYS, Y_ANY_POT, Y_NOT_YOURS, Y_SWAPS_ONCE, Y_BEAST,
+       Y_KILLS, Y_WHEN_YOU, Y_IF_YOU, Y_COMES, Y_CALLS, Y_TRIBUTE, Y_REBORN, Y_TWO_BACK, Y_LATER, Y_ONE_FIGHT, Y_HUSH, Y_BOOST };
 int duel_field_def(unsigned int p, int z);
 int duel_field_level(unsigned int p, int z);
 int duel_field_atk(unsigned int p, int z);
@@ -7826,6 +7835,97 @@ int duel_088766B0(DuelAct *a);
 static void reports(void)
 {
     int uid;
+
+    begin("\"when ... you can\" misses its timing when something else happens after it");
+    answer = 1; on_field(0, 0, s_card(Y_KILLS)); on_field(0, 1, s_card(Y_WHEN_YOU));
+    activate(0, 0);
+    check("the draw", duel.players[0].n_hand, 2); check("LP", LP(0), 8000);
+    end();
+    begin("\"if ... you can\" does not");
+    answer = 1; on_field(0, 0, s_card(Y_KILLS)); on_field(0, 1, s_card(Y_IF_YOU));
+    activate(0, 0);
+    check("the draw", duel.players[0].n_hand, 2); check("asked", asked, 1); check("LP", LP(0), 9000);
+    end();
+    begin("and it can be refused");
+    on_field(0, 0, s_card(Y_KILLS)); on_field(0, 1, s_card(Y_IF_YOU));
+    activate(0, 0);
+    check("asked", asked, 1); check("LP", LP(0), 8000);
+    end();
+    begin("nor when it is Special Summoned before something else");
+    answer = 1; on_field(0, 0, s_card(Y_CALLS)); in_hand(0, s_card(Y_COMES));
+    activate(0, 0);
+    check("the draw", duel.players[0].n_hand, 1); check("LP", LP(0), 9000);
+    end();
+
+    begin("first the Tribute, then the target");
+    on_field(0, 0, s_card(Y_TRIBUTE)); on_field(0, 1, OLD); on_field(1, 2, OLD); choice = -1;
+    activate(0, 0);
+    check("the last thing to choose from is not the Tribute", offered >> 1 & 1, 0); check("the opponent's can be", offered >> 18 & 1, 1);
+    check("the Tribute", FIELD(0, 1), 0);
+    end();
+    begin("the only monster that fits cannot pay");
+    on_field(0, 1, OLD); uid = in_hand(0, s_card(Y_BOOST));
+    check("not offered", duel_088C7548(0, 0, 1) >= 0 && duel_0886AE08(0, 5, s_card(Y_BOOST)), 0);
+    end();
+    begin("one of two pays, the other gains");
+    on_field(0, 1, OLD); on_field(0, 2, OLD); choice = -1;
+    play(0, s_card(Y_BOOST));
+    check("one is left", (FIELD(0, 1) != 0) + (FIELD(0, 2) != 0), 1);
+    check("ATK", duel_field_atk(0, FIELD(0, 1) ? 1 : 2), card_get_atk(OLD) + 500);
+    end();
+
+    begin("a card of the Graveyard is a target");
+    in_grave(1, OLD);
+    play(0, s_card(Y_REBORN));
+    check("in the chain", aimed, 0xE + 1); check("it comes", where_is(0, OLD) >= 0, 1); check("from there", duel.players[1].n_grave, 0);
+    end();
+    begin("a target that has left the Graveyard is not replaced");
+    in_grave(1, OLD); no_grave = 1;
+    play(0, s_card(Y_REBORN)); in_grave(1, OLD);
+    check("nothing comes", where_is(0, OLD) >= 0, 0);
+    end();
+    begin("two targets in the Graveyard, both");
+    in_grave(0, OLD); in_grave(0, OLD); in_grave(0, OLD);
+    play(0, s_card(Y_TWO_BACK));
+    check("the hand", duel.players[0].n_hand, 2); check("one stays", duel.players[0].n_grave, 2 /* and the Spell */);
+    end();
+    begin("not with one card for two targets");
+    in_grave(0, OLD); on_field(0, 5, s_card(Y_TWO_BACK));
+    check("not offered", duel_0886AE08(0, 5, s_card(Y_TWO_BACK)), 0);
+    end();
+    begin("without targeting it is chosen when the effect resolves");
+    in_grave(1, OLD);
+    play(0, s_card(Y_LATER));
+    check("no target", aimed, 0); check("it comes", where_is(0, OLD) >= 0, 1);
+    end();
+    begin("the computer targets in the Graveyard too");
+    in_grave(0, OLD);
+    play(1, s_card(Y_REBORN));
+    check("in the chain", aimed, 0xE + 1); check("it comes", where_is(1, OLD) >= 0, 1);
+    end();
+
+    begin("until the end of the Damage Step");
+    on_field(0, 0, s_card(Y_ONE_FIGHT)); on_field(1, 0, s_card(Y_FLIPS)); duel.players[1].field[0].pos = 1;
+    duel.turn_player = 0; activate(0, 0);
+    duel_effects_end_turn();
+    check("still there when the Battle Phase begins", duel_field_atk(0, 0), 1700); check("and the rule", host_slot_rule(0, 0, HOST_RULE_PIERCING), 1);
+    battle(0, 0, 0);
+    check("it counted", LP(1), 8000 - 700);
+    duel_effects_end_turn();
+    check("then not any more", duel_field_atk(0, 0), 1000); check("nor the rule", host_slot_rule(0, 0, HOST_RULE_PIERCING), 0);
+    end();
+    begin("at the latest until the end of the turn");
+    on_field(0, 0, s_card(Y_ONE_FIGHT)); activate(0, 0);
+    duel_effects_tick();
+    check("ATK", duel_field_atk(0, 0), 1000); check("the rule", host_slot_rule(0, 0, HOST_RULE_PIERCING), 0);
+    end();
+    begin("Spells and Traps are negated, and Traps forbidden, for one battle");
+    on_field(0, 0, s_card(Y_HUSH)); on_field(1, 0, OLD); on_field(1, 6, s_card(Y_TRAP));
+    activate(0, 0);
+    check("Traps", host_forbidden(1, HOST_FORBID_TRAPS), 1); check("the card", SLOT_ACTIVE(&duel.players[1].field[6]) != 0, 0);
+    battle(0, 0, 0); duel_effects_end_turn();
+    check("Traps again", host_forbidden(1, HOST_FORBID_TRAPS), 0); check("the card again", SLOT_ACTIVE(&duel.players[1].field[6]) != 0, 1);
+    end();
 
     begin("the cards of an archetype are counted, a Trap too");
     on_field(0, 6, s_card(Y_POT));

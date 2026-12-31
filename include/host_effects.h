@@ -2091,6 +2091,7 @@ static int host_holds(unsigned int q, int i, const unsigned char *g, const unsig
     return ok;
 }
 
+static int host_aimed(DuelAct *a, int i, HostRef *r);
 /* The action asks for cards on the field: targets, chosen at the activation. */
 static int host_step_targeted(const unsigned char *s)
 {
@@ -2105,6 +2106,23 @@ static int host_step_targeted(const unsigned char *s)
     return s[2] == HOST_PICK_CHOOSE && s[4] != 0 && (s[4] & ~(HOST_ZONE_MONSTER | HOST_ZONE_SPELL_TRAP)) == 0 &&
            !(s[60] & (HOST_STEP_THEY_CHOOSE | HOST_STEP_NO_TARGET)) && HOST_LIKE(s + 16) != HOST_OF_PAID && (v == HOST_VERB_CHOOSE || (v >= HOST_VERB_DESTROY && v <= HOST_VERB_CONTROL) || v == HOST_VERB_RULE ||
            (v >= HOST_VERB_DISABLE && v <= HOST_VERB_RACE) || v == HOST_VERB_COUNTER || v == HOST_VERB_EQUIP || v == HOST_VERB_SWAP || v == HOST_VERB_UNION || v == HOST_VERB_ATTACH || v == HOST_VERB_RETARGET || v == HOST_VERB_SCRIPT || v == HOST_VERB_COPY);
+}
+
+/* The same for cards of the Graveyard or banished, which are targets too: everybody sees them. They are chosen in a list. */
+static int host_step_aims(const unsigned char *s)
+{
+    int v = s[0], open = HOST_ZONE_GRAVEYARD | HOST_ZONE_BANISHED;
+
+    return s[2] == HOST_PICK_CHOOSE && (s[4] & open) != 0 && (s[4] & ~(open | HOST_ZONE_MONSTER | HOST_ZONE_SPELL_TRAP)) == 0 && s[3] <= 5 && s[62] == 0 &&
+           !HOST_STEP_RESULTS(s) && !(s[HOST_STEP_NUMBER] && s[6] == HOST_PER_PAID) && !(s[60] & (HOST_STEP_THEY_CHOOSE | HOST_STEP_NO_TARGET)) && HOST_LIKE(s + 16) != HOST_OF_PAID &&
+           (v == HOST_VERB_CHOOSE || (v >= HOST_VERB_BANISH && v <= HOST_VERB_SUMMON) || v == HOST_VERB_EQUIP || v == HOST_VERB_COPY);
+}
+
+static int host_effect_aims(DuelAct *a, const unsigned char *g)
+{
+    int k = g != 0 ? host_first_step(a, g) : -1;
+
+    return k >= 0 && host_only_now(a, host_effect_owner(a), g, HOST_STEP(g, k), 1) && host_step_aims(HOST_STEP(g, k));
 }
 
 static int host_effect_targeted(DuelAct *a, const unsigned char *g)
@@ -2411,7 +2429,7 @@ static struct { int side, at; } host_room;
 /* Whether every cost of the way from `first` to `end` finds its cards when no card pays twice. done: how many cards cost `at` has already. */
 #define HOST_UNITS 32
 static struct {
-    unsigned char fits[HOST_CLAUSES + 1][64];      /* by cost: a bit for each instance; the last for the card that makes room */
+    unsigned char fits[HOST_CLAUSES + 2][64];      /* by cost: a bit for each instance; then for the card that makes room, and for the targets, which are chosen after the cost */
     unsigned char of[HOST_UNITS];                  /* the cost each card is for */
     unsigned char taker[512];                      /* unit + 1 */
     unsigned char tried[64];
@@ -2453,6 +2471,45 @@ static int host_match_all(int units, int without)
     return 1;
 }
 
+static int host_step_cards(DuelAct *a, unsigned int p, const unsigned char *s, const unsigned char *seen);
+
+/* The targets are chosen after the cost: as many as are needed have to be left. Adds them to the cards that are looked for. */
+static int host_match_targets(DuelAct *a, unsigned int p, const unsigned char *g, int units)
+{
+    unsigned char *fits = host_match.fits[HOST_CLAUSES + 1];
+    const unsigned char *s;
+    int k, z, n, left;
+    unsigned int q;
+
+    if (g[0] == HOST_WHEN_OWN_SUMMON || a->n_targets != 0 || g[2] == 0 || (g[61] && HOST_CHOSEN_STEP(a) < 0)) {
+        return units;
+    }
+    k = host_first_step(a, g);
+    if (k < 0 || k >= g[2] || (!host_step_targeted(HOST_STEP(g, k)) && !host_step_aims(HOST_STEP(g, k)))) {
+        return units;
+    }
+    s = HOST_STEP(g, k);
+    duel_bzero(fits, 64);
+    if (host_step_aims(s)) {
+        for (n = host_step_cards(a, p, s, 0); n-- > 0;) {
+            fits[host_offer[n].uid >> 3] |= 1 << (host_offer[n].uid & 7);
+        }
+    } else {
+        for (q = 0; q < 2; q++) {
+            for (z = 0; z <= 10; z++) {
+                if (host_step_target(a, g, s, q, z)) {
+                    n = CARD_UID(duel.players[q].field[z].card);
+                    fits[n >> 3] |= 1 << (n & 7);
+                }
+            }
+        }
+    }
+    for (left = s[89] ? 1 : host_step_count(a, p, s); left > 0 && units < HOST_UNITS; left--) {
+        host_match.of[units++] = HOST_CLAUSES + 1;
+    }
+    return units;
+}
+
 static int host_match_begin(DuelAct *a, unsigned int p, const unsigned char *g, int first, int end, int from, int done, const unsigned char *seen)
 {
     int i, k, units = 0;
@@ -2479,7 +2536,7 @@ static int host_match_begin(DuelAct *a, unsigned int p, const unsigned char *g, 
             host_match.of[units++] = k == 0 && host_room.side != 0 && host_room.at == i ? HOST_CLAUSES : i - first;
         }
     }
-    return units;
+    return host_match_targets(a, p, g, units);
 }
 
 static int host_way_payable(DuelAct *a, unsigned int p, const unsigned char *g, int first)
@@ -2867,6 +2924,10 @@ static int host_step_ready(DuelAct *a, DuelAct *b, unsigned int p, const unsigne
         }
         z = host_step_count(a, p, s);
         return z > 0 && n >= (s[89] ? 1 : z);
+    }
+    if (k == host_first_step(a, g) && host_step_aims(s)) {
+        z = host_step_count(a, p, s);
+        return z > 0 && host_step_cards(a, p, s, 0) >= (s[89] ? 1 : z);
     }
     if (s[0] == HOST_VERB_SCRIPT && s[3] > 1 && !s[89]) {
         return host_step_cards(a, p, s, 0) >= s[3];
@@ -4067,7 +4128,7 @@ static int host_step_special(DuelAct *a, unsigned int p, const unsigned char *s)
             }
             n &= ~(1 << HOST_FORBID_DRAW | 1 << HOST_FORBID_TURN);
             if (n != 0) {    /* in this turn, or in the next one too */
-                duel_088C77D4(q, a->id, (s[7] & 1) << 4 | 1, 0x4000 | n);
+                duel_088C77D4(q, a->id, (s[HOST_STEP_TURNS] ? s[HOST_STEP_TURNS] : s[7] & 1) << 4 | 1, 0x4000 | n);
             }
         }
         host_run.doing = 1;
@@ -4935,6 +4996,20 @@ static int host_effect_do(DuelAct *a, int b)
             }
             break;
         }
+        if (host_run.k == host_first_step(a, g) && host_step_aims(s)) {      /* one by one: their places move */
+            for (i = 0; i < a->n_targets && i < 5; i++) {
+                if (!(host_run.seen[duel_act_target2(a, i) >> 3] >> (duel_act_target2(a, i) & 7) & 1)) {
+                    host_see(host_run.seen, duel_act_target2(a, i));
+                    if (host_aimed(a, i, &r) && host_verb_fits(a, p, host_step_verb(s), &r)) {
+                        host_apply(a, p, s, &r);
+                        host_placed(s, &r);
+                        host_run.doing = 1;
+                        return 0x7F;
+                    }
+                }
+            }
+            break;
+        }
         if (host_run.k == host_first_step(a, g) && host_step_targeted(s)) {
             HostRef refs[5];
             unsigned int at;
@@ -5098,7 +5173,7 @@ static int host_effect_resolve(DuelAct *a, int b)
 
 /* The activation: which effect and which action when there is a choice, the target, then the cost; target and cost are used up even by an
    effect that is negated. */
-enum { HOST_PAY_CHOOSE, HOST_PAY_ASKED, HOST_PAY_TARGET, HOST_PAY_COST };
+enum { HOST_PAY_CHOOSE, HOST_PAY_ASKED, HOST_PAY_COST, HOST_PAY_TARGET };
 static struct {
     int stage;
     int uid;
@@ -5659,6 +5734,102 @@ static int host_aim(DuelAct *a, int b, const unsigned char *s)
     return 0;
 }
 
+/* The same for targets of the Graveyard and banished ones, in a list. */
+static int host_aim_open(DuelAct *a, const unsigned char *s)
+{
+    unsigned int p = host_effect_owner(a);
+    unsigned char seen[64];
+    int i, most = host_step_count(a, p, s), computer = duel_player_type[p] == 1;
+    HostRef r;
+
+    most = most > 5 ? 5 : most;
+    duel_bzero(seen, sizeof seen);
+    for (i = 0; i < a->n_targets && i < 5; i++) {
+        host_see(seen, duel_act_target2(a, i));
+    }
+    if (host_pay.phase == 3) {                     /* "another one?" */
+        if (duel_w_08919624 == 0) {
+            return 1;
+        }
+        host_pay.phase = 4;
+    }
+    if (a->n_targets >= most || host_step_cards(a, p, s, seen) == 0) {
+        host_batch_clear();
+        return 1;
+    }
+    hc_for = s;
+    hc_act = a;
+    if (host_pay.phase == 0 && s[89] && a->n_targets > 0) {
+        if (host_batch_over()) {
+            hc_for = 0;
+            return 1;
+        }
+        if (!host_batch_waits()) {
+            if (computer) {                        /* as many as are good for it */
+                i = host_votes(p) ? hc_on_card(a, p, s, &host_offer[hc_pick(p)]) : 0;
+                if (i <= 0) {
+                    hc_for = 0;
+                    return 1;
+                }
+            } else {
+                host_pick_more();
+                host_pay.phase = 3;
+                hc_for = 0;
+                return 0;
+            }
+        }
+    }
+    if (host_pay.phase == 0 || host_pay.phase == 4) {
+        if (!host_batch_waits()) {
+            duel_0884ACD8(p, 0x5E);
+            host_batch_clear();
+            host_batch.want = host_together(p, s) ? most - a->n_targets : 0;
+            host_batch.up_to = s[89];
+        }
+        host_pay.phase = 1;
+        hc_for = 0;
+        return 0;
+    }
+    if (host_pay.phase == 1) {
+        if (host_pick_open(p, a->id)) {
+            host_pay.phase = 2;
+        }
+        hc_for = 0;
+        return 0;
+    }
+    hc_for = 0;
+    i = host_chosen();
+    host_pay.phase = i == -2 ? 1 : 0;
+    if (i < 0) {
+        return i != -2;
+    }
+    r = host_offer[i];
+    if (r.zone <= 10) {
+        duel_088A8D40(a, r.p, r.zone);
+    } else {
+        duel_088A8EA0(a, r.p, r.zone, r.uid);
+    }
+    return 0;
+}
+
+/* Target i of host_aim_open, where it still is; 0 when it has gone. */
+static int host_aimed(DuelAct *a, int i, HostRef *r)
+{
+    unsigned int at = duel_act_target(a, i);
+
+    if ((at >> 8 & 0xFF) <= 10) {
+        if (duel_088A9008(a, i, &at) == 0) {
+            return 0;
+        }
+        r->p = at & 0xFF;
+        r->zone = at >> 8 & 0xFF;
+        r->i = 0;
+        r->uid = CARD_UID(duel.players[r->p & 1].field[r->zone].card);
+        return 1;
+    }
+    return host_find_uid(duel_act_target2(a, i), r) && r->zone == (int)(at >> 8 & 0xFF);
+}
+
 static int host_effect_use(DuelAct *a, int b)
 {
     const unsigned char *g;
@@ -5696,17 +5867,10 @@ static int host_effect_use(DuelAct *a, int b)
         if (g[61] && HOST_CHOSEN_STEP(a) < 0 && host_choose(a, (DuelAct *)b, g) == 0) {
             return 0;
         }
-        host_pay.stage = HOST_PAY_TARGET;
-        duel_w_08914908 = 0;
-    }
-    g = host_program_n(a, &i);
-    if (host_pay.stage == HOST_PAY_TARGET) {
-        if (host_effect_targeted(a, g) && !host_aim(a, b, HOST_STEP(g, host_first_step(a, g)))) {
-            return 0;
-        }
         host_pay.stage = HOST_PAY_COST;
         duel_w_08914908 = 100;
     }
+    g = host_program_n(a, &i);
     if (!host_pay.noted) {
         host_pay.noted = 1;
         if (g[64] != HOST_LIMIT_NONE) {
@@ -5716,8 +5880,26 @@ static int host_effect_use(DuelAct *a, int b)
             duel_088C4564(p, HOST_U16(g + 62));
         }
     }
-    if (g[3] != HOST_COST_NONE && host_pay_costs(a, p, g) == 0) {
-        return 0;
+    if (host_pay.stage == HOST_PAY_COST) {
+        if (g[3] != HOST_COST_NONE && host_pay_costs(a, p, g) == 0) {
+            return 0;
+        }
+        host_pay.stage = HOST_PAY_TARGET;          /* first the cost, then the targets: what was paid is no longer there */
+        host_pay.phase = 0;
+        if (host_effect_targeted(a, g) || host_effect_aims(a, g)) {
+            duel_w_08914908 = 0;
+            host_batch_clear();
+            if (g[3] != HOST_COST_NONE) {
+                return 0;                          /* the field is as it was until the commands of the cost are carried out */
+            }
+        }
+    }
+    if (host_pay.stage == HOST_PAY_TARGET) {
+        const unsigned char *s = HOST_STEP(g, host_first_step(a, g) < 0 ? 0 : host_first_step(a, g));
+
+        if (host_effect_targeted(a, g) ? !host_aim(a, b, s) : host_effect_aims(a, g) && !host_aim_open(a, s)) {
+            return 0;
+        }
     }
     if (host_pay.gone) {                           /* the zone is free, or the card can come back in the same turn: nothing to write on it */
         return 1;
@@ -6768,6 +6950,32 @@ int host_attacked(unsigned int p, int z, int uid)
 static int host_kept[2];               /* + 1: the monsters saved in this battle. The game asks again after it has written that down */
 void host_battle_over(void) { host_kept[0] = host_kept[1] = 0; host_fight.on = 0; if (host_fight.direct != duel_special.uid) host_fight.direct = 0; }
 
+/* What holds until the end of the damage step goes: after a battle, or in the phases after the Battle Phase. */
+static int host_battle_on;
+void host_battle_left(void)
+{
+    int i;
+
+    if (!host_battle_on && duel.phase <= 3) {
+        return;
+    }
+    host_battle_on = 0;
+    for (i = 1; i < 0x200; i++) {
+        DuelEffectBits *ef = (DuelEffectBits *)&duel.effects[i];
+
+        if ((ef->kind == 1 || ef->kind == 2 || ef->kind == 4) && ef->kind_hi == HOST_TURNS_BATTLE && host_card_slot(ef->src) >= 0) {
+            duel_effect_free(i);
+        }
+    }
+}
+
+int host_in_time(void *act)
+{
+    const unsigned char *g = host_card_slot(((DuelAct *)act)->id) >= 0 ? host_program_of((DuelAct *)act) : 0;
+
+    return g != 0 && (g[1] & HOST_PROGRAM_IN_TIME) != 0;
+}
+
 /* Monster `me` of a battle has the moment, wherever it is by now; on the field its Equip Spells have it too. */
 static void host_tell_battle(int kind, int when, int me, int other, int role)
 {
@@ -6792,6 +7000,7 @@ void host_battle_begins(unsigned int p)
     if (duel_special.unk8 != 0) {
         return;
     }
+    host_battle_on = 1;
     other = CARD_UID(duel.players[duel_special.player[1] & 1].field[duel_special.zone[1]].card);
     host_tell_battle(HOST_MOMENT_BATTLES, HOST_WHEN_BATTLES, me, other, HOST_ROLE_ATTACKER);
     host_tell_battle(HOST_MOMENT_BATTLES, HOST_WHEN_BATTLES, other, me, HOST_ROLE_TARGET);

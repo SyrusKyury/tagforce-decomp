@@ -306,7 +306,7 @@ const TFEditor = (() => {
   function needSummon(way, wanted) {
     const have = scripts.some((s) => isWay(s, way));
     if (wanted && !have && way === "special") { addScript({ program: 1, timing: "own_summon", cost: { kind: "move", side: "self", from: ["graveyard"], to: "banished", n: 1, filter: { card: "monster" } } }); return; }
-    if (wanted && !have) { scripts.push({ key: next++, name: TFWriter.SUMMONS[way].file, text: TFWriter.build(TFWriter.normalizeSummon({ summon: way })) }); }
+    if (wanted && !have) { scripts.push({ key: next++, name: TFWriter.SUMMONS[way].file, text: TFWriter.build(TFWriter.normalizeSummon({ summon: way, substitutes: way === "fusion" })) }); }
     if (!wanted) { scripts = scripts.filter((s) => !(isWay(s, way) && TFWriter.parse(s.text))); }       // one written by hand stays, to be removed by hand
   }
   /* The choice that says what the card already does. */
@@ -659,7 +659,7 @@ const TFEditor = (() => {
     if (step.verb === "attack_cost") { add(control(s, "What is paid", path + ".pay", Object.entries(TFWriter.PAYS), step.pay || "life", (pay) => set({ pay, n: undefined }))); }
     const lasts = TFWriter.lasts(program.timing, step.verb);
     if (lasts.length) {
-      add(control(s, "How long", path + ".until", lasts.map((k) => [k, k === "field" ? "While it stays on the field" : k ? (step.verb === "forbid" ? "In the next turn too" : "Until the end of the next turn") : "Until the end of the turn"]), step.until, (until) => set({ until })), "s6");
+      add(control(s, "How long", path + ".until", lasts.map((k) => [k, k === "field" ? "While it stays on the field" : k === "damage_step" ? "Until the end of the Damage Step" : k ? (step.verb === "forbid" ? "In the next turn too" : "Until the end of the next turn") : "Until the end of the turn"]), step.until, (until) => set({ until })), "s6");
     }
     if (v.dest) {
       extra("dest", "Onto the opponent's field", step.dest, () => [control(s, "Whose field", path + ".dest", [["", "Yours"], ["opponent", "Your opponent's"]], step.dest, (dest) => set({ dest }))], { start: () => set({ dest: "opponent" }) });
@@ -960,7 +960,13 @@ const TFEditor = (() => {
     if (program.do.length < TFWriter.PROGRAM_STEPS && program.timing !== "ritual" && !program.do.some((x) => ["negate", "nothing", "throw", "union"].includes(x.verb))) {
       out.push(make("button", { type: "button", textContent: "Add an action", onclick: () => put({ do: [...program.do, { verb: passive ? "atk" : "draw" }] }) }));
     }
-    if (TFWriter.canBeOptional(program.timing)) { out.push(tick("The player may choose not to", "optional", Boolean(program.optional), (optional) => put({ optional }))); }
+    if (TFWriter.canBeOptional(program.timing)) {
+      out.push(tick("The player may choose not to", "optional", Boolean(program.optional), (optional) => put({ optional, in_time: undefined })));
+      if (program.optional && program.timing !== "draw_phase") { out.push(tick("Never misses the timing", "in_time", Boolean(program.in_time), (in_time) => put({ in_time }))); }
+      out.push(make("p", { className: "help", textContent: !program.optional ? "It has to happen, and never misses its timing."
+        : program.timing === "draw_phase" ? "" : program.in_time ? "\"If... you can\": it can be used even when something else has happened since."
+          : "\"When... you can\": it misses its timing when something else has happened since, for example when this card was the cost of an effect." }));
+    }
     const words = withNames(TFWriter.describe(program));
     out.push(make("div", { className: "actions" },
       make("button", { type: "button", className: "ghost", textContent: "Add to card text", onclick: () => writeText(words, true) }),

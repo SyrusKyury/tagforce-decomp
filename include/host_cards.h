@@ -215,6 +215,8 @@ int host_summon_refused(unsigned int p, int uid);
 void host_summon_used(unsigned int p, int uid);
 /* Byte 91 of an action: a change until the end of a turn holds for so many turns more. */
 #define HOST_STEP_TURNS 91
+#define HOST_TURNS_BATTLE 14           /* there: until the end of the damage step, at the latest until the end of the turn */
+void host_battle_left(void);           /* a battle is over, or a phase begins */
 /* Byte 92, of a prohibition of Summons as long as a card is there: for all monsters but those that fit the filter. */
 #define HOST_STEP_EXCEPT 92
 /* The phases that cards also wait for in the hand or the Graveyard: host_phase. */
@@ -459,6 +461,9 @@ int host_card_counters(int id);
 #define HOST_PROGRAM_HAND 16
 /* Byte 1 of a program: a Trap or Quick-Play Spell that is activated when what byte 0 says happens to another card or to a player. */
 #define HOST_PROGRAM_ANSWER 64
+/* Byte 1 of a program the player may refuse: it does not miss its timing when something else has happened since. */
+#define HOST_PROGRAM_IN_TIME 128
+int host_in_time(void *act);
 /* Byte 15 of an effect by hand for both players' turns: what it answers (HOST_WHEN_THEY_*). In answers to an attack, a Summon or an activation byte 60
    is whose: 0 the opponent's, 1 of the player of the card, 2 both. For an activation byte 93: only one that targets HOST_AIMS_*, with the filter at 116.
    Byte 94, for HOST_WHEN_DESTROYED: 1 it was Set. */

@@ -258,6 +258,7 @@
     var make = (TIMINGS[timing] || PROGRAM_TIMINGS[timing]).make;
     return make === "continuous" ? [] : list(COSTS, function (k) { return !COSTS[k].make || COSTS[k].make.indexOf(make) >= 0; });
   }
+  /* "If ... you can": what the player may refuse can miss its timing, unless the card says it does not. */
   function canBeOptional(timing) { return timing !== "would_be_destroyed" && timing !== "other_destroyed" && (TIMINGS[timing] || PROGRAM_TIMINGS[timing]).make === "trigger"; }
 
   function pickKey(options, key) { return options.some(function (o) { return o.key === key; }) ? key : options.length ? options[0].key : undefined; }
@@ -670,8 +671,12 @@
     return level ? { label: of.stat === "level" ? "Points for each Level" : "Points for each counter", low: less ? -5000 : 1, high: 5000, step: 50, start: 100 } : { label: "Percent of it", low: less ? -1000 : 1, high: 1000, step: 50, start: 100 };
   }
   /* This action can target: it chooses one card on the field when the effect is activated. Only the first action does, or the one the player picks. */
+  /* Cards everybody sees can be targets: those of the field, and of the Graveyard or banished for what takes them from there. */
+  var OPEN_VERBS = ["choose", "banish", "send", "to_hand", "to_deck", "summon", "equip", "copy"];
   function canTarget(step) {
-    return step.pick === "choose" && !step.by && step.verb !== "move" && step.verb !== "discard" && step.verb !== "reveal" && step.from.every(function (z) { return ON_FIELD.indexOf(z) >= 0; });
+    if (step.pick !== "choose" || step.by || step.verb === "move" || step.verb === "discard" || step.verb === "reveal") { return false; }
+    return step.from.every(function (z) { return ON_FIELD.indexOf(z) >= 0; }) ||
+      (OPEN_VERBS.indexOf(step.verb) >= 0 && !step.top && step.from.every(function (z) { return ON_FIELD.indexOf(z) >= 0 || z === "graveyard" || z === "banished"; }));
   }
   function choosesCards(step) { return step.verb === "fusion" || step.verb === "ritual" || step.verb === "excavate" || ["choose", "all", "random"].indexOf(step.pick) >= 0; }
   function picksFor(card, timing, verb, before) {
@@ -719,12 +724,13 @@
   function placeOf(timing) { return (PROGRAM_TIMINGS[timing] || {}).from || ""; }
   function selfCost(timing, waits) { return { hand: "Discard this card", graveyard: "Banish this card" }[waits || placeOf(timing)] || COST_KINDS.tribute_self.label; }
   /* How long a change can last; the first is the usual one. */
-  function lastWords(until) { return until === "field" ? " for as long as it stays on the field" : until === "next_turn" ? " until the end of the next turn" : " until the end of the turn"; }
+  function lastWords(until) { return until === "field" ? " for as long as it stays on the field" : until === "next_turn" ? " until the end of the next turn" : until === "damage_step" ? " until the end of the Damage Step" : " until the end of the turn"; }
   function lasts(timing, verb) {
     if (timing === "always" || timing === "equipped") { return []; }
-    if (["atk", "def", "swap_stats", "level", "attribute", "race", "disable", "rule", "name", "copy", "give"].indexOf(verb) >= 0) { return ["", "next_turn", "field"]; }
+    if (["atk", "def", "swap_stats", "level", "attribute", "race", "disable", "rule"].indexOf(verb) >= 0) { return ["", "damage_step", "next_turn", "field"]; }
+    if (["name", "copy", "give"].indexOf(verb) >= 0) { return ["", "next_turn", "field"]; }
     if (verb === "control") { return ["", "field"]; }
-    return verb === "forbid" ? ["", "next_turn"] : [];
+    return verb === "forbid" ? ["", "damage_step", "next_turn"] : [];
   }
 
   /* The Tokens of the game: number, name, the card that brings them. From the numbers in src/libduel_eng, where the effects of those cards are.
@@ -1156,6 +1162,7 @@
     if (r.given) { out.given = true; r = Object.assign({}, r, { waits: undefined }); }
     var make = (TIMINGS[out.timing] || PROGRAM_TIMINGS[out.timing]).make, passive = make === "continuous", steps, k, c, pays = [], conditions;
     if (canBeOptional(out.timing) && (r.optional || out.timing === "draw_phase")) { out.optional = true; }
+    if (out.optional && out.timing !== "draw_phase" && r.in_time) { out.in_time = true; }
     if (TURNS[out.timing] && (r.turn === "opponent" || r.turn === "both")) { out.turn = r.turn; }
     if (DOES.indexOf(out.timing) >= 0 && (r.turn === "self" || r.turn === "both")) { out.turn = r.turn; }
     if (r.aims && aimsOf(card, out.timing).indexOf(r.aims.card) >= 0) {
@@ -1186,13 +1193,13 @@
     c = normalizeCause(causeOf(out.timing), r.cause, out.timing === "destroyed_battle");
     if (c) { out.cause = c; }
     if ((out.timing === "would_be_destroyed" || out.timing === "other_destroyed") && INSTEAD_BY[r.by]) { out.by = r.by; }
-    if (out.timing === "own_summon") { out.do = [out.do[0]]; delete out.one_of; delete out.chooser; delete out.optional; r = Object.assign({}, r, { chance: undefined }); }
+    if (out.timing === "own_summon") { out.do = [out.do[0]]; delete out.one_of; delete out.chooser; delete out.optional; delete out.in_time; r = Object.assign({}, r, { chance: undefined }); }
     // these replace everything else the effect does
     for (k = 0; k < out.do.length; k++) {
       if (["nothing", "throw", "union"].indexOf(out.do[k].verb) >= 0 || (out.do[k].verb === "wake" && out.do[k].pick === "self") || out.timing === "ritual") { out.do = [out.do[k]]; delete out.one_of; delete out.chooser; delete out.do[0].if_did; delete out.do[0].only; }
     }
     if (out.do[0].verb === "throw") {                // a coin, when nothing else is said
-      if (out.timing !== "draw_phase") { delete out.optional; }
+      if (out.timing !== "draw_phase") { delete out.optional; delete out.in_time; }
       if (!r.chance || !r.chance.each) { r = Object.assign({}, r, { chance: { kind: r.chance && r.chance.kind === "die" ? "die" : "coin", each: true, coins: 1 } }); }
     }
     if (!passive) {
@@ -1388,7 +1395,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
       if (step.filter && SUMMON_FORBIDS.indexOf(step.forbid[0]) < 0) { return who + " cannot " + now.join(" or ") + (step.except ? ", except " : ", if they are ") + filterWords(step.filter, true, ""); }
       if (step.filter && step.forbid.indexOf("tribute_summon") >= 0) { return who + " cannot " + now.join(" or ").replace(/ monsters/g, "") + " " + (step.except ? "monsters, except " : "") + filterWords(step.filter, true, "monster"); }
       if (step.filter) { return who + " cannot " + (step.forbid.length > 1 ? "Summon " : step.forbid[0] === "special_summon" ? "Special Summon " : "Normal Summon or Set ") + (step.except ? "monsters, except " : "") + filterWords(step.filter, true, "monster"); }
-      return who + " cannot " + (now.length ? now.join(" or ") + (passive ? "" : step.until === "next_turn" ? " until the end of the next turn" : " this turn") : "")
+      return who + " cannot " + (now.length ? now.join(" or ") + (passive ? "" : step.until ? lastWords(step.until) : " this turn") : "")
         + (step.forbid.indexOf("draw") < 0 ? "" : (now.length ? ", nor " : "") + FORBIDS.draw);
     }
     var whoseDeck = step.side === "opponent" ? "your opponent's" : "your";
@@ -1605,7 +1612,8 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
     if (i) { text += ", if " + ifsOf(program).map(function (x) { return (x.join ? " " + x.join + " " : "") + ifWords(x); }).join(""); }
     if (c) { cost = costsOf(program).map(function (x) { return (x.join ? " " + x.join + " " : "") + costWords(x, program); }).join(""); }
     if (program.timing === "own_summon") { return text + ": " + (cost || "it costs nothing") + (program.do[0].alone ? ", and you cannot Normal Summon or Set in that turn" : "") + "."; }
-    if (program.do[0].verb === "nothing") { return text + ": " + (program.optional ? "you can " : "") + cost + "."; }
+    if (program.do[0].verb === "nothing") { return (program.in_time ? text.replace(/^When /, "If ") : text) + ": " + (program.optional ? "you can " : "") + cost + "."; }
+    if (program.in_time) { text = text.replace(/^When /, "If "); }
     var bare = culpritOf(program.timing) === "card" && ["destroyed_battle", "destroys", "equipped_destroys", "another_attacks", "battles", "battled", "equipped_battled"].indexOf(program.timing) < 0;
     steps = (program.one_of ? (program.chooser ? "your opponent chooses one of these: " : "one of these: ") : "") + program.do.map(function (step, k) {
       var brought = !program.one_of && fusionBefore(program, k), words = (k === 0 ? (step.only ? "if " + aboutWords(step.only) + ", " : "") : program.one_of ? "; or " + (step.only ? "if " + aboutWords(step.only) + ", " : "") : step.if_did ? ", and if you do, " : step.only ? ", then, if " + aboutWords(step.only) + ", " : step.on ? "; " : ", then ") + (step.on ? resultWords(program.chance, step.on) + " " : "") + stepWords(step, t.make === "continuous");
@@ -1746,7 +1754,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
     return c && { by: c.by === "this" ? "this_card" : c.by, why: c.why && oneOrMore(c.why), from: c.from && luaZones(c.from), how: c.how && oneOrMore(c.how), to: c.to && luaZones(c.to), card: c.card && luaFilter(c.card), used: c.used && luaFilter(c.used) };
   }
   function programLua(r) {
-    var t = { given: r.given, when: r.timing === "other_destroyed" ? "another_would_be_destroyed" : r.timing, from: r.waits, turn: r.turn, role: r.role, does: r.does && oneOrMore(r.does), targets: r.aims && (r.aims.card === "this" ? "this_card" : r.aims.card === "player" ? "player" : Object.assign({ controller: ATTACK_TIMINGS.indexOf(r.timing) >= 0 ? undefined : r.aims.card === "yours" ? "self" : "any" }, luaFilter(r.aims.filter))), which: r.which && Object.keys(r.which).length ? luaFilter(r.which) : undefined, by: r.by, limit: r.limit && { name: "once_per_turn_by_name", duel: "once_per_duel" }[r.limit], optional: r.optional };
+    var t = { given: r.given, when: r.timing === "other_destroyed" ? "another_would_be_destroyed" : r.timing, from: r.waits, turn: r.turn, role: r.role, does: r.does && oneOrMore(r.does), targets: r.aims && (r.aims.card === "this" ? "this_card" : r.aims.card === "player" ? "player" : Object.assign({ controller: ATTACK_TIMINGS.indexOf(r.timing) >= 0 ? undefined : r.aims.card === "yours" ? "self" : "any" }, luaFilter(r.aims.filter))), which: r.which && Object.keys(r.which).length ? luaFilter(r.which) : undefined, by: r.by, limit: r.limit && { name: "once_per_turn_by_name", duel: "once_per_duel" }[r.limit], optional: r.optional, never_misses: r.in_time };
     if (r.cause) { t.cause = luaCause(r.cause); }
     if (r.if) { t.condition = luaList(ifsOf(r), luaIf); }
     if (r.cost) {

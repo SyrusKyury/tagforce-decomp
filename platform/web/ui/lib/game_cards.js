@@ -172,7 +172,7 @@ const GC = (() => {
       out[at + 19] = l ? (l.same || []).reduce((n, k) => n | SAME_BIT[k], how('atk') | how('def') << 2) : f.was === 'counters' ? COUNTER(f.counter) : 0;
     };
     const c = more(costs) ? {} : p.cost || {}, i = more(ifs) ? null : p.if;
-    out.set([WHEN[TFWriter.ANSWERS[p.timing] || p.timing], (p.optional ? 1 : 0) | ({ quick: 2, from_hand: 16, from_hand_quick: 18, from_graveyard: 32, quick_activation: 6, from_hand_activation: 22 }[p.timing] || (TFWriter.ANSWERS[p.timing] ? 64 : 0)) | ({ hand: 16, graveyard: 32 }[p.waits] || 0), p.do.length, more(costs) ? LIST : COST[c.kind] || 0]);
+    out.set([WHEN[TFWriter.ANSWERS[p.timing] || p.timing], (p.optional ? 1 : 0) | (p.in_time ? 128 : 0) | ({ quick: 2, from_hand: 16, from_hand_quick: 18, from_graveyard: 32, quick_activation: 6, from_hand_activation: 22 }[p.timing] || (TFWriter.ANSWERS[p.timing] ? 64 : 0)) | ({ hand: 16, graveyard: 32 }[p.waits] || 0), p.do.length, more(costs) ? LIST : COST[c.kind] || 0]);
     v.setUint16(4, c.n || 0, true);
     filter(16, c.filter);
     const condition = (x, at) => {
@@ -208,7 +208,7 @@ const GC = (() => {
     v.setUint32(56, textAt(TFWriter.effectQuestion(p, nameOfCard)), true);
     p.do.forEach((s, k) => {
       const o = HEAD + STEP * k, number = s.number || {}, per = s.against || (s.per && s.per.from ? s.per : s.of && s.of.from ? s.of : number.from ? number : null);
-      out.set([VERB[s.verb], SIDE[s.side] || 0, PICK[s.pick] || 0, s.count || 0, s.from ? bits(s.from) : s.verb === 'fusion' ? bits(TFWriter.FUSION_FROM) : s.pick === 'used' ? bits(['graveyard', 'banished', 'hand', 'deck'].filter((z) => TFWriter.VERBS[s.verb].from.slice(0, TFWriter.VERBS[s.verb].usual).includes(z))) : s.pick === 'chosen' || s.pick === 'culprit' || s.pick === 'other' || s.later ? bits((TFWriter.VERBS[s.verb].from || []).slice(0, TFWriter.VERBS[s.verb].usual)) : 0, per ? SIDE[per.side] : 0, per ? (per.from ? bits(per.from) : 0) : s.per || s.number ? PER[Object.keys(s.per || s.number)[0]] : 0, (s.until && !(s.until === 'next_turn' && s.verb !== 'forbid') ? 1 : 0) | ({ set: 1, until: 1, double: 2, half: 3 }[s.mode] || 0) << 1], o);
+      out.set([VERB[s.verb], SIDE[s.side] || 0, PICK[s.pick] || 0, s.count || 0, s.from ? bits(s.from) : s.verb === 'fusion' ? bits(TFWriter.FUSION_FROM) : s.pick === 'used' ? bits(['graveyard', 'banished', 'hand', 'deck'].filter((z) => TFWriter.VERBS[s.verb].from.slice(0, TFWriter.VERBS[s.verb].usual).includes(z))) : s.pick === 'chosen' || s.pick === 'culprit' || s.pick === 'other' || s.later ? bits((TFWriter.VERBS[s.verb].from || []).slice(0, TFWriter.VERBS[s.verb].usual)) : 0, per ? SIDE[per.side] : 0, per ? (per.from ? bits(per.from) : 0) : s.per || s.number ? PER[Object.keys(s.per || s.number)[0]] : 0, (s.until && s.until !== 'damage_step' && !(s.until === 'next_turn' && s.verb !== 'forbid') ? 1 : 0) | ({ set: 1, until: 1, double: 2, half: 3 }[s.mode] || 0) << 1], o);
       v.setInt16(o + 8, s.n || 0, true);
       if (s.of) out.set([OF[s.of.card], (STAT[s.of.stat] || 0) | (s.of.stat === 'counters' ? COUNTER(s.of.counter) << 3 : 0)], o + 10);
       if (s.per && s.per.counters) out[o + 11] = COUNTER(s.per.counter) << 3;
@@ -234,7 +234,7 @@ const GC = (() => {
       if (s.only) { out.set([OF[s.only.card], s.only.not ? 1 : 0], o + 84); out[o + 90] = ROLE[s.only.role] || 0; }
       if (s.on) out[o + 85] |= s.on.reduce((n, x) => n | 2 << x, 0);
       out.set([s.ignore ? 1 : 0, { banish: 2, deck: 3 }[s.consume] || 0, LATER[s.later] || 0, s.up_to ? 1 : 0], o + 86);
-      out.set([s.until === 'next_turn' && s.verb !== 'forbid' ? 1 : 0, s.except ? 1 : 0, s.number ? 1 : 0, Object.keys(TFWriter.LINKS).indexOf(s.link) + 1, s.maybe ? 1 : 0], o + 91);
+      out.set([s.until === 'damage_step' ? 14 : s.until === 'next_turn' && s.verb !== 'forbid' ? 1 : 0, s.except ? 1 : 0, s.number ? 1 : 0, Object.keys(TFWriter.LINKS).indexOf(s.link) + 1, s.maybe ? 1 : 0], o + 91);
       if (s.forbid) v.setUint32(o + 12, Object.keys(TFWriter.FORBIDS).reduce((n, key, b) => n | (s.forbid.includes(key) ? 1 << b : 0), 0), true);
       if (p.one_of) v.setUint32(o + 56, textAt(TFWriter.stepQuestion(s, p.chooser, nameOfCard)), true);
       out.set([flags, s.verb === 'race' ? race : s.verb === 'token' || s.verb === 'become_monster' ? attribute || 1 : attribute, s.top || 0, s.dest ? 1 : 0], o + 60);

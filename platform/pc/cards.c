@@ -359,11 +359,14 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
         return !passive && amount > 0 && s[1] == HOST_SIDE_SELF;
     case HOST_VERB_FORBID:
         return when != HOST_WHEN_EQUIPPED && rd32(s + 12) != 0 && rd32(s + 12) >> HOST_FORBIDS == 0 && !(passive ? rd32(s + 12) >> HOST_FORBID_TURN & 1 : rd32(s + 12) >> HOST_FORBID_DECK_TO_HAND) && s[HOST_STEP_EXCEPT] <= 1
+            && (s[HOST_STEP_TURNS] == 0 || (s[HOST_STEP_TURNS] == HOST_TURNS_BATTLE && !passive && !(s[7] & 1)))
             && (host_filter_empty(s + 16) ? s[HOST_STEP_EXCEPT] == 0 : passive && ((rd32(s + 12) & ~HOST_FORBID_SUMMONS) == 0 || (rd32(s + 12) & ~HOST_FORBID_CARDS) == 0));
     case HOST_VERB_WIN:
         return !passive && s[1] != HOST_SIDE_BOTH;
     }
-    if (s[HOST_STEP_TURNS] > 2 || (s[HOST_STEP_TURNS] != 0 && (passive || (s[7] & 1) || !((verb >= HOST_VERB_ATK && verb <= HOST_VERB_DEF) || verb == HOST_VERB_RULE || verb == HOST_VERB_COPY || verb == HOST_VERB_GIVE || verb == HOST_VERB_SWAP_STATS || (verb >= HOST_VERB_DISABLE && verb <= HOST_VERB_RACE)))))
+    if (s[HOST_STEP_TURNS] == HOST_TURNS_BATTLE ? verb == HOST_VERB_COPY || verb == HOST_VERB_GIVE || (s[7] & 1) : s[HOST_STEP_TURNS] > 2)
+        return 0;
+    if ((s[HOST_STEP_TURNS] != 0 && (passive || (s[7] & 1) || !((verb >= HOST_VERB_ATK && verb <= HOST_VERB_DEF) || verb == HOST_VERB_RULE || verb == HOST_VERB_COPY || verb == HOST_VERB_GIVE || verb == HOST_VERB_SWAP_STATS || (verb >= HOST_VERB_DISABLE && verb <= HOST_VERB_RACE)))))
         return 0;
     if (s[90] > HOST_ROLE_DIRECT || (s[90] != 0 && s[84] != HOST_OF_FOE))
         return 0;
@@ -542,19 +545,19 @@ static int program_good(const u8 *g, u32 room, u32 size, int spell)
     if (g[HOST_PROGRAM_WAS_SET] == HOST_PROGRAM_GIVEN)
         spell = 0;                     /* it is a monster that has the effect */
 
-    if (when < 1 || when > HOST_WHEN_END || when == HOST_WHEN_LAST + 1 || when == HOST_WHEN_BORROWED || (g[1] & ~(3 | HOST_PROGRAM_NO_LIMIT | HOST_PROGRAM_HAND | HOST_PROGRAM_GRAVE | HOST_PROGRAM_ANSWER)) || n < 1 || n > HOST_PROGRAM_STEPS
+    if (when < 1 || when > HOST_WHEN_END || when == HOST_WHEN_LAST + 1 || when == HOST_WHEN_BORROWED || (g[1] & ~(3 | HOST_PROGRAM_NO_LIMIT | HOST_PROGRAM_HAND | HOST_PROGRAM_GRAVE | HOST_PROGRAM_ANSWER | HOST_PROGRAM_IN_TIME)) || ((g[1] & HOST_PROGRAM_IN_TIME) && (!(g[1] & 1) || when == HOST_WHEN_MANUAL)) || n < 1 || n > HOST_PROGRAM_STEPS
         || g[90] > HOST_CLAUSES || g[91] > HOST_CLAUSES || room < (u32)(HOST_PROGRAM_HEAD + n * HOST_PROGRAM_STEP + (g[90] + g[91]) * HOST_CLAUSE)
         || (g[3] >= HOST_COST_MOVE && g[3] != HOST_COST_LIST) || (g[3] == HOST_COST_LIST) != (g[91] != 0) || (g[6] > HOST_IF_CARD && g[6] != HOST_IF_LIST) || (g[6] == HOST_IF_LIST) != (g[90] != 0) || !clauses_ok(g, size, when) || (g[6] == HOST_IF_CARD ? !about_ok(g[7], when, 0) : g[7] > HOST_SIDE_BOTH) || g[64] > HOST_LIMIT_DUEL || (when == HOST_WHEN_INSTEAD ? (g[65] & ~HOST_BY_OTHER) > HOST_BY_EFFECTS : g[65] != HOST_BY_ANY) || !filter_ok(g + 66) || !cause_ok(g + HOST_CAUSE_BLOCK, g[HOST_CAUSE_TO], g + HOST_CAUSE_DOER, g + HOST_CAUSE_USED)
         || g[8] > 1 || g[9] > 127 || g[60] > HOST_SIDE_BOTH || g[61] > HOST_THEY_CHOOSE || (rd32(g + 56) != 0 && !text_ok(rd32(g + 56), size)) || g[12] > 2 || g[13] > 6 || g[HOST_LUCK_EACH] > (g[12] == 1 ? 3 : g[12] == 2) || (g[HOST_LUCK_EACH] && (g[61] || g[13])) || !filter_ok(g + 16) || !filter_ok(g + 36))
         return 0;
-    if ((g[1] & ~1) && when != HOST_WHEN_MANUAL && (!waits(when) || (g[1] & (2 | HOST_PROGRAM_NO_LIMIT))))
+    if ((g[1] & ~(1 | HOST_PROGRAM_IN_TIME)) && when != HOST_WHEN_MANUAL && (!waits(when) || (g[1] & (2 | HOST_PROGRAM_NO_LIMIT))))
         return 0;
     if ((g[1] & HOST_PROGRAM_ANSWER) && (!spell || when < HOST_WHEN_OTHER_DESTROYED || when == HOST_WHEN_OTHER_ATTACKS || (g[1] & (3 | HOST_PROGRAM_GRAVE))))
         return 0;
     answers = when == HOST_WHEN_THEY_ACTIVATE || (when == HOST_WHEN_MANUAL && g[15] == HOST_WHEN_THEY_ACTIVATE);
     if ((g[15] != 0 && (when != HOST_WHEN_MANUAL || !(g[1] & 2) || g[15] < HOST_WHEN_THEY_ATTACK || g[15] > HOST_WHEN_THEY_ACTIVATE)) || g[HOST_PROGRAM_AIMS] > (answers ? HOST_AIMS_LAST : when == HOST_WHEN_THEY_ATTACK || when == HOST_WHEN_OTHER_ATTACKS ? HOST_AIMS_PLAYER : 0)
         || (g[HOST_PROGRAM_WAS_SET] != HOST_PROGRAM_GIVEN && g[HOST_PROGRAM_WAS_SET] > (when == HOST_WHEN_DESTROYED && spell))
-        || (g[HOST_PROGRAM_WAS_SET] == HOST_PROGRAM_GIVEN && ((g[1] & ~1) || when == HOST_WHEN_MANUAL || when == HOST_WHEN_OWN_SUMMON || when == HOST_WHEN_EQUIPPED || when == HOST_WHEN_INSTEAD)) || (g[HOST_PROGRAM_DOES] != 0 && !answers))
+        || (g[HOST_PROGRAM_WAS_SET] == HOST_PROGRAM_GIVEN && ((g[1] & ~(1 | HOST_PROGRAM_IN_TIME)) || when == HOST_WHEN_MANUAL || when == HOST_WHEN_OWN_SUMMON || when == HOST_WHEN_EQUIPPED || when == HOST_WHEN_INSTEAD)) || (g[HOST_PROGRAM_DOES] != 0 && !answers))
         return 0;
     if ((g[1] & HOST_PROGRAM_HAND ? spell : 0) || ((g[1] & HOST_PROGRAM_GRAVE) && (g[1] & (HOST_PROGRAM_HAND | 2))))
         return 0;
