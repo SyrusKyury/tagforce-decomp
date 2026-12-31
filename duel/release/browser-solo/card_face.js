@@ -169,5 +169,18 @@ const TFFace = (() => {
     }
   }
 
-  return { typeOf, ready, draw, icon, frameOf };
+  /* Only the letters of the name, on a card of nothing: what creator.js lets shine. A data: address. */
+  function name(c) {
+    const canvas = document.createElement("canvas");
+    canvas.width = W * SCALE; canvas.height = H * SCALE;
+    const g = canvas.getContext("2d");
+    g.scale(SCALE, SCALE);
+    g.textBaseline = "alphabetic";
+    g.font = `600 10.5px ${SERIF}`;
+    if ("fontVariantCaps" in g) { g.fontVariantCaps = "small-caps"; }
+    g.fillText(c.name, 10, 18.6, 75);
+    return canvas.toDataURL();
+  }
+
+  return { typeOf, ready, draw, name, icon, frameOf };
 })();

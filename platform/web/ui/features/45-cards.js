@@ -12,7 +12,7 @@
   TF.on('change', count);
   TF.fact(30, () => (cards ? `${cards} custom card${cards === 1 ? '' : 's'}` : ''));
 
-  TF.add({ id: 'cards-editor', menu: 'Cards', sep: true, kind: 'link', order: 40, label: 'Open the card editor',
+  TF.add({ id: 'cards-editor', menu: 'Cards', sep: true, kind: 'link', order: 40, label: 'Open TF-Patch Creator',
     href: 'https://syruskyury.github.io/tagforce-decomp/demo/cards.html', hint: 'Make cards in a new tab and download them as a .zip, then install it here' });
 
   TF.add({ id: 'cards-install', menu: 'Cards', kind: 'file', order: 10, label: 'Install a card patch…',

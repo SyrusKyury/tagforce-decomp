@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<title>Card editor</title>
+<meta name="color-scheme" content="dark">
+<title>TF-Patch Creator</title>
 <style>
   /* Colors, radii, sizes and states are those of shadcn/ui (default neutral theme, https://ui.shadcn.com/docs/theming): a card for each group of
      fields, 36px controls, a 3px focus ring. The form follows https://web.dev/learn/forms/design-basics: labels above, big targets and 16px text on touch. */
@@ -44,7 +44,7 @@
   .top nav a:hover { background: var(--muted); color: var(--foreground); }
   main { flex: 1; width: min(1120px, 100% - 32px); margin: 0 auto; padding: 32px 0 64px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 24px; }
   main.editing { padding-top: 0; }
-  main.editing > :not(#editor), main.packing > :not(#pack), main.decking > :not(#deck), main.peopling > :not(#person), main.telling > :not(#event) { display: none; }
+  main.editing > :not(#editor), main.packing > :not(#pack), main.decking > :not(#deck), main.peopling > :not(#person), main.telling > :not(#event) { display: none !important; }
   main.packing, main.decking { padding-top: 0; }
   footer { border-top: 1px solid var(--border); padding: 20px 0; font-size: 12px; color: var(--muted-foreground); }
 
@@ -118,7 +118,7 @@
   .page-head p { margin-top: 4px; color: var(--muted-foreground); max-width: 60ch; }
   #start { display: grid; gap: 16px; }
   .empty { border: 1px dashed var(--input); border-radius: 14px; padding: 56px 24px; text-align: center; display: grid; gap: 4px; justify-items: center; }
-  body.over .empty, body.over #cards { outline: 2px dashed var(--ring); outline-offset: 4px; border-radius: 14px; }
+  body.over .empty, body.over #home { outline: 2px dashed var(--ring); outline-offset: 4px; border-radius: 14px; }
   #p-art-view { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
   #p-art-view figure { margin: 0; display: grid; gap: 4px; justify-items: center; font-size: 13px; }
   #p-art-view canvas { border-radius: 4px; }
@@ -452,12 +452,10 @@
     .d-front.open .d-front-close { display: inline-flex; grid-column: 1 / -1; justify-self: end; margin: -6px -6px -12px 0; } .d-hint { display: none; }
   }
 </style>
+<link rel="stylesheet" href="creator.css">
 </head>
 <body>
-<header class="top"><div class="wrap">
-  <strong>Card editor</strong>
-  <nav aria-label="Project"><a href="https://syruskyury.github.io/tagforce-decomp/lua/">Lua reference</a><a href="https://syruskyury.github.io/tagforce-decomp/#tools">All tools</a></nav>
-</div></header>
+<header class="top"><div id="shell"></div></header>
 <main>
   <section aria-labelledby="h-editor" id="editor" hidden>
     <form id="e-form" novalidate>
@@ -832,57 +830,14 @@
     </form>
   </section>
 
-  <section aria-labelledby="h-start" id="start">
-    <div class="page-head">
-      <div><h1 id="h-start">Your cards</h1><p>Make cards, try them in duels, take them into the game as a .zip. Everything stays in this browser.</p></div>
-      <div class="actions">
-        <label class="pick">Import .zip<input id="file" type="file" accept=".zip,.tfcards" multiple></label>
-        <label class="pick">Import folder<input id="folder" type="file" webkitdirectory multiple></label>
-        <button id="new-person" type="button" disabled>New character</button>
-        <button id="change-person" type="button" disabled>Change a character of the game</button>
-        <button id="new-deck" type="button" disabled>New deck of a character</button>
-        <button id="new-event" type="button" disabled>New event</button>
-        <button id="new-pack" type="button" disabled>New booster pack</button>
-        <button id="new" type="button" class="main" disabled>New card</button>
-      </div>
-    </div>
-    <p id="message" role="status" class="muted">Loading the duel engine…</p>
-    <div class="disc-line"><p id="disc-said" class="muted" role="status"></p>
-      <label class="pick">Add your disc<input id="disc" type="file" accept=".iso,.zip,.pspstudio"></label><button id="disc-drop" type="button" class="ghost" hidden>Forget the disc</button></div>
-    <div id="none" class="empty" hidden><h2>No cards yet</h2><p class="muted">Create one, or drop a .zip of cards here.</p></div>
-  </section>
+  <p id="message" role="status" class="muted">Loading the duel engine…</p>
+  <!-- what the author has, in sections: creator.js -->
+  <div id="home"></div>
+  <div class="disc-line"><p id="disc-said" class="muted" role="status"></p>
+    <label class="pick">Add your disc<input id="disc" type="file" accept=".iso,.zip,.pspstudio"></label><button id="disc-drop" type="button" class="ghost" hidden>Forget the disc</button></div>
+  <div hidden><input id="file" type="file" accept=".zip,.tfcards" multiple aria-label="Import .zip"><input id="folder" type="file" webkitdirectory multiple aria-label="Import folder"></div>
 
-  <section aria-label="Cards" id="cards-section" hidden>
-    <div id="cards"></div>
-  </section>
-
-  <section aria-labelledby="h-packs" id="packs-section" class="panel" hidden>
-    <header><div><h2 id="h-packs">Booster packs</h2><p>Sold in the shop of the game, on the second page of the shelf.</p></div></header>
-    <ul id="packs" class="rows"></ul>
-  </section>
-
-  <section aria-labelledby="h-people" id="people-section" class="panel" hidden>
-    <header><div><h2 id="h-people">Characters</h2><p>Duelists of your own, in the list of the game, in Free Duel and in the story.</p></div></header>
-    <ul id="people" class="rows"></ul>
-  </section>
-
-  <section aria-labelledby="h-decks" id="decks-section" class="panel" hidden>
-    <header><div><h2 id="h-decks">Decks of characters</h2><p>A character of the game plays one on its days of the story, and his own decks on the others.</p></div></header>
-    <ul id="decks" class="rows"></ul>
-  </section>
-
-  <section aria-labelledby="h-events" id="events-section" class="panel" hidden>
-    <header><div><h2 id="h-events">Events</h2><p>Scenes of the story, on some of its days, with your characters and those of the game.</p></div></header>
-    <ul id="events" class="rows"></ul>
-  </section>
-
-  <section aria-labelledby="h-patches" id="patches-section" class="panel" hidden>
-    <header><div><h2 id="h-patches">Patches</h2><p>A patch is a .zip of cards, booster packs, characters, their decks and events. Install it from the Cards menu of the game. <b>Rename</b> changes the name of the .zip.</p></div></header>
-    <ul id="patches"></ul>
-    <p class="help" id="order-note" hidden>When two patches have a card with the same id, the lower one in the list wins.</p>
-  </section>
-
-  <section aria-labelledby="h-try" id="try-section" class="panel" hidden>
+  <section aria-labelledby="h-try" id="try-section" class="panel">
     <header><div><h2 id="h-try">Test duels</h2><p id="try-help"></p></div></header>
     <div class="settings">
       <label>Duels<input id="rounds" type="number" min="1" max="500" value="50"></label>
@@ -925,6 +880,9 @@
 <script src="room_view.js"></script>
 <script src="person_editor.js"></script>
 <script src="event_editor.js"></script>
+<script src="react.js"></script>
+<script src="creator.js"></script>
+<script src="select_search.js"></script>
 <script src="cards.js"></script>
 <script src="lab_wasm.js" async></script>
 </body>

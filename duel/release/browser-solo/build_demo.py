@@ -43,7 +43,7 @@ def find_env():
 def copy_pages(out):
     """Everything of the pages except solo.js."""
     content = HERE.parents[1] / "content"
-    for source in (HERE / "index.html", HERE / "cards.html", HERE / "cards.js", HERE / "editor.js", HERE / "pack_editor.js", HERE / "card_table.js", HERE / "card_facts.js", HERE / "disc.js", HERE / "game_view.js", HERE / "room_view.js", HERE / "web_art.js", HERE / "deck_editor.js", HERE / "person_editor.js", HERE / "event_editor.js", HERE / "clip_editor.js", HERE / "card_face.js", HERE / "lua_editor.js", HERE / "lab_duel.js", HERE.parents[2] / "platform/lab/lab.js", HERE.parents[2] / "platform/web/ui/lib/game_cards.js",
+    for source in (HERE / "index.html", HERE / "cards.html", HERE / "cards.js", HERE / "creator.js", HERE / "creator.css", HERE / "select_search.js", HERE.parents[2] / "third_party/react/react.js", HERE / "editor.js", HERE / "pack_editor.js", HERE / "card_table.js", HERE / "card_facts.js", HERE / "disc.js", HERE / "game_view.js", HERE / "room_view.js", HERE / "web_art.js", HERE / "deck_editor.js", HERE / "person_editor.js", HERE / "event_editor.js", HERE / "clip_editor.js", HERE / "card_face.js", HERE / "lua_editor.js", HERE / "lab_duel.js", HERE.parents[2] / "platform/lab/lab.js", HERE.parents[2] / "platform/web/ui/lib/game_cards.js",
                    HERE.parents[1] / "lua" / "api" / "lua_assist.js", content / "compile-js" / "compile_catalog.js",
                    content / "patch-js" / "card_patch.js", content / "patch-js" / "card_writer.js"):
         shutil.copy(source, out / source.name)
@@ -74,13 +74,13 @@ def build_lab(out):
 
 
 def stamp_scripts(out):
-    """Each script gets its content's hash in the address. A browser keeps files for some minutes: without it a new page can run with an
+    """Each script and style gets its content's hash in the address. A browser keeps files for some minutes: without it a new page can run with an
     old script, or the other way round."""
     def stamped(m):
-        return f'<script src="{m[1]}?v={hashlib.sha256((out / m[1]).read_bytes()).hexdigest()[:12]}"'
+        return f'{m[1]}"{m[2]}?v={hashlib.sha256((out / m[2]).read_bytes()).hexdigest()[:12]}"'
     for page in ("index.html", "cards.html"):
         text = (out / page).read_text(encoding="utf-8")
-        (out / page).write_text(re.sub(r'<script src="([^"?]+)"', stamped, text), encoding="utf-8")
+        (out / page).write_text(re.sub(r'(<script src=|<link rel="stylesheet" href=)"([^"?]+)"', stamped, text), encoding="utf-8")
 
 
 def build(outdir, env):

@@ -175,7 +175,7 @@ def scenario(page, tmp, videos):
     page.expect("saved again without a change it is the same patch", same)
 
     ev("[...document.querySelectorAll('#patches button')].find(b => b.textContent === 'Remove').click()")
-    wait("document.getElementById('patches-section').hidden")
+    wait("document.querySelectorAll('#patches li').length === 0")
     page.pick(patch)
     ev("[...document.querySelectorAll('#cards button')].find(b => /^Edit /.test(b.ariaLabel || '') || b.textContent === 'Edit').click()")
     page.expect("the patch is imported again with its videos", "5.0 seconds, with sound" in text("summon"), text("summon"))
