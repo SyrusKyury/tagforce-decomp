@@ -61,6 +61,9 @@ def missing_tools():
     return None
 
 
+NO_CARDS = {"host_cards_end": 6958, "host_cards_rows": 2600}      # include/host_cards.h without a card of the player
+
+
 def stand_ins(objects, out, quiet):
     """An object with what the game's sources need and nobody defines: functions that stop the test, and variables that are zero."""
     defined, missing = set(), set()
@@ -73,6 +76,9 @@ def stand_ins(objects, out, quiet):
         functions.update(re.findall(r"^(\w+) = 0x\w+;.*type:func", path.read_text(encoding="utf-8", errors="replace"), re.M))
     text = []
     for name in sorted(missing - defined - {"start"}):
+        if name in NO_CARDS:
+            text.append(f".text\n.globl {name}\n{name}: mov ${NO_CARDS[name]}, %eax\nret")
+            continue
         if name in functions or name.startswith(("func_", "sce")):
             if any(fnmatch.fnmatchcase(name, pattern) for pattern in quiet):
                 text.append(f".text\n.globl {name}\n{name}: mov 4(%esp), %eax\nret")
