@@ -5,6 +5,9 @@
    panel, the vs CPU entry, the option list drawing, the character pick (libcharalist) and the entry
    message. */
 #include "libtitle.h"
+#ifndef __MWERKS__
+#include "title_mouse.h"
+#endif
 
 void *tpt_sprite_def(void *list, int i, short x, short y);
 void font_set_size(int w, int h);
@@ -292,6 +295,19 @@ int tfd_lobby_handler(void)
     unsigned int rep = pad->b.rep;
     unsigned int trig = pad->b.trig;
 
+#ifndef __MWERKS__
+    int at, clicked = title_mouse(TFD_SCREEN, &at);
+
+    if (t->u87a == 0 ? at >= TFD_CARD && at < TFD_CARD + 10 || at == TFD_GIVE || at == TFD_LEAVE : at == TFD_SURE) {
+        if (t->u87a == 0) {
+            t->u86c = at == TFD_GIVE ? 1 : at == TFD_LEAVE ? 2 : 0;
+            if (t->u86c == 0)
+                t->arg = at - TFD_CARD;
+        }
+        if (clicked)
+            trig |= region_pick_value(0);
+    }
+#endif
     if (t->u86c == 0) {
         if (t->arg < 5) {
             if (trig & region_pick_value(0)) {
@@ -514,6 +530,16 @@ void *tfd_duelinfo_icon(void *list)
         w = 0x5B;
         h = 0x17;
     }
+#ifndef __MWERKS__
+    if (t->u87a == 0) {
+        for (i = 0; i < 10; i++)
+            host_pointer_zone(TFD_SCREEN, TFD_CARD + i, i % 5 * 0x3C + 0xA2, i < 5 ? 0x21 : 0x91, 0x3C, 0x55);
+        host_pointer_zone(TFD_SCREEN, TFD_GIVE, 0xB9, 0xF2, 0xC8, 0x17);
+        host_pointer_zone(TFD_SCREEN, TFD_LEAVE, 0x183, 0xF2, 0x5B, 0x17);
+    } else {
+        host_pointer_zone(TFD_SCREEN, TFD_SURE, 0x78, 0x60, 0xF0, 0x50);
+    }
+#endif
     if (t->u87a == 0)
         list = tframe_cursor(list, 0xFFFFFFFF, x, y, w, h);
     for (i = 0, sx = 0xBF; i < 5; i++, sx += 0x3A) {
@@ -730,6 +756,10 @@ int tfd_vscpu_entry_draw(void)
 {
     unsigned int trig = pad_get()->b.trig;
 
+#ifndef __MWERKS__
+    if (host_pointer_advance())
+        return 1;
+#endif
     if (trig & region_pick_value(0))
         return 1;
     return (trig & region_pick_value(1)) != 0;
@@ -820,8 +850,29 @@ int tfd_config_draw_line(void)
 
     tfd_config_draw_sprite();
     trig = pad_get()->b.trig;
+#ifndef __MWERKS__
+    {
+        /* the button for a room of one's own; over the list the cursor goes back there and menu_update has the rest */
+        int at, clicked = title_mouse(TFD_SCREEN, &at);
+
+        if (at == TFD_START) {
+            if (t->u86c == 0 && !clicked)
+                se_play(0x6212);
+            t->u86c = 1;
+            if (clicked)
+                trig |= region_pick_value(0);
+        } else if (host_pointer()->moved && host_pointer_in(w->def.x, w->def.y, w->def.w, w->rows * w->item_h)) {
+            t->u86c = 0;
+        }
+    }
+#endif
     if (title.u86c == 0 && p->f2) {
         menu_update(w);
+#ifndef __MWERKS__
+        /* the widget leaves the click on a room to this screen */
+        if (w->state == 3 && host_pointer_in(w->def.x, w->def.y + w->cursor * w->item_h, w->item_w, w->item_h) && host_pointer_take(HOST_POINTER_LEFT))
+            trig |= region_pick_value(0);
+#endif
         b->pos = w->scroll + w->cursor;
         b->cursor = w->cursor;
         if (trig & region_pick_value(0)) {

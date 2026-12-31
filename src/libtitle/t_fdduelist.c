@@ -3,6 +3,9 @@
 // @data 0x0882F238-0x0882F290
 /* Free duel setup: choosing the duelists (sub 8) and the screen that leads into the extra data / ad hoc steps. */
 #include "libtitle.h"
+#ifndef __MWERKS__
+#include "title_mouse.h"
+#endif
 
 #define TFD_AT(t, f, off) typedef char t##_##f##_at[(int)&((t *)0)->f == (off) ? 1 : -1]
 TFD_AT(Title, u874, 0x874);
@@ -207,6 +210,12 @@ void *tfd_duelist_draw2(void *list)
             list = tpartner_draw(list);
         if (t->step >= 11) {
         int cur[2][4] = { { 0x6E, 0xCE, 0x94, 0x17 }, { 0x147, 0xF2, 0x97, 0x17 } };
+#ifndef __MWERKS__
+            int i;
+
+            for (i = 0; i < 2; i++)          /* tdl_partner_input */
+                host_pointer_zone(TDL_SCREEN, TDL_SEAT + i, cur[i][0], cur[i][1], cur[i][2], cur[i][3]);
+#endif
             list = tframe_cursor(list, -1, cur[sel][0], cur[sel][1], cur[sel][2], cur[sel][3]);
         }
         if (t->step >= 11 && t->step < 0x22) {

@@ -26,8 +26,8 @@ WITHOUT = {
     "libduel_mgr/dmgr_partner.c": NO_INPUT, "libfield/f_cam.c": NO_INPUT, "libfield/f_hud.c": OTHER, "libfield/f_main.c": NO_INPUT,
     "libfield/f_shadow.c": NO_INPUT, "libfield/f_talk.c": "L hides the text; its choices are menus of the game",
     "libhtml_view/html_viewer.c": "the browser of the PSP", "librecipe_viewer/rv_menu.c": OTHER, "libselect_card/sc_parts.c": PICTURE,
-    "libshop/shop_parts.c": PICTURE, "libtitle/t_fdadhoc.c": AD_HOC, "libtitle/t_fdlobby.c": AD_HOC,
-    "libtitle/t_fdnet.c": AD_HOC, "libtitle/t_fdvscpu.c": AD_HOC, "libtitle/t_lang.c": "its list is a menu of the title, which knows the mouse",
+    "libshop/shop_parts.c": PICTURE,
+    "libtitle/t_fdnet.c": AD_HOC, "libtitle/t_lang.c": "its list is a menu of the title, which knows the mouse",
     "libtitle/t_osk.c": "the name input of the host", "libtitle/t_partner.c": NO_INPUT, "libtitle/t_state.c": OTHER,
     "libtutorial/tut_script.c": NO_INPUT,
 }

@@ -3,6 +3,9 @@
 // @data 0x0882F290-0x0882F370
 /* Free duel setup: the top of the ad hoc mode (own duelist, partner and the extra data step). */
 #include "libtitle.h"
+#ifndef __MWERKS__
+#include "title_mouse.h"
+#endif
 int tfd_adhoctop_icon(int i);
 int tfd_adhoctop_enter_init(int on);
 
@@ -412,6 +415,51 @@ void tfd_adhoctop_draw(int step)
     }
 }
 
+#ifndef __MWERKS__
+/* The mouse on the seats of a tag duel: hovering goes there, a click is the accept button. The original code moves between the two sides with left and right, and shows the player there:
+   the mouse uses that. Returns the buttons to add; *dir: the direction to add. */
+static unsigned int tfd_seats_mouse(int tag, unsigned int *dir)
+{
+    static int click;                  /* on a seat where the cursor first had to go */
+    Title *t = &title;
+    int at, clicked = title_mouse(TFD_SCREEN, &at), one_row = tag || (t->step2 == 0 && tfd_adhoctop_enter_init(0));
+    int random, was = click;
+
+    click = 0;
+    if (tag && t->step2 && t->u86c == 0 && title_mouse(TDL_SCREEN, &random) && random == TDL_RANDOM)
+        *dir |= 0x8000;
+    if (t->step2 == 0) {
+        if (at < TFD_SEAT || at >= TFD_SEAT + 4)
+            return was ? region_pick_value(0) : 0;
+        at -= TFD_SEAT;
+        if (one_row && at % 2 != t->arg % 2)
+            return 0;                  /* the other seats are the opponent's */
+        if (at == t->arg)
+            return clicked || was ? region_pick_value(0) : 0;
+        if (tag) {
+            click = clicked;
+            *dir |= 0x20;
+            return 0;
+        }
+        t->arg = at;
+        return clicked ? region_pick_value(0) : 0;
+    }
+    if (at == TFD_START) {
+        if (t->u86c == 0 && !clicked)
+            se_play(0x6212);
+        t->u86c = t->u86d > 0 ? t->u86d - 1 : 0;
+        return clicked ? region_pick_value(0) : 0;
+    }
+    if (at < TFD_CHOICE || at >= TFD_CHOICE + 4)
+        return 0;
+    if ((t->u86c != 0 || t->arg != at - TFD_CHOICE) && !clicked)
+        se_play(0x6212);
+    t->u86c = 0;
+    t->arg = at - TFD_CHOICE;
+    return clicked ? region_pick_value(0) : 0;
+}
+#endif
+
 int tfd_adhoctop_handler(int tag)
 {
     int type = 0;
@@ -435,6 +483,10 @@ int tfd_adhoctop_handler(int tag)
 
     if (title.u86d > 0)
         n = t->u86d - 1;
+#ifndef __MWERKS__
+    if (t->u3450 == 0)
+        trig |= tfd_seats_mouse(tag, &rep);
+#endif
     if (t->u3450 == 0) {
         if (tag) {
             if (t->step2 == 0) {
@@ -859,6 +911,24 @@ void *tfd_adhoctop_handler2(void *list)
                                    { 0x147, 0xF2, 0x97, 0x17 } };
                     TRect cur;
 
+#ifndef __MWERKS__
+                    if (d->u001 == i && t->step == 11) {
+                        int k, mine = tfd_adhoctop_icon(title.duel.list.deck[d->u001].side), his = tfd_adhoctop_icon(title.duel.list.deck[d->u004].side);
+
+                        if (t->step2 == 0) {
+                            for (k = 0; k < 4; k++)
+                                host_pointer_zone(TFD_SCREEN, TFD_SEAT + k, b[k].x, a[k].y, b[k].w, b[k].y + b[k].h - a[k].y);
+                        } else {
+                            host_pointer_zone(TFD_SCREEN, TFD_CHOICE, a[mine].x, a[mine].y, a[mine].w, a[mine].h);
+                            host_pointer_zone(TFD_SCREEN, TFD_CHOICE + 1, b[mine].x, b[mine].y, b[mine].w, b[mine].h);
+                            if (d->u004b4) {
+                                host_pointer_zone(TFD_SCREEN, TFD_CHOICE + 2, a[his].x, a[his].y, a[his].w, a[his].h);
+                                host_pointer_zone(TFD_SCREEN, TFD_CHOICE + 3, b[his].x, b[his].y, b[his].w, b[his].h);
+                            }
+                            TFD_START_ZONE();
+                        }
+                    }
+#endif
                     if (d->u001 == i) {
                         icon = title.duel.list.seat[i].kind;
                         mode = t->step2;
