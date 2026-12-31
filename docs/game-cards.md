@@ -6,6 +6,9 @@ recorded. **Booster packs and passwords have not been seen running in the game y
 
 ## Use
 
+**TF-Patch Creator** is the name of the card editor. Its sections are *Cards*, *Decks*, *Booster Packs*, *Characters* and *Events*; at the right are *Patches* (what goes into the game: import, download, rename, your disc) and
+*Test duels*. The cards can be searched, filtered and put in another order; one that is not ready is grey and says why under the pointer. Every list can be searched by writing in it.
+
 1. Build the game's page again (`python3 tools/wasm_link.py`, then `make wasm-serve`) and open it.
 2. Start the game and take a copy of the saves: menu *Game*, *Download my saves*. *Restore saves* puts it back.
 3. Menu *Cards*, *Install card patch*: choose the `.zip` downloaded from the editor. The console says which cards enter and why others do not.

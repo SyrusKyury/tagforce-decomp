@@ -1,0 +1,216 @@
+/* TFCreator: the frame of TF-Patch Creator, in React (third_party/react): the sections at the top, and in each what the author has: cards, decks, booster packs,
+ * characters, events, patches. What there is comes from cards.js (TFCards), which also opens the forms; this file changes nothing by itself.
+ *
+ *   TFCreator.go(page)      page: "cards", "decks", "packs", "people", "events", "patches", "try". With a form open it asks that form to close first
+ *   TFCreator.tilt(element) an element that turns a little towards the pointer
+ *
+ * No build step and no JSX: h(type, props, ...children) makes an element. */
+"use strict";
+const TFCreator = (() => {
+  const { useState, useEffect, useRef, useMemo, useId, useSyncExternalStore } = React, h = React.createElement;
+  const $ = (id) => document.getElementById(id);
+  const plain = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const word = (s) => String(s || "").replace(/(^|-)[a-z]/g, (x) => x.toUpperCase());
+  const plural = (n, what) => n + " " + what + (n === 1 ? "" : "s");
+  const PAGES = [["cards", "Cards"], ["decks", "Decks"], ["packs", "Booster Packs"], ["people", "Characters"], ["events", "Events"]], MORE = [["patches", "Patches"], ["try", "Test duels"]];
+  const FORMS = [["editor", "e-cancel"], ["pack", "p-cancel"], ["deck", "d-cancel"], ["person", "w-cancel"], ["event", "v-cancel"]];
+  const RARITY = { common: ["C", "Common"], rare: ["R", "Rare"], super: ["SR", "Super Rare"], ultra: ["UR", "Ultra Rare"] }, ORDER = Object.keys(RARITY);
+  const rarityOf = (c) => (RARITY[c.rarity] ? c.rarity : "common");
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+
+  // ---- which page: kept in the address, so that the browser's back button works
+  const known = (name) => [...PAGES, ...MORE].some(([k]) => k === name);
+  const fromHash = () => (known(location.hash.slice(1)) ? location.hash.slice(1) : "cards");
+  let page = fromHash(), waiting = null;
+  const listeners = new Set();
+  function show(name) {
+    page = name;
+    document.body.dataset.page = name;
+    if (location.hash.slice(1) !== name) { history.pushState(null, "", "#" + name); }
+    listeners.forEach((f) => f());
+  }
+  function go(name) {
+    const form = FORMS.find(([id]) => !$(id).hidden);
+    if (!form) { show(name); return; }
+    waiting = name;
+    $(form[1]).click();                                    // it closes, or says that there is something to save
+    if ($(form[0]).hidden) { show(name); waiting = null; }
+  }
+  addEventListener("popstate", () => { page = fromHash(); document.body.dataset.page = page; listeners.forEach((f) => f()); });
+  const usePage = () => useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f); }, () => page);
+  const useAll = () => useSyncExternalStore(TFCards.subscribe, TFCards.get);
+
+  // ---- small parts
+  /* Turns towards the pointer. */
+  function tilt(e) {
+    e.addEventListener("pointermove", (m) => {
+      if (m.pointerType !== "mouse" || still.matches) { return; }
+      const r = e.parentNode.getBoundingClientRect(), x = (m.clientX - r.left) / r.width - 0.5, y = (m.clientY - r.top) / r.height - 0.5;
+      e.style.transform = `perspective(900px) rotateY(${(x * 22).toFixed(1)}deg) rotateX(${(-y * 18).toFixed(1)}deg) scale(1.05)`;
+      e.style.setProperty("--shine", (50 + x * 90).toFixed(0) + "%");
+    });
+    e.addEventListener("pointerleave", () => { e.style.transform = ""; e.style.removeProperty("--shine"); });
+  }
+  const useTilt = () => { const ref = useRef(null); useEffect(() => { if (ref.current) { tilt(ref.current); } }, []); return ref; };
+
+  /* A field to write in, with the choices that fit below it. options: [[value, words, small words]]; free: what is written counts too, as in a search. */
+  function Combo({ label, options, value, onChange, onType, text, placeholder, free, className, id }) {
+    const [open, setOpen] = useState(false), [typed, setTyped] = useState(null), [at, setAt] = useState(0), list = useId(), box = useRef(null);
+    const chosen = options.find(([v]) => v === value), shown = typed !== null ? typed : free ? text : chosen && value !== "" ? chosen[1] : "";
+    const want = plain(typed !== null || free ? shown : ""), hits = useMemo(() => {
+      const all = options.filter(([, w, s]) => plain(w + " " + (s || "")).includes(want));
+      return (want ? all.sort((a, b) => Number(plain(b[1]).startsWith(want)) - Number(plain(a[1]).startsWith(want))) : all).slice(0, free ? 8 : 200);
+    }, [options, want, free]);
+    const close = () => { setOpen(false); setTyped(null); setAt(0); };
+    const take = (o) => { close(); onChange(o[0], o[1]); };
+    const visible = open && hits.length > 0 && !(free && !want);
+    useEffect(() => { const e = visible && box.current && box.current.querySelector("[data-on]"); if (e) { e.scrollIntoView({ block: "nearest" }); } }, [at, visible]);
+    const keys = (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (!open) { setOpen(true); return; } setAt((at + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % Math.max(1, hits.length)); }
+      else if (e.key === "Enter" && visible) { e.preventDefault(); take(hits[Math.min(at, hits.length - 1)]); }
+      else if (e.key === "Escape" && open) { e.stopPropagation(); close(); }
+    };
+    return h("div", { className: "combo-box " + (className || ""), ref: box, onBlur: (e) => { if (!box.current.contains(e.relatedTarget)) { close(); } } },
+      h("input", { id, type: "text", role: "combobox", autoComplete: "off", spellCheck: false, "aria-label": label, "aria-expanded": visible, "aria-controls": list, "aria-autocomplete": "list", placeholder: placeholder || label, value: shown, "data-set": value ? "" : undefined,
+        onFocus: (e) => { e.target.select(); if (!free) { setOpen(true); } }, onClick: () => setOpen(true), onKeyDown: keys,
+        onChange: (e) => { setTyped(free ? null : e.target.value); setAt(0); setOpen(true); if (onType) { onType(e.target.value); } } }),
+      visible && h("ul", { className: "combo-list", role: "listbox", id: list, "aria-label": label }, hits.map((o, i) => h("li", { key: o[0], role: "option", "aria-selected": o[0] === value, "data-on": i === Math.min(at, hits.length - 1) ? "" : undefined,
+        onPointerDown: (e) => { e.preventDefault(); take(o); }, onPointerEnter: () => setAt(i) }, h("span", null, o[1]), o[2] && h("small", null, o[2])))));
+  }
+  const Rarity = ({ of }) => h("span", { className: "rar rar-" + of, title: RARITY[of][1] }, RARITY[of][0]);
+  const Search = ({ value, onType, options, label }) => h("div", { className: "search" }, h("svg", { viewBox: "0 0 20 20", width: 18, height: 18, fill: "none", stroke: "currentColor", strokeWidth: 2, "aria-hidden": true }, h("circle", { cx: 8, cy: 8, r: 5.5 }), h("path", { d: "m12.5 12.5 5 5" })),
+    h(Combo, { label, free: true, options, text: value, value: "", onType, onChange: (_v, words) => onType(words) }), value && h("button", { type: "button", className: "ghost clear", "aria-label": "Clear the search", onClick: () => onType("") }, "×"));
+  const Empty = ({ title, children }) => h("div", { className: "empty" }, h("h2", null, title), h("p", { className: "muted" }, children));
+  const Head = ({ title, children }) => h("header", { className: "c-head" }, h("h1", null, title), h("div", { className: "actions" }, children));
+
+  // ---- a card as the player sees it; the letters of its name shine by its rarity, and so does the picture
+  function Face({ c, art, bad }) {
+    const canvas = useRef(null), shine = useRef(null), [picture, setPicture] = useState(art ? "loading" : "none"), rarity = rarityOf(c);
+    useEffect(() => {
+      let gone = false;
+      TFFace.draw(canvas.current, c, null);
+      if (shine.current) { const mask = `url(${TFFace.name(c)}) 0 0 / 100% 100% no-repeat`; shine.current.style.mask = mask; }
+      if (art) {
+        setPicture("loading");
+        createImageBitmap(new Blob([art.bytes], { type: art.type })).then((image) => { if (!gone) { TFFace.draw(canvas.current, c, image); setPicture("shown"); } }, () => { if (!gone) { setPicture("broken"); } });
+      } else { setPicture("none"); }
+      return () => { gone = true; };
+    }, [c, art]);
+    return h("span", { className: `c-face r-${rarity}` }, h("canvas", { className: "face", ref: canvas, role: "img", "aria-label": c.name + ", as a card", "data-picture": picture }),
+      !bad && (rarity === "rare" || rarity === "ultra") && h("i", { className: "c-name", ref: shine, "aria-hidden": true }), !bad && (rarity === "super" || rarity === "ultra") && h("i", { className: "c-foil", "aria-hidden": true }),
+      picture === "broken" && h("span", { className: "bad c-broken" }, "The picture cannot be shown"));
+  }
+  function CardTile({ x }) {
+    const { c, art, why } = x, ref = useTilt(), stat = (n) => (n < 0 ? "?" : n), id = useId();
+    const words = [x.kind, ...(c.head[0] === 1 ? [`ATK ${stat(c.atk)}  DEF ${stat(c.def)}`] : []), ...(c.description ? [c.description] : [])].join("\n");
+    return h("article", { className: "c-card" + (why ? " not-ready" : "") },
+      h("button", { type: "button", className: "c-open", ref, "aria-label": (x.editable ? "Edit " : "") + c.name, "aria-describedby": id, "aria-disabled": x.editable ? undefined : true, onClick: () => { if (x.editable) { TFCards.edit(c.id); } } },
+        h(Face, { c, art, bad: Boolean(why) }), why && h("span", { className: "c-why" }, why)),
+      h("div", { className: "c-under" }, h(Rarity, { of: rarityOf(c) }), h("h3", { title: c.name }, c.name),
+        !why && !c.token && h("button", { type: "button", className: "ghost try", "aria-label": "Try " + c.name + " in a duel", onClick: () => TFCards.tryCard(c.id) }, "Try")),
+      h("p", { className: "sr", id }, words + (why ? "\nNot ready: " + why : "\nReady") + (c.token ? "\nA Token: an effect puts it on the field" : "")));
+  }
+
+  // ---- Cards
+  const FRAMES = [["normal", "Normal Monster"], ["effect", "Effect Monster"], ["fusion", "Fusion Monster"], ["ritual", "Ritual Monster"], ["token", "Token"], ["spell", "Spell"], ["trap", "Trap"]];
+  const byName = (a, b) => a.c.name.localeCompare(b.c.name, undefined, { sensitivity: "base", numeric: true }) || (a.c.id < b.c.id ? -1 : 1);
+  const down = (f) => (a, b) => f(b) - f(a) || byName(a, b);
+  const SORTS = { name: ["Name, A to Z", byName], back: ["Name, Z to A", (a, b) => byName(b, a)], atk: ["ATK, highest first", down((x) => (x.c.head[0] === 1 ? x.c.atk : -9))], def: ["DEF, highest first", down((x) => (x.c.head[0] === 1 ? x.c.def : -9))],
+    level: ["Level, highest first", down((x) => (x.c.head[0] === 1 ? x.c.head[4] : -1))], rarity: ["Rarity, best first", down((x) => ORDER.indexOf(rarityOf(x.c)))], kind: ["Kind of card", (a, b) => FRAMES.findIndex(([k]) => k === a.frame) - FRAMES.findIndex(([k]) => k === b.frame) || byName(a, b)],
+    problem: ["Not ready first", down((x) => (x.why ? 1 : 0))] };
+  const FILTERS = [
+    ["frame", "Kind", (x) => [x.frame], (k) => FRAMES.find(([f]) => f === k)[1]], ["attribute", "Attribute", (x) => (x.c.head[0] === 1 ? [TFCompile.tables.ATTRIBUTE[x.c.head[3]]] : []), word], ["race", "Type", (x) => (x.c.head[0] === 1 ? [TFCompile.tables.RACE[x.c.head[2]]] : []), word],
+    ["level", "Level", (x) => (x.c.head[0] === 1 ? [String(x.c.head[4])] : []), (k) => "Level " + k], ["rarity", "Rarity", (x) => [rarityOf(x.c)], (k) => RARITY[k][1]], ["archetype", "Archetype", (x) => x.c.archetypes || [], (k) => TFWriter.archetypeLabel(k)],
+    ["patch", "Patch", (x) => [x.patch], (k) => k], ["state", "State", (x) => [x.why ? "problem" : "ready"], (k) => (k === "ready" ? "Ready" : "Not ready")]];
+  const read = (key, usual) => { try { return JSON.parse(localStorage.getItem(key)) || usual; } catch (e) { return usual; } };
+  const keep = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* as long as the page is open */ } };
+  function Cards({ all, hidden }) {
+    const [search, setSearch] = useState(""), [filters, setFilters] = useState({}), [sort, setSort] = useState(() => { const s = read("tf.creator.sort", "name"); return SORTS[s] ? s : "name"; });
+    const names = useMemo(() => [...all.cards].sort(byName).map((x) => [x.c.id, x.c.name, x.kind]), [all.cards]);
+    const choices = useMemo(() => FILTERS.map(([key, label, of, say]) => [key, label, [...new Set(all.cards.flatMap(of))].filter(Boolean).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map((k) => [k, say(k)])]), [all.cards]);
+    const used = FILTERS.filter(([key]) => filters[key]), want = plain(search.trim());
+    const cards = useMemo(() => all.cards.filter((x) => (!want || plain(x.c.name).includes(want) || plain(x.c.description || "").includes(want) || x.c.password === want) && used.every(([key, , of]) => of(x).includes(filters[key]))).sort(SORTS[sort][1]), [all.cards, want, filters, sort]);
+    return h("section", { id: "cards-section", "aria-label": "Cards", hidden },
+      h(Head, { title: "Cards" }, h("button", { id: "new", type: "button", className: "main", disabled: !all.ready, onClick: () => TFCards.edit(null) }, "New card")),
+      all.ready && !all.cards.length ? h(Empty, { title: "No cards yet" }, "Create one, or drop a .zip of cards here.") : h(React.Fragment, null,
+        h("div", { className: "c-tools" }, h(Search, { label: "Search cards", value: search, onType: setSearch, options: names }),
+          h(Combo, { label: "Sort by", className: "sort", value: sort, options: Object.entries(SORTS).map(([k, [w]]) => [k, w]), onChange: (v) => { setSort(v); keep("tf.creator.sort", v); } })),
+        h("div", { className: "c-filters" }, choices.filter(([key, , list]) => list.length > 1 || filters[key]).map(([key, label, list]) => h(Combo, { key, label, value: filters[key] || "", options: [["", "Any " + label.toLowerCase()], ...list], onChange: (v) => setFilters({ ...filters, [key]: v }) })),
+          h("span", { className: "muted", role: "status" }, cards.length === all.cards.length ? plural(cards.length, "card") : `${cards.length} of ${plural(all.cards.length, "card")}`),
+          (used.length > 0 || search) && h("button", { type: "button", className: "ghost", onClick: () => { setFilters({}); setSearch(""); } }, "Clear all")),
+        h("div", { id: "cards" }, cards.map((x) => h(CardTile, { key: x.c.id, x }))), all.cards.length > 0 && !cards.length && h(Empty, { title: "No card fits" }, "Clear a filter, or write less in the search.")));
+  }
+
+  // ---- boxes in three dimensions
+  const useImage = (picture) => { const [url, setUrl] = useState(null); useEffect(() => { if (!picture) { setUrl(null); return undefined; } const u = URL.createObjectURL(new Blob([picture.bytes], { type: picture.type })); setUrl(u); return () => URL.revokeObjectURL(u); }, [picture]); return url; };
+  const hue = (s) => { let n = 0; for (const c of s) { n = (n * 31 + c.charCodeAt(0)) >>> 0; } return n % 360; };
+  function Box({ kind, name, small, why, cover, label, onOpen, children }) {
+    return h("article", { className: `c-box ${kind}` + (why ? " not-ready" : "") },
+      h("button", { type: "button", className: "c-open", "aria-label": label, onClick: onOpen }, h("span", { className: "solid", style: { "--hue": hue(name) } }, kind === "deckbox" && h("i", { className: "edge" }), kind === "deckbox" && h("i", { className: "lid" }),
+        h("span", { className: "front", style: cover ? { backgroundImage: `url("${cover}")` } : null }, h("i", { className: "gloss" }), h("b", null, name)))),
+      h("div", { className: "c-words" }, h("h3", null, name), h("p", { className: "muted" }, small), h("p", { className: "sr" }, why ? "" : "Ready"), why && h("p", { className: "bad problem" }, why), children));
+  }
+  const fits = (want, ...words) => !want || words.some((w) => plain(w || "").includes(want));
+  function Shelf({ id, title, label, list, hidden, add, empty, row }) {
+    const [search, setSearch] = useState(""), want = plain(search.trim()), found = list.filter((x) => fits(want, x.name, x.small));
+    return h("section", { id: id + "-section", "aria-label": title, hidden }, h(Head, { title }, add), !list.length ? h(Empty, { title: empty[0] }, empty[1]) : h(React.Fragment, null,
+      list.length > 5 && h("div", { className: "c-tools one" }, h(Search, { label, value: search, onType: setSearch, options: list.map((x) => [x.id, x.name, ""]) })), h("div", { id, className: "c-shelf" }, found.map(row)), !found.length && h(Empty, { title: "Nothing fits" }, "Write less in the search.")));
+  }
+  function PackBox({ x }) { const own = useImage(x.picture), card = useImage(x.picture ? null : x.art); return h(Box, { kind: "packbox", name: x.name, small: x.small, why: x.why, cover: own || card, label: "Edit " + x.name, onOpen: x.open }); }
+  function DeckBox({ x, seen }) {
+    const own = useImage(x.cover && x.cover.art), [game, setGame] = useState(null);
+    useEffect(() => {                                      // a card of the game: its picture from the web or the author's disc, only when the page is seen
+      let gone = false;
+      if (seen && !(x.cover && x.cover.art)) { x.gameCover().then((src) => { if (!gone) { setGame(src); } }, () => {}); }
+      return () => { gone = true; };
+    }, [seen, x]);
+    return h(Box, { kind: "deckbox", name: x.name, small: x.small, why: x.why, cover: own || game, label: "Edit " + x.name, onOpen: x.open }, h("button", { type: "button", className: "ghost", title: "The same cards for another character", "aria-label": "Copy " + x.name, onClick: x.copy }, "Copy"));
+  }
+
+  // ---- characters and events
+  function Person({ x }) {
+    const face = useImage(x.figure || x.face), ref = useTilt();
+    return h("article", { className: "c-person" + (x.why ? " not-ready" : "") }, h("button", { type: "button", className: "c-open", ref, "aria-label": "Edit " + x.name, onClick: x.open }, h("span", { className: "portrait" + (x.figure ? " whole" : ""), style: { "--hue": hue(x.name), ...(face ? { backgroundImage: `url("${face}")` } : {}) } }, !face && h("b", null, x.name.slice(0, 1))), h("span", { className: "plate" }, x.name)),
+      h("p", { className: "muted" }, x.small), x.why ? h("p", { className: "bad problem" }, x.why) : h("p", { className: "sr" }, "Ready"), h("button", { type: "button", className: "ghost", "aria-label": "New deck of " + x.name, onClick: x.newDeck }, "New deck"));
+  }
+  const EventRow = ({ x }) => h("article", { className: "c-event" + (x.why ? " not-ready" : "") }, h("button", { type: "button", className: "c-open", "aria-label": "Edit " + x.name, onClick: x.open }, h("span", { className: "when" }, x.when), h("span", { className: "what" }, h("b", null, x.name), h("span", { className: "muted" }, x.small), x.why ? h("span", { className: "bad problem" }, x.why) : h("span", { className: "sr" }, "Ready"))));
+
+  // ---- patches: switched on and off, renamed, downloaded, removed
+  function Patch({ p }) {
+    const [name, setName] = useState(null), [why, setWhy] = useState("");
+    if (name !== null) {
+      return h("li", null, h("form", { className: "rename", onSubmit: async (e) => { e.preventDefault(); const no = await TFCards.rename(p.name, e.target.elements.name.value); if (no) { setWhy(no); } else { setName(null); setWhy(""); } } },
+        h("input", { type: "text", name: "name", defaultValue: name, maxLength: 60, autoFocus: true, "aria-label": "Name of the patch and of its .zip", onFocus: (e) => e.target.select() }), h("span", { className: "muted" }, ".zip"), h("button", { type: "submit", className: "main" }, "Save name"), h("button", { type: "button", className: "ghost", onClick: () => { setName(null); setWhy(""); } }, "Cancel"), h("span", { className: "bad" }, why)));
+    }
+    return h("li", null, h("label", null, h("input", { type: "checkbox", className: "switch", checked: p.on, onChange: (e) => TFCards.turn(p.name, e.target.checked) }), h("span", null, p.name, h("span", { className: "muted" }, p.small))),
+      h("div", { className: "actions" }, h("button", { type: "button", className: "ghost", "aria-label": "Rename " + p.name, onClick: () => setName(p.name) }, "Rename"), p.zip && h("button", { type: "button", className: "ghost", "aria-label": "Download " + p.name, onClick: () => TFCards.download(p.name) }, "Download"),
+        h("button", { type: "button", className: "ghost", "aria-label": "Remove " + p.name, onClick: () => TFCards.remove(p.name) }, "Remove")), p.refused.length > 0 && h("ul", { className: "notes" }, p.refused.map((r, i) => h("li", { key: i }, r))));
+  }
+  const Patches = ({ all, hidden }) => h("section", { id: "patches-section", "aria-label": "Patches", hidden }, h(Head, { title: "Patches" }, h("button", { type: "button", disabled: !all.ready, onClick: () => $("file").click() }, "Import .zip"), h("button", { type: "button", disabled: !all.ready, onClick: () => $("folder").click() }, "Import folder")),
+    h("p", { className: "muted c-lead" }, "A patch is a .zip of cards, booster packs, characters, their decks and events. Download it and install it from the Cards menu of the game. Everything stays in this browser."),
+    all.patches.length ? h("ul", { id: "patches", className: "panel" }, all.patches.map((p) => h(Patch, { key: p.name, p }))) : h("ul", { id: "patches", hidden: true }), !all.patches.length && h(Empty, { title: "No patches yet" }, "What you make goes into one. You can also drop a .zip here."), all.patches.length > 1 && h("p", { className: "help", id: "order-note" }, "When two patches have a card with the same id, the lower one in the list wins."));
+
+  function Top({ all }) {
+    const now = usePage(), button = ([key, name]) => h("button", { key, type: "button", "aria-current": now === key ? "page" : undefined, onClick: () => go(key) }, name);
+    return h(React.Fragment, null, h("strong", { className: "c-brand" }, h("b", null, "TF"), "-Patch Creator"), h("nav", { className: "c-pages", "aria-label": "Sections" }, PAGES.map(button)), h("nav", { className: "c-more", "aria-label": "Patches and tests" }, MORE.map(button), h("a", { href: "https://syruskyury.github.io/tagforce-decomp/lua/", target: "_blank", rel: "noopener" }, "Lua reference")));
+  }
+  function Home() {
+    const all = useAll(), now = usePage(), off = !all.ready;
+    const make = (id, words, run, main) => h("button", { id, type: "button", className: main ? "main" : "", disabled: off, onClick: run }, words);
+    return h(React.Fragment, null, h(Cards, { all, hidden: now !== "cards" }),
+      h(Shelf, { id: "decks", title: "Decks", label: "Search decks", hidden: now !== "decks", list: all.decks, empty: ["No decks yet", "A deck that a character plays, on some days of the story or in an event."], add: make("new-deck", "New deck", () => TFCards.newDeck(), true), row: (x) => h(DeckBox, { key: x.id, x, seen: now === "decks" }) }),
+      h(Shelf, { id: "packs", title: "Booster Packs", label: "Search booster packs", hidden: now !== "packs", list: all.packs, empty: ["No booster packs yet", "They are sold in the shop of the game, on the second page of the shelf."], add: make("new-pack", "New booster pack", () => TFCards.newPack(), true), row: (x) => h(PackBox, { key: x.id, x }) }),
+      h(Shelf, { id: "people", title: "Characters", label: "Search characters", hidden: now !== "people", list: all.people, empty: ["No characters yet", "Duelists of your own, in the list of the game, in Free Duel and in the story."], add: [h(React.Fragment, { key: "p" }, make("change-person", "Change a character of the game", () => TFCards.newPerson(true)), make("new-person", "New character", () => TFCards.newPerson(false), true))], row: (x) => h(Person, { key: x.id, x }) }),
+      h(Shelf, { id: "events", title: "Events", label: "Search events", hidden: now !== "events", list: all.events, empty: ["No events yet", "Scenes of the story, on some of its days, with your characters and those of the game."], add: make("new-event", "New event", () => TFCards.newEvent(), true), row: (x) => h(EventRow, { key: x.id, x }) }),
+      h(Patches, { all, hidden: now !== "patches" }));
+  }
+
+  function start() {
+    document.body.dataset.page = page;
+    ReactDOM.createRoot($("shell")).render(h(Top, { all: null }));
+    ReactDOM.createRoot($("home")).render(h(Home));
+  }
+  /* cards.js: a form was closed. where: the page of what it made. */
+  function closed(where) { const to = waiting || where; waiting = null; show(to); }
+  return { start, go, closed, tilt, page: () => page };
+})();

@@ -224,7 +224,7 @@ def editor(page, tmp):
 
     page.load()
     click("#new")
-    page.expect("the editor replaces the rest of the page", ev("getComputedStyle(document.getElementById('start')).display") == "none")
+    page.expect("the editor replaces the rest of the page", ev("getComputedStyle(document.getElementById('home')).display") == "none")
     click("#e-form button[type=submit]")
     page.expect("a card without a name is not saved", "name" in wait("document.getElementById('e-message').textContent"))
     fill("e-name", "Volpe \"Rossa\"")
@@ -278,7 +278,7 @@ def editor(page, tmp):
     page.expect("it is there after a reload, with its picture", 'Volpe "Rossa"' in page.text("#cards") and wait("document.querySelectorAll('#cards .face[data-picture=shown]').length") == 1)
     result = page.duels(30)
     page.expect("it plays", result == "30 duels played, no script failed.", result)
-    click("#cards button", "Edit")
+    click("#cards [aria-label^='Edit ']")
     page.expect("the effect opens as choices again", ev("document.querySelector('[data-part=timing]').value + document.querySelector('[data-part=\"do.0.n\"]').value") == "destroyed_battle2")
     page.expect("the fields hold the saved card", ev("document.getElementById('e-id').value + document.getElementById('e-text').value") == "custom.volpe-rossaPrima riga\nSeconda riga")
     page.expect("the number of the game's card whose effect it uses comes back", "(4546)" in ev("document.getElementById('e-donor').value") and ev("document.getElementById('e-donor').value") != "(4546)")
@@ -882,7 +882,7 @@ def editor(page, tmp):
     preview("Ready")
     click("#e-form button[type=submit]")
     wait("document.getElementById('cards').textContent.includes('Colosso')")
-    ev("[...document.querySelectorAll('#cards button')].filter(b => b.textContent === 'Edit')[0].click()")
+    click("#cards [aria-label^='Edit ']")
     page.expect("the way opens as choices again", ev("document.getElementById('e-name').value + document.getElementById('e-summon').value") == "Colossoboth"
                 and ev("document.querySelectorAll('#e-summons [data-part=\"cost.kind\"]').length") == 1)
     fill("e-category", "fusion")
@@ -1071,10 +1071,10 @@ def editor(page, tmp):
                     "volpe-rossa/artwork.png", "volpe-rossa/card.toml", "volpe-rossa/effect-e1.lua", "volpe-rossa/original-effect.txt"], str(names))
     page.shot("editor-cards.png")
     click("#patches button", "Remove")
-    wait("document.getElementById('patches-section').hidden")
+    wait("document.querySelectorAll('#patches li').length === 0")
     message = page.pick(out)
     page.expect("the downloaded patch can be imported", message == "My cards added: 2 cards.", message)
-    click("#cards button", "Edit")
+    click("#cards [aria-label^='Edit ']")
     click("#e-delete")
     click("#e-delete")
     wait("!document.getElementById('cards').textContent.includes('Lampo')")
@@ -1096,12 +1096,65 @@ def editor(page, tmp):
     page.shot("try.png")
     page.shot("try-phone.png", 390, 844)
     click("#patches button", "Remove")
-    wait("document.getElementById('patches-section').hidden")
+    wait("document.querySelectorAll('#patches li').length === 0")
+
+
+def sections(page):
+    """The frame in React (creator.js): the search and its choices, filters, the order, a card that is not ready, the sections and the address."""
+    ev, wait = page.cdp.eval, lambda condition: cdp_check.wait_for(page.cdp, condition)
+    write = ("(q, v) => { const e = document.querySelector(q); e.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(e, v); e.dispatchEvent(new Event('input', {bubbles: true})); }")
+    names = "[...document.querySelectorAll('#cards h3')].map(e => e.textContent)"
+    key = lambda q, k: ev(f"document.querySelector({json.dumps(q)}).dispatchEvent(new KeyboardEvent('keydown', {{key: '{k}', bubbles: true, cancelable: true}}))")  # noqa: E731
+    search, options = "#cards-section .search input", "[...document.querySelectorAll('#cards-section .combo-list li')].map(e => e.querySelector('span').textContent)"
+    everything = ev(names)
+    page.expect("by name at first", len(everything) == 3 and everything == sorted(everything, key=str.lower), str(everything))
+    ev(f"({write})({json.dumps(search)}, 'golem')")
+    wait(f"{names}.length === 1")
+    page.expect("the search offers what fits while typing", ev(options) == ["Quiet Golem"], str(ev(options)))
+    key(search, "Enter")
+    wait(f"document.querySelector({json.dumps(search)}).value === 'Quiet Golem'")
+    page.expect("a choice completes it", ev(names) == ["Quiet Golem"] and ev(options) == ["Quiet Golem"] or ev(names) == ["Quiet Golem"], str(ev(names)))
+    ev("document.querySelector('.search .clear').click()")
+    wait(f"{names}.length === 3")
+    kind = "#cards-section .c-filters .combo-box:first-child input"
+    ev(f"document.querySelector({json.dumps(kind)}).click()")
+    wait("document.querySelector('.c-filters .combo-list') !== null")
+    ev(f"({write})('.c-filters [aria-label=State]', 'not')")
+    wait("[...document.querySelectorAll('.c-filters .combo-list li')].some(e => e.textContent === 'Not ready')")
+    key(".c-filters [aria-label=State]", "Enter")
+    wait(f"{names}.length === 1")
+    page.expect("only the card that is not ready", ev("document.querySelector('#cards .not-ready .c-why').textContent").startswith("effect-wrong.lua:2:") and "1 of 3 cards" in page.text(".c-filters"), page.text(".c-filters") + page.text("#cards"))
+    page.expect("it is grey", "grayscale" in ev("getComputedStyle(document.querySelector('#cards .not-ready .c-face')).filter"))
+    ev("[...document.querySelectorAll('.c-filters button')].find(b => b.textContent === 'Clear all').click()")
+    wait(f"{names}.length === 3")
+    ev("document.querySelector('.sort input').click()")
+    wait("document.querySelectorAll('.sort li').length > 5")
+    ev("[...document.querySelectorAll('.sort li')].find(e => e.textContent.startsWith('Name, Z')).dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, cancelable: true}))")
+    wait(f"{names}[0] === {json.dumps(everything[-1])}")
+    page.expect("another order", ev(names) == everything[::-1], str(ev(names)))
+    ev("localStorage.removeItem('tf.creator.sort')")
+    ev("[...document.querySelectorAll('.c-pages button')].find(b => b.textContent === 'Decks').click()")
+    wait("!document.getElementById('decks-section').hidden")
+    page.expect("one section at a time, in the address too", ev("[...document.querySelectorAll('#home > section')].filter(e => !e.hidden).length") == 1 and ev("location.hash") == "#decks")
+    ev("history.back()")
+    wait("!document.getElementById('cards-section').hidden")
+    page.expect("and the way back", ev("document.querySelector('.c-pages [aria-current]').textContent") == "Cards")
+    page.shot("creator.png")
+    # a list of a form is searched too, and the form hears of the choice
+    ev("document.getElementById('new').click()")
+    wait("!document.getElementById('editor').hidden")
+    race = "#e-race + .find-icon + .find-in"
+    ev(f"document.querySelector({json.dumps(race)}).click(); ({write})({json.dumps(race)}, 'warr')")
+    page.expect("the lists of the forms are searched by writing", ev("[...document.querySelectorAll('#e-race ~ .combo-list li')].map(e => e.textContent.trim())") == ["Warrior", "Beast-Warrior"], str(ev("[...document.querySelectorAll('#e-race ~ .combo-list li')].map(e => e.textContent.trim())")))
+    key(race, "Enter")
+    page.expect("and the form has what was chosen", ev("document.getElementById('e-race').value") == "warrior" and "warrior" in cdp_check.wait_for(page.cdp, "document.getElementById('e-toml').textContent.includes('warrior') && document.getElementById('e-toml').textContent"))
+    ev("document.getElementById('e-cancel').click(); document.getElementById('e-cancel').click()")
+    wait("document.getElementById('editor').hidden")
 
 
 def scenario(page, files):
     page.load()
-    page.expect("an empty page shows only the way to start", page.cdp.eval("document.getElementById('try-section').hidden"))
+    page.expect("an empty page shows only the way to start", page.cdp.eval("document.getElementById('cards') === null && document.querySelector('#cards-section .empty') !== null"))
     page.shot("empty.png")
 
     message = page.pick(files["first"])
@@ -1110,8 +1163,9 @@ def scenario(page, files):
     page.expect("a name with markup is shown as text", "Ember <b>Drake</b>" in cards and not page.cdp.eval("!!document.querySelector('#cards b')"), cards)
     cdp_check.wait_for(page.cdp, "!document.querySelector('#cards .face[data-picture=loading]')")
     page.expect("the picture of the card is shown", page.cdp.eval("[...document.querySelectorAll('#cards .face')].map(i => i.dataset.picture).filter(p => p !== 'none').join()") == "shown")
-    page.expect("a wrong script names its file and line", "Cannot be playedeffect-wrong.lua:2:" in cards, cards)
+    page.expect("a wrong script names its file and line", "Not ready: effect-wrong.lua:2:" in cards, cards)
     page.expect("a wrong card.toml and a picture with another name are listed", "cards/torn: card.toml" in notes and "photo.png is not used" in notes, notes)
+    sections(page)
     result = page.duels(20)
     page.expect("solo duels with the cards run clean", result == "20 duels played, no script failed.", result)
     page.expect("the deck is completed to 20 cards", "usable_cards 20\n" in page.text("#out"), page.text("#out"))
@@ -1153,7 +1207,7 @@ def scenario(page, files):
         page.cdp.eval("document.querySelector('#patches [aria-label^=Remove]').click()")
         cdp_check.wait_for(page.cdp, f"document.querySelectorAll('#patches li').length < {left}")
     page.load()
-    page.expect("removed patches do not come back", page.cdp.eval("document.getElementById('patches-section').hidden"))
+    page.expect("removed patches do not come back", page.cdp.eval("document.querySelectorAll('#patches li').length === 0"))
 
 
 def booster_packs(page, tmp):

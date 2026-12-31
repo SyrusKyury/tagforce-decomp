@@ -27,6 +27,10 @@
       "text": "A menu bar that is always there and never covers the game, speeds with names, all cards unlocked after a warning, and buttons on the screen."
     },
     {
+      "id": "R8", "title": "TF-Patch Creator", "state": "planned",
+      "text": "The card editor anew: sections, a search with filters, cards that shine, decks and packs on a shelf. The first part is there; next come the parts of a card as a tree and groups of effects."
+    },
+    {
       "id": "R3", "title": "Drag and drop in the deck editor", "state": "done",
       "text": "Move cards between the collection, the main, side and extra deck with the pointer. Came with the mouse support.",
       "after": ["R1"]
