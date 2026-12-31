@@ -180,8 +180,8 @@ def arrow(page):
 
 def panel(page):
     js = page.cdp.eval
-    js("document.querySelector('.pointers').closest('[popover]').showPopover(); 0")
-    need(js("(() => { const r = document.querySelector('.pointers').closest('[popover]').getBoundingClientRect(); return r.bottom <= innerHeight; })()"), "the end of the menu is out of the window")
+    js("[...document.querySelectorAll('#menu-options .item')].find(b => b.textContent.includes('Pointer')).click(); 0")
+    need(js("(() => { const r = document.querySelector('.pointers').closest('dialog').getBoundingClientRect(); return r.bottom <= innerHeight; })()"), "the end of the window with the pointers is out of the page")
     js("document.querySelector('.pointer[title=Glove]').click(); 0")
     cdp_check.wait_for(page.cdp, "TF.cursor.now.set === 'glove' && document.querySelector('.pointer[title=Glove]').getAttribute('aria-checked') === 'true'")
     js("(() => { const s = [...document.querySelectorAll('.row select')].find((x) => [...x.options].some((o) => o.value === 'large')); s.value = 'large'; s.onchange(); })()")
