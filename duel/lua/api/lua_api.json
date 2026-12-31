@@ -275,6 +275,7 @@
    "text": "How often, for all copies of the card together",
    "items": {"once_per_turn_by_name": "Once in each turn", "once_per_duel": "Once in the duel"}
   },
+  "group_take": {"text": "How many effects of a group in one activation", "items": {"one": "Only one", "one_or_more": "One, or more of them"}},
   "saved_from": {"text": "What would destroy it", "items": {"battle": "A battle", "effects": "An effect"}},
   "damage_kind": {"text": "Which damage", "items": {"battle": "Battle damage", "effects": "Effect damage", "gained": "Not damage: the life points the player gains"}},
   "damage_change": {
@@ -683,6 +684,8 @@
     {"name": "role", "type": "choice", "values": "battle_role", "text": "For `battles`, `battled` and `equipped_battled`: only in this part."},
     {"name": "optional", "type": "boolean", "text": "The player may refuse. For what happens by itself, such as `\"summon\"`.", "default": "false"},
     {"name": "never_misses", "type": "boolean", "text": "With `optional`: the effect can be used even when something else has happened since (\"If ... you can\"). Without it, it misses its timing then, as in the game.", "default": "false"},
+    {"name": "group", "type": "integer", "text": "Effects of the card with the same number are one choice: the player says which one to use, and when one has been used all of them have, for this turn and for `limit`. Each keeps its own cost and targets. Give them the same `when`.", "min": 1, "max": 7},
+    {"name": "group_take", "type": "choice", "values": "group_take", "text": "How many effects of the group can be used in one activation. Each is paid for and has its targets; they happen in the order in which they were chosen.", "default": "one"},
     {"name": "condition", "type": "table", "text": "One condition, or a list of up to 5: all of them have to be true, and `\"or\"` between two begins another group that is enough by itself.", "table": "game condition"},
     {"name": "cost", "type": "table", "text": "One cost, or a list of up to 5: all of them are paid, and `\"or\"` between two begins another way to pay, which the player can choose.", "table": "game cost"},
     {"name": "luck", "type": "choice", "values": "luck", "table": "game luck", "text": "The effect needs a throw. Without it, none."},

@@ -1839,8 +1839,9 @@ static unsigned int host_effect_owner(DuelAct *a)
 }
 
 /* A card can have more effects for one moment, and an effect can be "one of these". The action remembers what was chosen in a word that
-   the game uses only for a fifth target: low byte the action + 1, high byte the effect + 1. */
-#define HOST_CHOSEN_STEP(a) ((int)((a)->w[5] & 0xFF) - 1)
+   the game uses only for a fifth target: bits 0 to 3 the action + 1, 4 to 7 the place in host_more of an
+   activation of several effects, high byte the effect + 1. */
+#define HOST_CHOSEN_STEP(a) ((int)((a)->w[5] & 0xF) - 1)
 #define HOST_CHOSEN_EFFECT(a) ((int)((a)->w[5] >> 8) - 1)
 /* The effects for one moment that a card has already done: they are posted again one after the other. Many cards can be at it together. */
 static struct {
@@ -2205,7 +2206,7 @@ static int host_effect_target(DuelAct *a, unsigned int p, int z)
     return k >= 0 && host_step_target(a, g, HOST_STEP(g, k), p, z);
 }
 
-#define HOST_PILE_NOTE(a, n) (0x2000 | (n) << 11 | ((a)->uid & 0x7FF))
+#define HOST_PILE_NOTE(a, n) (0x2000 | (n) << 9 | ((a)->uid & 0x1FF))
 /* Effect n by hand is the one of a Union: it is used in two zones, and once in a turn. */
 static int host_unites(DuelAct *a, int n)
 {
@@ -2215,7 +2216,7 @@ static int host_unites(DuelAct *a, int n)
 }
 
 /* the note of host_effect_use: kind 1 with the number of the effect * 256; a change of control is kind 1 with 2 and the player */
-static int host_effect_used(DuelAct *a, int n)
+static int host_effect_used_one(DuelAct *a, int n)
 {
     unsigned int e;
 
@@ -2229,6 +2230,28 @@ static int host_effect_used(DuelAct *a, int n)
     }
     for (e = duel.players[a->player].field[a->zone].effects; e != 0; e = duel.effects[e].next) {
         if ((duel.effects[e].kind & 0xF) == 1 && duel.effects[e].src == a->id && duel.effects[e].arg == n << 8) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* The same effect, or one of the same group. */
+static int host_group_with(const unsigned char *g, const unsigned char *other)
+{
+    return g == other || (g != 0 && other != 0 && HOST_PROGRAM_GROUP(g) != 0 && HOST_PROGRAM_GROUP(g) == HOST_PROGRAM_GROUP(other));
+}
+
+static int host_effect_used(DuelAct *a, int n)
+{
+    int moment = host_act_moment(a), i;
+    const unsigned char *g = host_card_program_nth(a->id, moment, n), *other;
+
+    if (g == 0 || HOST_PROGRAM_GROUP(g) == 0) {
+        return host_effect_used_one(a, n);
+    }
+    for (i = 0; (other = host_card_program_nth(a->id, moment, i)) != 0; i++) {
+        if (host_group_with(g, other) && host_effect_used_one(a, i)) {
             return 1;
         }
     }
@@ -2763,7 +2786,7 @@ static int host_effect_moment_ok(DuelAct *a, DuelAct *b, unsigned int p, const u
     case HOST_WHEN_DESTROYED:
     case HOST_WHEN_DESTROYED_BATTLE:
     case HOST_WHEN_DESTROYED_EFFECT:
-        return a->x.s_b15 && !(g[HOST_PROGRAM_WAS_SET] && a->x.s_b17);
+        return a->x.s_b15 && !(HOST_PROGRAM_STATE(g) && a->x.s_b17);
     case HOST_WHEN_INSTEAD:
         return (g[65] & HOST_BY_OTHER) == (a->idx & HOST_BY_OTHER) && ((g[65] & 3) == HOST_BY_ANY || (g[65] & 3) == (a->idx & 3));
     case HOST_WHEN_LEAVES:                         /* not from the Graveyard or the hand */
@@ -3123,13 +3146,20 @@ static int host_effect_index(DuelAct *a, const unsigned char *g)
 static int host_limit_used(DuelAct *a, unsigned int p, const unsigned char *g)
 {
     unsigned int e;
+    int i, noted = 0;                  /* a bit for each effect of the group */
     int kind = g[64] == HOST_LIMIT_DUEL ? 5 : 1;
 
     if (g[64] == HOST_LIMIT_NONE) {
         return 0;
     }
+    for (i = 0; i < HOST_EFFECTS; i++) {
+        const unsigned char *other = host_card_program_at(a->id, i) != 0 ? host_card_program_at(a->id, i) : host_card_given_at(a->id, i);
+
+        noted |= (i == host_effect_index(a, g) || (other != 0 && host_group_with(g, other))) << i;
+    }
     for (e = duel.players[p & 1].effects; e != 0; e = duel.effects[e].next) {
-        if ((duel.effects[e].kind & 0xF) == kind && duel.effects[e].src == a->id && duel.effects[e].arg == HOST_LIMIT_NOTE(host_effect_index(a, g))) {
+        if ((duel.effects[e].kind & 0xF) == kind && duel.effects[e].src == a->id && duel.effects[e].arg >= HOST_LIMIT_NOTE(0) &&
+            duel.effects[e].arg < HOST_LIMIT_NOTE(HOST_EFFECTS) && (noted >> (duel.effects[e].arg - HOST_LIMIT_NOTE(0)) & 1)) {
             return 1;
         }
     }
@@ -3236,20 +3266,22 @@ static int host_sequence_ready(DuelAct *a, DuelAct *b, unsigned int p, const uns
     return 1;
 }
 
+static int host_one_more;              /* the activation has begun: asked of another effect of its group (host_more_step) */
+static int host_more_taken(DuelAct *a, int n);
 /* Effect g, the n-th for this moment, can be activated. */
 static int host_effect_ready_now(DuelAct *a, DuelAct *b, const unsigned char *g, int n)
 {
     unsigned int p = host_effect_owner(a);
     int k = 0;
 
-    if (!host_effect_moment_ok(a, b, p, g) || !host_gemini_can(a, g)) {
+    if (!(host_one_more == 2) && (!host_effect_moment_ok(a, b, p, g) || !host_gemini_can(a, g))) {
         return 0;
     }
     /* once per turn: the note is on the zone until the end of the turn */
-    if (host_by_hand(a) && (!(g[1] & HOST_PROGRAM_NO_LIMIT) || duel_player_type[p] == 1) && host_effect_used(a, n)) {
+    if (!host_one_more && host_by_hand(a) && (!(g[1] & HOST_PROGRAM_NO_LIMIT) || duel_player_type[p] == 1) && host_effect_used(a, n)) {
         return 0;
     }
-    if (host_limit_used(a, p, g)) {
+    if (!host_one_more && host_limit_used(a, p, g)) {
         return 0;
     }
     if (!host_condition(a, p, g, 1)) {
@@ -3334,6 +3366,13 @@ static void host_effect_next(DuelAct *a, int n)
         return;
     }
     host_again[i].done |= 1 << n;
+    {
+        const unsigned char *g = host_card_program_nth(a->id, host_act_moment(a), n), *other;
+
+        for (k = 0; (other = host_card_program_nth(a->id, host_act_moment(a), k)) != 0; k++) {
+            host_again[i].done |= host_group_with(g, other) << k;
+        }
+    }
     host_posting = 1;
     if (duel_0884F30C((unsigned int)a->player << 31 | (unsigned int)a->kind << 25 | (unsigned int)a->opp << 24 | (unsigned int)a->b3_4 << 21 |
                       (unsigned int)a->zone << 16 | a->id, a->uid, a->idx) == 0) {
@@ -3853,6 +3892,7 @@ static struct {
     unsigned char seen[64];
     int tokens;                        /* how many come in all */
     int declared;                      /* the first declaration of an effect takes the place of the earlier ones */
+    int again;                         /* the next effect of the same activation begins */
 } host_run;
 
 static int host_run_step(void)
@@ -4713,6 +4753,7 @@ static int host_together(unsigned int p, const unsigned char *s)
     return s[0] != HOST_VERB_SUMMON || (int)duel_count_free_monster_zones(s[63] ? 1 - p : p) >= host_run.left;
 }
 
+static int host_more_next(DuelAct *a);
 static int host_effect_do(DuelAct *a, int b)
 {
     int nth;
@@ -4727,7 +4768,7 @@ static int host_effect_do(DuelAct *a, int b)
     if (g == 0) {
         return 0;
     }
-    if (duel_step == 0x80) {
+    if (duel_step == 0x80 || host_run.again) {
         duel_bzero(&host_run, sizeof host_run);
         duel_bzero(host_shown, sizeof host_shown);
         host_batch_clear();
@@ -4773,6 +4814,10 @@ static int host_effect_do(DuelAct *a, int b)
             host_undeclare(a->uid);
         }
         duel_bzero(host_shown, sizeof host_shown);
+        if (host_more_next(a)) {                   /* the next effect that was chosen with it */
+            host_run.again = 1;
+            return 0x7F;
+        }
         host_effect_next(a, nth);
         return 0;
     }
@@ -5183,6 +5228,7 @@ static struct {
     int noted;                         /* the limit is written down */
     int way, at;                       /* the first cost + 1 of the way to pay that was chosen; how many of its costs are done */
     int gone;                          /* the card has paid with itself */
+    int more, waited;                  /* effects of the group that are chosen and paid for; the commands of the last one are carried out */
     unsigned char seen[64];
 } host_pay;
 
@@ -5240,6 +5286,7 @@ static int host_choose(DuelAct *a, DuelAct *b, const unsigned char *g)
     int i, n = 0, left = 0, last = -1;
     int shift = g == 0 ? 8 : 0;
     int they = g != 0 && g[61] == HOST_THEY_CHOOSE;
+    const unsigned char *of = 0;
     unsigned int who = they ? 1 - host_effect_owner(a) : host_effect_owner(a);
 
     if (host_pay.stage == HOST_PAY_ASKED) {
@@ -5247,8 +5294,16 @@ static int host_choose(DuelAct *a, DuelAct *b, const unsigned char *g)
         a->w[5] |= host_pay.menu[duel_w_08919624 & (HOST_MENU_MAX - 1)] << shift;
         return 1;
     }
+    if (g == 0 && a->b3_4 != 0 && !host_by_hand(a)) {      /* a trigger: which of its group */
+        of = host_program_of(a);
+    }
     for (i = 0; i < (g == 0 ? HOST_EFFECTS : g[2]); i++) {
-        int ready = host_choice_ready(a, b, g, i, &text);
+        int ready;
+
+        if (of != 0 && !host_group_with(of, host_card_program_nth(a->id, host_act_moment(a), i))) {
+            continue;
+        }
+        ready = host_choice_ready(a, b, g, i, &text);
 
         if (ready) {
             left++;
@@ -5281,6 +5336,142 @@ static int host_choose(DuelAct *a, DuelAct *b, const unsigned char *g)
     host_pay.stage = HOST_PAY_ASKED;
     host_menu_open(texts, n, on, 0x103);
     return 0;
+}
+
+/* ---- several effects of a group in one activation. What the action holds, and what was paid, is put aside for each until the chain resolves. */
+typedef struct {
+    unsigned short w[6];
+    int n_targets;
+    HostPaid paid;
+} HostPart;
+static struct { HostPart part[HOST_EFFECTS]; int n, at; } host_more[16];       /* the first is not used */
+static int host_more_at;
+#define HOST_MORE(a) (&host_more[(a)->w[5] >> 4 & 15])
+
+static int host_more_taken(DuelAct *a, int n)
+{
+    int i;
+
+    for (i = 0; ((a)->w[5] >> 4 & 15) != 0 && i < HOST_MORE(a)->n; i++) {
+        if ((HOST_MORE(a)->part[i].w[5] >> 8) - 1 == n) {
+            return 1;
+        }
+    }
+    return HOST_CHOSEN_EFFECT(a) == n;
+}
+
+static void host_part_put(DuelAct *a)
+{
+    HostPart *k = &HOST_MORE(a)->part[HOST_MORE(a)->n++];
+    int i;
+
+    for (i = 0; i < 6; i++) {
+        k->w[i] = a->w[i];
+    }
+    k->n_targets = a->n_targets;
+    if (host_paid_of(a->uid) != 0) {
+        k->paid = *host_paid_of(a->uid);
+    } else {
+        duel_bzero(&k->paid, sizeof k->paid);
+    }
+}
+
+static void host_part_take(DuelAct *a, int at)
+{
+    const HostPart *k = &HOST_MORE(a)->part[at];
+    int i;
+
+    for (i = 0; i < 6; i++) {
+        a->w[i] = k->w[i];
+    }
+    a->n_targets = k->n_targets;
+    host_paid_start(a->uid);
+    if (k->paid.uid == a->uid) {
+        *host_paid_of(a->uid) = k->paid;
+    }
+}
+
+/* Effect g of a group is chosen and paid for: "another one?" 1 no, the activation is over; 0 goes on, or with the next effect. */
+static int host_more_step(DuelAct *a, DuelAct *b, unsigned int p, const unsigned char *g)
+{
+    unsigned short *text;
+    const unsigned char *h;
+    int i, n = 0, took = -1, chosen[HOST_MENU_MAX];
+
+    if (host_pay.waited == 0) {                    /* the field is as it was until the commands of the cost are carried out */
+        host_pay.waited = 1;
+        duel_w_08914908 = 100;
+        return 0;
+    }
+    if (host_pay.waited == 2) {
+        took = host_pay.menu[duel_w_08919624 & (HOST_MENU_MAX - 1)] - 1;
+    } else {
+        host_one_more = host_pay.gone ? 2 : 1;
+        for (i = 0; (h = host_card_program_nth(a->id, host_act_moment(a), i)) != 0 && n < HOST_MENU_MAX - 1; i++) {
+            if (host_group_with(g, h) && !host_more_taken(a, i) && host_effect_ready(a, b, h, i)) {
+                chosen[n++] = i;
+            }
+        }
+        host_one_more = 0;
+        if (duel_player_type[p] == 1) {
+            for (i = 0; i < n && took < 0; i++) {
+                int step;
+
+                h = host_card_program_nth(a->id, host_act_moment(a), chosen[i]);
+                took = host_votes(p) ? (hc_effect(a, b, h, &step) > 0 ? chosen[i] : -1) : h[3] == HOST_COST_NONE ? chosen[i] : -1;
+            }
+        } else if (n > 0) {
+            for (i = 0; i < n; i++) {
+                text = host_program_text(host_card_program_nth(a->id, host_act_moment(a), chosen[i]) + 56);
+                host_menu_set(i, text != 0 ? text : host_words("Another effect"), 1);
+                host_pay.menu[i] = chosen[i] + 1;
+            }
+            host_menu_set(n, host_words("No other effect"), 1);
+            host_pay.menu[n] = 0;
+            host_menu_show(n + 1, (int)host_words("Use another effect too?"));
+            host_pay.waited = 2;
+            duel_w_08914908 = 100;
+            return 0;
+        }
+    }
+    if (took >= 0 && (a->w[5] >> 4 & 15) == 0) {
+        host_more_at = host_more_at % 15 + 1;
+        a->w[5] |= host_more_at << 4;
+        duel_bzero(HOST_MORE(a), sizeof *HOST_MORE(a));
+    }
+    if ((a->w[5] >> 4 & 15) != 0) {
+        host_part_put(a);
+    }
+    if (took >= 0) {
+        int uid = host_pay.uid, gone = host_pay.gone, more = host_pay.more + 1, place = a->w[5] & 0xF0;
+
+        duel_bzero(&host_pay, sizeof host_pay);
+        host_pay.uid = uid;
+        host_pay.gone = gone;
+        host_pay.more = more;
+        duel_bzero(a->w, sizeof a->w);
+        a->w[5] = (took + 1) << 8 | place;
+        a->n_targets = 0;
+        host_paid_start(a->uid);
+        duel_w_08914908 = 100;
+        return 0;
+    }
+    if ((a->w[5] >> 4 & 15) != 0) {
+        host_part_take(a, 0);                      /* they happen in the order they were chosen in */
+        HOST_MORE(a)->at = 1;
+    }
+    return 1;
+}
+
+static int host_more_next(DuelAct *a)
+{
+    if ((a->w[5] >> 4 & 15) == 0 || HOST_MORE(a)->at >= HOST_MORE(a)->n) {
+        return 0;
+    }
+    host_targeted(a);
+    host_part_take(a, HOST_MORE(a)->at++);
+    host_clip_activated(a);
+    return 1;
 }
 
 /* A card pays: what it is now is written down for the actions that ask about it. */
@@ -5366,7 +5557,7 @@ static int host_pay_one(DuelAct *a, unsigned int p, const unsigned char *g, Host
         }
         return 1;
     case HOST_COST_DISCARD:
-        if (end - first == 1 && !c.up_to && host_filter_any(c.filter) && !host_asks_paid(g)) {      /* the game asks for them on the hand itself */
+        if (end - first == 1 && !c.up_to && host_filter_any(c.filter) && !host_asks_paid(g) && a->zone != 0xB) {      /* the game asks for them on the hand itself, also for this card when it is there */
             duel_08832710(p, n, 0, 0);
             return 1;
         }
@@ -5856,8 +6047,14 @@ static int host_effect_use(DuelAct *a, int b)
                     return 0;
                 }
             } else {                               /* a trigger: the first that can, the others follow */
-                host_program_n(a, &n);
-                a->w[5] = (n + 1) << 8;
+                g = host_program_n(a, &n);
+                if (g != 0 && HOST_PROGRAM_GROUP(g) != 0) {
+                    if (host_choose(a, (DuelAct *)b, 0) == 0) {
+                        return 0;
+                    }
+                } else {
+                    a->w[5] = (n + 1) << 8;
+                }
             }
         }
         g = host_program_of(a);
@@ -5873,7 +6070,7 @@ static int host_effect_use(DuelAct *a, int b)
     g = host_program_n(a, &i);
     if (!host_pay.noted) {
         host_pay.noted = 1;
-        if (g[64] != HOST_LIMIT_NONE) {
+        if (g[64] != HOST_LIMIT_NONE && host_pay.more == 0) {
             duel_088C77D4(p, a->id, g[64] == HOST_LIMIT_DUEL ? 5 : 1, HOST_LIMIT_NOTE(host_effect_index(a, g)));
         }
         if (HOST_U16(g + 62) != 0) {               /* a script: life points and another cost */
@@ -5900,6 +6097,12 @@ static int host_effect_use(DuelAct *a, int b)
         if (host_effect_targeted(a, g) ? !host_aim(a, b, s) : host_effect_aims(a, g) && !host_aim_open(a, s)) {
             return 0;
         }
+    }
+    if (HOST_PROGRAM_GROUP_MORE(g)) {
+        if (!host_more_step(a, (DuelAct *)b, p, g)) {
+            return 0;
+        }
+        g = host_program_n(a, &i);
     }
     if (host_pay.gone) {                           /* the zone is free, or the card can come back in the same turn: nothing to write on it */
         return 1;

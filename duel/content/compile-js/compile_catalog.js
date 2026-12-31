@@ -313,7 +313,7 @@
   var MAX_PATH_BYTES = 240, MAX_COMPONENT_BYTES = 100, MAX_DEPTH = 3, MAX_ENTRIES = 64;
   var MAX_FILE_BYTES = 8 * 1024 * 1024, MAX_FOLDER_BYTES = 64 * 1024 * 1024, MAX_CARD_FILE_BYTES = 256 * 1024;
   var SCAN_DEPTH = 4, MAX_FOLDERS = 10000;
-  var MAX_ARCHETYPES = 32, MAX_SCRIPTS = 8, MAX_SCRIPT_BYTES = 65536, VERSION = 1;
+  var MAX_ARCHETYPES = 32, MAX_SCRIPTS = 12, MAX_SCRIPT_BYTES = 65536, VERSION = 1;
   var KIND = { monster: 1, spell: 2, trap: 3 };
   var SUBTYPE = { normal: 0, continuous: 1, equip: 2, field: 3, "quick-play": 4, ritual: 5, counter: 6 };
   var RACE_NAMES = { 1: "dragon", 2: "zombie", 3: "fiend", 4: "pyro", 5: "sea-serpent", 6: "rock", 7: "machine", 8: "fish", 9: "dinosaur",

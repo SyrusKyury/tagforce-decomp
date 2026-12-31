@@ -87,6 +87,7 @@ static int together;                                              /* how many ti
 static int respond, responded;                                    /* the zone of the card the person answers with, -1 none */
 #include "host_choices.h"
 int *duel_list2_get(void);
+static int menu_says[4];                                          /* the answer to each menu, + 1; the rest is as usual */
 static int menus, menu_n, menu_on, menu_takes = -1;              /* how many menus were opened; the last one: its choices, those that can be used */
 static void host(void)
 {
@@ -110,6 +111,7 @@ static void host(void)
             if (--usable == 0 || (asked++, stop_at != 0 ? asked != stop_at : answer)) break;
         }
         if (menu_takes >= 0) duel_w_08919624 = menu_takes;
+        if (menus <= 4 && menu_says[menus - 1] > 0) duel_w_08919624 = menu_says[menus - 1] - 1;
     } else if (a[0] == 0x31 && (a[1] == 3 || a[1] == 5 || a[1] == 6 || a[1] == 10) && declares >= 0) {
         declared_kinds |= 1 << a[1];
         duel_w_08919624 = declares;
@@ -241,6 +243,7 @@ static void begin(const char *name)
     memset(&duel_special, 0, sizeof duel_special);
     host_acts(0, 0);
     menu_takes = -1;
+    memset(menu_says, 0, sizeof menu_says);
     aimed = no_grave = 0;
     next_uid[0] = next_uid[1] = menus = menu_n = menu_on = asked = answer = choice = offered = choice_hand = choice_list = listed = responded = stop_at = by_cursor = 0;
     respond = -1;
@@ -8009,6 +8012,129 @@ static void reports(void)
     end();
 }
 
+/* ---- effects that are one choice, and more than four of them (cards.js FILE z) */
+enum { G_ONE, G_MORE, G_WHEN_ONE, G_WHEN_MORE, G_EIGHT, G_NAME, G_SPELL, G_PAID, G_SELF, G_SIX, G_WAYS };
+static int refused(int p, int z)
+{
+    DuelCard c = duel.players[p].field[z].card;
+    int no = duel_0884F30C((unsigned)p << 31 | 3 << 21 | z << 16 | field_get_card(p, z), uid_of(c), 0) == 0;
+
+    if (no) settle();
+    return no;
+}
+static void groups(void)
+{
+    begin("one of two effects, each with its own cost");
+    on_field(0, 0, s_card(G_ONE)); on_field(0, 1, OLD); on_field(1, 0, OLD); choice = 1; menu_takes = 0;
+    activate(0, 0);
+    check("one menu", menus, 1); check("of three", menu_n, 3);
+    check("the Tribute", FIELD(0, 1), 0); check("two cards", duel.players[0].n_hand, 2); check("nothing else is paid", LP(0), 8000); check("nor done", FIELD(1, 0), OLD);
+    menu_takes = -1; menus = 0; choice = 16;
+    activate(0, 0);
+    check("the other one of the group is used too: no menu", menus, 0); check("only the one outside of it", LP(0), 8100); check("nothing destroyed", FIELD(1, 0), OLD);
+    check("then nothing is left", refused(0, 0), 1);
+    duel_effects_tick(); LP(0) = 8000; menu_takes = 1;
+    activate(0, 0);
+    check("next turn the second", FIELD(1, 0), 0); check("its cost", LP(0), 7500);
+    end();
+    begin("a menu says what cannot be paid");
+    on_field(0, 0, s_card(G_ONE)); on_field(1, 0, OLD); menu_takes = 2;
+    activate(0, 0);
+    check("no monster to Tribute", menu_on, 6);
+    end();
+
+    begin("two of three effects in one activation");
+    on_field(0, 0, s_card(G_MORE)); on_field(0, 1, OLD); on_field(1, 2, OLD); in_hand(0, OLD); choice = -1; menu_says[0] = 1; menu_says[1] = 1; menu_says[2] = 2;
+    activate(0, 0);
+    check("a menu each time", menus, 3); check("the last has what is left, and no", menu_n, 2);
+    check("the Tribute", FIELD(0, 1), 0); check("the life points", LP(0), 7500); check("drawn", duel.players[0].n_hand, 3); check("destroyed", FIELD(1, 2), 0);
+    check("once in the turn", refused(0, 0), 1);
+    end();
+    begin("all three");
+    on_field(0, 0, s_card(G_MORE)); on_field(0, 1, OLD); on_field(1, 2, OLD); in_hand(0, OLD); choice = -1; menu_says[0] = 2; menu_says[1] = 2; menu_says[2] = 1;
+    activate(0, 0);
+    check("LP", LP(0), 8500); check("destroyed", FIELD(1, 2), 0); check("one goes, two come", duel.players[0].n_hand, 2);
+    end();
+    begin("only one, although more could be");
+    on_field(0, 0, s_card(G_MORE)); on_field(0, 1, OLD); on_field(1, 2, OLD); in_hand(0, OLD); choice = -1; menu_says[0] = 2; menu_says[1] = 3;
+    activate(0, 0);
+    check("menus", menus, 2); check("destroyed", FIELD(1, 2), 0); check("the monster stays", FIELD(0, 1), OLD); check("the hand", duel.players[0].n_hand, 1); check("LP", LP(0), 7500);
+    check("the others are used", refused(0, 0), 1);
+    end();
+    begin("the cards that paid are those of each effect");
+    on_field(0, 0, s_card(G_PAID)); on_field(0, 1, OLD); on_field(0, 2, s_card(G_ONE)); choice = -1; menu_says[0] = 1; menu_says[1] = 1;
+    activate(0, 0);
+    check("both monsters", monsters(0), 1); check("one gives life", LP(0) - LP(1), card_get_atk(OLD) + 1000); check("not both", LP(0) - 8000 == card_get_atk(OLD) || LP(0) - 8000 == 1000, 1);
+    end();
+    begin("the card pays with itself, and still does the other");
+    on_field(0, 0, s_card(G_SELF)); menu_says[0] = 1; menu_says[1] = 1;
+    activate(0, 0);
+    check("gone", FIELD(0, 0), 0); check("LP", LP(0), 8300);
+    end();
+    begin("a Spell with two effects");
+    on_field(1, 2, OLD); choice = -1; menu_says[0] = 1; menu_says[1] = 1;
+    play(0, s_card(G_SPELL));
+    check("LP", LP(0), 7600); check("destroyed", FIELD(1, 2), 0); check("it is in the Graveyard", duel.players[0].n_grave, 1);
+    end();
+
+    begin("when it is Summoned: one of them");
+    menu_takes = 1;
+    summon(0, 0, s_card(G_WHEN_ONE));
+    check("one menu", menus, 1); check("not the first", LP(0), 8000); check("the second", LP(1), 7600);
+    end();
+    begin("when it is Summoned: both, and then its other effect");
+    on_field(1, 2, OLD); choice = -1; menu_says[0] = 1; menu_says[1] = 1;
+    summon(0, 0, s_card(G_WHEN_MORE));
+    check("LP", LP(0), 8400); check("destroyed", FIELD(1, 2), 0);
+    end();
+
+    begin("a limit for all copies is one for the group");
+    on_field(0, 0, s_card(G_NAME)); on_field(0, 1, s_card(G_NAME)); menu_takes = 0;
+    activate(0, 0);
+    check("the first", LP(0), 8100); check("not with the other copy", refused(0, 1), 1);
+    end();
+    begin("eight effects for one moment");
+    on_field(0, 0, s_card(G_EIGHT));
+    duel_088D1AC8(0, 0); settle();
+    check("each of them", LP(0), 8000 + 3600);
+    end();
+    begin("six effects by hand, each once per turn");
+    on_field(0, 0, s_card(G_SIX)); menu_takes = 5;
+    activate(0, 0);
+    check("of six", menu_n, 6); check("the last", LP(0), 8600);
+    menu_takes = 4; activate(0, 0); check("the one before", LP(0), 9100); check("five were left", menu_on, 31);
+    end();
+
+    begin("three ways to Summon it: a menu, with those that are open");
+    {
+        int uid = in_hand(0, s_card(G_WAYS));
+
+        in_hand(0, OLD); menu_takes = 1;      /* the cursor is on the monster itself: it cannot pay for its own Summon */
+        own_way(0, uid); settle();
+        check("one menu", menus, 1); check("of three", menu_n, 3); check("nothing to Tribute", menu_on, 3);
+        check("it comes", where_is(0, s_card(G_WAYS)) >= 0, 1); check("the hand paid", duel.players[0].n_hand, 0); check("not the life points", LP(0), 8000);
+    }
+    end();
+    begin("only one way is open: no menu");
+    {
+        int uid = in_hand(0, s_card(G_WAYS));
+
+        own_way(0, uid); settle();
+        check("no menu", menus, 0); check("it comes", where_is(0, s_card(G_WAYS)) >= 0, 1); check("LP", LP(0), 7000);
+    }
+    end();
+    begin("the computer uses one, or more");
+    on_field(1, 0, s_card(G_ONE)); on_field(0, 2, OLD);
+    activate(1, 0);
+    check("one of them", (duel.players[1].n_hand == 2) + (FIELD(0, 2) == 0) + (LP(1) == 8100), 1);
+    end();
+    begin("the computer, one or more");
+    on_field(1, 0, s_card(G_MORE)); on_field(0, 2, OLD);
+    activate(1, 0);
+    check("it does something", FIELD(0, 2) == 0 || LP(1) != 8000, 1);
+    end();
+}
+
 void start(int *stack)
 {
     int i;
@@ -8018,7 +8144,7 @@ void start(int *stack)
     duel_host_cb_set(host);
     disc();
     for (i = 0; i < 5; i++) duel_zone_order[i] = duel_zone_order_st[i] = i;
-    if (stack[0] > 2) { if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == 'm') throws(); else if (((char *)stack[3])[0] == 'n') called(); else if (((char *)stack[3])[0] == 'o') geminis(); else if (((char *)stack[3])[0] == 'p') zones(); else if (((char *)stack[3])[0] == 'q') limits(); else if (((char *)stack[3])[0] == 'r') copies(); else if (((char *)stack[3])[0] == 's') singles(); else if (((char *)stack[3])[0] == 't') gifts(); else if (((char *)stack[3])[0] == 'u') uses(); else if (((char *)stack[3])[0] == 'v') weighs(); else if (((char *)stack[3])[0] == 'w') stands(); else if (((char *)stack[3])[0] == 'x') battle_plans(); else if (((char *)stack[3])[0] == 'y') reports(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
+    if (stack[0] > 2) { if (((char *)stack[3])[0] == 'z') groups(); else if (((char *)stack[3])[0] == '3') scripts(); else if (((char *)stack[3])[0] == '6') exclusive(); else if (((char *)stack[3])[0] == '7') several(); else if (((char *)stack[3])[0] == '8') equips(); else if (((char *)stack[3])[0] == '9') battles(); else if (((char *)stack[3])[0] == 'a') answers(); else if (((char *)stack[3])[0] == 'b') phases(); else if (((char *)stack[3])[0] == 'c') tributes(); else if (((char *)stack[3])[0] == 'd') numbers(); else if (((char *)stack[3])[0] == 'e') fights(); else if (((char *)stack[3])[0] == 'f') ways(); else if (((char *)stack[3])[0] == 'g') links(); else if (((char *)stack[3])[0] == 'h') shows(); else if (((char *)stack[3])[0] == 'i') sequences(); else if (((char *)stack[3])[0] == 'j') named(); else if (((char *)stack[3])[0] == 'k') rites(); else if (((char *)stack[3])[0] == 'l') wears(); else if (((char *)stack[3])[0] == 'm') throws(); else if (((char *)stack[3])[0] == 'n') called(); else if (((char *)stack[3])[0] == 'o') geminis(); else if (((char *)stack[3])[0] == 'p') zones(); else if (((char *)stack[3])[0] == 'q') limits(); else if (((char *)stack[3])[0] == 'r') copies(); else if (((char *)stack[3])[0] == 's') singles(); else if (((char *)stack[3])[0] == 't') gifts(); else if (((char *)stack[3])[0] == 'u') uses(); else if (((char *)stack[3])[0] == 'v') weighs(); else if (((char *)stack[3])[0] == 'w') stands(); else if (((char *)stack[3])[0] == 'x') battle_plans(); else if (((char *)stack[3])[0] == 'y') reports(); else if (((char *)stack[3])[0] == '4') { second = 1; conditions(); } else if (((char *)stack[3])[0] == '5') { second = 1; history(); } else { second = 1; primitives(); piles(); tokens(); saved(); amounts(); } } else tests(); /* duel_test FILE 2 to 9, a */
     sys(1, failed != 0, 0, 0);
 }
 __asm__(".globl _start\n_start: mov %esp, %eax\n push %eax\n call start\n");

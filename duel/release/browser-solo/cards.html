@@ -525,6 +525,8 @@
           <label id="e-exclusive-box" class="check"><input id="e-exclusive" type="checkbox">Can only be Fusion Summoned</label>
           <label id="e-contact-box" class="check"><input id="e-contact" type="checkbox">Also without a Fusion Spell, with the materials on your field</label>
           <ul id="e-summons" class="scripts"></ul>
+          <p id="e-ways-help" class="help" hidden>The player chooses in a menu, among the ways that are open at that moment.</p>
+          <button id="e-add-way" type="button" hidden>Add another way to Summon it</button>
         </section>
         <section class="panel" id="e-rules-box" data-page="rules">
           <header><div><h3>Rules</h3><p id="e-rules-help"></p></div></header>
@@ -538,8 +540,12 @@
           <div class="grid"><label class="s6">Most counters on it<input id="e-counters" type="number" min="1" max="99" placeholder="No limit" title="Of each kind. No card can put more on it."></label></div>
         </section>
         <section class="panel" id="e-effects-box" data-page="effects">
-          <header><div><h3>Effects</h3><p>What the card does, and when.</p></div><button id="e-add" type="button">Add an effect</button></header>
+          <header><div><h3>Effects</h3><p>What the card does, and when.</p></div><div class="actions"><button id="e-add-group" type="button" class="ghost">New group</button><button id="e-add" type="button">Add an effect</button></div></header>
           <ul id="e-scripts" class="scripts"></ul>
+        </section>
+        <section class="panel" data-page="group">
+          <header><div><h3 id="e-group-title"></h3><p>One choice for the player, in one menu. Each effect keeps its own cost and targets, and when one has been used all of them have.</p></div><button id="e-group-add" type="button">Add an effect</button></header>
+          <div id="e-group" class="script-body"></div>
         </section>
         <section class="panel" data-page="videos">
           <header><div><h3>Videos</h3><p>Shown over the whole screen during a duel of the game, 5 seconds at most. A button skips them. All optional.</p></div></header>

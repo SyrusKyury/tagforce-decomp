@@ -254,12 +254,12 @@ const tests = {
     for (const [a, b] of [["ignition", "quick"], ["to_graveyard", "destroyed_battle"], ["attacks", "attacks"]]) {
       assert.deepStrictEqual(all({ ...hit, timing: a }, { ...hit, timing: b }).problems, [], a + b);
     }
-    const four = ["normal_summon", "ignition", "attacks", "standby"].map((timing) => ({ ...hit, timing }));
+    const four = ["normal_summon", "ignition", "attacks", "standby", "ignition", "attacks", "standby", "end_phase"].map((timing) => ({ ...hit, timing }));      // as many as there is room for
     assert.deepStrictEqual(all(...four).problems, []);
-    assert.match(all(...four, { timing: "always", action: "atk", n: 100 }).problems[0], /at most 4/);
+    assert.match(all(...four, { timing: "always", action: "atk", n: 100 }).problems[0], /at most 8/);
     // rules have their own place, also those of the time when each was an effect
     const both_ = all(...four, { timing: "always", action: "piercing" }, { timing: "always", action: "two_attacks" });
-    assert.deepStrictEqual([both_.programs.length, both_.problems.length, both_.rules], [4, 0, 1 << 11 | 1 << 13]);
+    assert.deepStrictEqual([both_.programs.length, both_.problems.length, both_.rules], [8, 0, 1 << 11 | 1 << 13]);
     W.RULES.forEach((rule, i) => {
       if (rule.group === "activation") {                 // of a Trap or a Quick-Play Spell itself: beside an effect
         const set = [[W.RULES_FILE, new TextEncoder().encode(W.build(W.normalizeRules({ type: "trap", subtype: "normal" }, [rule.key])))]], trap = { head: [3, 0, 0, 0, 0, 0, 0, 0], atk: 0, def: 0 };
@@ -363,7 +363,7 @@ const tests = {
       assert.deepStrictEqual([0, 1].map((k) => w.e.host_material_fits(n(3), 0, n(k), 11, 4, 4, 1)), [0, 1]);     // a card of the player says it itself
     }
     assert.strictEqual(start(GC.build([card(0, "A", 0, group(["old"])), card(3, "D", 0, monster(1, 3, { summon: "special", materials: [{ archetype: "old" }] }))])).e.host_material_fits(n(3), 0, OLD[0], 11, 4, 4, 1), 0);
-    const spoiled = list.slice(); new DataView(spoiled.buffer).setUint32(16 + 3 * 136, spoiled.length, true);
+    const spoiled = list.slice(); new DataView(spoiled.buffer).setUint32(16 + 3 * 168, spoiled.length, true);
     assert.strictEqual(start(spoiled).e.host_card_slot(n(0)), -1);
     const many = Array.from({ length: 7 }, (_, i) => card(i, "M", 0, monster(1, 3, { summon: "special", materials: Array.from({ length: 5 }, (_, k) => ({ archetype: `g-${i}-${k}` })) })));
     assert.throws(() => GC.build(many), /35 archetypes, the game takes 32/);
@@ -418,15 +418,15 @@ const tests = {
     assert.deepStrictEqual([1, 2, 3, 4, 19, 20].map((race) => fits(1, OLD[0], race, 1)), [1, 0, 1, 0, 0, 1]);
     assert.deepStrictEqual([[3, 5], [3, 4], [2, 9]].map(([race, level]) => fits(2, OLD[0], race, 1, level)), [1, 0, 0]);
     // the same sets share a place: archetypes, {dragon, reptile, fiend} twice, {zombie, reptile}; one list
-    const first = 16 + 4 * 136 + 128, v = new DataView(some.buffer), masks = Array.from({ length: 128 }, (_, k) => v.getUint32(first + 4 * k, true)), lists = Array.from({ length: 64 * 8 }, (_, k) => v.getUint16(first + 512 + 2 * k, true));
-    assert.deepStrictEqual([version(some), masks.slice(0, 5).map((m) => m >>> 0), masks.slice(5).some(Boolean), lists.slice(0, 9)], [28, [0, 3, 1 << 19 | 5, 1 << 19 | 1 << 1, 0], false, [1, OLD[3], 0, 0, 0, 0, 0, 0, 0]]);
+    const first = 16 + 4 * 168 + 128, v = new DataView(some.buffer), masks = Array.from({ length: 128 }, (_, k) => v.getUint32(first + 4 * k, true)), lists = Array.from({ length: 64 * 8 }, (_, k) => v.getUint16(first + 512 + 2 * k, true));
+    assert.deepStrictEqual([version(some), masks.slice(0, 5).map((m) => m >>> 0), masks.slice(5).some(Boolean), lists.slice(0, 9)], [30, [0, 3, 1 << 19 | 5, 1 << 19 | 1 << 1, 0], false, [1, OLD[3], 0, 0, 0, 0, 0, 0, 0]]);
     // one value, also as a list of one or twice the same, is the file it always was
     const one = make([{ archetype: "sky", attribute: "dark", race: "dragon" }], { race: "zombie", named: "me.0" });
-    assert.strictEqual(version(one), 27);
+    assert.strictEqual(version(one), 29);
     assert.deepStrictEqual(make([{ archetype: ["sky"], attribute: ["dark", "dark"], race: ["dragon"] }], { race: ["zombie"], cards: ["me.0"] }), one);
     // damaged: an unknown version, a set that is empty or has values that do not exist, a list with a wrong card, a set in the unused place
     const spoil = (at, value, size = 32) => { const f = some.slice(); new DataView(f.buffer)["setUint" + size](at, value, true); return start(f).e.host_card_slot(n(0)); };
-    assert.deepStrictEqual([spoil(4, 29), spoil(first + 4, 0), spoil(first + 8, 1 << 22), spoil(first + 12, 1 << 26), spoil(first, 1), spoil(first + 512, 3000, 16), spoil(first + 512, 0, 16), spoil(first + 512, OLD[5], 16)], [-1, -1, -1, -1, -1, -1, -1, 0]);
+    assert.deepStrictEqual([spoil(4, 31), spoil(first + 4, 0), spoil(first + 8, 1 << 22), spoil(first + 12, 1 << 26), spoil(first, 1), spoil(first + 512, 3000, 16), spoil(first + 512, 0, 16), spoil(first + 512, OLD[5], 16)], [-1, -1, -1, -1, -1, -1, -1, 0]);
     // no room
     const races = TFCompile.tables.RACE, names = Object.values(races).filter((x) => /^[a-z-]+$/.test(x)).slice(0, 20), pairs = names.flatMap((a, i) => names.slice(i + 1).map((b) => [a, b])).slice(0, 128);
     const crowd = (list) => GC.build(Array.from({ length: Math.ceil(list.length / 5) }, (_, i) => card(i, "M", 0, own(list.slice(5 * i, 5 * i + 5).map((race) => ({ race }))))));
@@ -440,7 +440,7 @@ const tests = {
       assert.strictEqual(g.e.host_card_slot(FREE[0]), -1);
       assert.strictEqual(g.wide(g.e.card_get_name(OLD[0])), "Old 1");
     }
-    for (let at = 0; at < 16 + 136; at++) for (const flip of [1, 0x80, 0xff]) {
+    for (let at = 0; at < 16 + 168; at++) for (const flip of [1, 0x80, 0xff]) {
       const bytes = small.slice();
       bytes[at] ^= flip;
       const g = start(bytes);
@@ -452,7 +452,7 @@ const tests = {
       }
     }
     const twice = GC.build([list[0], card(1, "B", 100)]);
-    twice[16 + 136] = 0;                                                      // the same slot twice
+    twice[16 + 168] = 0;                                                      // the same slot twice
     assert.strictEqual(start(twice).e.host_card_slot(FREE[0]), -1);
   },
   "a card uses the effect of the game's card it names, and every other number stays as it is"() {

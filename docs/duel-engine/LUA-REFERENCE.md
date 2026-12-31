@@ -27,6 +27,8 @@ Effect.game { ... } -> Effect
 | `role` | one of the values |  | For `battles`, `battled` and `equipped_battled`: only in this part.<br>`"attacker"`: it attacks.<br>`"target"`: it is attacked. |
 | `optional` | boolean | `false` | The player may refuse. For what happens by itself, such as `"summon"`. |
 | `never_misses` | boolean | `false` | With `optional`: the effect can be used even when something else has happened since ("If ... you can"). Without it, it misses its timing then, as in the game. |
+| `group` | integer, 1 to 7 |  | Effects of the card with the same number are one choice: the player says which one to use, and when one has been used all of them have, for this turn and for `limit`. Each keeps its own cost and targets. Give them the same `when`. |
+| `group_take` | one of the values | `one` | How many effects of the group can be used in one activation. Each is paid for and has its targets; they happen in the order in which they were chosen.<br>`"one"`: only one.<br>`"one_or_more"`: one, or more of them. |
 | `condition` | table |  | One condition, or a list of up to 5: all of them have to be true, and `"or"` between two begins another group that is enough by itself. |
 | `cost` | table |  | One cost, or a list of up to 5: all of them are paid, and `"or"` between two begins another way to pay, which the player can choose. |
 | `luck` | table, or one of the values |  | The effect needs a throw. Without it, none.<br>`"coin"`: tossed: only on heads. |
