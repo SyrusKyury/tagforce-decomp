@@ -265,7 +265,7 @@ def editor(page, tmp):
     drawn = json.loads(ev(inked))
     page.expect("the preview is a whole card with the frame of its kind", drawn[:2] == [324, 462] and drawn[2][0] > drawn[2][1] > drawn[2][2]
                 and ev("document.querySelector('#e-preview .face').getAttribute('aria-label')") == 'Volpe "Rossa", as a card', str(drawn))
-    page.expect("types, attributes and levels have the icons of the game", ev("[...document.querySelectorAll('#e-race option, #e-attribute option, #e-level option')].every(o => o.querySelector('.ico').style.backgroundImage)")
+    page.expect("types and attributes have the icons of the game", ev("[...document.querySelectorAll('#e-race option, #e-attribute option')].every(o => o.querySelector('.ico').style.backgroundImage)")
                 and ev("document.querySelector('#e-race option').textContent") == "Aqua")
     fill("e-donor", "12")
     click("#e-form button[type=submit]")
@@ -297,6 +297,7 @@ def editor(page, tmp):
             page.cdp.call("Input.insertText", text=c)
 
     offered = "[...document.querySelectorAll('.lua-pop:not([hidden]) .lua-list b')].map(e => e.textContent)"
+    click("#e-tree [data-page=effects]")
     ev("(() => { const a = document.querySelector('#e-scripts textarea'); a.focus(); a.select(); })()")
     write("Effect.tri")
     page.expect("functions are suggested while typing, with their help", ev(offered) == ["trigger"] and "answers something that happened" in page.text(".lua-side"), str(ev(offered)))
@@ -460,7 +461,7 @@ def editor(page, tmp):
     page.expect("a forbidden card says so in card.toml", "copies = 0" in toml() and preview("Ready"), toml())
     fill("e-copies", "1")
     fill("e-rarity", "ultra")
-    page.expect("a new card is owned from the start and has no password", "password" not in toml() and "obtain" not in toml() and ev("document.getElementById('e-obtain-note').hidden"))
+    page.expect("a new card is owned from the start and has a password made for it", re.search(r'^password = "\d{8}"$', toml(), re.M) is not None and "obtain" not in toml() and ev("document.getElementById('e-obtain-note').hidden"))
     page.expect("no limit of counters until one is given", "counters_max" not in toml())
     fill("e-counters", "3")
     page.expect("a limit of counters", "counters_max = 3" in toml() and preview("Ready"), toml())
@@ -468,13 +469,11 @@ def editor(page, tmp):
     page.expect("none at all is refused", preview("Cannot be played"), toml())
     fill("e-counters", "3")
     fill("e-obtain", "found")
-    page.expect("a card to find says how it is found", 'obtain = "found"' in toml() and "Without a password" in ev("document.getElementById('e-obtain-note').textContent"), toml())
+    page.expect("a card to find says how it is found", 'obtain = "found"' in toml() and "Its password or a booster pack" in ev("document.getElementById('e-obtain-note').textContent"), toml())
     fill("e-password", "1234")
     page.expect("a short password is refused", preview("Cannot be played") and "password" in ev("document.getElementById('e-preview').textContent"), ev("document.getElementById('e-preview').textContent"))
     fill("e-password", "00000000")
     page.expect("eight zeros are refused", preview("Cannot be played"))
-    click("#e-password-new")
-    page.expect("a suggested password has 8 digits", preview("Ready") and re.search(r'^password = "\d{8}"$', toml(), re.M) is not None, toml())
     fill("e-password", "00012345")
     page.expect("a password keeps its zeros", 'password = "00012345"' in toml() and preview("Ready"), toml())
     page.expect("the rarity colors the name", 'rarity = "ultra"' in toml() and ev(name_color) > before + 100, f"{before} {ev(name_color)} {toml()}")
@@ -1099,6 +1098,51 @@ def editor(page, tmp):
     wait("document.querySelectorAll('#patches li').length === 0")
 
 
+def tree(page):
+    """The parts of a card at the left of the editor: one is open at a time, each effect has its own, and a mistake marks the part it is in."""
+    ev, wait = page.cdp.eval, lambda condition: cdp_check.wait_for(page.cdp, condition)
+    names = "[...document.querySelectorAll('#e-tree button')].map(e => e.querySelector('.t-name') ? e.querySelector('.t-name').textContent : e.textContent)"
+    seen = "[...document.querySelectorAll('#editor .fields > section')].filter(e => e.offsetParent).map(e => e.querySelector('h3').textContent)"
+    go = lambda key: ev(f"document.querySelector('#e-tree [data-page^=\"{key}\"]').click()")  # noqa: E731
+    write = lambda key, v: ev(f"(() => {{ const e = document.getElementById('{key}'); e.value = {json.dumps(v)}; ['input', 'change'].forEach(t => e.dispatchEvent(new Event(t, {{bubbles: true}}))); }})()")  # noqa: E731
+    ev("document.getElementById('new').click()")
+    parts = ["General", "Summon", "Rules", "Effects", "New effect", "Videos", "Deck editor filters", "Advanced"]
+    page.expect("the parts of a card are a tree", ev(names) == parts and ev(seen) == ["General", "Picture"], f"{ev(names)} {ev(seen)}")
+    write("e-name", "Quercia")
+    write("e-archetypes", "Oak, Sky Lord")
+    tags = "[...document.querySelectorAll('#e-archetypes-tags .tag')].map(e => e.style.getPropertyValue('--hue'))"
+    hues = ev(tags)
+    page.expect("each archetype has a color of its own", len(hues) == 2 and hues[0] != hues[1] and all(0 <= int(x) < 360 for x in hues), hues)
+    ev("document.querySelector('#e-archetypes-tags .drop').click()")
+    page.expect("a tag can be taken out", ev("document.getElementById('e-archetypes').value") == "Sky Lord" and ev(tags) == hues[1:], ev(tags))
+    write("e-level", "13")
+    wait("document.getElementById('e-preview').textContent.includes('level:')")
+    page.expect("a level that is not 1 to 12 is refused, and its part marked", "level" in page.text("#e-preview") and ev("document.querySelector('#e-tree .wrong').dataset.page") == "general", page.text("#e-preview"))
+    write("e-level", "12")
+    wait("document.querySelector('#e-tree .wrong') === null")
+    go("rules")
+    page.expect("the rules are a table, the counters below it", ev(seen) == ["Rules", "Counters"] and ev("document.querySelectorAll('#e-rules tr').length") > 15, ev(seen))
+    write("e-rules-search", "destroyed battle")
+    found = ev("[...document.querySelectorAll('#e-rules tr')].filter(e => e.offsetParent).map(e => e.querySelector('input').dataset.rule)")
+    page.expect("a rule is found by some of its words", "not_destroyed_by_battle" in found and len(found) < 6, found)
+    ev("document.querySelector('#e-rules [data-rule=not_destroyed_by_battle]').click()")
+    page.expect("the tree counts what a part holds", ev("document.querySelector('#e-tree [data-page=rules] small').textContent") == "1" and ev("document.getElementById('e-rules-search').value") == "destroyed battle")
+    for _ in range(2):
+        ev("document.querySelector('#e-tree .t-new').click()")
+    page.expect("a new effect opens in its own page", ev(names)[4:7] == ["Effect 1", "Effect 2", "New effect"] and ev("[...document.querySelectorAll('#e-scripts > li')].filter(e => e.offsetParent).length") == 1
+                and ev("document.querySelector('#e-tree [aria-current] .t-name').textContent") == "Effect 2", ev(names))
+    go("effects")
+    page.expect("Effects shows them all", ev("[...document.querySelectorAll('#e-scripts > li')].filter(e => e.offsetParent).length") == 2)
+    go("effect:")
+    ev("document.querySelector('#e-scripts > li:not(.off) .script-head .ghost:last-child').click()")
+    page.expect("an effect taken out leaves the tree", ev(names)[4:6] == ["Effect 1", "New effect"] and ev("document.querySelector('#e-tree [aria-current]').dataset.page") == "effects", ev(names))
+    go("summon")
+    write("e-type", "spell")
+    page.expect("a Spell has no Summon, and the page goes back to the first part", "Summon" not in ev(names) and ev(seen) == ["General", "Picture"], f"{ev(names)} {ev(seen)}")
+    for _ in range(2):
+        ev("document.getElementById('e-cancel').click()")
+
+
 def sections(page):
     """The frame in React (creator.js): the search and its choices, filters, the order, a card that is not ready, the sections and the address."""
     ev, wait = page.cdp.eval, lambda condition: cdp_check.wait_for(page.cdp, condition)
@@ -1166,6 +1210,7 @@ def scenario(page, files):
     page.expect("a wrong script names its file and line", "Not ready: effect-wrong.lua:2:" in cards, cards)
     page.expect("a wrong card.toml and a picture with another name are listed", "cards/torn: card.toml" in notes and "photo.png is not used" in notes, notes)
     sections(page)
+    tree(page)
     result = page.duels(20)
     page.expect("solo duels with the cards run clean", result == "20 duels played, no script failed.", result)
     page.expect("the deck is completed to 20 cards", "usable_cards 20\n" in page.text("#out"), page.text("#out"))

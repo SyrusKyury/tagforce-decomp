@@ -225,7 +225,7 @@ game's own. A copy of each card that comes out goes to the collection.
 - A card that is no longer installed leaves the pack. If the pack is then not valid it leaves the shop, and the console says why. The copies you found stay in the save and are
   there again when the patch is.
 
-**Passwords.** *Password* in the card editor takes 8 digits; *Suggest one* finds a free one. Typed in the password machine it gives one copy of the card each time, up to as many as a
+**Passwords.** Every card gets one by itself, 8 digits that none of your cards has, nor any card of the game as far as the card database can be reached; a card that has one keeps it. Typed in the password machine it gives one copy of the card each time, up to as many as a
 deck can have, and also marks the card as one that can be rented, as the game does with its own. The editor refuses a password that another card of yours has. One that belongs to a
 card of the game does not work: only the disc knows them, so the console says it when the game starts.
 

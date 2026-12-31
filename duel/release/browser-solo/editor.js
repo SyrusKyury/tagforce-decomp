@@ -5,6 +5,7 @@
  *     host.preview(draft, why)    -> an element that shows the card
  *     host.save(draft)            -> Promise; rejects with a message that stays on screen
  *     host.archetypes()           -> the archetypes of those cards, to offer them while the author types
+ *     host.taken()                -> a promise of the passwords of the game's cards, as strings
  *     host.asked()                -> those their effects and materials ask for
  *     host.cards()                -> [[id, name]] of the monsters that can be named as materials
  *     host.tokens()               -> [[id, name]] of the Token cards, for the action that Summons one
@@ -18,6 +19,7 @@ const TFEditor = (() => {
   const make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
   const title = (s) => s.replace(/(^|-)[a-z]/g, (x) => x.toUpperCase());
   const F = TFCompile.tables.SCHEMA.fields, SUBTYPES = TFCompile.tables.SCHEMA.subtypes_by_family;
+  const LEVEL = /^([1-9]|1[0-2])$/;
   const MAX_SCRIPTS = 6, BIG_PICTURE = 1024, KEEP_BYTES = 3 * 1024 * 1024;
 
   const videos = TFClip.panel($("e-clips"), () => { $("e-message").textContent = ""; changed(); });
@@ -46,7 +48,7 @@ const TFEditor = (() => {
     const archetypes = $("e-archetypes").value.split(",").map(TFWriter.archetype).filter(Boolean);
     if (kind === "monster") {
       const stat = (id) => { const v = $(id).value.trim(); return v === "?" ? "?" : /^\d+$/.test(v) ? Number(v) : v; };
-      Object.assign(card, { race: $("e-race").value, attribute: $("e-attribute").value, level: Number($("e-level").value), atk: stat("e-atk"), def: stat("e-def") });
+      Object.assign(card, { race: $("e-race").value, attribute: $("e-attribute").value, level: LEVEL.test($("e-level").value.trim()) ? Number($("e-level").value) : $("e-level").value.trim(), atk: stat("e-atk"), def: stat("e-def") });
       const other = (old.abilities || []).filter((a) => !["normal", "effect", "fusion", "ritual", ...Object.keys(TFWriter.CLASSES)].includes(a));
       if (category === "main" && $("e-class").value) { other.push($("e-class").value); }
       const hasEffect = scripts.some((s) => s.name.startsWith("effect-"));
@@ -95,6 +97,8 @@ const TFEditor = (() => {
     let why;
     try { why = host.check(now).why; } catch (e) { why = e.message || String(e); }
     $("e-preview").replaceChildren(host.preview(now, why));
+    wrong = why || "";
+    drawTree();
     scripts.filter((s) => s.editor).forEach((s) => {   // the engine's message begins with the file and the line
       const at = why && why.startsWith(s.name + ":") ? /^:(\d+)?:? *(.*)/s.exec(why.slice(s.name.length)) : null;
       s.editor.problem(at ? Number(at[1]) || 1 : 0, at ? at[2] : "");
@@ -195,11 +199,75 @@ const TFEditor = (() => {
   function changed() {
     dirty = true;
     read();
+    drawTags();
+    drawTree();
     explainArchetypes();
     explainUnknown();
     drawVideos();
     clearTimeout(timer);
     timer = setTimeout(show, 250);
+  }
+
+  /* The archetypes of the card, each in the color its name gives it; the x takes one out. */
+  function drawTags() {
+    const has = [...new Set(ownArchetypes())];
+    $("e-archetypes-tags").replaceChildren(...has.map((name) => {
+      const label = TFWriter.archetypeLabel(name), drop = make("button", { type: "button", className: "drop", textContent: "×", onclick: () => { $("e-archetypes").value = has.filter((x) => x !== name).map(TFWriter.archetypeLabel).join(", "); changed(); $("e-archetypes").focus(); } });
+      drop.setAttribute("aria-label", "Take out " + label);
+      const tag = make("span", { className: "tag" }, label, drop);
+      tag.style.setProperty("--hue", TFFace.hue(name));
+      return tag;
+    }));
+  }
+
+  // ---- the parts of the card, as the folders of a disk: one is open at a time
+  let page = "general", wrong = "";
+  const effectsOf = () => scripts.filter((s) => !isSummon(s) && s !== rulesScript());
+  const sentenceOf = (s) => { const r = s.asCode ? null : TFWriter.parse(s.text); return r ? withNames(TFWriter.describe(TFWriter.upgrade(card, r))) : "Written by hand"; };
+  /* -> [[page, words, what it holds, children]] */
+  function parts() {
+    const token = card.token, some = (n) => (n ? String(n) : ""), rules = rulesScript();
+    return [["general", "General"], ...(card.type === "monster" && !token ? [["summon", "Summon"]] : []), ["rules", "Rules", some(rules ? TFWriter.parse(rules.text).rules.length : 0)],
+      ["effects", "Effects", some(effectsOf().length), effectsOf().map((s, i) => ["effect:" + s.key, "Effect " + (i + 1), sentenceOf(s), s])],
+      ["videos", "Videos", some(videos.files().length)], ...(token ? [] : [["filters", "Deck editor filters", some(tickedFilters().length)]]), ["advanced", "Advanced"]];
+  }
+  /* The part that the message of the engine is about. */
+  function wrongPart() {
+    const file = scripts.find((s) => wrong.startsWith(s.name + ":")) || scripts.find((s) => wrong.includes(s.name));
+    return !wrong ? "" : file ? (file === rulesScript() ? "rules" : isSummon(file) ? "summon" : "effect:" + file.key) : /counters_max/.test(wrong) ? "rules" : /\.clip\b/.test(wrong) ? "videos" : /^(card\.toml: )?id\b/.test(wrong) ? "advanced" : "general";
+  }
+  function drawTree() {
+    const list = parts(), all = list.flatMap((x) => [x, ...(x[3] || [])]), bad = wrongPart(), had = document.activeElement && document.activeElement.closest("#e-tree") ? document.activeElement.dataset.page : "";
+    if (!all.some(([key]) => key === page)) { page = page.startsWith("effect:") ? "effects" : "general"; showPage(); }
+    const line = ([key, words, more, kids]) => {
+      const b = make("button", { type: "button", onclick: () => goTo(key) }, make("span", { className: "t-name", textContent: words }), ...(more ? [make("small", { textContent: more })] : []));
+      b.dataset.page = key;
+      if (key === page) { b.setAttribute("aria-current", "true"); }
+      if (key === bad) { b.classList.add("wrong"); b.title = wrong; } else if (key.startsWith("effect:")) { b.title = more; }
+      const li = make("li", {}, b);
+      if (key === "effects") {
+        const add = make("button", { type: "button", className: "t-new", textContent: "New effect", disabled: scripts.length >= MAX_SCRIPTS, onclick: () => $("e-add").click() });
+        li.append(make("ul", {}, ...kids.map(line), make("li", {}, add)));
+      }
+      return li;
+    };
+    $("e-tree").replaceChildren(make("ul", {}, ...list.map(line)));
+    if (had) { const e = $("e-tree").querySelector(`[data-page="${had}"]`); if (e) { e.focus({ preventScroll: true }); } }
+  }
+  function showPage() {
+    const one = page.startsWith("effect:") ? page.slice(7) : "";
+    document.querySelectorAll("#editor .fields > [data-page]").forEach((e) => { e.classList.toggle("off", e.dataset.page !== (one ? "effects" : page)); });
+    $("e-effects-box").classList.toggle("one", Boolean(one));
+    document.querySelectorAll("#e-scripts > li").forEach((li) => { li.classList.toggle("off", Boolean(one) && li.dataset.script !== one); });
+  }
+  function goTo(key) {
+    page = key;
+    const s = effectsOf().find((x) => "effect:" + x.key === key);
+    if (s && s.folded) { s.folded = false; drawScripts(); }
+    drawTree();
+    showPage();
+    const top = $("e-form").getBoundingClientRect().top;
+    if (top < 0) { window.scrollTo(0, window.scrollY + top); }
   }
 
   // ---- videos: each moment of this card that can have one (docs/features/F458/FEATURE.md)
@@ -232,25 +300,33 @@ const TFEditor = (() => {
     const s = rulesScript(), has = s ? TFWriter.parse(s.text).rules : [];
     $("e-rules-box").hidden = !canHaveRules();
     $("e-rules-help").textContent = $("e-type").value === "monster" ? "They hold as long as the card is face-up. They do not use up the effects of the card." : $("e-subtype").value === "equip" ? "The monster it is equipped to has them." : "When this card can be activated.";
-    const names = TFWriter.RULES.filter((r) => has.includes(r.key)).map((r) => r.label);
-    $("e-rules-chosen").textContent = names.length ? names.join(" · ") : "None. Choose…";
-    $("e-rules").replaceChildren(...[["battle", "Battle"], ["protection", "Protection"], ["restriction", "Restrictions"], ["activation", "Activation"]].filter(([group]) => TFWriter.rulesFor(ruleKind()).some((r) => r.group === group)).map(([group, words]) => make("fieldset", {}, make("legend", { textContent: words }),
-      ...TFWriter.RULES.filter((r) => r.group === group).map((r) => {
-        const e = make("input", { type: "checkbox", checked: has.includes(r.key), onchange: () => {
-          setRules([...document.querySelectorAll("#e-rules input:checked")].map((x) => x.dataset.rule));
-          drawScripts();
-          changed();
-        } });
-        e.dataset.rule = r.key;
-        return make("label", { className: "check" }, e, iconOrRoom("word", r.key), r.label);
-      }))));
+    const names = TFWriter.RULES.filter((r) => has.includes(r.key)).map((r) => r.label), KINDS = [["battle", "Battle"], ["protection", "Protection"], ["restriction", "Restriction"], ["activation", "Activation"]];
+    $("e-rules-chosen").textContent = names.length ? names.join(" · ") : "None.";
+    $("e-rules").replaceChildren(...KINDS.flatMap(([group, words]) => TFWriter.rulesFor(ruleKind()).filter((r) => r.group === group).map((r) => {
+      const e = make("input", { type: "checkbox", checked: has.includes(r.key), onchange: () => {
+        setRules([...document.querySelectorAll("#e-rules input:checked")].map((x) => x.dataset.rule));
+        drawScripts();
+        changed();
+        const now = rulesScript(), kept = now ? TFWriter.parse(now.text).rules : [];         // some rules hold one another
+        document.querySelectorAll("#e-rules input").forEach((x) => { x.checked = kept.includes(x.dataset.rule); });
+        $("e-rules-chosen").textContent = TFWriter.RULES.filter((x) => kept.includes(x.key)).map((x) => x.label).join(" · ") || "None.";
+      } });
+      e.dataset.rule = r.key;
+      return make("tr", {}, make("td", {}, make("label", { className: "check" }, e, iconOrRoom("word", r.key), r.label)), make("td", { textContent: words }));
+    })));
+    searchRules();
+  }
+  function searchRules() {
+    const want = plainText($("e-rules-search").value), rows = [...$("e-rules").rows];
+    rows.forEach((row) => { row.hidden = !want.split(/\s+/).every((word) => plainText(row.textContent).includes(word)); });
+    $("e-rules-none").hidden = rows.some((row) => !row.hidden);
   }
 
   /* A card that has to be found and has no password can only come from a pack. */
   function explainObtain() {
     const found = $("e-obtain").value === "found" && !$("e-obtain-box").hidden;
     $("e-obtain-note").hidden = !found;
-    $("e-obtain-note").textContent = "You start without it. " + ($("e-password").value.trim() ? "Its password gives it to you." : "Without a password only a booster pack can give it to you.") +
+    $("e-obtain-note").textContent = "You start without it. Its password or a booster pack gives it to you." +
       " A deck that already has the card is not valid until you find it.";
   }
 
@@ -999,7 +1075,7 @@ const TFEditor = (() => {
   const tickedFilters = () => [...document.querySelectorAll("#e-genres input:checked")].map((e) => e.dataset.genre);
   function namesGenres() {
     const names = TFWriter.GENRES.filter((g) => tickedFilters().includes(g.key)).map((g) => g.label);
-    $("e-genres-chosen").textContent = names.length ? names.join(" · ") : "None. Choose…";
+    $("e-genres-chosen").textContent = names.length ? names.join(" · ") : "None.";
   }
   function drawGenres(chosen) {
     $("e-genres").replaceChildren(...TFWriter.GENRES.map((g) => {
@@ -1142,6 +1218,8 @@ const TFEditor = (() => {
     explainArchetypes();
     drawVideos();
     $("e-add").disabled = scripts.length >= MAX_SCRIPTS;
+    drawTree();
+    showPage();
   }
 
   function addScript(program) {
@@ -1201,8 +1279,9 @@ const TFEditor = (() => {
     options($("e-copies"), TFWriter.COPIES, String(card.copies === undefined ? 3 : card.copies), "word", ["copies"]);
     options($("e-obtain"), TFWriter.OBTAINS, card.obtain || "start", "word", ["obtain"]);
     $("e-password").value = card.password || "";
+    if (!card.token) { givePassword(); }
     $("e-counters").value = card.counters_max || "";
-    options($("e-level"), Array.from({ length: F.level.maximum }, (_, i) => [String(i + 1), String(i + 1)]), String(card.level || 4), "level");
+    $("e-level").value = card.level || 4;
     options($("e-subtype"), (SUBTYPES[card.type] || SUBTYPES.spell).map((s) => [s, title(s)]), card.subtype || "normal", "subtype");
     $("e-category").value = abilities.includes("fusion") ? "fusion" : abilities.includes("ritual") ? "ritual" : card.token ? "token" : "main";
     options($("e-class"), [["", "None"], ...Object.entries(TFWriter.CLASSES).map(([k, c]) => [k, c.label])], TFWriter.classOf(card), "word", ["class"]);
@@ -1223,7 +1302,9 @@ const TFEditor = (() => {
     delete $("e-cancel").dataset.sure;
     delete $("e-delete").dataset.sure;
     delete $("e-clear").dataset.sure;
-    $("e-more").open = $("e-files").open = false;
+    $("e-files").open = false;
+    $("e-rules-search").value = wrong = "";
+    page = "general";
     $("editor").hidden = false;
     layout();
     gatherRules();
@@ -1232,6 +1313,7 @@ const TFEditor = (() => {
     drawNames();
     $("e-genres-note").textContent = "";
     read();
+    drawTags();
     drawScripts();
     explainUnknown();
     show();
@@ -1260,14 +1342,26 @@ const TFEditor = (() => {
     return open;
   }
   ["atk", "def"].forEach((k) => { $("e-unknown-" + k).onclick = () => { $("e-" + k).value = "?"; changed(); }; });
-  $("e-unknown-rule").onclick = () => addEffect({ program: 1, timing: "always", do: explainUnknown().map((verb) => ({ verb, pick: "self", n: 1000, per: { side: "self", from: ["hand"], filter: {} } })) });
+  $("e-unknown-rule").onclick = () => { addEffect({ program: 1, timing: "always", do: explainUnknown().map((verb) => ({ verb, pick: "self", n: 1000, per: { side: "self", from: ["hand"], filter: {} } })) }); goTo("effect:" + scripts[scripts.length - 1].key); };
   ["e-text", "e-atk", "e-def", "e-counters", "e-archetypes", "e-donor"].forEach((id) => { $(id).oninput = changed; });
   $("e-text").addEventListener("input", () => { $("e-text-note").textContent = ""; });
   ["e-race", "e-attribute", "e-rarity", "e-copies"].forEach((id) => { $(id).onchange = changed; });
   $("e-obtain").onchange = $("e-password").oninput = () => { explainObtain(); changed(); };
-  $("e-password-new").onclick = () => { $("e-password").value = TFWriter.freePassword(host.passwords().map(([word]) => word), Math.random); explainObtain(); changed(); };
   $("e-archetypes").closest(".combo").append(suggest($("e-archetypes"), true, changed));
-  $("e-level").onchange = () => { explainSummon(); changed(); };
+  $("e-level").oninput = () => { explainSummon(); changed(); };
+  $("e-rules-search").oninput = (e) => { e.stopPropagation(); searchRules(); };
+  $("e-rules-search").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); } };
+  /* A card without a password gets one that no card of yours has, and none of the game's as soon as those are known. A card that has one keeps it. */
+  function givePassword() {
+    if ($("e-password").value) { return; }
+    const own = host.passwords().map(([word]) => word), word = $("e-password").value = TFWriter.freePassword(own, Math.random);
+    (host.taken ? host.taken() : Promise.resolve([])).then((game) => {
+      if ($("e-password").value !== word || !game.includes(word)) { return; }
+      $("e-password").value = TFWriter.freePassword([...own, ...game], Math.random);
+      read();
+      show();
+    }).catch(() => {});
+  }
   /* The scripts that name this card follow its id. */
   let lastId = "";
   const sameId = () => {
@@ -1281,8 +1375,8 @@ const TFEditor = (() => {
   $("e-name").onfocus = $("e-id").onfocus = () => { lastId = $("e-id").value.trim(); };
   $("e-name").oninput = () => { if (!ownId) { lastId = lastId || $("e-id").value.trim(); $("e-id").value = "custom." + TFWriter.slug($("e-name").value); sameId(); } changed(); };
   $("e-id").oninput = () => { ownId = true; sameId(); changed(); };
-  ["e-type", "e-subtype", "e-category", "e-class", "e-summon", "e-contact", "e-exclusive"].forEach((id) => { $(id).onchange = () => { layout(); changed(); refit(); changed(); }; });
-  $("e-add").onclick = () => addEffect();
+  ["e-type", "e-subtype", "e-category", "e-class", "e-summon", "e-contact", "e-exclusive"].forEach((id) => { $(id).onchange = () => { layout(); if ($("e-category").value !== "token" || $("e-type").value !== "monster") { givePassword(); } changed(); refit(); changed(); }; });
+  $("e-add").onclick = () => { addEffect(); goTo("effect:" + scripts[scripts.length - 1].key); };
   $("e-genres-suggest").onclick = suggestGenres;
   { const box = $("e-donor").closest("label"), combo = make("div", { className: "combo s6 monster" }); box.classList.remove("s6", "monster"); box.replaceWith(combo);
     combo.append(box);

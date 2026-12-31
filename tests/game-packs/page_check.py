@@ -210,7 +210,6 @@ def packs(page, tmp):
     ev("[...document.querySelectorAll('#cards button')].find(b => b.getAttribute('aria-label') === 'Edit Gufo').click()")
     wait("!document.getElementById('editor').hidden")
     ev("(() => { const e = document.getElementById('e-obtain'); e.value = 'found'; e.dispatchEvent(new Event('change', {bubbles: true})); })()")
-    click("#e-password-new")
     password = by_id("e-password")
     click("#editor button[type=submit]")
     wait("document.getElementById('editor').hidden")
