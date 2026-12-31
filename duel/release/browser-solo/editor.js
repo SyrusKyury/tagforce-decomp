@@ -890,6 +890,7 @@ const TFEditor = (() => {
       }
       box.append(ticks("Materials from", path + ".from", TFWriter.FUSION_ZONES.map((z) => [z, TFWriter.ZONES[z]]), step.from || TFWriter.FUSION_FROM, (from) => set({ from })));
       box.append(filterBox(s, path + ".fits", "Which materials", step.fits, "monster", (fits) => set({ fits }), likes));
+      if (!rite) { box.append(tick("Also monsters that cannot be Summoned with a Spell, such as XYZ-Dragon Cannon", path + ".without_spell", Boolean(step.without_spell), (without_spell) => set({ without_spell }))); }
       extra("both", "Also monsters of the opponent", step.both, () => [tick("Also face-up monsters of the opponent's field", path + ".both", Boolean(step.both), (both) => set({ both }))], { wide: true, start: () => set({ both: true }) });
       if (card.type === "monster") { extra("itself", "This card is one of them", step.itself, () => [tick("This card has to be one of the materials", path + ".itself", Boolean(step.itself), (itself) => set({ itself }))], { wide: true, start: () => set({ itself: true }) }); }
       if (step.from && step.from.includes("graveyard") && !step.consume) { box.append(make("p", { className: "muted", textContent: "Those of the Graveyard are banished." })); }

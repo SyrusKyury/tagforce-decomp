@@ -221,7 +221,7 @@ const GC = (() => {
       if (s.verb === 'battle_damage') out.set([CHANGE[s.change], s.whose ? 1 : 0], o + 12);
       if (s.pay || (s.alone && !s.uses) || s.onto) out[o + 12] = 1;
       if (s.verb === 'ritual' && s.from) out[o + 12] = bits(s.where || ['hand']);
-      if (s.verb === 'fusion' || s.verb === 'ritual') out[o + 13] = (s.exact ? 1 : 0) | (s.both ? 2 : 0) | (s.itself ? 4 : 0);
+      if (s.verb === 'fusion' || s.verb === 'ritual') out[o + 13] = (s.exact ? 1 : 0) | (s.both ? 2 : 0) | (s.itself ? 4 : 0) | (s.without_spell ? 8 : 0);
       if (s.verb === 'name') out.set([(s.where || []).reduce((n, z) => n | (z === 'field' ? 1 : 2), 0), s.as ? 1 : 0], o + 12);
       if (s.verb === 'ritual_material') out[o + 12] = s.way === 'graveyard' ? 2 : 1;
       if (s.verb === 'counter') out.set([COUNTER(s.counter), s.all ? 1 : 0], o + 12);

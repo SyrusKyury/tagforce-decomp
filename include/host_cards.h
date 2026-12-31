@@ -170,7 +170,8 @@ int host_grave_name(unsigned int p, int i);
 /* A Spell or Trap that is on a monster, or a monster that became one of these: it stays when its effect is over. */
 int host_stays_on(unsigned int p, int z, int uid);
 /* Byte 13 of HOST_VERB_RITUAL and HOST_VERB_FUSION; the first is for a Ritual Summon: the levels are just the level of the monster, not more. */
-enum { HOST_BY_LEVEL_EXACT = 1, HOST_OF_BOTH_FIELDS = 2, HOST_WITH_ITSELF = 4 };
+enum { HOST_BY_LEVEL_EXACT = 1, HOST_OF_BOTH_FIELDS = 2, HOST_WITH_ITSELF = 4,
+       HOST_WITHOUT_SPELL = 8 /* a Fusion Summon: also the monsters of the game that no Fusion Spell can bring, as XYZ-Dragon Cannon */ };
 enum { HOST_MATERIAL_WHOLE = 1 /* it is enough alone */, HOST_MATERIAL_GRAVEYARD /* it can be banished from the Graveyard for it */ };
 /* Byte 12 of HOST_VERB_DECLARE. A kind of card is 0 monster, 1 Spell, 2 Trap. */
 enum { HOST_DECLARE_RACE = 1, HOST_DECLARE_ATTRIBUTE, HOST_DECLARE_LEVEL, HOST_DECLARE_KIND, HOST_DECLARE_NAME, HOST_DECLARE_LAST = HOST_DECLARE_NAME };

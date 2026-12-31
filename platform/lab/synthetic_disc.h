@@ -21,6 +21,12 @@ static void disc(void)
     int_id[0x13A7 - 4000] = 2445; prop[2445] = prop[2479]; prop[2445].unk0 = 0x13A7; prop[2445].atk = 40; prop[2445].def = 150; prop[2445].level = 3; prop[2445].attribute = 1;      /* Injection Fairy Lily */
     int_id[0xFF0 - 4000] = 2444; prop[2444] = prop[2479]; prop[2444].unk0 = 0xFF0; prop[2444].atk = 170; prop[2444].def = 100; prop[2444].level = 4;      /* a usual attacker, for include/host_think.h */
     int_id[0x1956 - 4000] = 2446; prop[2446] = prop[2479]; prop[2446].unk0 = 0x1956; prop[2446].atk = 200; prop[2446].def = 250; prop[2446].level = 6; prop[2446].attribute = 3;      /* Elemental Hero Rampart Blaster */
+    for (i = 0; i < 3; i++) {                                       /* X-Head Cannon, Z-Metal Tank and XZ-Tank Cannon, which no Fusion Spell of the game brings */
+        static const unsigned short xz[3] = { 0x1580, 0x15B3, 0x15F9 };
+
+        int_id[xz[i] - 4000] = 2443 - i; prop[2443 - i] = prop[2479]; prop[2443 - i].unk0 = xz[i];
+    }
+    prop[2441].attribute = 3; prop[2441].level = 8; prop[2441].atk = 240;
 #endif
     int_id[0x14F9 - 4000] = 2478;                                   /* the Token */
     prop[2478].unk0 = 0x14F9; prop[2478].in_game = 1; prop[2478].kind = 3; prop[2478].level = 1; prop[2478].type = 2; prop[2478].attribute = 9;
