@@ -34,7 +34,7 @@ A duration beside *until the end of the turn* and *until the end of the next tur
 cannot *activate* during a battle can already be made with *As long as it is face-up* and the condition *A monster battles now*.
 
 ### The window of the game as a desktop application
-**Being designed**, no work before the design is agreed. A menu bar that is always there and never covers the game, with menus that open downwards and show every entry, check marks and
+**Built, not yet played in the game.** A menu bar that is always there and never covers the game, with menus that open downwards and show every entry, check marks and
 keys, and a status line. No title bar with window buttons. With it:
 - the speeds are called *Normal*, *Fast*, *Faster* and *Extreme*;
 - *Unlock all cards*, after a warning that the save changes for good and an offer to download a copy first;

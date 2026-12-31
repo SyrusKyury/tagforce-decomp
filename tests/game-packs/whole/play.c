@@ -32,6 +32,8 @@ int shop_pack_can_buy(unsigned short pack);
 int shop_open_next_kind(int kind);
 int inv_get_count(unsigned short id);
 int inv_get_bit0(unsigned short id);
+#include "host_cards.h"
+#include "host_unlock.h"
 void shim_unexpected(const char *name);
 int host_packs(void);
 int host_card_number(int slot);
@@ -246,6 +248,7 @@ void suite(void)
         if (what == 'O') open_all();
         if (what == 'P') number(type(n), "\n");
         if (what == 'N') rent(n);
+        if (what == 'U') number(host_unlock(host_card_number, HOST_CARDS_MAX), "\n");
         if (what == 'D') recipe(n);
         if (what == 'W') { fd = open("save.bin", 01 | 0100 | 01000); sys(4, fd, (int)save, sizeof(save)); close(fd); }
     }

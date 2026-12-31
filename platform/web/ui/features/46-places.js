@@ -42,10 +42,10 @@
     box.showModal();
     name.focus();
   }
-  TF.add({ id: 'place-save', group: 'Tools', section: 'Places for characters', kind: 'button', order: 20, needs: 'running', icon: 'export', label: 'Save this place',
+  TF.add({ id: 'place-save', menu: 'Game', sep: true, kind: 'button', order: 20, needs: 'running', label: 'Save this place…',
     hint: 'Walk to where a character of yours should stand, and look where he should look. The card editor then has this place in his timetable',
     run() { const p = here(); if (p) ask(p); else { said('Walk on the map first'); TF.log('places: the player is not on the map', 'err'); } } });
-  TF.add({ id: 'places', group: 'Tools', kind: 'panel', order: 21, render(box) {
+  TF.add({ id: 'places', menu: 'Game', kind: 'panel', window: true, order: 21, label: 'Saved places…', render(box) {
     const list = all();
     box.append(el('div', { className: 'muted', textContent: list.length ? 'My places' : 'No places saved' }));
     list.forEach((p, i) => {
@@ -56,7 +56,7 @@
       box.append(el('div', { className: 'row' }, name, el('button', { type: 'button', textContent: 'Remove', onclick: () => keep(all().filter((x) => x.name !== p.name)) })));
     });
   } });
-  TF.add({ id: 'places-export', group: 'Tools', kind: 'button', order: 22, icon: 'export', label: 'Export places', hint: 'As a file, for another browser or for a friend. In the card editor: Import places',
+  TF.add({ id: 'places-export', menu: 'Game', kind: 'button', order: 22, icon: 'export', label: 'Export places', hint: 'As a file, for another browser or for a friend. In the card editor: Import places',
     run() { const list = all(); if (list.length) TF.download('tagforce-places.json', new Blob([JSON.stringify(list, null, 1)], { type: 'application/json' })); else TF.log('places: none saved yet', 'err'); } });
   TF.places = { all, here };
 })();

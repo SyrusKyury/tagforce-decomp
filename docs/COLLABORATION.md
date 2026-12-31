@@ -133,7 +133,7 @@ of 480 x 272; `--keys` and `--mouse` can be repeated and run in the order you wr
 runs the JavaScript you give it in the page (the game's exports are on `Module`: `_web_frames()`, `_web_pad_polls()`,
 `_web_set_speed(n)`, `_web_set_text_instant(0|1)`), and prints one line for each step. It renders with software GL, so
 the game runs at a fraction of its speed: wait for states, not for seconds, and read the screenshot yourself. Look at the
-PNG, do not describe it from memory. The menus of the page also give you *Tools → Save report* and *Dump memory*.
+PNG, do not describe it from memory. The menus of the page also give you *Help → Save report* and *Dump memory*.
 
 **Your own Chrome, driven from outside** (agent on the host, not in the container): `make wasm-browser` opens Chrome with
 remote debugging on port 9222 and the page loaded; then `python3 tools/wasm_drive.py --cdp http://127.0.0.1:9222 ...`

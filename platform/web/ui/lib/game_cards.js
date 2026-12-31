@@ -878,9 +878,15 @@ const GC = (() => {
     return { cards: found.cards, numbers: found.numbers, list: found.list };
   }
 
-  async function rebuild(s) {
+  async function rebuild(s, step = () => {}) {
     const packs = new Map(), decks = new Map(), people = new Map(), events = new Map(), all = await cards(s, packs, decks, people, events), ready = [...all].filter(([, c]) => !c.why), full = giveSlots(s.slots, ready.map(([id]) => id)), list = [];
-    for (const [id, c] of ready) if (id in s.slots) list.push({ slot: s.slots[id], card: c.card, like: c.like, clips: c.clips, ...await draw(c.card, c.art, c.like) });
+    let done = 0;
+    for (const [id, c] of ready) {
+      step(done++, ready.length + 3, `Preparing card ${done} of ${ready.length}`);
+      if (id in s.slots) list.push({ slot: s.slots[id], card: c.card, like: c.like, clips: c.clips, ...await draw(c.card, c.art, c.like) });
+    }
+    step(ready.length, ready.length + 3, 'Packs, characters and videos');
+    s.count = list.length;
     ownNames = new Map(list.map((x) => [x.card.id, x.card.name]));
     const bytes = build(list.sort((a, b) => a.slot - b.slot)), sum = await sumOf(list, bytes), shop = shopPacks([...packs.values()], list);
     for (const p of shop.packs) if (p.picture) p.pictures = await packPictures(p.picture);
@@ -896,6 +902,7 @@ const GC = (() => {
     const films = buildClips(s.noClips ? [] : list, CLIPS_MAX, s.noClips ? [] : met);
     s.clips = { cards: list.filter((c) => c.clips).length + met.filter((x) => x.scenes).length, out: films.out };
     await write('state.json', JSON.stringify(s));        // first the slots: a file must never use one that is not remembered
+    step(ready.length + 1, ready.length + 3, 'Writing the files of the game');
     await write('cards.bin', bytes);
     await write('packs.bin', buildPacks(shop.packs));
     await write('clips.bin', new Blob(films.parts));
@@ -923,15 +930,18 @@ const GC = (() => {
     const tokens = new Set([...all.values()].filter((c) => c.card.token).map((c) => c.card.id));
     return { scenes, shop, films, played, met, noRoom: noRoom.map((id) => people.get(id).character.name), count: list.length, full, tokens, monsters: new Set([...all.values()].filter((c) => c.card.head[0] === 1).map((c) => c.card.id)) };
   }
-  async function install(file) {
+  /* step(done, total, text): how far it is, for a window. */
+  async function install(file, step = () => {}) {
     if (/\.tfcards$/i.test(file.name)) throw new Error('choose the .zip: a .tfcards file has no pictures');
+    step(0, 100, 'Reading the patch');
     const bytes = new Uint8Array(await file.arrayBuffer()), p = TFPatch.open(await TFPatch.unzip(bytes));
+    step(15, 100, 'Storing it in this browser');
     if (!p.catalog.cards.length && !p.packs.length && !(p.decks || []).length && !(p.characters || []).length && !(p.events || []).length) throw new Error('no card in it can be read. ' + p.refused.map((r) => r.join(': ')).join('; '));
     const name = file.name.replace(/\.zip$/i, '').replace(/ \(\d+\)$/, ''), s = await state();
     await write(fileOf(name), bytes);
     s.order = s.order.filter((x) => x !== name).concat(name);
     s.disabled = s.disabled.filter((x) => x !== name);
-    const r = await rebuild(s), why = (c) => refusal(c, r.monsters), skipped = p.catalog.cards.filter(why).map((c) => [c.name, why(c)]);
+    const r = await rebuild(s, (n, t, text) => step(20 + 80 * n / t, 100, text)), why = (c) => refusal(c, r.monsters), skipped = p.catalog.cards.filter(why).map((c) => [c.name, why(c)]);
     const silent = p.catalog.cards.filter((c) => !why(c)).flatMap((c) => [...effects(c, p.like[c.id]).problems, ...summoning(c, r.monsters).problems,
       ...effects(c).tokens.filter((id) => !r.tokens.has(id)).map((id) => `the Token ${id} is not among the installed cards`)].map((text) => [c.name, text]));
     const mine = new Set(p.packs.map((x) => x.name)), theirs = new Set((p.decks || []).map((x) => x.name.trim())), names = new Set(p.catalog.cards.map((c) => c.name)), known = new Set((p.characters || []).map((c) => c.id)), told = new Set((p.events || []).map((e) => e.name));

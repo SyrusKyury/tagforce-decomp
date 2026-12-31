@@ -11,7 +11,7 @@ New duelists in the .zip of the card editor, with the cards, booster packs and d
 ## Use
 
 1. With your disc in the editor (first page, *Add your disc*) choose *Choose on the map* as the place of an hour: the room is drawn as the game shows it, a click is where he stands, another click there turns him.
-   Without it: in the game, walk to where he should stand and look where he should look: *Tools*, *Save this place*, and a name. The list is under it; *Export places* makes a file for another browser.
+   Without it: in the game, walk to where he should stand and look where he should look: *Game*, *Save this place*, and a name. The list is in *Saved places*; *Export places* makes a file for another browser.
 2. In the editor, *New character*: name, portrait, dormitory, the student or teacher he is like, his days and his timetable. The saved places are there by themselves: both pages are on one site.
 3. *New deck* in the list of characters. Without a deck he plays that of the student he is like, and is not in Free Duel.
 4. Download the patch and install it in the game's page. *Rename* in the list of patches changes the name of the .zip.

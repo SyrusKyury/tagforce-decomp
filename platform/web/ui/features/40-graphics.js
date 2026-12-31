@@ -1,4 +1,4 @@
-// The Graphics menu, first part: the size the game is drawn at (docs/features/F433). The game reads it when it starts, so a change during
+// The View menu: the size the game is drawn at (docs/features/F433). The game reads it when it starts, so a change during
 // the game needs a reload, and that is asked first. The second part of the menu is 40-textures.js.
 (() => {
   const SIZES = [1, 2, 3, 4], DEFAULT = 2, NAME = 'TAGFORCE_RENDER_SCALE';
@@ -24,7 +24,7 @@
     box.replaceChildren(...kids);
   }
 
-  TF.add({ id: 'resolution', group: 'Graphics', section: 'Resolution', kind: 'panel', order: 9, render(b) { box = b; draw(); } });
+  TF.add({ id: 'resolution', menu: 'View', section: 'Resolution', kind: 'panel', order: 9, render(b) { box = b; draw(); } });
 
   TF.on('start', (env) => {
     own = !(NAME in env);                                   // a size in the address (?env=) wins

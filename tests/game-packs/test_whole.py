@@ -138,6 +138,9 @@ def way(test, program, folder):
     # rented cards: 50 fit in the save, 3 as the game keeps them; more are refused
     test.assertEqual(play(program, folder, "N50", "N3", "N4", "N1", "N51"), [["50", "50", "1"], ["3", "3", "1"], ["4", "4", "1"], ["1", "1", "1"], ["1", "1", "1"]])
 
+    # all cards at once: three of each, of the disc and of the player; asked again nothing changes
+    test.assertEqual(play(program, folder, "U0", f"C{fox}", f"C{owl}", f"C{old}", "C4017", f"C{row[2479]}", "U0"), [[str(2479 + 2)], ["3", "0"], ["3", "0"], ["3", "0"], ["3", "0"], ["3", "0"], ["0"]])
+
     # the password: up to as many as a deck can have, which are 2 and are there already; the owl has none
     test.assertEqual(play(program, folder, f"C{fox}", "P12345", f"C{fox}", "P99999999", f"C{owl}"), [["2", "0"], [str(fox)], ["2", "1"], ["0"], ["0", "0"]])
     (Path(folder) / "save.bin").rename(Path(folder) / "kept.bin")

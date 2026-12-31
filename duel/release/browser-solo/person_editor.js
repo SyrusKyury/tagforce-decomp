@@ -233,7 +233,7 @@ const TFPersonEditor = (() => {
         ...(r.room ? [make("label", { className: "w-say" }, "What he says here", area("What he says here", r.say, (list) => { if (list.length) { r.say = list; } else { delete r.say; } }))] : []));
     }));
     $("w-none").hidden = rows.length > 0;
-    $("w-help").textContent = mapped ? "In Place, Choose on the map shows the rooms of the game." : saved().length ? "" : "No places saved yet. In the game walk to one, then Tools, Save this place: it appears here by itself. With your disc (first page) you can choose them on the map.";
+    $("w-help").textContent = mapped ? "In Place, Choose on the map shows the rooms of the game." : saved().length ? "" : "No places saved yet. In the game walk to one, then Game, Save this place: it appears here by itself. With your disc (first page) you can choose them on the map.";
   }
 
   // ---- the pictures, drawn as platform/web/ui/lib/characters.js does

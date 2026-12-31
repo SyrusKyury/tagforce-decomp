@@ -6,18 +6,23 @@
   const again = () => (TF.state.phase === 'idle' ? '' : '. Reload the page and open the disc again to use them');
   const say = (e) => TF.log('cards: ' + (e.message || e), 'err');
 
-  TF.on('ready', () => { GC.refresh().catch(say); });
+  TF.on('ready', () => { GC.refresh().catch(say).then(count); });
+  let cards = 0;
+  const count = async () => { try { const s = await GC.state(); cards = s.count === undefined ? 0 : s.count; } catch (e) { cards = 0; } TF.facts(); };
+  TF.on('change', count);
+  TF.fact(30, () => (cards ? `${cards} custom card${cards === 1 ? '' : 's'}` : ''));
 
-  TF.add({ id: 'cards-editor', group: 'Cards', section: 'Your cards', kind: 'link', order: 5, icon: 'edit', label: 'Open the card editor',
+  TF.add({ id: 'cards-editor', menu: 'Cards', sep: true, kind: 'link', order: 40, label: 'Open the card editor',
     href: 'https://syruskyury.github.io/tagforce-decomp/demo/cards.html', hint: 'Make cards in a new tab and download them as a .zip, then install it here' });
 
-  TF.add({ id: 'cards-install', group: 'Cards', kind: 'file', order: 10, icon: 'import', label: 'Install card patch…',
-    accept: '.zip', hint: 'A .zip made with the card editor. Monsters, Spells and Traps enter with the Summons and effects made from the editor\'s choices: the console says which cannot. You own 3 copies of each, but for those that have to be found. Booster packs are on the second page of the shop (L or R), decks of characters are played on their days of the story. First take a copy of your saves (Tools)',
+  TF.add({ id: 'cards-install', menu: 'Cards', kind: 'file', order: 10, label: 'Install a card patch…',
+    accept: '.zip', hint: 'A .zip made with the card editor. Monsters, Spells and Traps enter with the Summons and effects made from the editor\'s choices: the console says which cannot. You own 3 copies of each, but for those that have to be found. Booster packs are on the second page of the shop (L or R), decks of characters are played on their days of the story. First take a copy of your saves (Game)',
     async onFiles([f]) {
       if (!f) return;
       TF.status('installing cards', 'busy');
+      const work = TF.progress('Installing ' + f.name);
       try {
-        const r = await GC.install(f);
+        const r = await GC.install(f, (n, t, text) => work.set(n, t, text));
         const packs = r.packs.length ? ` and ${r.packs.length} booster pack${r.packs.length === 1 ? '' : 's'} (${r.packs.join(', ')})` : '';
         const decks = r.decks.length ? ` and ${r.decks.length} deck${r.decks.length === 1 ? '' : 's'} of characters (${r.decks.join(', ')})` : '';
         TF.log(`cards: ${r.name} installed, ${r.added} card${r.added === 1 ? '' : 's'}${packs}${decks} for the game${again()}`, 'ok');
@@ -27,11 +32,12 @@
         r.skipped.forEach(([what, why]) => TF.log(`cards: ${what}: ${why}`));
         if (r.full.length) TF.log(`cards: no room for ${r.full.join(', ')}: the save has places for ${GC.SLOTS} added cards`, 'err');
       } catch (e) { say(e); }
+      work.close();
       idle();
       TF.emit('change');
     } });
 
-  TF.add({ id: 'cards-numbers', group: 'Cards', section: 'Cards of the game', order: 30, needs: 'running', label: 'Save the list of card numbers',
+  TF.add({ id: 'cards-numbers', menu: 'Cards', order: 50, needs: 'running', label: 'Save the list of card numbers',
     hint: 'A text file with the number and name of every card of your disc, for the card editor: a material or an effect of a card of the game is chosen by number',
     run() {
       const lines = TF.runtimeUp && window.Module && Module._web_card_name ? GC.numbers((id) => Module._web_card_name(id), Module.HEAPU8) : [];
@@ -40,7 +46,7 @@
       TF.log(`cards: ${lines.length} numbers saved`, 'ok');
     } });
 
-  TF.add({ id: 'cards-list', group: 'Cards', kind: 'panel', order: 20,
+  TF.add({ id: 'cards-list', menu: 'Cards', kind: 'panel', window: true, order: 5, label: 'Installed cards…',
     async render(box) {
       let s;
       try { s = await GC.state(); } catch (e) { box.append(el('div', { className: 'muted', textContent: 'The list of installed cards is damaged' })); return; }
