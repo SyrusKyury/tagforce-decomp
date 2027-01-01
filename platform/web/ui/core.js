@@ -164,7 +164,7 @@ TF.facts = () => {
   const box = $('facts'), words = facts.map((f) => f.text()).filter(Boolean), errors = TF.errors ? `${TF.errors} message${TF.errors === 1 ? '' : 's'} in the console` : '';
   if (box.dataset.now === words.join('|') + errors) return;
   box.dataset.now = words.join('|') + errors;
-  box.replaceChildren(...words.map((t) => el('span', { textContent: t })), ...(errors ? [el('button', { type: 'button', className: 'errors', textContent: errors, onclick: () => TF.console(true) })] : []));
+  box.replaceChildren(...words.map((t) => el('span', { textContent: t })), el('button', { type: 'button', className: errors ? 'errors' : '', title: 'The log of the game: open or close it', textContent: errors || 'Console', onclick: () => TF.console() }));
 };
 /* A key that the page itself answers: F11 or Ctrl+O. One that is given to a button of the game is the game's. */
 addEventListener('keydown', (e) => {

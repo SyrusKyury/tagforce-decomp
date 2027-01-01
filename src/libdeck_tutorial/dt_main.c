@@ -4,6 +4,9 @@
    libstory, liblabo and libdeck), the unload steps, the darkened screen with a highlighted area cut
    out through the stencil, and the button hints drawn over the editor. */
 #include "libdeck_tutorial.h"
+#ifndef __MWERKS__
+DtState dt __attribute__((aligned(64)));
+#endif
 
 typedef struct DtVert {          /* 2D vertex: color, 16-bit position (GE vtype 0x80011C) */
     unsigned int color;

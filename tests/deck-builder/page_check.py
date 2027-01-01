@@ -354,7 +354,7 @@ def sheet(*colours):
     palettes = [b"".join(struct.pack("<4B", *(min(255, c * (i % 16 + 1)) for c in colour), 255) for i in range(256)) for colour in colours]
     def block(number, form, w, h, bits, parts):
         listed = struct.pack(f"<{len(parts)}I", *(64 + sum(len(p) for p in parts[:i]) for i in range(len(parts))))
-        body = struct.pack("<HHHHHHHHHH", 48, 0, form, 0, w, h, bits, 16, 1, 2) + bytes(4) + struct.pack("<II", 48, 64) + bytes(14) + struct.pack("<H", len(parts))
+        body = struct.pack("<HHHHHHHHHH", 48, 0, form, 0, w, h, bits, 16, 1, 2) + bytes(4) + struct.pack("<II", 48, 64) + bytes(10) + struct.pack("<HHH", len(parts), 3, 1)
         body += listed + bytes(64 - 48 - len(listed)) + b"".join(parts)
         return struct.pack("<HHIII", number, 0, 16 + len(body), 0, 16) + body
     blocks = block(5, 3, 256, 1, 32, palettes) + block(4, 5, 512, 256, 8, [pixels])

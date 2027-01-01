@@ -44,6 +44,9 @@ jobs:
         run: |
           python3 tools/port_guard.py selftest
           python3 tools/port_guard.py --base "$BASE"
+      - name: No global of the game is larger than its place
+        run: |
+          command -v gcc >/dev/null && echo 'int x;' | gcc -m32 -c -xc - -o /dev/null && python3 tools/port_sizes.py
       - name: Duel documentation checks
         run: |
           if git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -q '^docs/duel-engine/'; then

@@ -7,6 +7,7 @@
 #include "dd_d1.h"
 #ifndef __MWERKS__
 #include "host_cards.h"
+DdCards dd_cards __attribute__((aligned(64)));
 #endif
 
 void dd_cards_term(void);
