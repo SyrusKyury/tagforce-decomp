@@ -369,12 +369,14 @@
     const now = () => inFolder((patches.find((p) => p.name === name) || { files: [] }).files);
     const isIt = (f) => { if (!/(^|\/)event\.toml$/.test(f.path)) { return false; } try { return parse(f).id === event.id; } catch (e) { return false; } };
     document.querySelector("main").classList.add("telling");
+    const songsOf = (files) => { const f = event && files.find(isIt), at = f && f.path.replace(/event\.toml$/, "music/"); return (x) => Boolean(at) && x.path.startsWith(at); };
     TFEventEditor.open({ event, isNew: !event }, {
       people: myPeople().map(([x, p]) => ({ id: x.id, name: x.name, model: x.like, ...(x.changes ? { like: x.like } : {}), figure: p.opened.figures[x.id] || null })), cards: forDecks().map((c) => ({ id: c.id, name: c.name })),
       decks: myDecks().map(([x]) => ({ id: x.id, name: x.name, character: x.character })), events: myEvents().map(([x]) => ({ id: x.id, name: x.name })).filter((x) => !event || x.id !== event.id),
-      save: async (made) => {
+      save: async (made, songs) => {
         let files = now();
-        const file = { path: "", bytes: null };
+        const file = { path: "", bytes: null }, old = songsOf(files);
+        files = files.filter((f) => !old(f));
         if (event) { file.path = files.find(isIt).path; files = files.filter((f) => !isIt(f)); } else {
           const id = made.id, base = "events/" + TFWriter.slug(made.name);
           for (let n = 2; taken.has(made.id); n++) { made.id = id + "-" + n; }
@@ -383,11 +385,11 @@
           file.path = folder + "/event.toml";
         }
         file.bytes = new TextEncoder().encode(TFEventEditor.toToml(made));
-        const kept = await storeFiles(name, TFPatch.open([...files, file]));
+        const kept = await storeFiles(name, TFPatch.open([...files, file, ...[...songs].map(([n, bytes]) => ({ path: file.path.replace(/event\.toml$/, "music/") + n, bytes }))]));
         say(made.name + " saved." + (kept ? "" : " This browser did not store it: download the patch before you close the page."), !kept);
       },
       remove: async () => {
-        const left = now().filter((f) => !isIt(f));
+        const song = songsOf(now()), left = now().filter((f) => !isIt(f) && !song(f));
         if (left.length) { await storeFiles(name, TFPatch.open(left)); } else { await dropPatch(name); }
         say(event.name + " deleted.");
       },
@@ -435,7 +437,7 @@
   function listEvents() {
     const events = myEvents(), ids = new Set(events.map(([x]) => x.id)), people = new Set(myPeople().map(([x]) => x.id)), decks = new Set(myDecks().map(([x]) => x.id)), cards = new Set(forDecks().map((c) => c.id));
     return events.map(([x, p]) => {
-      const asks = x.condition || [], all = [x, ...x.step, ...asks], others = [x.after, ...asks.filter((c) => c.is === "event").map((c) => c.event)].filter(Boolean), lost = all.some((s) => [s.who, s.friend].some((w) => typeof w === "string" && !people.has(w))) ? "One of its characters is not in a patch that is on." : all.some((s) => typeof s.deck === "string" && !decks.has(s.deck)) ? "One of its decks is not in a patch that is on."
+      const asks = x.condition || [], all = [x, ...x.step, ...asks], others = [x.after, ...asks.filter((c) => c.is === "event").map((c) => c.event)].filter(Boolean), lost = all.some((s) => [s.who, s.friend, s.second, s.partner].some((w) => typeof w === "string" && !people.has(w))) ? "One of its characters is not in a patch that is on." : all.some((s) => [s.deck, s.second_deck, s.partner_deck].some((d) => typeof d === "string" && !decks.has(d))) ? "One of its decks is not in a patch that is on."
         : x.step.some((s) => s.kind === "card" && s.id !== undefined && !cards.has(s.id)) ? "A card that it gives does not enter the game." : asks.some((c) => c.is === "card" && c.id !== undefined && !cards.has(c.id)) ? "A card that it asks for does not enter the game." : others.some((id) => !ids.has(id)) ? "The event it comes after is not in a patch that is on." : "";
       const first = x.after || (asks.find((c) => c.is === "event" && !c.step && !c.not) || {}).event, after = first && events.find(([y]) => y.id === first);
       return { id: x.id, name: x.name, when: TFEventEditor.when(x), why: lost || null, open: () => editEvent(x, p),

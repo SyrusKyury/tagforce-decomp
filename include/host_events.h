@@ -7,7 +7,7 @@
 #define HOST_EVENT_AFTER 60000         /* + number * HOST_EVENT_ENTRIES + entry: the number the game keeps during a duel; its own are below */
 
 /* An instruction more than the game has, 10 bytes like the others. */
-#define HOST_OP_DECK 0xC3F6            /* the deck of the opponent of the duel that was just prepared: a */
+#define HOST_OP_DECK 0xC3F6            /* a deck of the duel that was just prepared: a; b whose: 0 the opponent, 1 the second opponent, 2 the partner */
 /* People on the map (host_stage.h). a: who, as scripts count them, 0 the player; b, c: a cell */
 #define HOST_OP_PLACE 0xC3F7           /* he stands there, and comes when he is not in the room; d the direction, 0 to 7 */
 #define HOST_OP_WALK 0xC3F8            /* d: 1 he runs, 2 the scene goes on meanwhile */
@@ -19,6 +19,8 @@
 #define HOST_OP_ELSE 0xC3FD
 #define HOST_OP_END 0xC3FE
 #define HOST_OP_STYLE 0xC3FF           /* something to wear (host_styles.h): a its number, b 1: he puts it on */
+#define HOST_OP_MUSIC 0xC400           /* a: 0 that of the room, 1 none, 2 the track b of the game (1 to 23, st_remap_8124b0), 3 the piece b of the author (host_music.h) */
+#define HOST_MARK 15                   /* an exclamation mark, as a kind of bubble (include/host_mark_field.h) */
 #define HOST_WALK_EVENT 0x40           /* how a walk ends when an event begins where the player steps (StFreeResult.kind) */
 
 /* What an event leaves in its byte */
@@ -39,6 +41,12 @@ typedef struct HostEventNow {
     int (*friendship)(int item);           /* 1 to 9 */
 } HostEventNow;
 
+/* Somebody of an event that waits in a room now stands there and nowhere else. 1: where, in out (room, x, z, direction); 2: nowhere, he only speaks in it. 0: nothing is asked of him. */
+int host_event_calls(const HostEventNow *now, int item, int *out);
+/* An event waits for the player to talk to him. */
+int host_event_waits(const HostEventNow *now, int item);
+/* Whether the event of this script shows its mark when it begins. */
+int host_event_marked(const void *script);
 /* The script of the event that begins now, 0 for none; it counts as seen from here on. */
 void *host_event_now(const HostEventNow *now);
 /* One that begins on a place of the room would begin now. It does not count as seen. */

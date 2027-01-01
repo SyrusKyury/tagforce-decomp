@@ -616,3 +616,8 @@ void savedata_set_gameid(char *p)
     *(int *)(p + 0x60) = 0;
     strcpy(p + 0x64, savedata_data0);
 }
+
+#ifndef __MWERKS__
+/* The volume of the music in the options, for platform/pc/music.c. */
+int host_music_volume(void) { return (cfg_get()->bytes3[0] > 12 ? 12 : cfg_get()->bytes3[0]) * 0x8000 / 12; }
+#endif

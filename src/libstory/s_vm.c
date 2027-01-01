@@ -7,7 +7,8 @@
 #include "libstory.h"
 #ifndef __MWERKS__
 #include "host_events.h"
-void host_duel_deck(int recipe);
+void host_duel_deck(int recipe, int whose);
+void host_event_music(int what, int track);   /* src/libstory/s_snd.c */
 void host_stage_style(int number, int wear);
 void host_stage_op(const StoryCmd *c);         /* src/libstory/s_fldset.c */
 #endif
@@ -687,7 +688,10 @@ int vm_run(void)
             break;
 #ifndef __MWERKS__
         case HOST_OP_DECK:
-            host_duel_deck(vm->script[vm->pc].a);
+            host_duel_deck(vm->script[vm->pc].a, vm->script[vm->pc].b);
+            break;
+        case HOST_OP_MUSIC:
+            host_event_music(vm->script[vm->pc].a, vm->script[vm->pc].b);
             break;
         case HOST_OP_STYLE:
             host_stage_style(vm->script[vm->pc].a, vm->script[vm->pc].b);

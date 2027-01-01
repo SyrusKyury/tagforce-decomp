@@ -5,6 +5,9 @@
    duel just played) and the sound effect of a point delta. */
 #include "libstory.h"
 #include "duel_setup.h"
+#ifndef __MWERKS__
+#include "host_music.h"
+#endif
 
 typedef struct StBgm {                 /* *st_bgm, 0xC */
     int want;                          /* +0x0 bgm requested (-1 none) */
@@ -131,6 +134,9 @@ void st_snd_stop_all(void)
 {
     StBgm *b = st_bgm;
 
+#ifndef __MWERKS__
+    host_music_stop();
+#endif
     snd_cmd_fefb_arg(1500);
     while (snd_count_bgm() + snd_count_se() != 0)
         sys_frame_wait();
@@ -142,6 +148,9 @@ void st_bgm_stop(void)
 {
     StBgm *b = st_bgm;
 
+#ifndef __MWERKS__
+    host_music_stop();
+#endif
     if (b->cur == -1)
         return;
     bgm_cmd(1500);
@@ -248,3 +257,30 @@ void st_bgm_volume(int v)
     st_bgm->vol = v;
     bgm_set_pan(v - 1, 1500);
 }
+
+#ifndef __MWERKS__
+/* The music of a scene of the player (HOST_OP_MUSIC in host_events.h). */
+void host_event_music(int what, int track)
+{
+    switch (what) {
+    case 0:
+        host_music_stop();
+        st_bgm_room();
+        break;
+    case 1:
+        st_bgm_stop();
+        break;
+    case 2:
+        host_music_stop();
+        if (st_bgm->cur != st_remap_8124b0(track))
+            st_bgm_play(st_remap_8124b0(track));
+        st_bgm_volume(0x80);
+        break;
+    case 3:
+        if (st_bgm->cur != -1)
+            st_bgm_stop();
+        host_music_play(track);
+        break;
+    }
+}
+#endif

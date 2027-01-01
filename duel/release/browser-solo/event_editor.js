@@ -14,19 +14,20 @@ const TFEventEditor = (() => {
   const TIMES = Array.from({ length: 73 }, (_, i) => { const m = 345 + 15 * i; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; });
   const KINDS = [["say", "Somebody speaks", "Words"], ["tell", "Narrator", "Words"], ["ask", "Question", "Words"], ["leave", "The figures leave", "Words"],
     ["place", "Somebody stands on the map", "Map"], ["walk", "Somebody walks", "Map"], ["turn", "Somebody turns", "Map"], ["gone", "Somebody goes away", "Map"],
-    ["wait", "Wait", "Screen"], ["fade", "Dark or light", "Screen"], ["shake", "The picture shakes", "Screen"],
+    ["wait", "Wait", "Screen"], ["fade", "Dark or light", "Screen"], ["shake", "The picture shakes", "Screen"], ["music", "Music", "Screen"],
     ["if", "Only if…", "Words"], ["duel", "Duel", "Game"], ["card", "Give a card", "Game"], ["money", "Give DP", "Game"], ["style", "Give something to wear", "Game"], ["friendship", "Friendship", "Game"]], ON_MAP = ["place", "walk", "turn", "gone"];
   const LOOKS = [[1, "Down left"], [3, "Up left"], [5, "Up right"], [7, "Down right"]];          // people of the map have pictures for these
   const listed = (word) => (typeof TF_GAME_LISTS === "undefined" ? "" : TF_GAME_LISTS).split(/\r?\n/).map((l) => new RegExp(`^${word} (\\d+) (.+)$`).exec(l)).filter(Boolean).map((m) => [Number(m[1]), m[2].trim()]);
   const GAME = new Map(typeof TF_GAME_CARDS === "undefined" ? [] : TF_GAME_CARDS);
+  let songs = new Map(), heard = null;                     // music of this event: name of the file -> its bytes; what plays in the page
   let host, start, steps = [], begins = { conditions: [] }, now = null, area = null, map = null, held = null, dirty = false, dressed = false, folk = [], poses = {}, ofGame = {};      // folk: [[id, name]]; from the disc: poses: { character: [{ face, frame }] }, ofGame: { character: his decks }
 
   // ---- the file
   function toToml(event) {
     const value = (v) => (typeof v === "string" ? JSON.stringify(v).replace(/\u007f/g, "\\u007f") : Array.isArray(v) ? `[${v.map(value).join(", ")}]` : String(v)), lines = [];
-    ["schema", "id", "name", "start", "who", "who_name", "parts", "from", "to", "at", "until", "days", "room", "room_name", "area", "friend", "friendship", "after", "result", "not", "calendar", "any"].forEach((k) => { if (event[k] !== undefined) { lines.push(k + " = " + value(event[k])); } });
+    ["schema", "id", "name", "start", "who", "who_name", "parts", "from", "to", "at", "until", "days", "room", "room_name", "area", "friend", "friendship", "after", "result", "not", "calendar", "mark", "any"].forEach((k) => { if (event[k] !== undefined) { lines.push(k + " = " + value(event[k])); } });
     (event.condition || []).forEach((c) => { lines.push("", "[[condition]]", ...["step", "is", "not", "who", "who_name", "rank", "style", "event", "result", "number", "id", "least", "most", "from", "to", "at", "until", "percent"].filter((k) => c[k] !== undefined).map((k) => k + " = " + value(c[k]))); });
-    (event.step || []).forEach((s) => { lines.push("", "[[step]]", ...["block", "kind", "who", "who_name", "side", "face", "say", "answers", "goes", "when", "any", "yes", "no", "deck", "won", "lost", "draw", "number", "id", "count", "amount", "style", "wear", "points", "x", "z", "dir", "run", "meanwhile", "to", "seconds", "strength"].filter((k) => s[k] !== undefined).map((k) => k + " = " + value(s[k]))); });
+    (event.step || []).forEach((s) => { lines.push("", "[[step]]", ...["block", "kind", "who", "who_name", "side", "face", "say", "answers", "goes", "when", "any", "yes", "no", "deck", "second", "second_deck", "partner", "partner_deck", "again", "won", "lost", "draw", "number", "id", "count", "amount", "style", "wear", "track", "file", "points", "x", "z", "dir", "run", "meanwhile", "to", "seconds", "strength"].filter((k) => s[k] !== undefined).map((k) => k + " = " + value(s[k]))); });
     return lines.join("\n") + "\n";
   }
   /* A question has inside: [steps of each answer], a duel { won, lost, draw }; draw is null when it is as lost. An "only if" { conditions, yes, no }. */
@@ -42,7 +43,7 @@ const TFEventEditor = (() => {
     const out = [];
     let n = 0;
     function put(steps_, block) {
-      for (const { inside, won, lost, draw, conditions, yes, no, ...s } of steps_) {
+      for (const { inside, won, lost, draw, conditions, yes, no, tag, ...s } of steps_) {
         const row = { ...(block ? { block } : {}), ...s }, more = [];
         out.push(row);
         const into = (word, l) => { const b = `${word}-${++n}`; more.push([l, b]); return b; };
@@ -60,7 +61,7 @@ const TFEventEditor = (() => {
   const when = (e) => (e.from === e.to ? day(e.from) : `${day(e.from)} to ${day(e.to)}`) + (e.at || e.until ? `, ${e.at || "05:45"} to ${e.until || "24:00"}` : "");
 
   // ---- small parts of the form
-  function changed() { dirty = true; delete $("v-cancel").dataset.sure; delete $("v-delete").dataset.sure; $("v-error").textContent = ""; show(); }
+  function changed() { dirty = true; delete $("v-cancel").dataset.sure; delete $("v-delete").dataset.sure; $("v-error").textContent = ""; show(); if (!held) { outline(); } }
   const pick = (list, value, label, set) => { const s = make("select", { ariaLabel: label }, ...list.map(([v, t]) => make("option", { value: v, textContent: t }))); s.value = String(value ?? ""); s.onchange = () => { set(s.value); changed(); }; return s; };
   const idOf = (v) => (/^\d+$/.test(v) ? Number(v) : v || undefined);
   const nameOf = (who) => { if (who === 0) { return "The player"; } const f = folk.find(([id]) => id === who); return f ? f[1] : who ? "Character " + who : ""; };
@@ -68,7 +69,7 @@ const TFEventEditor = (() => {
   const setWho = (s, who) => { s.who = who; if (typeof who === "number" && who) { s.who_name = nameOf(who); } else { delete s.who_name; } delete s.face; };
   /* Those of the scene, the last one that was used first. */
   function used(player) {
-    const list = [], go = (l) => l.forEach((s) => { [s.who, s.kind === "turn" ? s.to : undefined].forEach((w) => { if (w !== undefined && (w !== 0 || player)) { const at = list.indexOf(w); if (at >= 0) { list.splice(at, 1); } list.unshift(w); } }); inner(s).forEach(go); });
+    const list = [], go = (l) => l.forEach((s) => { [s.who, s.second, s.partner, s.kind === "turn" ? s.to : undefined].forEach((w) => { if (w !== undefined && (w !== 0 || player)) { const at = list.indexOf(w); if (at >= 0) { list.splice(at, 1); } list.unshift(w); } }); inner(s).forEach(go); });
     go(steps);
     if ($("v-start").value === "talk" && $("v-who").value && !list.includes(idOf($("v-who").value))) { list.push(idOf($("v-who").value)); }
     return list;
@@ -104,25 +105,83 @@ const TFEventEditor = (() => {
     };
     return e;
   }
+  const SONG = /\.(mp3|ogg|m4a|wav|flac)$/i, SONG_BYTES = 8 << 20;
+  /* Asks for a sound file, and makes it the music of step s. */
+  function song(s) {
+    const e = make("input", { type: "file", accept: ".mp3,.ogg,.m4a,.wav,.flac" });
+    e.onchange = async () => {
+      const f = e.files[0], end = f && SONG.exec(f.name);
+      if (!f) { return; }
+      if (!end || f.size > SONG_BYTES) { $("v-error").textContent = end ? `${f.name} has ${(f.size / 1048576).toFixed(1)} MB, 8 at most. Save it as an MP3.` : "The music can be an MP3, OGG, M4A, WAV or FLAC file."; draw(); return; }
+      const base = (TFWriter.slug(f.name.slice(0, -end[0].length)) || "music").slice(0, 36), bytes = new Uint8Array(await f.arrayBuffer());
+      let name = base + end[0].toLowerCase();
+      for (let n = 2; songs.has(name); n++) { name = base + "-" + n + end[0].toLowerCase(); }
+      songs.set(name, bytes);
+      delete s.to; delete s.track; s.file = name;
+      changed(); draw();
+    };
+    e.oncancel = () => draw();
+    e.click();
+  }
+  function listen(name) {
+    if (heard) { heard.pause(); URL.revokeObjectURL(heard.src); heard = null; }
+    if (!name || !songs.has(name)) { return; }
+    heard = new Audio(URL.createObjectURL(new Blob([songs.get(name)])));
+    Object.assign(heard, { loop: true, volume: 0.6, tfName: name });
+    heard.play().catch(() => {});
+  }
+  const PLAYS = { 1: "red dormitory and its rooms", 2: "main gate, classroom, shop", 3: "laboratory", 4: "forest, volcano", 5: "abandoned dormitory", 6: "blue dormitory", 7: "yellow dormitory, harbour, beach", 8: "special arena" };
+  const TRACKS = Array.from({ length: 23 }, (_, i) => [i + 1, `Track ${i + 1} of the game` + (PLAYS[i + 1] ? ": " + PLAYS[i + 1] : "")]);
   const facesOf = (who) => poses[who] || [];
 
-  const SENTENCE = { say: () => ({ kind: "say", say: "", side: "right" }), tell: () => ({ kind: "tell", say: "" }), ask: () => ({ kind: "ask", answers: ["Yes", "No"], inside: [[], []] }), if: () => ({ kind: "if", conditions: [], yes: [], no: [] }), duel: () => ({ kind: "duel", won: [], lost: [], draw: null }), card: () => ({ kind: "card", count: 1 }), money: () => ({ kind: "money", amount: 500 }), style: () => ({ kind: "style", style: "", wear: true }), friendship: () => ({ kind: "friendship", points: 500 }), leave: () => ({ kind: "leave" }),
+  const SENTENCE = { say: () => ({ kind: "say", say: "", side: "right" }), tell: () => ({ kind: "tell", say: "" }), ask: () => ({ kind: "ask", answers: ["Yes", "No"], inside: [[], []] }), if: () => ({ kind: "if", conditions: [], yes: [], no: [] }), duel: () => ({ kind: "duel", won: [], lost: [], draw: null }), card: () => ({ kind: "card", count: 1 }), money: () => ({ kind: "money", amount: 500 }), style: () => ({ kind: "style", style: "", wear: true }), friendship: () => ({ kind: "friendship", points: 500 }), music: () => ({ kind: "music", track: 4 }), leave: () => ({ kind: "leave" }),
     place: () => ({ kind: "place", ...somewhere(), dir: 1 }), walk: () => ({ kind: "walk", ...somewhere() }), turn: () => ({ kind: "turn", dir: 1 }), gone: () => ({ kind: "gone" }), wait: () => ({ kind: "wait", seconds: 1 }), fade: () => ({ kind: "fade", to: "dark", seconds: 1 }), shake: () => ({ kind: "shake", seconds: 1, strength: 2 }) };
   const somewhere = () => { const r = map.opened(); return r ? TFRoom.middle(r) : { x: 10, z: 10 }; };
   /* Who spoke last before the end of this list: the next step begins with him. */
   function speaker(list) { let last; const go = (l) => l.forEach((s) => { if (s.who) { last = s; } inner(s).forEach((x) => { if (x === list) { stop = last; } go(x); }); }); let stop; go(steps); return (list.length ? list.filter((s) => s.who).pop() : null) || stop || last; }
-  function adder(list, dead) {
+  /* at: the place in the list where the new step goes, without it the end. */
+  function adder(list, dead, at = list.length) {
     if (dead) { return make("p", { className: "help", textContent: "The duel begins here. What comes next is in its boxes." }); }
     const s = make("select", { className: "v-add", ariaLabel: "Add a step" }, make("option", { value: "", textContent: "+ Add a step" }), ...[...new Set(KINDS.map(([, , g]) => g))].map((g) => make("optgroup", { label: g }, ...KINDS.filter((k) => k[2] === g).map(([v, t]) => make("option", { value: v, textContent: t })))));
     s.onchange = () => {
-      const made = SENTENCE[s.value](), last = speaker(list);
+      const made = SENTENCE[s.value](), last = at < list.length ? list.slice(0, at).filter((x) => x.who).pop() || speaker(list) : speaker(list);
       if (["say", "duel", "friendship", "walk", "turn", "gone"].includes(made.kind) && last) { made.who = last.who; if (last.who_name) { made.who_name = last.who_name; } }
       if (made.kind === "say" && last && last.side) { made.side = last.side; }
-      list.push(made);
+      list.splice(at, 0, made);
       now = made;
       changed(); draw(made);
     };
     return s;
+  }
+  /* Between two steps: a plus that becomes the list of steps. */
+  function plus(list, at) {
+    const b = make("button", { type: "button", className: "v-plus", textContent: "+", ariaLabel: "Add a step here", title: "Add a step here", onclick: () => {
+      const here = b.parentNode;
+      here.replaceChildren(adder(list, false, at));
+      setTimeout(() => { const e = here.querySelector("input.find-in") || here.querySelector("select"); if (e) { e.focus(); e.click(); } here.onfocusout = () => setTimeout(() => { if (!here.contains(document.activeElement)) { here.onfocusout = null; here.replaceChildren(b); } }); });      // select_search.js has made it a list to search in
+    } });
+    return b;
+  }
+  /* The face of who speaks, with the expression of this step: a square around the head of his figure. */
+  const thumbs = new Map();       // of those with a figure; the others have a letter
+  function thumb(s) {
+    const c = make("canvas", { width: 144, height: 144 }), key = s.who + "|" + (s.face || 1), paint = (from) => { c.getContext("2d").drawImage(from, 0, 0); };
+    if (thumbs.get(key)) { paint(thumbs.get(key)); return c; }
+    lookOf(s.who, s.face).then((look) => {
+      if (!look) { const g = c.getContext("2d"); g.fillStyle = "#8fa6cc"; g.font = "600 56px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(nameOf(s.who).slice(0, 1), 72, 76); return; }
+      const all = make("canvas", { width: 480, height: 272 }), g = all.getContext("2d");
+      if (look.bust) { g.drawImage(look.bust, 0, 0); } else { const k = Math.min(256 / look.figure.width, 256 / look.figure.height), w = look.figure.width * k, h = look.figure.height * k; g.drawImage(look.figure, (480 - w) / 2, 272 - h, w, h); }
+      const d = g.getImageData(0, 0, 480, 272).data, solid = (x, y) => d[4 * (480 * y + x) + 3] > 60;
+      let top = 0, left = 480, right = 0;
+      const some = (y) => { for (let x = 0; x < 480; x++) { if (solid(x, y)) { return true; } } return false; };
+      while (top < 180 && !some(top)) { top++; }
+      for (let y = top; y < Math.min(272, top + 60); y++) { for (let x = 0; x < 480; x++) { if (solid(x, y)) { left = Math.min(left, x); right = Math.max(right, x); } } }
+      const size = Math.max(70, Math.min(120, right - left + 10)), made = make("canvas", { width: 144, height: 144 });
+      made.getContext("2d").drawImage(all, (left + right - size) / 2, Math.max(0, top - 4), size, size, 0, 0, 144, 144);
+      thumbs.set(key, made);
+      paint(made);
+    }).catch(() => {});
+    return c;
   }
   const TF = TFEventConditions({ make, pick, field, person, card: cardOf, events: () => host.events.map((x) => [x.id, x.name]), styles: () => TFStyles.GAME.map((s) => [s.id, s.name]), nameOf, cardName: (c) => (c.id !== undefined ? (host.cards.find((x) => x.id === c.id) || { name: c.id }).name : GAME.get(c.number)), changed, draw: () => { draw(); needs(); } });
   function body(s) {
@@ -135,8 +194,9 @@ const TFEventEditor = (() => {
       case "say": {
         const faces = facesOf(s.who);
         return [quick(s), make("div", { className: "v-line" }, person(s, "Who speaks"), pick([["right", "On the right"], ["left", "On the left"]], s.side || "right", "Side", (v) => { s.side = v; }),
-          faces.length > 1 && pick(faces.map((f, i) => [f.face, i ? "Expression " + (i + 1) : "Normal face"]), s.face || 1, "Expression", (v) => { s.face = Number(v); if (s.face === 1) { delete s.face; } })),
-        field({ rows: 2, value: s.say, maxLength: 200, placeholder: "What is said. {player} is the name of the player.", ariaLabel: "What is said" }, (v) => { s.say = v; })];
+          faces.length > 1 && pick(faces.map((f, i) => [f.face, i ? "Expression " + (i + 1) : "Normal face"]), s.face || 1, "Expression", (v) => { s.face = Number(v); if (s.face === 1) { delete s.face; } draw(); })),
+        make("div", { className: "v-say" }, make("button", { type: "button", className: "v-face", title: faces.length > 1 ? "The next expression" : nameOf(s.who), ariaLabel: faces.length > 1 ? "The next expression" : nameOf(s.who) || "Nobody yet", disabled: faces.length < 2, onclick: () => { const i = faces.findIndex((f) => f.face === (s.face || 1)), f = faces[(i + 1) % faces.length]; if (f.face === 1) { delete s.face; } else { s.face = f.face; } changed(); draw(); } }, thumb(s)),
+          field({ rows: 3, value: s.say, maxLength: 200, placeholder: "What is said. {player} is the name of the player.", ariaLabel: "What is said" }, (v) => { s.say = v; }))];
       }
       case "tell": return [field({ rows: 2, value: s.say, maxLength: 200, placeholder: "A text without a speaker", ariaLabel: "Text of the narrator" }, (v) => { s.say = v; })];
       case "ask": return [...s.answers.map((a, i) => make("div", { className: "v-in" }, make("div", { className: "v-line" }, field({ type: "text", value: a, maxLength: 40, ariaLabel: `Answer ${i + 1}` }, (v) => { s.answers[i] = v; }),
@@ -145,11 +205,19 @@ const TFEventEditor = (() => {
       make("p", { className: "help", textContent: "The question stands in the step before. After an answer the scene goes on below." })];
       case "if": return [TF.form(s, true), ...[["When it is so", "yes"], ["Otherwise", "no"]].map(([title, key]) => make("div", { className: "v-in" }, make("b", { textContent: title }), listOf(s[key]))), make("p", { className: "help", textContent: "Afterwards the scene goes on below." })];
       case "duel": {
-        const decks = host.decks.filter((d) => d.character === s.who), real = typeof s.who === "number" ? ofGame[s.who] || [] : [];
+        const other = (key) => everybody(s[key], key === "second" ? "And" : "Together with", (who) => { if (who === undefined) { delete s[key]; } else { s[key] = who; } s.tag = true; delete s[key + "_deck"]; });
+        const deckOf = (who, key, label) => { const decks = host.decks.filter((d) => d.character === who), real = typeof who === "number" ? ofGame[who] || [] : [], all = [...decks.map((d) => d.id), ...real.map((d) => d.number)];
+          return pick([["", "The deck of that day"], ...decks.map((d) => [d.id, d.name]), ...real.map((d) => [d.number, d.name + ", of the game"]), ...(s[key] !== undefined && !all.includes(s[key]) ? [[s[key], "Deck " + s[key]]] : [])], s[key], label, (v) => { s[key] = idOf(v); if (s[key] === undefined) { delete s[key]; } }); };
+        const tick = (words, on, set) => make("label", { className: "check" }, make("input", { type: "checkbox", checked: on, onchange: (e) => { set(e.target.checked); changed(); draw(); } }), words), tag = s.second !== undefined || s.tag === true, mate = tag && other("partner");
+        if (mate) { mate.querySelector("option").textContent = "The partner he has in the story"; }
         const inside = (title, key) => make("div", { className: "v-in" }, make("b", { textContent: title }), listOf(s[key]));
-        return [make("div", { className: "v-line" }, person(s, "Against"), pick([["", "The deck of that day"], ...decks.map((d) => [d.id, d.name]), ...real.map((d) => [d.number, d.name + ", of the game"]), ...(s.deck !== undefined && ![...decks.map((d) => d.id), ...real.map((d) => d.number)].includes(s.deck) ? [[s.deck, "Deck " + s.deck]] : [])], s.deck, "Deck", (v) => { s.deck = idOf(v); if (s.deck === undefined) { delete s.deck; } })),
-          inside("If the player wins", "won"), inside("If he loses", "lost"),
-          make("label", { className: "check" }, make("input", { type: "checkbox", checked: s.draw !== null, onchange: (e) => { s.draw = e.target.checked ? [] : null; changed(); draw(); } }), "Something else when nobody wins"), s.draw !== null && inside("When nobody wins", "draw")];
+        return [make("div", { className: "v-line v-duel" }, tick("Tag Duel, two against two", tag, (on) => { if (on) { s.tag = true; } else { ["tag", "second", "second_deck", "partner", "partner_deck"].forEach((k) => delete s[k]); } }), tick("It has to be won: after a lost one it begins again", s.again === true, (on) => { if (on) { s.again = true; s.draw = null; } else { delete s.again; } })),
+          make("div", { className: "v-line" }, make("label", {}, "Against", person(s, "Against")), make("label", {}, "His deck", deckOf(s.who, "deck", "Deck"))),
+          tag && make("div", { className: "v-line" }, make("label", {}, "And", other("second")), make("label", {}, "His deck", deckOf(s.second, "second_deck", "Deck of the second opponent"))),
+          tag && make("div", { className: "v-line" }, make("label", {}, "The player fights together with", mate), s.partner !== undefined && make("label", {}, "His deck", deckOf(s.partner, "partner_deck", "Deck of the partner"))),
+          tag && s.partner === undefined && make("p", { className: "help", textContent: "When he has no partner at that time, as in part 1 of the story, he duels alone against the first one. Choose somebody to be sure." }),
+          inside("If the player wins", "won"), inside(s.again ? "If he loses: this, then the same duel again" : "If he loses", "lost"),
+          !s.again && make("label", { className: "check" }, make("input", { type: "checkbox", checked: s.draw !== null, onchange: (e) => { s.draw = e.target.checked ? [] : null; changed(); draw(); } }), "Something else when nobody wins"), s.draw !== null && inside("When nobody wins", "draw")];
       }
       case "place": return [make("div", { className: "v-line" }, person(s, "Who", true), look(s)), cellOf(s)];
       case "walk": return [make("div", { className: "v-line" }, person(s, "Who", true)), cellOf(s), make("div", { className: "v-line" }, check("He runs", "run"), check("The scene goes on meanwhile", "meanwhile"))];
@@ -159,6 +227,8 @@ const TFEventEditor = (() => {
       case "wait": return [make("div", { className: "v-line" }, pick([["", "Some seconds"], ["all", "Until everybody has arrived"]], s.seconds ? "" : "all", "For what", (v) => { if (v) { delete s.seconds; } else { s.seconds = 1; } draw(); }), s.seconds && seconds(s))];
       case "fade": return [make("div", { className: "v-line" }, pick([["dark", "It gets dark"], ["light", "It gets light again"]], s.to, "What", (v) => { s.to = v; }), seconds(s))];
       case "shake": return [make("div", { className: "v-line" }, pick([[1, "A little"], [2, "Some"], [3, "A lot"], [4, "Very much"]], s.strength || 2, "How much", (v) => { s.strength = Number(v); }), seconds(s))];
+      case "music": return [pick([["room", "The music of the room again"], ["silence", "No music"], ["new", "A file of yours…"], ...[...songs.keys()].map((n) => [n, n]), ...TRACKS], s.to || s.file || s.track, "Which music", (v) => { if (v === "new") { setTimeout(() => song(s)); return; } delete s.to; delete s.track; delete s.file; if (/^\d+$/.test(v)) { s.track = Number(v); } else if (songs.has(v)) { s.file = v; } else { s.to = v; } }),
+        s.file && make("div", { className: "v-line" }, make("button", { type: "button", textContent: heard && heard.tfName === s.file ? "Stop" : "Listen", onclick: () => { listen(heard && heard.tfName === s.file ? null : s.file); draw(); } })), make("p", { className: "help", textContent: "It plays until the next step like this, also after a duel. At the end of the scene the room has its own again." })];
       case "card": return [make("div", { className: "v-line" }, cardOf(s), pick([[1, "1 copy"], [2, "2 copies"], [3, "3 copies"]], s.count || 1, "Copies", (v) => { s.count = Number(v); }))];
       case "style": return [pick([["", "Choose…"], ...TFStyles.GAME.map((x) => [x.id, x.name])], s.style, "Something to wear", (v) => { s.style = v; }), make("label", { className: "check" }, make("input", { type: "checkbox", checked: Boolean(s.wear), onchange: (e) => { if (e.target.checked) { s.wear = true; } else { delete s.wear; } changed(); } }), "He puts it on at once"),
         make("p", { className: "help", textContent: "It is his from then on, whatever it needs or costs elsewhere." })];
@@ -176,6 +246,7 @@ const TFEventEditor = (() => {
       const li = make("li", { className: "v-step" + (s === now ? " now" : "") }, make("div", { className: "v-head" }, grip, make("b", { textContent: KINDS.find(([k]) => k === s.kind)[1], title: "Show this moment on the map", onclick: () => select(s) }), tool("↑", "Move up", i === 0, () => move(-1)), tool("↓", "Move down", i === list.length - 1, () => move(1)),
         tool("Play from here", "Play from here", false, () => play(list, i)), s.kind !== "duel" && tool("Copy", "The same step once more", false, copy), tool("Remove", "Remove this step", false, () => { list.splice(i, 1); changed(); draw(); })), ...body(s));
       li.tfStep = s;
+      if (i > 0) { ul.append(make("li", { className: "v-between" }, plus(list, i))); } else { ul.append(make("li", { className: "v-between first" }, plus(list, 0))); }
       li.onfocusin = (e) => { if (e.target.closest(".v-step") === li && now !== s) { select(s); } };
       li.ondragover = (e) => { if (!held || within(held.s, s)) { return; } e.preventDefault(); e.stopPropagation(); document.querySelectorAll(".v-step.over").forEach((x) => x.classList.remove("over")); li.classList.add("over"); };
       li.ondrop = (e) => { if (!held || within(held.s, s)) { return; } e.preventDefault(); e.stopPropagation(); const h = held; held = null; h.list.splice(h.list.indexOf(h.s), 1); list.splice(list.indexOf(s), 0, h.s); now = h.s; changed(); draw(); };
@@ -183,11 +254,68 @@ const TFEventEditor = (() => {
     });
     return make("div", {}, ul, adder(list, list.some((s) => s.kind === "duel")));
   }
+  // ---- the scene in short, at the left: a row for each step, to go to it or to drag it somewhere else
+  const short = (s) => {
+    const words = (t) => (t || "").replace(/\s+/g, " ").trim() || "…", who = () => nameOf(s.who) || "Somebody", name = KINDS.find(([k]) => k === s.kind)[1];
+    switch (s.kind) {
+      case "say": return [who(), words(s.say)];
+      case "tell": return ["Narrator", words(s.say)];
+      case "ask": return ["Question", s.answers.map(words).join(" / ")];
+      case "if": return ["Only if", s.conditions.map(TF.words).join(s.any ? " or " : " and ") || "…"];
+      case "duel": return [s.second !== undefined || s.tag ? "Tag Duel" : "Duel", who() + (s.second !== undefined ? " and " + nameOf(s.second) : "") + (s.again ? ", until he wins" : "")];
+      case "place": case "walk": case "turn": case "gone": return [who(), { place: "stands on the map", walk: s.run ? "runs" : "walks", turn: "turns", gone: "goes away" }[s.kind]];
+      case "card": return ["Card", s.id !== undefined ? (host.cards.find((c) => c.id === s.id) || { name: s.id }).name : GAME.get(s.number) || "…"];
+      case "money": return ["DP", String(s.amount)];
+      case "style": return ["To wear", (TFStyles.GAME.find((x) => x.id === s.style) || { name: "…" }).name];
+      case "music": return ["Music", s.file ? s.file : s.track ? "track " + s.track : s.to === "silence" ? "none" : "of the room"];
+      case "friendship": return ["Friendship", who()];
+      default: return [name, s.seconds ? s.seconds + " s" : ""];
+    }
+  };
+  /* The music of the game by its number in the scripts (st_remap_8124b0), with the rooms where it plays by day (st_remap_81259c). */
+  const sign = { say: "“", tell: "¶", ask: "?", if: "⑂", duel: "⚔", card: "▮", money: "$", style: "♟", music: "♫", friendship: "♥", leave: "↩" };
+  const clearOver = () => document.querySelectorAll("#v-short .over, #v-short .after, .v-step.over").forEach((x) => x.classList.remove("over", "after"));
+  /* Takes what is held out of its list and puts it before the step `before` of `list`, or at its end. */
+  function drop(list, before) {
+    const h = held;
+    held = null;
+    clearOver();
+    if (!h || h.s === before) { return; }
+    h.list.splice(h.list.indexOf(h.s), 1);
+    list.splice(before ? list.indexOf(before) : list.length, 0, h.s);
+    now = h.s;
+    changed(); draw();
+  }
+  const canDrop = (step) => held && !(step && within(held.s, step));
+  function outline() {
+    const branches = (s) => (s.kind === "ask" ? s.inside.map((l, i) => [`“${s.answers[i] || "…"}”`, l]) : s.kind === "if" ? [["When it is so", s.yes], ["Otherwise", s.no]] : s.kind === "duel" ? [["He wins", s.won], [s.again ? "He loses, and again" : "He loses", s.lost], ...(s.draw ? [["Nobody wins", s.draw]] : [])] : []);
+    const rows = (list, owner) => {
+      const ul = make("ul", {}, ...list.map((s, i) => {
+        const [a, b] = short(s), late = (e) => { const r = row.getBoundingClientRect(); return e.clientY > r.top + r.height / 2 && s.kind !== "duel"; };
+        const row = make("button", { type: "button", className: "v-row" + (s === now ? " now" : ""), draggable: true, title: a + (b ? ": " + b : ""), onclick: () => { select(s); const li = [...document.querySelectorAll("#v-scene .v-step")].find((x) => x.tfStep === s); if (li) { li.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } },
+          ondragstart: (e) => { held = { list, s }; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", s.kind); e.stopPropagation(); }, ondragend: () => { held = null; clearOver(); },
+          ondragover: (e) => { if (!canDrop(s)) { return; } e.preventDefault(); e.stopPropagation(); clearOver(); row.classList.add(late(e) ? "after" : "over"); },
+          ondrop: (e) => { if (!canDrop(s)) { return; } e.preventDefault(); e.stopPropagation(); const next = late(e) ? list.slice(i + 1).find((x) => x !== held.s) : s; drop(list, next); } },
+        make("i", { textContent: sign[s.kind] || "◦", ariaHidden: "true" }), make("b", { textContent: a }), b ? make("span", { textContent: b }) : null);
+        row.tfStep = s;
+        return make("li", {}, row, ...branches(s).map(([title, l]) => {
+          const head = make("p", { className: "v-branch", textContent: title, ondragover: (e) => { if (!canDrop(s)) { return; } e.preventDefault(); e.stopPropagation(); clearOver(); head.classList.add("after"); }, ondrop: (e) => { if (!canDrop(s)) { return; } e.preventDefault(); e.stopPropagation(); drop(l, l.find((x) => x !== held.s)); } });
+          return make("div", { className: "v-sub" }, head, rows(l, s));
+        }));
+      }));
+      if (!list.length) { const empty = make("li", { className: "v-empty", textContent: owner ? "Nothing: drop a step here" : "No steps yet", ondragover: (e) => { if (!canDrop(owner)) { return; } e.preventDefault(); e.stopPropagation(); clearOver(); empty.classList.add("over"); }, ondrop: (e) => { if (!canDrop(owner)) { return; } e.preventDefault(); e.stopPropagation(); drop(list); } }); ul.append(empty); }
+      return ul;
+    };
+    const box = $("v-short"), at = box.scrollTop;
+    box.replaceChildren(rows(steps, null));
+    box.scrollTop = at;
+  }
   /* Whether x is s or lies inside it. */
   const within = (s, x) => s === x || inner(s).some((l) => l.some((k) => within(k, x)));
   function select(s) {
     now = s;
     document.querySelectorAll("#v-scene .v-step").forEach((li) => li.classList.toggle("now", li.tfStep === now));
+    document.querySelectorAll("#v-short .v-row").forEach((row) => row.classList.toggle("now", row.tfStep === now));
     onMap();
   }
 
@@ -240,7 +368,7 @@ const TFEventEditor = (() => {
       insert({ kind: "turn", who, dir: (((at ? at.dir : 1) | 1) + 2) % 8 });
     },
     leave(who) { insert({ kind: "gone", who }); }, speak(who) { const s = { kind: "say", who, say: "", side: sideOf(null, who) || "right" }; insert(s); const li = [...document.querySelectorAll("#v-scene .v-step")].find((x) => x.tfStep === s), t = li && li.querySelector("textarea"); if (t) { t.focus(); } },
-    area: () => area, setArea(a) { area = a; $("v-start").value = "auto"; $("v-start").dispatchEvent(new Event("change", { bubbles: true })); changed(); onMap(); },
+    area: () => area, setArea(a) { area = a; $("v-start").value = "area"; $("v-start").dispatchEvent(new Event("change", { bubbles: true })); changed(); onMap(); },
   };
   function onMap() {
     const s = now && placeOf(now) ? now : (now = null), all = [...document.querySelectorAll("#v-scene .v-step")], n = all.findIndex((x) => x.tfStep === s);
@@ -251,6 +379,7 @@ const TFEventEditor = (() => {
   function draw(fresh) {
     const at = scrollY;
     $("v-scene").replaceChildren(listOf(steps));
+    outline();
     onMap();
     if (fresh) { const li = [...document.querySelectorAll("#v-scene .v-step")].find((x) => x.tfStep === fresh), first = li && li.querySelector("textarea, input, .v-line select"); if (first) { first.focus(); return; } }
     scrollTo(0, at);
@@ -286,6 +415,7 @@ const TFEventEditor = (() => {
   }
   function play(list, i = 0) {
     Object.assign(stage, { queue: list.slice(i), cast: [], page: 0, step: null, dark: 0, at: i ? situation(list[i - 1]).at : new Map(), run: stage.run + 1 });
+    listen(null);
     next();
     $("v-stage").scrollIntoView({ block: "nearest" });
   }
@@ -300,7 +430,7 @@ const TFEventEditor = (() => {
     stage.page = 0;
     stage.step = s || null;
     if (s && s.kind === "leave") { stage.cast = []; next(); return; }
-    if (s && (ON_MAP.includes(s.kind) || ["wait", "fade", "shake"].includes(s.kind))) { act(s); return; }
+    if (s && (ON_MAP.includes(s.kind) || ["wait", "fade", "shake", "music"].includes(s.kind))) { act(s); return; }
     if (s && s.kind === "say") { enter(s); }
     shown();
   }
@@ -321,6 +451,7 @@ const TFEventEditor = (() => {
       }
       stage.at.set(s.who, { x: s.x, z: s.z, dir: (stage.at.get(s.who) || { dir: 1 }).dir });
     }
+    if (s.kind === "music") { listen(s.file || null); next(); return; }
     if (s.kind === "fade") { for (let k = 1; k <= 6; k++) { stage.dark = s.to === "dark" ? k / 6 : 1 - k / 6; await shown(); await pause((s.seconds || 1) * 1000 / 6); if (run !== stage.run) { return; } } }
     await shown();
     if (s.kind === "shake" && !quiet) { const e = $("v-screen"); for (let k = 0; k < s.seconds * 20; k++) { const n = (s.strength || 2) * 1.5; e.style.transform = `translate(${(Math.random() - 0.5) * 2 * n}px, ${(Math.random() - 0.5) * 2 * n}px)`; await pause(50); if (run !== stage.run) { break; } } e.style.transform = ""; }
@@ -337,30 +468,32 @@ const TFEventEditor = (() => {
     if (stage.dark) { const g = $("v-screen").getContext("2d"); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = `rgba(0, 0, 0, ${stage.dark})`; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); }
     const button = (textContent, onclick, props) => make("button", { type: "button", textContent, onclick, ...props }), into = (l) => { stage.queue = [...l, ...stage.queue]; next(); }, buttons = [];
     let said = "";
-    if (!s) { said = steps.length ? "The scene is over." : "Add a step: the scene is played here."; } else if (says) { said = pages > 1 ? `Page ${stage.page + 1} of ${pages}` : ""; buttons.push(button("Next", () => { if (stage.page < pages - 1) { stage.page++; shown(); } else { next(); } })); } else if (s.kind === "ask") { said = "The player answers:"; s.answers.forEach((a, i) => buttons.push(button(a || "…", () => into(s.inside[i])))); } else if (s.kind === "if") {
+    if (!s) { listen(null); said = steps.length ? "The scene is over." : "Add a step: the scene is played here."; } else if (says) { said = pages > 1 ? `Page ${stage.page + 1} of ${pages}` : ""; buttons.push(button("Next", () => { if (stage.page < pages - 1) { stage.page++; shown(); } else { next(); } })); } else if (s.kind === "ask") { said = "The player answers:"; s.answers.forEach((a, i) => buttons.push(button(a || "…", () => into(s.inside[i])))); } else if (s.kind === "if") {
       said = `${s.any ? "One of these" : "Only if"}: ${s.conditions.map(TF.words).join(s.any ? "; or " : "; and ") || "no condition yet"}. Is it so?`;
       buttons.push(button("Yes, it is so", () => into(s.yes)), button("No", () => into(s.no)));
     } else if (s.kind === "duel") {
-      said = `Duel against ${nameOf(s.who) || "somebody"}. How does it end?`;
+      said = `${s.second !== undefined ? "Tag Duel" : "Duel"} against ${nameOf(s.who) || "somebody"}${s.second !== undefined ? ` and ${nameOf(s.second)}, with ${nameOf(s.partner) || "the partner"}` : ""}. How does it end?`;
       const after = (l) => { stage.queue = [...l]; stage.cast = []; next(); };
-      buttons.push(button("Won", () => after(s.won)), button("Lost", () => after(s.lost)), button("Nobody won", () => after(s.draw || s.lost)));
+      buttons.push(button("Won", () => after(s.won)), button(s.again ? "Lost: once more" : "Lost", () => after(s.again ? [...s.lost, s] : s.lost)), !s.again && button("Nobody won", () => after(s.draw || s.lost)));
     } else if (!SAID.includes(s.kind)) { said = KINDS.find(([k]) => k === s.kind)[1] + (s.who !== undefined ? ": " + nameOf(s.who) : ""); } else {
       said = s.kind === "card" ? `The player gets ${s.count || 1} × ${s.id !== undefined ? (host.cards.find((c) => c.id === s.id) || { name: s.id }).name : GAME.get(s.number) || "a card"}.` : s.kind === "money" ? `${s.amount} DP.` : s.kind === "style" ? `The player gets ${(TFStyles.GAME.find((x) => x.id === s.style) || { name: "something to wear" }).name}${s.wear ? " and puts it on" : ""}.` : `${s.points} points of friendship with ${nameOf(s.who) || "somebody"}.`;
       buttons.push(button("Next", next));
     }
     $("v-said").textContent = said;
-    $("v-buttons").replaceChildren(...buttons, button("From the beginning", () => play(steps), { className: "ghost" }));
+    $("v-buttons").replaceChildren(...buttons.filter(Boolean), button("From the beginning", () => play(steps), { className: "ghost" }));
   }
 
   // ---- when it begins
   function draft() {
     const asked = [], list = flat(steps, asked), get = (id) => $(id).value, date = (w) => get(`v-${w}-month`) + "-" + get(`v-${w}-day`).padStart(2, "0"), who = idOf(get("v-who")), room = Number(get("v-room")), name = get("v-name").trim(), talk = get("v-start") === "talk", parts = [1, 2, 3].filter((n) => $("v-part-" + n).checked);
     return { schema: 1, id: start.event ? start.event.id : "custom." + TFWriter.slug(name || "event"), name, start: talk ? "talk" : "auto", ...(talk && who ? { who, ...(typeof who === "number" ? { who_name: nameOf(who) } : {}) } : {}), ...(parts.length < 3 ? { parts } : {}), from: date("from"), to: date("to"),
-      ...(get("v-at") !== TIMES[0] ? { at: get("v-at") } : {}), ...(get("v-until") ? { until: get("v-until") } : {}), ...(get("v-days") !== "all" ? { days: get("v-days") } : {}), ...(room ? { room, room_name: $("v-room").selectedOptions[0].textContent.slice(0, 64), ...(area && !talk ? { area: area.slice() } : {}) } : {}),
-      ...($("v-calendar").checked ? {} : { calendar: false }), ...(begins.any ? { any: true } : {}), ...(begins.conditions.length || asked.length ? { condition: [...begins.conditions.map((c) => ({ ...c })), ...asked] } : {}), step: list };
+      ...(get("v-at") !== TIMES[0] ? { at: get("v-at") } : {}), ...(get("v-until") ? { until: get("v-until") } : {}), ...(get("v-days") !== "all" ? { days: get("v-days") } : {}), ...(room ? { room, room_name: $("v-room").selectedOptions[0].textContent.slice(0, 64), ...(area && get("v-start") === "area" ? { area: area.slice() } : {}) } : {}),
+      ...($("v-calendar").checked ? {} : { calendar: false }), ...(talk || $("v-mark").checked ? {} : { mark: false }), ...(begins.any ? { any: true } : {}), ...(begins.conditions.length || asked.length ? { condition: [...begins.conditions.map((c) => ({ ...c })), ...asked] } : {}), step: list };
   }
   function wrong(e) {
     if (!e.name) { return "Give the event a name."; }
+    if (["room", "area"].includes($("v-start").value) && !e.room) { return "Choose the room, above the map."; }
+    if ($("v-start").value === "area" && !area) { return "Choose the starting area, above the map."; }
     if (e.start === "talk" && !e.who) { return "Choose whom the player talks to."; }
     if (!$("v-part-1").checked && !$("v-part-2").checked && !$("v-part-3").checked) { return "Choose a part of the story."; }
     if (e.from > e.to) { return "The last day is before the first one."; }
@@ -369,6 +502,14 @@ const TFEventEditor = (() => {
     if (lacks) { return lacks; }
     if (!e.step.length) { return "The scene has no steps."; }
     const at = (s) => `Step "${KINDS.find(([k]) => k === s.kind)[1]}"`;
+    let why = null;
+    const go = (l) => l.forEach((s, i) => {
+      if (s.kind === "duel" && i < l.length - 1) { why = why || `${at(s)}: what stands after it never happens. Put it into its boxes, or before the duel.`; }
+      if (s.kind === "duel" && s.tag && s.second === undefined) { why = why || `${at(s)}: choose the second opponent.`; }
+      inner(s).forEach(go);
+    });
+    go(steps);
+    if (why) { return why; }
     for (const s of e.step) {
       if (ON_MAP.includes(s.kind) && !e.room) { return `${at(s)}: choose the room of the event, above the map.`; }
       if ((["say", "duel", "friendship", "gone"].includes(s.kind) && !s.who) || (["place", "walk", "turn"].includes(s.kind) && s.who === undefined)) { return `${at(s)}: choose who.`; }
@@ -377,13 +518,14 @@ const TFEventEditor = (() => {
       if (s.kind === "if" && !e.condition?.some((c) => c.step === s.when)) { return `${at(s)}: add a condition.`; }
       if (s.kind === "card" && s.id === undefined && !s.number) { return `${at(s)}: choose the card.`; }
     }
-    const why = TFPatch.eventProblems(e)[0];
+    why = TFPatch.eventProblems(e)[0];
     return why ? why[0].toUpperCase() + why.slice(1) + "." : null;
   }
   function show() {
-    const talk = $("v-start").value === "talk";
+    const how = $("v-start").value, talk = how === "talk";
     $("v-who-row").hidden = !talk;
-    $("v-start-help").textContent = talk ? "When the player talks to him, in place of what he would say." : "By itself, while the player walks around, on these days and hours: " + (area ? "when he steps into the area on the map." : $("v-room").value ? "as soon as he is in the room. Choose the starting area on the map to begin at one place only." : "wherever he is.");
+    $("v-mark-row").hidden = talk;
+    $("v-start-help").textContent = { talk: "On these days and hours he has an exclamation mark over his head. It takes the place of what he would say.", room: "As soon as the player comes into the room, on these days and hours. " + ($("v-room").value ? "" : "Choose the room above the map."), area: "When he steps into the cells that you choose on the map.", auto: "While he walks around, in whatever room he is, on these days and hours." }[how];
     const why = wrong(draft());
     $("v-state").className = "badge " + (why ? "bad" : "good");
     $("v-state").textContent = why ? "Not ready" : "Ready";
@@ -395,7 +537,7 @@ const TFEventEditor = (() => {
     d.replaceChildren(...Array.from({ length: last }, (_, i) => make("option", { value: i + 1, textContent: i + 1 })));
     d.value = String(at);
   }
-  function close() { dirty = false; $("event").hidden = true; host.close(); }
+  function close() { dirty = false; listen(null); $("event").hidden = true; host.close(); }
   function dress() {
     if (dressed) { return; }
     dressed = true;
@@ -405,11 +547,20 @@ const TFEventEditor = (() => {
     }
     $("v-at").replaceChildren(...TIMES.map((t) => make("option", { value: t, textContent: t })));
     $("v-until").replaceChildren(make("option", { value: "", textContent: "the end of the day" }), ...TIMES.slice(1).map((t) => make("option", { value: t, textContent: t })));
-    ["v-name", "v-start", "v-who", "v-from-day", "v-to-day", "v-at", "v-until", "v-days", "v-room", "v-calendar", "v-part-1", "v-part-2", "v-part-3"].forEach((id) => { $(id)[/name$/.test(id) ? "oninput" : "onchange"] = changed; });
+    ["v-name", "v-start", "v-who", "v-from-day", "v-to-day", "v-at", "v-until", "v-days", "v-room", "v-calendar", "v-mark", "v-part-1", "v-part-2", "v-part-3"].forEach((id) => { $(id)[/name$/.test(id) ? "oninput" : "onchange"] = changed; });
     $("v-play").onclick = () => play(steps);
     map = TFEventStage(stageHooks);
-    $("v-map-all").onclick = () => { area = null; changed(); onMap(); };
-    $("v-room").addEventListener("change", () => { area = null; now = null; map.room(Number($("v-room").value)).then(() => { onMap(); play(steps); }); });
+    $("v-map-all").onclick = () => { area = null; $("v-start").value = "room"; changed(); onMap(); };
+    $("v-start").addEventListener("change", () => {        // wherever he is: then no room
+      if ($("v-start").value === "auto" && $("v-room").value) { $("v-room").value = ""; $("v-room").dispatchEvent(new Event("change", { bubbles: true })); }
+      if ($("v-start").value !== "area" && area) { area = null; onMap(); }
+      changed();
+    });
+    $("v-room").addEventListener("change", () => {
+      const how = $("v-start").value;
+      if (how === "auto" && $("v-room").value) { $("v-start").value = "room"; } else if (["room", "area"].includes(how) && !$("v-room").value) { $("v-start").value = "auto"; }
+      changed();
+      area = null; now = null; map.room(Number($("v-room").value)).then(() => { onMap(); play(steps); }); });
     $("v-cancel").onclick = () => { if (!dirty || $("v-cancel").dataset.sure) { close(); } else { $("v-error").textContent = "Your changes are not saved. Press Close again to drop them."; $("v-cancel").dataset.sure = "1"; } };
     $("v-delete").onclick = async () => {
       if (!$("v-delete").dataset.sure) { $("v-error").textContent = "Press Delete event again to delete it."; $("v-delete").dataset.sure = "1"; return; }
@@ -419,7 +570,8 @@ const TFEventEditor = (() => {
       e.preventDefault();
       const now = draft(), why = wrong(now);
       if (why) { $("v-error").textContent = "Not saved. " + why; return; }
-      try { await host.save(now); close(); } catch (error) { $("v-error").textContent = error.message || String(error); }
+      const used = new Set(now.step.map((s) => s.file).filter(Boolean));
+      try { await host.save(now, new Map([...songs].filter(([n]) => used.has(n)))); close(); } catch (error) { $("v-error").textContent = error.message || String(error); }
     };
     addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); } });
   }
@@ -430,9 +582,11 @@ const TFEventEditor = (() => {
     const e = start.event || {}, names = listed("character"), same = (n) => names.filter(([, x]) => x === n).length > 1;
     folk = [...host.people.filter((p) => !p.like).map((p) => [p.id, p.name]), ...names.sort((a, b) => a[1].localeCompare(b[1])).map(([id, n]) => { const own = host.people.find((p) => p.like === id); return [id, own ? own.name : same(n) ? `${n} (${id})` : n]; })];
     steps = tree(e);
+    songs = new Map(Object.entries(e.songs || {}));
     now = null; held = null; area = e.area ? e.area.slice() : null;
     $("v-name").value = e.name || "";
-    $("v-start").value = e.start || "auto";
+    $("v-start").value = e.start === "talk" ? "talk" : e.area ? "area" : e.room ? "room" : "auto";
+    $("v-mark").checked = e.mark !== false;
     $("v-who").replaceChildren(make("option", { value: "", textContent: "Choose…" }), ...folk.map(([v, t]) => make("option", { value: v, textContent: t })));
     $("v-who").value = String(e.who || "");
     $("v-calendar").checked = e.calendar !== false;
@@ -456,7 +610,7 @@ const TFEventEditor = (() => {
     $("v-error").textContent = "";
     delete $("v-cancel").dataset.sure; delete $("v-delete").dataset.sure;
     $("event").hidden = false;
-    stage.pictures.clear();
+    stage.pictures.clear(); thumbs.clear();
     draw();
     show();
     play(steps);
@@ -469,7 +623,7 @@ const TFEventEditor = (() => {
     $("v-stage-help").textContent = Object.keys(all).length ? "" : "With your disc (Patches, Add your disc) the figures of the game and their expressions are seen here.";
     map.forget();
     map.people(); map.draw();
-    if (steps.length && !dirty) { stage.pictures.clear(); draw(); play(steps); scrollTo(0, 0); }
+    if (steps.length && !dirty) { stage.pictures.clear(); thumbs.clear(); draw(); play(steps); scrollTo(0, 0); }
   }
   return { open, toToml, tree, flat, when };
 })();

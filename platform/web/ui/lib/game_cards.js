@@ -949,7 +949,11 @@ const GC = (() => {
       const recipes = typeof TFRecipes === 'undefined' ? [] : (await TFRecipes.state()).list.filter((r) => !r.off);
       const ask = { person: (who) => (typeof who === 'number' ? who : number.get(who) || 0), card: (c) => (c.number !== undefined ? c.number : c.id in s.slots && all.has(c.id) && !all.get(c.id).why ? 0x8000 + s.slots[c.id] : 0),
         event: (id) => (events.has(id) && !noPlace.includes(id) ? given[id] : undefined), style: typeof TFStyles === 'undefined' ? () => undefined : TFStyles.number };
+      const music = typeof TFMusic === 'undefined' ? { bytes: new Uint8Array(0), number: () => undefined, out: [] } : await TFMusic.collect(events);
+      await write('music.bin', music.bytes);
+      ask.music = music.number;
       scenes = TFEvents.build([...events].filter(([id]) => !noPlace.includes(id)).map(([id, event]) => ({ number: given[id], event })), { ...ask, deck: (d) => (typeof d === 'number' ? d : (recipes.find((r) => r.key === d) || {}).id || 0) });
+      music.out.forEach((x) => scenes.out.push(x));
       noPlace.forEach((id) => scenes.out.push([events.get(id).name, `there is room for ${TFEvents.MOST} events`]));
       s.scenes = { in: scenes.in, out: scenes.out };
       await write('state.json', JSON.stringify(s));

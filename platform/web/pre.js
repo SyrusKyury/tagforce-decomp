@@ -121,6 +121,10 @@ Module.preRun.push(function () {
           bytes = new Uint8Array(await (await (await dir.getFileHandle('recipes.bin')).getFile()).arrayBuffer());
           if (bytes.length) FS.writeFile('/recipes.bin', bytes);
         } catch (e) { /* none */ }
+        try {     // music of events (ui/lib/music.js), for platform/pc/music.c
+          bytes = new Uint8Array(await (await (await dir.getFileHandle('music.bin')).getFile()).arrayBuffer());
+          if (bytes.length) { FS.writeFile('/music.bin', bytes, { canOwn: true }); ENV.TAGFORCE_MUSIC = '/music.bin'; }
+        } catch (e) { /* none */ }
         try {     // what the player can wear (ui/lib/styles.js), for platform/pc/styles.c
           bytes = new Uint8Array(await (await (await dir.getFileHandle('styles.bin')).getFile()).arrayBuffer());
           if (bytes.length) { FS.writeFile('/styles.bin', bytes); ENV.TAGFORCE_STYLES = '/styles.bin'; }

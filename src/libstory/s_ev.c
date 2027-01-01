@@ -93,10 +93,26 @@ void st_req_clear_save(void)
     memset(st_req_save, 0, sizeof(StReqSave));
 }
 
+#ifndef __MWERKS__
+/* Where an event of the player has him now: 0 nowhere in particular, else host_event_calls. */
+static int host_called(int chr, int *out);
+#endif
+
 int st_chr_place(int chr)
 {
+#ifndef __MWERKS__
+    int at[4];
+#endif
     if (st_sv_alt())
         return st_chr_x52(chr);
+#ifndef __MWERKS__
+    switch (host_called(chr, at)) {
+    case 1:
+        return at[0];
+    case 2:
+        return 0;
+    }
+#endif
     return st_chr_look(chr);
 }
 
@@ -138,6 +154,14 @@ int st_chr_x(int chr)
 {
     if (st_sv_alt())
         return st_chr_x5c(chr);
+#ifndef __MWERKS__
+    {
+        int at[4];
+
+        if (host_called(chr, at) == 1)
+            return at[1];
+    }
+#endif
     return st_chr_x0c(chr);
 }
 
@@ -145,6 +169,14 @@ int st_chr_y(int chr)
 {
     if (st_sv_alt())
         return st_chr_x60(chr);
+#ifndef __MWERKS__
+    {
+        int at[4];
+
+        if (host_called(chr, at) == 1)
+            return at[2];
+    }
+#endif
     return st_chr_x10(chr);
 }
 
@@ -166,6 +198,14 @@ int st_chr_dir(int chr)
 {
     if (st_sv_alt())
         return st_chr_x65(chr);
+#ifndef __MWERKS__
+    {
+        int at[4];
+
+        if (host_called(chr, at) == 1)
+            return at[3];
+    }
+#endif
     return st_chr_attr(chr);
 }
 
@@ -180,6 +220,14 @@ int st_chr_flag_a(int chr)
 {
     if (st_sv_alt())
         return st_chr_x66(chr);
+#ifndef __MWERKS__
+    {
+        int at[4];
+
+        if (host_called(chr, at) == 1)
+            return 0;                  /* he waits there */
+    }
+#endif
     return st_chr_x16(chr);
 }
 
@@ -297,11 +345,39 @@ static int host_event_look(HostEventNow *out, int item, int x, int z)
     return !(st_sv_alt() || st_free_state0() || st_ev2_get_0());     /* a chapter, a day off or a morning of the game's own */
 }
 
-static StoryCmd *host_event_begin(int item, int x, int z)
+static int host_called(int chr, int *out)
 {
     HostEventNow now;
 
-    return host_event_look(&now, item, x, z) ? host_event_now(&now) : 0;
+    return host_event_look(&now, 0, -1, -1) ? host_event_calls(&now, st_id_to_item(chr), out) : 0;
+}
+
+/* The mark over the head of somebody of the map: that of the game, or the one of an event that begins when he is talked to. */
+int host_chr_mark(int chr, int mark)
+{
+    HostEventNow now;
+
+    return !st_sv_alt() && host_event_look(&now, 0, -1, -1) && host_event_waits(&now, st_id_to_item(chr)) ? HOST_MARK : mark;
+}
+
+void fld_player_mark(int on);          /* src/libfield/f_fx.c */
+void fld_npc_unmark(int id);
+
+static StoryCmd *host_event_begin(int item, int x, int z)
+{
+    HostEventNow now;
+    StoryCmd *script = host_event_look(&now, item, x, z) ? host_event_now(&now) : 0;
+    int i;
+
+    if (script != 0 && item != 0)
+        fld_npc_unmark(item);
+    if (script != 0 && item == 0 && host_event_marked(script)) {
+        fld_player_mark(1);
+        for (i = 0; i < 45; i++)
+            sys_frame_wait();
+        fld_player_mark(0);
+    }
+    return script;
 }
 
 /* Where the player has stepped when an event begins there; x -1 after it has begun. */
