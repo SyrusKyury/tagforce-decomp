@@ -1,0 +1,65 @@
+"""What the player wears: the list the page makes, its copy for a game without patches, and the code that reads it, as a 32-bit program."""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT / "tests/pointer"))
+import run  # noqa: E402
+
+NEEDED = os.environ.get("GAME_CARDS_REQUIRED") == "1"        # set in CI: a missing tool is a failure there
+MAKE = """const { S, on, header, target } = require(process.argv[1]), fs = require("fs");
+const made = S.build(new Map(JSON.parse(process.argv[2])), on); if (process.argv[3]) fs.writeFileSync(process.argv[3], made.bytes);
+console.log(JSON.stringify({ out: made.out, same: fs.readFileSync(target, "utf8").replace(/\\r/g, "") === header, numbers: S.GAME.map((s) => s.number) }));"""
+
+
+class StyleTests(unittest.TestCase):
+    def need(self, why):
+        if why:
+            if NEEDED:
+                self.fail(why)
+            self.skipTest("NOT RUN: " + why)
+
+    def made(self, changes, target=""):
+        self.need(None if shutil.which("node") else "needs node")
+        done = subprocess.run(["node", "-e", MAKE, str(HERE / "make.js"), json.dumps(changes), str(target)], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return json.loads(done.stdout)
+
+    def test_the_copy_in_the_game_is_this_list(self):
+        made = self.made([])
+        self.assertTrue(made["same"], "run: node tests/game-styles/make.js")
+        self.assertEqual(made["out"], [])
+        self.assertEqual(len(set(made["numbers"])), len(made["numbers"]))
+
+    def test_the_game(self):
+        self.need(run.missing_tools())
+        sources = [ROOT / "platform/pc/styles.c"]
+        with tempfile.TemporaryDirectory() as tmp:
+            own = Path(tmp) / "styles.bin"
+            self.made([["game.ra-yellow", {"id": "game.ra-yellow", "name": "Sun", "condition": [{"is": "rank-won", "rank": "yellow", "least": 3}]}], ["game.character-2", {"id": "game.character-2", "open": True}]], own)
+            good = own.read_bytes()
+            for name, data, flags in (("good", good, ["-DOWN"]), ("short", good[:-1], []), ("number", good[:16] + b"\xff" + good[17:], []), ("version", good[:4] + b"\2" + good[5:], [])):
+                folder = Path(tmp) / name
+                folder.mkdir()
+                (folder / "made.h").write_text("static const unsigned char made[] = {" + ",".join(map(str, data)) + "};\n")
+                suite = {"sources": ["platform/pc/styles.c"], "tests": ["styles_test.c"], "flags": ["-Itests/game-cards/shim", f"-I{folder}", "-Iplatform/pc", "-Wno-unused-function", *flags]}
+                for standard in run.STANDARDS:
+                    with self.subTest(name + " " + standard):
+                        self.assertEqual(run.build(suite, HERE, folder, standard, sources), "")
+                        code, output = run.execute(folder / "test")
+                        self.assertEqual(code, 0, output)
+
+    def test_what_is_not_installed(self):
+        made = self.made([["game.ra-yellow", {"id": "game.ra-yellow", "condition": [{"is": "event", "event": "me.gone"}]}]])
+        self.assertEqual(made["out"], [["Ra Yellow", "the event me.gone is not installed"]])
+
+
+if __name__ == "__main__":
+    unittest.main()

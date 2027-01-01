@@ -1,0 +1,202 @@
+/* The page "Style" of the PDA: what the player wears (host_styles.h). A part of src/libfield/f_pdapage.c; f_cal.c and f_pdaparts.c lead to it. */
+#ifndef HOST_STYLE_PDA_H
+#define HOST_STYLE_PDA_H
+#include "host_styles.h"
+
+void fld_player_restyle(int dir);
+FieldChr *fld_player_get(void);
+unsigned short region_pick_value(int flag);
+
+enum { STYLE_ROW_KIND, STYLE_ROW_FULL, STYLE_ROW_HEAD = 1, STYLE_ROW_COLOUR, STYLE_ROW_CLOTHES };
+static int style_at[HOST_STYLE_KINDS];     /* the piece that is looked at, its place in the list */
+
+static int style_rows(const HostLook *look) { return look->made ? 4 : 2; }
+static int style_kind(const HostLook *look, int row) { return !look->made ? HOST_STYLE_FULL : row == STYLE_ROW_HEAD ? HOST_STYLE_HEAD : HOST_STYLE_CLOTHES; }
+
+static int style_place(int kind, int number)
+{
+    int i, n;
+
+    for (i = 0; (n = host_style_at(kind, i)) >= 0; i++)
+        if (n == number)
+            return i;
+    return 0;
+}
+
+void fpda_style_open(void)
+{
+    HostLook look;
+
+    host_styles_check();
+    host_look_get(&look);
+    style_at[HOST_STYLE_FULL] = style_place(HOST_STYLE_FULL, look.full);
+    style_at[HOST_STYLE_HEAD] = style_place(HOST_STYLE_HEAD, look.head);
+    style_at[HOST_STYLE_CLOTHES] = style_place(HOST_STYLE_CLOTHES, look.clothes);
+    field_pda->cursor = 0;
+}
+
+static void style_wear(const HostLook *look)
+{
+    FieldChr *c = fld_player_get();
+
+    host_look_set(look);
+    if (c != 0)
+        fld_player_restyle(c->dir);
+}
+
+/* One step to the left or to the right in a row. What is still locked can be looked at, but he keeps what he has. */
+static void style_step(int row, int d)
+{
+    HostLook look;
+    int kind, n, number;
+
+    host_look_get(&look);
+    if (row == STYLE_ROW_KIND) {
+        look.made = !look.made;
+        fpda_style_open();
+    } else if (look.made && row == STYLE_ROW_COLOUR) {
+        look.colour = (look.colour + HOST_STYLE_COLOURS + d) % HOST_STYLE_COLOURS;
+    } else {
+        kind = style_kind(&look, row);
+        n = host_style_count(kind);
+        style_at[kind] = (style_at[kind] + n + d) % n;
+        number = host_style_at(kind, style_at[kind]);
+        if (!host_style_open(number)) {
+            se_play(0x6215);
+            return;
+        }
+        if (kind == HOST_STYLE_FULL)
+            look.full = number;
+        else if (kind == HOST_STYLE_HEAD)
+            look.head = number;
+        else
+            look.clothes = number;
+    }
+    se_play(0x6212);
+    style_wear(&look);
+}
+
+void fpda_style_update(void)
+{
+    PadState *pad = pad_get();
+    HostLook look;
+    int at = host_pointer_zone_at(PDA_PARTS), wheel = host_pointer()->wheel, rows, x, y, w, h;
+
+    host_look_get(&look);
+    rows = style_rows(&look);
+    host_pointer_own(HOST_POINTER_RIGHT);
+    if ((pad->b.trig & (region_pick_value(0) | region_pick_value(1))) || host_pointer_take(HOST_POINTER_RIGHT)) {
+        field_pda->state = 2;
+        field_pda->cursor = 0;
+        se_play(0x6214);
+        return;
+    }
+    if (at >= 0 && at < rows && host_pointer_zone_place(PDA_PARTS, at, &x, &y, &w, &h)) {
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+        if (host_pointer()->moved)
+            field_pda->cursor = (unsigned short)at;
+        if (wheel != 0 && host_pointer_take(HOST_POINTER_WHEEL)) {
+            style_step(at, wheel > 0 ? -1 : 1);
+            return;
+        }
+        if (host_pointer_take(HOST_POINTER_LEFT)) {
+            field_pda->cursor = (unsigned short)at;
+            style_step(at, host_pointer()->x < x + w / 2 ? -1 : 1);
+            return;
+        }
+    }
+    if (pad->b.rep & 0x10) {
+        field_pda->cursor = (unsigned short)((field_pda->cursor + rows - 1) % rows);
+        se_play(0x6212);
+    }
+    if (pad->b.rep & 0x40) {
+        field_pda->cursor = (unsigned short)((field_pda->cursor + 1) % rows);
+        se_play(0x6212);
+    }
+    if (pad->b.rep & 0x80)
+        style_step(field_pda->cursor, -1);
+    else if (pad->b.rep & 0x20)
+        style_step(field_pda->cursor, 1);
+}
+
+static unsigned short *style_wide(const char *s)
+{
+    static unsigned short out[4][32];
+    static int next;
+    int i;
+
+    next = (next + 1) % 4;
+    for (i = 0; s[i] != 0 && i < 31; i++)
+        out[next][i] = (unsigned char)s[i];
+    out[next][i] = 0;
+    return out[next];
+}
+
+static void style_centred(int middle, int y, unsigned short *t)
+{
+    int w = font_measure_text(t) >> 6;
+
+    font_draw_wtext((middle - w / 2) << 6, y << 6, 0x2400, t);
+}
+
+/* x, y: the page. The rows, then his picture and, for something that is locked, what it needs. */
+void *pda_draw_style(void *list, int x, int y)
+{
+    static const char *const names[2][4] = { { "Style", "Outfit", "", "" }, { "Style", "Head", "Hair", "Clothes" } };
+    HostLook look;
+    int i, rows, number, locked = -1;
+    char digits[4];
+
+    if (field_pda->gim == 0)
+        return list;
+    host_look_get(&look);
+    rows = style_rows(&look);
+    list = gim_set_texture(list, field_pda->gim);
+    list = dl_ambient_color(list, 0xFFFFFFFF);
+    list = dl_set_tex_filter(list, 0, 0);
+    for (i = 0; i < rows; i++)
+        list = pda_draw_frame(list, x + 3, y + 0x13 + i * 0x17, 0xD8, 0x16, 0x580047);
+    list = pda_draw_cursor(list, x + 3, y + 0x13 + field_pda->cursor * 0x17, 0xD7, 0x16);
+    if (host_style_portrait() != 0) {
+        list = gim_set_texture(list, host_style_portrait());
+        list = draw_set_offsets(list, 51, 96, 51, 96);
+        list = draw_sprite(list, x + 0x54, y + 0x78, 0, 0, 0, 0, 0);
+    }
+    font_text_set(list);
+    font_set_size(0x0D, 0x0D);
+    for (i = 0; i < rows; i++) {
+        unsigned short *value;
+
+        host_pointer_zone(PDA_PARTS, PDA_ROW + i, x + 3, y + 0x13 + i * 0x17, 0xD8, 0x16);
+        font_set_color(FONT_BROWN);
+        font_draw_wtext((x + 9) << 6, (y + 0x17 + i * 0x17) << 6, 0xC00, style_wide(names[look.made][i]));
+        if (i == STYLE_ROW_KIND) {
+            value = style_wide(look.made ? "Your own" : "Whole outfit");
+        } else if (look.made && i == STYLE_ROW_COLOUR) {
+            digits[0] = (char)(look.colour == 9 ? '1' : '1' + look.colour);
+            digits[1] = look.colour == 9 ? '0' : 0;
+            digits[2] = 0;
+            value = style_wide(digits);
+        } else {
+            number = host_style_at(style_kind(&look, i), style_at[style_kind(&look, i)]);
+            value = host_style_name(number);
+            if (!host_style_open(number)) {
+                font_set_color(0xFF808080);
+                if (locked < 0 || i == field_pda->cursor)
+                    locked = number;
+            }
+        }
+        style_centred(x + 0x8C, y + 0x17 + i * 0x17, value != 0 ? value : style_wide("?"));
+        font_set_color(FONT_BROWN);
+        font_draw_wtext((x + 0x42) << 6, (y + 0x17 + i * 0x17) << 6, 0x300, style_wide("<"));
+        font_draw_wtext((x + 0xCF) << 6, (y + 0x17 + i * 0x17) << 6, 0x300, style_wide(">"));
+    }
+    list = font_text_clear();
+    if (locked >= 0) {
+        unsigned short *hint = host_style_hint(locked);
+
+        list = func_0881FBCC(list, x, y, hint != 0 ? hint : style_wide("You cannot wear this yet."));
+    }
+    return list;
+}
+#endif

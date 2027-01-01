@@ -172,6 +172,26 @@ static void pda_calendar(void)
     pda.day = 10; pda_frame(); EQUAL(own_drawn[0] + own_drawn[1], 120);
 }
 
+extern struct { int made, full, head, clothes, colour; } worn_now;
+extern int restyled;
+void fpda_style_open(void);
+/* The page Style (include/host_style_pda.h): a click at the left or the right of a row, something locked is looked at but not worn. */
+static void pda_style(void)
+{
+    test_case("PDA: style");
+    page(13);
+    fpda_style_open();
+    pda_go(1, 200, 1); CHECK(worn_now.full == 0 && restyled == 0 && last_sound == 0x6215);
+    pda_go(1, 200, 1); CHECK(worn_now.full == 0 && restyled == 1);        /* round to the first one again */
+    pda_go(0, 200, 1); CHECK(worn_now.made == 1 && restyled == 2);
+    pda_go(3, 200, 1); CHECK(worn_now.clothes == 52 && worn_now.head == 41);
+    pda_go(1, 10, 1); CHECK(worn_now.head == 42);
+    pda_go(2, 10, 1); EQUAL(worn_now.colour, 9);
+    pda_go(2, 200, 1); EQUAL(worn_now.colour, 0);
+    press(HOST_POINTER_RIGHT); pda_frame(); pda_frame();
+    EQUAL(pda.state, 2);
+}
+
 static void pda_options(void)
 {
     int i;
@@ -494,6 +514,7 @@ void suite(void)
 {
     pda_pages();
     pda_calendar();
+    pda_style();
     pda_options();
     pda_mails();
     bag();

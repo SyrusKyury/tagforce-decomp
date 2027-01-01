@@ -86,6 +86,7 @@ static unsigned short excluded_card_ids[3] = { 0x143D, 0x1445, 0x1446 };
 
 /* Binary search of `ch`; returns the glyph code (and the kind nibble) or -1. */
 #ifndef __MWERKS__
+#include "host_styles.h"
 #include "host_characters.h" /* the player's own characters, platform/pc/characters.c */
 #endif
 int charmap_lookup(int ch, int *kind_out)
@@ -149,6 +150,17 @@ int charmap_lookup2(int code, CharmapPos *out)
     int hi = 100;
     int mid;
     CharmapRevEntry *e;
+#ifndef __MWERKS__
+    if (code == HOST_STYLE_SPRITE) {   /* the player in clothes of the students */
+        int head, body, colour;
+
+        host_style_pieces(&head, &body, &colour);
+        out->a = (unsigned char)head;
+        out->b = (unsigned char)body;
+        out->c = colour;
+        return 1;
+    }
+#endif
 
     do {
         mid = (lo + hi) / 2;

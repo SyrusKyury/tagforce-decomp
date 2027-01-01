@@ -686,13 +686,47 @@ void fld_player_stop(void)
     c->anim = 0;
 }
 
+#ifndef __MWERKS__
+#include "host_style_field.h"
+
+/* What the player wears has changed, or he comes into a room. */
+void fld_player_restyle(int dir)
+{
+    FieldPlayer *p = &field_player;
+    Vec3 at = p->c.pos;
+
+    /* arg8c, pos and the rest as fld_chr_setup leaves them; a model that it knows, but nothing is asked for yet */
+    p->c.kind = 1;
+    p->c.id = 1;
+    memset(p->c.tex, 0, 8);
+    p->c.type = 0;
+    p->c.dir = dir;
+    p->c.visible = 1;
+    p->c.arg8c = 0;
+    p->c.anim = 0;
+    p->c.frame = 0;
+    if (style_dress(&p->c)) {
+        p->c.fx = 0;
+        p->file_a = &style_files[0];
+        p->file_b = &style_files[1];
+    } else {
+        fld_chr_setup(&p->c, 1, 1, 0, 0, 0, dir, 1, 0, fld_player_loaded_a, fld_player_loaded_b, 0);
+    }
+    p->c.pos = at;
+}
+#endif
+
 void fld_player_setup(float x, float z, int dir)
 {
 #ifndef __MWERKS__
     fld_walk_cancel();
 #endif
+#ifndef __MWERKS__
+    fld_player_restyle(dir);
+#else
     fld_chr_setup(&field_player.c, 1, 1, 0, 0, 0, dir, 1, 0, fld_player_loaded_a,
                   fld_player_loaded_b, 0);
+#endif
     field_player.c.pos.x = x;
     field_player.c.pos.z = z;
     fld_map_height(&field_player.c.pos, x, z);
@@ -773,6 +807,10 @@ void fld_player_mark_cells(int v)
 
 void fld_player_loaded_a(int *file, FieldChr *c)
 {
+#ifndef __MWERKS__
+    if (c->id != 1)                    /* he has changed while it was read */
+        return;
+#endif
     field_player.file_a = file;
     if (file)
         c->tex[0] = *file;
@@ -780,6 +818,10 @@ void fld_player_loaded_a(int *file, FieldChr *c)
 
 void fld_player_loaded_b(int *file, FieldChr *c)
 {
+#ifndef __MWERKS__
+    if (c->id != 1)
+        return;
+#endif
     field_player.file_b = file;
     if (file)
         c->tex[1] = *file;

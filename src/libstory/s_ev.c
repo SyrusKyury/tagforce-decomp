@@ -234,6 +234,7 @@ static void host_befriend(int chr, int item, int kind)
 static struct { int item, kind, ev, answers, answer, said; } host_talk;
 
 #include "host_events.h"
+#include "host_styles.h"
 int st_pl_room_get(void);
 int st_free_state0(void);
 int st_ev2_get_0(void);
@@ -261,6 +262,20 @@ int host_event_value(int kind, int who)
     case HOST_EVENT_IF_TIME: return sdate_get_0c();
     case HOST_EVENT_IF_MONEY: return sysstate_get_u32_54(0);
     case HOST_EVENT_IF_MEDALS: return st_pl_points_get();
+    case HOST_EVENT_IF_RANK_WON: {
+        int i, rank, n = 0;
+
+        for (i = 2; i <= 151; i++) {
+            rank = host_character_rank(i);
+            if (rank == 0)
+                charmap_lookup(i, &rank);
+            if (rank == who)
+                n += sysstate2_rec_get_u16(0, i);
+        }
+        return n;
+    }
+    case HOST_EVENT_IF_STYLE: return host_style_open(who);
+    case HOST_EVENT_IF_WORN: return host_style_worn(who);
     case HOST_EVENT_IF_CARD: return inv_get_count((unsigned short)who);
     case HOST_EVENT_IF_WON: return sysstate2_rec_get_u16(0, who);
     case HOST_EVENT_IF_LOST: return sysstate2_rec_get_u16(1, who);
@@ -317,6 +332,7 @@ int host_event_walk(void)
     StoryCmd *script = host_event_begin(0, host_stepped[0], host_stepped[1]);
 
     host_stepped[0] = -1;
+    host_styles_check();
     if (script == 0)
         return 0;
     memset(&host_talk, 0, sizeof host_talk);

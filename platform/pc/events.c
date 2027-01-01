@@ -20,13 +20,14 @@
 #include "host_cards.h"
 #include "host_events.h"
 #include "host_recipes.h"
+#include "host_styles.h"
 
 char *getenv(const char *);        /* not <stdlib.h>: see cards.c */
 
 #define VERSION 3
 #define HEADER_BYTES 12
 #define RECORD_BYTES 72
-#define CONDITION_BYTES 12
+#define CONDITION_BYTES HOST_CONDITION_BYTES
 #define CONDITIONS_MAX 400
 #define FILE_MAX_BYTES (2 * 1024 * 1024)
 #define DEPTH 16
@@ -95,7 +96,7 @@ static int command(const u8 *c, u32 texts)
     return 0;
 }
 
-static int condition_ok(const u8 *c)
+int host_condition_ok(const u8 *c)
 {
     int kind = c[0], who = rd16(c + 2);
 
@@ -104,6 +105,10 @@ static int condition_ok(const u8 *c)
     switch (kind) {
     case HOST_EVENT_IF_EVENT:
         return who < HOST_EVENTS_MAX && rd32(c + 4) >= 1 && rd32(c + 4) <= 5 * HOST_EVENT_ANSWER;
+    case HOST_EVENT_IF_STYLE: case HOST_EVENT_IF_WORN:
+        return who < HOST_STYLES_MAX && rd32(c + 4) <= rd32(c + 8);
+    case HOST_EVENT_IF_RANK_WON:
+        return who >= 1 && who <= 4 && rd32(c + 4) <= rd32(c + 8);
     case HOST_EVENT_IF_CARD:
         return (who >= OWN_CARD ? who - OWN_CARD < HOST_CARDS_MAX : who >= 4007 && who < 6958) && rd32(c + 4) <= rd32(c + 8);
     case HOST_EVENT_IF_FRIENDSHIP: case HOST_EVENT_IF_STORY: case HOST_EVENT_IF_WON: case HOST_EVENT_IF_LOST: case HOST_EVENT_IF_PARTNER: case HOST_EVENT_IF_KNOWN:
@@ -127,16 +132,18 @@ static int condition_holds(const u8 *c)
     return good != c[1];
 }
 
-/* n conditions of the event from the first-th on. */
-static int conditions_hold(const u8 *r, u32 first, u32 n, int any)
+int host_conditions_hold(const u8 *rows, int n, int any)
 {
-    u32 i;
+    int i;
 
     for (i = 0; i < n; i++)
-        if (condition_holds(file + rd32(r + 56) + CONDITION_BYTES * (first + i)) == any)
+        if (condition_holds(rows + CONDITION_BYTES * i) == any)
             return any;
     return !any;
 }
+
+/* n conditions of the event from the first-th on. */
+static int conditions_hold(const u8 *r, u32 first, u32 n, int any) { return host_conditions_hold(file + rd32(r + 56) + CONDITION_BYTES * first, (int)n, any); }
 
 static const char *check(const u8 *r, u32 size)
 {
@@ -165,7 +172,7 @@ static const char *check(const u8 *r, u32 size)
     if (!place_ok(rd32(r + 56), rd32(r + 60), CONDITION_BYTES, 4, size) || rd32(r + 60) > CONDITIONS_MAX || r[64] > rd32(r + 60) || r[65] > 1 || r[66] > 2 || rd32(r + 68) >= n_texts)
         return "wrong conditions";
     for (i = 0; i < rd32(r + 60); i++)
-        if (!condition_ok(file + rd32(r + 56) + CONDITION_BYTES * i))
+        if (!host_condition_ok(file + rd32(r + 56) + CONDITION_BYTES * i))
             return "wrong conditions";
     for (i = 1; i < n; i++) {
         const u8 *c = file + code + 10 * i;

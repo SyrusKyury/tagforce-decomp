@@ -1,15 +1,16 @@
 /* The conditions of an event or of one of its steps (docs/events.md), as rows of a form. event_editor.js says what there is to choose.
  *
- *   const conditions = TFEventConditions(kit)     kit: { make, pick(list, value, label, set), field(props, set), person(row, label), card(row), events() -> [[id, name]], nameOf(who), cardName(row), changed(), draw() }
+ *   const conditions = TFEventConditions(kit)     kit: { make, pick(list, value, label, set), field(props, set), person(row, label), card(row), events() -> [[id, name]], styles() -> the same, nameOf(who), cardName(row), changed(), draw() }
  *     form(owner, inStep)   the rows of owner.conditions, and owner.any when one of them is enough
  *     words(row)            one of them in words;  why(row) -> what is missing, or "" */
 "use strict";
-function TFEventConditions({ make, pick, field, person, card, events, nameOf, cardName, changed, draw }) {
-  const KINDS = [["friendship", "Friendship", "Characters"], ["story", "Scenes of his own story", "Characters"], ["known", "The player knows him", "Characters"], ["partner", "He is the partner", "Characters"], ["won", "Duels won against him", "Characters"], ["lost", "Duels lost against him", "Characters"],
-    ["event", "Another event of yours", "What happened"], ["card", "A card the player has", "What he has"], ["money", "DP", "What he has"], ["medals", "Medals, in the second part", "What he has"], ["date", "The day", "When"], ["time", "The hour", "When"], ["chance", "Chance", "Luck"]];
-  const FRESH = { friendship: { least: 4, most: 9 }, story: { least: 2 }, known: {}, partner: {}, won: { least: 1 }, lost: { least: 1 }, event: { result: "seen" }, card: { least: 1 }, money: { least: 1000 }, medals: { least: 10 }, date: { from: "05-01", to: "05-31" }, time: { at: "18:00" }, chance: { percent: 50 } };
+function TFEventConditions({ make, pick, field, person, card, events, styles, nameOf, cardName, changed, draw }) {
+  const KINDS = [["friendship", "Friendship", "Characters"], ["story", "Scenes of his own story", "Characters"], ["known", "The player knows him", "Characters"], ["partner", "He is the partner", "Characters"], ["won", "Duels won against him", "Characters"], ["lost", "Duels lost against him", "Characters"], ["rank-won", "Duels won against a dormitory", "Characters"],
+    ["event", "Another event of yours", "What happened"], ["card", "A card the player has", "What he has"], ["money", "DP", "What he has"], ["medals", "Medals, in the second part", "What he has"], ["style", "Something he can wear", "What he has"], ["worn", "Something he wears now", "What he has"], ["date", "The day", "When"], ["time", "The hour", "When"], ["chance", "Chance", "Luck"]];
+  const FRESH = { friendship: { least: 4, most: 9 }, story: { least: 2 }, known: {}, partner: {}, won: { least: 1 }, lost: { least: 1 }, "rank-won": { rank: "yellow", least: 10 }, style: {}, worn: {}, event: { result: "seen" }, card: { least: 1 }, money: { least: 1000 }, medals: { least: 10 }, date: { from: "05-01", to: "05-31" }, time: { at: "18:00" }, chance: { percent: 50 } };
   const RESULTS = [["seen", "has happened", "has not happened"], ["won", "the player won its duel", "the player did not win its duel"], ["lost", "the player lost its duel", "the player did not lose its duel"], ...["first", "second", "third", "fourth", "fifth"].map((w, i) => ["answer " + (i + 1), `he chose its ${w} answer`, `he did not choose its ${w} answer`])];
   const MONTHS = ["May", "June", "July", "August", "September", "October", "November", "December"], DAYS = [31, 30, 31, 31, 30, 31, 30, 31], TIMES = Array.from({ length: 73 }, (_, i) => `${String(Math.floor((345 + 15 * i) / 60)).padStart(2, "0")}:${String((345 + 15 * i) % 60).padStart(2, "0")}`);
+  const RANKS = [["red", "Slifer Red"], ["yellow", "Ra Yellow"], ["blue", "Obelisk Blue"], ["teacher", "the teachers"]], styleOf = (row) => (styles().find(([id]) => id === row.style) || ["", row.style || "something"])[1];
   const not = (row, on) => { if (on) { row.not = true; } else { delete row.not; } }, name = (row) => nameOf(row.who) || "somebody", day = (s) => `${Number(s.slice(3))} ${MONTHS[Number(s.slice(0, 2)) - 5]}`, same = (row) => pick([["", "holds"], ["not", "does not hold"]], row.not ? "not" : "", "Holds or not", (v) => not(row, v));
   const number = (row, key, label, low, high) => make("label", {}, label, field({ type: "number", value: row[key] ?? "", min: low, max: high }, (v) => { if (v === "") { delete row[key]; } else { row[key] = Math.round(Number(v)); } }));
   /* At least or at most, as one choice and one number. */
@@ -24,6 +25,8 @@ function TFEventConditions({ make, pick, field, person, card, events, nameOf, ca
       case "known": return [person(row, "Whom"), pick([["", "the player knows his name"], ["not", "the player does not know him yet"]], row.not ? "not" : "", "Known or not", (v) => not(row, v))];
       case "partner": return [person(row, "Who"), pick([["", "goes around with the player"], ["not", "is not with the player"]], row.not ? "not" : "", "Partner or not", (v) => not(row, v))];
       case "won": case "lost": return [person(row, "Against whom"), ...amount(row, "Duels", 999)];
+      case "rank-won": return [pick(RANKS, row.rank, "Which dormitory", (v) => { row.rank = v; }), ...amount(row, "Duels", 9999)];
+      case "style": case "worn": return [pick([["", "Choose…"], ...styles()], row.style, "What", (v) => { if (v) { row.style = v; } else { delete row.style; } }), pick(row.is === "style" ? [["", "is unlocked"], ["not", "is still locked"]] : [["", "is worn"], ["not", "is not worn"]], row.not ? "not" : "", "Yes or no", (v) => not(row, v))];
       case "event": return [pick([["", "Choose…"], ...events(), ...(row.event && !events().some(([id]) => id === row.event) ? [[row.event, row.event]] : [])], row.event, "Which event", (v) => { if (v) { row.event = v; } else { delete row.event; } }),
         pick(RESULTS.flatMap(([k, yes, no]) => [[k, yes], ["not " + k, no]]), (row.not ? "not " : "") + (row.result || "seen"), "What happened", (v) => { not(row, v.startsWith("not ")); row.result = v.replace(/^not /, ""); })];
       case "card": return [card(row), ...amount(row, "Copies", 999)];
@@ -51,6 +54,9 @@ function TFEventConditions({ make, pick, field, person, card, events, nameOf, ca
       case "known": return row.not ? `the player does not know ${name(row)}` : `the player knows ${name(row)}`;
       case "partner": return row.not ? `${name(row)} is not the partner` : `${name(row)} is the partner`;
       case "won": case "lost": return `${size(row, "duels")} ${row.is} against ${name(row)}`;
+      case "rank-won": return `${size(row, "duels")} won against ${RANKS.find(([k]) => k === row.rank)[1]}`;
+      case "style": return `${styleOf(row)} is ${row.not ? "locked" : "unlocked"}`;
+      case "worn": return `${styleOf(row)} is ${row.not ? "not " : ""}worn`;
       case "event": { const r = RESULTS.find(([k]) => k === (row.result || "seen")), e = events().find(([id]) => id === row.event); return `${e ? e[1] : row.event || "an event"}: ${row.not ? r[2] : r[1]}`; }
       case "card": return size(row, "× ") + (cardName(row) || "a card");
       case "money": return size(row, "DP");
@@ -64,6 +70,7 @@ function TFEventConditions({ make, pick, field, person, card, events, nameOf, ca
   function why(row) {
     const title = KINDS.find(([k]) => k === row.is)[1];
     if (["friendship", "story", "known", "partner", "won", "lost"].includes(row.is) && !row.who) { return `Condition "${title}": choose who.`; }
+    if ((row.is === "style" || row.is === "worn") && !row.style) { return `Condition "${title}": choose what.`; }
     if (row.is === "event" && !row.event) { return `Condition "${title}": choose the event.`; }
     if (row.is === "card" && row.id === undefined && !row.number) { return `Condition "${title}": choose the card.`; }
     if (row.is === "friendship" && (row.least ?? 1) > (row.most ?? 9)) { return "The highest friendship is below the lowest one."; }

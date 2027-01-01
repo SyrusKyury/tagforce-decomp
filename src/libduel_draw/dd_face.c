@@ -4,6 +4,10 @@
    the character's cut-in pack) or the icon of the character, the blinking turn marker, the
    pad button icon; the sprite table of duel_thing01.gim used by the panel. */
 #include "dd_d1.h"
+#ifndef __MWERKS__
+#include "host_styles.h"
+int sysvar_get_a98(void);
+#endif
 
 void *draw_sprite(void *list, int x, int y, int z, int u, int v, int a, int b);
 void *dl_ambient_color(void *list, unsigned int color);
@@ -112,6 +116,23 @@ void *dd_face(void *list, int x, int y, float k, int side, int chr, int turn)
     if (gim)
         list = gim_set_texture(list, gim);
     list = dd_face_frame(list, x0, y0, size, size, side);
+#ifndef __MWERKS__
+    if (id == 1 && host_style_portrait() != 0 && sysvar_get_a98() == 0) {      /* the player in his own clothes; not where two players meet */
+        int scale = big * 100 / 51;
+
+        list = dl_scissor(list, x0 + 3, y0 + 3, size - 7, size - 7);
+        list = dl_enable(list, 2);
+        list = dl_ambient_color(list, 0xFFFFFFFF);
+        list = dl_set_tex_filter(list, 1, 1);
+        list = gim_set_texture(list, host_style_portrait());
+        list = draw_set_offsets(list, 51, 84, scale * 51 / 100, scale * 84 / 100);
+        list = draw_sprite(list, x - big / 2, y - big / 2L - 2, 0, 0, 0, 0, 0);
+        list = dl_disable(list, 2);
+        if (turn)
+            list = dd_face_blink(list, side);
+        return list;
+    }
+#endif
     if (charmap_lookup(id, 0) < 0) {
         gim = dd_chara_kao(chr);
         if (gim) {

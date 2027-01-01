@@ -71,7 +71,7 @@ jobs:
             [ $r = ok ]
           }
           export -f one
-          find tests/game-cards tests/game-duel tests/game-packs tests/game-clips tests/game-recipes tests/game-banlists tests/game-characters tests/game-events tests/deck-builder -name 'test_*.py' | sort | xargs -P 4 -I{} bash -c 'one {}'
+          find tests/game-cards tests/game-duel tests/game-packs tests/game-clips tests/game-recipes tests/game-banlists tests/game-characters tests/game-events tests/game-styles tests/deck-builder -name 'test_*.py' | sort | xargs -P 4 -I{} bash -c 'one {}'
           # the port's own compiler and system headers, with the flags of tools/wasm_link.py and tools/wasm_build.py
           source "$EMSDK/emsdk_env.sh"
           emcc -pthread -std=gnu99 -Wall -Werror -O2 -iquote include -Iplatform/pc -c platform/pc/cards.c -o "$RUNNER_TEMP/cards.o"
@@ -80,11 +80,12 @@ jobs:
           emcc -pthread -std=gnu99 -Wall -Werror -O2 -iquote include -Iplatform/pc -c platform/pc/banlists.c -o "$RUNNER_TEMP/banlists.o"
           emcc -pthread -std=gnu99 -Wall -Werror -O2 -iquote include -Iplatform/pc -c platform/pc/characters.c -o "$RUNNER_TEMP/characters.o"
           emcc -pthread -std=gnu99 -Wall -Werror -O2 -iquote include -Iplatform/pc -c platform/pc/events.c -o "$RUNNER_TEMP/events.o"
+          emcc -pthread -std=gnu99 -Wall -Werror -O2 -iquote include -Iplatform/pc -c platform/pc/styles.c -o "$RUNNER_TEMP/styles.o"
           emcc -pthread -std=gnu99 -Wall -Werror -O2 -iquote include -Iplatform/pc -c platform/pc/clip.c -o "$RUNNER_TEMP/clip.o"
           emcc -pthread -std=gnu99 -Wall -Werror -O2 -iquote include -Iplatform/pc -c platform/pc/adhoc.c -o "$RUNNER_TEMP/adhoc.o"
           emcc -pthread -std=gnu99 -Wall -Werror -O2 -iquote include -Iplatform/pc -c platform/web/web_link.c -o "$RUNNER_TEMP/web_link.o"
           emcc -pthread -std=gnu99 -w -O2 -iquote include -Iplatform/pc -Ithird_party/lua/src -Iduel/lua/vm-native -c platform/pc/card_script.c -o "$RUNNER_TEMP/card_script.o"
           python3 tests/game-cards/script_test.py --emcc
-          for f in $(grep -rlE 'host_(cards|effects|recipes|banlists|characters|events|link)\.h' src); do
+          for f in $(grep -rlE 'host_(cards|effects|recipes|banlists|characters|events|styles|link)\.h' src); do
             emcc -std=gnu89 -DNON_MATCHING -w -Wno-error -Wno-incompatible-function-pointer-types -Wno-int-conversion -Wno-incompatible-pointer-types -Iinclude -c "$f" -o "$RUNNER_TEMP/unit.o"
           done

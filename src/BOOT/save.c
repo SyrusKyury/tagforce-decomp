@@ -363,3 +363,8 @@ int card_is_attribute9_alias(int id)
 {
     return card_is_attribute9(id);
 }
+
+#ifndef __MWERKS__
+/* What the player has of a style and wears (host_styles.h): the record of each opponent ends with two bytes that the game only clears in a new game. */
+unsigned short *host_style_cell(int number) { return &duel_records_get()->opp[number].pad; }
+#endif

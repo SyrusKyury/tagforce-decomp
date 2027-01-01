@@ -44,7 +44,7 @@
   .top nav a:hover { background: var(--muted); color: var(--foreground); }
   main { flex: 1; width: min(1120px, 100% - 32px); margin: 0 auto; padding: 32px 0 64px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 24px; }
   main.editing { padding-top: 0; }
-  main.editing > :not(#editor), main.packing > :not(#pack), main.banning > :not(#ban), main.decking > :not(#deck), main.peopling > :not(#person), main.telling > :not(#event) { display: none !important; }
+  main.editing > :not(#editor), main.packing > :not(#pack), main.banning > :not(#ban), main.decking > :not(#deck), main.peopling > :not(#person), main.telling > :not(#event), main.dressing > :not(#style) { display: none !important; }
   main.packing, main.banning, main.decking { padding-top: 0; }
   footer { border-top: 1px solid var(--border); padding: 20px 0; font-size: 12px; color: var(--muted-foreground); }
 
@@ -322,6 +322,7 @@
   .v-line { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
   .v-line > * { flex: 1 1 150px; min-width: 0; }
   .v-line > button { flex: 0 0 auto; }
+  .y-build { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; } .y-build > .panel { display: grid; gap: 14px; margin: 0; } #y-view { width: 100%; max-width: 490px; height: auto; } #y-locked { display: grid; gap: 14px; } #y-locked[hidden], #y-view[hidden] { display: none; } #y-locked > label { display: grid; gap: 4px; } @media (max-width: 900px) { .y-build { grid-template-columns: minmax(0, 1fr); } }
   .v-conditions { display: grid; gap: 10px; } .v-condition { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; } .v-build > .panel .v-condition .v-line > * { flex-basis: 100%; }
   .v-in { display: grid; gap: 8px; padding: 8px 0 8px 12px; border-left: 3px solid var(--border); }
   .v-add { width: auto; justify-self: start; }
@@ -946,6 +947,36 @@
     </form>
   </section>
 
+  <section aria-labelledby="h-style" id="style" hidden>
+    <form id="y-form" novalidate>
+      <div class="d-head">
+        <button id="y-cancel" type="button" class="ghost">Close</button>
+        <h2 id="h-style" class="sr">Style</h2>
+        <input id="y-name" class="d-name" type="text" maxlength="23" autocomplete="off" aria-label="Name in the game" placeholder="Name in the game">
+        <span class="d-gap"></span>
+        <p id="y-state" class="badge"></p>
+        <button id="y-reset" type="button" class="ghost danger">As the game has it</button>
+        <button type="submit" class="main">Save</button>
+        <p id="y-error" class="bad" role="alert"></p>
+      </div>
+      <div class="y-build">
+        <div class="panel"><p id="y-kind" class="muted"></p><canvas id="y-view" width="490" height="410" role="img" aria-label="How it looks on the map, from four sides"></canvas><p id="y-none" class="help">With your disc (below, Add your disc) you see it here. If you gave it before this page had the styles, add it once more.</p></div>
+        <div class="panel v-build-one">
+          <h3>Who can wear it</h3>
+          <label class="check"><input id="y-open" type="checkbox">Everybody, from the start</label>
+          <div id="y-locked">
+            <p class="help">It is unlocked when these hold once, and stays so in the save.</p>
+            <div id="y-needs"></div>
+            <p id="y-never" class="problem muted">Without a condition nobody can wear it.</p>
+            <label>What is read in the PDA while it is locked<input id="y-hint" type="text" maxlength="63" autocomplete="off" placeholder="Written by itself when this is empty"></label>
+          </div>
+          <p id="y-why" class="problem muted" role="status"></p>
+        </div>
+      </div>
+      <datalist id="y-cards"></datalist>
+    </form>
+  </section>
+
   <p id="message" role="status" class="muted">Loading the duel engine…</p>
   <!-- what the author has, in sections: creator.js -->
   <div id="home"></div>
@@ -1000,7 +1031,9 @@
 <script src="event_conditions.js"></script>
 <script src="event_stage.js"></script>
 <script src="person_editor.js"></script>
+<script src="styles.js"></script>
 <script src="event_editor.js"></script>
+<script src="style_editor.js"></script>
 <script src="react.js"></script>
 <script src="creator.js"></script>
 <script src="select_search.js"></script>

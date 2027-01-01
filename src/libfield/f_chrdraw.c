@@ -4,6 +4,9 @@
    an orthographic projection, the flat sprite; the vertex quad of a sprite cell and the kind of
    drawing each chara id uses. The large draw callbacks are still in asm. */
 #include "libfield.h"
+#ifndef __MWERKS__
+#include "host_styles.h"
+#endif
 
 void fld_chr_model_quads(int which, FieldVtx *q, int dir, int anim, int frame);
 void fld_chr_sprite_quad(int which, FieldVtx *q, FieldChr *c);
@@ -508,6 +511,9 @@ int fld_chr_kind(int id)
     case 0x3A:
         r = 2;
         break;
+#ifndef __MWERKS__
+    case HOST_STYLE_SPRITE:
+#endif
     case 100 ... 449:
         r = 1;
         break;

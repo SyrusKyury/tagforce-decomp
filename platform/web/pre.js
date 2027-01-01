@@ -121,6 +121,10 @@ Module.preRun.push(function () {
           bytes = new Uint8Array(await (await (await dir.getFileHandle('recipes.bin')).getFile()).arrayBuffer());
           if (bytes.length) FS.writeFile('/recipes.bin', bytes);
         } catch (e) { /* none */ }
+        try {     // what the player can wear (ui/lib/styles.js), for platform/pc/styles.c
+          bytes = new Uint8Array(await (await (await dir.getFileHandle('styles.bin')).getFile()).arrayBuffer());
+          if (bytes.length) { FS.writeFile('/styles.bin', bytes); ENV.TAGFORCE_STYLES = '/styles.bin'; }
+        } catch (e) { /* those of the game */ }
         try {     // the lists of forbidden and limited cards (ui/lib/banlists.js), for platform/pc/banlists.c
           bytes = new Uint8Array(await (await (await dir.getFileHandle('banlists.bin')).getFile()).arrayBuffer());
           if (bytes.length) { FS.writeFile('/banlists.bin', bytes); ENV.TAGFORCE_BANLISTS = '/banlists.bin'; }
