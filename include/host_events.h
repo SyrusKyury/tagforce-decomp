@@ -25,7 +25,7 @@ enum { HOST_EVENT_SEEN = 1, HOST_EVENT_WON = 2, HOST_EVENT_LOST = 4, HOST_EVENT_
 
 /* What a condition looks at. who: a character (2 to 151), the number of an event, or a card; the others have none. */
 enum { HOST_EVENT_IF_FRIENDSHIP = 1, HOST_EVENT_IF_STORY /* his level: 1 + how many of his own scenes are over */, HOST_EVENT_IF_EVENT, HOST_EVENT_IF_DATE /* month * 100 + day */, HOST_EVENT_IF_TIME /* 1 to 73 */, HOST_EVENT_IF_MONEY,
-       HOST_EVENT_IF_CARD, HOST_EVENT_IF_WON /* duels against him */, HOST_EVENT_IF_LOST, HOST_EVENT_IF_PARTNER, HOST_EVENT_IF_KNOWN, HOST_EVENT_IF_CHANCE /* 1 to 100 */, HOST_EVENT_IF_KINDS };
+       HOST_EVENT_IF_CARD, HOST_EVENT_IF_WON /* duels against him */, HOST_EVENT_IF_LOST, HOST_EVENT_IF_PARTNER, HOST_EVENT_IF_KNOWN, HOST_EVENT_IF_CHANCE /* 1 to 100 */, HOST_EVENT_IF_MEDALS, HOST_EVENT_IF_KINDS };
 
 typedef struct HostEventNow {
     int part, month, day, slot, sunday;    /* as HostWhen (host_characters.h) */

@@ -225,7 +225,7 @@ const TFEventEditor = (() => {
     changed(); draw();
   }
   const stageHooks = {
-    people: () => { const mine = used(); return [[0, "The player"], ...mine.map((w) => [w, nameOf(w)]), ...folk.filter(([id]) => !mine.includes(id))]; }, used: () => used().length + 1, name: (who) => (who === 0 ? "Player" : nameOf(who)), look: (who) => lookOf(who), state: () => situation(),
+    people: () => { const mine = used(); return [[0, "The player"], ...mine.map((w) => [w, nameOf(w)]), ...folk.filter(([id]) => !mine.includes(id))]; }, used: () => used().length + 1, name: (who) => (who === 0 ? "Player" : nameOf(who)), look: (who) => lookOf(who), model: (who) => { const own = host.people.find((p) => p.id === who); return own ? own.model : who; }, drawn: () => { if (stage.at.size) { shown(); } }, state: () => situation(),
     stand(who, cell) {                                      // the step that is chosen, or the one that put him there when nothing has moved him since
       const at = situation().at.get(who), same = now && now.who === who && (now.kind === "place" || now.kind === "walk") ? now : null;
       if (same) { Object.assign(same, cell); changed(); draw(); return; }
@@ -310,11 +310,11 @@ const TFEventEditor = (() => {
     if (s.kind === "gone") { stage.at.delete(s.who); }
     if (s.kind === "turn" && here) { const t = s.to !== undefined && stage.at.get(s.to), dx = t ? t.x - here.x : 0, dz = t ? t.z - here.z : 0; stage.at.set(s.who, { ...here, dir: s.dir !== undefined ? s.dir | 1 : Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 7 : 3) : dz < 0 ? 5 : 1 }); }
     if (s.kind === "walk") {
-      const way = TFRoom.path(room, here || { x: s.x, z: s.z }, { x: s.x, z: s.z }), cells = quiet ? [way[way.length - 1]] : way.slice(1);
-      let last = way[0];
+      const way = TFRoom.path(room, here || { x: s.x, z: s.z }, { x: s.x, z: s.z }, [...stage.at].filter(([w]) => w !== s.who).map(([, p]) => p)), cells = quiet ? [way[way.length - 1]] : way.slice(1);
+      let last = way[0], foot = 0;
       for (const c of cells) {
         const dx = c.x - last.x, dz = c.z - last.z, dir = Math.abs(dx) >= Math.abs(dz) && dx ? (dx > 0 ? 7 : 3) : dz < 0 ? 5 : 1;
-        for (let k = 1; k <= 3; k++) { stage.at.set(s.who, { x: last.x + dx * k / 3, z: last.z + dz * k / 3, dir }); await shown(); await pause(s.run ? 28 : 55); if (run !== stage.run) { return; } }
+        for (let k = 1; k <= 3; k++) { stage.at.set(s.who, { x: last.x + dx * k / 3, z: last.z + dz * k / 3, dir, step: foot++ }); await shown(); await pause(s.run ? 28 : 55); if (run !== stage.run) { return; } }
         last = c;
       }
       stage.at.set(s.who, { x: s.x, z: s.z, dir: (stage.at.get(s.who) || { dir: 1 }).dir });

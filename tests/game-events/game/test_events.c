@@ -53,8 +53,8 @@ int stalk_msg_close(void) { letter('x'); return 0; }
 static int asked;
 /* people on the map: L looks for him, 8 he is loaded, M he belongs to the scene, P place, W walk, T turn, G gone, w wait; S the picture shakes */
 static int there;
-static int points, partner = -1, copies, luck;
-int st_pl_points_get(void) { return points; }
+static int medals, partner = -1, copies, luck;
+int st_pl_points_get(void) { return medals; }
 int st_pl_x14_get(void) { return partner; }
 int inv_get_count(unsigned short id) { return id == 4100 ? copies : 0; }
 unsigned int rand_next(void) { return (unsigned int)luck; }
@@ -80,6 +80,8 @@ void st_chr_affinity_set(int i, int v);
 
 void stt_set_c();
 int host_event_walk(void);
+void money_add(int delta);
+int sysstate_get_u32_54(int i);
 void st_event_start(int kind, int chr, int ev);
 void vm_step(void);
 int st_duel_pending(void);
@@ -197,17 +199,18 @@ void suite(void)
     SEEN(0) = HOST_EVENT_SEEN | HOST_EVENT_WON; CHECK(same(talk(0), "1r0[You won]x"));
     CHECK(same(talk(0), ""));                                          /* once */
     test_case("conditions: of a step, one in another, and the chance");
-    points = 1000; st_chr_affinity_set(45, 2000); luck = 0; SEEN(0) = HOST_EVENT_SEEN;
+    money_add(1000 - sysstate_get_u32_54(0)); medals = 49; st_chr_affinity_set(45, 2000); luck = 0; SEEN(0) = HOST_EVENT_SEEN;
     CHECK(same(walk(3, 1, 30, 0), "[Rich][End]"));
     SEEN(5) = 0; SEEN(0) |= HOST_EVENT_WON; CHECK(same(walk(3, 1, 30, 0), "[Rich][Winner][End]"));
-    SEEN(5) = 0; points = 999; partner = 0; copies = 4; CHECK(same(walk(3, 1, 30, 0), "[Two][End]"));      /* Jaden is the partner, and there are too many cards */
+    SEEN(5) = 0; money_add(-1); partner = 0; copies = 4; CHECK(same(walk(3, 1, 30, 0), "[Two][End]"));      /* Jaden is the partner, and there are too many cards */
     SEEN(5) = 0; copies = 3; CHECK(same(walk(3, 1, 30, 0), "[Alone][End]"));
     SEEN(5) = 0; copies = 0; partner = 5; luck = 39; CHECK(same(walk(3, 1, 30, 0), "[Alone][End]"));
-    SEEN(5) = 0; points = 1000; st_chr_affinity_set(45, 5000); luck = 40; CHECK(same(walk(3, 1, 30, 0), "[Alone][Luck][End]")); partner = -1;
+    SEEN(5) = 0; money_add(1); st_chr_affinity_set(45, 5000); luck = 40; CHECK(same(walk(3, 1, 30, 0), "[Alone][Luck][End]")); partner = -1;
     test_case("conditions of the event itself, one of them is enough");
     duel_records_get()->opp[5].count[0] = 2; CHECK(same(walk(4, 20, 30, 0), "nothing"));
     duel_records_get()->opp[5].count[0] = 3; CHECK(same(walk(4, 20, 30, 0), "[Seven]"));
     SEEN(6) = 0; duel_records_get()->opp[5].count[0] = 0; saved[3].level = 6; CHECK(same(walk(4, 20, 30, 0), "[Seven]")); saved[3].level = 9;
+    medals = 50; SEEN(6) = 0; CHECK(same(walk(4, 20, 30, 0), "[Seven]")); medals = 0;
     test_case("what a character says after an event");
     { static const HostWhen w = { 1, 2, 3, 11, 0, 5 }; SEEN(0) = HOST_EVENT_SEEN | HOST_EVENT_WON; CHECK(host_character_says(49, 0, &w, 0)[0] == 'Z'); SEEN(0) = HOST_EVENT_SEEN; CHECK(host_character_says(49, 0, &w, 0)[0] != 'Z'); }
     test_case("the calendar");

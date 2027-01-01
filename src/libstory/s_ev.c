@@ -244,6 +244,7 @@ static int host_friendship(int item) { return 1 + st_chr_affinity(st_id_to_deck(
 
 int st_pl_x14_get(void);
 int st_pl_points_get(void);
+int sysstate_get_u32_54(int i);
 int st_chr_level(int i);
 int st_chr_named(int n);
 int inv_get_count(unsigned short id);
@@ -258,7 +259,8 @@ int host_event_value(int kind, int who)
     case HOST_EVENT_IF_EVENT: return st_chr_save[who].pad8d[0];
     case HOST_EVENT_IF_DATE: return scal_get_month() * 100 + scal_get_day();
     case HOST_EVENT_IF_TIME: return sdate_get_0c();
-    case HOST_EVENT_IF_MONEY: return st_pl_points_get();
+    case HOST_EVENT_IF_MONEY: return sysstate_get_u32_54(0);
+    case HOST_EVENT_IF_MEDALS: return st_pl_points_get();
     case HOST_EVENT_IF_CARD: return inv_get_count((unsigned short)who);
     case HOST_EVENT_IF_WON: return sysstate2_rec_get_u16(0, who);
     case HOST_EVENT_IF_LOST: return sysstate2_rec_get_u16(1, who);

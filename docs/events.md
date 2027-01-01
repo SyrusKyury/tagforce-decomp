@@ -67,7 +67,7 @@ Of the event itself, or of a step: `kind = "if"`, `when = "gate"`, `yes` and `no
 | `event` | `event` = the id of another one, `result` = "seen", "won", "lost", "answer 1" to "answer 5" (to its first question); without it "seen" |
 | `won`, `lost` | `who`, `least`, `most`: duels won or lost against him |
 | `partner`, `known` | `who`: he goes around with the player; the player knows his name |
-| `money`, `card` | `least`, `most`; the card has `number` or `id` |
+| `money`, `medals`, `card` | `least`, `most`: DP, the medals of the second part of the story; the card has `number` or `id` |
 | `date`, `time` | `from` and `to`; `at`, `until`, or both |
 | `chance` | `percent`, 1 to 99; only in a step |
 
@@ -94,6 +94,9 @@ People on the map, in an event with a `room`. The player is the character 0; x a
 | `shake` | `seconds`, `strength` 1 to 4 |
 
 `dir` is 1 down left, 3 up left, 5 up right, 7 down right on the screen: people of the map have no pictures for the others. After a duel the room is loaded again, and who was on the map is put back where he was.
+
+With the disc the people are drawn as the game draws them on the map (`TFDisc.sprite`): one sheet for each of the main characters, a head and a body in some colours for the students of page 3; a character of the player looks like the one he is `like`. Without it they are small figures that show where they look.
+The line of a walk goes around walls, furniture and people, as in the game; it is red when there is no way: then he goes straight through.
 
 In the editor, *The map* shows the room (with the author's disc; without it a floor of cells) and the people as they stand after the chosen step. Drag somebody from the list onto it, drag him on it to make him walk, press *Turn*, or drag the cells where the event begins.
 Each of these is a step of the scene, which can be changed, copied and dragged to another place.

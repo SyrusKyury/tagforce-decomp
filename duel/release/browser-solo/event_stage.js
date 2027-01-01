@@ -2,7 +2,7 @@
  * Each of these makes or changes a step of the scene; this file only draws and says what was done.
  *
  *   const stage = TFEventStage(hooks)     the elements are those of #v-map in cards.html
- *     hooks: { people() -> [[id, name]] those of the scene first, used() -> how many of them are in the scene, name(id), look(id) -> a promise of { figure } or { bust } or null, state() -> { at: Map(id -> { x, z, dir }), way: null or { who, from, to } },
+ *     hooks: { people() -> [[id, name]] those of the scene first, used() -> how many of them are in the scene, name(id), look(id) -> a promise of { figure } or { bust } or null, model(id) -> the number of the character whose picture he has on the map (TFDisc.sprite), state() -> { at: Map(id -> { x, z, dir }), way: null or { who, from, to } },
  *              stand(who, cell), walk(who, cell), turn(who), leave(who), speak(who), area() -> [x, z, x, z] or null, setArea(area) }
  *     stage.room(number)     opens a room, 0: none;  stage.draw();  stage.people()  after the scene has changed
  *     stage.picture(canvas, at, focus)      the room with these people, for the scene that is played;  stage.opened() -> the room or null
@@ -10,7 +10,7 @@
 "use strict";
 function TFEventStage(hooks) {
   const $ = (id) => document.getElementById(id), make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(Boolean)); return e; };
-  const canvas = $("v-map-view"), W = canvas.width, H = canvas.height, heads = new Map(), WORD = { down: "Drag somebody from the list onto the map. Drag the floor to look around, turn the wheel to come nearer.", area: "Drag over the floor: the event begins when the player steps into these cells." };
+  const canvas = $("v-map-view"), W = canvas.width, H = canvas.height, heads = new Map(), sprites = new Map(), WORD = { down: "Drag somebody from the list onto the map. Drag the floor to look around, turn the wheel to come nearer.", area: "Drag over the floor: the event begins when the player steps into these cells." };
   let room = null, number = 0, view = { x: 0, z: 0, zoom: 1 }, held = null, chosen = null, armed = null, hover = null, marking = false, ask = 0;
 
   /* The head of a figure, for the map and the list. */
@@ -37,22 +37,42 @@ function TFEventStage(hooks) {
   const letters = (name) => name.split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase();
   const hue = (who) => [...String(who)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 360, 7);
 
-  /* Somebody on the floor: a pin with his head, his name and an arrow where he looks. */
+  /* His picture of the map, from the author's disc; null until it is there, and without one. */
+  function sprite(who) {
+    if (!sprites.has(who)) { sprites.set(who, null); TFDisc.sprite(hooks.model(who)).then((s) => { if (s) { sprites.set(who, s); draw(); if (hooks.drawn) { hooks.drawn(); } } }, () => {}); }
+    return sprites.get(who);
+  }
+  /* Somebody without a picture: a small figure that shows where he looks. x, y: where he stands, s: pixels of the canvas for one of the game. */
+  function puppet(g, x, y, s, dir, colour, words) {
+    const front = dir === 1 || dir === 7, side = dir === 1 || dir === 3 ? -1 : 1, round = (...r) => { g.beginPath(); g.ellipse(...r, 0, 0, 7); g.fill(); g.stroke(); };
+    g.save();
+    g.translate(x, y); g.scale(s, s);
+    g.lineWidth = 1.5; g.strokeStyle = "#111827";
+    g.fillStyle = "#374151"; round(-6, -3, 5, 4); round(6, -3, 5, 4);
+    g.fillStyle = colour; g.beginPath(); g.roundRect(-12, -32, 24, 28, 8); g.fill(); g.stroke();
+    g.fillStyle = "#111"; g.font = "700 10px sans-serif"; g.textAlign = "center"; if (front) { g.fillText(words, side * 2, -14); }
+    g.fillStyle = front ? "#f2c9a0" : "#4b3626"; round(0, -48, 17, 18);
+    g.fillStyle = "#4b3626";                               // the hair: all of the head from behind, a fringe from the front
+    if (front) {
+      g.beginPath(); g.ellipse(0, -52, 17, 14, 0, Math.PI, 0); g.quadraticCurveTo(side * 6, -58, -17, -52); g.fill(); g.stroke();
+      g.fillStyle = "#111"; [-1, 1].forEach((e) => { g.beginPath(); g.ellipse(side * 6 + e * 5, -45, 2, 3.4, 0, 0, 7); g.fill(); });
+    } else { g.beginPath(); g.ellipse(side * 15, -46, 3, 5, 0, 0, 7); g.fillStyle = "#f2c9a0"; g.fill(); g.stroke(); }
+    g.restore();
+  }
+
+  /* Somebody on the floor as he is on the map of the game, with his name and an arrow where he looks. */
   function token(c, v, who, at, look = {}) {
-    const g = c.getContext("2d"), k = Math.max(0.7, Math.min(1.5, v.zoom || 1)) * c.width / 960, [x, y] = room.at(c, v, at.x, at.z), r = 23 * k, top = y - 62 * k, name = hooks.name(who), colour = who === 0 ? "#facc15" : `hsl(${hue(who)} 65% 55%)`, face = heads.get(who);
+    const g = c.getContext("2d"), k = Math.max(0.7, Math.min(1.5, v.zoom || 1)) * c.width / 960, s = (v.zoom || 1) * c.width / 480, [x, y] = room.at(c, v, at.x, at.z), name = hooks.name(who), colour = who === 0 ? "#facc15" : `hsl(${hue(who)} 65% 55%)`, picture = sprite(who), dir = (at.dir ?? 1) | 1;
     g.save();
     g.globalAlpha = look.ghost ? 0.55 : 1;
-    g.fillStyle = "rgba(0, 0, 0, .35)"; g.beginPath(); g.ellipse(x, y, 20 * k, 9 * k, 0, 0, 7); g.fill();
+    g.fillStyle = "rgba(0, 0, 0, .35)"; g.beginPath(); g.ellipse(x, y, 15 * s, 7 * s, 0, 0, 7); g.fill();
+    if (look.chosen) { g.strokeStyle = "#fff"; g.lineWidth = 3 * k; g.stroke(); }
     if (at.dir !== undefined && !look.ghost) {
-      const [a, b] = TFRoom.DIRS[at.dir], [ex, ey] = room.at(c, v, at.x + a * 0.9, at.z + b * 0.9), far = Math.hypot(ex - x, ey - y) || 1, ux = (ex - x) / far, uy = (ey - y) / far, n = 30 * k;
+      const [a, b] = TFRoom.DIRS[at.dir], [ex, ey] = room.at(c, v, at.x + a * 0.9, at.z + b * 0.9), far = Math.hypot(ex - x, ey - y) || 1, ux = (ex - x) / far, uy = (ey - y) / far, n = 15 * s + 30 * k;
       g.fillStyle = "#facc15"; g.strokeStyle = "#1e1b0a"; g.lineWidth = 1.5 * k;
-      g.beginPath(); g.moveTo(x + ux * n, y + uy * n); g.lineTo(x + ux * n * 0.45 - uy * 9 * k, y + uy * n * 0.45 + ux * 9 * k); g.lineTo(x + ux * n * 0.45 + uy * 9 * k, y + uy * n * 0.45 - ux * 9 * k); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(x + ux * n, y + uy * n); g.lineTo(x + ux * (n - 22 * k) - uy * 7 * k, y + uy * (n - 22 * k) + ux * 7 * k); g.lineTo(x + ux * (n - 22 * k) + uy * 7 * k, y + uy * (n - 22 * k) - ux * 7 * k); g.closePath(); g.fill(); g.stroke();
     }
-    g.strokeStyle = look.chosen ? "#fff" : colour; g.lineWidth = 3 * k;
-    g.beginPath(); g.moveTo(x, y); g.lineTo(x, top + r); g.stroke();
-    g.beginPath(); g.arc(x, top, r, 0, 7); g.fillStyle = face ? "#101828" : colour; g.fill();
-    if (face) { g.save(); g.clip(); g.imageSmoothingQuality = "high"; g.drawImage(face, x - r, top - r, 2 * r, 2 * r); g.restore(); } else { g.fillStyle = "#111"; g.font = `700 ${17 * k}px sans-serif`; g.textAlign = "center"; g.fillText(who === 0 ? "You" : letters(name), x, top + 6 * k); }
-    g.beginPath(); g.arc(x, top, r, 0, 7); g.stroke();
+    if (picture) { const p = picture(dir, at.step); g.imageSmoothingEnabled = s % 1 !== 0; g.drawImage(p, x - TFDisc.FOOT[0] * s, y - TFDisc.FOOT[1] * s, p.width * s, p.height * s); } else { puppet(g, x, y, s, dir, colour, who === 0 ? "You" : letters(name)); }
     if (!look.bare) {
       g.font = `600 ${13 * k}px sans-serif`; g.textAlign = "center";
       const w = g.measureText(name).width + 10 * k;
@@ -74,15 +94,18 @@ function TFEventStage(hooks) {
     if (area) { cells(canvas, view, area, "rgba(34, 211, 238, .28)", "#22d3ee"); }
     const moving = held && held.who !== undefined && hover ? { who: held.who, from: at.get(held.who), to: hover } : null, road = moving && moving.from && walking() ? moving : way;
     if (road) {
-      const steps = TFRoom.path(room, road.from, road.to);
-      g.setLineDash([9, 7]); g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); steps.forEach((s, i) => g[i ? "lineTo" : "moveTo"](...room.at(canvas, view, s.x, s.z))); g.stroke(); g.setLineDash([]);
+      const steps = TFRoom.path(room, road.from, road.to, [...at].filter(([w]) => w !== road.who).map(([, p]) => p));
+      g.setLineDash([9, 7]); g.strokeStyle = steps.blocked ? "#f87171" : "#fff"; g.lineWidth = 3; g.beginPath(); steps.forEach((s, i) => g[i ? "lineTo" : "moveTo"](...room.at(canvas, view, s.x, s.z))); g.stroke(); g.setLineDash([]);
+      $("v-map-said").textContent = steps.blocked ? `${hooks.name(road.who)} cannot get there: something is in the way.` : "";
       if (road === way) { token(canvas, view, way.who, way.from, { ghost: true, bare: true }); }
     }
     if (hover) { const good = room.walkable(hover.x, hover.z); cells(canvas, view, [hover.x, hover.z, hover.x, hover.z], good ? "rgba(37, 99, 235, .5)" : "rgba(220, 38, 38, .55)", "#fff"); }
     for (const [who, p] of inOrder(at)) { token(canvas, view, who, p, { chosen: who === chosen, ghost: Boolean(moving) && moving.who === who }); }
-    if (moving) { token(canvas, view, moving.who, moving.to, { bare: true }); }
+    if (moving) { token(canvas, view, moving.who, { ...moving.to, dir: turned(moving) }, { bare: true }); }
     tools();
   }
+  /* Where somebody looks who is dragged there: where he goes, or as before when he is only put down. */
+  const turned = ({ from, to }) => { const dx = from ? to.x - from.x : 0, dz = from ? to.z - from.z : 0; return !from || !walking() || (!dx && !dz) ? (from || {}).dir ?? 1 : Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 7 : 3) : dz < 0 ? 5 : 1; };
   const walking = () => $("v-map-drag").value === "walk";
 
   // ---- what can be done with the one that is chosen
@@ -116,8 +139,8 @@ function TFEventStage(hooks) {
   const point = (e) => { const b = canvas.getBoundingClientRect(); return [(e.clientX - b.left) * W / b.width, (e.clientY - b.top) * H / b.height]; };
   const cell = (p) => room && room.cellAt(canvas, view, ...p);
   function under([x, y]) {
-    const k = Math.max(0.7, Math.min(1.5, view.zoom));
-    return [...inOrder(hooks.state().at)].reverse().find(([, p]) => { const [a, b] = room.at(canvas, view, p.x, p.z); return Math.hypot(x - a, y - b + 62 * k) < 26 * k || (Math.abs(x - a) < 20 * k && y > b - 62 * k && y < b + 14 * k); });
+    const s = view.zoom * W / 480;
+    return [...inOrder(hooks.state().at)].reverse().find(([, p]) => { const [a, b] = room.at(canvas, view, p.x, p.z); return Math.abs(x - a) < 20 * s && y > b - 70 * s && y < b + 10 * s; });
   }
   function put(who, to, fresh) {
     if (!to) { return; }
@@ -182,7 +205,9 @@ function TFEventStage(hooks) {
     const r = await TFRoom.open(n).catch(() => null);
     if (mine !== ask) { return; }
     room = r || TFRoom.blank();
-    $("v-map-note").textContent = r ? "" : "With your disc (below, Add your disc) you see the room here. Without it these are its cells, and what is a wall is not known.";
+    $("v-map-note").textContent = r ? "" : "With your disc (below, Add your disc) you see the room and the people as in the game. Without it these are its cells, and what is a wall is not known.";
+    if (r && !(await TFDisc.people())) { $("v-map-note").textContent = "Add your disc once more (below) to see the people as in the game: it was read before this page knew them."; }
+    if (mine !== ask) { return; }
     const first = [...hooks.state().at.values()][0], area = hooks.area(), m = first || (area ? { x: area[0], z: area[1] } : TFRoom.middle(room));
     view = { x: Math.min(room.w - 1, m.x), z: Math.min(room.h - 1, m.z), zoom: 1 };
     draw();
@@ -196,6 +221,6 @@ function TFEventStage(hooks) {
     inOrder(at).forEach(([who, p]) => token(c, v, who, p, { bare: true }));
     return true;
   }
-  return { room: open, draw, people, picture, opened: () => room, number: () => number, choose, forget: () => heads.clear() };
+  return { room: open, draw, people, picture, opened: () => room, number: () => number, choose, forget: () => { heads.clear(); sprites.clear(); } };
 }
 if (typeof module !== "undefined" && module.exports) { module.exports = TFEventStage; }

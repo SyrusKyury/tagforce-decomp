@@ -31,6 +31,8 @@ def stage(page):
     page.expect("and somebody else", kinds().count("stands") == 2, kinds())
     mouse((661, 212), (620, 212), (480, 420))
     page.expect("a drag on the map makes him walk", kinds().endswith("Somebody walks"), kinds())
+    page.expect("somebody in the way is walked around, and no way is said", ev("""(() => { const r = { w: 5, h: 3, walkable: (x, z) => x >= 0 && z >= 0 && x < 5 && z < 3 && !(x === 2 && z !== 1) }, a = { x: 0, z: 1 }, b = { x: 4, z: 1 }, one = TFRoom.path(r, a, b), two = TFRoom.path(r, a, b, [{ x: 2, z: 1 }]);
+      return [one.length, Boolean(one.blocked), two.length, two.blocked].join(); })()""") == "5,false,2,true")
     page.expect("the step is the one that is shown", "After step 3" in page.text("#v-map-at") and ev("document.querySelector('.v-step.now b').textContent") == "Somebody walks", page.text("#v-map-at"))
     ev("[...document.querySelectorAll('#v-map-who button')].find((b) => b.textContent === 'Speaks').click()")
     fill("#v-scene > div > ul > .v-step:nth-child(4) textarea", "Here I am")
