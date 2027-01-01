@@ -5,7 +5,7 @@ globalThis.document = { createElement: () => ({ getContext: () => ({}) }) };
 globalThis.TFCompile = require(path.join(root, "duel/content/compile-js/compile_catalog.js"));
 const P = require(path.join(root, "duel/content/patch-js/card_patch.js")), { E, made, first, second, third, sixth, seventh, on, numbers } = require("./make.js");
 for (const e of [first, second, third, sixth, seventh]) { assert.deepStrictEqual(P.eventProblems(e), [], e.id); }
-assert.deepStrictEqual([made.in, made.out], [["First", "Second", "Third", "Third", "Fifth", "Sixth", "Seventh", "Eighth"], []]);
+assert.deepStrictEqual([made.in, made.out], [["First", "Second", "Third", "Third", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth", "Eleventh"], []]);
 const bad = (more, about) => { const p = P.eventProblems({ ...first, ...more }); assert.ok(p.length === 1 && p[0].startsWith(about), JSON.stringify([more, p])); };
 for (const [k, v] of Object.entries({ id: "First", name: "", start: "noon", parts: [], from: "04-30", at: "08:10", days: "monday", room: 0, after: "me.first", result: "answer 6", not: 1, step: [], colour: 1 })) { bad({ [k]: v }, k); }
 bad({ at: "13:00" }, "until"); bad({ friendship: [4, 8] }, "friendship"); bad({ start: "talk" }, "who");

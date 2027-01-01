@@ -491,9 +491,9 @@
 
   // ---------------------------------------------------------------- events (docs/events.md)
 
-  var EVENT_FIELDS = ["schema", "id", "name", "start", "who", "who_name", "parts", "from", "to", "at", "until", "days", "room", "room_name", "area", "friend", "friendship", "after", "result", "not", "calendar", "any", "condition", "step"], EVENT_STEPS = 400,
+  var EVENT_FIELDS = ["schema", "id", "name", "start", "who", "who_name", "parts", "from", "to", "at", "until", "days", "room", "room_name", "area", "friend", "friendship", "after", "result", "not", "mark", "calendar", "any", "condition", "step"], EVENT_STEPS = 400,
     CONDITION_FIELDS = { friendship: ["who", "least", "most"], story: ["who", "least", "most"], event: ["event", "result"], date: ["from", "to"], time: ["at", "until"], money: ["least", "most"], medals: ["least", "most"], "rank-won": ["rank", "least", "most"], style: ["style"], worn: ["style"], card: ["number", "id", "least", "most"], won: ["who", "least", "most"], lost: ["who", "least", "most"], partner: ["who"], known: ["who"], chance: ["percent"] },
-    STEP_FIELDS = { say: ["who", "say", "side", "face"], tell: ["say"], leave: [], ask: ["answers", "goes"], "if": ["when", "any", "yes", "no"], duel: ["who", "deck", "won", "lost", "draw"], card: ["number", "id", "count"], money: ["amount"], style: ["style", "wear"], friendship: ["who", "points"],
+    STEP_FIELDS = { say: ["who", "say", "side", "face"], tell: ["say"], leave: [], ask: ["answers", "goes"], "if": ["when", "any", "yes", "no"], duel: ["who", "deck", "second", "second_deck", "partner", "partner_deck", "again", "won", "lost", "draw"], card: ["number", "id", "count"], money: ["amount"], style: ["style", "wear"], music: ["track", "to"], friendship: ["who", "points"],
       place: ["who", "x", "z", "dir"], walk: ["who", "x", "z", "run", "meanwhile"], turn: ["who", "dir", "to"], gone: ["who"], wait: ["seconds"], fade: ["to", "seconds"], shake: ["seconds", "strength"] },
     ON_MAP = ["place", "walk", "turn", "gone"];       // on the map of the room; there the player is the character 0
   function whole(v, low, high) { return typeof v === "number" && Number.isInteger(v) && v >= low && v <= high; }
@@ -530,6 +530,8 @@
   }
   /* What is wrong with a parsed event.toml, as [text]; empty means valid. */
   function eventProblems(e) {
+    /* A duel in this block or in those that lie inside. */
+    function duelIn(name, deep) { return name !== undefined && deep < 50 && e.step.some(function (x) { return x && x.block === name && (x.kind === "duel" || [x.yes, x.no].concat(Array.isArray(x.goes) ? x.goes : []).some(function (b) { return duelIn(b, deep + 1); })); }); }
     var out = [], blocks = { "": true }, called = {}, duels = 0, asked = {}, used = {};
     function short(v, most) { return typeof v === "string" && v.trim() !== "" && v.length <= most; }
     Object.keys(e).forEach(function (k) { if (EVENT_FIELDS.indexOf(k) < 0) { out.push(k + ": unknown field"); } });
@@ -552,7 +554,7 @@
     if (e.result !== undefined && !(typeof e.result === "string" && /^(seen|won|lost|answer [1-5])$/.test(e.result))) { out.push("result: seen, won, lost, or answer 1 to 5"); }
     if (e.not !== undefined && typeof e.not !== "boolean") { out.push("not: true or false"); }
     if (!Array.isArray(e.step) || !e.step.length || e.step.length > EVENT_STEPS) { out.push("step: 1 to " + EVENT_STEPS + " [[step]] tables"); return out; }
-    ["calendar", "any"].forEach(function (k) { if (e[k] !== undefined && typeof e[k] !== "boolean") { out.push(k + ": true or false"); } });
+    ["calendar", "any", "mark"].forEach(function (k) { if (e[k] !== undefined && typeof e[k] !== "boolean") { out.push(k + ": true or false"); } });
     if (e.condition !== undefined && (!Array.isArray(e.condition) || e.condition.length > 400)) { out.push("condition: at most 400 [[condition]] tables"); return out; }
     (e.condition || []).some(function (c, i) {
       var wrong = conditionProblems(c, "condition[" + i + "]", false);
@@ -587,7 +589,14 @@
       }
       if (s.kind === "duel") {
         duels++;
-        if (s.deck !== undefined && !whole(s.deck, 1, 350) && !(typeof s.deck === "string" && PACK_ID.test(s.deck))) { out.push(at + ".deck: a deck of the game, 1 to 350, or the id of one of a patch"); }
+        ["deck", "second_deck", "partner_deck"].forEach(function (k) { if (s[k] !== undefined && !whole(s[k], 1, 350) && !(typeof s[k] === "string" && PACK_ID.test(s[k]))) { out.push(at + "." + k + ": a deck of the game, 1 to 350, or the id of one of a patch"); } });
+        ["second", "partner"].forEach(function (k) { if (s[k] !== undefined && !person(s[k])) { out.push(at + "." + k + ": the number of a character or the id of one of a patch"); } });
+        if (s.second === undefined) { ["second_deck", "partner", "partner_deck"].forEach(function (k) { if (s[k] !== undefined) { out.push(at + "." + k + ": only in a Tag Duel, with second"); } }); }
+        if (s.partner_deck !== undefined && s.partner === undefined) { out.push(at + ".partner_deck: only with partner"); }
+        if (s.second !== undefined && (s.second === s.who || s.partner === s.who || s.partner === s.second)) { out.push(at + ": a Tag Duel needs three different characters"); }
+        if (s.again !== undefined && typeof s.again !== "boolean") { out.push(at + ".again: true or false"); }
+        if (s.again && s.draw !== undefined) { out.push(at + ".draw: a duel that has to be won has only won and lost"); }
+        if (s.again && duelIn(s.lost, 0)) { out.push(at + ".lost: the same duel comes again, so there cannot be another one"); }
         ["won", "lost", "draw"].forEach(function (k) { if (s[k] !== undefined && !(k === "draw" && s.draw === s.lost)) { go(at + "." + k, s[k]); } });
       }
       if (s.kind === "card") {
@@ -603,6 +612,7 @@
       if (s.kind === "shake" && s.seconds === undefined) { out.push(at + ".seconds: required"); }
       if (s.strength !== undefined && !whole(s.strength, 1, 4)) { out.push(at + ".strength: 1 to 4"); }
       if (s.kind === "fade" && ["dark", "light"].indexOf(s.to) < 0) { out.push(at + ".to: dark or light"); }
+      if (s.kind === "music" && ((s.track === undefined) === (s.to === undefined) || (s.track !== undefined && !whole(s.track, 1, 23)) || (s.to !== undefined && ["room", "silence"].indexOf(s.to) < 0))) { out.push(at + ": track, 1 to 23, or to = room or silence"); }
       if (s.kind === "style" && (typeof s.style !== "string" || !PACK_ID.test(s.style))) { out.push(at + ".style: the id of something the player can wear"); }
       if (s.wear !== undefined && typeof s.wear !== "boolean") { out.push(at + ".wear: true or false"); }
       if (s.kind === "money" && (!whole(s.amount, -60000, 60000) || !s.amount)) { out.push(at + ".amount: 1 to 60000, or less than 0"); }

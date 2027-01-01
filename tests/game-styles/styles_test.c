@@ -71,7 +71,7 @@ int ehfile_read_file_alias(int dir, const char *name, void *buf, int size)
     memcpy(d, "MIG.00.1PSP", 11);
     w(d, 0x10, 2, 2); w(d, 0x14, 1, 4); w(d, 0x20, 3, 2); w(d, 0x24, 1, 4);
     w(d, 0x30, 5, 2); w(d, 0x34, 0x10 + 0x40 + 2048, 4);
-    w(d, 0x44, 3, 2); w(d, 0x48, 256, 2); w(d, 0x4A, 1, 2); w(d, 0x4C, 32, 2); w(d, 0x58, 0x30, 4); w(d, 0x5C, 0x40, 4); w(d, 0x6E, 2, 2); w(d, 0x70, 0x40, 4); w(d, 0x74, 0x440, 4);
+    w(d, 0x44, 3, 2); w(d, 0x48, 256, 2); w(d, 0x4A, 1, 2); w(d, 0x4C, 32, 2); w(d, 0x58, 0x30, 4); w(d, 0x5C, 0x40, 4); w(d, 0x6A, 2, 2); w(d, 0x6C, 3, 2); w(d, 0x6E, 1, 2); w(d, 0x70, 0x40, 4); w(d, 0x74, 0x440, 4);
     for (i = 0; i < 512; i++) w(d, 0x80 + 4 * i, i % 256 == 0 ? 0 : 0xFF000000u | (unsigned int)mark << 16 | (unsigned int)(i / 256) << 8 | (unsigned int)(i % 256), 4);
     /* index 1 is skin in both palettes, 2 is hair: dark, then blond; 3 is the same grey; the clothes: 1 is a hand, 2 and 3 two shades of a colour */
     if (mark == 's' || mark == 'e' || mark == 'g')

@@ -113,11 +113,13 @@ void st_duel_set_vs(int id, int costume)
 }
 
 #ifndef __MWERKS__
-/* An event of the player: the opponent plays this deck today, if it can be played with the cards that are there. */
-void host_duel_deck(int recipe)
+/* An event of the player: the opponent (0), the second one (1) or the partner (2) plays this deck today, if it can be played with the cards that are there. */
+void host_duel_deck(int recipe, int whose)
 {
+    if (whose != 0 && st_duel.partner_mode != 2)
+        return;                        /* nobody was there to be his partner */
     if (recipe < HOST_RECIPE_FIRST || host_recipe_there(recipe))
-        st_duel.slot[1].deck_id = recipe;
+        st_duel.slot[whose == 0 ? 1 : whose == 1 ? 3 : 0].deck_id = recipe;
 }
 #endif
 
@@ -172,6 +174,17 @@ void st_duel_set_partner(int id, int costume)
 
     if (id == 0) {
         chr = st_pl_x14_get();
+#ifndef __MWERKS__
+        if (chr < 0) {                 /* an event of the player, and he has no partner now: a duel of two */
+            memset(&st_duel.slot[0], 0, sizeof(PlayerSlot));
+            memset(&st_duel.slot[2], 0, 2 * sizeof(PlayerSlot));
+            st_duel.partner_mode = 1;
+            st_duel.slot[0].type = 1;
+            st_duel.slot[0].deck_id = 0x162;
+            h->partner = 1;
+            return;
+        }
+#endif
         rec = st_id_to_item(chr);
     } else {
         rec = st_id_to_rec(id);

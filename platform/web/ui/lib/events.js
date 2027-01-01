@@ -3,7 +3,7 @@
 const TFEvents = (() => {
   const MOST = 150, RECORD = 72, CONDITION = 12, FRAMES = 30, ENTRIES = 32, AFTER = 60000, STEPS = 400, BYTES = 2 << 20;
   const STARTS = ['', 'talk', 'auto'], DAYS = { week: 1, sunday: 2, all: 3 }, LEFT = { seen: 1, won: 2, lost: 4 };
-  const OP = { left: 0xC351, right: 0xC352, tell: 0xC358, leave: 0xC357, shut: 0xC35A, ask: 0xC35B, answer: 0xC35C, friend: 0xC3A4, foe: 0xC3A5, pay: 0xC3A6, cost: 0xC3A7, card: 0xC3B1, dark: 0xC3BE, light: 0xC3BF, duel: 0xC3C5, rule: 0xC3CC, after: 0xC3CE, named: 0xC3D7, stop: 0xC3D9, deck: 0xC3F6, shake: 0xC3C2, place: 0xC3F7, walk: 0xC3F8, turn: 0xC3F9, gone: 0xC3FA, wait: 0xC3FB, if: 0xC3FC, else: 0xC3FD, end: 0xC3FE, style: 0xC3FF };
+  const OP = { left: 0xC351, right: 0xC352, tell: 0xC358, leave: 0xC357, shut: 0xC35A, ask: 0xC35B, answer: 0xC35C, friend: 0xC3A4, foe: 0xC3A5, pay: 0xC3A6, cost: 0xC3A7, card: 0xC3B1, dark: 0xC3BE, light: 0xC3BF, duel: 0xC3C5, tag: 0xC3C6, second: 0xC3C7, partner: 0xC3C8, rule: 0xC3CC, after: 0xC3CE, named: 0xC3D7, stop: 0xC3D9, deck: 0xC3F6, shake: 0xC3C2, place: 0xC3F7, walk: 0xC3F8, turn: 0xC3F9, gone: 0xC3FA, wait: 0xC3FB, if: 0xC3FC, else: 0xC3FD, end: 0xC3FE, style: 0xC3FF, music: 0xC400 };
   const IS = ['', 'friendship', 'story', 'event', 'date', 'time', 'money', 'card', 'won', 'lost', 'partner', 'known', 'chance', 'medals', 'rank-won', 'style', 'worn'], RANKS = ['', 'red', 'yellow', 'blue', 'teacher'], MOST_OF = { friendship: 9, story: 100, money: 0xFFFFFFFF, medals: 999, card: 0xFFFFFFFF, won: 0xFFFFFFFF, lost: 0xFFFFFFFF };
   const slotOf = (time) => { const [h, m] = time.split(':').map(Number); return (h * 60 + m - 345) / 15 + 1; };      // "05:45" is 1, "23:45" is 73
   const dayOf = (s) => [Number(s.slice(0, 2)) - 4, Number(s.slice(3))];
@@ -58,10 +58,22 @@ const TFEvents = (() => {
     const text = (t) => { texts.push(t); return texts.length - 1; }, put = (op, a = 0, b = 0, c = 0, d = 0) => { code.push([op, a, b, c, d]); };
     const person = (who) => { const n = on.person(who); if (!n && !why) why = `${who} is not installed`; return n ? n - 1 : 1; };      // scripts count one less than the lists
     const actor = (who) => (who === 0 ? 0 : person(who));                                                                                          // on the map the player has the 0
-    const moves = (event.step || []).some((s) => s.kind === 'place');
+    const moves = (event.step || []).some((s) => s.kind === 'place'), plays = (event.step || []).some((s) => s.kind === 'music');
+    const music = (m) => { if (m.to) put(OP.music, m.to === 'silence' ? 1 : 0); else put(OP.music, 2, m.track); };
     /* where: who stands where on the map, by what the scene has done so far. After a duel the room is loaded again and they have to come back. */
-    const over = (where) => { if (where.dark) put(OP.light, FRAMES); if (moves) put(OP.gone, 0); put(0); };
+    const over = (where) => { if (where.dark) put(OP.light, FRAMES); if (moves) put(OP.gone, 0); if (plays) put(OP.music, 0); put(0); };
     for (const s of event.step || []) blocks.set(s.block || '', [...(blocks.get(s.block || '') || []), s]);
+    /* The duel of step s, whose three ways on are the entries from at on. */
+    function prepare(s, at) {
+      const decks = [], deck = (id, whose) => { const n = id ? on.deck(id) : 0; if (id && !n && !why) why = `the deck ${id} is not installed`; if (n) decks.push([n, whose]); };
+      put(s.second ? OP.tag : OP.duel, person(s.who));
+      deck(s.deck, 0);
+      if (s.second) { put(OP.second, person(s.second)); put(OP.partner, s.partner ? person(s.partner) : 0); deck(s.second_deck, 1); if (s.partner) deck(s.partner_deck, 2); }
+      for (const d of decks) put(OP.deck, ...d);
+      put(OP.rule, 2, 1, 1);
+      put(OP.after, ...[0, 1, 2].map((k) => AFTER + number * ENTRIES + at + k), 0);
+      put(OP.stop);
+    }
     /* A piece is a block and those of its questions; what follows a duel is a piece of its own. deep: inside an answer. */
     function write(name, where) {
       for (const s of blocks.get(name) || []) {
@@ -84,19 +96,14 @@ const TFEvents = (() => {
           write(s.no || '-', no);
           put(OP.end);
         } else if (s.kind === 'duel') {
-          const who = person(s.who), deck = s.deck ? on.deck(s.deck) : 0, at = entries.length;
-          if (s.deck && !deck && !why) why = `the deck ${s.deck} is not installed`;
+          const at = entries.length;
           if (at + 3 > ENTRIES) { why = why || 'too many duels, 10 at most'; return true; }
-          put(OP.duel, who);
-          if (deck) put(OP.deck, deck);
-          put(OP.rule, 2, 1, 1);
-          put(OP.after, ...[0, 1, 2].map((k) => AFTER + number * ENTRIES + at + k), 0);
-          put(OP.stop);
+          prepare(s, at);
           entries.push(0, 0, 0);
-          waiting.push(...[s.won, s.lost, s.draw || s.lost].map((next, k) => [at + k, next, { at: new Map(where.at) }]));
+          waiting.push(...[s.won, s.lost, s.draw || s.lost].map((next, k) => [at + k, next, { at: new Map(where.at), music: where.music }, s.again && k ? [s, at] : null]));      // again: until he wins
           return true;                                    // the scene stops here: the duel begins
         } else if (s.kind === 'card') { const n = on.card(s); if (!n && !why) why = 'a card it gives is not installed'; for (let i = 0; i < (s.count || 1); i++) put(OP.card, n || 1, 1); } else if (s.kind === 'money') put(s.amount < 0 ? OP.cost : OP.pay, Math.abs(s.amount));
-        else if (s.kind === 'style') { const n = on.style(s.style); if (n === undefined && !why) why = `the style ${s.style} is not there`; put(OP.style, n || 0, s.wear ? 1 : 0); } else if (s.kind === 'friendship') put(s.points < 0 ? OP.foe : OP.friend, person(s.who), Math.abs(s.points));
+        else if (s.kind === 'music') { music(s); where.music = s; } else if (s.kind === 'style') { const n = on.style(s.style); if (n === undefined && !why) why = `the style ${s.style} is not there`; put(OP.style, n || 0, s.wear ? 1 : 0); } else if (s.kind === 'friendship') put(s.points < 0 ? OP.foe : OP.friend, person(s.who), Math.abs(s.points));
         else if (s.kind === 'place') { put(OP.place, actor(s.who), s.x, s.z, s.dir ?? 1); where.at.set(s.who, [s.x, s.z, s.dir ?? 1]); } else if (s.kind === 'walk') {
           const from = where.at.get(s.who), dx = from ? s.x - from[0] : 0, dz = from ? s.z - from[1] : 0;
           put(OP.walk, actor(s.who), s.x, s.z, (s.run ? 1 : 0) | (s.meanwhile ? 2 : 0));
@@ -114,11 +121,13 @@ const TFEvents = (() => {
     const first = { at: new Map(), dark: false };
     if (!write('', first)) over(first); else put(0);
     while (waiting.length && !why) {
-      const [entry, name, before] = waiting.shift(), where = { at: new Map(before.at), dark: false };
+      const [entry, name, before, again] = waiting.shift(), where = { at: new Map(before.at), dark: false, music: before.music };
       entries[entry] = code.length;
-      code.push([1, 0, 0, 0, 0]);
+      code.push([1, again ? 1 : 0, 0, 0, 0]);
+      if (where.music && where.music.to !== 'room') music(where.music);      // the room has begun with its own again
       if (blocks.has(name || '-')) where.at.forEach(([x, z, dir], who) => put(OP.place, actor(who), x, z, dir));
-      if (!write(name || '-', where)) over(where); else put(0);
+      const ended = write(name || '-', where);
+      if (again && !ended) { prepare(...again); put(0); } else if (!ended) over(where); else put(0);
     }
     return why ? { why } : { code, texts, entries, asked };
   }
@@ -150,7 +159,7 @@ const TFEvents = (() => {
       const o = 12 + RECORD * i, need = left(e.result), own = (e.condition || []).filter((x) => !x.step).length;
       const until = e.until ? slotOf(e.until) - 1 : 73;    // "until 12:00" ends with the quarter before
       bytes.set([number, STARTS.indexOf(e.start), talk, (e.parts || [1, 2, 3]).reduce((n, p) => n | 1 << (p - 1), 0), ...dayOf(e.from), ...dayOf(e.to), e.at ? slotOf(e.at) : 1, until, e.room || 0, DAYS[e.days || 'all'],
-        friend, ...(e.friendship || [0, 0]), before, before === 255 ? 0 : need, e.not ? 1 : 0, e.area ? 1 : 0], o);
+        friend, ...(e.friendship || [0, 0]), before, before === 255 ? 0 : need, e.not ? 1 : 0, e.area ? 1 : 0, e.mark === false ? 1 : 0], o);
       bytes.set(e.area || [0, 0, 0, 0], o + 52);
       const code_at = room(10 * code.length), offsets = room(4 * texts.length), letters = texts.reduce((n, t) => n + t.length + 1, 0) || 1, text_at = room(2 * letters), entries_at = room(4 * entries.length), asked_at = room(CONDITION * asked.length);
       code.forEach((c, k) => c.forEach((x, j) => v.setUint16(code_at + 10 * k + 2 * j, x, true)));

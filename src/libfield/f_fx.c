@@ -169,10 +169,23 @@ void *fld_fx_draw(void *list, FieldFx *fx)
     return list;
 }
 
+#ifndef __MWERKS__
+FieldFx *fld_fx_attach(FieldChr *c, int kind, FieldFxDef *def);
+void fld_fx_free(FieldFx *fx);
+FieldNpc *fld_npc_find(int id);
+#include "host_mark_field.h"
+#endif
+
 FieldFx *fld_fx_attach(FieldChr *c, int kind, FieldFxDef *def)
 {
     FieldFx *fx;
 
+#ifndef __MWERKS__
+    if (kind == HOST_MARK) {
+        kind = 0;
+        def = mark_def();
+    }
+#endif
     if (kind < 0 || kind >= 15)
         return 0;
     if (def == 0 && kind == 0)

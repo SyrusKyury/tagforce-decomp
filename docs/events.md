@@ -48,6 +48,9 @@ kind = "duel"
 who = "custom.kai"
 deck = "custom.storm"        # a deck of a patch, or of the game, 1 to 350; without it the one of that day
 won = "won"                  # the block after the duel; draw = without it as lost
+second = 9                   # a Tag Duel: the second opponent, with second_deck
+partner = 3                  # who duels beside the player, with partner_deck; without it the partner he has in the story, and with none he duels alone
+again = true                 # it has to be won: after a lost or a drawn one comes the block lost, and the same duel again
 lost = "lost"
 
 [[step]]
@@ -75,13 +78,19 @@ Of the event itself, or of a step: `kind = "if"`, `when = "gate"`, `yes` and `no
 
 `not = true` turns each of them round. The main story of the game goes by days, so what has happened in it is a `date`. Older files have `friend`, `friendship`, `after`, `result` and `not` at the top; they still count, and the editor writes them as conditions.
 
+## Where people are
+
+While an event with a `room` waits (its days, hours and conditions hold and it has not happened) those with a `place` in it stand there, in the first cell it gives them, and nowhere else; the map of the island shows them there too. Those who only speak in it are in no room. Who has to be talked to stays where he is unless he has a `place`.
+
+An event that begins by itself shows an exclamation mark over the player; `mark = false` leaves it out. Who has to be talked to has one over his head.
+
 ## The calendar
 
 The day is marked in the calendar of the PDA and the name of the event stands below it: on each day when it lasts up to a week, else on the first one. Where the game has an event of its own both names are seen, one after the other. That calendar has May to August.
 
 ## Steps
 
-Others: `tell` (`say`, a text without a speaker), `style` (`style` = the id of something to wear, docs/styles.md; it is his from then on, `wear = true`: he puts it on at once), `money` (`amount` DP), `friendship` (`who`, `points`; both can be less than 0), `leave` (the figures go).
+Others: `music` (`track` = 1 to 23, one of the game, or `to` = "silence" or "room"; it goes on after a duel, and at the end the room has its own again), `tell` (`say`, a text without a speaker), `style` (`style` = the id of something to wear, docs/styles.md; it is his from then on, `wear = true`: he puts it on at once), `money` (`amount` DP), `friendship` (`who`, `points`; both can be less than 0), `leave` (the figures go).
 
 People on the map, in an event with a `room`. The player is the character 0; x and z are cells:
 
@@ -99,6 +108,8 @@ People on the map, in an event with a `room`. The player is the character 0; x a
 
 With the disc the people are drawn as the game draws them on the map (`TFDisc.sprite`): one sheet for each of the main characters, a head and a body in some colours for the students of page 3; a character of the player looks like the one he is `like`. Without it they are small figures that show where they look.
 The line of a walk goes around walls, furniture and people, as in the game; it is red when there is no way: then he goes straight through.
+
+At the left of the editor *The scene in short* has a row for each step: a click goes to it, and it can be dragged to another place, also into an answer. The plus between two steps puts one there.
 
 In the editor, *The map* shows the room (with the author's disc; without it a floor of cells) and the people as they stand after the chosen step. Drag somebody from the list onto it, drag him on it to move him, or to make him walk when *A drag on the map* says so, press *Turn*, or drag the cells where the event begins.
 Each of these is a step of the scene, which can be changed, copied and dragged to another place.

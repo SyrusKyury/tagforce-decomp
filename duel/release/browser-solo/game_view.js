@@ -21,7 +21,7 @@ const TFView = (() => {
   function gim(d, set = 0) {
     const at = {};
     for (let o = 16; o + 16 <= d.length;) { const id = u16(d, o), size = u32(d, o + 4); if (!size) { break; } at[id] = o + 16; o += id === 2 || id === 3 ? 16 : size; }
-    const head = (o) => o && { format: u16(d, o + 4), order: u16(d, o + 6), width: u16(d, o + 8), height: u16(d, o + 10), bits: u16(d, o + 12), wide: u16(d, o + 14) || 1, high: u16(d, o + 16) || 1, at: o + u32(d, o + 28), sets: u16(d, o + 46), list: o + u32(d, o + 24) };
+    const head = (o) => o && { format: u16(d, o + 4), order: u16(d, o + 6), width: u16(d, o + 8), height: u16(d, o + 10), bits: u16(d, o + 12), wide: u16(d, o + 14) || 1, high: u16(d, o + 16) || 1, at: o + u32(d, o + 28), sets: u16(d, o + 44) === 3 ? u16(d, o + 42) * u16(d, o + 46) : 1, list: o + u32(d, o + 24) };
     const p = head(at[4]), c = head(at[5]);
     if (!p || p.format > 5 || (p.format > 3 && !c) || p.width > 1024 || p.height > 1024) { return null; }
     if (c && set > 0 && set < c.sets) { c.at = at[5] + u32(d, c.list + 4 * set); }

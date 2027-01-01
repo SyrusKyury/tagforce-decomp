@@ -310,7 +310,15 @@
   .r-head select { width: auto; }
   .r-view { display: block; width: 100%; height: auto; border-radius: 8px; background: #17202a; touch-action: none; cursor: grab; }
   .v-build { display: grid; grid-template-columns: minmax(260px, 330px) minmax(0, 1fr); gap: 16px; align-items: start; }
-  .v-build > .panel { display: grid; gap: 14px; margin: 0; }
+  .v-side { align-self: stretch; display: flex; flex-direction: column; gap: 16px; min-width: 0; } .v-side > .panel { display: grid; gap: 14px; margin: 0; }
+  .v-outline { position: sticky; top: 116px; max-height: calc(100vh - 132px); grid-template-rows: auto auto minmax(0, 1fr); gap: 8px !important; } .v-outline > * { margin: 0; } #v-short { overflow-y: auto; min-height: 60px; }
+  #v-short ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; } #v-short { overflow-x: hidden; } .v-row { display: flex; justify-content: start; gap: 7px; width: 100%; min-height: 28px; height: 28px; padding: 0 8px; border: 1px solid transparent; background: none; box-shadow: none; font-size: 12.5px; font-weight: 400; text-align: left; white-space: nowrap; cursor: grab; }
+  .v-row i { flex: 0 0 14px; font-style: normal; text-align: center; color: #22d3ee; } .v-row b { flex: 0 0 auto; max-width: 55%; overflow: hidden; text-overflow: ellipsis; font-weight: 600; } .v-row span { overflow: hidden; text-overflow: ellipsis; color: var(--muted-foreground); }
+  .v-row:hover { background: #22d3ee14; } .v-row.now { border-color: #22d3ee; } .v-row.over, .v-empty.over { box-shadow: 0 -3px 0 #22d3ee; } .v-row.after, .v-branch.after { box-shadow: 0 3px 0 #22d3ee; }
+  .v-sub { margin: 2px 0 2px 14px; padding-left: 8px; border-left: 2px solid var(--border); } .v-branch { margin: 0; padding: 3px 0; font-size: 11.5px; color: var(--muted-foreground); } .v-empty { padding: 4px 8px; font-size: 12px; color: var(--muted-foreground); border: 1px dashed var(--border); border-radius: 6px; }
+  .v-say { display: grid; grid-template-columns: 72px minmax(0, 420px); gap: 10px; align-items: start; } .v-face { width: 72px; height: 72px; min-height: 72px; padding: 0; overflow: hidden; background: #17202c; } .v-face:disabled { opacity: 1; cursor: default; } .v-face canvas { width: 100%; height: 100%; display: block; } .v-say textarea { min-height: 72px; resize: vertical; }
+  .v-between { display: flex; justify-content: center; margin: -6px 0; } .v-plus { width: 30px; min-height: 22px; height: 22px; padding: 0; border-radius: 11px; opacity: .55; font-size: 15px; line-height: 1; } .v-plus:hover, .v-plus:focus-visible { opacity: 1; border-color: #22d3ee; color: #22d3ee; } .v-between .v-add { margin: 6px 0; }
+  .v-duel .check { flex: 1 1 260px; }
   .v-build label:not(.check) { display: grid; gap: 4px; }
   .v-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .v-main { display: grid; gap: 16px; min-width: 0; }
@@ -323,7 +331,7 @@
   .v-line > * { flex: 1 1 150px; min-width: 0; }
   .v-line > button { flex: 0 0 auto; }
   .y-build { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; } .y-build > .panel { display: grid; gap: 14px; margin: 0; } #y-view { width: 100%; max-width: 490px; height: auto; } #y-locked, #y-sell, #y-days { display: grid; gap: 14px; } #y-days[hidden], #y-sell[hidden], #y-locked[hidden], #y-view[hidden] { display: none; } #y-locked > label { display: grid; gap: 4px; } @media (max-width: 900px) { .y-build { grid-template-columns: minmax(0, 1fr); } }
-  .v-conditions { display: grid; gap: 10px; } .v-condition { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; } .v-build > .panel .v-condition .v-line > * { flex-basis: 100%; }
+  .v-conditions { display: grid; gap: 10px; } .v-condition { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; } .v-side > .panel .v-condition .v-line > * { flex-basis: 100%; }
   .v-in { display: grid; gap: 8px; padding: 8px 0 8px 12px; border-left: 3px solid var(--border); }
   .v-add { width: auto; justify-self: start; }
   #v-map > header { align-items: end; } .v-room { min-width: 220px; }
@@ -340,7 +348,7 @@
   #v-stage { position: sticky; top: 0; z-index: 5; }
   .v-play { display: grid; grid-template-columns: minmax(0, 480px) minmax(150px, 1fr); gap: 16px; align-items: center; }
   .v-play canvas { width: 100%; height: auto; border-radius: 8px; }
-  @media (max-width: 900px) { .v-build, .v-play { grid-template-columns: minmax(0, 1fr); } #v-stage { position: static; } }
+  @media (max-width: 900px) { .v-build, .v-play { grid-template-columns: minmax(0, 1fr); } #v-stage, .v-outline { position: static; } }
   .d-real { display: grid; gap: 8px; }
   .d-real h3 { margin: 0; font-size: 1rem; }
   .d-sheet .danger { justify-self: start; margin-left: -10px; }
@@ -894,11 +902,13 @@
         <p id="v-error" class="bad" role="alert"></p>
       </div>
       <div class="v-build">
+        <div class="v-side">
         <div class="panel">
           <h3>When it happens</h3>
-          <label>It begins<select id="v-start"><option value="auto">By itself</option><option value="talk">When the player talks to somebody</option></select></label>
+          <label>It begins<select id="v-start"><option value="room">When the player enters the room</option><option value="area">When he steps into an area of it</option><option value="talk">When he talks to somebody</option><option value="auto">By itself, wherever he is</option></select></label>
           <label id="v-who-row">With<select id="v-who"></select></label>
           <p id="v-start-help" class="help"></p>
+          <label class="check" id="v-mark-row"><input id="v-mark" type="checkbox" checked>An exclamation mark over the player when it begins</label>
           <div class="v-two"><label>First day<select id="v-from-day"></select></label><label>Month<select id="v-from-month"></select></label></div>
           <div class="v-two"><label>Last day<select id="v-to-day"></select></label><label>Month<select id="v-to-month"></select></label></div>
           <p class="help">It happens once. After the last day it is lost.</p>
@@ -914,7 +924,10 @@
           <p class="help">Part 1 begins on 1 May, part 2 on 1 August, part 3 on 3 August.</p>
           <h3>Only if</h3>
           <div id="v-needs"></div>
+          <p class="help">While an event with a room waits, those who stand on its map are in that room and nowhere else, also on the map of the island. Those who only speak in it are in no room.</p>
           <p class="help">What the player did is remembered until the next part of the story.</p>
+        </div>
+        <nav class="panel v-outline" aria-label="The scene in short"><h3>The scene in short</h3><p class="help">Drag a row to move it. A click goes to it.</p><div id="v-short"></div></nav>
         </div>
         <div class="v-main">
           <div class="panel" id="v-map">

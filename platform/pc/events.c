@@ -5,7 +5,7 @@
      0 number (0..149, its byte in the save), 1 how it begins: 1 the player talks to a character, 2 by itself, 2 the character of 1, 3 parts of the story (a bit each),
      4 first day: month, day, 6 last one, 8 first and 9 last quarter of an hour (1..73), 10 room, 0 for all, 11 days: 1 Monday to Saturday, 2 Sunday,
      12 a character, 0 for none, with 13 the lowest and 14 the highest friendship (1..9), 15 the number of an event that has to be over, 255 for none, 16 what it has to have left:
-     bits of HOST_EVENT_*, or with 17 not 0 what it must not have left (u8), 18 1 when it begins only where the player steps into the cells of 52 (begins 2), 19 zero, 20 place of the instructions, 24 how many, 28 place of the offsets of the texts, 32 how many,
+     bits of HOST_EVENT_*, or with 17 not 0 what it must not have left (u8), 18 1 when it begins only where the player steps into the cells of 52 (begins 2), 19 1: without the exclamation mark over the player, 20 place of the instructions, 24 how many, 28 place of the offsets of the texts, 32 how many,
      36 place of the texts, 40 their size in bytes, 44 place of the entries, 48 how many (u32), 52 first x and z, 54 last x and z of those cells (u8),
      56 place of the conditions, 60 how many (u32), 64 how many of them, the first ones, the event needs to begin, 65 1: one of these is enough, 66 in the calendar: 0 not, 1 on its first day, 2 on all its days, 67 zero (u8),
      68 the number of the text that is its name (u32).
@@ -74,8 +74,10 @@ static int command(const u8 *c, u32 texts)
         return b == 1 && (a >= OWN_CARD ? a - OWN_CARD < HOST_CARDS_MAX : a >= 4007 && a < 6958);
     case 0xC3BE: case 0xC3BF:                                  /* the picture goes dark or comes back */
         return a <= 600;
-    case 0xC3C5:                                               /* a duel against a */
+    case 0xC3C5: case 0xC3C6: case 0xC3C7:                     /* a duel against a; a Tag Duel; its second opponent */
         return person(a) && b == 0;
+    case 0xC3C8:                                               /* the partner; 0 the one he goes around with */
+        return (a == 0 || person(a)) && b == 0;
     case 0xC3CC:
         return a == 2 && b == 1 && rd16(c + 6) == 1;
     case 0xC3C2:                                               /* the picture shakes: how long, how much */
@@ -90,10 +92,12 @@ static int command(const u8 *c, u32 texts)
         return a == 0 || person(a);
     case HOST_OP_WAIT:
         return a <= 600;
+    case HOST_OP_MUSIC:
+        return a <= 1 || (a == 2 && b >= 1 && b <= 23);
     case HOST_OP_STYLE:
         return a < HOST_STYLES_MAX && b <= 1;
     case HOST_OP_DECK:
-        return a >= 1 && a < HOST_RECIPE_END;
+        return a >= 1 && a < HOST_RECIPE_END && b <= 2;
     }
     return 0;
 }
@@ -343,6 +347,65 @@ static int fits(const u8 *r, const HostEventNow *now)
     return r[64] == 0 || conditions_hold(r, 0, r[64], r[65]);
 }
 
+/* Everything but where the player is holds. */
+static int waits(const u8 *r, const HostEventNow *now)
+{
+    HostEventNow there = *now;
+
+    there.talk = r[1] == 1 ? r[2] : 0;
+    if (r[10] != 0)
+        there.room = r[10];
+    if (r[18]) {
+        there.x = r[52];
+        there.z = r[53];
+    }
+    return fits(r, &there);
+}
+
+int host_event_waits(const HostEventNow *now, int item)
+{
+    int i;
+
+    find(0);
+    for (i = 0; i < count; i++)
+        if (events[i][1] == 1 && events[i][2] == item && (events[i][10] == 0 || events[i][10] == now->room) && waits(events[i], now))
+            return 1;
+    return 0;
+}
+
+int host_event_calls(const HostEventNow *now, int item, int *out)
+{
+    int i, speaks;
+    u32 k;
+
+    find(0);
+    for (i = 0; i < count; i++) {
+        const u8 *r = events[i], *c = file + rd32(r + 20);
+
+        if (r[10] == 0 || !waits(r, now))
+            continue;
+        for (k = 1, c += 10, speaks = 0; k < rd32(r + 24); k++, c += 10) {
+            int op = rd16(c);
+
+            if (rd16(c + 2) + 1 != item)           /* scripts count one less */
+                continue;
+            if (op == HOST_OP_PLACE) {
+                out[0] = r[10];
+                out[1] = rd16(c + 4);
+                out[2] = rd16(c + 6);
+                out[3] = rd16(c + 8) | 1;
+                return 1;
+            }
+            speaks |= op == 0xC351 || op == 0xC352 || op == 0xC3C5 || op == 0xC3C6 || op == 0xC3C7 || op == 0xC3C8;
+        }
+        if (speaks && !(r[1] == 1 && r[2] == item))      /* who is talked to stays where he is */
+            return 2;
+    }
+    return 0;
+}
+
+int host_event_marked(const void *script) { const u8 *r = owner(script); return r != 0 && !r[19]; }
+
 int host_event_branch(const void *script, int pc)
 {
     const u8 *r = owner(script), *c = (const u8 *)script + 10 * pc;
@@ -414,7 +477,8 @@ void *host_event_after(int after, int result, unsigned char *seen, int stride)
 
     if (r == 0 || (u32)entry >= rd32(r + 48))
         return 0;
-    seen[number * stride] |= result == 1 ? HOST_EVENT_WON : result == 2 ? HOST_EVENT_LOST : 0;
+    if (rd16(file + rd32(r + 20) + 10 * rd32(file + rd32(r + 44) + 4 * (u32)entry) + 2) != 1)      /* 1: it has to be won, so this one does not count */
+        seen[number * stride] |= result == 1 ? HOST_EVENT_WON : result == 2 ? HOST_EVENT_LOST : 0;
     return ready(r, rd32(file + rd32(r + 44) + 4 * (u32)entry));
 }
 

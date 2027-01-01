@@ -51,7 +51,8 @@ static void hear(const unsigned short *t) { letter('['); while (*t) { letter(*t 
 void stalk_say(int id, int anim, int no_speaker, int pos, unsigned short *text) { (void)no_speaker; number(id); letter(pos == 0xC351 ? 'l' : 'r'); number(anim); hear(text); }
 void stalk_show(unsigned short *text, int id) { (void)id; hear(text); }
 int stalk_msg_close(void) { letter('x'); return 0; }
-static int asked;
+int st_id_to_deck(int id); int st_chr_place(int i); int st_chr_look(int i); int st_chr_x(int i); int st_chr_y(int i); int st_chr_dir(int i);
+static int asked, marked, unmarked;
 /* people on the map: L looks for him, 8 he is loaded, M he belongs to the scene, P place, W walk, T turn, G gone, w wait; S the picture shakes */
 static int there;
 static int medals, partner = -1, copies, luck;
@@ -73,6 +74,10 @@ int st_ev2_get_0(void) { return 0; }
 static int room = 5;
 static float at_x, at_z;
 void st_pl_pos_set(float x, float z, int dir) { at_x = x; at_z = z; (void)dir; }
+/* ! the mark of the player, u that of somebody else goes, m the music */
+void fld_player_mark(int on) { if (on) marked++; }
+void fld_npc_unmark(int id) { unmarked = id; }
+void host_event_music(int what, int track) { letter('m'); number(what * 100 + track); }
 static int dressed; void fld_player_dress(void) { dressed++; }
 static StoryPlayer me; StoryPlayer *st_pl = &me;
 int st_chr_model(int i) { return i; }
@@ -208,6 +213,25 @@ void suite(void)
     SEEN(5) = 0; copies = 3; CHECK(same(walk(3, 1, 30, 0), "[Alone][End]"));
     SEEN(5) = 0; copies = 0; partner = 5; luck = 39; CHECK(same(walk(3, 1, 30, 0), "[Alone][End]"));
     SEEN(5) = 0; money_add(1); st_chr_affinity_set(45, 5000); luck = 40; CHECK(same(walk(3, 1, 30, 0), "[Alone][Luck][End]")); partner = -1;
+    test_case("a Tag Duel that has to be won");
+    CHECK(same(walk(4, 3, 30, 0), "") && st_duel_pending() && st_duel.slot[2].type == 1 && st_duel.slot[1].type == 47 && st_duel.slot[1].deck_id == 0x164 && st_duel.slot[3].type == 10 && st_duel.slot[3].deck_id == 9 && st_duel.slot[0].type == 2 && st_duel.slot[0].deck_id == 0x164);
+    won = st_duel_param2(); lost = st_duel_param3();
+    for (i = 0; i < 3; i++) {
+        CHECK(same(back(i == 2 ? won + 2 : lost, i == 2 ? 3 : 2), "[Again]") && st_duel_pending() && st_duel.slot[3].type == 10 && st_duel_param2() == won && st_duel_param3() == lost); EQUAL(SEEN(8), HOST_EVENT_SEEN); }
+    CHECK(same(back(won, 1), "[Yes]") && !st_duel_pending()); EQUAL(SEEN(8), HOST_EVENT_SEEN | HOST_EVENT_WON);
+    test_case("a Tag Duel with the partner he has, and without one");
+    partner = 5; walk(4, 4, 30, 0); CHECK(st_duel_pending() && st_duel.slot[0].type == 7 && st_duel.slot[2].type == 1 && st_duel.slot[3].deck_id == 9);
+    st_duel_clear(); SEEN(9) = 0; partner = -1; walk(4, 4, 30, 0); CHECK(st_duel_pending() && st_duel.slot[0].type == 1 && st_duel.slot[1].type == 47 && st_duel.slot[2].type == 0 && st_duel.slot[3].type == 0);
+    st_duel_clear();
+    test_case("who waits where, the mark, and the music");
+    { int kai = st_id_to_deck(47); st_chr_save[kai].look = 3; st_chr_save[kai].x0c = 1; st_chr_save[1].look = 3; st_chr_save[2].look = 3; room = 5;
+      date.month = 4; date.day = 4; CHECK(st_chr_place(kai) == 3 && st_chr_place(0) == st_chr_look(0));
+      date.day = 5; date.slot = 30; CHECK(st_chr_place(kai) == 12 && st_chr_x(kai) == 7 && st_chr_y(kai) == 8 && st_chr_dir(kai) == 3 && st_chr_place(1) == 3); st_chr_save[0].look = 3; EQUAL(st_chr_place(0), 0);      /* Jaden only speaks: he is nowhere */
+      CHECK(same(walk(4, 5, 30, 0), "nothing")); room = 12; i = marked; CHECK(walk(4, 5, 30, 0)[0] != 'n' && marked == i); EQUAL(st_chr_place(kai), 3);      /* it has begun: he is where he would be */
+      for (i = 0; heard[i] && heard[i] != 'm'; i++) { } CHECK(heard[i] == 'm' && heard[i + 1] == '2' && heard[i + 3] == '4');
+      CHECK(st_duel_pending() && same(back(st_duel_param2(), 1) + 0, heard) && heard[0] == 'm' && heard[1] == '2');
+      for (i = 0; heard[i]; i++) { } CHECK(heard[i - 1] == '0' && heard[i - 2] == 'm');      /* the room has its own again */
+      st_chr_save[0].look = 0; room = 5; i = marked; SEEN(8) = 0; walk(4, 3, 30, 0); CHECK(marked == i + 1); st_duel_clear(); }
     test_case("conditions of the event itself, one of them is enough");
     duel_records_get()->opp[5].count[0] = 2; CHECK(same(walk(4, 20, 30, 0), "nothing"));
     duel_records_get()->opp[5].count[0] = 3; CHECK(same(walk(4, 20, 30, 0), "[Seven]"));

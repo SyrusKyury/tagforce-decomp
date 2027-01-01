@@ -248,3 +248,24 @@ void st_bgm_volume(int v)
     st_bgm->vol = v;
     bgm_set_pan(v - 1, 1500);
 }
+
+#ifndef __MWERKS__
+/* The music of a scene of the player (HOST_OP_MUSIC in host_events.h). */
+void host_event_music(int what, int track)
+{
+    switch (what) {
+    case 0:
+        st_bgm_room();
+        break;
+    case 1:
+        st_bgm_stop();
+        st_bgm->cur = -1;
+        break;
+    case 2:
+        if (st_bgm->cur != st_remap_8124b0(track))
+            st_bgm_play(st_remap_8124b0(track));
+        st_bgm_volume(0x80);
+        break;
+    }
+}
+#endif
