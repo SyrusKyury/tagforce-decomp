@@ -128,9 +128,9 @@ const TFEventEditor = (() => {
   function listen(what) {
     if (heard) { heard.pause(); URL.revokeObjectURL(heard.src); heard = null; }
     TFTune.stop();
-    if (typeof what === "number") { TFTune.play(what).catch((e) => { $("v-error").textContent = e.message; if (!$("event").hidden) { draw(); } }); return; }
+    if (typeof what === "number") { if ($("event").hidden) { return; } TFTune.play(what).catch((e) => { $("v-error").textContent = e.message; if (!$("event").hidden) { draw(); } }); return; }
     const name = what;
-    if (!name || !songs.has(name)) { return; }
+    if (!name || !songs.has(name) || $("event").hidden) { return; }
     heard = new Audio(URL.createObjectURL(new Blob([songs.get(name)])));
     Object.assign(heard, { loop: true, volume: 0.6, tfName: name });
     heard.play().catch(() => {});
@@ -174,15 +174,7 @@ const TFEventEditor = (() => {
     if (thumbs.get(key)) { paint(thumbs.get(key)); return c; }
     lookOf(s.who, s.face).then((look) => {
       if (!look) { const g = c.getContext("2d"); g.fillStyle = "#8fa6cc"; g.font = "600 56px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(nameOf(s.who).slice(0, 1), 72, 76); return; }
-      const all = make("canvas", { width: 480, height: 272 }), g = all.getContext("2d");
-      if (look.bust) { g.drawImage(look.bust, 0, 0); } else { const k = Math.min(256 / look.figure.width, 256 / look.figure.height), w = look.figure.width * k, h = look.figure.height * k; g.drawImage(look.figure, (480 - w) / 2, 272 - h, w, h); }
-      const d = g.getImageData(0, 0, 480, 272).data, solid = (x, y) => d[4 * (480 * y + x) + 3] > 60;
-      let top = 0, left = 480, right = 0;
-      const some = (y) => { for (let x = 0; x < 480; x++) { if (solid(x, y)) { return true; } } return false; };
-      while (top < 180 && !some(top)) { top++; }
-      for (let y = top; y < Math.min(272, top + 60); y++) { for (let x = 0; x < 480; x++) { if (solid(x, y)) { left = Math.min(left, x); right = Math.max(right, x); } } }
-      const size = Math.max(70, Math.min(120, right - left + 10)), made = make("canvas", { width: 144, height: 144 });
-      made.getContext("2d").drawImage(all, (left + right - size) / 2, Math.max(0, top - 4), size, size, 0, 0, 144, 144);
+      const made = TFView.face(look.bust || look.figure, 144);
       thumbs.set(key, made);
       paint(made);
     }).catch(() => {});
@@ -349,6 +341,17 @@ const TFEventEditor = (() => {
     const at = new Map(), found = go(steps, at);
     return { at, way: found ? way : null };
   }
+  /* The step an event opens at: the last of those that put the people into their places at the beginning. Without them the last one that still has somebody on the map, when they are all gone at the end. */
+  function firstSight() {
+    let n = 0;
+    while (n < steps.length && steps[n].kind === "place") { n++; }
+    if (n) { return steps[n - 1]; }
+    if (situation().at.size) { return null; }
+    let last = null;
+    const go = (l) => l.forEach((s) => { if (situation(s).at.size) { last = s; } inner(s).forEach(go); });
+    go(steps);
+    return last;
+  }
   /* The list that has the chosen step, and its place; without one the end of the scene. */
   function placeOf(s) { const go = (l) => { const i = l.indexOf(s); if (i >= 0) { return [l, i]; } for (const x of l) { for (const k of inner(x)) { const r = go(k); if (r) { return r; } } } return null; }; return s ? go(steps) : null; }
   /* A new step after the chosen one; those that set the scene up come before everything else when none is chosen. */
@@ -418,8 +421,9 @@ const TFEventEditor = (() => {
     }
     return ofRoom.picture;
   }
-  function play(list, i = 0) {
-    Object.assign(stage, { queue: list.slice(i), cast: [], page: 0, step: null, dark: 0, at: i ? situation(list[i - 1]).at : new Map(), run: stage.run + 1 });
+  /* mute: shown without having been asked for, when the form opens or the room changes. */
+  function play(list, i = 0, mute = false) {
+    Object.assign(stage, { mute, queue: list.slice(i), cast: [], page: 0, step: null, dark: 0, at: i ? situation(list[i - 1]).at : new Map(), run: stage.run + 1 });
     listen(null);
     next();
     $("v-stage").scrollIntoView({ block: "nearest" });
@@ -456,7 +460,7 @@ const TFEventEditor = (() => {
       }
       stage.at.set(s.who, { x: s.x, z: s.z, dir: (stage.at.get(s.who) || { dir: 1 }).dir });
     }
-    if (s.kind === "music") { listen(s.file || s.track || null); next(); return; }
+    if (s.kind === "music") { if (!stage.mute) { listen(s.file || s.track || null); } next(); return; }
     if (s.kind === "fade") { for (let k = 1; k <= 6; k++) { stage.dark = s.to === "dark" ? k / 6 : 1 - k / 6; await shown(); await pause((s.seconds || 1) * 1000 / 6); if (run !== stage.run) { return; } } }
     await shown();
     if (s.kind === "shake" && !quiet) { const e = $("v-screen"); for (let k = 0; k < s.seconds * 20; k++) { const n = (s.strength || 2) * 1.5; e.style.transform = `translate(${(Math.random() - 0.5) * 2 * n}px, ${(Math.random() - 0.5) * 2 * n}px)`; await pause(50); if (run !== stage.run) { break; } } e.style.transform = ""; }
@@ -542,7 +546,7 @@ const TFEventEditor = (() => {
     d.replaceChildren(...Array.from({ length: last }, (_, i) => make("option", { value: i + 1, textContent: i + 1 })));
     d.value = String(at);
   }
-  function close() { dirty = false; listen(null); $("event").hidden = true; host.close(); }
+  function close() { dirty = false; stage.run++; stage.queue = []; $("event").hidden = true; listen(null); host.close(); }
   function dress() {
     if (dressed) { return; }
     dressed = true;
@@ -565,7 +569,7 @@ const TFEventEditor = (() => {
       const how = $("v-start").value;
       if (how === "auto" && $("v-room").value) { $("v-start").value = "room"; } else if (["room", "area"].includes(how) && !$("v-room").value) { $("v-start").value = "auto"; }
       changed();
-      area = null; now = null; map.room(Number($("v-room").value)).then(() => { onMap(); play(steps); }); });
+      area = null; now = null; listen(null); map.room(Number($("v-room").value)).then(() => { onMap(); play(steps, 0, true); }); });
     $("v-cancel").onclick = () => { if (!dirty || $("v-cancel").dataset.sure) { close(); } else { $("v-error").textContent = "Your changes are not saved. Press Close again to drop them."; $("v-cancel").dataset.sure = "1"; } };
     $("v-delete").onclick = async () => {
       if (!$("v-delete").dataset.sure) { $("v-error").textContent = "Press Delete event again to delete it."; $("v-delete").dataset.sure = "1"; return; }
@@ -609,7 +613,8 @@ const TFEventEditor = (() => {
     $("v-room").replaceChildren(...[["", "Everywhere"], ...at, ...spots].map(([v, t]) => make("option", { value: v, textContent: t })));
     $("v-room").value = String(e.room || "");
     map.forget();
-    map.room(e.room || 0).then(() => { onMap(); shown(); });
+    now = firstSight();
+    map.room(e.room || 0).then(() => { if (start !== what) { return; } onMap(); if (!dirty) { play(steps, 0, true); } });
     $("v-cards").replaceChildren(...host.cards.map((c) => make("option", { value: c.name })), ...[...GAME].map(([n, name]) => make("option", { value: `${name} (${n})` })));
     $("v-delete").hidden = start.isNew;
     $("v-error").textContent = "";
@@ -618,7 +623,7 @@ const TFEventEditor = (() => {
     stage.pictures.clear(); thumbs.clear();
     draw();
     show();
-    play(steps);
+    play(steps, 0, true);
     dirty = false;
     scrollTo(0, 0);
     // from the disc: the expressions of each figure and the decks of the game
@@ -628,7 +633,7 @@ const TFEventEditor = (() => {
     $("v-stage-help").textContent = Object.keys(all).length ? "" : "With your disc (Patches, Add your disc) the figures of the game and their expressions are seen here.";
     map.forget();
     map.people(); map.draw();
-    if (steps.length && !dirty) { stage.pictures.clear(); thumbs.clear(); draw(); play(steps); scrollTo(0, 0); }
+    if (steps.length && !dirty) { stage.pictures.clear(); thumbs.clear(); draw(); play(steps, 0, true); scrollTo(0, 0); }
   }
   return { open, toToml, tree, flat, when };
 })();
