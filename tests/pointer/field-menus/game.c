@@ -62,3 +62,19 @@ unsigned short own_events[2][4] = { { 'A' }, { 'B' } };
 int own_drawn[2];
 unsigned short *host_event_on_day(int month, int day, int n) { return month == 2 && day == 6 && n < 2 ? own_events[n] : 0; }
 int font_draw_wtext(int x, int y, int w, unsigned short *text) { int i; (void)x; (void)y; (void)w; for (i = 0; i < 2; i++) own_drawn[i] += text == own_events[i]; return 0; }
+/* styles: two whole outfits, the second one locked; two heads, two clothes */
+typedef struct HostLook { int made, full, head, clothes, colour; } HostLook;
+HostLook worn_now = { 0, 0, 41, 51, 0 };
+int restyled;
+static const int style_list[3][2] = { { 0, 2 }, { 41, 42 }, { 51, 52 } };
+int host_style_count(int kind) { (void)kind; return 2; }
+int host_style_at(int kind, int i) { return i < 2 ? style_list[kind][i] : -1; }
+unsigned short *host_style_name(int number) { static unsigned short n[2] = { 'N' }; (void)number; return n; }
+unsigned short *host_style_hint(int number) { static unsigned short n[2] = { 'H' }; (void)number; return n; }
+int host_style_open(int number) { return number != 2; }
+void host_styles_check(void) { }
+void host_look_get(HostLook *out) { *out = worn_now; }
+void host_look_set(const HostLook *look) { worn_now = *look; }
+void *host_style_portrait(void) { return 0; }
+void *fld_player_get(void) { static int chr[64]; return chr; }
+void fld_player_restyle(int dir) { (void)dir; restyled++; }

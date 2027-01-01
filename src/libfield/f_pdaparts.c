@@ -404,6 +404,9 @@ static PadState *pda_menu_mouse(PadState *pad)
 }
 #endif
 
+#ifndef __MWERKS__
+void fpda_style_open(void);
+#endif
 int pda_input_menu(void)
 {
     PadState *pad = pad_get();
@@ -427,6 +430,13 @@ int pda_input_menu(void)
                 fpda_options_menu();
                 break;
             }
+#ifndef __MWERKS__
+            if (field_pda->tab == 6) {         /* what the player wears (host_style_pda.h) */
+                fpda_style_open();
+                field_pda->state = 13;
+                return 0;
+            }
+#endif
             field_pda->state = pda_tab_states[field_pda->tab];
         }
         return 0;
@@ -446,11 +456,19 @@ int pda_input_menu(void)
         return 0;
     }
     if (pad->b.rep & 0x10) {
+#ifdef __MWERKS__
         field_pda->tab = (field_pda->tab + 5) % 6;
+#else
+        field_pda->tab = (field_pda->tab + 6) % 7;
+#endif
         se_play(0x6212);
     }
     if (pad->b.rep & 0x40) {
+#ifdef __MWERKS__
         field_pda->tab = (field_pda->tab + 1) % 6;
+#else
+        field_pda->tab = (field_pda->tab + 1) % 7;
+#endif
         se_play(0x6212);
     }
     return 0;

@@ -117,3 +117,10 @@ int font_text_set() { return 0; }
 int font_set_color() { return 0; }
 int dl_set_list() { return 0; }
 int fdlg_draw_buttons() { return 0; }
+/* the player wears what the game gives him */
+int ehfile_get_size(int dir, const char *name) { (void)dir; (void)name; return -1; }
+int ehfile_read_file_alias(int dir, const char *name, void *buf, int size) { (void)dir; (void)name; (void)buf; (void)size; return -1; }
+void host_look_get(int *look) { look[0] = look[1] = 0; }
+int host_style_model(int number) { (void)number; return 1; }
+unsigned int *host_style_canvas(void) { static unsigned int c[64 * 128]; return c; }
+void host_style_drawn(int there) { (void)there; }

@@ -793,3 +793,7 @@ void *pda_draw_number(void *list, short x0, short y, unsigned int value, unsigne
         list = font_text_clear();
     return list;
 }
+
+#ifndef __MWERKS__
+#include "host_style_pda.h"
+#endif

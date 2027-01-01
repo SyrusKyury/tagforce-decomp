@@ -491,18 +491,46 @@
   // ---------------------------------------------------------------- events (docs/events.md)
 
   var EVENT_FIELDS = ["schema", "id", "name", "start", "who", "who_name", "parts", "from", "to", "at", "until", "days", "room", "room_name", "area", "friend", "friendship", "after", "result", "not", "calendar", "any", "condition", "step"], EVENT_STEPS = 400,
-    CONDITION_FIELDS = { friendship: ["who", "least", "most"], story: ["who", "least", "most"], event: ["event", "result"], date: ["from", "to"], time: ["at", "until"], money: ["least", "most"], medals: ["least", "most"], card: ["number", "id", "least", "most"], won: ["who", "least", "most"], lost: ["who", "least", "most"], partner: ["who"], known: ["who"], chance: ["percent"] },
+    CONDITION_FIELDS = { friendship: ["who", "least", "most"], story: ["who", "least", "most"], event: ["event", "result"], date: ["from", "to"], time: ["at", "until"], money: ["least", "most"], medals: ["least", "most"], "rank-won": ["rank", "least", "most"], style: ["style"], worn: ["style"], card: ["number", "id", "least", "most"], won: ["who", "least", "most"], lost: ["who", "least", "most"], partner: ["who"], known: ["who"], chance: ["percent"] },
     STEP_FIELDS = { say: ["who", "say", "side", "face"], tell: ["say"], leave: [], ask: ["answers", "goes"], "if": ["when", "any", "yes", "no"], duel: ["who", "deck", "won", "lost", "draw"], card: ["number", "id", "count"], money: ["amount"], friendship: ["who", "points"],
       place: ["who", "x", "z", "dir"], walk: ["who", "x", "z", "run", "meanwhile"], turn: ["who", "dir", "to"], gone: ["who"], wait: ["seconds"], fade: ["to", "seconds"], shake: ["seconds", "strength"] },
     ON_MAP = ["place", "walk", "turn", "gone"];       // on the map of the room; there the player is the character 0
+  function whole(v, low, high) { return typeof v === "number" && Number.isInteger(v) && v >= low && v <= high; }
+  function person(v) { return whole(v, 2, 151) || (typeof v === "string" && PACK_ID.test(v)); }
+  function hour(s) { var m = typeof s === "string" ? /^(\d\d):(\d\d)$/.exec(s) : null, n = m && Number(m[2]) < 60 ? Number(m[1]) * 60 + Number(m[2]) : 0; return n >= 345 && n <= 1425 && n % 15 === 0 ? n : 0; }
+  function block(v) { return typeof v === "string" && /^[a-z0-9-]{1,40}$/.test(v); }
+  /* What is wrong with a condition, of an event, of one of its steps or of a style. */
+  function conditionProblems(c, at, ofStyle) {
+    var out = [], fields;
+      if (c === null || typeof c !== "object" || Array.isArray(c)) { return [at + ": expected a table"]; }
+      if (!Object.prototype.hasOwnProperty.call(CONDITION_FIELDS, c.is)) { out.push(at + ".is: one of " + Object.keys(CONDITION_FIELDS).join(", ")); return out; }
+      fields = CONDITION_FIELDS[c.is];
+      Object.keys(c).forEach(function (k) { if (["step", "is", "not", "who_name"].indexOf(k) < 0 && fields.indexOf(k) < 0) { out.push(at + "." + k + ": unknown field"); } });
+      if (c.step !== undefined && !block(c.step)) { out.push(at + ".step: letters, digits and -"); }
+      if (c.not !== undefined && typeof c.not !== "boolean") { out.push(at + ".not: true or false"); }
+      if (fields.indexOf("who") >= 0 && !person(c.who)) { out.push(at + ".who: the number of a character or the id of one of a patch"); }
+      if (fields.indexOf("least") >= 0) {
+        var top = c.is === "friendship" ? 9 : c.is === "story" ? 100 : 9999999;
+        ["least", "most"].forEach(function (k) { if (c[k] !== undefined && !whole(c[k], 0, top)) { out.push(at + "." + k + ": 0 to " + top); } });
+        if (c.least === undefined && c.most === undefined && ["card", "won", "lost", "rank-won"].indexOf(c.is) < 0) { out.push(at + ": least, most, or both"); }
+        if (whole(c.most, 0, top) && (c.least === undefined ? (["card", "won", "lost", "rank-won"].indexOf(c.is) < 0 ? 0 : 1) : c.least) > c.most) { out.push(at + ".most: less than least"); }
+      }
+      if (c.is === "event" && (typeof c.event !== "string" || !PACK_ID.test(c.event))) { out.push(at + ".event: the id of an event"); }
+      if (c.result !== undefined && !(typeof c.result === "string" && /^(seen|won|lost|answer [1-5])$/.test(c.result))) { out.push(at + ".result: seen, won, lost, or answer 1 to 5"); }
+      if (c.is === "date" && !(deckDay(c.from) && deckDay(c.to) && c.from <= c.to)) { out.push(at + ': from and to, days of the story from "05-01" to "12-31"'); }
+      if (c.is === "time" && !((c.at !== undefined || c.until !== undefined) && (c.at === undefined || hour(c.at)) && (c.until === undefined || hour(c.until) > (hour(c.at) || 345)))) { out.push(at + ': at, until, or both: quarters of an hour from "05:45" to "23:45"'); }
+      if (c.is === "card" && ((c.number === undefined) === (c.id === undefined) || (c.number !== undefined ? !whole(c.number, 4007, 6957) : typeof c.id !== "string" || !PACK_ID.test(c.id)))) { out.push(at + ": a number of the game or the id of a card, one of them"); }
+      if (c.is === "chance" && !whole(c.percent, 1, 99)) { out.push(at + ".percent: 1 to 99"); }
+      if (c.is === "chance" && c.step === undefined) { out.push(at + ": chance is only for a step"); }
+      if (c.is === "rank-won" && ["red", "yellow", "blue", "teacher"].indexOf(c.rank) < 0) { out.push(at + ".rank: red, yellow, blue or teacher"); }
+      if (["style", "worn"].indexOf(c.is) >= 0 && (typeof c.style !== "string" || !PACK_ID.test(c.style))) { out.push(at + ".style: the id of a style"); }
+      if (ofStyle && c.step !== undefined) { out.push(at + ".step: only for events"); }
+    return out;
+  }
   /* What is wrong with a parsed event.toml, as [text]; empty means valid. */
   function eventProblems(e) {
     var out = [], blocks = { "": true }, called = {}, duels = 0, asked = {}, used = {};
-    function whole(v, low, high) { return typeof v === "number" && Number.isInteger(v) && v >= low && v <= high; }
-    function person(v) { return whole(v, 2, 151) || (typeof v === "string" && PACK_ID.test(v)); }
-    function hour(s) { var m = typeof s === "string" ? /^(\d\d):(\d\d)$/.exec(s) : null, n = m && Number(m[2]) < 60 ? Number(m[1]) * 60 + Number(m[2]) : 0; return n >= 345 && n <= 1425 && n % 15 === 0 ? n : 0; }
     function short(v, most) { return typeof v === "string" && v.trim() !== "" && v.length <= most; }
-    function block(v) { return typeof v === "string" && /^[a-z0-9-]{1,40}$/.test(v); }
     Object.keys(e).forEach(function (k) { if (EVENT_FIELDS.indexOf(k) < 0) { out.push(k + ": unknown field"); } });
     if (e.schema !== undefined && e.schema !== 1) { out.push("schema: unsupported schema version"); }
     if (typeof e.id !== "string" || !PACK_ID.test(e.id)) { out.push("id: required, in the form namespace.key"); }
@@ -526,29 +554,10 @@
     ["calendar", "any"].forEach(function (k) { if (e[k] !== undefined && typeof e[k] !== "boolean") { out.push(k + ": true or false"); } });
     if (e.condition !== undefined && (!Array.isArray(e.condition) || e.condition.length > 400)) { out.push("condition: at most 400 [[condition]] tables"); return out; }
     (e.condition || []).some(function (c, i) {
-      var at = "condition[" + i + "]", before = out.length, fields;
-      if (c === null || typeof c !== "object" || Array.isArray(c)) { out.push(at + ": expected a table"); return true; }
-      if (!Object.prototype.hasOwnProperty.call(CONDITION_FIELDS, c.is)) { out.push(at + ".is: one of " + Object.keys(CONDITION_FIELDS).join(", ")); return true; }
-      fields = CONDITION_FIELDS[c.is];
-      Object.keys(c).forEach(function (k) { if (["step", "is", "not", "who_name"].indexOf(k) < 0 && fields.indexOf(k) < 0) { out.push(at + "." + k + ": unknown field"); } });
-      if (c.step !== undefined && !block(c.step)) { out.push(at + ".step: letters, digits and -"); }
-      if (c.not !== undefined && typeof c.not !== "boolean") { out.push(at + ".not: true or false"); }
-      if (fields.indexOf("who") >= 0 && !person(c.who)) { out.push(at + ".who: the number of a character or the id of one of a patch"); }
-      if (fields.indexOf("least") >= 0) {
-        var top = c.is === "friendship" ? 9 : c.is === "story" ? 100 : 9999999;
-        ["least", "most"].forEach(function (k) { if (c[k] !== undefined && !whole(c[k], 0, top)) { out.push(at + "." + k + ": 0 to " + top); } });
-        if (c.least === undefined && c.most === undefined && ["card", "won", "lost"].indexOf(c.is) < 0) { out.push(at + ": least, most, or both"); }
-        if (whole(c.most, 0, top) && (c.least === undefined ? (["card", "won", "lost"].indexOf(c.is) < 0 ? 0 : 1) : c.least) > c.most) { out.push(at + ".most: less than least"); }
-      }
-      if (c.is === "event" && (typeof c.event !== "string" || !PACK_ID.test(c.event))) { out.push(at + ".event: the id of an event"); }
-      if (c.result !== undefined && !(typeof c.result === "string" && /^(seen|won|lost|answer [1-5])$/.test(c.result))) { out.push(at + ".result: seen, won, lost, or answer 1 to 5"); }
-      if (c.is === "date" && !(deckDay(c.from) && deckDay(c.to) && c.from <= c.to)) { out.push(at + ': from and to, days of the story from "05-01" to "12-31"'); }
-      if (c.is === "time" && !((c.at !== undefined || c.until !== undefined) && (c.at === undefined || hour(c.at)) && (c.until === undefined || hour(c.until) > (hour(c.at) || 345)))) { out.push(at + ': at, until, or both: quarters of an hour from "05:45" to "23:45"'); }
-      if (c.is === "card" && ((c.number === undefined) === (c.id === undefined) || (c.number !== undefined ? !whole(c.number, 4007, 6957) : typeof c.id !== "string" || !PACK_ID.test(c.id)))) { out.push(at + ": a number of the game or the id of a card, one of them"); }
-      if (c.is === "chance" && !whole(c.percent, 1, 99)) { out.push(at + ".percent: 1 to 99"); }
-      if (c.is === "chance" && c.step === undefined) { out.push(at + ": chance is only for a step"); }
+      var wrong = conditionProblems(c, "condition[" + i + "]", false);
+      out.push.apply(out, wrong);
       if (!out.length && c.step !== undefined) { asked[c.step] = true; }
-      return out.length > before;
+      return wrong.length > 0;
     });
     function go(at, name) {                                // every piece is there once: no circles
       if (!block(name)) { out.push(at + ": the name of a block, letters, digits and -"); } else if (called[name]) { out.push(at + ": " + name + " is there twice"); }
@@ -620,6 +629,41 @@
       events.push(e);
     });
     return events;
+  }
+
+  // ---------------------------------------------------------------- what the player wears (docs/styles.md)
+
+  var STYLE_FIELDS = ["schema", "id", "name", "open", "any", "hint", "condition"];
+  /* What is wrong with a parsed style.toml, as [text]; empty means valid. Which ids there are is known by lib/styles.js. */
+  function styleProblems(e) {
+    var out = [];
+    Object.keys(e).forEach(function (k) { if (STYLE_FIELDS.indexOf(k) < 0) { out.push(k + ": unknown field"); } });
+    if (e.schema !== undefined && e.schema !== 1) { out.push("schema: unsupported schema version"); }
+    if (typeof e.id !== "string" || !PACK_ID.test(e.id)) { out.push("id: required, in the form namespace.key"); }
+    if (e.name !== undefined && (typeof e.name !== "string" || !e.name.trim() || e.name.length > 23)) { out.push("name: 1 to 23 characters"); }
+    if (e.hint !== undefined && (typeof e.hint !== "string" || e.hint.length > 63)) { out.push("hint: at most 63 characters"); }
+    ["open", "any"].forEach(function (k) { if (e[k] !== undefined && typeof e[k] !== "boolean") { out.push(k + ": true or false"); } });
+    if (e.condition !== undefined && (!Array.isArray(e.condition) || e.condition.length > 20)) { out.push("condition: at most 20 [[condition]] tables"); return out; }
+    (e.condition || []).forEach(function (c, i) {
+      out.push.apply(out, conditionProblems(c, "condition[" + i + "]", true));
+      if (c && c.is === "chance") { out.push("condition[" + i + "]: chance is only for a step of an event"); }
+      if (c && c.is === "style" && c.style === e.id) { out.push("condition[" + i + "]: a style cannot need itself"); }
+    });
+    return out;
+  }
+  function openStyles(files, refused) {
+    var styles = [], ids = {};
+    files.filter(function (f) { return /(^|\/)style\.toml$/.test(f.path); }).forEach(function (f) {
+      var label = f.path.slice(0, -"/style.toml".length) || ".", e, problems;
+      try { e = compiler.parseToml(text(f.bytes)); }
+      catch (x) { refused.push([label, "style.toml: " + (x instanceof compiler.TomlError ? x.message : "not valid UTF-8")]); return; }
+      problems = styleProblems(e);
+      if (problems.length) { refused.push([label, "style.toml: " + problems[0]]); return; }
+      if (ids[e.id]) { refused.push([label, "id " + e.id + " is also claimed by another style"]); return; }
+      ids[e.id] = true;
+      styles.push(e);
+    });
+    return styles;
   }
 
   var PACK_RARITIES = ["common", "rare", "super-rare", "ultra-rare", "ultimate-rare", "secret-rare", "ghost-rare"], PACK_ID = /^[a-z][a-z0-9_-]*[.][a-z0-9][a-z0-9._-]*$/;
@@ -719,10 +763,10 @@
     var compiled = files.filter(function (f) { return /\.tfcards$/i.test(f.path); });
     if (compiled.length) {
       if (files.length > 1) { fail("a compiled .tfcards file must be alone in a patch"); }
-      return { catalog: decode(compiled[0].bytes), art: {}, like: {}, clips: {}, packs: [], decks: [], banlists: [], characters: [], events: [], faces: {}, figures: {}, scenes: {}, refused: [], files: files };
+      return { catalog: decode(compiled[0].bytes), art: {}, like: {}, clips: {}, packs: [], decks: [], banlists: [], characters: [], events: [], styles: [], faces: {}, figures: {}, scenes: {}, refused: [], files: files };
     }
     files = files.filter(function (f) { return !isLitter(f.path); });
-    if (!files.some(function (f) { return /(^|\/)(card|pack|deck|banlist|character|event)\.toml$/.test(f.path); })) { fail("no card.toml in it: a patch holds card folders"); }
+    if (!files.some(function (f) { return /(^|\/)(card|pack|deck|banlist|character|event|style)\.toml$/.test(f.path); })) { fail("no card.toml in it: a patch holds card folders"); }
     var built = compiler.compile(files), refused = built.refused.slice(), art = {};
     var catalog = built.bytes ? decode(built.bytes) : { archetypes: [], cards: [] }, known = {};
     catalog.cards.forEach(function (c) { known[c.id] = true; });
@@ -803,10 +847,10 @@
       }
     });
     var people = openCharacters(files, refused);
-    return { catalog: catalog, art: art, like: like, clips: clips, packs: openPacks(files, refused), decks: openDecks(files, refused), banlists: openBanlists(files, refused), events: openEvents(files, refused), characters: people.list, faces: people.faces, figures: people.figures, scenes: people.scenes, refused: refused, files: kept };
+    return { catalog: catalog, art: art, like: like, clips: clips, packs: openPacks(files, refused), decks: openDecks(files, refused), banlists: openBanlists(files, refused), events: openEvents(files, refused), styles: openStyles(files, refused), characters: people.list, faces: people.faces, figures: people.figures, scenes: people.scenes, refused: refused, files: kept };
   }
 
-  var api = { unzip: unzip, zip: zip, open: open, decode: decode, merge: merge, packProblems: packProblems, deckProblems: deckProblems, banlistProblems: banlistProblems, characterProblems: characterProblems, eventProblems: eventProblems, canLend: canLend, ofGame: ofGame, PEOPLE_SAY: PEOPLE_SAY, TASTES: TASTES, SCENES: SCENES, PACK_RARITIES: PACK_RARITIES, clipProblem: clipProblem, clipMoments: clipMoments, CLIP: { width: CLIP_W, height: CLIP_H, seconds: CLIP_SECONDS, soundRate: CLIP_SOUND_RATE }, probeImage: probeImage, crc32: crc32, PatchError: PatchError };
+  var api = { unzip: unzip, zip: zip, open: open, decode: decode, merge: merge, packProblems: packProblems, deckProblems: deckProblems, banlistProblems: banlistProblems, characterProblems: characterProblems, eventProblems: eventProblems, styleProblems: styleProblems, canLend: canLend, ofGame: ofGame, PEOPLE_SAY: PEOPLE_SAY, TASTES: TASTES, SCENES: SCENES, PACK_RARITIES: PACK_RARITIES, clipProblem: clipProblem, clipMoments: clipMoments, CLIP: { width: CLIP_W, height: CLIP_H, seconds: CLIP_SECONDS, soundRate: CLIP_SOUND_RATE }, probeImage: probeImage, crc32: crc32, PatchError: PatchError };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; }
   root.TFPatch = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

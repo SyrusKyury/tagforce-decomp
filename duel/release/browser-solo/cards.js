@@ -17,7 +17,7 @@
 
   const RANK = ["common", "rare", "super-rare", "ultra-rare", "ultimate-rare", "secret-rare", "ghost-rare"];
   let engine = null, sample = null, patches = [], merged = null, states = {}, busy = false;
-  let now = { ready: false, cards: [], decks: [], packs: [], banlists: [], people: [], events: [], patches: [] };        // what creator.js draws: a new object after every change
+  let now = { ready: false, cards: [], decks: [], packs: [], banlists: [], people: [], events: [], styles: [], patches: [] };        // what creator.js draws: a new object after every change
   const drawn = new Set();
 
   // ---- storage: one record per patch in IndexedDB; without it the page works until it is closed
@@ -93,7 +93,7 @@
     } catch (e) { say(name + " was not added: " + (e.message || e), true); }
   }
 
-  const contents = (opened) => [...(opened.catalog.cards.length || !(opened.packs.length + opened.decks.length + opened.banlists.length + opened.characters.length + opened.events.length) ? [plural(opened.catalog.cards.length, "card")] : []), ...(opened.packs.length ? [plural(opened.packs.length, "booster pack")] : []), ...(opened.decks.length ? [plural(opened.decks.length, "deck") + (opened.decks.length === 1 ? " of a character" : " of characters")] : []), ...(opened.banlists.length ? [plural(opened.banlists.length, "banlist")] : []), ...(opened.characters.length ? [plural(opened.characters.length, "character")] : []), ...(opened.events.length ? [plural(opened.events.length, "event")] : [])].join(", ");
+  const contents = (opened) => [...(opened.catalog.cards.length || !(opened.packs.length + opened.decks.length + opened.banlists.length + opened.characters.length + opened.events.length + (opened.styles || []).length) ? [plural(opened.catalog.cards.length, "card")] : []), ...(opened.packs.length ? [plural(opened.packs.length, "booster pack")] : []), ...(opened.decks.length ? [plural(opened.decks.length, "deck") + (opened.decks.length === 1 ? " of a character" : " of characters")] : []), ...(opened.banlists.length ? [plural(opened.banlists.length, "banlist")] : []), ...(opened.characters.length ? [plural(opened.characters.length, "character")] : []), ...(opened.events.length ? [plural(opened.events.length, "event")] : []), ...((opened.styles || []).length ? [plural(opened.styles.length, "style")] : [])].join(", ");
 
   /* Puts what TFPatch.open returned in the place of the patch with this name, or in a new one, after checking that everything still goes together. */
   async function storeFiles(name, opened) {
@@ -394,6 +394,32 @@
       close: () => { document.querySelector("main").classList.remove("telling"); refresh(); TFCreator.closed("events"); },
     });
   }
+  // ---- what the player can wear
+  const myStyles = () => new Map(patches.filter((p) => p.on).flatMap((p) => (p.opened.styles || []).map((x) => [x.id, [x, p]])));
+  function editStyle(style, patch) {
+    const name = patch ? patch.name : MINE, now = () => inFolder((patches.find((p) => p.name === name) || { files: [] }).files), isIt = (f) => { if (!/(^|\/)style\.toml$/.test(f.path)) { return false; } try { return parse(f).id === style.id; } catch (e) { return false; } };
+    document.querySelector("main").classList.add("dressing");
+    TFStyleEditor.open(style, {
+      people: myPeople().filter(([x]) => !x.changes).map(([x]) => ({ id: x.id, name: x.name })), cards: forDecks().map((c) => ({ id: c.id, name: c.name })), events: myEvents().map(([x]) => ({ id: x.id, name: x.name })),
+      save: async (made) => {
+        const kept = await storeFiles(name, TFPatch.open([...now().filter((f) => !isIt(f)), { path: "styles/" + style.id.replace(/^game\./, "") + "/style.toml", bytes: new TextEncoder().encode(TFStyleEditor.toToml(made)) }]));
+        say((made.name || style.name) + " saved." + (kept ? "" : " This browser did not store it: download the patch before you close the page."), !kept);
+      },
+      remove: async () => {
+        const left = now().filter((f) => !isIt(f));
+        if (left.length) { await storeFiles(name, TFPatch.open(left)); } else { await dropPatch(name); }
+        say(style.name + " is as the game has it.");
+      },
+      close: () => { document.querySelector("main").classList.remove("dressing"); refresh(); TFCreator.closed("styles"); },
+    });
+  }
+  function listStyles() {
+    const mine_ = myStyles(), events = new Set(myEvents().map(([x]) => x.id));
+    return TFStyles.GAME.map((game) => {
+      const [by, p] = mine_.get(game.id) || [], style = { ...TFStyles.changed(game, by), own: Boolean(by) };
+      return { id: game.id, name: style.name, style, own: Boolean(by), small: TFStyleEditor.words(style), why: !style.open && style.condition.some((c) => c.is === "event" && !events.has(c.event)) ? "An event it needs is not in a patch that is on." : null, open: () => editStyle(style, p) };
+    });
+  }
   function listEvents() {
     const events = myEvents(), ids = new Set(events.map(([x]) => x.id)), people = new Set(myPeople().map(([x]) => x.id)), decks = new Set(myDecks().map(([x]) => x.id)), cards = new Set(forDecks().map((c) => c.id));
     return events.map(([x, p]) => {
@@ -628,7 +654,7 @@
       const all = TFPatch.merge([sample, ...patches.filter((p) => p.on).map((p) => p.opened.catalog)]);
       try { states = check(all.bytes, all.count); merged = all.bytes; } catch (e) { states = {}; say("The engine refused the cards: " + e.message, true); }
     }
-    now = { ...now, packs: listPacks(), banlists: listBans(), people: listPeople(), events: listEvents(), decks: listDecks(), patches: listPatches(), cards: cards.map(([c, art, p]) => {
+    now = { ...now, packs: listPacks(), banlists: listBans(), people: listPeople(), events: listEvents(), styles: listStyles(), decks: listDecks(), patches: listPatches(), cards: cards.map(([c, art, p]) => {
       const state = kept(c) || states[c.id] || { state: "problem", why: "not checked" };
       return { c, art: art || null, patch: p.name, editable: folderOf(p.files, c.id) !== null, frame: TFFace.frameOf(c), kind: kindLine(c), why: state.state === "problem" ? state.why : null };
     }) };
@@ -778,7 +804,7 @@
   }
 
   // ---- start
-  const editing = () => !$("editor").hidden || !$("pack").hidden || !$("ban").hidden || !$("deck").hidden || !$("person").hidden || !$("event").hidden;
+  const editing = () => !$("editor").hidden || !$("pack").hidden || !$("ban").hidden || !$("deck").hidden || !$("person").hidden || !$("event").hidden || !$("style").hidden;
   $("file").onchange = async (e) => { const list = [...e.target.files]; e.target.value = ""; await addFiles(list); };
   $("folder").onchange = async (e) => {
     const list = [...e.target.files];

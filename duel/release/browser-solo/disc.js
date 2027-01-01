@@ -15,6 +15,7 @@
  *   TFDisc.room(name)      -> a promise of the files of a room of the map, "bg_01_01" and so on (room_view.js), or null; rooms() of how many there are
  *   TFDisc.sprite(who)     -> a promise of how he looks on the map, as a function (direction 1, 3, 5 or 7, step of his walk 0 to 5 or nothing) -> a canvas; TFDisc.FOOT is where he stands in
  *                             it. who: a number, 0 the player. null when the disc is not there or was given before there were sprites
+ *   TFDisc.dressed(head, clothes, colour) -> the same for a head of the students, 0 to 9, in a colour, 0 to 9, and clothes: 0 red, 1 yellow, 2 blue, 3 those of the girls
  *   TFDisc.drop()          -> forgets it
  *   TFDisc.read(cardinfo)  -> the rows for TFFacts.open, from the bytes of duelsys/cardinfo_eng.ehp        (formats: docs/formats.md, CARD-DATABASE.md) */
 "use strict";
@@ -291,11 +292,16 @@ const TFDisc = (() => {
     return sprites.get(who);
   }
   async function make(who) {
-    const d = await there(), { models, sheets } = (d && d.people) || {}, id = models && models[who];
-    if (!id) { return null; }
-    const done = new Map(), group = Math.floor(id / 100), mixed = id >= 100 && id < 1000, size = group - 1, pages = mixed ? await Promise.all([sheet("part" + [2, 2, 3, 4][size], size === 1 ? 1 : 0), sheet("part1", id % 10)]) : [await sheet(id, 0)];
+    const d = await there(), { models } = (d && d.people) || {}, id = models && models[who], size = Math.floor(id / 100) - 1;
+    return !id ? null : id >= 100 && id < 1000 ? compose(Math.floor(id % 100 / 10) + (size === 3 ? 5 : 0), size, id % 10) : compose(0, 0, 0, id);
+  }
+  /* id: a whole sheet; without it a head (0 to 9) in a colour (0 to 9) and clothes (0 red, 1 yellow, 2 blue, 3 those of the girls). */
+  async function compose(head, size, colour, id) {
+    const d = await there(), { sheets } = (d && d.people) || {}, mixed = !id;
+    if (!sheets) { return null; }
+    const done = new Map(), pages = mixed ? await Promise.all([sheet("part" + [2, 2, 3, 4][size], size === 1 ? 1 : 0), sheet("part1", colour)]) : [await sheet(id, 0)];
     if (pages.some((p) => !p)) { return null; }
-    const head = Math.floor(id % 100 / 10) + (size === 3 ? 5 : 0), lift = sheets.lift[size > 1 ? size - 1 : 0];
+    const lift = sheets.lift[size > 1 ? size - 1 : 0];
     return (dir, step) => {
       const at = ((dir | 1) >> 1) % 4, frame = step === undefined ? 0 : 1 + step % 6, key = 8 * at + frame;
       if (!done.has(key)) {
@@ -311,6 +317,7 @@ const TFDisc = (() => {
       return done.get(key);
     };
   }
+  const dressed = (head, clothes, colour) => { const key = [head, clothes, colour].join(); if (!sprites.has(key)) { sprites.set(key, compose(head, clothes, colour).catch(() => null)); } return sprites.get(key); };
   const people = async () => { const d = await there(); return !d || Boolean(d.people); };           // false: a disc from before there were sprites
   async function drop() { kept = Promise.resolve(null); pictures.clear(); sprites.clear(); maps.clear(); try { await store("readwrite", (s) => s.clear()); } catch (e) { /* nothing was kept */ } }
   const facts = async () => { const d = await there(); return d && d.facts; };
@@ -348,6 +355,6 @@ const TFDisc = (() => {
     if (!d || !d.busts[name]) { return null; }
     return unpack(new Uint8Array(await new Response(new Blob([d.busts[name]]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()));
   }
-  return { sprite, people, FOOT, readSheets, readModels, take, unpack, room, rooms, limits, decks, allDecks, poses, readDecks, readPoses, facts, busts, bust, image, drop, read, illustration, find };
+  return { sprite, dressed, people, FOOT, readSheets, readModels, take, unpack, room, rooms, limits, decks, allDecks, poses, readDecks, readPoses, facts, busts, bust, image, drop, read, illustration, find };
 })();
 if (typeof module !== "undefined" && module.exports) { module.exports = TFDisc; }

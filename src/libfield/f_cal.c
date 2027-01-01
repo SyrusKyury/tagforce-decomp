@@ -9,6 +9,14 @@
 #define PDA_PARTS HOST_ZONE('p', 'd', 'a')
 /* a row (page, mail or option), a month and a day cell have their number added */
 enum { PDA_ROW, PDA_MONTH = 20, PDA_DAY = 40, PDA_BAR = 100 };
+/* The page of the player's clothes (host_style_pda.h): a seventh tab, so they stand a little closer. */
+enum { PDA_STYLE = 13, PDA_TABS = 7, PDA_STYLE_TAB = 6, PDA_TAB_HIGH = 27 };
+void fpda_style_update(void);
+void *pda_draw_style(void *list, int x, int y);
+static unsigned short pda_style_word[] = { 'S', 't', 'y', 'l', 'e', 0 };
+static unsigned short pda_style_about[] = { 'C', 'h', 'o', 'o', 's', 'e', ' ', 'w', 'h', 'a', 't', ' ', 'y', 'o', 'u', ' ', 'w', 'e', 'a', 'r', '.', 0 };
+#define TAB_V(i) ((i) == PDA_STYLE_TAB ? fcal_tab_v[1] : fcal_tab_v[i])
+#define TAB_TEXT(i) ((i) == PDA_STYLE_TAB ? pda_style_word : table_get_entry(fld_gim_get(5), fcal_tab_text[i]))
 #endif
 
 void *gim_set_texture(void *list, void *gim);
@@ -197,6 +205,11 @@ int fcal_update(void)
     case 10:
         fpda_options_update();
         break;
+#ifndef __MWERKS__
+    case PDA_STYLE:
+        fpda_style_update();
+        break;
+#endif
     case 11:
         k = 10 - field_pda->t; /* ease: (steps left)^2 */
         k *= k;
@@ -338,6 +351,12 @@ void *fcal_draw_page(void *list, int x, int y)
         list = pda_draw_options(list, px, py);
         title = table_get_entry(fld_gim_get(5), 0x36);
         break;
+#ifndef __MWERKS__
+    case PDA_STYLE:
+        list = pda_draw_style(list, px, py);
+        title = pda_style_word;
+        break;
+#endif
     case 7:
         title = table_get_entry(fld_gim_get(5), 0x32);
         list = pda_draw_mail(list, px, py);
@@ -427,6 +446,7 @@ static inline int fcal_tab_hl(FieldPda *p, int hl)
 
 /* the month tabs; step < 12 while they unfold one after the other */
 void *fcal_draw_tabs(void *list, int x, int y, int step)
+#ifdef __MWERKS__
 {
     int unfolding = 0;
     unsigned short *text = 0;
@@ -448,10 +468,6 @@ void *fcal_draw_tabs(void *list, int x, int y, int step)
     for (i = last; i >= 0; i--) {
         ty = y + 0x11 + i * 32;
         alpha = 0xFF;
-#ifndef __MWERKS__
-        if (!unfolding)
-            host_pointer_zone(PDA_PARTS, PDA_ROW + i, x + 3, ty, 0xD8, 0x20);
-#endif
         lit = 0;
         cur = 0;
         if (!unfolding && field_pda->tab == i) {
@@ -476,3 +492,52 @@ void *fcal_draw_tabs(void *list, int x, int y, int step)
     }
     return list;
 }
+#else
+{
+    int unfolding = 0;
+    unsigned short *text = 0;
+    int last = PDA_TABS - 1;
+    int lit;
+    int i;
+    int cur;
+    int d;
+    int ty;
+    unsigned char alpha;
+
+    if (step < 12) {
+        unfolding = 1;
+        last = (step - 1) / 2;
+    } else {
+        text = field_pda->tab == PDA_STYLE_TAB ? pda_style_about : table_get_entry(fld_gim_get(5), fcal_tab_titles[field_pda->tab]);
+    }
+    list = func_0881FBCC(list, x, y, text);
+    for (i = last; i >= 0; i--) {
+        ty = y + 0x11 + i * PDA_TAB_HIGH;
+        alpha = 0xFF;
+        if (!unfolding)
+            host_pointer_zone(PDA_PARTS, PDA_ROW + i, x + 3, ty, 0xD8, 0x20);
+        lit = 0;
+        cur = 0;
+        if (!unfolding && field_pda->tab == i) {
+            lit = fcal_tab_hl(field_pda, lit);
+            cur = 1;
+        }
+        if (lit) {
+            list = pda_draw_tab(list, FCAL_XY(x, y + 0x11 + i * PDA_TAB_HIGH), FCAL_XY(0x16E, TAB_V(i) * 24), 0xFF,
+                                 TAB_TEXT(i), 1, 1);
+        } else {
+            text = TAB_TEXT(i);
+            if (unfolding && i == last && step <= (int)(i * 2 + 2u)) {
+                d = i * 2 + 2u - step;
+                if (d != 0) {
+                    ty -= d * 32 / 2;
+                    text = 0;
+                }
+                alpha -= (unsigned char)((d + 1) * 0x60);
+            }
+            list = pda_draw_tab(list, FCAL_XY(x, ty), FCAL_XY(0x16E, TAB_V(i) * 24), alpha, text, 0, cur);
+        }
+    }
+    return list;
+}
+#endif

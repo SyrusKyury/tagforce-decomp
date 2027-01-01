@@ -66,6 +66,8 @@ Of the event itself, or of a step: `kind = "if"`, `when = "gate"`, `yes` and `no
 | `story` | `who`, `least`, `most`: his level in the game, 1 + how many scenes of his own the player has been through |
 | `event` | `event` = the id of another one, `result` = "seen", "won", "lost", "answer 1" to "answer 5" (to its first question); without it "seen" |
 | `won`, `lost` | `who`, `least`, `most`: duels won or lost against him |
+| `rank-won` | `rank` = "red", "yellow", "blue" or "teacher", `least`, `most`: duels won against all of them together |
+| `style`, `worn` | `style` = the id of something the player can wear (docs/styles.md): it is unlocked; he wears it |
 | `partner`, `known` | `who`: he goes around with the player; the player knows his name |
 | `money`, `medals`, `card` | `least`, `most`: DP, the medals of the second part of the story; the card has `number` or `id` |
 | `date`, `time` | `from` and `to`; `at`, `until`, or both |

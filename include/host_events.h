@@ -25,7 +25,8 @@ enum { HOST_EVENT_SEEN = 1, HOST_EVENT_WON = 2, HOST_EVENT_LOST = 4, HOST_EVENT_
 
 /* What a condition looks at. who: a character (2 to 151), the number of an event, or a card; the others have none. */
 enum { HOST_EVENT_IF_FRIENDSHIP = 1, HOST_EVENT_IF_STORY /* his level: 1 + how many of his own scenes are over */, HOST_EVENT_IF_EVENT, HOST_EVENT_IF_DATE /* month * 100 + day */, HOST_EVENT_IF_TIME /* 1 to 73 */, HOST_EVENT_IF_MONEY,
-       HOST_EVENT_IF_CARD, HOST_EVENT_IF_WON /* duels against him */, HOST_EVENT_IF_LOST, HOST_EVENT_IF_PARTNER, HOST_EVENT_IF_KNOWN, HOST_EVENT_IF_CHANCE /* 1 to 100 */, HOST_EVENT_IF_MEDALS, HOST_EVENT_IF_KINDS };
+       HOST_EVENT_IF_CARD, HOST_EVENT_IF_WON /* duels against him */, HOST_EVENT_IF_LOST, HOST_EVENT_IF_PARTNER, HOST_EVENT_IF_KNOWN, HOST_EVENT_IF_CHANCE /* 1 to 100 */, HOST_EVENT_IF_MEDALS, HOST_EVENT_IF_RANK_WON /* who: 1 red, 2 yellow, 3 blue, 4 teachers; duels won against all of them */, HOST_EVENT_IF_STYLE /* who: a style (host_styles.h); he can wear it */, HOST_EVENT_IF_WORN,
+       HOST_EVENT_IF_KINDS };
 
 typedef struct HostEventNow {
     int part, month, day, slot, sunday;    /* as HostWhen (host_characters.h) */
@@ -43,6 +44,10 @@ void *host_event_now(const HostEventNow *now);
 int host_event_here(const HostEventNow *now);
 /* The same for the cell where the player is now; asked while he walks (src/libfield/f_scene.c). */
 int host_event_step(int x, int z);
+/* A list of conditions as the files have them (platform/pc/events.c). */
+#define HOST_CONDITION_BYTES 12
+int host_condition_ok(const unsigned char *row);
+int host_conditions_hold(const unsigned char *rows, int n, int any);
 /* src/libstory/s_ev.c: what that is now. For an event: what it has left (HOST_EVENT_*), 0 before it has happened. */
 int host_event_value(int kind, int who);
 /* script[pc] is an IF or an ELSE of an event: the instruction before the one that comes next. */

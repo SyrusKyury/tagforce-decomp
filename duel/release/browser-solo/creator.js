@@ -1,7 +1,7 @@
 /* TFCreator: the frame of TF-Patch Creator, in React (third_party/react): the sections at the top, and in each what the author has: cards, decks, booster packs,
  * characters, events, patches. What there is comes from cards.js (TFCards), which also opens the forms; this file changes nothing by itself.
  *
- *   TFCreator.go(page)      page: "cards", "decks", "packs", "banlists", "people", "events", "patches", "try". With a form open it asks that form to close first
+ *   TFCreator.go(page)      page: "cards", "decks", "packs", "banlists", "people", "events", "styles", "patches", "try". With a form open it asks that form to close first
  *   TFCreator.tilt(element) an element that turns a little towards the pointer
  *   TFCreator.folders(nav, root, key)   the panels of a form (data-folder, data-name) as a tree at its left, one open at a time; a hidden panel is not in it
  *
@@ -13,8 +13,8 @@ const TFCreator = (() => {
   const plain = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const word = (s) => String(s || "").replace(/(^|-)[a-z]/g, (x) => x.toUpperCase());
   const plural = (n, what) => n + " " + what + (n === 1 ? "" : "s");
-  const PAGES = [["cards", "Cards"], ["decks", "Decks"], ["packs", "Booster Packs"], ["banlists", "Banlists"], ["people", "Characters"], ["events", "Events"]], MORE = [["patches", "Patches"], ["try", "Test duels"]];
-  const FORMS = [["editor", "e-cancel"], ["pack", "p-cancel"], ["ban", "b-cancel"], ["deck", "d-cancel"], ["person", "w-cancel"], ["event", "v-cancel"]];
+  const PAGES = [["cards", "Cards"], ["decks", "Decks"], ["packs", "Booster Packs"], ["banlists", "Banlists"], ["people", "Characters"], ["events", "Events"], ["styles", "Styles"]], MORE = [["patches", "Patches"], ["try", "Test duels"]];
+  const FORMS = [["editor", "e-cancel"], ["pack", "p-cancel"], ["ban", "b-cancel"], ["deck", "d-cancel"], ["person", "w-cancel"], ["event", "v-cancel"], ["style", "y-cancel"]];
   const RARITY = { common: ["C", "Common"], rare: ["R", "Rare"], super: ["SR", "Super Rare"], ultra: ["UR", "Ultra Rare"], ultimate: ["UtR", "Ultimate Rare"], secret: ["ScR", "Secret Rare"], ghost: ["GR", "Ghost Rare"] }, ORDER = Object.keys(RARITY);
   const rarityOf = (c) => (RARITY[c.rarity] ? c.rarity : "common");
   const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -257,6 +257,22 @@ const TFCreator = (() => {
     const now = usePage(), button = ([key, name]) => h("button", { key, type: "button", "aria-current": now === key ? "page" : undefined, onClick: () => go(key) }, name);
     return h(React.Fragment, null, h("strong", { className: "c-brand" }, h("b", null, "TF"), "-Patch Creator"), h("nav", { className: "c-pages", "aria-label": "Sections" }, PAGES.map(button)), h("nav", { className: "c-more", "aria-label": "Patches and tests" }, MORE.map(button), h("a", { href: "https://syruskyury.github.io/tagforce-decomp/lua/", target: "_blank", rel: "noopener" }, "Lua reference")));
   }
+  /* What the player can wear. */
+  function StyleTile({ x, seen }) {
+    const view = useRef(null), ref = useTilt(), [there, setThere] = useState(false);
+    useEffect(() => {
+      let gone = false;
+      if (seen) { TFStyleEditor.picture(x.style).then((look) => { if (gone || !look || !view.current) { return; } const g = view.current.getContext("2d"); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 102, 192); g.drawImage(look(1), 0, 0, 102, 192); setThere(true); }, () => {}); }
+      return () => { gone = true; };
+    }, [seen, x]);
+    return h("article", { className: "c-person c-style" + (x.why ? " not-ready" : "") }, h("button", { type: "button", className: "c-open", ref, "aria-label": "Edit " + x.name, onClick: x.open }, h("span", { className: "portrait", style: { "--hue": hue(x.name) } }, h("canvas", { ref: view, width: 102, height: 192, hidden: !there }), !there && h("b", null, x.name.slice(0, 1))), h("span", { className: "plate" }, x.name)),
+      h("p", { className: "muted" }, x.small), x.why && h("p", { className: "bad problem" }, x.why), x.own && h("span", { className: "rar edited" }, "Changed"));
+  }
+  function Styles({ all, hidden }) {
+    const list = all.styles || [], group = (title, kind, about) => h(React.Fragment, null, h("h3", { className: "c-group" }, title), h("p", { className: "muted c-lead" }, about), h("div", { className: "c-shelf" }, list.filter((x) => x.style.kind === kind).map((x) => h(StyleTile, { key: x.id, x, seen: !hidden }))));
+    return h("section", { id: "styles-section", "aria-label": "Styles", hidden }, h(Head, { title: "Styles" }), h("p", { className: "muted c-lead" }, "What the player can wear: he chooses it in the game, in the PDA under Style. Open one to say who can have it. With your disc you see them here."),
+      h("div", { id: "styles" }, group("Whole outfits", "full", "Worn as they are: nothing of them is combined."), group("Heads", "head", "With their hair, in ten colours. They go with all clothes."), group("Clothes", "clothes", "They go with all heads.")));
+  }
   function Home() {
     const all = useAll(), now = usePage(), off = !all.ready;
     const make = (id, words, run, main) => h("button", { id, type: "button", className: main ? "main" : "", disabled: off, onClick: run }, words);
@@ -266,6 +282,7 @@ const TFCreator = (() => {
       h(Shelf, { id: "banlists", title: "Banlists", label: "Search banlists", hidden: now !== "banlists", list: all.banlists, empty: ["No banlists", ""], add: make("new-ban", "New banlist", () => TFCards.newBan(), true), row: (x) => h(DeckBox, { key: x.id, x: { ...x, copyTitle: "A new banlist with the same cards" }, seen: now === "banlists" }) }),
       h(Shelf, { id: "people", title: "Characters", label: "Search characters", hidden: now !== "people", list: all.people, empty: ["No characters yet", "Duelists of your own, in the list of the game, in Free Duel and in the story."], add: [h(React.Fragment, { key: "p" }, make("change-person", "Change a character of the game", () => TFCards.newPerson(true)), make("new-person", "New character", () => TFCards.newPerson(false), true))], row: (x) => h(Person, { key: x.id, x }) }),
       h(Shelf, { id: "events", title: "Events", label: "Search events", hidden: now !== "events", list: all.events, empty: ["No events yet", "Scenes of the story, on some of its days, with your characters and those of the game."], add: make("new-event", "New event", () => TFCards.newEvent(), true), row: (x) => h(EventRow, { key: x.id, x }) }),
+      h(Styles, { all, hidden: now !== "styles" }),
       h(Patches, { all, hidden: now !== "patches" }));
   }
 

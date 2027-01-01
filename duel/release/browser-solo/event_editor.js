@@ -25,7 +25,7 @@ const TFEventEditor = (() => {
   function toToml(event) {
     const value = (v) => (typeof v === "string" ? JSON.stringify(v).replace(/\u007f/g, "\\u007f") : Array.isArray(v) ? `[${v.map(value).join(", ")}]` : String(v)), lines = [];
     ["schema", "id", "name", "start", "who", "who_name", "parts", "from", "to", "at", "until", "days", "room", "room_name", "area", "friend", "friendship", "after", "result", "not", "calendar", "any"].forEach((k) => { if (event[k] !== undefined) { lines.push(k + " = " + value(event[k])); } });
-    (event.condition || []).forEach((c) => { lines.push("", "[[condition]]", ...["step", "is", "not", "who", "who_name", "event", "result", "number", "id", "least", "most", "from", "to", "at", "until", "percent"].filter((k) => c[k] !== undefined).map((k) => k + " = " + value(c[k]))); });
+    (event.condition || []).forEach((c) => { lines.push("", "[[condition]]", ...["step", "is", "not", "who", "who_name", "rank", "style", "event", "result", "number", "id", "least", "most", "from", "to", "at", "until", "percent"].filter((k) => c[k] !== undefined).map((k) => k + " = " + value(c[k]))); });
     (event.step || []).forEach((s) => { lines.push("", "[[step]]", ...["block", "kind", "who", "who_name", "side", "face", "say", "answers", "goes", "when", "any", "yes", "no", "deck", "won", "lost", "draw", "number", "id", "count", "amount", "points", "x", "z", "dir", "run", "meanwhile", "to", "seconds", "strength"].filter((k) => s[k] !== undefined).map((k) => k + " = " + value(s[k]))); });
     return lines.join("\n") + "\n";
   }
@@ -124,7 +124,7 @@ const TFEventEditor = (() => {
     };
     return s;
   }
-  const TF = TFEventConditions({ make, pick, field, person, card: cardOf, events: () => host.events.map((x) => [x.id, x.name]), nameOf, cardName: (c) => (c.id !== undefined ? (host.cards.find((x) => x.id === c.id) || { name: c.id }).name : GAME.get(c.number)), changed, draw: () => { draw(); needs(); } });
+  const TF = TFEventConditions({ make, pick, field, person, card: cardOf, events: () => host.events.map((x) => [x.id, x.name]), styles: () => TFStyles.GAME.map((s) => [s.id, s.name]), nameOf, cardName: (c) => (c.id !== undefined ? (host.cards.find((x) => x.id === c.id) || { name: c.id }).name : GAME.get(c.number)), changed, draw: () => { draw(); needs(); } });
   function body(s) {
     const check = (words, key) => make("label", { className: "check" }, make("input", { type: "checkbox", checked: s[key] === true, onchange: (e) => { if (e.target.checked) { s[key] = true; } else { delete s[key]; } changed(); } }), words);
     const seconds = (x) => make("label", {}, "Seconds", field({ type: "number", value: x.seconds || 1, min: 0.1, max: 20, step: 0.1 }, (v) => { x.seconds = Math.round(Number(v) * 10) / 10; }));
