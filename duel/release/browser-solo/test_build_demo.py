@@ -42,7 +42,7 @@ class BuildDemoTests(unittest.TestCase):
         def fake_lab(out):                                   # the engine of the game needs clang: tests/game-duel builds it
             (out / "lab_wasm.js").write_text('var TF_LAB = "";\n')
             return True
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(check_solo, "emcc_build", side_effect=fake), mock.patch.object(build_demo, "build_lab", side_effect=fake_lab):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(check_solo, "emcc_build", side_effect=fake), mock.patch.object(build_demo, "build_lab", side_effect=fake_lab), mock.patch.object(build_demo, "build_at3", return_value=False):
             ok, _ = build_demo.build(Path(tmp) / "demo", {})
             self.assertTrue(ok)
             self.assertEqual((Path(tmp) / "demo" / "solo.js").read_text(), "// wasm")

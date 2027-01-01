@@ -16,6 +16,7 @@
  *   TFDisc.sprite(who)     -> a promise of how he looks on the map, as a function (direction 1, 3, 5 or 7, step of his walk 0 to 5 or nothing) -> a canvas; TFDisc.FOOT is where he stands in
  *                             it. who: a number, 0 the player. null when the disc is not there or was given before there were sprites
  *   TFDisc.dressed(head, clothes, colour) -> the same for a head of the students, 0 to 9, in a colour, 0 to 9, and clothes: 0 red, 1 yellow, 2 blue, 3 those of the girls
+ *   TFDisc.track(number)   -> a promise of the music that a script of the story calls by this number, 1 to 23, the bytes of a RIFF file (ATRAC3+, tune.js), or null
  *   TFDisc.drop()          -> forgets it
  *   TFDisc.read(cardinfo)  -> the rows for TFFacts.open, from the bytes of duelsys/cardinfo_eng.ehp        (formats: docs/formats.md, CARD-DATABASE.md) */
 "use strict";
@@ -85,14 +86,41 @@ const TFDisc = (() => {
     }
     return out;
   }
-  /* path -> a promise of its bytes, for a disc or a .zip; an Error that says why not. */
+  /* path, and the piece of it that is wanted -> a promise of its bytes, for a disc or a .zip; an Error that says why not. */
   async function source(file) {
     const zip = u32(await bytesOf(file, 0, 4).then((d) => (d.length === 4 ? d : new Uint8Array(4))), 0) === 0x04034b50 ? await listZip(file) : null;
-    return async (path) => {
-      if (!zip && path === PROGRAM) { return new Uint8Array(await (await find(file, "BOOT.BIN", "SYSDIR")).arrayBuffer()); }
+    let held = [];                                          // the file that was read in pieces last, unpacked once
+    return async (path, from = 0, size = Infinity) => {
+      const piece = async (blob) => new Uint8Array(await blob.slice(from, size === Infinity ? blob.size : from + size).arrayBuffer());
+      if (!zip && path === PROGRAM) { return piece(await find(file, "BOOT.BIN", "SYSDIR")); }
       if (zip && !zip.has(path.toLowerCase())) { throw new Error("This .zip has no USRDIR/" + path + " of the game."); }
-      return new Uint8Array(await (zip ? await zip.get(path.toLowerCase())() : await find(file, path)).arrayBuffer());
+      if (held[0] === path) { return piece(held[1]); }
+      const blob = zip ? await zip.get(path.toLowerCase())() : await find(file, path);
+      if (size !== Infinity) { held = [path, blob]; }
+      return piece(blob);
     };
+  }
+  /* Where the music of the scripts is in snd/psp_snddat.bin: [[number, offset, size], ...]. The list of all sounds lies in the program (SndBank of src/BOOT/snd_bank.c): "SHDS", how many
+     groups and sounds, 8 bytes for each sound, 16 for each group with its size, its offset, and the number of its first sound. The numbers of the scripts: st_remap_8124b0 (src/libstory/s_idmap.c). */
+  const TRACKS = [15, 16, 17, 18, 19, 20, 21, 22, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39];
+  function readTracks(program) {
+    let b = -1;
+    do { b = program.indexOf(0x53, b + 1); } while (b >= 0 && !(u32(program, b) === 0x53444853 && (u16(program, b + 8) & ~15) === 0x20));
+    if (b < 0) { return []; }
+    const groups = u16(program, b + 12) + u16(program, b + 16), sounds = groups + u16(program, b + 14), sizes = b + 0x34 + 8 * sounds, offsets = sizes + 16 * groups, firsts = offsets + 4 * groups;
+    if (firsts + 2 * groups > program.length) { return []; }
+    return TRACKS.map((id, i) => {
+      let g = 0;
+      while (g < groups && u16(program, firsts + 2 * g) <= id) { g++; }
+      return g ? [i + 1, u32(program, offsets + 4 * (g - 1)), u32(program, sizes + 16 * (g - 1) + 8), id - u16(program, firsts + 2 * (g - 1))] : null;
+    }).filter((t) => t && t[2] > 64 && t[2] < 1 << 24);
+  }
+  /* The RIFF file number n in the data of a group. */
+  function riff(d, n) {
+    for (let at = 0; at + 12 <= d.length; at += 4) {
+      if (u32(d, at) === 0x46464952 && u32(d, at + 8) === 0x45564157) { const end = Math.min(d.length, at + 8 + u32(d, at + 4)); if (n-- <= 0) { return d.slice(at, end); } at = (end & ~3) - 4; }
+    }
+    return null;
   }
   /* The files of an EHP archive: name -> bytes. */
   function unpack(d) {
@@ -241,7 +269,7 @@ const TFDisc = (() => {
 
   const ROOM_FILES = "01_01 01_02 02_01 02_02 02_03 02_04 02_05 02_06 02_07 02_08 03_01 04_01 05_01 06_01 07_01 08_01 09_01 10_01 11_01 14_01 15_01 16_01 18_01 19_01 20_01 21_01 22_01 22_02".split(" ").map((n) => "bg_" + n), maps = new Map();      // maps: only without a database
   let kept = null;                                                                   // a promise of { facts, art, slots } or null
-  const opened = ({ info, art, busts, decks, poses, rooms, limits, people }) => ({ people: people || null, limits: limits || null, rooms: rooms || [], poses: poses || {}, decks: decks || {}, busts: busts || {}, facts: TFFacts.open(read(info)), art, slots: unpack(info)["CARD_IntID.bin"] });
+  const opened = ({ info, art, busts, decks, poses, rooms, limits, people, tracks }) => ({ tracks: tracks || [], people: people || null, limits: limits || null, rooms: rooms || [], poses: poses || {}, decks: decks || {}, busts: busts || {}, facts: TFFacts.open(read(info)), art, slots: unpack(info)["CARD_IntID.bin"] });
   function there() {
     kept = kept || store("readonly", (s) => s.get("disc")).then((d) => (d ? opened(d) : null)).catch(() => null);
     return kept;
@@ -259,11 +287,13 @@ const TFDisc = (() => {
     maps.clear();
     for (const name of ROOM_FILES) { const d = await get(`field/map/${name}.ehp`).catch(() => null); if (d) { rooms.push(name); maps.set(name, d); } }
     if (people) { folk.parts.forEach((d, id) => maps.set("sprite " + id, d)); }
-    const disc = { info, art, busts, decks, poses, rooms, limits, people }, now = opened(disc);
+    const tracks = [];
+    for (const [n, at, size, sound] of await get(PROGRAM).then(readTracks).catch(() => [])) { const d = await get("snd/psp_snddat.bin", at, size).then((g) => riff(g, sound) || riff(g, 0)).catch(() => null); if (d) { tracks.push(n); maps.set("track " + n, d); } }
+    const disc = { info, art, busts, decks, poses, rooms, limits, people, tracks }, now = opened(disc);
     kept = Promise.resolve(now);
     pictures.clear();
     let stored = true;
-    try { await store("readwrite", (s) => { s.clear(); maps.forEach((d, name) => s.put(d, name.startsWith("sprite ") ? name : "room " + name)); return s.put(disc, "disc"); }); maps.clear(); } catch (e) { stored = false; }
+    try { await store("readwrite", (s) => { s.clear(); maps.forEach((d, name) => s.put(d, /^(sprite|track) /.test(name) ? name : "room " + name)); return s.put(disc, "disc"); }); maps.clear(); } catch (e) { stored = false; }
     return { cards: now.facts.cards.size, figures: Object.keys(busts).length, decks: Object.keys(decks).length, stored };
   }
   const decks = async (who) => { const d = await there(); return (d && d.decks[who]) || []; };
@@ -276,6 +306,11 @@ const TFDisc = (() => {
     if (!d || !d.rooms.includes(name)) { return null; }
     const bytes = maps.get(name) || await store("readonly", (s) => s.get("room " + name)).catch(() => null);
     return bytes ? unpack(bytes) : null;
+  }
+  async function track(number) {
+    const d = await there();
+    if (!d || !(d.tracks || []).includes(number)) { return null; }
+    return maps.get("track " + number) || store("readonly", (s) => s.get("track " + number)).catch(() => null);
   }
   /* One sheet of the map as a canvas, in one of its palettes. */
   async function sheet(id, set) {
@@ -355,6 +390,6 @@ const TFDisc = (() => {
     if (!d || !d.busts[name]) { return null; }
     return unpack(new Uint8Array(await new Response(new Blob([d.busts[name]]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()));
   }
-  return { sprite, dressed, people, FOOT, readSheets, readModels, take, unpack, room, rooms, limits, decks, allDecks, poses, readDecks, readPoses, facts, busts, bust, image, drop, read, illustration, find };
+  return { track, readTracks, riff, sprite, dressed, people, FOOT, readSheets, readModels, take, unpack, room, rooms, limits, decks, allDecks, poses, readDecks, readPoses, facts, busts, bust, image, drop, read, illustration, find };
 })();
 if (typeof module !== "undefined" && module.exports) { module.exports = TFDisc; }

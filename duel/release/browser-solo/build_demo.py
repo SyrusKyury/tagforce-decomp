@@ -12,6 +12,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -43,7 +44,7 @@ def find_env():
 def copy_pages(out):
     """Everything of the pages except solo.js."""
     content = HERE.parents[1] / "content"
-    for source in (HERE / "index.html", HERE / "cards.html", HERE / "cards.js", HERE / "creator.js", HERE / "creator.css", HERE / "select_search.js", HERE.parents[2] / "third_party/react/react.js", HERE / "editor.js", HERE / "pack_editor.js", HERE / "pack_opening.js", HERE / "ban_editor.js", HERE.parents[2] / "platform/web/ui/lib/banlists.js", HERE / "card_table.js", HERE / "card_facts.js", HERE / "disc.js", HERE / "game_view.js", HERE / "room_view.js", HERE / "web_art.js", HERE / "deck_editor.js", HERE / "person_editor.js", HERE / "event_editor.js", HERE / "event_stage.js", HERE / "event_conditions.js", HERE / "style_editor.js", HERE.parents[2] / "platform/web/ui/lib/styles.js", HERE / "clip_editor.js", HERE / "card_face.js", HERE / "lua_editor.js", HERE / "lab_duel.js", HERE.parents[2] / "platform/lab/lab.js", HERE.parents[2] / "platform/web/ui/lib/game_cards.js",
+    for source in (HERE / "index.html", HERE / "cards.html", HERE / "cards.js", HERE / "creator.js", HERE / "creator.css", HERE / "select_search.js", HERE.parents[2] / "third_party/react/react.js", HERE / "editor.js", HERE / "pack_editor.js", HERE / "pack_opening.js", HERE / "ban_editor.js", HERE.parents[2] / "platform/web/ui/lib/banlists.js", HERE / "card_table.js", HERE / "card_facts.js", HERE / "disc.js", HERE / "tune.js", HERE / "game_view.js", HERE / "room_view.js", HERE / "web_art.js", HERE / "deck_editor.js", HERE / "person_editor.js", HERE / "event_editor.js", HERE / "event_stage.js", HERE / "event_conditions.js", HERE / "style_editor.js", HERE.parents[2] / "platform/web/ui/lib/styles.js", HERE / "clip_editor.js", HERE / "card_face.js", HERE / "lua_editor.js", HERE / "lab_duel.js", HERE.parents[2] / "platform/lab/lab.js", HERE.parents[2] / "platform/web/ui/lib/game_cards.js",
                    HERE.parents[1] / "lua" / "api" / "lua_assist.js", content / "compile-js" / "compile_catalog.js",
                    content / "patch-js" / "card_patch.js", content / "patch-js" / "card_writer.js"):
         shutil.copy(source, out / source.name)
@@ -58,6 +59,7 @@ def copy_pages(out):
     (out / "game_card_names.js").write_text(card_names(), encoding="utf-8")
     api = (HERE.parents[1] / "lua" / "api" / "lua_api.json").read_text(encoding="utf-8")
     (out / "lua_api.js").write_text(f"var TF_LUA_API = {api.strip()};\n", encoding="utf-8")
+    (out / "at3_wasm.js").write_text('var TF_AT3 = "";\n', encoding="ascii")      # build_at3 writes the real one
     (out / "sample_cards.js").write_text(f'var TF_SAMPLE = "{sample}";\n', encoding="ascii")
 
 
@@ -69,6 +71,26 @@ def build_lab(out):
     if lab_build.build(module) is None:
         return False
     (out / "lab_wasm.js").write_text(f'var TF_LAB = "{base64.b64encode(module.read_bytes()).decode()}";\n', encoding="ascii")
+    module.unlink()
+    return True
+
+
+def build_at3(out):
+    """The decoder of the game's music (tools/at3_build.py) as at3_wasm.js. Without it the editor says that it cannot play that music."""
+    sys.path.insert(0, str(HERE.parents[2] / "tools"))
+    import at3_build
+    module = out / "at3.wasm"
+    try:
+        made = at3_build.build(module)
+    except (OSError, subprocess.SubprocessError) as problem:
+        made = None
+        print(f"the decoder of the music was not built: {problem}")
+    if made is None:
+        return False
+    notice = (f"/* The ATRAC3+ decoder of FFmpeg {at3_build.TAG}, (c) its authors, under the GNU Lesser General Public License 2.1 or later: ffmpeg-license.txt, https://github.com/FFmpeg/FFmpeg\n"
+              "   How it is built, and the file that is linked with it: tools/at3_build.py and platform/lab/at3 of https://github.com/SyrusKyury/tagforce-decomp */\n")
+    (out / "at3_wasm.js").write_text(f'{notice}var TF_AT3 = "{base64.b64encode(module.read_bytes()).decode()}";\n', encoding="ascii")
+    shutil.copy(at3_build.SOURCES / "COPYING.LGPLv2.1", out / "ffmpeg-license.txt")
     module.unlink()
     return True
 
@@ -95,6 +117,8 @@ def build(outdir, env):
     copy_pages(out)
     if not build_lab(out):
         return False, "no clang and wasm-ld for the duels of the original game"
+    if not build_at3(out):
+        print("without the decoder of the game's music")
     stamp_scripts(out)
     return True, ""
 

@@ -123,8 +123,13 @@ const TFEventEditor = (() => {
     e.oncancel = () => draw();
     e.click();
   }
-  function listen(name) {
+  /* what: the name of a file of this event, the number of a track of the game, or null for silence. */
+  const plays = () => (heard ? heard.tfName : TFTune.number() || null);
+  function listen(what) {
     if (heard) { heard.pause(); URL.revokeObjectURL(heard.src); heard = null; }
+    TFTune.stop();
+    if (typeof what === "number") { TFTune.play(what).catch((e) => { $("v-error").textContent = e.message; if (!$("event").hidden) { draw(); } }); return; }
+    const name = what;
     if (!name || !songs.has(name)) { return; }
     heard = new Audio(URL.createObjectURL(new Blob([songs.get(name)])));
     Object.assign(heard, { loop: true, volume: 0.6, tfName: name });
@@ -227,8 +232,8 @@ const TFEventEditor = (() => {
       case "wait": return [make("div", { className: "v-line" }, pick([["", "Some seconds"], ["all", "Until everybody has arrived"]], s.seconds ? "" : "all", "For what", (v) => { if (v) { delete s.seconds; } else { s.seconds = 1; } draw(); }), s.seconds && seconds(s))];
       case "fade": return [make("div", { className: "v-line" }, pick([["dark", "It gets dark"], ["light", "It gets light again"]], s.to, "What", (v) => { s.to = v; }), seconds(s))];
       case "shake": return [make("div", { className: "v-line" }, pick([[1, "A little"], [2, "Some"], [3, "A lot"], [4, "Very much"]], s.strength || 2, "How much", (v) => { s.strength = Number(v); }), seconds(s))];
-      case "music": return [pick([["room", "The music of the room again"], ["silence", "No music"], ["new", "A file of yours…"], ...[...songs.keys()].map((n) => [n, n]), ...TRACKS], s.to || s.file || s.track, "Which music", (v) => { if (v === "new") { setTimeout(() => song(s)); return; } delete s.to; delete s.track; delete s.file; if (/^\d+$/.test(v)) { s.track = Number(v); } else if (songs.has(v)) { s.file = v; } else { s.to = v; } }),
-        s.file && make("div", { className: "v-line" }, make("button", { type: "button", textContent: heard && heard.tfName === s.file ? "Stop" : "Listen", onclick: () => { listen(heard && heard.tfName === s.file ? null : s.file); draw(); } })), make("p", { className: "help", textContent: "It plays until the next step like this, also after a duel. At the end of the scene the room has its own again." })];
+      case "music": return [pick([["room", "The music of the room again"], ["silence", "No music"], ["new", "A file of yours…"], ...[...songs.keys()].map((n) => [n, n]), ...TRACKS], s.to || s.file || s.track, "Which music", (v) => { if (v === "new") { setTimeout(() => song(s)); return; } delete s.to; delete s.track; delete s.file; if (/^\d+$/.test(v)) { s.track = Number(v); } else if (songs.has(v)) { s.file = v; } else { s.to = v; } if (plays()) { listen(s.file || s.track || null); } draw(); }),
+        (s.file || s.track) && make("div", { className: "v-line" }, make("button", { type: "button", className: "v-listen", textContent: plays() === (s.file || s.track) ? "◼ Stop" : "▶ Listen", onclick: () => { $("v-error").textContent = ""; listen(plays() === (s.file || s.track) ? null : s.file || s.track); draw(); } })), make("p", { className: "help", textContent: "It plays until the next step like this, also after a duel. At the end of the scene the room has its own again." })];
       case "card": return [make("div", { className: "v-line" }, cardOf(s), pick([[1, "1 copy"], [2, "2 copies"], [3, "3 copies"]], s.count || 1, "Copies", (v) => { s.count = Number(v); }))];
       case "style": return [pick([["", "Choose…"], ...TFStyles.GAME.map((x) => [x.id, x.name])], s.style, "Something to wear", (v) => { s.style = v; }), make("label", { className: "check" }, make("input", { type: "checkbox", checked: Boolean(s.wear), onchange: (e) => { if (e.target.checked) { s.wear = true; } else { delete s.wear; } changed(); } }), "He puts it on at once"),
         make("p", { className: "help", textContent: "It is his from then on, whatever it needs or costs elsewhere." })];
@@ -451,7 +456,7 @@ const TFEventEditor = (() => {
       }
       stage.at.set(s.who, { x: s.x, z: s.z, dir: (stage.at.get(s.who) || { dir: 1 }).dir });
     }
-    if (s.kind === "music") { listen(s.file || null); next(); return; }
+    if (s.kind === "music") { listen(s.file || s.track || null); next(); return; }
     if (s.kind === "fade") { for (let k = 1; k <= 6; k++) { stage.dark = s.to === "dark" ? k / 6 : 1 - k / 6; await shown(); await pause((s.seconds || 1) * 1000 / 6); if (run !== stage.run) { return; } } }
     await shown();
     if (s.kind === "shake" && !quiet) { const e = $("v-screen"); for (let k = 0; k < s.seconds * 20; k++) { const n = (s.strength || 2) * 1.5; e.style.transform = `translate(${(Math.random() - 0.5) * 2 * n}px, ${(Math.random() - 0.5) * 2 * n}px)`; await pause(50); if (run !== stage.run) { break; } } e.style.transform = ""; }
