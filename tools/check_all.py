@@ -148,7 +148,7 @@ def main():
             batch([("build the duels", made("duels", lambda: build.build(tmp / "random", "random_duel.c"))),
                    ("build the page's module", made("module", lambda: lab_build.build(tmp / "lab.wasm")))], o.jobs, o.logs, times)
             quick = [("duel/content/patch-js", tests("duel/content/patch-js")), ("scenarios", lambda: run(PY, DUEL / "test_game_duel.py")),
-                     ("port guard", lambda: run(PY, "tools/port_guard.py")), ("feature plans", lambda: run(PY, "tools/feature_workflow.py", "validate"))]
+                     ("port guard", lambda: run(PY, "tools/port_guard.py")), ("port sizes", lambda: run(PY, "tools/port_sizes.py")), ("feature plans", lambda: run(PY, "tools/feature_workflow.py", "validate"))]
             quick += [(f"cards of seed {n}", lambda n=n: taken(tmp, n)) for n in range(seed, seed + o.sets)]
             batch(quick, o.jobs, o.logs, times)
             print(f"quick: ok, {time.time() - start:.0f} s, first seed {seed}", flush=True)

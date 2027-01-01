@@ -154,6 +154,10 @@ typedef struct CaIndex {       /* ca_index 0x0880F144: the "jump to letter" wind
     MenuWidget *menu;          /* +0x14 */
 } CaIndex;
 
+#ifndef __MWERKS__
+/* Larger than in the game, whose data has no room for it: a global of its own (src/libcardalbum/ca_main.c, tools/port_sizes.py). */
+#define ca host_ca
+#endif
 extern CardAlbum ca;
 extern void *ca_pack;          /* database/cardalbum.ehp */
 extern void *ca_cip_h_mem;

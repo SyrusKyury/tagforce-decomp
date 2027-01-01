@@ -174,6 +174,10 @@ typedef struct DtState {         /* dt 0x088228D0 (.bss), cleared by dt_init (0x
     void *fpl_mem;               /* +0x1078 */
 } DtState;
 
+#ifndef __MWERKS__
+/* Larger than in the game, whose data has no room for it: a global of its own (src/libdeck_tutorial/dt_main.c, tools/port_sizes.py). */
+#define dt host_dt
+#endif
 extern DtState dt;
 
 typedef struct DtView {          /* dtv 0x08823950, 0x94 bytes: the ScView of libselect_card */

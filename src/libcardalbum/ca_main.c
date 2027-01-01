@@ -4,6 +4,9 @@
 /* Entry points of the card album sub-screen (init / per-frame update): working heap, the
    load -> fade in -> cover opening -> browse/turn/index/detail -> exit state machine, and the release. */
 #include "libcardalbum.h"
+#ifndef __MWERKS__
+CardAlbum ca __attribute__((aligned(64)));
+#endif
 
 int module_entry(void)
 {
