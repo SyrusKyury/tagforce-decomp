@@ -18,6 +18,7 @@
 #define HOST_OP_IF 0xC3FC              /* a: the first condition of the event's list, b: how many, c 1: one of them is enough */
 #define HOST_OP_ELSE 0xC3FD
 #define HOST_OP_END 0xC3FE
+#define HOST_OP_STYLE 0xC3FF           /* something to wear (host_styles.h): a its number, b 1: he puts it on */
 #define HOST_WALK_EVENT 0x40           /* how a walk ends when an event begins where the player steps (StFreeResult.kind) */
 
 /* What an event leaves in its byte */

@@ -127,6 +127,13 @@ void suite(void)
     look.clothes = 53; host_look_set(&look); asked[0] = 0; CHECK(style_dress(&c) && same(asked, "sd/blue ") && p[48 * 64 + 5] != 0 && p[3 * 64 + 5] != 0 && p[2 * 64 + 5] == 0);
     look.made = 0; look.full = 2; host_look_set(&look); asked[0] = 0;
     CHECK(style_dress(&c) && c.id == 10 && c.tex[0] == c.tex[1] && same(asked, "chr/m ") && p[83 * 64 + 50] == (0xFF000000u | 'm' << 16 | 17) && p[84 * 64 + 5] == 0);
+    /* three looks that he keeps, beside what he wears */
+    { HostLook a, b;
+      CHECK(!host_look_kept(0, &b) && !host_look_kept(2, &b));
+      a.made = 1; a.full = 0; a.head = 48; a.clothes = 53; a.colour = 3; a.skin = 2; a.dye = 1; host_look_keep(2, &a);
+      CHECK(host_look_kept(2, &b) && b.made && b.head == 48 && b.clothes == 53 && b.colour == 3 && b.skin == 2 && b.dye == 1 && !host_look_kept(1, &b));
+      a.made = 0; a.full = 2; host_look_keep(0, &a); CHECK(host_look_kept(0, &b) && !b.made && b.full == 2);
+      host_look_get(&b); CHECK(!b.made && b.full == 2 && b.head == 48 && host_style_open(2) && !host_style_open(7)); }
     test_case("other colours");
     for (i = 0; i < 99; i++) if (host_tint(HOST_TINT_SKIN, i, 0) == 0) break;
     CHECK(i == host_tint_count(HOST_TINT_SKIN) && i == 8 && host_tint_count(HOST_TINT_HAIR) == 15 && host_tint_count(HOST_TINT_CLOTHES) == 13 && host_tint(3, 0, 0) == 0);

@@ -20,7 +20,7 @@ enum { HOST_TINT_HAIR, HOST_TINT_SKIN, HOST_TINT_CLOTHES, HOST_TINT_PARTS };
 const char *host_tint(int part, int i, unsigned int *rgb);
 int host_tint_count(int part);
 
-/* The cell of a style in the save (src/BOOT/save.c): 1 what it needs was done, 2 it is his: bought or a present; the upper byte of the first seven is what he wears. It lies where the game keeps nothing. */
+/* The cell of a style in the save (src/BOOT/save.c): 1 what it needs was done, 2 it is his: bought or a present; the upper byte of the first seven is what he wears, those of the next 21 are the looks he keeps. It lies where the game keeps nothing. */
 unsigned short *host_style_cell(int number);
 
 int host_style_count(int kind);
@@ -44,6 +44,9 @@ unsigned short *host_style_say(int which);       /* what the girl of the shop sa
 void host_styles_check(void);          /* unlocks those whose conditions hold now; they stay unlocked */
 void host_look_get(HostLook *out);     /* only what there is and may be worn, else what he had at the beginning */
 void host_look_set(const HostLook *look);
+#define HOST_LOOKS 3                   /* looks that he can keep, in the upper bytes of the next cells */
+int host_look_kept(int i, HostLook *out);          /* 0: nothing is kept there */
+void host_look_keep(int i, const HostLook *look);
 int host_style_worn(int number);
 void host_look_with(HostLook *out, int number);  /* what he wears, with this one on, which he may not have */
 /* The pieces of HOST_STYLE_SPRITE, as charmap_lookup2 gives those of a student. */

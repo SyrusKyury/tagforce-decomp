@@ -90,6 +90,8 @@ static int command(const u8 *c, u32 texts)
         return a == 0 || person(a);
     case HOST_OP_WAIT:
         return a <= 600;
+    case HOST_OP_STYLE:
+        return a < HOST_STYLES_MAX && b <= 1;
     case HOST_OP_DECK:
         return a >= 1 && a < HOST_RECIPE_END;
     }

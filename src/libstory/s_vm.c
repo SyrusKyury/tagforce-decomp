@@ -8,6 +8,7 @@
 #ifndef __MWERKS__
 #include "host_events.h"
 void host_duel_deck(int recipe);
+void host_stage_style(int number, int wear);
 void host_stage_op(const StoryCmd *c);         /* src/libstory/s_fldset.c */
 #endif
 
@@ -687,6 +688,9 @@ int vm_run(void)
 #ifndef __MWERKS__
         case HOST_OP_DECK:
             host_duel_deck(vm->script[vm->pc].a);
+            break;
+        case HOST_OP_STYLE:
+            host_stage_style(vm->script[vm->pc].a, vm->script[vm->pc].b);
             break;
         case HOST_OP_PLACE: case HOST_OP_WALK: case HOST_OP_TURN: case HOST_OP_GONE: case HOST_OP_WAIT:
             host_stage_op(&vm->script[vm->pc]);

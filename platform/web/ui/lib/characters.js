@@ -3,7 +3,7 @@
 const TFCharacters = (() => {
   // the numbers the game keeps for characters and never uses; the save has a place for each
   const NUMBERS = [47, 48, 49, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 108, 116, 122, 124, 128, 130, 132, 133, 134, 135];
-  const RANKS = ['', 'red', 'yellow', 'blue', 'teacher'], DAYS = { week: 1, sunday: 2, all: 3 }, PLACES = 64, NAME = 20, SAYS_AT = 80 + 8 * PLACES, PHRASE = 16, MORE_AT = SAYS_AT + 8, SANDWICHES = 50, RECORD = MORE_AT + 8 + SANDWICHES + 2, W = 64, H = 128;
+  const RANKS = ['', 'red', 'yellow', 'blue', 'teacher'], DAYS = { week: 1, sunday: 2, all: 3 }, PLACES = 64, NAME = 20, SAYS_AT = 80 + 8 * PLACES, PHRASE = 20, MORE_AT = SAYS_AT + 8, SANDWICHES = 50, RECORD = MORE_AT + 8 + SANDWICHES + 2, W = 64, H = 128;
   const MOMENTS = ['talk', 'first', 'partner', 'joined', 'gift', 'challenge', 'accept', 'refuse', 'beaten', 'won', 'draw', 'favourite', 'loves', 'enjoys', 'likes', 'soso', 'dislikes', 'hates'];      // HOST_SAYS_* of include/host_characters.h
   const TASTES = MOMENTS.slice(11);                                                                                // how he likes a sandwich, 0 to 6
   /* The one he is like refuses every sandwich: a friend always has an answer of his own. */
@@ -62,13 +62,13 @@ const TFCharacters = (() => {
     const figures = list.map((x) => (x.large ? put(gim(3, 32, 256, 256, new Uint8Array(x.large.buffer, x.large.byteOffset, x.large.length))) : 0));
     const profiles = list.map(({ character: c }) => (big(c) && c.profile ? put(bytesOf(c.profile.trim().replace(/[\u0000-\u0009\u000b-\u001f]/g, ' '))) : 0));
     const says = list.map(({ character: c }, i) => {
-      const lines = (c.line || []).map((l) => (l.after ? { ...l, number: event(l.after) } : l)).filter((l) => !l.after || l.number !== undefined), has = (m) => (c[m] || []).length || lines.some((l) => l.moment === m && !l.friendship && !l.room && !l.parts && !l.from && !l.to && !l.after), thanks = c.page === 1 ? TASTES.filter((m) => !has(m)) : [];
-      const all = [...thanks.map((m) => [MOMENTS.indexOf(m), when({}), words(THANKS[m])]), ...places[i].flatMap((p, k) => (p.say || []).map((t) => [0, [k], words(t)])), ...MOMENTS.flatMap((m, k) => (c[m] || []).map((t) => [k, when({}), words(t)])), ...lines.map((l) => [MOMENTS.indexOf(l.moment || 'talk'), when(l), words(l.say)])].filter(([, , t]) => t).slice(0, 1000);
+      const lines = (c.line || []).map((l) => (l.after ? { ...l, number: event(l.after) } : l)).filter((l) => (!l.after || l.number !== undefined) && (!l.worn || (typeof TFStyles !== 'undefined' && TFStyles.number(l.worn) !== undefined))), has = (m) => (c[m] || []).length || lines.some((l) => l.moment === m && !l.friendship && !l.room && !l.parts && !l.from && !l.to && !l.after && !l.worn), thanks = c.page === 1 ? TASTES.filter((m) => !has(m)) : [];
+      const all = [...thanks.map((m) => [MOMENTS.indexOf(m), when({}), words(THANKS[m])]), ...places[i].flatMap((p, k) => (p.say || []).map((t) => [0, [k], words(t)])), ...MOMENTS.flatMap((m, k) => (c[m] || []).map((t) => [k, when({}), words(t)])), ...lines.map((l) => [MOMENTS.indexOf(l.moment || 'talk'), when(l), words(l.say), l.worn ? 1 + TFStyles.number(l.worn) : 0])].filter(([, , t]) => t).slice(0, 1000);
       if (!all.length) return [0, 0];
       const size = all.reduce((n, [, , t]) => n + 2 * (t.length + 1), PHRASE * all.length), bytes = new Uint8Array(size), v = new DataView(bytes.buffer), o = put(bytes);
       let pos = PHRASE * all.length;
-      all.forEach(([moment, rule, t], k) => {
-        bytes.set([moment, ...rule], PHRASE * k); v.setUint32(PHRASE * k + 12, o + pos, true);
+      all.forEach(([moment, rule, t, looks = 0], k) => {
+        bytes.set([moment, ...rule], PHRASE * k); v.setUint32(PHRASE * k + 12, o + pos, true); bytes[PHRASE * k + 16] = looks;
         for (let j = 0; j < t.length; j++) v.setUint16(pos + 2 * j, t.charCodeAt(j), true);
         pos += 2 * (t.length + 1);
       });
@@ -76,7 +76,7 @@ const TFCharacters = (() => {
     });
     const out = new Uint8Array(at), v = new DataView(out.buffer);
     out.set([84, 70, 67, 72]);                             // TFCH
-    v.setUint32(4, 3, true); v.setUint32(8, list.length, true);
+    v.setUint32(4, 4, true); v.setUint32(8, list.length, true);
     chunks.forEach(([o, bytes]) => out.set(bytes, o));
     list.forEach(({ number, character: c }, i) => {
       const o = 12 + RECORD * i, name = (c.changes && c.name.trim() === c.like_name ? '' : c.name).trim().replace(/[\u0000-\u001f]/g, ' ').slice(0, NAME);

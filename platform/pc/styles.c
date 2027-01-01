@@ -253,15 +253,16 @@ static int worn(int kept, int kind)
     return 0;
 }
 
-void host_look_get(HostLook *out)
+/* A look is seven cells from at on. */
+static void look_read(int at, HostLook *out)
 {
-    out->made = *host_style_cell(0) >> 8 == 1;
-    out->full = worn(*host_style_cell(1) >> 8, HOST_STYLE_FULL);
-    out->head = worn(*host_style_cell(2) >> 8, HOST_STYLE_HEAD);
-    out->clothes = worn(*host_style_cell(3) >> 8, HOST_STYLE_CLOTHES);
-    out->colour = *host_style_cell(4) >> 8;
-    out->skin = *host_style_cell(5) >> 8;
-    out->dye = *host_style_cell(6) >> 8;
+    out->made = (*host_style_cell(at) >> 8 & 1);
+    out->full = worn(*host_style_cell(at + 1) >> 8, HOST_STYLE_FULL);
+    out->head = worn(*host_style_cell(at + 2) >> 8, HOST_STYLE_HEAD);
+    out->clothes = worn(*host_style_cell(at + 3) >> 8, HOST_STYLE_CLOTHES);
+    out->colour = *host_style_cell(at + 4) >> 8;
+    out->skin = *host_style_cell(at + 5) >> 8;
+    out->dye = *host_style_cell(at + 6) >> 8;
     if (out->colour >= HOST_STYLE_COLOURS + host_tint_count(HOST_TINT_HAIR))
         out->colour = 0;
     if (out->skin > host_tint_count(HOST_TINT_SKIN))
@@ -270,11 +271,13 @@ void host_look_get(HostLook *out)
         out->dye = 0;
 }
 
-void host_look_set(const HostLook *look)
+void host_look_get(HostLook *out) { look_read(0, out); }
+
+static void look_write(int at, const HostLook *look, int first)
 {
     int kept[7], i;
 
-    kept[0] = look->made;
+    kept[0] = first;
     kept[1] = look->full + 1;
     kept[2] = look->head + 1;
     kept[3] = look->clothes + 1;
@@ -282,7 +285,20 @@ void host_look_set(const HostLook *look)
     kept[5] = look->skin;
     kept[6] = look->dye;
     for (i = 0; i < 7; i++)
-        *host_style_cell(i) = (u16)((*host_style_cell(i) & 255) | kept[i] << 8);
+        *host_style_cell(at + i) = (u16)((*host_style_cell(at + i) & 255) | kept[i] << 8);
+}
+
+void host_look_set(const HostLook *look) { look_write(0, look, look->made); }
+
+/* The first cell of one that is kept has 2 more, so that an empty one is told from it. */
+void host_look_keep(int i, const HostLook *look) { look_write(7 * (i + 1), look, 2 + look->made); }
+
+int host_look_kept(int i, HostLook *out)
+{
+    if (*host_style_cell(7 * (i + 1)) >> 8 < 2)
+        return 0;
+    look_read(7 * (i + 1), out);
+    return 1;
 }
 
 int host_style_worn(int number)

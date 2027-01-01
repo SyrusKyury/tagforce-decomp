@@ -17,7 +17,7 @@ const TFPersonEditor = (() => {
     const value = (v) => (typeof v === "string" ? JSON.stringify(v).replace(/\u007f/g, "\\u007f") : Array.isArray(v) ? `[${v.map(value).join(", ")}]` : String(v)), lines = [];
     ["schema", "id", "name", "changes", "page", "rank", "like", "like_name", "open", "parts", "from", "to", "profile", ...TFPatch.PEOPLE_SAY].forEach((k) => { if (person[k] !== undefined) { lines.push(k + " = " + value(person[k])); } });
     if (Object.keys(person.sandwiches || {}).length) { lines.push("", "[sandwiches]", ...Object.entries(person.sandwiches).map(([k, v]) => k + " = " + value(v))); }
-    (person.line || []).forEach((l) => { lines.push("", "[[line]]", ...["say", "moment", "friendship", "name", "room", "parts", "from", "to", "after", "result", "not"].filter((k) => l[k] !== undefined).map((k) => k + " = " + value(l[k]))); });
+    (person.line || []).forEach((l) => { lines.push("", "[[line]]", ...["say", "moment", "friendship", "name", "room", "parts", "from", "to", "after", "result", "not", "worn"].filter((k) => l[k] !== undefined).map((k) => k + " = " + value(l[k]))); });
     (person.place || []).forEach((p) => { lines.push("", "[[place]]", ...["from", "days", "name", "room", "x", "z", "dir", "walk", "say"].filter((k) => p[k] !== undefined).map((k) => k + " = " + value(p[k]))); });
     return lines.join("\n") + "\n";
   }
@@ -141,6 +141,7 @@ const TFPersonEditor = (() => {
   const levels = (l) => (l.friendship ? l.friendship.join("-") : ""), WHEN = () => [["talk", "Talk"], ...SAYS.filter(([k]) => k !== "talk").map(([k, words]) => [k, { first: "First meeting", partner: "Be my partner", joined: "Now partners", gift: "A present", challenge: "Challenge", accept: "Medals: yes", refuse: "Medals: no", beaten: "You beat him", won: "He beat you", draw: "Draw" }[k] || words])];
   const SHOWN = 200, OUTCOMES = [["seen", "has happened"], ["not seen", "has not happened"], ["won", "won"], ["not won", "not won"], ["lost", "lost"], ...[1, 2, 3, 4, 5].map((n) => ["answer " + n, "answer " + n])];
   let events = [];                                         // those of the author: { id, name }
+  const wornOf = (l) => (TFStyles.GAME.find((x) => x.id === l.worn) || { name: "" }).name;
   function drawLines() {
     const known = rooms(), option = ([value, textContent]) => make("option", { value, textContent });
     const f = { level: $("w-by-level").value, room: $("w-by-room").value, period: $("w-by-period").value, text: $("w-by-text").value.trim().toLowerCase() };
@@ -160,6 +161,7 @@ const TFPersonEditor = (() => {
         make("td", {}, select(l, "Moment", WHEN(), l.moment || "talk", (v) => { if (v === "talk") { delete l.moment; } else { l.moment = v; } })),
         make("td", {}, select(l, "After the event", [["", "Any time"], ...events.map((x) => [x.id, x.name]), ...(l.after && !events.some((x) => x.id === l.after) ? [[l.after, l.after]] : [])], l.after || "", (v) => { if (v) { l.after = v; } else { delete l.after; delete l.result; delete l.not; } drawLines(); }),
           l.after ? select(l, "What happened in it", OUTCOMES, (l.not ? "not " : "") + (l.result || "seen"), (v) => { if (v.startsWith("not ")) { l.not = true; } else { delete l.not; } l.result = v.replace(/^not /, ""); }) : ""),
+        make("td", {}, select(l, "What the player wears", [["", "Anything"], ...TFStyles.GAME.map((x) => [x.id, x.name]), ...(l.worn && !wornOf(l) ? [[l.worn, l.worn]] : [])], l.worn || "", (v) => { if (v) { l.worn = v; } else { delete l.worn; } })),
         make("td", { className: "w-phrase" }, say),
         make("td", {}, make("button", { type: "button", className: "ghost", textContent: "Remove", ariaLabel: "Remove this phrase", onclick: () => { lines = lines.filter((x) => x !== l); changed(); drawLines(); } })));
     }));
@@ -167,8 +169,8 @@ const TFPersonEditor = (() => {
   }
   /* The table as a spreadsheet has it: a row for each phrase, tabs between the columns. */
   const COLUMNS = ["Friendship", "Place", "Period", "Moment", "Phrase"];
-  const afterOf = (l) => (l.after ? `${(events.find((x) => x.id === l.after) || { name: l.after }).name}: ${OUTCOMES.find(([k]) => k === (l.not ? "not " : "") + (l.result || "seen"))[1]}` : "");      // a sixth column, when there is one that follows an event
-  const copyText = () => [[...COLUMNS, ...(lines.some((l) => l.after) ? ["After"] : [])], ...lines.map((l) => [levels(l), l.room ? l.name || "Room " + l.room : "", (PERIODS.find(([k]) => k && k === periodOf(l)) || ["", ""])[1], l.moment ? WHEN().find(([k]) => k === l.moment)[1] : "Talk", l.say.replace(/\s+/g, " "), ...(l.after ? [afterOf(l)] : [])])].map((r) => r.join("\t")).join("\n");
+  const afterOf = (l) => (l.after ? `${(events.find((x) => x.id === l.after) || { name: l.after }).name}: ${OUTCOMES.find(([k]) => k === (l.not ? "not " : "") + (l.result || "seen"))[1]}` : "");      // a sixth column, when there is one that follows an event; a seventh for what the player wears
+  const copyText = () => [[...COLUMNS, ...(lines.some((l) => l.after || l.worn) ? ["After"] : []), ...(lines.some((l) => l.worn) ? ["Worn"] : [])], ...lines.map((l) => [levels(l), l.room ? l.name || "Room " + l.room : "", (PERIODS.find(([k]) => k && k === periodOf(l)) || ["", ""])[1], l.moment ? WHEN().find(([k]) => k === l.moment)[1] : "Talk", l.say.replace(/\s+/g, " "), ...(l.after || l.worn ? [afterOf(l)] : []), ...(l.worn ? [wornOf(l)] : [])])].map((r) => r.join("\t")).join("\n");
   /* Returns { good: [line], bad: [text] }. A cell in quotes can hold a tab or a new line, as spreadsheets write them. */
   function readTable(text) {
     const cells = [[]], good = [], bad = [], split = text.includes("\t") ? "\t" : text.includes(";") ? ";" : ",", low = (s) => s.trim().toLowerCase();
@@ -183,7 +185,7 @@ const TFPersonEditor = (() => {
     const known = rooms(), all = ["", "all", "any", "tutte", "tutti", "sempre", "always", "everywhere", "ovunque"];
     cells.forEach((r, i) => {
       if (!r.some(Boolean) || (i === 0 && /^(friendship|amicizia)$/i.test(r[0]))) { return; }
-      const fail = (why) => bad.push(`Row ${i + 1}: ${why}`), [level = "", place = "", period = "", moment = ""] = r, event = split === "\t" && events.flatMap((x) => OUTCOMES.map(([k]) => ({ after: x.id, result: k.replace(/^not /, ""), ...(k.startsWith("not ") ? { not: true } : {}) }))).find((x) => r[5] && low(afterOf(x)) === low(r[5])), say = r.slice(4, event ? 5 : undefined).join(split === "\t" ? " " : split).trim(), l = { say, ...(event || {}) };
+      const fail = (why) => bad.push(`Row ${i + 1}: ${why}`), [level = "", place = "", period = "", moment = ""] = r, event = split === "\t" && events.flatMap((x) => OUTCOMES.map(([k]) => ({ after: x.id, result: k.replace(/^not /, ""), ...(k.startsWith("not ") ? { not: true } : {}) }))).find((x) => r[5] && low(afterOf(x)) === low(r[5])), wears = split === "\t" && r[6] && TFStyles.GAME.find((x) => low(x.name) === low(r[6])), say = r.slice(4, event || wears ? 5 : undefined).join(split === "\t" ? " " : split).trim(), l = { say, ...(event || {}), ...(wears ? { worn: wears.id } : {}) };
       if (!say) { fail("no phrase in the fifth column."); return; }
       if (say.length > LONG) { fail(`the phrase has ${say.length} characters, ${LONG} at most.`); return; }
       if (!all.includes(low(level))) {

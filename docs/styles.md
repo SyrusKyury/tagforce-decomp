@@ -13,6 +13,10 @@ What is locked can be looked at there, with what it needs. Once unlocked it stay
 | the characters of page 1 | the highest friendship with him |
 | the characters of page 2 | 10 duels won against him |
 
+Below the rows, beside his picture, are three places for a whole look with its colours: *Keep as 1* keeps what he wears there, *Wear 1* puts it on again.
+
+An event can give something (`kind = "style"`, docs/events.md), and characters can say a phrase only while it is worn (`worn`, docs/characters.md). Both count as conditions too.
+
 ## The card shop
 
 Beside the packs: *Triangle: Styles* under the DP, or a click on it. The page lists what has a price, with the picture of the player as he would look, the price, and *Yours* for what he has. What still needs something is grey, and the line below says what. Buying asks first; then the piece is in the PDA at once. Three things the girl says are of this page, and a fourth when something is special that day.
@@ -50,7 +54,7 @@ With two changes to one style the patch installed last holds. When a condition a
 - The colours are `tints` in `styles.c`, and are painted into the palettes of the sheets. What a palette entry is of is told from the palettes: hair is what differs between those of the heads, skin is what looks like skin in all of them, clothes are what is left and not grey. So white, grey and black parts of the clothes stay.
 - A character of the first two pages has pictures for four directions, the player of the game for eight: with such an outfit the nearest one is seen.
 - `include/host_style_pda.h` is the page of the PDA, `include/host_style_shop.h` that of the shop, a part of `src/libshop/shop_state.c`.
-- **The save** does not change: the record of each opponent (`DuelOppRec`) ends with two bytes that the game never uses. Style number n has those of opponent n: its lowest bit says that what it needs was done, the next one that it is his: bought, or worn before it had a price. The upper bytes of the first seven are what he wears. The numbers of `styles.js` must not change.
+- **The save** does not change: the record of each opponent (`DuelOppRec`) ends with two bytes that the game never uses. Style number n has those of opponent n: its lowest bit says that what it needs was done, the next one that it is his: bought, or worn before it had a price. The upper bytes of the first seven are what he wears, those of the next 21 the three looks he keeps. The numbers of `styles.js` must not change.
 
 Not here yet: pieces drawn by the author.
 

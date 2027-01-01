@@ -372,7 +372,7 @@
 
   // ---------------------------------------------------------------- characters (docs/characters.md)
 
-  var PEOPLE_FIELDS = ["schema", "id", "name", "changes", "page", "rank", "like", "like_name", "open", "parts", "from", "to", "place", "talk", "first", "partner", "joined", "gift", "challenge", "accept", "refuse", "beaten", "won", "draw", "profile", "sandwiches", "line"], PEOPLE_SAY = ["talk", "first", "partner", "joined", "gift", "challenge", "accept", "refuse", "beaten", "won", "draw"], TASTES = ["favourite", "loves", "enjoys", "likes", "soso", "dislikes", "hates"], LINE_FIELDS = ["say", "moment", "friendship", "name", "room", "parts", "from", "to", "after", "result", "not"], PEOPLE_RANKS = ["red", "yellow", "blue", "teacher"], PLACE_FIELDS = ["from", "days", "name", "room", "x", "z", "dir", "walk", "say"];
+  var PEOPLE_FIELDS = ["schema", "id", "name", "changes", "page", "rank", "like", "like_name", "open", "parts", "from", "to", "place", "talk", "first", "partner", "joined", "gift", "challenge", "accept", "refuse", "beaten", "won", "draw", "profile", "sandwiches", "line"], PEOPLE_SAY = ["talk", "first", "partner", "joined", "gift", "challenge", "accept", "refuse", "beaten", "won", "draw"], TASTES = ["favourite", "loves", "enjoys", "likes", "soso", "dislikes", "hates"], LINE_FIELDS = ["say", "moment", "friendship", "name", "room", "parts", "from", "to", "after", "result", "not", "worn"], PEOPLE_RANKS = ["red", "yellow", "blue", "teacher"], PLACE_FIELDS = ["from", "days", "name", "room", "x", "z", "dir", "walk", "say"];
   PEOPLE_SAY = PEOPLE_SAY.concat(TASTES);                  // what he says to a sandwich he likes so much
   PEOPLE_FIELDS = PEOPLE_FIELDS.concat(TASTES);
   /* The characters of the game that can lend their model, voice and words: those of the third page with a name. */
@@ -427,6 +427,7 @@
       ["from", "to"].forEach(function (k) { if (l[k] !== undefined && !deckDay(l[k])) { out.push(at + "." + k + ': a day of the story from "05-01" to "12-31"'); } });
       if ((l.from || "05-01") > (l.to || "12-31")) { out.push(at + ".to: before from"); }
       if (l.after !== undefined && (typeof l.after !== "string" || !PACK_ID.test(l.after))) { out.push(at + ".after: the id of an event"); }
+      if (l.worn !== undefined && (typeof l.worn !== "string" || !PACK_ID.test(l.worn))) { out.push(at + ".worn: the id of something the player can wear"); }
       if (l.result !== undefined && !(typeof l.result === "string" && /^(seen|won|lost|answer [1-5])$/.test(l.result))) { out.push(at + ".result: seen, won, lost, or answer 1 to 5"); }
       if (l.not !== undefined && typeof l.not !== "boolean") { out.push(at + ".not: true or false"); }
       if ((l.result !== undefined || l.not !== undefined) && l.after === undefined) { out.push(at + ".after: missing"); }
@@ -492,7 +493,7 @@
 
   var EVENT_FIELDS = ["schema", "id", "name", "start", "who", "who_name", "parts", "from", "to", "at", "until", "days", "room", "room_name", "area", "friend", "friendship", "after", "result", "not", "calendar", "any", "condition", "step"], EVENT_STEPS = 400,
     CONDITION_FIELDS = { friendship: ["who", "least", "most"], story: ["who", "least", "most"], event: ["event", "result"], date: ["from", "to"], time: ["at", "until"], money: ["least", "most"], medals: ["least", "most"], "rank-won": ["rank", "least", "most"], style: ["style"], worn: ["style"], card: ["number", "id", "least", "most"], won: ["who", "least", "most"], lost: ["who", "least", "most"], partner: ["who"], known: ["who"], chance: ["percent"] },
-    STEP_FIELDS = { say: ["who", "say", "side", "face"], tell: ["say"], leave: [], ask: ["answers", "goes"], "if": ["when", "any", "yes", "no"], duel: ["who", "deck", "won", "lost", "draw"], card: ["number", "id", "count"], money: ["amount"], friendship: ["who", "points"],
+    STEP_FIELDS = { say: ["who", "say", "side", "face"], tell: ["say"], leave: [], ask: ["answers", "goes"], "if": ["when", "any", "yes", "no"], duel: ["who", "deck", "won", "lost", "draw"], card: ["number", "id", "count"], money: ["amount"], style: ["style", "wear"], friendship: ["who", "points"],
       place: ["who", "x", "z", "dir"], walk: ["who", "x", "z", "run", "meanwhile"], turn: ["who", "dir", "to"], gone: ["who"], wait: ["seconds"], fade: ["to", "seconds"], shake: ["seconds", "strength"] },
     ON_MAP = ["place", "walk", "turn", "gone"];       // on the map of the room; there the player is the character 0
   function whole(v, low, high) { return typeof v === "number" && Number.isInteger(v) && v >= low && v <= high; }
@@ -602,6 +603,8 @@
       if (s.kind === "shake" && s.seconds === undefined) { out.push(at + ".seconds: required"); }
       if (s.strength !== undefined && !whole(s.strength, 1, 4)) { out.push(at + ".strength: 1 to 4"); }
       if (s.kind === "fade" && ["dark", "light"].indexOf(s.to) < 0) { out.push(at + ".to: dark or light"); }
+      if (s.kind === "style" && (typeof s.style !== "string" || !PACK_ID.test(s.style))) { out.push(at + ".style: the id of something the player can wear"); }
+      if (s.wear !== undefined && typeof s.wear !== "boolean") { out.push(at + ".wear: true or false"); }
       if (s.kind === "money" && (!whole(s.amount, -60000, 60000) || !s.amount)) { out.push(at + ".amount: 1 to 60000, or less than 0"); }
       if (s.kind === "friendship" && (!whole(s.points, -8000, 8000) || !s.points)) { out.push(at + ".points: 1 to 8000, or less than 0"); }
       return out.length > before;                          // one wrong step is enough

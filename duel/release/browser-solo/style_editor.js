@@ -133,7 +133,7 @@ const TFStyleEditor = (() => {
   const LABELS = TFEventConditions({ make, pick, field, person, card, events: () => [], styles: () => TFStyles.GAME.map((s) => [s.id, s.name]), nameOf: (who) => (listed().find(([n]) => n === who) || ["", String(who)])[1], cardName: (c) => c.id || GAME.get(c.number), changed, draw: () => {} });
   const words = (s) => {
     const needs = s.condition.length ? s.hint || LABELS.words(s.condition[0]) : "", cost = s.price ? s.price + " DP" + (s.sale_only ? ", only on some days" : s.sale_price ? ", " + s.sale_price + " on some days" : "") : "";
-    return s.open ? "From the start" : needs && cost ? needs + ", then " + cost : needs || cost || "Nobody can wear it";
+    return s.open ? "From the start" : needs && cost ? needs + ", then " + cost : needs || cost || "Only as a present of an event";
   };
   return { open, toToml, picture, words };
 })();

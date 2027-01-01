@@ -3,11 +3,11 @@
 #define HOST_STYLE_PDA_H
 #include "host_styles.h"
 
-void fld_player_restyle(int dir);
-FieldChr *fld_player_get(void);
+void fld_player_dress(void);
 unsigned short region_pick_value(int flag);
 
 enum { STYLE_ROW_KIND, STYLE_ROW_FULL, STYLE_ROW_HEAD = 1, STYLE_ROW_COLOUR, STYLE_ROW_SKIN, STYLE_ROW_CLOTHES, STYLE_ROW_DYE, STYLE_ROWS };
+enum { STYLE_KEPT = 20 };                  /* the cursor on the looks he keeps, beside his picture: + 2 * which one, + 1 to keep what he wears */
 static int style_at[HOST_STYLE_KINDS];     /* the piece that is looked at, its place in the list */
 
 static int style_rows(const HostLook *look) { return look->made ? STYLE_ROWS : 2; }
@@ -51,11 +51,8 @@ void fpda_style_open(void)
 
 static void style_wear(const HostLook *look)
 {
-    FieldChr *c = fld_player_get();
-
     host_look_set(look);
-    if (c != 0)
-        fld_player_restyle(c->dir);
+    fld_player_dress();
 }
 
 /* One step to the left or to the right in a row. What is still locked can be looked at, but he keeps what he has. */
@@ -90,6 +87,36 @@ static void style_step(int row, int d)
     style_wear(&look);
 }
 
+/* One of the looks he keeps: he puts it on, or keeps in its place what he wears. */
+static void style_use_kept(int at)
+{
+    HostLook look;
+
+    if (at & 1) {
+        host_look_get(&look);
+        host_look_keep(at / 2, &look);
+        se_play(0x6213);
+    } else if (host_look_kept(at / 2, &look)) {
+        style_wear(&look);
+        at = field_pda->cursor;
+        fpda_style_open();
+        field_pda->cursor = (unsigned short)at;
+        se_play(0x6213);
+    } else {
+        se_play(0x6215);
+    }
+}
+
+/* Up and down go through the rows and then the three looks; left and right change a row, or go from Wear to Keep. */
+static void style_move(int rows, int d)
+{
+    int at = field_pda->cursor, side = at >= STYLE_KEPT ? at & 1 : 0, line = at >= STYLE_KEPT ? rows + (at - STYLE_KEPT) / 2 : at;
+
+    line = (line + d + rows + HOST_LOOKS) % (rows + HOST_LOOKS);
+    field_pda->cursor = (unsigned short)(line < rows ? line : STYLE_KEPT + 2 * (line - rows) + side);
+    se_play(0x6212);
+}
+
 void fpda_style_update(void)
 {
     PadState *pad = pad_get();
@@ -99,6 +126,10 @@ void fpda_style_update(void)
     host_look_get(&look);
     rows = style_rows(&look);
     host_pointer_own(HOST_POINTER_RIGHT);
+    if (field_pda->cursor >= STYLE_KEPT && (pad->b.trig & region_pick_value(0))) {
+        style_use_kept(field_pda->cursor - STYLE_KEPT);
+        return;
+    }
     if ((pad->b.trig & (region_pick_value(0) | region_pick_value(1))) || host_pointer_take(HOST_POINTER_RIGHT)) {
         field_pda->state = 2;
         field_pda->cursor = 0;
@@ -119,13 +150,26 @@ void fpda_style_update(void)
             return;
         }
     }
-    if (pad->b.rep & 0x10) {
-        field_pda->cursor = (unsigned short)((field_pda->cursor + rows - 1) % rows);
-        se_play(0x6212);
+    if (at >= STYLE_KEPT && at < STYLE_KEPT + 2 * HOST_LOOKS) {
+        host_pointer_hint(HOST_HINT_CLICKABLE);
+        if (host_pointer()->moved)
+            field_pda->cursor = (unsigned short)at;
+        if (host_pointer_take(HOST_POINTER_LEFT)) {
+            field_pda->cursor = (unsigned short)at;
+            style_use_kept(at - STYLE_KEPT);
+            return;
+        }
     }
-    if (pad->b.rep & 0x40) {
-        field_pda->cursor = (unsigned short)((field_pda->cursor + 1) % rows);
-        se_play(0x6212);
+    if (pad->b.rep & 0x10)
+        style_move(rows, -1);
+    if (pad->b.rep & 0x40)
+        style_move(rows, 1);
+    if (field_pda->cursor >= STYLE_KEPT) {
+        if (pad->b.rep & 0xA0) {
+            field_pda->cursor ^= 1;
+            se_play(0x6212);
+        }
+        return;
     }
     if (pad->b.rep & 0x80)
         style_step(field_pda->cursor, -1);
@@ -171,7 +215,14 @@ void *pda_draw_style(void *list, int x, int y)
     list = dl_set_tex_filter(list, 0, 0);
     for (i = 0; i < rows; i++)
         list = pda_draw_frame(list, x + 3, y + 0x13 + i * high, 0xD8, high - 1, 0x580047);
-    list = pda_draw_cursor(list, x + 3, y + 0x13 + field_pda->cursor * high, 0xD7, high - 1);
+    for (i = 0; i < 2 * HOST_LOOKS; i++)
+        list = pda_draw_frame(list, x + (i & 1 ? 0x8C : 0x03), y + 0x88 + i / 2 * 24, 0x4E, 22, 0x580047);
+    if (field_pda->cursor < STYLE_KEPT) {
+        list = pda_draw_cursor(list, x + 3, y + 0x13 + field_pda->cursor * high, 0xD7, high - 1);
+    } else {
+        i = field_pda->cursor - STYLE_KEPT;
+        list = pda_draw_cursor(list, x + (i & 1 ? 0x8C : 0x03), y + 0x88 + i / 2 * 24, 0x4D, 22);
+    }
     if (host_style_portrait() != 0) {
         list = gim_set_texture(list, host_style_portrait());
         list = draw_set_offsets(list, 51, 84, 51, 84);
@@ -209,6 +260,15 @@ void *pda_draw_style(void *list, int x, int y)
         font_set_color(FONT_BROWN);
         font_draw_wtext((x + 0x42) << 6, (y + 0x13 + (high - 14) / 2 + i * high) << 6, 0x300, style_wide("<"));
         font_draw_wtext((x + 0xCF) << 6, (y + 0x13 + (high - 14) / 2 + i * high) << 6, 0x300, style_wide(">"));
+    }
+    for (i = 0; i < 2 * HOST_LOOKS; i++) {
+        HostLook kept;
+        static char wear[] = "Wear 1", keep[] = "Keep as 1";
+
+        wear[5] = keep[8] = (char)('1' + i / 2);
+        host_pointer_zone(PDA_PARTS, PDA_ROW + STYLE_KEPT + i, x + (i & 1 ? 0x8C : 0x03), y + 0x88 + i / 2 * 24, 0x4E, 22);
+        font_set_color(i & 1 || host_look_kept(i / 2, &kept) ? FONT_BROWN : 0xFF808080);
+        style_centred(x + (i & 1 ? 0x8C : 0x03) + 0x27, y + 0x8C + i / 2 * 24, style_wide(i & 1 ? keep : wear));
     }
     list = font_text_clear();
     if (locked >= 0) {

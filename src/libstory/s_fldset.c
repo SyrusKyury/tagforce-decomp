@@ -406,6 +406,24 @@ static void host_stage_load(int chr, int who, int x, int z, int dir)
     host_stage_ask(HOST_STAGE_LOADED, who, 0, 0, 0, 0);
 }
 
+#include "host_styles.h"
+void fld_player_dress(void);          /* src/libfield/f_player.c */
+
+/* A present to wear. It is his whatever it needs and costs. */
+void host_stage_style(int number, int wear)
+{
+    HostLook look;
+
+    if (host_style_name(number) == 0)
+        return;
+    host_style_give(number);
+    if (!wear)
+        return;
+    host_look_with(&look, number);
+    host_look_set(&look);
+    fld_player_dress();
+}
+
 /* The instructions of events that move people (host_events.h). */
 void host_stage_op(const StoryCmd *c)
 {

@@ -81,7 +81,7 @@ The day is marked in the calendar of the PDA and the name of the event stands be
 
 ## Steps
 
-Others: `tell` (`say`, a text without a speaker), `money` (`amount` DP), `friendship` (`who`, `points`; both can be less than 0), `leave` (the figures go).
+Others: `tell` (`say`, a text without a speaker), `style` (`style` = the id of something to wear, docs/styles.md; it is his from then on, `wear = true`: he puts it on at once), `money` (`amount` DP), `friendship` (`who`, `points`; both can be less than 0), `leave` (the figures go).
 
 People on the map, in an event with a `room`. The player is the character 0; x and z are cells:
 

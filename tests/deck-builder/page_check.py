@@ -643,6 +643,10 @@ def event(page, tmp):
     fill(last + ".v-conditions .v-add", "money"); fill(last + ".v-condition input:not(.find-in)", "500")
     fill(last + ".v-in .v-add", "tell"); fill(last + ".v-in textarea", "Rich")
     page.expect("with one it is ready", page.text("#v-state") == "Ready", page.text("#v-why"))
+    fill("#v-scene > div > .find > .v-add", "style")
+    page.expect("a present to wear is asked for", "something the player can wear" in page.text("#v-why"), page.text("#v-why"))
+    fill(last + "select[aria-label='Something to wear']", "game.head-3")
+    page.expect("and written", page.text("#v-state") == "Ready" and ev("TFPatch.eventProblems({ id: 'a.b', name: 'A', start: 'auto', from: '06-01', to: '06-01', step: [{ kind: 'style', style: 'game.head-3', wear: true }] }).length") == 0, page.text("#v-why"))
     ev("(() => { const e = { condition: [{ step: 'a', is: 'known', who: 2 }, { is: 'money', most: 5 }], step: [{ kind: 'if', when: 'a', no: 'b' }, { block: 'b', kind: 'tell', say: 'B' }] }, t = TFEventEditor.tree(e), c = [], f = TFEventEditor.flat(t, c); window.round = JSON.stringify([f, c]); })()")
     page.expect("its conditions are written beside the steps", ev("window.round") == '[[{"kind":"if","when":"if-1","no":"no-2"},{"block":"no-2","kind":"tell","say":"B"}],[{"step":"if-1","is":"known","who":2}]]', str(ev("window.round")))
     click("#v-delete"); click("#v-delete")
@@ -818,6 +822,7 @@ def person(page, tmp):
     fill("#w-by-level", "5")
     page.expect("the filter shows those of a friendship", ev("[...document.querySelectorAll('#w-lines .w-phrase input')].map(i => i.value).join()") == "Sit with me!", "")
     fill("#w-by-level", "")
+    fill("#w-lines select[aria-label='What the player wears']", "game.ra-yellow")
     click("#w-ready")
     page.shot("person-friend.png")
     if page.shots:
@@ -832,7 +837,7 @@ def person(page, tmp):
     wait("document.getElementById('w-figure').getContext('2d').getImageData(84, 100, 1, 1).data[3] === 255")
     values = ev("[...document.querySelectorAll('#w-lines tr')].map(r => [...r.querySelectorAll('select, .w-phrase input')].map(e => e.value).join('|')).join('\\n')")
     page.expect("all of it is still there", ev("document.getElementById('w-page').value") == "1" and ev("document.getElementById('w-profile').value") == "She duels at dawn." and group("Loves") == "Steak"
-                and values == '1|3|||talk||Do I know you?\n4|8|9|p1|talk||Sit with me!\n9|9||m1|beaten||My ""best"" friend', values)
+                and values == '1|3|||talk||game.ra-yellow|Do I know you?\n4|8|9|p1|talk|||Sit with me!\n9|9||m1|beaten|||My ""best"" friend', values)
     click("#w-cancel")
     ev("[...document.querySelectorAll('#patches li')].find(l => l.textContent.includes('film')).querySelector('[aria-label^=Remove]').click()")
     wait("!document.getElementById('patches').textContent.includes('film')")
