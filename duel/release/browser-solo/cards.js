@@ -93,7 +93,7 @@
     } catch (e) { say(name + " was not added: " + (e.message || e), true); }
   }
 
-  const contents = (opened) => [...(opened.catalog.cards.length || !(opened.packs.length + opened.decks.length + opened.banlists.length + opened.characters.length + opened.events.length) ? [plural(opened.catalog.cards.length, "card")] : []), ...(opened.packs.length ? [plural(opened.packs.length, "booster pack")] : []), ...(opened.decks.length ? [plural(opened.decks.length, "deck") + (opened.decks.length === 1 ? " of a character" : " of characters")] : []), ...(opened.banlists.length ? [plural(opened.banlists.length, "banlist")] : []), ...(opened.characters.length ? [plural(opened.characters.length, "character")] : []), ...(opened.events.length ? [plural(opened.events.length, "event")] : [])].join(", ");
+  const contents = (opened) => [...(opened.catalog.cards.length || !(opened.packs.length + opened.decks.length + opened.banlists.length + opened.characters.length + opened.events.length + (opened.styles || []).length) ? [plural(opened.catalog.cards.length, "card")] : []), ...(opened.packs.length ? [plural(opened.packs.length, "booster pack")] : []), ...(opened.decks.length ? [plural(opened.decks.length, "deck") + (opened.decks.length === 1 ? " of a character" : " of characters")] : []), ...(opened.banlists.length ? [plural(opened.banlists.length, "banlist")] : []), ...(opened.characters.length ? [plural(opened.characters.length, "character")] : []), ...(opened.events.length ? [plural(opened.events.length, "event")] : []), ...((opened.styles || []).length ? [plural(opened.styles.length, "style")] : [])].join(", ");
 
   /* Puts what TFPatch.open returned in the place of the patch with this name, or in a new one, after checking that everything still goes together. */
   async function storeFiles(name, opened) {
@@ -804,7 +804,7 @@
   }
 
   // ---- start
-  const editing = () => !$("editor").hidden || !$("pack").hidden || !$("ban").hidden || !$("deck").hidden || !$("person").hidden || !$("event").hidden;
+  const editing = () => !$("editor").hidden || !$("pack").hidden || !$("ban").hidden || !$("deck").hidden || !$("person").hidden || !$("event").hidden || !$("style").hidden;
   $("file").onchange = async (e) => { const list = [...e.target.files]; e.target.value = ""; await addFiles(list); };
   $("folder").onchange = async (e) => {
     const list = [...e.target.files];

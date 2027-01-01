@@ -46,7 +46,7 @@ function TFEventConditions({ make, pick, field, person, card, events, styles, na
       list.length > 1 && pick([["", "All of these must hold"], ["any", "One of these is enough"]], owner.any ? "any" : "", "All or one", (v) => { if (v) { owner.any = true; } else { delete owner.any; } }),
       ...list.map((row, i) => make("div", { className: "v-condition" }, make("div", { className: "v-head" }, make("b", { textContent: KINDS.find(([k]) => k === row.is)[1] }), make("button", { type: "button", className: "ghost", textContent: "Remove", ariaLabel: "Remove this condition", onclick: () => { list.splice(i, 1); if (list.length < 2) { delete owner.any; } changed(); draw(); } })), make("div", { className: "v-line" }, ...parts(row)))), add);
   }
-  const size = (row, word) => (row.least === undefined && row.most !== undefined ? `at most ${row.most}` : `at least ${row.least ?? 1}`) + " " + word;
+  const size = (row, word) => (row.least === undefined && row.most !== undefined ? `at most ${row.most}` : `${row.least ?? 1}${row.most === undefined ? "" : " to " + row.most}`) + " " + word;
   function words(row) {
     switch (row.is) {
       case "friendship": return `friendship ${row.least ?? 1} to ${row.most ?? 9} with ${name(row)}`;

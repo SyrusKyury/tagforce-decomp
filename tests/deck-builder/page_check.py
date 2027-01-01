@@ -477,6 +477,10 @@ def disc(page, tmp):
     page.expect("people of the map: one sheet for each, by where he looks and by his step", look(2) == "30,0,0;30,0,0|120,0,0;120,0,0|150,0,0;150,0,0|210,0,0;210,0,0", look(2))
     page.expect("and the students, a head and a body in their colours", look(50) == "0,0,30;0,30,0|0,0,60;0,60,0|0,0,60;0,60,0|0,0,30;0,30,0", look(50))
     page.expect("the player has none on this disc", look(0) == "none" and ev("TFDisc.people()"), look(0))
+    ev("TFCreator.go('styles')")
+    wait("document.querySelector('[aria-label=\"Edit Jaden Yuki\"] canvas:not([hidden])') !== null")
+    page.expect("what the player can wear is seen", ev("String(document.querySelector('[aria-label=\"Edit Jaden Yuki\"] canvas').getContext('2d').getImageData(50, 100, 1, 1).data)") == "30,0,0,255" and ev("document.querySelectorAll('#styles article').length") == 53, "")
+    ev("TFCreator.go('cards')")
     # ---- the decks of the game
     pick = lambda i, value: ev(f"(() => {{ const e = document.getElementById('{i}'); e.value = '{value}'; e.dispatchEvent(new Event('input', {{bubbles: true}})); e.dispatchEvent(new Event('change', {{bubbles: true}})); }})()")  # noqa: E731
     ev("document.getElementById('new-deck').click()")
@@ -648,6 +652,33 @@ def event(page, tmp):
     wait("!document.getElementById('event').hidden")
     click("#v-delete"); click("#v-delete")
     wait("document.querySelectorAll('#events article').length === 0")
+
+
+def styles(page):
+    """What the player can wear (duel/release/browser-solo/style_editor.js): a condition of the game is changed, and the game's own comes back."""
+    ev = page.cdp.eval
+    wait = lambda condition: cdp_check.wait_for(page.cdp, condition)  # noqa: E731
+    fill = lambda i, value: ev(f"(() => {{ const e = document.querySelector({json.dumps(i)}); e.value = {json.dumps(value)}; e.dispatchEvent(new Event('input', {{bubbles: true}})); e.dispatchEvent(new Event('change', {{bubbles: true}})); }})()")  # noqa: E731
+    small = lambda: ev("document.querySelector('[aria-label=\"Edit Ra Yellow\"]').closest('article').querySelector('p').textContent")  # noqa: E731
+    page.load()
+    ev("TFCreator.go('styles')")
+    page.expect("the styles of the game are there", small() == "10 duels won against Ra Yellow", small())
+    ev("document.querySelector('[aria-label=\"Edit Ra Yellow\"]').click()")
+    wait("!document.getElementById('style').hidden")
+    fill("#y-needs input[type=number]", "3")
+    fill("#y-needs .v-add", "event")
+    page.expect("a condition is asked for", "choose the event" in page.text("#y-why"), page.text("#y-why"))
+    ev("document.querySelectorAll('#y-needs .v-head button')[1].click()")
+    page.expect("the words of the PDA follow", ev("document.getElementById('y-hint').value") == "3 duels won against Ra Yellow", ev("document.getElementById('y-hint').value"))
+    page.shot("style.png")
+    ev("document.getElementById('y-form').requestSubmit()")
+    wait("document.getElementById('style').hidden || document.getElementById('y-error').textContent")
+    page.expect("it is kept", small() == "3 duels won against Ra Yellow" and "1 style" in page.text("#patches"), small() + page.text("#patches") + page.text("#y-error"))
+    ev("document.querySelector('[aria-label=\"Edit Ra Yellow\"]').click()")
+    wait("!document.getElementById('style').hidden")
+    ev("document.getElementById('y-reset').click()")
+    wait("document.getElementById('style').hidden")
+    page.expect("and can be as the game has it", small() == "10 duels won against Ra Yellow", small())
 
 
 def person(page, tmp):
