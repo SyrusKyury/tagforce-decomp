@@ -7,6 +7,7 @@
 #include "duel_setup.h"
 #include "host_recipes.h"
 #include "host_events.h"
+#include "host_characters.h"
 #include "host_stage.h"
 #include "made.h"
 
@@ -52,6 +53,11 @@ int stalk_msg_close(void) { letter('x'); return 0; }
 static int asked;
 /* people on the map: L looks for him, 8 he is loaded, M he belongs to the scene, P place, W walk, T turn, G gone, w wait; S the picture shakes */
 static int there;
+static int points, partner = -1, copies, luck;
+int st_pl_points_get(void) { return points; }
+int st_pl_x14_get(void) { return partner; }
+int inv_get_count(unsigned short id) { return id == 4100 ? copies : 0; }
+unsigned int rand_next(void) { return (unsigned int)luck; }
 int host_wait_frames(int n) { return n; }
 static void stage(HostStage *s) { letter("LMPWTGw"[s->what]); number(s->who); if (s->what >= HOST_STAGE_PLACE && s->what <= HOST_STAGE_TURN) { letter(','); number(s->x); letter(','); number(s->z); letter(','); number(s->dir); if (s->run) letter('!'); } letter(' '); s->there = s->who == HOST_STAGE_PLAYER ? 1 : there; }
 int fld_cmd_start(int cmd, void *arg) { if (cmd == HOST_STAGE_COMMAND) stage(arg); if (cmd == 8) { int *e = *(int **)arg; letter('8'); number(e[0]); letter(','); number(e[3]); letter(','); number(e[4]); letter(','); number(e[10]); letter(' '); there = 1; } if (cmd == 0x16) { letter('S'); number(*(int *)arg); letter(' '); } if (cmd == 0x19) { letter('c'); number(*(int *)arg); } if (cmd == 0x1A) { letter('$'); number(*(int *)arg); } if (cmd == 0x14) asked++; return 1; }
@@ -190,6 +196,27 @@ void suite(void)
     SEEN(0) = HOST_EVENT_SEEN | HOST_EVENT_LOST; CHECK(same(talk(0), ""));
     SEEN(0) = HOST_EVENT_SEEN | HOST_EVENT_WON; CHECK(same(talk(0), "1r0[You won]x"));
     CHECK(same(talk(0), ""));                                          /* once */
+    test_case("conditions: of a step, one in another, and the chance");
+    points = 1000; st_chr_affinity_set(45, 2000); luck = 0; SEEN(0) = HOST_EVENT_SEEN;
+    CHECK(same(walk(3, 1, 30, 0), "[Rich][End]"));
+    SEEN(5) = 0; SEEN(0) |= HOST_EVENT_WON; CHECK(same(walk(3, 1, 30, 0), "[Rich][Winner][End]"));
+    SEEN(5) = 0; points = 999; partner = 0; copies = 4; CHECK(same(walk(3, 1, 30, 0), "[Two][End]"));      /* Jaden is the partner, and there are too many cards */
+    SEEN(5) = 0; copies = 3; CHECK(same(walk(3, 1, 30, 0), "[Alone][End]"));
+    SEEN(5) = 0; copies = 0; partner = 5; luck = 39; CHECK(same(walk(3, 1, 30, 0), "[Alone][End]"));
+    SEEN(5) = 0; points = 1000; st_chr_affinity_set(45, 5000); luck = 40; CHECK(same(walk(3, 1, 30, 0), "[Alone][Luck][End]")); partner = -1;
+    test_case("conditions of the event itself, one of them is enough");
+    duel_records_get()->opp[5].count[0] = 2; CHECK(same(walk(4, 20, 30, 0), "nothing"));
+    duel_records_get()->opp[5].count[0] = 3; CHECK(same(walk(4, 20, 30, 0), "[Seven]"));
+    SEEN(6) = 0; duel_records_get()->opp[5].count[0] = 0; saved[3].level = 6; CHECK(same(walk(4, 20, 30, 0), "[Seven]")); saved[3].level = 9;
+    test_case("what a character says after an event");
+    { static const HostWhen w = { 1, 2, 3, 11, 0, 5 }; SEEN(0) = HOST_EVENT_SEEN | HOST_EVENT_WON; CHECK(host_character_says(49, 0, &w, 0)[0] == 'Z'); SEEN(0) = HOST_EVENT_SEEN; CHECK(host_character_says(49, 0, &w, 0)[0] != 'Z'); }
+    test_case("the calendar");
+    CHECK(host_event_calendar(1, 4, 1, 0)[0] == 'S' && host_event_calendar(1, 4, 1, 1) == 0 && host_event_calendar(1, 4, 2, 0) == 0);      /* a long one: its first day */
+    CHECK(host_event_calendar(1, 3, 2, 0)[1] == 'i' && host_event_calendar(1, 3, 3, 0) == 0 && host_event_calendar(0, 3, 2, 0) == 0);
+    for (i = 15, lost = 0; i <= 20; i++) { date.month = 2; date.day = i; EQUAL(host_event_calendar(1, 2, i, 0) == 0, sdate_weekday_flag(0)); }
+    CHECK(host_event_calendar(1, 2, 21, 1)[0] == 'T' && host_event_calendar(1, 2, 21, 2) == 0 && host_event_on_day(2, 22, 0)[0] == 'F');
+    CHECK(host_event_calendar(2, 2, 17, 0) == 0 && host_event_calendar(1, 2, 17, 0) != 0);
+
     test_case("people who come, walk and turn, where the player steps");
     SEEN(4) = 0; room = 9; there = 0;
     CHECK(same(walk(2, 22, 30, 0), "nothing"));                        /* he has not stepped there */

@@ -922,7 +922,8 @@ const GC = (() => {
     await write('cards.bin', bytes);
     await write('packs.bin', buildPacks(shop.packs));
     await write('clips.bin', new Blob(films.parts));
-    await write('characters.bin', met.length ? TFCharacters.build(met, gim) : new Uint8Array(0));
+    const given = s.events = s.events || {}, noPlace = typeof TFEvents === 'undefined' ? [...events.keys()] : TFEvents.giveNumbers(given, [...events.keys()]);      // what characters say can depend on an event
+    await write('characters.bin', met.length ? TFCharacters.build(met, gim, (id) => (events.has(id) && !noPlace.includes(id) ? given[id] : undefined)) : new Uint8Array(0));
     if (typeof TFBanlists !== 'undefined') {             // the lists of forbidden and limited cards: resolved here, so that choosing another one needs no patch
       const slots = Object.fromEntries(ready.map(([id]) => [id, s.slots[id]]).filter(([, n]) => n !== undefined));
       s.banlists = [];
@@ -943,7 +944,7 @@ const GC = (() => {
     }
     let scenes = { in: [], out: [] };
     if (typeof TFEvents !== 'undefined') {               // the events, after the decks: a duel of one can be with a deck of the author
-      const given = s.events = s.events || {}, noPlace = TFEvents.giveNumbers(given, [...events.keys()]), number = new Map([...met.map((x) => [x.character.id, x.number]), ...[...people].filter(([, x]) => x.character.changes).map(([id, x]) => [id, x.character.like])]);
+      const number = new Map([...met.map((x) => [x.character.id, x.number]), ...[...people].filter(([, x]) => x.character.changes).map(([id, x]) => [id, x.character.like])]);
       const recipes = typeof TFRecipes === 'undefined' ? [] : (await TFRecipes.state()).list.filter((r) => !r.off);
       scenes = TFEvents.build([...events].filter(([id]) => !noPlace.includes(id)).map(([id, event]) => ({ number: given[id], event })), {
         person: (who) => (typeof who === 'number' ? who : number.get(who) || 0), card: (c) => (c.number !== undefined ? c.number : c.id in s.slots && all.has(c.id) && !all.get(c.id).why ? 0x8000 + s.slots[c.id] : 0),

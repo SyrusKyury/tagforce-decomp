@@ -691,6 +691,11 @@ int vm_run(void)
         case HOST_OP_PLACE: case HOST_OP_WALK: case HOST_OP_TURN: case HOST_OP_GONE: case HOST_OP_WAIT:
             host_stage_op(&vm->script[vm->pc]);
             break;
+        case HOST_OP_IF: case HOST_OP_ELSE:
+            vm->pc = host_event_branch(vm->script, vm->pc);
+            break;
+        case HOST_OP_END:
+            break;
 #endif
         default:
             return op != 0;

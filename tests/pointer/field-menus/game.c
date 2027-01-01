@@ -57,3 +57,8 @@ int fld_draw_cell1() { return 0; }
 int *fld_item_info(int i) { static int uv[2]; (void)i; return uv; }
 int fmsg_set_input() { return 0; }
 int fmsg_lock() { return 0; }
+/* two events of the player on 6 June */
+unsigned short own_events[2][4] = { { 'A' }, { 'B' } };
+int own_drawn[2];
+unsigned short *host_event_on_day(int month, int day, int n) { return month == 2 && day == 6 && n < 2 ? own_events[n] : 0; }
+int font_draw_wtext(int x, int y, int w, unsigned short *text) { int i; (void)x; (void)y; (void)w; for (i = 0; i < 2; i++) own_drawn[i] += text == own_events[i]; return 0; }

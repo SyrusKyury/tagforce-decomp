@@ -22,11 +22,13 @@ until = "12:00"
 days = "week"                # Monday to Saturday; "sunday"; "all"
 room = 9                     # only in this room
 area = [12, 7, 15, 9]        # and, when it begins by itself, only where the player steps: first x and z, last x and z of its cells
-friend = 2                   # only with this friendship, 1 to 9: a level for each 1000 points; without friend, that of `who`
-friendship = [3, 9]
-after = "custom.other"       # only when that one is over, and
-result = "won"               # "seen", "won", "lost", "answer 1" to "answer 5" (to its first question)
-not = true                   # or the other way round: not won, not that answer
+calendar = false             # not in the calendar of the game (the PDA); without this it is
+any = true                   # one of the conditions is enough; without this all have to hold
+
+[[condition]]                # without `step`: the event needs it to begin
+is = "friendship"            # see below
+who = 2
+least = 3                    # a level for each 1000 points, 1 to 9
 
 [[step]]                     # the steps, one after the other; up to 400
 kind = "say"
@@ -53,6 +55,29 @@ block = "won"
 kind = "card"                # number = 4007, or id = "custom.card"; count = 1 to 3
 number = 4007
 ```
+
+## Conditions
+
+Of the event itself, or of a step: `kind = "if"`, `when = "gate"`, `yes` and `no` the blocks (both can be left out), `any = true` when one is enough. Its conditions have `step = "gate"`. Afterwards the scene goes on, as after a question.
+
+| `is` | |
+|---|---|
+| `friendship` | `who`, `least`, `most`: 1 to 9 |
+| `story` | `who`, `least`, `most`: his level in the game, 1 + how many scenes of his own the player has been through |
+| `event` | `event` = the id of another one, `result` = "seen", "won", "lost", "answer 1" to "answer 5" (to its first question); without it "seen" |
+| `won`, `lost` | `who`, `least`, `most`: duels won or lost against him |
+| `partner`, `known` | `who`: he goes around with the player; the player knows his name |
+| `money`, `card` | `least`, `most`; the card has `number` or `id` |
+| `date`, `time` | `from` and `to`; `at`, `until`, or both |
+| `chance` | `percent`, 1 to 99; only in a step |
+
+`not = true` turns each of them round. The main story of the game goes by days, so what has happened in it is a `date`. Older files have `friend`, `friendship`, `after`, `result` and `not` at the top; they still count, and the editor writes them as conditions.
+
+## The calendar
+
+The day is marked in the calendar of the PDA and the name of the event stands below it: on each day when it lasts up to a week, else on the first one. Where the game has an event of its own both names are seen, one after the other. That calendar has May to August.
+
+## Steps
 
 Others: `tell` (`say`, a text without a speaker), `money` (`amount` DP), `friendship` (`who`, `points`; both can be less than 0), `leave` (the figures go).
 
@@ -86,6 +111,7 @@ Each of these is a step of the scene, which can be changed, copied and dragged t
 - `platform/web/ui/lib/events.js` writes each scene in the **instructions of the game's own scripts** (`src/libstory/s_vm.c`, 10 bytes each) into `events.bin`. `platform/pc/events.c` reads it; its first comment is the format. It allows only the instructions
   that the page writes and follows every block to its end before an event can begin.
 - `st_event_start` (`s_ev.c`) begins one in place of a talk, `st_field_walk` (`s_mode.c`) by itself. Texts come from the file through `vm_text`; while a scene of the player runs, numbers mean the characters themselves (`host_speaker`).
+- New instructions `0xC3FC` to `0xC3FE` are the condition of a step (`host_event_branch`); `host_event_value` (`s_ev.c`) says what a condition looks at. `host_event_on_day` is asked by `src/libfield/f_pdapage.c`.
 - After a duel the game keeps one of three numbers and begins the script it names. Those from 60000 on are of events: 32 for each.
 - New instructions: `0xC3F6` gives the opponent a deck (`host_duel_deck`); `0xC3F7` to `0xC3FB` move people (`include/host_events.h`). `host_stage_op` (`src/libstory/s_fldset.c`) asks the map for it with a command of its own, and `include/host_stage_field.h`, a part of
   `src/libfield/f_npc.c`, does it: a walk is a path found by `host_path_find`, the code of the click to walk.
