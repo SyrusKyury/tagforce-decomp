@@ -21,6 +21,7 @@ at = "08:00"                 # quarters of an hour; without them all day
 until = "12:00"
 days = "week"                # Monday to Saturday; "sunday"; "all"
 room = 9                     # only in this room
+area = [12, 7, 15, 9]        # and, when it begins by itself, only where the player steps: first x and z, last x and z of its cells
 friend = 2                   # only with this friendship, 1 to 9: a level for each 1000 points; without friend, that of `who`
 friendship = [3, 9]
 after = "custom.other"       # only when that one is over, and
@@ -55,13 +56,30 @@ number = 4007
 
 Others: `tell` (`say`, a text without a speaker), `money` (`amount` DP), `friendship` (`who`, `points`; both can be less than 0), `leave` (the figures go).
 
+People on the map, in an event with a `room`. The player is the character 0; x and z are cells:
+
+| `kind` | |
+|---|---|
+| `place` | `who`, `x`, `z`, `dir`: he stands there. He comes when he is not in the room, and goes away at the end of the scene |
+| `walk` | `who`, `x`, `z`: he walks there, around walls and people. `run = true`; `meanwhile = true`: the scene goes on while he walks |
+| `turn` | `who`, and `dir` or `to` = another character |
+| `gone` | `who` goes away |
+| `wait` | `seconds`, 0.1 to 20; without them until everybody has arrived |
+| `fade` | `to` = "dark" or "light", `seconds`. It gets light again by itself at the end |
+| `shake` | `seconds`, `strength` 1 to 4 |
+
+`dir` is 1 down left, 3 up left, 5 up right, 7 down right on the screen: people of the map have no pictures for the others. After a duel the room is loaded again, and who was on the map is put back where he was.
+
+In the editor, *The map* shows the room (with the author's disc; without it a floor of cells) and the people as they stand after the chosen step. Drag somebody from the list onto it, drag him on it to make him walk, press *Turn*, or drag the cells where the event begins.
+Each of these is a step of the scene, which can be changed, copied and dragged to another place.
+
 - A duel ends its block: what comes after it is in `won`, `lost` and `draw`. Up to 10 duels.
 - An event happens once in a part of the story. The part that follows begins without what was done in the one before, as with the talks of the game.
 - When more than one fits, the first of the patches begins; the next one comes right after it.
 - Somebody who speaks is known by name from then on.
 - A deck with `parts = []` is played only in events.
 - A morning with a scene of the game's own comes first, and so do its chapters and days off.
-- Not here yet: Tag Duels, videos, the people of the map moving, music.
+- Not here yet: Tag Duels, videos, music.
 
 ## How
 
@@ -69,7 +87,9 @@ Others: `tell` (`say`, a text without a speaker), `money` (`amount` DP), `friend
   that the page writes and follows every block to its end before an event can begin.
 - `st_event_start` (`s_ev.c`) begins one in place of a talk, `st_field_walk` (`s_mode.c`) by itself. Texts come from the file through `vm_text`; while a scene of the player runs, numbers mean the characters themselves (`host_speaker`).
 - After a duel the game keeps one of three numbers and begins the script it names. Those from 60000 on are of events: 32 for each.
-- One instruction is new: `0xC3F6` gives the opponent a deck (`host_duel_deck`).
+- New instructions: `0xC3F6` gives the opponent a deck (`host_duel_deck`); `0xC3F7` to `0xC3FB` move people (`include/host_events.h`). `host_stage_op` (`src/libstory/s_fldset.c`) asks the map for it with a command of its own, and `include/host_stage_field.h`, a part of
+  `src/libfield/f_npc.c`, does it: a walk is a path found by `host_path_find`, the code of the click to walk.
+- An `area` is asked while the player walks (`host_event_step`, from `fld_scene_input`); the walk then ends with the kind `HOST_WALK_EVENT`.
 - **The save** does not change: each of the 150 characters has three bytes there that the game never uses (`StoryChrSave.pad8d`). The first one of number n is that of event n: seen, won, lost, and the first answer. An event keeps its number; it is given to another only when all 150 are taken.
 - The expressions are a table in `libfield.prx` (`field_anim_frames`); `TFDisc.readPoses` finds it by the names of the files behind it.
 

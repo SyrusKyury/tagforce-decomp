@@ -1324,6 +1324,15 @@ def summon_bonuses(page):
     module.bonuses(page)
 
 
+def event_map(page):
+    """People on the map of an event: tests/game-events/map_check.py."""
+    spec = importlib.util.spec_from_file_location("event_map_check", HERE.parents[2] / "tests/game-events/map_check.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    page.load()
+    module.stage(page)
+
+
 def deck_builder(page, tmp):
     """The decks of characters: tests/deck-builder/page_check.py, which needs this file."""
     sys.modules.setdefault("cards_check", sys.modules[__name__])
@@ -1379,6 +1388,7 @@ def main(argv):
                 deck_builder(page, tmp)
                 edited_cards(page)
                 summon_bonuses(page)
+                event_map(page)
         finally:
             server.shutdown()
     print("FAILED: " + "; ".join(page.failures) if page.failures else f"all checks passed ({'native engine' if args.native else 'wasm engine'})")

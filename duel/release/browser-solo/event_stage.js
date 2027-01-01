@@ -1,0 +1,201 @@
+/* The map in the form of an event (event_editor.js): the people of the scene stand in the room as they do at the chosen step. They are dragged from the list onto the map, and on the map from cell to cell.
+ * Each of these makes or changes a step of the scene; this file only draws and says what was done.
+ *
+ *   const stage = TFEventStage(hooks)     the elements are those of #v-map in cards.html
+ *     hooks: { people() -> [[id, name]] those of the scene first, used() -> how many of them are in the scene, name(id), look(id) -> a promise of { figure } or { bust } or null, state() -> { at: Map(id -> { x, z, dir }), way: null or { who, from, to } },
+ *              stand(who, cell), walk(who, cell), turn(who), leave(who), speak(who), area() -> [x, z, x, z] or null, setArea(area) }
+ *     stage.room(number)     opens a room, 0: none;  stage.draw();  stage.people()  after the scene has changed
+ *     stage.picture(canvas, at, focus)      the room with these people, for the scene that is played;  stage.opened() -> the room or null
+ *   The player is the character 0. */
+"use strict";
+function TFEventStage(hooks) {
+  const $ = (id) => document.getElementById(id), make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(Boolean)); return e; };
+  const canvas = $("v-map-view"), W = canvas.width, H = canvas.height, heads = new Map(), WORD = { down: "Drag somebody from the list onto the map. Drag the floor to look around, turn the wheel to come nearer.", area: "Drag over the floor: the event begins when the player steps into these cells." };
+  let room = null, number = 0, view = { x: 0, z: 0, zoom: 1 }, held = null, chosen = null, armed = null, hover = null, marking = false, ask = 0;
+
+  /* The head of a figure, for the map and the list. */
+  async function head(who) {
+    if (!heads.has(who)) {
+      heads.set(who, null);
+      const look = who === 0 ? null : await hooks.look(who).catch(() => null), from = look && (look.figure || look.bust);
+      if (from) {
+        const c = make("canvas", { width: from.width, height: from.height }), g = c.getContext("2d", { willReadFrequently: true });
+        g.drawImage(from, 0, 0);
+        const d = g.getImageData(0, 0, c.width, c.height).data;
+        let top = c.height, left = c.width, right = 0;
+        for (let y = 0; y < c.height; y += 2) { for (let x = 0; x < c.width; x += 2) { if (d[4 * (y * c.width + x) + 3] > 128) { if (top === c.height) { top = y; } if (y < top + c.height * 0.35) { left = Math.min(left, x); right = Math.max(right, x); } } } }
+        if (right > left) {
+          const size = Math.min(c.height - top, Math.max(40, c.height * 0.42)), out = make("canvas", { width: 96, height: 96 });
+          Object.assign(out.getContext("2d"), { imageSmoothingQuality: "high" }).drawImage(from, (left + right) / 2 - size / 2, top, size, size, 0, 0, 96, 96);
+          heads.set(who, out);
+          draw(); people();
+        }
+      }
+    }
+    return heads.get(who);
+  }
+  const letters = (name) => name.split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase();
+  const hue = (who) => [...String(who)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 360, 7);
+
+  /* Somebody on the floor: a pin with his head, his name and an arrow where he looks. */
+  function token(c, v, who, at, look = {}) {
+    const g = c.getContext("2d"), k = Math.max(0.7, Math.min(1.5, v.zoom || 1)) * c.width / 960, [x, y] = room.at(c, v, at.x, at.z), r = 23 * k, top = y - 62 * k, name = hooks.name(who), colour = who === 0 ? "#facc15" : `hsl(${hue(who)} 65% 55%)`, face = heads.get(who);
+    g.save();
+    g.globalAlpha = look.ghost ? 0.55 : 1;
+    g.fillStyle = "rgba(0, 0, 0, .35)"; g.beginPath(); g.ellipse(x, y, 20 * k, 9 * k, 0, 0, 7); g.fill();
+    if (at.dir !== undefined && !look.ghost) {
+      const [a, b] = TFRoom.DIRS[at.dir], [ex, ey] = room.at(c, v, at.x + a * 0.9, at.z + b * 0.9), far = Math.hypot(ex - x, ey - y) || 1, ux = (ex - x) / far, uy = (ey - y) / far, n = 30 * k;
+      g.fillStyle = "#facc15"; g.strokeStyle = "#1e1b0a"; g.lineWidth = 1.5 * k;
+      g.beginPath(); g.moveTo(x + ux * n, y + uy * n); g.lineTo(x + ux * n * 0.45 - uy * 9 * k, y + uy * n * 0.45 + ux * 9 * k); g.lineTo(x + ux * n * 0.45 + uy * 9 * k, y + uy * n * 0.45 - ux * 9 * k); g.closePath(); g.fill(); g.stroke();
+    }
+    g.strokeStyle = look.chosen ? "#fff" : colour; g.lineWidth = 3 * k;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x, top + r); g.stroke();
+    g.beginPath(); g.arc(x, top, r, 0, 7); g.fillStyle = face ? "#101828" : colour; g.fill();
+    if (face) { g.save(); g.clip(); g.imageSmoothingQuality = "high"; g.drawImage(face, x - r, top - r, 2 * r, 2 * r); g.restore(); } else { g.fillStyle = "#111"; g.font = `700 ${17 * k}px sans-serif`; g.textAlign = "center"; g.fillText(who === 0 ? "You" : letters(name), x, top + 6 * k); }
+    g.beginPath(); g.arc(x, top, r, 0, 7); g.stroke();
+    if (!look.bare) {
+      g.font = `600 ${13 * k}px sans-serif`; g.textAlign = "center";
+      const w = g.measureText(name).width + 10 * k;
+      g.fillStyle = "rgba(6, 9, 20, .8)"; g.fillRect(x - w / 2, y + 10 * k, w, 18 * k); g.fillStyle = "#fff"; g.fillText(name, x, y + 23 * k);
+    }
+    g.restore();
+  }
+  function cells(c, v, [x0, z0, x1, z1], fill, stroke) {
+    const g = c.getContext("2d"), p = [[x0 - 0.5, z0 - 0.5], [x1 + 0.5, z0 - 0.5], [x1 + 0.5, z1 + 0.5], [x0 - 0.5, z1 + 0.5]].map(([x, z]) => room.at(c, v, x, z));
+    g.beginPath(); p.forEach((q, i) => g[i ? "lineTo" : "moveTo"](...q)); g.closePath();
+    g.fillStyle = fill; g.fill(); g.strokeStyle = stroke; g.lineWidth = 2; g.stroke();
+  }
+  const inOrder = (at) => [...at].sort((a, b) => a[1].x + a[1].z - b[1].x - b[1].z);
+  function draw() {
+    if ($("v-map").hidden || !room) { return; }
+    const { at, way } = hooks.state(), area = held && held.area ? held.area : hooks.area(), g = canvas.getContext("2d");
+    room.draw(canvas, view);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    if (area) { cells(canvas, view, area, "rgba(34, 211, 238, .28)", "#22d3ee"); }
+    const moving = held && held.who !== undefined && hover ? { who: held.who, from: at.get(held.who), to: hover } : null, road = moving && moving.from && walking() ? moving : way;
+    if (road) {
+      const steps = TFRoom.path(room, road.from, road.to);
+      g.setLineDash([9, 7]); g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); steps.forEach((s, i) => g[i ? "lineTo" : "moveTo"](...room.at(canvas, view, s.x, s.z))); g.stroke(); g.setLineDash([]);
+      if (road === way) { token(canvas, view, way.who, way.from, { ghost: true, bare: true }); }
+    }
+    if (hover) { const good = room.walkable(hover.x, hover.z); cells(canvas, view, [hover.x, hover.z, hover.x, hover.z], good ? "rgba(37, 99, 235, .5)" : "rgba(220, 38, 38, .55)", "#fff"); }
+    for (const [who, p] of inOrder(at)) { token(canvas, view, who, p, { chosen: who === chosen, ghost: Boolean(moving) && moving.who === who }); }
+    if (moving) { token(canvas, view, moving.who, moving.to, { bare: true }); }
+    tools();
+  }
+  const walking = () => $("v-map-drag").value === "walk";
+
+  // ---- what can be done with the one that is chosen
+  function tools() {
+    const { at } = hooks.state(), box = $("v-map-who");
+    if (chosen !== null && !at.has(chosen)) { chosen = null; }
+    if (box.tfWho === chosen) { return; }
+    box.tfWho = chosen;
+    const b = (textContent, title, onclick) => make("button", { type: "button", className: "ghost", textContent, title, onclick });
+    box.replaceChildren(...(chosen === null ? [make("span", { className: "muted", textContent: marking ? WORD.area : WORD.down })] : [make("b", { textContent: hooks.name(chosen) }), b("↻ Turn", "He looks the other way", () => hooks.turn(chosen)),
+      chosen !== 0 && b("Speaks", "A step where he says something", () => hooks.speak(chosen)), chosen !== 0 && b("Goes away", "He leaves the map", () => hooks.leave(chosen))].filter(Boolean)));
+  }
+  function choose(who) { chosen = who; draw(); }
+  function arm(who) { armed = who; $("v-map-people").querySelectorAll("button").forEach((e) => e.setAttribute("aria-pressed", String(e.tfWho === armed))); $("v-map-said").textContent = armed === null ? "" : `Click where ${hooks.name(armed)} stands.`; }
+  /* The list beside the map: the player and those of the scene first. */
+  function people() {
+    const used = hooks.used(), list = hooks.people(), typed = $("v-map-find").value.trim().toLowerCase(), shown = list.filter(([, name], i) => (typed ? name.toLowerCase().includes(typed) : i < Math.max(used, 1) || i < 14)).slice(0, 40);
+    $("v-map-people").replaceChildren(...shown.map(([who, name]) => {
+      const face = heads.get(who), e = make("button", { type: "button", className: "v-who", draggable: true, title: "Drag onto the map, or click and then click the map", onclick: () => arm(armed === who ? null : who) },
+        face ? make("canvas", { width: 96, height: 96 }) : make("i", { textContent: who === 0 ? "You" : letters(name) }), make("span", { textContent: name }));
+      if (face) { e.firstChild.getContext("2d").drawImage(face, 0, 0); } else { e.firstChild.style.background = who === 0 ? "#facc15" : `hsl(${hue(who)} 65% 55%)`; if (who !== 0 && !heads.has(who)) { head(who); } }
+      e.tfWho = who;
+      e.setAttribute("aria-pressed", String(who === armed));
+      e.ondragstart = (d) => { held = { who, list: true }; d.dataTransfer.effectAllowed = "copy"; d.dataTransfer.setData("text/plain", name); };
+      e.ondragend = () => { held = null; hover = null; draw(); };
+      return e;
+    }));
+  }
+
+  // ---- the mouse, a finger and the keyboard
+  const point = (e) => { const b = canvas.getBoundingClientRect(); return [(e.clientX - b.left) * W / b.width, (e.clientY - b.top) * H / b.height]; };
+  const cell = (p) => room && room.cellAt(canvas, view, ...p);
+  function under([x, y]) {
+    const k = Math.max(0.7, Math.min(1.5, view.zoom));
+    return [...inOrder(hooks.state().at)].reverse().find(([, p]) => { const [a, b] = room.at(canvas, view, p.x, p.z); return Math.hypot(x - a, y - b + 62 * k) < 26 * k || (Math.abs(x - a) < 20 * k && y > b - 62 * k && y < b + 14 * k); });
+  }
+  function put(who, to, fresh) {
+    if (!to) { return; }
+    if (!room.walkable(to.x, to.z)) { $("v-map-said").textContent = "Nobody can stand there."; return; }
+    $("v-map-said").textContent = "";
+    chosen = who;
+    if (!fresh && hooks.state().at.has(who) && walking()) { hooks.walk(who, to); } else { hooks.stand(who, to); }
+  }
+  canvas.ondragover = (e) => { if (!room || !held || !held.list) { return; } e.preventDefault(); hover = cell(point(e)); draw(); };
+  canvas.ondragleave = () => { hover = null; draw(); };
+  canvas.ondrop = (e) => { e.preventDefault(); const h = held, to = room && cell(point(e)); held = null; hover = null; if (h && h.list) { put(h.who, to, !hooks.state().at.has(h.who)); } draw(); };
+  canvas.onpointerdown = (e) => {
+    if (!room || e.button) { return; }
+    const p = point(e), on = !marking && armed === null && under(p), from = cell(p);
+    try { canvas.setPointerCapture(e.pointerId); } catch (x) { /* the pointer is gone already */ }
+    held = on ? { who: on[0], from: p, moved: false } : marking && from ? { area: [from.x, from.z, from.x, from.z], first: from } : { from: p, view: { ...view }, moved: false };
+    if (on) { choose(on[0]); }
+  };
+  canvas.onpointermove = (e) => {
+    if (!held || held.list || !room) { return; }
+    const p = point(e);
+    if (held.area) { const c = cell(p); if (c) { const f = held.first; held.area = [Math.min(f.x, c.x), Math.min(f.z, c.z), Math.max(f.x, c.x), Math.max(f.z, c.z)]; draw(); } return; }
+    if (Math.hypot(p[0] - held.from[0], p[1] - held.from[1]) > 8) { held.moved = true; }
+    if (!held.moved) { return; }
+    if (held.who !== undefined) { hover = cell(p); draw(); return; }
+    const k = view.zoom * W / 480, u = (p[0] - held.from[0]) / k / 64 / 0.70710678, v = (p[1] - held.from[1]) / k / 64 / 0.40824829;
+    view.x = Math.round(Math.min(room.w - 1, Math.max(0, held.view.x - (u + v)))); view.z = Math.round(Math.min(room.h - 1, Math.max(0, held.view.z - (v - u))));
+    draw();
+  };
+  canvas.onpointerup = (e) => {
+    const h = held, p = point(e), to = hover;
+    held = null; hover = null;
+    if (!h || h.list) { return; }
+    if (h.area) { hooks.setArea(h.area); mark(false); return; }
+    if (h.who !== undefined) { if (h.moved) { put(h.who, to); } draw(); return; }
+    if (h.moved) { return; }
+    if (armed !== null) { const who = armed; arm(null); put(who, cell(p), !hooks.state().at.has(who)); } else { choose(null); }
+  };
+  canvas.onpointercancel = () => { held = null; hover = null; draw(); };
+  const zoom = (k) => { view.zoom = Math.min(4, Math.max(0.2, view.zoom * k)); draw(); };
+  canvas.addEventListener("wheel", (e) => { if (room) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15); } }, { passive: false });
+  canvas.onkeydown = (e) => {
+    const by = { ArrowUp: [-1, -1], ArrowDown: [1, 1], ArrowLeft: [-1, 1], ArrowRight: [1, -1] }[e.key];
+    if (by && room) { e.preventDefault(); view.x = Math.min(room.w - 1, Math.max(0, view.x + by[0])); view.z = Math.min(room.h - 1, Math.max(0, view.z + by[1])); draw(); }
+  };
+  $("v-map-near").onclick = () => zoom(1.4);
+  $("v-map-far").onclick = () => zoom(1 / 1.4);
+  $("v-map-find").oninput = people;
+  function mark(on) { marking = on; $("v-map-area").setAttribute("aria-pressed", String(on)); chosen = null; $("v-map-who").tfWho = undefined; draw(); }
+  $("v-map-area").onclick = () => mark(!marking);
+
+  async function open(n) {
+    const mine = ++ask;
+    number = n; room = null; held = hover = null; chosen = null; armed = null; marking = false;
+    $("v-map-area").setAttribute("aria-pressed", "false");
+    $("v-map-stage").hidden = !n;
+    $("v-map-none").hidden = Boolean(n);
+    $("v-map-said").textContent = "";
+    $("v-map-who").tfWho = undefined;
+    people();
+    if (!n) { return; }
+    const r = await TFRoom.open(n).catch(() => null);
+    if (mine !== ask) { return; }
+    room = r || TFRoom.blank();
+    $("v-map-note").textContent = r ? "" : "With your disc (below, Add your disc) you see the room here. Without it these are its cells, and what is a wall is not known.";
+    const first = [...hooks.state().at.values()][0], area = hooks.area(), m = first || (area ? { x: area[0], z: area[1] } : TFRoom.middle(room));
+    view = { x: Math.min(room.w - 1, m.x), z: Math.min(room.h - 1, m.z), zoom: 1 };
+    draw();
+  }
+  /* For the scene that is played: the camera of the game follows the player; without him it looks at the one who moves. */
+  function picture(c, at, focus) {
+    if (!room) { return false; }
+    const eye = at.get(0) || (focus !== undefined && at.get(focus)) || [...at.values()][0] || TFRoom.middle(room), v = { x: Math.round(eye.x), z: Math.round(eye.z), zoom: 1 };
+    room.draw(c, v);
+    c.getContext("2d").setTransform(1, 0, 0, 1, 0, 0);
+    inOrder(at).forEach(([who, p]) => token(c, v, who, p, { bare: true }));
+    return true;
+  }
+  return { room: open, draw, people, picture, opened: () => room, number: () => number, choose, forget: () => heads.clear() };
+}
+if (typeof module !== "undefined" && module.exports) { module.exports = TFEventStage; }
