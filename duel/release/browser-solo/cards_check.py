@@ -476,6 +476,12 @@ def editor(page, tmp):
     page.expect("eight zeros are refused", preview("Cannot be played"))
     fill("e-password", "00012345")
     page.expect("a password keeps its zeros", 'password = "00012345"' in toml() and preview("Ready"), toml())
+    said = ev("""(async () => {
+      const art = async (color) => { const c = document.createElement('canvas'); c.width = c.height = 60; const g = c.getContext('2d'); g.fillStyle = '#888'; g.fillRect(0, 0, 60, 60); g.fillStyle = color; g.fillRect(20, 20, 20, 20); return createImageBitmap(c); };
+      const k = document.createElement('canvas'), card = { ...TFCards.get().cards[0].c, rarity: 'ghost' }, look = (kind) => TFFace.light(kind, null, null, k).querySelector('.light-relief'), out = [];
+      for (const kind of ['ghost', 'ultimate']) { const seen = []; for (const color of ['#000', '#fff']) { TFFace.draw(k, card, await art(color)); const e = look(kind); seen.push(e.style.backgroundImage + e.querySelector('.light-lines').style.mask); } out.push(seen[0] !== seen[1]); }
+      return out.join(); })()""")
+    page.expect("the relief of a Ghost and an Ultimate is that of the picture of now", said == "true,true", str(said))
     lit = ev("[...document.querySelectorAll('#e-preview .lit > .light.r-ultra > *')].map(e => e.className).join()")
     page.expect("the preview has the light of the rarity", lit == "light-name,light-foil", lit)
     page.expect("the rarity colors the name", 'rarity = "ultra"' in toml() and ev(name_color) > before + 100, f"{before} {ev(name_color)} {toml()}")
