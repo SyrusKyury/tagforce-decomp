@@ -93,6 +93,23 @@ const TFRoom = (() => {
   /* The point of the screen, in pixels of the game from its middle, of a place of the room. */
   const flat = (x, y, z) => [(x - z) * 0.70710678 * UNIT, -(2 * y - x - z) * 0.40824829 * UNIT];
   const middleOf = (map, x, z) => [CELL * (x + 0.5), map.height(x, z), CELL * (z + 0.5)];
+  /* What the middle of the picture shows. With a height of its own (view.y) x and z can lie between two cells, and the picture does not jump where the floor does. */
+  const eye = (map, view) => (view.y === undefined ? middleOf(map, view.x, view.z) : [CELL * (view.x + 0.5), view.y, CELL * (view.z + 0.5)]);
+  /* The points of all cells for one view, kept until it changes: the pointer asks for them in every move. */
+  function nearest(map) {
+    let key = "", points = null;
+    return (canvas, view, px, py) => {
+      const k = (view.zoom || 1) * canvas.width / 480, now = [canvas.width, canvas.height, view.x, view.y, view.z, view.zoom].join();
+      if (now !== key) {
+        const middle = eye(map, view);
+        key = now; points = new Float32Array(2 * map.w * map.h);
+        for (let z = 0, i = 0; z < map.h; z++) { for (let x = 0; x < map.w; x++) { const [u, v] = flat(CELL * (x + 0.5) - middle[0], map.height(x, z) - middle[1], CELL * (z + 0.5) - middle[2]); points[i++] = canvas.width / 2 + u * k; points[i++] = canvas.height / 2 + v * k; } }
+      }
+      let best = null, near = Infinity;
+      for (let z = 0, i = 0; z < map.h; z++) { for (let x = 0; x < map.w; x++, i += 2) { const du = (points[i] - px) / k, dv = (points[i + 1] - py) / k * 1.7, far = Math.sqrt(du * du + dv * dv) - (map.walkable(x, z) ? 6 : 0); if (far < near) { near = far; best = [x, z]; } } }
+      return best && near < 40 ? { x: best[0], z: best[1] } : null;
+    };
+  }
   /* The eight directions on the map, from down on the screen, then clockwise (field_dirs, turned by 45 degrees as fld_dir_vec does). People of the map have pictures for the odd ones only. */
   const DIRS = [[1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1], [1, 0]];
   function build(files) {
@@ -113,7 +130,7 @@ const TFRoom = (() => {
     const buffers = new Map();
     const buffer = (data) => { if (!buffers.has(data)) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); buffers.set(data, b); } return buffers.get(data); };
     function draw(canvas, view) {
-      const { width: W, height: H } = canvas, k = (view.zoom || 1) * W / 480, middle = middleOf(map, view.x, view.z), c = gl.canvas;
+      const { width: W, height: H } = canvas, k = (view.zoom || 1) * W / 480, middle = eye(map, view), c = gl.canvas;
       if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
       gl.viewport(0, 0, W, H);
       gl.clearColor(0.09, 0.12, 0.16, 1); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -141,23 +158,11 @@ const TFRoom = (() => {
         if (m.dir !== undefined) { const [a, b] = DIRS[m.dir], n = Math.hypot(a, b), u = [a / n, b / n]; g.fillStyle = "#facc15"; path([[0.75, 0], [0.28, 0.24], [0.28, -0.24]].map(([f, s]) => point(x + u[0] * f - u[1] * s, y, z + u[1] * f + u[0] * s))); }
       }
     }
-    /* Down the line of sight the cell whose ground is nearest to the point. */
-    function cellAt(canvas, view, px, py) {
-      const k = (view.zoom || 1) * canvas.width / 480, middle = middleOf(map, view.x, view.z);
-      let best = null, near = Infinity;
-      for (let z = 0; z < map.h; z++) {
-        for (let x = 0; x < map.w; x++) {
-          const [a, b, c] = middleOf(map, x, z), [u, v] = flat(a - middle[0], b - middle[1], c - middle[2]), du = (canvas.width / 2 + u * k - px) / k, dv = (canvas.height / 2 + v * k - py) / k * 1.7, far = Math.hypot(du, dv) - (map.walkable(x, z) ? 6 : 0);
-          if (far < near) { near = far; best = { x, z }; }
-        }
-      }
-      return near < 40 ? best : null;
-    }
-    return { w: map.w, h: map.h, walkable: map.walkable, draw, cellAt, at: placer(map) };
+    return { w: map.w, h: map.h, walkable: map.walkable, height: map.height, draw, cellAt: nearest(map), at: placer(map) };
   }
   /* -> the point of the canvas of a place of the room; x and z can lie between two cells. */
   const placer = (map) => (canvas, view, x, z) => {
-    const k = (view.zoom || 1) * canvas.width / 480, m = middleOf(map, view.x, view.z), [a, b] = flat(CELL * (x + 0.5) - m[0], map.height(Math.round(x), Math.round(z)) - m[1], CELL * (z + 0.5) - m[2]);
+    const k = (view.zoom || 1) * canvas.width / 480, m = eye(map, view), [a, b] = flat(CELL * (x + 0.5) - m[0], map.height(Math.round(x), Math.round(z)) - m[1], CELL * (z + 0.5) - m[2]);
     return [canvas.width / 2 + a * k, canvas.height / 2 + b * k];
   };
   /* A floor of cells, for a room whose picture is not there: the same, without walls. */
@@ -180,14 +185,14 @@ const TFRoom = (() => {
   function path(room, from, to, others = []) {
     const taken = new Set(others.map((o) => o.x + o.z * room.w)), key = (x, z) => x + z * room.w, before = new Map([[key(from.x, from.z), null]]), far = new Map([[key(from.x, from.z), 0]]), open = [[0, from.x, from.z]], free = (x, z) => (room.walkable(x, z) && !taken.has(x + z * room.w)) || (x === to.x && z === to.z);
     while (open.length) {
-      let k = 0;
-      open.forEach((o, i) => { if (o[0] < open[k][0]) { k = i; } });
-      const [d, x, z] = open.splice(k, 1)[0];
+      const [d, x, z] = open[0], end = open.pop();         // a heap: the nearest one is the first
+      if (open.length) { for (let i = 0; ;) { let c = 2 * i + 1; if (c + 1 < open.length && open[c + 1][0] < open[c][0]) { c++; } if (c >= open.length || open[c][0] >= end[0]) { open[i] = end; break; } open[i] = open[c]; i = c; } }
+      if (d > far.get(key(x, z))) { continue; }
       if (x === to.x && z === to.z) { break; }
       for (const [a, b] of DIRS) {
         if (!free(x + a, z + b) || (a && b && !(free(x + a, z) && free(x, z + b)))) { continue; }
         const n = key(x + a, z + b), e = d + (a && b ? 1.4142 : 1);
-        if (!far.has(n) || e < far.get(n) - 1e-6) { far.set(n, e); before.set(n, [x, z]); open.push([e, x + a, z + b]); }
+        if (!far.has(n) || e < far.get(n) - 1e-6) { far.set(n, e); before.set(n, [x, z]); let i = open.length; for (; i && open[(i - 1) >> 1][0] > e; i = (i - 1) >> 1) { open[i] = open[(i - 1) >> 1]; } open[i] = [e, x + a, z + b]; }
       }
     }
     const out = [];

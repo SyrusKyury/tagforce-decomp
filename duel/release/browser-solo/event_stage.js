@@ -62,7 +62,7 @@ function TFEventStage(hooks) {
 
   /* Somebody on the floor as he is on the map of the game, with his name and an arrow where he looks. */
   function token(c, v, who, at, look = {}) {
-    const g = c.getContext("2d"), k = Math.max(0.7, Math.min(1.5, v.zoom || 1)) * c.width / 960, s = (v.zoom || 1) * c.width / 480, [x, y] = room.at(c, v, at.x, at.z), name = hooks.name(who), colour = who === 0 ? "#facc15" : `hsl(${hue(who)} 65% 55%)`, picture = sprite(who), dir = (at.dir ?? 1) | 1;
+    const g = c.getContext("2d"), k = Math.max(0.7, Math.min(1.5, v.zoom || 1)) * c.width / 960, s = (v.zoom || 1) * c.width / 480, [x, y] = look.on || room.at(c, v, at.x, at.z), name = hooks.name(who), colour = who === 0 ? "#facc15" : `hsl(${hue(who)} 65% 55%)`, picture = sprite(who), dir = (at.dir ?? 1) | 1;
     g.save();
     g.globalAlpha = look.ghost ? 0.55 : 1;
     g.fillStyle = "rgba(0, 0, 0, .35)"; g.beginPath(); g.ellipse(x, y, 15 * s, 7 * s, 0, 0, 7); g.fill();
@@ -85,28 +85,44 @@ function TFEventStage(hooks) {
     g.beginPath(); p.forEach((q, i) => g[i ? "lineTo" : "moveTo"](...q)); g.closePath();
     g.fillStyle = fill; g.fill(); g.strokeStyle = stroke; g.lineWidth = 2; g.stroke();
   }
+  /* The room itself changes only with the view: it is drawn once and copied. */
+  const under_ = make("canvas", { width: W, height: H });
+  let drawn = "", drawnRoom = null, road_ = { key: "" }, waiting = 0;
+  function floor() {
+    const key = [view.x, view.y, view.z, view.zoom].join();
+    if (key !== drawn || room !== drawnRoom) { room.draw(under_, view); drawn = key; drawnRoom = room; }
+    const g = canvas.getContext("2d");
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(under_, 0, 0);
+  }
+  function wayOf(road, at) {
+    const others = [...at].filter(([w]) => w !== road.who).map(([, p]) => p), key = [road.from, road.to, ...others].map((p) => p.x + "," + p.z).join(" ");
+    if (key !== road_.key || road_.room !== room) { road_ = { key, room, steps: TFRoom.path(room, road.from, road.to, others) }; }
+    return road_.steps;
+  }
+  /* While the pointer moves: once for each picture of the screen, however often it moves. */
+  const later = () => { if (!waiting) { waiting = requestAnimationFrame(() => { waiting = 0; draw(); }); } };
   const inOrder = (at) => [...at].sort((a, b) => a[1].x + a[1].z - b[1].x - b[1].z);
   function draw() {
     if ($("v-map").hidden || !room) { return; }
     const { at, way } = hooks.state(), area = held && held.area ? held.area : hooks.area(), g = canvas.getContext("2d");
-    room.draw(canvas, view);
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    floor();
     if (area) { cells(canvas, view, area, "rgba(34, 211, 238, .28)", "#22d3ee"); }
     const moving = held && held.who !== undefined && hover ? { who: held.who, from: at.get(held.who), to: hover } : null, road = moving && moving.from && walking() ? moving : way;
     if (road) {
-      const steps = TFRoom.path(room, road.from, road.to, [...at].filter(([w]) => w !== road.who).map(([, p]) => p));
+      const steps = wayOf(road, at);
       g.setLineDash([9, 7]); g.strokeStyle = steps.blocked ? "#f87171" : "#fff"; g.lineWidth = 3; g.beginPath(); steps.forEach((s, i) => g[i ? "lineTo" : "moveTo"](...room.at(canvas, view, s.x, s.z))); g.stroke(); g.setLineDash([]);
       $("v-map-said").textContent = steps.blocked ? `${hooks.name(road.who)} cannot get there: something is in the way.` : "";
       if (road === way) { token(canvas, view, way.who, way.from, { ghost: true, bare: true }); }
     }
     if (hover) { const good = room.walkable(hover.x, hover.z); cells(canvas, view, [hover.x, hover.z, hover.x, hover.z], good ? "rgba(37, 99, 235, .5)" : "rgba(220, 38, 38, .55)", "#fff"); }
     for (const [who, p] of inOrder(at)) { token(canvas, view, who, p, { chosen: who === chosen, ghost: Boolean(moving) && moving.who === who }); }
-    if (moving) { token(canvas, view, moving.who, { ...moving.to, dir: turned(moving) }, { bare: true }); }
+    if (moving) { token(canvas, view, moving.who, { ...moving.to, dir: turned(moving) }, { bare: true, on: held.feet }); }
     tools();
   }
   /* Where somebody looks who is dragged there: where he goes, or as before when he is only put down. */
   const turned = ({ from, to }) => { const dx = from ? to.x - from.x : 0, dz = from ? to.z - from.z : 0; return !from || !walking() || (!dx && !dz) ? (from || {}).dir ?? 1 : Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 7 : 3) : dz < 0 ? 5 : 1; };
-  const walking = () => $("v-map-drag").value === "walk";
+  const walking = () => Boolean(held && held.list) === false && $("v-map-drag").value === "walk";
 
   // ---- what can be done with the one that is chosen
   function tools() {
@@ -124,13 +140,12 @@ function TFEventStage(hooks) {
   function people() {
     const used = hooks.used(), list = hooks.people(), typed = $("v-map-find").value.trim().toLowerCase(), shown = list.filter(([, name], i) => (typed ? name.toLowerCase().includes(typed) : i < Math.max(used, 1) || i < 14)).slice(0, 40);
     $("v-map-people").replaceChildren(...shown.map(([who, name]) => {
-      const face = heads.get(who), e = make("button", { type: "button", className: "v-who", draggable: true, title: "Drag onto the map, or click and then click the map", onclick: () => arm(armed === who ? null : who) },
+      const face = heads.get(who), e = make("button", { type: "button", className: "v-who", title: "Drag onto the map, or click and then click the map", onclick: () => arm(armed === who ? null : who) },
         face ? make("canvas", { width: 96, height: 96 }) : make("i", { textContent: who === 0 ? "You" : letters(name) }), make("span", { textContent: name }));
       if (face) { e.firstChild.getContext("2d").drawImage(face, 0, 0); } else { e.firstChild.style.background = who === 0 ? "#facc15" : `hsl(${hue(who)} 65% 55%)`; if (who !== 0 && !heads.has(who)) { head(who); } }
       e.tfWho = who;
       e.setAttribute("aria-pressed", String(who === armed));
-      e.ondragstart = (d) => { held = { who, list: true }; d.dataTransfer.effectAllowed = "copy"; d.dataTransfer.setData("text/plain", name); };
-      e.ondragend = () => { held = null; hover = null; draw(); };
+      e.onpointerdown = (d) => { if (d.button || d.pointerType === "touch") { return; } bring(who, name, d); };       // a finger scrolls the list: it taps him and then the map
       return e;
     }));
   }
@@ -138,6 +153,35 @@ function TFEventStage(hooks) {
   // ---- the mouse, a finger and the keyboard
   const point = (e) => { const b = canvas.getBoundingClientRect(); return [(e.clientX - b.left) * W / b.width, (e.clientY - b.top) * H / b.height]; };
   const cell = (p) => room && room.cellAt(canvas, view, ...p);
+  /* Somebody is taken from the list: a label follows the pointer until it is over the map, there he is seen himself, held at his middle. */
+  function bring(who, name, first) {
+    const label = make("span", { className: "v-carry", textContent: name });
+    let moved = false;
+    const move = (e) => {
+      if (!moved) {
+        if (Math.hypot(e.clientX - first.clientX, e.clientY - first.clientY) < 6) { return; }
+        moved = true; arm(null); held = { who, list: true }; document.body.append(label);
+      }
+      const b = canvas.getBoundingClientRect(), over = room && e.clientX >= b.left && e.clientX < b.right && e.clientY >= b.top && e.clientY < b.bottom, p = point(e);
+      label.hidden = Boolean(over);
+      label.style.transform = `translate(${e.clientX + 12}px, ${e.clientY + 8}px)`;
+      held.feet = over ? [p[0], p[1] + 35 * view.zoom * W / 480] : null;
+      hover = over ? cell(held.feet) : null;
+      later();
+    };
+    const end = (e) => {
+      removeEventListener("pointermove", move); removeEventListener("pointerup", end); removeEventListener("pointercancel", end);
+      if (!moved) { return; }
+      const to = e.type === "pointerup" ? hover : null;
+      label.remove(); held = null; hover = null;
+      addEventListener("click", stop, { capture: true, once: true }); setTimeout(() => removeEventListener("click", stop, { capture: true }), 0);       // the end of a drag is no click on the list
+      if (to) { put(who, to, true); }
+      draw();
+    };
+    const stop = (e) => { e.stopPropagation(); e.preventDefault(); };
+    addEventListener("pointermove", move); addEventListener("pointerup", end); addEventListener("pointercancel", end);
+    first.preventDefault();
+  }
   function under([x, y]) {
     const s = view.zoom * W / 480;
     return [...inOrder(hooks.state().at)].reverse().find(([, p]) => { const [a, b] = room.at(canvas, view, p.x, p.z); return Math.abs(x - a) < 20 * s && y > b - 70 * s && y < b + 10 * s; });
@@ -149,26 +193,23 @@ function TFEventStage(hooks) {
     chosen = who;
     if (!fresh && hooks.state().at.has(who) && walking()) { hooks.walk(who, to); } else { hooks.stand(who, to); }
   }
-  canvas.ondragover = (e) => { if (!room || !held || !held.list) { return; } e.preventDefault(); hover = cell(point(e)); draw(); };
-  canvas.ondragleave = () => { hover = null; draw(); };
-  canvas.ondrop = (e) => { e.preventDefault(); const h = held, to = room && cell(point(e)); held = null; hover = null; if (h && h.list) { put(h.who, to, !hooks.state().at.has(h.who)); } draw(); };
   canvas.onpointerdown = (e) => {
     if (!room || e.button) { return; }
     const p = point(e), on = !marking && armed === null && under(p), from = cell(p);
     try { canvas.setPointerCapture(e.pointerId); } catch (x) { /* the pointer is gone already */ }
-    held = on ? { who: on[0], from: p, moved: false } : marking && from ? { area: [from.x, from.z, from.x, from.z], first: from } : { from: p, view: { ...view }, moved: false };
+    held = on ? { who: on[0], from: p, grip: room.at(canvas, view, on[1].x, on[1].z).map((v, i) => v - p[i]), moved: false } : marking && from ? { area: [from.x, from.z, from.x, from.z], first: from } : { from: p, view: { ...view }, moved: false };
     if (on) { choose(on[0]); }
   };
   canvas.onpointermove = (e) => {
     if (!held || held.list || !room) { return; }
     const p = point(e);
-    if (held.area) { const c = cell(p); if (c) { const f = held.first; held.area = [Math.min(f.x, c.x), Math.min(f.z, c.z), Math.max(f.x, c.x), Math.max(f.z, c.z)]; draw(); } return; }
+    if (held.area) { const c = cell(p); if (c) { const f = held.first; held.area = [Math.min(f.x, c.x), Math.min(f.z, c.z), Math.max(f.x, c.x), Math.max(f.z, c.z)]; later(); } return; }
     if (Math.hypot(p[0] - held.from[0], p[1] - held.from[1]) > 8) { held.moved = true; }
     if (!held.moved) { return; }
-    if (held.who !== undefined) { hover = cell(p); draw(); return; }
+    if (held.who !== undefined) { held.feet = [p[0] + held.grip[0], p[1] + held.grip[1]]; hover = cell(held.feet); later(); return; }
     const k = view.zoom * W / 480, u = (p[0] - held.from[0]) / k / 64 / 0.70710678, v = (p[1] - held.from[1]) / k / 64 / 0.40824829;
-    view.x = Math.round(Math.min(room.w - 1, Math.max(0, held.view.x - (u + v)))); view.z = Math.round(Math.min(room.h - 1, Math.max(0, held.view.z - (v - u))));
-    draw();
+    view.x = Math.min(room.w - 1, Math.max(0, held.view.x - (u + v))); view.z = Math.min(room.h - 1, Math.max(0, held.view.z - (v - u)));
+    later();
   };
   canvas.onpointerup = (e) => {
     const h = held, p = point(e), to = hover;
@@ -177,7 +218,7 @@ function TFEventStage(hooks) {
     if (h.area) { hooks.setArea(h.area); mark(false); return; }
     if (h.who !== undefined) { if (h.moved) { put(h.who, to); } draw(); return; }
     if (h.moved) { return; }
-    if (armed !== null) { const who = armed; arm(null); put(who, cell(p), !hooks.state().at.has(who)); } else { choose(null); }
+    if (armed !== null) { const who = armed; arm(null); put(who, cell(p), true); } else { choose(null); }
   };
   canvas.onpointercancel = () => { held = null; hover = null; draw(); };
   const zoom = (k) => { view.zoom = Math.min(4, Math.max(0.2, view.zoom * k)); draw(); };
@@ -210,6 +251,7 @@ function TFEventStage(hooks) {
     if (mine !== ask) { return; }
     const first = [...hooks.state().at.values()][0], area = hooks.area(), m = first || (area ? { x: area[0], z: area[1] } : TFRoom.middle(room));
     view = { x: Math.min(room.w - 1, m.x), z: Math.min(room.h - 1, m.z), zoom: 1 };
+    view.y = room.height ? room.height(view.x, view.z) : 0;
     draw();
   }
   /* For the scene that is played: the camera of the game follows the player; without him it looks at the one who moves. */
