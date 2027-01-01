@@ -1,0 +1,76 @@
+{
+  "game": true,
+  "sources": [
+    "src/libfield/f_player.c",
+    "src/libfield/f_scene.c",
+    "src/libfield/f_hud3.c",
+    "src/libfield/f_chr.c",
+    "src/libfield/f_map.c",
+    "src/libfield/f_npc.c",
+    "src/BOOT/vfpu_vec3.c",
+    "src/BOOT/vfpu_mat.c",
+    "platform/pc/pointer.c",
+    "platform/pc/pointer_path.c"
+  ],
+  "flags": [
+    "-Itests/pointer/field/math"
+  ],
+  "quiet": [
+    "fld_free",
+    "fld_alloc"
+  ],
+  "tests": [
+    "test_stage.c",
+    "../../pointer/field/game.c"
+  ],
+  "mutants": [
+    {
+      "name": "he never arrives",
+      "file": "include/host_stage_field.h",
+      "replace": "        if (w->done >= 1.0f) {",
+      "with": "        if (w->done >= 9.0f) {"
+    },
+    {
+      "name": "through the walls",
+      "file": "include/host_stage_field.h",
+      "replace": "!fld_map_walkable(px, pz, 1)",
+      "with": "0"
+    },
+    {
+      "name": "the old cell stays taken",
+      "file": "include/host_stage_field.h",
+      "replace": "        fld_cell_mark(n->xac, n->xb0, 0);\n        n->xac = n->xb4 = x;",
+      "with": "        n->xac = n->xb4 = x;"
+    },
+    {
+      "name": "directions without a picture",
+      "file": "include/host_stage_field.h",
+      "replace": "n != 0 ? dir & 7 | 1 : dir & 7",
+      "with": "dir & 7"
+    },
+    {
+      "name": "his own walk is lost",
+      "file": "include/host_stage_field.h",
+      "replace": "->xa4 = w->wander;",
+      "with": "->xa4 = 0;"
+    },
+    {
+      "name": "all go away",
+      "file": "include/host_stage_field.h",
+      "replace": "stage_mine[i] != 0 && b->npc[i].m.active",
+      "with": "b->npc[i].m.active"
+    },
+    {
+      "name": "the player glides",
+      "file": "src/libfield/f_player.c",
+      "replace": "        c->anim = host_stage_player_walks();\n",
+      "with": ""
+    },
+    {
+      "name": "the talk is forgotten",
+      "file": "include/host_stage_field.h",
+      "replace": "        b->talk_id = stage_talk[0];\n",
+      "with": ""
+    }
+  ]
+}

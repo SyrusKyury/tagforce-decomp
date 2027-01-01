@@ -3,6 +3,9 @@
    near the player, the NPC in front of the player, the commands that place them, turn them to the
    player while talking and wait for their files. */
 #include "libfield.h"
+#ifndef __MWERKS__
+#include "host_stage.h"
+#endif
 
 void fld_npc_free(void);
 FieldNpc *fld_npc_find(int id);
@@ -12,6 +15,9 @@ void fld_npc_check_loaded(FieldNpc *n);
 void fld_npc_init(void)
 {
     memset(&field_npcs, 0, sizeof(FieldNpcs));
+#ifndef __MWERKS__
+    host_stage_reset();
+#endif
 }
 
 void fld_npc_term(void)
@@ -69,6 +75,9 @@ void fld_npc_update(void)
     Vec3 to;
     float t;
 
+#ifndef __MWERKS__
+    host_stage_update();               /* those that a scene of the player moves */
+#endif
     for (i = 0; i < 32; i++) {
         npc = &b->npc[i];
         if (npc->m.c.visible == 0)
@@ -569,3 +578,7 @@ void fld_npc_check_loaded(FieldNpc *n)
         b->loading = 0;
     }
 }
+
+#ifndef __MWERKS__
+#include "host_stage_field.h"
+#endif

@@ -39,6 +39,7 @@ float cosf(float x)
 int item_x = -1, item_z;               /* an item on the floor */
 int fld_item_take_a(int x, int z, int take) { (void)take; return x == item_x && z == item_z ? 9 : -1; }
 int fld_item_take_b() { return -1; }
+int host_event_step(int x, int z) { (void)x; (void)z; return 0; }        /* no events of the player here */
 
 /* What is drawn: the rectangles, and the texts with their place. A letter is 6 pixels wide. */
 int rects, rect[64][4], texts, text_at[4][2], layers;

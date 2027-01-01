@@ -7,6 +7,8 @@
 #include "libstory.h"
 #ifndef __MWERKS__
 #include "host_characters.h"
+#include "host_events.h"
+#include "host_stage.h"
 #endif
 
 int st_pl_room_get(void);
@@ -361,6 +363,88 @@ done:
         sys_frame_wait();
     return 1;
 }
+
+#ifndef __MWERKS__
+void st_pl_pos_set(float x, float z, int dir);
+int st_id_to_rec(int id);
+int st_id_to_chr(int id);
+
+static int host_stage_ask(int what, int who, int x, int z, int dir, int run)
+{
+    HostStage s = { what, who, x, z, dir, run, 0 };
+
+    fld_cmd_start(HOST_STAGE_COMMAND, &s);
+    while (!fld_cmd_poll(HOST_STAGE_COMMAND, &s))
+        sys_frame_wait();
+    return s.there;
+}
+
+/* Brings a character into the room as st_fld_place_chrs does when the player comes in. */
+static void host_stage_load(int chr, int who, int x, int z, int dir)
+{
+    StNpc e;
+    StNpcArg arg;
+    int res;
+
+    memset(&e, 0, sizeof e);
+    e.item = who;
+    e.model = st_chr_model(chr);
+    e.costume = st_chr_costume(chr);
+    e.x = e.x2 = x;
+    e.y = e.y2 = z;
+    e.dir = dir | 1;                   /* the people of the map have pictures for the odd ones */
+    e.visible = 1;
+    e.text_a = st_chr_text_a(chr);
+    e.text_b = st_chr_text_b(chr);
+    arg.list = &e;
+    arg.n = 1;
+    arg.target = -1;
+    arg.target_dir = 1;
+    fld_cmd_start(8, &arg);
+    while (!fld_cmd_poll(8, &res))
+        sys_frame_wait();
+    host_stage_ask(HOST_STAGE_LOADED, who, 0, 0, 0, 0);
+}
+
+/* The instructions of events that move people (host_events.h). */
+void host_stage_op(const StoryCmd *c)
+{
+    int player = c->a == 0, who = player ? HOST_STAGE_PLAYER : st_id_to_rec(c->a), n;
+
+    switch (c->op) {
+    case HOST_OP_PLACE:
+        switch (host_stage_ask(HOST_STAGE_LOOK, who, 0, 0, 0, 0)) {
+        case 0:
+            if (!player)
+                host_stage_load(st_id_to_chr(c->a), who, c->b, c->c, c->d);
+            break;
+        case 1:
+            host_stage_ask(HOST_STAGE_PLACE, who, c->b, c->c, c->d, 0);
+            break;
+        }
+        break;
+    case HOST_OP_WALK:
+        host_stage_ask(HOST_STAGE_WALK, who, c->b, c->c, -1, c->d & 1);
+        if (!(c->d & 2))
+            host_stage_ask(HOST_STAGE_WAIT, who, 0, 0, 0, 0);
+        break;
+    case HOST_OP_TURN:
+        host_stage_ask(HOST_STAGE_TURN, who, c->b == 8 ? c->c == 0 ? HOST_STAGE_PLAYER : st_id_to_rec(c->c) : 0, 0, c->b, 0);
+        return;
+    case HOST_OP_GONE:
+        host_stage_ask(HOST_STAGE_LEAVE, player ? 0 : who, 0, 0, 0, 0);
+        return;
+    case HOST_OP_WAIT:
+        for (n = 0; n < c->a; n++)
+            sys_frame_wait();
+        if (c->a == 0)
+            host_stage_ask(HOST_STAGE_WAIT, 0, 0, 0, 0, 0);
+        return;
+    }
+    if (player)                        /* where he is after a duel, which loads the room again */
+        st_pl_pos_set(0.25f + 0.5f * c->b, 0.25f + 0.5f * c->c, c->op == HOST_OP_PLACE ? c->d : st_pl->dir);
+}
+#endif
 
 /* shows the partner standing next to the player (fld command 0xB) */
 int st_fld_partner(int chr)

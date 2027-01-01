@@ -7,6 +7,7 @@
 #include "duel_setup.h"
 #include "host_recipes.h"
 #include "host_events.h"
+#include "host_stage.h"
 #include "made.h"
 
 static unsigned char files[3][sizeof people + 1];
@@ -49,7 +50,11 @@ void stalk_say(int id, int anim, int no_speaker, int pos, unsigned short *text) 
 void stalk_show(unsigned short *text, int id) { (void)id; hear(text); }
 int stalk_msg_close(void) { letter('x'); return 0; }
 static int asked;
-int fld_cmd_start(int cmd, void *arg) { if (cmd == 0x19) { letter('c'); number(*(int *)arg); } if (cmd == 0x1A) { letter('$'); number(*(int *)arg); } if (cmd == 0x14) asked++; return 1; }
+/* people on the map: L looks for him, 8 he is loaded, M he belongs to the scene, P place, W walk, T turn, G gone, w wait; S the picture shakes */
+static int there;
+int host_wait_frames(int n) { return n; }
+static void stage(HostStage *s) { letter("LMPWTGw"[s->what]); number(s->who); if (s->what >= HOST_STAGE_PLACE && s->what <= HOST_STAGE_TURN) { letter(','); number(s->x); letter(','); number(s->z); letter(','); number(s->dir); if (s->run) letter('!'); } letter(' '); s->there = s->who == HOST_STAGE_PLAYER ? 1 : there; }
+int fld_cmd_start(int cmd, void *arg) { if (cmd == HOST_STAGE_COMMAND) stage(arg); if (cmd == 8) { int *e = *(int **)arg; letter('8'); number(e[0]); letter(','); number(e[3]); letter(','); number(e[4]); letter(','); number(e[10]); letter(' '); there = 1; } if (cmd == 0x16) { letter('S'); number(*(int *)arg); letter(' '); } if (cmd == 0x19) { letter('c'); number(*(int *)arg); } if (cmd == 0x1A) { letter('$'); number(*(int *)arg); } if (cmd == 0x14) asked++; return 1; }
 int fld_cmd_poll(int cmd, void *res) { if (cmd == 0x14) *(int *)res = asked == 1 ? reply % 10 : reply / 10; return 1; }
 void stext_split(unsigned short *text, unsigned short **lines, int *count) { (void)lines; hear(text); *count = 2; }
 void inv_adjust_count(unsigned short id, int dir) { letter(dir ? '+' : '-'); number(id); }
@@ -59,6 +64,10 @@ static int off;
 int st_free_state0(void) { return off; }
 int st_ev2_get_0(void) { return 0; }
 static int room = 5;
+static float at_x, at_z;
+void st_pl_pos_set(float x, float z, int dir) { at_x = x; at_z = z; (void)dir; }
+static StoryPlayer me; StoryPlayer *st_pl = &me;
+int st_chr_model(int i) { return i; }
 int st_pl_room_get(void) { return room; }
 int st_chr_affinity(int i);
 void st_chr_affinity_set(int i, int v);
@@ -181,6 +190,16 @@ void suite(void)
     SEEN(0) = HOST_EVENT_SEEN | HOST_EVENT_LOST; CHECK(same(talk(0), ""));
     SEEN(0) = HOST_EVENT_SEEN | HOST_EVENT_WON; CHECK(same(talk(0), "1r0[You won]x"));
     CHECK(same(talk(0), ""));                                          /* once */
+    test_case("people who come, walk and turn, where the player steps");
+    SEEN(4) = 0; room = 9; there = 0;
+    CHECK(same(walk(2, 22, 30, 0), "nothing"));                        /* he has not stepped there */
+    CHECK(!host_event_step(2, 4) && !host_event_step(3, 7) && !host_event_step(6, 5));
+    room = 8; CHECK(!host_event_step(4, 5)); room = 9;
+    CHECK(host_event_step(3, 4)); EQUAL(SEEN(4), 0);
+    CHECK(same(walk(2, 22, 30, 0), "L47 847,10,11,3 M47 W47,12,11,-1! W1,20,21,-1 w1 w0 T1,47,0,8 T47,0,0,5 S30 [Here]G0 "));
+    EQUAL(SEEN(4), HOST_EVENT_SEEN); CHECK(!host_event_step(5, 6));
+    CHECK(at_x == 10.25f && at_z == 10.75f);                           /* where he is after a duel */
+    SEEN(4) = 0; CHECK(!host_event_step(9, 9) && host_event_step(5, 6)); CHECK(same(walk(2, 22, 30, 0), "L47 P47,10,11,2 W47,12,11,-1! W1,20,21,-1 w1 w0 T1,47,0,8 T47,0,0,5 S30 [Here]G0 "));
     test_case("an answer, or any other one");
     SEEN(0) = 0; CHECK(same(walk(2, 21, 30, 0), "nothing"));
     SEEN(0) = HOST_EVENT_SEEN | 2 * HOST_EVENT_ANSWER; SEEN(2) = SEEN(3) = 0; CHECK(same(walk(2, 21, 30, 0), "[Two]")); CHECK(same(walk(2, 21, 30, 0), "nothing"));

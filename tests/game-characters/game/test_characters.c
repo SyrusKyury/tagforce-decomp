@@ -305,7 +305,7 @@ void suite(void)
         date.month = 2; date.day = 3; saved[ELEVEN].look_id = 0;
         date.slot = 9; st_chr_update(ELEVEN, 1); EQUAL(saved[ELEVEN].look, 77);          /* his own table has no hour yet */
         date.slot = 12; st_chr_update(ELEVEN, 1); s = &saved[ELEVEN];
-        CHECK(s->look == 6 && s->x0c == 3 && s->x10 == 4 && s->attr == 2 && s->x16 == 1 && s->pick_a[0] == 1 && s->x30 == 7);      /* what he answers stays */
+        CHECK(s->look == 6 && s->x0c == 3 && s->x10 == 4 && s->attr == 3 /* 2 has no picture */ && s->x16 == 1 && s->pick_a[0] == 1 && s->x30 == 7);      /* what he answers stays */
         date.slot = 25; st_chr_update(ELEVEN, 1); CHECK(s->look == 78 && s->pick_a[0] == 60);
         date.slot = 35; st_chr_update(ELEVEN, 1); CHECK(s->look == 6 && s->pick_a[0] == 1 && s->x38 == 31000);
         part = 2; st_chr_update(ELEVEN, 1); EQUAL(s->look, 0); part = 1;                 /* the second part has no talk of his */

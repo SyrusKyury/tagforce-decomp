@@ -1,12 +1,12 @@
 /* Events made by the player (optional): reads the file named by $TAGFORCE_EVENTS.
 
    The page makes the file (platform/web/ui/lib/events.js), but nothing in it is trusted: a wrong file adds nothing, a wrong event is left out alone.
-   Little endian: "TFEV", version, number of events (u32), then RECORD_BYTES for each:
+   Little endian: "TFEV", version 2, number of events (u32), then RECORD_BYTES for each:
      0 number (0..149, its byte in the save), 1 how it begins: 1 the player talks to a character, 2 by itself, 2 the character of 1, 3 parts of the story (a bit each),
      4 first day: month, day, 6 last one, 8 first and 9 last quarter of an hour (1..73), 10 room, 0 for all, 11 days: 1 Monday to Saturday, 2 Sunday,
      12 a character, 0 for none, with 13 the lowest and 14 the highest friendship (1..9), 15 the number of an event that has to be over, 255 for none, 16 what it has to have left:
-     bits of HOST_EVENT_*, or with 17 not 0 what it must not have left (u8), 18 zero, 20 place of the instructions, 24 how many, 28 place of the offsets of the texts, 32 how many,
-     36 place of the texts, 40 their size in bytes, 44 place of the entries, 48 how many (u32).
+     bits of HOST_EVENT_*, or with 17 not 0 what it must not have left (u8), 18 1 when it begins only where the player steps into the cells of 52 (begins 2), 19 zero, 20 place of the instructions, 24 how many, 28 place of the offsets of the texts, 32 how many,
+     36 place of the texts, 40 their size in bytes, 44 place of the entries, 48 how many (u32), 52 first x and z, 54 last x and z of those cells (u8).
    The offsets are u32 and count letters, the texts are UTF-16 and each ends with 0. An entry is a u32: the instruction where the script goes on, 3 for each duel: won, lost, draw.
    The instructions are those of the game (src/libstory/s_vm.c), 5 u16 each. The first one and that of each entry are not carried out. Of all it has only those of `command` are allowed.
    A card is a number of the game or 0x8000 + the slot of a card of the player. */
@@ -20,9 +20,9 @@
 
 char *getenv(const char *);        /* not <stdlib.h>: see cards.c */
 
-#define VERSION 1
+#define VERSION 2
 #define HEADER_BYTES 12
-#define RECORD_BYTES 52
+#define RECORD_BYTES 56
 #define FILE_MAX_BYTES (2 * 1024 * 1024)
 #define DEPTH 16
 #define OWN_CARD 0x8000
@@ -41,6 +41,7 @@ static u16 rd16(const u8 *p) { return (u16)(p[0] | p[1] << 8); }
 /* n things of `each` bytes at a place of the file that can be divided by `align` */
 static int place_ok(u32 at, u32 n, u32 each, u32 align, u32 size) { return at >= HEADER_BYTES && at % align == 0 && at <= size && n <= (size - at) / each; }
 
+static int dir_ok(int d) { return d >= 0 && d <= 7; }
 static int person(int id) { return id >= 1 && id <= 150; }        /* as scripts count them: one less than PlayerSlot.type */
 
 /* One instruction, on its own. */
@@ -71,6 +72,18 @@ static int command(const u8 *c, u32 texts)
         return person(a) && b == 0;
     case 0xC3CC:
         return a == 2 && b == 1 && rd16(c + 6) == 1;
+    case 0xC3C2:                                               /* the picture shakes: how long, how much */
+        return a >= 1 && a <= 600 && b >= 1 && b <= 4;
+    case HOST_OP_PLACE:
+        return (a == 0 || person(a)) && b < 256 && rd16(c + 6) < 256 && dir_ok(d);
+    case HOST_OP_WALK:
+        return (a == 0 || person(a)) && b < 256 && rd16(c + 6) < 256 && d <= 3;
+    case HOST_OP_TURN:
+        return (a == 0 || person(a)) && (dir_ok(b) || (b == 8 && (rd16(c + 6) == 0 || person(rd16(c + 6)))));
+    case HOST_OP_GONE:
+        return a == 0 || person(a);
+    case HOST_OP_WAIT:
+        return a <= 600;
     case HOST_OP_DECK:
         return a >= 1 && a < HOST_RECIPE_END;
     }
@@ -93,6 +106,8 @@ static const char *check(const u8 *r, u32 size)
         return "wrong days";
     if ((r[12] != 0 && (r[12] < 2 || r[12] > 151 || r[13] < 1 || r[13] > r[14] || r[14] > 9)) || (r[15] != 255 && (r[15] >= HOST_EVENTS_MAX || r[16] == 0)))
         return "wrong conditions";
+    if (r[18] > 1 || (r[18] == 1 && (r[1] != 2 || r[10] == 0 || r[52] > r[54] || r[53] > r[55])))
+        return "wrong place";
     if (!place_ok(code, n, 10, 2, size) || n < 2 || !place_ok(offsets, n_texts, 4, 4, size) || !place_ok(texts, bytes, 1, 4, size) || bytes < 2 || bytes & 1 || rd16(file + texts + bytes - 2) != 0
         || !place_ok(entries, n_entries, 4, 4, size) || n_entries > HOST_EVENT_ENTRIES)
         return "wrong size";
@@ -231,6 +246,8 @@ static int fits(const u8 *r, const HostEventNow *now)
         return 0;
     if (now->slot < r[8] || now->slot > r[9] || (r[10] != 0 && r[10] != now->room) || !(r[11] & (now->sunday ? 2 : 1)))
         return 0;
+    if (r[18] && (now->x < r[52] || now->x > r[54] || now->z < r[53] || now->z > r[55]))
+        return 0;
     if (r[12] != 0) {
         level = now->friendship(r[12]);
         if (level < r[13] || level > r[14])
@@ -257,6 +274,17 @@ void *host_event_now(const HostEventNow *now)
             fprintf(stderr, "events: number %d begins\n", events[i][0]);
             return ready(events[i], 0);
         }
+    return 0;
+}
+
+int host_event_here(const HostEventNow *now)
+{
+    int i;
+
+    find(0);
+    for (i = 0; i < count; i++)
+        if (events[i][18] && fits(events[i], now))
+            return 1;
     return 0;
 }
 

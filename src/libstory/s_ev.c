@@ -243,20 +243,49 @@ void st_pl_x18_set(int v);
 static int host_friendship(int item) { return 1 + st_chr_affinity(st_id_to_deck(item)) / 1000; }
 
 /* The event of the player that begins now: item, whom he talks to, 0 when he walks around. */
-static StoryCmd *host_event_begin(int item)
+static int host_event_look(HostEventNow *out, int item, int x, int z)
 {
-    HostEventNow now = { story_mode_get(), scal_get_month(), scal_get_day(), sdate_get_0c(), sdate_weekday_flag(0), st_pl_room_get(), item, EVENT_BYTES, host_friendship };
+    HostEventNow now = { story_mode_get(), scal_get_month(), scal_get_day(), sdate_get_0c(), sdate_weekday_flag(0), st_pl_room_get(), x, z, item, EVENT_BYTES, host_friendship };
 
-    if (st_sv_alt() || st_free_state0() || st_ev2_get_0())     /* a chapter, a day off or a morning of the game's own */
+    *out = now;
+    return !(st_sv_alt() || st_free_state0() || st_ev2_get_0());     /* a chapter, a day off or a morning of the game's own */
+}
+
+static StoryCmd *host_event_begin(int item, int x, int z)
+{
+    HostEventNow now;
+
+    return host_event_look(&now, item, x, z) ? host_event_now(&now) : 0;
+}
+
+/* Where the player has stepped when an event begins there; x -1 after it has begun. */
+static int host_stepped[2] = { -1, -1 };
+
+/* Asked in each frame of the walk, but the answer can only change in another cell. */
+int host_event_step(int x, int z)
+{
+    static int last[3];
+    HostEventNow now;
+
+    if (last[0] == x && last[1] == z && last[2] == st_pl_room_get())
         return 0;
-    return host_event_now(&now);
+    last[0] = x;
+    last[1] = z;
+    last[2] = st_pl_room_get();
+    if (!host_event_look(&now, 0, x, z) || !host_event_here(&now))
+        return 0;
+    host_stepped[0] = x;
+    host_stepped[1] = z;
+    last[2] = -1;                      /* another one can wait in the same cell */
+    return 1;
 }
 
 /* Before the player walks: 1 when an event has begun by itself. */
 int host_event_walk(void)
 {
-    StoryCmd *script = host_event_begin(0);
+    StoryCmd *script = host_event_begin(0, host_stepped[0], host_stepped[1]);
 
+    host_stepped[0] = -1;
     if (script == 0)
         return 0;
     memset(&host_talk, 0, sizeof host_talk);
@@ -369,7 +398,7 @@ void st_event_start(int kind, int chr, int ev)
     StoryCmd *script;
 
 #ifndef __MWERKS__
-    script = kind == 0 && chr >= 0 ? host_event_begin(st_id_to_item(chr)) : kind == 6 && ev >= HOST_EVENT_AFTER ? host_event_after(ev, ((DuelResults *)game_state2_get())->result, EVENT_BYTES) : 0;
+    script = kind == 0 && chr >= 0 ? host_event_begin(st_id_to_item(chr), -1, -1) : kind == 6 && ev >= HOST_EVENT_AFTER ? host_event_after(ev, ((DuelResults *)game_state2_get())->result, EVENT_BYTES) : 0;
     if (script != 0) {
         memset(&host_talk, 0, sizeof host_talk);
         vm_start(kind == 6 ? st_duel_param0() : chr, script);

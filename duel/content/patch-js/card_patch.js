@@ -486,8 +486,10 @@
 
   // ---------------------------------------------------------------- events (docs/events.md)
 
-  var EVENT_FIELDS = ["schema", "id", "name", "start", "who", "who_name", "parts", "from", "to", "at", "until", "days", "room", "room_name", "friend", "friendship", "after", "result", "not", "step"], EVENT_STEPS = 400,
-    STEP_FIELDS = { say: ["who", "say", "side", "face"], tell: ["say"], leave: [], ask: ["answers", "goes"], duel: ["who", "deck", "won", "lost", "draw"], card: ["number", "id", "count"], money: ["amount"], friendship: ["who", "points"] };
+  var EVENT_FIELDS = ["schema", "id", "name", "start", "who", "who_name", "parts", "from", "to", "at", "until", "days", "room", "room_name", "area", "friend", "friendship", "after", "result", "not", "step"], EVENT_STEPS = 400,
+    STEP_FIELDS = { say: ["who", "say", "side", "face"], tell: ["say"], leave: [], ask: ["answers", "goes"], duel: ["who", "deck", "won", "lost", "draw"], card: ["number", "id", "count"], money: ["amount"], friendship: ["who", "points"],
+      place: ["who", "x", "z", "dir"], walk: ["who", "x", "z", "run", "meanwhile"], turn: ["who", "dir", "to"], gone: ["who"], wait: ["seconds"], fade: ["to", "seconds"], shake: ["seconds", "strength"] },
+    ON_MAP = ["place", "walk", "turn", "gone"];       // on the map of the room; there the player is the character 0
   /* What is wrong with a parsed event.toml, as [text]; empty means valid. */
   function eventProblems(e) {
     var out = [], blocks = { "": true }, called = {}, duels = 0;
@@ -510,6 +512,7 @@
     if (e.until !== undefined && hour(e.until) && hour(e.until) <= (hour(e.at) || 345)) { out.push("until: not after at"); }
     if (e.days !== undefined && ["all", "week", "sunday"].indexOf(e.days) < 0) { out.push("days: all, week or sunday"); }
     if (e.room !== undefined && !whole(e.room, 1, 255)) { out.push("room: the number of a room, 1 to 255"); }
+    if (e.area !== undefined && (e.start !== "auto" || e.room === undefined || !Array.isArray(e.area) || e.area.length !== 4 || e.area.some(function (v) { return !whole(v, 0, 255); }) || e.area[0] > e.area[2] || e.area[1] > e.area[3])) { out.push("area: the first x and z and the last x and z of some cells of the room, for an event that begins by itself in one room"); }
     if (e.friendship !== undefined && (!Array.isArray(e.friendship) || e.friendship.length !== 2 || !whole(e.friendship[0], 1, 9) || !whole(e.friendship[1], e.friendship[0], 9) || !(person(e.friend) || (e.friend === undefined && e.start === "talk")))) { out.push("friendship: the lowest and the highest level, 1 to 9, with friend"); }
     if (e.after !== undefined && (typeof e.after !== "string" || !PACK_ID.test(e.after) || e.after === e.id)) { out.push("after: the id of another event"); }
     if (e.result !== undefined && !(typeof e.result === "string" && /^(seen|won|lost|answer [1-5])$/.test(e.result))) { out.push("result: seen, won, lost, or answer 1 to 5"); }
@@ -526,7 +529,7 @@
       if (!Object.prototype.hasOwnProperty.call(STEP_FIELDS, s.kind)) { out.push(at + ".kind: one of " + Object.keys(STEP_FIELDS).join(", ")); return true; }
       Object.keys(s).forEach(function (k) { if (k !== "kind" && k !== "block" && k !== "who_name" && fields.indexOf(k) < 0) { out.push(at + "." + k + ": unknown field"); } });
       if (s.block !== undefined) { if (!block(s.block)) { out.push(at + ".block: letters, digits and -"); } blocks[s.block] = true; }
-      if (fields.indexOf("who") >= 0 && !person(s.who)) { out.push(at + ".who: the number of a character or the id of one of a patch"); }
+      if (fields.indexOf("who") >= 0 && !person(s.who) && !(s.who === 0 && ON_MAP.indexOf(s.kind) >= 0 && s.kind !== "gone")) { out.push(at + ".who: the number of a character or the id of one of a patch"); }
       if (fields.indexOf("say") >= 0 && !short(s.say, 200)) { out.push(at + ".say: text of 1 to 200 characters"); }
       if (s.side !== undefined && ["left", "right"].indexOf(s.side) < 0) { out.push(at + ".side: left or right"); }
       if (s.face !== undefined && !whole(s.face, 1, 19)) { out.push(at + ".face: 1 to 19"); }
@@ -543,6 +546,15 @@
         if ((s.number === undefined) === (s.id === undefined) || (s.number !== undefined ? !whole(s.number, 4007, 6957) : typeof s.id !== "string" || !PACK_ID.test(s.id))) { out.push(at + ": a number of the game or the id of a card, one of them"); }
         if (s.count !== undefined && !whole(s.count, 1, 3)) { out.push(at + ".count: 1 to 3"); }
       }
+      if (ON_MAP.indexOf(s.kind) >= 0 && e.room === undefined) { out.push(at + ": people move only in an event with a room"); }
+      if (["place", "walk"].indexOf(s.kind) >= 0 && !(whole(s.x, 0, 255) && whole(s.z, 0, 255))) { out.push(at + ": x and z, a cell of the room"); }
+      if (s.dir !== undefined && !whole(s.dir, 0, 7)) { out.push(at + ".dir: 0 to 7"); }
+      ["run", "meanwhile"].forEach(function (k) { if (s[k] !== undefined && typeof s[k] !== "boolean") { out.push(at + "." + k + ": true or false"); } });
+      if (s.kind === "turn" && ((s.dir === undefined) === (s.to === undefined) || (s.to !== undefined && ((s.to !== 0 && !person(s.to)) || s.to === s.who)))) { out.push(at + ": dir, or to with another character"); }
+      if (s.seconds !== undefined && !(typeof s.seconds === "number" && s.seconds >= 0.1 && s.seconds <= 20)) { out.push(at + ".seconds: 0.1 to 20"); }
+      if (s.kind === "shake" && s.seconds === undefined) { out.push(at + ".seconds: required"); }
+      if (s.strength !== undefined && !whole(s.strength, 1, 4)) { out.push(at + ".strength: 1 to 4"); }
+      if (s.kind === "fade" && ["dark", "light"].indexOf(s.to) < 0) { out.push(at + ".to: dark or light"); }
       if (s.kind === "money" && (!whole(s.amount, -60000, 60000) || !s.amount)) { out.push(at + ".amount: 1 to 60000, or less than 0"); }
       if (s.kind === "friendship" && (!whole(s.points, -8000, 8000) || !s.points)) { out.push(at + ".points: 1 to 8000, or less than 0"); }
       return out.length > before;                          // one wrong step is enough
