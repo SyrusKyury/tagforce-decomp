@@ -396,14 +396,23 @@ void *dd_cards_cip_h(void)
     return dd_cards.cip_h;
 }
 
+#ifndef __MWERKS__
+#include "host_foils.h"
+#endif
 /* sets the texture of card `id` (medium image), or the generic card back */
 void *dd_card_texture(void *list, int id)
 {
     DdCards *c = &dd_cards;
     int loaded;
 
+#ifndef __MWERKS__
+    host_foil_as = id > 0 ? host_duel_skin(id, 0) : -1;
+#endif
     if (id > 0)
         list = cip_get_image(list, c->cip_m, id, inv_get_hi(id), &loaded);
+#ifndef __MWERKS__
+    host_foil_as = -1;
+#endif
     if (id <= 0 || loaded == 0)
         list = gim_set_texture(list, dd_gim_get(0x40002));
     return list;

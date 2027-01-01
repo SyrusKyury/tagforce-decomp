@@ -88,12 +88,29 @@ void dd_info_term(void)
     }
 }
 
+#ifndef __MWERKS__
+#include "host_foils.h"
+/* The card of a panel has its owner, and a card of the opponent the look of its rarity. */
+static int dd_info_skin(int id)
+{
+    int i;
+
+    for (i = 0; i < 2; i++)
+        if (dd_info.view[i].card == id && dd_info.view[i].uid != 0)
+            return host_duel_skin(id, dd_info.view[i].uid);
+    return host_duel_skin(id, 0);
+}
+#endif
+
 /* draws the panel(s) on layer 6 */
 void dd_info_draw(void)
 {
     DdInfo *in = &dd_info;
     void *list = dl_disable(dl_select_layer(6, 0), 1);
 
+#ifndef __MWERKS__
+    host_foil_asks = dd_info_skin;
+#endif
     switch (in->state) {
     case 0:
     case 1:
@@ -106,6 +123,9 @@ void dd_info_draw(void)
         list = cardlist_draw_pair_at(list, in->x, 0, &in->view[0], &in->view[1]);
         break;
     }
+#ifndef __MWERKS__
+    host_foil_asks = 0;
+#endif
     dl_set_list(dl_enable(list, 1));
 }
 

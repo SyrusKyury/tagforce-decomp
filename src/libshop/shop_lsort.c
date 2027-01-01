@@ -17,6 +17,9 @@ unsigned char shop_trap_order[8] = { 0x13, 0x0A, 0x13, 0x13, 0x0B, 0x13, 0x13, 0
 int inv_get_state(unsigned short id);
 int inv_get_flag7(unsigned short id);
 int card_get_prop6_hi(unsigned short id);
+#ifndef __MWERKS__
+#include "host_skins.h"
+#endif
 int card_get_sort(unsigned short id);
 int card_get_sort_position(unsigned short id);
 int card_get_attribute_icon(unsigned short id);
@@ -119,7 +122,11 @@ int shop_sort_value(ShopItem *it, unsigned short key)
         v = inv_get_state(it->id) != 0;
         break;
     case 3:
+#ifndef __MWERKS__
+        v = -it->pad8;                 /* the rarity it was found in, include/host_skins.h */
+#else
         v = -card_get_prop6_hi(it->id);
+#endif
         break;
     case 4:
         v = -inv_get_flag7(it->id);
@@ -183,7 +190,11 @@ int shop_item_key(ShopItem *it, unsigned short key)
         v = inv_get_state(it->id) == 0;
         break;
     case 3:
+#ifndef __MWERKS__
+        return host_skin_rarity(it->pad8);
+#else
         return card_get_prop6_hi(it->id);
+#endif
     case 4:
         v = inv_get_flag7(it->id);
         break;

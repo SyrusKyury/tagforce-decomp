@@ -46,6 +46,9 @@ int card_get_atk_q(unsigned short id);
 int card_get_def_q(unsigned short id);
 int card_get_prop5_hi(unsigned short id);
 int card_get_prop6_hi(unsigned short id);
+#ifndef __MWERKS__
+#include "host_skins.h"
+#endif
 unsigned short card_top_get_letter(unsigned short id);
 void font_set_flag4000(int on);
 void font_set_flag8(int on);
@@ -416,7 +419,11 @@ unsigned int *shop_list_row(unsigned int *list, ShopItem *it, int row)
         atk = 0;
         def = 0;
     }
+#ifndef __MWERKS__
+    rarity = host_skin_rarity(it->pad8);
+#else
     rarity = card_get_prop6_hi(it->id);
+#endif
     y = 0x1A;
     y += row * 0x2D;
     list = shop_ui_draw_card_pict(list, 0x97, y, 1, 0xFFFFFFFF, &e, shop_res_get(0x2020), shop_res_get(0x2021),

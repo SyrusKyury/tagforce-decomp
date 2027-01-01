@@ -23,11 +23,12 @@ int host_pack_look(int i);         /* 0..47: the pack of the game that it looks 
 enum { HOST_PACK_BOX, HOST_PACK_SIDE, HOST_PACK_FRONT, HOST_PACK_ICON, HOST_PACK_PICTURES };
 void *host_pack_picture(int i, int which);
 
-/* Percent of the cards of the pack of which count() is above 0. */
-int host_pack_complete(int i, int (*count)(unsigned short id));
+/* Percent of the cards of the pack for which has() is above 0. A card that is there in two rarities counts twice, skin: the rarity (include/host_skins.h). */
+int host_pack_complete(int i, int (*has)(unsigned short id, int skin));
 
 /* Opens one: host_pack_size(i) different cards in out, the best one last. The best one has a rarity by the odds of the pack, the others are
-   Common as long as there are any. Uses at most two numbers of rnd() for a card and always ends. Returns how many cards. */
-int host_pack_open(int i, unsigned short *out, unsigned int (*rnd)(void));
+   Common as long as there are any. Uses at most two numbers of rnd() for a card and always ends. Returns how many cards. skins: the rarity of each,
+   include/host_skins.h. */
+int host_pack_open(int i, unsigned short *out, unsigned char *skins, unsigned int (*rnd)(void));
 
 #endif

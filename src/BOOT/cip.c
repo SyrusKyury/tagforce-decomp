@@ -29,6 +29,18 @@ static int cip_is_cpm(Cip *c);             /* static: lets the compiler keep t-r
 void *cip_draw(void *list, Cip *c, void *data);
 #ifndef __MWERKS__
 #include "host_cards.h" /* the player's own cards, platform/pc/cards.c */
+#include "host_foils.h"
+unsigned int *gfx_get_state(void);
+
+/* A medium picture with the look of its skin, platform/pc/foils.c. */
+static void *cip_draw_foil(void *list, Cip *c, void *data, int id)
+{
+    const unsigned int *dots = cip_is_cpm(c) ? host_foil_medium(id, host_foil_skin(id), data, gfx_get_state()[0]) : 0;
+
+    if (dots == 0)
+        return cip_draw(list, c, data);
+    return dl_tex_image(dl_tex_mode(list, 3, 0, 0, 0), 0, 64, 64, 64, (void *)dots);
+}
 #endif
 
 const char *scene_module_name(int id)
@@ -237,7 +249,7 @@ unsigned int *cip_get_image(unsigned int *list, void *handle, int id, int varian
     if (host_card_picture(id, cip_is_cpm(c)) != 0) {
         if (loaded_out != 0)
             *loaded_out = 1;
-        return cip_draw(list, c, host_card_picture(id, cip_is_cpm(c)));
+        return cip_draw_foil(list, c, host_card_picture(id, cip_is_cpm(c)), id);
     }
 #endif
     base = (unsigned char *)&c->hdr;
@@ -254,6 +266,9 @@ unsigned int *cip_get_image(unsigned int *list, void *handle, int id, int varian
     if (e->data > 0x10) {
         if (loaded_out != 0)
             *loaded_out = 1;
+#ifndef __MWERKS__
+        return cip_draw_foil(list, c, (void *)e->data, id);
+#endif
         return cip_draw(list, c, (void *)e->data);
     }
     if (e->data == 2)

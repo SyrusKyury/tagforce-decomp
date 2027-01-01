@@ -329,6 +329,13 @@ typedef struct Vtx16 {                 /* GU_TEXTURE_16BIT | GU_VERTEX_16BIT */
     short x, y, z;
 } Vtx16;
 
+#ifndef __MWERKS__
+#include "host_foils.h"
+static int cardlist_foil_id;
+static void *cardlist_foil(void *list, int x, int y, void *tex, int name);
+void *dl_shade_model(void *list, int mode);
+#endif
+
 #define VTYPE 0x800102                 /* 16-bit uv and xyz, transform 2D */
 
 int cardlist_ready(void);
@@ -700,6 +707,50 @@ void *cardlist_draw_quad(void *list, int x, int y)
     return list;
 }
 
+#ifndef __MWERKS__
+/* The look of a skin over the picture at x, y, and over the name of a whole card, platform/pc/foils.c. */
+static void *cardlist_foil(void *list, int x, int y, void *tex, int name)
+{
+    HostFoilPass p[HOST_FOIL_PASSES];
+    int i, n = host_foil_big(cardlist_foil_id, host_foil_skin(cardlist_foil_id), tex, gfx_get_state()[0], x, y, name, p);
+
+    for (i = 0; i < n; i++) {
+        list = p[i].blend == HOST_FOIL_OVER ? dl_blend_func(list, 0, 2, 3, 0, 0) : p[i].blend == HOST_FOIL_ADD ? dl_blend_func(list, 0, 2, 10, 0, 0xFFFFFFFF) : dl_blend_func(list, 0, 0, 10, 0, 0xFFFFFFFF);
+        if (p[i].tex != 0) {
+            list = dl_enable(list, 9);
+            list = dl_tex_mode(list, 3, 0, 0, 0);
+            list = dl_tex_image(list, 0, 0x80, 0x40, 0x80, (void *)p[i].tex);
+        } else {
+            list = dl_disable(list, 9);
+        }
+        list = dl_draw_array(dl_shade_model(list, 1), 3, HOST_FOIL_VTYPE, p[i].n, 0, (void *)p[i].v);
+    }
+    if (n != 0) {
+        list = dl_enable(list, 9);
+        list = dl_blend_func(list, 0, 2, 3, 0, 0);
+        list = dl_ambient_color(list, 0xFFFFFFFF);
+    }
+    return list;
+}
+#endif
+
+#ifndef __MWERKS__
+/* A light over the small picture of a card that wears a skin, in the lists. */
+void *host_foil_tile(void *list, int x, int y, int id, unsigned int color)
+{
+    const HostFoilVert *v;
+    int n = color >> 24 == 255 ? host_foil_small(host_foil_skin(id), gfx_get_state()[0], x, y, 22, 30, &v) : 0;
+
+    if (n == 0)
+        return list;
+    list = dl_disable(list, 9);
+    list = dl_blend_func(list, 0, 0, 10, 0, 0xFFFFFFFF);
+    list = dl_draw_array(dl_shade_model(list, 1), 3, HOST_FOIL_VTYPE, n, 0, (void *)v);
+    list = dl_blend_func(list, 0, 2, 3, 0, 0);
+    return dl_ambient_color(dl_enable(list, 9), color);
+}
+#endif
+
 /* The full card: picture, attribute frame, name, level stars, type icons, ATK/DEF, text. */
 void *card_draw_card(void *list, int x, int y, void *tex, unsigned short *name, unsigned short *line, unsigned short *desc, CardStats *s)
 {
@@ -709,6 +760,10 @@ void *card_draw_card(void *list, int x, int y, void *tex, unsigned short *name, 
         list = card_draw_pict2(list, x + 8, y + 9, tex);
     }
     list = card_draw_attr_icon(list, x + 0x58, y + 9, s->kind);
+#ifndef __MWERKS__
+    if (tex != 0)
+        list = cardlist_foil(list, x + 0xF, y + 0x22, tex, 1);
+#endif
     if (s->attr - 0xDU < 2) {
         list = card_draw_kind_frame(list, x + 10, y + 0x16, s->attr, s->prop5);
     } else {
@@ -886,6 +941,9 @@ void *cardlist_draw_picture_small(void *list, int x, int y, void *tex, int vram,
     list = gfx_set_draw_target(list, vram, -1, 0x80, 0xC4, 3);
     list = dl_ambient_color(list, 0xFFFFFFFF);
     list = card_draw_pict(list, 0, 0, tex);
+#ifndef __MWERKS__
+    list = cardlist_foil(list, 0, 0, tex, 0);
+#endif
     list = gfx_set_default_target(list);
     if (fade != 0 && fade <= 9) {
         k = int_abs(fade - 5);
@@ -1875,6 +1933,9 @@ void *cardlist_get_picture(int id, int variant)
     if (!cip_is_loaded(h)) {
         return 0;
     }
+#ifndef __MWERKS__
+    cardlist_foil_id = id;             /* whose picture is drawn next */
+#endif
     return cip_read_card(h, id, variant);
 }
 
