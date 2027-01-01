@@ -151,6 +151,33 @@ void host_styles_check(void)
     } while (again);
 }
 
+/* Of the sheets of the students; the brightest shades become lighter, the others darker than this. */
+static const struct { const char *name; u32 rgb; } tints[HOST_TINT_PARTS][16] = {
+    { { "Black", 0x2A2A34 }, { "Dark brown", 0x4A2E20 }, { "Brown", 0x7A4A2A }, { "Light brown", 0xA97845 }, { "Blond", 0xE8C860 }, { "Platinum", 0xEEE4C0 }, { "White", 0xE8E8F0 }, { "Grey", 0x8A8E98 },
+      { "Red", 0xB82828 }, { "Orange", 0xE07828 }, { "Pink", 0xF088B0 }, { "Purple", 0x7C48B0 }, { "Blue", 0x3458C0 }, { "Light blue", 0x60B8E0 }, { "Green", 0x3C9850 } },
+    { { "Porcelain", 0xFCE6DA }, { "Fair", 0xF6D2B8 }, { "Peach", 0xEEBE98 }, { "Golden", 0xDCA878 }, { "Tan", 0xC48C5C }, { "Brown", 0x9C6840 }, { "Dark brown", 0x74482C }, { "Deep", 0x50301F } },
+    { { "Red", 0xC83030 }, { "Orange", 0xE08030 }, { "Yellow", 0xE8C838 }, { "Green", 0x389048 }, { "Teal", 0x2C9890 }, { "Light blue", 0x58A8E0 }, { "Blue", 0x3050B8 }, { "Purple", 0x7840A8 }, { "Pink", 0xE878A8 },
+      { "Brown", 0x805030 }, { "Black", 0x30303A }, { "Grey", 0x888C98 }, { "White", 0xE4E6EE } },
+};
+
+const char *host_tint(int part, int i, unsigned int *rgb)
+{
+    if (part < 0 || part >= HOST_TINT_PARTS || i < 0 || i >= 16 || tints[part][i].name == 0)
+        return 0;
+    if (rgb != 0)
+        *rgb = tints[part][i].rgb;
+    return tints[part][i].name;
+}
+
+int host_tint_count(int part)
+{
+    int n = 0;
+
+    while (host_tint(part, n, 0) != 0)
+        n++;
+    return n;
+}
+
 /* What was kept as number + 1 when it is of this kind and can be worn, else the first one that everybody has. */
 static int worn(int kept, int kind)
 {
@@ -172,20 +199,28 @@ void host_look_get(HostLook *out)
     out->head = worn(*host_style_cell(2) >> 8, HOST_STYLE_HEAD);
     out->clothes = worn(*host_style_cell(3) >> 8, HOST_STYLE_CLOTHES);
     out->colour = *host_style_cell(4) >> 8;
-    if (out->colour >= HOST_STYLE_COLOURS)
+    out->skin = *host_style_cell(5) >> 8;
+    out->dye = *host_style_cell(6) >> 8;
+    if (out->colour >= HOST_STYLE_COLOURS + host_tint_count(HOST_TINT_HAIR))
         out->colour = 0;
+    if (out->skin > host_tint_count(HOST_TINT_SKIN))
+        out->skin = 0;
+    if (out->dye > host_tint_count(HOST_TINT_CLOTHES))
+        out->dye = 0;
 }
 
 void host_look_set(const HostLook *look)
 {
-    int kept[5], i;
+    int kept[7], i;
 
     kept[0] = look->made;
     kept[1] = look->full + 1;
     kept[2] = look->head + 1;
     kept[3] = look->clothes + 1;
     kept[4] = look->colour;
-    for (i = 0; i < 5; i++)
+    kept[5] = look->skin;
+    kept[6] = look->dye;
+    for (i = 0; i < 7; i++)
         *host_style_cell(i) = (u16)((*host_style_cell(i) & 255) | kept[i] << 8);
 }
 
@@ -204,7 +239,7 @@ void host_style_pieces(int *head, int *body, int *colour)
     host_look_get(&now);
     *head = host_style_model(now.head);
     *body = host_style_model(now.clothes);
-    *colour = now.colour;
+    *colour = now.colour < HOST_STYLE_COLOURS ? now.colour : 0;      /* a tint is painted over the first one */
 }
 
 /* A GIM of one picture of 64 x 128 with 8888 pixels, as those of the characters of the player. */
