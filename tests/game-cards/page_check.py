@@ -187,7 +187,7 @@ def main(argv):
                 menu = "(async () => { const b = document.createElement('div'); await TF.features.find(f => f.id === 'cards-list').render(b); return b.textContent; })()"
                 page.expect("and so does the menu", cdp.eval(menu).endswith("In the shop: CieloNot in the shop: Vuota, it has odds for rare cards, but no such card"), cdp.eval(menu))
                 load()
-                page.expect("the game gets the packs after a reload", packs() == ["/packs.bin", "84,70,80,75,1,0,0,0,1,0,0,0"])
+                page.expect("the game gets the packs after a reload", packs() == ["/packs.bin", "84,70,80,75,2,0,0,0,1,0,0,0"])
                 load()
                 cdp.eval("GC.setEnabled('bustine', false)")
                 page.expect("a patch that is off has no packs in the shop", packs() == [None, None])
