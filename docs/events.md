@@ -78,6 +78,10 @@ Of the event itself, or of a step: `kind = "if"`, `when = "gate"`, `yes` and `no
 
 `not = true` turns each of them round. The main story of the game goes by days, so what has happened in it is a `date`. Older files have `friend`, `friendship`, `after`, `result` and `not` at the top; they still count, and the editor writes them as conditions.
 
+## Listening in the editor
+
+*Listen* at a music step plays a file of the author, or a track of the game when the author has given his disc under *Your disc* (a disc given before this was there has to be given once more). The scene that is played on the page has its music too. The tracks are in `snd/psp_snddat.bin`; `TFDisc.readTracks` finds them by the list of sounds in the program. They are ATRAC3+, which no browser plays, so `tools/at3_build.py` builds the decoder of FFmpeg as a module of 140 KB when the site is made; FFmpeg's sources and the module are not in this repository. Its output was compared with FFmpeg's own on two files of the PPSSPP project: the same to 4 parts in 10 million.
+
 ## Music of the author
 
 `file` names an MP3, OGG, M4A, WAV or FLAC in the folder `music` beside `event.toml`: small letters, digits and `-`, 8 MB at most; the first six minutes play, again and again. The page turns it into `music.bin` when the patch is installed (`platform/web/ui/lib/music.js`), `platform/pc/music.c` plays it at the volume of the music in the options.

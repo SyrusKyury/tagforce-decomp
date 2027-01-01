@@ -315,6 +315,27 @@ def archive(files):
     return b"EHP\x03" + struct.pack("<III", 0, 0, len(files)) + head + b"".join(n.encode() + b"\0" + struct.pack("<I", len(d)) for n, d in files.items()) + body
 
 
+def small_bank():
+    """The music of the game as far as disc.js reads it -> (the list of the sounds, psp_snddat.bin): 40 groups of one sound, each with a RIFF file of its own length; track 3 is group 17."""
+    groups, body, at = 40, b"", []
+    for i in range(groups):
+        song = tune(i + 1)
+        at.append((len(body), 16 + len(song)))
+        body += bytes(12) + struct.pack("<I", len(song)) + song + bytes(-len(song) % 16)
+    head = struct.pack("<IIHHHHHH4I4I", 0x53444853, 0, 0x21, 0, groups, 5, 0, 0, *[0] * 8) + bytes(8 * (groups + 5))
+    return (b"SHDS" + bytes(12) + head + b"".join(struct.pack("<4I", 0, 0, size, 0) for _, size in at) + b"".join(struct.pack("<I", x) for x, _ in at) + struct.pack(f"<{groups}H", *range(groups)), body)
+
+
+def tune(frames):
+    """An ATRAC3+ file of silence: each frame says at once that it has no channels. It repeats from sample 1000 on."""
+    block = 0x178
+    chunk = lambda name, d: name + struct.pack("<I", len(d)) + d  # noqa: E731
+    form = struct.pack("<HHIIHH", 0xFFFE, 2, 44100, 16021, block, 0) + struct.pack("<HHI", 34, 2048, 3) + bytes.fromhex("bfaa23e958cb7144a119fffa01e4ce62") + bytes(12)
+    loop = struct.pack("<9I", 0, 0, 22676, 60, 0, 0, 0, 1, 24) + struct.pack("<6I", 0, 0, 1000, 2048 * frames - 1, 0, 0)
+    body = b"WAVE" + chunk(b"fmt ", form) + chunk(b"fact", struct.pack("<3I", 2048 * frames, 0, 0)) + chunk(b"smpl", loop) + chunk(b"data", (b"\x60" + bytes(block - 1)) * (frames + 1))
+    return b"RIFF" + struct.pack("<I", len(body)) + body
+
+
 def small_disc():
     """The files of a disc with an invented card database (the numbers and names of game_cards.json) and one picture: what disc.js reads."""
     names = {int(k): v for k, v in json.loads((made_up.SITE / "game_cards.json").read_text(encoding="utf-8")).items()}
@@ -345,7 +366,7 @@ def small_disc():
     first = archive({"Scr001Deck.bin": play((2, 2, 2, 5, 0, 0, 0, 1), (0, 0, 0, 0, 0, 0, 0, 2)), "Scr002Deck.bin": play(), "Scr001GG.bin": struct.pack("<9H", 7, 1, 9, 0, 1, 3, 0, 0, 0)})
     people = {"gmodule/libfield.prx": small_module(), "field/sd/sd_03.gim": sheet((30, 0, 0)), "field/sd/heads.gim": sheet((0, 0, 30)), "field/sd/bodies.gim.gz": gzip.compress(sheet((9, 9, 9), (0, 30, 0)))}
     return {**people, "duelsys/cardinfo_eng.ehp": info, "card/cardh_e.cip": art, "field/bustup/bu_jdi.ehp.gz": gzip.compress(small_figure()),
-            "field/map/bg_01_01.ehp": small_room(), "../SYSDIR/BOOT.BIN": program, "script/st01_t01_brain.ehp": first, "script/st02_t01_brain.ehp": archive({"Scr001Deck.bin": play((0, 0, 0, 0, 0, 1, 0, 1))})}
+            "field/map/bg_01_01.ehp": small_room(), "../SYSDIR/BOOT.BIN": program + small_bank()[0], "snd/psp_snddat.bin": small_bank()[1], "script/st01_t01_brain.ehp": first, "script/st02_t01_brain.ehp": archive({"Scr001Deck.bin": play((0, 0, 0, 0, 0, 1, 0, 1))})}
 
 
 def sheet(*colours):
@@ -471,6 +492,8 @@ def disc(page, tmp):
     wait("document.getElementById('disc-said').textContent.startsWith('Your disc is used')")
     got = ev("(async () => { const f = await TFDisc.facts(), c = f.cards.get(4007), i = await TFDisc.image(4007), k = document.createElement('canvas').getContext('2d'); k.drawImage(i, 0, 0); return [f.cards.size > 2000, c.description, c.atk, c.def, String(c.head), f.byPassword.get(c.password), i.width, String(k.getImageData(40, 40, 1, 1).data)].join('|'); })()")
     page.expect("it is there after the page is loaded again, with texts, values and pictures", got == "true|From the disc, 4007.|1230|450|1,0,11,1,4,1,0,0|4007|78|255,0,0,255", got)
+    got = ev("(async () => { const t = await TFDisc.track(3), none = await TFDisc.track(24); let why = ''; try { await TFTune.play(3); } catch (e) { why = e.message; } return [new TextDecoder().decode(t.slice(0, 4)), t.length, none, TFTune.number(), why].join('|'); })()")
+    page.expect("the music of the game is kept; without the decoder the page says so", got == f"RIFF|{len(tune(18))}||0|This copy of the editor cannot play the music of the game.", got)
     page.expect("a figure of the game is put together from its pieces", figure() == "0,255,0,255|0,0,0,0", figure())
     look = lambda who: ev(f"""(async () => {{ const s = await TFDisc.sprite({who}); if (!s) {{ return 'none'; }} const at = (d, step, x, y) => String(s(d, step).getContext('2d').getImageData(x, y, 1, 1).data.slice(0, 3));
       return [[1, undefined], [3, 0], [5, undefined], [7, undefined]].map(([d, step]) => at(d, step, 25, 40) + ';' + at(d, step, 25, 90)).join('|'); }})()""")  # noqa: E731
@@ -645,6 +668,9 @@ def event(page, tmp):
     page.expect("with one it is ready", page.text("#v-state") == "Ready", page.text("#v-why"))
     # music: one of the game, then a file of the author, kept in the patch
     fill("#v-scene > div > .find > .v-add", "music")
+    ev(f"document.querySelector({json.dumps(last + '.v-listen')}).click()")
+    wait("document.getElementById('v-error').textContent !== ''")
+    page.expect("a track of the game has a button to listen, which says what is missing", "music of the game" in page.text("#v-error") and "Listen" in page.text(last + ".v-listen"), page.text("#v-error"))
     page.expect("the music of the game says where it plays", "forest" in ev(f"document.querySelector({json.dumps(last + 'select')}).selectedOptions[0].textContent"), "")
     ev("(() => { const was = HTMLInputElement.prototype.click; HTMLInputElement.prototype.click = function () { if (this.type !== 'file') { return was.call(this); } const d = new DataTransfer(); d.items.add(new File([new Uint8Array([1, 2, 3])], 'My Battle!.mp3')); this.files = d.files; HTMLInputElement.prototype.click = was; this.onchange(); }; })()")
     fill(last + "select", "new")
