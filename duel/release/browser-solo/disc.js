@@ -10,6 +10,7 @@
  *   TFDisc.decks(number)   -> a promise of the decks a character of the game plays in the story: [{ name, card: [{ number, count }], parts, from, to }], from and to null for
  *                             the days that no other line has; [] when the disc has none for him or was given without its program
  *   TFDisc.allDecks()      -> a promise of { character: his decks }, as decks gives them, each with its number
+ *   TFDisc.limits()        -> a promise of the banlist a new game begins with: [[number, 0 to 2], ...], or null
  *   TFDisc.poses()         -> a promise of the expressions of each big figure: { character: [{ face, frame }] }, face as a script of the story counts them, frame of its animation
  *   TFDisc.room(name)      -> a promise of the files of a room of the map, "bg_01_01" and so on (room_view.js), or null; rooms() of how many there are
  *   TFDisc.drop()          -> forgets it
@@ -158,6 +159,19 @@ const TFDisc = (() => {
     return out;
   }
 
+  /* card_limit_table of the program (symbols/BOOT.txt): 83 pairs of a card and its limit. Its address is the one in memory: the segments of the file say where it is. */
+  function readLimits(program) {
+    const at = 0x0887544C, base = u16(program, 16) === 2 ? 0 : 0x08804000, out = [];
+    for (let i = 0, o = u32(program, 28); i < u16(program, 44); i++, o += u16(program, 42)) {
+      const from = u32(program, o + 4), there = at - base - u32(program, o + 8);
+      if (u32(program, o) !== 1 || there < 0 || there + 332 > u32(program, o + 16)) { continue; }
+      for (let k = 0; k < 83; k++) { out.push([u16(program, from + there + 4 * k), u16(program, from + there + 4 * k + 2)]); }
+      if (out.every(([c, l]) => c >= 4007 && c <= 6957 && l < 3) && new Set(out.map(([c]) => c)).size === 83) { return out; }
+      out.length = 0;
+    }
+    throw new Error("another version");
+  }
+
   /* The expressions: libfield.prx has a table of 19 pairs (number, frame) for each file of a figure (field_anim_frames), and the names of the files in the same order, 16 bytes each.
      Both lie in its data as they lie in memory, so one tells where the other is. -> { name of the file: [{ face, frame }] } */
   function readPoses(prx) {
@@ -175,7 +189,7 @@ const TFDisc = (() => {
 
   const ROOM_FILES = "01_01 01_02 02_01 02_02 02_03 02_04 02_05 02_06 02_07 02_08 03_01 04_01 05_01 06_01 07_01 08_01 09_01 10_01 11_01 14_01 15_01 16_01 18_01 19_01 20_01 21_01 22_01 22_02".split(" ").map((n) => "bg_" + n), maps = new Map();      // maps: only without a database
   let kept = null;                                                                   // a promise of { facts, art, slots } or null
-  const opened = ({ info, art, busts, decks, poses, rooms }) => ({ rooms: rooms || [], poses: poses || {}, decks: decks || {}, busts: busts || {}, facts: TFFacts.open(read(info)), art, slots: unpack(info)["CARD_IntID.bin"] });
+  const opened = ({ info, art, busts, decks, poses, rooms, limits }) => ({ limits: limits || null, rooms: rooms || [], poses: poses || {}, decks: decks || {}, busts: busts || {}, facts: TFFacts.open(read(info)), art, slots: unpack(info)["CARD_IntID.bin"] });
   function there() {
     kept = kept || store("readonly", (s) => s.get("disc")).then((d) => (d ? opened(d) : null)).catch(() => null);
     return kept;
@@ -184,12 +198,13 @@ const TFDisc = (() => {
     const get = await source(file), info = await get(INFO), art = await get(ART).catch(() => null), busts = {};
     for (const name of BUST_NAMES) { const d = await get(`field/bustup/bu_${name}.ehp.gz`).catch(() => null); if (d) { busts[name] = d; } }
     const decks = await (async () => readDecks(await get(PROGRAM), [await get(STORY[0]), await get(STORY[1])]))().catch(() => ({}));
+    const limits = await (async () => readLimits(await get(PROGRAM)))().catch(() => null);
     const poses = await (async () => readPoses(await get("gmodule/libfield.prx")))().catch(() => ({}));
     /* The rooms are large: each is kept by itself and read when it is looked at. */
     const rooms = [];
     maps.clear();
     for (const name of ROOM_FILES) { const d = await get(`field/map/${name}.ehp`).catch(() => null); if (d) { rooms.push(name); maps.set(name, d); } }
-    const disc = { info, art, busts, decks, poses, rooms }, now = opened(disc);
+    const disc = { info, art, busts, decks, poses, rooms, limits }, now = opened(disc);
     kept = Promise.resolve(now);
     pictures.clear();
     let stored = true;
@@ -198,6 +213,7 @@ const TFDisc = (() => {
   }
   const decks = async (who) => { const d = await there(); return (d && d.decks[who]) || []; };
   const allDecks = async () => { const d = await there(); return d ? d.decks : {}; };
+  const limits = async () => { const d = await there(); return d ? d.limits : null; };
   const poses = async () => { const d = await there(), out = {}; if (d) { (await busts()).forEach(([n, name]) => { if (!out[n] && d.poses[name]) { out[n] = d.poses[name]; } }); } return out; };
   const rooms = async () => { const d = await there(); return d ? d.rooms.length : 0; };
   async function room(name) {
@@ -242,6 +258,6 @@ const TFDisc = (() => {
     if (!d || !d.busts[name]) { return null; }
     return unpack(new Uint8Array(await new Response(new Blob([d.busts[name]]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()));
   }
-  return { take, unpack, room, rooms, decks, allDecks, poses, readDecks, readPoses, facts, busts, bust, image, drop, read, illustration, find };
+  return { take, unpack, room, rooms, limits, decks, allDecks, poses, readDecks, readPoses, facts, busts, bust, image, drop, read, illustration, find };
 })();
 if (typeof module !== "undefined" && module.exports) { module.exports = TFDisc; }

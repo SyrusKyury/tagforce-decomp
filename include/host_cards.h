@@ -23,6 +23,7 @@ int host_inv_changed(void);                                     /* since the las
 int host_inv_write(unsigned char *out, int room);               /* -> bytes, 0 when no card needs them */
 void host_inv_read(const unsigned char *from, int size);        /* what a file had there, 0 bytes: nothing. Kept until: */
 void host_inv_loaded(void);                                     /* the game takes the save it read */
+extern unsigned char *host_banlist_limits;                           /* for a card of the player: what the list in use says, by number (platform/pc/banlists.c); 0: nothing */
 #define HOST_INV_BYTES (16 + 4 * HOST_CARDS_LIST)
 
 /* After the game's tables are bound: extends them when a card file is there. */

@@ -16,6 +16,7 @@ unsigned short *sysmsg_get(int i);
 #endif
 #ifndef __MWERKS__
 #include "host_cards.h"
+#include "host_banlists.h"
 #define CARD_IDS_END host_cards_end() /* also the player's own cards */
 #else
 #define CARD_IDS_END 0x1B2E
@@ -26,6 +27,7 @@ unsigned short *sysmsg_get(int i);
    the records, and the records. */
 static InvRec inv_more[HOST_CARDS_LIST - 2600], inv_read[HOST_CARDS_LIST - 2600];
 static unsigned int inv_seen;
+unsigned char *host_banlist_limits;
 
 static unsigned int inv_sum(const InvRec *r)
 {
@@ -273,6 +275,11 @@ void sysstate_set_player_name(const unsigned short *name)
 
     if (s == 0)
         return;
+#ifndef __MWERKS__
+    memset(s->player_name, 0, HOST_BANLIST_WORDS * 2); /* after them: which list the limits are from, platform/pc/banlists.c */
+    wcsncpy(s->player_name, name, HOST_BANLIST_WORDS - 1);
+    return;
+#endif
     memset(s->player_name, 0, sizeof s->player_name);
     wcsncpy(s->player_name, name, 0x3F);
 }
@@ -301,8 +308,11 @@ int inv_get_limit(unsigned short id)
     InvRec *r = inv_rec(id);
 
 #ifndef __MWERKS__
-    if (host_card_slot(id) >= 0)
-        return host_card_copies(id); /* those of the save are written when a new game starts, maybe before the card was there */
+    if (host_card_slot(id) >= 0) { /* those of the save are written when a new game starts, maybe before the card was there */
+        int copies = host_card_copies(id);
+
+        return host_banlist_limits != 0 && host_banlist_limits[id & 0x1FFF] < copies ? host_banlist_limits[id & 0x1FFF] : copies;
+    }
 #endif
     if (r)
         return r->limit;

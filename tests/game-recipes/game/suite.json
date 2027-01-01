@@ -1,7 +1,7 @@
 {
   "game": true,
   "flags": ["-Itests/game-cards/shim"],
-  "sources": ["platform/pc/events.c", "platform/pc/recipes.c", "platform/pc/characters.c", "src/BOOT/card_db.c", "src/BOOT/deck.c", "src/BOOT/cfg.c", "src/BOOT/save.c", "src/BOOT/inv.c", "src/libstory/s_chr.c", "src/libstory/s_cal.c", "src/libstory/s_idmap.c", "src/libstory/s_duel.c", "src/libtitle/t_deckpick.c", "src/librecipe_viewer/rv_main.c"],
+  "sources": ["platform/pc/banlists.c", "platform/pc/events.c", "platform/pc/recipes.c", "platform/pc/characters.c", "src/BOOT/card_db.c", "src/BOOT/deck.c", "src/BOOT/cfg.c", "src/BOOT/save.c", "src/BOOT/inv.c", "src/libstory/s_chr.c", "src/libstory/s_cal.c", "src/libstory/s_idmap.c", "src/libstory/s_duel.c", "src/libtitle/t_deckpick.c", "src/librecipe_viewer/rv_main.c"],
   "tests": ["test_recipes.c", "lists.c", "viewer.c"],
   "quiet": ["heap_create", "sceKernelAllocateFpl", "sceKernelCreateFpl", "sysflag_test", "qsort", "wtext_strip_tags", "st_chr_costume", "st_costume_face", "wcscpy_quiet", "rvres_init", "rv_build_list", "snd_cmd_fefb", "bgm_fade", "font_set_*", "extdata_open", "deck_validate*"],
   "mutants": [

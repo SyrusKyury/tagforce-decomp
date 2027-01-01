@@ -87,6 +87,7 @@ def web():
         shutil.copy(ROOT / "duel/content" / source, ui / "lib" / f"{n:02d}-{Path(source).name}")
     sys.path.insert(0, str(ROOT / "duel/release/browser-solo"))
     import build_demo                                     # the names of the game's cards, for the questions of effects
+    shutil.copy(ROOT / "duel/release/browser-solo/web_art.js", ui / "lib" / "04-web_art.js")       # the card of a banlist (ui/features/45-cards.js)
     (ui / "lib" / "03-game_card_names.js").write_text(build_demo.card_names(), encoding="utf-8")
     scripts = [f"ui/{d}/{p.name}" for d in ("lib", "features") for p in sorted((ui / d).glob("*.js"))]
     game = ROOT / os.environ.get("WASM_OUT", "build/wasmhost")

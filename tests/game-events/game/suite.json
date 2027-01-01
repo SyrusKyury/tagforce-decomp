@@ -1,7 +1,7 @@
 {
   "game": true,
   "flags": ["-Itests/game-cards/shim"],
-  "sources": ["platform/pc/events.c", "platform/pc/characters.c", "platform/pc/recipes.c", "src/BOOT/card_db.c", "src/BOOT/deck.c", "src/BOOT/cfg.c", "src/BOOT/save.c", "src/BOOT/wstr.c", "src/libstory/s_chr.c", "src/libstory/s_cal.c", "src/libstory/s_idmap.c", "src/libstory/s_ev.c", "src/libstory/s_vm.c", "src/libstory/s_vmcond.c", "src/libstory/s_vmops.c", "src/libstory/s_duel.c"],
+  "sources": ["platform/pc/banlists.c", "platform/pc/events.c", "platform/pc/characters.c", "platform/pc/recipes.c", "src/BOOT/card_db.c", "src/BOOT/deck.c", "src/BOOT/cfg.c", "src/BOOT/save.c", "src/BOOT/wstr.c", "src/libstory/s_chr.c", "src/libstory/s_cal.c", "src/libstory/s_idmap.c", "src/libstory/s_ev.c", "src/libstory/s_vm.c", "src/libstory/s_vmcond.c", "src/libstory/s_vmops.c", "src/libstory/s_duel.c"],
   "tests": ["test_events.c"],
   "quiet": ["*"],
   "mutants": [
