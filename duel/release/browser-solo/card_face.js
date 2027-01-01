@@ -213,10 +213,9 @@ const TFFace = (() => {
   }
   /* Where the illustration is, in parts of the card: of one drawn here, and of the picture of a printed one (web_art.js). */
   const DRAWN = [15 / W, 34 / H, 78 / W, 78 / H], PRINTED = [0.125, 0.1855, 0.75, 0.5161];
-  /* The picture of a card as its foil shows it, as addresses, or null. Ghost, { base, colors, calm, lines }: in white and gray; in its
-     own colors, pale; where there is nothing but background, as a mask; its lines alone. Ultimate, { base, shine }: stamped in metal. Its outlines
-     are found first; what lies between them swells towards its middle, and is lit from above at the right; where there is no outline near, the foil is rough and glitters. shine: where
-     a moving light is caught, as a mask. */
+  /* The picture of a card as its foil shows it, as addresses, or null. Both begin with its drawing: the lines that are darker than all around them, and its strongest outlines.
+     Ghost, { base, colors, calm, lines }: in white and gray; in its own colors, pale; where there is nothing but background, as a mask; its lines alone.
+     Ultimate, { base, shine }: the lines engraved in metal, and where a moving light is caught, as a mask. */
   function relief(whole, printed, kind) {
     const key = "tf-" + kind, [x, y, w, h] = printed ? PRINTED : DRAWN, W2 = Math.max(60, Math.min(300, Math.round(whole.width * w))), H2 = Math.round(W2 * h * whole.height / (w * whole.width)), N = W2 * H2;
     if (whole[key] !== undefined) { return whole[key]; }
@@ -254,9 +253,11 @@ const TFFace = (() => {
       for (let i = 0; i < N; i++) { far[i] = force[i] > strong ? 0 : 1e4; }
       for (let v = 0; v < H2; v++) { for (let u = 0; u < W2; u++) { const i = v * W2 + u; if (u) { far[i] = Math.min(far[i], far[i - 1] + 1); } if (v) { far[i] = Math.min(far[i], far[i - W2] + 1); if (u) { far[i] = Math.min(far[i], far[i - W2 - 1] + 1.4); } if (u < W2 - 1) { far[i] = Math.min(far[i], far[i - W2 + 1] + 1.4); } } } }
       for (let v = H2 - 1; v >= 0; v--) { for (let u = W2 - 1; u >= 0; u--) { const i = v * W2 + u; if (u < W2 - 1) { far[i] = Math.min(far[i], far[i + 1] + 1); } if (v < H2 - 1) { far[i] = Math.min(far[i], far[i + W2] + 1); if (u) { far[i] = Math.min(far[i], far[i + W2 - 1] + 1.4); } if (u < W2 - 1) { far[i] = Math.min(far[i], far[i + W2 + 1] + 1.4); } } } }
+      // the drawing under the picture: what is darker than all around it, and its strongest outlines
+      const wide = blurred(gray, Math.max(2, Math.round(W2 / 120))), line = (i) => Math.min(1, Math.max(0, (wide[i] - gray[i] - 4) / 30) + Math.max(0, Math.min(1, force[i] / strong) - 0.5) * 0.7);
       if (kind === "ghost") {
-        const own = new Uint8ClampedArray(d), wide = blurred(gray, Math.max(2, Math.round(W2 / 120))), layer = (paint) => { for (let i = 0; i < N; i++) { const q = paint(i); for (let k = 0; k < 4; k++) { d[4 * i + k] = q[k]; } } g.putImageData(image, 0, 0); return c.toDataURL(); };
-        const line = (i) => Math.min(1, Math.max(0, (wide[i] - gray[i] - 4) / 30) + Math.max(0, Math.min(1, force[i] / strong) - 0.5) * 0.7), calm = (i) => Math.max(0, Math.min(1, (far[i] - R * 0.5) / R));
+        const own = new Uint8ClampedArray(d), layer = (paint) => { for (let i = 0; i < N; i++) { const q = paint(i); for (let k = 0; k < 4; k++) { d[4 * i + k] = q[k]; } } g.putImageData(image, 0, 0); return c.toDataURL(); };
+        const calm = (i) => Math.max(0, Math.min(1, (far[i] - R * 0.5) / R));
         return (whole[key] = {
           base: layer((i) => { const v = 204 + 46 * level(i) ** 0.8; return [v + 3, v, v - 5, 255]; }),
           colors: layer((i) => { const o = 4 * i; return [0, 1, 2].map((k) => 70 + 0.74 * (own[o + k] * 1.25 - 0.25 * gray[i])).concat(255); }),
@@ -264,21 +265,21 @@ const TFFace = (() => {
           lines: layer((i) => [44, 40, 48, 235 * line(i)]),
         });
       }
-      const swell = new Float32Array(N), soft = blurred(gray, Math.max(1, Math.round(W2 / 130))), unit = W2 / 300;
-      for (let i = 0; i < N; i++) { const t = Math.min(1, far[i] / R); swell[i] = R * 0.85 * Math.sqrt(1 - (1 - t) ** 2) * 0.8 + soft[i] / 255 * 15 * unit; }
-      const high2 = blurred(swell, Math.max(1, Math.round(1.4 * unit))), shine = new Uint8ClampedArray(4 * N);
+      // Ultimate: these lines are engraved, each with a lit and a dark side; the surfaces between them are smooth metal with the shades of the picture
+      const unit = W2 / 300, cut = new Float32Array(N), ground = blurred(gray, Math.max(2, Math.round(W2 / 45))), shine = new Uint8ClampedArray(4 * N);
+      for (let i = 0; i < N; i++) { cut[i] = -6.5 * unit * line(i); }
+      const groove = blurred(cut, Math.max(1, Math.round(0.9 * unit)));
       let seed = 7;
       const grain = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
       for (let v = 0; v < H2; v++) {
         for (let u = 0; u < W2; u++) {
-          const i = v * W2 + u, flat = Math.max(0, Math.min(1, (far[i] - R * 0.75) / (R * 0.7))), rough = grain() - 0.5, rough2 = grain() - 0.5, bump = (0.16 + 1.5 * flat) * 0.6;
-          const nx = (near(high2, u - 1, v) - near(high2, u + 1, v)) * 0.95 + rough * bump, ny = (near(high2, u, v - 1) - near(high2, u, v + 1)) * 0.95 + rough2 * bump, n = Math.hypot(nx, ny, 1);
-          const light = (nx * 0.52 - ny * 0.6 + 0.61) / n, diffuse = Math.max(0, light), glint = Math.max(0, light) ** 14, back = Math.max(0, (-nx * 0.7 + ny * 0.5 + 0.35) / n) ** 9, t = level(i);
-          const keep = 0.34 + 0.3 * (1 - t), tone = 0.24 + 1.22 * diffuse * (0.46 + 0.62 * t);                  // the lighter the picture, the more of it is bare metal
-          for (let k = 0; k < 3; k++) { const own = d[4 * i + k] * keep + gray[i] * (1 - keep); d[4 * i + k] = own * tone + 205 * glint * (0.35 + 0.65 * t) + [34, 42, 58][k] * back + 30 * flat * rough; }
+          const i = v * W2 + u, flat = Math.max(0, Math.min(1, (far[i] - R * 0.5) / (R * 0.8))), rough = grain() - 0.5, t = level(i), deep = line(i);
+          const nx = near(groove, u - 1, v) - near(groove, u + 1, v) + (near(ground, u - 2, v) - near(ground, u + 2, v)) * 0.045, ny = near(groove, u, v - 1) - near(groove, u, v + 1) + (near(ground, u, v - 2) - near(ground, u, v + 2)) * 0.045, n = Math.hypot(nx, ny, 1);
+          const side = (nx * 0.62 - ny * 0.7) / n, metal = 34 + 200 * (t * t * (3 - 2 * t)) ** 0.9, lit = metal * (0.9 + 0.55 * side) + 120 * Math.max(0, side) ** 1.5 + 60 * t ** 5;
+          for (let k = 0; k < 3; k++) { const tint = (d[4 * i + k] + 12) / (gray[i] + 12); d[4 * i + k] = lit * (0.5 + 0.5 * Math.min(1.7, tint)) * (1 - 0.72 * deep) * (1 - 0.3 * flat) + flat * (rough > 0.4 ? 110 : 34 * rough); }
           d[4 * i + 3] = 255;
           shine[4 * i] = shine[4 * i + 1] = shine[4 * i + 2] = 255;
-          shine[4 * i + 3] = 255 * Math.min(1, Math.max(0, (nx * 0.75 + ny * 0.1 + 0.55) / n) ** 7 * (0.45 + 0.6 * t) + (flat > 0.3 && rough > 0.44 ? 0.8 : 0));
+          shine[4 * i + 3] = 255 * Math.min(1, (0.1 + 0.62 * t ** 1.4) * (1 - deep) * (1 - 0.6 * flat) + 0.9 * Math.max(0, nx / n) + (flat > 0.3 && rough > 0.43 ? 0.8 : 0));
         }
       }
       g.putImageData(image, 0, 0);
