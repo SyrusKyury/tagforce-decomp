@@ -104,6 +104,11 @@ unsigned int cardinfo_get_text_kind(unsigned short id);
 void *cardinfo_draw_hint(void *list, int x, int y, unsigned short *text, unsigned char arrows);
 void *cardinfo_draw_lr_arrows(void *list);
 
+#ifndef __MWERKS__
+int host_skins_fixed;
+static int cardinfo_fixed;             /* of the page that is open */
+#endif
+
 int cardinfo_open(unsigned short card_id, void *window_gim, void *bg_gim)
 {
     memset(&cardinfo_card_id, 0, 0x50);
@@ -114,7 +119,9 @@ int cardinfo_open(unsigned short card_id, void *window_gim, void *bg_gim)
     cardinfo_bg_gim = bg_gim;
     cardinfo_window_gim = window_gim;
 #ifndef __MWERKS__
-    cardinfo_flags.has_alt = host_skin_next(card_id, 0, 1) != 0;
+    cardinfo_fixed = host_skins_fixed;
+    host_skins_fixed = 0;
+    cardinfo_flags.has_alt = !cardinfo_fixed && host_skin_next(card_id, 0, 1) != 0;
 #endif
     cardinfo_calc_scroll();
     fade_start(1, 0xFF000000, 16);
@@ -123,33 +130,41 @@ int cardinfo_open(unsigned short card_id, void *window_gim, void *bg_gim)
 }
 
 #ifndef __MWERKS__
-/* ---- the skins of the card, include/host_skins.h. L and R go through them, and through the other pictures after the last one ---- */
+/* ---- the rarities of the card, include/host_skins.h. L and R go through them, and through the other pictures after the last one; not in a duel ---- */
 
 /* 0: the last one is behind it, so the next picture comes, with its first skin. */
 static int cardinfo_wear(int step)
 {
-    int was = host_skin_worn(cardinfo_card_id), now = host_skin_next(cardinfo_card_id, was, step);
+    int was, now;
+
+    if (cardinfo_fixed)
+        return 0;
+    was = host_skin_worn(cardinfo_card_id);
+    now = host_skin_next(cardinfo_card_id, was, step);
 
     host_skin_wear(cardinfo_card_id, now);
     return step > 0 ? now > was : now < was;
 }
 
-/* Below the card: which one it wears, when there is a choice. */
+/* At the right end of the bar with the title: which one it wears, when there is a choice. */
 static void cardinfo_draw_skin(void)
 {
-    static const char *const names[HOST_SKINS] = { "No skin", "Rare", "Super Rare", "Ultra Rare", "Ultimate Rare", "Secret Rare", "Ghost Rare" };
-    const char *name = names[host_skin_worn(cardinfo_card_id)];
-    unsigned short text[16];
-    int i;
+    static const char *const names[HOST_SKINS] = { "Common", "Rare", "Super", "Ultra", "Ultimate", "Secret", "Ghost" };
+    const char *part[2];
+    unsigned short text[24];
+    int i, k, n = 0;
 
-    if (host_skin_next(cardinfo_card_id, 0, 1) == 0)
+    if (cardinfo_fixed || host_skin_next(cardinfo_card_id, 0, 1) == 0)
         return;
-    for (i = 0; name[i] != 0; i++)
-        text[i] = name[i];
-    text[i] = 0;
+    part[0] = "Rarity: ";
+    part[1] = names[host_skin_worn(cardinfo_card_id)];
+    for (k = 0; k < 2; k++)
+        for (i = 0; part[k][i] != 0; i++)
+            text[n++] = part[k][i];
+    text[n] = 0;
     font_set_size(11, 11);
     font_set_color(0xFFFFFFFF);
-    font_draw_wtext((5 + 54) * 0x40 - font_measure_text(text) / 2, 0x9E * 0x40, 0x1C00, text);
+    font_draw_wtext(0x1D2 * 0x40 - font_measure_text(text), 0x39 * 0x40, 0x3000, text);
 }
 
 /* ---- the mouse (docs/features/F335/FEATURE.md, section 6.5) ---- */

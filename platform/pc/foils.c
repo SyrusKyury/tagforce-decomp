@@ -17,7 +17,7 @@ void *__libc_malloc(size_t);
 #define KEPT 10                    /* cards that are ready; the one not seen for the longest time goes */
 #define LAYERS 3
 #define KEPT_MEDIUM 48
-#define ROOM 12288                 /* vertices: of several frames, for the GE reads them later */
+#define ROOM 49152                 /* vertices: of several frames, for the GE reads them later */
 #define CELL 12
 
 typedef unsigned char u8;
@@ -82,6 +82,8 @@ static void dxt1(const u8 *src, int w, int h, u32 *out)
                 color[2] |= (c[0] > c[1] ? (2 * p + q) / 3 : (p + q) / 2) << i;
                 color[3] |= (c[0] > c[1] ? (p + 2 * q) / 3 : 0) << i;
             }
+            if (c[0] <= c[1])
+                color[3] = 0;                                        /* nothing is there */
             for (i = 0; i < 16; i++)
                 out[(by * 4 + i / 4) * w + bx * 4 + i % 4] = color[src[i / 4] >> i % 4 * 2 & 3];
         }
@@ -263,47 +265,111 @@ static float next(void)
     return (float)(seed >> 8) / 8388608.0f;
 }
 
-/* ---- the textures of a card: 0 has always the letters of the name, white */
+/* ---- the textures of a card: 0 has always the letters of the name: white, and dark around them, so that they can be read on every frame */
+static float ink[NAME_H + 2][NAME_W + 2];                            /* how much of a letter is there; nothing around the strip */
+
 static void letters(const u32 *from, u32 *to)
 {
-    Plane *room_for = &work;
-    float *v = *room_for, sorted;
-    int x, y, n = 0;
+    static float v[NAME_H][NAME_W];
+    int count[256] = { 0 };
+    float least = 255, most = 0, inside = 0, edge = 0;
+    int x, y, i, k, there = 0, in = 0, out = 0;
 
-    for (y = 0; y < NAME_H; y++)
-        for (x = 0; x < NAME_W; x++)
-            v[n++] = gray_of(from[name_at(x, y)]);
-    while (n < N)
-        v[n++] = -1;
-    /* the usual light of the strip, by counting */
-    {
-        int count[256] = { 0 }, sum = 0, k = 0;
-
-        for (n = 0; n < NAME_W * NAME_H; n++)
-            count[byte_of(v[n])]++;
-        while (k < 255 && (sum += count[k]) < NAME_W * NAME_H / 2)
-            k++;
-        sorted = (float)k;
-    }
+#define THERE(x, y) ((x) >= 0 && (x) < NAME_W && (y) >= 0 && (y) < NAME_H && from[name_at(x, y)] >> 24 != 0)
+    memset(ink, 0, sizeof ink);
     for (y = 0; y < NAME_H; y++)
         for (x = 0; x < NAME_W; x++) {
-            float d = gray_of(from[name_at(x, y)]) - sorted;
+            v[y][x] = gray_of(from[name_at(x, y)]);
+            there += THERE(x, y);
+        }
+    if (there < NAME_W * NAME_H * 3 / 4) {                            /* only the letters are there, their edges mixed with what is behind them */
+        for (y = 0; y < NAME_H; y++)
+            for (x = 0; x < NAME_W; x++) {
+                if (!THERE(x, y))
+                    continue;
+                least = v[y][x] < least ? v[y][x] : least;
+                most = v[y][x] > most ? v[y][x] : most;
+                if (THERE(x - 1, y) && THERE(x + 1, y) && THERE(x, y - 1) && THERE(x, y + 1))
+                    inside += v[y][x], in++;
+                else
+                    edge += v[y][x], out++;
+            }
+        k = in == 0 || out == 0 || inside / (float)in <= edge / (float)out;      /* dark letters */
+        for (y = 0; y < NAME_H; y++)
+            for (x = 0; x < NAME_W; x++)
+                if (THERE(x, y))
+                    ink[y + 1][x + 1] = most < least + 24 ? 1 : clamp(0.12f + 1.1f * (k ? most - v[y][x] : v[y][x] - least) / (most - least));
+    } else {                                                         /* what is far from the usual light of the strip */
+        float usual;
 
-            to[name_at(x, y)] = rgba(255, 255, 255, ((d < 0 ? -d : d) - 42) * 5);
+        for (y = 0; y < NAME_H; y++)
+            for (x = 0; x < NAME_W; x++)
+                count[byte_of(v[y][x])]++;
+        for (k = 0, i = 0; k < 255 && (i += count[k]) < NAME_W * NAME_H / 2; k++)
+            ;
+        usual = (float)k;
+        for (y = 0; y < NAME_H; y++)
+            for (x = 0; x < NAME_W; x++) {
+                float d = v[y][x] - usual;
+
+                ink[y + 1][x + 1] = clamp(((d < 0 ? -d : d) - 42) / 51);
+            }
+    }
+#undef THERE
+    for (y = 1; y <= NAME_H; y++)
+        for (x = 1; x <= NAME_W; x++) {
+            float own = ink[y][x], near = 0, a;
+
+            for (i = -1; i <= 1; i++)
+                for (k = -1; k <= 1; k++) {
+                    float t = ink[y + i][x + k] * (i != 0 && k != 0 ? 0.7f : 0.95f);
+
+                    near = t > near ? t : near;
+                }
+            near *= 0.85f * (1 - own);
+            a = own + near;                                          /* the letter over its dark rim */
+            to[name_at(x - 1, y - 1)] = a <= 0.01f ? 0 : rgba(255 * own / a, 255 * own / a, 255 * own / a, 255 * a);
         }
 }
 
-static void bake(int skin, const u32 *from, u32 *tex)
+/* The rain of a Secret: thin slanted lines without a gap, each as bright at its lower end as a drop, 128x256. It is the same again after 64 dots to the right and 128 down. */
+static u32 rain[128 * 256];
+static void fall(void)
 {
-    u32 *a = tex, *b = tex + 128 * 64, *c = b + 128 * 64;
+    static float drop[64][8];
+    float v[64];
+    int x, y, k;
+
+    if (rain[0] != 0)
+        return;
+    seed = 23;
+    for (x = 0; x < 64; x++)
+        for (k = 0; k < 8; k++)
+            drop[x][k] = next();
+    for (y = 0; y < 128; y++) {
+        for (x = 0; x < 64; x++) {
+            int at = (y + x * 37 % 16 * 8 + x % 3) % 128;
+            float t = (float)(at % 16) / 16, a = drop[x][at / 16];
+
+            v[x] = 0.3f + 0.7f * a * a * t * t + 0.25f * (1 - t) * drop[x][(at / 16 + 7) % 8] * (t < 0.2f);
+        }
+        for (x = 0; x < 128; x++) {
+            int at = 2 * x + y;
+            float p = v[at / 2 % 64], q = v[(at / 2 + 1) % 64];
+
+            rain[y * 128 + x] = rain[(y + 128) * 128 + x] = rgba(255, 255, 255, 255 * (at % 2 ? (p + q) / 2 : p));
+        }
+    }
+}
+
+/* From the illustration in art, at the places of art_at. */
+static void bake(int skin, u32 *tex)
+{
+    u32 *a = tex, *b = tex + 128 * 64;
     int x, y, i;
 
-    memset(tex, 0, LAYERS * 128 * 64 * 4);
-    letters(from, a);
     if (skin < HOST_SKIN_ULTIMATE)
         return;
-    for (i = 0; i < N; i++)
-        art[i] = from[art_at(i % W, i / W)];
     study();
     seed = 11;
     if (skin == HOST_SKIN_SECRET)
@@ -329,12 +395,11 @@ static void bake(int skin, const u32 *from, u32 *tex)
                 a[at] = rgba(pale + 3, pale, pale - 5, 255);
                 b[at] = rgba((m + 0.62f * (70 + 0.74f * (r * 1.25f - 0.25f * gray[i]))) * dark, (m + 0.62f * (70 + 0.74f * (g * 1.25f - 0.25f * gray[i]))) * dark,
                              (m + 0.62f * (70 + 0.74f * (bl * 1.25f - 0.25f * gray[i]))) * (dark + 0.04f), 255);
-            } else if (skin == HOST_SKIN_SECRET) {                    /* a: darker behind the figure. b, c: two sets of specks there */
-                float k = 1 - 0.34f * back[i], s = next(), o = next();
+            } else if (skin == HOST_SKIN_SECRET) {                    /* a: darker behind the figure. b and c, 128x128: how strong the rain is there (wet) */
+                float k = 0.92f - 0.38f * back[i];
 
                 a[at] = rgba(r * k, g * k, bl * k, 255);
-                b[at] = rgba(255, 255, 255, s < 0.24f ? 255 * back[i] * (0.35f + 0.65f * o) : 26 * back[i]);
-                c[at] = rgba(255, 255, 255, s > 0.78f ? 255 * back[i] * (0.35f + 0.65f * o) : 26 * back[i]);
+                b[i / W * 128 + i % W] = (u32)byte_of(255 * (0.3f + 0.7f * back[i]));
             } else {                                                  /* Ultimate, a: stamped in metal. b: where it catches the light */
                 int l = x > 0 ? i - 1 : i, p = x < W - 1 ? i + 1 : i, u = y > 0 ? i - W : i, d = y < W - 1 ? i + W : i;
                 float nx = work[l] - work[p] + (back[l] - back[p]) * 0.045f, ny = work[u] - work[d] + (back[u] - back[d]) * 0.045f, n = __builtin_sqrtf(nx * nx + ny * ny + 1);
@@ -413,11 +478,11 @@ static float band(float at, u32 frame, u32 period)
     return clamp(1 - d * 2.6f);
 }
 
-enum { C_BASE, C_RAINBOW, C_GHOST, C_SEEN, C_SPECKS, C_SPECKS2, C_METAL, C_NAME };
+enum { C_BASE, C_RAINBOW, C_GHOST, C_SEEN, C_RAIN, C_RAIN2, C_METAL, C_NAME };
 
 static u32 color(int what, int skin, u32 f, float x, float y)         /* x, y: 0 to 1 over the piece */
 {
-    static const u8 dull[HOST_SKINS][3] = { { 0 }, { 208, 215, 230 }, { 0 }, { 250, 204, 52 }, { 226, 184, 96 }, { 214, 222, 236 }, { 206, 220, 236 } };
+    static const u8 dull[HOST_SKINS][3] = { { 0 }, { 208, 215, 230 }, { 0 }, { 250, 204, 52 }, { 236, 196, 110 }, { 226, 232, 244 }, { 222, 232, 246 } };
     static const u8 bright[HOST_SKINS][3] = { { 0 }, { 255, 255, 255 }, { 0 }, { 255, 252, 214 }, { 255, 246, 214 }, { 255, 255, 255 }, { 200, 255, 246 } };
     float slant = x + 0.45f * y, turn = (float)(f % 600) / 600;
 
@@ -425,13 +490,13 @@ static u32 color(int what, int skin, u32 f, float x, float y)         /* x, y: 0
     case C_RAINBOW:
         return rainbow(slant * 0.8f - turn * 2, 0.1f, skin == HOST_SKIN_ULTRA ? 0.85f : 0.55f, 1);          /* without its alpha: it multiplies */
     case C_GHOST:
-        return rainbow(y * 0.9f + 0.3f * x + sway(f, 840) * 0.6f, 0.8f, 1, 1);
+        return rainbow(y * 0.9f + 0.45f * x - turn * 2, 0.72f, 1.02f, 1);
     case C_SEEN:
         return rgba(255, 255, 255, 255 * (0.14f + 0.14f * sway(f, 420)));
-    case C_SPECKS:
-        return rainbow(slant * 0.7f + sway(f, 780) * 1.3f, 0.2f, 1, 0.35f + 0.65f * sway(f + (u32)(x * 120), 300));
-    case C_SPECKS2:
-        return rainbow(slant * 0.9f - sway(f, 660) * 1.1f + 0.3f, 0.45f, 1, 0.35f + 0.65f * sway(f + 150 + (u32)(y * 120), 300));
+    case C_RAIN:
+        return rainbow(x * 1.1f - 0.5f * y - turn * 2, 0.04f, 1, 1);
+    case C_RAIN2:
+        return rainbow(x * 1.1f - 0.5f * y - turn * 2 + 0.14f, 0.3f, 1, 0.75f);
     case C_METAL:
         return rgba(255, 246, 226, 255 * (0.08f + 0.6f * band(slant / 1.45f, f, 420)));
     case C_NAME:
@@ -473,9 +538,23 @@ static HostFoilVert *take(int n)
 static void add(HostFoilPass *p, const u32 *tex, int blend, int what, int skin, u32 f, int x, int y)
 {
     HostFoilVert *v = take(6 * 64);
-    int n;
+    int n, i;
 
-    if (what == C_NAME) {
+    p->w = 128;
+    p->h = 64;
+    if (what == C_RAIN || what == C_RAIN2) {                         /* tex: of the card, for its strength; the rain falls over it */
+        const u32 *wet = tex;
+        u32 down = what == C_RAIN ? f : f / 2 + 40;
+
+        n = piece(v, what == C_RAIN ? 0 : 29, (int)(127 - down % 128), W, W, 0, 0, W, W, x, y, what, skin, f);
+        for (i = 0; i < n; i++) {
+            int px = v[i].x - x, py = v[i].y - y;
+
+            v[i].color = (v[i].color & 0xFFFFFF) | (v[i].color >> 24) * wet[(py < W ? py : W - 1) * 128 + (px < W ? px : W - 1)] / 255 << 24;
+        }
+        tex = rain;
+        p->h = 256;
+    } else if (what == C_NAME) {
         n = piece(v, 80, 40, 48, 12, 0, 0, NAME_W, NAME_H, x, y, what, skin, f);
         n += piece(v + n, 80, 52, 48, 8, 48, 0, NAME_W, NAME_H, x, y, what, skin, f);
         n += piece(v + n, 0, 60, 48, 4, 48, 8, NAME_W, NAME_H, x, y, what, skin, f);
@@ -507,7 +586,11 @@ int host_foil_big(int id, int skin, const void *gim, unsigned int frame, int ax,
         static u32 whole[128 * 64];
 
         dxt1(dots, 128, 64, whole);
-        bake(skin, whole, k->tex);
+        memset(k->tex, 0, LAYERS * 128 * 64 * 4);
+        letters(whole, k->tex);
+        for (i = 0; i < N; i++)
+            art[i] = whole[art_at(i % W, i / W)];
+        bake(skin, k->tex);
     }
     for (i = 0; i < LAYERS; i++)
         t[i] = k->tex + i * 128 * 64;
@@ -522,8 +605,9 @@ int host_foil_big(int id, int skin, const void *gim, unsigned int frame, int ax,
         break;
     case HOST_SKIN_SECRET:
         add(&p[n++], t[0], HOST_FOIL_OVER, C_BASE, skin, frame, ax, ay);
-        add(&p[n++], t[1], HOST_FOIL_ADD, C_SPECKS, skin, frame, ax, ay);
-        add(&p[n++], t[2], HOST_FOIL_ADD, C_SPECKS2, skin, frame, ax, ay);
+        fall();
+        add(&p[n++], t[1], HOST_FOIL_ADD, C_RAIN, skin, frame, ax, ay);
+        add(&p[n++], t[1], HOST_FOIL_ADD, C_RAIN2, skin, frame, ax, ay);
         break;
     case HOST_SKIN_GHOST:
         add(&p[n++], t[0], HOST_FOIL_OVER, C_GHOST, skin, frame, ax, ay);
@@ -535,68 +619,214 @@ int host_foil_big(int id, int skin, const void *gim, unsigned int frame, int ax,
     return n;
 }
 
-int host_foil_small(int skin, unsigned int frame, int x, int y, int w, int h, const HostFoilVert **out)
+/* Only colors, over a part of a small picture. */
+static void wash(HostFoilPass *p, int blend, int what, int skin, u32 f, int x, int y, int w, int h)
 {
-    HostFoilVert *v = take(6 * 64);
-    int n;
+    p->v = take(6 * 64);
+    p->n = piece((HostFoilVert *)p->v, 0, 0, w, h, 0, 0, w, h, x, y, what, skin, f);
+    p->tex = 0;
+    p->w = p->h = 0;
+    p->blend = blend;
+    room_at += p->n;
+}
 
-    if (skin <= 0 || skin >= HOST_SKINS || w > 96 || h > 96)
+int host_foil_small(int skin, unsigned int frame, int x, int y, HostFoilPass *p)
+{
+    enum { X = 2, Y = 5, TW = 18, TH = 18 };                         /* the illustration in the 22x30 of a small picture */
+    HostFoilVert *v;
+    int n = 0, i, c, k;
+
+    switch (skin) {
+    case HOST_SKIN_RARE:                                             /* a light over the name, as on the big card */
+        wash(&p[n++], HOST_FOIL_DODGE, C_METAL, skin, frame, x + 1, y + 1, 20, 3);
+        break;
+    case HOST_SKIN_SUPER:
+    case HOST_SKIN_ULTRA:
+        wash(&p[n++], HOST_FOIL_DODGE, C_RAINBOW, skin, frame, x + X, y + Y, TW, TH);
+        break;
+    case HOST_SKIN_ULTIMATE:
+        wash(&p[n++], HOST_FOIL_OVER, C_METAL, skin, frame, x + X, y + Y, TW, TH);
+        for (i = 0, v = (HostFoilVert *)p[0].v; i < p[0].n; i++)
+            v[i].color = 0x70302C2C;
+        wash(&p[n++], HOST_FOIL_DODGE, C_METAL, skin, frame, x + X, y + Y, TW, TH);
+        break;
+    case HOST_SKIN_GHOST:
+        wash(&p[n++], HOST_FOIL_OVER, C_GHOST, skin, frame, x + X, y + Y, TW, TH);
+        for (i = 0, v = (HostFoilVert *)p[0].v; i < p[0].n; i++)
+            v[i].color = (v[i].color & 0xFFFFFF) | 0xA0000000;
+        break;
+    case HOST_SKIN_SECRET:                                           /* the lines one by one: another texture here would take the place of the list's own */
+        wash(&p[n++], HOST_FOIL_OVER, C_METAL, skin, frame, x + X, y + Y, TW, TH);
+        for (i = 0, v = (HostFoilVert *)p[0].v; i < p[0].n; i++)
+            v[i].color = 0x38000000;
+        v = take(TW * 2 * 6);
+        p[n].v = v;
+        for (c = 0; c < TW; c++)
+            for (k = 0; k < 2; k++, v += 6) {
+                float bright = 0.3f + 0.4f * sway(frame * 2 + (u32)(c * 53 + k * 97), 110);
+
+                piece(v, 0, 0, 1, TH / 2, 0, 0, 1, TH / 2, x + X + c, y + Y + k * (TH / 2), C_RAIN, skin, frame);
+                for (i = 0; i < 6; i++)                              /* it is brighter at its lower end */
+                    v[i].color = rainbow((float)c / TW * 1.1f - (float)(v[i].y - y - Y) * 0.5f / TH - (float)(frame % 600) / 300, 0.1f, 1, v[i].y == y + Y + (k + 1) * (TH / 2) ? bright : bright * 0.6f);
+            }
+        p[n].tex = 0;
+        p[n].w = p[n].h = 0;
+        p[n].blend = HOST_FOIL_ADD;
+        p[n].n = TW * 2 * 6;
+        room_at += TW * 2 * 6;
+        n++;
+        break;
+    default:
         return 0;
-    n = piece(v, 0, 0, w, h, 0, 0, w, h, x, y, skin == HOST_SKIN_RARE ? C_METAL : C_RAINBOW, skin, frame);
-    if (skin == HOST_SKIN_RARE) {                                    /* its strength in the color: HOST_FOIL_DODGE does not look at the alpha */
-        int i;
-
-        for (i = 0; i < n; i++) {
+    }
+    for (k = 0; k < n; k++)                                          /* the strength in the color: HOST_FOIL_DODGE does not look at the alpha */
+        for (i = 0, v = (HostFoilVert *)p[k].v; i < p[k].n && p[k].blend == HOST_FOIL_DODGE; i++) {
             u32 a = v[i].color >> 24;
 
-            v[i].color = a | a << 8 | a << 16 | 0xFF000000u;
+            if (a != 255)
+                v[i].color = a | a << 8 | a << 16 | 0xFF000000u;
         }
-    }
-    room_at += n;
-    *out = v;
     return n;
 }
 
-/* 64x64 with the whole card in it: the illustration from 5, 10 to 58, 48. Made again every few frames. */
+/* ---- the medium pictures: 64x64 with the whole card in it, the illustration from 15, 34 to 93, 112 of its 108x154. The looks are made as for the big card, from the picture at the
+   size of that one, and the light goes over it here, again every few frames. What the picture loses on the way is given back to it, so it is as sharp as a common one. */
+#define MW 46
+#define MH 33
+#define MX 9
+#define MY 14
+#define MN (MW * MH)
+#define MEDIUM (64 * 64 + 1 + 3 * MN)     /* as it is now, when that was made, the two layers and the strength of the rain */
+
+static float span(int k, int all) { return (float)k * W / (float)all; }
+
+/* A dot of the small one from those of the big one that lie in it. what: 0 to 2 a color, 3 the alpha. */
+static float shrunk(const u32 *from, int x, int y, int what, int cut)
+{
+    int x0 = (int)span(x, MW), x1 = (int)span(x + 1, MW), y0 = (int)span(y, MH), y1 = (int)span(y + 1, MH), i, j, n = 0;
+    float sum = 0;
+
+    for (j = y0; j < y1 || j == y0; j++)
+        for (i = x0; i < x1 || i == x0; i++, n++)
+            sum += (float)(from[cut ? art_at(i, j) : j * W + i] >> 8 * what & 255);
+    return sum / (float)n;
+}
+
+static void medium_bake(int skin, const u32 *dots, u32 *out)
+{
+    static u32 layer[LAYERS * 128 * 64];
+    const u32 *second = layer + 128 * 64;
+    float back_again = skin == HOST_SKIN_SECRET ? 0.8f : skin == HOST_SKIN_GHOST ? 0.25f : 0.6f;
+    int x, y, k;
+
+    for (y = 0; y < W; y++)                                          /* as large as on the big card */
+        for (x = 0; x < W; x++) {
+            float u = ((float)x + 0.5f) * 64 / 108 + 15.0f * 64 / 108 - 0.5f, v = ((float)y + 0.5f) * 64 / 154 + 34.0f * 64 / 154 - 0.5f, c[3];
+            int a = (int)u, b = (int)v;
+            const u32 *p = dots + b * 64 + a;
+
+            u -= (float)a;
+            v -= (float)b;
+            for (k = 0; k < 3; k++)
+                c[k] = ((float)(p[0] >> 8 * k & 255) * (1 - u) + (float)(p[1] >> 8 * k & 255) * u) * (1 - v) + ((float)(p[64] >> 8 * k & 255) * (1 - u) + (float)(p[65] >> 8 * k & 255) * u) * v;
+            art[y * W + x] = rgba(c[0], c[1], c[2], 255);
+        }
+    bake(skin, layer);
+    for (y = 0; y < MH; y++)
+        for (x = 0; x < MW; x++) {
+            u32 own = dots[(MY + y) * 64 + MX + x];
+            float c[2][3];
+
+            for (k = 0; k < 3; k++) {
+                float lost = (float)(own >> 8 * k & 255) - shrunk(art, x, y, k, 0);
+
+                c[0][k] = shrunk(layer, x, y, k, 1) + lost * back_again;
+                c[1][k] = shrunk(second, x, y, k, 1) + (skin == HOST_SKIN_GHOST ? lost * 0.6f : 0);
+            }
+            out[y * MW + x] = rgba(c[0][0], c[0][1], c[0][2], 255);
+            out[MN + y * MW + x] = rgba(c[1][0], c[1][1], c[1][2], shrunk(second, x, y, 3, 1));
+            out[2 * MN + y * MW + x] = second[(int)span(y, MH) * 128 + (int)span(x, MW)];
+        }
+}
+
 const unsigned int *host_foil_medium(int id, int skin, const void *dxt, unsigned int frame)
 {
     static u32 dots[64 * 64];
-    u32 step = frame / 4;
+    u32 step = (frame + (u32)id) / 4, *a, *b, *wet;
     Kept *k;
     int fresh, x, y;
 
     if (skin <= 0 || skin >= HOST_SKINS)
         return 0;
-    k = keep(medium, KEPT_MEDIUM, id, skin, dxt, sum_of(dxt, 2048), frame, sizeof dots + 4, &fresh);
+    k = keep(medium, KEPT_MEDIUM, id, skin, dxt, sum_of(dxt, 2048), frame, MEDIUM * 4, &fresh);
     if (k == 0)
         return 0;
     if (!fresh && k->tex[64 * 64] == step)
         return k->tex;
     k->tex[64 * 64] = step;
     dxt1(dxt, 64, 64, dots);
-    seed = 11;
-    for (y = 0; y < 64; y++)
-        for (x = 0; x < 64; x++) {
-            u32 c = dots[y * 64 + x], l;
-            float r = red(c), g = green(c), b = blue(c), fx = (float)(x - 5) / 54, fy = (float)(y - 10) / 39, a, s = next();
+    for (x = 0; x < 64 * 64; x++)
+        dots[x] |= 0xFF000000u;
+    a = k->tex + 64 * 64 + 1;
+    b = a + MN;
+    wet = b + MN;
+    if (fresh && skin >= HOST_SKIN_ULTIMATE)
+        medium_bake(skin, dots, a);
+    fall();
+    memcpy(k->tex, dots, sizeof dots);
+    if (skin == HOST_SKIN_RARE) {                                    /* only its name shines */
+        for (y = 4; y < 9; y++)
+            for (x = 5; x < 50; x++) {
+                float l = 0.5f * band((float)(x - 5) / 45, frame, 270);
+                u32 c = dots[y * 64 + x];
 
-            if (x >= 5 && x < 59 && y >= 10 && y < 49) {
-                l = color(skin == HOST_SKIN_RARE ? C_METAL : C_RAINBOW, skin, frame, fx, fy);
-                a = (skin == HOST_SKIN_GHOST ? 0.3f : 0.8f) * (float)(l >> 24) / 255;
-                if (skin == HOST_SKIN_SECRET)
-                    a = s < 0.3f ? 1.6f : 0.15f;
-                if (skin == HOST_SKIN_GHOST) {
-                    float v = 0.45f + 0.35f * sway(frame, 420);
-
-                    r = 228 + (r - 228) * v;
-                    g = 228 + (g - 228) * v;
-                    b = 226 + (b - 226) * v;
-                }
-                r += (r + 24) * a * red(l) / 255;
-                g += (g + 24) * a * green(l) / 255;
-                b += (b + 24) * a * blue(l) / 255;
+                k->tex[y * 64 + x] = rgba(red(c) + (235 - red(c)) * l, green(c) + (240 - green(c)) * l, blue(c) + (250 - blue(c)) * l, 255);
             }
-            k->tex[y * 64 + x] = rgba(r, g, b, 255);
+        return k->tex;
+    }
+    for (y = 0; y < MH; y++)
+        for (x = 0; x < MW; x++) {
+            int i = y * MW + x;
+            float fx = ((float)x + 0.5f) / MW, fy = ((float)y + 0.5f) / MH, r, g, bl, t;
+            u32 l, c = skin >= HOST_SKIN_ULTIMATE ? a[i] : dots[(MY + y) * 64 + MX + x];
+
+            r = red(c);
+            g = green(c);
+            bl = blue(c);
+            switch (skin) {
+            case HOST_SKIN_ULTIMATE:
+                l = color(C_METAL, skin, frame, fx, fy);
+                t = (float)(l >> 24) * (float)(b[i] >> 24) / 65025;
+                r += red(l) * t;
+                g += green(l) * t;
+                bl += blue(l) * t;
+                break;
+            case HOST_SKIN_SECRET:
+                l = color(C_RAIN, skin, frame, fx, fy);
+                t = (float)(rain[(127 - frame % 128 + (u32)y) * 128 + (u32)x] >> 24) * (float)wet[i] / 65025;
+                r += red(l) * t;
+                g += green(l) * t;
+                bl += blue(l) * t;
+                l = color(C_RAIN2, skin, frame, fx, fy);
+                t = 0.75f * (float)(rain[(127 - (frame / 2 + 40) % 128 + (u32)y) * 128 + 29 + (u32)x] >> 24) * (float)wet[i] / 65025;
+                r += red(l) * t;
+                g += green(l) * t;
+                bl += blue(l) * t;
+                break;
+            case HOST_SKIN_GHOST:
+                l = color(C_GHOST, skin, frame, fx, fy);
+                t = 0.14f + 0.14f * sway(frame, 420);
+                r = r * red(l) / 255 * (1 - t) + red(b[i]) * t;
+                g = g * green(l) / 255 * (1 - t) + green(b[i]) * t;
+                bl = bl * blue(l) / 255 * (1 - t) + blue(b[i]) * t;
+                break;
+            default:                                                 /* Super and Ultra */
+                l = color(C_RAINBOW, skin, frame, fx, fy);
+                r += r * red(l) / 255;
+                g += g * green(l) / 255;
+                bl += bl * blue(l) / 255;
+            }
+            k->tex[(MY + y) * 64 + MX + x] = rgba(r, g, bl, 255);
         }
     return k->tex;
 }
