@@ -160,7 +160,7 @@
 
   function editPack(pack, patch) {
     const id = pack ? pack.id : null, others = myPacks().map(([x]) => x).filter((x) => x.id !== id), taken = new Set(patches.flatMap((p) => p.opened.packs.map((x) => x.id)));
-    const rowsWith = (c, now) => [...(c.distribution || []).filter((d) => d.pack !== now.pack.id), ...(now.own[c.id] ? [{ pack: now.pack.id, rarity: now.own[c.id] }] : [])];
+    const rowsWith = (c, now) => [...(c.distribution || []).filter((d) => d.pack !== now.pack.id), ...(now.own[c.id] || []).map((rarity) => ({ pack: now.pack.id, rarity }))];
     /* Writes the pack into its patch and its name into the cards, or takes both out (now.own is empty then). */
     async function write(now, gone) {
       const changed = new Map(), name = patch ? patch.name : MINE, filesOf = (n) => changed.get(n) || inFolder((patches.find((p) => p.name === n) || { files: [] }).files);
@@ -204,7 +204,7 @@
     document.querySelector("main").classList.add("packing");
     TFPackEditor.open({
       pack, isNew: !pack,
-      own: Object.fromEntries(pack ? mine().flatMap(([c]) => (c.distribution || []).filter((d) => d.pack === id).map((d) => [c.id, d.rarity])) : []),
+      own: Object.fromEntries(pack ? mine().map(([c]) => [c.id, [...new Set((c.distribution || []).filter((d) => d.pack === id).map((d) => d.rarity))]]).filter(([, list]) => list.length) : []),
     }, {
       own: () => { const good = new Set(forPacks().map((c) => c.id)); return mine().filter(([c]) => good.has(c.id)).map(([c, art]) => ({ id: c.id, name: c.name, rarity: c.rarity, extra: Boolean(c.head[5] & 2), card: c, art })); },
       check: (now) => {
@@ -225,8 +225,8 @@
     const packs = myPacks(), said = inShop(packs.map(([x]) => x), forPacks()), sold = new Map(said.packs.map((p) => [p.id, p])), reasons = [...said.out], art = new Map(mine().map(([c, a]) => [c.id, a]));
     return packs.map(([x, p]) => {
       const good = sold.get(x.id), why = good ? null : sentence(reasons.splice(reasons.findIndex(([n]) => n === x.name), 1)[0][1]);
-      const best = mine().map(([c]) => [c, (c.distribution || []).find((d) => d.pack === x.id)]).filter(([c, d]) => d && art.get(c.id)).sort(([a, d], [b, e]) => RANK.indexOf(e.rarity) - RANK.indexOf(d.rarity) || b.atk - a.atk)[0];
-      return { id: x.id, name: x.name, small: `${x.price} DP, ${plural(x.slots, "card")} in a pack` + (good ? `, ${plural(good.list.flat().length, "different card")}` : ""), why, picture: x.picture || null, art: best ? art.get(best[0].id) : null, open: () => editPack(x, p) };
+      const best = mine().map(([c]) => [c, (c.distribution || []).filter((d) => d.pack === x.id).sort((a, b) => RANK.indexOf(b.rarity) - RANK.indexOf(a.rarity))[0]]).filter(([c, d]) => d && art.get(c.id)).sort(([a, d], [b, e]) => RANK.indexOf(e.rarity) - RANK.indexOf(d.rarity) || b.atk - a.atk)[0];
+      return { id: x.id, name: x.name, small: `${x.price} DP, ${plural(x.slots, "card")} in a pack` + (good ? `, ${plural(new Set(good.list.flat()).size, "different card")}` : ""), why, picture: x.picture || null, art: best ? art.get(best[0].id) : null, open: () => editPack(x, p) };
     });
   }
 

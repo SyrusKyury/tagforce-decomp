@@ -109,7 +109,7 @@ class GamePackTests(unittest.TestCase):
                 ("different cards", {"cards": (c(3), [], [], []), "odds": (1, 0, 0, 0), "size": 3}, {"cards": (c(2), [], [], []), "odds": (1, 0, 0, 0), "size": 3}),
                 ("Common", {"cards": ([], c(3), [], []), "odds": (0, 1, 0, 0), "size": 1}, {"cards": ([], c(3), [], []), "odds": (0, 1, 0, 0), "size": 2}),
                 ("odds without cards", {"cards": (COMMON, RARE, [], ULTRA), "odds": (0, 1, 0, 1)}, {"cards": (COMMON, RARE, [], ULTRA), "odds": (0, 1, 1, 1)}),
-                ("no odds", {"odds": (0, 0, 0, 1)}, {"odds": (0, 0, 0, 0)}), ("twice", {}, {"cards": (COMMON, [4010], SUPER, ULTRA)}),
+                ("no odds", {"odds": (0, 0, 0, 1)}, {"odds": (0, 0, 0, 0)}), ("twice", {"cards": (COMMON, [4010], SUPER, ULTRA)}, {"cards": ([*COMMON, 4010], RARE, SUPER, ULTRA)}),
                 ("Token", {}, {"cards": (COMMON, [4500], SUPER, ULTRA)}), ("first number", {"cards": ([4007, *COMMON], RARE, SUPER, ULTRA)}, {"cards": ([4006, *COMMON], RARE, SUPER, ULTRA)}),
                 ("last number", {"cards": ([6957, *COMMON], RARE, SUPER, ULTRA)}, {"cards": ([6958, *COMMON], RARE, SUPER, ULTRA)}),
                 ("slot", {"cards": ([0x8000 + 1599, *COMMON], RARE, SUPER, ULTRA)}, {"cards": ([0x8000 + 1600, *COMMON], RARE, SUPER, ULTRA)}),
@@ -142,6 +142,18 @@ class GamePackTests(unittest.TestCase):
         self.assertTrue(all(len(set(r)) == 5 and set(r[:4]) <= set(COMMON) for r in rows))
         self.assertEqual(self.sold(pack(cards=cards, odds=(0, 0, 0, 0, 0, 0, 1))), (1, ""))
         self.assertEqual(self.sold(pack(cards=(*cards[:6], []), odds=(0, 0, 0, 0, 0, 0, 1)))[0], 0)
+
+    def test_k09_a_card_in_several_rarities(self):
+        cards = ([4010, 4011], [4010, 4100], [], [4010], [], [], [4010])
+        lines = self.run_file(build([pack(cards=cards, odds=(0, 2, 0, 1, 0, 0, 1), size=3)]), "skins", "4000")[0].splitlines()
+        self.assertEqual(lines[0], str(2 * 100 // 6))                  # the Common ones of six
+        rows = [[tuple(map(int, c.split(":"))) for c in line.split()] for line in lines[1:]]
+        for row in rows:
+            self.assertEqual(len({c for c, _ in row}), 3)              # never the same card twice, not even in two rarities
+            self.assertTrue(all(c in cards[k] for c, k in row), row)
+        self.assertEqual({r[2] for r in rows}, {(4010, 1), (4100, 1), (4010, 3), (4010, 6)})
+        self.assertTrue(any(k > 0 for r in rows for _, k in r[:2]))    # with one Common left a card of the others is taken
+        self.assertEqual(self.sold(pack(cards=cards, odds=(0, 2, 0, 1, 0, 0, 1), size=5))[0], 0)       # six, but three different ones
 
     def test_k07_the_smallest_packs_end(self):
         for p in (pack(cards=([4010], [], [], []), odds=(1, 0, 0, 0), size=1), pack(cards=([4010, 4011], [], [], []), odds=(1, 0, 0, 0), size=2),

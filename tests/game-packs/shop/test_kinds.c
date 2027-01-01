@@ -24,6 +24,13 @@ void shop_points_add(int by, int x, int y) { (void)x; (void)y; paid -= by; }
 
 int inv_get_state(unsigned short id) { return owned[id] > 0; }
 int inv_get_count(unsigned short id) { return owned[id] + (id == 4012 ? 3 : 0); }     /* 4012: three from the start, never found */
+/* the skins: a bit for each of a card, src/BOOT/inv.c */
+static int skins[8192], last_skin;
+int host_skin_has(unsigned short id, int skin) { return skin == 0 || (skins[id] >> skin & 1); }
+int host_skin_find(unsigned short id, int skin) { int is_new = skin > 0 && !host_skin_has(id, skin); if (skin > 0) skins[id] |= 1 << skin; return is_new; }
+int host_skin_rarity(int skin) { return skin; }
+int host_foil_as;
+void *host_foil_tile(void *list, int x, int y, int id, unsigned int color) { (void)x; (void)y; (void)id; (void)color; return list; }
 int card_get_flag31(int id) { return id != 0; }
 unsigned int rand_next_alias(void) { seed = seed * 1664525u + 1013904223u; return seed >> 8; }
 void deck_cur_get_u16_0(short *out) { *out = 0; }
@@ -43,8 +50,8 @@ int host_pack_size(int i) { (void)i; return 3; }
 int host_pack_look(int i) { return 40 + i; }
 static char own_picture[4];
 void *host_pack_picture(int i, int which) { return i == 2 ? &own_picture[which] : 0; }        /* only the last pack has pictures */
-int host_pack_complete(int i, int (*count)(unsigned short)) { int k, n = 0; for (k = 0; k < 3; k++) n += count(4010 + 10 * i + k) > 0; return n * 100 / 3; }
-int host_pack_open(int i, unsigned short *out, unsigned int (*rnd)(void)) { int k; (void)rnd; drawn[i]++; for (k = 0; k < 3; k++) out[k] = 4010 + 10 * i + k; return 3; }
+int host_pack_complete(int i, int (*has)(unsigned short, int)) { int k, n = 0; for (k = 0; k < 3; k++) n += has(4010 + 10 * i + k, k == 2 ? last_skin : 0) > 0; return n * 100 / 3; }
+int host_pack_open(int i, unsigned short *out, unsigned char *skins, unsigned int (*rnd)(void)) { int k; (void)rnd; drawn[i]++; for (k = 0; k < 3; k++) { out[k] = 4010 + 10 * i + k; skins[k] = k == 2 ? last_skin : 0; } return 3; }
 int host_card_tile(int id) { return id == 4011 ? 39105 : -1; }
 
 PadState *pad_get(void) { return &pad; }
@@ -204,6 +211,37 @@ void suite(void)
     CHECK(shop.state == 9 && shop.n_items == 5 + 3 + 3 && drawn[0] == 0 && drawn[1] == 3 && drawn[2] == 1);
     CHECK(bought_line(4020, 49) == 3 && bought_line(4032, 50) == 1 && bought_line(4020, 50) == 0 && shop.n_owned == 5 + 9 + 3);
     EQUAL(wrong, 0);
+
+    test_case("a card with a rarity: its skin is found, and a line of its own");
+    last_skin = 5;
+    shop.bought[7] = shop_own_bought[2] = 0;
+    shop_own_bought[1] = 1;
+    opening.pack.kind = 49;
+    opening.opened = 0;
+    shop_open = &opening;
+    owned[4020] = owned[4021] = owned[4022] = 1;
+    shop_packs_refresh();
+    EQUAL(shop_pack_get_complete(49), 66);                 /* all three cards, but not in this rarity */
+    shop_result_update();
+    CHECK(skins[4022] == 1 << 5 && skins[4020] == 0 && bought_line(4022, 49) == 3);
+    CHECK(shop.items[shop.n_items - 1].id == 4022 && shop.items[shop.n_items - 1].pad8 == 5 && shop.items[shop.n_items - 1].count == 1);
+    shop_packs_refresh();
+    EQUAL(shop_pack_get_complete(49), 100);
+    last_skin = 6;                                         /* the next pack has the same card in another rarity */
+    shop_open = &opening;
+    opening.pack.kind = 49;
+    opening.opened = 0;
+    shop_result_update();
+    CHECK(shop.items[shop.n_items - 1].id == 4022 && shop.items[shop.n_items - 1].pad8 == 6 && shop.items[shop.n_items - 1].count == 1 && shop.items[shop.n_items - 2].count == 1);
+    { static unsigned short rare[] = { 5006 }; lists[3].ids = rare; lists[3].n = 1; }
+    for (i = 0; i < 6; i++)
+        owned[commons[i]] = 1;
+    owned[5006] = 1;
+    shop_packs_refresh();
+    EQUAL(shop_pack_get_complete(3), 85);                  /* a pack of the game: the Ultra card has to be found as Ultra */
+    host_skin_find(5006, 3);
+    shop_packs_refresh();
+    EQUAL(shop_pack_get_complete(3), 100);
 
     test_case("pictures");
     CHECK(shop_box_tex_get("box_tex01.iff", 49) != 0);

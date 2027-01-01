@@ -139,7 +139,13 @@ def way(test, program, folder):
     test.assertEqual(play(program, folder, "N50", "N3", "N4", "N1", "N51"), [["50", "50", "1"], ["3", "3", "1"], ["4", "4", "1"], ["1", "1", "1"], ["1", "1", "1"]])
 
     # all cards at once: three of each, of the disc and of the player; asked again nothing changes
-    test.assertEqual(play(program, folder, "U0", f"C{fox}", f"C{owl}", f"C{old}", "C4017", f"C{row[2479]}", "U0"), [[str(2479 + 2)], ["3", "0"], ["3", "0"], ["3", "0"], ["3", "0"], ["3", "0"], ["0"]])
+    test.assertEqual(play(program, folder, "U0", f"C{fox}", f"C{owl}", f"C{old}", "C4017", f"C{row[2479]}", "U0"), [[str(2479 + 3)], ["3", "0"], ["3", "0"], ["3", "0"], ["3", "0"], ["3", "0"], ["0"]])
+
+    # the skins: all of them now; the worn one is in the save, and one the player does not have cannot be worn
+    before = (Path(folder) / "save.bin").read_bytes()
+    test.assertEqual(play(program, folder, "X4017", "U0", "X4017", "W"), [["0", "0", "0", "0", "0", "0"], [str(2479 + 3)], ["63", "0", "6", "5", "4", "5"]])
+    test.assertEqual(play(program, folder, "X4017"), [["63", "5", "6", "5", "4", "5"]])
+    (Path(folder) / "save.bin").write_bytes(before)
 
     # the password: up to as many as a deck can have, which are 2 and are there already; the owl has none
     test.assertEqual(play(program, folder, f"C{fox}", "P12345", f"C{fox}", "P99999999", f"C{owl}"), [["2", "0"], [str(fox)], ["2", "1"], ["0"], ["0", "0"]])

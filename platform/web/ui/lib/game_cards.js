@@ -584,15 +584,15 @@ const GC = (() => {
         if (!p) notes.push([card.name, `the pack ${d.pack} is not among the installed packs`]);
         else if (!offered) notes.push([card.name, `the pack ${p.name} has no odds for ${d.rarity} cards, so the card is not in it`]);
         else if (card.token) notes.push([card.name, `a Token cannot be in the pack ${p.name}`]);
-        else own.get(p.id).push([0x8000 | slot, d.rarity]);
+        else if (!own.get(p.id).some((x) => x[0] === (0x8000 | slot) && x[1] === d.rarity)) own.get(p.id).push([0x8000 | slot, d.rarity]);
       }
     }
     for (const p of packs) {
       const all = [...own.get(p.id), ...(p.game_card || []).map((c) => [c.number, c.rarity])], list = PACK_RARITIES.map((r) => all.filter((c) => c[1] === r).map((c) => c[0]));
-      const odds = PACK_RARITIES.map((r) => (p.rarity.find((x) => x.name === r) || { weight: 0 }).weight), n = list.flat().length, empty = PACK_RARITIES.find((r, i) => odds[i] && !list[i].length);
+      const odds = PACK_RARITIES.map((r) => (p.rarity.find((x) => x.name === r) || { weight: 0 }).weight), n = list.flat().length, different = new Set(list.flat()).size, empty = PACK_RARITIES.find((r, i) => odds[i] && !list[i].length);
       const why = p.price > 65535 ? 'the price can be at most 65535'
-        : p.slots > PACK_CARDS ? `a pack of the game has at most ${PACK_CARDS} cards` : n > PACK_LIST ? `more than ${PACK_LIST} different cards` : empty ? `it has odds for ${empty} cards, but no such card`
-          : n < p.slots ? `it needs at least ${p.slots} different cards and has ${n}` : p.slots > 1 && !list[0].length ? 'it needs a common card' : good.length === PACKS ? `the shop has room for ${PACKS}` : null;
+        : p.slots > PACK_CARDS ? `a pack of the game has at most ${PACK_CARDS} cards` : n > PACK_LIST ? `more than ${PACK_LIST} cards` : empty ? `it has odds for ${empty} cards, but no such card`
+          : different < p.slots ? `it needs at least ${p.slots} different cards and has ${different}` : p.slots > 1 && !list[0].length ? 'it needs a common card' : good.length === PACKS ? `the shop has room for ${PACKS}` : null;
       if (why) { out.push([p.name, why]); continue; }
       const top = Math.max(...odds);                       // the file has room for odds up to 255
       good.push({ ...p, list, odds: top > 255 ? odds.map((w) => (w ? Math.max(1, Math.round(w * 255 / top)) : 0)) : odds });
@@ -702,7 +702,7 @@ const GC = (() => {
     fill(border, 13, 32, 82, 82); picture(g, image, 15, 34, 78, 78);
     fill(border, 8, 117.5, 92, 30); fill(box, 9, 118.5, 90, 28);
 
-    const ink = TFWriter.nameInk({ type: monster ? 'monster' : 'spell' }, c.rarity), name = Array.from(c.name).slice(0, NAME_MAX).join('');
+    const ink = TFWriter.nameInk({ type: monster ? 'monster' : 'spell' }), name = Array.from(c.name).slice(0, NAME_MAX).join('');
     g.font = `bold 11px ${SERIF}`;
     g.fillStyle = ink.fill; write('bold 11px', name, 10, 18.8, 74);
     const [color, sign] = SYMBOLS[monster ? TFCompile.tables.ATTRIBUTE[c.head[3]] : kind] || ['#777', ''];
@@ -763,7 +763,7 @@ const GC = (() => {
       g.drawImage(image, (image.width - s) / 2, (image.height - s) / 2, s, s, 9, 25, 90, 92);
     } else fill('#6d6a78', 9, 25, 90, 92);
     fill(box, 5, 122, 98, 20);
-    const ink = TFWriter.nameInk({ type: monster ? 'monster' : 'spell' }, c.rarity);
+    const ink = TFWriter.nameInk({ type: monster ? 'monster' : 'spell' });
     g.globalAlpha = 0.4; g.fillStyle = ink.fill; g.font = `bold 10px ${SERIF}`; g.fillText(Array.from(c.name).slice(0, NAME_MAX).join(''), 9, 15, 74); g.globalAlpha = 1;
     const [color] = SYMBOLS[monster ? TFCompile.tables.ATTRIBUTE[c.head[3]] : kind] || ['#777'];
     g.beginPath(); g.arc(94, 11.5, 5.5, 0, 7); g.fillStyle = '#fff'; g.fill();
@@ -797,7 +797,7 @@ const GC = (() => {
     if (art) try { image = await createImageBitmap(new Blob([art.bytes], { type: art.type })); } catch (e) { image = null; }
     return {
       picture: canvas(78, 78, (g) => picture(g, image, 0, 0, 78, 78)),
-      strip: nameStrip(Array.from(card.name).slice(0, NAME_MAX).join(''), frame, TFWriter.nameInk({ type: card.head[0] === 1 ? 'monster' : 'spell' }, card.rarity)),
+      strip: nameStrip(Array.from(card.name).slice(0, NAME_MAX).join(''), frame, TFWriter.nameInk({ type: card.head[0] === 1 ? 'monster' : 'spell' })),
       medium: wholeCard(64, 64, image, frame, card, kind), small: smallCard(TILE_W, TILE_H, image, frame, card, kind),
     };
   }
@@ -1025,7 +1025,7 @@ const GC = (() => {
     await rebuild(s);
   }
   /* The file of an older version of this page is written again from the patches. */
-  const DRAWN = 7;                                         // how the pictures are made: those of an older page are drawn again
+  const DRAWN = 8;                                         // how the pictures are made: those of an older page are drawn again
   async function refresh() {
     let head;
     try { head = new DataView(await (await read('cards.bin')).slice(0, 8).arrayBuffer()); } catch (e) { head = { byteLength: 0 }; }      // nothing installed
