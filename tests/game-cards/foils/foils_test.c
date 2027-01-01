@@ -180,7 +180,7 @@ static void checks(void)
     paint(HOST_SKIN_SECRET, 0);                                      /* the glitter is behind the figure */
     memcpy(first, seen, sizeof seen);
     { int in = 0, out = 0; for (y = 70; y < 84; y++) for (x = 48; x < 62; x++) in += seen[y * 108 + x][1] > 0.45f; for (y = 36; y < 50; y++) for (x = 17; x < 31; x++) out += seen[y * 108 + x][1] > 0.45f; CHECK(out > 10 && in * 4 < out); }
-    { float least = 9, most = 0; for (i = 0; i < 420; i += 30) { paint(HOST_SKIN_GHOST, i); { float d = seen[76 * 108 + 54][0] - seen[76 * 108 + 54][2]; if (d < least) least = d; if (d > most) most = d; } } CHECK(least < 0.2f && most > least + 0.15f); }      /* its colors come and go */
+    { float least = 9, most = 0; for (i = 0; i < 420; i += 30) { paint(HOST_SKIN_GHOST, i); { float d = mean(50, 72, 8, 8); if (d < least) least = d; if (d > most) most = d; } } CHECK(least > 0.5f && most > least + 0.01f && most < least + 0.15f); }      /* always pale: its colors change a little, no more */
     for (i = 0; i < 40; i++) CHECK(host_foil_big(4100 + i, 1 + i % 6, gim, 500 + i, 15, 34, 1, p) > 0);      /* more cards than are kept */
     gim[0x44] = 5; CHECK(host_foil_big(4007, 3, gim, 0, 15, 34, 1, p) == 0);
     memset(gim + 0x10, 0xFF, 0x40); CHECK(host_foil_big(4007, 3, gim, 0, 15, 34, 1, p) == 0);

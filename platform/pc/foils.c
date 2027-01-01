@@ -323,8 +323,8 @@ static void bake(int skin, const u32 *from, u32 *tex)
             g = green(art[i]);
             bl = blue(art[i]);
             t = level(i);
-            if (skin == HOST_SKIN_GHOST) {                            /* a: pale. b: its own colors with the lines, drawn over a by how much is to be seen */
-                float pale = 204 + 46 * t, dark = 1 - 0.62f * line[i], m = 0.38f * pale;
+            if (skin == HOST_SKIN_GHOST) {                            /* a: pale. b: its own colors, drawn faintly over a, a little stronger and weaker */
+                float pale = 204 + 46 * t, dark = 1 - 0.1f * line[i], m = 0.38f * pale;
 
                 a[at] = rgba(pale + 3, pale, pale - 5, 255);
                 b[at] = rgba((m + 0.62f * (70 + 0.74f * (r * 1.25f - 0.25f * gray[i]))) * dark, (m + 0.62f * (70 + 0.74f * (g * 1.25f - 0.25f * gray[i]))) * dark,
@@ -427,7 +427,7 @@ static u32 color(int what, int skin, u32 f, float x, float y)         /* x, y: 0
     case C_GHOST:
         return rainbow(y * 0.9f + 0.3f * x + sway(f, 840) * 0.6f, 0.8f, 1, 1);
     case C_SEEN:
-        return rgba(255, 255, 255, 255 * (0.06f + 0.63f * sway(f, 420)));
+        return rgba(255, 255, 255, 255 * (0.14f + 0.14f * sway(f, 420)));
     case C_SPECKS:
         return rainbow(slant * 0.7f + sway(f, 780) * 1.3f, 0.2f, 1, 0.35f + 0.65f * sway(f + (u32)(x * 120), 300));
     case C_SPECKS2:
