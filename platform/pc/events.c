@@ -1,12 +1,15 @@
 /* Events made by the player (optional): reads the file named by $TAGFORCE_EVENTS.
 
    The page makes the file (platform/web/ui/lib/events.js), but nothing in it is trusted: a wrong file adds nothing, a wrong event is left out alone.
-   Little endian: "TFEV", version 2, number of events (u32), then RECORD_BYTES for each:
+   Little endian: "TFEV", version 3, number of events (u32), then RECORD_BYTES for each:
      0 number (0..149, its byte in the save), 1 how it begins: 1 the player talks to a character, 2 by itself, 2 the character of 1, 3 parts of the story (a bit each),
      4 first day: month, day, 6 last one, 8 first and 9 last quarter of an hour (1..73), 10 room, 0 for all, 11 days: 1 Monday to Saturday, 2 Sunday,
      12 a character, 0 for none, with 13 the lowest and 14 the highest friendship (1..9), 15 the number of an event that has to be over, 255 for none, 16 what it has to have left:
      bits of HOST_EVENT_*, or with 17 not 0 what it must not have left (u8), 18 1 when it begins only where the player steps into the cells of 52 (begins 2), 19 zero, 20 place of the instructions, 24 how many, 28 place of the offsets of the texts, 32 how many,
-     36 place of the texts, 40 their size in bytes, 44 place of the entries, 48 how many (u32), 52 first x and z, 54 last x and z of those cells (u8).
+     36 place of the texts, 40 their size in bytes, 44 place of the entries, 48 how many (u32), 52 first x and z, 54 last x and z of those cells (u8),
+     56 place of the conditions, 60 how many (u32), 64 how many of them, the first ones, the event needs to begin, 65 1: one of these is enough, 66 in the calendar: 0 not, 1 on its first day, 2 on all its days, 67 zero (u8),
+     68 the number of the text that is its name (u32).
+   A condition has CONDITION_BYTES: 0 what it looks at (HOST_EVENT_IF_*), 1 1: it must not be so (u8), 2 who (u16), 4 the least and 8 the most (u32); for an event 4 is what it has to have left: bits of HOST_EVENT_*.
    The offsets are u32 and count letters, the texts are UTF-16 and each ends with 0. An entry is a u32: the instruction where the script goes on, 3 for each duel: won, lost, draw.
    The instructions are those of the game (src/libstory/s_vm.c), 5 u16 each. The first one and that of each entry are not carried out. Of all it has only those of `command` are allowed.
    A card is a number of the game or 0x8000 + the slot of a card of the player. */
@@ -20,9 +23,11 @@
 
 char *getenv(const char *);        /* not <stdlib.h>: see cards.c */
 
-#define VERSION 2
+#define VERSION 3
 #define HEADER_BYTES 12
-#define RECORD_BYTES 56
+#define RECORD_BYTES 72
+#define CONDITION_BYTES 12
+#define CONDITIONS_MAX 400
 #define FILE_MAX_BYTES (2 * 1024 * 1024)
 #define DEPTH 16
 #define OWN_CARD 0x8000
@@ -90,6 +95,49 @@ static int command(const u8 *c, u32 texts)
     return 0;
 }
 
+static int condition_ok(const u8 *c)
+{
+    int kind = c[0], who = rd16(c + 2);
+
+    if (kind < 1 || kind >= HOST_EVENT_IF_KINDS || c[1] > 1)
+        return 0;
+    switch (kind) {
+    case HOST_EVENT_IF_EVENT:
+        return who < HOST_EVENTS_MAX && rd32(c + 4) >= 1 && rd32(c + 4) <= 5 * HOST_EVENT_ANSWER;
+    case HOST_EVENT_IF_CARD:
+        return (who >= OWN_CARD ? who - OWN_CARD < HOST_CARDS_MAX : who >= 4007 && who < 6958) && rd32(c + 4) <= rd32(c + 8);
+    case HOST_EVENT_IF_FRIENDSHIP: case HOST_EVENT_IF_STORY: case HOST_EVENT_IF_WON: case HOST_EVENT_IF_LOST: case HOST_EVENT_IF_PARTNER: case HOST_EVENT_IF_KNOWN:
+        return who >= 2 && who <= 151 && rd32(c + 4) <= rd32(c + 8);
+    }
+    return rd32(c + 4) <= rd32(c + 8);
+}
+
+static int condition_holds(const u8 *c)
+{
+    int who = rd16(c + 2), good;
+    u32 v, low = rd32(c + 4);
+
+    if (c[0] == HOST_EVENT_IF_CARD && who >= OWN_CARD)
+        who = host_card_number(who - OWN_CARD);
+    v = c[0] == HOST_EVENT_IF_CARD && who == 0 ? 0 : (u32)host_event_value(c[0], who);
+    if (c[0] == HOST_EVENT_IF_EVENT)
+        good = low >= HOST_EVENT_ANSWER ? v / HOST_EVENT_ANSWER == low / HOST_EVENT_ANSWER : (v & low) != 0;
+    else
+        good = v >= low && v <= rd32(c + 8);
+    return good != c[1];
+}
+
+/* n conditions of the event from the first-th on. */
+static int conditions_hold(const u8 *r, u32 first, u32 n, int any)
+{
+    u32 i;
+
+    for (i = 0; i < n; i++)
+        if (condition_holds(file + rd32(r + 56) + CONDITION_BYTES * (first + i)) == any)
+            return any;
+    return !any;
+}
+
 static const char *check(const u8 *r, u32 size)
 {
     u32 code = rd32(r + 20), n = rd32(r + 24), offsets = rd32(r + 28), n_texts = rd32(r + 32), texts = rd32(r + 36), bytes = rd32(r + 40), entries = rd32(r + 44), n_entries = rd32(r + 48), i;
@@ -114,6 +162,11 @@ static const char *check(const u8 *r, u32 size)
     for (i = 0; i < n_texts; i++)
         if (rd32(file + offsets + 4 * i) >= bytes / 2)
             return "wrong texts";
+    if (!place_ok(rd32(r + 56), rd32(r + 60), CONDITION_BYTES, 4, size) || rd32(r + 60) > CONDITIONS_MAX || r[64] > rd32(r + 60) || r[65] > 1 || r[66] > 2 || rd32(r + 68) >= n_texts)
+        return "wrong conditions";
+    for (i = 0; i < rd32(r + 60); i++)
+        if (!condition_ok(file + rd32(r + 56) + CONDITION_BYTES * i))
+            return "wrong conditions";
     for (i = 1; i < n; i++) {
         const u8 *c = file + code + 10 * i;
         int op = rd16(c), a = rd16(c + 2);
@@ -135,6 +188,22 @@ static const char *check(const u8 *r, u32 size)
             i0 = 1;
             continue;
         }
+        if (op == HOST_OP_IF) {
+            if (depth == DEPTH || rd16(c + 4) == 0 || (u32)a + rd16(c + 4) > rd32(r + 60) || rd16(c + 6) > 1)
+                return "wrong conditions";
+            answers[depth++] = -1;
+            i0 = 1;
+            continue;
+        }
+        if (op == HOST_OP_ELSE || op == HOST_OP_END) {
+            if (depth == 0 || answers[depth - 1] != (op == HOST_OP_ELSE ? -1 : -2))
+                return "wrong conditions";
+            if (op == HOST_OP_ELSE)
+                answers[depth - 1] = -2;
+            else
+                depth--;
+            continue;
+        }
         if (!command(c, n_texts))
             return "an instruction that events do not have";
         if (op == 0) {
@@ -149,7 +218,7 @@ static const char *check(const u8 *r, u32 size)
                 if (depth == DEPTH || rd16(c - 10) != 0xC35B)
                     return "wrong answers";
                 answers[depth++] = 1;
-            } else if (depth == 0 || (a != 11 && a != ++answers[depth - 1]))
+            } else if (depth == 0 || answers[depth - 1] < 0 || (a != 11 && a != ++answers[depth - 1]))
                 return "wrong answers";
             else if (a == 11)
                 depth--;
@@ -210,6 +279,8 @@ static const u8 *find(int number)
     return 0;
 }
 
+static const u8 *owner(const void *script);
+
 /* The numbers the player's cards have now go into the instructions; a card that is not there is not given: the picture stays as it is instead. */
 static void *ready(const u8 *r, u32 first)
 {
@@ -260,7 +331,46 @@ static int fits(const u8 *r, const HostEventNow *now)
         if (r[16] >= HOST_EVENT_ANSWER ? ((was / HOST_EVENT_ANSWER == r[16] / HOST_EVENT_ANSWER) == (r[17] != 0)) : (((was & r[16]) != 0) == (r[17] != 0)))
             return 0;
     }
-    return 1;
+    return r[64] == 0 || conditions_hold(r, 0, r[64], r[65]);
+}
+
+int host_event_branch(const void *script, int pc)
+{
+    const u8 *r = owner(script), *c = (const u8 *)script + 10 * pc;
+    int op = rd16(c), end, depth = 0;
+
+    if (r == 0 || (op == HOST_OP_IF && conditions_hold(r, rd16(c + 2), rd16(c + 4), rd16(c + 6))))
+        return pc;
+    end = op == HOST_OP_IF ? HOST_OP_ELSE : HOST_OP_END;
+    for (;;) {                                     /* check() has seen that it is there */
+        pc++;
+        c += 10;
+        op = rd16(c);
+        if (depth == 0 && op == end)
+            return pc;
+        depth += (op == HOST_OP_IF) - (op == HOST_OP_END);
+    }
+}
+
+unsigned short *host_event_calendar(int part, int month, int day, int n)
+{
+    static const u8 before[8] = { 0, 31, 61, 92, 123, 153, 184, 214 };      /* days since 1 May, a Monday */
+    int i, date = month * 100 + day;
+
+    find(0);
+    if (part < 1 || part > 3 || month < 1 || month > 8)
+        return 0;
+    for (i = 0; i < count; i++) {
+        const u8 *r = events[i];
+
+        if (r[66] == 0 || !(r[3] >> (part - 1) & 1) || date < r[4] * 100 + r[5] || date > r[6] * 100 + r[7])
+            continue;
+        if (r[66] == 1 ? date != r[4] * 100 + r[5] : !(r[11] & ((before[month - 1] + day) % 7 == 0 ? 2 : 1)))
+            continue;
+        if (n-- == 0)
+            return (unsigned short *)(void *)(file + rd32(r + 36) + 2 * rd32(file + rd32(r + 28) + 4 * rd32(r + 68)));
+    }
+    return 0;
 }
 
 void *host_event_now(const HostEventNow *now)

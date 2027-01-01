@@ -8,6 +8,7 @@
 #ifndef __MWERKS__
 #include "host_pointer.h"
 #include "host_speed.h"
+#include "host_events.h"
 #define PDA_PARTS HOST_ZONE('p', 'd', 'a')
 /* a row (page, mail or option), a month and a day cell have their number added */
 enum { PDA_ROW, PDA_MONTH = 20, PDA_DAY = 40, PDA_BAR = 100 };
@@ -501,6 +502,11 @@ void *pda_draw_calendar(void *list, int x, int y)
                 m = fpda_cal_mark(field_pda->month, day);
                 if (m > 0 && m < 12)
                     kind = pda_event_marks[m];
+#ifndef __MWERKS__
+                if (kind == 0 && host_event_on_day(field_pda->month + 1, day, 0) != 0)     /* an event of the player: the mark of the first one of the game */
+                    for (m = 1; m < 12 && kind == 0; m++)
+                        kind = pda_event_marks[m];
+#endif
             }
             list = pda_draw_mark(list, PDA_XY(x + 0x14 + col * 0x1D, y + 0x3B + row * 0x1B), kind);
         }
@@ -548,6 +554,19 @@ void *pda_draw_calendar(void *list, int x, int y)
     if (cfg_get_language() == 0)
         font_set_flag8000(1);
     m = fpda_cal_mark(month, day);
+#ifndef __MWERKS__
+    if (day > 0 && day < 32) {             /* the events of the player on that day, one after the other with that of the game */
+        static unsigned int shown;
+        int game = m > 0 && m < 12, n = 0, at;
+
+        while (n < 20 && host_event_on_day(month + 1, day, n) != 0)
+            n++;
+        if (n > 0 && (at = (int)(shown++ / 60 % (unsigned int)(n + game)) - game) >= 0) {
+            font_draw_wtext(tx, (y + 0xE8) << 6, 0x3100, host_event_on_day(month + 1, day, at));
+            m = 0;
+        }
+    }
+#endif
     if (m > 0 && m < 12)
         font_draw_wtext(tx, (y + 0xE8) << 6, 0x3100, table_get_entry(fpda_event_names(0), m));
     if (cfg_get_language() == 0)

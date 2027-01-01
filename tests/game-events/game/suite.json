@@ -18,6 +18,11 @@
     {"name": "the deck of the day", "file": "src/libstory/s_vm.c", "replace": "            host_duel_deck(vm->script[vm->pc].a);", "with": "            ;"},
     {"name": "a deck of events on a day", "file": "platform/pc/recipes.c", "replace": "recipes[i].parts != 0 && there", "with": "there"},
     {"name": "on a day off", "file": "src/libstory/s_ev.c", "replace": " || st_free_state0() ||", "with": " ||"},
+    {"name": "conditions always hold", "file": "platform/pc/events.c", "replace": "    return good != c[1];", "with": "    return 1;"},
+    {"name": "not is forgotten", "file": "platform/pc/events.c", "replace": "    return good != c[1];", "with": "    return good;"},
+    {"name": "one is always enough", "file": "platform/pc/events.c", "replace": "+ i)) == any)\n            return any;\n    return !any;", "with": "+ i)))\n            return 1;\n    return 0;"},
+    {"name": "the ELSE of the one inside", "file": "platform/pc/events.c", "replace": "depth += (op == HOST_OP_IF) - (op == HOST_OP_END);", "with": ";"},
+    {"name": "a long event fills the calendar", "file": "platform/pc/events.c", "replace": "r[66] == 1 ? date", "with": "0 ? date"},
     {"name": "everywhere in the room", "file": "platform/pc/events.c", "replace": "    if (r[18] && (now->x <", "with": "    if (0 && (now->x <"},
     {"name": "who comes stays", "file": "src/libstory/s_fldset.c", "replace": "player ? 0 : who, 0, 0, 0, 0);", "with": "who, 0, 0, 0, 0);"},
     {"name": "the scene does not wait for him", "file": "src/libstory/s_fldset.c", "replace": "        if (!(c->d & 2))\n", "with": "        if (0)\n"}

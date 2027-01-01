@@ -7,7 +7,8 @@
      8 name (32 u16, ended by 0), 72 place of the picture (u32, 0 none), 76 his first day: month, day, 78 his last one: month, day (u8; month 1 is May, 8 December), 80 the timetable: PLACE_BYTES each, in the order of the day:
        0 from (quarter of an hour, 1..73), 1 days: 1 Monday to Saturday, 2 Sunday, 2 room (0: nowhere), 3 direction + 16 * how far he walks around, 4 x, 5 z, 6 zero (u16).
      and at the end: how many phrases (u16), zero (u16), the place of their list (u32): PHRASE_BYTES each: 0 moment (HOST_SAYS_*), 1 the line of the timetable they are for, 255 for
-     all, 2 lowest and 3 highest friendship, 0 for all, 4 room, 0 for all, 5 parts of the story, a bit each, 0 for all, 6 first day: month, day, 8 last day, 0 for all (u8), 10 zero (u16),
+     all, 2 lowest and 3 highest friendship, 0 for all, 4 room, 0 for all, 5 parts of the story, a bit each, 0 for all, 6 first day: month, day, 8 last day, 0 for all,
+     10 the number of an event + 1, 0 for none, 11 what it has to have left: bits of HOST_EVENT_*, or with 128 what it must not have left (u8),
      12 place of the text (u32): UTF-16, ended by 0.
      After it: 8 place of the big figure, 12 place of the text of his page (u32, 0 none), 16 what he thinks of each sandwich, 1 to 50: 0 his favourite to 6 he hates it (u8), 2 zero.
    A picture is a GIM with 8888 pixels, at a multiple of 16: the small one 64x128, the big one 256x256. */
@@ -16,6 +17,7 @@
 #include <string.h>
 #include <unistd.h>
 #include "host_characters.h"
+#include "host_events.h"
 
 char *getenv(const char *);        /* not <stdlib.h>: see cards.c */
 
@@ -305,6 +307,13 @@ static int fits(const u8 *p, int line, int room, const HostWhen *when)
         return 0;
     if (p[6] != 0 && (date < p[6] * 100 + p[7] || date > p[8] * 100 + p[9]))
         return 0;
+    if (p[10] != 0) {
+        int was = host_event_value(HOST_EVENT_IF_EVENT, p[10] - 1), need = p[11] & 127;
+
+        if ((need >= HOST_EVENT_ANSWER ? was / HOST_EVENT_ANSWER == need / HOST_EVENT_ANSWER : (was & need) != 0) == (p[11] >> 7))
+            return 0;
+        points += 16;                              /* what has happened counts more than where it is */
+    }
     return points + (p[5] != 0 || p[6] != 0);
 }
 

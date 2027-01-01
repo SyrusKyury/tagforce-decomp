@@ -14,10 +14,18 @@
 #define HOST_OP_TURN 0xC3F9            /* b: the direction, 8 towards the character c */
 #define HOST_OP_GONE 0xC3FA            /* a 0: all that the scene has brought */
 #define HOST_OP_WAIT 0xC3FB            /* a frames; 0: until everybody has arrived */
+/* Conditions in a scene. An IF goes on right after it when they hold, else after its ELSE; each has an ELSE and an END. */
+#define HOST_OP_IF 0xC3FC              /* a: the first condition of the event's list, b: how many, c 1: one of them is enough */
+#define HOST_OP_ELSE 0xC3FD
+#define HOST_OP_END 0xC3FE
 #define HOST_WALK_EVENT 0x40           /* how a walk ends when an event begins where the player steps (StFreeResult.kind) */
 
 /* What an event leaves in its byte */
 enum { HOST_EVENT_SEEN = 1, HOST_EVENT_WON = 2, HOST_EVENT_LOST = 4, HOST_EVENT_ANSWER = 8 /* times the answer to the first question, 1 to 5 */ };
+
+/* What a condition looks at. who: a character (2 to 151), the number of an event, or a card; the others have none. */
+enum { HOST_EVENT_IF_FRIENDSHIP = 1, HOST_EVENT_IF_STORY /* his level: 1 + how many of his own scenes are over */, HOST_EVENT_IF_EVENT, HOST_EVENT_IF_DATE /* month * 100 + day */, HOST_EVENT_IF_TIME /* 1 to 73 */, HOST_EVENT_IF_MONEY,
+       HOST_EVENT_IF_CARD, HOST_EVENT_IF_WON /* duels against him */, HOST_EVENT_IF_LOST, HOST_EVENT_IF_PARTNER, HOST_EVENT_IF_KNOWN, HOST_EVENT_IF_CHANCE /* 1 to 100 */, HOST_EVENT_IF_KINDS };
 
 typedef struct HostEventNow {
     int part, month, day, slot, sunday;    /* as HostWhen (host_characters.h) */
@@ -35,6 +43,13 @@ void *host_event_now(const HostEventNow *now);
 int host_event_here(const HostEventNow *now);
 /* The same for the cell where the player is now; asked while he walks (src/libfield/f_scene.c). */
 int host_event_step(int x, int z);
+/* src/libstory/s_ev.c: what that is now. For an event: what it has left (HOST_EVENT_*), 0 before it has happened. */
+int host_event_value(int kind, int who);
+/* script[pc] is an IF or an ELSE of an event: the instruction before the one that comes next. */
+int host_event_branch(const void *script, int pc);
+/* The calendar of the PDA: the name of the n-th event that is marked on that day of the story, 0 when there are not so many. */
+unsigned short *host_event_calendar(int part, int month, int day, int n);
+unsigned short *host_event_on_day(int month, int day, int n);      /* the same for the part of now */
 /* The one that goes on after a duel. after: what the game kept; result: 1 won, 2 lost, else a draw. 0: not one of these. */
 void *host_event_after(int after, int result, unsigned char *seen, int stride);
 /* script is one of these: its texts, as st_text_at wants them. */

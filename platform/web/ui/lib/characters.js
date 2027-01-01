@@ -46,13 +46,14 @@ const TFCharacters = (() => {
   const words = (text) => text.trim().replace(/\{player\}/gi, '\u300aPLAYER\u300b').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').slice(0, 240);
 
   const bytesOf = (text) => { const b = new Uint8Array(2 * text.length + 2), v = new DataView(b.buffer); for (let k = 0; k < text.length; k++) v.setUint16(2 * k, text.charCodeAt(k), true); return b; };
-  /* When a phrase can be said, 11 bytes from the second one on: its line of the timetable (255 any), friendship, room, parts, days. */
-  const when = (l) => [255, ...(l.friendship || [0, 0]), l.room || 0, (l.parts || []).reduce((n, p) => n | 1 << (p - 1), 0), ...(l.from || l.to ? [...dayOf(l.from || '05-01'), ...dayOf(l.to || '12-31')] : [0, 0, 0, 0])];
+  /* When a phrase can be said, 11 bytes from the second one on: its line of the timetable (255 any), friendship, room, parts, days, and the event that has to be over. */
+  const when = (l) => [255, ...(l.friendship || [0, 0]), l.room || 0, (l.parts || []).reduce((n, p) => n | 1 << (p - 1), 0), ...(l.from || l.to ? [...dayOf(l.from || '05-01'), ...dayOf(l.to || '12-31')] : [0, 0, 0, 0]), ...(l.after ? [l.number + 1, TFEvents.left(l.result) | (l.not ? 128 : 0)] : [])];
 
   const big = (c) => (c.changes ? c.like < 41 : c.page < 3);                                                       // he has a figure and a page of text
 
-  /* list: [{ number, character, pixels, large }], pixels: RGBA of 64x128 or null, large: of 256x256, for pages 1 and 2. gim: that of GC. */
-  function build(list, gim) {
+  /* event(id): the number of an event, undefined for one that is not installed; what is said only after that is left out.
+     list: [{ number, character, pixels, large }], pixels: RGBA of 64x128 or null, large: of 256x256, for pages 1 and 2. gim: that of GC. */
+  function build(list, gim, event = () => undefined) {
     if (!list.length) return new Uint8Array(0);
     const head = 12 + RECORD * list.length, chunks = [], places = list.map(({ character: c }) => (c.place || []).map((p) => ({ ...p, slot: slotOf(p.from) })).sort((a, b) => a.slot - b.slot).slice(0, PLACES));
     let at = head + 15 & ~15;
@@ -61,7 +62,7 @@ const TFCharacters = (() => {
     const figures = list.map((x) => (x.large ? put(gim(3, 32, 256, 256, new Uint8Array(x.large.buffer, x.large.byteOffset, x.large.length))) : 0));
     const profiles = list.map(({ character: c }) => (big(c) && c.profile ? put(bytesOf(c.profile.trim().replace(/[\u0000-\u0009\u000b-\u001f]/g, ' '))) : 0));
     const says = list.map(({ character: c }, i) => {
-      const lines = c.line || [], has = (m) => (c[m] || []).length || lines.some((l) => l.moment === m && !l.friendship && !l.room && !l.parts && !l.from && !l.to), thanks = c.page === 1 ? TASTES.filter((m) => !has(m)) : [];
+      const lines = (c.line || []).map((l) => (l.after ? { ...l, number: event(l.after) } : l)).filter((l) => !l.after || l.number !== undefined), has = (m) => (c[m] || []).length || lines.some((l) => l.moment === m && !l.friendship && !l.room && !l.parts && !l.from && !l.to && !l.after), thanks = c.page === 1 ? TASTES.filter((m) => !has(m)) : [];
       const all = [...thanks.map((m) => [MOMENTS.indexOf(m), when({}), words(THANKS[m])]), ...places[i].flatMap((p, k) => (p.say || []).map((t) => [0, [k], words(t)])), ...MOMENTS.flatMap((m, k) => (c[m] || []).map((t) => [k, when({}), words(t)])), ...lines.map((l) => [MOMENTS.indexOf(l.moment || 'talk'), when(l), words(l.say)])].filter(([, , t]) => t).slice(0, 1000);
       if (!all.length) return [0, 0];
       const size = all.reduce((n, [, , t]) => n + 2 * (t.length + 1), PHRASE * all.length), bytes = new Uint8Array(size), v = new DataView(bytes.buffer), o = put(bytes);

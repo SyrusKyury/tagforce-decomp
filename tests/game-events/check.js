@@ -3,15 +3,20 @@
 const assert = require("assert"), path = require("path"), root = path.join(__dirname, "../..");
 globalThis.document = { createElement: () => ({ getContext: () => ({}) }) };
 globalThis.TFCompile = require(path.join(root, "duel/content/compile-js/compile_catalog.js"));
-const P = require(path.join(root, "duel/content/patch-js/card_patch.js")), { E, made, first, second, third, on, numbers } = require("./make.js");
-for (const e of [first, second, third]) { assert.deepStrictEqual(P.eventProblems(e), [], e.id); }
-assert.deepStrictEqual([made.in, made.out], [["First", "Second", "Third", "Third", "Fifth"], []]);
+const P = require(path.join(root, "duel/content/patch-js/card_patch.js")), { E, made, first, second, third, sixth, seventh, on, numbers } = require("./make.js");
+for (const e of [first, second, third, sixth, seventh]) { assert.deepStrictEqual(P.eventProblems(e), [], e.id); }
+assert.deepStrictEqual([made.in, made.out], [["First", "Second", "Third", "Third", "Fifth", "Sixth", "Seventh"], []]);
 const bad = (more, about) => { const p = P.eventProblems({ ...first, ...more }); assert.ok(p.length === 1 && p[0].startsWith(about), JSON.stringify([more, p])); };
 for (const [k, v] of Object.entries({ id: "First", name: "", start: "noon", parts: [], from: "04-30", at: "08:10", days: "monday", room: 0, after: "me.first", result: "answer 6", not: 1, step: [], colour: 1 })) { bad({ [k]: v }, k); }
 bad({ at: "13:00" }, "until"); bad({ friendship: [4, 8] }, "friendship"); bad({ start: "talk" }, "who");
 const step = (...s) => P.eventProblems({ ...first, step: s }), t = { kind: "tell", say: "A" };
 for (const s of [{ kind: "dance" }, { kind: "say", say: "A" }, { kind: "tell", say: "x".repeat(201) }, { kind: "tell", say: "A", who: 2 }, { kind: "say", who: 2, say: "A", face: 20 }, { kind: "ask", answers: ["A"], goes: ["a"] }, { kind: "ask", answers: ["A", "B"], goes: ["a"] }, { kind: "ask", answers: ["A", "B"], goes: ["a", "a"] },
   { kind: "duel", who: 1 }, { kind: "duel", who: 2, deck: 351 }, { kind: "card" }, { kind: "card", number: 4100, id: "me.card" }, { kind: "money", amount: 0 }, { kind: "friendship", who: 2, points: 9000 }, { kind: "tell", say: "A", block: "lost" }]) { assert.strictEqual(step(s).length, 1, JSON.stringify(s)); }
+// conditions
+const asks = (c, s = { kind: "if", when: "a", yes: "y" }) => P.eventProblems({ ...first, condition: [{ step: "a", ...c }], step: [s, { block: "y", kind: "tell", say: "A" }] });
+assert.deepStrictEqual(asks({ is: "known", who: 2 }), []);
+for (const c of [{ is: "weather" }, { is: "known" }, { is: "known", who: 2, least: 1 }, { is: "friendship", who: 2 }, { is: "friendship", who: 2, least: 10 }, { is: "money", least: 5, most: 4 }, { is: "event", event: "x" }, { is: "event", event: "me.x", result: "lucky" }, { is: "date", from: "06-02", to: "06-01" }, { is: "time" }, { is: "time", at: "08:01" }, { is: "card" }, { is: "card", number: 4100, most: 0 }, { is: "chance", percent: 100 }, { is: "known", who: 2, not: 1 }, { step: "other", is: "known", who: 2 }]) { assert.ok(asks(c).length, JSON.stringify(c)); }
+assert.match(asks({ is: "known", who: 2 }, { kind: "if", when: "b", yes: "y" })[0], /when/); bad({ condition: [{ is: "chance", percent: 5 }] }, "condition[0]: chance"); bad({ condition: [{ step: "a", is: "known", who: 2 }] }, "condition: no step a"); bad({ calendar: 1 }, "calendar");
 // people on the map
 const stage = (...s) => P.eventProblems({ ...first, room: 9, step: s }), good = [{ kind: "place", who: "me.kai", x: 3, z: 4, dir: 3 }, { kind: "walk", who: 0, x: 3, z: 6, run: true, meanwhile: true }, { kind: "turn", who: 0, to: "me.kai" }, { kind: "turn", who: 2, dir: 5 }, { kind: "gone", who: 2 }, { kind: "wait" }, { kind: "wait", seconds: 1.5 }, { kind: "fade", to: "dark", seconds: 0.5 }, { kind: "shake", seconds: 2, strength: 4 }];
 assert.deepStrictEqual(stage(...good), []);

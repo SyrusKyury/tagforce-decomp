@@ -2,6 +2,7 @@
 #include "check.h"
 #include "libfield.h"
 #include "host_pointer.h"
+extern int own_drawn[2];
 
 #define ACCEPT 0x4000
 #define CANCEL 0x2000
@@ -161,6 +162,14 @@ static void pda_calendar(void)
     pda_frame();
     pda_frame();
     EQUAL(pda.state, 2);
+    test_case("PDA: events of the player in the calendar, one after the other");
+    page(5);
+    pda.month = 1; pda.day = 9; own_drawn[0] = own_drawn[1] = 0;      /* the 6th */
+    for (x = 0; x < 60; x++) pda_frame();
+    CHECK(own_drawn[0] + own_drawn[1] == 60);
+    for (x = 0; x < 60; x++) pda_frame();
+    CHECK(own_drawn[0] == 60 && own_drawn[1] == 60);
+    pda.day = 10; pda_frame(); EQUAL(own_drawn[0] + own_drawn[1], 120);
 }
 
 static void pda_options(void)

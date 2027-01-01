@@ -322,6 +322,7 @@
   .v-line { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
   .v-line > * { flex: 1 1 150px; min-width: 0; }
   .v-line > button { flex: 0 0 auto; }
+  .v-conditions { display: grid; gap: 10px; } .v-condition { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; } .v-build > .panel .v-condition .v-line > * { flex-basis: 100%; }
   .v-in { display: grid; gap: 8px; padding: 8px 0 8px 12px; border-left: 3px solid var(--border); }
   .v-add { width: auto; justify-self: start; }
   #v-map > header { align-items: end; } .v-room { min-width: 220px; }
@@ -854,10 +855,10 @@
               <label id="w-stand">Compare him with<select id="w-stand-in"></select></label><p id="w-stand-help" class="help"></p></div></div>
         </div>
         <div class="panel w-films" id="w-dialogues" data-folder="dialogues" data-name="Table of dialogues">
-          <header><div><h3>Table of dialogues</h3><p>A phrase in each row, and when he can say it. The game takes the rows that fit best: the place first, then the friendship, then the period. A phrase of the timetable comes before them, and those of <b>What he says</b> are for when no row fits.</p></div>
+          <header><div><h3>Table of dialogues</h3><p>A phrase in each row, and when he can say it. The game takes the rows that fit best: what has happened first, then the place, the friendship and the period. A phrase of the timetable comes before them, and those of <b>What he says</b> are for when no row fits.</p></div>
             <button id="w-line-add" type="button">Add a phrase</button></header>
           <div class="w-by"><select id="w-by-level" aria-label="Show friendship"></select><select id="w-by-room" aria-label="Show place"></select><select id="w-by-period" aria-label="Show period"></select><input id="w-by-text" type="text" aria-label="Search the phrases" placeholder="Search"></div>
-          <div class="w-scroll"><table class="w-table"><thead><tr><th>Friendship</th><th>Place</th><th>Period</th><th>Moment</th><th>Phrase</th><th><span class="sr">Remove</span></th></tr></thead><tbody id="w-lines"></tbody></table></div>
+          <div class="w-scroll"><table class="w-table"><thead><tr><th>Friendship</th><th>Place</th><th>Period</th><th>Moment</th><th>After</th><th>Phrase</th><th><span class="sr">Remove</span></th></tr></thead><tbody id="w-lines"></tbody></table></div>
           <p id="w-count" class="muted" role="status"></p>
           <details><summary>From a spreadsheet</summary>
             <p class="help">Five columns: Friendship (4, or 4-8), Place, Period (Part 1, or a month), Moment, Phrase. What is empty means always. Copy the rows there and paste them here.</p>
@@ -899,6 +900,8 @@
           <div class="v-two"><label>First day<select id="v-from-day"></select></label><label>Month<select id="v-from-month"></select></label></div>
           <div class="v-two"><label>Last day<select id="v-to-day"></select></label><label>Month<select id="v-to-month"></select></label></div>
           <p class="help">It happens once. After the last day it is lost.</p>
+          <label class="check"><input id="v-calendar" type="checkbox" checked>In the calendar of the game</label>
+          <p class="help">Its name is seen on each of its days, or on the first one when it lasts more than a week. Take the tick away for a surprise. The calendar of the game goes from May to August.</p>
           <div class="v-two"><label>From<select id="v-at"></select></label><label>Until<select id="v-until"></select></label></div>
           <label>Days<select id="v-days"><option value="all">Every day</option><option value="week">Monday to Saturday</option><option value="sunday">Sunday</option></select></label>
           <div class="checks" role="group" aria-label="Parts of the story">
@@ -908,11 +911,7 @@
           </div>
           <p class="help">Part 1 begins on 1 May, part 2 on 1 August, part 3 on 3 August.</p>
           <h3>Only if</h3>
-          <label>Friendship with<select id="v-friend"></select></label>
-          <div id="v-friend-row" class="v-two"><label>From level<select id="v-low"></select></label><label>To level<select id="v-high"></select></label></div>
-          <label>After the event<select id="v-after"></select></label>
-          <div id="v-after-row"><label>that the player has<select id="v-result"><option value="seen">seen</option><option value="won">won: its duel</option><option value="lost">lost: its duel</option><option value="answer 1">answered with the first answer</option><option value="answer 2">answered with the second answer</option><option value="answer 3">answered with the third answer</option><option value="answer 4">answered with the fourth answer</option><option value="answer 5">answered with the fifth answer</option></select></label>
-            <label class="check"><input id="v-not" type="checkbox">Only if he has not</label></div>
+          <div id="v-needs"></div>
           <p class="help">What the player did is remembered until the next part of the story.</p>
         </div>
         <div class="v-main">
@@ -998,6 +997,7 @@
 <script src="ban_editor.js"></script>
 <script src="deck_editor.js"></script>
 <script src="room_view.js"></script>
+<script src="event_conditions.js"></script>
 <script src="event_stage.js"></script>
 <script src="person_editor.js"></script>
 <script src="event_editor.js"></script>

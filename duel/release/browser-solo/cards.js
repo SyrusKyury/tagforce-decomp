@@ -327,7 +327,7 @@
     const now = () => inFolder((patches.find((p) => p.name === name) || { files: [] }).files);
     const folderIn = (files) => { const f = files.find((x) => { if (!/(^|\/)character\.toml$/.test(x.path)) { return false; } try { return parse(x).id === person.id; } catch (e) { return false; } }); return f.path.slice(0, -"/character.toml".length); };
     document.querySelector("main").classList.add("peopling");
-    TFPersonEditor.open({ person, changes, face: person ? patch.opened.faces[person.id] || null : null, figure: person ? patch.opened.figures[person.id] || null : null, scenes: person ? patch.opened.scenes[person.id] || {} : {}, isNew: !person }, {
+    TFPersonEditor.open({ person, changes, events: myEvents().map(([x]) => ({ id: x.id, name: x.name })), face: person ? patch.opened.faces[person.id] || null : null, figure: person ? patch.opened.figures[person.id] || null : null, scenes: person ? patch.opened.scenes[person.id] || {} : {}, isNew: !person }, {
       save: async (made, face, videos, figure) => {
         let files = now(), folder;
         if (person) { folder = folderIn(files); files = files.filter((f) => !under(folder, f)); }
@@ -397,9 +397,9 @@
   function listEvents() {
     const events = myEvents(), ids = new Set(events.map(([x]) => x.id)), people = new Set(myPeople().map(([x]) => x.id)), decks = new Set(myDecks().map(([x]) => x.id)), cards = new Set(forDecks().map((c) => c.id));
     return events.map(([x, p]) => {
-      const all = [x, ...x.step], lost = all.some((s) => [s.who, s.friend].some((w) => typeof w === "string" && !people.has(w))) ? "One of its characters is not in a patch that is on." : all.some((s) => typeof s.deck === "string" && !decks.has(s.deck)) ? "One of its decks is not in a patch that is on."
-        : x.step.some((s) => s.kind === "card" && s.id !== undefined && !cards.has(s.id)) ? "A card that it gives does not enter the game." : x.after && !ids.has(x.after) ? "The event it comes after is not in a patch that is on." : "";
-      const after = x.after && events.find(([y]) => y.id === x.after);
+      const asks = x.condition || [], all = [x, ...x.step, ...asks], others = [x.after, ...asks.filter((c) => c.is === "event").map((c) => c.event)].filter(Boolean), lost = all.some((s) => [s.who, s.friend].some((w) => typeof w === "string" && !people.has(w))) ? "One of its characters is not in a patch that is on." : all.some((s) => typeof s.deck === "string" && !decks.has(s.deck)) ? "One of its decks is not in a patch that is on."
+        : x.step.some((s) => s.kind === "card" && s.id !== undefined && !cards.has(s.id)) ? "A card that it gives does not enter the game." : asks.some((c) => c.is === "card" && c.id !== undefined && !cards.has(c.id)) ? "A card that it asks for does not enter the game." : others.some((id) => !ids.has(id)) ? "The event it comes after is not in a patch that is on." : "";
+      const first = x.after || (asks.find((c) => c.is === "event" && !c.step && !c.not) || {}).event, after = first && events.find(([y]) => y.id === first);
       return { id: x.id, name: x.name, when: TFEventEditor.when(x), why: lost || null, open: () => editEvent(x, p),
         small: (x.start === "talk" ? "When the player talks to " + (nameOf({ character: x.who, character_name: x.who_name })) : "By itself") + (after ? ", after " + after[0].name : "") };
     });

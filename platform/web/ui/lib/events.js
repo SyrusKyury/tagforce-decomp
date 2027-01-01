@@ -1,9 +1,10 @@
 // Events made by the player: from what a patch has (event.toml, docs/events.md) to events.bin, which platform/pc/events.c reads (its first comment is the format).
 // The scripts are in the instructions of the game's own ones (src/libstory/s_vm.c). lib/game_cards.js keeps the numbers and calls this.
 const TFEvents = (() => {
-  const MOST = 150, RECORD = 56, FRAMES = 30, ENTRIES = 32, AFTER = 60000, STEPS = 400, BYTES = 2 << 20;
+  const MOST = 150, RECORD = 72, CONDITION = 12, FRAMES = 30, ENTRIES = 32, AFTER = 60000, STEPS = 400, BYTES = 2 << 20;
   const STARTS = ['', 'talk', 'auto'], DAYS = { week: 1, sunday: 2, all: 3 }, LEFT = { seen: 1, won: 2, lost: 4 };
-  const OP = { left: 0xC351, right: 0xC352, tell: 0xC358, leave: 0xC357, shut: 0xC35A, ask: 0xC35B, answer: 0xC35C, friend: 0xC3A4, foe: 0xC3A5, pay: 0xC3A6, cost: 0xC3A7, card: 0xC3B1, dark: 0xC3BE, light: 0xC3BF, duel: 0xC3C5, rule: 0xC3CC, after: 0xC3CE, named: 0xC3D7, stop: 0xC3D9, deck: 0xC3F6, shake: 0xC3C2, place: 0xC3F7, walk: 0xC3F8, turn: 0xC3F9, gone: 0xC3FA, wait: 0xC3FB };
+  const OP = { left: 0xC351, right: 0xC352, tell: 0xC358, leave: 0xC357, shut: 0xC35A, ask: 0xC35B, answer: 0xC35C, friend: 0xC3A4, foe: 0xC3A5, pay: 0xC3A6, cost: 0xC3A7, card: 0xC3B1, dark: 0xC3BE, light: 0xC3BF, duel: 0xC3C5, rule: 0xC3CC, after: 0xC3CE, named: 0xC3D7, stop: 0xC3D9, deck: 0xC3F6, shake: 0xC3C2, place: 0xC3F7, walk: 0xC3F8, turn: 0xC3F9, gone: 0xC3FA, wait: 0xC3FB, if: 0xC3FC, else: 0xC3FD, end: 0xC3FE };
+  const IS = ['', 'friendship', 'story', 'event', 'date', 'time', 'money', 'card', 'won', 'lost', 'partner', 'known', 'chance'], MOST_OF = { friendship: 9, story: 100, money: 0xFFFFFFFF, card: 0xFFFFFFFF, won: 0xFFFFFFFF, lost: 0xFFFFFFFF };
   const slotOf = (time) => { const [h, m] = time.split(':').map(Number); return (h * 60 + m - 345) / 15 + 1; };      // "05:45" is 1, "23:45" is 73
   const dayOf = (s) => [Number(s.slice(0, 2)) - 4, Number(s.slice(3))];
   const words = (text) => text.trim().replace(/\{player\}/gi, '\u300aPLAYER\u300b').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ');
@@ -27,10 +28,30 @@ const TFEvents = (() => {
     return left;
   }
 
+  /* What an event has to have left: seen, won, lost, or an answer. */
+  const left = (result) => { const a = /^answer (\d)$/.exec(result || ''); return a ? 8 * Number(a[1]) : LEFT[result || 'seen']; };
+  const inCalendar = (e) => { const [a, b] = [e.from, e.to].map((s) => Date.UTC(2006, Number(s.slice(0, 2)) - 1, Number(s.slice(3)))); return e.calendar === false ? 0 : (b - a) / 864e5 < 7 ? 2 : 1; };      // a long one is marked on its first day only
+  /* A condition: [kind, not, who, least, most], or a text that says what is missing. */
+  function condition(c, on) {
+    const row = (who, least, most) => [IS.indexOf(c.is), c.not ? 1 : 0, who, least, most];
+    if (c.is === 'event') { const n = on.event(c.event); return n === undefined ? `the event ${c.event} is not installed` : row(n, left(c.result), 0); }
+    if (c.is === 'date') return row(0, ...[dayOf(c.from), dayOf(c.to)].map(([m, d]) => m * 100 + d));
+    if (c.is === 'time') return row(0, c.at ? slotOf(c.at) : 1, c.until ? slotOf(c.until) - 1 : 73);
+    if (c.is === 'chance') return row(0, 1, c.percent);
+    if (c.is === 'card') { const n = on.card(c); return n ? row(n, c.least ?? 1, c.most ?? MOST_OF.card) : 'a card it asks for is not installed'; }
+    if (c.is === 'money') return row(0, c.least ?? 0, c.most ?? MOST_OF.money);
+    const who = on.person(c.who);
+    if (!who) return `${c.who} is not installed`;
+    return c.is === 'partner' || c.is === 'known' ? row(who, 1, 1) : row(who, c.least ?? (c.is === 'won' || c.is === 'lost' ? 1 : 0), c.most ?? MOST_OF[c.is]);
+  }
+
   /* The instructions of one event. on: { person(who) -> number 2 to 151 or 0, card(step) -> number, or 0x8000 + slot, or 0, deck(id or number) -> recipe or 0 }.
-     { code: [[op, a, b, c, d]], texts, entries } or { why }. */
+     { code: [[op, a, b, c, d]], texts, entries, asked: the conditions, those of the event itself first } or { why }. */
   function compile(event, number, on) {
-    const code = [[1, 0, 0, 0, 0]], texts = [], entries = [], known = new Set(), waiting = [], blocks = new Map();
+    const code = [[1, 0, 0, 0, 0]], texts = [], entries = [], known = new Set(), waiting = [], blocks = new Map(), asked = [], conditions = (event.condition || []).map((c) => ({ of: c.step || '', row: condition(c, on) })), lacks = conditions.find((c) => typeof c.row === 'string');
+    if (lacks) return { why: lacks.row };
+    const askFor = (name) => { const rows = conditions.filter((c) => c.of === name).map((c) => c.row), at = asked.length; asked.push(...rows); return [at, rows.length]; };
+    askFor('');
     let why = '';
     const text = (t) => { texts.push(t); return texts.length - 1; }, put = (op, a = 0, b = 0, c = 0, d = 0) => { code.push([op, a, b, c, d]); };
     const person = (who) => { const n = on.person(who); if (!n && !why) why = `${who} is not installed`; return n ? n - 1 : 1; };      // scripts count one less than the lists
@@ -53,6 +74,13 @@ const TFEvents = (() => {
           const before = { ...where, at: new Map(where.at) };
           s.answers.forEach((a, i) => { const then = i ? { ...before, at: new Map(before.at) } : where; put(OP.answer, i + 1); write(s.goes[i] || '-', then); });
           put(OP.answer, 11);
+        } else if (s.kind === 'if') {
+          const no = { ...where, at: new Map(where.at) };
+          put(OP.if, ...askFor(s.when), s.any ? 1 : 0);
+          write(s.yes || '-', where);
+          put(OP.else);
+          write(s.no || '-', no);
+          put(OP.end);
         } else if (s.kind === 'duel') {
           const who = person(s.who), deck = s.deck ? on.deck(s.deck) : 0, at = entries.length;
           if (s.deck && !deck && !why) why = `the deck ${s.deck} is not installed`;
@@ -90,7 +118,7 @@ const TFEvents = (() => {
       if (blocks.has(name || '-')) where.at.forEach(([x, z, dir], who) => put(OP.place, actor(who), x, z, dir));
       if (!write(name || '-', where)) over(where); else put(0);
     }
-    return why ? { why } : { code, texts, entries };
+    return why ? { why } : { code, texts, entries, asked };
   }
 
   /* list: [{ number, event }], sorted as they are tried. Returns { bytes, out: [[name, why]], in: [name] }. */
@@ -99,37 +127,40 @@ const TFEvents = (() => {
     let size = 12;
     for (const { number, event } of list) {
       const talk = event.start === 'talk' ? on.person(event.who) : 0, friend = event.friendship ? on.person(event.friend || event.who) : 0, before = event.after ? on.event(event.after) : 255, c = compile(event, number, on);
-      let why = c.why || '';
+      let why = c.why || '', name = 0;
       if (!why && event.start === 'talk' && !talk) why = `${event.who} is not installed`;
       if (!why && event.friendship && !friend) why = 'the character of the friendship is not installed';
       if (!why && before === undefined) why = `the event ${event.after} is not installed`;
       if (why) { out.push([event.name, why]); continue; }
-      const room = RECORD + 10 * c.code.length + 4 * c.texts.length + 2 * c.texts.reduce((n, t) => n + t.length + 1, 0) + 4 * c.entries.length + 16;
+      name = c.texts.push(event.name.replace(/[\u0000-\u001f]/g, ' ')) - 1;
+      const room = RECORD + CONDITION * c.asked.length + 10 * c.code.length + 4 * c.texts.length + 2 * c.texts.reduce((n, t) => n + t.length + 1, 0) + 4 * c.entries.length + 16;
       if (size + room > BYTES) { out.push([event.name, 'no room: all events can have 2 MB together']); continue; }
       size += room;
-      made.push({ number, event, talk, friend, before, ...c });
+      made.push({ number, event, talk, friend, before, name, ...c });
     }
     if (!made.length) return { bytes: new Uint8Array(0), out, in: [] };
     const bytes = new Uint8Array(size), v = new DataView(bytes.buffer);
     let at = 12 + RECORD * made.length;
     const room = (n) => { at = at + 3 & ~3; const o = at; at += n; return o; };
     bytes.set([84, 70, 69, 86]);                           // TFEV
-    v.setUint32(4, 2, true); v.setUint32(8, made.length, true);
-    made.forEach(({ number, event: e, talk, friend, before, code, texts, entries }, i) => {
-      const o = 12 + RECORD * i, r = e.result || 'seen', answer = /^answer (\d)$/.exec(r), need = answer ? 8 * Number(answer[1]) : LEFT[r];
+    v.setUint32(4, 3, true); v.setUint32(8, made.length, true);
+    made.forEach(({ number, event: e, talk, friend, before, name, code, texts, entries, asked }, i) => {
+      const o = 12 + RECORD * i, need = left(e.result), own = (e.condition || []).filter((x) => !x.step).length;
       const until = e.until ? slotOf(e.until) - 1 : 73;    // "until 12:00" ends with the quarter before
       bytes.set([number, STARTS.indexOf(e.start), talk, (e.parts || [1, 2, 3]).reduce((n, p) => n | 1 << (p - 1), 0), ...dayOf(e.from), ...dayOf(e.to), e.at ? slotOf(e.at) : 1, until, e.room || 0, DAYS[e.days || 'all'],
         friend, ...(e.friendship || [0, 0]), before, before === 255 ? 0 : need, e.not ? 1 : 0, e.area ? 1 : 0], o);
       bytes.set(e.area || [0, 0, 0, 0], o + 52);
-      const code_at = room(10 * code.length), offsets = room(4 * texts.length), letters = texts.reduce((n, t) => n + t.length + 1, 0) || 1, text_at = room(2 * letters), entries_at = room(4 * entries.length);
+      const code_at = room(10 * code.length), offsets = room(4 * texts.length), letters = texts.reduce((n, t) => n + t.length + 1, 0) || 1, text_at = room(2 * letters), entries_at = room(4 * entries.length), asked_at = room(CONDITION * asked.length);
       code.forEach((c, k) => c.forEach((x, j) => v.setUint16(code_at + 10 * k + 2 * j, x, true)));
       let pos = 0;
       texts.forEach((t, k) => { v.setUint32(offsets + 4 * k, pos, true); for (let j = 0; j < t.length; j++) v.setUint16(text_at + 2 * (pos + j), t.charCodeAt(j), true); pos += t.length + 1; });
       entries.forEach((x, k) => v.setUint32(entries_at + 4 * k, x, true));
       [code_at, code.length, offsets, texts.length, text_at, 2 * letters, entries_at, entries.length].forEach((x, k) => v.setUint32(o + 20 + 4 * k, x, true));
+      v.setUint32(o + 56, asked_at, true); v.setUint32(o + 60, asked.length, true); bytes.set([own, e.any ? 1 : 0, inCalendar(e)], o + 64); v.setUint32(o + 68, name, true);
+      asked.forEach(([kind, not, who, least, most], k) => { const p = asked_at + CONDITION * k; bytes.set([kind, not], p); v.setUint16(p + 2, who, true); v.setUint32(p + 4, least, true); v.setUint32(p + 8, most, true); });
     });
     return { bytes: bytes.slice(0, at), out, in: made.map((m) => m.event.name) };
   }
-  return { MOST, STEPS, giveNumbers, compile, build, slotOf, words };
+  return { MOST, STEPS, IS, left, giveNumbers, compile, build, slotOf, words };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = TFEvents;
