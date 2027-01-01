@@ -37,7 +37,8 @@ extra deck, `"ritual"` makes it a ritual monster. `subtype` is `continuous`, `eq
 `archetypes` are free names, at most 32 different ones in a catalog.
 `token = true` makes a monster a Token: it is never in a deck, an effect puts it on the field ([how](../game-cards.md#tokens)).
 
-`rarity` is `common`, `rare`, `super` or `ultra`, the four of the game. It only colors the name: silver for rare, gold for ultra.
+`rarity` is `common`, `rare`, `super` or `ultra`, the four of the game, or `ultimate`, `secret` or `ghost`. It only colors the name: silver for rare, gold for ultra. The last three have their look in
+the editor; the game keeps them and shows them as common cards for now.
 
 `copies` is how many a deck can have, as in the list of forbidden and limited cards: `0` forbidden, `1` limited, `2` semi-limited. Without it, 3.
 The deck editor of the game uses it; the test duels of the page put a forbidden card in the deck once.

@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "errors"))
 import diagnostic  # noqa: E402
 
 ID = re.compile(r"[a-z][a-z0-9_-]*[.][a-z0-9][a-z0-9._-]*")
-RARITIES = ("common", "rare", "super-rare", "ultra-rare", "secret-rare")
+RARITIES = ("common", "rare", "super-rare", "ultra-rare", "ultimate-rare", "secret-rare", "ghost-rare")
 MAX_PRICE = 1_000_000
 MAX_SLOTS = 20
 MAX_WEIGHT = 10_000

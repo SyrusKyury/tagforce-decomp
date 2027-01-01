@@ -65,7 +65,7 @@ const TFCardTable = (() => {
     const rarity = rarityOf(c);
     if (rarity === "common") { return null; }
     if (whole.tfLetters === undefined) { whole.tfLetters = whole.tfPrinted ? TFFace.printedName(whole.tfPrinted) : c.info ? TFFace.name(c.info) : null; }
-    return TFFace.light(rarity, whole.tfLetters, whole.tfPrinted);
+    return TFFace.light(rarity, whole.tfLetters, whole.tfPrinted, whole);
   }
   /* large: for the table; the search has small ones. */
   function small(c, large) {

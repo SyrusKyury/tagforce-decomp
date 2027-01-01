@@ -111,7 +111,7 @@ class CardWriterTests(unittest.TestCase):
         self.assertEqual(call("w.normalizeRules({type: 'monster'}, ['piercing', 'nothing', 'cannot_attack'])"), {"rules": ["cannot_attack", "piercing"]})
         self.assertEqual(call("w.rulesOf({timing: 'always', action: 'battle_proof'}).concat(w.rulesOf({action: 'draw'}))"), ["not_destroyed_by_battle"])
         self.assertIn("EquippedCard", call("w.build(w.normalizeRules({type: 'spell', subtype: 'equip'}, ['piercing']))"))
-        self.assertEqual(call("Object.keys(w.RARITIES).map(k => w.RARITIES[k].raw)"), [0, 1, 3, 4])
+        self.assertEqual(call("Object.keys(w.RARITIES).map(k => w.RARITIES[k].raw)"), [0, 1, 3, 4, 5, 6, 7])
         self.assertEqual(call("[w.nameInk({type: 'monster'}), w.nameInk({type: 'trap'}, 'super')].map(x => x.fill)"), ["#000000", "#ffffff"])
 
     def test_an_impossible_choice_is_replaced_and_amounts_are_bounded(self):

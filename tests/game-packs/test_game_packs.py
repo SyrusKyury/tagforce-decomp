@@ -18,15 +18,15 @@ def pack(name="Sky", message="Hello", price=150, size=5, look=3, cards=(COMMON, 
     return {"name": name, "message": message, "price": price, "size": size, "look": look, "cards": cards, "odds": odds, "picture": picture}
 
 
-def build(packs, version=1, count=None):
-    """The file as docs/features/F434/FEATURE.md, 5.3, describes it."""
-    records, body, at = b"", b"", 12 + 32 * len(packs)
+def build(packs, version=2, count=None):
+    """The file as platform/pc/packs.c describes it. cards and odds: the rarities from Common on; those that are not given have nothing."""
+    records, body, at = b"", b"", 12 + 44 * len(packs)
     for p in packs:
         offsets = []
         for block in (p["name"].encode("utf-16-le") + b"\0\0", p["message"].encode("utf-16-le") + b"\0\0", b"".join(struct.pack("<H", c) for r in p["cards"] for c in r)):
             offsets.append(at + len(body))
             body += block
-        records += struct.pack("<4IHBB4H4B", *offsets, p["picture"], p["price"], p["size"], p["look"], *map(len, p["cards"]), *p["odds"])
+        records += struct.pack("<4IHBB7H7B3x", *offsets, p["picture"], p["price"], p["size"], p["look"], *(len(r) for r in [*p["cards"], [], [], []][:7]), *[*p["odds"], 0, 0, 0][:7])
     return b"TFPK" + struct.pack("<II", version, len(packs) if count is None else count) + records + body
 
 
@@ -71,7 +71,7 @@ class GamePackTests(unittest.TestCase):
     def test_k02_damaged_files(self):
         good = build([pack(), pack(name="Second", cards=([4020, 0x8003], [4110], [], []), odds=(0, 1, 0, 0), size=2)])
         self.assertEqual(self.run_file(good, own="3")[0].split()[0], "2")
-        for data, why in ((b"text", "not a pack file"), (b"XXXX" + good[4:], "not a pack file"), (build([pack()], version=2), "another version"),
+        for data, why in ((b"text", "not a pack file"), (b"XXXX" + good[4:], "not a pack file"), (build([pack()], version=3), "another version"),
                           (build([pack()], count=49), "number of packs"), (build([pack()], count=2)[:60], "number of packs"), (good + bytes(8 << 20), "too large")):
             out, err = self.run_file(data)
             self.assertEqual((out, why in err, err.count("\n")), ("0\n", True, 1), err)
@@ -132,6 +132,16 @@ class GamePackTests(unittest.TestCase):
         self.assertTrue(all(abs(first[c] / 4000 - 100 / 6) < 1 for c in COMMON), first)
         own = [list(map(int, line.split())) for line in self.run_file(build([pack(odds=(1, 1, 0, 0))]), "open", "2000")[0].splitlines()]
         self.assertTrue(all(len(set(r)) == 5 for r in own))            # also when the best one is Common
+
+    def test_k08_the_rarities_after_ultra(self):
+        cards = (COMMON, RARE, SUPER, ULTRA, [5100, 5101], [5200], [5300])
+        rows = [list(map(int, line.split())) for line in self.run_file(build([pack(cards=cards, odds=(0, 0, 0, 1, 1, 2, 4))]), "open", "40000")[0].splitlines()]
+        last = collections.Counter(r[4] // 100 for r in rows)
+        for hundred, share in ((43, 12.5), (51, 12.5), (52, 25), (53, 50)):
+            self.assertAlmostEqual(last[hundred] / 400, share, delta=1.2)
+        self.assertTrue(all(len(set(r)) == 5 and set(r[:4]) <= set(COMMON) for r in rows))
+        self.assertEqual(self.sold(pack(cards=cards, odds=(0, 0, 0, 0, 0, 0, 1))), (1, ""))
+        self.assertEqual(self.sold(pack(cards=(*cards[:6], []), odds=(0, 0, 0, 0, 0, 0, 1)))[0], 0)
 
     def test_k07_the_smallest_packs_end(self):
         for p in (pack(cards=([4010], [], [], []), odds=(1, 0, 0, 0), size=1), pack(cards=([4010, 4011], [], [], []), odds=(1, 0, 0, 0), size=2),

@@ -15,7 +15,7 @@
   const RACES = TFCompile.tables.RACE, ATTRIBUTES = TFCompile.tables.ATTRIBUTE;
   const KINDS = ["", "Monster", "Spell", "Trap"], SUBTYPES = ["", "Continuous", "Equip", "Field", "Quick-Play", "Ritual", "Counter"];
 
-  const RANK = ["common", "rare", "super-rare", "ultra-rare"];
+  const RANK = ["common", "rare", "super-rare", "ultra-rare", "ultimate-rare", "secret-rare", "ghost-rare"];
   let engine = null, sample = null, patches = [], merged = null, states = {}, busy = false;
   let now = { ready: false, cards: [], decks: [], packs: [], banlists: [], people: [], events: [], patches: [] };        // what creator.js draws: a new object after every change
   const drawn = new Set();
@@ -552,15 +552,17 @@
     face.setAttribute("aria-label", c.name + ", as a card");
     face.dataset.picture = art ? "loading" : "none";
     TFFace.draw(face, c, null);
+    const shine = () => { const old = face.nextElementSibling, e = state.state === "problem" ? null : TFFace.light(c.rarity, TFFace.name(c), null, face); if (old && old.classList.contains("light")) { old.remove(); } if (e) { face.after(e); } };
     if (art) {
-      createImageBitmap(new Blob([art.bytes], { type: art.type })).then((image) => { TFFace.draw(face, c, image); face.dataset.picture = "shown"; })
+      createImageBitmap(new Blob([art.bytes], { type: art.type })).then((image) => { TFFace.draw(face, c, image); face.dataset.picture = "shown"; shine(); })
         .catch(() => { face.dataset.picture = "broken"; face.after(make("p", { className: "bad", textContent: "The picture cannot be shown" })); });
     }
     const stat = (n) => n < 0 ? "?" : n;
     // what the drawn card says, for who does not see it
     const words = [kindLine(c), ...(c.head[0] === 1 ? [`ATK ${stat(c.atk)}  DEF ${stat(c.def)}`] : []), ...(c.description ? [c.description] : [])].join("\n");
-    const light = state.state === "problem" ? null : TFFace.light(c.rarity, TFFace.name(c));
-    return make("article", { className: "tile" }, make("span", { className: "lit" }, face, ...(light ? [light] : [])),
+    const lit = make("span", { className: "lit" }, face);
+    shine();
+    return make("article", { className: "tile" }, lit,
       make("div", { className: "name" }, make("h3", { textContent: c.name, title: c.name }),
         ...(state.state === "problem" || c.token ? [] : [make("button", { type: "button", className: "ghost try", textContent: "Try", ariaLabel: "Try " + c.name + " in a duel", onclick: () => tryCard(c.id) })]),
         ...(patch ? [make("button", { type: "button", className: "ghost", textContent: "Edit", ariaLabel: "Edit " + c.name, onclick: () => edit(patch, c.id) })] : [])),

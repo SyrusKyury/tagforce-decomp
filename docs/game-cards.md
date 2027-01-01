@@ -189,7 +189,7 @@ A rule given by an effect holds until the end of the turn.
 The *Deck editor filters* show the icons of the game when `duel/release/browser-solo/filter_icons.png` is there. `python3 tools/filter_icons.py` makes it from your
 extracted disc; without the file they have similar ones.
 
-The rarity is one of the game's four. The game keeps it in the card and the name has its color. How rare the card is in a pack is chosen in the pack.
+The rarity is one of the game's four, or Ultimate, Secret or Ghost. The game keeps it in the card and the name has its color; the last three look like common cards in the game for now. How rare the card is in a pack is chosen in the pack.
 
 `copies` (0 to 3) is the limit of the card in a deck. The game asks for it where it asks for its own (`inv_get_limit`, `card_limit_default`), so its deck editor and
 the check before a duel use it. It is the card's own: a limit list chosen in the game does not change it.

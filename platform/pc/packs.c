@@ -1,10 +1,11 @@
 /* Booster packs made by the player (optional): reads the file named by $TAGFORCE_PACKS.
 
    The page makes the file (docs/features/F434/FEATURE.md, 5.3, has the format), but nothing in it is trusted: a wrong file adds no pack, a
-   wrong pack is left out alone. Little endian: "TFPK", version, number of packs (u32), then 32 bytes for each pack:
+   wrong pack is left out alone. Little endian: "TFPK", version, number of packs (u32), then 44 bytes for each pack:
      0 name, 4 message (offsets of UTF-16 texts, ended by 0), 8 cards (offset), 12 pictures (offset, a multiple of 16; 0 = none): four GIM one
        after the other, RGB565: box 128x64, side of the box 32x64, pack 128x256, icon of the shelf 20x40 in one of 32x64
-     16 price (u16), 18 cards in one pack, 19 look, 20 how many cards of each rarity (4 u16), 28 odds of each rarity for the best card (4 u8)
+     16 price (u16), 18 cards in one pack, 19 look, 20 how many cards of each rarity (7 u16: Common, Rare, Super, Ultra,
+     Ultimate, Secret, Ghost), 34 odds of each rarity for the best card (7 u8), 41 zero
    A card is a number of the game or 0x8000 + the slot of a card of the player. The cards are in the order of their rarity.
 
    A card that is not there now, because its patch was removed, is left out of its pack. What is left has to be a pack that can be opened. */
@@ -22,15 +23,16 @@ int card_get_flag31(int id);
 int card_is_attribute9(int id);
 int card_id_remap(int id);
 
-#define VERSION 1
+#define VERSION 2
 #define HEADER_BYTES 12
-#define RECORD_BYTES 32
+#define RECORD_BYTES 44
 #define FILE_MAX_BYTES (8 * 1024 * 1024)
 #define GIM_HEAD 0x80              /* bytes before the pixels */
 #define FIRST_ID 4007
 #define GAME_ID_END 6958
 #define OWN_CARD 0x8000
-#define RARITIES 4
+#define RARITIES 7
+#define ODDS 34                     /* in a record */
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -179,8 +181,8 @@ static const char *check(Pack *p, const u8 *r)
             p->cards[n++] = (u16)id;
             p->n[k]++;
         }
-        odds += r[28 + k];
-        if (r[28 + k] != 0 && p->n[k] == 0)
+        odds += r[ODDS + k];
+        if (r[ODDS + k] != 0 && p->n[k] == 0)
             return "a rarity with odds and no card that is there";
     }
     if (odds == 0)
@@ -239,11 +241,12 @@ void *host_pack_picture(int i, int which) { return pack(i) && which >= 0 && whic
 int host_pack_complete(int i, int (*owned)(unsigned short id))
 {
     const Pack *p = pack(i);
-    int k, all, have = 0;
+    int k, all = 0, have = 0;
 
     if (p == 0)
         return 0;
-    all = p->n[0] + p->n[1] + p->n[2] + p->n[3];
+    for (k = 0; k < RARITIES; k++)
+        all += p->n[k];
     for (k = 0; k < all; k++)
         if (owned(p->cards[k]) > 0)
             have++;
@@ -285,12 +288,12 @@ int host_pack_open(int i, unsigned short *out, unsigned int (*rnd)(void))
         return 0;
     size = p->record[18];
     for (k = 0; k < RARITIES; k++) {
-        odds += p->record[28 + k];
+        odds += p->record[ODDS + k];
         all += p->n[k];
     }
     at = rnd() % odds;
-    for (k = 0; at >= p->record[28 + k]; k++) {
-        at -= p->record[28 + k];
+    for (k = 0; at >= p->record[ODDS + k]; k++) {
+        at -= p->record[ODDS + k];
         from += p->n[k];
     }
     best = p->cards[from + (int)(rnd() % (u32)p->n[k])];

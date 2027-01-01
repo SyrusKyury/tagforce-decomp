@@ -571,7 +571,7 @@
     return events;
   }
 
-  var PACK_RARITIES = ["common", "rare", "super-rare", "ultra-rare", "secret-rare"], PACK_ID = /^[a-z][a-z0-9_-]*[.][a-z0-9][a-z0-9._-]*$/;
+  var PACK_RARITIES = ["common", "rare", "super-rare", "ultra-rare", "ultimate-rare", "secret-rare", "ghost-rare"], PACK_ID = /^[a-z][a-z0-9_-]*[.][a-z0-9][a-z0-9._-]*$/;
   var PACK_FIELDS = ["schema", "id", "name", "price", "slots", "rarity", "message", "look", "game_card"];
 
   /* What is wrong with a parsed pack.toml, as [text]; empty means valid. */
