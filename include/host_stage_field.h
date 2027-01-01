@@ -26,6 +26,9 @@ int fld_map_attr(int x, int z);
 void *fld_map_cells(void);
 int fld_dir_from_vec(Vec3 *v, int diag);
 
+void fpic_host(int n);
+int fpic_idle(void);
+
 void host_stage_reset(void)
 {
     memset(stage_walks, 0, sizeof stage_walks);
@@ -178,7 +181,7 @@ static void stage_leave(int i)
 int host_stage_start(HostStage *s)
 {
     FieldNpcs *b = &field_npcs;
-    FieldChr *c = stage_chr(s->who), *other;
+    FieldChr *c = s->what != HOST_STAGE_PICTURE ? stage_chr(s->who) : 0, *other;
     struct StageWalk *w = s->who > 0 ? stage_walk(s->who) : 0;
     Vec3 v;
     int i;
@@ -244,6 +247,9 @@ int host_stage_start(HostStage *s)
             stage_turn(s->who, s->dir);
         }
         break;
+    case HOST_STAGE_PICTURE:
+        fpic_host(s->who);
+        break;
     case HOST_STAGE_LEAVE:
         for (i = 0; i < 32; i++)
             if (s->who == 0 ? stage_mine[i] != 0 && b->npc[i].m.active : b->npc[i].m.active && b->npc[i].m.c.kind == s->who)
@@ -257,6 +263,8 @@ int host_stage_done(HostStage *s)
 {
     int i;
 
+    if (s != 0 && s->what == HOST_STAGE_PICTURE)
+        return fpic_idle();
     if (s == 0 || s->what != HOST_STAGE_WAIT)
         return 1;
     for (i = 0; i < STAGE_WALKS; i++)

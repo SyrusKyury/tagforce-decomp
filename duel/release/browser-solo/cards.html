@@ -316,6 +316,7 @@
   .v-row i { flex: 0 0 14px; font-style: normal; text-align: center; color: #22d3ee; } .v-row b { flex: 0 0 auto; max-width: 55%; overflow: hidden; text-overflow: ellipsis; font-weight: 600; } .v-row span { overflow: hidden; text-overflow: ellipsis; color: var(--muted-foreground); }
   .v-row:hover { background: #22d3ee14; } .v-row.now { border-color: #22d3ee; } .v-row.over, .v-empty.over { box-shadow: 0 -3px 0 #22d3ee; } .v-row.after, .v-branch.after { box-shadow: 0 3px 0 #22d3ee; }
   .v-sub { margin: 2px 0 2px 14px; padding-left: 8px; border-left: 2px solid var(--border); } .v-branch { margin: 0; padding: 3px 0; font-size: 11.5px; color: var(--muted-foreground); } .v-empty { padding: 4px 8px; font-size: 12px; color: var(--muted-foreground); border: 1px dashed var(--border); border-radius: 6px; }
+  .v-picture { display: block; width: 240px; max-width: 100%; border-radius: 6px; }
   .v-say { display: grid; grid-template-columns: 72px minmax(0, 420px); gap: 10px; align-items: start; } .v-face { width: 72px; height: 72px; min-height: 72px; padding: 0; overflow: hidden; background: #17202c; } .v-face:disabled { opacity: 1; cursor: default; } .v-face canvas { width: 100%; height: 100%; display: block; } .v-say textarea { min-height: 72px; resize: vertical; }
   .v-between { display: flex; justify-content: center; margin: -6px 0; } .v-plus { width: 30px; min-height: 22px; height: 22px; padding: 0; border-radius: 11px; opacity: .55; font-size: 15px; line-height: 1; } .v-plus:hover, .v-plus:focus-visible { opacity: 1; border-color: #22d3ee; color: #22d3ee; } .v-between .v-add { margin: 6px 0; }
   .v-duel .check { flex: 1 1 260px; }
@@ -911,7 +912,8 @@
           <label class="check" id="v-mark-row"><input id="v-mark" type="checkbox" checked>An exclamation mark over the player when it begins</label>
           <div class="v-two"><label>First day<select id="v-from-day"></select></label><label>Month<select id="v-from-month"></select></label></div>
           <div class="v-two"><label>Last day<select id="v-to-day"></select></label><label>Month<select id="v-to-month"></select></label></div>
-          <p class="help">It happens once. After the last day it is lost.</p>
+          <label>How often<select id="v-happens"><option value="once">One shot: once, and the day goes on</option><option value="again">Continuous: again and again, as long as its days last</option><option value="must">Mandatory: nothing goes on until it has happened</option></select></label>
+          <p id="v-happens-help" class="help"></p>
           <label class="check"><input id="v-calendar" type="checkbox" checked>In the calendar of the game</label>
           <p class="help">Its name is seen on each of its days, or on the first one when it lasts more than a week. Take the tick away for a surprise. The calendar of the game goes from May to August.</p>
           <div class="v-two"><label>From<select id="v-at"></select></label><label>Until<select id="v-until"></select></label></div>

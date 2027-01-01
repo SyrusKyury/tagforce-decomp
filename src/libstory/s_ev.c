@@ -394,6 +394,7 @@ int host_event_step(int x, int z)
     last[0] = x;
     last[1] = z;
     last[2] = st_pl_room_get();
+    host_event_left(x, z);
     if (!host_event_look(&now, 0, x, z) || !host_event_here(&now))
         return 0;
     host_stepped[0] = x;
@@ -402,13 +403,90 @@ int host_event_step(int x, int z)
     return 1;
 }
 
+int st_room_to_bg(int room);
+int host_room_open(int room);          /* src/libstory/s_fldset.c */
+
+/* The room where somebody is now; the partner is beside the player. */
+static int host_room_of(int item)
+{
+    int chr = st_id_to_deck(item);
+
+    return st_pl_x14_get() == chr ? 0 : st_chr_place(chr);
+}
+
+/* The map of the island: where the n-th event waits, as the number of a background, or -1. */
+int host_event_bg(int n)
+{
+    HostEventNow now;
+    int room = host_event_look(&now, 0, -1, -1) ? host_event_place(&now, n, host_room_of) : 0;
+
+    return room != 0 ? st_room_to_bg(room) : -1;
+}
+
+/* Whether the player can come to the one he has to talk to, or into the room. */
+static int host_reach(int item, int room)
+{
+    int at;
+
+    if (item == 0)
+        return room == 0 || host_room_open(room);
+    if (st_pl_x14_get() == st_id_to_deck(item))
+        return room == 0 || host_room_open(room);
+    at = st_chr_place(st_id_to_deck(item));
+    return at != 0 && (room == 0 || at == room) && host_room_open(at);
+}
+
+static const unsigned short *host_first;      /* the name of an event that kept the day from ending, until the player has read it */
+
+/* An event that has to happen waits now. */
+int host_event_stops(void)
+{
+    HostEventNow now;
+    const unsigned short *name;
+
+    return host_event_look(&now, 0, -1, -1) && host_event_must(&now, now.slot, host_reach, &name) != 0;
+}
+
+/* The time moves on (st_fld_setup): not past an event that has to happen today. Returns what to do instead. */
+int host_event_clock(int kind, int *arg)
+{
+    HostEventNow now;
+    const unsigned short *name = 0;
+    int to, at;
+
+    switch (kind) {
+    case 2: to = sdate_get_0c() + 1; break;
+    case 3: to = sdate_get_0c() + *arg; break;
+    case 4: to = *arg; break;
+    case 5: case 6: case 7: case 11: to = 74; break;
+    default: return kind;
+    }
+    if (!host_event_look(&now, 0, -1, -1) || to <= now.slot)
+        return kind;
+    at = host_event_must(&now, to > 73 ? 73 : to, host_reach, &name);
+    if (at == 0 || to == at)
+        return kind;
+    if (kind != 2 && kind != 3)
+        host_first = name;
+    *arg = at;
+    return at > now.slot ? 4 : 1;
+}
+
 /* Before the player walks: 1 when an event has begun by itself. */
 int host_event_walk(void)
 {
-    StoryCmd *script = host_event_begin(0, host_stepped[0], host_stepped[1]);
+    static int room;
+    StoryCmd *script;
 
+    if (room != st_pl_room_get())
+        host_event_left(-1, -1);
+    room = st_pl_room_get();
+    script = host_event_begin(0, host_stepped[0], host_stepped[1]);
     host_stepped[0] = -1;
     host_styles_check();
+    if (script == 0 && host_first != 0)
+        script = host_event_notice(host_first);
+    host_first = 0;
     if (script == 0)
         return 0;
     memset(&host_talk, 0, sizeof host_talk);

@@ -61,7 +61,7 @@ int st_pl_x14_get(void) { return partner; }
 int inv_get_count(unsigned short id) { return id == 4100 ? copies : 0; }
 unsigned int rand_next(void) { return (unsigned int)luck; }
 int host_wait_frames(int n) { return n; }
-static void stage(HostStage *s) { letter("LMPWTGw"[s->what]); number(s->who); if (s->what >= HOST_STAGE_PLACE && s->what <= HOST_STAGE_TURN) { letter(','); number(s->x); letter(','); number(s->z); letter(','); number(s->dir); if (s->run) letter('!'); } letter(' '); s->there = s->who == HOST_STAGE_PLAYER ? 1 : there; }
+static void stage(HostStage *s) { letter("LMPWTGwp"[s->what]); number(s->who); if (s->what >= HOST_STAGE_PLACE && s->what <= HOST_STAGE_TURN) { letter(','); number(s->x); letter(','); number(s->z); letter(','); number(s->dir); if (s->run) letter('!'); } letter(' '); s->there = s->who == HOST_STAGE_PLAYER ? 1 : there; }
 int fld_cmd_start(int cmd, void *arg) { if (cmd == HOST_STAGE_COMMAND) stage(arg); if (cmd == 8) { int *e = *(int **)arg; letter('8'); number(e[0]); letter(','); number(e[3]); letter(','); number(e[4]); letter(','); number(e[10]); letter(' '); there = 1; } if (cmd == 0x16) { letter('S'); number(*(int *)arg); letter(' '); } if (cmd == 0x19) { letter('c'); number(*(int *)arg); } if (cmd == 0x1A) { letter('$'); number(*(int *)arg); } if (cmd == 0x14) asked++; return 1; }
 int fld_cmd_poll(int cmd, void *res) { if (cmd == 0x14) *(int *)res = asked == 1 ? reply % 10 : reply / 10; return 1; }
 void stext_split(unsigned short *text, unsigned short **lines, int *count) { (void)lines; hear(text); *count = 2; }
@@ -78,6 +78,7 @@ void st_pl_pos_set(float x, float z, int dir) { at_x = x; at_z = z; (void)dir; }
 void fld_player_mark(int on) { if (on) marked++; }
 void fld_npc_unmark(int id) { unmarked = id; }
 void host_event_music(int what, int track) { letter('m'); number(what * 100 + track); }
+int host_scene_room(const StoryCmd *script, int pc) { letter('R'); number(script[pc].a); return pc; }
 static int dressed; void fld_player_dress(void) { dressed++; }
 static StoryPlayer me; StoryPlayer *st_pl = &me;
 int st_chr_model(int i) { return i; }
@@ -86,7 +87,7 @@ int st_chr_affinity(int i);
 void st_chr_affinity_set(int i, int v);
 
 void stt_set_c();
-int host_event_walk(void);
+int host_event_walk(void); int host_event_clock(int kind, int *arg); int host_event_bg(int n); int host_event_stops(void);
 void money_add(int delta);
 int sysstate_get_u32_54(int i);
 void st_event_start(int kind, int chr, int ev);
@@ -257,6 +258,30 @@ void suite(void)
     EQUAL(SEEN(4), HOST_EVENT_SEEN); CHECK(!host_event_step(5, 6));
     CHECK(at_x == 10.25f && at_z == 10.75f);                           /* where he is after a duel */
     SEEN(4) = 0; CHECK(!host_event_step(9, 9) && host_event_step(5, 6)); CHECK(same(walk(2, 22, 30, 0), "L47 P47,10,11,2 W47,12,11,-1! W1,20,21,-1 w1 w0 T1,47,0,8 T47,0,0,5 S30 [Here]G0 "));
+    test_case("again as long as its days last");
+    room = 12; CHECK(same(walk(4, 6, 30, 0), "[Again]") && same(walk(4, 6, 31, 0), "nothing"));                  /* he is still there */
+    room = 5; CHECK(same(walk(4, 6, 31, 0), "nothing")); room = 12; CHECK(same(walk(4, 6, 31, 0), "[Again]") && SEEN(11) == HOST_EVENT_SEEN);
+    host_event_left(-1, -1); CHECK(same(walk(4, 7, 30, 0), "[Again]")); host_event_left(-1, -1); CHECK(same(walk(4, 8, 30, 0), "nothing"));      /* its last day */
+    SEEN(11) |= HOST_EVENT_WON; host_event_left(-1, -1); walk(4, 7, 30, 0); EQUAL(SEEN(11), HOST_EVENT_SEEN | HOST_EVENT_WON);
+    room = 9; date.month = 4; date.day = 8; CHECK(host_event_step(3, 4) && same(walk(4, 8, 30, 0), "[Cells]")); CHECK(!host_event_step(4, 4) && !host_event_step(2, 4) && host_event_step(3, 4) && same(walk(4, 8, 30, 0), "[Cells]"));
+    test_case("the map of the island");
+    date.day = 9; date.slot = 30; CHECK(host_event_bg(0) == 0x12 && host_event_bg(1) == -1); date.slot = 20; EQUAL(host_event_bg(0), -1);
+    date.day = 11; CHECK(st_chr_place(0) == 0 && host_event_bg(0) == -1); st_chr_save[0].look = 3; CHECK(host_event_bg(0) == 3 && host_event_bg(1) == -1);
+    test_case("what has to happen holds the clock");
+    { int arg = 0, hold; date.day = 9; room = 5;
+      for (date.slot = 20; date.slot <= 24; date.slot++) CHECK(host_event_clock(2, &arg) == 2);
+      date.slot = 20; arg = 40; hold = host_event_clock(4, &arg); CHECK(hold == 4 && arg == 26); arg = 26; CHECK(host_event_clock(4, &arg) == 4 && arg == 26); arg = 22; CHECK(host_event_clock(4, &arg) == 4 && arg == 22);
+      arg = 0; hold = host_event_clock(7, &arg); CHECK(hold == 4 && arg == 26 && !host_event_stops());
+      CHECK(same(walk(4, 9, 26, 0), "[\"Must\" comes first.\nUntil then the clock stands still.]") && same(walk(4, 9, 26, 0), "nothing"));
+      CHECK(host_event_stops() && host_event_clock(2, &arg) == 1 && host_event_clock(7, &arg) == 1 && host_event_clock(1, &arg) == 1 && host_event_clock(8, &arg) == 8);
+      room = 12; CHECK(same(walk(4, 9, 26, 0), "[Must]") && !host_event_stops() && host_event_clock(2, &arg) == 2 && host_event_clock(7, &arg) == 7);
+      SEEN(13) = 0; date.slot = 40; CHECK(!host_event_stops() && host_event_clock(7, &arg) == 7);      /* too late for it: nothing waits */
+      date.day = 11; room = 5; CHECK(sdate_check(0) == 1 && !host_event_stops()); st_chr_save[0].look = 7; CHECK(host_event_stops()); st_chr_save[0].look = 0;      /* the classroom is closed in the holidays */
+      CHECK(!host_event_stops());      /* nobody can be found */
+      partner = 0; CHECK(host_event_stops()); partner = -1; }
+    test_case("a picture, another room, and out of it");
+    date.day = 10; CHECK(!host_event_stops());
+    CHECK(same(walk(4, 10, 30, 0), "m204p5 [Look]p0 xp0 R3m204L47 P47,7,8,3 [There]xp0 G0 m0R0"));
     test_case("an answer, or any other one");
     SEEN(0) = 0; CHECK(same(walk(2, 21, 30, 0), "nothing"));
     SEEN(0) = HOST_EVENT_SEEN | 2 * HOST_EVENT_ANSWER; SEEN(2) = SEEN(3) = 0; CHECK(same(walk(2, 21, 30, 0), "[Two]")); CHECK(same(walk(2, 21, 30, 0), "nothing"));

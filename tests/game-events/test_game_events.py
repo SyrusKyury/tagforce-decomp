@@ -54,6 +54,14 @@ class EventTests(unittest.TestCase):
                 done = subprocess.run(command, capture_output=True, text=True)
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
+    def test_pictures_of_the_author(self):
+        self.need(None if shutil.which("node") and shutil.which("gcc") else "needs node and gcc")
+        with tempfile.TemporaryDirectory() as tmp:
+            made, program = Path(tmp) / "pictures.bin", Path(tmp) / "test"
+            for command in (["node", str(HERE / "pictures/make.js"), str(made)], ["gcc", "-std=gnu99", "-Wall", "-Wextra", "-Werror", "-fsanitize=address,undefined", "-iquote", str(ROOT / "include"), str(HERE / "pictures/test_pictures.c"), str(ROOT / "platform/pc/pictures.c"), "-o", str(program)], [str(program), str(made)]):
+                done = subprocess.run(command, capture_output=True, text=True, env={**os.environ, "ASAN_OPTIONS": "detect_leaks=0"})
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
     def test_people_on_the_map(self):
         self.need(run.missing_tools())
         folder = HERE / "stage"

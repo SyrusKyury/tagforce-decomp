@@ -952,8 +952,11 @@ const GC = (() => {
       const music = typeof TFMusic === 'undefined' ? { bytes: new Uint8Array(0), number: () => undefined, out: [] } : await TFMusic.collect(events);
       await write('music.bin', music.bytes);
       ask.music = music.number;
+      const pictures = typeof TFPictures === 'undefined' ? { bytes: new Uint8Array(0), number: () => undefined, out: [] } : await TFPictures.collect(events);
+      await write('pictures.bin', pictures.bytes);
+      ask.picture = pictures.number;
       scenes = TFEvents.build([...events].filter(([id]) => !noPlace.includes(id)).map(([id, event]) => ({ number: given[id], event })), { ...ask, deck: (d) => (typeof d === 'number' ? d : (recipes.find((r) => r.key === d) || {}).id || 0) });
-      music.out.forEach((x) => scenes.out.push(x));
+      [...music.out, ...pictures.out].forEach((x) => scenes.out.push(x));
       noPlace.forEach((id) => scenes.out.push([events.get(id).name, `there is room for ${TFEvents.MOST} events`]));
       s.scenes = { in: scenes.in, out: scenes.out };
       await write('state.json', JSON.stringify(s));

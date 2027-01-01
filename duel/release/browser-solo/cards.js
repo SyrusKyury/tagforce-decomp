@@ -369,7 +369,7 @@
     const now = () => inFolder((patches.find((p) => p.name === name) || { files: [] }).files);
     const isIt = (f) => { if (!/(^|\/)event\.toml$/.test(f.path)) { return false; } try { return parse(f).id === event.id; } catch (e) { return false; } };
     document.querySelector("main").classList.add("telling");
-    const songsOf = (files) => { const f = event && files.find(isIt), at = f && f.path.replace(/event\.toml$/, "music/"); return (x) => Boolean(at) && x.path.startsWith(at); };
+    const songsOf = (files) => { const f = event && files.find(isIt), at = f && f.path.replace(/event\.toml$/, ""); return (x) => Boolean(at) && ["music/", "pictures/"].some((d) => x.path.startsWith(at + d)); };      // its music and its pictures
     TFEventEditor.open({ event, isNew: !event }, {
       people: myPeople().map(([x, p]) => ({ id: x.id, name: x.name, model: x.like, ...(x.changes ? { like: x.like } : {}), figure: p.opened.figures[x.id] || null })), cards: forDecks().map((c) => ({ id: c.id, name: c.name })),
       decks: myDecks().map(([x]) => ({ id: x.id, name: x.name, character: x.character })), events: myEvents().map(([x]) => ({ id: x.id, name: x.name })).filter((x) => !event || x.id !== event.id),
@@ -385,7 +385,7 @@
           file.path = folder + "/event.toml";
         }
         file.bytes = new TextEncoder().encode(TFEventEditor.toToml(made));
-        const kept = await storeFiles(name, TFPatch.open([...files, file, ...[...songs].map(([n, bytes]) => ({ path: file.path.replace(/event\.toml$/, "music/") + n, bytes }))]));
+        const kept = await storeFiles(name, TFPatch.open([...files, file, ...[...songs].map(([n, bytes]) => ({ path: file.path.replace(/event\.toml$/, TFPatch.besideEvent(n)), bytes }))]));
         say(made.name + " saved." + (kept ? "" : " This browser did not store it: download the patch before you close the page."), !kept);
       },
       remove: async () => {

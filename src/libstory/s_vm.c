@@ -9,6 +9,7 @@
 #include "host_events.h"
 void host_duel_deck(int recipe, int whose);
 void host_event_music(int what, int track);   /* src/libstory/s_snd.c */
+int host_scene_room(const StoryCmd *script, int pc);      /* src/libstory/s_mode.c */
 void host_stage_style(int number, int wear);
 void host_stage_op(const StoryCmd *c);         /* src/libstory/s_fldset.c */
 #endif
@@ -696,8 +697,11 @@ int vm_run(void)
         case HOST_OP_STYLE:
             host_stage_style(vm->script[vm->pc].a, vm->script[vm->pc].b);
             break;
-        case HOST_OP_PLACE: case HOST_OP_WALK: case HOST_OP_TURN: case HOST_OP_GONE: case HOST_OP_WAIT:
+        case HOST_OP_PLACE: case HOST_OP_WALK: case HOST_OP_TURN: case HOST_OP_GONE: case HOST_OP_WAIT: case HOST_OP_PICTURE:
             host_stage_op(&vm->script[vm->pc]);
+            break;
+        case HOST_OP_ROOM:
+            vm->pc = host_scene_room(vm->script, vm->pc);
             break;
         case HOST_OP_IF: case HOST_OP_ELSE:
             vm->pc = host_event_branch(vm->script, vm->pc);

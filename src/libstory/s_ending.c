@@ -48,6 +48,10 @@ void st_fld_item_take(int kind, int a, int b, int c, int d)
         st_pickup_take(a, b, c, d);
 }
 
+#ifndef __MWERKS__
+int host_event_stops(void);            /* src/libstory/s_ev.c */
+#endif
+
 /* what the end of the free walk leads to: 3 store, 2 back to the dorm, 1/4 events of the tournament */
 int st_after_free(void)
 {
@@ -81,6 +85,10 @@ int st_after_free(void)
             return 4;
         return 0;
     case 73:
+#ifndef __MWERKS__
+        if (host_event_stops())        /* an event that has to happen: not to bed yet */
+            return 0;
+#endif
         return 1;
     }
     return 0;

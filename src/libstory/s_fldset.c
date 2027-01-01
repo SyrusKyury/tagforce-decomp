@@ -432,8 +432,13 @@ void host_stage_style(int number, int wear)
 /* The instructions of events that move people (host_events.h). */
 void host_stage_op(const StoryCmd *c)
 {
-    int player = c->a == 0, who = player ? HOST_STAGE_PLAYER : st_id_to_rec(c->a), n;
+    int player = c->a == 0, who, n;
 
+    if (c->op == HOST_OP_PICTURE) {
+        host_stage_ask(HOST_STAGE_PICTURE, c->a, 0, 0, 0, 0);
+        return;
+    }
+    who = player ? HOST_STAGE_PLAYER : st_id_to_rec(c->a);
     switch (c->op) {
     case HOST_OP_PLACE:
         switch (host_stage_ask(HOST_STAGE_LOOK, who, 0, 0, 0, 0)) {
@@ -525,6 +530,18 @@ int st_fld_pickups(void)
         sys_frame_wait();
     return 1;
 }
+
+#ifndef __MWERKS__
+/* Whether the map of the island lets the player into this room today: the lists of st_fld_links. */
+int host_room_open(int room)
+{
+    int bg = st_room_to_bg(room);
+
+    if ((bg == 0x20 && scal_flag2_get(1) == 0) || (bg == 0x24 && story_mode_is1()))
+        return 0;
+    return sdate_check(0) != 1 || !(bg == 1 || bg == 3 || bg == 4 || bg == 0xC || (bg >= 0x16 && bg <= 0x1B) || (bg >= 0x1D && bg <= 0x1F) || bg == 0x24);
+}
+#endif
 
 /* tells the field whether it is night (fld command 1) */
 void st_fld_night(void)

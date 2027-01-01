@@ -5,7 +5,7 @@
   "tests": ["test_events.c"],
   "quiet": ["*"],
   "mutants": [
-    {"name": "again and again", "file": "platform/pc/events.c", "replace": "    if (now->seen[r[0] * now->stride] & HOST_EVENT_SEEN)", "with": "    if (0)"},
+    {"name": "again and again", "file": "platform/pc/events.c", "replace": "rests[r[0]] && !calm : now->seen[r[0] * now->stride] & HOST_EVENT_SEEN)", "with": "rests[r[0]] && !calm : 0)"},
     {"name": "on every day", "file": "platform/pc/events.c", "replace": "date < r[4] * 100 + r[5] || date > r[6] * 100 + r[7])\n        return 0;", "with": "0)\n        return 0;"},
     {"name": "with everybody", "file": "platform/pc/events.c", "replace": "now->talk != r[2] :", "with": "now->talk == 0 :"},
     {"name": "in every room", "file": "platform/pc/events.c", "replace": "(r[10] != 0 && r[10] != now->room)", "with": "0"},
@@ -32,8 +32,13 @@
     {"name": "a partner out of nowhere", "file": "src/libstory/s_duel.c", "replace": "        if (chr < 0) {", "with": "        if (0) {"},
     {"name": "a lost one counts", "file": "platform/pc/events.c", "replace": " + 2) != 1)", "with": " + 2) != 77)"},
     {"name": "always a mark", "file": "platform/pc/events.c", "replace": "return r != 0 && !r[19];", "with": "return 1;"},
-    {"name": "called after it has happened", "file": "platform/pc/events.c", "replace": "    return fits(r, &there);\n}\n\nint host_event_waits", "with": "    return fits(r, &there) || 1;\n}\n\nint host_event_waits"},
+    {"name": "called after it has happened", "file": "platform/pc/events.c", "replace": "    return fits_(r, &there, 1);\n}\n\nint host_event_waits", "with": "    return fits_(r, &there, 1) || 1;\n}\n\nint host_event_waits"},
     {"name": "who only speaks walks around", "file": "src/libstory/s_ev.c", "replace": "    case 2:\n        return 0;\n", "with": "    case 2:\n        break;\n"},
-    {"name": "who is called stays elsewhere", "file": "src/libstory/s_ev.c", "replace": "    case 1:\n        return at[0];\n", "with": "    case 1:\n        break;\n"}
+    {"name": "who is called stays elsewhere", "file": "src/libstory/s_ev.c", "replace": "    case 1:\n        return at[0];\n", "with": "    case 1:\n        break;\n"},
+    {"name": "only once after all", "file": "platform/pc/events.c", "replace": "r[67] == HOST_EVENT_AGAIN ? rests", "with": "0 ? rests"},
+    {"name": "again at once", "file": "platform/pc/events.c", "replace": "= again && events[i][1] == 2;", "with": "= 0;"},
+    {"name": "every one holds the clock", "file": "platform/pc/events.c", "replace": "        if (r[67] != HOST_EVENT_MUST)", "with": "        if (0)"},
+    {"name": "past the one that has to happen", "file": "src/libstory/s_ev.c", "replace": "    *arg = at;\n", "with": ""},
+    {"name": "somebody who is not there holds it", "file": "src/libstory/s_ev.c", "replace": "    return at != 0 && (room", "with": "    return at == 0 || (room"}
   ]
 }

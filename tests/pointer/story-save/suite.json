@@ -11,6 +11,26 @@
     "-Wno-unused-parameter"
   ],
   "quiet": [
+    "st_req_exit",
+    "scal_get_ptrs",
+    "st_pl_items_get",
+    "st_pl_cards_get",
+    "st_pl_x2c_ptr",
+    "fld_cmd_start",
+    "st_pl_room_get",
+    "st_room_to_bg",
+    "stt_branch_find",
+    "stt_branch_x",
+    "st_req_is_night",
+    "scal_flag2_get",
+    "scal_flag2_set",
+    "st_pl_x_get",
+    "st_pl_z_get",
+    "st_pl_dir_get",
+    "st_fld_events",
+    "st_fld_pickups",
+    "st_fld_night",
+    "st_req_set_night",
     "sys_frame_wait"
   ],
   "mutants": [
