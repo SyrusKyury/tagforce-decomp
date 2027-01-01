@@ -5,6 +5,7 @@
 #include "libfield.h"
 #ifndef __MWERKS__
 #include "host_characters.h"
+#include "host_looks.h"
 void *dl_tex_func(void *list, int func, int rgba);
 void *dl_blend_func(void *list, int op, int src, int dst, unsigned int fixa, unsigned int fixb);
 #endif
@@ -128,7 +129,10 @@ void fld_bu_update(void)
 /* The figure of a character of the player: one picture, on the lower edge, where the bust-up of the game would stand. */
 static void *host_figure(void *dl, FieldBuSlot *s)
 {
-    void *picture = host_character_figure(s->chara - HOST_FIGURE);
+    void *picture = host_look_face(s->chara - HOST_FIGURE, s->anim);
+
+    if (picture == 0)
+        picture = host_character_figure(s->chara - HOST_FIGURE);
 
     if (picture == 0)
         return dl;

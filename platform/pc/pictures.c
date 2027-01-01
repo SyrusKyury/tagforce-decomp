@@ -30,18 +30,17 @@ static int read_at(int fd, u32 at, u8 *to, u32 size)
 
 static void put(u8 *to, u32 v, int n) { for (; n > 0; n--, v >>= 8) *to++ = (u8)v; }
 
-/* One picture of 8888, its lines one after the other: the blocks of a GIM in front of the dots. */
-static void head(u8 *g)
+void host_gim_head(u8 *g, int side)
 {
-    u32 size = 0x80 + 4 * SIDE * SIDE;
+    u32 bytes = 4 * (u32)side * (u32)side, size = 0x80 + bytes;
 
     memset(g, 0, 0x80);
     memcpy(g, "MIG.00.1PSP", 11);
     put(g + 0x10, 2, 2); put(g + 0x14, size - 0x10, 4); put(g + 0x18, 0x10, 4); put(g + 0x1C, 0x10, 4);
     put(g + 0x20, 3, 2); put(g + 0x24, size - 0x20, 4); put(g + 0x28, 0x10, 4); put(g + 0x2C, 0x10, 4);
     put(g + 0x30, 4, 2); put(g + 0x34, size - 0x30, 4); put(g + 0x38, size - 0x30, 4); put(g + 0x3C, 0x10, 4);
-    put(g + 0x40, 0x30, 2); put(g + 0x44, 3, 2); put(g + 0x48, SIDE, 2); put(g + 0x4A, SIDE, 2); put(g + 0x4C, 32, 2); put(g + 0x4E, 16, 2); put(g + 0x50, 1, 2); put(g + 0x52, 2, 2);
-    put(g + 0x58, 0x30, 4); put(g + 0x5C, 0x40, 4); put(g + 0x60, 4 * SIDE * SIDE + 0x40, 4); put(g + 0x6A, 1, 2); put(g + 0x6C, 1, 2); put(g + 0x6E, 1, 2); put(g + 0x70, 0x40, 4);
+    put(g + 0x40, 0x30, 2); put(g + 0x44, 3, 2); put(g + 0x48, (u32)side, 2); put(g + 0x4A, (u32)side, 2); put(g + 0x4C, 32, 2); put(g + 0x4E, 16, 2); put(g + 0x50, 1, 2); put(g + 0x52, 2, 2);
+    put(g + 0x58, 0x30, 4); put(g + 0x5C, 0x40, 4); put(g + 0x60, bytes + 0x40, 4); put(g + 0x6A, 1, 2); put(g + 0x6C, 1, 2); put(g + 0x6E, 1, 2); put(g + 0x70, 0x40, 4);
 }
 
 void *host_picture(int number)
@@ -58,7 +57,7 @@ void *host_picture(int number)
     if (good && gim == 0 && (gim = __libc_malloc(0x80 + 4 * SIDE * SIDE + 16)) != 0) {
         gim += -(unsigned long)gim & 15;                             /* the GE wants it so; it is never given back */
         memset(gim, 0, 0x80 + 4 * SIDE * SIDE);
-        head(gim);
+        host_gim_head(gim, SIDE);
     }
     good = good && gim != 0 && lseek(fd, (long)(16 + (u32)number * BYTES), SEEK_SET) >= 0;
     for (y = 0; good && y < HOST_PICTURE_H; y++) {

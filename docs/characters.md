@@ -82,6 +82,21 @@ talk = ["Get your game on!"]
 - His decks are recipes for his number (docs/recipes.md). With two changes to one character the patch installed last holds.
 - In `characters.bin` it is a record with flag 2 under his own number. `host_character` is 0 for him, so he counts as one of the game everywhere; `host_character_changed` is 1.
 
+## His own pictures on the map and in the talks
+
+Beside `character.toml`, all of them optional, also for a changed character of the game:
+
+| File | |
+|---|---|
+| `map.png` | his walking figure, for every page |
+| `figure.png` or `.jpg` | the big figure, pages 1 and 2: his normal face |
+| `figure-happy.png`, `-angry`, `-sad`, `-surprised`, `-worried`, `-determined`, `-laughing`, `-hurt` | the same figure with an expression, one picture each. A step `say` of an event chooses one by its number (`face` = 2 to 9 in this order); for one that is missing `figure.png` is seen |
+
+`map.png` is a sheet: 7 cells in a row, he stands and six steps of his walk, and 4 rows: he looks down left, up left, up right, down right. A cell is 51 x 84 dots in the game; larger ones of the same shape are made small. With the first two rows alone the others are seen in a mirror.
+One single drawing (higher than wide) works too: he bobs while he walks. *Template to paint over* in the editor gives a sheet with a small figure for each cell, *Example from your disc* that of the one he is like.
+
+`platform/web/ui/lib/looks.js` makes `looks.bin`, `platform/pc/looks.c` reads a picture when somebody is seen; `host_chr_draw` (`src/libfield/f_chrdraw.c`) draws the figure of the map, `host_figure` (`f_bustup.c`) the expressions.
+
 ## On the screen of the game
 
 The editor shows the phrase under the cursor in a window as large as that of the game, with his big figure and as many pages as the game makes of it (`game_view.js`; lines from `fmsg_paginate`, letters from

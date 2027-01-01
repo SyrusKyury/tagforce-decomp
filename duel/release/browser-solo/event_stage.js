@@ -2,7 +2,7 @@
  * Each of these makes or changes a step of the scene; this file only draws and says what was done.
  *
  *   const stage = TFEventStage(hooks)     the elements are those of #v-map in cards.html
- *     hooks: { people() -> [[id, name]] those of the scene first, used() -> how many of them are in the scene, name(id), look(id) -> a promise of { figure } or { bust } or null, model(id) -> the number of the character whose picture he has on the map (TFDisc.sprite), state() -> { at: Map(id -> { x, z, dir }), way: null or { who, from, to } },
+ *     hooks: { people() -> [[id, name]] those of the scene first, used() -> how many of them are in the scene, name(id), look(id) -> a promise of { figure } or { bust } or null, model(id) -> the number of the character whose picture he has on the map (TFDisc.sprite), sheet(id) -> a picture of the author in its place, or null, state() -> { at: Map(id -> { x, z, dir }), way: null or { who, from, to } },
  *              stand(who, cell), walk(who, cell), turn(who), leave(who), speak(who), area() -> [x, z, x, z] or null, setArea(area) }
  *     stage.room(number)     opens a room, 0: none;  stage.draw();  stage.people()  after the scene has changed
  *     stage.picture(canvas, at, focus)      the room with these people, for the scene that is played;  stage.opened() -> the room or null
@@ -30,7 +30,7 @@ function TFEventStage(hooks) {
 
   /* His picture of the map, from the author's disc; null until it is there, and without one. */
   function sprite(who) {
-    if (!sprites.has(who)) { sprites.set(who, null); TFDisc.sprite(hooks.model(who)).then((s) => { if (s) { sprites.set(who, s); draw(); if (hooks.drawn) { hooks.drawn(); } } }, () => {}); }
+    if (!sprites.has(who)) { sprites.set(who, null); const own = hooks.sheet && hooks.sheet(who); (own ? TFLooks.open(own).then(TFLooks.walker) : TFDisc.sprite(hooks.model(who))).then((s) => { if (s) { sprites.set(who, s); draw(); if (hooks.drawn) { hooks.drawn(); } } }, () => {}); }
     return sprites.get(who);
   }
   /* Somebody without a picture: a small figure that shows where he looks. x, y: where he stands, s: pixels of the canvas for one of the game. */

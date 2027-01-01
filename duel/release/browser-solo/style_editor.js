@@ -1,6 +1,7 @@
 /* The form of something the player can wear (docs/styles.md): who has it from the start, what unlocks it, and what is read while it is locked. cards.js opens it and keeps what it makes.
  *
  *   TFStyleEditor.open(style, host)     style: one of TFStyles.GAME as the patches leave it, with `own` true when a patch has changed it
+ *             an outfit of the author has drawn: true and art: { bytes, type }, its picture (ui/lib/looks.js); save gets the picture too
  *     host: { people, cards: [{ id, name }], events: [{ id, name }], save(table of style.toml), remove(), close() }
  *   TFStyleEditor.toToml(table);  picture(style) -> a promise of a function (direction, step) -> a canvas, as TFDisc.sprite gives it, or null
  *   words(style) -> who can wear it, in a few words */
@@ -16,7 +17,7 @@ const TFStyleEditor = (() => {
     (made.condition || []).forEach((c) => { lines.push("", "[[condition]]", ...["is", "not", "who", "who_name", "rank", "style", "event", "result", "number", "id", "least", "most", "from", "to", "at", "until"].filter((k) => c[k] !== undefined).map((k) => k + " = " + value(c[k]))); });
     return lines.join("\n") + "\n";
   }
-  const picture = (s) => (s.kind === "full" ? TFDisc.sprite(s.made === 1 ? 0 : s.made) : TFDisc.dressed(s.kind === "head" ? s.made : 0, s.kind === "clothes" ? s.made : 0, 0));
+  const picture = (s) => (s.drawn ? (s.art ? TFLooks.open(s.art).then(TFLooks.walker) : Promise.resolve(null)) : s.kind === "full" ? TFDisc.sprite(s.made === 1 ? 0 : s.made) : TFDisc.dressed(s.kind === "head" ? s.made : 0, s.kind === "clothes" ? s.made : 0, 0));
 
   const nameOf = (who) => { const f = folk.find(([id]) => id === who); return f ? f[1] : who ? "Character " + who : ""; };
   const changed = () => { dirty = true; delete $("y-cancel").dataset.sure; $("y-error").textContent = ""; show(); };
@@ -35,10 +36,10 @@ const TFStyleEditor = (() => {
     };
     return e;
   }
-  const styles = () => TFStyles.GAME.filter((s) => s.id !== style.id).map((s) => [s.id, s.name]);
+  const styles = () => TFStyles.all().filter((s) => s.id !== style.id).map((s) => [s.id, s.name]);
   const form = TFEventConditions({ make, pick: (a, b, c, set) => pick(a, b, c, (v) => { set(v); asks(); }), field: (p, set) => field(p, (v) => { set(v); asks(); }), person, card, events: () => host.events.map((x) => [x.id, x.name]), styles, nameOf, cardName, changed: () => asks(), draw: () => rows() });
   /* Words that came with the game are about the conditions of the game. */
-  function asks() { const game = TFStyles.GAME.find((s) => s.id === style.id); if (game.hint && $("y-hint").value === game.hint) { auto = true; } changed(); }
+  function asks() { const game = TFStyles.all().find((s) => s.id === style.id) || {}; if (game.hint && $("y-hint").value === game.hint) { auto = true; } changed(); }
   const rows = () => $("y-needs").replaceChildren(form.form(asked, false));
   const hint = () => { const t = asked.conditions.map(form.words).join(asked.any ? " or " : ", "); return (t[0] || "").toUpperCase() + t.slice(1); };
 
@@ -53,12 +54,14 @@ const TFStyleEditor = (() => {
   }
   function draft() {
     const name = $("y-name").value.trim(), way = $("y-way").value, open = way === "open", sold = way === "sold" || way === "both", needs = way === "needs" || way === "both", t = (auto ? hint() : $("y-hint").value.trim()).slice(0, 63);
-    return { schema: 1, id: style.id, ...(name && name !== TFStyles.GAME.find((s) => s.id === style.id).name ? { name } : {}), ...(open ? { open: true } : {}),
+    return { schema: 1, id: style.id || "custom." + TFWriter.slug(name || "outfit"), ...(name && (style.drawn || name !== TFStyles.all().find((s) => s.id === style.id).name) ? { name } : {}), ...(open ? { open: true } : {}),
       ...(needs ? { ...(asked.any ? { any: true } : {}), ...(t ? { hint: t } : {}) } : {}),
       ...(sold ? { price: Number($("y-price").value), ...($("y-sale").checked ? { ...($("y-less").value ? { sale_price: Number($("y-less").value) } : {}), sale_from: sale.from, sale_to: sale.to, ...($("y-only").checked ? { sale_only: true } : {}) } : {}) } : {}),
       ...(open ? {} : { condition: needs ? asked.conditions.map((c) => ({ ...c })) : [] }) };
   }
   function wrong(made) {
+    if (style.drawn && !made.name) { return "Give the outfit a name"; }
+    if (style.drawn && !style.art) { return "Choose the picture of the outfit"; }
     const lacks = (made.condition || []).map(form.why).find(Boolean), why = lacks || ($("y-way").value === "both" && !made.condition.length && "without a condition everybody can buy it: choose that above") || (TFPatch.styleProblems(made)[0] || "");
     return why ? why[0].toUpperCase() + why.slice(1) : "";
   }
@@ -89,17 +92,27 @@ const TFStyleEditor = (() => {
     $("y-name").oninput = $("y-way").onchange = $("y-price").oninput = $("y-sale").onchange = $("y-less").oninput = $("y-only").onchange = changed;
     $("y-hint").oninput = () => { auto = $("y-hint").value.trim() === ""; changed(); };
     $("y-cancel").onclick = () => { if (!dirty || $("y-cancel").dataset.sure) { close(); } else { $("y-error").textContent = "Your changes are not saved. Press Close again to drop them."; $("y-cancel").dataset.sure = "1"; } };
+    $("y-file").onchange = async (e) => {
+      const [f] = e.target.files;
+      e.target.value = "";
+      if (!f) { return; }
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      try { const art = { bytes, type: TFPatch.probeImage(bytes).type }; if (art.type !== "image/png") { throw new Error("a PNG is needed"); } await TFLooks.open(art); style.art = art; } catch (x) { $("y-error").textContent = f.name + " cannot be used: " + (x.message || "a PNG is needed"); return; }
+      changed(); seen();
+    };
+    $("y-template").onclick = () => TFLooks.download(TFLooks.template(), "outfit.png");
+    $("y-example").onclick = async () => { const him = await TFDisc.sprite(0).catch(() => null); if (him) { TFLooks.download(TFLooks.example(him), "the-player.png"); } else { $("y-error").textContent = "With your disc (Patches, Add your disc) the player of the game can be saved here."; } };
     $("y-reset").onclick = async () => { try { await host.remove(); close(); } catch (e) { $("y-error").textContent = e.message || String(e); } };
     $("y-form").onsubmit = async (e) => {
       e.preventDefault();
       const made = draft(), why = wrong(made);
       if (why) { $("y-error").textContent = "Not saved. " + why; return; }
-      try { await host.save(made); close(); } catch (error) { $("y-error").textContent = error.message || String(error); }
+      try { await host.save(made, style.art); close(); } catch (error) { $("y-error").textContent = error.message || String(error); }
     };
     addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); } });
   }
   async function open(what, newHost) {
-    host = newHost; style = what;
+    host = newHost; style = { ...what };
     dress();
     folk = [...host.people.map((p) => [p.id, p.name]), ...listed().sort((a, b) => a[1].localeCompare(b[1]))];
     asked = { conditions: style.condition.map((c) => ({ ...c })), ...(style.any ? { any: true } : {}) };
@@ -113,7 +126,9 @@ const TFStyleEditor = (() => {
     $("y-hint").value = style.hint || "";
     auto = !style.hint;
     $("y-kind").textContent = { full: "A whole outfit: it is worn as it is.", head: "A head with its hair. The player chooses one of ten colours, and the clothes.", clothes: "Clothes, for every head." }[style.kind];
-    $("y-reset").hidden = !style.own;
+    $("y-reset").hidden = !style.own || !style.id;
+    $("y-reset").textContent = style.drawn ? "Delete outfit" : "As the game has it";
+    $("y-own").hidden = !style.drawn;
     $("y-cards").replaceChildren(...host.cards.map((c) => make("option", { value: c.name })), ...[...GAME].map(([n, name]) => make("option", { value: `${name} (${n})` })));
     $("y-error").textContent = "";
     $("style").hidden = false;
@@ -121,16 +136,19 @@ const TFStyleEditor = (() => {
     dirty = false; look = null; turn = 0;
     draw();
     scrollTo(0, 0);
+    await seen();
+  }
+  async function seen() {
     const mine = style;
     look = await picture(style).catch(() => null);
     if (mine !== style) { return; }
-    $("y-none").hidden = Boolean(look);
+    $("y-none").hidden = Boolean(look) || Boolean(style.drawn);
     $("y-view").hidden = !look;
     clearInterval(timer);
     draw();
     if (look && !matchMedia("(prefers-reduced-motion: reduce)").matches) { timer = setInterval(() => { turn++; draw(); }, 130); }
   }
-  const LABELS = TFEventConditions({ make, pick, field, person, card, events: () => [], styles: () => TFStyles.GAME.map((s) => [s.id, s.name]), nameOf: (who) => (listed().find(([n]) => n === who) || ["", String(who)])[1], cardName: (c) => c.id || GAME.get(c.number), changed, draw: () => {} });
+  const LABELS = TFEventConditions({ make, pick, field, person, card, events: () => [], styles: () => TFStyles.all().map((s) => [s.id, s.name]), nameOf: (who) => (listed().find(([n]) => n === who) || ["", String(who)])[1], cardName: (c) => c.id || GAME.get(c.number), changed, draw: () => {} });
   const words = (s) => {
     const needs = s.condition.length ? s.hint || LABELS.words(s.condition[0]) : "", cost = s.price ? s.price + " DP" + (s.sale_only ? ", only on some days" : s.sale_price ? ", " + s.sale_price + " on some days" : "") : "";
     return s.open ? "From the start" : needs && cost ? needs + ", then " + cost : needs || cost || "Only as a present of an event";
