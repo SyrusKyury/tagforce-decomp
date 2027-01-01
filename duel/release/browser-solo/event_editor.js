@@ -197,8 +197,8 @@ const TFEventEditor = (() => {
       for (const s of list) {
         const here = at.get(s.who);
         way = null;
-        if (s.kind === "place" && s.who !== undefined) { at.set(s.who, { x: s.x, z: s.z, dir: (s.dir ?? 1) | 1 }); }
-        if (s.kind === "walk" && s.who !== undefined) { const from = here || { x: s.x, z: s.z }, dx = s.x - from.x, dz = s.z - from.z; at.set(s.who, { x: s.x, z: s.z, dir: !dx && !dz ? from.dir ?? 1 : Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 7 : 3) : dz < 0 ? 5 : 1 }); if (here) { way = { who: s.who, from: here, to: { x: s.x, z: s.z } }; } }
+        if (s.kind === "place" && s.who !== undefined) { at.set(s.who, { x: s.x, z: s.z, dir: (s.dir ?? 1) | 1, by: s }); }
+        if (s.kind === "walk" && s.who !== undefined) { const from = here || { x: s.x, z: s.z }, dx = s.x - from.x, dz = s.z - from.z; at.set(s.who, { x: s.x, z: s.z, dir: !dx && !dz ? from.dir ?? 1 : Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 7 : 3) : dz < 0 ? 5 : 1, by: s }); if (here) { way = { who: s.who, from: here, to: { x: s.x, z: s.z } }; } }
         if (s.kind === "turn" && here) { const t = s.to !== undefined && at.get(s.to); if (s.dir !== undefined) { at.set(s.who, { ...here, dir: s.dir | 1 }); } else if (t) { const dx = t.x - here.x, dz = t.z - here.z; at.set(s.who, { ...here, dir: Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 7 : 3) : dz < 0 ? 5 : 1 }); } }
         if (s.kind === "gone") { at.delete(s.who); }
         if (s === until) { return true; }
@@ -227,7 +227,7 @@ const TFEventEditor = (() => {
   const stageHooks = {
     people: () => { const mine = used(); return [[0, "The player"], ...mine.map((w) => [w, nameOf(w)]), ...folk.filter(([id]) => !mine.includes(id))]; }, used: () => used().length + 1, name: (who) => (who === 0 ? "Player" : nameOf(who)), look: (who) => lookOf(who), model: (who) => { const own = host.people.find((p) => p.id === who); return own ? own.model : who; }, drawn: () => { if (stage.at.size) { shown(); } }, state: () => situation(),
     stand(who, cell) {                                      // the step that is chosen, or the one that put him there when nothing has moved him since
-      const at = situation().at.get(who), same = now && now.who === who && (now.kind === "place" || now.kind === "walk") ? now : null;
+      const at = situation().at.get(who), same = at && at.by;
       if (same) { Object.assign(same, cell); changed(); draw(); return; }
       insert({ kind: "place", who, x: cell.x, z: cell.z, dir: at ? at.dir : 1 });
     },

@@ -331,6 +331,7 @@
   .v-map-two { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; } .v-map-list { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; min-height: 0; contain: size; }
   #v-map-people { overflow-y: auto; display: grid; gap: 4px; align-content: start; } #v-map-view { width: 100%; height: auto; display: block; touch-action: none; cursor: grab; background: #17202c; }
   .v-who { display: flex; gap: 8px; align-items: center; justify-content: start; width: 100%; height: auto; min-height: 38px; padding: 3px 6px; text-align: left; white-space: normal; line-height: 1.15; font-size: 13px; cursor: grab; } .v-who[aria-pressed=true] { border-color: #22d3ee; }
+  .v-carry { position: fixed; left: 0; top: 0; z-index: 50; padding: 4px 10px; border-radius: 6px; background: #0f172a; border: 1px solid #22d3ee; pointer-events: none; } #v-map-view { touch-action: none; }
   .v-who > canvas, .v-who > i { width: 30px; height: 30px; flex: none; border-radius: 50%; } .v-who > i { display: grid; place-items: center; color: #111; font: 700 11px/1 sans-serif; }
   .v-map-foot { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; min-height: 40px; margin-top: 6px; } .v-map-foot p { margin: 0; }
   .v-step.now { border-color: #22d3ee; box-shadow: inset 3px 0 0 #22d3ee; } .v-head b { cursor: pointer; } .v-grip { cursor: grab; padding: 0 6px; color: var(--muted-foreground); user-select: none; } .v-step.over { border-top: 3px solid #22d3ee; }
@@ -921,7 +922,7 @@
             <p id="v-map-none" class="muted">Choose a room to put people on its map and make them walk. Without one the event can happen everywhere.</p>
             <div id="v-map-stage" hidden>
               <div class="v-map-tools"><p id="v-map-at" class="v-map-at" role="status"></p>
-                <label>A drag on the map<select id="v-map-drag"><option value="walk">he walks there</option><option value="stand">he stands there</option></select></label>
+                <label>A drag on the map<select id="v-map-drag"><option value="stand">moves him</option><option value="walk">makes him walk there</option></select></label>
                 <button id="v-map-area" type="button" aria-pressed="false">Choose the starting area</button><button id="v-map-all" type="button" class="ghost" hidden>Whole room</button>
                 <button id="v-map-far" type="button" class="ghost" aria-label="Farther">−</button><button id="v-map-near" type="button" class="ghost" aria-label="Nearer">+</button></div>
               <div class="v-map-two">
