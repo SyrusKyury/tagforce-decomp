@@ -1,6 +1,9 @@
 // @range 0x088B9CC8-0x088BB8C0
 /* Card effect handlers: candidate lists for duel_088BFC64 (after effects_088B7D94.c). */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 int duel_list_card_level(unsigned int p, int i);
 int duel_card_dfac8(unsigned int p, int id, int field);
@@ -257,6 +260,9 @@ void duel_088BAAE8(unsigned int p)
     }
 }
 
+#ifndef __MWERKS__
+int host_sealed_can(unsigned int p, int hex, int fusion, const unsigned int *places, int n);
+#endif
 void duel_088BAB94(unsigned int p, int b)
 {
     unsigned int i;
@@ -284,6 +290,14 @@ void duel_088BAB94(unsigned int p, int b)
     for (i = 0; i < duel.players[p & 1].n_18; i++) {
         id = duel.players[p & 1].zone_c[i].id;
         if (card_is_in_group_1a58(id) && card_not_in_group_1a6f(id) && duel_card_e5b88(id, card_get_kind(b))) {
+#ifndef __MWERKS__
+            if (host_card_kind(id) == HOST_CARD_FUSION) { /* the player's own Fusion Monsters know their materials, include/host_effects.h */
+                if (host_sealed_can(p, b, id, locs, n_locs)) {
+                    duel_088BFC64(p, 0xC, i);
+                }
+                continue;
+            }
+#endif
             n = duel_088A6300(id);
             n_ok = 0;
             for (j = 0; j < n; j++) {

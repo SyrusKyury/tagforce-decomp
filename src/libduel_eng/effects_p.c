@@ -899,12 +899,19 @@ int duel_0887FD20(DuelAct *a, int b)
     return 0;
 }
 
+#ifndef __MWERKS__
+int host_field_name(unsigned int p, int z, int id); /* include/host_names.h */
+#endif
 int duel_088800E0(DuelAct *a, unsigned int p, int z)
 {
     if (a->player != p) {
         return 0;
     }
+#ifndef __MWERKS__
+    if (card_same_name(host_field_name(p, z, field_get_card(p, z)), 0xFC9) == 0) { /* a name the player's own cards have given */
+#else
     if (card_same_name(field_get_card(p, z), 0xFC9) == 0) {
+#endif
         return 0;
     }
     if (duel_tributable(a->player, p, z) == 0) {

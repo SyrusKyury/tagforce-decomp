@@ -9,6 +9,10 @@ int duel_field_atk(unsigned int p, int z);
 int duel_field_level(unsigned int p, int z);
 int duel_field_attr_is(unsigned int p, int z, int attr);
 int duel_field_same_name(unsigned int p, int z, int id);
+#ifndef __MWERKS__
+int host_field_name(unsigned int p, int z, int id); /* include/host_names.h */
+int host_card_original(int id);
+#endif
 int duel_field_e5ae0(unsigned int p, int z);
 #ifdef __MWERKS__
 int duel_slot_ef098(unsigned int p, int z, int id);
@@ -41,7 +45,11 @@ int duel_act_check_08853CE8(DuelAct *a, unsigned int p, int z)
     if (duel.players[p & 1].field[z].faceup == 0) {
         return 0;
     }
+#ifndef __MWERKS__
+    card = host_card_original(host_field_name(p, z, field_get_card(p, z))); /* a name the player's own cards have given */
+#else
     card = field_get_card(p, z);
+#endif
     switch (a->id) {
     case 0x1231:
     case 0x1514:
