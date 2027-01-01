@@ -12,7 +12,7 @@ const TFPackEditor = (() => {
   const $ = (id) => document.getElementById(id);
   const make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
   const RARITIES = [["common", "Common"], ["rare", "Rare"], ["super-rare", "Super Rare"], ["ultra-rare", "Ultra Rare"], ["ultimate-rare", "Ultimate Rare"], ["secret-rare", "Secret Rare"], ["ghost-rare", "Ghost Rare"]], BEST = [...RARITIES].reverse(), SHORT = { common: "C", rare: "R", "super-rare": "SR", "ultra-rare": "UR", "ultimate-rare": "UtR", "secret-rare": "ScR", "ghost-rare": "GR" };
-  const LABEL = Object.fromEntries(RARITIES);
+  const LABEL = Object.fromEntries(RARITIES), RANK = Object.fromEntries(RARITIES.map(([k], i) => [k, i]));
   const FROM_CARD = { common: "common", rare: "rare", super: "super-rare", ultra: "ultra-rare", ultimate: "ultimate-rare", secret: "secret-rare", ghost: "ghost-rare" };
   const ODDS = { common: 0, rare: 14, "super-rare": 4, "ultra-rare": 2, "ultimate-rare": 1, "secret-rare": 1, "ghost-rare": 1 };      // 20 packs of the game: 14 rare, 4 super, 2 ultra; the last three are not in its packs
 
@@ -118,6 +118,15 @@ const TFPackEditor = (() => {
   }
 
   let opening = 0;
+  /* What a pack without a picture of its own shows on the page of the packs: its best card of the author. */
+  async function coverOf() {
+    const list = cards.filter((c) => c.own !== null).map((c) => host.own().find((x) => x.id === c.own)).filter((x) => x && x.art).sort((a, b) => RANK[rarityOf("own:" + b.id)] - RANK[rarityOf("own:" + a.id)] || b.card.atk - a.card.atk);
+    if (!list.length) { return null; }
+    const image = await createImageBitmap(new Blob([list[0].art.bytes], { type: list[0].art.type })), c = make("canvas", { width: 300, height: 600 }), k = Math.max(300 / image.width, 600 / image.height), g = c.getContext("2d");
+    g.imageSmoothingQuality = "high";
+    g.drawImage(image, (300 - k * image.width) / 2, (600 - k * image.height) / 2, k * image.width, k * image.height);
+    return c;
+  }
   // ---- a pack as the shop gives it: host_pack_open in platform/pc/packs.c
   function openPack() {
     const now = draft().pack, any = (list) => list[Math.floor(Math.random() * list.length)], all = now.rarity.reduce((n, r) => n + r.weight, 0);
@@ -133,8 +142,9 @@ const TFPackEditor = (() => {
     TFPackOpening.stop($("p-opened-show"));
     requestAnimationFrame(async () => {                    // of several in a row only the last one is seen
       if (now_ !== opening || !$("p-opened").open) { return; }
-      const front = picture ? GC.packCanvases(await createImageBitmap(new Blob([picture], { type: "image/png" })), 2).front : null;
-      if (now_ === opening && $("p-opened").open) { TFPackOpening.play($("p-opened-show"), { front, name, hue: TFFace.hue(name), figures }); }
+      if ($("p-opened-skip").checked) { return; }
+      const front = picture ? GC.packCanvases(await createImageBitmap(new Blob([picture], { type: "image/png" })), 2).front : null, cover = front ? null : await coverOf().catch(() => null);
+      if (now_ === opening && $("p-opened").open) { TFPackOpening.play($("p-opened-show"), { front, cover, name, hue: TFFace.hue(name), figures }); }
     });
   }
 
@@ -188,6 +198,8 @@ const TFPackEditor = (() => {
     $("p-clear").onclick = () => T.change(() => { cards = []; }, "The pack is empty. Undo brings it back.");
     $("p-own").onclick = () => T.change(() => { cards = cards.map((c) => ({ ...c, rarity: itsOwn(T.card(c.key)) })); }, "Every card has the rarity of the game. Undo brings the others back.");
     $("p-open").onclick = $("p-opened-again").onclick = openPack;
+    try { $("p-opened-skip").checked = localStorage.getItem("tf-pack-skip") === "1"; } catch (e) { /* this browser keeps nothing */ }
+    $("p-opened-skip").onchange = (e) => { if (e.target.checked) { TFPackOpening.stop($("p-opened-show")); } try { localStorage.setItem("tf-pack-skip", e.target.checked ? "1" : "0"); } catch (x) { /* only until the page is closed */ } };
     $("p-opened-close").onclick = () => $("p-opened").close();
     $("p-opened").addEventListener("close", () => { opening++; TFPackOpening.stop($("p-opened-show")); });
     ["p-name", "p-price", "p-slots", "p-message", "p-look", ...RARITIES.map(([k]) => "p-odds-" + k)].forEach((id) => { $(id).oninput = $(id).onchange = changed; });

@@ -448,13 +448,20 @@ void *shop_box_tex_get(const char *name, int pack)
 
     pack = SHOP_LOOK(pack);
 #endif
+#ifndef __MWERKS__
+    /* box, side, pack: the same order. The number in the name does not matter: each model has the one it was drawn with. */
+    for (i = 0; kind >= 48 && i < 3; i++) {
+        int k = 0;
+
+        while (shop_box_names[i][k] != '%' && shop_box_names[i][k] == name[k])
+            k++;
+        if (shop_box_names[i][k] == '%' && host_pack_picture(kind - 48, i) != 0)
+            return host_pack_picture(kind - 48, i);
+    }
+#endif
     for (i = 0; i < 3; i++) {
         sprintf(buf, shop_box_names[i], 1);
         if (strcmp(buf, name) == 0) {
-#ifndef __MWERKS__
-            if (kind >= 48 && host_pack_picture(kind - 48, i) != 0)       /* box, side, pack: the same order */
-                return host_pack_picture(kind - 48, i);
-#endif
             if ((row = shop_box_tex[pack])[i])
                 return row[i];
             if (data == 0)

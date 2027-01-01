@@ -131,6 +131,7 @@ const TFFace = (() => {
   }
 
   function draw(canvas, c, picture) {
+    delete canvas["tf-ghost"]; delete canvas["tf-ultimate"];   // relief() made these of what was drawn before
     canvas.width = W * SCALE; canvas.height = H * SCALE;
     const g = canvas.getContext("2d"), kind = frameOf(c), [at, color] = FRAMES[kind], monster = c.head[0] === 1, names = TFCompile.tables;
     const attribute = monster ? names.ATTRIBUTE[c.head[3]] : kind, subtype = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][c.head[1]] || "normal";
@@ -214,8 +215,8 @@ const TFFace = (() => {
   /* Where the illustration is, in parts of the card: of one drawn here, and of the picture of a printed one (web_art.js). */
   const DRAWN = [15 / W, 34 / H, 78 / W, 78 / H], PRINTED = [0.125, 0.1855, 0.75, 0.5161];
   /* The picture of a card as its foil shows it, as addresses, or null. Both begin with its drawing: the lines that are darker than all around them, and its strongest outlines.
-     Ghost, { base, colors, calm, lines }: in white and gray; in its own colors, pale; where there is nothing but background, as a mask; its lines alone.
-     Ultimate, { base, shine }: the lines engraved in metal, and where a moving light is caught, as a mask. */
+     Ghost, { base, colors, calm, lines }: in white and gray; in its own colors, pale; and as masks where there is nothing but background, and its lines.
+     Ultimate, { base, shine, lines }: the lines engraved in metal, where a moving light is caught and where the lines are, as masks. */
   function relief(whole, printed, kind) {
     const key = "tf-" + kind, [x, y, w, h] = printed ? PRINTED : DRAWN, W2 = Math.max(60, Math.min(300, Math.round(whole.width * w))), H2 = Math.round(W2 * h * whole.height / (w * whole.width)), N = W2 * H2;
     if (whole[key] !== undefined) { return whole[key]; }
@@ -262,12 +263,12 @@ const TFFace = (() => {
           base: layer((i) => { const v = 204 + 46 * level(i) ** 0.8; return [v + 3, v, v - 5, 255]; }),
           colors: layer((i) => { const o = 4 * i; return [0, 1, 2].map((k) => 70 + 0.74 * (own[o + k] * 1.25 - 0.25 * gray[i])).concat(255); }),
           calm: layer((i) => [255, 255, 255, 255 * calm(i)]),
-          lines: layer((i) => [44, 40, 48, 235 * line(i)]),
+          lines: layer((i) => [255, 255, 255, 255 * line(i)]),
         });
       }
       // Ultimate: these lines are engraved, each with a lit and a dark side; the surfaces between them are smooth metal with the shades of the picture
       const unit = W2 / 300, cut = new Float32Array(N), ground = blurred(gray, Math.max(2, Math.round(W2 / 45))), shine = new Uint8ClampedArray(4 * N);
-      for (let i = 0; i < N; i++) { cut[i] = -6.5 * unit * line(i); }
+      for (let i = 0; i < N; i++) { cut[i] = -3.2 * unit * line(i); }
       const groove = blurred(cut, Math.max(1, Math.round(0.9 * unit)));
       let seed = 7;
       const grain = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
@@ -275,17 +276,16 @@ const TFFace = (() => {
         for (let u = 0; u < W2; u++) {
           const i = v * W2 + u, flat = Math.max(0, Math.min(1, (far[i] - R * 0.5) / (R * 0.8))), rough = grain() - 0.5, t = level(i), deep = line(i);
           const nx = near(groove, u - 1, v) - near(groove, u + 1, v) + (near(ground, u - 2, v) - near(ground, u + 2, v)) * 0.045, ny = near(groove, u, v - 1) - near(groove, u, v + 1) + (near(ground, u, v - 2) - near(ground, u, v + 2)) * 0.045, n = Math.hypot(nx, ny, 1);
-          const side = (nx * 0.62 - ny * 0.7) / n, metal = 34 + 200 * (t * t * (3 - 2 * t)) ** 0.9, lit = metal * (0.9 + 0.55 * side) + 120 * Math.max(0, side) ** 1.5 + 60 * t ** 5;
-          for (let k = 0; k < 3; k++) { const tint = (d[4 * i + k] + 12) / (gray[i] + 12); d[4 * i + k] = lit * (0.5 + 0.5 * Math.min(1.7, tint)) * (1 - 0.72 * deep) * (1 - 0.3 * flat) + flat * (rough > 0.4 ? 110 : 34 * rough); }
+          const side = (nx * 0.62 - ny * 0.7) / n, metal = 34 + 200 * (t * t * (3 - 2 * t)) ** 0.9, lit = metal * (0.94 + 0.38 * side) + 60 * Math.max(0, side) ** 1.5 + 40 * t ** 5;
+          for (let k = 0; k < 3; k++) { const tint = (d[4 * i + k] + 12) / (gray[i] + 12); d[4 * i + k] = lit * (0.5 + 0.5 * Math.min(1.7, tint)) * (1 - 0.3 * deep) * (1 - 0.22 * flat) + flat * (rough > 0.44 ? 60 : 20 * rough); }
           d[4 * i + 3] = 255;
           shine[4 * i] = shine[4 * i + 1] = shine[4 * i + 2] = 255;
-          shine[4 * i + 3] = 255 * Math.min(1, (0.1 + 0.62 * t ** 1.4) * (1 - deep) * (1 - 0.6 * flat) + 0.9 * Math.max(0, nx / n) + (flat > 0.3 && rough > 0.43 ? 0.8 : 0));
+          shine[4 * i + 3] = 255 * Math.min(1, (0.1 + 0.62 * t ** 1.4) * (1 - deep) * (1 - 0.6 * flat) + 0.5 * Math.max(0, nx / n) + (flat > 0.3 && rough > 0.45 ? 0.5 : 0));
         }
       }
       g.putImageData(image, 0, 0);
-      const base = c.toDataURL();
-      g.putImageData(new ImageData(shine, W2, H2), 0, 0);
-      whole[key] = { base, shine: c.toDataURL() };
+      const base = c.toDataURL(), mask = (alpha) => { for (let i = 0; i < N; i++) { shine.set([255, 255, 255, alpha(i)], 4 * i); } g.putImageData(new ImageData(shine, W2, H2), 0, 0); return c.toDataURL(); };
+      whole[key] = { base, shine: mask((i) => shine[4 * i + 3]), lines: mask((i) => 255 * line(i)) };
     } catch (e) { whole[key] = null; }                    // a picture that the browser does not let be read
     return whole[key];
   }
@@ -299,10 +299,12 @@ const TFFace = (() => {
     if (stamped) {
       const e = add("light-relief");
       e.style.backgroundImage = `url(${stamped.base})`;
-      if (stamped.shine) { const metal = add("light-metal"); metal.style.mask = `url(${stamped.shine}) 0 0 / 100% 100%`; e.append(metal); box.append(add("light-rim"), add("light-band")); }
-      if (stamped.lines) {                                 // one over the other, each at its own depth: they move apart when the card is turned
-        const colors = add("light-colors"), calm = add("light-calm"), lines = add("light-lines");
-        colors.style.backgroundImage = `url(${stamped.colors})`; calm.style.mask = `url(${stamped.calm}) 0 0 / 100% 100%`; lines.style.backgroundImage = `url(${stamped.lines})`;
+      const lines = add("light-lines");
+      lines.style.mask = `url(${stamped.lines}) 0 0 / 100% 100%`;
+      if (stamped.shine) { const metal = add("light-metal"); metal.style.mask = `url(${stamped.shine}) 0 0 / 100% 100%`; e.append(metal, lines); box.append(add("light-rim"), add("light-band")); }
+      if (stamped.colors) {                                 // one over the other, each at its own depth: they move apart when the card is turned
+        const colors = add("light-colors"), calm = add("light-calm");
+        colors.style.backgroundImage = `url(${stamped.colors})`; calm.style.mask = `url(${stamped.calm}) 0 0 / 100% 100%`;
         e.append(add("light-spectrum"), calm, colors, lines);
       }
       box.append(e);

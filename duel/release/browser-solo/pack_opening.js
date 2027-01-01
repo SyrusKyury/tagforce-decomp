@@ -1,7 +1,7 @@
 /* TFPackOpening: a booster pack that is torn open in three dimensions; its cards come out of it, go to their places and turn over, the best one last.
  * It only moves what is there already: without it, or for who wants no movement, the cards are simply seen.
  *
- *   TFPackOpening.play(box, { front: canvas or null, name, hue, figures: [{ e: element with the card, tone: color, best }] })      box: an element over which it is drawn
+ *   TFPackOpening.play(box, { front: canvas or null, cover: without it a picture to be seen behind the name, or null, name, hue, figures: [{ e: element with the card, tone: color, best }] })      box: an element over which it is drawn
  *   TFPackOpening.stop(box)      everything is at its end at once; a click on the stage does the same */
 "use strict";
 const TFPackOpening = (() => {
@@ -18,10 +18,10 @@ const TFPackOpening = (() => {
     now.backs.forEach((e) => e.remove());
   }
 
-  function play(box, { front, name, hue, figures }) {
+  function play(box, { front, cover: behind, name, hue, figures }) {
     stop(box);
     if (still() || !box.animate) { return; }
-    const face = (part) => { const f = make("pk-face " + part, front ? copy(front) : make("pk-plain", Object.assign(document.createElement("b"), { textContent: name }))); f.style.setProperty("--hue", hue); return f; };
+    const face = (part) => { const f = make("pk-face " + part, front ? copy(front) : make("pk-plain", ...(behind ? [copy(behind)] : []), Object.assign(document.createElement("b"), { textContent: name }))); f.style.setProperty("--hue", hue); return f; };
     const top = face("pk-top"), body = face("pk-body"), back = make("pk-back"), light = make("pk-light"), pack = make("pk", back, light, body, top), stage = make("pk-stage", pack), all = [], backs = [];
     stage.setAttribute("aria-hidden", "true");
     box.append(stage);
