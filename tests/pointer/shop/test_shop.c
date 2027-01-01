@@ -467,10 +467,100 @@ static void opening(void)
     EQUAL(shop_result_input(), 1);
 }
 
+#define STYLE HOST_ZONE('s', 's', 't')
+extern int styles_there, style_his[40], considered, shop_styles;
+void shop_style_buy(void);
+unsigned short *shop_style_question(void);
+
+static void styles(void)
+{
+    int i, x, y, w, h;
+    unsigned short *q;
+
+    test_case("the styles");
+    host_pointer_post_leave();
+    shop.state = 1;
+    shop.pack = 5;
+    styles_there = 0;
+    key(0x1000);
+    shop_draw_counter();
+    frame();
+    CHECK(!shop_styles && !host_pointer_zone_place(STYLE, 50, &x, &y, &w, &h));      /* nothing is sold: no way in */
+    styles_there = 12;
+    key(0);
+    go(shop_draw_counter, STYLE, 50, 0);
+    shop_shelf_input();
+    CHECK(!shop_styles);
+    go(shop_draw_counter, STYLE, 50, 1);
+    shop_shelf_input();
+    CHECK(shop_styles && considered == 20 && shop.state == 1);
+    shop_draw_shelf();
+    frame();
+    CHECK(host_pointer_zone_place(STYLE, 8, &x, &y, &w, &h) && !host_pointer_zone_place(STYLE, 9, &x, &y, &w, &h) && !host_pointer_zone_place(PACKS, 3, &x, &y, &w, &h));
+    /* the keys go through them, also past the ninth, and do nothing to the packs */
+    host_pointer_post_leave();
+    for (i = 0; i < 11; i++)
+        key(0x40);
+    EQUAL(considered, 31);
+    key(0x40);
+    EQUAL(considered, 20);
+    key(0x10);
+    EQUAL(considered, 31);
+    go(shop_draw_shelf, STYLE, 0, 0);
+    shop_shelf_input();
+    EQUAL(considered, 23);                 /* the list has gone three down */
+    host_pointer_post_leave();
+    key(0x100);
+    EQUAL(considered, 20);
+    key(0x20);
+    EQUAL(considered, 29);
+    key(0x80);
+    CHECK(considered == 20 && shop.pack == 5);
+    /* too few DP; not ready; then the question, and only the answer buys */
+    points = 999;
+    dialog = 0;
+    key(0x4000);
+    CHECK(dialog == 0 && sound == 0x6215 && !style_his[20]);
+    points = 1000;
+    key(0x40);
+    key(0x40);
+    key(0x4000);
+    CHECK(considered == 22 && dialog == 0);
+    go(shop_draw_shelf, STYLE, 1, 1);
+    shop_shelf_input();
+    CHECK(considered == 21 && dialog == 4 && !style_his[21]);
+    q = shop_style_question();
+    CHECK(q[0] == 'B' && q[4] == 21 && q[10] == '1' && q[13] == '0' && q[17] == '?' && q[18] == 0);
+    i = shop.spent;
+    shop_style_buy();
+    CHECK(style_his[21] && shop.spent - i == 1000);
+    shop_style_buy();
+    CHECK(shop.spent - i == 1000);         /* once */
+    dialog = 0;
+    key(0x4000);
+    EQUAL(dialog, 0);
+    /* what was sold is gone: back to the packs */
+    styles_there = 0;
+    key(0x40);
+    CHECK(!shop_styles && shop.pack == 5);
+    styles_there = 12;
+    host_pointer_post_leave();
+    key(0x1000);
+    CHECK(shop_styles);
+    key(CANCEL);
+    CHECK(!shop_styles && shop.msg_dirty && shop.state == 1);
+    styles_there = 0;
+    key(0);
+    shop.pack = 0;
+    shop.state = 0;
+    points = 0;
+}
+
 void suite(void)
 {
     shelf();
     pages();
+    styles();
     packs();
     cards();
     windows();

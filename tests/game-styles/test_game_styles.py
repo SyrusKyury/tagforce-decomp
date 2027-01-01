@@ -43,9 +43,12 @@ class StyleTests(unittest.TestCase):
         sources = [ROOT / "platform/pc/styles.c"]
         with tempfile.TemporaryDirectory() as tmp:
             own = Path(tmp) / "styles.bin"
-            self.made([["game.ra-yellow", {"id": "game.ra-yellow", "name": "Sun", "condition": [{"is": "rank-won", "rank": "yellow", "least": 3}]}], ["game.character-2", {"id": "game.character-2", "open": True}]], own)
+            self.made([["game.ra-yellow", {"id": "game.ra-yellow", "name": "Sun", "condition": [{"is": "rank-won", "rank": "yellow", "least": 3}]}], ["game.character-2", {"id": "game.character-2", "open": True}],
+                       ["game.obelisk-blue", {"id": "game.obelisk-blue", "price": 500, "sale_price": 200, "sale_from": "12-24", "sale_to": "12-26", "condition": [{"is": "rank-won", "rank": "blue", "least": 20}]}],
+                       ["game.head-2", {"id": "game.head-2", "price": 1000, "sale_only": True, "sale_from": "12-24", "sale_to": "12-26"}],
+                       ["game.head-3", {"id": "game.head-3", "price": 1000, "condition": [{"is": "event", "event": "me.gone"}]}], ["game.shop", {"id": "game.shop", "poor": "No!"}]], own)
             good = own.read_bytes()
-            for name, data, flags in (("good", good, ["-DOWN"]), ("short", good[:-1], []), ("number", good[:16] + b"\xff" + good[17:], []), ("version", good[:4] + b"\2" + good[5:], [])):
+            for name, data, flags in (("good", good, ["-DOWN"]), ("short", good[:-1], []), ("number", good[:1040] + b"\xff" + good[1041:], []), ("version", good[:4] + b"\1" + good[5:], [])):
                 folder = Path(tmp) / name
                 folder.mkdir()
                 (folder / "made.h").write_text("static const unsigned char made[] = {" + ",".join(map(str, data)) + "};\n")

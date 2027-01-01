@@ -25,6 +25,8 @@
     {"name": "a long event fills the calendar", "file": "platform/pc/events.c", "replace": "r[66] == 1 ? date", "with": "0 ? date"},
     {"name": "everywhere in the room", "file": "platform/pc/events.c", "replace": "    if (r[18] && (now->x <", "with": "    if (0 && (now->x <"},
     {"name": "who comes stays", "file": "src/libstory/s_fldset.c", "replace": "player ? 0 : who, 0, 0, 0, 0);", "with": "who, 0, 0, 0, 0);"},
-    {"name": "the scene does not wait for him", "file": "src/libstory/s_fldset.c", "replace": "        if (!(c->d & 2))\n", "with": "        if (0)\n"}
+    {"name": "the scene does not wait for him", "file": "src/libstory/s_fldset.c", "replace": "        if (!(c->d & 2))\n", "with": "        if (0)\n"},
+    {"name": "a present that is not given", "file": "src/libstory/s_fldset.c", "replace": "    host_style_give(number);\n", "with": ""},
+    {"name": "a present that he always wears", "file": "src/libstory/s_fldset.c", "replace": "    if (!wear)\n        return;\n", "with": ""}
   ]
 }

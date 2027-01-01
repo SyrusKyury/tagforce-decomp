@@ -166,3 +166,4 @@ nav.tree .t-name { flex: 1; } nav.tree small { color: var(--muted-foreground); f
 .g-name { font-size: 13px; line-height: 1.25; }
 .e-edited { display: grid; gap: 6px; margin-bottom: 14px; padding: 12px 14px; border-left: 3px solid var(--ring, currentColor); background: rgb(128 128 128 / .1); } .e-edited[hidden] { display: none; } .e-edited p { margin: 0; }
 .c-group { margin: 28px 0 0; } .c-style .portrait canvas { width: 62%; image-rendering: pixelated; } .c-style .portrait canvas[hidden] { display: none; }
+#shop-words summary { cursor: pointer; font-weight: 500; } #shop-words form { display: grid; gap: 14px; margin-top: 16px; justify-items: start; } #shop-words label { width: 100%; } #shop-words p { margin: 0; }

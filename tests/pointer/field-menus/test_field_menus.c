@@ -175,9 +175,19 @@ static void pda_calendar(void)
 extern struct { int made, full, head, clothes, colour, skin, dye; } worn_now;
 extern int restyled;
 void fpda_style_open(void);
+void fpda_style_update(void);
 /* The page Style (include/host_style_pda.h): a click at the left or the right of a row, something locked is looked at but not worn. */
+static void pda_key(unsigned int button)
+{
+    pad[1] = pad[3] = button;
+    fpda_style_update();
+    pad[1] = pad[3] = 0;
+}
+
 static void pda_style(void)
 {
+    int i;
+
     test_case("PDA: style");
     page(13);
     fpda_style_open();
@@ -189,6 +199,22 @@ static void pda_style(void)
     pda_go(2, 10, 1); EQUAL(worn_now.colour, 11);      /* ten palettes and two tints */
     pda_go(2, 200, 1); EQUAL(worn_now.colour, 0);
     pda_go(3, 200, 1); pda_go(5, 10, 1); CHECK(worn_now.skin == 1 && worn_now.dye == 4);
+    /* the three looks: nothing is kept in the first one; keep, change, wear it again */
+    restyled = 0;
+    pda_go(20, 10, 1); CHECK(last_sound == 0x6215 && restyled == 0 && pda.cursor == 20);
+    pda_go(21, 10, 1); CHECK(restyled == 0 && worn_now.head == 42);
+    pda_go(1, 200, 1); pda_go(3, 10, 1); CHECK(worn_now.head == 41 && worn_now.skin == 0);
+    pda_go(20, 10, 1); CHECK(worn_now.head == 42 && worn_now.skin == 1 && pda.state == 13);
+    pda_go(22, 10, 0); host_pointer_post_leave(); pda_frame();
+    restyled = 0;
+    pda_key(0x4000); CHECK(last_sound == 0x6215 && restyled == 0 && pda.state == 13);      /* the second one is empty */
+    pda_key(0x20); EQUAL(pda.cursor, 23);
+    pda_key(0x40); EQUAL(pda.cursor, 25);
+    pda_key(0x40); EQUAL(pda.cursor, 0);
+    pda_key(0x10); EQUAL(pda.cursor, 24);
+    for (i = 0; i < 3; i++) pda_key(0x10);
+    EQUAL(pda.cursor, 5);
+    pda_go(0, 200, 0);
     press(HOST_POINTER_RIGHT); pda_frame(); pda_frame();
     EQUAL(pda.state, 2);
 }

@@ -44,6 +44,7 @@
     {"name": "where he has nothing to say", "file": "src/libstory/s_chr.c", "replace": "    return host_talks_always(item, story_mode_is1());", "with": "    return 1;"},
     {"name": "his answers of the day are lost", "file": "src/libstory/s_chr.c", "replace": " || t[k * 25 + 2] == 0))", "with": " || 1))"},
     {"name": "his phrases in a scene", "file": "src/libstory/s_ev.c", "replace": "        return ev <= HOST_TALK_ORDINARY;", "with": "        return 1;"},
-    {"name": "his phrases after a duel of the story", "file": "src/libstory/s_ev.c", "replace": "        return ev == 32000 || ev == 2;", "with": "        return 1;"}
+    {"name": "his phrases after a duel of the story", "file": "src/libstory/s_ev.c", "replace": "        return ev == 32000 || ev == 2;", "with": "        return 1;"},
+    {"name": "what he wears says nothing", "file": "platform/pc/characters.c", "replace": "        if (!host_event_value(HOST_EVENT_IF_WORN, p[16] - 1))\n            return 0;\n", "with": ""}
   ]
 }

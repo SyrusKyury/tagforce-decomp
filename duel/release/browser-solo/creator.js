@@ -268,9 +268,18 @@ const TFCreator = (() => {
     return h("article", { className: "c-person c-style" + (x.why ? " not-ready" : "") }, h("button", { type: "button", className: "c-open", ref, "aria-label": "Edit " + x.name, onClick: x.open }, h("span", { className: "portrait", style: { "--hue": hue(x.name) } }, h("canvas", { ref: view, width: 102, height: 192, hidden: !there }), !there && h("b", null, x.name.slice(0, 1))), h("span", { className: "plate" }, x.name)),
       h("p", { className: "muted" }, x.small), x.why && h("p", { className: "bad problem" }, x.why), x.own && h("span", { className: "rar edited" }, "Changed"));
   }
+  /* What the girl of the card shop says when he looks at the styles. */
+  const SHE = [["enter", "When he comes to the styles"], ["sale", "When he comes and something is special"], ["bought", "When he has bought one"], ["poor", "When he has too few DP"]];
+  function ShopWords({ shop }) {
+    const [says, setSays] = useState(shop.says);
+    useEffect(() => setSays(shop.says), [shop]);
+    return h("details", { id: "shop-words", className: "panel" }, h("summary", null, "What the girl of the shop says" + (shop.own ? " (changed)" : "")),
+      h("form", { onSubmit: (e) => { e.preventDefault(); shop.save(says); } }, SHE.map(([k, label]) => h("label", { key: k }, label, h("textarea", { rows: 2, maxLength: 127, name: k, value: says[k], onChange: (e) => setSays({ ...says, [k]: e.target.value }) }))),
+        h("p", { className: "help" }, "Empty: what the game has."), h("button", { type: "submit", className: "main" }, "Save")));
+  }
   function Styles({ all, hidden }) {
     const list = all.styles || [], group = (title, kind, about) => h(React.Fragment, null, h("h3", { className: "c-group" }, title), h("p", { className: "muted c-lead" }, about), h("div", { className: "c-shelf" }, list.filter((x) => x.style.kind === kind).map((x) => h(StyleTile, { key: x.id, x, seen: !hidden }))));
-    return h("section", { id: "styles-section", "aria-label": "Styles", hidden }, h(Head, { title: "Styles" }), h("p", { className: "muted c-lead" }, "What the player can wear: he chooses it in the game, in the PDA under Style. Open one to say who can have it. With your disc you see them here."),
+    return h("section", { id: "styles-section", "aria-label": "Styles", hidden }, h(Head, { title: "Styles" }), h("p", { className: "muted c-lead" }, "What the player can wear: he chooses it in the game, in the PDA under Style. Open one to say how he gets it: from the start, by what he does, or for DP in the card shop. With your disc you see them here."), all.shop && h(ShopWords, { shop: all.shop }),
       h("div", { id: "styles" }, group("Whole outfits", "full", "Worn as they are: nothing of them is combined."), group("Heads", "head", "With their hair, in ten colours. They go with all clothes."), group("Clothes", "clothes", "They go with all heads.")));
   }
   function Home() {

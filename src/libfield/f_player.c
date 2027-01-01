@@ -714,6 +714,13 @@ void fld_player_restyle(int dir)
     }
     p->c.pos = at;
 }
+
+/* The same where he stands, as he stands; nothing when he is not on the map. */
+void fld_player_dress(void)
+{
+    if (field_player.active != 0)
+        fld_player_restyle(field_player.c.dir);
+}
 #endif
 
 void fld_player_setup(float x, float z, int dir)

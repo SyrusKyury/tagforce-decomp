@@ -481,6 +481,10 @@ static int shop_list_mouse(PadState **pad)
 }
 #endif
 
+#ifndef __MWERKS__
+#include "host_style_shop.h"
+#endif
+
 /* on the shelf: choose the pack kind, buy, leave */
 void shop_shelf_input(void)
 {
@@ -489,6 +493,8 @@ void shop_shelf_input(void)
     unsigned short r;
     int n;
 #ifndef __MWERKS__
+    if (shop_style_input())
+        return;
     shop_shelf_mouse(&pad);
     pack = shop.pack;
 #endif

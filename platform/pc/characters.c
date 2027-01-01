@@ -9,7 +9,7 @@
      and at the end: how many phrases (u16), zero (u16), the place of their list (u32): PHRASE_BYTES each: 0 moment (HOST_SAYS_*), 1 the line of the timetable they are for, 255 for
      all, 2 lowest and 3 highest friendship, 0 for all, 4 room, 0 for all, 5 parts of the story, a bit each, 0 for all, 6 first day: month, day, 8 last day, 0 for all,
      10 the number of an event + 1, 0 for none, 11 what it has to have left: bits of HOST_EVENT_*, or with 128 what it must not have left (u8),
-     12 place of the text (u32): UTF-16, ended by 0.
+     12 place of the text (u32): UTF-16, ended by 0, 16 the number of something the player wears (host_styles.h) + 1, 0 for none (u8), 17 zero.
      After it: 8 place of the big figure, 12 place of the text of his page (u32, 0 none), 16 what he thinks of each sandwich, 1 to 50: 0 his favourite to 6 he hates it (u8), 2 zero.
    A picture is a GIM with 8888 pixels, at a multiple of 16: the small one 64x128, the big one 256x256. */
 #include <fcntl.h>
@@ -21,12 +21,12 @@
 
 char *getenv(const char *);        /* not <stdlib.h>: see cards.c */
 
-#define VERSION 3
+#define VERSION 4
 #define HEADER_BYTES 12
 #define PLACE_BYTES 8
 #define PLACES_AT 80
 #define SAYS_AT (PLACES_AT + HOST_CHARACTER_PLACES * PLACE_BYTES)
-#define PHRASE_BYTES 16
+#define PHRASE_BYTES 20
 #define MORE_AT (SAYS_AT + 8)
 #define TASTES 7
 #define SANDWICHES 50
@@ -313,6 +313,11 @@ static int fits(const u8 *p, int line, int room, const HostWhen *when)
         if ((need >= HOST_EVENT_ANSWER ? was / HOST_EVENT_ANSWER == need / HOST_EVENT_ANSWER : (was & need) != 0) == (p[11] >> 7))
             return 0;
         points += 16;                              /* what has happened counts more than where it is */
+    }
+    if (p[16] != 0) {
+        if (!host_event_value(HOST_EVENT_IF_WORN, p[16] - 1))
+            return 0;
+        points += 16;                              /* and so does how he looks */
     }
     return points + (p[5] != 0 || p[6] != 0);
 }

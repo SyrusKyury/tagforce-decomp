@@ -3,7 +3,7 @@
 const TFEvents = (() => {
   const MOST = 150, RECORD = 72, CONDITION = 12, FRAMES = 30, ENTRIES = 32, AFTER = 60000, STEPS = 400, BYTES = 2 << 20;
   const STARTS = ['', 'talk', 'auto'], DAYS = { week: 1, sunday: 2, all: 3 }, LEFT = { seen: 1, won: 2, lost: 4 };
-  const OP = { left: 0xC351, right: 0xC352, tell: 0xC358, leave: 0xC357, shut: 0xC35A, ask: 0xC35B, answer: 0xC35C, friend: 0xC3A4, foe: 0xC3A5, pay: 0xC3A6, cost: 0xC3A7, card: 0xC3B1, dark: 0xC3BE, light: 0xC3BF, duel: 0xC3C5, rule: 0xC3CC, after: 0xC3CE, named: 0xC3D7, stop: 0xC3D9, deck: 0xC3F6, shake: 0xC3C2, place: 0xC3F7, walk: 0xC3F8, turn: 0xC3F9, gone: 0xC3FA, wait: 0xC3FB, if: 0xC3FC, else: 0xC3FD, end: 0xC3FE };
+  const OP = { left: 0xC351, right: 0xC352, tell: 0xC358, leave: 0xC357, shut: 0xC35A, ask: 0xC35B, answer: 0xC35C, friend: 0xC3A4, foe: 0xC3A5, pay: 0xC3A6, cost: 0xC3A7, card: 0xC3B1, dark: 0xC3BE, light: 0xC3BF, duel: 0xC3C5, rule: 0xC3CC, after: 0xC3CE, named: 0xC3D7, stop: 0xC3D9, deck: 0xC3F6, shake: 0xC3C2, place: 0xC3F7, walk: 0xC3F8, turn: 0xC3F9, gone: 0xC3FA, wait: 0xC3FB, if: 0xC3FC, else: 0xC3FD, end: 0xC3FE, style: 0xC3FF };
   const IS = ['', 'friendship', 'story', 'event', 'date', 'time', 'money', 'card', 'won', 'lost', 'partner', 'known', 'chance', 'medals', 'rank-won', 'style', 'worn'], RANKS = ['', 'red', 'yellow', 'blue', 'teacher'], MOST_OF = { friendship: 9, story: 100, money: 0xFFFFFFFF, medals: 999, card: 0xFFFFFFFF, won: 0xFFFFFFFF, lost: 0xFFFFFFFF };
   const slotOf = (time) => { const [h, m] = time.split(':').map(Number); return (h * 60 + m - 345) / 15 + 1; };      // "05:45" is 1, "23:45" is 73
   const dayOf = (s) => [Number(s.slice(0, 2)) - 4, Number(s.slice(3))];
@@ -96,7 +96,7 @@ const TFEvents = (() => {
           waiting.push(...[s.won, s.lost, s.draw || s.lost].map((next, k) => [at + k, next, { at: new Map(where.at) }]));
           return true;                                    // the scene stops here: the duel begins
         } else if (s.kind === 'card') { const n = on.card(s); if (!n && !why) why = 'a card it gives is not installed'; for (let i = 0; i < (s.count || 1); i++) put(OP.card, n || 1, 1); } else if (s.kind === 'money') put(s.amount < 0 ? OP.cost : OP.pay, Math.abs(s.amount));
-        else if (s.kind === 'friendship') put(s.points < 0 ? OP.foe : OP.friend, person(s.who), Math.abs(s.points));
+        else if (s.kind === 'style') { const n = on.style(s.style); if (n === undefined && !why) why = `the style ${s.style} is not there`; put(OP.style, n || 0, s.wear ? 1 : 0); } else if (s.kind === 'friendship') put(s.points < 0 ? OP.foe : OP.friend, person(s.who), Math.abs(s.points));
         else if (s.kind === 'place') { put(OP.place, actor(s.who), s.x, s.z, s.dir ?? 1); where.at.set(s.who, [s.x, s.z, s.dir ?? 1]); } else if (s.kind === 'walk') {
           const from = where.at.get(s.who), dx = from ? s.x - from[0] : 0, dz = from ? s.z - from[1] : 0;
           put(OP.walk, actor(s.who), s.x, s.z, (s.run ? 1 : 0) | (s.meanwhile ? 2 : 0));

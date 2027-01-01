@@ -322,7 +322,7 @@
   .v-line { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
   .v-line > * { flex: 1 1 150px; min-width: 0; }
   .v-line > button { flex: 0 0 auto; }
-  .y-build { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; } .y-build > .panel { display: grid; gap: 14px; margin: 0; } #y-view { width: 100%; max-width: 490px; height: auto; } #y-locked { display: grid; gap: 14px; } #y-locked[hidden], #y-view[hidden] { display: none; } #y-locked > label { display: grid; gap: 4px; } @media (max-width: 900px) { .y-build { grid-template-columns: minmax(0, 1fr); } }
+  .y-build { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; } .y-build > .panel { display: grid; gap: 14px; margin: 0; } #y-view { width: 100%; max-width: 490px; height: auto; } #y-locked, #y-sell, #y-days { display: grid; gap: 14px; } #y-days[hidden], #y-sell[hidden], #y-locked[hidden], #y-view[hidden] { display: none; } #y-locked > label { display: grid; gap: 4px; } @media (max-width: 900px) { .y-build { grid-template-columns: minmax(0, 1fr); } }
   .v-conditions { display: grid; gap: 10px; } .v-condition { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; } .v-build > .panel .v-condition .v-line > * { flex-basis: 100%; }
   .v-in { display: grid; gap: 8px; padding: 8px 0 8px 12px; border-left: 3px solid var(--border); }
   .v-add { width: auto; justify-self: start; }
@@ -857,10 +857,10 @@
               <label id="w-stand">Compare him with<select id="w-stand-in"></select></label><p id="w-stand-help" class="help"></p></div></div>
         </div>
         <div class="panel w-films" id="w-dialogues" data-folder="dialogues" data-name="Table of dialogues">
-          <header><div><h3>Table of dialogues</h3><p>A phrase in each row, and when he can say it. The game takes the rows that fit best: what has happened first, then the place, the friendship and the period. A phrase of the timetable comes before them, and those of <b>What he says</b> are for when no row fits.</p></div>
+          <header><div><h3>Table of dialogues</h3><p>A phrase in each row, and when he can say it. The game takes the rows that fit best: what has happened and what the player wears first, then the place, the friendship and the period. A phrase of the timetable comes before them, and those of <b>What he says</b> are for when no row fits.</p></div>
             <button id="w-line-add" type="button">Add a phrase</button></header>
           <div class="w-by"><select id="w-by-level" aria-label="Show friendship"></select><select id="w-by-room" aria-label="Show place"></select><select id="w-by-period" aria-label="Show period"></select><input id="w-by-text" type="text" aria-label="Search the phrases" placeholder="Search"></div>
-          <div class="w-scroll"><table class="w-table"><thead><tr><th>Friendship</th><th>Place</th><th>Period</th><th>Moment</th><th>After</th><th>Phrase</th><th><span class="sr">Remove</span></th></tr></thead><tbody id="w-lines"></tbody></table></div>
+          <div class="w-scroll"><table class="w-table"><thead><tr><th>Friendship</th><th>Place</th><th>Period</th><th>Moment</th><th>After</th><th>He wears</th><th>Phrase</th><th><span class="sr">Remove</span></th></tr></thead><tbody id="w-lines"></tbody></table></div>
           <p id="w-count" class="muted" role="status"></p>
           <details><summary>From a spreadsheet</summary>
             <p class="help">Five columns: Friendship (4, or 4-8), Place, Period (Part 1, or a month), Moment, Phrase. What is empty means always. Copy the rows there and paste them here.</p>
@@ -964,11 +964,18 @@
         <div class="panel"><p id="y-kind" class="muted"></p><canvas id="y-view" width="490" height="410" role="img" aria-label="How it looks on the map, from four sides"></canvas><p id="y-none" class="help">With your disc (below, Add your disc) you see it here. If you gave it before this page had the styles, add it once more.</p></div>
         <div class="panel v-build-one">
           <h3>Who can wear it</h3>
-          <label class="check"><input id="y-open" type="checkbox">Everybody, from the start</label>
+          <label>How he gets it<select id="y-way"><option value="open">Everybody has it from the start</option><option value="needs">When its conditions hold</option><option value="sold">He buys it in the card shop</option><option value="both">When its conditions hold he can buy it</option></select></label>
+          <div id="y-sell">
+            <label>Price in DP<input id="y-price" type="number" min="1" max="999999" step="1"></label>
+            <label class="check"><input id="y-sale" type="checkbox">Special on some days of the year</label>
+            <div id="y-days"><div id="y-dates" class="v-two"></div>
+              <label>Price on these days<input id="y-less" type="number" min="1" max="999999" step="1" placeholder="The same"></label>
+              <label class="check"><input id="y-only" type="checkbox">Only then it is in the shop</label></div>
+          </div>
           <div id="y-locked">
             <p class="help">It is unlocked when these hold once, and stays so in the save.</p>
             <div id="y-needs"></div>
-            <p id="y-never" class="problem muted">Without a condition nobody can wear it.</p>
+            <p id="y-never" class="problem muted">Without a condition he only gets it when an event gives it to him.</p>
             <label>What is read in the PDA while it is locked<input id="y-hint" type="text" maxlength="63" autocomplete="off" placeholder="Written by itself when this is empty"></label>
           </div>
           <p id="y-why" class="problem muted" role="status"></p>

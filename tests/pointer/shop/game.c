@@ -53,3 +53,19 @@ void mtx_get34(float *m)
     m[13] = -3.0f;
     m[14] = -8.0f;
 }
+/* styles (platform/pc/styles.c): 12 heads for sale, number 20 is the first; 22 still needs something, 23 is on sale */
+int styles_there, style_his[40], considered;
+int host_style_at(int kind, int i) { return kind == 1 && i < styles_there ? 20 + i : -1; }
+int host_style_sold(int n) { return n >= 20; }
+int host_style_open(int n) { return style_his[n]; }
+int host_style_ready(int n) { return !style_his[n] && n != 22; }
+int host_style_price(int n) { return n == 23 ? 400 : 1000; }
+int host_style_usual_price(int n) { (void)n; return 1000; }
+int host_style_on_sale(int n) { return n == 23; }
+void host_style_give(int n) { style_his[n] = 1; }
+int host_style_consider(int n) { considered = n; return 1; }
+void *host_style_considered(void) { return list; }
+unsigned short *host_style_name(int n) { static unsigned short s[2]; s[0] = (unsigned short)n; return s; }
+unsigned short *host_style_hint(int n) { return host_style_name(n); }
+unsigned short *host_style_say(int which) { static unsigned short s[4]; s[which] = (unsigned short)(1 + which); return &s[which]; }
+void host_styles_check(void) { }

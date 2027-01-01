@@ -21,13 +21,15 @@ int sprintf(char *out, const char *format, ...) { __builtin_va_list a; (void)for
 
 static unsigned short cells[HOST_STYLES_MAX];
 unsigned short *host_style_cell(int n) { return &cells[n]; }
-static int won[5], friendship;
+static int won[5], friendship, today = 301;
 int host_event_value(int kind, int who)
 {
     switch (kind) {
     case HOST_EVENT_IF_RANK_WON: return won[who];
     case HOST_EVENT_IF_FRIENDSHIP: return who == 2 ? friendship : 1;
     case HOST_EVENT_IF_STYLE: return host_style_open(who);
+    case HOST_EVENT_IF_DATE: return today;
+    case HOST_EVENT_IF_TIME: return 30;
     }
     return 0;
 }
@@ -92,7 +94,7 @@ void suite(void)
     HostLook look;
     FieldChr c = { 1, { 0, 0 } };
     int i, head, body, colour;
-    unsigned int *p = host_style_canvas();
+    unsigned int *p = host_style_canvas(0);
 
     test_case("the list of the game, because the file is damaged");
     for (i = 0; i < 60; i++) names[i] = i == 20 ? "gone" : "m";
@@ -106,6 +108,13 @@ void suite(void)
     CHECK(host_style_open(52) && host_style_open(53) && host_style_open(54) && host_style_open(2) && !host_style_open(3));
     won[2] = 0; friendship = 1; host_styles_check();
     CHECK(host_style_open(53) && host_style_open(2));      /* it stays */
+    /* the shop: two heads are free, the others cost 1000 DP */
+    CHECK(host_style_open(41) && host_style_open(46) && !host_style_open(48) && host_style_ready(48) && host_style_price(48) == 1000 && !host_style_sold(41) && !host_style_sold(52) && !host_style_on_sale(48));
+    CHECK(!host_style_consider(13) && host_style_considered() == 0);       /* a file that is not there */
+    CHECK(host_style_consider(48) && host_style_considered() != 0 && host_style_portrait() == 0 && host_style_canvas(1)[20 * 64 + 25] == (0xFF000000u | 's' << 16 | (1 + 5 + 32)) && p[20 * 64 + 25] == 0);
+    CHECK(!host_style_open(48));       /* only looked at */
+    host_style_give(48); CHECK(host_style_open(48) && !host_style_ready(48) && host_style_sold(48) && !host_style_open(49));
+    cells[2] = (unsigned short)(51 << 8 | (cells[2] & 255)); host_look_get(&look); CHECK(look.head == 50 && host_style_open(50));       /* worn since before it had a price: he keeps it */
     look.made = 1; look.head = 48; look.clothes = 52; look.colour = 1; host_look_set(&look);
     CHECK(host_style_open(0) && host_style_open(41) && !host_style_open(3));      /* what he wears lies beside that */
     host_look_get(&look); CHECK(look.made && look.head == 48 && look.clothes == 52 && look.colour == 1 && host_style_worn(52) && !host_style_worn(0));
@@ -118,6 +127,13 @@ void suite(void)
     look.clothes = 53; host_look_set(&look); asked[0] = 0; CHECK(style_dress(&c) && same(asked, "sd/blue ") && p[48 * 64 + 5] != 0 && p[3 * 64 + 5] != 0 && p[2 * 64 + 5] == 0);
     look.made = 0; look.full = 2; host_look_set(&look); asked[0] = 0;
     CHECK(style_dress(&c) && c.id == 10 && c.tex[0] == c.tex[1] && same(asked, "chr/m ") && p[83 * 64 + 50] == (0xFF000000u | 'm' << 16 | 17) && p[84 * 64 + 5] == 0);
+    /* three looks that he keeps, beside what he wears */
+    { HostLook a, b;
+      CHECK(!host_look_kept(0, &b) && !host_look_kept(2, &b));
+      a.made = 1; a.full = 0; a.head = 48; a.clothes = 53; a.colour = 3; a.skin = 2; a.dye = 1; host_look_keep(2, &a);
+      CHECK(host_look_kept(2, &b) && b.made && b.head == 48 && b.clothes == 53 && b.colour == 3 && b.skin == 2 && b.dye == 1 && !host_look_kept(1, &b));
+      a.made = 0; a.full = 2; host_look_keep(0, &a); CHECK(host_look_kept(0, &b) && !b.made && b.full == 2);
+      host_look_get(&b); CHECK(!b.made && b.full == 2 && b.head == 48 && host_style_open(2) && !host_style_open(7)); }
     test_case("other colours");
     for (i = 0; i < 99; i++) if (host_tint(HOST_TINT_SKIN, i, 0) == 0) break;
     CHECK(i == host_tint_count(HOST_TINT_SKIN) && i == 8 && host_tint_count(HOST_TINT_HAIR) == 15 && host_tint_count(HOST_TINT_CLOTHES) == 13 && host_tint(3, 0, 0) == 0);
@@ -148,5 +164,12 @@ void suite(void)
     test_case("a file of the page");
     CHECK(host_style_count(0) == 39 && host_style_count(1) == 10 && host_style_count(2) == 4 && host_style_name(52)[0] == 'S' && host_style_open(2) && !host_style_open(52));
     won[2] = 3; host_styles_check(); CHECK(host_style_open(52) && !host_style_open(53));
+    /* 53: needs the yellow one and costs 500, on the sale days 200; 42 is sold only on some days; 43 needs an event that is not there */
+    CHECK(host_style_sold(53) && !host_style_ready(53) && host_style_price(53) == 500 && !host_style_on_sale(53) && !host_style_sold(42) && !host_style_ready(42) && !host_style_ready(43) && host_style_sold(43));
+    host_style_give(99); CHECK(host_style_open(53) == 0 && host_style_say(HOST_STYLE_SAY_POOR)[0] == 'N' && host_style_say(HOST_STYLE_SAY_POOR)[1] == 'o' && host_style_say(HOST_STYLE_SAY_ENTER)[0] == 'T');
+    won[3] = 20; host_styles_check(); CHECK(host_style_ready(53) && !host_style_open(53));
+    today = 824; CHECK(host_style_on_sale(53) && host_style_price(53) == 200 && host_style_usual_price(53) == 500 && host_style_ready(42) && host_style_on_sale(42) && host_style_price(42) == 1000 && !host_style_ready(43));
+    today = 827; CHECK(host_style_price(53) == 500 && !host_style_sold(42));
+    host_style_give(53); host_style_give(42); CHECK(host_style_open(53) && host_style_open(42) && !host_style_ready(53));
 }
 #endif

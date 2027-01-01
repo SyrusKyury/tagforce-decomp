@@ -7,11 +7,12 @@
 #include "duel_setup.h"
 #include "host_recipes.h"
 #include "host_events.h"
+#include "host_styles.h"
 #include "host_characters.h"
 #include "host_stage.h"
 #include "made.h"
 
-static unsigned char files[3][sizeof people + 1];
+static unsigned char files[3][(sizeof made > sizeof people ? sizeof made : sizeof people) + 1];
 static int sizes[3] = { sizeof made, 12 + 2 * 330, sizeof people }, now, at;
 char *getenv(const char *name) { return name[9] == 'E' ? "0" : name[9] == 'R' ? "1" : name[9] == 'C' && name[10] == 'H' ? "2" : 0; }
 int open(const char *path, int mode, ...) { (void)mode; at = 0; now = path[0] - '0'; return 3; }
@@ -72,6 +73,7 @@ int st_ev2_get_0(void) { return 0; }
 static int room = 5;
 static float at_x, at_z;
 void st_pl_pos_set(float x, float z, int dir) { at_x = x; at_z = z; (void)dir; }
+static int dressed; void fld_player_dress(void) { dressed++; }
 static StoryPlayer me; StoryPlayer *st_pl = &me;
 int st_chr_model(int i) { return i; }
 int st_pl_room_get(void) { return room; }
@@ -209,6 +211,7 @@ void suite(void)
     test_case("conditions of the event itself, one of them is enough");
     duel_records_get()->opp[5].count[0] = 2; CHECK(same(walk(4, 20, 30, 0), "nothing"));
     duel_records_get()->opp[5].count[0] = 3; CHECK(same(walk(4, 20, 30, 0), "[Seven]"));
+    SEEN(6) = HOST_EVENT_SEEN; CHECK(!host_style_open(52) && !host_style_open(43) && same(walk(4, 2, 30, 0), "[Nice]") && host_style_open(52) && host_style_open(43) && host_style_worn(43) && !host_style_worn(52) && dressed == 1);
     SEEN(6) = 0; duel_records_get()->opp[5].count[0] = 0; saved[3].level = 6; CHECK(same(walk(4, 20, 30, 0), "[Seven]")); saved[3].level = 9;
     medals = 50; SEEN(6) = 0; CHECK(same(walk(4, 20, 30, 0), "[Seven]")); medals = 0;
     test_case("what a character says after an event");

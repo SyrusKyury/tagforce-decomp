@@ -141,10 +141,10 @@
 
   /* A patch that is one card, or one booster pack, without a folder: gives it one, so that others can join it. */
   function ownFolder(files) {
-    const f = files.find((x) => x.path === "card.toml" || x.path === "pack.toml" || x.path === "deck.toml" || x.path === "banlist.toml" || x.path === "character.toml" || x.path === "event.toml");
+    const f = files.find((x) => x.path === "card.toml" || x.path === "pack.toml" || x.path === "deck.toml" || x.path === "banlist.toml" || x.path === "character.toml" || x.path === "event.toml" || x.path === "style.toml");
     return TFWriter.slug((f && parse(f).name) || "card");
   }
-  const inFolder = (files) => (files.some((f) => f.path === "card.toml" || f.path === "pack.toml" || f.path === "deck.toml" || f.path === "banlist.toml" || f.path === "event.toml") ? files.map((f) => ({ path: ownFolder(files) + "/" + f.path, bytes: f.bytes })) : files);
+  const inFolder = (files) => (files.some((f) => f.path === "card.toml" || f.path === "pack.toml" || f.path === "deck.toml" || f.path === "banlist.toml" || f.path === "event.toml" || f.path === "style.toml") ? files.map((f) => ({ path: ownFolder(files) + "/" + f.path, bytes: f.bytes })) : files);
 
   // ---- booster packs
   const sentence = (s) => s[0].toUpperCase() + s.slice(1) + ".";
@@ -413,6 +413,18 @@
       close: () => { document.querySelector("main").classList.remove("dressing"); refresh(); TFCreator.closed("styles"); },
     });
   }
+  /* What the girl of the shop says about them: a style.toml with the id game.shop. */
+  function shopWords() {
+    const [by, p] = myStyles().get(TFStyles.SHOP) || [], name = p ? p.name : MINE, others = () => inFolder((patches.find((x) => x.name === name) || { files: [] }).files).filter((f) => { if (!/(^|\/)style\.toml$/.test(f.path)) { return true; } try { return parse(f).id !== TFStyles.SHOP; } catch (e) { return true; } });
+    return { says: { ...TFStyles.SAYS, ...Object.fromEntries(Object.entries(by || {}).filter(([k]) => k in TFStyles.SAYS)) }, own: Boolean(by),
+      save: async (says) => {
+        const made = Object.fromEntries(Object.entries(says).map(([k, v]) => [k, v.replace(/\s+/g, " ").trim()]).filter(([k, v]) => v && v !== TFStyles.SAYS[k])), left = others();
+        if (Object.keys(made).length) { left.push({ path: "styles/shop/style.toml", bytes: new TextEncoder().encode(TFStyleEditor.toToml({ schema: 1, id: TFStyles.SHOP, ...made })) }); }
+        if (left.length) { await storeFiles(name, TFPatch.open(left)); } else if (p) { await dropPatch(name); }
+        say("What she says in the shop is saved.");
+        refresh();
+      } };
+  }
   function listStyles() {
     const mine_ = myStyles(), events = new Set(myEvents().map(([x]) => x.id));
     return TFStyles.GAME.map((game) => {
@@ -654,7 +666,7 @@
       const all = TFPatch.merge([sample, ...patches.filter((p) => p.on).map((p) => p.opened.catalog)]);
       try { states = check(all.bytes, all.count); merged = all.bytes; } catch (e) { states = {}; say("The engine refused the cards: " + e.message, true); }
     }
-    now = { ...now, packs: listPacks(), banlists: listBans(), people: listPeople(), events: listEvents(), styles: listStyles(), decks: listDecks(), patches: listPatches(), cards: cards.map(([c, art, p]) => {
+    now = { ...now, packs: listPacks(), banlists: listBans(), people: listPeople(), events: listEvents(), styles: listStyles(), shop: shopWords(), decks: listDecks(), patches: listPatches(), cards: cards.map(([c, art, p]) => {
       const state = kept(c) || states[c.id] || { state: "problem", why: "not checked" };
       return { c, art: art || null, patch: p.name, editable: folderOf(p.files, c.id) !== null, frame: TFFace.frameOf(c), kind: kindLine(c), why: state.state === "problem" ? state.why : null };
     }) };

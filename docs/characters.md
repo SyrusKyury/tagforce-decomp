@@ -44,6 +44,7 @@ room = 9
 parts = [1]
 from = "06-01"
 to = "06-30"                # each of these can be left out: then it holds always
+worn = "game.ra-yellow"     # while the player wears this (docs/styles.md)
 after = "custom.party"      # an event of the player (docs/events.md) that is over, with result = "won" and so on, or not = true
 
 [[place]]
@@ -117,7 +118,7 @@ that you have none. `host_events` gives him the talk, the refusal of a present a
 
 Six students and teachers have an errand in the story, which would come along with their talks (45, 46, 58, 59, 60, 85): the editor does not offer them. 41 and 112 say nothing in the second part; there the next number speaks.
 
-Of the phrases that hold now the game takes those that fit best, and one of them by chance: one that follows an event (`after`), a phrase of the timetable, then one for this room, then one for this friendship, then one for these days, then the lists.
+Of the phrases that hold now the game takes those that fit best, and one of them by chance: one that follows an event (`after`) or looks at what the player wears (`worn`), a phrase of the timetable, then one for this room, then one for this friendship, then one for these days, then the lists.
 
 *Fill what is empty with ready phrases* writes general ones where there is nothing. The table takes rows of a spreadsheet: friendship, place, period, moment, phrase.
 

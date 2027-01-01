@@ -7,6 +7,7 @@
 #include "duel_setup.h"
 #include "host_recipes.h"
 #include "host_characters.h"
+#include "host_styles.h"
 #include "made.h"
 
 int charmap_lookup(int ch, int *kind_out);
@@ -269,6 +270,8 @@ void suite(void)
     CHECK(same(ami(8000, 12, 2), "[Eat][?][m][g]"));
     CHECK(same(ami(0, 12, 2), "[Room][?][m][g]"));
     CHECK(same(ami(8000, 55, 3), "[Line][?][m][g]"));
+    { HostLook look; host_style_give(52); CHECK(same(ami(8000, 12, 2), "[Eat][?][m][g]"));      /* his, and not worn */
+      host_look_with(&look, 52); host_look_set(&look); CHECK(same(ami(8000, 12, 2), "[Yellow][?][m][g]")); look.clothes = 51; host_look_set(&look); }
     { static const HostWhen two = { 2, 4, 3, 30, 0, 0 }; CHECK(host_character_says(49, 0, &two, 0)[0] == 'T'); }
     test_case("a sandwich: as many points as he likes it, and it is gone");
     saved[47].level = 1;                              /* the other one could not go above 1000 here */

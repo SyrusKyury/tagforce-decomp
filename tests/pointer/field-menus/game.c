@@ -74,9 +74,13 @@ int host_style_at(int kind, int i) { return i < 2 ? style_list[kind][i] : -1; }
 unsigned short *host_style_name(int number) { static unsigned short n[2] = { 'N' }; (void)number; return n; }
 unsigned short *host_style_hint(int number) { static unsigned short n[2] = { 'H' }; (void)number; return n; }
 int host_style_open(int number) { return number != 2; }
+int host_style_ready(int number) { (void)number; return 0; }
 void host_styles_check(void) { }
 void host_look_get(HostLook *out) { *out = worn_now; }
 void host_look_set(const HostLook *look) { worn_now = *look; }
+static HostLook kept_looks[3]; int kept_there[3];
+void host_look_keep(int i, const HostLook *look) { kept_looks[i] = *look; kept_there[i] = 1; }
+int host_look_kept(int i, HostLook *out) { *out = kept_looks[i]; return kept_there[i]; }
 void *host_style_portrait(void) { return 0; }
 void *fld_player_get(void) { static int chr[64]; return chr; }
-void fld_player_restyle(int dir) { (void)dir; restyled++; }
+void fld_player_dress(void) { restyled++; }

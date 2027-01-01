@@ -122,6 +122,8 @@ int ehfile_get_size(int dir, const char *name) { (void)dir; (void)name; return -
 int ehfile_read_file_alias(int dir, const char *name, void *buf, int size) { (void)dir; (void)name; (void)buf; (void)size; return -1; }
 void host_look_get(int *look) { look[0] = look[1] = 0; }
 int host_style_model(int number) { (void)number; return 1; }
-unsigned int *host_style_canvas(void) { static unsigned int c[64 * 128]; return c; }
-void host_style_drawn(int there) { (void)there; }
+unsigned int *host_style_canvas(int which) { (void)which; static unsigned int c[64 * 128]; return c; }
+void host_style_drawn(int which, int there) { (void)which; (void)there; }
 const char *host_tint(int part, int i, unsigned int *rgb) { (void)part; (void)i; (void)rgb; return 0; }
+void host_look_with(int *look, int number) { (void)number; look[0] = look[1] = 0; }
+void host_look_pieces(const int *look, int *head, int *body, int *colour) { (void)look; *head = *body = *colour = 0; }
