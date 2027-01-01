@@ -124,3 +124,4 @@ void host_look_get(int *look) { look[0] = look[1] = 0; }
 int host_style_model(int number) { (void)number; return 1; }
 unsigned int *host_style_canvas(void) { static unsigned int c[64 * 128]; return c; }
 void host_style_drawn(int there) { (void)there; }
+const char *host_tint(int part, int i, unsigned int *rgb) { (void)part; (void)i; (void)rgb; return 0; }

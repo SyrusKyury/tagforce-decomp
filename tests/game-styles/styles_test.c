@@ -71,6 +71,13 @@ int ehfile_read_file_alias(int dir, const char *name, void *buf, int size)
     w(d, 0x30, 5, 2); w(d, 0x34, 0x10 + 0x40 + 2048, 4);
     w(d, 0x44, 3, 2); w(d, 0x48, 256, 2); w(d, 0x4A, 1, 2); w(d, 0x4C, 32, 2); w(d, 0x58, 0x30, 4); w(d, 0x5C, 0x40, 4); w(d, 0x6E, 2, 2); w(d, 0x70, 0x40, 4); w(d, 0x74, 0x440, 4);
     for (i = 0; i < 512; i++) w(d, 0x80 + 4 * i, i % 256 == 0 ? 0 : 0xFF000000u | (unsigned int)mark << 16 | (unsigned int)(i / 256) << 8 | (unsigned int)(i % 256), 4);
+    /* index 1 is skin in both palettes, 2 is hair: dark, then blond; 3 is the same grey; the clothes: 1 is a hand, 2 and 3 two shades of a colour */
+    if (mark == 's' || mark == 'e' || mark == 'g')
+        for (i = 0; i < 2; i++) {
+            w(d, 0x80 + 1024 * i + 4, 0xFFB0D0F8u, 4);
+            w(d, 0x80 + 1024 * i + 8, i ? 0xFF3CC8F0u : 0xFF202830u, 4);
+            w(d, 0x80 + 1024 * i + 12, name[3] == 'h' ? 0xFF808080u : 0xFF64A0u | 0xFF000000u, 4);
+        }
     i = 0x80 + 2048;
     w(d, i, 4, 2); w(d, i + 4, 0x10 + 0x40 + 512 * 256, 4);
     w(d, i + 0x14, 5, 2); w(d, i + 0x18, 512, 2); w(d, i + 0x1A, 256, 2); w(d, i + 0x1C, 8, 2); w(d, i + 0x28, 0x30, 4); w(d, i + 0x2C, 0x40, 4); w(d, i + 0x3E, 1, 2); w(d, i + 0x40, 0x40, 4);
@@ -111,6 +118,27 @@ void suite(void)
     look.clothes = 53; host_look_set(&look); asked[0] = 0; CHECK(style_dress(&c) && same(asked, "sd/blue ") && p[48 * 64 + 5] != 0 && p[3 * 64 + 5] != 0 && p[2 * 64 + 5] == 0);
     look.made = 0; look.full = 2; host_look_set(&look); asked[0] = 0;
     CHECK(style_dress(&c) && c.id == 10 && c.tex[0] == c.tex[1] && same(asked, "chr/m ") && p[83 * 64 + 50] == (0xFF000000u | 'm' << 16 | 17) && p[84 * 64 + 5] == 0);
+    test_case("other colours");
+    for (i = 0; i < 99; i++) if (host_tint(HOST_TINT_SKIN, i, 0) == 0) break;
+    CHECK(i == host_tint_count(HOST_TINT_SKIN) && i == 8 && host_tint_count(HOST_TINT_HAIR) == 15 && host_tint_count(HOST_TINT_CLOTHES) == 13 && host_tint(3, 0, 0) == 0);
+    look.made = 1; look.head = 41; look.clothes = 51; look.colour = HOST_STYLE_COLOURS + 12; look.skin = 8; look.dye = 4; host_look_set(&look);
+    host_look_get(&look); CHECK(look.colour == 22 && look.skin == 8 && look.dye == 4);
+    field_chr_sprite_cells[0][0][0] = 0;
+    /* his picture is the first column: skin; the second one is hair, looked at in the sheet */
+    { static StyleSheet s; unsigned int was[4], now_[4], body_[4];
+      look.colour = look.skin = look.dye = 0; host_look_set(&look); CHECK(style_dress(&c)); style_open(&s, style_sheets[0], 0); for (i = 0; i < 4; i++) was[i] = s.palette[i];
+      look.skin = 8; host_look_set(&look); CHECK(style_dress(&c)); style_open(&s, style_sheets[0], 0);
+      CHECK(s.palette[1] != was[1] && (s.palette[1] & 255) < 0x60 && s.palette[2] == was[2] && s.palette[3] == was[3]);
+      CHECK((p[20 * 64 + 25] & 0xFFFFFF) == (s.palette[1] & 0xFFFFFF));
+      style_open(&s, style_sheets[1], 0); CHECK((s.palette[1] & 255) < 0x60);
+      look.skin = 0; look.colour = HOST_STYLE_COLOURS + 12; host_look_set(&look); CHECK(style_dress(&c)); style_open(&s, style_sheets[0], 0); for (i = 0; i < 4; i++) now_[i] = s.palette[i];
+      CHECK(now_[1] == was[1] && now_[3] == was[3] && (now_[2] >> 16 & 255) > 0xB0 && (now_[2] & 255) < 0x60);      /* blue, and as light as the blond one allows */
+      host_style_pieces(&head, &body, &colour); CHECK(colour == 0);
+      look.skin = 8; look.dye = 4; host_look_set(&look); CHECK(style_dress(&c)); style_open(&s, style_sheets[0], 0); CHECK(s.palette[2] == now_[2] && s.palette[1] != was[1]);
+      style_open(&s, style_sheets[1], 0); for (i = 0; i < 4; i++) body_[i] = s.palette[i];
+      CHECK((body_[3] >> 8 & 255) > (body_[3] & 255) && (body_[3] >> 8 & 255) > (body_[3] >> 16 & 255) && style_light(body_[2]) < style_light(body_[3]));      /* green, and the dark shade is the dark one */
+      look.colour = look.skin = look.dye = 0; host_look_set(&look); CHECK(style_dress(&c)); style_open(&s, style_sheets[0], 0); for (i = 0; i < 4; i++) CHECK(s.palette[i] == was[i]); }
+    look.made = 0;
     look.full = 3; host_look_set(&look); host_look_get(&look); CHECK(look.full == 0);      /* locked: the original */
     cells[13] |= 1; look.full = 13; host_look_set(&look); CHECK(style_dress(&c) == 0 && host_style_portrait() == 0);      /* a file that is not there */
 }

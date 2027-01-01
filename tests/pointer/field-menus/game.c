@@ -63,8 +63,10 @@ int own_drawn[2];
 unsigned short *host_event_on_day(int month, int day, int n) { return month == 2 && day == 6 && n < 2 ? own_events[n] : 0; }
 int font_draw_wtext(int x, int y, int w, unsigned short *text) { int i; (void)x; (void)y; (void)w; for (i = 0; i < 2; i++) own_drawn[i] += text == own_events[i]; return 0; }
 /* styles: two whole outfits, the second one locked; two heads, two clothes */
-typedef struct HostLook { int made, full, head, clothes, colour; } HostLook;
-HostLook worn_now = { 0, 0, 41, 51, 0 };
+typedef struct HostLook { int made, full, head, clothes, colour, skin, dye; } HostLook;
+HostLook worn_now = { 0, 0, 41, 51, 0, 0, 0 };
+int host_tint_count(int part) { return 2 + part; }
+const char *host_tint(int part, int i, unsigned int *rgb) { (void)rgb; return i >= 0 && i < 2 + part ? "T" : 0; }
 int restyled;
 static const int style_list[3][2] = { { 0, 2 }, { 41, 42 }, { 51, 52 } };
 int host_style_count(int kind) { (void)kind; return 2; }

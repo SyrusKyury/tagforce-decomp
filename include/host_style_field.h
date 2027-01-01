@@ -16,8 +16,13 @@ extern signed char field_chr_sprite_dy[][5][7];
 enum { STYLE_HEADS = 1, STYLE_BODIES = 2 };     /* names in field_res_gim: 2 red and yellow, 3 blue, 4 girls */
 
 static unsigned char style_sheets[2][STYLE_SHEET_MAX] __attribute__((aligned(64)));
+#define STYLE_COLOURS_MAX 0x8000
+static unsigned char style_clean[2][STYLE_COLOURS_MAX];     /* the palettes as they were read: those of the sheets are painted */
+static int style_clean_at[2], style_clean_size[2];
 static int style_read[2];              /* which one is there: a model, or -1 - its name in field_res_gim */
 static int style_files[2];             /* what the map keeps of a file that has been read */
+
+static void style_keep(int slot);
 
 static int style_sheet(int slot, int which)
 {
@@ -46,6 +51,7 @@ static int style_sheet(int slot, int which)
     if (style_sheets[slot][0] != 'M' || style_sheets[slot][1] != 'I' || style_sheets[slot][2] != 'G')
         return 0;
     style_read[slot] = which;
+    style_keep(slot);
     return 1;
 }
 
@@ -65,23 +71,57 @@ static unsigned int style_colour(int format, unsigned int v)
     return (v & 31) * 255 / 31 | (v >> 5 & 63) * 255 / 63 << 8 | (v >> 11 & 31) * 255 / 31 << 16 | 0xFF000000u;
 }
 
-static int style_open(StyleSheet *s, const unsigned char *d, int set)
+static unsigned int style_back(int format, unsigned int c)
 {
-    const unsigned char *image = 0, *colours = 0, *from;
-    unsigned int o = 16, id, size;
-    int i, n, bytes;
+    unsigned int r = c & 255, g = c >> 8 & 255, b = c >> 16 & 255, a = c >> 24;
 
+    if (format == 3)
+        return c;
+    if (format == 2)
+        return r >> 4 | g >> 4 << 4 | b >> 4 << 8 | a >> 4 << 12;
+    if (format == 1)
+        return r >> 3 | g >> 3 << 5 | b >> 3 << 10 | a >> 7 << 15;
+    return r >> 3 | g >> 2 << 5 | b >> 3 << 11;
+}
+
+/* Where a sheet has the palette number set; *sets: how many there are. */
+static const unsigned char *style_palette(const unsigned char *colours, int set, int *sets)
+{
+    int n = (int)style_u16(colours + 46);
+
+    if (sets != 0)
+        *sets = n > 1 ? n : 1;
+    return colours + style_u32(colours + (n > 1 && set < n ? style_u32(colours + 24) + 4 * (unsigned int)set : 28));
+}
+
+static const unsigned char *style_colours_of(const unsigned char *d, const unsigned char **image, int *size_of)
+{
+    const unsigned char *colours = 0;
+    unsigned int o = 16, id, size;
+
+    *image = 0;
     while (o + 16 <= STYLE_SHEET_MAX - 64) {
         id = style_u16(d + o);
         size = style_u32(d + o + 4);
         if (size == 0 || size > STYLE_SHEET_MAX)
             break;
         if (id == 4)
-            image = d + o + 16;
-        if (id == 5)
+            *image = d + o + 16;
+        if (id == 5) {
             colours = d + o + 16;
+            *size_of = (int)size - 16;
+        }
         o += id == 2 || id == 3 ? 16 : size;
     }
+    return colours;
+}
+
+static int style_open(StyleSheet *s, const unsigned char *d, int set)
+{
+    const unsigned char *image, *colours, *from;
+    int i, bytes, size;
+
+    colours = style_colours_of(d, &image, &size);
     if (image == 0)
         return 0;
     s->format = (int)style_u16(image + 4);
@@ -95,26 +135,173 @@ static int style_open(StyleSheet *s, const unsigned char *d, int set)
     s->pixels = image + style_u32(image + 28);
     if (s->format > 3) {
         bytes = (int)style_u16(colours + 12) / 8;
-        n = (int)style_u16(colours + 46);
-        from = colours + style_u32(colours + (n > 1 && set < n ? style_u32(colours + 24) + 4 * (unsigned int)set : 28));
+        from = style_palette(colours, set, 0);
         for (i = 0; i < 256 && i < (int)style_u16(colours + 8); i++)
             s->palette[i] = style_colour((int)style_u16(colours + 4), bytes == 4 ? style_u32(from + 4 * i) : style_u16(from + 2 * i));
     }
     return 1;
 }
 
-static unsigned int style_pixel(const StyleSheet *s, int x, int y)
+static const unsigned char *style_at_pixel(const StyleSheet *s, int x, int y)
 {
     int b = x * s->bits / 8, at = s->order == 1 ? (y >> 3) * s->pitch * 8 + (b >> 4) * 128 + (y & 7) * 16 + (b & 15) : y * s->pitch + b;
-    const unsigned char *p = s->pixels + at;
+    return s->pixels + at;
+}
+
+/* Of a sheet with a palette. */
+static int style_index(const StyleSheet *s, int x, int y)
+{
+    int v = *style_at_pixel(s, x, y);
+
+    return s->format == 4 ? v >> 4 * (x & 1) & 15 : v;
+}
+
+static unsigned int style_pixel(const StyleSheet *s, int x, int y)
+{
+    const unsigned char *p = style_at_pixel(s, x, y);
 
     if (x < 0 || y < 0 || x >= s->width || y >= s->height)
         return 0;
-    if (s->format == 4)
-        return s->palette[*p >> 4 * (x & 1) & 15];
-    if (s->format == 5)
-        return s->palette[*p];
+    if (s->format > 3)
+        return s->palette[style_index(s, x, y)];
     return style_colour(s->format, s->bits == 32 ? style_u32(p) : style_u16(p));
+}
+
+/* ---- other colours. The sheets have palettes, and what each colour is of can be told from them: that of the hair is another one in each palette of the heads,
+   that of the skin looks like skin in all of them, and what is left of the clothes and is not grey is their colour. Each shade stays as much lighter or darker as it was. */
+static void style_keep(int slot)
+{
+    const unsigned char *image, *colours;
+    int i, size = 0;
+
+    style_clean_size[slot] = 0;
+    colours = style_colours_of(style_sheets[slot], &image, &size);
+    if (colours == 0 || size <= 48 || size > STYLE_COLOURS_MAX)
+        return;
+    style_clean_at[slot] = (int)(colours - style_sheets[slot]);
+    style_clean_size[slot] = size;
+    for (i = 0; i < size; i++)
+        style_clean[slot][i] = colours[i];
+}
+
+static void style_wash(int slot)
+{
+    int i;
+
+    for (i = 0; i < style_clean_size[slot]; i++)
+        style_sheets[slot][style_clean_at[slot] + i] = style_clean[slot][i];
+}
+
+static unsigned int style_light(unsigned int c) { return ((c & 255) * 77 + (c >> 8 & 255) * 150 + (c >> 16 & 255) * 29) >> 8; }
+
+static int style_is_skin(unsigned int c)
+{
+    int r = (int)(c & 255), g = (int)(c >> 8 & 255), b = (int)(c >> 16 & 255);
+
+    /* between a pale pink and a light brown: red most, blue least, green between them, and neither grey nor bright */
+    return r >= 110 && r > g && g > b && (r - b) * 100 > r * 12 && (r - b) * 100 < r * 66 && (g - b) * 100 > (r - b) * 15 && (g - b) * 100 < (r - b) * 76;
+}
+
+static int style_is_coloured(unsigned int c)
+{
+    int r = (int)(c & 255), g = (int)(c >> 8 & 255), b = (int)(c >> 16 & 255), high = r > g ? r : g, low = r < g ? r : g;
+
+    high = high > b ? high : b;
+    low = low < b ? low : b;
+    return high > 40 && (high - low) * 100 > high * 25;
+}
+
+static unsigned int style_shade(unsigned int c, int mean, unsigned int rgb)
+{
+    int light = (int)style_light(c), i, v, up = light > mean ? (light - mean) * 160 / (mean + 20) : 0;
+    unsigned int out = c & 0xFF000000u;
+
+    if (up > 120)
+        up = 120;
+    for (i = 0; i < 3; i++) {
+        v = (int)(rgb >> (16 - 8 * i) & 255);
+        v = light > mean ? v + (255 - v) * up / 255 : v * light / (mean > 0 ? mean : 1);
+        out |= (unsigned int)v << 8 * i;
+    }
+    return out;
+}
+
+/* Paints a part of a sheet, as it is seen in w x h pixels from u, v on, in its palette set; a hair tint is painted in the first one. */
+static void style_paint(int slot, int part, int set, int u, int v, int w, int h, unsigned int rgb)
+{
+    static StyleSheet s[16];
+    static int count[256];
+    static unsigned char is[256];
+    const unsigned char *image, *colours, *to;
+    int i, k, x, y, n, sets, size, format, bytes, best = -1, from = set, mean = 1;
+
+    colours = style_colours_of(style_sheets[slot], &image, &size);
+    if (style_clean_size[slot] == 0 || !style_open(&s[0], style_sheets[slot], 0) || s[0].format < 4)
+        return;
+    to = style_palette(colours, set, &sets);
+    if (sets > 16)
+        sets = 16;
+    for (k = 1; k < sets; k++)
+        if (!style_open(&s[k], style_sheets[slot], k))
+            return;
+    /* told from the palettes as they were read, whatever has been painted already */
+    n = (int)style_u16(colours + 8);
+    format = (int)style_u16(colours + 4);
+    bytes = (int)style_u16(colours + 12) / 8;
+    for (k = 0; k < sets; k++) {
+        int at = (int)(style_palette(colours, k, 0) - colours);
+
+        for (i = 0; i < 256 && i < n && at + bytes * (i + 1) <= style_clean_size[slot]; i++) {
+            const unsigned char *p = style_clean[slot] + at + bytes * i;
+
+            s[k].palette[i] = style_colour(format, bytes == 4 ? style_u32(p) : style_u16(p));
+        }
+    }
+    for (i = 0; i < 256; i++)
+        count[i] = 0;
+    for (y = v; y < v + h && y < s[0].height; y++)
+        for (x = u; x < u + w && x < s[0].width; x++)
+            count[style_index(&s[0], x, y)]++;
+    for (i = 0; i < 256; i++) {
+        int skin = 1, varies = 0;
+
+        is[i] = 0;
+        if (count[i] == 0 || i >= n || s[set].palette[i] >> 24 == 0)
+            continue;
+        for (k = 0; k < sets; k++) {
+            unsigned int a = s[0].palette[i], b = s[k].palette[i];
+            int j, far = 0;
+
+            for (j = 0; j < 24; j += 8)
+                far += (int)(a >> j & 255) > (int)(b >> j & 255) ? (int)(a >> j & 255) - (int)(b >> j & 255) : (int)(b >> j & 255) - (int)(a >> j & 255);
+            varies |= far > 48;
+            skin &= style_is_skin(b);
+        }
+        is[i] = (unsigned char)(part == HOST_TINT_SKIN ? skin : skin ? 0 : part == HOST_TINT_HAIR ? varies : style_is_coloured(s[set].palette[i]));
+    }
+    /* how light it is as a whole; hair is taken from the palette where it is lightest, black has no shades */
+    for (k = part == HOST_TINT_HAIR ? 0 : set; k < (part == HOST_TINT_HAIR ? sets : set + 1); k++) {
+        int sum = 0, all = 0;
+
+        for (i = 0; i < 256; i++)
+            if (is[i]) {
+                sum += (int)style_light(s[k].palette[i]) * count[i];
+                all += count[i];
+            }
+        if (all > 0 && sum / all > best) {
+            best = mean = sum / all;
+            from = k;
+        }
+    }
+    if (best < 0)
+        return;
+    for (i = 0; i < 256; i++)
+        if (is[i]) {
+            unsigned int c = style_back(format, style_shade(s[from].palette[i], mean, rgb));
+
+            for (k = 0; k < bytes; k++)
+                style_sheets[slot][to - style_sheets[slot] + bytes * i + k] = (unsigned char)(c >> 8 * k);
+        }
 }
 
 static void style_copy(const unsigned char *sheet, int set, int u, int v, int h, int to)
@@ -137,6 +324,7 @@ static int style_dress(FieldChr *c)
     HostLook look;
     unsigned int *out = host_style_canvas();
     int i, model, head, body, colour;
+    unsigned int rgb;
 
     host_look_get(&look);
     model = look.made ? 0 : host_style_model(look.full);
@@ -155,6 +343,16 @@ static int style_dress(FieldChr *c)
             return 0;
         }
         c->id = HOST_STYLE_SPRITE;
+        style_wash(0);
+        style_wash(1);
+        if (host_tint(HOST_TINT_SKIN, look.skin - 1, &rgb) != 0) {
+            style_paint(0, HOST_TINT_SKIN, colour, head >= 5 ? 255 : 0, head % 5 * 50, 255, 50, rgb);
+            style_paint(1, HOST_TINT_SKIN, body == 1, 0, 0, 512, 256, rgb);
+        }
+        if (host_tint(HOST_TINT_HAIR, look.colour - HOST_STYLE_COLOURS, &rgb) != 0)
+            style_paint(0, HOST_TINT_HAIR, colour, head >= 5 ? 255 : 0, head % 5 * 50, 255, 50, rgb);
+        if (host_tint(HOST_TINT_CLOTHES, look.dye - 1, &rgb) != 0)
+            style_paint(1, HOST_TINT_CLOTHES, body == 1, 0, 0, 512, 256, rgb);
         style_copy(style_sheets[1], body == 1, field_chr_sprite_cells[0][0][0], field_chr_sprite_cells[0][0][1], 64, 16);
         style_copy(style_sheets[0], colour, head >= 5 ? 255 : 0, head % 5 * 50, 50, -field_chr_sprite_dy[body > 0 ? body - 1 : 0][0][0]);
         style_files[0] = (int)style_sheets[0];

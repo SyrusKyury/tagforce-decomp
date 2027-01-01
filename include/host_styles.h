@@ -10,10 +10,17 @@ enum { HOST_STYLE_FULL, HOST_STYLE_HEAD, HOST_STYLE_CLOTHES, HOST_STYLE_KINDS };
 typedef struct HostLook {
     int made;                          /* 1: of pieces */
     int full, head, clothes;           /* numbers of styles */
-    int colour;
+    int colour;                        /* of the hair: below HOST_STYLE_COLOURS a palette of the game, then the tints of HOST_TINT_HAIR */
+    int skin, dye;                     /* tints of the skin and of the clothes, 0 as they are drawn */
 } HostLook;
 
-/* The cell of a style in the save (src/BOOT/save.c): 1 it was unlocked; the upper byte of the first five is what he wears. It lies where the game keeps nothing. */
+/* Colours that the pieces are painted in (include/host_style_field.h). The save keeps their places in the list: new ones go to the end. */
+enum { HOST_TINT_HAIR, HOST_TINT_SKIN, HOST_TINT_CLOTHES, HOST_TINT_PARTS };
+/* The name of the i-th one and its colour as 0xRRGGBB (which may be 0); 0 past the end. */
+const char *host_tint(int part, int i, unsigned int *rgb);
+int host_tint_count(int part);
+
+/* The cell of a style in the save (src/BOOT/save.c): 1 it was unlocked; the upper byte of the first seven is what he wears. It lies where the game keeps nothing. */
 unsigned short *host_style_cell(int number);
 
 int host_style_count(int kind);
