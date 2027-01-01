@@ -8,6 +8,7 @@
 #include "host_characters.h"
 #include "host_pointer_path.h"
 #include "host_pointer_field.h"
+#include "host_stage.h"
 #endif
 void fld_chr_update(FieldChr *c);
 
@@ -604,6 +605,9 @@ void fld_player_update(void)
         fld_walk_cancel();
 #endif
         c->anim = 0;
+#ifndef __MWERKS__
+        c->anim = host_stage_player_walks();
+#endif
         memset(&c->vel, 0, sizeof(Vec3));
     }
     if (p->busy != 0)

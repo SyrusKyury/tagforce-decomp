@@ -5,13 +5,25 @@ globalThis.document = { createElement: () => ({ getContext: () => ({}) }) };
 globalThis.TFCompile = require(path.join(root, "duel/content/compile-js/compile_catalog.js"));
 const P = require(path.join(root, "duel/content/patch-js/card_patch.js")), { E, made, first, second, third, on, numbers } = require("./make.js");
 for (const e of [first, second, third]) { assert.deepStrictEqual(P.eventProblems(e), [], e.id); }
-assert.deepStrictEqual([made.in, made.out], [["First", "Second", "Third", "Third"], []]);
+assert.deepStrictEqual([made.in, made.out], [["First", "Second", "Third", "Third", "Fifth"], []]);
 const bad = (more, about) => { const p = P.eventProblems({ ...first, ...more }); assert.ok(p.length === 1 && p[0].startsWith(about), JSON.stringify([more, p])); };
 for (const [k, v] of Object.entries({ id: "First", name: "", start: "noon", parts: [], from: "04-30", at: "08:10", days: "monday", room: 0, after: "me.first", result: "answer 6", not: 1, step: [], colour: 1 })) { bad({ [k]: v }, k); }
 bad({ at: "13:00" }, "until"); bad({ friendship: [4, 8] }, "friendship"); bad({ start: "talk" }, "who");
 const step = (...s) => P.eventProblems({ ...first, step: s }), t = { kind: "tell", say: "A" };
 for (const s of [{ kind: "dance" }, { kind: "say", say: "A" }, { kind: "tell", say: "x".repeat(201) }, { kind: "tell", say: "A", who: 2 }, { kind: "say", who: 2, say: "A", face: 20 }, { kind: "ask", answers: ["A"], goes: ["a"] }, { kind: "ask", answers: ["A", "B"], goes: ["a"] }, { kind: "ask", answers: ["A", "B"], goes: ["a", "a"] },
   { kind: "duel", who: 1 }, { kind: "duel", who: 2, deck: 351 }, { kind: "card" }, { kind: "card", number: 4100, id: "me.card" }, { kind: "money", amount: 0 }, { kind: "friendship", who: 2, points: 9000 }, { kind: "tell", say: "A", block: "lost" }]) { assert.strictEqual(step(s).length, 1, JSON.stringify(s)); }
+// people on the map
+const stage = (...s) => P.eventProblems({ ...first, room: 9, step: s }), good = [{ kind: "place", who: "me.kai", x: 3, z: 4, dir: 3 }, { kind: "walk", who: 0, x: 3, z: 6, run: true, meanwhile: true }, { kind: "turn", who: 0, to: "me.kai" }, { kind: "turn", who: 2, dir: 5 }, { kind: "gone", who: 2 }, { kind: "wait" }, { kind: "wait", seconds: 1.5 }, { kind: "fade", to: "dark", seconds: 0.5 }, { kind: "shake", seconds: 2, strength: 4 }];
+assert.deepStrictEqual(stage(...good), []);
+for (const s of [{ kind: "place", who: 2, x: 3 }, { kind: "walk", who: 1, x: 3, z: 3 }, { kind: "walk", who: 2, x: 256, z: 3 }, { kind: "turn", who: 2 }, { kind: "turn", who: 2, to: 2 }, { kind: "turn", who: 2, dir: 8 }, { kind: "gone", who: 0 }, { kind: "wait", seconds: 0 }, { kind: "fade", to: "red" }, { kind: "shake" }, { kind: "shake", seconds: 1, strength: 5 }, { kind: "say", who: 0, say: "A" }]) { assert.strictEqual(stage(s).length, 1, JSON.stringify(s)); }
+assert.match(step(good[0])[0], /only in an event with a room/);
+assert.deepStrictEqual(P.eventProblems({ ...first, room: 9, area: [1, 2, 3, 4] }), []); for (const area of [[1, 2, 3], [3, 2, 1, 4], [1, 2, 3, 256]]) { bad({ room: 9, area }, "area"); } bad({ area: [1, 2, 3, 4] }, "area");
+{ const c = E.compile({ step: [good[0], { ...good[1], who: "me.kai" }, { kind: "fade", to: "dark" }, { kind: "duel", who: 2, won: "w" }, { block: "w", kind: "tell", say: "A" }] }, 0, on), at = c.entries[0];
+  // after the duel he is where he had walked to, and at the end he goes away with the scene
+  assert.deepStrictEqual(c.code.slice(1, 4), [[0xC3F7, 46, 3, 4, 3], [0xC3F8, 46, 3, 6, 3], [0xC3BE, 30, 0, 0, 0]]);
+  assert.deepStrictEqual(c.code.slice(at + 1, at + 5), [[0xC3F7, 46, 3, 6, 1], [0xC358, 0, 0, 0, 0], [0xC3FA, 0, 0, 0, 0], [0, 0, 0, 0, 0]]);
+  assert.deepStrictEqual(c.code.slice(c.entries[1] + 1, c.entries[1] + 3), [[0xC3FA, 0, 0, 0, 0], [0, 0, 0, 0, 0]]); }
+assert.deepStrictEqual(E.compile({ step: [{ kind: "fade", to: "dark", seconds: 2 }] }, 0, on).code.slice(1), [[0xC3BE, 60, 0, 0, 0], [0xC3BF, 30, 0, 0, 0], [0, 0, 0, 0, 0]]);
 // a circle cannot be reached from the beginning
 assert.match(step(t, { block: "a", kind: "duel", who: 2, won: "a" })[0], /block a: nothing goes there/);
 const pack = (toml) => P.open([{ path: "events/first/event.toml", bytes: new TextEncoder().encode(toml) }]);

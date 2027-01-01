@@ -324,6 +324,16 @@
   .v-line > button { flex: 0 0 auto; }
   .v-in { display: grid; gap: 8px; padding: 8px 0 8px 12px; border-left: 3px solid var(--border); }
   .v-add { width: auto; justify-self: start; }
+  #v-map > header { align-items: end; } .v-room { min-width: 220px; }
+  .v-map-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 10px; } .v-map-at { margin: 0 auto 0 0; align-self: center; } .v-map-tools label { min-width: 170px; } .v-map-tools button[aria-pressed=true] { border-color: #22d3ee; color: #22d3ee; }
+  .v-map-two { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; } .v-map-list { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; min-height: 0; contain: size; }
+  #v-map-people { overflow-y: auto; display: grid; gap: 4px; align-content: start; } #v-map-view { width: 100%; height: auto; display: block; touch-action: none; cursor: grab; background: #17202c; }
+  .v-who { display: flex; gap: 8px; align-items: center; justify-content: start; width: 100%; height: auto; min-height: 38px; padding: 3px 6px; text-align: left; white-space: normal; line-height: 1.15; font-size: 13px; cursor: grab; } .v-who[aria-pressed=true] { border-color: #22d3ee; }
+  .v-who > canvas, .v-who > i { width: 30px; height: 30px; flex: none; border-radius: 50%; } .v-who > i { display: grid; place-items: center; color: #111; font: 700 11px/1 sans-serif; }
+  .v-map-foot { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; min-height: 40px; margin-top: 6px; } .v-map-foot p { margin: 0; }
+  .v-step.now { border-color: #22d3ee; box-shadow: inset 3px 0 0 #22d3ee; } .v-head b { cursor: pointer; } .v-grip { cursor: grab; padding: 0 6px; color: var(--muted-foreground); user-select: none; } .v-step.over { border-top: 3px solid #22d3ee; }
+  .v-quick { display: flex; flex-wrap: wrap; gap: 6px; } .v-quick button { height: 30px; padding: 0 10px; font-size: 12px; } .v-quick button[aria-pressed=true] { border-color: #22d3ee; color: #22d3ee; }
+  @media (max-width: 900px) { .v-map-two { grid-template-columns: minmax(0, 1fr); } .v-map-list { contain: none; } #v-map-people { max-height: 150px; } }
   #v-stage { position: sticky; top: 0; z-index: 5; }
   .v-play { display: grid; grid-template-columns: minmax(0, 480px) minmax(150px, 1fr); gap: 16px; align-items: center; }
   .v-play canvas { width: 100%; height: auto; border-radius: 8px; }
@@ -897,7 +907,6 @@
             <label class="check"><input id="v-part-3" type="checkbox">Part 3</label>
           </div>
           <p class="help">Part 1 begins on 1 May, part 2 on 1 August, part 3 on 3 August.</p>
-          <label>Where<select id="v-room"></select></label>
           <h3>Only if</h3>
           <label>Friendship with<select id="v-friend"></select></label>
           <div id="v-friend-row" class="v-two"><label>From level<select id="v-low"></select></label><label>To level<select id="v-high"></select></label></div>
@@ -907,6 +916,22 @@
           <p class="help">What the player did is remembered until the next part of the story.</p>
         </div>
         <div class="v-main">
+          <div class="panel" id="v-map">
+            <header><div><h3>The map</h3><p>Where the event happens, and where the people stand and walk.</p></div><label class="v-room">Room<select id="v-room"></select></label></header>
+            <p id="v-map-none" class="muted">Choose a room to put people on its map and make them walk. Without one the event can happen everywhere.</p>
+            <div id="v-map-stage" hidden>
+              <div class="v-map-tools"><p id="v-map-at" class="v-map-at" role="status"></p>
+                <label>A drag on the map<select id="v-map-drag"><option value="walk">he walks there</option><option value="stand">he stands there</option></select></label>
+                <button id="v-map-area" type="button" aria-pressed="false">Choose the starting area</button><button id="v-map-all" type="button" class="ghost" hidden>Whole room</button>
+                <button id="v-map-far" type="button" class="ghost" aria-label="Farther">−</button><button id="v-map-near" type="button" class="ghost" aria-label="Nearer">+</button></div>
+              <div class="v-map-two">
+                <div class="v-map-list"><input id="v-map-find" type="text" autocomplete="off" aria-label="Search a character" placeholder="Search a character"><div id="v-map-people"></div></div>
+                <canvas id="v-map-view" width="960" height="544" tabindex="0" role="img" aria-label="The map of the room. The arrow keys move the view"></canvas>
+              </div>
+              <div class="v-map-foot"><div id="v-map-who" class="actions"></div><p id="v-map-said" class="bad" role="status"></p></div>
+              <p id="v-map-note" class="help"></p>
+            </div>
+          </div>
           <div class="panel" id="v-stage">
             <div class="v-play"><canvas id="v-screen" width="960" height="544" role="img" aria-label="The scene on the screen of the game"></canvas>
               <div><p id="v-said" role="status"></p><div id="v-buttons" class="actions"></div><p id="v-stage-help" class="help"></p></div></div>
@@ -973,6 +998,7 @@
 <script src="ban_editor.js"></script>
 <script src="deck_editor.js"></script>
 <script src="room_view.js"></script>
+<script src="event_stage.js"></script>
 <script src="person_editor.js"></script>
 <script src="event_editor.js"></script>
 <script src="react.js"></script>

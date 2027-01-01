@@ -6,6 +6,7 @@
 #include "libfield.h"
 #ifndef __MWERKS__
 #include "host_pointer_field.h"
+#include "host_events.h"
 #endif
 
 void fpt_setup(int a, int b);
@@ -636,6 +637,12 @@ void fld_scene_input(int *cmd, int *arg)
     if (fld_cell_marked(cx, cz)) {
         *cmd = 23;
         *arg = 0;
+#ifndef __MWERKS__
+    } else if (host_event_step(cx, cz)) { /* an event of the player begins here */
+        *cmd = 23;
+        *arg = HOST_WALK_EVENT;
+        fld_player_stop();
+#endif
     } else {
         s->padac[0] = cx;
         s->padac[1] = cz;

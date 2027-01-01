@@ -5,6 +5,9 @@
    the field commands run by the scripts (start and poll through the command table): context,
    camera, scene open/close, fade, ... */
 #include "libfield.h"
+#ifndef __MWERKS__
+#include "host_stage.h"
+#endif
 
 void fld_ctx_init(void);
 void fld_res_init(void);
@@ -242,6 +245,10 @@ int fld_cmd_start(int kind, void *arg)
 {
     FieldCmd *c = &field_cmds[kind];
 
+#ifndef __MWERKS__
+    if (kind == HOST_STAGE_COMMAND)
+        return host_stage_start(arg);
+#endif
     field_sys.active = 1;
     if (c->busy) {
         if (fld_cmd_poll(kind, 0) == 0)
@@ -256,6 +263,10 @@ int fld_cmd_poll(int kind, void *arg)
 {
     FieldCmd *c = &field_cmds[kind];
 
+#ifndef __MWERKS__
+    if (kind == HOST_STAGE_COMMAND)
+        return host_stage_done(arg);
+#endif
     if (c->poll(arg)) {
         c->busy = 0;
         return 1;

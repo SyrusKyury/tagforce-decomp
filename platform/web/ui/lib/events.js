@@ -1,9 +1,9 @@
 // Events made by the player: from what a patch has (event.toml, docs/events.md) to events.bin, which platform/pc/events.c reads (its first comment is the format).
 // The scripts are in the instructions of the game's own ones (src/libstory/s_vm.c). lib/game_cards.js keeps the numbers and calls this.
 const TFEvents = (() => {
-  const MOST = 150, RECORD = 52, ENTRIES = 32, AFTER = 60000, STEPS = 400, BYTES = 2 << 20;
+  const MOST = 150, RECORD = 56, FRAMES = 30, ENTRIES = 32, AFTER = 60000, STEPS = 400, BYTES = 2 << 20;
   const STARTS = ['', 'talk', 'auto'], DAYS = { week: 1, sunday: 2, all: 3 }, LEFT = { seen: 1, won: 2, lost: 4 };
-  const OP = { left: 0xC351, right: 0xC352, tell: 0xC358, leave: 0xC357, shut: 0xC35A, ask: 0xC35B, answer: 0xC35C, friend: 0xC3A4, foe: 0xC3A5, pay: 0xC3A6, cost: 0xC3A7, card: 0xC3B1, dark: 0xC3BE, light: 0xC3BF, duel: 0xC3C5, rule: 0xC3CC, after: 0xC3CE, named: 0xC3D7, stop: 0xC3D9, deck: 0xC3F6 };
+  const OP = { left: 0xC351, right: 0xC352, tell: 0xC358, leave: 0xC357, shut: 0xC35A, ask: 0xC35B, answer: 0xC35C, friend: 0xC3A4, foe: 0xC3A5, pay: 0xC3A6, cost: 0xC3A7, card: 0xC3B1, dark: 0xC3BE, light: 0xC3BF, duel: 0xC3C5, rule: 0xC3CC, after: 0xC3CE, named: 0xC3D7, stop: 0xC3D9, deck: 0xC3F6, shake: 0xC3C2, place: 0xC3F7, walk: 0xC3F8, turn: 0xC3F9, gone: 0xC3FA, wait: 0xC3FB };
   const slotOf = (time) => { const [h, m] = time.split(':').map(Number); return (h * 60 + m - 345) / 15 + 1; };      // "05:45" is 1, "23:45" is 73
   const dayOf = (s) => [Number(s.slice(0, 2)) - 4, Number(s.slice(3))];
   const words = (text) => text.trim().replace(/\{player\}/gi, '\u300aPLAYER\u300b').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ');
@@ -34,9 +34,13 @@ const TFEvents = (() => {
     let why = '';
     const text = (t) => { texts.push(t); return texts.length - 1; }, put = (op, a = 0, b = 0, c = 0, d = 0) => { code.push([op, a, b, c, d]); };
     const person = (who) => { const n = on.person(who); if (!n && !why) why = `${who} is not installed`; return n ? n - 1 : 1; };      // scripts count one less than the lists
+    const actor = (who) => (who === 0 ? 0 : person(who));                                                                                          // on the map the player has the 0
+    const moves = (event.step || []).some((s) => s.kind === 'place');
+    /* where: who stands where on the map, by what the scene has done so far. After a duel the room is loaded again and they have to come back. */
+    const over = (where) => { if (where.dark) put(OP.light, FRAMES); if (moves) put(OP.gone, 0); put(0); };
     for (const s of event.step || []) blocks.set(s.block || '', [...(blocks.get(s.block || '') || []), s]);
     /* A piece is a block and those of its questions; what follows a duel is a piece of its own. deep: inside an answer. */
-    function write(name, deep) {
+    function write(name, where) {
       for (const s of blocks.get(name) || []) {
         if (why) return true;
         if (s.kind === 'say') {
@@ -46,7 +50,8 @@ const TFEvents = (() => {
         } else if (s.kind === 'tell') put(OP.tell, 0, 0, 0, text(words(s.say)));
         else if (s.kind === 'leave') { put(OP.leave); put(OP.shut); } else if (s.kind === 'ask') {
           put(OP.ask, 0, 0, 0, text(s.answers.map((a) => words(a).replace(/\n/g, ' ') + '\n').join('')));
-          s.answers.forEach((a, i) => { put(OP.answer, i + 1); write(s.goes[i] || '-', true); });
+          const before = { ...where, at: new Map(where.at) };
+          s.answers.forEach((a, i) => { const then = i ? { ...before, at: new Map(before.at) } : where; put(OP.answer, i + 1); write(s.goes[i] || '-', then); });
           put(OP.answer, 11);
         } else if (s.kind === 'duel') {
           const who = person(s.who), deck = s.deck ? on.deck(s.deck) : 0, at = entries.length;
@@ -58,21 +63,32 @@ const TFEvents = (() => {
           put(OP.after, ...[0, 1, 2].map((k) => AFTER + number * ENTRIES + at + k), 0);
           put(OP.stop);
           entries.push(0, 0, 0);
-          waiting.push([at, s.won], [at + 1, s.lost], [at + 2, s.draw || s.lost]);
+          waiting.push(...[s.won, s.lost, s.draw || s.lost].map((next, k) => [at + k, next, { at: new Map(where.at) }]));
           return true;                                    // the scene stops here: the duel begins
         } else if (s.kind === 'card') { const n = on.card(s); if (!n && !why) why = 'a card it gives is not installed'; for (let i = 0; i < (s.count || 1); i++) put(OP.card, n || 1, 1); } else if (s.kind === 'money') put(s.amount < 0 ? OP.cost : OP.pay, Math.abs(s.amount));
         else if (s.kind === 'friendship') put(s.points < 0 ? OP.foe : OP.friend, person(s.who), Math.abs(s.points));
+        else if (s.kind === 'place') { put(OP.place, actor(s.who), s.x, s.z, s.dir ?? 1); where.at.set(s.who, [s.x, s.z, s.dir ?? 1]); } else if (s.kind === 'walk') {
+          const from = where.at.get(s.who), dx = from ? s.x - from[0] : 0, dz = from ? s.z - from[1] : 0;
+          put(OP.walk, actor(s.who), s.x, s.z, (s.run ? 1 : 0) | (s.meanwhile ? 2 : 0));
+          where.at.set(s.who, [s.x, s.z, Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 7 : 3) : dz < 0 ? 5 : 1]);
+        } else if (s.kind === 'turn') {
+          const at = where.at.get(s.who);
+          put(OP.turn, actor(s.who), s.to !== undefined ? 8 : s.dir, s.to !== undefined ? actor(s.to) : 0);
+          if (at && s.dir !== undefined) where.at.set(s.who, [at[0], at[1], s.dir]);
+        } else if (s.kind === 'gone') { put(OP.gone, actor(s.who)); where.at.delete(s.who); } else if (s.kind === 'wait') put(OP.wait, s.seconds ? Math.max(1, Math.round(s.seconds * FRAMES)) : 0);
+        else if (s.kind === 'shake') put(OP.shake, Math.max(1, Math.round(s.seconds * FRAMES)), s.strength || 2);
+        else if (s.kind === 'fade') { where.dark = s.to === 'dark'; put(where.dark ? OP.dark : OP.light, Math.max(1, Math.round((s.seconds || 1) * FRAMES))); }
       }
       return false;
     }
-    write('', false);
-    put(0);
+    const first = { at: new Map(), dark: false };
+    if (!write('', first)) over(first); else put(0);
     while (waiting.length && !why) {
-      const [entry, name] = waiting.shift();
+      const [entry, name, before] = waiting.shift(), where = { at: new Map(before.at), dark: false };
       entries[entry] = code.length;
       code.push([1, 0, 0, 0, 0]);
-      write(name || '-', false);
-      put(0);
+      if (blocks.has(name || '-')) where.at.forEach(([x, z, dir], who) => put(OP.place, actor(who), x, z, dir));
+      if (!write(name || '-', where)) over(where); else put(0);
     }
     return why ? { why } : { code, texts, entries };
   }
@@ -98,12 +114,13 @@ const TFEvents = (() => {
     let at = 12 + RECORD * made.length;
     const room = (n) => { at = at + 3 & ~3; const o = at; at += n; return o; };
     bytes.set([84, 70, 69, 86]);                           // TFEV
-    v.setUint32(4, 1, true); v.setUint32(8, made.length, true);
+    v.setUint32(4, 2, true); v.setUint32(8, made.length, true);
     made.forEach(({ number, event: e, talk, friend, before, code, texts, entries }, i) => {
       const o = 12 + RECORD * i, r = e.result || 'seen', answer = /^answer (\d)$/.exec(r), need = answer ? 8 * Number(answer[1]) : LEFT[r];
       const until = e.until ? slotOf(e.until) - 1 : 73;    // "until 12:00" ends with the quarter before
       bytes.set([number, STARTS.indexOf(e.start), talk, (e.parts || [1, 2, 3]).reduce((n, p) => n | 1 << (p - 1), 0), ...dayOf(e.from), ...dayOf(e.to), e.at ? slotOf(e.at) : 1, until, e.room || 0, DAYS[e.days || 'all'],
-        friend, ...(e.friendship || [0, 0]), before, before === 255 ? 0 : need, e.not ? 1 : 0], o);
+        friend, ...(e.friendship || [0, 0]), before, before === 255 ? 0 : need, e.not ? 1 : 0, e.area ? 1 : 0], o);
+      bytes.set(e.area || [0, 0, 0, 0], o + 52);
       const code_at = room(10 * code.length), offsets = room(4 * texts.length), letters = texts.reduce((n, t) => n + t.length + 1, 0) || 1, text_at = room(2 * letters), entries_at = room(4 * entries.length);
       code.forEach((c, k) => c.forEach((x, j) => v.setUint16(code_at + 10 * k + 2 * j, x, true)));
       let pos = 0;

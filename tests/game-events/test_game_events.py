@@ -46,6 +46,20 @@ class EventTests(unittest.TestCase):
                 with self.subTest(mutant["name"]):
                     self.assertIsNone(run.check_mutant(suite, folder, sources, Path(tmp), mutant))
 
+    def test_people_on_the_map(self):
+        self.need(run.missing_tools())
+        folder = HERE / "stage"
+        suite = json.loads((folder / "suite.json").read_text(encoding="utf-8"))
+        sources = [ROOT / s for s in suite["sources"]]
+        with tempfile.TemporaryDirectory() as tmp:
+            for standard in run.STANDARDS:
+                self.assertEqual(run.build(suite, folder, Path(tmp), standard, sources), "")
+                code, output = run.execute(Path(tmp) / "test")
+                self.assertEqual(code, 0, output)
+            for mutant in suite["mutants"]:
+                with self.subTest(mutant["name"]):
+                    self.assertIsNone(run.check_mutant(suite, folder, sources, Path(tmp), mutant))
+
 
 if __name__ == "__main__":
     unittest.main()

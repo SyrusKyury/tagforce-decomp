@@ -273,7 +273,7 @@ int host_character_place(int id, const HostWhen *when, HostPlace *out)
         at = r + PLACES_AT + line * PLACE_BYTES;
     if (at != 0 && at[2] != 0) {
         out->room = at[2];
-        out->dir = at[3] & 15;
+        out->dir = (at[3] & 15) | 1;             /* the people of the map have pictures for the four odd directions only */
         out->walk = at[3] >> 4;
         out->x = at[4];
         out->z = at[5];

@@ -68,6 +68,7 @@ int scal_get_cal_month(void);
 int st_check_ending(void);
 
 #ifndef __MWERKS__
+#include "host_events.h"
 int host_event_walk(void);
 #endif
 
@@ -229,6 +230,12 @@ void st_field_walk_poll(void)
             st_chr_set_pos(st_id_to_deck(r.chr[i].id), r.chr[i].x, r.chr[i].y, r.chr[i].dir);
     }
     st_pl_x18_set(-1);
+#ifndef __MWERKS__
+    if (r.kind == HOST_WALK_EVENT) {   /* the player has stepped where an event begins */
+        c->state = host_event_walk() ? 11 : 5;
+        return;
+    }
+#endif
     switch (r.kind) {
     default:
         switch (st_pl_room_get()) {

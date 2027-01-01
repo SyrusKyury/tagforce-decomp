@@ -6,6 +6,8 @@
  *     room.w, room.h                     cells;  room.walkable(x, z)
  *     room.draw(canvas, { x, z, dir, zoom, marks: [{ x, z, dir }] })   the cell in the middle; marks are arrows. zoom 1 is the size of the game
  *     room.cellAt(canvas, view, px, py)  the cell under a point of the canvas, null outside
+ *     room.at(canvas, view, x, z)        the point of the canvas of a place of the room
+ *   TFRoom.blank()                    -> a room of 48 by 48 cells without a picture;  TFRoom.path(room, from, to) -> the cells of a walk, the first and the last one too
  *   TFRoom.read(files)                -> the same from the files of its archive, for tests: { parts, map } */
 "use strict";
 const TFRoom = (() => {
@@ -91,7 +93,8 @@ const TFRoom = (() => {
   /* The point of the screen, in pixels of the game from its middle, of a place of the room. */
   const flat = (x, y, z) => [(x - z) * 0.70710678 * UNIT, -(2 * y - x - z) * 0.40824829 * UNIT];
   const middleOf = (map, x, z) => [CELL * (x + 0.5), map.height(x, z), CELL * (z + 0.5)];
-  const DIRS = [[0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1], [1, 0], [1, 1]];     // field_dirs
+  /* The eight directions on the map, from down on the screen, then clockwise (field_dirs, turned by 45 degrees as fld_dir_vec does). People of the map have pictures for the odd ones only. */
+  const DIRS = [[1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1], [1, 0]];
   function build(files) {
     const { parts, map } = read(files), textures = new Map();
     const texture = (name) => {
@@ -150,7 +153,46 @@ const TFRoom = (() => {
       }
       return near < 40 ? best : null;
     }
-    return { w: map.w, h: map.h, walkable: map.walkable, draw, cellAt };
+    return { w: map.w, h: map.h, walkable: map.walkable, draw, cellAt, at: placer(map) };
+  }
+  /* -> the point of the canvas of a place of the room; x and z can lie between two cells. */
+  const placer = (map) => (canvas, view, x, z) => {
+    const k = (view.zoom || 1) * canvas.width / 480, m = middleOf(map, view.x, view.z), [a, b] = flat(CELL * (x + 0.5) - m[0], map.height(Math.round(x), Math.round(z)) - m[1], CELL * (z + 0.5) - m[2]);
+    return [canvas.width / 2 + a * k, canvas.height / 2 + b * k];
+  };
+  /* A floor of cells, for a room whose picture is not there: the same, without walls. */
+  function blank() {
+    const map = { w: 48, h: 48, walkable: (x, z) => x >= 0 && z >= 0 && x < 48 && z < 48, height: () => 0 }, at = placer(map);
+    function draw(canvas, view) {
+      const g = canvas.getContext("2d"), line = (a, b) => { g.beginPath(); g.moveTo(...at(canvas, view, ...a)); g.lineTo(...at(canvas, view, ...b)); g.stroke(); };
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.fillStyle = "#17202c"; g.fillRect(0, 0, canvas.width, canvas.height);
+      g.lineWidth = 1;
+      for (let i = 0; i <= 48; i++) { g.strokeStyle = i % 8 ? "#26364a" : "#3b5673"; line([i - 0.5, -0.5], [i - 0.5, 47.5]); line([-0.5, i - 0.5], [47.5, i - 0.5]); }
+    }
+    function cellAt(canvas, view, px, py) {
+      const k = (view.zoom || 1) * canvas.width / 480, u = (px - canvas.width / 2) / k / UNIT / 0.70710678, v = (py - canvas.height / 2) / k / UNIT / 0.40824829, x = Math.round(view.x + (u + v) / 2 / CELL), z = Math.round(view.z + (v - u) / 2 / CELL);
+      return map.walkable(x, z) ? { x, z } : null;
+    }
+    return { w: map.w, h: map.h, walkable: map.walkable, draw, cellAt, at, blank: true };
+  }
+  /* The cells from one to another, as the game finds them (host_stage_field.h): eight ways, a corner only between two free cells; without a way straight there. */
+  function path(room, from, to) {
+    const key = (x, z) => x + z * room.w, before = new Map([[key(from.x, from.z), null]]), far = new Map([[key(from.x, from.z), 0]]), open = [[0, from.x, from.z]], free = (x, z) => room.walkable(x, z) || (x === to.x && z === to.z);
+    while (open.length) {
+      let k = 0;
+      open.forEach((o, i) => { if (o[0] < open[k][0]) { k = i; } });
+      const [d, x, z] = open.splice(k, 1)[0];
+      if (x === to.x && z === to.z) { break; }
+      for (const [a, b] of DIRS) {
+        if (!free(x + a, z + b) || (a && b && !(free(x + a, z) && free(x, z + b)))) { continue; }
+        const n = key(x + a, z + b), e = d + (a && b ? 1.4142 : 1);
+        if (!far.has(n) || e < far.get(n) - 1e-6) { far.set(n, e); before.set(n, [x, z]); open.push([e, x + a, z + b]); }
+      }
+    }
+    const out = [];
+    for (let at = before.has(key(to.x, to.z)) ? [to.x, to.z] : null; at; at = before.get(key(...at))) { out.unshift({ x: at[0], z: at[1] }); }
+    return out.length ? out : [{ ...from }, { ...to }];
   }
   const opened = new Map();
   function open(number) {
@@ -183,7 +225,7 @@ const TFRoom = (() => {
         ok.disabled = !good;
         said.textContent = !room ? "" : good ? "Click where he stands. Click there again, or Turn, to change where he looks. Drag to move." : "Nobody can stand there: choose another cell.";
       }
-      const zoom = (k) => { view.zoom = Math.min(4, Math.max(0.2, view.zoom * k)); show(); }, turn = () => { at.dir = (at.dir + 1) % 8; show(); };
+      const zoom = (k) => { view.zoom = Math.min(4, Math.max(0.2, view.zoom * k)); show(); }, turn = () => { at.dir = ((at.dir | 1) + 2) % 8; show(); };        // those who stand on the map have four directions
       async function go(n) {
         number = n; list.value = String(n); room = null; ok.disabled = true;
         said.textContent = "Opening the room…";
@@ -191,7 +233,7 @@ const TFRoom = (() => {
         if (number !== n || ended) { return; }
         if (!r) { said.textContent = "Your disc has no picture of this room, or this browser cannot draw it."; const g = canvas.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); return; }
         room = r;
-        if (n !== start.room || at.x === undefined) { at = { ...middle(r), dir: 0 }; }
+        if (n !== start.room || at.x === undefined) { at = { ...middle(r), dir: 1 }; }
         view = { x: at.x, z: at.z, zoom: view.zoom };
         show();
       }
@@ -222,6 +264,6 @@ const TFRoom = (() => {
       go(ROOMS.some(([n]) => n === start.room) ? start.room : 6);
     });
   }
-  return { ROOMS, pick, middle, open, read, nameOf, build: (files) => (begin() ? build(files) : null), forget: () => opened.clear() };
+  return { ROOMS, DIRS, pick, middle, open, blank, path, read, nameOf, build: (files) => (begin() ? build(files) : null), forget: () => opened.clear() };
 })();
 if (typeof module !== "undefined" && module.exports) { module.exports = TFRoom; }

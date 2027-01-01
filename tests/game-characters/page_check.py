@@ -104,10 +104,10 @@ def main(argv):
                 said = give({"characters/kai/character.toml": kai, "decks/storm/deck.toml": deck, "events/meeting/event.toml": scene})
                 made = json.loads(ev(FILE.replace("recipes.bin", "events.bin")))
                 recipe = json.loads(ev(FILE))[12] | json.loads(ev(FILE))[13] << 8
-                code = [made[i] | made[i + 1] << 8 for i in range(64, len(made) - 1, 2)]
+                code = [made[i] | made[i + 1] << 8 for i in range(68, len(made) - 1, 2)]
                 page.expect("an event is there, with the numbers of his character and deck", said == [["Kai"], ["Storm"], []] and made[:4] == [84, 70, 69, 86] and [0xC352, 46, 1, 0, 0] == code[10:15] and [0xC3F6, recipe] == code[20:22] and "Events: Meeting" in ev("panel()"), str(said) + str(code[:40]))
                 given = json.loads(ev(GIVEN.replace("RECIPES", "EVENTS").replace("recipes.bin", "events.bin")))
-                page.expect("the game gets it at the next start", given[0] == "/events.bin" and given[1].startswith("84,70,69,86,1,0,0,0,1"), str(given)[:80])
+                page.expect("the game gets it at the next start", given[0] == "/events.bin" and given[1].startswith("84,70,69,86,2,0,0,0,1"), str(given)[:80])
                 said = give({"events/meeting/event.toml": scene})
                 page.expect("an event without its character says why", "me.kai is not installed" in str(said[2]), str(said))
                 jay = 'id = "me.jay"\nchanges = true\nlike = 2\nlike_name = "Jaden Yuki"\nname = "Jay"\ntalk = ["Yo"]\n'
