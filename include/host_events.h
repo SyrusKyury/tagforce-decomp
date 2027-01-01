@@ -19,7 +19,7 @@
 #define HOST_OP_ELSE 0xC3FD
 #define HOST_OP_END 0xC3FE
 #define HOST_OP_STYLE 0xC3FF           /* something to wear (host_styles.h): a its number, b 1: he puts it on */
-#define HOST_OP_MUSIC 0xC400           /* a: 0 that of the room, 1 none, 2 the track b of the game (1 to 23, st_remap_8124b0) */
+#define HOST_OP_MUSIC 0xC400           /* a: 0 that of the room, 1 none, 2 the track b of the game (1 to 23, st_remap_8124b0), 3 the piece b of the author (host_music.h) */
 #define HOST_MARK 15                   /* an exclamation mark, as a kind of bubble (include/host_mark_field.h) */
 #define HOST_WALK_EVENT 0x40           /* how a walk ends when an event begins where the player steps (StFreeResult.kind) */
 

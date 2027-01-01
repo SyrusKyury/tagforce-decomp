@@ -19,6 +19,7 @@ const TFEventEditor = (() => {
   const LOOKS = [[1, "Down left"], [3, "Up left"], [5, "Up right"], [7, "Down right"]];          // people of the map have pictures for these
   const listed = (word) => (typeof TF_GAME_LISTS === "undefined" ? "" : TF_GAME_LISTS).split(/\r?\n/).map((l) => new RegExp(`^${word} (\\d+) (.+)$`).exec(l)).filter(Boolean).map((m) => [Number(m[1]), m[2].trim()]);
   const GAME = new Map(typeof TF_GAME_CARDS === "undefined" ? [] : TF_GAME_CARDS);
+  let songs = new Map(), heard = null;                     // music of this event: name of the file -> its bytes; what plays in the page
   let host, start, steps = [], begins = { conditions: [] }, now = null, area = null, map = null, held = null, dirty = false, dressed = false, folk = [], poses = {}, ofGame = {};      // folk: [[id, name]]; from the disc: poses: { character: [{ face, frame }] }, ofGame: { character: his decks }
 
   // ---- the file
@@ -26,7 +27,7 @@ const TFEventEditor = (() => {
     const value = (v) => (typeof v === "string" ? JSON.stringify(v).replace(/\u007f/g, "\\u007f") : Array.isArray(v) ? `[${v.map(value).join(", ")}]` : String(v)), lines = [];
     ["schema", "id", "name", "start", "who", "who_name", "parts", "from", "to", "at", "until", "days", "room", "room_name", "area", "friend", "friendship", "after", "result", "not", "calendar", "mark", "any"].forEach((k) => { if (event[k] !== undefined) { lines.push(k + " = " + value(event[k])); } });
     (event.condition || []).forEach((c) => { lines.push("", "[[condition]]", ...["step", "is", "not", "who", "who_name", "rank", "style", "event", "result", "number", "id", "least", "most", "from", "to", "at", "until", "percent"].filter((k) => c[k] !== undefined).map((k) => k + " = " + value(c[k]))); });
-    (event.step || []).forEach((s) => { lines.push("", "[[step]]", ...["block", "kind", "who", "who_name", "side", "face", "say", "answers", "goes", "when", "any", "yes", "no", "deck", "second", "second_deck", "partner", "partner_deck", "again", "won", "lost", "draw", "number", "id", "count", "amount", "style", "wear", "track", "points", "x", "z", "dir", "run", "meanwhile", "to", "seconds", "strength"].filter((k) => s[k] !== undefined).map((k) => k + " = " + value(s[k]))); });
+    (event.step || []).forEach((s) => { lines.push("", "[[step]]", ...["block", "kind", "who", "who_name", "side", "face", "say", "answers", "goes", "when", "any", "yes", "no", "deck", "second", "second_deck", "partner", "partner_deck", "again", "won", "lost", "draw", "number", "id", "count", "amount", "style", "wear", "track", "file", "points", "x", "z", "dir", "run", "meanwhile", "to", "seconds", "strength"].filter((k) => s[k] !== undefined).map((k) => k + " = " + value(s[k]))); });
     return lines.join("\n") + "\n";
   }
   /* A question has inside: [steps of each answer], a duel { won, lost, draw }; draw is null when it is as lost. An "only if" { conditions, yes, no }. */
@@ -103,6 +104,31 @@ const TFEventEditor = (() => {
       changed(); draw();
     };
     return e;
+  }
+  const SONG = /\.(mp3|ogg|m4a|wav|flac)$/i, SONG_BYTES = 8 << 20;
+  /* Asks for a sound file, and makes it the music of step s. */
+  function song(s) {
+    const e = make("input", { type: "file", accept: ".mp3,.ogg,.m4a,.wav,.flac" });
+    e.onchange = async () => {
+      const f = e.files[0], end = f && SONG.exec(f.name);
+      if (!f) { return; }
+      if (!end || f.size > SONG_BYTES) { $("v-error").textContent = end ? `${f.name} has ${(f.size / 1048576).toFixed(1)} MB, 8 at most. Save it as an MP3.` : "The music can be an MP3, OGG, M4A, WAV or FLAC file."; draw(); return; }
+      const base = (TFWriter.slug(f.name.slice(0, -end[0].length)) || "music").slice(0, 36), bytes = new Uint8Array(await f.arrayBuffer());
+      let name = base + end[0].toLowerCase();
+      for (let n = 2; songs.has(name); n++) { name = base + "-" + n + end[0].toLowerCase(); }
+      songs.set(name, bytes);
+      delete s.to; delete s.track; s.file = name;
+      changed(); draw();
+    };
+    e.oncancel = () => draw();
+    e.click();
+  }
+  function listen(name) {
+    if (heard) { heard.pause(); URL.revokeObjectURL(heard.src); heard = null; }
+    if (!name || !songs.has(name)) { return; }
+    heard = new Audio(URL.createObjectURL(new Blob([songs.get(name)])));
+    Object.assign(heard, { loop: true, volume: 0.6, tfName: name });
+    heard.play().catch(() => {});
   }
   const PLAYS = { 1: "red dormitory and its rooms", 2: "main gate, classroom, shop", 3: "laboratory", 4: "forest, volcano", 5: "abandoned dormitory", 6: "blue dormitory", 7: "yellow dormitory, harbour, beach", 8: "special arena" };
   const TRACKS = Array.from({ length: 23 }, (_, i) => [i + 1, `Track ${i + 1} of the game` + (PLAYS[i + 1] ? ": " + PLAYS[i + 1] : "")]);
@@ -201,7 +227,8 @@ const TFEventEditor = (() => {
       case "wait": return [make("div", { className: "v-line" }, pick([["", "Some seconds"], ["all", "Until everybody has arrived"]], s.seconds ? "" : "all", "For what", (v) => { if (v) { delete s.seconds; } else { s.seconds = 1; } draw(); }), s.seconds && seconds(s))];
       case "fade": return [make("div", { className: "v-line" }, pick([["dark", "It gets dark"], ["light", "It gets light again"]], s.to, "What", (v) => { s.to = v; }), seconds(s))];
       case "shake": return [make("div", { className: "v-line" }, pick([[1, "A little"], [2, "Some"], [3, "A lot"], [4, "Very much"]], s.strength || 2, "How much", (v) => { s.strength = Number(v); }), seconds(s))];
-      case "music": return [pick([["room", "The music of the room again"], ["silence", "No music"], ...TRACKS], s.to || s.track, "Which music", (v) => { delete s.to; delete s.track; if (/^\d/.test(v)) { s.track = Number(v); } else { s.to = v; } }), make("p", { className: "help", textContent: "It plays until the next step like this, also after a duel. At the end of the scene the room has its own again." })];
+      case "music": return [pick([["room", "The music of the room again"], ["silence", "No music"], ["new", "A file of yours…"], ...[...songs.keys()].map((n) => [n, n]), ...TRACKS], s.to || s.file || s.track, "Which music", (v) => { if (v === "new") { setTimeout(() => song(s)); return; } delete s.to; delete s.track; delete s.file; if (/^\d+$/.test(v)) { s.track = Number(v); } else if (songs.has(v)) { s.file = v; } else { s.to = v; } }),
+        s.file && make("div", { className: "v-line" }, make("button", { type: "button", textContent: heard && heard.tfName === s.file ? "Stop" : "Listen", onclick: () => { listen(heard && heard.tfName === s.file ? null : s.file); draw(); } })), make("p", { className: "help", textContent: "It plays until the next step like this, also after a duel. At the end of the scene the room has its own again." })];
       case "card": return [make("div", { className: "v-line" }, cardOf(s), pick([[1, "1 copy"], [2, "2 copies"], [3, "3 copies"]], s.count || 1, "Copies", (v) => { s.count = Number(v); }))];
       case "style": return [pick([["", "Choose…"], ...TFStyles.GAME.map((x) => [x.id, x.name])], s.style, "Something to wear", (v) => { s.style = v; }), make("label", { className: "check" }, make("input", { type: "checkbox", checked: Boolean(s.wear), onchange: (e) => { if (e.target.checked) { s.wear = true; } else { delete s.wear; } changed(); } }), "He puts it on at once"),
         make("p", { className: "help", textContent: "It is his from then on, whatever it needs or costs elsewhere." })];
@@ -240,7 +267,7 @@ const TFEventEditor = (() => {
       case "card": return ["Card", s.id !== undefined ? (host.cards.find((c) => c.id === s.id) || { name: s.id }).name : GAME.get(s.number) || "…"];
       case "money": return ["DP", String(s.amount)];
       case "style": return ["To wear", (TFStyles.GAME.find((x) => x.id === s.style) || { name: "…" }).name];
-      case "music": return ["Music", s.track ? "track " + s.track : s.to === "silence" ? "none" : "of the room"];
+      case "music": return ["Music", s.file ? s.file : s.track ? "track " + s.track : s.to === "silence" ? "none" : "of the room"];
       case "friendship": return ["Friendship", who()];
       default: return [name, s.seconds ? s.seconds + " s" : ""];
     }
@@ -388,6 +415,7 @@ const TFEventEditor = (() => {
   }
   function play(list, i = 0) {
     Object.assign(stage, { queue: list.slice(i), cast: [], page: 0, step: null, dark: 0, at: i ? situation(list[i - 1]).at : new Map(), run: stage.run + 1 });
+    listen(null);
     next();
     $("v-stage").scrollIntoView({ block: "nearest" });
   }
@@ -423,6 +451,7 @@ const TFEventEditor = (() => {
       }
       stage.at.set(s.who, { x: s.x, z: s.z, dir: (stage.at.get(s.who) || { dir: 1 }).dir });
     }
+    if (s.kind === "music") { listen(s.file || null); next(); return; }
     if (s.kind === "fade") { for (let k = 1; k <= 6; k++) { stage.dark = s.to === "dark" ? k / 6 : 1 - k / 6; await shown(); await pause((s.seconds || 1) * 1000 / 6); if (run !== stage.run) { return; } } }
     await shown();
     if (s.kind === "shake" && !quiet) { const e = $("v-screen"); for (let k = 0; k < s.seconds * 20; k++) { const n = (s.strength || 2) * 1.5; e.style.transform = `translate(${(Math.random() - 0.5) * 2 * n}px, ${(Math.random() - 0.5) * 2 * n}px)`; await pause(50); if (run !== stage.run) { break; } } e.style.transform = ""; }
@@ -439,7 +468,7 @@ const TFEventEditor = (() => {
     if (stage.dark) { const g = $("v-screen").getContext("2d"); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = `rgba(0, 0, 0, ${stage.dark})`; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); }
     const button = (textContent, onclick, props) => make("button", { type: "button", textContent, onclick, ...props }), into = (l) => { stage.queue = [...l, ...stage.queue]; next(); }, buttons = [];
     let said = "";
-    if (!s) { said = steps.length ? "The scene is over." : "Add a step: the scene is played here."; } else if (says) { said = pages > 1 ? `Page ${stage.page + 1} of ${pages}` : ""; buttons.push(button("Next", () => { if (stage.page < pages - 1) { stage.page++; shown(); } else { next(); } })); } else if (s.kind === "ask") { said = "The player answers:"; s.answers.forEach((a, i) => buttons.push(button(a || "…", () => into(s.inside[i])))); } else if (s.kind === "if") {
+    if (!s) { listen(null); said = steps.length ? "The scene is over." : "Add a step: the scene is played here."; } else if (says) { said = pages > 1 ? `Page ${stage.page + 1} of ${pages}` : ""; buttons.push(button("Next", () => { if (stage.page < pages - 1) { stage.page++; shown(); } else { next(); } })); } else if (s.kind === "ask") { said = "The player answers:"; s.answers.forEach((a, i) => buttons.push(button(a || "…", () => into(s.inside[i])))); } else if (s.kind === "if") {
       said = `${s.any ? "One of these" : "Only if"}: ${s.conditions.map(TF.words).join(s.any ? "; or " : "; and ") || "no condition yet"}. Is it so?`;
       buttons.push(button("Yes, it is so", () => into(s.yes)), button("No", () => into(s.no)));
     } else if (s.kind === "duel") {
@@ -508,7 +537,7 @@ const TFEventEditor = (() => {
     d.replaceChildren(...Array.from({ length: last }, (_, i) => make("option", { value: i + 1, textContent: i + 1 })));
     d.value = String(at);
   }
-  function close() { dirty = false; $("event").hidden = true; host.close(); }
+  function close() { dirty = false; listen(null); $("event").hidden = true; host.close(); }
   function dress() {
     if (dressed) { return; }
     dressed = true;
@@ -541,7 +570,8 @@ const TFEventEditor = (() => {
       e.preventDefault();
       const now = draft(), why = wrong(now);
       if (why) { $("v-error").textContent = "Not saved. " + why; return; }
-      try { await host.save(now); close(); } catch (error) { $("v-error").textContent = error.message || String(error); }
+      const used = new Set(now.step.map((s) => s.file).filter(Boolean));
+      try { await host.save(now, new Map([...songs].filter(([n]) => used.has(n)))); close(); } catch (error) { $("v-error").textContent = error.message || String(error); }
     };
     addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); } });
   }
@@ -552,6 +582,7 @@ const TFEventEditor = (() => {
     const e = start.event || {}, names = listed("character"), same = (n) => names.filter(([, x]) => x === n).length > 1;
     folk = [...host.people.filter((p) => !p.like).map((p) => [p.id, p.name]), ...names.sort((a, b) => a[1].localeCompare(b[1])).map(([id, n]) => { const own = host.people.find((p) => p.like === id); return [id, own ? own.name : same(n) ? `${n} (${id})` : n]; })];
     steps = tree(e);
+    songs = new Map(Object.entries(e.songs || {}));
     now = null; held = null; area = e.area ? e.area.slice() : null;
     $("v-name").value = e.name || "";
     $("v-start").value = e.start === "talk" ? "talk" : e.area ? "area" : e.room ? "room" : "auto";

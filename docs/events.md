@@ -78,6 +78,10 @@ Of the event itself, or of a step: `kind = "if"`, `when = "gate"`, `yes` and `no
 
 `not = true` turns each of them round. The main story of the game goes by days, so what has happened in it is a `date`. Older files have `friend`, `friendship`, `after`, `result` and `not` at the top; they still count, and the editor writes them as conditions.
 
+## Music of the author
+
+`file` names an MP3, OGG, M4A, WAV or FLAC in the folder `music` beside `event.toml`: small letters, digits and `-`, 8 MB at most; the first six minutes play, again and again. The page turns it into `music.bin` when the patch is installed (`platform/web/ui/lib/music.js`), `platform/pc/music.c` plays it at the volume of the music in the options.
+
 ## Where people are
 
 While an event with a `room` waits (its days, hours and conditions hold and it has not happened) those with a `place` in it stand there, in the first cell it gives them, and nowhere else; the map of the island shows them there too. Those who only speak in it are in no room. Who has to be talked to stays where he is unless he has a `place`.
@@ -90,7 +94,7 @@ The day is marked in the calendar of the PDA and the name of the event stands be
 
 ## Steps
 
-Others: `music` (`track` = 1 to 23, one of the game, or `to` = "silence" or "room"; it goes on after a duel, and at the end the room has its own again), `tell` (`say`, a text without a speaker), `style` (`style` = the id of something to wear, docs/styles.md; it is his from then on, `wear = true`: he puts it on at once), `money` (`amount` DP), `friendship` (`who`, `points`; both can be less than 0), `leave` (the figures go).
+Others: `music` (`track` = 1 to 23, one of the game, `file` = "battle.mp3", a file of the folder `music` beside event.toml, or `to` = "silence" or "room"; it goes on after a duel, and at the end the room has its own again), `tell` (`say`, a text without a speaker), `style` (`style` = the id of something to wear, docs/styles.md; it is his from then on, `wear = true`: he puts it on at once), `money` (`amount` DP), `friendship` (`who`, `points`; both can be less than 0), `leave` (the figures go).
 
 People on the map, in an event with a `room`. The player is the character 0; x and z are cells:
 

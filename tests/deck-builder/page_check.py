@@ -643,6 +643,19 @@ def event(page, tmp):
     fill(last + ".v-conditions .v-add", "money"); fill(last + ".v-condition input:not(.find-in)", "500")
     fill(last + ".v-in .v-add", "tell"); fill(last + ".v-in textarea", "Rich")
     page.expect("with one it is ready", page.text("#v-state") == "Ready", page.text("#v-why"))
+    # music: one of the game, then a file of the author, kept in the patch
+    fill("#v-scene > div > .find > .v-add", "music")
+    page.expect("the music of the game says where it plays", "forest" in ev(f"document.querySelector({json.dumps(last + 'select')}).selectedOptions[0].textContent"), "")
+    ev("(() => { const was = HTMLInputElement.prototype.click; HTMLInputElement.prototype.click = function () { if (this.type !== 'file') { return was.call(this); } const d = new DataTransfer(); d.items.add(new File([new Uint8Array([1, 2, 3])], 'My Battle!.mp3')); this.files = d.files; HTMLInputElement.prototype.click = was; this.onchange(); }; })()")
+    fill(last + "select", "new")
+    wait("document.querySelector('#v-short').textContent.includes('my-battle.mp3')")
+    page.expect("a file of the author is its music", page.text("#v-state") == "Ready", page.text("#v-why"))
+    click("#v-form button[type=submit]")
+    wait("document.getElementById('event').hidden")
+    click("#events [aria-label='Edit First meeting']")
+    wait("!document.getElementById('event').hidden")
+    page.expect("and is there again", "my-battle.mp3" in page.text("#v-short") and page.text("#v-state") == "Ready", page.text("#v-short") + page.text("#v-why"))
+    ev("[...document.querySelectorAll('#v-scene > div > .v-steps > .v-step:last-child > .v-head button')].pop().click()")
     # a step between two others, and the scene in short
     short = lambda: ev("[...document.querySelectorAll('#v-short > ul > li > .v-row b')].map(b => b.textContent).join()")  # noqa: E731
     before = short()

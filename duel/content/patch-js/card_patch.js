@@ -493,7 +493,7 @@
 
   var EVENT_FIELDS = ["schema", "id", "name", "start", "who", "who_name", "parts", "from", "to", "at", "until", "days", "room", "room_name", "area", "friend", "friendship", "after", "result", "not", "mark", "calendar", "any", "condition", "step"], EVENT_STEPS = 400,
     CONDITION_FIELDS = { friendship: ["who", "least", "most"], story: ["who", "least", "most"], event: ["event", "result"], date: ["from", "to"], time: ["at", "until"], money: ["least", "most"], medals: ["least", "most"], "rank-won": ["rank", "least", "most"], style: ["style"], worn: ["style"], card: ["number", "id", "least", "most"], won: ["who", "least", "most"], lost: ["who", "least", "most"], partner: ["who"], known: ["who"], chance: ["percent"] },
-    STEP_FIELDS = { say: ["who", "say", "side", "face"], tell: ["say"], leave: [], ask: ["answers", "goes"], "if": ["when", "any", "yes", "no"], duel: ["who", "deck", "second", "second_deck", "partner", "partner_deck", "again", "won", "lost", "draw"], card: ["number", "id", "count"], money: ["amount"], style: ["style", "wear"], music: ["track", "to"], friendship: ["who", "points"],
+    STEP_FIELDS = { say: ["who", "say", "side", "face"], tell: ["say"], leave: [], ask: ["answers", "goes"], "if": ["when", "any", "yes", "no"], duel: ["who", "deck", "second", "second_deck", "partner", "partner_deck", "again", "won", "lost", "draw"], card: ["number", "id", "count"], money: ["amount"], style: ["style", "wear"], music: ["track", "file", "to"], friendship: ["who", "points"],
       place: ["who", "x", "z", "dir"], walk: ["who", "x", "z", "run", "meanwhile"], turn: ["who", "dir", "to"], gone: ["who"], wait: ["seconds"], fade: ["to", "seconds"], shake: ["seconds", "strength"] },
     ON_MAP = ["place", "walk", "turn", "gone"];       // on the map of the room; there the player is the character 0
   function whole(v, low, high) { return typeof v === "number" && Number.isInteger(v) && v >= low && v <= high; }
@@ -612,7 +612,7 @@
       if (s.kind === "shake" && s.seconds === undefined) { out.push(at + ".seconds: required"); }
       if (s.strength !== undefined && !whole(s.strength, 1, 4)) { out.push(at + ".strength: 1 to 4"); }
       if (s.kind === "fade" && ["dark", "light"].indexOf(s.to) < 0) { out.push(at + ".to: dark or light"); }
-      if (s.kind === "music" && ((s.track === undefined) === (s.to === undefined) || (s.track !== undefined && !whole(s.track, 1, 23)) || (s.to !== undefined && ["room", "silence"].indexOf(s.to) < 0))) { out.push(at + ": track, 1 to 23, or to = room or silence"); }
+      if (s.kind === "music" && ([s.track, s.file, s.to].filter(function (x) { return x !== undefined; }).length !== 1 || (s.file !== undefined && !SONG.test(s.file)) || (s.track !== undefined && !whole(s.track, 1, 23)) || (s.to !== undefined && ["room", "silence"].indexOf(s.to) < 0))) { out.push(at + ": track, 1 to 23, to = room or silence, or file = a sound in the folder music"); }
       if (s.kind === "style" && (typeof s.style !== "string" || !PACK_ID.test(s.style))) { out.push(at + ".style: the id of something the player can wear"); }
       if (s.wear !== undefined && typeof s.wear !== "boolean") { out.push(at + ".wear: true or false"); }
       if (s.kind === "money" && (!whole(s.amount, -60000, 60000) || !s.amount)) { out.push(at + ".amount: 1 to 60000, or less than 0"); }
@@ -629,6 +629,7 @@
     }
     return out;
   }
+  var SONG = /^[a-z0-9][a-z0-9-]{0,39}\.(mp3|ogg|m4a|wav|flac)$/;      // in the folder music beside event.toml
   function openEvents(files, refused) {
     var events = [], ids = {};
     files.filter(function (f) { return /(^|\/)event\.toml$/.test(f.path); }).forEach(function (f) {
@@ -638,6 +639,11 @@
       problems = eventProblems(e);
       if (problems.length) { refused.push([label, "event.toml: " + problems[0]]); return; }
       if (ids[e.id]) { refused.push([label, "id " + e.id + " is also claimed by another event"]); return; }
+      var folder = f.path.slice(0, -"event.toml".length) + "music/", lacks;
+      e.songs = {};
+      files.forEach(function (x) { if (x.path.indexOf(folder) === 0 && SONG.test(x.path.slice(folder.length))) { e.songs[x.path.slice(folder.length)] = x.bytes; } });
+      lacks = e.step.filter(function (s) { return s.kind === "music" && s.file && !e.songs[s.file]; })[0];
+      if (lacks) { refused.push([label, "music/" + lacks.file + " is missing"]); return; }
       ids[e.id] = true;
       events.push(e);
     });
@@ -799,7 +805,7 @@
     catalog.cards.forEach(function (c) { known[c.id] = true; });
     var bad = {}, like = {};
     built.refused.forEach(function (r) { bad[r[0]] = true; });
-    var kept = files.filter(function (f) { return /(^|\/)((card|pack|deck|banlist|character|event|style)\.toml|(portrait|figure)\.(png|jpg)|original-effect\.txt|artwork\.[a-z0-9]{1,8}|picture\.(png|jpg)|(effect|summon)-[a-z][a-z0-9-]*\.lua|scene-[a-z]+\.clip|(summon|attack|activate|field|effect-[a-z][a-z0-9-]*)\.clip)$/.test(f.path); });
+    var kept = files.filter(function (f) { return /(^|\/)((card|pack|deck|banlist|character|event|style)\.toml|(portrait|figure)\.(png|jpg)|original-effect\.txt|artwork\.[a-z0-9]{1,8}|picture\.(png|jpg)|(effect|summon)-[a-z][a-z0-9-]*\.lua|scene-[a-z]+\.clip|music\/[a-z0-9][a-z0-9-]{0,39}\.(mp3|ogg|m4a|wav|flac)|(summon|attack|activate|field|effect-[a-z][a-z0-9-]*)\.clip)$/.test(f.path); });
     files.forEach(function (f) {
       var m = /^(?:(.*)\/)?artwork\.[a-z0-9]{1,8}$/.exec(f.path);
       if (!m) { return; }

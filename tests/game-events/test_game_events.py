@@ -46,6 +46,14 @@ class EventTests(unittest.TestCase):
                 with self.subTest(mutant["name"]):
                     self.assertIsNone(run.check_mutant(suite, folder, sources, Path(tmp), mutant))
 
+    def test_music_of_the_author(self):
+        self.need(None if shutil.which("node") and shutil.which("gcc") else "needs node and gcc")
+        with tempfile.TemporaryDirectory() as tmp:
+            made, program = Path(tmp) / "music.bin", Path(tmp) / "test"
+            for command in (["node", str(HERE / "music/make.js"), str(made)], ["gcc", "-std=gnu99", "-Wall", "-Wextra", "-Werror", "-iquote", str(ROOT / "include"), str(HERE / "music/test_music.c"), str(ROOT / "platform/pc/music.c"), "-o", str(program)], [str(program), str(made)]):
+                done = subprocess.run(command, capture_output=True, text=True)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
     def test_people_on_the_map(self):
         self.need(run.missing_tools())
         folder = HERE / "stage"

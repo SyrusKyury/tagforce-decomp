@@ -59,7 +59,7 @@ const TFEvents = (() => {
     const person = (who) => { const n = on.person(who); if (!n && !why) why = `${who} is not installed`; return n ? n - 1 : 1; };      // scripts count one less than the lists
     const actor = (who) => (who === 0 ? 0 : person(who));                                                                                          // on the map the player has the 0
     const moves = (event.step || []).some((s) => s.kind === 'place'), plays = (event.step || []).some((s) => s.kind === 'music');
-    const music = (m) => { if (m.to) put(OP.music, m.to === 'silence' ? 1 : 0); else put(OP.music, 2, m.track); };
+    const music = (m) => { if (m.to) put(OP.music, m.to === 'silence' ? 1 : 0); else if (m.file) { const n = on.music ? on.music(event.id, m.file) : undefined; if (n === undefined && !why) why = `the music ${m.file} is not there`; put(OP.music, 3, n || 0); } else put(OP.music, 2, m.track); };
     /* where: who stands where on the map, by what the scene has done so far. After a duel the room is loaded again and they have to come back. */
     const over = (where) => { if (where.dark) put(OP.light, FRAMES); if (moves) put(OP.gone, 0); if (plays) put(OP.music, 0); put(0); };
     for (const s of event.step || []) blocks.set(s.block || '', [...(blocks.get(s.block || '') || []), s]);

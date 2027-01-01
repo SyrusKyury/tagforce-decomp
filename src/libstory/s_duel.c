@@ -4,6 +4,7 @@
    is complete. Also the lesson duels and the 8 words of lesson parameters. */
 #include "libstory.h"
 #ifndef __MWERKS__
+#include "host_music.h"
 #include "host_recipes.h" /* the recipes of the player, platform/pc/recipes.c */
 int story_mode_get(void);
 int scal_get_month(void);
@@ -342,6 +343,9 @@ void st_duel_prepare(void)
 
     if (!st_duel_pending())
         return;
+#ifndef __MWERKS__
+    host_music_stop();
+#endif
     switch (st_duel.partner_mode) {
     case 1:
     default:

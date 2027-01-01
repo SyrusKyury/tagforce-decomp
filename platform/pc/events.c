@@ -93,7 +93,7 @@ static int command(const u8 *c, u32 texts)
     case HOST_OP_WAIT:
         return a <= 600;
     case HOST_OP_MUSIC:
-        return a <= 1 || (a == 2 && b >= 1 && b <= 23);
+        return a <= 1 || (a == 2 && b >= 1 && b <= 23) || (a == 3 && b < 200);
     case HOST_OP_STYLE:
         return a < HOST_STYLES_MAX && b <= 1;
     case HOST_OP_DECK:
