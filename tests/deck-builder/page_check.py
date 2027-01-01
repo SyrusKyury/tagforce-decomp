@@ -493,7 +493,9 @@ def disc(page, tmp):
     got = ev("(async () => { const f = await TFDisc.facts(), c = f.cards.get(4007), i = await TFDisc.image(4007), k = document.createElement('canvas').getContext('2d'); k.drawImage(i, 0, 0); return [f.cards.size > 2000, c.description, c.atk, c.def, String(c.head), f.byPassword.get(c.password), i.width, String(k.getImageData(40, 40, 1, 1).data)].join('|'); })()")
     page.expect("it is there after the page is loaded again, with texts, values and pictures", got == "true|From the disc, 4007.|1230|450|1,0,11,1,4,1,0,0|4007|78|255,0,0,255", got)
     got = ev("(async () => { const t = await TFDisc.track(3), none = await TFDisc.track(24); let why = ''; try { await TFTune.play(3); } catch (e) { why = e.message; } return [new TextDecoder().decode(t.slice(0, 4)), t.length, none, TFTune.number(), why].join('|'); })()")
-    page.expect("the music of the game is kept; without the decoder the page says so", got == f"RIFF|{len(tune(18))}||0|This copy of the editor cannot play the music of the game.", got)
+    plays = ev("Boolean(TF_AT3)")                          # a site that is built has the decoder
+    ev("TFTune.stop()")
+    page.expect("the music of the game is kept and plays; without the decoder the page says so", got == f"RIFF|{len(tune(18))}||" + ("3|" if plays else "0|This copy of the editor cannot play the music of the game."), got)
     page.expect("a figure of the game is put together from its pieces", figure() == "0,255,0,255|0,0,0,0", figure())
     look = lambda who: ev(f"""(async () => {{ const s = await TFDisc.sprite({who}); if (!s) {{ return 'none'; }} const at = (d, step, x, y) => String(s(d, step).getContext('2d').getImageData(x, y, 1, 1).data.slice(0, 3));
       return [[1, undefined], [3, 0], [5, undefined], [7, undefined]].map(([d, step]) => at(d, step, 25, 40) + ';' + at(d, step, 25, 90)).join('|'); }})()""")  # noqa: E731
