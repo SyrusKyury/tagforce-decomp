@@ -81,7 +81,7 @@ static void stage_turn(int who, int dir)
 
     if (c == 0 || dir < 0)
         return;
-    c->dir = n != 0 ? dir & 7 | 1 : dir & 7;           /* the people of the map have pictures for four directions, the odd ones */
+    c->dir = n != 0 ? (dir & 7) | 1 : dir & 7;           /* the people of the map have pictures for four directions, the odd ones */
     if (n != 0 && n->turned) {
         n->saved_dir = c->dir;                          /* he was turned to the player and would turn back */
         n->saved_anim = 0;

@@ -45,7 +45,7 @@
     {
       "name": "directions without a picture",
       "file": "include/host_stage_field.h",
-      "replace": "n != 0 ? dir & 7 | 1 : dir & 7",
+      "replace": "n != 0 ? (dir & 7) | 1 : dir & 7",
       "with": "dir & 7"
     },
     {
