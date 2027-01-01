@@ -10,6 +10,7 @@
 #ifndef __MWERKS__
 #include "host_pointer.h"
 #include "host_pointer_duel.h"
+#include "host_skins.h"
 #include "host_pointer_field_duel.h"
 extern DdCursor dd_cursor;             /* 0x08C54640 */
 #endif
@@ -901,6 +902,9 @@ void dd_m5_update(void)
             dd_scene_flags(7, 0);
             s->phase = 1;
             gim = dd_gim_get(0x4001B);
+#ifndef __MWERKS__
+            host_skins_fixed = 1;
+#endif
             cardinfo_open(s->card, gim, dd_gim_get(0x4001C));
             cardinfo_set_layer(8);
             pack = dd_bin_get(0x80024);
