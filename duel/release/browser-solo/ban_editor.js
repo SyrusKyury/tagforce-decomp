@@ -46,7 +46,7 @@ const TFBanEditor = (() => {
   const buttons = (kind, words) => LIMITS.map(([k, l, s], i) => `<button type="button" data-${kind}="${i}" class="b-${k}" title="${l}" aria-label="${l}">${words ? l : s}</button>`).join("");
   const T = TFCardTable("b", {
     section: $("ban"), extra: (c) => (c.own === null ? fusion.has(c.number) : c.extra), add, take, follow: true,
-    controls: `<div class="p-rarities b-limits" role="group" aria-label="Copies in a deck">${buttons("set", true)}</div><button id="b-front-less" type="button" class="ghost">Take out</button><button id="b-front-cover" type="button" class="ghost" title="The card that stands for the list">Put on the cover</button>`,
+    controls: `<div class="p-rarities b-limits" role="group" aria-label="Copies in a deck">${buttons("set", true)}</div><button id="b-front-less" type="button" class="ghost">Take out</button><button id="b-front-cover" type="button" class="d-cover" title="The card that stands for the list"></button>`,
     above: `<div class="p-into"><span>Add as</span><div role="group" aria-label="Limit of the cards you add">${buttons("into", true)}</div></div>`,
     hint: "Point at a card to read it. Two clicks, the right button or + put it in the list with the limit you chose. Drag it from row to row, or press 0, 1 or 2: the copies a deck can have.",
     badge: (key) => { const c = inList(key); return c ? ["0", "1", "2"][c.limit] : ""; }, closed: (c) => Boolean(inList(c.key)),
@@ -55,7 +55,7 @@ const TFBanEditor = (() => {
       document.querySelectorAll("#b-front [data-set]").forEach((b) => { b.setAttribute("aria-pressed", String(Boolean(now) && Number(b.dataset.set) === now.limit)); b.disabled = Boolean(c.gone) && !now; });
       $("b-front-less").disabled = !now;
       $("b-front-cover").hidden = !now;
-      $("b-front-cover").textContent = on ? "On the cover" : "Put on the cover";
+      $("b-front-cover").textContent = on ? "Cover of the list" : "Use as cover";
       $("b-front-cover").setAttribute("aria-pressed", String(Boolean(on)));
     },
     key: (e, card, inTable) => { const limit = inTable && /^[012]$/.test(e.key) ? Number(e.key) : -1; if (limit >= 0) { put(card, limit); } return limit >= 0; },

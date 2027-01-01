@@ -308,7 +308,7 @@
     const own = new Map(forDecks().map((c) => [c.id, c])), made = myBans(), row = (x, more) => {
       const all = [...(x.card || [])].sort((a, b) => a.limit - b.limit), first = x.cover !== undefined ? x.cover : all.length ? (all[0].number !== undefined ? all[0].number : all[0].id) : undefined, mineOne = own.get(first);
       return { name: x.name, small: x.card ? TFBanlists.counts(all.map((c) => [0, c.limit])) : "", why: null, cover: mineOne && mineOne.art ? { name: mineOne.name, art: mineOne.art } : null,
-        gameCover: async () => { const i = typeof first === "number" ? await TFArt.image(first) : null; return i ? i.src : null; }, ...more };
+        gameCover: async () => { const i = typeof first === "number" ? await TFArt.illustration(first) : null; return i ? i.toDataURL("image/png") : null; }, ...more };
     };
     return [...gameBans().map((g) => {
       const mineNow = made.find(([x]) => x.replaces === g.replaces);
@@ -417,8 +417,8 @@
     if (!numbers.length) { return null; }
     const own = await TFDisc.facts().catch(() => null), facts = own || await TFFacts.load(TF_GAME_CARDS.map(([n]) => n)), atk = (n) => { const c = facts && facts.cards.get(n); return c && c.head[0] === 1 ? c.atk : -1; };
     for (const n of [...new Set([...(numbers.includes(deck.cover) ? [deck.cover] : []), ...[...new Set(numbers)].sort((a, b) => atk(b) - atk(a)).slice(0, 3)])]) {
-      const image = await TFArt.image(n);
-      if (image) { return image.src; }
+      const image = await TFArt.illustration(n);
+      if (image) { return image.toDataURL("image/png"); }
     }
     return null;
   }

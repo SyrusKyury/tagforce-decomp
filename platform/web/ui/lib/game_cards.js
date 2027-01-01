@@ -593,7 +593,7 @@ const GC = (() => {
   const PACK_PICTURES = [['box', 128, 64], ['side', 32, 64], ['front', 128, 256], ['icon', 32, 64]];
   /* What the shop shows of a pack, from one upright picture (twice as high as wide; of another shape its middle), each as a canvas: the pack, the
      lower half of it on the front of the box, a strip of it on the side, small for the shelf. */
-  function packCanvases(image) {
+  function packCanvases(image, larger = 1) {
     const h = Math.min(image.height, image.width * 2), w = h / 2, x = (image.width - w) / 2, y = (image.height - h) / 2;
     const make = (cw, ch, paint) => { const c = Object.assign(document.createElement('canvas'), { width: cw, height: ch }), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; paint(g); return c; };
     const part = (g, px, py, pw, ph, ...to) => g.drawImage(image, x + px * w, y + py * h, pw * w, ph * h, ...to);       // in parts of the picture
@@ -605,7 +605,7 @@ const GC = (() => {
       g.fillStyle = light; g.fillRect(0, 0, fw, fh);
       for (const [top, high] of [[0, 0.055], [0.965, 0.035]]) for (let i = 0; i < high * fh; i += 2) { g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(0, Math.round(top * fh) + i, fw, 1); }       // the seams
     };
-    const pack = make(128, 256, (g) => front(g, 128, 256));
+    const pack = make(128 * larger, 256 * larger, (g) => front(g, 128 * larger, 256 * larger));
     return {
       box: make(128, 64, (g) => { white(g, 0, 0, 128, 64); part(g, 0, 0.6, 1, 0.25 * 60 / 64, 4, 0, 120, 60); }),
       side: make(32, 64, (g) => { white(g, 0, 0, 32, 64); part(g, 0.4, 0.6, 0.2, 0.24, 4, 0, 24, 60); }),

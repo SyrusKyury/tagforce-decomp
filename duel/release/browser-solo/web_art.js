@@ -2,6 +2,7 @@
  * (https://github.com/yugioh-artworks/artworks-index). A card has the same number there, in Konami's database, and in the game.
  *
  *   TFArt.ready()          -> whether there are pictures: reads the index, once in 30 days, and keeps the part of it that is needed
+ *   TFArt.illustration(number) -> a promise of a canvas with the illustration alone, without the frame of the card, or null
  *   TFArt.image(number)    -> a promise of the picture, or of null when there is none or the site cannot be reached
  *
  * Paths are never guessed, as that site asks: they come from its index. Pictures are asked for one at a time, when a card is seen; the browser keeps them. */
@@ -72,5 +73,14 @@ const TFArt = (() => {
     }
     return got.get(number);
   }
-  return { ready, image };
+  /* The pictures are whole cards, 256 x 372, and there are none of the illustration alone: it is always in the same place of the card. */
+  const INSIDE = [32 / 256, 69 / 372, 192 / 256, 192 / 372];
+  async function illustration(number) {
+    const i = await image(number);
+    if (!i) { return null; }
+    const [x, y, w, h] = INSIDE.map((v, k) => Math.round(v * (k % 2 ? i.naturalHeight : i.naturalWidth))), c = Object.assign(document.createElement("canvas"), { width: w, height: h });
+    c.getContext("2d").drawImage(i, x, y, w, h, 0, 0, w, h);
+    return c;
+  }
+  return { ready, image, illustration };
 })();

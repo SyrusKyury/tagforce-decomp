@@ -64,7 +64,7 @@
         const face = el('span', { className: 'cover', textContent: l.picture ? '' : l.name.slice(0, 1) }), show = (src) => { face.textContent = ''; face.style.backgroundImage = `url("${src}")`; };
         const number = typeof l.cover === 'number' ? l.cover : (l.rows || [[]])[0] && (l.rows || [[]])[0][0];
         if (l.picture) show(l.picture);
-        else if (number && number < 0x8000 && typeof TFArt !== 'undefined') TFArt.image(number).then((i) => { if (i) show(i.src); });      // as in the card editor
+        else if (number && number < 0x8000 && typeof TFArt !== 'undefined') TFArt.illustration(number).then((i) => { if (i) show(i.toDataURL('image/png')); });      // as in the card editor
         return face;
       };
       box.append(el('p', { className: 'muted', textContent: 'The default is put into a new game, and into your save the next time it is loaded. In the game you can choose another one from the Forbidden/Limited list.' }));

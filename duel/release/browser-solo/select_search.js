@@ -9,7 +9,7 @@
   function upgrade(select) {
     if (done.has(select) || select.multiple || !select.parentNode) { return; }
     done.add(select);
-    const id = "find-" + (++count), field = make("input", { type: "text", autocomplete: "off", spellcheck: false, className: "find-in" }), icon = make("span", { className: "find-icon" }), list = make("ul", { id, className: "combo-list", hidden: true }), box = make("span", { className: "find" });
+    const id = "find-" + (++count), field = make("input", { type: "text", autocomplete: "off", spellcheck: false, className: "find-in" }), icon = make("span", { className: "find-icon" }), list = make("ul", { id, className: "combo-list", hidden: true, popover: "manual" }), box = make("span", { className: "find" });
     let at = 0, hits = [], written = false;
     field.setAttribute("role", "combobox"); field.setAttribute("aria-autocomplete", "list"); field.setAttribute("aria-controls", id); field.setAttribute("aria-expanded", "false");
     list.setAttribute("role", "listbox");
@@ -29,7 +29,15 @@
       field.disabled = select.disabled; box.hidden = select.hidden;
       if (select.getAttribute("aria-label")) { select.id = select.id || id + "-of"; field.setAttribute("aria-labelledby", select.id); }
     }
-    const close = () => { list.hidden = true; written = false; field.setAttribute("aria-expanded", "false"); field.removeAttribute("aria-activedescendant"); show(); };
+    /* The list is above everything, also above what cuts the form (a panel, a window): its place is that of the field on the screen. */
+    function place() {
+      const r = field.getBoundingClientRect(), below = innerHeight - r.bottom - 8, above = r.top - 8, up = below < 220 && above > below;
+      list.classList.toggle("up", up);
+      list.style.cssText = `min-width:${r.width}px;max-height:${Math.max(90, Math.min(300, up ? above : below))}px;${up ? `bottom:${innerHeight - r.top + 3}px` : `top:${r.bottom + 3}px`};left:0`;
+      list.style.left = Math.max(8, Math.min(r.left, innerWidth - list.offsetWidth - 8)) + "px";
+    }
+    const follow = (e) => { const r = field.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) { close(); } else if (!list.contains(e.target)) { place(); } };
+    const close = () => { removeEventListener("scroll", follow, true); removeEventListener("resize", place); if (!list.hidden && list.matches(":popover-open")) { list.hidePopover(); } list.hidden = true; written = false; field.setAttribute("aria-expanded", "false"); field.removeAttribute("aria-activedescendant"); show(); };
     function open() {
       const want = plain(written ? field.value.trim() : "");
       hits = [...select.options].filter((o) => !o.disabled && !o.hidden && plain(words(o)).includes(want));
@@ -47,9 +55,10 @@
         return [...head, line];
       }), ...(hits.length ? [] : [make("li", { className: "group", textContent: "Nothing fits" })]));
       list.hidden = false;
+      if (list.showPopover && !list.matches(":popover-open")) { list.showPopover(); }
+      addEventListener("scroll", follow, true); addEventListener("resize", place);
       field.setAttribute("aria-expanded", "true");
-      const r = field.getBoundingClientRect(), below = innerHeight - r.bottom;
-      list.classList.toggle("up", below < 220 && r.top > below);
+      place();
       mark(true);
     }
     function mark(scroll) {
