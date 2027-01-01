@@ -60,7 +60,7 @@ const TFDeckEditor = (() => {
   function drawCover() {
     const c = T.chosen(), on = c && nameOf(c) === cover, b = $("d-front-cover");
     b.hidden = !c || !inDeck(c.key);
-    b.textContent = on ? "On the box" : "Put on the box";
+    b.textContent = on ? "Cover of the deck" : "Use as cover";
     b.setAttribute("aria-pressed", String(Boolean(on)));
     const known = cards.some((x) => nameOf(x) === cover);
     $("d-cover").replaceChildren(make("option", { value: "", textContent: "The monster with the most ATK" }), ...cards.map((x) => make("option", { value: x.key, textContent: x.name, selected: known && nameOf(x) === cover })));
@@ -92,7 +92,7 @@ const TFDeckEditor = (() => {
   const tiles = (which) => cards.filter((c) => Boolean(extra(c)) === which).flatMap((c) => Array.from({ length: c.count }, (_, k) => T.tile(c, `${c.name}, copy ${k + 1} of ${c.count}`)));
   const T = TFCardTable("d", {
     section: $("deck"), extra, add, take, fit,
-    controls: '<div class="d-count"><button id="d-front-less" type="button" aria-label="Take one out">−</button><span id="d-front-count"></span><button id="d-front-more" type="button" aria-label="Add one">+</button><button id="d-front-cover" type="button" class="ghost" title="The card that is seen on the box of the deck" hidden>Put on the box</button></div>',
+    controls: '<div class="d-count"><button id="d-front-less" type="button" aria-label="Take one out">−</button><span id="d-front-count"></span><button id="d-front-more" type="button" aria-label="Add one">+</button></div><button id="d-front-cover" type="button" class="d-cover" title="The card that is seen on the box of the deck" hidden></button>',
     hint: "Point at a card to read it. Two clicks, the right button or dragging put it in the deck or take it out.",
     badge: (key) => { const n = copies(key); return n ? "×" + n : ""; },
     closed: (c) => copies(c.key) >= COPIES,

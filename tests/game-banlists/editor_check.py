@@ -77,7 +77,7 @@ def banlists(page, tmp):
     page.expect("undo", page.text("#b-n-semi") == "1 card")
     click("#b-cards-limited .d-tile")
     click("#b-front-cover")
-    page.expect("its card on the cover", page.text("#b-what") == "Cover: Corvina" and page.text("#b-front-cover") == "On the cover", page.text("#b-what"))
+    page.expect("its card on the cover", page.text("#b-what") == "Cover: Corvina" and page.text("#b-front-cover") == "Cover of the list", page.text("#b-what"))
     name("Casa")
     click("#b-form button[type=submit]")
     wait(shut)

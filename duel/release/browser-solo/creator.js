@@ -169,10 +169,10 @@ const TFCreator = (() => {
   // ---- boxes in three dimensions
   const useImage = (picture) => { const [url, setUrl] = useState(null); useEffect(() => { if (!picture) { setUrl(null); return undefined; } const u = URL.createObjectURL(new Blob([picture.bytes], { type: picture.type })); setUrl(u); return () => URL.revokeObjectURL(u); }, [picture]); return url; };
   const hue = TFFace.hue;
-  function Box({ kind, name, small, why, cover, label, onOpen, children }) {
+  function Box({ kind, name, small, why, cover, whole, label, onOpen, children }) {
     return h("article", { className: `c-box ${kind}` + (why ? " not-ready" : "") },
       h("button", { type: "button", className: "c-open", "aria-label": label, onClick: onOpen }, h("span", { className: "solid", style: { "--hue": hue(name) } }, kind === "deckbox" && h("i", { className: "edge" }), kind === "deckbox" && h("i", { className: "lid" }),
-        h("span", { className: "front", style: cover ? { backgroundImage: `url("${cover}")` } : null }, h("i", { className: "gloss" }), h("b", null, name)))),
+        h("span", { className: "front" + (whole ? " whole" : ""), style: cover ? { backgroundImage: `url("${cover}")` } : null }, h("i", { className: "gloss" }), !whole && h("b", null, name)))),
       h("div", { className: "c-words" }, h("h3", null, name), h("p", { className: "muted" }, small), h("p", { className: "sr" }, why ? "" : "Ready"), why && h("p", { className: "bad problem" }, why), children));
   }
   const fits = (want, ...words) => !want || words.some((w) => plain(w || "").includes(want));
@@ -181,7 +181,7 @@ const TFCreator = (() => {
     return h("section", { id: id + "-section", "aria-label": title, hidden }, h(Head, { title }, add), !list.length ? h(Empty, { title: empty[0] }, empty[1]) : h(React.Fragment, null,
       list.length > 5 && h("div", { className: "c-tools one" }, h(Search, { label, value: search, onType: setSearch, options: list.map((x) => [x.id, x.name, ""]) })), h("div", { id, className: "c-shelf" }, found.map(row)), !found.length && h(Empty, { title: "Nothing fits" }, "Write less in the search.")));
   }
-  function PackBox({ x }) { const own = useImage(x.picture), card = useImage(x.picture ? null : x.art); return h(Box, { kind: "packbox", name: x.name, small: x.small, why: x.why, cover: own || card, label: "Edit " + x.name, onOpen: x.open }); }
+  function PackBox({ x }) { const own = useImage(x.picture), card = useImage(x.picture ? null : x.art); return h(Box, { kind: "packbox", name: x.name, small: x.small, why: x.why, cover: own || card, whole: Boolean(own), label: "Edit " + x.name, onOpen: x.open }); }
   function DeckBox({ x, seen }) {
     const own = useImage(x.cover && x.cover.art), [game, setGame] = useState(null);
     useEffect(() => {                                      // a card of the game: its picture from the web or the author's disc, only when the page is seen

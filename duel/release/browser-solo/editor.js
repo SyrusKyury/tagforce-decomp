@@ -122,7 +122,7 @@ const TFEditor = (() => {
   /* Suggestions under a text field. several: the field holds a list with commas, and they are about the part with the cursor. taken(): after a choice. */
   /* source: other things than archetypes: { label, find(typed) -> [[text for the field, what stands beside it]] }. */
   function suggest(input, several, taken, source) {
-    const list = make("ul", { hidden: true, id: "e-list-" + next++ });
+    const list = make("ul", { hidden: true, id: "e-list-" + next++, popover: "manual" });
     let shown = [], at = -1;
     list.setAttribute("role", "listbox");
     list.setAttribute("aria-label", source ? source.label : "Archetypes");
@@ -133,7 +133,15 @@ const TFEditor = (() => {
       const cursor = input.selectionStart, end = input.value.indexOf(",", cursor);
       return [input.value.lastIndexOf(",", cursor - 1) + 1, end < 0 ? input.value.length : end];
     };
-    const hide = () => { list.hidden = true; at = -1; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); };
+    /* Above everything, as the lists of select_search.js. */
+    const place = () => {
+      const r = input.getBoundingClientRect(), below = innerHeight - r.bottom - 8, above = r.top - 8, up = below < 220 && above > below;
+      list.style.cssText = `min-width:${Math.max(230, r.width)}px;max-height:${Math.max(90, Math.min(268, up ? above : below))}px;${up ? `bottom:${innerHeight - r.top + 4}px` : `top:${r.bottom + 4}px`}`;
+      list.style.left = Math.max(8, Math.min(r.left, innerWidth - list.offsetWidth - 8)) + "px";
+    };
+    const follow = (e) => { if (!list.contains(e.target)) { place(); } };
+    const shut = () => { removeEventListener("scroll", follow, true); if (list.matches(":popover-open")) { list.hidePopover(); } list.hidden = true; };
+    const hide = () => { shut(); at = -1; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); };
     const mark = (n) => {
       at = n;
       [...list.children].forEach((o, i) => o.setAttribute("aria-selected", String(i === at)));
@@ -166,8 +174,8 @@ const TFEditor = (() => {
         return o;
       }));
       mark(-1);
+      if (shown.length) { list.hidden = false; if (!list.matches(":popover-open")) { list.showPopover(); addEventListener("scroll", follow, true); } place(); } else { shut(); }
       list.scrollTop = 0;
-      list.hidden = !shown.length;
       input.setAttribute("aria-expanded", String(!list.hidden));
     };
     list.onpointerdown = (e) => { if (e.pointerType === "mouse") { e.preventDefault(); } };        // the field keeps the cursor

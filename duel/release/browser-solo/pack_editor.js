@@ -117,6 +117,7 @@ const TFPackEditor = (() => {
     return list.length;
   }
 
+  let opening = 0;
   // ---- a pack as the shop gives it: host_pack_open in platform/pc/packs.c
   function openPack() {
     const now = draft().pack, any = (list) => list[Math.floor(Math.random() * list.length)], all = now.rarity.reduce((n, r) => n + r.weight, 0);
@@ -128,6 +129,13 @@ const TFPackEditor = (() => {
     }
     $("p-opened-cards").replaceChildren(...[...got.slice(1), best].map((c) => make("figure", { className: "p-" + c.rarity }, Object.assign(T.tile(c, `${c.name}, ${LABEL[c.rarity]}`), { onclick: () => T.front(c) }), make("figcaption", { textContent: LABEL[c.rarity] }))));
     if (!$("p-opened").open) { $("p-opened").showModal(); }
+    const now_ = ++opening, name = now.name, figures = [...$("p-opened-cards").children].map((e, i, l) => ({ e, tone: getComputedStyle(e).getPropertyValue("--tone"), best: i === l.length - 1 }));
+    TFPackOpening.stop($("p-opened-show"));
+    requestAnimationFrame(async () => {                    // of several in a row only the last one is seen
+      if (now_ !== opening || !$("p-opened").open) { return; }
+      const front = picture ? GC.packCanvases(await createImageBitmap(new Blob([picture], { type: "image/png" })), 2).front : null;
+      if (now_ === opening && $("p-opened").open) { TFPackOpening.play($("p-opened-show"), { front, name, hue: TFFace.hue(name), figures }); }
+    });
   }
 
   // ---- a picture of the author's own
@@ -181,6 +189,7 @@ const TFPackEditor = (() => {
     $("p-own").onclick = () => T.change(() => { cards = cards.map((c) => ({ ...c, rarity: itsOwn(T.card(c.key)) })); }, "Every card has the rarity of the game. Undo brings the others back.");
     $("p-open").onclick = $("p-opened-again").onclick = openPack;
     $("p-opened-close").onclick = () => $("p-opened").close();
+    $("p-opened").addEventListener("close", () => { opening++; TFPackOpening.stop($("p-opened-show")); });
     ["p-name", "p-price", "p-slots", "p-message", "p-look", ...RARITIES.map(([k]) => "p-odds-" + k)].forEach((id) => { $(id).oninput = $(id).onchange = changed; });
     $("p-art").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; choosePicture(f); };
     $("p-art-remove").onclick = () => { picture = null; $("p-art-note").textContent = ""; changed(); drawPicture(); };
