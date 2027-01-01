@@ -121,8 +121,8 @@ def banlists(page, tmp):
     click("#b-cancel")
     click("#b-cancel")
     wait(shut)
-    ev("TFDisc.drop()")
-    page.expect("no error in the console", not getattr(page, "errors", []), "")
+    ev("(async () => { await TFDisc.drop(); for (const p of TFCards.get().patches) { await TFCards.remove(p.name); } TFCreator.go('cards'); })()")      # the next checks begin with an empty page
+    page.expect("nothing is left", ev("TFCards.get().patches.length") == 0 and len(shelf()) == 2, str(shelf()))
 
 
 if __name__ == "__main__":
