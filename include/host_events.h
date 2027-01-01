@@ -20,11 +20,16 @@
 #define HOST_OP_END 0xC3FE
 #define HOST_OP_STYLE 0xC3FF           /* something to wear (host_styles.h): a its number, b 1: he puts it on */
 #define HOST_OP_MUSIC 0xC400           /* a: 0 that of the room, 1 none, 2 the track b of the game (1 to 23, st_remap_8124b0), 3 the piece b of the author (host_music.h) */
+#define HOST_OP_ROOM 0xC401            /* a: another room, in which the scene goes on; 0: the scene is over and the player is on the map of the island */
+#define HOST_OP_PICTURE 0xC402         /* a: the picture a - 1 of the author over the whole screen (host_pictures.h), 0: none */
 #define HOST_MARK 15                   /* an exclamation mark, as a kind of bubble (include/host_mark_field.h) */
 #define HOST_WALK_EVENT 0x40           /* how a walk ends when an event begins where the player steps (StFreeResult.kind) */
 
 /* What an event leaves in its byte */
 enum { HOST_EVENT_SEEN = 1, HOST_EVENT_WON = 2, HOST_EVENT_LOST = 4, HOST_EVENT_ANSWER = 8 /* times the answer to the first question, 1 to 5 */ };
+
+/* How often it happens. ONCE and it is over; AGAIN: as long as its days last, each time the player comes, steps there or talks; MUST: once, and until then the clock stands still */
+enum { HOST_EVENT_ONCE, HOST_EVENT_AGAIN, HOST_EVENT_MUST };
 
 /* What a condition looks at. who: a character (2 to 151), the number of an event, or a card; the others have none. */
 enum { HOST_EVENT_IF_FRIENDSHIP = 1, HOST_EVENT_IF_STORY /* his level: 1 + how many of his own scenes are over */, HOST_EVENT_IF_EVENT, HOST_EVENT_IF_DATE /* month * 100 + day */, HOST_EVENT_IF_TIME /* 1 to 73 */, HOST_EVENT_IF_MONEY,
@@ -49,6 +54,15 @@ int host_event_waits(const HostEventNow *now, int item);
 int host_event_marked(const void *script);
 /* The script of the event that begins now, 0 for none; it counts as seen from here on. */
 void *host_event_now(const HostEventNow *now);
+/* The player has gone out of the room (x -1) or stands in this cell: what has happened there and can happen again waits again. */
+void host_event_left(int x, int z);
+/* The room in which the n-th event waits that shows a mark and has not happened yet; 0: no more. where: the room of somebody now, 0 for none */
+int host_event_place(const HostEventNow *now, int n, int (*where)(int item));
+/* An event that has to happen today, between now and the quarter of an hour `to` (73: the end of the day): the quarter where it begins, 0 for none. reach: whether the player can come to this
+   character, or with item 0 into this room, for one that he cannot reach stops nothing. name: that of the event. */
+int host_event_must(const HostEventNow *now, int to, int (*reach)(int item, int room), const unsigned short **name);
+/* A script that only says that this event comes first. */
+void *host_event_notice(const unsigned short *name);
 /* One that begins on a place of the room would begin now. It does not count as seen. */
 int host_event_here(const HostEventNow *now);
 /* The same for the cell where the player is now; asked while he walks (src/libfield/f_scene.c). */

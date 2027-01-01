@@ -38,6 +38,14 @@ static FieldFxDef *mark_def(void)
     return &def;
 }
 
+/* Flat on the screen, x and y its left top: for the map of the island. */
+void *host_mark_draw(void *list, int x, int y)
+{
+    list = dl_ambient_color(list, 0xFFFFFFFF);
+    list = gim_set_texture(list, mark_def()->gim);
+    return draw_sprite(draw_set_offsets(list, 24, 24, 24, 24), x, y, 0, 0, 0, 0, 0);
+}
+
 void fld_player_mark(int on)
 {
     if (field_player.active == 0)

@@ -69,7 +69,11 @@ int st_check_ending(void);
 
 #ifndef __MWERKS__
 #include "host_events.h"
+#include "host_music.h"
 int host_event_walk(void);
+void host_event_music(int what, int track);
+void host_stage_op(const StoryCmd *c);
+static int host_scene_left;            /* a scene has ended with the map of the island */
 #endif
 
 typedef struct StFreeChr {             /* character moved during the free walk */
@@ -127,6 +131,55 @@ void st_field_open_empty(void)
     c->state = 2;
 }
 
+#ifndef __MWERKS__
+/* HOST_OP_ROOM, the instruction pc of a scene of the player: as st_field_open, in the middle of it. Whom the scene puts there next stands there before it is seen, and the music that
+   follows is the first one. Returns the last instruction that was carried out. */
+int host_scene_room(const StoryCmd *script, int pc)
+{
+    int partner, music = 0;
+
+    if (script[pc].a == 0) {
+        host_scene_left = 1;
+        return pc;
+    }
+    st_fade(0, 1, 0);
+    gfx_overlay_enable(1);
+    st_fld_fade_out_wait();
+    host_event_left(-1, -1);
+    st_pl_room_set(script[pc].a);
+    st_fld_setup(1, 0);
+    st_fld_setup_room();
+    st_fld_setup_objs();
+    st_fld_setup_items();
+    st_fld_place_chrs();
+    if ((partner = st_pl_x14_get()) >= 0)
+        st_fld_partner(partner);
+    st_fld_events();
+    st_fld_pickups();
+    st_fld_night();
+    for (;; pc++) {
+        const StoryCmd *next = &script[pc + 1];
+
+        if (next->op == HOST_OP_MUSIC) {
+            host_event_music(next->a, next->b);
+            music = 1;
+        } else if (next->op == HOST_OP_PLACE || next->op == HOST_OP_GONE || next->op == HOST_OP_TURN)
+            host_stage_op(next);
+        else
+            break;
+    }
+    if (!music)
+        st_bgm_play_room();
+    st_fld_fade_in(1);
+    gfx_overlay_enable(0);
+    st_fade(1, 1, 0);
+    while (!st_fld_fade_in_done())
+        sys_frame_wait();
+    st_req_set_night(0);
+    return pc;
+}
+#endif
+
 /* the room map: picks the room to go to (fld command 0x1E) */
 void st_field_room_map(void)
 {
@@ -135,6 +188,9 @@ void st_field_room_map(void)
     int res[2];
     int room;
 
+#ifndef __MWERKS__
+    host_event_left(-1, -1);           /* what can happen again in a room does so the next time */
+#endif
     fld_cmd_start(0x1E, &arg);
     while (!fld_cmd_poll(0x1E, res))
         sys_frame_wait();
@@ -526,7 +582,17 @@ void st_vm_menu(void)
                 } else {
                     c->state = 5;
                     st_pl_x18_set(-1);
+#ifndef __MWERKS__
+                    if (host_scene_left) {
+                        st_fade(0, 1, 0);
+                        gfx_overlay_enable(1);
+                        c->state = 7;
+                    }
+#endif
                 }
+#ifndef __MWERKS__
+                host_scene_left = 0;
+#endif
             }
         } else {
             c->state = 4;

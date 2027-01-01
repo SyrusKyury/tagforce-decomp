@@ -664,12 +664,19 @@ void story_draw(void)
         c->step();
 }
 
+#ifndef __MWERKS__
+int host_event_clock(int kind, int *arg);     /* src/libstory/s_ev.c */
+#endif
+
 /* advances the date/time (kind 2..11), then the new-day updates */
 void st_fld_setup(int kind, int arg)
 {
     int same_day;
     int chr;
 
+#ifndef __MWERKS__
+    kind = host_event_clock(kind, &arg);      /* an event that has to happen holds it */
+#endif
     switch (kind) {
     case 2:
         scal_tick_next();

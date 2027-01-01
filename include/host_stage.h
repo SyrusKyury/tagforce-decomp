@@ -8,7 +8,8 @@
 
 enum { HOST_STAGE_LOOK /* there -> 1 he is on the map, 0 there is room for him, -1 there is none. Before he is loaded with the command 8 */,
        HOST_STAGE_LOADED /* after that: he belongs to the scene and goes with it */,
-       HOST_STAGE_PLACE, HOST_STAGE_WALK, HOST_STAGE_TURN, HOST_STAGE_LEAVE /* who 0: all that belong to the scene */, HOST_STAGE_WAIT /* until who, 0 all, has arrived */ };
+       HOST_STAGE_PLACE, HOST_STAGE_WALK, HOST_STAGE_TURN, HOST_STAGE_LEAVE /* who 0: all that belong to the scene */, HOST_STAGE_WAIT /* until who, 0 all, has arrived */,
+       HOST_STAGE_PICTURE /* the picture who - 1 of the author over the screen, 0: none (src/libfield/f_pict.c) */ };
 
 typedef struct HostStage {
     int what, who;

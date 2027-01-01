@@ -7,7 +7,7 @@
      12 a character, 0 for none, with 13 the lowest and 14 the highest friendship (1..9), 15 the number of an event that has to be over, 255 for none, 16 what it has to have left:
      bits of HOST_EVENT_*, or with 17 not 0 what it must not have left (u8), 18 1 when it begins only where the player steps into the cells of 52 (begins 2), 19 1: without the exclamation mark over the player, 20 place of the instructions, 24 how many, 28 place of the offsets of the texts, 32 how many,
      36 place of the texts, 40 their size in bytes, 44 place of the entries, 48 how many (u32), 52 first x and z, 54 last x and z of those cells (u8),
-     56 place of the conditions, 60 how many (u32), 64 how many of them, the first ones, the event needs to begin, 65 1: one of these is enough, 66 in the calendar: 0 not, 1 on its first day, 2 on all its days, 67 zero (u8),
+     56 place of the conditions, 60 how many (u32), 64 how many of them, the first ones, the event needs to begin, 65 1: one of these is enough, 66 in the calendar: 0 not, 1 on its first day, 2 on all its days, 67 how often it happens: HOST_EVENT_ONCE, AGAIN or MUST (u8),
      68 the number of the text that is its name (u32).
    A condition has CONDITION_BYTES: 0 what it looks at (HOST_EVENT_IF_*), 1 1: it must not be so (u8), 2 who (u16), 4 the least and 8 the most (u32); for an event 4 is what it has to have left: bits of HOST_EVENT_*.
    The offsets are u32 and count letters, the texts are UTF-16 and each ends with 0. An entry is a u32: the instruction where the script goes on, 3 for each duel: won, lost, draw.
@@ -19,6 +19,7 @@
 #include <unistd.h>
 #include "host_cards.h"
 #include "host_events.h"
+#include "host_pictures.h"
 #include "host_recipes.h"
 #include "host_styles.h"
 
@@ -40,6 +41,7 @@ typedef unsigned int u32;
 static u8 file[FILE_MAX_BYTES + 1] __attribute__((aligned(16)));
 static const u8 *events[HOST_EVENTS_MAX];          /* in the order of the file */
 static int count, tried;
+static u8 rests[HOST_EVENTS_MAX];                 /* one that can happen again has happened, and the player is still there */
 
 static u32 rd32(const u8 *p) { return p[0] | p[1] << 8 | p[2] << 16 | (u32)p[3] << 24; }
 static u16 rd16(const u8 *p) { return (u16)(p[0] | p[1] << 8); }
@@ -94,6 +96,10 @@ static int command(const u8 *c, u32 texts)
         return a <= 600;
     case HOST_OP_MUSIC:
         return a <= 1 || (a == 2 && b >= 1 && b <= 23) || (a == 3 && b < 200);
+    case HOST_OP_ROOM:
+        return a < 256;
+    case HOST_OP_PICTURE:
+        return a <= HOST_PICTURES_MAX;
     case HOST_OP_STYLE:
         return a < HOST_STYLES_MAX && b <= 1;
     case HOST_OP_DECK:
@@ -175,7 +181,7 @@ static const char *check(const u8 *r, u32 size)
     for (i = 0; i < n_texts; i++)
         if (rd32(file + offsets + 4 * i) >= bytes / 2)
             return "wrong texts";
-    if (!place_ok(rd32(r + 56), rd32(r + 60), CONDITION_BYTES, 4, size) || rd32(r + 60) > CONDITIONS_MAX || r[64] > rd32(r + 60) || r[65] > 1 || r[66] > 2 || rd32(r + 68) >= n_texts)
+    if (!place_ok(rd32(r + 56), rd32(r + 60), CONDITION_BYTES, 4, size) || rd32(r + 60) > CONDITIONS_MAX || r[64] > rd32(r + 60) || r[65] > 1 || r[66] > 2 || r[67] > HOST_EVENT_MUST || rd32(r + 68) >= n_texts)
         return "wrong conditions";
     for (i = 0; i < rd32(r + 60); i++)
         if (!host_condition_ok(file + rd32(r + 56) + CONDITION_BYTES * i))
@@ -318,13 +324,14 @@ static void *ready(const u8 *r, u32 first)
     return code + 10 * first;
 }
 
-static int fits(const u8 *r, const HostEventNow *now)
+/* calm: also while it rests. */
+static int fits_(const u8 *r, const HostEventNow *now, int calm)
 {
     int date = now->month * 100 + now->day, was, level;
 
     if (r[1] == 1 ? now->talk != r[2] : now->talk != 0)
         return 0;
-    if (now->seen[r[0] * now->stride] & HOST_EVENT_SEEN)
+    if (r[67] == HOST_EVENT_AGAIN ? rests[r[0]] && !calm : now->seen[r[0] * now->stride] & HOST_EVENT_SEEN)
         return 0;
     if (now->part < 1 || now->part > 3 || !(r[3] >> (now->part - 1) & 1) || date < r[4] * 100 + r[5] || date > r[6] * 100 + r[7])
         return 0;
@@ -347,6 +354,8 @@ static int fits(const u8 *r, const HostEventNow *now)
     return r[64] == 0 || conditions_hold(r, 0, r[64], r[65]);
 }
 
+static int fits(const u8 *r, const HostEventNow *now) { return fits_(r, now, 0); }
+
 /* Everything but where the player is holds. */
 static int waits(const u8 *r, const HostEventNow *now)
 {
@@ -359,7 +368,7 @@ static int waits(const u8 *r, const HostEventNow *now)
         there.x = r[52];
         there.z = r[53];
     }
-    return fits(r, &there);
+    return fits_(r, &there, 1);
 }
 
 int host_event_waits(const HostEventNow *now, int item)
@@ -452,11 +461,83 @@ void *host_event_now(const HostEventNow *now)
     find(0);
     for (i = 0; i < count; i++)
         if (fits(events[i], now)) {
-            now->seen[events[i][0] * now->stride] = HOST_EVENT_SEEN;
+            u8 *left = &now->seen[events[i][0] * now->stride], again = events[i][67] == HOST_EVENT_AGAIN;
+
+            *left = HOST_EVENT_SEEN | (again ? *left & HOST_EVENT_WON : 0);      /* once won it stays so */
+            rests[events[i][0]] = again && events[i][1] == 2;
             fprintf(stderr, "events: number %d begins\n", events[i][0]);
             return ready(events[i], 0);
         }
     return 0;
+}
+
+void host_event_left(int x, int z)
+{
+    int i;
+
+    for (i = 0; i < count; i++) {
+        const u8 *r = events[i];
+
+        if (x < 0 || (r[18] && (x < r[52] || x > r[54] || z < r[53] || z > r[55])))
+            rests[r[0]] = 0;
+    }
+}
+
+int host_event_place(const HostEventNow *now, int n, int (*where)(int item))
+{
+    int i, room;
+
+    find(0);
+    for (i = 0; i < count; i++) {
+        const u8 *r = events[i];
+
+        if ((r[1] == 2 && r[19]) || now->seen[r[0] * now->stride] & HOST_EVENT_SEEN || !waits(r, now))
+            continue;
+        room = r[10] != 0 ? r[10] : r[1] == 1 ? where(r[2]) : 0;
+        if (room != 0 && n-- == 0)
+            return room;
+    }
+    return 0;
+}
+
+int host_event_must(const HostEventNow *now, int to, int (*reach)(int item, int room), const unsigned short **name)
+{
+    int i, best = 0;
+
+    find(0);
+    for (i = 0; i < count; i++) {
+        const u8 *r = events[i];
+        HostEventNow then = *now;
+
+        if (r[67] != HOST_EVENT_MUST)
+            continue;
+        then.slot = now->slot < r[8] ? r[8] : now->slot;
+        if (then.slot > to || (best != 0 && then.slot >= best) || !waits(r, &then) || !reach(r[1] == 1 ? r[2] : 0, r[10]))
+            continue;
+        best = then.slot;
+        *name = (const unsigned short *)(const void *)(file + rd32(r + 36) + 2 * rd32(file + rd32(r + 28) + 4 * rd32(r + 68)));
+    }
+    return best;
+}
+
+/* The words of host_event_notice, as the texts of an event. */
+static u16 notice[3][5], notice_text[128];
+static u32 notice_at[1];
+
+void *host_event_notice(const unsigned short *name)
+{
+    static const char after[] = "\" comes first.\nUntil then the clock stands still.";
+    int i, n = 0;
+
+    notice_text[n++] = '"';
+    for (i = 0; name[i] != 0 && i < 40; i++)
+        notice_text[n++] = name[i];
+    for (i = 0; after[i] != 0; i++)
+        notice_text[n++] = (u8)after[i];
+    notice_text[n] = 0;
+    notice[0][0] = 1;
+    notice[1][0] = 0xC358;
+    return notice;
 }
 
 int host_event_here(const HostEventNow *now)
@@ -498,6 +579,13 @@ int host_event_texts(const void *script, int *offsets, int *texts)
 {
     const u8 *r = script != 0 ? owner(script) : 0;
 
+    if (script == notice) {
+        if (offsets != 0)
+            *offsets = (int)(long)notice_at;
+        if (texts != 0)
+            *texts = (int)(long)notice_text;
+        return 1;
+    }
     if (r == 0)
         return 0;
     if (offsets != 0)

@@ -14,6 +14,33 @@ void fpic_nop(void);
 void fpic_loaded(int *file);
 void fpic_fade(int in);
 
+#ifndef __MWERKS__
+#include "host_pictures.h"
+static int fpic_own;                   /* the picture is one of the author */
+
+/* A picture of an event of the player: n from 1, 0 takes it away. One takes the place of another at once. */
+void fpic_host(int n)
+{
+    FieldPict *p = &field_pict;
+
+    if (n == 0) {
+        if (p->state == 1 || p->state == 2) {
+            p->busy = 1;
+            p->count = 0;
+            p->state = 3;
+        }
+        return;
+    }
+    if ((p->gim = host_picture(n - 1)) == 0 || p->state == 2)
+        return;
+    fpic_own = 1;
+    p->count = 0;
+    p->fade_only = 0;
+    p->busy = 1;
+    p->state = 1;
+}
+#endif
+
 void fpic_clear(void)
 {
     memset(&field_pict, 0, sizeof(field_pict));
@@ -51,6 +78,11 @@ void fpic_update(void)
         p->count++;
         fpic_fade(0);
         if (p->count >= 15) {
+#ifndef __MWERKS__
+            if (fpic_own)
+                fpic_own = 0;
+            else
+#endif
             if (p->fade_only == 0)
                 fld_req_cancel_all();
             p->state = 0;
@@ -71,6 +103,17 @@ void fpic_draw(void)
         list = dl_select_layer(3, 0);
         if (p->fade_only != 0) {
             list = fld_dl_clear(list, 0, p->color & 0xFF000000);
+#ifndef __MWERKS__
+        } else if (fpic_own) {
+            list = dl_ambient_color(list, p->color);
+            list = gim_set_texture(list, p->gim);
+            for (i = 0; i < 16; i++) {                               /* columns, as below; the last 16 lines are in their place here */
+                x = i % 8 * 0x40;
+                list = draw_set_offsets(list, i % 8 == 7 ? 0x20 : 0x40, i < 8 ? 0x100 : 0x10, i % 8 == 7 ? 0x20 : 0x40, i < 8 ? 0x100 : 0x10);
+                list = draw_sprite(list, x, i < 8 ? 0 : 0x100, 0, x, i < 8 ? 0 : 0x100, 0, 0);
+            }
+            list = dl_disable(list, 2);
+#endif
         } else {
             list = dl_ambient_color(list, p->color);
             list = gim_set_texture(list, p->gim);
