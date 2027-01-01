@@ -2,6 +2,7 @@
 #include "check.h"
 #include "ehsys.h"
 #include "host_pointer.h"
+#include "host_skins.h"
 
 #define CANCEL 0x2000
 
@@ -120,7 +121,8 @@ void *cardlist_draw_arrow(void *l, int x, int y, int d, unsigned int a, int b, i
 }
 unsigned short *card_get_name(int id) { (void)id; return sysmsg_get(0); }
 unsigned short *card_info_fill(int id) { (void)id; return sysmsg_get(0); }
-int font_draw_wtext(int a, int b, int c, const unsigned short *t) { (void)a; (void)b; (void)c; (void)t; return 0; }
+static int rarity_x, rarity_y;                             /* where the line that begins with "Rarity" ends and stands, 0: it is not there */
+int font_draw_wtext(int a, int b, int c, const unsigned short *t) { (void)c; if (t != 0 && t[0] == 'R' && t[1] == 'a' && t[2] == 'r') { rarity_x = (a + 640) >> 6; rarity_y = b >> 6; } return 0; }
 int font_draw_text(int a, int b, int c, const unsigned short *t) { (void)a; (void)b; (void)c; (void)t; return 0; }
 int font_draw_wtext_ex(int a, int b, int c, int d, const unsigned short *t, int n) { (void)a; (void)b; (void)c; (void)d; (void)t; (void)n; return 0; }
 int font_line_height(void) { return 640; }
@@ -209,6 +211,21 @@ static void dressing(void)
     CHECK(worn == 0 && picture == 1);
     click(icon_x[0], 3);
     CHECK(worn == 5 && picture == 0);
+    rarity_x = 0;
+    cardinfo_draw();
+    CHECK(rarity_x > 0x140 && rarity_x < 0x1D7 && rarity_y >= 0x38 && rarity_y < 0x38 + 13);      /* in the bar of the title */
+    worn = 3;
+    host_skins_fixed = 1;                                  /* in a duel: no arrows, L and R do nothing, and only for this page */
+    open(0, 0);
+    rarity_x = 0;
+    cardinfo_draw();
+    CHECK(icons == 0 && rarity_x == 0 && host_skins_fixed == 0);
+    click(4, 3);
+    CHECK(worn == 3);
+    host_skins_fixed = 1;
+    open(0, 1);                                            /* the other pictures are still there */
+    click(icon_x[1], 3);
+    CHECK(worn == 3 && picture == 1);
     worn = 0;
     skins = 1;
 }
