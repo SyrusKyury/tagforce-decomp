@@ -96,7 +96,7 @@ class PatchPackTests(unittest.TestCase):
     def test_a_pack_of_the_editor_is_sold_in_the_game(self):
         said, data = self.patch({"packs/sky/pack.toml": SKY, "volpe/card.toml": card("volpe", ("me.sky", "rare")), "drago/card.toml": card("drago", ("me.sky", "common"))},
                                 {"me.volpe": 3, "me.drago": 7})
-        self.assertEqual((said["in"], said["out"], said["notes"], said["refused"], said["odds"]), (["Cielo ☆"], [], [], [], [[0, 14, 4, 2]]))
+        self.assertEqual((said["in"], said["out"], said["notes"], said["refused"], said["odds"]), (["Cielo ☆"], [], [], [], [[0, 14, 4, 2, 0, 0, 0]]))
         out, err = self.run_file(data, own="3,7")
         text = "".join(f"{ord(c):04x}" for c in "Cielo ☆")
         self.assertEqual((out.splitlines()[0], err), ("1", ""))
@@ -115,9 +115,9 @@ class PatchPackTests(unittest.TestCase):
     def test_every_reason(self):
         many = [{"number": n, "rarity": "common"} for n in range(5000, 6900) if n % 10 != 9][:1000]            # those of the test program
         cases = ((table(price=65536), "65535"), (table(slots=11, game_card=many[:11]), "at most 10 cards"), (table(slots=2), "2 different cards and has 1"),
-                 (table(rarity=[{"name": "rare", "weight": 1}]), "odds for rare"), (table(rarity=[{"name": "secret-rare", "weight": 1}]), "secret-rare"),
+                 (table(rarity=[{"name": "rare", "weight": 1}]), "odds for rare"), (table(rarity=[{"name": "secret-rare", "weight": 1}]), "odds for secret-rare"),
                  (table(slots=2, rarity=[{"name": "rare", "weight": 1}], game_card=[{"number": 4010, "rarity": "rare"}, {"number": 4011, "rarity": "rare"}]), "a common card"),
-                 (table(game_card=[*table()["game_card"], {"number": 4011, "rarity": "secret-rare"}]), "secret-rare"))
+                 (table(rarity=[{"name": "ghost-rare", "weight": 1}]), "odds for ghost-rare"))
         for pack, why in cases:
             self.assertEqual(pack_schema.validate_pack(pack), [], why)                   # a good pack.toml that this game cannot sell
             said, data = self.patch({"a/card.toml": card("a")}, {}, [pack])
@@ -149,7 +149,7 @@ class PatchPackTests(unittest.TestCase):
     def test_large_odds_fit_into_the_file(self):
         rows = [{"name": "common", "weight": 10000}, {"name": "rare", "weight": 5000}, {"name": "ultra-rare", "weight": 1}]
         cards = [{"number": 4010, "rarity": "common"}, {"number": 4100, "rarity": "rare"}, {"number": 4200, "rarity": "ultra-rare"}]
-        self.assertEqual(self.patch({"a/card.toml": card("a")}, {}, [table(rarity=rows, game_card=cards)])[0]["odds"], [[255, 128, 0, 1]])
+        self.assertEqual(self.patch({"a/card.toml": card("a")}, {}, [table(rarity=rows, game_card=cards)])[0]["odds"], [[255, 128, 0, 1, 0, 0, 0]])
 
     def test_the_page_and_python_agree(self):
         base = table(message="m", look=3)

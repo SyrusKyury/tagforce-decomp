@@ -526,7 +526,7 @@ const GC = (() => {
   }
 
   // ---- booster packs, sold in the game's shop. The file: docs/features/F434/FEATURE.md, 5.3; platform/pc/packs.c reads it
-  const PACKS = 48, PACK_CARDS = 10, PACK_LIST = 1000, PACK_RARITIES = ['common', 'rare', 'super-rare', 'ultra-rare'];
+  const PACKS = 48, PACK_CARDS = 10, PACK_LIST = 1000, PACK_RARITIES = ['common', 'rare', 'super-rare', 'ultra-rare', 'ultimate-rare', 'secret-rare', 'ghost-rare'], PACK_RECORD = 44;
   /* packs: tables of pack.toml (card_patch.js), in the order of the shop. cards: [{ slot, card }], those that are in the game.
      -> { packs: those that can be sold, with their cards by rarity as numbers of the file, out: [[name, why]], notes: [[name, text]] } */
   /* clips.bin for platform/pc/clip.c: "TFCS", version, number of videos, 0, then 16 bytes for each (slot, moment, number of the effect, offset, size, 0)
@@ -581,7 +581,7 @@ const GC = (() => {
     for (const p of packs) {
       const all = [...own.get(p.id), ...(p.game_card || []).map((c) => [c.number, c.rarity])], list = PACK_RARITIES.map((r) => all.filter((c) => c[1] === r).map((c) => c[0]));
       const odds = PACK_RARITIES.map((r) => (p.rarity.find((x) => x.name === r) || { weight: 0 }).weight), n = list.flat().length, empty = PACK_RARITIES.find((r, i) => odds[i] && !list[i].length);
-      const why = p.rarity.some((r) => r.name === 'secret-rare') || n < all.length ? 'the game has no secret-rare cards' : p.price > 65535 ? 'the price can be at most 65535'
+      const why = p.price > 65535 ? 'the price can be at most 65535'
         : p.slots > PACK_CARDS ? `a pack of the game has at most ${PACK_CARDS} cards` : n > PACK_LIST ? `more than ${PACK_LIST} different cards` : empty ? `it has odds for ${empty} cards, but no such card`
           : n < p.slots ? `it needs at least ${p.slots} different cards and has ${n}` : p.slots > 1 && !list[0].length ? 'it needs a common card' : good.length === PACKS ? `the shop has room for ${PACKS}` : null;
       if (why) { out.push([p.name, why]); continue; }
@@ -622,7 +622,7 @@ const GC = (() => {
   function buildPacks(packs) {
     if (!packs.length) return new Uint8Array(0);
     const blocks = [], places = [];
-    let at = 12 + 32 * packs.length;
+    let at = 12 + PACK_RECORD * packs.length;
     const words = (list) => { blocks.push(list); const o = at; at += 2 * list.length; return o; };
     const text = (s, max) => words(String(s || '').replace(/[\u0000-\u001f]/g, ' ').slice(0, max).split('').map((c) => c.charCodeAt(0)).concat(0));
     for (const p of packs) places.push([text(p.name, 40), text(p.message, 120), words(p.list.flat())]);
@@ -634,15 +634,15 @@ const GC = (() => {
     }
     const out = new Uint8Array(at), v = new DataView(out.buffer);
     out.set(new TextEncoder().encode('TFPK'));
-    v.setUint32(4, 1, true); v.setUint32(8, packs.length, true);
+    v.setUint32(4, 2, true); v.setUint32(8, packs.length, true);
     packs.forEach((p, i) => {
-      const o = 12 + 32 * i;
+      const o = 12 + PACK_RECORD * i;
       places[i].forEach((x, k) => v.setUint32(o + 4 * k, x, true));
       v.setUint16(o + 16, p.price, true); out[o + 18] = p.slots; out[o + 19] = (p.look || 1) - 1;
       p.list.forEach((l, k) => v.setUint16(o + 20 + 2 * k, l.length, true));
-      p.odds.forEach((w, k) => { out[o + 28 + k] = w; });
+      p.odds.forEach((w, k) => { out[o + 34 + k] = w; });
     });
-    let pos = 12 + 32 * packs.length;
+    let pos = 12 + PACK_RECORD * packs.length;
     for (const b of blocks) for (const w of b) { v.setUint16(pos, w, true); pos += 2; }
     packs.forEach((p, i) => {
       if (!p.pictures) return;
@@ -1003,7 +1003,7 @@ const GC = (() => {
     await rebuild(s);
   }
   /* The file of an older version of this page is written again from the patches. */
-  const DRAWN = 5;                                         // how the pictures are made: those of an older page are drawn again
+  const DRAWN = 6;                                         // how the pictures are made: those of an older page are drawn again
   async function refresh() {
     let head;
     try { head = new DataView(await (await read('cards.bin')).slice(0, 8).arrayBuffer()); } catch (e) { head = { byteLength: 0 }; }      // nothing installed

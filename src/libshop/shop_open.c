@@ -69,6 +69,11 @@ int cip_query(void *c, unsigned short id, int alt);
 int inv_get_hi(unsigned short id);
 unsigned short *card_get_name(unsigned short id);
 int card_get_prop6_hi(unsigned short id);
+#ifndef __MWERKS__
+#include "host_cards.h"
+/* the rarities that only the player's cards have (5 Ultimate, 6 Secret, 7 Ghost) are seen as Common for now */
+#define card_get_prop6_hi(id) (host_card_slot(id) >= 0 && card_get_prop6_hi(id) > 4 ? 0 : card_get_prop6_hi(id))
+#endif
 unsigned short shop_pack_n_cards(unsigned short pack);
 unsigned short shop_ui_sort_key(unsigned short id, unsigned short *tab);
 void shop_pack_open(int pack, unsigned short *out);

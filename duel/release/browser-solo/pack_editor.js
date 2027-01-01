@@ -11,10 +11,10 @@
 const TFPackEditor = (() => {
   const $ = (id) => document.getElementById(id);
   const make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-  const RARITIES = [["common", "Common"], ["rare", "Rare"], ["super-rare", "Super Rare"], ["ultra-rare", "Ultra Rare"]], BEST = [...RARITIES].reverse(), SHORT = { common: "C", rare: "R", "super-rare": "SR", "ultra-rare": "UR" };
+  const RARITIES = [["common", "Common"], ["rare", "Rare"], ["super-rare", "Super Rare"], ["ultra-rare", "Ultra Rare"], ["ultimate-rare", "Ultimate Rare"], ["secret-rare", "Secret Rare"], ["ghost-rare", "Ghost Rare"]], BEST = [...RARITIES].reverse(), SHORT = { common: "C", rare: "R", "super-rare": "SR", "ultra-rare": "UR", "ultimate-rare": "UtR", "secret-rare": "ScR", "ghost-rare": "GR" };
   const LABEL = Object.fromEntries(RARITIES);
-  const FROM_CARD = { common: "common", rare: "rare", super: "super-rare", ultra: "ultra-rare" };
-  const ODDS = { common: 0, rare: 14, "super-rare": 4, "ultra-rare": 2 };      // 20 packs of the game: 14 rare, 4 super, 2 ultra
+  const FROM_CARD = { common: "common", rare: "rare", super: "super-rare", ultra: "ultra-rare", ultimate: "ultimate-rare", secret: "secret-rare", ghost: "ghost-rare" };
+  const ODDS = { common: 0, rare: 14, "super-rare": 4, "ultra-rare": 2, "ultimate-rare": 1, "secret-rare": 1, "ghost-rare": 1 };      // 20 packs of the game: 14 rare, 4 super, 2 ultra; the last three are not in its packs
 
   let host, start, picture = null, cards = [], dirty = false, dressed = false, into = "";   // cards: those of card_table.js with rarity; into: where the search puts them, "" for the rarity each card has
   const fusion = new Set((typeof TF_GAME_LISTS === "undefined" ? "" : TF_GAME_LISTS).split(/\r?\n/).map((l) => /^fusion (\d+)$/.exec(l)).filter(Boolean).map((m) => Number(m[1])));
@@ -97,10 +97,10 @@ const TFPackEditor = (() => {
     section: $("pack"), extra: (c) => (c.own === null ? fusion.has(c.number) : c.extra), add, take, follow: true,
     controls: `<div class="p-rarities" role="group" aria-label="Rarity in this pack">${BEST.map(([k, l]) => `<button type="button" data-set="${k}" class="p-${k}">${l}</button>`).join("")}</div><button id="p-front-less" type="button" class="ghost">Take out</button>`,
     above: `<div class="p-into"><span>Add as</span><div role="group" aria-label="Rarity of the cards you add"><button type="button" data-into="" class="p-own" title="The rarity the card has in the game">As in the game</button>${BEST.map(([k, l]) => `<button type="button" data-into="${k}" class="p-${k}" title="${l}" aria-label="${l}">${SHORT[k]}</button>`).join("")}</div></div>`,
-    hint: "Point at a card to read it. Two clicks, the right button or + put it in the pack with the rarity it has in the game, or the one you chose. Drag it from row to row, or press 1 to 4.",
+    hint: "Point at a card to read it. Two clicks, the right button or + put it in the pack with the rarity it has in the game, or the one you chose. Drag it from row to row, or press 1 to 7.",
     badge: (key) => SHORT[rarityOf(key)] || "", closed: (c) => Boolean(rarityOf(c.key)),
     counted: (c) => { const now = rarityOf(c.key); document.querySelectorAll("#p-front [data-set]").forEach((b) => { b.setAttribute("aria-pressed", String(b.dataset.set === now)); b.disabled = Boolean(c.gone) && !now; }); $("p-front-less").disabled = !now; },
-    key: (e, card, inTable) => { const rarity = inTable && /^[1-4]$/.test(e.key) ? RARITIES[Number(e.key) - 1][0] : null; if (rarity) { put(card, rarity); } return Boolean(rarity); },
+    key: (e, card, inTable) => { const rarity = inTable && /^[1-7]$/.test(e.key) ? RARITIES[Number(e.key) - 1][0] : null; if (rarity) { put(card, rarity); } return Boolean(rarity); },
     over: (from, el) => { const row = rowAt(el); return row ? ["", row] : from.hit || $("p-table").contains(el) ? null : ["over-out", null]; },
     drop: (from, el) => { const row = rowAt(el); if (row) { put(from.card, row.dataset.rarity); } else { take(from.card.key); } },
     state: () => cards.map((c) => [c.key, c.rarity]),

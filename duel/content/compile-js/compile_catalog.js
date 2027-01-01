@@ -133,7 +133,10 @@
     "common",
     "rare",
     "super",
-    "ultra"
+    "ultra",
+    "ultimate",
+    "secret",
+    "ghost"
    ]
   },
   "abilities": {
@@ -279,7 +282,9 @@
       "rare",
       "super-rare",
       "ultra-rare",
-      "secret-rare"
+      "ultimate-rare",
+      "secret-rare",
+      "ghost-rare"
      ]
     }
    },

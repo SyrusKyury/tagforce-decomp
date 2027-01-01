@@ -164,11 +164,11 @@
     return r && r.rules ? r.rules : m ? [m[1]] : [];
   }
 
-  /* The four rarities of Tag Force, with the number the game keeps in a card (CardProp.prop6_hi). The name has the color of the printed cards: silver
+  /* The four rarities of Tag Force, and three that its packs do not have: the game keeps their number and shows them as common cards. With the number the game keeps in a card (CardProp.prop6_hi). The name has the color of the printed cards: silver
    * for rare, gold for ultra, with a dark edge that keeps them readable on the light frames; for the others the color that is read best on the frame,
    * black on monsters and white on Spells and Traps. */
   var RARITIES = { common: { label: "Common", raw: 0 }, rare: { label: "Rare", raw: 1, fill: "#eef1f6" }, "super": { label: "Super", raw: 3 },
-    ultra: { label: "Ultra", raw: 4, fill: "#ffd84d" } };
+    ultra: { label: "Ultra", raw: 4, fill: "#ffd84d" }, ultimate: { label: "Ultimate", raw: 5 }, secret: { label: "Secret", raw: 6 }, ghost: { label: "Ghost", raw: 7 } };
   /* How many a deck can have, the forbidden and limited list of the game (inv_get_limit). */
   var COPIES = [["3", "3: no limit"], ["2", "2: Semi-Limited"], ["1", "1: Limited"], ["0", "0: Forbidden"]];
   var OBTAINS = [["start", "3 copies from the start"], ["found", "Has to be found"]];

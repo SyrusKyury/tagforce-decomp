@@ -15,7 +15,7 @@ const TFCreator = (() => {
   const plural = (n, what) => n + " " + what + (n === 1 ? "" : "s");
   const PAGES = [["cards", "Cards"], ["decks", "Decks"], ["packs", "Booster Packs"], ["banlists", "Banlists"], ["people", "Characters"], ["events", "Events"]], MORE = [["patches", "Patches"], ["try", "Test duels"]];
   const FORMS = [["editor", "e-cancel"], ["pack", "p-cancel"], ["ban", "b-cancel"], ["deck", "d-cancel"], ["person", "w-cancel"], ["event", "v-cancel"]];
-  const RARITY = { common: ["C", "Common"], rare: ["R", "Rare"], super: ["SR", "Super Rare"], ultra: ["UR", "Ultra Rare"] }, ORDER = Object.keys(RARITY);
+  const RARITY = { common: ["C", "Common"], rare: ["R", "Rare"], super: ["SR", "Super Rare"], ultra: ["UR", "Ultra Rare"], ultimate: ["UtR", "Ultimate Rare"], secret: ["ScR", "Secret Rare"], ghost: ["GR", "Ghost Rare"] }, ORDER = Object.keys(RARITY);
   const rarityOf = (c) => (RARITY[c.rarity] ? c.rarity : "common");
   const still = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -43,6 +43,18 @@ const TFCreator = (() => {
 
   // ---- small parts
   /* Turns towards the pointer. */
+  /* Where the pointer is on a card, -0.5 to 0.5: what the foils of Ultimate and Ghost follow (creator.css). Without a pointer they sway by themselves. */
+  const LIT = ".c-open, .d-front-face, .lit";
+  let held = null;
+  addEventListener("pointermove", (m) => {
+    const e = m.target.closest ? m.target.closest(LIT) : null;
+    if (held && held !== e) { held.classList.remove("held"); if (!held.matches(".c-open")) { held.style.transform = ""; } held = null; }
+    if (!e || still.matches) { return; }
+    const r = e.getBoundingClientRect(), x = Math.max(-0.5, Math.min(0.5, (m.clientX - r.left) / r.width - 0.5)), y = Math.max(-0.5, Math.min(0.5, (m.clientY - r.top) / r.height - 0.5));
+    held = e;
+    e.classList.add("held"); e.style.setProperty("--mx", x.toFixed(3)); e.style.setProperty("--my", y.toFixed(3));
+    if (!e.matches(".c-open") && e.querySelector(".light")) { e.style.transform = `perspective(900px) rotateY(${(x * 20).toFixed(1)}deg) rotateX(${(-y * 16).toFixed(1)}deg)`; }
+  }, { passive: true });
   function tilt(e) {
     e.addEventListener("pointermove", (m) => {
       if (m.pointerType !== "mouse" || still.matches) { return; }
@@ -118,10 +130,10 @@ const TFCreator = (() => {
       return () => { gone = true; };
     }, [c, art]);
     useEffect(() => {
-      const e = bad ? null : TFFace.light(rarity, TFFace.name(c));
+      const e = bad ? null : TFFace.light(rarity, TFFace.name(c), null, picture === "loading" ? null : canvas.current);
       if (e) { box.current.append(e); }
       return () => { if (e) { e.remove(); } };
-    }, [c, rarity, bad]);
+    }, [c, rarity, bad, picture]);
     return h("span", { className: "c-face", ref: box }, h("canvas", { className: "face", ref: canvas, role: "img", "aria-label": c.name + ", as a card", "data-picture": picture }),
       picture === "broken" && h("span", { className: "bad c-broken" }, "The picture cannot be shown"));
   }

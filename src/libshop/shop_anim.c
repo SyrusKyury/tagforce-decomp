@@ -20,6 +20,11 @@ void mtx_get34(Mat4 *m);
 void *cip_read_card(void *h, int id, int variant);
 int inv_get_hi(unsigned short id);
 int card_get_prop6_hi(unsigned short id);
+#ifndef __MWERKS__
+#include "host_cards.h"
+/* the rarities that only the player's cards have (5 Ultimate, 6 Secret, 7 Ghost) are seen as Common for now */
+#define card_get_prop6_hi(id) (host_card_slot(id) >= 0 && card_get_prop6_hi(id) > 4 ? 0 : card_get_prop6_hi(id))
+#endif
 unsigned int *dl_tex_flush(unsigned int *list);
 unsigned int *dl_tex_mode(unsigned int *list, int psm, int maxmips, int a2, int swizzle);
 unsigned int *dl_tex_image(unsigned int *list, int mip, int w, int h, int tbw, void *addr);

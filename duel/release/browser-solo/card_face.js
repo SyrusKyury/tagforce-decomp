@@ -3,8 +3,9 @@
  *   ready                      resolves when the graphics are there
  *   draw(canvas, c, picture)   c: a decoded card (or one in that shape), picture: an image or null. Units: the 108 x 154 of a card on the
  *                              game's screen, with everything where the game puts it (src/BOOT/cardlist.c, card_draw_card)
- *   light(rarity, letters, printed)   the light of a rarity over a card, one element for every place that shows one, null for a common card: put it after the
+ *   light(rarity, letters, printed, whole)   the light of a rarity over a card, one element for every place that shows one, null for a common card: put it after the
  *                              picture, in a box with a position. The letters of the name shine (rare, ultra), and the illustration (super, ultra).
+ *                              Ultimate (stamped in metal), Secret (oblique stripes) and Ghost (a pale picture) need whole, the canvas with the card, to see its picture.
  *                              letters: a mask, name(c) for a card drawn here or printedName(canvas) for the picture of a printed one, null: none
  *   rarity(name)               the rarity as a card has it, also from the names a pack has for them
  *   icon(set, key)             a small element for an option; set: "race", "attribute", "type", "subtype", "category", "frame", "level", "word", "filter"; null: it has none
@@ -203,20 +204,109 @@ const TFFace = (() => {
     } catch (e) { return null; }                          // a picture that the browser does not let be read
   }
 
-  const RARE = { "super-rare": "super", "ultra-rare": "ultra", rare: "rare", super: "super", ultra: "ultra" }, rarity = (name) => RARE[name] || "common";
+  const RARE = { "super-rare": "super", "ultra-rare": "ultra", rare: "rare", super: "super", ultra: "ultra", "ultimate-rare": "ultimate", "secret-rare": "secret", "ghost-rare": "ghost", ultimate: "ultimate", secret: "secret", ghost: "ghost" }, rarity = (name) => RARE[name] || "common";
   /* The rarity of a card of the game, with the name a pack has for it, as its shop marks it (game_lists.txt); undefined for a common one. */
   let marked = null;
   function gameRarity(number) {
     marked = marked || new Map((typeof TF_GAME_LISTS === "undefined" ? "" : TF_GAME_LISTS).split(/\r?\n/).map((l) => /^rarity (\S+) (.+)$/.exec(l)).filter(Boolean).flatMap((m) => m[2].split(" ").map((n) => [Number(n), m[1]])));
     return marked.get(number);
   }
-  function light(which, letters, printed) {
+  /* Where the illustration is, in parts of the card: of one drawn here, and of the picture of a printed one (web_art.js). */
+  const DRAWN = [15 / W, 34 / H, 78 / W, 78 / H], PRINTED = [0.125, 0.1855, 0.75, 0.5161];
+  /* The picture of a card as its foil shows it, as addresses, or null. Ghost, { base, colors, calm, lines }: in white and gray; in its
+     own colors, pale; where there is nothing but background, as a mask; its lines alone. Ultimate, { base, shine }: stamped in metal. Its outlines
+     are found first; what lies between them swells towards its middle, and is lit from above at the right; where there is no outline near, the foil is rough and glitters. shine: where
+     a moving light is caught, as a mask. */
+  function relief(whole, printed, kind) {
+    const key = "tf-" + kind, [x, y, w, h] = printed ? PRINTED : DRAWN, W2 = Math.max(60, Math.min(300, Math.round(whole.width * w))), H2 = Math.round(W2 * h * whole.height / (w * whole.width)), N = W2 * H2;
+    if (whole[key] !== undefined) { return whole[key]; }
+    try {
+      const c = Object.assign(document.createElement("canvas"), { width: W2, height: H2 }), g = c.getContext("2d", { willReadFrequently: true });
+      g.imageSmoothingQuality = "high";
+      g.drawImage(whole, x * whole.width, y * whole.height, w * whole.width, h * whole.height, 0, 0, W2, H2);
+      const image = g.getImageData(0, 0, W2, H2), d = image.data, gray = new Float32Array(N), near = (a, u, v) => a[Math.max(0, Math.min(H2 - 1, v)) * W2 + Math.max(0, Math.min(W2 - 1, u))];
+      for (let i = 0; i < N; i++) { gray[i] = 0.3 * d[4 * i] + 0.59 * d[4 * i + 1] + 0.11 * d[4 * i + 2]; }
+      const blurred = (from, r) => {                                         // twice a box, in both directions
+        let a = from;
+        for (let pass = 0; pass < 4; pass++) {
+          const b = new Float32Array(N), across = pass % 2 === 0, lines = across ? H2 : W2, long = across ? W2 : H2, step = across ? 1 : W2, next = across ? W2 : 1;
+          for (let l = 0; l < lines; l++) {
+            const o = l * next, at = (k) => a[o + step * (k < 0 ? 0 : k >= long ? long - 1 : k)];
+            let sum = 0;
+            for (let k = -r; k <= r; k++) { sum += at(k); }
+            for (let k = 0; k < long; k++) { b[o + step * k] = sum / (2 * r + 1); sum += at(k + r + 1) - at(k - r); }
+          }
+          a = b;
+        }
+        return a;
+      };
+      const smooth = blurred(gray, 1), force = new Float32Array(N);
+      for (let v = 0; v < H2; v++) {                                         // Sobel: how fast the light changes there
+        for (let u = 0; u < W2; u++) {
+          const at = (a, b) => near(smooth, u + a, v + b);
+          force[v * W2 + u] = Math.hypot(at(1, -1) + 2 * at(1, 0) + at(1, 1) - at(-1, -1) - 2 * at(-1, 0) - at(-1, 1), at(-1, 1) + 2 * at(0, 1) + at(1, 1) - at(-1, -1) - 2 * at(0, -1) - at(1, -1));
+        }
+      }
+      const strong = Math.max(50, [...force].sort((a, b) => a - b)[Math.floor(N * 0.88)]), dark = [...gray].sort((a, b) => a - b), low = dark[Math.floor(N * 0.03)], high = Math.max(low + 30, dark[Math.floor(N * 0.97)]);
+      const level = (i) => Math.max(0, Math.min(1, (gray[i] - low) / (high - low)));
+      // how far the nearest outline is, and from it the height
+      const far = new Float32Array(N), R = W2 / 15;
+      for (let i = 0; i < N; i++) { far[i] = force[i] > strong ? 0 : 1e4; }
+      for (let v = 0; v < H2; v++) { for (let u = 0; u < W2; u++) { const i = v * W2 + u; if (u) { far[i] = Math.min(far[i], far[i - 1] + 1); } if (v) { far[i] = Math.min(far[i], far[i - W2] + 1); if (u) { far[i] = Math.min(far[i], far[i - W2 - 1] + 1.4); } if (u < W2 - 1) { far[i] = Math.min(far[i], far[i - W2 + 1] + 1.4); } } } }
+      for (let v = H2 - 1; v >= 0; v--) { for (let u = W2 - 1; u >= 0; u--) { const i = v * W2 + u; if (u < W2 - 1) { far[i] = Math.min(far[i], far[i + 1] + 1); } if (v < H2 - 1) { far[i] = Math.min(far[i], far[i + W2] + 1); if (u) { far[i] = Math.min(far[i], far[i + W2 - 1] + 1.4); } if (u < W2 - 1) { far[i] = Math.min(far[i], far[i + W2 + 1] + 1.4); } } } }
+      if (kind === "ghost") {
+        const own = new Uint8ClampedArray(d), wide = blurred(gray, Math.max(2, Math.round(W2 / 120))), layer = (paint) => { for (let i = 0; i < N; i++) { const q = paint(i); for (let k = 0; k < 4; k++) { d[4 * i + k] = q[k]; } } g.putImageData(image, 0, 0); return c.toDataURL(); };
+        const line = (i) => Math.min(1, Math.max(0, (wide[i] - gray[i] - 4) / 30) + Math.max(0, Math.min(1, force[i] / strong) - 0.5) * 0.7), calm = (i) => Math.max(0, Math.min(1, (far[i] - R * 0.5) / R));
+        return (whole[key] = {
+          base: layer((i) => { const v = 204 + 46 * level(i) ** 0.8; return [v + 3, v, v - 5, 255]; }),
+          colors: layer((i) => { const o = 4 * i; return [0, 1, 2].map((k) => 70 + 0.74 * (own[o + k] * 1.25 - 0.25 * gray[i])).concat(255); }),
+          calm: layer((i) => [255, 255, 255, 255 * calm(i)]),
+          lines: layer((i) => [44, 40, 48, 235 * line(i)]),
+        });
+      }
+      const swell = new Float32Array(N), soft = blurred(gray, Math.max(1, Math.round(W2 / 130))), unit = W2 / 300;
+      for (let i = 0; i < N; i++) { const t = Math.min(1, far[i] / R); swell[i] = R * 0.85 * Math.sqrt(1 - (1 - t) ** 2) * 0.8 + soft[i] / 255 * 15 * unit; }
+      const high2 = blurred(swell, Math.max(1, Math.round(1.4 * unit))), shine = new Uint8ClampedArray(4 * N);
+      let seed = 7;
+      const grain = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+      for (let v = 0; v < H2; v++) {
+        for (let u = 0; u < W2; u++) {
+          const i = v * W2 + u, flat = Math.max(0, Math.min(1, (far[i] - R * 0.75) / (R * 0.7))), rough = grain() - 0.5, rough2 = grain() - 0.5, bump = (0.16 + 1.5 * flat) * 0.6;
+          const nx = (near(high2, u - 1, v) - near(high2, u + 1, v)) * 0.95 + rough * bump, ny = (near(high2, u, v - 1) - near(high2, u, v + 1)) * 0.95 + rough2 * bump, n = Math.hypot(nx, ny, 1);
+          const light = (nx * 0.52 - ny * 0.6 + 0.61) / n, diffuse = Math.max(0, light), glint = Math.max(0, light) ** 14, back = Math.max(0, (-nx * 0.7 + ny * 0.5 + 0.35) / n) ** 9, t = level(i);
+          const keep = 0.34 + 0.3 * (1 - t), tone = 0.24 + 1.22 * diffuse * (0.46 + 0.62 * t);                  // the lighter the picture, the more of it is bare metal
+          for (let k = 0; k < 3; k++) { const own = d[4 * i + k] * keep + gray[i] * (1 - keep); d[4 * i + k] = own * tone + 205 * glint * (0.35 + 0.65 * t) + [34, 42, 58][k] * back + 30 * flat * rough; }
+          d[4 * i + 3] = 255;
+          shine[4 * i] = shine[4 * i + 1] = shine[4 * i + 2] = 255;
+          shine[4 * i + 3] = 255 * Math.min(1, Math.max(0, (nx * 0.75 + ny * 0.1 + 0.55) / n) ** 7 * (0.45 + 0.6 * t) + (flat > 0.3 && rough > 0.44 ? 0.8 : 0));
+        }
+      }
+      g.putImageData(image, 0, 0);
+      const base = c.toDataURL();
+      g.putImageData(new ImageData(shine, W2, H2), 0, 0);
+      whole[key] = { base, shine: c.toDataURL() };
+    } catch (e) { whole[key] = null; }                    // a picture that the browser does not let be read
+    return whole[key];
+  }
+  function light(which, letters, printed, whole) {
     const r = rarity(which), add = (name) => { const e = document.createElement("i"); e.className = name; return e; };
     if (r === "common") { return null; }
     const box = add("light r-" + r + (printed ? " printed" : ""));
     box.setAttribute("aria-hidden", "true");
     if (r !== "super" && letters) { const e = add("light-name"); e.style.mask = `url(${letters}) 0 0 / 100% 100% no-repeat`; box.append(e); }
-    if (r !== "rare") { box.append(add("light-foil")); }
+    const stamped = (r === "ultimate" || r === "ghost") && whole ? relief(whole, Boolean(printed), r) : null;
+    if (stamped) {
+      const e = add("light-relief");
+      e.style.backgroundImage = `url(${stamped.base})`;
+      if (stamped.shine) { const metal = add("light-metal"); metal.style.mask = `url(${stamped.shine}) 0 0 / 100% 100%`; e.append(metal); box.append(add("light-rim"), add("light-band")); }
+      if (stamped.lines) {                                 // one over the other, each at its own depth: they move apart when the card is turned
+        const colors = add("light-colors"), calm = add("light-calm"), lines = add("light-lines");
+        colors.style.backgroundImage = `url(${stamped.colors})`; calm.style.mask = `url(${stamped.calm}) 0 0 / 100% 100%`; lines.style.backgroundImage = `url(${stamped.lines})`;
+        e.append(add("light-spectrum"), calm, colors, lines);
+      }
+      box.append(e);
+    }
+    if (r === "super" || r === "ultra" || r === "secret" || (r === "ghost" && !stamped)) { box.append(add("light-foil")); }
     return box;
   }
 
