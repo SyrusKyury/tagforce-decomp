@@ -34,7 +34,7 @@
   function value(v) { return Array.isArray(v) ? "[" + v.map(value).join(", ") + "]" : typeof v === "string" ? quoted(v) : String(v); }
 
   function toToml(card) {
-    var order = ["schema", "id", "name", "description", "type", "subtype", "race", "attribute", "level", "atk", "def", "abilities", "archetypes", "rarity", "copies", "counters_max", "password", "obtain", "names", "filters", "token"];
+    var order = ["schema", "id", "name", "description", "type", "subtype", "race", "attribute", "level", "atk", "def", "abilities", "archetypes", "rarity", "replaces", "copies", "counters_max", "password", "obtain", "names", "filters", "token"];
     var lines = order.filter(function (k) { return card[k] !== undefined; }).map(function (k) { return k + " = " + value(card[k]); });
     function table(head, t) {
       lines.push("", head);

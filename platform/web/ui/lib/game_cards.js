@@ -2,8 +2,8 @@
 // keeps the installed patches in the browser (OPFS, folder tagforce-cards). pre.js hands the file to the game when it starts.
 //
 // The file (little endian; every offset is from its start, pictures at multiples of 16):
-//   "TFGC", version 31, number of cards, offset of the small pictures
-//   per card, 168 bytes: 0 (the slot is at 134), level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
+//   "TFGC", version 33, number of cards, offset of the small pictures
+//   per card, 172 bytes: 0 (the slot is at 134), level, race, attribute (bytes, the game's codes), ATK and DEF / 10 (u16, 0x1FF = "?"), then the
 //   offsets of the name and the text (UTF-16, ended by 0), of the illustration (GIM) and of the medium picture, and the first four effects (two words
 //   each: the offset of its program, see "effects" below, or 0 and the number of the card of the game whose effect it uses)
 //   at 56: kind of card (0 main deck, 1 Fusion, 2 Ritual, 3 Spell, 4 Trap), icon of a Spell or Trap (the game's), limits (1 no Normal Summon,
@@ -19,8 +19,9 @@
 //   at 116: its rules (u32, bits in the order of TFWriter.RULES)
 //   at 128: its password (u32, 0 = none), then 1 when the player has to find it, 0 when three copies are there from the start, then how many counters of a kind it can have (0 = no limit), then 0, 0
 //   at 136: four more effects
+//   at 168: the number of the card of the game whose place it takes (u16, 0 = none), then 1 when that keeps its original effect, and 0
 //   after the cards, 32 offsets: for each number of an archetype its name (ASCII, ended by 0) when it is one of the game's own cards, or 0
-//   in version 32, only when a filter or a material names several values, the sets: 128 masks (u32, bit = type or archetype number - 1; the first
+//   in version 34, only when a filter or a material names several values, the sets: 128 masks (u32, bit = type or archetype number - 1; the first
 //     is unused) and 64 lists of 8 cards (u16). In the bytes of a filter or a material: attribute 0x80 + a bit for each, type and archetype
 //     0x80 + the number of a mask, one card 0x8000 + the number of a list
 //   the pictures have the formats of the game's own files (docs/formats.md):
@@ -35,7 +36,7 @@ if (typeof module !== 'undefined' && module.exports) {
   if (!globalThis.TFCompile) require('../../../../duel/content/compile-js/compile_catalog.js');
 }
 const GC = (() => {
-  const VERSION = 31, VERSION_SETS = 32, MASKS = 128, LISTS = 64, LIST_CARDS = 8, SETS = 4 * MASKS + 2 * LISTS * LIST_CARDS, RECORD = 168, ARCHETYPES = 32, EFFECTS = 8, SLOTS = 1600, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
+  const VERSION = 33, VERSION_SETS = 34, MASKS = 128, LISTS = 64, LIST_CARDS = 8, SETS = 4 * MASKS + 2 * LISTS * LIST_CARDS, RECORD = 172, ARCHETYPES = 32, EFFECTS = 8, SLOTS = 1600, NAME_MAX = 40, TEXT_MAX = 500, TILE_W = 22, TILE_H = 30, TILES = 23;
 
   // ---- the names in the questions of an effect: of the installed cards, and of those of the game (game_card_names.js)
   const GAME_NAMES = new Map(typeof TF_GAME_CARDS === 'undefined' ? [] : TF_GAME_CARDS), MOVED = typeof TF_GAME_MOVED === 'undefined' ? {} : TF_GAME_MOVED;
@@ -43,7 +44,12 @@ const GC = (() => {
   const nameOfCard = (x) => (typeof x === 'string' ? ownNames.get(x) : GAME_NAMES.get(MOVED[x] || Number(x)));
 
   // ---- which cards can enter, and why not. monsters: the ids that a material can name
+  /* A card of the game with another look and other values, and the effect it has. */
+  const keepsEffect = (c) => Boolean(c.keeps) && !effects(c).programs.length && !effects(c).rules && !c.scripts.some(([name]) => name.startsWith('summon-'));
   function refusal(c, monsters = new Set()) {
+    if (c.replaces && c.token) return 'a Token cannot take the place of a card of the game';
+    if (keepsEffect(c)) return null;
+    if (c.keeps && (c.head[0] !== 1 || c.head[5] & 2)) return `an edited ${c.head[0] === 1 ? 'Fusion Monster' : 'Spell or Trap'} has its original effect or the ones you give it, not both`;
     if (c.token) return c.head[0] === 1 && !(c.head[5] & 6) ? null : 'a Token is a monster, not a Fusion or Ritual one';
     if (c.head[0] !== 1) return effects(c).programs.length || effects(c).like || (effects(c).rules && c.head[0] === 2 && c.head[1] === 2) ? null : 'its effect cannot run in the game' + (effects(c).problems.length ? ': ' + effects(c).problems[0] : '');
     const way = summoning(c, monsters);
@@ -152,7 +158,7 @@ const GC = (() => {
   const SAME = [['summon', 'flipped']];
   const bits = (list) => list.reduce((n, z) => n | ZONE[z], 0);
   const filtersOf = (p) => [...TFWriter.costsOf(p).map((c) => c.filter), ...[p, ...TFWriter.ifsOf(p)].flatMap((c) => [c.filter, c.cause && c.cause.card, c.cause && c.cause.used]), p.which, p.aims && p.aims.filter, ...p.do.flatMap((s) => [s.filter, s.against && s.against.filter, s.per && s.per.filter, s.fits, s.number && s.number.filter, s.of && s.of.filter, s.only && s.only.filter])].filter(Boolean);
-  /* slots: id -> slot of the cards of the player; archetypes: their numbers - 1 */
+  /* slots: id -> slot of the cards of the player (placeOf); archetypes: their numbers - 1 */
   function encode(p, rules, slots, archetypes, textAt = () => 0, sets = newSets()) {
     const ifs = TFWriter.ifsOf(p), costs = TFWriter.costsOf(p);
     const more = (list) => (list === ifs ? list.length > 1 || list.some((c) => IF[c.kind] > 4 || c.counter || c.on) : list.length > 1 || list.some((c) => c.up_to || c.kind === 'move' || c.counter || c.on)) ? list.length : 0;    // one alone is in the head
@@ -440,8 +446,10 @@ const GC = (() => {
     if (all.length > ARCHETYPES) throw new Error(`the materials and effects of all installed cards ask for ${all.length} archetypes, the game takes ${ARCHETYPES}`);
     return all;
   };
+  /* What a material or a filter that names it has, less 1: its slot, or for an edited card of the game the number of that card. */
+  const placeOf = (c) => (c.card.replaces ? c.card.replaces - 1 : c.slot);
   function collect(cards, sets) {
-    const slots = new Map(cards.map((c) => [c.card.id, c.slot])), archetypes = archetypesOf(cards, new Set(slots.keys()));
+    const slots = new Map(cards.map((c) => [c.card.id, placeOf(c)])), archetypes = archetypesOf(cards, new Set(slots.keys()));
     for (const c of cards) {
       const found = effects(c.card, c.like);
       found.programs.forEach((p) => { if (!p.script) encode(p, found.rules, slots, archetypes, undefined, sets); });
@@ -472,7 +480,7 @@ const GC = (() => {
       const at = c.slot % PAGE;
       atlases[Math.floor(c.slot / PAGE)].set(c.small.subarray(y * TILE_W * 4, (y + 1) * TILE_W * 4), (((at / TILES | 0) * TILE_H + y) * 512 + at % TILES * TILE_W) * 4);
     }
-    const slots = new Map(cards.map((c) => [c.card.id, c.slot])), ids = new Set(slots.keys());
+    const slots = new Map(cards.map((c) => [c.card.id, placeOf(c)])), ids = new Set(slots.keys());
     const archetypes = archetypesOf(cards, ids);
     const names = archetypes.map((a) => (TFWriter.ARCHETYPES.includes(a) ? add(new TextEncoder().encode(a + '\0'), 1) : 0));
     const nameOf = new Map(cards.map((c) => [c.card.id, c.card.name])), named = (t) => t.replace(/"([^"]+)"/g, (all, id) => (nameOf.has(id) ? `"${nameOf.get(id)}"` : all));
@@ -510,6 +518,7 @@ const GC = (() => {
       if (!c.card.token) { v.setUint32(o + 128, Number(c.card.password || 0), true); v.setUint32(o + 132, c.card.obtain === 'found' ? 1 : 0, true); }
       out[o + 133] = c.card.counters_max || 0;
       v.setUint16(o + 134, c.slot, true);
+      v.setUint16(o + 168, c.card.replaces || 0, true); out[o + 170] = c.card.replaces && keepsEffect(c.card) ? 1 : 0;
       out[o + 63] = (TFWriter.RARITIES[c.card.rarity] || TFWriter.RARITIES.common).raw;
       [name, description, picture, medium].forEach((n, k) => v.setUint32(o + 8 + 4 * k, n, true));
       const effectAt = (k) => o + (k < 4 ? 24 : 104) + 8 * k;
@@ -824,6 +833,8 @@ const GC = (() => {
     }
     const monsters = new Set([...byId.values()].filter((c) => c.card.head[0] === 1).map((c) => c.card.id));
     byId.forEach((c) => { c.why = refusal(c.card, monsters); });
+    const edits = new Map();                             // two that edit the same card of the game: the one installed last
+    byId.forEach((c) => { const n = !c.why && c.card.replaces, old = n && edits.get(n); if (old) old.why = `${c.card.name} edits the same card of the game`; if (n) edits.set(n, c); });
     return byId;
   }
   /* Gives a slot to every card that has none; returns the ids that found no room. */
@@ -1023,6 +1034,6 @@ const GC = (() => {
     }
     return out;
   }
-  return { banlists, setBanlist, copyNumbers, readNumbers, mergeNumbers, useNumbers, sameAs, SLOTS, shopPacks, buildPacks, packCanvases, packPictures, PACK_PICTURES, numbers, frameOf, draw, softEdges, refusal, effects, encode, newSets, scriptBlock, summoning, refresh, dxt1, rgb565, gim, cutUp, build, giveSlots, state, open, install, remove, setEnabled, buildClips, setClips };
+  return { banlists, setBanlist, copyNumbers, readNumbers, mergeNumbers, useNumbers, sameAs, SLOTS, shopPacks, buildPacks, packCanvases, packPictures, PACK_PICTURES, numbers, frameOf, draw, softEdges, refusal, keepsEffect, effects, encode, newSets, scriptBlock, summoning, refresh, dxt1, rgb565, gim, cutUp, build, giveSlots, state, open, install, remove, setEnabled, buildClips, setClips };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = GC;

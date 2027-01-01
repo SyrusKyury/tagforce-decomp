@@ -1,0 +1,76 @@
+"""The page of cards: a card of the game is opened, changed and saved, and the deck builder shows it. A part of duel/release/browser-solo/cards_check.py.
+The names of the cards are in the repository; their texts, values and pictures come from the web, which the test replaces."""
+import json
+
+import cdp_check
+
+WEB = """(() => {
+  const head = (...h) => [...h, 0, 0, 0, 0, 0, 0, 0, 0].slice(0, 8), one = (number, name, h, atk, def, ability = "") => [number, { number, name, description: "Words of " + name, head: head(...h), atk, def, ability, password: number, token: false, scripts: [] }];
+  const facts = { cards: new Map([one(4007, "Card A", [1, 0, 5, 1, 8, 0], 3000, 2500), one(4041, "Card B", [1, 0, 18, 2, 7, 1], 2500, 2100), one(4049, "Card F", [1, 0, 12, 4, 7, 2], 2100, 1800), one(4343, "Card S", [2, 0], 0, 0)]), byPassword: new Map() };
+  TFFacts.load = async () => facts;
+  const draw = (w, h) => { const c = Object.assign(document.createElement("canvas"), { width: w, height: h }), g = c.getContext("2d"); g.fillStyle = "#2468ac"; g.fillRect(0, 0, w, h); g.fillStyle = "#fc4"; g.fillRect(w / 4, h / 4, w / 2, h / 2); return c; };
+  TFArt.image = async () => null;
+  TFArt.illustration = async () => draw(192, 192);
+})()"""
+
+
+def edited(page):
+    ev = page.cdp.eval
+
+    def true(test):
+        try:
+            return bool(cdp_check.wait_for(page.cdp, test, 10))
+        except RuntimeError:
+            return False
+
+    ev(WEB)
+    toml = lambda: ev("document.getElementById('e-toml').textContent")
+    saved = lambda n: json.loads(ev(f"JSON.stringify((({{ c, why }}) => [c.id, c.name, c.replaces, Boolean(c.keeps), why])(TFCards.get().cards.find((x) => x.c.replaces === {n}) || {{ c: {{}} }}))"))
+    wait = lambda what, test: page.expect(what, true(test), ev("document.body.innerText.slice(0, 300)"))
+    ev("TFCreator.go('cards')")
+    wait("the button for a card of the game", "!document.getElementById('edit-game').disabled")
+    ev("document.getElementById('edit-game').click()")
+    wait("its list is open", "Boolean(document.querySelector('.g-pick[open] .g-card'))")
+    first = ev("document.querySelector('.g-name').textContent")
+    ev("""(() => { const i = document.querySelector('.g-pick input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, '4007'); i.dispatchEvent(new Event('input', { bubbles: true })); })()""")
+    wait("a number finds its card", "document.querySelectorAll('.g-card').length === 1")
+    page.expect("the list began with all of them", bool(first), first)
+    ev("document.querySelector('.g-card').click()")
+    wait("the form opens with what the card has", "!document.getElementById('editor').hidden && !document.querySelector('.g-pick')")
+    page.expect("its values", 'name = "Card A"' in toml() and "atk = 3000" in toml() and "replaces = 4007" in toml() and "level = 8" in toml() and "password" not in toml(), toml())
+    page.expect("its picture", true("document.querySelector('#e-preview .face').dataset.picture === 'shown'"))
+    hidden = ev("['e-copies', 'e-obtain', 'e-password'].every((id) => document.getElementById(id).getClientRects().length === 0) && document.getElementById('e-edited').getClientRects().length > 0")
+    page.expect("what stays the game's is not asked", hidden)
+    page.shot("edit-game.png")
+    ev("""(() => { const set = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }; set('e-name', 'Card A, new'); set('e-atk', '3300'); document.querySelector('#e-form [type=submit]').click(); })()""")
+    wait("it is saved", "document.getElementById('editor').hidden")
+    page.expect("as the card of the game, with my effects only", saved(4007) == ["edit.4007", "Card A, new", 4007, False, None], str(saved(4007)))
+
+    # a Spell, as it is: only its look
+    ev("TFCards.editGame(4343)")
+    wait("a Spell opens", "!document.getElementById('editor').hidden")
+    page.expect("without an effect it is not ready", ev("document.getElementById('e-preview').innerText").find("Cannot be played") >= 0, ev("document.getElementById('e-preview').innerText"))
+    ev("document.getElementById('e-keep').click()")
+    wait("with its own it is", "document.getElementById('e-preview').innerText.includes('Ready')")
+    ev("document.querySelector('#e-form [type=submit]').click()")
+    wait("it is saved too", "document.getElementById('editor').hidden")
+    page.expect("and keeps its effect", saved(4343)[2:] == [4343, True, None], str(saved(4343)))
+
+    # a Fusion Monster stays one; the same card is opened again
+    ev("TFCards.editGame(4049)")
+    wait("a Fusion Monster opens", "!document.getElementById('editor').hidden")
+    page.expect("its kind is fixed", ev("document.getElementById('e-category').value === 'fusion' && document.getElementById('e-category').disabled"))
+    ev("document.getElementById('e-keep').click()")
+    page.expect("with its effect it needs no materials of mine", ev("document.querySelectorAll('#e-summons li').length") == 0)
+    ev("document.getElementById('e-cancel').click(); document.getElementById('e-cancel').click()")
+    wait("closed", "document.getElementById('editor').hidden")
+    ev("TFCards.editGame(4007)")
+    wait("the edited one opens again", "document.getElementById('e-name').value === 'Card A, new'")
+    ev("document.getElementById('e-cancel').click()")
+
+    # the builders have it once, with its new name
+    ev("TFCards.newDeck()")
+    wait("the deck builder", "document.querySelectorAll('#d-hits li').length > 10")
+    ev("(() => { const i = document.getElementById('d-search'); i.value = 'card a, new'; i.dispatchEvent(new Event('input', { bubbles: true })); })()")
+    page.expect("the edited card is in its list", true("document.querySelectorAll('#d-hits li').length === 1 && document.querySelector('#d-hits li').dataset.key === 'game:4007'"), ev("document.getElementById('d-hits').innerText"))
+    ev("document.getElementById('d-cancel').click()")

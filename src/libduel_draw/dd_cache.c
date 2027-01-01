@@ -54,6 +54,10 @@ void dd_cards_add_deck(RecipeData *deck)
     n += deck->n_main;
     memcpy(&ids[n], deck->side_ids, deck->n_side * 2);
     total = n + deck->n_side;
+#ifndef __MWERKS__
+    for (i = 0; i < total; i++)
+        ids[i] = host_card_in_duel(ids[i]);      /* a card of the game that the player has edited: platform/pc/cards.c */
+#endif
     qsort(ids, total, 2, dd_u16_cmp);
     count = dd_cards.n;
     prev = 0;

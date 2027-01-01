@@ -805,7 +805,7 @@ static int host_token_of(const unsigned char *s, int i)
         return HOST_TOKEN;
     }
     if (n <= HOST_CARDS_MAX) {
-        n = host_card_number(n - 1);
+        n = host_card_duel_number(n - 1);
         return host_card_limits(n) & HOST_IS_TOKEN ? n : 0;
     }
     while (i-- > 0) {
@@ -6888,9 +6888,9 @@ int host_rule_card(void)
 {
     int i;
 
-    for (i = 0; i < HOST_CARDS_MAX && host_card_number(i) == 0; i++) {
+    for (i = 0; i < HOST_CARDS_MAX && host_card_duel_number(i) == 0; i++) {
     }
-    return host_card_number(i);
+    return host_card_duel_number(i);
 }
 
 /* Card q,i has an effect "instead of being destroyed" for monster p,z that can happen now; once per turn. now: it does. */

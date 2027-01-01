@@ -143,7 +143,7 @@ const TFCreator = (() => {
     return h("article", { className: "c-card" + (why ? " not-ready" : "") },
       h("button", { type: "button", className: "c-open", ref, "aria-label": (x.editable ? "Edit " : "") + c.name, "aria-describedby": id, "aria-disabled": x.editable ? undefined : true, onClick: () => { if (x.editable) { TFCards.edit(c.id); } } },
         h(Face, { c, art, bad: Boolean(why) }), why && h("span", { className: "c-why" }, why)),
-      h("div", { className: "c-under" }, h(Rarity, { of: rarityOf(c) }), h("h3", { title: c.name }, c.name),
+      h("div", { className: "c-under" }, h(Rarity, { of: rarityOf(c) }), c.replaces && h("span", { className: "rar edited", title: "A card of the game, edited" }, "Edited"), h("h3", { title: c.name }, c.name),
         !why && !c.token && h("button", { type: "button", className: "ghost try", "aria-label": "Try " + c.name + " in a duel", onClick: () => TFCards.tryCard(c.id) }, "Try")),
       h("p", { className: "sr", id }, words + (why ? "\nNot ready: " + why : "\nReady") + (c.token ? "\nA Token: an effect puts it on the field" : "")));
   }
@@ -161,14 +161,40 @@ const TFCreator = (() => {
     ["patch", "Patch", (x) => [x.patch], (k) => k], ["state", "State", (x) => [x.why ? "problem" : "ready"], (k) => (k === "ready" ? "Ready" : "Not ready")]];
   const read = (key, usual) => { try { return JSON.parse(localStorage.getItem(key)) || usual; } catch (e) { return usual; } };
   const keep = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* as long as the page is open */ } };
+  /* A card of the game to edit: its name and the picture it has. Those that are edited already come first when nothing is written. */
+  const GAME = typeof TF_GAME_CARDS === "undefined" ? [] : TF_GAME_CARDS.map(([n, name]) => [n, name, plain(name)]).sort((a, b) => a[1].localeCompare(b[1]));
+  function GameCard({ n, name, edited, take, busy }) {
+    const ref = useRef(null), [src, setSrc] = useState(null);
+    useEffect(() => {
+      let gone = false;
+      const seen = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { seen.disconnect(); TFArt.image(n).then((i) => { if (!gone && i) { setSrc(i.src); } }, () => {}); } }, { rootMargin: "200px" });
+      seen.observe(ref.current);
+      return () => { gone = true; seen.disconnect(); };
+    }, [n]);
+    return h("li", null, h("button", { type: "button", ref, className: "g-card", disabled: busy, onClick: () => take(n) }, h("span", { className: "g-pic" }, src ? h("img", { src, alt: "" }) : null), h("span", { className: "g-name" }, name), edited && h("small", null, "Edited")));
+  }
+  function GamePicker({ close }) {
+    const ref = useRef(null), [search, setSearch] = useState(""), [most, setMost] = useState(60), [busy, setBusy] = useState(false), edited = useMemo(() => TFCards.edited(), []), want = plain(search.trim());
+    const found = useMemo(() => GAME.filter(([n, , p]) => !want || p.includes(want) || String(n) === want).sort((a, b) => (want ? Number(b[2].startsWith(want)) - Number(a[2].startsWith(want)) : Number(edited.has(b[0])) - Number(edited.has(a[0])))), [want, edited]);
+    useEffect(() => { if (!ref.current.open) { ref.current.showModal(); } }, []);
+    useEffect(() => setMost(60), [want]);
+    const take = async (n) => { setBusy(true); await TFCards.editGame(n); close(); };
+    return h("dialog", { ref, className: "g-pick", "aria-label": "Edit existing card", onClose: close, onClick: (e) => { if (e.target === ref.current) { close(); } } },
+      h("header", null, h("h2", null, "Edit existing card"), h("button", { type: "button", className: "ghost", onClick: close }, "Close")),
+      h("input", { type: "text", "aria-label": "Search a card of the game", placeholder: "Name of the card", autoComplete: "off", spellCheck: false, autoFocus: true, value: search, onChange: (e) => setSearch(e.target.value),
+        onKeyDown: (e) => { if (e.key === "Enter" && found.length && want) { e.preventDefault(); take(found[0][0]); } } }),
+      h("p", { className: "muted", role: "status" }, busy ? "Reading the card…" : plural(found.length, "card")),
+      h("ul", { className: "g-list", onScroll: (e) => { const t = e.currentTarget; if (most < found.length && t.scrollTop + t.clientHeight > t.scrollHeight - 400) { setMost(most + 60); } } }, found.slice(0, most).map(([n, name]) => h(GameCard, { key: n, n, name, edited: edited.has(n), take, busy }))));
+  }
   function Cards({ all, hidden }) {
-    const [search, setSearch] = useState(""), [filters, setFilters] = useState({}), [sort, setSort] = useState(() => { const s = read("tf.creator.sort", "name"); return SORTS[s] ? s : "name"; });
+    const [picking, setPicking] = useState(false), [search, setSearch] = useState(""), [filters, setFilters] = useState({}), [sort, setSort] = useState(() => { const s = read("tf.creator.sort", "name"); return SORTS[s] ? s : "name"; });
     const names = useMemo(() => [...all.cards].sort(byName).map((x) => [x.c.id, x.c.name, x.kind]), [all.cards]);
     const choices = useMemo(() => FILTERS.map(([key, label, of, say]) => [key, label, [...new Set(all.cards.flatMap(of))].filter(Boolean).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map((k) => [k, say(k)])]), [all.cards]);
     const used = FILTERS.filter(([key]) => filters[key]), want = plain(search.trim());
     const cards = useMemo(() => all.cards.filter((x) => (!want || plain(x.c.name).includes(want) || plain(x.c.description || "").includes(want) || x.c.password === want) && used.every(([key, , of]) => of(x).includes(filters[key]))).sort(SORTS[sort][1]), [all.cards, want, filters, sort]);
     return h("section", { id: "cards-section", "aria-label": "Cards", hidden },
-      h(Head, { title: "Cards" }, h("button", { id: "new", type: "button", className: "main", disabled: !all.ready, onClick: () => TFCards.edit(null) }, "New card")),
+      h(Head, { title: "Cards" }, h("button", { id: "new", type: "button", className: "main", disabled: !all.ready, onClick: () => TFCards.edit(null) }, "New card"), h("button", { id: "edit-game", type: "button", disabled: !all.ready, onClick: () => setPicking(true) }, "Edit existing card")),
+      picking && h(GamePicker, { close: () => setPicking(false) }),
       all.ready && !all.cards.length ? h(Empty, { title: "No cards yet" }, "Create one, or drop a .zip of cards here.") : h(React.Fragment, null,
         h("div", { className: "c-tools" }, h(Search, { label: "Search cards", value: search, onType: setSearch, options: names }),
           h(Combo, { label: "Sort by", className: "sort", value: sort, options: Object.entries(SORTS).map(([k, [w]]) => [k, w]), onChange: (v) => { setSort(v); keep("tf.creator.sort", v); } })),

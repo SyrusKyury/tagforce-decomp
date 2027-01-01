@@ -30,7 +30,8 @@
   "names: the cards its text names, as the id of a card or the number of one of the game. Effects can look for them. The compiled catalog does not have the field.",
   "token = true makes the monster a Token: it is never in a deck, an effect Summons it. The compiled catalog does not have the field.",
   "password: 8 digits as text, not all 0. The password machine of the game finds the card with it. The compiled catalog does not have the field.",
-  "obtain: \"start\", the player has three copies, also when it is missing; \"found\", the player has to find the card in a pack or by its password. The compiled catalog does not have the field."
+  "obtain: \"start\", the player has three copies, also when it is missing; \"found\", the player has to find the card in a pack or by its password. The compiled catalog does not have the field.",
+  "replaces: the number of a card of the game, 4007 to 6957. The card takes its place: in the collection, in every deck and in every pack. With the same number in original-effect.txt and no effect of its own it keeps the effect it has. The compiled catalog does not have the field."
  ],
  "fields": {
   "schema": {
@@ -224,6 +225,11 @@
    "type": "integer",
    "minimum": 0,
    "maximum": 3
+  },
+  "replaces": {
+   "type": "integer",
+   "minimum": 4007,
+   "maximum": 6957
   },
   "counters_max": {
    "type": "integer",

@@ -810,6 +810,10 @@ int card_id_remap(int id)
 /* Nonzero when a and b are the same card or alternate arts of each other. */
 int card_same_name(int a, int b)
 {
+#ifndef __MWERKS__
+    a = host_card_original(a); /* an edited card of the game has another number in a duel */
+    b = host_card_original(b);
+#endif
     if (a == b)
         return 1;
     switch (a) {

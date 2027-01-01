@@ -49,7 +49,7 @@ static const int nobody_plays[2];
 void *EXPORT(lab_file)(int size) { file = __libc_malloc(size); file_size = size; talk = 1; return file; }
 /* Reads the cards; before this none has a number. */
 void EXPORT(lab_cards)(void) { memset(decks, 0, sizeof decks); lab_start(decks, 1, 0, nobody_plays); }
-int EXPORT(lab_number)(int slot) { return host_card_number(slot); }
+int EXPORT(lab_number)(int slot) { return host_card_duel_number(slot); }
 LabDeck *EXPORT(lab_deck)(int p) { return &decks[p]; }
 void EXPORT(lab_begin)(unsigned int seed, int first, int type0, int type1) { n_events = 0; talk = 0; lab_start(decks, seed, first, (int[2]){ type0, type1 }); talk = 1; }
 int *EXPORT(lab_events)(void) { return events[0]; }

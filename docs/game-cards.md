@@ -301,6 +301,21 @@ give something when they are gone are left alone, as above.
 `tests/game-duel/turn_test.c` plays one turn from positions like these; add one when the computer has played badly. *Duel > Save duel log* on the page of the game gives the last duel in words, with both hands and what the computer thought of each move (`platform/pc/duel_log.c`): the way to find such a position. *Tools > Show the opponents' hands* shows
 what it had to choose from.
 
+### Editing a card of the game
+
+*Edit existing card*, beside *New card*, shows the cards of the game. The chosen one opens in the editor with its name, values, text and picture (the illustration, cut out of the picture of the whole
+card). What is saved is a card with `replaces = NUMBER` in its `card.toml`:
+
+- it takes the place of that card in the collection, in every deck (also those of the other duelists), in packs and in banlists. How many the player has, its limit and its password stay those of the game;
+- without *Keep its original effect* it does only what the editor's effects say. With it (`original-effect.txt` with the same number) and no effect of yours it does what it did, whatever kind of card it is;
+- the effects of other cards that name it still find it, and it stays in the archetypes the game puts it in;
+- a Fusion Monster stays one, because the decks that have it keep it in the extra deck. Without its original effect it needs the materials you choose;
+- when two installed patches edit the same card, the one installed last counts.
+
+How: the card has a slot and a free number like any card of the player. The row of the game's card takes its name, values and pictures (`edit_row` in `platform/pc/cards.c`). When a deck enters a duel its
+number becomes the free one (`host_card_in_duel`, called in `deck_setup.c`), so that no rule of the game about the old number runs, and `card_same_name` takes the two for the same card. A card that keeps
+its effect keeps its number too. Not done: cards that a duel puts there without a deck have the old number and so the old effect.
+
 ### Borrowing the effect of a card of the game
 
 In the card editor, *More* has the field *Use the effect of a card of the game*; it writes the file below for you. Or put a file `original-effect.txt` in the card's folder with one number from 4000 to 6957, the number of the game's card whose effect should run

@@ -11,7 +11,7 @@ static int host_name_wanted(const unsigned char *s)
 {
     int n = HOST_U16(s + 36 + 16);
 
-    return n > HOST_CARDS_MAX ? n : n != 0 ? host_card_number(n - 1) : 0;
+    return n > HOST_CARDS_MAX ? n : n != 0 ? host_card_duel_number(n - 1) : 0;
 }
 
 static void host_call(int uid, int id, int until)

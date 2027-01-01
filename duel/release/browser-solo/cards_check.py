@@ -1306,6 +1306,15 @@ def ban_lists(page, tmp):
     module.banlists(page, tmp)
 
 
+def edited_cards(page):
+    """Cards of the game that the author edits: tests/game-cards/edit_check.py."""
+    spec = importlib.util.spec_from_file_location("edit_page_check", HERE.parents[2] / "tests/game-cards/edit_check.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    page.load()
+    module.edited(page)
+
+
 def deck_builder(page, tmp):
     """The decks of characters: tests/deck-builder/page_check.py, which needs this file."""
     sys.modules.setdefault("cards_check", sys.modules[__name__])
@@ -1359,6 +1368,7 @@ def main(argv):
                 booster_packs(page, tmp)
                 ban_lists(page, tmp)
                 deck_builder(page, tmp)
+                edited_cards(page)
         finally:
             server.shutdown()
     print("FAILED: " + "; ".join(page.failures) if page.failures else f"all checks passed ({'native engine' if args.native else 'wasm engine'})")

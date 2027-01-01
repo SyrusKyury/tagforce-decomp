@@ -31,8 +31,12 @@ void host_cards_install(struct CardDb *db);
 
 /* 0..HOST_CARDS_MAX-1 for a card of the player, -1 for every other number. */
 int host_card_slot(int id);
-/* The number of the card in that slot, 0 when there is none. */
+/* The number of the card in that slot, 0 when there is none: in decks, packs and lists. One that replaces a card of the game has the number of that card there. */
 int host_card_number(int slot);
+int host_card_duel_number(int slot);   /* the number it has in a duel, always a free one */
+int host_card_shown(int id);           /* the slot of the card of the player that gives this number its look, also of an edited card of the game; -1 */
+int host_card_in_duel(int id);         /* the number a card of a deck gets when the duel begins: another one only for a card of the game that is edited */
+int host_card_original(int id);        /* the card of the game that a card of the player replaces, else the same number */
 
 /* Name (0) or text (1) of a table row, 0 when the row is the game's. */
 unsigned short *host_card_text(int row, int desc);

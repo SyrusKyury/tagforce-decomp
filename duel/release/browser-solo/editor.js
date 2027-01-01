@@ -66,9 +66,10 @@ const TFEditor = (() => {
       else if (Object.keys(summon).length) { card.summon = summon; }
     } else { card.subtype = $("e-subtype").value; }
     if ($("e-rarity").value !== "common") { card.rarity = $("e-rarity").value; }
-    if ($("e-copies").value !== "3" && !card.token) { card.copies = Number($("e-copies").value); }
+    if (old.replaces) { card.replaces = old.replaces; }
+    if ($("e-copies").value !== "3" && !card.token && !card.replaces) { card.copies = Number($("e-copies").value); }
     if ($("e-counters").value.trim()) { card.counters_max = Number($("e-counters").value); }
-    if (!card.token) {
+    if (!card.token && !card.replaces) {
       if ($("e-password").value.trim()) { card.password = $("e-password").value.trim(); }
       if ($("e-obtain").value === "found") { card.obtain = "found"; }
     }
@@ -80,7 +81,7 @@ const TFEditor = (() => {
   }
 
   /* The number of the card whose effect it uses; what cannot be read stays as it is, for the message at Save. */
-  function donorNumber() { const text = $("e-donor").value.trim(), found = cardOf(text, []); return found ? String(found.original) : text; }
+  function donorNumber() { if (card.replaces && $("e-keep").checked) { return String(card.replaces); } const text = $("e-donor").value.trim(), found = cardOf(text, []); return found ? String(found.original) : text; }
 
   function draft() {
     const encoder = new TextEncoder(), files = [{ path: "card.toml", bytes: encoder.encode(TFWriter.toToml(card)) }];
@@ -88,7 +89,7 @@ const TFEditor = (() => {
     if (art) { files.push({ path: art.type === "image/png" ? "artwork.png" : "artwork.jpg", bytes: art.bytes }); }
     files.push(...videos.files());
     const donor = donorNumber();
-    if ($("e-type").value === "monster" && donor !== "") { files.push({ path: "original-effect.txt", bytes: encoder.encode(donor + "\n") }); }
+    if (($("e-type").value === "monster" || donor === String(card.replaces)) && donor !== "") { files.push({ path: "original-effect.txt", bytes: encoder.encode(donor + "\n") }); }
     return { card, art, files };
   }
 
@@ -399,13 +400,26 @@ const TFEditor = (() => {
     $("e-class-box").hidden = !main;
     $("e-class-note").hidden = !kind;
     $("e-class-note").textContent = kind ? kind.help : "";
-    $("e-copies").parentElement.hidden = $("e-obtain-box").hidden = $("e-password-box").hidden = $("e-password-note").hidden = token;
+    $("e-copies").closest("label").hidden = $("e-obtain-box").hidden = $("e-password-box").hidden = $("e-password-note").hidden = token || Boolean(card.replaces);
+    layoutEdited(monster);
     explainObtain();
     [$("e-summon-help"), $("e-genres")].forEach((e) => { e.closest(".panel").hidden = token || (e.id === "e-summon-help" && !monster); });
-    $("e-contact-box").hidden = $("e-exclusive-box").hidden = $("e-category").value !== "fusion";
+    $("e-contact-box").hidden = $("e-exclusive-box").hidden = $("e-category").value !== "fusion" || Boolean(card.replaces && $("e-keep").checked);
     $("e-names").hidden = token;
     explainSummon();
     if (!monster) { options($("e-subtype"), SUBTYPES[$("e-type").value].map((s) => [s, title(s)]), $("e-subtype").value, "subtype"); }
+  }
+  /* A card of the game that is edited: its collection, limit and password stay those of the game, and a Fusion Monster stays one, for the decks that have it. */
+  function layoutEdited(monster) {
+    const number = card.replaces, keep = $("e-keep").checked, fusion = monster && $("e-category").value === "fusion";
+    $("e-edited").hidden = !number;
+    $("e-donor").closest(".combo").hidden = !monster || Boolean(number && keep);
+    $("e-donor-help").hidden = $("e-donor").closest(".combo").hidden;
+    $("e-type").disabled = $("e-category").disabled = Boolean(number && fusion);
+    for (const o of $("e-category").options) { if (o.value === "fusion" || o.value === "token") { o.hidden = Boolean(number && !fusion); } }
+    if (!number) { return; }
+    $("e-edited-what").replaceChildren("This is ", make("b", { textContent: gameName(number) || "card " + number }), " of the game. What you change here is seen in every deck, pack and list that has it.");
+    $("e-keep-help").textContent = !keep ? `Now it does only what you write in Effects${fusion ? ", and needs the materials you choose in Summon" : ""}, in the place of what it did.` : monster && !fusion ? "It does what it did. If you add effects of yours, of its own only those that the player activates by hand stay." : "It does what it did. To give it effects of yours, take the tick away.";
   }
   /* After the kind changed: choices that no longer fit are replaced, scripts written by hand stay. */
   function refit() {
@@ -424,8 +438,9 @@ const TFEditor = (() => {
     if (rules) { setRules(TFWriter.parse(rules.text).rules); }
     drawRules();
     const category = card.type === "monster" ? $("e-category").value : "", way = $("e-summon").value;
-    needSummon("fusion", category === "fusion");
-    needSummon("contact", category === "fusion" && $("e-contact").checked);
+    const original = Boolean(card.replaces) && $("e-keep").checked;        // its own materials, which the game knows
+    needSummon("fusion", category === "fusion" && !original);
+    needSummon("contact", category === "fusion" && !original && $("e-contact").checked);
     if (category !== "main" || way !== "written") { needSummon("special", category === "main" && (way === "both" || way === "own")); }
     drawScripts();
   }
@@ -1338,9 +1353,9 @@ const TFEditor = (() => {
     art = start.art;
     videos.open(start.clips || {});
     isNew = start.isNew;
-    ownId = !isNew;                                  // the id follows the name until the author or a first save fixes it
+    ownId = !isNew || Boolean(card.replaces);                                  // the id follows the name until the author or a first save fixes it
     const abilities = card.abilities || [], summon = card.summon || {};
-    $("h-editor").textContent = isNew ? "New card" : "Edit card";
+    $("h-editor").textContent = card.replaces ? "Edit a card of the game" : isNew ? "New card" : "Edit card";
     $("e-name").value = card.name || "";
     $("e-type").value = card.type;
     options($("e-race"), F.race.enum.map((r) => [r, title(r)]), card.race || "dragon", "race");
@@ -1349,7 +1364,7 @@ const TFEditor = (() => {
     options($("e-copies"), TFWriter.COPIES, String(card.copies === undefined ? 3 : card.copies), "word", ["copies"]);
     options($("e-obtain"), TFWriter.OBTAINS, card.obtain || "start", "word", ["obtain"]);
     $("e-password").value = card.password || "";
-    if (!card.token) { givePassword(); }
+    if (!card.token && !card.replaces) { givePassword(); }
     $("e-counters").value = card.counters_max || "";
     $("e-level").value = card.level || 4;
     options($("e-subtype"), (SUBTYPES[card.type] || SUBTYPES.spell).map((s) => [s, title(s)]), card.subtype || "normal", "subtype");
@@ -1365,7 +1380,8 @@ const TFEditor = (() => {
     if ($("e-summon").value === "written") { $("e-summon").querySelector("[value=written]").hidden = false; }
     $("e-contact").checked = scripts.some((s) => isWay(s, "contact"));
     $("e-exclusive").checked = summon.special === "exclusive";
-    $("e-donor").value = start.donor ? gameWords(start.donor) : "";
+    $("e-keep").checked = Boolean(card.replaces) && Number(start.donor) === card.replaces;
+    $("e-donor").value = start.donor && !$("e-keep").checked ? gameWords(start.donor) : "";
     $("e-art-remove").hidden = !art;
     $("e-delete").hidden = isNew;
     $("e-message").textContent = $("e-art-note").textContent = $("e-text-note").textContent = "";
@@ -1385,9 +1401,11 @@ const TFEditor = (() => {
     read();
     drawTags();
     drawScripts();
+    if (isNew && card.replaces) { refit(); read(); drawScripts(); }          // a Fusion Monster gets the place for its materials
     explainUnknown();
     show();
-    dirty = false;
+    dirty = isNew && Boolean(card.replaces);
+    $("e-message").textContent = start.lost || "";
     window.scrollTo(0, 0);
     $("e-name").focus({ preventScroll: true });
   }
@@ -1416,6 +1434,7 @@ const TFEditor = (() => {
   ["e-text", "e-atk", "e-def", "e-counters", "e-archetypes", "e-donor"].forEach((id) => { $(id).oninput = changed; });
   $("e-text").addEventListener("input", () => { $("e-text-note").textContent = ""; });
   ["e-race", "e-attribute", "e-rarity", "e-copies"].forEach((id) => { $(id).onchange = changed; });
+  $("e-keep").onchange = () => { layout(); changed(); refit(); changed(); };
   $("e-obtain").onchange = $("e-password").oninput = () => { explainObtain(); changed(); };
   $("e-archetypes").closest(".combo").append(suggest($("e-archetypes"), true, changed));
   $("e-level").oninput = () => { explainSummon(); changed(); };
@@ -1445,7 +1464,7 @@ const TFEditor = (() => {
   $("e-name").onfocus = $("e-id").onfocus = () => { lastId = $("e-id").value.trim(); };
   $("e-name").oninput = () => { if (!ownId) { lastId = lastId || $("e-id").value.trim(); $("e-id").value = "custom." + TFWriter.slug($("e-name").value); sameId(); } changed(); };
   $("e-id").oninput = () => { ownId = true; sameId(); changed(); };
-  ["e-type", "e-subtype", "e-category", "e-class", "e-summon", "e-contact", "e-exclusive"].forEach((id) => { $(id).onchange = () => { layout(); if ($("e-category").value !== "token" || $("e-type").value !== "monster") { givePassword(); } changed(); refit(); changed(); }; });
+  ["e-type", "e-subtype", "e-category", "e-class", "e-summon", "e-contact", "e-exclusive"].forEach((id) => { $(id).onchange = () => { layout(); if ($("e-category").value !== "token" || $("e-type").value !== "monster") { if (!card.replaces) { givePassword(); } } changed(); refit(); changed(); }; });
   $("e-add").onclick = () => { addEffect(); goTo("effect:" + scripts[scripts.length - 1].key); };
   $("e-add-group").onclick = () => { const n = freeGroup(); newInGroup(n); if (!full()) { newInGroup(n); } drawScripts(); changed(); goTo("group:" + n); };
   $("e-add-way").onclick = () => addEffect({ program: 1, timing: "own_summon", cost: { kind: "life", n: 1000 } });
@@ -1461,7 +1480,7 @@ const TFEditor = (() => {
   /* Every field as for a new card. A card that was saved keeps its id, and stays as it is until the empty one is filled and saved. */
   $("e-clear").onclick = () => {
     if (dirty && !$("e-clear").dataset.sure) { $("e-message").textContent = "Press Clear again to empty every field."; $("e-clear").dataset.sure = "1"; return; }
-    open({ card: { id: isNew ? "custom.card" : card.id, name: "", type: "monster" }, scripts: [], art: null, isNew, donor: "" }, host);
+    open({ card: { id: isNew && !card.replaces ? "custom.card" : card.id, name: "", type: "monster", ...(card.replaces ? { replaces: card.replaces } : {}) }, scripts: [], art: null, isNew, donor: "" }, host);
     if (!isNew) { dirty = true; $("e-message").textContent = "Emptied. The saved card changes only when you press Save card."; }
   };
   $("e-delete").onclick = async () => {

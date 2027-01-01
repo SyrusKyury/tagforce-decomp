@@ -35,6 +35,8 @@ int duel_w_089195EC, duel_w_08917DC4, duel_host_args[4], duel_ai_phase, duel_ai_
 unsigned int duel_089195C8;
 void (*duel_host_cb)(void);
 unsigned int probe_seen;
+int number_in_duel(int uid) { return duel.list[uid].id; }
+int number_in_deck(int p, int i) { return duel.players[p].zone_d[i].id; }
 
 static int probe_cond(DuelAct *a, int b)
 {

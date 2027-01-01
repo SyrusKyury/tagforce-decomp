@@ -4,6 +4,12 @@
    piles of a player, removing a card from a zone and putting it in a zone. */
 #include "duel.h"
 #include "libc.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#define DUEL_NUMBER(id) host_card_in_duel(id) /* platform/pc/cards.c: a card of the game that the player has edited */
+#else
+#define DUEL_NUMBER(id) id
+#endif
 
 typedef struct DuelPileSave {          /* 0x1B8: hand, deck and zone C of a player as uids */
     unsigned short n_hand;
@@ -68,10 +74,10 @@ void duel_deck_load(unsigned int p, DuelRecipe *r)
     for (i = 0; i < r->n_main; i++) {
         DuelCard *c = &duel.players[q].zone_d[i];
 
-        c->id = r->main_ids[i];
+        c->id = DUEL_NUMBER(r->main_ids[i]);
         c->owner = p;
         c->uid_hi = k;
-        duel.list[CARD_UID(*c)].id = r->main_ids[i];
+        duel.list[CARD_UID(*c)].id = DUEL_NUMBER(r->main_ids[i]);
         duel.players[q].n_d++;
         k++;
     }
@@ -79,10 +85,10 @@ void duel_deck_load(unsigned int p, DuelRecipe *r)
     for (i = 0; i < r->n_side; i++) {
         DuelCard *c = &duel.players[q].zone_c[i];
 
-        c->id = r->side_ids[i];
+        c->id = DUEL_NUMBER(r->side_ids[i]);
         c->owner = p;
         c->uid_hi = k;
-        duel.list[CARD_UID(*c)].id = r->side_ids[i];
+        duel.list[CARD_UID(*c)].id = DUEL_NUMBER(r->side_ids[i]);
         duel.players[q].n_18++;
         k++;
     }
@@ -108,7 +114,7 @@ void duel_deck_build_uids(unsigned int p, DuelDecks *d)
     for (i = 0; i < r->n_main; i++) {
         int uid = p + k * 2;
 
-        duel.list[uid].id = r->main_ids[i];
+        duel.list[uid].id = DUEL_NUMBER(r->main_ids[i]);
         u[i] = uid;
         k++;
     }
@@ -128,7 +134,7 @@ void duel_deck_build_uids(unsigned int p, DuelDecks *d)
     for (i = 0; i < r->n_side; i++) {
         int uid = p + k * 2;
 
-        duel.list[uid].id = r->side_ids[i];
+        duel.list[uid].id = DUEL_NUMBER(r->side_ids[i]);
         *u++ = uid;
         k++;
     }
