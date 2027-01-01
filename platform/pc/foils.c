@@ -425,9 +425,9 @@ static u32 color(int what, int skin, u32 f, float x, float y)         /* x, y: 0
     case C_RAINBOW:
         return rainbow(slant * 0.8f - turn * 2, 0.1f, skin == HOST_SKIN_ULTRA ? 0.85f : 0.55f, 1);          /* without its alpha: it multiplies */
     case C_GHOST:
-        return rainbow(y * 0.9f + 0.3f * x + sway(f, 840) * 0.6f, 0.72f, 1, 1);
+        return rainbow(y * 0.9f + 0.3f * x + sway(f, 840) * 0.6f, 0.8f, 1, 1);
     case C_SEEN:
-        return rgba(255, 255, 255, 255 * (0.08f + 0.9f * sway(f, 420)));
+        return rgba(255, 255, 255, 255 * (0.06f + 0.63f * sway(f, 420)));
     case C_SPECKS:
         return rainbow(slant * 0.7f + sway(f, 780) * 1.3f, 0.2f, 1, 0.35f + 0.65f * sway(f + (u32)(x * 120), 300));
     case C_SPECKS2:
