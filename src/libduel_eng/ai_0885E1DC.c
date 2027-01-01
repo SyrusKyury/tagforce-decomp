@@ -1,6 +1,9 @@
 // @range 0x0885E1DC-0x0885F2E4
 /* The computer player: target filters (DuelAct *a, p, z). */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 int duel_slot_efb84(unsigned int p, int z);
 int duel_field_same_name(unsigned int p, int z, int id);
@@ -209,6 +212,9 @@ int duel_0885EB24(DuelAct *a, unsigned int p, int z)
     return duel_field_attr_is(p, z, card_get_kind(a->id)) != 0;
 }
 
+#ifndef __MWERKS__
+int host_sealed_fits(DuelAct *a, unsigned int p, int z, int take);
+#endif
 int duel_0885EBC8(DuelAct *a, unsigned int p, int z)
 {
     int mask;
@@ -219,6 +225,11 @@ int duel_0885EBC8(DuelAct *a, unsigned int p, int z)
     if (duel_tributable(a->player, p, z) != 0) {
         if (a->player == p || duel.players[p & 1].field[z].faceup != 0) {
             id = a->w[0];
+#ifndef __MWERKS__
+            if (host_card_kind(id) == HOST_CARD_FUSION) { /* the player's own Fusion Monsters, include/host_effects.h */
+                return host_sealed_fits(a, p, z, 0);
+            }
+#endif
             mask = a->w[1];
             n = duel_088A6300(id);
             for (i = 0; i < n; i++) {

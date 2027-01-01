@@ -273,6 +273,60 @@ int host_fusion_material(int card, int race, int attribute, int level, int take,
     return 1;
 }
 
+/* ---- the three "Hex-Sealed Fusion" monsters of the game with a Fusion Monster of the player. They give up themselves and the other materials on the field:
+   the monster is one material that is named, and the monster has to let it be (host_card_substitutes). */
+static HostPicks host_sealed;
+
+static int host_sealed_first(HostPicks *k, int fusion)
+{
+    k->n = 1;
+    k->fits[0] = host_card_substitutes(fusion) << 8;
+    return k->fits[0] != 0;
+}
+
+static int host_sealed_adds(HostPicks *k, int fusion, unsigned int p, int z, int take)
+{
+    unsigned int m = host_material_fits_all(fusion, host_field_name(p, z, field_get_card(p, z)), duel_field_type(p, z), host_field_attribute(p, z), duel_field_level(p, z), ~0);
+
+    if (k->n >= host_card_materials(fusion) || m == 0 || !host_use_ok(p, z, HOST_USE_FUSION, fusion) || !host_picks_good(k, m, 0)) {
+        return 0;
+    }
+    if (take) {
+        k->fits[k->n++] = m;
+    }
+    return 1;
+}
+
+/* Can it come with the monsters at these n places (the player, the zone << 8)? The first one of p called hex is the one that is used. */
+int host_sealed_can(unsigned int p, int hex, int fusion, const unsigned int *places, int n)
+{
+    HostPicks k;
+    int i, self = 0;
+
+    if (!host_sealed_first(&k, fusion)) {
+        return 0;
+    }
+    for (i = 0; i < n; i++) {
+        unsigned int q = places[i] & 0xFF, z = places[i] >> 8 & 0xFF;
+
+        if (!self && q == (p & 1) && duel.players[q].field[z].card.id == hex) {
+            self = 1;
+        } else {
+            host_sealed_adds(&k, fusion, q, z, 1);
+        }
+    }
+    return k.n >= host_card_materials(fusion);
+}
+
+/* The next monster that is given up for a->w[0]; a->w[2] is how many are gone already. */
+int host_sealed_fits(DuelAct *a, unsigned int p, int z, int take)
+{
+    if (a->w[2] == 0 && !host_sealed_first(&host_sealed, a->w[0])) {
+        return 0;
+    }
+    return a->uid != CARD_UID(duel.players[p & 1].field[z].card) && host_sealed_adds(&host_sealed, a->w[0], p, z, take);
+}
+
 /* ---- a Summon of its own: from the hand, or from the extra deck without a card (contact fusion) */
 #define HOST_LIST_PICKS 0x400
 #define HOST_AS_MATERIAL 0x10          /* the mark the game gives a card it sends away for a Fusion Summon */
@@ -285,14 +339,14 @@ typedef struct HostWayCard {
 static HostWayCard host_way_cards[256];
 static HostPicks host_way;
 
-static int host_way_add(int n, int id, DuelCard *c, int zone, int i, int race, int attribute, int level, int place)
+static int host_way_add(int n, int id, unsigned int p, DuelCard *c, int zone, int i, int race, int attribute, int level, int place)
 {
     HostWayCard *w = &host_way_cards[n];
 
     w->uid = CARD_UID(*c);
     w->zone = zone;
     w->i = i;
-    w->fits = host_material_fits_all(id, c->id, race, attribute, level, place);
+    w->fits = host_material_fits_all(id, place == HOST_PLACE_FIELD ? host_field_name(p, zone, c->id) : place == HOST_PLACE_GRAVEYARD ? host_grave_name(p, i) : c->id, race, attribute, level, place);
     return w->fits != 0 && n < 255;
 }
 
@@ -306,21 +360,21 @@ static int host_way_find(unsigned int p, int id, int uid)
 
     for (i = 0; i <= 4; i++) {
         if (pl->field[i].card.id != 0 && !duel_field_protected(p, i) && (!extra || host_use_ok(p, i, HOST_USE_FUSION, id))) {
-            n += host_way_add(n, id, &pl->field[i].card, i, 0, duel_field_type(p, i), host_field_attribute(p, i), duel_field_level(p, i), HOST_PLACE_FIELD);
+            n += host_way_add(n, id, p, &pl->field[i].card, i, 0, duel_field_type(p, i), host_field_attribute(p, i), duel_field_level(p, i), HOST_PLACE_FIELD);
         }
     }
     for (i = 0; !extra && i < (int)pl->n_hand; i++) {
         DuelCard *c = &pl->hand[i];
 
         if (CARD_UID(*c) != uid && card_is_monster(c->id) && !duel_card_protected(c->id, CARD_UID(*c))) {
-            n += host_way_add(n, id, c, 0xB, i, card_get_type(c->id), card_get_kind(c->id), card_get_level(c->id), HOST_PLACE_HAND);
+            n += host_way_add(n, id, p, c, 0xB, i, card_get_type(c->id), card_get_kind(c->id), card_get_level(c->id), HOST_PLACE_HAND);
         }
     }
     for (i = 0; !extra && i < (int)pl->n_grave; i++) {
         DuelCard *c = &pl->grave[i];
 
         if (card_is_monster(c->id) && (host_card_consume(id) != HOST_CONSUME_BANISH || duel_088DFE24(p, p))) {
-            n += host_way_add(n, id, c, 0xE, i, card_get_type(c->id), card_get_kind(c->id), card_get_level(c->id), HOST_PLACE_GRAVEYARD);
+            n += host_way_add(n, id, p, c, 0xE, i, card_get_type(c->id), card_get_kind(c->id), card_get_level(c->id), HOST_PLACE_GRAVEYARD);
         }
     }
     return n;

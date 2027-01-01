@@ -224,6 +224,9 @@ int duel_slot_count_src(unsigned int p, int z, int id);
 int duel_is_cur_card(int id);
 int duel_field_level(unsigned int p, int z);
 
+#ifndef __MWERKS__
+int host_field_name(unsigned int p, int z, int id); /* include/host_names.h */
+#endif
 /* Monsters of a given name or kind for the summons that need a specific tribute. */
 int duel_08829988(unsigned int q, int z, int b)
 {
@@ -239,7 +242,11 @@ int duel_08829988(unsigned int q, int z, int b)
     if (duel_atk_rec.player != q && duel.players[q & 1].field[k].faceup == 0) {
         return 0;
     }
+#ifndef __MWERKS__
+    id = host_field_name(q, k, field_get_card(q, k)); /* a name the player's own cards have given */
+#else
     id = field_get_card(q, k);
+#endif
     switch (duel_atk_rec.id) {
     case 0x112E:
         if (card_same_name(id, 0x112D) != 0 && duel_slot_count_src(q, k, 0x1238) != 0) {

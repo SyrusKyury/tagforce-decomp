@@ -6754,7 +6754,33 @@ static void throws(void)
 }
 
 /* ---- cards with the name of another one. A file of their own (cards.js FILE n) */
-enum { Y_IT, Y_QUEEN, Y_WIGHT, Y_ASKS, Y_TAKES, Y_COPY, Y_GIVES, Y_LIGHT, Y_FUSED, Y_POLY, Y_IF, Y_EACH };
+enum { Y_IT, Y_QUEEN, Y_WIGHT, Y_ASKS, Y_TAKES, Y_COPY, Y_GIVES, Y_LIGHT, Y_FUSED, Y_POLY, Y_IF, Y_EACH, Y_RED, Y_OLD, Y_SEALED, Y_UNSEALED, Y_CONTACT };
+int duel_0882662C(unsigned int p, int id);                       /* monster id can come from the hand by the Tribute of a certain monster */
+int duel_0885EBC8(DuelAct *a, unsigned int p, int z);            /* the three "Hex-Sealed Fusion" monsters: this one can be given up */
+int duel_088671D0(DuelAct *a);                                   /* and their effect, step by step */
+void duel_088BAB94(unsigned int p, int b);                       /* the Fusion Monsters it offers */
+extern int duel_w_08914904;
+extern int duel_w_08919638, duel_w_08919640, duel_w_08919650, duel_w_08919654;
+extern unsigned int duel_w_0891964C;
+extern struct { unsigned int n; DuelCard cards[512]; } duel_w_08915258;
+#define RED_DARKNESS 0x1894
+#define BUSTER_BLADER_TRIBUTE 0x1982                             /* and one that asks for the Dark Magician */
+/* The game's own list for the Hex-Sealed monster of player 0 offers monster k. The tables that lead there are on the disc. */
+static int hex_offers(int k)
+{
+    unsigned int i;
+
+    duel_w_08915258.n = 0;
+    duel_088BAB94(0, SUBSTITUTE);
+    for (i = 0; i < duel_w_08915258.n; i++) if (duel_w_08915258.cards[i].id == s_card(k)) return 1;
+    return 0;
+}
+/* The monster in zone z is given up for it. */
+static void given_up(DuelAct *a, int z)
+{
+    duel_w_08914904 = 4; duel_w_08919638 = 1; duel_w_08919640 = 0xB; duel_w_0891964C = 0; duel_w_08919650 = z; duel_w_08919654 = 0;
+    duel_088671D0(a);
+}
 int duel_count_faceup_name(unsigned int p, int id);
 int duel_grave_find_name(unsigned int p, int id);
 static void called(void)
@@ -6824,6 +6850,48 @@ static void called(void)
     on_field(0, 0, s_card(Y_IT)); on_field(0, 1, s_card(Y_QUEEN)); on_field(0, 2, s_card(Y_LIGHT));
     play(0, s_card(Y_EACH));
     check("two names", LP(0), 8200);
+    end();
+    begin_shows("a monster of the game that comes by the Tribute of a certain one", 0);
+    on_field(0, 0, s_card(Y_LIGHT));
+    check("not this one", duel_0882662C(0, RED_DARKNESS), 0);
+    on_field(0, 1, s_card(Y_RED));
+    check("one with its name", duel_0882662C(0, RED_DARKNESS), 1);
+    check("another name is asked for", duel_0882662C(0, BUSTER_BLADER_TRIBUTE), 0);
+    duel.players[0].field[1].faceup = 0;
+    check("face-down it has its own", duel_0882662C(0, RED_DARKNESS), 0);
+    end();
+    begin_shows("The Hex-Sealed Fusion monsters and a Fusion Monster of the player", 0);
+    in_extra(0, s_card(Y_SEALED)); in_extra(0, s_card(Y_UNSEALED));
+    {
+        DuelAct a = { 0 };
+        int self = on_field(0, 2, SUBSTITUTE);
+
+        a.id = SUBSTITUTE; a.uid = self; a.player = 0; a.zone = 2; a.w[0] = s_card(Y_SEALED);
+        on_field(0, 0, s_card(Y_LIGHT));
+        check("no material", hex_offers(Y_SEALED), 0);
+        on_field(0, 1, s_card(Y_OLD));
+        check("one that has the name of a material", hex_offers(Y_SEALED), 1);
+        check("not one that takes no substitute", hex_offers(Y_UNSEALED), 0);
+        check("this one is given up", duel_0885EBC8(&a, 0, 1), 1);
+        check("not these", duel_0885EBC8(&a, 0, 0) || duel_0885EBC8(&a, 0, 2), 0);
+        given_up(&a, 1);
+        check("that was all", a.w[2] == 1 && duel_w_08914904 == 5, 1);
+        settle();
+        check("it is gone", FIELD(0, 1), 0);
+        on_field(0, 1, OLD + 1);
+        check("no more than it needs", duel_0885EBC8(&a, 0, 1), 0);
+        check("the other material does too", hex_offers(Y_SEALED), 1);
+    }
+    end();
+    begin_shows("contact fusion with that name", 0);
+    {
+        int uid = in_extra(0, s_card(Y_CONTACT));
+
+        on_field(0, 0, s_card(Y_LIGHT)); on_field(0, 1, s_card(Y_IT));
+        check("not with these", duel_08828740(0, uid), 0);
+        on_field(0, 2, s_card(Y_OLD));
+        check("with this one", duel_08828740(0, uid) & 4, 4);
+    }
     end();
 }
 
