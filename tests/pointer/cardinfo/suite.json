@@ -57,6 +57,12 @@
       "with": "0;"
     },
     {
+      "name": "the rarity can be changed in a duel",
+      "file": "src/BOOT/cardinfo.c",
+      "replace": "    cardinfo_fixed = host_skins_fixed;",
+      "with": "    cardinfo_fixed = 0;"
+    },
+    {
       "name": "a skin brings another picture too",
       "file": "src/BOOT/cardinfo.c",
       "replace": "return step > 0 ? now > was : now < was;",

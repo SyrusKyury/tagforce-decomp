@@ -708,46 +708,43 @@ void *cardlist_draw_quad(void *list, int x, int y)
 }
 
 #ifndef __MWERKS__
-/* The look of a skin over the picture at x, y, and over the name of a whole card, platform/pc/foils.c. */
-static void *cardlist_foil(void *list, int x, int y, void *tex, int name)
+/* What platform/pc/foils.c made, drawn. */
+static void *cardlist_passes(void *list, const HostFoilPass *p, int n)
 {
-    HostFoilPass p[HOST_FOIL_PASSES];
-    int i, n = host_foil_big(cardlist_foil_id, host_foil_skin(cardlist_foil_id), tex, gfx_get_state()[0], x, y, name, p);
+    int i;
 
     for (i = 0; i < n; i++) {
         list = p[i].blend == HOST_FOIL_OVER ? dl_blend_func(list, 0, 2, 3, 0, 0) : p[i].blend == HOST_FOIL_ADD ? dl_blend_func(list, 0, 2, 10, 0, 0xFFFFFFFF) : dl_blend_func(list, 0, 0, 10, 0, 0xFFFFFFFF);
         if (p[i].tex != 0) {
             list = dl_enable(list, 9);
             list = dl_tex_mode(list, 3, 0, 0, 0);
-            list = dl_tex_image(list, 0, 0x80, 0x40, 0x80, (void *)p[i].tex);
+            list = dl_tex_image(list, 0, p[i].w, p[i].h, p[i].w, (void *)p[i].tex);
         } else {
             list = dl_disable(list, 9);
         }
         list = dl_draw_array(dl_shade_model(list, 1), 3, HOST_FOIL_VTYPE, p[i].n, 0, (void *)p[i].v);
     }
-    if (n != 0) {
-        list = dl_enable(list, 9);
-        list = dl_blend_func(list, 0, 2, 3, 0, 0);
-        list = dl_ambient_color(list, 0xFFFFFFFF);
-    }
+    if (n != 0)
+        list = dl_blend_func(dl_enable(list, 9), 0, 2, 3, 0, 0);
     return list;
 }
-#endif
 
-#ifndef __MWERKS__
-/* A light over the small picture of a card that wears a skin, in the lists. */
+/* The look of a skin over the picture at x, y, and over the name of a whole card, platform/pc/foils.c. */
+static void *cardlist_foil(void *list, int x, int y, void *tex, int name)
+{
+    HostFoilPass p[HOST_FOIL_PASSES];
+    int n = host_foil_big(cardlist_foil_id, host_foil_skin(cardlist_foil_id), tex, gfx_get_state()[0], x, y, name, p);
+
+    return n == 0 ? list : dl_ambient_color(cardlist_passes(list, p, n), 0xFFFFFFFF);
+}
+
+/* The same over the small picture of a card, in the lists. */
 void *host_foil_tile(void *list, int x, int y, int id, unsigned int color)
 {
-    const HostFoilVert *v;
-    int n = color >> 24 == 255 ? host_foil_small(host_foil_skin(id), gfx_get_state()[0], x, y, 22, 30, &v) : 0;
+    HostFoilPass p[HOST_FOIL_PASSES];
+    int n = color >> 24 == 255 ? host_foil_small(host_foil_skin(id), gfx_get_state()[0], x, y, p) : 0;
 
-    if (n == 0)
-        return list;
-    list = dl_disable(list, 9);
-    list = dl_blend_func(list, 0, 0, 10, 0, 0xFFFFFFFF);
-    list = dl_draw_array(dl_shade_model(list, 1), 3, HOST_FOIL_VTYPE, n, 0, (void *)v);
-    list = dl_blend_func(list, 0, 2, 3, 0, 0);
-    return dl_ambient_color(dl_enable(list, 9), color);
+    return n == 0 ? list : dl_ambient_color(cardlist_passes(list, p, n), color);
 }
 #endif
 

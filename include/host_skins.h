@@ -12,6 +12,8 @@ int host_skin_worn(unsigned short id);
 void host_skin_wear(unsigned short id, int skin);          /* only one that the player has */
 int host_skin_next(unsigned short id, int skin, int step); /* the one after (1) or before (-1) it, of those the player has */
 
+extern int host_skins_fixed;        /* src/BOOT/cardinfo.c: 1 before cardinfo_open, for that one page: the rarity cannot be changed there, as in a duel */
+
 /* The rarity of a card in the numbers of the game (CardProp.prop6_hi: 1 Rare, 3 Super, 4 Ultra; 5 to 7 only for the cards of the player) and back. */
 int host_skin_of_rarity(int raw);
 int host_skin_rarity(int skin);                            /* as the shop of the game shows it: what is above Ultra counts as Ultra */

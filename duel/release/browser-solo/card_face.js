@@ -216,7 +216,7 @@ const TFFace = (() => {
   const DRAWN = [15 / W, 34 / H, 78 / W, 78 / H], PRINTED = [0.125, 0.1855, 0.75, 0.5161];
   /* The picture of a card as its foil shows it, as addresses, or null. Both begin with its drawing: the lines that are darker than all around them, and its strongest outlines.
      Ghost, { base, colors, calm, lines }: in white and gray; in its own colors, pale; and as masks where there is nothing but background, and its thin lines.
-     Secret, { base, back }: in its own colors, darker behind the figure; and as a mask what is behind the figure.
+     Secret, { base, back }: in its own colors, darker behind the figure; and as a mask how strong the rain is, less on the figure.
      Ultimate, { base, shine, lines }: the lines engraved in metal, where a moving light is caught and where the lines are, as masks. */
   function relief(whole, printed, kind) {
     const key = "tf-" + kind, [x, y, w, h] = printed ? PRINTED : DRAWN, W2 = Math.max(60, Math.min(kind === "ultimate" ? 300 : 560, Math.round(whole.width * w))), H2 = Math.round(W2 * h * whole.height / (w * whole.width)), N = W2 * H2;
@@ -307,10 +307,10 @@ const TFFace = (() => {
       }
       if (kind === "secret") {
         const own = new Uint8ClampedArray(d), back = behind(own);
-        for (let i = 0; i < N; i++) { for (let k = 0; k < 3; k++) { const o = 4 * i + k; d[o] = own[o] * (1 - 0.34 * back[i]); } }
+        for (let i = 0; i < N; i++) { for (let k = 0; k < 3; k++) { const o = 4 * i + k; d[o] = own[o] * (0.94 - 0.4 * back[i]); } }
         g.putImageData(image, 0, 0);
         const base = c.toDataURL();
-        for (let i = 0; i < N; i++) { d[4 * i] = d[4 * i + 1] = d[4 * i + 2] = 255; d[4 * i + 3] = 255 * back[i]; }
+        for (let i = 0; i < N; i++) { d[4 * i] = d[4 * i + 1] = d[4 * i + 2] = 255; d[4 * i + 3] = 255 * (0.34 + 0.66 * back[i]); }
         g.putImageData(image, 0, 0);
         return (whole[key] = { base, back: c.toDataURL() });
       }
@@ -337,38 +337,40 @@ const TFFace = (() => {
     } catch (e) { whole[key] = null; }                    // a picture that the browser does not let be read
     return whole[key];
   }
-  /* The glitter of a Secret: three tiles of small specks on nothing, always the same ones. */
-  let tiles = null;
-  function specks() {
-    if (tiles) { return tiles; }
+  /* The rain of a Secret: thin lines side by side without a gap, each brighter at its lower end, as a tile that goes on at all its edges; always the same one. The lines are slanted by CSS. */
+  let drops = null;
+  function rain() {
+    if (drops) { return drops; }
     let seed = 11;
     const next = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
-    return (tiles = [0, 1, 2].map(() => {
-      const c = Object.assign(document.createElement("canvas"), { width: 192, height: 192 }), g = c.getContext("2d");
-      for (let n = 0; n < 1900; n++) {
-        const x = Math.floor(next() * 192), y = Math.floor(next() * 192), size = next(), a = 0.2 + 0.8 * next() ** 1.6;
-        g.fillStyle = `rgba(255,255,255,${a.toFixed(2)})`;
-        g.fillRect(x, y, size > 0.35 ? 2 : 1, size > 0.55 ? 2 : 1);
+    const W2 = 192, H2 = 384, c = Object.assign(document.createElement("canvas"), { width: W2, height: H2 }), g = c.getContext("2d"), image = g.createImageData(W2, H2);
+    for (let x = 0; x < W2; x++) {
+      const long = [48, 64, 96][Math.floor(next() * 3)], from = Math.floor(next() * long), strong = Array.from({ length: H2 / long }, () => next() ** 1.5), calm = 0.3 + 0.16 * next();
+      for (let y = 0; y < H2; y++) {
+        const at = (y + from) % H2, t = at % long / long, a = strong[Math.floor(at / long)];
+        image.data.set([255, 255, 255, 255 * Math.min(1, calm + 0.9 * a * t * t + (t < 0.06 ? 0.9 * strong[(Math.floor(at / long) + strong.length - 1) % strong.length] * (1 - t / 0.06) : 0))], 4 * (y * W2 + x));
       }
-      return c.toDataURL();
-    }));
+    }
+    g.putImageData(image, 0, 0);
+    return (drops = c.toDataURL());
   }
   function light(which, letters, printed, whole) {
     const r = rarity(which), add = (name) => { const e = document.createElement("i"); e.className = name; return e; };
     if (r === "common") { return null; }
     const box = add("light r-" + r + (printed ? " printed" : ""));
     box.setAttribute("aria-hidden", "true");
-    if (r !== "super" && letters) { const e = add("light-name"); e.style.mask = `url(${letters}) 0 0 / 100% 100% no-repeat`; box.append(e); }
+    if (r !== "super" && letters) { const e = add("light-name"), ink = add("light-ink"); ink.style.mask = `url(${letters}) 0 0 / 100% 100% no-repeat`; e.append(ink); box.append(e); }      // the dark rim of the letters is that of the outer one: a mask would cut it off
     const stamped = (r === "ultimate" || r === "ghost" || r === "secret") && whole ? relief(whole, Boolean(printed), r) : null;
     if (stamped) {
       const e = add("light-relief");
       e.style.backgroundImage = `url(${stamped.base})`;
       const lines = add("light-lines");
       if (stamped.lines) { lines.style.mask = `url(${stamped.lines}) 0 0 / 100% 100%`; }
-      if (stamped.back) {                                   // three sets of specks, which light up one after the other
-        const tint = add("light-tint");
-        tint.style.mask = `url(${stamped.back}) 0 0 / 100% 100%`;
-        e.append(tint, ...specks().map((tile, n) => { const s = add("light-specks s" + n); s.style.mask = `url(${stamped.back}) 0 0 / 100% 100%, url(${tile}) 0 0 / 46cqw`; s.style.maskComposite = "intersect"; return s; }));
+      if (stamped.back) {                                   // two curtains of rain, one behind the other
+        const wet = add("light-wet");
+        wet.style.mask = `url(${stamped.back}) 0 0 / 100% 100%`;
+        wet.append(...[0, 1].map((n) => { const fall = add("light-rain s" + n), all = add("light-colored"); fall.style.maskImage = `url(${rain()})`; fall.append(all); return fall; }));
+        e.append(wet);
       }
       if (stamped.shine) { const metal = add("light-metal"); metal.style.mask = `url(${stamped.shine}) 0 0 / 100% 100%`; e.append(metal, lines); box.append(add("light-rim"), add("light-band")); }
       if (stamped.colors) {                                 // one exactly over the other: turning the card only makes them come and go
