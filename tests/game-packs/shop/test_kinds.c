@@ -209,6 +209,7 @@ void suite(void)
     CHECK(shop_box_tex_get("box_tex01.iff", 49) != 0);
     EQUAL(asked[7] * 256 + asked[8], '4' * 256 + '1');     /* the look of the pack: 41 */
     CHECK(shop_box_tex_get("box_tex01.iff", 50) == &own_picture[0] && shop_box_tex_get("box_side01.iff", 50) == &own_picture[1] && shop_box_tex_get("pack_tex01.iff", 50) == &own_picture[2]);
+    CHECK(shop_box_tex_get("pack_tex00.iff", 50) == &own_picture[2]);
     CHECK(shop_box_tex_get("box_tex01.iff", 49) != &own_picture[0]);
     shop_box_tex_get("pack_tex01.iff", 5);
     EQUAL(asked[8] * 256 + asked[9], '0' * 256 + '5');
