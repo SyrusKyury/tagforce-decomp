@@ -339,10 +339,48 @@ def small_disc():
     at = [2 * sum(len(x) + 1 for x in said[:i]) for i in range(3)]
     names_of = struct.pack("<6I", 3, 12, 24, *at) + "".join(x + "\0" for x in said).encode("utf-16-le")
     program = b"\x7fELF EHP" + bytes(4001) + archive({"recipe_name_e.bin": names_of, "RCP001.ydc": deck([4007] * 3 + [4100] * 37, [4021]), "RCP002.ydc": deck([4007] * 41, [])}) + bytes(500)
+    # the models of the students: 111 of 6 bytes, number 50 is made of the head 10 and a body of the second colour
+    program += b"".join(struct.pack("<BBHBB", 0x29 + i, 4 if i < 6 else 0, 0xD2 if i == 9 else 0x3E8, 0, 0) for i in range(111))
     play = lambda *lines: b"".join(struct.pack("<8H", *x) for x in lines) + bytes(16)  # noqa: E731
-    first = archive({"Scr001Deck.bin": play((2, 2, 2, 5, 0, 0, 0, 1), (0, 0, 0, 0, 0, 0, 0, 2)), "Scr002Deck.bin": play()})
-    return {"duelsys/cardinfo_eng.ehp": info, "card/cardh_e.cip": art, "field/bustup/bu_jdi.ehp.gz": gzip.compress(small_figure()),
+    first = archive({"Scr001Deck.bin": play((2, 2, 2, 5, 0, 0, 0, 1), (0, 0, 0, 0, 0, 0, 0, 2)), "Scr002Deck.bin": play(), "Scr001GG.bin": struct.pack("<9H", 7, 1, 9, 0, 1, 3, 0, 0, 0)})
+    people = {"gmodule/libfield.prx": small_module(), "field/sd/sd_03.gim": sheet((30, 0, 0)), "field/sd/heads.gim": sheet((0, 0, 30)), "field/sd/bodies.gim.gz": gzip.compress(sheet((9, 9, 9), (0, 30, 0)))}
+    return {**people, "duelsys/cardinfo_eng.ehp": info, "card/cardh_e.cip": art, "field/bustup/bu_jdi.ehp.gz": gzip.compress(small_figure()),
             "field/map/bg_01_01.ehp": small_room(), "../SYSDIR/BOOT.BIN": program, "script/st01_t01_brain.ehp": first, "script/st02_t01_brain.ehp": archive({"Scr001Deck.bin": play((0, 0, 0, 0, 0, 1, 0, 1))})}
+
+
+def sheet(*colours):
+    """A GIM of 512 x 256 with a palette for each colour: every column of 51 pixels is a step lighter; the lower half has the first bit of blue too."""
+    pixels = b"".join(bytes(x // 51 + 16 * (y >= 50) for x in range(512)) for y in range(256))
+    palettes = [b"".join(struct.pack("<4B", *(min(255, c * (i % 16 + 1)) for c in colour), 255) for i in range(256)) for colour in colours]
+    def block(number, form, w, h, bits, parts):
+        listed = struct.pack(f"<{len(parts)}I", *(64 + sum(len(p) for p in parts[:i]) for i in range(len(parts))))
+        body = struct.pack("<HHHHHHHHHH", 48, 0, form, 0, w, h, bits, 16, 1, 2) + bytes(4) + struct.pack("<II", 48, 64) + bytes(14) + struct.pack("<H", len(parts))
+        body += listed + bytes(64 - 48 - len(listed)) + b"".join(parts)
+        return struct.pack("<HHIII", number, 0, 16 + len(body), 0, 16) + body
+    blocks = block(5, 3, 256, 1, 32, palettes) + block(4, 5, 512, 256, 8, [pixels])
+    return b"MIG.00.1PSP\0" + bytes(4) + struct.pack("<HHIII", 2, 0, 16 + len(blocks), 16, 16) + struct.pack("<HHIII", 3, 0, 16 + len(blocks), 16, 16) + blocks
+
+
+def small_module():
+    """libfield.prx as far as disc.js reads it: one segment, the names of the files of the people and where each step lies in a sheet."""
+    start, first = 0x08804000, 160
+    m = bytearray(first + 0x39000)
+    m[:4] = b"\x7fELF"
+    struct.pack_into("<I", m, 28, 52); struct.pack_into("<HH", m, 42, 32, 1)
+    struct.pack_into("<IIIII", m, 52, 1, first, 0, 0, len(m) - first)
+    free = [0x0883D800 - 0x1000]
+    def put(address, data): m[first + address - start:first + address - start + len(data)] = data
+    def text(s): at = free[0]; put(at, s.encode() + b"\0"); free[0] += len(s) + 1 + 3 & ~3; return at - start  # noqa: E702
+    put(0x0883B660, b"bu_jdi.ehp.gz\0")
+    names = [text(f"sd_{i + 1:02}.gim") for i in range(60)]
+    table = free[0]; put(table, struct.pack("<60I", *names)); free[0] += 240
+    put(0x0883C5B4, struct.pack("<4I", 0, 60, text("field/sd"), table - start))
+    for i, (key, name) in enumerate(((1, "heads.gim"), (2, "bodies.gim.gz"))):
+        put(0x0883BEB8 + 40 * (i + 1), struct.pack("<3I", key, text("field/sd"), text(name)))
+    put(0x08834B34, b"".join(struct.pack("<2i", 51 * (2 * pair + (step > 0)), 0) for pair in range(4) for step in range(7)))
+    put(0x08834C14, b"".join(struct.pack("<2i", 51 * column, 0) for column in range(5) for step in range(7)))
+    put(0x08834D30, bytes(105))
+    return bytes(m)
 
 
 def small_figure():
@@ -434,6 +472,11 @@ def disc(page, tmp):
     got = ev("(async () => { const f = await TFDisc.facts(), c = f.cards.get(4007), i = await TFDisc.image(4007), k = document.createElement('canvas').getContext('2d'); k.drawImage(i, 0, 0); return [f.cards.size > 2000, c.description, c.atk, c.def, String(c.head), f.byPassword.get(c.password), i.width, String(k.getImageData(40, 40, 1, 1).data)].join('|'); })()")
     page.expect("it is there after the page is loaded again, with texts, values and pictures", got == "true|From the disc, 4007.|1230|450|1,0,11,1,4,1,0,0|4007|78|255,0,0,255", got)
     page.expect("a figure of the game is put together from its pieces", figure() == "0,255,0,255|0,0,0,0", figure())
+    look = lambda who: ev(f"""(async () => {{ const s = await TFDisc.sprite({who}); if (!s) {{ return 'none'; }} const at = (d, step, x, y) => String(s(d, step).getContext('2d').getImageData(x, y, 1, 1).data.slice(0, 3));
+      return [[1, undefined], [3, 0], [5, undefined], [7, undefined]].map(([d, step]) => at(d, step, 25, 40) + ';' + at(d, step, 25, 90)).join('|'); }})()""")  # noqa: E731
+    page.expect("people of the map: one sheet for each, by where he looks and by his step", look(2) == "30,0,0;30,0,0|120,0,0;120,0,0|150,0,0;150,0,0|210,0,0;210,0,0", look(2))
+    page.expect("and the students, a head and a body in their colours", look(50) == "0,0,30;0,30,0|0,0,60;0,60,0|0,0,60;0,60,0|0,0,30;0,30,0", look(50))
+    page.expect("the player has none on this disc", look(0) == "none" and ev("TFDisc.people()"), look(0))
     # ---- the decks of the game
     pick = lambda i, value: ev(f"(() => {{ const e = document.getElementById('{i}'); e.value = '{value}'; e.dispatchEvent(new Event('input', {{bubbles: true}})); e.dispatchEvent(new Event('change', {{bubbles: true}})); }})()")  # noqa: E731
     ev("document.getElementById('new-deck').click()")

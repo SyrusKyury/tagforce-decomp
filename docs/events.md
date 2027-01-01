@@ -95,6 +95,9 @@ People on the map, in an event with a `room`. The player is the character 0; x a
 
 `dir` is 1 down left, 3 up left, 5 up right, 7 down right on the screen: people of the map have no pictures for the others. After a duel the room is loaded again, and who was on the map is put back where he was.
 
+With the disc the people are drawn as the game draws them on the map (`TFDisc.sprite`): one sheet for each of the main characters, a head and a body in some colours for the students of page 3; a character of the player looks like the one he is `like`. Without it they are small figures that show where they look.
+The line of a walk goes around walls, furniture and people, as in the game; it is red when there is no way: then he goes straight through.
+
 In the editor, *The map* shows the room (with the author's disc; without it a floor of cells) and the people as they stand after the chosen step. Drag somebody from the list onto it, drag him on it to make him walk, press *Turn*, or drag the cells where the event begins.
 Each of these is a step of the scene, which can be changed, copied and dragged to another place.
 

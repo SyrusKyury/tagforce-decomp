@@ -370,7 +370,7 @@
     const isIt = (f) => { if (!/(^|\/)event\.toml$/.test(f.path)) { return false; } try { return parse(f).id === event.id; } catch (e) { return false; } };
     document.querySelector("main").classList.add("telling");
     TFEventEditor.open({ event, isNew: !event }, {
-      people: myPeople().map(([x, p]) => ({ id: x.id, name: x.name, ...(x.changes ? { like: x.like } : {}), figure: p.opened.figures[x.id] || null })), cards: forDecks().map((c) => ({ id: c.id, name: c.name })),
+      people: myPeople().map(([x, p]) => ({ id: x.id, name: x.name, model: x.like, ...(x.changes ? { like: x.like } : {}), figure: p.opened.figures[x.id] || null })), cards: forDecks().map((c) => ({ id: c.id, name: c.name })),
       decks: myDecks().map(([x]) => ({ id: x.id, name: x.name, character: x.character })), events: myEvents().map(([x]) => ({ id: x.id, name: x.name })).filter((x) => !event || x.id !== event.id),
       save: async (made) => {
         let files = now();

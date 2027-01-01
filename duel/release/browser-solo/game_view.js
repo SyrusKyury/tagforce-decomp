@@ -17,12 +17,14 @@ const TFView = (() => {
     if (format === 1) { return [(v & 31) * 255 / 31, (v >> 5 & 31) * 255 / 31, (v >> 10 & 31) * 255 / 31, v >> 15 ? 255 : 0]; }
     return format === 2 ? [(v & 15) * 17, (v >> 4 & 15) * 17, (v >> 8 & 15) * 17, (v >> 12) * 17] : [v & 255, v >> 8 & 255, v >> 16 & 255, v >>> 24];
   }
-  function gim(d) {
+  /* set: which of its palettes, for a sheet that has the same people in several colours (gim_set_texture_sub). */
+  function gim(d, set = 0) {
     const at = {};
     for (let o = 16; o + 16 <= d.length;) { const id = u16(d, o), size = u32(d, o + 4); if (!size) { break; } at[id] = o + 16; o += id === 2 || id === 3 ? 16 : size; }
-    const head = (o) => o && { format: u16(d, o + 4), order: u16(d, o + 6), width: u16(d, o + 8), height: u16(d, o + 10), bits: u16(d, o + 12), wide: u16(d, o + 14) || 1, high: u16(d, o + 16) || 1, at: o + u32(d, o + 28) };
+    const head = (o) => o && { format: u16(d, o + 4), order: u16(d, o + 6), width: u16(d, o + 8), height: u16(d, o + 10), bits: u16(d, o + 12), wide: u16(d, o + 14) || 1, high: u16(d, o + 16) || 1, at: o + u32(d, o + 28), sets: u16(d, o + 46), list: o + u32(d, o + 24) };
     const p = head(at[4]), c = head(at[5]);
     if (!p || p.format > 5 || (p.format > 3 && !c) || p.width > 1024 || p.height > 1024) { return null; }
+    if (c && set > 0 && set < c.sets) { c.at = at[5] + u32(d, c.list + 4 * set); }
     const pitch = Math.ceil(p.width * p.bits / 8 / p.wide) * p.wide, out = new Uint8ClampedArray(p.width * p.height * 4), step = c && c.bits / 8;
     const read = (o, n) => (n === 4 ? u32(d, o) : n === 2 ? u16(d, o) : d[o]) || 0, palette = c && p.format > 3 ? Array.from({ length: c.width * c.height }, (_, i) => colour(c.format, read(c.at + i * step, step))) : null;
     // order 1: blocks of 16 bytes by 8 rows, one after the other

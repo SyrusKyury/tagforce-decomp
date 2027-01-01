@@ -7,7 +7,7 @@
  *     room.draw(canvas, { x, z, dir, zoom, marks: [{ x, z, dir }] })   the cell in the middle; marks are arrows. zoom 1 is the size of the game
  *     room.cellAt(canvas, view, px, py)  the cell under a point of the canvas, null outside
  *     room.at(canvas, view, x, z)        the point of the canvas of a place of the room
- *   TFRoom.blank()                    -> a room of 48 by 48 cells without a picture;  TFRoom.path(room, from, to) -> the cells of a walk, the first and the last one too
+ *   TFRoom.blank()                    -> a room of 48 by 48 cells without a picture;  TFRoom.path(room, from, to, others) -> the cells of a walk around walls and others [{ x, z }], the first and the last one too; its `blocked` is true when there is no way
  *   TFRoom.read(files)                -> the same from the files of its archive, for tests: { parts, map } */
 "use strict";
 const TFRoom = (() => {
@@ -177,8 +177,8 @@ const TFRoom = (() => {
     return { w: map.w, h: map.h, walkable: map.walkable, draw, cellAt, at, blank: true };
   }
   /* The cells from one to another, as the game finds them (host_stage_field.h): eight ways, a corner only between two free cells; without a way straight there. */
-  function path(room, from, to) {
-    const key = (x, z) => x + z * room.w, before = new Map([[key(from.x, from.z), null]]), far = new Map([[key(from.x, from.z), 0]]), open = [[0, from.x, from.z]], free = (x, z) => room.walkable(x, z) || (x === to.x && z === to.z);
+  function path(room, from, to, others = []) {
+    const taken = new Set(others.map((o) => o.x + o.z * room.w)), key = (x, z) => x + z * room.w, before = new Map([[key(from.x, from.z), null]]), far = new Map([[key(from.x, from.z), 0]]), open = [[0, from.x, from.z]], free = (x, z) => (room.walkable(x, z) && !taken.has(x + z * room.w)) || (x === to.x && z === to.z);
     while (open.length) {
       let k = 0;
       open.forEach((o, i) => { if (o[0] < open[k][0]) { k = i; } });
@@ -192,7 +192,7 @@ const TFRoom = (() => {
     }
     const out = [];
     for (let at = before.has(key(to.x, to.z)) ? [to.x, to.z] : null; at; at = before.get(key(...at))) { out.unshift({ x: at[0], z: at[1] }); }
-    return out.length ? out : [{ ...from }, { ...to }];
+    return out.length ? out : Object.assign([{ ...from }, { ...to }], { blocked: true });
   }
   const opened = new Map();
   function open(number) {

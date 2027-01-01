@@ -13,6 +13,8 @@
  *   TFDisc.limits()        -> a promise of the banlist a new game begins with: [[number, 0 to 2], ...], or null
  *   TFDisc.poses()         -> a promise of the expressions of each big figure: { character: [{ face, frame }] }, face as a script of the story counts them, frame of its animation
  *   TFDisc.room(name)      -> a promise of the files of a room of the map, "bg_01_01" and so on (room_view.js), or null; rooms() of how many there are
+ *   TFDisc.sprite(who)     -> a promise of how he looks on the map, as a function (direction 1, 3, 5 or 7, step of his walk 0 to 5 or nothing) -> a canvas; TFDisc.FOOT is where he stands in
+ *                             it. who: a number, 0 the player. null when the disc is not there or was given before there were sprites
  *   TFDisc.drop()          -> forgets it
  *   TFDisc.read(cardinfo)  -> the rows for TFFacts.open, from the bytes of duelsys/cardinfo_eng.ehp        (formats: docs/formats.md, CARD-DATABASE.md) */
 "use strict";
@@ -22,6 +24,7 @@ const TFDisc = (() => {
   const BUSTS = { 2: "jdi", 3: "sho", 4: "hyt", 5: "ask", 6: "mab maa", 7: "mis", 8: "ryo", 9: "cro", 10: "dai", 11: "fba fbb", 12: "cmu", 13: "tny", 14: "zrg zmg", 15: "ad3", 16: "tiy tit", 17: "amu", 18: "kgy kgo kgw",
     19: "tai", 20: "mtg", 21: "jun", 22: "moe", 23: "sal", 24: "rei rec", 25: "ani", 26: "oto", 27: "bmg", 28: "sas", 29: "kmz", 30: "sei", 31: "tob tom", 32: "cho", 33: "shg", 35: "kni", 36: "ayu", 37: "boy", 38: "sra", 39: "sam", 40: "daa" };
   const BUST_NAMES = Object.values(BUSTS).join(" ").split(" ");
+  const FOOT = [25, 84], TALL = 96;                        // of a picture of 51 x 96
   const PROGRAM = "SYSDIR/BOOT.BIN", STORY = ["script/st01_t01_brain.ehp", "script/st02_t01_brain.ehp"];
   const u32 = (d, o) => (d[o] | d[o + 1] << 8 | d[o + 2] << 16 | d[o + 3] << 24) >>> 0, u16 = (d, o) => d[o] | d[o + 1] << 8;
   const bytesOf = async (blob, at, size) => new Uint8Array(await blob.slice(at, at + size).arrayBuffer());
@@ -187,9 +190,57 @@ const TFDisc = (() => {
     return out;
   }
 
+  /* The people of the map. libfield.prx has the names of their files: field_pools (one sheet for each model) and field_res_gim (1 the heads of the students and teachers of page 3, 2 to 4 their
+     bodies), and where each step lies in a sheet. The addresses are those in memory; the names of readPoses say where they are in the file, its segments where a pointer leads. */
+  const MODELS = [[1, 28, 0], [1001, 1001, 28], [31, 36, 29], [1004, 1004, 35], [38, 46, 36], [1002, 1002, 45], [48, 49, 46], [1003, 1003, 48], [51, 51, 49], [1006, 1006, 51], [1005, 1005, 52], [1000, 1000, 53], [1007, 1012, 54]];      // fld_chr_index
+  function readSheets(prx) {
+    const word = [..."bu_jdi.ehp.gz"].map((c) => c.charCodeAt(0)), names = prx.findIndex((b, i) => b === 98 && word.every((c, k) => prx[i + k] === c)), at = (address) => names + address - 0x0883B660, i32 = (o) => u32(prx, o) | 0;
+    if (names < 0) { throw new Error("no people in it"); }
+    const segments = Array.from({ length: u16(prx, 44) }, (_, i) => u32(prx, 28) + i * u16(prx, 42)).filter((o) => u32(prx, o) === 1).map((o) => ({ from: u32(prx, o + 4), base: u32(prx, o + 8), size: u32(prx, o + 16) }));
+    const text = (o) => { let s = ""; while (o > 0 && o < prx.length && prx[o] && s.length < 64) { s += String.fromCharCode(prx[o++]); } return s; };
+    const places = (p) => segments.flatMap((s) => [p - s.base + s.from, p + s.from]).filter((o) => o > 0 && o < prx.length), word_ = (p) => places(p).map(text).find((t) => /^[\w./-]{3,}$/.test(t)) || "";
+    const pool = at(0x0883C5B4), folder = word_(u32(prx, pool + 8)), list = places(u32(prx, pool + 12)).find((o) => /\.\w+$/.test(word_(u32(prx, o)))), files = {};
+    if (!folder || !list) { throw new Error("another version"); }
+    for (const [first, last, row] of MODELS) { for (let id = first; id <= last; id++) { files[id] = folder + "/" + word_(u32(prx, list + 4 * (row + id - first))); } }
+    for (let i = 0; i < 9; i++) { const o = at(0x0883BEB8) + 40 * i, id = u32(prx, o); if (id >= 1 && id <= 4) { files["part" + id] = word_(u32(prx, o + 4)) + "/" + word_(u32(prx, o + 8)); } }
+    const grid = (address, rows) => Array.from({ length: rows }, (_, r) => Array.from({ length: 7 }, (_, c) => [0, 4].map((k) => i32(at(address) + 56 * r + 8 * c + k))));
+    const cells = grid(0x08834B34, 4), bodies = grid(0x08834C14, 5), lift = Array.from({ length: 3 }, (_, s) => Array.from({ length: 5 }, (_, c) => Array.from({ length: 7 }, (_, f) => prx[at(0x08834D30) + 35 * s + 7 * c + f] << 24 >> 24)));
+    if ([...cells, ...bodies].flat().some(([u, v]) => u < 0 || u > 461 || v < 0 || v > 206)) { throw new Error("another version"); }
+    return { files, cells, bodies, lift };
+  }
+  /* Which model each character has: those of page 3 in charmap_table of the program, the others by the first line that always holds of a table of the story (st_chr_g_update). */
+  function readModels(program, story) {
+    const first = [0x29, 4, 0xE8, 3, 0, 0, 0x2A, 4, 0xE8, 3], at = program.findIndex((b, i) => b === 0x29 && first.every((x, k) => program[i + k] === x)), out = {}, scripts = unpack(story);
+    for (let i = 0; at >= 0 && i < 111; i++) { out[program[at + 6 * i]] = u16(program, at + 6 * i + 2); }
+    for (let who = 2; who <= 40; who++) {
+      for (const [table, size] of [["GG", 3], ["GC", 3], ["GS", 3], ["GP", 6]]) {
+        const t = scripts[`Scr${String(who - 1).padStart(3, "0")}${table}.bin`], rows = [];
+        for (let o = 0; t && o + 2 * size <= t.length && (u16(t, o + 2 * size - 4) || u16(t, o + 2 * size - 2)); o += 2 * size) { rows.push([u16(t, o), u16(t, o + 2 * size - 2)]); }
+        const row = rows.find(([flag]) => !flag) || rows[0];
+        if (row && row[1]) { out[who] = row[1]; break; }
+      }
+    }
+    return out;
+  }
+  /* A sheet may be packed, or lie in an archive. */
+  async function picture(d) {
+    if (d[0] === 0x1F && d[1] === 0x8B) { d = new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()); }
+    if (d[0] === 69 && d[1] === 72 && d[2] === 80) { d = Object.values(unpack(d)).find((x) => x[0] === 77 && x[1] === 73 && x[2] === 71); }
+    return d && d[0] === 77 && d[1] === 73 && d[2] === 71 ? d : null;
+  }
+  async function readPeople(get) {
+    const sheets = readSheets(await get("gmodule/libfield.prx")), models = readModels(await get(PROGRAM), await get(STORY[0])), parts = new Map();
+    models[0] = 1;
+    for (const id of new Set([...Object.values(models).filter((m) => m < 100 || m >= 1000), "part1", "part2", "part3", "part4"])) {
+      const d = sheets.files[id] && await get(sheets.files[id]).then(picture).catch(() => null);
+      if (d) { parts.set(String(id), d); }
+    }
+    return { sheets, models, parts };
+  }
+
   const ROOM_FILES = "01_01 01_02 02_01 02_02 02_03 02_04 02_05 02_06 02_07 02_08 03_01 04_01 05_01 06_01 07_01 08_01 09_01 10_01 11_01 14_01 15_01 16_01 18_01 19_01 20_01 21_01 22_01 22_02".split(" ").map((n) => "bg_" + n), maps = new Map();      // maps: only without a database
   let kept = null;                                                                   // a promise of { facts, art, slots } or null
-  const opened = ({ info, art, busts, decks, poses, rooms, limits }) => ({ limits: limits || null, rooms: rooms || [], poses: poses || {}, decks: decks || {}, busts: busts || {}, facts: TFFacts.open(read(info)), art, slots: unpack(info)["CARD_IntID.bin"] });
+  const opened = ({ info, art, busts, decks, poses, rooms, limits, people }) => ({ people: people || null, limits: limits || null, rooms: rooms || [], poses: poses || {}, decks: decks || {}, busts: busts || {}, facts: TFFacts.open(read(info)), art, slots: unpack(info)["CARD_IntID.bin"] });
   function there() {
     kept = kept || store("readonly", (s) => s.get("disc")).then((d) => (d ? opened(d) : null)).catch(() => null);
     return kept;
@@ -200,15 +251,18 @@ const TFDisc = (() => {
     const decks = await (async () => readDecks(await get(PROGRAM), [await get(STORY[0]), await get(STORY[1])]))().catch(() => ({}));
     const limits = await (async () => readLimits(await get(PROGRAM)))().catch(() => null);
     const poses = await (async () => readPoses(await get("gmodule/libfield.prx")))().catch(() => ({}));
+    const folk = await readPeople(get).catch(() => null), people = folk && folk.parts.size ? { models: folk.models, sheets: { ...folk.sheets, files: null }, has: [...folk.parts.keys()] } : null;
+    sprites.clear();
     /* The rooms are large: each is kept by itself and read when it is looked at. */
     const rooms = [];
     maps.clear();
     for (const name of ROOM_FILES) { const d = await get(`field/map/${name}.ehp`).catch(() => null); if (d) { rooms.push(name); maps.set(name, d); } }
-    const disc = { info, art, busts, decks, poses, rooms, limits }, now = opened(disc);
+    if (people) { folk.parts.forEach((d, id) => maps.set("sprite " + id, d)); }
+    const disc = { info, art, busts, decks, poses, rooms, limits, people }, now = opened(disc);
     kept = Promise.resolve(now);
     pictures.clear();
     let stored = true;
-    try { await store("readwrite", (s) => { s.clear(); maps.forEach((d, name) => s.put(d, "room " + name)); return s.put(disc, "disc"); }); maps.clear(); } catch (e) { stored = false; }
+    try { await store("readwrite", (s) => { s.clear(); maps.forEach((d, name) => s.put(d, name.startsWith("sprite ") ? name : "room " + name)); return s.put(disc, "disc"); }); maps.clear(); } catch (e) { stored = false; }
     return { cards: now.facts.cards.size, figures: Object.keys(busts).length, decks: Object.keys(decks).length, stored };
   }
   const decks = async (who) => { const d = await there(); return (d && d.decks[who]) || []; };
@@ -222,7 +276,43 @@ const TFDisc = (() => {
     const bytes = maps.get(name) || await store("readonly", (s) => s.get("room " + name)).catch(() => null);
     return bytes ? unpack(bytes) : null;
   }
-  async function drop() { kept = Promise.resolve(null); pictures.clear(); maps.clear(); try { await store("readwrite", (s) => s.clear()); } catch (e) { /* nothing was kept */ } }
+  /* One sheet of the map as a canvas, in one of its palettes. */
+  async function sheet(id, set) {
+    const d = maps.get("sprite " + id) || await store("readonly", (s) => s.get("sprite " + id)).catch(() => null), p = d && TFView.gim(d, set);
+    if (!p) { return null; }
+    const c = Object.assign(document.createElement("canvas"), { width: p.width, height: p.height });
+    c.getContext("2d").putImageData(new ImageData(p.data, p.width, p.height), 0, 0);
+    return c;
+  }
+  const sprites = new Map();
+  /* As fld_chr_draw_model and fld_chr_draw_sprite put somebody together. */
+  function sprite(who) {
+    if (!sprites.has(who)) { sprites.set(who, make(who).catch(() => null)); }
+    return sprites.get(who);
+  }
+  async function make(who) {
+    const d = await there(), { models, sheets } = (d && d.people) || {}, id = models && models[who];
+    if (!id) { return null; }
+    const done = new Map(), group = Math.floor(id / 100), mixed = id >= 100 && id < 1000, size = group - 1, pages = mixed ? await Promise.all([sheet("part" + [2, 2, 3, 4][size], size === 1 ? 1 : 0), sheet("part1", id % 10)]) : [await sheet(id, 0)];
+    if (pages.some((p) => !p)) { return null; }
+    const head = Math.floor(id % 100 / 10) + (size === 3 ? 5 : 0), lift = sheets.lift[size > 1 ? size - 1 : 0];
+    return (dir, step) => {
+      const at = ((dir | 1) >> 1) % 4, frame = step === undefined ? 0 : 1 + step % 6, key = 8 * at + frame;
+      if (!done.has(key)) {
+        const c = Object.assign(document.createElement("canvas"), { width: 51, height: TALL }), g = c.getContext("2d");
+        if (mixed) {
+          const column = [0, 1, 1, 0][at], [u, v] = sheets.bodies[column][frame];
+          if (at > 1) { g.translate(51, 0); g.scale(-1, 1); }
+          g.drawImage(pages[0], u, v, 51, 64, 0, TALL - 64, 51, 64);
+          g.drawImage(pages[1], column * 51 + (head >= 5 ? 255 : 0), head % 5 * 50, 51, 50, 0, TALL - 80 - lift[column][frame], 51, 50);
+        } else { const [u, v] = sheets.cells[at][frame]; g.drawImage(pages[0], u, v, 51, 84, 0, TALL - 87, 51, 84); }
+        done.set(key, c);
+      }
+      return done.get(key);
+    };
+  }
+  const people = async () => { const d = await there(); return !d || Boolean(d.people); };           // false: a disc from before there were sprites
+  async function drop() { kept = Promise.resolve(null); pictures.clear(); sprites.clear(); maps.clear(); try { await store("readwrite", (s) => s.clear()); } catch (e) { /* nothing was kept */ } }
   const facts = async () => { const d = await there(); return d && d.facts; };
 
   /* DXT1 as the PSP has it: the indices of a block first, then its two colours. */
@@ -258,6 +348,6 @@ const TFDisc = (() => {
     if (!d || !d.busts[name]) { return null; }
     return unpack(new Uint8Array(await new Response(new Blob([d.busts[name]]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()));
   }
-  return { take, unpack, room, rooms, limits, decks, allDecks, poses, readDecks, readPoses, facts, busts, bust, image, drop, read, illustration, find };
+  return { sprite, people, FOOT, readSheets, readModels, take, unpack, room, rooms, limits, decks, allDecks, poses, readDecks, readPoses, facts, busts, bust, image, drop, read, illustration, find };
 })();
 if (typeof module !== "undefined" && module.exports) { module.exports = TFDisc; }
