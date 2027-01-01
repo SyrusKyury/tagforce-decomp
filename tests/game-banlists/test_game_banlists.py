@@ -33,7 +33,7 @@ class Banlists(unittest.TestCase):
             code = Path(tmp) / f"{i}.c"
             code.write_text(text, encoding="utf-8")
             game = source.startswith("src/")
-            r = subprocess.run(["gcc", "-std=gnu89" if game else "-std=gnu99", "-w", "-fno-builtin", "-fno-pie", "-Dwcsncpy=wcsncpy16", "-DNON_MATCHING", "-iquote", ROOT / "include", f"-I{tmp}", "-c", code, "-o", f"{tmp}/{i}.o"], capture_output=True, text=True)
+            r = subprocess.run(["gcc", "-std=gnu89" if game else "-std=gnu99", "-w", *([] if game else ["-Werror=implicit-function-declaration", "-Werror=int-conversion", "-Werror=incompatible-pointer-types"]), "-fno-builtin", "-fno-pie", "-Dwcsncpy=wcsncpy16", "-DNON_MATCHING", "-iquote", ROOT / "include", f"-I{tmp}", "-c", code, "-o", f"{tmp}/{i}.o"], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
             objects.append(f"{tmp}/{i}.o")
         r = subprocess.run(["gcc", "-no-pie", "-Wl,--unresolved-symbols=ignore-all", *objects, "-o", out], capture_output=True, text=True)

@@ -5,9 +5,11 @@ int setenv(const char *, const char *, int);
 void exit(int);
 #include <string.h>
 #include "game.h"
+#include "host_cards.h"
 #include "host_banlists.h"
 #include "key.h"
 
+int inv_get_limit(unsigned short id);
 int ll_apply_list(unsigned short choice);
 void newgame_init_inventory(void);
 
