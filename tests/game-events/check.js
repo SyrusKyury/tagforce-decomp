@@ -3,9 +3,9 @@
 const assert = require("assert"), path = require("path"), root = path.join(__dirname, "../..");
 globalThis.document = { createElement: () => ({ getContext: () => ({}) }) };
 globalThis.TFCompile = require(path.join(root, "duel/content/compile-js/compile_catalog.js"));
-const P = require(path.join(root, "duel/content/patch-js/card_patch.js")), { E, made, first, second, third, sixth, seventh, on, numbers } = require("./make.js");
-for (const e of [first, second, third, sixth, seventh]) { assert.deepStrictEqual(P.eventProblems(e), [], e.id); }
-assert.deepStrictEqual([made.in, made.out], [["First", "Second", "Third", "Third", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth", "Eleventh"], []]);
+const P = require(path.join(root, "duel/content/patch-js/card_patch.js")), { E, made, first, second, third, sixth, seventh, must, tour, on, numbers } = require("./make.js");
+for (const e of [first, second, third, sixth, seventh, must, tour]) { assert.deepStrictEqual(P.eventProblems(e), [], e.id); }
+assert.deepStrictEqual([made.in, made.out], [["First", "Second", "Third", "Third", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth", "Eleventh", "Again", "Cells", "Must", "Word", "Tour"], []]);
 const bad = (more, about) => { const p = P.eventProblems({ ...first, ...more }); assert.ok(p.length === 1 && p[0].startsWith(about), JSON.stringify([more, p])); };
 for (const [k, v] of Object.entries({ id: "First", name: "", start: "noon", parts: [], from: "04-30", at: "08:10", days: "monday", room: 0, after: "me.first", result: "answer 6", not: 1, step: [], colour: 1 })) { bad({ [k]: v }, k); }
 bad({ at: "13:00" }, "until"); bad({ friendship: [4, 8] }, "friendship"); bad({ start: "talk" }, "who");
@@ -25,10 +25,19 @@ assert.match(step(good[0])[0], /only in an event with a room/);
 assert.deepStrictEqual(P.eventProblems({ ...first, room: 9, area: [1, 2, 3, 4] }), []); for (const area of [[1, 2, 3], [3, 2, 1, 4], [1, 2, 3, 256]]) { bad({ room: 9, area }, "area"); } bad({ area: [1, 2, 3, 4] }, "area");
 { const c = E.compile({ step: [good[0], { ...good[1], who: "me.kai" }, { kind: "fade", to: "dark" }, { kind: "duel", who: 2, won: "w" }, { block: "w", kind: "tell", say: "A" }] }, 0, on), at = c.entries[0];
   // after the duel he is where he had walked to, and at the end he goes away with the scene
-  assert.deepStrictEqual(c.code.slice(1, 4), [[0xC3F7, 46, 3, 4, 3], [0xC3F8, 46, 3, 6, 3], [0xC3BE, 30, 0, 0, 0]]);
+  assert.deepStrictEqual(c.code.slice(1, 4), [[0xC3F7, 46, 3, 4, 3], [0xC3F8, 46, 3, 6, 3], [0xC3BF, 30, 0, 0, 0]]);
   assert.deepStrictEqual(c.code.slice(at + 1, at + 5), [[0xC3F7, 46, 3, 6, 1], [0xC358, 0, 0, 0, 0], [0xC3FA, 0, 0, 0, 0], [0, 0, 0, 0, 0]]);
   assert.deepStrictEqual(c.code.slice(c.entries[1] + 1, c.entries[1] + 3), [[0xC3FA, 0, 0, 0, 0], [0, 0, 0, 0, 0]]); }
-assert.deepStrictEqual(E.compile({ step: [{ kind: "fade", to: "dark", seconds: 2 }] }, 0, on).code.slice(1), [[0xC3BE, 60, 0, 0, 0], [0xC3BF, 30, 0, 0, 0], [0, 0, 0, 0, 0]]);
+assert.deepStrictEqual(E.compile({ step: [{ kind: "fade", to: "dark", seconds: 2 }] }, 0, on).code.slice(1), [[0xC3BF, 60, 0, 0, 0], [0xC3BE, 30, 0, 0, 0], [0, 0, 0, 0, 0]]);
+// another room, the map of the island, pictures, how often
+for (const s of [{ kind: "room" }, { kind: "room", room: 3, to: "map" }, { kind: "room", room: 0 }, { kind: "room", to: "moon" }, { kind: "picture" }, { kind: "picture", file: "Sea.jpg" }, { kind: "picture", file: "sea.mp3" }, { kind: "picture", to: "gone" }]) { assert.strictEqual(step(s).length, 1, JSON.stringify(s)); }
+assert.match(step({ kind: "room", to: "map" }, t)[0], /nothing can come after/); bad({ happens: "never" }, "happens"); assert.deepStrictEqual(step({ kind: "room", room: 3 }, good[0]), []);
+{ const c = E.compile(tour, 0, on).code.slice(1);
+  assert.deepStrictEqual(c.map((x) => x[0]), [0xC400, 0xC402, 0xC358, 0xC402, 0xC3BF, 0xC357, 0xC35A, 0xC402, 0xC401, 0xC400, 0xC3F7, 0xC358, 0xC357, 0xC35A, 0xC402, 0xC3FA, 0xC400, 0xC401, 0xC3D9, 0]);
+  assert.deepStrictEqual([c[1], c[3], c[8], c[9], c[17]], [[0xC402, 5, 0, 0, 0], [0xC402, 0, 0, 0, 0], [0xC401, 3, 0, 0, 0], [0xC400, 2, 4, 0, 0], [0xC401, 0, 0, 0, 0]]);
+  assert.match(E.compile(tour, 0, { ...on, picture: () => undefined }).why, /picture sea.jpg/); }
+{ const files = { "event.toml": 'id = "me.x"\nname = "X"\nstart = "auto"\nfrom = "06-15"\nto = "06-15"\n[[step]]\nkind = "picture"\nfile = "sea.jpg"\n', "pictures/sea.jpg": "x" }, open = (names) => P.open(names.map((n) => ({ path: "events/a/" + n, bytes: new TextEncoder().encode(files[n]) })));
+  assert.deepStrictEqual([Object.keys(open(["event.toml", "pictures/sea.jpg"]).events[0].songs), open(["event.toml"]).refused[0][1]], [["sea.jpg"], "pictures/sea.jpg is missing"]); }
 // a circle cannot be reached from the beginning
 assert.match(step(t, { block: "a", kind: "duel", who: 2, won: "a" })[0], /block a: nothing goes there/);
 const pack = (toml) => P.open([{ path: "events/first/event.toml", bytes: new TextEncoder().encode(toml) }]);

@@ -44,6 +44,9 @@ void fpic_host(int n)
 void fpic_clear(void)
 {
     memset(&field_pict, 0, sizeof(field_pict));
+#ifndef __MWERKS__
+    fpic_own = 0;
+#endif
 }
 
 void fpic_term(void)

@@ -491,10 +491,10 @@
 
   // ---------------------------------------------------------------- events (docs/events.md)
 
-  var EVENT_FIELDS = ["schema", "id", "name", "start", "who", "who_name", "parts", "from", "to", "at", "until", "days", "room", "room_name", "area", "friend", "friendship", "after", "result", "not", "mark", "calendar", "any", "condition", "step"], EVENT_STEPS = 400,
+  var EVENT_FIELDS = ["schema", "id", "name", "start", "who", "who_name", "parts", "from", "to", "at", "until", "days", "room", "room_name", "area", "happens", "friend", "friendship", "after", "result", "not", "mark", "calendar", "any", "condition", "step"], EVENT_STEPS = 400,
     CONDITION_FIELDS = { friendship: ["who", "least", "most"], story: ["who", "least", "most"], event: ["event", "result"], date: ["from", "to"], time: ["at", "until"], money: ["least", "most"], medals: ["least", "most"], "rank-won": ["rank", "least", "most"], style: ["style"], worn: ["style"], card: ["number", "id", "least", "most"], won: ["who", "least", "most"], lost: ["who", "least", "most"], partner: ["who"], known: ["who"], chance: ["percent"] },
     STEP_FIELDS = { say: ["who", "say", "side", "face"], tell: ["say"], leave: [], ask: ["answers", "goes"], "if": ["when", "any", "yes", "no"], duel: ["who", "deck", "second", "second_deck", "partner", "partner_deck", "again", "won", "lost", "draw"], card: ["number", "id", "count"], money: ["amount"], style: ["style", "wear"], music: ["track", "file", "to"], friendship: ["who", "points"],
-      place: ["who", "x", "z", "dir"], walk: ["who", "x", "z", "run", "meanwhile"], turn: ["who", "dir", "to"], gone: ["who"], wait: ["seconds"], fade: ["to", "seconds"], shake: ["seconds", "strength"] },
+      place: ["who", "x", "z", "dir"], walk: ["who", "x", "z", "run", "meanwhile"], turn: ["who", "dir", "to"], gone: ["who"], wait: ["seconds"], fade: ["to", "seconds"], shake: ["seconds", "strength"], picture: ["file", "to"], room: ["room", "room_name", "to"] },
     ON_MAP = ["place", "walk", "turn", "gone"];       // on the map of the room; there the player is the character 0
   function whole(v, low, high) { return typeof v === "number" && Number.isInteger(v) && v >= low && v <= high; }
   function person(v) { return whole(v, 2, 151) || (typeof v === "string" && PACK_ID.test(v)); }
@@ -549,6 +549,7 @@
     if (e.days !== undefined && ["all", "week", "sunday"].indexOf(e.days) < 0) { out.push("days: all, week or sunday"); }
     if (e.room !== undefined && !whole(e.room, 1, 255)) { out.push("room: the number of a room, 1 to 255"); }
     if (e.area !== undefined && (e.start !== "auto" || e.room === undefined || !Array.isArray(e.area) || e.area.length !== 4 || e.area.some(function (v) { return !whole(v, 0, 255); }) || e.area[0] > e.area[2] || e.area[1] > e.area[3])) { out.push("area: the first x and z and the last x and z of some cells of the room, for an event that begins by itself in one room"); }
+    if (e.happens !== undefined && ["once", "again", "must"].indexOf(e.happens) < 0) { out.push("happens: once, again or must"); }
     if (e.friendship !== undefined && (!Array.isArray(e.friendship) || e.friendship.length !== 2 || !whole(e.friendship[0], 1, 9) || !whole(e.friendship[1], e.friendship[0], 9) || !(person(e.friend) || (e.friend === undefined && e.start === "talk")))) { out.push("friendship: the lowest and the highest level, 1 to 9, with friend"); }
     if (e.after !== undefined && (typeof e.after !== "string" || !PACK_ID.test(e.after) || e.after === e.id)) { out.push("after: the id of another event"); }
     if (e.result !== undefined && !(typeof e.result === "string" && /^(seen|won|lost|answer [1-5])$/.test(e.result))) { out.push("result: seen, won, lost, or answer 1 to 5"); }
@@ -603,7 +604,10 @@
         if ((s.number === undefined) === (s.id === undefined) || (s.number !== undefined ? !whole(s.number, 4007, 6957) : typeof s.id !== "string" || !PACK_ID.test(s.id))) { out.push(at + ": a number of the game or the id of a card, one of them"); }
         if (s.count !== undefined && !whole(s.count, 1, 3)) { out.push(at + ".count: 1 to 3"); }
       }
-      if (ON_MAP.indexOf(s.kind) >= 0 && e.room === undefined) { out.push(at + ": people move only in an event with a room"); }
+      if (ON_MAP.indexOf(s.kind) >= 0 && e.room === undefined && !e.step.some(function (x) { return x && x.kind === "room" && x.room !== undefined; })) { out.push(at + ": people move only in an event with a room"); }
+      if (s.kind === "room" && ((s.room === undefined) === (s.to === undefined) || (s.room !== undefined ? !whole(s.room, 1, 255) : s.to !== "map") || (s.room_name !== undefined && (typeof s.room_name !== "string" || s.room_name.length > 64)))) { out.push(at + ": room, 1 to 255, or to = map"); }
+      if (s.kind === "room" && s.to === "map" && e.step.slice(i + 1).some(function (x) { return x && (x.block || "") === (s.block || ""); })) { out.push(at + ": nothing can come after the map in its block"); }
+      if (s.kind === "picture" && ((s.file === undefined) === (s.to === undefined) || (s.file !== undefined ? !PICTURE.test(s.file) : s.to !== "none"))) { out.push(at + ": file = a picture in the folder pictures, or to = none"); }
       if (["place", "walk"].indexOf(s.kind) >= 0 && !(whole(s.x, 0, 255) && whole(s.z, 0, 255))) { out.push(at + ": x and z, a cell of the room"); }
       if (s.dir !== undefined && !whole(s.dir, 0, 7)) { out.push(at + ".dir: 0 to 7"); }
       ["run", "meanwhile"].forEach(function (k) { if (s[k] !== undefined && typeof s[k] !== "boolean") { out.push(at + "." + k + ": true or false"); } });
@@ -630,6 +634,9 @@
     return out;
   }
   var SONG = /^[a-z0-9][a-z0-9-]{0,39}\.(mp3|ogg|m4a|wav|flac)$/;      // in the folder music beside event.toml
+  var PICTURE = /^[a-z0-9][a-z0-9-]{0,39}\.(png|jpg)$/;               // in its folder pictures
+  /* Where a file of an event lies beside its event.toml; "" for a name that none can have. */
+  function besideEvent(name) { return SONG.test(name) ? "music/" + name : PICTURE.test(name) ? "pictures/" + name : ""; }
   function openEvents(files, refused) {
     var events = [], ids = {};
     files.filter(function (f) { return /(^|\/)event\.toml$/.test(f.path); }).forEach(function (f) {
@@ -639,11 +646,11 @@
       problems = eventProblems(e);
       if (problems.length) { refused.push([label, "event.toml: " + problems[0]]); return; }
       if (ids[e.id]) { refused.push([label, "id " + e.id + " is also claimed by another event"]); return; }
-      var folder = f.path.slice(0, -"event.toml".length) + "music/", lacks;
-      e.songs = {};
-      files.forEach(function (x) { if (x.path.indexOf(folder) === 0 && SONG.test(x.path.slice(folder.length))) { e.songs[x.path.slice(folder.length)] = x.bytes; } });
-      lacks = e.step.filter(function (s) { return s.kind === "music" && s.file && !e.songs[s.file]; })[0];
-      if (lacks) { refused.push([label, "music/" + lacks.file + " is missing"]); return; }
+      var folder = f.path.slice(0, -"event.toml".length), lacks;
+      e.songs = {};                                        // its music and its pictures: no name can be both
+      files.forEach(function (x) { var n = x.path.indexOf(folder) === 0 ? x.path.slice(folder.length) : ""; if (n && n === besideEvent(n.replace(/^.*\//, ""))) { e.songs[n.replace(/^.*\//, "")] = x.bytes; } });
+      lacks = e.step.filter(function (s) { return (s.kind === "music" || s.kind === "picture") && s.file && !e.songs[s.file]; })[0];
+      if (lacks) { refused.push([label, besideEvent(lacks.file) + " is missing"]); return; }
       ids[e.id] = true;
       events.push(e);
     });
@@ -807,7 +814,7 @@
     catalog.cards.forEach(function (c) { known[c.id] = true; });
     var bad = {}, like = {};
     built.refused.forEach(function (r) { bad[r[0]] = true; });
-    var kept = files.filter(function (f) { return /(^|\/)((card|pack|deck|banlist|character|event|style)\.toml|(portrait|figure)\.(png|jpg)|original-effect\.txt|artwork\.[a-z0-9]{1,8}|picture\.(png|jpg)|(effect|summon)-[a-z][a-z0-9-]*\.lua|scene-[a-z]+\.clip|music\/[a-z0-9][a-z0-9-]{0,39}\.(mp3|ogg|m4a|wav|flac)|(summon|attack|activate|field|effect-[a-z][a-z0-9-]*)\.clip)$/.test(f.path); });
+    var kept = files.filter(function (f) { return /(^|\/)((card|pack|deck|banlist|character|event|style)\.toml|(portrait|figure)\.(png|jpg)|original-effect\.txt|artwork\.[a-z0-9]{1,8}|picture\.(png|jpg)|(effect|summon)-[a-z][a-z0-9-]*\.lua|scene-[a-z]+\.clip|music\/[a-z0-9][a-z0-9-]{0,39}\.(mp3|ogg|m4a|wav|flac)|pictures\/[a-z0-9][a-z0-9-]{0,39}\.(png|jpg)|(summon|attack|activate|field|effect-[a-z][a-z0-9-]*)\.clip)$/.test(f.path); });
     files.forEach(function (f) {
       var m = /^(?:(.*)\/)?artwork\.[a-z0-9]{1,8}$/.exec(f.path);
       if (!m) { return; }
@@ -885,7 +892,7 @@
     return { catalog: catalog, art: art, like: like, clips: clips, packs: openPacks(files, refused), decks: openDecks(files, refused), banlists: openBanlists(files, refused), events: openEvents(files, refused), styles: openStyles(files, refused), characters: people.list, faces: people.faces, figures: people.figures, scenes: people.scenes, refused: refused, files: kept };
   }
 
-  var api = { unzip: unzip, zip: zip, open: open, decode: decode, merge: merge, packProblems: packProblems, deckProblems: deckProblems, banlistProblems: banlistProblems, characterProblems: characterProblems, eventProblems: eventProblems, styleProblems: styleProblems, canLend: canLend, ofGame: ofGame, PEOPLE_SAY: PEOPLE_SAY, TASTES: TASTES, SCENES: SCENES, PACK_RARITIES: PACK_RARITIES, clipProblem: clipProblem, clipMoments: clipMoments, CLIP: { width: CLIP_W, height: CLIP_H, seconds: CLIP_SECONDS, soundRate: CLIP_SOUND_RATE }, probeImage: probeImage, crc32: crc32, PatchError: PatchError };
+  var api = { besideEvent: besideEvent, unzip: unzip, zip: zip, open: open, decode: decode, merge: merge, packProblems: packProblems, deckProblems: deckProblems, banlistProblems: banlistProblems, characterProblems: characterProblems, eventProblems: eventProblems, styleProblems: styleProblems, canLend: canLend, ofGame: ofGame, PEOPLE_SAY: PEOPLE_SAY, TASTES: TASTES, SCENES: SCENES, PACK_RARITIES: PACK_RARITIES, clipProblem: clipProblem, clipMoments: clipMoments, CLIP: { width: CLIP_W, height: CLIP_H, seconds: CLIP_SECONDS, soundRate: CLIP_SOUND_RATE }, probeImage: probeImage, crc32: crc32, PatchError: PatchError };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; }
   root.TFPatch = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
