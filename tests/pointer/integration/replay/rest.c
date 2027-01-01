@@ -83,3 +83,8 @@ NONE(sc_kind_icon)
 NONE(sprintf)
 NONE(sysflag_test)
 NONE(wcscmp)
+
+/* the skins of a card, only in the version of now (include/host_skins.h): it has none */
+NONE(host_skin_next)
+NONE(host_skin_worn)
+NONE(host_skin_wear)

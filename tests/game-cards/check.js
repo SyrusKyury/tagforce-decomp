@@ -38,6 +38,7 @@ function start(file, first = "Old 1") {                  // first: the name of t
   const pack = {}, save = {};
   const given = {
     ehp_mount: () => 1, ehp_find: (_p, name) => { const n = string(name); assert(n in pack, n); return pack[n]; }, cfg_get_language: () => 1,
+    gfx_get_state: () => 0, host_foil_skin: () => 0, host_foil_medium: () => 0,       // no card has a skin here
     getenv: (name) => { assert.strictEqual(string(name), "TAGFORCE_CARDS"); return file ? pack.path : 0; }, open: () => { position = 0; return 5; },
     lseek: (_fd, to, from) => { position = from === 2 ? file.length : Number(to); return typeof to === "bigint" ? BigInt(position) : position; },
     close: () => 0, read: (_fd, p, n) => { const part = file.subarray(position, position + Math.min(n, 100000)); u8().set(part, p); position += part.length; return part.length; },

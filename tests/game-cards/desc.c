@@ -53,3 +53,5 @@ void desc_init(void)
     for (i = 0; i < 0xAF; i++) { duel_desc_2[i].id = 4000 + 3 * i; duel_desc_2[i].cond = probe_cond; }
     for (i = 0; i < 0xD5; i++) { duel_desc_3[i].id = 4000 + 3 * i; duel_desc_3[i].cond = probe_cond; }
 }
+
+unsigned int duel_view_player;      /* include/host_effects.h, host_duel_skin */

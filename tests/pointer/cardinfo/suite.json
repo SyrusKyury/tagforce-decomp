@@ -49,6 +49,18 @@
       "file": "src/BOOT/cardinfo.c",
       "replace": "    if (host_pointer_take(HOST_POINTER_LEFT) && button != 0) ",
       "with": "    if (button != 0 && host_pointer_take(HOST_POINTER_LEFT)) "
+    },
+    {
+      "name": "no arrows for the skins",
+      "file": "src/BOOT/cardinfo.c",
+      "replace": "host_skin_next(card_id, 0, 1) != 0;",
+      "with": "0;"
+    },
+    {
+      "name": "a skin brings another picture too",
+      "file": "src/BOOT/cardinfo.c",
+      "replace": "return step > 0 ? now > was : now < was;",
+      "with": "return 0;"
     }
   ]
 }
