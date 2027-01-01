@@ -36,6 +36,7 @@ MUTANTS = {
     "a key that got another button stays down": ("ui/core.js", "kb = [...held.values()].reduce((a, m) => a | m, 0);", "input.buttons.forEach((x) => { if (input.bind[x.id].key === e.code) kb &= ~x.mask; });"),
     "an axis that is always at one end": ("ui/core.js", "return rested.has(id) ? v : 0;", "return v;"),
     "the console lies on the picture": ("ui/ui.css", ".win { flex: none;", ".win { position: absolute; bottom: 26px; left: 0; right: 0;"),
+    "the switch of a menu asks again what it just changed": ("ui/core.js", "const on = !f.value; f.value = on; f.set && f.set(on);", "f.value = !f.value; f.set && f.set(f.value);"),
     "the arrows in a menu play the game": ("ui/core.js", "closest('dialog, #menubar, #statusbar,", "closest('dialog, #statusbar,"),
     "a finger that slides keeps its button": ("ui/features/29-buttons.js", "if (id !== fingers.get(e.pointerId))", "if (false)"),
     "unlocking does not ask": ("ui/features/48-unlock.js", "      ['Cancel'],\n", "      ['Cancel', () => Module._web_unlock_all()],\n"),
@@ -223,6 +224,8 @@ def check_window(page):
         ev("TF.console(true)")
         over = ev("(() => { const r = (id) => $(id).getBoundingClientRect(), v = r('view'); return [r('menubar').bottom <= v.top + .5, v.bottom <= r('console').top + .5, r('console').bottom <= r('statusbar').top + .5, Math.abs(v.width / v.height - 480 / 272) < .01, document.documentElement.scrollWidth <= innerWidth].join(); })()")
         page.expect(f"nothing covers the picture in {width}x{height}", over, "true,true,true,true,true")
+    line = "[...document.querySelectorAll('#menu-view .item')].find(l => l.textContent.includes('Console'))"
+    page.expect("View, Console opens the console and closes it", ev(f"(() => {{ TF.console(false); {line}.click(); const a = $('console').hidden; {line}.click(); return [a, $('console').hidden].join(); }})()"), "false,true")
     page.open(1280, 760, full=False)
     left, top, wide = json.loads(ev("(() => { const v = $('view').getBoundingClientRect(); return JSON.stringify([v.left, v.top, v.width]); })()"))
     page.mouse("mouseMoved", left + 240.5 * wide / 480, top + 136.5 * wide / 480)
