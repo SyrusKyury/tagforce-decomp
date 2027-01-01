@@ -5,7 +5,7 @@
  *                              game's screen, with everything where the game puts it (src/BOOT/cardlist.c, card_draw_card)
  *   light(rarity, letters, printed, whole)   the light of a rarity over a card, one element for every place that shows one, null for a common card: put it after the
  *                              picture, in a box with a position. The letters of the name shine (rare, ultra), and the illustration (super, ultra).
- *                              Ultimate (stamped in metal), Secret (oblique stripes) and Ghost (a pale picture) need whole, the canvas with the card, to see its picture.
+ *                              Ultimate (stamped in metal), Secret (glitter behind the figure) and Ghost (a pale picture) need whole, the canvas with the card, to see its picture.
  *                              letters: a mask, name(c) for a card drawn here or printedName(canvas) for the picture of a printed one, null: none
  *   rarity(name)               the rarity as a card has it, also from the names a pack has for them
  *   icon(set, key)             a small element for an option; set: "race", "attribute", "type", "subtype", "category", "frame", "level", "word", "filter"; null: it has none
@@ -215,10 +215,11 @@ const TFFace = (() => {
   /* Where the illustration is, in parts of the card: of one drawn here, and of the picture of a printed one (web_art.js). */
   const DRAWN = [15 / W, 34 / H, 78 / W, 78 / H], PRINTED = [0.125, 0.1855, 0.75, 0.5161];
   /* The picture of a card as its foil shows it, as addresses, or null. Both begin with its drawing: the lines that are darker than all around them, and its strongest outlines.
-     Ghost, { base, colors, calm, lines }: in white and gray; in its own colors, pale; and as masks where there is nothing but background, and its lines.
+     Ghost, { base, colors, calm, lines }: in white and gray; in its own colors, pale; and as masks where there is nothing but background, and its thin lines.
+     Secret, { base, back }: in its own colors, darker behind the figure; and as a mask what is behind the figure.
      Ultimate, { base, shine, lines }: the lines engraved in metal, where a moving light is caught and where the lines are, as masks. */
   function relief(whole, printed, kind) {
-    const key = "tf-" + kind, [x, y, w, h] = printed ? PRINTED : DRAWN, W2 = Math.max(60, Math.min(300, Math.round(whole.width * w))), H2 = Math.round(W2 * h * whole.height / (w * whole.width)), N = W2 * H2;
+    const key = "tf-" + kind, [x, y, w, h] = printed ? PRINTED : DRAWN, W2 = Math.max(60, Math.min(kind === "ultimate" ? 300 : 560, Math.round(whole.width * w))), H2 = Math.round(W2 * h * whole.height / (w * whole.width)), N = W2 * H2;
     if (whole[key] !== undefined) { return whole[key]; }
     try {
       const c = Object.assign(document.createElement("canvas"), { width: W2, height: H2 }), g = c.getContext("2d", { willReadFrequently: true });
@@ -256,6 +257,44 @@ const TFFace = (() => {
       for (let v = H2 - 1; v >= 0; v--) { for (let u = W2 - 1; u >= 0; u--) { const i = v * W2 + u; if (u < W2 - 1) { far[i] = Math.min(far[i], far[i + 1] + 1); } if (v < H2 - 1) { far[i] = Math.min(far[i], far[i + W2] + 1); if (u) { far[i] = Math.min(far[i], far[i + W2 - 1] + 1.4); } if (u < W2 - 1) { far[i] = Math.min(far[i], far[i + W2 + 1] + 1.4); } } } }
       // the drawing under the picture: what is darker than all around it, and its strongest outlines
       const wide = blurred(gray, Math.max(2, Math.round(W2 / 120))), line = (i) => Math.min(1, Math.max(0, (wide[i] - gray[i] - 4) / 30) + Math.max(0, Math.min(1, force[i] / strong) - 0.5) * 0.7);
+      /* The lines of a pen: one dot wide on the ridge of each outline, and the dark strokes of the drawing where they are. */
+      function thinLines() {
+        const out = new Float32Array(N), r = Math.max(1, Math.round(W2 / 190)), round = blurred(gray, r), rim = strong * 0.62;
+        for (let v = 1; v < H2 - 1; v++) {
+          for (let u = 1; u < W2 - 1; u++) {
+            const i = v * W2 + u, f = force[i], gx = near(smooth, u + 1, v) - near(smooth, u - 1, v), gy = near(smooth, u, v + 1) - near(smooth, u, v - 1);
+            const a = Math.abs(gx) > 2.4 * Math.abs(gy) ? 1 : Math.abs(gy) > 2.4 * Math.abs(gx) ? W2 : gx * gy > 0 ? W2 + 1 : W2 - 1;
+            const ridge = f > rim && f >= force[i - a] && f > force[i + a] ? Math.min(1, 0.35 + (f - rim) / strong) : 0;
+            out[i] = Math.max(ridge, Math.min(1, Math.max(0, (round[i] - gray[i] - 7) / 16)));
+          }
+        }
+        const soft = new Float32Array(N);                                    // no stairs, and no dot that stands alone
+        for (let i = W2 + 1; i < N - W2 - 1; i++) {
+          const beside = out[i - 1] + out[i + 1] + out[i - W2] + out[i + W2], corners = out[i - W2 - 1] + out[i - W2 + 1] + out[i + W2 - 1] + out[i + W2 + 1];
+          soft[i] = beside + corners < 0.5 ? 0 : Math.min(1, out[i] * 0.78 + beside * 0.09 + corners * 0.03);
+        }
+        return soft;
+      }
+      /* What is behind the figure, 0 to 1: the colors of the edge of the picture go on there, and it is away from the middle. */
+      function behind(own) {
+        const tone = [0, 1, 2].map((k) => blurred(Float32Array.from({ length: N }, (_, i) => own[4 * i + k]), Math.max(2, Math.round(W2 / 50)))), edge = [], rimU = Math.round(W2 * 0.05), rimV = Math.round(H2 * 0.05);
+        for (let n = 0; n < 18; n++) {
+          const t = (n % 6 + 0.5) / 6, [u, v] = n < 6 ? [t * W2, rimV] : n < 12 ? [rimU, t * 0.8 * H2] : [W2 - rimU, t * 0.8 * H2], i = Math.round(v) * W2 + Math.round(u);
+          edge.push([tone[0][i], tone[1][i], tone[2][i], Math.round(u), Math.round(v)]);
+        }
+        const out = new Float32Array(N);
+        for (let v = 0; v < H2; v++) {
+          for (let u = 0; u < W2; u++) {
+            const i = v * W2 + u, x = (u / W2 - 0.5) * 2, y = (v / H2 - 0.56) * 2, out0 = Math.hypot(x / 0.95, y / 1.05);
+            let best = 1e9;
+            for (const e of edge) { const q = Math.hypot(tone[0][i] - e[0], tone[1][i] - e[1], tone[2][i] - e[2]) + 46 * Math.hypot(u - e[3], v - e[4]) / W2; if (q < best) { best = q; } }
+            out[i] = Math.max(0, Math.min(1, (out0 * 0.85 + 0.62 - best / 62)));
+          }
+        }
+        const soft = blurred(out, Math.max(1, Math.round(W2 / 110)));
+        for (let i = 0; i < N; i++) { const t = Math.max(0, Math.min(1, (soft[i] - 0.3) / 0.45)); soft[i] = 0.1 + 0.9 * t * t * (3 - 2 * t); }
+        return soft;
+      }
       if (kind === "ghost") {
         const own = new Uint8ClampedArray(d), layer = (paint) => { for (let i = 0; i < N; i++) { const q = paint(i); for (let k = 0; k < 4; k++) { d[4 * i + k] = q[k]; } } g.putImageData(image, 0, 0); return c.toDataURL(); };
         const calm = (i) => Math.max(0, Math.min(1, (far[i] - R * 0.5) / R));
@@ -263,8 +302,17 @@ const TFFace = (() => {
           base: layer((i) => { const v = 204 + 46 * level(i) ** 0.8; return [v + 3, v, v - 5, 255]; }),
           colors: layer((i) => { const o = 4 * i; return [0, 1, 2].map((k) => 70 + 0.74 * (own[o + k] * 1.25 - 0.25 * gray[i])).concat(255); }),
           calm: layer((i) => [255, 255, 255, 255 * calm(i)]),
-          lines: layer((i) => [255, 255, 255, 255 * line(i)]),
+          lines: layer(((thin) => (i) => [255, 255, 255, 255 * thin[i]])(thinLines())),
         });
+      }
+      if (kind === "secret") {
+        const own = new Uint8ClampedArray(d), back = behind(own);
+        for (let i = 0; i < N; i++) { for (let k = 0; k < 3; k++) { const o = 4 * i + k; d[o] = own[o] * (1 - 0.34 * back[i]); } }
+        g.putImageData(image, 0, 0);
+        const base = c.toDataURL();
+        for (let i = 0; i < N; i++) { d[4 * i] = d[4 * i + 1] = d[4 * i + 2] = 255; d[4 * i + 3] = 255 * back[i]; }
+        g.putImageData(image, 0, 0);
+        return (whole[key] = { base, back: c.toDataURL() });
       }
       // Ultimate: these lines are engraved, each with a lit and a dark side; the surfaces between them are smooth metal with the shades of the picture
       const unit = W2 / 300, cut = new Float32Array(N), ground = blurred(gray, Math.max(2, Math.round(W2 / 45))), shine = new Uint8ClampedArray(4 * N);
@@ -289,27 +337,48 @@ const TFFace = (() => {
     } catch (e) { whole[key] = null; }                    // a picture that the browser does not let be read
     return whole[key];
   }
+  /* The glitter of a Secret: three tiles of small specks on nothing, always the same ones. */
+  let tiles = null;
+  function specks() {
+    if (tiles) { return tiles; }
+    let seed = 11;
+    const next = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    return (tiles = [0, 1, 2].map(() => {
+      const c = Object.assign(document.createElement("canvas"), { width: 192, height: 192 }), g = c.getContext("2d");
+      for (let n = 0; n < 1900; n++) {
+        const x = Math.floor(next() * 192), y = Math.floor(next() * 192), size = next(), a = 0.2 + 0.8 * next() ** 1.6;
+        g.fillStyle = `rgba(255,255,255,${a.toFixed(2)})`;
+        g.fillRect(x, y, size > 0.35 ? 2 : 1, size > 0.55 ? 2 : 1);
+      }
+      return c.toDataURL();
+    }));
+  }
   function light(which, letters, printed, whole) {
     const r = rarity(which), add = (name) => { const e = document.createElement("i"); e.className = name; return e; };
     if (r === "common") { return null; }
     const box = add("light r-" + r + (printed ? " printed" : ""));
     box.setAttribute("aria-hidden", "true");
     if (r !== "super" && letters) { const e = add("light-name"); e.style.mask = `url(${letters}) 0 0 / 100% 100% no-repeat`; box.append(e); }
-    const stamped = (r === "ultimate" || r === "ghost") && whole ? relief(whole, Boolean(printed), r) : null;
+    const stamped = (r === "ultimate" || r === "ghost" || r === "secret") && whole ? relief(whole, Boolean(printed), r) : null;
     if (stamped) {
       const e = add("light-relief");
       e.style.backgroundImage = `url(${stamped.base})`;
       const lines = add("light-lines");
-      lines.style.mask = `url(${stamped.lines}) 0 0 / 100% 100%`;
+      if (stamped.lines) { lines.style.mask = `url(${stamped.lines}) 0 0 / 100% 100%`; }
+      if (stamped.back) {                                   // three sets of specks, which light up one after the other
+        const tint = add("light-tint");
+        tint.style.mask = `url(${stamped.back}) 0 0 / 100% 100%`;
+        e.append(tint, ...specks().map((tile, n) => { const s = add("light-specks s" + n); s.style.mask = `url(${stamped.back}) 0 0 / 100% 100%, url(${tile}) 0 0 / 46cqw`; s.style.maskComposite = "intersect"; return s; }));
+      }
       if (stamped.shine) { const metal = add("light-metal"); metal.style.mask = `url(${stamped.shine}) 0 0 / 100% 100%`; e.append(metal, lines); box.append(add("light-rim"), add("light-band")); }
-      if (stamped.colors) {                                 // one over the other, each at its own depth: they move apart when the card is turned
+      if (stamped.colors) {                                 // one exactly over the other: turning the card only makes them come and go
         const colors = add("light-colors"), calm = add("light-calm");
         colors.style.backgroundImage = `url(${stamped.colors})`; calm.style.mask = `url(${stamped.calm}) 0 0 / 100% 100%`;
         e.append(add("light-spectrum"), calm, colors, lines);
       }
       box.append(e);
     }
-    if (r === "super" || r === "ultra" || r === "secret" || (r === "ghost" && !stamped)) { box.append(add("light-foil")); }
+    if (r === "super" || r === "ultra" || ((r === "ghost" || r === "secret") && !stamped)) { box.append(add("light-foil")); }
     return box;
   }
 
