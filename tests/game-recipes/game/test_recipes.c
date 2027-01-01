@@ -6,6 +6,7 @@
 #include "libstory.h"
 #include "host_recipes.h"
 #include "made.h"
+void host_music_stop(void) { }
 
 void recipe_load(int n, RecipeData *out);
 unsigned short *recipe_get_name(int n);
