@@ -2,10 +2,11 @@
  * The pack is a row of cards for each rarity, the best on top; the card in front and the search are card_table.js.
  *
  *   TFPackEditor.open(start, host)
- *   start: { pack: a table of pack.toml or null, with its picture { type, bytes } if it has one, own: { card id: rarity }, isNew }
+ *   A card can be there in several rarities, once in each.
+ *   start: { pack: a table of pack.toml or null, with its picture { type, bytes } if it has one, own: { card id: [rarity] }, isNew }
  *   host: { own() -> [{ id, name, rarity, extra, card, art }] the author's cards that can be in a pack, check(draft) -> why the game cannot sell it or null,
  *           save(draft), remove(), close() }
- *   draft: { pack: the table for pack.toml, own: { card id: rarity }, picture: PNG bytes or null }; own cards name their packs in their own card.toml
+ *   draft: { pack: the table for pack.toml, own: { card id: [rarity] }, picture: PNG bytes or null }; own cards name their packs in their own card.toml
  *   TFPackEditor.toToml(pack) -> the text of pack.toml */
 "use strict";
 const TFPackEditor = (() => {
@@ -40,7 +41,7 @@ const TFPackEditor = (() => {
       ...(message ? { message } : {}), look: Number($("p-look").value), rarity: odds() };
     const game = cards.filter((c) => c.own === null);
     if (game.length) { pack.game_card = game.map((c) => ({ number: c.number, rarity: c.rarity })); }
-    return { pack, own: Object.fromEntries(cards.filter((c) => c.own !== null).map((c) => [c.own, c.rarity])), picture };
+    return { pack, own: Object.fromEntries(cards.filter((c) => c.own !== null).map((c) => [c.own, raritiesOf(c.key)])), picture };
   }
 
   /* What no pack can be saved with. */
@@ -52,7 +53,8 @@ const TFPackEditor = (() => {
     return wrong(now) || (dead ? `The odds of the ${dead[1]} cards must be at least 1, or the cards would never come out.` : host.check(now));
   }
 
-  const rarityOf = (key) => { const c = cards.find((x) => x.key === key); return c ? c.rarity : ""; };
+  /* The rarities in which a card is in the pack, the best one first. */
+  const raritiesOf = (key) => BEST.map(([k]) => k).filter((k) => has(key, k)), has = (key, rarity) => cards.some((c) => c.key === key && c.rarity === rarity), best = (key) => raritiesOf(key)[0];
   const percent = (x) => (x > 0 && x < 0.1 ? "under 0.1%" : (x >= 10 ? Math.round(x) : Math.round(x * 10) / 10) + "%");
   function show() {
     const now = draft(), why = problem(now), all = now.pack.rarity.reduce((n, r) => n + r.weight, 0), others = now.pack.slots - 1;
@@ -81,12 +83,18 @@ const TFPackEditor = (() => {
 
   // ---- the rows
   function put(card, rarity) {
-    const old = cards.find((c) => c.key === card.key);
-    if (old && old.rarity === rarity) { return; }
-    T.change(() => { cards = cards.filter((c) => c !== old); cards.push({ ...card, rarity }); }, `${card.name}: ${LABEL[rarity]}.`);
+    if (has(card.key, rarity)) { return; }
+    T.change(() => { cards.push({ ...card, rarity }); }, `${card.name}: ${[rarity, ...raritiesOf(card.key)].map((k) => LABEL[k]).join(" and ")}.`);
   }
-  const add = (card) => { if (rarityOf(card.key)) { T.tell(`${card.name} is in the pack already: ${LABEL[rarityOf(card.key)]}.`, true); } else { put(card, into || itsOwn(card)); } };
-  function take(key) { const c = cards.find((x) => x.key === key); if (c) { T.change(() => { cards = cards.filter((x) => x !== c); }, c.name + " taken out."); } }
+  /* From one row to another; one that is there already is not there twice. */
+  function move(card, rarity) {
+    if (card.rarity === rarity) { return; }
+    T.change(() => { cards = cards.filter((c) => !(c.key === card.key && (c.rarity === card.rarity || c.rarity === rarity))); cards.push({ ...card, rarity }); }, `${card.name}: ${LABEL[rarity]}.`);
+  }
+  const toggle = (card, rarity) => { if (has(card.key, rarity)) { take(card.key, { rarity }); } else { put(T.card(card.key), rarity); } };
+  const wanted = (card) => into || itsOwn(T.card(card.key));
+  const add = (card) => { if (has(card.key, wanted(card))) { T.tell(`${card.name} is in the pack already: ${LABEL[wanted(card)]}. Choose another rarity to add it once more.`, true); } else { put(T.card(card.key), wanted(card)); } };
+  function take(key, tile) { const c = cards.find((x) => x.key === key && (!tile || !tile.rarity || x.rarity === tile.rarity)); if (c) { T.change(() => { cards = cards.filter((x) => x !== c); }, `${c.name}, ${LABEL[c.rarity]}, taken out.`); } }
   function aim(rarity) {
     into = rarity;
     document.querySelectorAll("#pack [data-into]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.into === rarity)));
@@ -97,22 +105,22 @@ const TFPackEditor = (() => {
     section: $("pack"), extra: (c) => (c.own === null ? fusion.has(c.number) : c.extra), add, take, follow: true,
     controls: `<div class="p-rarities" role="group" aria-label="Rarity in this pack">${BEST.map(([k, l]) => `<button type="button" data-set="${k}" class="p-${k}">${l}</button>`).join("")}</div><button id="p-front-less" type="button" class="ghost">Take out</button>`,
     above: `<div class="p-into"><span>Add as</span><div role="group" aria-label="Rarity of the cards you add"><button type="button" data-into="" class="p-own" title="The rarity the card has in the game">As in the game</button>${BEST.map(([k, l]) => `<button type="button" data-into="${k}" class="p-${k}" title="${l}" aria-label="${l}">${SHORT[k]}</button>`).join("")}</div></div>`,
-    hint: "Point at a card to read it. Two clicks, the right button or + put it in the pack with the rarity it has in the game, or the one you chose. Drag it from row to row, or press 1 to 7.",
-    badge: (key) => SHORT[rarityOf(key)] || "", closed: (c) => Boolean(rarityOf(c.key)),
-    counted: (c) => { const now = rarityOf(c.key); document.querySelectorAll("#p-front [data-set]").forEach((b) => { b.setAttribute("aria-pressed", String(b.dataset.set === now)); b.disabled = Boolean(c.gone) && !now; }); $("p-front-less").disabled = !now; },
-    key: (e, card, inTable) => { const rarity = inTable && /^[1-7]$/.test(e.key) ? RARITIES[Number(e.key) - 1][0] : null; if (rarity) { put(card, rarity); } return Boolean(rarity); },
+    hint: "Point at a card to read it. Two clicks, the right button or + put it in the pack with the rarity it has in the game, or the one you chose. Drag it from row to row to change its rarity. The buttons below the card in front, or the keys 1 to 7, put it in a second rarity too, or take it out of one.",
+    badge: (key) => raritiesOf(key).map((k) => SHORT[k]).join(" "), closed: (c) => has(c.key, wanted(c)),
+    counted: (c) => { const now = raritiesOf(c.key); document.querySelectorAll("#p-front [data-set]").forEach((b) => { b.setAttribute("aria-pressed", String(now.includes(b.dataset.set))); b.disabled = Boolean(c.gone) && !now.length; }); $("p-front-less").disabled = !now.length; },
+    key: (e, card, inTable) => { const rarity = inTable && /^[1-7]$/.test(e.key) ? RARITIES[Number(e.key) - 1][0] : null; if (rarity) { toggle(card, rarity); } return Boolean(rarity); },
     over: (from, el) => { const row = rowAt(el); return row ? ["", row] : from.hit || $("p-table").contains(el) ? null : ["over-out", null]; },
-    drop: (from, el) => { const row = rowAt(el); if (row) { put(from.card, row.dataset.rarity); } else { take(from.card.key); } },
+    drop: (from, el) => { const row = rowAt(el); if (row) { (from.hit ? put : move)(from.card, row.dataset.rarity); } else { take(from.card.key, from.card); } },
     state: () => cards.map((c) => [c.key, c.rarity]),
     restore: (rows) => { cards = rows.map(([key, rarity]) => ({ ...T.card(key), rarity })); },
     draw: () => { cards.sort(T.inOrder); T.lay(RARITIES.map(([k, l]) => [$("p-cards-" + k), cards.filter((c) => c.rarity === k).map((c) => T.tile(c, `${c.name}, ${l}`))])); },
     changed: () => changed(), show: () => show(),
     file: (f, bring) => (/^image\//.test(f.type) ? choosePicture(f) : bring(f)),
-    bring: (list) => several(list.map(([c]) => ({ ...c, rarity: into || itsOwn(c) }))),
+    bring: (list) => several(list.map(([c]) => ({ ...c, rarity: wanted(c) }))),
   });
   /* Puts in those that are not there yet -> how many of them are in the pack now */
   function several(list) {
-    const fresh = list.filter((c) => !rarityOf(c.key));
+    const fresh = list.filter((c) => !has(c.key, c.rarity));
     T.change(() => { cards.push(...fresh); });
     return list.length;
   }
@@ -120,7 +128,7 @@ const TFPackEditor = (() => {
   let opening = 0;
   /* What a pack without a picture of its own shows on the page of the packs: its best card of the author. */
   async function coverOf() {
-    const list = cards.filter((c) => c.own !== null).map((c) => host.own().find((x) => x.id === c.own)).filter((x) => x && x.art).sort((a, b) => RANK[rarityOf("own:" + b.id)] - RANK[rarityOf("own:" + a.id)] || b.card.atk - a.card.atk);
+    const list = cards.filter((c) => c.own !== null).map((c) => host.own().find((x) => x.id === c.own)).filter((x) => x && x.art).sort((a, b) => RANK[best("own:" + b.id)] - RANK[best("own:" + a.id)] || b.card.atk - a.card.atk);
     if (!list.length) { return null; }
     const image = await createImageBitmap(new Blob([list[0].art.bytes], { type: list[0].art.type })), c = make("canvas", { width: 300, height: 600 }), k = Math.max(300 / image.width, 600 / image.height), g = c.getContext("2d");
     g.imageSmoothingQuality = "high";
@@ -133,7 +141,7 @@ const TFPackEditor = (() => {
     let at = Math.floor(Math.random() * all);
     const row = now.rarity.find((r) => { at -= r.weight; return at < 0; }), best = any(cards.filter((c) => c.rarity === row.name)), got = [best];
     while (got.length < now.slots) {
-      const left = cards.filter((c) => !got.includes(c)), common = left.filter((c) => c.rarity === "common");
+      const left = cards.filter((c) => !got.some((g) => g.key === c.key)), common = left.filter((c) => c.rarity === "common");
       got.push(any(common.length ? common : left));
     }
     $("p-opened-cards").replaceChildren(...[...got.slice(1), best].map((c) => make("figure", { className: "p-" + c.rarity }, Object.assign(T.tile(c, `${c.name}, ${LABEL[c.rarity]}`), { onclick: () => T.front(c) }), make("figcaption", { textContent: LABEL[c.rarity] }))));
@@ -193,10 +201,10 @@ const TFPackEditor = (() => {
     dressed = true;
     $("p-look").replaceChildren(...[1, 2, 3, 4].map((row) => make("optgroup", { label: "Row " + row }, ...Array.from({ length: 12 }, (_, i) => make("option", { value: (row - 1) * 12 + i + 1, textContent: `Row ${row}, pack ${i + 1}` })))));
     document.querySelectorAll("#pack [data-into]").forEach((b) => { b.onclick = () => aim(b.dataset.into); });
-    document.querySelectorAll("#p-front [data-set]").forEach((b) => { b.onclick = () => { if (T.chosen()) { put(T.chosen(), b.dataset.set); } }; });
-    $("p-front-less").onclick = () => { if (T.chosen()) { take(T.chosen().key); } };
+    document.querySelectorAll("#p-front [data-set]").forEach((b) => { b.onclick = () => { if (T.chosen()) { toggle(T.chosen(), b.dataset.set); } }; });
+    $("p-front-less").onclick = () => { const c = T.chosen(); if (c && raritiesOf(c.key).length) { T.change(() => { cards = cards.filter((x) => x.key !== c.key); }, c.name + " taken out."); } };
     $("p-clear").onclick = () => T.change(() => { cards = []; }, "The pack is empty. Undo brings it back.");
-    $("p-own").onclick = () => T.change(() => { cards = cards.map((c) => ({ ...c, rarity: itsOwn(T.card(c.key)) })); }, "Every card has the rarity of the game. Undo brings the others back.");
+    $("p-own").onclick = () => T.change(() => { cards = [...new Map(cards.map((c) => [c.key, { ...c, rarity: itsOwn(T.card(c.key)) }])).values()]; }, "Every card has the rarity of the game. Undo brings the others back.");
     $("p-open").onclick = $("p-opened-again").onclick = openPack;
     try { $("p-opened-skip").checked = localStorage.getItem("tf-pack-skip") === "1"; } catch (e) { /* this browser keeps nothing */ }
     $("p-opened-skip").onchange = (e) => { if (e.target.checked) { TFPackOpening.stop($("p-opened-show")); } try { localStorage.setItem("tf-pack-skip", e.target.checked ? "1" : "0"); } catch (x) { /* only until the page is closed */ } };
@@ -205,7 +213,7 @@ const TFPackEditor = (() => {
     ["p-name", "p-price", "p-slots", "p-message", "p-look", ...RARITIES.map(([k]) => "p-odds-" + k)].forEach((id) => { $(id).oninput = $(id).onchange = changed; });
     $("p-art").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; choosePicture(f); };
     $("p-art-remove").onclick = () => { picture = null; $("p-art-note").textContent = ""; changed(); drawPicture(); };
-    $("p-all").onclick = () => several(host.own().map((c) => ({ ...T.card("own:" + c.id), rarity: FROM_CARD[c.rarity] || "common" })));
+    $("p-all").onclick = () => several(host.own().filter((c) => !raritiesOf("own:" + c.id).length).map((c) => ({ ...T.card("own:" + c.id), rarity: FROM_CARD[c.rarity] || "common" })));
     $("p-cancel").onclick = () => { if (!dirty || $("p-cancel").dataset.sure) { close(); } else { $("p-error").textContent = "Your changes are not saved. Press Close again to drop them."; $("p-cancel").dataset.sure = "1"; } };
     $("p-delete").onclick = async () => {
       if (!$("p-delete").dataset.sure) { $("p-error").textContent = "Press Delete pack again to delete it. Its cards stay."; $("p-delete").dataset.sure = "1"; return; }
@@ -225,7 +233,7 @@ const TFPackEditor = (() => {
     T.begin(host.own());
     dress();
     const pack = start.pack || {}, weights = Object.fromEntries((pack.rarity || []).map((r) => [r.name, r.weight]));
-    cards = [...Object.entries(start.own).map(([id, rarity]) => ({ ...T.card("own:" + id), rarity })), ...(pack.game_card || []).map((c) => ({ ...T.card("game:" + c.number), rarity: c.rarity }))];
+    cards = [...Object.entries(start.own).flatMap(([id, list]) => list.map((rarity) => ({ ...T.card("own:" + id), rarity }))), ...(pack.game_card || []).map((c) => ({ ...T.card("game:" + c.number), rarity: c.rarity }))];
     $("p-name").value = pack.name || "";
     $("p-price").value = pack.price === undefined ? 150 : pack.price;
     $("p-slots").value = pack.slots === undefined ? 5 : pack.slots;

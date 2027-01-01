@@ -7823,4 +7823,26 @@ static int ht_better(int key, int first);
 #include "host_computer.h"
 #include "host_think.h"
 
+
+/* ---- include/host_foils.h: the skin of a card in the duel. The save knows only the cards of this player */
+#include "host_foils.h"
+#include "host_skins.h"
+int host_duel_skin(int id, int uid)
+{
+    int i, theirs = 0;
+
+    if (uid > 0) {
+        theirs = (unsigned int)(uid & 1) != (duel_view_player & 1);
+    } else {
+        for (i = 1; i < 512; i++) {
+            if (duel.list[i].id == (unsigned int)id) {
+                if (duel.list[i].owner == (duel_view_player & 1)) {
+                    return -1;
+                }
+                theirs = 1;
+            }
+        }
+    }
+    return theirs ? host_skin_of_rarity(card_get_prop6_hi(id)) : -1;
+}
 #endif

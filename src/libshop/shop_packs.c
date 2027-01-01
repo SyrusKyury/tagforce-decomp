@@ -34,15 +34,18 @@ extern ShopFlagEnt shop_tab_c[118];    /* 0x088201C0 */
 extern short shop_rarity_slots[4];     /* 0x088202AC: 0, 14, 4, 2 */
 
 #ifndef __MWERKS__
+#include "host_skins.h"
 int shop_own_count;                    /* packs of the player that can be bought: kinds 48.. */
 unsigned char shop_own_stock[HOST_PACKS_MAX];
 unsigned short shop_own_bought[HOST_PACKS_MAX];
 static unsigned char own_complete[HOST_PACKS_MAX];
 
-/* the cards that the player has from the start were never found, but they are his */
-static int shop_own_has(unsigned short id)
+unsigned char host_opened_skins[HOST_PACK_CARDS_MAX]; /* the rarity of each card of the last pack that was opened */
+
+/* the cards that the player has from the start were never found, but they are his. Of a card with a rarity its skin counts */
+static int shop_own_has(unsigned short id, int skin)
 {
-    return inv_get_state(id) || inv_get_count(id) > 0;
+    return skin > 0 ? host_skin_has(id, skin) : inv_get_state(id) || inv_get_count(id) > 0;
 }
 
 /* Every pack is there again and its stock is full: nothing about them is in the save. */
@@ -180,7 +183,11 @@ unsigned short shop_pack_complete(ShopCardList *lists)
         int n = l->n;
         if (id) {
             for (i = 0; i < n; i++, id++) {
+#ifndef __MWERKS__
+                if (k > 0 ? host_skin_has(*id, k) : inv_get_state(*id)) /* lists: Common, Rare, Super, Ultra, as HOST_SKIN_* */
+#else
                 if (inv_get_state(*id))
+#endif
                     own++;
             }
             all += n;
@@ -220,7 +227,7 @@ void shop_pack_open(int pack, unsigned short *out)
 
 #ifndef __MWERKS__
     if (pack >= 48) {
-        host_pack_open(pack - 48, out, rand_next_alias);
+        host_pack_open(pack - 48, out, host_opened_skins, rand_next_alias);
         return;
     }
 #endif
@@ -326,6 +333,10 @@ void shop_pack_open(int pack, unsigned short *out)
     r = out[0];
     out[0] = out[n - 1];
     out[n - 1] = r;
+#ifndef __MWERKS__
+    for (i = 0; i < n && i < HOST_PACK_CARDS_MAX; i++)
+        host_opened_skins[i] = i == n - 1 && rarity >= 0 ? rarity : k;
+#endif
     if (own) {
         for (k = 0; k < 4; k++) {
             if (own[k].ids)

@@ -40,8 +40,8 @@ typedef unsigned int u32;
 
 typedef struct {
     const u8 *record;
-    u16 cards[HOST_PACK_LIST_MAX]; /* those that are there now, in the order of their rarity */
-    int n[RARITIES];
+    u16 cards[HOST_PACK_LIST_MAX]; /* those that are there now, in the order of their rarity; a card can be there once in each */
+    int n[RARITIES], different;
 } Pack;
 
 static u8 *file, *file_block;      /* file: 16-aligned inside file_block, for the pictures */
@@ -154,7 +154,7 @@ static int card_now(u16 card)
 static const char *check(Pack *p, const u8 *r)
 {
     u32 at = rd32(r + 8), all = 0, odds = 0;
-    int k, i, j, id, n = 0;
+    int k, i, j, id, n = 0, first;
 
     if (!text_ok(rd32(r), 1, HOST_PACK_NAME_MAX) || !text_ok(rd32(r + 4), 0, HOST_PACK_MESSAGE_MAX))
         return "wrong text";
@@ -167,17 +167,21 @@ static const char *check(Pack *p, const u8 *r)
     if (all > HOST_PACK_LIST_MAX || at < HEADER_BYTES || at & 1 || at > file_size || file_size - at < 2 * all)
         return "wrong list of cards";
     p->record = r;
+    p->different = 0;
     for (k = 0; k < RARITIES; k++) {
         p->n[k] = 0;
+        first = n;
         for (i = rd16(r + 20 + 2 * k); i > 0; i--, at += 2) {
             id = card_now(rd16(file + at));
             if (id < 0)
                 return "a card that cannot be in a pack";
             if (id == 0)
                 continue;
-            for (j = 0; j < n; j++)
-                if (p->cards[j] == id)
-                    return "a card twice";
+            for (j = 0; j < n && p->cards[j] != id; j++)
+                ;
+            if (j < n && j >= first)
+                return "a card twice in one rarity";
+            p->different += j == n;
             p->cards[n++] = (u16)id;
             p->n[k]++;
         }
@@ -187,7 +191,7 @@ static const char *check(Pack *p, const u8 *r)
     }
     if (odds == 0)
         return "no odds";
-    if (n < r[18])
+    if (p->different < r[18])
         return "fewer different cards than one pack has";
     if (r[18] > 1 && p->n[0] == 0)
         return "no Common card";
@@ -238,22 +242,20 @@ int host_pack_size(int i) { return pack(i) ? pack(i)->record[18] : 0; }
 int host_pack_look(int i) { return pack(i) ? pack(i)->record[19] : 0; }
 void *host_pack_picture(int i, int which) { return pack(i) && which >= 0 && which < HOST_PACK_PICTURES ? picture(rd32(pack(i)->record + 12), which) : 0; }
 
-int host_pack_complete(int i, int (*owned)(unsigned short id))
+int host_pack_complete(int i, int (*owned)(unsigned short id, int skin))
 {
     const Pack *p = pack(i);
-    int k, all = 0, have = 0;
+    int k, j, all = 0, have = 0;
 
     if (p == 0)
         return 0;
     for (k = 0; k < RARITIES; k++)
-        all += p->n[k];
-    for (k = 0; k < all; k++)
-        if (owned(p->cards[k]) > 0)
-            have++;
+        for (j = 0; j < p->n[k]; j++)
+            have += owned(p->cards[all++], k) > 0;
     return have * 100 / all;
 }
 
-/* The k-th card from `from` on that is not in out[0..n-1], which has only cards of the pack. -1 past the end. */
+/* Where the k-th card from `from` on is that is not in out[0..n-1], in any rarity. -1 past the end. */
 static int left(const Pack *p, int from, int to, int k, const u16 *out, int n)
 {
     int i, j;
@@ -262,7 +264,7 @@ static int left(const Pack *p, int from, int to, int k, const u16 *out, int n)
         for (j = 0; j < n && out[j] != p->cards[i]; j++)
             ;
         if (j == n && k-- == 0)
-            return p->cards[i];
+            return i;
     }
     return -1;
 }
@@ -277,12 +279,22 @@ static int how_many(const Pack *p, int from, int to, const u16 *out, int n)
     return k;
 }
 
-int host_pack_open(int i, unsigned short *out, unsigned int (*rnd)(void))
+/* The rarity of the card at place `at` of the list. */
+static int rarity_at(const Pack *p, int at)
+{
+    int k;
+
+    for (k = 0; at >= p->n[k]; k++)
+        at -= p->n[k];
+    return k;
+}
+
+int host_pack_open(int i, unsigned short *out, unsigned char *skins, unsigned int (*rnd)(void))
 {
     const Pack *p = pack(i);
     int size, n, k, all = 0, from = 0, room;
     u32 odds = 0, at;
-    u16 best;
+    int best;
 
     if (p == 0)
         return 0;
@@ -296,18 +308,22 @@ int host_pack_open(int i, unsigned short *out, unsigned int (*rnd)(void))
         at -= p->record[ODDS + k];
         from += p->n[k];
     }
-    best = p->cards[from + (int)(rnd() % (u32)p->n[k])];
+    best = from + (int)(rnd() % (u32)p->n[k]);
     /* the best one is in out[0] while the others are drawn, so that none of them is the same */
-    out[0] = best;
+    out[0] = p->cards[best];
     for (n = 1; n < size; n++) {
         int end = p->n[0];
 
         room = how_many(p, 0, end, out, n);
         if (room == 0)
             room = how_many(p, 0, end = all, out, n);
-        out[n] = (u16)left(p, 0, end, (int)(rnd() % (u32)room), out, n);
+        from = left(p, 0, end, (int)(rnd() % (u32)room), out, n);
+        out[n] = p->cards[from];
+        skins[n] = (unsigned char)rarity_at(p, from);
     }
     out[0] = out[size - 1];
-    out[size - 1] = best;
+    skins[0] = skins[size - 1];
+    out[size - 1] = p->cards[best];
+    skins[size - 1] = (unsigned char)rarity_at(p, best);
     return size;
 }

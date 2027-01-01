@@ -68,6 +68,9 @@ unsigned short *sysmsg_get(int i);
 int inv_get_bit3(unsigned short id);
 void inv_set_hi(unsigned short id, int v);
 int inv_get_hi(unsigned short id);
+#ifndef __MWERKS__
+#include "host_skins.h"
+#endif
 void fade_start(unsigned char type, unsigned int color, unsigned short frames);
 void fade_start_in(unsigned char type, unsigned int color, unsigned short frames);
 int fade_is_done(void);
@@ -110,6 +113,9 @@ int cardinfo_open(unsigned short card_id, void *window_gim, void *bg_gim)
     cardinfo_panel[0] = card_id;
     cardinfo_bg_gim = bg_gim;
     cardinfo_window_gim = window_gim;
+#ifndef __MWERKS__
+    cardinfo_flags.has_alt = host_skin_next(card_id, 0, 1) != 0;
+#endif
     cardinfo_calc_scroll();
     fade_start(1, 0xFF000000, 16);
     cardinfo_view_state = 1;
@@ -117,7 +123,36 @@ int cardinfo_open(unsigned short card_id, void *window_gim, void *bg_gim)
 }
 
 #ifndef __MWERKS__
-/* ---- the mouse, for the port only (docs/features/F335/FEATURE.md, section 6.5) ---- */
+/* ---- the skins of the card, include/host_skins.h. L and R go through them, and through the other pictures after the last one ---- */
+
+/* 0: the last one is behind it, so the next picture comes, with its first skin. */
+static int cardinfo_wear(int step)
+{
+    int was = host_skin_worn(cardinfo_card_id), now = host_skin_next(cardinfo_card_id, was, step);
+
+    host_skin_wear(cardinfo_card_id, now);
+    return step > 0 ? now > was : now < was;
+}
+
+/* Below the card: which one it wears, when there is a choice. */
+static void cardinfo_draw_skin(void)
+{
+    static const char *const names[HOST_SKINS] = { "No skin", "Rare", "Super Rare", "Ultra Rare", "Ultimate Rare", "Secret Rare", "Ghost Rare" };
+    const char *name = names[host_skin_worn(cardinfo_card_id)];
+    unsigned short text[16];
+    int i;
+
+    if (host_skin_next(cardinfo_card_id, 0, 1) == 0)
+        return;
+    for (i = 0; name[i] != 0; i++)
+        text[i] = name[i];
+    text[i] = 0;
+    font_set_size(11, 11);
+    font_set_color(0xFFFFFFFF);
+    font_draw_wtext((5 + 54) * 0x40 - font_measure_text(text) / 2, 0x9E * 0x40, 0x1C00, text);
+}
+
+/* ---- the mouse (docs/features/F335/FEATURE.md, section 6.5) ---- */
 #include "host_pointer.h"
 
 #define CARDINFO_WHEEL 0x800           /* 32 pixels for each step of the wheel */
@@ -200,6 +235,9 @@ int cardinfo_update(void)
         if (cardinfo_flags.has_alt) {
             pict = inv_get_hi(cardinfo_card_id);
             if (pad->b.trig & 0x100) {
+#ifndef __MWERKS__
+                if (!cardinfo_wear(-1))
+#endif
                 pict = (pict + cardinfo_n_pict - 1) % cardinfo_n_pict;
                 inv_set_hi(cardinfo_card_id, pict);
                 if (cardinfo_flags.has_lists)
@@ -207,6 +245,9 @@ int cardinfo_update(void)
                 se_play(0x621B);
             }
             if (pad->b.trig & 0x200) {
+#ifndef __MWERKS__
+                if (!cardinfo_wear(1))
+#endif
                 pict = (pict + 1) % cardinfo_n_pict;
                 inv_set_hi(cardinfo_card_id, pict);
                 if (cardinfo_flags.has_lists)
@@ -454,6 +495,9 @@ void cardinfo_draw(void)
         font_draw_wtext(0x1F00, 0x900, 0x2200, card_info_fill(id));
         font_set_flag4000(0);
     }
+#ifndef __MWERKS__
+    cardinfo_draw_skin();
+#endif
     list = font_text_clear();
     switch (cardinfo_view_state) {
     case 1:

@@ -6,7 +6,7 @@
  *                                             -tab-table, -tab-search, -no-facts, -again, -settings
  *   hooks: { section, controls: HTML below the values of the card in front, above: HTML above the results, hint, file: what a list is read for,
  *            extra(card) -> of the Extra Deck, badge(key) -> the word beside a found card or "", closed(card) -> it cannot be added,
- *            add(card), take(key), counted(card): after the card in front or the table changed, key(event, card, inTable) -> true when it was used,
+ *            add(card), take(key, the card of its tile), counted(card): after the card in front or the table changed, key(event, card, inTable) -> true when it was used,
  *            over(dragged, element) -> null or [class for the page, element or null], drop(dragged, element)        dragged: { card, hit: from the search },
  *            state() -> [[key, value]], restore(rows), draw(), changed(), bring(list, file name, lost), fit() }
  *   A star marks a card the author likes, in both builders and in every deck; the stars stay in this browser.
@@ -331,7 +331,7 @@ const TFCardTable = (() => {
 
       // cards of both lists: point or focus shows one; + , two clicks, the right button and dragging move it
       const build = at("build"), table = at("table"), cardAt = (e) => { const el = e.target.closest && e.target.closest("[data-key]"); return el && build.contains(el) ? el : null; };
-      const ofHits = (el) => at("hits").contains(el), touch = () => matchMedia("(hover: none)").matches, move = (el) => { if (ofHits(el)) { hooks.add(el.tfCard); } else { hooks.take(el.dataset.key); } };
+      const ofHits = (el) => at("hits").contains(el), touch = () => matchMedia("(hover: none)").matches, move = (el) => { if (ofHits(el)) { hooks.add(el.tfCard); } else { hooks.take(el.dataset.key, el.tfCard); } };
       const look = (el) => { if (el && !(chosen && chosen.key === el.dataset.key)) { front(el.tfCard); } };
       build.addEventListener("pointerover", (e) => { if (e.pointerType === "mouse") { look(cardAt(e)); } });
       build.addEventListener("focusin", (e) => look(cardAt(e)));
@@ -347,7 +347,7 @@ const TFCardTable = (() => {
         const el = cardAt(e);
         if (!el || e.ctrlKey || e.metaKey || e.altKey) { return; }
         if (hooks.key && hooks.key(e, el.tfCard, !ofHits(el))) { e.preventDefault(); return; }
-        if (e.key === "Delete" || e.key === "Backspace" || e.key === "-") { e.preventDefault(); hooks.take(el.dataset.key); }
+        if (e.key === "Delete" || e.key === "Backspace" || e.key === "-") { e.preventDefault(); hooks.take(el.dataset.key, el.tfCard); }
         if (e.key === "*") { e.preventDefault(); mark(el.tfCard); }
         if (e.key === "+") { e.preventDefault(); hooks.add(el.tfCard); }
         const list = el.parentElement, inHits = ofHits(el), all = [...(inHits ? list : table).querySelectorAll(inHits ? ".d-hit" : ".d-tile")], i = all.indexOf(e.target), columns = inHits ? 1 : getComputedStyle(list).gridTemplateColumns.split(" ").length;

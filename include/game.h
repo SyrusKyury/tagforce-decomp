@@ -33,8 +33,8 @@ typedef struct InvRec {                /* per-card inventory record, 4 bytes, Sy
     unsigned char count : 7;           /* 0..99 */
     unsigned char flag7b : 1;
     unsigned char limit : 2;           /* 0 forbidden .. 3 unlimited */
-    unsigned char pad2 : 6;
-    unsigned char pad3;
+    unsigned char pad2 : 6;           /* port: the skins the player has, include/host_skins.h */
+    unsigned char pad3;               /* port: the one the card wears */
 } InvRec;
 
 typedef struct RecipeData {            /* recipe_load output / current deck, 0x108 */

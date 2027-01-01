@@ -715,8 +715,10 @@
         Object.keys(r).forEach(function (k) { if (fields.indexOf(k) < 0) { out.push(at + "." + k + ": unknown field"); } });
         var why = each(r);
         if (why) { out.push(at + "." + why); }
-        else if (seen.indexOf(r[fields[0]]) >= 0) { out.push(at + "." + fields[0] + ": " + r[fields[0]] + " appears twice"); }
-        else { seen.push(r[fields[0]]); }
+        var once = key === "game_card" ? r.number + " as " + r.rarity : r[fields[0]];      // a card can be there in several rarities
+        if (why) { return; }
+        if (seen.indexOf(once) >= 0) { out.push(at + "." + fields[0] + ": " + once + " appears twice"); }
+        else { seen.push(once); }
       });
     }
     Object.keys(pack).forEach(function (k) { if (PACK_FIELDS.indexOf(k) < 0) { out.push(k + ": unknown field"); } });

@@ -16,6 +16,11 @@ int shop_pack_can_buy(int pack) { return pack >= 48 + shop_own_count ? 0 : pack 
 int host_pack_look(int i) { return 47 - i; }
 void *host_pack_picture(int i, int which) { (void)i; (void)which; return 0; }
 int host_card_tile(int id) { (void)id; return -1; }
+/* include/host_skins.h, host_foils.h: no card has a skin here */
+int host_skin_rarity(int skin) { return skin; }
+int host_skin_has(unsigned short id, int skin) { (void)id; return skin == 0; }
+int host_skin_find(unsigned short id, int skin) { (void)id; (void)skin; return 0; }
+void *host_foil_tile(void *to, int x, int y, int id, unsigned int color) { (void)x; (void)y; (void)id; (void)color; return to; }
 int shop_pack_price(int pack) { (void)pack; return 150; }
 int sysstate_get_u32_54(int i) { (void)i; return points; }
 int shop_bought_total(void) { return 0; }

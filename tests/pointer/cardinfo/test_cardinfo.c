@@ -47,6 +47,11 @@ int inv_get_bit3(int id) { (void)id; return 1; }
 int card_get_samepict(int id) { (void)id; return 3; }
 int inv_get_hi(int id) { (void)id; return picture; }
 void inv_set_hi(int id, int v) { (void)id; picture = v; }
+/* the skins it has, a bit for each, and the one it wears: src/BOOT/inv.c */
+static int skins = 1, worn;
+int host_skin_worn(unsigned short id) { (void)id; return worn; }
+void host_skin_wear(unsigned short id, int skin) { (void)id; worn = skin; }
+int host_skin_next(unsigned short id, int skin, int step) { (void)id; do skin = (skin + step + 7) % 7; while (!(skins >> skin & 1)); return skin; }
 int font_wtext_lines(int w, const unsigned short *t) { (void)w; (void)t; return lines; }
 unsigned short *card_get_desc(int id) { static unsigned short none[1]; (void)id; return none; }
 int card_has_genre_bit(int id, int bit) { (void)id; (void)bit; return 0; }
@@ -182,6 +187,32 @@ static void tabs(void)
     EQUAL(cardinfo_tab, 1);
 }
 
+static void dressing(void)
+{
+    test_case("skins");
+    skins = 1 | 1 << 3 | 1 << 5;
+    open(0, 0);                                            /* without other pictures: the arrows are there for the skins */
+    EQUAL(icons, 2);
+    click(icon_x[1], 3);
+    CHECK(worn == 3 && picture == 0);
+    click(icon_x[1], 3);
+    click(icon_x[1], 3);
+    CHECK(worn == 0 && picture == 0);
+    click(icon_x[0], 3);
+    CHECK(worn == 5 && picture == 0);
+    worn = 0;
+    open(0, 1);                                            /* with them: the next picture after the last skin, and back */
+    click(icon_x[1], 3);
+    click(icon_x[1], 3);
+    CHECK(worn == 5 && picture == 0);
+    click(icon_x[1], 3);
+    CHECK(worn == 0 && picture == 1);
+    click(icon_x[0], 3);
+    CHECK(worn == 5 && picture == 0);
+    worn = 0;
+    skins = 1;
+}
+
 static void pictures(void)
 {
     test_case("pictures");
@@ -283,6 +314,7 @@ static void closing_it(void)
 void suite(void)
 {
     tabs();
+    dressing();
     pictures();
     scrolling();
     closing_it();

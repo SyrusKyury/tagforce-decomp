@@ -389,6 +389,9 @@ int ds_card_tile(unsigned short *page, unsigned short *u, unsigned short *v, DsE
     return 0;
 }
 
+#ifndef __MWERKS__
+#include "host_foils.h"
+#endif
 /* the 22x30 picture of a card, with a shadow when asked */
 void *ds_draw_card_pict(void *list, int x, int y, int shadow, unsigned int color, DsEnt *e, void *gim, void *gim_alt, DsIdList *alt)
 {
@@ -411,7 +414,11 @@ void *ds_draw_card_pict(void *list, int x, int y, int shadow, unsigned int color
     }
     list = dl_ambient_color(list, color);
     list = draw_set_offsets(list, 22, 30, 22, 30);
+#ifndef __MWERKS__
+    return host_foil_tile(draw_sprite(list, x, y, 0, u, v, 0, 0), x, y, e->id, color);
+#else
     return draw_sprite(list, x, y, 0, u, v, 0, 0);
+#endif
 }
 
 /* marks over a picture: copies, the limit (or "new" blinking), and the rental rank */

@@ -71,8 +71,12 @@ unsigned short *card_get_name(unsigned short id);
 int card_get_prop6_hi(unsigned short id);
 #ifndef __MWERKS__
 #include "host_cards.h"
-/* the rarities that only the player's cards have (5 Ultimate, 6 Secret, 7 Ghost) are seen as Common for now */
-#define card_get_prop6_hi(id) (host_card_slot(id) >= 0 && card_get_prop6_hi(id) > 4 ? 0 : card_get_prop6_hi(id))
+#include "host_skins.h"
+extern unsigned char host_opened_skins[];         /* shop_packs.c */
+/* as the card came out of this pack, not as it is known in general */
+#define SHOP_CARD_RARITY(c) host_skin_rarity((c)->pad0c)
+#else
+#define SHOP_CARD_RARITY(c) card_get_prop6_hi(c->id)
 #endif
 unsigned short shop_pack_n_cards(unsigned short pack);
 unsigned short shop_ui_sort_key(unsigned short id, unsigned short *tab);
@@ -282,7 +286,7 @@ void shop_draw_open(void)
             }
             color = 0xFFFFFFFF;
             font_set_color(0xFF000000);
-            switch (card_get_prop6_hi(c->id)) {
+            switch (SHOP_CARD_RARITY(c)) {
             case 3:
             case 4:
                 font_set_color(0xFF008080);
@@ -367,6 +371,10 @@ void shop_open_next(void)
         r[2] = shop_open->pack.kind;
         r[3] = 1;
         c->state = 0;
+#ifndef __MWERKS__
+        c->pad0c = host_opened_skins[i];
+        host_skin_find(c->id, c->pad0c);
+#endif
     }
     shop_open->opened++;
     shop_open_add();
@@ -403,7 +411,11 @@ void shop_open_add(void)
             do {
                 if (kind != it->pack)
                     break;
+#ifndef __MWERKS__
+                if (id == it->id && it->pad8 == shop_open->cards[i].pad0c) { /* a line for each rarity */
+#else
                 if (id == it->id) {
+#endif
                     found = 1;
                     if (it->count < 100)
                         it->count++;
@@ -423,6 +435,9 @@ void shop_open_add(void)
             it->key = shop_open->cards[j].key;
             it->pack = kind;
             it->count = 1;
+#ifndef __MWERKS__
+            it->pad8 = shop_open->cards[j].pad0c;
+#endif
             shop_item_refresh(it);
         }
     }
@@ -541,8 +556,8 @@ void shop_open_draw_card(ShopOpenCard *c)
     mtx_load(&m);
     model_update(mdl, 0);
     model_draw(mdl, &o);
-    if (c->state == 3 && card_get_prop6_hi(c->id) != 0) {
-        if (shop_card_glow(c->timer, &m, (unsigned short)card_get_prop6_hi(c->id), shop_open->speed,
+    if (c->state == 3 && SHOP_CARD_RARITY(c) != 0) {
+        if (shop_card_glow(c->timer, &m, (unsigned short)SHOP_CARD_RARITY(c), shop_open->speed,
                            (char *)sceGeEdramGetAddr() + 0x160000)) {
             c->state++;
             c->timer = 0;

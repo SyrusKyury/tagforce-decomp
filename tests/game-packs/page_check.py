@@ -39,7 +39,7 @@ def packs(page, tmp):
         return page.text("#p-hits b").split("\n")
 
     def rarity(name, value):
-        ev(f"(() => {{ const e = [...document.querySelectorAll('#p-table .d-tile')].find(x => x.title === {json.dumps(name)}); e.click(); document.querySelector('#p-front [data-set={value}]').click(); }})()")
+        ev(f"(() => {{ const e = [...document.querySelectorAll('#p-table .d-tile')].find(x => x.title === {json.dumps(name)}); e.click(); const on = document.querySelector('#p-front [aria-pressed=true]'); document.querySelector('#p-front [data-set={value}]').click(); on.click(); }})()")
 
     row = lambda k: page.text(f"#p-cards-{k} .d-pic > span").split("\n")  # noqa: E731
     drag = """(from, to) => { const t = new DataTransfer(), send = (e, k) => e.dispatchEvent(new DragEvent(k, {bubbles: true, cancelable: true, dataTransfer: t}));
@@ -79,7 +79,7 @@ def packs(page, tmp):
     rarity("Blue-Eyes White Dragon", "common")
     click("#p-own")
     page.expect("and all go back there at once", row("ultra-rare") == ["Blue-Eyes White Dragon"], str(row("ultra-rare")))
-    for _ in range(4):
+    for _ in range(5):
         click("#p-undo")
     page.expect("the pack is empty again", page.text("#p-count") == "" or "0" in page.text("#p-count") or row("ultra-rare") == row("common") == [], page.text("#p-count"))
     click("#p-find [data-into=ultra-rare]")
@@ -105,6 +105,9 @@ def packs(page, tmp):
     ev("document.querySelector('#p-cards-super-rare .d-tile').focus()")
     ev("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key: '2', bubbles: true, cancelable: true}))")
     page.expect("or a number, and it stays in hand", "Lupo" in row("rare") and ev("document.activeElement.title") == "Lupo", ev("document.activeElement.title"))
+    page.expect("the number puts it there in a second rarity", "Lupo" in row("super-rare") and page.text("#p-n-super-rare") == "1 card", str(row("super-rare")))
+    ev("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key: '3', bubbles: true, cancelable: true}))")
+    page.expect("and the number of a row where it is takes it out of that one", page.text("#p-n-super-rare") == "0 cards" and "Lupo" in row("rare"), str(row("super-rare")))
     ev(f"({drag})('#p-cards-rare .d-tile', '#p-hits')")
     page.expect("dragging it away takes it out", page.text("#p-n-rare") == "0 cards")
     click("#p-undo")

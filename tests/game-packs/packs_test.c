@@ -26,8 +26,9 @@ void __libc_free(void *p) { free(p); }
 
 static unsigned int state = 1, asked;
 static unsigned int rnd(void) { asked++; state = state * 1664525u + 1013904223u; return state >> 8; }
-static int owns_even(unsigned short id) { return id % 2 == 0; }
-static int owns_none(unsigned short id) { return id * 0; }
+static int owns_even(unsigned short id, int skin) { (void)skin; return id % 2 == 0; }
+static int owns_none(unsigned short id, int skin) { return id * skin * 0; }
+static int owns_common(unsigned short id, int skin) { return id != 0 && skin == 0; }
 
 static void text(unsigned short *t)
 {
@@ -40,6 +41,7 @@ int main(int argc, char **argv)
 {
     int n = host_packs(), i, k;
     unsigned short out[HOST_PACK_CARDS_MAX + 2];
+    unsigned char skins[HOST_PACK_CARDS_MAX];
 
     if (argc > 1 && strcmp(argv[1], "again") == 0) {      /* a patch comes back while the program runs */
         printf("%d", n);
@@ -56,13 +58,24 @@ int main(int argc, char **argv)
 
                 out[0] = out[HOST_PACK_CARDS_MAX + 1] = 0xBEEF;
                 asked = 0;
-                size = host_pack_open(i, out + 1, rnd);
+                size = host_pack_open(i, out + 1, skins, rnd);
                 if (out[0] != 0xBEEF || out[HOST_PACK_CARDS_MAX + 1] != 0xBEEF || asked > 2u * size)
                     return 3;
                 for (m = 1; m <= size; m++)
                     printf("%d ", out[m]);
                 printf("\n");
             }
+        return 0;
+    }
+    if (argc > 2 && strcmp(argv[1], "skins") == 0) {      /* skins N: the first pack N times, card:rarity, and how complete it is with the Common ones alone */
+        printf("%d\n", host_pack_complete(0, owns_common));
+        for (k = 0; k < atoi(argv[2]); k++) {
+            int m, size = host_pack_open(0, out, skins, rnd);
+
+            for (m = 0; m < size; m++)
+                printf("%d:%d ", out[m], skins[m]);
+            printf("\n");
+        }
         return 0;
     }
     if (argc > 1 && strcmp(argv[1], "pictures") == 0) {   /* of every pack: width, height and first and last pixel of the four */
@@ -87,10 +100,10 @@ int main(int argc, char **argv)
         text(host_pack_name(i));
         text(host_pack_message(i));
         putchar('\n');
-        host_pack_open(i, out, rnd);
+        host_pack_open(i, out, skins, rnd);
     }
     if (host_pack_name(n) || host_pack_name(-1) || host_pack_message(n) || host_pack_price(n) || host_pack_size(-1) || host_pack_look(n)
-        || host_pack_complete(n, owns_even) || host_pack_open(n, out, rnd) || host_pack_open(-1, out, rnd))
+        || host_pack_complete(n, owns_even) || host_pack_open(n, out, skins, rnd) || host_pack_open(-1, out, skins, rnd))
         return 4;
     return 0;
 }

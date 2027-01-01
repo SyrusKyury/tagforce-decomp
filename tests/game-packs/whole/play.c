@@ -250,6 +250,18 @@ void suite(void)
         if (what == 'P') number(type(n), "\n");
         if (what == 'N') rent(n);
         if (what == 'U') number(host_unlock(host_card_number, HOST_CARDS_MAX), "\n");
+        if (what == 'X') {                                 /* the skins it has, the worn one, those before and after it, and after putting on Secret, which it may not have */
+            int k, mask = 0;
+
+            for (k = 1; k < HOST_SKINS; k++) mask |= host_skin_has(n, k) << (k - 1);
+            number(mask, " ");
+            number(host_skin_worn(n), " ");
+            number(host_skin_next(n, 0, -1), " ");
+            number(host_skin_next(n, 6, -1), " ");
+            number(host_skin_next(n, 3, 1), " ");
+            host_skin_wear(n, HOST_SKIN_SECRET);
+            number(host_skin_worn(n), "\n");
+        }
         if (what == 'D') recipe(n);
         if (what == 'W') { fd = open("save.bin", 01 | 0100 | 01000); sys(4, fd, (int)save, sizeof(save)); close(fd); }
     }

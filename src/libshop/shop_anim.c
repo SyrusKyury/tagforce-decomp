@@ -22,8 +22,11 @@ int inv_get_hi(unsigned short id);
 int card_get_prop6_hi(unsigned short id);
 #ifndef __MWERKS__
 #include "host_cards.h"
-/* the rarities that only the player's cards have (5 Ultimate, 6 Secret, 7 Ghost) are seen as Common for now */
-#define card_get_prop6_hi(id) (host_card_slot(id) >= 0 && card_get_prop6_hi(id) > 4 ? 0 : card_get_prop6_hi(id))
+#include "host_skins.h"
+#include "host_foils.h"
+#define SHOP_CARD_RARITY(c) host_skin_rarity((c)->pad0c) /* as the card came out of this pack */
+#else
+#define SHOP_CARD_RARITY(c) card_get_prop6_hi(c->id)
 #endif
 unsigned int *dl_tex_flush(unsigned int *list);
 unsigned int *dl_tex_mode(unsigned int *list, int psm, int maxmips, int a2, int swizzle);
@@ -82,7 +85,7 @@ int shop_open_cards_done(int speed)
         case 5:
             continue;
         case 3:
-            if (card_get_prop6_hi(c->id))
+            if (SHOP_CARD_RARITY(c))
                 len = 0;
             break;
         }
@@ -92,7 +95,7 @@ int shop_open_cards_done(int speed)
             c->timer = 0;
         }
         if (st == 2 && c->state == 3) {
-            switch (card_get_prop6_hi(c->id)) {
+            switch (SHOP_CARD_RARITY(c)) {
             case 1:
                 se_play(0x626C);
                 break;
@@ -193,7 +196,15 @@ int shop_card_tex_hook(unsigned int **plist, int a1, int which)
     if (which == 0)
         list = cardlist_draw_quad(list, 0, 0);
     else
+#ifndef __MWERKS__
+    {
+        host_foil_as = ((ShopOpenCard *)((char *)shop_open->cur - 4))->pad0c; /* cur: the number in the card that is drawn */
         list = card_draw(list, 0, 0, *shop_open->cur);
+        host_foil_as = -1;
+    }
+#else
+        list = card_draw(list, 0, 0, *shop_open->cur);
+#endif
     list = gfx_set_default_target(list);
     list = dl_tex_flush(list);
     list = dl_enable(list, 9);

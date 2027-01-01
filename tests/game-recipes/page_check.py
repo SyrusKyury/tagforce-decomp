@@ -8,6 +8,7 @@ import importlib.util
 import json
 import sys
 import tempfile
+import time
 import threading
 from pathlib import Path
 
@@ -60,6 +61,11 @@ def main(argv):
                 old = {"list": [{"id": 0x163, "name": "Old", "character": 5, "characterName": "Ada", "parts": [1], "from": [1, 1], "to": [2, 1], "deck": {"main": [4100] * 40, "extra": [], "side": []}}], "gone": []}
                 ev(f"TFRecipes.save({json.dumps(old)})")
                 ev("GC.refresh()")
+                for _ in range(40):                       # the page may still be busy with its own first refresh
+                    if "Old" not in ev("panel()") and len(json.loads(ev(FILE))) == 12:
+                        break
+                    time.sleep(0.25)
+                    ev("GC.refresh()")
                 page.expect("a deck once given in that menu goes", "Old" not in ev("panel()") and len(json.loads(ev(FILE))) == 12, "")
                 # ---- a deck in a patch
                 deck = 'id = "me.d"\\nname = "Storm"\\ncharacter = 9\\ncharacter_name = "Bruno"\\nparts = [1]\\nfrom = "05-02"\\nto = "05-20"\\n' + "".join(f"[[card]]\\nnumber = {4100 + i}\\ncount = 3\\n" for i in range(14))

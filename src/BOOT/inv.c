@@ -17,6 +17,7 @@ unsigned short *sysmsg_get(int i);
 #ifndef __MWERKS__
 #include "host_cards.h"
 #include "host_banlists.h"
+#include "host_skins.h"
 #define CARD_IDS_END host_cards_end() /* also the player's own cards */
 #else
 #define CARD_IDS_END 0x1B2E
@@ -268,6 +269,63 @@ int inv_get_hi(unsigned short id)
         return r->hi;
     return 0;
 }
+
+#ifndef __MWERKS__
+/* ---- include/host_skins.h: in the bits of the record that the game leaves 0 */
+int host_skin_has(unsigned short id, int skin)
+{
+    InvRec *r = inv_rec(id);
+
+    return r != 0 && skin >= 0 && skin < HOST_SKINS && (skin == 0 || (r->pad2 >> (skin - 1) & 1));
+}
+
+int host_skin_find(unsigned short id, int skin)
+{
+    InvRec *r = inv_rec(id);
+
+    if (r == 0 || skin <= 0 || skin >= HOST_SKINS || host_skin_has(id, skin))
+        return 0;
+    r->pad2 |= 1 << (skin - 1);
+    return 1;
+}
+
+int host_skin_worn(unsigned short id)
+{
+    InvRec *r = inv_rec(id);
+
+    return r != 0 && host_skin_has(id, r->pad3) ? r->pad3 : 0;
+}
+
+void host_skin_wear(unsigned short id, int skin)
+{
+    if (host_skin_has(id, skin))
+        inv_rec(id)->pad3 = skin;
+}
+
+int host_skin_next(unsigned short id, int skin, int step)
+{
+    int i;
+
+    for (i = 0; i < HOST_SKINS; i++) {
+        skin = (skin + step + HOST_SKINS) % HOST_SKINS;
+        if (host_skin_has(id, skin))
+            return skin;
+    }
+    return 0;
+}
+
+int host_skin_of_rarity(int raw)
+{
+    static const unsigned char skins[8] = { 0, HOST_SKIN_RARE, 0, HOST_SKIN_SUPER, HOST_SKIN_ULTRA, HOST_SKIN_ULTIMATE, HOST_SKIN_SECRET, HOST_SKIN_GHOST };
+
+    return skins[raw & 7];
+}
+
+int host_skin_rarity(int skin)
+{
+    return skin <= 0 ? 0 : skin == HOST_SKIN_RARE ? 1 : skin == HOST_SKIN_SUPER ? 3 : 4;
+}
+#endif
 
 void sysstate_set_player_name(const unsigned short *name)
 {
