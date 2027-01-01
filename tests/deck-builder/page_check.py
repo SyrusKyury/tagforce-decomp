@@ -599,7 +599,33 @@ def disc(page, tmp):
     pick("v-room", 6)
     wait("String(document.getElementById('v-screen').getContext('2d').getImageData(480, 200, 1, 1).data) === '255,0,0,255'")
     page.expect("the room is behind the scene of an event", True, "")
-    ev("document.getElementById('v-cancel').click(); document.getElementById('v-cancel').click()")
+    # somebody comes, there is music, and he goes: opened again he is seen where he came, and nothing is heard until the scene is played
+    put = lambda i, value: ev(f"(() => {{ const e = document.querySelector({json.dumps(i)}); e.value = {json.dumps(value)}; e.dispatchEvent(new Event('input', {{bubbles: true}})); e.dispatchEvent(new Event('change', {{bubbles: true}})); }})()")  # noqa: E731
+    put("#v-name", "A visit")
+    step = "#v-scene > div > .v-steps > .v-step:last-child "
+    for kind in ("music", "place", "gone"):
+        put("#v-scene > div > .find > .v-add", kind)
+        if kind != "music":
+            put(step + "select", "2")
+    page.expect("the visit is ready", page.text("#v-state") == "Ready", page.text("#v-why"))
+    ev("window.heard = []; TFTune.play = async (n) => { window.heard.push(n); }; document.querySelector('#v-form button[type=submit]').click()")
+    wait("document.getElementById('event').hidden")
+    ev("document.querySelector('#events [aria-label=\"Edit A visit\"]').click()")
+    wait("!document.getElementById('event').hidden && !document.getElementById('v-map-stage').hidden && document.getElementById('v-map-at').textContent.startsWith('After step')")
+    page.expect("an event that is opened again shows its people on the map", "After step 2" in page.text("#v-map-at"), page.text("#v-map-at"))
+    wait("document.getElementById('v-said').textContent === 'The scene is over.'")
+    page.expect("its music is not heard yet", ev("window.heard.length") == 0, str(ev("window.heard")))
+    ev("document.getElementById('v-play').click()")
+    page.expect("but when the scene is played", ev("window.heard.join()") == "4", str(ev("window.heard")))
+    ev("document.getElementById('v-play').click(); document.getElementById('v-cancel').click(); window.heard = []")
+    ev("new Promise((r) => setTimeout(r, 800))")
+    page.expect("and never after the form is closed", ev("document.getElementById('event').hidden && window.heard.length === 0 && TFTune.number() === 0"), str(ev("window.heard")))
+    page.expect("the face of a figure is around its mouth", ev('''(() => { const c = document.createElement("canvas"); c.width = 480; c.height = 272; const g = c.getContext("2d"); g.fillStyle = "#0f0"; g.fillRect(200, 40, 60, 232); g.fillRect(330, 40, 90, 60); g.fillStyle = "#f00"; g.fillRect(222, 92, 16, 6);
+      c.mouth = { x: 230, y: 95, w: 16 }; const f = TFView.face(c, 100).getContext("2d").getImageData(0, 0, 100, 100).data, red = []; for (let i = 0; i < 1e4; i++) { if (f[4 * i] > 200 && f[4 * i + 3] > 200) { red.push(i % 100); } } const m = (Math.min(...red) + Math.max(...red)) / 2; return m > 47 && m < 52; })()'''), "")
+    ev("document.querySelector('#events [aria-label=\"Edit A visit\"]').click()")
+    wait("!document.getElementById('event').hidden")
+    ev("document.getElementById('v-delete').click(); document.getElementById('v-delete').click()")
+    wait("document.getElementById('event').hidden")
     ev("document.getElementById('disc-drop').click()")
     wait("document.getElementById('disc-said').textContent.startsWith('Optional')")
     page.expect("and forgotten", ev("TFDisc.facts().then((f) => f === null)"), "")

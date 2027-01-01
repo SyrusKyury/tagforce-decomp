@@ -109,7 +109,7 @@ function menuItem(f) {
     TF.window(f.title || f.label.replace(/…$/, ''), (b) => { box = el('div', { className: 'rows' }); b.append(box); return f.render(box); });
     TF.on('change', again);
   })];
-  if (f.kind === 'toggle') return [item(f, 'menuitemcheckbox', f.label, f.value, () => { f.value = !f.value; f.set && f.set(f.value); TF.emit('change'); })];
+  if (f.kind === 'toggle') return [item(f, 'menuitemcheckbox', f.label, f.value, () => { const on = !f.value; f.value = on; f.set && f.set(on); TF.emit('change'); })];
   if (f.kind === 'select') return f.options.map(([v, t]) => item(f, 'menuitemradio', t, String(v) === String(f.value), () => { f.value = v; f.set && f.set(v); TF.emit('change'); }));
   if (f.kind === 'file') {
     const inp = el('input', { type: 'file', accept: f.accept || '', multiple: !!f.multiple, hidden: true });
