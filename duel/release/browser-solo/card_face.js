@@ -131,7 +131,7 @@ const TFFace = (() => {
   }
 
   function draw(canvas, c, picture) {
-    delete canvas["tf-ghost"]; delete canvas["tf-ultimate"];   // relief() made these of what was drawn before
+    for (const kind of ["ultimate", "secret", "ghost"]) { delete canvas["tf-" + kind]; }   // relief() made these of what was drawn before
     canvas.width = W * SCALE; canvas.height = H * SCALE;
     const g = canvas.getContext("2d"), kind = frameOf(c), [at, color] = FRAMES[kind], monster = c.head[0] === 1, names = TFCompile.tables;
     const attribute = monster ? names.ATTRIBUTE[c.head[3]] : kind, subtype = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][c.head[1]] || "normal";
