@@ -74,6 +74,7 @@ int host_style_at(int kind, int i) { return i < 2 ? style_list[kind][i] : -1; }
 unsigned short *host_style_name(int number) { static unsigned short n[2] = { 'N' }; (void)number; return n; }
 unsigned short *host_style_hint(int number) { static unsigned short n[2] = { 'H' }; (void)number; return n; }
 int host_style_open(int number) { return number != 2; }
+int host_style_ready(int number) { (void)number; return 0; }
 void host_styles_check(void) { }
 void host_look_get(HostLook *out) { *out = worn_now; }
 void host_look_set(const HostLook *look) { worn_now = *look; }

@@ -1,9 +1,10 @@
 /* What the player can wear: the list of $TAGFORCE_STYLES, or that of the game itself (styles_default.h) when there is no file.
 
    The page makes both (platform/web/ui/lib/styles.js), but nothing in the file is trusted: a wrong file counts for nothing.
-   Little endian: "TFST", version 1, number of styles, number of conditions (u32), then STYLE_BYTES for each style:
+   Little endian: "TFST", version 2, number of styles, number of conditions (u32), what the girl of the shop says (HOST_STYLE_SAY_*, 128 letters each), then STYLE_BYTES for each style:
      0 number (0..159, its cell in the save), 1 kind (HOST_STYLE_*), 2 1: everybody has it from the start, 3 1: one of its conditions is enough (u8), 4 what it is made of (host_style_model) (u16),
-     6 how many conditions, 8 the first one (u16), 10 zero (u16), 12 its name: 24 letters, 60 what it needs, in words: 64 letters (u16, both end with 0).
+     6 how many conditions, 8 the first one (u16), 10 zero (u16), 12 its name: 24 letters, 60 what it needs, in words: 64 letters (u16, both end with 0),
+     188 its price, 0: not in the shop, 192 what it costs on the days of its sale, 0: the same (u32), 196 the first and 198 the last of these days (month * 100 + day as in a condition, 0: no such days), 200 1: it is sold only then, 202 zero (u16).
    After them the conditions, as those of an event (platform/pc/events.c). */
 #include <fcntl.h>
 #include <stdio.h>
@@ -15,9 +16,11 @@
 
 char *getenv(const char *);        /* not <stdlib.h>: see cards.c */
 
-#define VERSION 1
-#define HEADER_BYTES 16
-#define STYLE_BYTES 188
+#define VERSION 2
+#define SAY_LETTERS 128
+#define HEADER_BYTES (16 + HOST_STYLE_SAYS * SAY_LETTERS * 2)
+#define STYLE_BYTES 204
+#define PRICE_MAX 999999
 #define CONDITIONS_MAX 1000
 #define FILE_MAX_BYTES (HEADER_BYTES + HOST_STYLES_MAX * STYLE_BYTES + CONDITIONS_MAX * HOST_CONDITION_BYTES)
 
@@ -47,6 +50,9 @@ static const char *take(int size)
     conditions = rd32(file + 12);
     if (n > HOST_STYLES_MAX || conditions > CONDITIONS_MAX || (u32)size != HEADER_BYTES + n * STYLE_BYTES + conditions * HOST_CONDITION_BYTES)
         return "wrong size";
+    for (i = 0; i < HOST_STYLE_SAYS; i++)
+        if (rd16(file + 16 + (i + 1) * SAY_LETTERS * 2 - 2) != 0)
+            return "wrong words";
     asked = file + HEADER_BYTES + n * STYLE_BYTES;
     for (i = 0; i < conditions; i++)
         if (!host_condition_ok(asked + i * HOST_CONDITION_BYTES))
@@ -56,7 +62,8 @@ static const char *take(int size)
         int made = rd16(r + 4);
 
         if (r[0] >= HOST_STYLES_MAX || styles[r[0]] != 0 || r[1] >= HOST_STYLE_KINDS || r[2] > 1 || r[3] > 1 || rd16(r + 58) != 0 || rd16(r + 186) != 0 || rd16(r + 12) == 0
-            || rd16(r + 6) + rd16(r + 8) > (int)conditions || (r[1] == HOST_STYLE_FULL ? made < 1 || made > 40 : r[1] == HOST_STYLE_HEAD ? made > 9 : made > 3))
+            || rd16(r + 6) + rd16(r + 8) > (int)conditions || (r[1] == HOST_STYLE_FULL ? made < 1 || made > 40 : r[1] == HOST_STYLE_HEAD ? made > 9 : made > 3)
+            || rd32(r + 188) > PRICE_MAX || rd32(r + 192) > rd32(r + 188) || rd16(r + 196) > rd16(r + 198) || rd16(r + 200) > 1 || rd16(r + 202) != 0)
             return "a wrong style";
         styles[r[0]] = r;
         order[count++] = r[0];
@@ -128,7 +135,59 @@ static unsigned short *words(int number, int at)
 unsigned short *host_style_name(int number) { return words(number, 12); }
 unsigned short *host_style_hint(int number) { return words(number, 60); }
 int host_style_model(int number) { const u8 *r = find(number); return r != 0 ? rd16(r + 4) : 0; }
-int host_style_open(int number) { const u8 *r = find(number); return r != 0 && (r[2] || (*host_style_cell(number) & 1)); }
+int host_style_open(int number) { const u8 *r = find(number); return r != 0 && (r[2] || (*host_style_cell(number) & 2) || ((*host_style_cell(number) & 1) && rd32(r + 188) == 0)); }
+
+static int its_days(const u8 *r)
+{
+    int today;
+
+    if (rd16(r + 196) == 0)
+        return 0;
+    today = host_event_value(HOST_EVENT_IF_DATE, 0);
+    return today >= rd16(r + 196) && today <= rd16(r + 198);
+}
+
+int host_style_sold(int number)
+{
+    const u8 *r = find(number);
+
+    return r != 0 && !r[2] && rd32(r + 188) != 0 && (!r[200] || its_days(r));
+}
+
+int host_style_price(int number)
+{
+    const u8 *r = find(number);
+
+    return r == 0 ? 0 : (int)rd32(r + (rd32(r + 192) != 0 && its_days(r) ? 192 : 188));
+}
+
+int host_style_usual_price(int number) { const u8 *r = find(number); return r != 0 ? (int)rd32(r + 188) : 0; }
+
+int host_style_on_sale(int number)
+{
+    const u8 *r = find(number);
+
+    return host_style_sold(number) && (r[200] || rd32(r + 192) != 0) && its_days(r);
+}
+
+int host_style_ready(int number)
+{
+    const u8 *r = find(number);
+
+    return host_style_sold(number) && !host_style_open(number) && (rd16(r + 6) == 0 || (*host_style_cell(number) & 1));
+}
+
+void host_style_give(int number)
+{
+    if (find(number) != 0)
+        *host_style_cell(number) |= 2;
+}
+
+unsigned short *host_style_say(int which)
+{
+    find(0);
+    return (unsigned short *)(void *)(file + 16 + which * SAY_LETTERS * 2);
+}
 
 void host_styles_check(void)
 {
@@ -142,7 +201,7 @@ void host_styles_check(void)
         for (k = 0; k < count; k++) {
             const u8 *r = styles[order[k]];
 
-            if (host_style_open(r[0]) || rd16(r + 6) == 0 || !host_conditions_hold(asked + rd16(r + 8) * HOST_CONDITION_BYTES, rd16(r + 6), r[3]))
+            if (host_style_open(r[0]) || (*host_style_cell(r[0]) & 1) || rd16(r + 6) == 0 || !host_conditions_hold(asked + rd16(r + 8) * HOST_CONDITION_BYTES, rd16(r + 6), r[3]))
                 continue;
             *host_style_cell(r[0]) |= 1;
             fprintf(stderr, "styles: number %d is unlocked\n", r[0]);
@@ -184,6 +243,8 @@ static int worn(int kept, int kind)
     const u8 *r = find(kept - 1);
     int i, n;
 
+    if (r != 0 && r[1] == kind && rd32(r + 188) != 0)      /* he has worn it, so he had it before it got its price */
+        host_style_give(r[0]);
     if (r != 0 && r[1] == kind && host_style_open(r[0]))
         return r[0];
     for (i = 0; (n = host_style_at(kind, i)) >= 0; i++)
@@ -232,37 +293,56 @@ int host_style_worn(int number)
     return now.made ? number == now.head || number == now.clothes : number == now.full;
 }
 
+void host_look_with(HostLook *out, int number)
+{
+    const u8 *r = find(number);
+
+    host_look_get(out);
+    if (r == 0)
+        return;
+    out->made = r[1] != HOST_STYLE_FULL;
+    *(r[1] == HOST_STYLE_FULL ? &out->full : r[1] == HOST_STYLE_HEAD ? &out->head : &out->clothes) = number;
+}
+
+void host_look_pieces(const HostLook *look, int *head, int *body, int *colour)
+{
+    *head = host_style_model(look->head);
+    *body = host_style_model(look->clothes);
+    *colour = look->colour < HOST_STYLE_COLOURS ? look->colour : 0;  /* a tint is painted over the first one */
+}
+
 void host_style_pieces(int *head, int *body, int *colour)
 {
     HostLook now;
 
     host_look_get(&now);
-    *head = host_style_model(now.head);
-    *body = host_style_model(now.clothes);
-    *colour = now.colour < HOST_STYLE_COLOURS ? now.colour : 0;      /* a tint is painted over the first one */
+    host_look_pieces(&now, head, body, colour);
 }
 
 /* A GIM of one picture of 64 x 128 with 8888 pixels, as those of the characters of the player. */
 #define PICTURE_BYTES (64 * 128 * 4)
-static struct { u8 head[0x80]; u32 pixels[64 * 128]; } portrait __attribute__((aligned(16)));
-static int portrait_there;
+static struct { u8 head[0x80]; u32 pixels[64 * 128]; } pictures[2] __attribute__((aligned(16)));
+static int there_[2];
+static u8 *head;
 
-static void wr(int at, u32 v, int n) { for (; n > 0; n--, at++, v >>= 8) portrait.head[at] = (u8)v; }
+static void wr(int at, u32 v, int n) { for (; n > 0; n--, at++, v >>= 8) head[at] = (u8)v; }
 
-unsigned int *host_style_canvas(void) { return portrait.pixels; }
+unsigned int *host_style_canvas(int which) { return pictures[which].pixels; }
 
-void host_style_drawn(int there)
+void host_style_drawn(int which, int there)
 {
     u32 size = 0x80 + PICTURE_BYTES;
 
-    memset(portrait.head, 0, sizeof portrait.head);
-    memcpy(portrait.head, "MIG.00.1PSP", 11);
+    head = pictures[which].head;
+    memset(head, 0, sizeof pictures[which].head);
+    memcpy(head, "MIG.00.1PSP", 11);
     wr(0x10, 2, 2); wr(0x14, size - 0x10, 4); wr(0x18, 0x10, 4); wr(0x1C, 0x10, 4);
     wr(0x20, 3, 2); wr(0x24, size - 0x20, 4); wr(0x28, 0x10, 4); wr(0x2C, 0x10, 4);
     wr(0x30, 4, 2); wr(0x34, size - 0x30, 4); wr(0x38, size - 0x30, 4); wr(0x3C, 0x10, 4);
     wr(0x40, 0x30, 2); wr(0x44, 3, 2); wr(0x48, 64, 2); wr(0x4A, 128, 2); wr(0x4C, 32, 2); wr(0x4E, 16, 2); wr(0x50, 1, 2); wr(0x52, 2, 2);
     wr(0x58, 0x30, 4); wr(0x5C, 0x40, 4); wr(0x60, PICTURE_BYTES + 0x40, 4); wr(0x6A, 1, 2); wr(0x6C, 1, 2); wr(0x6E, 1, 2); wr(0x70, 0x40, 4);
-    portrait_there = there;
+    there_[which] = there;
 }
 
-void *host_style_portrait(void) { return portrait_there ? (void *)&portrait : 0; }
+void *host_style_portrait(void) { return there_[0] ? (void *)&pictures[0] : 0; }
+void *host_style_considered(void) { return there_[1] ? (void *)&pictures[1] : 0; }

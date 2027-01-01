@@ -14,6 +14,11 @@ void shop_clerk_voice(int what);
 void shop_stock_save(void);
 void shop_items_commit(void);
 
+#ifndef __MWERKS__
+unsigned short *shop_style_question(void);
+void shop_style_buy(void);
+#endif
+
 /* 1 leave, 2 buy, 3 bought list */
 void shop_dialog_open(unsigned short what)
 {
@@ -44,6 +49,14 @@ void shop_dialog_open(unsigned short what)
         w->cancel_resets = 1;
         break;
     }
+#ifndef __MWERKS__
+    if (what == 4) {                   /* a style (include/host_style_shop.h) */
+        d->text = shop_style_question();
+        w->initial = 3;
+        buttons = 3;
+        w->cancel_resets = 1;
+    }
+#endif
     d->visible = 1;
     d->auto_size = 1;
     d->font_flag4 = 1;
@@ -90,6 +103,12 @@ void shop_dialog_update(void)
             shop.state = 14;
         }
         break;
+#ifndef __MWERKS__
+    case 4:
+        if (r == 2)
+            shop_style_buy();
+        break;
+#endif
     }
     menu_reset(&shop_dialog);
     shop.hud = 0;

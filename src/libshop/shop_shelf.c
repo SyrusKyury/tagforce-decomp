@@ -37,6 +37,11 @@ unsigned int *shop_shelf_tag(unsigned int *list);
 #ifndef __MWERKS__
 unsigned int *shop_shelf_page(unsigned int *list);
 static unsigned int *shop_box_line(unsigned int *list);
+/* include/host_style_shop.h */
+extern int shop_styles;
+unsigned int *shop_style_mark(unsigned int *list);
+unsigned int *shop_style_draw(unsigned int *list);
+unsigned int *shop_style_line(unsigned int *list, int x, int y);
 #endif
 
 void shop_draw_counter(void)
@@ -50,6 +55,7 @@ void shop_draw_counter(void)
     list = shop_draw_spent(list);
 #ifndef __MWERKS__
     list = shop_box_line(list);
+    list = shop_style_mark(list);
 #endif
     shop_msgwin_draw(&list);
     if (shop.state)
@@ -93,6 +99,10 @@ unsigned int *shop_menu_draw(unsigned int *list, int x, int y)
     int ty;
     int n;
 
+#ifndef __MWERKS__
+    if (shop_styles)
+        return shop_style_line(list, x, y);
+#endif
     if (shop_pack_can_buy(shop.pack) == 0)
         return list;
     font_set_size(14, 14);
@@ -167,6 +177,12 @@ void shop_draw_shelf(void)
     list = dl_select_layer(1, 0);
     list = shop_dl_2d(list);
     list = shop_shelf_bg(list);
+#ifndef __MWERKS__
+    if (shop_styles) {
+        dl_set_list(shop_style_draw(list));
+        return;
+    }
+#endif
     list = shop_shelf_icons(list);
     list = shop_shelf_pegs(list);
     switch (shop.state) {

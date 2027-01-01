@@ -9,10 +9,10 @@ const TFStyleEditor = (() => {
   const $ = (id) => document.getElementById(id);
   const make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(Boolean)); return e; };
   const GAME = new Map(typeof TF_GAME_CARDS === "undefined" ? [] : TF_GAME_CARDS), listed = () => (typeof TF_GAME_LISTS === "undefined" ? "" : TF_GAME_LISTS).split(/\r?\n/).map((l) => /^character (\d+) (.+)$/.exec(l)).filter(Boolean).map((m) => [Number(m[1]), m[2].trim()]);
-  let host, style, asked = { conditions: [] }, folk = [], dirty = false, dressed = false, auto = true, look = null, turn = 0, timer = 0;
+  let host, style, asked = { conditions: [] }, folk = [], dirty = false, dressed = false, auto = true, sale = { from: "12-24", to: "12-26" }, look = null, turn = 0, timer = 0;
 
   function toToml(made) {
-    const value = (v) => (typeof v === "string" ? JSON.stringify(v).replace(/\u007f/g, "\\u007f") : String(v)), lines = ["schema", "id", "name", "open", "any", "hint"].filter((k) => made[k] !== undefined).map((k) => k + " = " + value(made[k]));
+    const value = (v) => (typeof v === "string" ? JSON.stringify(v).replace(/\u007f/g, "\\u007f") : String(v)), lines = ["schema", "id", "name", "open", "any", "hint", "price", "sale_price", "sale_from", "sale_to", "sale_only", "enter", "bought", "poor", "sale"].filter((k) => made[k] !== undefined).map((k) => k + " = " + value(made[k]));
     (made.condition || []).forEach((c) => { lines.push("", "[[condition]]", ...["is", "not", "who", "who_name", "rank", "style", "event", "result", "number", "id", "least", "most", "from", "to", "at", "until"].filter((k) => c[k] !== undefined).map((k) => k + " = " + value(c[k]))); });
     return lines.join("\n") + "\n";
   }
@@ -42,19 +42,33 @@ const TFStyleEditor = (() => {
   const rows = () => $("y-needs").replaceChildren(form.form(asked, false));
   const hint = () => { const t = asked.conditions.map(form.words).join(asked.any ? " or " : ", "); return (t[0] || "").toUpperCase() + t.slice(1); };
 
+  /* A day of the sale: month and day. */
+  const MONTHS = ["May", "June", "July", "August", "September", "October", "November", "December"], LAST = [31, 30, 31, 31, 30, 31, 30, 31];
+  function days() {
+    $("y-dates").replaceChildren(...[["from", "From"], ["to", "To"]].map(([key, label]) => {
+      const [m, d] = sale[key].split("-"), put = (month, day) => { sale[key] = month + "-" + String(Math.min(day, LAST[Number(month) - 5])).padStart(2, "0"); };
+      return make("label", {}, label, make("div", { className: "v-two" }, pick(Array.from({ length: LAST[Number(m) - 5] }, (_, i) => [i + 1, i + 1]), Number(d), label + ", day", (v) => put(m, Number(v))),
+        pick(MONTHS.map((w, i) => [String(i + 5).padStart(2, "0"), w]), m, label + ", month", (v) => { put(v, Number(sale[key].slice(3))); days(); })));
+    }));
+  }
   function draft() {
-    const name = $("y-name").value.trim(), open = $("y-open").checked, t = (auto ? hint() : $("y-hint").value.trim()).slice(0, 63);
-    return { schema: 1, id: style.id, ...(name && name !== TFStyles.GAME.find((s) => s.id === style.id).name ? { name } : {}), ...(open ? { open: true } : { ...(asked.any ? { any: true } : {}), ...(t ? { hint: t } : {}), condition: asked.conditions.map((c) => ({ ...c })) }) };
+    const name = $("y-name").value.trim(), way = $("y-way").value, open = way === "open", sold = way === "sold" || way === "both", needs = way === "needs" || way === "both", t = (auto ? hint() : $("y-hint").value.trim()).slice(0, 63);
+    return { schema: 1, id: style.id, ...(name && name !== TFStyles.GAME.find((s) => s.id === style.id).name ? { name } : {}), ...(open ? { open: true } : {}),
+      ...(needs ? { ...(asked.any ? { any: true } : {}), ...(t ? { hint: t } : {}) } : {}),
+      ...(sold ? { price: Number($("y-price").value), ...($("y-sale").checked ? { ...($("y-less").value ? { sale_price: Number($("y-less").value) } : {}), sale_from: sale.from, sale_to: sale.to, ...($("y-only").checked ? { sale_only: true } : {}) } : {}) } : {}),
+      ...(open ? {} : { condition: needs ? asked.conditions.map((c) => ({ ...c })) : [] }) };
   }
   function wrong(made) {
-    const lacks = (made.condition || []).map(form.why).find(Boolean), why = lacks || (TFPatch.styleProblems(made)[0] || "");
+    const lacks = (made.condition || []).map(form.why).find(Boolean), why = lacks || ($("y-way").value === "both" && !made.condition.length && "without a condition everybody can buy it: choose that above") || (TFPatch.styleProblems(made)[0] || "");
     return why ? why[0].toUpperCase() + why.slice(1) : "";
   }
   function show() {
-    const open = $("y-open").checked, why = wrong(draft());
-    $("y-locked").hidden = open;
+    const way = $("y-way").value, why = wrong(draft());
+    $("y-locked").hidden = way !== "needs" && way !== "both";
+    $("y-sell").hidden = way !== "sold" && way !== "both";
+    $("y-days").hidden = !$("y-sale").checked;
     if (auto) { $("y-hint").value = hint().slice(0, 63); }
-    $("y-never").hidden = open || asked.conditions.length > 0;
+    $("y-never").hidden = way !== "needs" || asked.conditions.length > 0;
     $("y-state").className = "badge " + (why ? "bad" : "good");
     $("y-state").textContent = why ? "Not ready" : "Ready";
     $("y-why").textContent = why;
@@ -72,7 +86,7 @@ const TFStyleEditor = (() => {
   function dress() {
     if (dressed) { return; }
     dressed = true;
-    $("y-name").oninput = $("y-open").onchange = changed;
+    $("y-name").oninput = $("y-way").onchange = $("y-price").oninput = $("y-sale").onchange = $("y-less").oninput = $("y-only").onchange = changed;
     $("y-hint").oninput = () => { auto = $("y-hint").value.trim() === ""; changed(); };
     $("y-cancel").onclick = () => { if (!dirty || $("y-cancel").dataset.sure) { close(); } else { $("y-error").textContent = "Your changes are not saved. Press Close again to drop them."; $("y-cancel").dataset.sure = "1"; } };
     $("y-reset").onclick = async () => { try { await host.remove(); close(); } catch (e) { $("y-error").textContent = e.message || String(e); } };
@@ -90,7 +104,12 @@ const TFStyleEditor = (() => {
     folk = [...host.people.map((p) => [p.id, p.name]), ...listed().sort((a, b) => a[1].localeCompare(b[1]))];
     asked = { conditions: style.condition.map((c) => ({ ...c })), ...(style.any ? { any: true } : {}) };
     $("y-name").value = style.name;
-    $("y-open").checked = style.open;
+    $("y-way").value = style.open ? "open" : !style.price ? "needs" : style.condition.length ? "both" : "sold";
+    $("y-price").value = style.price || 1000;
+    $("y-sale").checked = Boolean(style.sale_from);
+    $("y-less").value = style.sale_price || "";
+    $("y-only").checked = Boolean(style.sale_only);
+    sale = { from: style.sale_from || "12-24", to: style.sale_to || "12-26" };
     $("y-hint").value = style.hint || "";
     auto = !style.hint;
     $("y-kind").textContent = { full: "A whole outfit: it is worn as it is.", head: "A head with its hair. The player chooses one of ten colours, and the clothes.", clothes: "Clothes, for every head." }[style.kind];
@@ -98,7 +117,7 @@ const TFStyleEditor = (() => {
     $("y-cards").replaceChildren(...host.cards.map((c) => make("option", { value: c.name })), ...[...GAME].map(([n, name]) => make("option", { value: `${name} (${n})` })));
     $("y-error").textContent = "";
     $("style").hidden = false;
-    rows(); show();
+    rows(); days(); show();
     dirty = false; look = null; turn = 0;
     draw();
     scrollTo(0, 0);
@@ -112,7 +131,10 @@ const TFStyleEditor = (() => {
     if (look && !matchMedia("(prefers-reduced-motion: reduce)").matches) { timer = setInterval(() => { turn++; draw(); }, 130); }
   }
   const LABELS = TFEventConditions({ make, pick, field, person, card, events: () => [], styles: () => TFStyles.GAME.map((s) => [s.id, s.name]), nameOf: (who) => (listed().find(([n]) => n === who) || ["", String(who)])[1], cardName: (c) => c.id || GAME.get(c.number), changed, draw: () => {} });
-  const words = (s) => (s.open ? "From the start" : !s.condition.length ? "Nobody can wear it" : s.hint || LABELS.words(s.condition[0]));
+  const words = (s) => {
+    const needs = s.condition.length ? s.hint || LABELS.words(s.condition[0]) : "", cost = s.price ? s.price + " DP" + (s.sale_only ? ", only on some days" : s.sale_price ? ", " + s.sale_price + " on some days" : "") : "";
+    return s.open ? "From the start" : needs && cost ? needs + ", then " + cost : needs || cost || "Nobody can wear it";
+  };
   return { open, toToml, picture, words };
 })();
 if (typeof module !== "undefined" && module.exports) { module.exports = TFStyleEditor; }

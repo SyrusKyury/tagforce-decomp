@@ -679,6 +679,30 @@ def styles(page):
     ev("document.getElementById('y-reset').click()")
     wait("document.getElementById('style').hidden")
     page.expect("and can be as the game has it", small() == "10 duels won against Ra Yellow", small())
+    # the card shop: a price, some days on which it is lower, and what she says
+    small = lambda: ev("document.querySelector('[aria-label=\"Edit Boy 2\"]').closest('article').querySelector('p').textContent")  # noqa: E731
+    page.expect("the heads are sold", small() == "1000 DP" and "From the start" in ev("document.querySelector('[aria-label=\"Edit Girl 1\"]').closest('article').textContent"), small())
+    ev("document.querySelector('[aria-label=\"Edit Boy 2\"]').click()")
+    wait("!document.getElementById('style').hidden")
+    page.expect("its form has the price and no conditions", ev("[document.getElementById('y-way').value, document.getElementById('y-price').value, getComputedStyle(document.getElementById('y-locked')).display, getComputedStyle(document.getElementById('y-days')).display].join()") == "sold,1000,none,none", "")
+    ev("document.getElementById('y-sale').click()")
+    fill("#y-less", "1500")
+    page.expect("a sale is cheaper", "less than price" in page.text("#y-why"), page.text("#y-why"))
+    fill("#y-less", "400")
+    fill("#y-dates select[aria-label='From, month']", "11")
+    page.shot("style-shop.png")
+    ev("document.getElementById('y-form').requestSubmit()")
+    wait("document.getElementById('style').hidden || document.getElementById('y-error').textContent")
+    page.expect("the sale is kept", small() == "1000 DP, 400 on some days", small() + page.text("#y-error"))
+    ev("document.querySelector('#shop-words summary').click()")
+    ev("(() => { const e = document.querySelector('#shop-words [name=poor]'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(e, 'Come back with more!'); e.dispatchEvent(new Event('input', {bubbles: true})); })()")
+    ev("document.querySelector('#shop-words form').requestSubmit()")
+    wait("document.querySelector('#shop-words summary').textContent.includes('changed')")
+    page.expect("what she says is kept", ev("document.querySelector('#shop-words [name=poor]').value") == "Come back with more!" and small() == "1000 DP, 400 on some days", "")
+    page.shot("shop-words.png")
+    page.load()
+    ev("TFCreator.go('styles')")
+    page.expect("both are still there when the page comes again", small() == "1000 DP, 400 on some days" and ev("document.querySelector('#shop-words [name=poor]').value") == "Come back with more!", small())
 
 
 def person(page, tmp):

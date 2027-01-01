@@ -214,7 +214,7 @@ void *pda_draw_style(void *list, int x, int y)
     if (locked >= 0) {
         unsigned short *hint = host_style_hint(locked);
 
-        list = func_0881FBCC(list, x, y, hint != 0 ? hint : style_wide("You cannot wear this yet."));
+        list = func_0881FBCC(list, x, y, host_style_ready(locked) ? style_wide("You can buy it in the shop.") : hint != 0 ? hint : style_wide("You cannot wear this yet."));
     }
     return list;
 }

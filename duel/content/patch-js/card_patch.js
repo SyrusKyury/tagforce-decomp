@@ -633,16 +633,30 @@
 
   // ---------------------------------------------------------------- what the player wears (docs/styles.md)
 
-  var STYLE_FIELDS = ["schema", "id", "name", "open", "any", "hint", "condition"];
+  var STYLE_FIELDS = ["schema", "id", "name", "open", "any", "hint", "price", "sale_price", "sale_from", "sale_to", "sale_only", "condition"], SHOP_FIELDS = ["schema", "id", "enter", "bought", "poor", "sale"];
   /* What is wrong with a parsed style.toml, as [text]; empty means valid. Which ids there are is known by lib/styles.js. */
   function styleProblems(e) {
     var out = [];
+    if (e.id === "game.shop") {                       // what the girl of the shop says about the styles
+      Object.keys(e).forEach(function (k) { if (SHOP_FIELDS.indexOf(k) < 0) { out.push(k + ": unknown field"); } });
+      if (e.schema !== undefined && e.schema !== 1) { out.push("schema: unsupported schema version"); }
+      SHOP_FIELDS.slice(2).forEach(function (k) { if (e[k] !== undefined && (typeof e[k] !== "string" || !e[k].trim() || e[k].length > 127)) { out.push(k + ": 1 to 127 characters"); } });
+      return out;
+    }
     Object.keys(e).forEach(function (k) { if (STYLE_FIELDS.indexOf(k) < 0) { out.push(k + ": unknown field"); } });
     if (e.schema !== undefined && e.schema !== 1) { out.push("schema: unsupported schema version"); }
     if (typeof e.id !== "string" || !PACK_ID.test(e.id)) { out.push("id: required, in the form namespace.key"); }
     if (e.name !== undefined && (typeof e.name !== "string" || !e.name.trim() || e.name.length > 23)) { out.push("name: 1 to 23 characters"); }
     if (e.hint !== undefined && (typeof e.hint !== "string" || e.hint.length > 63)) { out.push("hint: at most 63 characters"); }
-    ["open", "any"].forEach(function (k) { if (e[k] !== undefined && typeof e[k] !== "boolean") { out.push(k + ": true or false"); } });
+    ["open", "any", "sale_only"].forEach(function (k) { if (e[k] !== undefined && typeof e[k] !== "boolean") { out.push(k + ": true or false"); } });
+    if (e.price !== undefined && !whole(e.price, 1, 999999)) { out.push("price: 1 to 999999"); }
+    if (e.price !== undefined && e.open === true) { out.push("price: everybody has it from the start"); }
+    if (["sale_price", "sale_from", "sale_to", "sale_only"].some(function (k) { return e[k] !== undefined; })) {
+      if (e.price === undefined) { out.push("price: required, what it costs on other days"); }
+      if (!(deckDay(e.sale_from) && deckDay(e.sale_to) && e.sale_from <= e.sale_to)) { out.push('sale_from and sale_to: days of the story from "05-01" to "12-31"'); }
+      if (e.sale_price !== undefined && !(whole(e.sale_price, 1, 999999) && (!whole(e.price, 1, 999999) || e.sale_price < e.price))) { out.push("sale_price: less than price"); }
+      if (e.sale_price === undefined && e.sale_only !== true) { out.push("sale_price: required, unless sale_only is true"); }
+    }
     if (e.condition !== undefined && (!Array.isArray(e.condition) || e.condition.length > 20)) { out.push("condition: at most 20 [[condition]] tables"); return out; }
     (e.condition || []).forEach(function (c, i) {
       out.push.apply(out, conditionProblems(c, "condition[" + i + "]", true));
@@ -772,7 +786,7 @@
     catalog.cards.forEach(function (c) { known[c.id] = true; });
     var bad = {}, like = {};
     built.refused.forEach(function (r) { bad[r[0]] = true; });
-    var kept = files.filter(function (f) { return /(^|\/)((card|pack|deck|banlist|character|event)\.toml|(portrait|figure)\.(png|jpg)|original-effect\.txt|artwork\.[a-z0-9]{1,8}|picture\.(png|jpg)|(effect|summon)-[a-z][a-z0-9-]*\.lua|scene-[a-z]+\.clip|(summon|attack|activate|field|effect-[a-z][a-z0-9-]*)\.clip)$/.test(f.path); });
+    var kept = files.filter(function (f) { return /(^|\/)((card|pack|deck|banlist|character|event|style)\.toml|(portrait|figure)\.(png|jpg)|original-effect\.txt|artwork\.[a-z0-9]{1,8}|picture\.(png|jpg)|(effect|summon)-[a-z][a-z0-9-]*\.lua|scene-[a-z]+\.clip|(summon|attack|activate|field|effect-[a-z][a-z0-9-]*)\.clip)$/.test(f.path); });
     files.forEach(function (f) {
       var m = /^(?:(.*)\/)?artwork\.[a-z0-9]{1,8}$/.exec(f.path);
       if (!m) { return; }

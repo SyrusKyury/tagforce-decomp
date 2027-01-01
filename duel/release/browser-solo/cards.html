@@ -322,7 +322,7 @@
   .v-line { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
   .v-line > * { flex: 1 1 150px; min-width: 0; }
   .v-line > button { flex: 0 0 auto; }
-  .y-build { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; } .y-build > .panel { display: grid; gap: 14px; margin: 0; } #y-view { width: 100%; max-width: 490px; height: auto; } #y-locked { display: grid; gap: 14px; } #y-locked[hidden], #y-view[hidden] { display: none; } #y-locked > label { display: grid; gap: 4px; } @media (max-width: 900px) { .y-build { grid-template-columns: minmax(0, 1fr); } }
+  .y-build { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; } .y-build > .panel { display: grid; gap: 14px; margin: 0; } #y-view { width: 100%; max-width: 490px; height: auto; } #y-locked, #y-sell, #y-days { display: grid; gap: 14px; } #y-days[hidden], #y-sell[hidden], #y-locked[hidden], #y-view[hidden] { display: none; } #y-locked > label { display: grid; gap: 4px; } @media (max-width: 900px) { .y-build { grid-template-columns: minmax(0, 1fr); } }
   .v-conditions { display: grid; gap: 10px; } .v-condition { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; } .v-build > .panel .v-condition .v-line > * { flex-basis: 100%; }
   .v-in { display: grid; gap: 8px; padding: 8px 0 8px 12px; border-left: 3px solid var(--border); }
   .v-add { width: auto; justify-self: start; }
@@ -964,7 +964,14 @@
         <div class="panel"><p id="y-kind" class="muted"></p><canvas id="y-view" width="490" height="410" role="img" aria-label="How it looks on the map, from four sides"></canvas><p id="y-none" class="help">With your disc (below, Add your disc) you see it here. If you gave it before this page had the styles, add it once more.</p></div>
         <div class="panel v-build-one">
           <h3>Who can wear it</h3>
-          <label class="check"><input id="y-open" type="checkbox">Everybody, from the start</label>
+          <label>How he gets it<select id="y-way"><option value="open">Everybody has it from the start</option><option value="needs">When its conditions hold</option><option value="sold">He buys it in the card shop</option><option value="both">When its conditions hold he can buy it</option></select></label>
+          <div id="y-sell">
+            <label>Price in DP<input id="y-price" type="number" min="1" max="999999" step="1"></label>
+            <label class="check"><input id="y-sale" type="checkbox">Special on some days of the year</label>
+            <div id="y-days"><div id="y-dates" class="v-two"></div>
+              <label>Price on these days<input id="y-less" type="number" min="1" max="999999" step="1" placeholder="The same"></label>
+              <label class="check"><input id="y-only" type="checkbox">Only then it is in the shop</label></div>
+          </div>
           <div id="y-locked">
             <p class="help">It is unlocked when these hold once, and stays so in the save.</p>
             <div id="y-needs"></div>

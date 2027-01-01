@@ -15,11 +15,12 @@ extern signed char field_chr_sprite_dy[][5][7];
 #define STYLE_SHEET_MAX 0x90000        /* 512 x 256, four bytes a pixel, and its palettes */
 enum { STYLE_HEADS = 1, STYLE_BODIES = 2 };     /* names in field_res_gim: 2 red and yellow, 3 blue, 4 girls */
 
-static unsigned char style_sheets[2][STYLE_SHEET_MAX] __attribute__((aligned(64)));
+/* The first two are on the map; the others are for a look that he only considers, in the shop. */
+static unsigned char style_sheets[4][STYLE_SHEET_MAX] __attribute__((aligned(64)));
 #define STYLE_COLOURS_MAX 0x8000
-static unsigned char style_clean[2][STYLE_COLOURS_MAX];     /* the palettes as they were read: those of the sheets are painted */
-static int style_clean_at[2], style_clean_size[2];
-static int style_read[2];              /* which one is there: a model, or -1 - its name in field_res_gim */
+static unsigned char style_clean[4][STYLE_COLOURS_MAX];     /* the palettes as they were read: those of the sheets are painted */
+static int style_clean_at[4], style_clean_size[4];
+static int style_read[4];              /* which one is there: a model, or -1 - its name in field_res_gim */
 static int style_files[2];             /* what the map keeps of a file that has been read */
 
 static void style_keep(int slot);
@@ -304,10 +305,10 @@ static void style_paint(int slot, int part, int set, int u, int v, int w, int h,
         }
 }
 
-static void style_copy(const unsigned char *sheet, int set, int u, int v, int h, int to)
+static void style_copy(unsigned int *out, const unsigned char *sheet, int set, int u, int v, int h, int to)
 {
     static StyleSheet s;
-    unsigned int *out = host_style_canvas(), c;
+    unsigned int c;
     int x, y;
 
     if (!style_open(&s, sheet, set))
@@ -318,57 +319,71 @@ static void style_copy(const unsigned char *sheet, int set, int u, int v, int h,
                 out[(y + to) * 64 + x] = c;
 }
 
+/* Reads the sheets of a look to the places at and at + 1, paints them, and makes the picture of 64 x 128 pixels. -> what to show: HOST_STYLE_SPRITE or a character,
+   0 for the player of the game or when a file is missing. */
+static int style_make(const HostLook *look, int at, unsigned int *out)
+{
+    int i, model, head, body, colour;
+    unsigned int rgb;
+
+    model = look->made ? 0 : host_style_model(look->full);
+    if (!look->made && model > 1)
+        model = st_chr_model(st_id_to_deck(model));      /* as he is dressed in the story now */
+    if (!look->made && (model <= 1 || model == 0x3A || (model > 51 && (model < 1000 || model > 1012))))
+        return 0;
+    for (i = 0; i < 64 * 128; i++)
+        out[i] = 0;
+    if (look->made) {
+        host_look_pieces(look, &head, &body, &colour);
+        if (!style_sheet(at, -1 - STYLE_HEADS) || !style_sheet(at + 1, -1 - (body < 2 ? 2 : body + 1)))
+            return 0;
+        style_wash(at);
+        style_wash(at + 1);
+        if (host_tint(HOST_TINT_SKIN, look->skin - 1, &rgb) != 0) {
+            style_paint(at, HOST_TINT_SKIN, colour, head >= 5 ? 255 : 0, head % 5 * 50, 255, 50, rgb);
+            style_paint(at + 1, HOST_TINT_SKIN, body == 1, 0, 0, 512, 256, rgb);
+        }
+        if (host_tint(HOST_TINT_HAIR, look->colour - HOST_STYLE_COLOURS, &rgb) != 0)
+            style_paint(at, HOST_TINT_HAIR, colour, head >= 5 ? 255 : 0, head % 5 * 50, 255, 50, rgb);
+        if (host_tint(HOST_TINT_CLOTHES, look->dye - 1, &rgb) != 0)
+            style_paint(at + 1, HOST_TINT_CLOTHES, body == 1, 0, 0, 512, 256, rgb);
+        style_copy(out, style_sheets[at + 1], body == 1, field_chr_sprite_cells[0][0][0], field_chr_sprite_cells[0][0][1], 64, 16);
+        style_copy(out, style_sheets[at], colour, head >= 5 ? 255 : 0, head % 5 * 50, 50, -field_chr_sprite_dy[body > 0 ? body - 1 : 0][0][0]);
+        return HOST_STYLE_SPRITE;
+    }
+    if (!style_sheet(at, model))
+        return 0;
+    style_copy(out, style_sheets[at], 0, field_chr_cells[0][0][0], field_chr_cells[0][0][1], 84, 0);
+    return model;
+}
+
 /* Puts him into what he wears now, where and as he stands. 0: into that of the game, which the caller loads as ever. */
 static int style_dress(FieldChr *c)
 {
     HostLook look;
-    unsigned int *out = host_style_canvas();
-    int i, model, head, body, colour;
-    unsigned int rgb;
+    int model;
 
     host_look_get(&look);
-    model = look.made ? 0 : host_style_model(look.full);
-    if (!look.made && model > 1)
-        model = st_chr_model(st_id_to_deck(model));      /* as he is dressed in the story now */
-    if (!look.made && (model <= 1 || model == 0x3A || (model > 51 && (model < 1000 || model > 1012)))) {
-        host_style_drawn(0);
+    model = style_make(&look, 0, host_style_canvas(0));
+    host_style_drawn(0, model != 0);
+    if (model == 0)
         return 0;
-    }
-    for (i = 0; i < 64 * 128; i++)
-        out[i] = 0;
-    if (look.made) {
-        host_style_pieces(&head, &body, &colour);
-        if (!style_sheet(0, -1 - STYLE_HEADS) || !style_sheet(1, -1 - (body < 2 ? 2 : body + 1))) {
-            host_style_drawn(0);
-            return 0;
-        }
-        c->id = HOST_STYLE_SPRITE;
-        style_wash(0);
-        style_wash(1);
-        if (host_tint(HOST_TINT_SKIN, look.skin - 1, &rgb) != 0) {
-            style_paint(0, HOST_TINT_SKIN, colour, head >= 5 ? 255 : 0, head % 5 * 50, 255, 50, rgb);
-            style_paint(1, HOST_TINT_SKIN, body == 1, 0, 0, 512, 256, rgb);
-        }
-        if (host_tint(HOST_TINT_HAIR, look.colour - HOST_STYLE_COLOURS, &rgb) != 0)
-            style_paint(0, HOST_TINT_HAIR, colour, head >= 5 ? 255 : 0, head % 5 * 50, 255, 50, rgb);
-        if (host_tint(HOST_TINT_CLOTHES, look.dye - 1, &rgb) != 0)
-            style_paint(1, HOST_TINT_CLOTHES, body == 1, 0, 0, 512, 256, rgb);
-        style_copy(style_sheets[1], body == 1, field_chr_sprite_cells[0][0][0], field_chr_sprite_cells[0][0][1], 64, 16);
-        style_copy(style_sheets[0], colour, head >= 5 ? 255 : 0, head % 5 * 50, 50, -field_chr_sprite_dy[body > 0 ? body - 1 : 0][0][0]);
-        style_files[0] = (int)style_sheets[0];
-        style_files[1] = (int)style_sheets[1];
-    } else {
-        if (!style_sheet(0, model)) {
-            host_style_drawn(0);
-            return 0;
-        }
-        c->id = model;
-        style_copy(style_sheets[0], 0, field_chr_cells[0][0][0], field_chr_cells[0][0][1], 84, 0);
-        style_files[0] = style_files[1] = (int)style_sheets[0];       /* four directions: the others show the nearest one */
-    }
+    c->id = model;
+    style_files[0] = (int)style_sheets[0];
+    style_files[1] = (int)style_sheets[model == HOST_STYLE_SPRITE];       /* a character has four directions: the others show the nearest one */
     c->tex[0] = style_files[0];
     c->tex[1] = style_files[1];
-    host_style_drawn(1);
     return 1;
+}
+
+int host_style_consider(int number)
+{
+    HostLook look;
+    int there;
+
+    host_look_with(&look, number);
+    there = style_make(&look, 2, host_style_canvas(1)) != 0;
+    host_style_drawn(1, there);
+    return there;
 }
 #endif

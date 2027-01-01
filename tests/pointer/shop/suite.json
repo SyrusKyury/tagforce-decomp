@@ -187,6 +187,11 @@
       "file": "src/libshop/shop_shelf.c",
       "replace": "    pack = shop.pack / 48 * 48;        /* the page */",
       "with": ""
-    }
+    },
+    {"name": "the styles: bought without a question", "file": "include/host_style_shop.h", "replace": "    } else {\n        shop_dialog_open(4, 0);", "with": "    } else {\n        shop_style_buy();"},
+    {"name": "the styles: on credit", "file": "include/host_style_shop.h", "replace": "    if (!shop_styles || !host_style_ready(number) || sysstate_get_u32_54(0) < price)\n        return;\n    shop_points", "with": "    shop_points"},
+    {"name": "the styles: what is not ready", "file": "include/host_style_shop.h", "replace": "    if (!host_style_ready(number)) {   /*", "with": "    if (0) {   /*"},
+    {"name": "the styles: a way in to nothing", "file": "include/host_style_shop.h", "replace": "        if (style_count == 0)\n            return 0;", "with": ""},
+    {"name": "the styles: the row, not the place in the list", "file": "include/host_style_shop.h", "replace": "            to = style_top + at;\n        }", "with": "            to = at;\n        }"}
   ]
 }
