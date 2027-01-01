@@ -67,7 +67,7 @@ Of the event itself, or of a step: `kind = "if"`, `when = "gate"`, `yes` and `no
 | `event` | `event` = the id of another one, `result` = "seen", "won", "lost", "answer 1" to "answer 5" (to its first question); without it "seen" |
 | `won`, `lost` | `who`, `least`, `most`: duels won or lost against him |
 | `partner`, `known` | `who`: he goes around with the player; the player knows his name |
-| `money`, `card` | `least`, `most`; the card has `number` or `id` |
+| `money`, `medals`, `card` | `least`, `most`: DP, the medals of the second part of the story; the card has `number` or `id` |
 | `date`, `time` | `from` and `to`; `at`, `until`, or both |
 | `chance` | `percent`, 1 to 99; only in a step |
 
