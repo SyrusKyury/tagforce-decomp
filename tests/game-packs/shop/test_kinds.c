@@ -27,6 +27,7 @@ int inv_get_count(unsigned short id) { return owned[id] + (id == 4012 ? 3 : 0); 
 int card_get_flag31(int id) { return id != 0; }
 unsigned int rand_next_alias(void) { seed = seed * 1664525u + 1013904223u; return seed >> 8; }
 void deck_cur_get_u16_0(short *out) { *out = 0; }
+int host_card_slot(int id) { (void)id; return -1; }        /* no card of the player here */
 unsigned short deck_slot_get_value(int i) { (void)i; return 0; }
 unsigned short inv_collection_permille(void) { return 0; }
 int day_next(void) { return 0; }
