@@ -4,6 +4,9 @@
    extra, graveyard...), filled from the decks at the start; the moves of a card between two
    places as the duel engine reports them. */
 #include "dd_d1.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 /* other ranges of libduel_draw */
 void dd_cobjs_init(void);
@@ -52,7 +55,11 @@ void dd_cobjs_add_deck(int p, RecipeData *deck)
     at = &b->zone[p][13];
     for (k = 0; k < deck->n_main; k++) {
         o = dd_cobj_alloc();
+#ifndef __MWERKS__
+        o->card = host_card_in_duel(deck->main_ids[k]); /* a card of the game that the player has edited */
+#else
         o->card = deck->main_ids[k];
+#endif
         o->home.player = 0;
         o->home.zone = 13;
         o->home.idx = 0;
@@ -62,7 +69,11 @@ void dd_cobjs_add_deck(int p, RecipeData *deck)
     at = &b->zone[p][12];
     for (k = 0; k < deck->n_side; k++) {
         o = dd_cobj_alloc();
+#ifndef __MWERKS__
+        o->card = host_card_in_duel(deck->side_ids[k]);
+#else
         o->card = deck->side_ids[k];
+#endif
         o->home.player = 0;
         o->home.zone = 12;
         o->home.idx = 0;

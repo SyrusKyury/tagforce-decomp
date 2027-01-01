@@ -35,7 +35,7 @@ void __libc_free(void *);
 #define ATLAS_BYTES (0x80 + 512 * 256 * 2)    /* a page of the small pictures */
 #define ATLAS_STEP ((ATLAS_BYTES + 15) & ~15)
 #define HEADER_BYTES 16
-#define RECORD_BYTES 168            /* at 24 four effects, at 56 how it is Summoned, at 128 its password, at 136 four more effects: platform/web/ui/lib/game_cards.js */
+#define RECORD_BYTES 172            /* at 24 four effects, at 56 how it is Summoned, at 128 its password, at 136 four more effects, at 168 the card of the game it replaces: platform/web/ui/lib/game_cards.js */
 #define EFFECT_AT(i) ((i) < 4 ? 24 + 8 * (i) : 104 + 8 * (i))    /* its program, and after it the card of the game that lends it */
 #define PASSWORD_MAX 99999999
 #define MATERIALS_MAX 5
@@ -67,6 +67,12 @@ static int ids_end = GAME_ID_END, last_slot = -1;
 #define SLOT(r) rd16((r) + 134)     /* byte 0 of a record is not used */
 static const u8 *record_of_slot[HOST_CARDS_MAX];
 static u16 number_of_slot[HOST_CARDS_MAX];
+/* A card of the game that the player has edited keeps its number outside of a duel, with the row, the copies and the place in decks that go with it. In a duel
+   it has the free number of its slot, which no rule of the game mentions, unless it keeps its original effect. */
+static u16 edit_of_id[GAME_ID_END];            /* slot + 1 */
+static u16 edit_of_row[ROWS];                  /* the same, for a row */
+#define REPLACES(r) rd16((r) + 168)
+#define KEEPS_EFFECT(r) ((r)[170] == 1)
 
 static u32 rd32(const u8 *p) { return p[0] | p[1] << 8 | p[2] << 16 | (u32)p[3] << 24; }
 static u16 rd16(const u8 *p) { return (u16)(p[0] | p[1] << 8); }
@@ -703,9 +709,9 @@ static const char *problem(u32 size)
 
     if (size < HEADER_BYTES || memcmp(file, "TFGC", 4) != 0)
         return "not a card file";
-    if (rd32(file + 4) != 31 && rd32(file + 4) != 32)
+    if (rd32(file + 4) != 33 && rd32(file + 4) != 34)
         return "made for another version";
-    sets = rd32(file + 4) == 32;
+    sets = rd32(file + 4) == 34;
     memset(used, 0, sizeof used);
     n = rd32(file + 8);
     if (n < 1 || n > HOST_CARDS_MAX || size < HEADER_BYTES + n * RECORD_BYTES + 4 * ARCHETYPES + (sets ? SETS_BYTES : 0))
@@ -727,7 +733,8 @@ static const char *problem(u32 size)
 
         if (SLOT(r) >= HOST_CARDS_MAX || used[SLOT(r)]++)
             return "wrong slot";
-        if (!summoning_ok(r) || !names_ok(r, size) || rd16(r + 4) > 0x1FF || rd16(r + 6) > 0x1FF || rd32(r + 128) > PASSWORD_MAX || r[132] > 1 || r[133] > 99 || r[0] != 0)
+        if (!summoning_ok(r) || !names_ok(r, size) || rd16(r + 4) > 0x1FF || rd16(r + 6) > 0x1FF || rd32(r + 128) > PASSWORD_MAX || r[132] > 1 || r[133] > 99 || r[0] != 0
+            || (REPLACES(r) != 0 && (REPLACES(r) < FIRST_ID || REPLACES(r) >= GAME_ID_END || r[58] == HOST_IS_TOKEN)) || r[170] > (REPLACES(r) != 0) || r[171] != 0)
             return "wrong values";
         if (!text_ok(rd32(r + 8), size) || !text_ok(rd32(r + 12), size))
             return "wrong text";
@@ -803,7 +810,7 @@ static int tables_ready;                    /* the game has its card tables */
    The machine gives the first card with the number, so a second one would never be found. */
 static u32 own_password(const u8 *r, int records)
 {
-    u32 password = r[58] == HOST_IS_TOKEN ? 0 : rd32(r + 128);
+    u32 password = r[58] == HOST_IS_TOKEN || REPLACES(r) != 0 ? 0 : rd32(r + 128);
     int i, end = records + HOST_CARDS_MAX;
 
     if (password == 0)
@@ -882,6 +889,28 @@ static void sort_names(CardDb *db, int records, int count)
 static u8 places[HOST_CARDS_MAX];          /* host_card_effects + 1, 0 not looked yet */
 static u8 holds[HOST_CARDS_MAX];           /* host_card_holds: 0 not looked yet, else 128 and its bits */
 
+/* The row of a card of the game takes the name, the values and the kind of the card that replaces it. */
+static void edit_row(const u8 *r, const CardProp *from, const u16 *genre)
+{
+    int id = REPLACES(r), row = tables.int_id[id - FIRST_ID];
+    CardProp *p = &tables.prop[row], old = *p;
+
+    if (row == 0 || edit_of_id[id] != 0) {
+        fprintf(stderr, "cards: the card in slot %d edits number %d, %s\n", SLOT(r), id, row == 0 ? "which this disc does not have" : "as another one does already");
+        return;
+    }
+    *p = *from;
+    p->unk0 = old.unk0;
+    p->in_game = old.in_game;
+    if (KEEPS_EFFECT(r)) {
+        p->attribute = old.attribute;
+        p->prop5_hi = old.prop5_hi;
+    }
+    if (genre[0] | genre[1] | genre[2])
+        memcpy(tables.genre[row], genre, sizeof tables.genre[row]);
+    edit_of_id[id] = edit_of_row[row] = (u16)(SLOT(r) + 1);
+}
+
 void host_cards_install(CardDb *db)
 {
     static u16 numbers[HOST_CARDS_MAX];
@@ -892,6 +921,8 @@ void host_cards_install(CardDb *db)
     memset(slot_of_id, 0, sizeof slot_of_id);
     memset(record_of_slot, 0, sizeof record_of_slot);
     memset(number_of_slot, 0, sizeof number_of_slot);
+    memset(edit_of_id, 0, sizeof edit_of_id);
+    memset(edit_of_row, 0, sizeof edit_of_row);
     ids_end = GAME_ID_END;
     last_slot = -1;
     memset(holds, 0, sizeof holds);
@@ -946,6 +977,10 @@ void host_cards_install(CardDb *db)
             tables.genre[records + SLOT(r)][k] = rd16(r + 120 + 2 * k);
         slot_of_id[numbers[SLOT(r)]] = (u16)(SLOT(r) + 1);
         record_of_slot[SLOT(r)] = r;
+        if (REPLACES(r) != 0) {
+            edit_row(r, p, tables.genre[records + SLOT(r)]);
+            p->in_game = 0;                     /* not a card of its own in the lists */
+        }
         for (k = 0; k < HOST_EFFECTS; k++) {
             u32 off = rd32(r + EFFECT_AT(k));
             int free_place = HOST_EFFECTS;
@@ -984,28 +1019,64 @@ int host_cards_rows(void)
     return base + last_slot + 1 > 2600 ? base + last_slot + 1 : 2600;
 }
 
+static const u8 *edited(int slot)      /* the record of a card that replaces one of the game */
+{
+    const u8 *r = slot >= 0 && slot < HOST_CARDS_MAX ? record_of_slot[slot] : 0;
+
+    return r != 0 && REPLACES(r) != 0 && edit_of_id[REPLACES(r)] == slot + 1 ? r : 0;
+}
+
+static int slot_of_edit(int id)
+{
+    return id > 0 && id < GAME_ID_END ? edit_of_id[id] - 1 : -1;
+}
+
 int host_card_number(int slot)
+{
+    return edited(slot) != 0 ? REPLACES(record_of_slot[slot]) : host_card_duel_number(slot);
+}
+
+int host_card_duel_number(int slot)
 {
     return slot >= 0 && slot < HOST_CARDS_MAX ? number_of_slot[slot] : 0;
 }
 
+int host_card_in_duel(int id)
+{
+    int slot = slot_of_edit(id);
+
+    return slot >= 0 && !KEEPS_EFFECT(record_of_slot[slot]) ? number_of_slot[slot] : id;
+}
+
+int host_card_original(int id)
+{
+    const u8 *r = edited(host_card_slot(id));
+
+    return r != 0 ? REPLACES(r) : id;
+}
+
 unsigned short *host_card_text(int row, int desc)
 {
-    const u8 *r = base != 0 && row >= base && row < base + HOST_CARDS_MAX ? record_of_slot[row - base] : 0;
+    const u8 *r = base == 0 || row < 0 || row >= base + HOST_CARDS_MAX ? 0 : row >= base ? record_of_slot[row - base] : edit_of_row[row] != 0 ? record_of_slot[edit_of_row[row] - 1] : 0;
 
     return r != 0 ? (unsigned short *)(file + rd32(r + (desc ? 12 : 8))) : 0;
 }
 
+int host_card_shown(int id)
+{
+    return host_card_slot(id) >= 0 ? host_card_slot(id) : slot_of_edit(id);
+}
+
 void *host_card_picture(int id, int medium)
 {
-    int slot = host_card_slot(id);
+    int slot = host_card_shown(id);
 
     return slot >= 0 ? file + rd32(record_of_slot[slot] + (medium ? 20 : 16)) : 0;
 }
 
 int host_card_tile(int id)
 {
-    int slot = host_card_slot(id);
+    int slot = host_card_shown(id);
 
     return slot >= 0 ? (HOST_CARDS_TILE_PAGE + slot / HOST_CARDS_TILES) * 391 + slot % HOST_CARDS_TILES : -1;
 }
@@ -1338,7 +1409,7 @@ int host_card_names(int id, int *out)
         int other = rd16(file + rd16(record_of_slot[slot] + 126) * 16 + 2 * k);
 
         if (other != 0 && other <= HOST_CARDS_MAX)
-            other = host_card_number(other - 1);
+            other = host_card_duel_number(other - 1);
         if (other != 0)
             out[n++] = other;
     }
@@ -1357,7 +1428,7 @@ int host_lv_names(int id, int *out)
         return found;
     }
     for (slot = 0; id > 0 && slot < HOST_CARDS_MAX; slot++) {
-        int card = host_card_number(slot);
+        int card = host_card_duel_number(slot);
 
         n = card != 0 && card_is_in_group_198c(card) ? host_card_names(card, names) : 0;
         for (k = 0; k < n; k++)
@@ -1536,7 +1607,7 @@ int host_in_family(int card, int family)
 {
     const u8 *r = record_of(card);
 
-    return r != 0 && (rd32(r + 112) >> family & 1);
+    return r != 0 && ((rd32(r + 112) >> family & 1) || (host_card_original(card) != card && families[family].has(host_card_original(card))));
 }
 
 /* The card belongs to archetype n (1..32, or one of a mask); n 0 asks for none. The cards of the player say it themselves; for the others the game has a list,
@@ -1556,7 +1627,7 @@ int host_in_archetype(int card, int n)
         return 0;
     }
     if (n == 0 || r != 0)
-        return n == 0 || (rd32(r + 104) >> (n - 1) & 1);
+        return n == 0 || (rd32(r + 104) >> (n - 1) & 1) || (host_card_original(card) != card && host_in_archetype(host_card_original(card), n));
     if (file == 0 || (name = host_original_name(card)) == 0)
         return 0;
     at = rd32(file + HEADER_BYTES + rd32(file + 8) * RECORD_BYTES + 4 * (n - 1));
@@ -1595,8 +1666,15 @@ void *host_rituals(void *game)
     for (; from[n] != 0 && n < 256; n++)
         all[n] = from[n];
     for (i = ids_end - 1; i >= FIRST_ID; i--)
-        if (host_card_kind(i) == HOST_CARD_RITUAL)
-            all[n++] = (u32)i | 0x1FFFu << 13 | (u32)record_of(i)[1] << 26;        /* no Spell of the game names it */
+        if (host_card_kind(i) == HOST_CARD_RITUAL) {
+            u32 spell = 0x1FFF;                 /* no Spell of the game names it, but for an edited monster of the game */
+            int k;
+
+            for (k = 0; from[k] != 0 && k < 256; k++)
+                if ((int)(from[k] & 0x1FFF) == host_card_original(i))
+                    spell = from[k] >> 13 & 0x1FFF;
+            all[n++] = (u32)i | spell << 13 | (u32)record_of(i)[1] << 26;
+        }
     all[n] = 0;
     made_of = file;
     return all;

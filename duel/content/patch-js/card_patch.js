@@ -5,7 +5,7 @@
  *
  *   unzip(bytes)            -> Promise of [{ path, bytes }]; throws PatchError on a damaged or oversized archive
  *   zip(files)              -> the bytes of an archive that unzip reads back
- *                              a card of `catalog` has also `rarity`, `filters`, `copies`, `counters_max`, `names`, `password`, `obtain`, `distribution`, `token` and `ability` (toon, spirit, union) when its card.toml says them
+ *                              a card of `catalog` has also `rarity`, `filters`, `copies`, `counters_max`, `names`, `replaces`, `keeps` (the effect of that card), `password`, `obtain`, `distribution`, `token` and `ability` (toon, spirit, union) when its card.toml says them
  *   open(files)             -> { catalog, cards, art, like, packs, refused, files }   (like: card id -> number of the game's card whose effect it uses)
  *                              files: [{ path, bytes }]; a single *.tfcards entry is taken as a compiled catalog (it has no artwork)
  *                              catalog: decoded cards (see decode), art: { id: { type, width, height, bytes } }
@@ -698,6 +698,7 @@
         if (c.id === t.id && t.token === true) { c.token = true; }
         if (c.id === t.id && Array.isArray(t.names)) { c.names = t.names; }
         if (c.id === t.id && t.copies < 3) { c.copies = t.copies; }
+        if (c.id === t.id && t.replaces) { c.replaces = t.replaces; }
         if (c.id === t.id && t.counters_max) { c.counters_max = t.counters_max; }
         if (c.id === t.id && t.password) { c.password = t.password; }
         if (c.id === t.id && t.obtain === "found") { c.obtain = t.obtain; }
@@ -718,6 +719,7 @@
         return;
       }
       like[id] = Number(word);
+      catalog.cards.forEach(function (c) { if (c.id === id && c.replaces === like[id]) { c.keeps = true; } });
     });
     var clips = {};
     files.forEach(function (f) {                           // NAME.clip: a video of the card; a wrong one leaves the card as it is

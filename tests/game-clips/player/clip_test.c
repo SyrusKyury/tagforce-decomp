@@ -8,7 +8,7 @@
 #include "host_clips.h"
 
 /* slot n has the number 5000 + n */
-int host_card_slot(int id) { return id >= 5000 && id < 5120 ? id - 5000 : -1; }
+int host_card_shown(int id) { return id >= 5000 && id < 5120 ? id - 5000 : -1; }
 int host_card_number(int slot) { return 5000 + slot; }
 
 static int blocks, allowed = -1;

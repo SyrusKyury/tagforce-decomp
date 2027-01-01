@@ -408,6 +408,8 @@
   function coverOf(deck, own) {
     const chosen = own.get(deck.cover);
     if (chosen && chosen.art) { return { name: chosen.name, art: chosen.art }; }
+    const edited = typeof deck.cover === "number" && [...own.values()].find((c) => c.card.replaces === deck.cover && c.art);
+    if (edited) { return { name: edited.name, art: edited.art }; }
     if (typeof deck.cover === "number") { return null; }
     const mineIn = (deck.card || []).map((x) => own.get(x.id)).filter((c) => c && c.art).sort((a, b) => b.card.atk - a.card.atk)[0];
     return mineIn ? { name: mineIn.name, art: mineIn.art } : null;
@@ -431,7 +433,31 @@
     });
   }
 
-  function edit(patch, id) {
+  /* A card of the game: as it is, in the form of a new card that takes its place. One that is edited already is opened again. */
+  async function editGame(number) {
+    const made = mine().find(([c]) => c.replaces === number);
+    if (made) { edit(made[2], made[0].id); return; }
+    const facts = (await TFDisc.facts().catch(() => null)) || await TFFacts.load(TF_GAME_CARDS.map(([n]) => n)), found = facts && facts.cards.get(number), T = TFCompile.tables;
+    const name = (new Map(TF_GAME_CARDS)).get(number) || "Card " + number, rarity = TFFace.gameRarity(number), card = { id: "edit." + number, name: (found ? found.name : name).slice(0, 64), description: found ? found.description.slice(0, 2000) : "", type: "monster", replaces: number };
+    if (rarity && rarity !== "common") { card.rarity = rarity; }
+    if (found && found.head[0] !== 1) { card.type = found.head[0] === 2 ? "spell" : "trap"; card.subtype = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][found.head[1]]; }
+    else if (found) {
+      const stat = (n) => (n < 0 ? "?" : n);
+      Object.assign(card, { level: Math.min(12, found.head[4] || 1), atk: stat(found.atk), def: stat(found.def), ...(T.RACE[found.head[2]] ? { race: T.RACE[found.head[2]] } : {}), ...(T.ATTRIBUTE[found.head[3]] ? { attribute: T.ATTRIBUTE[found.head[3]] } : {}),
+        abilities: [...(found.head[5] & 2 ? ["fusion"] : found.head[5] & 4 ? ["ritual"] : []), ...(["toon", "spirit", "union"].includes(found.ability) ? [found.ability] : [])] });
+    }
+    const picture = await TFArt.illustration(number).catch(() => null) || await TFDisc.image(number).catch(() => null);
+    let art = null;
+    if (picture) {
+      const canvas = Object.assign(make("canvas"), { width: picture.width, height: picture.height });
+      canvas.getContext("2d").drawImage(picture, 0, 0);
+      const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));
+      art = { type: "image/png", bytes: new Uint8Array(await blob.arrayBuffer()) };
+    }
+    edit(null, null, { card, art, lost: found ? (art ? "" : "Its picture could not be read: choose one.") : "Its text and values could not be read: write them." });
+  }
+
+  function edit(patch, id, seed) {
     const name = patch ? patch.name : MINE;
     let files = patch ? patch.files : (patches.find((p) => p.name === MINE) || { files: [] }).files, folder = id ? folderOf(files, id) : null;
     if (files.some((f) => f.path === "card.toml")) {
@@ -459,7 +485,7 @@
       const found = opened.catalog.cards.find((c) => c.id === draft.card.id);
       if (!found) { return { why: refused ? refused[1] : "not a valid card" }; }
       const together = TFPatch.merge([sample, ...patches.filter((p) => p.on && p.name !== name).map((p) => p.opened.catalog), opened.catalog]);
-      const state = check(together.bytes, together.count)[draft.card.id];
+      const state = kept(found) || check(together.bytes, together.count)[draft.card.id];
       return { why: state.state === "problem" ? state.why : refused ? refused[1] : samePassword(draft.card), extra: state.state === "extra" };
     };
     const art = inside.find((f) => /^artwork\./.test(f.path)), scripts = inside.filter((f) => /\.lua$/.test(f.path)).sort((a, b) => (a.path < b.path ? -1 : 1));
@@ -468,8 +494,8 @@
     const clips = Object.fromEntries(inside.filter((f) => /^[a-z0-9-]+\.clip$/.test(f.path)).map((f) => [f.path.slice(0, -5), f.bytes]));
     document.querySelector("main").classList.add("editing");
     TFEditor.open({
-      card: id ? parse(inside.find((f) => f.path === "card.toml")) : { id: "custom.card", name: "", type: "monster" },
-      scripts: scripts.map((f) => [f.path, new TextDecoder().decode(f.bytes)]), art: picture, clips, isNew: !id,
+      card: id ? parse(inside.find((f) => f.path === "card.toml")) : seed ? seed.card : { id: "custom.card", name: "", type: "monster" }, lost: seed ? seed.lost : "",
+      scripts: scripts.map((f) => [f.path, new TextDecoder().decode(f.bytes)]), art: seed ? seed.art : picture, clips, isNew: !id,
       donor: ((inside.find((f) => f.path === "original-effect.txt") || {}).bytes ? new TextDecoder().decode(inside.find((f) => f.path === "original-effect.txt").bytes).trim() : ""),
     }, {
       check: checkDraft,
@@ -588,6 +614,8 @@
     return [...byId.values()].sort(([a], [b]) => a.name.localeCompare(b.name, undefined, { sensitivity: "base", numeric: true }) || (a.id < b.id ? -1 : 1));
   }
 
+  /* An edited card of the game with the effect it has: the new engine, which does not know that, is not asked. */
+  const kept = (c) => (GC.keepsEffect(c) && !GC.refusal(c) ? { state: c.head[5] & 2 ? "extra" : "deck" } : null);
   const ready = () => { now = { ...now, ready: true }; drawn.forEach((f) => f()); };
   function refresh() {
     const cards = mine();
@@ -601,7 +629,7 @@
       try { states = check(all.bytes, all.count); merged = all.bytes; } catch (e) { states = {}; say("The engine refused the cards: " + e.message, true); }
     }
     now = { ...now, packs: listPacks(), banlists: listBans(), people: listPeople(), events: listEvents(), decks: listDecks(), patches: listPatches(), cards: cards.map(([c, art, p]) => {
-      const state = states[c.id] || { state: "problem", why: "not checked" };
+      const state = kept(c) || states[c.id] || { state: "problem", why: "not checked" };
       return { c, art: art || null, patch: p.name, editable: folderOf(p.files, c.id) !== null, frame: TFFace.frameOf(c), kind: kindLine(c), why: state.state === "problem" ? state.why : null };
     }) };
     drawn.forEach((f) => f());
@@ -788,6 +816,7 @@
   globalThis.TFCards = {
     subscribe: (f) => { drawn.add(f); return () => drawn.delete(f); }, get: () => now,
     edit: (id) => { if (id === null) { edit(null, null); return; } const x = mine().find(([c]) => c.id === id); if (x) { edit(x[2], id); } },
+    editGame, edited: () => new Set(mine().map(([c]) => c.replaces).filter(Boolean)),
     tryCard: (id) => { TFCreator.go("try"); return tryCard(id); }, newPack: () => editPack(null, null), newBan: () => editBan(null, null), newDeck: () => editDeck(null, null), newEvent: () => editEvent(null, null), newPerson: (changes) => editPerson(null, null, changes),
     turn: (name, on) => turn(patchOf(name), on), download: (name) => download(patchOf(name)), rename: async (name, to) => { const why = await rename(patchOf(name), to); if (!why) { refresh(); } return why; },
     remove: async (name) => { await dropPatch(name); say(name + " removed."); refresh(); },

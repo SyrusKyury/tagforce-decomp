@@ -10,7 +10,7 @@
  *            over(dragged, element) -> null or [class for the page, element or null], drop(dragged, element)        dragged: { card, hit: from the search },
  *            state() -> [[key, value]], restore(rows), draw(), changed(), bring(list, file name, lost), fit() }
  *   A star marks a card the author likes, in both builders and in every deck; the stars stay in this browser.
- *   card: { key, name, own: id or null, number, extra, info: decoded card or null, art, gone } */
+ *   card: { key, name, own: id or null, edited: a card of the game that the author has edited, number, extra, info: decoded card or null, art, gone } */
 "use strict";
 const TFCardTable = (() => {
   const $ = (id) => document.getElementById(id);
@@ -52,11 +52,11 @@ const TFCardTable = (() => {
   }
   /* The whole card, or null. One of the game is a picture of the card as it was printed; one of the author, or one without a picture, is drawn. */
   async function face(c) {
-    const printed = c.own === null ? await TFArt.image(c.number) : null;
+    const printed = c.own === null && !c.edited ? await TFArt.image(c.number) : null;
     if (printed) { const canvas = shrunk(printed, 432); canvas.tfPrinted = canvas; return canvas; }         // tfPrinted: where its letters can be read
     if (!c.info) { return null; }
     const canvas = make("canvas");
-    TFFace.draw(canvas, c.info, c.own === null ? await TFDisc.image(c.number) : await bitmap(c));
+    TFFace.draw(canvas, c.info, c.own === null && !c.edited ? await TFDisc.image(c.number) : await bitmap(c));
     return canvas;
   }
   /* The light of its rarity: in a pack the one it has there, else its own; for a card of the game as its shop marks it (game_lists.txt). */
@@ -108,7 +108,8 @@ const TFCardTable = (() => {
 
     function gather(own) {
       if (own) { mine = new Map(own.map((c) => [c.id, c])); }
-      pool = [...[...mine.values()].map(ofMine), ...[...GAME.keys()].map(ofGame)];
+      const edits = new Map([...mine.values()].filter((c) => c.card && c.card.replaces).map((c) => [now(c.card.replaces), c]));       // a card of the game that the author has edited: there is only that one, with its new look
+      pool = [...[...mine.values()].filter((c) => !(c.card && c.card.replaces)).map(ofMine), ...[...GAME.keys()].map((n) => { const c = ofGame(n), e = edits.get(now(n)); return e ? { ...c, name: e.name, info: e.card, art: e.art || null, edited: true, rarity: e.rarity } : c; })];
       pool.forEach((c) => { c.plain = plain(c.name); c.words = plain(c.info ? `${c.info.name} ${c.info.description || ""}` : ""); });
       byKey = new Map(pool.map((c) => [c.key, c]));
     }
@@ -178,7 +179,7 @@ const TFCardTable = (() => {
       at("front-line").textContent = [line(c), kindWords(c)].filter(Boolean).join(" · ");
       at("front-stats").textContent = kindOf(c) === "monster" ? `ATK ${stat(c.info.atk)}   DEF ${stat(c.info.def)}` : "";
       at("front-text").textContent = c.info ? c.info.description || "" : c.gone ? "Yours, but not in a patch that is on." : "";
-      at("front-today").hidden = !c.info || c.own !== null;
+      at("front-today").hidden = !c.info || c.own !== null || Boolean(c.edited);
       hooks.counted(c);
       at("front").classList.add("filled");
       if (open) { at("front").classList.add("open"); }
@@ -206,7 +207,7 @@ const TFCardTable = (() => {
       const ranges = [["level", (i) => i.head[4]], ["atk", (i) => i.atk], ["def", (i) => i.def]].map(([k, of]) => [num(`f-${k}-min`), num(`f-${k}-max`), of]).filter(([a, b]) => a !== null || b !== null);
       return pool.filter((c) => {
         if (starred && !stars.has(c.key)) { return false; }
-        if (kind === "mine" ? c.own === null : kind === "extra" ? !hooks.extra(c) : kind !== "all" && kindOf(c) !== kind) { return false; }
+        if (kind === "mine" ? c.own === null && !c.edited : kind === "extra" ? !hooks.extra(c) : kind !== "all" && kindOf(c) !== kind) { return false; }
         if (!typed.every((t) => c.plain.includes(t) || (inText && c.words.includes(t)) || (c.own === null && String(c.number) === t))) { return false; }
         const i = c.info, monster = i && i.head[0] === 1;
         if (frame && !(monster && (known(c) === frame || i.ability === frame))) { return false; }
@@ -242,7 +243,7 @@ const TFCardTable = (() => {
         drawStar(star);
         li.dataset.key = c.key;
         li.tfCard = c;
-        if (c.own !== null) { li.classList.add("mine"); }
+        if (c.own !== null || c.edited) { li.classList.add("mine"); }
         if (chosen && chosen.key === c.key) { li.classList.add("now"); }
         badge(li);
         return li;
@@ -255,7 +256,7 @@ const TFCardTable = (() => {
     function readList(text) {
       const byName = new Map(pool.map((c) => [c.plain, c])), byPassword = new Map(), out = new Map(), lost = [];
       if (facts) { facts.byPassword.forEach((number, w) => byPassword.set(w, "game:" + number)); }
-      mine.forEach((c) => { if (c.card && c.card.password) { byPassword.set(Number(c.card.password), "own:" + c.id); } });
+      mine.forEach((c) => { if (c.card && c.card.password && !c.card.replaces) { byPassword.set(Number(c.card.password), "own:" + c.id); } });
       let side = false;
       for (const raw of text.split(/\r?\n/)) {
         const l = raw.trim();

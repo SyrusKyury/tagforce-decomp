@@ -177,7 +177,7 @@ static int find(int slot, int moment, int effect)
 
 int host_clip_find(int card, int moment, int effect)
 {
-    int slot = host_card_slot(card), i;
+    int slot = host_card_shown(card), i;
 
     if (slot < 0)
         return -1;

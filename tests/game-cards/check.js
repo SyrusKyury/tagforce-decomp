@@ -121,6 +121,31 @@ const tests = {
       assert.deepStrictEqual([g.e.card_is_monster(n), g.e.card_get_flag31(n), g.e.card_get_password(n), g.e.card_get_samepict(n)], [1, 0xffff, 0, 1]);
     });
   },
+  "an edited card of the game: its look and values everywhere, its own number in a duel"() {
+    const [a, b] = [OLD[10], OLD[20]], edits = [card(2, "New Look", 2300, { replaces: a, archetypes: ["toon"] }), card(5, "Same Effect", 100, { replaces: b, keeps: true }), card(7, "Again", 10, { replaces: a }), card(8, "Lost", 10, { replaces: FREE.find((n) => n >= 4007 && n < 6958) })];
+    const g = start(GC.build(edits)), { e } = g, [f, kept, again, lost] = edits.map((c) => FREE[c.slot]);
+    for (const [n, c] of [[a, edits[0]], [b, edits[1]], [f, edits[0]]]) {
+      assert.deepStrictEqual([g.wide(e.card_get_name(n)), g.wide(e.card_get_desc(n)), e.card_get_atk(n), e.card_get_type(n)], [c.card.name, c.card.description, c.card.atk, 11]);
+      assert.strictEqual(e.host_card_tile(n), 100 * 391 + c.slot);
+      assert(e.host_card_picture(n, 0) && e.host_card_picture(n, 0) === e.host_card_picture(FREE[c.slot], 0));
+    }
+    // the number a duel gives it, what it was, and that only the game's own number is in the lists
+    assert.deepStrictEqual([a, b, f, OLD[30]].map((n) => e.host_card_in_duel(n)), [f, b, f, OLD[30]]);
+    assert.deepStrictEqual([a, b, f, kept].map((n) => e.host_card_original(n)), [a, b, a, b]);
+    assert.deepStrictEqual([a, b, f, kept, again, lost].map((n) => e.card_get_flag31(n)), [0xffff, 0xffff, 0, 0, 0, 0]);
+    assert.deepStrictEqual([2, 5, 7, 8].map((s) => e.host_card_number(s)), [a, b, again, lost]);
+    assert.deepStrictEqual([a, b].map((n) => e.host_card_slot(n)), [-1, -1]);       // not a card of the player: no three copies, no limit of its own
+    assert.deepStrictEqual([a, b, f].map((n) => e.inv_get_count(n)).slice(0, 2), [0, 0]);
+    assert.deepStrictEqual([e.card_same_name(f, a), e.card_same_name(a, f), e.card_same_name(f, b), e.card_same_name(again, a)], [1, 1, 0, 0]);
+    const deck = g.alloc(0x108), words = new DataView(e.memory.buffer);                       // 3 cards in the main deck, 1 in the other
+    words.setUint32(deck, 3, true); words.setUint32(deck + 8, 1, true);
+    [a, OLD[30], b].forEach((n, i) => words.setUint16(deck + 12 + 2 * i, n, true)); words.setUint16(deck + 12 + 190, a, true);
+    e.duel_deck_load(0, deck);
+    assert.deepStrictEqual([1, 2, 3, 4].map((k) => e.number_in_duel(2 * k)), [f, OLD[30], b, f]);
+    assert.deepStrictEqual([0, 1, 2].map((i) => e.number_in_deck(0, i)), [f, OLD[30], b]);
+    assert.strictEqual(g.wide(e.card_get_name(OLD[30])), "Old 31");
+    for (const wrong of [3999, 6958]) assert.strictEqual(start(GC.build([card(0, "x", 0, { replaces: wrong })])).e.host_card_number(0), 0);
+  },
   "three copies are always owned, more are kept, and the save is not written"() {
     const g = start(file), before = g.u8().slice(g.save, g.save + (1 << 17));
     for (const n of numbers) assert.deepStrictEqual([g.e.inv_get_count(n), g.e.inv_get_limit(n), g.e.card_get_limit(n)], [3, 3, 3]);
@@ -364,7 +389,7 @@ const tests = {
       assert.deepStrictEqual([0, 1].map((k) => w.e.host_material_fits(n(3), 0, n(k), 11, 4, 4, 1)), [0, 1]);     // a card of the player says it itself
     }
     assert.strictEqual(start(GC.build([card(0, "A", 0, group(["old"])), card(3, "D", 0, monster(1, 3, { summon: "special", materials: [{ archetype: "old" }] }))])).e.host_material_fits(n(3), 0, OLD[0], 11, 4, 4, 1), 0);
-    const spoiled = list.slice(); new DataView(spoiled.buffer).setUint32(16 + 3 * 168, spoiled.length, true);
+    const spoiled = list.slice(); new DataView(spoiled.buffer).setUint32(16 + 3 * 172, spoiled.length, true);
     assert.strictEqual(start(spoiled).e.host_card_slot(n(0)), -1);
     const many = Array.from({ length: 7 }, (_, i) => card(i, "M", 0, monster(1, 3, { summon: "special", materials: Array.from({ length: 5 }, (_, k) => ({ archetype: `g-${i}-${k}` })) })));
     assert.throws(() => GC.build(many), /35 archetypes, the game takes 32/);
@@ -419,11 +444,11 @@ const tests = {
     assert.deepStrictEqual([1, 2, 3, 4, 19, 20].map((race) => fits(1, OLD[0], race, 1)), [1, 0, 1, 0, 0, 1]);
     assert.deepStrictEqual([[3, 5], [3, 4], [2, 9]].map(([race, level]) => fits(2, OLD[0], race, 1, level)), [1, 0, 0]);
     // the same sets share a place: archetypes, {dragon, reptile, fiend} twice, {zombie, reptile}; one list
-    const first = 16 + 4 * 168 + 128, v = new DataView(some.buffer), masks = Array.from({ length: 128 }, (_, k) => v.getUint32(first + 4 * k, true)), lists = Array.from({ length: 64 * 8 }, (_, k) => v.getUint16(first + 512 + 2 * k, true));
-    assert.deepStrictEqual([version(some), masks.slice(0, 5).map((m) => m >>> 0), masks.slice(5).some(Boolean), lists.slice(0, 9)], [32, [0, 3, 1 << 19 | 5, 1 << 19 | 1 << 1, 0], false, [1, OLD[3], 0, 0, 0, 0, 0, 0, 0]]);
+    const first = 16 + 4 * 172 + 128, v = new DataView(some.buffer), masks = Array.from({ length: 128 }, (_, k) => v.getUint32(first + 4 * k, true)), lists = Array.from({ length: 64 * 8 }, (_, k) => v.getUint16(first + 512 + 2 * k, true));
+    assert.deepStrictEqual([version(some), masks.slice(0, 5).map((m) => m >>> 0), masks.slice(5).some(Boolean), lists.slice(0, 9)], [34, [0, 3, 1 << 19 | 5, 1 << 19 | 1 << 1, 0], false, [1, OLD[3], 0, 0, 0, 0, 0, 0, 0]]);
     // one value, also as a list of one or twice the same, is the file it always was
     const one = make([{ archetype: "sky", attribute: "dark", race: "dragon" }], { race: "zombie", named: "me.0" });
-    assert.strictEqual(version(one), 31);
+    assert.strictEqual(version(one), 33);
     assert.deepStrictEqual(make([{ archetype: ["sky"], attribute: ["dark", "dark"], race: ["dragon"] }], { race: ["zombie"], cards: ["me.0"] }), one);
     // damaged: an unknown version, a set that is empty or has values that do not exist, a list with a wrong card, a set in the unused place
     const spoil = (at, value, size = 32) => { const f = some.slice(); new DataView(f.buffer)["setUint" + size](at, value, true); return start(f).e.host_card_slot(n(0)); };
@@ -441,7 +466,7 @@ const tests = {
       assert.strictEqual(g.e.host_card_slot(FREE[0]), -1);
       assert.strictEqual(g.wide(g.e.card_get_name(OLD[0])), "Old 1");
     }
-    for (let at = 0; at < 16 + 168; at++) for (const flip of [1, 0x80, 0xff]) {
+    for (let at = 0; at < 16 + 172; at++) for (const flip of [1, 0x80, 0xff]) {
       const bytes = small.slice();
       bytes[at] ^= flip;
       const g = start(bytes);
@@ -453,7 +478,7 @@ const tests = {
       }
     }
     const twice = GC.build([list[0], card(1, "B", 100)]);
-    twice[16 + 168 + 134] = 0;                                                      // the same slot twice
+    twice[16 + 172 + 134] = 0;                                                      // the same slot twice
     assert.strictEqual(start(twice).e.host_card_slot(FREE[0]), -1);
   },
   "a card uses the effect of the game's card it names, and every other number stays as it is"() {
