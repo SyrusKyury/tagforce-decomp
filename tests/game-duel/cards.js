@@ -842,6 +842,9 @@ if (process.argv[3] === "n") {                           // cards with the name 
     spell(0, prog("activate", [{ verb: "fusion", from: ["monster", "graveyard"] }])),
     sees(2, 1, 1400, holds(["field"], { if: { kind: "life", side: "self", cmp: "at_most", n: 4000 } })),
     spell(0, prog("activate", [{ verb: "gain_lp", n: 100, per: { ...own, filter: { different: true } } }])),
+    sees(2, 1, 1200, prog("always", [{ verb: "name", fits: { original: 4088 }, where: ["field"] }])), sees(2, 1, 1200, prog("always", [{ verb: "name", fits: { original: 4700 }, where: ["field"] }])),
+    ...[true, false].map((substitutes) => ({ head: [1, 0, 6, 1, 8, 3, 0, 0], atk: 2500, list: [{ summon: "fusion", materials: [{ original: 4700 }, { original: 4701 }], substitutes }] })),
+    { head: [1, 0, 6, 1, 8, 3, 0, 0], atk: 2500, list: [{ summon: "fusion", materials: [{ original: 4700 }, { race: "fiend" }] }, { summon: "contact", consume: "send_to_graveyard" }] },
   ];
   fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, atk = 0, def = 1000, list: recipes }, slot) => {
     const kind = { type: ["", "monster", "spell", "trap"][head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]], abilities: [head[5] & 2 ? "fusion" : head[5] & 4 ? "ritual" : "effect"] };

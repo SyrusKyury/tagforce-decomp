@@ -131,7 +131,7 @@ that do the same.
 | P117 | Monsters in the Spell and Trap Zone as Continuous Spells, and Summoned from there | `Duel.MoveToField` in `LOCATION_SZONE` with `EFFECT_CHANGE_TYPE` | `host_lay`; the game has the card there without a link, and it has no effects | done |
 | P118 | A monster is equipped to another monster than the card, also from the Deck | `Duel.Equip` | byte 12 of the action | done |
 | P119 | Up to 3 coins, or a die, with an action for each result | `Duel.TossCoin`, `TossDice` | byte 14 of the program and the high bits of byte 85 of the action | done |
-| P120 | A card has the name of another one: always in some places, or for a time | `EFFECT_CHANGE_CODE` | `include/host_names.h`; the game's `duel_field_same_name` and `duel_grave_find_name` ask it | done; cards of the game that compare the number itself do not see it |
+| P120 | A card has the name of another one: always in some places, or for a time | `EFFECT_CHANGE_CODE` | `include/host_names.h`; the game's `duel_field_same_name` and `duel_grave_find_name` ask it, and so do its Tributes and equipment for a certain monster | done; a card of the game that looks for itself compares the number |
 | P121 | Gemini monsters | `aux.EnableDualAttribute`, `EFFECT_DUAL_STATUS` | `include/host_gemini.h`: until it is awake its effects are negated as by an effect of the port | done; it is Summoned again by an effect, not by the menu for Summons |
 | P122 | Free zones that cannot be used | `EFFECT_DISABLE_FIELD` | `include/host_zones.h`, asked by the game's `duel_zone_usable` | done; the outer zones, without a choice |
 | P123 | The cards in the column of a card | `Card.GetColumnGroup` | bit 5 of byte 18 of a filter, with the number of *revealed cards* | done |

@@ -469,6 +469,9 @@ int duel_0889DB20(DuelAct *a, int b)
     return duel_0887DDD0(a, b);
 }
 
+#ifndef __MWERKS__
+int host_field_name(unsigned int p, int z, int id); /* include/host_names.h */
+#endif
 int duel_0889DB98(DuelAct *a, int b)
 {
     int z;
@@ -478,7 +481,11 @@ int duel_0889DB98(DuelAct *a, int b)
     }
     if (a->kind != 0x23) {
         for (z = 0; z <= 4; z++) {
+#ifndef __MWERKS__
+            if (card_same_name(host_field_name(a->player, z, field_get_card(a->player, z)), 0xFA7) && duel_act_immune(a, a->player, z)) {
+#else
             if (card_same_name(field_get_card(a->player, z), 0xFA7) && duel_act_immune(a, a->player, z)) {
+#endif
                 duel_088C87A8(a->player, z, a->id, 1, 0);
             }
         }

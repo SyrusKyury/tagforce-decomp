@@ -3,6 +3,9 @@
 /* Card effect handlers (DuelAct *a): step machines on duel_w_08914904 that ask the player (or the
    computer) for a card and apply the result. */
 #include "duel.h"
+#ifndef __MWERKS__
+#include "host_cards.h"
+#endif
 
 void duel_088328B8(unsigned int p, unsigned short a, int b);
 void duel_field_stats(unsigned int p, int z, DuelStats *st);
@@ -544,6 +547,9 @@ int duel_088670AC(DuelAct *a)
     return 1;
 }
 
+#ifndef __MWERKS__
+int host_sealed_fits(DuelAct *a, unsigned int p, int z, int take);
+#endif
 int duel_088671D0(DuelAct *a)
 {
     int n;
@@ -580,6 +586,11 @@ int duel_088671D0(DuelAct *a)
             id = a->w[0];
             z = duel_w_08919650 + duel_w_08919654;
             n = duel_088A6300(id);
+#ifndef __MWERKS__
+            if (host_card_kind(id) == HOST_CARD_FUSION) { /* the player's own Fusion Monsters, include/host_effects.h */
+                host_sealed_fits(a, p, z, 1);
+            } else
+#endif
             for (k = 0; k < n; k++) {
                 bit = 1 << k;
                 if (a->w[1] & bit) {
