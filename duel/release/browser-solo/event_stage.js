@@ -19,17 +19,8 @@ function TFEventStage(hooks) {
       heads.set(who, null);
       const look = who === 0 ? null : await hooks.look(who).catch(() => null), from = look && (look.figure || look.bust);
       if (from) {
-        const c = make("canvas", { width: from.width, height: from.height }), g = c.getContext("2d", { willReadFrequently: true });
-        g.drawImage(from, 0, 0);
-        const d = g.getImageData(0, 0, c.width, c.height).data;
-        let top = c.height, left = c.width, right = 0;
-        for (let y = 0; y < c.height; y += 2) { for (let x = 0; x < c.width; x += 2) { if (d[4 * (y * c.width + x) + 3] > 128) { if (top === c.height) { top = y; } if (y < top + c.height * 0.35) { left = Math.min(left, x); right = Math.max(right, x); } } } }
-        if (right > left) {
-          const size = Math.min(c.height - top, Math.max(40, c.height * 0.42)), out = make("canvas", { width: 96, height: 96 });
-          Object.assign(out.getContext("2d"), { imageSmoothingQuality: "high" }).drawImage(from, (left + right) / 2 - size / 2, top, size, size, 0, 0, 96, 96);
-          heads.set(who, out);
-          draw(); people();
-        }
+        heads.set(who, TFView.face(from, 96));
+        draw(); people();
       }
     }
     return heads.get(who);

@@ -8,7 +8,7 @@
 "use strict";
 const TFTune = (() => {
   const RATE = 44100, KEPT = 3;
-  let program = null, context = null, source = null, now = 0;
+  let program = null, context = null, source = null, now = 0, asked = 0;      // asked: counts play and stop; a track that is ready after another one was asked for is not started
   const ready = new Map();                                // track -> its AudioBuffer and loop, the last ones
 
   async function decode(bytes) {
@@ -28,12 +28,13 @@ const TFTune = (() => {
   }
 
   function stop() {
-    now = 0;
+    now = 0; asked++;
     if (source) { source.stop(); source.disconnect(); source = null; }
   }
   async function play(number) {
     stop();
     now = number;
+    const mine = asked;
     try {
       context = context || new AudioContext();
       context.resume();
@@ -49,7 +50,7 @@ const TFTune = (() => {
         ready.set(number, { buffer, loop: sound.loop });
         if (ready.size > KEPT) { ready.delete(ready.keys().next().value); }
       }
-      if (now !== number) { return; }
+      if (mine !== asked) { return; }
       const { buffer, loop } = ready.get(number), volume = context.createGain();
       source = context.createBufferSource();
       Object.assign(source, { buffer, loop: true });
@@ -57,7 +58,7 @@ const TFTune = (() => {
       volume.gain.value = 0.6;
       source.connect(volume).connect(context.destination);
       source.start();
-    } catch (e) { if (now === number) { stop(); } throw e; }
+    } catch (e) { if (mine !== asked) { return; } stop(); throw e; }
   }
   return { play, stop, decode, number: () => now };
 })();

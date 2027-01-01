@@ -4,6 +4,7 @@
  *   TFView.talk(canvas, { name, text, page, figure, bust })  -> the number of pages; figure: an image of the author; bust: TFView.bust; both can be left out
  *   TFView.panel(canvas, card, picture)                      -> { lines, room }: the lines of the text and how many are seen without scrolling
  *   TFView.bust(files)                                       -> a canvas of 480x272 with a figure of the game, from the files of TFDisc.bust
+ *   TFView.face(figure, size)                                -> a square canvas with the face of such a figure, or of an image of the author
  *   TFView.gim(bytes)                                        -> { width, height, data } of a texture of the game, or null       (docs/formats.md) */
 "use strict";
 const TFView = (() => {
@@ -96,6 +97,36 @@ const TFView = (() => {
   }
 
   const board = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
+  /* What is painted on a canvas: { x, y } its middle and w, its width; null for nothing. */
+  function middle(c) {
+    const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+    let left = c.width, right = -1, top = c.height, bottom = -1;
+    for (let y = 0; y < c.height; y++) { for (let x = 0; x < c.width; x++) { if (d[4 * (y * c.width + x) + 3] > 60) { left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y); } } }
+    return right < 0 ? null : { x: (left + right + 1) / 2, y: (top + bottom + 1) / 2, w: right + 1 - left };
+  }
+  /* A figure of the game has its mouth apart: the face is around it, however wide the hair or a raised hand is. In an image of the author the head is taken to be at the top, where most of the picture is. */
+  function face(from, size) {
+    const k = from.mouth !== undefined ? 1 : Math.min(256 / from.width, 256 / from.height), c = board(Math.ceil(from.width * k), Math.ceil(from.height * k)), g = c.getContext("2d", { willReadFrequently: true });
+    g.drawImage(from, 0, 0, c.width, c.height);
+    const d = g.getImageData(0, 0, c.width, c.height).data, mouth = from.mouth && from.mouth.w < 90 ? from.mouth : null;
+    const solid = (x, y) => d[4 * (c.width * y + x) + 3] > 60, row = (y) => { const l = []; for (let x = mouth ? Math.max(0, Math.round(mouth.x) - 12) : 0; x < (mouth ? Math.min(c.width, Math.round(mouth.x) + 12) : c.width); x++) { if (solid(x, y)) { l.push(x); } } return l; };
+    let top = 0;
+    while (top < c.height - 1 && row(top).length < 4) { top++; }
+    let x, y, wide;
+    if (mouth && mouth.y > top + 10) {
+      wide = Math.max(70, Math.min(130, (mouth.y - top) * 1.35)); x = mouth.x; y = Math.max(top - 4, mouth.y - wide * 0.72);
+    } else {
+      const all = [];
+      for (let i = top; i < Math.min(c.height, top + 60); i++) { all.push(...row(i)); }
+      all.sort((a, b) => a - b);
+      const at = (p) => all[Math.floor(p * (all.length - 1))] || 0;
+      wide = Math.max(70, Math.min(120, (at(0.9) - at(0.1)) * 1.3)); x = at(0.5); y = Math.max(0, top - 4);
+    }
+    const out = board(size, size), o = out.getContext("2d");
+    o.imageSmoothingQuality = "high";
+    o.drawImage(from, (x - wide / 2) / k, y / k, wide / k, wide / k, 0, 0, size, size);
+    return out;
+  }
   /* The figure looks at us with its mouth closed: frame 4 of a pose, which begins at `pose` (field_anim_frames; TFDisc.poses). First the mouth, then the body, as fld_bu_draw does. */
   function bust(files, pose = 0) {
     const all = board(W, H), g = all.getContext("2d"), made = new Map();
@@ -117,6 +148,7 @@ const TFView = (() => {
         g.drawImage(t, Math.round(u * t.width), Math.round(v * t.height), sw, sh, 0, 0, sw, sh);
         g.setTransform(1, 0, 0, 1, 0, 0);
       }
+      if (file === "mouth.ehf") { all.mouth = middle(all); }
     }
     return all;
   }
@@ -188,6 +220,6 @@ const TFView = (() => {
     if (lines.length > room) { g.fillStyle = "#8fa6cc"; g.fillRect(139, 184, 5, 77); g.fillStyle = "#fff"; g.fillRect(139, 184, 5, Math.max(8, 77 * room / lines.length)); }
     return { lines: lines.length, room };
   }
-  return { talk, panel, bust, gim, frameOf, wrap };
+  return { talk, panel, bust, face, gim, frameOf, wrap };
 })();
 if (typeof module !== "undefined" && module.exports) { module.exports = TFView; }
