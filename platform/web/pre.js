@@ -121,6 +121,10 @@ Module.preRun.push(function () {
           bytes = new Uint8Array(await (await (await dir.getFileHandle('recipes.bin')).getFile()).arrayBuffer());
           if (bytes.length) FS.writeFile('/recipes.bin', bytes);
         } catch (e) { /* none */ }
+        try {     // the lists of forbidden and limited cards (ui/lib/banlists.js), for platform/pc/banlists.c
+          bytes = new Uint8Array(await (await (await dir.getFileHandle('banlists.bin')).getFile()).arrayBuffer());
+          if (bytes.length) { FS.writeFile('/banlists.bin', bytes); ENV.TAGFORCE_BANLISTS = '/banlists.bin'; }
+        } catch (e) { /* none */ }
         ENV.TAGFORCE_RECIPES = '/recipes.bin';     // the menu can write it while the game runs
         removeRunDependency('cards');
       })();

@@ -1297,6 +1297,15 @@ def booster_packs(page, tmp):
     module.packs(page, tmp)
 
 
+def ban_lists(page, tmp):
+    """The banlists: tests/game-banlists/editor_check.py, which needs this file."""
+    sys.modules.setdefault("cards_check", sys.modules[__name__])
+    spec = importlib.util.spec_from_file_location("ban_editor_check", HERE.parents[2] / "tests/game-banlists/editor_check.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.banlists(page, tmp)
+
+
 def deck_builder(page, tmp):
     """The decks of characters: tests/deck-builder/page_check.py, which needs this file."""
     sys.modules.setdefault("cards_check", sys.modules[__name__])
@@ -1348,6 +1357,7 @@ def main(argv):
                 scenario(page, patches(tmp))
                 editor(page, tmp)
                 booster_packs(page, tmp)
+                ban_lists(page, tmp)
                 deck_builder(page, tmp)
         finally:
             server.shutdown()

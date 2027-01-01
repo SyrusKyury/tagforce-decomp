@@ -11,6 +11,7 @@
  *                              catalog: decoded cards (see decode), art: { id: { type, width, height, bytes } }
  *                              packs: the booster packs, one pack.toml in a folder of its own: its table, checked with packProblems
  *                              decks: the decks of characters, one deck.toml in a folder of its own: its table, checked with deckProblems
+ *                              banlists: the lists of forbidden and limited cards, one banlist.toml in a folder of its own: its table, checked with banlistProblems
  *                              characters: those of the player, one character.toml in a folder of its own: its table, checked with characterProblems; faces, figures: { id: picture }, scenes: { id: { scene: video } }
  *                              refused: [[where, reason]]; a wrong artwork refuses only the picture, a wrong card refuses that card
  *                              files: the entries worth keeping, so that a stored patch can be opened again by a newer compiler
@@ -325,6 +326,50 @@
     return decks;
   }
 
+  // ---------------------------------------------------------------- banlists (docs/banlists.md)
+
+  var BANLIST_FIELDS = ["schema", "id", "name", "cover", "replaces", "card"];
+  /* What is wrong with a parsed banlist.toml, as [text]; empty means valid. */
+  function banlistProblems(list) {
+    var out = [], seen = {};
+    function whole(v, low, high) { return typeof v === "number" && Number.isInteger(v) && v >= low && v <= high; }
+    Object.keys(list).forEach(function (k) { if (BANLIST_FIELDS.indexOf(k) < 0) { out.push(k + ": unknown field"); } });
+    if (list.schema !== undefined && list.schema !== 1) { out.push("schema: unsupported schema version"); }
+    if (typeof list.id !== "string" || !PACK_ID.test(list.id)) { out.push("id: required, in the form namespace.key"); }
+    if (typeof list.name !== "string" || !list.name.trim() || list.name.length > 31) { out.push("name: required, 1 to 31 characters"); }
+    if (list.replaces !== undefined && list.replaces !== "first" && list.replaces !== "second") { out.push('replaces: "first" or "second", a list of the game'); }
+    if (list.cover !== undefined && (typeof list.cover === "number" ? !whole(list.cover, 4007, 6957) : typeof list.cover !== "string" || !PACK_ID.test(list.cover))) { out.push("cover: the number or the id of a card"); }
+    if (list.card !== undefined && (!Array.isArray(list.card) || list.card.length > 4096)) { out.push("card: at most 4096 [[card]] tables"); }
+    else {
+      (list.card || []).forEach(function (c, i) {
+        var at = "card[" + i + "]", key;
+        if (c === null || typeof c !== "object" || Array.isArray(c)) { out.push(at + ": expected a table"); return; }
+        Object.keys(c).forEach(function (k) { if (["number", "id", "limit"].indexOf(k) < 0) { out.push(at + "." + k + ": unknown field"); } });
+        key = c.number !== undefined ? c.number : c.id;
+        if ((c.number === undefined) === (c.id === undefined)) { out.push(at + ": a number of the game or the id of a card, one of them"); }
+        else if (c.number !== undefined ? !whole(c.number, 4007, 6957) : typeof c.id !== "string" || !PACK_ID.test(c.id)) { out.push(at + ": not a card"); }
+        else if (seen["_" + key]) { out.push(at + ": " + key + " appears twice"); }
+        if (!whole(c.limit, 0, 2)) { out.push(at + ".limit: 0 forbidden, 1 limited, 2 semi-limited"); }
+        seen["_" + key] = true;
+      });
+    }
+    return out;
+  }
+  function openBanlists(files, refused) {
+    var lists = [], ids = {};
+    files.filter(function (f) { return /(^|\/)banlist\.toml$/.test(f.path); }).forEach(function (f) {
+      var label = f.path.slice(0, -"/banlist.toml".length) || ".", list, problems;
+      try { list = compiler.parseToml(text(f.bytes)); }
+      catch (e) { refused.push([label, "banlist.toml: " + (e instanceof compiler.TomlError ? e.message : "not valid UTF-8")]); return; }
+      problems = banlistProblems(list);
+      if (problems.length) { refused.push([label, "banlist.toml: " + problems[0]]); return; }
+      if (ids[list.id]) { refused.push([label, "id " + list.id + " is also claimed by another banlist"]); return; }
+      ids[list.id] = true;
+      lists.push(list);
+    });
+    return lists;
+  }
+
   // ---------------------------------------------------------------- characters (docs/characters.md)
 
   var PEOPLE_FIELDS = ["schema", "id", "name", "changes", "page", "rank", "like", "like_name", "open", "parts", "from", "to", "place", "talk", "first", "partner", "joined", "gift", "challenge", "accept", "refuse", "beaten", "won", "draw", "profile", "sandwiches", "line"], PEOPLE_SAY = ["talk", "first", "partner", "joined", "gift", "challenge", "accept", "refuse", "beaten", "won", "draw"], TASTES = ["favourite", "loves", "enjoys", "likes", "soso", "dislikes", "hates"], LINE_FIELDS = ["say", "moment", "friendship", "name", "room", "parts", "from", "to"], PEOPLE_RANKS = ["red", "yellow", "blue", "teacher"], PLACE_FIELDS = ["from", "days", "name", "room", "x", "z", "dir", "walk", "say"];
@@ -623,16 +668,16 @@
     var compiled = files.filter(function (f) { return /\.tfcards$/i.test(f.path); });
     if (compiled.length) {
       if (files.length > 1) { fail("a compiled .tfcards file must be alone in a patch"); }
-      return { catalog: decode(compiled[0].bytes), art: {}, like: {}, clips: {}, packs: [], decks: [], characters: [], events: [], faces: {}, figures: {}, scenes: {}, refused: [], files: files };
+      return { catalog: decode(compiled[0].bytes), art: {}, like: {}, clips: {}, packs: [], decks: [], banlists: [], characters: [], events: [], faces: {}, figures: {}, scenes: {}, refused: [], files: files };
     }
     files = files.filter(function (f) { return !isLitter(f.path); });
-    if (!files.some(function (f) { return /(^|\/)(card|pack|deck|character|event)\.toml$/.test(f.path); })) { fail("no card.toml in it: a patch holds card folders"); }
+    if (!files.some(function (f) { return /(^|\/)(card|pack|deck|banlist|character|event)\.toml$/.test(f.path); })) { fail("no card.toml in it: a patch holds card folders"); }
     var built = compiler.compile(files), refused = built.refused.slice(), art = {};
     var catalog = built.bytes ? decode(built.bytes) : { archetypes: [], cards: [] }, known = {};
     catalog.cards.forEach(function (c) { known[c.id] = true; });
     var bad = {}, like = {};
     built.refused.forEach(function (r) { bad[r[0]] = true; });
-    var kept = files.filter(function (f) { return /(^|\/)((card|pack|deck|character|event)\.toml|(portrait|figure)\.(png|jpg)|original-effect\.txt|artwork\.[a-z0-9]{1,8}|picture\.(png|jpg)|(effect|summon)-[a-z][a-z0-9-]*\.lua|scene-[a-z]+\.clip|(summon|attack|activate|field|effect-[a-z][a-z0-9-]*)\.clip)$/.test(f.path); });
+    var kept = files.filter(function (f) { return /(^|\/)((card|pack|deck|banlist|character|event)\.toml|(portrait|figure)\.(png|jpg)|original-effect\.txt|artwork\.[a-z0-9]{1,8}|picture\.(png|jpg)|(effect|summon)-[a-z][a-z0-9-]*\.lua|scene-[a-z]+\.clip|(summon|attack|activate|field|effect-[a-z][a-z0-9-]*)\.clip)$/.test(f.path); });
     files.forEach(function (f) {
       var m = /^(?:(.*)\/)?artwork\.[a-z0-9]{1,8}$/.exec(f.path);
       if (!m) { return; }
@@ -705,10 +750,10 @@
       }
     });
     var people = openCharacters(files, refused);
-    return { catalog: catalog, art: art, like: like, clips: clips, packs: openPacks(files, refused), decks: openDecks(files, refused), events: openEvents(files, refused), characters: people.list, faces: people.faces, figures: people.figures, scenes: people.scenes, refused: refused, files: kept };
+    return { catalog: catalog, art: art, like: like, clips: clips, packs: openPacks(files, refused), decks: openDecks(files, refused), banlists: openBanlists(files, refused), events: openEvents(files, refused), characters: people.list, faces: people.faces, figures: people.figures, scenes: people.scenes, refused: refused, files: kept };
   }
 
-  var api = { unzip: unzip, zip: zip, open: open, decode: decode, merge: merge, packProblems: packProblems, deckProblems: deckProblems, characterProblems: characterProblems, eventProblems: eventProblems, canLend: canLend, ofGame: ofGame, PEOPLE_SAY: PEOPLE_SAY, TASTES: TASTES, SCENES: SCENES, PACK_RARITIES: PACK_RARITIES, clipProblem: clipProblem, clipMoments: clipMoments, CLIP: { width: CLIP_W, height: CLIP_H, seconds: CLIP_SECONDS, soundRate: CLIP_SOUND_RATE }, probeImage: probeImage, crc32: crc32, PatchError: PatchError };
+  var api = { unzip: unzip, zip: zip, open: open, decode: decode, merge: merge, packProblems: packProblems, deckProblems: deckProblems, banlistProblems: banlistProblems, characterProblems: characterProblems, eventProblems: eventProblems, canLend: canLend, ofGame: ofGame, PEOPLE_SAY: PEOPLE_SAY, TASTES: TASTES, SCENES: SCENES, PACK_RARITIES: PACK_RARITIES, clipProblem: clipProblem, clipMoments: clipMoments, CLIP: { width: CLIP_W, height: CLIP_H, seconds: CLIP_SECONDS, soundRate: CLIP_SOUND_RATE }, probeImage: probeImage, crc32: crc32, PatchError: PatchError };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; }
   root.TFPatch = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

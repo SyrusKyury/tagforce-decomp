@@ -11,6 +11,7 @@
 #include "savedata.h"
 #ifndef __MWERKS__
 #include "host_cards.h"
+#include "host_banlists.h"
 #endif
 
 extern unsigned short msd_mode;        /* 0x08E1FD48 operation, see msd_update */
@@ -103,6 +104,7 @@ int msd_run_autoload(void)
                     memcpy(sysstate_get(), p->data_buf, sysstate_size());
 #ifndef __MWERKS__
                     host_inv_loaded();
+                    host_banlist_loaded();
 #endif
                     sysstate_checksum();
                     sysvar_set_a94(1);
@@ -533,6 +535,7 @@ int msd_run_load(void)
                 memcpy(sysstate_get(), p->data_buf, sysstate_size());
 #ifndef __MWERKS__
                 host_inv_loaded();
+                host_banlist_loaded();
 #endif
                 sysstate_checksum();
                 sysvar_set_a94(1);

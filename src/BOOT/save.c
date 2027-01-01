@@ -8,6 +8,7 @@
 #include "allegrex.h"
 #ifndef __MWERKS__
 #include "host_cards.h"
+#include "host_banlists.h"
 #endif
 
 int sceUtilityGetSystemParamString(int id, char *out, int size);
@@ -93,6 +94,9 @@ void newgame_init(void)
     sceOpenPSIDGetOpenPSID(s->psid);
     cfg_defaults_apply();
     newgame_init_inventory();
+#ifndef __MWERKS__
+    host_banlist_new_game(); /* the player's own list, platform/pc/banlists.c */
+#endif
     x->unk94 = 0x92784;
     x->unk98 = 999;
     s->version = 0x10002;

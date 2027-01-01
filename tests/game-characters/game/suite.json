@@ -1,7 +1,7 @@
 {
   "game": true,
   "flags": ["-Itests/game-cards/shim"],
-  "sources": ["platform/pc/events.c", "platform/pc/characters.c", "platform/pc/recipes.c", "src/BOOT/card_db.c", "src/BOOT/deck.c", "src/BOOT/cfg.c", "src/BOOT/save.c", "src/BOOT/inv.c", "src/BOOT/wstr.c", "src/libstory/s_chr.c", "src/libstory/s_cal.c", "src/libstory/s_idmap.c", "src/libstory/s_msg.c", "src/libstory/s_ev.c", "src/libstory/s_vm.c", "src/libstory/s_vmcond.c", "src/libstory/s_vmops.c", "src/libtitle/t_chr.c"],
+  "sources": ["platform/pc/banlists.c", "platform/pc/events.c", "platform/pc/characters.c", "platform/pc/recipes.c", "src/BOOT/card_db.c", "src/BOOT/deck.c", "src/BOOT/cfg.c", "src/BOOT/save.c", "src/BOOT/inv.c", "src/BOOT/wstr.c", "src/libstory/s_chr.c", "src/libstory/s_cal.c", "src/libstory/s_idmap.c", "src/libstory/s_msg.c", "src/libstory/s_ev.c", "src/libstory/s_vm.c", "src/libstory/s_vmcond.c", "src/libstory/s_vmops.c", "src/libtitle/t_chr.c"],
   "tests": ["test_characters.c"],
   "quiet": ["st_pl_room_get", "heap_create", "sceKernelAllocateFpl", "sceKernelCreateFpl", "sysflag_test", "qsort", "wtext_strip_tags", "sysflag_get2", "sysflag_set", "sysflag_set2", "dl_ambient_color", "dl_set_tex_filter", "stt_set_*", "sev_set_table", "st_pickup_set_table", "st_mail_set_*", "st_lesson_set_*", "st_morning_set_*", "stalk_msg_*", "stalk_bu_*"],
   "mutants": [

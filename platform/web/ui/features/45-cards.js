@@ -27,6 +27,7 @@
         const decks = r.decks.length ? ` and ${r.decks.length} deck${r.decks.length === 1 ? '' : 's'} of characters (${r.decks.join(', ')})` : '';
         TF.log(`cards: ${r.name} installed, ${r.added} card${r.added === 1 ? '' : 's'}${packs}${decks} for the game${again()}`, 'ok');
         if ((r.events || []).length) TF.log(`cards: ${r.events.length === 1 ? 'the event' : 'the events'} ${r.events.join(', ')}: in the story, on ${r.events.length === 1 ? 'its' : 'their'} days`, 'ok');
+        if ((r.banlists || []).length) TF.log(`cards: banlist${r.banlists.length === 1 ? '' : 's'} ${r.banlists.join(', ')}: in Cards > Banlists you choose the one the game begins with`, 'ok');
         if ((r.changed || []).length) TF.log(`cards: ${r.changed.join(', ')}: changed as the patch says`, 'ok');
         if (r.characters.length) TF.log(`cards: ${r.characters.join(', ')}: in the story, and with a deck of his own in Free Duel`, 'ok');
         r.skipped.forEach(([what, why]) => TF.log(`cards: ${what}: ${why}`));
@@ -44,6 +45,31 @@
       if (!lines.length) { TF.log('cards: the game has not loaded its cards yet: wait for the title screen'); return; }
       TF.download('tagforce-card-numbers.txt', new Blob(['\ufeff' + lines.join('\r\n') + '\r\n'], { type: 'text/plain;charset=utf-8' }));
       TF.log(`cards: ${lines.length} numbers saved`, 'ok');
+    } });
+
+  /* The lists of forbidden and limited cards, the two of the game too: one of them can be the default. Each has its name and its card. */
+  TF.add({ id: 'cards-banlists', menu: 'Cards', kind: 'panel', window: true, order: 7, label: 'Banlists…',
+    async render(box) {
+      const { list, chosen } = await GC.banlists(), pick = async (id, name) => {
+        try { await GC.setBanlist(id); TF.log(`cards: ${id ? `the default banlist is ${name}` : 'the game keeps the banlist of the save'}${again()}`, 'ok'); } catch (e) { say(e); }
+      };
+      const row = (id, name, words, picture) => {
+        const radio = el('input', { type: 'radio', name: 'banlist', value: id, checked: id === chosen, onchange: () => pick(id, name) }), text = el('span', {});
+        text.append(el('b', { textContent: name }), el('small', { textContent: words }));
+        const line = el('label', { className: 'row banlist' });
+        line.append(radio, picture, text);
+        box.append(line);
+      };
+      const cover = (l) => {
+        const face = el('span', { className: 'cover', textContent: l.picture ? '' : l.name.slice(0, 1) }), show = (src) => { face.textContent = ''; face.style.backgroundImage = `url("${src}")`; };
+        const number = typeof l.cover === 'number' ? l.cover : (l.rows || [[]])[0] && (l.rows || [[]])[0][0];
+        if (l.picture) show(l.picture);
+        else if (number && number < 0x8000 && typeof TFArt !== 'undefined') TFArt.image(number).then((i) => { if (i) show(i.src); });      // as in the card editor
+        return face;
+      };
+      box.append(el('p', { className: 'muted', textContent: 'The default is put into a new game, and into your save the next time it is loaded. In the game you can choose another one from the Forbidden/Limited list.' }));
+      row('', 'No default', 'The save keeps the list it has', el('span', { className: 'cover', textContent: '–' }));
+      for (const l of list) row(l.id, l.name, (l.changed ? 'In the place of one of the game: ' : '') + (l.rows ? TFBanlists.counts(l.rows) : l.about) + (l.lost ? `. ${l.lost} of its cards not installed` : ''), cover(l));
     } });
 
   TF.add({ id: 'cards-list', menu: 'Cards', kind: 'panel', window: true, order: 5, label: 'Installed cards…',

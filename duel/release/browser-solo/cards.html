@@ -44,8 +44,8 @@
   .top nav a:hover { background: var(--muted); color: var(--foreground); }
   main { flex: 1; width: min(1120px, 100% - 32px); margin: 0 auto; padding: 32px 0 64px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 24px; }
   main.editing { padding-top: 0; }
-  main.editing > :not(#editor), main.packing > :not(#pack), main.decking > :not(#deck), main.peopling > :not(#person), main.telling > :not(#event) { display: none !important; }
-  main.packing, main.decking { padding-top: 0; }
+  main.editing > :not(#editor), main.packing > :not(#pack), main.banning > :not(#ban), main.decking > :not(#deck), main.peopling > :not(#person), main.telling > :not(#event) { display: none !important; }
+  main.packing, main.banning, main.decking { padding-top: 0; }
   footer { border-top: 1px solid var(--border); padding: 20px 0; font-size: 12px; color: var(--muted-foreground); }
 
   /* controls */
@@ -122,7 +122,7 @@
   #p-art-view { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
   #p-art-view figure { margin: 0; display: grid; gap: 4px; justify-items: center; font-size: 13px; }
   #p-art-view canvas { border-radius: 4px; }
-  #e-message:empty, #p-error:empty, #d-error:empty, #d-why:empty, #p-why:empty, #p-best:empty, #e-art-note:empty, #p-art-note:empty, #p-art-view:empty, #message:empty, #result:empty, .about:empty { display: none; }
+  #e-message:empty, #p-error:empty, #b-error:empty, #b-why:empty, #d-error:empty, #d-why:empty, #p-why:empty, #p-best:empty, #e-art-note:empty, #p-art-note:empty, #p-art-view:empty, #message:empty, #result:empty, .about:empty { display: none; }
   #cards { display: grid; gap: 24px 20px; grid-template-columns: repeat(auto-fill, minmax(min(46%, 180px), 1fr)); }
   .tile { display: grid; gap: 6px; align-content: start; min-width: 0; }
   .face { width: 100%; display: block; aspect-ratio: 108 / 154; border-radius: 6px; }
@@ -178,7 +178,7 @@
   /* editor */
   .bar { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 0; margin-bottom: 16px; background: color-mix(in oklab, var(--background) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
   .bar h2 { font-size: 18px; margin-right: auto; }
-  .bar :is(#e-message, #p-error, #d-error) { flex: 1 0 100%; order: 5; }
+  .bar :is(#e-message, #p-error, #b-error, #d-error) { flex: 1 0 100%; order: 5; }
   .columns { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) 280px; align-items: start; }
   .fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
   .side { position: sticky; top: 80px; }
@@ -286,13 +286,13 @@
   body.building { height: 100dvh; overflow: hidden; }
   body.building > .top, body.building > footer { display: none; }
   body.building main { width: 100%; padding: 0; min-height: 0; display: block; }
-  #deck:not([hidden]), #pack:not([hidden]), .d-form { height: 100%; min-height: 0; }
+  #deck:not([hidden]), #pack:not([hidden]), #ban:not([hidden]), .d-form { height: 100%; min-height: 0; }
   .d-form { display: flex; flex-direction: column; }
   .d-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 16px; background: var(--card); border-bottom: 1px solid var(--border); }
   .d-head > .d-name { flex: 0 1 260px; min-width: 0; font-weight: 600; }
   .d-head > [role=alert] { flex-basis: 100%; }
   .d-head > .badge { margin-left: auto; }
-  .d-settings { position: relative; min-width: 0; } #deck summary, #pack summary { margin: 0; }
+  .d-settings { position: relative; min-width: 0; } #deck summary, #pack summary, #ban summary { margin: 0; }
   .d-settings > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: var(--control); padding: 0 12px; border: 1px solid var(--input); border-radius: var(--radius-md); }
   .d-settings > summary::after { content: "▾"; color: var(--muted-foreground); }
   .d-settings.todo > summary { border-color: var(--destructive); }
@@ -421,6 +421,7 @@
   @media (max-width: 860px) { .w-days { grid-template-columns: 1fr 2fr; } .w-build { grid-template-columns: minmax(0, 1fr); } #w-rows li { grid-template-columns: 1fr 1fr; } #w-rows li > :nth-child(3) { grid-column: 1 / -1; } }
   /* pack builder: a row for each rarity */
   .p-common { --tone: #7d8590; } .p-rare { --tone: #3b82c4; } .p-super-rare { --tone: #a35bd6; } .p-ultra-rare { --tone: #d39a1e; }
+  .b-forbidden { --tone: #c2373f; } .b-limited { --tone: #c9761b; } .b-semi { --tone: #8a7a12; } .p-rarities.b-limits { grid-template-columns: 1fr; } #b-from { width: auto; max-width: 180px; margin: 0; }
   .p-table { display: flex; flex-direction: column; gap: 10px; }
   .p-row { border: 1px solid var(--border); border-left: 4px solid var(--tone); border-radius: 10px; padding: 8px 12px 12px; background: var(--card); }
   .p-row.over { background: color-mix(in oklab, var(--tone) 18%, var(--card)); }
@@ -641,6 +642,61 @@
         <div id="p-find" class="d-search"></div>
       </div>
       <dialog id="p-opened" class="d-hand" aria-label="An opened pack"><h2>An opened pack</h2><div id="p-opened-cards" class="d-hand-cards"></div><div class="actions"><button id="p-opened-again" type="button">Open another</button><button id="p-opened-close" type="button" class="main">Close</button></div></dialog>
+    </form>
+  </section>
+
+  <section aria-labelledby="h-ban" id="ban" hidden>
+    <form id="b-form" class="d-form" novalidate>
+      <h2 id="h-ban" class="sr">Banlist</h2>
+      <div class="d-head">
+        <button id="b-cancel" type="button" class="ghost">Close</button>
+        <input id="b-name" class="d-name" type="text" maxlength="31" autocomplete="off" aria-label="Name of the banlist" placeholder="Name of the banlist">
+        <details id="b-settings" class="d-settings">
+          <summary><span id="b-what" class="d-who"></span></summary>
+          <div class="d-sheet">
+            <label>Card on the cover<select id="b-cover"></select></label>
+            <p id="b-about" class="help"></p>
+            <button id="b-delete" type="button" class="ghost danger">Delete banlist</button>
+          </div>
+        </details>
+        <p id="b-state" class="badge"></p>
+        <button type="submit" class="main">Save banlist</button>
+        <p id="b-error" class="bad" role="alert"></p>
+      </div>
+      <div class="d-tabs" role="group" aria-label="What to show"><button id="b-tab-table" type="button">Banlist</button><button id="b-tab-search" type="button">Add cards</button></div>
+      <div id="b-build" class="d-build" data-pane="table">
+        <aside id="b-front" class="d-front" aria-label="The card in front"></aside>
+        <div class="d-middle">
+          <div class="d-tools">
+            <button id="b-undo" type="button" class="ghost">Undo</button>
+            <button id="b-redo" type="button" class="ghost">Redo</button>
+            <button id="b-clear" type="button" class="ghost">Clear</button>
+            <span class="d-gap"></span>
+            <select id="b-from" aria-label="Copy a list"></select>
+            <label class="pick ghost">Import<input id="b-file" type="file" accept=".ydk,.txt"></label>
+          </div>
+          <div id="b-no-facts" class="d-notice" hidden>
+            <p><b>The texts of the cards could not be read.</b> Without them there are names and pictures, but no filters.</p>
+            <button id="b-again" type="button">Try again</button>
+          </div>
+          <div id="b-table" class="d-table p-table">
+            <section class="p-row b-forbidden" data-limit="0" aria-label="Forbidden">
+              <header><button type="button" class="p-title" data-into="0" title="Put the cards of the search here">Forbidden</button><span id="b-n-forbidden" class="p-n"></span><span class="muted">no copy in a deck</span></header>
+              <div id="b-cards-forbidden" class="p-cards" role="group" aria-label="Forbidden cards"></div>
+            </section>
+            <section class="p-row b-limited" data-limit="1" aria-label="Limited">
+              <header><button type="button" class="p-title" data-into="1" title="Put the cards of the search here">Limited</button><span id="b-n-limited" class="p-n"></span><span class="muted">one copy in a deck</span></header>
+              <div id="b-cards-limited" class="p-cards" role="group" aria-label="Limited cards"></div>
+            </section>
+            <section class="p-row b-semi" data-limit="2" aria-label="Semi-Limited">
+              <header><button type="button" class="p-title" data-into="2" title="Put the cards of the search here">Semi-Limited</button><span id="b-n-semi" class="p-n"></span><span class="muted">two copies in a deck</span></header>
+              <div id="b-cards-semi" class="p-cards" role="group" aria-label="Semi-Limited cards"></div>
+            </section>
+          </div>
+          <div class="d-foot"><p id="b-why" class="problem muted" role="status"></p><p id="b-said" class="d-said muted" role="status"></p></div>
+        </div>
+        <div id="b-find" class="d-search"></div>
+      </div>
     </form>
   </section>
 
@@ -892,6 +948,8 @@
 <script src="web_art.js"></script>
 <script src="card_table.js"></script>
 <script src="pack_editor.js"></script>
+<script src="banlists.js"></script>
+<script src="ban_editor.js"></script>
 <script src="deck_editor.js"></script>
 <script src="room_view.js"></script>
 <script src="person_editor.js"></script>

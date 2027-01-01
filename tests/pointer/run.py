@@ -61,7 +61,7 @@ def missing_tools():
     return None
 
 
-NO_CARDS = {"host_cards_end": 6958, "host_cards_rows": 2600}      # include/host_cards.h without a card of the player
+NO_CARDS = {"host_cards_end": 6958, "host_cards_rows": 2600, "host_banlist_count": 0, "host_banlist_name": 0}      # include/host_cards.h and host_banlists.h without a card or a list of the player
 
 
 def stand_ins(objects, out, quiet):

@@ -1,7 +1,7 @@
 /* TFCreator: the frame of TF-Patch Creator, in React (third_party/react): the sections at the top, and in each what the author has: cards, decks, booster packs,
  * characters, events, patches. What there is comes from cards.js (TFCards), which also opens the forms; this file changes nothing by itself.
  *
- *   TFCreator.go(page)      page: "cards", "decks", "packs", "people", "events", "patches", "try". With a form open it asks that form to close first
+ *   TFCreator.go(page)      page: "cards", "decks", "packs", "banlists", "people", "events", "patches", "try". With a form open it asks that form to close first
  *   TFCreator.tilt(element) an element that turns a little towards the pointer
  *   TFCreator.folders(nav, root, key)   the panels of a form (data-folder, data-name) as a tree at its left, one open at a time; a hidden panel is not in it
  *
@@ -13,8 +13,8 @@ const TFCreator = (() => {
   const plain = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const word = (s) => String(s || "").replace(/(^|-)[a-z]/g, (x) => x.toUpperCase());
   const plural = (n, what) => n + " " + what + (n === 1 ? "" : "s");
-  const PAGES = [["cards", "Cards"], ["decks", "Decks"], ["packs", "Booster Packs"], ["people", "Characters"], ["events", "Events"]], MORE = [["patches", "Patches"], ["try", "Test duels"]];
-  const FORMS = [["editor", "e-cancel"], ["pack", "p-cancel"], ["deck", "d-cancel"], ["person", "w-cancel"], ["event", "v-cancel"]];
+  const PAGES = [["cards", "Cards"], ["decks", "Decks"], ["packs", "Booster Packs"], ["banlists", "Banlists"], ["people", "Characters"], ["events", "Events"]], MORE = [["patches", "Patches"], ["try", "Test duels"]];
+  const FORMS = [["editor", "e-cancel"], ["pack", "p-cancel"], ["ban", "b-cancel"], ["deck", "d-cancel"], ["person", "w-cancel"], ["event", "v-cancel"]];
   const RARITY = { common: ["C", "Common"], rare: ["R", "Rare"], super: ["SR", "Super Rare"], ultra: ["UR", "Ultra Rare"] }, ORDER = Object.keys(RARITY);
   const rarityOf = (c) => (RARITY[c.rarity] ? c.rarity : "common");
   const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -189,7 +189,7 @@ const TFCreator = (() => {
       if (seen && !(x.cover && x.cover.art)) { x.gameCover().then((src) => { if (!gone) { setGame(src); } }, () => {}); }
       return () => { gone = true; };
     }, [seen, x]);
-    return h(Box, { kind: "deckbox", name: x.name, small: x.small, why: x.why, cover: own || game, label: "Edit " + x.name, onOpen: x.open }, h("button", { type: "button", className: "ghost", title: "The same cards for another character", "aria-label": "Copy " + x.name, onClick: x.copy }, "Copy"));
+    return h(Box, { kind: "deckbox", name: x.name, small: x.small, why: x.why, cover: own || game, label: "Edit " + x.name, onOpen: x.open }, h("button", { type: "button", className: "ghost", title: x.copyTitle || "The same cards for another character", "aria-label": "Copy " + x.name, disabled: !x.copy, onClick: x.copy }, "Copy"));
   }
 
   // ---- characters and events
@@ -212,7 +212,7 @@ const TFCreator = (() => {
         h("button", { type: "button", className: "ghost", "aria-label": "Remove " + p.name, onClick: () => TFCards.remove(p.name) }, "Remove")), p.refused.length > 0 && h("ul", { className: "notes" }, p.refused.map((r, i) => h("li", { key: i }, r))));
   }
   const Patches = ({ all, hidden }) => h("section", { id: "patches-section", "aria-label": "Patches", hidden }, h(Head, { title: "Patches" }, h("button", { type: "button", disabled: !all.ready, onClick: () => $("file").click() }, "Import .zip"), h("button", { type: "button", disabled: !all.ready, onClick: () => $("folder").click() }, "Import folder")),
-    h("p", { className: "muted c-lead" }, "A patch is a .zip of cards, booster packs, characters, their decks and events. Download it and install it from the Cards menu of the game. Everything stays in this browser."),
+    h("p", { className: "muted c-lead" }, "A patch is a .zip of cards, booster packs, banlists, characters, their decks and events. Download it and install it from the Cards menu of the game. Everything stays in this browser."),
     all.patches.length ? h("ul", { id: "patches", className: "panel" }, all.patches.map((p) => h(Patch, { key: p.name, p }))) : h("ul", { id: "patches", hidden: true }), !all.patches.length && h(Empty, { title: "No patches yet" }, "What you make goes into one. You can also drop a .zip here."), all.patches.length > 1 && h("p", { className: "help", id: "order-note" }, "When two patches have a card with the same id, the lower one in the list wins."));
 
   function Top({ all }) {
@@ -225,6 +225,7 @@ const TFCreator = (() => {
     return h(React.Fragment, null, h(Cards, { all, hidden: now !== "cards" }),
       h(Shelf, { id: "decks", title: "Decks", label: "Search decks", hidden: now !== "decks", list: all.decks, empty: ["No decks yet", "A deck that a character plays, on some days of the story or in an event."], add: make("new-deck", "New deck", () => TFCards.newDeck(), true), row: (x) => h(DeckBox, { key: x.id, x, seen: now === "decks" }) }),
       h(Shelf, { id: "packs", title: "Booster Packs", label: "Search booster packs", hidden: now !== "packs", list: all.packs, empty: ["No booster packs yet", "They are sold in the shop of the game, on the second page of the shelf."], add: make("new-pack", "New booster pack", () => TFCards.newPack(), true), row: (x) => h(PackBox, { key: x.id, x }) }),
+      h(Shelf, { id: "banlists", title: "Banlists", label: "Search banlists", hidden: now !== "banlists", list: all.banlists, empty: ["No banlists", ""], add: make("new-ban", "New banlist", () => TFCards.newBan(), true), row: (x) => h(DeckBox, { key: x.id, x: { ...x, copyTitle: "A new banlist with the same cards" }, seen: now === "banlists" }) }),
       h(Shelf, { id: "people", title: "Characters", label: "Search characters", hidden: now !== "people", list: all.people, empty: ["No characters yet", "Duelists of your own, in the list of the game, in Free Duel and in the story."], add: [h(React.Fragment, { key: "p" }, make("change-person", "Change a character of the game", () => TFCards.newPerson(true)), make("new-person", "New character", () => TFCards.newPerson(false), true))], row: (x) => h(Person, { key: x.id, x }) }),
       h(Shelf, { id: "events", title: "Events", label: "Search events", hidden: now !== "events", list: all.events, empty: ["No events yet", "Scenes of the story, on some of its days, with your characters and those of the game."], add: make("new-event", "New event", () => TFCards.newEvent(), true), row: (x) => h(EventRow, { key: x.id, x }) }),
       h(Patches, { all, hidden: now !== "patches" }));

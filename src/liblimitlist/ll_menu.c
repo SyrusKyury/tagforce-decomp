@@ -6,6 +6,7 @@
 #include "menu.h"
 #ifndef __MWERKS__
 #include "host_cards.h"
+#include "host_banlists.h" /* the player's own lists, platform/pc/banlists.c */
 #define CARD_IDS_END host_cards_end() /* also the player's own cards */
 #else
 #define CARD_IDS_END 6958
@@ -136,7 +137,11 @@ void ll_menu_open_saves(void)
 {
     MenuWidget *w = &llm.w;
     MenuItemDef *d = &w->def;
+#ifndef __MWERKS__
+    unsigned short n = llm.n_saves + 2 + host_banlist_count();
+#else
     unsigned short n = llm.n_saves + 2;
+#endif
 
     memset(w, 0, sizeof(*w));
     d->visible = 1;
@@ -219,7 +224,11 @@ void ll_menu_update(void)
             llm.step = 0;
             break;
         case 1:
+#ifndef __MWERKS__
+            host_banlist_apply(HOST_BANLIST_START);
+#else
             newgame_init_inventory();
+#endif
             ll_build();
             ll.state = 2;
             ll_saves_free();
@@ -281,6 +290,19 @@ void *ll_menu_draw_save(void *dl, int index, int x, int y)
     font_set_size(12, 12);
     font_set_color(0xFF000000);
     font_text_set(dl);
+#ifndef __MWERKS__
+    { /* after the two of the game the player's own, then those of the Memory Stick */
+        int own = host_banlist_count();
+        unsigned short *name = index < 2 ? host_banlist_name(index == 0 ? HOST_BANLIST_START : HOST_BANLIST_SECOND) : index - 2 < own ? host_banlist_name(host_banlist_key(index - 2)) : 0;
+
+        if (name != 0) {
+            font_draw_wtext(x << 6, (y + 2) << 6, 19200, name);
+            return font_text_clear();
+        }
+        if (index >= 2)
+            index -= own;
+    }
+#endif
     switch (index) {
     case 0:
         font_draw_wtext(x << 6, (y + 2) << 6, 19200, sysmsg_get(23));
@@ -298,6 +320,24 @@ void *ll_menu_draw_save(void *dl, int index, int x, int y)
 /* applies choice 0 (new game list), 1 (the default list) or a saved list, then rebuilds */
 int ll_apply_list(unsigned short choice)
 {
+#ifndef __MWERKS__
+    int own = host_banlist_count();
+
+    if (choice == 0 || (choice >= 2 && choice - 2 < own)) {
+        host_banlist_apply(choice == 0 ? HOST_BANLIST_START : host_banlist_key(choice - 2));
+        ll_build();
+        return 1;
+    }
+    if (choice == 1 && host_banlist_apply(HOST_BANLIST_SECOND)) {
+        if (host_banlist_name(HOST_BANLIST_SECOND) == 0)
+            sysstate_set_player_name(table_get_entry(llres_get(0x1020), 9));
+        ll_build();
+        return 1;
+    }
+    if (choice >= 2)
+        choice -= own;
+    host_banlist_none();
+#endif
     if (choice == 0) {
         newgame_init_inventory();
     } else {
