@@ -260,7 +260,12 @@
   .sentence { overflow-wrap: anywhere; }
   .filter { display: grid; gap: 10px; } details.filter { display: block; } .filter > p { margin: 0; overflow-wrap: anywhere; }
   .material-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px 16px 16px; background: var(--muted); border-radius: var(--radius-md); container-type: inline-size; }
-  .material-row > header { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
+  .gets { display: grid; gap: 10px; padding: 12px 14px; border-left: 3px solid var(--ring, currentColor); background: var(--card); }
+  .gets > h5, .gets > p { margin: 0; } .gets > h5 { font-size: 13px; line-height: 20px; font-weight: 600; }
+  .gets-add { display: flex; flex-wrap: wrap; gap: 6px; } .gets-add button { border: 1px solid var(--border); }
+  .gets-one { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 8px 12px 12px; background: var(--muted); container-type: inline-size; } .gets-one h4 { margin: 0; font-size: 13px; font-weight: 600; }
+  .given-list { display: grid; gap: 6px; justify-items: start; } .given-one { height: auto; padding: 8px 10px; display: grid; gap: 2px; justify-items: start; justify-content: start; text-align: left; white-space: normal; border: 1px solid var(--border); width: 100%; } .given-one span { color: var(--muted-foreground); font-weight: 400; }
+  .material-row > header, .gets-one > header { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
   .material-row > header button { margin-right: -8px; }
   .material-row > header button:hover { background: var(--card); }
   .material-row :is(input, select) { background-color: var(--card); }

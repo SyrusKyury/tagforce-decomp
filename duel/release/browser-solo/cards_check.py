@@ -389,7 +389,7 @@ def editor(page, tmp):
     set_part("do.0.from.deck", "true")
     set_part("do.0.consume", "banish")
     set_part("do.0.filter.race.dragon", "true")
-    click("#e-scripts button", "Give the monster a bonus")
+    click("#e-scripts .gets-add button", "+ ATK")
     page.expect("a Fusion Summon with materials of the Deck, for some monsters, and a bonus", preview("Ready") and all(w in sentence() for w in ("Dragon Fusion Monster", "or Deck", "banished", "gains 500 ATK")), sentence() + page.text("#e-preview"))
     page.shot("editor-fusion-effect.png", 1280, 3000)
     click('#e-scripts button[aria-label="Remove action 2"]')
@@ -780,10 +780,10 @@ def editor(page, tmp):
     choose(0, "do.0.until", "field")
     page.expect("monsters get an effect", preview("Ready") and "the effect this card gives for as long as it stays on the field" in sentence(), sentence())
     page.expect("giving has icons", ev(no_icon) == "", ev(no_icon))
-    ev("document.querySelector('#e-scripts [data-part=\"given\"]').click()")
+    choose(0, "given", "1")
     choose(0, "timing", "destroys")
     page.expect("an effect for a monster", preview("Ready") and "For the monster it gives this to: When it destroys a monster by battle" in sentence(), sentence())
-    ev("document.querySelector('#e-scripts [data-part=\"given\"]').click()")
+    choose(0, "given", "")
     page.expect("and for the card again", preview("Ready") and "For the monster it gives this to" not in sentence(), sentence())
     fill("e-type", "trap")
     choose(0, "timing", "activate")
@@ -1315,6 +1315,15 @@ def edited_cards(page):
     module.edited(page)
 
 
+def summon_bonuses(page):
+    """What the monster that an effect Summons gets: tests/game-cards/bonus_check.py."""
+    spec = importlib.util.spec_from_file_location("bonus_page_check", HERE.parents[2] / "tests/game-cards/bonus_check.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    page.load()
+    module.bonuses(page)
+
+
 def deck_builder(page, tmp):
     """The decks of characters: tests/deck-builder/page_check.py, which needs this file."""
     sys.modules.setdefault("cards_check", sys.modules[__name__])
@@ -1369,6 +1378,7 @@ def main(argv):
                 ban_lists(page, tmp)
                 deck_builder(page, tmp)
                 edited_cards(page)
+                summon_bonuses(page)
         finally:
             server.shutdown()
     print("FAILED: " + "; ".join(page.failures) if page.failures else f"all checks passed ({'native engine' if args.native else 'wasm engine'})")

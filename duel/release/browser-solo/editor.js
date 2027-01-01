@@ -245,8 +245,10 @@ const TFEditor = (() => {
   }
   /* The effects in their order; those of a group are together, where its first one is. */
   function effectBranches() {
-    const out = [], line = (s, i) => ["effect:" + s.key, "Effect " + (i + 1), sentenceOf(s)];
+    const from = giver(), mine = given(), line = (s, i) => ["effect:" + s.key, "Effect " + (i + 1), sentenceOf(s), ...(s === from && mine.length ? [mine.map((x) => ["effect:" + x.key, "Its effect " + (effectsOf().indexOf(x) + 1), withNames(TFWriter.describe({ ...programOf(x), given: undefined }))])] : [])];
+    const out = [];
     effectsOf().forEach((s, i) => {
+      if (from && mine.includes(s)) { return; }                 // below the one that gives it
       const n = groupOf(s), at = out.find((x) => x[0] === "group:" + n);
       if (at) { at[3].push(line(s, i)); } else if (n) { out.push(["group:" + n, "Group " + n, programOf(s).group_more ? "One or more" : "Only one", [line(s, i)]]); } else { out.push(line(s, i)); }
     });
@@ -700,7 +702,52 @@ const TFEditor = (() => {
     return text.replace(/"([^"]+)"/g, (all, id) => (names.has(id) ? `"${names.get(id)}"` : all)).replace(/(?:copy of )?card (\d{4})/g, (all, n) => (gameName(n) ? `"${gameName(n)}"` : all));
   }
 
-  function stepBox(s, program, passive, step, i, put) {
+  // ---- what the monster that an action brings gets: the actions right after it that are about that monster, shown inside it
+  const BRINGS = ["summon", "fusion", "ritual"];
+  const BONUSES = [["atk", "ATK", { n: 500 }], ["def", "DEF", { n: 500 }], ["rule", "A rule"], ["give", "An effect"], ["disable", "No effects"], ["level", "Level"], ["attribute", "Attribute"], ["race", "Type"]];
+  const BONUS_HELP = { rule: "It cannot be destroyed in battle, attacks directly, cannot attack…", give: "An effect that you write, and the monster has", disable: "The effects of its own card are negated" };
+  /* How the actions after this one call the monster, or null. */
+  const comer = (program, i) => { const step = program.do[i]; return program.one_of || step.later || !BRINGS.includes(step.verb) ? null : ["self", "culprit", "chosen"].includes(step.pick) ? step.pick : "chosen"; };
+  function bonusesOf(program, i) {
+    const pick = comer(program, i), out = [];
+    for (let k = i + 1; pick && k < program.do.length && program.do[k].pick === pick && BONUSES.some(([verb]) => verb === program.do[k].verb); k++) { out.push(k); }
+    return out;
+  }
+  const isBonus = (program, k) => program.do.some((x, i) => i < k && bonusesOf(program, i).includes(k));
+  const given = () => effectsOf().filter((s) => (programOf(s) || {}).given), giver = () => effectsOf().find((s) => !(programOf(s) || { given: true }).given && programOf(s).do.some((x) => x.verb === "give"));
+  const numberOf = (s) => "Effect " + (effectsOf().indexOf(s) + 1);
+  function newGiven() {
+    addScript({ program: 1, given: true, timing: "always", do: [{ verb: "atk", pick: "self", n: 500 }] });
+    const made = scripts[scripts.length - 1];
+    drawScripts(); changed(); goTo("effect:" + made.key);
+  }
+  /* The effects that the monster is given, each with the way to its page. */
+  function givenList() {
+    const all = given(), add = make("button", { type: "button", className: "ghost adder", textContent: "+ Another effect for it", disabled: full(), onclick: newGiven });
+    return make("div", { className: "given-list" }, ...all.map((x) => make("button", { type: "button", className: "ghost given-one", title: "Open it", onclick: () => goTo("effect:" + x.key) }, make("b", { textContent: numberOf(x) }), make("span", { textContent: withNames(TFWriter.describe({ ...programOf(x), given: undefined })) }))), add);
+  }
+  function bonusBox(s, program, passive, i, put) {
+    const pick = comer(program, i);
+    if (!pick || passive) { return []; }
+    const mine = bonusesOf(program, i), end = i + 1 + mine.length, room = program.do.length < TFWriter.PROGRAM_STEPS, can = TFWriter.programVerbs(card, program.timing);
+    const offers = BONUSES.filter(([verb]) => can.includes(verb) && TFWriter.picksFor(card, program.timing, verb, true).includes(pick) && !(verb === "give" && mine.some((k) => program.do[k].verb === "give")));
+    const begin = (verb, more) => {
+      const step = { verb, pick, ...(TFWriter.lasts(program.timing, verb).includes("field") ? { until: "field" } : {}), ...more };
+      put({ do: [...program.do.slice(0, end), step, ...program.do.slice(end)] });
+      if (verb === "give" && !given().length) { newGiven(); }
+    };
+    return [make("section", { className: "gets" }, make("h5", { textContent: "What the summoned monster gets" }),
+      ...(mine.length ? [] : [make("p", { className: "muted", textContent: "Nothing: it is as its card says." })]),
+      ...mine.map((k) => stepBox(s, program, passive, program.do[k], k, put, true)),
+      make("div", { className: "gets-add" }, ...offers.map(([verb, words, more]) => {
+        const b = make("button", { type: "button", className: "ghost", textContent: "+ " + words, title: room ? BONUS_HELP[verb] || "" : "An effect has at most " + TFWriter.PROGRAM_STEPS + " actions", disabled: !room || (verb === "give" && !given().length && full()), onclick: () => begin(verb, more) });
+        b.dataset.gets = verb;
+        return b;
+      })))];
+  }
+
+  /* inside: it is a bonus of the monster that the action before brings. */
+  function stepBox(s, program, passive, step, i, put, inside) {
     const before = !program.one_of && program.do.slice(0, i).some(TFWriter.choosesCards), first = i === 0 || Boolean(program.one_of);
     const set = (change) => put({ do: program.do.map((x, k) => (k === i ? { ...x, ...change } : x)) });
     const likes = TFWriter.likesOf(program.timing, { before, paid: TFWriter.costsOf(program).some(TFWriter.paysCards) });      // what the cards can be compared with
@@ -717,12 +764,12 @@ const TFEditor = (() => {
       if (equal[verb]) { set({ verb: equal[verb][0], mode: undefined, per: undefined, n: 100, of: { card: "each", stat: equal[verb][1] } }); return; }
       [...s.shown].filter((k) => k.startsWith(path + ".")).forEach((k) => s.shown.delete(k));
       // an amount and a player mean something else for another action
-      set({ verb, n: undefined, ...(verb === "fusion" || verb === "ritual" ? { from: undefined, filter: undefined, fits: undefined } : {}), ...(["choose", "all", "random"].includes(step.pick) ? {} : { pick: undefined }), ...(v.who || TFWriter.VERBS[verb].who ? { side: undefined } : {}) });
+      set({ verb, n: undefined, ...(verb === "fusion" || verb === "ritual" ? { from: undefined, filter: undefined, fits: undefined } : {}), ...(["choose", "all", "random"].includes(step.pick) ? {} : { pick: undefined }), ...(v.who || TFWriter.VERBS[verb].who ? { side: undefined } : {}), ...(verb === "summon" && step.verb !== "summon" ? { side: "self" } : {}) });
     };
     const attach = step.verb === "attach";                // an Equip Spell: who can have it. Always the first action
-    add(control(s, "What happens", path + ".verb", attach ? [["attach", v.label]] : verbs, own(step.verb) ? step.verb : "go", (verb) => {
+    if (!inside) { add(control(s, "What happens", path + ".verb", attach ? [["attach", v.label]] : verbs, own(step.verb) ? step.verb : "go", (verb) => {
       if (verb !== "go") { become(verb); } else { set({ verb: "to_hand", pick: undefined, side: "self", from: ["deck"], n: undefined }); }   // the most common one: a search
-    }), "s6");
+    }), "s6"); }
     if (TFWriter.MOVES[step.verb]) { add(control(s, "To", path + ".to", goes.map((k) => [k, TFWriter.MOVES[k]]), step.verb, become), "s6"); }
     const picks = TFWriter.picksFor(card, program.timing, step.verb, before);
     if (v.who) { add(control(s, "Who", path + ".side", [["self", "You"], ["opponent", "Your opponent"], ...(/^(look|order|win|declare|excavate)/.test(step.verb) ? [] : [["both", "Each player"]])], step.side, (side) => set({ side }))); }
@@ -783,7 +830,7 @@ const TFEditor = (() => {
       if (!step.token && !step.original) { values(); }
     }
     if (attach) { add(control(s, "Which monster", path + ".from", [["monster", "One on the field"], ["graveyard", "One of the Graveyard: it is Special Summoned"]], step.from[0], (from) => set({ from: [from], side: from === "monster" ? "both" : "self", position: undefined })), "s6"); }
-    if (picks.length && step.verb !== "union" && !attach) { add(control(s, "Which cards", path + ".pick", picks.map((k) => [k, k === "chosen" && TFWriter.fusionBefore(program, i) ? "The monster it brought" : k === "culprit" ? TFWriter.culpritName(program.timing) : k === "other" ? TFWriter.otherOf(program.timing) : TFWriter.PICKS[k]]), step.pick, (pick) => set({ pick }))); }
+    if (picks.length && step.verb !== "union" && !attach && !inside) { add(control(s, "Which cards", path + ".pick", picks.map((k) => [k, k === "chosen" && TFWriter.broughtBefore(program, i) ? "The monster it brought" : k === "culprit" ? TFWriter.culpritName(program.timing) : k === "other" ? TFWriter.otherOf(program.timing) : TFWriter.PICKS[k]]), step.pick, (pick) => set({ pick }))); }
     const listed = step.pick === "choose" || step.pick === "all" || step.pick === "random", united = step.verb === "union" || attach;
     if (attach) {
       add(control(s, "Whose", path + ".side", Object.entries(TFWriter.SIDES).map(([k, w]) => [k, word(w)]), step.side, (side) => set({ side })));
@@ -829,11 +876,12 @@ const TFEditor = (() => {
         { wide: true, start: () => set({ no_target: true }) });
     }
     if (listed && step.from.includes("deck")) { extra("top", "Only the top cards of the Deck", step.top, () => [numberField("Only the top cards", path + ".top", step.top, { low: 0, high: 20, any: "Whole Deck" }, (top) => set({ top }))]); }
-    const box = make("div", { className: "material-row" });
-    const head = make("header", {}, make("h4", { textContent: program.do.length > 1 ? `Action ${i + 1}` : "Action" }));
-    if (program.do.length > 1 && !attach) {
-      const remove = make("button", { type: "button", className: "ghost remove", textContent: "Remove", onclick: () => put({ do: program.do.filter((_, k) => k !== i) }) });
-      remove.setAttribute("aria-label", `Remove action ${i + 1}`);
+    const bonus = inside && BONUSES.find(([verb]) => verb === step.verb), own_ = program.do.filter((_, k) => !isBonus(program, k));
+    const box = make("div", { className: inside ? "gets-one" : "material-row" });
+    const head = make("header", {}, make("h4", { textContent: bonus ? bonus[1] : own_.length > 1 ? `Action ${own_.indexOf(step) + 1}` : "Action" }));
+    if ((inside || own_.length > 1) && !attach) {
+      const remove = make("button", { type: "button", className: "ghost remove", textContent: "Remove", onclick: () => { const with_ = [i, ...bonusesOf(program, i)]; put({ do: program.do.filter((_, k) => !with_.includes(k)) }); } });
+      remove.setAttribute("aria-label", bonus ? "Remove bonus: " + bonus[1] : `Remove action ${own_.indexOf(step) + 1}`);
       head.append(remove);
     }
     box.append(head, row);
@@ -918,9 +966,6 @@ const TFEditor = (() => {
       if (card.type === "monster") { extra("itself", "This card is one of them", step.itself, () => [tick("This card has to be one of the materials", path + ".itself", Boolean(step.itself), (itself) => set({ itself }))], { wide: true, start: () => set({ itself: true }) }); }
       if (step.from && step.from.includes("graveyard") && !step.consume) { box.append(make("p", { className: "muted", textContent: "Those of the Graveyard are banished." })); }
       box.append(filterBox(s, path + ".filter", rite ? "Ritual Monsters it can bring" : "Fusion Monsters it can bring", step.filter, "monster", (filter) => set({ filter }), likes));
-      if (!program.one_of && program.do.length < TFWriter.PROGRAM_STEPS) {
-        box.append(make("button", { type: "button", className: "ghost", textContent: "Give the monster a bonus", onclick: () => put({ do: [...program.do.slice(0, i + 1), { verb: "atk", pick: "chosen", n: 500, until: "field" }, ...program.do.slice(i + 1)] }) }));
-      }
     }
     if (step.verb === "negate") { extra("keep", "Do not destroy the card", step.keep, () => [tick("Do not destroy the card", path + ".keep", Boolean(step.keep), (keep) => set({ keep }))], { start: () => set({ keep: true }) }); }
     if (v.rules) { box.append(ticks("Rules", path + ".rules", TFWriter.RULES.filter((r) => r.group !== "activation").map((r) => [r.key, r.label]), step.rules, (rules) => set({ rules }))); }
@@ -949,7 +994,9 @@ const TFEditor = (() => {
       extra("link", "Link them to this card", step.link, () => [control(s, "When this card leaves the field", path + ".link", Object.entries(TFWriter.LINKS), step.link, (link) => set({ link })),
         make("p", { className: "help", textContent: "Other effects of this card can be about them: in a filter, Something has happened to it, Is linked to this card." })], { wide: true, parts: ["link"], start: () => set({ link: "destroy" }) });
     }
+    if (step.verb === "give") { box.append(givenList()); }
     if (extras.length) { box.append(criteria(s, path, "Add an option…", extras)); }
+    if (!inside) { box.append(...bonusBox(s, program, passive, i, put)); }
     return box;
   }
 
@@ -1070,8 +1117,14 @@ const TFEditor = (() => {
     if (places.length) { whens.append(control(s, "Where this card waits for it", "waits", [["", "On the field"], ...places.map((k) => [k, k === "hand" ? "In the hand" : "In the Graveyard"])], program.waits, (waits) => put({ waits }))); }
     const comes = program.timing === "own_summon";
     if (!comes) { out.push(whens); }
-    if (!own.token && !comes) { out.push(tick("For the monsters this card gives it to, not for this card", "given", Boolean(program.given), (given) => put({ given, do: given ? [{}] : program.do }))); }
-    if (program.given) { out.push(make("p", { className: "muted", textContent: "Another effect of this card has to give it: Give monsters the effects below that are for them. Here This card is the monster that has the effect." })); }
+    if (!own.token && !comes && (program.given || given().length || giver()) && !(given().length && s === giver())) {
+      const from = giver();
+      out.push(control(s, "Whose effect it is", "given", [["", "This card's"], ["1", "Of the monster that this card gives it to"]], program.given ? "1" : "", (x) => { put({ given: x === "1", do: x === "1" ? [{}] : program.do }); drawScripts(); }));
+      if (program.given) {
+        out.push(make("p", { className: "help" }, "Here \"This card\" is the monster that has the effect. ", ...(from ? [make("button", { type: "button", className: "ghost", textContent: "Given by " + numberOf(from), onclick: () => goTo("effect:" + from.key) })]
+          : [make("span", { className: "bad", textContent: "No effect gives it yet: open the one that Summons the monster and press + An effect." })])));
+      }
+    }
     const about_ = TFWriter.WHICH[program.timing], cause = TFWriter.causeOf(program.timing);
     if (about_ !== undefined) { out.push(filterBox(s, "which", about_ ? "Which monster" : "Which card", program.which, about_, (which) => put({ which }), ["self"])); }
     if (aims.length && !attack) { out.push(ticks("Only when it does one of these things. None: whatever it does", "does", Object.entries(TFWriter.EFFECTS).map(([k, w]) => [k, w[0]]), program.does || [], (does) => put({ does }))); }
@@ -1107,12 +1160,9 @@ const TFEditor = (() => {
     if (adds.length) { out.push(make("div", { className: "actions" }, ...adds)); }
     if (comes) { out.push(control(s, "It comes to", "do.0.dest", [["", "Your field"], ["opponent", "Your opponent's field"]], program.do[0].dest, (dest) => put({ do: [{ ...program.do[0], dest }] })),
       tick("You cannot Normal Summon or Set in that turn", "do.0.alone", Boolean(program.do[0].alone), (alone) => put({ do: [{ ...program.do[0], alone }] }))); return out; }
-    if (program.do.length > 1 && !passive && !attached) { out.push(tick("The player chooses one of the actions", "one_of", Boolean(program.one_of), (one_of) => put({ one_of })));
+    if ((program.one_of || program.do.filter((_, k) => !isBonus(program, k)).length > 1) && !passive && !attached) { out.push(tick("The player chooses one of the actions", "one_of", Boolean(program.one_of), (one_of) => put({ one_of })));
       if (program.one_of) { out.push(control(s, "Who chooses", "chooser", [["", "You"], ["opponent", "Your opponent"]], program.chooser, (chooser) => put({ chooser }))); } }
-    program.do.forEach((step, i) => {
-      const box = stepBox(s, program, passive, step, i, put);
-      out.push(box);
-    });
+    program.do.forEach((step, i) => { if (!isBonus(program, i)) { out.push(stepBox(s, program, passive, step, i, put)); } });
     if (program.do.length < TFWriter.PROGRAM_STEPS && program.timing !== "ritual" && !program.do.some((x) => ["negate", "nothing", "throw", "union"].includes(x.verb))) {
       out.push(make("button", { type: "button", textContent: "Add an action", onclick: () => put({ do: [...program.do, { verb: passive ? "atk" : "draw" }] }) }));
     }
