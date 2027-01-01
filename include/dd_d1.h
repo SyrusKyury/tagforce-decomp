@@ -84,6 +84,10 @@ extern DdPack dd_packs[4];
 extern DdGimRes dd_gims[0x23];
 extern DdEhfRes dd_ehfs[0xD];
 extern DdGimRes dd_bins[0x23];
+#ifndef __MWERKS__
+/* Larger than in the game, whose data has no room for it: a global of its own (src/libduel_draw/dd_cache.c, tools/port_sizes.py). */
+#define dd_cards host_dd_cards
+#endif
 extern DdCards dd_cards;
 extern DdBg dd_bg;
 extern DdCutins dd_cutins;

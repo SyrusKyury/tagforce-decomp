@@ -85,10 +85,10 @@ static unsigned int style_back(int format, unsigned int c)
     return r >> 3 | g >> 2 << 5 | b >> 3 << 11;
 }
 
-/* Where a sheet has the palette number set; *sets: how many there are. */
+/* Where a sheet has the palette number set; *sets: how many there are. They are the cells of one frame, as gim_set_texture_sub counts them: 42 how many, 44 the kind (3: a list). */
 static const unsigned char *style_palette(const unsigned char *colours, int set, int *sets)
 {
-    int n = (int)style_u16(colours + 46);
+    int n = style_u16(colours + 44) == 3 ? (int)style_u16(colours + 42) * (int)style_u16(colours + 46) : 1;
 
     if (sets != 0)
         *sets = n > 1 ? n : 1;
