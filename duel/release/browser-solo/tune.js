@@ -39,7 +39,7 @@ const TFTune = (() => {
       context.resume();
       if (!ready.has(number)) {
         const bytes = await TFDisc.track(number);
-        if (!bytes) { throw new Error(await TFDisc.facts() ? "Give your disc once more under “Your disc”: it was read before the editor knew the music." : "To hear the music of the game, give your disc under “Your disc” on the page of the cards."); }
+        if (!bytes) { throw new Error(await TFDisc.facts() ? "Give your disc once more with “Add your disc” on the page of the cards: it was read before the editor knew the music of the game." : "To hear the music of the game, use “Add your disc” on the page of the cards."); }
         if (typeof TF_AT3 === "undefined" || !TF_AT3) { throw new Error("This copy of the editor cannot play the music of the game."); }
         await new Promise((go) => setTimeout(go));         // the button says that it plays before the decoder works
         const sound = await decode(bytes);
