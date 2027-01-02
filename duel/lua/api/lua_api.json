@@ -348,7 +348,7 @@
     "tribute_summon": "Tribute Summon monsters; they can be Set. Only for `always`"
    }
   },
-  "monster_kind": {"text": "Kinds of monster", "items": {"normal": "", "effect": "", "fusion": "", "ritual": ""}},
+  "monster_kind": {"text": "Kinds of monster", "items": {"normal": "", "effect": "", "fusion": "", "ritual": "", "flip": "With an effect for when it is flipped face-up"}},
   "icon": {"text": "Icons of Spells and Traps", "items": {"normal": "", "continuous": "", "equip": "", "field": "", "quick-play": "", "ritual": "", "counter": ""}},
   "luck": {"text": "A coin", "items": {"coin": "Tossed: only on heads"}},
   "counter": {"text": "Kind of counter", "items": {"spell": "Spell Counter, of the game: only on cards that can hold them", "a": "A-Counter, of the game", "venom": "Venom Counter", "fog": "Fog Counter", "ice": "Ice Counter", "clock": "Clock Counter", "wedge": "Wedge Counter", "bushido": "Bushido Counter", "psychic": "Psychic Counter", "shine": "Shine Counter", "worm": "Worm Counter", "plant": "Plant Counter", "thunder": "Thunder Counter", "dragon": "Dragon Counter", "gem": "Gem Counter", "feather": "Feather Counter", "time": "Time Counter", "deck": "Deck Counter", "one": "Counter of your own 1", "two": "Counter of your own 2", "three": "Counter of your own 3", "any": "Any of them. Not to put one"}},

@@ -59,6 +59,7 @@ int host_card_tile(int id);
 #define HOST_PROGRAM_HEAD 136
 #define HOST_PROGRAM_STEP 96
 #define HOST_FILTER_BYTES 20
+#define HOST_KIND_FLIP 64          /* byte 0 of a filter: a monster with an effect for when it is flipped */
 
 enum { HOST_COST_NONE, HOST_COST_LIFE, HOST_COST_DISCARD, HOST_COST_TRIBUTE_SELF /* the card itself */, HOST_COST_TRIBUTE,
        HOST_COST_BANISH_GRAVE, HOST_COST_SEND_FIELD, HOST_COST_COUNTERS /* of the card itself */, HOST_COST_HALF_LIFE,

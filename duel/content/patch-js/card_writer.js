@@ -58,7 +58,7 @@
   var TIMINGS = {
     normal_summon: { label: "When it is Normal Summoned", make: "trigger", head: ["on = Event.normal_summon"] },
     summon: { label: "When it is Summoned in any way", make: "trigger", head: ["on = Event.summon"] },
-    flipped: { label: "When it is flipped face-up", make: "trigger", head: ["on = Event.flipped"] },
+    flipped: { label: "FLIP: when it is flipped face-up", make: "trigger", head: ["on = Event.flipped"] },
     attacks: { label: "When it declares an attack", make: "trigger", head: ["on = Event.attack_declared"] },
     destroyed_battle: { label: "When it is destroyed by battle", make: "trigger", head: ["on = Event.destroyed", 'by = "battle"'] },
     to_graveyard: { label: "When it is sent to the Graveyard", make: "trigger", head: ["on = Event.sent_to_graveyard"] },
@@ -205,7 +205,8 @@
     toon: { label: "Toon", help: "It cannot attack in the turn it is Summoned. While you control Toon World it can attack directly, unless your opponent has a Toon: then it has to attack that. It is destroyed when Toon World is destroyed." },
     spirit: { label: "Spirit", help: "It cannot be Special Summoned. In the End Phase of the turn it is Normal Summoned or flipped face-up it returns to the hand." },
     union: { label: "Union", help: "Once per turn it equips itself to one of your monsters, or comes back from there. In battle it is destroyed instead of that monster. What it gives is an effect with the moment To the monster it is equipped to." },
-    gemini: { label: "Gemini", help: "Face-up on the field and in the Graveyard it is a Normal Monster, without its effects. You can Normal Summon it again when it is face-up on the field: then it is an Effect Monster until it leaves. One of its 4 effects is that Normal Summon." } };
+    gemini: { label: "Gemini", help: "Face-up on the field and in the Graveyard it is a Normal Monster, without its effects. You can Normal Summon it again when it is face-up on the field: then it is an Effect Monster until it leaves. One of its 4 effects is that Normal Summon." },
+    flip: { label: "Flip", help: "Its effect happens when it is flipped face-up: by a Flip Summon, by an attack or by an effect. That is the effect with the moment FLIP, which is added below. Every monster with such an effect is a Flip monster for the game and for the filters, also one of another kind." } };
   function classOf(card) {
     if (!card || (card.type && card.type !== "monster")) { return ""; }
     return CLASSES[card.ability] ? card.ability : (card.abilities || []).filter(function (a) { return CLASSES[a]; })[0] || "";
@@ -484,7 +485,7 @@
     counters: { label: "Remove counters", amount: { label: "Counters", low: 1, high: 99, step: 1, start: 1 }, make: ["activate", "trigger", "ignition", "quick", "continuous", "summon"] } };
   /* Where the cards of a cost "move" can go; Tributes are monsters of the field. */
   var GOES = { graveyard: "To the Graveyard", banished: "Banished", hand: "To the hand", deck: "To the Deck", tribute: "Tributed" };
-  var MONSTER_KINDS = ["normal", "effect", "fusion", "ritual"], SPELL_KINDS = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"];
+  var MONSTER_KINDS = ["normal", "effect", "fusion", "ritual", "flip"], SPELL_KINDS = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"];
   var CARD_TYPES = { monster: "Monster", spell: "Spell", trap: "Trap" };
   var PROGRAM_TIMINGS = { own_summon: { label: "To Special Summon it by its own way", make: "summon" }, battle_end: { label: "At the end of the Battle Phase", make: "trigger" }, draw_phase: { label: "Instead of your normal draw", make: "trigger" },
     discarded: { label: "When it is discarded from the hand", make: "trigger" }, milled: { label: "When it is sent from the Deck to the Graveyard", make: "trigger" },

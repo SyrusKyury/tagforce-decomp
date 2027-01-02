@@ -179,7 +179,7 @@ static int attribute_ok(int set)
 
 static int filter_ok(const u8 *f)
 {
-    return f[0] <= 63 && attribute_ok(f[1]) && set_ok(f[2], 24) && f[3] < 128 && (f[4] & 15) <= 12 && (f[5] & 15) <= 12 && HOST_RANK(f) <= HOST_RANK_LOW_LEVEL && HOST_WAS(f) <= HOST_WAS_END && (HOST_WAS(f) || !(f[7] & (HOST_WAS_THIS_TURN | HOST_WAS_BY_THIS))) && set_ok(f[6], ARCHETYPES)
+    return f[0] <= 127 && attribute_ok(f[1]) && set_ok(f[2], 24) && f[3] < 128 && (f[4] & 15) <= 12 && (f[5] & 15) <= 12 && HOST_RANK(f) <= HOST_RANK_LOW_LEVEL && HOST_WAS(f) <= HOST_WAS_END && (HOST_WAS(f) || !(f[7] & (HOST_WAS_THIS_TURN | HOST_WAS_BY_THIS))) && set_ok(f[6], ARCHETYPES)
         && (HOST_LIKE(f) == 0 ? (HOST_WAS(f) == HOST_WAS_COUNTERS ? (f[18] & 15) <= 1 && (f[19] < HOST_COUNTERS || f[19] == HOST_COUNTER_ANY) : f[18] <= 1 && f[19] == 0) : (1 << HOST_LIKE(f) & (1 << HOST_OF_SELF | 1 << HOST_OF_CHOSEN | 1 << HOST_OF_CULPRIT | 1 << HOST_OF_PAID | 1 << HOST_OF_EACH | 1 << HOST_LIKE_DECLARED | 1 << HOST_LIKE_SHOWN)) != 0)
         && (rd16(f + 16) <= HOST_CARDS_MAX || (rd16(f + 16) >= FIRST_ID && rd16(f + 16) < GAME_ID_END) || rd16(f + 16) == 0xFFFF
             || (rd16(f + 16) >= HOST_LIST && rd16(f + 16) < HOST_LIST + LISTS && lists[rd16(f + 16) - HOST_LIST][0] != 0));

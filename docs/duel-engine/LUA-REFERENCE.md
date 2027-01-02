@@ -431,7 +431,7 @@ What `cards` takes. Exactly one of `choose`, `random` and `all`. `per` takes the
 | `different_names` | boolean | `false` | For cards an action takes, or that are counted: each name once. |
 | `def_min` | integer, 0 to 10000 |  | At least this DEF. |
 | `def_max` | integer, 0 to 10000 |  | At most this DEF. |
-| `kinds` | one of the values |  | Only these kinds of monster: one, or a list. `"normal"`, `"effect"`, `"fusion"`, `"ritual"`. |
+| `kinds` | one of the values |  | Only these kinds of monster: one, or a list. `"normal"`, `"effect"`, `"fusion"`, `"ritual"`.<br>`"flip"`: with an effect for when it is flipped face-up. |
 | `icons` | one of the values |  | Only Spells and Traps with this icon: one, or a list. `"normal"`, `"continuous"`, `"equip"`, `"field"`, `"quick-play"`, `"ritual"`, `"counter"`. |
 | `original` | integer, 4000 to 6957 |  | A card of the original game, by its number. |
 

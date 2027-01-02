@@ -1106,6 +1106,8 @@ if (process.argv[3] === "y") {                           // what players have re
     one(body, {}, prog("ignition", [{ verb: "atk", pick: "self", n: 700, until: "damage_step" }, { verb: "rule", pick: "self", rules: ["piercing"], until: "damage_step" }])),
     one(body, {}, prog("ignition", [{ verb: "disable", side: "opponent", from: ["spell_trap"], pick: "all", until: "damage_step" }, { verb: "forbid", side: "opponent", forbid: ["traps"], until: "damage_step" }])),
     one([2, 0, 0, 0, 0, 0, 0, 0], {}, prog("activate", [{ verb: "atk", side: "self", from: ["monster"], pick: "choose", count: 1, n: 500 }], { cost: { kind: "tribute", n: 1 } })),
+    one([2, 0, 0, 0, 0, 0, 0, 0], {}, prog("activate", [{ verb: "destroy", side: "opponent", from: ["monster"], pick: "all", filter: { monster: ["flip"] } }])),
+    one([2, 0, 0, 0, 0, 0, 0, 0], {}, prog("activate", [{ verb: "to_hand", side: "self", from: ["graveyard"], pick: "choose", count: 1, filter: { monster: ["flip"] } }])),
   ];
   fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, atk, def, archetypes = [], list: recipes }, slot) => {
     const kind = { type: ["", "monster", "spell", "trap"][head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]], abilities: ["effect"] };
