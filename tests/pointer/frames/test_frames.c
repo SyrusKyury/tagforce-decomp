@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "GL/glcorearb.h"
+#include "host_sharp.h"
 
 /* ---- what ge.c needs of the port */
 static long long now;
@@ -32,6 +33,16 @@ void glGetShaderiv(GLuint s, GLenum what, GLint *out) { *out = 1; }
 void glGenTextures(GLsizei n, GLuint *out) { *out = ++names; tex[names].alive = 1; bound_tex = names; }
 void glGenFramebuffers(GLsizei n, GLuint *out) { *out = ++names; target_alive[names] = 1; }
 void glGenRenderbuffers(GLsizei n, GLuint *out) { *out = ++names; buffer_alive[names] = 1; }
+static int used_texture, drawn_with, part_w, part_h;
+void glBindTexture(GLenum t, GLuint id) { used_texture = id; }
+void glTexSubImage2D(GLenum t, GLint l, GLint x, GLint y, GLsizei w, GLsizei h, GLenum f, GLenum b, const void *p) { part_w = w; part_h = h; }
+/* a picture of 64 x 128 of the author, of which there is one three times as large */
+static unsigned small_picture[64 * 128 + 4] __attribute__((aligned(16))), large_dots[4], large_one;
+unsigned host_sharp_texture(const void *small, int w, int h, unsigned frame, HostSharpPut *put)
+{
+    if (small != small_picture || w != 64 || h != 128) return 0;
+    return large_one = large_one ? large_one : put(0, large_dots, 153, 153, 252, 192, 384);
+}
 void glDeleteTextures(GLsizei n, const GLuint *in) { tex[*in].alive = 0; }
 void glDeleteFramebuffers(GLsizei n, const GLuint *in) { target_alive[*in] = 0; }
 void glDeleteRenderbuffers(GLsizei n, const GLuint *in) { buffer_alive[*in] = 0; }
@@ -46,7 +57,7 @@ void glFramebufferTexture2D(GLenum t, GLenum a, GLenum x, GLuint id, GLint l) { 
 void glBindFramebuffer(GLenum t, GLuint f) { if (t != GL_DRAW_FRAMEBUFFER) bound[0] = f; if (t != GL_READ_FRAMEBUFFER) bound[1] = f; }
 static float corner, corner_of_picture;                                   /* where the last thing drawn begins, and the last picture for later */
 void glBufferData(GLenum t, long n, const void *p, GLenum u) { corner = *(const float *)p; }
-void glDrawArrays(GLenum m, GLint first, GLsizei n) { int t = target_tex[bound[1]]; if (!tex[t].alive || !target_alive[bound[1]]) wrong_size++; drawn[t]++; if (tex[t].w < 512) corner_of_picture = corner; tex[t].picture = number_of_frame; }
+void glDrawArrays(GLenum m, GLint first, GLsizei n) { int t = target_tex[bound[1]]; if (!tex[t].alive || !target_alive[bound[1]]) wrong_size++; drawn[t]++; drawn_with = used_texture; if (tex[t].w < 512) corner_of_picture = corner; tex[t].picture = number_of_frame; }
 void glBlitFramebuffer(GLint a, GLint b, GLint c, GLint d, GLint e, GLint f, GLint g, GLint h, GLbitfield m, GLenum filter)
 {
     int from = target_tex[bound[0]], to = target_tex[bound[1]];
@@ -199,6 +210,24 @@ int main(int argc, char **argv)
         frame(0, 16667);
         EQUAL(ge_rs, 2);
         EQUAL(refused, 0);
+    }
+    else if (!strcmp(argv[1], "sharp")) {
+        unsigned *l = list, at = (unsigned)(unsigned long)small_picture, address = (unsigned)(unsigned long)quad;
+
+        test = "a large picture in the place of a small one";
+        frame(0, 16667);
+        for (i = 0; i < 2; i++) {
+            l = list;
+            at += i * 16;                                                 /* then another one, which has none */
+            C(0x10, address >> 24 << 16); C(0x12, 1 << 23 | 3 | 7 << 2 | 3 << 7); C(0x01, address);
+            C(0x9C, 0); C(0x9D, 512); C(0x1E, 1);
+            C(0xA0, at); C(0xA8, at >> 24 << 16 | 64); C(0xB8, 7 << 8 | 6); C(0xC2, 0); C(0xC3, 3);
+            C(0x04, 6 << 16 | 2); C(0x0F, 0); C(0x0C, 0);
+            sceGeListEnQueue(list, 0, -1, 0);
+            sceDisplaySetFrameBuf(sceGeEdramGetAddr(), 512, 3, 0);
+            if (i == 0) { EQUAL(large_one != 0, 1); EQUAL(drawn_with, large_one); EQUAL(tex[large_one].w, 192); EQUAL(tex[large_one].h, 384); EQUAL(part_w, 153); EQUAL(part_h, 252); }
+            else EQUAL(drawn_with != large_one && drawn_with != 0, 1);
+        }
     }
     EQUAL(wrong_size, 0);
     return failed != 0;

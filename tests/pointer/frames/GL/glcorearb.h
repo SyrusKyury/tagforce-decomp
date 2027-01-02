@@ -21,7 +21,6 @@ enum { GL_NO_ERROR, GL_FALSE = 0, GL_OUT_OF_MEMORY = 0x505, FAKE_FIRST = 0x1000,
 #define glAttachShader(...) ((void)0)
 #define glBindBuffer(...) ((void)0)
 #define glBindRenderbuffer(...) ((void)0)
-#define glBindTexture(...) ((void)0)
 #define glBindVertexArray(...) ((void)0)
 #define glBlendColor(...) ((void)0)
 #define glBlendEquation(...) ((void)0)
@@ -53,7 +52,6 @@ enum { GL_NO_ERROR, GL_FALSE = 0, GL_OUT_OF_MEMORY = 0x505, FAKE_FIRST = 0x1000,
 #define glStencilMask(...) ((void)0)
 #define glStencilOp(...) ((void)0)
 #define glTexParameteri(...) ((void)0)
-#define glTexSubImage2D(...) ((void)0)
 #define glUniform1i(...) ((void)0)
 #define glUniform1f(...) ((void)0)
 #define glUniform3fv(...) ((void)0)
@@ -62,6 +60,7 @@ enum { GL_NO_ERROR, GL_FALSE = 0, GL_OUT_OF_MEMORY = 0x505, FAKE_FIRST = 0x1000,
 #define glVertexAttribPointer(...) ((void)0)
 #define glViewport(...) ((void)0)
 GLenum glGetError(void), glCheckFramebufferStatus(GLenum target);
+void glBindTexture(GLenum t, GLuint id), glTexSubImage2D(GLenum t, GLint l, GLint x, GLint y, GLsizei w, GLsizei h, GLenum f, GLenum b, const void *p);
 void glGetIntegerv(GLenum what, GLint *out), glGetShaderiv(GLuint s, GLenum what, GLint *out);
 void glGenTextures(GLsizei n, GLuint *out), glGenFramebuffers(GLsizei n, GLuint *out), glGenRenderbuffers(GLsizei n, GLuint *out);
 void glDeleteTextures(GLsizei n, const GLuint *in), glDeleteFramebuffers(GLsizei n, const GLuint *in), glDeleteRenderbuffers(GLsizei n, const GLuint *in);
