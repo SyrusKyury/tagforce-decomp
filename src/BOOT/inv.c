@@ -265,6 +265,10 @@ int inv_get_hi(unsigned short id)
 {
     InvRec *r = inv_rec(id);
 
+#ifndef __MWERKS__
+    if (host_card_shown(id) >= 0) /* an edited card of the game has one picture, that of the player: not the others of the original */
+        return 0;
+#endif
     if (r)
         return r->hi;
     return 0;

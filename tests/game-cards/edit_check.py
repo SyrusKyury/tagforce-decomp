@@ -71,6 +71,17 @@ def edited(page):
     wait("the edited one opens again", "document.getElementById('e-name').value === 'Card A, new'")
     ev("document.getElementById('e-cancel').click()")
 
+    # the other screens show it as it is now: the list of the cards of the game, and the fields that ask for a card
+    ev("TFCreator.go('cards')")
+    wait("the list again", "!document.getElementById('edit-game').disabled")
+    ev("document.getElementById('edit-game').click()")
+    wait("the edited ones come first, with their new look", "document.querySelectorAll('.g-pick .g-card canvas.face').length === 2 && [...document.querySelectorAll('.g-name')].slice(0, 2).some((e) => e.textContent === 'Card A, new')")
+    page.shot("edited-list.png")
+    ev("""(() => { const i = document.querySelector('.g-pick input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, %s); i.dispatchEvent(new Event('input', { bubbles: true })); })()""" % json.dumps("a, new"))
+    wait("it is found by its new name", "document.querySelectorAll('.g-card').length === 1")
+    ev("document.querySelector('.g-pick header button').click()")
+    page.expect("the name everywhere", ev("TF_GAME_CARDS.live.get(4007)") == "Card A, new", ev("TF_GAME_CARDS.live.get(4007)"))
+
     # the builders have it once, with its new name
     ev("TFCards.newDeck()")
     wait("the deck builder", "document.querySelectorAll('#d-hits li').length > 10")

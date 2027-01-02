@@ -476,9 +476,11 @@
   async function gameCover(deck) {
     const numbers = (deck.card || []).map((x) => x.number).filter(Boolean);
     if (!numbers.length) { return null; }
-    const own = await TFDisc.facts().catch(() => null), facts = own || await TFFacts.load(TF_GAME_CARDS.map(([n]) => n)), atk = (n) => { const c = facts && facts.cards.get(n); return c && c.head[0] === 1 ? c.atk : -1; };
+    const own = await TFDisc.facts().catch(() => null), facts = own || await TFFacts.load(TF_GAME_CARDS.map(([n]) => n)), changed = edits(), atk = (n) => { const e = changed.get(n), c = e ? e.card : facts && facts.cards.get(n); return c && c.head[0] === 1 ? c.atk : -1; };
     for (const n of [...new Set([...(numbers.includes(deck.cover) ? [deck.cover] : []), ...[...new Set(numbers)].sort((a, b) => atk(b) - atk(a)).slice(0, 3)])]) {
-      const image = await TFArt.illustration(n);
+      const e = changed.get(n);
+      if (e && e.art) { return new Promise((resolve) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => resolve(null); r.readAsDataURL(new Blob([e.art.bytes], { type: e.art.type })); }); }
+      const image = e ? null : await TFArt.illustration(n);
       if (image) { return image.toDataURL("image/png"); }
     }
     return null;
@@ -676,8 +678,18 @@
   /* An edited card of the game with the effect it has: the new engine, which does not know that, is not asked. */
   const kept = (c) => (GC.keepsEffect(c) && !GC.refusal(c) ? { state: c.head[5] & 2 ? "extra" : "deck" } : null);
   const ready = () => { now = { ...now, ready: true }; drawn.forEach((f) => f()); };
+  /* The cards of the game that the author has edited, by number: every screen shows them as he has made them. */
+  const numberNow = (n) => (typeof TF_GAME_MOVED !== "undefined" && TF_GAME_MOVED[n]) || n;
+  const edits = () => new Map(mine().filter(([c]) => c.replaces).map(([c, art]) => [numberNow(c.replaces), { name: c.name, card: c, art: art || null }]));
+  function nameEdits() {
+    if (typeof TF_GAME_CARDS === "undefined") { return; }
+    const live = TF_GAME_CARDS.live = TF_GAME_CARDS.live || new Map();
+    TF_GAME_CARDS.forEach(([n, name]) => live.set(n, name));
+    edits().forEach((e, n) => { if (live.has(n)) { live.set(n, e.name); } });
+  }
   function refresh() {
     const cards = mine();
+    nameEdits();
     $("try-help").hidden = false;
     merged = null;
     $("result").textContent = "";
@@ -877,7 +889,7 @@
   globalThis.TFCards = {
     subscribe: (f) => { drawn.add(f); return () => drawn.delete(f); }, get: () => now,
     edit: (id) => { if (id === null) { edit(null, null); return; } const x = mine().find(([c]) => c.id === id); if (x) { edit(x[2], id); } },
-    editGame, edited: () => new Set(mine().map(([c]) => c.replaces).filter(Boolean)),
+    editGame, edited: edits,
     tryCard: (id) => { TFCreator.go("try"); return tryCard(id); }, newPack: () => editPack(null, null),
     gamePacks: async () => (await TFDisc.packs()).map((p) => { const made = myPacks().find(([x]) => x.replaces === p.number); return { ...p, changed: Boolean(made), now: made ? made[0] : null }; }),
     editGamePack: async (number) => { const made = myPacks().filter(([x]) => x.replaces === number).pop(); if (made) { editPack(...made); return; } const p = (await TFDisc.packs()).find((x) => x.number === number); if (p) { editPack(null, null, TFPackEditor.ofGame(p)); } },

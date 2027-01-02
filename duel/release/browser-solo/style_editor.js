@@ -9,7 +9,7 @@
 const TFStyleEditor = (() => {
   const $ = (id) => document.getElementById(id);
   const make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(Boolean)); return e; };
-  const GAME = new Map(typeof TF_GAME_CARDS === "undefined" ? [] : TF_GAME_CARDS), listed = () => (typeof TF_GAME_LISTS === "undefined" ? "" : TF_GAME_LISTS).split(/\r?\n/).map((l) => /^character (\d+) (.+)$/.exec(l)).filter(Boolean).map((m) => [Number(m[1]), m[2].trim()]);
+  const GAME = typeof TF_GAME_CARDS === "undefined" ? new Map() : (TF_GAME_CARDS.live = TF_GAME_CARDS.live || new Map(TF_GAME_CARDS)), listed = () => (typeof TF_GAME_LISTS === "undefined" ? "" : TF_GAME_LISTS).split(/\r?\n/).map((l) => /^character (\d+) (.+)$/.exec(l)).filter(Boolean).map((m) => [Number(m[1]), m[2].trim()]);
   let host, style, asked = { conditions: [] }, folk = [], dirty = false, dressed = false, auto = true, sale = { from: "12-24", to: "12-26" }, look = null, turn = 0, timer = 0;
 
   function toToml(made) {

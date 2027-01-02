@@ -420,7 +420,7 @@ const TFEditor = (() => {
     $("e-type").disabled = $("e-category").disabled = Boolean(number && fusion);
     for (const o of $("e-category").options) { if (o.value === "fusion" || o.value === "token") { o.hidden = Boolean(number && !fusion); } }
     if (!number) { return; }
-    $("e-edited-what").replaceChildren("This is ", make("b", { textContent: gameName(number) || "card " + number }), " of the game. What you change here is seen in every deck, pack and list that has it.");
+    $("e-edited-what").replaceChildren("This is ", make("b", { textContent: AS_PRINTED.get(Number(number)) || "card " + number }), " of the game. What you change here is seen in every deck, pack and list that has it.");
     $("e-keep-help").textContent = !keep ? `Now it does only what you write in Effects${fusion ? ", and needs the materials you choose in Summon" : ""}, in the place of what it did.` : monster && !fusion ? "It does what it did. If you add effects of yours, of its own only those that the player activates by hand stay." : "It does what it did. To give it effects of yours, take the tick away.";
   }
   const FLIP_EFFECT = { program: 1, timing: "flipped", do: [{ verb: "draw", side: "self", n: 1 }] };
@@ -501,16 +501,18 @@ const TFEditor = (() => {
     return make("div", { className: "combo" }, field(label, e), suggest(e, true, take));
   }
   // ---- one card: those of the author by name or id, those of the game by name or number (game_cards.json)
-  const GAME_NAMES = new Map(typeof TF_GAME_CARDS === "undefined" ? [] : TF_GAME_CARDS), LAST = 6957;
+  const GAME_NAMES = typeof TF_GAME_CARDS === "undefined" ? new Map() : (TF_GAME_CARDS.live = TF_GAME_CARDS.live || new Map(TF_GAME_CARDS)), LAST = 6957;
   const gameName = (n) => GAME_NAMES.get((typeof TF_GAME_MOVED !== "undefined" && TF_GAME_MOVED[n]) || Number(n));      // also for a number the list had wrong once
+  const AS_PRINTED = new Map(typeof TF_GAME_CARDS === "undefined" ? [] : TF_GAME_CARDS);      // GAME_NAMES has the new names of those the author has edited (cards.js)
   const plainText = (text) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   const cardWords = (key, name) => (name && name !== String(key) ? `${name} (${key})` : String(key));
   const gameWords = (number) => (number ? cardWords(number, gameName(number)) : "");
   /* At most 60: what begins with the text, then what has it somewhere. Nothing typed: the cards of the author. */
   function findCards(typed, own, ofGameToo) {
     const query = plainText(typed), rank = (key, name) => { const n = plainText(name); return !query ? 0 : n.startsWith(query) || String(key).startsWith(query) ? 0 : n.includes(" " + query) ? 1 : n.includes(query) || plainText(String(key)).includes(query) ? 2 : 3; };
+    const old = (x) => (x[2] !== "yours" && AS_PRINTED.get(x[0]) !== x[1] ? rank(x[0], AS_PRINTED.get(x[0])) : 3);      // found by the name of before too
     const list = [...own.map(([id, name]) => [id, name, "yours"]), ...(ofGameToo ? [...GAME_NAMES].map(([n, name]) => [n, name, "the game's"]) : [])];
-    return list.map((x) => [x, rank(x[0], x[1])]).filter(([, r]) => r < 3).sort((a, b) => (b[0][2] === "yours") - (a[0][2] === "yours") || a[1] - b[1] || a[0][1].localeCompare(b[0][1]))
+    return list.map((x) => [x, Math.min(rank(x[0], x[1]), old(x))]).filter(([, r]) => r < 3).sort((a, b) => (b[0][2] === "yours") - (a[0][2] === "yours") || a[1] - b[1] || a[0][1].localeCompare(b[0][1]))
       .slice(0, 60).map(([[key, name, whose]]) => [cardWords(key, name), whose]);
   }
   /* What was written -> { named, original }, one of them set; null: no card has that name. */
@@ -520,7 +522,7 @@ const TFEditor = (() => {
     const mine = own.find(([id]) => id === key) || own.find(([, name]) => plainText(name) === plainText(text));
     if (mine) { return { ...none, named: mine[0] }; }
     if (/^\d+$/.test(key)) { return Number(key) >= 4000 && Number(key) <= LAST ? { ...none, original: Number(key) } : null; }
-    const game = [...GAME_NAMES].find(([, name]) => plainText(name) === plainText(text));
+    const game = [...GAME_NAMES, ...AS_PRINTED].find(([, name]) => plainText(name) === plainText(text));
     return game ? { ...none, original: game[0] } : null;
   }
   function cardField(label, one, own, set, part) {

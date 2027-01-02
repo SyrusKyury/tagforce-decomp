@@ -124,7 +124,7 @@ const TFPersonEditor = (() => {
   // ---- how he becomes the partner of the player: TFEvents.ofCharacter makes a scene of it
   const WAYS = [["card", "Give him a card", { count: 1 }], ["show", "Show him a card", { count: 1, keep: true }], ["sandwich", "Give him a sandwich", { sandwich: 1, count: 1 }], ["money", "Pay him", { amount: 1000 }], ["duel", "Beat him in a duel", {}], ["question", "Answer his question", { ask: "", answers: ["", ""], right: 1 }], ["friendship", "Be his friend", { least: 4 }], ["won", "Have won duels against him", { least: 3 }], ["event", "After an event of yours", {}]];
   const TEAM = [["asks", "What he says first: what he wants"], ["missing", "When something is missing"], ["duel", "Before the duel"], ["lost", "When the player loses it"], ["yes", "When he becomes the partner"]];
-  const wayOf = (w) => (w.kind === "card" && w.keep ? "show" : w.kind), cardsOf = () => (host.cards ? host.cards() : []), GAME = new Map(typeof TF_GAME_CARDS === "undefined" ? [] : TF_GAME_CARDS);
+  const wayOf = (w) => (w.kind === "card" && w.keep ? "show" : w.kind), cardsOf = () => (host.cards ? host.cards() : []), GAME = typeof TF_GAME_CARDS === "undefined" ? new Map() : (TF_GAME_CARDS.live = TF_GAME_CARDS.live || new Map(TF_GAME_CARDS));
   let ways = [], team = {};
   function drawTeam() {
     const field = (props, set) => { const e = make("input", props); e.oninput = () => { set(e.value); changed(); }; return e; }, many = (w, label = "How many") => make("label", {}, label, field({ type: "number", min: 1, max: 99, value: w.count || 1 }, (v) => { w.count = Math.max(1, Math.min(99, Math.round(Number(v)) || 1)); }));
