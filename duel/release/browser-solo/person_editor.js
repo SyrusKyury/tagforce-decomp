@@ -1,7 +1,7 @@
 /* The form of a character of the author (docs/characters.md). cards.js opens it and keeps what it makes. Where he stands is chosen in the room itself (event_stage.js).
  *
  *   TFPersonEditor.open(start, host)
- *   start: { person: a table of character.toml or null, changes: true for one of the game (person.changes says it later), like: his number, face, figure: { bytes, type } or null, scenes: { scene: video }, isNew };  host: { save(person, face, [{ path, bytes }] videos, figure, looks: { sheet: his walking figure, faces: { number of the expression: picture } }), remove(), close() }
+ *   start: { person: a table of character.toml or null, changes: true for one of the game (person.changes says it later), like: his number, face, figure: { bytes, type } or null, scenes: { scene: video }, isNew };  host: { cards() -> his own cards [{ id, name }], save(person, face, [{ path, bytes }] videos, figure, looks: { sheet: his walking figure, faces: { number of the expression: picture } }), remove(), close() }
  *   TFPersonEditor.draft() -> the table of the form as it stands;  toToml(person) -> the text of character.toml;  RANKS: { rank: words } */
 "use strict";
 const TFPersonEditor = (() => {
@@ -16,6 +16,8 @@ const TFPersonEditor = (() => {
   function toToml(person) {
     const value = (v) => (typeof v === "string" ? JSON.stringify(v).replace(/\u007f/g, "\\u007f") : Array.isArray(v) ? `[${v.map(value).join(", ")}]` : String(v)), lines = [];
     ["schema", "id", "name", "changes", "page", "rank", "like", "like_name", "open", "parts", "from", "to", "profile", ...TFPatch.PEOPLE_SAY].forEach((k) => { if (person[k] !== undefined) { lines.push(k + " = " + value(person[k])); } });
+    if (Object.keys(person.team || {}).length) { lines.push("", "[team]", ...Object.entries(person.team).map(([k, v]) => k + " = " + value(v))); }
+    (person.way || []).forEach((w) => { lines.push("", "[[way]]", ...["kind", "number", "id", "sandwich", "name", "count", "keep", "amount", "least", "event", "result", "ask", "answers", "right", "wrong", "words"].filter((k) => w[k] !== undefined).map((k) => k + " = " + value(w[k]))); });
     if (Object.keys(person.sandwiches || {}).length) { lines.push("", "[sandwiches]", ...Object.entries(person.sandwiches).map(([k, v]) => k + " = " + value(v))); }
     (person.line || []).forEach((l) => { lines.push("", "[[line]]", ...["say", "moment", "friendship", "name", "room", "parts", "from", "to", "after", "result", "not", "worn"].filter((k) => l[k] !== undefined).map((k) => k + " = " + value(l[k]))); });
     (person.place || []).forEach((p) => { lines.push("", "[[place]]", ...["from", "days", "name", "room", "x", "z", "dir", "walk", "say"].filter((k) => p[k] !== undefined).map((k) => k + " = " + value(p[k]))); });
@@ -91,6 +93,58 @@ const TFPersonEditor = (() => {
       box.dataset.group = g;
       return box;
     }));
+  }
+
+  // ---- how he becomes the partner of the player: TFEvents.ofCharacter makes a scene of it
+  const WAYS = [["card", "Give him a card", { count: 1 }], ["show", "Show him a card", { count: 1, keep: true }], ["sandwich", "Give him a sandwich", { sandwich: 1, count: 1 }], ["money", "Pay him", { amount: 1000 }], ["duel", "Beat him in a duel", {}], ["question", "Answer his question", { ask: "", answers: ["", ""], right: 1 }], ["friendship", "Be his friend", { least: 4 }], ["won", "Have won duels against him", { least: 3 }], ["event", "After an event of yours", {}]];
+  const TEAM = [["asks", "What he says first: what he wants"], ["missing", "When something is missing"], ["duel", "Before the duel"], ["lost", "When the player loses it"], ["yes", "When he becomes the partner"]];
+  const wayOf = (w) => (w.kind === "card" && w.keep ? "show" : w.kind), cardsOf = () => (host.cards ? host.cards() : []), GAME = new Map(typeof TF_GAME_CARDS === "undefined" ? [] : TF_GAME_CARDS);
+  let ways = [], team = {};
+  function drawTeam() {
+    const field = (props, set) => { const e = make("input", props); e.oninput = () => { set(e.value); changed(); }; return e; }, many = (w, label = "How many") => make("label", {}, label, field({ type: "number", min: 1, max: 99, value: w.count || 1 }, (v) => { w.count = Math.max(1, Math.min(99, Math.round(Number(v)) || 1)); }));
+    const parts = {
+      card: (w) => {
+        const e = make("input", { type: "text", ariaLabel: "Card", placeholder: "Name of the card", value: w.id !== undefined ? (cardsOf().find((c) => c.id === w.id) || { name: w.id }).name : w.number ? `${GAME.get(w.number) || "Card"} (${w.number})` : "" });
+        e.setAttribute("list", "w-cards");
+        e.onchange = () => {
+          const t = e.value.trim(), own = cardsOf().find((c) => c.name === t), m = /\((\d{4})\)$/.exec(t), n = m ? Number(m[1]) : ([...GAME].find(([, name]) => name.toLowerCase() === t.toLowerCase()) || [])[0];
+          ["id", "number", "name"].forEach((k) => delete w[k]);
+          if (own) { w.id = own.id; w.name = own.name; } else if (n) { w.number = n; w.name = GAME.get(n).slice(0, 64); }
+          changed(); drawTeam();
+        };
+        return [make("label", {}, "Card", e), many(w, w.keep ? "Copies he has to have" : "Copies")];
+      },
+      sandwich: (w) => { const s = make("select", { ariaLabel: "Sandwich", onchange: () => { w.sandwich = Number(s.value); w.name = SANDWICHES[w.sandwich - 1]; changed(); } }, ...SANDWICHES.map((n, i) => [i + 1, n]).filter(([, n]) => n).map(([v, textContent]) => make("option", { value: v, textContent }))); s.value = String(w.sandwich); return [make("label", {}, "Sandwich", s), many(w)]; },
+      money: (w) => [make("label", {}, "DP", field({ type: "number", min: 1, max: 60000, step: 100, value: w.amount }, (v) => { w.amount = Math.round(Number(v)); }))],
+      duel: () => [make("p", { className: "help", textContent: "With the deck he has that day. What he gets is given after it." })],
+      friendship: (w) => [make("label", {}, "From level", field({ type: "number", min: 1, max: 9, value: w.least }, (v) => { w.least = Math.round(Number(v)); })), ...(page() !== 1 ? [make("p", { className: "help", textContent: "Only those of page 1 become friends by sandwiches and duels; for the others an event can give the points." })] : [])],
+      won: (w) => [make("label", {}, "Duels", field({ type: "number", min: 1, max: 9999, value: w.least }, (v) => { w.least = Math.round(Number(v)); }))],
+      event: (w) => { const s = make("select", { ariaLabel: "Event", onchange: () => { if (s.value) { w.event = s.value; } else { delete w.event; } changed(); } }, ...[["", "Choose…"], ...events.map((e) => [e.id, e.name]), ...(w.event && !events.some((e) => e.id === w.event) ? [[w.event, w.event]] : [])].map(([value, textContent]) => make("option", { value, textContent }))); s.value = w.event || ""; return [make("label", {}, "Event", s)]; },
+      question: (w) => [make("label", { className: "w-wide" }, "What he asks", field({ type: "text", maxLength: 200, value: w.ask }, (v) => { w.ask = v; })),
+        ...w.answers.map((a, i) => make("div", { className: "w-answer" }, make("label", { className: "check" }, make("input", { type: "radio", name: "right-" + ways.indexOf(w), checked: w.right === i + 1, onchange: () => { w.right = i + 1; changed(); } }), "Right"), field({ type: "text", maxLength: 40, value: a, ariaLabel: `Answer ${i + 1}`, placeholder: `Answer ${i + 1}` }, (v) => { w.answers[i] = v; }),
+          w.answers.length > 2 ? make("button", { type: "button", className: "ghost", textContent: "Remove", ariaLabel: `Remove answer ${i + 1}`, onclick: () => { w.answers.splice(i, 1); if (w.right > w.answers.length || w.right > i + 1) { w.right = Math.max(1, w.right - 1); } changed(); drawTeam(); } }) : "")),
+        ...(w.answers.length < 5 ? [make("button", { type: "button", className: "ghost", textContent: "Another answer", onclick: () => { w.answers.push(""); changed(); drawTeam(); } })] : []),
+        make("label", { className: "w-wide" }, "When the answer is wrong", field({ type: "text", maxLength: 200, value: w.wrong || "", placeholder: "No... that is not it." }, (v) => { if (v.trim()) { w.wrong = v; } else { delete w.wrong; } }))],
+    };
+    $("w-ways").replaceChildren(...ways.map((w, i) => make("li", { className: "w-way" }, make("header", {}, make("b", { textContent: WAYS.find(([k]) => k === wayOf(w))[1] }), make("button", { type: "button", className: "ghost", textContent: "Remove", ariaLabel: "Remove: " + WAYS.find(([k]) => k === wayOf(w))[1], onclick: () => { ways.splice(i, 1); changed(); drawTeam(); } })), make("div", { className: "w-way-parts" }, ...parts[w.kind](w)))));
+    $("w-way-add").replaceChildren(make("option", { value: "", textContent: "+ Add a way" }), ...WAYS.filter(([k]) => k !== "duel" || !ways.some((w) => w.kind === "duel")).map(([value, textContent]) => make("option", { value, textContent })));
+    $("w-way-add").disabled = ways.length >= (team.join === "one" ? 4 : 8);
+    $("w-join-row").hidden = ways.length < 2;
+    $("w-join").value = team.join || "all";
+    const due = ways.some((w) => wayOf(w) === "card" || w.kind === "sandwich" || w.kind === "money") || (team.join === "one" && ways.length > 1), asked = ways.some((w) => !["duel", "question"].includes(w.kind)), duel = ways.some((w) => w.kind === "duel");
+    const usual = { asks: due ? "Bring me a card I like, and we have a deal." : "", missing: "Come back when you are ready.", duel: "Show me what you can do. Let's duel!", lost: "Not yet. Try again another day!", yes: "All right. From today we're partners!" };
+    $("w-team").replaceChildren(...(ways.length ? TEAM.filter(([k]) => (k === "asks" ? due : k === "missing" ? asked : k === "duel" || k === "lost" ? duel : true)).map(([k, words]) => make("label", {}, words, field({ type: "text", maxLength: 200, value: team[k] || "", placeholder: usual[k] }, (v) => { if (v.trim()) { team[k] = v; } else { delete team[k]; } }))) : []));
+    $("w-cards").replaceChildren(...[...cardsOf().map((c) => c.name), ...[...GAME].map(([n, name]) => `${name} (${n})`)].map((value) => make("option", { value })));
+  }
+  /* What is missing in a way, or "". */
+  function wrongWay() {
+    for (const w of ways) {
+      const at = `Partner, "${WAYS.find(([k]) => k === wayOf(w))[1]}": `;
+      if (w.kind === "card" && w.id === undefined && !w.number) { return at + "choose the card."; }
+      if (w.kind === "event" && !w.event) { return at + "choose the event."; }
+      if (w.kind === "question" && (!w.ask.trim() || w.answers.some((a) => !a.trim()))) { return at + "write what he asks and every answer."; }
+    }
+    return "";
   }
 
   const MONTHS = ["May", "June", "July", "August", "September", "October", "November", "December"], LAST = [31, 30, 31, 31, 30, 31, 30, 31];
@@ -369,7 +423,7 @@ const TFPersonEditor = (() => {
   function changed() { dirty = true; delete $("w-cancel").dataset.sure; delete $("w-delete").dataset.sure; $("w-error").textContent = ""; }
   function draft() {
     const name = $("w-name").value.trim(), like = Number($("w-like").value) || 0, lender = lenders().find(([n]) => n === like);
-    return { schema: 1, id: start.person ? start.person.id : "custom." + TFWriter.slug(name || "character"), name, ...(change ? { changes: true } : { page: page(), rank: $("w-rank").value }), like, ...(lender ? { like_name: lender[1] } : {}), ...(change ? {} : { open: $("w-open").checked }), parts: [1, 2, 3].filter((n) => $("w-part-" + n).checked), from: date("from"), to: date("to"), ...(page() < 3 && $("w-profile").value.trim() ? { profile: $("w-profile").value.trim() } : {}), ...(!change && page() === 1 && Object.keys(taste).length ? { sandwiches: { ...taste } } : {}), ...(lines.length ? { line: lines.filter((l) => l.say.trim()).map((l) => ({ ...l, say: l.say.trim() })) } : {}), ...Object.fromEntries([...SAYS, ...(page() === 1 ? TFPatch.TASTES.map((k) => [k]) : [])].filter(([k]) => (says[k] || []).length).map(([k]) => [k, says[k]])), place: rows.map(({ fresh, ...r }) => r) };
+    return { schema: 1, id: start.person ? start.person.id : "custom." + TFWriter.slug(name || "character"), name, ...(change ? { changes: true } : { page: page(), rank: $("w-rank").value }), like, ...(lender ? { like_name: lender[1] } : {}), ...(change ? {} : { open: $("w-open").checked }), parts: [1, 2, 3].filter((n) => $("w-part-" + n).checked), from: date("from"), to: date("to"), ...(page() < 3 && $("w-profile").value.trim() ? { profile: $("w-profile").value.trim() } : {}), ...(!change && page() === 1 && Object.keys(taste).length ? { sandwiches: { ...taste } } : {}), ...(lines.length ? { line: lines.filter((l) => l.say.trim()).map((l) => ({ ...l, say: l.say.trim() })) } : {}), ...Object.fromEntries([...SAYS, ...(page() === 1 ? TFPatch.TASTES.map((k) => [k]) : [])].filter(([k]) => (says[k] || []).length).map(([k]) => [k, says[k]])), ...(!change && ways.length ? { team: { join: ways.length > 1 ? team.join || "all" : "all", ...Object.fromEntries(TEAM.filter(([k]) => team[k]).map(([k]) => [k, team[k]])) }, way: ways.map((w) => ({ ...w })) } : {}), place: rows.map(({ fresh, ...r }) => r) };
   }
   const date = (which) => $(`w-${which}-month`).value + "-" + $(`w-${which}-day`).value.padStart(2, "0");
   /* The days of the month that is chosen. */
@@ -383,6 +437,7 @@ const TFPersonEditor = (() => {
     if (!person.like) { return "Choose the character that changes."; }
     if (!person.parts.length) { return "Choose a part of the story."; }
     if (person.from > person.to) { return "His last day is before the first one."; }
+    if (!change && wrongWay()) { return wrongWay(); }
     if (lines.length > 900) { return `The table has ${lines.length} phrases, 900 at most.`; }
     const long = [...Object.values(says), ...rows.map((r) => r.say || [])].flat().find((t) => t.length > LONG);
     if (long) { return `A phrase has ${long.length} characters, ${LONG} at most: "${long.slice(0, 40)}…"`; }
@@ -404,6 +459,7 @@ const TFPersonEditor = (() => {
   function lock() {
     $("person").querySelectorAll('[data-folder="times"], [data-folder="says"], [data-folder="dialogues"]').forEach((e) => { e.inert = change; });
     $("w-name").disabled = $("w-profile").disabled = change;
+    $("person").querySelector('[data-folder="team"]').hidden = change;
   }
   /* One of the game was chosen: his own name, and his own figure on the screen. */
   let called = "";
@@ -476,6 +532,8 @@ const TFPersonEditor = (() => {
       draw();
     };
     videos = TFClip.panel($("w-scenes"), () => { changed(); drawLent(); });
+    $("w-way-add").onchange = (e) => { const way = WAYS.find(([k]) => k === e.target.value); if (way) { ways.push({ kind: way[0] === "show" ? "card" : way[0], ...JSON.parse(JSON.stringify(way[2])) }); changed(); drawTeam(); } };
+    $("w-join").onchange = (e) => { team.join = e.target.value; changed(); drawTeam(); };
     map = TFEventStage(standing, "w-map");
     $("w-map-turn").onclick = () => standing.turn();
     $("w-ready").onclick = () => {
@@ -517,7 +575,10 @@ const TFPersonEditor = (() => {
     called = p.like_name || "";
     $("w-profile").value = p.profile || "";
     $("w-paste").value = $("w-by-text").value = $("w-by-level").value = $("w-by-period").value = $("w-table-said").textContent = "";
+    ways = (p.way || []).map((w) => JSON.parse(JSON.stringify(w)));
+    team = { ...(p.team || {}) };
     drawSays();
+    drawTeam();
     drawTaste();
     drawLines();
     drawPage();
@@ -554,5 +615,5 @@ const TFPersonEditor = (() => {
     scrollTo(0, 0);
     $("w-name").focus();
   }
-  return { open, toToml, draft, RANKS, ofGame: () => lenders(TFPatch.ofGame) };
+  return { open, toToml, draft, RANKS, SANDWICHES, ofGame: () => lenders(TFPatch.ofGame) };
 })();

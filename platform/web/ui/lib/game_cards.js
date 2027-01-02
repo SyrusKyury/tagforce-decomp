@@ -933,6 +933,7 @@ const GC = (() => {
         await write('looks.bin', looks.bytes);
       }
     }
+    if (typeof TFEvents !== 'undefined') for (const x of met) { const way = TFEvents.ofCharacter(x.character); if (way) events.set(way.id, way); }      // how he becomes a partner goes as an event of its own
     const given = s.events = s.events || {}, noPlace = typeof TFEvents === 'undefined' ? [...events.keys()] : TFEvents.giveNumbers(given, [...events.keys()]);      // what characters say can depend on an event
     await write('characters.bin', met.length ? TFCharacters.build(met, gim, (id) => (events.has(id) && !noPlace.includes(id) ? given[id] : undefined)) : new Uint8Array(0));
     if (typeof TFBanlists !== 'undefined') {             // the lists of forbidden and limited cards: resolved here, so that choosing another one needs no patch

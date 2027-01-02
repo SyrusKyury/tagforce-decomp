@@ -428,6 +428,7 @@
   .w-face canvas { width: 102px; height: 168px; flex: none; background: #17202c; border: 1px solid var(--border); border-radius: 8px; }
   #w-rows li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 8px 10px; align-items: center; padding: 10px; border-left: 3px solid transparent; } #w-rows li.on { border-left-color: #22d3ee; background: rgba(34, 211, 238, .07); } #w-rows li > :nth-child(3), #w-rows li > .w-say { grid-column: 1 / -1; } #w-rows select { width: 100%; }
   .w-where { display: grid; grid-template-columns: minmax(260px, 2fr) minmax(0, 3fr); gap: 16px; align-items: start; margin-top: 12px; } .w-where > ul:empty { display: none; } #w-map { position: sticky; top: 130px; } #w-map-view { width: 100%; height: auto; display: block; touch-action: none; cursor: grab; background: #17202c; }
+  .w-way { grid-template-columns: minmax(0, 1fr) !important; } .w-way header { display: flex; justify-content: space-between; align-items: center; margin: 0; } .w-way-parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; align-items: end; } .w-wide, .w-answer { grid-column: 1 / -1; } .w-answer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; } #w-team { display: grid; gap: 10px; margin-top: 12px; } #w-join-row[hidden] { display: none; }
   .size { margin: 0; font-weight: 600; } .w-face #w-face-in { width: 80px; height: 80px; } #w-who-first:empty { display: none; } #w-lend { display: grid; gap: 10px; } .w-lent { border-collapse: collapse; width: 100%; } .w-lent th, .w-lent td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--border); font-weight: 400; } .w-lent th { width: 150px; } .w-lent td.mine { color: #4ade80; font-weight: 600; }
   #w-rows select { width: 100%; margin: 0; } #w-rows .check { margin: 0; white-space: nowrap; }
   #w-says { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 12px; }
@@ -845,6 +846,15 @@
             <table class="w-lent"><tbody id="w-lent"></tbody></table>
             <p class="help">What you make is always used. Only for what you have not made the game takes that of a student or teacher of its own.</p></div>
         </div>
+        <div class="panel w-films own-only" data-folder="team" data-name="Partner">
+          <header><div><h3>How he becomes the partner</h3><p>What the player has to do after <b>Ask to be partners</b>, in the first part of the story. Without a way he answers as the one who lends what is missing.</p></div></header>
+          <label id="w-join-row">When there are more ways<select id="w-join"><option value="all">All of them are needed</option><option value="one">One is enough: the player chooses it</option></select></label>
+          <ul id="w-ways" class="rows"></ul>
+          <select id="w-way-add" class="v-add" aria-label="Add a way"></select>
+          <div id="w-team"></div>
+          <p id="w-team-help" class="help">Something more special? An event can begin <b>when he asks one of yours to be his partner</b>, with any scene you like.</p>
+          <datalist id="w-cards"></datalist>
+        </div>
         <div class="panel w-times" data-folder="times" data-name="Where he is">
           <header><div><h3>Where he is</h3><p id="w-where">From each hour on, until the next line. Before the first line of a day he is nowhere.</p></div>
             <button id="w-add" type="button">Add an hour</button></header>
@@ -923,7 +933,7 @@
         <div class="v-side">
         <div class="panel">
           <h3>When it happens</h3>
-          <label>It begins<select id="v-start"><option value="room">When the player enters the room</option><option value="area">When he steps into an area of it</option><option value="talk">When he talks to somebody</option><option value="auto">By itself, wherever he is</option></select></label>
+          <label>It begins<select id="v-start"><option value="room">When the player enters the room</option><option value="area">When he steps into an area of it</option><option value="talk">When he talks to somebody</option><option value="partner">When he asks one of yours to be his partner</option><option value="auto">By itself, wherever he is</option></select></label>
           <label id="v-who-row">With<select id="v-who"></select></label>
           <p id="v-start-help" class="help"></p>
           <label class="check" id="v-mark-row"><input id="v-mark" type="checkbox" checked>An exclamation mark over the player when it begins</label>

@@ -22,6 +22,10 @@
 #define HOST_OP_MUSIC 0xC400           /* a: 0 that of the room, 1 none, 2 the track b of the game (1 to 23, st_remap_8124b0), 3 the piece b of the author (host_music.h) */
 #define HOST_OP_ROOM 0xC401            /* a: another room, in which the scene goes on; 0: the scene is over and the player is on the map of the island */
 #define HOST_OP_PICTURE 0xC402         /* a: the picture a - 1 of the author over the whole screen (host_pictures.h), 0: none */
+#define HOST_OP_TAKE 0xC403            /* b copies of the card a leave the collection of the player */
+#define HOST_OP_JOIN 0xC3F3            /* of the game (op_partner_join): a goes around with the player, who has nobody yet */
+#define HOST_OP_SANDWICH 0xC3A1        /* of the game (op_card_del): b 2: the player has one sandwich a less */
+#define HOST_EVENT_PARTNER 1000        /* + a character, as HostEventNow.talk: the player has asked him to be his partner */
 #define HOST_MARK 15                   /* an exclamation mark, as a kind of bubble (include/host_mark_field.h) */
 #define HOST_WALK_EVENT 0x40           /* how a walk ends when an event begins where the player steps (StFreeResult.kind) */
 
@@ -33,14 +37,14 @@ enum { HOST_EVENT_ONCE, HOST_EVENT_AGAIN, HOST_EVENT_MUST };
 
 /* What a condition looks at. who: a character (2 to 151), the number of an event, or a card; the others have none. */
 enum { HOST_EVENT_IF_FRIENDSHIP = 1, HOST_EVENT_IF_STORY /* his level: 1 + how many of his own scenes are over */, HOST_EVENT_IF_EVENT, HOST_EVENT_IF_DATE /* month * 100 + day */, HOST_EVENT_IF_TIME /* 1 to 73 */, HOST_EVENT_IF_MONEY,
-       HOST_EVENT_IF_CARD, HOST_EVENT_IF_WON /* duels against him */, HOST_EVENT_IF_LOST, HOST_EVENT_IF_PARTNER, HOST_EVENT_IF_KNOWN, HOST_EVENT_IF_CHANCE /* 1 to 100 */, HOST_EVENT_IF_MEDALS, HOST_EVENT_IF_RANK_WON /* who: 1 red, 2 yellow, 3 blue, 4 teachers; duels won against all of them */, HOST_EVENT_IF_STYLE /* who: a style (host_styles.h); he can wear it */, HOST_EVENT_IF_WORN,
+       HOST_EVENT_IF_CARD, HOST_EVENT_IF_WON /* duels against him */, HOST_EVENT_IF_LOST, HOST_EVENT_IF_PARTNER, HOST_EVENT_IF_KNOWN, HOST_EVENT_IF_CHANCE /* 1 to 100 */, HOST_EVENT_IF_MEDALS, HOST_EVENT_IF_RANK_WON /* who: 1 red, 2 yellow, 3 blue, 4 teachers; duels won against all of them */, HOST_EVENT_IF_STYLE /* who: a style (host_styles.h); he can wear it */, HOST_EVENT_IF_WORN, HOST_EVENT_IF_SANDWICH /* who: a sandwich, 1 to 50 */,
        HOST_EVENT_IF_KINDS };
 
 typedef struct HostEventNow {
     int part, month, day, slot, sunday;    /* as HostWhen (host_characters.h) */
     int room;
     int x, z;                              /* the cell of the player, x -1 when he has not walked yet: nothing begins on a place then */
-    int talk;                              /* the character the player talks to, 0: he walks around */
+    int talk;                              /* the character the player talks to, 0: he walks around; see HOST_EVENT_PARTNER */
     unsigned char *seen;                   /* the bytes of the events */
     int stride;                            /* from one to the next */
     int (*friendship)(int item);           /* 1 to 9 */

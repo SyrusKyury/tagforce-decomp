@@ -7,7 +7,7 @@
   "mutants": [
     {"name": "again and again", "file": "platform/pc/events.c", "replace": "rests[r[0]] && !calm : now->seen[r[0] * now->stride] & HOST_EVENT_SEEN)", "with": "rests[r[0]] && !calm : 0)"},
     {"name": "on every day", "file": "platform/pc/events.c", "replace": "date < r[4] * 100 + r[5] || date > r[6] * 100 + r[7])\n        return 0;", "with": "0)\n        return 0;"},
-    {"name": "with everybody", "file": "platform/pc/events.c", "replace": "now->talk != r[2] :", "with": "now->talk == 0 :"},
+    {"name": "with everybody", "file": "platform/pc/events.c", "replace": "now->talk != (r[1] == 1 ? r[2] :", "with": "now->talk != (r[1] == 1 ? now->talk :"},
     {"name": "in every room", "file": "platform/pc/events.c", "replace": "(r[10] != 0 && r[10] != now->room)", "with": "0"},
     {"name": "with any friendship", "file": "platform/pc/events.c", "replace": "        if (level < r[13] || level > r[14])", "with": "        if (0)"},
     {"name": "however the other one ended", "file": "platform/pc/events.c", "replace": "(((was & r[16]) != 0) == (r[17] != 0))", "with": "0"},

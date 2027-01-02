@@ -5,7 +5,7 @@ globalThis.document = { createElement: () => ({ getContext: () => ({}) }) };
 globalThis.TFCompile = require(path.join(root, "duel/content/compile-js/compile_catalog.js"));
 const P = require(path.join(root, "duel/content/patch-js/card_patch.js")), { E, made, first, second, third, sixth, seventh, must, tour, on, numbers } = require("./make.js");
 for (const e of [first, second, third, sixth, seventh, must, tour]) { assert.deepStrictEqual(P.eventProblems(e), [], e.id); }
-assert.deepStrictEqual([made.in, made.out], [["First", "Second", "Third", "Third", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth", "Eleventh", "Again", "Cells", "Must", "Word", "Tour"], []]);
+assert.deepStrictEqual([made.in, made.out], [["First", "Second", "Third", "Third", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth", "Eleventh", "Again", "Cells", "Must", "Word", "Tour", "Kai, partner"], []]);
 const bad = (more, about) => { const p = P.eventProblems({ ...first, ...more }); assert.ok(p.length === 1 && p[0].startsWith(about), JSON.stringify([more, p])); };
 for (const [k, v] of Object.entries({ id: "First", name: "", start: "noon", parts: [], from: "04-30", at: "08:10", days: "monday", room: 0, after: "me.first", result: "answer 6", not: 1, step: [], colour: 1 })) { bad({ [k]: v }, k); }
 bad({ at: "13:00" }, "until"); bad({ friendship: [4, 8] }, "friendship"); bad({ start: "talk" }, "who");
@@ -53,4 +53,15 @@ assert.deepStrictEqual(without({ person: (w) => (typeof w === "number" ? w : 0) 
 assert.deepStrictEqual(without({ deck: () => 0 }), ["the deck me.deck is not installed"]); assert.deepStrictEqual(without({ event: () => undefined }), ["the event me.first is not installed"]);
 assert.strictEqual(E.build([], on).bytes.length, 0); assert.strictEqual(numbers["me.third"], 2);
 assert.deepStrictEqual(P.deckProblems({ id: "me.d", name: "D", character: 2, parts: [], from: "05-01", to: "12-31" }), []);
+/* how a character becomes the partner: every way, all of them or one */
+{ const C = { id: "me.kai", name: "Kai", page: 3, rank: "other", like: 50 }, ways = [{ kind: "card", number: 4100, keep: true }, { kind: "sandwich", sandwich: 5, count: 2 }, { kind: "money", amount: 500 }, { kind: "question", ask: "2+2", answers: ["3", "4"], right: 2 }, { kind: "duel" }, { kind: "friendship", least: 3 }, { kind: "won", least: 2 }, { kind: "event", event: "me.first" }];
+  assert.strictEqual(E.ofCharacter(C), null);
+  for (const c of [{ ...C, way: ways }, ...ways.map((w) => ({ ...C, way: [w] })), { ...C, team: { join: "one", yes: "Yes" }, way: ways.slice(0, 4) }, { ...C, team: { join: "one" }, way: ways.slice(4) }]) {
+    const e = E.ofCharacter(c);
+    assert.deepStrictEqual([P.characterProblems(c), P.eventProblems(e)], [[], []]);
+    assert.ok(!E.compile(e, 3, { ...on, person: () => 47, event: () => 1, card: () => 4100 }).why);
+  }
+  assert.ok(!E.ofCharacter({ ...C, way: ways }).step.some((s) => s.kind === "take" && s.number));      // a card that is shown stays his
+  for (const way of [[], [{ kind: "gold" }], [{ kind: "card" }], [{ kind: "card", number: 1 }], [{ kind: "money", amount: 0 }], [{ kind: "question", ask: "?", answers: ["a", "b"], right: 3 }], [{ kind: "duel" }, { kind: "duel" }]]) { assert.ok(P.characterProblems({ ...C, way }).length, JSON.stringify(way)); }
+  assert.ok(P.characterProblems({ ...C, team: { join: "two" } }).length && P.characterProblems({ id: "me.jay", name: "J", changes: true, like: 2, way: ways }).length); }
 console.log("ok");

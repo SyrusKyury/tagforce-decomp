@@ -297,6 +297,7 @@ int sysstate_get_u32_54(int i);
 int st_chr_level(int i);
 int st_chr_named(int n);
 int inv_get_count(unsigned short id);
+int *st_pl_cards_get(void);
 int st_id_to_rec(int id);
 unsigned short sysstate2_rec_get_u16(int which, int i);
 
@@ -325,6 +326,7 @@ int host_event_value(int kind, int who)
     case HOST_EVENT_IF_STYLE: return host_style_open(who);
     case HOST_EVENT_IF_WORN: return host_style_worn(who);
     case HOST_EVENT_IF_CARD: return inv_get_count((unsigned short)who);
+    case HOST_EVENT_IF_SANDWICH: return st_pl_cards_get()[who];
     case HOST_EVENT_IF_WON: return sysstate2_rec_get_u16(0, who);
     case HOST_EVENT_IF_LOST: return sysstate2_rec_get_u16(1, who);
     case HOST_EVENT_IF_PARTNER: return st_pl_x14_get() == st_id_to_deck(who);
@@ -505,14 +507,27 @@ void host_talk_begin(int chr, int kind, int ev)
         host_befriend(chr, host_talk.item, kind);
 }
 
-void host_talk_answer(int n)
+int host_talk_answer(int n)
 {
     if (host_event_texts(story_vm.script, 0, 0)) {
         host_event_answer(story_vm.script, n, EVENT_BYTES);
-        return;
+        return 0;
     }
     host_talk.answers++;
     host_talk.answer = n;
+    /* "Ask to be partners.", to a character of the player: his own way to become one, when the patch has it and the player is alone. */
+    if (host_talk.kind == 0 && host_talk.answers == 1 && n == 2 && host_character(host_talk.item) && st_pl_x14_get() == -1) {
+        HostEventNow now;
+        StoryCmd *script = host_event_look(&now, host_talk.item + HOST_EVENT_PARTNER, -1, -1) ? host_event_now(&now) : 0;
+
+        if (script != 0) {
+            memset(&host_talk, 0, sizeof host_talk);
+            story_vm.script = script;
+            story_vm.pc = 0;           /* its first instruction is not carried out: vm_run goes on with the one after it */
+            return 1;
+        }
+    }
+    return 0;
 }
 
 /* The moment of what the script says now, -1 to leave it as it is. */

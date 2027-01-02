@@ -142,6 +142,36 @@ Of the phrases that hold now the game takes those that fit best, and one of them
 
 *Fill what is empty with ready phrases* writes general ones where there is nothing. The table takes rows of a spreadsheet: friendship, place, period, moment, phrase.
 
+## How he becomes the partner
+
+In the first part of the story the player can ask him to be his partner. Without a `[[way]]` he answers as the one who lends what he has not.
+
+```toml
+[team]                      # all of it can be left out
+join = "all"                # all the ways are needed; "one": the player chooses one of them, 4 at most
+asks = "Bring me a dragon." # before he gets something, or before the choice
+missing = "Not yet."        # he lacks something
+duel = "Let's see."         # before the duel;  lost: when the player loses it;  yes: when he is the partner
+
+[[way]]                     # up to 8
+kind = "card"               # number or id, count; keep = true: he only has to show it
+number = 4007
+name = "Blue-Eyes White Dragon"   # only for people
+```
+
+| `kind` | |
+|---|---|
+| `card` | above |
+| `sandwich` | `sandwich` = 1 to 50, `count` |
+| `money` | `amount` in DP |
+| `duel` | the player has to beat him |
+| `question` | `ask`, `answers` (2 to 5), `right` = the number of the right one, `wrong` = what he says to the others |
+| `friendship`, `won` | `least`: the level, or the duels won against him |
+| `event` | `event` = the id of an event that has happened, with `result` as in docs/events.md |
+
+What he gets is taken last, when all has gone well. `TFEvents.ofCharacter` makes an event of it (`start = "partner"`), which takes one of the 150 places; for anything else write that event yourself.
+In the game `host_talk_answer` (`src/libstory/s_ev.c`) goes on with its script when the second answer of his talk is chosen and the player is alone.
+
 ## Friendship
 
 Page 1, in the first part of the story. A level for each 1000 points, 1 to 9. A sandwich gives 1000, 500, 250, 100 or 50 points, or takes 50 or 500; a duel you win 300, 150 or 50, by your Life Points, one you lose 5.

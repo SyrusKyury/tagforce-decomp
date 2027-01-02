@@ -7,6 +7,7 @@
 #include "libstory.h"
 #ifndef __MWERKS__
 #include "host_events.h"
+void inv_adjust_count(unsigned short id, int dir);
 void host_duel_deck(int recipe, int whose);
 void host_event_music(int what, int track);   /* src/libstory/s_snd.c */
 int host_scene_room(const StoryCmd *script, int pc);      /* src/libstory/s_mode.c */
@@ -694,6 +695,13 @@ int vm_run(void)
         case HOST_OP_MUSIC:
             host_event_music(vm->script[vm->pc].a, vm->script[vm->pc].b);
             break;
+        case HOST_OP_TAKE: {
+            int n = vm->script[vm->pc].b;
+
+            while (n-- > 0)
+                inv_adjust_count((unsigned short)vm->script[vm->pc].a, 0);
+            break;
+        }
         case HOST_OP_STYLE:
             host_stage_style(vm->script[vm->pc].a, vm->script[vm->pc].b);
             break;
