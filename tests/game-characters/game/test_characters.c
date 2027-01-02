@@ -15,6 +15,7 @@ int charmap_lookup3(int ch);
 unsigned short *chara_get_name(int i, int j);
 int value_to_tier(int v);
 DeckSlot *deck_slot_get(int i);
+int st_pl_x14_get(void) { return 0; }      /* somebody goes around with the player: no way of his own to become the partner */
 int st_chr_deck_find(int i);
 void st_chr_update(int i, int mode);
 int st_msg_load_all(void);
