@@ -2,7 +2,7 @@
 
    The page makes both (platform/web/ui/lib/styles.js), but nothing in the file is trusted: a wrong file counts for nothing.
    Little endian: "TFST", version 2, number of styles, number of conditions (u32), what the girl of the shop says (HOST_STYLE_SAY_*, 128 letters each), then STYLE_BYTES for each style:
-     0 number (0..159, its cell in the save), 1 kind (HOST_STYLE_*), 2 1: everybody has it from the start, 3 1: one of its conditions is enough (u8), 4 what it is made of (host_style_model; an outfit of the author: HOST_STYLE_DRAWN + its number) (u16),
+     0 number (0..159, its cell in the save), 1 kind (HOST_STYLE_*), 2 1: everybody has it from the start, 3 1: one of its conditions is enough (u8), 4 what it is made of (host_style_model; something of the author: HOST_STYLE_DRAWN + its number) (u16),
      6 how many conditions, 8 the first one (u16), 10 zero (u16), 12 its name: 24 letters, 60 what it needs, in words: 64 letters (u16, both end with 0),
      188 its price, 0: not in the shop, 192 what it costs on the days of its sale, 0: the same (u32), 196 the first and 198 the last of these days (month * 100 + day as in a condition, 0: no such days), 200 1: it is sold only then, 202 zero (u16).
    After them the conditions, as those of an event (platform/pc/events.c). */
@@ -62,13 +62,13 @@ static const char *take(int size)
         int made = rd16(r + 4);
 
         if (r[0] >= HOST_STYLES_MAX || styles[r[0]] != 0 || r[1] >= HOST_STYLE_KINDS || r[2] > 1 || r[3] > 1 || rd16(r + 58) != 0 || rd16(r + 186) != 0 || rd16(r + 12) == 0
-            || rd16(r + 6) + rd16(r + 8) > (int)conditions || (r[1] == HOST_STYLE_FULL ? (made < 1 || made > 40) && made != HOST_STYLE_DRAWN + r[0] : r[1] == HOST_STYLE_HEAD ? made > 9 : made > 3)
+            || rd16(r + 6) + rd16(r + 8) > (int)conditions || (made != HOST_STYLE_DRAWN + r[0] && (r[1] == HOST_STYLE_FULL ? made < 1 || made > 40 : r[1] == HOST_STYLE_HEAD ? made > 9 : r[1] == HOST_STYLE_HAIR || made > 3)) || (made >= HOST_STYLE_DRAWN && r[0] < HOST_STYLE_FIRST)
             || rd32(r + 188) > PRICE_MAX || rd32(r + 192) > rd32(r + 188) || rd16(r + 196) > rd16(r + 198) || rd16(r + 200) > 1 || rd16(r + 202) != 0)
             return "a wrong style";
         styles[r[0]] = r;
         order[count++] = r[0];
     }
-    for (i = 0; i < HOST_STYLE_KINDS; i++) {       /* there is always something to wear */
+    for (i = 0; i < HOST_STYLE_HAIR; i++) {        /* there is always something to wear */
         int k, open = 0;
 
         for (k = 0; k < count; k++)
@@ -253,6 +253,8 @@ static int worn(int kept, int kind)
     return 0;
 }
 
+int host_look_wig(const HostLook *look) { return look->colour >= HOST_STYLE_WIG ? look->colour - HOST_STYLE_WIG + HOST_STYLE_FIRST : 0; }
+
 /* A look is seven cells from at on. */
 static void look_read(int at, HostLook *out)
 {
@@ -263,7 +265,12 @@ static void look_read(int at, HostLook *out)
     out->colour = *host_style_cell(at + 4) >> 8;
     out->skin = *host_style_cell(at + 5) >> 8;
     out->dye = *host_style_cell(at + 6) >> 8;
-    if (out->colour >= HOST_STYLE_COLOURS + host_tint_count(HOST_TINT_HAIR))
+    if (out->colour >= HOST_STYLE_WIG) {
+        const u8 *r = find(host_look_wig(out));
+
+        if (r == 0 || r[1] != HOST_STYLE_HAIR || !host_style_open(r[0]))
+            out->colour = 0;
+    } else if (out->colour >= HOST_STYLE_COLOURS + host_tint_count(HOST_TINT_HAIR))
         out->colour = 0;
     if (out->skin > host_tint_count(HOST_TINT_SKIN))
         out->skin = 0;
@@ -306,7 +313,7 @@ int host_style_worn(int number)
     HostLook now;
 
     host_look_get(&now);
-    return now.made ? number == now.head || number == now.clothes : number == now.full;
+    return now.made ? number == now.head || number == now.clothes || (number != 0 && number == host_look_wig(&now)) : number == now.full;
 }
 
 void host_look_with(HostLook *out, int number)
@@ -317,7 +324,10 @@ void host_look_with(HostLook *out, int number)
     if (r == 0)
         return;
     out->made = r[1] != HOST_STYLE_FULL;
-    *(r[1] == HOST_STYLE_FULL ? &out->full : r[1] == HOST_STYLE_HEAD ? &out->head : &out->clothes) = number;
+    if (r[1] == HOST_STYLE_HAIR)
+        out->colour = HOST_STYLE_WIG + number - HOST_STYLE_FIRST;
+    else
+        *(r[1] == HOST_STYLE_FULL ? &out->full : r[1] == HOST_STYLE_HEAD ? &out->head : &out->clothes) = number;
 }
 
 void host_look_pieces(const HostLook *look, int *head, int *body, int *colour)

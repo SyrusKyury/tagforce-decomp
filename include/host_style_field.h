@@ -3,6 +3,7 @@
 #define HOST_STYLE_FIELD_H
 #include "host_styles.h"
 #include "host_looks.h"
+#include "host_pictures.h"
 
 int ehfile_get_size(int dir, const char *name);
 int ehfile_read_file_alias(int dir, const char *name, void *buf, int size);
@@ -21,7 +22,9 @@ static unsigned char style_sheets[4][STYLE_SHEET_MAX] __attribute__((aligned(64)
 #define STYLE_COLOURS_MAX 0x8000
 static unsigned char style_clean[4][STYLE_COLOURS_MAX];     /* the palettes as they were read: those of the sheets are painted */
 static int style_clean_at[4], style_clean_size[4];
-static void *style_drawn;              /* the sheet of an outfit of the author that he wears */
+static void *style_drawn;              /* the sheet of an outfit of the author that he wears, or style_mixed */
+static unsigned char style_mixed[0x80 + 4 * HOST_LOOK_SIDE * HOST_LOOK_SIDE] __attribute__((aligned(16)));      /* pieces of the author and of the game put together, as such a sheet */
+#define STYLE_NO_COLOUR 0xFFFFFFFFu    /* style_paint: what it would paint is not seen any more */
 static int style_read[4];              /* which one is there: a model, or -1 - its name in field_res_gim */
 static int style_files[2];             /* what the map keeps of a file that has been read */
 
@@ -300,7 +303,7 @@ static void style_paint(int slot, int part, int set, int u, int v, int w, int h,
         return;
     for (i = 0; i < 256; i++)
         if (is[i]) {
-            unsigned int c = style_back(format, style_shade(s[from].palette[i], mean, rgb));
+            unsigned int c = rgb == STYLE_NO_COLOUR ? 0 : style_back(format, style_shade(s[from].palette[i], mean, rgb));
 
             for (k = 0; k < bytes; k++)
                 style_sheets[slot][to - style_sheets[slot] + bytes * i + k] = (unsigned char)(c >> 8 * k);
@@ -319,6 +322,96 @@ static void style_copy(unsigned int *out, const unsigned char *sheet, int set, i
         for (x = 0; x < 51; x++)
             if (((c = style_pixel(&s, u + x, v + y)) >> 24) > 32 && y + to >= 0 && y + to < 128)
                 out[(y + to) * 64 + x] = c;
+}
+
+/* The same into a cell of 51 x 84, which is drawn the other way round when flip is set. */
+static void style_stamp(unsigned int *cell, const unsigned char *sheet, int set, int u, int v, int h, int to, int flip)
+{
+    static StyleSheet s;
+    unsigned int c;
+    int x, y;
+
+    if (!style_open(&s, sheet, set))
+        return;
+    for (y = 0; y < h; y++)
+        for (x = 0; x < HOST_LOOK_CELL_W; x++)
+            if (((c = style_pixel(&s, u + x, v + y)) >> 24) > 32 && y + to >= 0 && y + to < HOST_LOOK_CELL_H)
+                cell[(y + to) * HOST_LOOK_CELL_W + (flip ? HOST_LOOK_CELL_W - 1 - x : x)] = c;
+}
+
+/* A piece of the author over it. lift: how much higher than when he stands a head is in this step. */
+static void style_lay(unsigned int *cell, int number, int row, int step, int lift)
+{
+    const unsigned char *sheet = host_look_sheet(HOST_LOOK_STYLE, number);
+    int x, y, still = host_look_still(HOST_LOOK_STYLE, number), from;
+    unsigned int c, a, under, k, out;
+
+    if (sheet == 0)
+        return;
+    for (y = 0; y < HOST_LOOK_CELL_H; y++) {
+        from = y + (still ? lift : 0);
+        if (from < 0 || from >= HOST_LOOK_CELL_H)
+            continue;
+        for (x = 0; x < HOST_LOOK_CELL_W; x++) {
+            c = ((const unsigned int *)(const void *)(sheet + 0x80))[(row * HOST_LOOK_CELL_H + from) * HOST_LOOK_SIDE + (still ? 0 : step) * HOST_LOOK_CELL_W + x];
+            a = c >> 24;
+            if (a == 0)
+                continue;
+            under = cell[y * HOST_LOOK_CELL_W + x];
+            if (a == 255 || under >> 24 == 0) {
+                cell[y * HOST_LOOK_CELL_W + x] = c;
+                continue;
+            }
+            for (k = 0, out = (under >> 24 > a ? under >> 24 : a) << 24; k < 24; k += 8)
+                out |= ((c >> k & 255) * a + (under >> k & 255) * (255 - a)) / 255 << k;
+            cell[y * HOST_LOOK_CELL_W + x] = out;
+        }
+    }
+}
+
+/* One cell of a look with something of the author in it: clothes, head and hair, one over the other, each his own or that of the game. The places are those of fld_chr_draw_sprite, whose
+   lower edge lies 3 lines below that of a cell. */
+static void style_cell(const HostLook *look, int at, int row, int step, unsigned int *cell)
+{
+    int head, body, colour, column = row == 1 || row == 2, size, dy, first;
+
+    host_look_pieces(look, &head, &body, &colour);
+    for (dy = 0; dy < HOST_LOOK_CELL_W * HOST_LOOK_CELL_H; dy++)
+        cell[dy] = 0;
+    size = body > 0 && body <= 3 ? body - 1 : 0;
+    dy = field_chr_sprite_dy[size][column][step];
+    first = field_chr_sprite_dy[size][column][0];
+    if (body >= HOST_STYLE_DRAWN)
+        style_lay(cell, body - HOST_STYLE_DRAWN, row, step, 0);
+    else
+        style_stamp(cell, style_sheets[at + 1], body == 1, field_chr_sprite_cells[column][step][0], field_chr_sprite_cells[column][step][1], 64, 23, row > 1);
+    if (head >= HOST_STYLE_DRAWN)
+        style_lay(cell, head - HOST_STYLE_DRAWN, row, step, dy - first);
+    else
+        style_stamp(cell, style_sheets[at], colour, column * 51 + (head >= 5 ? 255 : 0), head % 5 * 50, 50, 7 - dy, row > 1);
+    if (host_look_wig(look) != 0)
+        style_lay(cell, host_look_wig(look), row, step, dy - first);
+}
+
+static void style_mix(const HostLook *look, int at, unsigned int *out)
+{
+    static unsigned int cell[HOST_LOOK_CELL_W * HOST_LOOK_CELL_H];
+    unsigned int *to = (unsigned int *)(void *)(style_mixed + 0x80);
+    int row, step, i;
+
+    style_cell(look, at, 0, 0, cell);
+    for (i = 0; i < HOST_LOOK_CELL_W * HOST_LOOK_CELL_H; i++)
+        out[i / HOST_LOOK_CELL_W * 64 + i % HOST_LOOK_CELL_W] = cell[i];
+    if (at != 0)
+        return;                        /* only his picture */
+    host_gim_head(style_mixed, HOST_LOOK_SIDE);
+    for (row = 0; row < HOST_LOOK_ROWS; row++)
+        for (step = 0; step < HOST_LOOK_COLUMNS; step++) {
+            style_cell(look, at, row, step, cell);
+            for (i = 0; i < HOST_LOOK_CELL_W * HOST_LOOK_CELL_H; i++)
+                to[(row * HOST_LOOK_CELL_H + i / HOST_LOOK_CELL_W) * HOST_LOOK_SIDE + step * HOST_LOOK_CELL_W + i % HOST_LOOK_CELL_W] = cell[i];
+        }
+    style_drawn = style_mixed;
 }
 
 /* Reads the sheets of a look to the places at and at + 1, paints them, and makes the picture of 64 x 128 pixels. -> what to show: HOST_STYLE_SPRITE or a character,
@@ -348,18 +441,26 @@ static int style_make(const HostLook *look, int at, unsigned int *out)
         out[i] = 0;
     if (look->made) {
         host_look_pieces(look, &head, &body, &colour);
-        if (!style_sheet(at, -1 - STYLE_HEADS) || !style_sheet(at + 1, -1 - (body < 2 ? 2 : body + 1)))
+        if ((head < HOST_STYLE_DRAWN && !style_sheet(at, -1 - STYLE_HEADS)) || (body < HOST_STYLE_DRAWN && !style_sheet(at + 1, -1 - (body < 2 ? 2 : body + 1))))
             return 0;
         style_wash(at);
         style_wash(at + 1);
         if (host_tint(HOST_TINT_SKIN, look->skin - 1, &rgb) != 0) {
-            style_paint(at, HOST_TINT_SKIN, colour, head >= 5 ? 255 : 0, head % 5 * 50, 255, 50, rgb);
-            style_paint(at + 1, HOST_TINT_SKIN, body == 1, 0, 0, 512, 256, rgb);
+            if (head < HOST_STYLE_DRAWN)
+                style_paint(at, HOST_TINT_SKIN, colour, head >= 5 ? 255 : 0, head % 5 * 50, 255, 50, rgb);
+            if (body < HOST_STYLE_DRAWN)
+                style_paint(at + 1, HOST_TINT_SKIN, body == 1, 0, 0, 512, 256, rgb);
         }
-        if (host_tint(HOST_TINT_HAIR, look->colour - HOST_STYLE_COLOURS, &rgb) != 0)
+        if (host_look_wig(look) != 0)
+            rgb = STYLE_NO_COLOUR;         /* the hair of the head goes */
+        if (head < HOST_STYLE_DRAWN && (host_look_wig(look) != 0 || host_tint(HOST_TINT_HAIR, look->colour - HOST_STYLE_COLOURS, &rgb) != 0))
             style_paint(at, HOST_TINT_HAIR, colour, head >= 5 ? 255 : 0, head % 5 * 50, 255, 50, rgb);
-        if (host_tint(HOST_TINT_CLOTHES, look->dye - 1, &rgb) != 0)
+        if (body < HOST_STYLE_DRAWN && host_tint(HOST_TINT_CLOTHES, look->dye - 1, &rgb) != 0)
             style_paint(at + 1, HOST_TINT_CLOTHES, body == 1, 0, 0, 512, 256, rgb);
+        if (head >= HOST_STYLE_DRAWN || body >= HOST_STYLE_DRAWN || host_look_wig(look) != 0) {
+            style_mix(look, at, out);
+            return HOST_STYLE_OWN;
+        }
         style_copy(out, style_sheets[at + 1], body == 1, field_chr_sprite_cells[0][0][0], field_chr_sprite_cells[0][0][1], 64, 16);
         style_copy(out, style_sheets[at], colour, head >= 5 ? 255 : 0, head % 5 * 50, 50, -field_chr_sprite_dy[body > 0 ? body - 1 : 0][0][0]);
         return HOST_STYLE_SPRITE;

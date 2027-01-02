@@ -1,7 +1,7 @@
 /* Walking figures and expressions of the author (optional): the file named by $TAGFORCE_LOOKS, made by the page (platform/web/ui/lib/looks.js). Nothing in it is trusted.
 
    Little endian: "TFLK", version 1, number of pictures, 0 (u32), then 16 bytes for each: 0 what it is (HOST_LOOK_*), 1 the expression, 0 for the others (u8), 2 number of the character or of the
-   style (u16), 4 its place (u32, a multiple of 4), 8 zero. Then the dots, four bytes each (red, green, blue, alpha): 357 x 336 for a sheet, 256 x 256 for an expression.
+   style (u16), 4 its place (u32, a multiple of 4), 8 1: host_look_still (u8), 9 zero. Then the dots, four bytes each (red, green, blue, alpha): 357 x 336 for a sheet, 256 x 256 for an expression.
    Only the table stays in memory; a picture is read when somebody is seen, and the last ones are kept. */
 #include <fcntl.h>
 #include <string.h>
@@ -113,6 +113,13 @@ void *host_look_sheet(int kind, int number)
     int i = find(kind, number, 0);
 
     return i < 0 ? 0 : take(sheets, KEPT_SHEETS, i, SHEET_W, SHEET_H, HOST_LOOK_SIDE);
+}
+
+int host_look_still(int kind, int number)
+{
+    int i = find(kind, number, 0);
+
+    return i >= 0 && table[16 * i + 8] == 1;
 }
 
 void *host_look_face(int id, int face)

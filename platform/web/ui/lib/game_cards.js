@@ -925,10 +925,10 @@ const GC = (() => {
     await write('clips.bin', new Blob(films.parts));
     if (typeof TFStyles !== 'undefined') {               // the outfits of the author; what characters say and events can look at them
       const outfits = [...styles.keys()].filter((id) => !id.startsWith('game.')), without = TFStyles.giveNumbers(s.outfits = s.outfits || {}, outfits);
-      TFStyles.know(outfits.filter((id) => !without.includes(id)).map((id) => ({ id, number: s.outfits[id], name: styles.get(id).name })));
+      TFStyles.know(outfits.filter((id) => !without.includes(id)).map((id) => ({ id, number: s.outfits[id], name: styles.get(id).name, kind: styles.get(id).kind })));
       s.looks = { out: without.map((id) => [styles.get(id).name, 'there is room for no more outfits']) };
       if (typeof TFLooks !== 'undefined') {
-        const looks = await TFLooks.build(met.map((x) => ({ number: x.number, name: x.character.name, ...(x.looks || {}), ...(TFCharacters.big(x.character) ? {} : { faces: {} }) })), TFStyles.all().filter((x) => x.drawn).map((x) => ({ number: x.number, name: x.name, sheet: styles.get(x.id).art })));
+        const looks = await TFLooks.build(met.map((x) => ({ number: x.number, name: x.character.name, ...(x.looks || {}), ...(TFCharacters.big(x.character) ? {} : { faces: {} }) })), TFStyles.all().filter((x) => x.drawn).map((x) => ({ number: x.number, name: x.name, kind: x.kind, sheet: styles.get(x.id).art })));
         s.looks.out.push(...looks.out);
         await write('looks.bin', looks.bytes);
       }

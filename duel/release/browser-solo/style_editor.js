@@ -13,11 +13,17 @@ const TFStyleEditor = (() => {
   let host, style, asked = { conditions: [] }, folk = [], dirty = false, dressed = false, auto = true, sale = { from: "12-24", to: "12-26" }, look = null, turn = 0, timer = 0;
 
   function toToml(made) {
-    const value = (v) => (typeof v === "string" ? JSON.stringify(v).replace(/\u007f/g, "\\u007f") : String(v)), lines = ["schema", "id", "name", "open", "any", "hint", "price", "sale_price", "sale_from", "sale_to", "sale_only", "enter", "bought", "poor", "sale"].filter((k) => made[k] !== undefined).map((k) => k + " = " + value(made[k]));
+    const value = (v) => (typeof v === "string" ? JSON.stringify(v).replace(/\u007f/g, "\\u007f") : String(v)), lines = ["schema", "id", "name", "kind", "open", "any", "hint", "price", "sale_price", "sale_from", "sale_to", "sale_only", "enter", "bought", "poor", "sale"].filter((k) => made[k] !== undefined).map((k) => k + " = " + value(made[k]));
     (made.condition || []).forEach((c) => { lines.push("", "[[condition]]", ...["is", "not", "who", "who_name", "rank", "style", "event", "result", "number", "id", "least", "most", "from", "to", "at", "until"].filter((k) => c[k] !== undefined).map((k) => k + " = " + value(c[k]))); });
     return lines.join("\n") + "\n";
   }
-  const picture = (s) => (s.drawn ? (s.art ? TFLooks.open(s.art).then(TFLooks.walker) : Promise.resolve(null)) : s.kind === "full" ? TFDisc.sprite(s.made === 1 ? 0 : s.made) : TFDisc.dressed(s.kind === "head" ? s.made : 0, s.kind === "clothes" ? s.made : 0, 0));
+  const NOUN = { full: "outfit", head: "head", hair: "hair", clothes: "clothes" };
+  const SIZE = { full: "357 × 336 pixels: 7 × 4 cells of 51 × 84. Or larger with the same shape: 1428 × 1344 is best", clothes: "357 × 336 pixels: 7 × 4 cells of 51 × 84. Or larger with the same shape: 1428 × 1344 is best", head: "204 × 84 pixels: 4 cells of 51 × 84 in a row. Or larger with the same shape: 816 × 336 is best", hair: "204 × 84 pixels: 4 cells of 51 × 84 in a row. Or larger with the same shape: 816 × 336 is best" };
+  const ROWS_ = "7 cells in a row (he stands, and six steps), and a row for each way he looks: down left, up left, up right, down right. With two rows (357 × 168) the others are seen in a mirror";
+  const ABOUT = { full: `A PNG without a background: ${ROWS_}; one single drawing (51 × 84) bobs while he walks. His portrait in duels is made from the first cell.`, clothes: `A PNG without a background, with the clothes and the arms and legs, without the head: ${ROWS_}.`,
+    head: "A PNG without a background, with the head alone, where it is in the template: he looks down left, up left, up right, down right. With the first two (102 × 84) the others are seen in a mirror. The game moves it while he walks. Draw the hair too, or leave it out and make it a piece of its own.",
+    hair: "A PNG without a background, with the hair alone, where it is in the template: he looks down left, up left, up right, down right. With the first two (102 × 84) the others are seen in a mirror. The game moves it while he walks. The heads of the game lose their own hair under it. It stands in the PDA behind the colours of the hair." };
+  const picture = (s) => (s.drawn ? (!s.art ? Promise.resolve(null) : s.kind === "full" ? TFLooks.open(s.art).then(TFLooks.walker) : TFLooks.open(s.art).then((image) => TFDisc.withOwn({ [s.kind]: TFLooks.piece(image, s.kind) }))) : s.kind === "full" ? TFDisc.sprite(s.made === 1 ? 0 : s.made) : TFDisc.dressed(s.kind === "head" ? s.made : 0, s.kind === "clothes" ? s.made : 0, 0));
 
   const nameOf = (who) => { const f = folk.find(([id]) => id === who); return f ? f[1] : who ? "Character " + who : ""; };
   const changed = () => { dirty = true; delete $("y-cancel").dataset.sure; $("y-error").textContent = ""; show(); };
@@ -54,14 +60,14 @@ const TFStyleEditor = (() => {
   }
   function draft() {
     const name = $("y-name").value.trim(), way = $("y-way").value, open = way === "open", sold = way === "sold" || way === "both", needs = way === "needs" || way === "both", t = (auto ? hint() : $("y-hint").value.trim()).slice(0, 63);
-    return { schema: 1, id: style.id || "custom." + TFWriter.slug(name || "outfit"), ...(name && (style.drawn || name !== TFStyles.all().find((s) => s.id === style.id).name) ? { name } : {}), ...(open ? { open: true } : {}),
+    return { schema: 1, id: style.id || "custom." + TFWriter.slug(name || "outfit"), ...(name && (style.drawn || name !== TFStyles.all().find((s) => s.id === style.id).name) ? { name } : {}), ...(style.drawn && style.kind !== "full" ? { kind: style.kind } : {}), ...(open ? { open: true } : {}),
       ...(needs ? { ...(asked.any ? { any: true } : {}), ...(t ? { hint: t } : {}) } : {}),
       ...(sold ? { price: Number($("y-price").value), ...($("y-sale").checked ? { ...($("y-less").value ? { sale_price: Number($("y-less").value) } : {}), sale_from: sale.from, sale_to: sale.to, ...($("y-only").checked ? { sale_only: true } : {}) } : {}) } : {}),
       ...(open ? {} : { condition: needs ? asked.conditions.map((c) => ({ ...c })) : [] }) };
   }
   function wrong(made) {
-    if (style.drawn && !made.name) { return "Give the outfit a name"; }
-    if (style.drawn && !style.art) { return "Choose the picture of the outfit"; }
+    if (style.drawn && !made.name) { return `Give the ${NOUN[style.kind]} a name`; }
+    if (style.drawn && !style.art) { return `Choose the picture of the ${NOUN[style.kind]}`; }
     const lacks = (made.condition || []).map(form.why).find(Boolean), why = lacks || ($("y-way").value === "both" && !made.condition.length && "without a condition everybody can buy it: choose that above") || (TFPatch.styleProblems(made)[0] || "");
     return why ? why[0].toUpperCase() + why.slice(1) : "";
   }
@@ -100,8 +106,9 @@ const TFStyleEditor = (() => {
       try { const art = { bytes, type: TFPatch.probeImage(bytes).type }; if (art.type !== "image/png") { throw new Error("a PNG is needed"); } await TFLooks.open(art); style.art = art; } catch (x) { $("y-error").textContent = f.name + " cannot be used: " + (x.message || "a PNG is needed"); return; }
       changed(); seen();
     };
-    $("y-template").onclick = () => TFLooks.download(TFLooks.template(), "outfit.png");
-    $("y-example").onclick = async () => { const him = await TFDisc.sprite(0).catch(() => null); if (him) { TFLooks.download(TFLooks.example(him), "the-player.png"); } else { $("y-error").textContent = "With your disc (below, Add your disc) the player of the game can be saved here."; } };
+    $("y-what").onchange = () => { style.kind = $("y-what").value; about(); changed(); seen(); };
+    $("y-template").onclick = () => TFLooks.download(TFLooks.template(style.kind), NOUN[style.kind] + ".png");
+    $("y-example").onclick = async () => { const him = await (style.kind === "full" ? TFDisc.sprite(0) : TFDisc.only(style.kind)).catch(() => null); if (him) { TFLooks.download(TFLooks.example(him, style.kind === "head" || style.kind === "hair"), style.kind === "full" ? "the-player.png" : NOUN[style.kind] + "-of-the-game.png"); } else { $("y-error").textContent = "With your disc (below, Add your disc) the player of the game can be saved here."; } };
     $("y-reset").onclick = async () => { try { await host.remove(); close(); } catch (e) { $("y-error").textContent = e.message || String(e); } };
     $("y-form").onsubmit = async (e) => {
       e.preventDefault();
@@ -111,6 +118,13 @@ const TFStyleEditor = (() => {
     };
     document.addEventListener("tf-disc", () => { if (!$("style").hidden) { seen(); } });
     addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); } });
+  }
+  /* What it is, in words. */
+  function about() {
+    $("y-kind").textContent = { full: "A whole outfit: it is worn as it is.", head: "A head with its hair. The player chooses one of ten colours, and the clothes.", clothes: "Clothes, for every head.", hair: "Hair for every head, in place of its own." }[style.kind];
+    if (style.drawn && style.kind === "head") { $("y-kind").textContent = "A head of yours: it goes with all clothes."; }
+    $("y-size").textContent = SIZE[style.kind]; $("y-about").textContent = ABOUT[style.kind];
+    $("y-what").value = style.kind; $("y-what-row").hidden = !style.drawn || Boolean(style.id);
   }
   async function open(what, newHost) {
     host = newHost; style = { ...what };
@@ -126,9 +140,9 @@ const TFStyleEditor = (() => {
     sale = { from: style.sale_from || "12-24", to: style.sale_to || "12-26" };
     $("y-hint").value = style.hint || "";
     auto = !style.hint;
-    $("y-kind").textContent = { full: "A whole outfit: it is worn as it is.", head: "A head with its hair. The player chooses one of ten colours, and the clothes.", clothes: "Clothes, for every head." }[style.kind];
+    about();
     $("y-reset").hidden = !style.own || !style.id;
-    $("y-reset").textContent = style.drawn ? "Delete outfit" : "As the game has it";
+    $("y-reset").textContent = style.drawn ? "Delete " + NOUN[style.kind] : "As the game has it";
     $("y-own").hidden = !style.drawn;
     $("y-cards").replaceChildren(...host.cards.map((c) => make("option", { value: c.name })), ...[...GAME].map(([n, name]) => make("option", { value: `${name} (${n})` })));
     $("y-error").textContent = "";

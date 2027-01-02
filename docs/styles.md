@@ -43,9 +43,19 @@ rank = "yellow"              # red, yellow, blue or teacher
 least = 3
 ```
 
-## An outfit of your own
+## Pieces and outfits of your own
 
-*New outfit* in the editor: a name, a picture, and how he gets it, as for the others. In a patch it is a `style.toml` whose id does not begin with `game.`, with a `name`, and `outfit.png` beside it: a sheet as `map.png` of a character ([characters](characters.md)). His portrait in duels is made from the first cell. Events can give it and conditions can ask for it. There is room for 100.
+*New piece or outfit* in the editor: what it is, a name, a picture, and how he gets it, as for the others. In a patch it is a `style.toml` whose id does not begin with `game.`, with a `name` and a `kind`, and `outfit.png` beside it. Events can give it and conditions can ask for it. There is room for 100.
+
+| `kind` | Size of the picture in pixels | |
+|---|---|---|
+| `full`, or left out | 357 x 336, best 1428 x 1344 | a whole outfit, worn as it is: a sheet as `map.png` of a character ([characters](characters.md)) |
+| `clothes` | the same | the same sheet without the head, for every head |
+| `head` | 204 x 84, best 816 x 336 | four cells of 51 x 84: he looks down left, up left, up right, down right. For all clothes; the game moves it while he walks, as its own |
+| `hair` | the same | for every head, in place of its own hair. In the PDA it stands in the row *Hair*, behind the colours |
+
+With the first two cells, or the first two rows of a sheet, the others are seen in a mirror. A head or hair can also be a whole sheet of 357 x 336, with a cell for each step. *Template* has the size and shows where the piece goes; *Example from your disc* is that of the game.
+The colours of the skin, the hair and the clothes are only for the pieces of the game: what you draw keeps its own. His portrait in duels is made from the first cell.
 
 What the girl of the shop says is a style of its own, with the id `game.shop` and up to 127 characters each: `enter`, `bought`, `poor` (too few DP) and `sale` (he comes and something is special). What is left out stays as it is.
 
@@ -59,8 +69,7 @@ With two changes to one style the patch installed last holds. When a condition a
 - A character of the first two pages has pictures for four directions, the player of the game for eight: with such an outfit the nearest one is seen.
 - `include/host_style_pda.h` is the page of the PDA, `include/host_style_shop.h` that of the shop, a part of `src/libshop/shop_state.c`.
 - **The save** does not change: the record of each opponent (`DuelOppRec`) ends with two bytes that the game never uses. Style number n has those of opponent n: its lowest bit says that what it needs was done, the next one that it is his: bought, or worn before it had a price. The upper bytes of the first seven are what he wears, those of the next 21 the three looks he keeps. The numbers of `styles.js` must not change.
-
-Not here yet: heads and clothes drawn by the author.
+- With a piece of the author `style_mix` puts clothes, head and hair together in a sheet of its own, cell by cell, and he is drawn as with a whole outfit (`HOST_STYLE_OWN`). The hair of a head is what `style_paint` finds as such: under hair of the author it gets no colour. The save keeps such hair as a colour of the hair from `HOST_STYLE_WIG` on.
 
 ## Tests
 

@@ -1,7 +1,7 @@
 // What the player can wear: the costumes, heads and clothes of the game, and how a patch changes them (style.toml, docs/styles.md), to styles.bin, which platform/pc/styles.c reads (its first comment is the format).
 // Without a patch the game uses the same list: tests/game-styles/make.js writes it to platform/pc/styles_default.h. lib/game_cards.js calls this.
 const TFStyles = (() => {
-  const STYLE = 204, SAY = 128, HEAD = 16 + 4 * 2 * SAY, CONDITION = 12, MOST = 160, KINDS = ['full', 'head', 'clothes'];
+  const STYLE = 204, SAY = 128, HEAD = 16 + 4 * 2 * SAY, CONDITION = 12, MOST = 160, KINDS = ['full', 'head', 'clothes', 'hair'];
   const PEOPLE = { 2: 'Jaden Yuki', 3: 'Syrus Truesdale', 4: 'Chumley Huffington', 5: 'Alexis Rhodes', 6: 'Chazz Princeton', 7: 'Bastion Misawa', 8: 'Zane Truesdale', 9: 'Vellian Crowler', 10: 'Lyman Banner', 11: 'Atticus Rhodes', 12: 'Camula', 13: 'Tania', 14: 'Don Zaloog', 15: 'Abidos the Third', 16: 'Titan',
     17: 'Amnael', 18: 'Kagemaru', 19: 'Damon', 20: 'Belowski', 21: 'Jasmine', 22: 'Mindy', 23: 'Wheeler', 24: 'Blair', 25: 'Para', 26: 'Dox', 27: 'Dark Magician Girl', 28: 'Jinzo', 29: 'Kumazo Huffington', 30: 'Sadie', 31: 'Dorothy', 32: 'Slade Princeton', 33: 'Jagger Princeton', 35: 'Gerard', 36: 'Fonda Fontaine',
     37: 'The Gambler', 38: 'Yasmin', 39: 'Chancellor Sheppard', 40: 'Nightshroud' };
@@ -21,10 +21,10 @@ const TFStyles = (() => {
   const IS_TIME = 5;                                       // kind of a condition, platform/pc/events.c
   const SELL = ['price', 'sale_price', 'sale_from', 'sale_to', 'sale_only'];
   const byId = new Map(GAME.map((s) => [s.id, s]));
-  /* Outfits of the author: a picture beside style.toml (ui/lib/looks.js). Their numbers, too, are cells of the save: FIRST and up; the page keeps which id has which. */
-  const FIRST = 60, drawn = (id, number, name = 'Outfit') => ({ id, number, name, kind: 'full', made: 0x100 + number, drawn: true, open: false, condition: [] });
+  /* Outfits, heads, clothes and hair of the author: a picture beside style.toml (ui/lib/looks.js). Their numbers, too, are cells of the save: FIRST and up; the page keeps which id has which. */
+  const FIRST = 60, drawn = (id, number, name = 'Outfit', kind = 'full') => ({ id, number, name, kind, made: 0x100 + number, drawn: true, open: false, condition: [] });
   let own = [];
-  const know = (list) => { own = list.map((x) => drawn(x.id, x.number, x.name)); }, all = () => [...GAME, ...own];
+  const know = (list) => { own = list.map((x) => drawn(x.id, x.number, x.name, x.kind)); }, all = () => [...GAME, ...own];
   const number = (id) => (byId.get(id) || own.find((x) => x.id === id) || {}).number;
   /* Gives a number to every id without one; those of outfits that are gone are given again when all are taken. Returns the ids without room. */
   function giveNumbers(numbers, ids) {
@@ -53,7 +53,7 @@ const TFStyles = (() => {
   /* changes: Map(id -> style.toml). on: what conditions ask for, as TFEvents.build has it. -> { bytes, out: [[name, why]] }; one whose condition asks for something that is not installed stays locked. */
   function build(changes, on) {
     const out = [], asked = [], list = all().map((s) => changed(s, changes.get(s.id)));
-    for (const kind of KINDS) if (!list.some((s) => s.kind === kind && s.open)) list.find((s) => s.kind === kind).open = true;      // there is always something to wear
+    for (const kind of KINDS.slice(0, 3)) if (!list.some((s) => s.kind === kind && s.open)) list.find((s) => s.kind === kind).open = true;      // there is always something to wear
     const rows = list.map((s) => {
       const got = s.open ? [] : s.condition.map((c) => TFEvents.condition(c, { ...on, style: number })), lacks = got.find((c) => typeof c === 'string');
       if (lacks) { out.push([s.name, lacks]); return { ...s, rows: s.price ? [[IS_TIME, 0, 0, 0, 0]] : [] }; }      // a price alone would sell it: no quarter of an hour has the number 0

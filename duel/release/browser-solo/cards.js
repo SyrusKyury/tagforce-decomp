@@ -459,7 +459,7 @@
         : x.step.some((s) => s.kind === "card" && s.id !== undefined && !cards.has(s.id)) ? "A card that it gives does not enter the game." : asks.some((c) => c.is === "card" && c.id !== undefined && !cards.has(c.id)) ? "A card that it asks for does not enter the game." : others.some((id) => !ids.has(id)) ? "The event it comes after is not in a patch that is on." : "";
       const first = x.after || (asks.find((c) => c.is === "event" && !c.step && !c.not) || {}).event, after = first && events.find(([y]) => y.id === first);
       return { id: x.id, name: x.name, when: TFEventEditor.when(x), why: lost || null, open: () => editEvent(x, p),
-        small: (x.start === "talk" ? "When the player talks to " + (nameOf({ character: x.who, character_name: x.who_name })) : "By itself") + (after ? ", after " + after[0].name : "") };
+        small: (x.start === "partner" ? "When the player asks him to be his partner: " + nameOf({ character: x.who, character_name: x.who_name }) : x.start === "talk" ? "When the player talks to " + (nameOf({ character: x.who, character_name: x.who_name })) : "By itself") + (after ? ", after " + after[0].name : "") };
     });
   }
   /* The card on the box of a deck: the one he chose, else the one with the most ATK, of the author when there is one. */
@@ -686,7 +686,7 @@
       const all = TFPatch.merge([sample, ...patches.filter((p) => p.on).map((p) => p.opened.catalog)]);
       try { states = check(all.bytes, all.count); merged = all.bytes; } catch (e) { states = {}; say("The engine refused the cards: " + e.message, true); }
     }
-    TFStyles.know(outfits().map(([id, [x]], i) => ({ id, number: 60 + i, name: x.name })));      // the numbers are given when the patch is installed
+    TFStyles.know(outfits().map(([id, [x]], i) => ({ id, number: 60 + i, name: x.name, kind: x.kind })));      // the numbers are given when the patch is installed
     now = { ...now, packs: listPacks(), banlists: listBans(), people: listPeople(), events: listEvents(), styles: listStyles(), shop: shopWords(), decks: listDecks(), patches: listPatches(), cards: cards.map(([c, art, p]) => {
       const state = kept(c) || states[c.id] || { state: "problem", why: "not checked" };
       return { c, art: art || null, patch: p.name, editable: folderOf(p.files, c.id) !== null, frame: TFFace.frameOf(c), kind: kindLine(c), why: state.state === "problem" ? state.why : null };
@@ -877,7 +877,7 @@
     subscribe: (f) => { drawn.add(f); return () => drawn.delete(f); }, get: () => now,
     edit: (id) => { if (id === null) { edit(null, null); return; } const x = mine().find(([c]) => c.id === id); if (x) { edit(x[2], id); } },
     editGame, edited: () => new Set(mine().map(([c]) => c.replaces).filter(Boolean)),
-    tryCard: (id) => { TFCreator.go("try"); return tryCard(id); }, newPack: () => editPack(null, null), newBan: () => editBan(null, null), newDeck: () => editDeck(null, null), newEvent: () => editEvent(null, null), newStyle: () => editStyle({ id: "", name: "", kind: "full", drawn: true, open: true, condition: [], own: true }, null), newPerson: () => editPerson(null, null),
+    tryCard: (id) => { TFCreator.go("try"); return tryCard(id); }, newPack: () => editPack(null, null), newBan: () => editBan(null, null), newDeck: () => editDeck(null, null), newEvent: () => editEvent(null, null), newStyle: (kind = "full") => editStyle({ id: "", name: "", kind, drawn: true, open: true, condition: [], own: true }, null), newPerson: () => editPerson(null, null),
     gamePeople: () => TFPersonEditor.ofGame().map(([n, name]) => [n, name, myPeople().some(([x]) => x.changes && x.like === n)]),
     changePerson: (n) => { const made = myPeople().find(([x]) => x.changes && x.like === n); if (made) { editPerson(...made); } else { editPerson(null, null, true, n); } },
     faceOf: async (n) => { const his = (await TFDisc.busts()).find(([k]) => k === n); if (his) { return TFView.face(TFView.bust(await TFDisc.bust(his[1])), 96); } const s = await TFDisc.sprite(n); return s ? s(1) : null; },

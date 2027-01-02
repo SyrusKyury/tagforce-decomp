@@ -13,6 +13,7 @@
  *   TFDisc.limits()        -> a promise of the banlist a new game begins with: [[number, 0 to 2], ...], or null
  *   TFDisc.poses()         -> a promise of the expressions of each big figure: { character: [{ face, frame }] }, face as a script of the story counts them, frame of its animation
  *   TFDisc.room(name)      -> a promise of the files of a room of the map, "bg_01_01" and so on (room_view.js), or null; rooms() of how many there are
+ *   TFDisc.withOwn({ head, clothes, hair })  -> the same of a student of the game with these pieces of the author (TFLooks.piece); TFDisc.only(kind) -> a head, clothes or the hair of the game alone
  *   TFDisc.sprite(who)     -> a promise of how he looks on the map, as a function (direction 1, 3, 5 or 7, step of his walk 0 to 5 or nothing) -> a canvas; TFDisc.FOOT is where he stands in
  *                             it. who: a number, 0 the player. null when the disc is not there or was given before there were sprites
  *   TFDisc.dressed(head, clothes, colour) -> the same for a head of the students, 0 to 9, in a colour, 0 to 9, and clothes: 0 red, 1 yellow, 2 blue, 3 those of the girls
@@ -281,7 +282,7 @@ const TFDisc = (() => {
     const limits = await (async () => readLimits(await get(PROGRAM)))().catch(() => null);
     const poses = await (async () => readPoses(await get("gmodule/libfield.prx")))().catch(() => ({}));
     const folk = await readPeople(get).catch(() => null), people = folk && folk.parts.size ? { models: folk.models, sheets: { ...folk.sheets, files: null }, has: [...folk.parts.keys()] } : null;
-    sprites.clear();
+    sprites.clear(); shaved = null;
     /* The rooms are large: each is kept by itself and read when it is looked at. */
     const rooms = [];
     maps.clear();
@@ -331,9 +332,11 @@ const TFDisc = (() => {
     return !id ? null : id >= 100 && id < 1000 ? compose(Math.floor(id % 100 / 10) + (size === 3 ? 5 : 0), size, id % 10) : compose(0, 0, 0, id);
   }
   /* id: a whole sheet; without it a head (0 to 9) in a colour (0 to 9) and clothes (0 red, 1 yellow, 2 blue, 3 those of the girls). */
-  async function compose(head, size, colour, id) {
-    const d = await there(), { sheets } = (d && d.people) || {}, mixed = !id;
-    if (!sheets) { return null; }
+  /* own: { head, clothes, hair }: pieces of the author (TFLooks.piece) in place of those of the game. Without the disc only they are seen. */
+  async function compose(head, size, colour, id, own = {}) {
+    const d = await there(), { sheets } = (d && d.people) || {}, mixed = !id, mine = own.head || own.clothes || own.hair;
+    if (!sheets) { return mine ? mix(own, null, null, 0) : null; }
+    if (mine) { return mix(own, own.clothes ? null : await sheet("part" + [2, 2, 3, 4][size], size === 1 ? 1 : 0), own.head ? null : own.hair ? await bald() : await sheet("part1", colour), head, sheets); }
     const done = new Map(), pages = mixed ? await Promise.all([sheet("part" + [2, 2, 3, 4][size], size === 1 ? 1 : 0), sheet("part1", colour)]) : [await sheet(id, 0)];
     if (pages.some((p) => !p)) { return null; }
     const lift = sheets.lift[size > 1 ? size - 1 : 0];
@@ -352,9 +355,52 @@ const TFDisc = (() => {
       return done.get(key);
     };
   }
+  /* As style_cell of the game (include/host_style_field.h): clothes, head and hair, one over the other. */
+  function mix(own, clothes, heads, head, sheets) {
+    const done = new Map();
+    return (dir, step) => {
+      const at = ((dir | 1) >> 1) % 4, frame = step === undefined ? 0 : 1 + step % 6, key = 8 * at + frame, column = [0, 1, 1, 0][at];
+      if (!done.has(key)) {
+        const c = Object.assign(document.createElement("canvas"), { width: 51, height: TALL }), g = c.getContext("2d"), lift = sheets ? sheets.lift[0][column] : [0, 0, 0, 0, 0, 0, 0];
+        const game = (page, u, v, h, y) => { g.save(); if (at > 1) { g.translate(51, 0); g.scale(-1, 1); } g.drawImage(page, u, v, 51, h, 0, y, 51, h); g.restore(); };
+        const his = (p, moves) => g.drawImage(p.canvas, (p.still ? 0 : frame) * 51, at * 84, 51, 84, 0, TALL - 87 - (p.still && moves ? lift[frame] - lift[0] : 0), 51, 84);
+        if (own.clothes) { his(own.clothes); } else if (clothes) { game(clothes, ...sheets.bodies[column][frame], 64, TALL - 64); }
+        if (own.head) { his(own.head, true); } else if (heads) { game(heads, column * 51 + (head >= 5 ? 255 : 0), head % 5 * 50, 50, TALL - 80 - lift[frame]); }
+        if (own.hair) { his(own.hair, true); }
+        done.set(key, c);
+      }
+      return done.get(key);
+    };
+  }
+  /* The heads of the game without their hair, which is what differs from one of their colours to the next (style_paint). */
+  let shaved = null;
+  function bald() {
+    shaved = shaved || (async () => {
+      const all = [];
+      for (let set = 0; set < 10; set++) { const c = await sheet("part1", set); if (c) { all.push(c.getContext("2d").getImageData(0, 0, c.width, c.height)); } }
+      if (!all.length) { return null; }
+      const first = all[0], skin = (d, i) => { const [r, g, b] = [d[i], d[i + 1], d[i + 2]]; return r >= 110 && r > g && g > b && (r - b) * 100 > r * 12 && (r - b) * 100 < r * 66 && (g - b) * 100 > (r - b) * 15 && (g - b) * 100 < (r - b) * 76; };
+      for (let i = 0; i < first.data.length; i += 4) {
+        if (!all.every((x) => skin(x.data, i)) && all.some((x) => Math.abs(x.data[i] - first.data[i]) + Math.abs(x.data[i + 1] - first.data[i + 1]) + Math.abs(x.data[i + 2] - first.data[i + 2]) > 48)) { first.data[i + 3] = 0; }
+      }
+      const c = Object.assign(document.createElement("canvas"), { width: first.width, height: first.height });
+      c.getContext("2d").putImageData(first, 0, 0);
+      return c;
+    })().catch(() => null);
+    return shaved;
+  }
+  const withOwn = (own) => compose(0, 0, 0, 0, own).catch(() => null);
+  const only = async (kind, n) => { const d = await there(), { sheets } = (d && d.people) || {}; if (!sheets) { return null; } return mix({}, kind === "clothes" ? await sheet("part2", 0) : null, kind === "clothes" ? null : kind === "hair" ? await hairOnly() : await sheet("part1", 0), n || 0, sheets); };
+  async function hairOnly() {
+    const [whole, without] = [await sheet("part1", 0), await bald()];
+    if (!whole || !without) { return null; }
+    const g = whole.getContext("2d");
+    g.globalCompositeOperation = "destination-out"; g.drawImage(without, 0, 0);
+    return whole;
+  }
   const dressed = (head, clothes, colour) => { const key = [head, clothes, colour].join(); if (!sprites.has(key)) { sprites.set(key, compose(head, clothes, colour).catch(() => null)); } return sprites.get(key); };
   const people = async () => { const d = await there(); return !d || Boolean(d.people); };           // false: a disc from before there were sprites
-  async function drop() { kept = Promise.resolve(null); pictures.clear(); sprites.clear(); maps.clear(); try { await store("readwrite", (s) => s.clear()); } catch (e) { /* nothing was kept */ } }
+  async function drop() { kept = Promise.resolve(null); pictures.clear(); sprites.clear(); shaved = null; maps.clear(); try { await store("readwrite", (s) => s.clear()); } catch (e) { /* nothing was kept */ } }
   const facts = async () => { const d = await there(); return d && d.facts; };
 
   /* DXT1 as the PSP has it: the indices of a block first, then its two colours. */
@@ -390,6 +436,6 @@ const TFDisc = (() => {
     if (!d || !d.busts[name]) { return null; }
     return unpack(new Uint8Array(await new Response(new Blob([d.busts[name]]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()));
   }
-  return { track, readTracks, riff, sprite, dressed, people, FOOT, readSheets, readModels, take, unpack, room, rooms, limits, decks, allDecks, poses, readDecks, readPoses, facts, busts, bust, image, drop, read, illustration, find };
+  return { track, readTracks, riff, sprite, dressed, withOwn, only, people, FOOT, readSheets, readModels, take, unpack, room, rooms, limits, decks, allDecks, poses, readDecks, readPoses, facts, busts, bust, image, drop, read, illustration, find };
 })();
 if (typeof module !== "undefined" && module.exports) { module.exports = TFDisc; }
