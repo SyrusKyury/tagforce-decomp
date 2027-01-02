@@ -570,7 +570,7 @@ static int program_good(const u8 *g, u32 room, u32 size, int spell)
         || (HOST_PROGRAM_STATE(g) != HOST_PROGRAM_GIVEN && HOST_PROGRAM_STATE(g) > (when == HOST_WHEN_DESTROYED && spell))
         || (HOST_PROGRAM_STATE(g) == HOST_PROGRAM_GIVEN && ((g[1] & ~(1 | HOST_PROGRAM_IN_TIME)) || when == HOST_WHEN_MANUAL || when == HOST_WHEN_OWN_SUMMON || when == HOST_WHEN_EQUIPPED || when == HOST_WHEN_INSTEAD)) || (g[HOST_PROGRAM_DOES] != 0 && !answers))
         return 0;
-    if ((g[1] & HOST_PROGRAM_HAND ? spell : 0) || ((g[1] & HOST_PROGRAM_GRAVE) && (g[1] & (HOST_PROGRAM_HAND | 2))))
+    if ((g[1] & HOST_PROGRAM_BANISHED) == HOST_PROGRAM_BANISHED ? when == HOST_WHEN_MANUAL : (g[1] & HOST_PROGRAM_HAND ? spell : 0) || ((g[1] & HOST_PROGRAM_GRAVE) && (g[1] & 2)))
         return 0;
     switch (when) {
     case HOST_WHEN_ACTIVATED: case HOST_WHEN_THEY_ATTACK: case HOST_WHEN_THEY_SUMMON: case HOST_WHEN_THEY_ACTIVATE:

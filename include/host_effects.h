@@ -1861,7 +1861,7 @@ static int host_effect_moment(DuelAct *a)
     if (a->b3_4 == 1 && a->kind >= HOST_MOMENT_NORMAL_SUMMON && a->kind <= HOST_MOMENT_SPECIAL_SUMMON && a->x.s_uid != a->uid) {
         return HOST_MOMENT_WATCH_SUMMON;
     }
-    if (a->b3_4 != 0 && a->b3_4 != 3 && a->kind >= HOST_MOMENT_GONE) {     /* also of a card that waits in the hand or the Graveyard */
+    if (a->b3_4 != 0 && a->b3_4 != 3 && a->kind >= HOST_MOMENT_GONE) {     /* also of a card that waits in the hand, in the Graveyard or banished */
         return a->kind;
     }
     if (a->b3_4 == 1 && a->kind == HOST_MOMENT_BATTLE) {
@@ -2627,7 +2627,7 @@ static int host_way_payable(DuelAct *a, unsigned int p, const unsigned char *g, 
 
         switch (c.kind) {
         case HOST_COST_TRIBUTE_SELF:               /* from the hand it is discarded, from the Graveyard banished */
-            if (self++ || !(a->zone == 0xB ? duel_hand_can_discard(p, 1, 0, 0, 0) : a->zone == 0xE ? duel_088DFE24(p, p) : host_tributable_by(a->id, p, a->player, a->zone))) {
+            if (self++ || a->zone == 0xF || !(a->zone == 0xB ? duel_hand_can_discard(p, 1, 0, 0, 0) : a->zone == 0xE ? duel_088DFE24(p, p) : host_tributable_by(a->id, p, a->player, a->zone))) {
                 return 0;
             }
             break;
@@ -2793,7 +2793,7 @@ static int host_effect_moment_ok(DuelAct *a, DuelAct *b, unsigned int p, const u
         !(HOST_STEP(g, 0)[0] == HOST_VERB_SUMMON && HOST_STEP(g, 0)[2] == HOST_PICK_SELF)) {
         return 0;                                  /* as an equipment it has no other effect by hand */
     }
-    if (g[0] != HOST_WHEN_MANUAL && (g[1] & (HOST_PROGRAM_HAND | HOST_PROGRAM_GRAVE)) != (a->b3_4 != 2 || a->kind < HOST_MOMENT_GONE || (a->kind >= HOST_MOMENT_TO_HAND && a->kind != HOST_MOMENT_PHASE) ? 0 : a->zone == 0xB ? HOST_PROGRAM_HAND : HOST_PROGRAM_GRAVE)) {
+    if (g[0] != HOST_WHEN_MANUAL && (g[1] & (HOST_PROGRAM_HAND | HOST_PROGRAM_GRAVE)) != (a->b3_4 != 2 || a->kind < HOST_MOMENT_GONE || (a->kind >= HOST_MOMENT_TO_HAND && a->kind != HOST_MOMENT_PHASE) ? 0 : HOST_PROGRAM_PLACE(a->zone))) {
         return 0;
     }
     if ((g[1] & HOST_PROGRAM_ANSWER) && !host_waits_for(g[0], a->kind)) {
@@ -3907,6 +3907,13 @@ static int host_self_ref(DuelAct *a, HostRef *r)
             r->zone = 0xE;
             r->i = i;
             return 1;
+        }
+        for (i = 0; a->zone == 0xF && i < (int)pl->n_f; i++) {     /* an effect of a banished card; one that has been banished since is gone */
+            if (CARD_UID(pl->zone_f[i]) == a->uid) {
+                r->zone = 0xF;
+                r->i = i;
+                return 1;
+            }
         }
     }
     return 0;

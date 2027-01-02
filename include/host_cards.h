@@ -240,7 +240,7 @@ void host_summon_used(unsigned int p, int uid);
 void host_battle_left(void);           /* a battle is over, or a phase begins */
 /* Byte 92, of a prohibition of Summons as long as a card is there: for all monsters but those that fit the filter. */
 #define HOST_STEP_EXCEPT 92
-/* The phases that cards also wait for in the hand or the Graveyard: host_phase. */
+/* The phases that cards also wait for in the hand, in the Graveyard or banished: host_phase. */
 enum { HOST_PHASE_DRAW, HOST_PHASE_STANDBY, HOST_PHASE_BATTLE_END = 3, HOST_PHASE_END = 5 };
 /* No card but itself can be activated when the monster in this zone is Summoned (HOST_RULE_SUMMON_UNANSWERED). */
 int host_summon_quiet(unsigned int p, int z);
@@ -522,6 +522,9 @@ void host_window(int kind, unsigned int ev);
 int host_answers_now(int id, int kind, const void *b);
 /* The same bits for an effect that waits there for something to happen. */
 #define HOST_PROGRAM_GRAVE 32
+/* Both bits: it waits among the banished cards. Only for what happens by itself, never for an effect by hand. */
+#define HOST_PROGRAM_BANISHED (HOST_PROGRAM_HAND | HOST_PROGRAM_GRAVE)
+#define HOST_PROGRAM_PLACE(zone) ((zone) == 0xB ? HOST_PROGRAM_HAND : (zone) == 0xF ? HOST_PROGRAM_BANISHED : HOST_PROGRAM_GRAVE)
 int host_card_from(int id, int place);
 unsigned int host_card_effect(int id, int moment);
 /* One of its programs has the action. */

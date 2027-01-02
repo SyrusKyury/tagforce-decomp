@@ -293,7 +293,7 @@
    *   cause  where the event comes from, of the moment (causeOf) and of a "did" condition (deedCauseOf): { by: BYS, why: [WHYS], how: [HOWS], from, to: [zone],
    *          card: the filter of the card that did it, used: of one of the monsters used for the Summon }
    *   ifs, costs   more of them, each with join: "and" | "or"; "and" binds more. A cost can have up_to: true, the player pays with 1 to n cards
-   *   waits  "hand" | "graveyard": where the card is while it waits for one of the moments in WAITS
+   *   waits  "hand" | "graveyard" | "banished": where the card is while it waits for one of the moments in WAITS
    *   per can also be { paid: true }, { chosen: true } or { die: true }; a filter like: { card: LIKE_CARDS, named: LIKE_NAMED, level, atk, def: LIKE_STATS, same: [LIKE_SAME] },
    *   the card compared with another one the effect knows
    *   turn   whose, for the moments in TURNS; one_of: true, the player chooses one of the actions, chooser: "opponent" does; chance { kind: CHANCES, min }
@@ -554,9 +554,9 @@
   var COMPARES = { more: "You have more", fewer: "You have fewer", equal: "You have as many" };
   var CARDS_MAX = 8;                                // cards one filter can name
   var CLAUSES = 5;                                  // conditions, and costs, at most
-  /* The moments a card can also wait for in the hand or the Graveyard. */
+  /* The moments a card can also wait for in the hand, in the Graveyard or banished. */
   var WAITS = ["standby", "end_phase", "battle_end", "draw_phase", "any_summon", "spell", "another_destroyed", "another_sent_to_graveyard", "another_banished", "another_returned_to_hand", "another_returned_to_deck", "another_attacks", "another_battles", "another_position_changed", "chain_over", "player_draws", "player_gains_lp", "player_damaged"];
-  function waitsIn(card, timing) { return WAITS.indexOf(timing) < 0 || (card && card.token) ? [] : card && card.type !== "monster" ? ["graveyard"] : ["hand", "graveyard"]; }
+  function waitsIn(card, timing) { return WAITS.indexOf(timing) < 0 || (card && card.token) ? [] : card && card.type !== "monster" ? ["graveyard", "banished"] : ["hand", "graveyard", "banished"]; }
   // ---- a card compared with another one that the effect knows
   var LIKE_CARDS = { each: "The monster that changes", self: "This card", chosen: "The cards chosen before", paid: "The cards that paid the cost", culprit: "The card it is about", declared: "What was declared", shown: "The cards this effect has revealed", column: "The column this card is in" };
   var LIKE_NAMED = { by: "It is named in the text of that card", names: "Its text names that card", either: "One of the two names the other" };
@@ -717,7 +717,7 @@
   function programCosts(card, timing, waits) {
     var make = (TIMINGS[timing] || PROGRAM_TIMINGS[timing]).make, place = waits || placeOf(timing);
     return make === "continuous" ? [] : Object.keys(COST_KINDS).filter(function (k) {
-      if (k === "tribute_self" && waits) { return true; }
+      if (k === "tribute_self" && waits) { return waits !== "banished"; }
       if (COST_KINDS[k].self && (place || STAYS_AT.indexOf(timing) < 0)) { return false; }
       return (!COST_KINDS[k].make || COST_KINDS[k].make.indexOf(make) >= 0) && !(k === "tribute_self" && card && card.type !== "monster" && !place);
     });
@@ -1600,7 +1600,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
     if (program.timing === "own_summon") { text = "You can Special Summon it " + (program.do[0].dest ? "to your opponent's field " : "") + "by its own way"; }
     if (program.timing === "always" && program.do.every(function (x) { return x.verb === "summon_if" || (x.verb === "tributes" && x.pick === "self"); })) { text = "While it is not on the field"; }
     if (program.timing === "always" && program.do.every(function (x) { return x.verb === "ritual_material" || x.verb === "name"; })) { text = "Wherever it is"; }
-    if (program.waits) { text += ", while this card is in your " + (program.waits === "hand" ? "hand" : "Graveyard"); }
+    if (program.waits) { text += ", while this card is " + (program.waits === "banished" ? "banished" : "in your " + (program.waits === "hand" ? "hand" : "Graveyard")); }
     if (program.turn && TURNS[program.timing]) { text += " (" + TURNS[program.timing][program.turn === "opponent" ? 1 : 2] + ")"; }
     if (program.timing === "other_destroyed" && program.which && Object.keys(program.which).length) { text = text.replace("another monster", "another " + filterWords(program.which, false, "monster")); }
     else if (program.which && Object.keys(program.which).length) {
