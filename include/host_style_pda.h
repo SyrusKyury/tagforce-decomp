@@ -10,6 +10,10 @@ enum { STYLE_ROW_KIND, STYLE_ROW_FULL, STYLE_ROW_HEAD = 1, STYLE_ROW_COLOUR, STY
 enum { STYLE_KEPT = 20 };                  /* the cursor on the looks he keeps, beside his picture: + 2 * which one, + 1 to keep what he wears */
 static int style_at[HOST_STYLE_KINDS];     /* the piece that is looked at, its place in the list */
 
+/* The row of the hair: the ten colours of the game, the tints, and then what the author drew. style_at[HOST_STYLE_HAIR] is the place in it that is looked at. */
+static int style_hairs(void) { return HOST_STYLE_COLOURS + host_tint_count(HOST_TINT_HAIR); }
+static int style_wig(void) { return style_at[HOST_STYLE_HAIR] < style_hairs() ? -1 : host_style_at(HOST_STYLE_HAIR, style_at[HOST_STYLE_HAIR] - style_hairs()); }
+
 static int style_looked = -1;              /* the style that host_style_considered shows now */
 
 static int style_rows(const HostLook *look) { return look->made ? STYLE_ROWS : 2; }
@@ -49,6 +53,7 @@ void fpda_style_open(void)
     style_at[HOST_STYLE_FULL] = style_place(HOST_STYLE_FULL, look.full);
     style_at[HOST_STYLE_HEAD] = style_place(HOST_STYLE_HEAD, look.head);
     style_at[HOST_STYLE_CLOTHES] = style_place(HOST_STYLE_CLOTHES, look.clothes);
+    style_at[HOST_STYLE_HAIR] = host_look_wig(&look) != 0 ? style_hairs() + style_place(HOST_STYLE_HAIR, host_look_wig(&look)) : look.colour;
     field_pda->cursor = 0;
 }
 
@@ -69,6 +74,15 @@ static void style_step(int row, int d)
     if (row == STYLE_ROW_KIND) {
         look.made = !look.made;
         fpda_style_open();
+    } else if (look.made && row == STYLE_ROW_COLOUR) {
+        n = style_hairs() + host_style_count(HOST_STYLE_HAIR);
+        style_at[HOST_STYLE_HAIR] = (style_at[HOST_STYLE_HAIR] + n + d) % n;
+        number = style_wig();
+        if (number >= 0 && !host_style_open(number)) {
+            se_play(0x6215);
+            return;
+        }
+        look.colour = number >= 0 ? HOST_STYLE_WIG + number - HOST_STYLE_FIRST : style_at[HOST_STYLE_HAIR];
     } else if ((tint = style_tint(&look, row, &n)) != 0) {
         *tint = (*tint + n + d) % n;
     } else {
@@ -98,6 +112,8 @@ static void *style_picture(const HostLook *look)
 
     if (!look->made)
         number = host_style_at(HOST_STYLE_FULL, style_at[HOST_STYLE_FULL]);
+    else if (style_wig() >= 0 && !host_style_open(style_wig()))
+        number = style_wig();
     else
         for (i = HOST_STYLE_HEAD; i <= HOST_STYLE_CLOTHES; i++)
             if (!host_style_open(host_style_at(i, style_at[i])) && (number < 0 || style_kind(look, field_pda->cursor) == i))
@@ -267,11 +283,19 @@ void *pda_draw_style(void *list, int x, int y)
             value = style_wide(look.made ? "Your own" : "Whole outfit");
         } else if ((tint = style_tint(&look, i, &n)) != 0 && i != STYLE_ROW_COLOUR) {
             value = style_wide(*tint == 0 ? "As drawn" : host_tint(i == STYLE_ROW_SKIN ? HOST_TINT_SKIN : HOST_TINT_CLOTHES, *tint - 1, 0));
-        } else if (tint != 0 && *tint >= HOST_STYLE_COLOURS) {
-            value = style_wide(host_tint(HOST_TINT_HAIR, *tint - HOST_STYLE_COLOURS, 0));
+        } else if (tint != 0 && style_wig() >= 0) {
+            number = style_wig();
+            value = host_style_name(number);
+            if (!host_style_open(number)) {
+                font_set_color(0xFF808080);
+                if (locked < 0 || i == field_pda->cursor)
+                    locked = number;
+            }
+        } else if (tint != 0 && style_at[HOST_STYLE_HAIR] >= HOST_STYLE_COLOURS) {
+            value = style_wide(host_tint(HOST_TINT_HAIR, style_at[HOST_STYLE_HAIR] - HOST_STYLE_COLOURS, 0));
         } else if (tint != 0) {
-            digits[0] = (char)(look.colour == 9 ? '1' : '1' + look.colour);
-            digits[1] = look.colour == 9 ? '0' : 0;
+            digits[0] = (char)(style_at[HOST_STYLE_HAIR] == 9 ? '1' : '1' + style_at[HOST_STYLE_HAIR]);
+            digits[1] = style_at[HOST_STYLE_HAIR] == 9 ? '0' : 0;
             digits[2] = 0;
             value = style_wide(digits);
         } else {

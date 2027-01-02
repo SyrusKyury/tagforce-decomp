@@ -365,7 +365,8 @@ def small_disc():
     play = lambda *lines: b"".join(struct.pack("<8H", *x) for x in lines) + bytes(16)  # noqa: E731
     first = archive({"Scr001Deck.bin": play((2, 2, 2, 5, 0, 0, 0, 1), (0, 0, 0, 0, 0, 0, 0, 2)), "Scr002Deck.bin": play(), "Scr001GG.bin": struct.pack("<9H", 7, 1, 9, 0, 1, 3, 0, 0, 0)})
     people = {"gmodule/libfield.prx": small_module(), "field/sd/sd_03.gim": sheet((30, 0, 0)), "field/sd/heads.gim": sheet((0, 0, 30)), "field/sd/bodies.gim.gz": gzip.compress(sheet((9, 9, 9), (0, 30, 0)))}
-    return {**people, "duelsys/cardinfo_eng.ehp": info, "card/cardh_e.cip": art, "field/bustup/bu_jdi.ehp.gz": gzip.compress(small_figure()),
+    shelf, names = small_shop()
+    return {**people, "gmodule/libshop.prx": shelf, "shop/all_e.ehp": names, "duelsys/cardinfo_eng.ehp": info, "card/cardh_e.cip": art, "field/bustup/bu_jdi.ehp.gz": gzip.compress(small_figure()),
             "field/map/bg_01_01.ehp": small_room(), "../SYSDIR/BOOT.BIN": program + small_bank()[0], "snd/psp_snddat.bin": small_bank()[1], "script/st01_t01_brain.ehp": first, "script/st02_t01_brain.ehp": archive({"Scr001Deck.bin": play((0, 0, 0, 0, 0, 1, 0, 1))})}
 
 
@@ -380,6 +381,32 @@ def sheet(*colours):
         return struct.pack("<HHIII", number, 0, 16 + len(body), 0, 16) + body
     blocks = block(5, 3, 256, 1, 32, palettes) + block(4, 5, 512, 256, 8, [pixels])
     return b"MIG.00.1PSP\0" + bytes(4) + struct.pack("<HHIII", 2, 0, 16 + len(blocks), 16, 16) + struct.pack("<HHIII", 3, 0, 16 + len(blocks), 16, 16) + blocks
+
+
+def small_shop():
+    """libshop.prx as far as disc.js reads it: one segment, the 48 packs with their lists and, 1060 bytes behind them, the cards of a cycle; and the names of the packs, in the archive of the shop."""
+    data, at = bytearray(0x3000), 0x900
+    for i in range(48):
+        rows = []
+        for k, n in enumerate((6, 3, 2, i % 2)):
+            rows.append((at + 0x40 if n else 0, n))
+            data[at:at + 2 * n] = struct.pack(f"<{n}H", *range(4007 + 20 * k + i, 4007 + 20 * k + i + n))
+            at += 2 * n
+        at = at + 3 & ~3
+        struct.pack_into("<BBHHHI", data, 0x200 + 12 * i, 2 | 5 << 2, 0, 0, 150 + i, 3, at + 0x40)
+        data[at:at + 32] = b"".join(struct.pack("<II", *r) for r in rows)
+        at += 32
+    struct.pack_into("<4H", data, 0x200 + 0x424, 0, 14, 4, 2)
+    head = bytearray(0x100)
+    struct.pack_into("<I", head, 28, 0x34)
+    struct.pack_into("<HH", head, 42, 32, 1)
+    struct.pack_into("<8I", head, 0x34, 1, 0x100, 0x40, 0, len(data), len(data), 6, 16)
+    texts, places = b"", []
+    for i in range(48):
+        for t in (f"Shelf {i + 1}", f"Words\nof {i + 1}", "Others"):
+            places.append(len(texts))
+            texts += t.encode("utf-16-le") + b"\0\0"
+    return bytes(head + data), archive({"pack_str_e.bin": struct.pack("<I", 4 + 4 * len(places)) + struct.pack(f"<{len(places)}I", *places) + texts, **{f"pack_tex{i:02d}.gim": sheet((200, 2 * i, 0)) for i in range(3)}})
 
 
 def small_module():
@@ -533,6 +560,30 @@ def disc(page, tmp):
     give("project.pspstudio", packed.getvalue())
     wait("document.getElementById('disc-said').textContent.startsWith('Your disc is used')")
     page.expect("a .zip of the same files does as well", ev("TFDisc.facts().then((f) => f.cards.size > 2000)") and figure() == "0,255,0,255|0,0,0,0", page.text("#disc-said"))
+    # ---- the booster packs of the game: what is in them, and one of them changed
+    page.expect("the 48 packs of the shop", ev("TFDisc.packs().then((l) => l.length + l[1].name + l[1].message + l[1].price + l[1].slots + l[1].list.map((x) => x.length))") == "48Shelf 2Words of 215156,3,2,1", ev("TFDisc.packs().then((l) => JSON.stringify(l[1]))"))
+    ev("TFCreator.go('packs'); document.getElementById('edit-pack').click()")
+    wait("document.querySelectorAll('.g-pack').length === 48")
+    wait("document.querySelector('.g-pack img') !== null")
+    page.expect("with what they have", ev("document.querySelector('.g-pack').textContent") == "Shelf 1150 DP, 5 cards a pack6 Common, 3 Rare, 2 Super", ev("document.querySelector('.g-pack').textContent"))
+    page.shot("pack-pick.png")
+    ev("document.querySelectorAll('.g-pack')[1].click()")
+    wait("!document.getElementById('pack').hidden && !document.querySelector('.g-pick')")
+    page.expect("its form has all of it", ev("[document.getElementById('p-name').value, document.getElementById('p-price').value, document.getElementById('p-count').textContent, document.getElementById('p-state').textContent, document.getElementById('p-odds-rare').value].join()") == "Shelf 2,151,6 Common · 3 Rare · 2 Super Rare · 1 Ultra Rare,Ready,14", ev("document.getElementById('p-count').textContent + document.getElementById('p-why').textContent"))
+    page.shot("pack-of-game.png")
+    ev("(() => { const e = document.getElementById('p-name'); e.value = 'Mine now'; e.dispatchEvent(new Event('input', { bubbles: true })); document.getElementById('p-form').requestSubmit(); })()")
+    wait("document.getElementById('pack').hidden")
+    page.expect("it is among my packs", "Of the game, changed. 151 DP" in page.text("#packs"), page.text("#packs"))
+    made = json.loads(ev("""JSON.stringify((() => { const b = GC.buildPacks(GC.shopPacks([{ ...TFPackEditor.ofGame({ number: 7, name: "A", price: 1, slots: 1, list: [[4007], [], [], []] }), id: "a.b" }], []).packs); return [b[12 + 19], b[12 + 41]]; })())"""))
+    page.expect("the game is told whose place it takes", made == [6, 7], str(made))
+    ev("document.getElementById('edit-pack').click()")
+    wait("document.querySelectorAll('.g-pack').length === 48")
+    page.expect("the list says which one is changed", ev("document.querySelectorAll('.g-pack')[1].textContent").endswith("Changed"), "")
+    ev("document.querySelectorAll('.g-pack')[1].click()")
+    wait("!document.getElementById('pack').hidden")
+    page.expect("the changed one opens again", ev("document.getElementById('p-name').value") == "Mine now" and page.text("#p-delete") == "Undo the changes", page.text("#p-delete"))
+    ev("document.getElementById('p-delete').click(); document.getElementById('p-delete').click()")
+    wait("document.getElementById('pack').hidden && document.querySelectorAll('#packs article').length === 0")
     ev("document.getElementById('new-person').click()")
     wait("document.querySelectorAll('#w-stand-in option').length === 2")
     ev("""(() => { const s = document.getElementById('w-stand-in'); s.value = 'jdi'; s.onchange(); })()""")
@@ -815,6 +866,25 @@ def styles(page):
     ev("document.getElementById('y-reset').click()")
     wait("document.getElementById('style').hidden")
     page.expect("and can be deleted", ev("document.querySelector('[aria-label=\"Edit Cape\"]') === null"), "")
+    # a piece: hair, in four cells
+    ev("document.getElementById('new-style').click()")
+    wait("!document.getElementById('style').hidden")
+    fill("#y-what", "hair")
+    page.expect("hair has its own size and template", page.text("#y-size").startswith("204 × 84") and ev("(() => { const c = TFLooks.template('hair'); return c.width === 816 && c.height === 336; })()"), page.text("#y-size"))
+    fill("#y-name", "Mohawk")
+    ev(give + "('y-file', 816, 336)")
+    wait("document.getElementById('y-state').textContent === 'Ready'")
+    wait("String(document.getElementById('y-view').getContext('2d').getImageData(80, 300, 1, 1).data) === '0,255,0,255'")
+    page.shot("style-hair.png")
+    ev("document.getElementById('y-form').requestSubmit()")
+    wait("document.getElementById('style').hidden || document.getElementById('y-error').textContent")
+    page.expect("it is among the hair", ev("[...document.querySelectorAll('#styles h3')].map((e) => e.textContent).join()") == "Whole outfits,Heads,Clothes,Hair" and ev("TFPatch.zip && [...document.querySelectorAll('[aria-label=\"Edit Mohawk\"]')].length") == 1, page.text("#y-error"))
+    page.expect("one cell for each way he looks, or a whole sheet", ev("""[[204, 84, 'head'], [102, 84, 'hair'], [51, 84, 'head'], [357, 336, 'head'], [357, 168, 'clothes'], [357, 336, 'full']].map(([width, height, kind]) => TFLooks.piece(Object.assign(document.createElement('canvas'), { width, height }), kind).still).join()""") == "true,true,true,false,false,false")
+    ev("document.querySelector('[aria-label=\"Edit Mohawk\"]').click()")
+    wait("!document.getElementById('style').hidden")
+    page.expect("its kind stays", ev("document.getElementById('y-what-row').hidden") and page.text("#y-reset") == "Delete hair", page.text("#y-reset"))
+    ev("document.getElementById('y-reset').click()")
+    wait("document.getElementById('style').hidden")
     page.expect("the styles of the game are there", small() == "10 duels won against Ra Yellow", small())
     ev("document.querySelector('[aria-label=\"Edit Ra Yellow\"]').click()")
     wait("!document.getElementById('style').hidden")

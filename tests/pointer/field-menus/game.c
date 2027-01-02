@@ -69,11 +69,13 @@ int host_tint_count(int part) { return 2 + part; }
 const char *host_tint(int part, int i, unsigned int *rgb) { (void)rgb; return i >= 0 && i < 2 + part ? "T" : 0; }
 int restyled;
 static const int style_list[3][2] = { { 0, 2 }, { 41, 42 }, { 51, 52 } };
-int host_style_count(int kind) { (void)kind; return 2; }
-int host_style_at(int kind, int i) { return i < 2 ? style_list[kind][i] : -1; }
+int wigs, wig_open;      /* hair of the author: number 63 */
+int host_look_wig(const HostLook *look) { return look->colour >= 100 ? look->colour - 100 + 60 : 0; }
+int host_style_count(int kind) { return kind == 3 ? wigs : 2; }
+int host_style_at(int kind, int i) { return kind == 3 ? i < wigs ? 63 : -1 : i < 2 ? style_list[kind][i] : -1; }
 unsigned short *host_style_name(int number) { static unsigned short n[2] = { 'N' }; (void)number; return n; }
 unsigned short *host_style_hint(int number) { static unsigned short n[2] = { 'H' }; (void)number; return n; }
-int host_style_open(int number) { return number != 2; }
+int host_style_open(int number) { return number == 63 ? wig_open : number != 2; }
 int host_style_ready(int number) { (void)number; return 0; }
 void host_styles_check(void) { }
 void host_look_get(HostLook *out) { *out = worn_now; }

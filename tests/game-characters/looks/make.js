@@ -5,7 +5,7 @@ globalThis.document = { createElement: () => ({ getContext: () => ({}) }) };
 globalThis.TFCompile = require(path.join(root, "duel/content/compile-js/compile_catalog.js"));
 const P = require(path.join(root, "duel/content/patch-js/card_patch.js"));
 const dots = (n, r) => { const d = new Uint8ClampedArray(4 * n); for (let i = 0; i < n; i++) { d.set([r, i & 255, i >> 8 & 255, 255], 4 * i); } return d; };
-fs.writeFileSync(process.argv[2], L.pack([{ kind: 0, number: 47, face: 0, dots: dots(357 * 336, 1) }, { kind: 1, number: 47, face: 3, dots: dots(256 * 256, 2) }, { kind: 2, number: 60, face: 0, dots: dots(357 * 336, 3) }]));
+fs.writeFileSync(process.argv[2], L.pack([{ kind: 0, number: 47, face: 0, dots: dots(357 * 336, 1) }, { kind: 1, number: 47, face: 3, dots: dots(256 * 256, 2) }, { kind: 2, number: 60, face: 0, dots: dots(357 * 336, 3), still: true }]));
 assert.strictEqual(L.pack([]).length, 0);
 // the numbers of outfits
 const S = require(path.join(root, "platform/web/ui/lib/styles.js")), n = { "a.x": 61 };

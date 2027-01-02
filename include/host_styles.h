@@ -3,16 +3,18 @@
 #define HOST_STYLES_H
 
 #define HOST_STYLES_MAX 160            /* each has a cell of the save */
-enum { HOST_STYLE_FULL, HOST_STYLE_HEAD, HOST_STYLE_CLOTHES, HOST_STYLE_KINDS };
+enum { HOST_STYLE_FULL, HOST_STYLE_HEAD, HOST_STYLE_CLOTHES, HOST_STYLE_HAIR /* drawn by the author, in place of that of the head */, HOST_STYLE_KINDS };
 #define HOST_STYLE_COLOURS 10          /* of every head */
+#define HOST_STYLE_WIG 100             /* HostLook.colour of a hair of the author: this + its number - HOST_STYLE_FIRST */
+#define HOST_STYLE_FIRST 60            /* the number of the first style of the author */
 #define HOST_STYLE_OWN 0x7001          /* the number of a model drawn by the author (host_looks.h) */
-#define HOST_STYLE_DRAWN 0x100         /* host_style_model of an outfit drawn by the author: this + its number */
+#define HOST_STYLE_DRAWN 0x100         /* host_style_model of something drawn by the author: this + its number */
 #define HOST_STYLE_SPRITE 0x7000       /* the number of a model made of a head and clothes, for charmap_lookup2 */
 
 typedef struct HostLook {
     int made;                          /* 1: of pieces */
     int full, head, clothes;           /* numbers of styles */
-    int colour;                        /* of the hair: below HOST_STYLE_COLOURS a palette of the game, then the tints of HOST_TINT_HAIR */
+    int colour;                        /* of the hair: below HOST_STYLE_COLOURS a palette of the game, then the tints of HOST_TINT_HAIR, from HOST_STYLE_WIG on a hair of the author */
     int skin, dye;                     /* tints of the skin and of the clothes, 0 as they are drawn */
 } HostLook;
 
@@ -30,6 +32,7 @@ int host_style_at(int kind, int i);    /* its number, in the order of the file; 
 unsigned short *host_style_name(int number);
 unsigned short *host_style_hint(int number);     /* what it needs, in words; 0 when nothing is said */
 int host_style_open(int number);       /* he can wear it */
+int host_look_wig(const HostLook *look);          /* the number of his hair when the author drew it, else 0 */
 /* Full: a character of the game, 1 the player himself, or HOST_STYLE_DRAWN + its number. Head: 0 to 9. Clothes: 0 red, 1 yellow, 2 blue, 3 those of the girls. */
 int host_style_model(int number);
 

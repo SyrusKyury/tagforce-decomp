@@ -12,12 +12,10 @@ int open(const char *p, int mode, ...) { (void)p; (void)mode; at_ = 0; return 3;
 int read(int fd, void *out, unsigned long n) { int i; (void)fd; for (i = 0; i < (int)n && at_ < (int)sizeof made; i++) ((unsigned char *)out)[i] = made[at_++]; return i; }
 int close(int fd) { return fd; }
 int memcmp(const void *a, const void *b, unsigned long n) { const unsigned char *x = a, *y = b; for (; n; n--, x++, y++) if (*x != *y) return *x - *y; return 0; }
-#ifndef OWN
 static int same(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
 static int length(const char *s) { int n = 0; while (s[n]) n++; return n; }
 static void join(char *d, const char *s) { d += length(d); while ((*d++ = *s++) != 0) { } }
 int sprintf(char *out, const char *format, ...) { __builtin_va_list a; (void)format; __builtin_va_start(a, format); out[0] = 0; join(out, __builtin_va_arg(a, const char *)); join(out, "/"); join(out, __builtin_va_arg(a, const char *)); __builtin_va_end(a); return 0; }
-#endif
 
 static unsigned short cells[HOST_STYLES_MAX];
 unsigned short *host_style_cell(int n) { return &cells[n]; }
@@ -45,7 +43,6 @@ int host_conditions_hold(const unsigned char *c, int n, int any)
     return !any;
 }
 
-#ifndef OWN
 /* ---- the map */
 typedef struct FieldChr { int id; int tex[2]; } FieldChr;
 typedef struct { const char *dir; const char **names; } FieldPoolDesc;
@@ -87,8 +84,26 @@ int ehfile_read_file_alias(int dir, const char *name, void *buf, int size)
     { int x, y; for (y = 0; y < 256; y++) for (x = 0; x < 512; x++) d[i + 512 * y + x] = (unsigned char)(1 + x / 51 + 16 * (y / 50)); }
     return size;
 }
-void *host_look_sheet(int kind, int number) { (void)kind; (void)number; return 0; }
+#include "host_looks.h"
+/* 61 a head (four cells), 62 clothes (7 x 4), 63 hair (four cells): one colour each, whose green tells the row and whose blue the step */
+static unsigned int drawn_[3][32 + 512 * 512];
+void *host_look_sheet(int kind, int number)
+{
+    unsigned int *d = drawn_[number - 61] + 32;
+    int x, y, low = number == 62 ? 50 : number == 63 ? 4 : 10, high = number == 62 ? 84 : number == 63 ? 12 : 50;
+
+    if (kind != HOST_LOOK_STYLE || number < 61 || number > 63)
+        return 0;
+    for (y = 0; y < 4 * 84; y++)
+        for (x = 0; x < 7 * 51; x++)
+            d[512 * y + x] = y % 84 >= low && y % 84 < high && (number == 62 || x < 51) ? 0xFF000000u | (unsigned int)(x / 51) << 16 | (unsigned int)(y / 84) << 8 | (unsigned int)number : 0;
+    return drawn_[number - 61];
+}
+int host_look_still(int kind, int number) { (void)kind; return number != 62; }
+void host_gim_head(unsigned char *gim, int side) { gim[0] = (unsigned char)(side >> 8); }
 #include "host_style_field.h"
+
+#ifndef OWN
 
 void suite(void)
 {
@@ -165,7 +180,7 @@ void suite(void)
 void suite(void)
 {
     test_case("a file of the page");
-    CHECK(host_style_count(0) == 40 && host_style_model(60) == HOST_STYLE_DRAWN + 60 && host_style_open(60) && host_style_name(60)[0] == 'C' && host_style_count(1) == 10 && host_style_count(2) == 4 && host_style_name(52)[0] == 'S' && host_style_open(2) && !host_style_open(52));
+    CHECK(host_style_count(0) == 40 && host_style_model(60) == HOST_STYLE_DRAWN + 60 && host_style_open(60) && host_style_name(60)[0] == 'C' && host_style_count(1) == 11 && host_style_count(2) == 5 && host_style_name(52)[0] == 'S' && host_style_open(2) && !host_style_open(52));
     won[2] = 3; host_styles_check(); CHECK(host_style_open(52) && !host_style_open(53));
     /* 53: needs the yellow one and costs 500, on the sale days 200; 42 is sold only on some days; 43 needs an event that is not there */
     CHECK(host_style_sold(53) && !host_style_ready(53) && host_style_price(53) == 500 && !host_style_on_sale(53) && !host_style_sold(42) && !host_style_ready(42) && !host_style_ready(43) && host_style_sold(43));
@@ -174,5 +189,26 @@ void suite(void)
     today = 824; CHECK(host_style_on_sale(53) && host_style_price(53) == 200 && host_style_usual_price(53) == 500 && host_style_ready(42) && host_style_on_sale(42) && host_style_price(42) == 1000 && !host_style_ready(43));
     today = 827; CHECK(host_style_price(53) == 500 && !host_style_sold(42));
     host_style_give(53); host_style_give(42); CHECK(host_style_open(53) && host_style_open(42) && !host_style_ready(53));
+    test_case("pieces of the author");
+    { HostLook look;
+      FieldChr c = { 1, { 0, 0 } };
+      unsigned int *p = host_style_canvas(0), *q = (unsigned int *)(void *)(style_mixed + 0x80), v;
+#define DOT(row, step, x, y) q[((row) * 84 + (y)) * 512 + (step) * 51 + (x)]
+      CHECK(host_style_count(HOST_STYLE_HEAD) == 11 && host_style_count(HOST_STYLE_CLOTHES) == 5 && host_style_count(HOST_STYLE_HAIR) == 1 && host_style_at(HOST_STYLE_HAIR, 0) == 63 && host_style_open(61) && !host_style_open(63));
+      field_chr_sprite_cells[0][0][0] = field_chr_sprite_cells[1][4][0] = 51; field_chr_sprite_dy[0][0][0] = 2; field_chr_sprite_dy[0][0][3] = 5; field_chr_sprite_dy[0][1][4] = -1;
+      host_look_get(&look); look.made = 1; look.head = 61; look.clothes = 51; host_look_set(&look); asked[0] = 0;
+      CHECK(style_dress(&c) && c.id == HOST_STYLE_OWN && c.tex[0] == (int)style_mixed && style_mixed[0] == 2 && same(asked, "sd/bodies "));      /* the heads of the game are not read */
+      CHECK((DOT(0, 0, 25, 30) & 0xFFFFFF) == 61 && DOT(0, 0, 25, 9) == 0 && DOT(0, 0, 25, 60) != 0 && DOT(0, 0, 25, 22) != DOT(0, 0, 25, 60) && (DOT(2, 5, 25, 30) & 0xFFFFFF) == (61 | 2 << 8));
+      CHECK((DOT(0, 3, 25, 7) & 0xFFFFFF) == 61 && DOT(0, 3, 25, 6) == 0);      /* in this step the heads of the game are 3 higher */
+      CHECK(p[30 * 64 + 25] == DOT(0, 0, 25, 30) && p[60 * 64 + 25] == DOT(0, 0, 25, 60) && host_style_portrait() != 0);
+      look.head = 41; look.clothes = 62; host_look_set(&look); asked[0] = 0; CHECK(style_dress(&c) && c.id == HOST_STYLE_OWN && same(asked, "sd/heads "));
+      CHECK((DOT(3, 6, 25, 70) & 0xFFFFFF) == (62 | 3 << 8 | 6 << 16) && (v = DOT(0, 0, 25, 30)) != 0 && (v & 255) != 62);
+      /* hair of his own: locked, then a present; that of the head is gone, and what lies under it is seen */
+      look.colour = HOST_STYLE_WIG + 3; host_look_set(&look); host_look_get(&look); EQUAL(look.colour, 0);
+      host_style_give(63); host_look_with(&look, 63); EQUAL(look.colour, HOST_STYLE_WIG + 3); host_look_set(&look); host_look_get(&look); CHECK(host_look_wig(&look) == 63 && host_style_worn(63) && !host_style_worn(61));
+      CHECK(style_dress(&c) && (DOT(0, 0, 25, 8) & 0xFFFFFF) == 63);
+      { static StyleSheet s; style_open(&s, style_sheets[0], 0); CHECK(s.palette[2] >> 24 == 0 && s.palette[1] >> 24 == 255); }
+      look.colour = 0; host_look_set(&look); CHECK(style_dress(&c)); { static StyleSheet s; style_open(&s, style_sheets[0], 0); CHECK(s.palette[2] >> 24 == 255); }
+      look.head = 41; look.clothes = 51; host_look_set(&look); CHECK(style_dress(&c) && c.id == HOST_STYLE_SPRITE); }
 }
 #endif

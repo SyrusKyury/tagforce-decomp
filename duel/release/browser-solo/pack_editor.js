@@ -23,7 +23,7 @@ const TFPackEditor = (() => {
   const quoted = (s) => JSON.stringify(String(s)).replace(/\u007f/g, "\\u007f");
   function toToml(pack) {
     const value = (v) => (typeof v === "string" ? quoted(v) : String(v)), lines = [];
-    ["schema", "id", "name", "price", "slots", "message", "look"].forEach((k) => { if (pack[k] !== undefined) { lines.push(k + " = " + value(pack[k])); } });
+    ["schema", "id", "name", "price", "slots", "message", "look", "replaces"].forEach((k) => { if (pack[k] !== undefined) { lines.push(k + " = " + value(pack[k])); } });
     ["rarity", "game_card"].forEach((k) => (pack[k] || []).forEach((row) => { lines.push("", `[[${k}]]`, ...Object.keys(row).map((x) => x + " = " + value(row[x]))); }));
     return lines.join("\n") + "\n";
   }
@@ -38,7 +38,7 @@ const TFPackEditor = (() => {
   function draft() {
     const old = start.pack || {}, message = $("p-message").value.trim();
     const pack = { ...(old.schema ? { schema: old.schema } : {}), id: old.id || "custom." + TFWriter.slug($("p-name").value.trim() || "pack"), name: $("p-name").value.trim(), price: whole("p-price"), slots: whole("p-slots"),
-      ...(message ? { message } : {}), look: Number($("p-look").value), rarity: odds() };
+      ...(message ? { message } : {}), look: old.replaces || Number($("p-look").value), ...(old.replaces ? { replaces: old.replaces } : {}), rarity: odds() };
     const game = cards.filter((c) => c.own === null);
     if (game.length) { pack.game_card = game.map((c) => ({ number: c.number, rarity: c.rarity })); }
     return { pack, own: Object.fromEntries(cards.filter((c) => c.own !== null).map((c) => [c.own, raritiesOf(c.key)])), picture };
@@ -161,8 +161,14 @@ const TFPackEditor = (() => {
   async function drawPicture() {
     const shown = picture;
     $("p-art-remove").hidden = !picture;
-    $("p-look").closest("label").hidden = Boolean(picture);
-    if (!picture) { $("p-art-view").replaceChildren(); return; }
+    const instead = (start.pack || {}).replaces;
+    $("p-look").closest("label").hidden = Boolean(picture || instead);
+    if (!picture) {
+      $("p-art-view").replaceChildren();
+      const real = instead && await TFDisc.packPicture(instead).catch(() => null);
+      if (real && !picture && (start.pack || {}).replaces === instead) { real.setAttribute("role", "img"); real.setAttribute("aria-label", "The pack of the game"); $("p-art-view").replaceChildren(make("figure", {}, real, make("figcaption", { className: "muted", textContent: "As in the game" }))); }
+      return;
+    }
     const image = await createImageBitmap(new Blob([picture], { type: "image/png" })), all = GC.packCanvases(image);
     if (picture !== shown) { return; }
     const small = make("canvas", { width: 20, height: 40 });
@@ -216,7 +222,7 @@ const TFPackEditor = (() => {
     $("p-all").onclick = () => several(host.own().filter((c) => !raritiesOf("own:" + c.id).length).map((c) => ({ ...T.card("own:" + c.id), rarity: FROM_CARD[c.rarity] || "common" })));
     $("p-cancel").onclick = () => { if (!dirty || $("p-cancel").dataset.sure) { close(); } else { $("p-error").textContent = "Your changes are not saved. Press Close again to drop them."; $("p-cancel").dataset.sure = "1"; } };
     $("p-delete").onclick = async () => {
-      if (!$("p-delete").dataset.sure) { $("p-error").textContent = "Press Delete pack again to delete it. Its cards stay."; $("p-delete").dataset.sure = "1"; return; }
+      if (!$("p-delete").dataset.sure) { $("p-error").textContent = (start.pack || {}).replaces ? "Press Undo the changes again: the pack will be as the game has it." : "Press Delete pack again to delete it. Its cards stay."; $("p-delete").dataset.sure = "1"; return; }
       try { await host.remove(); close(); } catch (e) { $("p-error").textContent = e.message || String(e); }
     };
     $("p-form").onsubmit = async (e) => {
@@ -248,13 +254,23 @@ const TFPackEditor = (() => {
     $("p-error").textContent = "";
     $("p-all").hidden = !host.own().length;
     $("p-delete").hidden = start.isNew;
+    $("p-delete").textContent = pack.replaces ? "Undo the changes" : "Delete pack";
+    $("p-instead").hidden = !pack.replaces; $("p-page").hidden = Boolean(pack.replaces);
+    if (pack.replaces) { $("p-instead").textContent = `Pack ${pack.replaces} of the game. It stands where it stood, and is unlocked and sold out as before; its cards, their rarities, the odds, the name, the price and the picture are as you leave them here.`; }
     delete $("p-cancel").dataset.sure;
     delete $("p-delete").dataset.sure;
     aim("");
     T.begun(cards.length ? "table" : "search");
     show();
     dirty = false;
-    if (start.isNew) { $("p-name").focus({ preventScroll: true }); }
+    if (start.isNew && !pack.replaces) { $("p-name").focus({ preventScroll: true }); }
   }
-  return { open, toToml };
+  /* A pack of the disc (TFDisc.packs) as a table of pack.toml. The best card is a Rare one 14 times out of 20, a Super 4 and an Ultra 2; what has no such cards counts for the next lower rarity (shop_pack_open). */
+  function ofGame(p) {
+    const weight = [0, 14, 4, 2];
+    for (let k = 3; k > 0; k--) { if (!p.list[k].length) { weight[k - 1] += weight[k]; weight[k] = 0; } }
+    return { schema: 1, name: p.name.slice(0, 40), price: p.price, slots: p.slots, ...(p.message ? { message: p.message.slice(0, 120) } : {}), look: p.number, replaces: p.number, rarity: weight.map((w, k) => ({ name: RARITIES[k][0], weight: w })).filter((r) => r.weight && p.list[RANK[r.name]].length),
+      game_card: p.list.flatMap((l, k) => [...new Set(l)].map((number) => ({ number, rarity: RARITIES[k][0] }))) };
+  }
+  return { open, toToml, ofGame };
 })();

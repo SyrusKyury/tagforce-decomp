@@ -233,7 +233,10 @@ both. The menu lists what is *In the shop* and what is not.
 **Buying it.** In the shop **L** or **R**, or a click on the mark *L 1/2 R* at the top left, turns the shelf to its second page. There is room for 48 packs. Buying and opening are the
 game's own. A copy of each card that comes out goes to the collection.
 
-- The game's 48 packs, their odds and their stock do not change. Without packs of your own there is no second page.
+- Without packs of your own there is no second page.
+- **The game's own 48 packs.** *Edit existing pack* lists them with your disc: pictures, price, and how many cards of each rarity; the search finds them by name or by a card in them. One that is opened shows all its cards, the odds and how often each comes, and *Open a pack* tries it.
+  Saved, it is a pack of your patch with `replaces = 1` to `48` in its `pack.toml` and stands in the place of that one: cards, rarities, odds, name, price, cards in a pack, message and picture are yours; when it is unlocked, and its stock in the save, stay those of the game. With two changes to one pack the last one counts.
+  The game draws the best card from a cycle of 20 that the save keeps; a changed pack draws each time anew by its odds. Three packs (*Lucky Economy Pack*, *Symbol 50*, *Checkered Flag*) favour cards you do not have; changed, they no longer do.
 - The stock of your packs is full again at every visit: the save has no place for it.
 - A card that is no longer installed leaves the pack. If the pack is then not valid it leaves the shop, and the console says why. The copies you found stay in the save and are
   there again when the patch is.

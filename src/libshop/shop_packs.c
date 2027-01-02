@@ -35,6 +35,8 @@ extern short shop_rarity_slots[4];     /* 0x088202AC: 0, 14, 4, 2 */
 
 #ifndef __MWERKS__
 #include "host_skins.h"
+/* A pack of the player: one of his own page, or one that takes the place of one of the game. -1 for those of the game. */
+static int shop_own_pack(int pack) { return pack >= 48 ? pack - 48 : host_pack_instead(pack); }
 int shop_own_count;                    /* packs of the player that can be bought: kinds 48.. */
 unsigned char shop_own_stock[HOST_PACKS_MAX];
 unsigned short shop_own_bought[HOST_PACKS_MAX];
@@ -70,15 +72,19 @@ void shop_packs_refresh(void)
 {
     int i;
 
+#ifndef __MWERKS__
+    shop_own_refresh();                /* before all others: it says which of them the player has changed */
+#endif
     shop_packs_unlock();
     for (i = 0; i < 48; i++) {
         shop_pack_defs[i].state = sysflag_get2(i);
         shop_pack_defs[i].complete = shop_pack_complete(shop_pack_defs[i].lists);
+#ifndef __MWERKS__
+        if (host_pack_instead(i) >= 0)
+            shop_pack_defs[i].complete = host_pack_complete(host_pack_instead(i), shop_own_has);
+#endif
         shop.stock[i] = sysflag_rec_get_byte0(i);
     }
-#ifndef __MWERKS__
-    shop_own_refresh();
-#endif
 }
 
 /* writes the stock back to the save */
@@ -96,8 +102,8 @@ unsigned short *shop_pack_name(unsigned short pack)
     int *t = (int *)shop_str_get(0xC002);
 
 #ifndef __MWERKS__
-    if (pack >= 48)
-        return host_pack_name(pack - 48);
+    if (shop_own_pack(pack) >= 0)
+        return host_pack_name(shop_own_pack(pack));
 #endif
     return (unsigned short *)((char *)t + t[0] + t[pack * 3 + 1]);
 }
@@ -112,8 +118,8 @@ unsigned short *shop_pack_msg(unsigned short pack, unsigned short alt)
     int i = pack * 3;
 
 #ifndef __MWERKS__
-    if (pack >= 48)
-        return host_pack_message(pack - 48);
+    if (shop_own_pack(pack) >= 0)
+        return host_pack_message(shop_own_pack(pack));
 #endif
     i++;
     if (alt == 1)
@@ -133,8 +139,8 @@ int shop_pack_can_buy(unsigned short pack)
 unsigned short shop_pack_price(unsigned short pack)
 {
 #ifndef __MWERKS__
-    if (pack >= 48)
-        return host_pack_price(pack - 48);
+    if (shop_own_pack(pack) >= 0)
+        return host_pack_price(shop_own_pack(pack));
 #endif
     return shop_pack_defs[pack].price;
 }
@@ -142,8 +148,8 @@ unsigned short shop_pack_price(unsigned short pack)
 int shop_pack_n_cards(unsigned short pack)
 {
 #ifndef __MWERKS__
-    if (pack >= 48)
-        return host_pack_size(pack - 48);
+    if (shop_own_pack(pack) >= 0)
+        return host_pack_size(shop_own_pack(pack));
 #endif
     return shop_pack_defs[pack].n_cards;
 }
@@ -226,8 +232,8 @@ void shop_pack_open(int pack, unsigned short *out)
     int r;
 
 #ifndef __MWERKS__
-    if (pack >= 48) {
-        host_pack_open(pack - 48, out, host_opened_skins, rand_next_alias);
+    if (shop_own_pack(pack) >= 0) {
+        host_pack_open(shop_own_pack(pack), out, host_opened_skins, rand_next_alias);
         return;
     }
 #endif
@@ -378,6 +384,13 @@ void shop_packs_unlock(void)
         for (i = 3; i <= 5; i++) {
             int j;
             ShopCardList *l;
+#ifndef __MWERKS__
+            if (host_pack_instead(i) >= 0) {       /* its cards are others now */
+                own += host_pack_complete(host_pack_instead(i), shop_own_has);
+                all += 100;
+                continue;
+            }
+#endif
             for (k = 0, l = shop_pack_defs[i].lists; k < 4; k++, l++) {
                 unsigned short *id = l->ids;
                 int n = l->n;

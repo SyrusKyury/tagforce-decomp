@@ -718,7 +718,7 @@
 
   // ---------------------------------------------------------------- what the player wears (docs/styles.md)
 
-  var STYLE_FIELDS = ["schema", "id", "name", "open", "any", "hint", "price", "sale_price", "sale_from", "sale_to", "sale_only", "condition"], SHOP_FIELDS = ["schema", "id", "enter", "bought", "poor", "sale"];
+  var STYLE_FIELDS = ["schema", "id", "name", "kind", "open", "any", "hint", "price", "sale_price", "sale_from", "sale_to", "sale_only", "condition"], SHOP_FIELDS = ["schema", "id", "enter", "bought", "poor", "sale"];
   /* What is wrong with a parsed style.toml, as [text]; empty means valid. Which ids there are is known by lib/styles.js. */
   function styleProblems(e) {
     var out = [];
@@ -732,6 +732,7 @@
     if (e.schema !== undefined && e.schema !== 1) { out.push("schema: unsupported schema version"); }
     if (typeof e.id !== "string" || !PACK_ID.test(e.id)) { out.push("id: required, in the form namespace.key"); }
     if (e.name !== undefined && (typeof e.name !== "string" || !e.name.trim() || e.name.length > 23)) { out.push("name: 1 to 23 characters"); }
+    if (e.kind !== undefined && (["full", "head", "hair", "clothes"].indexOf(e.kind) < 0 || String(e.id).indexOf("game.") === 0)) { out.push("kind: full, head, hair or clothes, for what you have drawn"); }
     if (e.hint !== undefined && (typeof e.hint !== "string" || e.hint.length > 63)) { out.push("hint: at most 63 characters"); }
     ["open", "any", "sale_only"].forEach(function (k) { if (e[k] !== undefined && typeof e[k] !== "boolean") { out.push(k + ": true or false"); } });
     if (e.price !== undefined && !whole(e.price, 1, 999999)) { out.push("price: 1 to 999999"); }
@@ -774,7 +775,7 @@
   }
 
   var PACK_RARITIES = ["common", "rare", "super-rare", "ultra-rare", "ultimate-rare", "secret-rare", "ghost-rare"], PACK_ID = /^[a-z][a-z0-9_-]*[.][a-z0-9][a-z0-9._-]*$/;
-  var PACK_FIELDS = ["schema", "id", "name", "price", "slots", "rarity", "message", "look", "game_card"];
+  var PACK_FIELDS = ["schema", "id", "name", "price", "slots", "rarity", "message", "look", "replaces", "game_card"];
 
   /* What is wrong with a parsed pack.toml, as [text]; empty means valid. */
   function packProblems(pack) {
@@ -802,6 +803,7 @@
     if (!whole(pack.price, 0, 1000000)) { out.push("price: required integer from 0 to 1000000"); }
     if (!whole(pack.slots, 1, 20)) { out.push("slots: required integer from 1 to 20"); }
     if (pack.message !== undefined && (typeof pack.message !== "string" || length(pack.message) > 120)) { out.push("message: text of at most 120 characters"); }
+    if (pack.replaces !== undefined && !whole(pack.replaces, 1, 48)) { out.push("replaces: integer from 1 to 48, a pack of the game"); }
     if (pack.look !== undefined && !whole(pack.look, 1, 48)) { out.push("look: integer from 1 to 48"); }
     if (pack.game_card !== undefined) {
       if (!Array.isArray(pack.game_card) || pack.game_card.length > 1000) { out.push("game_card: at most 1000 [[game_card]] tables"); }

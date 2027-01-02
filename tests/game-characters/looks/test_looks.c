@@ -21,5 +21,6 @@ int main(int argc, char **argv)
     f = host_look_face(47, 3);
     CHECK(f != 0 && f[0x49] == 1 && ((const unsigned int *)(const void *)(f + 0x80))[256] == (2u | 1u << 16 | 0xFF000000u));
     CHECK(host_look_sheet(HOST_LOOK_STYLE, 60) != 0 && host_look_sheet(HOST_LOOK_STYLE, 60) != g && host_look_sheet(HOST_LOOK_MAP, 47) == g && dots[0] == 0xFF000001u);
+    CHECK(host_look_still(HOST_LOOK_STYLE, 60) == 1 && host_look_still(HOST_LOOK_MAP, 47) == 0 && host_look_still(HOST_LOOK_STYLE, 61) == 0);
     return 0;
 }

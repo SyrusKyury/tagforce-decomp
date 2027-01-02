@@ -592,7 +592,7 @@ const GC = (() => {
       const odds = PACK_RARITIES.map((r) => (p.rarity.find((x) => x.name === r) || { weight: 0 }).weight), n = list.flat().length, different = new Set(list.flat()).size, empty = PACK_RARITIES.find((r, i) => odds[i] && !list[i].length);
       const why = p.price > 65535 ? 'the price can be at most 65535'
         : p.slots > PACK_CARDS ? `a pack of the game has at most ${PACK_CARDS} cards` : n > PACK_LIST ? `more than ${PACK_LIST} cards` : empty ? `it has odds for ${empty} cards, but no such card`
-          : different < p.slots ? `it needs at least ${p.slots} different cards and has ${different}` : p.slots > 1 && !list[0].length ? 'it needs a common card' : good.length === PACKS ? `the shop has room for ${PACKS}` : null;
+          : different < p.slots ? `it needs at least ${p.slots} different cards and has ${different}` : p.slots > 1 && !list[0].length && !p.replaces ? 'it needs a common card' : !p.replaces && good.filter((x) => !x.replaces).length === PACKS ? `the shop has room for ${PACKS}` : null;
       if (why) { out.push([p.name, why]); continue; }
       const top = Math.max(...odds);                       // the file has room for odds up to 255
       good.push({ ...p, list, odds: top > 255 ? odds.map((w) => (w ? Math.max(1, Math.round(w * 255 / top)) : 0)) : odds });
@@ -647,7 +647,7 @@ const GC = (() => {
     packs.forEach((p, i) => {
       const o = 12 + PACK_RECORD * i;
       places[i].forEach((x, k) => v.setUint32(o + 4 * k, x, true));
-      v.setUint16(o + 16, p.price, true); out[o + 18] = p.slots; out[o + 19] = (p.look || 1) - 1;
+      v.setUint16(o + 16, p.price, true); out[o + 18] = p.slots; out[o + 19] = (p.look || 1) - 1; out[o + 41] = p.replaces || 0;
       p.list.forEach((l, k) => v.setUint16(o + 20 + 2 * k, l.length, true));
       p.odds.forEach((w, k) => { out[o + 34 + k] = w; });
     });
@@ -925,10 +925,10 @@ const GC = (() => {
     await write('clips.bin', new Blob(films.parts));
     if (typeof TFStyles !== 'undefined') {               // the outfits of the author; what characters say and events can look at them
       const outfits = [...styles.keys()].filter((id) => !id.startsWith('game.')), without = TFStyles.giveNumbers(s.outfits = s.outfits || {}, outfits);
-      TFStyles.know(outfits.filter((id) => !without.includes(id)).map((id) => ({ id, number: s.outfits[id], name: styles.get(id).name })));
+      TFStyles.know(outfits.filter((id) => !without.includes(id)).map((id) => ({ id, number: s.outfits[id], name: styles.get(id).name, kind: styles.get(id).kind })));
       s.looks = { out: without.map((id) => [styles.get(id).name, 'there is room for no more outfits']) };
       if (typeof TFLooks !== 'undefined') {
-        const looks = await TFLooks.build(met.map((x) => ({ number: x.number, name: x.character.name, ...(x.looks || {}), ...(TFCharacters.big(x.character) ? {} : { faces: {} }) })), TFStyles.all().filter((x) => x.drawn).map((x) => ({ number: x.number, name: x.name, sheet: styles.get(x.id).art })));
+        const looks = await TFLooks.build(met.map((x) => ({ number: x.number, name: x.character.name, ...(x.looks || {}), ...(TFCharacters.big(x.character) ? {} : { faces: {} }) })), TFStyles.all().filter((x) => x.drawn).map((x) => ({ number: x.number, name: x.name, kind: x.kind, sheet: styles.get(x.id).art })));
         s.looks.out.push(...looks.out);
         await write('looks.bin', looks.bytes);
       }

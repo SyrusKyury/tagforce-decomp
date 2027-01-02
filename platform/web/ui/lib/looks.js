@@ -25,6 +25,22 @@ const TFLooks = (() => {
     }
     return out;
   }
+  /* A head, hair or clothes of the author (kind): the same sheet with this piece alone. Heads and hair need no steps: four cells in a row, one for each direction, or the first two of them,
+     and the game moves them as its own. Which one it is, is told from the shape of the picture. -> { canvas, still } */
+  function piece(image, kind) {
+    const wide = image.width / image.height, cells = kind === 'full' ? 0 : wide > 2.27 ? 4 : wide > 1.14 && wide < 1.6 ? 2 : wide < 0.85 && kind !== 'clothes' ? 1 : 0;
+    if (!cells) return { canvas: sheet(image), still: false };
+    const out = board(W * COLUMNS, H * ROWS), g = out.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingEnabled = image.width !== W * cells; g.imageSmoothingQuality = 'high';
+    for (let row = 0; row < ROWS; row++) {
+      const mirror = cells === 2 && row > 1, from = cells === 1 ? 0 : mirror ? 3 - row : row, w = image.width / cells;
+      g.save();
+      g.translate(mirror ? W : 0, row * H); g.scale(mirror ? -1 : 1, 1);
+      g.drawImage(image, from * w, 0, w, image.height, 0, 0, W, H);
+      g.restore();
+    }
+    return { canvas: out, still: true };
+  }
   /* As TFDisc.sprite gives somebody: a function (direction 1, 3, 5 or 7, step or nothing) -> a canvas of 51 x 96 with his feet where those of the game are. */
   function walker(image) {
     const all = sheet(image), made = new Map();
@@ -36,22 +52,26 @@ const TFLooks = (() => {
   }
   const open = (art) => createImageBitmap(new Blob([art.bytes], { type: art.type }));
 
-  /* A sheet to paint over, four times as large: in each cell a small figure that looks and walks as he should. */
-  function template() {
-    const S = 4, c = board(W * COLUMNS * S, H * ROWS * S), g = c.getContext('2d');
+  /* A sheet to paint over, four times as large: in each cell a small figure that looks and walks as he should. For a piece (head, hair, clothes) the rest of him is pale; heads and hair have
+     only four cells. */
+  function template(kind = 'full') {
+    const S = 4, still = kind === 'head' || kind === 'hair', c = still ? board(W * ROWS * S, H * S) : board(W * COLUMNS * S, H * ROWS * S), g = c.getContext('2d'), rest = 0.28;
     g.scale(S, S);
     for (let row = 0; row < ROWS; row++) {
-      for (let column = 0; column < COLUMNS; column++) {
+      for (let column = 0; column < (still ? 1 : COLUMNS); column++) {
         const front = row === 0 || row === 3, side = row < 2 ? -1 : 1, swing = column ? Math.sin((column - 1) / 6 * 2 * Math.PI) * 5 : 0, lift = column && column % 3 !== 1 ? 1 : 0;
         const round = (x, y, a, b) => { g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fill(); g.stroke(); };
         g.save();
-        g.translate(column * W, row * H);
+        if (still) g.translate(row * W, 0); else g.translate(column * W, row * H);
         g.strokeStyle = 'rgba(120, 130, 150, .55)'; g.lineWidth = 0.25; g.strokeRect(0.125, 0.125, W - 0.25, H - 0.25);
         g.translate(W / 2, 79); g.strokeStyle = '#2b3245'; g.lineWidth = 0.7;
+        g.globalAlpha = still ? rest : 1;
         g.fillStyle = '#55607a'; round(-5 + swing * side * 0.5, -1.5 - Math.max(0, swing) * 0.5, 5, 3); round(5 - swing * side * 0.5, -1.5 - Math.max(0, -swing) * 0.5, 5, 3);
         g.fillStyle = '#9fb4d8'; g.beginPath(); g.roundRect(-10, -29 - lift, 20, 26, 7); g.fill(); g.stroke();
-        g.fillStyle = front ? '#f3d3b4' : '#8a705a'; round(0, -47 - lift, 17, 19);
+        g.globalAlpha = kind === 'clothes' ? rest : 1;
+        g.fillStyle = front || kind === 'hair' ? '#f3d3b4' : '#8a705a'; round(0, -47 - lift, 17, 19);
         if (front) { g.fillStyle = '#2b3245'; for (const e of [-1, 1]) { g.beginPath(); g.ellipse(side * 6 + e * 5, -44 - lift, 1.8, 3.2, 0, 0, 7); g.fill(); } } else { g.fillStyle = '#f3d3b4'; round(side * 15, -45 - lift, 2.5, 4.5); }
+        if (kind === 'hair') { g.fillStyle = 'rgba(224, 102, 28, .6)'; g.beginPath(); g.ellipse(0, -50 - lift, 19, front ? 18 : 22, 0, front ? Math.PI * 0.94 : 0, front ? Math.PI * 2.06 : 7); g.fill(); g.stroke(); }
         g.restore();
       }
     }
@@ -59,9 +79,10 @@ const TFLooks = (() => {
   }
 
   /* Somebody of the game, from the author's disc, as such a sheet: picture is what TFDisc.sprite gives. */
-  function example(picture) {
-    const S = 4, c = board(W * COLUMNS * S, H * ROWS * S), g = c.getContext('2d');
+  function example(picture, still) {
+    const S = 4, c = still ? board(W * ROWS * S, H * S) : board(W * COLUMNS * S, H * ROWS * S), g = c.getContext('2d');
     g.imageSmoothingEnabled = false;
+    if (still) { for (let row = 0; row < ROWS; row++) g.drawImage(picture(2 * row + 1), 0, 9, W, H, row * W * S, 0, W * S, H * S); return c; }
     for (let row = 0; row < ROWS; row++) for (let column = 0; column < COLUMNS; column++) g.drawImage(picture(2 * row + 1, column ? column - 1 : undefined), 0, 9, W, H, column * W * S, row * H * S, W * S, H * S);
     return c;
   }
@@ -139,23 +160,23 @@ const TFLooks = (() => {
   /* Gives the author a picture as a PNG to keep. */
   function download(c, name) { c.toBlob((blob) => { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }, 'image/png'); }
 
-  /* people: [{ number, name, sheet, faces }] the characters, styles: [{ number, name, sheet }]; a picture is { bytes, type }, faces { number of the expression: picture }. -> { bytes, out: [[name, why]] } */
+  /* people: [{ number, name, sheet, faces }] the characters, styles: [{ number, name, sheet, kind }]; a picture is { bytes, type }, faces { number of the expression: picture }. -> { bytes, out: [[name, why]] } */
   async function build(people, styles) {
     const rows = [], out = [];
     let size = 0;
     const add = async (name, what, kind, number, face, draw) => {
       try {
-        const c = draw(await open(what)), dots = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+        const made = draw(await open(what)), c = made.canvas || made, dots = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
         if (size + dots.length > BYTES || rows.length >= 1000) { out.push([name, 'no room for all pictures']); return; }
         size += dots.length;
-        rows.push({ kind: KINDS.indexOf(kind), number, face, dots });
+        rows.push({ kind: KINDS.indexOf(kind), number, face, dots, still: Boolean(made.still) });
       } catch (e) { out.push([name, 'this browser cannot read one of the pictures']); }
     };
     for (const p of people) {
       if (p.sheet) await add(p.name, p.sheet, 'map', p.number, 0, sheet);
       for (const [face, art] of Object.entries(p.faces || {})) await add(p.name, art, 'face', p.number, Number(face), (image) => { const c = board(FACE, FACE), g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(image, ...TFCharacters.fitLarge(image.width, image.height)); return c; });
     }
-    for (const s of styles) if (s.sheet) await add(s.name, s.sheet, 'style', s.number, 0, sheet);
+    for (const s of styles) if (s.sheet) await add(s.name, s.sheet, 'style', s.number, 0, (image) => piece(image, s.kind || 'full'));
     return { bytes: pack(rows), out };
   }
   function pack(rows) {
@@ -164,9 +185,9 @@ const TFLooks = (() => {
     const bytes = new Uint8Array(rows.reduce((n, r) => n + r.dots.length, at)), v = new DataView(bytes.buffer);
     bytes.set([84, 70, 76, 75]);                           // TFLK
     v.setUint32(4, 1, true); v.setUint32(8, rows.length, true);
-    rows.forEach((r, i) => { const o = 16 + 16 * i; bytes.set([r.kind, r.face], o); v.setUint16(o + 2, r.number, true); v.setUint32(o + 4, at, true); bytes.set(r.dots, at); at += r.dots.length; });
+    rows.forEach((r, i) => { const o = 16 + 16 * i; bytes.set([r.kind, r.face], o); v.setUint16(o + 2, r.number, true); v.setUint32(o + 4, at, true); bytes[o + 8] = r.still ? 1 : 0; bytes.set(r.dots, at); at += r.dots.length; });
     return bytes;
   }
-  return { W, H, COLUMNS, ROWS, FACES, SEEN, sheet, walker, open, template, example, measure, figureTemplate, faceTemplate, figureExample, portraitTemplate, download, build, pack };
+  return { W, H, COLUMNS, ROWS, FACES, SEEN, sheet, piece, walker, open, template, example, measure, figureTemplate, faceTemplate, figureExample, portraitTemplate, download, build, pack };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = TFLooks;

@@ -158,7 +158,8 @@
   /* What the page of the game will say of these packs with these cards. */
   const inShop = (packs, cards) => GC.shopPacks(packs, cards.map((card, slot) => ({ slot, card })));
 
-  function editPack(pack, patch) {
+  /* seed: a pack of the game as a table of pack.toml (TFPackEditor.ofGame), to be changed for the first time. */
+  function editPack(pack, patch, seed) {
     const id = pack ? pack.id : null, others = myPacks().map(([x]) => x).filter((x) => x.id !== id), taken = new Set(patches.flatMap((p) => p.opened.packs.map((x) => x.id)));
     const rowsWith = (c, now) => [...(c.distribution || []).filter((d) => d.pack !== now.pack.id), ...(now.own[c.id] || []).map((rarity) => ({ pack: now.pack.id, rarity }))];
     /* Writes the pack into its patch and its name into the cards, or takes both out (now.own is empty then). */
@@ -203,7 +204,7 @@
     }
     document.querySelector("main").classList.add("packing");
     TFPackEditor.open({
-      pack, isNew: !pack,
+      pack: pack || seed || null, isNew: !pack,
       own: Object.fromEntries(pack ? mine().map(([c]) => [c.id, [...new Set((c.distribution || []).filter((d) => d.pack === id).map((d) => d.rarity))]]).filter(([, list]) => list.length) : []),
     }, {
       own: () => { const good = new Set(forPacks().map((c) => c.id)); return mine().filter(([c]) => good.has(c.id)).map(([c, art]) => ({ id: c.id, name: c.name, rarity: c.rarity, extra: Boolean(c.head[5] & 2), card: c, art })); },
@@ -216,7 +217,7 @@
         const kept = await write(now, false);
         say(now.pack.name + " saved." + (kept ? "" : " This browser did not store it: download the patch before you close the page."), !kept);
       },
-      remove: async () => { await write({ pack, own: {} }, true); say(pack.name + " deleted. Its cards are still there."); },
+      remove: async () => { await write({ pack, own: {} }, true); say(pack.replaces ? pack.name + " is as the game has it." : pack.name + " deleted. Its cards are still there."); },
       close: () => { document.querySelector("main").classList.remove("packing"); refresh(); TFCreator.closed("packs"); },
     });
   }
@@ -226,7 +227,7 @@
     return packs.map(([x, p]) => {
       const good = sold.get(x.id), why = good ? null : sentence(reasons.splice(reasons.findIndex(([n]) => n === x.name), 1)[0][1]);
       const best = mine().map(([c]) => [c, (c.distribution || []).filter((d) => d.pack === x.id).sort((a, b) => RANK.indexOf(b.rarity) - RANK.indexOf(a.rarity))[0]]).filter(([c, d]) => d && art.get(c.id)).sort(([a, d], [b, e]) => RANK.indexOf(e.rarity) - RANK.indexOf(d.rarity) || b.atk - a.atk)[0];
-      return { id: x.id, name: x.name, small: `${x.price} DP, ${plural(x.slots, "card")} in a pack` + (good ? `, ${plural(new Set(good.list.flat()).size, "different card")}` : ""), why, picture: x.picture || null, art: best ? art.get(best[0].id) : null, open: () => editPack(x, p) };
+      return { id: x.id, name: x.name, replaces: x.replaces || 0, small: `${x.replaces ? "Of the game, changed. " : ""}${x.price} DP, ${plural(x.slots, "card")} in a pack` + (good ? `, ${plural(new Set(good.list.flat()).size, "different card")}` : ""), why, picture: x.picture || null, art: best ? art.get(best[0].id) : null, open: () => editPack(x, p) };
     });
   }
 
@@ -459,7 +460,7 @@
         : x.step.some((s) => s.kind === "card" && s.id !== undefined && !cards.has(s.id)) ? "A card that it gives does not enter the game." : asks.some((c) => c.is === "card" && c.id !== undefined && !cards.has(c.id)) ? "A card that it asks for does not enter the game." : others.some((id) => !ids.has(id)) ? "The event it comes after is not in a patch that is on." : "";
       const first = x.after || (asks.find((c) => c.is === "event" && !c.step && !c.not) || {}).event, after = first && events.find(([y]) => y.id === first);
       return { id: x.id, name: x.name, when: TFEventEditor.when(x), why: lost || null, open: () => editEvent(x, p),
-        small: (x.start === "talk" ? "When the player talks to " + (nameOf({ character: x.who, character_name: x.who_name })) : "By itself") + (after ? ", after " + after[0].name : "") };
+        small: (x.start === "partner" ? "When the player asks him to be his partner: " + nameOf({ character: x.who, character_name: x.who_name }) : x.start === "talk" ? "When the player talks to " + (nameOf({ character: x.who, character_name: x.who_name })) : "By itself") + (after ? ", after " + after[0].name : "") };
     });
   }
   /* The card on the box of a deck: the one he chose, else the one with the most ATK, of the author when there is one. */
@@ -686,7 +687,7 @@
       const all = TFPatch.merge([sample, ...patches.filter((p) => p.on).map((p) => p.opened.catalog)]);
       try { states = check(all.bytes, all.count); merged = all.bytes; } catch (e) { states = {}; say("The engine refused the cards: " + e.message, true); }
     }
-    TFStyles.know(outfits().map(([id, [x]], i) => ({ id, number: 60 + i, name: x.name })));      // the numbers are given when the patch is installed
+    TFStyles.know(outfits().map(([id, [x]], i) => ({ id, number: 60 + i, name: x.name, kind: x.kind })));      // the numbers are given when the patch is installed
     now = { ...now, packs: listPacks(), banlists: listBans(), people: listPeople(), events: listEvents(), styles: listStyles(), shop: shopWords(), decks: listDecks(), patches: listPatches(), cards: cards.map(([c, art, p]) => {
       const state = kept(c) || states[c.id] || { state: "problem", why: "not checked" };
       return { c, art: art || null, patch: p.name, editable: folderOf(p.files, c.id) !== null, frame: TFFace.frameOf(c), kind: kindLine(c), why: state.state === "problem" ? state.why : null };
@@ -877,7 +878,10 @@
     subscribe: (f) => { drawn.add(f); return () => drawn.delete(f); }, get: () => now,
     edit: (id) => { if (id === null) { edit(null, null); return; } const x = mine().find(([c]) => c.id === id); if (x) { edit(x[2], id); } },
     editGame, edited: () => new Set(mine().map(([c]) => c.replaces).filter(Boolean)),
-    tryCard: (id) => { TFCreator.go("try"); return tryCard(id); }, newPack: () => editPack(null, null), newBan: () => editBan(null, null), newDeck: () => editDeck(null, null), newEvent: () => editEvent(null, null), newStyle: () => editStyle({ id: "", name: "", kind: "full", drawn: true, open: true, condition: [], own: true }, null), newPerson: () => editPerson(null, null),
+    tryCard: (id) => { TFCreator.go("try"); return tryCard(id); }, newPack: () => editPack(null, null),
+    gamePacks: async () => (await TFDisc.packs()).map((p) => { const made = myPacks().find(([x]) => x.replaces === p.number); return { ...p, changed: Boolean(made), now: made ? made[0] : null }; }),
+    editGamePack: async (number) => { const made = myPacks().filter(([x]) => x.replaces === number).pop(); if (made) { editPack(...made); return; } const p = (await TFDisc.packs()).find((x) => x.number === number); if (p) { editPack(null, null, TFPackEditor.ofGame(p)); } },
+    newBan: () => editBan(null, null), newDeck: () => editDeck(null, null), newEvent: () => editEvent(null, null), newStyle: (kind = "full") => editStyle({ id: "", name: "", kind, drawn: true, open: true, condition: [], own: true }, null), newPerson: () => editPerson(null, null),
     gamePeople: () => TFPersonEditor.ofGame().map(([n, name]) => [n, name, myPeople().some(([x]) => x.changes && x.like === n)]),
     changePerson: (n) => { const made = myPeople().find(([x]) => x.changes && x.like === n); if (made) { editPerson(...made); } else { editPerson(null, null, true, n); } },
     faceOf: async (n) => { const his = (await TFDisc.busts()).find(([k]) => k === n); if (his) { return TFView.face(TFView.bust(await TFDisc.bust(his[1])), 96); } const s = await TFDisc.sprite(n); return s ? s(1) : null; },

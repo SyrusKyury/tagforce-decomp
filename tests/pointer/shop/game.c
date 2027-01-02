@@ -14,6 +14,7 @@ int cfg_get_language(void) { return 1; }
 int shop_own_count;                    /* shop_packs.c is in tests/game-packs */
 int shop_pack_can_buy(int pack) { return pack >= 48 + shop_own_count ? 0 : pack == sold_out ? 1 : 2; }
 int host_pack_look(int i) { return 47 - i; }
+int host_pack_instead(int kind) { (void)kind; return -1; }
 void *host_pack_picture(int i, int which) { (void)i; (void)which; return 0; }
 int host_card_tile(int id) { (void)id; return -1; }
 /* include/host_skins.h, host_foils.h: no card has a skin here */

@@ -173,7 +173,7 @@ static void pda_calendar(void)
 }
 
 extern struct { int made, full, head, clothes, colour, skin, dye; } worn_now;
-extern int restyled, looked_at, greyed;
+extern int restyled, looked_at, greyed, wigs, wig_open;
 void fpda_style_open(void);
 void fpda_style_update(void);
 /* The page Style (include/host_style_pda.h): a click at the left or the right of a row, something locked is looked at but not worn. */
@@ -198,6 +198,13 @@ static void pda_style(void)
     pda_go(1, 10, 1); CHECK(worn_now.head == 42);
     pda_go(2, 10, 1); EQUAL(worn_now.colour, 11);      /* ten palettes and two tints */
     pda_go(2, 200, 1); EQUAL(worn_now.colour, 0);
+    /* behind the colours the hair that the author drew: locked it is only looked at */
+    wigs = 1; restyled = 0;
+    pda_go(2, 10, 1); CHECK(worn_now.colour == 0 && restyled == 0 && last_sound == 0x6215); pda_frame(); CHECK(looked_at == 63 && greyed == 1);
+    wig_open = 1; fpda_style_open(); pda_go(2, 10, 1); EQUAL(worn_now.colour, 103);
+    fpda_style_open(); pda_go(2, 10, 1); EQUAL(worn_now.colour, 11);
+    pda_go(2, 200, 1); EQUAL(worn_now.colour, 103); pda_go(2, 200, 1); EQUAL(worn_now.colour, 0);
+    wigs = 0;
     pda_go(3, 200, 1); pda_go(5, 10, 1); CHECK(worn_now.skin == 1 && worn_now.dye == 4);
     /* the three looks: nothing is kept in the first one; keep, change, wear it again */
     restyled = 0;

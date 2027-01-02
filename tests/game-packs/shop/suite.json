@@ -15,8 +15,8 @@
     {"name": "the skin of a pack is not found", "file": "src/libshop/shop_open.c", "replace": "        host_skin_find(c->id, c->pad0c);\n", "with": ""},
     {"name": "all rarities in one line", "file": "src/libshop/shop_open.c", "replace": "id == it->id && it->pad8 == shop_open->cards[i].pad0c", "with": "id == it->id"},
     {"name": "the picture of the number, not of the look", "file": "src/libshop/shop_main.c", "replace": "    pack = SHOP_LOOK(pack);\n", "with": "    pack %= 48;\n"},
-    {"name": "no picture of its own", "file": "src/libshop/shop_main.c", "replace": "kind >= 48 && i < 3", "with": "0"},
-    {"name": "always the same picture", "file": "src/libshop/shop_main.c", "replace": "            return host_pack_picture(kind - 48, i);", "with": "return host_pack_picture(kind - 48, 0);"},
+    {"name": "no picture of its own", "file": "src/libshop/shop_main.c", "replace": "own >= 0 && i < 3", "with": "0"},
+    {"name": "always the same picture", "file": "src/libshop/shop_main.c", "replace": "            return host_pack_picture(own, i);", "with": "return host_pack_picture(own, 0);"},
     {"name": "own cards without a small picture", "file": "src/libshop/shop_parts.c", "replace": "    if (host_card_tile(id) >= 0)\n        return host_card_tile(id);\n", "with": ""}
   ]
 }
