@@ -1,3 +1,5 @@
+import json
+import struct
 import base64
 import os
 import re
@@ -11,6 +13,13 @@ import check_solo
 
 
 class BuildDemoTests(unittest.TestCase):
+    def test_the_sheet_of_icons_has_a_place_for_every_name(self):
+        """A name that is added without tools/choice_icons.py moves the pictures of all others."""
+        here = Path(__file__).resolve().parent
+        count = len(set(json.loads((here / "choice_icons.json").read_text(encoding="utf-8")).values()))
+        width, height = struct.unpack(">II", (here / "choice_icons.png").read_bytes()[16:24])
+        self.assertEqual((width, height), (12 * 51, -(-count // 12) * 51))
+
     def test_without_emcc_nothing_is_written_and_the_exit_code_is_two(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(build_demo, "find_env", return_value=None):
             out = Path(tmp) / "demo"

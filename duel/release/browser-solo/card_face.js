@@ -16,10 +16,22 @@
 const TFFace = (() => {
   const W = 108, H = 154, SCALE = 3, SHEET = [790, 154], ICONS = [666, 0], CELL = 17;
   const RACE = ["dragon", "zombie", "fiend", "pyro", "sea-serpent", "rock", "machine", "fish", "dinosaur", "insect", "beast", "beast-warrior", "plant", "aqua",
-    "warrior", "winged-beast", "fairy", "spellcaster", "thunder", "reptile"];
+    "warrior", "winged-beast", "fairy", "spellcaster", "thunder", "reptile", "divine-beast"];
   const ATTRIBUTE = ["light", "dark", "water", "fire", "earth", "wind"], SUBTYPE = ["counter", "field", "equip", "continuous", "quick-play", "ritual"];
   // the place of each frame in the sheet, and a color for the time without it
   const FRAMES = { normal: [0, "#c99e3e"], effect: [1, "#c97533"], ritual: [2, "#4695ca"], spell: [3, "#31a888"], trap: [4, "#c5629c"], fusion: [5, "#9d5eba"], token: [0, "#96979c"] };
+  // the colors an author can choose for the frame of a monster: that of a Normal Monster is changed as platform/pc/frames.c does it
+  const COLORS = { red: [186, 62, 48], blue: [52, 84, 190], yellow: [226, 214, 62] }, NORMAL = [201, 156, 57], painted = {};
+  function inColor(name) {
+    if (!painted[name]) {
+      const c = painted[name] = Object.assign(document.createElement("canvas"), { width: W, height: H }), g = c.getContext("2d", { willReadFrequently: true });
+      g.drawImage(sheet, 0, 0, W, H, 0, 0, W, H);
+      const all = g.getImageData(0, 0, W, H), d = all.data, to = COLORS[name];
+      for (let i = 0; i < d.length; i += 4) { const part = (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2])) / 144; for (let k = 0; k < 3; k++) { d[i + k] += (to[k] - NORMAL[k]) * part; } }
+      g.putImageData(all, 0, 0);
+    }
+    return painted[name];
+  }
   // moments, actions, zones, rules, filters and kinds for which the sheet has a fitting icon: [set, key]
   const SPELL = ["attribute", "spell"], TRAP = ["attribute", "trap"], COUNTER = ["subtype", "counter"], STAR = ["level", "star"], CARD = ["frame", "normal"];
   const LIKE = { always: ["subtype", "continuous"], equipped: ["subtype", "equip"], quick: ["subtype", "quick-play"], from_hand_quick: ["subtype", "quick-play"], ritual: ["subtype", "ritual"],
@@ -41,6 +53,7 @@ const TFFace = (() => {
     if (set === "subtype") { return key === "normal" ? cell(27) : SUBTYPE.includes(key) ? cell(21 + SUBTYPE.indexOf(key)) : null; }
     if (set === "frame" || set === "category" || (set === "type" && key === "monster")) {      // a whole card, small
       const frame = FRAMES[key === "main" || key === "monster" ? "normal" : key];
+      if (COLORS[key]) { return null; }
       return frame ? [111 * frame[0], 0, W, H] : null;
     }
     if (set === "attribute" || (set === "type" && key !== "monster")) { return key === "spell" ? cell(34) : key === "trap" ? cell(40) : key === "divine" ? cell(41) : ATTRIBUTE.includes(key) ? cell(28 + ATTRIBUTE.indexOf(key)) : null; }
@@ -133,7 +146,8 @@ const TFFace = (() => {
   function draw(canvas, c, picture) {
     for (const kind of ["ultimate", "secret", "ghost"]) { delete canvas["tf-" + kind]; }   // relief() made these of what was drawn before
     canvas.width = W * SCALE; canvas.height = H * SCALE;
-    const g = canvas.getContext("2d"), kind = frameOf(c), [at, color] = FRAMES[kind], monster = c.head[0] === 1, names = TFCompile.tables;
+    const chosen = c.head[0] === 1 && !c.token && COLORS[c.frame] ? c.frame : "";
+    const g = canvas.getContext("2d"), kind = frameOf(c), [at, color] = chosen ? [0, `rgb(${COLORS[chosen]})`] : FRAMES[kind], monster = c.head[0] === 1, names = TFCompile.tables;
     const attribute = monster ? names.ATTRIBUTE[c.head[3]] : kind, subtype = ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][c.head[1]] || "normal";
     g.scale(SCALE, SCALE);
     g.imageSmoothingQuality = "high";
@@ -145,7 +159,7 @@ const TFFace = (() => {
       g.drawImage(picture, (picture.width - s) / 2, (picture.height - s) / 2, s, s, 15, 34, 78, 78);
     }
     // around the hole of the frame, so that nothing depends on how the PNG fills it
-    [[0, 0, W, 34], [0, 34, 15, 78], [93, 34, 15, 78], [0, 112, W, 42]].forEach(([l, t, w, h]) => { if (sheet) { g.filter = kind === "token" ? "grayscale(1)" : "none"; g.drawImage(sheet, 111 * at + l, t, w, h, l, t, w, h); g.filter = "none"; } else { fill(color, l, t, w, h); } });
+    [[0, 0, W, 34], [0, 34, 15, 78], [93, 34, 15, 78], [0, 112, W, 42]].forEach(([l, t, w, h]) => { if (sheet) { g.filter = kind === "token" ? "grayscale(1)" : "none"; g.drawImage(chosen ? inColor(chosen) : sheet, 111 * at + l, t, w, h, l, t, w, h); g.filter = "none"; } else { fill(color, l, t, w, h); } });
     g.textBaseline = "alphabetic";
     g.font = `600 10.5px ${SERIF}`;
     if ("fontVariantCaps" in g) { g.fontVariantCaps = "small-caps"; }

@@ -38,6 +38,7 @@ def build(out):
         (Path(tmp) / "sc_key.c").write_text('#include "host_cards.h"\n' + text[start:text.index("\n}\n", start) + 3], encoding="utf-8")
         jobs.append((Path(tmp) / "sc_key.c", jobs[0][1]))
         jobs.append((ROOT / "platform/pc/cards.c", ["-std=gnu99", "-Wall", "-Wextra", "-Werror", "-Wno-builtin-requires-header", "-iquote", str(ROOT / "include"), f"-I{HERE / 'shim'}"]))
+        jobs.append((ROOT / "platform/pc/frames.c", jobs[-1][1]))
         jobs.append((HERE / "libc.c", ["-std=gnu99"]))
         for i, (source, flags) in enumerate(jobs):
             obj = f"{tmp}/{i}.o"

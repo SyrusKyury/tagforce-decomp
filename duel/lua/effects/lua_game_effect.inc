@@ -14,7 +14,7 @@
     "    return out\n",
     "  end\n",
     "  local RACES = words('dragon zombie fiend pyro sea-serpent rock machine fish dinosaur insect beast beast-warrior plant aqua ' ..\n",
-    "    'warrior winged-beast fairy spellcaster thunder reptile')\n",
+    "    'warrior winged-beast fairy spellcaster thunder reptile divine-beast')\n",
     "  local ATTRIBUTES = words('light dark water fire earth wind divine')\n",
     "  local TYPES, FACES, POSITIONS = {monster=15, spell=16, trap=32}, {up=1, down=2}, {attack=4, defense=8}\n",
     "  local MONSTER_KINDS, ICONS = {normal=1, effect=2, fusion=4, ritual=8, flip=64}, bits('normal counter field equip continuous quick-play ritual')\n",

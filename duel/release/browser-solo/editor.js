@@ -65,6 +65,7 @@ const TFEditor = (() => {
       if (category === "token") { card.token = true; }
       else if (Object.keys(summon).length) { card.summon = summon; }
     } else { card.subtype = $("e-subtype").value; }
+    if (kind === "monster" && category !== "token" && $("e-frame").value) { card.frame = $("e-frame").value; }
     if ($("e-rarity").value !== "common") { card.rarity = $("e-rarity").value; }
     if (old.replaces) { card.replaces = old.replaces; }
     if ($("e-copies").value !== "3" && !card.token && !card.replaces) { card.copies = Number($("e-copies").value); }
@@ -398,6 +399,7 @@ const TFEditor = (() => {
     $("e-summon-way").hidden = $("e-category").value !== "main";
     const token = monster && $("e-category").value === "token";
     $("e-token-note").hidden = !token;
+    $("e-frame-box").hidden = !monster || token;
     const main = monster && $("e-category").value === "main", kind = main && TFWriter.CLASSES[$("e-class").value];
     $("e-class-box").hidden = !main;
     $("e-class-note").hidden = !kind;
@@ -1421,6 +1423,7 @@ const TFEditor = (() => {
     options($("e-race"), F.race.enum.map((r) => [r, title(r)]), card.race || "dragon", "race");
     options($("e-attribute"), F.attribute.enum.map((a) => [a, title(a)]), card.attribute || "light", "attribute");
     options($("e-rarity"), Object.entries(TFWriter.RARITIES).map(([key, r]) => [key, r.label]), card.rarity || "common", "word", ["rarity"]);
+    options($("e-frame"), [["", "Of its kind"], ["red", "Red"], ["blue", "Blue"], ["yellow", "Yellow"]], card.frame || "", "word", ["frame"]);
     options($("e-copies"), TFWriter.COPIES, String(card.copies === undefined ? 3 : card.copies), "word", ["copies"]);
     options($("e-obtain"), TFWriter.OBTAINS, card.obtain || "start", "word", ["obtain"]);
     $("e-password").value = card.password || "";
@@ -1493,7 +1496,7 @@ const TFEditor = (() => {
   $("e-unknown-rule").onclick = () => { addEffect({ program: 1, timing: "always", do: explainUnknown().map((verb) => ({ verb, pick: "self", n: 1000, per: { side: "self", from: ["hand"], filter: {} } })) }); goTo("effect:" + scripts[scripts.length - 1].key); };
   ["e-text", "e-atk", "e-def", "e-counters", "e-archetypes", "e-donor"].forEach((id) => { $(id).oninput = changed; });
   $("e-text").addEventListener("input", () => { $("e-text-note").textContent = ""; });
-  ["e-race", "e-attribute", "e-rarity", "e-copies"].forEach((id) => { $(id).onchange = changed; });
+  ["e-race", "e-attribute", "e-frame", "e-rarity", "e-copies"].forEach((id) => { $(id).onchange = changed; });
   $("e-keep").onchange = () => { layout(); changed(); refit(); changed(); };
   $("e-obtain").onchange = $("e-password").oninput = () => { explainObtain(); changed(); };
   $("e-archetypes").closest(".combo").append(suggest($("e-archetypes"), true, changed));

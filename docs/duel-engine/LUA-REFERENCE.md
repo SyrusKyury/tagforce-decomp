@@ -407,7 +407,7 @@ What `cards` takes. Exactly one of `choose`, `random` and `all`. `per` takes the
 | `top` | integer, 1 to 20 |  | Only among the first cards of the Deck. |
 | `for_each` | table, or one of the values |  | So many for each card this counts, a table or one of the words: `choose = 1` is as many as there are.<br>`"counters"`: the counters on this card; `{ counters = "venom" }` for another kind.<br>`"paid_cards"`: the cards that paid the cost.<br>`"chosen_cards"`: the cards the actions before took.<br>`"die"`: the result of `luck = { die = N }`.<br>`"chain_link"`: the number of its link in the chain.<br>`"used_cards"`: the cards used for the Summon of this card. Only some: `{ used_cards = { race = "dragon" } }`. |
 | `type` | one of the values |  | Kind of card. `"monster"`, `"spell"`, `"trap"`. |
-| `race` | one of the values |  | Type of the monster: one, or a list of which one is enough. `"dragon"`, `"zombie"`, `"fiend"`, `"pyro"`, `"sea-serpent"`, `"rock"`, `"machine"`, `"fish"`, `"dinosaur"`, `"insect"`, `"beast"`, `"beast-warrior"`, `"plant"`, `"aqua"`, `"warrior"`, `"winged-beast"`, `"fairy"`, `"spellcaster"`, `"thunder"`, `"reptile"`. |
+| `race` | one of the values |  | Type of the monster: one, or a list of which one is enough. `"dragon"`, `"zombie"`, `"fiend"`, `"pyro"`, `"sea-serpent"`, `"rock"`, `"machine"`, `"fish"`, `"dinosaur"`, `"insect"`, `"beast"`, `"beast-warrior"`, `"plant"`, `"aqua"`, `"warrior"`, `"winged-beast"`, `"fairy"`, `"spellcaster"`, `"thunder"`, `"reptile"`.<br>`"divine-beast"`: the one of the Egyptian Gods. |
 | `attribute` | one of the values |  | Attribute of the monster: one, or a list of which one is enough. `"light"`, `"dark"`, `"water"`, `"fire"`, `"earth"`, `"wind"`, `"divine"`. |
 | `level` | integer, 1 to 12 |  | Exactly this level. |
 | `level_min` | integer, 1 to 12 |  | This level or higher. |
@@ -1456,7 +1456,7 @@ Action.race { ... } -> Action
 | Field | Type | Default | |
 |---|---|---|---|
 | `cards` | table, or one of the values | **required** | Which cards: a table with the fields of [cards](#cards), or a card the effect knows already.<br>`"this_card"`: the card itself.<br>`"event_card"`: the attacking monster, the Summoned one, the Spell that resolved, the other card something happened to; for what happened to this card: the card that did it.<br>`"equipped_monster"`: the monster this Equip Spell is on, or was on until it left the field.<br>`"other_card"`: the other card of an event: the monster that is attacked, the one it battles, the card that did it to the one that is gone.<br>`"used_cards"`: the cards used for its Summon, where they are now: for `return_to_hand`, `return_to_deck`, `special_summon`, `banish`.<br>`"chosen_cards"`: the cards the last action before that chose cards has taken. |
-| `race` | one of the values | **required** | The new one. Also `"declared"`: what `Action.declare` of this card has declared. `"dragon"`, `"zombie"`, `"fiend"`, `"pyro"`, `"sea-serpent"`, `"rock"`, `"machine"`, `"fish"`, `"dinosaur"`, `"insect"`, `"beast"`, `"beast-warrior"`, `"plant"`, `"aqua"`, `"warrior"`, `"winged-beast"`, `"fairy"`, `"spellcaster"`, `"thunder"`, `"reptile"`. |
+| `race` | one of the values | **required** | The new one. Also `"declared"`: what `Action.declare` of this card has declared. `"dragon"`, `"zombie"`, `"fiend"`, `"pyro"`, `"sea-serpent"`, `"rock"`, `"machine"`, `"fish"`, `"dinosaur"`, `"insect"`, `"beast"`, `"beast-warrior"`, `"plant"`, `"aqua"`, `"warrior"`, `"winged-beast"`, `"fairy"`, `"spellcaster"`, `"thunder"`, `"reptile"`.<br>`"divine-beast"`: the one of the Egyptian Gods. |
 | `lasts` | one of the values |  | How long. Without it, until the end of the turn.<br>`"damage_step"`: until the end of the next Damage Step, at the latest until the end of the turn.<br>`"next_turn"`: until the end of the next turn.<br>`"while_on_field"`: as long as the monster is on the field. |
 | `link` | one of the values |  | The cards it takes are linked to this card, until one of them leaves the field. What happens to them when this card leaves it.<br>`"keep"`: nothing.<br>`"destroy"`: it is destroyed.<br>`"banish"`: it is banished.<br>`"hand"`: it returns to the hand.<br>`"deck"`: it returns to the Deck.<br>`"graveyard"`: it goes to the Graveyard.<br>`"control"`: control of it goes back. |
 | `if_did` | boolean | `false` | Only if the action before this one did something. |
@@ -1487,7 +1487,7 @@ Action.token { ... } -> Action
 |---|---|---|---|
 | `token` | card id |  | A Token card of yours, by the `id` of its card.toml. |
 | `original` | integer, 4000 to 6957 |  | A Token of the original game, by its number: 5369 is a Sheep Token. |
-| `race` | one of the values | `"fiend"` | Of a plain Token. `"dragon"`, `"zombie"`, `"fiend"`, `"pyro"`, `"sea-serpent"`, `"rock"`, `"machine"`, `"fish"`, `"dinosaur"`, `"insect"`, `"beast"`, `"beast-warrior"`, `"plant"`, `"aqua"`, `"warrior"`, `"winged-beast"`, `"fairy"`, `"spellcaster"`, `"thunder"`, `"reptile"`. |
+| `race` | one of the values | `"fiend"` | Of a plain Token. `"dragon"`, `"zombie"`, `"fiend"`, `"pyro"`, `"sea-serpent"`, `"rock"`, `"machine"`, `"fish"`, `"dinosaur"`, `"insect"`, `"beast"`, `"beast-warrior"`, `"plant"`, `"aqua"`, `"warrior"`, `"winged-beast"`, `"fairy"`, `"spellcaster"`, `"thunder"`, `"reptile"`.<br>`"divine-beast"`: the one of the Egyptian Gods. |
 | `attribute` | one of the values | `"dark"` | Of a plain Token. `"light"`, `"dark"`, `"water"`, `"fire"`, `"earth"`, `"wind"`, `"divine"`. |
 | `level` | integer, 1 to 12 | `1` | Of a plain Token. |
 | `atk` | integer, 0 to 10000 | `0` | Of a plain Token. |
@@ -2744,7 +2744,7 @@ Action.becomes_monster { ... } -> Action
 
 | Field | Type | Default | |
 |---|---|---|---|
-| `race` | one of the values | `"fiend"` | Its type. `"dragon"`, `"zombie"`, `"fiend"`, `"pyro"`, `"sea-serpent"`, `"rock"`, `"machine"`, `"fish"`, `"dinosaur"`, `"insect"`, `"beast"`, `"beast-warrior"`, `"plant"`, `"aqua"`, `"warrior"`, `"winged-beast"`, `"fairy"`, `"spellcaster"`, `"thunder"`, `"reptile"`. |
+| `race` | one of the values | `"fiend"` | Its type. `"dragon"`, `"zombie"`, `"fiend"`, `"pyro"`, `"sea-serpent"`, `"rock"`, `"machine"`, `"fish"`, `"dinosaur"`, `"insect"`, `"beast"`, `"beast-warrior"`, `"plant"`, `"aqua"`, `"warrior"`, `"winged-beast"`, `"fairy"`, `"spellcaster"`, `"thunder"`, `"reptile"`.<br>`"divine-beast"`: the one of the Egyptian Gods. |
 | `attribute` | one of the values | `"dark"` | Its attribute. `"light"`, `"dark"`, `"water"`, `"fire"`, `"earth"`, `"wind"`, `"divine"`. |
 | `level` | integer, 1 to 12 | `1` | Its Level. |
 | `atk` | integer, 0 to 10000 | `0` | Its ATK. |
@@ -2975,7 +2975,7 @@ Which cards an effect acts on. A `target` is chosen when the effect is activated
 | Field | Type | Default | |
 |---|---|---|---|
 | `type` | one of the values |  | Kind of card. `"monster"`, `"spell"`, `"trap"`. |
-| `race` | one of the values |  | Type of the monster. `"dragon"`, `"zombie"`, `"fiend"`, `"pyro"`, `"sea-serpent"`, `"rock"`, `"machine"`, `"fish"`, `"dinosaur"`, `"insect"`, `"beast"`, `"beast-warrior"`, `"plant"`, `"aqua"`, `"warrior"`, `"winged-beast"`, `"fairy"`, `"spellcaster"`, `"thunder"`, `"reptile"`. |
+| `race` | one of the values |  | Type of the monster. `"dragon"`, `"zombie"`, `"fiend"`, `"pyro"`, `"sea-serpent"`, `"rock"`, `"machine"`, `"fish"`, `"dinosaur"`, `"insect"`, `"beast"`, `"beast-warrior"`, `"plant"`, `"aqua"`, `"warrior"`, `"winged-beast"`, `"fairy"`, `"spellcaster"`, `"thunder"`, `"reptile"`.<br>`"divine-beast"`: the one of the Egyptian Gods. |
 | `attribute` | one of the values |  | Attribute of the monster. `"light"`, `"dark"`, `"water"`, `"fire"`, `"earth"`, `"wind"`, `"divine"`. |
 | `level` | integer, 1 to 12 |  | Exactly this level. |
 | `level_min` | integer, 1 to 12 |  | This level or higher. |

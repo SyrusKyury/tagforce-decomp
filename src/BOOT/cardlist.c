@@ -331,6 +331,7 @@ typedef struct Vtx16 {                 /* GU_TEXTURE_16BIT | GU_VERTEX_16BIT */
 
 #ifndef __MWERKS__
 #include "host_foils.h"
+#include "host_cards.h" /* host_card_frame */
 static int cardlist_foil_id;
 static void *cardlist_foil(void *list, int x, int y, void *tex, int name);
 void *dl_shade_model(void *list, int mode);
@@ -637,6 +638,9 @@ void *card_draw(void *list, int x, int y, unsigned int id)
             s.kind = card_get_kind(id);
             s.level = card_get_level(id);
             s.prop5 = card_get_prop5_hi(id);
+#ifndef __MWERKS__
+            s.prop5 |= host_card_frame(id) << 8;
+#endif
             line = card_type_line(id, 0, &s, 0);
 #ifdef __MWERKS__
             card_draw_card(list, x, y, tex, name, line, desc, &s);
@@ -748,9 +752,16 @@ void *host_foil_tile(void *list, int x, int y, int id, unsigned int color)
 }
 #endif
 
+#ifndef __MWERKS__
+static int host_frame_now;
+#endif
+
 /* The full card: picture, attribute frame, name, level stars, type icons, ATK/DEF, text. */
 void *card_draw_card(void *list, int x, int y, void *tex, unsigned short *name, unsigned short *line, unsigned short *desc, CardStats *s)
 {
+#ifndef __MWERKS__
+    host_frame_now = s->attr_icon < 4 ? s->prop5 >> 8 : 0; /* of a monster of the player, see CardStats.prop5 */
+#endif
     list = card_draw_attr_frame(list, x, y, s->attr, s->attr_icon);
     if (tex != 0) {
         list = card_draw_pict(list, x + 0xF, y + 0x22, tex);
@@ -816,6 +827,11 @@ void *card_draw_attr_frame(void *list, int x, int y, int attr, int kind)
     if (gim == 0) {
         return list;
     }
+#ifndef __MWERKS__
+    if (host_frame_now != 0)
+        list = host_frame_palette(gim_set_texture_sub(list, gim, 0, 0, 0, 0), gim, host_frame_now);
+    else
+#endif
     list = gim_set_texture_sub(list, gim, 0, 0, 0, frame);
     vt = cardlist_verts(&list, cardlist_v_attr, 8, x, y);
     list = dl_draw_array(list, 6, VTYPE, 8, 0, vt);
@@ -1954,6 +1970,9 @@ void cardlist_view_from_panel(CardView *v, CardPanel *p)
     v->shown.kind = card_get_kind(p->shown_id);
     v->shown.level = card_get_level(p->shown_id);
     v->shown.prop5 = card_get_prop5_hi(p->shown_id);
+#ifndef __MWERKS__
+    v->shown.prop5 |= host_card_frame(p->shown_id) << 8;
+#endif
     v->shown_mask = 0;
     v->vram = p->vram == 0 ? 0x1E8000 : p->vram;
     if (p->id == -1) {
@@ -1971,6 +1990,9 @@ void cardlist_view_from_panel(CardView *v, CardPanel *p)
         v->cur.kind = card_get_kind(p->id);
         v->cur.level = card_get_level(p->id);
         v->cur.prop5 = card_get_prop5_hi(p->id);
+#ifndef __MWERKS__
+        v->cur.prop5 |= host_card_frame(p->id) << 8;
+#endif
         v->show_mask = 0;
         v->desc_scroll = p->scroll;
     }

@@ -50,7 +50,7 @@ class MapTests(unittest.TestCase):
 
     def test_unmappable_values_are_skipped_with_a_reason_never_guessed(self):
         cases = [(dict(kind=9), "token"), (dict(kind=12), "kind 12"), (dict(attribute=0), "attribute 0"),
-                 (dict(type_=0), "race code 0"), (dict(type_=21), "race code 21"), (dict(level=0), "level 0"),
+                 (dict(type_=0), "race code 0"), (dict(type_=22), "race code 22"), (dict(level=0), "level 0"),
                  (dict(level=13), "level 13"), (dict(flag31=0), "inactive")]
         for kw, text in cases:
             card, why = m.map_record(rec(**kw))

@@ -453,6 +453,9 @@ void dd_info_set_card(DdInfoView *v, int id)
     v->cur.kind = card_get_kind(id);
     v->cur.level = card_get_level(id);
     v->cur.prop5 = card_get_prop5_hi(id);
+#ifndef __MWERKS__
+    v->cur.prop5 |= host_card_frame(id) << 8;
+#endif
     v->show_mask = 0;
     v->desc_scroll = 0;
     v->desc_max = 0;
@@ -472,6 +475,9 @@ void dd_info_set_uid(DdInfoView *v, int uid)
     v->cur.kind = card_get_kind(v->card);
     v->cur.level = card_get_level(v->card);
     v->cur.prop5 = card_get_prop5_hi(v->card);
+#ifndef __MWERKS__
+    v->cur.prop5 |= host_card_frame(v->card) << 8;
+#endif
     v->show_mask = 0;
     v->desc_scroll = 0;
     v->desc_max = 0;
