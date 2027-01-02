@@ -82,5 +82,9 @@ static HostLook kept_looks[3]; int kept_there[3];
 void host_look_keep(int i, const HostLook *look) { kept_looks[i] = *look; kept_there[i] = 1; }
 int host_look_kept(int i, HostLook *out) { *out = kept_looks[i]; return kept_there[i]; }
 void *host_style_portrait(void) { return 0; }
+int looked_at = -1, greyed;              /* the style that his picture shows, and whether it is grey */
+int host_style_consider(int number) { looked_at = number; greyed = 0; return 0; }
+void host_style_fade(int which) { greyed = which; }
+void *host_style_considered(void) { return 0; }
 void *fld_player_get(void) { static int chr[64]; return chr; }
 void fld_player_dress(void) { restyled++; }

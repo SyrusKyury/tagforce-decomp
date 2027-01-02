@@ -10,6 +10,8 @@ enum { STYLE_ROW_KIND, STYLE_ROW_FULL, STYLE_ROW_HEAD = 1, STYLE_ROW_COLOUR, STY
 enum { STYLE_KEPT = 20 };                  /* the cursor on the looks he keeps, beside his picture: + 2 * which one, + 1 to keep what he wears */
 static int style_at[HOST_STYLE_KINDS];     /* the piece that is looked at, its place in the list */
 
+static int style_looked = -1;              /* the style that host_style_considered shows now */
+
 static int style_rows(const HostLook *look) { return look->made ? STYLE_ROWS : 2; }
 static int style_pitch(const HostLook *look) { return look->made ? 18 : 23; }       /* six rows, and his picture below them */
 
@@ -42,6 +44,7 @@ void fpda_style_open(void)
     HostLook look;
 
     host_styles_check();
+    style_looked = -1;
     host_look_get(&look);
     style_at[HOST_STYLE_FULL] = style_place(HOST_STYLE_FULL, look.full);
     style_at[HOST_STYLE_HEAD] = style_place(HOST_STYLE_HEAD, look.head);
@@ -52,6 +55,7 @@ void fpda_style_open(void)
 static void style_wear(const HostLook *look)
 {
     host_look_set(look);
+    style_looked = -1;
     fld_player_dress();
 }
 
@@ -85,6 +89,28 @@ static void style_step(int row, int d)
     }
     se_play(0x6212);
     style_wear(&look);
+}
+
+/* His picture: with the outfit, or the locked piece, that is looked at, which is grey as long as he cannot wear it. */
+static void *style_picture(const HostLook *look)
+{
+    int number = -1, i;
+
+    if (!look->made)
+        number = host_style_at(HOST_STYLE_FULL, style_at[HOST_STYLE_FULL]);
+    else
+        for (i = HOST_STYLE_HEAD; i <= HOST_STYLE_CLOTHES; i++)
+            if (!host_style_open(host_style_at(i, style_at[i])) && (number < 0 || style_kind(look, field_pda->cursor) == i))
+                number = host_style_at(i, style_at[i]);
+    if (number < 0)
+        return host_style_portrait();
+    if (number != style_looked) {
+        style_looked = number;
+        host_style_consider(number);
+        if (!host_style_open(number))
+            host_style_fade(1);
+    }
+    return host_style_considered() != 0 ? host_style_considered() : host_style_portrait();
 }
 
 /* One of the looks he keeps: he puts it on, or keeps in its place what he wears. */
@@ -204,6 +230,7 @@ void *pda_draw_style(void *list, int x, int y)
     HostLook look;
     int i, rows, number, high, n, *tint, locked = -1;
     char digits[4];
+    void *picture;
 
     if (field_pda->gim == 0)
         return list;
@@ -223,8 +250,8 @@ void *pda_draw_style(void *list, int x, int y)
         i = field_pda->cursor - STYLE_KEPT;
         list = pda_draw_cursor(list, x + (i & 1 ? 0x8C : 0x03), y + 0x88 + i / 2 * 24, 0x4D, 22);
     }
-    if (host_style_portrait() != 0) {
-        list = gim_set_texture(list, host_style_portrait());
+    if ((picture = style_picture(&look)) != 0) {
+        list = gim_set_texture(list, picture);
         list = draw_set_offsets(list, 51, 84, 51, 84);
         list = draw_sprite(list, x + 0x54, y + 0x14 + 6 * 18, 0, 0, 0, 0, 0);
     }

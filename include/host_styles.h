@@ -5,6 +5,8 @@
 #define HOST_STYLES_MAX 160            /* each has a cell of the save */
 enum { HOST_STYLE_FULL, HOST_STYLE_HEAD, HOST_STYLE_CLOTHES, HOST_STYLE_KINDS };
 #define HOST_STYLE_COLOURS 10          /* of every head */
+#define HOST_STYLE_OWN 0x7001          /* the number of a model drawn by the author (host_looks.h) */
+#define HOST_STYLE_DRAWN 0x100         /* host_style_model of an outfit drawn by the author: this + its number */
 #define HOST_STYLE_SPRITE 0x7000       /* the number of a model made of a head and clothes, for charmap_lookup2 */
 
 typedef struct HostLook {
@@ -28,7 +30,7 @@ int host_style_at(int kind, int i);    /* its number, in the order of the file; 
 unsigned short *host_style_name(int number);
 unsigned short *host_style_hint(int number);     /* what it needs, in words; 0 when nothing is said */
 int host_style_open(int number);       /* he can wear it */
-/* Full: a character of the game, or 1 the player himself. Head: 0 to 9. Clothes: 0 red, 1 yellow, 2 blue, 3 those of the girls. */
+/* Full: a character of the game, 1 the player himself, or HOST_STYLE_DRAWN + its number. Head: 0 to 9. Clothes: 0 red, 1 yellow, 2 blue, 3 those of the girls. */
 int host_style_model(int number);
 
 /* ---- the shop (include/host_style_shop.h) */
@@ -58,6 +60,7 @@ void *host_style_portrait(void);
 /* The same of him with the style number on; the shop shows it. Made from the sheets of the map (f_player.c); 0 when they are not there. */
 int host_style_consider(int number);
 void *host_style_considered(void);
+void host_style_fade(int which);       /* the picture of host_style_canvas in grey: something he cannot wear yet */
 /* The 64 x 128 pixels of the portrait (0) or of the other one (1), RGBA; host_style_drawn says that they are there. */
 unsigned int *host_style_canvas(int which);
 void host_style_drawn(int which, int there);

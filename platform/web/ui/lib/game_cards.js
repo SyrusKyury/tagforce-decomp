@@ -828,9 +828,9 @@ const GC = (() => {
       (p.packs || []).forEach((x) => packs.set(x.id, x));
       (p.decks || []).forEach((x) => decks.set(x.id, x));
       (p.events || []).forEach((x) => events.set(x.id, x));
-      (p.styles || []).forEach((x) => styles.set(x.id, x));
+      (p.styles || []).forEach((x) => styles.set(x.id, { ...x, art: (p.outfits || {})[x.id] }));
       (p.banlists || []).forEach((x) => { banlists.delete(x.id); banlists.set(x.id, x); });
-      (p.characters || []).forEach((x) => people.set(x.id, { character: x, art: p.faces[x.id], figure: (p.figures || {})[x.id], scenes: (p.scenes || {})[x.id] }));
+      (p.characters || []).forEach((x) => people.set(x.id, { character: x, art: p.faces[x.id], figure: (p.figures || {})[x.id], looks: (p.looks || {})[x.id], scenes: (p.scenes || {})[x.id] }));
     }
     const monsters = new Set([...byId.values()].filter((c) => c.card.head[0] === 1).map((c) => c.card.id));
     byId.forEach((c) => { c.why = refusal(c.card, monsters); });
@@ -923,6 +923,16 @@ const GC = (() => {
     await write('cards.bin', bytes);
     await write('packs.bin', buildPacks(shop.packs));
     await write('clips.bin', new Blob(films.parts));
+    if (typeof TFStyles !== 'undefined') {               // the outfits of the author; what characters say and events can look at them
+      const outfits = [...styles.keys()].filter((id) => !id.startsWith('game.')), without = TFStyles.giveNumbers(s.outfits = s.outfits || {}, outfits);
+      TFStyles.know(outfits.filter((id) => !without.includes(id)).map((id) => ({ id, number: s.outfits[id], name: styles.get(id).name })));
+      s.looks = { out: without.map((id) => [styles.get(id).name, 'there is room for no more outfits']) };
+      if (typeof TFLooks !== 'undefined') {
+        const looks = await TFLooks.build(met.map((x) => ({ number: x.number, name: x.character.name, ...(x.looks || {}), ...(TFCharacters.big(x.character) ? {} : { faces: {} }) })), TFStyles.all().filter((x) => x.drawn).map((x) => ({ number: x.number, name: x.name, sheet: styles.get(x.id).art })));
+        s.looks.out.push(...looks.out);
+        await write('looks.bin', looks.bytes);
+      }
+    }
     const given = s.events = s.events || {}, noPlace = typeof TFEvents === 'undefined' ? [...events.keys()] : TFEvents.giveNumbers(given, [...events.keys()]);      // what characters say can depend on an event
     await write('characters.bin', met.length ? TFCharacters.build(met, gim, (id) => (events.has(id) && !noPlace.includes(id) ? given[id] : undefined)) : new Uint8Array(0));
     if (typeof TFBanlists !== 'undefined') {             // the lists of forbidden and limited cards: resolved here, so that choosing another one needs no patch
@@ -956,7 +966,7 @@ const GC = (() => {
       await write('pictures.bin', pictures.bytes);
       ask.picture = pictures.number;
       scenes = TFEvents.build([...events].filter(([id]) => !noPlace.includes(id)).map(([id, event]) => ({ number: given[id], event })), { ...ask, deck: (d) => (typeof d === 'number' ? d : (recipes.find((r) => r.key === d) || {}).id || 0) });
-      [...music.out, ...pictures.out].forEach((x) => scenes.out.push(x));
+      [...music.out, ...pictures.out, ...((s.looks || {}).out || [])].forEach((x) => scenes.out.push(x));
       noPlace.forEach((id) => scenes.out.push([events.get(id).name, `there is room for ${TFEvents.MOST} events`]));
       s.scenes = { in: scenes.in, out: scenes.out };
       await write('state.json', JSON.stringify(s));

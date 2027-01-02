@@ -459,9 +459,10 @@
   /* The scenes of a duel in which a character can have a video, in the order of HOST_SCENE_* (include/host_clips.h). */
   var SCENES = ["start", "draw", "summon", "activate", "attack", "damage", "win", "lose", "other"];
   /* The characters of a patch; faces: { id: picture }, from portrait.png or portrait.jpg beside character.toml; scenes: { id: { scene: video } }, from scene-NAME.clip;
-   * figures: { id: picture }, from figure.png or figure.jpg. */
+   * figures: { id: picture }, from figure.png or figure.jpg; looks: { id: { sheet: map.png, faces: { number of the expression: figure-NAME.png } } }. */
+  var EXPRESSIONS = ["", "happy", "angry", "sad", "surprised", "worried", "determined", "laughing", "hurt"];      // from 1 on; 1 is figure.png itself (platform/web/ui/lib/looks.js)
   function openCharacters(files, refused) {
-    var people = [], faces = {}, figures = {}, scenes = {}, ids = {};
+    var people = [], faces = {}, figures = {}, scenes = {}, looks = {}, ids = {};
     files.filter(function (f) { return /(^|\/)character\.toml$/.test(f.path); }).forEach(function (f) {
       var folder = f.path.slice(0, -"character.toml".length), label = folder.slice(0, -1) || ".", c, problems, face;
       try { c = compiler.parseToml(text(f.bytes)); }
@@ -478,13 +479,22 @@
         if (why) { refused.push([label, "the character works, " + m[0] + " does not: " + why]); return; }
         (scenes[c.id] = scenes[c.id] || {})[m[1]] = x.bytes;
       });
+      files.forEach(function (x) {                         // his walking figure, and his big figure with an expression
+        var n = x.path.indexOf(folder) === 0 ? x.path.slice(folder.length) : "", m = /^figure-([a-z]+)\.(png|jpg)$/.exec(n), at = m && EXPRESSIONS.indexOf(m[1]) + 1, mine;
+        if (n !== "map.png" && !m) { return; }
+        if (m && !at) { refused.push([label, "the character works, " + n + " does not: no expression has this name"]); return; }
+        try {
+          mine = looks[c.id] = looks[c.id] || { faces: {} };
+          if (m) { mine.faces[at] = Object.assign(probeImage(x.bytes), { bytes: x.bytes }); } else { mine.sheet = Object.assign(probeImage(x.bytes), { bytes: x.bytes }); }
+        } catch (e) { if (!(e instanceof PatchError)) { throw e; } refused.push([label, "the character works, " + n + " does not: " + e.message]); }
+      });
       [[face, faces], [files.filter(function (x) { return x.path === folder + "figure.png" || x.path === folder + "figure.jpg"; })[0], figures]].forEach(function (one) {
         if (!one[0]) { return; }
         try { one[1][c.id] = Object.assign(probeImage(one[0].bytes), { bytes: one[0].bytes }); }
         catch (e) { if (!(e instanceof PatchError)) { throw e; } refused.push([label, "the character works, the picture does not: " + e.message]); }
       });
     });
-    return { list: people, faces: faces, figures: figures, scenes: scenes };
+    return { list: people, looks: looks, faces: faces, figures: figures, scenes: scenes };
   }
 
   // ---------------------------------------------------------------- booster packs (the rules of duel/content/pack/pack_schema.py)
@@ -691,7 +701,8 @@
     });
     return out;
   }
-  function openStyles(files, refused) {
+  /* outfits: those drawn by the author, { id: outfit.png beside style.toml }. */
+  function openStyles(files, refused, outfits) {
     var styles = [], ids = {};
     files.filter(function (f) { return /(^|\/)style\.toml$/.test(f.path); }).forEach(function (f) {
       var label = f.path.slice(0, -"/style.toml".length) || ".", e, problems;
@@ -700,6 +711,13 @@
       problems = styleProblems(e);
       if (problems.length) { refused.push([label, "style.toml: " + problems[0]]); return; }
       if (ids[e.id]) { refused.push([label, "id " + e.id + " is also claimed by another style"]); return; }
+      if (e.id.indexOf("game.") !== 0) {
+        var picture = files.filter(function (x) { return x.path === f.path.slice(0, -"style.toml".length) + "outfit.png"; })[0];
+        if (!picture) { refused.push([label, "outfit.png is missing: a style of your own is a picture"]); return; }
+        if (!e.name) { refused.push([label, "style.toml: name: required, 1 to 23 characters"]); return; }
+        try { outfits[e.id] = Object.assign(probeImage(picture.bytes), { bytes: picture.bytes }); }
+        catch (x) { if (!(x instanceof PatchError)) { throw x; } refused.push([label, "outfit.png: " + x.message]); return; }
+      }
       ids[e.id] = true;
       styles.push(e);
     });
@@ -805,7 +823,7 @@
     var compiled = files.filter(function (f) { return /\.tfcards$/i.test(f.path); });
     if (compiled.length) {
       if (files.length > 1) { fail("a compiled .tfcards file must be alone in a patch"); }
-      return { catalog: decode(compiled[0].bytes), art: {}, like: {}, clips: {}, packs: [], decks: [], banlists: [], characters: [], events: [], styles: [], faces: {}, figures: {}, scenes: {}, refused: [], files: files };
+      return { catalog: decode(compiled[0].bytes), art: {}, like: {}, clips: {}, packs: [], decks: [], banlists: [], characters: [], events: [], styles: [], outfits: {}, looks: {}, faces: {}, figures: {}, scenes: {}, refused: [], files: files };
     }
     files = files.filter(function (f) { return !isLitter(f.path); });
     if (!files.some(function (f) { return /(^|\/)(card|pack|deck|banlist|character|event|style)\.toml$/.test(f.path); })) { fail("no card.toml in it: a patch holds card folders"); }
@@ -814,7 +832,7 @@
     catalog.cards.forEach(function (c) { known[c.id] = true; });
     var bad = {}, like = {};
     built.refused.forEach(function (r) { bad[r[0]] = true; });
-    var kept = files.filter(function (f) { return /(^|\/)((card|pack|deck|banlist|character|event|style)\.toml|(portrait|figure)\.(png|jpg)|original-effect\.txt|artwork\.[a-z0-9]{1,8}|picture\.(png|jpg)|(effect|summon)-[a-z][a-z0-9-]*\.lua|scene-[a-z]+\.clip|music\/[a-z0-9][a-z0-9-]{0,39}\.(mp3|ogg|m4a|wav|flac)|pictures\/[a-z0-9][a-z0-9-]{0,39}\.(png|jpg)|(summon|attack|activate|field|effect-[a-z][a-z0-9-]*)\.clip)$/.test(f.path); });
+    var kept = files.filter(function (f) { return /(^|\/)((card|pack|deck|banlist|character|event|style)\.toml|(portrait|figure|figure-[a-z]+)\.(png|jpg)|(map|outfit)\.png|original-effect\.txt|artwork\.[a-z0-9]{1,8}|picture\.(png|jpg)|(effect|summon)-[a-z][a-z0-9-]*\.lua|scene-[a-z]+\.clip|music\/[a-z0-9][a-z0-9-]{0,39}\.(mp3|ogg|m4a|wav|flac)|pictures\/[a-z0-9][a-z0-9-]{0,39}\.(png|jpg)|(summon|attack|activate|field|effect-[a-z][a-z0-9-]*)\.clip)$/.test(f.path); });
     files.forEach(function (f) {
       var m = /^(?:(.*)\/)?artwork\.[a-z0-9]{1,8}$/.exec(f.path);
       if (!m) { return; }
@@ -889,7 +907,8 @@
       }
     });
     var people = openCharacters(files, refused);
-    return { catalog: catalog, art: art, like: like, clips: clips, packs: openPacks(files, refused), decks: openDecks(files, refused), banlists: openBanlists(files, refused), events: openEvents(files, refused), styles: openStyles(files, refused), characters: people.list, faces: people.faces, figures: people.figures, scenes: people.scenes, refused: refused, files: kept };
+    var outfits = {};
+    return { catalog: catalog, art: art, like: like, clips: clips, packs: openPacks(files, refused), decks: openDecks(files, refused), banlists: openBanlists(files, refused), events: openEvents(files, refused), styles: openStyles(files, refused, outfits), outfits: outfits, looks: people.looks, characters: people.list, faces: people.faces, figures: people.figures, scenes: people.scenes, refused: refused, files: kept };
   }
 
   var api = { besideEvent: besideEvent, unzip: unzip, zip: zip, open: open, decode: decode, merge: merge, packProblems: packProblems, deckProblems: deckProblems, banlistProblems: banlistProblems, characterProblems: characterProblems, eventProblems: eventProblems, styleProblems: styleProblems, canLend: canLend, ofGame: ofGame, PEOPLE_SAY: PEOPLE_SAY, TASTES: TASTES, SCENES: SCENES, PACK_RARITIES: PACK_RARITIES, clipProblem: clipProblem, clipMoments: clipMoments, CLIP: { width: CLIP_W, height: CLIP_H, seconds: CLIP_SECONDS, soundRate: CLIP_SOUND_RATE }, probeImage: probeImage, crc32: crc32, PatchError: PatchError };

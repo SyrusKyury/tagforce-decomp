@@ -15,7 +15,7 @@ import run  # noqa: E402
 
 NEEDED = os.environ.get("GAME_CARDS_REQUIRED") == "1"        # set in CI: a missing tool is a failure there
 MAKE = """const { S, on, header, target } = require(process.argv[1]), fs = require("fs");
-const made = S.build(new Map(JSON.parse(process.argv[2])), on); if (process.argv[3]) fs.writeFileSync(process.argv[3], made.bytes);
+S.know([{ id: "custom.cape", number: 60, name: "Cape" }]); const made = S.build(new Map(JSON.parse(process.argv[2])), on); if (process.argv[3]) fs.writeFileSync(process.argv[3], made.bytes);
 console.log(JSON.stringify({ out: made.out, same: fs.readFileSync(target, "utf8").replace(/\\r/g, "") === header, numbers: S.GAME.map((s) => s.number) }));"""
 
 
@@ -46,7 +46,7 @@ class StyleTests(unittest.TestCase):
             self.made([["game.ra-yellow", {"id": "game.ra-yellow", "name": "Sun", "condition": [{"is": "rank-won", "rank": "yellow", "least": 3}]}], ["game.character-2", {"id": "game.character-2", "open": True}],
                        ["game.obelisk-blue", {"id": "game.obelisk-blue", "price": 500, "sale_price": 200, "sale_from": "12-24", "sale_to": "12-26", "condition": [{"is": "rank-won", "rank": "blue", "least": 20}]}],
                        ["game.head-2", {"id": "game.head-2", "price": 1000, "sale_only": True, "sale_from": "12-24", "sale_to": "12-26"}],
-                       ["game.head-3", {"id": "game.head-3", "price": 1000, "condition": [{"is": "event", "event": "me.gone"}]}], ["game.shop", {"id": "game.shop", "poor": "No!"}]], own)
+                       ["game.head-3", {"id": "game.head-3", "price": 1000, "condition": [{"is": "event", "event": "me.gone"}]}], ["custom.cape", {"id": "custom.cape", "name": "Cape", "open": True}], ["game.shop", {"id": "game.shop", "poor": "No!"}]], own)
             good = own.read_bytes()
             for name, data, flags in (("good", good, ["-DOWN"]), ("short", good[:-1], []), ("number", good[:1040] + b"\xff" + good[1041:], []), ("version", good[:4] + b"\1" + good[5:], [])):
                 folder = Path(tmp) / name

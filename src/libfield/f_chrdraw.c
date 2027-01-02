@@ -6,6 +6,7 @@
 #include "libfield.h"
 #ifndef __MWERKS__
 #include "host_styles.h"
+#include "host_looks.h"
 #endif
 
 void fld_chr_model_quads(int which, FieldVtx *q, int dir, int anim, int frame);
@@ -163,6 +164,55 @@ void fld_chr_model_quads(int which, FieldVtx *q, int dir, int anim, int frame)
     q[1].z = 0.0f;
     q[0].z = 0.0f;
 }
+
+#ifndef __MWERKS__
+/* The walking figure of the author for somebody of the map (host_looks.h), 0 for the one of the game. */
+static void *host_chr_sheet(const FieldChr *c)
+{
+    if (c->kind == 1)
+        return c->id == HOST_STYLE_OWN ? (void *)c->tex[0] : 0;
+    return c->kind > 1 && c->kind < 256 ? host_look_sheet(HOST_LOOK_MAP, c->kind) : 0;
+}
+
+/* As fld_chr_draw_model, with the cells of host_looks.h: a row for each of the four directions. */
+static void *host_chr_draw(void *list, FieldChr *c)
+{
+    FieldChrGlb *g = &field_chr_glb;
+    void *sheet = host_chr_sheet(c);
+    FieldVtx *q;
+    Mat4 m __attribute__((aligned(16)));
+    Mat4 t __attribute__((aligned(16)));
+    int which, i, u = (c->anim == 1 ? 1 + c->frame % 6 : 0) * HOST_LOOK_CELL_W, v = (c->dir & 7) / 2 * HOST_LOOK_CELL_H;
+
+    if (sheet == 0)
+        return list;
+    list = dl_enable(gim_set_texture_frame(list, sheet, 0), 1);
+    mtx_set_mode(2);
+    mtx_push();
+    mtx_identity();
+    for (which = 1; which >= 0; which--) {
+        q = dl_alloc_inline(&list, sizeof(FieldVtx) * 4);
+        fld_chr_model_quads(which, q, c->dir, 0, 0);
+        for (i = 0; i < 4; i++) {                                    /* right, left, and the same below; the upper part is 61 high */
+            q[i].u = (float)(u + (i & 1 ? 0 : HOST_LOOK_CELL_W)) / HOST_LOOK_SIDE;
+            q[i].v = (float)(v + (which ? (i < 2 ? 0 : 61) : i < 2 ? 61 : HOST_LOOK_CELL_H)) / HOST_LOOK_SIDE;
+        }
+        m = *(Mat4 *)c->shadow;
+        if (which == 0) {
+            mat4_identity(&t);
+            mat4_translate(&t, &t, (Vec4 *)&g->light);
+            mat4_mul(&m, &t, (Mat4 *)c->shadow);
+        }
+        mtx_load(&m);
+        list = draw_array(list, 4, 0x19F, 4, 0, q);
+    }
+    mtx_pop();
+    return c->fx != 0 ? fld_fx_draw(list, (void *)c->fx) : list;
+}
+
+/* How he is drawn when it is a figure of the author, else 0. */
+void *(*host_chr_drawn(const FieldChr *c))(void *list, FieldChr *c) { return host_chr_sheet(c) != 0 ? host_chr_draw : 0; }
+#endif
 
 /* character drawn from its two sprite sheets: tex[1] first, then tex[0] over it, each a billboard
    quad under the orthographic projection; frames from the charmap entry; then its effect */

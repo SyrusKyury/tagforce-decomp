@@ -173,7 +173,7 @@ static void pda_calendar(void)
 }
 
 extern struct { int made, full, head, clothes, colour, skin, dye; } worn_now;
-extern int restyled;
+extern int restyled, looked_at, greyed;
 void fpda_style_open(void);
 void fpda_style_update(void);
 /* The page Style (include/host_style_pda.h): a click at the left or the right of a row, something locked is looked at but not worn. */
@@ -191,8 +191,8 @@ static void pda_style(void)
     test_case("PDA: style");
     page(13);
     fpda_style_open();
-    pda_go(1, 200, 1); CHECK(worn_now.full == 0 && restyled == 0 && last_sound == 0x6215);
-    pda_go(1, 200, 1); CHECK(worn_now.full == 0 && restyled == 1);        /* round to the first one again */
+    pda_go(1, 200, 1); CHECK(worn_now.full == 0 && restyled == 0 && last_sound == 0x6215); pda_frame(); CHECK(looked_at == 2 && greyed == 1);      /* but its picture is there, in grey */
+    pda_go(1, 200, 1); CHECK(worn_now.full == 0 && restyled == 1); pda_frame(); CHECK(looked_at == 0 && greyed == 0);        /* round to the first one again */
     pda_go(0, 200, 1); CHECK(worn_now.made == 1 && restyled == 2);
     pda_go(4, 200, 1); CHECK(worn_now.clothes == 52 && worn_now.head == 41);
     pda_go(1, 10, 1); CHECK(worn_now.head == 42);

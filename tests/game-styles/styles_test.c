@@ -87,6 +87,7 @@ int ehfile_read_file_alias(int dir, const char *name, void *buf, int size)
     { int x, y; for (y = 0; y < 256; y++) for (x = 0; x < 512; x++) d[i + 512 * y + x] = (unsigned char)(1 + x / 51 + 16 * (y / 50)); }
     return size;
 }
+void *host_look_sheet(int kind, int number) { (void)kind; (void)number; return 0; }
 #include "host_style_field.h"
 
 void suite(void)
@@ -110,8 +111,10 @@ void suite(void)
     CHECK(host_style_open(53) && host_style_open(2));      /* it stays */
     /* the shop: two heads are free, the others cost 1000 DP */
     CHECK(host_style_open(41) && host_style_open(46) && !host_style_open(48) && host_style_ready(48) && host_style_price(48) == 1000 && !host_style_sold(41) && !host_style_sold(52) && !host_style_on_sale(48));
+    CHECK(host_style_consider(0) && host_style_considered() != 0 && host_style_portrait() == 0);       /* himself as the game has him */
     CHECK(!host_style_consider(13) && host_style_considered() == 0);       /* a file that is not there */
     CHECK(host_style_consider(48) && host_style_considered() != 0 && host_style_portrait() == 0 && host_style_canvas(1)[20 * 64 + 25] == (0xFF000000u | 's' << 16 | (1 + 5 + 32)) && p[20 * 64 + 25] == 0);
+    host_style_fade(1); { unsigned int v = host_style_canvas(1)[20 * 64 + 25]; CHECK(v >> 24 == 255 && (v & 255) == (v >> 8 & 255) && (v & 255) == (v >> 16 & 255)); }
     CHECK(!host_style_open(48));       /* only looked at */
     host_style_give(48); CHECK(host_style_open(48) && !host_style_ready(48) && host_style_sold(48) && !host_style_open(49));
     cells[2] = (unsigned short)(51 << 8 | (cells[2] & 255)); host_look_get(&look); CHECK(look.head == 50 && host_style_open(50));       /* worn since before it had a price: he keeps it */
@@ -162,7 +165,7 @@ void suite(void)
 void suite(void)
 {
     test_case("a file of the page");
-    CHECK(host_style_count(0) == 39 && host_style_count(1) == 10 && host_style_count(2) == 4 && host_style_name(52)[0] == 'S' && host_style_open(2) && !host_style_open(52));
+    CHECK(host_style_count(0) == 40 && host_style_model(60) == HOST_STYLE_DRAWN + 60 && host_style_open(60) && host_style_name(60)[0] == 'C' && host_style_count(1) == 10 && host_style_count(2) == 4 && host_style_name(52)[0] == 'S' && host_style_open(2) && !host_style_open(52));
     won[2] = 3; host_styles_check(); CHECK(host_style_open(52) && !host_style_open(53));
     /* 53: needs the yellow one and costs 500, on the sale days 200; 42 is sold only on some days; 43 needs an event that is not there */
     CHECK(host_style_sold(53) && !host_style_ready(53) && host_style_price(53) == 500 && !host_style_on_sale(53) && !host_style_sold(42) && !host_style_ready(42) && !host_style_ready(43) && host_style_sold(43));

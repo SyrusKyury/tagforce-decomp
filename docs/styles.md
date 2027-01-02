@@ -2,7 +2,7 @@
 
 In the game: the PDA, *Style*. **Whole outfit** is a picture worn as it is: the original one, or that of a character of the first two pages of the duelists. **Your own** is a head with its hair and clothes; all heads go with all clothes. The hair has the ten palettes of the game and 15 colours more, the skin 8, the clothes 13; *As drawn* is that of the game. Colours need not be unlocked, and a whole outfit keeps its own. It is seen on the map, in events and as his portrait in a duel.
 
-What is locked can be looked at there, with what it needs. Once unlocked it stays so. The save keeps it, and what he wears.
+His picture shows the outfit that is looked at. What is locked can be looked at too, in grey, with what it needs. Once unlocked it stays so. The save keeps it, and what he wears.
 
 | | At the beginning |
 |---|---|
@@ -43,6 +43,10 @@ rank = "yellow"              # red, yellow, blue or teacher
 least = 3
 ```
 
+## An outfit of your own
+
+*New outfit* in the editor: a name, a picture, and how he gets it, as for the others. In a patch it is a `style.toml` whose id does not begin with `game.`, with a `name`, and `outfit.png` beside it: a sheet as `map.png` of a character ([characters](characters.md)). His portrait in duels is made from the first cell. Events can give it and conditions can ask for it. There is room for 100.
+
 What the girl of the shop says is a style of its own, with the id `game.shop` and up to 127 characters each: `enter`, `bought`, `poor` (too few DP) and `sale` (he comes and something is special). What is left out stays as it is.
 
 With two changes to one style the patch installed last holds. When a condition asks for something that is not installed the style stays locked, and the console says why.
@@ -56,7 +60,7 @@ With two changes to one style the patch installed last holds. When a condition a
 - `include/host_style_pda.h` is the page of the PDA, `include/host_style_shop.h` that of the shop, a part of `src/libshop/shop_state.c`.
 - **The save** does not change: the record of each opponent (`DuelOppRec`) ends with two bytes that the game never uses. Style number n has those of opponent n: its lowest bit says that what it needs was done, the next one that it is his: bought, or worn before it had a price. The upper bytes of the first seven are what he wears, those of the next 21 the three looks he keeps. The numbers of `styles.js` must not change.
 
-Not here yet: pieces drawn by the author.
+Not here yet: heads and clothes drawn by the author.
 
 ## Tests
 

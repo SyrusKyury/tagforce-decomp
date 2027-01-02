@@ -129,6 +129,10 @@ void fld_chr_update(FieldChr *c)
         fld_sprites_add(c->fx);
 }
 
+#ifndef __MWERKS__
+void *(*host_chr_drawn(const FieldChr *c))(void *list, FieldChr *c);      /* f_chrdraw.c: a figure of the author */
+#endif
+
 void fld_chr_draw(FieldChr *c)
 {
     int alpha = c->kind != 1;
@@ -143,6 +147,12 @@ void fld_chr_draw(FieldChr *c)
                 return;
             }
         }
+#ifndef __MWERKS__
+        if (host_chr_drawn(c) != 0) {
+            fld_draw_add(c->shadow, 1, 1.0f, alpha, host_chr_drawn(c), c);
+            return;
+        }
+#endif
         switch (fld_chr_kind(c->id)) {
         case 0:
             fld_draw_add(c->shadow, 1, 1.0f, alpha, fld_chr_draw_model, c);

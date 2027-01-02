@@ -20,7 +20,29 @@ const TFStyles = (() => {
   const SHOP = 'game.shop', SAYS = { enter: 'These are the styles I have. Take your time and look around!', bought: 'Thank you! It suits you. You can put it on in your PDA.', poor: 'Oh... You do not have enough DP for this one.', sale: 'Some of these are special today. Look at the prices!' };
   const IS_TIME = 5;                                       // kind of a condition, platform/pc/events.c
   const SELL = ['price', 'sale_price', 'sale_from', 'sale_to', 'sale_only'];
-  const byId = new Map(GAME.map((s) => [s.id, s])), number = (id) => (byId.get(id) || {}).number;
+  const byId = new Map(GAME.map((s) => [s.id, s]));
+  /* Outfits of the author: a picture beside style.toml (ui/lib/looks.js). Their numbers, too, are cells of the save: FIRST and up; the page keeps which id has which. */
+  const FIRST = 60, drawn = (id, number, name = 'Outfit') => ({ id, number, name, kind: 'full', made: 0x100 + number, drawn: true, open: false, condition: [] });
+  let own = [];
+  const know = (list) => { own = list.map((x) => drawn(x.id, x.number, x.name)); }, all = () => [...GAME, ...own];
+  const number = (id) => (byId.get(id) || own.find((x) => x.id === id) || {}).number;
+  /* Gives a number to every id without one; those of outfits that are gone are given again when all are taken. Returns the ids without room. */
+  function giveNumbers(numbers, ids) {
+    const left = [];
+    for (const id of ids) {
+      if (id in numbers) continue;
+      const used = new Set(Object.values(numbers));
+      let n = FIRST;
+      while (used.has(n)) n++;
+      if (n >= MOST) {
+        const gone = Object.keys(numbers).find((x) => !ids.includes(x));
+        if (!gone) { left.push(id); continue; }
+        n = numbers[gone]; delete numbers[gone];
+      }
+      numbers[id] = n;
+    }
+    return left;
+  }
   /* A style as a patch leaves it: what its style.toml has takes the place of what the game has. */
   const without = (style) => Object.fromEntries(Object.entries(style).filter(([k]) => !SELL.includes(k)));
   const changed = (style, by) => (by ? { ...without(style), ...Object.fromEntries(SELL.filter((k) => by[k] !== undefined).map((k) => [k, by[k]])), ...(by.name ? { name: by.name } : {}), open: by.open === true, any: by.any === true, condition: by.condition || [], hint: by.hint || '' } : style);
@@ -30,7 +52,7 @@ const TFStyles = (() => {
 
   /* changes: Map(id -> style.toml). on: what conditions ask for, as TFEvents.build has it. -> { bytes, out: [[name, why]] }; one whose condition asks for something that is not installed stays locked. */
   function build(changes, on) {
-    const out = [], asked = [], list = GAME.map((s) => changed(s, changes.get(s.id)));
+    const out = [], asked = [], list = all().map((s) => changed(s, changes.get(s.id)));
     for (const kind of KINDS) if (!list.some((s) => s.kind === kind && s.open)) list.find((s) => s.kind === kind).open = true;      // there is always something to wear
     const rows = list.map((s) => {
       const got = s.open ? [] : s.condition.map((c) => TFEvents.condition(c, { ...on, style: number })), lacks = got.find((c) => typeof c === 'string');
@@ -54,6 +76,6 @@ const TFStyles = (() => {
     asked.forEach(([kind, not, who, least, most], k) => { const p = HEAD + STYLE * rows.length + CONDITION * k; bytes.set([kind, not], p); v.setUint16(p + 2, who, true); v.setUint32(p + 4, least, true); v.setUint32(p + 8, most, true); });
     return { bytes, out };
   }
-  return { GAME, KINDS, MOST, SHOP, SAYS, number, changed, build };
+  return { all, know, giveNumbers, drawn, GAME, KINDS, MOST, SHOP, SAYS, number, changed, build };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = TFStyles;

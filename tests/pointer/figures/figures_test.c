@@ -20,6 +20,8 @@ int host_character(int id) { return id == AMI; }
 int host_character_base(int id) { return id; }
 int host_character_page(int id) { return id == AMI; }
 int host_character_rank(int id) { return id == AMI ? 2 : 0; }
+static int angry[1];                                   /* his only expression: 3 */
+void *host_look_face(int id, int face) { return id == AMI && face == 3 ? angry : 0; }
 void *host_character_figure(int id) { return id == AMI ? picture : 0; }
 void *host_character_portrait(int id) { return id == AMI ? small : 0; }
 unsigned short *host_character_profile(int id) { return id == AMI ? profile : 0; }
@@ -58,9 +60,10 @@ void suite(void)
     for (i = 0; i < 20; i++) fld_bu_update();
     CHECK(fld_bu_open_done());
     pictures = 0; ctx.speaker = 2; fld_bu_update(); fld_bu_draw(); EQUAL(pictures, 1); EQUAL(colour, 0xFFFFFFFF);
-    test_case("another face changes nothing");
+    test_case("another face: his own picture for it, or the figure when there is none");
     face[0].index = 2; face[0].anim = 3; list.items = face;
-    fld_bu_cmd_anim(&list); fld_bu_update();
+    fld_bu_cmd_anim(&list); fld_bu_update(); pictures = 0; fld_bu_draw(); CHECK(shown == angry && pictures == 0);
+    face[0].anim = 4; fld_bu_cmd_anim(&list); fld_bu_update(); fld_bu_draw(); CHECK(pictures == 1);
     test_case("he goes out");
     slot[0] = 2; list.items = slot;
     fld_bu_cmd_close(&list);

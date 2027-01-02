@@ -327,8 +327,8 @@
     const now = () => inFolder((patches.find((p) => p.name === name) || { files: [] }).files);
     const folderIn = (files) => { const f = files.find((x) => { if (!/(^|\/)character\.toml$/.test(x.path)) { return false; } try { return parse(x).id === person.id; } catch (e) { return false; } }); return f.path.slice(0, -"/character.toml".length); };
     document.querySelector("main").classList.add("peopling");
-    TFPersonEditor.open({ person, changes, events: myEvents().map(([x]) => ({ id: x.id, name: x.name })), face: person ? patch.opened.faces[person.id] || null : null, figure: person ? patch.opened.figures[person.id] || null : null, scenes: person ? patch.opened.scenes[person.id] || {} : {}, isNew: !person }, {
-      save: async (made, face, videos, figure) => {
+    TFPersonEditor.open({ person, changes, events: myEvents().map(([x]) => ({ id: x.id, name: x.name })), face: person ? patch.opened.faces[person.id] || null : null, figure: person ? patch.opened.figures[person.id] || null : null, looks: person ? patch.opened.looks[person.id] || null : null, scenes: person ? patch.opened.scenes[person.id] || {} : {}, isNew: !person }, {
+      save: async (made, face, videos, figure, looks) => {
         let files = now(), folder;
         if (person) { folder = folderIn(files); files = files.filter((f) => !under(folder, f)); }
         else {
@@ -340,6 +340,8 @@
         files.push({ path: folder + "/character.toml", bytes: new TextEncoder().encode(TFPersonEditor.toToml(made)) });
         if (face) { files.push({ path: `${folder}/portrait.${face.type === "image/png" ? "png" : "jpg"}`, bytes: face.bytes }); }
         if (figure) { files.push({ path: `${folder}/figure.${figure.type === "image/png" ? "png" : "jpg"}`, bytes: figure.bytes }); }
+        if (looks.sheet) { files.push({ path: folder + "/map.png", bytes: looks.sheet.bytes }); }
+        TFLooks.FACES.forEach(([n, word]) => { const x = looks.faces[n]; if (x) { files.push({ path: `${folder}/figure-${word}.${x.type === "image/png" ? "png" : "jpg"}`, bytes: x.bytes }); } });
         videos.forEach((v) => files.push({ path: `${folder}/scene-${v.path}`, bytes: v.bytes }));
         const kept = await storeFiles(name, TFPatch.open(files));
         say(made.name + " saved." + (kept ? "" : " This browser did not store it: download the patch before you close the page."), !kept);
@@ -371,7 +373,7 @@
     document.querySelector("main").classList.add("telling");
     const songsOf = (files) => { const f = event && files.find(isIt), at = f && f.path.replace(/event\.toml$/, ""); return (x) => Boolean(at) && ["music/", "pictures/"].some((d) => x.path.startsWith(at + d)); };      // its music and its pictures
     TFEventEditor.open({ event, isNew: !event }, {
-      people: myPeople().map(([x, p]) => ({ id: x.id, name: x.name, model: x.like, ...(x.changes ? { like: x.like } : {}), figure: p.opened.figures[x.id] || null })), cards: forDecks().map((c) => ({ id: c.id, name: c.name })),
+      people: myPeople().map(([x, p]) => ({ id: x.id, name: x.name, model: x.like, ...(x.changes ? { like: x.like } : {}), figure: p.opened.figures[x.id] || null, looks: p.opened.looks[x.id] || null })), cards: forDecks().map((c) => ({ id: c.id, name: c.name })),
       decks: myDecks().map(([x]) => ({ id: x.id, name: x.name, character: x.character })), events: myEvents().map(([x]) => ({ id: x.id, name: x.name })).filter((x) => !event || x.id !== event.id),
       save: async (made, songs) => {
         let files = now();
@@ -398,19 +400,34 @@
   }
   // ---- what the player can wear
   const myStyles = () => new Map(patches.filter((p) => p.on).flatMap((p) => (p.opened.styles || []).map((x) => [x.id, [x, p]])));
+  const outfits = () => [...myStyles()].filter(([id]) => !id.startsWith("game."));
+  /* style: of the game, or an outfit of the author; without an id a new one. */
   function editStyle(style, patch) {
-    const name = patch ? patch.name : MINE, now = () => inFolder((patches.find((p) => p.name === name) || { files: [] }).files), isIt = (f) => { if (!/(^|\/)style\.toml$/.test(f.path)) { return false; } try { return parse(f).id === style.id; } catch (e) { return false; } };
+    const fresh = !style.id, name = patch ? patch.name : MINE, below = (files) => { const f = files.find(isIt); return f ? f.path.slice(0, -"/style.toml".length) : ""; }, now = () => inFolder((patches.find((p) => p.name === name) || { files: [] }).files), isIt = (f) => { if (!/(^|\/)style\.toml$/.test(f.path)) { return false; } try { return parse(f).id === style.id; } catch (e) { return false; } };
     document.querySelector("main").classList.add("dressing");
     TFStyleEditor.open(style, {
       people: myPeople().filter(([x]) => !x.changes).map(([x]) => ({ id: x.id, name: x.name })), cards: forDecks().map((c) => ({ id: c.id, name: c.name })), events: myEvents().map(([x]) => ({ id: x.id, name: x.name })),
-      save: async (made) => {
+      save: async (made, art) => {
+        if (style.drawn) {
+          const taken = new Set(patches.flatMap((p) => (p.opened.styles || []).map((x) => x.id)));
+          let files = now(), folder = below(files);
+          if (fresh) {
+            const id = "custom." + TFWriter.slug(made.name), base = "styles/" + TFWriter.slug(made.name);
+            made.id = id; folder = base;
+            for (let n = 2; taken.has(made.id); n++) { made.id = id + "-" + n; }
+            for (let n = 2; files.some((f) => under(folder, f)); n++) { folder = base + "-" + n; }
+          } else { files = files.filter((f) => !under(folder, f)); }
+          const kept = await storeFiles(name, TFPatch.open([...files, { path: folder + "/style.toml", bytes: new TextEncoder().encode(TFStyleEditor.toToml(made)) }, { path: folder + "/outfit.png", bytes: art.bytes }]));
+          say(made.name + " saved." + (kept ? "" : " This browser did not store it: download the patch before you close the page."), !kept);
+          return;
+        }
         const kept = await storeFiles(name, TFPatch.open([...now().filter((f) => !isIt(f)), { path: "styles/" + style.id.replace(/^game\./, "") + "/style.toml", bytes: new TextEncoder().encode(TFStyleEditor.toToml(made)) }]));
         say((made.name || style.name) + " saved." + (kept ? "" : " This browser did not store it: download the patch before you close the page."), !kept);
       },
       remove: async () => {
-        const left = now().filter((f) => !isIt(f));
+        const folder = style.drawn && below(now()), left = now().filter((f) => (folder ? !under(folder, f) : !isIt(f)));
         if (left.length) { await storeFiles(name, TFPatch.open(left)); } else { await dropPatch(name); }
-        say(style.name + " is as the game has it.");
+        say(style.name + (style.drawn ? " deleted." : " is as the game has it."));
       },
       close: () => { document.querySelector("main").classList.remove("dressing"); refresh(); TFCreator.closed("styles"); },
     });
@@ -429,9 +446,9 @@
   }
   function listStyles() {
     const mine_ = myStyles(), events = new Set(myEvents().map(([x]) => x.id));
-    return TFStyles.GAME.map((game) => {
-      const [by, p] = mine_.get(game.id) || [], style = { ...TFStyles.changed(game, by), own: Boolean(by) };
-      return { id: game.id, name: style.name, style, own: Boolean(by), small: TFStyleEditor.words(style), why: !style.open && style.condition.some((c) => c.is === "event" && !events.has(c.event)) ? "An event it needs is not in a patch that is on." : null, open: () => editStyle(style, p) };
+    return TFStyles.all().map((game) => {
+      const [by, p] = mine_.get(game.id) || [], style = { ...TFStyles.changed(game, by), own: Boolean(by), ...(game.drawn ? { art: p.opened.outfits[game.id] } : {}) };
+      return { id: game.id, name: style.name, style, own: Boolean(by), drawn: game.drawn, small: TFStyleEditor.words(style), why: !style.open && style.condition.some((c) => c.is === "event" && !events.has(c.event)) ? "An event it needs is not in a patch that is on." : null, open: () => editStyle(style, p) };
     });
   }
   function listEvents() {
@@ -668,6 +685,7 @@
       const all = TFPatch.merge([sample, ...patches.filter((p) => p.on).map((p) => p.opened.catalog)]);
       try { states = check(all.bytes, all.count); merged = all.bytes; } catch (e) { states = {}; say("The engine refused the cards: " + e.message, true); }
     }
+    TFStyles.know(outfits().map(([id, [x]], i) => ({ id, number: 60 + i, name: x.name })));      // the numbers are given when the patch is installed
     now = { ...now, packs: listPacks(), banlists: listBans(), people: listPeople(), events: listEvents(), styles: listStyles(), shop: shopWords(), decks: listDecks(), patches: listPatches(), cards: cards.map(([c, art, p]) => {
       const state = kept(c) || states[c.id] || { state: "problem", why: "not checked" };
       return { c, art: art || null, patch: p.name, editable: folderOf(p.files, c.id) !== null, frame: TFFace.frameOf(c), kind: kindLine(c), why: state.state === "problem" ? state.why : null };
@@ -857,7 +875,7 @@
     subscribe: (f) => { drawn.add(f); return () => drawn.delete(f); }, get: () => now,
     edit: (id) => { if (id === null) { edit(null, null); return; } const x = mine().find(([c]) => c.id === id); if (x) { edit(x[2], id); } },
     editGame, edited: () => new Set(mine().map(([c]) => c.replaces).filter(Boolean)),
-    tryCard: (id) => { TFCreator.go("try"); return tryCard(id); }, newPack: () => editPack(null, null), newBan: () => editBan(null, null), newDeck: () => editDeck(null, null), newEvent: () => editEvent(null, null), newPerson: (changes) => editPerson(null, null, changes),
+    tryCard: (id) => { TFCreator.go("try"); return tryCard(id); }, newPack: () => editPack(null, null), newBan: () => editBan(null, null), newDeck: () => editDeck(null, null), newEvent: () => editEvent(null, null), newStyle: () => editStyle({ id: "", name: "", kind: "full", drawn: true, open: true, condition: [], own: true }, null), newPerson: (changes) => editPerson(null, null, changes),
     turn: (name, on) => turn(patchOf(name), on), download: (name) => download(patchOf(name)), rename: async (name, to) => { const why = await rename(patchOf(name), to); if (!why) { refresh(); } return why; },
     remove: async (name) => { await dropPatch(name); say(name + " removed."); refresh(); },
   };

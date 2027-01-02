@@ -2,7 +2,7 @@
 
    The page makes both (platform/web/ui/lib/styles.js), but nothing in the file is trusted: a wrong file counts for nothing.
    Little endian: "TFST", version 2, number of styles, number of conditions (u32), what the girl of the shop says (HOST_STYLE_SAY_*, 128 letters each), then STYLE_BYTES for each style:
-     0 number (0..159, its cell in the save), 1 kind (HOST_STYLE_*), 2 1: everybody has it from the start, 3 1: one of its conditions is enough (u8), 4 what it is made of (host_style_model) (u16),
+     0 number (0..159, its cell in the save), 1 kind (HOST_STYLE_*), 2 1: everybody has it from the start, 3 1: one of its conditions is enough (u8), 4 what it is made of (host_style_model; an outfit of the author: HOST_STYLE_DRAWN + its number) (u16),
      6 how many conditions, 8 the first one (u16), 10 zero (u16), 12 its name: 24 letters, 60 what it needs, in words: 64 letters (u16, both end with 0),
      188 its price, 0: not in the shop, 192 what it costs on the days of its sale, 0: the same (u32), 196 the first and 198 the last of these days (month * 100 + day as in a condition, 0: no such days), 200 1: it is sold only then, 202 zero (u16).
    After them the conditions, as those of an event (platform/pc/events.c). */
@@ -62,7 +62,7 @@ static const char *take(int size)
         int made = rd16(r + 4);
 
         if (r[0] >= HOST_STYLES_MAX || styles[r[0]] != 0 || r[1] >= HOST_STYLE_KINDS || r[2] > 1 || r[3] > 1 || rd16(r + 58) != 0 || rd16(r + 186) != 0 || rd16(r + 12) == 0
-            || rd16(r + 6) + rd16(r + 8) > (int)conditions || (r[1] == HOST_STYLE_FULL ? made < 1 || made > 40 : r[1] == HOST_STYLE_HEAD ? made > 9 : made > 3)
+            || rd16(r + 6) + rd16(r + 8) > (int)conditions || (r[1] == HOST_STYLE_FULL ? (made < 1 || made > 40) && made != HOST_STYLE_DRAWN + r[0] : r[1] == HOST_STYLE_HEAD ? made > 9 : made > 3)
             || rd32(r + 188) > PRICE_MAX || rd32(r + 192) > rd32(r + 188) || rd16(r + 196) > rd16(r + 198) || rd16(r + 200) > 1 || rd16(r + 202) != 0)
             return "a wrong style";
         styles[r[0]] = r;
@@ -358,6 +358,18 @@ void host_style_drawn(int which, int there)
     wr(0x40, 0x30, 2); wr(0x44, 3, 2); wr(0x48, 64, 2); wr(0x4A, 128, 2); wr(0x4C, 32, 2); wr(0x4E, 16, 2); wr(0x50, 1, 2); wr(0x52, 2, 2);
     wr(0x58, 0x30, 4); wr(0x5C, 0x40, 4); wr(0x60, PICTURE_BYTES + 0x40, 4); wr(0x6A, 1, 2); wr(0x6C, 1, 2); wr(0x6E, 1, 2); wr(0x70, 0x40, 4);
     there_[which] = there;
+}
+
+void host_style_fade(int which)
+{
+    int i;
+
+    for (i = 0; i < 64 * 128; i++) {
+        u32 c = pictures[which].pixels[i], v = ((c & 255) * 77 + (c >> 8 & 255) * 150 + (c >> 16 & 255) * 29) >> 8;
+
+        v = 70 + v * 5 / 8;                                          /* paler too, so that somebody in black is told from one in colours */
+        pictures[which].pixels[i] = (c & 0xFF000000u) | v | v << 8 | v << 16;
+    }
 }
 
 void *host_style_portrait(void) { return there_[0] ? (void *)&pictures[0] : 0; }

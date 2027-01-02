@@ -2,6 +2,7 @@
 #ifndef HOST_STYLE_FIELD_H
 #define HOST_STYLE_FIELD_H
 #include "host_styles.h"
+#include "host_looks.h"
 
 int ehfile_get_size(int dir, const char *name);
 int ehfile_read_file_alias(int dir, const char *name, void *buf, int size);
@@ -20,6 +21,7 @@ static unsigned char style_sheets[4][STYLE_SHEET_MAX] __attribute__((aligned(64)
 #define STYLE_COLOURS_MAX 0x8000
 static unsigned char style_clean[4][STYLE_COLOURS_MAX];     /* the palettes as they were read: those of the sheets are painted */
 static int style_clean_at[4], style_clean_size[4];
+static void *style_drawn;              /* the sheet of an outfit of the author that he wears */
 static int style_read[4];              /* which one is there: a model, or -1 - its name in field_res_gim */
 static int style_files[2];             /* what the map keeps of a file that has been read */
 
@@ -327,9 +329,20 @@ static int style_make(const HostLook *look, int at, unsigned int *out)
     unsigned int rgb;
 
     model = look->made ? 0 : host_style_model(look->full);
+    if (model >= HOST_STYLE_DRAWN) {
+        unsigned char *sheet = host_look_sheet(HOST_LOOK_STYLE, model - HOST_STYLE_DRAWN);
+
+        for (i = 0; i < 64 * 128; i++)
+            out[i] = sheet != 0 && i % 64 < HOST_LOOK_CELL_W && i / 64 < HOST_LOOK_CELL_H ? ((unsigned int *)(void *)(sheet + 0x80))[i / 64 * HOST_LOOK_SIDE + i % 64] : 0;
+        if (at == 0)
+            style_drawn = sheet;
+        return sheet != 0 ? HOST_STYLE_OWN : 0;
+    }
     if (!look->made && model > 1)
         model = st_chr_model(st_id_to_deck(model));      /* as he is dressed in the story now */
-    if (!look->made && (model <= 1 || model == 0x3A || (model > 51 && (model < 1000 || model > 1012))))
+    if (at != 0 && model == 1 && !look->made)            /* he looks at himself as the game has him */
+        ;
+    else if (!look->made && (model <= 1 || model == 0x3A || (model > 51 && (model < 1000 || model > 1012))))
         return 0;
     for (i = 0; i < 64 * 128; i++)
         out[i] = 0;
@@ -369,8 +382,8 @@ static int style_dress(FieldChr *c)
     if (model == 0)
         return 0;
     c->id = model;
-    style_files[0] = (int)style_sheets[0];
-    style_files[1] = (int)style_sheets[model == HOST_STYLE_SPRITE];       /* a character has four directions: the others show the nearest one */
+    style_files[0] = model == HOST_STYLE_OWN ? (int)style_drawn : (int)style_sheets[0];
+    style_files[1] = model == HOST_STYLE_OWN ? (int)style_drawn : (int)style_sheets[model == HOST_STYLE_SPRITE];       /* a character has four directions: the others show the nearest one */
     c->tex[0] = style_files[0];
     c->tex[1] = style_files[1];
     return 1;
