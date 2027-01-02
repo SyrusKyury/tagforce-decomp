@@ -178,24 +178,28 @@ static void checks(void)
     paint(HOST_SKIN_ULTRA, 0); CHECK(mean(15, 34, 78, 78) > before);
     paint(HOST_SKIN_RARE, 0); CHECK(mean(15, 34, 78, 78) == plain);
     CHECK(seen[14 * 108 + 16][0] > 0.4f && seen[14 * 108 + 19][0] < 0.85f);          /* a letter is bright now, between them it is as before */
-    { int kinds = 0, lit = 0, dark = 0, other = 0;                   /* the glitter of a Secret: beads that are lit and others that are not, behind the figure, in all colors, and not the same ones all the time */
-      float in = 0, out = 0;
+    { int kinds = 0, lit = 0, dark = 0, other = 0;                   /* the glitter of a Secret: beads that are lit and others that are not, all over the picture, in all colors, and not the same ones all the time */
+      float out = 0; int on = 0, off = 0;
       static float was[108 * 154];
 
+      float f = 0;
+
+      paint(0, 0);
+      for (y = 70; y < 84; y++) for (x = 48; x < 62; x++) for (k = 0; k < 3; k++) f += seen[y * 108 + x][k] * 0.5f / 196;
       for (i = 0; i < 1100; i += 100) {
         paint(HOST_SKIN_SECRET, i);
         for (y = 34; y < 112; y++) for (x = 15; x < 93; x++) {
             float *c = seen[y * 108 + x], more = c[0] + c[1] + c[2] - 0.5f * ((card[y * 108 + x] & 255) + (card[y * 108 + x] >> 8 & 255) + (card[y * 108 + x] >> 16 & 255)) / 255.0f;
             int figure = x >= 48 && x < 62 && y >= 70 && y < 84;
 
-            if (figure) in += more / 196;
+            if (figure) { on += more > f + 0.25f; off += more < f - 0.02f; }
             else if (x < 31 && y < 50) { out += more / 256; lit += more > 0.9f; dark += more < 0.3f; other += i > 0 && (more > 0.9f) != (was[y * 108 + x] > 0.9f); }
             was[y * 108 + x] = more;
             for (k = 0; k < 3; k++) if (c[k] > c[(k + 1) % 3] + 0.15f && c[k] > c[(k + 2) % 3] + 0.15f) kinds |= 1 << k;
         }
       }
       CHECK(kinds == 7); CHECK(lit > 200); CHECK(dark > 200); CHECK(other > 100); CHECK(seen[0][0] >= 0);
-      paint(0, 0); { float f = 0; for (y = 70; y < 84; y++) for (x = 48; x < 62; x++) for (k = 0; k < 3; k++) f += seen[y * 108 + x][k] * 0.5f / 196; CHECK(in / 11 < f + 0.25f); }      /* the figure is nearly as it was */
+      CHECK(on > 200); CHECK(off > 300);            /* of 2156: the figure glitters as what is behind it, and is seen between the beads */
       (void)out; }
     { float least = 9, most = 0; for (i = 0; i < 420; i += 30) { paint(HOST_SKIN_GHOST, i); { float d = mean(50, 72, 8, 8); if (d < least) least = d; if (d > most) most = d; } } CHECK(least > 0.5f && most > least + 0.01f && most < least + 0.17f); }      /* always pale: its colors change a little, no more */
     /* the letters can be read: light ones with a dark rim, also when the strip has only the letters with their soft edges, black ones on a monster and white ones on a Spell */

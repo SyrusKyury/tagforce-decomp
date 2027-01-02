@@ -25,7 +25,7 @@ footer .wrap { width: min(1360px, 100% - 40px); }
 
 /* pages */
 #home { display: grid; grid-template-columns: minmax(0, 1fr); } #home > section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-body:not([data-page="patches"]) .disc-line { display: none; } body:not([data-page="try"]) #try-section { display: none; }
+body:not([data-page="patches"]) main:not(.peopling, .telling, .dressing) > .disc-line { display: none; } body:not([data-page="try"]) #try-section { display: none; }
 .c-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; } .c-lead { max-width: 70ch; }
 .c-tools { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 12px; } .c-tools.one { grid-template-columns: minmax(0, 1fr); }
 .c-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; } .c-filters .combo-box { width: 148px; } .c-filters input { min-height: 32px; padding-block: 4px; }
@@ -57,7 +57,7 @@ input[data-set] { border-color: var(--cyan); }
 .light-name::before, .light-foil::before { content: ""; position: absolute; top: 0; bottom: 0; left: -360cqw; width: 520cqw; transform: skewX(-20deg); background: linear-gradient(90deg, #7f8aa3 0 30%, #fff 48%, #cfd8ea 54%, #7f8aa3 72%) 0 0 / 300cqw 100%; }
 .r-ultra > .light-name::before { background-image: linear-gradient(90deg, #c98f14 0 28%, #fffbe0 48%, #ffe27a 55%, #c98f14 74%); }
 .light-foil::before { background-image: linear-gradient(90deg, #ff3cac77, #ffe45e77, #3cffd077, #3c8bff77, #c03cff77, #ff3cac77); }
-/* Ultimate: the picture is stamped in metal (TFFace), and a light goes over it; the edge of the card glitters, the name and the signs above the picture are raised. Secret: beads of light on slanted lines behind the figure and on the frame, in all colors. Ghost: a pale picture with a rainbow in it. */
+/* Ultimate: the picture is stamped in metal (TFFace), and a light goes over it; the edge of the card glitters, the name and the signs above the picture are raised. Secret: beads of light on slanted lines all over the picture and on the frame, in all colors. Ghost: a pale picture with a rainbow in it. */
 .light-relief { overflow: hidden; background: center / 100% 100%; } .light-metal { position: absolute; inset: 0; overflow: hidden; mix-blend-mode: screen; opacity: .7; } .light-metal::before, .light-band::before { content: ""; position: absolute; top: 0; bottom: 0; left: -360cqw; width: 520cqw; transform: skewX(-20deg); background: linear-gradient(90deg, #0000 20%, #b9cbe6 36%, #fff 47%, #fff1d2 55%, #0000 74%) 0 0 / 300cqw 100%; }
 .light-rim { position: absolute; inset: 0; mix-blend-mode: hard-light; opacity: .6; clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 4.2% 3%, 95.8% 3%, 95.8% 97%, 4.2% 97%, 4.2% 3%); background: linear-gradient(120deg, #0007, #0000 30%, #fff6 62%, #fffc 80%, #0003), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .55 0 0 0 0 .62 3 3 0 0 -2.6'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23a)'/%3E%3C/svg%3E"); }
 .light-band { position: absolute; left: 6%; right: 6%; top: 4.5%; height: 17%; overflow: hidden; mix-blend-mode: overlay; opacity: .45; mask: linear-gradient(90deg, #0000, #000 16% 84%, #0000), linear-gradient(#0000, #000 30% 70%, #0000); mask-composite: intersect; } .r-ultimate > .light-name { filter: drop-shadow(.15cqw .2cqw .1cqw #0007) drop-shadow(-.1cqw -.1cqw 0 #fff5); }
@@ -136,7 +136,7 @@ nav.tree .t-name { flex: 1; } nav.tree small { color: var(--muted-foreground); f
 /* characters and events, open */
 :is(#person, #event) .d-head { position: sticky; top: 54px; z-index: 12; background: #0a0d1cf5; } #v-stage { top: 116px; }
 .w-build { grid-auto-rows: max-content; } .w-build > .tree { grid-row: 1 / span 9; top: 130px; } .w-build > .panel { grid-column: 2; } #w-stage { order: -1; } .tree[data-open=times] ~ #w-stage { order: 1; }
-.v-step, .w-group, .d-notice, .d-sheet, .d-hits > li, .w-face canvas, .r-pick, .d-front-face { border-radius: 0; } .d-chips button, .d-tabs button, .d-only { border-radius: 2px; }
+.v-step, .w-group, .d-notice, .d-sheet, .d-hits > li, .w-face canvas, .d-front-face { border-radius: 0; } .d-chips button, .d-tabs button, .d-only { border-radius: 2px; }
 @media (max-width: 860px) { .w-build > .panel { grid-column: 1; } .w-build > .tree { grid-row: auto; position: static; max-height: none; } #v-stage { position: static; } }
 
 /* characters and events */
@@ -163,6 +163,7 @@ nav.tree .t-name { flex: 1; } nav.tree small { color: var(--muted-foreground); f
 /* Edit existing card: the cards of the game, to choose one */
 .g-pick { width: min(980px, 100vw - 32px); height: min(760px, 100dvh - 32px); padding: 20px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); }
 .g-pick[open] { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); gap: 10px; }
+.g-who { justify-items: center; } .g-who canvas { width: 96px; height: 96px; background: #17202c; }
 .g-pick::backdrop { background: rgb(0 0 0 / .6); }
 .g-pick header { display: flex; justify-content: space-between; align-items: center; } .g-pick h2, .g-pick p { margin: 0; }
 .g-list { list-style: none; margin: 0; padding: 2px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; align-content: start; }

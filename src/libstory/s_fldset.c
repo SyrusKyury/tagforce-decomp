@@ -151,9 +151,6 @@ int st_fld_place_chrs(void)
     last_name = -1000;
     n = -1;
     place = st_pl_room_get();
-#ifndef __MWERKS__
-    host_here[6] = place;
-#endif
     partner = st_pl_x14_get();
     for (i = 0, e = list - 1; i < 150; i++) {
         at = st_chr_place(i);

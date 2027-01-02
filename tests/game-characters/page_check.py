@@ -56,27 +56,7 @@ def main(argv):
 
                 ev = cdp.eval
                 load()
-                # ---- places of the map: the game says where the player stands
-                ev("""window.here = new Int32Array(6); window.Module = { HEAPU8: new Uint8Array(here.buffer), _web_here: () => 0 }; TF.runtimeUp = true;
-                  window.save = TF.features.find((f) => f.id === 'place-save'); save.run()""")
-                page.expect("no place while the player is not on the map", ev("!document.querySelector('.place-ask') && document.querySelector('.place-said').textContent === 'Walk on the map first'"), "")
-                ev("here.set([9, 12, 7, 3, 14, 15]); document.querySelector('.place-said').remove(); save.run()")
-                page.expect("the window says where he is", "Room 9, cell 12, 7. Direction 3. It is 14:15 in the game." in ev("document.querySelector('.place-ask').textContent"), "")
-                if args.shots:
-                    (Path(args.shots) / "place.png").write_bytes(base64.b64decode(cdp.call("Page.captureScreenshot", format="png")["data"]))
-                ev("document.querySelector('.place-ask input').value = 'Canteen'; document.querySelector('.place-ask form').requestSubmit()")
-                page.expect("it says that it is saved", ev("document.querySelector('.place-said').textContent") == '"Canteen" saved' and not ev("!!document.querySelector('.place-ask')"), "")
-                page.expect("the editor of the same site can read it", json.loads(ev("localStorage.getItem('tf.places')")) == [{"name": "Canteen", "room": 9, "x": 12, "z": 7, "dir": 3}], "")
-                ev("save.run(); document.querySelector('.place-ask input').value = 'Canteen'; document.querySelector('.place-ask form').requestSubmit()")
-                page.expect("not two with one name", ev("document.querySelector('.place-ask p + label + p').textContent") == "There is a place with this name.", "")
-                ev("document.querySelector('.place-ask').close()")
-                ev("""window.places = () => { const b = document.createElement('div'); TF.features.find((f) => f.id === 'places').render(b); return b; }; 
-                  (() => { const i = places().querySelector('input'); i.value = 'Window'; i.onchange(); })()""")
-                page.expect("another name", json.loads(ev("localStorage.getItem('tf.places')"))[0]["name"] == "Window", "")
-                ev("places().querySelector('button').click()")
-                page.expect("and gone", ev("localStorage.getItem('tf.places')") == "[]", "")
                 # ---- a character in a patch, with his deck
-                load()
                 deck = 'id = "me.d"\nname = "Storm"\ncharacter = "me.kai"\ncharacter_name = "Kai"\nparts = [1]\nfrom = "05-02"\nto = "05-20"\n' + "".join(f"[[card]]\nnumber = {4100 + i}\ncount = 3\n" for i in range(14))
                 kai = 'id = "me.kai"\nname = "Kai"\npage = 3\nrank = "blue"\nlike = 50\n[[place]]\nfrom = "08:00"\nroom = 9\nx = 12\nz = 7\ndir = 3\nsay = ["Hi {player}"]\n'
                 give = lambda files: json.loads(ev("""(async () => { const c = Object.assign(document.createElement('canvas'), { width: 40, height: 80 }), g = c.getContext('2d'); g.fillStyle = '#f00'; g.fillRect(0, 0, 40, 80);

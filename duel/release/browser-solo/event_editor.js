@@ -259,7 +259,7 @@ const TFEventEditor = (() => {
         const shown_ = s.file && make("canvas", { className: "v-picture", width: 240, height: 136 });
         if (shown_) { pictureOf(s.file).then((p) => { if (p) { shown_.getContext("2d").drawImage(p, 0, 0, 240, 136); } }); }
         return [pick([["none", "Away with the picture"], ["new", "A picture of yours…"], ...[...songs.keys()].filter((n) => /\.(png|jpg)$/.test(n)).map((n) => [n, n])], s.to || s.file, "Which picture", (v) => { if (v === "new") { setTimeout(() => choosePicture(s)); return; } delete s.to; delete s.file; if (v === "none") { s.to = v; } else { s.file = v; } draw(); }),
-          s.to && make("button", { type: "button", textContent: "Choose a picture…", onclick: () => choosePicture(s) }), shown_, make("p", { className: "help", textContent: "It fills the screen, 480 × 272 dots: what is too wide or too high is cut off. Those who speak stand in front of it. It stays until the next step like this, a duel, another room or the end." })];
+          s.to && make("button", { type: "button", textContent: "Choose a picture…", onclick: () => choosePicture(s) }), shown_, make("p", { className: "help", textContent: "480 × 272 pixels, 960 × 544 is best: it fills the screen, and what is too wide or too high is cut off. Those who speak stand in front of it. It stays until the next step like this, a duel, another room or the end." })];
       }
       case "room": return [pick([["map", "The scene ends, and the player is on the map of the island"], ...TFRoom.ROOMS.map(([n, t]) => [n, t]), ...(s.room && !TFRoom.ROOMS.some(([n]) => n === s.room) ? [[s.room, s.room_name || "Room " + s.room]] : [])], s.to || s.room, "Where to", (v) => { delete s.to; delete s.room; delete s.room_name; if (v === "map") { s.to = v; } else { s.room = Number(v); s.room_name = (TFRoom.ROOMS.find(([n]) => n === s.room) || ["", "Room " + v])[1].slice(0, 64); } draw(); }),
         make("p", { className: "help", textContent: s.to ? "Nothing can come after it." : "The scene goes on there. The steps right after it that put people on the map happen before the room is seen; put the player too, or he stands at its entrance." })];
@@ -623,6 +623,7 @@ const TFEventEditor = (() => {
     ["v-name", "v-start", "v-who", "v-from-day", "v-to-day", "v-at", "v-until", "v-days", "v-happens", "v-room", "v-calendar", "v-mark", "v-part-1", "v-part-2", "v-part-3"].forEach((id) => { $(id)[/name$/.test(id) ? "oninput" : "onchange"] = changed; });
     $("v-play").onclick = () => play(steps);
     map = TFEventStage(stageHooks);
+    document.addEventListener("tf-disc", () => { if (!$("event").hidden) { map.room(map.number()); fromDisc(); } });
     $("v-map-all").onclick = () => { area = null; $("v-start").value = "room"; changed(); onMap(); };
     $("v-start").addEventListener("change", () => {        // wherever he is: then no room
       if ($("v-start").value === "auto" && $("v-room").value) { $("v-room").value = ""; $("v-room").dispatchEvent(new Event("change", { bubbles: true })); }
@@ -692,11 +693,14 @@ const TFEventEditor = (() => {
     play(steps, 0, true);
     dirty = false;
     scrollTo(0, 0);
-    // from the disc: the expressions of each figure and the decks of the game
+    await fromDisc();
+  }
+  /* From the disc: the expressions of each figure and the decks of the game. */
+  async function fromDisc() {
     const [all, decks] = await Promise.all([TFDisc.poses().catch(() => ({})), TFDisc.allDecks().catch(() => ({}))]);
     poses = all;
     ofGame = decks;
-    $("v-stage-help").textContent = Object.keys(all).length ? "" : "With your disc (Patches, Add your disc) the figures of the game and their expressions are seen here.";
+    $("v-stage-help").textContent = Object.keys(all).length ? "" : "With your disc (below, Add your disc) the figures of the game and their expressions are seen here.";
     map.forget();
     map.people(); map.draw();
     if (steps.length && !dirty) { stage.pictures.clear(); thumbs.clear(); draw(); play(steps, 0, true); scrollTo(0, 0); }

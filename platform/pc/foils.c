@@ -408,11 +408,11 @@ static void bake(int skin, u32 *tex)
                 a[at] = rgba(pale + 3, pale, pale - 5, 255);
                 b[at] = rgba((m + 0.62f * (70 + 0.74f * (r * 1.25f - 0.25f * gray[i]))) * dark, (m + 0.62f * (70 + 0.74f * (g * 1.25f - 0.25f * gray[i]))) * dark,
                              (m + 0.62f * (70 + 0.74f * (bl * 1.25f - 0.25f * gray[i]))) * (dark + 0.04f), 255);
-            } else if (skin == HOST_SKIN_SECRET) {                    /* a: darker behind the figure. b and c, 128x128: how strong the glitter is there (wet) */
-                float k = 0.95f - 0.5f * back[i];
+            } else if (skin == HOST_SKIN_SECRET) {                    /* a: darker, most of all behind the figure. b and c, 128x128: how strong the glitter is there (wet) */
+                float k = 0.84f - 0.39f * back[i];
 
                 a[at] = rgba(r * k, g * k, bl * k, 255);
-                b[i / W * 128 + i % W] = (u32)byte_of(255 * (0.12f + 0.88f * back[i]));
+                b[i / W * 128 + i % W] = (u32)byte_of(255 * (0.72f + 0.28f * back[i]));
             } else {                                                  /* Ultimate, a: stamped in metal. b: where it catches the light */
                 int l = x > 0 ? i - 1 : i, p = x < W - 1 ? i + 1 : i, u = y > 0 ? i - W : i, d = y < W - 1 ? i + W : i;
                 float nx = work[l] - work[p] + (back[l] - back[p]) * 0.045f, ny = work[u] - work[d] + (back[u] - back[d]) * 0.045f, n = __builtin_sqrtf(nx * nx + ny * ny + 1);

@@ -174,7 +174,7 @@ void suite(void)
     part = 1;
     test_case("who he is: a name and a rank of his own, the model and the voice of the other");
     EQUAL(charmap_lookup(47, &kind), charmap_lookup(50, 0)); EQUAL(kind, 3); EQUAL(charmap_lookup3(47), charmap_lookup3(50));
-    EQUAL(charmap_lookup(135, &kind), 1000); EQUAL(kind, 4);
+    EQUAL(charmap_lookup(135, &kind), 1000); EQUAL(kind, 6);
     CHECK(chara_get_name(0, 47)[0] == 'K' && chara_get_name(0, 47)[3] == 0 && chara_get_name(0, 135)[0] == 'T');
     EQUAL(value_to_tier(47), 3);
     test_case("the others are as they were");

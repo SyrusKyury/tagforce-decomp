@@ -53,7 +53,7 @@ const TFCreator = (() => {
     const r = e.getBoundingClientRect(), x = Math.max(-0.5, Math.min(0.5, (m.clientX - r.left) / r.width - 0.5)), y = Math.max(-0.5, Math.min(0.5, (m.clientY - r.top) / r.height - 0.5));
     held = e;
     e.classList.add("held"); e.style.setProperty("--mx", x.toFixed(3)); e.style.setProperty("--my", y.toFixed(3));
-    if (!e.matches(".c-open") && e.querySelector(".light")) { e.style.transform = `perspective(900px) rotateY(${(x * 20).toFixed(1)}deg) rotateX(${(-y * 16).toFixed(1)}deg)`; }
+    if (!e.matches(".c-open")) { e.style.transform = `perspective(900px) rotateY(${(x * 20).toFixed(1)}deg) rotateX(${(-y * 16).toFixed(1)}deg)`; }
   }, { passive: true });
   function tilt(e) {
     e.addEventListener("pointermove", (m) => {
@@ -186,6 +186,28 @@ const TFCreator = (() => {
       h("p", { className: "muted", role: "status" }, busy ? "Reading the card…" : plural(found.length, "card")),
       h("ul", { className: "g-list", onScroll: (e) => { const t = e.currentTarget; if (most < found.length && t.scrollTop + t.clientHeight > t.scrollHeight - 400) { setMost(most + 60); } } }, found.slice(0, most).map(([n, name]) => h(GameCard, { key: n, n, name, edited: edited.has(n), take, busy }))));
   }
+  /* Somebody of the game, with his face: from the author's disc, else his initials. */
+  function GameFace({ n, name, edited, take }) {
+    const ref = useRef(null);
+    useEffect(() => {
+      let on = true;
+      const near = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { near.disconnect(); TFCards.faceOf(n).then((from) => { if (on && from) { const g = ref.current.getContext("2d"), k = Math.min(96 / from.width, 96 / from.height); g.imageSmoothingEnabled = k < 1; g.clearRect(0, 0, 96, 96); g.drawImage(from, (96 - from.width * k) / 2, 96 - from.height * k, from.width * k, from.height * k); } }, () => {}); } }, { rootMargin: "200px" });
+      near.observe(ref.current);
+      return () => { on = false; near.disconnect(); };
+    }, [n]);
+    return h("li", null, h("button", { type: "button", className: "g-card g-who", onClick: () => take(n) }, h("canvas", { ref, width: 96, height: 96, "aria-hidden": true }), h("span", { className: "g-name" }, name), edited && h("small", { className: "muted" }, "Changed")));
+  }
+  function PersonPicker({ close }) {
+    const ref = useRef(null), [search, setSearch] = useState(""), all = useMemo(() => TFCards.gamePeople(), []), want = plain(search.trim()), found = all.filter(([n, name]) => !want || plain(name).includes(want) || String(n) === want);
+    const take = (n) => { close(); TFCards.changePerson(n); };
+    useEffect(() => { if (!ref.current.open) { ref.current.showModal(); } }, []);
+    return h("dialog", { ref, className: "g-pick", "aria-label": "Edit existing character", onClose: close, onClick: (e) => { if (e.target === ref.current) { close(); } } },
+      h("header", null, h("h2", null, "Edit existing character"), h("button", { type: "button", className: "ghost", onClick: close }, "Close")),
+      h("input", { type: "text", "aria-label": "Search a character of the game", placeholder: "Name of the character", autoComplete: "off", spellCheck: false, autoFocus: true, value: search, onChange: (e) => setSearch(e.target.value),
+        onKeyDown: (e) => { if (e.key === "Enter" && found.length && want) { e.preventDefault(); take(found[0][0]); } } }),
+      h("p", { className: "muted", role: "status" }, plural(found.length, "character")),
+      h("ul", { className: "g-list" }, found.map(([n, name, edited]) => h(GameFace, { key: n, n, name, edited, take }))));
+  }
   function Cards({ all, hidden }) {
     const [picking, setPicking] = useState(false), [search, setSearch] = useState(""), [filters, setFilters] = useState({}), [sort, setSort] = useState(() => { const s = read("tf.creator.sort", "name"); return SORTS[s] ? s : "name"; });
     const names = useMemo(() => [...all.cards].sort(byName).map((x) => [x.c.id, x.c.name, x.kind]), [all.cards]);
@@ -283,13 +305,15 @@ const TFCreator = (() => {
       h("div", { id: "styles" }, group("Whole outfits", "full", "Worn as they are: nothing of them is combined. New outfit adds one that you have drawn."), group("Heads", "head", "With their hair, in ten colours. They go with all clothes."), group("Clothes", "clothes", "They go with all heads.")));
   }
   function Home() {
+    const [picking, setPicking] = useState(false);
     const all = useAll(), now = usePage(), off = !all.ready;
     const make = (id, words, run, main) => h("button", { id, type: "button", className: main ? "main" : "", disabled: off, onClick: run }, words);
     return h(React.Fragment, null, h(Cards, { all, hidden: now !== "cards" }),
       h(Shelf, { id: "decks", title: "Decks", label: "Search decks", hidden: now !== "decks", list: all.decks, empty: ["No decks yet", "A deck that a character plays, on some days of the story or in an event."], add: make("new-deck", "New deck", () => TFCards.newDeck(), true), row: (x) => h(DeckBox, { key: x.id, x, seen: now === "decks" }) }),
       h(Shelf, { id: "packs", title: "Booster Packs", label: "Search booster packs", hidden: now !== "packs", list: all.packs, empty: ["No booster packs yet", "They are sold in the shop of the game, on the second page of the shelf."], add: make("new-pack", "New booster pack", () => TFCards.newPack(), true), row: (x) => h(PackBox, { key: x.id, x }) }),
       h(Shelf, { id: "banlists", title: "Banlists", label: "Search banlists", hidden: now !== "banlists", list: all.banlists, empty: ["No banlists", ""], add: make("new-ban", "New banlist", () => TFCards.newBan(), true), row: (x) => h(DeckBox, { key: x.id, x: { ...x, copyTitle: "A new banlist with the same cards" }, seen: now === "banlists" }) }),
-      h(Shelf, { id: "people", title: "Characters", label: "Search characters", hidden: now !== "people", list: all.people, empty: ["No characters yet", "Duelists of your own, in the list of the game, in Free Duel and in the story."], add: [h(React.Fragment, { key: "p" }, make("change-person", "Change a character of the game", () => TFCards.newPerson(true)), make("new-person", "New character", () => TFCards.newPerson(false), true))], row: (x) => h(Person, { key: x.id, x }) }),
+      picking && h(PersonPicker, { close: () => setPicking(false) }),
+      h(Shelf, { id: "people", title: "Characters", label: "Search characters", hidden: now !== "people", list: all.people, empty: ["No characters yet", "Duelists of your own, in the list of the game, in Free Duel and in the story."], add: [h(React.Fragment, { key: "p" }, make("change-person", "Edit existing character", () => setPicking(true)), make("new-person", "New character", () => TFCards.newPerson(false), true))], row: (x) => h(Person, { key: x.id, x }) }),
       h(Shelf, { id: "events", title: "Events", label: "Search events", hidden: now !== "events", list: all.events, empty: ["No events yet", "Scenes of the story, on some of its days, with your characters and those of the game."], add: make("new-event", "New event", () => TFCards.newEvent(), true), row: (x) => h(EventRow, { key: x.id, x }) }),
       h(Styles, { all, hidden: now !== "styles" }),
       h(Patches, { all, hidden: now !== "patches" }));

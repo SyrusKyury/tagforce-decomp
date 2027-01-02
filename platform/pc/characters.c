@@ -117,7 +117,7 @@ static const char *check(const u8 *r, u32 size)
         return "its number is there twice";
     if (!change && (r[1] < 1 || r[1] > 3))
         return "a page this version does not have";
-    if (!change && (r[2] < 1 || r[2] > 4 || !can_lend(r[3])))
+    if (!change && (r[2] < 1 || r[2] > 6 || r[2] == 5 || !can_lend(r[3])))
         return "wrong values";
     for (n = 0; n < HOST_CHARACTER_NAME_MAX + 1 && rd16(r + 8 + 2 * n) != 0; n++)
         if (rd16(r + 8 + 2 * n) < 32)
