@@ -36,6 +36,7 @@ MUTANTS = {
     "a key that got another button stays down": ("ui/core.js", "kb = [...held.values()].reduce((a, m) => a | m, 0);", "input.buttons.forEach((x) => { if (input.bind[x.id].key === e.code) kb &= ~x.mask; });"),
     "an axis that is always at one end": ("ui/core.js", "return rested.has(id) ? v : 0;", "return v;"),
     "the console lies on the picture": ("ui/ui.css", ".win { flex: none;", ".win { position: absolute; bottom: 26px; left: 0; right: 0;"),
+    "a new button of the console for each message": ("ui/core.js", "  if (!logButton.isConnected) box.append(logButton);", "  { const b = logButton.cloneNode(true); b.onclick = () => TF.console(); box.querySelectorAll('button').forEach((e) => e.remove()); box.append(b); }\n  if (!logButton.isConnected) { box.append(logButton); logButton.hidden = true; }"),
     "the switch of a menu asks again what it just changed": ("ui/core.js", "const on = !f.value; f.value = on; f.set && f.set(on);", "f.value = !f.value; f.set && f.set(f.value);"),
     "the arrows in a menu play the game": ("ui/core.js", "closest('dialog, #menubar, #statusbar,", "closest('dialog, #statusbar,"),
     "a finger that slides keeps its button": ("ui/features/29-buttons.js", "if (id !== fingers.get(e.pointerId))", "if (false)"),
@@ -226,6 +227,11 @@ def check_window(page):
         page.expect(f"nothing covers the picture in {width}x{height}", over, "true,true,true,true,true")
     line = "[...document.querySelectorAll('#menu-view .item')].find(l => l.textContent.includes('Console'))"
     page.expect("View, Console opens the console and closes it", ev(f"(() => {{ TF.console(false); {line}.click(); const a = $('console').hidden; {line}.click(); return [a, $('console').hidden].join(); }})()"), "false,true")
+    at = json.loads(ev("(() => { const r = $('facts').querySelector('button').getBoundingClientRect(); return JSON.stringify([r.left + 8, r.top + 8]); })()"))
+    page.mouse("mousePressed", *at, "left", 1, clickCount=1)
+    ev("TF.log('a message', 'err')")
+    page.mouse("mouseReleased", *at, "left", 0, clickCount=1)
+    page.expect("a message that comes during the click does not lose it", ev("$('console').hidden"), False)
     page.open(1280, 760, full=False)
     left, top, wide = json.loads(ev("(() => { const v = $('view').getBoundingClientRect(); return JSON.stringify([v.left, v.top, v.width]); })()"))
     page.mouse("mouseMoved", left + 240.5 * wide / 480, top + 136.5 * wide / 480)

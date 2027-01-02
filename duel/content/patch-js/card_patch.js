@@ -409,7 +409,7 @@
     if ((c.from || "05-01") > (c.to || "12-31")) { out.push("to: before from"); }
     function phrases(list, at) {                           // what he says: some phrases, one of them by chance
       if (list === undefined) { return; }
-      if (!Array.isArray(list) || list.length > 100 || list.some(function (t) { return typeof t !== "string" || !t.trim() || t.length > 200; })) { out.push(at + ": at most 100 texts of 1 to 200 characters"); }
+      if (!Array.isArray(list) || list.length > 100 || list.some(function (t) { return typeof t !== "string" || !t.trim() || t.replace(/^\{[a-z]+\} /, "").length > 200; })) { out.push(at + ": at most 100 texts of 1 to 200 characters"); }
     }
     PEOPLE_SAY.forEach(function (k) { phrases(c[k], k); });
     wayProblems(c).forEach(function (t) { out.push(t); });
@@ -481,7 +481,7 @@
         (scenes[c.id] = scenes[c.id] || {})[m[1]] = x.bytes;
       });
       files.forEach(function (x) {                         // his walking figure, and his big figure with an expression
-        var n = x.path.indexOf(folder) === 0 ? x.path.slice(folder.length) : "", m = /^figure-([a-z]+)\.(png|jpg)$/.exec(n), at = m && EXPRESSIONS.indexOf(m[1]) + 1, mine;
+        var n = x.path.indexOf(folder) === 0 ? x.path.slice(folder.length) : "", m = /^figure-([a-z]+)\.(png|jpg)$/.exec(n), at = m && (m[1] === "page" ? 30 : EXPRESSIONS.indexOf(m[1]) + 1), mine;      // 30: TFLooks.PAGE, the figure of his page
         if (n !== "map.png" && !m) { return; }
         if (m && !at) { refused.push([label, "the character works, " + n + " does not: no expression has this name"]); return; }
         try {
@@ -521,7 +521,7 @@
     if (t !== undefined) {
       if (t === null || typeof t !== "object" || Array.isArray(t)) { return ["team: expected a table"]; }
       Object.keys(t).forEach(function (k) {
-        if (TEAM_FIELDS.indexOf(k) < 0) { out.push("team." + k + ": unknown field"); } else if (k === "join" ? ["all", "one"].indexOf(t[k]) < 0 : !short(t[k], 200)) { out.push("team." + k + (k === "join" ? ": all or one" : ": text of 1 to 200 characters")); }
+        if (TEAM_FIELDS.indexOf(k) < 0) { out.push("team." + k + ": unknown field"); } else if (k === "join" ? ["all", "one"].indexOf(t[k]) < 0 : !short(typeof t[k] === "string" ? t[k].replace(/^\{[a-z]+\} /, "") : t[k], 200)) { out.push("team." + k + (k === "join" ? ": all or one" : ": text of 1 to 200 characters")); }
       });
     }
     if (c.way === undefined) { return out; }

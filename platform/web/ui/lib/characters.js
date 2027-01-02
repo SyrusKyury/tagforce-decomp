@@ -33,17 +33,28 @@ const TFCharacters = (() => {
   function fit(w, h) { const k = Math.min(51 / w, 84 / h); return [(51 - w * k) / 2, 84 - h * k, w * k, h * k]; }
   /* The big figure: 256x256, on the lower edge. */
   function fitLarge(w, h) { const k = Math.min(256 / w, 256 / h); return [(256 - w * k) / 2, 256 - h * k, w * k, h * k]; }
+  /* large: the big figure. Else his face: the square where the lists and duels of the game look for it, and once more below for the screens that show it larger (HOST_PORTRAIT_64). */
   async function picture(art, large) {
     let image;
     try { image = await createImageBitmap(new Blob([art.bytes], { type: art.type })); } catch (e) { return null; }
-    const c = Object.assign(document.createElement('canvas'), { width: large ? 256 : W, height: large ? 256 : H }), g = c.getContext('2d');
+    const c = document.createElement('canvas');
+    c.width = large ? 256 : W; c.height = large ? 256 : H;
+    const g = c.getContext('2d', { willReadFrequently: true });
     g.imageSmoothingQuality = 'high';
-    g.drawImage(image, ...(large ? fitLarge : fit)(image.width, image.height));
+    if (large) g.drawImage(image, ...fitLarge(image.width, image.height));
+    else {
+      if (TFLooks.isPortrait(image)) g.drawImage(image, ...fit(image.width, image.height));
+      else TFLooks.drawFace(g, image, ...TFLooks.SEEN);
+      g.clearRect(0, 84, W, H - 84);
+      TFLooks.drawFace(g, image, 0, 88, 40, 40);
+    }
     return g.getImageData(0, 0, c.width, c.height).data;
   }
 
   /* {player} is the name of the player: the game has a tag for it. */
   const words = (text) => text.trim().replace(/\{player\}/gi, '\u300aPLAYER\u300b').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').slice(0, 240);
+
+  const phrase = (moment, rule, text, looks = 0) => { const [face, said] = TFLooks.mood(text); return [moment, rule, words(said), looks, face]; };
 
   const bytesOf = (text) => { const b = new Uint8Array(2 * text.length + 2), v = new DataView(b.buffer); for (let k = 0; k < text.length; k++) v.setUint16(2 * k, text.charCodeAt(k), true); return b; };
   /* When a phrase can be said, 11 bytes from the second one on: its line of the timetable (255 any), friendship, room, parts, days, and the event that has to be over. */
@@ -63,12 +74,12 @@ const TFCharacters = (() => {
     const profiles = list.map(({ character: c }) => (big(c) && c.profile ? put(bytesOf(c.profile.trim().replace(/[\u0000-\u0009\u000b-\u001f]/g, ' '))) : 0));
     const says = list.map(({ character: c }, i) => {
       const lines = (c.line || []).map((l) => (l.after ? { ...l, number: event(l.after) } : l)).filter((l) => (!l.after || l.number !== undefined) && (!l.worn || (typeof TFStyles !== 'undefined' && TFStyles.number(l.worn) !== undefined))), has = (m) => (c[m] || []).length || lines.some((l) => l.moment === m && !l.friendship && !l.room && !l.parts && !l.from && !l.to && !l.after && !l.worn), thanks = c.page === 1 ? TASTES.filter((m) => !has(m)) : [];
-      const all = [...thanks.map((m) => [MOMENTS.indexOf(m), when({}), words(THANKS[m])]), ...places[i].flatMap((p, k) => (p.say || []).map((t) => [0, [k], words(t)])), ...MOMENTS.flatMap((m, k) => (c[m] || []).map((t) => [k, when({}), words(t)])), ...lines.map((l) => [MOMENTS.indexOf(l.moment || 'talk'), when(l), words(l.say), l.worn ? 1 + TFStyles.number(l.worn) : 0])].filter(([, , t]) => t).slice(0, 1000);
+      const all = [...thanks.map((m) => [MOMENTS.indexOf(m), when({}), words(THANKS[m])]), ...places[i].flatMap((p, k) => (p.say || []).map((t) => phrase(0, [k], t))), ...MOMENTS.flatMap((m, k) => (c[m] || []).map((t) => phrase(k, when({}), t))), ...lines.map((l) => phrase(MOMENTS.indexOf(l.moment || 'talk'), when(l), l.say, l.worn ? 1 + TFStyles.number(l.worn) : 0))].filter(([, , t]) => t).slice(0, 1000);
       if (!all.length) return [0, 0];
       const size = all.reduce((n, [, , t]) => n + 2 * (t.length + 1), PHRASE * all.length), bytes = new Uint8Array(size), v = new DataView(bytes.buffer), o = put(bytes);
       let pos = PHRASE * all.length;
-      all.forEach(([moment, rule, t, looks = 0], k) => {
-        bytes.set([moment, ...rule], PHRASE * k); v.setUint32(PHRASE * k + 12, o + pos, true); bytes[PHRASE * k + 16] = looks;
+      all.forEach(([moment, rule, t, looks = 0, face = 0], k) => {
+        bytes.set([moment, ...rule], PHRASE * k); v.setUint32(PHRASE * k + 12, o + pos, true); bytes[PHRASE * k + 16] = looks; bytes[PHRASE * k + 17] = face;
         for (let j = 0; j < t.length; j++) v.setUint16(pos + 2 * j, t.charCodeAt(j), true);
         pos += 2 * (t.length + 1);
       });

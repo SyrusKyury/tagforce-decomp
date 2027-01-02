@@ -76,7 +76,7 @@ void op_msg(void)
     if (own == HOST_TALK_SILENT)
         return;
     if (own != 0) {
-        stalk_say(a, b, cc, op, (int)own);
+        stalk_say(a, host_character_said_face() != 0 ? st_remap_812334(host_character_said_face()) : b, cc, op, (int)own);
         return;
     }
 #endif

@@ -7,6 +7,7 @@
 #ifndef __MWERKS__
 #include "host_pointer.h"
 #include "host_characters.h"
+#include "host_looks.h"
 #define CL_PARTS HOST_ZONE('c', 'l', 's')
 /* a row and a tab have their number added; the costume arrows are drawn inside a row; the last four are on the detail page */
 enum { CL_ROW, CL_TAB = 10, CL_BAR = 20, CL_BEFORE = 30, CL_AFTER = 40, CL_TEXT = 50, CL_TEXT_BAR, CL_COSTUME, CL_VOICE, CL_VOICE_BEFORE, CL_VOICE_AFTER };
@@ -769,7 +770,10 @@ unsigned int *cl_draw_bustup(unsigned int *list, ClEntry *e)
     int t;
 
 #ifndef __MWERKS__
-    void *own = host_character_figure(e->id);
+    void *own = host_look_face(e->id, HOST_LOOK_PAGE);
+
+    if (own == 0)
+        own = host_character_figure(e->id);
 
     if (own != 0) {                    /* it slides in as the others do, and stands where they stand */
         list = dl_ambient_color(list, 0xFFFFFFFF);

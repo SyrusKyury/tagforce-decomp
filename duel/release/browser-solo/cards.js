@@ -343,7 +343,7 @@
         if (face) { files.push({ path: `${folder}/portrait.${face.type === "image/png" ? "png" : "jpg"}`, bytes: face.bytes }); }
         if (figure) { files.push({ path: `${folder}/figure.${figure.type === "image/png" ? "png" : "jpg"}`, bytes: figure.bytes }); }
         if (looks.sheet) { files.push({ path: folder + "/map.png", bytes: looks.sheet.bytes }); }
-        TFLooks.FACES.forEach(([n, word]) => { const x = looks.faces[n]; if (x) { files.push({ path: `${folder}/figure-${word}.${x.type === "image/png" ? "png" : "jpg"}`, bytes: x.bytes }); } });
+        [...TFLooks.FACES, [TFLooks.PAGE, "page"]].forEach(([n, word]) => { const x = looks.faces[n]; if (x) { files.push({ path: `${folder}/figure-${word}.${x.type === "image/png" ? "png" : "jpg"}`, bytes: x.bytes }); } });
         videos.forEach((v) => files.push({ path: `${folder}/scene-${v.path}`, bytes: v.bytes }));
         const kept = await storeFiles(name, TFPatch.open(files));
         say(made.name + " saved." + (kept ? "" : " This browser did not store it: download the patch before you close the page."), !kept);

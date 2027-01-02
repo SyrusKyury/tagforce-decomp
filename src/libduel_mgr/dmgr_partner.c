@@ -1331,7 +1331,7 @@ unsigned int *dmgr_pt_draw_chr(unsigned int *list, unsigned short kind, int x, i
     int sw;
 
 #ifndef __MWERKS__
-    HOST_PORTRAIT(list, kind, x, y, scale);
+    HOST_PORTRAIT_64(list, kind, x, y);
 #endif
     if (face == 0 || body == 0) {
         return list;

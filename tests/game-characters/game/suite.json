@@ -20,7 +20,7 @@
     {"name": "the words of the free number", "file": "src/libstory/s_msg.c", "replace": "host_words_of(st_id_to_item(i))", "with": "st_id_to_item(i)"},
     {"name": "the words speak of the lender", "file": "src/libstory/s_idmap.c", "replace": "? item - 1 : id;", "with": "? id : id;"},
     {"name": "also when nobody speaks", "file": "src/libstory/s_idmap.c", "replace": " || story_vm.script == 0", "with": ""},
-    {"name": "no portrait", "file": "src/libtitle/t_chr.c", "replace": "    HOST_PORTRAIT(list, kind, x, y, scale);", "with": "    ;"},
+    {"name": "no portrait", "file": "src/libtitle/t_chr.c", "replace": "    HOST_PORTRAIT_64(list, kind, x, y);", "with": "    ;"},
     {"name": "no deck on other days", "file": "platform/pc/recipes.c", "replace": "i >= 0 && host_character(type); i--)", "with": "0; i--)"},
     {"name": "not in Free Duel", "file": "platform/pc/recipes.c", "replace": "                deck_slot_set_level(id, 2);", "with": "                ;"},
     {"name": "the words of the lender", "file": "src/libstory/s_vmcond.c", "replace": "    if (own != 0) {", "with": "    if (0) {"},

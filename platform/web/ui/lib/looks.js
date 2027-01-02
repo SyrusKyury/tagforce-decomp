@@ -3,6 +3,10 @@ const TFLooks = (() => {
   const W = 51, H = 84, COLUMNS = 7, ROWS = 4, KINDS = ['map', 'face', 'style'], FACE = 256, BYTES = 200 << 20;
   /* The expressions: number as a scene counts them, the word in the name of the file (figure-happy.png), and what the author reads. 1 is figure.png itself. */
   const FACES = [[2, 'happy', 'Happy'], [3, 'angry', 'Angry'], [4, 'sad', 'Sad'], [5, 'surprised', 'Surprised'], [6, 'worried', 'Worried'], [7, 'determined', 'Determined'], [8, 'laughing', 'Laughing'], [9, 'hurt', 'Hurt']];
+  /* A phrase of a character can begin with his expression: "{happy} Hello!" -> [2, "Hello!"]; 0: none. */
+  function mood(text) { const m = /^\s*\{([a-z]+)\}\s*/.exec(text), one = m && FACES.find(([, word]) => word === m[1]); return one ? [one[0], text.slice(m[0].length)] : [0, text]; }
+  const withMood = (face, text) => (face ? `{${FACES.find(([n]) => n === face)[1]}} ${text}` : text);
+  const PAGE = 30;                                         // kept among the faces: the figure of his page in the list of duelists (figure-page.png), HOST_LOOK_PAGE
   const board = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 
   /* A picture of the author as the sheet of the game: 7 cells in a row, he stands and six steps, and a row for each direction: down left, up left, up right, down right.
@@ -87,7 +91,7 @@ const TFLooks = (() => {
     return c;
   }
   /* The big figure and the portrait to paint over. A talk covers the figure from line 194 of 256 on with its window (the screen has 272 lines, the window begins at 210); lists and
-     duels show only the square of 40 x 40 at (5, 13) of the portrait, other screens all of it (HOST_PORTRAIT, cl_draw_card, dd_face_draw). */
+     duels show a square of 40 x 40, which the game keeps at (5, 13) of a picture of 51 x 84 (HOST_PORTRAIT, cl_draw_card, dd_face_draw). */
   const WINDOW = 194, SEEN = [5, 13, 40, 40];
   /* Where the head of a figure is, in lines of 256: the top of the hair, the mouth and its middle, how wide the figure is. Without the disc a figure that fills the room as a bust does. */
   const USUAL = { top: 14, mouth: 92, x: 128, left: 34, right: 222, count: 0, shade: null };
@@ -141,21 +145,48 @@ const TFLooks = (() => {
   }
   /* Somebody of the game at the size a figure of the author has to have. */
   function figureExample(bust) { const c = board(4 * FACE, 4 * FACE), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(bust, 112, 16, FACE, FACE, 0, 0, c.width, c.height); return c; }
-  /* 408 x 672: the portrait is stored as 51 x 84. */
+  /* His face is a square. A higher picture is a portrait as older patches have it, 51 x 84: the square SEEN of it counts. */
+  const isPortrait = (image) => image.width / image.height < 0.8;
+  function drawFace(g, image, x, y, w, h) {
+    if (isPortrait(image)) {
+      const k = Math.min(W / image.width, H / image.height), c = board(W * 8, H * 8), b = c.getContext('2d');
+      b.imageSmoothingQuality = 'high';
+      b.drawImage(image, 8 * (W - image.width * k) / 2, 8 * (H - image.height * k), 8 * image.width * k, 8 * image.height * k);
+      g.drawImage(c, ...SEEN.map((v) => 8 * v), x, y, w, h);
+      return;
+    }
+    const side = Math.min(image.width, image.height);
+    g.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, x, y, w, h);
+  }
+  /* 320 x 320: the face is stored as 40 x 40. */
   function portraitTemplate() {
-    const S = 8, c = board(W * S, H * S), g = c.getContext('2d'), [x, y, w, h] = SEEN;
+    const S = 8, N = 40, c = board(N * S, N * S), g = c.getContext('2d');
     g.scale(S, S);
     g.fillStyle = 'rgba(96, 128, 190, .55)'; g.strokeStyle = '#2b3245'; g.lineWidth = 0.35;
-    g.beginPath(); g.moveTo(21, 48); g.lineTo(21, 54); g.quadraticCurveTo(6, 56, 5, 70); g.lineTo(5, H); g.lineTo(46, H); g.lineTo(46, 70); g.quadraticCurveTo(45, 56, 30, 54); g.lineTo(30, 48); g.closePath(); g.fill(); g.stroke();
-    g.beginPath(); g.ellipse(25.5, 32, 15, 18, 0, 0, 7); g.fill(); g.stroke();
-    g.fillStyle = '#2b3245'; for (const e of [-1, 1]) { g.beginPath(); g.ellipse(25.5 + e * 6, 34, 1.5, 2.6, 0, 0, 7); g.fill(); }
-    g.beginPath(); g.moveTo(22.5, 43); g.quadraticCurveTo(25.5, 44.6, 28.5, 43); g.stroke();
-    g.fillStyle = 'rgba(10, 14, 24, .35)'; g.fillRect(0, 0, W, y); g.fillRect(0, y + h, W, H - y - h); g.fillRect(0, y, x, h); g.fillRect(x + w, y, W - x - w, h);
-    g.strokeStyle = '#facc15'; g.lineWidth = 0.6; g.strokeRect(x, y, w, h);
-    note(g, 'Lists and duels', 5, 8, 3, '#facc15'); note(g, 'show this square', 5, 11.6, 3, '#facc15');
-    note(g, 'The rest is seen on', 5, 74, 3, '#fff'); note(g, 'some screens only', 5, 78, 3, '#fff'); note(g, 'Portrait: 408 x 672', 5, 82, 3, '#fff');
-    g.strokeStyle = '#e5e7eb'; g.lineWidth = 0.25; g.strokeRect(0.125, 0.125, W - 0.25, H - 0.25);
+    g.beginPath(); g.moveTo(16, 32); g.lineTo(16, 36); g.quadraticCurveTo(7, 37, 4, N); g.lineTo(36, N); g.quadraticCurveTo(33, 37, 24, 36); g.lineTo(24, 32); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.ellipse(20, 18.5, 14, 16, 0, 0, 7); g.fill(); g.stroke();
+    smiley(g, 0, 20, 20, 9);
+    note(g, 'Face: 320 x 320', 1, 39, 2.6, '#fff');
+    g.strokeStyle = '#e5e7eb'; g.lineWidth = 0.25; g.strokeRect(0.125, 0.125, N - 0.25, N - 0.25);
     return c;
+  }
+  /* The eyes and the mouth of an expression, to say without words which one is meant: face as in FACES, 0 a calm one; r: half its width. */
+  function smiley(g, face, x, y, r) {
+    const line = (...p) => { g.beginPath(); g.moveTo(x + p[0] * r, y + p[1] * r); if (p.length > 4) { g.quadraticCurveTo(x + p[2] * r, y + p[3] * r, x + p[4] * r, y + p[5] * r); } else { g.lineTo(x + p[2] * r, y + p[3] * r); } g.stroke(); };
+    const open = (h, w = 0.13) => { for (const e of [-1, 1]) { g.beginPath(); g.ellipse(x + e * 0.5 * r, y - 0.15 * r, w * r, h * r, 0, 0, 7); g.fill(); } }, brows = (inner, outer) => { for (const e of [-1, 1]) { line(e * 0.25, inner, e * 0.78, outer); } };
+    g.save();
+    g.strokeStyle = g.fillStyle = '#141a26'; g.lineWidth = 0.1 * r; g.lineCap = 'round';
+    ({
+      2: () => { open(0.24); line(-0.5, 0.45, 0, 1.0, 0.5, 0.45); },
+      3: () => { open(0.18); brows(-0.42, -0.72); line(-0.42, 0.78, 0, 0.45, 0.42, 0.78); },
+      4: () => { open(0.2); brows(-0.78, -0.5); line(-0.42, 0.82, 0, 0.4, 0.42, 0.82); g.fillStyle = '#5bb8f5'; g.beginPath(); g.ellipse(x + 0.6 * r, y + 0.35 * r, 0.1 * r, 0.18 * r, 0, 0, 7); g.fill(); },
+      5: () => { open(0.32, 0.17); brows(-0.85, -0.8); g.beginPath(); g.ellipse(x, y + 0.68 * r, 0.17 * r, 0.24 * r, 0, 0, 7); g.fill(); },
+      6: () => { open(0.2); brows(-0.75, -0.55); line(-0.4, 0.7, -0.15, 0.5, 0.05, 0.68); line(0.05, 0.68, 0.2, 0.82, 0.4, 0.62); },
+      7: () => { open(0.2); brows(-0.5, -0.68); line(-0.38, 0.66, 0.38, 0.56); },
+      8: () => { for (const e of [-1, 1]) { line(e * 0.5 - 0.22, -0.05, e * 0.5, -0.45, e * 0.5 + 0.22, -0.05); } g.beginPath(); g.moveTo(x - 0.5 * r, y + 0.4 * r); g.lineTo(x + 0.5 * r, y + 0.4 * r); g.quadraticCurveTo(x, y + 1.25 * r, x - 0.5 * r, y + 0.4 * r); g.fill(); },
+      9: () => { for (const e of [-1, 1]) { line(e * 0.7, -0.35, e * 0.3, -0.15); line(e * 0.3, -0.15, e * 0.7, 0.05); } line(-0.4, 0.7, 0, 0.5, 0.4, 0.7); },
+    }[face] || (() => { open(0.22); line(-0.32, 0.62, 0.32, 0.62); }))();
+    g.restore();
   }
   /* Gives the author a picture as a PNG to keep. */
   function download(c, name) { c.toBlob((blob) => { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }, 'image/png'); }
@@ -188,6 +219,6 @@ const TFLooks = (() => {
     rows.forEach((r, i) => { const o = 16 + 16 * i; bytes.set([r.kind, r.face], o); v.setUint16(o + 2, r.number, true); v.setUint32(o + 4, at, true); bytes[o + 8] = r.still ? 1 : 0; bytes.set(r.dots, at); at += r.dots.length; });
     return bytes;
   }
-  return { W, H, COLUMNS, ROWS, FACES, SEEN, sheet, piece, walker, open, template, example, measure, figureTemplate, faceTemplate, figureExample, portraitTemplate, download, build, pack };
+  return { W, H, COLUMNS, ROWS, FACES, SEEN, sheet, piece, walker, open, template, example, measure, figureTemplate, faceTemplate, figureExample, portraitTemplate, isPortrait, drawFace, smiley, mood, withMood, PAGE, download, build, pack };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = TFLooks;

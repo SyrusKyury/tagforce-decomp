@@ -68,13 +68,39 @@ const TFPersonEditor = (() => {
     rows.filter((r) => r.room && !(r.say || []).length).forEach((r) => { r.say = put(READY_HOUR.filter(([from]) => from <= r.from).pop()[1]); n += 1; });
     return n;
   }
-  const phrases = (text) => text.split("\n").map((t) => t.trim()).filter(Boolean), LONG = 200;
+  const LONG = 200;
+  /* His expression for one phrase: 0 is his normal face. Those without a picture say so. */
+  const moodWords = ([n, , label]) => label + (looks.faces[n] ? "" : " (no picture)");
+  function moodSelect(face, set) {
+    const s = make("select", { className: "w-mood", ariaLabel: "Expression", onchange: () => { set(Number(s.value)); changed(); } }, make("option", { value: "0", textContent: "Normal face" }), ...TFLooks.FACES.map((f) => make("option", { value: f[0], textContent: moodWords(f) })));
+    s.value = String(face);
+    return s;
+  }
+  const drawMoods = () => $("person").querySelectorAll(".w-mood option").forEach((o) => { const f = TFLooks.FACES.find(([n]) => n === Number(o.value)); if (f) { o.textContent = moodWords(f); } });
+  /* A list of phrases, each with its expression. Enter begins the next one, and some lines that are pasted are as many phrases. */
   function area(words, list, onchange) {
-    const box = make("textarea", { rows: 2, value: (list || []).join("\n"), ariaLabel: words, placeholder: "One phrase in each line", oninput: () => { onchange(phrases(box.value)); changed(); } });
+    const box = make("div", { className: "w-phrases", role: "group", ariaLabel: words });
+    let all = (list || []).map((t) => TFLooks.mood(t));
+    const tell = () => { onchange(all.filter(([, t]) => t.trim()).map(([face, t]) => TFLooks.withMood(face, t.trim()))); changed(); };
+    function show(at) {
+      if (!all.length) { all.push([0, ""]); }
+      box.replaceChildren(...all.map((one, i) => {
+        const text = make("textarea", { rows: 1, value: one[1], ariaLabel: `${words}: phrase ${i + 1}`, placeholder: "What he says" });
+        text.oninput = () => {
+          const parts = text.value.split("\n");
+          one[1] = parts[0];
+          if (parts.length > 1) { const more = parts.slice(1).filter((t, k, l) => t.trim() || (k === l.length - 1 && l.length === 1)); all.splice(i + 1, 0, ...more.map((t) => [0, t])); show(i + more.length); }
+          tell();
+        };
+        return make("div", { className: "w-one" }, moodSelect(one[0], (n) => { one[0] = n; tell(); }), text, make("button", { type: "button", className: "ghost", textContent: "Remove", ariaLabel: `Remove phrase ${i + 1}`, disabled: all.length === 1 && !one[1], onclick: () => { all.splice(i, 1); tell(); show(Math.max(0, i - 1)); } }));
+      }), make("button", { type: "button", className: "ghost", textContent: "+ Another phrase", onclick: () => { all.push([0, ""]); show(all.length - 1); } }));
+      if (at !== undefined) { const next = box.querySelectorAll("textarea")[at]; next.focus(); watch({ type: "focusin", target: next }); }
+    }
+    show();
     return box;
   }
   let says = {};                                                                      // moment -> phrases
-  function drawSays() { $("w-says").replaceChildren(...SAYS.map(([key, words]) => make("label", {}, words, area(words, says[key], (list) => { says[key] = list; drawLent(); })))); }
+  function drawSays() { $("w-says").replaceChildren(...SAYS.map(([key, words]) => make("div", { className: "w-phrases" }, make("span", { className: "w-words", textContent: words }), area(words, says[key], (list) => { says[key] = list; drawLent(); })))); }
 
   // ---- page 1: what he likes, and the table of dialogues
   /* One of the game: with a figure and a page of text up to number 40, else as those of page 3. */
@@ -89,7 +115,7 @@ const TFPersonEditor = (() => {
       const box = make("div", { className: "w-group", ondragover: (e) => { e.preventDefault(); }, ondrop: (e) => { e.preventDefault(); const n = Number(e.dataTransfer.getData("text/plain")); if (SANDWICHES[n - 1]) { put(n, g); } } },
         make("header", {}, make("b", { textContent: TASTE[g][0] }), make("span", { className: "muted", textContent: TASTE[g][1] }), ...(held && (taste[held] || "likes") !== g ? [make("button", { type: "button", textContent: "Put here", ariaLabel: `Put ${SANDWICHES[held - 1]} in: ${TASTE[g][0]}`, onclick: () => put(held, g) })] : [])),
         make("div", { className: "w-chips" }, ...here.map(([n, name]) => make("button", { type: "button", draggable: true, className: "w-chip", textContent: name, ariaPressed: String(held === n), onclick: () => { held = held === n ? 0 : n; drawTaste(); }, ondragstart: (e) => { e.dataTransfer.setData("text/plain", String(n)); } }))),
-        make("label", {}, "What he answers", area("What he answers: " + TASTE[g][0], says[g], (list) => { says[g] = list; })));
+        make("div", { className: "w-phrases" }, make("span", { className: "w-words", textContent: "What he answers" }), area("What he answers: " + TASTE[g][0], says[g], (list) => { says[g] = list; })));
       box.dataset.group = g;
       return box;
     }));
@@ -133,7 +159,11 @@ const TFPersonEditor = (() => {
     $("w-join").value = team.join || "all";
     const due = ways.some((w) => wayOf(w) === "card" || w.kind === "sandwich" || w.kind === "money") || (team.join === "one" && ways.length > 1), asked = ways.some((w) => !["duel", "question"].includes(w.kind)), duel = ways.some((w) => w.kind === "duel");
     const usual = { asks: due ? "Bring me a card I like, and we have a deal." : "", missing: "Come back when you are ready.", duel: "Show me what you can do. Let's duel!", lost: "Not yet. Try again another day!", yes: "All right. From today we're partners!" };
-    $("w-team").replaceChildren(...(ways.length ? TEAM.filter(([k]) => (k === "asks" ? due : k === "missing" ? asked : k === "duel" || k === "lost" ? duel : true)).map(([k, words]) => make("label", {}, words, field({ type: "text", maxLength: 200, value: team[k] || "", placeholder: usual[k] }, (v) => { if (v.trim()) { team[k] = v; } else { delete team[k]; } }))) : []));
+    $("w-team").replaceChildren(...(ways.length ? TEAM.filter(([k]) => (k === "asks" ? due : k === "missing" ? asked : k === "duel" || k === "lost" ? duel : true)).map(([k, words]) => {
+      let [face, said] = TFLooks.mood(team[k] || "");
+      const keep = () => { if (said.trim()) { team[k] = TFLooks.withMood(face, said); } else { delete team[k]; } };
+      return make("div", { className: "w-phrases" }, make("span", { className: "w-words", textContent: words }), make("div", { className: "w-one" }, moodSelect(face, (n) => { face = n; keep(); }), field({ type: "text", maxLength: 200, value: said, placeholder: usual[k], ariaLabel: words }, (v) => { said = v; keep(); })));
+    }) : []));
     $("w-cards").replaceChildren(...[...cardsOf().map((c) => c.name), ...[...GAME].map(([n, name]) => `${name} (${n})`)].map((value) => make("option", { value })));
   }
   /* What is missing in a way, or "". */
@@ -173,7 +203,8 @@ const TFPersonEditor = (() => {
     const some = lines.filter((l) => (!f.level || (l.friendship && l.friendship[0] <= Number(f.level) && l.friendship[1] >= Number(f.level))) && (!f.room || String(l.room) === f.room) && (!f.period || periodOf(l) === f.period) && (!f.text || l.say.toLowerCase().includes(f.text)));
     const select = (l, label, list, value, set) => { const s = make("select", { ariaLabel: label, onchange: () => { set(s.value); changed(); } }, ...list.map(option)); s.value = value; return s; };
     $("w-lines").replaceChildren(...some.slice(0, SHOWN).map((l) => {
-      const say = make("input", { type: "text", value: l.say, maxLength: LONG, ariaLabel: "Phrase", placeholder: "What he says", oninput: () => { l.say = say.value; changed(); } });
+      let [face, words] = TFLooks.mood(l.say);
+      const keep = () => { l.say = TFLooks.withMood(face, words); changed(); }, say = make("input", { type: "text", value: words, maxLength: LONG, ariaLabel: "Phrase", placeholder: "What he says", oninput: () => { words = say.value; keep(); } });
       const level = (i) => select(l, i ? "Friendship to" : "Friendship from", [["", "Any"], ...Array.from({ length: 9 }, (_, k) => [k + 1, k + 1])], l.friendship ? String(l.friendship[i]) : "", (v) => {
         if (!v) { delete l.friendship; } else { const n = Number(v), old = l.friendship || [n, n]; l.friendship = i ? [Math.min(old[0], n), n] : [n, Math.max(old[1], n)]; }
         drawLines();
@@ -186,6 +217,7 @@ const TFPersonEditor = (() => {
         make("td", {}, select(l, "After the event", [["", "Any time"], ...events.map((x) => [x.id, x.name]), ...(l.after && !events.some((x) => x.id === l.after) ? [[l.after, l.after]] : [])], l.after || "", (v) => { if (v) { l.after = v; } else { delete l.after; delete l.result; delete l.not; } drawLines(); }),
           l.after ? select(l, "What happened in it", OUTCOMES, (l.not ? "not " : "") + (l.result || "seen"), (v) => { if (v.startsWith("not ")) { l.not = true; } else { delete l.not; } l.result = v.replace(/^not /, ""); }) : ""),
         make("td", {}, select(l, "What the player wears", [["", "Anything"], ...TFStyles.all().map((x) => [x.id, x.name]), ...(l.worn && !wornOf(l) ? [[l.worn, l.worn]] : [])], l.worn || "", (v) => { if (v) { l.worn = v; } else { delete l.worn; } })),
+        make("td", { className: "w-has-moods" }, moodSelect(face, (n) => { face = n; keep(); })),
         make("td", { className: "w-phrase" }, say),
         make("td", {}, make("button", { type: "button", className: "ghost", textContent: "Remove", ariaLabel: "Remove this phrase", onclick: () => { lines = lines.filter((x) => x !== l); changed(); drawLines(); } })));
     }));
@@ -211,7 +243,7 @@ const TFPersonEditor = (() => {
       if (!r.some(Boolean) || (i === 0 && /^(friendship|amicizia)$/i.test(r[0]))) { return; }
       const fail = (why) => bad.push(`Row ${i + 1}: ${why}`), [level = "", place = "", period = "", moment = ""] = r, event = split === "\t" && events.flatMap((x) => OUTCOMES.map(([k]) => ({ after: x.id, result: k.replace(/^not /, ""), ...(k.startsWith("not ") ? { not: true } : {}) }))).find((x) => r[5] && low(afterOf(x)) === low(r[5])), wears = split === "\t" && r[6] && TFStyles.all().find((x) => low(x.name) === low(r[6])), say = r.slice(4, event || wears ? 5 : undefined).join(split === "\t" ? " " : split).trim(), l = { say, ...(event || {}), ...(wears ? { worn: wears.id } : {}) };
       if (!say) { fail("no phrase in the fifth column."); return; }
-      if (say.length > LONG) { fail(`the phrase has ${say.length} characters, ${LONG} at most.`); return; }
+      if (TFLooks.mood(say)[1].length > LONG) { fail(`the phrase has ${say.length} characters, ${LONG} at most.`); return; }
       if (!all.includes(low(level))) {
         const m = /^([1-9])(?:\s*[-\u2013]\s*(10|[1-9]))?$/.exec(level.trim()), top = m && Math.min(9, Number(m[2] || m[1]));
         if (!m || top < Number(m[1])) { fail(`friendship "${level}" is not a level such as 4 or 4-8.`); return; }
@@ -240,6 +272,7 @@ const TFPersonEditor = (() => {
     const n = page();
     drawLent();
     $("w-large").hidden = n === 3;
+    $("person").classList.toggle("no-figure", n === 3);
     $("w-friend").hidden = n !== 1;
     $("w-dialogues").hidden = n !== 1 && !change && !lines.length;
     $("w-page-help").textContent = ["", "Page 1: he can become your friend. He takes sandwiches, and what he says changes with the friendship.", "Page 2: a big figure and a text about him, and what he says changes with the place.", "Page 3: a student like many others, with a portrait only."][n];
@@ -279,7 +312,7 @@ const TFPersonEditor = (() => {
         select([["", "Nowhere"], ...known, ...TFRoom.ROOMS.map(([n, name]) => [n, r.room === n && r.name ? r.name : name])], String(r.room || ""), "Room", (v) => { enter(r, Number(v)); here = r; }),
         make("label", { className: "check" }, walk, "Walks around"),
         make("button", { type: "button", className: "ghost", textContent: "Remove", ariaLabel: `Remove ${r.from}`, onclick: () => { rows = rows.filter((x) => x !== r); changed(); draw(); } }),
-        ...(r.room ? [make("label", { className: "w-say" }, "What he says here", area("What he says here", r.say, (list) => { if (list.length) { r.say = list; } else { delete r.say; } }))] : []));
+        ...(r.room ? [make("div", { className: "w-say w-phrases" }, make("span", { className: "w-words", textContent: "What he says here" }), area("What he says here", r.say, (list) => { if (list.length) { r.say = list; } else { delete r.say; } }))] : []));
       li.addEventListener("focusin", take);
       li.tfRow = r;
       return li;
@@ -294,9 +327,9 @@ const TFPersonEditor = (() => {
     const who = lenders().find(([n]) => n === Number($("w-like").value)), name = who ? who[1] : "", films = videos ? SCENES.filter(([k]) => videos.has(k)).length : 0, every = videos && (videos.has("other") || films === SCENES.length);
     const words = SAYS.filter(([k]) => (says[k] || []).length).length, row = (what, mine, text) => make("tr", {}, make("th", { scope: "row", textContent: what }), make("td", { className: mine ? "mine" : "", textContent: text }));
     $("w-lent").replaceChildren(
-      row("Portrait", face, face ? "Yours" : `The one of ${name}`),
+      row("Face", face, face ? "Yours" : `The one of ${name}`),
       row("On the map", looks.sheet, looks.sheet ? "Your walking figure" : `The figure of ${name}`),
-      ...(page() < 3 ? [row("In the talks", figure, figure ? "Your big figure" : "No figure")] : []),
+      ...(page() < 3 ? [row("In the talks", figure, figure ? "Your big figure" : "No figure"), row("On his page", looks.faces[TFLooks.PAGE] || figure, looks.faces[TFLooks.PAGE] ? "Yours" : figure ? "Your big figure of the talks" : "No figure")] : []),
       row("Scenes of a duel", every, every ? "Your videos" : films ? `${films} of your videos, the other scenes with ${name}` : `The model and the voice of ${name}`),
       row("Words", words === SAYS.length, words === SAYS.length ? "Yours" : words ? `Yours, and those of ${name} for ${SAYS.length - words} moments without a phrase` : `Those of ${name}`));
   }
@@ -314,18 +347,18 @@ const TFPersonEditor = (() => {
       return true;
     } catch (e) { return false; }
   }
-  /* Beside the whole portrait, what lists and duels show of it. */
   async function drawFace() {
-    const good = await drawPicture(face, "w-face", "w-no-face"), c = $("w-face-in"), g = c.getContext("2d"), [x, y, w, h] = TFLooks.SEEN.map((v) => 2 * v);
-    g.clearRect(0, 0, c.width, c.height);
-    g.drawImage($("w-face"), x, y, w, h, 0, 0, c.width, c.height);
+    const c = $("w-face"), g = c.getContext("2d"), mine = face;
+    $("w-no-face").hidden = !mine;
     drawLent();
-    return good;
+    g.clearRect(0, 0, c.width, c.height);
+    if (!mine) { return true; }
+    try { const image = await TFLooks.open(mine); if (face === mine) { g.clearRect(0, 0, c.width, c.height); g.imageSmoothingQuality = "high"; TFLooks.drawFace(g, image, 0, 0, c.width, c.height); } return true; } catch (e) { return false; }
   }
   /* The big figure the game has of the one that is changed. */
   const ofDisc = async () => { const one = (await TFDisc.busts()).find(([n]) => n === Number($("w-like").value)), b = one && await TFDisc.bust(one[1]).catch(() => null); return b ? TFView.bust(b) : null; };
   async function drawFigure() {
-    drawStage(); drawLent();
+    drawStage(); drawLent(); drawFaces();
     const good = await drawPicture(figure, "w-figure", "w-no-figure"), his = change && !figure && await ofDisc().catch(() => null);
     if (his && !figure) { $("w-figure").getContext("2d").drawImage(his, 112, 16, 256, 256, 0, 0, 168, 168); }
     return good;
@@ -364,13 +397,25 @@ const TFPersonEditor = (() => {
       c.id = "w-face-" + n;
       input.setAttribute("aria-label", "Picture: " + label);
       input.onchange = async () => { const [f] = input.files; if (f) { await takePicture(f, looks.faces[n], (x) => { if (x) { looks.faces[n] = x; } else { delete looks.faces[n]; } }, () => showFace(n)); drawFaces(); } };
-      return make("div", {}, c, make("label", { className: "pick" }, label, input), ...(looks.faces[n] ? [make("button", { type: "button", className: "ghost", textContent: "Remove", ariaLabel: "Remove: " + label, onclick: () => { delete looks.faces[n]; changed(); drawFaces(); } })] : []));
+      return make("div", { className: looks.faces[n] ? "" : "none" }, c, make("b", { textContent: label }), make("label", { className: "pick" }, looks.faces[n] ? "Change" : "Choose a picture", input), ...(looks.faces[n] ? [make("button", { type: "button", className: "ghost", textContent: "Remove", ariaLabel: "Remove: " + label, onclick: () => { delete looks.faces[n]; changed(); drawFaces(); } })] : []));
     }));
     TFLooks.FACES.forEach(([n]) => showFace(n));
+    showFace(TFLooks.PAGE);
+    $("w-no-page").hidden = !looks.faces[TFLooks.PAGE];
+    $("w-page-said").textContent = looks.faces[TFLooks.PAGE] ? "Shown on his page in the list of duelists only." : "Not needed: without one his page shows the big figure of the talks.";
+    drawMoods(); drawStage();
   }
   async function showFace(n) {
     const what = looks.faces[n], c = $("w-face-" + n), g = c && c.getContext("2d");
-    if (!what || !c) { return true; }
+    if (!c) { return true; }
+    if (!what) {                                                                        // his big figure, pale, and the face that is meant
+      g.clearRect(0, 0, 168, 168);
+      const his = figure && await TFLooks.open(figure).catch(() => null);
+      if (looks.faces[n] || $("w-face-" + n) !== c) { return true; }
+      if (his) { const k = Math.min(168 / his.width, 168 / his.height); g.clearRect(0, 0, 168, 168); g.globalAlpha = n === TFLooks.PAGE ? 0.6 : 0.25; g.drawImage(his, (168 - his.width * k) / 2, 168 - his.height * k, his.width * k, his.height * k); g.globalAlpha = 1; }
+      if (n !== TFLooks.PAGE) { g.fillStyle = "#f6c945"; g.beginPath(); g.arc(84, 84, 46, 0, 7); g.fill(); TFLooks.smiley(g, n, 84, 84, 42); }
+      return true;
+    }
     try { const image = await TFLooks.open(what), k = Math.min(168 / image.width, 168 / image.height); g.clearRect(0, 0, 168, 168); g.drawImage(image, (168 - image.width * k) / 2, 168 - image.height * k, image.width * k, image.height * k); return true; } catch (e) { return false; }
   }
   async function takePicture(file, old, set, show) {
@@ -387,16 +432,14 @@ const TFPersonEditor = (() => {
   let videos = null;
 
   // ---- a phrase on the screen of the game (game_view.js)
-  const stage = { text: "", page: 0, own: null, ownOf: null, ask: 0 };
+  const stage = { text: "", mood: 0, page: 0, own: null, ownOf: null, ask: 0 };
   /* The phrase under the cursor: a line of a list, or a row of the table. null: this field is no phrase. */
   function phraseOf(e) {
-    if (e.matches("#w-lines .w-phrase input")) { return e.value; }
-    if (!e.matches("#w-says textarea, #w-taste textarea, #w-rows textarea")) { return null; }
-    const at = e.selectionStart || 0;
-    return e.value.slice(e.value.lastIndexOf("\n", at - 1) + 1).split("\n")[0];
+    const one = e.closest("#w-lines tr, .w-one"), said = one && one.querySelector("textarea, .w-phrase input"), mood = one && one.querySelector(".w-mood");
+    return said && mood && (e === said || e === mood) ? [Number(mood.value), said.value.split("\n")[0]] : null;
   }
   async function drawStage() {
-    const ask = ++stage.ask, stand = $("w-stand-in").value, own = page() < 3 ? figure : null;
+    const ask = ++stage.ask, stand = $("w-stand-in").value, own = page() < 3 ? looks.faces[stage.mood] || figure : null;
     if (stage.ownOf !== own) { stage.ownOf = own; stage.own = own ? await createImageBitmap(new Blob([own.bytes], { type: own.type })).catch(() => null) : null; }
     const files = stand ? await TFDisc.bust(stand).catch(() => null) : null;
     if (ask !== stage.ask) { return; }
@@ -407,9 +450,10 @@ const TFPersonEditor = (() => {
     $("w-screen-said").textContent = (pages > 1 ? `Page ${stage.page + 1} of ${pages}: the player presses a button to read on.` : "The phrase is on one page.") + (page() === 3 ? " On page 3 of the list he has no big figure: only the window is seen." : own || files ? "" : " He has no big figure yet.");
   }
   function watch(e) {
+    if (!e.target.isConnected) { return; }                                              // a list that was drawn again
     const text = e.target.matches ? phraseOf(e.target) : null;
     if (text === null) { if (e.type === "input" && e.target.id === "w-name") { drawStage(); } return; }
-    if (text !== stage.text) { stage.text = text; stage.page = 0; drawStage(); }
+    if (text[1] !== stage.text || text[0] !== stage.mood) { [stage.mood, stage.text] = text; stage.page = 0; drawStage(); }
   }
   async function fillStage() {
     const known = new Map((typeof TF_GAME_LISTS === "undefined" ? "" : TF_GAME_LISTS).split(/\r?\n/).map((l) => /^character (\d+) (.+)$/.exec(l)).filter(Boolean).map((m) => [Number(m[1]), m[2].trim()]));
@@ -439,7 +483,7 @@ const TFPersonEditor = (() => {
     if (person.from > person.to) { return "His last day is before the first one."; }
     if (!change && wrongWay()) { return wrongWay(); }
     if (lines.length > 900) { return `The table has ${lines.length} phrases, 900 at most.`; }
-    const long = [...Object.values(says), ...rows.map((r) => r.say || [])].flat().find((t) => t.length > LONG);
+    const long = [...Object.values(says), ...rows.map((r) => r.say || [])].flat().map((t) => TFLooks.mood(t)[1]).find((t) => t.length > LONG);
     if (long) { return `A phrase has ${long.length} characters, ${LONG} at most: "${long.slice(0, 40)}…"`; }
     const why = TFPatch.characterProblems(person)[0], twice = why && /place\[(\d+)\]\.from: (\S+) is there twice/.exec(why);
     return twice ? `Two lines begin at ${twice[2]} on the same day.` : why ? why[0].toUpperCase() + why.slice(1) + "." : null;
@@ -486,10 +530,12 @@ const TFPersonEditor = (() => {
     $("w-like").addEventListener("change", () => { chosen(); drawSheet(); });
     $("w-file").onchange = async (e) => { const [f] = e.target.files; e.target.value = ""; if (f) { await takePicture(f, face, (x) => { face = x; }, drawFace); } };
     $("w-large-file").onchange = async (e) => { const [f] = e.target.files; e.target.value = ""; if (f) { await takePicture(f, figure, (x) => { figure = x; if (change) { $("w-stand-in").value = ""; } }, drawFigure); } };
-    ["focusin", "input", "keyup", "click"].forEach((k) => $("w-form").addEventListener(k, watch));
+    ["focusin", "input", "change", "keyup", "click"].forEach((k) => $("w-form").addEventListener(k, watch));
     $("w-screen-back").onclick = () => { stage.page--; drawStage(); };
     $("w-screen-next").onclick = () => { stage.page++; drawStage(); };
     $("w-stand-in").onchange = drawStage;
+    $("w-page-file").onchange = async (e) => { const [f] = e.target.files, n = TFLooks.PAGE; e.target.value = ""; if (f) { await takePicture(f, looks.faces[n], (x) => { if (x) { looks.faces[n] = x; } else { delete looks.faces[n]; } }, () => showFace(n)); drawFaces(); drawLent(); } };
+    $("w-no-page").onclick = () => { delete looks.faces[TFLooks.PAGE]; changed(); drawFaces(); drawLent(); };
     $("w-sheet-file").onchange = async (e) => { const [f] = e.target.files; e.target.value = ""; if (f) { await takePicture(f, looks.sheet, (x) => { if (x) { looks.sheet = x; } else { delete looks.sheet; } }, drawSheet); } };
     $("w-no-sheet").onclick = () => { delete looks.sheet; changed(); drawSheet(); };
     $("w-template").onclick = () => TFLooks.download(TFLooks.template(), "walking-figure.png");
@@ -499,7 +545,7 @@ const TFPersonEditor = (() => {
     };
     const figures = async () => { const all = []; for (const [, file] of await TFDisc.busts()) { const b = await TFDisc.bust(file).catch(() => null); if (b) { all.push(TFView.bust(b)); } } return all; };
     const slow = (id, make) => { $(id).onclick = async () => { $(id).disabled = true; try { await make(); } finally { $(id).disabled = false; } }; };
-    $("w-face-template").onclick = () => TFLooks.download(TFLooks.portraitTemplate(), "portrait.png");
+    $("w-face-template").onclick = () => TFLooks.download(TFLooks.portraitTemplate(), "face.png");
     slow("w-large-template", async () => TFLooks.download(TFLooks.figureTemplate(TFLooks.measure(await figures().catch(() => []))), "big-figure.png"));
     slow("w-large-example", async () => {
       const all = await TFDisc.busts(), like = all.find(([n]) => n === Number($("w-like").value)), file = $("w-stand-in").value || (like || all[0] || [])[1], b = file && await TFDisc.bust(file).catch(() => null);
@@ -588,7 +634,7 @@ const TFPersonEditor = (() => {
     looks = { ...(start.looks || {}), faces: { ...((start.looks || {}).faces || {}) } };
     videos.open(start.scenes || {});
     videos.show(SCENES);
-    Object.assign(stage, { text: says.talk[0] || says.first[0] || "", page: 0 });
+    Object.assign(stage, { text: TFLooks.mood(says.talk[0] || says.first[0] || "")[1], mood: TFLooks.mood(says.talk[0] || says.first[0] || "")[0], page: 0 });
     $("w-name").value = p.name || "";
     $("w-rank").value = p.rank || "red";
     $("w-like").querySelectorAll("option").forEach((o) => { o.hidden = o.disabled = !change && BUSY.includes(Number(o.value)) && Number(o.value) !== p.like; });
@@ -609,7 +655,7 @@ const TFPersonEditor = (() => {
     draw();
     drawFace();
     drawFigure();
-    drawSheet(); drawFaces();
+    drawSheet();
     fillStage().then(chosen);
     dirty = false;
     scrollTo(0, 0);

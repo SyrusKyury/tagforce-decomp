@@ -9,7 +9,8 @@
      and at the end: how many phrases (u16), zero (u16), the place of their list (u32): PHRASE_BYTES each: 0 moment (HOST_SAYS_*), 1 the line of the timetable they are for, 255 for
      all, 2 lowest and 3 highest friendship, 0 for all, 4 room, 0 for all, 5 parts of the story, a bit each, 0 for all, 6 first day: month, day, 8 last day, 0 for all,
      10 the number of an event + 1, 0 for none, 11 what it has to have left: bits of HOST_EVENT_*, or with 128 what it must not have left (u8),
-     12 place of the text (u32): UTF-16, ended by 0, 16 the number of something the player wears (host_styles.h) + 1, 0 for none (u8), 17 zero.
+     12 place of the text (u32): UTF-16, ended by 0, 16 the number of something the player wears (host_styles.h) + 1, 0 for none, 17 his expression, as
+     host_look_face, 0 for that of the script (u8), 18 zero.
      After it: 8 place of the big figure, 12 place of the text of his page (u32, 0 none), 16 what he thinks of each sandwich, 1 to 50: 0 his favourite to 6 he hates it (u8), 2 zero.
    A picture is a GIM with 8888 pixels, at a multiple of 16: the small one 64x128, the big one 256x256. */
 #include <fcntl.h>
@@ -322,11 +323,14 @@ static int fits(const u8 *p, int line, int room, const HostWhen *when)
     return points + (p[5] != 0 || p[6] != 0);
 }
 
+static int said_face;
+
 unsigned short *host_character_says(int id, int moment, const HostWhen *when, unsigned int which)
 {
     const u8 *r = find(id), *list, *p;
     int n, i, k, line, room, best = 0, found = 0, now;
 
+    said_face = 0;
     if (r == 0 || (n = rd16(r + SAYS_AT)) == 0)
         return 0;
     list = file + rd32(r + SAYS_AT + 4);
@@ -341,7 +345,12 @@ unsigned short *host_character_says(int id, int moment, const HostWhen *when, un
         found += now != 0 && now == best;
     }
     for (i = 0, p = list, k = found ? (int)(which % (unsigned int)found) : 0; i < n && found; i++, p += PHRASE_BYTES)
-        if (p[0] == moment && fits(p, line, room, when) == best && k-- == 0)
+        if (p[0] == moment && fits(p, line, room, when) == best && k-- == 0) {
+            said_face = p[17] < 20 ? p[17] : 0;
             return (unsigned short *)(void *)(file + rd32(p + 12));
+        }
     return 0;
 }
+
+int host_character_said_face(void) { return said_face; }
+

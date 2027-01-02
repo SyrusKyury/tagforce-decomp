@@ -92,5 +92,6 @@ int cl_bustup_get() { return 0; }
 int host_character(int id) { (void)id; return 0; }
 int host_character_rank(int id) { (void)id; return 0; }
 void *host_character_figure(int id) { (void)id; return 0; }
+void *host_look_face(int id, int face) { (void)id; (void)face; return 0; }
 void *host_character_portrait(int id) { (void)id; return 0; }
 unsigned short *host_character_profile(int id) { (void)id; return 0; }

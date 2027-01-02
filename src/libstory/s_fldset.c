@@ -9,7 +9,6 @@
 #include "host_characters.h"
 #include "host_events.h"
 #include "host_stage.h"
-int host_chr_mark(int chr, int mark);
 #endif
 
 int st_pl_room_get(void);
@@ -178,11 +177,7 @@ int st_fld_place_chrs(void)
             st_chr_set_pos(i, st_chr_x(i), st_chr_y(i), st_chr_dir(i));
         }
         e->flag_a = st_chr_flag_a(i);
-#ifndef __MWERKS__
-        e->flag_b = host_chr_mark(i, st_chr_flag_b(i));
-#else
         e->flag_b = st_chr_flag_b(i);
-#endif
         e->visible = !st_chr_is_away(i);
         e->crowd = 0;
         e->text_a = st_chr_text_a(i);

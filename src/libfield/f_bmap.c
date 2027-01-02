@@ -65,6 +65,9 @@ static int fbm_person_slot(int kind);
 void fbm_mark_people(FieldList *l);
 int fbm_place_id(int place, int sub);
 static void fbm_place_of(int id, int *place, int *sub);
+#ifndef __MWERKS__
+static void *fbm_draw_events(void *list);          /* include/host_mark_field.h */
+#endif
 static int fbm_name_id(int place, int sub);
 void fbm_loaded(int *file);
 void fbm_sub_open(void);
@@ -292,6 +295,9 @@ void fbm_draw(void)
     list = fbm_draw_marks(list);
     list = fbm_draw_arrows(list);
     list = fbm_draw_cursor(list);
+#ifndef __MWERKS__
+    list = fbm_draw_events(list);
+#endif
     if (m->fade.layer == 3) {
         switch (m->state) {
         case 1:
@@ -333,33 +339,7 @@ void fbm_draw(void)
 }
 
 #ifndef __MWERKS__
-/* ---- where an event of the player waits (docs/events.md): an exclamation mark over the place, and in the list of the academy */
-int host_event_bg(int n);              /* src/libstory/s_ev.c */
-void *host_mark_draw(void *list, int x, int y);       /* src/libfield/f_fx.c */
-static unsigned int fbm_waits, fbm_waits_sub;
-
-static void fbm_find_events(void)
-{
-    int n, bg, place, sub;
-
-    fbm_waits = fbm_waits_sub = 0;
-    for (n = 0; n < 150 && (bg = host_event_bg(n)) >= 0; n++) {
-        fbm_place_of(bg, &place, &sub);
-        fbm_waits |= 1u << place;
-        if (place == 4)
-            fbm_waits_sub |= 1u << sub;
-    }
-}
-
-static void *fbm_draw_events(void *list)
-{
-    int i, up = *gfx_get_state() / 8 % 4;
-
-    for (i = 0; i < 14; i++)
-        if (fbm_waits >> i & 1 && !(field_bm.blocked >> i & 1))
-            list = host_mark_draw(list, fbm_pos[i].x - 12, fbm_pos[i].y - 36 - (up == 3 ? 1 : up));
-    return list;
-}
+#include "host_mark_field.h"
 #endif
 
 void fbm_setup(FieldBmCmd *c)
@@ -1221,7 +1201,9 @@ void *fbm_sub_item(void *list, unsigned short i, int x, int y)
     }
 #ifndef __MWERKS__
     if (fbm_waits_sub >> i & 1)
-        list = host_mark_draw(list, m->w.def.x + m->w.def.w + ix, y);
+        list = mark_draw(list, m->w.def.x + m->w.def.w + ix, y), ix += MARK_SHOWN;
+    for (k = 0; i < 5 && k < FACES_MOST && fbm_faces_sub[i][k] != 0; k++, ix += 21)
+        list = face_draw(list, host_character_portrait(fbm_faces_sub[i][k]), m->w.def.x + m->w.def.w + ix, y + 1, 20);
 #endif
     return list;
 }
@@ -1365,7 +1347,7 @@ void *fbm_draw_marks(void *list)
         }
     }
 #ifndef __MWERKS__
-    list = fbm_draw_events(list);
+    list = fbm_draw_faces(list);
 #endif
     return list;
 }
