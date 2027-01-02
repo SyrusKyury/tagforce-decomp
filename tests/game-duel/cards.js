@@ -1108,6 +1108,15 @@ if (process.argv[3] === "y") {                           // what players have re
     one([2, 0, 0, 0, 0, 0, 0, 0], {}, prog("activate", [{ verb: "atk", side: "self", from: ["monster"], pick: "choose", count: 1, n: 500 }], { cost: { kind: "tribute", n: 1 } })),
     one([2, 0, 0, 0, 0, 0, 0, 0], {}, prog("activate", [{ verb: "destroy", side: "opponent", from: ["monster"], pick: "all", filter: { monster: ["flip"] } }])),
     one([2, 0, 0, 0, 0, 0, 0, 0], {}, prog("activate", [{ verb: "to_hand", side: "self", from: ["graveyard"], pick: "choose", count: 1, filter: { monster: ["flip"] } }])),
+    // a monster like the red one of the three Egyptian Gods, with what the editor has
+    one([1, 0, 21, 7, 10, 0, 0, 0], { atk: "?", def: "?" }, prog("always", [...["atk", "def"].map((verb) => ({ verb, pick: "self", n: 1000, per: { side: "self", from: ["hand"], filter: {} } })), { verb: "rule", pick: "self", rules: ["summon_unanswered"] }]),
+      prog("always", [{ verb: "tributes", pick: "self", mode: "set", n: 3, no_set: true }]),
+      prog("any_summon", [{ verb: "atk", pick: "culprit", n: -2000, until: "field" }, { verb: "destroy", pick: "culprit", only: { card: "culprit", filter: { atk_max: 0 } } }], { turn: "opponent", which: { position: "attack", atk_min: 1 }, cause: { how: ["normal", "tribute", "special"] } }),
+      prog("end_phase", [{ verb: "send", pick: "self" }], { turn: "both", if: { kind: "did", who: "this", what: "special_summoned", when: "summoned" } })),
+    one(body, { atk: 2000 }, prog("always", [{ verb: "immune", pick: "self", against: { side: "both", filter: { race: "divine-beast" } }, except: true }])),
+    one([1, 0, 21, 7, 4, 0, 0, 0], {}, prog("always", [{ verb: "atk", n: -500, ...all }]), prog("ignition", [{ verb: "destroy", side: "opponent", from: ["monster"], pick: "all" }])),
+    one([2, 1, 0, 0, 0, 0, 0, 0], {}, prog("always", [{ verb: "atk", n: -300, ...all }])), one([2, 0, 0, 0, 0, 0, 0, 0], {}, prog("activate", [{ verb: "destroy", side: "opponent", from: ["monster"], pick: "all" }])),
+    one(body, { atk: 3000 }, prog("ignition", [{ verb: "gain_lp", n: 100 }])),
   ];
   fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, atk, def, archetypes = [], list: recipes }, slot) => {
     const kind = { type: ["", "monster", "spell", "trap"][head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]], abilities: ["effect"] };

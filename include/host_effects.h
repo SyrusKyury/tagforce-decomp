@@ -6692,7 +6692,7 @@ static int host_gives(unsigned int p, int z, unsigned int q, int i, int when, in
                 continue;
             }
             if (source_of && ((s[5] != HOST_SIDE_BOTH && s[5] != (source_of->p == (q & 1) ? HOST_SIDE_SELF : HOST_SIDE_OPPONENT)) ||
-                              !host_filter_of(CARD_UID(*source), s + 36, source_of, q))) {
+                              (host_filter_of(CARD_UID(*source), s + 36, source_of, q) != 0) == s[HOST_STEP_EXCEPT])) {
                 continue;
             }
             if (!host_holds(q, i, g, s, p, z)) {
@@ -6734,13 +6734,31 @@ int host_reach_there(unsigned int p, int z)
     return z <= 4 && (host_field_holds(HOST_HOLDS_REACH) || host_slot_entry(p, z, HOST_RULE_UNAFFECTED_BY_MONSTERS) || host_slot_entry(p, z, HOST_RULE_UNAFFECTED_BY_OPPONENT));
 }
 
-/* What monster q,i does as long as it is there does not reach monster p,z, which is unaffected by other monsters, or by the opponent. */
+static int host_immune_to(unsigned int p, int z, const HostRef *r);
+/* What card q,i does as long as it is there does not reach monster p,z, which is unaffected by other monsters, by the opponent or by that card. */
 int host_out_of_reach(unsigned int p, int z, unsigned int q, int i)
 {
     static int inside;
     int out;
 
-    if (inside || z > 4 || i > 4 || (((p ^ q) & 1) == 0 && i == z)) {
+    if (inside || z > 4 || (((p ^ q) & 1) == 0 && i == z)) {
+        return 0;
+    }
+    if (host_field_holds(HOST_HOLDS_REACH)) {
+        HostRef r;
+
+        r.p = q & 1;
+        r.zone = i;
+        r.i = 0;
+        r.uid = CARD_UID(duel.players[q & 1].field[i].card);
+        inside = 1;
+        out = duel.players[p & 1].field[z].faceup != 0 && r.uid != 0 && host_immune_to(p, z, &r);
+        inside = 0;
+        if (out) {
+            return 1;
+        }
+    }
+    if (i > 4) {
         return 0;
     }
     if (!host_field_holds(HOST_HOLDS_REACH)) {     /* then only what an effect has given until the end of the turn */
@@ -6839,32 +6857,43 @@ int host_immune(void *act, unsigned int p, int z)
 {
     DuelAct *a = act;
     DuelSlot *s = &duel.players[p & 1].field[z];
-    static int inside;
     HostRef r;
+
+    if (z > 4 || a->id == 0 || s->card.id == 0 || s->faceup == 0 || a->uid == CARD_UID(s->card) || !host_find_uid(a->uid, &r)) {
+        return 0;
+    }
+    r.p = a->player ^ a->opp;
+    return host_immune_to(p, z, &r);
+}
+
+/* Monster p,z is unaffected by the effects of card r. */
+static int host_immune_to(unsigned int p, int z, const HostRef *r)
+{
+    DuelSlot *s = &duel.players[p & 1].field[z];
+    static int inside;
     unsigned int e;
     unsigned int q;
     int i, found = 0;
 
-    if (z > 4 || a->id == 0 || s->card.id == 0 || s->faceup == 0 || a->uid == CARD_UID(s->card) || inside || !host_find_uid(a->uid, &r)) {
+    if (inside) {
         return 0;
     }
-    r.p = a->player ^ a->opp;
     inside = 1;
     if (SLOT_ACTIVE(s) && host_card_slot(s->card.id) >= 0) {
-        found = host_gives(p, z, p, z, HOST_WHEN_ALWAYS, HOST_PICK_SELF, 0, &r);
+        found = host_gives(p, z, p, z, HOST_WHEN_ALWAYS, HOST_PICK_SELF, 0, r);
     }
     for (e = s->effects; e != 0 && !found; e = duel.effects[e].next) {
         unsigned int sp = EFF_PLAYER(&duel.effects[e]) & 1;
         int sz = EFF_ZONE(&duel.effects[e]);
 
         if (((duel.effects[e].kind & 0xF) == 10 || (duel.effects[e].kind & 0xF) == 11) && SLOT_ACTIVE(&duel.players[sp].field[sz])) {
-            found = host_gives(p, z, sp, sz, HOST_WHEN_EQUIPPED, HOST_PICK_EQUIPPED, 0, &r);
+            found = host_gives(p, z, sp, sz, HOST_WHEN_EQUIPPED, HOST_PICK_EQUIPPED, 0, r);
         }
     }
     for (q = 0; q < 2; q++) {
         for (i = 0; i <= 10 && !found; i++) {
             if (duel.players[q].field[i].card.id != 0 && SLOT_ACTIVE(&duel.players[q].field[i])) {
-                found = host_gives(p, z, q, i, HOST_WHEN_ALWAYS, HOST_PICK_ALL, 0, &r);
+                found = host_gives(p, z, q, i, HOST_WHEN_ALWAYS, HOST_PICK_ALL, 0, r);
             }
         }
     }

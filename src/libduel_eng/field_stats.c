@@ -528,6 +528,11 @@ void duel_field_stats(unsigned int p, int z, DuelStats *st)
     atk_fld = 0;
     for (q = 0; q < 2; q++) {
         if (duel.players[q & 1].field[10].card.id != 0 && SLOT_ACTIVE(&duel.players[q & 1].field[10]) && AFFECTS(IMMUNE(st->imm, p, q))) {
+#ifndef __MWERKS__
+            if (reach && host_out_of_reach(p, z, q, 10)) {
+                continue;
+            }
+#endif
             b = duel_field_bonus(st, q, 10, p, z);
             atk_fld += (short)(b & 0xFFFF);
             def_fld += (short)(b >> 16 & 0xFFFF);

@@ -920,7 +920,8 @@ const TFEditor = (() => {
     if (step.against) {
       const against = (change) => set({ against: { ...step.against, ...change } });
       box.append(control(s, "Unaffected by the effects of", path + ".against.side", [["opponent", "Your opponent's cards"], ["self", "Your cards"], ["both", "All cards"]], step.against.side, (side) => against({ side })),
-        filterBox(s, path + ".against.filter", "Only these", step.against.filter, "", (filter) => against({ filter }), ["self"]));
+        control(s, "Which of them", path + ".except", [["", "Only these. None below: all"], ["1", "All but these"]], step.except ? "1" : "", (x) => set({ except: x === "1", against: x === "1" && !Object.keys(step.against.filter || {}).length ? { ...step.against, filter: { race: "divine-beast" } } : step.against })),
+        filterBox(s, path + ".against.filter", step.except ? "All but these" : "Only these", step.against.filter, "", (filter) => against({ filter }), ["self"]));
     }
     if (step.verb === "forbid") { box.append(ticks("What", path + ".forbid", Object.entries(TFWriter.FORBIDS).filter(([k]) => passive ? k !== "next_turn" : !TFWriter.STANDING.includes(k)).map(([k, w]) => [k, word(w)]), step.forbid, (forbid) => set({ forbid })));
       if (TFWriter.forbidsSome(program.timing, step.forbid)) {
