@@ -10,7 +10,7 @@
 html, body { overflow: hidden; background: var(--bg); }
 body { margin: 0; height: 100dvh; color: var(--ink); display: flex; flex-direction: column; }
 h2 { margin: 0; font-size: 17px; font-weight: 600; }
-.grow { flex: 1; } .muted { color: var(--muted); }
+.grow { flex: 1; } .muted { color: var(--muted); } .warn { color: var(--warn); }
 
 /* ---- controls ---- */
 button, label.primary, select { font: inherit; color: inherit; }

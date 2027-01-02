@@ -926,6 +926,7 @@ const GC = (() => {
     if (typeof TFStyles !== 'undefined') {               // the outfits of the author; what characters say and events can look at them
       const outfits = [...styles.keys()].filter((id) => !id.startsWith('game.')), without = TFStyles.giveNumbers(s.outfits = s.outfits || {}, outfits);
       TFStyles.know(outfits.filter((id) => !without.includes(id)).map((id) => ({ id, number: s.outfits[id], name: styles.get(id).name, kind: styles.get(id).kind })));
+      s.outfitNames = outfits.map((id) => styles.get(id).name);
       s.looks = { out: without.map((id) => [styles.get(id).name, 'there is room for no more outfits']) };
       if (typeof TFLooks !== 'undefined') {
         const looks = await TFLooks.build(met.map((x) => ({ number: x.number, name: x.character.name, ...(x.looks || {}), ...(TFCharacters.big(x.character) ? {} : { faces: {} }) })), TFStyles.all().filter((x) => x.drawn).map((x) => ({ number: x.number, name: x.name, kind: x.kind, sheet: styles.get(x.id).art })));
@@ -1017,7 +1018,7 @@ const GC = (() => {
     const silent = p.catalog.cards.filter((c) => !why(c)).flatMap((c) => [...effects(c, p.like[c.id]).problems, ...summoning(c, r.monsters).problems,
       ...effects(c).tokens.filter((id) => !r.tokens.has(id)).map((id) => `the Token ${id} is not among the installed cards`)].map((text) => [c.name, text]));
     const mine = new Set(p.packs.map((x) => x.name)), theirs = new Set((p.decks || []).map((x) => x.name.trim())), names = new Set(p.catalog.cards.map((c) => c.name)), known = new Set((p.characters || []).map((c) => c.id)), told = new Set((p.events || []).map((e) => e.name));
-    return { name, banlists: (p.banlists || []).map((x) => x.name.trim()), added: p.catalog.cards.length - skipped.length, packs: r.shop.packs.filter((x) => mine.has(x.name)).map((x) => x.name), decks: r.played.in.filter((n) => theirs.has(n)), characters: r.met.filter((x) => known.has(x.character.id) && !x.character.changes).map((x) => x.character.name), changed: r.met.filter((x) => known.has(x.character.id) && x.character.changes).map((x) => x.character.like_name || x.character.name), events: r.scenes.in.filter((n) => told.has(n)), full: r.full,
+    return { name, styles: (p.styles || []).filter((x) => !x.id.startsWith('game.')).map((x) => x.name), banlists: (p.banlists || []).map((x) => x.name.trim()), added: p.catalog.cards.length - skipped.length, packs: r.shop.packs.filter((x) => mine.has(x.name)).map((x) => x.name), decks: r.played.in.filter((n) => theirs.has(n)), characters: r.met.filter((x) => known.has(x.character.id) && !x.character.changes).map((x) => x.character.name), changed: r.met.filter((x) => known.has(x.character.id) && x.character.changes).map((x) => x.character.like_name || x.character.name), events: r.scenes.in.filter((n) => told.has(n)), full: r.full,
       skipped: p.refused.concat(skipped, silent, (p.characters || []).filter((c) => r.noRoom.includes(c.name)).map((c) => [c.name, 'there is room for 26 characters: remove one first']), r.shop.out.filter(([n]) => mine.has(n)).map(([n, text]) => [n, 'not in the shop: ' + text]), r.played.out.filter(([n]) => theirs.has(n)).map(([n, text]) => [n, 'the character does not play it: ' + text]), r.shop.notes.filter(([n]) => names.has(n)), r.scenes.out.filter(([n]) => told.has(n)).map(([n, text]) => [n, 'the event does not happen: ' + text]), r.films.out.filter(([n]) => names.has(n) || (p.characters || []).some((c) => c.name === n))) };
   }
   async function remove(name) {
@@ -1059,6 +1060,9 @@ const GC = (() => {
     }
     return out;
   }
-  return { banlists, setBanlist, copyNumbers, readNumbers, mergeNumbers, useNumbers, sameAs, SLOTS, shopPacks, buildPacks, packCanvases, packPictures, PACK_PICTURES, numbers, frameOf, draw, softEdges, refusal, keepsEffect, effects, encode, newSets, scriptBlock, summoning, refresh, dxt1, rgb565, gim, cutUp, build, giveSlots, state, open, install, remove, setEnabled, buildClips, setClips };
+  /* What writes the files waits for what is writing them: an installation beside the preparation at the start would mix the old patch and the new one. */
+  let last = Promise.resolve();
+  const alone = (f) => (...args) => { const r = last.then(() => f(...args)); last = r.catch(() => {}); return r; };
+  return { banlists, setBanlist: alone(setBanlist), copyNumbers, readNumbers, mergeNumbers, useNumbers, sameAs, SLOTS, shopPacks, buildPacks, packCanvases, packPictures, PACK_PICTURES, numbers, frameOf, draw, softEdges, refusal, keepsEffect, effects, encode, newSets, scriptBlock, summoning, refresh: alone(refresh), dxt1, rgb565, gim, cutUp, build, giveSlots, state, open, install: alone(install), remove: alone(remove), setEnabled: alone(setEnabled), buildClips, setClips: alone(setClips) };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = GC;

@@ -76,6 +76,13 @@ def main(argv):
                 films = json.loads(ev("""(() => { const video = new Uint8Array(20), r = GC.buildClips([], 1000, [{ number: 47, character: { name: 'Kai' }, scenes: { win: video, other: video } }, { number: 48, character: { name: 'Teo' }, scenes: { start: new Uint8Array(2000) } }]);
                   return JSON.stringify([[...r.parts[0]], r.out]); })()"""))
                 page.expect("his videos go in under his number", films[0][8] == 2 and films[0][16:20] == [47, 128, 8, 0] and films[0][32:36] == [47, 128, 6, 0] and films[1][0][0] == "Teo", str(films))
+                # ---- the window that says what has arrived, and what a newer editor has written
+                told = ev("""(async () => { const text = %s, c = Object.assign(document.createElement('canvas'), { width: 40, height: 40 }), png = new Uint8Array(await (await new Promise((r) => c.toBlob(r))).arrayBuffer());
+                  const b = TFPatch.zip([...Object.entries(text).map(([path, t]) => ({ path, bytes: new TextEncoder().encode(t) })), { path: 'styles/cape/outfit.png', bytes: png }]);
+                  await TF.features.find((f) => f.id === 'cards-install').onFiles([new File([b], 'told.zip')]);
+                  const d = document.querySelector('dialog[open]'), said = d.textContent; d.querySelector('.foot button').click(); await GC.remove('told'); return said; })()""" % json.dumps({"characters/teo/character.toml": kai.replace("kai", "teo").replace("Kai", "Teo"), "styles/cape/style.toml": 'id = "me.cape"\nname = "Cape"\nopen = true\n', "characters/new/character.toml": 'id = "me.new"\nname = "New"\nsurprise = 1\n'}))
+                page.expect("a window says what has arrived", "told is installed" in told and "Characters: Teo" in told and "Outfits: Cape" in told, told)
+                page.expect("and that the game is older than the patch", "surprise: unknown field" in told and "Update the game" in told, told)
                 ev("GC.setEnabled('kai', false)")
                 page.expect("gone with his patch", json.loads(ev(FILE.replace("recipes.bin", "characters.bin"))) == [] and "Kai" not in ev("panel()"), "")
                 ev("GC.setEnabled('kai', true)")

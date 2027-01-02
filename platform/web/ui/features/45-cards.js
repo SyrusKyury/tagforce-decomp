@@ -6,6 +6,21 @@
   const again = () => (TF.state.phase === 'idle' ? '' : '. Reload the page and open the disc again to use them');
   const say = (e) => TF.log('cards: ' + (e.message || e), 'err');
 
+  /* What has arrived, in a window: nobody has to open the console to know whether it worked. */
+  function told(r) {
+    const rows = [['Cards', r.added || ''], ['Booster packs', r.packs], ['Decks', r.decks], ['Characters', [...r.characters, ...(r.changed || []).map((n) => n + ' (changed)')]], ['Outfits', r.styles], ['Events', r.events || []], ['Banlists', r.banlists || []]].map(([k, v]) => [k, Array.isArray(v) ? v.join(', ') : String(v)]).filter(([, v]) => v);
+    TF.window(r.name + ' is installed', (box) => {
+      for (const [k, v] of rows) { const p = el('p', {}); p.append(el('b', { textContent: k + ': ' }), v); box.append(p); }
+      if (r.styles.length) box.append(el('p', { className: 'muted', textContent: 'Outfits are not worn by themselves: open the PDA, Style.' }));
+      if (r.skipped.length) {
+        if (r.skipped.some(([, why]) => /unknown field/.test(why))) box.append(el('p', { className: 'warn', textContent: 'This patch was made with a newer TF-Patch Creator than this game knows, so parts of it are missing. Update the game (git pull, then make wasm-web), reload the page and install the patch again.' }));
+        box.append(el('p', { textContent: 'What does not work, or not as you may expect:' }));
+        for (const [what, why] of r.skipped) box.append(el('p', { className: 'muted', textContent: `${what}: ${why}` }));
+      }
+      if (TF.state.phase !== 'idle') box.append(el('p', { className: 'warn', textContent: 'The game that is running does not have it yet: save, reload the page and open the disc again.' }));
+    });
+  }
+
   TF.on('ready', () => { GC.refresh().catch(say).then(count); });
   let cards = 0;
   const count = async () => { try { const s = await GC.state(); cards = s.count === undefined ? 0 : s.count; } catch (e) { cards = 0; } TF.facts(); };
@@ -31,8 +46,15 @@
         if ((r.changed || []).length) TF.log(`cards: ${r.changed.join(', ')}: changed as the patch says`, 'ok');
         if (r.characters.length) TF.log(`cards: ${r.characters.join(', ')}: in the story, and with a deck of his own in Free Duel`, 'ok');
         r.skipped.forEach(([what, why]) => TF.log(`cards: ${what}: ${why}`));
+        if (r.styles.length) TF.log(`cards: ${r.styles.join(', ')}: to wear, in the PDA under Style, Whole outfit or Your own`, 'ok');
+        work.close();
+        told(r);
         if (r.full.length) TF.log(`cards: no room for ${r.full.join(', ')}: the save has places for ${GC.SLOTS} added cards`, 'err');
-      } catch (e) { say(e); }
+      } catch (e) {
+        say(e);
+        work.close();
+        TF.window('The patch was not installed', (box) => { box.append(el('p', { textContent: `${f.name}: ${e.message || e}` }), el('p', { className: 'muted', textContent: 'The game keeps what it had before.' })); });
+      }
       work.close();
       idle();
       TF.emit('change');
@@ -98,6 +120,8 @@
       const packs = s.packs || { in: [], out: [] };
       if (packs.in.length) box.append(el('div', { className: 'muted', textContent: 'In the shop: ' + packs.in.join(', ') }));
       if (((s.scenes || {}).in || []).length) box.append(el('div', { className: 'muted', textContent: 'Events: ' + s.scenes.in.join(', ') }));
+      const outfits = s.outfitNames || [];
+      if (outfits.length) box.append(el('div', { className: 'muted', textContent: 'Outfits: ' + outfits.join(', ') }));
       if ((s.characters || []).length) box.append(el('div', { className: 'muted', textContent: 'Characters: ' + s.characters.join(', ') }));
       const decks = await TFRecipes.state().catch(() => ({ list: [] }));
       for (const r of decks.list) box.append(el('div', { className: 'muted', textContent: `Deck of ${r.characterName}: ${r.name}. ${TFRecipes.describe(r)}` }));
