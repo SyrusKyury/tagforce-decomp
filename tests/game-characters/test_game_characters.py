@@ -52,7 +52,7 @@ class CharacterTests(unittest.TestCase):
                 self.fail(tool + " is missing") if os.environ.get("GAME_CARDS_REQUIRED") == "1" else self.skipTest("NOT RUN: needs " + tool)
         with tempfile.TemporaryDirectory() as tmp:
             made, program, here = Path(tmp) / "looks.bin", Path(tmp) / "test", Path(__file__).resolve().parent / "looks"
-            for command in (["node", str(here / "make.js"), str(made)], ["gcc", "-std=gnu99", "-Wall", "-Wextra", "-Werror", "-fsanitize=address,undefined", "-iquote", str(ROOT / "include"), str(here / "test_looks.c"), str(ROOT / "platform/pc/looks.c"), str(ROOT / "platform/pc/pictures.c"), "-o", str(program)], [str(program), str(made)]):
+            for command in (["node", str(here / "make.js"), str(made)], ["gcc", "-std=gnu99", "-Wall", "-Wextra", "-Werror", "-fsanitize=address,undefined", "-iquote", str(ROOT / "include"), str(here / "test_looks.c"), str(ROOT / "platform/pc/looks.c"), str(ROOT / "platform/pc/pictures.c"), str(ROOT / "platform/pc/sharp.c"), "-lpng", "-o", str(program)], [str(program), str(made)]):
                 done = subprocess.run(command, capture_output=True, text=True, env={**os.environ, "ASAN_OPTIONS": "detect_leaks=0"})
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 

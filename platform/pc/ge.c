@@ -35,6 +35,7 @@
 #include "video/edram.h"
 #include "video/ge_addr.h"
 #include "video/ge_blend.h"
+#include "host_sharp.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -539,6 +540,25 @@ static GLuint tex_upload(const void *rgba, int w, int h)
     return id;
 }
 
+/* A large picture of the author in the place of a small one (sharp.c): w x h dots at the left top of a texture of all_w x all_h. */
+static unsigned sharp_put(unsigned id, const unsigned int *dots, int line, int w, int h, int all_w, int all_h)
+{
+    GLuint t = id;
+
+    if (!dots) {
+        glDeleteTextures(1, &t);
+        return 0;
+    }
+    if (!t)
+        glGenTextures(1, &t);
+    glBindTexture(GL_TEXTURE_2D, t);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, all_w, all_h, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, line);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, dots);
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+    return t;
+}
+
 /* GL texture for the current TEXADDR0..; *xf: scale and offset of the normalized coordinates */
 static GLuint tex_get(float *xf)
 {
@@ -567,6 +587,8 @@ static GLuint tex_get(float *xf)
             return f->tex;
         }
     }
+    if (fmt == 3 && !swz && (i = (int)host_sharp_texture(src, (int)tw, (int)th, frame_no, sharp_put)) != 0)
+        return (GLuint)i;
     if (fmt > 10) {
         log_once(3, "texture format > 10");
         return 0;

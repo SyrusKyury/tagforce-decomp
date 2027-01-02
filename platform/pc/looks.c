@@ -1,13 +1,15 @@
 /* Walking figures and expressions of the author (optional): the file named by $TAGFORCE_LOOKS, made by the page (platform/web/ui/lib/looks.js). Nothing in it is trusted.
 
-   Little endian: "TFLK", version 1, number of pictures, 0 (u32), then 16 bytes for each: 0 what it is (HOST_LOOK_*), 1 the expression, 0 for the others (u8), 2 number of the character or of the
-   style (u16), 4 its place (u32, a multiple of 4), 8 1: host_look_still (u8), 9 zero. Then the dots, four bytes each (red, green, blue, alpha): 357 x 336 for a sheet, 256 x 256 for an expression.
+   Little endian: "TFLK", version 2, number of pictures, 0 (u32), then 16 bytes for each: 0 what it is (HOST_LOOK_*), 1 the expression, 0 for the others (u8), 2 number of the character or of the
+   style (u16), 4 its place (u32, a multiple of 4), 8 1: host_look_still, 9 how many times as large its large picture is, 0 without one (u8), 10 zero, 12 the place of that one (u32): how many bytes (u32), and a PNG.
+   A place of 0 at 4: there is only the large one. Then the dots, four bytes each (red, green, blue, alpha): 357 x 336 for a sheet, 256 x 256 for an expression.
    Only the table stays in memory; a picture is read when somebody is seen, and the last ones are kept. */
 #include <fcntl.h>
 #include <string.h>
 #include <unistd.h>
 #include "host_looks.h"
 #include "host_pictures.h"
+#include "host_sharp.h"
 
 char *getenv(const char *);        /* not <stdlib.h>: see cards.c */
 void *__libc_malloc(size_t);
@@ -16,6 +18,7 @@ void *__libc_malloc(size_t);
 #define KEPT_SHEETS 24             /* more than people of the author who stand in one room */
 #define KEPT_FACES 6
 #define FACE_SIDE 256
+#define LARGE_MAX (16 * 1024 * 1024)
 #define SHEET_W (HOST_LOOK_COLUMNS * HOST_LOOK_CELL_W)
 #define SHEET_H (HOST_LOOK_ROWS * HOST_LOOK_CELL_H)
 
@@ -58,7 +61,7 @@ static int find(int kind, int number, int face)
 
         count = 0;
         if (fd >= 0) {
-            if (read_at(fd, 0, head, 16) && memcmp(head, "TFLK", 4) == 0 && rd32(head + 4) == 1 && rd32(head + 8) <= PICTURES_MAX && read_at(fd, 16, table, 16 * rd32(head + 8)))
+            if (read_at(fd, 0, head, 16) && memcmp(head, "TFLK", 4) == 0 && rd32(head + 4) == 2 && rd32(head + 8) <= PICTURES_MAX && read_at(fd, 16, table, 16 * rd32(head + 8)))
                 count = (int)rd32(head + 8);
             close(fd);
         }
@@ -76,6 +79,8 @@ static void *take(Kept *kept, int n, int i, int w, int h, int side)
     int j, y, fd, good;
 
     clock_++;
+    if (rd32(table + 16 * i + 4) == 0)
+        return 0;
     for (j = 0; j < n; j++) {
         if (kept[j].row == i + 1) {
             kept[j].seen = clock_;
@@ -105,7 +110,26 @@ static void *take(Kept *kept, int n, int i, int w, int h, int side)
     }
     k->row = i + 1;
     k->seen = clock_;
+    if (host_sharp_look != 0)
+        host_sharp_look(k->gim + 0x80, side, side, w, h, table[16 * i], table[16 * i + 2] | table[16 * i + 3] << 8, table[16 * i + 1]);
     return k->gim;
+}
+
+int host_look_large(int kind, int number, int face, int *times, void *to)
+{
+    int i = find(kind, number, face), fd, size = 0;
+    u8 head[4];
+
+    if (i < 0 || table[16 * i + 9] < 2 || table[16 * i + 9] > HOST_SHARP_MAX || (fd = file_open()) < 0)
+        return 0;
+    if (read_at(fd, rd32(table + 16 * i + 12), head, 4) && rd32(head) <= LARGE_MAX)
+        size = (int)rd32(head);
+    if (size > 0 && to != 0 && !read_at(fd, rd32(table + 16 * i + 12) + 4, to, (u32)size))
+        size = 0;
+    close(fd);
+    if (times != 0)
+        *times = table[16 * i + 9];
+    return size;
 }
 
 void *host_look_sheet(int kind, int number)
