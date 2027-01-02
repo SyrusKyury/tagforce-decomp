@@ -19,7 +19,7 @@
 //   at 116: its rules (u32, bits in the order of TFWriter.RULES)
 //   at 128: its password (u32, 0 = none), then 1 when the player has to find it, 0 when three copies are there from the start, then how many counters of a kind it can have (0 = no limit), then 0, 0
 //   at 136: four more effects
-//   at 168: the number of the card of the game whose place it takes (u16, 0 = none), then 1 when that keeps its original effect, and 0
+//   at 168: the number of the card of the game whose place it takes (u16, 0 = none), then 1 when that keeps its original effect, then the color of its frame (FRAME_COLORS, 0 = that of its kind)
 //   after the cards, 32 offsets: for each number of an archetype its name (ASCII, ended by 0) when it is one of the game's own cards, or 0
 //   in version 34, only when a filter or a material names several values, the sets: 128 masks (u32, bit = type or archetype number - 1; the first
 //     is unused) and 64 lists of 8 cards (u16). In the bytes of a filter or a material: attribute 0x80 + a bit for each, type and archetype
@@ -519,6 +519,7 @@ const GC = (() => {
       out[o + 133] = c.card.counters_max || 0;
       v.setUint16(o + 134, c.slot, true);
       v.setUint16(o + 168, c.card.replaces || 0, true); out[o + 170] = c.card.replaces && keepsEffect(c.card) ? 1 : 0;
+      out[o + 171] = c.card.head[0] === 1 && !c.card.token ? Object.keys(FRAME_COLORS).indexOf(c.card.frame) + 1 : 0;
       out[o + 63] = (TFWriter.RARITIES[c.card.rarity] || TFWriter.RARITIES.common).raw;
       [name, description, picture, medium].forEach((n, k) => v.setUint32(o + 8 + 4 * k, n, true));
       const effectAt = (k) => o + (k < 4 ? 24 : 104) + 8 * k;
@@ -675,6 +676,8 @@ const GC = (() => {
   }
   // for each kind of card the color behind the name on the game's own large card
   const FRAMES = { normal: 0xc99e3e, effect: 0xc97533, fusion: 0x9d5eba, token: 0x96979c, ritual: 0x4695ca, spell: 0x31a888, trap: 0xc5629c };
+  const FRAME_COLORS = { red: 0xb64a34, blue: 0x3454be, yellow: 0xe2d63e };      // those an author can choose: include/host_cards.h, platform/pc/frames.c
+  const toneOf = (c, kind) => (c.head[0] === 1 && !c.token && FRAME_COLORS[c.frame]) || FRAMES[kind];
   /* The colors of the game's own small pictures, from that color of the frame: the name bar, the edge, the sides beside the illustration, the
      box of the text. Measured on an Effect Monster of the game; the other kinds follow the same rule. */
   const mixed = (color, other, part) => '#' + [16, 8, 0].map((b) => Math.round((color >> b & 255) * (1 - part) + (other >> b & 255) * part).toString(16).padStart(2, '0')).join('');
@@ -792,7 +795,7 @@ const GC = (() => {
     return data;
   }
   async function draw(card, art, like) {
-    const kind = like && card.head[0] === 1 && frameOf(card) === 'normal' ? 'effect' : frameOf(card), frame = FRAMES[kind];
+    const kind = like && card.head[0] === 1 && frameOf(card) === 'normal' ? 'effect' : frameOf(card), frame = toneOf(card, kind);
     let image = null;
     if (art) try { image = await createImageBitmap(new Blob([art.bytes], { type: art.type })); } catch (e) { image = null; }
     return {

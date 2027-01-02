@@ -391,7 +391,7 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
         return when == HOST_WHEN_EQUIPPED && pick == HOST_PICK_EQUIPPED;
     if (passive)
         return (verb == HOST_VERB_ATK || verb == HOST_VERB_DEF || verb == HOST_VERB_RULE || verb == HOST_VERB_IMMUNE || verb == HOST_VERB_DISABLE || verb == HOST_VERB_LEVEL || verb == HOST_VERB_SWAP_STATS
-                || (verb == HOST_VERB_ATTRIBUTE && s[61] >= 1 && (s[61] <= 7 || s[61] == HOST_IS_DECLARED)) || (verb == HOST_VERB_RACE && s[61] >= 1 && (s[61] <= 20 || s[61] == HOST_IS_DECLARED)))
+                || (verb == HOST_VERB_ATTRIBUTE && s[61] >= 1 && (s[61] <= 7 || s[61] == HOST_IS_DECLARED)) || (verb == HOST_VERB_RACE && s[61] >= 1 && (s[61] <= 21 || s[61] == HOST_IS_DECLARED)))
             && (when == HOST_WHEN_EQUIPPED ? pick == HOST_PICK_EQUIPPED : pick == HOST_PICK_SELF || pick == HOST_PICK_ALL)
             && s[7] >> 1 <= (verb == HOST_VERB_LEVEL) && (verb == HOST_VERB_LEVEL ? amount >= -12 && amount <= 12 && amount != 0 : verb == HOST_VERB_DISABLE || verb == HOST_VERB_ATTRIBUTE || verb == HOST_VERB_RACE || verb == HOST_VERB_SWAP_STATS
                 || (verb == HOST_VERB_RULE ? rd32(s + 12) != 0 && RULES_FIT(rd32(s + 12)) : verb == HOST_VERB_IMMUNE || amount != 0));
@@ -448,9 +448,9 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
     case HOST_VERB_LOOK_DECK: case HOST_VERB_ORDER:
         return amount > 0 && amount <= 10;
     case HOST_VERB_BECOMES:
-        return s[61] >= 1 && s[61] <= 7 && s[12] >= 1 && s[12] <= 20 && s[13] >= 1 && s[13] <= 12 && amount >= 0 && rd16(s + 14) <= 10000;
+        return s[61] >= 1 && s[61] <= 7 && s[12] >= 1 && s[12] <= 21 && s[13] >= 1 && s[13] <= 12 && amount >= 0 && rd16(s + 14) <= 10000;
     case HOST_VERB_TOKEN:
-        return s[3] >= 1 && s[61] >= 1 && s[61] <= 7 && s[12] >= 1 && s[12] <= 20 && s[13] >= 1 && s[13] <= 12 && amount >= 0 && rd16(s + 14) <= 10000;
+        return s[3] >= 1 && s[61] >= 1 && s[61] <= 7 && s[12] >= 1 && s[12] <= 21 && s[13] >= 1 && s[13] <= 12 && amount >= 0 && rd16(s + 14) <= 10000;
     case HOST_VERB_ATK: case HOST_VERB_DEF:
         if (amount == 0 && s[7] >> 1 == 0)
             return 0;
@@ -675,11 +675,11 @@ static int summoning_ok(const u8 *r)
     for (i = 0; i < r[61]; i++) {
         const u8 *m = r + 64 + 8 * i;
 
-        if (m[0] > 7 || !attribute_ok(m[1]) || !set_ok(m[2], 20) || m[3] > 12 || m[4] > 12 || !set_ok(m[5], ARCHETYPES)
+        if (m[0] > 7 || !attribute_ok(m[1]) || !set_ok(m[2], 21) || m[3] > 12 || m[4] > 12 || !set_ok(m[5], ARCHETYPES)
             || (rd16(m + 6) > HOST_CARDS_MAX && (rd16(m + 6) < FIRST_ID || rd16(m + 6) >= GAME_ID_END)))
             return 0;
     }
-    return r[1] >= 1 && r[1] <= 12 && r[2] >= 1 && r[2] <= 20 && r[3] >= 1 && r[3] <= 7 && r[57] == 0;
+    return r[1] >= 1 && r[1] <= 12 && r[2] >= 1 && r[2] <= 21 && r[3] >= 1 && r[3] <= 7 && r[57] == 0;
 }
 
 /* Reads the masks and lists of a file of version 28; without them none is known. */
@@ -734,7 +734,7 @@ static const char *problem(u32 size)
         if (SLOT(r) >= HOST_CARDS_MAX || used[SLOT(r)]++)
             return "wrong slot";
         if (!summoning_ok(r) || !names_ok(r, size) || rd16(r + 4) > 0x1FF || rd16(r + 6) > 0x1FF || rd32(r + 128) > PASSWORD_MAX || r[132] > 1 || r[133] > 99 || r[0] != 0
-            || (REPLACES(r) != 0 && (REPLACES(r) < FIRST_ID || REPLACES(r) >= GAME_ID_END || r[58] == HOST_IS_TOKEN)) || r[170] > (REPLACES(r) != 0) || r[171] != 0)
+            || (REPLACES(r) != 0 && (REPLACES(r) < FIRST_ID || REPLACES(r) >= GAME_ID_END || r[58] == HOST_IS_TOKEN)) || r[170] > (REPLACES(r) != 0) || r[171] > HOST_FRAMES || (r[171] != 0 && (r[56] >= HOST_CARD_SPELL || r[58] == HOST_IS_TOKEN)))
             return "wrong values";
         if (!text_ok(rd32(r + 8), size) || !text_ok(rd32(r + 12), size))
             return "wrong text";
@@ -1072,6 +1072,13 @@ void *host_card_picture(int id, int medium)
     int slot = host_card_shown(id);
 
     return slot >= 0 ? file + rd32(record_of_slot[slot] + (medium ? 20 : 16)) : 0;
+}
+
+int host_card_frame(int id)
+{
+    int slot = host_card_shown(id);
+
+    return slot >= 0 ? record_of_slot[slot][171] : 0;
 }
 
 int host_card_tile(int id)

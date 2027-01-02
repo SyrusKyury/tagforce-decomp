@@ -83,6 +83,7 @@
     "beast",
     "beast-warrior",
     "dinosaur",
+    "divine-beast",
     "dragon",
     "fairy",
     "fiend",
@@ -138,6 +139,15 @@
     "ultimate",
     "secret",
     "ghost"
+   ]
+  },
+  "frame": {
+   "type": "string",
+   "monster": true,
+   "enum": [
+    "red",
+    "blue",
+    "yellow"
    ]
   },
   "abilities": {
@@ -329,7 +339,7 @@
   var SUBTYPE = { normal: 0, continuous: 1, equip: 2, field: 3, "quick-play": 4, ritual: 5, counter: 6 };
   var RACE_NAMES = { 1: "dragon", 2: "zombie", 3: "fiend", 4: "pyro", 5: "sea-serpent", 6: "rock", 7: "machine", 8: "fish", 9: "dinosaur",
     10: "insect", 11: "beast", 12: "beast-warrior", 13: "plant", 14: "aqua", 15: "warrior", 16: "winged-beast", 17: "fairy",
-    18: "spellcaster", 19: "thunder", 20: "reptile" };
+    18: "spellcaster", 19: "thunder", 20: "reptile", 21: "divine-beast" };
   var ATTRIBUTE_NAMES = { 1: "light", 2: "dark", 3: "water", 4: "fire", 5: "earth", 6: "wind", 7: "divine" };
   var ABILITY = { effect: 1, fusion: 2, ritual: 4 };
   var UNSUPPORTED_ABILITY = [];

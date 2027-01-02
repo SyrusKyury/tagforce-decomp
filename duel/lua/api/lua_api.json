@@ -54,7 +54,8 @@
     "fairy": "",
     "spellcaster": "",
     "thunder": "",
-    "reptile": ""
+    "reptile": "",
+    "divine-beast": "The one of the Egyptian Gods"
    }
   },
   "attribute": {"text": "Attribute of a monster", "items": {"light": "", "dark": "", "water": "", "fire": "", "earth": "", "wind": "", "divine": ""}},

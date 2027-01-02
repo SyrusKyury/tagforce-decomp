@@ -200,7 +200,7 @@ typedef struct Name { const char *name; int value; } Name;
 static const Name KINDS[] = { { "monster", 15 }, { "spell", 16 }, { "trap", 32 }, { 0, 0 } };
 static const Name RACES[] = { { "dragon", 1 }, { "zombie", 2 }, { "fiend", 3 }, { "pyro", 4 }, { "sea-serpent", 5 }, { "rock", 6 }, { "machine", 7 },
     { "fish", 8 }, { "dinosaur", 9 }, { "insect", 10 }, { "beast", 11 }, { "beast-warrior", 12 }, { "plant", 13 }, { "aqua", 14 }, { "warrior", 15 },
-    { "winged-beast", 16 }, { "fairy", 17 }, { "spellcaster", 18 }, { "thunder", 19 }, { "reptile", 20 }, { 0, 0 } };
+    { "winged-beast", 16 }, { "fairy", 17 }, { "spellcaster", 18 }, { "thunder", 19 }, { "reptile", 20 }, { "divine-beast", 21 }, { 0, 0 } };
 static const Name ATTRIBUTES[] = { { "light", 1 }, { "dark", 2 }, { "water", 3 }, { "fire", 4 }, { "earth", 5 }, { "wind", 6 }, { "divine", 7 }, { 0, 0 } };
 static const Name FACES[] = { { "up", 1 }, { "down", 2 }, { 0, 0 } };
 static const Name POSITIONS[] = { { "attack", 4 }, { "defense", 8 }, { 0, 0 } };

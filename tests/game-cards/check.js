@@ -45,7 +45,7 @@ function start(file, first = "Old 1") {                  // first: the name of t
     sysstate_get: () => save.at, sysvar_get_a8c: () => 0,
     dl_tex_mode: (list, format) => { state.format = format; return list; },
     dl_tex_image: (list, _mip, w, h, stride, at) => { state.images.push({ format: state.format, w, h, stride, at }); return list + 4; },
-    dl_clut_mode: (l) => l, dl_clut_load: (l) => l,
+    dl_clut_mode: (l) => l, dl_clut_load: (l, n, at) => { state.clut = [n, at]; return l; },
   };
   const env = {};
   for (const i of WebAssembly.Module.imports(module_)) env[i.name] = given[i.name] || (() => { throw new Error("unexpected call of " + i.name); });
@@ -149,6 +149,27 @@ const tests = {
     assert.deepStrictEqual([0, 1, 2].map((i) => e.number_in_deck(0, i)), [f, OLD[30], b]);
     assert.strictEqual(g.wide(e.card_get_name(OLD[30])), "Old 31");
     for (const wrong of [3999, 6958]) assert.strictEqual(start(GC.build([card(0, "x", 0, { replaces: wrong })])).e.host_card_number(0), 0);
+  },
+  "the color of a frame, and the type of the Egyptian Gods"() {
+    const made = [card(0, "Red", 4000, { frame: "red", head: [1, 0, 21, 7, 10, 0, 0, 0] }), card(1, "Blue", 0, { frame: "blue" }), card(2, "Yellow", 0, { frame: "yellow", replaces: OLD[10] }), card(3, "Plain", 0), card(4, "Spell", 0, { frame: "red", head: [2, 0, 0, 0, 0, 0, 0, 0], def: 0 })];
+    const bytes = GC.build(made), g = start(bytes), { e } = g, n = made.map((c) => FREE[c.slot]);
+    assert.deepStrictEqual([...n, OLD[10], OLD[11]].map((k) => e.host_card_frame(k)), [1, 2, 3, 0, 0, 3, 0]);
+    assert.deepStrictEqual([e.card_get_type(n[0]), e.card_get_kind(n[0]), g.wide(e.card_db_table_sel(21))], [21, 7, "Divine-Beast"]);
+    for (const [at, v] of [[171, 4], [2, 22]]) { const bad = bytes.slice(); bad[16 + at] = v; assert.strictEqual(start(bad).e.host_card_slot(n[0]), -1, at + " = " + v); }
+    // a picture with two palettes, 16 colors of 4 bytes and of 2: only the first is read, and it stays as it was
+    for (const wide of [true, false]) {
+      const size = wide ? 4 : 2, of = (r, gr, b) => (wide ? (r | gr << 8 | b << 16 | 0xff000000) >>> 0 : (r >> 3 | gr >> 2 << 5 | b >> 3 << 11)), image = GC.gim(4, 4, 32, 1, new Uint8Array(16));
+      const gim = new Uint8Array(image.length + 0x10 + 0x40 + 32 * size), v = new DataView(gim.buffer), at = image.length;
+      gim.set(image); [0x14, 0x24].forEach((p) => v.setUint32(p, v.getUint32(p, true) + gim.length - image.length, true));
+      v.setUint16(at, 5, true); v.setUint32(at + 4, gim.length - at, true); v.setUint32(at + 8, gim.length - at, true); v.setUint32(at + 12, 0x10, true);
+      v.setUint16(at + 0x10 + 4, wide ? 3 : 0, true); v.setUint32(at + 0x10 + 0x18, 0x30, true); v.setUint16(at + 0x10 + 0x2A, 2, true); v.setUint16(at + 0x10 + 0x2C, 3, true);
+      v.setUint32(at + 0x10 + 0x30, 0x40, true); v.setUint32(at + 0x10 + 0x34, 0x40 + 16 * size, true);
+      [of(201, 156, 57), of(120, 120, 120), of(223, 194, 134), of(170, 80, 40)].forEach((c, i) => (wide ? v.setUint32(at + 0x50 + i * 4, c, true) : v.setUint16(at + 0x50 + i * 2, c, true)));
+      const p = g.alloc(gim.length); new Uint8Array(e.memory.buffer).set(gim, p);
+      const near = (i, to) => { const [count, from] = g.state.clut, c = new Uint8Array(e.memory.buffer, from + 4 * i, 4); assert.strictEqual(count, 2); to.forEach((x, k) => assert(Math.abs(c[k] - x) <= 12, [wide, i, [...c], to].join(" / "))); };
+      for (const [k, to, box] of [[1, [182, 74, 52], [211, 143, 131]], [2, [52, 84, 190], [131, 150, 216]], [3, [226, 214, 62], [238, 230, 137]]]) { assert.strictEqual(e.host_frame_palette(8, p, k), 8); near(0, [...to, 255]); near(1, [120, 120, 120]); near(2, box); near(3, [170, 80, 40]); }
+      g.state.clut = null; e.host_frame_palette(8, p, 0); e.host_frame_palette(8, p, 4); assert.strictEqual(g.state.clut, null);
+    }
   },
   "three copies are always owned, more are kept, and the save is not written"() {
     const g = start(file), before = g.u8().slice(g.save, g.save + (1 << 17));

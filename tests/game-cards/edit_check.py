@@ -82,6 +82,20 @@ def edited(page):
     ev("document.querySelector('.g-pick header button').click()")
     page.expect("the name everywhere", ev("TF_GAME_CARDS.live.get(4007)") == "Card A, new", ev("TF_GAME_CARDS.live.get(4007)"))
 
+    # the frame and the type of the Egyptian Gods
+    ev("TFCards.edit(null)")
+    wait("a new card", "!document.getElementById('editor').hidden")
+    for frame in ("yellow", "blue", "red"):
+        ev("(() => { const put = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }; put('e-name', 'The ' + '%s' + ' one'); put('e-race', 'divine-beast'); put('e-attribute', 'divine'); put('e-level', '10'); put('e-atk', '4000'); put('e-def', '4000'); put('e-text', 'Words of a god.'); put('e-frame', '%s'); })()" % (frame, frame))
+        wait("it is drawn again", "document.getElementById('e-toml').textContent.includes('frame = \"%s\"')" % frame)
+        page.expect("a frame: " + frame, 'frame = "%s"' % frame in toml() and 'race = "divine-beast"' in toml() and true("document.getElementById('e-preview').innerText.includes('Ready')"), toml())
+        page.shot("frame-%s.png" % frame)
+    ev("(() => { const e = document.getElementById('e-type'); e.value = 'spell'; e.dispatchEvent(new Event('change', { bubbles: true })); })()")
+    wait("it is a Spell", "!document.getElementById('e-toml').textContent.includes('frame')")
+    page.expect("a Spell has none", "frame" not in toml() and ev("document.getElementById('e-frame').getClientRects().length") == 0, toml())
+    ev("document.getElementById('e-cancel').click(); document.getElementById('e-cancel').click()")
+    wait("closed once more", "document.getElementById('editor').hidden")
+
     # the builders have it once, with its new name
     ev("TFCards.newDeck()")
     wait("the deck builder", "document.querySelectorAll('#d-hits li').length > 10")

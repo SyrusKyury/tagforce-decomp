@@ -902,6 +902,7 @@
       catalog.cards.forEach(function (c) { if (c.id === t.id && t.rarity) { c.rarity = t.rarity; }
         if (c.id === t.id && Array.isArray(t.filters)) { c.filters = t.filters; }
         if (c.id === t.id && t.token === true) { c.token = true; }
+        if (c.id === t.id && t.frame && t.type === "monster") { c.frame = t.frame; }
         if (c.id === t.id && Array.isArray(t.names)) { c.names = t.names; }
         if (c.id === t.id && t.copies < 3) { c.copies = t.copies; }
         if (c.id === t.id && t.replaces) { c.replaces = t.replaces; }

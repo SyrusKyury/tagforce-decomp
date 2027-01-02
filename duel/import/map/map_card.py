@@ -24,7 +24,7 @@ KIND_SPELL, KIND_TRAP, KIND_TOKEN = 13, 14, 9
 ATTRIBUTE = {1: "light", 2: "dark", 3: "water", 4: "fire", 5: "earth", 6: "wind", 7: "divine"}
 RACE = {1: "dragon", 2: "zombie", 3: "fiend", 4: "pyro", 5: "sea-serpent", 6: "rock", 7: "machine", 8: "fish",
         9: "dinosaur", 10: "insect", 11: "beast", 12: "beast-warrior", 13: "plant", 14: "aqua", 15: "warrior",
-        16: "winged-beast", 17: "fairy", 18: "spellcaster", 19: "thunder", 20: "reptile"}
+        16: "winged-beast", 17: "fairy", 18: "spellcaster", 19: "thunder", 20: "reptile", 21: "divine-beast"}
 SPELL_ICON = {0: "normal", 2: "field", 3: "equip", 4: "continuous", 5: "quick-play", 6: "ritual"}
 TRAP_ICON = {0: "normal", 1: "counter", 4: "continuous"}
 UNKNOWN_STAT_RAW = card_db_reader.UNKNOWN_STAT

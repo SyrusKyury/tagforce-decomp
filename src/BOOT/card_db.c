@@ -565,6 +565,12 @@ unsigned short *dlg_get_text(int i)
 
 unsigned short *card_db_table_sel(int i)
 {
+#ifndef __MWERKS__
+    static unsigned short divine[] = { 'D', 'i', 'v', 'i', 'n', 'e', '-', 'B', 'e', 'a', 's', 't', 0 };
+
+    if (i == 21) /* no card of the game has this type: only those of players */
+        return divine;
+#endif
     if (i != 0)
         return dlg_get_text(i + 500);
     return card_empty_text;

@@ -44,6 +44,12 @@ unsigned short *host_card_text(int row, int desc);
 /* Illustration: a GIM like the slots of cardh (0) or a raw 64x64 DXT1 like those of cardm (1); 0 when the card is the game's. */
 void *host_card_picture(int id, int medium);
 
+/* The color its author has chosen for the frame of a monster: 0 that of its kind, 1 red, 2 blue, 3 yellow. */
+#define HOST_FRAMES 3
+int host_card_frame(int id);
+/* platform/pc/frames.c: after the texture of the frame of a Normal Monster, its palette in that color. */
+void *host_frame_palette(void *list, void *gim, int frame);
+
 /* Position in the atlas of small pictures as the lists store it (page * 391 + tile), -1 when the card is the game's. */
 int host_card_tile(int id);
 
