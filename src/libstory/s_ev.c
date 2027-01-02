@@ -410,14 +410,14 @@ int host_event_bg(int n)
     return room != 0 ? st_room_to_bg(room) : -1;
 }
 
-/* The same map: where the n-th character of the player is now whom somebody can meet, or -1. */
+/* The same map: where the n-th character of the player is now, or -1. Only those of page 1, as the game marks only its own friends. */
 int host_people_bg(int n, int *item)
 {
     int i, place;
 
     for (i = 0; i < 150; i++) {
         *item = st_id_to_item(i);
-        if (!host_character(*item) || host_character_portrait(*item) == 0 || st_chr_is_away(i) || st_pl_x14_get() == i || (place = st_chr_place(i)) == 0)
+        if (!host_character_friend(*item) || host_character_portrait(*item) == 0 || st_chr_is_away(i) || st_pl_x14_get() == i || (place = st_chr_place(i)) == 0)
             continue;
         if (n-- == 0)
             return st_room_to_bg(place);

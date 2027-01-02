@@ -114,8 +114,8 @@ The form of a card shows the panel of a duel in the same way, and how many lines
 
 ## On the map of the island
 
-The faces of the characters of the author who are somewhere now stand under the arrow of that place, after the marks the game has for its own friends, and beside the room in the list of the academy: up to five in one place (`host_people_bg`, `include/host_mark_field.h`).
-One without a face of his own is not marked there; neither is the partner.
+The faces of the characters of page 1 of the author who are somewhere now stand under the arrow of that place, after the marks the game has for its own friends, and beside the room in the list of the academy: up to five in one place (`host_people_bg`, `include/host_mark_field.h`).
+Those of pages 2 and 3 are never marked there, one without a face of his own is not, and neither is the partner.
 
 ## The rooms
 
