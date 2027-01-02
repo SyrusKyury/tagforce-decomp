@@ -17,7 +17,7 @@
     "    'warrior winged-beast fairy spellcaster thunder reptile')\n",
     "  local ATTRIBUTES = words('light dark water fire earth wind divine')\n",
     "  local TYPES, FACES, POSITIONS = {monster=15, spell=16, trap=32}, {up=1, down=2}, {attack=4, defense=8}\n",
-    "  local MONSTER_KINDS, ICONS = bits('normal effect fusion ritual'), bits('normal counter field equip continuous quick-play ritual')\n",
+    "  local MONSTER_KINDS, ICONS = {normal=1, effect=2, fusion=4, ritual=8, flip=64}, bits('normal counter field equip continuous quick-play ritual')\n",
     "  local GAME_ZONES = {monster=1, spelltrap=2, hand=4, deck=8, graveyard=16, banished=32, extra=64}\n",
     "  local PLAYERS, CONTROLLERS = {self=0, opponent=1, both=2}, {self=0, opponent=1, any=2}\n",
     "  local RULES = bits('cannot_attack cannot_change_position not_tributed_for_summon not_targeted not_destroyed_by_effects not_banished ' ..\n",

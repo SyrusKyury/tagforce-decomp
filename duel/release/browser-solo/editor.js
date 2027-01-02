@@ -423,11 +423,18 @@ const TFEditor = (() => {
     $("e-edited-what").replaceChildren("This is ", make("b", { textContent: gameName(number) || "card " + number }), " of the game. What you change here is seen in every deck, pack and list that has it.");
     $("e-keep-help").textContent = !keep ? `Now it does only what you write in Effects${fusion ? ", and needs the materials you choose in Summon" : ""}, in the place of what it did.` : monster && !fusion ? "It does what it did. If you add effects of yours, of its own only those that the player activates by hand stay." : "It does what it did. To give it effects of yours, take the tick away.";
   }
+  const FLIP_EFFECT = { program: 1, timing: "flipped", do: [{ verb: "draw", side: "self", n: 1 }] };
+  let flipAdded = null;
   /* After the kind changed: choices that no longer fit are replaced, scripts written by hand stay. */
   function refit() {
     if (TFWriter.classOf(card) !== "gemini") {              // its second Normal Summon goes with the kind
       const wakes = (s) => ((TFWriter.parse(s.text) || {}).do || []).some((x) => x.verb === "wake" && x.pick === "self");
       for (let k = scripts.length - 1; k >= 0; k--) { if (wakes(scripts[k])) { scripts.splice(k, 1); } }
+    }
+    if (TFWriter.classOf(card) !== "flip" && flipAdded !== null) {      // the one that came with the kind goes with it, if nobody has changed it
+      const same = (r) => JSON.stringify(TFWriter.normalizeProgram(card, r)), k = scripts.findIndex((s) => s.key === flipAdded), now = k >= 0 && TFWriter.parse(scripts[k].text);
+      if (now && now.do && same(now) === same(FLIP_EFFECT)) { scripts.splice(k, 1); }
+      flipAdded = null;
     }
     scripts.forEach((s) => {
       const recipe = TFWriter.parse(s.text);
@@ -436,6 +443,7 @@ const TFEditor = (() => {
     const joins = scripts.filter((s) => ((TFWriter.parse(s.text) || {}).do || []).some((x) => x.verb === "union"));
     if (TFWriter.classOf(card) === "union" && !joins.length) { addScript({ program: 1, timing: "ignition", do: [{ verb: "union" }] }); }
     if (TFWriter.classOf(card) === "gemini" && !scripts.some((s) => ((TFWriter.parse(s.text) || {}).do || []).some((x) => x.verb === "wake" && x.pick === "self"))) { addScript({ program: 1, timing: "ignition", do: [{ verb: "wake", pick: "self" }] }); }
+    if (TFWriter.classOf(card) === "flip" && !scripts.some((s) => (TFWriter.parse(s.text) || {}).timing === "flipped")) { addScript(FLIP_EFFECT); flipAdded = scripts[scripts.length - 1].key; }
     const rules = rulesScript();
     if (rules) { setRules(TFWriter.parse(rules.text).rules); }
     drawRules();
@@ -648,7 +656,7 @@ const TFEditor = (() => {
       monsters && between("atk", "ATK", points),
       monsters && between("def", "DEF", points),
       monsters && one("position", "Battle position", "Monsters", pick("position", "Battle position", [["attack", "Attack"], ["defense", "Defense"]])),
-      monsters && one("monster", "Normal, Effect, Fusion or Ritual", "Monsters", () => [ticks("Monster cards", part("monster"), TFWriter.MONSTER_KINDS.map((k) => [k, word(k)]), f.monster, (monster) => put({ monster }), "frame")], { wide: true, parts: TFWriter.MONSTER_KINDS.map((k) => "monster." + k) }),
+      monsters && one("monster", "Normal, Effect, Fusion, Ritual or Flip", "Monsters", () => [ticks("Monster cards", part("monster"), TFWriter.MONSTER_KINDS.map((k) => [k, word(k)]), f.monster, (monster) => put({ monster }), "frame")], { wide: true, parts: TFWriter.MONSTER_KINDS.map((k) => "monster." + k) }),
       monsters && one("material", "Went away as a Fusion Material", "Monsters", () => [tick("Went to the Graveyard, or was banished, as a Fusion Material", part("material"), Boolean(f.material), (material) => put({ material }))], { start: () => put({ material: true }) }),
       more.rank && monsters && one("rank", "Only the highest or the lowest", "Monsters", pick("rank", "Of those that fit", Object.entries(TFWriter.RANKS))),
       more.different && one("different", "With different names", "Any card", () => [tick("Each name counts once", part("different"), Boolean(f.different), (different) => put({ different }))], { start: () => put({ different: true }) }),

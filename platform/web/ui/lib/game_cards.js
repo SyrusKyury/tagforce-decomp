@@ -127,7 +127,7 @@ const GC = (() => {
   //      prohibition, in the next turn too) + 2 x (1 becomes the amount, 2 doubled, 3 halved); s16 amount, what it is a part of (OF, STAT); u32 rules, or u16
   //      prohibitions, or type and level and u16 DEF of a Token (a Token card of the player or a Token of the game: the "one card" of the filter); 16 filter of the cards; 36 filter of "for each"; 56 u32 text;
   //      60 FLAG, attribute (or type), only the first n cards of the deck, 1 = to the opponent's field; 64 filter of the card at 84 (OF), 85 1 = only if it does not fit
-  // A filter, 20 bytes: kinds (1 Normal, 2 Effect, 4 Fusion, 8 Ritual Monster, 16 Spell, 32 Trap), attribute, race, icons of Spells and
+  // A filter, 20 bytes: kinds (1 Normal, 2 Effect, 4 Fusion, 8 Ritual Monster, 16 Spell, 32 Trap, 64 a monster with a Flip effect), attribute, race, icons of Spells and
   // Traps (bits), lowest and highest level, number of an archetype, flags (1 face-up, 2 face-down, 4 attack, 8 defense, 16 not this card);
   // u16 lowest and highest ATK and DEF / 10 (highest 0xFFFF = any), u16 one card (slot + 1 or a number of the game, 0 = any), u16 0.
   // Sides: 0 yours, 1 the opponent's, 2 both. Zones: 1 monsters, 2 Spells and Traps, 4 hand, 8 deck, 16 Graveyard, 32 banished, 64 extra deck, 128 the counters on the card
@@ -153,7 +153,7 @@ const GC = (() => {
   const DID = { ...Object.fromEntries(Object.keys(TFWriter.DEEDS).map((k, i) => [k, i + 1])), ...Object.fromEntries(Object.keys(TFWriter.POINTS).map((k, i) => [k, i + 32])) }, DURING = { turn: 0, last_turn: 1, duel: 2, summoned: 3 }, STATS_LIKE = { higher: 1, lower: 2, equal: 3 }, NAMED = { by: 1, names: 2, either: 3 }, SAME_BIT = { race: 16, attribute: 32, name: 64, archetype: 128 };
   const WAS = Object.fromEntries(Object.keys(TFWriter.WAS).map((k, i) => [k, i + 1])), RANK = Object.fromEntries(Object.keys(TFWriter.RANKS).map((k, i) => [k, i + 1]));
   const NAMES = 8;                                       // cards a text can name
-  const KINDS = { normal: 1, effect: 2, fusion: 4, ritual: 8 }, HEAD = 136, STEP = 96;
+  const KINDS = { normal: 1, effect: 2, fusion: 4, ritual: 8, flip: 64 }, HEAD = 136, STEP = 96;
   // a Flip Summon posts both of these itself; every other pair can be on one card, also twice the same moment
   const SAME = [['summon', 'flipped']];
   const bits = (list) => list.reduce((n, z) => n | ZONE[z], 0);

@@ -53,6 +53,7 @@ int duel_phase_ok2(unsigned int p);                              /* p may Specia
 void duel_088263A8(unsigned int p, DuelCard *c, int faceup, unsigned int why); /* Special Summon */
 int duel_088CB55C(unsigned int p, DuelCard *c, int f);           /* from the deck to the hand, shown */
 int card_is_monster(int id);
+int card_get_special_group(int id);
 int card_get_level(int id);
 extern int duel_step;                                            /* of the effect that resolves: 0x80 first */
 extern int duel_w_08914908;                                      /* of host_effect_use */
@@ -981,6 +982,8 @@ static int host_filter(const unsigned char *f, const HostRef *r, unsigned int p,
         kinds = of_frame[card_get_attribute(id) & 15] | (trap ? 2 : 0);
         if (r->zone <= 4 ? host_gemini_asleep(r->p, r->zone) : r->zone == 0xE && host_card_class(id) == HOST_CLASS_GEMINI) {
             kinds = 1;
+        } else if (monster && card_get_special_group(id) == 1) {      /* of the game's list, or host_card_flips */
+            kinds |= HOST_KIND_FLIP;
         }
         if (!(kinds & f[0])) {
             return 0;

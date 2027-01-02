@@ -7948,7 +7948,7 @@ static void battle_plans(void)
 
 /* ---- what players have reported. A file of their own (cards.js FILE y) */
 enum { Y_POT, Y_SPICE_TRAP, Y_SPICE, Y_TRAP, Y_TURNS, Y_FLIPS, Y_ALONE, Y_WEAKENS, Y_SWAPPED, Y_SWAPS, Y_FROM_DEF, Y_KOALA, Y_PAYS, Y_ANY_POT, Y_NOT_YOURS, Y_SWAPS_ONCE, Y_BEAST,
-       Y_KILLS, Y_WHEN_YOU, Y_IF_YOU, Y_COMES, Y_CALLS, Y_TRIBUTE, Y_REBORN, Y_TWO_BACK, Y_LATER, Y_ONE_FIGHT, Y_HUSH, Y_BOOST };
+       Y_KILLS, Y_WHEN_YOU, Y_IF_YOU, Y_COMES, Y_CALLS, Y_TRIBUTE, Y_REBORN, Y_TWO_BACK, Y_LATER, Y_ONE_FIGHT, Y_HUSH, Y_BOOST, Y_FLIP_ALL, Y_FLIP_BACK };
 int duel_field_def(unsigned int p, int z);
 int duel_field_level(unsigned int p, int z);
 int duel_field_atk(unsigned int p, int z);
@@ -8023,6 +8023,18 @@ static void reports(void)
     in_grave(0, OLD);
     play(1, s_card(Y_REBORN));
     check("in the chain", aimed, 0xE + 1); check("it comes", where_is(1, OLD) >= 0, 1);
+    end();
+
+    begin("monsters with a Flip effect, those of the game too");
+    on_field(1, 0, s_card(Y_FLIPS)); on_field(1, 1, 0xFCE); on_field(1, 2, s_card(Y_ALONE)); on_field(1, 3, OLD); set_down(1, 4, s_card(Y_FLIPS));
+    play(0, s_card(Y_FLIP_ALL));
+    check("gone", FIELD(1, 0) == 0 && FIELD(1, 1) == 0, 1); check("the others stay", FIELD(1, 2) != 0 && FIELD(1, 3) != 0, 1);
+    check("what is face-down is not known", FIELD(1, 4) != 0, 1);
+    in_grave(0, OLD); in_grave(0, s_card(Y_ALONE));
+    check("none to take back", can_use(Y_FLIP_BACK), 0);
+    in_grave(0, s_card(Y_FLIPS));
+    play(0, s_card(Y_FLIP_BACK));
+    check("it is in the hand", duel.players[0].n_hand == 1 && duel.players[0].hand[0].id == s_card(Y_FLIPS), 1);
     end();
 
     begin("until the end of the Damage Step");
