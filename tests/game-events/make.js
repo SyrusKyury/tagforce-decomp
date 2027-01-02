@@ -2,6 +2,9 @@
 "use strict";
 const fs = require("fs"), path = require("path"), lib = path.join(__dirname, "../../platform/web/ui/lib/");
 const E = require(lib + "events.js"), people = require("../game-characters/make.js").out;
+{ /* Ami, of page 1, gets the small picture of Kai, of page 3 */
+  const v = new DataView(people.buffer, people.byteOffset), n = v.getUint32(8, true), size = [...Array(2000).keys()].slice(80).find((k) => people[12 + k] === 135 && people[12 + 2 * k] === 49), at = (number) => [...Array(n).keys()].map((i) => 12 + i * size).find((o) => people[o] === number);
+  v.setUint32(at(49) + 72, v.getUint32(at(47) + 72, true), true); }
 const say = (say, more = {}) => ({ kind: "say", who: "me.kai", say, ...more });
 /* 0: Kai (47) comes by himself on 15 to 20 June and asks for a duel */
 const first = { id: "me.first", name: "First", start: "auto", parts: [1], from: "06-15", to: "06-20", until: "12:00", days: "week", step: [

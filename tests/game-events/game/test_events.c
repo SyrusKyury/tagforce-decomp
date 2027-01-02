@@ -87,7 +87,7 @@ int st_chr_affinity(int i);
 void st_chr_affinity_set(int i, int v);
 
 void stt_set_c();
-int host_event_walk(void); int host_event_clock(int kind, int *arg); int host_event_bg(int n); int host_event_stops(void); int host_people_bg(int n, int *item);
+int host_event_walk(void); int host_event_clock(int kind, int *arg); int host_event_bg(int n); int host_event_stops(void); int host_people_bg(int n, int *item); int st_room_to_bg(int room);
 void money_add(int delta);
 int sysstate_get_u32_54(int i);
 void st_event_start(int kind, int chr, int ev);
@@ -228,7 +228,7 @@ void suite(void)
     { int kai = st_id_to_deck(47); st_chr_save[kai].look = 3; st_chr_save[kai].x0c = 1; st_chr_save[1].look = 3; st_chr_save[2].look = 3; room = 5;
       date.month = 4; date.day = 4; CHECK(st_chr_place(kai) == 3 && st_chr_place(0) == st_chr_look(0));
       date.day = 5; date.slot = 30; CHECK(st_chr_place(kai) == 12 && st_chr_x(kai) == 7 && st_chr_y(kai) == 8 && st_chr_dir(kai) == 3 && st_chr_place(1) == 3); st_chr_save[0].look = 3; EQUAL(st_chr_place(0), 0);      /* Jaden only speaks: he is nowhere */
-      CHECK(same(walk(4, 5, 30, 0), "nothing")); EQUAL(host_people_bg(0, &i), 0x12); CHECK(i == 47 && host_people_bg(1, &i) == -1); room = 12; CHECK(walk(4, 5, 30, 0)[0] != 'n'); EQUAL(st_chr_place(kai), 3);      /* it has begun: he is where he would be */
+      CHECK(same(walk(4, 5, 30, 0), "nothing")); EQUAL(host_people_bg(0, &i), -1); st_chr_save[st_id_to_deck(49)].look = 3; EQUAL(host_people_bg(0, &i), st_room_to_bg(st_chr_place(st_id_to_deck(49)))); CHECK(i == 49 && host_people_bg(1, &i) == -1); st_chr_save[st_id_to_deck(49)].look = 0; room = 12; CHECK(walk(4, 5, 30, 0)[0] != 'n'); EQUAL(st_chr_place(kai), 3);      /* it has begun: he is where he would be */
       for (i = 0; heard[i] && heard[i] != 'm'; i++) { } CHECK(heard[i] == 'm' && heard[i + 1] == '2' && heard[i + 3] == '4');
       CHECK(st_duel_pending() && same(back(st_duel_param2(), 1) + 0, heard) && heard[0] == 'm' && heard[1] == '2');
       for (i = 0; heard[i]; i++) { } CHECK(heard[i - 1] == '0' && heard[i - 2] == 'm');      /* the room has its own again */
