@@ -332,34 +332,47 @@ static void letters(const u32 *from, u32 *to)
         }
 }
 
-/* The rain of a Secret: thin slanted lines without a gap, each as bright at its lower end as a drop, 128x256. It is the same again after 64 dots to the right and 128 down. */
-static u32 rain[128 * 256];
-static void fall(void)
+/* The glitter of a Secret, as in the card editor: beads of light side by side on slanted lines, which light up in strokes; between these single ones shine, and the others glow a little.
+   512x512, two dots of it for each of the screen; the same again after 256, so a place can begin anywhere in the first 256. */
+#define BEADS 64
+#define GLITTER 512
+static u32 glitter[GLITTER * GLITTER];
+static void shine(void)
 {
-    static float drop[64][8];
-    float v[64];
-    int x, y, k;
+    static float lit[BEADS][BEADS];                                  /* by line, from upper right to lower left, and along it */
+    static const float round[4] = { 0.55f, 1, 1, 0.55f };
+    int n, k, r, x, y;
 
-    if (rain[0] != 0)
+    if (glitter[0] != 0)
         return;
     seed = 23;
-    for (x = 0; x < 64; x++)
-        for (k = 0; k < 8; k++)
-            drop[x][k] = next();
-    for (y = 0; y < 128; y++) {
-        for (x = 0; x < 64; x++) {
-            int at = (y + x * 37 % 16 * 8 + x % 3) % 128;
-            float t = (float)(at % 16) / 16, a = drop[x][at / 16];
+    for (n = 0; n < BEADS; n++)
+        for (k = 0; k < BEADS; k++) {
+            float one = next();
 
-            v[x] = 0.3f + 0.7f * a * a * t * t + 0.25f * (1 - t) * drop[x][(at / 16 + 7) % 8] * (t < 0.2f);
+            lit[n][k] = one < 0.1f ? 0.45f + 0.5f * next() : 0.06f + 0.1f * next();
         }
-        for (x = 0; x < 128; x++) {
-            int at = 2 * x + y;
-            float p = v[at / 2 % 64], q = v[(at / 2 + 1) % 64];
+    for (n = 0; n < 70; n++) {
+        int line_ = (int)(next() * 63.9f), from = (int)(next() * 63.9f), size = 4 + (int)(next() * 13), thick = 1 + (int)(next() * 3.9f);
 
-            rain[y * 128 + x] = rain[(y + 128) * 128 + x] = rgba(255, 255, 255, 255 * (at % 2 ? (p + q) / 2 : p));
+        for (r = 0; r < thick; r++) {
+            int begin = from + (int)(next() * 4), end = begin + size - (int)(next() * 3);
+
+            for (k = begin; k < end; k++)
+                lit[(line_ + r) % BEADS][k % BEADS] = 0.6f + 0.4f * next();
         }
     }
+    for (y = 0; y < GLITTER; y++)
+        for (x = 0; x < GLITTER; x++)
+            glitter[y * GLITTER + x] = rgba(255, 255, 255, 255 * round[x % 4] * round[y % 4] * lit[(x / 4 + y / 4) % BEADS][x / 4 % BEADS]);
+}
+
+/* How much of the light falls on a place now: two curtains of beads, one is bright where the other is not. */
+static float falls(int second, float x, float y, u32 f)
+{
+    float s = sway(f + 4000 + (u32)(300 * x + 170 * y), 480);
+
+    return 0.4f + 0.6f * (second ? 1 - s : s);
 }
 
 /* From the illustration in art, at the places of art_at. */
@@ -395,11 +408,11 @@ static void bake(int skin, u32 *tex)
                 a[at] = rgba(pale + 3, pale, pale - 5, 255);
                 b[at] = rgba((m + 0.62f * (70 + 0.74f * (r * 1.25f - 0.25f * gray[i]))) * dark, (m + 0.62f * (70 + 0.74f * (g * 1.25f - 0.25f * gray[i]))) * dark,
                              (m + 0.62f * (70 + 0.74f * (bl * 1.25f - 0.25f * gray[i]))) * (dark + 0.04f), 255);
-            } else if (skin == HOST_SKIN_SECRET) {                    /* a: darker behind the figure. b and c, 128x128: how strong the rain is there (wet) */
-                float k = 0.92f - 0.38f * back[i];
+            } else if (skin == HOST_SKIN_SECRET) {                    /* a: darker behind the figure. b and c, 128x128: how strong the glitter is there (wet) */
+                float k = 0.95f - 0.5f * back[i];
 
                 a[at] = rgba(r * k, g * k, bl * k, 255);
-                b[i / W * 128 + i % W] = (u32)byte_of(255 * (0.3f + 0.7f * back[i]));
+                b[i / W * 128 + i % W] = (u32)byte_of(255 * (0.12f + 0.88f * back[i]));
             } else {                                                  /* Ultimate, a: stamped in metal. b: where it catches the light */
                 int l = x > 0 ? i - 1 : i, p = x < W - 1 ? i + 1 : i, u = y > 0 ? i - W : i, d = y < W - 1 ? i + W : i;
                 float nx = work[l] - work[p] + (back[l] - back[p]) * 0.045f, ny = work[u] - work[d] + (back[u] - back[d]) * 0.045f, n = __builtin_sqrtf(nx * nx + ny * ny + 1);
@@ -478,7 +491,7 @@ static float band(float at, u32 frame, u32 period)
     return clamp(1 - d * 2.6f);
 }
 
-enum { C_BASE, C_RAINBOW, C_GHOST, C_SEEN, C_RAIN, C_RAIN2, C_METAL, C_NAME };
+enum { C_BASE, C_RAINBOW, C_GHOST, C_SEEN, C_RAIN, C_RAIN2, C_FRAME, C_METAL, C_NAME };
 
 static u32 color(int what, int skin, u32 f, float x, float y)         /* x, y: 0 to 1 over the piece */
 {
@@ -493,10 +506,11 @@ static u32 color(int what, int skin, u32 f, float x, float y)         /* x, y: 0
         return rainbow(y * 0.9f + 0.45f * x - turn * 2, 0.72f, 1.02f, 1);
     case C_SEEN:
         return rgba(255, 255, 255, 255 * (0.14f + 0.14f * sway(f, 420)));
+    case C_FRAME:
+        what = C_RAIN2;                                              /* fall through */
     case C_RAIN:
-        return rainbow(x * 1.1f - 0.5f * y - turn * 2, 0.04f, 1, 1);
-    case C_RAIN2:
-        return rainbow(x * 1.1f - 0.5f * y - turn * 2 + 0.14f, 0.3f, 1, 0.75f);
+    case C_RAIN2:                                                    /* red below, then yellow, green and blue, as light is broken on a foil */
+        return rainbow(0.68f - 0.7f * y + 0.1f * x + 0.25f * sway(f, 1100) - 0.15f, 0.14f, 1.25f, falls(what == C_RAIN2, x, y, f));
     case C_METAL:
         return rgba(255, 246, 226, 255 * (0.08f + 0.6f * band(slant / 1.45f, f, 420)));
     case C_NAME:
@@ -542,18 +556,31 @@ static void add(HostFoilPass *p, const u32 *tex, int blend, int what, int skin, 
 
     p->w = 128;
     p->h = 64;
-    if (what == C_RAIN || what == C_RAIN2) {                         /* tex: of the card, for its strength; the rain falls over it */
-        const u32 *wet = tex;
-        u32 down = what == C_RAIN ? f : f / 2 + 40;
+    if (what == C_FRAME) {                                           /* the whole card, 108x154, without the illustration and the text */
+        static const unsigned char part[5][4] = { { 3, 3, 102, 30 }, { 3, 33, 11, 81 }, { 94, 33, 11, 81 }, { 3, 114, 102, 3 }, { 3, 148, 102, 3 } };
 
-        n = piece(v, what == C_RAIN ? 0 : 29, (int)(127 - down % 128), W, W, 0, 0, W, W, x, y, what, skin, f);
+        for (n = 0, i = 0; i < 5; i++)
+            n += piece(v + n, 0, 0, part[i][2], part[i][3], part[i][0], part[i][1], 108, 154, x, y, what, skin, f);
+        for (i = 0; i < n; i++) {
+            v[i].u = (short)(2 * (v[i].x - x) + 90);
+            v[i].v = (short)(2 * (v[i].y - y) + 130);
+            v[i].color = (v[i].color & 0xFFFFFF) | (v[i].color >> 24) * 3 / 5 << 24;
+        }
+        tex = glitter;
+        p->w = p->h = GLITTER;
+    } else if (what == C_RAIN || what == C_RAIN2) {                  /* tex: of the card, for its strength */
+        const u32 *wet = tex;
+
+        n = piece(v, 0, 0, W, W, 0, 0, W, W, x, y, what, skin, f);
         for (i = 0; i < n; i++) {
             int px = v[i].x - x, py = v[i].y - y;
 
+            v[i].u = (short)(2 * px + (what == C_RAIN2 ? 148 : 0));
+            v[i].v = (short)(2 * py + (what == C_RAIN2 ? 84 : 0));
             v[i].color = (v[i].color & 0xFFFFFF) | (v[i].color >> 24) * wet[(py < W ? py : W - 1) * 128 + (px < W ? px : W - 1)] / 255 << 24;
         }
-        tex = rain;
-        p->h = 256;
+        tex = glitter;
+        p->w = p->h = GLITTER;
     } else if (what == C_NAME) {
         n = piece(v, 80, 40, 48, 12, 0, 0, NAME_W, NAME_H, x, y, what, skin, f);
         n += piece(v + n, 80, 52, 48, 8, 48, 0, NAME_W, NAME_H, x, y, what, skin, f);
@@ -605,9 +632,11 @@ int host_foil_big(int id, int skin, const void *gim, unsigned int frame, int ax,
         break;
     case HOST_SKIN_SECRET:
         add(&p[n++], t[0], HOST_FOIL_OVER, C_BASE, skin, frame, ax, ay);
-        fall();
+        shine();
         add(&p[n++], t[1], HOST_FOIL_ADD, C_RAIN, skin, frame, ax, ay);
         add(&p[n++], t[1], HOST_FOIL_ADD, C_RAIN2, skin, frame, ax, ay);
+        if (name)
+            add(&p[n++], t[1], HOST_FOIL_ADD, C_FRAME, skin, frame, ax - 15, ay - 34);
         break;
     case HOST_SKIN_GHOST:
         add(&p[n++], t[0], HOST_FOIL_OVER, C_GHOST, skin, frame, ax, ay);
@@ -655,25 +684,31 @@ int host_foil_small(int skin, unsigned int frame, int x, int y, HostFoilPass *p)
         for (i = 0, v = (HostFoilVert *)p[0].v; i < p[0].n; i++)
             v[i].color = (v[i].color & 0xFFFFFF) | 0xA0000000;
         break;
-    case HOST_SKIN_SECRET:                                           /* the lines one by one: another texture here would take the place of the list's own */
+    case HOST_SKIN_SECRET:                                           /* short slanted strokes one by one: another texture here would take the place of the list's own */
         wash(&p[n++], HOST_FOIL_OVER, C_METAL, skin, frame, x + X, y + Y, TW, TH);
         for (i = 0, v = (HostFoilVert *)p[0].v; i < p[0].n; i++)
-            v[i].color = 0x38000000;
-        v = take(TW * 2 * 6);
+            v[i].color = 0x50000000;
+        v = take(36 * 6);
         p[n].v = v;
-        for (c = 0; c < TW; c++)
-            for (k = 0; k < 2; k++, v += 6) {
-                float bright = 0.3f + 0.4f * sway(frame * 2 + (u32)(c * 53 + k * 97), 110);
+        for (c = 0; c < 36; c++, v += 6) {
+            static const unsigned char place[6][2] = { { 2, 0 }, { 3, 0 }, { 0, 3 }, { 3, 0 }, { 1, 3 }, { 0, 3 } };
+            int px = c % 6 * 3, py = c / 6 * 3;
+            float bright = 0.15f + 0.85f * sway(frame * 2 + (u32)(c * 53 % 211), 210);
 
-                piece(v, 0, 0, 1, TH / 2, 0, 0, 1, TH / 2, x + X + c, y + Y + k * (TH / 2), C_RAIN, skin, frame);
-                for (i = 0; i < 6; i++)                              /* it is brighter at its lower end */
-                    v[i].color = rainbow((float)c / TW * 1.1f - (float)(v[i].y - y - Y) * 0.5f / TH - (float)(frame % 600) / 300, 0.1f, 1, v[i].y == y + Y + (k + 1) * (TH / 2) ? bright : bright * 0.6f);
+            for (i = 0; i < 6; i++) {
+                u32 l = color(C_RAIN, skin, frame, (float)px / TW, (float)py / TH);
+
+                v[i].u = v[i].v = v[i].z = v[i].pad = 0;
+                v[i].x = (short)(x + X + px + place[i][0]);
+                v[i].y = (short)(y + Y + py + place[i][1]);
+                v[i].color = (l & 0xFFFFFF) | (u32)byte_of(255 * bright) << 24;
             }
+        }
         p[n].tex = 0;
         p[n].w = p[n].h = 0;
         p[n].blend = HOST_FOIL_ADD;
-        p[n].n = TW * 2 * 6;
-        room_at += TW * 2 * 6;
+        p[n].n = 36 * 6;
+        room_at += 36 * 6;
         n++;
         break;
     default:
@@ -772,7 +807,7 @@ const unsigned int *host_foil_medium(int id, int skin, const void *dxt, unsigned
     wet = b + MN;
     if (fresh && skin >= HOST_SKIN_ULTIMATE)
         medium_bake(skin, dots, a);
-    fall();
+    shine();
     memcpy(k->tex, dots, sizeof dots);
     if (skin == HOST_SKIN_RARE) {                                    /* only its name shines */
         for (y = 4; y < 9; y++)
@@ -803,12 +838,12 @@ const unsigned int *host_foil_medium(int id, int skin, const void *dxt, unsigned
                 break;
             case HOST_SKIN_SECRET:
                 l = color(C_RAIN, skin, frame, fx, fy);
-                t = (float)(rain[(127 - frame % 128 + (u32)y) * 128 + (u32)x] >> 24) * (float)wet[i] / 65025;
+                t = (float)(glitter[(2 * y + 1) * GLITTER + 2 * x + 1] >> 24) * (float)(l >> 24) / 255 * (float)wet[i] / 65025;
                 r += red(l) * t;
                 g += green(l) * t;
                 bl += blue(l) * t;
                 l = color(C_RAIN2, skin, frame, fx, fy);
-                t = 0.75f * (float)(rain[(127 - (frame / 2 + 40) % 128 + (u32)y) * 128 + 29 + (u32)x] >> 24) * (float)wet[i] / 65025;
+                t = (float)(glitter[(2 * y + 85) * GLITTER + 2 * x + 149] >> 24) * (float)(l >> 24) / 255 * (float)wet[i] / 65025;
                 r += red(l) * t;
                 g += green(l) * t;
                 bl += blue(l) * t;
