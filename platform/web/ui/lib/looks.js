@@ -65,6 +65,77 @@ const TFLooks = (() => {
     for (let row = 0; row < ROWS; row++) for (let column = 0; column < COLUMNS; column++) g.drawImage(picture(2 * row + 1, column ? column - 1 : undefined), 0, 9, W, H, column * W * S, row * H * S, W * S, H * S);
     return c;
   }
+  /* The big figure and the portrait to paint over. A talk covers the figure from line 194 of 256 on with its window (the screen has 272 lines, the window begins at 210); lists and
+     duels show only the square of 40 x 40 at (5, 13) of the portrait, other screens all of it (HOST_PORTRAIT, cl_draw_card, dd_face_draw). */
+  const WINDOW = 194, SEEN = [5, 13, 40, 40];
+  /* Where the head of a figure is, in lines of 256: the top of the hair, the mouth and its middle, how wide the figure is. Without the disc a figure that fills the room as a bust does. */
+  const USUAL = { top: 14, mouth: 92, x: 128, left: 34, right: 222, count: 0, shade: null };
+  /* The middle values of the figures of the game: bust-ups as TFView.bust draws them, 480 x 272, of which a figure of the author fills the 256 x 256 at (112, 16). */
+  function measure(busts) {
+    const middle = (l) => l.sort((a, b) => a - b)[l.length >> 1], found = [], sum = new Uint16Array(FACE * FACE);
+    for (const b of busts) {
+      if (!b.mouth || b.mouth.w > 90) continue;
+      const c = board(FACE, FACE), g = c.getContext('2d', { willReadFrequently: true });
+      g.drawImage(b, -112, -16);
+      const d = g.getImageData(0, 0, FACE, FACE).data, one = { top: FACE, left: FACE, right: 0, mouth: b.mouth.y - 16, x: b.mouth.x - 112 };
+      for (let y = 0; y < FACE; y++) for (let x = 0; x < FACE; x++) if (d[4 * (y * FACE + x) + 3] > 60) { sum[y * FACE + x]++; one.top = Math.min(one.top, y); if (y > 120) { one.left = Math.min(one.left, x); one.right = Math.max(one.right, x); } }
+      if (one.top < one.mouth - 10) found.push(one);
+    }
+    if (!found.length) return USUAL;
+    const shade = board(FACE, FACE), g = shade.getContext('2d'), image = g.createImageData(FACE, FACE);
+    sum.forEach((n, i) => { image.data.set([96, 128, 190, 190 * n / found.length], 4 * i); });
+    g.putImageData(image, 0, 0);
+    return { ...Object.fromEntries(['top', 'mouth', 'x', 'left', 'right'].map((k) => [k, middle(found.map((f) => f[k]))])), count: found.length, shade };
+  }
+  const person = (g, m) => {                               // a head and shoulders where they usually are
+    const high = m.mouth - m.top, chin = m.mouth + 0.22 * high, wide = high * 0.62, half = (m.right - m.left) / 2, mid = (m.left + m.right) / 2;
+    g.beginPath(); g.moveTo(m.x - wide * 0.42, chin - 4); g.lineTo(m.x - wide * 0.42, chin + high * 0.28);
+    g.quadraticCurveTo(mid - half, chin + high * 0.34, mid - half, chin + high * 0.9); g.lineTo(mid - half * 0.9, FACE); g.lineTo(mid + half * 0.9, FACE); g.lineTo(mid + half, chin + high * 0.9);
+    g.quadraticCurveTo(mid + half, chin + high * 0.34, m.x + wide * 0.42, chin + high * 0.28); g.lineTo(m.x + wide * 0.42, chin - 4); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.ellipse(m.x, (m.top + chin) / 2, wide * 0.84, (chin - m.top) / 2, 0, 0, 7); g.fill(); g.stroke();
+    return chin;
+  };
+  const note = (g, text, x, y, size, colour) => { g.font = `600 ${size}px sans-serif`; g.textBaseline = 'alphabetic'; g.lineWidth = size / 3.5; g.strokeStyle = 'rgba(10, 14, 24, .85)'; g.lineJoin = 'round'; g.strokeText(text, x, y); g.fillStyle = colour; g.fillText(text, x, y); };
+  /* 1024 x 1024: the figure is stored as 256 x 256. m: what measure gives. */
+  function figureTemplate(m = USUAL) {
+    const S = 4, c = board(FACE * S, FACE * S), g = c.getContext('2d'), line = (y, text, colour) => { g.strokeStyle = colour; g.lineWidth = 0.6; g.setLineDash([4, 2]); g.beginPath(); g.moveTo(0, y); g.lineTo(FACE, y); g.stroke(); g.setLineDash([]); note(g, text, 3, y - 2, 6, colour); };
+    g.scale(S, S);
+    if (m.shade) g.drawImage(m.shade, 0, 0);
+    g.fillStyle = m.shade ? 'rgba(0, 0, 0, 0)' : 'rgba(96, 128, 190, .45)'; g.strokeStyle = '#2b3245'; g.lineWidth = 0.8;
+    const chin = person(g, m), eyes = m.mouth - 0.36 * (m.mouth - m.top);
+    g.fillStyle = 'rgba(220, 60, 60, .22)'; g.fillRect(0, WINDOW, FACE, FACE - WINDOW);
+    line(m.top, 'Top of the hair', '#7dd3fc'); line(eyes, 'Eyes', '#7dd3fc'); line(m.mouth, 'Mouth', '#7dd3fc'); line(chin, 'Chin', '#7dd3fc');
+    line(WINDOW, 'From here down the window with the words covers him', '#fca5a5');
+    g.strokeStyle = 'rgba(125, 211, 252, .7)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(m.x, 0); g.lineTo(m.x, FACE); g.stroke();
+    g.strokeStyle = '#e5e7eb'; g.lineWidth = 1; g.strokeRect(0.5, 0.5, FACE - 1, FACE - 1);
+    note(g, 'Big figure: 1024 x 1024, no background. Hide this layer when you are done.', 4, FACE - 5, 6, '#fff');
+    return c;
+  }
+  /* For an expression: his own figure where the game has it, to change the face alone. figure: an image of the author. */
+  function faceTemplate(figure) {
+    const k = Math.max(4, Math.min(8, Math.ceil(Math.max(figure.width, figure.height) / FACE))), c = board(FACE * k, FACE * k), g = c.getContext('2d'), s = Math.min(c.width / figure.width, c.height / figure.height);
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(figure, (c.width - figure.width * s) / 2, c.height - figure.height * s, figure.width * s, figure.height * s);
+    return c;
+  }
+  /* Somebody of the game at the size a figure of the author has to have. */
+  function figureExample(bust) { const c = board(4 * FACE, 4 * FACE), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(bust, 112, 16, FACE, FACE, 0, 0, c.width, c.height); return c; }
+  /* 408 x 672: the portrait is stored as 51 x 84. */
+  function portraitTemplate() {
+    const S = 8, c = board(W * S, H * S), g = c.getContext('2d'), [x, y, w, h] = SEEN;
+    g.scale(S, S);
+    g.fillStyle = 'rgba(96, 128, 190, .55)'; g.strokeStyle = '#2b3245'; g.lineWidth = 0.35;
+    g.beginPath(); g.moveTo(21, 48); g.lineTo(21, 54); g.quadraticCurveTo(6, 56, 5, 70); g.lineTo(5, H); g.lineTo(46, H); g.lineTo(46, 70); g.quadraticCurveTo(45, 56, 30, 54); g.lineTo(30, 48); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.ellipse(25.5, 32, 15, 18, 0, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#2b3245'; for (const e of [-1, 1]) { g.beginPath(); g.ellipse(25.5 + e * 6, 34, 1.5, 2.6, 0, 0, 7); g.fill(); }
+    g.beginPath(); g.moveTo(22.5, 43); g.quadraticCurveTo(25.5, 44.6, 28.5, 43); g.stroke();
+    g.fillStyle = 'rgba(10, 14, 24, .35)'; g.fillRect(0, 0, W, y); g.fillRect(0, y + h, W, H - y - h); g.fillRect(0, y, x, h); g.fillRect(x + w, y, W - x - w, h);
+    g.strokeStyle = '#facc15'; g.lineWidth = 0.6; g.strokeRect(x, y, w, h);
+    note(g, 'Lists and duels', 5, 8, 3, '#facc15'); note(g, 'show this square', 5, 11.6, 3, '#facc15');
+    note(g, 'The rest is seen on', 5, 74, 3, '#fff'); note(g, 'some screens only', 5, 78, 3, '#fff'); note(g, 'Portrait: 408 x 672', 5, 82, 3, '#fff');
+    g.strokeStyle = '#e5e7eb'; g.lineWidth = 0.25; g.strokeRect(0.125, 0.125, W - 0.25, H - 0.25);
+    return c;
+  }
   /* Gives the author a picture as a PNG to keep. */
   function download(c, name) { c.toBlob((blob) => { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }, 'image/png'); }
 
@@ -96,6 +167,6 @@ const TFLooks = (() => {
     rows.forEach((r, i) => { const o = 16 + 16 * i; bytes.set([r.kind, r.face], o); v.setUint16(o + 2, r.number, true); v.setUint32(o + 4, at, true); bytes.set(r.dots, at); at += r.dots.length; });
     return bytes;
   }
-  return { W, H, COLUMNS, ROWS, FACES, sheet, walker, open, template, example, download, build, pack };
+  return { W, H, COLUMNS, ROWS, FACES, SEEN, sheet, walker, open, template, example, measure, figureTemplate, faceTemplate, figureExample, portraitTemplate, download, build, pack };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = TFLooks;

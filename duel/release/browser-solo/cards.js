@@ -322,12 +322,12 @@
   // ---- characters of the author
   const myPeople = () => [...new Map(patches.filter((p) => p.on).flatMap((p) => p.opened.characters.map((x) => [x.id, [x, p]]))).values()];
   /* changes: one of the game, not one of his own */
-  function editPerson(person, patch, changes = false) {
+  function editPerson(person, patch, changes = false, like = 0) {
     const name = patch ? patch.name : MINE, taken = new Set(patches.flatMap((p) => p.opened.characters.map((x) => x.id)));
     const now = () => inFolder((patches.find((p) => p.name === name) || { files: [] }).files);
     const folderIn = (files) => { const f = files.find((x) => { if (!/(^|\/)character\.toml$/.test(x.path)) { return false; } try { return parse(x).id === person.id; } catch (e) { return false; } }); return f.path.slice(0, -"/character.toml".length); };
     document.querySelector("main").classList.add("peopling");
-    TFPersonEditor.open({ person, changes, events: myEvents().map(([x]) => ({ id: x.id, name: x.name })), face: person ? patch.opened.faces[person.id] || null : null, figure: person ? patch.opened.figures[person.id] || null : null, looks: person ? patch.opened.looks[person.id] || null : null, scenes: person ? patch.opened.scenes[person.id] || {} : {}, isNew: !person }, {
+    TFPersonEditor.open({ person, changes, like, events: myEvents().map(([x]) => ({ id: x.id, name: x.name })), face: person ? patch.opened.faces[person.id] || null : null, figure: person ? patch.opened.figures[person.id] || null : null, looks: person ? patch.opened.looks[person.id] || null : null, scenes: person ? patch.opened.scenes[person.id] || {} : {}, isNew: !person }, {
       save: async (made, face, videos, figure, looks) => {
         let files = now(), folder;
         if (person) { folder = folderIn(files); files = files.filter((f) => !under(folder, f)); }
@@ -359,7 +359,7 @@
     return myPeople().map(([x, p]) => {
       const own = decks.filter((d) => d.character === (x.changes ? x.like : x.id)), times = (x.place || []).filter((t) => t.room).length;
       return { id: x.id, name: x.name, face: p.opened.faces[x.id] || null, figure: p.opened.figures[x.id] || null, open: () => editPerson(x, p), newDeck: () => editDeck(null, null, null, x.changes ? { id: x.like, name: x.name } : x),
-        why: x.changes || own.length ? null : "Needs a deck: until then he plays that of the student he is like, and is not in Free Duel.",
+        why: x.changes || own.length ? null : "Needs a deck: until then he plays that of the one who lends what he has not, and is not in Free Duel.",
         small: x.changes ? `${x.name === x.like_name ? "" : x.like_name + ", "}of the game, changed, ${plural(own.length, "deck")} of yours, ${plural(times, "place")}`
           : `Page ${x.page}, ${TFPersonEditor.RANKS[x.rank]}, ${plural(own.length, "deck")}, ${plural(times, "place")}` + (own.length && !times ? ". On no place of the map: only in Free Duel" : "") };
     });
@@ -553,7 +553,7 @@
     TFEditor.open({
       card: id ? parse(inside.find((f) => f.path === "card.toml")) : seed ? seed.card : { id: "custom.card", name: "", type: "monster" }, lost: seed ? seed.lost : "",
       scripts: scripts.map((f) => [f.path, new TextDecoder().decode(f.bytes)]), art: seed ? seed.art : picture, clips, isNew: !id,
-      donor: ((inside.find((f) => f.path === "original-effect.txt") || {}).bytes ? new TextDecoder().decode(inside.find((f) => f.path === "original-effect.txt").bytes).trim() : ""),
+      donor: ((inside.find((f) => f.path === "original-effect.txt") || {}).bytes ? new TextDecoder().decode(inside.find((f) => f.path === "original-effect.txt").bytes).trim() : seed && seed.card.replaces ? String(seed.card.replaces) : ""),      // a card of the game keeps its effect until the author takes it away
     }, {
       check: checkDraft,
       cards: () => monsters(id), all: () => ofMine(id), tokens: () => tokens(id),
@@ -635,7 +635,7 @@
     face.setAttribute("aria-label", c.name + ", as a card");
     face.dataset.picture = art ? "loading" : "none";
     TFFace.draw(face, c, null);
-    const shine = () => { const old = face.nextElementSibling, e = state.state === "problem" ? null : TFFace.light(c.rarity, TFFace.name(c), null, face); if (old && old.classList.contains("light")) { old.remove(); } if (e) { face.after(e); } };
+    const shine = () => { const old = face.nextElementSibling, e = TFFace.light(c.rarity, TFFace.name(c), null, face); if (old && old.classList.contains("light")) { old.remove(); } if (e) { face.after(e); } };
     if (art) {
       createImageBitmap(new Blob([art.bytes], { type: art.type })).then((image) => { TFFace.draw(face, c, image); face.dataset.picture = "shown"; shine(); })
         .catch(() => { face.dataset.picture = "broken"; face.after(make("p", { className: "bad", textContent: "The picture cannot be shown" })); });
@@ -867,15 +867,19 @@
     TFRoom.forget();
     try { const got = await TFDisc.take(file); learnFirst(); await aboutDisc(`Your disc is used: ${got.cards} cards with the texts and values of the game` + (got.decks ? `, the decks of ${got.decks} characters` : "") + (await TFDisc.rooms() ? " and the rooms of the map." : ".") + (got.stored ? "" : " This browser does not keep it: give it again the next time.")); }
     catch (error) { await aboutDisc(error.message || String(error)); }
+    document.dispatchEvent(new Event("tf-disc"));          // the form that is open draws again
   };
-  $("disc-drop").onclick = async () => { await TFDisc.drop(); learnFirst(); TFRoom.forget(); await aboutDisc(); };
+  $("disc-drop").onclick = async () => { await TFDisc.drop(); learnFirst(); TFRoom.forget(); await aboutDisc(); document.dispatchEvent(new Event("tf-disc")); };
   aboutDisc();
   const patchOf = (name) => patches.find((p) => p.name === name);
   globalThis.TFCards = {
     subscribe: (f) => { drawn.add(f); return () => drawn.delete(f); }, get: () => now,
     edit: (id) => { if (id === null) { edit(null, null); return; } const x = mine().find(([c]) => c.id === id); if (x) { edit(x[2], id); } },
     editGame, edited: () => new Set(mine().map(([c]) => c.replaces).filter(Boolean)),
-    tryCard: (id) => { TFCreator.go("try"); return tryCard(id); }, newPack: () => editPack(null, null), newBan: () => editBan(null, null), newDeck: () => editDeck(null, null), newEvent: () => editEvent(null, null), newStyle: () => editStyle({ id: "", name: "", kind: "full", drawn: true, open: true, condition: [], own: true }, null), newPerson: (changes) => editPerson(null, null, changes),
+    tryCard: (id) => { TFCreator.go("try"); return tryCard(id); }, newPack: () => editPack(null, null), newBan: () => editBan(null, null), newDeck: () => editDeck(null, null), newEvent: () => editEvent(null, null), newStyle: () => editStyle({ id: "", name: "", kind: "full", drawn: true, open: true, condition: [], own: true }, null), newPerson: () => editPerson(null, null),
+    gamePeople: () => TFPersonEditor.ofGame().map(([n, name]) => [n, name, myPeople().some(([x]) => x.changes && x.like === n)]),
+    changePerson: (n) => { const made = myPeople().find(([x]) => x.changes && x.like === n); if (made) { editPerson(...made); } else { editPerson(null, null, true, n); } },
+    faceOf: async (n) => { const his = (await TFDisc.busts()).find(([k]) => k === n); if (his) { return TFView.face(TFView.bust(await TFDisc.bust(his[1])), 96); } const s = await TFDisc.sprite(n); return s ? s(1) : null; },
     turn: (name, on) => turn(patchOf(name), on), download: (name) => download(patchOf(name)), rename: async (name, to) => { const why = await rename(patchOf(name), to); if (!why) { refresh(); } return why; },
     remove: async (name) => { await dropPatch(name); say(name + " removed."); refresh(); },
   };

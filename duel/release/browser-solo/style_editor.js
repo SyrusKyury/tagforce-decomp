@@ -101,7 +101,7 @@ const TFStyleEditor = (() => {
       changed(); seen();
     };
     $("y-template").onclick = () => TFLooks.download(TFLooks.template(), "outfit.png");
-    $("y-example").onclick = async () => { const him = await TFDisc.sprite(0).catch(() => null); if (him) { TFLooks.download(TFLooks.example(him), "the-player.png"); } else { $("y-error").textContent = "With your disc (Patches, Add your disc) the player of the game can be saved here."; } };
+    $("y-example").onclick = async () => { const him = await TFDisc.sprite(0).catch(() => null); if (him) { TFLooks.download(TFLooks.example(him), "the-player.png"); } else { $("y-error").textContent = "With your disc (below, Add your disc) the player of the game can be saved here."; } };
     $("y-reset").onclick = async () => { try { await host.remove(); close(); } catch (e) { $("y-error").textContent = e.message || String(e); } };
     $("y-form").onsubmit = async (e) => {
       e.preventDefault();
@@ -109,6 +109,7 @@ const TFStyleEditor = (() => {
       if (why) { $("y-error").textContent = "Not saved. " + why; return; }
       try { await host.save(made, style.art); close(); } catch (error) { $("y-error").textContent = error.message || String(error); }
     };
+    document.addEventListener("tf-disc", () => { if (!$("style").hidden) { seen(); } });
     addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); } });
   }
   async function open(what, newHost) {

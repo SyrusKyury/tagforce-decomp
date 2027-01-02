@@ -294,8 +294,6 @@ extern volatile int host_voices;               /* include/host_observer.h */
 EMSCRIPTEN_KEEPALIVE void web_set_voices(int on) { host_voices = on != 0; }
 extern volatile int host_foils;                /* include/host_foils.h */
 EMSCRIPTEN_KEEPALIVE void web_set_foils(int on) { host_foils = on != 0; }
-extern volatile int host_here[7];              /* include/host_characters.h */
-EMSCRIPTEN_KEEPALIVE const volatile int *web_here(void) { return host_here; }
 EMSCRIPTEN_KEEPALIVE void web_set_speed(int speed) { host_set_speed(speed); }
 EMSCRIPTEN_KEEPALIVE void web_set_skip_loading(int on) { host_set_skip_loading(on); }
 extern unsigned int frame_no, host_pad_polls;   /* ge.c, kernel.c */

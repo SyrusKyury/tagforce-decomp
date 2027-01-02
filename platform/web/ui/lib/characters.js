@@ -3,7 +3,7 @@
 const TFCharacters = (() => {
   // the numbers the game keeps for characters and never uses; the save has a place for each
   const NUMBERS = [47, 48, 49, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 108, 116, 122, 124, 128, 130, 132, 133, 134, 135];
-  const RANKS = ['', 'red', 'yellow', 'blue', 'teacher'], DAYS = { week: 1, sunday: 2, all: 3 }, PLACES = 64, NAME = 20, SAYS_AT = 80 + 8 * PLACES, PHRASE = 20, MORE_AT = SAYS_AT + 8, SANDWICHES = 50, RECORD = MORE_AT + 8 + SANDWICHES + 2, W = 64, H = 128;
+  const RANKS = ['', 'red', 'yellow', 'blue', 'teacher', '', 'other'], DAYS = { week: 1, sunday: 2, all: 3 }, PLACES = 64, NAME = 20, SAYS_AT = 80 + 8 * PLACES, PHRASE = 20, MORE_AT = SAYS_AT + 8, SANDWICHES = 50, RECORD = MORE_AT + 8 + SANDWICHES + 2, W = 64, H = 128;
   const MOMENTS = ['talk', 'first', 'partner', 'joined', 'gift', 'challenge', 'accept', 'refuse', 'beaten', 'won', 'draw', 'favourite', 'loves', 'enjoys', 'likes', 'soso', 'dislikes', 'hates'];      // HOST_SAYS_* of include/host_characters.h
   const TASTES = MOMENTS.slice(11);                                                                                // how he likes a sandwich, 0 to 6
   /* The one he is like refuses every sandwich: a friend always has an answer of his own. */

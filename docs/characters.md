@@ -10,18 +10,17 @@ New duelists in the .zip of the card editor, with the cards, booster packs and d
 
 ## Use
 
-1. With your disc in the editor (first page, *Add your disc*) choose *Choose on the map* as the place of an hour: the room is drawn as the game shows it, a click is where he stands, another click there turns him.
-   Without it: in the game, walk to where he should stand and look where he should look: *Game*, *Save this place*, and a name. The list is in *Saved places*; *Export places* makes a file for another browser.
-2. In the editor, *New character*: name, portrait, dormitory, the student or teacher he is like, his days and his timetable. The saved places are there by themselves: both pages are on one site.
-3. *New deck* in the list of characters. Without a deck he plays that of the student he is like, and is not in Free Duel.
+1. Add your disc to the editor (*Add your disc*, at the end of the page): the rooms and the people of the game are seen then. Without it a room is a floor of cells, and what is a wall is not known.
+2. In the editor, *New character*: name, dormitory (or *Other*), pictures, days and timetable. In *Where he is* each line is an hour: choose the room, and put him on its map with the mouse. A click on him turns him.
+3. *New deck* in the list of characters. Without a deck he plays that of the one who lends what he has not, and is not in Free Duel.
 4. Download the patch and install it in the game's page. *Rename* in the list of patches changes the name of the .zip.
 
 ```toml
 id = "custom.kai"           # characters/kai/character.toml, and portrait.png or .jpg beside it; figure.png or .jpg for pages 1 and 2
 name = "Kai"                # 1 to 20 characters
 page = 1                    # 1, 2 or 3
-rank = "blue"               # red, yellow, blue, teacher
-like = 50                   # the number of a student or teacher of page 3 (game_lists.txt)
+rank = "blue"               # red, yellow, blue, teacher, other
+like = 50                   # a student or teacher of page 3 (game_lists.txt): lends what the character has not of his own, see below
 open = true                 # in Free Duel from the start; else after you beat him in the story
 parts = [1, 2]              # of the story; without it all
 from = "06-15"              # his first day on the map, "05-01" to "12-31"
@@ -51,7 +50,7 @@ after = "custom.party"      # an event of the player (docs/events.md) that is ov
 from = "08:00"              # a quarter of an hour from 05:45 to 23:45, until the next line
 days = "week"               # Monday to Saturday; "sunday"; "all"
 name = "Canteen"            # only for people
-room = 9                    # room, x, z, dir as the game saved them; without them he is nowhere
+room = 9                    # room, x, z, dir; without them he is nowhere
 x = 12
 z = 7
 dir = 3
@@ -63,7 +62,8 @@ A deck is his with `character = "custom.kai"` (docs/recipes.md). On days that no
 
 ## Changing a character of the game
 
-*Change a character of the game* in the editor: the same form for one of those the game has. What is left empty stays as the game has it.
+*Edit existing character* in the editor lists those of the game with their faces. The form opens for the chosen one: his pictures and his videos can be changed, the rest is seen and locked. What is left empty stays as the game has it.
+The file itself can say more, and the editor keeps what it says:
 
 ```toml
 id = "custom.jay"
@@ -82,18 +82,23 @@ talk = ["Get your game on!"]
 - His decks are recipes for his number (docs/recipes.md). With two changes to one character the patch installed last holds.
 - In `characters.bin` it is a record with flag 2 under his own number. `host_character` is 0 for him, so he counts as one of the game everywhere; `host_character_changed` is 1.
 
-## His own pictures on the map and in the talks
+## His own pictures
 
-Beside `character.toml`, all of them optional, also for a changed character of the game:
+Beside `character.toml`, all of them optional, also for a changed character of the game. What he has of his own is always used; only what is missing is that of `like`: the figure on the map, the model and the voice in the scenes of a duel, the phrases.
+A video takes the place of a scene, *Every other scene* that of all without one. The form lists what is his and what is lent (*What the game shows of him*).
 
-| File | |
-|---|---|
-| `map.png` | his walking figure, for every page |
-| `figure.png` or `.jpg` | the big figure, pages 1 and 2: his normal face |
-| `figure-happy.png`, `-angry`, `-sad`, `-surprised`, `-worried`, `-determined`, `-laughing`, `-hurt` | the same figure with an expression, one picture each. A step `say` of an event chooses one by its number (`face` = 2 to 9 in this order); for one that is missing `figure.png` is seen |
+| File | Size in pixels | |
+|---|---|---|
+| `portrait.png` or `.jpg` | 51 x 84, best 408 x 672 | lists and duels show only the 40 x 40 at (5, 13), other screens all of it |
+| `map.png` | 357 x 336, best 1428 x 1344 | his walking figure, for every page |
+| `figure.png` or `.jpg` | 256 x 256, best 1024 x 1024 | the big figure, pages 1 and 2: his normal face. It fills x 112 to 368 and y 16 to 272 of the screen; the window of the words covers it from line 194 on |
+| `figure-happy.png`, `-angry`, `-sad`, `-surprised`, `-worried`, `-determined`, `-laughing`, `-hurt` | as `figure.png` | the same figure with an expression, one picture each. A step `say` of an event chooses one by its number (`face` = 2 to 9 in this order); for one that is missing `figure.png` is seen |
 
 `map.png` is a sheet: 7 cells in a row, he stands and six steps of his walk, and 4 rows: he looks down left, up left, up right, down right. A cell is 51 x 84 dots in the game; larger ones of the same shape are made small. With the first two rows alone the others are seen in a mirror.
-One single drawing (higher than wide) works too: he bobs while he walks. *Template to paint over* in the editor gives a sheet with a small figure for each cell, *Example from your disc* that of the one he is like.
+One single drawing (higher than wide) works too: he bobs while he walks. *Template* in the editor gives a sheet with a small figure for each cell, *Example from your disc* that of the one who lends what is missing.
+
+Each picture has a *Template*. That of the big figure has lines for the top of the hair, the eyes, the mouth and the chin, and the part that the window covers. With your disc the lines are the middle values of all bust-ups of the game, and their shapes lie under them (`TFLooks.measure`);
+without it they are an estimate. *Template from his big figure* is his own figure at the right place, to paint another face on it.
 
 `platform/web/ui/lib/looks.js` makes `looks.bin`, `platform/pc/looks.c` reads a picture when somebody is seen; `host_chr_draw` (`src/libfield/f_chrdraw.c`) draws the figure of the map, `host_figure` (`f_bustup.c`) the expressions.
 
@@ -127,7 +132,7 @@ Lists of phrases, up to 200 characters each; one of the list is said by chance, 
 | `accept`, `refuse` | in the second part of the story he names a number of medals: your yes and your no |
 | `beaten`, `won`, `draw` | after the duel: you beat him, he beat you, nobody won |
 
-The scripts are still those of the student he is like: they keep the questions, the duel and what the game itself says. `host_talk_words` (`src/libstory/s_ev.c`) puts his phrase in place of the first thing the
+The scripts are still those of the one who lends what he has not: they keep the questions, the duel and what the game itself says. `host_talk_words` (`src/libstory/s_ev.c`) puts his phrase in place of the first thing the
 other one would say in that moment and leaves out the rest of it. A moment without a phrase is as the other one says it. Three things always stay: what stands right before a question, how many medals he wants, and
 that you have none. `host_events` gives him the talk, the refusal of a present and the duel at every hour, also while the other one is nowhere. The Deck Recipe that he gives after a lost duel is his own.
 
@@ -159,12 +164,12 @@ He is never "the best friend" of the story's scenes, which are written for the c
 | `win`, `lose` | the end |
 | `other` | every scene without a video of its own: Setting a card, paying Life Points, a draw game... |
 
-Without one for the scene and without `other` the student he is like is seen. They are switched off with the videos of the cards, and where the game's own scenes are off.
+Without one for the scene and without `other` the one who lends what he has not is seen. They are switched off with the videos of the cards, and where the game's own scenes are off.
 
 ## What he borrows
 
 Model, moves and voice in the scenes of a duel without a video, figure on the map, the words he has no phrase for, and how the talk scripts go are those of `like`.
-Name, dormitory, portrait, days, places, decks, record and friendship are his own.
+Name, dormitory (`other` is the group 6 of the game's own lists), portrait, days, places, decks, record and friendship are his own.
 
 ## How
 

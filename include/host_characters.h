@@ -10,7 +10,7 @@
 int host_character(int id);                    /* 1 for one of these */
 int host_character_changed(int id);            /* 1 for one of the game that the player has changed: his name, pictures, text, places and phrases are asked for below too; what is not changed is 0 */
 int host_character_base(int id);               /* the character of the game that lends its model, voice, words and map figure; id itself for the others */
-int host_character_rank(int id);               /* 1 red, 2 yellow, 3 blue, 4 teacher; 0 for the others */
+int host_character_rank(int id);               /* 1 red, 2 yellow, 3 blue, 4 teacher, 6 what the lists of the game call those of no dormitory; 0 for its own characters */
 int host_character_page(int id);               /* 1 to 3, the page of the list; 0 for the others */
 int host_character_open(int id);               /* known from the start: in Free Duel at once */
 int host_character_friend(int id);             /* he can become a friend: page 1 */
@@ -53,10 +53,6 @@ void host_talk_answer(int n);                  /* the player has chosen the answ
 unsigned short *host_talk_words(int item);
 /* The Deck Recipe that a script speaks of: his own while he talks with borrowed words, if he has one. */
 int host_talk_recipe(int recipe);
-
-/* Where the player stands on the map, for the button of the page that keeps places. It lies in BOOT, see host_observer.h. The last one is the room as libstory
-   knows it; libfield copies it to the first one while the player is on the map. */
-extern volatile int host_here[7];              /* room (0: not on the map), x, z, dir, hour, minute, room of the story */
 
 /* His figure in a talk, as libstory names it to libfield: the bust-ups of the game have small numbers. */
 #define HOST_FIGURE 1000

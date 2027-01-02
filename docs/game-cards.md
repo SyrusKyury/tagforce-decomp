@@ -307,7 +307,7 @@ what it had to choose from.
 card). What is saved is a card with `replaces = NUMBER` in its `card.toml`:
 
 - it takes the place of that card in the collection, in every deck (also those of the other duelists), in packs and in banlists. How many the player has, its limit and its password stay those of the game;
-- without *Keep its original effect* it does only what the editor's effects say. With it (`original-effect.txt` with the same number) and no effect of yours it does what it did, whatever kind of card it is;
+- *Keep its original effect* is ticked at first. Without it the card does only what the editor's effects say. With it (`original-effect.txt` with the same number) and no effect of yours it does what it did, whatever kind of card it is;
 - the effects of other cards that name it still find it, and it stays in the archetypes the game puts it in;
 - a Fusion Monster stays one, because the decks that have it keep it in the extra deck. Without its original effect it needs the materials you choose;
 - when two installed patches edit the same card, the one installed last counts.

@@ -4,7 +4,7 @@
  *   TFRoom.ROOMS                      -> [[number, name, file]]: the rooms as the story counts them (st_room_to_bg)
  *   TFRoom.open(number)               -> a promise of a room, or null without a disc or for a room it does not have
  *     room.w, room.h                     cells;  room.walkable(x, z)
- *     room.draw(canvas, { x, z, dir, zoom, marks: [{ x, z, dir }] })   the cell in the middle; marks are arrows. zoom 1 is the size of the game
+ *     room.draw(canvas, { x, z, zoom })   the cell in the middle. zoom 1 is the size of the game
  *     room.cellAt(canvas, view, px, py)  the cell under a point of the canvas, null outside
  *     room.at(canvas, view, x, z)        the point of the canvas of a place of the room
  *   TFRoom.blank()                    -> a room of 48 by 48 cells without a picture;  TFRoom.path(room, from, to, others) -> the cells of a walk around walls and others [{ x, z }], the first and the last one too; its `blocked` is true when there is no way
@@ -150,13 +150,6 @@ const TFRoom = (() => {
       const g = canvas.getContext("2d");
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.drawImage(c, 0, 0);
-      const point = (x, y, z) => { const [a, b] = flat(x - middle[0], y - middle[1], z - middle[2]); return [W / 2 + a * k, H / 2 + b * k]; };
-      for (const m of view.marks || []) {                  // the cell, and an arrow where he looks
-        const [x, y, z] = middleOf(map, m.x, m.z), path = (list) => { g.beginPath(); list.forEach((p, i) => g[i ? "lineTo" : "moveTo"](...p)); g.closePath(); g.fill(); g.stroke(); }, r = CELL / 2;
-        g.lineWidth = Math.max(1, 1.5 * k); g.strokeStyle = "#fff"; g.fillStyle = m.colour || "rgba(37, 99, 235, .55)";
-        path([[-r, -r], [r, -r], [r, r], [-r, r]].map(([a, b]) => point(x + a, y, z + b)));
-        if (m.dir !== undefined) { const [a, b] = DIRS[m.dir], n = Math.hypot(a, b), u = [a / n, b / n]; g.fillStyle = "#facc15"; path([[0.75, 0], [0.28, 0.24], [0.28, -0.24]].map(([f, s]) => point(x + u[0] * f - u[1] * s, y, z + u[1] * f + u[0] * s))); }
-      }
     }
     return { w: map.w, h: map.h, walkable: map.walkable, height: map.height, draw, cellAt: nearest(map), at: placer(map) };
   }
@@ -213,62 +206,6 @@ const TFRoom = (() => {
     for (let z = 0; z < room.h; z++) { for (let x = 0; x < room.w; x++) { const far = Math.hypot(x - room.w / 2, z - room.h / 2); if (room.walkable(x, z) && far < near) { near = far; best = { x, z }; } } }
     return best;
   }
-
-  /* ---- a window to choose a place: pick({ room, x, z, dir }) -> a promise of the same, or null when it is closed. Drag to move, wheel or buttons to come nearer, click for the cell, click it again to turn. */
-  function pick(start) {
-    const make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }, W = 960, H = 544;
-    return new Promise((done) => {
-      const canvas = make("canvas", { width: W, height: H, className: "r-view", tabIndex: 0 }), said = make("p", { className: "help" }), list = make("select", { ariaLabel: "Room" }, ...ROOMS.map(([n, name]) => make("option", { value: n, textContent: name })));
-      const button = (textContent, onclick, props) => make("button", { type: "button", textContent, onclick, ...props }), ok = button("Use this place", () => end({ room: number, x: at.x, z: at.z, dir: at.dir }), { className: "main", disabled: true });
-      canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", "The room. The arrow keys move the place, R turns it"); said.setAttribute("role", "status");
-      const box = make("dialog", { className: "r-pick" }, make("div", { className: "r-head" }, list, button("−", () => zoom(1 / 1.4), { className: "ghost", ariaLabel: "Farther" }), button("+", () => zoom(1.4), { className: "ghost", ariaLabel: "Nearer" }), button("Turn", () => turn(), { className: "ghost" }), make("span", { className: "d-gap" }), button("Close", () => end(null), { className: "ghost" }), ok), canvas, said);
-      let room = null, number = 0, at = { ...start }, view = { x: 0, z: 0, zoom: 1 }, held = null, ended = false;
-      const end = (value) => { if (!ended) { ended = true; box.close(); box.remove(); done(value); } };
-      function show() {
-        const good = room && room.walkable(at.x, at.z);
-        if (room) { room.draw(canvas, { ...view, marks: [{ ...at, ...(good ? {} : { colour: "rgba(220, 38, 38, .6)" }) }] }); }
-        ok.disabled = !good;
-        said.textContent = !room ? "" : good ? "Click where he stands. Click there again, or Turn, to change where he looks. Drag to move." : "Nobody can stand there: choose another cell.";
-      }
-      const zoom = (k) => { view.zoom = Math.min(4, Math.max(0.2, view.zoom * k)); show(); }, turn = () => { at.dir = ((at.dir | 1) + 2) % 8; show(); };        // those who stand on the map have four directions
-      async function go(n) {
-        number = n; list.value = String(n); room = null; ok.disabled = true;
-        said.textContent = "Opening the room…";
-        const r = await open(n);
-        if (number !== n || ended) { return; }
-        if (!r) { said.textContent = "Your disc has no picture of this room, or this browser cannot draw it."; const g = canvas.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); return; }
-        room = r;
-        if (n !== start.room || at.x === undefined) { at = { ...middle(r), dir: 1 }; }
-        view = { x: at.x, z: at.z, zoom: view.zoom };
-        show();
-      }
-      const point = (e) => { const b = canvas.getBoundingClientRect(); return [(e.clientX - b.left) * W / b.width, (e.clientY - b.top) * H / b.height]; };
-      canvas.onpointerdown = (e) => { held = { from: point(e), view: { ...view }, moved: false }; canvas.setPointerCapture(e.pointerId); };
-      canvas.onpointermove = (e) => {
-        if (!held || !room) { return; }
-        const [x, y] = point(e), dx = (x - held.from[0]) / (view.zoom * W / 480), dy = (y - held.from[1]) / (view.zoom * W / 480);
-        if (Math.hypot(x - held.from[0], y - held.from[1]) > 8) { held.moved = true; }
-        if (held.moved) { const u = dx / UNIT / 0.70710678, v = dy / UNIT / 0.40824829; view.x = Math.round(Math.min(room.w - 1, Math.max(0, held.view.x - (u + v) / 2 / CELL))); view.z = Math.round(Math.min(room.h - 1, Math.max(0, held.view.z - (v - u) / 2 / CELL))); show(); }
-      };
-      canvas.onpointerup = (e) => {
-        const click = held && !held.moved;
-        held = null;
-        const cell = click && room && room.cellAt(canvas, view, ...point(e));
-        if (!cell) { return; }
-        if (cell.x === at.x && cell.z === at.z) { turn(); } else { at = { ...at, ...cell }; show(); }
-      };
-      canvas.onwheel = (e) => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15); };
-      canvas.onkeydown = (e) => {
-        const to = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
-        if (to && room) { e.preventDefault(); at = { ...at, x: Math.min(room.w - 1, Math.max(0, at.x + to[0])), z: Math.min(room.h - 1, Math.max(0, at.z + to[1])) }; view = { ...view, x: at.x, z: at.z }; show(); } else if (e.key.toLowerCase() === "r") { turn(); }
-      };
-      list.onchange = () => go(Number(list.value));
-      box.addEventListener("close", () => end(null));
-      document.body.append(box);
-      box.showModal();
-      go(ROOMS.some(([n]) => n === start.room) ? start.room : 6);
-    });
-  }
-  return { ROOMS, DIRS, pick, middle, open, blank, path, read, nameOf, build: (files) => (begin() ? build(files) : null), forget: () => opened.clear() };
+  return { ROOMS, DIRS, middle, open, blank, path, read, nameOf, build: (files) => (begin() ? build(files) : null), forget: () => opened.clear() };
 })();
 if (typeof module !== "undefined" && module.exports) { module.exports = TFRoom; }

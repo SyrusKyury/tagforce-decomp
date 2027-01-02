@@ -5,7 +5,7 @@
  *                              game's screen, with everything where the game puts it (src/BOOT/cardlist.c, card_draw_card)
  *   light(rarity, letters, printed, whole)   the light of a rarity over a card, one element for every place that shows one, null for a common card: put it after the
  *                              picture, in a box with a position. The letters of the name shine (rare, ultra), and the illustration (super, ultra).
- *                              Ultimate (stamped in metal), Secret (glitter behind the figure) and Ghost (a pale picture) need whole, the canvas with the card, to see its picture.
+ *                              Ultimate (stamped in metal), Secret (glitter all over the picture) and Ghost (a pale picture) need whole, the canvas with the card, to see its picture.
  *                              letters: a mask, name(c) for a card drawn here or printedName(canvas) for the picture of a printed one, null: none
  *   rarity(name)               the rarity as a card has it, also from the names a pack has for them
  *   icon(set, key)             a small element for an option; set: "race", "attribute", "type", "subtype", "category", "frame", "level", "word", "filter"; null: it has none
@@ -216,7 +216,7 @@ const TFFace = (() => {
   const DRAWN = [15 / W, 34 / H, 78 / W, 78 / H], PRINTED = [0.125, 0.1855, 0.75, 0.5161];
   /* The picture of a card as its foil shows it, as addresses, or null. Both begin with its drawing: the lines that are darker than all around them, and its strongest outlines.
      Ghost, { base, colors, calm, lines }: in white and gray; in its own colors, pale; and as masks where there is nothing but background, and its thin lines.
-     Secret, { base, back }: in its own colors, darker behind the figure; and as a mask how strong the glitter is, hardly on the figure.
+     Secret, { base, back }: in its own colors, darker, most of all behind the figure; and as a mask how strong the glitter is, a little less on the figure.
      Ultimate, { base, shine, lines }: the lines engraved in metal, where a moving light is caught and where the lines are, as masks. */
   function relief(whole, printed, kind) {
     const key = "tf-" + kind, [x, y, w, h] = printed ? PRINTED : DRAWN, W2 = Math.max(60, Math.min(kind === "ultimate" ? 300 : 560, Math.round(whole.width * w))), H2 = Math.round(W2 * h * whole.height / (w * whole.width)), N = W2 * H2;
@@ -307,10 +307,10 @@ const TFFace = (() => {
       }
       if (kind === "secret") {
         const own = new Uint8ClampedArray(d), back = behind(own);
-        for (let i = 0; i < N; i++) { for (let k = 0; k < 3; k++) { const o = 4 * i + k; d[o] = own[o] * (0.95 - 0.5 * back[i]); } }
+        for (let i = 0; i < N; i++) { for (let k = 0; k < 3; k++) { const o = 4 * i + k; d[o] = own[o] * (0.84 - 0.39 * back[i]); } }
         g.putImageData(image, 0, 0);
         const base = c.toDataURL();
-        for (let i = 0; i < N; i++) { d[4 * i] = d[4 * i + 1] = d[4 * i + 2] = 255; d[4 * i + 3] = 255 * (0.1 + 0.9 * back[i]); }
+        for (let i = 0; i < N; i++) { d[4 * i] = d[4 * i + 1] = d[4 * i + 2] = 255; d[4 * i + 3] = 255 * (0.72 + 0.28 * back[i]); }
         g.putImageData(image, 0, 0);
         return (whole[key] = { base, back: c.toDataURL() });
       }

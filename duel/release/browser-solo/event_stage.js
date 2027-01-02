@@ -1,16 +1,17 @@
 /* The map in the form of an event (event_editor.js): the people of the scene stand in the room as they do at the chosen step. They are dragged from the list onto the map, and on the map from cell to cell.
  * Each of these makes or changes a step of the scene; this file only draws and says what was done.
  *
- *   const stage = TFEventStage(hooks)     the elements are those of #v-map in cards.html
+ *   const stage = TFEventStage(hooks, id)     the elements are those of #v-map in cards.html, or of #w-map for the timetable of a character (person_editor.js): a map without a list, where hooks.only is the one
+ *                                         who stands on it. A click on the floor puts him there, a click on him turns him, the arrow keys move him
  *     hooks: { people() -> [[id, name]] those of the scene first, used() -> how many of them are in the scene, name(id), look(id) -> a promise of { figure } or { bust } or null, model(id) -> the number of the character whose picture he has on the map (TFDisc.sprite), sheet(id) -> a picture of the author in its place, or null, state() -> { at: Map(id -> { x, z, dir }), way: null or { who, from, to } },
  *              stand(who, cell), walk(who, cell), turn(who), leave(who), speak(who), area() -> [x, z, x, z] or null, setArea(area) }
  *     stage.room(number)     opens a room, 0: none;  stage.draw();  stage.people()  after the scene has changed
  *     stage.picture(canvas, at, focus)      the room with these people, for the scene that is played;  stage.opened() -> the room or null
  *   The player is the character 0. */
 "use strict";
-function TFEventStage(hooks) {
-  const $ = (id) => document.getElementById(id), make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(Boolean)); return e; };
-  const canvas = $("v-map-view"), W = canvas.width, H = canvas.height, heads = new Map(), sprites = new Map(), WORD = { down: "Drag somebody from the list onto the map. Drag the floor to look around, turn the wheel to come nearer.", area: "Drag over the floor: the event begins when the player steps into these cells." };
+function TFEventStage(hooks, id = "v-map") {
+  const $ = (name) => document.getElementById(name), make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(Boolean)); return e; };
+  const canvas = $(id + "-view"), W = canvas.width, H = canvas.height, heads = new Map(), sprites = new Map(), WORD = { down: "Drag somebody from the list onto the map. Drag the floor to look around, turn the wheel to come nearer.", area: "Drag over the floor: the event begins when the player steps into these cells." };
   let room = null, number = 0, view = { x: 0, z: 0, zoom: 1 }, held = null, chosen = null, armed = null, hover = null, marking = false, ask = 0;
 
   /* The head of a figure, for the map and the list. */
@@ -95,7 +96,7 @@ function TFEventStage(hooks) {
   const later = () => { if (!waiting) { waiting = requestAnimationFrame(() => { waiting = 0; draw(); }); } };
   const inOrder = (at) => [...at].sort((a, b) => a[1].x + a[1].z - b[1].x - b[1].z);
   function draw() {
-    if ($("v-map").hidden || !room) { return; }
+    if ($(id).hidden || !room) { return; }
     const { at, way } = hooks.state(), area = held && held.area ? held.area : hooks.area(), g = canvas.getContext("2d");
     floor();
     if (area) { cells(canvas, view, area, "rgba(34, 211, 238, .28)", "#22d3ee"); }
@@ -103,7 +104,7 @@ function TFEventStage(hooks) {
     if (road) {
       const steps = wayOf(road, at);
       g.setLineDash([9, 7]); g.strokeStyle = steps.blocked ? "#f87171" : "#fff"; g.lineWidth = 3; g.beginPath(); steps.forEach((s, i) => g[i ? "lineTo" : "moveTo"](...room.at(canvas, view, s.x, s.z))); g.stroke(); g.setLineDash([]);
-      $("v-map-said").textContent = steps.blocked ? `${hooks.name(road.who)} cannot get there: something is in the way.` : "";
+      $(id + "-said").textContent = steps.blocked ? `${hooks.name(road.who)} cannot get there: something is in the way.` : "";
       if (road === way) { token(canvas, view, way.who, way.from, { ghost: true, bare: true }); }
     }
     if (hover) { const good = room.walkable(hover.x, hover.z); cells(canvas, view, [hover.x, hover.z, hover.x, hover.z], good ? "rgba(37, 99, 235, .5)" : "rgba(220, 38, 38, .55)", "#fff"); }
@@ -113,11 +114,12 @@ function TFEventStage(hooks) {
   }
   /* Where somebody looks who is dragged there: where he goes, or as before when he is only put down. */
   const turned = ({ from, to }) => { const dx = from ? to.x - from.x : 0, dz = from ? to.z - from.z : 0; return !from || !walking() || (!dx && !dz) ? (from || {}).dir ?? 1 : Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 7 : 3) : dz < 0 ? 5 : 1; };
-  const walking = () => Boolean(held && held.list) === false && $("v-map-drag").value === "walk";
+  const walking = () => hooks.only === undefined && Boolean(held && held.list) === false && $(id + "-drag").value === "walk";
 
   // ---- what can be done with the one that is chosen
   function tools() {
-    const { at } = hooks.state(), box = $("v-map-who");
+    if (hooks.only !== undefined) { return; }
+    const { at } = hooks.state(), box = $(id + "-who");
     if (chosen !== null && !at.has(chosen)) { chosen = null; }
     if (box.tfWho === chosen) { return; }
     box.tfWho = chosen;
@@ -126,11 +128,12 @@ function TFEventStage(hooks) {
       chosen !== 0 && b("Speaks", "A step where he says something", () => hooks.speak(chosen)), chosen !== 0 && b("Goes away", "He leaves the map", () => hooks.leave(chosen))].filter(Boolean)));
   }
   function choose(who) { chosen = who; draw(); }
-  function arm(who) { armed = who; $("v-map-people").querySelectorAll("button").forEach((e) => e.setAttribute("aria-pressed", String(e.tfWho === armed))); $("v-map-said").textContent = armed === null ? "" : `Click where ${hooks.name(armed)} stands.`; }
+  function arm(who) { armed = who; $(id + "-people").querySelectorAll("button").forEach((e) => e.setAttribute("aria-pressed", String(e.tfWho === armed))); $(id + "-said").textContent = armed === null ? "" : `Click where ${hooks.name(armed)} stands.`; }
   /* The list beside the map: the player and those of the scene first. */
   function people() {
-    const used = hooks.used(), list = hooks.people(), typed = $("v-map-find").value.trim().toLowerCase(), shown = list.filter(([, name], i) => (typed ? name.toLowerCase().includes(typed) : i < Math.max(used, 1) || i < 14)).slice(0, 40);
-    $("v-map-people").replaceChildren(...shown.map(([who, name]) => {
+    if (hooks.only !== undefined) { return; }
+    const used = hooks.used(), list = hooks.people(), typed = $(id + "-find").value.trim().toLowerCase(), shown = list.filter(([, name], i) => (typed ? name.toLowerCase().includes(typed) : i < Math.max(used, 1) || i < 14)).slice(0, 40);
+    $(id + "-people").replaceChildren(...shown.map(([who, name]) => {
       const face = heads.get(who), e = make("button", { type: "button", className: "v-who", title: "Drag onto the map, or click and then click the map", onclick: () => arm(armed === who ? null : who) },
         face ? make("canvas", { width: 96, height: 96 }) : make("i", { textContent: who === 0 ? "You" : letters(name) }), make("span", { textContent: name }));
       if (face) { e.firstChild.getContext("2d").drawImage(face, 0, 0); } else { e.firstChild.style.background = who === 0 ? "#facc15" : `hsl(${hue(who)} 65% 55%)`; if (who !== 0 && !heads.has(who)) { head(who); } }
@@ -179,8 +182,8 @@ function TFEventStage(hooks) {
   }
   function put(who, to, fresh) {
     if (!to) { return; }
-    if (!room.walkable(to.x, to.z)) { $("v-map-said").textContent = "Nobody can stand there."; return; }
-    $("v-map-said").textContent = "";
+    if (!room.walkable(to.x, to.z)) { $(id + "-said").textContent = "Nobody can stand there."; return; }
+    $(id + "-said").textContent = "";
     chosen = who;
     if (!fresh && hooks.state().at.has(who) && walking()) { hooks.walk(who, to); } else { hooks.stand(who, to); }
   }
@@ -207,8 +210,9 @@ function TFEventStage(hooks) {
     held = null; hover = null;
     if (!h || h.list) { return; }
     if (h.area) { hooks.setArea(h.area); mark(false); return; }
-    if (h.who !== undefined) { if (h.moved) { put(h.who, to); } draw(); return; }
+    if (h.who !== undefined) { if (h.moved) { put(h.who, to); } else if (hooks.only !== undefined) { hooks.turn(h.who); } draw(); return; }
     if (h.moved) { return; }
+    if (hooks.only !== undefined) { put(hooks.only, cell(p), true); draw(); return; }
     if (armed !== null) { const who = armed; arm(null); put(who, cell(p), true); } else { choose(null); }
   };
   canvas.onpointercancel = () => { held = null; hover = null; draw(); };
@@ -216,29 +220,30 @@ function TFEventStage(hooks) {
   canvas.addEventListener("wheel", (e) => { if (room) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15); } }, { passive: false });
   canvas.onkeydown = (e) => {
     const by = { ArrowUp: [-1, -1], ArrowDown: [1, 1], ArrowLeft: [-1, 1], ArrowRight: [1, -1] }[e.key];
+    const mine = by && room && hooks.only !== undefined && hooks.state().at.get(hooks.only);
+    if (mine) { e.preventDefault(); const to = { x: mine.x + (by[0] - by[1]) / 2, z: mine.z + (by[0] + by[1]) / 2 }; if (room.walkable(to.x, to.z)) { put(hooks.only, to); Object.assign(view, to); draw(); } return; }
     if (by && room) { e.preventDefault(); view.x = Math.min(room.w - 1, Math.max(0, view.x + by[0])); view.z = Math.min(room.h - 1, Math.max(0, view.z + by[1])); draw(); }
   };
-  $("v-map-near").onclick = () => zoom(1.4);
-  $("v-map-far").onclick = () => zoom(1 / 1.4);
-  $("v-map-find").oninput = people;
-  function mark(on) { marking = on; $("v-map-area").setAttribute("aria-pressed", String(on)); chosen = null; $("v-map-who").tfWho = undefined; draw(); }
-  $("v-map-area").onclick = () => mark(!marking);
+  $(id + "-near").onclick = () => zoom(1.4);
+  $(id + "-far").onclick = () => zoom(1 / 1.4);
+  if (hooks.only === undefined) { $(id + "-find").oninput = people; $(id + "-area").onclick = () => mark(!marking); }
+  function mark(on) { marking = on; $(id + "-area").setAttribute("aria-pressed", String(on)); chosen = null; $(id + "-who").tfWho = undefined; draw(); }
 
   async function open(n) {
     const mine = ++ask;
     number = n; room = null; held = hover = null; chosen = null; armed = null; marking = false;
-    $("v-map-area").setAttribute("aria-pressed", "false");
-    $("v-map-stage").hidden = !n;
-    $("v-map-none").hidden = Boolean(n);
-    $("v-map-said").textContent = "";
-    $("v-map-who").tfWho = undefined;
+    if (hooks.only === undefined) { $(id + "-area").setAttribute("aria-pressed", "false"); $(id + "-who").tfWho = undefined; }
+    $(id + "-stage").hidden = !n;
+    $(id + "-none").hidden = Boolean(n);
+    $(id + "-said").textContent = "";
     people();
     if (!n) { return; }
     const r = await TFRoom.open(n).catch(() => null);
     if (mine !== ask) { return; }
     room = r || TFRoom.blank();
-    $("v-map-note").textContent = r ? "" : "With your disc (below, Add your disc) you see the room and the people as in the game. Without it these are its cells, and what is a wall is not known.";
-    if (r && !(await TFDisc.people())) { $("v-map-note").textContent = "Add your disc once more (below) to see the people as in the game: it was read before this page knew them."; }
+    if (hooks.ready) { hooks.ready(room); }
+    $(id + "-note").textContent = r ? "" : "With your disc (below, Add your disc) you see the room and the people as in the game. Without it these are its cells, and what is a wall is not known.";
+    if (r && !(await TFDisc.people())) { $(id + "-note").textContent = "Add your disc once more (below) to see the people as in the game: it was read before this page knew them."; }
     if (mine !== ask) { return; }
     const first = [...hooks.state().at.values()][0], area = hooks.area(), m = first || (area ? { x: area[0], z: area[1] } : TFRoom.middle(room));
     view = { x: Math.min(room.w - 1, m.x), z: Math.min(room.h - 1, m.z), zoom: 1 };
