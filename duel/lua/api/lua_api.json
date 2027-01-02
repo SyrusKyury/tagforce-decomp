@@ -382,7 +382,7 @@
   "names_card": {"text": "Which one names the other", "items": {"in_its_text": "The other card names it", "names_it": "It names the other card", "either": "One of the two names the other"}},
   "stat_against": {"text": "Its number against that of the other card", "items": {"higher": "", "lower": "", "equal": ""}},
   "shared": {"text": "What both have", "items": {"race": "The same type", "attribute": "", "name": "", "archetype": "One archetype in common"}},
-  "waits_in": {"text": "Where the card is while it waits", "items": {"hand": "Only monsters", "graveyard": ""}},
+  "waits_in": {"text": "Where the card is while it waits", "items": {"hand": "Only monsters", "graveyard": "", "banished": ""}},
   "chooser": {"text": "", "items": {"self": "", "opponent": ""}}
  },
  "fields": {

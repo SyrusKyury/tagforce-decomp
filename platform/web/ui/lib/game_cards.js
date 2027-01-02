@@ -179,7 +179,7 @@ const GC = (() => {
       out[at + 19] = l ? (l.same || []).reduce((n, k) => n | SAME_BIT[k], how('atk') | how('def') << 2) : f.was === 'counters' ? COUNTER(f.counter) : 0;
     };
     const c = more(costs) ? {} : p.cost || {}, i = more(ifs) ? null : p.if;
-    out.set([WHEN[TFWriter.ANSWERS[p.timing] || p.timing], (p.optional ? 1 : 0) | (p.in_time ? 128 : 0) | ({ quick: 2, from_hand: 16, from_hand_quick: 18, from_graveyard: 32, quick_activation: 6, from_hand_activation: 22 }[p.timing] || (TFWriter.ANSWERS[p.timing] ? 64 : 0)) | ({ hand: 16, graveyard: 32 }[p.waits] || 0), p.do.length, more(costs) ? LIST : COST[c.kind] || 0]);
+    out.set([WHEN[TFWriter.ANSWERS[p.timing] || p.timing], (p.optional ? 1 : 0) | (p.in_time ? 128 : 0) | ({ quick: 2, from_hand: 16, from_hand_quick: 18, from_graveyard: 32, quick_activation: 6, from_hand_activation: 22 }[p.timing] || (TFWriter.ANSWERS[p.timing] ? 64 : 0)) | ({ hand: 16, graveyard: 32, banished: 48 }[p.waits] || 0), p.do.length, more(costs) ? LIST : COST[c.kind] || 0]);
     v.setUint16(4, c.n || 0, true);
     filter(16, c.filter);
     const condition = (x, at) => {

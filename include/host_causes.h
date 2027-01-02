@@ -126,7 +126,7 @@ static int host_zone_bit(int zone)
 static unsigned char host_told[HOST_UIDS];
 static int host_told_turn;
 
-/* The card c of q, in the hand or the Graveyard, waits there for things of this kind. */
+/* The card c of q, in the hand, in the Graveyard or banished, waits there for things of this kind. */
 static void host_tell_pile(int kind, unsigned int q, int zone, DuelCard *c, unsigned int ev)
 {
     int uid = CARD_UID(*c), n;
@@ -136,7 +136,7 @@ static void host_tell_pile(int kind, unsigned int q, int zone, DuelCard *c, unsi
         return;
     }
     for (n = 0; (g = host_card_program_nth(c->id, kind, n)) != 0; n++) {
-        if ((g[1] & (zone == 0xB ? HOST_PROGRAM_HAND : HOST_PROGRAM_GRAVE)) &&
+        if ((g[1] & HOST_PROGRAM_BANISHED) == HOST_PROGRAM_PLACE(zone) &&
             duel_0884F30C((q & 1) << 31 | (unsigned int)kind << 25 | 2 << 21 | (unsigned int)zone << 16 | c->id, uid, ev) != 0) {
             host_told[uid]++;
             return;
@@ -160,6 +160,11 @@ static void host_tell_piles(int kind, int not, unsigned int ev)
         for (k = 0; k < (int)pl->n_grave; k++) {
             if ((int)CARD_UID(pl->grave[k]) != not) {
                 host_tell_pile(kind, q, 0xE, &pl->grave[k], ev);
+            }
+        }
+        for (k = 0; k < (int)pl->n_f; k++) {
+            if ((int)CARD_UID(pl->zone_f[k]) != not) {
+                host_tell_pile(kind, q, 0xF, &pl->zone_f[k], ev);
             }
         }
     }

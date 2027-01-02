@@ -1114,7 +1114,7 @@ const TFEditor = (() => {
     if (aims.length) { whens.append(control(s, attack ? "What is attacked" : "What it targets", "aims", [["", attack ? "A monster or the player" : "Anything, or nothing"], ...aims.map((k) => [k, (attack ? TFWriter.ATTACK_AIMS : TFWriter.AIMS)[k]])], program.aims && program.aims.card, (k) => put({ aims: k ? { ...program.aims, card: k } : undefined }))); }
     if (TFWriter.ROLE_TIMINGS.includes(program.timing)) { whens.append(control(s, "Its part", "role", [["", "It attacks or is attacked"], ...Object.entries(TFWriter.ROLES).filter(([k]) => k !== "direct")], program.role, (role) => put({ role }))); }
     const places = TFWriter.waitsIn(card, program.timing);
-    if (places.length) { whens.append(control(s, "Where this card waits for it", "waits", [["", "On the field"], ...places.map((k) => [k, k === "hand" ? "In the hand" : "In the Graveyard"])], program.waits, (waits) => put({ waits }))); }
+    if (places.length) { whens.append(control(s, "Where this card waits for it", "waits", [["", "On the field"], ...places.map((k) => [k, { hand: "In the hand", graveyard: "In the Graveyard", banished: "Banished" }[k]])], program.waits, (waits) => put({ waits }))); }
     const comes = program.timing === "own_summon";
     if (!comes) { out.push(whens); }
     if (!own.token && !comes && (program.given || given().length || giver()) && !(given().length && s === giver())) {

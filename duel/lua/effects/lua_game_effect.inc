@@ -755,7 +755,7 @@
     "      bytes, texts[i + 1] = bytes .. a.bytes, a.text or ''\n",
     "    end\n",
     "    for i = 1, n_costs or 0 do texts[#list + 1 + i] = asked[i] end\n",
-    "    return {is = 'game', texts = texts, bytes = char(when, optional | (BY_HAND[t.when] or 0) | choice(t, 'from', what, {hand=16, graveyard=32}, 0), #list, kind) .. u16(n) .. condition ..\n",
+    "    return {is = 'game', texts = texts, bytes = char(when, optional | (BY_HAND[t.when] or 0) | choice(t, 'from', what, {hand=16, graveyard=32, banished=48}, 0), #list, kind) .. u16(n) .. condition ..\n",
     "      chance(t.luck, what):sub(1, 3) .. char(AIMING[t.when] == 3 and BY_HAND[t.when] and 14 or 0) .. paid .. counted .. u16(0) .. u16(0) ..\n",
     "      char(choice(t, 'turn', what, DOES[t.when] and {opponent=0, self=1, both=2} or PLAYERS, 0) | choice(t, 'role', what, {attacker=1, target=2}, 0), flag(t, 'choose_one', what) * choice(t, 'chooser', what, {self=1, opponent=2}, 1), 0, 0) ..\n",
     "      char(choice(t, 'limit', what, {once_per_turn_by_name=1, once_per_duel=2}, 0), choice(t, 'by', what, {battle=1, effects=2}, 0) | (other and 4 or 0)) ..\n",

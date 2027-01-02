@@ -524,6 +524,8 @@ if (process.argv[3] === "b") {                           // phases, durations an
     spell(0, prog("activate", [{ verb: "to_hand", side: "self", from: ["deck"], filter: { card: "monster" } }])), spell(0, prog("activate", [{ verb: "banish", side: "opponent", from: ["monster"], pick: "all" }])),
     spell(0, prog("activate", [{ verb: "summon", side: "self", from: ["graveyard"] }])), spell(0, prog("activate", hurts(100), { cost: { kind: "banish_grave", n: 1 } })),
     spell(0, prog("activate", [{ verb: "pay", n: 1000 }, { verb: "draw", n: 1, if_did: true }])),
+    sees(6, 11, 1000, prog("standby", [{ verb: "summon", pick: "self" }], { waits: "banished" })), spell(1, prog("standby", hurts(200), { waits: "banished", turn: "both" })),
+    sees(6, 11, 1000, prog("standby", [{ verb: "forbid", side: "opponent", forbid: ["normal_summon"], until: "next_turn" }], { waits: "banished" })),
   ];
   fs.writeFileSync(process.argv[2], GC.build(list.map(({ head, atk = 0, list: recipes }, slot) => {
     const kind = { type: ["", "monster", "spell", "trap"][head[0]], subtype: ["normal", "continuous", "equip", "field", "quick-play", "ritual", "counter"][head[1]], abilities: ["effect"] };

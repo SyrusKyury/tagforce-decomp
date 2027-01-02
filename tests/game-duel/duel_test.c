@@ -222,6 +222,7 @@ static DuelCard give(int p, int id)
 static int uid_of(DuelCard c) { return CARD_UID(c); }
 static int in_hand(int p, int id) { DuelCard c = give(p, id); duel.players[p].hand[duel.players[p].n_hand++] = c; return uid_of(c); }
 static void in_grave(int p, int id) { duel.players[p].grave[duel.players[p].n_grave++] = give(p, id); }
+static void in_exile(int p, int id) { duel.players[p].zone_f[duel.players[p].n_f++] = give(p, id); }
 static void in_deck(int p, int n) { while (n--) duel.players[p].zone_d[duel.players[p].n_d++] = give(p, OLD); }
 static int on_field(int p, int z, int id)
 {
@@ -4911,7 +4912,8 @@ static void answers(void)
 
 /* ---- F528: phases, durations and what a card needs to stay. A file of their own (cards.js FILE b) */
 enum { P_DARK, P_LIGHT, P_SWITCH, P_NIGHT, P_GHOST, P_ASH, P_ARCHER, P_CASTLE, P_SOLE, P_LAND, P_LONG, P_CHAIN, P_RENT, P_SHOW, P_PEEK, P_NODARK, P_ONLYDARK, P_NOSEARCH, P_NOBANISH, P_SEARCH, P_BANISH, P_REVIVE,
-       P_RITE, P_BUY };
+       P_RITE, P_BUY, P_RIFT, P_ECHO, P_HUSH };
+int host_forbidden(unsigned int p, int what);
 int duel_0883E63C(unsigned int p);
 int duel_0883F3A0(void);
 int duel_slot_efacc(unsigned int p, int z);
@@ -4996,6 +4998,39 @@ static void phases(void)
     later(1);
     standby(0);
     check("on the field nothing happens", monsters(0), 1);
+    end();
+    begin("in the Standby Phase while it is banished");
+    in_exile(0, s_card(P_RIFT));
+    in_grave(0, s_card(P_RIFT));
+    end_phase(0);
+    standby(1);
+    check("not in another phase or turn", monsters(0), 0);
+    later(1);
+    standby(0);
+    check("it is back", monsters(0), 1);
+    check("no longer banished", duel.players[0].n_f, 0);
+    check("the one in the Graveyard stays", duel.players[0].n_grave, 1);
+    later(1);
+    standby(0);
+    check("on the field nothing happens", monsters(0), 1);
+    end();
+    begin("a banished Spell, for each copy, and one of the Graveyard is not banished");
+    in_exile(0, s_card(P_ECHO)); in_exile(0, s_card(P_ECHO)); in_exile(0, s_card(P_GHOST));
+    in_grave(0, s_card(P_ECHO));
+    standby(0);
+    check("two of them", LP(1), 7600);
+    check("who waits in the Graveyard does not come back from here", monsters(0), 0);
+    later(1);
+    standby(1);
+    check("the other turn too", LP(1), 7200);
+    end();
+    begin("from there it can take the Normal Summon of the opponent");
+    in_exile(0, s_card(P_HUSH));
+    standby(0);
+    check("the opponent cannot", host_forbidden(1, HOST_FORBID_NORMAL_SUMMON) != 0, 1);
+    check("its player can", host_forbidden(0, HOST_FORBID_NORMAL_SUMMON), 0);
+    later(1);
+    check("not in his turn either", host_forbidden(1, HOST_FORBID_NORMAL_SUMMON) != 0, 1);
     end();
     begin("in the End Phase from the Graveyard, for each copy, not on the field");
     in_grave(0, s_card(P_ASH)); in_grave(0, s_card(P_ASH));
