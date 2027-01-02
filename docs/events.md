@@ -12,7 +12,7 @@ New scenes on some days of the story, with characters of the game and of the aut
 ```toml
 id = "custom.meeting"        # events/meeting/event.toml
 name = "First meeting"
-start = "auto"               # by itself, while the player walks around; or "talk", in place of what `who` would say
+start = "auto"               # by itself, while the player walks around; or "talk", in place of what `who` would say; or "partner", when the player asks `who`, a character of a patch, to be his partner
 who = 2                      # with "talk": number of a character, 2 to 151, or the id of one of a patch
 parts = [1]                  # of the story; without it all
 from = "06-15"               # first and last day: after it the event is lost
@@ -73,6 +73,7 @@ Of the event itself, or of a step: `kind = "if"`, `when = "gate"`, `yes` and `no
 | `rank-won` | `rank` = "red", "yellow", "blue" or "teacher", `least`, `most`: duels won against all of them together |
 | `style`, `worn` | `style` = the id of something the player can wear (docs/styles.md): it is unlocked; he wears it |
 | `partner`, `known` | `who`: he goes around with the player; the player knows his name |
+| `sandwich` | `sandwich` = 1 to 50, `least`, `most`: how many of it he has |
 | `money`, `medals`, `card` | `least`, `most`: DP, the medals of the second part of the story; the card has `number` or `id` |
 | `date`, `time` | `from` and `to`; `at`, `until`, or both |
 | `chance` | `percent`, 1 to 99; only in a step |
@@ -114,6 +115,8 @@ The day is marked in the calendar of the PDA and the name of the event stands be
 ## Steps
 
 Others: `music` (`track` = 1 to 23, one of the game, `file` = "battle.mp3", a file of the folder `music` beside event.toml, or `to` = "silence" or "room"; it goes on after a duel, and at the end the room has its own again), `tell` (`say`, a text without a speaker), `style` (`style` = the id of something to wear, docs/styles.md; it is his from then on, `wear = true`: he puts it on at once), `money` (`amount` DP), `friendship` (`who`, `points`; both can be less than 0), `leave` (the figures go).
+| `take` | `number` or `id` of a card, or `sandwich` = 1 to 50, and `count`: the player loses them. Ask with `if` whether he has them |
+| `join` | `who` goes around with the player from now on; nothing happens when somebody does already |
 
 People on the map, in an event with a `room`. The player is the character 0; x and z are cells:
 

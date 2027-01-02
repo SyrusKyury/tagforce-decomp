@@ -890,6 +890,19 @@ def person(page, tmp):
     lent = "[...document.querySelectorAll('#w-lent tr')].map((r) => r.lastChild.textContent).join('|')"
     page.expect("the form says what is his and what is lent", ev(lent).startswith("Yours|The figure of Gillian|The model and the voice of Gillian|"), ev(lent))
     fill("#w-rows li:nth-child(1) textarea", "Hello\nNice weather, {player}!")
+    # how he becomes the partner
+    click("#w-tree [data-open=team]")
+    for way in ("card", "question", "duel"):
+        fill("#w-way-add", way)
+    click("#w-form button[type=submit]")
+    page.expect("a way without its card is named", 'Partner, "Give him a card": choose the card' in page.text("#w-error"), page.text("#w-error"))
+    fill("#w-ways [aria-label=Card]", ev("TF_GAME_CARDS[0][1]"))
+    fill("#w-ways .w-wide input", "What beats a Kuriboh?")
+    for i, answer in ((1, "Nothing"), (2, "Everything")):
+        fill(f"#w-ways [aria-label='Answer {i}']", answer)
+    fill("#w-join", "one")
+    fill("#w-team label:last-child input", "We are a team!")
+    page.shot("person-partner.png")
     fill("#w-says label:nth-child(6) textarea", "x" * 201)
     click("#w-form button[type=submit]")
     page.expect("a phrase that is too long is named", "201 characters" in page.text("#w-error"), page.text("#w-error"))
@@ -953,7 +966,7 @@ def person(page, tmp):
     fill("#w-page", "2")
     page.expect("page 2 has a figure", not hidden("w-large") and hidden("w-friend"), "")
     fill("#w-page", "1")
-    page.expect("page 1 has all", not hidden("w-large") and ev(folders) == ["Who he is", "Where he is", "What he says", "Table of dialogues", "Sandwiches", "Videos"], str(ev(folders)))
+    page.expect("page 1 has all", not hidden("w-large") and ev(folders) == ["Who he is", "Partner", "Where he is", "What he says", "Table of dialogues", "Sandwiches", "Videos"], str(ev(folders)))
     # his walking figure and an expression of his own
     give = """((e, w, h, colour) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.fillStyle = colour; g.fillRect(0, 0, w, h); return new Promise((r) => c.toBlob(r)).then((b) => { const d = new DataTransfer(); d.items.add(new File([b], "a.png", { type: "image/png" })); e.files = d.files; e.dispatchEvent(new Event("change", { bubbles: true })); }); })"""
     ev(give + "(document.getElementById('w-sheet-file'), 357, 336, '#00f')")
@@ -1025,11 +1038,12 @@ def person(page, tmp):
     wait("document.getElementById('patches').textContent.includes('Storm _ season')")
     made = text()
     page.expect("the .zip has the new name", ev("window.called") == "Storm _ season.zip", ev("window.called"))
-    page.expect("character, portrait and deck are all in it", all(x in made for x in ("characters/kai-storm/character.toml", "characters/kai-storm/portrait.png", "decks/kai-storm-s-deck/deck.toml", 'character = "custom.kai-storm"', 'rank = "other"', 'days = "sunday"', "walk = 2", 'say = ["Hello", "Nice weather, {player}!"]', 'challenge = ["Let\'s duel"]', 'name = "Red room 103"', 'from = "06-15"', 'to = "12-31"', "parts = [1, 2]")), made)
+    page.expect("character, portrait and deck are all in it", all(x in made for x in ("characters/kai-storm/character.toml", "characters/kai-storm/portrait.png", "decks/kai-storm-s-deck/deck.toml", 'character = "custom.kai-storm"', 'rank = "other"', 'days = "sunday"', "walk = 2", "[team]", 'join = "one"', 'yes = "We are a team!"', 'kind = "card"', 'answers = ["Nothing", "Everything"]', "right = 1", 'kind = "duel"', 'say = ["Hello", "Nice weather, {player}!"]', 'challenge = ["Let\'s duel"]', 'name = "Red room 103"', 'from = "06-15"', 'to = "12-31"', "parts = [1, 2]")), made)
     page.load()
     page.expect("all is there after a reload", "Kai Storm" in page.text("#people") and "Storm _ season" in page.text("#patches") and "My cards" not in page.text("#patches"), page.text("#patches"))
     click("#people [aria-label='Edit Kai Storm']")
     wait("!document.getElementById('person').hidden && document.getElementById('w-face').getContext('2d').getImageData(51, 100, 1, 1).data[3] === 255")
+    page.expect("with his ways to become the partner", ev("[...document.querySelectorAll('#w-ways b')].map((b) => b.textContent).join()") == "Give him a card,Answer his question,Beat him in a duel" and ev("document.getElementById('w-join').value") == "one", "")
     page.expect("he opens as he was saved", ev("[...document.querySelectorAll('#w-rows [aria-label=Room]')].map(s => s.value).join('|')") == "9|9|" and ev("document.querySelector('#w-rows input:not(.find-in)').checked && document.getElementById('w-from-day').value === '15' && !document.getElementById('w-part-3').checked"), "")
     fill("#w-name", "Kai")
     click("#w-form button[type=submit]")

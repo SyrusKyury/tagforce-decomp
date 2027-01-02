@@ -58,11 +58,13 @@ static int there;
 static int medals, partner = -1, copies, luck;
 int st_pl_points_get(void) { return medals; }
 int st_pl_x14_get(void) { return partner; }
+void st_pl_x14_set(int v) { partner = v; }
+static int bag[51]; int *st_pl_cards_get(void) { return bag; } void st_pl_card_dec(int n) { letter('s'); number(n); bag[n]--; }
 int inv_get_count(unsigned short id) { return id == 4100 ? copies : 0; }
 unsigned int rand_next(void) { return (unsigned int)luck; }
 int host_wait_frames(int n) { return n; }
 static void stage(HostStage *s) { letter("LMPWTGwp"[s->what]); number(s->who); if (s->what >= HOST_STAGE_PLACE && s->what <= HOST_STAGE_TURN) { letter(','); number(s->x); letter(','); number(s->z); letter(','); number(s->dir); if (s->run) letter('!'); } letter(' '); s->there = s->who == HOST_STAGE_PLAYER ? 1 : there; }
-int fld_cmd_start(int cmd, void *arg) { if (cmd == HOST_STAGE_COMMAND) stage(arg); if (cmd == 8) { int *e = *(int **)arg; letter('8'); number(e[0]); letter(','); number(e[3]); letter(','); number(e[4]); letter(','); number(e[10]); letter(' '); there = 1; } if (cmd == 0x16) { letter('S'); number(*(int *)arg); letter(' '); } if (cmd == 0x19) { letter('c'); number(*(int *)arg); } if (cmd == 0x1A) { letter('$'); number(*(int *)arg); } if (cmd == 0x14) asked++; return 1; }
+int fld_cmd_start(int cmd, void *arg) { if (cmd == HOST_STAGE_COMMAND) stage(arg); if (cmd == 0xB) { letter('J'); number(*(int *)arg); } if (cmd == 8) { int *e = *(int **)arg; letter('8'); number(e[0]); letter(','); number(e[3]); letter(','); number(e[4]); letter(','); number(e[10]); letter(' '); there = 1; } if (cmd == 0x16) { letter('S'); number(*(int *)arg); letter(' '); } if (cmd == 0x19) { letter('c'); number(*(int *)arg); } if (cmd == 0x1A) { letter('$'); number(*(int *)arg); } if (cmd == 0x14) asked++; return 1; }
 int fld_cmd_poll(int cmd, void *res) { if (cmd == 0x14) *(int *)res = asked == 1 ? reply % 10 : reply / 10; return 1; }
 void stext_split(unsigned short *text, unsigned short **lines, int *count) { (void)lines; hear(text); *count = 2; }
 void inv_adjust_count(unsigned short id, int dir) { letter(dir ? '+' : '-'); number(id); }
@@ -241,6 +243,21 @@ void suite(void)
     medals = 50; SEEN(6) = 0; CHECK(same(walk(4, 20, 30, 0), "[Seven]")); medals = 0;
     test_case("what a character says after an event");
     { static const HostWhen w = { 1, 2, 3, 11, 0, 5 }; SEEN(0) = HOST_EVENT_SEEN | HOST_EVENT_WON; CHECK(host_character_says(49, 0, &w, 0)[0] == 'Z'); SEEN(0) = HOST_EVENT_SEEN; CHECK(host_character_says(49, 0, &w, 0)[0] != 'Z'); }
+    test_case("he asks him to be his partner: the way the author gave him");
+    { static StoryCmd asks[] = { { 1, 0, 0, 0, 0 }, { 0xC35B, 0, 0, 0, 0 }, { 0xC35C, 1, 0, 0, 0 }, { 0xC35C, 2, 0, 0, 0 }, { 0xC3C2, 5, 1, 0, 0 }, { 0xC35C, 11, 0, 0, 0 }, { 0, 0, 0, 0, 0 } };
+      int kai = st_id_to_deck(47);
+      date.month = 5; date.day = 3; room = 5; partner = -1; copies = 0; bag[10] = 1;      /* no text of the game is here: only the choice */
+#define ASK(chr, answers) ({ for (i = 0; i < (int)sizeof heard; i++) heard[i] = 0; reply = answers; asked = 0; st_chr[chr].es = (unsigned short *)asks; st_event_start(0, chr, -1); run(); (const char *)heard; })
+      static int nil[8]; for (i = 0; i < 6; i++) saved[kai].pick_a[i] = saved[kai].pick_b[i] = 1;
+       st_chr[kai].ei = (void *)nil; st_chr[kai].el = (void *)nil;
+      CHECK(same(ASK(kai, 0), "[]"));                                    /* a talk: as always */
+      CHECK(same(ASK(kai, 1), "[]46r0[Gifts?]") && !st_duel_pending());   /* he has no card */
+      copies = 1; CHECK(same(ASK(kai, 11), "[]46r0[Gifts?][Here you are.\nNot now.\n]") && !st_duel_pending());
+      partner = 3; CHECK(same(ASK(kai, 1), "[]S5 ")); partner = -1;       /* he has one: as the one he borrows from says it */
+      CHECK(ASK(kai, 1) && st_duel_pending() && st_duel.slot[1].type == 47 && bag[10] == 1);      /* what he gives goes when he has won */
+      won = st_duel_param2(); CHECK(same(back(st_duel_param3(), 2), "46r0[No]") && partner == -1 && bag[10] == 1);
+      CHECK(same(back(won, 1), "-4100s1046r0[Team!]J47") && partner == kai && bag[10] == 0); partner = -1; copies = 0;
+      CHECK(same(walk(5, 3, 30, 0), "nothing")); }      /* never by itself */
     test_case("the calendar");
     CHECK(host_event_calendar(1, 4, 1, 0)[0] == 'S' && host_event_calendar(1, 4, 1, 1) == 0 && host_event_calendar(1, 4, 2, 0) == 0);      /* a long one: its first day */
     CHECK(host_event_calendar(1, 3, 2, 0)[1] == 'i' && host_event_calendar(1, 3, 3, 0) == 0 && host_event_calendar(0, 3, 2, 0) == 0);

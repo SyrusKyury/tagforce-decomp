@@ -2,7 +2,7 @@
 
    The page makes the file (platform/web/ui/lib/events.js), but nothing in it is trusted: a wrong file adds nothing, a wrong event is left out alone.
    Little endian: "TFEV", version 3, number of events (u32), then RECORD_BYTES for each:
-     0 number (0..149, its byte in the save), 1 how it begins: 1 the player talks to a character, 2 by itself, 2 the character of 1, 3 parts of the story (a bit each),
+     0 number (0..149, its byte in the save), 1 how it begins: 1 the player talks to a character, 2 by itself, 3 he asks a character to be his partner, 2 the character of 1 and 3, 3 parts of the story (a bit each),
      4 first day: month, day, 6 last one, 8 first and 9 last quarter of an hour (1..73), 10 room, 0 for all, 11 days: 1 Monday to Saturday, 2 Sunday,
      12 a character, 0 for none, with 13 the lowest and 14 the highest friendship (1..9), 15 the number of an event that has to be over, 255 for none, 16 what it has to have left:
      bits of HOST_EVENT_*, or with 17 not 0 what it must not have left (u8), 18 1 when it begins only where the player steps into the cells of 52 (begins 2), 19 1: without the exclamation mark over the player, 20 place of the instructions, 24 how many, 28 place of the offsets of the texts, 32 how many,
@@ -84,6 +84,12 @@ static int command(const u8 *c, u32 texts)
         return a == 2 && b == 1 && rd16(c + 6) == 1;
     case 0xC3C2:                                               /* the picture shakes: how long, how much */
         return a >= 1 && a <= 600 && b >= 1 && b <= 4;
+    case HOST_OP_JOIN:
+        return person(a);
+    case HOST_OP_SANDWICH:
+        return a >= 1 && a <= 50 && b == 2;
+    case HOST_OP_TAKE:
+        return b >= 1 && b <= 99 && (a >= OWN_CARD ? a - OWN_CARD < HOST_CARDS_MAX : a >= 4007 && a < 6958);
     case HOST_OP_PLACE:
         return (a == 0 || person(a)) && b < 256 && rd16(c + 6) < 256 && dir_ok(d);
     case HOST_OP_WALK:
@@ -119,6 +125,8 @@ int host_condition_ok(const u8 *c)
         return who < HOST_EVENTS_MAX && rd32(c + 4) >= 1 && rd32(c + 4) <= 5 * HOST_EVENT_ANSWER;
     case HOST_EVENT_IF_STYLE: case HOST_EVENT_IF_WORN:
         return who < HOST_STYLES_MAX && rd32(c + 4) <= rd32(c + 8);
+    case HOST_EVENT_IF_SANDWICH:
+        return who >= 1 && who <= 50 && rd32(c + 4) <= rd32(c + 8);
     case HOST_EVENT_IF_RANK_WON:
         return who >= 1 && who <= 4 && rd32(c + 4) <= rd32(c + 8);
     case HOST_EVENT_IF_CARD:
@@ -167,7 +175,7 @@ static const char *check(const u8 *r, u32 size)
     for (k = 0; k < count; k++)
         if (events[k][0] == r[0])
             return "its number is there twice";
-    if (r[1] < 1 || r[1] > 2 || (r[1] == 1 && (r[2] < 2 || r[2] > 151)) || r[3] < 1 || r[3] > 7 || r[11] < 1 || r[11] > 3)
+    if (r[1] < 1 || r[1] > 3 || (r[1] != 2 && (r[2] < 2 || r[2] > 151)) || (r[1] == 3 && r[67] == HOST_EVENT_MUST) || r[3] < 1 || r[3] > 7 || r[11] < 1 || r[11] > 3)
         return "wrong beginning";
     if (r[4] < 1 || r[4] > 8 || r[6] < 1 || r[6] > 8 || r[5] < 1 || r[5] > 31 || r[7] < 1 || r[7] > 31 || r[4] * 100 + r[5] > r[6] * 100 + r[7] || r[8] < 1 || r[9] > 73 || r[8] > r[9])
         return "wrong days";
@@ -309,7 +317,7 @@ static void *ready(const u8 *r, u32 first)
     for (i = 1; i < n; i++) {
         u8 *c = code + 10 * i;
 
-        if (rd16(c) == 0xC3B1 && rd16(c + 2) >= OWN_CARD) {
+        if ((rd16(c) == 0xC3B1 || rd16(c) == HOST_OP_TAKE) && rd16(c + 2) >= OWN_CARD) {
             int id = host_card_number(rd16(c + 2) - OWN_CARD);
 
             if (id != 0) {
@@ -317,7 +325,7 @@ static void *ready(const u8 *r, u32 first)
                 c[3] = (u8)(id >> 8);
             } else {
                 c[0] = 0x5A;                       /* 0xC35A: the window closes */
-                fprintf(stderr, "events: number %d gives a card that is not there\n", r[0]);
+                fprintf(stderr, "events: number %d gives or takes a card that is not there\n", r[0]);
             }
         }
     }
@@ -329,7 +337,7 @@ static int fits_(const u8 *r, const HostEventNow *now, int calm)
 {
     int date = now->month * 100 + now->day, was, level;
 
-    if (r[1] == 1 ? now->talk != r[2] : now->talk != 0)
+    if (now->talk != (r[1] == 1 ? r[2] : r[1] == 3 ? r[2] + HOST_EVENT_PARTNER : 0))
         return 0;
     if (r[67] == HOST_EVENT_AGAIN ? rests[r[0]] && !calm : now->seen[r[0] * now->stride] & HOST_EVENT_SEEN)
         return 0;
@@ -361,7 +369,7 @@ static int waits(const u8 *r, const HostEventNow *now)
 {
     HostEventNow there = *now;
 
-    there.talk = r[1] == 1 ? r[2] : 0;
+    there.talk = r[1] == 1 ? r[2] : r[1] == 3 ? r[2] + HOST_EVENT_PARTNER : 0;
     if (r[10] != 0)
         there.room = r[10];
     if (r[18]) {
@@ -391,7 +399,7 @@ int host_event_calls(const HostEventNow *now, int item, int *out)
     for (i = 0; i < count; i++) {
         const u8 *r = events[i], *c = file + rd32(r + 20);
 
-        if (r[10] == 0 || !waits(r, now))
+        if (r[1] == 3 || r[10] == 0 || !waits(r, now))
             continue;
         for (k = 1, c += 10, speaks = 0; k < rd32(r + 24); k++, c += 10) {
             int op = rd16(c);
@@ -491,7 +499,7 @@ int host_event_place(const HostEventNow *now, int n, int (*where)(int item))
     for (i = 0; i < count; i++) {
         const u8 *r = events[i];
 
-        if ((r[1] == 2 && r[19]) || now->seen[r[0] * now->stride] & HOST_EVENT_SEEN || !waits(r, now))
+        if (r[1] == 3 || (r[1] == 2 && r[19]) || now->seen[r[0] * now->stride] & HOST_EVENT_SEEN || !waits(r, now))
             continue;
         room = r[10] != 0 ? r[10] : r[1] == 1 ? where(r[2]) : 0;
         if (room != 0 && n-- == 0)

@@ -372,7 +372,7 @@
 
   // ---------------------------------------------------------------- characters (docs/characters.md)
 
-  var PEOPLE_FIELDS = ["schema", "id", "name", "changes", "page", "rank", "like", "like_name", "open", "parts", "from", "to", "place", "talk", "first", "partner", "joined", "gift", "challenge", "accept", "refuse", "beaten", "won", "draw", "profile", "sandwiches", "line"], PEOPLE_SAY = ["talk", "first", "partner", "joined", "gift", "challenge", "accept", "refuse", "beaten", "won", "draw"], TASTES = ["favourite", "loves", "enjoys", "likes", "soso", "dislikes", "hates"], LINE_FIELDS = ["say", "moment", "friendship", "name", "room", "parts", "from", "to", "after", "result", "not", "worn"], PEOPLE_RANKS = ["red", "yellow", "blue", "teacher", "other"], PLACE_FIELDS = ["from", "days", "name", "room", "x", "z", "dir", "walk", "say"];
+  var PEOPLE_FIELDS = ["schema", "id", "name", "changes", "page", "rank", "like", "like_name", "open", "parts", "from", "to", "place", "talk", "first", "partner", "joined", "gift", "challenge", "accept", "refuse", "beaten", "won", "draw", "profile", "sandwiches", "line", "team", "way"], PEOPLE_SAY = ["talk", "first", "partner", "joined", "gift", "challenge", "accept", "refuse", "beaten", "won", "draw"], TASTES = ["favourite", "loves", "enjoys", "likes", "soso", "dislikes", "hates"], LINE_FIELDS = ["say", "moment", "friendship", "name", "room", "parts", "from", "to", "after", "result", "not", "worn"], PEOPLE_RANKS = ["red", "yellow", "blue", "teacher", "other"], PLACE_FIELDS = ["from", "days", "name", "room", "x", "z", "dir", "walk", "say"];
   PEOPLE_SAY = PEOPLE_SAY.concat(TASTES);                  // what he says to a sandwich he likes so much
   PEOPLE_FIELDS = PEOPLE_FIELDS.concat(TASTES);
   /* The characters of the game that can lend their model, voice and words: those of the third page with a name. */
@@ -412,6 +412,7 @@
       if (!Array.isArray(list) || list.length > 100 || list.some(function (t) { return typeof t !== "string" || !t.trim() || t.length > 200; })) { out.push(at + ": at most 100 texts of 1 to 200 characters"); }
     }
     PEOPLE_SAY.forEach(function (k) { phrases(c[k], k); });
+    wayProblems(c).forEach(function (t) { out.push(t); });
     if (c.line !== undefined && (!Array.isArray(c.line) || c.line.length > 900)) { out.push("line: at most 900 [[line]] tables"); return out; }
     (c.line || []).some(function (l, i) {                  // the table of dialogues: a phrase and when it can be said
       var at = "line[" + i + "]", before = out.length, f;
@@ -502,8 +503,8 @@
   // ---------------------------------------------------------------- events (docs/events.md)
 
   var EVENT_FIELDS = ["schema", "id", "name", "start", "who", "who_name", "parts", "from", "to", "at", "until", "days", "room", "room_name", "area", "happens", "friend", "friendship", "after", "result", "not", "mark", "calendar", "any", "condition", "step"], EVENT_STEPS = 400,
-    CONDITION_FIELDS = { friendship: ["who", "least", "most"], story: ["who", "least", "most"], event: ["event", "result"], date: ["from", "to"], time: ["at", "until"], money: ["least", "most"], medals: ["least", "most"], "rank-won": ["rank", "least", "most"], style: ["style"], worn: ["style"], card: ["number", "id", "least", "most"], won: ["who", "least", "most"], lost: ["who", "least", "most"], partner: ["who"], known: ["who"], chance: ["percent"] },
-    STEP_FIELDS = { say: ["who", "say", "side", "face"], tell: ["say"], leave: [], ask: ["answers", "goes"], "if": ["when", "any", "yes", "no"], duel: ["who", "deck", "second", "second_deck", "partner", "partner_deck", "again", "won", "lost", "draw"], card: ["number", "id", "count"], money: ["amount"], style: ["style", "wear"], music: ["track", "file", "to"], friendship: ["who", "points"],
+    CONDITION_FIELDS = { friendship: ["who", "least", "most"], story: ["who", "least", "most"], event: ["event", "result"], date: ["from", "to"], time: ["at", "until"], money: ["least", "most"], medals: ["least", "most"], "rank-won": ["rank", "least", "most"], style: ["style"], worn: ["style"], card: ["number", "id", "least", "most"], sandwich: ["sandwich", "least", "most"], won: ["who", "least", "most"], lost: ["who", "least", "most"], partner: ["who"], known: ["who"], chance: ["percent"] },
+    STEP_FIELDS = { say: ["who", "say", "side", "face"], tell: ["say"], leave: [], ask: ["answers", "goes"], "if": ["when", "any", "yes", "no"], duel: ["who", "deck", "second", "second_deck", "partner", "partner_deck", "again", "won", "lost", "draw"], card: ["number", "id", "count"], take: ["number", "id", "sandwich", "count"], join: ["who"], money: ["amount"], style: ["style", "wear"], music: ["track", "file", "to"], friendship: ["who", "points"],
       place: ["who", "x", "z", "dir"], walk: ["who", "x", "z", "run", "meanwhile"], turn: ["who", "dir", "to"], gone: ["who"], wait: ["seconds"], fade: ["to", "seconds"], shake: ["seconds", "strength"], picture: ["file", "to"], room: ["room", "room_name", "to"] },
     ON_MAP = ["place", "walk", "turn", "gone"];       // on the map of the room; there the player is the character 0
   function whole(v, low, high) { return typeof v === "number" && Number.isInteger(v) && v >= low && v <= high; }
@@ -511,6 +512,47 @@
   function hour(s) { var m = typeof s === "string" ? /^(\d\d):(\d\d)$/.exec(s) : null, n = m && Number(m[2]) < 60 ? Number(m[1]) * 60 + Number(m[2]) : 0; return n >= 345 && n <= 1425 && n % 15 === 0 ? n : 0; }
   function block(v) { return typeof v === "string" && /^[a-z0-9-]{1,40}$/.test(v); }
   /* What is wrong with a condition, of an event, of one of its steps or of a style. */
+  /* What is wrong with how a character becomes a partner: [team] and [[way]] of character.toml. */
+  var TEAM_FIELDS = ["join", "asks", "missing", "duel", "lost", "yes"], WAY_FIELDS = { card: ["number", "id", "name", "count", "keep"], sandwich: ["sandwich", "name", "count"], money: ["amount"], duel: [], question: ["ask", "answers", "right", "wrong"], friendship: ["least"], won: ["least"], event: ["event", "result"] };
+  function wayProblems(c) {
+    var out = [], t = c.team;
+    function short(v, most) { return typeof v === "string" && v.trim() !== "" && v.length <= most; }
+    if ((t !== undefined || c.way !== undefined) && c.changes) { return ["way: a character of the game keeps his own"]; }
+    if (t !== undefined) {
+      if (t === null || typeof t !== "object" || Array.isArray(t)) { return ["team: expected a table"]; }
+      Object.keys(t).forEach(function (k) {
+        if (TEAM_FIELDS.indexOf(k) < 0) { out.push("team." + k + ": unknown field"); } else if (k === "join" ? ["all", "one"].indexOf(t[k]) < 0 : !short(t[k], 200)) { out.push("team." + k + (k === "join" ? ": all or one" : ": text of 1 to 200 characters")); }
+      });
+    }
+    if (c.way === undefined) { return out; }
+    if (!Array.isArray(c.way) || !c.way.length || c.way.length > 8) { return out.concat("way: 1 to 8 [[way]] tables"); }
+    if (t && t.join === "one" && c.way.length > 4) { out.push("way: 4 at most when the player chooses one"); }
+    if (c.way.filter(function (w) { return w && w.kind === "duel"; }).length > 1) { out.push("way: one duel is enough"); }
+    c.way.some(function (w, i) {
+      var at = "way[" + i + "]", fields, before = out.length;
+      if (w === null || typeof w !== "object" || Array.isArray(w)) { out.push(at + ": expected a table"); return true; }
+      if (!Object.prototype.hasOwnProperty.call(WAY_FIELDS, w.kind)) { out.push(at + ".kind: one of " + Object.keys(WAY_FIELDS).join(", ")); return true; }
+      fields = WAY_FIELDS[w.kind];
+      Object.keys(w).forEach(function (k) { if (k !== "kind" && k !== "words" && fields.indexOf(k) < 0) { out.push(at + "." + k + ": unknown field"); } });
+      if (w.words !== undefined && !short(w.words, 40)) { out.push(at + ".words: text of 1 to 40 characters"); }
+      if (w.name !== undefined && !short(w.name, 64)) { out.push(at + ".name: text of 1 to 64 characters"); }
+      if (w.count !== undefined && !whole(w.count, 1, 99)) { out.push(at + ".count: 1 to 99"); }
+      if (w.kind === "card" && ((w.number === undefined) === (w.id === undefined) || (w.number !== undefined ? !whole(w.number, 4007, 6957) : typeof w.id !== "string" || !PACK_ID.test(w.id)))) { out.push(at + ": a number of the game or the id of a card, one of them"); }
+      if (w.keep !== undefined && typeof w.keep !== "boolean") { out.push(at + ".keep: true or false"); }
+      if (w.kind === "sandwich" && !whole(w.sandwich, 1, 50)) { out.push(at + ".sandwich: the number of a sandwich, 1 to 50"); }
+      if (w.kind === "money" && !whole(w.amount, 1, 60000)) { out.push(at + ".amount: 1 to 60000"); }
+      if (w.kind === "friendship" && !whole(w.least, 1, 9)) { out.push(at + ".least: 1 to 9"); }
+      if (w.kind === "won" && !whole(w.least, 1, 9999)) { out.push(at + ".least: 1 to 9999"); }
+      if (w.kind === "event" && ((typeof w.event !== "string" || !PACK_ID.test(w.event)) || (w.result !== undefined && !(typeof w.result === "string" && /^(seen|won|lost|answer [1-5])$/.test(w.result))))) { out.push(at + ".event: the id of an event"); }
+      if (w.kind === "question") {
+        if (!short(w.ask, 200)) { out.push(at + ".ask: text of 1 to 200 characters"); }
+        if (!Array.isArray(w.answers) || w.answers.length < 2 || w.answers.length > 5 || w.answers.some(function (a) { return !short(a, 40); })) { out.push(at + ".answers: 2 to 5 texts of 1 to 40 characters"); } else if (!whole(w.right, 1, w.answers.length)) { out.push(at + ".right: the number of the right answer"); }
+        if (w.wrong !== undefined && !short(w.wrong, 200)) { out.push(at + ".wrong: text of 1 to 200 characters"); }
+      }
+      return out.length > before;
+    });
+    return out;
+  }
   function conditionProblems(c, at, ofStyle) {
     var out = [], fields;
       if (c === null || typeof c !== "object" || Array.isArray(c)) { return [at + ": expected a table"]; }
@@ -523,14 +565,15 @@
       if (fields.indexOf("least") >= 0) {
         var top = c.is === "friendship" ? 9 : c.is === "story" ? 100 : 9999999;
         ["least", "most"].forEach(function (k) { if (c[k] !== undefined && !whole(c[k], 0, top)) { out.push(at + "." + k + ": 0 to " + top); } });
-        if (c.least === undefined && c.most === undefined && ["card", "won", "lost", "rank-won"].indexOf(c.is) < 0) { out.push(at + ": least, most, or both"); }
-        if (whole(c.most, 0, top) && (c.least === undefined ? (["card", "won", "lost", "rank-won"].indexOf(c.is) < 0 ? 0 : 1) : c.least) > c.most) { out.push(at + ".most: less than least"); }
+        if (c.least === undefined && c.most === undefined && ["card", "sandwich", "won", "lost", "rank-won"].indexOf(c.is) < 0) { out.push(at + ": least, most, or both"); }
+        if (whole(c.most, 0, top) && (c.least === undefined ? (["card", "sandwich", "won", "lost", "rank-won"].indexOf(c.is) < 0 ? 0 : 1) : c.least) > c.most) { out.push(at + ".most: less than least"); }
       }
       if (c.is === "event" && (typeof c.event !== "string" || !PACK_ID.test(c.event))) { out.push(at + ".event: the id of an event"); }
       if (c.result !== undefined && !(typeof c.result === "string" && /^(seen|won|lost|answer [1-5])$/.test(c.result))) { out.push(at + ".result: seen, won, lost, or answer 1 to 5"); }
       if (c.is === "date" && !(deckDay(c.from) && deckDay(c.to) && c.from <= c.to)) { out.push(at + ': from and to, days of the story from "05-01" to "12-31"'); }
       if (c.is === "time" && !((c.at !== undefined || c.until !== undefined) && (c.at === undefined || hour(c.at)) && (c.until === undefined || hour(c.until) > (hour(c.at) || 345)))) { out.push(at + ': at, until, or both: quarters of an hour from "05:45" to "23:45"'); }
       if (c.is === "card" && ((c.number === undefined) === (c.id === undefined) || (c.number !== undefined ? !whole(c.number, 4007, 6957) : typeof c.id !== "string" || !PACK_ID.test(c.id)))) { out.push(at + ": a number of the game or the id of a card, one of them"); }
+      if (c.is === "sandwich" && !whole(c.sandwich, 1, 50)) { out.push(at + ".sandwich: the number of a sandwich, 1 to 50"); }
       if (c.is === "chance" && !whole(c.percent, 1, 99)) { out.push(at + ".percent: 1 to 99"); }
       if (c.is === "chance" && c.step === undefined) { out.push(at + ": chance is only for a step"); }
       if (c.is === "rank-won" && ["red", "yellow", "blue", "teacher"].indexOf(c.rank) < 0) { out.push(at + ".rank: red, yellow, blue or teacher"); }
@@ -548,7 +591,9 @@
     if (e.schema !== undefined && e.schema !== 1) { out.push("schema: unsupported schema version"); }
     if (typeof e.id !== "string" || !PACK_ID.test(e.id)) { out.push("id: required, in the form namespace.key"); }
     if (!short(e.name, 40)) { out.push("name: required, 1 to 40 characters"); }
-    if (["talk", "auto"].indexOf(e.start) < 0) { out.push("start: required, talk or auto"); }
+    if (["talk", "auto", "partner"].indexOf(e.start) < 0) { out.push("start: required, talk, auto or partner"); }
+    if (e.start === "partner" && (typeof e.who !== "string" || !PACK_ID.test(e.who))) { out.push("who: required, a character of a patch, whom the player asks to be his partner"); }
+    if (e.start === "partner" && e.happens === "must") { out.push("happens: must is not for a partner"); }
     if (e.start === "talk" && !person(e.who)) { out.push("who: required, the character the player talks to"); }
     ["who_name", "room_name"].forEach(function (k) { if (e[k] !== undefined && (typeof e[k] !== "string" || e[k].length > 64)) { out.push(k + ": text of at most 64 characters"); } });
     if (e.parts !== undefined && (!Array.isArray(e.parts) || !e.parts.length || e.parts.some(function (p, i) { return !whole(p, 1, 3) || e.parts.indexOf(p) !== i; }))) { out.push("parts: some of 1, 2 and 3"); }
@@ -629,6 +674,10 @@
       if (s.kind === "music" && ([s.track, s.file, s.to].filter(function (x) { return x !== undefined; }).length !== 1 || (s.file !== undefined && !SONG.test(s.file)) || (s.track !== undefined && !whole(s.track, 1, 23)) || (s.to !== undefined && ["room", "silence"].indexOf(s.to) < 0))) { out.push(at + ": track, 1 to 23, to = room or silence, or file = a sound in the folder music"); }
       if (s.kind === "style" && (typeof s.style !== "string" || !PACK_ID.test(s.style))) { out.push(at + ".style: the id of something the player can wear"); }
       if (s.wear !== undefined && typeof s.wear !== "boolean") { out.push(at + ".wear: true or false"); }
+      if (s.kind === "take") {
+        if ([s.number, s.id, s.sandwich].filter(function (v) { return v !== undefined; }).length !== 1 || (s.number !== undefined && !whole(s.number, 4007, 6957)) || (s.id !== undefined && (typeof s.id !== "string" || !PACK_ID.test(s.id))) || (s.sandwich !== undefined && !whole(s.sandwich, 1, 50))) { out.push(at + ": a number of the game, the id of a card or a sandwich from 1 to 50, one of them"); }
+        if (s.count !== undefined && !whole(s.count, 1, 99)) { out.push(at + ".count: 1 to 99"); }
+      }
       if (s.kind === "money" && (!whole(s.amount, -60000, 60000) || !s.amount)) { out.push(at + ".amount: 1 to 60000, or less than 0"); }
       if (s.kind === "friendship" && (!whole(s.points, -8000, 8000) || !s.points)) { out.push(at + ".points: 1 to 8000, or less than 0"); }
       return out.length > before;                          // one wrong step is enough

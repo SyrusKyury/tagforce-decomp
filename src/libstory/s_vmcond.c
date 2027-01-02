@@ -199,7 +199,8 @@ void op_choice(void)
         case 4: n = 5; break;
         }
 #ifndef __MWERKS__
-        host_talk_answer(n);
+        if (host_talk_answer(n))
+            break;
 #endif
         if (n != 1)
             vm_skip(0xC35C, n, 0, 0);

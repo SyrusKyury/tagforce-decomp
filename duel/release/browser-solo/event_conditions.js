@@ -6,8 +6,8 @@
 "use strict";
 function TFEventConditions({ make, pick, field, person, card, events, styles, nameOf, cardName, changed, draw }) {
   const KINDS = [["friendship", "Friendship", "Characters"], ["story", "Scenes of his own story", "Characters"], ["known", "The player knows him", "Characters"], ["partner", "He is the partner", "Characters"], ["won", "Duels won against him", "Characters"], ["lost", "Duels lost against him", "Characters"], ["rank-won", "Duels won against a dormitory", "Characters"],
-    ["event", "Another event of yours", "What happened"], ["card", "A card the player has", "What he has"], ["money", "DP", "What he has"], ["medals", "Medals, in the second part", "What he has"], ["style", "Something he can wear", "What he has"], ["worn", "Something he wears now", "What he has"], ["date", "The day", "When"], ["time", "The hour", "When"], ["chance", "Chance", "Luck"]];
-  const FRESH = { friendship: { least: 4, most: 9 }, story: { least: 2 }, known: {}, partner: {}, won: { least: 1 }, lost: { least: 1 }, "rank-won": { rank: "yellow", least: 10 }, style: {}, worn: {}, event: { result: "seen" }, card: { least: 1 }, money: { least: 1000 }, medals: { least: 10 }, date: { from: "05-01", to: "05-31" }, time: { at: "18:00" }, chance: { percent: 50 } };
+    ["event", "Another event of yours", "What happened"], ["card", "A card the player has", "What he has"], ["sandwich", "A sandwich the player has", "What he has"], ["money", "DP", "What he has"], ["medals", "Medals, in the second part", "What he has"], ["style", "Something he can wear", "What he has"], ["worn", "Something he wears now", "What he has"], ["date", "The day", "When"], ["time", "The hour", "When"], ["chance", "Chance", "Luck"]];
+  const FRESH = { friendship: { least: 4, most: 9 }, story: { least: 2 }, known: {}, partner: {}, won: { least: 1 }, lost: { least: 1 }, "rank-won": { rank: "yellow", least: 10 }, style: {}, worn: {}, event: { result: "seen" }, card: { least: 1 }, sandwich: { sandwich: 1, least: 1 }, money: { least: 1000 }, medals: { least: 10 }, date: { from: "05-01", to: "05-31" }, time: { at: "18:00" }, chance: { percent: 50 } };
   const RESULTS = [["seen", "has happened", "has not happened"], ["won", "the player won its duel", "the player did not win its duel"], ["lost", "the player lost its duel", "the player did not lose its duel"], ...["first", "second", "third", "fourth", "fifth"].map((w, i) => ["answer " + (i + 1), `he chose its ${w} answer`, `he did not choose its ${w} answer`])];
   const MONTHS = ["May", "June", "July", "August", "September", "October", "November", "December"], DAYS = [31, 30, 31, 31, 30, 31, 30, 31], TIMES = Array.from({ length: 73 }, (_, i) => `${String(Math.floor((345 + 15 * i) / 60)).padStart(2, "0")}:${String((345 + 15 * i) % 60).padStart(2, "0")}`);
   const RANKS = [["red", "Slifer Red"], ["yellow", "Ra Yellow"], ["blue", "Obelisk Blue"], ["teacher", "the teachers"]], styleOf = (row) => (styles().find(([id]) => id === row.style) || ["", row.style || "something"])[1];
@@ -30,6 +30,7 @@ function TFEventConditions({ make, pick, field, person, card, events, styles, na
       case "event": return [pick([["", "Choose…"], ...events(), ...(row.event && !events().some(([id]) => id === row.event) ? [[row.event, row.event]] : [])], row.event, "Which event", (v) => { if (v) { row.event = v; } else { delete row.event; } }),
         pick(RESULTS.flatMap(([k, yes, no]) => [[k, yes], ["not " + k, no]]), (row.not ? "not " : "") + (row.result || "seen"), "What happened", (v) => { not(row, v.startsWith("not ")); row.result = v.replace(/^not /, ""); })];
       case "card": return [card(row), ...amount(row, "Copies", 999)];
+      case "sandwich": return [pick(TFPersonEditor.SANDWICHES.map((n, i) => [i + 1, n]).filter(([, n]) => n), row.sandwich, "Which sandwich", (v) => { row.sandwich = Number(v); }), ...amount(row, "How many", 99)];
       case "medals": return amount(row, "Medals", 999);
       case "money": return amount(row, "DP", 9999999);
       case "date": return [dayOf(row, "from", "First day"), dayOf(row, "to", "Last day"), same(row)];
@@ -59,6 +60,7 @@ function TFEventConditions({ make, pick, field, person, card, events, styles, na
       case "worn": return `${styleOf(row)} is ${row.not ? "not " : ""}worn`;
       case "event": { const r = RESULTS.find(([k]) => k === (row.result || "seen")), e = events().find(([id]) => id === row.event); return `${e ? e[1] : row.event || "an event"}: ${row.not ? r[2] : r[1]}`; }
       case "card": return size(row, "× ") + (cardName(row) || "a card");
+      case "sandwich": return size(row, "× ") + `${TFPersonEditor.SANDWICHES[row.sandwich - 1]} sandwich`;
       case "money": return size(row, "DP");
       case "medals": return size(row, "medals");
       case "date": return (row.not ? "not " : "") + `${day(row.from)} to ${day(row.to)}`;

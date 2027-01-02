@@ -328,6 +328,7 @@
     const folderIn = (files) => { const f = files.find((x) => { if (!/(^|\/)character\.toml$/.test(x.path)) { return false; } try { return parse(x).id === person.id; } catch (e) { return false; } }); return f.path.slice(0, -"/character.toml".length); };
     document.querySelector("main").classList.add("peopling");
     TFPersonEditor.open({ person, changes, like, events: myEvents().map(([x]) => ({ id: x.id, name: x.name })), face: person ? patch.opened.faces[person.id] || null : null, figure: person ? patch.opened.figures[person.id] || null : null, looks: person ? patch.opened.looks[person.id] || null : null, scenes: person ? patch.opened.scenes[person.id] || {} : {}, isNew: !person }, {
+      cards: () => forDecks().map((c) => ({ id: c.id, name: c.name })),
       save: async (made, face, videos, figure, looks) => {
         let files = now(), folder;
         if (person) { folder = folderIn(files); files = files.filter((f) => !under(folder, f)); }

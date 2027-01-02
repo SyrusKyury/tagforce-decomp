@@ -47,7 +47,7 @@ unsigned short *host_character_says(int id, int moment, const HostWhen *when, un
 
 /* The talk that goes on, for the instructions of its script (src/libstory/s_ev.c). */
 void host_talk_begin(int chr, int kind, int ev);
-void host_talk_answer(int n);                  /* the player has chosen the answer n of a question, from 1 */
+int host_talk_answer(int n);                   /* the player has chosen the answer n of a question, from 1. 1: the script of an event of the player goes on in place of this one */
 /* Character `item` says something: his own phrase, 0 when the words of the script hold, HOST_TALK_SILENT when he has said his own already. */
 #define HOST_TALK_SILENT ((unsigned short *)-1)
 unsigned short *host_talk_words(int item);
