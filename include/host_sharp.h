@@ -3,7 +3,9 @@
 #ifndef HOST_SHARP_H
 #define HOST_SHARP_H
 #define HOST_SHARP_MAX 4               /* so many times as large at most, in each direction */
+#ifndef HOST_SHARP_WEAK                /* sharp.c itself defines it as nothing */
 #define HOST_SHARP_WEAK __attribute__((weak))
+#endif
 
 /* The small picture at `small` (the first dot, w x h of a texture of 8888) is a part of a picture of looks.bin from now on: its dots from (0, 0), as many as fit into part_w x part_h small ones.
    kind, number, face: as in include/host_looks.h. Without a large one there the small one is forgotten. Cheap when nothing changes: it can be said in each frame. */

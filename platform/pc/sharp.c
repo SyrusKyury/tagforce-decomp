@@ -3,6 +3,7 @@
 #include <png.h>
 #include <string.h>
 #include "host_looks.h"
+#define HOST_SHARP_WEAK
 #include "host_sharp.h"
 
 void *__libc_malloc(size_t);
