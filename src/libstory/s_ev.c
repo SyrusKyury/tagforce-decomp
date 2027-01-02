@@ -338,6 +338,9 @@ int host_event_value(int kind, int who)
 
 unsigned short *host_event_on_day(int month, int day, int n) { return host_event_calendar(story_mode_get(), month, day, n); }
 
+/* The n-th event of today that is in the calendar: its name for the date of a new day (src/libfield/f_date.c). */
+unsigned short *host_event_today(int n) { return st_sv_alt() ? 0 : host_event_on_day(scal_get_month(), scal_get_day(), n); }
+
 /* The event of the player that begins now: item, whom he talks to, 0 when he walks around. */
 static int host_event_look(HostEventNow *out, int item, int x, int z)
 {
@@ -354,32 +357,14 @@ static int host_called(int chr, int *out)
     return host_event_look(&now, 0, -1, -1) ? host_event_calls(&now, st_id_to_item(chr), out) : 0;
 }
 
-/* The mark over the head of somebody of the map: that of the game, or the one of an event that begins when he is talked to. */
-int host_chr_mark(int chr, int mark)
-{
-    HostEventNow now;
-
-    return !st_sv_alt() && host_event_look(&now, 0, -1, -1) && host_event_waits(&now, st_id_to_item(chr)) ? HOST_MARK : mark;
-}
-
-void fld_player_mark(int on);          /* src/libfield/f_fx.c */
-void fld_npc_unmark(int id);
+/* A scene of the player runs: src/libfield/f_fx.c hides the bubbles over the heads. */
+int host_event_playing(void) { return story_vm_slot != 0 && story_vm.script != 0 && host_event_texts(story_vm.script, 0, 0); }
 
 static StoryCmd *host_event_begin(int item, int x, int z)
 {
     HostEventNow now;
-    StoryCmd *script = host_event_look(&now, item, x, z) ? host_event_now(&now) : 0;
-    int i;
 
-    if (script != 0 && item != 0)
-        fld_npc_unmark(item);
-    if (script != 0 && item == 0 && host_event_marked(script)) {
-        fld_player_mark(1);
-        for (i = 0; i < 45; i++)
-            sys_frame_wait();
-        fld_player_mark(0);
-    }
-    return script;
+    return host_event_look(&now, item, x, z) ? host_event_now(&now) : 0;
 }
 
 /* Where the player has stepped when an event begins there; x -1 after it has begun. */
@@ -423,6 +408,21 @@ int host_event_bg(int n)
     int room = host_event_look(&now, 0, -1, -1) ? host_event_place(&now, n, host_room_of) : 0;
 
     return room != 0 ? st_room_to_bg(room) : -1;
+}
+
+/* The same map: where the n-th character of the player is now whom somebody can meet, or -1. */
+int host_people_bg(int n, int *item)
+{
+    int i, place;
+
+    for (i = 0; i < 150; i++) {
+        *item = st_id_to_item(i);
+        if (!host_character(*item) || host_character_portrait(*item) == 0 || st_chr_is_away(i) || st_pl_x14_get() == i || (place = st_chr_place(i)) == 0)
+            continue;
+        if (n-- == 0)
+            return st_room_to_bg(place);
+    }
+    return -1;
 }
 
 /* Whether the player can come to the one he has to talk to, or into the room. */

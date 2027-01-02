@@ -184,7 +184,7 @@ void suite(void)
 
     test_case("his picture");
     tpt_draw_chr(none, 47, 10, 50, 100, none, none);
-    CHECK(shown == host_character_portrait(47) && shown != 0 && drawn_h == 84 && drawn_y == 44 && drawn_u == 0);
+    CHECK(shown == host_character_portrait(47) && shown != 0 && drawn_h == 64 && drawn_y == 71 && drawn_u == 0);       /* his face fills the 64 x 64 that this screen shows */
     tpt_draw_chr(none, 135, 10, 50, 100, none, step);
     CHECK(shown == step && host_character_portrait(135) == 0);
 
@@ -324,7 +324,8 @@ void suite(void)
         for (i = 0; i < (int)(sizeof script / sizeof *script); i++) if (script[i].op == 0xC352) script[i].a = 50;
         saved[FIFTYONE].pick_a[0] = 1;
         know(FIFTYONE, 1);
-        CHECK(host_character_says(51, 0, &when, 0)[0] == 'H');
+        CHECK(host_character_says(51, 0, &when, 0)[0] == 'H' && host_character_said_face() == 0);
+        CHECK(host_character_says(11, 0, &when, 0)[0] == 'M' && host_character_said_face() == 4);      /* {sad} */
         story_vm.script = script + 1; story_vm.pc = 1;
         host_talk_begin(FIFTYONE, 0, 1); CHECK(host_talk_words(51) != 0);
         host_talk_begin(FIFTYONE, 0, 60); CHECK(host_talk_words(51) == 0);

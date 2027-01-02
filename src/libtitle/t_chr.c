@@ -61,7 +61,7 @@ void *tpt_draw_chr(void *list, unsigned short kind, int x, int y, int scale, voi
     int sw;
 
 #ifndef __MWERKS__
-    HOST_PORTRAIT(list, kind, x, y, scale);
+    HOST_PORTRAIT_64(list, kind, x, y);
 #endif
     if (face == 0 || body == 0) {
         return list;

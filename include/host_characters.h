@@ -17,8 +17,12 @@ int host_character_friend(int id);             /* he can become a friend: page 1
 int host_character_likes(int id, int sandwich); /* what a sandwich (1 to 50) is worth to him, in points of friendship; 0 for the others */
 int host_character_taste(int id, int sandwich); /* its group, from 0: HOST_SAYS_FAVOURITE + this is what he says */
 unsigned short *host_character_name(int id);   /* UTF-16; 0 for the others */
-void *host_character_portrait(int id);         /* a GIM of 64x128 with the picture in its corner, 51x84; 0 without one */
-void *host_character_figure(int id);           /* a GIM of 256x256, the big figure of the talks and of his page; 0 without one */
+void *host_character_portrait(int id);         /* a GIM of 64x128: his face, 40x40 at (HOST_FACE_X, HOST_FACE_Y) where the small pictures of the game have it, and once more at (0, HOST_FACE_AGAIN); 0 without one */
+#define HOST_FACE_X 5
+#define HOST_FACE_Y 13
+#define HOST_FACE_SIDE 40
+#define HOST_FACE_AGAIN 88
+void *host_character_figure(int id);           /* a GIM of 256x256, the big figure of the talks, and of his page when host_look_face(id, HOST_LOOK_PAGE) has none; 0 without one */
 unsigned short *host_character_profile(int id); /* the text of his page, UTF-16; 0 without one */
 
 typedef struct HostPlace {
@@ -42,6 +46,9 @@ enum { HOST_SAYS_TALK, HOST_SAYS_FIRST, HOST_SAYS_PARTNER, HOST_SAYS_JOINED, HOS
 /* One of his phrases for this moment, UTF-16; which: any number, it chooses among those that fit best: made for this line of the timetable, then for this room, then for this
    friendship, then for these days. 0 when he has none. */
 unsigned short *host_character_says(int id, int moment, const HostWhen *when, unsigned int which);
+
+/* The expression that goes with the last phrase of host_character_says: 2 to 19 as in the scripts, 0: none was chosen. */
+int host_character_said_face(void);
 
 #define HOST_FRIENDSHIP_MOST 8000              /* as deck_slot_set_value */
 
@@ -68,6 +75,19 @@ int host_talk_recipe(int recipe);
             list = gim_set_texture(list, own);                                                           \
             list = draw_set_offsets(list, 51, 84, (scale) * 51 / 100, (scale) * 84 / 100);               \
             return draw_sprite(list, x, (y) - (scale) * 6 / 100, 0, 0, 0, 0, 0);                         \
+        }                                                                                                \
+    } while (0)
+/* The same where the game shows 64 x 64 of a portrait at 165 percent (x - 9, y - 21: dmgr_pt_draw_body, tpt_draw_body): his face fills them. */
+#define HOST_PORTRAIT_64(list, id, x, y)                                                                 \
+    do {                                                                                                 \
+        void *own = host_character_portrait(id);                                                         \
+                                                                                                         \
+        if (own != 0) {                                                                                  \
+            list = dl_ambient_color(list, 0xFFFFFFFF);                                                   \
+            list = dl_set_tex_filter(list, 1, 1);                                                        \
+            list = gim_set_texture(list, own);                                                           \
+            list = draw_set_offsets(list, HOST_FACE_SIDE, HOST_FACE_SIDE, 64, 64);                       \
+            return draw_sprite(list, (x) + 9, (y) + 21, 0, 0, HOST_FACE_AGAIN, 0, 0);                    \
         }                                                                                                \
     } while (0)
 #endif

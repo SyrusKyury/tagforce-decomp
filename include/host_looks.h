@@ -11,6 +11,7 @@ enum { HOST_LOOK_MAP /* of a character, on the map */, HOST_LOOK_FACE /* of a ch
 void *host_look_sheet(int kind, int number);
 /* 1: it has only the first cell of each row, and is moved while he walks as the heads of the game are. */
 int host_look_still(int kind, int number);
-/* A GIM of 256 x 256, as host_character_figure; 0: the character has no picture for this expression (1 to 19). */
+#define HOST_LOOK_PAGE 30              /* as an expression: the figure of his page in the list of duelists */
+/* A GIM of 256 x 256, as host_character_figure; 0: the character has no picture for this expression (1 to 19, or HOST_LOOK_PAGE). */
 void *host_look_face(int id, int face);
 #endif

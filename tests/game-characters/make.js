@@ -4,6 +4,7 @@ const fs = require("fs"), path = require("path");
 globalThis.document = { createElement: () => ({ getContext: () => ({}) }) };
 globalThis.TFEvents = require("../../platform/web/ui/lib/events.js");
 globalThis.TFStyles = require("../../platform/web/ui/lib/styles.js");
+globalThis.TFLooks = require("../../platform/web/ui/lib/looks.js");
 globalThis.TFCharacters = require("../../platform/web/ui/lib/characters.js");
 const source = fs.readFileSync(path.join(__dirname, "../../platform/web/ui/lib/game_cards.js"), "utf8"), gim = new Function(source.slice(source.indexOf("  function gim("), source.indexOf("  /* 78x78 picture")) + "return gim;")();
 const pixels = new Uint8ClampedArray(64 * 128 * 4).map((_, i) => i % 251);
@@ -15,7 +16,7 @@ const out = TFCharacters.build([{ number: 47, character: kai, pixels }, { number
       place: [{ from: "08:00", room: 9, x: 1, z: 1, dir: 0 }, { from: "12:00", room: 5, x: 1, z: 1, dir: 0 }, { from: "18:00", room: 5, x: 1, z: 1, dir: 0, say: ["Line"] }] }, pixels: null, large },
   { number: 48, character: { id: "me.zed", name: "Zed", page: 3, rank: "red", like: 51 }, pixels: null },
   // number 11 of the game with another name, picture, text, places and words; and number 51, of whom only a phrase changes
-  { number: 11, character: { id: "me.eleven", changes: true, like: 11, like_name: "Eleven", name: "Leven", profile: "New", to: "10-31", talk: ["Mine"], beaten: ["Lost"], challenge: ["Yes"], place: [{ from: "08:00", room: 6, x: 3, z: 4, dir: 2, walk: 1 }, { from: "20:00" }] }, pixels, large },
+  { number: 11, character: { id: "me.eleven", changes: true, like: 11, like_name: "Eleven", name: "Leven", profile: "New", to: "10-31", talk: ["{sad} Mine"], beaten: ["Lost"], challenge: ["Yes"], place: [{ from: "08:00", room: 6, x: 3, z: 4, dir: 2, walk: 1 }, { from: "20:00" }] }, pixels, large },
   { number: 51, character: { id: "me.x", changes: true, like: 51, like_name: "Same", name: "Same", talk: ["Hm"] }, pixels: null }], gim, (id) => (id === "me.first" ? 0 : undefined));
 if (require.main === module) { fs.writeFileSync(process.argv[2] + "/made.h", "static const unsigned char made[] = {" + [...out].join(",") + "};\n"); }
 module.exports = { out, kai, pixels, large };

@@ -89,10 +89,11 @@ A video takes the place of a scene, *Every other scene* that of all without one.
 
 | File | Size in pixels | |
 |---|---|---|
-| `portrait.png` or `.jpg` | 51 x 84, best 408 x 672 | lists and duels show only the 40 x 40 at (5, 13), other screens all of it |
+| `portrait.png` or `.jpg` | a square: 40 x 40, best 320 x 320 | his face: lists, duels, the choice of a partner and the map of the island. The portraits of older patches (higher than wide, 51 x 84) still work: the square of 40 x 40 at (5, 13) of them is used |
 | `map.png` | 357 x 336, best 1428 x 1344 | his walking figure, for every page |
-| `figure.png` or `.jpg` | 256 x 256, best 1024 x 1024 | the big figure, pages 1 and 2: his normal face. It fills x 112 to 368 and y 16 to 272 of the screen; the window of the words covers it from line 194 on |
+| `figure.png` or `.jpg` | 256 x 256, best 1024 x 1024 | the big figure of the talks, pages 1 and 2: his normal face. It fills x 112 to 368 and y 16 to 272 of the screen; the window of the words covers it from line 194 on |
 | `figure-happy.png`, `-angry`, `-sad`, `-surprised`, `-worried`, `-determined`, `-laughing`, `-hurt` | as `figure.png` | the same figure with an expression, one picture each. A step `say` of an event chooses one by its number (`face` = 2 to 9 in this order); for one that is missing `figure.png` is seen |
+| `figure-page.png` or `.jpg` | as `figure.png` | the figure of his page in the list of duelists. Without it that page shows `figure.png` |
 
 `map.png` is a sheet: 7 cells in a row, he stands and six steps of his walk, and 4 rows: he looks down left, up left, up right, down right. A cell is 51 x 84 dots in the game; larger ones of the same shape are made small. With the first two rows alone the others are seen in a mirror.
 One single drawing (higher than wide) works too: he bobs while he walks. *Template* in the editor gives a sheet with a small figure for each cell, *Example from your disc* that of the one who lends what is missing.
@@ -108,6 +109,11 @@ The editor shows the phrase under the cursor in a window as large as that of the
 `platform/pc/font.c`). The frame of the window is plainer than the real one. With your disc, a character of the game can stand in his place, to compare the size. He is only shown, never put into the `.zip`.
 The form of a card shows the panel of a duel in the same way, and how many lines of its text are seen at once.
 
+## On the map of the island
+
+The faces of the characters of the author who are somewhere now stand under the arrow of that place, after the marks the game has for its own friends, and beside the room in the list of the academy: up to five in one place (`host_people_bg`, `include/host_mark_field.h`).
+One without a face of his own is not marked there; neither is the partner.
+
 ## The rooms
 
 `duel/release/browser-solo/room_view.js` reads a room of the author's disc (`field/map/bg_*.ehp`) and draws it with WebGL: the model (`TGMS`, `src/BOOT/tms.c`: materials, triangles and strips, 24 bytes a corner), its pictures (`GIM`), and the height map (`.hmp`, `FieldMap`: cells of half a unit, which
@@ -118,6 +124,8 @@ In the editor the parts of a character are at the left, as those of a card: *Who
 ## What he says
 
 Lists of phrases, up to 200 characters each; one of the list is said by chance, and `{player}` becomes the player's name. The game breaks lines and pages by itself.
+A phrase can begin with his expression: `"{happy} Hello!"`, with the words of the files above (`{angry}`, `{sad}`...). That holds in every list, in `say` of a `[[place]]` or a `[[line]]` and in `[team]`. Without one he has the normal face; without a picture for it too.
+In the editor the expression stands beside each phrase, and the phrase is shown with it.
 
 | | |
 |---|---|

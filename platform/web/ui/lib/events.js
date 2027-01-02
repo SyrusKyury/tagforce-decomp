@@ -190,7 +190,7 @@ const TFEvents = (() => {
     const ways = c.way || [], team = c.team || {}, who = c.id, step = [], condition = [];
     if (c.changes || !ways.length) return null;
     let blocks = 0;
-    const say = (block, text) => { if (text) step.push({ block, kind: 'say', who, say: text }); }, fresh = () => `b${++blocks}`;
+    const say = (block, text) => { if (text) { const [face, words] = TFLooks.mood(text); step.push({ block, kind: 'say', who, ...(face ? { face } : {}), say: words }); } }, fresh = () => `b${++blocks}`;
     /* The ways of this list, one after the other, from block on; then he is the partner. */
     function write(block, list, asks) {
       const needs = list.filter((w) => WAYS[w.kind]), due = list.filter(gives);

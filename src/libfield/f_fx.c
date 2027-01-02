@@ -90,6 +90,10 @@ void fld_sprites_add(FieldFx *fx)
 }
 
 /* draws the bubble and its icon facing the camera */
+#ifndef __MWERKS__
+int host_event_playing(void);          /* src/libstory/s_ev.c */
+#endif
+
 void *fld_fx_draw(void *list, FieldFx *fx)
 {
     const FieldFxFrame *step;
@@ -106,6 +110,10 @@ void *fld_fx_draw(void *list, FieldFx *fx)
     Mat4 rot;
     void *gim = fld_gim_get(4);
 
+#ifndef __MWERKS__
+    if (host_event_playing())          /* no moods over the heads in a scene of the player */
+        return list;
+#endif
     if (fld_cell_special((int)(fx->chr->pos.x / 0.5f), (int)(fx->chr->pos.z / 0.5f)) != 0)
         return list;
     if (fx->def != 0)
@@ -169,23 +177,10 @@ void *fld_fx_draw(void *list, FieldFx *fx)
     return list;
 }
 
-#ifndef __MWERKS__
-FieldFx *fld_fx_attach(FieldChr *c, int kind, FieldFxDef *def);
-void fld_fx_free(FieldFx *fx);
-FieldNpc *fld_npc_find(int id);
-#include "host_mark_field.h"
-#endif
-
 FieldFx *fld_fx_attach(FieldChr *c, int kind, FieldFxDef *def)
 {
     FieldFx *fx;
 
-#ifndef __MWERKS__
-    if (kind == HOST_MARK) {
-        kind = 0;
-        def = mark_def();
-    }
-#endif
     if (kind < 0 || kind >= 15)
         return 0;
     if (def == 0 && kind == 0)

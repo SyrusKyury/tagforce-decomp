@@ -608,7 +608,7 @@ def disc(page, tmp):
     # ---- the templates: sizes, and the proportions of the figures of the disc
     sized = json.loads(ev("""(async () => { const out = [], keep = TFLooks.download; TFLooks.download = (c, name) => out.push([name, c.width, c.height]);
       for (const id of ['w-face-template', 'w-template', 'w-large-template', 'w-large-example']) { await document.getElementById(id).onclick(); } TFLooks.download = keep; return JSON.stringify(out); })()"""))
-    page.expect("each picture has a template of the right size", [x[1:] for x in sized] == [[408, 672], [1428, 1344], [1024, 1024], [1024, 1024]], str(sized))
+    page.expect("each picture has a template of the right size", [x[1:] for x in sized] == [[320, 320], [1428, 1344], [1024, 1024], [1024, 1024]], str(sized))
     page.expect("and he stands in for the character that is made", page.text("#w-stand-in option:checked") == "Jaden Yuki", page.text("#w-stand-in"))
     ev("document.getElementById('w-cancel').click(); document.getElementById('w-cancel').click()")
     # ---- a character of the game, changed
@@ -949,7 +949,7 @@ def person(page, tmp):
     face.write_bytes(png(30, 60, (200, 30, 30)))
     node = cdp.call("DOM.querySelector", nodeId=cdp.call("DOM.getDocument")["root"]["nodeId"], selector="#w-file")["nodeId"]
     cdp.call("DOM.setFileInputFiles", files=[str(face)], nodeId=node)
-    wait("document.getElementById('w-face').getContext('2d').getImageData(51, 100, 1, 1).data[3] === 255")
+    wait("document.getElementById('w-face').getContext('2d').getImageData(80, 80, 1, 1).data[3] === 255")
     for _ in range(3):
         click("#w-add")
     page.expect("each new line is later", ev("[...document.querySelectorAll('#w-rows li')].map(l => l.querySelector('select').value).join()") == "08:00,10:00,12:00", "")
@@ -960,6 +960,7 @@ def person(page, tmp):
     lent = "[...document.querySelectorAll('#w-lent tr')].map((r) => r.lastChild.textContent).join('|')"
     page.expect("the form says what is his and what is lent", ev(lent).startswith("Yours|The figure of Gillian|The model and the voice of Gillian|"), ev(lent))
     fill("#w-rows li:nth-child(1) textarea", "Hello\nNice weather, {player}!")
+    page.expect("each line that is pasted is a phrase", ev("[...document.querySelectorAll('#w-rows li:nth-child(1) textarea')].map((e) => e.value).join('|')") == "Hello|Nice weather, {player}!", "")
     # how he becomes the partner
     click("#w-tree [data-open=team]")
     for way in ("card", "question", "duel"):
@@ -971,22 +972,23 @@ def person(page, tmp):
     for i, answer in ((1, "Nothing"), (2, "Everything")):
         fill(f"#w-ways [aria-label='Answer {i}']", answer)
     fill("#w-join", "one")
-    fill("#w-team label:last-child input", "We are a team!")
+    fill("#w-team .w-phrases:last-child input:not(.find-in)", "We are a team!")
     page.shot("person-partner.png")
-    fill("#w-says label:nth-child(6) textarea", "x" * 201)
+    fill("#w-says > :nth-child(6) textarea", "x" * 201)
     click("#w-form button[type=submit]")
     page.expect("a phrase that is too long is named", "201 characters" in page.text("#w-error"), page.text("#w-error"))
-    fill("#w-says label:nth-child(6) textarea", "Let's duel")
-    fill("#w-says label:nth-child(2) textarea", "Short one\n" + "WHAT A MARVELLOUS MORNING " * 7)
+    fill("#w-says > :nth-child(6) textarea", "Let's duel")
+    fill("#w-says > :nth-child(2) textarea", "Short one\n" + "WHAT A MARVELLOUS MORNING " * 7)
     wait("document.getElementById('w-screen-said').textContent.startsWith('Page 1 of 2')")
     click("#w-screen-next")
     wait("document.getElementById('w-screen-said').textContent.startsWith('Page 2 of 2')")
     page.expect("a long phrase has two pages in the game's window", ev("document.getElementById('w-screen-next').disabled"), page.text("#w-screen-said"))
-    fill("#w-says label:nth-child(2) textarea", "")
+    click("#w-says > :nth-child(2) .w-one:nth-child(2) > button")
+    fill("#w-says > :nth-child(2) textarea", "")
     click("#w-ready")
-    page.expect("ready phrases go only where nothing is written", ev("[...document.querySelectorAll('#w-says textarea')].every(t => t.value.trim())") and ev("document.querySelector('#w-says label:nth-child(6) textarea').value") == "Let's duel"
+    page.expect("ready phrases go only where nothing is written", ev("[...document.querySelectorAll('#w-says textarea')].every(t => t.value.trim())") and ev("document.querySelector('#w-says > :nth-child(6) textarea').value") == "Let's duel"
                 and ev("document.querySelector('#w-rows li:nth-child(1) textarea').value").startswith("Hello")
-                and "I'm Kai Storm" in ev("document.querySelector('#w-says label:nth-child(1) textarea').value"), "")
+                and "I'm Kai Storm" in ev("document.querySelector('#w-says > :nth-child(1) textarea').value"), "")
     click("#w-ready")
     page.expect("and once", page.text("#w-ready-said") == "Nothing is empty.", page.text("#w-ready-said"))
     fill("#w-from-month", "06")
@@ -1060,6 +1062,13 @@ def person(page, tmp):
     page.expect("the filter shows those of a friendship", ev("[...document.querySelectorAll('#w-lines .w-phrase input')].map(i => i.value).join()") == "Sit with me!", "")
     fill("#w-by-level", "")
     fill("#w-lines select[aria-label='What the player wears']", "game.ra-yellow")
+    page.expect("an expression without a picture says so", ev("[...document.querySelector('#w-lines .w-mood').options].slice(0, 3).map((o) => o.textContent).join()") == "Normal face,Happy (no picture),Angry", "")
+    fill("#w-lines .w-mood", "3")
+    wait("(() => { const d = document.getElementById('w-screen').getContext('2d').getImageData(480, 200, 1, 1).data; return d[0] > 240 && d[1] < 10; })()")
+    page.expect("the phrase is seen with its expression", True, "")
+    click("#w-tree [data-open=says]")
+    page.shot("person-says.png")
+    click("#w-tree [data-open=who]")
     click("#w-ready")
     page.shot("person-friend.png")
     if page.shots:
@@ -1092,7 +1101,7 @@ def person(page, tmp):
     wait("document.getElementById('w-figure').getContext('2d').getImageData(84, 100, 1, 1).data[3] === 255")
     values = ev("[...document.querySelectorAll('#w-lines tr')].map(r => [...r.querySelectorAll('select, .w-phrase input')].map(e => e.value).join('|')).join('\\n')")
     page.expect("all of it is still there", ev("document.getElementById('w-page').value") == "1" and ev("document.getElementById('w-profile').value") == "She duels at dawn." and group("Loves") == "Steak"
-                and values == '1|3|||talk||game.ra-yellow|Do I know you?\n4|8|9|p1|talk|||Sit with me!\n9|9||m1|beaten|||My ""best"" friend', values)
+                and values == '1|3|||talk||game.ra-yellow|3|Do I know you?\n4|8|9|p1|talk|||0|Sit with me!\n9|9||m1|beaten|||0|My ""best"" friend', values)
     click("#w-cancel")
     ev("[...document.querySelectorAll('#patches li')].find(l => l.textContent.includes('film')).querySelector('[aria-label^=Remove]').click()")
     wait("!document.getElementById('patches').textContent.includes('film')")
@@ -1112,7 +1121,7 @@ def person(page, tmp):
     page.load()
     page.expect("all is there after a reload", "Kai Storm" in page.text("#people") and "Storm _ season" in page.text("#patches") and "My cards" not in page.text("#patches"), page.text("#patches"))
     click("#people [aria-label='Edit Kai Storm']")
-    wait("!document.getElementById('person').hidden && document.getElementById('w-face').getContext('2d').getImageData(51, 100, 1, 1).data[3] === 255")
+    wait("!document.getElementById('person').hidden && document.getElementById('w-face').getContext('2d').getImageData(80, 80, 1, 1).data[3] === 255")
     page.expect("with his ways to become the partner", ev("[...document.querySelectorAll('#w-ways b')].map((b) => b.textContent).join()") == "Give him a card,Answer his question,Beat him in a duel" and ev("document.getElementById('w-join').value") == "one", "")
     page.expect("he opens as he was saved", ev("[...document.querySelectorAll('#w-rows [aria-label=Room]')].map(s => s.value).join('|')") == "9|9|" and ev("document.querySelector('#w-rows input:not(.find-in)').checked && document.getElementById('w-from-day').value === '15' && !document.getElementById('w-part-3').checked"), "")
     fill("#w-name", "Kai")

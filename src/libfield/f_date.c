@@ -32,6 +32,26 @@ const FieldOff field_date_outline[8] = {
     { 0, -2 }, { 1, -1 }, { 2, 0 }, { 1, 1 }, { 0, 2 }, { -1, 1 }, { -2, 0 }, { -1, -1 },
 };
 
+#ifndef __MWERKS__
+#include "host_events.h"
+/* The events of the player that the calendar has for today stand under the date (docs/events.md), and it stays a little longer. */
+static void *host_date_events(void *list, int y)
+{
+    FieldDate *d = &field_date;
+    unsigned short *text;
+    int n, size, w;
+
+    for (n = 0; n < 3 && (text = host_event_today(n)) != 0; n++, y += 22) {
+        for (size = 17; font_set_size(size, size), w = font_measure_text(text) >> 6, size > 9 && w > 460; size--) { }
+        list = fdate_text(list, text, size, (480 - w) / 2, y, d->color, d->shadow);
+    }
+    return list;
+}
+#define DATE_STAYS (host_event_today(0) != 0 ? 100 : 30)
+#else
+#define DATE_STAYS 30
+#endif
+
 void fdate_clear(void)
 {
     memset(&field_date, 0, sizeof(field_date));
@@ -54,7 +74,7 @@ void fdate_update(void)
 
     switch (field_date.state) {
     case 1:
-        if (d->time < 30) {
+        if (d->time < DATE_STAYS) {
             d->time++;
         } else {
             d->state = 2;
@@ -102,6 +122,9 @@ void fdate_draw(void)
             w = font_measure_text(text) >> 6;
             list = fdate_text(list, text, 15, (int)(240.0f - (float)w * 0.5f), 150, d->color, d->shadow);
         }
+#ifndef __MWERKS__
+        list = host_date_events(list, sub != -1 ? 176 : 150);
+#endif
         dl_set_list(list);
     }
 }

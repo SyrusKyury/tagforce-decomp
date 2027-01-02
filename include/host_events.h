@@ -26,7 +26,6 @@
 #define HOST_OP_JOIN 0xC3F3            /* of the game (op_partner_join): a goes around with the player, who has nobody yet */
 #define HOST_OP_SANDWICH 0xC3A1        /* of the game (op_card_del): b 2: the player has one sandwich a less */
 #define HOST_EVENT_PARTNER 1000        /* + a character, as HostEventNow.talk: the player has asked him to be his partner */
-#define HOST_MARK 15                   /* an exclamation mark, as a kind of bubble (include/host_mark_field.h) */
 #define HOST_WALK_EVENT 0x40           /* how a walk ends when an event begins where the player steps (StFreeResult.kind) */
 
 /* What an event leaves in its byte */
@@ -52,10 +51,9 @@ typedef struct HostEventNow {
 
 /* Somebody of an event that waits in a room now stands there and nowhere else. 1: where, in out (room, x, z, direction); 2: nowhere, he only speaks in it. 0: nothing is asked of him. */
 int host_event_calls(const HostEventNow *now, int item, int *out);
-/* An event waits for the player to talk to him. */
-int host_event_waits(const HostEventNow *now, int item);
-/* Whether the event of this script shows its mark when it begins. */
-int host_event_marked(const void *script);
+/* src/libstory/s_ev.c: the name of the n-th event of today in the calendar, 0: no more; and whether a scene of the player runs now. */
+unsigned short *host_event_today(int n);
+int host_event_playing(void);
 /* The script of the event that begins now, 0 for none; it counts as seen from here on. */
 void *host_event_now(const HostEventNow *now);
 /* The player has gone out of the room (x -1) or stands in this cell: what has happened there and can happen again waits again. */

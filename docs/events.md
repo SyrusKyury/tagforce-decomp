@@ -92,7 +92,7 @@ One that has to happen holds nothing while its conditions do not hold, when its 
 
 ## The map of the island
 
-An exclamation mark stands over each place where an event waits that has not happened yet, and beside the room in the list of the academy. `mark = false` leaves it out. One that begins anywhere has none there.
+An exclamation mark stands on the arrow of each place where an event waits that has not happened yet, and beside the room in the list of the academy. Nobody has one over his head. `mark = false` leaves it out. One that begins anywhere has none there.
 
 ## Listening in the editor
 
@@ -106,11 +106,13 @@ An exclamation mark stands over each place where an event waits that has not hap
 
 While an event with a `room` waits (its days, hours and conditions hold and it has not happened) those with a `place` in it stand there, in the first cell it gives them, and nowhere else; the map of the island shows them there too. Those who only speak in it are in no room. Who has to be talked to stays where he is unless he has a `place`.
 
-An event that begins by itself shows an exclamation mark over the player; `mark = false` leaves it out. Who has to be talked to has one over his head.
+While a scene of an event runs nobody has a bubble over his head (`fld_fx_draw`).
 
 ## The calendar
 
 The day is marked in the calendar of the PDA and the name of the event stands below it: on each day when it lasts up to a week, else on the first one. Where the game has an event of its own both names are seen, one after the other. That calendar has May to August.
+
+When such a day begins the name stands under the date on the black screen too, up to three names, and the date stays one second longer (`host_date_events`, `src/libfield/f_date.c`).
 
 ## Steps
 

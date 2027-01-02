@@ -379,17 +379,6 @@ static int waits(const u8 *r, const HostEventNow *now)
     return fits_(r, &there, 1);
 }
 
-int host_event_waits(const HostEventNow *now, int item)
-{
-    int i;
-
-    find(0);
-    for (i = 0; i < count; i++)
-        if (events[i][1] == 1 && events[i][2] == item && (events[i][10] == 0 || events[i][10] == now->room) && waits(events[i], now))
-            return 1;
-    return 0;
-}
-
 int host_event_calls(const HostEventNow *now, int item, int *out)
 {
     int i, speaks;
@@ -420,8 +409,6 @@ int host_event_calls(const HostEventNow *now, int item, int *out)
     }
     return 0;
 }
-
-int host_event_marked(const void *script) { const u8 *r = owner(script); return r != 0 && !r[19]; }
 
 int host_event_branch(const void *script, int pc)
 {
