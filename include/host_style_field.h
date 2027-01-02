@@ -2,6 +2,9 @@
 #ifndef HOST_STYLE_FIELD_H
 #define HOST_STYLE_FIELD_H
 #include "host_styles.h"
+#include "host_sharp.h"
+
+#define STYLE_LARGE 3                  /* how many times as large a look of several pieces is put together */
 #include "host_looks.h"
 #include "host_pictures.h"
 
@@ -325,72 +328,128 @@ static void style_copy(unsigned int *out, const unsigned char *sheet, int set, i
 }
 
 /* The same into a cell of 51 x 84, which is drawn the other way round when flip is set. */
-static void style_stamp(unsigned int *cell, const unsigned char *sheet, int set, int u, int v, int h, int to, int flip)
+static void style_stamp(unsigned int *cell, const unsigned char *sheet, int set, int u, int v, int h, int to, int flip, int k)
 {
     static StyleSheet s;
     unsigned int c;
-    int x, y;
+    int x, y, i;
 
     if (!style_open(&s, sheet, set))
         return;
     for (y = 0; y < h; y++)
         for (x = 0; x < HOST_LOOK_CELL_W; x++)
             if (((c = style_pixel(&s, u + x, v + y)) >> 24) > 32 && y + to >= 0 && y + to < HOST_LOOK_CELL_H)
-                cell[(y + to) * HOST_LOOK_CELL_W + (flip ? HOST_LOOK_CELL_W - 1 - x : x)] = c;
+                for (i = 0; i < k * k; i++)
+                    cell[((y + to) * k + i / k) * HOST_LOOK_CELL_W * k + (flip ? HOST_LOOK_CELL_W - 1 - x : x) * k + i % k] = c;
 }
 
+/* The pieces of the author as large as he made them, while a look is put together. */
+static struct { unsigned int *dots; int number, w, h, times; } style_large[3];
+
 /* A piece of the author over it. lift: how much higher than when he stands a head is in this step. */
-static void style_lay(unsigned int *cell, int number, int row, int step, int lift)
+static void style_lay(unsigned int *cell, int number, int row, int step, int lift, int times)
 {
     const unsigned char *sheet = host_look_sheet(HOST_LOOK_STYLE, number);
-    int x, y, still = host_look_still(HOST_LOOK_STYLE, number), from;
+    const unsigned int *dots = sheet != 0 ? (const unsigned int *)(const void *)(sheet + 0x80) : 0;
+    int x, y, still = host_look_still(HOST_LOOK_STYLE, number), from, i, has = 1, line = HOST_LOOK_SIDE, wide = HOST_LOOK_CELL_W * times;
     unsigned int c, a, under, k, out;
 
     if (sheet == 0)
         return;
-    for (y = 0; y < HOST_LOOK_CELL_H; y++) {
-        from = y + (still ? lift : 0);
-        if (from < 0 || from >= HOST_LOOK_CELL_H)
+    for (i = 0; times > 1 && i < 3; i++)
+        if (style_large[i].dots != 0 && style_large[i].number == number) {
+            dots = style_large[i].dots;
+            line = style_large[i].w;
+            has = style_large[i].times;
+        }
+    for (y = 0; y < HOST_LOOK_CELL_H * times; y++) {
+        from = y + (still ? lift * times : 0);
+        if (from < 0 || from >= HOST_LOOK_CELL_H * times)
             continue;
-        for (x = 0; x < HOST_LOOK_CELL_W; x++) {
-            c = ((const unsigned int *)(const void *)(sheet + 0x80))[(row * HOST_LOOK_CELL_H + from) * HOST_LOOK_SIDE + (still ? 0 : step) * HOST_LOOK_CELL_W + x];
+        for (x = 0; x < wide; x++) {
+            c = dots[(row * HOST_LOOK_CELL_H * has + from * has / times) * line + (still ? 0 : step) * HOST_LOOK_CELL_W * has + x * has / times];
             a = c >> 24;
             if (a == 0)
                 continue;
-            under = cell[y * HOST_LOOK_CELL_W + x];
+            under = cell[y * wide + x];
             if (a == 255 || under >> 24 == 0) {
-                cell[y * HOST_LOOK_CELL_W + x] = c;
+                cell[y * wide + x] = c;
                 continue;
             }
             for (k = 0, out = (under >> 24 > a ? under >> 24 : a) << 24; k < 24; k += 8)
                 out |= ((c >> k & 255) * a + (under >> k & 255) * (255 - a)) / 255 << k;
-            cell[y * HOST_LOOK_CELL_W + x] = out;
+            cell[y * wide + x] = out;
         }
     }
 }
 
 /* One cell of a look with something of the author in it: clothes, head and hair, one over the other, each his own or that of the game. The places are those of fld_chr_draw_sprite, whose
    lower edge lies 3 lines below that of a cell. */
-static void style_cell(const HostLook *look, int at, int row, int step, unsigned int *cell)
+static void style_cell(const HostLook *look, int at, int row, int step, unsigned int *cell, int k)
 {
     int head, body, colour, column = row == 1 || row == 2, size, dy, first;
 
     host_look_pieces(look, &head, &body, &colour);
-    for (dy = 0; dy < HOST_LOOK_CELL_W * HOST_LOOK_CELL_H; dy++)
+    for (dy = 0; dy < HOST_LOOK_CELL_W * HOST_LOOK_CELL_H * k * k; dy++)
         cell[dy] = 0;
     size = body > 0 && body <= 3 ? body - 1 : 0;
     dy = field_chr_sprite_dy[size][column][step];
     first = field_chr_sprite_dy[size][column][0];
     if (body >= HOST_STYLE_DRAWN)
-        style_lay(cell, body - HOST_STYLE_DRAWN, row, step, 0);
+        style_lay(cell, body - HOST_STYLE_DRAWN, row, step, 0, k);
     else
-        style_stamp(cell, style_sheets[at + 1], body == 1, field_chr_sprite_cells[column][step][0], field_chr_sprite_cells[column][step][1], 64, 23, row > 1);
+        style_stamp(cell, style_sheets[at + 1], body == 1, field_chr_sprite_cells[column][step][0], field_chr_sprite_cells[column][step][1], 64, 23, row > 1, k);
     if (head >= HOST_STYLE_DRAWN)
-        style_lay(cell, head - HOST_STYLE_DRAWN, row, step, dy - first);
+        style_lay(cell, head - HOST_STYLE_DRAWN, row, step, dy - first, k);
     else
-        style_stamp(cell, style_sheets[at], colour, column * 51 + (head >= 5 ? 255 : 0), head % 5 * 50, 50, 7 - dy, row > 1);
+        style_stamp(cell, style_sheets[at], colour, column * 51 + (head >= 5 ? 255 : 0), head % 5 * 50, 50, 7 - dy, row > 1, k);
     if (host_look_wig(look) != 0)
-        style_lay(cell, host_look_wig(look), row, step, dy - first);
+        style_lay(cell, host_look_wig(look), row, step, dy - first, k);
+}
+
+/* The same look with the large pieces: the whole sheet for the map, one cell for his picture. Those of the game are as they are, each of their dots a square. */
+static void style_mix_large(const HostLook *look, int at, const unsigned int *out)
+{
+    static unsigned int cell[HOST_LOOK_CELL_W * HOST_LOOK_CELL_H * STYLE_LARGE * STYLE_LARGE], face[2][HOST_LOOK_CELL_W * HOST_LOOK_CELL_H * STYLE_LARGE * STYLE_LARGE];
+    static unsigned int *all;
+    const int wide = HOST_LOOK_CELL_W * STYLE_LARGE, high = HOST_LOOK_CELL_H * STYLE_LARGE, line = wide * HOST_LOOK_COLUMNS;
+    int pieces[3], row, step, i, any = 0;
+
+    if (host_sharp_read == 0)
+        return;
+    host_look_pieces(look, &pieces[0], &pieces[1], &i);
+    pieces[0] -= HOST_STYLE_DRAWN;
+    pieces[1] -= HOST_STYLE_DRAWN;
+    pieces[2] = host_look_wig(look) != 0 ? host_look_wig(look) : -1;
+    for (i = 0; i < 3; i++) {
+        style_large[i].number = pieces[i];
+        style_large[i].dots = pieces[i] >= 0 ? host_sharp_read(HOST_LOOK_STYLE, pieces[i], 0, &style_large[i].w, &style_large[i].h, &style_large[i].times) : 0;
+        if (style_large[i].dots != 0 && (style_large[i].w < HOST_LOOK_CELL_W * HOST_LOOK_COLUMNS * style_large[i].times || style_large[i].h < HOST_LOOK_CELL_H * HOST_LOOK_ROWS * style_large[i].times)) {
+            host_sharp_give(style_large[i].dots);
+            style_large[i].dots = 0;
+        }
+        any |= style_large[i].dots != 0;
+    }
+    if (any) {
+        style_cell(look, at, 0, 0, face[at != 0], STYLE_LARGE);
+        host_sharp_dots(out, 64, 128, HOST_LOOK_CELL_W, HOST_LOOK_CELL_H, STYLE_LARGE, face[at != 0], wide);
+    }
+    if (at == 0 && all == 0 && any)
+        all = host_sharp_room(4 * line * high * HOST_LOOK_ROWS);
+    if (at == 0 && any && all != 0) {
+        for (row = 0; row < HOST_LOOK_ROWS; row++)
+            for (step = 0; step < HOST_LOOK_COLUMNS; step++) {
+                style_cell(look, at, row, step, cell, STYLE_LARGE);
+                for (i = 0; i < wide * high; i++)
+                    all[(row * high + i / wide) * line + step * wide + i % wide] = cell[i];
+            }
+        host_sharp_dots(style_mixed + 0x80, HOST_LOOK_SIDE, HOST_LOOK_SIDE, HOST_LOOK_CELL_W * HOST_LOOK_COLUMNS, HOST_LOOK_CELL_H * HOST_LOOK_ROWS, STYLE_LARGE, all, line);
+    } else if (at == 0)
+        host_sharp_forget(style_mixed + 0x80);
+    for (i = 0; i < 3; i++) {
+        host_sharp_give(style_large[i].dots);
+        style_large[i].dots = 0;
+    }
 }
 
 static void style_mix(const HostLook *look, int at, unsigned int *out)
@@ -399,7 +458,7 @@ static void style_mix(const HostLook *look, int at, unsigned int *out)
     unsigned int *to = (unsigned int *)(void *)(style_mixed + 0x80);
     int row, step, i;
 
-    style_cell(look, at, 0, 0, cell);
+    style_cell(look, at, 0, 0, cell, 1);
     for (i = 0; i < HOST_LOOK_CELL_W * HOST_LOOK_CELL_H; i++)
         out[i / HOST_LOOK_CELL_W * 64 + i % HOST_LOOK_CELL_W] = cell[i];
     if (at != 0)
@@ -407,7 +466,7 @@ static void style_mix(const HostLook *look, int at, unsigned int *out)
     host_gim_head(style_mixed, HOST_LOOK_SIDE);
     for (row = 0; row < HOST_LOOK_ROWS; row++)
         for (step = 0; step < HOST_LOOK_COLUMNS; step++) {
-            style_cell(look, at, row, step, cell);
+            style_cell(look, at, row, step, cell, 1);
             for (i = 0; i < HOST_LOOK_CELL_W * HOST_LOOK_CELL_H; i++)
                 to[(row * HOST_LOOK_CELL_H + i / HOST_LOOK_CELL_W) * HOST_LOOK_SIDE + step * HOST_LOOK_CELL_W + i % HOST_LOOK_CELL_W] = cell[i];
         }
@@ -421,6 +480,8 @@ static int style_make(const HostLook *look, int at, unsigned int *out)
     int i, model, head, body, colour;
     unsigned int rgb;
 
+    if (host_sharp_forget != 0)
+        host_sharp_forget(out);
     model = look->made ? 0 : host_style_model(look->full);
     if (model >= HOST_STYLE_DRAWN) {
         unsigned char *sheet = host_look_sheet(HOST_LOOK_STYLE, model - HOST_STYLE_DRAWN);
@@ -429,6 +490,8 @@ static int style_make(const HostLook *look, int at, unsigned int *out)
             out[i] = sheet != 0 && i % 64 < HOST_LOOK_CELL_W && i / 64 < HOST_LOOK_CELL_H ? ((unsigned int *)(void *)(sheet + 0x80))[i / 64 * HOST_LOOK_SIDE + i % 64] : 0;
         if (at == 0)
             style_drawn = sheet;
+        if (sheet != 0 && host_sharp_look != 0)
+            host_sharp_look(out, 64, 128, HOST_LOOK_CELL_W, HOST_LOOK_CELL_H, HOST_LOOK_STYLE, model - HOST_STYLE_DRAWN, 0);
         return sheet != 0 ? HOST_STYLE_OWN : 0;
     }
     if (!look->made && model > 1)
@@ -459,6 +522,7 @@ static int style_make(const HostLook *look, int at, unsigned int *out)
             style_paint(at + 1, HOST_TINT_CLOTHES, body == 1, 0, 0, 512, 256, rgb);
         if (head >= HOST_STYLE_DRAWN || body >= HOST_STYLE_DRAWN || host_look_wig(look) != 0) {
             style_mix(look, at, out);
+            style_mix_large(look, at, out);
             return HOST_STYLE_OWN;
         }
         style_copy(out, style_sheets[at + 1], body == 1, field_chr_sprite_cells[0][0][0], field_chr_sprite_cells[0][0][1], 64, 16);

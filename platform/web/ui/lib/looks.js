@@ -1,6 +1,6 @@
 // Walking figures and expressions of the author (docs/characters.md, docs/styles.md): pictures of a patch to looks.bin, which platform/pc/looks.c reads (its first comment is the format). lib/game_cards.js calls this, and the editor draws with the same code.
 const TFLooks = (() => {
-  const W = 51, H = 84, COLUMNS = 7, ROWS = 4, KINDS = ['map', 'face', 'style'], FACE = 256, BYTES = 200 << 20;
+  const W = 51, H = 84, COLUMNS = 7, ROWS = 4, KINDS = ['map', 'face', 'style', 'portrait', 'figure'], FACE = 256, BYTES = 200 << 20;
   /* The expressions: number as a scene counts them, the word in the name of the file (figure-happy.png), and what the author reads. 1 is figure.png itself. */
   const FACES = [[2, 'happy', 'Happy'], [3, 'angry', 'Angry'], [4, 'sad', 'Sad'], [5, 'surprised', 'Surprised'], [6, 'worried', 'Worried'], [7, 'determined', 'Determined'], [8, 'laughing', 'Laughing'], [9, 'hurt', 'Hurt']];
   /* A phrase of a character can begin with his expression: "{happy} Hello!" -> [2, "Hello!"]; 0: none. */
@@ -11,9 +11,10 @@ const TFLooks = (() => {
 
   /* A picture of the author as the sheet of the game: 7 cells in a row, he stands and six steps, and a row for each direction: down left, up left, up right, down right.
      Two rows are enough: the other two are seen in a mirror. One figure alone is enough too: he bobs while he walks. */
-  function sheet(image) {
-    const wide = image.width / image.height, rows = wide > 1.6 ? 2 : wide > 0.85 ? 4 : 0, out = board(W * COLUMNS, H * ROWS), g = out.getContext('2d', { willReadFrequently: true });
+  function sheet(image, k = 1) {
+    const wide = image.width / image.height, rows = wide > 1.6 ? 2 : wide > 0.85 ? 4 : 0, out = board(W * COLUMNS * k, H * ROWS * k), g = out.getContext('2d', { willReadFrequently: true });
     g.imageSmoothingEnabled = image.width !== out.width; g.imageSmoothingQuality = 'high';
+    g.scale(k, k);
     for (let row = 0; row < ROWS; row++) {
       for (let column = 0; column < COLUMNS; column++) {
         const mirror = rows !== 4 && row > 1, from = mirror ? 3 - row : row;
@@ -21,7 +22,7 @@ const TFLooks = (() => {
         g.beginPath(); g.rect(column * W, row * H, W, H); g.clip();
         g.translate(column * W + (mirror ? W : 0), row * H); g.scale(mirror ? -1 : 1, 1);
         if (rows) { const w = image.width / COLUMNS, h = image.height / rows; g.drawImage(image, column * w, from * h, w, h, 0, 0, W, H); } else {
-          const k = Math.min(W / image.width, (H - 4) / image.height), w = image.width * k, h = image.height * k;
+          const s = Math.min(W / image.width, (H - 4) / image.height), w = image.width * s, h = image.height * s;
           g.drawImage(image, (W - w) / 2, H - 2 - h - (column && column % 3 !== 0 ? 2 : 0), w, h);
         }
         g.restore();
@@ -31,11 +32,12 @@ const TFLooks = (() => {
   }
   /* A head, hair or clothes of the author (kind): the same sheet with this piece alone. Heads and hair need no steps: four cells in a row, one for each direction, or the first two of them,
      and the game moves them as its own. Which one it is, is told from the shape of the picture. -> { canvas, still } */
-  function piece(image, kind) {
+  function piece(image, kind, k = 1) {
     const wide = image.width / image.height, cells = kind === 'full' ? 0 : wide > 2.27 ? 4 : wide > 1.14 && wide < 1.6 ? 2 : wide < 0.85 && kind !== 'clothes' ? 1 : 0;
-    if (!cells) return { canvas: sheet(image), still: false };
-    const out = board(W * COLUMNS, H * ROWS), g = out.getContext('2d', { willReadFrequently: true });
-    g.imageSmoothingEnabled = image.width !== W * cells; g.imageSmoothingQuality = 'high';
+    if (!cells) return { canvas: sheet(image, k), still: false };
+    const out = board(W * COLUMNS * k, H * ROWS * k), g = out.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingEnabled = image.width !== W * cells * k; g.imageSmoothingQuality = 'high';
+    g.scale(k, k);
     for (let row = 0; row < ROWS; row++) {
       const mirror = cells === 2 && row > 1, from = cells === 1 ? 0 : mirror ? 3 - row : row, w = image.width / cells;
       g.save();
@@ -45,6 +47,10 @@ const TFLooks = (() => {
     }
     return { canvas: out, still: true };
   }
+  /* How many times as large as in the game (1 to most) a picture is worth keeping: `dots` of its own stand for `small` of the game. */
+  const times = (dots, small, most) => Math.max(1, Math.min(most, Math.ceil(dots / small - 0.15)));
+  /* How high one cell of a walking figure is in the picture. */
+  function cellOf(image, kind) { const wide = image.width / image.height, still = kind !== 'full' && kind !== 'map' && (wide > 2.27 || (wide > 1.14 && wide < 1.6)); return still || wide <= 0.85 ? image.height : image.height / (wide > 1.6 ? 2 : 4); }
   /* As TFDisc.sprite gives somebody: a function (direction 1, 3, 5 or 7, step or nothing) -> a canvas of 51 x 96 with his feet where those of the game are. */
   function walker(image) {
     const all = sheet(image), made = new Map();
@@ -195,28 +201,43 @@ const TFLooks = (() => {
   async function build(people, styles) {
     const rows = [], out = [];
     let size = 0;
-    const add = async (name, what, kind, number, face, draw) => {
+    /* draw(image, k): the picture of the game, k times as large. The small one is what the game counts with, the large one (a PNG) is what is seen (include/host_sharp.h). */
+    const add = async (name, what, kind, number, face, scale, draw) => {
       try {
-        const made = draw(await open(what)), c = made.canvas || made, dots = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
-        if (size + dots.length > BYTES || rows.length >= 1000) { out.push([name, 'no room for all pictures']); return; }
-        size += dots.length;
-        rows.push({ kind: KINDS.indexOf(kind), number, face, dots, still: Boolean(made.still) });
+        const image = await open(what), only = kind === 'portrait' || kind === 'figure', k = scale(image), made = only ? null : draw(image, 1), c = made && (made.canvas || made);
+        if (only && k < 2) return;
+        const dots = c ? c.getContext('2d').getImageData(0, 0, c.width, c.height).data : null;
+        let large = null;
+        if (k > 1) { const l = draw(image, k), blob = await new Promise((r) => (l.canvas || l).toBlob(r, 'image/png')); if (blob) large = new Uint8Array(await blob.arrayBuffer()); }
+        const more = (dots ? dots.length : 0) + (large ? large.length : 0);
+        if (size + more > BYTES || rows.length >= 1000) { out.push([name, 'no room for all pictures']); return; }
+        size += more;
+        rows.push({ kind: KINDS.indexOf(kind), number, face, dots, still: Boolean(made && made.still), times: large ? k : 0, large });
       } catch (e) { out.push([name, 'this browser cannot read one of the pictures']); }
     };
+    const figure = (image, k) => { const c = board(FACE * k, FACE * k), g = c.getContext('2d', { willReadFrequently: true }); g.scale(k, k); g.imageSmoothingQuality = 'high'; g.drawImage(image, ...TFCharacters.fitLarge(image.width, image.height)); return c; };
+    const wide = (image) => times(Math.max(image.width, image.height), FACE, 4);
     for (const p of people) {
-      if (p.sheet) await add(p.name, p.sheet, 'map', p.number, 0, sheet);
-      for (const [face, art] of Object.entries(p.faces || {})) await add(p.name, art, 'face', p.number, Number(face), (image) => { const c = board(FACE, FACE), g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(image, ...TFCharacters.fitLarge(image.width, image.height)); return c; });
+      if (p.sheet) await add(p.name, p.sheet, 'map', p.number, 0, (image) => times(cellOf(image, 'map'), H, 3), sheet);
+      for (const [face, art] of Object.entries(p.faces || {})) await add(p.name, art, 'face', p.number, Number(face), wide, figure);
+      if (p.portrait) await add(p.name, p.portrait, 'portrait', p.number, 0, (image) => (isPortrait(image) ? times(image.height, H, 4) : times(Math.min(image.width, image.height), 40, 4)), (image, k) => TFCharacters.small(image, k));
+      if (p.figure) await add(p.name, p.figure, 'figure', p.number, 0, wide, figure);
     }
-    for (const s of styles) if (s.sheet) await add(s.name, s.sheet, 'style', s.number, 0, (image) => piece(image, s.kind || 'full'));
+    for (const s of styles) if (s.sheet) await add(s.name, s.sheet, 'style', s.number, 0, (image) => times(cellOf(image, s.kind || 'full'), H, 3), (image, k) => piece(image, s.kind || 'full', k));
     return { bytes: pack(rows), out };
   }
   function pack(rows) {
     if (!rows.length) return new Uint8Array(0);
     let at = 16 + 16 * rows.length;
-    const bytes = new Uint8Array(rows.reduce((n, r) => n + r.dots.length, at)), v = new DataView(bytes.buffer);
+    const bytes = new Uint8Array(rows.reduce((n, r) => n + (r.dots ? r.dots.length : 0) + (r.large ? 4 + r.large.length : 0), at)), v = new DataView(bytes.buffer);
     bytes.set([84, 70, 76, 75]);                           // TFLK
-    v.setUint32(4, 1, true); v.setUint32(8, rows.length, true);
-    rows.forEach((r, i) => { const o = 16 + 16 * i; bytes.set([r.kind, r.face], o); v.setUint16(o + 2, r.number, true); v.setUint32(o + 4, at, true); bytes[o + 8] = r.still ? 1 : 0; bytes.set(r.dots, at); at += r.dots.length; });
+    v.setUint32(4, 2, true); v.setUint32(8, rows.length, true);
+    rows.forEach((r, i) => {
+      const o = 16 + 16 * i;
+      bytes.set([r.kind, r.face], o); v.setUint16(o + 2, r.number, true); bytes[o + 8] = r.still ? 1 : 0;
+      if (r.dots) { v.setUint32(o + 4, at, true); bytes.set(r.dots, at); at += r.dots.length; }
+      if (r.large) { bytes[o + 9] = r.times; v.setUint32(o + 12, at, true); v.setUint32(at, r.large.length, true); bytes.set(r.large, at + 4); at += 4 + r.large.length; }
+    });
     return bytes;
   }
   return { W, H, COLUMNS, ROWS, FACES, SEEN, sheet, piece, walker, open, template, example, measure, figureTemplate, faceTemplate, figureExample, portraitTemplate, isPortrait, drawFace, smiley, mood, withMood, PAGE, download, build, pack };

@@ -101,6 +101,9 @@ One single drawing (higher than wide) works too: he bobs while he walks. *Templa
 Each picture has a *Template*. That of the big figure has lines for the top of the hair, the eyes, the mouth and the chin, and the part that the window covers. With your disc the lines are the middle values of all bust-ups of the game, and their shapes lie under them (`TFLooks.measure`);
 without it they are an estimate. *Template from his big figure* is his own figure at the right place, to paint another face on it.
 
+The sizes above are those the game counts with, not the limit of what is seen. A larger picture is shown up to three times (walking figures, outfits) or four times as large (faces, figures, expressions): `looks.bin` has it as a PNG beside the small one, `platform/pc/sharp.c` reads it when it is drawn
+for the first time, and `ge.c` puts it in the place of the small one with the same coordinates (`include/host_sharp.h`). A look put together from pieces is made three times as large too; the pieces of the game in it keep their dots.
+
 `platform/web/ui/lib/looks.js` makes `looks.bin`, `platform/pc/looks.c` reads a picture when somebody is seen; `host_chr_draw` (`src/libfield/f_chrdraw.c`) draws the figure of the map, `host_figure` (`f_bustup.c`) the expressions.
 
 ## On the screen of the game

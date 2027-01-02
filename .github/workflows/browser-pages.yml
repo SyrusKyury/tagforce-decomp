@@ -51,6 +51,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install the header of libpng (large pictures of the author, platform/pc/sharp.c)
+        run: sudo apt-get update && sudo apt-get install -y libpng-dev
       - name: Install emsdk
         run: |
           git clone --depth 1 https://github.com/emscripten-core/emsdk "$RUNNER_TEMP/emsdk"

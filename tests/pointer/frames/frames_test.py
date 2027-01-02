@@ -11,7 +11,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 GE = ROOT / "platform/pc/ge.c"
-RUNS = [["speed"], ["speed", "1"], ["picture"], ["all"], ["refuse", "4", "2"], ["refuse", "4", "1"], ["refuse", "3", "2"], ["largest"]]
+RUNS = [["speed"], ["speed", "1"], ["picture"], ["all"], ["refuse", "4", "2"], ["refuse", "4", "1"], ["refuse", "3", "2"], ["largest"], ["sharp"]]
 WRONG = [
     ("frames are left out at normal speed", "return speed > 1 && frame_time", "return frame_time"),
     ("every frame is drawn", "unseen = !draw_all && left_out < 16 &&", "unseen = 0 &&"),
@@ -27,13 +27,15 @@ WRONG = [
     ("the pictures are lost", "f->w * ge_rs, f->h * ge_rs, GL_COLOR_BUFFER_BIT, GL_LINEAR);\n            glDelete", "0, 0, 0, GL_LINEAR);\n            glDelete"),
     ("the old buffers stay", "            glDeleteTextures(1, &big.tex);\n", ""),
     ("a refusal is not seen", "ok = glGetError() == GL_NO_ERROR &&", "ok ="),
+    ("the large picture of the author is not taken", "        return (GLuint)i;\n    if (fmt > 10)", "        ;\n    if (fmt > 10)"),
+    ("only a part of the large picture is made", "dots, int line, int w, int h, int all_w, int all_h)\n{\n    GLuint t = id;", "dots, int line, int w, int h, int all_w, int all_h)\n{\n    GLuint t = id; all_w = w; all_h = h;"),
     ("larger than the card can", "while (ge_rs > 1 && most > 0 && 512 * ge_rs > most)", "while (0)"),
 ]
 
 
 def check(source, out):
     """The problems of this version of ge.c, or the compiler's text."""
-    done = subprocess.run(["gcc", "-std=gnu11", "-O1", "-w", "-no-pie", "-fno-pie", f"-I{HERE}", f"-I{ROOT / 'platform/pc'}", str(source), str(HERE / "test_frames.c"), "-lm", "-o", str(out)], capture_output=True, text=True)
+    done = subprocess.run(["gcc", "-std=gnu11", "-O1", "-w", "-no-pie", "-fno-pie", f"-I{HERE}", "-iquote", str(ROOT / "include"), f"-I{ROOT / 'platform/pc'}", str(source), str(HERE / "test_frames.c"), "-lm", "-o", str(out)], capture_output=True, text=True)
     if done.returncode:
         raise SystemExit(done.stderr[-3000:])
     text, bad = "", False

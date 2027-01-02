@@ -929,7 +929,7 @@ const GC = (() => {
       s.outfitNames = outfits.map((id) => styles.get(id).name);
       s.looks = { out: without.map((id) => [styles.get(id).name, 'there is room for no more outfits']) };
       if (typeof TFLooks !== 'undefined') {
-        const looks = await TFLooks.build(met.map((x) => ({ number: x.number, name: x.character.name, ...(x.looks || {}), ...(TFCharacters.big(x.character) ? {} : { faces: {} }) })), TFStyles.all().filter((x) => x.drawn).map((x) => ({ number: x.number, name: x.name, kind: x.kind, sheet: styles.get(x.id).art })));
+        const looks = await TFLooks.build(met.map((x) => ({ number: x.number, name: x.character.name, portrait: x.art, figure: TFCharacters.big(x.character) ? x.figure : null, ...(x.looks || {}), ...(TFCharacters.big(x.character) ? {} : { faces: {} }) })), TFStyles.all().filter((x) => x.drawn).map((x) => ({ number: x.number, name: x.name, kind: x.kind, sheet: styles.get(x.id).art })));
         s.looks.out.push(...looks.out);
         await write('looks.bin', looks.bytes);
       }
@@ -1040,7 +1040,7 @@ const GC = (() => {
     await rebuild(s);
   }
   /* The file of an older version of this page is written again from the patches. */
-  const DRAWN = 9;                                         // how the pictures are made: those of an older page are drawn again
+  const DRAWN = 10;                                         // how the pictures are made: those of an older page are drawn again
   async function refresh() {
     let head;
     try { head = new DataView(await (await read('cards.bin')).slice(0, 8).arrayBuffer()); } catch (e) { head = { byteLength: 0 }; }      // nothing installed

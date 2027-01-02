@@ -37,18 +37,22 @@ const TFCharacters = (() => {
   async function picture(art, large) {
     let image;
     try { image = await createImageBitmap(new Blob([art.bytes], { type: art.type })); } catch (e) { return null; }
-    const c = document.createElement('canvas');
-    c.width = large ? 256 : W; c.height = large ? 256 : H;
-    const g = c.getContext('2d', { willReadFrequently: true });
+    if (!large) return small(image, 1).getContext('2d').getImageData(0, 0, W, H).data;
+    const c = Object.assign(document.createElement('canvas'), { width: 256, height: 256 }), g = c.getContext('2d', { willReadFrequently: true });
     g.imageSmoothingQuality = 'high';
-    if (large) g.drawImage(image, ...fitLarge(image.width, image.height));
-    else {
-      if (TFLooks.isPortrait(image)) g.drawImage(image, ...fit(image.width, image.height));
-      else TFLooks.drawFace(g, image, ...TFLooks.SEEN);
-      g.clearRect(0, 84, W, H - 84);
-      TFLooks.drawFace(g, image, 0, 88, 40, 40);
-    }
-    return g.getImageData(0, 0, c.width, c.height).data;
+    g.drawImage(image, ...fitLarge(image.width, image.height));
+    return g.getImageData(0, 0, 256, 256).data;
+  }
+  /* The small picture, k times as large as the game has it. */
+  function small(image, k) {
+    const c = Object.assign(document.createElement('canvas'), { width: W * k, height: H * k }), g = c.getContext('2d', { willReadFrequently: true });
+    g.scale(k, k);
+    g.imageSmoothingQuality = 'high';
+    if (TFLooks.isPortrait(image)) g.drawImage(image, ...fit(image.width, image.height));
+    else TFLooks.drawFace(g, image, ...TFLooks.SEEN);
+    g.clearRect(0, 84, W, H - 84);
+    TFLooks.drawFace(g, image, 0, 88, 40, 40);
+    return c;
   }
 
   /* {player} is the name of the player: the game has a tag for it. */
@@ -102,6 +106,6 @@ const TFCharacters = (() => {
     });
     return out;
   }
-  return { big, NUMBERS, RANKS, MOMENTS, TASTES, fitLarge, words, PLACES, slotOf, giveNumbers, fit, picture, build };
+  return { big, small, NUMBERS, RANKS, MOMENTS, TASTES, fitLarge, words, PLACES, slotOf, giveNumbers, fit, picture, build };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = TFCharacters;

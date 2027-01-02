@@ -101,7 +101,37 @@ void *host_look_sheet(int kind, int number)
 }
 int host_look_still(int kind, int number) { (void)kind; return number != 62; }
 void host_gim_head(unsigned char *gim, int side) { gim[0] = (unsigned char)(side >> 8); }
+#include "host_sharp.h"
+/* the same pieces twice as large, and what has been handed over */
+static unsigned int twice[3][714 * 672], room_[1071 * 1008];
+static int lent, sharp_line;
+static const unsigned int *sharp_sheet, *sharp_face;
+unsigned int *host_sharp_read(int kind, int number, int face, int *w, int *h, int *times)
+{
+    const unsigned int *d = (const unsigned int *)host_look_sheet(kind, number) + 32;
+    int i;
+
+    (void)face;
+    *w = 714; *h = 672; *times = 2;
+    for (i = 0; i < 714 * 672; i++) twice[number - 61][i] = d[i / 714 / 2 * 512 + i % 714 / 2];
+    lent++;
+    return twice[number - 61];
+}
+void *host_sharp_room(int bytes) { return bytes == (int)sizeof room_ ? room_ : 0; }
+void host_sharp_give(void *room) { if (room != 0) lent--; }
+void host_sharp_dots(const void *small, int w, int h, int part_w, int part_h, int times, const unsigned int *dots, int line) { (void)small; (void)h; if (times != 3) return; if (w == 512 && part_w == 357 && part_h == 336) { sharp_sheet = dots; sharp_line = line; } else if (w == 64 && part_w == 51 && line == 153) sharp_face = dots; }
+void host_sharp_forget(const void *small) { (void)small; }
+void host_sharp_look(const void *small, int w, int h, int part_w, int part_h, int kind, int number, int face) { (void)small; (void)w; (void)h; (void)part_w; (void)part_h; (void)kind; (void)number; (void)face; }
 #include "host_style_field.h"
+/* Each dot of the large look is the one of the small look at the same place. */
+static int same_large(void)
+{
+    const unsigned int *low = (const unsigned int *)(const void *)(style_mixed + 0x80);
+    int x, y;
+
+    for (y = 0; y < 1008; y++) for (x = 0; x < 1071; x++) if (sharp_sheet[y * sharp_line + x] != low[y / 3 * 512 + x / 3]) return 0;
+    return 1;
+}
 
 #ifndef OWN
 
@@ -198,15 +228,16 @@ void suite(void)
       field_chr_sprite_cells[0][0][0] = field_chr_sprite_cells[1][4][0] = 51; field_chr_sprite_dy[0][0][0] = 2; field_chr_sprite_dy[0][0][3] = 5; field_chr_sprite_dy[0][1][4] = -1;
       host_look_get(&look); look.made = 1; look.head = 61; look.clothes = 51; host_look_set(&look); asked[0] = 0;
       CHECK(style_dress(&c) && c.id == HOST_STYLE_OWN && c.tex[0] == (int)style_mixed && style_mixed[0] == 2 && same(asked, "sd/bodies "));      /* the heads of the game are not read */
+      CHECK(same_large() && sharp_face[30 * 3 * 153 + 25 * 3] == p[30 * 64 + 25] && lent == 0);      /* and the same three times as large, for the map and for his portrait */
       CHECK((DOT(0, 0, 25, 30) & 0xFFFFFF) == 61 && DOT(0, 0, 25, 9) == 0 && DOT(0, 0, 25, 60) != 0 && DOT(0, 0, 25, 22) != DOT(0, 0, 25, 60) && (DOT(2, 5, 25, 30) & 0xFFFFFF) == (61 | 2 << 8));
       CHECK((DOT(0, 3, 25, 7) & 0xFFFFFF) == 61 && DOT(0, 3, 25, 6) == 0);      /* in this step the heads of the game are 3 higher */
       CHECK(p[30 * 64 + 25] == DOT(0, 0, 25, 30) && p[60 * 64 + 25] == DOT(0, 0, 25, 60) && host_style_portrait() != 0);
-      look.head = 41; look.clothes = 62; host_look_set(&look); asked[0] = 0; CHECK(style_dress(&c) && c.id == HOST_STYLE_OWN && same(asked, "sd/heads "));
+      look.head = 41; look.clothes = 62; host_look_set(&look); asked[0] = 0; CHECK(style_dress(&c) && same_large() && c.id == HOST_STYLE_OWN && same(asked, "sd/heads "));
       CHECK((DOT(3, 6, 25, 70) & 0xFFFFFF) == (62 | 3 << 8 | 6 << 16) && (v = DOT(0, 0, 25, 30)) != 0 && (v & 255) != 62);
       /* hair of his own: locked, then a present; that of the head is gone, and what lies under it is seen */
       look.colour = HOST_STYLE_WIG + 3; host_look_set(&look); host_look_get(&look); EQUAL(look.colour, 0);
       host_style_give(63); host_look_with(&look, 63); EQUAL(look.colour, HOST_STYLE_WIG + 3); host_look_set(&look); host_look_get(&look); CHECK(host_look_wig(&look) == 63 && host_style_worn(63) && !host_style_worn(61));
-      CHECK(style_dress(&c) && (DOT(0, 0, 25, 8) & 0xFFFFFF) == 63);
+      CHECK(style_dress(&c) && same_large() && (DOT(0, 0, 25, 8) & 0xFFFFFF) == 63);
       { static StyleSheet s; style_open(&s, style_sheets[0], 0); CHECK(s.palette[2] >> 24 == 0 && s.palette[1] >> 24 == 255); }
       look.colour = 0; host_look_set(&look); CHECK(style_dress(&c)); { static StyleSheet s; style_open(&s, style_sheets[0], 0); CHECK(s.palette[2] >> 24 == 255); }
       look.head = 41; look.clothes = 51; host_look_set(&look); CHECK(style_dress(&c) && c.id == HOST_STYLE_SPRITE); }

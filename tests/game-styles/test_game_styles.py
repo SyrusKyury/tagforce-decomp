@@ -52,7 +52,7 @@ class StyleTests(unittest.TestCase):
                 folder = Path(tmp) / name
                 folder.mkdir()
                 (folder / "made.h").write_text("static const unsigned char made[] = {" + ",".join(map(str, data)) + "};\n")
-                suite = {"sources": ["platform/pc/styles.c"], "tests": ["styles_test.c"], "flags": ["-Itests/game-cards/shim", f"-I{folder}", "-Iplatform/pc", "-Wno-unused-function", *flags]}
+                suite = {"sources": ["platform/pc/styles.c"], "tests": ["styles_test.c"], "flags": ["-Itests/game-cards/shim", f"-I{folder}", "-Iplatform/pc", "-Wno-unused-function", "-Wno-address", *flags]}
                 for standard in run.STANDARDS:
                     with self.subTest(name + " " + standard):
                         self.assertEqual(run.build(suite, HERE, folder, standard, sources), "")

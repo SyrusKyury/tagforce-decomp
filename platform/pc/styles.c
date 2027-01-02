@@ -12,6 +12,7 @@
 #include <unistd.h>
 #include "host_events.h"
 #include "host_styles.h"
+#include "host_sharp.h"
 #include "styles_default.h"
 
 char *getenv(const char *);        /* not <stdlib.h>: see cards.c */
@@ -374,6 +375,8 @@ void host_style_fade(int which)
 {
     int i;
 
+    if (host_sharp_forget != 0)
+        host_sharp_forget(pictures[which].pixels);
     for (i = 0; i < 64 * 128; i++) {
         u32 c = pictures[which].pixels[i], v = ((c & 255) * 77 + (c >> 8 & 255) * 150 + (c >> 16 & 255) * 29) >> 8;
 

@@ -19,6 +19,8 @@
 #include <unistd.h>
 #include "host_characters.h"
 #include "host_events.h"
+#include "host_looks.h"
+#include "host_sharp.h"
 
 char *getenv(const char *);        /* not <stdlib.h>: see cards.c */
 
@@ -212,11 +214,19 @@ unsigned short *host_character_name(int id)
     return r != 0 && rd16(r + 8) != 0 ? names[(r - file - HEADER_BYTES) / RECORD_BYTES] : 0;
 }
 
+/* A picture of this file, and word of the large one that looks.bin has of it. */
+static void *with_large(u8 *gim, int w, int h, int kind, int id)
+{
+    if (host_sharp_look != 0)
+        host_sharp_look(gim + 0x80, w, h, w, h, kind, id, 0);
+    return gim;
+}
+
 void *host_character_portrait(int id)
 {
     const u8 *r = find(id);
 
-    return r != 0 && rd32(r + 72) != 0 ? file + rd32(r + 72) : 0;
+    return r != 0 && rd32(r + 72) != 0 ? with_large(file + rd32(r + 72), 64, 128, HOST_LOOK_PORTRAIT, id) : 0;
 }
 
 int host_character_taste(int id, int sandwich)
@@ -237,7 +247,7 @@ void *host_character_figure(int id)
 {
     const u8 *r = find(id);
 
-    return r != 0 && rd32(r + MORE_AT) != 0 ? file + rd32(r + MORE_AT) : 0;
+    return r != 0 && rd32(r + MORE_AT) != 0 ? with_large(file + rd32(r + MORE_AT), 256, 256, HOST_LOOK_FIGURE, id) : 0;
 }
 
 unsigned short *host_character_profile(int id)
