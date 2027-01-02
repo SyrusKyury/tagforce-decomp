@@ -21,13 +21,13 @@ const TFFace = (() => {
   // the place of each frame in the sheet, and a color for the time without it
   const FRAMES = { normal: [0, "#c99e3e"], effect: [1, "#c97533"], ritual: [2, "#4695ca"], spell: [3, "#31a888"], trap: [4, "#c5629c"], fusion: [5, "#9d5eba"], token: [0, "#96979c"] };
   // the colors an author can choose for the frame of a monster: that of a Normal Monster is changed as platform/pc/frames.c does it
-  const COLORS = { red: [186, 62, 48], blue: [52, 84, 190], yellow: [226, 214, 62] }, NORMAL = [201, 156, 57], painted = {};
+  const COLORS = { red: [182, 74, 52], blue: [52, 84, 190], yellow: [226, 214, 62] }, NORMAL = [201, 156, 57], painted = {};
   function inColor(name) {
     if (!painted[name]) {
       const c = painted[name] = Object.assign(document.createElement("canvas"), { width: W, height: H }), g = c.getContext("2d", { willReadFrequently: true });
       g.drawImage(sheet, 0, 0, W, H, 0, 0, W, H);
       const all = g.getImageData(0, 0, W, H), d = all.data, to = COLORS[name];
-      for (let i = 0; i < d.length; i += 4) { const part = (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2])) / 144; for (let k = 0; k < 3; k++) { d[i + k] += (to[k] - NORMAL[k]) * part; } }
+      for (let i = 0; i < d.length; i += 4) { if (d[i] - d[i + 1] > 50) { continue; } const part = (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2])) / 144; for (let k = 0; k < 3; k++) { d[i + k] += (to[k] - NORMAL[k]) * part; } }
       g.putImageData(all, 0, 0);
     }
     return painted[name];

@@ -14,7 +14,8 @@ void *gim_find_block(void *g, int id);
 void *dl_clut_mode(void *list, int psm, int shift, int mask, int start);
 void *dl_clut_load(void *list, int n, void *clut);
 
-static const int NORMAL[3] = { 201, 156, 57 }, COLORS[HOST_FRAMES][3] = { { 186, 62, 48 }, { 52, 84, 190 }, { 226, 214, 62 } };
+static const int NORMAL[3] = { 201, 156, 57 }, COLORS[HOST_FRAMES][3] = { { 182, 74, 52 }, { 52, 84, 190 }, { 226, 214, 62 } };
+#define LINE 50
 #define NORMAL_SPAN 144                /* its highest less its lowest */
 static u32 palette[HOST_FRAMES][256] __attribute__((aligned(16)));
 
@@ -41,6 +42,8 @@ static u32 moved(u32 c, const int *to)
         low = v[i] < low ? v[i] : low;
         high = v[i] > high ? v[i] : high;
     }
+    if (v[0] - v[1] > LINE)            /* the red line around the text */
+        return c;
     part = high - low;
     for (i = 0; i < 3; i++) {
         int x = v[i] + (to[i] - NORMAL[i]) * part / NORMAL_SPAN;

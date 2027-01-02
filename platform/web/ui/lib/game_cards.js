@@ -676,7 +676,7 @@ const GC = (() => {
   }
   // for each kind of card the color behind the name on the game's own large card
   const FRAMES = { normal: 0xc99e3e, effect: 0xc97533, fusion: 0x9d5eba, token: 0x96979c, ritual: 0x4695ca, spell: 0x31a888, trap: 0xc5629c };
-  const FRAME_COLORS = { red: 0xba3e30, blue: 0x3454be, yellow: 0xe2d63e };      // those an author can choose: include/host_cards.h, platform/pc/frames.c
+  const FRAME_COLORS = { red: 0xb64a34, blue: 0x3454be, yellow: 0xe2d63e };      // those an author can choose: include/host_cards.h, platform/pc/frames.c
   const toneOf = (c, kind) => (c.head[0] === 1 && !c.token && FRAME_COLORS[c.frame]) || FRAMES[kind];
   /* The colors of the game's own small pictures, from that color of the frame: the name bar, the edge, the sides beside the illustration, the
      box of the text. Measured on an Effect Monster of the game; the other kinds follow the same rule. */

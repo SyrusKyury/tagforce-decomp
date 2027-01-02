@@ -164,10 +164,10 @@ const tests = {
       v.setUint16(at, 5, true); v.setUint32(at + 4, gim.length - at, true); v.setUint32(at + 8, gim.length - at, true); v.setUint32(at + 12, 0x10, true);
       v.setUint16(at + 0x10 + 4, wide ? 3 : 0, true); v.setUint32(at + 0x10 + 0x18, 0x30, true); v.setUint16(at + 0x10 + 0x2A, 2, true); v.setUint16(at + 0x10 + 0x2C, 3, true);
       v.setUint32(at + 0x10 + 0x30, 0x40, true); v.setUint32(at + 0x10 + 0x34, 0x40 + 16 * size, true);
-      [of(201, 156, 57), of(120, 120, 120), of(223, 194, 134)].forEach((c, i) => (wide ? v.setUint32(at + 0x50 + i * 4, c, true) : v.setUint16(at + 0x50 + i * 2, c, true)));
+      [of(201, 156, 57), of(120, 120, 120), of(223, 194, 134), of(170, 80, 40)].forEach((c, i) => (wide ? v.setUint32(at + 0x50 + i * 4, c, true) : v.setUint16(at + 0x50 + i * 2, c, true)));
       const p = g.alloc(gim.length); new Uint8Array(e.memory.buffer).set(gim, p);
       const near = (i, to) => { const [count, from] = g.state.clut, c = new Uint8Array(e.memory.buffer, from + 4 * i, 4); assert.strictEqual(count, 2); to.forEach((x, k) => assert(Math.abs(c[k] - x) <= 12, [wide, i, [...c], to].join(" / "))); };
-      for (const [k, to, box] of [[1, [186, 62, 48], [214, 136, 128]], [2, [52, 84, 190], [131, 150, 216]], [3, [226, 214, 62], [238, 230, 137]]]) { assert.strictEqual(e.host_frame_palette(8, p, k), 8); near(0, [...to, 255]); near(1, [120, 120, 120]); near(2, box); }
+      for (const [k, to, box] of [[1, [182, 74, 52], [211, 143, 131]], [2, [52, 84, 190], [131, 150, 216]], [3, [226, 214, 62], [238, 230, 137]]]) { assert.strictEqual(e.host_frame_palette(8, p, k), 8); near(0, [...to, 255]); near(1, [120, 120, 120]); near(2, box); near(3, [170, 80, 40]); }
       g.state.clut = null; e.host_frame_palette(8, p, 0); e.host_frame_palette(8, p, 4); assert.strictEqual(g.state.clut, null);
     }
   },

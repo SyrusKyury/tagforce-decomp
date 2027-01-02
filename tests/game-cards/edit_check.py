@@ -91,6 +91,7 @@ def edited(page):
         page.expect("a frame: " + frame, 'frame = "%s"' % frame in toml() and 'race = "divine-beast"' in toml() and true("document.getElementById('e-preview').innerText.includes('Ready')"), toml())
         page.shot("frame-%s.png" % frame)
     ev("(() => { const e = document.getElementById('e-type'); e.value = 'spell'; e.dispatchEvent(new Event('change', { bubbles: true })); })()")
+    wait("it is a Spell", "!document.getElementById('e-toml').textContent.includes('frame')")
     page.expect("a Spell has none", "frame" not in toml() and ev("document.getElementById('e-frame').getClientRects().length") == 0, toml())
     ev("document.getElementById('e-cancel').click(); document.getElementById('e-cancel').click()")
     wait("closed once more", "document.getElementById('editor').hidden")

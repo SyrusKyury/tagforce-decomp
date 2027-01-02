@@ -114,7 +114,7 @@ static void take_values(Reader *in, Entry *e, CardFile *file) {
     CardFacts *f = &e->facts;
     file->kind = (LCardKind)take_u8(in, LCARD_TRAP);
     file->subtype = (LCardSubtype)take_u8(in, LCARD_COUNTER);
-    f->race = take_u8(in, 20u);
+    f->race = take_u8(in, 21u);
     f->attribute = take_u8(in, 7u);
     f->level = take_u8(in, 12u);
     uint8_t abilities = take_u8(in, 7u);
