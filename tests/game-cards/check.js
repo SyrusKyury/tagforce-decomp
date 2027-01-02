@@ -128,6 +128,7 @@ const tests = {
     for (const [n, c] of [[a, edits[0]], [b, edits[1]], [f, edits[0]]]) {
       assert.deepStrictEqual([g.wide(e.card_get_name(n)), g.wide(e.card_get_desc(n)), e.card_get_atk(n), e.card_get_type(n)], [c.card.name, c.card.description, c.card.atk, 11]);
       assert.strictEqual(e.host_card_tile(n), 100 * 391 + c.slot);
+      for (const sort of ["dk_sort_key", "ds_sort_key", "dt_sort_key", "rv_file_index", "ll_file_index", "sc_sort_key"]) assert.strictEqual(e[sort](n, 8), 100 * 391 + c.slot, sort);
       assert(e.host_card_picture(n, 0) && e.host_card_picture(n, 0) === e.host_card_picture(FREE[c.slot], 0));
     }
     // the number a duel gives it, what it was, and that only the game's own number is in the lists
@@ -137,6 +138,8 @@ const tests = {
     assert.deepStrictEqual([2, 5, 7, 8].map((s) => e.host_card_number(s)), [a, b, again, lost]);
     assert.deepStrictEqual([a, b].map((n) => e.host_card_slot(n)), [-1, -1]);       // not a card of the player: no three copies, no limit of its own
     assert.deepStrictEqual([a, b, f].map((n) => e.inv_get_count(n)).slice(0, 2), [0, 0]);
+    e.inv_set_hi(a, 2); e.inv_set_hi(OLD[30], 2);          // another picture of the original is not shown in place of the author's
+    assert.deepStrictEqual([e.inv_get_hi(a), e.inv_get_hi(OLD[30])], [0, 2]);
     assert.deepStrictEqual([e.card_same_name(f, a), e.card_same_name(a, f), e.card_same_name(f, b), e.card_same_name(again, a)], [1, 1, 0, 0]);
     const deck = g.alloc(0x108), words = new DataView(e.memory.buffer);                       // 3 cards in the main deck, 1 in the other
     words.setUint32(deck, 3, true); words.setUint32(deck + 8, 1, true);
@@ -255,7 +258,7 @@ const tests = {
     [[4, 5], [8, 512], [10, 512], [12, 8], [14, 16], [0x2c, 3], [0x2e, 7]].forEach(([o, n]) => m.setUint16(atlas + 0x20 + o, n, true));
     m.setUint32(atlas + 0x20 + 0x18, 0x30, true);
     m.setUint16(table, 1, true); m.setUint16(table + 2, OLD[0], true);
-    for (const sort of ["dk_sort_key", "ds_sort_key", "dt_sort_key", "rv_file_index"]) assert.deepStrictEqual([g.e[sort](OLD[0], table), g.e[sort](numbers[2], table)], [0, 39124], sort);
+    for (const sort of ["dk_sort_key", "ds_sort_key", "dt_sort_key", "rv_file_index", "ll_file_index", "sc_sort_key"]) assert.deepStrictEqual([g.e[sort](OLD[0], table), g.e[sort](numbers[2], table)], [0, 39124], sort);
     g.e.gim_set_texture_frame(64, atlas, 3);
     assert.strictEqual(g.state.images.pop().at, atlas + 0x20);               // the game's own pages are untouched
     list.forEach((c, i) => {

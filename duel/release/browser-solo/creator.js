@@ -166,16 +166,17 @@ const TFCreator = (() => {
   function GameCard({ n, name, edited, take, busy }) {
     const ref = useRef(null), [src, setSrc] = useState(null);
     useEffect(() => {
+      if (edited) { return undefined; }
       let gone = false;
       const seen = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { seen.disconnect(); TFArt.image(n).then((i) => { if (!gone && i) { setSrc(i.src); } }, () => {}); } }, { rootMargin: "200px" });
       seen.observe(ref.current);
       return () => { gone = true; seen.disconnect(); };
     }, [n]);
-    return h("li", null, h("button", { type: "button", ref, className: "g-card", disabled: busy, onClick: () => take(n) }, h("span", { className: "g-pic" }, src ? h("img", { src, alt: "" }) : null), h("span", { className: "g-name" }, name), edited && h("small", null, "Edited")));
+    return h("li", null, h("button", { type: "button", ref, className: "g-card", disabled: busy, onClick: () => take(n) }, h("span", { className: "g-pic" }, edited ? h(Face, { c: edited.card, art: edited.art }) : src ? h("img", { src, alt: "" }) : null), h("span", { className: "g-name" }, edited ? edited.name : name), edited && h("small", null, "Edited")));
   }
   function GamePicker({ close }) {
     const ref = useRef(null), [search, setSearch] = useState(""), [most, setMost] = useState(60), [busy, setBusy] = useState(false), edited = useMemo(() => TFCards.edited(), []), want = plain(search.trim());
-    const found = useMemo(() => GAME.filter(([n, , p]) => !want || p.includes(want) || String(n) === want).sort((a, b) => (want ? Number(b[2].startsWith(want)) - Number(a[2].startsWith(want)) : Number(edited.has(b[0])) - Number(edited.has(a[0])))), [want, edited]);
+    const found = useMemo(() => GAME.filter(([n, , p]) => !want || p.includes(want) || (edited.has(n) && plain(edited.get(n).name).includes(want)) || String(n) === want).sort((a, b) => (want ? Number(b[2].startsWith(want)) - Number(a[2].startsWith(want)) : Number(edited.has(b[0])) - Number(edited.has(a[0])))), [want, edited]);
     useEffect(() => { if (!ref.current.open) { ref.current.showModal(); } }, []);
     useEffect(() => setMost(60), [want]);
     const take = async (n) => { setBusy(true); await TFCards.editGame(n); close(); };
@@ -184,7 +185,7 @@ const TFCreator = (() => {
       h("input", { type: "text", "aria-label": "Search a card of the game", placeholder: "Name of the card", autoComplete: "off", spellCheck: false, autoFocus: true, value: search, onChange: (e) => setSearch(e.target.value),
         onKeyDown: (e) => { if (e.key === "Enter" && found.length && want) { e.preventDefault(); take(found[0][0]); } } }),
       h("p", { className: "muted", role: "status" }, busy ? "Reading the card…" : plural(found.length, "card")),
-      h("ul", { className: "g-list", onScroll: (e) => { const t = e.currentTarget; if (most < found.length && t.scrollTop + t.clientHeight > t.scrollHeight - 400) { setMost(most + 60); } } }, found.slice(0, most).map(([n, name]) => h(GameCard, { key: n, n, name, edited: edited.has(n), take, busy }))));
+      h("ul", { className: "g-list", onScroll: (e) => { const t = e.currentTarget; if (most < found.length && t.scrollTop + t.clientHeight > t.scrollHeight - 400) { setMost(most + 60); } } }, found.slice(0, most).map(([n, name]) => h(GameCard, { key: n, n, name, edited: edited.get(n), take, busy }))));
   }
   /* Somebody of the game, with his face: from the author's disc, else his initials. */
   function GameFace({ n, name, edited, take }) {
