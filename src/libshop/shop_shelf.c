@@ -272,7 +272,7 @@ unsigned int *shop_shelf_icon(unsigned int *list, int x, int y, int pack)
     if (icons == 0 || panel == 0)
         return list;
 #ifndef __MWERKS__
-    own = pack >= 48 ? host_pack_picture(pack - 48, HOST_PACK_ICON) : 0;
+    own = pack >= 48 ? host_pack_picture(pack - 48, HOST_PACK_ICON) : host_pack_picture(host_pack_instead(pack), HOST_PACK_ICON);
     pack = SHOP_LOOK(pack);
 #endif
     list = gim_set_texture(list, panel);

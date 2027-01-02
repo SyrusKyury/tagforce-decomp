@@ -14,8 +14,8 @@ NEEDED = os.environ.get("GAME_CARDS_REQUIRED") == "1"        # set in CI: a miss
 COMMON, RARE, SUPER, ULTRA = [4010, 4011, 4012, 4013, 4014, 4015], [4100, 4101], [4200], [4300]
 
 
-def pack(name="Sky", message="Hello", price=150, size=5, look=3, cards=(COMMON, RARE, SUPER, ULTRA), odds=(0, 14, 4, 2), picture=0):
-    return {"name": name, "message": message, "price": price, "size": size, "look": look, "cards": cards, "odds": odds, "picture": picture}
+def pack(name="Sky", message="Hello", price=150, size=5, look=3, cards=(COMMON, RARE, SUPER, ULTRA), odds=(0, 14, 4, 2), picture=0, instead=0):
+    return {"name": name, "message": message, "price": price, "size": size, "look": look, "cards": cards, "odds": odds, "picture": picture, "instead": instead}
 
 
 def build(packs, version=2, count=None):
@@ -26,7 +26,7 @@ def build(packs, version=2, count=None):
         for block in (p["name"].encode("utf-16-le") + b"\0\0", p["message"].encode("utf-16-le") + b"\0\0", b"".join(struct.pack("<H", c) for r in p["cards"] for c in r)):
             offsets.append(at + len(body))
             body += block
-        records += struct.pack("<4IHBB7H7B3x", *offsets, p["picture"], p["price"], p["size"], p["look"], *(len(r) for r in [*p["cards"], [], [], []][:7]), *[*p["odds"], 0, 0, 0][:7])
+        records += struct.pack("<4IHBB7H7BB2x", *offsets, p["picture"], p["price"], p["size"], p["look"], *(len(r) for r in [*p["cards"], [], [], []][:7]), *[*p["odds"], 0, 0, 0][:7], p["instead"])
     return b"TFPK" + struct.pack("<II", version, len(packs) if count is None else count) + records + body
 
 
@@ -154,6 +154,12 @@ class GamePackTests(unittest.TestCase):
         self.assertEqual({r[2] for r in rows}, {(4010, 1), (4100, 1), (4010, 3), (4010, 6)})
         self.assertTrue(any(k > 0 for r in rows for _, k in r[:2]))    # with one Common left a card of the others is taken
         self.assertEqual(self.sold(pack(cards=cards, odds=(0, 2, 0, 1, 0, 0, 1), size=5))[0], 0)       # six, but three different ones
+
+    def test_k10_in_the_place_of_one_of_the_game(self):
+        mine, rares = [pack(name=f"Mine {i}") for i in range(48)], pack(name="No commons", cards=([], RARE, SUPER, ULTRA), size=4, instead=48)
+        out, err = self.run_file(build([pack(name="Old", instead=3), *mine, pack(name="New", instead=3), rares, pack(name="Nowhere", instead=49)]), "instead")
+        self.assertEqual((out.splitlines(), "Nowhere" in err), (["48 Mine 0", "2 New", "47 No commons"], True), err)      # those of the player are all there, and the last change counts
+        self.assertEqual(self.run_file(build([pack(name="No commons", cards=([], RARE, SUPER, ULTRA), size=4)]), "instead")[0].splitlines(), ["0 -"])
 
     def test_k07_the_smallest_packs_end(self):
         for p in (pack(cards=([4010], [], [], []), odds=(1, 0, 0, 0), size=1), pack(cards=([4010, 4011], [], [], []), odds=(1, 0, 0, 0), size=2),

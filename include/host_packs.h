@@ -11,6 +11,8 @@
 /* How many packs can be sold now. Reads the file at the first call and checks every pack against the cards that are there: call it when
    the shop opens, after the game has its cards. The numbers 0.. of the functions below hold until the next call. */
 int host_packs(void);
+/* The number of the pack that the player has put in the place of the game's one kind (0 to 47), for the functions below; -1: that one is as the game has it. */
+int host_pack_instead(int kind);
 
 /* Outside of the range: 0. The texts are UTF-16 and stay where they are. */
 unsigned short *host_pack_name(int i);

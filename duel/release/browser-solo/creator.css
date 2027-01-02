@@ -164,6 +164,7 @@ nav.tree .t-name { flex: 1; } nav.tree small { color: var(--muted-foreground); f
 .g-pick { width: min(980px, 100vw - 32px); height: min(760px, 100dvh - 32px); padding: 20px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); }
 .g-pick[open] { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); gap: 10px; }
 .g-who { justify-items: center; } .g-who canvas { width: 96px; height: 96px; background: #17202c; }
+.g-pack .g-pic { aspect-ratio: 1 / 2; width: 72%; justify-self: center; } .g-pack .g-pic img { object-fit: contain; }
 .g-pick::backdrop { background: rgb(0 0 0 / .6); }
 .g-pick header { display: flex; justify-content: space-between; align-items: center; } .g-pick h2, .g-pick p { margin: 0; }
 .g-list { list-style: none; margin: 0; padding: 2px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; align-content: start; }

@@ -5,7 +5,7 @@
      0 name, 4 message (offsets of UTF-16 texts, ended by 0), 8 cards (offset), 12 pictures (offset, a multiple of 16; 0 = none): four GIM one
        after the other, RGB565: box 128x64, side of the box 32x64, pack 128x256, icon of the shelf 20x40 in one of 32x64
      16 price (u16), 18 cards in one pack, 19 look, 20 how many cards of each rarity (7 u16: Common, Rare, Super, Ultra,
-     Ultimate, Secret, Ghost), 34 odds of each rarity for the best card (7 u8), 41 zero
+     Ultimate, Secret, Ghost), 34 odds of each rarity for the best card (7 u8), 41 the pack of the game whose place it takes, 1 to 48, 0 for none (u8), 42 zero
    A card is a number of the game or 0x8000 + the slot of a card of the player. The cards are in the order of their rarity.
 
    A card that is not there now, because its patch was removed, is left out of its pack. What is left has to be a pack that can be opened. */
@@ -33,6 +33,8 @@ int card_id_remap(int id);
 #define OWN_CARD 0x8000
 #define RARITIES 7
 #define ODDS 34                     /* in a record */
+#define INSTEAD 41
+#define FILE_PACKS_MAX (HOST_PACKS_MAX + 48)
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -47,9 +49,10 @@ typedef struct {
 static u8 *file, *file_block;      /* file: 16-aligned inside file_block, for the pictures */
 static u32 file_size;
 static int file_tried;
-static Pack packs[HOST_PACKS_MAX];
-static int count;
-static u8 told[HOST_PACKS_MAX];    /* what is wrong with a pack is said once */
+static Pack packs[FILE_PACKS_MAX];
+static int count, own;              /* all that can be opened; those on the page of the player, which come first */
+static u8 instead[48];               /* of each pack of the game: 1 + the one in its place */
+static u8 told[FILE_PACKS_MAX];    /* what is wrong with a pack is said once */
 
 static u32 rd32(const u8 *p) { return p[0] | p[1] << 8 | p[2] << 16 | (u32)p[3] << 24; }
 static u16 rd16(const u8 *p) { return (u16)(p[0] | p[1] << 8); }
@@ -117,7 +120,7 @@ static void load(void)
         why = "not a pack file";
     else if (rd32(file + 4) != VERSION)
         why = "made for another version";
-    else if (rd32(file + 8) > HOST_PACKS_MAX || (u32)size < HEADER_BYTES + rd32(file + 8) * RECORD_BYTES)
+    else if (rd32(file + 8) > FILE_PACKS_MAX || (u32)size < HEADER_BYTES + rd32(file + 8) * RECORD_BYTES)
         why = "wrong number of packs";
     file_size = (u32)size;
     if (why == 0)
@@ -158,7 +161,7 @@ static const char *check(Pack *p, const u8 *r)
 
     if (!text_ok(rd32(r), 1, HOST_PACK_NAME_MAX) || !text_ok(rd32(r + 4), 0, HOST_PACK_MESSAGE_MAX))
         return "wrong text";
-    if (r[18] < 1 || r[18] > HOST_PACK_CARDS_MAX || r[19] >= 48)
+    if (r[18] < 1 || r[18] > HOST_PACK_CARDS_MAX || r[19] >= 48 || r[INSTEAD] > 48)
         return "wrong values";
     for (k = 0; k < RARITIES; k++)
         all += rd16(r + 20 + 2 * k);
@@ -193,7 +196,7 @@ static const char *check(Pack *p, const u8 *r)
         return "no odds";
     if (p->different < r[18])
         return "fewer different cards than one pack has";
-    if (r[18] > 1 && p->n[0] == 0)
+    if (r[18] > 1 && p->n[0] == 0 && r[INSTEAD] == 0)
         return "no Common card";
     return 0;
 }
@@ -216,22 +219,33 @@ int host_packs(void)
 
     if (!file_tried)
         load();
-    count = 0;
-    for (i = 0; file != 0 && i < rd32(file + 8); i++) {
-        const u8 *r = file + HEADER_BYTES + i * RECORD_BYTES;
-        const char *why = check(&packs[count], r);
+    count = own = 0;
+    memset(instead, 0, sizeof instead);
+    for (i = 0; file != 0 && i < 2 * rd32(file + 8); i++) {      /* first those of the player, then those that take the place of one of the game */
+        u32 at = i % rd32(file + 8);
+        const u8 *r = file + HEADER_BYTES + at * RECORD_BYTES;
+        const char *why;
         char name[HOST_PACK_NAME_MAX + 1];
 
+        if ((r[INSTEAD] != 0) != (i >= rd32(file + 8)))
+            continue;
+        why = r[INSTEAD] == 0 && own == HOST_PACKS_MAX ? "there is no room on the shelf" : check(&packs[count], r);
         if (why == 0) {
             count++;
-        } else if (!told[i]) {
-            told[i] = 1;
+            if (r[INSTEAD] == 0)
+                own++;
+            else
+                instead[r[INSTEAD] - 1] = (u8)count;         /* the last one counts */
+        } else if (!told[at]) {
+            told[at] = 1;
             name_of(r, name);
-            fprintf(stderr, "packs: %s (%d): %s, not in the shop\n", name, (int)i + 1, why);
+            fprintf(stderr, "packs: %s (%d): %s, not in the shop\n", name, (int)at + 1, why);
         }
     }
-    return count;
+    return own;
 }
+
+int host_pack_instead(int kind) { return kind >= 0 && kind < 48 ? instead[kind] - 1 : -1; }
 
 static const Pack *pack(int i) { return i >= 0 && i < count ? &packs[i] : 0; }
 

@@ -78,6 +78,24 @@ int main(int argc, char **argv)
         }
         return 0;
     }
+    if (argc > 1 && strcmp(argv[1], "instead") == 0) {    /* how many are on his page and the first of them, then those in the place of the game's */
+        for (k = -1; k <= 48; k++) {
+            i = k < 0 ? n > 0 ? 0 : -1 : host_pack_instead(k);
+            if (k < 0)
+                printf("%d ", n);
+            else if (i < 0)
+                continue;
+            else
+                printf("%d ", k);
+            if (i < 0)
+                putchar('-');
+            else
+                for (int m = 0; host_pack_name(i)[m] != 0; m++)
+                    putchar(host_pack_name(i)[m]);
+            putchar('\n');
+        }
+        return 0;
+    }
     if (argc > 1 && strcmp(argv[1], "pictures") == 0) {   /* of every pack: width, height and first and last pixel of the four */
         for (i = 0; i < n; i++) {
             for (k = -1; k <= HOST_PACK_PICTURES; k++) {
@@ -102,8 +120,8 @@ int main(int argc, char **argv)
         putchar('\n');
         host_pack_open(i, out, skins, rnd);
     }
-    if (host_pack_name(n) || host_pack_name(-1) || host_pack_message(n) || host_pack_price(n) || host_pack_size(-1) || host_pack_look(n)
-        || host_pack_complete(n, owns_even) || host_pack_open(n, out, skins, rnd) || host_pack_open(-1, out, skins, rnd))
+    if (host_pack_name(96) || host_pack_name(-1) || host_pack_message(96) || host_pack_price(96) || host_pack_size(-1) || host_pack_look(96)
+        || host_pack_complete(96, owns_even) || host_pack_open(96, out, skins, rnd) || host_pack_open(-1, out, skins, rnd))
         return 4;
     return 0;
 }

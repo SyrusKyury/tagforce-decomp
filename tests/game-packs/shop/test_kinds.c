@@ -5,7 +5,7 @@
 
 ShopState shop;
 ShopOpen *shop_open;
-static int own_packs, saved[96], states[96], paid, marked = -1, wrong, drawn[4], owned[8192];
+static int own_packs, saved[96], states[96], paid, marked = -1, wrong, drawn[8], owned[8192];
 static PadState pad;
 static unsigned int seed;
 
@@ -43,6 +43,8 @@ int value_to_tier(int v) { (void)v; return 0; }
 
 /* the packs of the player: i has the cards 4010 + 10 i, + 1, + 2 */
 int host_packs(void) { return own_packs; }
+static int changed_kind = -1;                          /* this one of the game is pack 5 of the player */
+int host_pack_instead(int kind) { return kind == changed_kind ? 5 : -1; }
 unsigned short *host_pack_name(int i) { static unsigned short name[48][2]; name[i][0] = 'A' + i; return name[i]; }
 unsigned short *host_pack_message(int i) { return host_pack_name(i) + 1; }
 int host_pack_price(int i) { return 100 + i; }
@@ -93,6 +95,7 @@ static char asked[64];
 void *ehp_find(void *pack, const char *name, int *size) { int i; (void)pack; (void)size; for (i = 0; (asked[i] = name[i]) != 0; i++) ; return asked; }
 
 void shop_packs_refresh(void);
+void shop_pack_open(int pack, unsigned short *out);
 void shop_stock_save(void);
 int shop_pack_can_buy(unsigned short pack);
 unsigned short shop_pack_price(unsigned short pack);
@@ -174,6 +177,14 @@ void suite(void)
     EQUAL(shop_pack_get_complete(48), 33);                 /* counted when the shelf is made */
     shop_packs_refresh();
     EQUAL(shop_pack_get_complete(48), 66);
+
+    test_case("one of the game that the player has changed");
+    changed_kind = 9; states[9] = 1; owned[4060] = 1;
+    shop_packs_refresh();
+    CHECK(shop_pack_price(9) == 105 && shop_pack_n_cards(9) == 3 && shop_pack_name(9)[0] == 'F' && shop_pack_can_buy(9) == 1 && shop.stock[9] == 0x55 && shop_pack_get_complete(9) == 33);
+    CHECK(shop_pack_price(8) == 200 && shop_pack_n_cards(8) == 5);
+    { unsigned short got[10]; shop_pack_open(9, got); CHECK(got[0] == 4060 && drawn[5] == 1 && wrong == 0); }
+    changed_kind = -1; states[9] = 2; drawn[5] = 0; shop_packs_refresh();
 
     test_case("buying");
     paid = 0;

@@ -241,7 +241,26 @@ const TFCreator = (() => {
     return h("section", { id: id + "-section", "aria-label": title, hidden }, h(Head, { title }, add), !list.length ? h(Empty, { title: empty[0] }, empty[1]) : h(React.Fragment, null,
       list.length > 5 && h("div", { className: "c-tools one" }, h(Search, { label, value: search, onType: setSearch, options: list.map((x) => [x.id, x.name, ""]) })), h("div", { id, className: "c-shelf" }, found.map(row)), !found.length && h(Empty, { title: "Nothing fits" }, "Write less in the search.")));
   }
-  function PackBox({ x }) { const own = useImage(x.picture), card = useImage(x.picture ? null : x.art); return h(Box, { kind: "packbox", name: x.name, small: x.small, why: x.why, cover: own || card, whole: Boolean(own), label: "Edit " + x.name, onOpen: x.open }); }
+  const useGamePack = (number) => { const [url, setUrl] = useState(null); useEffect(() => { let on = true; setUrl(null); if (number) { TFDisc.packPicture(number).then((c) => { if (on && c) { setUrl(c.toDataURL()); } }, () => {}); } return () => { on = false; }; }, [number]); return url; };
+  /* The packs of the game, from the author's disc: what is in them, and which one to change. */
+  function GamePack({ p, take }) {
+    const url = useGamePack(p.number), n = p.list.map((l) => new Set(l).size);
+    return h("li", null, h("button", { type: "button", className: "g-card g-pack", onClick: () => take(p.number) }, h("span", { className: "g-pic" }, url ? h("img", { src: url, alt: "" }) : null), h("span", { className: "g-name" }, p.name), h("small", { className: "muted" }, `${p.price} DP, ${plural(p.slots, "card")} a pack`),
+      h("small", { className: "muted" }, ["Common", "Rare", "Super", "Ultra"].map((w, k) => (n[k] ? `${n[k]} ${w}` : "")).filter(Boolean).join(", ")), p.changed && h("small", null, "Changed")));
+  }
+  function PackPicker({ close }) {
+    const ref = useRef(null), [all, setAll] = useState(null), [search, setSearch] = useState(""), want = plain(search.trim()), names = useMemo(() => new Map(GAME.map(([n, , p]) => [n, p])), []);
+    const found = (all || []).filter((p) => !want || plain(p.name).includes(want) || p.list.flat().some((n) => (names.get(n) || "").includes(want)));
+    const take = (n) => { close(); TFCards.editGamePack(n); };
+    useEffect(() => { if (!ref.current.open) { ref.current.showModal(); } }, []);
+    useEffect(() => { let on = true; const read_ = () => TFCards.gamePacks().then((l) => { if (on) { setAll(l); } }, () => { if (on) { setAll([]); } }); read_(); document.addEventListener("tf-disc", read_); return () => { on = false; document.removeEventListener("tf-disc", read_); }; }, []);
+    return h("dialog", { ref, className: "g-pick", "aria-label": "Edit existing pack", onClose: close, onClick: (e) => { if (e.target === ref.current) { close(); } } },
+      h("header", null, h("h2", null, "Edit existing pack"), h("button", { type: "button", className: "ghost", onClick: close }, "Close")),
+      h("input", { type: "text", "aria-label": "Search a pack of the game", placeholder: "Name of a pack, or of a card in it", autoComplete: "off", spellCheck: false, autoFocus: true, value: search, onChange: (e) => setSearch(e.target.value) }),
+      h("p", { className: "muted", role: "status" }, !all ? "Reading the disc…" : all.length ? plural(found.length, "pack") : "The packs of the game are read from your disc. If you gave it before this page knew them, add it once more."),
+      all && !all.length ? h("div", null, h("label", { htmlFor: "disc", className: "pick" }, "Add your disc")) : h("ul", { className: "g-list" }, found.map((p) => h(GamePack, { key: p.number, p, take }))));
+  }
+  function PackBox({ x }) { const mine = useImage(x.picture), real = useGamePack(x.picture ? 0 : x.replaces), own = mine || real, card = useImage(x.picture || x.replaces ? null : x.art); return h(Box, { kind: "packbox", name: x.name, small: x.small, why: x.why, cover: own || card, whole: Boolean(own), label: "Edit " + x.name, onOpen: x.open }); }
   function DeckBox({ x, seen }) {
     const own = useImage(x.cover && x.cover.art), [game, setGame] = useState(null);
     useEffect(() => {                                      // a card of the game: its picture from the web or the author's disc, only when the page is seen
@@ -305,13 +324,14 @@ const TFCreator = (() => {
       h("div", { id: "styles" }, group("Whole outfits", "full", "Worn as they are: nothing of them is combined."), group("Heads", "head", "With their hair, in ten colours. They go with all clothes."), group("Clothes", "clothes", "They go with all heads."), list.some((x) => x.style.kind === "hair") && group("Hair", "hair", "Yours, for every head in place of its own.")));
   }
   function Home() {
-    const [picking, setPicking] = useState(false);
+    const [picking, setPicking] = useState(false), [packing, setPacking] = useState(false);
     const all = useAll(), now = usePage(), off = !all.ready;
     const make = (id, words, run, main) => h("button", { id, type: "button", className: main ? "main" : "", disabled: off, onClick: run }, words);
     return h(React.Fragment, null, h(Cards, { all, hidden: now !== "cards" }),
       h(Shelf, { id: "decks", title: "Decks", label: "Search decks", hidden: now !== "decks", list: all.decks, empty: ["No decks yet", "A deck that a character plays, on some days of the story or in an event."], add: make("new-deck", "New deck", () => TFCards.newDeck(), true), row: (x) => h(DeckBox, { key: x.id, x, seen: now === "decks" }) }),
-      h(Shelf, { id: "packs", title: "Booster Packs", label: "Search booster packs", hidden: now !== "packs", list: all.packs, empty: ["No booster packs yet", "They are sold in the shop of the game, on the second page of the shelf."], add: make("new-pack", "New booster pack", () => TFCards.newPack(), true), row: (x) => h(PackBox, { key: x.id, x }) }),
+      h(Shelf, { id: "packs", title: "Booster Packs", label: "Search booster packs", hidden: now !== "packs", list: all.packs, empty: ["No booster packs yet", "They are sold in the shop of the game, on the second page of the shelf."], add: [h(React.Fragment, { key: "p" }, make("edit-pack", "Edit existing pack", () => setPacking(true)), make("new-pack", "New booster pack", () => TFCards.newPack(), true))], row: (x) => h(PackBox, { key: x.id, x }) }),
       h(Shelf, { id: "banlists", title: "Banlists", label: "Search banlists", hidden: now !== "banlists", list: all.banlists, empty: ["No banlists", ""], add: make("new-ban", "New banlist", () => TFCards.newBan(), true), row: (x) => h(DeckBox, { key: x.id, x: { ...x, copyTitle: "A new banlist with the same cards" }, seen: now === "banlists" }) }),
+      packing && h(PackPicker, { close: () => setPacking(false) }),
       picking && h(PersonPicker, { close: () => setPicking(false) }),
       h(Shelf, { id: "people", title: "Characters", label: "Search characters", hidden: now !== "people", list: all.people, empty: ["No characters yet", "Duelists of your own, in the list of the game, in Free Duel and in the story."], add: [h(React.Fragment, { key: "p" }, make("change-person", "Edit existing character", () => setPicking(true)), make("new-person", "New character", () => TFCards.newPerson(false), true))], row: (x) => h(Person, { key: x.id, x }) }),
       h(Shelf, { id: "events", title: "Events", label: "Search events", hidden: now !== "events", list: all.events, empty: ["No events yet", "Scenes of the story, on some of its days, with your characters and those of the game."], add: make("new-event", "New event", () => TFCards.newEvent(), true), row: (x) => h(EventRow, { key: x.id, x }) }),

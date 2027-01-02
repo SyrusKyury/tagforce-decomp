@@ -775,7 +775,7 @@
   }
 
   var PACK_RARITIES = ["common", "rare", "super-rare", "ultra-rare", "ultimate-rare", "secret-rare", "ghost-rare"], PACK_ID = /^[a-z][a-z0-9_-]*[.][a-z0-9][a-z0-9._-]*$/;
-  var PACK_FIELDS = ["schema", "id", "name", "price", "slots", "rarity", "message", "look", "game_card"];
+  var PACK_FIELDS = ["schema", "id", "name", "price", "slots", "rarity", "message", "look", "replaces", "game_card"];
 
   /* What is wrong with a parsed pack.toml, as [text]; empty means valid. */
   function packProblems(pack) {
@@ -803,6 +803,7 @@
     if (!whole(pack.price, 0, 1000000)) { out.push("price: required integer from 0 to 1000000"); }
     if (!whole(pack.slots, 1, 20)) { out.push("slots: required integer from 1 to 20"); }
     if (pack.message !== undefined && (typeof pack.message !== "string" || length(pack.message) > 120)) { out.push("message: text of at most 120 characters"); }
+    if (pack.replaces !== undefined && !whole(pack.replaces, 1, 48)) { out.push("replaces: integer from 1 to 48, a pack of the game"); }
     if (pack.look !== undefined && !whole(pack.look, 1, 48)) { out.push("look: integer from 1 to 48"); }
     if (pack.game_card !== undefined) {
       if (!Array.isArray(pack.game_card) || pack.game_card.length > 1000) { out.push("game_card: at most 1000 [[game_card]] tables"); }
