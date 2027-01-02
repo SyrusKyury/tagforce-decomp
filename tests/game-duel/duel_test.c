@@ -7948,7 +7948,7 @@ static void battle_plans(void)
 
 /* ---- what players have reported. A file of their own (cards.js FILE y) */
 enum { Y_POT, Y_SPICE_TRAP, Y_SPICE, Y_TRAP, Y_TURNS, Y_FLIPS, Y_ALONE, Y_WEAKENS, Y_SWAPPED, Y_SWAPS, Y_FROM_DEF, Y_KOALA, Y_PAYS, Y_ANY_POT, Y_NOT_YOURS, Y_SWAPS_ONCE, Y_BEAST,
-       Y_KILLS, Y_WHEN_YOU, Y_IF_YOU, Y_COMES, Y_CALLS, Y_TRIBUTE, Y_REBORN, Y_TWO_BACK, Y_LATER, Y_ONE_FIGHT, Y_HUSH, Y_BOOST, Y_FLIP_ALL, Y_FLIP_BACK };
+       Y_KILLS, Y_WHEN_YOU, Y_IF_YOU, Y_COMES, Y_CALLS, Y_TRIBUTE, Y_REBORN, Y_TWO_BACK, Y_LATER, Y_ONE_FIGHT, Y_HUSH, Y_BOOST, Y_FLIP_ALL, Y_FLIP_BACK, Y_GOD, Y_APART, Y_OTHER_GOD, Y_LAMP, Y_BLAST, Y_STRONG };
 int duel_field_def(unsigned int p, int z);
 int duel_field_level(unsigned int p, int z);
 int duel_field_atk(unsigned int p, int z);
@@ -8023,6 +8023,39 @@ static void reports(void)
     in_grave(0, OLD);
     play(1, s_card(Y_REBORN));
     check("in the chain", aimed, 0xE + 1); check("it comes", where_is(1, OLD) >= 0, 1);
+    end();
+
+    begin("the red God: the ATK of the hand, and what it does to who comes");
+    on_field(0, 0, s_card(Y_GOD)); in_hand(0, OLD); in_hand(0, OLD); in_hand(0, OLD);
+    check("ATK", duel_field_atk(0, 0), 3000); check("DEF", duel_field_def(0, 0), 3000);
+    duel.turn_player = 1;
+    summon(1, 0, s_card(Y_STRONG));
+    check("2000 less", FIELD(1, 0) ? duel_field_atk(1, 0) : -1, 1000);
+    summon(1, 1, s_card(Y_ONE_FIGHT));
+    check("one of 1000 ATK is destroyed", FIELD(1, 1) == 0 && duel.players[1].n_grave == 1, 1);
+    check("nothing else happens to the first", FIELD(1, 0) ? duel_field_atk(1, 0) : -1, 1000);
+    duel.turn_player = 0;
+    summon(0, 1, s_card(Y_STRONG));
+    check("not to its own side", duel_field_atk(0, 1), 3000);
+    end_phase(0);
+    check("it was not Special Summoned: it stays", where_is(0, s_card(Y_GOD)), 0);
+    end();
+    begin("unaffected by all cards but the Gods");
+    on_field(1, 0, s_card(Y_APART)); on_field(1, 1, OLD); on_field(0, 0, s_card(Y_WEAKENS)); on_field(0, 6, s_card(Y_LAMP));
+    check("ATK, with a monster and a Spell that weaken all", duel_field_atk(1, 0), 2000);
+    play(0, s_card(Y_BLAST));
+    check("a Spell destroys the other only", FIELD(1, 0) != 0 && FIELD(1, 1) == 0, 1);
+    on_field(0, 1, s_card(Y_OTHER_GOD));
+    check("a God weakens it", duel_field_atk(1, 0), 1500);
+    activate(0, 1);
+    check("and destroys it", FIELD(1, 0), 0);
+    end();
+    begin("the red God from the Graveyard goes back there");
+    in_grave(0, s_card(Y_GOD)); in_hand(0, OLD);
+    play(0, s_card(Y_REBORN));
+    check("it comes", where_is(0, s_card(Y_GOD)) >= 0, 1);
+    end_phase(0);
+    check("it goes", where_is(0, s_card(Y_GOD)) < 0, 1);
     end();
 
     begin("monsters with a Flip effect, those of the game too");

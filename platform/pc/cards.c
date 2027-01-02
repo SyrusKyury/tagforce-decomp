@@ -320,7 +320,7 @@ static int step_ok(const u8 *s, int when, u32 size, int before)
         return 0;
     if (HOST_RANK(s + 16) && (passive || pick > HOST_PICK_RANDOM))
         return 0;
-    if (s[HOST_STEP_EXCEPT] != 0 && verb != HOST_VERB_FORBID)
+    if (s[HOST_STEP_EXCEPT] != 0 && verb != HOST_VERB_FORBID && !(verb == HOST_VERB_IMMUNE && s[HOST_STEP_EXCEPT] == 1 && !host_filter_empty(s + 36)))
         return 0;
     if (s[HOST_STEP_MAYBE] > 1)
         return 0;
@@ -1338,6 +1338,8 @@ int host_card_holds(int id)
 
                 if (s[0] == HOST_VERB_SWAP_STATS)
                     holds[slot] |= HOST_HOLDS_SWAP;
+                if (s[0] == HOST_VERB_IMMUNE)
+                    holds[slot] |= HOST_HOLDS_REACH;
                 if (s[0] == HOST_VERB_RULE && (rd32(s + 12) >> HOST_RULE_UNAFFECTED_BY_MONSTERS & 1 || rd32(s + 12) >> HOST_RULE_UNAFFECTED_BY_OPPONENT & 1))
                     holds[slot] |= HOST_HOLDS_REACH;
             }

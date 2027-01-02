@@ -158,7 +158,7 @@ enum { HOST_VERB_DAMAGE = 1, HOST_VERB_GAIN_LP, HOST_VERB_DRAW, HOST_VERB_MILL, 
        /* what holds for a player; byte 12: HOST_DAMAGE_*, byte 13: HOST_BY_* */
        HOST_VERB_DAMAGE_RULE, HOST_VERB_MORE_SUMMONS, HOST_VERB_HAND_LIMIT, HOST_VERB_DRAW_MORE, HOST_VERB_WIN,
        HOST_VERB_UNION /* the card itself becomes an equipment of the monster; from there: back as a monster */,
-       HOST_VERB_IMMUNE /* to the effects of cards that fit the filter of "for each", of the side at 5 */, 
+       HOST_VERB_IMMUNE /* to the effects of cards that fit the filter of "for each", of the side at 5; HOST_STEP_EXCEPT: that do not fit */, 
        HOST_VERB_BANISH_INSTEAD /* the cards of a player are banished instead of going to the Graveyard */, HOST_VERB_DISCARD,
        HOST_VERB_PLACE /* a Spell or Trap onto the field, face-down with HOST_STEP_FACE_DOWN */, HOST_VERB_MOVE /* to another zone of the same field */,
        HOST_VERB_ATTACK_AGAIN /* a monster that has attacked can do it once more */, HOST_VERB_SWAP_STATS /* its ATK and DEF */,
@@ -537,7 +537,7 @@ unsigned int host_card_effect(int id, int moment);
 /* One of its programs has the action. */
 int host_card_has_verb(int id, int verb);
 #define HOST_HOLDS_SWAP 1          /* exchanges ATK and DEF */
-#define HOST_HOLDS_REACH 2         /* makes a monster unaffected by other monsters, or by the opponent */
+#define HOST_HOLDS_REACH 2         /* makes a monster unaffected by other monsters, by the opponent or by some cards */
 int host_card_holds(int id);
 /* The End Phase has the same kind of trigger as the Standby Phase: the step machine of each phase (ai_088451E8.c, ai_088420F4.c) says which one is on. */
 extern int host_end_phase;

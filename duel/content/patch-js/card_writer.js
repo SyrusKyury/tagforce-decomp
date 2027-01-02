@@ -1061,6 +1061,7 @@
     if (verb === "immune") {
       out.against = { side: s.against && SIDES[s.against.side] ? s.against.side : "opponent", filter: normalizeFilter(s.against && s.against.filter, "", ["self"]) };
       delete out.against.filter.other;
+      if (s.except && Object.keys(out.against.filter).length) { out.except = true; }
     }
     if (verb === "use_for") {                      // for which cards a monster can be used, or not
       out.uses = Object.keys(USES).filter(function (k) { return !Array.isArray(s.uses) || !s.uses.length ? k === "summon" : s.uses.indexOf(k) >= 0; });
@@ -1510,7 +1511,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
     if (step.verb === "wake") { return step.pick === "self" ? "Normal Summon this card again; it becomes an Effect Monster" : what + (step.count > 1 || step.pick === "all" ? ", if Gemini, become Effect Monsters" : ", a Gemini, becomes an Effect Monster"); }
     if (step.verb === "union") { return "equip this card to " + what + ", or if it is equipped, Special Summon it"; }
     if (step.verb === "immune") {
-      return what + (step.pick === "all" ? " are" : " is") + " unaffected by the effects of " + { self: "your ", opponent: "your opponent's ", both: "all " }[step.against.side] + filterWords(step.against.filter, true, "");
+      return what + (step.pick === "all" ? " are" : " is") + " unaffected by the effects of " + { self: "your ", opponent: "your opponent's ", both: "all " }[step.against.side] + (step.except ? "cards, except " : "") + filterWords(step.against.filter, true, "");
     }
     if (step.verb === "rule") { return what + ": " + step.rules.map(function (k) { return RULES.filter(function (r) { return r.key === k; })[0].label.toLowerCase(); }).join(", ") + time; }
     var verbs = { destroy: ["destroy", ""], banish: ["banish", ""], send: ["send", " to the Graveyard"], to_hand: ["add", " to the hand"], to_deck: ["return", step.place === "top" ? " to the top of the Deck" : step.place === "bottom" ? " to the bottom of the Deck" : " to the Deck"],
@@ -1700,7 +1701,7 @@ var now = step.forbid.filter(function (k) { return k !== "draw"; }).map(function
       var many = s.number.paid ? "paid_cards" : s.number.chosen ? "chosen_cards" : s.number.die ? "die" : s.number.used ? "used_cards" : Object.assign({ controller: luaSide(s.number.side), zone: luaZones(s.number.from) }, luaFilter(s.number.filter));
       if (t.cards) { t.cards.for_each = many; } else { t.for_each = many; }
     }
-    if (s.against) { t.against = Object.assign({ controller: luaSide(s.against.side) }, luaFilter(s.against.filter)); }
+    if (s.against) { t.against = Object.assign({ controller: luaSide(s.against.side) }, s.except ? {} : luaFilter(s.against.filter)); if (s.except) { t.except = luaFilter(s.against.filter); } }
     if (s.verb === "name") { t.name = s.as ? "chosen_cards" : s.fits.named || s.fits.original; t.where = s.where && oneOrMore(s.where); }
     if (s.verb === "ritual_material") { t.monsters = s.fits && luaFilter(s.fits); t.from_graveyard = s.way === "graveyard" || undefined; }
     if (s.verb === "fusion" || s.verb === "ritual") {
